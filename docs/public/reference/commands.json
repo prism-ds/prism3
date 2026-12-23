@@ -172,7 +172,7 @@
         {
           "name": "theme_brand",
           "title": "Generate a design-token system",
-          "description": "Generate a full design-token system from a brand input, and verify it. Returns the contrast-contract results (every declared a11y pair, computed on the resolved colors across all modes, each failure as { role, mode, ratio, against, min }, plus { brand, appearance } with brands), alias integrity, and the decisions log by default. The DTCG token tree and the .ai.json agent metadata are OPT-IN via `include` because they are large — for a four-mode brand they measure roughly 440,000 and 565,000 characters respectively (~250,000 tokens combined). Arguments: { brand, brands, include }; the plugin's agent link takes the same object as `input`. Call list_levers to see the controls, or validate_brand to check an input first. Each field description in the `brand` schema below is a one-line summary; list_levers with `describe` returns the full text.",
+          "description": "Generate a full design-token system from a brand input, and verify it. Returns the contrast-contract results (every declared a11y pair, computed on the resolved colors across all modes, each failure as { role, mode, ratio, against, min }, plus { brand, appearance } with brands), alias integrity, and the decisions log by default. The DTCG token tree and the .ai.json agent metadata are OPT-IN via `include` because they are large — for a four-mode brand they measure roughly 440,000 and 565,000 characters respectively (~250,000 tokens combined). The plugin's agent link takes the same arguments as `input`. Call list_levers to see the controls, or validate_brand to check an input first. Each field description in the `brand` schema below is a one-line summary; list_levers with `describe` returns the full text.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -528,7 +528,7 @@
         {
           "name": "export_theme",
           "title": "Write the token system to disk",
-          "description": "Generate a brand and WRITE its artifacts to a directory, returning a manifest of what was written — never the content. Use this instead of theme_brand include:[\"tokens\"] whenever you want the actual files: the DTCG tree alone is roughly 440,000 characters for a four-mode brand, which no tool result should carry. Files carry the names the CLI writes. \"tokens\" writes <id>.tokens.json (the full DTCG tree), <id>.base.tokens.json and one <id>.<mode>.overlay.tokens.json per other mode (the set a multi-mode code build reads), and with `brands` <id>.brands.json; \"aiMetadata\" writes <id>.ai.json; \"figma\" writes a figma/ directory of Figma collection files; \"componentSpecs\" writes <id>.component-contracts.json (every component contract, with the brand's settings resolved), <id>.component-defs.json (the same file under its old name) and <id>.component-defs.specs.json (the same in the Specs format). \"shadcn\" writes shadcn/<id>.css (the shadcn/ui theme's light and dark variables) and shadcn/<id>.registry-item.json (the registry item a shadcn/ui project installs, with the full-strength focus ring); \"tailwind\" writes tailwind/<id>.theme.css (a Tailwind v4 theme); \"css\" writes css/<id>.css (every token as a CSS custom property, with a block for each mode). With `brands`, the last three switch on data-brand. `include` replaces the default [\"tokens\", \"aiMetadata\", \"figma\"]; for everything, pass all seven. For one release each file is also written under its old unprefixed name (tokens.json, ai-metadata.json, component-contracts.json, component-defs.json, component-defs.specs.json). `consumer: true` writes the clean handoff set instead: no <id>.tokens.json and no tokens.json, only the base and overlay files, and <id>.ai.json names <id>.base.tokens.json as its companion. Arguments: { brand, brands, outDir, include, consumer }. `outDir` must be a RELATIVE path. Requires a host that granted filesystem access; returns an error if not.",
+          "description": "Generate a brand and WRITE its artifacts to a directory, returning a manifest of what was written — never the content. Use this instead of theme_brand include:[\"tokens\"] whenever you want the actual files: the DTCG tree alone is roughly 440,000 characters for a four-mode brand, which no tool result should carry. \"tokens\" writes <id>.tokens.json (the full DTCG tree), <id>.base.tokens.json and one <id>.<mode>.overlay.tokens.json per other mode (the set a multi-mode code build reads), and with `brands` <id>.brands.json; \"aiMetadata\" writes <id>.ai.json; \"figma\" writes a figma/ directory of Figma collection files; \"componentSpecs\" writes <id>.component-contracts.json (every component contract, with the brand's settings resolved), <id>.component-defs.json (the same file under its old name) and <id>.component-defs.specs.json (the same in the Specs format). \"shadcn\" writes shadcn/<id>.css (the shadcn/ui theme's light and dark variables) and shadcn/<id>.registry-item.json (the registry item a shadcn/ui project installs, with the full-strength focus ring); \"tailwind\" writes tailwind/<id>.theme.css (a Tailwind v4 theme); \"css\" writes css/<id>.css (every token as a CSS custom property, with a block for each mode). With `brands`, the last three switch on data-brand. For one release each file is also written under its old name with no <id>. Requires a host that granted filesystem access; returns an error if not.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -545,7 +545,7 @@
               },
               "outDir": {
                 "type": "string",
-                "description": "Relative directory to write into (e.g. \"./tokens\"). Absolute paths and \"..\" segments are refused."
+                "description": "Relative directory to write into, such as \"./tokens\"; an absolute path or \"..\" is refused."
               },
               "include": {
                 "type": "array",
@@ -565,7 +565,7 @@
               },
               "consumer": {
                 "type": "boolean",
-                "description": "true writes the clean handoff set a client team receives: the base and overlay token files, with no single-file tree and no unprefixed legacy copy, and the .ai.json names the base file as its companion. Default false: the single-file tree an agent reads, beside the base and overlay set."
+                "description": "true writes the clean handoff set a client team receives: the base and overlay token files, with no <id>.tokens.json and no unprefixed copy, and <id>.ai.json names the base file as its companion. Default false: the single-file tree an agent reads, beside the base and overlay set."
               }
             },
             "required": [
@@ -617,6 +617,10 @@
                   "items": {
                     "type": "object"
                   }
+                },
+                "note": {
+                  "type": "string",
+                  "description": "What the shadcn or tailwind theme leaves out, when the brand has no Dark mode."
                 }
               },
               "required": [
@@ -917,7 +921,7 @@
         },
         {
           "name": "figma_run",
-          "description": "Run one agent-link command in the connected plugin and return its result envelope (v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, result {verdict, data, logs} | error, progress). Commands: status, apply-theme, build-components, file-setup, style-guide, prune, readback, update-components, update-file, capture-baseline, adopt-members, draw-specs, inspect, component-keys, audit-frames, snapshot, activity, panels-clean, context, set-override, add-queue, updates-off, panels-add, docs-select, style-guide-select, set-properties, swap-instances, restyle-text, size-usage, rename-layers, set-layout, annotate, set-text. The plugin runs it through the same handler the panel's button reaches. 'prune' with confirm: true deletes — preview with confirm: false first, and echo its previewHash. apply-theme and prune take the brand as args.input, the object the engine's MCP tools call `brand`. A call that times out leaves the command running in the plugin: don't send it again. Its error names the run's id, and figma_result returns the result once it lands. The run ends, timed out, if the plugin sends nothing for it for timeoutMs plus the bridge's grace. A client with tasks can run this as a task instead, and read the result from it.",
+          "description": "Run one agent-link command in the connected plugin and return its result envelope (v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, fileName, result {verdict, data, logs} | error, progress). fileName is the Figma file it ran in: check it is the one you mean. Commands: status, apply-theme, build-components, file-setup, style-guide, prune, readback, update-components, update-file, capture-baseline, adopt-members, draw-specs, inspect, component-keys, audit-frames, snapshot, activity, panels-clean, context, set-override, add-queue, updates-off, panels-add, docs-select, style-guide-select, set-properties, swap-instances, restyle-text, size-usage, rename-layers, set-layout, annotate, set-text. The plugin runs it through the same handler the panel's button reaches. 'prune' with confirm: true deletes — preview with confirm: false first, and echo its previewHash. apply-theme and prune take the brand as args.input, the object the engine's MCP tools call `brand`. A call that times out leaves the command running in the plugin: don't send it again. Its error names the run's id, and figma_result returns the result once it lands. The run ends, timed out, if the plugin sends nothing for it for timeoutMs plus the bridge's grace. A client with tasks can run this as a task instead, and read the result from it.",
           "execution": {
             "taskSupport": "optional"
           },
@@ -1053,7 +1057,7 @@
       "source": "apps/plugin/src/agent-protocol.ts#AgentCommand"
     },
     "result": {
-      "shape": "{ v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, result: { verdict, data, logs } | error: { code, message }, progress?, stopped?: { by: person, at } }",
+      "shape": "{ v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, fileName, result: { verdict, data, logs } | error: { code, message }, progress?, stopped?: { by: person, at } }",
       "source": "apps/plugin/src/agent-protocol.ts#AgentResult"
     },
     "transports": {
@@ -1103,7 +1107,7 @@
       },
       {
         "code": "bad-args",
-        "meaning": "`args` is not the shape that cmd takes.",
+        "meaning": "`args` is not the shape that cmd takes, or holds a key it doesn't take, or an argument was sent beside `args`. The message names it, and nothing ran.",
         "source": "apps/plugin/src/agent-protocol.ts#AgentErrorCode.bad-args"
       },
       {
@@ -1283,15 +1287,11 @@
             "source": "apps/plugin/src/agent-protocol.ts#parseCommand.update-components"
           },
           {
+            "computed": "choices",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.update-components"
+          },
+          {
             "message": "update-components with confirm: true needs args.previewHash: the previewHash its check returned",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.update-components"
-          },
-          {
-            "computed": "choices",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.update-components"
-          },
-          {
-            "computed": "choices",
             "source": "apps/plugin/src/agent-protocol.ts#parseCommand.update-components"
           }
         ],
@@ -1643,10 +1643,6 @@
         "writes": "The main component of each listed instance, by swapComponent on the instance that is there, after saving a named version titled by args.version. Never an inserted, created or removed layer, never a fill, padding, radius or size; the same protected layers as set-properties are refused and left unchanged. A run that refuses every swap saves no version, unless it imported a component by key first.",
         "refuses": [
           {
-            "message": "swap-instances takes args { version, swaps, protect?, budgetMs? }",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.swap-instances"
-          },
-          {
             "computed": "g",
             "source": "apps/plugin/src/agent-protocol.ts#parseCommand.swap-instances"
           },
@@ -1664,10 +1660,6 @@
         "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.restyle-text",
         "writes": "The text style of each listed text layer whose font family, font style (spaces and case aside) and size all equal the style's, and with it the style's line height and letter spacing, after saving a named version titled by args.version. Characters, fills and every other layer are left as they are; the same protected layers as set-properties are refused and left unchanged. With args.styleKeys, the library text styles named are imported too. A run that changes nothing saves no version, unless it imported styles first.",
         "refuses": [
-          {
-            "message": "restyle-text takes args { version, ids, mode, styleKeys?, protect?, budgetMs? }",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.restyle-text"
-          },
           {
             "computed": "g",
             "source": "apps/plugin/src/agent-protocol.ts#parseCommand.restyle-text"
@@ -1699,12 +1691,7 @@
         "description": "Renames layers: `renames` gives each layer its name, or `ids` with `rule: component-name` puts each listed instance back to its component's name (the set's name, for a variant). It writes the name only, and never a page's. With no `confirm` it is a preview: it writes nothing, saves no version, and its result carries `planned` and a `previewHash`. `confirm: true` must echo that hash, and is refused `bad-args` with nothing written when the edits differ from the preview's or a listed layer has changed since. `version` is required and saved before the first write, and the same layers are never written as for set-properties: FINAL pages, locked layers, `Original · …` copies, anything inside one, and whatever `protect` adds. Result data: { preview, previewHash, version, versionId, planned: [{ id, prop, before, after }], changed: [{ id, prop, before, after }], renamed: [{ id, before, after }], refused: [{ id, reason: not-found | unreadable | protected | not-a-layer | not-instance | bad-value | changed, rule?, at?, prop?, detail? }], already, partial, notRun }. A confirmed run reads each layer again once the version is saved: one deleted, protected or edited since is refused alone (`unreadable`, `protected` or `changed`) and the others are written. `already` lists the layers that were as asked. A confirmed run holds the file as one operation, Layer edits, as set-properties does.",
         "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.rename-layers",
         "writes": "With no confirm, nothing: a preview whose result carries a previewHash. With confirm: true and that previewHash, the name of each listed layer, after saving a named version titled by args.version. Never a page's name, and nothing else on the layer; the same protected layers as set-properties are refused and left unchanged. A run that changes nothing saves no version.",
-        "refuses": [
-          {
-            "message": "rename-layers takes args { version, renames, confirm?, previewHash?, protect?, budgetMs? } or { version, ids, rule, confirm?, previewHash?, protect?, budgetMs? }",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.rename-layers"
-          }
-        ],
+        "refuses": [],
         "devOnly": false
       },
       {
@@ -1713,12 +1700,7 @@
         "description": "Sets spacing and sizing on the listed auto layouts. `itemSpacing` and each side of `padding` take the exact name of a number variable in this file, such as space/16, and are bound to it; a raw number is refused `bad-args`. `sizing` takes FILL, HUG or FIXED for `h` and `v`. An instance, or anything inside one, is refused: spacing goes on the layout around it. With no `confirm` it is a preview: it writes nothing, saves no version, and its result carries `planned` and a `previewHash`. `confirm: true` must echo that hash, and is refused `bad-args` with nothing written when the edits differ from the preview's or a listed layer has changed since. `version` is required and saved before the first write, and the same layers are never written as for set-properties: FINAL pages, locked layers, `Original · …` copies, anything inside one, and whatever `protect` adds. Result data: { preview, previewHash, version, versionId, planned: [{ id, prop, before, after }], changed: [{ id, prop, before, after }], refused: [{ id, reason: not-found | unreadable | protected | in-instance | bad-value | changed, rule?, at?, prop?, detail? }], already, partial, notRun }. A confirmed run reads each layer again once the version is saved: one deleted, protected or edited since is refused alone (`unreadable`, `protected` or `changed`) and the others are written. `already` lists the layers that were as asked. A confirmed run holds the file as one operation, Layer edits, as set-properties does.",
         "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.set-layout",
         "writes": "With no confirm, nothing: a preview whose result carries a previewHash. With confirm: true and that previewHash, item spacing and padding bound to the number variables named, and horizontal and vertical sizing, on the listed auto layouts, after saving a named version titled by args.version. Never a raw number, never an instance or anything inside one; the same protected layers as set-properties are refused and left unchanged. A run that changes nothing saves no version.",
-        "refuses": [
-          {
-            "message": "set-layout takes args { version, edits, confirm?, previewHash?, protect?, budgetMs? }",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.set-layout"
-          }
-        ],
+        "refuses": [],
         "devOnly": false
       },
       {
@@ -1727,12 +1709,7 @@
         "description": "Adds, updates and removes annotations on the listed layers, and leaves every other annotation as it is. An update changes the text and keeps the category and pinned properties. `index` is the annotation's place on its layer, from 0, as `annotations` lists it in the result; every index is read before anything changes. With no `confirm` it is a preview: it writes nothing, saves no version, and its result carries `planned` and a `previewHash`. `confirm: true` must echo that hash, and is refused `bad-args` with nothing written when the edits differ from the preview's or a listed layer has changed since. `version` is required and saved before the first write, and the same layers are never written as for set-properties: FINAL pages, locked layers, `Original · …` copies, anything inside one, and whatever `protect` adds. Result data: { preview, previewHash, version, versionId, planned: [{ id, prop, before, after }], changed: [{ id, prop, before, after }], added: [{ id, index, label }], updated: [{ id, index, before, after }], removed: [{ id, index, label }], annotations: [{ id, labels }], refused: [{ id, reason: not-found | unreadable | protected | bad-value | changed, rule?, at?, prop?, detail? }], already, partial, notRun }. A confirmed run reads each layer again once the version is saved: one deleted, protected or edited since is refused alone (`unreadable`, `protected` or `changed`) and the others are written. `already` lists the layers that were as asked. A confirmed run holds the file as one operation, Layer edits, as set-properties does. `annotations` is each listed layer's annotations before the run. In `planned`, each entry also has its `kind` and `index`.",
         "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.annotate",
         "writes": "With no confirm, nothing: a preview whose result carries a previewHash. With confirm: true and that previewHash, the annotations the args add, update and remove, after saving a named version titled by args.version. Every other annotation is kept; the same protected layers as set-properties are refused and left unchanged. A run that changes nothing saves no version.",
-        "refuses": [
-          {
-            "message": "annotate takes args { version, add?, update?, remove?, confirm?, previewHash?, protect?, budgetMs? }",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.annotate"
-          }
-        ],
+        "refuses": [],
         "devOnly": false
       },
       {
@@ -1741,12 +1718,7 @@
         "description": "Sets the text of the listed text layers, outside instances only: text inside an instance goes through set-properties. The layer's font is loaded first and its style is kept. A layer named after its text takes the new text as its name, listed in `changed` as `name`. A layer that mixes text styles is refused, because new text would take only the first. With no `confirm` it is a preview: it writes nothing, saves no version, and its result carries `planned` and a `previewHash`. `confirm: true` must echo that hash, and is refused `bad-args` with nothing written when the edits differ from the preview's or a listed layer has changed since. `version` is required and saved before the first write, and the same layers are never written as for set-properties: FINAL pages, locked layers, `Original · …` copies, anything inside one, and whatever `protect` adds. Result data: { preview, previewHash, version, versionId, planned: [{ id, prop, before, after }], changed: [{ id, prop, before, after }], refused: [{ id, reason: not-found | unreadable | protected | not-text | in-instance | mixed | font-unavailable | bad-value | changed, rule?, at?, prop?, detail? }], already, partial, notRun }. A confirmed run reads each layer again once the version is saved: one deleted, protected or edited since is refused alone (`unreadable`, `protected` or `changed`) and the others are written. `already` lists the layers that were as asked. A confirmed run holds the file as one operation, Layer edits, as set-properties does.",
         "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.set-text",
         "writes": "With no confirm, nothing: a preview whose result carries a previewHash. With confirm: true and that previewHash, the characters of each listed text layer, after saving a named version titled by args.version. Never text inside an instance, never a style or a fill; the same protected layers as set-properties are refused and left unchanged. A run that changes nothing saves no version.",
-        "refuses": [
-          {
-            "message": "set-text takes args { version, edits, confirm?, previewHash?, protect?, budgetMs? }",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.set-text"
-          }
-        ],
+        "refuses": [],
         "devOnly": false
       },
       {

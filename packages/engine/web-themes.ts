@@ -25,6 +25,7 @@
  * #2997 PR 2) proves that through Chromium's own parser, which shares no code with this file. A value with alpha
  * keeps it in the `oklch(L C H / NN%)` form shadcn uses for its dark `border`.
  */
+import { cssFontName } from './font-name';
 import { hexToRgb, rgbToOklch } from './color';
 import { ENGINE_VERSION } from './version';
 import {
@@ -60,8 +61,9 @@ export const brandSlug = (id: unknown): string => String(id || 'brand').trim().r
 
 /**
  * A handoff from the consumer set's files as objects: the base file (`{ <root>: … }`) and each mode's overlay file, as
- * `buildOverlaySet` returns them and as `<brand>.base.tokens.json` and its overlays hold them. Every mode shadcn needs
- * must have its overlay, and the base must have one root; either missing throws, naming the brand.
+ * `buildOverlaySet` returns them and as `<brand>.base.tokens.json` and its overlays hold them. The base must have one
+ * root; more or fewer throws, naming the brand. A brand with Dark off has no dark overlay, and its themes carry light
+ * alone (#5978). A reader of files on disk checks for a missing overlay itself (`emit-shadcn.ts` `readHandoff`).
  */
 export const handoffOf = (
   brand: string, base: unknown, overlays: ReadonlyArray<{ mode: string; tree: unknown }>, cssOnly: unknown = {}, brands: readonly CodeBrand[] = [],
@@ -75,8 +77,7 @@ export const handoffOf = (
   for (const m of Object.values(SHADCN_MODES)) {
     if (!m) continue;
     const t = byMode.get(m);
-    if (!t) throw new Error(`${brand}: no ${brand}.${m}.overlay.tokens.json in the handoff`);
-    out[m] = (t[root] ?? {}) as Tree;
+    if (t) out[m] = (t[root] ?? {}) as Tree;
   }
   const css = (cssOnly ?? {}) as Tree;
   const cssRoots = Object.keys(css);
@@ -87,9 +88,18 @@ export const handoffOf = (
     if (!t) throw new Error(`${brand}: no ${brand}.${mode}.overlay.tokens.json in the handoff`);
     return (t[root] ?? {}) as Tree;
   };
-  // A brand always has a light, and a dark wherever the file has one (docs/47 §2.3).
-  return { ...own, brands: brands.map((b, i) => ({ name: b.name, handoff: i === 0 ? own : { ...own, light: treeOf(b.modes.light!), overlays: { dark: treeOf(b.modes.dark!) } } })) };
+  // A brand always has a light, and a dark wherever the file has one (docs/47 §2.3). With Dark off the file's themes carry
+  // light alone (#5978), and so does each brand, a mode started from dark included.
+  return { ...own, brands: brands.map((b, i) => ({ name: b.name, handoff: i === 0 ? own : { ...own, light: treeOf(b.modes.light!), overlays: b.modes.dark && SHADCN_MODES.dark in out ? { dark: treeOf(b.modes.dark) } : {} } })) };
 };
+
+/** Whether the brand has a Dark mode, so its themes carry a dark half (#5978). */
+const hasDark = (h: Handoff): boolean => h.overlays[SHADCN_MODES.dark] !== undefined;
+
+/** What a light-only brand's theme says where a person reads it, in the CSS header and the registry item's `docs`, and
+ *  what the CLI and the MCP say beside it (#5978); null for a brand with Dark. DRAFT copy. */
+export const LIGHT_ONLY_THEME = 'Light only: this brand has no Dark mode, so the theme sets no dark colors, and a project keeps any it already has. Turn on Dark in the brand to add them.';
+export const lightOnlyNote = (h: Handoff): string | null => (hasDark(h) ? null : LIGHT_ONLY_THEME);
 
 /** A brand's handoff, built in memory from its token tree (`buildTree(theme).tree`) with the consumer set's own
  *  `buildOverlaySet` and `buildCssOnly`, no metadata: the same files the token export downloads and regen commits. */
@@ -193,9 +203,8 @@ export const fontValue = (h: Handoff, key: string, role: string): string => {
   const { type, value } = resolveRole(h, role, 'light');
   const families = (Array.isArray(value) ? value : [value]).map(String);
   if (type !== 'fontFamily' || !families.length) throw new Error(`${h.brand}: ${role} is not a font family (${type})`);
-  const quote = (f: string): string => (/^[A-Za-z-]+$/.test(f) ? f : `"${f.replace(/"/g, '\\"')}"`);
   const fallback = SHADCN_FONT_FALLBACK[key];
-  return [...families.map(quote), ...(fallback ? [fallback] : [])].join(', ');
+  return [...families.map(cssFontName), ...(fallback ? [fallback] : [])].join(', ');
 };
 
 /** An emitted duration as a CSS time: the string the handoff writes (`"160ms"`, `"0.2s"`), passed through, or a DTCG
@@ -266,7 +275,8 @@ const decls = (rows: Rows): CssTree => Object.fromEntries(rows.map(([k, v]) => [
  */
 const brandRules = (h: Handoff, modeRows: (h: Handoff, mode: ShadcnMode) => Rows, flatRows: (h: Handoff) => Rows, motion: boolean): CssTree => {
   if (!h.brands.length) return {};
-  const perMode = differing(h.brands.flatMap((b) => (['light', 'dark'] as const).map((m) => modeRows(b.handoff, m))));
+  const modes: ShadcnMode[] = hasDark(h) ? ['light', 'dark'] : ['light'];
+  const perMode = differing(h.brands.flatMap((b) => modes.map((m) => modeRows(b.handoff, m))));
   const flat = differing(h.brands.map((b) => flatRows(b.handoff)));
   const short = (of: Handoff): Rows => motionDurationVars(of, true);
   const slow = motion ? new Set([...differing(h.brands.map((b) => short(b.handoff))), ...Object.keys(TAILWIND_MOTION_DURATION_VARS).filter((k) => flat.has(k))]) : new Set<string>();
@@ -277,7 +287,7 @@ const brandRules = (h: Handoff, modeRows: (h: Handoff, mode: ShadcnMode) => Rows
     ...Object.fromEntries(h.brands.map(({ name, handoff: of }) => [scope(name), {
       ...block(':scope', only(flatRows(of), flat)),
       ...block(':scope:not(.dark, .dark *)', only(modeRows(of, 'light'), perMode)),
-      ...block(':scope:is(.dark, .dark *), .dark', only(modeRows(of, 'dark'), perMode)),
+      ...(modes.includes('dark') ? block(':scope:is(.dark, .dark *), .dark', only(modeRows(of, 'dark'), perMode)) : {}),
     }])),
     ...(slow.size ? { [TAILWIND_REDUCED_MOTION_MEDIA]: Object.fromEntries(h.brands.map(({ name, handoff: of }) => [scope(name), block(':scope', only(short(of), slow))])) } : {}),
   };
@@ -322,8 +332,9 @@ export const shadcnCss = (h: Handoff): string => {
     `${sel} {\n${vars.map(([k, v]) => `  --${k}: ${v};`).join('\n')}\n}\n`;
   return [
     `/* ${stamp(h.brand)} Do not edit: regenerate. */\n`,
+    ...(hasDark(h) ? [] : [`/* ${LIGHT_ONLY_THEME} */\n`]),
     block(':root', shadcnModeVars(h, 'light')),
-    block('.dark', shadcnModeVars(h, 'dark')),
+    ...(hasDark(h) ? [block('.dark', shadcnModeVars(h, 'dark'))] : []),
     ...brandCss(brandRules(h, colorRows, radiusRows, false)),
   ].join('\n');
 };
@@ -385,14 +396,14 @@ export const shadcnRegistryItem = (h: Handoff): Record<string, unknown> => {
   cssVars: {
     theme: Object.fromEntries(shadcnThemeVars(h)),
     light: Object.fromEntries([...shadcnModeVars(h, 'light'), ...motionDurationVars(h, false), ...brandThemeVars(h, h)]),
-    dark: Object.fromEntries(shadcnModeVars(h, 'dark')),
+    ...(hasDark(h) ? { dark: Object.fromEntries(shadcnModeVars(h, 'dark')) } : {}),
   },
   css: {
     ...SHADCN_BASE_CSS,
     ...brands,
     [TAILWIND_REDUCED_MOTION_MEDIA]: { ':root': Object.fromEntries(motionDurationVars(h, true).map(([k, v]) => [`--${k}`, v])), ...(slow as CssTree | undefined) },
   },
-  docs: SHADCN_DOCS,
+  docs: hasDark(h) ? SHADCN_DOCS : `${SHADCN_DOCS} ${LIGHT_ONLY_THEME}`,
   };
 };
 
@@ -428,8 +439,9 @@ export const tailwindThemeCss = (h: Handoff): string => {
   const reduced = `${TAILWIND_REDUCED_MOTION_MEDIA} {\n  :root {\n${motionDurationVars(h, true).map(([k, v]) => `    --${k}: ${v};`).join('\n')}\n  }\n}\n`;
   return [
     `/* ${h.brand} — a Tailwind v4 theme generated by the Prism3 engine ${ENGINE_VERSION}, tailwind map ${TAILWIND_MAP_VERSION}. Do not edit: regenerate. */\n`,
+    ...(hasDark(h) ? [] : [`/* ${LIGHT_ONLY_THEME} */\n`]),
     block(':root', [...shadcnModeVars(h, 'light'), ...shadows('light'), ...motionDurationVars(h, false), ...brandThemeVars(h, h)]),
-    block('.dark', [...shadcnModeVars(h, 'dark'), ...shadows('dark')]),
+    ...(hasDark(h) ? [block('.dark', [...shadcnModeVars(h, 'dark'), ...shadows('dark')])] : []),
     reduced,
     block('@theme inline', theme),
     ...brandCss(brandRules(h, (of, mode) => [...colorRows(of, mode), ...shadowRows(of, mode)],
