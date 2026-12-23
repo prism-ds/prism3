@@ -15,5 +15,7 @@ parts. The old semantic color drawing is gone. Files drawn earlier move over whe
   rows would always differ; a table whose rows happened to match would have stayed in the old look for good.
 - **The estimate is not a measurement.** At the 32 ms a cell from the one timed run, Color's 110 pieces are 3.5 s if a row
   costs what a cell did. It writes more words than a cell, so the live steps in the PR time it.
+- **A sheet's own text can be a designer's.** The first version counted the narrow column and the header as Prism3's whatever they
+  held, so Clean up could take a designer's note with the last section. They count only while they read as written.
 - **Trap:** the style guide suite took over nine minutes before this, most of it laying out the semantic grids. Its tests of
   table mechanics now use palettes; the sheets have a suite of their own (`test-style-guide-sheets.ts`).

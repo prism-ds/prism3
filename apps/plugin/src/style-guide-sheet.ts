@@ -24,6 +24,8 @@ import type { SgContrast, SgMode, SgNode, SgRow, SgTable } from './style-guide';
 export const LOOK_KEY = 'prism3-style-guide-look';
 /** On an instance Prism3 writes words into: what it last wrote, by property. */
 const WORDS_KEY = 'prism3-style-guide-words';
+/** On a section's block: which of its table's groups it draws ('' for a table with one). */
+const BLOCK_KEY = 'prism3-style-guide-block';
 export const isSheetLook = (n: SgNode): boolean => !!readRecord(n, LOOK_KEY);
 
 /** The gap between two sheets side by side, and between sections. */
@@ -40,10 +42,18 @@ export const SHEETS: Readonly<Record<string, string>> = {
 };
 export const isSheet = (t: { readonly group?: string | null }): boolean => !!t.group && t.group in SHEETS;
 const COLUMN: readonly (readonly [string, string])[] = [
-  ['How to read it', 'The swatch shows how the color is used: Aa for text, a diamond for icons, an outline for borders. It sits on the background its contrast is measured against.'],
+  ['How to read it', 'The swatch shows how the color is used: Aa for text, a diamond for icons, an outline for borders, and a filled swatch for the rest. Aa, diamonds and outlines sit on the background their contrast is measured against.'],
   ['Names', 'The full path is in each section’s first line. Rows show the end of it.'],
 ];
-const OTHER_MODES: readonly [string, string] = ['Other modes', 'This sheet shows Light and Dark. A color’s values in every other mode are on its variable.'];
+const titled = (m: SgMode): string => m.name.charAt(0).toUpperCase() + m.name.slice(1);
+/** The narrow column's texts. `shown` is the modes a sheet draws where the file has more, else null. */
+const columnOf = (shown: readonly SgMode[] | null): readonly (readonly [string, string])[] =>
+  [...COLUMN, ...(shown ? [['Other modes', `This sheet shows ${shown.map(titled).join(' and ')}. A color’s values in every other mode are on its variable.`] as const] : [])];
+const wordsIn = (n: SgNode): Record<string, unknown> => Object.fromEntries(Object.entries(n.componentProperties ?? {}).map(([k, p]) => [k.split('#')[0], p.value]));
+/** What Prism3 last wrote into an instance; empty where it wrote nothing, or what it kept can't be read. */
+const wroteIn = (n: SgNode): Record<string, string> => { try { return JSON.parse(readRecord(n, WORDS_KEY) || '{}') as Record<string, string>; } catch { return {}; } };
+/** Whether every word Prism3 wrote into `n` still reads so. */
+export const asWritten = (n: SgNode): boolean => { const now = wordsIn(n); return Object.entries(wroteIn(n)).every(([k, v]) => now[k] === v); };
 
 /** The two modes a sheet shows (#4488, Q4488.4 A): Light and Dark by name, one alone where the file has one, and a file that
  *  names neither its first two. */
@@ -56,19 +66,19 @@ export const stepOf = (name: string): string => { const at = name.lastIndexOf('/
 /** A swatch's contrast line. `ruled` is false where the file has no saved brand, or a mode the brand doesn't contract. */
 export const contrastLine = (c: SgContrast | null, ruled: boolean): string => (c ? `${formatRatio(c.ratio)}, ${c.pass ? 'needs' : 'below'} ${c.min}` : ruled ? 'No contrast rule' : '—');
 
-interface Block { title: string; line: string; rows: { name: string; row: SgRow }[] }
+interface Block { key: string; title: string; line: string; rows: { name: string; row: SgRow }[] }
 /** A table's blocks: itself, or, for a table whose every token has a group of its own, one per group (Interactive's Primary,
  *  Neutral and Destructive). */
 const blocksOf = (t: SgTable): Block[] => {
   const roles = (n: number): string => `${n} ${n === 1 ? 'role' : 'roles'}`;
-  if (!t.path?.endsWith('/interactive')) return [{ title: t.title, line: `${t.path}/… · ${roles(t.rows.length)}`, rows: t.rows.map((row) => ({ name: row.token, row })) }];
+  if (!t.path?.endsWith('/interactive')) return [{ key: '', title: t.title, line: `${t.path}/… · ${roles(t.rows.length)}`, rows: t.rows.map((row) => ({ name: row.token, row })) }];
   const by = new Map<string, Block['rows']>();
   for (const row of t.rows) {
     const [g, ...rest] = row.token.split('/'), k = rest.length ? g : '';
     if (!by.has(k)) by.set(k, []);
     by.get(k)!.push({ name: k ? rest.join('/') : g, row });
   }
-  return [...by].map(([g, rows]) => ({ title: g ? `${t.title}, ${g}` : t.title, line: `${t.path}/${g ? `${g}/` : ''}… · ${roles(rows.length)}`, rows }));
+  return [...by].map(([g, rows]) => ({ key: g, title: g ? `${t.title}, ${g}` : t.title, line: `${t.path}/${g ? `${g}/` : ''}… · ${roles(rows.length)}`, rows }));
 };
 
 export interface SheetHost {
@@ -117,9 +127,7 @@ export const sheetWriter = (h: SheetHost) => {
   };
   /** Words written into an instance that stays from run to run: only those that still read as Prism3 last wrote them. */
   const write = (inst: SgNode, words: Record<string, string>): void => {
-    let was: Record<string, string> = {};
-    try { was = JSON.parse(readRecord(inst, WORDS_KEY) || '{}') as Record<string, string>; } catch { /* unreadable: written again */ }
-    const now = Object.fromEntries(Object.entries(inst.componentProperties ?? {}).map(([k, p]) => [k.split('#')[0], p.value]));
+    const was = wroteIn(inst), now = wordsIn(inst);
     const ours = Object.entries(words).filter(([k]) => !(k in was) || now[k] === was[k]), due = ours.filter(([k, v]) => now[k] !== v);
     if (due.length) fill(inst, Object.fromEntries(due));
     if (ours.some(([k, v]) => was[k] !== v)) writeRecord(inst, WORDS_KEY, JSON.stringify({ ...was, ...Object.fromEntries(ours) }));
@@ -133,7 +141,7 @@ export const sheetWriter = (h: SheetHost) => {
   };
 
   /** A new sheet's layers: the header, the narrow column and the empty sections. The caller names, marks and places it. */
-  const build = async (otherModes: boolean): Promise<{ frame: SgNode; sections: SgNode }> => {
+  const build = async (shown: readonly SgMode[] | null): Promise<{ frame: SgNode; sections: SgNode }> => {
     const f = h.createFrame();
     f.fills = h.page;
     f.clipsContent = false;
@@ -147,25 +155,27 @@ export const sheetWriter = (h: SheetHost) => {
     lay(sections, 'VERTICAL', SECTION_GAP, SECTION_W);
     body.paddingTop = SHEET_PAD; body.paddingRight = SHEET_PAD; body.paddingBottom = SHEET_PAD; body.paddingLeft = SHEET_PAD;
     lay(body, 'HORIZONTAL', SHEET_PAD, SHEET_W);
-    for (const [Title, Description] of [...COLUMN, ...(otherModes ? [OTHER_MODES] : [])]) {
+    for (const [Title, Description] of columnOf(shown)) {
       const t = await instance('text', 'text');
       if (t) { write(t, { Title, Description }); column.appendChild?.(t); }
     }
     return { frame: f, sections };
   };
 
-  /** The header's words, and a tab for each sheet beside this one, its own marked. */
-  const head = (sheet: SgNode, title: string, id: string, brand: string, tabs: readonly string[]): void => {
+  /** The header's words, and a tab for each sheet beside this one, its own marked. The narrow column's texts are refreshed too, each found by the title Prism3 gave it. */
+  const head = (sheet: SgNode, title: string, id: string, brand: string, tabs: readonly string[], shown: readonly SgMode[] | null): void => {
+    const column = kids(sheet).flatMap(kids).find((n) => h.part(n) === 'column');
+    for (const [Title, Description] of columnOf(shown)) for (const t of column ? kids(column) : []) if (wroteIn(t).Title === Title) write(t, { Title, Description });
     const header = kids(sheet).find((n) => h.part(n) === 'group-header');
     if (!header) return;
-    const shown = tabs.slice(0, TAB_SLOTS);
-    write(header, { Path: `${brand ? `${brand} / ` : ''}Style guides /`, Here: title, Brand: brand, Title: title, Description: `${SHEETS[id]} Each swatch is bound to its variable, so a new brand repaints it.`, ...Object.fromEntries(shown.map((t, i) => [`Tab ${i + 1} name`, t])) });
+    const names = tabs.slice(0, TAB_SLOTS);
+    write(header, { Path: `${brand ? `${brand} / ` : ''}Style guides /`, Here: title, Brand: brand, Title: title, Description: `${SHEETS[id]} Each swatch is bound to its variable, so a new brand repaints it.`, ...Object.fromEntries(names.map((t, i) => [`Tab ${i + 1} name`, t])) });
     const find = (name: string): SgNode | null => header.findOne?.((n) => n.name === name) as SgNode | null;
     for (let i = 0; i < TAB_SLOTS; i++) {
-      const tab = find(`Tab ${i + 1}`), here = shown[i] === title;
+      const tab = find(`Tab ${i + 1}`), here = names[i] === title;
       if (!tab) continue;
-      if (tab.visible !== (i < shown.length)) tab.visible = i < shown.length;
-      for (const n of i < shown.length ? kids(tab) : []) if (n.type === 'TEXT') n.fills = find(here ? 'Here' : 'Path')?.fills; else if (n.visible !== here) n.visible = here;
+      if (tab.visible !== (i < names.length)) tab.visible = i < names.length;
+      for (const n of i < names.length ? kids(tab) : []) if (n.type === 'TEXT') n.fills = find(here ? 'Here' : 'Path')?.fills; else if (n.visible !== here) n.visible = here;
     }
   };
 
@@ -183,6 +193,7 @@ export const sheetWriter = (h: SheetHost) => {
     try {
       for (const block of planned) {
         const f = frame(block.title, 'filling');
+        writeRecord(f, BLOCK_KEY, block.key);
         f.visible = false;
         f.clipsContent = false;
         wrap.appendChild?.(f);
@@ -195,8 +206,7 @@ export const sheetWriter = (h: SheetHost) => {
           fill(inst, t.modes.length < 2 ? { ...words, Second: false } : words);
           return inst;
         };
-        const title = (m: SgMode): string => m.name.charAt(0).toUpperCase() + m.name.slice(1);
-        place('head', { Name: '', 'Value 1': title(t.modes[0]), 'Value 2': t.modes[1] ? title(t.modes[1]) : '' });
+        place('head', { Name: '', 'Value 1': titled(t.modes[0]), 'Value 2': t.modes[1] ? titled(t.modes[1]) : '' });
         for (const { name, row } of block.rows) {
           const type: RowType = row.display === 'text' || row.display === 'icon' || row.display === 'border' ? row.display : 'fill';
           const inst = place(type, { Name: name, ...Object.fromEntries(row.cells.flatMap((c, i) => [[`Value ${i + 1}`, c.value], [`From ${i + 1}`, c.from ?? ''], [`Note ${i + 1}`, c.note ?? '']])) });
@@ -214,9 +224,10 @@ export const sheetWriter = (h: SheetHost) => {
           if (++n % ROWS_PER_YIELD === 0) await h.yieldTo();
         }
       }
-      // The heading stays from run to run, so its words can tell a designer's: it moves over once every row is in.
+      // The heading stays from run to run, so its words can tell a designer's: it moves over once every row is in, to the
+      // block of the same group, wherever that now stands.
       for (const [b, f] of blocks.entries()) {
-        const heading = (old[b] && kids(old[b]).find((k) => h.part(k) === 'header')) ?? await instance('section', 'header');
+        const was = old.find((o) => readRecord(o, BLOCK_KEY) === planned[b].key), heading = (was && kids(was).find((k) => h.part(k) === 'header')) ?? await instance('section', 'header');
         if (heading) { write(heading, { Title: planned[b].title, Description: planned[b].line }); f.insertChild?.(0, heading); }
         lay(f, 'VERTICAL', 0, SECTION_W);
       }

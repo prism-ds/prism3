@@ -398,6 +398,7 @@
             "social/apple-mono",
             "social/discord",
             "social/discord-mono",
+            "social/discord-white",
             "social/dribbble",
             "social/dribbble-mono",
             "social/facebook",
@@ -406,6 +407,7 @@
             "social/figma-mono",
             "social/github",
             "social/github-mono",
+            "social/github-white",
             "social/google",
             "social/google-mono",
             "social/instagram",
@@ -418,6 +420,7 @@
             "social/messenger-mono",
             "social/pinterest",
             "social/pinterest-mono",
+            "social/pinterest-white",
             "social/reddit",
             "social/reddit-mono",
             "social/snapchat",
@@ -430,6 +433,7 @@
             "social/tumblr-mono",
             "social/twitch",
             "social/twitch-mono",
+            "social/twitch-white",
             "social/whatsapp",
             "social/whatsapp-mono",
             "social/x",
@@ -510,6 +514,7 @@
             "social/apple-mono",
             "social/discord",
             "social/discord-mono",
+            "social/discord-white",
             "social/dribbble",
             "social/dribbble-mono",
             "social/facebook",
@@ -518,6 +523,7 @@
             "social/figma-mono",
             "social/github",
             "social/github-mono",
+            "social/github-white",
             "social/google",
             "social/google-mono",
             "social/instagram",
@@ -530,6 +536,7 @@
             "social/messenger-mono",
             "social/pinterest",
             "social/pinterest-mono",
+            "social/pinterest-white",
             "social/reddit",
             "social/reddit-mono",
             "social/snapchat",
@@ -542,6 +549,7 @@
             "social/tumblr-mono",
             "social/twitch",
             "social/twitch-mono",
+            "social/twitch-white",
             "social/whatsapp",
             "social/whatsapp-mono",
             "social/x",
@@ -565,7 +573,7 @@
         "labelPattern": "When it informs: the provider's own name, as the provider writes it (\"Visa\", \"Apple Pay\"). When decorative: no name."
       },
       "docs": {
-        "usage": "Use a mark only to identify that provider's own service: the provider glyph on a sign-in button, the network mark in a card field, a social link in a footer. Pick the style for the ground it sits on (black on light grounds, white on dark), and never recolor, stretch or redraw it. A brand swaps the artwork by name, without changing the components that carry it.",
+        "usage": "Use a mark only to identify that provider's own service: the provider glyph on a sign-in button, the network mark in a card field, a social link in a footer. Pick the style for the ground it sits on (black on light grounds, white on dark), and never recolor, stretch or redraw it. A social mark has a white form only where the provider publishes one a small link can use; on a dark page, show the other networks' names as text. A contrast theme changes the page and not the mark, so where a mark has both forms, pick by prefers-color-scheme there: it follows the theme. A brand swaps the artwork by name, without changing the components that carry it.",
         "do": [
           "Use the full-color mark wherever the provider allows it",
           "Use a one-color mark only where the provider publishes one, in the provider's black or white",
@@ -11563,7 +11571,7 @@
         }
       },
       "docs": {
-        "usage": "Use a link to go somewhere: another page, a place on the page, a file or another site. Use standalone on its own line and inline in body copy. Use the neutral tone for a quiet link, such as a footer list: neutral and standalone. A row in a header, side navigation, drawer or page navigation is a Nav item, not a link. For an action in place, such as submit, open a dialog or toggle, use Button. Keep x-small for dense metadata, such as an order row or a legal line, not running body text. A link inside small print is a text range with that text's own link style. A social follow link, such as a footer row of networks, is a link too, not a sign-in or wallet button: a standalone Link around the network's one-color mark (ProviderLogo, such as social/instagram-mono, at 24px) with a 44 by 44 target. The link carries the name in aria-label (\"Instagram\", plus \"opens in new tab\" when it does), and the mark is aria-hidden. The link's ink, hover and focus ring are the theme's; the mark keeps the provider's drawing.",
+        "usage": "Use a link to go somewhere: another page, a place on the page, a file or another site. Use standalone on its own line and inline in body copy. Use the neutral tone for a quiet link, such as a footer list: neutral and standalone. A row in a header, side navigation, drawer or page navigation is a Nav item, not a link. For an action in place, such as submit, open a dialog or toggle, use Button. Keep x-small for dense metadata, such as an order row or a legal line, not running body text. A link inside small print is a text range with that text's own link style. A social follow link, such as a footer row of networks, is a link too, not a sign-in or wallet button: a standalone Link around the network's one-color mark (ProviderLogo at 24px: the -mono mark on a light page, such as social/github-mono, and the -white mark on a dark one, such as social/github-white) with a 44 by 44 target. On a dark page, where a network has no white mark, show its name as text. The link carries the name in aria-label (\"Instagram\", plus \"opens in new tab\" when it does), and the mark is aria-hidden. The link's ink, hover and focus ring are the theme's; the mark keeps the provider's drawing.",
         "do": [
           "Write link text that names the destination",
           "State the format and size of a file link",

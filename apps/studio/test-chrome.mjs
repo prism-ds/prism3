@@ -29112,6 +29112,7 @@ const s5Read = (page) => page.evaluate(() => {
       return { h: Math.round(hd.height), name: getComputedStyle(nm).fontSize, line: getComputedStyle(ln).fontSize, off: [mark, wd, chev].map((n) => Math.round(mid(n) - (hd.top + hd.bottom) / 2)),
         mark: Math.round(box(mark).left - day.left), title: Math.round(box(r.closest('[data-p3="history-day"]').querySelector('[data-p3="history-day-label"]')).left - day.left), chev: Math.round(day.right - box(chev).right) };
     }),
+    leads: body ? [...body.querySelectorAll('[data-p3="history-receipt-row"]')].map((r) => [r.dataset.tone, r.querySelector('.p3-upd-lead-mark > svg')?.dataset.glyph ?? null].join(' ')) : null,
     marks: body ? [...body.querySelectorAll('[data-p3="history-receipt-row"][data-tone="blocked"]')].map((r) => [...r.querySelectorAll('svg')].map((n) => n.dataset.glyph)) : null,
   };
 });
@@ -29220,6 +29221,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(JSON.stringify(r0.receipt?.groups) === JSON.stringify(['Can’t update', 'Components · out of date'])
       && JSON.stringify(r0.receipt?.rows) === JSON.stringify([['Popover', 'Can’t update', 'blocked'], ['Button', 'Updated', 'ok'], ['Tag', 'Held', 'held']]) && r0.receipt?.sub === '1 of 1 done · took 1:04',
       `${where}: #5198 s5 Update file's receipt draws its rows in the Queue's groups, Held and Can't update among them, under "1 of 1 done · took 1:04" (${JSON.stringify([r0.receipt?.groups, r0.receipt?.rows, r0.receipt?.sub])})`);
+    // MUTATION: a held row given the check (`ROW_MARK.held` 'check') → this arm, by name.
+    ok(JSON.stringify(r0.leads) === '["blocked warn","ok check","held dash"]', `${where}: #5867 each receipt row's mark says how it went: a warning for Can't update, a check for Updated, a dash for Held (${JSON.stringify(r0.leads)})`);
     // MUTATION: the Can't update row's mark a lock again (`ROW_MARK.blocked` 'lock') beside its lock tile → this arm, by name.
     ok(JSON.stringify(r0.marks) === '[["warn","lock"]]', `${where}: #5198 s5, #5867 a Can't update receipt row draws the Queue's warning, and its lock once, as its tile (${JSON.stringify(r0.marks)})`);
     step = 'History hidden and shown again';
@@ -29326,6 +29329,8 @@ for (const theme of ['light', 'dark']) {
   const { ctx, page, errors } = await open({ host: 'figma', theme, w: 380, h: 420 });
   try {
     await postMsg(page, { ...S5_KEPT, runs: [...S5_KEPT.runs.map((r) => (r.op === 'update' ? { ...r, agent: true } : r)),
+      // A second run the same day, a minute before the first.
+      { ...S5_KEPT.runs[1], at: new Date(Date.parse(S5_AT.today) - 60000).toISOString() },
       // Enough older runs to scroll the list, each with a receipt taller than the pane.
       ...[1, 2, 3].map((d) => ({ ...S5_KEPT.runs[2], lines: Array.from({ length: 40 }, (_, n) => `line ${n}`), at: new Date(Date.parse(S5_AT.older) - d * 86400000).toISOString() }))] });
     await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
@@ -29352,6 +29357,17 @@ for (const theme of ['light', 'dark']) {
     await settle(page);
     const top = await page.evaluate(() => Math.round(document.querySelector('[data-p3="update-body"]').scrollTop));
     ok(was > 0 && top === 0, `${where}: #5867 a receipt opens at its top, however far the list was scrolled (list ${was}px, receipt ${top}px)`);
+    // A run that isn't its day's first: a line divides it from the run above in the list, and none sits above its receipt.
+    // MUTATION: `.p3-hist-day[data-receipt="true"] .p3-hist-run`'s `border-top: 0` dropped → this arm, by name.
+    const second = page.locator('[data-p3="activity-op"][data-op="components"]').first();
+    await hooks.click(page.locator('[data-p3="history-back"]:visible'), WAIT);
+    await settle(page);
+    const rule = () => second.evaluate((n) => getComputedStyle(n).borderTopWidth);
+    const inList = await rule();
+    await hooks.click(second.locator('[data-p3="op-head"]'), WAIT);
+    await settle(page);
+    const inReceipt = await rule();
+    ok(inList === '1px' && inReceipt === '0px', `${where}: #5867 the second run of a day has a line above it in the list, and none above its receipt (${JSON.stringify([inList, inReceipt])})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
