@@ -57595,7 +57595,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(broke.length === 0, `#6028 (b): every step the refusal names builds clean, and 40 still builds where it can be read (not: ${broke.join(' | ') || 'none'})`);
   // The CLI and the MCP say the engine's own sentence. (Studio's is held in its `test-interactive-input.ts`.) MUTATION: the
   // CLI's `buildTree` try gone → it reads "could not write 'wash6028' to …", and (d) fails.
-  const dir = mkdtempSync(join(tmpdir(), 'p3-6028-')), sentence = String(build({ outlineWash: { pressed: 40 } }));
+  const dir = mkdtempSync(join(realpathSync(tmpdir()), 'p3-6028-')), sentence = String(build({ outlineWash: { pressed: 40 } }));
   try {
     writeFileSync(join(dir, 'wash.md'), `---\nid: wash6028\nprimary: { l: 0.52, c: 0.19, h: 262 }\nneutral: { hue: 262, chroma: 0.008 }\noutlineWash: { pressed: 40 }\n---\n`);
     const cli = spawnSync('npx', ['tsx', resolve(HERE, 'cli.ts'), join(dir, 'wash.md'), '--out', join(dir, 'out')], { cwd: HERE, encoding: 'utf8' });
