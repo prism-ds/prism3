@@ -262,6 +262,9 @@ export const applyAnimationStylesPlan = async (plan: AnimationStylesPlan, host: 
     if (rec && rec !== entriesPrint(s)) { kept.push(row.name); continue; }
     markOwned(s);   // the ownership mark (#1884), as every style this plugin writes carries
     s.description = row.description;
+    // #6019: the record goes before the entries do. Each addition below waits on Figma, so Prism3 can be closed part-way; a
+    // record left standing beside a part-written style would read as the designer's edit on every later run.
+    try { s.setSharedPluginData?.(NOT_CARRIED_NS, WRITTEN_KEY, ''); } catch { /* best-effort, as the ownership mark is */ }
     for (const e of [...s.animationEntries]) s.removeAnimationEntry(e.id);
     // WHAT THIS STYLE DOESN'T CARRY (#4608 review, finding 3): a value the plan holds that the host gives no property for
     // yet (#2857). Each is a named miss in the report, never a silent drop, and the list rides on the style itself
