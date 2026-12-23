@@ -1832,7 +1832,7 @@
         {
           "class": "right-to-left",
           "disposition": "UNSUPPORTED",
-          "description": "RTL — logical properties mirror the layout: the text starts at the inline start, the message sits at the inline start of the footer and the character counter at its inline end (the left), and the browser's resize handle moves to the bottom-left corner. Figma members are drawn left to right."
+          "description": "RTL — logical properties mirror the layout: the text starts at the inline start, the message sits at the inline start of the footer and the character counter at its inline end (the left), and the browser's resize handle moves to the bottom-left corner. Set `dir=\"ltr\"` on the counter, so it reads \"0 / 200\" in both directions. Figma members are drawn left to right."
         },
         {
           "class": "responsive-layout",
@@ -5099,7 +5099,7 @@
         {
           "class": "right-to-left",
           "disposition": "UNSUPPORTED",
-          "description": "RIGHT TO LEFT — the label row mirrors, so the button sits at the row's left end; the masked value follows the input's direction."
+          "description": "RIGHT TO LEFT — the label row mirrors, so the button sits at the row's left end. The value sits at the right, with `text-align: -webkit-match-parent` and then `text-align: match-parent` on the input (Chrome reads the first), and reads by its own content with `dir=\"auto\"`, which the field does not mirror. A leading icon flips only if it points a direction, such as an arrow."
         },
         {
           "class": "semantics",
@@ -6321,7 +6321,7 @@
         {
           "class": "right-to-left",
           "disposition": "UNSUPPORTED",
-          "description": "RIGHT TO LEFT — the label, the box and the tile's position mirror, so the tile sits at the box's left end. The digits stay left to right (`dir=\"ltr\"` on the input), and the tile's artwork is never flipped. One provider turns off number grouping in right-to-left layouts; the hosted adapter states that limit rather than hiding it."
+          "description": "RIGHT TO LEFT — the label, the box and the tile's position mirror, so the tile sits at the box's left end. The digits stay left to right (`dir=\"ltr\"` on the input), and the tile's artwork is never flipped. The number sits at the right, with `text-align: -webkit-match-parent` and then `text-align: match-parent` on the input (Chrome reads the first). Eastern Arabic digits are accepted and converted to Western ones, to match the card. A leading icon flips only if it points a direction, such as an arrow. One provider turns off number grouping in right-to-left layouts; the hosted adapter states that limit rather than hiding it."
         },
         {
           "class": "semantics",

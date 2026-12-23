@@ -428,7 +428,7 @@
     },
     "textarea": {
       "members": 336,
-      "sha256": "ebaca783150183044cc4256067a02c4be1b696edc9664106dd290d90d8f5331c",
+      "sha256": "d3fcf41db6e13c522c150e2efed6f7b92fa5e710beac0a50c4bab3c512d92e00",
       "properties": [
         "entered text:TEXT",
         "placeholder:TEXT",
@@ -743,7 +743,7 @@
     },
     "password-field": {
       "members": 84,
-      "sha256": "d7d41324fba32b53ddd40dd79d002379550ed08ecff4bb10a1db887a068f4ea6",
+      "sha256": "9d481d5438d08c065738442778e9b5ef3e9a97aec34eda7766b4518be1b0ea65",
       "properties": [
         "entered text:TEXT",
         "leading icon:BOOLEAN",
@@ -850,7 +850,7 @@
     },
     "card-number-field": {
       "members": 84,
-      "sha256": "51202414802b80c41eae2c58a25d33ddd6bd18348d3475b19f8d643539806182",
+      "sha256": "24f849b7d77cbab7ecb23de2c3a71d828dc5d406b33a24d16ff86d755e0f416a",
       "properties": [
         "card mark:BOOLEAN",
         "entered text:TEXT",

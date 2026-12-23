@@ -65,9 +65,9 @@ never `foreground`; it is `text` / `icon`.
 
 | token | light | dark | meaning |
 |---|---|---|---|
-| `background.primary` | white | neutral.950 | the page (the usual default) |
-| `background.secondary` | ~neutral.50 | neutral.900 | a slightly greyer page / page band |
-| `background.tertiary` | ~neutral.100 | neutral.850 | a third page-level step (reserve) |
+| `background.primary` | white | neutral.900 (950 until #5792) | the page (the usual default) |
+| `background.secondary` | ~neutral.50 | neutral.850 | a slightly greyer page / page band |
+| `background.tertiary` | ~neutral.100 | neutral.800 | a third page-level step (reserve) |
 | `inverse.background.primary` | neutral.950 | white | inverse page context (a dark band on a light page) |
 | `inverse.background.secondary` | neutral.900 | ~neutral.50 | inverse, second step |
 | `inverse.background.tertiary` | neutral.850 | ~neutral.100 | inverse, third step |
@@ -81,12 +81,12 @@ a marker inside each family, so the inverse form of any role is `inverse.` + its
 
 | token | light | dark | meaning |
 |---|---|---|---|
-| `foreground.primary` | ~white/neutral.25 | neutral.900 | the default surface placed on the page (a card) |
-| `foreground.secondary` | ~neutral.50 | neutral.850 | a second surface (a panel / nested) |
-| `foreground.tertiary` | ~neutral.100 | neutral.800 | a third surface step |
+| `foreground.primary` | ~white/neutral.25 | neutral.850 | the default surface placed on the page (a card) |
+| `foreground.secondary` | ~neutral.50 | neutral.800 | a second surface (a panel / nested) |
+| `foreground.tertiary` | ~neutral.100 | neutral.750 | a third surface step |
 | `inverse.foreground.primary…tertiary` | neutral.900…700 | … | dark surfaces in light mode (the strong/bold neutral fill; ex-`foreground.primary=950` lands here) |
 | `foreground.{brand,success,warning,danger,info}` | semantic.600 | … | **bold** solid semantic fills (filled badge / banner / button) |
-| `foreground.{…}-subtle` | semantic.50 | … | **subtle** semantic tints (light-red banner surface, etc.) |
+| `foreground.{…}-subtle` | semantic.50 | the solid fill at `opacity.20` (#5792) | **subtle** semantic tints (light-red banner surface, etc.) |
 
 Tonal **in both modes** — surfaces step in tone; **shadow is additive** for things
 that genuinely float (a dialog = a foreground surface + `shadow.lg`), not the sole
@@ -117,13 +117,15 @@ deeper carries a text promise, by design.
 
 | Ground | Floor surface (default) | Deeper, no text promise |
 |---|---|---|
-| page | `background.secondary` (= `foreground.primary`): `neutral.050` light, `neutral.900` dark | `background.tertiary` (= `foreground.secondary`), `foreground.tertiary` |
+| page | `background.secondary` (= `foreground.primary`): `neutral.050` light, `neutral.850` dark | `background.tertiary` (= `foreground.secondary`), `foreground.tertiary` |
 | inverse band | `inverse.background.secondary` | `inverse.background.tertiary`, `inverse.foreground.secondary`, `inverse.foreground.tertiary` |
 
 - **The floor is a lever.** `surfaces.<mode>.floorStep` names it on the page; the band's floor is
   its own second tier, moved by `surfaces.<mode>.inverseSecondary`. A brand that needs text on a
   deeper surface moves the floor there, and every floor-gated ink re-derives to clear it. HC
-  modes keep their family's standard floor (§4).
+  modes follow the floor their family declares (§4). With none declared, high contrast light uses
+  light's, and high contrast dark keeps its own, `neutral.900`, which the dark page's move (#5792)
+  did not touch.
 - **Why the least step.** An ink that just clears the floor leaves the brand the most room to
   run light. Holding every ink on the deepest tier would darken links and secondary text in
   every brand for surfaces most layouts never put text on.
@@ -136,6 +138,11 @@ deeper carries a text promise, by design.
   every corpus brand and mode: each floor-gated ink clears its bar on the floor and on every
   surface nearer the page, and with the floor one step deeper (`floorStep`, and
   `inverseSecondary` on the band) every ink re-derives to clear the new floor.
+- **In dark, supporting text aims higher (Q5792.3 B, 2026-12-22).** Secondary text, placeholders
+  and the status and brand words take the first step that reaches **6:1** on the floor, not the
+  least step that clears 4.5:1. It is an aim: the bar a check holds, and the bar a brand's own pick
+  is measured by, stays 4.5:1. Links, tertiary text, icons held to 3:1, light, high contrast and the
+  inverse band keep the least step.
 - **One exception: `secondaryTextGround: page`**, recorded in the next section.
 
 #### Decided (2026-10-31, #3221): the reference brand's secondary text is fitted on the page
@@ -155,6 +162,8 @@ Owner decision Q-TXT1 A, with its refinements on #3212.
   …").
 - **The test** (Q3212.2 A) pins "the lightest neutral step clearing the mode's body bar on the page". The
   4.5–4.8:1 band applies in light only.
+- **In dark it aims for 6:1 too** (Q5792.3 B, 2026-12-22), on the page: `neutral.350`, 6.4:1 there and 5.7:1 on a
+  card. Without that, the lighter dark page would have left it at 4.2:1 on cards.
 - **Around it.** Divider's label stays `text.secondary`, its 1.4.3 line qualified to the surfaces its color's
   metadata lists (Q3212.6 A). `secondaryTextGround` is not a lever (Q3212.7 A). The `prism3-build-ui` skill states
   the exception generally: read `sits_on` (Q3212.8 A).
@@ -264,8 +273,8 @@ Carbon, Apple HIG, Tailwind, Primer) + KB 31 §halation/§tint-not-black:
   (light) / `neutral.025` (dark) instead of `#000`/`#fff`, and the **`on-*`
   contrast pick** uses the near-extreme. The one kept pure extreme is the **light
   base page** (`background.primary` = white — universal, not perceived as harsh);
-  dark mode keeps **no** pure extremes (base `neutral.950`, already near-black —
-  field-aligned: M3 `#121212`, Carbon `#161616`, Tailwind `#0a0a0a`).
+  dark mode keeps **no** pure extremes (base `neutral.900` since #5792, below; it was
+  `neutral.950` — field-aligned: M3 `#121212`, Carbon `#161616`, Tailwind `#0a0a0a`).
 - **White vs black is asymmetric but both soften.** Pure white survives in **light**
   on-fill text (a coloured fill isn't a dark ground); **dark** mode softens white
   → `neutral.025` (halation, which Material codifies as 87% white). Black always
@@ -281,6 +290,24 @@ Carbon, Apple HIG, Tailwind, Primer) + KB 31 §halation/§tint-not-black:
   and `foreground.danger` alike) rather than a token per family. The rest of the
   field uses a blanket disabled-opacity rule; the dedicated token is the more
   rigorous model.
+
+#### Decided (2026-12-22, #5792): the dark page starts at neutral 900, and main text on it is neutral 050
+
+Owner decisions Q5792.1 B, .2 B and .3 B, after a review of nine published systems.
+
+- **The page.** With no page declared, dark starts at `neutral.900`, not 950, and every tier above it moves one
+  step. Seven of the nine systems start lighter than 950, and it left cards and shadows little room to show. A
+  brand that declares `surfaces.dark.base` keeps its page.
+- **The gray fills follow it.** The gray button and the disabled fill sit two and four steps past the page (800 and
+  700), or they would be the card's own color. Over a 950 or black page they stay at 850 and 750.
+  On a page a brand sets at 800 or lighter, the button stays at 850, or its pressed label would miss 4.5:1.
+- **Main text.** `text.primary`, `icon.primary` and the neutral button's ink are `neutral.050`, 14.8:1 on the page.
+  The softened white of the inverse band and of labels on fills stays `neutral.025`.
+- **Supporting text** aims for 6:1 (above).
+- **A declared floor from the old page.** `surfaces.dark.floorStep: 950` with no page of its own meant "the floor is
+  the page". It still does: the floor is the page the mode now starts from. A floor off a page the brand declared is
+  refused, as before.
+- **High contrast dark is unmoved.** Its page is black, and its floor and tint still derive from 950.
 
 ## 7. Engine impact
 
