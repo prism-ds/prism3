@@ -242,16 +242,16 @@ console.log('A renamed layer, an opacity and a redrawn glyph (#5890, review of #
 const row = (m: Layer): Layer => named(m, 'content');
 for (const [when, at] of [['before its turn', 0], ['inside its write', 4], ['after it is written', 1]] as const) {
   // Mutations: `renamed` always false → `rename/kept`, `rename/named`; `opacity` back in `PLACE` → `opacity/named`.
-  const both = async (edit: (m: Layer) => void) => {
-    if (when === 'inside its write') return inside('setTextStyleIdAsync', edit, undefined, at);
+  const both = async (edit: (m: Layer) => void, call: 'setTextStyleIdAsync' | 'getMainComponentAsync' = 'setTextStyleIdAsync') => {
+    if (when === 'inside its write') return inside(call, edit, undefined, at);
     const w = await world(), m = w.members[when === 'before its turn' ? 7 : 1];
     return { ...await run(w, { at: 5, edit: () => edit(m) }), w, m };
   };
   const words = (o: { lines: string[]; m: Layer }): boolean => [LEFT, KEPT].some((x) => line(o.lines, x).includes(o.m.name));
   // Mutations on the last: `deleted` not told of a rename, or `mayDrop` not → `rename/kept`.
-  for (const [what, pick] of [['the label', text], ['the row around it', row], ['the last layer in it', (m: Layer) => row(m).children.at(-1)!]] as const) {
+  for (const [what, pick] of [['the label', text], ['the row around it', row], ['a row not reached yet', (m: Layer) => named(m, 'labelCheck')]] as const) {
     let layer!: Layer, own = '';
-    const o = await both((m) => { layer = pick(m); own = layer.name; layer.name = 'my layer'; });
+    const o = await both((m) => { layer = pick(m); own = layer.name; layer.name = 'my layer'; }, what === 'a row not reached yet' ? 'getMainComponentAsync' : undefined);
     const there = (): boolean => !layer.removed && layer.name === 'my layer' && !!named(o.m, 'my layer') && !named(o.m, own);
     ok(there(), `rename/kept (${what}, ${when}): the layer keeps its new name, and isn't made again under the old one`);
     ok(words(o) && (await check(o.w)).edited.join() === o.m.name, `rename/named (${what}, ${when}): the result names the variant, and the next check counts it, alone (${line(o.lines, 'while the update')})`);
