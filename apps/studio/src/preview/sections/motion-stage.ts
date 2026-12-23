@@ -45,7 +45,7 @@
  *  session. */
 import { MOTION_PATTERNS, SPIN_ROLE, SWEEP_ROLE, reducedKindOf, springLinearEasing, trackKey, trackTargets, type MotionPattern, type MotionTrack, type Theme } from '@prism3/engine';
 import { switchEl } from '../../shell/dom';
-import { el, hook, specimen, subHead, viewOnly, type SgCtx } from './kit';
+import { el, hook, menu, specimen, subHead, viewOnly, type SgCtx } from './kit';
 import { curveOfRole } from './motion-curves';
 import { MOTION_SLOWMO_OPTIONS } from './motion-transitions';
 
@@ -181,7 +181,7 @@ export const motionStageSection = (
     presetSel.append(o);
   }
   presetSel.onchange = () => s.onPick(presetSel.value, null);
-  presetLabel.append(presetSel);
+  presetLabel.append(menu(presetSel));
   const btn = hook(el('button', 'p3-btn p3-btn-page p3-mo-play', s.played ? copy.replay : copy.play), 'motion-stage-play') as HTMLButtonElement;
   btn.type = 'button';
   const slowLabel = el('label', 'mo-slowmo');
@@ -194,7 +194,7 @@ export const motionStageSection = (
     slowSel.append(o);
   }
   slowSel.onchange = () => s.onSlowmo(Number(slowSel.value) || 1);
-  slowLabel.append(slowSel);
+  slowLabel.append(menu(slowSel));
   /** A view switch (§3.3, §3.4): the chrome's one switch, view state only, never a brand write. */
   const viewSwitch = (role: string, label: string, on: boolean, set: (v: boolean) => void): HTMLElement => {
     const l = el('label', 'mo-slowmo');
@@ -421,7 +421,7 @@ const trackPanel = (side: StageSide, pat: MotionPattern, t: MotionTrack, edits: 
   if (!edits) box.append(el('p', 'dm-desc', C.brandWide));
   const field = <T extends HTMLElement>(label: string, c: T): T => {
     const l = el('label', 'mo-slowmo');
-    l.append(document.createTextNode(`${label} `), c);
+    l.append(document.createTextNode(`${label} `), c instanceof HTMLSelectElement ? menu(c) : c);
     box.append(l);
     (c as unknown as HTMLInputElement).disabled = !edits;
     return c;

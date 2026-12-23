@@ -2,10 +2,10 @@
  "file": "apps/studio/src/styles.css",
  "note": "Written only by `node apps/studio/lint-live-css.mjs --accept` (#2201). Never by regen, never by the gate.",
  "coverage": {
-  "web|light": 470,
-  "web|dark": 149,
-  "figma|light": 401,
-  "figma|dark": 172
+  "web|light": 513,
+  "web|dark": 156,
+  "figma|light": 431,
+  "figma|dark": 189
  },
  "live": {
   ":root #1": {
@@ -662,9 +662,50 @@
    "sel": ".toktable td.mcol .tok-hexv",
    "conds": [],
    "props": [
+    "overflow-wrap",
     "text-wrap-mode",
-    "white-space-collapse",
-    "word-break"
+    "white-space-collapse"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".toktable td.pair wbr #1": {
+   "sel": ".toktable td.pair wbr",
+   "conds": [],
+   "props": [
+    "display"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".p3-frame[data-w=\"narrow\"] .toktable td.pair #1": {
+   "sel": ".p3-frame[data-w=\"narrow\"] .toktable td.pair",
+   "conds": [],
+   "props": [
+    "overflow-wrap",
+    "text-wrap-mode",
+    "white-space-collapse"
+   ],
+   "seen": {
+    "suite": "test:chrome",
+    "host": "web",
+    "scheme": "light",
+    "url": "/index.html"
+   }
+  },
+  ".p3-frame[data-w=\"narrow\"] .toktable td.pair wbr #1": {
+   "sel": ".p3-frame[data-w=\"narrow\"] .toktable td.pair wbr",
+   "conds": [],
+   "props": [
+    "display"
    ],
    "seen": {
     "suite": "test:chrome",
@@ -9751,6 +9792,8 @@
   "@container (max-width: 512px) » .lab #1",
   ".chips #1",
   ".mo-ramp td:nth-child(4) #1",
+  ".mo-slowmo > .p3-selwrap #1",
+  ".sg-surfrow > .p3-selwrap #1",
   ".mo-usedby-none #1",
   ".mo-panel-bottom #1",
   ".mo-panel-end #1",
@@ -9769,7 +9812,7 @@
   "@container (max-width: 260px) » .mo-tl-row > .mo-tl-lane #1",
   "@container (max-width: 260px) » .mo-track > .mo-slowmo #1",
   "@container (max-width: 260px) » .mo-track-ask > .p3-btn #1",
-  ".mo-track .mo-slowmo > select.p3-select #1",
+  ".mo-track .mo-slowmo > .p3-selwrap > select.p3-select #1",
   ".mo-loop-cell > figcaption #1",
   ".mo-loop-cell > figcaption > span #1",
   ".mo-track > .mo-side-cap #1",

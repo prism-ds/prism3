@@ -60,14 +60,17 @@ export const mountReport = (lend: ReportLend, cleanups: (() => void)[]): { reado
     const body = hook(h('div', 'p3-bardlg-col p3-upd-body'), 'report-body');
     // #3553 M10: not `p3-upd-sub`, whose indent hangs a hint under a checkbox: the intro comes before the checkbox.
     body.append(hook(h('p', 'p3-sub', REPORT_COPY.intro), 'report-intro'));
-    // The opt-in: a real checkbox, off until the person turns it on, for this opening only.
-    const optRow = hook(h('label', 'p3-upd-handsel'), 'report-brand-row');
-    const box = hook(h('input'), 'report-brand');
-    box.type = 'checkbox';
-    box.checked = includeBrand;
-    box.onchange = () => { includeBrand = box.checked; paint(); layer.querySelector<HTMLElement>('[data-p3="report-brand"]')?.focus({ preventScroll: true }); };
-    optRow.append(box, h('span', undefined, REPORT_COPY.brandBox));
-    body.append(optRow, hook(h('p', 'p3-sub p3-upd-sub', includeBrand ? REPORT_COPY.brandOn : REPORT_COPY.brandOff), 'report-brand-note'),
+    // The opt-in: the chrome's checkbox (#5484), off until the person turns it on, for this opening only.
+    const box = hook(h('button', 'p3-btn p3-btn-page p3-check'), 'report-brand');
+    box.type = 'button';
+    box.setAttribute('role', 'checkbox');
+    box.setAttribute('aria-checked', String(includeBrand));
+    const mark = h('span', 'p3-check-box');
+    mark.setAttribute('aria-hidden', 'true');
+    mark.append(glyph('check'));
+    box.append(mark, h('span', undefined, REPORT_COPY.brandBox));
+    box.onclick = () => { includeBrand = !includeBrand; paint(); layer.querySelector<HTMLElement>('[data-p3="report-brand"]')?.focus({ preventScroll: true }); };
+    body.append(box, hook(h('p', 'p3-sub p3-upd-sub', includeBrand ? REPORT_COPY.brandOn : REPORT_COPY.brandOff), 'report-brand-note'),
       hook(h('p', 'p3-sub p3-upd-sub', REPORT_COPY.never), 'report-never'));
     const lab = h('label', 'p3-sub', REPORT_COPY.preview);
     lab.htmlFor = 'p3-report-text';
