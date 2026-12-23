@@ -32,6 +32,8 @@
  * drop `...panelFormatOf(panelsAdded)(target.id)`, #3937) → `#3937 build/panel recorded`; the update path's own write is
  * `test-update-kept-main.ts`'s `main/panel recorded`. `restampQuiet` printing the sets not yet compared (#5879) →
  * `#5879 main/write before comparing`.
+ * #5918 / #5919: the quiet re-record reading the panel fields again (`restampQuiet`) → `#5919 main/no usage panel`;
+ * `dueOf` calling every moved def due → `#5918 main/words only`.
  */
 import { makeShim } from './component-shim';
 import type { Node } from './component-shim';
@@ -198,9 +200,10 @@ ok((ledger3937().link as { panel?: unknown } | undefined)?.panel === PANEL_FORMA
   await send({ type: 'file-sets-request' }, ['file-sets']);
   ok(prints() > 0, `#5879 main/comparison: the read compares the other build's sets (${prints()} projected)`);
   await write();
-  // Icon and Link, not Focus ring: built as Link's dependency it has no usage panel, and the re-record reads it due for one.
   const after = JSON.parse(sharedData.get(at)!).sets as Record<string, { build?: string }>;
   ok(after.icon.build === mine && after.link.build === mine, `#5879 main/write after comparing: the next write records Icon and Link under this build (${after.icon.build}, ${after.link.build})`);
+  // #5919: Focus ring, built as Link's dependency, leads a panel and has none drawn. It was read due for one, and skipped.
+  ok(after['focus-ring'].build === mine, `#5919 main/no usage panel: Focus ring, which has no panel, is recorded with them (${after['focus-ring'].build})`);
   delete g.PRISM3_OPEN_TIMINGS;
 }
 
@@ -217,6 +220,25 @@ ok((ledger3937().link as { panel?: unknown } | undefined)?.panel === PANEL_FORMA
   const other = (await send({ type: 'file-sets-request' }, ['file-sets']))?.due ?? {};
   ok(other.link?.state === 'due' && other.link?.reason === 'engine', `#5879 main/plan moved: Link, drawn by another build from another plan, reads due (${JSON.stringify(other.link)})`);
   ok(other.icon?.state === 'current', `#5879 main/same plan: Icon, drawn by another build from the same plan, reads current (${JSON.stringify(other.icon)})`);
+  sharedData.set(at, mine);
+}
+
+// 3d. #5918: A DEF WHOSE WORDS MOVED, THROUGH `main.ts`. Each entry is edited to what another build with other words
+// leaves: another build and def hash, the same plan and description. No layer differs, so none is due, and the next write
+// records each under today's definition. (A set whose usage panel shows the words: `test-docs-choices.ts`.)
+{
+  const at = 'prism3:prism3:asBuilt', IDS5918 = ['icon', 'focus-ring', 'link'];
+  type E = { build?: string; def: string };
+  const mine = sharedData.get(at)!, same = JSON.parse(mine).sets as Record<string, E>;
+  const o = JSON.parse(mine) as { sets: Record<string, E> };
+  for (const id of IDS5918) Object.assign(o.sets[id], { build: 'another', def: 'f'.repeat(16) });
+  sharedData.set(at, JSON.stringify(o));
+  const a = (await send({ type: 'file-sets-request' }, ['file-sets']))?.due ?? {};
+  ok(IDS5918.every((id) => a[id]?.state === 'current'), `#5918 main/words only: no set is offered when only its definition's words moved (${JSON.stringify(IDS5918.map((id) => a[id]))})`);
+  await send({ type: 'apply-theme', input: brand }, ['apply-result']);
+  await new Promise((res) => realTimeout(res, 250));
+  const w = JSON.parse(sharedData.get(at)!).sets as Record<string, E>;
+  ok(IDS5918.every((id) => w[id].def === same[id].def && w[id].build === same[id].build), `#5918 main/words only, recorded: the next write records each under today's definition and build (${JSON.stringify(IDS5918.map((id) => w[id].build))})`);
   sharedData.set(at, mine);
 }
 

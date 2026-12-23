@@ -374,6 +374,26 @@ const stood = { x: specs().badge?.x, y: specs().badge?.y };
   await build('spinner');
   const settled = await due(), after = entry().hit;
   ok(after.engine !== '0.0.1' && was !== undefined && after.panel === was && eq(settled, []), `outside: recorded again: a release leaves Divider's usage panel up to date (${JSON.stringify({ engine: after.engine, was, panel: after.panel })})`);
+  // #5918: A DEFINITION WHOSE WORDS MOVED, as another build leaves it: another build and definition, the same plan. Link's
+  // panel showed other words, or its entry doesn't say which; Badge's and Divider's showed today's. (mutations: `dueOf` without
+  // `wordsMoved` → `words: other words`, `words: none recorded`; `quietOf` without its empty `text` → `words: none recorded,
+  // after a write`; `panelFormatOf` recording no `text` → `words: recorded`; a moved definition always due → `words: … alone`)
+  const sets = (): any => JSON.parse(sharedData.get(key)!).sets, all5918 = async (): Promise<Record<string, any>> => { const d = (await fileRead())?.due ?? {}; return Object.fromEntries(['badge', 'divider', 'link'].filter((id) => d[id]?.state !== 'current').map((id) => [id, d[id]])); };
+  const text = sets().link.text;
+  ok(typeof text === 'string' && text !== '' && text !== sets().badge.text, `words: recorded: each entry names the words its usage panel shows (${text}, ${sets().badge.text})`);
+  for (const [label, edit] of [['other words', (x: any) => { x.text = 'another'; }], ['none recorded', (x: any) => { delete x.text; }]] as const) {
+    const o = JSON.parse(sharedData.get(key)!);
+    for (const id of ['badge', 'divider', 'link']) Object.assign(o.sets[id], { build: 'another', def: 'f'.repeat(16) });
+    edit(o.sets.link);
+    sharedData.set(key, JSON.stringify(o));
+    const only = { link: { state: 'due', reason: 'panel' } }, open = await all5918();
+    ok(eq(open, only), `words: ${label}: Link alone is due, for its usage panel (${JSON.stringify(open)})`);
+    await build('spinner');
+    const later = await all5918();
+    ok(sets().link.build !== 'another' && eq(later, only), `words: ${label}, after a write: Link is recorded under this build and still due (${sets().link.build}, ${JSON.stringify(later)})`);
+    const run5918 = await update(['link']), done = await all5918();
+    ok(eq(done, {}) && sets().link.text === text, `words: ${label}, updated: none is due (${JSON.stringify(done)}; ${said(run5918)})`);
+  }
   // A component deleted and built again: its old panel, edited so the build leaves it, stands for no set, so an update draws no
   // new one. (mutation: the update's census counting every live panel → this)
   const edited = usagePanels().divider;
