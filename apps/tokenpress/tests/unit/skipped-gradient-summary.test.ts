@@ -49,6 +49,10 @@ const paintStyles = [
   },
 ];
 
+/** What the stand-in file holds beside its paint styles; empty except where a test plants a collection. */
+let collections: unknown[] = [];
+let variables: unknown[] = [];
+
 const posted: Array<{ type: string; data: any }> = [];
 let onmessage: ((message: unknown) => Promise<void>) | null = null;
 
@@ -71,8 +75,8 @@ function installFigma(): void {
     variables: {
       getVariableByIdAsync: () => Promise.resolve(null),
       getVariableCollectionByIdAsync: () => Promise.resolve(null),
-      getLocalVariableCollectionsAsync: () => Promise.resolve([]),
-      getLocalVariablesAsync: () => Promise.resolve([]),
+      getLocalVariableCollectionsAsync: () => Promise.resolve(collections),
+      getLocalVariablesAsync: () => Promise.resolve(variables),
     },
     getLocalTextStylesAsync: () => Promise.resolve([]),
     getLocalEffectStylesAsync: () => Promise.resolve([]),
@@ -214,5 +218,40 @@ describe('skipped layered-gradient styles reach the export summary (#3885)', () 
 
   test('with nothing skipped the footer is unchanged', () => {
     expect(footerAfter({ skippedBlurStyles: [], skippedGradientStyles: [] })).toBe('Exported 2 file(s) successfully');
+  });
+
+  // A collection whose file could not be written used to be logged only, and the summary said the export succeeded. The
+  // fixture has two collections; reading the value in one of them fails. Mutations: the push in the exporter's catch
+  // dropped → the first two; the note dropped from `ui.html` → the third.
+  const brokenFile = async (options: Record<string, unknown>): Promise<any> => {
+    const variable = (id: string, name: string, collection: string) => ({
+      id, name, resolvedType: 'FLOAT', scopes: [], description: '', variableCollectionId: collection, valuesByMode: { m1: 4 },
+    });
+    collections = ['good', 'bad'].map(name => ({ id: name, name, defaultModeId: 'm1', modes: [{ modeId: 'm1', name: 'Base' }], variableIds: [`V:${name}`] }));
+    const broken = variable('V:bad', 'space/b', 'bad');
+    Object.defineProperty(broken, 'scopes', { get: () => { throw new Error('this value could not be read'); } });
+    variables = [variable('V:good', 'space/a', 'good'), broken];
+    try {
+      return await exportResult(options);
+    } finally {
+      collections = [];
+      variables = [];
+    }
+  };
+
+  test('a collection that could not be written is posted by name, and the other one exports', async () => {
+    const result = await brokenFile({});
+    expect(result.failedCollections).toEqual(['bad']);
+    expect(result.fileCount).toBe(2);
+  });
+
+  test('and on the multi-format path', async () => {
+    const result = await brokenFile({ formatCss: true });
+    expect(result.failedCollections).toEqual(['bad']);
+  });
+
+  test('the panel footer names a collection that could not be written, before any skip', () => {
+    const text = footerAfter({ failedCollections: ['bad'], skippedBlurStyles: ['blur/glass'] });
+    expect(text).toBe("Exported 2 file(s). Couldn't export 1 collection(s): bad. Skipped 1 blur-only effect style(s): blur/glass");
   });
 });

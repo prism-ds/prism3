@@ -66,8 +66,16 @@ is short; this skill doesn't cover it yet.
    step 4 doesn't treat it as new.
 3. **Add the token CSS for the same brand.** The shadcn/ui variables cover only shadcn's own names.
    A component spec binds `space.*`, `size.*`, `radius.*` and the other Prism3 roles, so the page
-   needs those as CSS custom properties too. For the house brand, install `@prism3/tokens`
-   (`packages/tokens/README.md`). For any other brand, write `css/<id>.css` with the CLI's `--css`
+   needs those as CSS custom properties too. For the house brand, install the
+   `@prism3/tokens` tarball. The package isn't on a registry, so build the tarball in a checkout of
+   the Prism3 repository and install the file:
+
+   ```bash
+   npm ci && npm pack -w @prism3/tokens                # in the checkout; writes prism3-tokens-<version>.tgz
+   npm install <checkout>/prism3-tokens-<version>.tgz  # in the page's project
+   ```
+
+   For any other brand, write `css/<id>.css` with the CLI's `--css`
    or the MCP's `export_theme` with `css` in `include`, as `prism3-build-ui` rule 3 says. If the
    brand has no brief, so neither can run, build the token CSS with stock Style Dictionary over the
    brand's token files, one `[data-theme="<mode>"]` block per mode, and list that build under

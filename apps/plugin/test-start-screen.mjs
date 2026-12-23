@@ -637,7 +637,8 @@ console.log('\n4c. Reset to last save: the plugin returns to the brand the file 
   await hooks.need(page, '[data-p3="update-drawer"]');
   await page.waitForFunction((n) => window.__sets > n, asked, { timeout: 3000 }).catch(() => {});
   await post(page, { type: 'file-sets', present: [], setUp: true });
-  await hooks.need(page, '[data-p3="update-go"]');
+  // #5867: an empty Queue has no foot, so Theme's row, drawn in every Queue, says it is there.
+  await page.waitForFunction(() => !!document.querySelector('[data-p3="update-row-theme"], [data-p3="update-left-row"][data-id="theme"]'), null, { timeout: 15000 });
   // #4992 S1: Theme is in the Queue when its row is drawn; left out, its Add puts it back.
   if (!(await page.locator('[data-p3="update-row-theme"]').count())) {
     asked = await sets();
@@ -747,7 +748,8 @@ console.log('\n4c. Reset to last save: the plugin returns to the brand the file 
   await hooks.need(page, '[data-p3="update-drawer"]');
   await page.waitForFunction((n) => window.__sets > n, asked, { timeout: 3000 }).catch(() => {});
   await post(page, { type: 'file-sets', present: [], setUp: true });
-  await hooks.need(page, '[data-p3="update-go"]');
+  // #5867: an empty Queue has no foot, so Theme's row, drawn in every Queue, says it is there.
+  await page.waitForFunction(() => !!document.querySelector('[data-p3="update-row-theme"], [data-p3="update-left-row"][data-id="theme"]'), null, { timeout: 15000 });
   // #4992 S1: Theme is in the Queue when its row is drawn; left out, its Add puts it back.
   if (!(await page.locator('[data-p3="update-row-theme"]').count())) {
     asked = await sets();
@@ -866,7 +868,8 @@ const TWO_BRANDS = { ...REF_LEGACY_BRAND, modes: ['light', 'dark'], customModes:
   await hooks.need(page, '[data-p3="update-drawer"]');
   await page.waitForFunction(() => window.__sets > 0, null, { timeout: 3000 }).catch(() => {});
   await post(page, { type: 'file-sets', present: [], setUp: true });
-  await hooks.need(page, '[data-p3="update-go"]');
+  // #5867: an empty Queue has no foot, so Theme's row, drawn in every Queue, says it is there.
+  await page.waitForFunction(() => !!document.querySelector('[data-p3="update-row-theme"], [data-p3="update-left-row"][data-id="theme"]'), null, { timeout: 15000 });
   if (!(await page.locator('[data-p3="update-row-theme"]').count())) {
     const asked = await page.evaluate(() => window.__sets);
     await hooks.click(page.locator('[data-key="add-item=theme"]'));
