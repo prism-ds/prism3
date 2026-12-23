@@ -53,6 +53,8 @@ export type StartLend = {
   readonly guardFor: (choice: StartChoice, adding: boolean) => GuardText | null;
   /** #5345: load the choice as the working brand, a new project. `adding` as in `guardFor`, so Undo load is kept with it. */
   readonly load: (choice: StartChoice, adding: boolean) => void;
+  /** Whether a brand is open for a choice to replace: false until the first one is chosen. */
+  readonly open: () => boolean;
   /** #5345 step 3: the file's working brand, which an add puts the new brand's modes into. */
   readonly current: () => BrandInput;
   /** #5345 step 3: put a brand in as the working brand, an edit of the file (the add's result). */
@@ -209,10 +211,10 @@ const pick = (lend: StartLend, choice: StartChoice, back: Back, run = (add: bool
   waiting = { choice, back, run, focused: false };
   redraw();
 };
-const backTo = (b: Back): HTMLElement | null =>
-  document.querySelector<HTMLElement>(`[data-p3="${b.role}"]${b.example ? `[data-example="${b.example}"]` : ''}`);
+const selectorOf = (b: Back): string => `[data-p3="${b.role}"]${b.example ? `[data-example="${b.example}"]` : ''}`;
+const backTo = (b: Back): HTMLElement | null => document.querySelector<HTMLElement>(selectorOf(b));
 
-/** The overwrite confirm, drawn above the sources while a choice waits. Cancel is the first control and takes focus. */
+/** The overwrite confirm, drawn by the button that raised it while a choice waits (Q5484.6 A). Cancel is the first control and takes focus. */
 const confirmCard = (lend: StartLend, w: NonNullable<typeof waiting>, guard: GuardText): HTMLElement => {
   const box = hook(h('div', 'p3-docs-card'), 'start-guard');
   box.setAttribute('role', 'alertdialog');
@@ -243,8 +245,6 @@ const waitingCard = (lend: StartLend): HTMLElement | null => {
 
 const choiceSources = (lend: StartLend): Node[] => {
   const out: Node[] = [];
-  const asked = waitingCard(lend);
-  if (asked) out.push(asked);
   // ── a color (with Start blank) ─────────────────────────────────────────────────────────────────
   const c1 = hook(h('div', 'p3-docs-card'), 'start-source-color');
   c1.append(h('h2', 'p3-review-sectitle', START_COPY.fromColor));
@@ -282,9 +282,10 @@ const choiceSources = (lend: StartLend): Node[] => {
   if (adding) c1.append(hook(h('p', 'p3-review-hint', START_COPY.replacesHint), 'start-replaces-hint'));
   out.push(c1);
 
-  // ── an example: it opens as a new project (Q5345.2 A) ──────────────────────────────────────────
+  // ── an example: it replaces the open brand (Q5345.2 A, its words Q5484.6 A) ──────────────────────────────────────────
   const c2 = hook(h('div', 'p3-docs-card'), 'start-source-examples');
-  c2.append(h('h2', 'p3-review-sectitle', START_COPY.examples), h('p', 'p3-review-hint', adding ? START_COPY.replacesHint : START_COPY.examplesHint));
+  const says = adding ? START_COPY.replacesHint : START_COPY.examplesHint(lend.host, lend.open());
+  c2.append(h('h2', 'p3-review-sectitle', START_COPY.examples), ...(says ? [hook(h('p', 'p3-review-hint', says), 'start-examples-hint')] : []));
   const chips = h('div', 'p3-start-chips');
   for (const name of Object.keys(BRANDS)) {
     const chip = btn('start-example', '');
@@ -351,6 +352,9 @@ const choiceSources = (lend: StartLend): Node[] => {
   };
   c3.append(head, paste, row('p3-start-row', [imp]), err3);
   out.push(c3);
+  // Q5484.6 A: the question opens under the row of the button that was pressed, not at the top of the page.
+  const back = waiting?.back, asked = waitingCard(lend);
+  if (asked && back) [c1, c2, c3].map((c) => c.querySelector(selectorOf(back))).find(Boolean)?.closest('.p3-start-ex, .p3-start-row, .p3-start-headrow')?.after(asked);
   return out;
 };
 
