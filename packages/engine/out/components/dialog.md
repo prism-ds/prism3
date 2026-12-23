@@ -126,7 +126,7 @@ Write to the length given; past it, the last column says what the component does
 ## Building it in code
 
 - Return focus to the control that opened the dialog, or to the nearest one that makes sense if it is gone
-- When the window is 480px tall or less (`@media (max-height: 480px)`), let the whole panel scroll, header and footer included: put `overflow-y: auto` on the panel, and let the body take its full height with no scroll of its own. At 400% zoom a 1280×800 screen is 320×200 CSS px, where a pinned header and footer leave the body no height, and the field with focus can't be seen
+- When the window is 480px tall or less (@media (max-height: 480px)), let the whole panel scroll, header and footer included: put overflow-y: auto on the panel, and let the body take its full height with no scroll of its own. At 400% zoom a 1280×800 screen is 320×200 CSS px, where a pinned header and footer leave the body no height, and the field with focus can't be seen
 - Close on the backdrop only when the press started there, so selecting text never closes the dialog. Put the padding on an element inside the `<dialog>`: a press on its own padding looks like a press on the backdrop
 - Stop the page behind from scrolling while the dialog is open
 - While a modal dialog is open the page behind it is inert: its live regions are silent, and neither F6 nor a press reaches anything there. Keep a live region inside the dialog, empty when it opens, and write messages into it
