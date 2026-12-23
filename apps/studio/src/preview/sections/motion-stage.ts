@@ -202,6 +202,7 @@ export const motionStageSection = (
   bar.setAttribute('aria-label', copy.transport);
   const btn = hook(el('button', 'p3-btn p3-btn-page p3-mo-play', s.played ? copy.replay : copy.play), 'motion-stage-play') as HTMLButtonElement;
   btn.type = 'button';
+  btn.dataset.wide = copy.replay;   // the wider label's room from the start, so the first press moves nothing
   /** A view choice: its label and select, view state only, never a brand write. */
   const viewSelect = (role: string, cls: string, label: string, opts: readonly (readonly [string, string])[], cur: string, set: (v: string) => void): HTMLElement => {
     const l = el('label', 'mo-slowmo');

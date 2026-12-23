@@ -1304,6 +1304,30 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     const s = scan(d) ?? scan(-d) ?? deepestClearing ?? near(fromNum + d * 50 * steps);
     return cand(`${ns}.${pal}.${s.key}`, s.rgb);
   };
+  // HOVER AND PRESSED GO THE SAME WAY (#5976, owner Q-R10.11 B). Each state's `walk` turns round on its own when the ramp
+  // ends, so a near-black button got darker on hover and then much lighter when pressed. Where the two land on opposite
+  // sides of rest, or on one color, both take the side that has room for both: away from the page first, then the other.
+  // Where neither side has the full steps, they take the side with two distinct colors, however close. A pair already on
+  // one side is returned as it was, so no other brand moves. Links are not here: their three states space themselves (#1486).
+  const statePair = (palette: string, fromNum: number, rungs: (st: string) => number, d: number, guard?: { surf: RGB; min: number; seen?: RGB[] }): { hover: Cand; pressed: Cand } => {
+    const own = { hover: walk(palette, fromNum, rungs('hover'), d, guard), pressed: walk(palette, fromNum, rungs('pressed'), d, guard) };
+    const pal = palOf(palette), ramp = must(ramps.get(pal), `palette '${pal}'`);
+    const numOf = (c: Cand): number => must(ramp.find((x) => `${ns}.${pal}.${x.key}` === c.path), c.path).num;
+    const [h, p] = [numOf(own.hover) - fromNum, numOf(own.pressed) - fromNum];
+    if (h * p > 0 && h !== p) return own;
+    const holds = (c: RGB): boolean => !guard || (contrast(c, guard.surf) >= guard.min && (guard.seen ?? []).every((g) => contrast(c, g) >= Math.min(guard.min, BODY_TEXT_FLOOR)));
+    const side = (dd: number): Step[] => ramp.filter((x) => (x.num - fromNum) * dd > 0 && holds(x.rgb)).sort((a, b) => dd * (a.num - b.num));
+    const at = (x: Step): Cand => cand(`${ns}.${pal}.${x.key}`, x.rgb);
+    for (const dd of [d, -d]) {
+      const [h, p] = (['hover', 'pressed'] as const).map((st) => side(dd).find((x) => x.num === fromNum + dd * 50 * rungs(st)));
+      if (h && p) return { hover: at(h), pressed: at(p) };
+    }
+    for (const dd of [d, -d]) {
+      const room = side(dd), last = room[room.length - 1];
+      if (last && room.length >= 2) return { hover: at(room[Math.floor((room.length - 1) / 2)]!), pressed: at(last) };
+    }
+    return own;
+  };
   // #557 × #331: guard a walk ONLY when its ORIGIN actually cleared the floor.
   //
   // The walk's promise was "a walked state inherits rest's verified floor", and #557 is that the
@@ -1671,7 +1695,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     // the rest step itself, in every mode. `on-fill` is gated against that step, so the label clears there
     // by construction. Hover and pressed still walk: they are transient and exempt from the label floor
     // (owner, #1456 / #1626). The focus ring, not a fill shift, marks focus. The role NAMES stay.
-    return st === 'default' || st === 'focused' || st === 'selected' ? rest : walk(palette, rest.num, stateRungs(st), dir, g);
+    return st === 'hover' || st === 'pressed' ? statePair(palette, rest.num, stateRungs, dir, g)[st] : rest;
   };
 
   // The action palette's rest colour — the source for interactive.primary, the focus ring,
@@ -1817,7 +1841,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     const inkGuard = name === 'primary' ? withQuiet(floorGuard) : floorGuard;
     for (const st of ['default', 'hover', 'pressed'] as const) {
       const stKey = st === 'default' ? 'rest' : st;
-      const c: Cand = (st === 'default' || !walkable) ? restCand : walk(palette, restNum, rungs(st), dir, inkGuard);
+      const c: Cand = (st === 'default' || !walkable) ? restCand : statePair(palette, restNum, rungs, dir, inkGuard)[st];
       put(`interactive.${name}.text.${stKey}`, rated(c, ground),
         `${name} interactive ink — ${stKey} (outline / text appearance)`, against, cfg.secondaryMin);
       // #1471 — the GLYPH ink, minted as its own role rather than borrowed from `text.*`. Its VALUE is the
@@ -2056,7 +2080,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     for (const st of ['default', 'hover', 'pressed'] as const) {
       const stKey = st === 'default' ? 'rest' : st;
       const c: Cand = st === 'default' ? textRest
-        : walk(walkPalette, textNum, stateRungs(st), -dir, guardFrom(contrast(textRest.rgb, textGround), textGround, cfg.secondaryMin));
+        : statePair(walkPalette, textNum, stateRungs, -dir, guardFrom(contrast(textRest.rgb, textGround), textGround, cfg.secondaryMin))[st];
       put(`inverse.interactive.${name}.text.${stKey}`, rated(c, textGround),
         `${name} interactive ink on an inverse surface — ${stKey} (outline / text on the inverse band)`, textAgainst, cfg.secondaryMin);
       // #1471 — the inverse GLYPH ink twin, value-identical to the inverse outline/text ink above (the

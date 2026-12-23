@@ -195,8 +195,11 @@ try {
     const codes = (main.match(/<code>/g) ?? []).length;
     ok(codes === spans, `guides/${n}.html draws its ${spans} inline code span(s) as <code>`, `got ${codes} <code>${main.includes('&lt;code&gt;') ? ', and <code> escaped as text' : ''}`);
     const steps = (bare.match(/^\d+\. /gm) ?? []).length;
-    const olItems = [...main.matchAll(/<ol>([\s\S]*?)<\/ol>/g)].reduce((t, m) => t + (m[1].match(/<li>/g) ?? []).length, 0);
+    const olItems = [...main.matchAll(/<ol(?: start="\d+")?>([\s\S]*?)<\/ol>/g)].reduce((t, m) => t + (m[1].match(/<li>/g) ?? []).length, 0);
     ok(olItems === steps, `guides/${n}.html draws its ${steps} numbered step(s) in an <ol>`, `got ${olItems} <li> in <ol>`);
+    const numbered = [...bare.matchAll(/^(\d+)\. /gm)].map((m) => Number(m[1]));
+    const counted = [...main.matchAll(/<ol(?: start="(\d+)")?>([\s\S]*?)<\/ol>/g)].flatMap((m) => (m[2].match(/<li>/g) ?? []).map((_, i) => Number(m[1] ?? 1) + i));
+    ok(JSON.stringify(counted) === JSON.stringify(numbered), `guides/${n}.html numbers its steps as written`, `got ${counted.join(' ')}, expected ${numbered.join(' ')}`);
     const h2s = [...bare.matchAll(/^## (.+)$/gm)].map((m) => m[1].replace(/[`*]/g, '').trim());
     const tocAside = /<aside class="toc"[\s\S]*?<\/aside>/.exec(html)?.[0] ?? '';
     const toc = [...tocAside.matchAll(/<a href="#[^"]+">([\s\S]*?)<\/a>/g)].map((m) => text(m[1]).trim());
