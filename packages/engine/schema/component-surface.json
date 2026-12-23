@@ -540,7 +540,7 @@
     },
     "choice-tile-group": {
       "members": 48,
-      "sha256": "e128210db28374b208d05f04b277db56082edefb730ffb46012a3e58ae4e5901",
+      "sha256": "bc9435f0595799ee7d5de4d666716a026fbb213a9cae7a744641754ed4e276dc",
       "properties": [
         "items:SLOT"
       ]

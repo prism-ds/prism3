@@ -640,7 +640,7 @@
     {
       "from": "choice-tile-group",
       "to": "choice-tile",
-      "part": "tile1",
+      "part": "stackedTile1",
       "partKind": "nest",
       "relation": "nest-fixed",
       "variant": {
@@ -658,7 +658,43 @@
     {
       "from": "choice-tile-group",
       "to": "choice-tile",
-      "part": "tile1Stacked",
+      "part": "stackedTile2",
+      "partKind": "nest",
+      "relation": "nest-fixed",
+      "variant": {
+        "selection": "unchecked",
+        "indicator": "radio",
+        "size": "medium",
+        "status": "default",
+        "state": "rest"
+      },
+      "follow": [
+        "size",
+        "status"
+      ]
+    },
+    {
+      "from": "choice-tile-group",
+      "to": "choice-tile",
+      "part": "stackedTile3",
+      "partKind": "nest",
+      "relation": "nest-fixed",
+      "variant": {
+        "selection": "unchecked",
+        "indicator": "radio",
+        "size": "medium",
+        "status": "default",
+        "state": "rest"
+      },
+      "follow": [
+        "size",
+        "status"
+      ]
+    },
+    {
+      "from": "choice-tile-group",
+      "to": "choice-tile",
+      "part": "tile1",
       "partKind": "nest",
       "relation": "nest-fixed",
       "variant": {
@@ -694,43 +730,7 @@
     {
       "from": "choice-tile-group",
       "to": "choice-tile",
-      "part": "tile2Stacked",
-      "partKind": "nest",
-      "relation": "nest-fixed",
-      "variant": {
-        "selection": "unchecked",
-        "indicator": "radio",
-        "size": "medium",
-        "status": "default",
-        "state": "rest"
-      },
-      "follow": [
-        "size",
-        "status"
-      ]
-    },
-    {
-      "from": "choice-tile-group",
-      "to": "choice-tile",
       "part": "tile3",
-      "partKind": "nest",
-      "relation": "nest-fixed",
-      "variant": {
-        "selection": "unchecked",
-        "indicator": "radio",
-        "size": "medium",
-        "status": "default",
-        "state": "rest"
-      },
-      "follow": [
-        "size",
-        "status"
-      ]
-    },
-    {
-      "from": "choice-tile-group",
-      "to": "choice-tile",
-      "part": "tile3Stacked",
       "partKind": "nest",
       "relation": "nest-fixed",
       "variant": {

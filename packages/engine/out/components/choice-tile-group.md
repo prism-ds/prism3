@@ -27,9 +27,9 @@ Shown on the default member: columns `3`, selectionMode `single`, size `medium`,
 6. **Tile2** — The second tile.
 7. **Tile3** — The third tile, at three and four columns.
 8. **Tile4** — The fourth tile, at four columns.
-9. **Tile1 stacked** — The first tile, at one column: full width, on top.
-10. **Tile2 stacked** — The second tile, at one column.
-11. **Tile3 stacked** — The third tile, at one column.
+9. **Stacked tile1** — The first tile, at one column: full width, on top.
+10. **Stacked tile2** — The second tile, at one column.
+11. **Stacked tile3** — The third tile, at one column.
 12. **Message** — The group's error message under the tiles, present only at error.
 
 ## Styles
@@ -150,9 +150,9 @@ Generated from the plan that builds the design-file component: 48 members. Value
 | `container/items/line/tile2` | instance | columns=3 or 2 or 4 |
 | `container/items/line/tile3` | instance | columns=3 or 4 |
 | `container/message` | instance | status=error |
-| `container/items/tile1Stacked` | instance | columns=1 |
-| `container/items/tile2Stacked` | instance | columns=1 |
-| `container/items/tile3Stacked` | instance | columns=1 |
+| `container/items/stackedTile1` | instance | columns=1 |
+| `container/items/stackedTile2` | instance | columns=1 |
+| `container/items/stackedTile3` | instance | columns=1 |
 | `container/items/line/tile4` | instance | columns=4 |
 
 ### Spacing and size
@@ -197,9 +197,9 @@ Keyed by `columns`, `selectionMode`, `status`.
 - `container/items/line/tile2` nests `choice-tile` at `selection=unchecked, indicator=radio, size=medium, status=default, state=rest`; `selectionMode=single` takes `indicator=radio`, `selectionMode=multiple` takes `indicator=checkbox`; follows `size`, `status`
 - `container/items/line/tile3` nests `choice-tile` at `selection=unchecked, indicator=radio, size=medium, status=default, state=rest`; `selectionMode=single` takes `indicator=radio`, `selectionMode=multiple` takes `indicator=checkbox`; follows `size`, `status`
 - `container/message` nests `field-message` at `status=error`; follows `status`
-- `container/items/tile1Stacked` nests `choice-tile` at `selection=unchecked, indicator=radio, size=medium, status=default, state=rest`; `selectionMode=single` takes `indicator=radio`, `selectionMode=multiple` takes `indicator=checkbox`; follows `size`, `status`
-- `container/items/tile2Stacked` nests `choice-tile` at `selection=unchecked, indicator=radio, size=medium, status=default, state=rest`; `selectionMode=single` takes `indicator=radio`, `selectionMode=multiple` takes `indicator=checkbox`; follows `size`, `status`
-- `container/items/tile3Stacked` nests `choice-tile` at `selection=unchecked, indicator=radio, size=medium, status=default, state=rest`; `selectionMode=single` takes `indicator=radio`, `selectionMode=multiple` takes `indicator=checkbox`; follows `size`, `status`
+- `container/items/stackedTile1` nests `choice-tile` at `selection=unchecked, indicator=radio, size=medium, status=default, state=rest`; `selectionMode=single` takes `indicator=radio`, `selectionMode=multiple` takes `indicator=checkbox`; follows `size`, `status`
+- `container/items/stackedTile2` nests `choice-tile` at `selection=unchecked, indicator=radio, size=medium, status=default, state=rest`; `selectionMode=single` takes `indicator=radio`, `selectionMode=multiple` takes `indicator=checkbox`; follows `size`, `status`
+- `container/items/stackedTile3` nests `choice-tile` at `selection=unchecked, indicator=radio, size=medium, status=default, state=rest`; `selectionMode=single` takes `indicator=radio`, `selectionMode=multiple` takes `indicator=checkbox`; follows `size`, `status`
 - `container/items/line/tile4` nests `choice-tile` at `selection=unchecked, indicator=radio, size=medium, status=default, state=rest`; `selectionMode=single` takes `indicator=radio`, `selectionMode=multiple` takes `indicator=checkbox`; follows `size`, `status`
 
 | Property | Type | Default |
