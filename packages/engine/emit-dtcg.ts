@@ -146,7 +146,6 @@ const KNOWN_KEYWORDS = new Set(['$ref', 'oneOf', 'anyOf', 'allOf', 'not', 'enum'
 export const PATTERN_TAKES: Readonly<Record<string, string>> = {
   '\\S': 'a name that isn\'t blank, such as "Inter"',
   '^[a-z][a-z0-9-]*$': 'a lowercase slug of letters, digits and hyphens, starting with a letter, such as "accent"',
-  '^[a-z][a-z0-9]*(-[a-z0-9]+)*$': 'a lowercase slug of letters, digits and single hyphens, starting with a letter and not ending in a hyphen, such as "accent"',
   '^[a-z0-9][a-z0-9-]*$': 'a lowercase name of letters, digits and hyphens, such as "high-contrast"',
   '^[a-z][a-z0-9-]*\\.[0-9]+$': 'a palette color: a ramp and a step joined by a dot, such as "neutral.050"',
   '^(white|black|[a-z][a-z0-9-]*\\.[0-9]+)$': 'white, black or a palette color, such as "neutral.050"',

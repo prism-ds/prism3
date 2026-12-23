@@ -5,7 +5,7 @@
 import type { Step } from './ramp';
 import { oklchToRgb, type RGB, contrast, hex as rgbHex } from './color';
 import { type OKLCH, type BrandInput, type PaletteBuild, CORE_TIER } from './theme-types';
-import { PALETTE_NAME_RE, NAME_TAKES } from './theme-color';
+import { PALETTE_NAME_RE } from './theme-color';
 
 /** A value the caller has established is present (an in-range index, a key just written); a named throw, not a
  *  silent `undefined` (#1182, `noUncheckedIndexedAccess`). */
@@ -84,7 +84,7 @@ export const buildGradient = (spec: BrandInput['gradients'], palettes: PaletteBu
   const seenGradNames = new Set<string>();
   for (const g of inputs) {
     if (!PALETTE_NAME_RE.test(g.name))
-      throw new Error(`gradient name '${g.name}' must be a single lowercase slug: ${NAME_TAKES}`);
+      throw new Error(`gradient name '${g.name}' must be a single lowercase slug (letters/digits/hyphen, start with a letter — no dots, spaces, or symbols)`);
     if (seenGradNames.has(g.name))
       throw new Error(`duplicate gradient name '${g.name}' — gradient names must be unique`);
     seenGradNames.add(g.name);

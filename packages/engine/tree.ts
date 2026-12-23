@@ -640,8 +640,12 @@ const closeNoComment = (n: unknown): void => {
   }
 };
 
-/** #6102: no two tokens share a CSS custom property. A property is its token's path joined with hyphens, and a brand's own
- *  names may hold hyphens, so an interactive column `primary-subtle` and the built-in `interactive.primary.subtle-fill`
+/** A token's CSS custom property without its `--`, from its path's segments, as stock Style Dictionary's `name/kebab`
+ *  writes it: joined with hyphens, a doubled hyphen written once and a last one dropped. A brand may name its namespace
+ *  or a color `my--ds` or `a-` (#6102). */
+export const cssNameOf = (path: readonly string[]): string => path.join('-').replace(/-+/g, '-').replace(/-$/, '');
+
+/** #6102: no two tokens share a CSS custom property (`cssNameOf`). A brand's own names may hold hyphens, so an interactive column `primary-subtle` and the built-in `interactive.primary.subtle-fill`
  *  both wrote `--…-interactive-primary-subtle-fill-selected`, and the stylesheet kept the later value. Read over the whole
  *  tree, so it holds for any name a brand can set, and for two built-in ones. DRAFT wording. */
 const refuseSharedNames = (tree: unknown): void => {
@@ -649,7 +653,7 @@ const refuseSharedNames = (tree: unknown): void => {
   const walk = (n: unknown, path: string[]): void => {
     if (!n || typeof n !== 'object') return;
     if ('$value' in n) {
-      const name = path.join('-'), dotted = path.join('.'), other = by.get(name);
+      const name = cssNameOf(path), dotted = path.join('.'), other = by.get(name);
       if (other !== undefined) throw new Error(`two tokens would share one CSS name, --${name}, so one would show the other's value: ${other} and ${dotted}. Rename the brand's color, interactive palette, gradient or curve that makes one of them.`);
       by.set(name, dotted);
     }

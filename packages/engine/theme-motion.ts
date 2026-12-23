@@ -12,7 +12,6 @@
 // reduced motion as a DERIVED output (Apple "substitute, don't delete"): each step's
 // twin is `min(full, REDUCED_CAP_MS)`, never 0, and the two loops slow instead of
 // stopping (Q-MP17 A) — not a hand-maintained second list.
-import { PALETTE_NAME_RE, NAME_TAKES } from './theme-color';
 import { springSettleMs } from './spring';
 import type { MotionPattern } from './motion-patterns';
 
@@ -205,7 +204,7 @@ const BRAND_ONLY_FIELDS: Record<MotionBrandOnly['kind'], { required: string[]; o
 const checkBrandOnly = (group: Record<string, MotionBrandOnly>): Record<string, MotionBrandOnly> => {
   for (const [name, v] of Object.entries(group)) {
     const at = `motionPersonality.brandOnly.${name}`;
-    if (!PALETTE_NAME_RE.test(name)) throw new Error(`${at}: a brand-only motion name is ${NAME_TAKES}`);
+    if (!/^[a-z][a-z0-9-]*$/.test(name)) throw new Error(`${at}: a brand-only motion name is lowercase letters, digits and hyphens`);
     const shape = BRAND_ONLY_FIELDS[(v as { kind?: string })?.kind as MotionBrandOnly['kind']];
     if (!shape) throw new Error(`${at}: unknown kind '${(v as { kind?: string })?.kind}' (have: ${Object.keys(BRAND_ONLY_FIELDS).join(', ')})`);
     const fields = Object.keys(v).filter((k) => k !== 'kind');
@@ -251,7 +250,7 @@ const hasOwnKey = (o: object, k: string): boolean => Object.prototype.hasOwnProp
 const checkBrandCurves = (curves: Record<string, Bezier>): Record<string, Bezier> => {
   for (const [name, b] of Object.entries(curves)) {
     const at = `motionPersonality.curves.${name}`;
-    if (!PALETTE_NAME_RE.test(name)) throw new Error(`${at}: a curve name is ${NAME_TAKES}`);
+    if (!/^[a-z][a-z0-9-]*$/.test(name)) throw new Error(`${at}: a curve name is lowercase letters, digits and hyphens`);
     if (hasOwnKey(BUILTIN_CURVES, name)) throw new Error(`${at}: '${name}' is one of Prism3's own curves; a brand curve takes a name of its own (have: ${Object.keys(BUILTIN_CURVES).join(', ')})`);
     if (!Array.isArray(b) || b.length !== 4 || !b.every((n) => Number.isFinite(n))) throw new Error(`${at}: a curve is four numbers, [x1, y1, x2, y2]`);
     if (b[0] < 0 || b[0] > 1 || b[2] < 0 || b[2] > 1) throw new Error(`${at}: x1 and x2 must be between 0 and 1`);

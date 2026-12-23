@@ -13,7 +13,7 @@ import { iconMapErrors } from './icon-map';
 import { componentSizesErrors } from './component-sizes';
 import { rtlComponentsErrors } from './rtl-components';
 import { STAND_IN_RAMPS, type StandInRamp, type BrandInputAuthored, type Theme, type BrandInput, ALL_MODES, VALID_MODES, validOutlineHoverFill, validOutlineWash, outlineWashSteps, OUTLINE_INTERACTION_VALUES, RAISED_SURFACE_VALUES, SCRIM_STRENGTH_VALUES, SECONDARY_TEXT_GROUND_VALUES, INTERACTIVE_GROUND_VALUES, INTERACTIVE_BORDER_VALUES, validGlassRoles, n2, n4, type PaletteBuild, type Role, type InteractivePalette, type InverseSurfaceSpec, type SurfaceStep, CORE_TIER } from './theme-types';
-import { PALETTE_NAME_RE, NAME_TAKES, RESERVED_PALETTES, STATUS_DEFAULTS, statusRamp, neutralRamp, NEUTRAL_CHROMA_MAX, inRedTerritory, hueDist, RED_CHROMA_FLOOR, normalizeDisabledStrategy, normalizeDisabledMin } from './theme-color';
+import { PALETTE_NAME_RE, RESERVED_PALETTES, STATUS_DEFAULTS, statusRamp, neutralRamp, NEUTRAL_CHROMA_MAX, inRedTerritory, hueDist, RED_CHROMA_FLOOR, normalizeDisabledStrategy, normalizeDisabledMin } from './theme-color';
 import { buildDims } from './theme-dims';
 import { buildMotion, modeEasings, REDUCED_CAP_MS, fileDurationSteps, snapToStep, type MotionAxis } from './theme-motion';
 import { resolvePatterns } from './motion-patterns';
@@ -72,8 +72,8 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   // Single lowercase segment — enforce the "no two-segment namespaces" contract here
   // too (not only in the schema), since brandTheme is also called with in-memory
   // BrandInput that never touched schema validation (the web app builds it directly).
-  if (!PALETTE_NAME_RE.test(root)) {
-    throw new Error(`root namespace '${root}' must be a single lowercase segment: ${NAME_TAKES}, with no dots or spaces`);
+  if (!/^[a-z][a-z0-9-]*$/.test(root)) {
+    throw new Error(`root namespace '${root}' must be a single lowercase segment (letters/digits/hyphen, no dots or spaces)`);
   }
   // RESERVED ROOTS (#1283) ARE NOT CHECKED HERE, AND THE OMISSION IS THE DESIGN — DO NOT ADD IT BACK.
   //
@@ -453,7 +453,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   const seenNames = new Set<string>();
   for (const bc of input.brandColors ?? []) {
     if (!PALETTE_NAME_RE.test(bc.name))
-      throw new Error(`brand color name '${bc.name}' must be a single lowercase slug: ${NAME_TAKES}`);
+      throw new Error(`brand color name '${bc.name}' must be a single lowercase slug (letters/digits/hyphen, start with a letter — no dots, spaces, or symbols)`);
     if (RESERVED_PALETTES.has(bc.name))
       throw new Error(`brand color name '${bc.name}' is reserved (an engine-generated palette) — it would overwrite that ramp; pick a distinct name`);
     if (seenNames.has(bc.name))
@@ -614,7 +614,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     for (const e of entries) {
       const name = e.name ?? e.palette;
       if (!PALETTE_NAME_RE.test(name))
-        throw new Error(`interactivePalettes: name '${name}' must be a single lowercase slug: ${NAME_TAKES}. It becomes the interactive.<name>.* role suffix`);
+        throw new Error(`interactivePalettes: name '${name}' must be a single lowercase slug (letters/digits/hyphen, start with a letter) — it becomes the interactive.<name>.* role suffix`);
       if (RESERVED_INTERACTIVE.has(name))
         throw new Error(`interactivePalettes: name '${name}' collides with a built-in interactive column (primary/neutral/destructive) — pick a distinct name`);
       if (seen.has(name))

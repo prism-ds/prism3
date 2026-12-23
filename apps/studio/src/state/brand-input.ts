@@ -17,8 +17,9 @@ import { brandState, syncIdentity } from './store';
 import { commitAtomic, copyMode, modeRemovalEffects, removeMode, renameMode } from './name-refs';
 
 // ── identity ────────────────────────────────────────────────────────────────────────────────────
-/** A namespace the engine accepts as a token root (`PALETTE_NAME_RE` in the engine, #6102). */
-export const ROOT_RE = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
+/** A namespace the engine accepts as a token root: lowercase, starting with a letter (the legacy field's
+ *  rule, `main.ts`'s `ROOT_RE`, which stays there for the import path). */
+export const ROOT_RE = /^[a-z][a-z0-9-]*$/;
 /** The namespaces that warn before export (T2, F5): concept v6's two, in its words. */
 export const RESERVED_NAMESPACES: Readonly<Record<string, string>> = {
   prism: 'is reserved for the shipped catalog',
@@ -34,7 +35,7 @@ export const namespaceNote = (draft: string): { kind: 'warn' | 'bad' | 'hint'; t
   const clean = draft.trim();
   const why = RESERVED_NAMESPACES[clean];
   if (why) return { kind: 'warn', text: `${clean} ${why}. Set your brand’s namespace before you export.` };
-  if (!ROOT_RE.test(clean)) return { kind: 'bad', text: 'A namespace is lowercase letters, digits and single hyphens. It starts with a letter and doesn’t end in a hyphen.' };
+  if (!ROOT_RE.test(clean)) return { kind: 'bad', text: 'A namespace is lowercase letters, digits and hyphens, and starts with a letter.' };
   return { kind: 'hint', text: `Token paths start with ${clean}, for example ${clean}.color.text.primary.` };
 };
 

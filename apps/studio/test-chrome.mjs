@@ -12519,7 +12519,7 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
 // handle 1's dot drags handle 1 only`; the keyboard's write dropped → `#4571 web curves: two ArrowRight presses on
 // handle 1 …`; the duplicate-name check back on `in` → `#4571 web: a name only Object.prototype has …`.
 const CURVE_MSG_4571 = {
-  name: 'motionPersonality.curves.My Curve: a curve name is lowercase letters, digits and single hyphens, starting with a letter and not ending in a hyphen',
+  name: 'motionPersonality.curves.My Curve: a curve name is lowercase letters, digits and hyphens',
   own: "motionPersonality.curves.calm: 'calm' is one of Prism3's own curves; a brand curve takes a name of its own (have: linear, standard, decelerate, accelerate, expressive, calm)",
   taken: "The brand already has a curve named 'brisk'.",   // DRAFT, the editor's own: the engine cannot see a duplicate key
   x: 'motionPersonality.curves.brisk: x1 and x2 must be between 0 and 1',

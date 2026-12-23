@@ -279,7 +279,7 @@ console.log('\n#4571 8. Brand curves, the engine\'s guardrails before the write 
       `#4571 ${what}: the editor refuses it before the write, in the engine's own words, and writes nothing (engine: ${engine}; editor: ${ui})`);
   };
   const withCurve = (name: string, b: unknown) => (mp: Record<string, unknown>) => { mp.curves = { ...(mp.curves as object), [name]: b }; };
-  refusedFirst('a name that is not lowercase letters, digits and hyphens', 'My Curve', [0.2, 0, 0, 1], withCurve('My Curve', [0.2, 0, 0, 1]), /a curve name is lowercase letters, digits and single hyphens/);
+  refusedFirst('a name that is not lowercase letters, digits and hyphens', 'My Curve', [0.2, 0, 0, 1], withCurve('My Curve', [0.2, 0, 0, 1]), /a curve name is lowercase letters, digits and hyphens/);
   refusedFirst("a name of Prism3's own", 'calm', [0.2, 0, 0, 1], withCurve('calm', [0.2, 0, 0, 1]), /'calm' is one of Prism3's own curves/);
   refusedFirst('a number that is not a number', 'brisk', [0.2, Number.NaN, 0, 1], withCurve('brisk', [0.2, Number.NaN, 0, 1]), /a curve is four numbers/);
   refusedFirst('an x out of [0, 1]', 'brisk', [1.2, 0, 0, 1], withCurve('brisk', [1.2, 0, 0, 1]), /x1 and x2 must be between 0 and 1/);

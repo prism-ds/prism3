@@ -27,11 +27,7 @@ export const isReservedPalette = (name: string): boolean => RESERVED_PALETTES.ha
 // A brandColor name is a palette slug: it becomes a `{root.palette.<name>.<step>}` alias path,
 // so it must be a single lowercase kebab segment — no dots (break alias paths), spaces, or
 // symbols (also closes the CR-07 XSS vector at the source: an HTML-metachar name can't validate).
-// #6102: hyphens one at a time and never last. The CSS build writes `a--b` and `a-` as `a-b` and `a`, while Figma's code
-// syntax and the token check join the name as it is, so either one named a property the stylesheet doesn't have.
-export const PALETTE_NAME_RE = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
-/** What `PALETTE_NAME_RE` takes, for a refusal. DRAFT wording. */
-export const NAME_TAKES = 'lowercase letters, digits and single hyphens, starting with a letter and not ending in a hyphen';
+export const PALETTE_NAME_RE = /^[a-z][a-z0-9-]*$/;
 
 /** Angular distance between two hues (degrees, 0..180). */
 export const hueDist = (a: number, b: number): number => {
