@@ -27,6 +27,8 @@ it merges, as before.
   them on any layer, on a component in a set or one with none, such as Spinner's. An underline is the exception: Figma reads a text style's own underline off every layer that uses it,
   as Link's variants do, so it counts only where it differs from the style's.
 - **What still isn't seen** when it's the only change: a new name, a layer moved, text typed inside a
-  nested component, or the opacity of a color bound to a variable. The guide says so.
-  When #5862 lands, its `recordKeeps` can take the place of `ownWork`, but it doesn't read the fields above, so `attachedTo`
-  stays. Its `theirs` is a function where this one is a flag, and a function read as a flag is always true: call it.
+  nested component, the opacity of a color bound to a variable, stroke cap or join, stacking order, ruler guides, scroll
+  direction, or letter case. The guide says so.
+- **A record can hold the edit as built.** One taken by Accept as baseline or Adopt has it already, and one from before links
+  were recorded can't show a link (`cantTell`, shared with the turned-off sizes). Such a variant is kept, so an unedited one
+  on an old record can be kept too.

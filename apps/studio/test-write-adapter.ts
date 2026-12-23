@@ -156,10 +156,12 @@ accepts('restore-input-empty', { type: 'restore-input-empty' }, { kind: 'restore
 // #2879: the file check's two messages. The library answer is validated at the boundary: counts are whole and not
 // negative, versions are semvers, a blank name is no name, and one that states no evidence is dropped.
 accepts('restore-input-reading', { type: 'restore-input-reading' }, { kind: 'restore-input-reading' });
-accepts('restore-input-library', { type: 'restore-input-library', library: { name: ' Product Library ', versions: ['0.231.0', 'x', 7, '0.237.0'], instances: 12, bindings: 3.5 } },
-  { kind: 'restore-input-library', library: { name: 'Product Library', versions: ['0.231.0', '0.237.0'], instances: 12, bindings: 0 } });
+accepts('restore-input-library', { type: 'restore-input-library', library: { name: ' Product Library ', versions: ['0.231.0', 'x', 7, '0.237.0'], instances: 12, bindings: 3.5, styles: 2 } },
+  { kind: 'restore-input-library', library: { name: 'Product Library', versions: ['0.231.0', '0.237.0'], instances: 12, bindings: 0, styles: 2 } });
 accepts('restore-input-library with no name', { type: 'restore-input-library', library: { name: '  ', versions: [], instances: 0, bindings: 4 } },
-  { kind: 'restore-input-library', library: { name: null, versions: [], instances: 0, bindings: 4 } });
+  { kind: 'restore-input-library', library: { name: null, versions: [], instances: 0, bindings: 4, styles: 0 } });
+accepts('restore-input-library with styles alone', { type: 'restore-input-library', library: { name: null, versions: [], instances: 0, bindings: 0, styles: 1 } },
+  { kind: 'restore-input-library', library: { name: null, versions: [], instances: 0, bindings: 0, styles: 1 } });
 accepts('restore-input-library with no evidence, as restore-input-empty (the start window, never a hanging "Reading this file")',
   { type: 'restore-input-library', library: { name: 'Product Library', versions: ['0.237.0'], instances: 0, bindings: -2 } }, { kind: 'restore-input-empty' });
 accepts('restore-input-library with no library, as restore-input-empty', { type: 'restore-input-library' }, { kind: 'restore-input-empty' });
@@ -274,6 +276,11 @@ accepts('style-guide-result with a malformed stopped leaves it off', { type: 'st
   const RT = { offer: [{ id: '1:1', name: 'icon/plus' }], kept: [{ name: 'icon/check', why: 'edited by hand' }] };
   accepts('update-check with an icon offer', { type: 'update-check', previewHash: 'H', missing: [], refused: [], sets: [], retire: RT }, { kind: 'update-check', previewHash: 'H', missing: [], sets: [], error: null, retire: RT });
   accepts('update-check with a malformed icon offer', { type: 'update-check', previewHash: 'H', missing: [], refused: [], sets: [], retire: { offer: [{ name: 'icon/plus' }, { id: 7, name: 'icon/minus' }, null], kept: 'x' } } as never, { kind: 'update-check', previewHash: 'H', missing: [], sets: [], error: null });
+  // #5556: the sizes a removal takes, and a line for each kept. A row with no set, no size or no count offers nothing.
+  // (mutation: `sizesOfferOf` passing `offer` through unchecked → `update-check with a malformed sizes offer`)
+  const SZ = { offer: [{ def: 'button', sizes: ['small', 'large'], variants: 288 }], kept: ['tag large kept (15 variants): 1 instance uses it (Filters on Cards).'] };
+  accepts('update-check with a sizes offer', { type: 'update-check', previewHash: 'H', missing: [], refused: [], sets: [], sizes: SZ }, { kind: 'update-check', previewHash: 'H', missing: [], sets: [], error: null, sizes: SZ });
+  accepts('update-check with a malformed sizes offer', { type: 'update-check', previewHash: 'H', missing: [], refused: [], sets: [], sizes: { offer: [{ def: 'button', sizes: [], variants: 2 }, { def: 'tag', sizes: ['large'], variants: 0 }, { sizes: ['large'], variants: 1 }, null], kept: [7] } } as never, { kind: 'update-check', previewHash: 'H', missing: [], sets: [], error: null });
   accepts('update-check with a published set\'s breaks line', { type: 'update-check', previewHash: 'H', missing: [], refused: [], sets: [{ ...base, breaks: '2 changes affect files that use this library: 2 Button members retired. Their instances keep working and show as deprecated.' }, base] },
     { kind: 'update-check', previewHash: 'H', missing: [], sets: [{ ...base, breaks: '2 changes affect files that use this library: 2 Button members retired. Their instances keep working and show as deprecated.' }, base], error: null });
   accepts('update-check with a malformed breaks line leaves it off', { type: 'update-check', previewHash: 'H', missing: [], refused: [], sets: [{ ...base, breaks: 7 }] },

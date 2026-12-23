@@ -45,7 +45,7 @@ Shown on the default member: size `medium`, status `default`.
 
 Use for a short, fixed-length code sent by text message, email or an authenticator app. Say in the helper text how many characters the code has and where it was sent. For a code of variable length, use TextField with `one-time-code` `autocomplete`.
 
-**In RTL.** The items do not mirror.
+**In RTL.** The layout mirrors: the start edge is on the right. The items do not mirror.
 
 ### Do
 
@@ -133,6 +133,8 @@ Label = noun phrase, sentence case. Helper = the length and where the code went.
 ## Specs
 
 Generated from the plan that builds the design-file component: 48 members. Values are token names; a px value appears only where the build writes a number.
+
+The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

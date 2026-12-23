@@ -139,10 +139,11 @@ export const UPDATING_KEY = 'memberUpdating';
  * JSON starts with a space, which every reader's parse ignores, and the build's doesn't. No space, no trust in the record.
  */
 export const LEFT_KEY = 'memberLeftAt';
-/** AN ICON WHOSE RECORD PROVES NOTHING (#4100): Prism3 recorded it as it stood, so the record can hold a person's edit as
- *  built. Written before that record is: by `capture-baseline`, and by an update of the icons (`holdUnproven`). A key of
- *  its own, never in the record, because the executor writes a new record on each member it updates. Only the icon delete
- *  reads it, and nothing takes it off. */
+/** A MEMBER WHOSE RECORD PROVES NOTHING (#4100): Prism3 recorded it as it stood, so the record can hold a person's edit as
+ *  built. Written before that record is: by `capture-baseline`, by an update of the icons (`holdUnproven`), and, for the
+ *  sizes a brand turns off (#5556), by an update that accepts a hand edit as baseline or writes a member with no record, and by Adopt. A key of its own, never
+ *  in the record, because the executor writes a new record on each member it updates. Only the two deletes read it, the
+ *  icons' and the sizes', and nothing takes it off. */
 export const UNPROVEN_KEY = 'memberUnproven';
 export const markUnproven = (node: unknown): void => {
   const n = node as DataNode;
@@ -395,14 +396,36 @@ export const snapshotMember = async (root: unknown): Promise<SnapNode> => {
   return walk(root, undefined, undefined, true);
 };
 
+/** The bold, italic and underline a text's runs set over its text style, which stays: the record reads a styled text by the
+ *  style's name alone (#4513). '' when there is none. A link is not one of them. A host that won't say is no proof, so it
+ *  reads as one. */
+export const overStyle = (n: unknown): string => {
+  try {
+    const runs = (n as { getStyledTextSegments?(f: string[]): { textStyleOverrides?: { type?: string }[] }[] }).getStyledTextSegments?.(['textStyleOverrides']) ?? [];
+    return runs.flatMap((r) => r.textStyleOverrides ?? []).map((o) => String(o.type)).filter((t) => t !== 'HYPERLINK').join();
+  } catch { return 'unread'; }
+};
+
 /** Everything a node and its layers read now, in one turn with nothing awaited (#4100): the icon delete compares two of
  *  these, so an edit made while it was reading is seen. It holds fields the record does not (`rotation`, `blendMode`). */
-export const faceOf = (node: unknown): string => {
+export const faceOf = (node: unknown, inside?: Set<string>, root = true): string => {
   const n = node as LiveNode;
-  const at = (k: string): unknown => { try { return plain(n[k]); } catch { return undefined; } };
+  // `inside` (#5556): into instances too, each layer by id, so a text typed in one or a nested swap shows. A reference it
+  // holds, as `layer|field|property id`, is passed over ONCE and taken out of it, since the build wires one layer of a name.
+  // So is where `node` itself sits, which the record does not count.
+  const at = (k: string): unknown => {
+    try {
+      const v = plain(n[k]);
+      return inside && k === 'componentPropertyReferences' ? Object.entries((v ?? {}) as object).filter(([f, id]) => !inside.delete(`${layerPart(n)}|${f}|${id}`)).sort() : v;
+    } catch { return undefined; }
+  };
   let kids: readonly unknown[] = [];
-  try { if (n.type !== 'INSTANCE' && Array.isArray(n.children)) kids = n.children; } catch { kids = []; }
-  return JSON.stringify([[...SNAP_KEYS, 'name', 'type', 'description', 'reactions', 'rotation', 'blendMode'].map(at), kids.map(faceOf)]);
+  try { if ((inside || n.type !== 'INSTANCE') && Array.isArray(n.children)) kids = n.children; } catch { kids = []; }
+  const keys = [...SNAP_KEYS, 'name', 'type', 'description', 'documentationLinks', 'reactions', 'rotation', 'blendMode',
+    // #5896: and the rest of what a person can add that the record doesn't hold (`attachedTo`).
+    'annotations', 'hyperlink', 'exportSettings', 'layoutGrids', 'devStatus', 'isMask', 'locked', 'dashPattern', 'cornerSmoothing', 'explicitVariableModes', 'animationStyles', 'fillStyleId', 'strokeStyleId', 'textTruncation', 'textDecoration',
+    ...(inside ? ['id'] : [])];
+  return JSON.stringify([(inside && root ? keys.filter((k) => k !== 'x' && k !== 'y') : keys).map(at), n.type === 'TEXT' ? overStyle(n) : '', kids.map((c) => faceOf(c, inside, false))]);
 };
 
 // ---- the hash -------------------------------------------------------------------------------------------

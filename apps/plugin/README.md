@@ -422,6 +422,15 @@ transports: A, the file mailbox, and B, the local desktop bridge.
   each over its transport against `NodeShim` (`file-shim.ts`), whose write log must stay empty, and compare the data
   with the literals in `agent-read-fixture.ts`. Walks are capped, and a layer that throws on read is listed
   `unreadable` while its siblings are still read.
+- ✅ **Sizes a brand turned off** (#5556, owner decisions Q4 B and Q6) — `componentSizes` narrows a def before it is planned,
+  so a turned-off size is in the file and not in the plan. The dry run lists it as its own case (`sizesOff`), never a drop,
+  and Update file removes it only when the person ticks **Remove sizes turned off** (`src/size-removal.ts`; an agent's
+  update leaves it and says so). A size goes whole or stays whole: any use of one variant keeps the size, marked
+  deprecated, with where. The removal runs once every set is written, parents first, and reads each size again right before it goes: records, instances,
+  properties, added variants and Stop. A prototype link to a turned-off variant isn't counted (#5883). A kept size is offered
+  again the next time its set is checked; one turned back on is adopted, not built twice. Files that use the
+  library can't be seen, and the row says so. No executor change. Held by `test-size-removal.ts`, and
+  `test-size-removal-table.ts` for what a person can change on a variant: its rows are that table, each run through `main.ts`.
 - ✅ **`size-usage`** (#5556) — how many instances each size of each component has in the open file, and where
   (`src/size-usage.ts`), so a brand can see which sizes are unused before `componentSizes` turns one off. It never lets a
   size read as unused when a person uses it: slot content, a nested layer changed from its component's, a duplicate of a
@@ -491,6 +500,75 @@ The iframe entry is now `src/ui/entry.ts`: it imports the studio entry `apps/stu
 no fork) and mounts the Agent toggle into the rail's `rail-agent` slot, Minimize into its `rail-minimize` slot
 and the library home's Agent link switch into `home-agent`, which only the plugin's frame renders, so the web build
 carries none of it.
+
+## Scope (#5563 — the scan a remap reads)
+
+`src/layer-scan.ts` reads chosen layers, the selection, a page or the whole file, and says which layers hold each value
+and what each uses it for: colors by the kind of layer they paint, spacing, corners, stroke width (#5631), whole text
+settings, and shadows. It is separate from the file facts scan behind Start, which counts values and forgets where they
+are; `test-layer-scan.ts` holds the two counts equal over one file.
+
+- **Every layer is read and marked, never skipped:** `instance`, `hidden`, `locked`, `original` (an `Original · …` copy)
+  and `final` (a page named FINAL). What to do with a marked layer is the caller's choice.
+- **Each layer names the variable modes in force on it**, so a value can be compared in its own mode and brand.
+- **It pauses at any layer** once about 50 ms of work has run (`scanTick`, `pace.ts`), so one very large frame does not
+  hold Figma, and it can be stopped: it then returns what it has, with `partial: true`. Start's scan pauses the same way.
+
+The messages are `layer-scan` (with a `scope`), answered by `layer-scan-progress` and `layer-scan-result` or
+`layer-scan-error`, and `scan-stop`. No screen sends them yet. It writes nothing.
+
+## Scope (#2879 — a file that uses a published Prism3 library)
+
+- ✅ **Detection** (`src/file-kind.ts`) — in a file with no saved brand, the plugin reads the local collections and the
+  current page, for at most 1.5 s, before it opens anything. It opens the library home when an instance, a bound
+  variable or a style on the page is remote and carries a stamp Prism3 wrote (`memberStamp`, `modes:owned`, `owned`), and
+  the file has no Prism3 collection of its own. Anything it can't confirm, a failed read and a check that runs out of
+  time all open Start. Gate: `test-file-kind.ts`, which also opens a library file through the real `main.ts`.
+- ✅ **The library's name** comes from the enabled-library list, by the key of a stamped collection that a layer or a
+  Prism3 instance binds to. With no such collection, with two Prism3 libraries in use, or with a lookup that fails or
+  outlasts the budget, the home says "Prism3 library". The name never changes which window opens.
+- ⏭ **Not measured in Figma** (#2979): whether those stamps travel with a published library, and how long the check takes
+  on a large page. If they don't travel, a real library file opens Start.
+
+**Checking it in a real file.** It needs a published Prism3 library, a second file that has it enabled, and the
+development build (`run-code` isn't in the release).
+
+1. In the library file, run Update file, then publish. In the second file, on one page, place two or three of its
+   components, bind a frame's fill to one of its colors, and give a text layer one of its text styles.
+2. Open the plugin in the second file. Note which opens: the library home, with its name and version, or Start.
+3. Turn on the Agent link and have the agent send `run-code` with the body below. It only reads. Post the answer on
+   #2979: `memberStamp`, `modesOwned` and `styleOwned` are the first stamp of each kind found on something remote, `''`
+   means it was remote with no stamp, and `null` means nothing remote of that kind was found.
+4. Repeat steps 2 and 3 on the largest page of a real product file. `ms` past 1500 means the check gives up there and opens Start.
+
+```js
+const t = Date.now(), out = { instances: 0, memberStamp: null, modesOwned: null, styleOwned: null, libraries: null, layers: 0 };
+const read = (n, k) => n.getSharedPluginData('prism3', k);
+const seen = new Set();
+const fresh = (id) => !seen.has(id) && !!seen.add(id);
+const stack = [...figma.currentPage.children];
+while (stack.length) {
+  const n = stack.pop(); out.layers++;
+  for (const v of Object.values(n.boundVariables ?? {}).flat()) {
+    if (out.modesOwned || v?.type !== 'VARIABLE_ALIAS' || !fresh(v.id)) continue;
+    const x = await figma.variables.getVariableByIdAsync(v.id);
+    if (x?.remote) out.modesOwned = read(await figma.variables.getVariableCollectionByIdAsync(x.variableCollectionId), 'modes:owned');
+  }
+  for (const f of ['fillStyleId', 'strokeStyleId', 'textStyleId', 'effectStyleId', 'gridStyleId']) {
+    if (out.styleOwned || typeof n[f] !== 'string' || !n[f] || !fresh(n[f])) continue;
+    const s = await figma.getStyleByIdAsync(n[f]);
+    if (s?.remote) out.styleOwned = read(s, 'owned');
+  }
+  if (n.type === 'INSTANCE') {
+    const m = await n.getMainComponentAsync();
+    if (m?.remote) { out.instances++; out.memberStamp = out.memberStamp || read(m, 'memberStamp'); continue; }
+  }
+  if (n.children) for (const c of n.children) stack.push(c);
+}
+out.ms = Date.now() - t;
+try { out.libraries = (await figma.teamLibrary.getAvailableLibraryVariableCollectionsAsync()).length; } catch (e) { out.libraries = String(e); }
+return out;
+```
 
 ## Scope (#4469 — the component manifest, for agents)
 

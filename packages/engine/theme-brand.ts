@@ -17,9 +17,10 @@ import { PALETTE_NAME_RE, RESERVED_PALETTES, STATUS_DEFAULTS, statusRamp, neutra
 import { buildDims } from './theme-dims';
 import { buildMotion, modeEasings, REDUCED_CAP_MS, fileDurationSteps, snapToStep, type MotionAxis } from './theme-motion';
 import { resolvePatterns } from './motion-patterns';
+import { fontNameError } from './font-name';
 import { faceLacks, knownWeightsOf, nearestWeight } from './face-weights';
 import { LINE_HEIGHT_KEYS, LETTER_SPACING_KEYS, DISPLAY_VARIANTS, oneSpellingPerFont, buildTypography, withLabelDefault, WEIGHT_ROLE_DEFAULT, type FontFamilyBinding, type WeightRole, type WeightRoleName, type WeightTarget, REQUIRED_WEIGHT_ROLES, BUTTON_LABEL_DEFAULT_ROLE, deriveFamilies, WEIGHT_ROLE_ORDER, type TypeGroup, deriveTypefaces, stagedFonts, PER_MODE_SIZE_GROUPS, type PerModeSizeGroup, HEADING_SIZE_FLOOR, mobileEndpoint, TYPE_GROUPS } from './theme-type';
-import { buildShadow, darkShadowSeed, type ShadowAxis, type ShadowStep, type ShadowLayer } from './theme-shadow';
+import { buildShadow, darkShadowSeed, DARK_SHADOW_RGB, type ShadowAxis, type ShadowStep, type ShadowLayer } from './theme-shadow';
 import { buildLayout, gridGapNotes } from './theme-layout';
 import { buildGradient } from './theme-gradient';
 import { fileBrandSlug, generatedBrandModes, modesAsBrands } from './brand-mode';
@@ -381,6 +382,22 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     if (typeof value !== 'number' || !Number.isFinite(value) || value < min || value > max)
       throw new Error(`${path}: ${JSON.stringify(value)} is out of range — must be a finite number in [${min}, ${max}]`);
   }
+  // Every font name the brand sets, wherever it sets it (`font-name.ts`): a category's stack, a mode's, the library, a
+  // script's font and a face pin.
+  const faces = input.typography;
+  const stacks = (at: string, f: object | undefined): [string, unknown][] =>
+    Object.entries(f ?? {}).flatMap(([k, v]) => (Array.isArray(v) ? v : [v]).map((n): [string, unknown] => [`${at}.${k}`, n]));
+  const fontNames: [string, unknown][] = [
+    ...stacks('typography.families', faces?.families),
+    ...Object.entries(input.modeLevers ?? {}).flatMap(([m, l]) => stacks(`modeLevers.${m}.families`, l?.families)),
+    ...(faces?.typefaceLibrary ?? []).map((n): [string, unknown] => ['typography.typefaceLibrary', n]),
+    ...Object.entries(faces?.scripts ?? {}).map(([k, s]): [string, unknown] => [`typography.scripts.${k}.font`, s?.font]),
+    ...Object.entries(faces?.faces ?? {}).flatMap(([g, roles]) => Object.entries(roles ?? {}).flatMap(([r, pin]) => stacks(`typography.faces.${g}.${r}`, pin))),
+  ];
+  for (const [at, name] of fontNames) {
+    const bad = typeof name === 'string' ? fontNameError(name) : null;
+    if (bad) throw new Error(`${at}: ${bad}`);
+  }
   // #3871 — a weight role keys a primitive (`core.font.weight.<value>`), and a DTCG alias reads a `.` as a path
   // separator, so a fractional weight (450.5) emits an alias that resolves nowhere. DTCG also limits fontWeight to
   // [1, 1000], so a weight outside it ships a value the spec rejects. Same reject-not-clamp policy as rangeLevers.
@@ -701,17 +718,24 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     notes.push(`motion: easing roles use a different curve per mode — ${Object.entries(easingRolesByMode).map(([m, r]) => `${m} (${Object.entries(r).map(([k, v]) => `${k} → ${v}`).join(', ')})`).join('; ')}; the curves themselves are the same in every mode.`);
   }
   const shadow = buildShadow(shadowTintDefault, input.shadow);
-  notes.push(`shadow: 6 steps (xs–2xl) of two layers each, plus a one-layer inset, softness ${n2(shadow.softness)}; ${shadow.tint.hue === null ? `untinted at ${n2(shadow.tint.amount)}${shadow.tint.amount === 0 ? ' (pure black)' : ''}, because ${nAnchor ? 'the pinned gray has no hue' : 'the neutral is gray'}` : `tinted to hue ${Math.round(shadow.tint.hue)} at ${n2(shadow.tint.amount)}${shadow.tint.amount === 0 ? ' (pure black)' : ''}`}. Full shadows in light, reduced in dark, where surface lightness carries elevation.`);
+  notes.push(`shadow: 6 steps (xs–2xl) of two layers each, plus a one-layer inset, softness ${n2(shadow.softness)}; ${shadow.tint.hue === null ? `untinted at ${n2(shadow.tint.amount)}${shadow.tint.amount === 0 ? ' (pure black)' : ''}, because ${nAnchor ? 'the pinned gray has no hue' : 'the neutral is gray'}` : `tinted to hue ${Math.round(shadow.tint.hue)} at ${n2(shadow.tint.amount)}${shadow.tint.amount === 0 ? ' (pure black)' : ''}`}. In dark they are black at 2.5 times light's strength, unless a dark mode sets its own tint.`);
   // Per-mode SHADOW (Phase D): a customizable mode overriding `shadow` re-derives its ramp via the SAME
   // buildShadow the baseline uses, at the mode's (softness/tint merged over the global). The APPEARANCE
-  // decides the layer-set — a dark or dark-based custom mode gets the reduced dark layers; light/light-
-  // based the full ones — so the alpha reduction composes for free. Each entry carries the mode's own
-  // tinted colorRgb (a tint override changes the shadow colour). Only overriding modes get an entry.
+  // decides the layer-set — a dark or dark-based custom mode gets the dark layers; light/light-
+  // based light's — so the dark strength composes for free. Each entry carries the mode's own colorRgb: the
+  // tint it sets, or black in a dark mode that sets none (#5792). Only overriding modes get an entry.
   const shadowAppearance: Record<string, 'light' | 'dark'> = { light: 'light', dark: 'dark' };
   for (const cm of customModes) shadowAppearance[cm.name] = cm.base === 'dark' ? 'dark' : 'light';   // custom mode's appearance = its base (validated to light/dark)
   for (const g of generated) shadowAppearance[g.name] = g.base.endsWith('dark') ? 'dark' : 'light';
   const shadowByMode: NonNullable<ShadowAxis['shadowByMode']> = {};
   const baseShadowJson = JSON.stringify(shadow);   // global ramp (pre-shadowByMode); a light mode with no entry inherits its light layers via shadow/*
+  // The mode a tint was set on: a generated mode's is the one it came from. Two modes can set dark's own: the built-in one, and
+  // an added mode started from dark (#5642). A recorded brand's light and dark must hold the same settings, so its tint is
+  // the brand's, and so is one set on a mode started from light.
+  const setsDarkTint = (mo: string): boolean => {
+    const from = generated.find((g) => g.name === mo)?.from ?? mo, own = authoredModes.find((c) => c.name === from);
+    return own ? own.brand === undefined && own.base === 'dark' : from === 'dark';
+  };
   for (const [mo, lev] of Object.entries(modeLevers)) {
     if (!lev?.shadow) continue;
     const app = shadowAppearance[mo] ?? 'light';
@@ -721,25 +745,26 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     });
     // No-diff suppression: a LIGHT-appearance mode whose re-derived ramp equals the global inherits the
     // canonical `shadow/*` light styles → an explicit "== global" override stays byte-identical. Dark-based
-    // custom modes always keep their entry — the reduced dark layers aren't emitted for them any other way.
+    // custom modes always keep their entry — the dark layers aren't emitted for them any other way.
     if (app === 'light' && JSON.stringify(sm) === baseShadowJson) continue;
     const pick = (st: ShadowStep): ShadowLayer[] => (app === 'dark' ? st.dark : st.light);
     const layers: Record<string, ShadowLayer[]> = { inset: pick(sm.inset) };
     for (const s of sm.steps) layers[s.name] = pick(s);
-    shadowByMode[mo] = { appearance: app, colorRgb: sm.colorRgb, softness: sm.softness, tint: sm.tint, layers };
+    // A dark mode is black unless IT sets a tint; the brand-wide tint is light's (#5792, owner Q5792.6 B).
+    const ownTint = setsDarkTint(mo) && (lev.shadow.tint?.hue !== undefined || lev.shadow.tint?.amount !== undefined);
+    const black = app === 'dark' && !ownTint;
+    shadowByMode[mo] = { appearance: app, colorRgb: black ? DARK_SHADOW_RGB : sm.colorRgb, softness: sm.softness, tint: black ? { hue: null, amount: 0 } : sm.tint, layers };
   }
-  // Dark-BASED custom modes inherit their base's reduced dark shadow even WITHOUT an override. Built-in
+  // Dark-BASED custom modes inherit their base's dark shadow even WITHOUT an override. Built-in
   // `dark` gets `modes.dark` from the tree unconditionally; a dark-based custom mode has no such default,
   // so absent this it would fall back to the light `$value` (a light shadow under a dark surface). Seed an
   // entry from the GLOBAL dark layers for any dark-based custom mode not already carrying an override.
   for (const cm of [...customModes, ...generated]) {
     if (shadowAppearance[cm.name] !== 'dark' || shadowByMode[cm.name]) continue;
-    const layers: Record<string, ShadowLayer[]> = { inset: shadow.inset.dark };
-    for (const s of shadow.steps) layers[s.name] = s.dark;
-    shadowByMode[cm.name] = { appearance: 'dark', colorRgb: shadow.colorRgb, softness: shadow.softness, tint: shadow.tint, layers };
+    shadowByMode[cm.name] = darkShadowSeed(shadow);
   }
   // The built-in `hc-dark` is a dark-appearance mode too (#4131, owner decision A): it takes the same
-  // global reduced dark layers, so the shadow model holds in every dark mode. It is generate-only, so it
+  // global dark layers, so the shadow model holds in every dark mode. It is generate-only, so it
   // never carries an override of its own.
   if (modes.includes('hc-dark') && !shadowByMode['hc-dark']) shadowByMode['hc-dark'] = darkShadowSeed(shadow);
   if (Object.keys(shadowByMode).length) shadow.shadowByMode = shadowByMode;

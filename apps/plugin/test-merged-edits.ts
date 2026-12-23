@@ -14,6 +14,8 @@
  *   · the read of a variant with no record dropped (`!m.baseline`) → `no record/kept`;
  *   · `theirs` dropped → `description/kept`; `attachedTo` always false → `attached/kept`; a style's own underline read as an
  *     edit → `attached/style's underline`;
+ *   · `cantTell` dropped from `ownWork` → `accepted/kept`, `adopted/kept`, `old links/kept`; its `reactions` part alone → `old links/kept`;
+ *   · `faceOf` without the fields `attachedTo` reads → `during/attached`;
  *   · the `UPDATING_KEY` branch dropped (`editsOn` alone) → `part-way/kept`;
  *   · the read before the write dropped (the check's `own` trusted) → `late/kept`;
  *   · the second `ownIfChanged` dropped → `during/kept`;
@@ -27,6 +29,7 @@ import { componentDefs, figmaAnatomySet, planBoundVars, planPaintVars, planTextS
 import { SWAP_TARGET } from './src/build-deps';
 import { materializeForBrand } from './src/brand-def';
 import { applyComponentPlan } from './src/write-components';
+import { markUnproven, writeBaseline } from './src/member-baseline';
 
 let failed = 0, executed = 0;
 const ok = (cond: boolean, label: string): void => { executed++; if (cond) console.log(`  ✓ ${label}`); else { failed++; console.error(`  ✗ ${label}`); } };
@@ -257,6 +260,32 @@ console.log('what an as-built record can not show');
   underlined = false;
   ok(small.removed === true && placed.mainComponent === med, "attached/style's underline: an underline from the text style is no edit, and the variant merges");
 }
+// A record taken with a person's edit already in it can't show that edit. Accept and Adopt take one, and mark it.
+for (const [row, stamp] of [['accepted', null], ['adopted', '0.1.0|adopted|1']] as const) {
+  const { member, placed } = await fresh();
+  const small = member(SMALL); red(small);
+  if (stamp) small.setSharedPluginData('prism3', 'memberStamp', stamp); else markUnproven(small);
+  await writeBaseline(small);
+  const { check, lines } = await run('keep');
+  ok(here(small) && isRed(small) && placed.mainComponent === small && String(check?.sets?.[0]?.rebuilds).includes(SMALL) && lines.some((l) => l.includes(`"${small.name}"`)),
+    `${row}/kept: recolored, then recorded so, it is named by the check and kept (${check?.sets?.[0]?.rebuilds})`);
+}
+{
+  // A prototype link, over a record from before links were recorded.
+  const link = [{ trigger: { type: 'ON_CLICK' }, actions: [{ type: 'BACK' }] }];
+  const kept: boolean[] = [];
+  for (const linked of [true, false]) {
+    const { member } = await fresh();
+    const small = member(SMALL);
+    await small.setReactionsAsync(linked ? link : []);
+    const b = await writeBaseline(small) as { reactions?: unknown };
+    delete b.reactions;
+    small.setSharedPluginData('prism3', 'memberAsBuilt', JSON.stringify(b));
+    await run('keep');
+    kept.push(here(small));
+  }
+  ok(kept[0] === true && kept[1] === false, `old links/kept: a link its record is too old to show keeps it, and one with no link merges (${kept.join(', ')})`);
+}
 {
   const { member } = await fresh();
   const small = member(SMALL); small.setSharedPluginData('prism3', 'memberUpdating', '[]'); red(small);
@@ -278,6 +307,19 @@ console.log('edits made after the check');
   small.getInstancesAsync = async () => { red(small); return list(); };
   await run('keep');
   ok(here(small) && isRed(small), 'during/kept: so is one made while its instances are read');
+}
+{
+  const lost: string[] = [];
+  const EDITS: [string, (n: any) => void][] = [['an annotation', (n) => { n.annotations = [{ label: 'Ask first' }]; }], ['a link', (n) => { n.hyperlink = { type: 'URL', value: 'https://example.com' }; }],
+    ['a lock', (n) => { n.locked = true; }], ['an export setting', (n) => { n.exportSettings = [{ format: 'PNG' }]; }]];
+  for (const [name, edit] of EDITS) {
+    const { member } = await fresh();
+    const small = member(SMALL), list = small.getInstancesAsync;
+    small.getInstancesAsync = async () => { edit(below(small).find((n) => n.type === 'TEXT')); return list(); };
+    await run('keep');
+    if (!here(small)) lost.push(name);
+  }
+  ok(EDITS.length === 4 && !lost.length, `during/attached: so is one its record wouldn't hold (lost: ${lost.join(', ') || 'none'})`);
 }
 
 console.log('where its instances are');

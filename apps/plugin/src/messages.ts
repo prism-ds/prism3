@@ -23,8 +23,10 @@
  * means Button.
  */
 import type { BrandInput } from '@prism3/engine';
-import type { AgentLinkState, AgentResult, AgentProgress, AgentCmd } from './agent-protocol';
+import type { AgentLinkState, AgentResult, AgentProgress, AgentCmd, ScanFactsArgs } from './agent-protocol';
 import type { WriteCmd } from './run-guard';
+/** #5563: what a scan reads, the agent link's own `scan-facts` scope. */
+type ScopeChoice = Extract<ScanFactsArgs, { op: 'start' }>['scope'];
 import type { LibraryFile } from './file-kind';
 import type { DocSettings } from './doc-settings';
 import type { SetDue } from './as-built-ledger';
@@ -108,8 +110,16 @@ export type UiToMain =
   /** #2075 S2 (Q-SR1 A, #2853 Q1 A): Start's "From this Figma file". Scan the canvas selection, or the current page when
    *  nothing is selected, for its file facts report (`panel-scan.ts`). A READ: it loads the current page and reads, never
    *  writes, so it is never refused by the run guard. Answered with `scan-progress` readings, then one `scan-result` or
-   *  `scan-error`. A second `scan-file` while one runs is dropped. */
-  | { type: 'scan-file' }
+   *  `scan-error`. A second `scan-file` while one runs is dropped.
+   *  #5563: `scope` names what to read instead (chosen layers or pages, or the whole file); absent, the selection as before. */
+  | { type: 'scan-file'; scope?: ScopeChoice }
+  /** #5563: which layers hold each value, for a remap (`layer-scan.ts`), over the same scopes. A READ, never refused by the
+   *  run guard. Answered with `layer-scan-progress` readings, then one `layer-scan-result` or `layer-scan-error`. One scan
+   *  runs at a time: asked for while this or `scan-file` runs, it is dropped. No screen sends it yet. */
+  | { type: 'layer-scan'; scope: ScopeChoice }
+  /** #5563: stop the running scan, either kind. Its result carries what was read by then, `partial`. Nothing running, nothing
+   *  to stop. No screen sends it yet. */
+  | { type: 'scan-stop' }
   /** Stop the running style guide AFTER THE TABLE IT IS DRAWING (owner decision P7, 2026-10-05). The tables already
    *  drawn stay. Nothing to cancel is not an error: the message is dropped. Only the panel posts it; an agent's run
    *  can be stopped this way too, since the owner's panel is the one place a person watches the file. */
@@ -168,7 +178,8 @@ export type UiToMain =
    *  file's root plugin data so they travel with it (`doc-settings.ts`). The main thread normalizes them, keeps them and
    *  answers `doc-settings` with what it kept. #4864: `add` marks a Docs add (Style guides' tables, Usage panels), which
    *  the main thread confirms with the add notice once the save is kept (`add-notice.ts`): `new` when the add changes
-   *  the queue, `again` when the queue already holds it. */
+   *  the queue, `again` when the queue already holds it. #5817: a `styleGuide` of null, and any field it leaves out, keeps
+   *  the file's own; `guidesDrawn` beside it, the tables a run drew, takes only those off the file's queue. */
   | { type: 'doc-settings-save'; settings: unknown; add?: 'new' | 'again' }
   /** #2830 Q2830.3 A: Documentation › Specs' Draw specs: the spec panels for the sets on the current page. A write under
    *  the build's guard, as the agent's `draw-specs`; answered with one `component-update-result`. */
@@ -240,6 +251,8 @@ export type UiToMain =
       sets?: Record<string, 'keep' | 'overwrite' | 'accept'>;
       /** #4100: the icons, by node id, ticked to remove once nothing uses them. Absent unless the person ticked it. */
       retire?: string[];
+      /** #5556: the sets, by def, ticked to remove their turned-off sizes once nothing uses them. Absent unless ticked. */
+      dropSizes?: string[];
       /** #5415: the Cover row is held: this run leaves the cover as it is. */
       holdCover?: true }
   /** #3170 Q3170.4 A: "Stop after <set>". The panel's running `update-sets` finishes the set it is on and stops at the
@@ -300,6 +313,8 @@ export type PruneGroups = {
   /** #5392: the former component pages a move left truly empty (`emptyFormerPages`), by full page name, each its own
    *  row. Absent from an older host's preview, which offers no page. */
   pages?: string[];
+  /** #6010: what is stale and stays because layers use it, one sentence each. Never a row: nothing here is removed. */
+  kept?: string[];
 };
 
 /** #5198 slice 4: the rows Clean up's checkbox list held out of a delete. One hold is one row: a style (its kind and
@@ -315,6 +330,8 @@ export type PruneHold = {
   pages?: string[];
 };
 
+/** #5556 — see `update-check`'s `sizes`. */
+export type SizesOffer = { offer: { def: string; sizes: string[]; variants: number }[]; kept: string[] };
 /** #4481 — those changes counted by what they do to files that use the library (`changeKinds`): break them, retire a
  *  member, or take the set out of the library. The three add up to `count`. */
 export type ChangeKinds = { breaks: number; retired: number; leaves: number };
@@ -575,12 +592,18 @@ export type MainToUi =
   /** #2075 S2: how far `scan-file` has got, for Start's scope line (Q-SR12 A). `from` is what it reads: the selection, or
    *  the current page when nothing was selected. `frames` counts the scope's top-level layers, `layers` the layers read
    *  so far. Non-terminal: never a verdict. */
-  | { type: 'scan-progress'; from: 'selection' | 'current-page'; frames: number; layers: number }
+  | { type: 'scan-progress'; from: ScopeChoice['from'] | 'current-page'; frames: number; layers: number }
   /** #2075 S2: the finished scan, a `prism3-file-facts/0.2` report (`assembleFacts`), for the review screen, and the
-   *  scanned file's name (`figma.root.name`), the source of the draft's id (owner answer, 2026-12-11); null when unread. */
-  | { type: 'scan-result'; report: unknown; fileName: string | null }
+   *  scanned file's name (`figma.root.name`), the source of the draft's id (owner answer, 2026-12-11); null when unread.
+   *  #5563: `partial` when `scan-stop` ended it early. */
+  | { type: 'scan-result'; report: unknown; fileName: string | null; partial?: true }
   /** #2075 S2: the scan could not finish; `message` says why (the engine's or the host's own words). */
   | { type: 'scan-error'; message: string }
+  /** #5563: how far `layer-scan` has got: the page being read, of how many, and the layers read so far. Non-terminal. */
+  | { type: 'layer-scan-progress'; pages: number; page: number; layers: number }
+  /** #5563: the finished or stopped layer scan, a `LayerScan` (`layer-scan.ts`); its own `partial` says which. */
+  | { type: 'layer-scan-result'; scan: unknown }
+  | { type: 'layer-scan-error'; message: string }
   /** A PANEL's style-guide run is starting (S11.2): the tables it will draw, in order, every one `waiting`. Posted once,
    *  before the first `style-guide-table`. Not posted for an agent's run: the agent link's sink would count each
    *  of these as a verdict, and Activity already shows an agent's run by its `agent-progress` count (owner decision
@@ -831,7 +854,10 @@ export type MainToUi =
    *  when the check threw; then nothing else is filled. */
   | { type: 'update-check'; previewHash: string; sets: CheckedSet[]; missing: string[]; refused: { def: string; reason: string }[]; error?: string;
       /** #4100: the icons nothing builds any more: the ones an opted-in delete would act on, and the ones it would leave. */
-      retire?: { offer: { id: string; name: string }[]; kept: { name: string; why: string }[] } }
+      retire?: { offer: { id: string; name: string }[]; kept: { name: string; why: string }[] };
+      /** #5556: the sizes the brand turned off that this file still holds: per set, the ones a ticked removal takes, and a
+       *  line for each it keeps. */
+      sizes?: SizesOffer }
   /** #3302 Q3302.1–.3 A: how far the scoped check has got, before its answer: `done` sets of `total` checked, `next` the
    *  set being checked now (null when none is), and `set` the one just checked, as its own preview reads (the answer may
    *  still change its line, once every set's moves are worked out). The first, `done` 0, once every set is found. */

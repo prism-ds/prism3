@@ -16,6 +16,7 @@ import { bandPhrase } from './figma-description';
 import { RGB, contrast, floorRatio, hex, hexToRgb, emittedAlpha } from './color';
 import { Step } from './ramp';
 import { Theme, ShadowStep, ShadowLayer, ResolvedGradient, FacePin, ResolvedUnderline, typefaceSlug, lineHeightStepKey, letterSpacingStepKey, CORE_TIER, SPIN_ROLE, SWEEP_ROLE, BODY_XS_DESCRIPTION, gridGapLink, type MotionBrandOnly } from './theme';
+import { DARK_SHADOW_RGB } from './theme-shadow';
 import type { MotionPresetHalf } from './theme-motion';
 import type { WeightTarget } from './theme-type';
 import { SizeStep, ControlSizeStep, controlRadius, AAA_TARGET_PX, ICON_PAIRED, ICON_UNPAIRED_NOTE } from './scale';
@@ -23,7 +24,7 @@ import { resolveAllModes, ModeResult, OPACITY_STEPS, contrastOnSurface } from '.
 import { orderedRoleKeys } from './color-order';
 import { ENGINE_VERSION } from './version';
 import { springSettleMs, springLinearEasing } from './spring';
-import { brandInternalModes } from './emit-figma-brand';
+import { brandInternalModes, codeBrandsOf } from './emit-figma-brand';
 
 /** A value the caller has established is present (a key just walked, a list known non-empty); a named throw,
  *  not a silent `undefined` (#1182, `noUncheckedIndexedAccess`). */
@@ -167,8 +168,8 @@ export const GLASS_BLUR_PX = 32;
 // ---- shadow leaves (Phase A) ----
 // DTCG `shadow` composite — an array of layers (key + ambient). Mode-aware via the
 // locked materialization pattern: $value carries the LIGHT shadow (canonical);
-// $extensions.prism3.modes.dark carries the REDUCED dark shadow (lift-primary — the
-// surface ladder does dark elevation). Materializes as a Figma Effect Style (colour
+// $extensions.prism3.modes.dark carries the dark shadow (#5792: black, at 2.5 times
+// light's alpha, unless the mode sets its own tint). Materializes as a Figma Effect Style (colour
 // + numerics bindable per layer; verified in the Figma round-trip research).
 // `inset: true` is DTCG's own shadow field for an inner shadow (#3603, owner decision A). Without it a
 // consumer reads the layer as a drop shadow: stock Style Dictionary wrote `--pds3-shadow-inset` with no
@@ -184,9 +185,9 @@ const shadowLeaf = (theme: Theme, step: ShadowStep, description: string): Token 
   const base = theme.shadow.colorRgb;
   const inset = step.name === 'inset';
   const lightVals = step.light.map((l) => shadowLayerValue(base, l, fmt, inset));
-  // dark shadow reduction only when the brand generates dark (docs/11 Pillar 1) — a light-only brand
+  // the dark shadow only when the brand generates dark (docs/11 Pillar 1) — a light-only brand
   // carries no mode overrides on shadow either.
-  const darkVals = theme.modes.includes('dark') ? step.dark.map((l) => shadowLayerValue(base, l, fmt, inset)) : undefined;
+  const darkVals = theme.modes.includes('dark') ? step.dark.map((l) => shadowLayerValue(DARK_SHADOW_RGB, l, fmt, inset)) : undefined;
   const modes: Record<string, unknown> = {};
   // WRAPPED IN `$value`, like every other mode entry — see #708. This shape is not cosmetic: it is the
   // one thing `emit-dtcg-overlay.ts` needs to recognize a mode entry at all. Shadow used to write the
@@ -198,7 +199,7 @@ const shadowLeaf = (theme: Theme, step: ShadowStep, description: string): Token 
   if (darkVals) modes.dark = { $value: darkVals };
   // Per-mode shadow overrides (Phase D): a mode re-derives its ramp at its own softness/tint (+ its own
   // tinted colorRgb). Emit `modes.<mode>` from the pre-picked appearance layers (a dark override overwrites
-  // the derived dark reduction with the re-derived one). A brand with no `modeLevers.shadow` has an empty
+  // the default dark layers with the re-derived ones). A brand with no `modeLevers.shadow` has an empty
   // shadowByMode → nothing emitted here.
   for (const [mode, sm] of Object.entries(theme.shadow.shadowByMode ?? {})) {
     const layers = sm.layers[step.name];
@@ -627,6 +628,16 @@ export const buildTree = (theme: Theme): BuiltTree => {
   let t = shared.get(theme);
   if (!t) shared.set(theme, t = buildTreeOnce(theme));
   return t;
+};
+
+/** Every description in the tree, with nothing in it that ends a comment: the CSS build writes a description as one. What
+ *  goes into a description is checked where it is read; this holds whatever a later one is built from. */
+const closeNoComment = (n: unknown): void => {
+  if (!n || typeof n !== 'object') return;
+  for (const [k, v] of Object.entries(n)) {
+    if ((k === '$description' || k === 'description') && typeof v === 'string') { if (v.includes('*/')) (n as Record<string, unknown>)[k] = v.replace(/\*\//g, '* /'); }
+    else closeNoComment(v);
+  }
 };
 
 const buildTreeOnce = (theme: Theme): BuiltTree => {
@@ -1544,6 +1555,7 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
   // layer above it, so it is not a primitive in the sense this tier means — the same reason it is the
   // one ref-tier-looking collection that is NOT `hiddenFromPublishing` in Figma.
   const brand = { core: { palette, dimension, font }, color: colorRoles, opacity, motion, type: typeGroup, shadow, blur, icon, ...(Object.keys(gradient).length ? { gradient } : {}), breakpoint, grid, container, space, radius, 'border-width': borderWidth, focus, size, control };
+  const brands = codeBrandsOf(theme);
   const tree = {
     [root]: brand,
     $extensions: {
@@ -1551,7 +1563,7 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
       // produced this file", which is what you need when a value looks wrong. The name-surface
       // version lives in schema/token-contract.json — see engine/version.ts for why they differ.
       generator: { name: 'Prism3 engine', version: ENGINE_VERSION, method: 'OKLCH color + grid-derived dimension generation' },
-      prism3: { theme: theme.id, root, colorFormat: theme.colorFormat, decisions: theme.notes },
+      prism3: { theme: theme.id, root, colorFormat: theme.colorFormat, ...(brands ? { brands } : {}), decisions: theme.notes },
     },
   };
 
@@ -1579,6 +1591,7 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
   // `+ glassAlphaLeaves` — the brand glass roles' alpha steps (#3073), one per distinct color and alpha the modes read.
   const colorLeaves = 3 + theme.palettes.reduce((n, p) => n + p.steps.length, 0) + alphaLeaves + glassAlphaLeaves;
   quoteDescriptionPaths(tree);
+  closeNoComment(tree);
   return { tree, modes, stats: { colorLeaves, dimLeaves: theme.dims.grid.length, spaceTokens: theme.dims.space.length, radiusTokens: theme.dims.radius.length, sizeSteps: theme.dims.sizes.length, fontSizes: theme.typography.sizesPx.length, fontWeights: theme.typography.weightsRef.length, typeComposites: theme.typography.composites.length, aliases: aliases.length, resolved: aliases.length - broken.length, broken, modeChecks, modePass } };
 };
 
