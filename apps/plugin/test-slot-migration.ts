@@ -710,14 +710,15 @@ section('stopped/text — a Banner set that stops part-way still fills each body
   const banner = materializeForBrand(defOf('banner'), null);
   const P = banner.anatomy!.parts;
   // The base's banner (#3225), as `test-roundtrip.ts` types it: the body a native slot holding one text, `placeholder`.
-  const { bodyRow: _r, bodyText: _t, link: _l, 'body content': _s, ...keep } = P;
+  const { bodyRow: _r, bodyText: _t, link: _l, 'body content': _s, textColumn: _c, ...keep } = P;
   const OLD_COPY = 'Body text. Say what happened and what to do next.';
   const old: ComponentDef = {
     ...banner,
     props: banner.props.filter((x) => x.name !== 'link'),
     anatomy: { ...banner.anatomy!, parts: {
       ...keep,
-      content: { ...P.content, children: ['titleBox', 'body', 'actions'] },
+      content: { kind: 'box', role: 'presentation', layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'hug', y: 'hug' } }, grow: true, gap: 'content-gap', children: ['titleBox', 'body', 'actions'] },
+      actions: { ...P.actions, paddingTop: 'actions-gap' },
       body: { kind: 'box', role: 'presentation', contentSlot: true, layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'fill', y: 'hug' } }, crossAxisFill: true, children: ['placeholder'] },
       placeholder: { kind: 'text', type: 'body-type', paintSlot: 'body', wrap: true, characters: OLD_COPY },
     } as Record<string, PartDef> },
