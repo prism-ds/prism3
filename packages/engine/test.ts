@@ -56571,7 +56571,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     `#4727 the constructor curve is emitted and a role can use it (${JSON.stringify(usedCurve)}, ${used['easing-role']?.emphasized?.$value})`);
   // toString is refused, and for its real reason: a curve name is lowercase. Never as a built-in.
   const toStr = refusal(() => brandTheme(withMotion({ curves: { toString: [0.2, 0, 0, 1] } })));
-  ok(/motionPersonality\.curves\.toString: a curve name is lowercase letters, digits and hyphens/.test(toStr) && !toStr.includes("Prism3's own curves"),
+  ok(/motionPersonality\.curves\.toString: a curve name is lowercase letters, digits and single hyphens/.test(toStr) && !toStr.includes("Prism3's own curves"),
     `#4727 a brand curve named toString is refused for its case, never as one of Prism3's own (got ${JSON.stringify(toStr)})`);
   const unknown: Array<[string, Record<string, unknown>, RegExp]> = [
     ['an easing role on an inherited name', { easingRoles: { emphasized: 'toString' } }, /motionPersonality\.easingRoles\.emphasized: unknown easing curve 'toString'/],
@@ -58132,6 +58132,44 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const theme = brandTheme(base as unknown as BrandInput);
   const built = JSON.stringify(buildTree({ ...theme, palettes: theme.palettes.map((p) => ({ ...p, description: 'ends */ here' })) }).tree);
   ok(built.includes('ends * / here') && !built.includes('*/'), `descriptions/closed: no description in the tree can end the CSS comment it is written in (kept in words: ${built.includes('ends * / here')})`);
+}
+
+// ONE CSS NAME FOR EACH TOKEN (#6102). A custom property is its token's path joined with hyphens, and a brand's names may
+// hold hyphens. Every name below is typed here.
+// MUTATIONS, each failing here by name: `refuseSharedNames` not called → `one css name/refused`; the old name pattern
+// (`^[a-z][a-z0-9-]*$`) in `PALETTE_NAME_RE` → `one css name/hyphens`; in the schema's `root` → `one css name/schema`.
+{
+  const at = (h: number) => ({ l: 0.6, c: 0.2, h });
+  const base = { id: 'names', primary: { l: 0.5, c: 0.18, h: 285 }, neutral: { hue: 285, chroma: 0.008 }, brandColors: [{ name: 'accent', oklch: at(30) }, { name: 'accent-subtle', oklch: at(130) }] };
+  const said = (edit: object): string | null => { try { buildTree(brandTheme({ ...base, ...edit } as unknown as BrandInput)); return null; } catch (e) { return (e as Error).message; } };
+  const CLASH: Array<[string, object, string, string, string]> = [
+    ['a column beside a built-in', { interactivePalettes: [{ palette: 'accent', name: 'primary-subtle' }] },
+      '--prism-color-interactive-primary-subtle-fill-selected', 'prism.color.interactive.primary.subtle-fill.selected', 'prism.color.interactive.primary-subtle.fill.selected'],
+    ['a color promoted under its own name', { brandColors: [{ name: 'primary-subtle', oklch: at(30) }], interactivePalettes: [{ palette: 'primary-subtle' }] },
+      '--prism-color-interactive-primary-subtle-fill-selected', 'prism.color.interactive.primary.subtle-fill.selected', 'prism.color.interactive.primary-subtle.fill.selected'],
+    ['a curve beside an easing role', { motionPersonality: { curves: { 'role-enter': [0, 0, 0.2, 1] } } },
+      '--prism-motion-easing-role-enter', 'prism.motion.easing.role-enter', 'prism.motion.easing-role.enter'],
+  ];
+  const missed = CLASH.filter(([, edit, ...names]) => { const m = said(edit) ?? ''; return !m.startsWith('two tokens would share one CSS name') || names.some((n) => !m.includes(n)); }).map(([what, edit]) => `${what}: ${said(edit)}`);
+  ok(missed.length === 0, `one css name/refused: a brand whose names give two tokens one custom property is refused, naming the property and both tokens (${missed.join('; ') || 'all three'})`);
+  const fine = [{}, { interactivePalettes: [{ palette: 'accent' }, { palette: 'accent-subtle' }] }, { interactivePalettes: [{ palette: 'accent', name: 'subtle' }] }, { root: 'my-ds-2' }].filter((e) => said(e) !== null);
+  ok(fine.length === 0, `one css name/taken: hyphens that make no clash still build (refused: ${fine.map((e) => said(e)).join('; ') || 'none'})`);
+  const glow = { stops: [{ palette: 'primary', step: 600, position: 0 }, { palette: 'primary', step: 350, position: 1 }] };
+  const PLACES: Array<[string, (n: string) => object]> = [
+    ['root', (n) => ({ root: n })], ['color', (n) => ({ brandColors: [{ name: n, oklch: at(30) }] })], ['column', (n) => ({ interactivePalettes: [{ palette: 'accent', name: n }] })],
+    ['gradient', (n) => ({ gradients: [{ name: n, ...glow }] })], ['curve', (n) => ({ motionPersonality: { curves: { [n]: [0.4, 0, 0.2, 1] } } })],
+    ['brand-only motion', (n) => ({ motionPersonality: { brandOnly: { [n]: { kind: 'gesture' } } } })],
+  ];
+  const odd: string[] = [];
+  for (const [what, edit] of PLACES) {
+    for (const n of ['a-', 'my--ds']) if (!/single hyphens, starting with a letter and not ending in a hyphen/.test(said(edit(n)) ?? '')) odd.push(`${what} '${n}': ${said(edit(n))}`);
+    if (said(edit('my-ds')) !== null) odd.push(`${what} 'my-ds': ${said(edit('my-ds'))}`);
+  }
+  ok(odd.length === 0, `one css name/hyphens: a name that ends in a hyphen or doubles one is refused in words at all ${PLACES.length} places, and one that doesn't is taken (${odd.join('; ') || 'none odd'})`);
+  const schema = JSON.parse(readFileSync(resolve(HERE, './schema/theme-schema.json'), 'utf8')).properties;
+  const patterns: Array<[string, string]> = [['root', schema.root.pattern], ['brandColors.name', schema.brandColors.items.properties.name.pattern], ['interactivePalettes.name', schema.interactivePalettes.items.properties.name.pattern]];
+  const apart = patterns.filter(([, p]) => ['a-', 'a--b', '-a', '2a'].some((n) => new RegExp(p).test(n)) || !['a', 'a-b', 'a2-3b'].every((n) => new RegExp(p).test(n))).map(([f]) => f);
+  ok(apart.length === 0, `one css name/schema: the schema refuses the same names (apart: ${apart.join(', ') || 'none'})`);
 }
 
 // ------------------------------------------------------------------- report

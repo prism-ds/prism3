@@ -640,6 +640,24 @@ const closeNoComment = (n: unknown): void => {
   }
 };
 
+/** #6102: no two tokens share a CSS custom property. A property is its token's path joined with hyphens, and a brand's own
+ *  names may hold hyphens, so an interactive column `primary-subtle` and the built-in `interactive.primary.subtle-fill`
+ *  both wrote `--…-interactive-primary-subtle-fill-selected`, and the stylesheet kept the later value. Read over the whole
+ *  tree, so it holds for any name a brand can set, and for two built-in ones. DRAFT wording. */
+const refuseSharedNames = (tree: unknown): void => {
+  const by = new Map<string, string>();
+  const walk = (n: unknown, path: string[]): void => {
+    if (!n || typeof n !== 'object') return;
+    if ('$value' in n) {
+      const name = path.join('-'), dotted = path.join('.'), other = by.get(name);
+      if (other !== undefined) throw new Error(`two tokens would share one CSS name, --${name}, so one would show the other's value: ${other} and ${dotted}. Rename the brand's color, interactive palette, gradient or curve that makes one of them.`);
+      by.set(name, dotted);
+    }
+    for (const [k, v] of Object.entries(n)) if (!k.startsWith('$')) walk(v, [...path, k]);
+  };
+  walk(tree, []);
+};
+
 const buildTreeOnce = (theme: Theme): BuiltTree => {
   builds++;
   const root = theme.root;
@@ -1590,6 +1608,7 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
   // 3 base swatches: white, black, and the alpha-0 `transparent` primitive (#1341).
   // `+ glassAlphaLeaves` — the brand glass roles' alpha steps (#3073), one per distinct color and alpha the modes read.
   const colorLeaves = 3 + theme.palettes.reduce((n, p) => n + p.steps.length, 0) + alphaLeaves + glassAlphaLeaves;
+  refuseSharedNames(tree);
   quoteDescriptionPaths(tree);
   closeNoComment(tree);
   return { tree, modes, stats: { colorLeaves, dimLeaves: theme.dims.grid.length, spaceTokens: theme.dims.space.length, radiusTokens: theme.dims.radius.length, sizeSteps: theme.dims.sizes.length, fontSizes: theme.typography.sizesPx.length, fontWeights: theme.typography.weightsRef.length, typeComposites: theme.typography.composites.length, aliases: aliases.length, resolved: aliases.length - broken.length, broken, modeChecks, modePass } };

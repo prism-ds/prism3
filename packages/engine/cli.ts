@@ -155,6 +155,8 @@ const LISTED_FAILURES = 10;
 
 // Shared emit + gate + report. Returns nothing; exits non-zero on a failed gate.
 const emitAndGate = (theme: Theme, resolvedOut: string, designPath: string, source: string) => {
+  // A refusal can come from the modes, past `brandTheme` (#6028): say it as one, not as a file that couldn't be written.
+  try { buildTree(theme); } catch (e) { return fail(`the engine refused '${theme.id}': ${(e as Error).message}`); }
   // #3875: a write that fails (the backstop above, or the file system) is a readable failure, not a stack trace.
   let emitted: ReturnType<typeof emitTheme>;
   try { emitted = emitTheme(theme, resolvedOut, { build }); }
