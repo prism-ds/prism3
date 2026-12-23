@@ -318,13 +318,13 @@ const stood = { x: specs().badge?.x, y: specs().badge?.y };
   ok(eq(record()?.specs, { choice: 'all', list: ['badge'] }) && record()?.cover === false, `stale save: specs keep the file's choice, and the save's own change is kept (${JSON.stringify(record()?.specs)})`);
   // #5817: and the style guides'. The file's own None is another panel's; this one still holds the Chosen it opened with. (mutations:
   // `keepChoices` taking a save's null over the file's → `cover`; the save's record whole → `an option`; `guidesDrawn` not read → `a run`)
-  const mine = { tables: null, view: null, opt: { header: 'dark' }, added: [], choice: 'none', list: ['a', 'b'] };
+  const mine = { tables: null, view: null, opt: { header: 'dark', rem: true }, added: [], choice: 'none', list: ['a', 'b'] };
   const guide = (): any => record()?.styleGuide, post = async (settings: object): Promise<any> => send({ type: 'doc-settings-save', settings: { panels: false, cover: null, styleGuide: null, ...settings } }, ['doc-settings']);
   await post({ styleGuide: mine });
   const c = await post({ cover: true });
   ok(eq(guide(), mine) && eq(c?.settings?.styleGuide, mine), `stale save: the cover: style guides set to None stay so (${JSON.stringify(guide())})`);
-  await post({ styleGuide: { tables: ['a'], view: null, opt: { header: 'light' } } });
-  ok(guide().choice === 'none' && eq(guide().list, ['a', 'b']) && guide().opt.header === 'light' && eq(guide().tables, ['a']), `stale save: an option: it is kept, and the file's choice with it (${JSON.stringify(guide())})`);
+  await post({ styleGuide: { tables: ['a'], opt: { header: 'light' } } });
+  ok(guide().choice === 'none' && eq(guide().list, ['a', 'b']) && eq(guide().opt, { header: 'light', rem: true }) && eq(guide().tables, ['a']), `stale save: an option: it is kept, with the file's other options and its choice (${JSON.stringify(guide())})`);
   await post({ styleGuide: { ...mine, choice: 'chosen', added: ['a', 'b', 'c'], list: ['a', 'b', 'c'] } });
   await post({ styleGuide: { ...mine, added: [] }, guidesDrawn: ['a'] });
   ok(guide().choice === 'chosen' && eq(guide().added, ['b', 'c']) && eq(guide().list, ['a', 'b', 'c']), `stale save: a run: the file's queue loses the table it drew, and nothing else changes (${JSON.stringify(guide())})`);
