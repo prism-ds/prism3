@@ -52616,7 +52616,7 @@ arm: {
         { color: translucent, offsetX: dim(0, 'px'), offsetY: dim(1, 'px'), blur: dim(2, 'px'), spread: dim(-1, 'px') },
         { color: '{q.z.veil}', offsetX: dim(0, 'px'), offsetY: dim(4, 'px'), blur: dim(6, 'px'), spread: dim(0, 'px'), inset: true },
       ] });
-    return { brand: 'q', root: 'q', base, overlays: { dark: {} }, cssOnly: {} } as any;
+    return { brand: 'q', root: 'q', base, overlays: { dark: {} }, cssOnly: {}, brands: [] } as any;
   };
   const obj = handoff(true), str = handoff(false);
   const shadowRole = Object.values(TAILWIND_SHADOWS)[0]!;
