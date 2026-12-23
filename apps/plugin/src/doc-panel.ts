@@ -921,6 +921,23 @@ export const printV4 = async (n: PNode): Promise<string> => `${PRINT_V4}${await 
 const PRINT_V5 = '5:';
 export const panelPrint = async (n: PNode): Promise<string> => `${PRINT_V5}${await fingerprintOf(ownView(n as unknown as SgNode, specimenView), { bindings: true })}`;
 /**
+ * A BOLD OR ITALIC SET OVER A TEXT STYLE (#4513). Cmd+B or Cmd+I over a whole styled line can keep the line's text style
+ * and list the change as an override of it (`textStyleOverrides`), so the fifth form, which reads a styled text as its
+ * style, does not see it. Neither draw, this file's or the spec panel's, writes a weight or an italic over a style, so one
+ * is always a person's: it is read off the panel itself, whatever form its print is in, which covers every panel already
+ * in a file. A link's own overrides (`HYPERLINK`, `TEXT_DECORATION`) are the draw's, and are not read. Nor is a specimen,
+ * which is the documented set's. A host that cannot list overrides is read by the print alone, as before.
+ */
+const emphasized = (n: PNode): boolean => {
+  if (n.type === 'INSTANCE' && n.name === 'specimen') return false;
+  if (n.type === 'TEXT') {
+    let segs: unknown;
+    try { segs = (n as unknown as SgNode).getStyledTextSegments?.(['textStyleOverrides']); } catch { return false; }
+    return Array.isArray(segs) && segs.some((s) => ((s as { textStyleOverrides?: { type?: string }[] }).textStyleOverrides ?? []).some((o) => o.type === 'SEMANTIC_WEIGHT' || o.type === 'SEMANTIC_ITALIC'));
+  }
+  return (n.children ?? []).some(emphasized);
+};
+/**
  * Whether `n` still prints as `print`, read in the form it was recorded in. A print in the fourth form (#4070) is compared
  * in that form: a panel drawn before #4470 still matches until its theme's fonts change, and then reads as edited, as it
  * did; that form cannot tell a theme's font from a designer's. Once redrawn, a panel carries the fifth. A print in the second form (#2927) is
@@ -929,7 +946,7 @@ export const panelPrint = async (n: PNode): Promise<string> => `${PRINT_V5}${awa
  * rebuild from a hand edit, so nothing a designer did is drawn over. Once redrawn, a panel carries this form.
  */
 export const printMatches = async (n: PNode, print: string): Promise<boolean> =>
-  !!print && (print.startsWith(PRINT_V5) ? (await panelPrint(n)) === print : print.startsWith(PRINT_V4) ? (await printV4(n)) === print : print.startsWith(PRINT_V3) ? (await printV3(n)) === print : print.startsWith(PRINT_V2) ? (await printV2(n)) === print : false);
+  !!print && !emphasized(n) && (print.startsWith(PRINT_V5) ? (await panelPrint(n)) === print : print.startsWith(PRINT_V4) ? (await printV4(n)) === print : print.startsWith(PRINT_V3) ? (await printV3(n)) === print : print.startsWith(PRINT_V2) ? (await printV2(n)) === print : false);
 /**
  * A PANEL THAT READS UNEDITED, RECORDED AGAIN IN THE CURRENT FORM (#4097, owner decision Q4097 A). A print written in
  * the second, third or fourth form is compared in that form (`printMatches`), so a panel drawn before #4470 reads as
@@ -1033,7 +1050,7 @@ const legacyUnedited = async (api: Pick<PanelApi, 'root'>, n: PNode, print: stri
  *  print recorded before `printView` is read as `legacyUnedited` reads it. */
 export const panelUnedited = async (api: Pick<PanelApi, 'root'>, n: PNode): Promise<boolean> => {
   const print = n.getSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_PRINT) ?? '';
-  if (!print) return false;
+  if (!print || emphasized(n)) return false;
   return print.startsWith(PRINT_V5) || print.startsWith(PRINT_V4) || print.startsWith(PRINT_V3) || print.startsWith(PRINT_V2) ? printMatches(n, print) : legacyUnedited(api, n, print);
 };
 

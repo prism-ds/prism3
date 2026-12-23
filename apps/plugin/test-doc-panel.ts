@@ -264,7 +264,7 @@ import { componentDefs, docSections, MAINTAINER_REGISTER, NAMES_A_TOOL, type Com
 import { applyComponentPlan } from './src/write-components';
 import { SWAP_TARGET, prebuildDependencies } from './src/build-deps';
 import { fixHostMethods, makeShim, type Node } from './component-shim';
-import { anatomyEntry, anatomyMarks, clearOrphanPanels, containerSides, leftColumns, panelUnedited, codeRuns, docPanelReach, docPanelReaches, drawDocPanel, docPanelDue, firstLineKey, lastChangedKey, leadsPanel, planDocPanel, panelItems, groundExample, panelPrint, printV2, printV3, printV4, PANEL_FORMAT, type PanelApi, type PNode } from './src/doc-panel';
+import { anatomyEntry, anatomyMarks, clearOrphanPanels, containerSides, leftColumns, panelUnedited, rerecordDocPanels, codeRuns, docPanelReach, docPanelReaches, drawDocPanel, docPanelDue, firstLineKey, lastChangedKey, leadsPanel, planDocPanel, panelItems, groundExample, panelPrint, printV2, printV3, printV4, PANEL_FORMAT, type PanelApi, type PNode } from './src/doc-panel';
 import { dueOf, entryFor, readLedger, recordSets, type LedgerEntry } from './src/as-built-ledger';
 import { RELEASES } from './src/library-about';
 import { EXECUTOR_REVISION } from './src/executor-revision';
@@ -279,7 +279,7 @@ import { pageSetMoves, previewUpdate, type UpdateHost, type UpdateTarget } from 
 import { applyUpdate, applyVerdict, previewHashOf } from './src/update-apply';
 import { writeUpdatesOff } from './src/updates-off';
 import { livePanels, paneledOf, panelsCleanCount, removeUneditedPanels, unpaneledOf } from './src/panel-census';
-import { COLOR_COLUMNS, COLOR_GAP, clearOrphanSpecPanels, drawSpecPanel, hexFor, planSpecDef, planSpecPanel, specItems, type SpecApi } from './src/spec-panel';
+import { COLOR_COLUMNS, COLOR_GAP, clearOrphanSpecPanels, drawSpecPanel, hexFor, planSpecDef, planSpecPanel, specItems, specPanelUnedited, SPEC_PANEL_PRINT, type SpecApi } from './src/spec-panel';
 
 let failed = 0;
 let executed = 0;
@@ -619,7 +619,7 @@ function styleText(t: N, styleId: string): void {
   let style = styleId, own: unknown;
   const codes = () => ((t._codes ?? []) as { text: string; id: string }[]);
   const detach = (): void => { if (style) { own = own ?? themeFont(style); style = ''; } };
-  Object.defineProperty(t, 'fontName', { configurable: true, enumerable: true, get: () => (style && codes().length ? MIXED : own ?? themeFont(style)), set: (v: unknown) => { detach(); own = v; } });
+  Object.defineProperty(t, 'fontName', { configurable: true, enumerable: true, get: () => (style && codes().length ? MIXED : own ?? (t._emphasis ? { ...themeFont(style), style: String(t._emphasis) } : themeFont(style))), set: (v: unknown) => { detach(); own = v; } });
   Object.defineProperty(t, 'textStyleId', { configurable: true, enumerable: true, get: () => (style && codes().length ? MIXED : style), set: (v: unknown) => { style = String(v); own = undefined; } });
   // A size or tracking set on a styled text detaches its style, as Figma's does; whatever accessor `live` put there still runs.
   for (const f of ['fontSize', 'letterSpacing']) {
@@ -627,6 +627,8 @@ function styleText(t: N, styleId: string): void {
     let v = was && 'value' in was ? was.value : undefined;
     Object.defineProperty(t, f, { configurable: true, enumerable: true, get: () => (was?.get ? was.get() : v), set: (x: unknown) => { detach(); if (was?.set) was.set(x); else v = x; } });
   }
+  const link = t.setRangeHyperlink as ((s: number, e: number, l: unknown) => void) | undefined;
+  t.setRangeHyperlink = (s0: number, e0: number, l: unknown) => { link?.(s0, e0, l); t._linked = true; };
   const range = t.setRangeTextStyleIdAsync as (s: number, e: number, id: string) => Promise<void>;
   t.setRangeTextStyleIdAsync = async (s0: number, e0: number, id: string) => {
     await range(s0, e0, id);
@@ -649,6 +651,9 @@ function styleText(t: N, styleId: string): void {
       if (fields.includes('fontName')) seg.fontName = font;
       if (fields.includes('textStyleId')) seg.textStyleId = r.id;
       if (fields.includes('fontSize')) seg.fontSize = t.fontSize ?? 14;
+      // #4513: what is set over the style with the style kept, as `StyledTextSegment.textStyleOverrides` lists it: a
+      // semantic bold or italic set by hand (`emphasize`), and on a linked text the link's own two.
+      if (fields.includes('textStyleOverrides')) seg.textStyleOverrides = r.id ? [...(t._emphasis ? [{ type: t._emphasis === 'Italic' ? 'SEMANTIC_ITALIC' : 'SEMANTIC_WEIGHT' }] : []), ...(t._linked ? [{ type: 'HYPERLINK' }, { type: 'TEXT_DECORATION' }] : [])] : [];
       if (fields.includes('fontWeight')) seg.fontWeight = font.style === 'Semi Bold' ? 600 : 400;
       return seg;
     });
@@ -2616,6 +2621,42 @@ section('theme font/… — Update redraws a panel nobody touched in place after
   // overrides listed, where the text is read whole (on a listed host the font is an override the print reads the same way).
   const c = await run('hand font', false, { theme: false, edit: (old) => { line(old).fontName = { family: 'Comic Neue', style: 'Bold' }; } });
   ok(c.kept.length === 1 && c.kept[0] === c.old && c.live.length === 1, `theme font/hand font: a font set by hand on a styled text keeps the panel aside`, `panels ${c.all.map((n) => n.name).join(' | ')}`);
+  // #4513: A BOLD OR ITALIC OVER A WHOLE STYLED LINE (Cmd+B, Cmd+I): the face moves, the text keeps its style, and the
+  // host lists the override (`_emphasis`). The worst host for it: no field of the line newly overridden, so the print
+  // reads as drawn. Kept aside on both hosts and in each older form, its emphasis intact, and Clean up leaves it. The
+  // draw's own links list overrides too, and are not one. Mutations: `emphasized` always false → every `#4513 …` arm but
+  // the control; it reading any override → `#4513 links`; the older forms not read with it (`!emphasized(n)` dropped from
+  // `printMatches`) → `#4513 recorded again` and `#4513 spec panel`.
+  for (const [face, listed] of [['Bold', true], ['Bold', false], ['Italic', true], ['Italic', false]] as const) {
+    const m = await run(`emphasis ${face} ${listed}`, listed, { theme: false, edit: (old) => { line(old)._emphasis = face; } });
+    ok(m.kept.length === 1 && m.kept[0] === m.old && m.live.length === 1 && line(m.old)._emphasis === face && line(m.old).textStyleId !== '',
+      `#4513 ${face.toLowerCase()} (${listed ? 'overrides listed' : 'no overrides'}): set over a whole styled line, its style kept, it keeps the panel aside`, `panels ${m.all.map((n) => n.name).join(' | ')}`);
+  }
+  {
+    const p = page('↳ emphasis');
+    const set = fakeSet(p, 'button');
+    for (const [k, id] of ['icon-button', 'link', 'toggle-button', 'radio-group'].entries()) fakeSet(p, id, 6000, 1000 * k);
+    const d = componentDefs.find((x) => x.id === 'button')!;
+    styledTexts = true;
+    await drawDocPanel(host([p]), set as never, d, { names });
+    styledTexts = false;
+    const drawn = panelsOn(p)[0];
+    const linked = walk(drawn).filter((q) => q.type === 'TEXT' && q._linked).length;
+    ok(linked > 0 && await panelUnedited(host([p]), drawn), `#4513 links: a panel as drawn, ${linked} of its texts linked, reads unedited`);
+    // As a panel in an older form holds it: the edit is not recorded into the current form as if it were the draw's.
+    line(drawn)._emphasis = 'Bold';
+    drawn.setSharedPluginData!('prism3', 'docPanelPrint', await printV3(drawn));
+    const was = drawn.getSharedPluginData!('prism3', 'docPanelPrint');
+    const wrote = await rerecordDocPanels(set as never);
+    ok(wrote === 0 && drawn.getSharedPluginData!('prism3', 'docPanelPrint') === was && !(await panelUnedited(host([p]), drawn)),
+      `#4513 recorded again: a panel in an older form with a bold line is not recorded as Prism3's own (${wrote} written)`);
+    // A spec panel is read by the same rule, through its own check and its own record.
+    drawn.setSharedPluginData!('prism3', SPEC_PANEL_PRINT, await panelPrint(drawn));
+    const bold = await specPanelUnedited(drawn as never);
+    line(drawn)._emphasis = undefined;
+    drawn.setSharedPluginData!('prism3', SPEC_PANEL_PRINT, await panelPrint(drawn));
+    ok(!bold && await specPanelUnedited(drawn as never), `#4513 spec panel: a bold line reads as edited, and the same panel without it as drawn (bold ${bold})`);
+  }
   // A TEXT IN NO STYLE reads its font: the part marker's numeral, which the panel sets in Inter itself (`disc`). A font set
   // on it by hand is the designer's; the same text with its family bound to a font variable reads the variable, so the
   // theme moving that variable's value is not. Mutation: an unstyled text's font left out of `typeByBinding` →
