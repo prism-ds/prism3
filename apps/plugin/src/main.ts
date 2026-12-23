@@ -91,7 +91,7 @@ import { declaredModesOf, failedChecks, seedSummary, verifySeed } from './seed-m
 import { PACE_MS, pacer, handBack } from './pace';
 import { searchComponents } from './component-search';
 import { materializeForBrand, materializerFor } from './brand-def';
-import { propertyKeys, recordMade } from './made-properties';
+import { propertyKeys, readMade, recordMade } from './made-properties';
 import { dueOf, entryFor, formerEntry, needsPrint, printOf, printSteps, quietOf, readLedger, recordSets, type DueReason, type Ledger, type LedgerEntry, type PlanPrint } from './as-built-ledger';
 import { liveKeyOf, manifestSetOf, mergeManifest, readManifest, writeManifest, type KeyedNode, type ManifestEntry } from './component-manifest';
 import { clearQueued, readQueue, setQueued, staleOf, visibleOf, type QueueRoot } from './add-queue';
@@ -1152,6 +1152,10 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
           await clearOrphanSpecPanels(figma as unknown as PanelApi, page, target.id);
         }
       }
+      // #5895: the set this build finds, as the build finds it, and what it held before. Read now: after the build, a property
+      // it added can't be told from one that was there.
+      const prior = (targetPage ?? (figma.currentPage as unknown as CompPageTarget)).findOne((n) => n.type === 'COMPONENT_SET' && n.name === target.id);
+      const before = prior ? propertyKeys(prior) : [], recordable = !prior || !!readMade(prior);
       const built = await applyComponentPlan(project(target), figma, {
         // #1554: the resolved section page, or undefined → `currentPage` (unmapped def / pre-#1554 default).
         targetPage,
@@ -1193,9 +1197,9 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
       // its components do (`emittedComponents`). The file's read counts it present (`readPresent`), so unrecorded here it
       // read "not checked yet: built before Prism3 kept a record" on a fresh file.
       if ((built.id || built.emittedComponents !== undefined) && built.stale === 0) { try { recordSets(figma.root, { [target.id]: { ...entryFor(materializeForBrand(target, brandInput), project(target)), ...panelFormatOf(usage)(target.id) } }); } catch { /* read as unrecorded */ } }
-      // #5895: the properties Prism3 made on the set, so a later update can tell them from a designer's. On a set that was
-      // already there, one the record lacks isn't claimed. CAUGHT, as the ledger is.
-      if (built.id && !target.figmaProperties?.emitAsComponents) { try { const made = await figma.getNodeByIdAsync(built.id); recordMade(made, project(target), built.placed ? [] : propertyKeys(made)); } catch { /* no record: an update keeps what it can't place */ } }
+      // #5895: the properties Prism3 made on the set, so a later update can tell them from a designer's. A set that was
+      // already there with no record gets none here: a build removes nothing, so its first record is its next update's. CAUGHT, as the ledger is.
+      if (built.id && recordable && !target.figmaProperties?.emitAsComponents) { try { recordMade(await figma.getNodeByIdAsync(built.id), project(target), before); } catch { /* no record: an update keeps what it can't place */ } }
       // #3129 Q833 A: and its add-queue key is cleared in the same place, so a set that fails, or is stopped before it
       // runs, stays queued. A set made first as a nested set (#1633), or by the agent's build, clears here too.
       if (built.id && built.stale === 0) { try { clearQueued(queueRoot(), [target.id]); } catch { /* cleared by the next queue write */ } }

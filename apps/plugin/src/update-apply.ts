@@ -63,7 +63,7 @@ import { rerecordSpecPanels } from './spec-panel';
 import { docPanelReaches, readPanelTag, rerecordDocPanels, type PanelApi, type PNode } from './doc-panel';
 import { rereadAfter, withRoot } from './run-read';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
-import { RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, keptPropertiesLine, removedPropertiesLine, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, previewLine, previewUpdate, readSetView, readSingleView, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget } from './update-plan';
+import { RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, keptPropertiesLine, mergedSlotsLine, removedPropertiesLine, renamedPropertiesLine, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, previewLine, previewUpdate, readSetView, readSingleView, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget } from './update-plan';
 import { fillSlots, type FillOutcome, type MigNode } from './slot-migration';
 import { fillSlotText, type SlotTextOutcome, type TextMigNode } from './slot-text-migration';
 import { fillNestText, nestLossy, reportOnly, type NestNode, type NestTextOutcome } from './nest-text-carry';
@@ -195,6 +195,8 @@ export type SetOutcome = {
   /** #5895 — the properties this run removed, and the ones it kept because nothing shows Prism3 made them. Absent when none. */
   removedProperties?: string[];
   keptProperties?: string[];
+  renamedProperties?: { name: string; was: string }[];
+  mergedSlots?: string[];
   renamed: number;
   deprecated: string[];
   /** #3392 — members merged into another (an axis the ledger merges): their placed instances swapped onto the
@@ -880,7 +882,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   // retype or a removal deletes (the build's pass adds the retyped one back), and a default is edited
   renameProps(false);
   const defsBefore = propertyKeys(live), madeBefore = readMade(live);
-  if (p.keptProperties) out.keptProperties = p.keptProperties;
+  for (const k of ['keptProperties', 'renamedProperties', 'mergedSlots'] as const) if (p[k]) Object.assign(out, { [k]: p[k] });
   const defs = live.componentPropertyDefinitions ?? {};
   const keyByBare = new Map(Object.keys(defs).filter((k) => defs[k].type !== 'VARIANT').map((k) => [k.replace(/#[^#]*$/, ''), k] as const));
   for (const x of [...p.properties.retype, ...p.properties.remove]) {
@@ -965,7 +967,8 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   const known = [...before.keys(), ...out.updated, ...out.skipped.map((k) => k.member)];
   out.misses = r.misses.filter((x) => !/^member .* -> (ALREADY PRESENT|STALE) /.test(x) && !out.skipped.some((k) => namesMember(x, k.member, known)));
   // Nor is a kept property no layer uses (#5895): it isn't Prism3's to wire, and it is named as kept.
-  if (p.keptProperties) out.misses = out.misses.filter((x) => !p.keptProperties!.some((k) => x.startsWith(`property ${k} -> ORPHAN `)));
+  const keptNames = [...(p.keptProperties ?? []), ...(p.renamedProperties ?? []).map((x) => x.name)];
+  out.misses = out.misses.filter((x) => !keptNames.some((k) => x.startsWith(`property ${k} -> ORPHAN `)));
   // A KEPT HAND EDIT IS NOT A MISS (#3086). A node kept as a hand edit is not written, so the build's bound read-back
   // finds the plan's binding absent there: a dot a designer resized by hand reads `bound <member>/dot.width ->
   // DISCARDED`. That is the edit kept, as asked, so it is moved to `keptBound` and the verdict names it with the hand
@@ -1737,6 +1740,8 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
       o.renamed ? `${o.renamed} renamed` : '',
       o.removedProperties ? removedPropertiesLine(o.removedProperties, true) : '',
       o.keptProperties ? keptPropertiesLine(o.keptProperties) : '',
+      o.renamedProperties ? renamedPropertiesLine(o.renamedProperties) : '',
+      o.mergedSlots ? mergedSlotsLine(o.mergedSlots) : '',
       o.deprecated.length ? `${o.deprecated.length} marked deprecated` : '',
       // #3392 (DRAFT wording for the owner, #4091 review S1): the dry run's "to merge into another member" as done.
       o.merged?.length ? `${o.merged.length} merged into another member` : '',

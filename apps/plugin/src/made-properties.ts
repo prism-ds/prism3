@@ -4,10 +4,11 @@
  * An update used to delete every component property its plan doesn't have, a designer's own included, and Figma drops a
  * property's value on every instance with it. Nothing on the host says who made a property, so the set keeps a record: the
  * full key (`label#12:3`) of each one Prism3 made. An update deletes or retypes only a property in that record, or one
- * `COMPONENT_RENAMES` names as removed. Any other stays and is named.
+ * `COMPONENT_RENAMES` names as removed, on a set with no record: where there is one, it alone answers, since a designer can
+ * give their own property a name the ledger holds. Any other stays and is named.
  *
  * The key holds the name and Figma's own id, so a property a designer deleted and made again, or renamed, isn't in the
- * record. A copy of a set whose properties took new ids isn't either. Both are kept, the safe side of not knowing.
+ * record. Both are kept, the safe side of not knowing. A copy of a set whose properties took new ids reads as no record.
  *
  * A set from before the record has none. Its first update or build records the properties its plan has, which the update
  * wires as its own; anything else on it is kept, since no one can say who made it.
@@ -22,11 +23,14 @@ type Host = { getSharedPluginData?(ns: string, k: string): string; setSharedPlug
 const bare = (key: string): string => key.replace(/#[^#]*$/, '');
 const idOf = (key: string): string => key.slice(bare(key).length);
 
-/** The set's record, or `null` where it has none this version can read. Never throws. */
+/** The set's record, or `null` where it has none this version can read, or one that shares no property id with the set: a
+ *  copy whose properties took new ids, which it says nothing about. Never throws. */
 export const readMade = (set: unknown): string[] | null => {
   try {
     const v = JSON.parse((set as Host).getSharedPluginData?.(NS, MADE_KEY) || 'null') as unknown;
-    return Array.isArray(v) && v.every((x) => typeof x === 'string') ? v : null;
+    if (!Array.isArray(v) || !v.every((x) => typeof x === 'string')) return null;
+    const ids = new Set(propertyKeys(set).map(idOf));
+    return v.length && ids.size && !v.some((k) => ids.has(idOf(k))) ? null : v;
   } catch { return null; }
 };
 
@@ -47,8 +51,17 @@ export const recordMade = (set: unknown, plans: readonly AnatomyPlan[], before: 
     const was = readMade(set), had = new Set(before), ids = new Set(was?.map(idOf));
     const wanted = new Set(planSetProperties(plans as AnatomyPlan[]).map((p) => p.name));
     const now = propertyKeys(set).filter((k) => (was?.includes(k) ?? false) || (wanted.has(bare(k)) && (!was || !had.has(k) || ids.has(idOf(k)))));
+    // One of Prism3's that someone renamed stays in the record under its own name, so the next check can still say so.
+    const held = new Set(now.map(idOf)), here = new Set(propertyKeys(set).map(idOf));
+    now.push(...(was ?? []).filter((k) => here.has(idOf(k)) && !held.has(idOf(k))));
     if (JSON.stringify(now) !== JSON.stringify(was)) (set as Host).setSharedPluginData?.(NS, MADE_KEY, JSON.stringify(now));
   } catch { /* the set is written, and the record is bookkeeping */ }
+};
+
+/** #5895: the name Prism3 gave a property someone has since renamed, or `undefined` where the record doesn't hold its id. */
+export const madeNameOf = (key: string, made: readonly string[] | undefined): string | undefined => {
+  const k = made?.find((x) => idOf(x) === idOf(key));
+  return k && k !== key ? bare(k) : undefined;
 };
 
 /** The key to delete for a property the plan removes: the recorded one of that name, else the only one. Two of a name with

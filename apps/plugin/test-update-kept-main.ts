@@ -342,6 +342,20 @@ const divider = pages.flatMap((p) => p.children).find((n) => n.type === 'COMPONE
 const dividerProps = Object.entries((divider?.componentPropertyDefinitions ?? {}) as Record<string, { type: string }>).filter(([, d]) => d.type !== 'VARIANT').map(([k]) => k).sort();
 const dividerMade = (JSON.parse(divider?.getSharedPluginData('prism3', 'madeProperties') || '[]') as string[]).sort();
 ok(dividerProps.length > 0 && JSON.stringify(dividerMade) === JSON.stringify(dividerProps), `#5895 main/build recorded: main.ts records every property a build made (${dividerMade.join(', ')} of ${dividerProps.join(', ')})`);
+// A Build over that set (#5915 review, finding 2): what it adds back is recorded, and a designer's own under one of
+// Prism3's names is not. Mutations: the keys read after the build → `#5895 main/rebuild recorded`; every property there
+// claimed → `#5895 main/rebuild not claimed`.
+const madeOnDivider = (): string[] => JSON.parse(divider.getSharedPluginData('prism3', 'madeProperties') || '[]');
+const labelKey = (): string => Object.keys(divider.componentPropertyDefinitions).find((k) => k.startsWith('label#'))!;
+const firstLabel = labelKey();
+divider.addComponentProperty('Keep me', 'BOOLEAN', true); divider.deleteComponentProperty(firstLabel);
+divider.setSharedPluginData('prism3', 'madeProperties', JSON.stringify([...madeOnDivider(), `kept${Object.keys(divider.componentPropertyDefinitions).find((k) => k.startsWith('Keep me#'))!.replace(/^[^#]*/, '')}`]));
+await send({ type: 'build-components', def: 'divider' }, ['component-result']);
+ok(labelKey() !== firstLabel && madeOnDivider().includes(labelKey()), `#5895 main/rebuild recorded: a property a Build adds to a set already there is recorded (${labelKey()}; ${madeOnDivider().join(', ')})`);
+divider.deleteComponentProperty(labelKey());
+const theirs = divider.addComponentProperty('label', 'TEXT', 'mine') as string;
+await send({ type: 'build-components', def: 'divider' }, ['component-result']);
+ok(labelKey() === theirs && !madeOnDivider().includes(theirs), `#5895 main/rebuild not claimed: a designer's own property under Prism3's name isn't recorded by a Build (${theirs}; ${madeOnDivider().join(', ')})`);
 
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);
 process.exit(failed ? 1 : 0);

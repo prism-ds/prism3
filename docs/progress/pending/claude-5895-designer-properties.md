@@ -2,8 +2,8 @@
 
 **What changed.** An update used to delete every property on a set that its plan doesn't have, a designer's own included,
 and Figma drops a property's value on every instance with it. Each set now records the properties Prism3 made
-(`made-properties.ts`, plugin data `madeProperties`). An update deletes only those, or ones `COMPONENT_RENAMES` names as
-removed or renamed. It keeps any other and names it, and it now counts and names the ones it removes, published or not.
+(`made-properties.ts`, plugin data `madeProperties`). An update deletes only those. On a set with no record yet, it also
+deletes the ones `COMPONENT_RENAMES` names as removed or renamed. It keeps any other and names it, and it now counts and names the ones it removes, published or not.
 
 **What a diff can't show.**
 
@@ -16,5 +16,11 @@ removed or renamed. It keeps any other and names it, and it now counts and names
   type, Banner's `body` (#5577), and that goes through its slot rename.
 - **The build calls a property no layer uses an ORPHAN and reports it.** For a kept property that would make every
   update "1 to check", so `update-apply.ts` takes that miss out. The executor is unchanged.
-- **Not covered:** the executor merges a second slot property under a slot's own name (#5577) and deletes the spare. That
-  needs the executor slot, and it only reaches a designer's slot property that has exactly that name.
+- **Where there is a record, the ledger isn't asked.** It holds plain names, such as `label` and `value`, that a designer
+  can give their own property. The record settles it, so the ledger answers only for a set that has none.
+- **A second property under one of Prism3's names refuses a recorded set, by name.** The executor finds a property by
+  name, so it can wire the designer's, and it merges a second slot property into Prism3's and deletes it (#5577). With no
+  record that second slot can be what a stopped build left, so the merge goes on, and is now named.
+- **A record that shares no property id with its set reads as none**: a copy whose properties took new ids.
+- **A close during an update** can leave a property Prism3 added out of the record. It is kept and never retired. Writing
+  the name down first would fix that, but would claim a designer's own property of that name added in between.

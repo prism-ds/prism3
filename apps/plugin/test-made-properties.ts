@@ -14,9 +14,14 @@
  *   · the record not read (`readMade` null) → `made/ours removed`;
  *   · `ours` not asked on a type change → `made/type blocked`;
  *   · the ledger not asked (`ledgerNames` false) → `made/ledger removed`;
- *   · `recordMade` claiming a property that was there before → `made/not claimed`.
+ *   · `recordMade` claiming a property that was there before → `made/not claimed`;
+ *   · the ledger asked on a set with a record (#5915 review) → `made/ledger name kept`, `made/ledger rename left`;
+ *   · `recordMade` not following a property by its id → `made/rename followed`;
+ *   · `recordMade` dropped from the stopped path → `made/stopped recorded`;
+ *   · a record sharing no id with the set trusted → `made/copy recorded`;
+ *   · a second property under one of Prism3's names not refused → `made/twin refused`, `made/slot refused`.
  */
-import { figmaAnatomySet, componentDefs, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, type AnatomyPlan } from '@prism3/engine/components';
+import { figmaAnatomySet, componentDefs, planSetProperties, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, type AnatomyPlan } from '@prism3/engine/components';
 import { SWAP_TARGET } from './src/build-deps';
 import { applyComponentPlan } from './src/write-components';
 import { previewUpdate, previewVerdict, setUpToDate, checkedSetOf, type UpdateTarget } from './src/update-plan';
@@ -30,7 +35,8 @@ const ok = (cond: boolean, label: string): void => {
   if (cond) console.log(`  ✓ ${label}`);
   else { failed++; console.error(`  ✗ ${label}`); }
 };
-const plans = figmaAnatomySet(componentDefs.find((d) => d.id === 'tag')!, { swapTarget: SWAP_TARGET });
+const plansOf = (id: string): AnatomyPlan[] => figmaAnatomySet(componentDefs.find((d) => d.id === id)!, { swapTarget: SWAP_TARGET });
+const PLANS = plansOf('tag'), plans = PLANS;
 type P = AnatomyPlan['root'];
 const planComps = (n: P): string[] => [...(n.swapTarget ? [n.swapTarget] : []), ...(n.nestTarget ? [n.nestTarget] : []), ...((n.children ?? []) as P[]).flatMap(planComps)];
 const SWAP = '↳ swap leading icon';
@@ -42,10 +48,10 @@ const dropped = plans.map((p) => {
   for (const k of ['swapTarget', 'propertyRef', 'descendantFills']) delete lv[k];
   return q;
 });
-type Set = Node & { addComponentProperty(n: string, t: string, d: unknown): string; editComponentProperty(k: string, e: { name: string }): void; getSharedPluginData(ns: string, k: string): string; setSharedPluginData(ns: string, k: string, v: string): void };
-const world = async (record: boolean) => {
+type Set = Node & { addComponentProperty(n: string, t: string, d: unknown): string; deleteComponentProperty(k: string): void; editComponentProperty(k: string, e: { name: string }): void; getSharedPluginData(ns: string, k: string): string; setSharedPluginData(ns: string, k: string, v: string): void };
+const world = async (record: boolean, plans = PLANS) => {
   const page: Page = { children: [] };
-  const all = [...plans, ...dropped];
+  const all = [...plans, ...(plans === PLANS ? dropped : [])];
   const api = makeShim({
     vars: [...new Set([...all.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), 'space/0'])],
     styles: [...new Set(all.flatMap((p) => planTextStyles(p.root)))], effects: [...new Set(all.flatMap((p) => planEffectStyles(p.root)))],
@@ -88,8 +94,10 @@ console.log('The properties an update removes, and the ones it keeps (#5895)');
   const w = await world(true);
   const key = keysOf(w.set).find((k) => k.startsWith(SWAP))!;
   w.set.editComponentProperty(key, { name: 'My icon' });
-  await run(w, dropped);
+  const r = await run(w, dropped);
+  const words = `1 property kept under its new name, as someone renamed it: "My icon" (was "${SWAP}")`;
   ok(namesOf(w.set).includes('My icon'), `made/renamed kept: one of Prism3's that a designer renamed stays (${namesOf(w.set).join(', ')})`);
+  ok(r.check.some((l) => l.includes(words)) && r.lines.some((l) => l.includes(words)) && r.after.renamedProperties?.[0]?.was === SWAP, `made/renamed named: the check, the result and the next check say it was renamed, not that Prism3 never added it (${r.lines[0]}; ${JSON.stringify(r.after.renamedProperties)})`);
 }
 {
   // A designer's own property renamed to one of Prism3's names. The recorded one goes, and the designer's stays.
@@ -135,6 +143,72 @@ console.log('The properties an update removes, and the ones it keeps (#5895)');
   recordMade(w.set, plans, keysOf(w.set));
   ok(!readMade(w.set)!.includes(key) && readMade(w.set)!.length === 3, `made/not claimed: a property already on a recorded set isn't recorded as Prism3's (${readMade(w.set)!.join(', ')})`);
   for (const bad of ['{', '{"a":1}', '[1]']) { w.set.setSharedPluginData('prism3', MADE_KEY, bad); ok(readMade(w.set) === null, `made/unreadable: ${bad} reads as no record, so nothing is taken for Prism3's`); }
+}
+{
+  // #5915 review, finding 1: the ledger holds plain names. On a set with a record, the record alone answers.
+  const w = await world(true);
+  const theirs = w.set.addComponentProperty('Check icon', 'BOOLEAN', false);
+  const r = await run(w, dropped);
+  ok(ledgerNames('tag', 'Check icon') && keysOf(w.set).includes(theirs) && r.lines.some((l) => l.includes('kept, as Prism3 has no record of adding it: "Check icon"')),
+    `made/ledger name kept: a designer's property under a name the ledger holds stays on a recorded set, and is named (${namesOf(w.set).join(', ')})`);
+  // And where Prism3's own `check icon` is gone, the ledger's rename must not take the designer's for it.
+  const v = await world(true);
+  v.set.deleteComponentProperty(keysOf(v.set).find((k) => k.startsWith('check icon#'))!);
+  const mine = v.set.addComponentProperty('Check icon', 'BOOLEAN', false);
+  await run(v, plans);
+  const defs = v.set.componentPropertyDefinitions as Record<string, { defaultValue: unknown }>;
+  ok(defs[mine]?.defaultValue === false && namesOf(v.set).includes('check icon'), `made/ledger rename left: it keeps its name and its default, and Prism3 adds its own beside it (${namesOf(v.set).join(', ')}; ${String(defs[mine]?.defaultValue)})`);
+}
+{
+  // A rename Prism3 makes keeps the property's id, and the record follows it.
+  const w = await world(true);
+  const key = keysOf(w.set).find((k) => k.startsWith('label#'))!, id = key.slice(key.indexOf('#'));
+  w.set.editComponentProperty(key, { name: 'Old label' });
+  w.set.setSharedPluginData('prism3', MADE_KEY, JSON.stringify(readMade(w.set)!.map((k) => (k === key ? `Old label${id}` : k))));
+  const target: UpdateTarget = { def: 'tag', plans: dropped };
+  const ledger = [{ def: 'tag', kind: 'property-rename', from: 'Old label', to: 'label', issue: 1 }] as const;
+  await applyUpdate(w.host, w.api, [target], previewHashOf(await previewUpdate(w.host, [target], undefined, ledger)), { ledger });
+  ok(keysOf(w.set).includes(`label${id}`) && readMade(w.set)!.includes(`label${id}`), `made/rename followed: a property the ledger renames keeps its id, and is recorded under its new name (${readMade(w.set)!.join(', ')})`);
+}
+{
+  // A run that stops inside the build still records what is on the set.
+  const w = await world(false);
+  const target: UpdateTarget = { def: 'tag', plans: dropped };
+  let yields = 0;
+  const res = await applyUpdate(w.host, w.api, [target], previewHashOf(await previewUpdate(w.host, [target])), { chunk: 1, yieldTo: async () => { if (++yields === 3) throw new Error('the host stopped'); } });
+  ok(!!res.outcomes[0]?.stopped && readMade(w.set)?.length === 3, `made/stopped recorded: a stopped update records the properties the plan has (${res.outcomes[0]?.stopped}; ${readMade(w.set)?.join(', ')})`);
+}
+{
+  // A copy of the set whose properties took new ids: the record names none of them, so it says nothing about this set.
+  const w = await world(true);
+  w.set.setSharedPluginData('prism3', MADE_KEY, JSON.stringify(readMade(w.set)!.map((k) => k.replace(/#.*$/, '#7:7'))));
+  ok(readMade(w.set) === null, 'made/copy: a record that shares no property id with the set reads as none');
+  await run(w, dropped);
+  ok(readMade(w.set)?.length === 3 && readMade(w.set)!.every((k) => keysOf(w.set).includes(k)), `made/copy recorded: the next update records the copy's own (${readMade(w.set)?.join(', ')})`);
+  w.set.setSharedPluginData('prism3', MADE_KEY, '[]');
+  ok(readMade(w.set)?.length === 0, 'made/empty: a record of no properties is still a record');
+}
+{
+  // A second property under a name the plan needs. The build finds a property by name, so it could wire the designer's.
+  const w = await world(true);
+  w.set.editComponentProperty(w.set.addComponentProperty('Mine', 'BOOLEAN', true), { name: 'label' });
+  const before = keysOf(w.set).join();
+  const r = await run(w, dropped);
+  ok(r.pre.sets[0].blockers.some((b) => b.includes('"label"') && b.includes('Rename yours')) && keysOf(w.set).join() === before, `made/twin refused: the set is refused with the name, and nothing on it changes (${r.pre.sets[0].blockers[0] ?? 'not refused'})`);
+}
+{
+  // The same for a slot (finding 4), which the build would merge and delete: under the slot property's name or its layer's.
+  const target: UpdateTarget = { def: 'accordion', plans: plansOf('accordion') };
+  const wanted = planSetProperties(target.plans).find((p) => p.type === 'SLOT')!;
+  for (const name of [...new Set([wanted.name, (wanted as { layer?: string }).layer ?? wanted.name])]) for (const record of [true, false]) {
+    const w = await world(record, target.plans);
+    const real = w.set.componentPropertyDefinitions as Record<string, { type: string }>;
+    const ours = Object.keys(real).find((k) => real[k].type === 'SLOT')!;
+    Object.defineProperty(w.set, 'componentPropertyDefinitions', { configurable: true, get: () => ({ ...real, [`${name}#9:9`]: { ...real[ours] } }) });
+    const p = (await previewUpdate(w.host, [target])).sets[0];
+    if (record) ok(p.blockers.some((b) => b.includes(`"${name}"`) && b.includes('Rename yours')), `made/slot refused: a designer's slot property named "${name}" on a recorded set is refused by name, not merged away (${p.blockers[0] ?? 'not refused'})`);
+    else ok(!p.blockers.length && JSON.stringify(p.mergedSlots) === JSON.stringify([name]), `made/slot named: with no record, a second slot named "${name}" that the build merges is named (${JSON.stringify(p.mergedSlots)}; ${p.blockers[0] ?? 'not refused'})`);
+  }
 }
 console.log(failed ? `\n✗ ${failed} of ${executed} failed` : `\n✓ all passed — ${executed} assertions executed`);
 process.exit(failed ? 1 : 0);
