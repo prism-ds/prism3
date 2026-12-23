@@ -14202,6 +14202,70 @@ arm: {
   ok(floorBad.length === 0 && floorNotes.today > 50 && floorNotes.never > 50,
     `#4204 floor notes: every "Clears today on" and "No contrast promise on" surface measures as stated in the tree, and the role named instead clears it (${floorNotes.today} + ${floorNotes.never} surfaces)${floorBad.length ? ` — ${floorBad.length}: ${floorBad.slice(0, 5).join(' | ')}` : ''}`);
 }
+// #5951, #6004, #6006, #6008 — WHAT THE GUIDES AND SKILLS TELL AN AGENT ABOUT THE CANVAS, A CARD AND A SECOND BRAND (review 13 on
+// #5976). Each expected value is read off something the text doesn't write: the committed Figma variables, the committed
+// mode files, the emitted type styles, the generated command list.
+//   MUTATIONS: put `space/16` back in `agent-protocol.ts` → `#5951 variable names`; take "On the Figma canvas" out of
+//   `finish.md` → `#6004 a card`; add a command to `AGENT_COMMANDS`, or drop the guide's sentence → `#6006 no layers`;
+//   write `data-brand="brandb"` in `code-output.md` → `#6008 second brand`.
+{
+  const REPO = resolve(HERE, '../..'), text = (p: string): string => readFileSync(resolve(REPO, p), 'utf8');
+  const flat = (t: string): string => t.replace(/<!--[\s\S]*?-->/g, '').replace(/\s+/g, ' ');
+
+  // #5951: a spacing variable given as an example is one a file holds. `prism3-rebind` has its own check in `lint-skills`.
+  const held = new Set<string>();
+  for (const b of ['aurora', 'harbor', 'prism3', 'ref-legacy', 'ref-standard']) for (const v of JSON.parse(text(`packages/engine/out/figma/${b}/space.json`)).variables) held.add(v.name);
+  const SAYS_NAMES = ['apps/plugin/src/agent-protocol.ts', 'docs/public/reference/commands.json', 'docs/public/guides/agent-link.md', 'tools/figma-mcp/README.md', 'skills/prism3-build-screens/SKILL.md'];
+  const found = SAYS_NAMES.flatMap((f) => [...text(f).matchAll(/(?<![\w/-])((?:[a-z0-9]+\/)?space\/\d+)\b/g)].map((m) => ({ f, n: m[1] })));
+  const dead = found.filter((x) => !held.has(x.n));
+  ok(dead.length === 0 && ['apps/plugin/src/agent-protocol.ts', 'docs/public/reference/commands.json', 'tools/figma-mcp/README.md'].every((f) => found.some((x) => x.f === f)),
+    `#5951 variable names: every spacing variable given as an example is one an example brand's file holds (${found.length} read, ${held.size} held)${dead.length ? ` — ${dead.map((x) => `${x.f}: ${x.n}`).join('; ')}` : ''}`);
+
+  // #6004: the two skills that say what to do about a card agree on both targets while the catalog has none.
+  const hasCard = componentDefs.some((d) => d.id === 'card');
+  const finish = flat(text('skills/prism3-build-ui/finish.md')), screens = flat(text('skills/prism3-build-screens/SKILL.md'));
+  const cardBad = [
+    ...(/worked ledger: a sign-in form, in code\b/.test(finish) ? [] : ['finish.md does not say its worked ledger is for code']),
+    ...([['finish.md', finish], ['prism3-build-screens', screens]].filter(([, t]) => !/"GAP \/ Card"/.test(t)).map(([f]) => `${f} does not name the canvas frame "GAP / Card"`)),
+    ...(/`space\.200` \|[^|]*\|[^|]*isn't a recipe for a new card/.test(text('skills/prism3-build-ui/map-raw-values.md')) ? [] : ['map-raw-values.md lets its card row read as a recipe']),
+  ];
+  ok(!hasCard && cardBad.length === 0, `#6004 a card: while Prism3 has no Card, the skills say it is left out in code and a "GAP / Card" frame on the canvas, and no example reads as its recipe${hasCard ? ' — the catalog has a card now: rewrite these passages' : cardBad.length ? ` — ${cardBad.join('; ')}` : ''}`);
+
+  // #6006: what each command can add to or take from the page. A command in neither list fails until someone sorts it, so one
+  // that draws a layer in a design can't ship under a sentence that says none does.
+  const OWN_PARTS = ['apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'update-components', 'update-file', 'draw-specs', 'panels-clean', 'set-override'];
+  const NO_LAYERS = ['status', 'readback', 'capture-baseline', 'adopt-members', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'context', 'add-queue', 'updates-off', 'panels-add', 'docs-select', 'style-guide-select',
+    'set-properties', 'swap-instances', 'restyle-text', 'size-usage', 'rename-layers', 'set-layout', 'annotate', 'set-text', 'scan-facts'];
+  const DEV_ONLY = ['run-code'];
+  const cmds: string[] = JSON.parse(text('docs/public/reference/commands.json')).agentLink.commands.map((c: { cmd?: string; name?: string }) => c.cmd ?? c.name);
+  const sorted = new Set([...OWN_PARTS, ...NO_LAYERS, ...DEV_ONLY]);
+  const unsorted = [...cmds.filter((c) => !sorted.has(c)).map((c) => `${c} is not sorted`), ...[...sorted].filter((c) => !cmds.includes(c)).map((c) => `${c} is no longer a command`)];
+  const guide = flat(text('docs/public/guides/agent-link.md')).split('## What an agent can do')[1]?.split('| Request |')[0] ?? '';
+  const silent = [
+    ...(/No command draws a frame, a text layer or a component instance in your design, or deletes one/.test(guide) && /script through Figma's own MCP connection/.test(guide) ? [] : ['the guide, above its command table']),
+    ...(/No agent-link command draws a frame, a text layer or an instance in the design, or deletes one/.test(screens) && /`run-code` is in development builds only/.test(screens) ? [] : ['prism3-build-screens']),
+  ];
+  ok(cmds.length > 20 && unsorted.length === 0 && silent.length === 0, `#6006 no layers: the guide and the screens skill say no command draws or deletes a layer in a design, and what does (${cmds.length} commands sorted)${unsorted.length ? ` — ${unsorted.join('; ')}` : ''}${silent.length ? ` — not said in: ${silent.join(', ')}` : ''}`);
+
+  // #6008: how a page selects the second brand. The brands and their modes are the ones the house brand's emitted tree lists
+  // (#4472), and a file with one brand lists none.
+  const brandsOf = (b: string): { name: string; modes: Record<string, string> }[] => JSON.parse(text(`packages/engine/out/${b}.tokens.json`)).$extensions.prism3.brands ?? [];
+  const house = brandsOf('prism3'), second = house[1]?.modes ?? {};
+  const code = text('skills/prism3-build-ui/code-output.md'), para = flat(code.split('**A second brand in the same file')[1]?.split('\n\n')[0] ?? '');
+  const quoted = (attr: string): string[] => [...para.matchAll(new RegExp(`${attr}="([a-z0-9-]+)"`, 'g'))].map((m) => m[1]);
+  const named = new Set([...para.matchAll(/`([^`]+)`/g)].map((m) => m[1]));
+  const pickBad = [
+    ...quoted('data-brand').filter((n) => !house.some((x) => x.name === n)).map((n) => `"${n}" is no brand`), ...quoted('data-theme').filter((n) => !(n in second)).map((n) => `"${n}" is no color mode`),
+    ...[...house.map((x) => x.name), ...Object.keys(second), ...Object.values(second)].filter((n) => !named.has(n)).map((n) => `\`${n}\` is left out`),
+    ...(quoted('data-brand').includes(house[1]?.name ?? '') ? [] : ['it never sets the second brand']),
+    ...(brandsOf('aurora').length === 0 && /A file with one brand has no `data-brand` rules/.test(para) ? [] : ['it does not say a one-brand file has none']),
+  ];
+  // How each brand's title styles end, as the skill says it and as the brand emits them.
+  const titleEnds = (b: string): string => { const t = JSON.parse(text(`packages/engine/out/${b}.tokens.json`)), sizes = Object.values<any>(t[Object.keys(t).find((k) => !k.startsWith('$'))!].type.title).filter((s) => typeof s === 'object'); return [...new Set(sizes.flatMap((s) => Object.keys(s).filter((k) => !k.startsWith('$'))))].join(','); };
+  const pair = flat(code).match(/Prism3's title styles end in `([a-z-]+)` and Aurora's in `([a-z-]+)`/);
+  if (pair?.[1] !== titleEnds('prism3') || pair?.[2] !== titleEnds('aurora') || pair?.[1] === pair?.[2]) pickBad.push(`it says title styles end in ${pair?.slice(1).join(' and ') ?? 'nothing'}, the brands' end in ${titleEnds('prism3')} and ${titleEnds('aurora')}`);
+  ok(house.length === 2 && Object.keys(second).length === 4 && pickBad.length === 0, `#6008 second brand: prism3-build-ui names each brand, color mode and older-browser name the house brand's tree lists (${house.map((x) => x.name).join(', ')}; ${Object.values(second).join(', ')})${pickBad.length ? ` — ${pickBad.join('; ')}` : ''}`);
+}
 // #6001, #6002, #6003 — THE THREE PLACES TWO SURFACES DISAGREED (review 13 on #5976). Read from the COMMITTED files. Colors
 // are resolved off each brand's `tokens.json` with this block's own math, and the surfaces a tint is held over are typed here,
 // never read from the generator or from `QUIET_STATUS_GROUNDS` (docs/34).
@@ -57921,6 +57985,71 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(/surfaces\.dark\.floorStep: 950 is not a step a dark page ground sits on/.test(refused), `#5792 dark page (e): beside a page the brand declared, a floor off it is still refused by name (${refused.slice(0, 100) || 'accepted'})`);
 }
 
+// ── #5792 — HOVER AND PRESSED ON DARK BUTTONS, AND PRESSED LABELS ON THEIR WASH (owner Q5792.7 B, .8 B, .9 B, .10 A; #4159 A on both) ──
+// Hexes are the approved table's, typed here (#5792, comment 7958226200, option B); ratios are measured from emitted hexes.
+//   (a) Each dark main and destructive fill is the table's. MUTATION: `darkFillStates` dropped from `iFill` → named; its
+//       `FILL_STATE_DE` to 0 → prism3 hover #026dfc, a blue no one can tell from rest.
+//   (b) Any dark brand: the label clears 4.5:1 in every state and never loses contrast from rest; hover and pressed can be
+//       told apart; both hold 2:1 on the page and a dialog. MUTATION: the direction flipped → named.
+//   (c) A brand's own dark rest color and label set the direction and the start. MUTATION: `own` always undefined → named.
+//   (d) A pressed label clears its minimum on the wash. MUTATION: `settlePressedLabels` not called → ref-legacy hc-dark 6.99.
+{
+  const p3In = readExampleBrand('./examples/prism3.design.md');
+  const named = [...corpus().map((b) => ({ id: b.id.split(' ')[0], theme: b.theme })), { id: 'prism3', theme: exampleTheme('#5792 states prism3', () => brandTheme(p3In)) }].filter((b) => b.theme) as Array<{ id: string; theme: Theme }>;
+  const TABLE: Array<[string, string, string, string, string, string]> = [
+    ['prism3', 'dark', 'primary', '#026dfd', '#0060e2', '#0054c8'], ['prism3', 'dark', 'destructive', '#c94c44', '#b5413a', '#a13731'],
+    ['prism3', 'brand-b-dark', 'primary', '#7269ca', '#5e4bc3', '#5241af'], ['prism3', 'brand-b-dark', 'destructive', '#c94c44', '#b5413a', '#a13731'],
+    ['aurora', 'dark', 'primary', '#007cbb', '#006e99', '#006188'], ['aurora', 'dark', 'destructive', '#c94c44', '#b5413a', '#a13731'],
+    ['harbor', 'dark', 'primary', '#437f7f', '#297272', '#006666'], ['harbor', 'dark', 'destructive', '#cd4840', '#b83d36', '#a4332d'],
+    ['ref-legacy', 'dark', 'primary', '#d53d44', '#cf0b2c', '#b80024'], ['ref-legacy', 'dark', 'destructive', '#d53d44', '#cf0b2c', '#b80024'],
+    ['ref-standard', 'dark', 'primary', '#d45859', '#de8481', '#e7aca8'], ['ref-standard', 'dark', 'destructive', '#ca494d', '#b63f43', '#a23539'],
+  ];
+  const modeOf = (t: Theme, mode: string) => resolveAllModes(t).find((m) => m.mode === mode)!.roles;
+  const off = TABLE.flatMap(([id, mode, c, ...want]) => { const t = named.find((b) => b.id === id)?.theme; if (!t) return [`${id} did not load`]; const R = modeOf(t, mode); const got = ['rest', 'hover', 'pressed'].map((s) => R[`interactive.${c}.fill.${s}`].hex); return got.join() === want.join() ? [] : [`${id} ${mode} ${c} ${got.join(' ')} (want ${want.join(' ')})`]; });
+  ok(TABLE.length === 12 && off.length === 0, `#5792 dark button states (a): every main and destructive fill is the approved table's, ${TABLE.length} buttons (off: ${off.slice(0, 4).join('; ') || 'none'})`);
+
+  const made = (id: string, primary: object, extra: object = {}) => ({ id, theme: brandTheme({ id: `p5792s${id}`, primary, neutral: { hue: 250, chroma: 0.01 }, ...extra } as unknown as BrandInput) });
+  const YELLOW = { l: 0.86, c: 0.19, h: 95 }, CYAN = { l: 0.8, c: 0.14, h: 205 }, DEEP = { l: 0.32, c: 0.18, h: 264 };
+  const hard = [made('yellow', YELLOW), made('cyan', CYAN), made('deep-blue', DEEP), made('near-gray', { l: 0.45, c: 0.01, h: 270 }), made('green', { l: 0.75, c: 0.2, h: 145 }),
+    made('tinted-gray', { l: 0.55, c: 0.17, h: 30 }, { neutral: { hue: 30, chroma: 0.03 } }), made('yellow-tint', YELLOW, { outlineInteraction: 'solid-tint' }), made('deep-tint', DEEP, { outlineInteraction: 'solid-tint' }), made('hot-pink', { l: 0.62, c: 0.27, h: 350 })];
+  // (e) No made-up brand gains a miss, which would stop the command line. Hot pink's button has a black label in light and
+  //     still gets darker there, so it keeps its exemption (Q5792.13). MUTATION: `towardLabel` to false → `hot-pink light …`.
+  const stops = hard.flatMap(({ id, theme }) => resolveAllModes(theme).flatMap((m) => (m.warnings ?? []).map((w) => `${id} ${m.mode} ${w.role} ${w.ratio.toFixed(2)}`)));
+  const pink = modeOf(hard.find((b) => b.id === 'hot-pink')!.theme, 'light');
+  ok(stops.length === 0 && luminance(hexToRgb(pink['interactive.primary.on-fill'].hex)) < 0.05,
+    `#5792 dark button states (e): no made-up brand misses a minimum in any mode, a black-labeled button in light among them (${stops.slice(0, 4).join('; ') || 'none'})`);
+  const faint: string[] = []; let buttons = 0, towardLight = 0;
+  for (const { id, theme } of [...named, ...hard]) for (const m of resolveAllModes(theme).filter((x) => x.mode === 'dark' || x.mode === 'brand-b-dark')) for (const c of ['primary', 'destructive']) {
+    const at = (k: string) => hexToRgb(m.roles[k].hex), label = at(`interactive.${c}.on-fill`), f = ['rest', 'hover', 'pressed'].map((s) => at(`interactive.${c}.fill.${s}`));
+    buttons++; if (contrast(f[1], at('background.primary')) > contrast(f[0], at('background.primary'))) towardLight++;
+    const on = f.map((x) => contrast(label, x)), name = `${id} ${m.mode} ${c}`;
+    if (!(on[0] >= 4.5 && on[1] > on[0] && on[2] > on[1])) faint.push(`${name} label ${on.map((x) => x.toFixed(2)).join('/')}`);
+    if (deltaE2000(f[0], f[1]) < 4 || deltaE2000(f[1], f[2]) < 4) faint.push(`${name} steps ${deltaE2000(f[0], f[1]).toFixed(1)}/${deltaE2000(f[1], f[2]).toFixed(1)}`);
+    for (const g of ['background.primary', 'foreground.raised']) for (const x of f.slice(1)) if (contrast(x, at(g)) < 2) faint.push(`${name} ${contrast(x, at(g)).toFixed(2)} on ${g}`);
+  }
+  ok(buttons >= 30 && towardLight >= 1 && towardLight < buttons / 2 && faint.length === 0,
+    `#5792 dark button states (b): the label gains contrast at each state and clears 4.5:1, each state is a visible step, and both hold 2:1 on the page and a dialog, ${buttons} buttons, ${towardLight} with a dark label (off: ${faint.slice(0, 5).join('; ') || 'none'})`);
+
+  const auroraIn = readExampleBrand('./examples/aurora.design.md');
+  const own = (over: Record<string, object>) => { const R = modeOf(brandTheme({ ...auroraIn, overrides: { ...auroraIn.overrides, dark: { ...(auroraIn.overrides?.dark ?? {}), ...over } } } as BrandInput), 'dark');
+    return ['rest', 'hover', 'pressed'].map((s) => ({ s, step: R[`interactive.primary.fill.${s}`].path.split('.').pop(), on: contrast(hexToRgb(R['interactive.primary.on-fill'].hex), hexToRgb(R[`interactive.primary.fill.${s}`].hex)) })); };
+  const lit = own({ 'interactive.primary.fill.rest': { palette: 'primary', step: '300' } }), kept = own({ 'interactive.primary.fill.hover': { palette: 'primary', step: '700' } });
+  ok(lit.map((x) => x.step).join() === '300,200,100' && lit.every((x) => x.on >= 4.5) && kept[1].step === '700',
+    `#5792 dark button states (c): a light dark-mode rest color a brand sets steps lighter from there under its dark label, and a hover color it sets stays (got ${lit.map((x) => `${x.step} ${x.on.toFixed(2)}`).join(', ')}; own hover ${kept[1].step})`);
+
+  const low: string[] = []; let labels = 0;
+  for (const { id, theme } of [...named, ...hard]) for (const m of resolveAllModes(theme).filter((x) => !/(^|-)light$/.test(x.mode) || x.mode.includes('hc'))) for (const pre of ['', 'inverse.']) for (const c of ['primary', 'neutral', 'destructive']) for (const part of ['text', 'icon']) {
+    const R = m.roles, wash = R[`${pre}interactive.${c}.overlay.pressed`] ?? R[`${pre}interactive.${c}.subtle-fill.pressed`], ink = R[`${pre}interactive.${c}.${part}.pressed`];
+    if (!wash) continue;
+    labels++;
+    const quiet = part === 'icon' && theme.iconContrast === '3:1', hc = m.mode.includes('hc'), bar = quiet ? (hc ? 4.5 : 3) : hc ? 7 : 4.5;
+    const got = contrast(hexToRgb(ink.hex), composite(hexToRgb(R[`${pre}background.primary`].hex), hexToRgb(wash.hex), Math.round(wash.alpha! * 255) / 255));
+    if (got < bar) low.push(`${id} ${m.mode} ${pre}${c}.${part} ${got.toFixed(2)} (bar ${bar})`);
+    if (part === 'text' && theme.interactiveBorder !== 'subtle' && R[`${pre}interactive.${c}.indicator.pressed`].hex !== ink.hex) low.push(`${id} ${m.mode} ${pre}${c}.indicator is not the label's color`);
+  }
+  ok(labels >= 400 && low.length === 0, `#4159 (d): a pressed outline or text label clears its minimum on the neutral or tinted wash under it, in dark and high contrast, across ${labels} (under: ${low.slice(0, 5).join('; ') || 'none'})`);
+}
+
 // ── #5792 — RAISED THINGS IN DARK (owner Q5792.6 B and F, 2026-12-22) ─────────────────────────────────────────────────────
 // Steps, bars and alphas are literals typed here from the decision; ratios are measured from the emitted hexes.
 //   (a) High contrast dark: page and card pure black, the raised panel neutral 850. MUTATION: `cfg.raised` dropped from
@@ -57993,69 +58122,39 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(new Set(wash).size === 1 && wash[0] === '0.5/0.6', `#5792 raised in high contrast dark (d): prism3's gray wash is still opacity 50 and 60 in every mode (got ${[...new Set(wash)].join(', ')})`);
 }
 
-// ── #5792 — HOVER AND PRESSED ON DARK BUTTONS, AND PRESSED LABELS ON THEIR WASH (owner Q5792.7 B, .8 B, .9 B, .10 A; #4159 A on both) ──
-// Hexes are the approved table's, typed here (#5792, comment 7958226200, option B); ratios are measured from emitted hexes.
-//   (a) Each dark main and destructive fill is the table's. MUTATION: `darkFillStates` dropped from `iFill` → named; its
-//       `FILL_STATE_DE` to 0 → prism3 hover #026dfc, a blue no one can tell from rest.
-//   (b) Any dark brand: the label clears 4.5:1 in every state and never loses contrast from rest; hover and pressed can be
-//       told apart; both hold 2:1 on the page and a dialog. MUTATION: the direction flipped → named.
-//   (c) A brand's own dark rest color and label set the direction and the start. MUTATION: `own` always undefined → named.
-//   (d) A pressed label clears its minimum on the wash. MUTATION: `settlePressedLabels` not called → ref-legacy hc-dark 6.99.
+// ---------------------------------------------------------------- #6030 to #6032: the four worst notes, part 1
+// The words a developer or an agent reads, from the projected page and `get_component`, against literals typed here. Each
+// was built from the note alone and driven in Chromium. MUTATION: put an old sentence back, and its own arm fails by name.
 {
-  const p3In = readExampleBrand('./examples/prism3.design.md');
-  const named = [...corpus().map((b) => ({ id: b.id.split(' ')[0], theme: b.theme })), { id: 'prism3', theme: exampleTheme('#5792 states prism3', () => brandTheme(p3In)) }].filter((b) => b.theme) as Array<{ id: string; theme: Theme }>;
-  const TABLE: Array<[string, string, string, string, string, string]> = [
-    ['prism3', 'dark', 'primary', '#026dfd', '#0060e2', '#0054c8'], ['prism3', 'dark', 'destructive', '#c94c44', '#b5413a', '#a13731'],
-    ['prism3', 'brand-b-dark', 'primary', '#7269ca', '#5e4bc3', '#5241af'], ['prism3', 'brand-b-dark', 'destructive', '#c94c44', '#b5413a', '#a13731'],
-    ['aurora', 'dark', 'primary', '#007cbb', '#006e99', '#006188'], ['aurora', 'dark', 'destructive', '#c94c44', '#b5413a', '#a13731'],
-    ['harbor', 'dark', 'primary', '#437f7f', '#297272', '#006666'], ['harbor', 'dark', 'destructive', '#cd4840', '#b83d36', '#a4332d'],
-    ['ref-legacy', 'dark', 'primary', '#d53d44', '#cf0b2c', '#b80024'], ['ref-legacy', 'dark', 'destructive', '#d53d44', '#cf0b2c', '#b80024'],
-    ['ref-standard', 'dark', 'primary', '#d45859', '#de8481', '#e7aca8'], ['ref-standard', 'dark', 'destructive', '#ca494d', '#b63f43', '#a23539'],
-  ];
-  const modeOf = (t: Theme, mode: string) => resolveAllModes(t).find((m) => m.mode === mode)!.roles;
-  const off = TABLE.flatMap(([id, mode, c, ...want]) => { const t = named.find((b) => b.id === id)?.theme; if (!t) return [`${id} did not load`]; const R = modeOf(t, mode); const got = ['rest', 'hover', 'pressed'].map((s) => R[`interactive.${c}.fill.${s}`].hex); return got.join() === want.join() ? [] : [`${id} ${mode} ${c} ${got.join(' ')} (want ${want.join(' ')})`]; });
-  ok(TABLE.length === 12 && off.length === 0, `#5792 dark button states (a): every main and destructive fill is the approved table's, ${TABLE.length} buttons (off: ${off.slice(0, 4).join('; ') || 'none'})`);
-
-  const made = (id: string, primary: object, extra: object = {}) => ({ id, theme: brandTheme({ id: `p5792s${id}`, primary, neutral: { hue: 250, chroma: 0.01 }, ...extra } as unknown as BrandInput) });
-  const YELLOW = { l: 0.86, c: 0.19, h: 95 }, CYAN = { l: 0.8, c: 0.14, h: 205 }, DEEP = { l: 0.32, c: 0.18, h: 264 };
-  const hard = [made('yellow', YELLOW), made('cyan', CYAN), made('deep-blue', DEEP), made('near-gray', { l: 0.45, c: 0.01, h: 270 }), made('green', { l: 0.75, c: 0.2, h: 145 }),
-    made('tinted-gray', { l: 0.55, c: 0.17, h: 30 }, { neutral: { hue: 30, chroma: 0.03 } }), made('yellow-tint', YELLOW, { outlineInteraction: 'solid-tint' }), made('deep-tint', DEEP, { outlineInteraction: 'solid-tint' }), made('hot-pink', { l: 0.62, c: 0.27, h: 350 })];
-  // (e) No made-up brand gains a miss, which would stop the command line. Hot pink's button has a black label in light and
-  //     still gets darker there, so it keeps its exemption (Q5792.13). MUTATION: `towardLabel` to false → `hot-pink light …`.
-  const stops = hard.flatMap(({ id, theme }) => resolveAllModes(theme).flatMap((m) => (m.warnings ?? []).map((w) => `${id} ${m.mode} ${w.role} ${w.ratio.toFixed(2)}`)));
-  const pink = modeOf(hard.find((b) => b.id === 'hot-pink')!.theme, 'light');
-  ok(stops.length === 0 && luminance(hexToRgb(pink['interactive.primary.on-fill'].hex)) < 0.05,
-    `#5792 dark button states (e): no made-up brand misses a minimum in any mode, a black-labeled button in light among them (${stops.slice(0, 4).join('; ') || 'none'})`);
-  const faint: string[] = []; let buttons = 0, towardLight = 0;
-  for (const { id, theme } of [...named, ...hard]) for (const m of resolveAllModes(theme).filter((x) => x.mode === 'dark' || x.mode === 'brand-b-dark')) for (const c of ['primary', 'destructive']) {
-    const at = (k: string) => hexToRgb(m.roles[k].hex), label = at(`interactive.${c}.on-fill`), f = ['rest', 'hover', 'pressed'].map((s) => at(`interactive.${c}.fill.${s}`));
-    buttons++; if (contrast(f[1], at('background.primary')) > contrast(f[0], at('background.primary'))) towardLight++;
-    const on = f.map((x) => contrast(label, x)), name = `${id} ${m.mode} ${c}`;
-    if (!(on[0] >= 4.5 && on[1] > on[0] && on[2] > on[1])) faint.push(`${name} label ${on.map((x) => x.toFixed(2)).join('/')}`);
-    if (deltaE2000(f[0], f[1]) < 4 || deltaE2000(f[1], f[2]) < 4) faint.push(`${name} steps ${deltaE2000(f[0], f[1]).toFixed(1)}/${deltaE2000(f[1], f[2]).toFixed(1)}`);
-    for (const g of ['background.primary', 'foreground.raised']) for (const x of f.slice(1)) if (contrast(x, at(g)) < 2) faint.push(`${name} ${contrast(x, at(g)).toFixed(2)} on ${g}`);
-  }
-  ok(buttons >= 30 && towardLight >= 1 && towardLight < buttons / 2 && faint.length === 0,
-    `#5792 dark button states (b): the label gains contrast at each state and clears 4.5:1, each state is a visible step, and both hold 2:1 on the page and a dialog, ${buttons} buttons, ${towardLight} with a dark label (off: ${faint.slice(0, 5).join('; ') || 'none'})`);
-
-  const auroraIn = readExampleBrand('./examples/aurora.design.md');
-  const own = (over: Record<string, object>) => { const R = modeOf(brandTheme({ ...auroraIn, overrides: { ...auroraIn.overrides, dark: { ...(auroraIn.overrides?.dark ?? {}), ...over } } } as BrandInput), 'dark');
-    return ['rest', 'hover', 'pressed'].map((s) => ({ s, step: R[`interactive.primary.fill.${s}`].path.split('.').pop(), on: contrast(hexToRgb(R['interactive.primary.on-fill'].hex), hexToRgb(R[`interactive.primary.fill.${s}`].hex)) })); };
-  const lit = own({ 'interactive.primary.fill.rest': { palette: 'primary', step: '300' } }), kept = own({ 'interactive.primary.fill.hover': { palette: 'primary', step: '700' } });
-  ok(lit.map((x) => x.step).join() === '300,200,100' && lit.every((x) => x.on >= 4.5) && kept[1].step === '700',
-    `#5792 dark button states (c): a light dark-mode rest color a brand sets steps lighter from there under its dark label, and a hover color it sets stays (got ${lit.map((x) => `${x.step} ${x.on.toFixed(2)}`).join(', ')}; own hover ${kept[1].step})`);
-
-  const low: string[] = []; let labels = 0;
-  for (const { id, theme } of [...named, ...hard]) for (const m of resolveAllModes(theme).filter((x) => !/(^|-)light$/.test(x.mode) || x.mode.includes('hc'))) for (const pre of ['', 'inverse.']) for (const c of ['primary', 'neutral', 'destructive']) for (const part of ['text', 'icon']) {
-    const R = m.roles, wash = R[`${pre}interactive.${c}.overlay.pressed`] ?? R[`${pre}interactive.${c}.subtle-fill.pressed`], ink = R[`${pre}interactive.${c}.${part}.pressed`];
-    if (!wash) continue;
-    labels++;
-    const quiet = part === 'icon' && theme.iconContrast === '3:1', hc = m.mode.includes('hc'), bar = quiet ? (hc ? 4.5 : 3) : hc ? 7 : 4.5;
-    const got = contrast(hexToRgb(ink.hex), composite(hexToRgb(R[`${pre}background.primary`].hex), hexToRgb(wash.hex), Math.round(wash.alpha! * 255) / 255));
-    if (got < bar) low.push(`${id} ${m.mode} ${pre}${c}.${part} ${got.toFixed(2)} (bar ${bar})`);
-    if (part === 'text' && theme.interactiveBorder !== 'subtle' && R[`${pre}interactive.${c}.indicator.pressed`].hex !== ink.hex) low.push(`${id} ${m.mode} ${pre}${c}.indicator is not the label's color`);
-  }
-  ok(labels >= 400 && low.length === 0, `#4159 (d): a pressed outline or text label clears its minimum on the neutral or tinted wash under it, in dark and high contrast, across ${labels} (under: ${low.slice(0, 5).join('; ') || 'none'})`);
+  const byId = (id: string) => componentDefs.find((d) => d.id === id)!;
+  const page = (id: string) => renderMarkdown(byId(id)).replace(/[`\\]/g, ''); // read without code spans and escapes
+  const propText = (id: string, name: string) => ((getComponent(componentDefs, id)?.props as { name: string; description: string }[]) ?? []).find((p) => p.name === name)?.description ?? '';
+  // (a) A pending or inactive button still submits unless its click is canceled. The scope is every def with either prop, held to this list both ways.
+  const BLOCKED: Record<string, string> = Object.fromEntries([
+    ...['button', 'button-destructive', 'button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral',
+      'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral', 'sign-in-button'].map((id) => [id, 'onClick']),
+    ...['toggle-button', 'toggle-icon-button'].map((id) => [id, 'onSelectedChange'])]);
+  const has = componentDefs.filter((d) => d.props.some((p) => p.name === 'isInactive' || (p.name === 'isPending' && d.props.some((q) => q.name === 'onClick')))).map((d) => d.id);
+  // Pagination's item says "does nothing when activated" and is #6036's to reword.
+  const unlisted = has.filter((id) => !BLOCKED[id] && id !== 'pagination-item'), gone = Object.keys(BLOCKED).filter((id) => !has.includes(id));
+  ok(!unlisted.length && !gone.length, `#6030 blocked buttons: every def with an inactive or pending press is held to the cancel rule (unlisted: ${unlisted.join(', ') || 'none'}; gone: ${gone.join(', ') || 'none'})`);
+  const silent = Object.entries(BLOCKED).filter(([id, prop]) => !/aria-disabled, which blocks nothing by itself: cancel the click with event\.preventDefault\(\)/.test(propText(id, prop))).map(([id]) => id);
+  ok(!silent.length, `#6030 blocked buttons: the handler's note says aria-disabled blocks nothing and to cancel the click (missing: ${silent.join(', ') || 'none'})`);
+  // Canceling a click does not stop the handler itself, so the note says that too.
+  const runs = Object.entries(BLOCKED).filter(([id, prop]) => prop === 'onClick' && id !== 'sign-in-button' && !/^Action handler, not called while (isPending or isInactive|disabled or inactive)\./.test(propText(id, prop))).map(([id]) => id);
+  ok(!runs.length, `#6030 blocked buttons: the action is not called while the button is blocked (off: ${runs.join(', ') || 'none'})`);
+  // (b) A custom select that is a plain button loses its value to its label.
+  const select = page('select');
+  ok(/or a <button type="button" role="combobox">/.test(select) && /Never a plain button: its <label for> replaces its text/.test(select) && !/custom button/.test(select),
+    '#6031 Select: the trigger is a native select or a button with role combobox, never a plain button');
+  ok(/<button type="button" role="combobox"> with aria-readonly="true", which takes focus/.test(propText('select', 'readOnly')) && !/non-interactive display/.test(select),
+    '#6031 Select: a read-only select is the combobox button, which takes focus, not a hidden input beside plain text');
+  // (c) A card number is reordered in a right-to-left page unless the input is left to right.
+  ok(/Set dir="ltr" on the input/.test(propText('card-number-field', 'value')), '#6031 Card number: the value note sets dir="ltr" on the input');
+  // (d) A radio group whose first or checked option is disabled keeps its Tab stop.
+  const radioOff = ['radio-group', 'radio-row'].filter((id) => { const p = page(id);
+    return !/Use native radios that share a name and add no tabindex/.test(p) || !/the first one that is not disabled when nothing is checked or the checked option is disabled/.test(p) || /first if none/.test(p); });
+  ok(!radioOff.length, `#6032 radio group: native radios with no tabindex, and a custom radio's Tab stop skips disabled options (off: ${radioOff.join(', ') || 'none'})`);
 }
 
 // WHAT CAN BE A FONT NAME, and what a gradient and a description can put in an export (`font-name.ts`, `theme-gradient.ts`,
