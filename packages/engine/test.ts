@@ -46475,8 +46475,49 @@ arm: {
       `#4197: run-suites.ts with a broken countOf fails its own self-test on a plain run, before any suite (exit ${bad.status}: ${bad.out.trim().split('\n').at(-1)})`);
     const good = run(runner);
     ok(good.status === 0, `#4197: the unmutated runner passes over the same empty app (exit ${good.status}: ${good.out.trim().split('\n').at(-1)})`);
+
+    // #6154 — the same app with real suites, so the loop that runs them is held too, not only the parser. Deleting
+    // `failures.push(v)` printed ✗ for a failing suite and then "each at or above its floor", at exit 0. The runner
+    // spawns `npx tsx`, which finds this repo's own copy through the link and installs nothing.
+    symlinkSync(join(resolve(HERE, '..', '..'), 'node_modules'), join(app, 'node_modules'), 'dir');
+    const suite = (name: string, count: number, exit: number) =>
+      writeFileSync(join(app, name), `console.log('ALL PASS — ${count} assertions executed'); process.exitCode = ${exit};\n`);
+    const table = (...files: string[]) =>
+      writeFileSync(join(app, 'suites.json'), JSON.stringify({ suites: files.map((file) => ({ file, floor: 5 })), elsewhere: {} }));
+    const last = (r: { out: string }) => r.out.trim().split('\n').at(-1);
+    suite('test-good.ts', 5, 0);
+    table('test-good.ts');
+    const healthy = run(runner);
+    ok(healthy.status === 0 && healthy.out.includes('✓ 1 suites, each at or above its floor'),
+      `#6154: run-suites.ts passes an app whose one suite exits 0 at its floor (exit ${healthy.status}: ${last(healthy)})`);
+    for (const [name, count, exit, why] of [
+      ['test-exits.ts', 9, 1, 'test-exits.ts: exited 1'],
+      ['test-short.ts', 4, 0, 'test-short.ts: 4 assertions executed, below its floor of 5'],
+    ] as const) {
+      suite(name, count, exit);
+      table('test-good.ts', name);
+      const r = run(runner);
+      ok(r.status === 1 && r.out.includes('✗ 1 suite defect(s)') && r.out.includes(`  - ${why}`) && !r.out.includes('each at or above its floor'),
+        `#6154: run-suites.ts fails the app and names the suite: "${why}" (exit ${r.status}: ${last(r)})`);
+      rmSync(join(app, name));
+    }
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+// #6154 — verify.ts refuses an argument it does not know, run as a person runs it: its own self-check holds
+// `selectGates`, and this holds that the program obeys it. `--list` is beside the unknown flag so a runner that ignores
+// the flag again prints the list and exits, and does not start every gate from inside this suite.
+{
+  const repo = resolve(HERE, '..', '..');
+  for (const [args, said] of [
+    [['--nope', '--list'], 'unknown flag(s): --nope'],
+    [['tokenpress'], 'unknown gate id(s): tokenpress'],
+  ] as const) {
+    const r = spawnSync(process.execPath, [...process.execArgv, join(repo, 'verify.ts'), ...args], { cwd: repo, encoding: 'utf8' });
+    ok(r.status === 1 && r.stderr.includes(said) && !r.stdout.trim(),
+      `#6154: \`verify.ts ${args.join(' ')}\` is refused by name and runs nothing (exit ${r.status}: ${`${r.stdout}${r.stderr}`.trim().split('\n').at(-1)})`);
   }
 }
 
