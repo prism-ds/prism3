@@ -70,8 +70,8 @@ regenerates itself would rewrite itself to agree with the deletion it exists to 
 Note: `buildTree` (the DTCG generator) lives in the **pure** `tree.ts` (no `node:*`), re-exported by
 `emit-dtcg.ts`; the browser hosts and `emit-figma.ts` import it directly. See `docs/09`/`docs/10`.
 
-Node ≥ 20. No `npm install` needed — the color math is self-contained
-(`color.ts`), so the engine runs without a network.
+Node ≥ 20. The CLI and the MCP server run in a clone with nothing installed: the engine has no
+dependencies, and `npx` fetches `tsx` the first time. The tests and `regen.ts` need `npm ci` from the repo root.
 
 ## Import it from a surface
 
@@ -106,6 +106,8 @@ ready line on stderr naming its tools and skills, then waits for JSON-RPC on std
 | `theme_brand` | Generates a token system from a brand input and verifies it. By default it returns the contrast results and the decisions log. `include` replaces that default: pass `["notes", "tokens"]` to get the token tree and keep the log. |
 | `theme_from_brief` | Does the same from a design.md brief (YAML frontmatter), and reports the brand input it derived. |
 | `score_consumption` | Scores generated output against a brand's tokens: invented tokens, primitive leaks, and contrast for the pairs you give it. |
+| `list_components` | Lists every component with its id, name, one-line summary and status. Call it before composing UI. |
+| `get_component` | Gets one component's contract: its props, variants, states, parts with the tokens they may bind, and guidance. Pass a brand to get token values too. |
 | `export_theme` | Writes the files the CLI writes, under the same names (`<id>.tokens.json`, the `<id>.base.tokens.json` + overlay set, `<id>.ai.json`), and a `figma/` folder, and returns a list of what it wrote. `include: ["componentSpecs"]` writes the component contracts (`<id>.component-contracts.json`). `include` replaces the default, so pass `["tokens", "aiMetadata", "figma", "componentSpecs"]` for everything. For one release it also writes the old unprefixed names (`tokens.json`, `ai-metadata.json`). |
 
 `export_theme` writes relative to the directory the client starts the server in; in Claude Code
@@ -164,7 +166,7 @@ palette* nearest its anchor that clears AA on this surface" — both resolve
 correctly in any mode for free. The action palette is whatever
 `roleToPalette.action` points at (Ref Legacy: `red`, decoupled-by-default but here same as
 brand; aurora: `accent`, a different palette from the violet brand). The run
-verifies every mode's contrast contracts (currently 488/488).
+verifies every mode's contrast contracts and prints the count for each brand.
 
 **Semantic vocabulary — the surface & content model** (see `docs/06`). Decided
 against a nine-system field survey + the practice KB, refined by a UI-designer

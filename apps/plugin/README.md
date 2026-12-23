@@ -5,6 +5,102 @@ and `22-plugin-plan.md`). The organizing goal is **one UI, many front doors**: t
 `apps/studio/src` control UI that drives the web Studio runs verbatim inside this plugin's iframe; only
 the write step below it is plugin-specific.
 
+## Run
+
+```bash
+npm ci               # from the repo root (workspaces) — installs @figma/plugin-typings
+npm run build -w @prism3/plugin      # → apps/plugin/dist/main.js + apps/plugin/dist/ui.html (shared UI inlined)
+npm run watch -w @prism3/plugin      # rebuild on change (watches apps/plugin/src + apps/studio/src)
+npm run typecheck -w @prism3/plugin  # both contexts (main + ui)
+npm test -w @prism3/plugin           # every suite in apps/plugin/suites.json, each held to its assertion floor (in-memory shims)
+```
+
+Then in Figma: **Plugins → Development → Import plugin from manifest…** → pick `apps/plugin/manifest.json`.
+The UI iframe is a single self-contained HTML file (the bundled shared UI is inlined) — required because
+the iframe has no server to fetch from. Its one runtime request is a brand's web font (see "Two plugins").
+
+## Two plugins: Prism3 Studio and Prism3 Studio Offline (#3138)
+
+One codebase builds two plugins, with distinct names and ids so both can be loaded at once:
+
+| Build | Folder | Name and id | Network |
+|---|---|---|---|
+| Network | `release/` | Prism3 Studio, `prism3-theming-plugin` | `fonts.googleapis.com`, `fonts.gstatic.com` and the desktop bridge at `ws://localhost:17331` only, no `*` |
+| Offline | `release-offline/` | Prism3 Studio Offline, `prism3-theming-plugin-offline` | `["none"]`, for client files and locked-down setups |
+
+`npm run build:release -w @prism3/plugin` builds both (`build.mjs --release`, then `--release --offline`). The offline
+build is the same code with `PRISM3_NETWORK` false, so esbuild drops every network branch; `manifest-offline.json` holds
+its name, id and `networkAccess`. Every network feature degrades there: the preview's brand faces fall back with a label, and the
+agent link drops the desktop bridge and keeps the file mailbox. The dev build (`dist/`, `manifest.json`) has the network
+build's domains and adds the dev-only code (`PRISM3_DEV`), such as the agent link's `run-code`.
+
+**Privacy.** The network build sends a brand face's family name to Google Fonts when the preview can't paint that face,
+and Google receives the user's IP address with it. Nothing from the file is sent. The offline build makes no network
+calls. The panel says which at the foot of the Appearance menu (and of More's, when a short window folds the rail's foot), and each manifest's `reasoning` says it to Figma. The
+network build's note is the owner's approved wording (#3147, Q3147.7 A and Q3147.17 A), and `lint-network-reach.ts`
+holds each build's bundle to its own note.
+
+**The gates.** `lint-network-reach.ts`: the offline bundles carry no request primitive and no allowed host, and the
+network build's every named host is one of its listed domains or reference-only. `lint-release-bundle.ts` holds both
+releases to the dev-only markers and the offline manifest to `["none"]`.
+
+**Installing each build.** Run `npm run build:release -w @prism3/plugin`. Then, in the Figma desktop app, **Plugins →
+Development → Import plugin from manifest…** and pick `apps/plugin/release/manifest.json` (Prism3 Studio) or
+`apps/plugin/release-offline/manifest.json` (Prism3 Studio Offline). To share one, send its folder: the three files,
+`manifest.json`, `main.js` and `ui.html`. To publish privately to an organization, publish from the imported network
+build in Figma; the manifest's `reasoning` is the text Figma shows for the network access. Tune the brand with its settings,
+then choose **Update file** (on the top bar), leave **Theme** ticked and choose **Update file** in the dialog, to
+materialize the whole generated system — every variable collection, with its modes, that the generated
+`docs/public/reference/figma-conventions.json` lists, the shadow, gradient, grid and text Styles, and the font
+variables (#237, see below) — into the current file; the panel reports any existing Prism3 theme
+found on boot.
+
+## Releasing to the organization (#3147, the owner's Q3147.15 to Q3147.21, all A)
+
+Only the owner publishes. Nothing in this repository publishes, tags or pushes a release.
+
+- **When.** On demand, by the owner, and only after `npm run verify` is green on that commit. At most one publish a day.
+  Nothing publishes on a schedule (Q3147.19).
+- **Both plugins.** "Prism3 Studio Offline" is published org-private too, from the same commit and at the same time, for
+  teams whose admins don't allow plugins with network access (Q3147.20).
+- **The id.** Keep `prism3-theming-plugin` (Q3147.15). If Figma's publish refuses it and issues its own id, use the issued
+  id, and bring that back to #3147 first: it revises Q3138.7 A, and every machine pairs the bridge again.
+- **If Figma refuses `ws://localhost:17331`** in a published plugin's `allowedDomains`, publish without it (the fonts
+  hosts only). The bridge stays in the owner's dev import until Figma allows it. Record what Figma said on #3147
+  (Q3147.21).
+- **A clean, current build only** (Q3147.16). `build:release` refuses to build when the build stamp's commit is
+  `-dirty` or `git-unavailable`, when the checkout is behind `origin/main`, or when it cannot tell (`git-stamp.mjs`,
+  `releaseCheck`; tested in `test-git-stamp.ts` with stand-in git). It writes nothing when it refuses. A dev build keeps
+  #3239's warning. Under `CI` (GitHub Actions, and every gate `verify.ts` runs) the release build is a gate, never
+  published, so it warns with the same reasons and builds.
+- **The privacy note** (Q3147.17) is in the plugin at the foot of the Appearance menu, and of More's when the rail is folded. Paste the same text into the publish
+  page's description: it is printed in the release note below.
+
+**Each publish:**
+1. On an up-to-date `main`: `npm ci`, then `npm run verify` is green.
+2. `PRISM3_PUBLISH=1 npm run -w @prism3/plugin build:release`. It refuses a dirty or stale checkout. Then run
+   `npx tsx apps/plugin/lint-release-bundle.ts` and `npx tsx apps/plugin/lint-network-reach.ts`.
+3. In Figma desktop: **Plugins → Development → Import plugin from manifest…** → `apps/plugin/release/manifest.json` (the
+   release folder, not `dist/`). Run it once in a scratch file and check the menu stamp's commit.
+4. **Plugins → Development → Manage plugins in development → Prism3 Studio → Publish.** Choose the organization
+   (private), not Community. Add the privacy note to the description.
+5. If the organization's admins restrict plugins, ask them to approve it. Their screen shows the domains and `reasoning`.
+6. Repeat steps 3 to 5 for `apps/plugin/release-offline/manifest.json` (Prism3 Studio Offline).
+7. Record it (Q3147.18): `npx tsx tools/release/prepare.ts --figma-version <N>`, where N is Figma's version number. It
+   checks the checkout and both builds, writes the two zips and a draft release note, and prints the `git tag`,
+   `git push` and `gh release create --draft` commands for you to run (`tools/release/README.md`).
+
+**Only a published release locks older versions out** (#6013, owner decision 2026-12-23). `PRISM3_PUBLISH=1` in step 2
+marks the build, and an older Prism3 then doesn't write to a file the marked one wrote. A build without it, such as a
+release folder you share or a dev build, marks nothing. Publish a marked build soon after you import it: until then, the
+files it writes refuse everyone on the published plugin, so try it only in a scratch file.
+
+**Rollback:** check out the previous record's tag and run `PRISM3_ROLLBACK=1 npm run build:release -w @prism3/plugin`,
+then publish that as a new version, with a note that says "rollback to r<N>". Users get it the next time they open the
+plugin. Don't publish the previous record's zip as it is: a build doesn't write to a file a newer build wrote (#6013,
+`src/build-stamp.ts`), so it would refuse every file the bad release touched. The flag stamps the rebuild as the newest.
+A tag from before #6013 has no stamp and no flag: its zip works as it is.
+
 ## Two contexts (the load-bearing split)
 
 A Figma plugin runs in two isolated JS contexts that talk **only** by message passing (docs/18 §1):
@@ -31,7 +127,7 @@ each handler's `switch` exhaustive, so a new message type can't be silently drop
 
 - ✅ `manifest.json` — `documentAccess: "dynamic-page"`, `networkAccess.allowedDomains: ["none"]`
   (the engine is bundled; nothing loads at runtime), `editorType: ["figma"]`, `api: "1.0.0"`. Since #3138 that
-  `["none"]` belongs to the offline build; see "Two plugins" below.
+  `["none"]` belongs to the offline build; see "Two plugins" above.
   Verified against the current Figma plugin docs (2026-07).
 - ✅ Two-context split + split tsconfigs (violations proven to fail compilation).
 - ✅ Typed `postMessage` bridge with a placeholder UI that exercises the round-trip both ways
@@ -234,7 +330,7 @@ Rules, all enforced in the config + `test-file-setup.ts`:
   is pre-created by `file-setup`; a leaf WITH defs is created ON DEMAND by the page-aware build, so an unbuilt
   component leaves no empty page. `Icons & assets` (the `icon` def) is the one Foundations leaf on the build's side.
 - **Coverage is asserted, not restated:** `assertCoverage` reads the real `componentDefs` registry and fails
-  by name if a def is neither mapped to a leaf nor in `EXCLUDED_DEFS` (empty today — all 23 map). A def added
+  by name if a def is neither mapped to a leaf nor in `EXCLUDED_DEFS` (empty today, so every registered def maps). A def added
   to the engine and forgotten here is caught, not silently dropped onto the designer's current page.
 
 ### Variable order, and what the plugin cannot do about it (#2860)
@@ -583,102 +679,6 @@ return out;
   contract, and `test-build-completed.ts` proves the real `main.ts` writes it on a build and an update and answers
   Export manifest (Docs › Spec drawings). How an agent reads it: `skills/prism3-rebind`, section 2.
 - Standalone components (the icons, the spinner) have no set, so they are not listed.
-
-## Run
-
-```bash
-npm ci               # from the repo root (workspaces) — installs @figma/plugin-typings
-npm run build -w @prism3/plugin      # → apps/plugin/dist/main.js + apps/plugin/dist/ui.html (shared UI inlined)
-npm run watch -w @prism3/plugin      # rebuild on change (watches apps/plugin/src + apps/studio/src)
-npm run typecheck -w @prism3/plugin  # both contexts (main + ui)
-npm test -w @prism3/plugin           # every suite in apps/plugin/suites.json, each held to its assertion floor (in-memory shims)
-```
-
-Then in Figma: **Plugins → Development → Import plugin from manifest…** → pick `apps/plugin/manifest.json`.
-The UI iframe is a single self-contained HTML file (the bundled shared UI is inlined) — required because
-the iframe has no server to fetch from. Its one runtime request is a brand's web font (see "Two plugins").
-
-## Two plugins: Prism3 Studio and Prism3 Studio Offline (#3138)
-
-One codebase builds two plugins, with distinct names and ids so both can be loaded at once:
-
-| Build | Folder | Name and id | Network |
-|---|---|---|---|
-| Network | `release/` | Prism3 Studio, `prism3-theming-plugin` | `fonts.googleapis.com`, `fonts.gstatic.com` and the desktop bridge at `ws://localhost:17331` only, no `*` |
-| Offline | `release-offline/` | Prism3 Studio Offline, `prism3-theming-plugin-offline` | `["none"]`, for client files and locked-down setups |
-
-`npm run build:release -w @prism3/plugin` builds both (`build.mjs --release`, then `--release --offline`). The offline
-build is the same code with `PRISM3_NETWORK` false, so esbuild drops every network branch; `manifest-offline.json` holds
-its name, id and `networkAccess`. Every network feature degrades there: the preview's brand faces fall back with a label, and the
-agent link drops the desktop bridge and keeps the file mailbox. The dev build (`dist/`, `manifest.json`) has the network
-build's domains and adds the dev-only code (`PRISM3_DEV`), such as the agent link's `run-code`.
-
-**Privacy.** The network build sends a brand face's family name to Google Fonts when the preview can't paint that face,
-and Google receives the user's IP address with it. Nothing from the file is sent. The offline build makes no network
-calls. The panel says which at the foot of the Appearance menu (and of More's, when a short window folds the rail's foot), and each manifest's `reasoning` says it to Figma. The
-network build's note is the owner's approved wording (#3147, Q3147.7 A and Q3147.17 A), and `lint-network-reach.ts`
-holds each build's bundle to its own note.
-
-**The gates.** `lint-network-reach.ts`: the offline bundles carry no request primitive and no allowed host, and the
-network build's every named host is one of its listed domains or reference-only. `lint-release-bundle.ts` holds both
-releases to the dev-only markers and the offline manifest to `["none"]`.
-
-**Installing each build.** Run `npm run build:release -w @prism3/plugin`. Then, in the Figma desktop app, **Plugins →
-Development → Import plugin from manifest…** and pick `apps/plugin/release/manifest.json` (Prism3 Studio) or
-`apps/plugin/release-offline/manifest.json` (Prism3 Studio Offline). To share one, send its folder: the three files,
-`manifest.json`, `main.js` and `ui.html`. To publish privately to an organization, publish from the imported network
-build in Figma; the manifest's `reasoning` is the text Figma shows for the network access. Tune the brand with its settings,
-then choose **Update file** (on the top bar), leave **Theme** ticked and choose **Update file** in the dialog, to
-materialize the whole generated system — every variable collection, with its modes, that the generated
-`docs/public/reference/figma-conventions.json` lists, the shadow, gradient, grid and text Styles, and the font
-variables (#237, see above) — into the current file; the panel reports any existing Prism3 theme
-found on boot.
-
-## Releasing to the organization (#3147, the owner's Q3147.15 to Q3147.21, all A)
-
-Only the owner publishes. Nothing in this repository publishes, tags or pushes a release.
-
-- **When.** On demand, by the owner, and only after `npm run verify` is green on that commit. At most one publish a day.
-  Nothing publishes on a schedule (Q3147.19).
-- **Both plugins.** "Prism3 Studio Offline" is published org-private too, from the same commit and at the same time, for
-  teams whose admins don't allow plugins with network access (Q3147.20).
-- **The id.** Keep `prism3-theming-plugin` (Q3147.15). If Figma's publish refuses it and issues its own id, use the issued
-  id, and bring that back to #3147 first: it revises Q3138.7 A, and every machine pairs the bridge again.
-- **If Figma refuses `ws://localhost:17331`** in a published plugin's `allowedDomains`, publish without it (the fonts
-  hosts only). The bridge stays in the owner's dev import until Figma allows it. Record what Figma said on #3147
-  (Q3147.21).
-- **A clean, current build only** (Q3147.16). `build:release` refuses to build when the build stamp's commit is
-  `-dirty` or `git-unavailable`, when the checkout is behind `origin/main`, or when it cannot tell (`git-stamp.mjs`,
-  `releaseCheck`; tested in `test-git-stamp.ts` with stand-in git). It writes nothing when it refuses. A dev build keeps
-  #3239's warning. Under `CI` (GitHub Actions, and every gate `verify.ts` runs) the release build is a gate, never
-  published, so it warns with the same reasons and builds.
-- **The privacy note** (Q3147.17) is in the plugin at the foot of the Appearance menu, and of More's when the rail is folded. Paste the same text into the publish
-  page's description: it is printed in the release note below.
-
-**Each publish:**
-1. On an up-to-date `main`: `npm ci`, then `npm run verify` is green.
-2. `PRISM3_PUBLISH=1 npm run -w @prism3/plugin build:release`. It refuses a dirty or stale checkout. Then run
-   `npx tsx apps/plugin/lint-release-bundle.ts` and `npx tsx apps/plugin/lint-network-reach.ts`.
-3. In Figma desktop: **Plugins → Development → Import plugin from manifest…** → `apps/plugin/release/manifest.json` (the
-   release folder, not `dist/`). Run it once in a scratch file and check the menu stamp's commit.
-4. **Plugins → Development → Manage plugins in development → Prism3 Studio → Publish.** Choose the organization
-   (private), not Community. Add the privacy note to the description.
-5. If the organization's admins restrict plugins, ask them to approve it. Their screen shows the domains and `reasoning`.
-6. Repeat steps 3 to 5 for `apps/plugin/release-offline/manifest.json` (Prism3 Studio Offline).
-7. Record it (Q3147.18): `npx tsx tools/release/prepare.ts --figma-version <N>`, where N is Figma's version number. It
-   checks the checkout and both builds, writes the two zips and a draft release note, and prints the `git tag`,
-   `git push` and `gh release create --draft` commands for you to run (`tools/release/README.md`).
-
-**Only a published release locks older versions out** (#6013, owner decision 2026-12-23). `PRISM3_PUBLISH=1` in step 2
-marks the build, and an older Prism3 then doesn't write to a file the marked one wrote. A build without it, such as a
-release folder you share or a dev build, marks nothing. Publish a marked build soon after you import it: until then, the
-files it writes refuse everyone on the published plugin, so try it only in a scratch file.
-
-**Rollback:** check out the previous record's tag and run `PRISM3_ROLLBACK=1 npm run build:release -w @prism3/plugin`,
-then publish that as a new version, with a note that says "rollback to r<N>". Users get it the next time they open the
-plugin. Don't publish the previous record's zip as it is: a build doesn't write to a file a newer build wrote (#6013,
-`src/build-stamp.ts`), so it would refuse every file the bad release touched. The flag stamps the rebuild as the newest.
-A tag from before #6013 has no stamp and no flag: its zip works as it is.
 
 ## ⚠️ The plugin does NOT auto-update when the web UI changes
 
