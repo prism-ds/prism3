@@ -20,6 +20,7 @@
  *
  * HOW IT REPAINTS: by store subscription (`brand`, `mode`), never through a legacy tier.
  */
+import { redrawKept } from '../ui/lever-kit';
 import { currentMode, lastGoodInput, rebuild, rp, subscribe, theme } from '../state/store';
 import { motionDefaultInput } from '../state/motion-default';
 import { everywhereReach, presetEverywhere, resetTrack, setTrackField, trackSet } from '../state/track-input';
@@ -171,7 +172,8 @@ export const mountMotionPreview = (host: HTMLElement, cleanups: (() => void)[]):
   let lastMode: string | null = null;
   let play: () => void = () => {};
 
-  const paint = (why: 'mount' | 'brand' | 'mode'): void => {
+  const paint = (why: 'mount' | 'brand' | 'mode'): void => redrawKept(card, () => draw(why));
+  const draw = (why: 'mount' | 'brand' | 'mode'): void => {
     const all = resolvedModes(theme);
     const rolesByMode = new Map<string, Record<string, SgRole | undefined>>(all.map((x) => [x.mode as string, x.roles as Record<string, SgRole | undefined>]));
     const cur: string = rolesByMode.has(currentMode) ? currentMode : must(rp.modes[0], 'the first mode');

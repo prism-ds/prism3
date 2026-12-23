@@ -14,7 +14,7 @@
 import { figmaAnatomySet, componentDefs, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, type AnatomyPlan } from '@prism3/engine/components';
 import { SWAP_TARGET } from './src/build-deps';
 import { applyComponentPlan } from './src/write-components';
-import { previewUpdate, type UpdateTarget } from './src/update-plan';
+import { previewUpdate, recordKeepsNow, type UpdateTarget } from './src/update-plan';
 import { applyUpdate, applyVerdict, ledgerAfter, previewHashOf, type ApplyHost, type ApplyResult, type UpdateChoices } from './src/update-apply';
 import { LEFT_KEY, UPDATING_KEY } from './src/member-baseline';
 import { makeShim, type Node, type Page } from './component-shim';
@@ -91,6 +91,8 @@ const check = async (w: World, t = target) => {
 };
 const line = (l: string[], what: string): string => l.find((x) => x.includes(what)) ?? '';
 const LEFT = 'changed while the update was running', KEPT = 'made while the update was running kept', TWICE = 'somebody else added';
+/** Whether turning a variant's size off keeps it, as the removal asks right before it removes one. */
+const kept = async (m: Layer): Promise<boolean> => !!await recordKeepsNow(m, m.name);
 const settled = (w: World): boolean => w.set.children.every((m) => !m.getSharedPluginData('prism3', UPDATING_KEY));
 
 {
@@ -115,6 +117,7 @@ for (const choice of ['keep', 'overwrite', 'accept'] as const) {
   ok(Object.keys(ledgerAfter(r.outcomes, () => ({} as never))).length === 0, `before/still due (${choice}): the set isn't recorded as current`);
   const n = await check(w);
   ok([a, b, c].every((m) => n.edited.includes(m.name)) && n.edited.length === 3, `before/next check (${choice}): the next check counts exactly those three as edited by hand (${n.edited.length})`);
+  ok(await kept(a) && await kept(b) && await kept(c) && !await kept(w.members[5]), `before/size turned off (${choice}): were their size turned off next, all three would be kept, and one nobody touched wouldn't (#5556)`);
   if (choice !== 'keep') continue;
   const again = await run(w, {});
   ok(red(a) && has(b, 'my badge') && !text(c) && wrote(a) && !line(again.lines, LEFT), 'before/next run: the next run updates the first around its stroke, and still leaves the other two');
@@ -128,6 +131,8 @@ for (const choice of ['keep', 'overwrite', 'accept'] as const) {
   ok([a, b, c].every((m) => l.includes(m.name)) && v.completed, `after/named: the result names them (${l})`);
   const n = await check(w);
   ok([a, b, c].every((m) => n.edited.includes(m.name)) && n.edited.length === 3 && settled(w), `after/still an edit: the next check counts them, a rotation included, which no record holds (${n.edited.join('; ')})`);
+  // Mutation: `asEdited` leaving the record as built → this and `after/still an edit`.
+  ok(await kept(a) && await kept(b) && await kept(c) && !await kept(w.members[5]), "after/size turned off: were their size turned off next, all three would be kept, and one nobody touched wouldn't (#5556)");
   const p = await run(w, { t: { ...target, plans: plansWas } });
   ok(red(a) && has(b, 'my badge') && c.rotation === 12 && !line(p.lines, 'nothing'), 'after/next update: and the next update keeps all three');
 }

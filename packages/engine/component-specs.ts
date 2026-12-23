@@ -497,9 +497,13 @@ const LABEL: Record<SpecProperty, string> = {
 
 /** The Specs section of a component page: the model's four blocks as tables. Empty for a def with no design-file set.
  *  `hidden` is `partsBuiltHidden` for the same def. */
+/** #6003: the page is drawn once, at the default settings, and a brand's settings change which tokens a component binds, so
+ *  a name on it can be one a brand doesn't emit. `#6003` in test.ts holds the sentence to the committed pages. DRAFT wording. */
+export const DEFAULT_SETTINGS_NOTE = 'The token names here are the ones the default brand settings bind. A brand\'s own settings can bind others, and a brand may not emit every name on this page. For one brand\'s names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand\'s input.';
+
 export const renderSpecsMarkdown = (spec: ComponentSpec | undefined, hidden: ReturnType<typeof partsBuiltHidden> = new Map()): string[] => {
   if (!spec) return [];
-  const out: string[] = ['## Specs', '', `Generated from the plan that builds the design-file component: ${spec.members} member${spec.members === 1 ? '' : 's'}. Values are token names; a px value appears only where the build writes a number.`, ''];
+  const out: string[] = ['## Specs', '', `Generated from the plan that builds the design-file component: ${spec.members} member${spec.members === 1 ? '' : 's'}. Values are token names; a px value appears only where the build writes a number.`, '', DEFAULT_SETTINGS_NOTE, ''];
 
   out.push('### Anatomy', '', '| Part | Kind | In |', '| --- | --- | --- |');
   for (const p of spec.anatomy) {
