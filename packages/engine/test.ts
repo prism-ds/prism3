@@ -20952,7 +20952,6 @@ arm: {
       [/\.fill\.pressed$/, /\.on-fill$/, 'a pressed fill may fall under its label by policy (#1626)'],
       [/(^|\.)background\.primary$/, /interactive\.primary\.on-fill$/, 'with a word for a background, "primary" is the page; alone, it is the action'],
       [/(^|\.)background\.tertiary$/, /(^|\.)text\.tertiary$/, 'the third text color promises no contrast on the third page color'],
-      [/(^|\.)foreground\.secondary$/, /(^|\.)text\.secondary$/, 'quieter text on a quieter surface: Material\'s own pair, 4.29 on one brand; the metadata says to use text.primary there'],
     ];
     const allowed = new Set<string>(), unread: string[] = [];
     let measured = 0;
