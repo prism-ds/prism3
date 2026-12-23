@@ -2035,6 +2035,10 @@
           "source": "verify.ts#header"
         },
         {
+          "text": "npx tsx verify.ts --help     # the arguments it takes, run nothing",
+          "source": "verify.ts#header"
+        },
+        {
           "text": "npx tsx verify.ts <id> ...   # only those gates; an id or flag it doesn't know is refused, and nothing runs (#6154)",
           "source": "verify.ts#header"
         }
@@ -2042,6 +2046,10 @@
       "flags": [
         {
           "flag": "--artifact-floor",
+          "source": "verify.ts#argv"
+        },
+        {
+          "flag": "--help",
           "source": "verify.ts#argv"
         },
         {
@@ -2054,6 +2062,10 @@
         },
         {
           "flag": "--verbose",
+          "source": "verify.ts#argv"
+        },
+        {
+          "flag": "-h",
           "source": "verify.ts#argv"
         }
       ]
