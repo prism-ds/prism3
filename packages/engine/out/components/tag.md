@@ -119,9 +119,9 @@ Write to the length given; past it, the last column says what the component does
 - Move focus to the next tag after a removal, else the previous one, else the group
 - Set `type="button"` on every button in it, so pressing a tag never submits the form around it
 - Set the height as a minimum, so the tag grows when its label wraps
-- Extend the remove button's hit area toward 44×44px only as far as half the gap to the next tag on each side, the rows above and below included
+- Under Pill and Underline alike, extend the remove button's hit area toward 44×44px only as far as half the gap to the next tag on each side, the rows above and below included
 - Set `overflow-wrap: anywhere` on the text, so a file name or an email address breaks instead of running out of its box or widening the page
-- In a group, give a disabled tag `aria-disabled="true"`, not the native `disabled` attribute, which drops keyboard focus. It stays in the arrow order, ignores a press, Delete and Backspace, and takes `GrayText` for its text and edge in a contrast theme
+- In a group, give a disabled tag `aria-disabled="true"`, not the native disabled attribute, which drops keyboard focus. It stays in the arrow order, ignores a press, Delete and Backspace, and takes GrayText for its text and edge in a contrast theme
 
 ### Props
 

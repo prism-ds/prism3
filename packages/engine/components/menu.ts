@@ -753,7 +753,7 @@ export const menu: ComponentDef = {
     ],
     implementation: [
       'Never let the menu grow taller than the window: cap its height and scroll the items',
-      'Open a right-click menu from the `contextmenu` event, which Shift+F10 also sends, so it opens from the keyboard too',
+      'Open a right-click menu from the contextmenu event, which Shift+F10 also sends, so it opens from the keyboard too',
       ESCAPE_INNERMOST,
     ],
     dont: [

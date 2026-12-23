@@ -110,7 +110,7 @@ Write to the length given; past it, the last column says what the component does
 
 - While a modal dialog is open the page behind it is inert: its live regions are silent, and neither F6 nor a press reaches anything there. Keep a live region inside the dialog, empty when it opens, and write messages into it
 - Extend the action and the close button toward 44×44px, and stop each halfway across the gap between them, so a tap on one never presses the other
-- Give the panel a transparent edge, `outline: 1px solid transparent; outline-offset: -1px`. A contrast theme removes its fill and shadow, and draws that line in a visible color
+- Give the panel a transparent edge, outline: 1px solid transparent; outline-offset: -1px. A contrast theme removes its fill and shadow, and draws that line in a visible color
 - Set `overflow-wrap: anywhere` on the text, so a file name or an email address breaks instead of running out of its box or widening the page
 
 ### Props

@@ -584,7 +584,7 @@ export const tag: ComponentDef = {
       'Move focus to the next tag after a removal, else the previous one, else the group',
       'Set `type="button"` on every button in it, so pressing a tag never submits the form around it',
       'Set the height as a minimum, so the tag grows when its label wraps',
-      'Extend the remove button\'s hit area toward 44×44px only as far as half the gap to the next tag on each side, the rows above and below included',
+      'Under Pill and Underline alike, extend the remove button\'s hit area toward 44×44px only as far as half the gap to the next tag on each side, the rows above and below included',
       LONG_WORDS_BREAK,
       DISABLED_TAG_KEEPS_FOCUS,
     ],

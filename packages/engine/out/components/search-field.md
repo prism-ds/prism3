@@ -114,7 +114,7 @@ Write to the length given; past it, the last column says what the component does
 - Wrap a site or section search in a search landmark
 - Return focus to the input after the clear button empties it
 - Hide the browser's own cancel glyph, so the field shows one clear button
-- Escape acts on the innermost thing only. Where it clears a field, hides a tooltip or closes a menu, call `preventDefault()` on that `keydown`, or the dialog or popover around it closes too; `stopPropagation()` is not enough
+- Escape acts on the innermost thing only. Where it clears a field, hides a tooltip or closes a menu, call `preventDefault()` on that keydown, or the dialog or popover around it closes too; `stopPropagation()` is not enough
 
 ### Props
 

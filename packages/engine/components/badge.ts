@@ -540,7 +540,7 @@ export const badge: ComponentDef = {
     ],
     implementation: [
       LONG_WORDS_BREAK,
-      'Give a bold badge or a dot a transparent edge, `outline: 1px solid transparent; outline-offset: -1px`. A contrast theme removes fills, and draws that line in a visible color',
+      'Give a bold badge or a dot a transparent edge, outline: 1px solid transparent; outline-offset: -1px. A contrast theme removes fills, and draws that line in a visible color',
     ],
     dont: [
       'Make a badge clickable, selectable or removable. That is a tag.',

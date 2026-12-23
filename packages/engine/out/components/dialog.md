@@ -130,8 +130,8 @@ Write to the length given; past it, the last column says what the component does
 - Close on the backdrop only when the press started there, so selecting text never closes the dialog. Put the padding on an element inside the `<dialog>`: a press on its own padding looks like a press on the backdrop
 - Stop the page behind from scrolling while the dialog is open
 - While a modal dialog is open the page behind it is inert: its live regions are silent, and neither F6 nor a press reaches anything there. Keep a live region inside the dialog, empty when it opens, and write messages into it
-- Give the panel a transparent edge, `outline: 1px solid transparent; outline-offset: -1px`. A contrast theme removes its fill and shadow, and draws that line in a visible color
-- Where a script closes it on Escape, ignore a `keydown` whose `defaultPrevented` is true: something inside has already used that Escape
+- Give the panel a transparent edge, outline: 1px solid transparent; outline-offset: -1px. A contrast theme removes its fill and shadow, and draws that line in a visible color
+- Where a script closes it on Escape, ignore a keydown whose `defaultPrevented` is true: something inside has already used that Escape
 - Set `overflow-wrap: anywhere` on the text, so a file name or an email address breaks instead of running out of its box or widening the page
 - Move the panel's padding and gaps one step on the spacing scale with the brand's density: a centered panel's padding is 24px at the default density, 20px at compact and 32px at spacious, and below 480px it is 16, 12 and 20px
 

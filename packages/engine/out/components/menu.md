@@ -102,8 +102,8 @@ Write to the length given; past it, the last column says what the component does
 ## Building it in code
 
 - Never let the menu grow taller than the window: cap its height and scroll the items
-- Open a right-click menu from the `contextmenu` event, which Shift+F10 also sends, so it opens from the keyboard too
-- Escape acts on the innermost thing only. Where it clears a field, hides a tooltip or closes a menu, call `preventDefault()` on that `keydown`, or the dialog or popover around it closes too; `stopPropagation()` is not enough
+- Open a right-click menu from the contextmenu event, which Shift+F10 also sends, so it opens from the keyboard too
+- Escape acts on the innermost thing only. Where it clears a field, hides a tooltip or closes a menu, call `preventDefault()` on that keydown, or the dialog or popover around it closes too; `stopPropagation()` is not enough
 
 ### Props
 

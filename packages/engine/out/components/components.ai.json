@@ -5041,7 +5041,7 @@
         "implementation": [
           "Emit a real `<input name>` so it works uncontrolled, in a native form, with Server Actions",
           "Follow the error-timing contract: validate on blur, re-validate on input after the first error, move focus to the first invalid field on submit, and show an error summary on a long form (the form library runs it; the field renders it)",
-          "Escape acts on the innermost thing only. Where it clears a field, hides a tooltip or closes a menu, call `preventDefault()` on that `keydown`, or the dialog or popover around it closes too; `stopPropagation()` is not enough"
+          "Escape acts on the innermost thing only. Where it clears a field, hides a tooltip or closes a menu, call `preventDefault()` on that keydown, or the dialog or popover around it closes too; `stopPropagation()` is not enough"
         ],
         "contentGuidelines": "Label = noun phrase, sentence case, no trailing colon. Placeholder = example only. Helper carries the format up front. Error says what + how to fix, never \"Invalid input\"."
       },
@@ -8612,7 +8612,7 @@
         ],
         "implementation": [
           "Set `overflow-wrap: anywhere` on the text, so a file name or an email address breaks instead of running out of its box or widening the page",
-          "Give a bold badge or a dot a transparent edge, `outline: 1px solid transparent; outline-offset: -1px`. A contrast theme removes fills, and draws that line in a visible color"
+          "Give a bold badge or a dot a transparent edge, outline: 1px solid transparent; outline-offset: -1px. A contrast theme removes fills, and draws that line in a visible color"
         ],
         "contentGuidelines": "Name the state, not the color: \"Failed\", not \"Red\". Use the same word for the same state everywhere, and keep it short enough to read at a glance. For a count, show the number up to the cap and the cap followed by a plus sign above it (\"99+\"). For a count or dot, write the host's accessible name so it says what the badge shows (\"Notifications, 5 new\"), since the badge itself is not read. Name the state in the words a reader would use: \"In stock\", \"Low stock\", \"Out of stock at this location\". The label carries the meaning and the dot repeats it, so the label can run longer than a contained label's one or two words."
       },
@@ -9109,9 +9109,9 @@
           "Move focus to the next tag after a removal, else the previous one, else the group",
           "Set `type=\"button\"` on every button in it, so pressing a tag never submits the form around it",
           "Set the height as a minimum, so the tag grows when its label wraps",
-          "Extend the remove button's hit area toward 44×44px only as far as half the gap to the next tag on each side, the rows above and below included",
+          "Under Pill and Underline alike, extend the remove button's hit area toward 44×44px only as far as half the gap to the next tag on each side, the rows above and below included",
           "Set `overflow-wrap: anywhere` on the text, so a file name or an email address breaks instead of running out of its box or widening the page",
-          "In a group, give a disabled tag `aria-disabled=\"true\"`, not the native `disabled` attribute, which drops keyboard focus. It stays in the arrow order, ignores a press, Delete and Backspace, and takes `GrayText` for its text and edge in a contrast theme"
+          "In a group, give a disabled tag `aria-disabled=\"true\"`, not the native disabled attribute, which drops keyboard focus. It stays in the arrow order, ignores a press, Delete and Backspace, and takes GrayText for its text and edge in a contrast theme"
         ],
         "contentGuidelines": "Keep the label to one word where possible. Use the words the data or the user supplies, such as a category, a name or a filter value, not system status words like \"Failed\" or \"Processing\"; those belong on a badge. A long label wraps onto a second line rather than being cut off."
       },
@@ -9366,7 +9366,7 @@
           "Disable every tag in a group. Hide the group instead."
         ],
         "implementation": [
-          "In a group, give a disabled tag `aria-disabled=\"true\"`, not the native `disabled` attribute, which drops keyboard focus. It stays in the arrow order, ignores a press, Delete and Backspace, and takes `GrayText` for its text and edge in a contrast theme"
+          "In a group, give a disabled tag `aria-disabled=\"true\"`, not the native disabled attribute, which drops keyboard focus. It stays in the arrow order, ignores a press, Delete and Backspace, and takes GrayText for its text and edge in a contrast theme"
         ],
         "contentGuidelines": "The group name says what the tags filter or hold; the tags carry the short values, in the words the data or the user supplies."
       },
@@ -12071,8 +12071,8 @@
           "Close on the backdrop only when the press started there, so selecting text never closes the dialog. Put the padding on an element inside the `<dialog>`: a press on its own padding looks like a press on the backdrop",
           "Stop the page behind from scrolling while the dialog is open",
           "While a modal dialog is open the page behind it is inert: its live regions are silent, and neither F6 nor a press reaches anything there. Keep a live region inside the dialog, empty when it opens, and write messages into it",
-          "Give the panel a transparent edge, `outline: 1px solid transparent; outline-offset: -1px`. A contrast theme removes its fill and shadow, and draws that line in a visible color",
-          "Where a script closes it on Escape, ignore a `keydown` whose `defaultPrevented` is true: something inside has already used that Escape",
+          "Give the panel a transparent edge, outline: 1px solid transparent; outline-offset: -1px. A contrast theme removes its fill and shadow, and draws that line in a visible color",
+          "Where a script closes it on Escape, ignore a keydown whose `defaultPrevented` is true: something inside has already used that Escape",
           "Set `overflow-wrap: anywhere` on the text, so a file name or an email address breaks instead of running out of its box or widening the page",
           "Move the panel's padding and gaps one step on the spacing scale with the brand's density: a centered panel's padding is 24px at the default density, 20px at compact and 32px at spacious, and below 480px it is 16, 12 and 20px"
         ],
@@ -12675,7 +12675,7 @@
         "implementation": [
           "While a modal dialog is open the page behind it is inert: its live regions are silent, and neither F6 nor a press reaches anything there. Keep a live region inside the dialog, empty when it opens, and write messages into it",
           "Extend the action and the close button toward 44×44px, and stop each halfway across the gap between them, so a tap on one never presses the other",
-          "Give the panel a transparent edge, `outline: 1px solid transparent; outline-offset: -1px`. A contrast theme removes its fill and shadow, and draws that line in a visible color",
+          "Give the panel a transparent edge, outline: 1px solid transparent; outline-offset: -1px. A contrast theme removes its fill and shadow, and draws that line in a visible color",
           "Set `overflow-wrap: anywhere` on the text, so a file name or an email address breaks instead of running out of its box or widening the page"
         ],
         "contentGuidelines": "Short and factual: the outcome, not a conversation. The glyph carries the tone, so the text stays plain. Name the action by what it does."
@@ -14416,7 +14416,7 @@
         ],
         "implementation": [
           "Set `overflow-wrap: anywhere` on the text, so a file name or an email address breaks instead of running out of its box or widening the page",
-          "A contrast theme removes fills, and the bar with them. Under `@media (forced-colors: active)`, draw the filled part and any thumb in `CanvasText`, or `GrayText` when disabled, and outline the track with 1px of `CanvasText`"
+          "A contrast theme removes fills, and the bar with them. Under @media (forced-colors: active), draw the filled part and any thumb in CanvasText, or GrayText when disabled, and outline the track with 1px of CanvasText"
         ],
         "contentGuidelines": "Label: what is happening, with an active verb (\"Uploading photo.jpg\"), one label for the whole task. Value: a concrete amount where there is one (\"45 MB of 100 MB\", \"Step 3 of 5\"), otherwise a percentage. End: past tense when done (\"Upload complete\"); when it fails, what failed and the next step (\"Upload failed. The connection dropped. Try again.\")."
       },
@@ -14762,7 +14762,7 @@
           "Wrap a site or section search in a search landmark",
           "Return focus to the input after the clear button empties it",
           "Hide the browser's own cancel glyph, so the field shows one clear button",
-          "Escape acts on the innermost thing only. Where it clears a field, hides a tooltip or closes a menu, call `preventDefault()` on that `keydown`, or the dialog or popover around it closes too; `stopPropagation()` is not enough"
+          "Escape acts on the innermost thing only. Where it clears a field, hides a tooltip or closes a menu, call `preventDefault()` on that keydown, or the dialog or popover around it closes too; `stopPropagation()` is not enough"
         ],
         "contentGuidelines": "Label = noun phrase, sentence case, no trailing colon, naming what is searched. Placeholder = an example query. Clear button = \"Clear search\". After clearing, announce \"Search cleared\"."
       },
@@ -15943,7 +15943,7 @@
         "implementation": [
           "Bind costly work, such as a network filter, to `onChangeEnd`",
           "Set `overflow-wrap: anywhere` on the text, so a file name or an email address breaks instead of running out of its box or widening the page",
-          "A contrast theme removes fills, and the bar with them. Under `@media (forced-colors: active)`, draw the filled part and any thumb in `CanvasText`, or `GrayText` when disabled, and outline the track with 1px of `CanvasText`"
+          "A contrast theme removes fills, and the bar with them. Under @media (forced-colors: active), draw the filled part and any thumb in CanvasText, or GrayText when disabled, and outline the track with 1px of CanvasText"
         ],
         "contentGuidelines": "The label names the dimension. The value text shows the value with its unit; a range shows both ends, \"$40 – $120\"."
       },
@@ -17382,7 +17382,7 @@
           "Leave focus on the trigger when it only shows information",
           "Return focus to the trigger when Escape closes it",
           "When it only shows information, write that into a polite live region (`role=\"status\"`) as it opens; otherwise a screen reader says only \"expanded\"",
-          "Where a script closes it on Escape, ignore a `keydown` whose `defaultPrevented` is true: something inside has already used that Escape"
+          "Where a script closes it on Escape, ignore a keydown whose `defaultPrevented` is true: something inside has already used that Escape"
         ],
         "contentGuidelines": "Titles are short and in sentence case. Body text says what the user needs and no more. Buttons are named by what they do."
       },
@@ -18407,8 +18407,8 @@
         ],
         "implementation": [
           "Never let the menu grow taller than the window: cap its height and scroll the items",
-          "Open a right-click menu from the `contextmenu` event, which Shift+F10 also sends, so it opens from the keyboard too",
-          "Escape acts on the innermost thing only. Where it clears a field, hides a tooltip or closes a menu, call `preventDefault()` on that `keydown`, or the dialog or popover around it closes too; `stopPropagation()` is not enough"
+          "Open a right-click menu from the contextmenu event, which Shift+F10 also sends, so it opens from the keyboard too",
+          "Escape acts on the innermost thing only. Where it clears a field, hides a tooltip or closes a menu, call `preventDefault()` on that keydown, or the dialog or popover around it closes too; `stopPropagation()` is not enough"
         ],
         "contentGuidelines": "Items start with a verb, in sentence case, with no ending punctuation. Headings are one or two words."
       },
@@ -18833,9 +18833,9 @@
         ],
         "implementation": [
           "Keep the tooltip beside its control in the page and show it in the top layer (`popover=\"manual\"`), so nothing clips it. Moved to the end of the page, it is inert under a modal dialog, and an icon-only control there loses its name",
-          "Escape acts on the innermost thing only. Where it clears a field, hides a tooltip or closes a menu, call `preventDefault()` on that `keydown`, or the dialog or popover around it closes too; `stopPropagation()` is not enough",
-          "Give the panel a transparent edge, `outline: 1px solid transparent; outline-offset: -1px`. A contrast theme removes its fill and shadow, and draws that line in a visible color",
-          "Under `@media (forced-colors: active)`, fill the arrow with `CanvasText`, so it still shows",
+          "Escape acts on the innermost thing only. Where it clears a field, hides a tooltip or closes a menu, call `preventDefault()` on that keydown, or the dialog or popover around it closes too; `stopPropagation()` is not enough",
+          "Give the panel a transparent edge, outline: 1px solid transparent; outline-offset: -1px. A contrast theme removes its fill and shadow, and draws that line in a visible color",
+          "Under @media (forced-colors: active), fill the arrow with CanvasText, so it still shows",
           "Set `overflow-wrap: anywhere` on the text, so a file name or an email address breaks instead of running out of its box or widening the page"
         ],
         "contentGuidelines": "Short and plain: the name of the action or one fact about it. No punctuation at the end, no formatting, nothing to click."

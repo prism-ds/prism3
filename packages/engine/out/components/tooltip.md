@@ -96,9 +96,9 @@ Short and plain: the name of the action or one fact about it. No punctuation at 
 ## Building it in code
 
 - Keep the tooltip beside its control in the page and show it in the top layer (`popover="manual"`), so nothing clips it. Moved to the end of the page, it is inert under a modal dialog, and an icon-only control there loses its name
-- Escape acts on the innermost thing only. Where it clears a field, hides a tooltip or closes a menu, call `preventDefault()` on that `keydown`, or the dialog or popover around it closes too; `stopPropagation()` is not enough
-- Give the panel a transparent edge, `outline: 1px solid transparent; outline-offset: -1px`. A contrast theme removes its fill and shadow, and draws that line in a visible color
-- Under `@media (forced-colors: active)`, fill the arrow with `CanvasText`, so it still shows
+- Escape acts on the innermost thing only. Where it clears a field, hides a tooltip or closes a menu, call `preventDefault()` on that keydown, or the dialog or popover around it closes too; `stopPropagation()` is not enough
+- Give the panel a transparent edge, outline: 1px solid transparent; outline-offset: -1px. A contrast theme removes its fill and shadow, and draws that line in a visible color
+- Under @media (forced-colors: active), fill the arrow with CanvasText, so it still shows
 - Set `overflow-wrap: anywhere` on the text, so a file name or an email address breaks instead of running out of its box or widening the page
 
 ### Props

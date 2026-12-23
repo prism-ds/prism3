@@ -99,7 +99,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Building it in code
 
-- In a group, give a disabled tag `aria-disabled="true"`, not the native `disabled` attribute, which drops keyboard focus. It stays in the arrow order, ignores a press, Delete and Backspace, and takes `GrayText` for its text and edge in a contrast theme
+- In a group, give a disabled tag `aria-disabled="true"`, not the native disabled attribute, which drops keyboard focus. It stays in the arrow order, ignores a press, Delete and Backspace, and takes GrayText for its text and edge in a contrast theme
 
 ### Props
 

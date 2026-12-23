@@ -275,7 +275,7 @@ export const tooltip: ComponentDef = {
       'Keep the tooltip beside its control in the page and show it in the top layer (`popover="manual"`), so nothing clips it. Moved to the end of the page, it is inert under a modal dialog, and an icon-only control there loses its name',
       ESCAPE_INNERMOST,
       PANEL_EDGE,
-      'Under `@media (forced-colors: active)`, fill the arrow with `CanvasText`, so it still shows',
+      'Under @media (forced-colors: active), fill the arrow with CanvasText, so it still shows',
       LONG_WORDS_BREAK,
     ],
     dont: [
