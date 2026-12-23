@@ -47,7 +47,7 @@ Steps make up a Steps indicator and are set inside it: complete steps first, the
 
 ### Do
 
-- Mark exactly one step as current
+- Mark exactly one step as current, and leave it current when it has an error; show that error on the page
 - Link a complete step only when going back to it keeps the person's work
 - Keep the name visible on a step with an error
 
@@ -96,6 +96,8 @@ Short noun phrases, sentence case, the same words the step's page heading uses.
   - a step not reached yet rendered as a link
 
 ## Building it in code
+
+- Under @media (forced-colors: active), give a filled disc background: CanvasText, color: Canvas, border-color: CanvasText and `forced-color-adjust: none`, and give its number and check color: Canvas and `forced-color-adjust: none` too, or their own color hides them. A contrast theme removes the fill, so the current step looks like one not started
 
 ### Props
 

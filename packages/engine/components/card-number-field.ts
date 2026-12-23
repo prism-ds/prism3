@@ -38,7 +38,7 @@
 import { ComponentDef } from '../component-schema';
 import { PROVIDER_LOGO_NAMES } from '../provider-logo-glyphs';
 import { PROVIDER_LOGO_KINDS } from '../provider-logo-set';
-import { FOCUS_EDGE_DEFAULT_NOTE, FOCUS_EDGE_STATUS_NOTE, makeTextField } from './text-field';
+import { FOCUS_EDGE_DEFAULT_NOTE, FOCUS_EDGE_STATUS_NOTE, makeTextField, SMALL_INPUT_ON_TOUCH } from './text-field';
 import { withMirrors } from '../rtl-mirror';
 import { TILE_GLYPHS } from '../tile-glyphs';
 
@@ -231,6 +231,7 @@ export const cardNumberField: ComponentDef = withMirrors(makeTextField({
       'State the detected network in text with `brandName`, not by the tile alone',
       'Group the digits as the user types, and keep the value digits only',
       'Use the payment provider\'s hosted input in production, with `renderInput`',
+      SMALL_INPUT_ON_TOUCH,
     ],
     dont: [
       'Recolor, dim or redraw the tile, at any state',
