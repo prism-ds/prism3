@@ -8,9 +8,10 @@
 // 7-system field survey: a non-linear duration ramp scaled by tempo; the
 // convergent easing roles (standard/enter=decelerate/exit=accelerate/emphasized)
 // + a `calm` accessibility curve; M3-sourced springs by perceptual outcome;
-// Atlassian-style composite transitions; and reduce-motion as a DERIVED output
-// (Apple "substitute, don't delete": small informational motion preserved/floored,
-// large/vestibular motion eliminated) — not a hand-maintained second list.
+// presets, each bundling a duration, an easing and a delay into one transition; and
+// reduced motion as a DERIVED output (Apple "substitute, don't delete"): each step's
+// twin is `min(full, REDUCED_CAP_MS)`, never 0, and the two loops slow instead of
+// stopping (Q-MP17 A) — not a hand-maintained second list.
 import { springSettleMs } from './spring';
 import type { MotionPattern } from './motion-patterns';
 
