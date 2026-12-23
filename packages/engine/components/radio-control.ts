@@ -112,6 +112,7 @@
  */
 import { ComponentDef } from '../component-schema';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { CHECKED_IN_CONTRAST_THEMES } from '../contrast-rules';
 
 export const radioControl: ComponentDef = {
   id: 'radio-control',
@@ -396,6 +397,7 @@ export const radioControl: ComponentDef = {
     implementation: [
       'Nest this from Radio.Row rather than redrawing the circle per host',
       'Let the host row expose selection and state and follow its size, so the nested control tracks the row',
+      CHECKED_IN_CONTRAST_THEMES,
       'Let the inner circle and the ring recolor carry the selection; the ring border stays constant in weight across states, taking the action color (not a thicker stroke) on select',
     ],
     dont: [

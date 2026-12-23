@@ -141,7 +141,7 @@ export const breadcrumbs: ComponentDef = {
         presentWhen: { path: ['parent'] },
         nesting: { kind: 'nest-exposed', variant: { style: 'inline', weight: 'default', size: 'medium', surface: 'default', tone: 'interactive', state: 'rest' }, expose: ['state'], follow: ['size'] },
         overrides: { texts: { label: 'Parent page' } },
-        note: 'The parent path: a Link to the parent page, inline and default weight, reading "Parent page". Its state is set on Breadcrumbs.',
+        note: 'The parent path: a Link to the parent page, inline and default weight, reading "Parent page". In code it reads the parent page\'s own title, such as "Orders". Its state is set on Breadcrumbs.',
       },
     },
     codeOnly: [

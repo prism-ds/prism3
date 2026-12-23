@@ -7,8 +7,8 @@
       "properties": []
     },
     "provider-logo": {
-      "members": 86,
-      "sha256": "90929a9473907cbd61c1c46a9b448d876be551c7cea6c6647d91bbe3d967b022",
+      "members": 90,
+      "sha256": "b7400ddc3889b872943f598088882c5e1a42f94258ddc8e6bf2f7ca3532c9b2a",
       "properties": []
     },
     "focus-ring": {
@@ -1001,7 +1001,7 @@
     },
     "menu-item": {
       "members": 15,
-      "sha256": "5e99534e5370d0895556ff1a15968b8cf49838bb857221b47986891d45a489b6",
+      "sha256": "4d628dff03c9a4c46e3e6e414cc3fe7c66e4fd7913a33df27050925951d35671",
       "properties": [
         "description:BOOLEAN",
         "label:TEXT",
@@ -1016,7 +1016,7 @@
     },
     "menu-item@outline-solid-tint": {
       "members": 15,
-      "sha256": "69a5ba62f9037981032d8187a9c169612907020bf765a9f3e1a130bf488bbee6",
+      "sha256": "b428d0d6710d6dfd9a04ab4e7edad23f86a55d3f87d07a065df97801874c12a1",
       "properties": [
         "description:BOOLEAN",
         "label:TEXT",
@@ -1031,7 +1031,7 @@
     },
     "menu-item@outline-none": {
       "members": 15,
-      "sha256": "4e184f910f5442c73cd289183486e0889ab888d2fb8001c2feb6ee9174f998e2",
+      "sha256": "062358d3b598ebcfb99e1cafc67533716ebca8f383505da8674b6405f22976e6",
       "properties": [
         "description:BOOLEAN",
         "label:TEXT",

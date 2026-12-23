@@ -116,6 +116,9 @@ Write to the length given; past it, the last column says what the component does
 - Set `autoComplete` to `current-password` or `new-password` on every password field
 - Let the user paste, so a password manager can fill the field
 - Return the field to hidden when its form submits
+- Hide the browser's own reveal button (input::-ms-reveal), so the field shows one
+- Set `spellcheck="false"` and `autocapitalize="none"`, so nothing checks or changes a password while it shows
+- On a touch screen, set the small input's text to 16px (@media (pointer: coarse)), because iOS zooms the page when an input under 16px takes focus
 
 ### Props
 

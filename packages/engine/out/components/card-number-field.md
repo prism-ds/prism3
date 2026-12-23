@@ -117,6 +117,7 @@ Write to the length given; past it, the last column says what the component does
 - State the detected network in text with `brandName`, not by the tile alone
 - Group the digits as the user types, and keep the value digits only
 - Use the payment provider's hosted input in production, with `renderInput`
+- On a touch screen, set the small input's text to 16px (@media (pointer: coarse)), because iOS zooms the page when an input under 16px takes focus
 
 ### Props
 

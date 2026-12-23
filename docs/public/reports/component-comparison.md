@@ -768,7 +768,7 @@ Icon's `name` axis is the icon set itself and is covered by the [icon usage](ico
 |  | counter | — | — |
 |  | icon | — | 63 values |
 |  | password-field | — | — |
-|  | provider-logo | — | 86 values |
+|  | provider-logo | — | 90 values |
 |  | radio-group | — | — |
 |  | search-field | — | — |
 |  | segmented-control | — | — |
