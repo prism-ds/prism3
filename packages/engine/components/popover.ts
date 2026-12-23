@@ -145,7 +145,7 @@ export const popover: ComponentDef = {
         note: 'The close button: a FlushIconButton.Neutral, flush, small, labeled "Close", always showing the close icon. Shown by default.',
       },
       body: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'presentation',
         contentSlot: true,
         // The body is the scroll region when the screen is shorter than the popover, as Dialog's is: it crops and scrolls,
