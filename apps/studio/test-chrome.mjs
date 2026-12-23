@@ -27766,7 +27766,8 @@ for (const host of ['web', 'figma']) {
 // preview here), on both hosts. Each closes on Escape with the pointer and focus where they were; the press goes on, so an
 // open menu, picker or search field closes with it (owner decision B, 2026-12-22); it comes back when the pointer or
 // keyboard focus returns, and a mouse press on the tile is neither.
-// INDEPENDENT OF ITS SUBJECT (docs/34): the tiles are typed here by hook, and a tile drawn that is not listed fails.
+// INDEPENDENT OF ITS SUBJECT (docs/34): the tiles are typed here by hook, and a tile drawn that is not listed fails. The plugin's
+// Agent toggle draws its tooltip only while it has something to add (#5866), so section 5866-agent holds its Escape.
 // Mutations, each failing here by name: `escapeTip`'s call dropped from `tileParts` → `… Escape closes the hovered tile's
 // tooltip`; from `kit.ts` → `… Escape closes a token pill's hover value`; the press
 // stopped there → `… one Escape closes the tooltip and the open menu`; stopped with no tip drawn → `… Escape gets through when
@@ -27785,7 +27786,7 @@ for (const host of ['web', 'figma']) {
   const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
   let step = 'the tiles';
   try {
-    const drawn = await page.evaluate(() => [...document.querySelectorAll('.p3-tile:has(> .p3-tile-tip)')].filter((n) => n.getClientRects().length > 0).map((n) => n.dataset.p3).sort());
+    const drawn = await page.evaluate(() => [...document.querySelectorAll('.p3-tile:has(> .p3-tile-tip)')].filter((n) => n.getClientRects().length > 0 && !n.matches('[data-p3="agent-toggle"]')).map((n) => n.dataset.p3).sort());
     ok(JSON.stringify(drawn) === JSON.stringify(ET_TILES[host]), `${where}: the tiles with a tooltip are the ones listed here (${drawn.join(', ')})`);
     for (const role of ET_TILES[host]) {
       step = `${role}, hovered`;
@@ -31990,6 +31991,9 @@ for (const [theme, w, h] of [['light', 380, 420], ['dark', 380, 420], ['light', 
     await page.keyboard.press('Enter');
     await settle(page);
     const n0 = await read();
+    await page.keyboard.press('Escape');
+    const n9 = await read();
+    ok(n9.tip === null && n9.focus === 'agent-toggle', `${where}: #4872: Escape closes Agent's tooltip and focus stays on it (${JSON.stringify([n9.tip, n9.focus])})`);
     // MUTATIONS: `chip.focus()` dropped from `renderPair` → this arm, by name; `codeNeeded` cleared by Not now → this arm, by name.
     ok(n0.pair === null && n0.focus === 'agent-toggle' && n0.needs === true && n0.tip === NEEDS_CODE && n0.tipIn && n0.says === NEEDS_CODE && n0.name === 'Agent on',
       `${where}: after Not now focus is on Agent, a "!" stays on it, and its tooltip and description say the code is still needed (${JSON.stringify([n0.pair, n0.focus, n0.needs, n0.tip, n0.tipIn, n0.says])})`);
