@@ -1539,6 +1539,7 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-curve-add > .p3-text-input { flex: 1 1 var(--p3-step-w); width: auto; }
 /* #5484: Motion's wall. Each tile is the stage's own scene, drawn at twice the tile's width and halved, so its parts keep the
    proportions they have on the stage. The scene is the brand's; everything around it is the chrome's. */
+.p3-mo-dials { display: grid; gap: var(--p3-space-250) var(--p3-space-200); }
 .p3-mo-wall, .p3-mo-group { display: grid; gap: var(--p3-space-100); }
 .p3-mo-wall { gap: var(--p3-space-250); }
 .p3-mo-group > .p3-rows-sub { margin: 0; }

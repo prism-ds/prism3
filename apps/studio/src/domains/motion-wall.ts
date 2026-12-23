@@ -16,7 +16,8 @@
  * resolved, so a brand that moves a track onto one brings it out.
  */
 import { MOTION_PRESET_DEFAULTS, exitStepOf, presetAdvisories, presetSlotTargets, type Theme } from '@prism3/engine';
-import { brandState, currentMode, getPath, theme } from '../state/store';
+import { currentMode, theme } from '../state/store';
+import { presetIsOwn } from '../state/feel-input';
 import { presetSlotSet, type PresetHalf } from '../state/motion-input';
 import { choosePreset, homePattern, motionView } from '../state/motion-view';
 import { motionContext, sideOf } from '../preview/motion-context';
@@ -96,7 +97,7 @@ const chosen = (mo: Theme['motion'], o: WallOpts, say: (t: string) => void): HTM
   box.setAttribute('aria-label', preset);
   const head = h('div', 'p3-mo-tweak-head');
   head.append(h('b', undefined, preset), h('span', 'p3-sub', PRESET_SAYS[preset] ?? ''));
-  if (o.editable && getPath(brandState, `motionPersonality.presets.${preset}`) !== undefined) {
+  if (o.editable && presetIsOwn(preset)) {
     const r = hook(h('button', 'p3-btn p3-btn-page'), 'preset-tweak-reset');
     r.type = 'button';
     r.setAttribute('aria-label', `${o.resetLabel} ${preset}`);
@@ -136,7 +137,7 @@ export const motionWall = (o: WallOpts, say: (t: string) => void): { el: HTMLEle
     frame.append(scene);
     const title = h('span', 'p3-mo-tile-name');
     title.append(h('b', undefined, name));
-    if (getPath(brandState, `motionPersonality.presets.${name}`) !== undefined) title.append(' ', hook(h('span', 'p3-mo-custom', W.custom), 'motion-tile-custom'));
+    if (presetIsOwn(name)) title.append(' ', hook(h('span', 'p3-mo-custom', W.custom), 'motion-tile-custom'));
     const time = h('span', 'p3-mo-tile-time');
     const bar = h('span', 'p3-mo-tile-bar');
     bar.setAttribute('aria-hidden', 'true');

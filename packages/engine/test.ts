@@ -53,7 +53,7 @@ import { MOTION_FIGMA_COVERAGE, springBounce } from './emit-figma-dims';
 import { judgeBelowFloor, KNOWN_PENDING, parseFloors } from './lint-shadcn-contrast';
 import { handoffBrands, readHandoff } from './emit-shadcn';
 import { buildBase, buildOverlay, overlayModes, buildOverlaySet, leafCount, DTCG_TYPES, buildCssOnly, buildWebBase, buildMobileMedia, brandFiles } from './emit-dtcg-overlay';
-import { presetSlotTargets, durationTargetsFor, slotPathsOf, easingSourceOf, presetSlotsSet, presetUsedBy, patternsReachedBy, trackTargets, presetAdvisories } from './motion-editor';
+import { presetSlotTargets, durationTargetsFor, slotPathsOf, easingSourceOf, presetSlotsSet, presetUsedBy, patternsReachedBy, trackTargets, presetAdvisories, MOTION_FEELS, feelOf, feelOwnsMove, withFeel } from './motion-editor';
 import { Spring, springPosition, springSettleMs, springLinearEasing, springEasingStops, SPRING_EASING_ERROR_BOUND, SPRING_SETTLE_EPSILON, SPRING_SAMPLE_MS, SPRING_MAX_STIFFNESS } from './spring';
 import { callTool as mcpCallTool, unsafeOutDir, EXPORT_SECTIONS } from './mcp';
 import { buildTree, validateBrandInput, validateSchemaNode, readExampleBrand, contractReportRow, emitTheme, windowsInvalidName } from './emit-dtcg';
@@ -56345,6 +56345,55 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   const ss = slotPathsOf(springTh.motion.presets.find((p) => p.preset === 'surface')!);
   ok(sr.bad.length === 0 && sr.halves > 0 && ss.easing === 'spring.gentle' && ss.duration === 'spring-duration.gentle',
     `#4571 slotPathsOf reads a spring-eased preset back as the spring and its settle time the fresh emission aliases (${JSON.stringify(ss)}; mismatches: ${sr.bad.slice(0, 4).join(' | ') || 'none'})`);
+}
+
+// #5484 (Q-MO2 A) — MOTION'S NAMED FEELS (`MOTION_FEELS`, `feelOf`, `withFeel`). ORACLE = the three sets the owner approved, typed
+// here, and the engine's own compile of each. A feel writes only inputs the engine takes, never a preset the brand set, and
+// never what tempo, curves or tracks a brand has.
+// MUTATION: `withFeel` replacing `presets` whole → `#5484 a feel keeps every other motion input the brand set`; the default
+// role curves written out → `#5484 balanced, and a feel left for balanced, write nothing`.
+{
+  const SETS: Record<string, { roles: Record<string, string>; move: string | null }> = {
+    calm: { roles: { default: 'calm', enter: 'decelerate', exit: 'accelerate', emphasized: 'standard' }, move: null },
+    balanced: { roles: { default: 'standard', enter: 'decelerate', exit: 'accelerate', emphasized: 'expressive' }, move: null },
+    lively: { roles: { default: 'expressive', enter: 'decelerate', exit: 'accelerate', emphasized: 'expressive' }, move: 'spring.bouncy' },
+  };
+  ok(JSON.stringify(MOTION_FEELS.map((f) => [f.feel, f.easingRoles, f.move])) === JSON.stringify(Object.entries(SETS).map(([n, x]) => [n, x.roles, x.move])),
+    `#5484 the feels are the three approved sets, calmest first (${MOTION_FEELS.map((f) => f.feel).join(', ')})`);
+  const resolvedAs = (mp: BrandInput['motionPersonality']): string => {
+    const m = brandTheme({ ...MINIMAL_BRAND, ...(mp ? { motionPersonality: mp } : {}) } as BrandInput).motion;
+    const move = m.presets.find((p) => p.preset === 'move')!;
+    return JSON.stringify([Object.fromEntries(m.easingRoles.map((r) => [r.role, r.curve])), slotPathsOf(move).easing]);
+  };
+  const off = Object.entries(SETS).filter(([n, x]) => resolvedAs(withFeel(undefined, n)) !== JSON.stringify([x.roles, x.move ?? 'easing-role.default']) || feelOf(withFeel(undefined, n)) !== n);
+  ok(off.length === 0, `#5484 each feel compiles to its own role curves and move, and reads back as itself (off: ${off.map(([n]) => n).join(', ') || 'none'})`);
+  ok(feelOf(undefined) === 'balanced' && withFeel(undefined, 'balanced') === undefined && withFeel(withFeel(undefined, 'lively'), 'balanced') === undefined,
+    '#5484 balanced, and a feel left for balanced, write nothing: the brand is the one it was');
+  const brand = { tempo: 'relaxed', easingRoles: { enter: 'glide' }, curves: { glide: [0.1, 0.6, 0.2, 1] },
+    presets: { surface: { duration: 'duration.slow' }, move: { easing: 'spring.bouncy' } }, patterns: { 'dialog/enter': { 'panel.transform': { scale: 0.9 } } } } as BrandInput['motionPersonality'];
+  const was = JSON.stringify(brand);
+  const calm = withFeel(brand, 'calm');
+  ok(feelOf(brand) === null && JSON.stringify(calm) === '{"tempo":"relaxed","easingRoles":{"default":"calm","emphasized":"standard"},"curves":{"glide":[0.1,0.6,0.2,1]},"presets":{"surface":{"duration":"duration.slow"}},"patterns":{"dialog/enter":{"panel.transform":{"scale":0.9}}}}' && JSON.stringify(brand) === was,
+    `#5484 a feel keeps every other motion input the brand set, and never changes the brand it is given (${JSON.stringify(calm)})`);
+  // `move` set by the brand itself: another easing, or a set's easing with a slot of the brand's own beside it.
+  const own = [{ easing: 'spring.gentle' }, { duration: 'duration.slow' }, { easing: 'spring.bouncy', delay: 'delay.hide' }] as const;
+  const moved = own.filter((mv) => { const p = { presets: { move: mv } } as BrandInput['motionPersonality'];
+    return feelOwnsMove(p) || feelOf(p) !== 'balanced' || JSON.stringify(withFeel(p, 'lively')?.presets) !== JSON.stringify({ move: mv }) || feelOf(withFeel(p, 'lively')) !== 'lively'; });
+  ok(moved.length === 0, `#5484 a move the brand set itself is never changed by a feel, and never decides which feel it has (off: ${JSON.stringify(moved)})`);
+  // The curves alone don't make a feel: lively's curves without its spring, and the default curves with it, are mixes.
+  ok(feelOf({ easingRoles: { default: 'expressive' } }) === null && feelOf({ presets: { move: { easing: 'spring.bouncy' } } }) === null,
+    '#5484 lively is its curves and its spring together; either alone is a mix of the brand\'s own');
+  let said = '';
+  try { withFeel(undefined, 'zippy'); } catch (e) { said = (e as Error).message; }
+  ok(said === "motion: unknown feel 'zippy' (have: calm, balanced, lively)", `#5484 an unknown feel is refused by name (${said})`);
+  // The skill says the same three sets, as a brief writes them.
+  const skill = readFileSync(join(HERE, '..', '..', 'skills', 'prism3-theme', 'SKILL.md'), 'utf8');
+  const unsaid = MOTION_FEELS.filter((f) => {
+    const p = withFeel(undefined, f.feel);
+    const roles = p?.easingRoles ? `**${f.feel}:** \`easingRoles: { ${Object.entries(p.easingRoles).map(([r, c]) => `${r}: ${c}`).join(', ')} }\`` : `**${f.feel}:** the engine defaults`;
+    return !skill.includes(roles) || (f.move !== null && !skill.includes(`${roles} with \`presets: { move: { easing: ${f.move} } }\``));
+  });
+  ok(unsaid.length === 0, `#5484 the prism3-theme skill writes each feel as the table does (off: ${unsaid.map((f) => f.feel).join(', ') || 'none'})`);
 }
 
 // #4571 (PR 2) — THE PRESET ADVISORIES (Q-ME1 A: warn, never block). SUBJECT = `presetAdvisories`. ORACLE = brands
