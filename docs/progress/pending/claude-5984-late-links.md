@@ -9,6 +9,6 @@
 **Why the stand-in missed it.** It could already refuse links for a set time (`refuseRefsWindow`). No suite ran the check after such a build.
 
 **For whoever re-verifies.**
-- The live cause is inferred from the paths, the members and the reproduction. The JOB 160 file's records still hold the answer: the script on the issue reads whether each one was written without its links.
+- The cause is confirmed in the reported file (JOB 164, on the issue): the three tabs were recorded without their links, and hold them now. The fix itself has not been run there.
 - A link the plan doesn't make, a link taken off, and any other change on those layers still read as edits, whichever way the member was recorded. One case can't be told apart: on a member recorded without a link, a designer who takes that link off again leaves the layer as recorded.
 - The executor is unchanged, so `EXECUTOR_REVISION` stays where it is. The record is stored by the executor's callers, after it returns.
