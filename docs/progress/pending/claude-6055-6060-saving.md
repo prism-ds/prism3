@@ -8,4 +8,6 @@
 
 A newer brand this tab's build can't open reloads the page instead, where the saved-brand notice says why; the leave prompt guards the edits here.
 
+**From review.** "Clear saved brand" on a notice left open in an older tab deleted what a newer tab had saved. It now clears only the brand this tab read, and returns before noting the newer one as read, or this tab's next save would replace it. Keeping this one downloads a brand this tab can't open first, since Undo load can't hold it. A refusal made while the question is up shows behind the strip's Details.
+
 **Limit.** The compare and the write are two calls, so two tabs saving in the same instant can both write. Each then hears of the other and asks.

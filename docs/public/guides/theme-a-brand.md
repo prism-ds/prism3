@@ -76,7 +76,7 @@ A contrast miss is reported, never blocked. On **Foreground fills**, for example
 - If this browser can't save, because site data is blocked or there is no space left, Studio says so and offers your `design.md`. <!-- src: apps/studio/src/main.ts@"off: 'This browser isn’t saving" -->
 - In the Figma plugin, the brand is kept in the Figma file each time Update file writes the theme, and the plugin restores it when the file opens again. <!-- src: apps/plugin/src/apply-theme.ts@"// Persist the exact".."persistInput(host.root"#ede61fb0 --> <!-- src: apps/plugin/src/main.ts@"const restoreToUi = ".."if (input) postToUi("#26025999 -->
 
-If a stored brand can't be opened, the web Studio offers it as a download instead of discarding it: a `design.md`, or the saved text as it is when Studio can't read it. <!-- src: apps/studio/src/entry.ts@"// Web only (`couldNotOpen`".."setTimeout(() => URL" -->
+If a stored brand can't be opened, the web Studio offers it as a download instead of discarding it: a `design.md`, or the saved text as it is when Studio can't read it. <!-- src: apps/studio/src/saving.ts@"export const savedFile".."text/markdown'];" -->
 
 ## Import and export a design.md brief
 

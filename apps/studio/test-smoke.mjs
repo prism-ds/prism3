@@ -7117,6 +7117,22 @@ await hooks.arm('#6055 two tabs', async () => {
   await tabClick(b, 'brand');
   ok(told && kept === 'Made in B' && await nameField(b).inputValue() === 'One edit in A',
     `#6055 the other tab is told, keeps its own brand, and Undo load gives the other back (stored ${kept}, then ${await nameField(b).inputValue()})`);
+  // The other tab's brand is one this tab can't open: keeping this one downloads it first, and a refused edit made
+  // meanwhile keeps its reason, behind the strip's Details.
+  const foreign = '{"v":99,"input":{"name":"From a newer Studio"}}';
+  await b.evaluate((v) => localStorage.setItem('prism3:brandInput', v), foreign);
+  await said(a);
+  await tabClick(a, 'color');
+  await hooks.click(a.locator('[data-p3="lever-primary-pins"] [data-p3="pin-add"]'));
+  const pin = a.locator('[data-p3="lever-primary-pins"] [data-p3="pin-hex"]');
+  await hooks.fill(pin, '#ff0000');
+  await pin.press('Enter');
+  await a.waitForFunction(() => !!document.querySelector('[data-p3="error-detail-text"]'), null, { timeout: 5000 }).catch(() => {});
+  const why = await a.evaluate(() => document.querySelector('[data-p3="error-detail-text"]')?.textContent ?? '');
+  ok(/#FF0000 is too far/.test(why) && /this tab has stopped saving/.test(await strip(a)), `#6055 a refusal made while the question is up keeps its reason, behind Details ("${why.slice(0, 80)}")`);
+  const [copy] = await Promise.all([a.waitForEvent('download', { timeout: 10000 }).catch(() => null), hooks.click(a.locator('[data-p3="saving-keep-this"]'))]);
+  const text = copy ? await readFile(await copy.path(), 'utf8') : '';
+  ok(text === foreign && /"v":3/.test(await a.evaluate(() => localStorage.getItem('prism3:brandInput'))), `#6055 keeping this one downloads a brand this tab can't open before replacing it (${copy?.suggestedFilename()}, ${text})`);
   const errs = drain();
   ok(errs.length === 0, `#6055 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();

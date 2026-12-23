@@ -10,7 +10,7 @@
  */
 import { EXAMPLE_BRANDS_JSON as exampleBrands, type BrandInput } from '@prism3/engine';
 import { BRAND_KEY, ORIGIN_KEY, type LocalStore } from './src/persist-local';
-import { createSaver, readSaved } from './src/saving';
+import { createSaver, readSaved, savedFile } from './src/saving';
 import { provenanceOf } from './src/provenance';
 
 let executed = 0, failed = 0;
@@ -59,6 +59,12 @@ console.log('#6055 two tabs');
   ok(c.state() === 'on' && nameIn(back) === 'C edit', `#6055 a save held back is made once the store holds this tab's brand again (${c.state()}, ${nameIn(back)})`);
   const same = createSaver(store, () => {}); store.setItem(BRAND_KEY, JSON.stringify({ v: 3, input: brand('Same') })); same.save(brand('Same'), prov);
   ok(same.state() === 'on', '#6055 two tabs holding the same brand are not at odds');
+  // Clear saved brand, on a notice left open in an older tab. MUTATION: `clear` without `others()` → this arm, by name.
+  const older = createSaver(store, () => {});
+  store.setItem(BRAND_KEY, JSON.stringify({ v: 3, input: brand('Newer') })); older.clear(); older.save(brand('Older'), prov);
+  ok(nameIn(store) === 'Newer' && older.state() === 'other-tab', `#6055 Clear in an older tab leaves the brand a newer tab saved, and its next save asks (stored ${nameIn(store)}, ${older.state()})`);
+  older.keepMine(brand('Mine'), prov); older.clear();
+  ok(store.getItem(BRAND_KEY) === null && store.getItem(ORIGIN_KEY) === null, '#6055 Clear removes the brand this tab holds');
   store.map.clear(); same.save(brand('After clear'), prov);
   ok(same.state() === 'on' && nameIn(store) === 'After clear', '#6055 a cleared store holds nothing to replace');
 }
@@ -90,6 +96,7 @@ console.log('#6060 a saved entry this build cannot read');
     store.setItem(BRAND_KEY, text);
     const s = readSaved(store);
     ok(s.kind === 'unreadable' && s.text === text, `#6060 ${name} comes back as its own text, never as a first visit (${s.kind})`);
+    ok(s.kind === 'unreadable' && savedFile(s)[0] === 'saved-brand.json' && savedFile(s)[1] === text, `#6060 ${name} downloads as its own text`);
   }
 }
 

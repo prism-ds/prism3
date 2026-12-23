@@ -19,10 +19,10 @@
  *      a build that defines PRISM3_TEST_HOOKS true (the local `dist/`, never the deployed site, #2098).
  * The font probe's canvas used to be made at import too; it is now made on first use, in `main.ts`.
  */
-import { type BrandInput, toDesignMd } from '@prism3/engine';
+import type { BrandInput } from '@prism3/engine';
 import type { Origin } from './provenance';
 import { BRAND_KEY } from './persist-local';
-import { createSaver, openStore, readSaved, type Saved } from './saving';
+import { createSaver, openStore, readSaved, savedFile, type Saved } from './saving';
 import { glyph, h, hook } from './shell/dom';
 import { initTheme } from './shell/theme';
 import { BRANDS, BOOT_BRAND, brandState, firstRun, initSession, provenance, rebuild, setPersist, setPath, subscribe } from './state/store';
@@ -163,8 +163,7 @@ if (refused) {
     return b;
   };
   const exportIt = (): void => {
-    const [name, text, type] = refused.kind === 'unreadable' ? ['saved-brand.json', refused.text, 'application/json']
-      : [`${String(refused.input.id || 'saved-brand').trim().replace(/\s+/g, '-') || 'saved-brand'}.design.md`, toDesignMd(refused.input), 'text/markdown'];
+    const [name, text, type] = savedFile(refused);
     const url = URL.createObjectURL(new Blob([text], { type }));
     const a = document.createElement('a');
     a.href = url; a.download = name;

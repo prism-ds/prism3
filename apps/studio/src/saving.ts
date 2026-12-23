@@ -9,7 +9,7 @@
  *
  * `persist-local.ts` holds the format. Nothing here touches the DOM, so `test-saving.ts` runs two savers over one store.
  */
-import { brandTheme, resolvePreview, serializeBrandInput, type BrandInput } from '@prism3/engine';
+import { brandTheme, resolvePreview, serializeBrandInput, toDesignMd, type BrandInput } from '@prism3/engine';
 import { BRAND_KEY, clearInput, persistInput, restoreSession, type LocalStore } from './persist-local';
 import type { Origin, Provenance } from './provenance';
 import { migrateStoredInput } from './state/legacy-input';
@@ -57,6 +57,12 @@ export const readSaved = (store: LocalStore | null): Saved => {
   return { kind: 'brand', input, origin: kept ? stored.origin : { kind: 'file' }, baseline: kept ? baseline : input, notes: mg.notes, icons: !!mg.icons };
 };
 
+/** A saved brand Studio couldn't open, as a file: a refused one as design.md, the format Import reads back, and one this
+ *  build can't read as its own text. */
+export const savedFile = (s: Extract<Saved, { kind: 'refused' | 'unreadable' }>): readonly [name: string, text: string, mime: string] =>
+  s.kind === 'unreadable' ? ['saved-brand.json', s.text, 'application/json']
+    : [`${String(s.input.id || 'saved-brand').trim().replace(/\s+/g, '-') || 'saved-brand'}.design.md`, toDesignMd(s.input), 'text/markdown'];
+
 /** `on`: the last write was kept, or there has been none. */
 export type SavingState = 'on' | 'off' | 'other-tab';
 export type Saver = {
@@ -68,7 +74,7 @@ export type Saver = {
   readonly takeOther: () => Saved;
   /** Keep this tab's brand: write it over what the other tab saved. */
   readonly keepMine: (input: BrandInput, provenance: Provenance) => void;
-  /** Clear the saved brand. */
+  /** Clear the saved brand this tab read. One another tab has saved since is left alone. */
   readonly clear: () => void;
 };
 
@@ -102,6 +108,7 @@ export const createSaver = (store: LocalStore | null, changed: () => void): Save
     },
     takeOther: () => { const s = readSaved(store); if (s.kind === 'brand') { mine = held(); missed = null; move('on'); } return s; },
     keepMine: write,
-    clear: () => { if (store) clearInput(store); mine = held(); },
+    // Returned before `mine` moves: taken as read, the other tab's brand would be replaced by this tab's next save.
+    clear: () => { if (!store || others()) return; clearInput(store); mine = held(); },
   };
 };

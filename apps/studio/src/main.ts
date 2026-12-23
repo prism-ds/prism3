@@ -77,7 +77,7 @@ import { displayNameOf, entryOf } from './state/component-groups';
 import { brandControlShape } from './state/shape-input';
 import { shownName } from './state/brand-input';
 import { stillOffered, type UndoLoad } from './state/undo-load';
-import type { Saver } from './saving';
+import { savedFile, type Saver } from './saving';
 import { leaveGuard, SAVE_FIRST, type LeaveGuard } from './state/leave-guard';
 import { canReset, savedFrom } from './state/reset-brand';
 // The Elevation and Motion writes moved to `state/depth-motion-input.ts` (UI redesign S9.1), and every Elevation and
@@ -142,7 +142,7 @@ const syncErrorBar = (): void => {
   else if (saving?.state() === 'other-tab') globalErr.show(SAVING_COPY.otherTab, [
     { label: SAVING_COPY.open, run: openOtherTabs, hook: 'saving-open-other' },
     { label: SAVING_COPY.keep, run: keepThisTabs, hook: 'saving-keep-this' },
-  ]);
+  ], lastError);   // a refusal made meanwhile keeps its reason, behind Details
   else if (lastError) globalErr.show(refusalLine(lastError),
     firstBreakpointFix(lastError));
   // #6060: the last write was not kept (site data blocked, or no space left).
@@ -1396,7 +1396,8 @@ const SAVING_COPY = {
   keep: 'Keep this one',
   off: 'This browser isn’t saving your edits. Download design.md to keep them.',
 } as const;
-/** #6055, both answers leave a way back: Undo load holds the brand that was not picked. */
+/** #6055, both answers leave a way back: Undo load holds the brand that was not picked, and one this tab can't open is
+ *  downloaded before it is replaced. */
 const openOtherTabs = (): void => {
   const s = saving!.takeOther();
   // A brand this tab can't open: a reload says why, on the saved-brand notice, and the leave prompt guards edits here.
@@ -1410,6 +1411,7 @@ const openOtherTabs = (): void => {
 };
 const keepThisTabs = (): void => {
   const s = saving!.takeOther();
+  if (s.kind === 'refused' || s.kind === 'unreadable') download(...savedFile(s));
   saving!.keepMine(lastGoodInput, provenance);
   if (s.kind !== 'brand') return;
   undoLoad = { input: s.input, provenance: provenanceOf(s.origin, s.baseline), lastGood: s.input, name: shownName(s.input) };
