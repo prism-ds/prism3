@@ -33443,6 +33443,66 @@ for (const [name, file] of [['studio', join(REPO, 'apps/studio/dist/main.js')], 
 }
 } // 5827
 
+if (runs('6064')) {
+console.log(`\n#6064, #6063 — a preview or Tokens control keeps focus when it is used, and Tokens prints every value\n${'='.repeat(78)}`);
+// Real key presses on each control the issue lists, on both hosts: after its key, focus is on the same control, never on
+// the page. The issue's drop came half a second after the press, so each is read after a wait. Mutation: any one redraw
+// without `redrawKept` → `#6064 … <that page's controls> keep focus …`; the Unpair fallback dropped → `#6064 … Unpair …`.
+const KEYS = [
+  ['color-contrast', '[data-p3="contrast-filter-below"]', 'Space', 'contrast-filter-below'],
+  ['color-contrast', '[data-p3="contrast-filter-near"]', 'Space', 'contrast-filter-near'],
+  ['color-contrast', '[data-p3="contrast-filter-text"]', 'Space', 'contrast-filter-text'],
+  ['color-contrast', '[data-p3="contrast-filter-nontext"]', 'Space', 'contrast-filter-nontext'],
+  ['color-contrast', '[data-p3="contrast-mode-chip-dark"]', 'Enter', 'contrast-mode-chip-dark'],
+  ['motion', '[data-p3="motion-stage-preset"]', 'ArrowDown', 'motion-stage-preset'],
+  ['motion', '[data-p3="motion-stage-slowmo"]', 'ArrowDown', 'motion-stage-slowmo'],
+  ['motion', '[data-p3="motion-stage-reduced-view"]', 'Space', 'motion-stage-reduced-view'],
+  ['motion', '[data-p3="motion-stage-compare"]', 'Space', 'motion-stage-compare'],
+  ['brand', '[data-p3="style-guide-ground"]', 'ArrowDown', 'style-guide-ground'],
+  ['color-fills', '[data-p3="icons-unpair"]', 'Space', 'icons-pair'],
+  ['tokens', '[data-p3="token-tier-semantic"]', 'Space', 'token-tier-semantic'],
+  ['tokens', '[data-p3="token-show"]', 'ArrowDown', 'token-show'],
+  ['tokens', '[data-p3="token-path-short"]', 'Space', 'token-path-short'],
+  ['tokens', '[data-p3="token-category"]', 'ArrowDown', 'token-category'],
+];
+for (const host of ['web', 'figma']) {
+  const where = `${host} light 1280`;
+  const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
+  let step = 'open', at = null;
+  try {
+    for (const [place, sel, key, lands] of KEYS) {
+      step = `${place} ${sel}`;
+      if (place !== at) {
+        if (place === 'tokens') await hooks.click(page.locator('[data-p3="rail-tokens"]')); else await goPlace(page, place);
+        at = place;
+      }
+      await hooks.need(page, sel);
+      const c = page.locator(sel).first();
+      await c.focus();
+      const read = () => page.evaluate((q) => { const n = document.querySelector(q); return n ? `${n.value ?? ''}|${n.getAttribute('aria-pressed') ?? ''}|${n.getAttribute('aria-checked') ?? ''}` : 'gone'; }, sel);
+      const was = await read();
+      await page.keyboard.press(key);
+      await page.waitForTimeout(600);
+      const now = await page.evaluate(() => document.activeElement?.getAttribute('data-p3') ?? document.activeElement?.tagName);
+      ok(was !== await read(), `#6064 ${where}: ${key} on ${place}'s ${hooks.role(sel)} uses it`);
+      ok(now === lands, `#6064 ${where}: ${place}'s controls keep focus: after ${key} on ${hooks.role(sel)}, focus is on ${lands} (${now})`);
+    }
+    step = 'the values';
+    await hooks.selectOption(page.locator('[data-p3="token-category"]'), '');
+    for (const [tier, tab, floor] of [['semantic', '[data-p3="token-tier-semantic"]', 2000], ['primitive', '[data-p3="token-tier-primitive"]', 500]]) {
+      await hooks.click(page.locator(tab));
+      if (tier === 'semantic') await hooks.selectOption(page.locator('[data-p3="token-show"]'), 'value');
+      const vals = await page.locator('[data-p3="token-list"] .tok-val').evaluateAll((ns) => ns.map((n) => n.textContent));
+      const bad = vals.filter((v) => !v || v === '—' || v.includes('[object'));
+      ok(vals.length >= floor && bad.length === 0, `#6063 ${where}: Tokens prints every ${tier} value, ${vals.length} of them (${bad.length} missing${bad.length ? `, such as "${bad[0]}"` : ''})`);
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #6064 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 6064
+
 // ── the end of the run (#2898) ───────────────────────────────────────────────────────────────────
 // The checks below read the WHOLE sweep (the check boxes measured, every hook rendered, the exemptions and the lowest
 // readings), so a shard, which saw part of it, leaves them to `--merge`: it reads every shard's record, adds up what the
