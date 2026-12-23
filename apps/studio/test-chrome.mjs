@@ -5123,17 +5123,18 @@ console.log(`\nEdits — the levers write, the preview repaints\n${'='.repeat(78
     const prim = await page.locator('[data-p3="primary-hex"]').inputValue();
     const opposite = '#' + [1, 3, 5].map((i) => (255 - parseInt(prim.slice(i, i + 2), 16)).toString(16).padStart(2, '0')).join('');
     const hexField = pins.locator('[data-p3="pin-hex"]').nth(1);
+    const placed = await hexField.inputValue();
     await hooks.fill(hexField, opposite);
     await hexField.press('Enter');
     await page.waitForFunction(() => !!document.querySelector('[data-p3="lever-primary-pins"] [data-p3="pin-refusal-text"]'), null, { timeout: 5000 }).catch(() => {});
     const why = await pins.locator('[data-p3="pin-refusal-text"]').allTextContents();
     ok(why.length === 1 && why[0].startsWith('primary: ') && why[0].includes(opposite.toUpperCase()), `#5534 refusal: the engine's refusal of that pin is shown under the control, in its own words (${JSON.stringify(why)})`);
     const meta2 = await pins.locator('[data-p3="pin-row"] .p3-colorfield-meta').nth(1).textContent();
-    ok(!/Step/.test(meta2 ?? ''), `#5534 refusal: a refused pin shows no step ("${meta2}")`);
-    // Put it back by removing it: the refusal goes and the cap frees.
+    ok(await hexField.inputValue() === placed && /^Step \d{3}$/.test(meta2 ?? ''), `#6053 a refused pin goes back to the color and step it had, though its field has focus (${placed}, shows ${await hexField.inputValue()}, "${meta2}")`);
+    // Removing it: the refusal goes and the cap frees.
     await hooks.click(pins.locator('[data-p3="pin-remove"]').nth(1));
     await page.waitForFunction(() => document.querySelectorAll('[data-p3="lever-primary-pins"] [data-p3="pin-row"]').length === 2, null, { timeout: 5000 }).catch(() => {});
-    ok(await rowsN() === 2 && await pins.locator('[data-p3="pin-refusal-text"]').count() === 0 && await addBtn.isEnabled(), `#5534 remove: removing the refused pin leaves two, clears the refusal and frees Add a color (${await rowsN()} rows)`);
+    ok(await rowsN() === 2 && await pins.locator('[data-p3="pin-refusal-text"]').count() === 0 && await addBtn.isEnabled(), `#5534 remove: removing that pin leaves two, clears the refusal and frees Add a color (${await rowsN()} rows)`);
     while (await rowsN() > 0) { await hooks.click(pins.locator('[data-p3="pin-remove"]').first()); await page.waitForTimeout(50); }
     ok(await rowsN() === 0, `#5534 remove: every pin removed leaves none (${await rowsN()})`);
   }
@@ -9812,8 +9813,9 @@ for (const host of ['web', 'figma']) {
   // carries a bound of its own, `boundedEvaluate`. Held to: the rules above, every evaluate inside `boundedEvaluate`'s
   // definition and nowhere else, and that definition racing its evaluate against `bound(`. A file that imports
   // `boundedEvaluate` from `@prism3/engine/shadcn-browser` instead of defining it (the tokens package's render QA,
-  // #4657; the engine's mobile type gate, #4152) is held to the same rules, with no evaluate anywhere: the definition it borrows is held by its own entry.
-  const OWN_BOUND = ['packages/engine/shadcn-browser.ts', 'packages/tokens/qa/render-qa.mjs', 'packages/engine/lint-mobile-type.ts'];
+  // #4657; the engine's mobile type and brand CSS gates, #4152, #4472) is held to the same rules, with no evaluate anywhere: the definition it borrows is held by its own entry.
+  const OWN_BOUND = ['packages/engine/shadcn-browser.ts', 'packages/tokens/qa/render-qa.mjs', 'packages/engine/lint-mobile-type.ts',
+    'packages/engine/lint-brand-css.ts'];
   const BORROW_RE = /^import \{[^}]*\bboundedEvaluate\b[^}]*\} from '@prism3\/engine\/shadcn-browser';$/;
   const EVAL_RE = new RegExp(['\\.(evaluate', 'evaluateAll', 'evaluateHandle', '\\$eval', '\\$\\$eval)\\('].join('|'));
   const lintOwn = (src) => {
@@ -26812,10 +26814,14 @@ if (runs('focus-audit')) {
       await hooks.need(page, '[data-p3="start-example"]');
       await ex.focus();
       await page.keyboard.press('Enter');
+      // #5979: on "Add a brand to this file" an example replaces the open brand, so it asks first; Enter on Replace brand answers it.
+      await hooks.need(page, '[data-p3="start-guard-discard"]');
+      await page.locator('[data-p3="start-guard-discard"]').focus();
+      await page.keyboard.press('Enter');
       await page.waitForFunction(() => !document.querySelector('[data-p3="start-example"]'), null, { timeout: 5000 }).catch(() => {});
       await settle(page);
       const again = await active(page);
-      ok(again === 'brand-switcher', `#4216 ${where}: reopen, Enter on the aurora example — focus after the load is the brand switcher (${again})`);
+      ok(again === 'brand-switcher', `#4216 ${where}: reopen, Enter on the aurora example, then on Replace brand — focus after the load is the brand switcher (${again})`);
       ok(errors.length === 0, `${where}: 0 uncaught errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
     } catch (e) {
       ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
@@ -32739,6 +32745,9 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     await page.waitForFunction(() => !!document.querySelector('[data-p3="review-color-error"]')?.textContent, null, WAIT).catch(() => {});
     const bad61 = await typed61.evaluate((e) => [e.value, e.getAttribute('aria-invalid'), document.getElementById(e.getAttribute('aria-describedby') ?? '')?.textContent ?? null]);
     ok(JSON.stringify(bad61) === JSON.stringify(['red', 'true', 'Enter a hex color as #rrggbb.']), `#6061 ${where}: a typed color that isn't one says why, on its field (${JSON.stringify(bad61)})`);
+    await hooks.click(row61.locator('[data-p3="review-radius"]').last());
+    const still61 = await typed61.evaluate((e) => [e.value, e.getAttribute('aria-invalid'), document.getElementById(e.getAttribute('aria-describedby') ?? '')?.textContent ?? null]);
+    ok(JSON.stringify(still61) === JSON.stringify(bad61), `#6061 ${where}: that color and its reason are still there after another choice (${JSON.stringify(still61)})`);
     const picks61 = JSON.stringify((await readStart(page)).picks);
     await hooks.click(page.locator('[data-p3="review-over"]'));
     await hooks.need(page, '[data-p3="start-guard"]');
@@ -32782,7 +32791,7 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
       await hooks.need(page, '[data-p3="review-error"]', WAIT);
       ok((await readStart(page)).error === 'The scan stopped: the page could not be loaded', `#2075 ${where}: a failed scan says so in the plugin's words`);
     }
-    // #5345 (1a): Start holds the sources the start dialog held. An example opens as a new project, here with no edit to lose.
+    // #5345 (1a): Start holds the sources the start dialog held. An example opens as a new project.
     step = 'the sources';
     await hooks.click(page.locator('[data-p3="rail-start"]'));
     await hooks.need(page, '[data-p3="review-page"]');
@@ -32792,6 +32801,11 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     // MUTATION: `shell/start-area.ts` dropping the example chip's `pick` call → this arm, by name.
     const before = (await readStart(page)).brand;
     await hooks.click(page.locator('[data-p3="start-example"][data-example="aurora"]'));
+    // #5979: the working brand is the draft this case confirmed above, somebody's work with no edit in it, so it asks first.
+    const asked = await page.locator('[data-p3="start-guard"]').waitFor(WAIT).then(() => page.evaluate(() => document.querySelector('[data-p3="start-guard"]')?.textContent ?? ''), () => null);
+    ok(asked?.includes(`It opens in place of ${before}, not beside it. Undo load brings ${before} back until your next edit.`) && !asked.includes('Update file') && (await readStart(page)).brand === before,
+      `#5979 ${where}: an example over a confirmed scan asks first, and says how to get it back (${JSON.stringify(asked)})`);
+    if (asked !== null) await hooks.click(page.locator('[data-p3="start-guard-discard"]'));
     await page.waitForFunction((b) => document.querySelector('[data-p3="brand-switcher"]')?.textContent?.trim() !== b, before, WAIT).catch(() => {});
     const after = (await readStart(page)).brand;
     ok(after !== before && /aurora/i.test(after ?? ''), `#5345 ${where}: an example chosen on Start loads as the working brand (${JSON.stringify([before, after])})`);
@@ -32864,6 +32878,14 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
   try {
     await hooks.click(page.locator('[data-p3="rail-start"]'));
     await hooks.need(page, '[data-p3="review-page"]');
+    // A pasted brief not yet loaded asks before the page is left too, and stops asking once it has loaded.
+    const clean = await asks();
+    await hooks.fill(page.locator('[data-p3="start-paste"]'), '---\nname: Pasted\nid: pasted\nprimary: { l: 0.55, c: 0.15, h: 151 }\nneutral: { hue: 151, chroma: 0.006, auto: true }\n---\n');
+    const pasted = await asks();
+    await hooks.click(page.locator('[data-p3="start-import"]'));
+    await page.waitForFunction(() => /Pasted/.test(document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? ''), null, WAIT).catch(() => {});
+    ok(!clean && pasted && !(await asks()), `#6061 leaving asks while a pasted brief is not loaded, and not before or after (${JSON.stringify([clean, pasted])})`);
+    await hooks.click(page.locator('[data-p3="rail-start"]'));
     const { coverage, bindingSummary, ...rest } = JSON.parse(FIXTURE_2075 ?? '{}');
     await scan({ ...rest, usage: { ...rest.usage, radii: undefined } });
     await hooks.need(page, '[data-p3="review-error"]', WAIT);
@@ -32910,6 +32932,107 @@ for (const w of [1280, 380]) {
   } finally { await ctx.close(); }
 }
 } // 2075
+
+if (runs('5484')) {
+console.log(`\n#5484 — plain defects: Start's file review and Export's Download bar\n${'='.repeat(78)}`);
+// The plugin UI review on #5484, plain defects 1, 7 and 2. EXPECTED is typed here or read off the panel's own surfaces,
+// never from the rules that draw it: a chosen option draws a 2px edge and every other a 1px one, at one height; a review
+// field sits on its card's ground in its card's ink, under its label, with the three font fields one column; and Export's
+// Download bar ends where the page and the window end, however little its tab holds.
+// MUTATIONS, each → its arms, by name: the `[aria-pressed="true"]` rule under `.p3-review-control` dropped (chrome.css)
+// → the chosen-option arms; `p3-text-input` dropped from the review's inputs (start-area.ts) → the field-ground arms;
+// `> label { justify-self: start }` put back under `.p3-review-control` (chrome.css) → the column arm; the review's fields
+// as they were before (start-area.ts) → the field-ground, label and column arms; `.p3-export-page > .p3-bardlg-body`'s flex dropped
+// → the Download bar arms.
+const FIXTURE_5484 = (() => {
+  const r = spawnSync('npx', ['tsx', 'start-fixture.ts'], { cwd: STUDIO, encoding: 'utf8', maxBuffer: 1 << 26 });
+  return r.status === 0 ? r.stdout : null;
+})();
+ok(!!FIXTURE_5484, '#5484 premise: the file-scan fixture report was made');
+for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for (const w of [640, 1280]) {
+  const where = `5484 ${host} ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
+  let step = 'the scan';
+  try {
+    await hooks.click(page.locator('[data-p3="rail-start"]'));
+    await hooks.need(page, '[data-p3="review-page"]');
+    if (host === 'web') await hooks.setInputFiles(page.locator('[data-p3="review-scan-file"]'), { name: 'checkout-redesign.file-facts.json', mimeType: 'application/json', buffer: Buffer.from(FIXTURE_5484 ?? '{}') });
+    else {
+      await hooks.click(page.locator('[data-p3="review-from-file"]'));
+      await postMsg(page, { type: 'scan-result', report: JSON.parse(FIXTURE_5484 ?? '{}'), fileName: 'Checkout Redesign' });
+    }
+    await hooks.need(page, '[data-p3="review-section-check"]', WAIT);
+    // "No accent" is a pressed option only once it is chosen.
+    step = 'no accent';
+    await page.evaluate(() => document.querySelectorAll('[data-p3="review-page"] details').forEach((d) => { if (d.dataset.p3 === 'review-section-default') d.open = true; }));
+    await hooks.click(page.locator('[data-p3="review-no-accent"]'));
+    step = 'the chosen options';
+    const picks = await page.evaluate(() => [...document.querySelectorAll('[data-p3="review-pick"]')].map((n) => ({
+      pick: n.dataset.pick,
+      options: [...n.querySelectorAll('[data-p3="review-control"] button[aria-pressed]')].filter((b) => b.checkVisibility()).map((b) => ({
+        on: b.getAttribute('aria-pressed') === 'true', edge: getComputedStyle(b).borderTopWidth, h: Math.round(b.getBoundingClientRect().height),
+      })),
+    })));
+    for (const k of ['primary', 'accent', 'actionPalette', 'density', 'radiusScale']) {
+      const opts = picks.find((p) => p.pick === k)?.options ?? [];
+      const on = opts.filter((o) => o.on), off = opts.filter((o) => !o.on);
+      ok(on.length === 1 && off.length > 0 && on[0].edge === '2px' && off.every((o) => o.edge === '1px') && off.some((o) => o.h === on[0].h),
+        `${where}: #5484 the chosen ${k} option is marked, a 2px edge at the others' height, and only it (${JSON.stringify(opts)})`);
+    }
+    // Forced colors (#5911 review): the chosen option takes the system's selection, as every other pressed control does.
+    // Highlight and HighlightText are read off a probe, never off the rule. MUTATION: the review's selector dropped from
+    // the forced-colors block (chrome.css) → this arm; its `!important` rule dropped → this arm, on actionPalette.
+    step = 'forced colors';
+    const cdp = await ctx.newCDPSession(page);
+    await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
+    const forced = await page.evaluate(() => {
+      const probe = document.body.appendChild(document.createElement('span'));
+      probe.style.cssText = 'forced-color-adjust: none; background-color: Highlight; color: HighlightText';
+      const sys = { fill: getComputedStyle(probe).backgroundColor, ink: getComputedStyle(probe).color };
+      probe.remove();
+      return { active: matchMedia('(forced-colors: active)').matches, sys, picks: [...document.querySelectorAll('[data-p3="review-pick"]')].flatMap((n) =>
+        [...n.querySelectorAll('[data-p3="review-control"] button[aria-pressed]')].filter((b) => b.checkVisibility()).map((b) => ({
+          pick: n.dataset.pick, on: b.getAttribute('aria-pressed') === 'true', fill: getComputedStyle(b).backgroundColor, ink: getComputedStyle(b).color }))) };
+    });
+    await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: '' }] });
+    const chosen = forced.picks.filter((p) => p.on);
+    ok(forced.active && ['primary', 'accent', 'actionPalette', 'density', 'radiusScale'].every((k) => chosen.some((p) => p.pick === k))
+      && chosen.every((p) => p.fill === forced.sys.fill && p.ink === forced.sys.ink) && forced.picks.filter((p) => !p.on).every((p) => p.fill !== forced.sys.fill),
+      `${where}: #5484 under forced colors each chosen option fills Highlight with HighlightText, and no other (${JSON.stringify({ sys: forced.sys, chosen })})`);
+    step = 'the fields';
+    const fields = await page.evaluate(() => [...document.querySelectorAll('[data-p3="review-pick"] input[type="text"]')].filter((i) => i.checkVisibility()).map((i) => {
+      const card = i.closest('[data-p3="review-pick"]'), label = i.closest('label'), r = i.getBoundingClientRect();
+      const words = document.createRange(); words.selectNodeContents(label.firstChild);
+      return {
+        role: i.dataset.p3, ground: getComputedStyle(i).backgroundColor, ink: getComputedStyle(i).color,
+        cardGround: getComputedStyle(card).backgroundColor === 'rgba(0, 0, 0, 0)' ? getComputedStyle(document.querySelector('[data-p3="frame"]')).backgroundColor : getComputedStyle(card).backgroundColor,
+        cardInk: getComputedStyle(card).color, gap: Math.round(r.top - words.getBoundingClientRect().bottom), x: Math.round(r.left), w: Math.round(r.width),
+      };
+    }));
+    const fonts = fields.filter((f) => f.role.startsWith('review-font-'));
+    ok(fonts.length === 3 && fields.some((f) => f.role === 'review-enter-color'), `${where}: #5484 the three font fields and a color field are read (${fields.map((f) => f.role).join(', ')})`);
+    ok(fields.every((f) => f.ground === f.cardGround && f.ink === f.cardInk), `${where}: #5484 each review field is Prism3's, on its card's ground in its ink (${JSON.stringify(fields.map((f) => [f.role, f.ground, f.cardGround, f.ink, f.cardInk]))})`);
+    ok(fields.every((f) => f.gap >= 2), `${where}: #5484 each review field sits under its label, not touching it (${JSON.stringify(fields.map((f) => [f.role, f.gap]))})`);
+    ok(new Set(fonts.map((f) => `${f.x} ${f.w}`)).size === 1, `${where}: #5484 the three font fields line up, one left edge and one width (${JSON.stringify(fonts.map((f) => [f.role, f.x, f.w]))})`);
+    step = 'export';
+    await hooks.click(page.locator('[data-p3="rail-export"]'));
+    await hooks.need(page, '[data-p3="export-page"]');
+    for (const i of [1, 2]) {
+      const tab = page.locator('[data-p3="export-artifact"]').nth(i);
+      await hooks.click(tab);
+      await page.waitForFunction((n) => document.querySelectorAll('[data-p3="export-artifact"]')[n]?.getAttribute('aria-selected') === 'true', i, WAIT);
+      const at = await page.evaluate(() => {
+        const dlg = document.querySelector('[data-p3="export-page"]'), foot = dlg.querySelector('.p3-bardlg-foot');
+        return { tab: dlg.querySelector('[data-p3="export-artifact"][aria-selected="true"]').textContent, foot: Math.round(foot.getBoundingClientRect().bottom), page: Math.round(dlg.getBoundingClientRect().bottom), win: window.innerHeight };
+      });
+      ok(Math.abs(at.foot - at.page) <= 1 && at.win - at.foot <= 1, `${where}: #5484 on ${at.tab}, Export's Download bar is at the foot of the window (${JSON.stringify(at)})`);
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #5484 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5484
 
 if (runs('4186')) {
 console.log(`\n#4186 — the Preview at 380 and 1280: no specimen past its ground, no word broken mid-letter, the tables in their boxes\n${'='.repeat(78)}`);
@@ -33091,6 +33214,9 @@ console.log(`\n#5262 — Clean up's result line says why a refused check or Remo
 // EXPECTED is typed here: the plugin's lines as `PRUNE_COPY` words them (owner-approved 2026-12-11), and the tab's own
 // line for a check that ran and found nothing. ACTUAL is the result line's text, read by its hook.
 // MUTATION: `cleanBody` drawing `cleanNone` without reading `ok` (shell/update-file.ts) → the three refusal arms, by name.
+const KEPT_5262 = 'Kept the text style body/2xl — 4 layers still use it (Title, Lead, Note…).';
+const NO_ROWS_5262 = { styles: [], variables: [], modes: [], collections: [], furniture: [] };
+const keptIn5262 = (page) => page.evaluate(() => [...document.querySelectorAll('[data-p3="clean-kept"]')].map((n) => n.textContent));
 const CASES_5262 = [
   ['no brand', { ok: false, applied: false, count: 0, summary: 'Nothing removed — this file holds no Prism3 brand to check against. Run Update file with Theme ticked first.' },
     'Nothing removed — this file holds no Prism3 brand to check against. Run Update file with Theme ticked first.'],
@@ -33100,6 +33226,9 @@ const CASES_5262 = [
     'Nothing removed — the file changed after the check. Check again.'],
   // The control: a check that ran and found nothing keeps the tab's own line, whatever the plugin's summary says.
   ['nothing stale (the control)', { ok: true, applied: false, count: 0, summary: 'No stale items.' }, 'Nothing stale in this file.'],
+  // #6010: nothing to remove, and a style that stays because layers use it: the tab names it, and never says "Nothing stale".
+  // MUTATION: `pruneVerdict` without `kept` (state/host-session.ts) → `#6010 only a kept style`, by name.
+  ['#6010 only a kept style', { ok: true, applied: false, count: 0, summary: 'Nothing to remove.', groups: { ...NO_ROWS_5262, kept: [KEPT_5262] } }, 'Nothing to remove.', [KEPT_5262]],
 ];
 for (const theme of ['light', 'dark']) {
   const where = `5262 figma ${theme} 1280`;
@@ -33107,12 +33236,20 @@ for (const theme of ['light', 'dark']) {
   try {
     await updatesOpen(page);
     await hooks.click(page.locator('[data-p3="update-tab-clean"]'));
-    for (const [name, msg, want] of CASES_5262) {
+    for (const [name, msg, want, kept = []] of CASES_5262) {
       await postMsg(page, { type: 'prune-result', ...msg });
       const got = await page.waitForFunction((w) => { const t = document.querySelector('[data-p3="clean-prune-result"]')?.textContent; return t === w ? t : false; }, want, { timeout: 5000 })
         .then((h) => h.jsonValue()).catch(() => page.evaluate(() => document.querySelector('[data-p3="clean-prune-result"]')?.textContent ?? null));
       ok(got === want, `${where}: #5262 ${name}: the Clean up tab's result line reads "${want}" (read ${JSON.stringify(got)})`);
+      const lines = await keptIn5262(page);
+      ok(canon(lines) === canon(kept), `${where}: ${name}: what stays is named under it (${JSON.stringify(lines)})`);
     }
+    // #6010: beside rows to remove, the kept style is a line under them, never a row. MUTATION: the `clean-kept` lines dropped from `cleanBody` → this arm.
+    await postMsg(page, { type: 'prune-result', ok: true, applied: false, count: 1, summary: 's', previewHash: 'h', groups: { ...NO_ROWS_5262, styles: [{ kind: 'text', names: ['body/3xl'], renamed: [] }], kept: [KEPT_5262] } });
+    await hooks.need(page, '[data-p3="clean-row-styles"]');
+    const rows6010 = await page.evaluate(() => [...document.querySelectorAll('[data-p3="clean-row-styles"]')].map((n) => n.dataset.id ?? n.textContent));
+    const beside = await keptIn5262(page);
+    ok(rows6010.length === 1 && canon(beside) === canon([KEPT_5262]), `${where}: #6010 beside rows: one row to remove, and the kept style named under it (${JSON.stringify(rows6010)}, ${JSON.stringify(beside)})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped — ${stopped(e)}`);

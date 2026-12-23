@@ -37,6 +37,8 @@ export const START_COPY = {
   fromColor: 'Start from a color',
   examples: 'Explore an example',
   examplesHint: 'Opens in a new project. This file is not changed.',
+  // #5979, DRAFT: in the add mode, under the ways in that open a new project rather than add a brand.
+  replacesHint: 'Opens in a new project, in place of the open brand.',
   importMd: 'Import a design.md',
   // #5345 step 2, the add mode (the owner's DRAFT list, comment 7795302498, A2): the title and the line under it.
   addTitle: 'Add a brand to this file',
@@ -197,12 +199,15 @@ export const reviewOfReport = (report: unknown, fileName: string | null = null):
     const r = report as FileFactsReport;
     if (!r || typeof r !== 'object') throw new Error('it holds no JSON object');
     requireFactsFormat(r.format);
-    const lacks = PARTS.filter((p) => { const v = partOf(r, p); return p === 'coverage' || p === 'bindingSummary' ? !v || typeof v !== 'object' : !Array.isArray(v); });
+    const lacks: string[] = PARTS.filter((p) => { const v = partOf(r, p); return p === 'coverage' || p === 'bindingSummary' ? !v || typeof v !== 'object' : !Array.isArray(v); });
+    // A `coverage` that is there and holds no counts would read "undefined layers".
+    if (!lacks.includes('coverage')) for (const n of ['layers', 'pages'] as const) if (typeof r.coverage[n] !== 'number') lacks.push(`coverage.${n}`);
     if (lacks.length) throw new Error(START_COPY.lacks(lacks));
     // The seed and every reading the screen draws, taken here once: a row in the wrong form is refused now, not by a blank
     // page later.
     try {
       const review = reviewFromSeed(seedFromFacts(r, draftId(fileName)));
+      if (!Number.isFinite(boundShare(r))) throw new Error();
       coverageLine(r); scopeOfReport(r); overviewOf(r); fileFonts(r); candidatesOf(r, review);
       return { report: r, review };
     } catch { throw new Error(START_COPY.misshapen); }

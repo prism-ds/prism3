@@ -49,10 +49,11 @@ export type StartLend = {
   /** Make the confirmed draft the working brand (and open Theme). */
   readonly use: (input: BrandInput) => void;
   readonly download: (name: string, text: string, mime: string) => void;
-  /** #5345: the guard's words when loading `choice` would discard edits, or null to load at once. */
-  readonly guardFor: (choice: StartChoice) => GuardText | null;
-  /** #5345: load the choice as the working brand, a new project. */
-  readonly load: (choice: StartChoice) => void;
+  /** #5345: the guard's words when loading `choice` would replace somebody's work, or null to load at once. `adding`: on
+   *  "Add a brand to this file", where any replacement asks (#5979). */
+  readonly guardFor: (choice: StartChoice, adding: boolean) => GuardText | null;
+  /** #5345: load the choice as the working brand, a new project. `adding` as in `guardFor`, so Undo load is kept with it. */
+  readonly load: (choice: StartChoice, adding: boolean) => void;
   /** #5345 step 3: the file's working brand, which an add puts the new brand's modes into. */
   readonly current: () => BrandInput;
   /** #5345 step 3: put a brand in as the working brand, an edit of the file (the add's result). */
@@ -73,12 +74,13 @@ type StartState =
 
 // The review lives for the session, across area changes: leaving Start and coming back keeps it.
 let state: StartState = { phase: 'pick' };
-/** #5345 step 2: Start opened by the top bar's "Add a brand…", the add mode. It lasts while Start is open. Step 3 ends an add in
- *  the file (`addBrandAsModes`); until then every source still loads as a new project, through the overwrite confirm. */
+/** #5345 step 2: Start opened by the top bar's "Add a brand…", the add mode. It lasts while Start is open. A scan and a
+ *  design.md end in the file (`addBrandAsModes`); a color, a blank and an example open a new project (Q5345.10), and here
+ *  they always ask first (#5979). */
 let adding = false;
 const listeners = new Set<() => void>();
 /** A choice waiting on the overwrite confirm (#5345): the guard's words and what Discard loads. */
-let waiting: { readonly choice: StartChoice; readonly back: Back; focused: boolean } | null = null;
+let waiting: { readonly choice: StartChoice; readonly back: Back; readonly run: (adding: boolean) => void; focused: boolean } | null = null;
 /** The control a choice came from, found again after Start redraws (Cancel returns focus to it). */
 type Back = { readonly role: string; readonly example?: string };
 /** Which upload read is current (A14, #2487): bumped by each read and when Start goes away, so a late one loads nothing. */
@@ -90,13 +92,18 @@ const draft = { hex: null as string | null, paste: '', pasteError: '' };
  *  then, and so does leaving the page. */
 let touched = false;
 let askOver: { focused: boolean } | null = null;
-export const reviewTouched = (): boolean => state.phase === 'review' && touched;
-/** Call `f` whenever Start's state moves. */
-export const watchStart = (f: () => void): void => { listeners.add(f); };
+/** What was typed in a review's "Enter a color" and isn't one, by pick: kept through a redraw, with its reason. */
+let wrongColor: Partial<Record<PickKey, string>> = {};
+/** Whether Start holds work a reload would lose: a review's choices, or a pasted brief not yet loaded. */
+export const startHoldsWork = (): boolean => (state.phase === 'review' && touched) || !!draft.paste.trim();
+/** Call `f` whenever that may have moved: on each of Start's changes, and as the paste box is typed in, which redraws
+ *  nothing. */
+export const watchStart = (f: () => void): void => { listeners.add(f); typed = f; };
+let typed = (): void => {};
 const redraw = (): void => { for (const f of listeners) f(); };
 /** The top bar's "Add a brand…" opens Start in its add mode; any other way to Start leaves it. */
 export const setStartAdding = (on: boolean): void => { if (adding !== on) { adding = on; redraw(); } };
-const set = (next: StartState): void => { state = next; for (const f of listeners) f(); };
+const set = (next: StartState): void => { state = next; waiting = null; for (const f of listeners) f(); };
 
 /** File names for what Start saves. DRAFT. The scan's is named for the scanned file (`saveScanName`). */
 export const START_FILES = { draft: 'draft.design.md', sidecar: 'draft.inference.json' } as const;
@@ -111,7 +118,7 @@ export const startHostMessage = (m: { kind: 'scan-progress'; from: 'selection' |
 const review = (raw: unknown, source: 'scan' | 'import', fileName: string | null): void => {
   const r = reviewOfReport(raw, fileName);
   if ('error' in r) set({ phase: 'error', source, message: source === 'scan' ? START_COPY.scanFailed(r.error) : START_COPY.notAReport(r.error) });
-  else { touched = false; askOver = null; set({ phase: 'review', source, fileName, report: r.report, review: r.review, check: null }); }
+  else { touched = false; askOver = null; wrongColor = {}; set({ phase: 'review', source, fileName, report: r.report, review: r.review, check: null }); }
 };
 const edit = (rv: Review): void => { if (state.phase === 'review') { touched = true; askOver = null; set({ ...state, review: rv, check: null, refused: undefined }); } };
 const startOver = (): void => { touched = false; askOver = null; set({ phase: 'pick' }); };
@@ -230,20 +237,20 @@ const row = (cls: `p3-${string}`, kids: (Node | null)[]): HTMLElement => {
 /** The sources (Q-SR1 A, Q-SR2 A), then the ones the start dialog held: a color, an example, a design.md (#5345). */
 const sources = (lend: StartLend): Node[] => [...hostSources(lend), ...choiceSources(lend)];
 
-/** A choice: straight in, or through the overwrite confirm when it would discard edits (G15 A). */
-const pick = (lend: StartLend, choice: StartChoice, back: Back): void => {
-  if (!lend.guardFor(choice)) { load(lend, choice, back); return; }
-  waiting = { choice, back, focused: false };
+/** A choice: straight in, or through the overwrite confirm when it would replace somebody's work (G15 A, #5979). */
+const pick = (lend: StartLend, choice: StartChoice, back: Back, run = (add: boolean): void => load(lend, choice, back, add)): void => {
+  if (!lend.guardFor(choice, adding)) { run(adding); return; }
+  waiting = { choice, back, run, focused: false };
   redraw();
 };
 const backTo = (b: Back): HTMLElement | null =>
   document.querySelector<HTMLElement>(`[data-p3="${b.role}"]${b.example ? `[data-example="${b.example}"]` : ''}`);
 
 /** Load a choice, and drop the text it came from: it is the working brand now (#6061). */
-const load = (lend: StartLend, choice: StartChoice, back: Back): void => {
+const load = (lend: StartLend, choice: StartChoice, back: Back, add: boolean): void => {
   if (back.role === 'start-import') { draft.paste = ''; draft.pasteError = ''; }
   if (back.role === 'start-go') draft.hex = null;
-  lend.load(choice);
+  lend.load(choice, add);
 };
 
 /** A question before something is lost: a load over unsaved edits, drawn above the sources, or Start over in a review
@@ -263,16 +270,23 @@ const guardCard = (guard: GuardText, once: { focused: boolean }, onCancel: () =>
   return box;
 };
 
+/** The waiting choice's confirm, or nothing. The words are worked out again as the card is drawn, never kept from the
+ *  click: an edit made since then changes what a replace would discard, and with nothing left to lose the choice loads
+ *  at once. */
+const waitingCard = (lend: StartLend): HTMLElement | null => {
+  const w = waiting;
+  if (!w) return null;
+  const guard = lend.guardFor(w.choice, adding);
+  if (guard) return guardCard(guard, w, () => { waiting = null; redraw(); backTo(w.back)?.focus(); }, () => { waiting = null; w.run(adding); });
+  waiting = null;
+  queueMicrotask(() => w.run(adding));
+  return null;
+};
+
 const choiceSources = (lend: StartLend): Node[] => {
   const out: Node[] = [];
-  // The words are worked out again as the card is drawn, never kept from the click: an edit made since then changes
-  // what a replace would discard, and with none left the choice loads at once.
-  if (waiting) {
-    const w = waiting;
-    const guard = lend.guardFor(w.choice);
-    if (guard) out.push(guardCard(guard, w, () => { waiting = null; redraw(); backTo(w.back)?.focus(); }, () => { waiting = null; load(lend, w.choice, w.back); }));
-    else { waiting = null; queueMicrotask(() => load(lend, w.choice, w.back)); }
-  }
+  const asked = waitingCard(lend);
+  if (asked) out.push(asked);
   // ── a color (with Start blank) ─────────────────────────────────────────────────────────────────
   const c1 = hook(h('div', 'p3-docs-card'), 'start-source-color');
   c1.append(h('h2', 'p3-review-sectitle', START_COPY.fromColor));
@@ -307,11 +321,12 @@ const choiceSources = (lend: StartLend): Node[] => {
     pick(lend, { input: seedFromColor(v), origin: { kind: 'new' } }, { role: 'start-go' });
   };
   c1.append(row1, err1);
+  if (adding) c1.append(hook(h('p', 'p3-review-hint', START_COPY.replacesHint), 'start-replaces-hint'));
   out.push(c1);
 
   // ── an example: it opens as a new project (Q5345.2 A) ──────────────────────────────────────────
   const c2 = hook(h('div', 'p3-docs-card'), 'start-source-examples');
-  c2.append(h('h2', 'p3-review-sectitle', START_COPY.examples), h('p', 'p3-review-hint', START_COPY.examplesHint));
+  c2.append(h('h2', 'p3-review-sectitle', START_COPY.examples), h('p', 'p3-review-hint', adding ? START_COPY.replacesHint : START_COPY.examplesHint));
   const chips = h('div', 'p3-start-chips');
   for (const name of Object.keys(BRANDS)) {
     const chip = btn('start-example', '');
@@ -352,7 +367,7 @@ const choiceSources = (lend: StartLend): Node[] => {
   imp.classList.add('p3-start-go');
   paste.value = draft.paste;
   imp.disabled = !draft.paste.trim();
-  paste.addEventListener('input', () => { draft.paste = paste.value; imp.disabled = !paste.value.trim(); });
+  paste.addEventListener('input', () => { draft.paste = paste.value; typed(); imp.disabled = !paste.value.trim(); });
   const err3 = hook(h('p', 'p3-start-err'), 'start-import-error');
   err3.setAttribute('role', 'alert');
   err3.textContent = draft.pasteError;
@@ -361,7 +376,7 @@ const choiceSources = (lend: StartLend): Node[] => {
     const r = validatePaste(paste.value);
     if ('error' in r) { showErr(importErrorText(r.error)); return; }
     showErr('');
-    if (adding) { const refused = addIt(lend, r.input); if (refused) showErr(refused); else draft.paste = ''; return; }
+    if (adding) { const refused = addIt(lend, r.input); if (refused) showErr(refused); else { draft.paste = ''; typed(); } return; }
     pick(lend, { input: r.input, origin: { kind: 'import', label: String(r.input.id ?? 'design.md') } }, { role: 'start-import' });
   };
   file.onchange = async () => {
@@ -467,7 +482,8 @@ const reviewScreen = (lend: StartLend, s: Extract<StartState, { phase: 'review' 
   use.onclick = () => {
     const r = pressUse(rv);
     if (r.act === 'use') {
-      if (!adding) { touched = false; lend.use(r.input); return; }
+      // One question at a time: this one takes the place of Start over's.
+      if (!adding) { askOver = null; pick(lend, { input: r.input, origin: { kind: 'import', label: r.input.id } }, { role: 'review-use' }, () => { touched = false; lend.use(r.input); }); return; }
       const refused = addIt(lend, r.input);
       if (refused) set({ ...s, refused }); else touched = false;
     } else if (r.act === 'show') set({ ...s, check: r.check });
@@ -481,8 +497,10 @@ const reviewScreen = (lend: StartLend, s: Extract<StartState, { phase: 'review' 
   const save = s.source === 'scan' && lend.host === 'figma' ? btn('review-save-scan', START_COPY.saveScan) : null;
   if (save) save.onclick = () => lend.download(saveScanName(s.fileName), `${JSON.stringify(s.report, null, 2)}\n`, 'application/json');
   const over = btn('review-over', START_COPY.startOver, 'p3-btn p3-btn-ghost');
-  over.onclick = () => { if (touched) { askOver = { focused: false }; redraw(); } else startOver(); };
-  if (askOver) out.push(guardCard({ title: START_COPY.overTitle, body: START_COPY.overBody, discard: START_COPY.overGo }, askOver,
+  over.onclick = () => { waiting = null; if (touched) { askOver = { focused: false }; redraw(); } else startOver(); };
+  const asked = waitingCard(lend);
+  if (asked) out.push(asked);
+  else if (askOver) out.push(guardCard({ title: START_COPY.overTitle, body: START_COPY.overBody, discard: START_COPY.overGo }, askOver,
     () => { askOver = null; redraw(); backTo({ role: 'review-over' })?.focus(); }, startOver));
   out.push(count, row('p3-review-actions', [all, use, exp, save, over]));
   return out;
@@ -604,7 +622,7 @@ const control = (rv: Review, p: ReviewPick, fonts: readonly string[]): HTMLEleme
     const more = hook(h('details', 'p3-review-more'), 'review-file-colors');
     more.append(h('summary', 'p3-review-whysum', START_COPY.pickFromFile),
       row('p3-review-swatches', rv.fileColors.map((fc) => swatch('review-file-color', fc.hex, `${fc.hex} · ${layersLabel(fc.layers)}`, cur === fc.hex, () => edit(changePick(rv, k, fc.value))))));
-    const enter = hook(h('input', 'p3-review-field'), 'review-enter-color');
+    const enter = hook(h('input', 'p3-text-input p3-value p3-review-field'), 'review-enter-color');
     enter.type = 'text';
     enter.placeholder = '#rrggbb';
     enter.setAttribute('aria-label', `${START_COPY.enterColor}, ${PICK_LABEL[k]}`);
@@ -613,12 +631,17 @@ const control = (rv: Review, p: ReviewPick, fonts: readonly string[]): HTMLEleme
     wrong.setAttribute('role', 'alert');
     onCommitted(enter, (v) => {
       const o = oklchOfHex(v);
-      if (o) { edit(changePick(rv, k, o)); return; }
-      const bad = !!v.trim();   // an emptied field asks for nothing
+      if (o) { delete wrongColor[k]; edit(changePick(rv, k, o)); return; }
+      if (v.trim()) wrongColor[k] = v; else delete wrongColor[k];   // an emptied field asks for nothing
+      if (enter.isConnected) sayWrong(); else redraw();   // the press that took focus may have redrawn first
+    });
+    const sayWrong = (): void => {
+      const bad = wrongColor[k] !== undefined;
       wrong.textContent = bad ? HEX_ERROR : '';
       if (bad) { enter.setAttribute('aria-invalid', 'true'); enter.setAttribute('aria-describedby', wrong.id); }
       else { enter.removeAttribute('aria-invalid'); enter.removeAttribute('aria-describedby'); }
-    });
+    };
+    if (wrongColor[k] !== undefined) { enter.value = wrongColor[k]!; sayWrong(); }
     const label = h('label', 'p3-review-hint', START_COPY.enterColor);
     label.append(' ', enter);
     c.append(more, label, wrong);
@@ -648,7 +671,7 @@ const control = (rv: Review, p: ReviewPick, fonts: readonly string[]): HTMLEleme
     for (const font of fonts) { const o = document.createElement('option'); o.value = font; list.append(o); }
     c.append(list);
     for (const slot of ['display', 'body', 'code'] as const) {
-      const inp = hook(h('input', 'p3-review-field'), `review-font-${slot}`);
+      const inp = hook(h('input', 'p3-text-input p3-value p3-review-field'), `review-font-${slot}`);
       inp.type = 'text';
       inp.value = f[slot] ?? '';
       inp.setAttribute('list', listId);
