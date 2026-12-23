@@ -32835,8 +32835,13 @@ for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [760, 
     step = 'scan';
     // MUTATION: the page's step focus dropped (`shell/remap.ts` `draw`) → the two focus arms, by name.
     await page.locator('[data-p3="remap-scan"]').focus();
-    await page.keyboard.press('Enter');
+    // Held: the repeats land on Stop, which waits for a new press (`stopButton`, `scan-scope.ts`).
+    await page.keyboard.down('Enter');
     await hooks.need(page, '[data-p3="remap-stop"]', WAIT);
+    for (let i = 0; i < 3; i++) await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+    const heldStop = await page.evaluate(() => document.querySelector('[data-p3="remap-stop"]')?.textContent ?? null);
+    ok(heldStop === 'Stop', `${where}: Enter held on Scan starts the scan and doesn't stop it (${heldStop})`);
     const f1 = (await sees()).focus;
     ok(f1 === 'remap-stop', `${where}: Scan pressed from the keyboard hands focus to Stop (${f1})`);
     await page.evaluate(() => { document.querySelector('[data-p3="remap-stop"]').dataset.kept = 'yes'; });

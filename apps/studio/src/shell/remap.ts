@@ -17,7 +17,7 @@ import { REMAP_COPY as C, foundIn, leftOutLine, readingLine, unreadLine, type Fo
 import { SCOPE_COPY, SCOPE_READS, type Scope, type ScopeRead } from '../state/scan-scope';
 import { checkRow, infoTip } from '../ui/lever-kit';
 import { glyph, h, hook, type P3Class } from './dom';
-import { scopeControl, type ScopeLend } from './scan-scope';
+import { scopeControl, stopButton, type ScopeLend } from './scan-scope';
 
 export type RemapLend = {
   /** Whether the open file holds this brand's variables: `null` until the host has said. */
@@ -109,9 +109,7 @@ export const mountRemap = (into: HTMLElement, lend: RemapLend, cl: (() => void)[
     const line = hook(h('p', 'p3-review-sectitle', readingLine(s.asked.scope, s.at)), 'remap-reading');
     line.setAttribute('role', 'status');
     say = (t) => { line.textContent = t; };
-    const stop = btn('remap-stop', SCOPE_COPY.stop);
-    stop.onclick = () => { if (stop.getAttribute('aria-disabled') === 'true') return; stop.setAttribute('aria-disabled', 'true'); stop.textContent = SCOPE_COPY.stopping; lend.stopScan(); };
-    return [box('p3-docs-card', [line, box('p3-docs-cardrow', [h('p', 'p3-review-hint', SCOPE_COPY.unchanged), stop])])];
+    return [box('p3-docs-card', [line, box('p3-docs-cardrow', [h('p', 'p3-review-hint', SCOPE_COPY.unchanged), stopButton('remap-stop', lend.stopScan)])])];
   };
 
   const found = (s: Extract<State, { phase: 'found' }>): Node[] => {
