@@ -133,6 +133,7 @@ above; `lint-skills` fails if a row is missing or disagrees with the manifest. A
 | `buttonBorderWeight` | value | an outline button's edge binds `border-width.thick` instead of `border-width.hairline`; the stroke and its color tokens are the same under both options |
 | `buttonMinWidthMultiplier` | value |  |
 | `componentSizes` | structural | a size turned off builds no member of that component and leaves the brand's component docs; a component that nests a kept size still finds it |
+| `rtlComponents` | value | the listed components also get a right-to-left set in Figma, made from the def and its `mirror` fields; the coded component is the same one for both directions |
 | `baseMd` | value |  |
 | `typography.typeScale` | value |  |
 | `typography.families` | value |  |
