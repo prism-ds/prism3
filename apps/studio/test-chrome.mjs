@@ -12797,6 +12797,9 @@ const FOLLOW_5484 = [
   ['fade', 'exit', 'duration', 'duration.instant', 'toast/exit'], ['move', 'own', 'easing', 'easing-role.emphasized', 'switch/toggle'],
 ];
 const stageNow = (page) => page.evaluate(() => ({ preset: document.querySelector('[data-p3="motion-stage-preset"]')?.dataset.preset ?? null, pattern: document.querySelector('[data-p3="motion-scene"]')?.dataset.pattern ?? null }));
+/** The preview's width class is set by a ResizeObserver, in the frame that first draws the pane, so a read made in between sees
+ *  the wide stage nobody is shown. Wait for the class before measuring a narrow one. */
+const narrowStage = (page) => page.waitForFunction(() => document.querySelector('.p3-preview-stack')?.dataset.fit === 'snug', null, { timeout: 5000 });
 const passes5484 = (page) => page.evaluate(() => window.__passes5484);
 if (runs('4571')) for (const host of ['web', 'figma']) {
   const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
@@ -12875,6 +12878,7 @@ if (runs('4571')) for (const theme of ['light', 'dark']) for (const w of [760, 3
     await openMotion(page);
     if (await page.locator('[data-p3="pane-toggle-preview"]').isVisible()) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
     await hooks.need(page, '[data-p3="motion-scene"]');
+    await narrowStage(page);
     const at = await page.evaluate(() => {
       const r = (q) => document.querySelector(q).getBoundingClientRect(), body = document.querySelector('[data-p3="preview-body"]');
       const b = body.getBoundingClientRect(), row = document.querySelector('[data-p3="motion-transport"]');
@@ -12917,6 +12921,7 @@ if (runs('4571')) for (const theme of ['light', 'dark']) for (const w of [760, 3
     await openMotion(page);
     if (one) await hooks.click(toPreview);
     await hooks.need(page, '[data-p3="motion-stage-play"]');
+    await narrowStage(page);
     const box = () => page.evaluate(() => { const b = document.querySelector('[data-p3="motion-stage-play"]'); return [b.firstChild.textContent, Math.round(b.getBoundingClientRect().width), Math.round(document.querySelector('[data-p3="motion-scene"]').getBoundingClientRect().top)]; });
     const before = await box();
     await hooks.click(page.locator('[data-p3="motion-stage-play"]'));
