@@ -14203,6 +14203,70 @@ arm: {
   ok(floorBad.length === 0 && floorNotes.today > 50 && floorNotes.never > 50,
     `#4204 floor notes: every "Clears today on" and "No contrast promise on" surface measures as stated in the tree, and the role named instead clears it (${floorNotes.today} + ${floorNotes.never} surfaces)${floorBad.length ? ` — ${floorBad.length}: ${floorBad.slice(0, 5).join(' | ')}` : ''}`);
 }
+// #5951, #6004, #6006, #6008 — WHAT THE GUIDES AND SKILLS TELL AN AGENT ABOUT THE CANVAS, A CARD AND A SECOND BRAND (review 13 on
+// #5976). Each expected value is read off something the text doesn't write: the committed Figma variables, the committed
+// mode files, the emitted type styles, the generated command list.
+//   MUTATIONS: put `space/16` back in `agent-protocol.ts` → `#5951 variable names`; take "On the Figma canvas" out of
+//   `finish.md` → `#6004 a card`; add a command to `AGENT_COMMANDS`, or drop the guide's sentence → `#6006 no layers`;
+//   write `data-brand="brandb"` in `code-output.md` → `#6008 second brand`.
+{
+  const REPO = resolve(HERE, '../..'), text = (p: string): string => readFileSync(resolve(REPO, p), 'utf8');
+  const flat = (t: string): string => t.replace(/<!--[\s\S]*?-->/g, '').replace(/\s+/g, ' ');
+
+  // #5951: a spacing variable given as an example is one a file holds. `prism3-rebind` has its own check in `lint-skills`.
+  const held = new Set<string>();
+  for (const b of ['aurora', 'harbor', 'prism3', 'ref-legacy', 'ref-standard']) for (const v of JSON.parse(text(`packages/engine/out/figma/${b}/space.json`)).variables) held.add(v.name);
+  const SAYS_NAMES = ['apps/plugin/src/agent-protocol.ts', 'docs/public/reference/commands.json', 'docs/public/guides/agent-link.md', 'tools/figma-mcp/README.md', 'skills/prism3-build-screens/SKILL.md'];
+  const found = SAYS_NAMES.flatMap((f) => [...text(f).matchAll(/(?<![\w/-])((?:[a-z0-9]+\/)?space\/\d+)\b/g)].map((m) => ({ f, n: m[1] })));
+  const dead = found.filter((x) => !held.has(x.n));
+  ok(dead.length === 0 && ['apps/plugin/src/agent-protocol.ts', 'docs/public/reference/commands.json', 'tools/figma-mcp/README.md'].every((f) => found.some((x) => x.f === f)),
+    `#5951 variable names: every spacing variable given as an example is one an example brand's file holds (${found.length} read, ${held.size} held)${dead.length ? ` — ${dead.map((x) => `${x.f}: ${x.n}`).join('; ')}` : ''}`);
+
+  // #6004: the two skills that say what to do about a card agree on both targets while the catalog has none.
+  const hasCard = componentDefs.some((d) => d.id === 'card');
+  const finish = flat(text('skills/prism3-build-ui/finish.md')), screens = flat(text('skills/prism3-build-screens/SKILL.md'));
+  const cardBad = [
+    ...(/worked ledger: a sign-in form, in code\b/.test(finish) ? [] : ['finish.md does not say its worked ledger is for code']),
+    ...([['finish.md', finish], ['prism3-build-screens', screens]].filter(([, t]) => !/"GAP \/ Card"/.test(t)).map(([f]) => `${f} does not name the canvas frame "GAP / Card"`)),
+    ...(/`space\.200` \|[^|]*\|[^|]*isn't a recipe for a new card/.test(text('skills/prism3-build-ui/map-raw-values.md')) ? [] : ['map-raw-values.md lets its card row read as a recipe']),
+  ];
+  ok(!hasCard && cardBad.length === 0, `#6004 a card: while Prism3 has no Card, the skills say it is left out in code and a "GAP / Card" frame on the canvas, and no example reads as its recipe${hasCard ? ' — the catalog has a card now: rewrite these passages' : cardBad.length ? ` — ${cardBad.join('; ')}` : ''}`);
+
+  // #6006: what each command can add to or take from the page. A command in neither list fails until someone sorts it, so one
+  // that draws a layer in a design can't ship under a sentence that says none does.
+  const OWN_PARTS = ['apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'update-components', 'update-file', 'draw-specs', 'panels-clean', 'set-override'];
+  const NO_LAYERS = ['status', 'readback', 'capture-baseline', 'adopt-members', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'context', 'add-queue', 'updates-off', 'panels-add', 'docs-select', 'style-guide-select',
+    'set-properties', 'swap-instances', 'restyle-text', 'size-usage', 'rename-layers', 'set-layout', 'annotate', 'set-text', 'scan-facts'];
+  const DEV_ONLY = ['run-code'];
+  const cmds: string[] = JSON.parse(text('docs/public/reference/commands.json')).agentLink.commands.map((c: { cmd?: string; name?: string }) => c.cmd ?? c.name);
+  const sorted = new Set([...OWN_PARTS, ...NO_LAYERS, ...DEV_ONLY]);
+  const unsorted = [...cmds.filter((c) => !sorted.has(c)).map((c) => `${c} is not sorted`), ...[...sorted].filter((c) => !cmds.includes(c)).map((c) => `${c} is no longer a command`)];
+  const guide = flat(text('docs/public/guides/agent-link.md')).split('## What an agent can do')[1]?.split('| Request |')[0] ?? '';
+  const silent = [
+    ...(/No command draws a frame, a text layer or a component instance in your design, or deletes one/.test(guide) && /script through Figma's own MCP connection/.test(guide) ? [] : ['the guide, above its command table']),
+    ...(/No agent-link command draws a frame, a text layer or an instance in the design, or deletes one/.test(screens) && /`run-code` is in development builds only/.test(screens) ? [] : ['prism3-build-screens']),
+  ];
+  ok(cmds.length > 20 && unsorted.length === 0 && silent.length === 0, `#6006 no layers: the guide and the screens skill say no command draws or deletes a layer in a design, and what does (${cmds.length} commands sorted)${unsorted.length ? ` — ${unsorted.join('; ')}` : ''}${silent.length ? ` — not said in: ${silent.join(', ')}` : ''}`);
+
+  // #6008: how a page selects the second brand. The brands and their modes are the ones the house brand's emitted tree lists
+  // (#4472), and a file with one brand lists none.
+  const brandsOf = (b: string): { name: string; modes: Record<string, string> }[] => JSON.parse(text(`packages/engine/out/${b}.tokens.json`)).$extensions.prism3.brands ?? [];
+  const house = brandsOf('prism3'), second = house[1]?.modes ?? {};
+  const code = text('skills/prism3-build-ui/code-output.md'), para = flat(code.split('**A second brand in the same file')[1]?.split('\n\n')[0] ?? '');
+  const quoted = (attr: string): string[] => [...para.matchAll(new RegExp(`${attr}="([a-z0-9-]+)"`, 'g'))].map((m) => m[1]);
+  const named = new Set([...para.matchAll(/`([^`]+)`/g)].map((m) => m[1]));
+  const pickBad = [
+    ...quoted('data-brand').filter((n) => !house.some((x) => x.name === n)).map((n) => `"${n}" is no brand`), ...quoted('data-theme').filter((n) => !(n in second)).map((n) => `"${n}" is no color mode`),
+    ...[...house.map((x) => x.name), ...Object.keys(second), ...Object.values(second)].filter((n) => !named.has(n)).map((n) => `\`${n}\` is left out`),
+    ...(quoted('data-brand').includes(house[1]?.name ?? '') ? [] : ['it never sets the second brand']),
+    ...(brandsOf('aurora').length === 0 && /A file with one brand has no `data-brand` rules/.test(para) ? [] : ['it does not say a one-brand file has none']),
+  ];
+  // How each brand's title styles end, as the skill says it and as the brand emits them.
+  const titleEnds = (b: string): string => { const t = JSON.parse(text(`packages/engine/out/${b}.tokens.json`)), sizes = Object.values<any>(t[Object.keys(t).find((k) => !k.startsWith('$'))!].type.title).filter((s) => typeof s === 'object'); return [...new Set(sizes.flatMap((s) => Object.keys(s).filter((k) => !k.startsWith('$'))))].join(','); };
+  const pair = flat(code).match(/Prism3's title styles end in `([a-z-]+)` and Aurora's in `([a-z-]+)`/);
+  if (pair?.[1] !== titleEnds('prism3') || pair?.[2] !== titleEnds('aurora') || pair?.[1] === pair?.[2]) pickBad.push(`it says title styles end in ${pair?.slice(1).join(' and ') ?? 'nothing'}, the brands' end in ${titleEnds('prism3')} and ${titleEnds('aurora')}`);
+  ok(house.length === 2 && Object.keys(second).length === 4 && pickBad.length === 0, `#6008 second brand: prism3-build-ui names each brand, color mode and older-browser name the house brand's tree lists (${house.map((x) => x.name).join(', ')}; ${Object.values(second).join(', ')})${pickBad.length ? ` — ${pickBad.join('; ')}` : ''}`);
+}
 // #6001, #6002, #6003 — THE THREE PLACES TWO SURFACES DISAGREED (review 13 on #5976). Read from the COMMITTED files. Colors
 // are resolved off each brand's `tokens.json` with this block's own math, and the surfaces a tint is held over are typed here,
 // never read from the generator or from `QUIET_STATUS_GROUNDS` (docs/34).
@@ -24067,12 +24131,12 @@ arm: {
 
       // (1) Call 2 A × Q550 e: size [medium, small, large] × type [single, range] × five states = 30 members; Q347: the
       // first member is the code default, medium single at rest. #5441 (owner decision of 2026-12-16): × the header's
-      // four values, both first, for 120. The Thumb: 3 sizes × 5 states = 15.
-      const HEADERS = ['both', 'label', 'value', 'none'];
+      // four values, value first (#5577: the label is hidden by default), for 120. The Thumb: 3 sizes × 5 states = 15.
+      const HEADERS = ['value', 'both', 'label', 'none'];
       const WANT_NAMES = ['single', 'range'].flatMap((t) => HEADERS.flatMap((h) => SIZES.flatMap((z) => STATES5.map((s) => `type=${t}, header=${h}, size=${z}, state=${s}`))));
       const gotNames = sMembers.map(planComponentName);
-      ok(JSON.stringify(gotNames) === JSON.stringify(WANT_NAMES) && gotNames[0] === 'type=single, header=both, size=medium, state=rest',
-        `#2669 call 2 A / Q550 e, #5441 slider: 120 members, type single, range × header both, label, value, none × size medium, small, large × five states, the first type=single, header=both, size=medium, state=rest (${gotNames.length}: ${gotNames.slice(0, 3).join(' | ')} …)`);
+      ok(JSON.stringify(gotNames) === JSON.stringify(WANT_NAMES) && gotNames[0] === 'type=single, header=value, size=medium, state=rest',
+        `#2669 call 2 A / Q550 e, #5441 slider: 120 members, type single, range × header value, both, label, none × size medium, small, large × five states, the first type=single, header=value, size=medium, state=rest (${gotNames.length}: ${gotNames.slice(0, 3).join(' | ')} …)`);
       const WANT_THUMB = SIZES.flatMap((z) => STATES5.map((s) => `size=${z}, state=${s}`));
       ok(JSON.stringify(tMembers.map(planComponentName)) === JSON.stringify(WANT_THUMB),
         `#2669 Q349 / Q550 e Slider.Thumb: 15 members, size medium, small, large × five states (${tMembers.map(planComponentName).slice(0, 3).join(' | ')} …)`);
@@ -38915,9 +38979,9 @@ arm: {
 
   const g = mkFake();
   mcpCallTool('export_theme', { brand: xbrand, outDir: './t2', include: ['tokens'] }, undefined, g.io);
-  // #4144: the tokens family is the DTCG tree under the CLI's name, its base + overlay set, and the old unprefixed
-  // name for one release, and nothing from another family.
-  ok([...g.files.keys()].every((k) => /^\.\/t2\/(x\.tokens|x\.base\.tokens|x\.[a-z-]+\.overlay\.tokens|tokens)\.json$/.test(k)) && g.files.has('./t2/x.tokens.json') && g.files.has('./t2/tokens.json'),
+  // #4144: the tokens family is the DTCG tree under the CLI's name, its base + overlay set, the media overlays (#5790), and the old unprefixed
+  // name for one release, the record of the phone-size files (#5790), and nothing from another family.
+  ok([...g.files.keys()].every((k) => /^\.\/t2\/(x\.tokens|x\.base\.tokens|x\.[a-z-]+\.overlay\.tokens|x\.(reduced-motion|mobile(\.[a-z-]+)?)\.media\.tokens|tokens|\.x\.export-record)\.json$/.test(k)) && g.files.has('./t2/.x.export-record.json') && g.files.has('./t2/x.tokens.json') && g.files.has('./t2/tokens.json'),
     `export_theme: include:[tokens] writes only the DTCG tree and its projections (${[...g.files.keys()].join(', ')})`);
   ok(mcpCallTool('export_theme', { brand: xbrand, outDir: './t3', include: ['nope'] }, undefined, mkFake().io).isError === true,
     'export_theme: an unknown include section errors rather than silently writing nothing');
@@ -46586,6 +46650,12 @@ arm: {
     const ntOff = renamesDangling(pa, nt('check icon'));
     ok(renamesDangling(pa, nt('label')).length === 0 && ntOff.length === 1 && ntOff[0].includes("writes 'check icon', which the set does not declare as TEXT") && renamesDangling(pa, [{ def: 'gone', kind: 'nest-text', nest: 'link', from: 'label', to: 'label', issue: 5094 }]).some((b) => b.includes('projects no set')),
       `#5094 renames lint: a nest-text entry writing a TEXT property on the set passes; one writing a BOOLEAN, or naming no set, is refused (${ntOff.join('; ')})`);
+    // #5577 — a keep entry names a BOOLEAN on the set, or a value its axis has. Mutation: the `keep` branch of
+    // `danglingTargets` reduced to its `continue` → this arm.
+    const keepOk: ComponentRename[] = [{ def: 'chip', kind: 'keep', property: 'check icon', value: true, issue: 5577 }, { def: 'chip', kind: 'keep', axis: 'size', value: 'small', issue: 5577 }];
+    const keepOff = renamesDangling(pa, [{ def: 'chip', kind: 'keep', property: 'label', value: true, issue: 5577 }, { def: 'chip', kind: 'keep', axis: 'size', value: 'huge', issue: 5577 }]);
+    ok(renamesDangling(pa, keepOk).length === 0 && keepOff.length === 2 && keepOff[0].includes("names 'label', which the set does not declare as BOOLEAN") && keepOff[1].includes('keep entry size=huge'),
+      `#5577 renames lint: a keep entry on a BOOLEAN or a projected axis value passes; one on a TEXT, or on a value the axis lacks, is refused (${keepOff.join('; ')})`);
     ok(renameProperty('chip', 'A', [{ def: 'chip', kind: 'property-rename', from: 'A', to: 'B', issue: 1 }, { def: 'chip', kind: 'property-rename', from: 'B', to: 'c', issue: 2 }]) === 'c' && renameProperty('chip', 'label', PL) === null,
       '#2759 renameProperty: a chain resolves to its end, and an unrenamed name to null');
     let threw = false;
@@ -48027,8 +48097,8 @@ arm: {
     // default, and with both off nothing shows under the box.
     'textarea.footer': { prop: 'showMessage', map: { undefined: 'none', false: 'none' }, reason: 'the footer projects showMessage and showCount, both off by default, so nothing shows under the box: none' },
     // #5441 (owner decision, 2026-12-16): the header is the Figma projection of `hideLabel` and `showValue`, the label
-    // shown and the value on by default, so both show above the track.
-    'slider.header': { prop: 'showValue', map: { undefined: 'both', true: 'both' }, reason: 'the header projects hideLabel and showValue, the label shown and the value on by default, so the header draws both' },
+    // hidden (#5577, 2026-12-22) and the value on by default, so the value shows alone above the track.
+    'slider.header': { prop: 'showValue', map: { undefined: 'value', true: 'value' }, reason: 'the header projects hideLabel and showValue, the label hidden (#5577) and the value on by default, so the header draws the value alone' },
     // #5475 (owner decision Q5475.2 A, 2026-12-16): the title axis is the Figma projection of `hideTitle` and
     // `description`, the title shown and no description by default, so the title box draws the title alone.
     'dialog.title': { prop: 'hideTitle', map: { undefined: 'title', false: 'title' }, reason: 'the title axis projects hideTitle and description, the title shown and no description by default, so the title box draws the title alone: title' },
@@ -51519,11 +51589,11 @@ arm: {
 
 // Q-CC5 A and Q-CC7 A (#3554): the field label, nested and hidden alike across the field hosts. Q-CC7: Search, Counter
 // and Slider hide their label through one code prop, `hideLabel`, each default typed here from its decision (Search
-// Q?4 A visible, Counter Q283.9 B hidden, Slider visible); none declares a code `showLabel`, and each Figma `label`
+// and Slider hidden and Select and Code input shown, #5577; Counter hidden, Q283.9 B); none declares a code `showLabel`, and each Figma `label`
 // switch is Figma-only. Q-CC5: Slider nests FieldLabel as the fields do (Q399 A): exposed emphasis and weight, starting
 // primary and regular, following the slider's size and dimming with it. ACTUAL is the def and its projected plan.
 {
-  const HIDE: Record<string, boolean> = { 'search-field': false, counter: true, slider: false };
+  const HIDE: Record<string, boolean> = { 'search-field': true, counter: true, slider: true, select: false, 'code-input': false };
   for (const [id, dflt] of Object.entries(HIDE)) {
     const d = componentDefs.find((x) => x.id === id)!;
     const h = d.props.find((p) => p.name === 'hideLabel');
@@ -51535,6 +51605,16 @@ arm: {
     ok(h?.type === 'boolean' && h.default === dflt && !d.props.some((p) => p.name === 'showLabel') && figmaOk,
       `Q-CC7 ${id}: hides its label through the code prop hideLabel (default ${String(dflt)}), declares no code showLabel, and its Figma label switch is Figma-only (got ${h ? String(h.default) : 'no hideLabel'}, switch ${JSON.stringify(sw)})`);
   }
+  // #5577 (owner decision, 2026-12-22): a field the user types a form entry into always shows its label, so it has no way to
+  // hide it in code or in Figma. And no other def hides one unlisted: the hosts above are every def with a `hideLabel`.
+  const TYPED = ['text-field', 'textarea', 'password-field', 'card-number-field'];
+  const typedBad = TYPED.filter((id) => {
+    const d = componentDefs.find((x) => x.id === id)!;
+    return d.props.some((p) => p.name === 'hideLabel') || Object.values(d.figmaProperties?.booleans ?? {}).some((b) => (b as { part?: string }).part === 'label') || !!d.variants?.header;
+  });
+  const hosts = componentDefs.filter((d) => d.props.some((p) => p.name === 'hideLabel')).map((d) => d.id).sort();
+  ok(typedBad.length === 0 && JSON.stringify(hosts) === JSON.stringify(Object.keys(HIDE).sort()),
+    `#5577 label visibility: Text, Textarea, Password and Card number field always show their label (can hide it: ${typedBad.join(', ') || 'none'}), and hideLabel is on exactly ${Object.keys(HIDE).sort().join(', ')} (got ${hosts.join(', ')})`);
   const sl = componentDefs.find((x) => x.id === 'slider')!;
   const n = (sl.anatomy!.parts.label as { nesting?: { kind?: string; variant?: Record<string, string>; expose?: readonly string[]; follow?: readonly string[] } }).nesting;
   ok(n?.kind === 'nest-exposed' && JSON.stringify(n.variant) === JSON.stringify({ size: 'medium', emphasis: 'primary', weight: 'regular', state: 'rest' })
@@ -51609,13 +51689,13 @@ arm: {
   const props = planSetProperties(sfPlans).map((p: any) => `${p.name}:${p.type}:${p.default ?? p.swapTarget}`);
   // Since #5476 (Q5476.3 A) the label switch, which has no children, follows the two icon groups.
   const WANT_PROPS = ['placeholder:TEXT:Placeholder', 'entered text:TEXT:Entered text', 'leading icon:BOOLEAN:true',
-    '↳ swap leading icon:INSTANCE_SWAP:icon/search', 'trailing icon:BOOLEAN:false', '↳ swap trailing icon:INSTANCE_SWAP:icon/clear', 'label:BOOLEAN:true', 'message:BOOLEAN:false'];
+    '↳ swap leading icon:INSTANCE_SWAP:icon/search', 'trailing icon:BOOLEAN:false', '↳ swap trailing icon:INSTANCE_SWAP:icon/clear', 'label:BOOLEAN:false', 'message:BOOLEAN:false'];
   ok(JSON.stringify(props) === JSON.stringify(WANT_PROPS),
-    `#2888 search-field panel: the label switch on, the search glyph shown, the clear glyph clear and hidden, the message off (#2926) (got ${JSON.stringify(props)})`);
+    `#2888 search-field panel: the label switch off (#5577), the search glyph shown, the clear glyph clear and hidden, the message off (#2926) (got ${JSON.stringify(props)})`);
   const showLabel = sf.figmaProperties?.booleans?.showLabel;
   ok(typeof showLabel === 'object' && showLabel.figmaOnly === true && !sf.props.some((p) => p.name === 'showLabel')
-    && sf.props.find((p) => p.name === 'hideLabel')?.default === false,
-    '#2888 Q?4 A: the Figma `label` switch is Figma-only; the code prop is `hideLabel`, default false (visible)');
+    && sf.props.find((p) => p.name === 'hideLabel')?.default === true,
+    '#2888 #5577: the Figma `label` switch is Figma-only; the code prop is `hideLabel`, default true (hidden, owner decision 2026-12-22)');
 
   // ON EVERY MEMBER (Q?3 A, Q?5 A): the search glyph built visible, the clear glyph built hidden, the label switchable, and
   // nothing in the box but the value row and the clear slot (no submit button, and no ring since #3399).
@@ -57244,6 +57324,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     ...admit('pagination-item', RESERVE, /^A zero-height frame that clips a copy of the number in the emphasis weight/, /^A zero-height frame that clips a copy of the number, so the underline/),
     ...admit('field-label', VISUALLY_HIDDEN, /label that exists in the DOM and is clipped from view/),
     ...admit('search-field', VISUALLY_HIDDEN, /`hideLabel` keeps the <label> in the DOM and clips it from view \(the visually-hidden technique: a 1px clipped box/),
+    ...['select', 'code-input'].flatMap((id) => admit(id, VISUALLY_HIDDEN, /`hideLabel` keeps the <label> in the DOM and clips it from view \(the visually-hidden technique: a 1px clipped box/)),
     ...admit('dialog', VISUALLY_HIDDEN, /^With `hideTitle` the `<h2>` stays in the DOM, visually hidden \(a 1px clipped box/),
     ...admit('dialog', 'the page behind an open dialog stops scrolling; no text is cut', /^scroll lock — the page behind does not scroll while the dialog is open \(`html:has\(dialog\[open\]\) \{ overflow: hidden \}`/),
     ...admit('badge', 'the host of an overlaid badge, which the wrapper keeps from clipping the badge', /so a host with overflow hidden does not clip it/),
@@ -57975,6 +58056,41 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     `#5792 dark shadows (c): an added mode started from dark keeps the tint set on it, in its high contrast too; a recorded brand's tint, or one set on a mode started from light, leaves dark black (own ${night}, its high contrast ${nightHc}, recorded ${recorded}, from light ${fromLight})`);
   const wash = resolveAllModes(brands.find((b) => b.id === 'prism3')!.theme).map((m) => `${m.roles['interactive.neutral.subtle-fill.hover']?.alpha}/${m.roles['interactive.neutral.subtle-fill.pressed']?.alpha}`);
   ok(new Set(wash).size === 1 && wash[0] === '0.5/0.6', `#5792 raised in high contrast dark (d): prism3's gray wash is still opacity 50 and 60 in every mode (got ${[...new Set(wash)].join(', ')})`);
+}
+
+// ---------------------------------------------------------------- #6030 to #6032: the four worst notes, part 1
+// The words a developer or an agent reads, from the projected page and `get_component`, against literals typed here. Each
+// was built from the note alone and driven in Chromium. MUTATION: put an old sentence back, and its own arm fails by name.
+{
+  const byId = (id: string) => componentDefs.find((d) => d.id === id)!;
+  const page = (id: string) => renderMarkdown(byId(id)).replace(/[`\\]/g, ''); // read without code spans and escapes
+  const propText = (id: string, name: string) => ((getComponent(componentDefs, id)?.props as { name: string; description: string }[]) ?? []).find((p) => p.name === name)?.description ?? '';
+  // (a) A pending or inactive button still submits unless its click is canceled. The scope is every def with either prop, held to this list both ways.
+  const BLOCKED: Record<string, string> = Object.fromEntries([
+    ...['button', 'button-destructive', 'button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral',
+      'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral', 'sign-in-button'].map((id) => [id, 'onClick']),
+    ...['toggle-button', 'toggle-icon-button'].map((id) => [id, 'onSelectedChange'])]);
+  const has = componentDefs.filter((d) => d.props.some((p) => p.name === 'isInactive' || (p.name === 'isPending' && d.props.some((q) => q.name === 'onClick')))).map((d) => d.id);
+  // Pagination's item says "does nothing when activated" and is #6036's to reword.
+  const unlisted = has.filter((id) => !BLOCKED[id] && id !== 'pagination-item'), gone = Object.keys(BLOCKED).filter((id) => !has.includes(id));
+  ok(!unlisted.length && !gone.length, `#6030 blocked buttons: every def with an inactive or pending press is held to the cancel rule (unlisted: ${unlisted.join(', ') || 'none'}; gone: ${gone.join(', ') || 'none'})`);
+  const silent = Object.entries(BLOCKED).filter(([id, prop]) => !/aria-disabled, which blocks nothing by itself: cancel the click with event\.preventDefault\(\)/.test(propText(id, prop))).map(([id]) => id);
+  ok(!silent.length, `#6030 blocked buttons: the handler's note says aria-disabled blocks nothing and to cancel the click (missing: ${silent.join(', ') || 'none'})`);
+  // Canceling a click does not stop the handler itself, so the note says that too.
+  const runs = Object.entries(BLOCKED).filter(([id, prop]) => prop === 'onClick' && id !== 'sign-in-button' && !/^Action handler, not called while (isPending or isInactive|disabled or inactive)\./.test(propText(id, prop))).map(([id]) => id);
+  ok(!runs.length, `#6030 blocked buttons: the action is not called while the button is blocked (off: ${runs.join(', ') || 'none'})`);
+  // (b) A custom select that is a plain button loses its value to its label.
+  const select = page('select');
+  ok(/or a <button type="button" role="combobox">/.test(select) && /Never a plain button: its <label for> replaces its text/.test(select) && !/custom button/.test(select),
+    '#6031 Select: the trigger is a native select or a button with role combobox, never a plain button');
+  ok(/<button type="button" role="combobox"> with aria-readonly="true", which takes focus/.test(propText('select', 'readOnly')) && !/non-interactive display/.test(select),
+    '#6031 Select: a read-only select is the combobox button, which takes focus, not a hidden input beside plain text');
+  // (c) A card number is reordered in a right-to-left page unless the input is left to right.
+  ok(/Set dir="ltr" on the input/.test(propText('card-number-field', 'value')), '#6031 Card number: the value note sets dir="ltr" on the input');
+  // (d) A radio group whose first or checked option is disabled keeps its Tab stop.
+  const radioOff = ['radio-group', 'radio-row'].filter((id) => { const p = page(id);
+    return !/Use native radios that share a name and add no tabindex/.test(p) || !/the first one that is not disabled when nothing is checked or the checked option is disabled/.test(p) || /first if none/.test(p); });
+  ok(!radioOff.length, `#6032 radio group: native radios with no tabindex, and a custom radio's Tab stop skips disabled options (off: ${radioOff.join(', ') || 'none'})`);
 }
 
 // WHAT CAN BE A FONT NAME, and what a gradient and a description can put in an export (`font-name.ts`, `theme-gradient.ts`,

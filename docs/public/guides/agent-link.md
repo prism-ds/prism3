@@ -32,6 +32,8 @@ The **History** tab of the Updates drawer starts with the link's full status whi
 
 ## What an agent can do
 
+No command draws a frame, a text layer or a component instance in your design, or deletes one from it. What Prism3 draws and removes is its own, such as component sets, style guides, usage panels and specs. To build a screen, an agent creates the layers with a script through Figma's own MCP connection, then adjusts and checks them with these commands. <!-- src: apps/plugin/src/agent-protocol.ts@"export const AGENT_COMMANDS"#dd40c6fe -->
+
 | Request | What the plugin does |
 |---|---|
 | `status` | Reports the plugin version, the file and page, whether the file has a saved brand and variables, and the link's state. Writes nothing. <!-- src: apps/plugin/src/agent-protocol.ts@"/** Engine version, ".."status: Record<string" --> |
@@ -93,7 +95,7 @@ The panel shows each result an agent's request produced, in History, as if you h
 
 ## Other ways an agent works with Prism3
 
-- Without Figma: the Prism3 engine has its own MCP server, which can generate and check a brand's tokens and write them to disk. It does not touch Figma files. <!-- src: packages/engine/mcp.ts@"*\n *  `validate_brand` does NOT re-inline the 52KB brand schema. Two copies made `tools/list` 91,528".."// this annotation to"#94935659 --> <!-- src: packages/engine/README.md@"- It doesn't write to"#782d7cd2 -->
+- Without Figma: the Prism3 engine has its own MCP server, which can generate and check a brand's tokens and write them to disk. It does not touch Figma files. <!-- src: packages/engine/mcp.ts@"*\n *  `validate_brand` does NOT re-inline the 52KB brand schema. Two copies made `tools/list` 91,528".."// this annotation to"#f3214626 --> <!-- src: packages/engine/README.md@"- It doesn't write to"#782d7cd2 -->
 - With the plugin closed: a set of scripts runs the plugin's own steps through Figma's MCP connection, for test files. This route is for maintainers and is documented in the repository's `tools/figma-mcp` folder. <!-- src: tools/figma-mcp/README.md@"# tools/figma-mcp — ".."\u007c `apps/plugin/src/mcp" -->
 
 See the [feature reference](features.md) for what each route can do.

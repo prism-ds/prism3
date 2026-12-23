@@ -73,7 +73,7 @@ export const cardNumberField: ComponentDef = withMirrors(makeTextField({
 
   props: [
     { name: 'label', type: 'string | node', required: true, description: 'The visible, persistent label (rendered as FieldLabel), usually "Card number". Required. Never the placeholder.' },
-    { name: 'value', type: 'string', required: false, description: 'Controlled value: the digits only, without the spaces the field shows between groups. Pair with onChange.' },
+    { name: 'value', type: 'string', required: false, description: 'Controlled value: the digits only, without the spaces the field shows between groups. Pair with onChange. Set dir="ltr" on the input, or a right-to-left page shows the groups in reverse, and text-align: match-parent (-webkit-match-parent in Chrome) to keep the number at the right.' },
     { name: 'defaultValue', type: 'string', required: false, description: 'Uncontrolled initial value, digits only.' },
     { name: 'onChange', type: 'function', required: false, description: 'Change handler (also onBlur / onFocus). Receives the digits without the group spaces.' },
     { name: 'placeholder', type: 'string', required: false, description: 'A format example only, such as "1234 1234 1234 1234". It vanishes on input and never replaces the label.' },

@@ -2007,10 +2007,10 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "reason": null,
     "members": 120,
     "nests": [
-      "field-label",
       "_slider-thumb",
       "text-field",
-      "field-message"
+      "field-message",
+      "field-label"
     ]
   },
   {

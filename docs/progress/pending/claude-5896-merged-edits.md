@@ -33,6 +33,10 @@ it merges, as before.
 - **How a stopped update left a variant isn't trusted** (`memberLeftAt`): it can already hold the edit, so the record is used.
 - **Overwrite takes only the edits its check listed.** The check keeps how an edited variant looked (`face`). Changed between
   the check and the click, the update is refused as out of date. Changed once the run began, it is kept.
+  How it looked leaves out its measures and most of a nested instance, since an earlier set in the same run redraws those. So
+  under Overwrite, a resize made once the run began isn't told apart.
+- **Links Prism3 added after the record are no edit** (#5984). A merging variant has no plan of its own any more, so its links
+  are read off the plan of the one it merges into.
 - **What still isn't seen** when it's the only change: a new name, a layer moved, text typed inside a
   nested component, the opacity of a color bound to a variable, stroke cap or join, stacking order, ruler guides, scroll
   direction, or letter case. The guide says so.

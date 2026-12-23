@@ -91,12 +91,15 @@ reviewer reads it to tell a faithful build from one that filled gaps, without re
 
 Write **none** under a heading that has nothing, so a short ledger reads as complete rather than cut off.
 
-**A worked ledger: a sign-in form.** The brief asks for a card holding an email field, a password field, a
+**A worked ledger: a sign-in form, in code.** The brief asks for a card holding an email field, a password field, a
 Sign in button and a "Forgot password?" link. The component catalog has no `card`: it appears only in other
 components' `planned` lists. So the card is left out and named, and everything else is built from Prism3's own
 components and tokens.
 
-The report names the card first, as "Say what you can't build" asks: "Not built: the card around the form. Prism3
+On the Figma canvas the card isn't left out: it is a frame you build by hand and name "GAP / Card", and the ledger
+counts it (`prism3-build-screens`, "Compose").
+
+In code, the report names the card first, as "Say what you can't build" asks: "Not built: the card around the form. Prism3
 has no card component yet (it is planned), so I left it out rather than build a substitute from a surface, a border
 and a radius." Then the ledger closes it:
 

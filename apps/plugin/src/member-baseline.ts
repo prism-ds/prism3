@@ -408,7 +408,7 @@ export const overStyle = (n: unknown): string => {
 
 /** Everything a node and its layers read now, in one turn with nothing awaited (#4100): the icon delete compares two of
  *  these, so an edit made while it was reading is seen. It holds fields the record does not (`rotation`, `blendMode`). */
-export const faceOf = (node: unknown, inside?: Set<string>, root = true): string => {
+export const faceOf = (node: unknown, inside?: Set<string>, root = true, only?: (n: LiveNode, k: string) => boolean): string => {
   const n = node as LiveNode;
   // `inside` (#5556): into instances too, each layer by id, so a text typed in one or a nested swap shows. A reference it
   // holds, as `layer|field|property id`, is passed over ONCE and taken out of it, since the build wires one layer of a name.
@@ -425,11 +425,16 @@ export const faceOf = (node: unknown, inside?: Set<string>, root = true): string
     // #5896: and the rest of what a person can add that the record doesn't hold (`attachedTo`).
     'annotations', 'hyperlink', 'exportSettings', 'layoutGrids', 'devStatus', 'isMask', 'locked', 'dashPattern', 'cornerSmoothing', 'explicitVariableModes', 'animationStyles', 'fillStyleId', 'strokeStyleId', 'textTruncation', 'textDecoration',
     ...(inside ? ['id'] : [])];
-  return JSON.stringify([(inside && root ? keys.filter((k) => k !== 'x' && k !== 'y') : keys).map(at), n.type === 'TEXT' ? overStyle(n) : '', kids.map((c) => faceOf(c, inside, false))]);
+  return JSON.stringify([(only ? keys.filter((k) => only(n, k)) : inside && root ? keys.filter((k) => k !== 'x' && k !== 'y') : keys).map(at), n.type === 'TEXT' ? overStyle(n) : '', kids.map((c) => faceOf(c, inside, false, only))]);
 };
 
-/** `faceOf`, short: the check keeps it for a merging variant a person edited (#5896), so an edit made since is told apart. */
-export const faceMark = (node: unknown): string => fnv(faceOf(node));
+/** What a person set on a merging variant and its layers, short: the check keeps it for one they edited (#5896), so an edit
+ *  made since is told apart. Its measures are left out, and all but a few fields of a nested instance: an earlier set in the
+ *  same run resizes and redraws those. */
+export const faceMark = (node: unknown): string => fnv(faceOf(node, undefined, true, SET_BY_HAND));
+const MEASURED = new Set(['x', 'y', 'width', 'height']);
+const ON_NESTED = new Set(['type', 'visible', 'rotation', 'annotations', 'exportSettings', 'devStatus', 'isMask', 'locked', 'explicitVariableModes']);
+const SET_BY_HAND = (n: LiveNode, k: string): boolean => (n.type === 'INSTANCE' ? ON_NESTED.has(k) : !MEASURED.has(k));
 
 // ---- the hash -------------------------------------------------------------------------------------------
 
@@ -926,6 +931,44 @@ export const upgradeRecord = (stored: Baseline, snap: SnapNode): { record: Basel
   record.fv = FIELDS_V;
   if (unproven.size) record.unproven = [...unproven];
   return { record, upgraded };
+};
+
+/**
+ * THE RECORD, WITH THE LINKS PRISM3 ADDED AFTER IT (#5984). Figma can refuse a member's property links for longer than a
+ * build waits (#1664, #1679), and that build then records the member without them. A later build, or an update of the
+ * set's other members, adds each link it finds missing, on members whose record it doesn't write again. So the links read as a hand edit: a
+ * linked layer's hash holds its links, and a text's holds its words only while no property owns them.
+ *
+ * Each path that differs takes the hashes it has now where it is PROVEN that only planned links were added: with one or
+ * more of them left out, the layer reproduces its record. `linksOf` answers which planned links a layer
+ * holds now, and the text a build writes there. Any
+ * other difference at the path (a color, a style, a link the plan doesn't make, a planned link removed) reproduces nothing,
+ * so it stays an edit. Pure; `stored` itself where nothing is proven.
+ */
+export const withLateLinks = (stored: Baseline, now: Baseline, snap: SnapNode, linksOf: (path: string, n: SnapNode) => { held: string[]; text?: string }): Baseline => {
+  let out = stored;
+  for (const [p, n] of nodesByPath(snap)) {
+    if (stored.nodes[p] === undefined || !hashDiffers(stored, now, p)) continue;
+    const { held, text } = linksOf(p, n);
+    const refs = n.componentPropertyReferences as Record<string, string> | undefined;
+    const proven = (gone: readonly string[]): boolean => {
+      const left = Object.fromEntries(Object.entries(refs ?? {}).filter(([f]) => !gone.includes(f)));
+      // Linked, a text reads its property's default, which may have changed since: the build's own words are tried too.
+      return (gone.includes('characters') ? [n.characters, text] : [n.characters]).some((characters) => {
+        const was = baselineOf({ ...n, characters, componentPropertyReferences: left });
+        const at = (k: 'own' | 'tint' | 'inst'): Record<string, string> => (was[k]?.['.'] === undefined ? {} : { [p]: was[k]!['.'] });
+        // The whole hash as well: which fields an instance lists as overridden can move when a link takes one over.
+        return was.nodes['.'] === stored.nodes[p] || !hashDiffers(stored, { v: was.v, nodes: { [p]: was.nodes['.'] }, own: at('own'), tint: at('tint'), inst: at('inst') }, p);
+      });
+    };
+    // Every non-empty choice of the planned links it holds: three fields at most can be linked.
+    if (!Array.from({ length: 2 ** held.length - 1 }, (_, i) => held.filter((_f, j) => ((i + 1) >> j) & 1)).some(proven)) continue;
+    const next = { ...out } as Record<string, unknown>;
+    for (const k of ['nodes', 'own', 'tint', 'inst', ...(stored.fv === now.fv ? ['fields' as const] : [])] as const)
+      if (now[k]?.[p] !== undefined) next[k] = { ...(out[k] ?? {}), [p]: now[k]![p] };
+    out = next as Baseline;
+  }
+  return out;
 };
 
 /** Store a member's record upgraded (#5389), on a write path only. Returns the paths upgraded; none, nothing is written. */

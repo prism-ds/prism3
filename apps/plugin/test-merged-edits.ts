@@ -18,6 +18,8 @@
  *   · `unlikeTwin` always empty → `accepted earlier/kept`;
  *   · how a stopped update left it read, not its record → `stopped earlier/kept`;
  *   · `face` not compared → `overwrite/edited since`; left out of the preview hash → `overwrite/noted since`;
+ *   · the record read without the links Prism3 added since (`linkedLate`), at the check or before the write → `late links/merged`;
+ *   · its measures and nested parts left in `faceMark` → `overwrite/redrawn since`;
  *   · `faceOf` without the fields `attachedTo` reads → `during/attached`;
  *   · the `UPDATING_KEY` branch dropped (`editsOn` alone) → `part-way/kept`;
  *   · the read before the write dropped (the check's `own` trusted) → `late/kept`;
@@ -218,6 +220,15 @@ console.log('the other choices');
   ok(check?.sets?.[0]?.handEdited === 1 && here(small) && lines.some((l) => l.includes(String(small.name))), `overwrite/edited since: one listed as edited, then edited again once the run began, is kept with Overwrite (${small.name})`);
 }
 {
+  // An earlier set in the same run redraws what this one nests, so the variant is another width and its nested part another size.
+  const { member } = await fresh();
+  const small = member(SMALL); red(small);
+  const nested = below(small).filter((n) => n.type === 'INSTANCE') as any[];
+  onSave = () => { small.resize(small.width + 7, small.height); for (const i of nested) { i.name = 'size=medium'; i.fills = []; } };
+  await run('overwrite');
+  ok(nested.length > 0 && small.removed === true, `overwrite/redrawn since: what an earlier set of the run redraws in it is no edit, and it merges (${nested.length} nested)`);
+}
+{
   const { member } = await fresh();
   const small = member(SMALL); small.annotations = [{ label: 'Ask' }];
   const check = await send({ type: 'update-check-request', defs: ['nav-item'] }, ['update-check']);
@@ -305,6 +316,24 @@ for (const [row, stamp] of [['accepted', null], ['adopted', '0.1.0|adopted|1']] 
   }
   ok(!accepted.length, `accepted earlier/kept: each of 4 edits accepted with no mark left is seen beside the variant it merges into, and kept (lost: ${accepted.join(', ') || 'none'})`);
   ok(!stopped.length, `stopped earlier/kept: each of 5 on a variant an update stopped on is kept (lost: ${stopped.join(', ') || 'none'})`);
+}
+{
+  // Property links Prism3 added after the record was written (#5984): no edit, and one beside them still counts.
+  const merged: boolean[] = [];
+  let links = 0;
+  for (const edited of [false, true]) {
+    const { member } = await fresh();
+    const small = member(SMALL);
+    const linked = below(small).filter((n) => Object.keys((n as any).componentPropertyReferences ?? {}).length) as any[], refs = linked.map((n) => n.componentPropertyReferences);
+    links = linked.length;
+    linked.forEach((n) => { n.componentPropertyReferences = null; });
+    await writeBaseline(small);
+    linked.forEach((n, i) => { n.componentPropertyReferences = refs[i]; });
+    if (edited) red(small);
+    await run('keep');
+    merged.push(small.removed === true);
+  }
+  ok(links > 0 && merged.join() === 'true,false', `late links/merged: links its record misses are no edit, and it merges; with a red fill it is kept (${links} linked; ${merged.join(', ')})`);
 }
 {
   // A prototype link, over a record from before links were recorded.
