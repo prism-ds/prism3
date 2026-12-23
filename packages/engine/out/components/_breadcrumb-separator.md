@@ -49,7 +49,7 @@ Part of a Breadcrumb.Item. Choose chevron or slash once, on Breadcrumbs; every s
 - **Focus:** None. The mark takes no focus.
 - **Screen readers:** none: decorative, drawn by CSS and never in the accessibility tree
 
-  None. The mark is CSS generated content, never announced.
+  None. The mark is CSS generated content with empty alternative text (content: "/" / ""), so it is never announced.
 
 ### WCAG
 

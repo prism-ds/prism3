@@ -906,9 +906,11 @@ export const CONTRACT_VERSION = '19.0.0';
  * 8.1.0 (the contract, MINOR): Select and Code input gain `hideLabel`, off by default (#5577, owner decision of
  *   2026-12-22). Search field's and Slider's `hideLabel` default moves from false to true (a PATCH on its own), so their
  *   labels are hidden by default, and Slider's `header` axis leads with `value`. No name moves.
- * 8.2.0 (the contract, MINOR): `description` added to Checkbox.Group and Radio.Group (#5843, owner decision of
+ * 8.2.0 (the contract, MINOR): Provider logo's `name` gains four white social marks, `social/<provider>-white` for
+ *   discord, github, pinterest and twitch (#6030, owner decision of 2026-12-23). No name moves.
+ * 8.3.0 (the contract, MINOR): `description` added to Checkbox.Group and Radio.Group (#5843, owner decision of
  *   2026-12-22): optional text under the group's label. FieldLabel gains nothing, and no name moves.
- * 8.3.0 (the contract, MINOR): Wallet button gains `fullWidth`, a boolean, false by default (#4556, owner decision B of
+ * 8.4.0 (the contract, MINOR): Wallet button gains `fullWidth`, a boolean, false by default (#4556, owner decision B of
  *   2026-12-22), as Sign-in button has. The button hugs without it, where it used to fill its column. Nothing is renamed
  *   or removed.
  * 9.0.0 (the contract, MAJOR): two names take the dotted form other child components use (#4525, owner decision A

@@ -352,8 +352,11 @@ export const icon: ComponentDef = {
     do: [
       'Leave label empty when the icon sits beside its own text — decorative is the default and usually the correct answer',
       'Give a meaningful standalone icon a label, which supplies both role="img" and the name',
-      'Pick one of the four sizes, so the glyph lands on the pixel grid',
+      'Pick one of the five sizes, so the glyph lands on the pixel grid',
       'Let tone inherit unless an inherited color would make the glyph illegible',
+    ],
+    implementation: [
+      'Set `forced-color-adjust: auto` on the `<svg>`, so a glyph with its own tone takes the reader\'s text color in a contrast theme instead of disappearing into the page',
     ],
     dont: [
       'Make the icon the interactive element — an icon-only control is a Button, and the name and the hit target (at least 24×24; 44×44 on touch) live on the control',

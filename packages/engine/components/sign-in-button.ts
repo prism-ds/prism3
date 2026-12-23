@@ -373,6 +373,9 @@ export const makeSignInButton = (markNames: readonly string[]): ComponentDef => 
         'Pick dark styles on light grounds and light styles on dark grounds',
         'Use the same wording for every provider in a stack',
       ],
+      implementation: [
+        'Keep the button inactive until the provider\'s script has loaded. Before that, a press does nothing',
+      ],
       dont: [
         'Recolor a sign-in button, or set its label in another typeface where the provider fixes one',
         'Write your own wording, or show the provider\'s glyph without its words',
