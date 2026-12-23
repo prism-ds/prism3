@@ -108,13 +108,13 @@ Labels are short, start with a verb for an action, and use sentence case. A desc
 | `type` | enum: 'action' \| 'checkbox' \| 'radio' \| 'submenu' | `action` | no | action runs something; checkbox turns an option on or off; radio picks one option of a group; submenu opens a further menu. |
 | `intent` | enum: 'default' \| 'destructive' | `default` | no | destructive for an action that deletes or cannot be undone. Actions only. |
 | `checked` | boolean | `false` | no | Whether a checkbox or radio item is on. Checkbox and radio items only. |
-| `disabled` | boolean | `false` | no | Dims the item and stops it acting. It stays in the keyboard order, so a person can still find it. |
+| `disabled` | boolean | `false` | no | Dims the item and stops it acting: cancel the click with event.preventDefault(), so an href does not open, and do not call onSelect. It stays in the keyboard order, so a person can still find it. |
 | `leadingIcon` | slot | — | no | An icon before the label. Decorative: the label carries the meaning. |
 | `description` | string | — | no | A short second line under the label that says more about the action. |
 | `shortcut` | string | — | no | A keyboard shortcut shown at the end, as a hint. The app owns the binding itself. |
 | `href` | string | — | no | For an action that goes to a page: the address it opens. |
 | `textValue` | string | — | no | The text typing a letter matches, when the label is not plain text. Defaults to the label. |
-| `onSelect` | function | — | no | Called when the item is chosen: a press, Enter or Space. |
+| `onSelect` | function | — | no | Called when the item is chosen: a press, Enter or Space. Not called while disabled. |
 | `closeOnSelect` | boolean | — | no | Whether choosing the item closes the menu. True for an action; checkbox and radio items keep the menu open. |
 
 ## Specs

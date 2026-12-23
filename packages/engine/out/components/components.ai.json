@@ -14724,7 +14724,7 @@
           "2.5.8 Target Size (Minimum) (the field, and the clear button: a hit area of at least 24×24 px around its glyph)",
           "2.4.13 Focus Appearance (intent)"
         ],
-        "keyboard": "Tab reaches the input, then the clear button while the field holds a value. Enter submits the host's form. Escape empties the field. Enter or Space on the clear button empties the field and returns focus to the input.",
+        "keyboard": "Tab reaches the input, then the clear button while the field holds a value. Enter submits the host's form. Escape empties the field, unless it is read-only. Enter or Space on the clear button empties the field and returns focus to the input.",
         "focus": "The input takes TextField's 2px focus edge, in place of its border. The clear button takes its own focus ring, and pressing it moves focus back to the input.",
         "aria": "The host wires the label, aria-describedby and aria-invalid as TextField does. A hidden label stays in the DOM, visually hidden, never display: none. The clear button carries aria-label=\"Clear search\" and aria-controls naming the input; the cleared state is announced once through the app's shared polite live region: \"Search cleared\". While results load, aria-busy."
       },
@@ -17937,7 +17937,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Dims the item and stops it acting. It stays in the keyboard order, so a person can still find it."
+          "description": "Dims the item and stops it acting: cancel the click with event.preventDefault(), so an href does not open, and do not call onSelect. It stays in the keyboard order, so a person can still find it."
         },
         {
           "name": "leadingIcon",
@@ -17973,7 +17973,7 @@
           "name": "onSelect",
           "type": "function",
           "required": false,
-          "description": "Called when the item is chosen: a press, Enter or Space."
+          "description": "Called when the item is chosen: a press, Enter or Space. Not called while disabled."
         },
         {
           "name": "closeOnSelect",
@@ -18811,7 +18811,7 @@
         ],
         "keyboard": "Tab to the control shows the tooltip at once. Escape hides it, closes nothing else and leaves focus on the control. Moving focus away hides it. The tooltip itself is never in the focus order.",
         "focus": "Focus stays on the control. The tooltip never takes focus and holds nothing focusable.",
-        "aria": "role=\"tooltip\" on the tooltip. aria-describedby on the control by default, or aria-labelledby on an icon-only control, which then carries no aria-label. The tooltip stays in the page while hidden, so the reference always resolves. On an unavailable control use aria-disabled=\"true\", never the native disabled attribute. The text is translatable; start and end swap sides in right-to-left text."
+        "aria": "role=\"tooltip\" on the tooltip. aria-describedby on the control by default, or aria-labelledby on an icon-only control, which then carries no aria-label. The tooltip stays in the page while hidden, so the reference always resolves. On an unavailable control use aria-disabled=\"true\", never the native disabled attribute. It blocks nothing by itself: cancel the click with event.preventDefault() and don't run the action. The text is translatable; start and end swap sides in right-to-left text."
       },
       "content": {
         "labelPattern": "A few words in sentence case, with no period: \"Add to favorites\", \"Copy link\". On an icon-only control, name the action as a verb, never the icon's shape (\"Close\", not \"X\")."

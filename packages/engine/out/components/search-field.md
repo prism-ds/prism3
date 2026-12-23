@@ -59,7 +59,7 @@ Use for a query that finds or filters: a site search, a search within a section,
 
 ## Accessibility
 
-- **Keyboard:** Tab reaches the input, then the clear button while the field holds a value. Enter submits the host's form. Escape empties the field. Enter or Space on the clear button empties the field and returns focus to the input.
+- **Keyboard:** Tab reaches the input, then the clear button while the field holds a value. Enter submits the host's form. Escape empties the field, unless it is read-only. Enter or Space on the clear button empties the field and returns focus to the input.
 - **Focus:** The input takes TextField's 2px focus edge, in place of its border. The clear button takes its own focus ring, and pressing it moves focus back to the input.
 - **Screen readers:** searchbox (native `<input type="search">`), plus a native `<button type="button">` to clear it
 
