@@ -58190,6 +58190,40 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(/surfaces\.dark\.floorStep: 950 is not a step a dark page ground sits on/.test(refused), `#5792 dark page (e): beside a page the brand declared, a floor off it is still refused by name (${refused.slice(0, 100) || 'accepted'})`);
 }
 
+// ── #6026 — A MODE'S DESCRIPTION SAYS THE MODE'S OWN VALUE ───────────────────────────────────────────────────
+// A second brand's modes carried the right radius, height and duration beside the file's own numbers ("8px" beside 0px).
+// The oracle is the shipped token CSS as TEXT: on each line that names a px or ms after its dash, the number in the
+// comment is the number the value aliases or states. Nothing is read from the engine's records. The two brands differ in
+// every setting that moves a described dimension, and wireframe is on, which zeroes every radius.
+// MUTATIONS: drop `description` from `gridStepOverride`'s return → (a) fails on radius, size and control; from
+// `durSemantic`'s mode entry → (a) fails on motion; from `typographyLeaf`'s → (b) fails.
+{
+  const { buildBrandCss } = await import('./brand-css');
+  const file = { id: 'file6026', primary: { l: 0.52, c: 0.19, h: 262 }, neutral: { hue: 262, chroma: 0.008 }, radiusScale: 2, density: 'spacious', modes: ['light', 'dark', 'hc-light', 'hc-dark', 'wireframe'] };
+  const second = { id: 'second6026', primary: { l: 0.6, c: 0.2, h: 30 }, neutral: { hue: 30, chroma: 0.008 }, radiusScale: 0, density: 'compact', motionPersonality: { tempo: 'relaxed', easingRoles: { enter: 'expressive' } },
+    typography: { families: { display: 'Georgia' }, italicDefault: ['display'] } };
+  const css = buildBrandCss(buildTree(brandTheme(addBrandAsModes(file as unknown as BrandInput, second as unknown as BrandInput).input)).tree);
+  const LINE = /^\s*--prism-([\w-]+): (?:var\(--prism-(?:core-dimension|motion-duration-ms)-(\d+)\)|(\d+(?:\.\d+)?)(?:px|ms)); \/\*\* .*? — (?:interactive target-size floor .*? = )?(\d+(?:\.\d+)?)(?:px|ms)/;
+  const off: string[] = [], differ = new Map<string, Set<string>>();
+  let lines = 0;
+  for (const l of css.split('\n')) {
+    const m = LINE.exec(l);
+    if (!m) continue;
+    lines++;
+    const value = m[2] ?? m[3]!;
+    (differ.get(m[1]!) ?? differ.set(m[1]!, new Set()).get(m[1]!)!).add(value);
+    if (value !== m[4]) off.push(`${m[1]} is ${value}, says ${m[4]}`);
+  }
+  // Each family the issue names, and its siblings, has to be on the page with two values, or this reads nothing.
+  const moved = ['radius-md', 'size-md-height', 'size-md-min-height', 'control-size-md-height', 'control-size-md-track', 'motion-duration-normal', 'motion-stagger'].filter((k) => (differ.get(k)?.size ?? 0) >= 2);
+  ok(lines >= 1000 && moved.length === 7 && off.length === 0, `#6026 (a): in a two-brand file every described px and ms is its own mode's, across ${lines} lines (7 families differ by mode, found ${moved.length}; wrong ${off.length}: ${off.slice(0, 4).join('; ') || 'none'})`);
+  // The mode's own block, found by its whole opening line: a `data-brand` block's selector names the mode too, and carries no notes.
+  const block = css.slice(css.indexOf('\n[data-theme="second6026-light"] {')).split('\n');
+  const title = block.find((l) => /--prism-type-display-lg-[a-z]+:/.test(l)) ?? '', density = block.find((l) => /--prism-size-md-height/.test(l)) ?? '', ease = block.find((l) => /--prism-motion-easing-role-enter:/.test(l)) ?? '';
+  ok(/ Georgia,.*, italic,/.test(title) && /density: compact/.test(density) && /→ expressive/.test(ease),
+    `#6026 (b): the second brand's display style names its own face and slant, its height its own density and its enter role its own curve (got ${[title, density, ease].map((l) => l.replace(/^.*\/\*\* /, '').slice(0, 70)).join(' | ')})`);
+}
+
 // ── #5792 — RAISED THINGS IN DARK (owner Q5792.6 B and F, 2026-12-22) ─────────────────────────────────────────────────────
 // Steps, bars and alphas are literals typed here from the decision; ratios are measured from the emitted hexes.
 //   (a) High contrast dark: page and card pure black, the raised panel neutral 850. MUTATION: `cfg.raised` dropped from
