@@ -15,22 +15,22 @@ import { TILE_VARS, C, D, T, E, M } from './tokens.mjs';
 // different step in the dark overlay. Each entry is [variable, light path, dark path, kind, what].
 export const V6_VARS = [
   // IA-2. Neutral 025 has no semantic role in light, so the light side reads the ramp step directly. It
-  // is noted as a possible engine role, not filed. Dark has no step between 950 and 900, so the same
-  // "a little off the page" position is background.secondary (neutral 900).
+  // is noted as a possible engine role, not filed. Dark has no step between 900 (its page since #5792) and 850, so the
+  // same "a little off the page" position is background.secondary (neutral 850).
   ['levers-bg', 'core.palette.neutral.025', 'color.background.secondary', C, 'levers panel (IA-2)'],
-  // The top bar: light background.secondary (neutral 050); dark background.tertiary (neutral 850),
+  // The top bar: light background.secondary (neutral 050); dark background.tertiary (neutral 800),
   // one more step up the dark ladder, so the three surfaces keep their order in both themes. Secondary
-  // text is 4.17:1 on neutral 850, so nothing on the bar is set in text-2: the bar carries primary text,
+  // text was 4.17:1 on the dark bar when this was decided (5.79:1 since #5792), so nothing on the bar is set in text-2: the bar carries primary text,
   // glyphs (3:1) and white-filled controls. The audit measures every text node on it.
   ['bar-bg', 'color.background.secondary', 'color.background.tertiary', C, 'top bar (IA-2)'],
   // B1. The control edge on the page and on the levers panel: the token that clears 3:1 closest. In light
   // that was neutral 400 (border.secondary) until #2569 made border.secondary a decorative ~2:1 rung (neutral
   // 250); it is now field.border.rest (neutral 450), the next role that clears it. In dark, field.border.rest
-  // (neutral 550: 3.52 and 3.25 on neutral 950 and 900; neutral 600 is 2.91 and 2.68).
+  // (neutral 500 since #5792: 3.93 and 3.49 on neutral 900 and 850).
   ['edge', 'color.field.border.rest', 'color.field.border.rest', C, 'control edge on the page and levers (B1)'],
   // B1. On the top bar in light field.border.rest clears 3:1 (3.18:1 on neutral 050). In dark,
-  // field.border.rest fails on neutral 850 (2.92:1) and border.tertiary (neutral 500, the step border.secondary
-  // held before #2569) clears it closest (3.52:1).
+  // field.border.rest only just clears neutral 800 (3.06:1) and border.tertiary (neutral 450)
+  // clears it by more (3.61:1).
   ['edge-bar', 'color.field.border.rest', 'color.border.tertiary', C, 'control edge on the top bar (B1)'],
   // Type for the hierarchy the owner asked for (V8): a view title one step over the section titles, and tracked
   // small capitals for card titles. Same token in both themes. #3083 (the owner's Q3083.1 A, 2026-10-28): the view
@@ -208,10 +208,11 @@ export const PRODUCT_VARS = [
   // darker than the live white fill and apart from the track, so it reads as pinned, not live. No chrome step sat there,
   // so this is the one new value, read straight off Prism3's own neutral ramp (never the edited brand). Light: neutral
   // 150, two steps past the track (neutral 050), 1.57:1 off white, 1.30:1 off the track, and the hairline `line-1`
-  // (neutral 100) still shows on it at 1.14:1. Dark: neutral 800, one step past the track (neutral 850) away from the
-  // page (neutral 950), 1.39:1 off the page, 1.15:1 off the track, `line-1` (neutral 750) at 1.19:1. Only the held
+  // (neutral 100) still shows on it at 1.14:1. Dark: neutral 750, one step past the track (neutral 800) away from the
+  // page (neutral 900), 1.53:1 off the page, 1.19:1 off the track, `line-1` (neutral 700) at 1.19:1. It was 800 until #5792
+  // lightened the page and the track moved onto that step. Only the held
   // selected segment's rule may read it: SCOPED_ALLOW (`esbuild-plugin.mjs`) binds it to these two paths and that rule.
-  ['held-fill', 'core.palette.neutral.150', 'core.palette.neutral.800', C, 'a held segmented control\'s selected segment (#4803)'],
+  ['held-fill', 'core.palette.neutral.150', 'core.palette.neutral.750', C, 'a held segmented control\'s selected segment (#4803)'],
   // #5205 item 1 (owner, 2026-12-09): the held selected segment's edge reads `color.border.secondary`, an existing role,
   // not the hairline `line-1` (`border.primary`). The Prism3 file holds `border.primary` on neutral 050 for the owner, the
   // track's own step in light, so a hairline edge vanished against the track. The secondary border sits past both the
@@ -228,7 +229,7 @@ export const PRODUCT_VARS = [
   // derives to primary 025 since #5185 slice E, 1.08:1 off the page, fainter than R1's boards; 050 is about 1.22:1, and no
   // light role sits at 050, so the row names the step, as the dark side does. In dark that role is primary 900, a saturated
   // navy that reads heavier than "soft", so the dark tint is primary 950 instead, owner-approved 2026-12-07 (a softer
-  // value follows in #5138). It is the softest blue step on the ramp (OKLCH chroma 0.109 against 900's 0.138), 1.01:1 off the dark page,
+  // value follows in #5138). It is the softest blue step on the ramp (OKLCH chroma 0.109 against 900's 0.138), 1.09:1 off the dark page (1.01:1 until #5792 lightened it),
   // and the ink measures 5.11:1 on it (4.81 on 900); in light the ink is 6.48:1 on the tint. No existing step is a
   // low-chroma dark blue; one would be a new engine value (#5135's PR body has the proposal).
   ['rail-sel-fill', 'core.palette.primary.050', 'core.palette.primary.950', C, 'the rail\'s current tile\'s tint (#5135 R1; dark owner-approved 2026-12-07)'],
