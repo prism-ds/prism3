@@ -263,6 +263,28 @@ for (const [when, at] of [['before its turn', 0], ['inside its write', 4], ['aft
   await run(o.w, { t: { ...target, plans: plansOlder } });
   ok(row(o.m).opacity === 0.4, `opacity/next update (${when}): and the next update keeps it`);
 }
+{
+  // A nested instance, edited while Prism3 reads which component it is of, which is already the right one. Tab item has both
+  // kinds. Mutations: `changed()` not asked in the swap's branch, or in the nested one → `own wait/…` on that part.
+  const now = figmaAnatomySet(componentDefs.find((d) => d.id === 'tab-item')!, { swapTarget: SWAP_TARGET }).slice(0, 4), older = spaced(now), t: UpdateTarget = { def: 'tab-item', plans: now };
+  for (const part of ['leadingVisual', 'count']) {
+    const shape = (n: any): unknown => [n.name, n.visible, n.opacity];
+    for (const [what, edit] of [['hidden', (n: any) => { n.visible = !n.visible; }], ['renamed', (n: any) => { n.name = 'my icon'; }], ['faded', (n: any) => { n.opacity = 0.4; }]] as const) {
+      const w = await world(older, [...now, ...older]), m = w.members[2], inst = named(m, part) as any;
+      let mine = '', live = false;
+      Object.defineProperty(inst, 'getMainComponentAsync', { configurable: true, writable: true, enumerable: false, value: async () => {
+        if (live && !mine && m.getSharedPluginData('prism3', UPDATING_KEY).startsWith('[')) { edit(inst); mine = JSON.stringify(shape(inst)); }
+        return inst.mainComponent;
+      } });
+      const { lines } = await run(w, { t, before: () => { live = true; } });
+      const stays = (): boolean => !!mine && !inst.removed && inst.parent && JSON.stringify(shape(inst)) === mine;
+      ok(stays() && line(lines, 'while the update').includes(m.name) && (await check(w, t)).edited.join() === m.name, `own wait/${what} (${part}): it stays, the result names the variant, and the next check counts it, alone (${line(lines, 'while the update')})`);
+      await run(w, { t });
+      await run(w, { t: { def: 'tab-item', plans: older } });
+      ok(stays(), `own wait/${what}, next update (${part}): and the updates after it leave it (${JSON.stringify(shape(inst))})`);
+    }
+  }
+}
 // Three sets whose variants hold a glyph drawn in place.
 const glyph = (n: Layer): Layer => { for (const c of n.children ?? []) { if (c.name.endsWith('Glyph')) return c; const d = c.type === 'INSTANCE' ? undefined : glyph(c); if (d) return d; } return undefined as unknown as Layer; };
 for (const def of ['tooltip', 'image', 'progress'] as const) {
@@ -285,6 +307,7 @@ for (const def of ['tooltip', 'image', 'progress'] as const) {
   }
   // Figma redraws a glyph to scale when its frame changes size, which the stand-in doesn't. Mutation: `sameArt` comparing the
   // paths alone → this.
+  for (const drawn of [false, true]) {
   const w = await world(older, [...now, ...older]), scaled = [w.members[0], w.members[3]];
   for (const x of w.members) x.setSharedPluginData('prism3', 'memberStamp', x.getSharedPluginData('prism3', 'memberStamp').replace(/\|[0-9a-f]{16}\|/, '|0000000000000000|'));
   const { r } = await run(w, { t, at: 3, edit: () => { for (const m of scaled) {
@@ -292,8 +315,12 @@ for (const def of ['tooltip', 'image', 'progress'] as const) {
     // As a bound size moves it: `resize` would take the binding off, which nobody did.
     for (const side of ['width', 'height']) Object.defineProperty(f, side, { configurable: true, writable: true, enumerable: true, value: f[side] * k });
     for (const v of f.children) v.vectorPaths = v.vectorPaths.map((p: { data: string }) => ({ ...p, data: p.data.replace(/-?\d*\.?\d+/g, (x) => String(Math.fround(Number(x) * k))) }));
+    if (drawn) vector(m).vectorPaths = vector(m).vectorPaths.map((p: { data: string }) => ({ ...p, data: p.data.replace(/\d+(\.\d+)?/, (x) => String(Number(x) + 1)) }));
   } } });
+  // Mutation: any distance between two points passing → this.
+  if (drawn) { ok(scaled.every((m) => [...r.outcomes[0].meanwhile?.left ?? [], ...r.outcomes[0].meanwhile?.kept ?? []].includes(m.name)), `redraw/scaled and redrawn (${def}): one whose first point somebody moves as well is (${JSON.stringify(r.outcomes[0].meanwhile ?? null)})`); continue; }
   ok(!r.outcomes[0].meanwhile && r.outcomes[0].updated.length === 4, `redraw/scaled (${def}): one Figma only scales with its frame isn't read as redrawn (${JSON.stringify(r.outcomes[0].meanwhile ?? null)})`);
+  }
 }
 
 console.log('The set itself (#5890)');

@@ -1099,8 +1099,9 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   // #5890: a property somebody changed since the check keeps what they gave it.
   const asChecked = (k: string): boolean => {
     const id = k.replace(/^.*#/, ''), was = Object.entries(since.definitions ?? {}).find(([x]) => x.replace(/^.*#/, '') === id)?.[1] as { type?: unknown; defaultValue?: unknown } | undefined;
-    const now = defs[k] as { type?: unknown; defaultValue?: unknown };
-    if (!was || (was.type === now.type && was.defaultValue === now.defaultValue)) return true;
+    let now: { type?: unknown; defaultValue?: unknown } | undefined;
+    try { now = (live.componentPropertyDefinitions ?? {})[k]; } catch { /* a copy made meanwhile: it can't be told, so it is left */ }
+    if (now && (!was || (was.type === now.type && was.defaultValue === now.defaultValue))) return true;
     edits.properties.push(k.replace(/#[^#]*$/, ''));
     return false;
   };
@@ -1119,6 +1120,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
     // #5577: read before the default moves, written after, with no `await` between the two (`keep-default.ts`).
     const keep = x.type === 'BOOLEAN' ? keptSwitch(t.def, x.name, opts.ledger) : undefined;
     const shown = keep !== undefined && keep !== want ? await showing(kidsOf(live) as KeepNode[], k, keep, opts.yieldTo) : [];
+    if (keep !== undefined && !asChecked(k)) continue;   // the read above pauses
     live.editComponentProperty?.(k, { defaultValue: want });
     if (shown.length) {
       const r = keepShown(p.set, x.name, k, keep!, shown);

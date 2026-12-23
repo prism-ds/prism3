@@ -2198,7 +2198,9 @@ const writeComponentSet = async (
         // IN PLACE: the instance stays and points at the plan's target. A placeholder frame the plan now has a
         // target for never reaches here: `fitsHost` sends it down the replace path, as a type change.
         node = ex;
-        if (target && !kept && !(await asked(() => mainIs(ex, target))) && !changed()) ex.swapComponent?.(target);
+        // Whichever it points at, somebody may have changed it during the wait (#5890).
+        const right = !target || kept || await asked(() => mainIs(ex, target));
+        if (!changed() && !right) ex.swapComponent?.(target!);
       } else node = wr(target ? target.createInstance() : api.createFrame());
     } else if (n.type === 'NESTED_INSTANCE') {
       // A PLAIN COMPONENT FIRST, then a SET the def named a coordinate in (#681). Order matters and is
@@ -2242,7 +2244,8 @@ const writeComponentSet = async (
         // IN PLACE: the nested instance stays and is swapped to the member the plan now resolves to. A target the
         // file cannot resolve is reported below, as on a build, and the instance is left pointing where it did.
         const to = res ? res.member : nested;
-        if (to && !kept && !(await asked(() => mainIs(ex, to))) && !changed()) ex.swapComponent?.(to);
+        const right = !to || kept || await asked(() => mainIs(ex, to));
+        if (!changed() && !right) ex.swapComponent?.(to!);
         if (!to) misses.push(`${n.name}.nestTarget -> ${n.nestTarget} (not resolvable in this file; the existing instance was left as it is)`);
         node = ex;
       } else if (res) {
