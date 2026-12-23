@@ -62,7 +62,7 @@ If it says "Release build refused" because the checkout is behind, run `git pull
 1. Open **Components** in the rail on the left.
 2. Under Buttons, tick the box beside **Button**.
 
-**Check:** the row reads **To add**, and **Updates** at the top right has a number on it. <!-- src: apps/studio/src/state/update-file.ts@"status: { queued: 'To add'," -->
+**Check:** the row reads **To add**, and **Updates** at the top right has a number on it. <!-- src: apps/studio/src/state/update-file.ts@"SET_STATUS_WORD = { queued: 'To add'," -->
 
 ## 5. Write it to the file
 
