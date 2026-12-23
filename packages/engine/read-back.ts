@@ -92,6 +92,9 @@ export type ReadbackSnapshot = {
    *  A two-brand file's `color`, families and changed rows alias these, so the alias checks resolve
    *  against them, and each twin's own alias must resolve too. Absent on a file with one brand. */
   brand?: { name: string; scopes: string[]; hidden: boolean; valuesByMode: Record<string, ReadValue> }[];
+  /** THE MOTION AXIS (#5736): the `motion` collection's TIMING and EASING rows. Links only: a duration literal reads as its
+   *  number of seconds and a curve literal is left out. Absent on a file with no `motion` collection. */
+  motion?: { name: string; valuesByMode: Record<string, ReadValue> }[];
 };
 
 /** The styles read-back verdict (shadow/gradient lane). Name-level, matching the light FLOAT verdict:
@@ -124,6 +127,16 @@ export type TypographyReadbackVerdict = {
     textStylesPresent: boolean;
   };
   details: { fontCollections: string[]; danglingAliases: string[]; textStyles: number };
+};
+
+/** The MOTION read-back verdict (#5736): the links only, since an older file may hold no motion at all. */
+export type MotionReadbackVerdict = {
+  ok: boolean;
+  checks: {
+    /** every motion alias (a preset or role → its step, curve or spring; `distance/nudge` → `space/100`) resolves. */
+    aliasesResolve: boolean;
+  };
+  details: { motionVars: number; danglingAliases: string[] };
 };
 
 /** The FLOAT read-back verdict (#146) — lighter than the colour contract: the geometric axes carry
@@ -236,9 +249,11 @@ type AliasRow = { name: string; valuesByMode: Record<string, ReadValue> };
  *  one, so it hands over `null`; the row and mode that hold it are named instead. */
 const missingTargets = (rows: readonly AliasRow[]): string[] => rows.flatMap((v) => Object.entries(v.valuesByMode).flatMap(([m, val]) =>
   isAlias(val) ? [...(val.alias === null ? [`${v.name} @${m} -> a variable not in this file`] : []), ...('opacity' in val && val.opacity === null ? [`${v.name} @${m} opacity -> a variable not in this file`] : [])] : []));
-/** A two-brand file's twins, by the axis that checks them: the colors, the `core/font` rows, and every other row. */
+/** A two-brand file's twins, by the axis that checks them: the colors, the `core/font` rows, the motion rows (#5736), and
+ *  every other row. */
 const COLOR_TWIN = /\/brand\/(light|dark|hc-light|hc-dark)\/color\//;
 const FONT_TWIN = /\/brand\/core\/font\//;
+const MOTION_TWIN = /\/brand\/motion\//;
 
 /**
  * Verify a read-back snapshot against the materialisation contract. Pure — the plugin reads the live
@@ -372,7 +387,7 @@ export const verifyFloatReadback = (snap: ReadbackSnapshot, expectWireframe: boo
     for (const v of vars)
       for (const [m, val] of Object.entries(v.valuesByMode))
         if (isAlias(val) && val.alias && !allFloatNames.has(val.alias)) danglingAliases.push(`${v.name} @${m} -> ${val.alias}`);
-  const brandFloat = (snap.brand ?? []).filter((b) => !COLOR_TWIN.test(b.name) && !FONT_TWIN.test(b.name));
+  const brandFloat = (snap.brand ?? []).filter((b) => !COLOR_TWIN.test(b.name) && !FONT_TWIN.test(b.name) && !MOTION_TWIN.test(b.name));
   danglingAliases.push(...missingTargets([...Object.values(float).flat(), ...brandFloat]));
 
   const dims = float['core/dimension'] ?? [];
@@ -480,4 +495,19 @@ export const verifyTypographyReadback = (snap: ReadbackSnapshot): TypographyRead
     textStylesPresent: true,
   };
   return { ok: Object.values(checks).every(Boolean), checks, details: { fontCollections: present, danglingAliases, textStyles: textStyles.length } };
+};
+
+/**
+ * Verify the MOTION axis of a read-back snapshot (#5736): every alias in the `motion` collection, and in its rows' `brand`
+ * twins, names a variable the file holds. A target is a motion row, a twin, or a FLOAT row, because `distance/nudge`
+ * aliases `space/100`. Passes when `snap.motion` is absent (a file with no motion has no link to break).
+ */
+export const verifyMotionReadback = (snap: ReadbackSnapshot): MotionReadbackVerdict => {
+  const rows: AliasRow[] = [...(snap.motion ?? []), ...(snap.brand ?? []).filter((b) => MOTION_TWIN.test(b.name))];
+  const names = new Set([...rows, ...(snap.brand ?? []), ...Object.values(snap.float ?? {}).flat()].map((v) => v.name));
+  const danglingAliases = [
+    ...rows.flatMap((v) => Object.entries(v.valuesByMode).flatMap(([m, val]) => (isAlias(val) && val.alias && !names.has(val.alias) ? [`${v.name} @${m} -> ${val.alias}`] : []))),
+    ...missingTargets(rows),
+  ];
+  return { ok: !danglingAliases.length, checks: { aliasesResolve: !danglingAliases.length }, details: { motionVars: snap.motion?.length ?? 0, danglingAliases } };
 };
