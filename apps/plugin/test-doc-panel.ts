@@ -2247,7 +2247,8 @@ section('#5898 … — refused at any one write, the set keeps the panel it had,
   // Mutations (`doc-panel.ts`): the earlier panels removed before the draw, `wholeDraw` taking nothing back, or a template
   // block or a text not listed → every `#5898 sweep`; the first earlier panel's removal caught with the later steps →
   // `#5898 sweep (an unedited panel)`; every earlier panel removed before those steps → `#5898 sweep (two …)`; those steps
-  // not caught, or the plan written before them → `#5898 sweep (edited …)`; the template's own frames left on the list → `#5898 template`.
+  // not caught, or the plan written before them → `#5898 sweep (edited …)`; the old panel removed without `removeOwn`,
+  // or `surelyOwn` answering true → `#5898 sweep (a designer's copy …)`; the template's own frames left on the list → `#5898 template`.
   const d = componentDefs.find((x) => x.id === 'badge')!;
   const born: N[] = [];
   type World = { p: N; set: N; api: PanelApi & FurnitureApi; earlier: N[] };
@@ -2307,6 +2308,8 @@ section('#5898 … — refused at any one write, the set keeps the panel it had,
       if (!edited && was.length === 1 && !was[0].removed) bad('the old panel is still under the new one');
       if (was.some((n) => !n.removed && tagOf(n).state === 'live') && !said0) bad('an earlier panel is still live, and the run does not say so');
       if (docPanelDue(w.api, w.set, plan) !== (said0 ? 1 : 0)) bad(`the next check reads the panel ${said0 ? 'up to date' : 'due'}`);
+      // Named before the panel it copies went, so it is never the only live panel beside the set and taken for Prism3's.
+      if (copy && was.some((n) => n.removed) && (tagOf(copy) as { id?: string }).id === undefined) bad("the designer's copy was not named");
       // The next update, with nothing refused: one panel, each of the designer's there, and none on another.
       await draw(w, 0);
       if (copy && (copy.removed || !w.p.children.includes(copy) || !texts(copy).includes('Copy.'))) bad("the designer's copy is gone");
