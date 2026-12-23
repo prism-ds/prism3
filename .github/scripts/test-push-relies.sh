@@ -10,9 +10,8 @@
 # Mutations, each failing here by name (measured when this was added): the `head_sha` test removed → `lookup/another
 # commit`; the `conclusion` test removed → `lookup/failed run`, `lookup/canceled run`, `lookup/unfinished run`; the
 # parent dropped from the branch test → `lookup/another parent`; the event test removed → `lookup/pull request run`; the
-# path test removed → `lookup/another workflow`; the failed lookup ignored → `lookup/api error said`; the skip's reason
-# not asked → `decide/skipped, no run`, `decide/skipped, lookup failed`; `all`'s result not read → `decide/failed`,
-# `decide/canceled`.
+# path test removed → `lookup/another workflow`; the failed lookup ignored → `lookup/api error`; the skip's reason not
+# asked → `decide/skipped, no run`, `decide/skipped, lookup failed`; `all`'s result not read → `decide/canceled`.
 set -u
 
 HERE=$(cd "$(dirname "$0")" && pwd)
