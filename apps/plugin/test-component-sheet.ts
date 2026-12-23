@@ -22,7 +22,7 @@ import './fast-yield';
 import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
 import { DocsHost } from './docs-shim';
 import { hostOf } from './read-compare';
-import { foreignChip } from './sheet-fixture';
+import { boundPaint, foreignChip, foreignHost, node, solid, varOf, type N } from './sheet-fixture';
 import { buildSet, plansFor } from './sheet-harness';
 import { readFacts } from './src/component-facts';
 import { readRecords } from './src/component-records';
@@ -61,6 +61,21 @@ ok(rows(theirs, 'limits').length === 11, `plan/what a file can't show is on the 
 is(outOfDate(theirs.print, fingerprintOf(specOfFacts(facts))), [], 'plan/the sheet keeps the print it was drawn from');
 const library = planFor({ type: 'sheet-facts', id: 1, facts: { ...facts, remote: true, whole: false }, records: { ...records, remote: true }, brand: null, written: [] });
 ok(!section(library, 'missing') && rows(library, 'unread').some((r) => r[1].startsWith('Which variants are missing')) && library.column.some((c) => c.title === 'Where it was read') && library.column[0].text.startsWith(STATUS_WORDS.unknown), 'plan/from a library: missing variants are not claimed, and it says why');
+
+{
+  // What #6222's review found the reader leaving out has to reach the sheet too.
+  const mark = (p: string): N => node('TEXT', 'mark', { textStyleId: 's1', componentPropertyReferences: { visible: p } }), dot = (): N => node('RECTANGLE', 'dot', {});
+  const fade = { type: 'GRADIENT_LINEAR', visible: true, opacity: 0.2, gradientTransform: [[0, 1, 0], [-1, 0, 1]], gradientStops: [{ position: 0, color: { r: 0, g: 0, b: 0, a: 1 } }, { position: 0.4, color: { r: 1, g: 1, b: 1, a: 1 } }] };
+  const shade = { type: 'DROP_SHADOW', visible: true, offset: { x: 0, y: 2 }, radius: 4, spread: 0, color: { r: 0, g: 0, b: 0, a: 0.2 }, boundVariables: { color: varOf('v2') } };
+  const kinds = node('COMPONENT_SET', 'T', { key: 't', remote: false, componentPropertyDefinitions: { State: { type: 'VARIANT', defaultValue: 'Rest', variantOptions: ['Rest', 'Hover'] } }, children: [
+    node('COMPONENT', 'State=Rest', { layoutMode: 'NONE', fills: [{ ...boundPaint('v2'), opacity: 0.1 }], effects: [shade], children: [mark('Show tag#1:1'), dot(), dot()] }),
+    node('COMPONENT', 'State=Hover', { layoutMode: 'NONE', fills: [fade], strokes: [solid(0, 0, 0)], children: [mark('Show alert#1:2'), dot()] })] });
+  const p = planFor({ type: 'sheet-facts', id: 1, facts: await readFacts(kinds, foreignHost), records, brand: null, written: [] });
+  const cells = section(p, 'color')!.tables[0].rows.find((r) => r.name === 'Whole component, fill')!.cells;
+  is(cells, [{ text: 'Brand/Main at 10%', paint: { var: 'v2', opacity: 0.1 } }, { text: 'Linear gradient, top to bottom at 20%', note: '#000000 · raw (0%) → #FFFFFF · raw (40%)' }], 'plan/a color the layer sees through says by how much, and a gradient its turn, its stops and its opacity');
+  is(section(p, 'effects')!.tables[0].rows[0].cells[0], { text: 'drop shadow 0 2 4 0 #000000 20%', note: 'color Brand/Main' }, 'plan/a shadow with a variable names it, and is not called raw');
+  is(rows(p, 'anatomy').slice(1), [['mark', 'Text, shown by Show tag (1 of 2 variants) and Show alert (1 of 2 variants)'], ['dot', "Shape, which layer this is in each variant can't be told"], ['dot [2]', "Shape, when State is Rest, which layer this is in each variant can't be told"]], 'plan/both properties that show a part, and a part whose layer can\'t be told');
+}
 
 console.log('\none of ours, under its brand\n');
 const AURORA = (EXAMPLE_BRANDS_JSON as unknown as Record<string, BrandInput>).aurora;

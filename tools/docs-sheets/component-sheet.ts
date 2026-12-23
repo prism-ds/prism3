@@ -101,7 +101,7 @@ for (const b of ['aurora']) {
   for (const v of Object.values(facts.vars)) if (v) v.name = `${b}/${v.name.split('/').slice(1).join('/')}`;
   const records = await readRecords(set, (d) => plansFor(d, brand)), host = brandFile(json(b));
   const color = host.cols.find((c) => c.name === 'color')!;
-  await shoot(`button-${b}`, host, { type: 'sheet-facts', id: 1, facts, records, brand }, [copyInto(host, (set.children as Any[])[0], (id) => tails.get(id), px)], (id) => tails.get(id), px,
+  await shoot(`button-${b}`, host, { type: 'sheet-facts', id: 1, facts, records, brand, written: [] }, [copyInto(host, (set.children as Any[])[0], (id) => tails.get(id), px)], (id) => tails.get(id), px,
     color.modes.slice(0, 2).map((m) => [m.name, { collection: color, modeId: m.modeId }] as const));
 }
 // A component Prism3 didn't make, in a file with no brand.

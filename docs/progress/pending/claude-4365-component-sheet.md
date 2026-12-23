@@ -10,7 +10,13 @@
 
 **Nothing is left out silently.** What a file can't say, what couldn't be read, what a read leaves out, and any row past the limit are each on the sheet in words. The rows a sheet uses to say so are never the ones cut to make room.
 
-**DRAFTS for the owner:** every word on the sheet and in the panel. "Needs an author" is Q4365.4's recommendation (A). Nothing here needed Q4365.5.
+**What people write (owner decisions Q4365.4 A and Q4365.5 A).** A section nobody has written shows its heading, marked "Needs an author", with a frame to write in. The frame is marked in its plugin data, and the sheet's print leaves it out, so writing there is no edit of the sheet. A redraw moves each written frame to the new sheet as it is, and only then removes the old one.
+- A switch in Docs › Specs leaves the unwritten sections off. It's on (shown) by default and kept in the file's Docs settings (`sheetLeaveOut`). Turned off, the sheet says in one line how many it left out.
+- A section somebody has written stays with the switch off. The main thread looks for writing before the panel plans.
+- A written frame the plan has no place for keeps its whole sheet, so writing done while a sheet is being drawn is safe.
+- From a sheet that stays because it was edited elsewhere, the writing is copied once.
+
+**DRAFTS for the owner:** every word on the sheet and in the panel, but "Needs an author" and the five statuses.
 
 **Traps.**
 - The release build refuses `node:` anywhere in `main.js`, and minifying turns a property called `node` into it. `targetOf` returns `target` for that reason.
