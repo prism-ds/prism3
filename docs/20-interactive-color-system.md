@@ -139,6 +139,12 @@ Gate note, because the cheap-looking gate here does not hold: `lint-overlay-comp
 
 It is a contract rename (`CONTRACT_VERSION` MAJOR 9.4.0 → 10.0.0, the class `token-contract.ts --check` demanded), recorded in `DEPRECATIONS` so a consumer or codemod can follow it; the Figma variable rename derives from those entries and needs no `MATERIALIZATION_RENAMES` rule, because a rung rename moves the *role* and so projects to a real variable rename (a materialization rule would double-claim it). `ENGINE_VERSION` bumps to 0.59.0 for the name/emission change. `modes.ts`'s veil design note carries the same reasoning beside the code.
 
+#### Decided (2026-12-23, #5976): hover and pressed go the same way when a ramp runs out
+
+Each state used to turn round on its own at the end of a ramp (L-01), so a near-black button got darker on hover and then much lighter when pressed. Owner decision Q-R10.11 B: where there is no room for both states one way, both go the other. It covers the solid fill and the outline and text label of every button column, with the icon, border and selection mark that follow the label, on the page and the inverse band. `modes.ts` `statePair` holds it. Where neither side has the full two steps per state, both take the side with two different colors, away from the page first.
+
+It is a default. A color the brand sets for a state stays, and the rest color comes from the same settings as before. Links keep their own spacing (#1486); the owner chose to give them the same rule as a follow-up (Q-BL2.6 A).
+
 ### 8.3 Decided (2026-11-18, #1043): the scrim's steps are declared taste, not a derivation
 
 `scrim.default` aliases `black-alpha.<step>` at **40 / 60 / 60 / 70** (light, dark, hc-light, hc-dark) under the default `scrimStrength: standard` (#3050). The owner chose option B: **keep the steps, and put their provenance on the record.**
