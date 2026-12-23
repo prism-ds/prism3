@@ -11,7 +11,11 @@
  * studio-test row PASS. The engine suites got floors in #659; the app suites never did. This runner is
  * the app half.
  *
- * WHAT IT ASSERTS, per suite named in the app's `suites.json`:
+ * THE TABLE is the app's `suites.json`. Its suites are listed there, or one file each in `suites/` beside it (#6148):
+ * `suites/test-x.json` holds `{ "floor": 50, "shard": 2 }` for `test-x.ts`, so two PRs that each add a test, or raise a
+ * floor, edit no shared line. Those run in name order.
+ *
+ * WHAT IT ASSERTS, per suite in the table:
  *   1. it exits 0;
  *   2. its LAST stdout line reports an executed-assertion count (a suite that prints none fails by
  *      name — a count it does not print is a count nothing can hold);
@@ -34,7 +38,7 @@
  * would have caught it ran only behind `--self-test`, which nothing passed. `lint-test-arms.ts` gates its scan the
  * same way.
  *
- * INDEPENDENCE (docs/34). The floor is a number a person wrote, in `suites.json`; the count is what the
+ * INDEPENDENCE (docs/34). The floor is a number a person wrote, in the table; the count is what the
  * suite measured at run time. Neither is derived from the other, and `--accept`-style regeneration is
  * deliberately absent: a gate allowed to rewrite what it reads has no memory (CLAUDE.md principle 5).
  * A floor moves only by hand, in the PR whose diff explains why the suite shrank.
@@ -67,12 +71,21 @@ export const countOf = (stdout: string): number | null => {
   return m ? Number(m[1]) : null;
 };
 
+const NEW_SUITE = 'its own file in suites/ where the app has one, else a row in suites.json';
+
+/** The suites one file each in `suites/` declares (#6148), in name order: `test-x.json` is `test-x.ts`'s row. */
+export const suitesIn = (records: ReadonlyArray<readonly [name: string, text: string]>): SuiteTable['suites'] =>
+  records.map(([name, text]) => {
+    const { floor, shard } = JSON.parse(text) as { floor: number; shard?: number };
+    return { file: name.replace(/\.json$/, '.ts'), floor, shard };
+  }).sort((a, b) => (a.file < b.file ? -1 : 1));
+
 /** Representation: every `test-*.ts` in the directory is listed exactly once, and every listed file exists. */
 export const tableDefects = (table: SuiteTable, files: readonly string[]): string[] => {
   const out: string[] = [];
   const listed = [...table.suites.map((s) => s.file), ...Object.keys(table.elsewhere)];
   for (const f of files.filter((f) => /^test-.*\.ts$/.test(f))) {
-    if (!listed.includes(f)) out.push(`${f}: a test file this table does not list — add it as a suite with a floor, or under "elsewhere" with where it runs`);
+    if (!listed.includes(f)) out.push(`${f}: a test file this table does not list — add it as a suite with a floor (${NEW_SUITE}), or under "elsewhere" with where it runs`);
   }
   const seen = new Set<string>();
   for (const f of listed) {
@@ -107,7 +120,7 @@ export const verdictOf = (file: string, floor: number, status: number | null, st
   if (status !== 0) return `${file}: exited ${status}`;
   const n = countOf(stdout);
   if (n === null) return `${file}: its last line reports no executed-assertion count, so nothing can hold it to its floor of ${floor}`;
-  if (n < floor) return `${file}: ${n} assertions executed, below its floor of ${floor} — the suite shrank or collapsed. If deliberate, lower the floor in suites.json and say why.`;
+  if (n < floor) return `${file}: ${n} assertions executed, below its floor of ${floor} — the suite shrank or collapsed. If deliberate, lower its floor and say why.`;
   return null;
 };
 
@@ -135,6 +148,9 @@ const selfTest = (quiet = false): number => {
   expect(tableDefects(sh(1, 3), two).some((d) => d.startsWith('test-b.ts: shard 3')) === true, '#3039: a suite in a shard past the count fails by name');
   expect(tableDefects(sh(1, 1), two).some((d) => d === 'shard 2 holds no suite') === true, '#3039: an empty shard fails by name');
   expect(tableDefects({ suites: [{ file: 'test-a.ts', floor: 1, shard: 1 }], elsewhere: {} }, ['test-a.ts']).some((d) => d.includes('no "shards" count')) === true, '#3039: a shard on an unsharded table is refused');
+  const rec = suitesIn([['test-b.json', '{ "floor": 3, "shard": 2 }'], ['test-a.json', '{ "floor": 1, "shard": 1 }']]);
+  expect(JSON.stringify(rec) === '[{"file":"test-a.ts","floor":1,"shard":1},{"file":"test-b.ts","floor":3,"shard":2}]', '#6148: each file in suites/ is one suite, in name order');
+  expect(tableDefects({ ...sh(1, 2), suites: [...sh(1, 2).suites, ...rec] }, two).some((d) => d === 'test-a.ts: listed twice') === true, '#6148: a suite in both suites.json and suites/ fails by name');
   if (bad) console.error(`\n✗ run-suites self-test: ${bad} failed — the count parser or the table check is broken, so no suite was run`);
   else if (!quiet) console.log('\n✓ run-suites self-test: all passed');
   return bad ? 1 : 0;
@@ -147,7 +163,10 @@ if (selfTest(true)) process.exit(1);
 const dir = process.cwd();
 const tablePath = join(dir, 'suites.json');
 if (!existsSync(tablePath)) { console.error(`✗ no suites.json in ${dir}`); process.exit(1); }
-const table = JSON.parse(readFileSync(tablePath, 'utf8')) as SuiteTable;
+const written = JSON.parse(readFileSync(tablePath, 'utf8')) as Omit<SuiteTable, 'suites'> & Partial<Pick<SuiteTable, 'suites'>>;
+const recordDir = join(dir, 'suites');
+const records = existsSync(recordDir) ? readdirSync(recordDir).map((f) => [f, readFileSync(join(recordDir, f), 'utf8')] as const) : [];
+const table: SuiteTable = { ...written, suites: [...(written.suites ?? []), ...suitesIn(records)] };
 const failures = tableDefects(table, readdirSync(dir));
 // "Runs elsewhere" is a claim too: each such file must be named by another script of this package, or
 // the `elsewhere` list is just a quieter way to drop a suite.
