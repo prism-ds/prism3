@@ -222,6 +222,8 @@ npx tsx packages/engine/lint-push-base.ts      # on main's push run the merge ba
 npx tsx apps/plugin/lint-executor-revision.ts
                                                     # the component executor's code (write-components
 npx tsx apps/plugin/lint-executor-reach.ts         # each new EXECUTOR_REVISION's entry in
+npx tsx apps/plugin/lint-older-file-due.ts         # a set whose plans changed is due in a file the base
+                                                    # built (#5879): the base's record, read by this tree
 npx tsx packages/engine/lint-materialization-renames.ts
                                                     # a materialization rename — one the CONTRACT
 npx tsx packages/engine/lint-axis-values.ts          # every axis VALUES set is declared in

@@ -10,10 +10,11 @@
  * Asserts the snapshot round-trips (colour var count + alias targets match the plan) and every
  * contract check passes. Mirrors `test-write.ts`'s shim + dependency-free `ok(...)` style.
  */
-import { buildFigmaColor, buildWritePlan, verifyReadback, verifyFloatReadback, verifyStylesReadback, verifyTypographyReadback, buildFloatWritePlan, buildStylesPlan, buildFontVarPlan, buildBrandVarPlan, figmaLayered } from '@prism3/engine/figma';
+import { buildFigmaColor, buildWritePlan, verifyReadback, verifyFloatReadback, verifyMotionReadback, verifyStylesReadback, verifyTypographyReadback, buildFloatWritePlan, buildStylesPlan, buildFontVarPlan, buildBrandVarPlan, figmaLayered } from '@prism3/engine/figma';
 import { brandTheme, refLegacyThemeFrom, type BrandInput } from '@prism3/engine';
 import { applyWritePlan, applyFloatPlan, applyVarCollectionPlan } from './src/write-figma';
 import { FileShim } from './file-shim';
+import { plainTheme } from './plain-modes';
 import { runApplyTheme } from './src/apply-theme';
 import { applyStylesPlan } from './src/write-styles';
 import { readFigmaVariables } from './src/read-figma';
@@ -543,19 +544,19 @@ ok(stopsOf(runForeign).length > 0 && stopsOf(runForeign).every((n) => n.startsWi
   // (E) ONE VALUE, EVERY MODE (#1729). A custom mode with its own face gives `core` a second mode, and its palette and
   // dimension rows are one value each. On a re-apply `core` already holds that mode when they are written, and on a first
   // apply the font pass adds it after them: either way, every `core` primitive must hold the same value in every mode.
-  // Brand B is a brand since #4472, so its family is in `brand` and `core` keeps one mode; the arm takes its two modes
-  // with the brand record removed, plain custom modes, which is the case `writeExtraModes` exists for.
+  // Every added mode is a brand since #5642, so no input gives `core` a second mode; a file written before can hold one,
+  // which is what `writeExtraModes` is kept for. The arm writes Brand B's two modes as that plugin did (`plain-modes.ts`).
   {
     const prism3 = structuredClone(exampleBrands['prism3'] as unknown as BrandInput);
     const plain: BrandInput = { ...prism3, customModes: (prism3.customModes ?? []).map(({ name, base }) => ({ name, base })) };
     const moved: BrandInput = { ...plain, primary: { l: 0.45, c: 0.2, h: 150 } };
     const vars = makeCapped(10);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await applyVarCollectionPlan(buildFontVarPlan(brandTheme(plain)), vars as any);
+    await applyVarCollectionPlan(buildFontVarPlan(plainTheme(plain)), vars as any);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await applyFloatPlan(buildFloatWritePlan(brandTheme(moved)), vars as any);
+    await applyFloatPlan(buildFloatWritePlan(plainTheme(moved)), vars as any);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await applyWritePlan(buildWritePlan(buildFigmaColor(brandTheme(moved))), vars as any);
+    await applyWritePlan(buildWritePlan(buildFigmaColor(plainTheme(moved))), vars as any);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const core = (await vars.getLocalVariableCollectionsAsync()).find((c: any) => c.name === 'core')!;
     const prim = (await vars.getLocalVariablesAsync()).filter((v) => v.variableCollectionId === core.id && /\/core\/(palette|dimension)\//.test(v.name));
@@ -572,7 +573,7 @@ ok(stopsOf(runForeign).length > 0 && stopsOf(runForeign).every((n) => n.startsWi
 // that must report it, one row and mode that held it, and how many aliases pointed at it, counted in the file by id
 // rather than read from the verdict. The other two axes must report nothing of it unless `also` says they hold one too.
 {
-  type Axis = 'color' | 'float' | 'type';
+  type Axis = 'color' | 'float' | 'type' | 'motion';
   const DELETED = ' -> a variable not in this file';
   const applied = async (id: string): Promise<FileShim> => {
     const f = new FileShim();
@@ -583,9 +584,9 @@ ok(stopsOf(runForeign).length > 0 && stopsOf(runForeign).every((n) => n.startsWi
   const danglingOf = async (f: FileShim): Promise<Record<Axis, string[]>> => {
     const s = await readFigmaVariables(f.variables);
     const wire = s.collections.find((c) => c.name === 'radius')?.modes.includes('wireframe') ?? false;
-    const c = verifyReadback(s, { skipped: 'not under test in this arm' }), fl = verifyFloatReadback(s, wire), t = verifyTypographyReadback(s);
-    const said = { color: c.details.danglingAliases, float: fl.details.danglingAliases, type: t.details.danglingAliases };
-    const agrees = c.checks.aliasesResolve === !said.color.length && fl.checks.aliasesResolve === !said.float.length && t.checks.weightAliasesResolve === !said.type.length;
+    const c = verifyReadback(s, { skipped: 'not under test in this arm' }), fl = verifyFloatReadback(s, wire), t = verifyTypographyReadback(s), mo = verifyMotionReadback(s);
+    const said = { color: c.details.danglingAliases, float: fl.details.danglingAliases, type: t.details.danglingAliases, motion: mo.details.danglingAliases };
+    const agrees = c.checks.aliasesResolve === !said.color.length && fl.checks.aliasesResolve === !said.float.length && t.checks.weightAliasesResolve === !said.type.length && mo.checks.aliasesResolve === !said.motion.length;
     if (!agrees) throw new Error('a check and its list of dangling aliases disagree');
     return said;
   };
@@ -594,6 +595,8 @@ ok(stopsOf(runForeign).length > 0 && stopsOf(runForeign).every((n) => n.startsWi
     ['harbor', 'hds/core/palette/neutral/050', 'color', 'hds/color/background/primary @light'],
     ['harbor', 'hds/core/dimension/28', 'float', 'hds/size/xs/height @Default'],
     ['harbor', 'hds/core/font/weight/700', 'type', 'hds/core/font/weight-role/strong @Default'],
+    ['harbor', 'hds/motion/duration-ms/260', 'motion', 'hds/motion/duration/normal @Default'],   // #5736
+    ['harbor', 'hds/motion/easing/decelerate', 'motion', 'hds/motion/easing-role/enter @Default'],
     ['prism3', 'pds3/brand/light/color/background/primary', 'color', 'pds3/color/background/primary @light'],
     ['prism3', 'pds3/core/palette/white', 'color', 'pds3/brand/light/color/background/primary @prism3'],
     ['prism3', 'pds3/core/dimension/28', 'float', 'pds3/size/xs/height @Default'],
@@ -616,9 +619,9 @@ ok(stopsOf(runForeign).length > 0 && stopsOf(runForeign).every((n) => n.startsWi
       `deleted target (#5686), ${id}: with ${target} deleted, the ${axis} check names all ${held} aliases to it, ${row} among them (${said[axis].length} named${others.length ? `; also ${others.join(', ')}` : ''})`);
   }
   // #5713: what the panel says of each at open. One deleted variable fails one check, by the literal name here, in the
-  // line a broken color link fails in; the file as applied fails none. A file with colors only has no size or font link to
-  // break, so it passes as it did. Mutations: `verifySeed`'s `ok` or a check left as `verifyReadback`'s → these.
-  for (const [target, name] of [['hds/core/palette/neutral/050', 'aliasesResolve'], ['hds/core/dimension/28', 'sizeAliasesResolve'], ['hds/core/font/weight/700', 'fontAliasesResolve'], ['', '']]) {
+  // line a broken color link fails in; the file as applied fails none. A file with colors only has no size, font or motion link
+  // to break, so it passes as it did. Mutations: `verifySeed`'s `ok` or a check left as `verifyReadback`'s → these.
+  for (const [target, name] of [['hds/core/palette/neutral/050', 'aliasesResolve'], ['hds/core/dimension/28', 'sizeAliasesResolve'], ['hds/core/font/weight/700', 'fontAliasesResolve'], ['hds/motion/duration-ms/260', 'motionAliasesResolve'], ['', '']]) {
     const f = await applied('harbor');
     f.vars = f.vars.filter((v) => v.name !== target);
     const snap = await readFigmaVariables(f.variables);
@@ -628,8 +631,8 @@ ok(stopsOf(runForeign).length > 0 && stopsOf(runForeign).every((n) => n.startsWi
   }
   {
     const s = await readFigmaVariables((await applied('harbor')).variables);
-    const v = verifySeed({ ...s, float: undefined, font: undefined }, { skipped: 'not under test in this arm' });
-    ok(v.ok && !failedChecks(v).length, `seed line (#5713): a file with colors only fails neither added check (${JSON.stringify(failedChecks(v))})`);
+    const v = verifySeed({ ...s, float: undefined, font: undefined, motion: undefined }, { skipped: 'not under test in this arm' });
+    ok(v.ok && !failedChecks(v).length, `seed line (#5713): a file with colors only fails no added check (${JSON.stringify(failedChecks(v))})`);
   }
   // ONLY THE LINKS COUNT: an older file lacks a collection today's engine writes, and with every link intact it must not
   // read as failed. "Intact" is counted in the file by id. The premise shows the fuller verdict does fail on each case.
@@ -656,6 +659,45 @@ ok(stopsOf(runForeign).length > 0 && stopsOf(runForeign).every((n) => n.startsWi
       const v = verifySeed(snap, DECLARED);
       ok(v.ok && !failedChecks(v).length && seedSummary(v).endsWith(' — contract holds ✓'), `seed line (#5713): only the links count, so with ${what} missing and every link intact it reads "${seedSummary(v)}"`);
     }
+  }
+  // #5736: MOTION. Mutations, each failing here by name: `verifyMotionReadback` without the FLOAT names → "nudge"; without
+  // `missingTargets` → "deleted target" for the two motion cases above; the reader's motion axis dropped → "motion rows".
+  {
+    const f = await applied('harbor');
+    const s = await readFigmaVariables(f.variables);
+    const at = (name: string): unknown => s.motion?.find((v) => v.name === name)?.valuesByMode;
+    ok(s.motion?.length === 132 && s.motion.filter((v) => Object.values(v.valuesByMode).some((x) => typeof x === 'object' && 'alias' in x)).length === 100
+      && JSON.stringify(at('hds/motion/duration-ms/260')) === '{"Default":0.26}' && JSON.stringify(at('hds/motion/distance/nudge')) === '{"Default":{"alias":"hds/space/100"}}' && JSON.stringify(at('hds/motion/easing/standard')) === '{}',
+      `motion rows (#5736), harbor: the read holds all 132 motion variables and their 100 links, a duration in seconds, and no value for a curve (${s.motion?.length ?? 'none'} rows)`);
+    // The one motion link out of its collection, `distance/nudge` → `space/100`: whole, it resolves against the space rows;
+    // with the step gone, motion names it and size does not (no other row of this brand links to that step).
+    const step = f.vars.find((v) => v.name === 'hds/space/100');
+    f.vars = f.vars.filter((v) => v !== step);
+    const said = await danglingOf(f);
+    ok(!verifyMotionReadback(s).details.danglingAliases.length && said.motion.join() === `hds/motion/distance/nudge @Default${DELETED}` && !said.float.length,
+      `motion nudge (#5736), harbor: its link to space/100 resolves in the space rows, and with that step deleted motion names it alone (${said.motion.join('; ') || 'not named'}; size ${said.float.length})`);
+    // An older file with no motion has no link to break.
+    const none = verifySeed({ ...s, motion: undefined }, { modes: ['light', 'dark', 'hc-light', 'hc-dark'] });
+    ok(none.ok && !failedChecks(none).length, `seed line (#5736): a file with no motion collection fails nothing (${JSON.stringify(failedChecks(none))})`);
+    // A link to a name the file does not hold: a name under another root is not the same variable.
+    const stray = verifyMotionReadback({ ...s, motion: [{ name: 'hds/motion/duration/fast', valuesByMode: { Default: { alias: 'zz/motion/duration-ms/130' } } }] });
+    ok(!stray.ok && stray.details.danglingAliases.join() === 'hds/motion/duration/fast @Default -> zz/motion/duration-ms/130', `motion stray name (#5736): a link to a name not in the file is named (${stray.details.danglingAliases.join('; ')})`);
+  }
+  // A second brand with its own tempo: its durations go through `brand/motion/*` twins. Whole, both hops resolve; with a step
+  // only the twin uses gone, motion names the twin in that brand's mode, and size does not. Mutation: `MOTION_TWIN` left out
+  // of the float check's filter → "motion twin".
+  {
+    const f = new FileShim();
+    const b = structuredClone(exampleBrands['prism3'] as unknown as BrandInput);
+    for (const m of ['brand-b-light', 'brand-b-dark']) (b.modeLevers![m] as { tempo?: string }).tempo = 'relaxed';
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await runApplyTheme(b, f as any);
+    const whole = await danglingOf(f);
+    const step = f.vars.find((v) => v.name === 'pds3/motion/duration-ms/1600' && f.vars.some((t) => t.name === 'pds3/brand/motion/duration/longest'));
+    f.vars = f.vars.filter((v) => v !== step);
+    const said = await danglingOf(f);
+    ok(!!step && Object.values(whole).every((l) => !l.length) && said.motion.includes(`pds3/brand/motion/duration/longest @brand-b${DELETED}`) && !said.float.length,
+      `motion twin (#5736), prism3: a second brand's own duration resolves whole, and with its step deleted the twin is named under motion, not size (${said.motion.join('; ') || 'not named'}; size ${said.float.length})`);
   }
   // A brand's own row off the color and font axes: no example brand moves one, so aurora's twin is made by hand here.
   {

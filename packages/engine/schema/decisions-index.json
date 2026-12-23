@@ -960,6 +960,13 @@
     },
     {
       "date": "2026-12-22",
+      "issue": 5792,
+      "title": "the dark page starts at neutral 900, and main text on it is neutral 050",
+      "doc": "docs/06-surface-and-content-color-model.md",
+      "section": null
+    },
+    {
+      "date": "2026-12-22",
       "issue": 5510,
       "title": "a brand's heaviest weight limits its Arabic too",
       "doc": "docs/10-figma-materialization.md",
