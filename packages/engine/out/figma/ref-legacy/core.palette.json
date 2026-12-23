@@ -2128,20 +2128,20 @@
       }
     },
     {
-      "name": "refds/core/palette/neutral-900-alpha/70",
+      "name": "refds/core/palette/neutral-850-alpha/70",
       "resolvedType": "COLOR",
       "scopes": [],
-      "description": "Neutral 900 at 70% — a brand glass fill",
+      "description": "Neutral 850 at 70% — a brand glass fill",
       "value": {
-        "r": 0.08235294371843338,
-        "g": 0.09019608050584793,
-        "b": 0.09803921729326248,
+        "r": 0.12156862765550613,
+        "g": 0.13333334028720856,
+        "b": 0.1411764770746231,
         "a": 0.699999988079071
       },
       "alias": null,
       "hiddenFromPublishing": true,
       "codeSyntax": {
-        "WEB": "var(--refds-core-palette-neutral-900-alpha-70)"
+        "WEB": "var(--refds-core-palette-neutral-850-alpha-70)"
       }
     }
   ]
