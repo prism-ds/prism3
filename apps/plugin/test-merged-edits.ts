@@ -12,7 +12,8 @@
  * Mutations this fails by name:
  *   · `ownWork` always null (no edit is seen, as before) → `keep/check`, `keep/kept`, `keep/instance`;
  *   · the read of a variant with no record dropped (`!m.baseline`) → `no record/kept`;
- *   · `theirs` dropped → `description/kept`;
+ *   · `theirs` dropped → `description/kept`; `attachedTo` always false → `attached/kept`; a style's own underline read as an
+ *     edit → `attached/style's underline`;
  *   · the `UPDATING_KEY` branch dropped (`editsOn` alone) → `part-way/kept`;
  *   · the read before the write dropped (the check's `own` trusted) → `late/kept`;
  *   · the second `ownIfChanged` dropped → `during/kept`;
@@ -110,8 +111,9 @@ for (const name of [...new Set([SWAP_TARGET, 'focus-ring', ...all.flatMap((p) =>
 
 // What a person does while the run saves its version, after the check it repeats and before its first write.
 let onSave = (): void => undefined;
+let underlined = false; // whether the file's text styles are underlined
 const host = new Proxy({}, {
-  get: (_t, k) => (k === 'saveVersionHistoryAsync' ? async () => { onSave(); return { id: 'v' }; } : shim[k as string]),
+  get: (_t, k) => (k === 'getStyleByIdAsync' ? async (id: string) => { const s = await shim.getStyleByIdAsync?.(id); return underlined ? { name: s?.name ?? id, textDecoration: 'UNDERLINE' } : s; } : k === 'saveVersionHistoryAsync' ? async () => { onSave(); return { id: 'v' }; } : shim[k as string]),
   set: (_t, k, v) => { shim[k as string] = v; return true; }, has: (_t, k) => k in shim,
 });
 const g = globalThis as Record<string, unknown>;
@@ -221,6 +223,36 @@ console.log('what an as-built record can not show');
   const small = member(SMALL); small.description = 'Use on dense pages';
   await run('keep');
   ok(here(small) && small.description === 'Use on dense pages', 'description/kept: a description written on it keeps it');
+}
+{
+  // What the record doesn't hold, one at a time, on the variant and on a layer inside it.
+  const LINK = [{ trigger: { type: 'ON_CLICK' }, actions: [{ type: 'BACK' }] }];
+  const SET: [string, 'root' | 'text' | 'both', (n: any) => unknown][] = [
+    ['an annotation', 'both', (n) => { n.annotations = [{ label: 'Ask first' }]; }], ['an export setting', 'both', (n) => { n.exportSettings = [{ format: 'PNG' }]; }],
+    ['a layout guide', 'root', (n) => { n.layoutGrids = [{ pattern: 'GRID', sectionSize: 8 }]; }], ['a link', 'text', (n) => { n.hyperlink = { type: 'URL', value: 'https://example.com' }; }],
+    ['an underline', 'text', (n) => { n.textDecoration = 'UNDERLINE'; }], ['a dev status', 'root', (n) => { n.devStatus = { type: 'READY_FOR_DEV' }; }], ['a mask', 'text', (n) => { n.isMask = true; }],
+    ['a rotation', 'both', (n) => { n.rotation = 5; }], ['a blend mode', 'both', (n) => { n.blendMode = 'MULTIPLY'; }], ['a prototype link inside', 'text', (n) => n.setReactionsAsync(LINK)],
+  ];
+  const lost: string[] = [];
+  let runs = 0;
+  for (const [name, on, edit] of SET) for (const inside of on === 'both' ? [false, true] : [on === 'text']) {
+    const { member } = await fresh();
+    const small = member(SMALL);
+    await edit(inside ? below(small).find((n) => n.type === 'TEXT') : small);
+    const { check } = await run('keep'); runs++;
+    if (!here(small) || check?.sets?.[0]?.handEdited !== 1) lost.push(`${name}${inside ? ' on a layer' : ''}`);
+  }
+  ok(runs === 14 && !lost.length, `attached/kept: each of ${runs} keeps the variant and is counted (lost: ${lost.join(', ') || 'none'})`);
+}
+{
+  // Figma reads a text style's underline off every layer that uses it, as Link's variants do.
+  const { member, placed } = await fresh();
+  underlined = true;
+  const small = member(SMALL), med = member(MED);
+  for (const n of below(setOf())) if (n.type === 'TEXT') (n as any).textDecoration = 'UNDERLINE';
+  await run('keep');
+  underlined = false;
+  ok(small.removed === true && placed.mainComponent === med, "attached/style's underline: an underline from the text style is no edit, and the variant merges");
 }
 {
   const { member } = await fresh();

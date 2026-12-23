@@ -146,7 +146,8 @@ export type HostMember = {
   /** #5389 — the paths of its record `baseline` reads upgraded (`upgradeRecord`): proven as recorded, in an earlier
    *  format. Read so, in memory; a write path stores it (`writeUpgrade`). */
   upgraded?: string[];
-  /** #5896 — a variant with a description or a documentation link of a person's: Prism3 writes neither on one. */
+  /** #5896 — a variant with something on it its record doesn't hold and Prism3 never leaves there (`attachedTo`), or a
+   *  description or documentation link of a person's. */
   theirs?: true;
 };
 
@@ -670,7 +671,7 @@ const ownWork = (m: HostMember): { paths: string[]; structural: boolean } | null
   if (!m.baseline) return { paths: [], structural: false };
   const now = baselineOf(m.snap);
   const e = m.updating && !m.left ? baselineDiff(m.baseline, now) : editsOn(m, now, undefined, new Map())!;
-  const paths = [...e.changed, ...e.added, ...e.removed, ...(m.theirs ? ['description'] : [])];
+  const paths = [...e.changed, ...e.added, ...e.removed, ...(m.theirs ? ['.'] : [])];
   return paths.length ? { paths, structural: e.added.length + e.removed.length > 0 } : null;
 };
 /** The same, read afresh off the live variant, before the update's first write to its set. */
@@ -1180,6 +1181,30 @@ const pageOf = (n: unknown): string => {
  *  only; each host read is guarded, so a getter that throws is a fact in the view rather than a crash. */
 /** One member as plain data: its stamp, record, in-progress marker and snapshot, each host read guarded. `name` is
  *  its coordinate; `nodeName`, the node's own name where that differs (#2296). */
+/** #5896: WHAT A PERSON PUT ON A VARIANT THAT ITS RECORD DOESN'T HOLD: an annotation, a link, an export setting, a layout
+ *  guide, a dev status, a mask, a rotation, a blend mode, a prototype link on a layer inside it, or an underline or
+ *  strikethrough. The build leaves none of them: it sets every layer's rotation to 0 and its blend mode to pass-through.
+ *  Only a text style underlines, and Figma reads the style's underline off the layer too, so that one is compared with the
+ *  style's own. An instance is read, and its insides, its main's, are not. */
+const attachedTo = async (root: unknown): Promise<boolean> => {
+  type N = Record<string, unknown> & { children?: readonly N[] };
+  const at = (n: N, k: string): unknown => { try { return n[k]; } catch { return undefined; } };
+  const some = (v: unknown): boolean => Array.isArray(v) && v.length > 0;
+  const walk = async (n: N, isRoot: boolean): Promise<boolean> => {
+    const blend = at(n, 'blendMode'), line = at(n, 'textDecoration'), style = at(n, 'textStyleId');
+    if (some(at(n, 'annotations')) || some(at(n, 'exportSettings')) || some(at(n, 'layoutGrids')) || at(n, 'hyperlink') || at(n, 'devStatus') || at(n, 'isMask') === true
+      || Math.abs(Number(at(n, 'rotation') ?? 0)) > 0.01 || (typeof blend === 'string' && blend !== 'PASS_THROUGH' && blend !== 'NORMAL')
+      || (!isRoot && n.type !== 'INSTANCE' && some(at(n, 'reactions')))) return true;
+    if (line !== undefined && line !== 'NONE') {
+      const host = (globalThis as { figma?: { getStyleByIdAsync?(id: string): Promise<unknown> } }).figma;
+      const st = typeof style === 'string' && style ? await host?.getStyleByIdAsync?.(style).catch(() => null) as { textDecoration?: unknown } | null | undefined : null;
+      if (st?.textDecoration !== line) return true;
+    }
+    if (n.type !== 'INSTANCE') for (const c of (at(n, 'children') ?? []) as readonly N[]) if (await walk(c, false)) return true;
+    return false;
+  };
+  return walk(root as N, true);
+};
 const readMember = async (raw: unknown, name: string, nodeName?: string, drawVars?: ReadonlyMap<string, DrawVar>): Promise<HostMember> => {
   const c = raw as { id?: unknown; description?: unknown; documentationLinks?: readonly unknown[]; parent?: { type?: string } | null; getSharedPluginData?: (ns: string, k: string) => string };
   let stamp = '';
@@ -1198,7 +1223,7 @@ const readMember = async (raw: unknown, name: string, nodeName?: string, drawVar
   return { name, id: String(c.id ?? ''), stamp, baseline: up?.record ?? null, snap, updating, ...(left ? { left } : {}), ...(nodeName ? { nodeName } : {}),
     ...(drawVars ? { drawn: drawnFaults(c, drawVars) } : {}), ...(fmt !== null && fmt !== BASELINE_V ? { earlierRecord: true } : {}),
     ...(up?.upgraded.length ? { upgraded: up.upgraded } : {}),
-    ...(c.parent?.type === 'COMPONENT_SET' && (ownDescription(String(c.description ?? '')).trim() || c.documentationLinks?.length) ? { theirs: true } : {}) };
+    ...(c.parent?.type === 'COMPONENT_SET' && (ownDescription(String(c.description ?? '')).trim() || c.documentationLinks?.length || await attachedTo(raw)) ? { theirs: true } : {}) };
 };
 
 export const readSetView = async (set: LiveSet, breathe?: () => Promise<void>, drawVars?: ReadonlyMap<string, DrawVar>): Promise<HostSetView> => {

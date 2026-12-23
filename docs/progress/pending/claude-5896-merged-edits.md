@@ -21,5 +21,10 @@ it merges, as before.
 - **It goes left of everything on the page.** A set grows right and down, and usage panels and specs sit below and beside it.
 - **`test-update-apply.ts`'s Nav item `state` arm** changed what its variants read after they were recorded, so they read as
   edited. It records them again now, as a host with that field would have.
-- **What still isn't seen** is what the as-built record doesn't hold: a layer's rotation, blend mode, position, and so on.
-  #5862 lists those fields. When it lands, its stricter read (`recordKeeps`) can take the place of `ownWork`.
+- **Edits the as-built record doesn't hold are read on their own** (`attachedTo`): links, underlines, annotations, export
+  settings, layout guides, dev status, masks, rotation, blend mode, and prototype links on inner layers. The build leaves none
+  of them on any layer. An underline is the exception: Figma reads a text style's own underline off every layer that uses it,
+  as Link's variants do, so it counts only where it differs from the style's.
+- **What still isn't seen** when it's the only change: a new name, or a layer moved, locked or given dashes. The guide says so.
+  When #5862 lands, its `recordKeeps` can take the place of `ownWork`, but it doesn't read the fields above, so `attachedTo`
+  stays.
