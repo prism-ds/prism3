@@ -20370,7 +20370,30 @@ arm: {
       const got = s.suggestions[x.name] ? [s.suggestions[x.name]!] : s.alternatives[x.name] ?? [];
       return JSON.stringify([...got].sort()) === JSON.stringify([...x.ok].sort()) ? [] : [`${x.name}: ${got.join(' or ') || 'nothing'}, not ${x.ok.join(' or ') || 'nothing'}`];
     });
-    ok(reviewed.length === 15 && dropped.length === 0, `#5995 NO WORD DROPPED: ${reviewed.length} names that hold a pale, accent, outline or second-state word get exactly what they mean, or nothing (off: ${dropped.join('; ') || 'none'})`);
+    ok(reviewed.length === 29 && dropped.length === 0, `#5995 NO WORD DROPPED: ${reviewed.length} names that hold a pale, accent, outline or second-state word get exactly what they mean, or nothing (off: ${dropped.join('; ') || 'none'})`);
+    // #6083 review, second round: `card-foreground` answered the card, text at 1:1. So the kind of thing is held for every
+    // combination of these words, not for names one at a time. What each spelling asks for is typed here, and the kind of an
+    // answer is read off its path by this arm's own rule, not suggest.ts's.
+    // BY-NAME MUTATION: `return answers` first in `sameKind` (suggest.ts) → this arm fails, naming the first such name.
+    const OF = ['', 'primary', 'secondary', 'accent', 'brand', 'muted', 'subtle', 'success', 'error', 'info', 'neutral', 'destructive', 'inverse', 'card', 'popover', 'page', 'button', 'input', 'selected', 'disabled', 'overlay', 'link', 'row'];
+    const HOW = ['', 'subtle', 'container', 'strong', 'hover', 'active', 'outline', 'ghost'];
+    const SPELLED: [string, (p: string) => boolean, string[]][] = [
+      ['text or an icon', (p) => /\.(text|icon)\.|\.(text|icon|on-fill|on-[a-z]+|placeholder|caret)$/.test(p), ['on ?', '? foreground', '? fg', 'text ?', '? text', 'text on ?', 'icon on ?', '? icon']],
+      ['a surface', (p) => /^color\.(inverse\.)?(background|foreground)\.|\.(subtle-)?fill(\.|$)|^color\.(scrim|glass|track)\./.test(p), ['bg ?', '? background', '? bg']],
+      ['an edge', (p) => /\.border(\.|$)/.test(p), ['border ?', '? border']],
+    ];
+    const swept: Record<string, number> = {}, astray: string[] = [];
+    for (const [asks, isOne, spellings] of SPELLED) {
+      const names = [...new Set(OF.flatMap((a) => HOW.flatMap((b) => spellings.map((x) => `color.${x.replace('?', `${a} ${b}`).trim().replace(/ +/g, '.')}`))))];
+      const r = scoreConsumption(names, tree, 'pds3');
+      for (const n of names) {
+        const got = r.suggestions[n] ? [r.suggestions[n]!] : r.alternatives[n] ?? [];
+        if (got.length) swept[asks] = (swept[asks] ?? 0) + 1;
+        if (got.some((p) => !isOne(p))) astray.push(`${n} → ${got.join(' or ')}`);
+      }
+    }
+    ok(Object.keys(swept).length === 3 && Object.values(swept).every((n) => n >= 100) && astray.length === 0,
+      `#5995 SAME KIND: a name for text is never answered with a surface or an edge, nor the reverse (answered: ${Object.entries(swept).map(([k, n]) => `${n} for ${k}`).join(', ')}; off: ${astray.slice(0, 4).join('; ') || 'none'}${astray.length > 4 ? ` and ${astray.length - 4} more` : ''})`);
     const three = scoreConsumption(['--pds3-color-text-link-rest', 'space.4', 'color.text.muted', 'color.text.link.foo', 'radius.full'], tree, 'pds3');
     ok(three.suggestions['--pds3-color-text-link-rest'] === '--pds3-color-text-link-default' && three.suggestions['space.4'] === 'space.050' && three.suggestions['color.text.muted'] === 'color.text.secondary',
       `#5995 THE THREE: link rest is the default, space 4 is the 4px step and muted is secondary (got ${JSON.stringify(three.suggestions)})`);

@@ -50,6 +50,19 @@ const WORDS: Readonly<Record<string, string>> = {
   timing: 'duration', durations: 'duration', speed: 'duration', transition: 'motion', animation: 'motion', animate: 'motion', ease: 'easing', easings: 'easing', curve: 'easing', tracking: 'letterspacing', leading: 'lineheight',
 };
 
+/** What a color path is painted on: the text or icon, the edge, or the surface behind them. */
+const kindOf = (path: string): 'ink' | 'edge' | 'surface' =>
+  /\.(text|icon)(\.|$)|\.on-|\.(placeholder|caret)$/.test(path) ? 'ink' : /\.border(\.|$)/.test(path) ? 'edge' : 'surface';
+/** THE RULE OVER EVERY COLOR ANSWER (#6083 review): it is painted on what the name says. A name that ends in `foreground`, or
+ *  holds `text`, `icon` or `on`, is text or an icon; one that holds `border` is an edge; one that holds a word for a background is
+ *  a surface. An answer of another kind is dropped, whatever word led to it: `card-foreground` answered with the card is text
+ *  nobody can see, and the check then passes. */
+const sameKind = (raw: readonly string[], w: ReadonlySet<string>, answers: string[]): string[] => {
+  const ink = /^(foreground|fg)$/.test(raw[raw.length - 1] ?? '') || ['text', 'label', 'icon', 'on'].some((x) => w.has(x));
+  const said = ink ? 'ink' : raw.some((x) => x !== 'outline' && WORDS[x] === 'border' || x === 'border') ? 'edge' : w.has('background') || (raw.includes('surface') && !raw.includes('outline')) ? 'surface' : undefined;
+  return said === undefined ? answers : answers.filter((p) => kindOf(p) === said && !(w.has('icon') && /\.(placeholder|caret)$/.test(p)));
+};
+
 const SIZES = ['2xs', 'xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl'];
 const STATUSES = ['success', 'warning', 'danger', 'info', 'brand'];
 const RANKS = ['primary', 'secondary', 'tertiary'];
@@ -121,22 +134,22 @@ export const suggester = (paths: ReadonlySet<string>, numbers: Numbers): ((name:
     const has = (...xs: string[]): boolean => xs.some((x) => w.has(x));
     const pale = has('subtle', 'container');
     // An accent, or a pale primary, is the brand's color unless a control or a state says it is an action.
-    const brandish = !has('interactive', 'button', ...STATES) && (has('accent') && !has('foreground') && w.size > 1 || pale && has('primary', 'accent') && !w.has('text') && !w.has('icon') && !w.has('border'));
+    const brandish = !has('interactive', 'button', ...STATES) && (has('accent') && !has('foreground') && w.size > 1 || pale && has('primary', 'accent') && (has('on') || !has('text', 'icon', 'border')));
     const status = STATUSES.find((s) => w.has(s)) ?? (brandish ? 'brand' : undefined);
     const rank = RANKS.find((r) => w.has(r));
     const inverse = has('inverse');
     const at = (p: string): string => (inverse && !p.startsWith('color.inverse.') ? `color.inverse.${p.slice('color.'.length)}` : p);
     const pick = (...xs: string[]): string[] => first(...xs.map(at));
     if (has('gradient')) return first(...(has('glow') ? ['gradient.glow'] : ['gradient.brand']));
-    if (has('overlay') && !status) return has('on', ...STATES) ? [] : first('color.scrim.default');
+    if (has('overlay') && !has('surface') && !status) return has('on', ...STATES) ? [] : first('color.scrim.default');
     // The focus ring, before any border or state: `border.focused`, `ring`, `focus-ring`.
     const kind = has('icon') ? 'icon' : has('text') && has('button', 'selected') ? 'text' : has('background') && has('button') ? 'background' : has('border', 'divider') ? 'border' : has('fill') ? 'fill' : has('background') ? 'background' : has('text', 'label') ? 'text' : has('surface', 'page', 'card', 'raised') ? 'surface' : has('foreground') ? 'foreground' : undefined;
     if (has('focus') && !has('fill', 'interactive', 'button', 'link', 'background', 'text', 'icon')) return pick('color.border.focus');
     if (has('placeholder')) return pick('color.field.placeholder');
     if (has('caret', 'cursor')) return pick('color.field.caret');
     if (has('disabled')) {
-      if (kind === undefined) return real(['fill', 'text', 'border', 'icon'].map((k) => at(`color.disabled.${k}`)));
       if (has('on')) return pick('color.disabled.on-fill');
+      if (kind === undefined) return real(['fill', 'text', 'border', 'icon'].map((k) => at(`color.disabled.${k}`)));
       return pick(`color.disabled.${kind === 'background' || kind === 'surface' ? 'fill' : kind === 'foreground' ? 'text' : kind}`);
     }
     const state = STATES.find((s) => w.has(s)) ?? (has('bold') && has('link') ? 'pressed' : undefined);
@@ -189,7 +202,7 @@ export const suggester = (paths: ReadonlySet<string>, numbers: Numbers): ((name:
     if (kind === 'foreground') {
       // Elsewhere `foreground` is the text color; here it is a surface. With a rank that surface has, the name would be real.
       if (has('primary', 'accent')) return pick('color.interactive.primary.on-fill');
-      return pick(`color.text.${rank ?? 'primary'}`);
+      return pick(`color.text.${rank ?? (has('subtle') ? 'secondary' : 'primary')}`);
     }
     // `color.primary`, alone: the brand's action color.
     if (unread.length === 0 && has('primary', 'accent')) return pick('color.interactive.primary.fill.rest');
@@ -286,7 +299,7 @@ export const suggester = (paths: ReadonlySet<string>, numbers: Numbers): ((name:
       const px: Record<string, number[]> = { '2xs': [2, 4], xs: [4, 8], sm: [8, 12], md: [16, 20], lg: [24, 32], xl: [32, 40], '2xl': [48, 56], '3xl': [64, 72] };
       return size ? all.filter((p) => px[size]!.includes(numbers.get(p) ?? -1)) : [];
     });
-    if (has('shadow')) return only('shadow', () => first(`shadow.${has('inset') ? 'inset' : size ?? (n !== undefined ? SIZES.slice(1)[n - 1] ?? 'none' : has('raised') ? 'lg' : has('card') ? 'sm' : 'md')}`));
+    if (has('shadow')) return has('color') ? [] : only('shadow', () => first(`shadow.${has('inset') ? 'inset' : size ?? (n !== undefined ? SIZES.slice(1)[n - 1] ?? 'none' : has('raised') ? 'lg' : has('card') ? 'sm' : 'md')}`));
     if (has('blur')) return only('blur', () => (has('glass') || size || n !== undefined || w.size === 1 ? inGroup('blur') : []));
     if (has('breakpoint')) return only('breakpoint', () => (n !== undefined ? byNumber(inGroup('breakpoint'), n) : first(`breakpoint.${size ?? (has('mobile', 'phone') ? 'sm' : has('tablet') ? 'md' : has('desktop', 'laptop') ? 'lg' : has('wide') ? 'xl' : 'none')}`)));
     if (has('opacity')) return only('opacity', () => first(`opacity.${has('half') ? 50 : has('none') ? 0 : has('full') ? 100 : n ?? 'none'}`));
@@ -313,10 +326,19 @@ export const suggester = (paths: ReadonlySet<string>, numbers: Numbers): ((name:
       return n !== undefined ? byNumber(heights, n) : has('touch', 'target') ? heights.filter((p) => p.endsWith('min-height')) : first(`size.${size ?? 'md'}.height`);
     });
     const left = unread('color').concat(size !== undefined || n !== undefined ? ['size'] : []);
+    // shadcn's `card-foreground`, `popover-foreground`: the text on that surface, never the surface.
+    if (/^(foreground|fg)$/.test(raw[raw.length - 1] ?? '') && ['card', 'raised', 'surface'].some((s) => w.has(s)) && !STATUSES.some((s) => w.has(s))) return first(`color.${w.has('inverse') ? 'inverse.' : ''}text.primary`);
     // `text.light` is as likely to mean text on a dark surface as a quieter one, and two states at once name no one token.
     if (raw.includes('light') && has('text', 'icon') && !STATUSES.some((s) => w.has(s))) return [];
     if (STATES.filter((s) => s !== 'rest' && w.has(s)).length > 1) return [];
-    return left.length ? [] : color(w, left);
+    // Material's `outline` is an edge that has to be seen, and its `outline-variant` a decorative one. `secondary-foreground` and
+    // `accent-foreground` are shadcn's text on a quiet fill, and answer as Prism3's own shadcn export sets them (`projections/shadcn.ts`).
+    const plain = raw.filter((x) => x !== 'color').join('-');
+    if (plain === 'outline') return first('color.border.tertiary');
+    if (plain === 'outline-variant') return first('color.border.primary');
+    if (/^(secondary|accent)-(foreground|fg)$/.test(plain)) return first('color.interactive.neutral.on-fill');
+    if (raw.includes('tint') && w.has('surface')) return [];
+    return left.length ? [] : sameKind(raw, w, color(w, left));
   };
 
   return (name) => {
@@ -324,6 +346,9 @@ export const suggester = (paths: ReadonlySet<string>, numbers: Numbers): ((name:
     if (got.suggestion !== undefined || got.alternatives) return got;
     // Everything but the last part is real: that group's own members, so the reader sees the states it has.
     const parts = name.split(/[.-]/);
-    return parts.length > 2 ? answer(groupByName.get(parts.slice(0, -1).join('-')) ?? []) : {};
+    const members = parts.length > 2 ? groupByName.get(parts.slice(0, -1).join('-')) ?? [] : [];
+    const raw = wordsOfName(name);
+    // `background.text` is not one more background: the rule over every color answer holds here too.
+    return answer(parts[0] === 'color' ? sameKind(raw, new Set(raw.map((r) => WORDS[r] ?? r)), members) : members);
   };
 };

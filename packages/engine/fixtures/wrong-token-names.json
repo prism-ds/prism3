@@ -323,6 +323,20 @@
     {"name": "color.background.neutral.subtle", "intent": "a pale neutral fill at rest", "ok": [], "set": "review"},
     {"name": "color.button.ghost.bg", "intent": "the background of a ghost button at rest, which has none", "ok": [], "set": "review"},
     {"name": "color.text.light", "intent": "light text, on a dark surface or as a quieter color", "ok": [], "set": "review"},
-    {"name": "color.background.selected.hover", "intent": "the background of a selected row on hover", "ok": [], "set": "review"}
+    {"name": "color.background.selected.hover", "intent": "the background of a selected row on hover", "ok": [], "set": "review"},
+    {"name": "color.card-foreground", "intent": "the text on a card", "ok": ["color.text.primary"], "set": "review"},
+    {"name": "color.surface.foreground", "intent": "the text on a surface", "ok": ["color.text.primary"], "set": "review"},
+    {"name": "color.popover-foreground", "intent": "the text in a popover", "ok": ["color.text.primary"], "set": "review"},
+    {"name": "color.text.on-primary-subtle", "intent": "the text on the pale brand surface", "ok": ["color.text.brand"], "set": "review"},
+    {"name": "color.text.on-primary-container", "intent": "the text on the pale brand surface", "ok": ["color.text.brand"], "set": "review"},
+    {"name": "color.icon.on-primary-container", "intent": "an icon on the pale brand surface", "ok": ["color.icon.brand"], "set": "review"},
+    {"name": "color.surface.overlay", "intent": "the surface of a menu or dialog", "ok": ["color.foreground.raised"], "set": "review"},
+    {"name": "color.fg.subtle", "intent": "quieter text", "ok": ["color.text.secondary"], "set": "review"},
+    {"name": "color.outline", "intent": "an edge that has to be seen, such as a text field's", "ok": ["color.border.tertiary"], "set": "review"},
+    {"name": "color.outline-variant", "intent": "a decorative edge", "ok": ["color.border.primary"], "set": "review"},
+    {"name": "color.secondary-foreground", "intent": "the label on a quiet button", "ok": ["color.interactive.neutral.on-fill"], "set": "review"},
+    {"name": "color.accent-foreground", "intent": "the text on a hovered menu item", "ok": ["color.interactive.neutral.on-fill"], "set": "review"},
+    {"name": "color.surface-tint", "intent": "a tint laid over a raised surface", "ok": [], "set": "review"},
+    {"name": "color.shadow", "intent": "the color of a shadow", "ok": [], "set": "review"}
   ]
 }
