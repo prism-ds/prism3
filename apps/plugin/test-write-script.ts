@@ -187,6 +187,8 @@ const main = async () => {
     const c = await run1(on, noAr as typeof INSTALLED);
     const gone = c.r!.pf.unavailable.map((x) => x.face).sort();
     ok(!c.err && J(gone) === J(['Bold', 'Medium', 'Regular', 'Semi Bold'].map((s) => `Noto Sans Arabic|${s}`)), `#5510 C: a missing Arabic font is reported by name, once per cut it needs, and the theme still applies (${c.err}, ${J(gone)})`);
+    ok(c.r!.brandFonts.some((x) => x.brand === 'brand-b' && x.family === 'Noto Sans Arabic' && J(x.styles) === '["Regular"]'),
+      `#5510 C: the missing-font notice names Brand B's limited Arabic cut (${J(c.r!.brandFonts)})`);
     const mode = withArabic({ ...off, customModes: [...(off.customModes ?? []), { name: 'promo', base: 'light' }], modeLevers: { ...off.modeLevers, promo: { families: { display: 'Urbanist' } } } } as BrandInput);
     const d = await run1(mode);
     ok(!d.err && d.f.loaded.has('Urbanist|Bold'), `#5510 C: a custom mode's own font is still loaded (${d.err})`);
