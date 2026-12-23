@@ -71,7 +71,7 @@ const FAMILIES: Record<Family, readonly string[]> = {
   buttons: ['button', 'button-destructive', 'button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral', 'wallet-button', 'sign-in-button',
     // The toggle pair (#4112, owner OD-T1 A): Button's and IconButton's corner, so Control shape reaches it as theirs.
     'toggle-button', 'toggle-icon-button'],
-  fields: ['text-field', 'textarea', 'select', 'search-field', 'card-number-field', 'password-field', 'code-input-cell'],
+  fields: ['text-field', 'textarea', 'select', 'search-field', 'card-number-field', 'number-input', 'password-field', 'code-input-cell'],
   checkboxes: ['checkbox-control'],
 };
 

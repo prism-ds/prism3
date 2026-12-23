@@ -34,7 +34,8 @@ is in against the actual defs before wiring it.
   'bottomGlyph', 'startGlyph', 'endGlyph'], default: true, figmaName: 'arrow' }`, one arrow per `placement`
   value. One part is enough when the node belongs to some members only — Tag's `check icon` is
   present only on a selected select tag. `figmaPropertyErrors` refuses three shapes: a `when`-gated part or a
-  `presentWhen` on `state` (a boolean composes with a variant gate only); two targeted parts that both build
+  `presentWhen` on `state` that leaves out the resting state, so the switch would do nothing on the member a designer
+  inserts (one that keeps it is fine: Number input's steppers, which only read-only leaves out); two targeted parts that both build
   at one member, including an ungated part beside a gated one (the gates must be disjoint, so the boolean
   drives one node per member); and gates that no member of the set builds (`excludeCoordinates` removed every
   such member). The gates need not cover an axis: a member with no node has nothing to toggle. See

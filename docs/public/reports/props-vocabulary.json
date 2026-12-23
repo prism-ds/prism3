@@ -852,6 +852,10 @@
         {
           "id": "counter",
           "type": "string"
+        },
+        {
+          "id": "number-input",
+          "type": "string"
         }
       ],
       "types": [
@@ -960,6 +964,10 @@
         },
         {
           "id": "counter",
+          "type": "number"
+        },
+        {
+          "id": "number-input",
           "type": "number"
         },
         {
@@ -1187,6 +1195,11 @@
         },
         {
           "id": "menu-item",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "number-input",
           "type": "boolean",
           "default": false
         },
@@ -1588,6 +1601,10 @@
     "formatOptions": {
       "components": [
         {
+          "id": "number-input",
+          "type": "Intl.NumberFormatOptions"
+        },
+        {
           "id": "slider",
           "type": "Intl.NumberFormatOptions"
         }
@@ -1748,6 +1765,10 @@
         },
         {
           "id": "counter",
+          "type": "string | node"
+        },
+        {
+          "id": "number-input",
           "type": "string | node"
         },
         {
@@ -1967,6 +1988,10 @@
           "type": "string"
         },
         {
+          "id": "number-input",
+          "type": "string"
+        },
+        {
           "id": "password-field",
           "type": "string"
         },
@@ -1996,6 +2021,10 @@
       "components": [
         {
           "id": "counter",
+          "type": "string"
+        },
+        {
+          "id": "number-input",
           "type": "string"
         }
       ],
@@ -2406,6 +2435,11 @@
           "default": false
         },
         {
+          "id": "number-input",
+          "type": "boolean",
+          "default": false
+        },
+        {
           "id": "password-field",
           "type": "boolean",
           "default": false
@@ -2648,6 +2682,10 @@
           "type": "string"
         },
         {
+          "id": "number-input",
+          "type": "string | node"
+        },
+        {
           "id": "page-nav",
           "type": "string"
         },
@@ -2801,6 +2839,10 @@
     "largeStep": {
       "components": [
         {
+          "id": "number-input",
+          "type": "number"
+        },
+        {
           "id": "slider",
           "type": "number"
         }
@@ -2851,6 +2893,10 @@
         },
         {
           "id": "nav-item",
+          "type": "slot"
+        },
+        {
+          "id": "number-input",
           "type": "slot"
         },
         {
@@ -2976,6 +3022,18 @@
         }
       ]
     },
+    "locale": {
+      "components": [
+        {
+          "id": "number-input",
+          "type": "string"
+        }
+      ],
+      "types": [
+        "string"
+      ],
+      "valueSets": []
+    },
     "loop": {
       "components": [
         {
@@ -2998,6 +3056,10 @@
         },
         {
           "id": "counter",
+          "type": "number"
+        },
+        {
+          "id": "number-input",
           "type": "number"
         },
         {
@@ -3092,6 +3154,10 @@
           "id": "counter",
           "type": "number",
           "default": 0
+        },
+        {
+          "id": "number-input",
+          "type": "number"
         },
         {
           "id": "progress",
@@ -3241,6 +3307,10 @@
             "status-warning-solid",
             "upload"
           ]
+        },
+        {
+          "id": "number-input",
+          "type": "string"
         },
         {
           "id": "password-field",
@@ -3598,6 +3668,10 @@
         },
         {
           "id": "counter",
+          "type": "function"
+        },
+        {
+          "id": "number-input",
           "type": "function"
         },
         {
@@ -4029,6 +4103,10 @@
           "type": "string"
         },
         {
+          "id": "number-input",
+          "type": "string"
+        },
+        {
           "id": "password-field",
           "type": "string"
         },
@@ -4147,6 +4225,10 @@
     },
     "prefix": {
       "components": [
+        {
+          "id": "number-input",
+          "type": "string"
+        },
         {
           "id": "text-field",
           "type": "string"
@@ -4327,6 +4409,11 @@
           "default": false
         },
         {
+          "id": "number-input",
+          "type": "boolean",
+          "default": false
+        },
+        {
           "id": "password-field",
           "type": "boolean",
           "default": false
@@ -4441,6 +4528,11 @@
         },
         {
           "id": "field-label",
+          "type": "boolean",
+          "default": false
+        },
+        {
+          "id": "number-input",
           "type": "boolean",
           "default": false
         },
@@ -4887,6 +4979,11 @@
           "default": false
         },
         {
+          "id": "number-input",
+          "type": "boolean",
+          "default": false
+        },
+        {
           "id": "password-field",
           "type": "boolean",
           "default": false
@@ -4928,6 +5025,19 @@
           "id": "slider",
           "type": "boolean",
           "default": false
+        }
+      ],
+      "types": [
+        "boolean"
+      ],
+      "valueSets": []
+    },
+    "showSteppers": {
+      "components": [
+        {
+          "id": "number-input",
+          "type": "boolean",
+          "default": true
         }
       ],
       "types": [
@@ -5278,6 +5388,16 @@
           ]
         },
         {
+          "id": "number-input",
+          "type": "enum: 'small' | 'medium' | 'large'",
+          "default": "medium",
+          "values": [
+            "small",
+            "medium",
+            "large"
+          ]
+        },
+        {
           "id": "pagination",
           "type": "enum: 'small' | 'medium' | 'large'",
           "default": "medium",
@@ -5610,6 +5730,7 @@
             "icon-button",
             "icon-button-destructive",
             "icon-button-neutral",
+            "number-input",
             "pagination",
             "pagination-item",
             "password-field",
@@ -5856,6 +5977,11 @@
           "default": 1
         },
         {
+          "id": "number-input",
+          "type": "number",
+          "default": 1
+        },
+        {
           "id": "slider",
           "type": "number",
           "default": 1
@@ -6028,6 +6154,10 @@
     },
     "suffix": {
       "components": [
+        {
+          "id": "number-input",
+          "type": "string"
+        },
         {
           "id": "text-field",
           "type": "string"
@@ -6767,6 +6897,17 @@
           ]
         },
         {
+          "id": "number-input",
+          "type": "enum: 'default' | 'error' | 'warning' | 'success'",
+          "default": "default",
+          "values": [
+            "default",
+            "error",
+            "warning",
+            "success"
+          ]
+        },
+        {
           "id": "password-field",
           "type": "enum: 'default' | 'error' | 'warning' | 'success'",
           "default": "default",
@@ -6909,6 +7050,7 @@
           ],
           "components": [
             "card-number-field",
+            "number-input",
             "password-field",
             "search-field",
             "select",
@@ -6930,6 +7072,10 @@
         },
         {
           "id": "code-input",
+          "type": "string | node"
+        },
+        {
+          "id": "number-input",
           "type": "string | node"
         },
         {
@@ -7006,6 +7152,10 @@
           "type": "string"
         },
         {
+          "id": "number-input",
+          "type": "number | null"
+        },
+        {
           "id": "password-field",
           "type": "string"
         },
@@ -7075,6 +7225,7 @@
         "enum: 'dark' | 'light'",
         "number",
         "number | [number, number]",
+        "number | null",
         "string",
         "string[]"
       ],
@@ -7444,6 +7595,7 @@
         "link",
         "list",
         "list-item",
+        "number-input",
         "pagination",
         "pagination-item",
         "password-field",
@@ -7475,7 +7627,7 @@
         "toggle-icon-button",
         "wallet-button"
       ],
-      "detail": "size takes 6 value sets — [large, medium, small] in _accordion-indicator, _slider-thumb, accordion, button, button-destructive, button-neutral, card-number-field, checkbox-control, checkbox-group, checkbox-row, counter, dialog, field-label, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, pagination, pagination-item, password-field, provider-logo, radio-control, radio-group, radio-row, search-field, segmented-control, segmented-control-segment, select, sign-in-button, slider, tab-item, tabs, tag, tag-group, text-field, textarea, toggle-button, toggle-icon-button, wallet-button; [medium, small] in badge, breadcrumb-item, breadcrumbs, progress, skeleton, step-item, steps, switch-control, switch-row; [large, medium, small, x-small] in link, list, list-item, title; [2x-small, large, medium, small, x-small] in icon, spinner; [large, medium, small, x-large] in code-input, code-input-cell; [large, medium, small, x-large, x-small] in avatar"
+      "detail": "size takes 6 value sets — [large, medium, small] in _accordion-indicator, _slider-thumb, accordion, button, button-destructive, button-neutral, card-number-field, checkbox-control, checkbox-group, checkbox-row, counter, dialog, field-label, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, number-input, pagination, pagination-item, password-field, provider-logo, radio-control, radio-group, radio-row, search-field, segmented-control, segmented-control-segment, select, sign-in-button, slider, tab-item, tabs, tag, tag-group, text-field, textarea, toggle-button, toggle-icon-button, wallet-button; [medium, small] in badge, breadcrumb-item, breadcrumbs, progress, skeleton, step-item, steps, switch-control, switch-row; [large, medium, small, x-small] in link, list, list-item, title; [2x-small, large, medium, small, x-small] in icon, spinner; [large, medium, small, x-large] in code-input, code-input-cell; [large, medium, small, x-large, x-small] in avatar"
     },
     {
       "kind": "value sets",
@@ -7548,6 +7700,7 @@
         "checkbox-row",
         "code-input",
         "code-input-cell",
+        "number-input",
         "password-field",
         "radio-control",
         "radio-group",
@@ -7560,7 +7713,7 @@
         "text-field",
         "textarea"
       ],
-      "detail": "validation takes 2 value sets — [default, error] in checkbox-control, checkbox-group, checkbox-row, code-input, code-input-cell, radio-control, radio-group, radio-row, slider, switch-control, switch-row; [default, error, success, warning] in card-number-field, password-field, search-field, select, text-field, textarea"
+      "detail": "validation takes 2 value sets — [default, error] in checkbox-control, checkbox-group, checkbox-row, code-input, code-input-cell, radio-control, radio-group, radio-row, slider, switch-control, switch-row; [default, error, success, warning] in card-number-field, number-input, password-field, search-field, select, text-field, textarea"
     },
     {
       "kind": "value sets",
@@ -7595,6 +7748,7 @@
         "counter",
         "dialog",
         "menu-item",
+        "number-input",
         "password-field",
         "radio-row",
         "search-field",
@@ -7604,7 +7758,7 @@
         "text-field",
         "textarea"
       ],
-      "detail": "description is declared by checkbox-row, dialog, menu-item, radio-row, switch-row; helpText by card-number-field, code-input, counter, password-field, search-field, select, slider, text-field, textarea"
+      "detail": "description is declared by checkbox-row, dialog, menu-item, radio-row, switch-row; helpText by card-number-field, code-input, counter, number-input, password-field, search-field, select, slider, text-field, textarea"
     },
     {
       "kind": "synonyms",
@@ -7692,6 +7846,7 @@
         "icon-button-destructive",
         "icon-button-neutral",
         "image",
+        "number-input",
         "password-field",
         "search-field",
         "select",
@@ -7700,7 +7855,7 @@
         "text-field",
         "textarea"
       ],
-      "detail": "loading is declared by image; isPending by button, button-destructive, button-neutral, card-number-field, code-input, icon-button, icon-button-destructive, icon-button-neutral, password-field, search-field, select, sign-in-button, switch-row, text-field, textarea"
+      "detail": "loading is declared by image; isPending by button, button-destructive, button-neutral, card-number-field, code-input, icon-button, icon-button-destructive, icon-button-neutral, number-input, password-field, search-field, select, sign-in-button, switch-row, text-field, textarea"
     },
     {
       "kind": "synonyms",
@@ -7724,6 +7879,7 @@
         "icon-button-destructive",
         "icon-button-neutral",
         "menu-item",
+        "number-input",
         "pagination-item",
         "password-field",
         "radio-control",
@@ -7745,7 +7901,7 @@
         "toggle-icon-button",
         "tooltip"
       ],
-      "detail": "disabled is declared by _slider-thumb, button, button-destructive, button-neutral, card-number-field, checkbox-control, checkbox-group, checkbox-row, code-input, code-input-cell, counter, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, menu-item, password-field, radio-control, radio-group, radio-row, search-field, segmented-control, segmented-control-segment, select, sign-in-button, slider, switch-control, switch-row, tab-item, tag, text-field, textarea, toggle-button, toggle-icon-button, tooltip; isInactive by button, button-destructive, button-neutral, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, pagination-item, toggle-button, toggle-icon-button"
+      "detail": "disabled is declared by _slider-thumb, button, button-destructive, button-neutral, card-number-field, checkbox-control, checkbox-group, checkbox-row, code-input, code-input-cell, counter, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, menu-item, number-input, password-field, radio-control, radio-group, radio-row, search-field, segmented-control, segmented-control-segment, select, sign-in-button, slider, switch-control, switch-row, tab-item, tag, text-field, textarea, toggle-button, toggle-icon-button, tooltip; isInactive by button, button-destructive, button-neutral, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, pagination-item, toggle-button, toggle-icon-button"
     },
     {
       "kind": "synonyms",
@@ -7763,6 +7919,7 @@
         "list-item",
         "menu-item",
         "nav-item",
+        "number-input",
         "password-field",
         "search-field",
         "segmented-control-segment",
@@ -7772,7 +7929,7 @@
         "text-field",
         "toggle-icon-button"
       ],
-      "detail": "icon is declared by banner, field-message, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, list-item, toggle-icon-button; leadingIcon by card-number-field, menu-item, nav-item, password-field, search-field, segmented-control-segment, select, tab-item, tag, text-field"
+      "detail": "icon is declared by banner, field-message, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, list-item, toggle-icon-button; leadingIcon by card-number-field, menu-item, nav-item, number-input, password-field, search-field, segmented-control-segment, select, tab-item, tag, text-field"
     },
     {
       "kind": "synonyms",

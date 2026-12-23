@@ -902,9 +902,11 @@ export const CONTRACT_VERSION = '19.0.0';
  *   2026-12-22). `2x-small` is added at 16px, and `x-small`, which was 16px, is 18px. The gate reads an added value, a
  *   MINOR; it is raised as a MAJOR because `x-small` still resolves and draws larger. The migration is `x-small` →
  *   `2x-small`. In Figma `spinner/x-small` is renamed `spinner/2x-small` in place. Other components' `x-small` don't move.
+ * 8.1.0 (the contract, MINOR): a new component, `number-input` (#2606, owner decisions of 2026-12-22): a typed number with
+ *   a minus and a plus button inside the field. No name moves.
  */
 export const COMPONENT_SCHEMA_VERSION = '1.10.0';
-export const COMPONENT_CONTRACT_VERSION = '8.0.0';
+export const COMPONENT_CONTRACT_VERSION = '8.1.0';
 
 /** A guaranteed path that was removed, and where its consumers should point instead. */
 export type Deprecation = {

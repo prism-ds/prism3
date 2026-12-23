@@ -885,6 +885,21 @@
         "↳ swap card mark:INSTANCE_SWAP"
       ]
     },
+    "number-input": {
+      "members": 84,
+      "sha256": "28e97c797222e8e31d8a2b92453f078e533666f194319f7a0f28e9d1d1f18af4",
+      "properties": [
+        "entered text:TEXT",
+        "leading icon:BOOLEAN",
+        "message:BOOLEAN",
+        "placeholder:TEXT",
+        "prefix:BOOLEAN",
+        "steppers:BOOLEAN",
+        "suffix:BOOLEAN",
+        "↳ prefix text:TEXT",
+        "↳ suffix text:TEXT"
+      ]
+    },
     "banner": {
       "members": 10,
       "sha256": "43f8a14777613f4486a451fb9fee07a17388360669e52f1410a12c7f2fb420da",

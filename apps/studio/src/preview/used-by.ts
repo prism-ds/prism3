@@ -6,7 +6,7 @@
  * never imports the definitions themselves (UI redesign S7, T4; the generator's header says why).
  */
 export const USED_BY = {
-  defs: 76,
+  defs: 77,
   radius: {
     rounded: {
       "radius.2xl": [
@@ -68,6 +68,7 @@ export const USED_BY = {
         "Counter",
         "SearchField",
         "CardNumberField",
+        "NumberInput",
         "CodeInput",
         "Skeleton"
       ],
@@ -135,6 +136,7 @@ export const USED_BY = {
         "Counter",
         "SearchField",
         "CardNumberField",
+        "NumberInput",
         "CodeInput",
         "Skeleton"
       ],
@@ -180,6 +182,7 @@ export const USED_BY = {
         "PasswordField",
         "SearchField",
         "CardNumberField",
+        "NumberInput",
         "Banner",
         "Slider",
         "CodeInput"
@@ -230,6 +233,7 @@ export const USED_BY = {
         "PasswordField",
         "SearchField",
         "CardNumberField",
+        "NumberInput",
         "CodeInput"
       ],
       "radius.lg": [
@@ -300,7 +304,8 @@ export const USED_BY = {
       "Counter",
       "Pagination",
       "SearchField",
-      "CardNumberField"
+      "CardNumberField",
+      "NumberInput"
     ],
     "size.md.height": [
       "FocusRing",
@@ -342,7 +347,8 @@ export const USED_BY = {
       "Counter",
       "Pagination",
       "SearchField",
-      "CardNumberField"
+      "CardNumberField",
+      "NumberInput"
     ],
     "size.xl.height": [
       "Divider"

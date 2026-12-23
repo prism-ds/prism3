@@ -459,6 +459,25 @@
         "leadingVisual"
       ]
     },
+    "number-input": {
+      "glyphs": [
+        {
+          "part": "decrement",
+          "glyph": "minus",
+          "source": "icon set",
+          "how": "nested"
+        },
+        {
+          "part": "increment",
+          "glyph": "plus",
+          "source": "icon set",
+          "how": "nested"
+        }
+      ],
+      "iconSlots": [
+        "leadingVisual"
+      ]
+    },
     "pagination-item": {
       "glyphs": [
         {
@@ -872,7 +891,8 @@
     "minus": [
       "_accordion-indicator",
       "checkbox-control",
-      "counter"
+      "counter",
+      "number-input"
     ],
     "more-horizontal": [
       "breadcrumb-item",
@@ -901,6 +921,7 @@
       "link",
       "menu-item",
       "nav-item",
+      "number-input",
       "password-field",
       "segmented-control-segment",
       "select",
@@ -913,7 +934,8 @@
     "play": [],
     "plus": [
       "_accordion-indicator",
-      "counter"
+      "counter",
+      "number-input"
     ],
     "progress-arc-determinate-medium": [
       "progress"
