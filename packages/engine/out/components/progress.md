@@ -101,16 +101,6 @@ Label: what is happening, with an active verb ("Uploading photo.jpg"), one label
 - **Labels:** Name the work with an active verb, in sentence case: "Uploading photo.jpg", "Saving your changes". Keep one label for the whole task rather than cycling through technical steps ("Resolving…", "Connecting…"), which flickers on screen and floods a screen reader.
 - **Errors:** Name what failed and the next step: "Upload failed. The connection dropped. Try again." Not a bare "Error".
 
-### What it holds
-
-Write to the length given; past it, the last column says what the component does.
-
-| Prop | Holds | Length | When it doesn't fit |
-| --- | --- | --- | --- |
-| `value` | `number` | — | — |
-| `label` | `text` | — | `wrap`: wraps onto more lines |
-| `valueText` | `text` | — | `grow`: stays on one line, and the component widens |
-
 ## Related components
 
 - **Built from:** `field-message`

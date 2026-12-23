@@ -6258,6 +6258,11 @@
           "reason": "empty"
         },
         {
+          "section": "content",
+          "field": "contentModel",
+          "reason": "empty"
+        },
+        {
           "section": "related",
           "field": "composition.supersedes",
           "reason": "empty"

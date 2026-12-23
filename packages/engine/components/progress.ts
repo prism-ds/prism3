@@ -428,15 +428,6 @@ export const progress: ComponentDef = {
     errorPattern: 'Name what failed and the next step: "Upload failed. The connection dropped. Try again." Not a bare "Error".',
   },
 
-  // #5072 (batch 4; names approved 2026-12-07 on #5078). The label wraps; the value text is never truncated and the label makes
-  // room for it, so it keeps one line (codeOnly: number formatting, text expansion). No length is stated, so no budget. The
-  // message is the nested field message's.
-  contentModel: {
-    value: { kind: 'number' },
-    label: { kind: 'text', overflow: 'wrap' },
-    valueText: { kind: 'text', overflow: 'grow' },
-  },
-
   docs: {
     usage: 'Use Progress for system work that takes more than a few seconds: a determinate bar when the work can be measured (bytes, items, a known length), an indeterminate bar when it cannot. Use a ring when the space is small, such as a row in a list: determinate when the amount is known, indeterminate when it is not. Choose a ring over a Spinner when the work is a task with an outcome: the ring is named by its label, ends in complete or error with a message, and turns determinate once the amount is known. Use a Spinner for a short wait inside a control, such as a button\'s pending state, where there is no outcome to report. For a first load of content, use a placeholder in the layout\'s shape. Use the bar for work the user waits on; for long background work, show a status line, or let the user hide the bar.',
     do: [
