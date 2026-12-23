@@ -35,7 +35,7 @@ import {
 } from '../state/start-input';
 import { addToFile, droppedLines, type Added } from '../state/start-add';
 import { SCOPE_COPY, SCOPE_READS, type ScopeRead } from '../state/scan-scope';
-import { scopeControl, type ScopeControl, type ScopeLend } from './scan-scope';
+import { scopeControl, stopButton, type ScopeControl, type ScopeLend } from './scan-scope';
 import { glyph, h, hook } from './dom';
 
 /** What the Start area needs from the app around it. */
@@ -179,9 +179,7 @@ const render = (lend: StartLend): Node[] => {
     const line = hook(h('p', 'p3-review-line', state.reading ? scopeLine(state.reading) : START_COPY.reading), 'review-scope');
     line.setAttribute('role', 'status');
     reads = [(t) => { line.textContent = t; }];
-    const stop = btn('review-stop', SCOPE_COPY.stop);
-    stop.onclick = () => { if (stop.getAttribute('aria-disabled') === 'true') return; stop.setAttribute('aria-disabled', 'true'); stop.textContent = SCOPE_COPY.stopping; lend.stopScan(); };
-    out.push(line, row('p3-review-actions', [stop]));
+    out.push(line, row('p3-review-actions', [stopButton('review-stop', lend.stopScan)]));
   } else if (state.phase === 'error') {
     const line = hook(h('p', 'p3-review-line', state.message), 'review-error');
     line.setAttribute('role', 'alert');
