@@ -161,7 +161,9 @@ export type SnapNode = Record<string, unknown> & { name: string; type: string; l
   /** #5890: where it was read, for `run-edits.ts` alone. Non-enumerable, and only on a snapshot asked for it. */ at?: SnapAt };
 /** The node, its id, what it holds (the parts of a box; of an instance, the ids of its main's layers), and the fields a
  *  build writes that no record holds. */
-type SnapAt = { id: string; live: unknown; kids: string[]; extra: unknown[]; moves?: string; art?: Art };
+type SnapAt = { id: string; live: unknown; kids: string[]; extra: unknown[]; moves?: string; art?: Art; spot?: Spot };
+/** Where a layer out of the flow is on each axis: its place, its size, its parent's size, and what it is pinned to. */
+export type Spot = { at: number; size: number; box: number; pin: string }[];
 /** The drawing of the vectors a layer holds, as `artworkSignature` reads it, and the size of the layer, since they scale with it. */
 export type Art = { paths: string; w: number; h: number };
 /** #5890: paths a person changed while an update ran, as the record spells them. */
@@ -375,7 +377,12 @@ const stand = (out: SnapNode, n: LiveNode, isRoot: boolean): void => {
     const drawn = ((n.children ?? []) as LiveNode[]).filter((c) => c.type === 'VECTOR').map((c) => plain(c.vectorPaths) ?? null);
     if (drawn.length) art = { paths: JSON.stringify(drawn), w: Number(n.width), h: Number(n.height) };
   } catch { /* unread, as `kids` */ }
-  const value: SnapAt = { id: String(n.id ?? ''), live: n, kids, ...(art ? { art } : {}), extra: [round(at('rotation')), at('blendMode')], ...(isRoot ? { moves: hashOf(at('reactions') ?? null) } : {}) };
+  let spot: Spot | undefined;
+  if (!isRoot && at('layoutPositioning') === 'ABSOLUTE') {
+    const up = n.parent as LiveNode | null | undefined, pins = (at('constraints') ?? {}) as { horizontal?: string; vertical?: string };
+    spot = ([['x', 'width', pins.horizontal], ['y', 'height', pins.vertical]] as const).map(([k, size, pin]) => ({ at: Number(at(k)), size: Number(at(size)), box: Number(up?.[size]), pin: pin ?? 'MIN' }));
+  }
+  const value: SnapAt = { id: String(n.id ?? ''), live: n, kids, ...(art ? { art } : {}), ...(spot ? { spot } : {}), extra: [round(at('rotation')), at('blendMode')], ...(isRoot ? { moves: hashOf(at('reactions') ?? null) } : {}) };
   Object.defineProperty(out, 'at', { enumerable: false, value });
 };
 /** One layer as `snapshotMember` reads it, with nothing awaited, so without what only a wait can say (`run-edits.ts`). */
@@ -570,7 +577,6 @@ export const layerSig = (n: SnapNode): { own: unknown; type: unknown; place: unk
   const { kids: _k, main: _m, refs: _r, ...sig } = signatureOf({ name: n.name, type: n.type, ...Object.fromEntries(readsOf(n.type).map((k) => [k, n[k]])) }, true);
   const take = (keys: readonly string[]): unknown[] => keys.map((k) => { const v = sig[k]; delete sig[k]; return v ?? null; });
   const place = take(PLACE), type = take(TYPE), driven = take(['visible', 'props']);
-  if (n.layoutPositioning === 'ABSOLUTE') place.push(round(n.x), round(n.y));
   return { own: [sig, n.at!.extra], type, place, driven, links: linkSig(n.componentPropertyReferences as Record<string, string> | null | undefined) };
 };
 

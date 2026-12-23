@@ -43,6 +43,9 @@ const spaced = (l: readonly AnatomyPlan[]): AnatomyPlan[] => l.map((p) => { cons
 const PLACED = ['layoutAlign', 'layoutGrow', 'maxWidth', 'minLines', 'instanceSizing', 'zeroOpacity', 'pin', 'atNextStart', 'absoluteInset', 'absoluteCenter', 'cornerInset', 'footPin', 'glyphInset'];
 /** Any set's plans with nothing its parent writes on a child once it is built, as an older build of it. */
 const unplaced = (l: readonly AnatomyPlan[]): AnatomyPlan[] => spaced(l).map((p) => { const walk = (n: any): void => { for (const k of PLACED) delete n[k]; n.children.forEach(walk); }; walk(p.root); return p; });
+/** Any set's plans with each label in another of today's text styles. */
+const STYLES = [...new Set(['button', 'dialog', 'text-field', 'tag'].flatMap((id) => figmaAnatomySet(componentDefs.find((d) => d.id === id)!, { swapTarget: SWAP_TARGET }).slice(0, 3).flatMap((p) => planTextStyles(p.root))))];
+const restyled = (l: readonly AnatomyPlan[]): AnatomyPlan[] => l.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; const walk = (n: any): void => { if (n.textStyle) n.textStyle = STYLES.find((x) => x !== n.textStyle); n.children.forEach(walk); }; walk(q.root); return q; });
 /** A variant's layers, and how each is placed: a caret or a focus ring is on a few variants only. */
 const shapeOf = (p: AnatomyPlan): string => { const out: string[] = []; const walk = (n: any): void => { out.push(n.name, ...PLACED.filter((k) => n[k])); n.children.forEach(walk); }; walk(p.root); return out.join(); };
 const planComps = (n: P): string[] => [...(n.nestOverrides ?? []).filter((o) => o.type === 'INSTANCE_SWAP').map((o) => o.value), ...(n.swapTarget ? [n.swapTarget] : []), ...(n.nestTarget ? [n.nestTarget] : []), ...((n.children ?? []) as P[]).flatMap(planComps)];
@@ -56,7 +59,7 @@ const world = async (built = plansWas, all: readonly AnatomyPlan[] = [...plans, 
   const shim = makeShim({
     vars: [...new Set([...all.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), 'space/0'])], styles: [...new Set(all.flatMap((p) => planTextStyles(p.root)))], effects: [...new Set(all.flatMap((p) => planEffectStyles(p.root)))],
     comps: [...new Set([SWAP_TARGET, 'focus-ring', ...all.flatMap((p) => planComps(p.root))])],
-    page, liveRoot: true, identities: true, scaleConstrained: true, ...(instances ? { wrapNode: figmaInstances(page) } : {}),
+    page, liveRoot: true, identities: true, scaleConstrained: true, pinsFollow: true, ...(instances ? { wrapNode: figmaInstances(page) } : {}),
   });
   // The shim's own methods can't be replaced, so a wait on the host is taken through this copy of it.
   const waits: { font?: () => void; pages?: () => void } = {};
@@ -338,6 +341,8 @@ console.log('Every layer, at every wait inside its variant (#5890, third review 
   const EDITS: Record<string, { does: (n: any, w: World) => boolean; reads: (n: any) => unknown }> = {
     lifted: { does: (n) => { if (n.type === 'COMPONENT') return false; n.layoutPositioning = n.layoutPositioning === 'ABSOLUTE' ? 'AUTO' : 'ABSOLUTE'; return true; }, reads: (n) => n.layoutPositioning },
     pinned: { does: (n) => { if (n.type === 'COMPONENT') return false; n.constraints = { horizontal: 'MAX', vertical: 'STRETCH' }; return true; }, reads: (n) => n.constraints },
+    // Out of the flow. Mutation: `samePlace` always true → `each wait/moved`.
+    moved: { does: (n) => { if (n.layoutPositioning !== 'ABSOLUTE') return false; n.x += 41; n.y += 43; return true; }, reads: (n) => [Math.round(n.x), Math.round(n.y)] },
     unbound: { does: (n) => { const k = Object.keys(n.boundVariables ?? {}).find((x) => !/fills|strokes/.test(x)); if (!k) return false; n.setBoundVariable(k, null); return true; }, reads: (n) => Object.keys(n.boundVariables ?? {}).filter((x) => !/fills|strokes/.test(x)).length },
     // Figma gives the layers inside a swapped instance ids of their own.
     swapped: { does: (n, w) => {
@@ -483,14 +488,15 @@ console.log('Nobody editing, every set (#5890)');
   // THE OTHER HALF: Prism3's own writes, and what Figma moves with them, are nobody's edit. Every set Prism3 builds, updated
   // from other spacing, with up to six variants of each. Mutation: the first-line pair's write not marked as Prism3's own →
   // `every set/field-message, menu-item`.
-  for (const from of ['other spacing', 'children placed otherwise'] as const) {
+  // Mutation: `samePlace` not counting where Figma puts a pinned layer → `every set/…` on both of other spacing.
+  for (const from of ['other spacing', 'other spacing, each layout', 'another text style', 'children placed otherwise'] as const) {
   const wrong: string[] = [];
   let sets = 0, variants = 0;
   for (const d of componentDefs) {
     if (!d.figmaProperties) continue;
     const all = figmaAnatomySet(d, { swapTarget: SWAP_TARGET }), step = Math.max(1, Math.floor(all.length / 6));
     const now = d.figmaProperties.emitAsComponents ? all.slice(0, 4) : from === 'other spacing' ? all.filter((_, i) => i % step === 0).slice(0, 6) : [...new Map(all.map((x) => [shapeOf(x), x] as const)).values()].slice(0, 12);
-    const older = from === 'other spacing' ? spaced(now) : unplaced(now);
+    const older = from === 'children placed otherwise' ? unplaced(now) : from === 'another text style' ? restyled(now) : spaced(now);
     if (d.figmaProperties.emitAsComponents) continue;
     const w = await world(older, [...now, ...older]);
     for (const m of w.members) m.setSharedPluginData('prism3', 'memberStamp', m.getSharedPluginData('prism3', 'memberStamp').replace(/\|[0-9a-f]{16}\|/, '|0000000000000000|'));

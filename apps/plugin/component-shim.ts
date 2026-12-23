@@ -529,6 +529,11 @@ export type ShimOpts = {
    *  in-place glyph replacement that appends 24px vectors to a 16px frame with no resize never gets it. Opt-in,
    *  because suites written before it read a glyph's vectors at their import size. */
   scaleConstrained?: boolean;
+  /** #5890 — A LAYER PINNED `CENTER` OR `MAX` FOLLOWS ITS PARENT, as Figma's constraints do: when the parent changes size, a
+   *  layer out of the flow keeps its distance from the parent's middle, or from its far edge, so its `x` or `y` moves with nobody
+   *  touching it. Kept from the last write of the position or the constraint. `layoutModel` has the `MAX` half on its own
+   *  (#2266). Figma's documented behavior, not measured on a live file here. */
+  pinsFollow?: boolean;
   /** #2379 review — A DUPLICATED FILE: the same components and styles under the same names, with keys and style ids
    *  of its own (Figma gives a copy new ones). `keyPrefix` replaces the `K` of every component key; `styleIdPrefix`
    *  goes after `S:` in every style id. A test builds two files that differ only in these. */
@@ -1132,7 +1137,10 @@ export const makeShim = (opts: ShimOpts = {}) => {
         node._constraints = v;
         const p = node.parent as Node | null;
         const c = v as { horizontal?: string; vertical?: string } | null;
-        if (!opts.layoutModel || !p) return;
+        if (opts.pinsFollow) { node._x = node.x; node._y = node.y; }
+        if (!(opts.layoutModel || opts.pinsFollow) || !p) return;
+        node._fromMidX = opts.pinsFollow && c?.horizontal === 'CENTER' ? (node._x as number) + (((node.width as number) || 0) - ((p.width as number) || 0)) / 2 : undefined;
+        node._fromMidY = opts.pinsFollow && c?.vertical === 'CENTER' ? (node._y as number) + (((node.height as number) || 0) - ((p.height as number) || 0)) / 2 : undefined;
         node._fromRight = c?.horizontal === 'MAX' ? ((p.width as number) || 0) - (node._x as number) - ((node.width as number) || 0) : undefined;
         node._fromBottom = c?.vertical === 'MAX' ? ((p.height as number) || 0) - (node._y as number) - ((node.height as number) || 0) : undefined;
         // A HORIZONTAL `STRETCH` (#2928, the foot pin): the host keeps both edges at their distance from the parent's,
@@ -1140,6 +1148,8 @@ export const makeShim = (opts: ShimOpts = {}) => {
         node._stretchRight = c?.horizontal === 'STRETCH' ? ((p.width as number) || 0) - ((node._x as number) || 0) - ((node.width as number) || 0) : undefined;
       },
       _fromRight: undefined as number | undefined,
+      _fromMidX: undefined as number | undefined,
+      _fromMidY: undefined as number | undefined,
       _stretchRight: undefined as number | undefined,
       _fromBottom: undefined as number | undefined,
       parent: null as Node | null,
@@ -1160,6 +1170,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
       get x() {
         const p = node.parent as Node | null;
         if (node._absolute && p && typeof node._fromRight === 'number') return ((p.width as number) || 0) - ((node.width as number) || 0) - node._fromRight;
+        if (node._absolute && p && typeof node._fromMidX === 'number') return (((p.width as number) || 0) - ((node.width as number) || 0)) / 2 + node._fromMidX;
         if (node._absolute || !p || !p.layoutMode) return node._x as number;
         const bv = p.boundVariables as Record<string, { value?: number }>;
         const gap = bv.itemSpacing?.value ?? 0;
@@ -1190,13 +1201,14 @@ export const makeShim = (opts: ShimOpts = {}) => {
         }
         return at;
       },
-      set x(v: number) { node._x = v; node._fromRight = undefined; },
+      set x(v: number) { node._x = v; node._fromRight = node._fromMidX = undefined; if (opts.pinsFollow) node.constraints = node._constraints; },
       // The cross axis, same shape. `counterAxisAlignItems` is CENTER on every row this projects, so a
       // flow child is vertically centered rather than top-stacked — asserting a spinner's `y` against a
       // top-aligned model would demand the wrong number and make the gate wrong the other way.
       get y() {
         const p = node.parent as Node | null;
         if (node._absolute && p && typeof node._fromBottom === 'number') return ((p.height as number) || 0) - ((node.height as number) || 0) - node._fromBottom;
+        if (node._absolute && p && typeof node._fromMidY === 'number') return (((p.height as number) || 0) - ((node.height as number) || 0)) / 2 + node._fromMidY;
         if (node._absolute || !p || !p.layoutMode) return node._y as number;
         // A LITERAL top padding counts where no variable is bound (#3360: the first-line pair writes a number).
         // The top border counts where it is in layout (#4599), and a centered child moves by half the difference of the
@@ -1204,7 +1216,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
         if (p.counterAxisAlignItems !== 'CENTER') return ((p.boundVariables as Record<string, { value?: number }>).paddingTop?.value ?? (typeof p.paddingTop === 'number' ? p.paddingTop : 0)) + strokeSide(p, 'Top');
         return (((p.height as number) || 0) - ((node.height as number) || 0)) / 2 + (strokeSide(p, 'Top') - strokeSide(p, 'Bottom')) / 2;
       },
-      set y(v: number) { node._y = v; node._fromBottom = undefined; },
+      set y(v: number) { node._y = v; node._fromBottom = node._fromMidY = undefined; if (opts.pinsFollow) node.constraints = node._constraints; },
       // FIXED-OR-HUG. A bound axis is FIXED at its variable's value; everything else hugs its FLOW
       // children plus its own padding, with the border term on the hug axis only (a fixed axis absorbs
       // a stroke silently — the #503 finding restated as a model). ABSOLUTE children are excluded from

@@ -24,6 +24,10 @@ and stamp (`run-edits.ts`). `EXECUTOR_REVISION` is 96, with an empty reach entry
 - **A redrawn glyph is compared by its share of the frame that holds it.** Figma redraws a glyph's vectors to scale when
   Prism3's writes change that frame's size, so the paths alone would read every such glyph as redrawn. The edit is recorded
   on the frame, as the as-built record's artwork hash is.
+- **A pinned layer follows its parent.** Figma moves a layer pinned to the middle or the far edge when its parent changes size,
+  so an update that only changed Button's padding read the pending spinner as moved by somebody, and left the variant
+  unfinished. A layer is now where it was, or where Figma would put it. The test stand-in moved only scaled layers, which is
+  why nothing failed: `pinsFollow` teaches it the rule.
 - **A renamed layer reads as gone and added**, with all it holds, as it does when renamed before a run. Layers put in another
   order while their variant is being written are still put back (#6204).
 - **A layer Prism3 has finished is still looked at after every later wait in its variant.** Its parent goes on placing it, so

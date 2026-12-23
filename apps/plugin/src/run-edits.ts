@@ -16,8 +16,8 @@
  * for the next run, never stamped over what the undo put back.
  *
  * WHAT IS COMPARED is what the as-built record compares (`layerSig`), and the rotation, the blend mode and the place of a
- * layer out of the flow, which a build writes too. What Figma derives (a size, a place in auto layout) moves with no edit
- * and is left out. An instance's main can't be read without waiting, so a swap is told by the ids of the layers inside it.
+ * layer out of the flow, which a build writes too. What Figma derives (a size, a place in auto layout, a layer that
+ * follows the middle or the far edge it is pinned to) moves with no edit and is left out. An instance's main can't be read without waiting, so a swap is told by the ids of the layers inside it.
  *
  * COST: each layer is kept as a few short hashes. A variant's own snapshots give the look before the build and the one before
  * the record; the build adds one read of a variant before its first write, one after its last, and one of a layer beside
@@ -26,12 +26,13 @@
 import { layerPart } from '@prism3/engine/components';
 import { NS } from './persist-figma';
 import { REACTIONS_PATH } from './reactions';
-import { UPDATING_KEY, baselineDiff, baselineOf, hashOf, instSignature, layerSig, linkSig, liveLayer, liveSnap, nodesByPath, propId, type Art, type Baseline, type Edits, type SnapNode } from './member-baseline';
+import { UPDATING_KEY, baselineDiff, baselineOf, hashOf, instSignature, layerSig, linkSig, liveLayer, liveSnap, nodesByPath, propId, type Art, type Baseline, type Spot, type Edits, type SnapNode } from './member-baseline';
 
 /** One layer as it read. `own` is what it is, `type` what a text or effect style sets, `place` what its parent writes on it,
  *  `links` its component properties, `driven` what one can drive (shown or hidden, a nested instance's values), `moves` a
- *  variant's prototype links, `art` the drawing of the vectors it holds. */
-type Layer = { name: string; art?: Art; path: string; live: unknown; under: string; kids: string; own: string; type: string; place: string; links: string; driven: string; moves: string };
+ *  variant's prototype links, `art` the drawing of the vectors it holds,
+ *  `spot` where it is, out of the flow. */
+type Layer = { name: string; art?: Art; spot?: Spot; path: string; live: unknown; under: string; kids: string; own: string; type: string; place: string; links: string; driven: string; moves: string };
 export type Look = Map<string, Layer>;
 type Live = { id?: unknown; removed?: unknown; parent?: unknown; children?: readonly unknown[]; type?: unknown; getSharedPluginData?(ns: string, k: string): string };
 
@@ -42,7 +43,7 @@ const linksOf = (n: unknown): string => hashOf(linkSig((n as { componentProperty
 const partOf = (n: unknown): string => layerPart(n as { name?: string });
 const layerOf = (n: SnapNode, path: string, under: string): Layer => {
   const s = layerSig(n), at = n.at!;
-  return { name: partOf(at.live), ...(at.art ? { art: at.art } : {}), path, live: at.live, under, kids: at.kids.join(), own: hashOf(s.own), type: hashOf(s.type), place: hashOf(s.place), links: hashOf(s.links), driven: hashOf(s.driven), moves: at.moves ?? '' };
+  return { name: partOf(at.live), ...(at.art ? { art: at.art } : {}), ...(at.spot ? { spot: at.spot } : {}), path, live: at.live, under, kids: at.kids.join(), own: hashOf(s.own), type: hashOf(s.type), place: hashOf(s.place), links: hashOf(s.links), driven: hashOf(s.driven), moves: at.moves ?? '' };
 };
 /** The look a snapshot taken for one holds, with no further read of the host. */
 export const lookOf = (snap: SnapNode): Look => {
@@ -105,6 +106,13 @@ const sameArt = (a?: Art, b?: Art): boolean => {
 };
 /** Is the layer itself, whatever its parent writes on it, as it was? */
 const same = (a: Layer, b: Layer): boolean => a.own === b.own && sameArt(a.art, b.art);
+/** THE SAME PLACE. A layer pinned to the middle or the far edge moves by itself when its parent changes size, which Prism3's own
+ *  writes do (a padding, a text style). So it is where it was, or where Figma puts it: `d` is how far its parent grew, and `own`
+ *  how far it did, which moves it too where Figma holds its far edge. */
+const samePlace = (a: Layer, b: Layer): boolean => a.place === b.place && a.spot?.length === b.spot?.length && (a.spot ?? []).every((x, i) => {
+  const y = b.spot![i], d = y.box - x.box, own = y.size - x.size, by = x.pin === 'MAX' ? 1 : x.pin === 'CENTER' ? 0.5 : 0;
+  return [x.at, x.at + d * by, x.at + (d - own) * by, ...(x.pin === 'SCALE' && x.box ? [x.at * y.box / x.box] : [])].some((to) => Object.is(y.at, to) || Math.abs(y.at - to) < 0.02);
+});
 const renamed = (a: Layer, b: Layer): boolean => a.path !== '.' && a.name !== b.name;
 /** A layer somebody renamed reads as the as-built record reads one: gone under its old name, and added, with all it holds,
  *  under the new. `true` where `id` is one, or is inside one. */
@@ -115,7 +123,7 @@ const retitled = (was: Look, now: Look, e: Edits): ((id: string, a: Layer, b: La
   }
   return false;
 };
-const differ = (a: Layer, b: Layer): boolean => !same(a, b) || a.type !== b.type || a.place !== b.place || a.links !== b.links || a.driven !== b.driven || a.kids !== b.kids;
+const differ = (a: Layer, b: Layer): boolean => !same(a, b) || a.type !== b.type || !samePlace(a, b) || a.links !== b.links || a.driven !== b.driven || a.kids !== b.kids;
 /** FIGMA GIVES A LAYER A NEW ID when it settles a set (#1473, #1516), and nobody did that. So a layer whose id is gone is
  *  looked for at its own path, among the layers with an id not seen before. */
 const settled = (was: Look, now: Look): ((id: string, a: Layer) => string) => {
@@ -208,7 +216,7 @@ export const createRunEdits = () => {
       if (c.mine.has(id) || c.dirty.has(id)) continue;
       if (!b) e.removed.add(a.path);
       else if (title(now, a, b)) continue;
-      else if (!same(a, b) || a.driven !== b.driven || (!c.written.has(id) && (a.type !== b.type || a.place !== b.place || a.links !== b.links))) e.changed.add(b.path);
+      else if (!same(a, b) || a.driven !== b.driven || (!c.written.has(id) && (a.type !== b.type || !samePlace(a, b) || a.links !== b.links))) e.changed.add(b.path);
     }
     for (const [id, b] of look) if (!met.has(id) && !c.mine.has(id)) e.added.add(b.path);
     return e;
@@ -255,7 +263,7 @@ export const createRunEdits = () => {
       const c = cur;
       if (!c) return;
       for (const [id, n] of c.dirty) { const at = c.expect.get(id); if (at && !isGone(n)) c.expect.set(id, { ...now(n), path: at.path, under: at.under }); }
-      for (const id of c.written) { const at = c.expect.get(id); if (at && !c.dirty.has(id) && !isGone(at.live)) { const { place, type, links, kids } = now(at.live); c.expect.set(id, { ...at, place, type, links, kids }); } }
+      for (const id of c.written) { const at = c.expect.get(id); if (at && !c.dirty.has(id) && !isGone(at.live)) { const { place, spot, type, links, kids } = now(at.live); c.expect.set(id, { ...at, place, spot, type, links, kids }); } }
       c.dirty.clear();
       c.waits++;
     },
@@ -267,7 +275,7 @@ export const createRunEdits = () => {
         const a = c.expect.get(id);
         if (!a || isGone(a.live) || c.mine.has(id)) continue;
         const b = now(a.live);
-        if (a.place !== b.place || a.links !== b.links || (a.type !== b.type && idOf(styled) !== id) || ((a.live as Live).type === 'INSTANCE' && a.kids !== b.kids)) { c.edits.changed.add(a.path); c.keep.add(a.path); c.short = true; }
+        if (!samePlace(a, b) || a.links !== b.links || (a.type !== b.type && idOf(styled) !== id) || ((a.live as Live).type === 'INSTANCE' && a.kids !== b.kids)) { c.edits.changed.add(a.path); c.keep.add(a.path); c.short = true; }
       }
     },
     knows: (node: unknown): boolean => !!cur?.expect.has(idOf(node)),
@@ -280,7 +288,7 @@ export const createRunEdits = () => {
       if (!c || !was || c.dirty.has(id) || (c.seen.get(id) ?? 0) === c.waits) return false;
       const b = now(node);
       const inner = (): boolean => { const l = lookAt(node, false); return [...l].some(([k, x]) => { const y = c.expect.get(k); return k !== id && (!y || !same(y, x) || y.name !== x.name); }); };
-      if (same(was, b) && (id === idOf(c.root) || was.name === b.name) && was.driven === b.driven && (opt.styled || was.type === b.type) && (c.written.has(id) || (was.place === b.place && was.links === b.links && was.kids === b.kids)) && !(opt.whole && inner())) { c.seen.set(id, c.waits); return false; }
+      if (same(was, b) && (id === idOf(c.root) || was.name === b.name) && was.driven === b.driven && (opt.styled || was.type === b.type) && (c.written.has(id) || (samePlace(was, b) && was.links === b.links && was.kids === b.kids)) && !(opt.whole && inner())) { c.seen.set(id, c.waits); return false; }
       c.edits.changed.add(was.path); c.keep.add(was.path); c.short = true;
       return true;
     },

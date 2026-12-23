@@ -114,7 +114,7 @@
     { "file": "test-write-guards.ts", "floor": 10, "shard": 4 },
     { "file": "test-made-properties.ts", "floor": 50, "shard": 4 },
     { "file": "test-edits-after-stop.ts", "floor": 29, "shard": 4 },
-    { "file": "test-edits-during-run.ts", "floor": 153, "shard": 1 },
+    { "file": "test-edits-during-run.ts", "floor": 157, "shard": 1 },
     { "file": "test-late-links.ts", "floor": 36, "shard": 1 },
     { "file": "test-main-thread.ts", "floor": 22, "shard": 2 },
     { "file": "test-file-records.ts", "floor": 7, "shard": 2 },
