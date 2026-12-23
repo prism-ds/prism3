@@ -22,9 +22,11 @@ it merges, as before.
 - **`test-update-apply.ts`'s Nav item `state` arm** changed what its variants read after they were recorded, so they read as
   edited. It records them again now, as a host with that field would have.
 - **Edits the as-built record doesn't hold are read on their own** (`attachedTo`): links, underlines, annotations, export
-  settings, layout guides, dev status, masks, rotation, blend mode, and prototype links on inner layers. The build leaves none
-  of them on any layer. An underline is the exception: Figma reads a text style's own underline off every layer that uses it,
+  settings, layout guides, dev status, masks, rotation, blend mode, dashes, locks, corner smoothing, pinned modes, motion,
+  color styles, truncation, bold or italic over a text style, and prototype links on inner layers. The build leaves none of
+  them on any layer, on a component in a set or one with none, such as Spinner's. An underline is the exception: Figma reads a text style's own underline off every layer that uses it,
   as Link's variants do, so it counts only where it differs from the style's.
-- **What still isn't seen** when it's the only change: a new name, or a layer moved, locked or given dashes. The guide says so.
+- **What still isn't seen** when it's the only change: a new name, a layer moved, text typed inside a
+  nested component, or the opacity of a color bound to a variable. The guide says so.
   When #5862 lands, its `recordKeeps` can take the place of `ownWork`, but it doesn't read the fields above, so `attachedTo`
-  stays.
+  stays. Its `theirs` is a function where this one is a flag, and a function read as a flag is always true: call it.

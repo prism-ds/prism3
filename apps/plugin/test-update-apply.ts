@@ -7969,6 +7969,31 @@ section('spinner sizes — the 16px Spinner is renamed 2x-small in place and an 
     await settled(w, 'both at 16');
   }
   {
+    // #5896 review: a component with no set is read for what its record doesn't hold, as one in a set is. Prism3 writes these
+    // a description, so its own is no edit. Mutation: `theirs` read in a set only → `spinner/edits beyond`.
+    const EDITS: [string, (n: Node) => void][] = [
+      ['a description', (n) => { n.description = 'Use in tables'; }], ['a documentation link', (n) => { n.documentationLinks = [{ uri: 'https://example.com' }]; }],
+      ['an annotation', (n) => { n.annotations = [{ label: 'Ask first' }]; }], ['a rotation', (n) => { n.rotation = 45; }],
+    ];
+    const beside = async (): Promise<{ w: Awaited<ReturnType<typeof w0>>; added: Node }> => {
+      const w = await w0(oldPlans);
+      await applyComponentPlan(plans, w.api, { emitAsComponents: true, descriptionFor: () => 'A small spinner.' });
+      return { w, added: at(w, 'spinner/2x-small') };
+    };
+    const lost: string[] = [];
+    for (const [name, edit] of EDITS) {
+      const { w, added } = await beside();
+      edit(added);
+      await run(w);
+      if ((added as { removed?: boolean }).removed || !String(added.name).endsWith('(edited)')) lost.push(name);
+    }
+    const { w, added } = await beside();
+    const said = String(added.description);
+    await run(w);
+    ok(!lost.length && said === 'A small spinner.' && (added as { removed?: boolean }).removed === true,
+      `#5896 spinner/edits beyond: a description, a link, an annotation or a rotation keeps it, and one with Prism3's own description merges (lost: ${lost.join(', ') || 'none'}; "${said}")`);
+  }
+  {
     // #5896: the same file, the added 2x-small recolored by hand. It is kept under a name of its own, and the instance on it
     // stays. Mutation: `ownWork` always null → `spinner/edited copy kept`.
     const w = await w0(oldPlans);

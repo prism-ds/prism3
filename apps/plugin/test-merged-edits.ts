@@ -232,6 +232,9 @@ console.log('what an as-built record can not show');
     ['a layout guide', 'root', (n) => { n.layoutGrids = [{ pattern: 'GRID', sectionSize: 8 }]; }], ['a link', 'text', (n) => { n.hyperlink = { type: 'URL', value: 'https://example.com' }; }],
     ['an underline', 'text', (n) => { n.textDecoration = 'UNDERLINE'; }], ['a dev status', 'root', (n) => { n.devStatus = { type: 'READY_FOR_DEV' }; }], ['a mask', 'text', (n) => { n.isMask = true; }],
     ['a rotation', 'both', (n) => { n.rotation = 5; }], ['a blend mode', 'both', (n) => { n.blendMode = 'MULTIPLY'; }], ['a prototype link inside', 'text', (n) => n.setReactionsAsync(LINK)],
+    ['a lock', 'both', (n) => { n.locked = true; }], ['dashes', 'root', (n) => { n.dashPattern = [4, 4]; }], ['corner smoothing', 'root', (n) => { n.cornerSmoothing = 0.6; }],
+    ['a pinned mode', 'root', (n) => { n.explicitVariableModes = { 'C:1': '1:0' }; }], ['motion', 'root', (n) => { n.animationStyles = [{ id: 'A:1' }]; }], ['a color style', 'root', (n) => { n.fillStyleId = 'S:1'; }],
+    ['truncation', 'text', (n) => { n.textTruncation = 'ENDING'; }], ['bold over the style', 'text', (n) => { n.getStyledTextSegments = () => [{ textStyleOverrides: [{ type: 'SEMANTIC_WEIGHT' }] }]; }],
   ];
   const lost: string[] = [];
   let runs = 0;
@@ -242,7 +245,7 @@ console.log('what an as-built record can not show');
     const { check } = await run('keep'); runs++;
     if (!here(small) || check?.sets?.[0]?.handEdited !== 1) lost.push(`${name}${inside ? ' on a layer' : ''}`);
   }
-  ok(runs === 14 && !lost.length, `attached/kept: each of ${runs} keeps the variant and is counted (lost: ${lost.join(', ') || 'none'})`);
+  ok(runs === 23 && !lost.length, `attached/kept: each of ${runs} keeps the variant and is counted (lost: ${lost.join(', ') || 'none'})`);
 }
 {
   // Figma reads a text style's underline off every layer that uses it, as Link's variants do.

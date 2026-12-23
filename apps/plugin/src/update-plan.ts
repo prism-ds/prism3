@@ -55,7 +55,7 @@ import { ENGINE_VERSION, colorVariablesOutOfOrder, COMPONENT_RENAMES, coordKey, 
 import { EXECUTOR_REVISION } from './executor-revision';
 import { PACE_MS } from './pace';
 import { reaches } from './executor-reach';
-import { adoptions, lifts, descriptionIsOurs, emitCoordValue, engineHalf, memberStamp, planHalf, revHalf, respaceSets, snugSets, STAMP_KEY, type RespaceBox } from './write-components';
+import { DESCRIPTION_KEY, adoptions, lifts, descriptionIsOurs, emitCoordValue, engineHalf, memberStamp, planHalf, revHalf, respaceSets, snugSets, STAMP_KEY, type RespaceBox } from './write-components';
 import { FURNITURE_KEY, FURNITURE_NS, furnitureDue, furnitureDueCount, furnitureLayout, hasFurniture, readTag, type FurnitureApi, type FurnitureDue, type XNode } from './canvas-furniture';
 import { labelColumns, readLabelColumn } from './label-columns';
 import { NS } from './persist-figma';
@@ -1234,15 +1234,24 @@ const pageOf = (n: unknown): string => {
 /** One member as plain data: its stamp, record, in-progress marker and snapshot, each host read guarded. `name` is
  *  its coordinate; `nodeName`, the node's own name where that differs (#2296). */
 /** #5896: WHAT A PERSON PUT ON A VARIANT THAT ITS RECORD DOESN'T HOLD: an annotation, a link, an export setting, a layout
- *  guide, a dev status, a mask, a rotation, a blend mode, a prototype link on a layer inside it, or an underline or
- *  strikethrough. The build leaves none of them: it sets every layer's rotation to 0 and its blend mode to pass-through.
+ *  guide, a dev status, a mask, a rotation, a blend mode, dashes, a lock, corner smoothing, a pinned variable mode, motion,
+ *  a color style, truncation, bold or italic over a text style, a prototype link on a layer inside it, or an underline or
+ *  strikethrough. The build leaves none of them: it sets every layer's rotation to 0, its blend mode to pass-through, no
+ *  dashes and no truncation, and never writes the rest.
  *  Only a text style underlines, and Figma reads the style's underline off the layer too, so that one is compared with the
  *  style's own. An instance is read, and its insides, its main's, are not. */
+/** Bold or italic over a text style, which keeps the style and is listed on the text's runs (#4513). */
+const overStyle = (n: unknown): boolean => {
+  try { return !!(n as { getStyledTextSegments?(f: string[]): { textStyleOverrides?: { type?: string }[] }[] }).getStyledTextSegments?.(['textStyleOverrides']).some((r) => r.textStyleOverrides?.some((o) => String(o.type).startsWith('SEMANTIC'))); } catch { return false; }
+};
 const attachedTo = async (root: unknown): Promise<boolean> => {
   type N = Record<string, unknown> & { children?: readonly N[] };
   const at = (n: N, k: string): unknown => { try { return n[k]; } catch { return undefined; } };
   const some = (v: unknown): boolean => Array.isArray(v) && v.length > 0;
   const walk = async (n: N, isRoot: boolean): Promise<boolean> => {
+    const cut = at(n, 'textTruncation');
+    if (at(n, 'locked') === true || some(at(n, 'dashPattern')) || some(at(n, 'animationStyles')) || Number(at(n, 'cornerSmoothing') ?? 0) > 0 || at(n, 'fillStyleId') || at(n, 'strokeStyleId')
+      || (typeof cut === 'string' && cut !== 'DISABLED') || (n.type !== 'INSTANCE' && Object.keys((at(n, 'explicitVariableModes') ?? {}) as object).length > 0) || overStyle(n)) return true;
     const blend = at(n, 'blendMode'), line = at(n, 'textDecoration'), style = at(n, 'textStyleId');
     if (some(at(n, 'annotations')) || some(at(n, 'exportSettings')) || some(at(n, 'layoutGrids')) || at(n, 'hyperlink') || at(n, 'devStatus') || at(n, 'isMask') === true
       || Math.abs(Number(at(n, 'rotation') ?? 0)) > 0.01 || (typeof blend === 'string' && blend !== 'PASS_THROUGH' && blend !== 'NORMAL')
@@ -1275,7 +1284,8 @@ const readMember = async (raw: unknown, name: string, nodeName?: string, drawVar
   return { name, id: String(c.id ?? ''), stamp, baseline: up?.record ?? null, snap, updating, ...(left ? { left } : {}), ...(nodeName ? { nodeName } : {}),
     ...(drawVars ? { drawn: drawnFaults(c, drawVars) } : {}), ...(fmt !== null && fmt !== BASELINE_V ? { earlierRecord: true } : {}),
     ...(up?.upgraded.length ? { upgraded: up.upgraded } : {}),
-    ...(c.parent?.type === 'COMPONENT_SET' && (ownDescription(String(c.description ?? '')).trim() || c.documentationLinks?.length || await attachedTo(raw)) ? { theirs: true } : {}) };
+    // A component with no set has a description of Prism3's, which its record names (#5896 review).
+    ...(ownDescription(String(c.description ?? '')).trim() !== (c.getSharedPluginData?.(NS, DESCRIPTION_KEY) ?? '').trim() || c.documentationLinks?.length || await attachedTo(raw) ? { theirs: true } : {}) };
 };
 
 export const readSetView = async (set: LiveSet, breathe?: () => Promise<void>, drawVars?: ReadonlyMap<string, DrawVar>): Promise<HostSetView> => {
