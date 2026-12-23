@@ -150,7 +150,7 @@ Keyed by `size`.
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.0` / `space.0` / `border-width.thick` / `space.0` | — | — | — | — | min height `size.md.height` |
 | `container/content` | `space.0` / `space.200` / `space.0` / `space.200` | `space.100` | — | — | — | — |
-| `container/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/content/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 | `container/content/labelBox/reserve` | — | — | `space.0` | — | — | — |
 | `container/indicator` | — | — | `border-width.thick` | — | — | top stroke `border-width.none`; right stroke `border-width.none`; bottom stroke `border-width.thick`; left stroke `border-width.none` |
 
@@ -170,7 +170,7 @@ Keyed by `size`.
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.0` / `space.0` / `border-width.thick` / `space.0` | — | — | — | — | min height `size.lg.height` |
 | `container/content` | `space.0` / `space.250` / `space.0` / `space.250` | `space.100` | — | — | — | — |
-| `container/content/leadingVisual` | — | — | `icon.size.md` | `icon.size.md` | — | — |
+| `container/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/content/labelBox/reserve` | — | — | `space.0` | — | — | — |
 | `container/indicator` | — | — | `border-width.thick` | — | — | top stroke `border-width.none`; right stroke `border-width.none`; bottom stroke `border-width.thick`; left stroke `border-width.none` |
 

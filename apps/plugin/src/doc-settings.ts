@@ -23,6 +23,10 @@
  * #4809 writes `{ panels, cover, styleGuide }` with no `panelsAdded`, so the record reads `'legacy'` again and the census
  * decides it once more: a file holding panels reads as added still, and its old `panels: false` as not added.
  *
+ * `specs` (#4876, #5410): which components the file keeps a spec for (`output-choice.ts`). A record from before it holds none:
+ * the specs the file already holds then stand as its Chosen list, which only the main thread can see, so it fills them in
+ * (`docSettingsNow`). Until it has, `specs` is absent, and a save without it leaves what the record holds.
+ *
  * THE COVER FOLLOWS THE SAME RULE (#5414). It was a switch, on unless set off, so a record with no `coverAdded` says only
  * "off" for certain. Any other reads `'legacy'` (`storedCoverOf`): the cover counts as added if the file holds one, so a
  * file set up before this keeps its cover and a new file draws none. `cover` is null in the panel's record until a read
@@ -38,6 +42,7 @@
  * Pure: the root is passed in, so a Node test drives it on a fake.
  */
 import { readRecord, writeRecord, type RecordNode } from './file-record';
+import { outputChoiceOf, type OutputChoice } from './output-choice';
 
 /** The root plugin-data key. */
 export const DOC_SETTINGS_KEY = 'prism3:docSettings';
@@ -52,6 +57,11 @@ export type DocSettings = {
   readonly cover: boolean | null;
   /** The Style guides tab's choices, as the panel sent them; `null` until the panel saves some. */
   readonly styleGuide: Record<string, unknown> | null;
+  /** #5410: which components the file keeps a spec for. Absent: a record from before the choice, in a file not read yet. */
+  readonly specs?: OutputChoice;
+  /** #5410: which components usage panels are kept for, once added. Absent: every one while `panels`, else none
+   *  (`usageOf`). A save that carries it decides `panels`, so it is the one way to take panels off again (#5411). */
+  readonly usage?: OutputChoice;
 };
 
 /** #4809 (owner decision 2026-12-03, item 1): a new file starts with no usage panels added. */
@@ -75,10 +85,12 @@ export const storedPanelsOf = (v: unknown): boolean | 'legacy' =>
  *  panel's own shape (`doc-settings-save`): the added state. A stored record is read by `storedDocSettingsOf`. */
 export const docSettingsOf = (v: unknown): DocSettings => {
   if (!isPlain(v)) return DEFAULT_DOC_SETTINGS;
+  const specs = outputChoiceOf(v.specs), usage = outputChoiceOf(v.usage);
   return {
     panels: typeof v.panels === 'boolean' ? v.panels : DEFAULT_DOC_SETTINGS.panels,
     cover: typeof v.cover === 'boolean' ? v.cover : DEFAULT_DOC_SETTINGS.cover,
     styleGuide: isPlain(v.styleGuide) && JSON.stringify(v.styleGuide).length <= MAX_BYTES ? v.styleGuide : null,
+    ...(specs ? { specs } : {}), ...(usage ? { usage } : {}),
   };
 };
 
@@ -103,10 +115,17 @@ export const readStoredCover = (root: DataRoot): boolean | 'legacy' => storedCov
  *  likewise, by `hasCover`, whether it holds a cover (null when the caller does not know). */
 export const readDocSettings = (root: DataRoot, hasPanels = false, hasCover: boolean | null = null): DocSettings => storedDocSettingsOf(rawOf(root), hasPanels, hasCover);
 
+/** `s` with the record's own per-component choices where it says nothing of them. */
+const keepChoices = (root: DataRoot, s: DocSettings): DocSettings => {
+  const was = docSettingsOf(rawOf(root));
+  const specs = s.specs ?? was.specs, usage = s.usage ?? was.usage;
+  return { ...s, ...(specs ? { specs } : {}), ...(usage ? { usage } : {}) };
+};
+
 /** Keep `next` (the panel's shape: `panels` is the added state) in the file, normalized. Returns what was kept. A refused
  *  write throws, for the caller to report. */
 export const writeDocSettings = (root: DataRoot, next: unknown): DocSettings => {
-  const s = docSettingsOf(next);
+  const s = keepChoices(root, docSettingsOf(next));
   writeRecord(root, DOC_SETTINGS_KEY, JSON.stringify({ ...s, ...coverFields(root, s.cover), panelsAdded: s.panels }));
   return s;
 };
@@ -122,11 +141,15 @@ const coverFields = (root: DataRoot, cover: boolean | null): { cover: boolean; c
  *  `false` Docs held before the file's first read finished. Returns what the file now says, a legacy record's `panels`
  *  from `hasPanels`. A refused write throws, for the caller to report. */
 export const saveDocSettings = (root: DataRoot, next: unknown, hasPanels = false, hasCover: boolean | null = null): DocSettings => {
-  const s = docSettingsOf(next);
+  const sent = docSettingsOf(next);
+  // #5410: a save that names the usage panels' choice is a person's, None included.
+  if (sent.usage) { writeDocSettings(root, { ...sent, panels: sent.usage.choice !== 'none' }); return readDocSettings(root, hasPanels, hasCover); }
+  const s = keepChoices(root, sent);
   const stored = readStoredPanels(root);
   if (stored === 'legacy' && !s.panels) {
     writeRecord(root, DOC_SETTINGS_KEY, JSON.stringify({ ...s, ...coverFields(root, s.cover), panels: true }));
-  } else writeDocSettings(root, { ...s, panels: s.panels || stored === true });
+    // #5411: panels set to None come back only by a save that names them, never by another panel's stale "added".
+  } else writeDocSettings(root, { ...s, panels: stored === true || (s.panels && s.usage?.choice !== 'none') });
   return readDocSettings(root, hasPanels, hasCover);
 };
 

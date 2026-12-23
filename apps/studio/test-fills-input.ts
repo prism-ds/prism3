@@ -197,6 +197,16 @@ for (const [mode, want] of MODE_RULE) {
   ];
   for (const [mode, want] of RULE) ok(JSON.stringify(F.surfaceSourceOf(mode)) === JSON.stringify(want), `#4472 previewing ${mode}, the surface controls show ${want.source}'s surfaces, read-only (got ${JSON.stringify(F.surfaceSourceOf(mode))})`);
 }
+// #5792: high contrast dark is drawn from dark and measured on its own step, so the contrast floor's row names that step;
+// high contrast light shares light's and reads as light does. Oracle: the steps as literals. Mutation: `floorModeOf`
+// returning `source` → the hc-dark line fails by name.
+{
+  reset(); store.rebuild();
+  for (const [mode, from, floor] of [['dark', 'dark', '850'], ['hc-dark', 'hc-dark', '900'], ['hc-light', 'light', '050']] as const) {
+    const got = [F.floorModeOf(mode), F.floorAutoShortLabel(F.floorModeOf(mode))];
+    ok(got[0] === from && got[1] === `Auto · neutral ${floor}`, `#5792 previewing ${mode}, the contrast floor reads "Auto · neutral ${floor}" (got ${JSON.stringify(got)})`);
+  }
+}
 // #1946: a custom mode's controls show what the engine renders for it, its own copied surfaces, not its source's live
 // ones. Oracle: the engine's resolution of the custom mode, and the copied input, both read before light moves.
 {
@@ -439,7 +449,12 @@ const roleIn = (all: ReturnType<typeof resolveAllModes>, role: string, mode: str
 const base = allModes();
 for (const row of s4dRows) {
   const e = fillsRoles.find((x) => x.role === row.role)!;
-  const pals = [aliasPalette(e.light), aliasPalette(e.dark)];
+  // A quiet status background in dark is the solid fill at an opacity (#5792): its palette is that fill's, read through its tint.
+  const quiet = /^foreground\.(\w+)-subtle$/.exec(row.role)?.[1];
+  const tintOf = quiet ? tokens[ROOT].color.foreground[`${quiet}-subtle`].$extensions.prism3.modes.dark.tint : undefined;
+  const darkAlias = tintOf?.color === `{${ROOT}.color.foreground.${quiet}}` && tintOf.opacity === `{${ROOT}.opacity.20}`
+    ? tokens[ROOT].color.foreground[quiet!].$extensions.prism3.modes.dark.$value : e.dark;
+  const pals = [aliasPalette(e.light), aliasPalette(darkAlias)];
   const onColor = /\.on-/.test(row.role);
   const want = onColor ? FIXED_PALETTE : pals[0];
   const consistent = onColor ? pals.every((p) => p === null || p === FIXED_PALETTE) : pals[0] !== null && pals[0] === pals[1];
@@ -770,7 +785,7 @@ const FLOOR_CASES: FloorCase[] = [
   { brand: 'prism3', mode: 'light', edit: () => F.setSurfaceBase('light', '200'), label: 'Auto · follows background.secondary (neutral 250)', floor: 'neutral.250', secondary: 'neutral.250', what: 'Page neutral 200' },
   { brand: 'prism3', mode: 'light', edit: () => F.setSurfaceBase('light', 'black'), label: 'Auto · neutral 950', floor: 'neutral.950', secondary: 'black', what: 'Page Black (a ladder end)' },
   { brand: 'prism3', mode: 'light', edit: () => F.setSurfaceBase('light', '950'), label: 'Auto · neutral 950', floor: 'neutral.950', secondary: 'black', what: 'Page neutral 950 (a ladder end)' },
-  { brand: 'prism3', mode: 'dark', edit: () => {}, label: 'Auto · follows background.secondary (neutral 900)', floor: 'neutral.900', secondary: 'neutral.900', what: 'Page neutral 950 (as loaded: the engine resolves the Dark page to neutral.950, not black)' },
+  { brand: 'prism3', mode: 'dark', edit: () => {}, label: 'Auto · follows background.secondary (neutral 850)', floor: 'neutral.850', secondary: 'neutral.850', what: 'Page neutral 900 (as loaded: the engine resolves the Dark page to neutral.900, not black)' },
   { brand: 'prism3', mode: 'dark', edit: () => F.setSurfaceBase('dark', '300'), label: 'Auto · follows background.secondary (neutral 250)', floor: 'neutral.250', secondary: 'neutral.250', what: 'Page neutral 300' },
   { brand: 'prism3', mode: 'dark', edit: () => F.setSurfaceBase('dark', 'white'), label: 'Auto · neutral 050', floor: 'neutral.050', secondary: 'white', what: 'Page White (a ladder end)' },
   { brand: 'prism3', mode: 'dark', edit: () => F.setSurfaceBase('dark', '050'), label: 'Auto · neutral 025', floor: 'neutral.025', secondary: 'white', what: 'Page neutral 050 (a ladder end)' },
@@ -826,7 +841,7 @@ store.rebuild();
 const textSec = roleIn(allModes(), 'text.secondary', 'light') as { path?: string; against?: string } | undefined;
 ok(textSecBefore?.against === 'neutral.050' && textSec?.against === 'neutral.200' && textSec.path !== textSecBefore.path,
   `Secondary at neutral 200: the engine re-derives the floor-gated text.secondary against neutral.200 (against ${textSecBefore?.against} → ${textSec?.against}, ${textSecBefore?.path} → ${textSec?.path})`);
-ok(F.floorAutoLabel('dark') === 'Auto · follows background.secondary (neutral 900)', `and Dark's floor Auto is untouched (read ${JSON.stringify(F.floorAutoLabel('dark'))})`);
+ok(F.floorAutoLabel('dark') === 'Auto · follows background.secondary (neutral 850)', `and Dark's floor Auto is untouched (read ${JSON.stringify(F.floorAutoLabel('dark'))})`);
 
 // ── 10. the contrast floor offers only a page ground's step ───────────────────────────────────────────
 console.log('\n10. The contrast floor picker offers only a step a page ground sits on (owner decision Q57 A, #2227; oracle: literals, the engine)');
@@ -834,7 +849,7 @@ console.log('\n10. The contrast floor picker offers only a step a page ground si
 // floor exactly when it is offered, and is refused by its sentence otherwise.
 const FLOOR_OFFER_CASES: Array<{ mode: 'light' | 'dark'; edit: () => void; want: string[]; what: string }> = [
   { mode: 'light', edit: () => {}, want: ['050', '100'], what: 'as loaded (Page White, a fixed primitive, not a step)' },
-  { mode: 'dark', edit: () => {}, want: ['850', '900', '950'], what: 'as loaded' },
+  { mode: 'dark', edit: () => {}, want: ['800', '850', '900'], what: 'as loaded' },
   { mode: 'light', edit: () => F.setSurfaceBase('light', '200'), want: ['200', '250', '300'], what: 'Page neutral 200' },
   { mode: 'light', edit: () => F.setSurfaceTier('light', 'secondary', '200'), want: ['100', '200'], what: 'Secondary at neutral 200' },
   { mode: 'light', edit: () => F.setSurfaceBase('light', 'black'), want: [], what: 'Page Black (no ground sits on a neutral step)' },
@@ -855,6 +870,9 @@ for (const c of FLOOR_OFFER_CASES) {
     try { resolveAllModes(brandTheme(b)); } catch (e) { refused = (e as Error).message; }
     const offered = got.includes(step);
     const sentence = refused?.startsWith(`surfaces.${c.mode}.floorStep: ${Number(step)} is not a step a ${c.mode} page ground sits on`) ?? false;
+    // 950 on a dark brand with no page of its own means "the floor is the page", so a brief from before #5792 still builds.
+    // The picker doesn't offer it: the page is 900 there.
+    if (step === '950' && c.mode === 'dark' && c.what === 'as loaded') { if (refused != null) disagree.push(`950 on a page the brand never declared, engine refused: ${refused}`); continue; }
     if (offered ? refused != null : !sentence) disagree.push(`${step} ${offered ? `offered, engine refused: ${refused}` : `not offered, engine ${refused == null ? 'built it' : `threw: ${refused}`}`}`);
   }
   ok(disagree.length === 0, `and the engine builds each offered step as the floor and refuses every other by sentence${disagree.length ? ` — ${disagree.join('; ')}` : ''}`);
@@ -874,8 +892,8 @@ const withFloor = (mode: 'light' | 'dark', floorStep: number, base?: string | nu
 const REFUSAL_CASES: Array<{ input: BrandInput; want: string; wantImport: string; what: string }> = [
   { input: withFloor('light', 400), want: 'The contrast floor has to match a page background in Light. Choose 050 or 100, or return to Auto.',
     wantImport: 'The contrast floor has to match a page background in Light. Choose 050 or 100, or remove floorStep to use Auto.', what: 'Light, floor 400 on a White page (two steps)' },
-  { input: withFloor('dark', 400), want: 'The contrast floor has to match a page background in Dark. Choose 850, 900 or 950, or return to Auto.',
-    wantImport: 'The contrast floor has to match a page background in Dark. Choose 850, 900 or 950, or remove floorStep to use Auto.', what: 'Dark, floor 400 (three steps)' },
+  { input: withFloor('dark', 400), want: 'The contrast floor has to match a page background in Dark. Choose 800, 850 or 900, or return to Auto.',
+    wantImport: 'The contrast floor has to match a page background in Dark. Choose 800, 850 or 900, or remove floorStep to use Auto.', what: 'Dark, floor 400 (three steps)' },
   { input: withFloor('light', 400, 950), want: 'The contrast floor has to match a page background in Light. Choose 950, or return to Auto.',
     wantImport: 'The contrast floor has to match a page background in Light. Choose 950, or remove floorStep to use Auto.', what: 'Light, floor 400 on a neutral 950 page (one step)' },
   { input: withFloor('light', 400, 'black'), want: 'No page background in Light sits on a neutral step, so the contrast floor stays on Auto.',
@@ -1034,6 +1052,15 @@ for (const [brand, input] of FLOOR_BRANDS) {
     const btGround = (rs['border.tertiary'] as F.FillRole).alsoAgainst?.against;
     ok(!!btGround && btAlso.length === 1 && btAlso[0] === (rs[btGround] as F.FillRole | undefined)?.hex,
       `${at}: border.tertiary's picker is also rated on ${btGround} (${(rs[btGround ?? ''] as F.FillRole | undefined)?.hex}) — read ${JSON.stringify(btAlso)}`);
+    // #5792: status text's picker is rated on the quiet background as it SHOWS: laid at 20% over the page, its second tier, a
+    // card and the raised panel in a dark mode, its own solid step elsewhere. The blend is this file's own arithmetic over the
+    // resolved hexes. MUTATION: `alsoGroundsOf` returning the partner's bare hex → every dark mode fails here.
+    const tn = rs['text.danger'] as F.FillRole, wash = rs['foreground.danger-subtle'] as F.FillRole;
+    const at20 = (under: string): string => `#${[1, 3, 5].map((k) => Math.round(parseInt(under.slice(k, k + 2), 16) * 0.8 + parseInt(wash.hex.slice(k, k + 2), 16) * 0.2).toString(16).padStart(2, '0')).join('')}`;
+    const wantGrounds = wash.alpha === undefined ? [wash.hex] : ['background.primary', 'background.secondary', 'foreground.primary', 'foreground.raised'].map((g) => at20((rs[g] as F.FillRole).hex));
+    const gotGrounds = F.alsoGroundsOf(tn, rs as Record<string, F.FillRole | undefined>);
+    ok(JSON.stringify(gotGrounds.map((h) => h.toLowerCase())) === JSON.stringify(wantGrounds.map((h) => h.toLowerCase())),
+      `#5792 ${at}: text.danger's picker is rated on its quiet background as it shows (${wantGrounds.join(', ')}) — read ${JSON.stringify(gotGrounds)}`);
     const ift = rs['inverse.foreground.tertiary'] as F.FillRole | undefined;
     const iftSame = ift?.alsoAgainst?.min === ift?.min;
     ok(!!ift?.alsoAgainst && F.alsoGroundsOf(ift, rs as Record<string, F.FillRole | undefined>).length === (iftSame ? 1 : 0),

@@ -59,7 +59,7 @@
  * the nested label (one step below it, by `follow`) and the padding scale with it, through the
  * `size.{small,medium,large}.*` tokens. Height stays the rows' (below), so no size binds one.
  *
- * THE ONE STRUCTURAL DIFFERENCE IS THE HEIGHT. text-field's control is FIXED at `size.md.min-height`;
+ * THE ONE STRUCTURAL DIFFERENCE IS THE HEIGHT. text-field's control has a minimum height;
  * this control binds no height at all and HUGS — its padding plus a value text that reserves `rows`
  * lines (`lines: 'rows'` on the text part). The count is the `rows` prop's own default and the line
  * height is the applied type style's, multiplied at paste, so the Figma box is rows × line height +
@@ -306,7 +306,8 @@ export const textarea: ComponentDef = {
     'size.medium.pad-y': 'space.100',
     'size.medium.type': 'type.body.md.default',
     'size.medium.caret-height': 'control.size.md.line-box',
-    'size.large.pad-x': 'space.300',
+    // #4017 (owner, 2026-12-22): the fields' 16px at every size, so its text starts where a field's does.
+    'size.large.pad-x': 'space.200',
     'size.large.pad-y': 'space.100',
     'size.large.type': 'type.body.lg.default',
     'size.large.caret-height': 'control.size.lg.line-box',
@@ -485,7 +486,7 @@ export const textarea: ComponentDef = {
         class: 'right-to-left',
         disposition: 'unsupported',
         description:
-          'RTL — logical properties mirror the layout: the text starts at the inline start, the message sits at the inline start of the footer and the character counter at its inline end (the left), and the browser\'s resize handle moves to the bottom-left corner. Figma members are drawn left to right.',
+          'RTL — logical properties mirror the layout: the text starts at the inline start, the message sits at the inline start of the footer and the character counter at its inline end (the left), and the browser\'s resize handle moves to the bottom-left corner. Set `dir="ltr"` on the counter, so it reads "0 / 200" in both directions. Figma members are drawn left to right.',
       },
       {
         class: 'responsive-layout',

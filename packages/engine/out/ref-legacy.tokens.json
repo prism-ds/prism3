@@ -2357,11 +2357,11 @@
             }
           }
         },
-        "neutral-900-alpha": {
+        "neutral-850-alpha": {
           "70": {
             "$type": "color",
-            "$value": "rgba(21, 23, 25, 0.7)",
-            "$description": "neutral.900 at 70% — alpha, a glass fill the brand adds",
+            "$value": "rgba(31, 34, 36, 0.7)",
+            "$description": "neutral.850 at 70% — alpha, a glass fill the brand adds",
             "$extensions": {
               "prism3": {
                 "generated": true,
@@ -4023,8 +4023,8 @@
               "against": "self",
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.neutral.950}",
-                  "aliasOf": "refds.core.palette.neutral.950",
+                  "$value": "{refds.core.palette.neutral.900}",
+                  "aliasOf": "refds.core.palette.neutral.900",
                   "contrast": 1,
                   "against": "self"
                 },
@@ -4065,8 +4065,8 @@
               "against": "self",
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.neutral.900}",
-                  "aliasOf": "refds.core.palette.neutral.900",
+                  "$value": "{refds.core.palette.neutral.850}",
+                  "aliasOf": "refds.core.palette.neutral.850",
                   "contrast": 1,
                   "against": "self"
                 },
@@ -4107,8 +4107,8 @@
               "against": "self",
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.neutral.850}",
-                  "aliasOf": "refds.core.palette.neutral.850",
+                  "$value": "{refds.core.palette.neutral.800}",
+                  "aliasOf": "refds.core.palette.neutral.800",
                   "contrast": 1,
                   "against": "self"
                 },
@@ -4151,8 +4151,8 @@
               "against": "self",
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.neutral.900}",
-                  "aliasOf": "refds.core.palette.neutral.900",
+                  "$value": "{refds.core.palette.neutral.850}",
+                  "aliasOf": "refds.core.palette.neutral.850",
                   "contrast": 1,
                   "against": "self"
                 },
@@ -4193,8 +4193,8 @@
               "against": "self",
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.neutral.850}",
-                  "aliasOf": "refds.core.palette.neutral.850",
+                  "$value": "{refds.core.palette.neutral.800}",
+                  "aliasOf": "refds.core.palette.neutral.800",
                   "contrast": 1,
                   "against": "self"
                 },
@@ -4235,8 +4235,8 @@
               "against": "self",
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.neutral.800}",
-                  "aliasOf": "refds.core.palette.neutral.800",
+                  "$value": "{refds.core.palette.neutral.750}",
+                  "aliasOf": "refds.core.palette.neutral.750",
                   "contrast": 1,
                   "against": "self"
                 },
@@ -4277,8 +4277,8 @@
               "against": "self",
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.neutral.900}",
-                  "aliasOf": "refds.core.palette.neutral.900",
+                  "$value": "{refds.core.palette.neutral.850}",
+                  "aliasOf": "refds.core.palette.neutral.850",
                   "contrast": 1,
                   "against": "self"
                 },
@@ -4320,10 +4320,10 @@
               "min": 3,
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.red.550}",
-                  "aliasOf": "refds.core.palette.red.550",
-                  "contrast": 3.19,
-                  "against": "neutral.900",
+                  "$value": "{refds.core.palette.red.500}",
+                  "aliasOf": "refds.core.palette.red.500",
+                  "contrast": 3.48,
+                  "against": "neutral.850",
                   "min": 3
                 },
                 "hc-light": {
@@ -4370,8 +4370,8 @@
                 "dark": {
                   "$value": "{refds.core.palette.green.500}",
                   "aliasOf": "refds.core.palette.green.500",
-                  "contrast": 3.67,
-                  "against": "neutral.900",
+                  "contrast": 3.27,
+                  "against": "neutral.850",
                   "min": 3
                 },
                 "hc-light": {
@@ -4418,8 +4418,8 @@
                 "dark": {
                   "$value": "{refds.core.palette.amber.500}",
                   "aliasOf": "refds.core.palette.amber.500",
-                  "contrast": 3.99,
-                  "against": "neutral.900",
+                  "contrast": 3.55,
+                  "against": "neutral.850",
                   "min": 3
                 },
                 "hc-light": {
@@ -4464,10 +4464,10 @@
               "min": 3,
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.red.550}",
-                  "aliasOf": "refds.core.palette.red.550",
-                  "contrast": 3.19,
-                  "against": "neutral.900",
+                  "$value": "{refds.core.palette.red.500}",
+                  "aliasOf": "refds.core.palette.red.500",
+                  "contrast": 3.48,
+                  "against": "neutral.850",
                   "min": 3
                 },
                 "hc-light": {
@@ -4514,8 +4514,8 @@
                 "dark": {
                   "$value": "{refds.core.palette.info.500}",
                   "aliasOf": "refds.core.palette.info.500",
-                  "contrast": 3.94,
-                  "against": "neutral.900",
+                  "contrast": 3.5,
+                  "against": "neutral.850",
                   "min": 3
                 },
                 "hc-light": {
@@ -4559,10 +4559,14 @@
               "against": "self",
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.red.900}",
-                  "aliasOf": "refds.core.palette.red.900",
+                  "$value": "rgba(213, 61, 68, 0.2)",
+                  "tint": {
+                    "color": "{refds.color.foreground.brand}",
+                    "opacity": "{refds.opacity.20}"
+                  },
                   "contrast": 1,
-                  "against": "self"
+                  "against": "self",
+                  "description": "Subtle brand tint surface — the solid brand fill at `opacity.20`, see-through, for banners, badges and selected rows"
                 },
                 "hc-light": {
                   "$value": "{refds.core.palette.red.025}",
@@ -4601,10 +4605,14 @@
               "against": "self",
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.green.900}",
-                  "aliasOf": "refds.core.palette.green.900",
+                  "$value": "rgba(14, 130, 67, 0.2)",
+                  "tint": {
+                    "color": "{refds.color.foreground.success}",
+                    "opacity": "{refds.opacity.20}"
+                  },
                   "contrast": 1,
-                  "against": "self"
+                  "against": "self",
+                  "description": "Subtle success tint surface — the solid success fill at `opacity.20`, see-through, for banners, badges and selected rows"
                 },
                 "hc-light": {
                   "$value": "{refds.core.palette.green.025}",
@@ -4643,10 +4651,14 @@
               "against": "self",
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.amber.900}",
-                  "aliasOf": "refds.core.palette.amber.900",
+                  "$value": "rgba(179, 98, 3, 0.2)",
+                  "tint": {
+                    "color": "{refds.color.foreground.warning}",
+                    "opacity": "{refds.opacity.20}"
+                  },
                   "contrast": 1,
-                  "against": "self"
+                  "against": "self",
+                  "description": "Subtle warning tint surface — the solid warning fill at `opacity.20`, see-through, for banners, badges and selected rows"
                 },
                 "hc-light": {
                   "$value": "{refds.core.palette.amber.025}",
@@ -4685,10 +4697,14 @@
               "against": "self",
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.red.900}",
-                  "aliasOf": "refds.core.palette.red.900",
+                  "$value": "rgba(213, 61, 68, 0.2)",
+                  "tint": {
+                    "color": "{refds.color.foreground.danger}",
+                    "opacity": "{refds.opacity.20}"
+                  },
                   "contrast": 1,
-                  "against": "self"
+                  "against": "self",
+                  "description": "Subtle danger tint surface — the solid danger fill at `opacity.20`, see-through, for banners, badges and selected rows"
                 },
                 "hc-light": {
                   "$value": "{refds.core.palette.red.025}",
@@ -4727,10 +4743,14 @@
               "against": "self",
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.info.900}",
-                  "aliasOf": "refds.core.palette.info.900",
+                  "$value": "rgba(49, 123, 178, 0.2)",
+                  "tint": {
+                    "color": "{refds.color.foreground.info}",
+                    "opacity": "{refds.opacity.20}"
+                  },
                   "contrast": 1,
-                  "against": "self"
+                  "against": "self",
+                  "description": "Subtle info tint surface — the solid info fill at `opacity.20`, see-through, for banners, badges and selected rows"
                 },
                 "hc-light": {
                   "$value": "{refds.core.palette.info.025}",
@@ -4772,9 +4792,9 @@
               "min": 7,
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.neutral.025}",
-                  "aliasOf": "refds.core.palette.neutral.025",
-                  "contrast": 18.11,
+                  "$value": "{refds.core.palette.neutral.050}",
+                  "aliasOf": "refds.core.palette.neutral.050",
+                  "contrast": 14.78,
                   "against": "background.primary",
                   "min": 7
                 },
@@ -4818,9 +4838,9 @@
               "min": 4.5,
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.neutral.450}",
-                  "aliasOf": "refds.core.palette.neutral.450",
-                  "contrast": 5.06,
+                  "$value": "{refds.core.palette.neutral.350}",
+                  "aliasOf": "refds.core.palette.neutral.350",
+                  "contrast": 6.4,
                   "against": "background.primary",
                   "min": 4.5
                 },
@@ -4866,10 +4886,10 @@
               "min": 3,
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.neutral.550}",
-                  "aliasOf": "refds.core.palette.neutral.550",
-                  "contrast": 3.27,
-                  "against": "neutral.900",
+                  "$value": "{refds.core.palette.neutral.500}",
+                  "aliasOf": "refds.core.palette.neutral.500",
+                  "contrast": 3.48,
+                  "against": "neutral.850",
                   "min": 3
                 },
                 "hc-light": {
@@ -4914,10 +4934,10 @@
               "min": 4.5,
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.red.450}",
-                  "aliasOf": "refds.core.palette.red.450",
-                  "contrast": 4.66,
-                  "against": "neutral.900",
+                  "$value": "{refds.core.palette.red.300}",
+                  "aliasOf": "refds.core.palette.red.300",
+                  "contrast": 6.67,
+                  "against": "neutral.850",
                   "min": 4.5
                 },
                 "hc-light": {
@@ -4962,10 +4982,10 @@
               "min": 4.5,
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.green.400}",
-                  "aliasOf": "refds.core.palette.green.400",
-                  "contrast": 5.17,
-                  "against": "neutral.900",
+                  "$value": "{refds.core.palette.green.300}",
+                  "aliasOf": "refds.core.palette.green.300",
+                  "contrast": 6.4,
+                  "against": "neutral.850",
                   "min": 4.5
                 },
                 "hc-light": {
@@ -5010,10 +5030,10 @@
               "min": 4.5,
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.amber.450}",
-                  "aliasOf": "refds.core.palette.amber.450",
-                  "contrast": 4.74,
-                  "against": "neutral.900",
+                  "$value": "{refds.core.palette.amber.300}",
+                  "aliasOf": "refds.core.palette.amber.300",
+                  "contrast": 6.73,
+                  "against": "neutral.850",
                   "min": 4.5
                 },
                 "hc-light": {
@@ -5058,10 +5078,10 @@
               "min": 4.5,
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.red.450}",
-                  "aliasOf": "refds.core.palette.red.450",
-                  "contrast": 4.66,
-                  "against": "neutral.900",
+                  "$value": "{refds.core.palette.red.300}",
+                  "aliasOf": "refds.core.palette.red.300",
+                  "contrast": 6.67,
+                  "against": "neutral.850",
                   "min": 4.5
                 },
                 "hc-light": {
@@ -5106,10 +5126,10 @@
               "min": 4.5,
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.info.450}",
-                  "aliasOf": "refds.core.palette.info.450",
-                  "contrast": 4.65,
-                  "against": "neutral.900",
+                  "$value": "{refds.core.palette.info.300}",
+                  "aliasOf": "refds.core.palette.info.300",
+                  "contrast": 6.7,
+                  "against": "neutral.850",
                   "min": 4.5
                 },
                 "hc-light": {
@@ -5156,7 +5176,7 @@
                 "dark": {
                   "$value": "{refds.core.palette.red.350}",
                   "aliasOf": "refds.core.palette.red.350",
-                  "contrast": 6.96,
+                  "contrast": 6.43,
                   "against": "background.primary",
                   "min": 3
                 },
@@ -5204,7 +5224,7 @@
                 "dark": {
                   "$value": "{refds.core.palette.green.350}",
                   "aliasOf": "refds.core.palette.green.350",
-                  "contrast": 6.65,
+                  "contrast": 6.15,
                   "against": "background.primary",
                   "min": 3
                 },
@@ -5252,7 +5272,7 @@
                 "dark": {
                   "$value": "{refds.core.palette.amber.350}",
                   "aliasOf": "refds.core.palette.amber.350",
-                  "contrast": 7.04,
+                  "contrast": 6.5,
                   "against": "background.primary",
                   "min": 3
                 },
@@ -5300,7 +5320,7 @@
                 "dark": {
                   "$value": "{refds.core.palette.red.350}",
                   "aliasOf": "refds.core.palette.red.350",
-                  "contrast": 6.96,
+                  "contrast": 6.43,
                   "against": "background.primary",
                   "min": 3
                 },
@@ -5348,7 +5368,7 @@
                 "dark": {
                   "$value": "{refds.core.palette.info.350}",
                   "aliasOf": "refds.core.palette.info.350",
-                  "contrast": 6.95,
+                  "contrast": 6.43,
                   "against": "background.primary",
                   "min": 3
                 },
@@ -5394,9 +5414,9 @@
               "min": 4.5,
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.neutral.025}",
-                  "aliasOf": "refds.core.palette.neutral.025",
-                  "contrast": 5.23,
+                  "$value": "{refds.core.palette.white}",
+                  "aliasOf": "refds.core.palette.white",
+                  "contrast": 4.58,
                   "against": "foreground.brand",
                   "min": 4.5
                 },
@@ -5532,9 +5552,9 @@
               "min": 4.5,
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.neutral.025}",
-                  "aliasOf": "refds.core.palette.neutral.025",
-                  "contrast": 5.23,
+                  "$value": "{refds.core.palette.white}",
+                  "aliasOf": "refds.core.palette.white",
+                  "contrast": 4.58,
                   "against": "foreground.danger",
                   "min": 4.5
                 },
@@ -5625,10 +5645,10 @@
                 "min": 4.5,
                 "modes": {
                   "dark": {
-                    "$value": "{refds.core.palette.red.450}",
-                    "aliasOf": "refds.core.palette.red.450",
-                    "contrast": 4.66,
-                    "against": "neutral.900",
+                    "$value": "{refds.core.palette.red.350}",
+                    "aliasOf": "refds.core.palette.red.350",
+                    "contrast": 5.73,
+                    "against": "neutral.850",
                     "min": 4.5
                   },
                   "hc-light": {
@@ -5673,10 +5693,10 @@
                 "min": 4.5,
                 "modes": {
                   "dark": {
-                    "$value": "{refds.core.palette.red.350}",
-                    "aliasOf": "refds.core.palette.red.350",
-                    "contrast": 6.43,
-                    "against": "neutral.900",
+                    "$value": "{refds.core.palette.red.250}",
+                    "aliasOf": "refds.core.palette.red.250",
+                    "contrast": 7.74,
+                    "against": "neutral.850",
                     "min": 4.5
                   },
                   "hc-light": {
@@ -5721,10 +5741,10 @@
                 "min": 4.5,
                 "modes": {
                   "dark": {
-                    "$value": "{refds.core.palette.red.150}",
-                    "aliasOf": "refds.core.palette.red.150",
-                    "contrast": 11.49,
-                    "against": "neutral.900",
+                    "$value": "{refds.core.palette.red.050}",
+                    "aliasOf": "refds.core.palette.red.050",
+                    "contrast": 13.16,
+                    "against": "neutral.850",
                     "min": 4.5
                   },
                   "hc-light": {
@@ -5769,10 +5789,10 @@
                 "min": 4.5,
                 "modes": {
                   "dark": {
-                    "$value": "{refds.core.palette.red.450}",
-                    "aliasOf": "refds.core.palette.red.450",
-                    "contrast": 4.66,
-                    "against": "neutral.900",
+                    "$value": "{refds.core.palette.red.350}",
+                    "aliasOf": "refds.core.palette.red.350",
+                    "contrast": 5.73,
+                    "against": "neutral.850",
                     "min": 4.5
                   },
                   "hc-light": {
@@ -5817,10 +5837,10 @@
                 "min": 4.5,
                 "modes": {
                   "dark": {
-                    "$value": "{refds.core.palette.red.250}",
-                    "aliasOf": "refds.core.palette.red.250",
-                    "contrast": 8.7,
-                    "against": "neutral.900",
+                    "$value": "{refds.core.palette.red.150}",
+                    "aliasOf": "refds.core.palette.red.150",
+                    "contrast": 10.23,
+                    "against": "neutral.850",
                     "min": 4.5
                   },
                   "hc-light": {
@@ -5867,9 +5887,9 @@
               "against": "background.primary",
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.neutral.750}",
-                  "aliasOf": "refds.core.palette.neutral.750",
-                  "contrast": 1.64,
+                  "$value": "{refds.core.palette.neutral.700}",
+                  "aliasOf": "refds.core.palette.neutral.700",
+                  "contrast": 1.82,
                   "against": "background.primary",
                   "description": "Default border — decorative, ~1.8:1"
                 },
@@ -5914,7 +5934,7 @@
                 "dark": {
                   "$value": "{refds.core.palette.neutral.650}",
                   "aliasOf": "refds.core.palette.neutral.650",
-                  "contrast": 2.38,
+                  "contrast": 2.2,
                   "against": "background.primary",
                   "description": "Stronger border / divider — decorative, ~2.4:1"
                 },
@@ -5958,9 +5978,9 @@
               "min": 3,
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.neutral.500}",
-                  "aliasOf": "refds.core.palette.neutral.500",
-                  "contrast": 4.23,
+                  "$value": "{refds.core.palette.neutral.450}",
+                  "aliasOf": "refds.core.palette.neutral.450",
+                  "contrast": 4.67,
                   "against": "background.primary",
                   "min": 3
                 },
@@ -6008,7 +6028,7 @@
                 "dark": {
                   "$value": "{refds.core.palette.red.500}",
                   "aliasOf": "refds.core.palette.red.500",
-                  "contrast": 4.24,
+                  "contrast": 3.91,
                   "against": "background.primary",
                   "min": 3
                 },
@@ -6054,9 +6074,9 @@
               "min": 3,
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.green.550}",
-                  "aliasOf": "refds.core.palette.green.550",
-                  "contrast": 3.05,
+                  "$value": "{refds.core.palette.green.500}",
+                  "aliasOf": "refds.core.palette.green.500",
+                  "contrast": 3.27,
                   "against": "background.secondary",
                   "min": 3
                 },
@@ -6102,9 +6122,9 @@
               "min": 3,
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.amber.550}",
-                  "aliasOf": "refds.core.palette.amber.550",
-                  "contrast": 3.3,
+                  "$value": "{refds.core.palette.amber.500}",
+                  "aliasOf": "refds.core.palette.amber.500",
+                  "contrast": 3.55,
                   "against": "background.secondary",
                   "min": 3
                 },
@@ -6150,9 +6170,9 @@
               "min": 3,
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.red.550}",
-                  "aliasOf": "refds.core.palette.red.550",
-                  "contrast": 3.19,
+                  "$value": "{refds.core.palette.red.500}",
+                  "aliasOf": "refds.core.palette.red.500",
+                  "contrast": 3.48,
                   "against": "background.secondary",
                   "min": 3
                 },
@@ -6198,9 +6218,9 @@
               "min": 3,
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.info.550}",
-                  "aliasOf": "refds.core.palette.info.550",
-                  "contrast": 3.24,
+                  "$value": "{refds.core.palette.info.500}",
+                  "aliasOf": "refds.core.palette.info.500",
+                  "contrast": 3.5,
                   "against": "background.secondary",
                   "min": 3
                 },
@@ -6248,7 +6268,7 @@
                 "dark": {
                   "$value": "{refds.core.palette.info.450}",
                   "aliasOf": "refds.core.palette.info.450",
-                  "contrast": 5.03,
+                  "contrast": 4.65,
                   "against": "background.primary",
                   "min": 3
                 },
@@ -6338,9 +6358,9 @@
               "min": 7,
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.neutral.025}",
-                  "aliasOf": "refds.core.palette.neutral.025",
-                  "contrast": 18.11,
+                  "$value": "{refds.core.palette.neutral.050}",
+                  "aliasOf": "refds.core.palette.neutral.050",
+                  "contrast": 14.78,
                   "against": "background.primary",
                   "min": 7
                 },
@@ -6384,9 +6404,9 @@
               "min": 4.5,
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.neutral.450}",
-                  "aliasOf": "refds.core.palette.neutral.450",
-                  "contrast": 5.06,
+                  "$value": "{refds.core.palette.neutral.350}",
+                  "aliasOf": "refds.core.palette.neutral.350",
+                  "contrast": 6.4,
                   "against": "background.primary",
                   "min": 4.5
                 },
@@ -6432,10 +6452,10 @@
               "min": 3,
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.neutral.550}",
-                  "aliasOf": "refds.core.palette.neutral.550",
-                  "contrast": 3.27,
-                  "against": "neutral.900",
+                  "$value": "{refds.core.palette.neutral.500}",
+                  "aliasOf": "refds.core.palette.neutral.500",
+                  "contrast": 3.48,
+                  "against": "neutral.850",
                   "min": 3
                 },
                 "hc-light": {
@@ -6480,10 +6500,10 @@
               "min": 4.5,
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.red.450}",
-                  "aliasOf": "refds.core.palette.red.450",
-                  "contrast": 4.66,
-                  "against": "neutral.900",
+                  "$value": "{refds.core.palette.red.300}",
+                  "aliasOf": "refds.core.palette.red.300",
+                  "contrast": 6.67,
+                  "against": "neutral.850",
                   "min": 4.5
                 },
                 "hc-light": {
@@ -6528,10 +6548,10 @@
               "min": 4.5,
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.green.400}",
-                  "aliasOf": "refds.core.palette.green.400",
-                  "contrast": 5.17,
-                  "against": "neutral.900",
+                  "$value": "{refds.core.palette.green.300}",
+                  "aliasOf": "refds.core.palette.green.300",
+                  "contrast": 6.4,
+                  "against": "neutral.850",
                   "min": 4.5
                 },
                 "hc-light": {
@@ -6576,10 +6596,10 @@
               "min": 4.5,
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.amber.450}",
-                  "aliasOf": "refds.core.palette.amber.450",
-                  "contrast": 4.74,
-                  "against": "neutral.900",
+                  "$value": "{refds.core.palette.amber.300}",
+                  "aliasOf": "refds.core.palette.amber.300",
+                  "contrast": 6.73,
+                  "against": "neutral.850",
                   "min": 4.5
                 },
                 "hc-light": {
@@ -6624,10 +6644,10 @@
               "min": 4.5,
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.red.450}",
-                  "aliasOf": "refds.core.palette.red.450",
-                  "contrast": 4.66,
-                  "against": "neutral.900",
+                  "$value": "{refds.core.palette.red.300}",
+                  "aliasOf": "refds.core.palette.red.300",
+                  "contrast": 6.67,
+                  "against": "neutral.850",
                   "min": 4.5
                 },
                 "hc-light": {
@@ -6672,10 +6692,10 @@
               "min": 4.5,
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.info.450}",
-                  "aliasOf": "refds.core.palette.info.450",
-                  "contrast": 4.65,
-                  "against": "neutral.900",
+                  "$value": "{refds.core.palette.info.300}",
+                  "aliasOf": "refds.core.palette.info.300",
+                  "contrast": 6.7,
+                  "against": "neutral.850",
                   "min": 4.5
                 },
                 "hc-light": {
@@ -6722,7 +6742,7 @@
                 "dark": {
                   "$value": "{refds.core.palette.red.350}",
                   "aliasOf": "refds.core.palette.red.350",
-                  "contrast": 6.96,
+                  "contrast": 6.43,
                   "against": "background.primary",
                   "min": 3
                 },
@@ -6770,7 +6790,7 @@
                 "dark": {
                   "$value": "{refds.core.palette.green.350}",
                   "aliasOf": "refds.core.palette.green.350",
-                  "contrast": 6.65,
+                  "contrast": 6.15,
                   "against": "background.primary",
                   "min": 3
                 },
@@ -6818,7 +6838,7 @@
                 "dark": {
                   "$value": "{refds.core.palette.amber.350}",
                   "aliasOf": "refds.core.palette.amber.350",
-                  "contrast": 7.04,
+                  "contrast": 6.5,
                   "against": "background.primary",
                   "min": 3
                 },
@@ -6866,7 +6886,7 @@
                 "dark": {
                   "$value": "{refds.core.palette.red.350}",
                   "aliasOf": "refds.core.palette.red.350",
-                  "contrast": 6.96,
+                  "contrast": 6.43,
                   "against": "background.primary",
                   "min": 3
                 },
@@ -6914,7 +6934,7 @@
                 "dark": {
                   "$value": "{refds.core.palette.info.350}",
                   "aliasOf": "refds.core.palette.info.350",
-                  "contrast": 6.95,
+                  "contrast": 6.43,
                   "against": "background.primary",
                   "min": 3
                 },
@@ -6960,9 +6980,9 @@
               "min": 4.5,
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.neutral.025}",
-                  "aliasOf": "refds.core.palette.neutral.025",
-                  "contrast": 5.23,
+                  "$value": "{refds.core.palette.white}",
+                  "aliasOf": "refds.core.palette.white",
+                  "contrast": 4.58,
                   "against": "foreground.brand",
                   "min": 4.5
                 },
@@ -7098,9 +7118,9 @@
               "min": 4.5,
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.neutral.025}",
-                  "aliasOf": "refds.core.palette.neutral.025",
-                  "contrast": 5.23,
+                  "$value": "{refds.core.palette.white}",
+                  "aliasOf": "refds.core.palette.white",
+                  "contrast": 4.58,
                   "against": "foreground.danger",
                   "min": 4.5
                 },
@@ -7191,10 +7211,10 @@
                 "min": 4.5,
                 "modes": {
                   "dark": {
-                    "$value": "{refds.core.palette.red.450}",
-                    "aliasOf": "refds.core.palette.red.450",
-                    "contrast": 4.66,
-                    "against": "neutral.900",
+                    "$value": "{refds.core.palette.red.350}",
+                    "aliasOf": "refds.core.palette.red.350",
+                    "contrast": 5.73,
+                    "against": "neutral.850",
                     "min": 4.5
                   },
                   "hc-light": {
@@ -7239,10 +7259,10 @@
                 "min": 4.5,
                 "modes": {
                   "dark": {
-                    "$value": "{refds.core.palette.red.350}",
-                    "aliasOf": "refds.core.palette.red.350",
-                    "contrast": 6.43,
-                    "against": "neutral.900",
+                    "$value": "{refds.core.palette.red.250}",
+                    "aliasOf": "refds.core.palette.red.250",
+                    "contrast": 7.74,
+                    "against": "neutral.850",
                     "min": 4.5
                   },
                   "hc-light": {
@@ -7287,10 +7307,10 @@
                 "min": 4.5,
                 "modes": {
                   "dark": {
-                    "$value": "{refds.core.palette.red.150}",
-                    "aliasOf": "refds.core.palette.red.150",
-                    "contrast": 11.49,
-                    "against": "neutral.900",
+                    "$value": "{refds.core.palette.red.050}",
+                    "aliasOf": "refds.core.palette.red.050",
+                    "contrast": 13.16,
+                    "against": "neutral.850",
                     "min": 4.5
                   },
                   "hc-light": {
@@ -7335,10 +7355,10 @@
                 "min": 4.5,
                 "modes": {
                   "dark": {
-                    "$value": "{refds.core.palette.red.450}",
-                    "aliasOf": "refds.core.palette.red.450",
-                    "contrast": 4.66,
-                    "against": "neutral.900",
+                    "$value": "{refds.core.palette.red.350}",
+                    "aliasOf": "refds.core.palette.red.350",
+                    "contrast": 5.73,
+                    "against": "neutral.850",
                     "min": 4.5
                   },
                   "hc-light": {
@@ -7383,10 +7403,10 @@
                 "min": 4.5,
                 "modes": {
                   "dark": {
-                    "$value": "{refds.core.palette.red.250}",
-                    "aliasOf": "refds.core.palette.red.250",
-                    "contrast": 8.7,
-                    "against": "neutral.900",
+                    "$value": "{refds.core.palette.red.150}",
+                    "aliasOf": "refds.core.palette.red.150",
+                    "contrast": 10.23,
+                    "against": "neutral.850",
                     "min": 4.5
                   },
                   "hc-light": {
@@ -7438,8 +7458,8 @@
                     "dark": {
                       "$value": "{refds.core.palette.red.500}",
                       "aliasOf": "refds.core.palette.red.500",
-                      "contrast": 3.91,
-                      "against": "neutral.900",
+                      "contrast": 3.48,
+                      "against": "neutral.850",
                       "min": 3
                     },
                     "hc-light": {
@@ -7486,8 +7506,8 @@
                     "dark": {
                       "$value": "{refds.core.palette.red.400}",
                       "aliasOf": "refds.core.palette.red.400",
-                      "contrast": 5.52,
-                      "against": "neutral.900",
+                      "contrast": 4.91,
+                      "against": "neutral.850",
                       "min": 3
                     },
                     "hc-light": {
@@ -7534,8 +7554,8 @@
                     "dark": {
                       "$value": "{refds.core.palette.red.300}",
                       "aliasOf": "refds.core.palette.red.300",
-                      "contrast": 7.5,
-                      "against": "neutral.900",
+                      "contrast": 6.67,
+                      "against": "neutral.850",
                       "min": 3
                     },
                     "hc-light": {
@@ -7582,8 +7602,8 @@
                     "dark": {
                       "$value": "{refds.core.palette.red.500}",
                       "aliasOf": "refds.core.palette.red.500",
-                      "contrast": 3.91,
-                      "against": "neutral.900",
+                      "contrast": 3.48,
+                      "against": "neutral.850",
                       "min": 3
                     },
                     "hc-light": {
@@ -7630,8 +7650,8 @@
                     "dark": {
                       "$value": "{refds.core.palette.red.500}",
                       "aliasOf": "refds.core.palette.red.500",
-                      "contrast": 3.91,
-                      "against": "neutral.900",
+                      "contrast": 3.48,
+                      "against": "neutral.850",
                       "min": 3
                     },
                     "hc-light": {
@@ -7724,9 +7744,9 @@
                   "min": 4.5,
                   "modes": {
                     "dark": {
-                      "$value": "{refds.core.palette.red.450}",
-                      "aliasOf": "refds.core.palette.red.450",
-                      "contrast": 5.04,
+                      "$value": "{refds.core.palette.red.350}",
+                      "aliasOf": "refds.core.palette.red.350",
+                      "contrast": 6.43,
                       "against": "background.primary",
                       "min": 4.5
                     },
@@ -7770,9 +7790,9 @@
                   "min": 4.5,
                   "modes": {
                     "dark": {
-                      "$value": "{refds.core.palette.red.350}",
-                      "aliasOf": "refds.core.palette.red.350",
-                      "contrast": 6.96,
+                      "$value": "{refds.core.palette.red.250}",
+                      "aliasOf": "refds.core.palette.red.250",
+                      "contrast": 8.7,
                       "against": "background.primary",
                       "min": 4.5
                     },
@@ -7816,9 +7836,9 @@
                   "min": 4.5,
                   "modes": {
                     "dark": {
-                      "$value": "{refds.core.palette.red.250}",
-                      "aliasOf": "refds.core.palette.red.250",
-                      "contrast": 9.41,
+                      "$value": "{refds.core.palette.red.150}",
+                      "aliasOf": "refds.core.palette.red.150",
+                      "contrast": 11.49,
                       "against": "background.primary",
                       "min": 4.5
                     },
@@ -7864,9 +7884,9 @@
                   "min": 4.5,
                   "modes": {
                     "dark": {
-                      "$value": "{refds.core.palette.red.450}",
-                      "aliasOf": "refds.core.palette.red.450",
-                      "contrast": 5.04,
+                      "$value": "{refds.core.palette.red.350}",
+                      "aliasOf": "refds.core.palette.red.350",
+                      "contrast": 6.43,
                       "against": "background.primary",
                       "min": 4.5
                     },
@@ -7910,9 +7930,9 @@
                   "min": 4.5,
                   "modes": {
                     "dark": {
-                      "$value": "{refds.core.palette.red.350}",
-                      "aliasOf": "refds.core.palette.red.350",
-                      "contrast": 6.96,
+                      "$value": "{refds.core.palette.red.250}",
+                      "aliasOf": "refds.core.palette.red.250",
+                      "contrast": 8.7,
                       "against": "background.primary",
                       "min": 4.5
                     },
@@ -7956,9 +7976,9 @@
                   "min": 4.5,
                   "modes": {
                     "dark": {
-                      "$value": "{refds.core.palette.red.250}",
-                      "aliasOf": "refds.core.palette.red.250",
-                      "contrast": 9.41,
+                      "$value": "{refds.core.palette.red.150}",
+                      "aliasOf": "refds.core.palette.red.150",
+                      "contrast": 11.49,
                       "against": "background.primary",
                       "min": 4.5
                     },
@@ -8004,9 +8024,9 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{refds.core.palette.red.450}",
-                      "aliasOf": "refds.core.palette.red.450",
-                      "contrast": 5.04,
+                      "$value": "{refds.core.palette.red.350}",
+                      "aliasOf": "refds.core.palette.red.350",
+                      "contrast": 6.43,
                       "against": "background.primary",
                       "min": 3
                     },
@@ -8050,9 +8070,9 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{refds.core.palette.red.350}",
-                      "aliasOf": "refds.core.palette.red.350",
-                      "contrast": 6.96,
+                      "$value": "{refds.core.palette.red.250}",
+                      "aliasOf": "refds.core.palette.red.250",
+                      "contrast": 8.7,
                       "against": "background.primary",
                       "min": 3
                     },
@@ -8096,9 +8116,9 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{refds.core.palette.red.250}",
-                      "aliasOf": "refds.core.palette.red.250",
-                      "contrast": 9.41,
+                      "$value": "{refds.core.palette.red.150}",
+                      "aliasOf": "refds.core.palette.red.150",
+                      "contrast": 11.49,
                       "against": "background.primary",
                       "min": 3
                     },
@@ -8144,9 +8164,9 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{refds.core.palette.red.450}",
-                      "aliasOf": "refds.core.palette.red.450",
-                      "contrast": 5.04,
+                      "$value": "{refds.core.palette.red.350}",
+                      "aliasOf": "refds.core.palette.red.350",
+                      "contrast": 6.43,
                       "against": "background.primary",
                       "min": 3
                     },
@@ -8190,9 +8210,9 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{refds.core.palette.red.350}",
-                      "aliasOf": "refds.core.palette.red.350",
-                      "contrast": 6.96,
+                      "$value": "{refds.core.palette.red.250}",
+                      "aliasOf": "refds.core.palette.red.250",
+                      "contrast": 8.7,
                       "against": "background.primary",
                       "min": 3
                     },
@@ -8236,9 +8256,9 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{refds.core.palette.red.250}",
-                      "aliasOf": "refds.core.palette.red.250",
-                      "contrast": 9.41,
+                      "$value": "{refds.core.palette.red.150}",
+                      "aliasOf": "refds.core.palette.red.150",
+                      "contrast": 11.49,
                       "against": "background.primary",
                       "min": 3
                     },
@@ -8288,7 +8308,7 @@
                     "dark": {
                       "$value": "{refds.core.palette.white-alpha.10}",
                       "aliasOf": "refds.core.palette.white-alpha.10",
-                      "contrast": 14.25,
+                      "contrast": 11.17,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "text.primary",
@@ -8342,7 +8362,7 @@
                     "dark": {
                       "$value": "{refds.core.palette.white-alpha.20}",
                       "aliasOf": "refds.core.palette.white-alpha.20",
-                      "contrast": 10.06,
+                      "contrast": 7.86,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "text.primary",
@@ -8396,7 +8416,7 @@
                     "dark": {
                       "$value": "{refds.core.palette.white-alpha.20}",
                       "aliasOf": "refds.core.palette.white-alpha.20",
-                      "contrast": 10.06,
+                      "contrast": 7.86,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "text.primary",
@@ -8449,7 +8469,7 @@
                     "dark": {
                       "$value": "{refds.core.palette.neutral.850}",
                       "aliasOf": "refds.core.palette.neutral.850",
-                      "contrast": 1.21,
+                      "contrast": 1.12,
                       "against": "background.primary",
                       "description": "primary outline/text hover fill — neutral.850, the default step on the page; opaque, the label and icon are measured on it"
                     },
@@ -8494,7 +8514,7 @@
                     "dark": {
                       "$value": "{refds.core.palette.neutral.800}",
                       "aliasOf": "refds.core.palette.neutral.800",
-                      "contrast": 1.4,
+                      "contrast": 1.29,
                       "against": "background.primary",
                       "description": "primary outline/text pressed fill — neutral.800, the next step past hover; opaque, the label and icon are measured on it"
                     },
@@ -8548,7 +8568,7 @@
                         "color": "{refds.color.interactive.primary.fill.rest}",
                         "opacity": "{refds.opacity.10}"
                       },
-                      "contrast": 8.78,
+                      "contrast": 10.62,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "interactive.primary.text.pressed"
@@ -8607,8 +8627,8 @@
                     "dark": {
                       "$value": "{refds.core.palette.red.500}",
                       "aliasOf": "refds.core.palette.red.500",
-                      "contrast": 3.91,
-                      "against": "neutral.900",
+                      "contrast": 3.48,
+                      "against": "neutral.850",
                       "min": 3
                     },
                     "hc-light": {
@@ -8655,8 +8675,8 @@
                     "dark": {
                       "$value": "{refds.core.palette.red.400}",
                       "aliasOf": "refds.core.palette.red.400",
-                      "contrast": 5.52,
-                      "against": "neutral.900",
+                      "contrast": 4.91,
+                      "against": "neutral.850",
                       "min": 3
                     },
                     "hc-light": {
@@ -8703,8 +8723,8 @@
                     "dark": {
                       "$value": "{refds.core.palette.red.300}",
                       "aliasOf": "refds.core.palette.red.300",
-                      "contrast": 7.5,
-                      "against": "neutral.900",
+                      "contrast": 6.67,
+                      "against": "neutral.850",
                       "min": 3
                     },
                     "hc-light": {
@@ -8751,8 +8771,8 @@
                     "dark": {
                       "$value": "{refds.core.palette.red.500}",
                       "aliasOf": "refds.core.palette.red.500",
-                      "contrast": 3.91,
-                      "against": "neutral.900",
+                      "contrast": 3.48,
+                      "against": "neutral.850",
                       "min": 3
                     },
                     "hc-light": {
@@ -8799,8 +8819,8 @@
                     "dark": {
                       "$value": "{refds.core.palette.red.500}",
                       "aliasOf": "refds.core.palette.red.500",
-                      "contrast": 3.91,
-                      "against": "neutral.900",
+                      "contrast": 3.48,
+                      "against": "neutral.850",
                       "min": 3
                     },
                     "hc-light": {
@@ -8893,9 +8913,9 @@
                   "min": 4.5,
                   "modes": {
                     "dark": {
-                      "$value": "{refds.core.palette.red.400}",
-                      "aliasOf": "refds.core.palette.red.400",
-                      "contrast": 4.91,
+                      "$value": "{refds.core.palette.red.350}",
+                      "aliasOf": "refds.core.palette.red.350",
+                      "contrast": 4.97,
                       "against": "background.tertiary",
                       "min": 4.5
                     },
@@ -8939,9 +8959,9 @@
                   "min": 4.5,
                   "modes": {
                     "dark": {
-                      "$value": "{refds.core.palette.red.300}",
-                      "aliasOf": "refds.core.palette.red.300",
-                      "contrast": 6.67,
+                      "$value": "{refds.core.palette.red.250}",
+                      "aliasOf": "refds.core.palette.red.250",
+                      "contrast": 6.72,
                       "against": "background.tertiary",
                       "min": 4.5
                     },
@@ -8985,9 +9005,9 @@
                   "min": 4.5,
                   "modes": {
                     "dark": {
-                      "$value": "{refds.core.palette.red.200}",
-                      "aliasOf": "refds.core.palette.red.200",
-                      "contrast": 8.91,
+                      "$value": "{refds.core.palette.red.150}",
+                      "aliasOf": "refds.core.palette.red.150",
+                      "contrast": 8.88,
                       "against": "background.tertiary",
                       "min": 4.5
                     },
@@ -9033,9 +9053,9 @@
                   "min": 4.5,
                   "modes": {
                     "dark": {
-                      "$value": "{refds.core.palette.red.400}",
-                      "aliasOf": "refds.core.palette.red.400",
-                      "contrast": 4.91,
+                      "$value": "{refds.core.palette.red.350}",
+                      "aliasOf": "refds.core.palette.red.350",
+                      "contrast": 4.97,
                       "against": "background.tertiary",
                       "min": 4.5
                     },
@@ -9079,9 +9099,9 @@
                   "min": 4.5,
                   "modes": {
                     "dark": {
-                      "$value": "{refds.core.palette.red.300}",
-                      "aliasOf": "refds.core.palette.red.300",
-                      "contrast": 6.67,
+                      "$value": "{refds.core.palette.red.250}",
+                      "aliasOf": "refds.core.palette.red.250",
+                      "contrast": 6.72,
                       "against": "background.tertiary",
                       "min": 4.5
                     },
@@ -9125,9 +9145,9 @@
                   "min": 4.5,
                   "modes": {
                     "dark": {
-                      "$value": "{refds.core.palette.red.200}",
-                      "aliasOf": "refds.core.palette.red.200",
-                      "contrast": 8.91,
+                      "$value": "{refds.core.palette.red.150}",
+                      "aliasOf": "refds.core.palette.red.150",
+                      "contrast": 8.88,
                       "against": "background.tertiary",
                       "min": 4.5
                     },
@@ -9173,9 +9193,9 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{refds.core.palette.red.400}",
-                      "aliasOf": "refds.core.palette.red.400",
-                      "contrast": 4.91,
+                      "$value": "{refds.core.palette.red.350}",
+                      "aliasOf": "refds.core.palette.red.350",
+                      "contrast": 4.97,
                       "against": "background.tertiary",
                       "min": 3
                     },
@@ -9219,9 +9239,9 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{refds.core.palette.red.300}",
-                      "aliasOf": "refds.core.palette.red.300",
-                      "contrast": 6.67,
+                      "$value": "{refds.core.palette.red.250}",
+                      "aliasOf": "refds.core.palette.red.250",
+                      "contrast": 6.72,
                       "against": "background.tertiary",
                       "min": 3
                     },
@@ -9265,9 +9285,9 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{refds.core.palette.red.200}",
-                      "aliasOf": "refds.core.palette.red.200",
-                      "contrast": 8.91,
+                      "$value": "{refds.core.palette.red.150}",
+                      "aliasOf": "refds.core.palette.red.150",
+                      "contrast": 8.88,
                       "against": "background.tertiary",
                       "min": 3
                     },
@@ -9313,9 +9333,9 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{refds.core.palette.red.400}",
-                      "aliasOf": "refds.core.palette.red.400",
-                      "contrast": 4.91,
+                      "$value": "{refds.core.palette.red.350}",
+                      "aliasOf": "refds.core.palette.red.350",
+                      "contrast": 4.97,
                       "against": "background.tertiary",
                       "min": 3
                     },
@@ -9359,9 +9379,9 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{refds.core.palette.red.300}",
-                      "aliasOf": "refds.core.palette.red.300",
-                      "contrast": 6.67,
+                      "$value": "{refds.core.palette.red.250}",
+                      "aliasOf": "refds.core.palette.red.250",
+                      "contrast": 6.72,
                       "against": "background.tertiary",
                       "min": 3
                     },
@@ -9405,9 +9425,9 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{refds.core.palette.red.200}",
-                      "aliasOf": "refds.core.palette.red.200",
-                      "contrast": 8.91,
+                      "$value": "{refds.core.palette.red.150}",
+                      "aliasOf": "refds.core.palette.red.150",
+                      "contrast": 8.88,
                       "against": "background.tertiary",
                       "min": 3
                     },
@@ -9457,7 +9477,7 @@
                     "dark": {
                       "$value": "{refds.core.palette.white-alpha.10}",
                       "aliasOf": "refds.core.palette.white-alpha.10",
-                      "contrast": 14.25,
+                      "contrast": 11.17,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "text.primary",
@@ -9511,7 +9531,7 @@
                     "dark": {
                       "$value": "{refds.core.palette.white-alpha.20}",
                       "aliasOf": "refds.core.palette.white-alpha.20",
-                      "contrast": 10.06,
+                      "contrast": 7.86,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "text.primary",
@@ -9565,7 +9585,7 @@
                     "dark": {
                       "$value": "{refds.core.palette.white-alpha.20}",
                       "aliasOf": "refds.core.palette.white-alpha.20",
-                      "contrast": 10.06,
+                      "contrast": 7.86,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "text.primary",
@@ -9618,7 +9638,7 @@
                     "dark": {
                       "$value": "{refds.core.palette.neutral.850}",
                       "aliasOf": "refds.core.palette.neutral.850",
-                      "contrast": 1.21,
+                      "contrast": 1.12,
                       "against": "background.primary",
                       "description": "destructive outline/text hover fill — neutral.850, the default step on the page; opaque, the label and icon are measured on it"
                     },
@@ -9663,7 +9683,7 @@
                     "dark": {
                       "$value": "{refds.core.palette.neutral.800}",
                       "aliasOf": "refds.core.palette.neutral.800",
-                      "contrast": 1.4,
+                      "contrast": 1.29,
                       "against": "background.primary",
                       "description": "destructive outline/text pressed fill — neutral.800, the next step past hover; opaque, the label and icon are measured on it"
                     },
@@ -9709,10 +9729,10 @@
                   "against": "neutral.050",
                   "modes": {
                     "dark": {
-                      "$value": "{refds.core.palette.neutral.850}",
-                      "aliasOf": "refds.core.palette.neutral.850",
-                      "contrast": 1.12,
-                      "against": "neutral.900"
+                      "$value": "{refds.core.palette.neutral.800}",
+                      "aliasOf": "refds.core.palette.neutral.800",
+                      "contrast": 1.15,
+                      "against": "neutral.850"
                     },
                     "hc-light": {
                       "$value": "{refds.core.palette.neutral.150}",
@@ -9751,10 +9771,10 @@
                   "against": "neutral.050",
                   "modes": {
                     "dark": {
-                      "$value": "{refds.core.palette.neutral.750}",
-                      "aliasOf": "refds.core.palette.neutral.750",
-                      "contrast": 1.52,
-                      "against": "neutral.900"
+                      "$value": "{refds.core.palette.neutral.700}",
+                      "aliasOf": "refds.core.palette.neutral.700",
+                      "contrast": 1.62,
+                      "against": "neutral.850"
                     },
                     "hc-light": {
                       "$value": "{refds.core.palette.neutral.250}",
@@ -9793,10 +9813,10 @@
                   "against": "neutral.050",
                   "modes": {
                     "dark": {
-                      "$value": "{refds.core.palette.neutral.650}",
-                      "aliasOf": "refds.core.palette.neutral.650",
-                      "contrast": 2.2,
-                      "against": "neutral.900"
+                      "$value": "{refds.core.palette.neutral.600}",
+                      "aliasOf": "refds.core.palette.neutral.600",
+                      "contrast": 2.39,
+                      "against": "neutral.850"
                     },
                     "hc-light": {
                       "$value": "{refds.core.palette.neutral.350}",
@@ -9835,10 +9855,10 @@
                   "against": "neutral.050",
                   "modes": {
                     "dark": {
-                      "$value": "{refds.core.palette.neutral.850}",
-                      "aliasOf": "refds.core.palette.neutral.850",
-                      "contrast": 1.12,
-                      "against": "neutral.900"
+                      "$value": "{refds.core.palette.neutral.800}",
+                      "aliasOf": "refds.core.palette.neutral.800",
+                      "contrast": 1.15,
+                      "against": "neutral.850"
                     },
                     "hc-light": {
                       "$value": "{refds.core.palette.neutral.150}",
@@ -9877,10 +9897,10 @@
                   "against": "neutral.050",
                   "modes": {
                     "dark": {
-                      "$value": "{refds.core.palette.neutral.850}",
-                      "aliasOf": "refds.core.palette.neutral.850",
-                      "contrast": 1.12,
-                      "against": "neutral.900"
+                      "$value": "{refds.core.palette.neutral.800}",
+                      "aliasOf": "refds.core.palette.neutral.800",
+                      "contrast": 1.15,
+                      "against": "neutral.850"
                     },
                     "hc-light": {
                       "$value": "{refds.core.palette.neutral.150}",
@@ -9923,7 +9943,7 @@
                   "dark": {
                     "$value": "{refds.core.palette.neutral.025}",
                     "aliasOf": "refds.core.palette.neutral.025",
-                    "contrast": 14.9,
+                    "contrast": 12.93,
                     "against": "interactive.neutral.fill.rest",
                     "min": 4.5
                   },
@@ -9968,9 +9988,9 @@
                   "min": 4.5,
                   "modes": {
                     "dark": {
-                      "$value": "{refds.core.palette.neutral.025}",
-                      "aliasOf": "refds.core.palette.neutral.025",
-                      "contrast": 18.11,
+                      "$value": "{refds.core.palette.neutral.050}",
+                      "aliasOf": "refds.core.palette.neutral.050",
+                      "contrast": 14.78,
                       "against": "background.primary",
                       "min": 4.5
                     },
@@ -10016,7 +10036,7 @@
                     "dark": {
                       "$value": "{refds.core.palette.neutral.100}",
                       "aliasOf": "refds.core.palette.neutral.100",
-                      "contrast": 14.13,
+                      "contrast": 13.06,
                       "against": "background.primary",
                       "min": 4.5
                     },
@@ -10060,9 +10080,9 @@
                   "min": 4.5,
                   "modes": {
                     "dark": {
-                      "$value": "{refds.core.palette.neutral.200}",
-                      "aliasOf": "refds.core.palette.neutral.200",
-                      "contrast": 10.75,
+                      "$value": "{refds.core.palette.neutral.150}",
+                      "aliasOf": "refds.core.palette.neutral.150",
+                      "contrast": 11.39,
                       "against": "background.primary",
                       "min": 4.5
                     },
@@ -10108,9 +10128,9 @@
                   "min": 4.5,
                   "modes": {
                     "dark": {
-                      "$value": "{refds.core.palette.neutral.025}",
-                      "aliasOf": "refds.core.palette.neutral.025",
-                      "contrast": 18.11,
+                      "$value": "{refds.core.palette.neutral.050}",
+                      "aliasOf": "refds.core.palette.neutral.050",
+                      "contrast": 14.78,
                       "against": "background.primary",
                       "min": 4.5
                     },
@@ -10156,7 +10176,7 @@
                     "dark": {
                       "$value": "{refds.core.palette.neutral.100}",
                       "aliasOf": "refds.core.palette.neutral.100",
-                      "contrast": 14.13,
+                      "contrast": 13.06,
                       "against": "background.primary",
                       "min": 4.5
                     },
@@ -10200,9 +10220,9 @@
                   "min": 4.5,
                   "modes": {
                     "dark": {
-                      "$value": "{refds.core.palette.neutral.200}",
-                      "aliasOf": "refds.core.palette.neutral.200",
-                      "contrast": 10.75,
+                      "$value": "{refds.core.palette.neutral.150}",
+                      "aliasOf": "refds.core.palette.neutral.150",
+                      "contrast": 11.39,
                       "against": "background.primary",
                       "min": 4.5
                     },
@@ -10248,9 +10268,9 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{refds.core.palette.neutral.025}",
-                      "aliasOf": "refds.core.palette.neutral.025",
-                      "contrast": 18.11,
+                      "$value": "{refds.core.palette.neutral.050}",
+                      "aliasOf": "refds.core.palette.neutral.050",
+                      "contrast": 14.78,
                       "against": "background.primary",
                       "min": 3
                     },
@@ -10296,7 +10316,7 @@
                     "dark": {
                       "$value": "{refds.core.palette.neutral.100}",
                       "aliasOf": "refds.core.palette.neutral.100",
-                      "contrast": 14.13,
+                      "contrast": 13.06,
                       "against": "background.primary",
                       "min": 3
                     },
@@ -10340,9 +10360,9 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{refds.core.palette.neutral.200}",
-                      "aliasOf": "refds.core.palette.neutral.200",
-                      "contrast": 10.75,
+                      "$value": "{refds.core.palette.neutral.150}",
+                      "aliasOf": "refds.core.palette.neutral.150",
+                      "contrast": 11.39,
                       "against": "background.primary",
                       "min": 3
                     },
@@ -10388,9 +10408,9 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{refds.core.palette.neutral.025}",
-                      "aliasOf": "refds.core.palette.neutral.025",
-                      "contrast": 18.11,
+                      "$value": "{refds.core.palette.neutral.050}",
+                      "aliasOf": "refds.core.palette.neutral.050",
+                      "contrast": 14.78,
                       "against": "background.primary",
                       "min": 3
                     },
@@ -10436,7 +10456,7 @@
                     "dark": {
                       "$value": "{refds.core.palette.neutral.100}",
                       "aliasOf": "refds.core.palette.neutral.100",
-                      "contrast": 14.13,
+                      "contrast": 13.06,
                       "against": "background.primary",
                       "min": 3
                     },
@@ -10480,9 +10500,9 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{refds.core.palette.neutral.200}",
-                      "aliasOf": "refds.core.palette.neutral.200",
-                      "contrast": 10.75,
+                      "$value": "{refds.core.palette.neutral.150}",
+                      "aliasOf": "refds.core.palette.neutral.150",
+                      "contrast": 11.39,
                       "against": "background.primary",
                       "min": 3
                     },
@@ -10531,12 +10551,12 @@
                     "legibleFor": "interactive.neutral.indicator.hover",
                     "modes": {
                       "dark": {
-                        "$value": "rgba(246, 247, 247, 0.1)",
+                        "$value": "rgba(232, 233, 234, 0.1)",
                         "tint": {
                           "color": "{refds.color.interactive.neutral.indicator.rest}",
                           "opacity": "{refds.opacity.10}"
                         },
-                        "contrast": 11.23,
+                        "contrast": 10.18,
                         "against": "background.primary",
                         "contrastModel": "ink-on-composite",
                         "legibleFor": "interactive.neutral.indicator.hover"
@@ -10593,12 +10613,12 @@
                     "legibleFor": "interactive.neutral.indicator.pressed",
                     "modes": {
                       "dark": {
-                        "$value": "rgba(246, 247, 247, 0.2)",
+                        "$value": "rgba(232, 233, 234, 0.2)",
                         "tint": {
                           "color": "{refds.color.interactive.neutral.indicator.rest}",
                           "opacity": "{refds.opacity.20}"
                         },
-                        "contrast": 6.12,
+                        "contrast": 6.49,
                         "against": "background.primary",
                         "contrastModel": "ink-on-composite",
                         "legibleFor": "interactive.neutral.indicator.pressed"
@@ -10658,7 +10678,7 @@
                     "dark": {
                       "$value": "{refds.core.palette.white-alpha.10}",
                       "aliasOf": "refds.core.palette.white-alpha.10",
-                      "contrast": 14.25,
+                      "contrast": 11.17,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "text.primary",
@@ -10712,7 +10732,7 @@
                     "dark": {
                       "$value": "{refds.core.palette.white-alpha.20}",
                       "aliasOf": "refds.core.palette.white-alpha.20",
-                      "contrast": 10.06,
+                      "contrast": 7.86,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "text.primary",
@@ -10766,7 +10786,7 @@
                     "dark": {
                       "$value": "{refds.core.palette.white-alpha.20}",
                       "aliasOf": "refds.core.palette.white-alpha.20",
-                      "contrast": 10.06,
+                      "contrast": 7.86,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "text.primary",
@@ -10819,7 +10839,7 @@
                     "dark": {
                       "$value": "{refds.core.palette.neutral.850}",
                       "aliasOf": "refds.core.palette.neutral.850",
-                      "contrast": 1.21,
+                      "contrast": 1.12,
                       "against": "background.primary",
                       "description": "neutral outline/text hover fill — neutral.850, the default step on the page; opaque, the label and icon are measured on it"
                     },
@@ -10864,7 +10884,7 @@
                     "dark": {
                       "$value": "{refds.core.palette.neutral.800}",
                       "aliasOf": "refds.core.palette.neutral.800",
-                      "contrast": 1.4,
+                      "contrast": 1.29,
                       "against": "background.primary",
                       "description": "neutral outline/text pressed fill — neutral.800, the next step past hover; opaque, the label and icon are measured on it"
                     },
@@ -10910,8 +10930,8 @@
               "against": "self",
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.neutral.750}",
-                  "aliasOf": "refds.core.palette.neutral.750",
+                  "$value": "{refds.core.palette.neutral.700}",
+                  "aliasOf": "refds.core.palette.neutral.700",
                   "contrast": 1,
                   "against": "self"
                 },
@@ -10953,9 +10973,9 @@
               "min": 3,
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.neutral.450}",
-                  "aliasOf": "refds.core.palette.neutral.450",
-                  "contrast": 3.07,
+                  "$value": "{refds.core.palette.neutral.400}",
+                  "aliasOf": "refds.core.palette.neutral.400",
+                  "contrast": 3,
                   "against": "disabled.fill",
                   "min": 3
                 },
@@ -11001,10 +11021,10 @@
               "min": 3,
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.neutral.550}",
-                  "aliasOf": "refds.core.palette.neutral.550",
-                  "contrast": 3.27,
-                  "against": "neutral.900",
+                  "$value": "{refds.core.palette.neutral.500}",
+                  "aliasOf": "refds.core.palette.neutral.500",
+                  "contrast": 3.48,
+                  "against": "neutral.850",
                   "min": 3
                 },
                 "hc-light": {
@@ -11049,10 +11069,10 @@
               "min": 3,
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.neutral.550}",
-                  "aliasOf": "refds.core.palette.neutral.550",
-                  "contrast": 3.27,
-                  "against": "neutral.900",
+                  "$value": "{refds.core.palette.neutral.500}",
+                  "aliasOf": "refds.core.palette.neutral.500",
+                  "contrast": 3.48,
+                  "against": "neutral.850",
                   "min": 3
                 },
                 "hc-light": {
@@ -11097,10 +11117,10 @@
               "min": 3,
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.neutral.550}",
-                  "aliasOf": "refds.core.palette.neutral.550",
-                  "contrast": 3.27,
-                  "against": "neutral.900",
+                  "$value": "{refds.core.palette.neutral.500}",
+                  "aliasOf": "refds.core.palette.neutral.500",
+                  "contrast": 3.48,
+                  "against": "neutral.850",
                   "min": 3
                 },
                 "hc-light": {
@@ -11237,8 +11257,8 @@
               "against": "self",
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.neutral-900-alpha.70}",
-                  "aliasOf": "refds.core.palette.neutral-900-alpha.70",
+                  "$value": "{refds.core.palette.neutral-850-alpha.70}",
+                  "aliasOf": "refds.core.palette.neutral-850-alpha.70",
                   "contrast": 1,
                   "against": "self"
                 },
@@ -11667,9 +11687,9 @@
                 "min": 3,
                 "modes": {
                   "dark": {
-                    "$value": "{refds.core.palette.neutral.550}",
-                    "aliasOf": "refds.core.palette.neutral.550",
-                    "contrast": 3.27,
+                    "$value": "{refds.core.palette.neutral.500}",
+                    "aliasOf": "refds.core.palette.neutral.500",
+                    "contrast": 3.48,
                     "against": "background.secondary",
                     "min": 3
                   },
@@ -11715,9 +11735,9 @@
                 "min": 3,
                 "modes": {
                   "dark": {
-                    "$value": "{refds.core.palette.neutral.350}",
-                    "aliasOf": "refds.core.palette.neutral.350",
-                    "contrast": 6.4,
+                    "$value": "{refds.core.palette.neutral.300}",
+                    "aliasOf": "refds.core.palette.neutral.300",
+                    "contrast": 6.66,
                     "against": "background.secondary",
                     "min": 3
                   },
@@ -11764,9 +11784,9 @@
               "min": 4.5,
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.neutral.450}",
-                  "aliasOf": "refds.core.palette.neutral.450",
-                  "contrast": 5.06,
+                  "$value": "{refds.core.palette.neutral.350}",
+                  "aliasOf": "refds.core.palette.neutral.350",
+                  "contrast": 6.4,
                   "against": "background.primary",
                   "min": 4.5
                 },
@@ -11812,9 +11832,9 @@
               "min": 7,
               "modes": {
                 "dark": {
-                  "$value": "{refds.core.palette.neutral.025}",
-                  "aliasOf": "refds.core.palette.neutral.025",
-                  "contrast": 16.74,
+                  "$value": "{refds.core.palette.neutral.050}",
+                  "aliasOf": "refds.core.palette.neutral.050",
+                  "contrast": 13.16,
                   "against": "background.secondary",
                   "min": 7
                 },
@@ -11864,7 +11884,7 @@
                 "dark": {
                   "$value": "{refds.core.palette.neutral.500}",
                   "aliasOf": "refds.core.palette.neutral.500",
-                  "contrast": 3.48,
+                  "contrast": 3.02,
                   "against": "background.tertiary",
                   "min": 3
                 },
@@ -12125,7 +12145,7 @@
                   "dark": {
                     "$value": "{refds.core.palette.neutral.150}",
                     "aliasOf": "refds.core.palette.neutral.150",
-                    "contrast": 12.32,
+                    "contrast": 11.39,
                     "against": "background.primary",
                     "min": 3
                   },
@@ -13856,9 +13876,9 @@
                 "min": 3,
                 "modes": {
                   "dark": {
-                    "$value": "{refds.core.palette.info.600}",
-                    "aliasOf": "refds.core.palette.info.600",
-                    "contrast": 6.24,
+                    "$value": "{refds.core.palette.info.550}",
+                    "aliasOf": "refds.core.palette.info.550",
+                    "contrast": 5.15,
                     "against": "inverse.background.primary",
                     "min": 3
                   },

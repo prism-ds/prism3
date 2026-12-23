@@ -382,10 +382,19 @@ for (const [name, cmd, args, writes] of [
   ['set-override-confirm-hashed', 'set-override', { changes: [{ mode: 'light', role: 'text.primary', palette: 'neutral', step: '900' }], confirm: true, previewHash: 'abcdef01' }, true],
   ['set-override-confirm-no-hash', 'set-override', { changes: [{ mode: 'light', role: 'text.primary', palette: 'neutral', step: '900' }], confirm: true }, false],
   ['set-override-preview', 'set-override', { changes: [{ mode: 'light', role: 'text.primary', palette: 'neutral', step: '900' }], confirm: false }, false],
+  // #5317: a confirmed layer write changes layers; its preview and an unhashed confirm do not.
+  ['rename-layers-confirm-hashed', 'rename-layers', { version: 'v', renames: [{ id: '1:2', name: 'Row' }], confirm: true, previewHash: 'abcdef01' }, true],
+  ['rename-layers-preview', 'rename-layers', { version: 'v', renames: [{ id: '1:2', name: 'Row' }] }, false],
+  ['set-layout-confirm-hashed', 'set-layout', { version: 'v', edits: [{ id: '1:2', itemSpacing: 'space/16' }], confirm: true, previewHash: 'abcdef01' }, true],
+  ['set-layout-confirm-no-hash', 'set-layout', { version: 'v', edits: [{ id: '1:2', itemSpacing: 'space/16' }], confirm: true }, false],
+  ['annotate-confirm-hashed', 'annotate', { version: 'v', add: [{ id: '1:2', label: 'Gap' }], confirm: true, previewHash: 'abcdef01' }, true],
+  ['set-text-confirm-hashed', 'set-text', { version: 'v', edits: [{ id: '1:2', characters: 'Pay' }], confirm: true, previewHash: 'abcdef01' }, true],
+  ['set-text-preview', 'set-text', { version: 'v', edits: [{ id: '1:2', characters: 'Pay' }] }, false],
   // #5085: each changes what the file stores and takes no confirm, so each is a write before any version.
   ['add-queue', 'add-queue', { ids: ['button'], on: true }, true],
   ['updates-off', 'updates-off', { def: 'button', off: true }, true],
   ['panels-add', 'panels-add', {}, true],
+  ['docs-select', 'docs-select', { output: 'specs', choice: 'all' }, true],
   ['style-guide-select', 'style-guide-select', { tables: null }, true],
 ] as const) {
   const r = fresh();

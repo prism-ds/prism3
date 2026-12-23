@@ -617,7 +617,7 @@ const shadowConsume = (seg: string[], node: any): string => {
   const dark: any[] | undefined = darkV === undefined ? undefined : Array.isArray(darkV) ? darkV : [darkV];
   const pairs = dark ? light.map((l, i) => [alphaOf(String(l.color)), alphaOf(String(dark[i]?.color ?? l.color))]) : [];
   const dir = !dark ? '' : pairs.every(([l, d]) => d < l) ? 'a lighter shadow in dark' : pairs.every(([l, d]) => d > l) ? 'a stronger shadow in dark' : 'its own shadow in dark';
-  const what = seg[1] === 'inset' ? 'Consumable — apply the inner shadow directly' : 'Consumable — apply the elevation step directly';
+  const what = seg[1] === 'inset' ? 'Consumable — apply the inner shadow directly' : `Consumable — ${SHADOW_USE[seg[1]] ?? `the ${seg[1]} step`}. Apply it directly`;
   return dir ? `${what} (mode-aware: ${dir}${seg[1] === 'inset' ? '' : ', where surface lift carries elevation'}).` : `${what}.`;
 };
 const primMeaning = (seg: string[], node?: any): string => {
@@ -728,6 +728,50 @@ const DURATION_USE: Record<string, string> = {
   longer: 'A whole-screen change that needs longer than `motion.duration.long`.',
   longest: 'A whole-screen change that needs longer than `motion.duration.longer`, the longest step.',
 };
+/** #689 (Option A): which corner, stroke, ring part, curve or shadow to pick. One sentence per token, from the components
+ *  that bind it. A component is named only where its def binds the token (or binds it under the brand setting the sentence
+ *  names), and `#689 examples` in test.ts reads the defs to hold that. A new leaf with no sentence here gets the thin
+ *  fallback at its use, which `#689 circular` fails by name. */
+const RADIUS_USE: Record<string, string> = {
+  none: 'A square corner, for a part that meets an edge, such as a full-bleed banner or a full-screen dialog. An image is square too.',
+  sm: 'The corner of a field, unless the brand\'s control shape changes it, and of a status badge. Buttons start from `radius.md`.',
+  md: 'The corner of a tooltip or a contained banner, and of a button unless the brand\'s control shape changes it. Fields start from `radius.sm`; a popover uses `radius.lg`.',
+  lg: 'The corner of a menu or a popover. A tooltip uses `radius.md`; a toast uses `radius.xl`.',
+  xl: 'The corner of a toast. A menu or a popover uses `radius.lg`; a dialog uses `radius.2xl`.',
+  '2xl': 'The corner of a dialog. Buttons start from `radius.md` and fields from `radius.sm`; the brand\'s control shape can change both.',
+  '3xl': 'A larger corner than a dialog has, for a large container. No component uses it; a dialog uses `radius.2xl`.',
+  round: 'The full round of a small, fixed-size part, such as a radio, a switch track or a count badge. A pill button uses `radius.capsule`.',
+  capsule: 'The full round of a part that can be any height: a progress bar, or a button when the brand\'s control shape is pill. A radio or a switch track uses `radius.round`.',
+  hairline: 'The corner of a button, field or checkbox when the brand\'s control shape is hairline. In the default shape, buttons use `radius.md` and fields use `radius.sm`.',
+};
+const BORDER_WIDTH_USE: Record<string, string> = {
+  none: 'No stroke, for a side or a state that draws none, such as the sides of a full-bleed banner.',
+  hairline: 'The default stroke: a divider, a field at rest or the edge of a contained banner. A checkbox or a selected tag uses `border-width.thick`.',
+  thick: 'A stronger stroke: the edge of a checkbox or a radio, a selected tag, or the line under the selected tab. A divider uses `border-width.hairline`.',
+  heavy: 'The thickness of a drawn bar: a progress track or a medium slider\'s track. For the edge of a box, use `border-width.hairline` or `border-width.thick`.',
+  'x-heavy': 'The thickness of a large slider\'s track. A medium slider\'s track uses `border-width.heavy`.',
+};
+const FOCUS_RING_USE: Record<string, string> = {
+  width: 'The thickness of the focus ring, and of a field\'s border while the field has focus. Its color is `color.border.focus`.',
+  offset: 'The gap between a control and its focus ring, such as a button, a checkbox or a link. An accordion header or a navigation item uses `focus.ring.offset-field`.',
+  'offset-field': 'The gap where the ring sits on the element\'s own edge, so nothing around it clips it: an accordion header or a navigation item. A button uses `focus.ring.offset`.',
+  style: 'The line style of the focus ring. Keep it solid: dashed and dotted lines break up at small sizes.',
+};
+const EASING_USE: Record<string, string> = {
+  default: 'A change in place, such as a hover, a switch thumb moving or an accordion opening. Something that arrives takes `motion.easing-role.enter`.',
+  enter: 'Something arriving, such as a dialog, toast or tooltip opening: it slows into place. When it leaves, use `motion.easing-role.exit`.',
+  exit: 'Something leaving, such as a dialog, toast or tooltip closing: it speeds up as it goes. When it arrives, use `motion.easing-role.enter`.',
+  emphasized: 'A rare moment that should stand out. No motion preset uses it by default; a change in place takes `motion.easing-role.default`.',
+};
+/** A shadow is a primitive with no `when_to_use`, so its choice is in `consume`, where the reader is told it may be used directly. */
+const SHADOW_USE: Record<string, string> = {
+  xs: 'the smallest lift. No component uses it',
+  sm: 'a small lift, one step above `shadow.xs`. No component uses it',
+  md: 'a medium lift, one step below a menu. No component uses it; a menu uses `shadow.lg`',
+  lg: 'a menu, popover or toast, which floats over the page. A dialog uses `shadow.xl`',
+  xl: 'a dialog, the deepest shadow a component uses. A menu, popover or toast uses `shadow.lg`',
+  '2xl': 'the largest lift, one step above a dialog. No component uses it; a dialog uses `shadow.xl`',
+};
 /** #4204 D4: what a space step is for, by the size band it sits in. */
 const spaceUse = (step: string): string => {
   const n = Number(step);
@@ -745,12 +789,14 @@ const thinRole = (path: string): { tier: 'layout' | 'motion' | 'typography'; mea
   const s = path.split('.');
   const last = s[s.length - 1];
   const tail = (n: number) => s.slice(n).join('.');
-  if (s[0] === 'space') return { tier: 'layout', meaning: `Spacing step ${last}`, when: `${spaceUse(last)} Reference the step, not its pixel value, so a brand re-scale reflows every consumer.` };
-  if (s[0] === 'radius') return { tier: 'layout', meaning: `Corner-radius role — ${last}`, when: 'Corner rounding of surfaces and controls.' };
+  if (s[0] === 'space') return { tier: 'layout', meaning: `Spacing step ${last}`, when: `${spaceUse(last)} Inside a component, its spec sets this step. Reference the step, not its pixel value, so a brand re-scale reflows every consumer.` };
+  if (s[0] === 'radius') return { tier: 'layout', meaning: `Corner-radius role — ${last}`, when: RADIUS_USE[last] ?? `The ${last} corner.` };
   // #2869: the glass blur is a role with a literal value, the background half of the glass treatment.
   if (s[0] === 'blur') return { tier: 'layout', meaning: `Background-blur radius — ${last}`, when: 'The background blur behind a glass band over a photograph (`backdrop-filter: blur()` in code). Its fill is `color.glass.surface`.' };
-  if (s[0] === 'border-width') return { tier: 'layout', meaning: `Border-width role — ${last}`, when: 'Stroke width of borders, dividers and outlines.' };
-  if (s[0] === 'focus' && s[1] === 'ring') return { tier: 'layout', meaning: `Focus-ring geometry — ${tail(2)}`, when: 'The keyboard-focus ring drawn around a focused element. Its color is `color.border.focus`.' };
+  if (s[0] === 'border-width') return { tier: 'layout', meaning: `Border-width role — ${last}`, when: BORDER_WIDTH_USE[last] ?? `The ${last} border width.` };
+  if (s[0] === 'focus' && s[1] === 'ring') return { tier: 'layout', meaning: `Focus-ring geometry — ${tail(2)}`, when: FOCUS_RING_USE[tail(2)] ?? `The ${tail(2)} of the focus ring.` };
+  // #689, #5742: `min-height` is the touch-target floor, not a step's own height, and controls of several sizes bind it.
+  if (s[0] === 'size' && last === 'min-height') return { tier: 'layout', meaning: `Control size step ${s[1]} — ${s[2]}`, when: 'The smallest height of a touch target, 44px or more at every density. A medium field, a menu item, a navigation item and a slider take it, so each keeps a full-size target. A button and a small field take the height of their own step, such as `size.sm.height`.' };
   if (s[0] === 'size' && s.length === 3) return { tier: 'layout', meaning: `Control size step ${s[1]} — ${s[2]}`, when: `The ${s[2]} of a button, field or other control at the ${s[1]} size step. Take every dimension of one control from the same step.` };
   if (s[0] === 'control' && s[1] === 'size') return { tier: 'layout', meaning: `Selection-control geometry, ${s[2]} step — ${tail(3)}`, when: `${CONTROL_PART[tail(3)] ?? `The ${tail(3)} of a selection control`} at the ${s[2]} step.` };
   // #2586 (Q282 A): the one non-composite leaf under `type.*`, a baked line box beside the composites it measures.
@@ -768,7 +814,7 @@ const thinRole = (path: string): { tier: 'layout' | 'motion' | 'typography'; mea
     if (s[1] === 'duration-reduced' && last === 'spin') return { tier: 'motion', meaning: 'Reduced-motion duration role — one slow turn of a spinner', when: 'The period of a spinner\'s rotation when the user prefers reduced motion: slower, never stopped, because the turn is what shows work continuing.' };
     if (s[1] === 'duration') return { tier: 'motion', meaning: `Motion duration role — ${last}`, when: `${DURATION_USE[last] ?? 'How long a transition runs.'} Under reduced motion, use \`motion.duration-reduced.${last}\`.` };
     if (s[1] === 'duration-reduced') return { tier: 'motion', meaning: `Reduced-motion duration role — ${last}`, when: `The duration of \`motion.duration.${last}\` when the user prefers reduced motion.` };
-    if (s[1] === 'easing-role') return { tier: 'motion', meaning: `Easing role — ${last}`, when: 'The easing curve of a transition, named by purpose. Reference the role, not the curve it maps to.' };
+    if (s[1] === 'easing-role') return { tier: 'motion', meaning: `Easing role — ${last}`, when: `${EASING_USE[last] ?? `The ${last} easing.`} Reference the role, not the curve it maps to.` };
     // #2857 (Q-MS1 A): the preset tier, the names an agent binds. Each slot aliases a role, curve, spring or step.
     if (s[1] === 'preset' && s.length === 3) return undefined;
     // An arriving preset's exit half (#2857, Q-PT3 A): the same slots, for the change that takes the thing away.

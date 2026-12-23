@@ -146,7 +146,7 @@ Keyed by `size`.
 | `container` | `space.050` | — | — | — | — | min height `size.md.height`; build width 120px (literal) |
 | `container/indicator` | — | — | — | — | — | radius `radius.sm` |
 | `container/indicator/content` | `space.0` / `space.200` / `space.0` / `space.200` | `space.100` | — | — | — | — |
-| `container/indicator/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/indicator/content/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 | `container/indicator/content/labelBox/reserve` | — | — | `space.0` | — | — | — |
 
 **size=small**
@@ -166,7 +166,7 @@ Keyed by `size`.
 | `container` | `space.050` | — | — | — | — | min height `size.lg.height`; build width 120px (literal) |
 | `container/indicator` | — | — | — | — | — | radius `radius.sm` |
 | `container/indicator/content` | `space.0` / `space.250` / `space.0` / `space.250` | `space.100` | — | — | — | — |
-| `container/indicator/content/leadingVisual` | — | — | `icon.size.md` | `icon.size.md` | — | — |
+| `container/indicator/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/indicator/content/labelBox/reserve` | — | — | `space.0` | — | — | — |
 
 ### Type

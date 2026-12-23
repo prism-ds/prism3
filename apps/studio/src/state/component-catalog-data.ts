@@ -668,7 +668,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
       },
       {
         "key": "size.small.pad-y",
-        "ref": "space.075"
+        "ref": "space.050"
       },
       {
         "key": "size.large.pad-y",
@@ -704,7 +704,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
       },
       {
         "key": "size.large.pad-x",
-        "ref": "space.300"
+        "ref": "space.200"
       },
       {
         "key": "size.medium.pad-y",
@@ -968,7 +968,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
       },
       {
         "key": "size.large.pad-x",
-        "ref": "space.300"
+        "ref": "space.200"
       },
       {
         "key": "size.medium.pad-y",
@@ -976,7 +976,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
       },
       {
         "key": "size.small.pad-y",
-        "ref": "space.075"
+        "ref": "space.050"
       },
       {
         "key": "size.large.pad-y",
@@ -1509,7 +1509,20 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "category": "form",
     "summary": "One to three buttons laid out together: in a row at the end, stacked, or sharing the width.",
     "unit": "variants",
-    "spacing": [],
+    "spacing": [
+      {
+        "key": "layout.inline.gap",
+        "ref": "space.150"
+      },
+      {
+        "key": "layout.stacked.gap",
+        "ref": "space.100"
+      },
+      {
+        "key": "layout.fill.gap",
+        "ref": "space.150"
+      }
+    ],
     "page": "Buttons",
     "section": "Components",
     "glyph": null,
@@ -1526,7 +1539,36 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "category": "overlay",
     "summary": "A panel over the page for a short task or a decision. Centered, full screen, a bottom or side sheet.",
     "unit": "variants",
-    "spacing": [],
+    "spacing": [
+      {
+        "key": "placement.center.pad",
+        "ref": "space.300"
+      },
+      {
+        "key": "placement.bottom.pad",
+        "ref": "space.200"
+      },
+      {
+        "key": "placement.full.pad",
+        "ref": "space.200"
+      },
+      {
+        "key": "placement.end.pad",
+        "ref": "space.300"
+      },
+      {
+        "key": "gap",
+        "ref": "space.200"
+      },
+      {
+        "key": "header-gap",
+        "ref": "space.200"
+      },
+      {
+        "key": "title-gap",
+        "ref": "space.100"
+      }
+    ],
     "page": "Dialog",
     "section": "Components",
     "glyph": null,
@@ -1577,7 +1619,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
       },
       {
         "key": "size.small.pad-y",
-        "ref": "space.075"
+        "ref": "space.050"
       },
       {
         "key": "size.large.pad-y",
@@ -1825,7 +1867,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
       },
       {
         "key": "size.small.pad-y",
-        "ref": "space.075"
+        "ref": "space.050"
       },
       {
         "key": "size.large.pad-y",
@@ -1881,7 +1923,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
       },
       {
         "key": "size.small.pad-y",
-        "ref": "space.075"
+        "ref": "space.050"
       },
       {
         "key": "size.large.pad-y",

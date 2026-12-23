@@ -89,6 +89,7 @@
 import { orphansOf, strandedCollections, claimModes, plannedModeNames, stampPlannedModes } from './write-figma';
 import type { VarMode } from './write-figma';
 import { rootOf } from '@prism3/engine/figma';
+import type { Theme } from '@prism3/engine';
 
 /** The four Figma style surfaces the engine writes, each its own API and its own namespace. `text` is
  *  `figma.getLocalTextStylesAsync`, `effect`/`paint` are `write-styles.ts`'s pair, `grid` is #1480's
@@ -207,6 +208,21 @@ export interface PrunePlan {
  */
 export const supersededBrandMode = (mode: string, brands: readonly string[]): string | undefined =>
   brands.find((b) => mode === b || mode === `${b}-light` || mode === `${b}-dark`);
+
+/** What `supersededBrandMode` matches on: every brand the layer adds, and each added mode's own name, which can differ
+ *  from its brand's (`a--b` is the brand `a-b`, #5642). */
+export const oldModeNamesOf = (theme: Pick<Theme, 'customModes'>, added: readonly string[]): string[] =>
+  !added.length ? [] : [...added, ...addedModesOf(theme).map((c) => c.name).filter((n) => !added.includes(n))];
+const addedModesOf = (theme: Pick<Theme, 'customModes'>) => (theme.customModes ?? []).filter((c) => !c.generated);
+
+/**
+ * THE MODES A FILE HASN'T MOVED INTO `brand` YET (#5642, owner decision Q1 A): each added mode whose brand the file's
+ * `brand` collection doesn't hold. An earlier version wrote such a mode on `color` and the rest, and until the next Theme
+ * run it is the only place the file has it, so Clean up must not read it as stale. Likewise one whose appearance the file
+ * has off (started from Dark, with Dark off): `brand` holds its brand without those colors. Pure.
+ */
+export const unmovedModesOf = (theme: Pick<Theme, 'customModes' | 'modes'>, fileBrands: readonly string[]): string[] =>
+  addedModesOf(theme).filter((c) => c.brand !== undefined && (!fileBrands.includes(c.brand) || !theme.modes.includes(c.base))).map((c) => c.name);
 
 /** The old brand modes a file still holds beside its `brand` collection (#5356): every mode of every other collection
  *  that `supersededBrandMode` reads as one of `brands`. Apply Theme's run log offers Clean up for these. Pure. */

@@ -15,7 +15,7 @@
  * WHAT THIS STYLES: the frame (`src/shell/frame.ts`), meaning the top bar, the tab row with Color's
  * sub-row, the notices row and the two panes (S1.2); the
  * preview header, the mode control, the verdict and Inspect (`src/shell/preview.ts`, S1.3); and the
- * Activity button and drawer, the Figma menu and the plugin's Agent switch (S1.4, T7; #3083); the levers panel, the
+ * Activity button and drawer, the Figma menu and the plugin's Agent toggle (S1.4, T7; #5866); the levers panel, the
  * Palettes preview and the step picker (S2: `src/domains/`, `src/preview/`, `src/ui/`); the brand menu, the
  * export and prune dialogs and the error strip (S13.1: `src/shell/bar.ts`, `src/shell/notices.ts`). The
  * legacy views lent into Inspect and the previews keep `styles.css` and are pinned light with `data-theme="light"`
@@ -51,7 +51,9 @@
 /* ── the top bar ─────────────────────────────────────────────────────────────────────────── */
 .p3-bar {
   display: flex; align-items: center; gap: var(--p3-space-100); min-height: var(--p3-bar-h);
-  padding: var(--p3-space-050) var(--p3-space-400) var(--p3-space-050) var(--p3-space-300); background: var(--p3-bar-bg);
+  /* #5866: the hairline under the bar is matched over it, so its controls start on a whole pixel (12, not 11.5). At a half
+     pixel the browser rounds a control's text up but not its shapes, and the Updates count sat high in its circle. */
+  padding: calc(var(--p3-space-050) + var(--p3-bw-hairline)) var(--p3-space-400) var(--p3-space-050) var(--p3-space-300); background: var(--p3-bar-bg);
   border-bottom: var(--p3-bw-hairline) solid var(--p3-line-1);
 }
 /* The bar's last control ends where the page content does (owner, S13.1 review): the right padding is the preview
@@ -99,7 +101,10 @@
 /* The brand menu (S13.1) hangs under the switcher, from its left edge. Fixed, at its static position, so its height
    can be held to the window (100% of a fixed box's containing block is the viewport) and it scrolls rather than run
    off the bottom (#432), with the import box open, at 380 × 420 too. Four layout columns wide (concept's 288). */
-.p3-brandwrap { flex: 0 1 auto; min-width: 0; }
+/* The switcher never goes under its icon's width (#5823, owner decision, 2026-12-22): the chevron in the control's own
+   padding and edge, with the swatch and its gap where the tier draws one. When the row can't hold that beside the other
+   controls, the row wraps. Before it, the switcher shrank to nothing and its chevron was drawn under Reset. */
+.p3-brandwrap { flex: 0 1 auto; min-width: calc(2 * (var(--p3-bw-hairline) + var(--p3-space-150)) + var(--p3-space-200) + var(--p3-space-100) + var(--p3-icon-xs)); }
 .p3-menu.p3-brandmenu {
   position: fixed; top: auto; right: auto; margin-top: calc(var(--p3-ctl-h-sm) + var(--p3-space-050));
   min-width: 0; width: calc(var(--p3-l-col) * 4); max-width: calc(100% - 2 * var(--p3-space-300));
@@ -256,10 +261,12 @@
   animation: p3-spin-hide var(--p3-dur-fast) linear calc(var(--p3-dur-fast) * 3) both; }
 .p3-spin::before {
   content: ""; position: absolute; inset: 0; opacity: 0; border-radius: var(--p3-radius-pill);
-  border: var(--p3-bw-thick) solid transparent; border-top-color: var(--p3-text);
+  /* A faint full circle behind the arc (#5866), a mix of the arc's own ink: with the other three sides
+     transparent the spinner read as a small curved stroke. */
+  border: var(--p3-bw-thick) solid color-mix(in srgb, var(--p3-text) 22%, transparent); border-top-color: var(--p3-text);
   animation: p3-spin-show var(--p3-dur-fast) linear calc(var(--p3-dur-fast) * 3) both, p3-spin var(--p3-dur-spin) linear infinite;
 }
-.p3-btn-primary .p3-spin::before { border-top-color: var(--p3-inv-text); }
+.p3-btn-primary .p3-spin::before { border-color: color-mix(in srgb, var(--p3-inv-text) 22%, transparent); border-top-color: var(--p3-inv-text); }
 /* #3553 Q-UI8 A: an icon on a primary button (Export's Download) takes the button's own ink, as its words do (the
    inverse text; a disabled one takes the disabled icon ink, below), never the page's secondary icon gray. */
 .p3-btn-primary .p3-ico { color: var(--p3-inv-text); }
@@ -588,8 +595,9 @@
    beside the Reset tile (Q-UI10, no trim). The swatch is decorative: the visible name is the switcher's brand, and its
    accessible name. The wider tiers keep it. */
 .p3-frame[data-w="narrow"] .p3-brand > .p3-swatch { display: none; }
+.p3-frame[data-w="narrow"] .p3-brandwrap { min-width: calc(2 * (var(--p3-bw-hairline) + var(--p3-space-100)) + var(--p3-icon-xs)); }
 /* And the bar's spacer takes back the second gap it adds, so it costs the row one gap, not two: with the swatch gone the
-   plugin's row was still 4px short of the whole name beside Reset, the Agent switch and Update file. Nothing moves while
+   plugin's row was still 4px short of the whole name beside Reset, the Agent switch (on the rail since #5866) and Update file. Nothing moves while
    the row has room, since the spacer grows into it; `fitBar` counts the margin. */
 .p3-frame[data-w="narrow"] .p3-bar-main > .p3-spacer { margin-inline-end: calc(-1 * var(--p3-space-075)); }
 .p3-frame[data-w="narrow"] .p3-btn-icon { min-width: var(--p3-ctl-h-xs); }
@@ -629,9 +637,11 @@
 .p3-frame[data-w="narrow"] .p3-tile-start { position: static; }
 .p3-frame[data-w="narrow"] .p3-tile-start > .p3-tile-tip { left: 0; top: 100%; }
 /* `trim` (#2214, the owner's Q83 A): the first row still does not fit, so the brand switcher takes what is left of it and
-   cuts its name short with the ellipsis `.p3-brand-name` already draws; the spacer before Theme gives up its share. */
-.p3-frame[data-bar-fit="trim"] .p3-brandwrap { flex: 1 1 0; min-width: 0; }
-.p3-frame[data-bar-fit="trim"] .p3-bar-main > .p3-spacer { flex-grow: 0; }
+   cuts its name short with the ellipsis `.p3-brand-name` already draws, down to its icon's width (`.p3-brandwrap`). Below
+   that the row wraps (#5823) and the switcher takes its room back, never more than its whole name, so Reset stays beside
+   it; the spacer takes only what the switcher leaves. With no room for the name, the chevron keeps its place at the end. */
+.p3-frame[data-bar-fit="trim"] .p3-brandwrap { flex: 1000 1 0; max-width: max-content; }
+.p3-frame[data-bar-fit="trim"] .p3-brand { justify-content: flex-end; }
 .p3-frame[data-layout="panes"][data-w="narrow"][data-pane="preview"] :is(.p3-levers, .p3-nav, .p3-subnav) { display: none; }
 .p3-frame[data-layout="panes"][data-w="narrow"] .p3-pane-toggle { display: inline-flex; }
 .p3-frame[data-layout="panes"][data-w="narrow"] .p3-bar { position: static; }
@@ -777,57 +787,23 @@
 
 /* The Figma menu (S1.4, plugin only). At 380 it spans the top row, under it, like the Agent popover. */
 
-/* ── the Agent switch (S1.4, IA-3; #3083, the owner's Q3083.5 B, Q3083.6 A and Q3083.7 B, 2026-10-28; plugin only) ── */
+/* ── the Agent toggle's slot, Minimize's and the pairing prompt (plugin only; the toggle itself is with the rail's tiles) ── */
 .p3-agent-slot { display: inline-flex; }
 .p3-agent-slot:empty { display: none; }
-/* A bare "Agent" and the chrome's switch, on the bar ground with no control around them (Q3083.5 B): it replaced the
-   Agent tile, its green dot and the on mark's fill and edge (Q738 A, Q788 C). The word is a `<label>` for the switch, so a
-   click on either turns it, and the switch stays the chrome's one track-and-knob kind (#2183). The switch's own target is
-   its track's width by the bar's control height, 32px at 1280 (`ctl-h-sm`) and 28 at 380 (`ctl-h-xs`, below), where the
-   label drops and the switch stands alone (Q3083.6 A), its name still "Agent". The switch is the bar-only size
-   (Q3083.7 B): a 36 × 20 track and a 16px knob, from `bar-track-w`, `bar-track-h`, `bar-thumb` and `bar-thumb-inset`. On
-   the bar ground, off, the track's edge is `edge-bar` (`edge` is 2.92:1 on the dark bar), and on, `inv-bg` and its hover
-   `inv-bg-2`, each a declared pair on `bar-bg` (`spec.mjs`). The knob keeps the page switch's roles on the track's fill. */
-.p3-agent-slot > .p3-popwrap { align-items: center; gap: var(--p3-space-100); }
-.p3-agent-switch-label {
-  color: var(--p3-text); font-family: var(--p3-font-ui); font-size: var(--p3-fs-14); font-weight: var(--p3-fw-emphasis); white-space: nowrap; cursor: pointer;
-}
-.p3-switch.p3-agent-switch { min-height: var(--p3-ctl-h-sm); border-radius: var(--p3-radius-lg); }
-.p3-agent-switch .p3-switch-track { width: var(--p3-bar-track-w); height: var(--p3-bar-track-h); border-color: var(--p3-edge-bar); }
-.p3-agent-switch .p3-switch-knob {
-  top: calc(var(--p3-bar-thumb-inset) - var(--p3-bw-hairline)); left: calc(var(--p3-bar-thumb-inset) - var(--p3-bw-hairline));
-  width: var(--p3-bar-thumb); height: var(--p3-bar-thumb);
-}
-/* One class over the page switch's on rule, which comes later in this file at the same weight. */
-.p3-switch.p3-agent-switch[aria-checked="true"] .p3-switch-knob { transform: translateX(calc(var(--p3-bar-track-w) - var(--p3-bar-thumb) - 2 * var(--p3-bar-thumb-inset))); }
-/* #3553 Q-UI10 A: the label stays at the narrow tier, where Q3083.6 A had dropped it and left a bare toggle: there it is the
-   agent glyph rather than the word, so the brand switcher keeps its room. Only the wide bar's fit steps drop it, with the
-   other bar labels. */
-.p3-agent-switch-label { display: inline-flex; align-items: center; }
-/* #4808 (owner decision 2026-12-03): the glyph takes the bar's one resting icon ink, `icon-2`, as every other bar glyph
-   does (Reset, the switcher's chevron); `icon` drew it darker than Restore beside it. */
-.p3-agent-switch-label > .p3-ico { display: none; color: var(--p3-icon-2); }
-.p3-frame[data-w="wide"][data-bar-fit] .p3-agent-switch-label { display: none; }
-.p3-frame[data-w="narrow"] .p3-agent-switch-label > .p3-ico { display: block; }
-.p3-frame[data-w="narrow"] .p3-agent-switch-word { display: none; }
-/* #2368 (owner decision A): the busy mark beside the Agent switch while an agent's command that writes the file runs.
-   The chrome's spinner and "Running", which drops at the narrow tier with the switch's word. Look approved as built by
-   the owner, 2026-11-18. #5145 (the owner, 2026-12-14): in the bar's primary ink, `--p3-text` (text-1, the recommended
-   ink); the secondary ink, text-2, read 4.16:1 on the bar in dark, under the 4.5:1 floor. */
-.p3-agent-busy { display: inline-flex; align-items: center; gap: var(--p3-space-075); color: var(--p3-text);
-  font-family: var(--p3-font-ui); font-size: var(--p3-fs-12); white-space: nowrap; }
-.p3-agent-busy[hidden] { display: none; }
-.p3-agent-busy .p3-spin::before { border-top-color: var(--p3-text); }
-.p3-frame[data-w="narrow"] .p3-agent-busy-word { display: none; }
-.p3-frame[data-w="narrow"] .p3-switch.p3-agent-switch { min-height: var(--p3-ctl-h-xs); }
+.p3-agent-slot > .p3-popwrap { color: var(--p3-text); font-family: var(--p3-font-ui); }
 /* Minimize (#2949, the owner's Q600 A): a tile at the rail's foot (Q731; on the top bar under #2909), drawn whether the
    agent link is on or off. */
 .p3-btn.p3-tile.p3-agent-min[hidden] { display: none; }
-/* #3204 (Q3204.1 A): the desktop bridge's pairing prompt, under the Agent switch while the bridge asks for a code. The
+/* #3204 (Q3204.1 A): the desktop bridge's pairing prompt, beside the Agent toggle (#5866) while the bridge asks for a code. The
    theme menu's surface (`.p3-menu`), its parts in one column: the title, one line, the code field with Pair and Not now,
-   and the field's error line. It hangs from the bar's right edge, not the switch's: the switch sits near the right of
-   the bar, and at 380 a box anchored to it would leave the window. */
-.p3-agent-slot > .p3-popwrap { position: static; }
+   and the field's error line. At the narrow tier it takes the More menu's place, held between the rail and the window's
+   right edge. */
+.p3-frame[data-shell="rail"][data-w="narrow"] .p3-rail .p3-menu.p3-agent-pair {
+  position: fixed; left: calc(var(--p3-rail-w) + var(--p3-space-050)); right: var(--p3-space-150); bottom: var(--p3-space-100);
+  width: auto; max-width: calc(var(--p3-l-col) * 4);
+}
+/* Beside the rail, not the tile: the tile is narrower than the rail and centered in it. */
+.p3-frame[data-shell="rail"]:not([data-w="narrow"]) .p3-rail .p3-menu.p3-agent-pair { left: calc(50% + var(--p3-rail-w) / 2 + var(--p3-space-050)); }
 .p3-menu.p3-agent-pair {
   gap: var(--p3-space-100); padding: var(--p3-space-200); min-width: 0;
   width: calc(var(--p3-l-col) * 4);
@@ -2002,11 +1978,29 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-tile:where(:not(:disabled, [aria-disabled="true"])):hover > .p3-tile-label { color: var(--p3-text); }
 /* #5135 R1: the current area, the blue tint, the blue icon and the bold label in full ink. These tie the hover rules on
    specificity (the hover rule's `:hover` against `[aria-current]`; its `:where()` counts nothing), and win by coming
-   later in the file, so a hovered current tile stays selected: keep them after the hover rules. The Agent tile's on
-   fill and its edge on the top bar (Q738 A, Q788 C) went with the tile, for the Agent switch (#3083). */
+   later in the file, so a hovered current tile stays selected: keep them after the hover rules. */
 .p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-tile[aria-current="page"] > .p3-tile-mark { background-color: var(--p3-rail-sel-fill); }
 .p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-tile[aria-current="page"] > .p3-tile-mark > .p3-ico { color: var(--p3-rail-sel-ink); }
 .p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-tile[aria-current="page"] > .p3-tile-label { color: var(--p3-text); font-weight: var(--p3-fw-strong); }
+/* #5866 (the owner, 2026-12-22): the Agent toggle, its box outlined while the link is off and solid while it is on, with its
+   word under it. One press turns it. It has no hover wash: the outline darkens, or the fill steps lighter. */
+.p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-agent-tile[aria-checked] > .p3-tile-mark { border: var(--p3-bw-hairline) solid var(--p3-edge); background-color: transparent; }
+.p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-agent-tile[aria-checked]:where(:not(:disabled, [aria-disabled="true"])):hover > .p3-tile-mark { border-color: var(--p3-field-edge-hover); }
+.p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-agent-tile[aria-checked="true"] > .p3-tile-mark { border-color: var(--p3-inv-bg); background-color: var(--p3-inv-bg); }
+.p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-agent-tile[aria-checked="true"]:where(:not(:disabled, [aria-disabled="true"])):hover > .p3-tile-mark { border-color: var(--p3-inv-bg-2); background-color: var(--p3-inv-bg-2); }
+.p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-agent-tile[aria-checked="true"] > .p3-tile-mark > .p3-ico { color: var(--p3-inv-text); }
+/* A code is still needed (Q5866.8 A): a "!" in a solid circle on the box's corner, ringed in the rail's ground. */
+.p3-agent-needs {
+  position: absolute; top: calc(-1 * var(--p3-space-050)); right: calc(-1 * var(--p3-space-075)); box-sizing: content-box; display: grid; place-items: center;
+  width: calc(var(--p3-space-150) + var(--p3-space-025)); height: calc(var(--p3-space-150) + var(--p3-space-025));
+  border: var(--p3-bw-thick) solid var(--p3-bg-page); border-radius: var(--p3-radius-pill); background: var(--p3-warn-icon); color: var(--p3-bg-page);
+  font-size: var(--p3-fs-10); font-weight: var(--p3-fw-strong); line-height: 1;
+}
+.p3-agent-needs[hidden] { display: none; }
+/* A short window drops the word (`rail.ts` `fit`), and the tooltip takes it. With the word drawn the tooltip would only
+   repeat it, so it shows while it has a line of its own. */
+.p3-frame[data-shell="rail"] .p3-rail[data-wordless="true"] .p3-agent-tile > .p3-tile-label { display: none; }
+.p3-frame[data-shell="rail"] .p3-rail:not([data-wordless="true"]) .p3-agent-tile:not([data-says]) > .p3-tile-tip { display: none; }
 .p3-frame[data-shell="rail"] .p3-rail .p3-tile-tip { top: 0; right: auto; left: calc(100% + var(--p3-space-050)); }
 /* A menu a rail tile opens (Appearance, at the rail's foot) opens beside the rail, to the right of its tile and level with
    its bottom, so it stays in the window: under the tile it ran past the window's bottom edge, and right-aligned past its left. */
@@ -2055,6 +2049,8 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-docs-card > p { margin: 0; }
 .p3-docs-card > [hidden] { display: none; }
 .p3-docs-card > .p3-btn { justify-self: start; }
+/* #5410: the components' list under Docs' choice, shown under Chosen alone. */
+.p3-docs-card > .p3-sg-chips[hidden] { display: none; }
 /* #3137 Q3137.6 A: with panels on, the count of sets with no usage panel, and the button to Update file under it. */
 .p3-docs-missing { display: grid; gap: var(--p3-space-075); }
 .p3-docs-missing > .p3-btn { justify-self: start; }
@@ -2149,32 +2145,27 @@ details.p3-review-section > summary { cursor: pointer; }
 .p3-upd-disclose[aria-expanded="true"] > .p3-ico { transform: rotate(90deg); }
 .p3-upd-sets[hidden] { display: none; }
 .p3-upd-line, .p3-upd-summary { color: var(--p3-text); }
-.p3-btn.p3-upd-btn { flex: none; position: relative; }
-/* #4992 S1: the top bar's Updates button, drawn pressed while its drawer is open (the expanded picker's edge, as the
-   chrome draws an open control); its count, " · N", is text in the button's own ink, kept with the label. */
-.p3-btn.p3-upd-btn[aria-expanded="true"] { border-color: var(--p3-ctl-edge); }
-/* #5251 (the owner, 2026-12-10): the count stands `space-100` from the label. It is its own box, so its copy's leading
-   space (" · N") falls at the start of its line and is not drawn: the gap is the margin alone. */
-.p3-upd-badge { display: inline-block; margin-inline-start: var(--p3-space-100); white-space: nowrap; }
-/* #4992 S4 (B12): a result not yet seen, its mark and " · Done", in the count's place; and History's dot, the Activity
-   tile's (running, a failure, a result nobody has opened). */
-.p3-upd-result { white-space: pre; }
-.p3-upd-result[hidden] { display: none; }
-.p3-upd-result > .p3-ico { display: inline-block; vertical-align: text-bottom; color: var(--p3-ok-icon); }
-.p3-upd-result[data-kind="warn"] > .p3-ico { color: var(--p3-warn-icon); }
-.p3-upd-result[data-kind="bad"] > .p3-ico { color: var(--p3-bad-icon); }
-/* #5251 (the owner, 2026-12-10): History's dot sits at the button's own top end corner (the glyph holds no position, so
-   the button is the dot's box), and a result nobody has opened is the tiles' ok green (D-RED A), as on the rail. */
-.p3-upd-glyph { display: inline-flex; }
-.p3-upd-glyph > .p3-dot { position: absolute; inset-block-start: calc(-1 * var(--p3-space-025)); inset-inline-end: calc(-1 * var(--p3-space-025)); }
-.p3-upd-glyph > .p3-status-dot[data-state="unread"] { background: var(--p3-ok-icon); }
-/* At the narrow tier the bar's row is tight (the brand name is the first to give way, #2262), so Updates drops its glyph
-   and keeps its words and count, the width Update file took before it. */
-.p3-frame[data-w="narrow"] .p3-btn.p3-upd-btn > .p3-upd-glyph > .p3-ico { display: none; }
-/* With its glyph hidden the wrapper takes no gap: the dot then sits at the button's own top end corner. */
-.p3-frame[data-w="narrow"] .p3-btn.p3-upd-btn > .p3-upd-glyph { display: contents; }
-.p3-frame[data-w="narrow"] .p3-btn.p3-upd-btn > .p3-upd-glyph > .p3-dot { inset-block-start: var(--p3-space-025); inset-inline-end: var(--p3-space-025); }
-.p3-upd-badge[hidden] { display: none; }
+/* #5866 (owner decisions, 2026-12-22): the top bar's Updates button, its one black button, a step lighter while its drawer
+   is open. Its count is a solid circle in the button's ink, its digits in the button's fill. */
+.p3-btn.p3-upd-btn { flex: none; }
+.p3-btn.p3-upd-btn[aria-expanded="true"] { background-color: var(--p3-inv-bg-2); border-color: var(--p3-inv-bg-2); }
+/* The digits are centered by what they draw, not by their line: `text-box` trims the box to the digits' top and baseline.
+   That is exact in the panel's own font; a fallback face can still sit under 1px high. */
+.p3-upd-badge {
+  box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-width: calc(var(--p3-space-200) + var(--p3-space-025)); height: calc(var(--p3-space-200) + var(--p3-space-025));
+  padding: 0 var(--p3-space-050); border-radius: var(--p3-radius-pill); background: var(--p3-inv-text); color: var(--p3-inv-bg);
+  font-size: var(--p3-fs-11); font-weight: var(--p3-fw-strong); line-height: 1; text-box: trim-both cap alphabetic; white-space: nowrap;
+}
+.p3-upd-badge[hidden], .p3-upd-result[hidden] { display: none; }
+/* #4992 S4 (B12), #5866: a result not yet seen, its mark and "Done" or "Failed", in the count's place and in its solid pill. */
+.p3-upd-result {
+  box-sizing: border-box; display: inline-flex; align-items: center; gap: var(--p3-space-050); height: calc(var(--p3-space-200) + var(--p3-space-025));
+  padding: 0 var(--p3-space-075); border-radius: var(--p3-radius-pill); background: var(--p3-inv-text); color: var(--p3-inv-bg);
+  font-size: var(--p3-fs-12); font-weight: var(--p3-fw-strong); line-height: 1; white-space: nowrap;
+}
+.p3-btn.p3-upd-btn .p3-upd-result > .p3-ico { color: var(--p3-ok-icon); }
+.p3-btn.p3-upd-btn .p3-upd-result[data-kind="warn"] > .p3-ico { color: var(--p3-warn-icon); }
+.p3-btn.p3-upd-btn .p3-upd-result[data-kind="bad"] > .p3-ico { color: var(--p3-bad-icon); }
 /* #4992 S1, #5198 slice 1 (owner, 2026-12-09): the Updates drawer, fixed to the window's right edge, over the page and a
    scrim that dims it; the page no longer gives up its width. About 540 wide (4.25 dialog units, 544), never wider than the
    window less the rail's width, so at the narrow tier it still covers the page. */
@@ -2195,7 +2186,7 @@ details.p3-review-section > summary { cursor: pointer; }
 .p3-frame:not([data-w="narrow"]) .p3-upd-drawer > .p3-upd-head { min-height: var(--p3-bar-h); }
 .p3-upd-drawer .p3-upd-tabs { padding: 0 var(--p3-space-200); }
 /* #5824 (owner decision, 2026-12-22): the History tab's mark while it holds a result nobody has seen, now that the drawer
-   opens on the Queue: the Updates button's green dot, or the failure glyph, a shape as well as a color, for a failure. */
+   opens on the Queue: a green dot, or the failure glyph, a shape as well as a color, for a failure. */
 .p3-upd-tabmark { margin-inline-start: var(--p3-space-075); }
 .p3-upd-tabmark.p3-status-dot[data-state="unread"] { background: var(--p3-ok-icon); }
 .p3-upd-tabmark.p3-ico { color: var(--p3-bad-icon); }
@@ -2365,6 +2356,21 @@ details.p3-review-section > summary { cursor: pointer; }
 .p3-hist-row > .p3-op-when { margin-left: 0; font-size: var(--p3-fs-12); line-height: var(--p3-space-300); }
 .p3-hist-row > .p3-upd-word, .p3-hist-row > .p3-op-agent { line-height: var(--p3-space-300); }
 .p3-hist-row > .p3-hist-chev { flex: none; align-self: center; color: var(--p3-icon-2); }
+/* #5872: at the narrow tier one line can't hold all the columns (the text column got 9px, and the name printed under the
+   Agent tag). There the name, word and chevron keep the first line and the Agent tag and time go below the name. A grid,
+   with the spacing as margins so a row with no Agent tag leaves no gap before its time. `:not([hidden])`: an open run's
+   own head stays hidden. */
+.p3-frame[data-w="narrow"] .p3-upd-history .p3-op-head.p3-hist-row:not([hidden]) { display: grid;
+  grid-template-columns: auto auto auto minmax(0, 1fr) auto auto; gap: 0; }
+.p3-frame[data-w="narrow"] .p3-hist-row > * { grid-row: 1; }
+.p3-frame[data-w="narrow"] .p3-hist-row > .p3-op-markslot { grid-column: 1; margin-inline-end: var(--p3-space-100); }
+.p3-frame[data-w="narrow"] .p3-hist-row > .p3-upd-tile { grid-column: 2; margin-inline-end: var(--p3-space-100); }
+.p3-frame[data-w="narrow"] .p3-hist-row > .p3-hist-text { grid-column: 3 / 5; }
+.p3-frame[data-w="narrow"] .p3-hist-row > .p3-upd-word { grid-column: 5; margin-inline-start: var(--p3-space-100); }
+.p3-frame[data-w="narrow"] .p3-hist-row > .p3-hist-chev { grid-column: 6; margin-inline-start: var(--p3-space-100); align-self: start;
+  margin-top: calc((var(--p3-space-300) - var(--p3-icon-xs)) / 2); }
+.p3-frame[data-w="narrow"] .p3-hist-row > .p3-op-agent { grid-row: 2; grid-column: 3; margin-inline-end: var(--p3-space-100); }
+.p3-frame[data-w="narrow"] .p3-hist-row > .p3-op-when { grid-row: 2; grid-column: 4; justify-self: start; }
 .p3-op-body.p3-hist-receipt { padding: 0; }
 .p3-hist-receipthead { margin: 0; color: var(--p3-text-2); }
 .p3-upd-runrow { align-items: flex-start; }
@@ -2395,9 +2401,6 @@ details.p3-review-section > summary { cursor: pointer; }
 .p3-upd-linkline > .p3-ico, .p3-upd-linkline > .p3-drawer-link-dot { flex: none; margin-top: var(--p3-space-025); }
 .p3-upd-agentrow .p3-op-agent { flex: none; }
 .p3-upd-agentrow > .p3-upd-agentstop { flex: none; align-self: center; }
-/* #4992 S5 (B8): at the narrow tier the button's "· Agent" is not drawn: it took the brand switcher's room, and the Agent
-   switch's busy mark beside it already marks the run there. The button's name still says it. */
-.p3-frame[data-w="narrow"] .p3-upd-runcount[data-agent="true"] { display: none; }
 /* #4992 S4: the read after open (or an agent's Capture baseline or Adopt) heads the Queue while it goes (History too until #5824). */
 .p3-upd-reading { display: grid; gap: var(--p3-space-050); padding-bottom: var(--p3-space-050); }
 .p3-upd-reading > p { margin: 0; }
@@ -2423,11 +2426,6 @@ details.p3-review-section > summary { cursor: pointer; }
 .p3-upd-ringfill { stroke: var(--p3-tool-accent); }
 .p3-upd-ringcount { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: var(--p3-fs-10); font-weight: var(--p3-fw-emphasis); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .p3-upd-railnow { flex: 0 1 auto; min-height: 0; margin: 0; writing-mode: vertical-rl; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--p3-text-2); font-variant-numeric: tabular-nums; }
-.p3-upd-runcount:empty { display: none; }
-/* #4992 S2, owner call 8 (2026-12-06): the run's count in tabular digits, its width reserved for the widest it can read in
-   this run (`data-max`, a zero-height line under it), so the button keeps one width as the rows finish. */
-.p3-upd-runcount { display: inline-flex; flex-direction: column; font-variant-numeric: tabular-nums; white-space: pre; }
-.p3-upd-runcount::after { content: attr(data-max); height: 0; overflow: hidden; visibility: hidden; }
 /* The polite line sits beside the drawer, outside its repaint, so it takes the drawer's face itself. */
 .p3-upd-layer > .p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14); }
 .p3-upd-setline { padding-left: var(--p3-space-400); color: var(--p3-text-2); }
@@ -2540,6 +2538,10 @@ details.p3-review-section > summary { cursor: pointer; }
   .p3-check:is([aria-checked="true"], [aria-checked="mixed"]) .p3-check-box { background-color: Highlight; border-color: Highlight; }
   .p3-check:is([aria-checked="true"], [aria-checked="mixed"]) .p3-check-box > .p3-ico { color: HighlightText; }
   .p3-switch-knob { background-color: CanvasText; }
+  /* #5866: the Agent toggle on, the system's own selected pair, so on and off differ by more than a fill that is dropped. */
+  .p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-agent-tile[aria-checked="true"] > .p3-tile-mark { background-color: Highlight; border-color: Highlight; forced-color-adjust: none; }
+  .p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-agent-tile[aria-checked="true"] > .p3-tile-mark > .p3-ico { color: HighlightText; }
+  .p3-agent-tile .p3-agent-needs { background: Canvas; border: var(--p3-bw-hairline) solid CanvasText; color: CanvasText; }
   .p3-switch[aria-checked="true"] .p3-switch-track { background-color: Highlight; border-color: Highlight; }
   .p3-switch[aria-checked="true"] .p3-switch-knob { background-color: HighlightText; }
   /* The selected tab's underline is its edge; the others' is hidden, as it is outside forced colors. */
@@ -2549,6 +2551,8 @@ details.p3-review-section > summary { cursor: pointer; }
      which state it is. Activity's running dot in the drawer stays a ring. */
   .p3-dot, .p3-status-dot[data-state], .p3-tile-mark > .p3-status-dot[data-state] { background-color: CanvasText; }
   .p3-status-dot[data-state="run"] { background-color: Canvas; }
+  /* #5866: the Updates button's count, and a result in its place, keep their shape once the fill is forced away. */
+  .p3-upd-badge, .p3-upd-result { border: var(--p3-bw-hairline) solid CanvasText; }
   .p3-seg-tab:is([aria-selected="true"], [aria-pressed="true"], [aria-checked="true"]) .p3-dot { background-color: HighlightText; }
   /* #5825: a progress fill is Highlight on Canvas, the system's own pair. The bar's track keeps an edge; the ring's track
      is a hairline under the full-width arc, so the two differ by weight as well as color. */

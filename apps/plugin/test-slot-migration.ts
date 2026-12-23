@@ -43,6 +43,8 @@
  *   refused/…   #3763 R2 — a set the update refuses carries nothing and changes no instance.
  *   #2722 stale/… — an instance edited after the dry run refuses the confirm (`CHANGED_SINCE_CHECK`): the slot
  *               migration's capture is part of the set's preview hash.
+ *   #5892 …    a value Figma refuses leaves the slot at its defaults, the labels saved and named, and the next run puts them in.
+ *   #5893 …    a slot, body or button changed since an unfinished run stays as it is, named with what wasn't put back.
  *   dialog/…    #2661 — the footer's two fixed Buttons move into a nested Button.Group's slot, which holds the same two by
  *               default: a designer's changed labels land on those defaults in order, an unchanged instance is left
  *               out, and a swapped or hidden button is named. Driven on a hand-built model of the placed instances
@@ -197,6 +199,7 @@ const ctl = (selection: string): Model => {
 
 type RowState = { props?: Record<string, Val>; control?: string; visible?: boolean; variant?: string };
 type Placed = Model & { _rows: Map<string, Model>; _slots: Map<string, Model[]>; _overrides: { id: string; overriddenFields: string[] }[] };
+const MAIN = 'the member itself';
 const DESIGNS: Model = { id: 'P:designs', name: 'Designs', type: 'PAGE', children: [], parent: null };
 /**
  * An instance of `member`, its layers a live view of the member. `booleans` are the instance's boolean values by panel
@@ -258,7 +261,8 @@ const place = (name: string, member: Node, set: Node, booleans: Record<string, b
   };
   Object.defineProperty(inst, 'children', { get: () => ((member.children as Node[]) ?? []).map((c) => view(c, String(c.name), inst)) });
   Object.defineProperty(inst, 'overrides', { get: () => inst._overrides.filter((o) => [...inst._rows.values()].some((r) => r.id === o.id)) });
-  inst.getMainComponentAsync = async () => member as unknown as Model;
+  // The main component, whose slot holds the very default items its instances show, as on a real host (#5893).
+  inst.getMainComponentAsync = async () => ({ id: member.id, name: member.name, type: 'COMPONENT', parent: set, children: name === MAIN ? [] : place(MAIN, member, set, {}, {}).children }) as unknown as Model;
   return inst;
 };
 /** The instance's slot layer, by name. */
@@ -266,6 +270,12 @@ const slotOf = (inst: Placed, name = 'items'): Model | undefined => {
   const find = (n: Model): Model | undefined => (n.type === 'SLOT' && n.name === name ? n : n.children.map(find).find(Boolean));
   return find(inst as unknown as Model);
 };
+
+const labelsIn = (inst: Placed): unknown[] => (slotOf(inst)?.children ?? []).map((x) => (x.componentProperties as Record<string, { value: Val }>)['Label#1:0']?.value);
+/** The instance's slot back at its member's default items, as it is before anything fills it (#5893). */
+const atDefaults = (inst: Placed): void => { inst._slots.clear(); for (const k of [...inst._rows.keys()]) if (k.includes('items/')) inst._rows.delete(k); };
+/** The saved copy of the rows on a set (`slot-carry.ts`). */
+const savedOn = (set: Node): string => (set.getSharedPluginData as (ns: string, k: string) => string)('prism3', 'slotCarry');
 
 // ---- the world ---------------------------------------------------------------------------------------------------
 
@@ -399,14 +409,14 @@ section('stopped — a set that stops at member N still fills the instances of t
   const w = await world(LEGACY['checkbox-group'](), target.plans);
   const members = w.set().children as Node[];
   // #3797: the apply marks every member it configures before the set's first write, so the executor's mark as it reaches
-  // a member is that member's second; the stop is on the third member the executor reaches.
+  // a member is that member's second, past the record of how the set's writes left it (#5891, a leading space); the stop is on the third member the executor reaches.
   const marks: Node[] = [];
   const premarked = new Set<Node>();
   for (const m of members) {
     const real = m.setSharedPluginData as (ns: string, k: string, v: string) => void;
     m.setSharedPluginData = (ns: string, k: string, v: string) => {
       if (k === UPDATING_KEY && v && !premarked.has(m)) premarked.add(m);
-      else if (k === UPDATING_KEY && v) { marks.push(m); if (marks.length === 3) throw new Error('in setSharedPluginData: the host stopped'); }
+      else if (k === UPDATING_KEY && v && !v.startsWith(' ')) { marks.push(m); if (marks.length === 3) throw new Error('in setSharedPluginData: the host stopped'); }
       real.call(m, ns, k, v);
     };
   }
@@ -525,7 +535,7 @@ section('closed after the write — a set closed after its write but before its 
 {
   // The window between the set's write returning and its fill: every member is current, so without the kept capture the
   // set reads up to date and the next run never reaches it. Modelled from a finished run: the capture its dry run read
-  // is put back on the set as the apply keeps it, and each instance's slot emptied, as the fill never ran. Mutation: the
+  // is put back on the set as the apply keeps it, and each instance's slot is back at its defaults, as the fill never ran. Mutation: the
   // kept carry not counted as work (`carryDue` false) → `closed after/due`, `closed after/carried`.
   const target: UpdateTarget = { def: 'checkbox-group', plans: figmaAnatomySet(defOf('checkbox-group'), { swapTarget: SWAP_TARGET }) };
   const w = await world(LEGACY['checkbox-group'](), target.plans);
@@ -536,7 +546,7 @@ section('closed after the write — a set closed after its write but before its 
   const pre = await previewUpdate(w.host, [target]);
   await applyUpdate(w.host, w.api as any, [target], previewHashOf(pre));
   (w.set().setSharedPluginData as (ns: string, k: string, v: string) => void)('prism3', 'slotCarry', JSON.stringify(pre.sets[0].slotMigration));
-  for (const p of placed) slotOf(p)?.children.splice(0);
+  for (const p of placed) atDefaults(p);
   const due = await previewUpdate(w.host, [target]);
   ok(!setUpToDate(due.sets[0]) && due.sets[0].slotMigration?.instances.length === placed.length,
     `closed after/due: the set is not up to date while its kept capture waits, and the dry run lists every instance (${due.sets[0].slotMigration?.instances.length ?? 0} of ${placed.length})`);
@@ -561,7 +571,7 @@ section('kept/edges — a kept instance gone from the file, and a row component 
   const cap = pre.sets[0].slotMigration!;
   const gone = { ...cap.instances[0], id: 'GONE:1', name: 'Gone' };
   (w.set().setSharedPluginData as (ns: string, k: string, v: string) => void)('prism3', 'slotCarry', JSON.stringify({ ...cap, instances: [...cap.instances, gone] }));
-  for (const p of placed) slotOf(p)?.children.splice(0);
+  for (const p of placed) atDefaults(p);
   const blind = { ...(w.host as object), getNodeByIdAsync: async () => null } as unknown as ApplyHost;
   let threw = '', res: Awaited<ReturnType<typeof applyUpdate>> | null = null;
   try { const due = await previewUpdate(blind, [target]); res = await applyUpdate(blind, w.api as any, [target], previewHashOf(due)); } catch (e) { threw = (e as Error).message; }
@@ -571,7 +581,120 @@ section('kept/edges — a kept instance gone from the file, and a row component 
   const notMade = placed.filter((p) => content.includes(`checkbox-group instance "${p.name}": row1 -> NOT MADE (its component can't be instanced here)`)).length;
   ok(notMade === placed.length, `kept/edges no component: a kept row whose component the host can't find is named NOT MADE (${notMade} of ${placed.length})`);
   const left = (w.set().getSharedPluginData as (ns: string, k: string) => string)('prism3', 'slotCarry');
-  ok(left === '', `kept/edges removed: once tried, the kept entry is removed, so the misses are not repeated every run (${left.length} chars left)`);
+  // #5892: the entry used to be removed once tried, and the labels with it. It now holds each instance still in the file
+  // until its rows are in, or until someone changes the slot by hand (#5893). The one gone from the file is dropped.
+  ok(!left.includes('GONE:1') && placed.every((p) => left.includes(p.id)), `kept/edges kept: the entry still holds each instance whose rows didn't go in, and not the one gone from the file (${left.length} chars)`);
+}
+
+// ---- refused values, and slots changed after a close (#5892, #5893) -------------------------------------------------
+
+section('fill refused — labels Figma refuses stay saved and named, and the next run puts them in (#5892)');
+{
+  // EXPECTED is typed here: the labels put on the placed rows, and the slot's three default items ("Option") while the
+  // fill is refused. ACTUAL is the instance's own slot, the set's saved entry, and the run's lines, all through
+  // `previewUpdate` and `applyUpdate`. Mutations: a refused fill not `pending` → `#5892 …/saved`, `#5892 …/next run`; the
+  // defaults removed before the new items are checked → `#5892 …/defaults stay`.
+  const target: UpdateTarget = { def: 'checkbox-group', plans: figmaAnatomySet(defOf('checkbox-group'), { swapTarget: SWAP_TARGET }) };
+  const main = rowMain('checkbox-row', 'default');
+  const make = main.createInstance as () => Model;
+  const refusing = (how: 'setProperties' | 'createInstance' | 'silent' | 'state', nth: number): (() => Model) => {
+    let k = 0;
+    return () => {
+      const hit = ++k === nth;
+      if (hit && how === 'createInstance') throw new Error('the host refused');
+      const x = make();
+      if (hit && how === 'setProperties') x.setProperties = () => { throw new Error('Cannot write to node with unloaded font'); };
+      if (hit && how === 'silent') x.setProperties = () => {};
+      if (hit && how === 'state') (x.exposedInstances as Model[])[0].setProperties = () => { throw new Error('the host refused'); };
+      return x;
+    };
+  };
+  for (const [how, nth] of [['setProperties', 1], ['setProperties', 2], ['createInstance', 1], ['createInstance', 2], ['silent', 1], ['state', 2]] as const) {
+    const id = `#5892 ${how} on row ${nth}`;
+    const w = await world(LEGACY['checkbox-group'](), target.plans);
+    const medium = memberNamed(w.set(), 'status=default, size=medium');
+    const inst = w.put(place('Contact', medium, w.set(), {}, { row1: { props: { 'Label#1:0': 'Email me' }, control: 'checked' }, row2: { props: { 'Label#1:0': 'Text me' } } }), medium);
+    const pre = await previewUpdate(w.host, [target]);
+    main.createInstance = refusing(how, nth);
+    let res: Awaited<ReturnType<typeof applyUpdate>>;
+    try { res = await applyUpdate(w.host, w.api as any, [target], previewHashOf(pre)); } finally { main.createInstance = make; }
+    ok(JSON.stringify(labelsIn(inst)) === JSON.stringify(['Option', 'Option', 'Option']), `${id}/defaults stay: the slot keeps its three default items, none half-filled (${JSON.stringify(labelsIn(inst))})`);
+    ok(savedOn(w.set()).includes('Email me') && savedOn(w.set()).includes('Text me'), `${id}/saved: the labels stay saved on the set (${savedOn(w.set()).length} chars)`);
+    const said = applyVerdict(res).lines.find((l) => l.startsWith('checkbox-group instance "Contact"')) ?? '';
+    ok(said.includes('"Email me"') && said.includes('"Text me"') && said.includes('run Update file again'), `${id}/named: the result names the labels and says how to put them back (${said || 'no line'})`);
+    const due = await previewUpdate(w.host, [target]);
+    ok(!setUpToDate(due.sets[0]), `${id}/due: the next check doesn't call the set up to date`);
+    const next = await applyUpdate(w.host, w.api as any, [target], previewHashOf(due));
+    ok(JSON.stringify(labelsIn(inst)) === JSON.stringify(['Email me', 'Text me', 'Option']) && !next.outcomes[0]?.content.length && savedOn(w.set()) === '',
+      `${id}/next run: once Figma accepts them, the labels are in the slot and the saved copy is cleared (${JSON.stringify(labelsIn(inst))}; ${savedOn(w.set()).length} chars left)`);
+  }
+}
+
+section('fonts — a row\'s fonts are loaded before its label is written (#5892)');
+{
+  // A host that refuses text whose font isn't loaded, as Figma does. Mutation: the fill's `faces` call dropped →
+  // `#5892 fonts/label`.
+  const target: UpdateTarget = { def: 'checkbox-group', plans: figmaAnatomySet(defOf('checkbox-group'), { swapTarget: SWAP_TARGET }) };
+  const w = await world(LEGACY['checkbox-group'](), target.plans);
+  const medium = memberNamed(w.set(), 'status=default, size=medium');
+  const inst = w.put(place('Contact', medium, w.set(), {}, { row1: { props: { 'Label#1:0': 'Email me' } } }), medium);
+  const main = rowMain('checkbox-row', 'default');
+  const make = main.createInstance as () => Model;
+  const loaded: string[] = [];
+  const host = { ...(w.host as object), loadFontAsync: async (f: { family: string; style: string }) => { loaded.push(`${f.family} ${f.style}`); } } as unknown as ApplyHost;
+  main.children.push({ id: 'T:label', name: 'label', type: 'TEXT', fontName: { family: 'Row Face', style: 'Medium' }, children: [], parent: main } as Model);
+  main.createInstance = () => { const x = make(), real = x.setProperties as (p: Record<string, Val>) => void; x.setProperties = (p: Record<string, Val>) => { if (!loaded.includes('Row Face Medium')) throw new Error('unloaded font "Row Face Medium"'); real(p); }; return x; };
+  try { await applyUpdate(host, w.api as any, [target], previewHashOf(await previewUpdate(host, [target]))); } finally { main.createInstance = make; main.children.pop(); }
+  ok(labelsIn(inst)[0] === 'Email me' && loaded.filter((f) => f === 'Row Face Medium').length === 1, `#5892 fonts/label: the label is written after its font is loaded, once for the run (${JSON.stringify(labelsIn(inst))}; ${loaded.join(', ') || 'none loaded'})`);
+}
+
+section('changed since — after a close, a slot the designer has since changed is left as it is and named (#5893)');
+{
+  // The close is modeled as `closed after` does: a finished run, with the saved copy put back on the set and each slot
+  // back at its defaults. EXPECTED is what the designer did to the slot, typed here. Mutation: `now: 'changed'` never
+  // set → every `#5893 …/kept` below, by name.
+  const target: UpdateTarget = { def: 'checkbox-group', plans: figmaAnatomySet(defOf('checkbox-group'), { swapTarget: SWAP_TARGET }) };
+  const closedAt = async (filled: boolean) => {
+    const w = await world(LEGACY['checkbox-group'](), target.plans);
+    const medium = memberNamed(w.set(), 'status=default, size=medium');
+    const inst = w.put(place('Contact', medium, w.set(), {}, { row1: { props: { 'Label#1:0': 'Email me' }, control: 'checked' }, row2: { props: { 'Label#1:0': 'Text me' } } }), medium);
+    const other = w.put(place('Not touched', medium, w.set(), {}, { row1: { props: { 'Label#1:0': 'Call me' } } }), medium);
+    const pre = await previewUpdate(w.host, [target]);
+    await applyUpdate(w.host, w.api as any, [target], previewHashOf(pre));
+    (w.set().setSharedPluginData as (ns: string, k: string, v: string) => void)('prism3', 'slotCarry', JSON.stringify(pre.sets[0].slotMigration));
+    if (!filled) for (const p of [inst, other]) atDefaults(p);
+    return { w, inst, other };
+  };
+  const first = (inst: Placed): Model => slotOf(inst)!.children[0];
+  const edits: [string, boolean, (inst: Placed) => void][] = [
+    ['label retyped', false, (i) => first(i).setProperties!({ 'Label#1:0': 'New label typed after' } as never)],
+    ['label retyped on a filled slot', true, (i) => first(i).setProperties!({ 'Label#1:0': 'New label typed after' } as never)],
+    ['box checked', false, (i) => (first(i).exposedInstances as Model[])[0].setProperties!({ selection: 'indeterminate' } as never)],
+    ['item removed', false, (i) => (first(i).remove as () => void)()],
+    ['every item removed', false, (i) => { for (const x of [...slotOf(i)!.children]) (x.remove as () => void)(); }],
+    ['item colored', false, (i) => { i._overrides.push({ id: first(i).id, overriddenFields: ['fills'] }); }],
+  ];
+  const read = (i: Placed) => JSON.stringify((slotOf(i)?.children ?? []).map((x) => [x.id, x.componentProperties, (x.exposedInstances as Model[]).map((e) => e.componentProperties)]));
+  for (const [what, filled, edit] of edits) {
+    const { w, inst, other } = await closedAt(filled);
+    edit(inst);
+    const before = read(inst);
+    const due = await previewUpdate(w.host, [target]);
+    const check = previewVerdict(due).lines.find((l) => l.startsWith('checkbox-group instance "Contact"')) ?? '';
+    ok(check.includes('stays as it is') && check.includes('"Email me"'), `#5893 ${what}/check: the check says the slot stays as it is and names the saved labels (${check || 'no line'})`);
+    const res = await applyUpdate(w.host, w.api as any, [target], previewHashOf(due));
+    ok(read(inst) === before, `#5893 ${what}/kept: the slot holds what the designer left in it (${JSON.stringify(labelsIn(inst))})`);
+    const said = applyVerdict(res).lines.find((l) => l.startsWith('checkbox-group instance "Contact"')) ?? '';
+    ok(said.includes('stays as it is') && said.includes('"Email me"') && said.includes('"Text me"'), `#5893 ${what}/named: the result names the instance and the labels not put back (${said || 'no line'})`);
+    ok(JSON.stringify(labelsIn(other)) === JSON.stringify(['Call me', 'Option', 'Option']), `#5893 ${what}/rest filled: an instance nobody changed still gets its saved labels (${JSON.stringify(labelsIn(other))})`);
+    ok(savedOn(w.set()) === '' && setUpToDate((await previewUpdate(w.host, [target])).sets[0]), `#5893 ${what}/settled: the saved copy is cleared and the set reads up to date (${savedOn(w.set()).length} chars)`);
+  }
+  // Closed between two fills: the first instance already holds its rows, untouched since. Nothing to say, nothing remade.
+  const { w, inst } = await closedAt(true);
+  const before = read(inst);
+  const res = await applyUpdate(w.host, w.api as any, [target], previewHashOf(await previewUpdate(w.host, [target])));
+  ok(read(inst) === before && savedOn(w.set()) === '' && !applyVerdict(res).lines.some((l) => l.includes('stays as it is')),
+    `#5893 already filled: a slot the closed run had filled is not remade, and isn't called changed (${JSON.stringify(labelsIn(inst))})`);
 }
 
 // ---- stopped, slot text (#3225) ------------------------------------------------------------------------------------
@@ -605,7 +728,7 @@ section('stopped/text — a Banner set that stops part-way still fills each body
   const harness = (m: string): boolean => /^(close|action)\.nestOverrides -> (swap icon|label) \(no (INSTANCE_SWAP|TEXT) property/.test(m);
   /** One run: every member holds one placed instance whose ↳ body text was edited, and the host throws on the third write
    *  of `key` (the in-progress mark: inside the pass; the stamp: after the properties). */
-  const run = async (key: string, opts: { hangAt?: number } = {}) => {
+  const run = async (key: string, opts: { hangAt?: number; wrap?: (inst: Model) => void } = {}) => {
     const target: UpdateTarget = { def: 'banner', plans: figmaAnatomySet(banner, { swapTarget: SWAP_TARGET }) };
     const w = await world(old, target.plans, { comps: ['icon/close'], harness });
     const members = w.set().children as Node[];
@@ -627,6 +750,7 @@ section('stopped/text — a Banner set that stops part-way still fills each body
       inst.setProperties = (p: Record<string, Val>) => { for (const [k, v] of Object.entries(p)) { if (!defs()[k] || defs()[k].type === 'SLOT') throw new Error(`no property ${k}`); vals[k] = v; } };
       inst.getMainComponentAsync = async () => m;
       inst._vals = vals; inst._own = own;
+      opts.wrap?.(inst);
       (m as Record<string, unknown>).getInstancesAsync = async () => [inst];
       return inst;
     });
@@ -647,10 +771,10 @@ section('stopped/text — a Banner set that stops part-way still fills each body
       const never = new Promise<void>(() => {});
       void applyUpdate(w.host, w.api as any, [target], previewHashOf(pre), { chunk: 1, yieldTo: async () => { if (++yields >= opts.hangAt!) await never; } });
       for (let i = 0; i < 500 && yields < opts.hangAt; i++) await new Promise((r) => setTimeout(r, 0));
-      return { pre, o: undefined, placed, bodyText, hasProp: hasProp(), w, target, yields };
+      return { pre, res: undefined, o: undefined, placed, bodyText, hasProp: hasProp(), w, target, yields };
     }
     const res = await applyUpdate(w.host, w.api as any, [target], previewHashOf(pre));
-    return { pre, o: res.outcomes[0], placed, bodyText, hasProp: hasProp(), w, target, yields: 0 };
+    return { pre, res, o: res.outcomes[0], placed, bodyText, hasProp: hasProp(), w, target, yields: 0 };
   };
 
   // After the pass: the stop lands on the third member's stamp, which is written after the set's properties.
@@ -689,6 +813,69 @@ section('stopped/text — a Banner set that stops part-way still fills each body
   const after2 = await rerun(closed);
   ok(!after2.o?.stopped && after2.wrong.length === 0,
     `closed/text carried next run: after a close, the next run puts each instance's edited text into "↳ body text" (${after2.o?.stopped ?? 'finished'}; ${JSON.stringify(after2.o?.carriedText)}; wrong: ${after2.wrong.join(', ') || 'none'})`);
+
+  // #5892, the text half: Figma refuses the write, or doesn't keep it, on a set that finished. The text stays saved and
+  // named, the slot still holds its own copy, and the next run puts it in. Mutation: a refused text not `pending` →
+  // `#5892 text …/saved`.
+  const savedText = (r: Awaited<ReturnType<typeof run>>): string => (r.w.set().getSharedPluginData as (ns: string, k: string) => string)('prism3', 'slotTextCarry');
+  for (const how of ['refused', 'not kept'] as const) {
+    let on = true;
+    const r = await run('nothing stops this run', { wrap: (inst) => { const real = inst.setProperties as (p: Record<string, Val>) => void; inst.setProperties = (p: Record<string, Val>) => { if (!on) return real(p); if (how === 'refused') throw new Error('Cannot write to node with unloaded font'); }; } });
+    const said = applyVerdict(r.res!).lines.filter((l) => l.includes('run Update file again to put it back'));
+    ok(!r.o?.stopped && r.placed.every((p, i) => savedText(r).includes(`Edited ${i + 1}`) && said.some((l) => l.startsWith(`banner instance "${p.name}"`) && l.includes(`"Edited ${i + 1}"`))),
+      `#5892 text ${how}/saved: each body Figma didn't take stays saved on the set and is named (${savedText(r).length} chars; ${said[0] ?? 'no line'})`);
+    ok(r.placed.every((p) => p._own.length === 1), `#5892 text ${how}/slot copy: the text in the slot isn't cleared until the property holds it (${r.placed.map((p) => p._own.length).join(',')})`);
+    on = false;
+    const again = await rerun(r);
+    ok(!again.wrong.length && savedText(r) === '', `#5892 text ${how}/next run: once Figma accepts it, each body is in "↳ body text" and nothing stays saved (wrong: ${again.wrong.join(', ') || 'none'})`);
+  }
+  // #5893, the slot half (#5908 review, finding 1): after a refusal or a close, a person edits the body in the SLOT, where
+  // its old text still sits, or shows the slot and works there. Each row is one placed Banner, the others left alone. What
+  // the person left must still be there and showing, and the result must name the saved text. EXPECTED is typed.
+  // Mutations: the slot not read again (`slotSince` undefined) → every `#5893 slot …/kept`; the clear taking any layer →
+  // `#5893 slot added, text already in/kept`.
+  const keyIn = (r: Awaited<ReturnType<typeof run>>, name: string): string => Object.keys((r.w.set().componentPropertyDefinitions ?? {}) as object).find((k) => k.split('#')[0] === name)!;
+  const valueIn = (r: Awaited<ReturnType<typeof run>>, name: string): unknown => (r.placed[0].componentProperties as Record<string, { value: unknown }>)[keyIn(r, name)]?.value;
+  const layer = (own: Model[], name: string, characters: string): void => { const t = { id: `NEW:${name}`, name, type: 'TEXT', characters, children: [], parent: null } as unknown as Model; t.remove = () => { own.splice(own.indexOf(t), 1); }; own.push(t); };
+  const refusedRun = async () => { let on = true; const r = await run('nothing stops this run', { wrap: (inst) => { const real = inst.setProperties as (p: Record<string, Val>) => void; inst.setProperties = (p: Record<string, Val>) => { if (on) throw new Error('unloaded font'); real(p); }; } }); on = false; return r; };
+  const closedRun = () => run(UPDATING_KEY + ':never', { hangAt: 3 });
+  const lateRun = async (landed: boolean) => {
+    const r = await run('nothing stops this run');
+    (r.w.set().setSharedPluginData as (ns: string, k: string, v: string) => void)('prism3', 'slotTextCarry', JSON.stringify(r.pre.sets[0].slotTextMigration));
+    if (!landed) for (const p of r.placed) delete p._vals[keyIn(r, '↳ body text')];
+    return r;
+  };
+  type Left = { text?: string; slot?: string[]; rich?: boolean; body?: boolean };
+  const slotRows: [string, () => ReturnType<typeof run>, (r: Awaited<ReturnType<typeof run>>, own: Model[]) => void, Left, boolean][] = [
+    ['shown and edited after a refusal', refusedRun, (r, own) => { r.placed[0]._vals[keyIn(r, 'rich body')] = true; own[0].characters = 'Mine now'; }, { slot: ['Mine now'], rich: true, body: false }, true],
+    ['edited after a close', closedRun, (_r, own) => { own[0].characters = 'Mine now'; }, { text: 'Mine now', slot: [] }, true],
+    ['added to and shown', () => lateRun(false), (r, own) => { r.placed[0]._vals[keyIn(r, 'rich body')] = true; layer(own, 'my own layer', 'Mine now'); }, { slot: ['Mine now'], rich: true, body: false }, true],
+    ['back to the default words', closedRun, (_r, own) => { own[0].characters = OLD_COPY; }, { text: OLD_COPY, slot: [] }, true],
+    ['a second layer beside the text', closedRun, (_r, own) => { layer(own, 'my own layer', 'Mine now'); }, { slot: ['Edited 1', 'Mine now'], rich: true, body: false }, true],
+    ['added, text already in', () => lateRun(true), (r, own) => { r.placed[0]._vals[keyIn(r, 'rich body')] = true; layer(own, 'placeholder', 'Edited 1'); layer(own, 'my own layer', 'Mine now'); }, { text: 'Edited 1', slot: ['Edited 1', 'Mine now'], rich: true, body: true }, false],
+  ];
+  for (const [what, start, edit, want, named] of slotRows) {
+    const r = await start();
+    edit(r, r.placed[0]._own);
+    const line = (ls: string[]): string => ls.find((l) => l.startsWith('banner instance "Banner 1"') && l.includes('stays as it is')) ?? '';
+    const check = line(previewVerdict(await previewUpdate(r.w.host, [r.target])).lines);
+    const again = await rerun(r);
+    const got: Left = { text: valueIn(r, '↳ body text') as string, slot: r.placed[0]._own.map((x) => String(x.characters)), rich: valueIn(r, 'rich body') as boolean, body: valueIn(r, 'body') as boolean };
+    ok((Object.keys(want) as (keyof Left)[]).every((k) => JSON.stringify(got[k]) === JSON.stringify(want[k])), `#5893 slot ${what}/kept: what the person left is still there and showing (${JSON.stringify(got)})`);
+    ok(named ? check.includes('"Edited 1"') && line(again.o?.carriedText?.left ?? []).includes('"Edited 1"') : !check, `#5893 slot ${what}/named: the check and the result name the saved text${named ? '' : ' only where it was not put in'} (${check || 'no line'})`);
+    ok(again.wrong.every((x) => x.startsWith('Banner 1=')) && savedText(r) === '', `#5893 slot ${what}/rest: every other instance gets its saved text, and nothing stays saved (${again.wrong.join(', ')})`);
+  }
+
+  // #5893, the text half: closed after the set's write, then one body typed into. Mutation: `changed` never set →
+  // `#5893 text/kept`.
+  const typed = await run('nothing stops this run');
+  (typed.w.set().setSharedPluginData as (ns: string, k: string, v: string) => void)('prism3', 'slotTextCarry', JSON.stringify(typed.pre.sets[0].slotTextMigration));
+  const bodyKey = Object.keys(typed.placed[0]._vals).find((k) => k.split('#')[0] === '↳ body text')!;
+  for (const p of typed.placed) delete p._vals[bodyKey];
+  typed.placed[0]._vals[bodyKey] = 'Typed after the close';
+  const later = await rerun(typed);
+  ok(typed.bodyText(typed.placed[0]) === 'Typed after the close' && later.wrong.length === 1, `#5893 text/kept: the body typed since stays, and the rest get their saved text (${later.wrong.join(', ')})`);
+  ok((later.o?.carriedText?.left ?? []).length === 1 && later.o!.carriedText!.left[0].includes('"Edited 1"') && savedText(typed) === '', `#5893 text/named: the one left alone is named with its saved text, and nothing stays saved (${JSON.stringify(later.o?.carriedText?.left)})`);
 }
 
 // ---- kept: the size bound and a malformed entry (#3796 review B1, B2) -------------------------------------------------
@@ -1098,7 +1285,10 @@ section('dialog — the footer buttons move into the nested Button.Group slot, k
   const typed = dialogInstance('Delete address', () => [oldButton('a1', 'cancelInline', 'outline', 'Keep'), oldButton('a2', 'confirmInline', 'filled', 'Delete')], [{ id: 'a1', overriddenFields: ['componentProperties'] }, { id: 'a2', overriddenFields: ['componentProperties'] }]);
   dialogInstance('Untouched', () => [oldButton('b1', 'cancelInline', 'outline', 'Button'), oldButton('b2', 'confirmInline', 'filled', 'Button')], []);
   const swappedInst = dialogInstance('Swapped', () => [oldButton('c1', 'cancelInline', 'outline', 'Button'), oldButton('c2', 'confirmInline', 'filled', 'Remove')], [{ id: 'c1', overriddenFields: ['mainComponent'] }, { id: 'c2', overriddenFields: ['componentProperties'] }]);
-  const member = mk({ id: 'DM:1', name: 'placement=center, footer=inline, size=medium', type: 'COMPONENT', getInstancesAsync: async () => placed });
+  // The member's own slot, which holds the same defaults its instances show (#5893).
+  const memberSlot = mk({ name: 'items', type: 'SLOT', children: [newItem('cancel', 'label#7:7', 'Cancel'), newItem('save', 'label#1:1', 'Save')] });
+  const member = mk({ id: 'DM:1', name: 'placement=center, footer=inline, size=medium', type: 'COMPONENT', getInstancesAsync: async () => placed, children: [mk({ name: 'footer', type: 'FRAME', children: [memberSlot] })] });
+  for (const p of placed) p.getMainComponentAsync = async () => member;
   const set = mk({ id: 'DS', name: 'dialog', type: 'COMPONENT_SET', children: [member] });
   const { migration, live } = await captureSlotMigration(set, entry, 'panel', new Set(['panel', 'footer', 'actionsInline']));
   const byName = (n: string) => migration.instances.find((c) => c.name === n);
@@ -1115,6 +1305,22 @@ section('dialog — the footer buttons move into the nested Button.Group slot, k
   const labels = (inst: MigNode) => (((inst.children ?? [])[0]?.children ?? [])[0]?.children?.[0]?.children ?? []).map((x) => Object.values(x.componentProperties ?? {})[0]?.value);
   ok(out.misses.length === 0 && JSON.stringify(labels(typed)) === JSON.stringify(['Keep', 'Delete']) && JSON.stringify(labels(swappedInst)) === JSON.stringify(['Cancel', 'Remove']) && out.items === 3,
     `dialog/defaults kept: the slot's default buttons stay and take the changed labels by name, across label keys ("Keep", "Delete"; "Cancel" kept, "Remove") (${JSON.stringify({ misses: out.misses, typed: labels(typed), swapped: labels(swappedInst), items: out.items })})`);
+  // #5892, #5893 on the kept defaults: read back from a saved copy. "Delete address" was typed into since the close, and
+  // Figma refuses "Swapped". Mutations: `now` never set → `#5893 dialog/kept`; a refused value not `pending` → `#5892 dialog/saved`.
+  const buttons = (inst: MigNode): MigNode[] => [...((inst.children ?? [])[0]?.children ?? [])[0]?.children?.[0]?.children ?? []];
+  buttons(typed)[1].setProperties!({ 'label#1:1': 'Remove for good' });
+  buttons(swappedInst)[1].setProperties!({ 'label#1:1': 'Save' });
+  const realSet = buttons(swappedInst)[1].setProperties;
+  buttons(swappedInst)[1].setProperties = () => { throw new Error('the host refused'); };
+  const plansNow = figmaAnatomySet(defOf('dialog'), { swapTarget: SWAP_TARGET });
+  (set as Record<string, unknown>).getSharedPluginData = (_: string, k: string) => (k === 'slotCarry' ? JSON.stringify(migration) : '');
+  const back = (await slotMigrationFor({ def: 'dialog', plans: plansNow }, set))!;
+  const after = await fillSlots('dialog', entry, back.live, back.migration);
+  ok(JSON.stringify(labels(typed)) === JSON.stringify(['Keep', 'Remove for good']) && after.left.length === 1 && after.left[0].includes('"Keep"; "Delete"'),
+    `#5893 dialog/kept: a button label typed since stays, and the instance is named with its saved labels (${JSON.stringify(labels(typed))}; ${after.left.join(' | ')})`);
+  const swId = back.migration.instances.find((c) => c.name === 'Swapped')!.id;
+  ok(JSON.stringify(after.pending) === JSON.stringify([swId]) && after.refused.length === 1 && after.refused[0].includes('"Remove"'), `#5892 dialog/saved: the instance whose button Figma refused waits for the next run and is named (${JSON.stringify([after.pending, after.refused])})`);
+  buttons(swappedInst)[1].setProperties = realSet;
   // THE UPDATE FINDS THE OLD SHAPE in either footer layer: a set whose only member holds `footerStacked` still migrates.
   const stackedOnly = mk({ id: 'DS2', name: 'dialog', type: 'COMPONENT_SET', children: [mk({ id: 'DM:2', name: 'm', type: 'COMPONENT', getInstancesAsync: async () => [], children: [mk({ name: 'footerStacked', type: 'FRAME', children: [mk({ name: 'confirmStacked' }), mk({ name: 'cancelStacked' })] })] })] });
   const plans = figmaAnatomySet(defOf('dialog'), { swapTarget: SWAP_TARGET });
@@ -1152,7 +1358,7 @@ section('report — a placed instance\'s name, page and text stay out of Report 
   const cap = pre.sets[0].slotMigration!;
   const gone = { ...cap.instances[0], id: 'GONE:1', name: 'Unannounced' };
   (w.set().setSharedPluginData as (ns: string, k: string, v: string) => void)('prism3', 'slotCarry', JSON.stringify({ ...cap, instances: [...cap.instances, gone] }));
-  slotOf(hero)?.children.splice(0);
+  atDefaults(hero);
   const blind = { ...(w.host as object), getNodeByIdAsync: async () => null } as unknown as ApplyHost;
   const rows = applyVerdict(await applyUpdate(blind, w.api as any, [target], previewHashOf(await previewUpdate(blind, [target])))).lines;
   const textEntry = slotTextMigrationOf('banner', COMPONENT_RENAMES)!;

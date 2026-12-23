@@ -1004,6 +1004,8 @@ const NOTE_SWEEP: [string, Record<string, unknown>][] = [
   ['declared second tiers', { surfaces: { light: { secondary: 200 }, dark: { secondary: 700, floorStep: 850 } } }],
   ['brand inverse band', { brandColors: [{ name: 'navy', oklch: { l: 0.22, c: 0.06, h: 250 } }], surfaces: { light: { inverseBase: { palette: 'navy', step: 900 } } } }],
   ['links on neutral', { linkPalette: 'neutral' }],
+  // #5642: a custom mode is a brand, named apart from its mode where the name can't be a brand's, and dark with Dark off.
+  ['a custom mode named apart, and Dark off', { modes: ['light'], customModes: [{ name: 'a--b', base: 'light' }, { name: 'night', base: 'dark' }] }],
   // #3284: action named `primary` by the brand, and a pin on it, each with its own line.
   ['primary named, and pinned', { actionPalette: 'primary', actionAnchorStep: 300 }],
   ['link set apart from a rebased action', { brandColors: [{ name: 'accent', oklch: { l: 0.6, c: 0.1, h: 200 } }], roleColors: { action: 'accent' }, linkPalette: 'primary' }],
@@ -1037,7 +1039,9 @@ type Producer = { id: string; re: RegExp; kind: 'site' | 'fragment' | 'corpus' }
 const PRODUCERS: Producer[] = [
   { id: 'modes: opt-out', re: /^modes: .+ only — the brand turns off /, kind: 'site' },
   { id: 'modes: wireframe', re: /^modes: wireframe added — /, kind: 'site' },
-  { id: 'custom modes', re: /^custom modes: /, kind: 'site' },
+  { id: 'custom modes', re: /^custom modes: .+ — each keeps the copy /, kind: 'site' },
+  { id: 'custom modes: a brand named apart', re: /^custom modes: .+ is the brand .+ — another brand /, kind: 'site' },
+  { id: 'custom modes: no Dark in Figma', re: /^custom modes: .+ — started from dark, and this file has Dark off/, kind: 'site' },
   { id: 'overrides', re: /^overrides: color overrides in /, kind: 'site' },
   { id: 'modeAnchors', re: /^modeAnchors: /, kind: 'site' },
   { id: 'modeLevers', re: /^modeLevers: /, kind: 'site' },
@@ -1136,7 +1140,7 @@ const NOTES_UNREACHABLE = ['typography: empty display tier (the "below the usual
 // theme-brand.ts (`brandTheme`, in theme.ts until #3698 R5 split it per axis): 45 note pushes (#3052 added the grid-link notes' spread) + the one that copies vocabulary.ts's notes in. vocabulary.ts: 2.
 // #3284 added a pinned-action note (52). #4133 added the one that copies hex-anchors.ts's notes in (53), and hex-anchors.ts's own push.
 // #1729 added the palette swap's note (54). #3079 added the line height pin's note (55). #5224 added the moved weight's note (57).
-const NOTE_PUSH_SITES: Record<string, number> = { 'packages/engine/theme-brand.ts': 58, 'packages/engine/vocabulary.ts': 2, 'packages/engine/hex-anchors.ts': 1 };
+const NOTE_PUSH_SITES: Record<string, number> = { 'packages/engine/theme-brand.ts': 60, 'packages/engine/vocabulary.ts': 2, 'packages/engine/hex-anchors.ts': 1 };
 // The rules a NOTE must also pass, beyond §2 and `normative`. Each is a thing an engine note has carried.
 // `DM`: the first word of a face name, DM Sans, which the type summary note names (Prism3's heading face since #5384).
 const ALLCAPS_OK = new Set(['AA', 'AAA', 'WCAG', 'OKLCH', 'HC', 'DM']);

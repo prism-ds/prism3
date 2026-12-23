@@ -291,6 +291,12 @@ once its labels are drawn (`seatNewSet`), and Update moves a set that sits too c
 400-frame rule put it. Gated by `test-canvas-furniture.ts`, which draws every def and measures the 160 on every
 shared page.
 
+**Which components get a usage panel or a spec (#5410).** Docs keeps one choice for each: None, All components or Chosen
+components, by family lead (`src/output-choice.ts`, kept in the Docs record, `src/doc-settings.ts`). The panel, an agent's
+`docs-select` and every draw read it. A record from before the choice reads as Chosen with the specs the file holds, settled by
+the file's next in-place update or specs draw. A spec with no usage panel beside its set takes the panel's place (#5412); a draw the choice leaves out is
+refused (#5416). `test-docs-choices.ts` holds it.
+
 **The usage panel (#846 phase 2, wireframe approved 2026-10-19).** Beside every set the furniture labels, a build or an
 update draws the component's usage doc as a frame at least 560px wide, 40px right of the set and top-aligned with it
 (`src/doc-panel.ts`). Its sections are the engine's doc section model (`component-doc-sections.ts`), the one the
@@ -394,8 +400,7 @@ The CLIs and the runbook are in `tools/figma-mcp/`.
 ## Scope (the agent link — an agent drives the running plugin by command)
 
 "The plugin does the writing; the agent does the triggering and reading of the output." With the owner's
-**Agent link** switched on (the **Agent** switch on the top bar, beside Update file, #3113; it replaced the
-**Agent: Off** chip and its popover), an agent sends a command and reads back a structured result. One protocol, two
+**Agent link** switched on (the **Agent off** / **Agent on** toggle at the left rail's foot, #5866), an agent sends a command and reads back a structured result. One protocol, two
 transports: A, the file mailbox, and B, the local desktop bridge.
 
 - ✅ **One protocol** — `src/agent-protocol.ts`, context-neutral like `messages.ts` (compiles under both
@@ -403,7 +408,7 @@ transports: A, the file mailbox, and B, the local desktop bridge.
   `{v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, result|error, progress?}`, the
   commands (`AGENT_COMMANDS`: `status`, `apply-theme`, `build-components`, `file-setup`, `style-guide`, `prune`,
   `readback`, `update-components`, `capture-baseline`, `adopt-members`, `draw-specs`, the four read-only node
-  commands below, `activity`, `panels-clean`, `context` and `set-override`) and the validation both transports share. Unknown command, wrong version and malformed args are failed results,
+  commands below, `activity`, `panels-clean`, `docs-select`, `context` and `set-override`) and the validation both transports share. Unknown command, wrong version and malformed args are failed results,
   never silence.
 - ✅ **Color overrides** (#3394, Q3394.1–.7 A) — `set-override` (`src/set-override.ts` plans, `main.ts`'s `setOverride`
   writes) changes Theme color overrides: 1 to 32 changes, all or nothing, judged on the final state. A preview writes
@@ -416,7 +421,21 @@ transports: A, the file mailbox, and B, the local desktop bridge.
   post no verdict (their value is `result.data`) and write nothing: `test-agent-link.ts` and `test-agent-bridge.ts` run
   each over its transport against `NodeShim` (`file-shim.ts`), whose write log must stay empty, and compare the data
   with the literals in `agent-read-fixture.ts`. Walks are capped, and a layer that throws on read is listed
-  `unreadable` while its siblings are still read. The write commands (Phase 2b) are not here yet.
+  `unreadable` while its siblings are still read.
+- ✅ **`size-usage`** (#5556) — how many instances each size of each component has in the open file, and where
+  (`src/size-usage.ts`), so a brand can see which sizes are unused before `componentSizes` turns one off. It never lets a
+  size read as unused when a person uses it: slot content, a nested layer changed from its component's, a duplicate of a
+  Prism3 component and an edited panel all count as `placed`, and so does anything that can't be told apart. What it
+  couldn't read (a variant name with no size, a page, a variant's instances) marks each size it could touch `incomplete`,
+  which means "not known to be unused". One search per page, then each sized variant's own `getInstancesAsync`, a batch at
+  a time; only a panel that holds one is walked. Files that use the library can't be counted, and every answer says so.
+  Held by `test-agent-link.ts`'s `sizes/*` arms.
+- ✅ **Guarded layer writes** (#5316 and #5317, #3147 Phases 2b and 2c) — `set-properties`, `swap-instances` and
+  `restyle-text` (`src/agent-writes.ts`), and `rename-layers`, `set-layout`, `annotate` and `set-text`
+  (`src/agent-layer-writes.ts`). All write only through `src/agent-write-guard.ts`: a named version first, only the listed
+  layers, never a FINAL page, a locked layer or an `Original · …` copy, and no spec override on an instance. They share one
+  operation, Layer edits. The last four preview first, and a confirm must echo the preview's `previewHash`.
+  `test-agent-writes.ts` and `test-agent-layer-writes.ts` hold them.
 - ✅ **`activity`** (#3309) — History's runs this session (the Activity drawer's until #4992 S4), newest first, so an agent can read the result of a
   run the owner started from the panel: op, time, verdict, headline, lines, each set built with problems and its
   reasons, and the build stamp. Read from `src/activity-log.ts`, the main thread's memory of every verdict it posted to
@@ -469,7 +488,7 @@ transports: A, the file mailbox, and B, the local desktop bridge.
 - ⏭ **No `cleanup` command** — no panel action removes components, and the link routes only to those.
 
 The iframe entry is now `src/ui/entry.ts`: it imports the studio entry `apps/studio/src/entry.ts` (which mounts `apps/studio/src/main.ts`) whole and unchanged (one UI,
-no fork) and mounts the Agent switch into the top bar's `bar-agent` slot, Minimize into the rail's `rail-minimize` slot
+no fork) and mounts the Agent toggle into the rail's `rail-agent` slot, Minimize into its `rail-minimize` slot
 and the library home's Agent link switch into `home-agent`, which only the plugin's frame renders, so the web build
 carries none of it.
 

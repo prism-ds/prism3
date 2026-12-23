@@ -34,7 +34,7 @@
  * writes are surface writes, like the Page's and the band's, never `setRoleOverride`: `setSurfaceTier` (the
  * page's type) and `setInverseTier` (the band's type). Auto clears the input, pruning as an override clears.
  */
-import { brandTheme, type GradientInput, type ScrimStrength, type InteractiveGround, leverManifest, BUILTIN_MODES, resolveAllModes } from '@prism3/engine';
+import { brandTheme, type GradientInput, type ScrimStrength, type InteractiveGround, leverManifest, BUILTIN_MODES, resolveAllModes, shownColors, hex } from '@prism3/engine';
 import { brandState, getPath, inMode, setPath, theme } from './store';
 import { resolvedModes } from './verdict';
 import { STATUS_ROLES } from './palette-input';
@@ -42,15 +42,15 @@ import { floorResetText, groundStepsOf } from './floor-refusal';
 
 /** A resolved role, the slice the levers read. `alpha` is set on a translucent role (a wash: the scrim, the
  *  veils), whose `hex` is its opaque base, never the color anyone sees. */
-export type FillRole = { hex: string; path?: string; ratio?: number; min?: number; against?: string; alpha?: number; alsoAgainst?: { against: string; min: number } };
+export type FillRole = { hex: string; path?: string; ratio?: number; min?: number; against?: string; alpha?: number; tint?: { fill: string; opacity: number }; alsoAgainst?: { against: string; min: number } };
 /** The other grounds a fill row's role is also held to its own floor on (#5185): the engine's `alsoAgainst`
  *  (`border.tertiary` clears 3:1 on every page and surface tier, and names the one it measures lowest on), as hexes
  *  for the step picker's `also`. A second ground held to a different bar (`inverse.foreground.tertiary` against its
- *  ink at 4.5:1) is not the floor the picker draws, so it is left out. */
+ *  ink at 4.5:1) is not the floor the picker draws, so it is left out. A see-through ground (a quiet status
+ *  background in dark, #5792) gives every color it shows as. */
 export const alsoGroundsOf = (role: FillRole, roles: Readonly<Record<string, FillRole | undefined>>): string[] => {
   const a = role.alsoAgainst;
-  const hex = a && a.min === role.min ? roles[a.against]?.hex : undefined;
-  return hex ? [hex] : [];
+  return a && a.min === role.min ? shownColors(roles, a.against).map(hex) : [];
 };
 /** Every role in `mode`, resolved from the current theme (one `resolveAllModes` per theme, shared). */
 export const rolesIn = (mode: string): Record<string, FillRole | undefined> =>
@@ -87,11 +87,11 @@ export const surfaceSourceOf = (mode: string): { source: string; family: Surface
   if ((SURFACE_MODES as readonly string[]).includes(mode)) return { source: mode, family: mode as SurfaceMode, editable: true };
   const derived = BUILTIN_MODES.find((d) => d.name === mode)?.family;
   if (derived) return { source: derived === 'dark' ? 'dark' : 'light', family: derived === 'dark' ? 'dark' : 'light', editable: false };
-  // An added brand's high contrast (#4472) is in the theme, not the input: its controls show the surfaces of the brand's
+  // What the engine generates for an added brand (#4472) is in the theme, not the input: its controls show the surfaces of the brand's
   // own mode it measures against, or its family's defaults where the brand has none.
   const custom = brandState.customModes?.find((c) => c.name === mode);
   const generated = custom ? undefined : theme.customModes?.find((c) => c.name === mode);
-  if (generated) return { source: generated.surfaces ?? mode, family: generated.base === 'hc-dark' ? 'dark' : 'light', editable: false };
+  if (generated) return { source: generated.surfaces ?? mode, family: generated.base.endsWith('dark') ? 'dark' : 'light', editable: false };
   if (custom) return { source: mode, family: custom.base === 'dark' ? 'dark' : 'light', editable: true };
   return { source: 'light', family: 'light', editable: false };
 };
@@ -174,6 +174,13 @@ const resetStrandedFloor = (mode: string): void => {
   const key = (theme.palettes.find((p) => p.palette === g.palette)?.steps ?? []).find((s) => Number(s.key) === Number(step))?.key ?? String(step);
   setSurfaceFloor(mode, '');
   floorReset = { mode, brand: brandState, text: floorResetText(mode, g.palette, key) };
+};
+/** The mode the contrast floor's row reads for the previewed `mode`: the one its controls show, unless that mode is
+ *  measured on another step. High contrast dark is drawn from dark and keeps its own floor (#5792). */
+export const floorModeOf = (mode: string): string => {
+  const { source } = surfaceSourceOf(mode);
+  const at = (m: string): string | undefined => rolesIn(m)['foreground.brand']?.against;
+  return at(source) === at(mode) ? source : mode;
 };
 /** The contrast floor's Auto option, in `mode`: the floor the ENGINE derives with no `floorStep`, read off the
  *  resolved theme (`foreground.brand`'s `against`, the floor every floor-gated role is measured on). With nothing

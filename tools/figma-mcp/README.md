@@ -127,8 +127,8 @@ round: the **real plugin, open in the owner's Figma**, does the writing, and you
 the output. Every command runs through the same main-thread handler the panel's button reaches, and
 the result carries the verdict the panel would show plus the structured facts behind it.
 
-**Precondition — ask for it, never assume it.** The owner opens the file, runs the Prism3 plugin, and turns
-on the **Agent** switch on the top bar, just before **Update file** (or **Agent link** on the library home). The link is off at every
+**Precondition — ask for it, never assume it.** The owner opens the file, runs the Prism3 plugin, and presses
+**Agent off** at the foot of the left rail, so it reads **Agent on** (or turns on **Agent link** on the library home). The link is off at every
 launch. While it is off the plugin ignores the mailbox entirely, and a command you queued before it was
 switched on is answered `stale` rather than run. The same scratch-file rule as above applies: the
 commands write to that file.
@@ -150,11 +150,17 @@ npx tsx tools/figma-mcp/agent-link.ts send inspect '{"ids":["12:34"],"depth":1}'
 npx tsx tools/figma-mcp/agent-link.ts send component-keys '{"sets":true}'               # read-only: keys, in the master
 npx tsx tools/figma-mcp/agent-link.ts send audit-frames '{"ids":["12:34"],"legacy":{"components":["Old Button"]}}'
 npx tsx tools/figma-mcp/agent-link.ts send snapshot '{"id":"12:34","scale":1}'          # read-only: a local PNG
+npx tsx tools/figma-mcp/agent-link.ts send size-usage '{"defs":["button"]}'             # read-only: uses per size
 npx tsx tools/figma-mcp/agent-link.ts send activity '{"limit":5}'                       # read-only: the Activity drawer's runs
 npx tsx tools/figma-mcp/agent-link.ts send context                                      # read-only: what the open file is
 npx tsx tools/figma-mcp/agent-link.ts send set-properties '{"version":"Before rebind","edits":[{"id":"12:34","props":{"Size":"lg"}}]}'
 npx tsx tools/figma-mcp/agent-link.ts send swap-instances '{"version":"Before swap","swaps":[{"id":"12:34","to":{"key":"<component key>"}}]}'
 npx tsx tools/figma-mcp/agent-link.ts send restyle-text '{"version":"Before restyle","mode":"match-style","ids":["12:40","12:41"]}'
+npx tsx tools/figma-mcp/agent-link.ts send rename-layers '{"version":"Before renames","rule":"component-name","ids":["12:34"]}'   # a preview
+npx tsx tools/figma-mcp/agent-link.ts send rename-layers '{"version":"Before renames","rule":"component-name","ids":["12:34"],"confirm":true,"previewHash":"<from the preview>"}'
+npx tsx tools/figma-mcp/agent-link.ts send set-layout '{"version":"Before spacing","edits":[{"id":"12:50","itemSpacing":"space/16","padding":{"top":"space/24"},"sizing":{"h":"FILL"}}]}'
+npx tsx tools/figma-mcp/agent-link.ts send annotate '{"version":"Before notes","add":[{"id":"12:50","label":"Gap: no divider component"}]}'
+npx tsx tools/figma-mcp/agent-link.ts send set-text '{"version":"Before copy","edits":[{"id":"12:40","characters":"Pay now"}]}'
 npx tsx tools/figma-mcp/agent-link.ts read <id>                          # the result, or where the command is
 npx tsx tools/figma-mcp/agent-link.ts read <id> --path result.data.apply.misses
 npx tsx tools/figma-mcp/agent-link.ts done <id>                          # after --path reads: the plugin may clear it
@@ -213,6 +219,12 @@ Rules:
   verdict: `result.verdict` is `null` and the facts are in `result.data`. A layer that cannot be read is listed in
   `unreadable`, and a capped walk says `truncated: true`. `snapshot`'s PNG is this session's render (`local: true`),
   not the server's: confirm slot and swap work with a server read-back. A snapshot of a big frame is chunked.
+- **`size-usage` writes nothing either** (#5556). For each component with sizes it counts the instances of each size in
+  the open file: `placed` by a person (with where; slot content and a changed nested layer included), `inPrism3` (in
+  components Prism3 built and the panels it drew) and `inInstances` (layers that show what their instance's own component
+  holds). `defs` limits it to those component ids; left out, it reads every one and lists in `missing` those not found
+  under their names. A size marked `incomplete` is not known to be unused, whatever its counts: the component's
+  `incomplete` says why. Files that use the library are never counted.
 - **`activity` writes nothing either** (#3309). It returns the Activity drawer's runs this session, newest first, the
   panel's own runs included: read it to diagnose a run the owner started, such as "built with problems", instead of
   asking for the drawer's text. `result.data.runs[].problems` lists each set that was not clean and why.
@@ -247,6 +259,22 @@ Rules:
   the instance's main component. Characters and fills are kept. A layer with no match, more than one, or mixed fonts is
   left as it is and listed in `result.data.unmatched` with its `reason`; `already` lists layers that had the style.
   `version`, the protected layers, `protect`, `busy` and Layer edits work as for `set-properties`.
+- **`rename-layers`, `set-layout`, `annotate` and `set-text` preview first, then write through the same guard** (#5317).
+  Send one without `confirm`: it writes nothing and saves no version, and `result.data` holds `planned` (each value before
+  and after), `refused`, `already` and a `previewHash`. Check `planned`, then send the same args with `"confirm": true` and
+  that `previewHash`. If the edits differ, or a listed layer changed since, it is refused `bad-args` and writes nothing:
+  preview again. `version`, the protected layers, `protect`, `busy` and Layer edits work as for `set-properties`; a
+  preview is also answered `busy` while another write runs. Read `changed` for what was written.
+  - `rename-layers` takes `renames` (`[{ id, name }]`), or `ids` with `"rule": "component-name"`, which puts each instance
+    back to its component's name. It never renames a page.
+  - `set-layout` binds `itemSpacing` and each side of `padding` to a number variable by its exact name in this file, and
+    sets `sizing` (`h`, `v`: `FILL`, `HUG` or `FIXED`). A raw number is refused, and so is an instance or anything inside
+    one: put the spacing on the layout around it. A variable that is only in a library is not found by name.
+  - `annotate` takes `add`, `update` and `remove`. An `index` is the annotation's place on its layer, from 0;
+    `result.data.annotations` lists each layer's annotations, so a preview shows which index is which. Every annotation you
+    don't list is kept.
+  - `set-text` sets text outside instances and keeps its style. For text inside an instance use `set-properties`. A layer
+    that mixes text styles is refused, and so is one whose font can't be loaded.
 - **No `cleanup` command exists**, because no panel action removes components. Use §4's scripts.
 - **Read each result once, whole, or finish with `done`.** A result is cleared about a second after a full read
   (#4747). One you never read stays until 20 newer results push it out, so read each before sending 20 more commands.

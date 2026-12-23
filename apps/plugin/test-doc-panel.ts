@@ -2571,7 +2571,7 @@ section('theme font/… — Update redraws a panel nobody touched in place after
       const { api, sets } = await buildAll(p, ['button']);
       const set = sets[0];
       // The components the plan nests or swaps to, which the shim holds off the page: here on the page, where the update finds them.
-      for (const [k, name] of [SWAP_TARGET, 'focus-ring', 'icon/check', 'icon/close', 'spinner/small', 'spinner/2x-small', 'spinner/medium'].entries()) p.appendChild!(mk('COMPONENT', name, [], { x: -4000, y: k * 40, _w: 24, _h: 24 }));
+      for (const [k, name] of [SWAP_TARGET, 'focus-ring', 'icon/check', 'icon/close', 'spinner/2x-small', 'spinner/x-small', 'spinner/small'].entries()) p.appendChild!(mk('COMPONENT', name, [], { x: -4000, y: k * 40, _w: 24, _h: 24 }));
       for (const m of set.children) members.set(String(m.id), m);
       const panels = host([p]);
       // The file's styles, the brand's inline code style among them (#3552), so the Do item's code span is drawn in it.
@@ -3447,6 +3447,10 @@ section('specs/plan — the spec panel\'s content, from the spec model');
     && tagDis.some((x) => x.part === 'Container' && x.role === 'stroke' && x.variable === 'color/disabled/border')
     && !tagRow('hover')?.bindings.some((x) => x.dropped) && !tagRow('rest')?.bindings.some((x) => x.dropped),
     `specs/plan colors delta: a binding a state drops is a row reading "none" — Tag selected, disabled (${tagDis.map((x) => `${x.part} ${x.role} · ${x.variable}`).join('; ')})`);
+  // #4081 (owner decision A, 2026-12-22): Accordion's panel is on every member and hidden while collapsed, and the line says both.
+  const acc = planSpecPanel(def('accordion')).defs[0].sections.find((x) => x.id === 'anatomy')!.blocks.flatMap((b) => (b.type === 'Field' && b.text.includes('hidden') ? [b.text] : []));
+  ok(JSON.stringify(acc) === JSON.stringify(['content · slot · every member, hidden at expansion collapsed', 'content / placeholder · text · every member, hidden at expansion collapsed']),
+    `specs/plan hidden: Accordion's panel and its text read "every member, hidden at expansion collapsed" (${acc.join('; ') || 'no line says hidden'})`);
   const tf = planSpecPanel(def('text-field')).defs[0];
   const tfReds = tf.sections.find((x) => x.id === 'spacing')!.blocks.flatMap((b) => (b.type === 'Redline' ? [b] : []));
   const ctl = tfReds.find((r) => r.where.size === 'medium')?.marks ?? [];
@@ -3498,6 +3502,8 @@ section('specs/min height — every def that binds a minimum height shows it, la
   // specimen (`row`). `—` is a set with no size axis.
   const HEIGHTS = { small: 'size/sm/height', medium: 'size/md/height', large: 'size/lg/height' };
   const SHARED = { small: 'size/md/min-height', medium: 'size/md/min-height', large: 'size/lg/height' };
+  // #4017: a small field is the small Button's height.
+  const FIELDS = { ...SHARED, small: 'size/sm/height' };
   const CELL = { small: 'type/body/xs/line-box', medium: 'type/body/sm/line-box', large: 'type/body/md/line-box' };
   const marks = (part: string, by: Record<string, string>) => Object.entries(by).map(([size, v]) => `${size} mark ${part}: min height ${v}`);
   const rows = (part: string, by: Record<string, string>) => Object.entries(by).map(([size, v]) => `${size} row ${part}: min height ${v}`);
@@ -3506,9 +3512,9 @@ section('specs/min height — every def that binds a minimum height shows it, la
     'tab-item': marks('root', HEIGHTS), 'segmented-control-segment': marks('root', HEIGHTS),
     'checkbox-row': [...marks('root', HEIGHTS), ...rows('Control cell', CELL)], 'radio-row': [...marks('root', HEIGHTS), ...rows('Control cell', CELL)],
     'switch-row': marks('root', { small: HEIGHTS.small, medium: HEIGHTS.medium }),
-    'text-field': marks('control', SHARED), 'password-field': marks('control', SHARED), 'search-field': marks('control', SHARED), 'card-number-field': marks('control', SHARED),
+    'text-field': marks('control', FIELDS), 'password-field': marks('control', FIELDS), 'search-field': marks('control', FIELDS), 'card-number-field': marks('control', FIELDS),
     counter: marks('control', HEIGHTS),
-    select: marks('control', SHARED), accordion: marks('header', SHARED),
+    select: marks('control', FIELDS), accordion: marks('header', SHARED),
     toast: [...marks('root', { '—': 'size/md/height' }), ...rows('Glyph cell', { '—': 'type/body/sm/line-box' })],
     'nav-item': marks('root', { '—': 'size/md/min-height' }),
     'pagination-item': marks('root', HEIGHTS),
@@ -3642,7 +3648,7 @@ const specPage = async (name: string) => {
   const { p, set, api, usage } = await specPage('↳ Specs blocked');
   p.appendChild!(mk('FRAME', 'Notes', [], { x: Number(usage.x) + Number(usage.width) + 200, y: Number(usage.y) + 60, _w: 200, _h: 80 }));
   const r = await drawSpecPanel(api, set, def('button'));
-  ok(!r.drawn && specPanelsOn(p).length === 0 && specItems(r)[0] === 'No spec panel for button: "Notes" sits where the panel goes, right of the usage panel. Move it, then draw specs again',
+  ok(!r.drawn && specPanelsOn(p).length === 0 && specItems(r)[0] === 'No spec panel for button: "Notes" sits where the panel goes. Move it, then draw specs again',
     `specs/blocked: a layer where the panel goes keeps it from being drawn ("${specItems(r)[0]}")`);
 }
 {
@@ -3667,6 +3673,24 @@ const specPage = async (name: string) => {
   p.appendChild!(mk('FRAME', 'Notes', [], { x: Number(old.x) + 100, y: Number(old.y) + 200, _w: 100, _h: 40 }));
   const r = await drawSpecPanel(api, set, def('button'));
   ok(!r.drawn && r.replaced === 0 && !old.removed && specPanelsOn(p).length === 1, `specs/blocked keeps: a refused redraw keeps the earlier panel (${r.replaced} replaced, ${specPanelsOn(p).length} on the page)`);
+}
+{
+  // #5821: refused at its last redline, with every label already made: each layer the draw made is gone, and the earlier spec
+  // stays. (mutations: `drawSpecPanel`'s catch removing nothing, or `createText` not listed → this)
+  const { p, set, api } = await specPage('↳ Specs refused');
+  await drawSpecPanel(api, set, def('button'));
+  const old = specPanelsOn(p)[0], before = p.children.length, made: N[] = [], raw = api as unknown as Record<'createFrame' | 'createText', () => N>;
+  let frames = 0;
+  const counting = (stop: number): SpecApi => ({ ...api, createFrame: () => { if (++frames === stop) throw new Error('in createFrame: refused'); const n = raw.createFrame(); made.push(n); return n; }, createText: () => { const n = raw.createText(); made.push(n); return n; } }) as unknown as SpecApi;
+  await drawSpecPanel(counting(0), set, def('button'));
+  const all = frames, now = specPanelsOn(p)[0];
+  frames = 0; made.length = 0;
+  let said = '';
+  try { await drawSpecPanel(counting(all), set, def('button')); } catch (e) { said = (e as Error).message; }
+  const texts = made.filter((n) => n.type === 'TEXT').length, left = made.filter((n) => !n.removed && !!n.parent);
+  const loose = made.filter((n) => !n.removed && !n.parent);
+  ok(old.removed === true && said === 'in createFrame: refused' && texts > 0 && !left.length && !loose.length && specPanelsOn(p).length === 1 && specPanelsOn(p)[0] === now && p.children.length === before,
+    `specs/refused: at frame ${all}, its last, none of the ${made.length} layers it made is left, ${texts} of them text, and the earlier spec stays (${left.length} under a layer, ${loose.length} on their own)`);
 }
 {
   // An edited usage panel set aside by a redraw goes below the fresh one in the usage panel's column, never onto the

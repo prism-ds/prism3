@@ -47,9 +47,9 @@ export type ButtonLayoutCopy = { row: (size: string, height: number, minWidth: n
 
 /** The three sizes the specimen draws: the size step, the icon size and the label variant each binds. */
 export const BUTTON_SIZES: { size: string; step: string; icon: string; label: string }[] = [
-  { size: 'Small', step: 'sm', icon: 'xs', label: 'sm' },
-  { size: 'Medium', step: 'md', icon: 'sm', label: 'md' },
-  { size: 'Large', step: 'lg', icon: 'md', label: 'lg' },
+  { size: 'Small', step: 'sm', icon: '2xs', label: 'sm' },
+  { size: 'Medium', step: 'md', icon: 'xs', label: 'md' },
+  { size: 'Large', step: 'lg', icon: 'sm', label: 'lg' },
 ];
 
 export const buttonLayoutSection = (layout: ButtonLayoutView, theme: Theme, c: SgCtx, o: { shape: ControlShape; modes: readonly string[]; copy: ButtonLayoutCopy }): HTMLElement => {

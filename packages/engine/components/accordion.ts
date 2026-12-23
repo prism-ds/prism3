@@ -120,7 +120,9 @@ export const accordion: ComponentDef = {
     'size.medium.panel-type': 'type.body.md.default',
     'size.medium.panel-pad-top': 'space.0',
     'size.medium.panel-pad-end': 'space.200',
-    'size.medium.title-offset': 'space.025',
+    // None at medium and large since #4017: 2px put the title's first line 1.05 and 2.35px below the 18 and 20px glyph's
+    // center, past the 1px the header allows. With none it is 0.95px above and 0.35px below.
+    'size.medium.title-offset': 'space.0',
     'size.large.min-height': 'size.lg.height',
     // Q338 A (#2726): 20 at large, not the fields' 24, so the inline padding steps 12/16/20. The panel's inline inset is this key too.
     'size.large.pad-x': 'space.250',
@@ -130,7 +132,7 @@ export const accordion: ComponentDef = {
     'size.large.panel-type': 'type.body.lg.default',
     'size.large.panel-pad-top': 'space.0',
     'size.large.panel-pad-end': 'space.300',
-    'size.large.title-offset': 'space.025',
+    'size.large.title-offset': 'space.0',
   },
 
   anatomy: {
@@ -162,7 +164,7 @@ export const accordion: ComponentDef = {
         kind: 'box',
         role: 'presentation',
         // The glyph and the title, top-aligned INSIDE the row (owner Q262 A, kept by Q276 A): the glyph sits beside
-        // the title's FIRST line, so a wrapped title keeps it there (#1009), and the title's 2px offset (`titleBox`)
+        // the title's FIRST line, so a wrapped title keeps it there (#1009), and the title's offset (`titleBox`)
         // centers line one on the glyph. Named for the title-row building block (#2456, Q267 A), which can take this
         // part's place as a nested instance.
         layout: { direction: 'row', align: 'start', justify: 'start', sizing: { x: 'fill', y: 'hug' } },
@@ -190,14 +192,14 @@ export const accordion: ComponentDef = {
       titleBox: {
         kind: 'box',
         role: 'presentation',
-        // Prism2's text column, and its 2px icon offset mirrored onto the title (Q262): every brand's title line
-        // (label type at the snug line height) is SHORTER than the glyph, so the title is padded down 2px (space.025)
-        // to center its first line on the glyph, within 1px at every size.
+        // Prism2's text column, and its 2px icon offset mirrored onto the title (Q262): at small
+        // the title is padded down 2px (space.025) to center its first line on the glyph, within 1px. At medium and large
+        // the line already centers within 1px of the 18 and 20px glyph (#4017), so it takes no offset.
         layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'hug', y: 'hug' } },
         grow: true,
         paddingTop: 'size.{size}.title-offset',
         children: ['label'],
-        note: 'The title\'s column. It fills the row, and sits 2px lower than the glyph so the first line centers on it.',
+        note: 'The title\'s column. It fills the row. At small it sits 2px lower than the glyph, so the first line centers on it; at medium and large it needs no offset.',
       },
       label: {
         kind: 'text',

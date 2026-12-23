@@ -5200,8 +5200,8 @@
               "against": "self",
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.neutral.950}",
-                  "aliasOf": "rsds.core.palette.neutral.950",
+                  "$value": "{rsds.core.palette.neutral.900}",
+                  "aliasOf": "rsds.core.palette.neutral.900",
                   "contrast": 1,
                   "against": "self"
                 },
@@ -5242,8 +5242,8 @@
               "against": "self",
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.neutral.900}",
-                  "aliasOf": "rsds.core.palette.neutral.900",
+                  "$value": "{rsds.core.palette.neutral.850}",
+                  "aliasOf": "rsds.core.palette.neutral.850",
                   "contrast": 1,
                   "against": "self"
                 },
@@ -5284,8 +5284,8 @@
               "against": "self",
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.neutral.850}",
-                  "aliasOf": "rsds.core.palette.neutral.850",
+                  "$value": "{rsds.core.palette.neutral.800}",
+                  "aliasOf": "rsds.core.palette.neutral.800",
                   "contrast": 1,
                   "against": "self"
                 },
@@ -5328,8 +5328,8 @@
               "against": "self",
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.neutral.900}",
-                  "aliasOf": "rsds.core.palette.neutral.900",
+                  "$value": "{rsds.core.palette.neutral.850}",
+                  "aliasOf": "rsds.core.palette.neutral.850",
                   "contrast": 1,
                   "against": "self"
                 },
@@ -5370,8 +5370,8 @@
               "against": "self",
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.neutral.850}",
-                  "aliasOf": "rsds.core.palette.neutral.850",
+                  "$value": "{rsds.core.palette.neutral.800}",
+                  "aliasOf": "rsds.core.palette.neutral.800",
                   "contrast": 1,
                   "against": "self"
                 },
@@ -5412,8 +5412,8 @@
               "against": "self",
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.neutral.800}",
-                  "aliasOf": "rsds.core.palette.neutral.800",
+                  "$value": "{rsds.core.palette.neutral.750}",
+                  "aliasOf": "rsds.core.palette.neutral.750",
                   "contrast": 1,
                   "against": "self"
                 },
@@ -5454,8 +5454,8 @@
               "against": "self",
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.neutral.900}",
-                  "aliasOf": "rsds.core.palette.neutral.900",
+                  "$value": "{rsds.core.palette.neutral.850}",
+                  "aliasOf": "rsds.core.palette.neutral.850",
                   "contrast": 1,
                   "against": "self"
                 },
@@ -5497,10 +5497,10 @@
               "min": 3,
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.primary.500}",
-                  "aliasOf": "rsds.core.palette.primary.500",
-                  "contrast": 3.04,
-                  "against": "neutral.900",
+                  "$value": "{rsds.core.palette.primary.450}",
+                  "aliasOf": "rsds.core.palette.primary.450",
+                  "contrast": 3.32,
+                  "against": "neutral.850",
                   "min": 3
                 },
                 "hc-light": {
@@ -5547,8 +5547,8 @@
                 "dark": {
                   "$value": "{rsds.core.palette.success.500}",
                   "aliasOf": "rsds.core.palette.success.500",
-                  "contrast": 3.93,
-                  "against": "neutral.900",
+                  "contrast": 3.5,
+                  "against": "neutral.850",
                   "min": 3
                 },
                 "hc-light": {
@@ -5595,8 +5595,8 @@
                 "dark": {
                   "$value": "{rsds.core.palette.warning.500}",
                   "aliasOf": "rsds.core.palette.warning.500",
-                  "contrast": 3.89,
-                  "against": "neutral.900",
+                  "contrast": 3.47,
+                  "against": "neutral.850",
                   "min": 3
                 },
                 "hc-light": {
@@ -5643,8 +5643,8 @@
                 "dark": {
                   "$value": "{rsds.core.palette.danger.500}",
                   "aliasOf": "rsds.core.palette.danger.500",
-                  "contrast": 3.89,
-                  "against": "neutral.900",
+                  "contrast": 3.47,
+                  "against": "neutral.850",
                   "min": 3
                 },
                 "hc-light": {
@@ -5691,8 +5691,8 @@
                 "dark": {
                   "$value": "{rsds.core.palette.info.500}",
                   "aliasOf": "rsds.core.palette.info.500",
-                  "contrast": 3.92,
-                  "against": "neutral.900",
+                  "contrast": 3.49,
+                  "against": "neutral.850",
                   "min": 3
                 },
                 "hc-light": {
@@ -5736,10 +5736,14 @@
               "against": "self",
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.primary.900}",
-                  "aliasOf": "rsds.core.palette.primary.900",
+                  "$value": "#ce3d4433",
+                  "tint": {
+                    "color": "{rsds.color.foreground.brand}",
+                    "opacity": "{rsds.opacity.20}"
+                  },
                   "contrast": 1,
-                  "against": "self"
+                  "against": "self",
+                  "description": "Subtle brand tint surface — the solid brand fill at `opacity.20`, see-through, for banners, badges and selected rows"
                 },
                 "hc-light": {
                   "$value": "{rsds.core.palette.primary.025}",
@@ -5778,10 +5782,14 @@
               "against": "self",
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.success.900}",
-                  "aliasOf": "rsds.core.palette.success.900",
+                  "$value": "#49834433",
+                  "tint": {
+                    "color": "{rsds.color.foreground.success}",
+                    "opacity": "{rsds.opacity.20}"
+                  },
                   "contrast": 1,
-                  "against": "self"
+                  "against": "self",
+                  "description": "Subtle success tint surface — the solid success fill at `opacity.20`, see-through, for banners, badges and selected rows"
                 },
                 "hc-light": {
                   "$value": "{rsds.core.palette.success.025}",
@@ -5820,10 +5828,14 @@
               "against": "self",
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.warning.900}",
-                  "aliasOf": "rsds.core.palette.warning.900",
+                  "$value": "#b75c2333",
+                  "tint": {
+                    "color": "{rsds.color.foreground.warning}",
+                    "opacity": "{rsds.opacity.20}"
+                  },
                   "contrast": 1,
-                  "against": "self"
+                  "against": "self",
+                  "description": "Subtle warning tint surface — the solid warning fill at `opacity.20`, see-through, for banners, badges and selected rows"
                 },
                 "hc-light": {
                   "$value": "{rsds.core.palette.warning.025}",
@@ -5862,10 +5874,14 @@
               "against": "self",
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.danger.900}",
-                  "aliasOf": "rsds.core.palette.danger.900",
+                  "$value": "#ca494d33",
+                  "tint": {
+                    "color": "{rsds.color.foreground.danger}",
+                    "opacity": "{rsds.opacity.20}"
+                  },
                   "contrast": 1,
-                  "against": "self"
+                  "against": "self",
+                  "description": "Subtle danger tint surface — the solid danger fill at `opacity.20`, see-through, for banners, badges and selected rows"
                 },
                 "hc-light": {
                   "$value": "{rsds.core.palette.danger.025}",
@@ -5904,10 +5920,14 @@
               "against": "self",
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.info.900}",
-                  "aliasOf": "rsds.core.palette.info.900",
+                  "$value": "#317bb233",
+                  "tint": {
+                    "color": "{rsds.color.foreground.info}",
+                    "opacity": "{rsds.opacity.20}"
+                  },
                   "contrast": 1,
-                  "against": "self"
+                  "against": "self",
+                  "description": "Subtle info tint surface — the solid info fill at `opacity.20`, see-through, for banners, badges and selected rows"
                 },
                 "hc-light": {
                   "$value": "{rsds.core.palette.info.025}",
@@ -5949,9 +5969,9 @@
               "min": 7,
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.neutral.025}",
-                  "aliasOf": "rsds.core.palette.neutral.025",
-                  "contrast": 18.13,
+                  "$value": "{rsds.core.palette.neutral.050}",
+                  "aliasOf": "rsds.core.palette.neutral.050",
+                  "contrast": 14.75,
                   "against": "background.primary",
                   "min": 7
                 },
@@ -5995,10 +6015,10 @@
               "min": 4.5,
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.neutral.450}",
-                  "aliasOf": "rsds.core.palette.neutral.450",
-                  "contrast": 4.63,
-                  "against": "neutral.900",
+                  "$value": "{rsds.core.palette.neutral.300}",
+                  "aliasOf": "rsds.core.palette.neutral.300",
+                  "contrast": 6.61,
+                  "against": "neutral.850",
                   "min": 4.5
                 },
                 "hc-light": {
@@ -6043,10 +6063,10 @@
               "min": 3,
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.neutral.550}",
-                  "aliasOf": "rsds.core.palette.neutral.550",
-                  "contrast": 3.24,
-                  "against": "neutral.900",
+                  "$value": "{rsds.core.palette.neutral.500}",
+                  "aliasOf": "rsds.core.palette.neutral.500",
+                  "contrast": 3.45,
+                  "against": "neutral.850",
                   "min": 3
                 },
                 "hc-light": {
@@ -6091,10 +6111,10 @@
               "min": 4.5,
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.primary.400}",
-                  "aliasOf": "rsds.core.palette.primary.400",
-                  "contrast": 4.55,
-                  "against": "neutral.900",
+                  "$value": "{rsds.core.palette.primary.250}",
+                  "aliasOf": "rsds.core.palette.primary.250",
+                  "contrast": 6.98,
+                  "against": "neutral.850",
                   "min": 4.5
                 },
                 "hc-light": {
@@ -6139,10 +6159,10 @@
               "min": 4.5,
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.success.450}",
-                  "aliasOf": "rsds.core.palette.success.450",
-                  "contrast": 4.66,
-                  "against": "neutral.900",
+                  "$value": "{rsds.core.palette.success.300}",
+                  "aliasOf": "rsds.core.palette.success.300",
+                  "contrast": 6.8,
+                  "against": "neutral.850",
                   "min": 4.5
                 },
                 "hc-light": {
@@ -6187,10 +6207,10 @@
               "min": 4.5,
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.warning.450}",
-                  "aliasOf": "rsds.core.palette.warning.450",
-                  "contrast": 4.57,
-                  "against": "neutral.900",
+                  "$value": "{rsds.core.palette.warning.300}",
+                  "aliasOf": "rsds.core.palette.warning.300",
+                  "contrast": 6.49,
+                  "against": "neutral.850",
                   "min": 4.5
                 },
                 "hc-light": {
@@ -6235,10 +6255,10 @@
               "min": 4.5,
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.danger.450}",
-                  "aliasOf": "rsds.core.palette.danger.450",
-                  "contrast": 4.56,
-                  "against": "neutral.900",
+                  "$value": "{rsds.core.palette.danger.300}",
+                  "aliasOf": "rsds.core.palette.danger.300",
+                  "contrast": 6.61,
+                  "against": "neutral.850",
                   "min": 4.5
                 },
                 "hc-light": {
@@ -6283,10 +6303,10 @@
               "min": 4.5,
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.info.450}",
-                  "aliasOf": "rsds.core.palette.info.450",
-                  "contrast": 4.63,
-                  "against": "neutral.900",
+                  "$value": "{rsds.core.palette.info.300}",
+                  "aliasOf": "rsds.core.palette.info.300",
+                  "contrast": 6.68,
+                  "against": "neutral.850",
                   "min": 4.5
                 },
                 "hc-light": {
@@ -6331,9 +6351,9 @@
               "min": 4.5,
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.neutral.025}",
-                  "aliasOf": "rsds.core.palette.neutral.025",
-                  "contrast": 5.49,
+                  "$value": "{rsds.core.palette.white}",
+                  "aliasOf": "rsds.core.palette.white",
+                  "contrast": 4.79,
                   "against": "foreground.brand",
                   "min": 4.5
                 },
@@ -6562,10 +6582,10 @@
                 "min": 4.5,
                 "modes": {
                   "dark": {
-                    "$value": "{rsds.core.palette.primary.400}",
-                    "aliasOf": "rsds.core.palette.primary.400",
-                    "contrast": 4.55,
-                    "against": "neutral.900",
+                    "$value": "{rsds.core.palette.primary.300}",
+                    "aliasOf": "rsds.core.palette.primary.300",
+                    "contrast": 5.86,
+                    "against": "neutral.850",
                     "min": 4.5
                   },
                   "hc-light": {
@@ -6610,10 +6630,10 @@
                 "min": 4.5,
                 "modes": {
                   "dark": {
-                    "$value": "{rsds.core.palette.primary.300}",
-                    "aliasOf": "rsds.core.palette.primary.300",
-                    "contrast": 6.58,
-                    "against": "neutral.900",
+                    "$value": "{rsds.core.palette.primary.200}",
+                    "aliasOf": "rsds.core.palette.primary.200",
+                    "contrast": 8.25,
+                    "against": "neutral.850",
                     "min": 4.5
                   },
                   "hc-light": {
@@ -6658,10 +6678,10 @@
                 "min": 4.5,
                 "modes": {
                   "dark": {
-                    "$value": "{rsds.core.palette.primary.100}",
-                    "aliasOf": "rsds.core.palette.primary.100",
-                    "contrast": 12.56,
-                    "against": "neutral.900",
+                    "$value": "{rsds.core.palette.primary.025}",
+                    "aliasOf": "rsds.core.palette.primary.025",
+                    "contrast": 14.78,
+                    "against": "neutral.850",
                     "min": 4.5
                   },
                   "hc-light": {
@@ -6706,10 +6726,10 @@
                 "min": 4.5,
                 "modes": {
                   "dark": {
-                    "$value": "{rsds.core.palette.primary.400}",
-                    "aliasOf": "rsds.core.palette.primary.400",
-                    "contrast": 4.55,
-                    "against": "neutral.900",
+                    "$value": "{rsds.core.palette.primary.300}",
+                    "aliasOf": "rsds.core.palette.primary.300",
+                    "contrast": 5.86,
+                    "against": "neutral.850",
                     "min": 4.5
                   },
                   "hc-light": {
@@ -6754,10 +6774,10 @@
                 "min": 4.5,
                 "modes": {
                   "dark": {
-                    "$value": "{rsds.core.palette.primary.200}",
-                    "aliasOf": "rsds.core.palette.primary.200",
-                    "contrast": 9.26,
-                    "against": "neutral.900",
+                    "$value": "{rsds.core.palette.primary.100}",
+                    "aliasOf": "rsds.core.palette.primary.100",
+                    "contrast": 11.18,
+                    "against": "neutral.850",
                     "min": 4.5
                   },
                   "hc-light": {
@@ -6804,9 +6824,9 @@
               "against": "background.primary",
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.neutral.750}",
-                  "aliasOf": "rsds.core.palette.neutral.750",
-                  "contrast": 1.65,
+                  "$value": "{rsds.core.palette.neutral.700}",
+                  "aliasOf": "rsds.core.palette.neutral.700",
+                  "contrast": 1.8,
                   "against": "background.primary",
                   "description": "Default border — decorative, ~1.8:1"
                 },
@@ -6851,7 +6871,7 @@
                 "dark": {
                   "$value": "{rsds.core.palette.neutral.650}",
                   "aliasOf": "rsds.core.palette.neutral.650",
-                  "contrast": 2.39,
+                  "contrast": 2.2,
                   "against": "background.primary",
                   "description": "Stronger border / divider — decorative, ~2.4:1"
                 },
@@ -6895,9 +6915,9 @@
               "min": 3,
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.neutral.500}",
-                  "aliasOf": "rsds.core.palette.neutral.500",
-                  "contrast": 4.21,
+                  "$value": "{rsds.core.palette.neutral.450}",
+                  "aliasOf": "rsds.core.palette.neutral.450",
+                  "contrast": 4.63,
                   "against": "background.primary",
                   "min": 3
                 },
@@ -6945,7 +6965,7 @@
                 "dark": {
                   "$value": "{rsds.core.palette.primary.500}",
                   "aliasOf": "rsds.core.palette.primary.500",
-                  "contrast": 3.3,
+                  "contrast": 3.04,
                   "against": "background.primary",
                   "min": 3
                 },
@@ -6991,9 +7011,9 @@
               "min": 3,
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.success.550}",
-                  "aliasOf": "rsds.core.palette.success.550",
-                  "contrast": 3.25,
+                  "$value": "{rsds.core.palette.success.500}",
+                  "aliasOf": "rsds.core.palette.success.500",
+                  "contrast": 3.5,
                   "against": "background.secondary",
                   "min": 3
                 },
@@ -7039,9 +7059,9 @@
               "min": 3,
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.warning.550}",
-                  "aliasOf": "rsds.core.palette.warning.550",
-                  "contrast": 3.2,
+                  "$value": "{rsds.core.palette.warning.500}",
+                  "aliasOf": "rsds.core.palette.warning.500",
+                  "contrast": 3.47,
                   "against": "background.secondary",
                   "min": 3
                 },
@@ -7087,9 +7107,9 @@
               "min": 3,
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.danger.550}",
-                  "aliasOf": "rsds.core.palette.danger.550",
-                  "contrast": 3.22,
+                  "$value": "{rsds.core.palette.danger.500}",
+                  "aliasOf": "rsds.core.palette.danger.500",
+                  "contrast": 3.47,
                   "against": "background.secondary",
                   "min": 3
                 },
@@ -7135,9 +7155,9 @@
               "min": 3,
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.info.550}",
-                  "aliasOf": "rsds.core.palette.info.550",
-                  "contrast": 3.23,
+                  "$value": "{rsds.core.palette.info.500}",
+                  "aliasOf": "rsds.core.palette.info.500",
+                  "contrast": 3.49,
                   "against": "background.secondary",
                   "min": 3
                 },
@@ -7185,7 +7205,7 @@
                 "dark": {
                   "$value": "{rsds.core.palette.info.450}",
                   "aliasOf": "rsds.core.palette.info.450",
-                  "contrast": 5.02,
+                  "contrast": 4.63,
                   "against": "background.primary",
                   "min": 3
                 },
@@ -7275,9 +7295,9 @@
               "min": 7,
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.neutral.025}",
-                  "aliasOf": "rsds.core.palette.neutral.025",
-                  "contrast": 18.13,
+                  "$value": "{rsds.core.palette.neutral.050}",
+                  "aliasOf": "rsds.core.palette.neutral.050",
+                  "contrast": 14.75,
                   "against": "background.primary",
                   "min": 7
                 },
@@ -7321,10 +7341,10 @@
               "min": 4.5,
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.neutral.450}",
-                  "aliasOf": "rsds.core.palette.neutral.450",
-                  "contrast": 4.63,
-                  "against": "neutral.900",
+                  "$value": "{rsds.core.palette.neutral.300}",
+                  "aliasOf": "rsds.core.palette.neutral.300",
+                  "contrast": 6.61,
+                  "against": "neutral.850",
                   "min": 4.5
                 },
                 "hc-light": {
@@ -7369,10 +7389,10 @@
               "min": 3,
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.neutral.550}",
-                  "aliasOf": "rsds.core.palette.neutral.550",
-                  "contrast": 3.24,
-                  "against": "neutral.900",
+                  "$value": "{rsds.core.palette.neutral.500}",
+                  "aliasOf": "rsds.core.palette.neutral.500",
+                  "contrast": 3.45,
+                  "against": "neutral.850",
                   "min": 3
                 },
                 "hc-light": {
@@ -7417,10 +7437,10 @@
               "min": 4.5,
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.primary.400}",
-                  "aliasOf": "rsds.core.palette.primary.400",
-                  "contrast": 4.55,
-                  "against": "neutral.900",
+                  "$value": "{rsds.core.palette.primary.250}",
+                  "aliasOf": "rsds.core.palette.primary.250",
+                  "contrast": 6.98,
+                  "against": "neutral.850",
                   "min": 4.5
                 },
                 "hc-light": {
@@ -7465,10 +7485,10 @@
               "min": 4.5,
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.success.450}",
-                  "aliasOf": "rsds.core.palette.success.450",
-                  "contrast": 4.66,
-                  "against": "neutral.900",
+                  "$value": "{rsds.core.palette.success.300}",
+                  "aliasOf": "rsds.core.palette.success.300",
+                  "contrast": 6.8,
+                  "against": "neutral.850",
                   "min": 4.5
                 },
                 "hc-light": {
@@ -7513,10 +7533,10 @@
               "min": 4.5,
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.warning.450}",
-                  "aliasOf": "rsds.core.palette.warning.450",
-                  "contrast": 4.57,
-                  "against": "neutral.900",
+                  "$value": "{rsds.core.palette.warning.300}",
+                  "aliasOf": "rsds.core.palette.warning.300",
+                  "contrast": 6.49,
+                  "against": "neutral.850",
                   "min": 4.5
                 },
                 "hc-light": {
@@ -7561,10 +7581,10 @@
               "min": 4.5,
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.danger.450}",
-                  "aliasOf": "rsds.core.palette.danger.450",
-                  "contrast": 4.56,
-                  "against": "neutral.900",
+                  "$value": "{rsds.core.palette.danger.300}",
+                  "aliasOf": "rsds.core.palette.danger.300",
+                  "contrast": 6.61,
+                  "against": "neutral.850",
                   "min": 4.5
                 },
                 "hc-light": {
@@ -7609,10 +7629,10 @@
               "min": 4.5,
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.info.450}",
-                  "aliasOf": "rsds.core.palette.info.450",
-                  "contrast": 4.63,
-                  "against": "neutral.900",
+                  "$value": "{rsds.core.palette.info.300}",
+                  "aliasOf": "rsds.core.palette.info.300",
+                  "contrast": 6.68,
+                  "against": "neutral.850",
                   "min": 4.5
                 },
                 "hc-light": {
@@ -7657,9 +7677,9 @@
               "min": 4.5,
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.neutral.025}",
-                  "aliasOf": "rsds.core.palette.neutral.025",
-                  "contrast": 5.49,
+                  "$value": "{rsds.core.palette.white}",
+                  "aliasOf": "rsds.core.palette.white",
+                  "contrast": 4.79,
                   "against": "foreground.brand",
                   "min": 4.5
                 },
@@ -7888,10 +7908,10 @@
                 "min": 4.5,
                 "modes": {
                   "dark": {
-                    "$value": "{rsds.core.palette.primary.400}",
-                    "aliasOf": "rsds.core.palette.primary.400",
-                    "contrast": 4.55,
-                    "against": "neutral.900",
+                    "$value": "{rsds.core.palette.primary.300}",
+                    "aliasOf": "rsds.core.palette.primary.300",
+                    "contrast": 5.86,
+                    "against": "neutral.850",
                     "min": 4.5
                   },
                   "hc-light": {
@@ -7936,10 +7956,10 @@
                 "min": 4.5,
                 "modes": {
                   "dark": {
-                    "$value": "{rsds.core.palette.primary.300}",
-                    "aliasOf": "rsds.core.palette.primary.300",
-                    "contrast": 6.58,
-                    "against": "neutral.900",
+                    "$value": "{rsds.core.palette.primary.200}",
+                    "aliasOf": "rsds.core.palette.primary.200",
+                    "contrast": 8.25,
+                    "against": "neutral.850",
                     "min": 4.5
                   },
                   "hc-light": {
@@ -7984,10 +8004,10 @@
                 "min": 4.5,
                 "modes": {
                   "dark": {
-                    "$value": "{rsds.core.palette.primary.100}",
-                    "aliasOf": "rsds.core.palette.primary.100",
-                    "contrast": 12.56,
-                    "against": "neutral.900",
+                    "$value": "{rsds.core.palette.primary.025}",
+                    "aliasOf": "rsds.core.palette.primary.025",
+                    "contrast": 14.78,
+                    "against": "neutral.850",
                     "min": 4.5
                   },
                   "hc-light": {
@@ -8032,10 +8052,10 @@
                 "min": 4.5,
                 "modes": {
                   "dark": {
-                    "$value": "{rsds.core.palette.primary.400}",
-                    "aliasOf": "rsds.core.palette.primary.400",
-                    "contrast": 4.55,
-                    "against": "neutral.900",
+                    "$value": "{rsds.core.palette.primary.300}",
+                    "aliasOf": "rsds.core.palette.primary.300",
+                    "contrast": 5.86,
+                    "against": "neutral.850",
                     "min": 4.5
                   },
                   "hc-light": {
@@ -8080,10 +8100,10 @@
                 "min": 4.5,
                 "modes": {
                   "dark": {
-                    "$value": "{rsds.core.palette.primary.200}",
-                    "aliasOf": "rsds.core.palette.primary.200",
-                    "contrast": 9.26,
-                    "against": "neutral.900",
+                    "$value": "{rsds.core.palette.primary.100}",
+                    "aliasOf": "rsds.core.palette.primary.100",
+                    "contrast": 11.18,
+                    "against": "neutral.850",
                     "min": 4.5
                   },
                   "hc-light": {
@@ -8133,10 +8153,10 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{rsds.core.palette.primary.450}",
-                      "aliasOf": "rsds.core.palette.primary.450",
-                      "contrast": 3.73,
-                      "against": "neutral.900",
+                      "$value": "{rsds.core.palette.primary.400}",
+                      "aliasOf": "rsds.core.palette.primary.400",
+                      "contrast": 4.05,
+                      "against": "neutral.850",
                       "min": 3
                     },
                     "hc-light": {
@@ -8181,10 +8201,10 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{rsds.core.palette.primary.350}",
-                      "aliasOf": "rsds.core.palette.primary.350",
-                      "contrast": 5.49,
-                      "against": "neutral.900",
+                      "$value": "{rsds.core.palette.primary.300}",
+                      "aliasOf": "rsds.core.palette.primary.300",
+                      "contrast": 5.86,
+                      "against": "neutral.850",
                       "min": 3
                     },
                     "hc-light": {
@@ -8229,10 +8249,10 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{rsds.core.palette.primary.250}",
-                      "aliasOf": "rsds.core.palette.primary.250",
-                      "contrast": 7.84,
-                      "against": "neutral.900",
+                      "$value": "{rsds.core.palette.primary.200}",
+                      "aliasOf": "rsds.core.palette.primary.200",
+                      "contrast": 8.25,
+                      "against": "neutral.850",
                       "min": 3
                     },
                     "hc-light": {
@@ -8277,10 +8297,10 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{rsds.core.palette.primary.450}",
-                      "aliasOf": "rsds.core.palette.primary.450",
-                      "contrast": 3.73,
-                      "against": "neutral.900",
+                      "$value": "{rsds.core.palette.primary.400}",
+                      "aliasOf": "rsds.core.palette.primary.400",
+                      "contrast": 4.05,
+                      "against": "neutral.850",
                       "min": 3
                     },
                     "hc-light": {
@@ -8325,10 +8345,10 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{rsds.core.palette.primary.450}",
-                      "aliasOf": "rsds.core.palette.primary.450",
-                      "contrast": 3.73,
-                      "against": "neutral.900",
+                      "$value": "{rsds.core.palette.primary.400}",
+                      "aliasOf": "rsds.core.palette.primary.400",
+                      "contrast": 4.05,
+                      "against": "neutral.850",
                       "min": 3
                     },
                     "hc-light": {
@@ -8374,9 +8394,9 @@
                 "min": 4.5,
                 "modes": {
                   "dark": {
-                    "$value": "{rsds.core.palette.white}",
-                    "aliasOf": "rsds.core.palette.white",
-                    "contrast": 4.79,
+                    "$value": "{rsds.core.palette.neutral.950}",
+                    "aliasOf": "rsds.core.palette.neutral.950",
+                    "contrast": 4.93,
                     "against": "interactive.primary.fill.rest",
                     "min": 4.5
                   },
@@ -8421,9 +8441,9 @@
                   "min": 4.5,
                   "modes": {
                     "dark": {
-                      "$value": "{rsds.core.palette.primary.400}",
-                      "aliasOf": "rsds.core.palette.primary.400",
-                      "contrast": 4.93,
+                      "$value": "{rsds.core.palette.primary.300}",
+                      "aliasOf": "rsds.core.palette.primary.300",
+                      "contrast": 6.58,
                       "against": "background.primary",
                       "min": 4.5
                     },
@@ -8467,9 +8487,9 @@
                   "min": 4.5,
                   "modes": {
                     "dark": {
-                      "$value": "{rsds.core.palette.primary.300}",
-                      "aliasOf": "rsds.core.palette.primary.300",
-                      "contrast": 7.14,
+                      "$value": "{rsds.core.palette.primary.200}",
+                      "aliasOf": "rsds.core.palette.primary.200",
+                      "contrast": 9.26,
                       "against": "background.primary",
                       "min": 4.5
                     },
@@ -8513,9 +8533,9 @@
                   "min": 4.5,
                   "modes": {
                     "dark": {
-                      "$value": "{rsds.core.palette.primary.200}",
-                      "aliasOf": "rsds.core.palette.primary.200",
-                      "contrast": 10.04,
+                      "$value": "{rsds.core.palette.primary.100}",
+                      "aliasOf": "rsds.core.palette.primary.100",
+                      "contrast": 12.56,
                       "against": "background.primary",
                       "min": 4.5
                     },
@@ -8561,9 +8581,9 @@
                   "min": 4.5,
                   "modes": {
                     "dark": {
-                      "$value": "{rsds.core.palette.primary.400}",
-                      "aliasOf": "rsds.core.palette.primary.400",
-                      "contrast": 4.93,
+                      "$value": "{rsds.core.palette.primary.300}",
+                      "aliasOf": "rsds.core.palette.primary.300",
+                      "contrast": 6.58,
                       "against": "background.primary",
                       "min": 4.5
                     },
@@ -8607,9 +8627,9 @@
                   "min": 4.5,
                   "modes": {
                     "dark": {
-                      "$value": "{rsds.core.palette.primary.300}",
-                      "aliasOf": "rsds.core.palette.primary.300",
-                      "contrast": 7.14,
+                      "$value": "{rsds.core.palette.primary.200}",
+                      "aliasOf": "rsds.core.palette.primary.200",
+                      "contrast": 9.26,
                       "against": "background.primary",
                       "min": 4.5
                     },
@@ -8653,9 +8673,9 @@
                   "min": 4.5,
                   "modes": {
                     "dark": {
-                      "$value": "{rsds.core.palette.primary.200}",
-                      "aliasOf": "rsds.core.palette.primary.200",
-                      "contrast": 10.04,
+                      "$value": "{rsds.core.palette.primary.100}",
+                      "aliasOf": "rsds.core.palette.primary.100",
+                      "contrast": 12.56,
                       "against": "background.primary",
                       "min": 4.5
                     },
@@ -8701,9 +8721,9 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{rsds.core.palette.primary.400}",
-                      "aliasOf": "rsds.core.palette.primary.400",
-                      "contrast": 4.93,
+                      "$value": "{rsds.core.palette.primary.300}",
+                      "aliasOf": "rsds.core.palette.primary.300",
+                      "contrast": 6.58,
                       "against": "background.primary",
                       "min": 3
                     },
@@ -8747,9 +8767,9 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{rsds.core.palette.primary.300}",
-                      "aliasOf": "rsds.core.palette.primary.300",
-                      "contrast": 7.14,
+                      "$value": "{rsds.core.palette.primary.200}",
+                      "aliasOf": "rsds.core.palette.primary.200",
+                      "contrast": 9.26,
                       "against": "background.primary",
                       "min": 3
                     },
@@ -8793,9 +8813,9 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{rsds.core.palette.primary.200}",
-                      "aliasOf": "rsds.core.palette.primary.200",
-                      "contrast": 10.04,
+                      "$value": "{rsds.core.palette.primary.100}",
+                      "aliasOf": "rsds.core.palette.primary.100",
+                      "contrast": 12.56,
                       "against": "background.primary",
                       "min": 3
                     },
@@ -8841,9 +8861,9 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{rsds.core.palette.primary.400}",
-                      "aliasOf": "rsds.core.palette.primary.400",
-                      "contrast": 4.93,
+                      "$value": "{rsds.core.palette.primary.300}",
+                      "aliasOf": "rsds.core.palette.primary.300",
+                      "contrast": 6.58,
                       "against": "background.primary",
                       "min": 3
                     },
@@ -8887,9 +8907,9 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{rsds.core.palette.primary.300}",
-                      "aliasOf": "rsds.core.palette.primary.300",
-                      "contrast": 7.14,
+                      "$value": "{rsds.core.palette.primary.200}",
+                      "aliasOf": "rsds.core.palette.primary.200",
+                      "contrast": 9.26,
                       "against": "background.primary",
                       "min": 3
                     },
@@ -8933,9 +8953,9 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{rsds.core.palette.primary.200}",
-                      "aliasOf": "rsds.core.palette.primary.200",
-                      "contrast": 10.04,
+                      "$value": "{rsds.core.palette.primary.100}",
+                      "aliasOf": "rsds.core.palette.primary.100",
+                      "contrast": 12.56,
                       "against": "background.primary",
                       "min": 3
                     },
@@ -8985,7 +9005,7 @@
                     "dark": {
                       "$value": "{rsds.core.palette.white-alpha.10}",
                       "aliasOf": "rsds.core.palette.white-alpha.10",
-                      "contrast": 14.17,
+                      "contrast": 11.07,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "text.primary",
@@ -9039,7 +9059,7 @@
                     "dark": {
                       "$value": "{rsds.core.palette.white-alpha.20}",
                       "aliasOf": "rsds.core.palette.white-alpha.20",
-                      "contrast": 10.06,
+                      "contrast": 7.84,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "text.primary",
@@ -9093,7 +9113,7 @@
                     "dark": {
                       "$value": "{rsds.core.palette.white-alpha.20}",
                       "aliasOf": "rsds.core.palette.white-alpha.20",
-                      "contrast": 10.06,
+                      "contrast": 7.84,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "text.primary",
@@ -9149,12 +9169,12 @@
                   "legibleFor": "interactive.primary.text.pressed",
                   "modes": {
                     "dark": {
-                      "$value": "#ce3d441a",
+                      "$value": "#d458591a",
                       "tint": {
                         "color": "{rsds.color.interactive.primary.fill.rest}",
                         "opacity": "{rsds.opacity.10}"
                       },
-                      "contrast": 9.37,
+                      "contrast": 11.31,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "interactive.primary.text.pressed"
@@ -9213,8 +9233,8 @@
                     "dark": {
                       "$value": "{rsds.core.palette.danger.500}",
                       "aliasOf": "rsds.core.palette.danger.500",
-                      "contrast": 3.89,
-                      "against": "neutral.900",
+                      "contrast": 3.47,
+                      "against": "neutral.850",
                       "min": 3
                     },
                     "hc-light": {
@@ -9261,8 +9281,8 @@
                     "dark": {
                       "$value": "{rsds.core.palette.danger.400}",
                       "aliasOf": "rsds.core.palette.danger.400",
-                      "contrast": 5.4,
-                      "against": "neutral.900",
+                      "contrast": 4.81,
+                      "against": "neutral.850",
                       "min": 3
                     },
                     "hc-light": {
@@ -9309,8 +9329,8 @@
                     "dark": {
                       "$value": "{rsds.core.palette.danger.300}",
                       "aliasOf": "rsds.core.palette.danger.300",
-                      "contrast": 7.42,
-                      "against": "neutral.900",
+                      "contrast": 6.61,
+                      "against": "neutral.850",
                       "min": 3
                     },
                     "hc-light": {
@@ -9357,8 +9377,8 @@
                     "dark": {
                       "$value": "{rsds.core.palette.danger.500}",
                       "aliasOf": "rsds.core.palette.danger.500",
-                      "contrast": 3.89,
-                      "against": "neutral.900",
+                      "contrast": 3.47,
+                      "against": "neutral.850",
                       "min": 3
                     },
                     "hc-light": {
@@ -9405,8 +9425,8 @@
                     "dark": {
                       "$value": "{rsds.core.palette.danger.500}",
                       "aliasOf": "rsds.core.palette.danger.500",
-                      "contrast": 3.89,
-                      "against": "neutral.900",
+                      "contrast": 3.47,
+                      "against": "neutral.850",
                       "min": 3
                     },
                     "hc-light": {
@@ -9499,9 +9519,9 @@
                   "min": 4.5,
                   "modes": {
                     "dark": {
-                      "$value": "{rsds.core.palette.danger.400}",
-                      "aliasOf": "rsds.core.palette.danger.400",
-                      "contrast": 4.81,
+                      "$value": "{rsds.core.palette.danger.350}",
+                      "aliasOf": "rsds.core.palette.danger.350",
+                      "contrast": 4.92,
                       "against": "background.tertiary",
                       "min": 4.5
                     },
@@ -9545,9 +9565,9 @@
                   "min": 4.5,
                   "modes": {
                     "dark": {
-                      "$value": "{rsds.core.palette.danger.300}",
-                      "aliasOf": "rsds.core.palette.danger.300",
-                      "contrast": 6.61,
+                      "$value": "{rsds.core.palette.danger.250}",
+                      "aliasOf": "rsds.core.palette.danger.250",
+                      "contrast": 6.7,
                       "against": "background.tertiary",
                       "min": 4.5
                     },
@@ -9591,9 +9611,9 @@
                   "min": 4.5,
                   "modes": {
                     "dark": {
-                      "$value": "{rsds.core.palette.danger.200}",
-                      "aliasOf": "rsds.core.palette.danger.200",
-                      "contrast": 8.84,
+                      "$value": "{rsds.core.palette.danger.150}",
+                      "aliasOf": "rsds.core.palette.danger.150",
+                      "contrast": 8.86,
                       "against": "background.tertiary",
                       "min": 4.5
                     },
@@ -9639,9 +9659,9 @@
                   "min": 4.5,
                   "modes": {
                     "dark": {
-                      "$value": "{rsds.core.palette.danger.400}",
-                      "aliasOf": "rsds.core.palette.danger.400",
-                      "contrast": 4.81,
+                      "$value": "{rsds.core.palette.danger.350}",
+                      "aliasOf": "rsds.core.palette.danger.350",
+                      "contrast": 4.92,
                       "against": "background.tertiary",
                       "min": 4.5
                     },
@@ -9685,9 +9705,9 @@
                   "min": 4.5,
                   "modes": {
                     "dark": {
-                      "$value": "{rsds.core.palette.danger.300}",
-                      "aliasOf": "rsds.core.palette.danger.300",
-                      "contrast": 6.61,
+                      "$value": "{rsds.core.palette.danger.250}",
+                      "aliasOf": "rsds.core.palette.danger.250",
+                      "contrast": 6.7,
                       "against": "background.tertiary",
                       "min": 4.5
                     },
@@ -9731,9 +9751,9 @@
                   "min": 4.5,
                   "modes": {
                     "dark": {
-                      "$value": "{rsds.core.palette.danger.200}",
-                      "aliasOf": "rsds.core.palette.danger.200",
-                      "contrast": 8.84,
+                      "$value": "{rsds.core.palette.danger.150}",
+                      "aliasOf": "rsds.core.palette.danger.150",
+                      "contrast": 8.86,
                       "against": "background.tertiary",
                       "min": 4.5
                     },
@@ -9779,9 +9799,9 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{rsds.core.palette.danger.400}",
-                      "aliasOf": "rsds.core.palette.danger.400",
-                      "contrast": 4.81,
+                      "$value": "{rsds.core.palette.danger.350}",
+                      "aliasOf": "rsds.core.palette.danger.350",
+                      "contrast": 4.92,
                       "against": "background.tertiary",
                       "min": 3
                     },
@@ -9825,9 +9845,9 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{rsds.core.palette.danger.300}",
-                      "aliasOf": "rsds.core.palette.danger.300",
-                      "contrast": 6.61,
+                      "$value": "{rsds.core.palette.danger.250}",
+                      "aliasOf": "rsds.core.palette.danger.250",
+                      "contrast": 6.7,
                       "against": "background.tertiary",
                       "min": 3
                     },
@@ -9871,9 +9891,9 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{rsds.core.palette.danger.200}",
-                      "aliasOf": "rsds.core.palette.danger.200",
-                      "contrast": 8.84,
+                      "$value": "{rsds.core.palette.danger.150}",
+                      "aliasOf": "rsds.core.palette.danger.150",
+                      "contrast": 8.86,
                       "against": "background.tertiary",
                       "min": 3
                     },
@@ -9919,9 +9939,9 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{rsds.core.palette.danger.400}",
-                      "aliasOf": "rsds.core.palette.danger.400",
-                      "contrast": 4.81,
+                      "$value": "{rsds.core.palette.danger.350}",
+                      "aliasOf": "rsds.core.palette.danger.350",
+                      "contrast": 4.92,
                       "against": "background.tertiary",
                       "min": 3
                     },
@@ -9965,9 +9985,9 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{rsds.core.palette.danger.300}",
-                      "aliasOf": "rsds.core.palette.danger.300",
-                      "contrast": 6.61,
+                      "$value": "{rsds.core.palette.danger.250}",
+                      "aliasOf": "rsds.core.palette.danger.250",
+                      "contrast": 6.7,
                       "against": "background.tertiary",
                       "min": 3
                     },
@@ -10011,9 +10031,9 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{rsds.core.palette.danger.200}",
-                      "aliasOf": "rsds.core.palette.danger.200",
-                      "contrast": 8.84,
+                      "$value": "{rsds.core.palette.danger.150}",
+                      "aliasOf": "rsds.core.palette.danger.150",
+                      "contrast": 8.86,
                       "against": "background.tertiary",
                       "min": 3
                     },
@@ -10063,7 +10083,7 @@
                     "dark": {
                       "$value": "{rsds.core.palette.white-alpha.10}",
                       "aliasOf": "rsds.core.palette.white-alpha.10",
-                      "contrast": 14.17,
+                      "contrast": 11.07,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "text.primary",
@@ -10117,7 +10137,7 @@
                     "dark": {
                       "$value": "{rsds.core.palette.white-alpha.20}",
                       "aliasOf": "rsds.core.palette.white-alpha.20",
-                      "contrast": 10.06,
+                      "contrast": 7.84,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "text.primary",
@@ -10171,7 +10191,7 @@
                     "dark": {
                       "$value": "{rsds.core.palette.white-alpha.20}",
                       "aliasOf": "rsds.core.palette.white-alpha.20",
-                      "contrast": 10.06,
+                      "contrast": 7.84,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "text.primary",
@@ -10224,10 +10244,10 @@
                   "against": "neutral.050",
                   "modes": {
                     "dark": {
-                      "$value": "{rsds.core.palette.neutral.850}",
-                      "aliasOf": "rsds.core.palette.neutral.850",
-                      "contrast": 1.12,
-                      "against": "neutral.900"
+                      "$value": "{rsds.core.palette.neutral.800}",
+                      "aliasOf": "rsds.core.palette.neutral.800",
+                      "contrast": 1.14,
+                      "against": "neutral.850"
                     },
                     "hc-light": {
                       "$value": "{rsds.core.palette.neutral.150}",
@@ -10266,10 +10286,10 @@
                   "against": "neutral.050",
                   "modes": {
                     "dark": {
-                      "$value": "{rsds.core.palette.neutral.750}",
-                      "aliasOf": "rsds.core.palette.neutral.750",
-                      "contrast": 1.52,
-                      "against": "neutral.900"
+                      "$value": "{rsds.core.palette.neutral.700}",
+                      "aliasOf": "rsds.core.palette.neutral.700",
+                      "contrast": 1.61,
+                      "against": "neutral.850"
                     },
                     "hc-light": {
                       "$value": "{rsds.core.palette.neutral.250}",
@@ -10308,10 +10328,10 @@
                   "against": "neutral.050",
                   "modes": {
                     "dark": {
-                      "$value": "{rsds.core.palette.neutral.650}",
-                      "aliasOf": "rsds.core.palette.neutral.650",
-                      "contrast": 2.2,
-                      "against": "neutral.900"
+                      "$value": "{rsds.core.palette.neutral.600}",
+                      "aliasOf": "rsds.core.palette.neutral.600",
+                      "contrast": 2.37,
+                      "against": "neutral.850"
                     },
                     "hc-light": {
                       "$value": "{rsds.core.palette.neutral.350}",
@@ -10350,10 +10370,10 @@
                   "against": "neutral.050",
                   "modes": {
                     "dark": {
-                      "$value": "{rsds.core.palette.neutral.850}",
-                      "aliasOf": "rsds.core.palette.neutral.850",
-                      "contrast": 1.12,
-                      "against": "neutral.900"
+                      "$value": "{rsds.core.palette.neutral.800}",
+                      "aliasOf": "rsds.core.palette.neutral.800",
+                      "contrast": 1.14,
+                      "against": "neutral.850"
                     },
                     "hc-light": {
                       "$value": "{rsds.core.palette.neutral.150}",
@@ -10392,10 +10412,10 @@
                   "against": "neutral.050",
                   "modes": {
                     "dark": {
-                      "$value": "{rsds.core.palette.neutral.850}",
-                      "aliasOf": "rsds.core.palette.neutral.850",
-                      "contrast": 1.12,
-                      "against": "neutral.900"
+                      "$value": "{rsds.core.palette.neutral.800}",
+                      "aliasOf": "rsds.core.palette.neutral.800",
+                      "contrast": 1.14,
+                      "against": "neutral.850"
                     },
                     "hc-light": {
                       "$value": "{rsds.core.palette.neutral.150}",
@@ -10438,7 +10458,7 @@
                   "dark": {
                     "$value": "{rsds.core.palette.neutral.025}",
                     "aliasOf": "rsds.core.palette.neutral.025",
-                    "contrast": 14.88,
+                    "contrast": 13.02,
                     "against": "interactive.neutral.fill.rest",
                     "min": 4.5
                   },
@@ -10483,9 +10503,9 @@
                   "min": 4.5,
                   "modes": {
                     "dark": {
-                      "$value": "{rsds.core.palette.neutral.025}",
-                      "aliasOf": "rsds.core.palette.neutral.025",
-                      "contrast": 18.13,
+                      "$value": "{rsds.core.palette.neutral.050}",
+                      "aliasOf": "rsds.core.palette.neutral.050",
+                      "contrast": 14.75,
                       "against": "background.primary",
                       "min": 4.5
                     },
@@ -10531,7 +10551,7 @@
                     "dark": {
                       "$value": "{rsds.core.palette.neutral.100}",
                       "aliasOf": "rsds.core.palette.neutral.100",
-                      "contrast": 14.04,
+                      "contrast": 12.94,
                       "against": "background.primary",
                       "min": 4.5
                     },
@@ -10575,9 +10595,9 @@
                   "min": 4.5,
                   "modes": {
                     "dark": {
-                      "$value": "{rsds.core.palette.neutral.200}",
-                      "aliasOf": "rsds.core.palette.neutral.200",
-                      "contrast": 10.77,
+                      "$value": "{rsds.core.palette.neutral.150}",
+                      "aliasOf": "rsds.core.palette.neutral.150",
+                      "contrast": 11.39,
                       "against": "background.primary",
                       "min": 4.5
                     },
@@ -10623,9 +10643,9 @@
                   "min": 4.5,
                   "modes": {
                     "dark": {
-                      "$value": "{rsds.core.palette.neutral.025}",
-                      "aliasOf": "rsds.core.palette.neutral.025",
-                      "contrast": 18.13,
+                      "$value": "{rsds.core.palette.neutral.050}",
+                      "aliasOf": "rsds.core.palette.neutral.050",
+                      "contrast": 14.75,
                       "against": "background.primary",
                       "min": 4.5
                     },
@@ -10671,7 +10691,7 @@
                     "dark": {
                       "$value": "{rsds.core.palette.neutral.100}",
                       "aliasOf": "rsds.core.palette.neutral.100",
-                      "contrast": 14.04,
+                      "contrast": 12.94,
                       "against": "background.primary",
                       "min": 4.5
                     },
@@ -10715,9 +10735,9 @@
                   "min": 4.5,
                   "modes": {
                     "dark": {
-                      "$value": "{rsds.core.palette.neutral.200}",
-                      "aliasOf": "rsds.core.palette.neutral.200",
-                      "contrast": 10.77,
+                      "$value": "{rsds.core.palette.neutral.150}",
+                      "aliasOf": "rsds.core.palette.neutral.150",
+                      "contrast": 11.39,
                       "against": "background.primary",
                       "min": 4.5
                     },
@@ -10763,9 +10783,9 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{rsds.core.palette.neutral.025}",
-                      "aliasOf": "rsds.core.palette.neutral.025",
-                      "contrast": 18.13,
+                      "$value": "{rsds.core.palette.neutral.050}",
+                      "aliasOf": "rsds.core.palette.neutral.050",
+                      "contrast": 14.75,
                       "against": "background.primary",
                       "min": 3
                     },
@@ -10811,7 +10831,7 @@
                     "dark": {
                       "$value": "{rsds.core.palette.neutral.100}",
                       "aliasOf": "rsds.core.palette.neutral.100",
-                      "contrast": 14.04,
+                      "contrast": 12.94,
                       "against": "background.primary",
                       "min": 3
                     },
@@ -10855,9 +10875,9 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{rsds.core.palette.neutral.200}",
-                      "aliasOf": "rsds.core.palette.neutral.200",
-                      "contrast": 10.77,
+                      "$value": "{rsds.core.palette.neutral.150}",
+                      "aliasOf": "rsds.core.palette.neutral.150",
+                      "contrast": 11.39,
                       "against": "background.primary",
                       "min": 3
                     },
@@ -10903,9 +10923,9 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{rsds.core.palette.neutral.025}",
-                      "aliasOf": "rsds.core.palette.neutral.025",
-                      "contrast": 18.13,
+                      "$value": "{rsds.core.palette.neutral.050}",
+                      "aliasOf": "rsds.core.palette.neutral.050",
+                      "contrast": 14.75,
                       "against": "background.primary",
                       "min": 3
                     },
@@ -10951,7 +10971,7 @@
                     "dark": {
                       "$value": "{rsds.core.palette.neutral.100}",
                       "aliasOf": "rsds.core.palette.neutral.100",
-                      "contrast": 14.04,
+                      "contrast": 12.94,
                       "against": "background.primary",
                       "min": 3
                     },
@@ -10995,9 +11015,9 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{rsds.core.palette.neutral.200}",
-                      "aliasOf": "rsds.core.palette.neutral.200",
-                      "contrast": 10.77,
+                      "$value": "{rsds.core.palette.neutral.150}",
+                      "aliasOf": "rsds.core.palette.neutral.150",
+                      "contrast": 11.39,
                       "against": "background.primary",
                       "min": 3
                     },
@@ -11046,12 +11066,12 @@
                     "legibleFor": "interactive.neutral.indicator.hover",
                     "modes": {
                       "dark": {
-                        "$value": "#f7f7f71a",
+                        "$value": "#e9e9e91a",
                         "tint": {
                           "color": "{rsds.color.interactive.neutral.indicator.rest}",
                           "opacity": "{rsds.opacity.10}"
                         },
-                        "contrast": 11.08,
+                        "contrast": 10.02,
                         "against": "background.primary",
                         "contrastModel": "ink-on-composite",
                         "legibleFor": "interactive.neutral.indicator.hover"
@@ -11108,12 +11128,12 @@
                     "legibleFor": "interactive.neutral.indicator.pressed",
                     "modes": {
                       "dark": {
-                        "$value": "#f7f7f733",
+                        "$value": "#e9e9e933",
                         "tint": {
                           "color": "{rsds.color.interactive.neutral.indicator.rest}",
                           "opacity": "{rsds.opacity.20}"
                         },
-                        "contrast": 6.13,
+                        "contrast": 6.48,
                         "against": "background.primary",
                         "contrastModel": "ink-on-composite",
                         "legibleFor": "interactive.neutral.indicator.pressed"
@@ -11173,7 +11193,7 @@
                     "dark": {
                       "$value": "{rsds.core.palette.white-alpha.10}",
                       "aliasOf": "rsds.core.palette.white-alpha.10",
-                      "contrast": 14.17,
+                      "contrast": 11.07,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "text.primary",
@@ -11227,7 +11247,7 @@
                     "dark": {
                       "$value": "{rsds.core.palette.white-alpha.20}",
                       "aliasOf": "rsds.core.palette.white-alpha.20",
-                      "contrast": 10.06,
+                      "contrast": 7.84,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "text.primary",
@@ -11281,7 +11301,7 @@
                     "dark": {
                       "$value": "{rsds.core.palette.white-alpha.20}",
                       "aliasOf": "rsds.core.palette.white-alpha.20",
-                      "contrast": 10.06,
+                      "contrast": 7.84,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "text.primary",
@@ -11334,8 +11354,8 @@
               "against": "self",
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.neutral.750}",
-                  "aliasOf": "rsds.core.palette.neutral.750",
+                  "$value": "{rsds.core.palette.neutral.700}",
+                  "aliasOf": "rsds.core.palette.neutral.700",
                   "contrast": 1,
                   "against": "self"
                 },
@@ -11377,9 +11397,9 @@
               "min": 3,
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.neutral.450}",
-                  "aliasOf": "rsds.core.palette.neutral.450",
-                  "contrast": 3.04,
+                  "$value": "{rsds.core.palette.neutral.400}",
+                  "aliasOf": "rsds.core.palette.neutral.400",
+                  "contrast": 3.01,
                   "against": "disabled.fill",
                   "min": 3
                 },
@@ -11425,10 +11445,10 @@
               "min": 3,
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.neutral.550}",
-                  "aliasOf": "rsds.core.palette.neutral.550",
-                  "contrast": 3.24,
-                  "against": "neutral.900",
+                  "$value": "{rsds.core.palette.neutral.500}",
+                  "aliasOf": "rsds.core.palette.neutral.500",
+                  "contrast": 3.45,
+                  "against": "neutral.850",
                   "min": 3
                 },
                 "hc-light": {
@@ -11473,10 +11493,10 @@
               "min": 3,
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.neutral.550}",
-                  "aliasOf": "rsds.core.palette.neutral.550",
-                  "contrast": 3.24,
-                  "against": "neutral.900",
+                  "$value": "{rsds.core.palette.neutral.500}",
+                  "aliasOf": "rsds.core.palette.neutral.500",
+                  "contrast": 3.45,
+                  "against": "neutral.850",
                   "min": 3
                 },
                 "hc-light": {
@@ -11521,10 +11541,10 @@
               "min": 3,
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.neutral.550}",
-                  "aliasOf": "rsds.core.palette.neutral.550",
-                  "contrast": 3.24,
-                  "against": "neutral.900",
+                  "$value": "{rsds.core.palette.neutral.500}",
+                  "aliasOf": "rsds.core.palette.neutral.500",
+                  "contrast": 3.45,
+                  "against": "neutral.850",
                   "min": 3
                 },
                 "hc-light": {
@@ -12050,9 +12070,9 @@
                 "min": 3,
                 "modes": {
                   "dark": {
-                    "$value": "{rsds.core.palette.neutral.550}",
-                    "aliasOf": "rsds.core.palette.neutral.550",
-                    "contrast": 3.24,
+                    "$value": "{rsds.core.palette.neutral.500}",
+                    "aliasOf": "rsds.core.palette.neutral.500",
+                    "contrast": 3.45,
                     "against": "background.secondary",
                     "min": 3
                   },
@@ -12098,9 +12118,9 @@
                 "min": 3,
                 "modes": {
                   "dark": {
-                    "$value": "{rsds.core.palette.neutral.350}",
-                    "aliasOf": "rsds.core.palette.neutral.350",
-                    "contrast": 6.36,
+                    "$value": "{rsds.core.palette.neutral.300}",
+                    "aliasOf": "rsds.core.palette.neutral.300",
+                    "contrast": 6.61,
                     "against": "background.secondary",
                     "min": 3
                   },
@@ -12147,10 +12167,10 @@
               "min": 4.5,
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.neutral.450}",
-                  "aliasOf": "rsds.core.palette.neutral.450",
-                  "contrast": 4.63,
-                  "against": "neutral.900",
+                  "$value": "{rsds.core.palette.neutral.300}",
+                  "aliasOf": "rsds.core.palette.neutral.300",
+                  "contrast": 6.61,
+                  "against": "neutral.850",
                   "min": 4.5
                 },
                 "hc-light": {
@@ -12195,9 +12215,9 @@
               "min": 7,
               "modes": {
                 "dark": {
-                  "$value": "{rsds.core.palette.neutral.025}",
-                  "aliasOf": "rsds.core.palette.neutral.025",
-                  "contrast": 16.72,
+                  "$value": "{rsds.core.palette.neutral.050}",
+                  "aliasOf": "rsds.core.palette.neutral.050",
+                  "contrast": 13.13,
                   "against": "background.secondary",
                   "min": 7
                 },
@@ -12247,7 +12267,7 @@
                 "dark": {
                   "$value": "{rsds.core.palette.neutral.500}",
                   "aliasOf": "rsds.core.palette.neutral.500",
-                  "contrast": 3.45,
+                  "contrast": 3.02,
                   "against": "background.tertiary",
                   "min": 3
                 },
@@ -12508,7 +12528,7 @@
                   "dark": {
                     "$value": "{rsds.core.palette.neutral.150}",
                     "aliasOf": "rsds.core.palette.neutral.150",
-                    "contrast": 12.35,
+                    "contrast": 11.39,
                     "against": "background.primary",
                     "min": 3
                   },
@@ -13999,9 +14019,9 @@
                 "min": 3,
                 "modes": {
                   "dark": {
-                    "$value": "{rsds.core.palette.info.600}",
-                    "aliasOf": "rsds.core.palette.info.600",
-                    "contrast": 6.25,
+                    "$value": "{rsds.core.palette.info.550}",
+                    "aliasOf": "rsds.core.palette.info.550",
+                    "contrast": 5.16,
                     "against": "inverse.background.primary",
                     "min": 3
                   },

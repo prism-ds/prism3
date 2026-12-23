@@ -18,6 +18,7 @@
  * The UI's own writes (a button setting a slot to `pending`, a pill toggling `openDetail`) also stay in
  * `main.ts`, as whole-object reassignments of the one `HostSession` value.
  */
+import type { OutputChoice } from '../../../plugin/src/output-choice';
 import { brandTheme, type BrandInput } from '@prism3/engine';
 import type { IconOfferView, CheckedSetView, CollisionChoices, CollisionView, HostMessage, SetDueView } from '../write-adapter';
 import type { Cause, StyleGuideCatalog, StyleGuideTableStatus, PruneGroups } from '../../../plugin/src/messages';
@@ -65,6 +66,7 @@ export const AGENT_OP: Readonly<Record<string, OpKey>> = {
   // #5329 Q5316.1 A: the agent's node writes, one operation, "Layer edits", a row of its own. Every name in the plugin's
   // `NODE_WRITE_COMMANDS` is here (`test-agent-link.ts` `layer-edits/ops`). Only the agent link sends them.
   'set-properties': 'layeredits', 'swap-instances': 'layeredits', 'restyle-text': 'layeredits',
+  'rename-layers': 'layeredits', 'set-layout': 'layeredits', annotate: 'layeredits', 'set-text': 'layeredits',
 };
 /** Which operation's verdict a host message is. */
 const VERDICT_OP: Partial<Record<HostMessage['kind'], OpKey>> = {
@@ -145,6 +147,10 @@ export interface HostSession {
    *  (`spec-page`): what Draw specs would draw. Empty: a page with none, where Draw specs is off. `null` until the host
    *  has said (and always on the web), when Draw specs offers itself as before and its verdict answers for it. */
   readonly specPage: readonly string[] | null;
+  /** #5410: every component Docs can keep a spec or a usage panel for, as the host named them. */
+  readonly specLeads: readonly string[];
+  /** #5411: `panelsClean`'s, for the specs. */
+  readonly specsClean: HostSession['panelsClean'];
   /** #3394: the agent link's last `set-override` write this session: its verdict. A preview leaves it. Never `pending`: the
    *  panel sends none, and an agent's running row is `agentRun`'s. */
   readonly overrideState: ActionState;
@@ -318,7 +324,7 @@ export interface HostSession {
 }
 
 /** Documentation's settings as the panel holds them (#2909). */
-export type DocSettingsView = { readonly panels: boolean; readonly cover: boolean | null; readonly styleGuide: Readonly<Record<string, unknown>> | null; readonly error: string | null };
+export type DocSettingsView = { readonly panels: boolean; readonly cover: boolean | null; readonly styleGuide: Readonly<Record<string, unknown>> | null; readonly specs?: OutputChoice; readonly usage?: OutputChoice; readonly error: string | null };
 
 /** The session before the host has said anything — and, on web, forever. */
 export const initialHostSession = (): HostSession => ({
@@ -334,6 +340,8 @@ export const initialHostSession = (): HostSession => ({
   specsState: null,
   manifestExport: null,
   specPage: null,
+  specLeads: [],
+  specsClean: { busy: false, count: null, verdict: null },
   overrideState: null,
   layerEditsState: null,
   fileSetupState: null,
@@ -549,23 +557,23 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
       return { ...s, manifestExport: m.text ? 'done' : m.error ? 'error' : 'empty' };
     case 'spec-page':
       // #4881: the same list again (a write's re-post on an unchanged page) is no change.
-      return s.specPage && s.specPage.join('\n') === m.defs.join('\n') ? s : { ...s, specPage: m.defs };
+      return s.specPage && s.specPage.join('\n') === m.defs.join('\n') && s.specLeads.length === m.leads.length ? s : { ...s, specPage: m.defs, specLeads: m.leads };
     // #4808: Reset's read is the brand session's, not the host's (`main.ts` resets with it), so the session is unchanged.
     case 'saved-input':
       return s;
     case 'doc-settings':
-      return { ...s, docSettings: { panels: m.panels, cover: m.cover, styleGuide: m.styleGuide, error: m.error } };
+      return { ...s, docSettings: { panels: m.panels, cover: m.cover, styleGuide: m.styleGuide, ...(m.specs ? { specs: m.specs } : {}), ...(m.usage ? { usage: m.usage } : {}), error: m.error } };
     case 'file-sets':
       // The main thread starts the hand-edit pass after its first answer at load, so the pass is out from here.
       // #3110: the host's reads after open (the ledger's, then the file's) never replace a read the panel asked for, nor
       // the ledger's a full one. Before, the read after open always landed first; now it yields, so a request can win.
       if (m.atOpen && s.fileSets && !s.fileSets.atOpen) return s;
       if (m.partial && s.fileSets && !s.fileSets.partial) return s;
-      return { ...s, fileSets: { present: m.present, setUp: m.setUp, error: m.error, due: m.due, ...(m.docBlockLacks ? { docBlockLacks: m.docBlockLacks } : {}), ...(m.setupIncomplete ? { setupIncomplete: m.setupIncomplete } : {}), ...(m.retired ? { retired: m.retired } : {}), ...(m.partial ? { partial: true } : {}), ...(m.atOpen ? { atOpen: true } : {}), ...(m.unpaneled ? { unpaneled: m.unpaneled, panelLeads: m.panelLeads } : {}), ...(m.addablePanels !== undefined ? { addablePanels: m.addablePanels } : {}), ...(m.cover ? { cover: m.cover } : {}) }, handPass: s.handPass === 'idle' && !m.error ? 'running' : s.handPass,
+      return { ...s, fileSets: { present: m.present, setUp: m.setUp, error: m.error, due: m.due, ...(m.docBlockLacks ? { docBlockLacks: m.docBlockLacks } : {}), ...(m.setupIncomplete ? { setupIncomplete: m.setupIncomplete } : {}), ...(m.retired ? { retired: m.retired } : {}), ...(m.partial ? { partial: true } : {}), ...(m.atOpen ? { atOpen: true } : {}), ...(m.unpaneled ? { unpaneled: m.unpaneled, panelLeads: m.panelLeads } : {}), ...(m.addablePanels !== undefined ? { addablePanels: m.addablePanels } : {}), ...(m.specs ? { specs: m.specs } : {}), ...(m.cover ? { cover: m.cover } : {}) }, handPass: s.handPass === 'idle' && !m.error ? 'running' : s.handPass,
         addQueue: m.error ? s.addQueue : m.queued };
     case 'file-due':
       // An answer older than the one held was overtaken by a newer request: the newer answer is the brand on screen.
-      return s.liveDue && m.seq < s.liveDue.seq ? s : { ...s, liveDue: { seq: m.seq, present: m.present, theme: m.theme, themeDetail: m.themeDetail, error: m.error, due: m.due, ...(m.unpaneled ? { unpaneled: m.unpaneled, panelLeads: m.panelLeads } : {}), ...(m.addablePanels !== undefined ? { addablePanels: m.addablePanels } : {}), ...(m.cover ? { cover: m.cover } : {}) }, addQueue: m.error ? s.addQueue : m.queued };
+      return s.liveDue && m.seq < s.liveDue.seq ? s : { ...s, liveDue: { seq: m.seq, present: m.present, theme: m.theme, themeDetail: m.themeDetail, error: m.error, due: m.due, ...(m.unpaneled ? { unpaneled: m.unpaneled, panelLeads: m.panelLeads } : {}), ...(m.addablePanels !== undefined ? { addablePanels: m.addablePanels } : {}), ...(m.specs ? { specs: m.specs } : {}), ...(m.cover ? { cover: m.cover } : {}) }, addQueue: m.error ? s.addQueue : m.queued };
     case 'add-queue':
       // #3129: the queue after the panel's write, the teammates' writes since included.
       return { ...s, addQueue: m.queued };
@@ -576,8 +584,8 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
       return { ...s, updatesOffError: m.error ? { def: m.def, off: m.off, error: m.error } : null };
     case 'panels-clean-result':
       // #3137 Q3137.7 A: a count, or a removal's outcome with the count after it.
-      return { ...s, panelsClean: { busy: false, count: m.error && !m.applied ? s.panelsClean.count : { drawn: m.drawn, removable: m.removable, ...(m.sets ? { sets: m.sets } : {}) },
-        verdict: m.applied ? { removed: m.removed, kept: m.kept, error: m.error } : s.panelsClean.verdict } };
+      return { ...s, [m.of === 'specs' ? 'specsClean' : 'panelsClean']: { busy: false, count: m.error && !m.applied ? s[m.of === 'specs' ? 'specsClean' : 'panelsClean'].count : { drawn: m.drawn, removable: m.removable, ...(m.sets ? { sets: m.sets } : {}) },
+        verdict: m.applied ? { removed: m.removed, kept: m.kept, error: m.error } : s[m.of === 'specs' ? 'specsClean' : 'panelsClean'].verdict } };
     case 'hand-edits':
       return { ...s, handEdits: new Map([...s.handEdits, [m.def, { members: m.members, edited: m.edited }]]) };
     case 'hand-edits-done':
