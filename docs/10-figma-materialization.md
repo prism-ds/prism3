@@ -109,9 +109,22 @@ in a file that uses the library. A brand with no `scripts` gets none of this, an
 - **Body is 1.45, not the 1.55 first approved** (owner, 2026-12-22): 20, 23, 26 and 29px for x-small to large. A medium
   field then stays 44px beside a 44px Button. The cost: 1.45 only just clears bold text, and lines can touch with full
   vowel marks. A brand with long Arabic text can set `lineHeights.body` itself, and its medium fields then grow.
-- **The setting names (Q3 A):** `scripts` for type, and `rtlComponents` for the right-to-left components, not built yet.
+- **The setting names (Q3 A):** `scripts` for type, and `rtlComponents` for the right-to-left components, below.
 - **Every brand in a file uses the file's own Arabic font.** Adding a brand that sets another names it as not kept.
 - **The token files and CSS don't carry the Arabic values yet.** That is a later PR of the same plan.
+
+#### Decided (2026-12-22, #5510): right-to-left components are sets of their own, made from the left-to-right ones
+
+- **A brand lists them in `rtlComponents`** (Q3 A), and needs `scripts` first. Seven can be listed (Q2 A): Text field,
+  Select, Textarea, Checkbox row and group, Radio row and group. With their parts that is 197 variants.
+- **Separate sets, not a direction property.** Each is named `rtl/<component>` and sits in the core library. The parts they
+  need are `_rtl/<component>`, which Figma leaves out of a published library.
+- **States and footers are cut.** Fields come at rest, filled and disabled. Textarea has no footer, or the message and the
+  counter together.
+- **The sets aren't in the component registry,** because in code one component serves both directions.
+- **The property panel keeps the left-to-right order,** leading icon first (Q-RC1 A). Placeholder text stays in English for
+  the first release (Q-RC2 A).
+- **The plugin doesn't build them yet.** `rtl-plan.ts` holds the rules and plans them.
 
 A **plain custom mode** with its own family, weight or italic default adds a second mode to the font file
 (`core.font.<mode>.json`). **Dark never does** (#5642, owner decision Q3 A, 2026-12-21): Figma uses Light's type in
