@@ -309,7 +309,7 @@ export const tab: ComponentDef = {
     ],
     keyboard: 'Owned by the tab list: arrow keys move between tabs, Home and End go to the first and last, and Tab moves on into the panel.',
     focus: 'The focus ring marks the focused tab, which can differ from the selected tab when activation is manual.',
-    aria: 'aria-selected="true" or "false" on every tab, and aria-controls pointing at its panel. An icon-only tab needs an aria-label and a tooltip. A count is part of the accessible name.',
+    aria: 'aria-selected="true" or "false" on every tab, and aria-controls pointing at its panel. An icon-only tab needs a Tooltip in label mode, which names it. A count is part of the accessible name.',
   },
 
   content: {
@@ -325,7 +325,7 @@ export const tab: ComponentDef = {
   docs: {
     usage: 'Use inside Tabs only. A tab names one panel of related content; selecting it shows that panel in place.',
     do: ['Keep labels short, parallel nouns', 'Use nouns, not verbs ("Activity", not "View activity")'],
-    implementation: ['Let the tab list set selected from its value'],
+    implementation: ['Let the tab list set selected from its value', 'Set the height as a minimum, so a label that wraps is not cut off'],
     dont: ['Use a tab to go to another page; that is a link in PageNav', 'Set selected on a tab inside a list by hand', 'Wrap a label onto a second line to make room; shorten it, or reconsider how many tabs the list needs'],
     contentGuidelines: 'One or two words, a noun, sentence case.',
   },

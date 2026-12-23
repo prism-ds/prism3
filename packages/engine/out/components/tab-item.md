@@ -64,7 +64,7 @@ Use inside Tabs only. A tab names one panel of related content; selecting it sho
 - **Focus:** The focus ring marks the focused tab, which can differ from the selected tab when activation is manual.
 - **Screen readers:** tab (a \<button role="tab">) inside a role="tablist"; aria-selected on every tab and aria-controls naming its panel
 
-  aria-selected="true" or "false" on every tab, and aria-controls pointing at its panel. An icon-only tab needs an aria-label and a tooltip. A count is part of the accessible name.
+  aria-selected="true" or "false" on every tab, and aria-controls pointing at its panel. An icon-only tab needs a Tooltip in label mode, which names it. A count is part of the accessible name.
 
 ### WCAG
 
@@ -106,6 +106,7 @@ Write to the length given; past it, the last column says what the component does
 ## Building it in code
 
 - Let the tab list set selected from its value
+- Set the height as a minimum, so a label that wraps is not cut off
 
 ### Props
 
