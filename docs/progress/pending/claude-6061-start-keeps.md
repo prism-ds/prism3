@@ -6,4 +6,6 @@
 
 **From review.** Leaving the page asks for a pasted brief too, not only a review's choices (`startHoldsWork`). Typing redraws nothing, so the box tells the prompt itself. A color that isn't one is kept with its reason through later choices, and a `coverage` with no counts is refused by name.
 
+**From the second review.** The replace question holds the choice as it was asked, so text typed in the box while it was open was dropped and the older text loaded. Typing in the field a question is about now withdraws it.
+
 **Not covered.** The plugin panel can be closed with no prompt, because Figma gives it none. Q5976.4.5 asks what to do about that.

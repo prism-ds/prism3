@@ -243,6 +243,9 @@ const pick = (lend: StartLend, choice: StartChoice, back: Back, run = (add: bool
   waiting = { choice, back, run, focused: false };
   redraw();
 };
+/** The open question is about what this field held when it was asked, so typing in it withdraws the question: answered
+ *  after, it loaded the old text and dropped the new. No redraw, so the caret stays. */
+const retype = (role: string): void => { if (waiting?.back.role === role) { waiting = null; document.querySelector('[data-p3="start-guard"]')?.remove(); } };
 const backTo = (b: Back): HTMLElement | null =>
   document.querySelector<HTMLElement>(`[data-p3="${b.role}"]${b.example ? `[data-example="${b.example}"]` : ''}`);
 
@@ -313,8 +316,8 @@ const choiceSources = (lend: StartLend): Node[] => {
     if (on) { hexIn.setAttribute('aria-invalid', 'true'); hexIn.setAttribute('aria-describedby', err1.id); }
     else { hexIn.removeAttribute('aria-invalid'); hexIn.removeAttribute('aria-describedby'); }
   };
-  swatch.oninput = () => { draft.hex = hexIn.value = swatch.value; refuse(false); };
-  hexIn.oninput = () => { draft.hex = hexIn.value; const v = readHex(hexIn.value); if (v) { swatch.value = v.toLowerCase(); refuse(false); } };
+  swatch.oninput = () => { draft.hex = hexIn.value = swatch.value; refuse(false); retype('start-go'); };
+  hexIn.oninput = () => { draft.hex = hexIn.value; const v = readHex(hexIn.value); if (v) { swatch.value = v.toLowerCase(); refuse(false); } retype('start-go'); };
   go.onclick = () => {
     const v = readHex(hexIn.value);
     if (!v) { refuse(true); hexIn.focus(); return; }
@@ -367,7 +370,7 @@ const choiceSources = (lend: StartLend): Node[] => {
   imp.classList.add('p3-start-go');
   paste.value = draft.paste;
   imp.disabled = !draft.paste.trim();
-  paste.addEventListener('input', () => { draft.paste = paste.value; typed(); imp.disabled = !paste.value.trim(); });
+  paste.addEventListener('input', () => { draft.paste = paste.value; typed(); imp.disabled = !paste.value.trim(); retype('start-import'); });
   const err3 = hook(h('p', 'p3-start-err'), 'start-import-error');
   err3.setAttribute('role', 'alert');
   err3.textContent = draft.pasteError;

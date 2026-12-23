@@ -32843,6 +32843,27 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     await toStart();
     ok(asked61 === md61 && JSON.stringify(after61) === JSON.stringify([true, 'start-import', true]) && await box61.inputValue() === md61,
       `#6061 ${where}: a pasted design.md is kept through the question, Cancel and a look at another area (${JSON.stringify([asked61 === md61, after61, await box61.inputValue() === md61])})`);
+    // Text typed while its question is open withdraws the question, for the paste and the color, and is kept with its
+    // caret; asked again, it is the new text that loads. MUTATION: `retype` doing nothing → these arms, by name.
+    const withdrawn61 = async (field, ask, text) => {
+      await hooks.click(page.locator(`[data-p3="${ask}"]`));
+      await hooks.need(page, '[data-p3="start-guard"]');
+      await hooks.fill(page.locator(`[data-p3="${field}"]`), text);
+      return [await page.locator('[data-p3="start-guard"]').count(), await page.locator(`[data-p3="${field}"]`).inputValue(), await startFocus()];
+    };
+    const hex61 = await withdrawn61('start-hex', 'start-go', '#aa2200');
+    ok(JSON.stringify(hex61) === JSON.stringify([0, '#aa2200', 'start-hex']), `#6061 ${where}: a color typed while the question is open withdraws it, and stays (${JSON.stringify(hex61)})`);
+    const newer61 = md61.replace('Pasted', 'Retyped');
+    const paste61 = await withdrawn61('start-paste', 'start-import', newer61);
+    await hooks.click(page.locator('[data-p3="start-import"]'));
+    const reasked61 = await page.locator('[data-p3="start-guard"]').count();
+    await hooks.click(page.locator('[data-p3="start-guard-discard"]'));
+    await page.waitForFunction(() => /Retyped|Pasted/.test(document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? ''), null, WAIT).catch(() => {});
+    const loaded61 = (await readStart(page)).brand;
+    ok(JSON.stringify(paste61) === JSON.stringify([0, newer61, 'start-paste']) && reasked61 === 1 && /Retyped/.test(loaded61 ?? ''),
+      `#6061 ${where}: a brief changed while the question is open withdraws it, and Import asks again and loads the new text (${JSON.stringify([paste61[0], paste61[2], reasked61, loaded61])})`);
+    await rename('aurora-edited');
+    await toStart();
     // A confirm left open and then left behind is not stale when Start comes back: it names the edits there are now.
     await hooks.click(page.locator('[data-p3="start-example"][data-example="harbor"]'));
     await hooks.need(page, '[data-p3="start-guard"]');
