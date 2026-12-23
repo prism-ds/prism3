@@ -35,12 +35,14 @@ export const WEIGHT_NAME: Record<number, string> = {
  *  `undefined` = not made yet; `null` = made, but this browser gave no 2D context, which reads as "not
  *  available". */
 let fontProbe: CanvasRenderingContext2D | null | undefined;
-export const fontAvailable = (name: string | undefined): boolean => {
+const LATIN_PROBE = 'mmmmmmmmmmlliWWWWWWjgq';
+/** Arabic letters, by code point: Studio's build refuses letters its own font lacks. */
+const ARABIC_PROBE = String.fromCodePoint(0x639, 0x631, 0x628, 0x64a, 0x20, 0x634, 0x645, 0x633);
+export const fontAvailable = (name: string | undefined, probe = LATIN_PROBE): boolean => {
   if (!name) return false;
   if (fontProbe === undefined) fontProbe = document.createElement('canvas').getContext('2d');
   const ctx = fontProbe;
   if (!ctx) return false;
-  const probe = 'mmmmmmmmmmlliWWWWWWjgq';
   return ['monospace', 'sans-serif', 'serif'].some((base) => {
     ctx.font = `72px ${base}`;
     const w0 = ctx.measureText(probe).width;
@@ -64,11 +66,13 @@ export type FaceStatus = { ok: boolean; label: string; title: string; fallbackPr
 export const faceStatus = (name: string, fonts: HostFonts): FaceStatus => {
   const rendersHere = fontAvailable(name);
   if (!fonts.hostFonts.length) {
-    // Web: the probe is the only source, and "installed on this device" is exactly what it measures.
+    // Web: the probe is the only source, and "installed on this device" is exactly what it measures. An Arabic font can
+    // carry no Latin letters (#5510), so it is asked for Arabic ones too; the Latin preview still falls back.
+    const here = rendersHere || fontAvailable(name, ARABIC_PROBE);
     return {
-      ok: rendersHere,
-      label: rendersHere ? '✓ Installed' : '⚠ Not installed',
-      title: rendersHere ? `${name} resolves on this device` : `${name} is not installed here — the preview falls back`,
+      ok: here,
+      label: here ? '✓ Installed' : '⚠ Not installed',
+      title: here ? `${name} resolves on this device` : `${name} is not installed here — the preview falls back`,
       fallbackPreview: !rendersHere,
     };
   }
