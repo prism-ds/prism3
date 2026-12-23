@@ -33,6 +33,19 @@ matches the font (`serif` for a serif, `monospace` for code):
 `font-family: var(--<root>-core-font-family-body), system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;`.
 The CLI also writes `<brand>.web.base.tokens.json`, the same base with each list filled in.
 
+**A second brand in the same file: set `data-brand` beside `data-theme`.** `data-brand` picks the brand and
+`data-theme` the color mode (`light`, `dark`, `hc-light` or `hc-dark`). Each goes on any element, and the
+nearest one wins. Prism3's own file carries `prism3` and `brand-b`, so Brand B in dark is
+`data-brand="brand-b" data-theme="dark"`. With no `data-theme` above it, the brand follows the system's dark
+setting. `data-brand` needs `@scope` (Chrome and Edge 118, Safari 17.4, Firefox 146), and an older browser
+ignores it and shows the file's own brand. For one of those, name both in `data-theme`: `brand-b-light`,
+`brand-b-dark`, `brand-b-hc-light` or `brand-b-hc-dark`. The system's dark setting doesn't reach those names.
+A file with one brand has no `data-brand` rules.
+
+**A brand with its own CSS file can have other type styles.** Prism3's title styles end in `max` and Aurora's in
+`strong`, so changing the root in each name can leave a heading with no style. When you move a screen to another
+brand, check each type style against that brand's file.
+
 ## Native (iOS, Android, Compose) is not in the stock promise
 
 Web is whole: a Style Dictionary 4 or later build with stock transforms reads the base and overlay
@@ -76,7 +89,7 @@ where you set the text's size:
 
 The base and overlay files hold each type style at its desktop size. The phone sizes are in
 `<brand>.mobile.media.tokens.json`, plus `<brand>.mobile.<mode>.media.tokens.json` for a mode that needs
-its own. The CLI writes them, and `--css` builds them in.
+its own. The CLI, `export_theme` and Studio's download write them with the base, and `--css` builds them in.
 
 A type style (`type.*`) names its letter spacing by role. Apply it from the same type style as the
 font size, so the two can't drift apart.

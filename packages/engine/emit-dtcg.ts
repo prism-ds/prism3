@@ -26,7 +26,7 @@ import { contrast, formatRatio } from './color';
 import { Theme, brandTheme, BrandInput } from './theme';
 import { refLegacyTheme } from './ref-legacy-fixture';
 import { resolveAllModes, ModeResult } from './modes';
-import { buildOverlaySet, buildWebBase, buildCssOnly, buildReducedMotionMedia, mobileMediaFiles } from './emit-dtcg-overlay';
+import { buildOverlaySet, buildWebBase, buildCssOnly, mediaOverlayFiles, brandFiles } from './emit-dtcg-overlay';
 import { buildAiMetadata } from './ai-metadata';
 import { parseDesignMd } from './design-md';
 import { buildTree, Stats } from './tree';
@@ -99,21 +99,25 @@ export const emitTheme = (theme: Theme, outDir: string, opts: { build?: string }
   }
   // #4146 (owner decisions A): the reduced-motion overlay, applied by a media query rather than a theme, so its suffix
   // is `.media.` and no theme-mode reader picks it up. Each duration and preset duration re-pointed at its reduced twin.
-  writeFileSync(fileIn(`${theme.id}.reduced-motion.media.tokens.json`), JSON.stringify(buildReducedMotionMedia(projected.base), null, 2) + '\n');
   // #4152: each fluid type style at its phone size, also applied by a media query. A mode has its own file only while its
   // phone values differ from the base's, so one an earlier run left in this folder is cleared.
-  const mobile = mobileMediaFiles(built.tree, theme.id);
+  const media = mediaOverlayFiles(built.tree, projected.base, theme.id);
   for (const { mode } of projected.overlays) {
     const name = `${theme.id}.mobile.${mode}.media.tokens.json`;
-    if (!mobile.some((f) => f.name === name)) rmSync(fileIn(name), { force: true });
+    if (!media.some((f) => f.name === name)) rmSync(fileIn(name), { force: true });
   }
-  for (const f of mobile) writeFileSync(fileIn(f.name), JSON.stringify(f.tree, null, 2) + '\n');
+  for (const f of media) writeFileSync(fileIn(f.name), JSON.stringify(f.tree, null, 2) + '\n');
   // #4155 (owner decision B): the WEB flavor of the base, which only the web build reads. Each typeface carries its
   // fallback stack as the DTCG array; the base above stays single-family for every other platform.
   writeFileSync(fileIn(`${theme.id}.web.base.tokens.json`), JSON.stringify(buildWebBase(built.tree), null, 2) + '\n');
   // The CSS-only source (#3510): custom-typed leaves whose value is already CSS (the springs' `linear()` curves),
   // which the conforming projection omits. Only the shippable token CSS build reads it; see `buildCssOnly`.
   writeFileSync(fileIn(`${theme.id}.css-only.json`), JSON.stringify(buildCssOnly(built.tree), null, 2) + '\n');
+  // #4472: what the CSS build needs to write `data-brand` rules, only in a file with an added brand. One left from when
+  // this folder's brand had one is cleared, or the build would go on writing rules for it.
+  const brands = brandFiles(built.tree, theme.id);
+  if (!brands.length) for (const name of [`${theme.id}.brands.json`, `${theme.id}.brand-scope.json`]) rmSync(fileIn(name), { force: true });
+  for (const f of brands) writeFileSync(fileIn(f.name), JSON.stringify(f.tree, null, 2) + '\n');
   return built;
 };
 

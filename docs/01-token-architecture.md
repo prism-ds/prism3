@@ -119,6 +119,8 @@ Runtime composition (code) is attribute switching on the root; the brand package
 <html data-brand="acme" data-theme="dark" data-density="compact">
 ```
 
+`data-theme` and, in a file with more than one brand, `data-brand` ship in the token CSS (`47` §3 step 8). `data-density` doesn't.
+
 **Authoring model (Figma / source):**
 - **Global Foundations** — one read-only collection of brand-*invariants*: the spacing scale *steps* (not values), timing functions, target-size floors, status-color *meaning*, the naming taxonomy itself. Brand teams cannot edit this.
 - **Brand layer (per brand)** — generated. Holds the brand's `core.*` values + the semantic aliases derived from them. Theme and density live as modes *inside* this layer.

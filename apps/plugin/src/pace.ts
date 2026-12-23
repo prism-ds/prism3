@@ -123,3 +123,17 @@ export const handBack = (clock: HandBackClock = REAL_CLOCK, before?: () => void)
   Object.defineProperty(fn, 'every', { value: (): Promise<void> => take(0, true) });
   return Object.defineProperty(fn, 'throttled', { get: () => seen }) as HandBack;
 };
+
+/** What a scan waits by; injected so a test can run on its own clock. */
+export type ScanWait = { now?: () => number; yieldToHost?: () => Promise<void> };
+/**
+ * #5563: A SCAN'S PAUSE AND ITS STOP, in one check offered at every layer. Null while less than `PACE_MS` of work has run,
+ * so a layer costs a clock read and no promise. Then the hand-back (`handBack`, so a hidden window's throttling is
+ * paced as a build's is), and whether the person asked to stop meanwhile. `before` posts the reading that goes with it.
+ */
+export const scanTick = (stopped: () => boolean, wait: ScanWait = {}, before?: () => void): (() => Promise<boolean> | null) => {
+  const now = wait.now ?? REAL_CLOCK.now;
+  const hand = handBack({ now, wait: wait.yieldToHost ?? REAL_CLOCK.wait }, before);
+  let last = now();
+  return () => (now() - last < PACE_MS ? null : hand().then(() => { last = now(); return stopped(); }));
+};

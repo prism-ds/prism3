@@ -1783,6 +1783,11 @@
     "hideLabel": {
       "components": [
         {
+          "id": "code-input",
+          "type": "boolean",
+          "default": false
+        },
+        {
           "id": "counter",
           "type": "boolean",
           "default": true
@@ -1790,12 +1795,17 @@
         {
           "id": "search-field",
           "type": "boolean",
+          "default": true
+        },
+        {
+          "id": "select",
+          "type": "boolean",
           "default": false
         },
         {
           "id": "slider",
           "type": "boolean",
-          "default": false
+          "default": true
         }
       ],
       "types": [
@@ -7778,12 +7788,14 @@
       "kind": "synonyms",
       "subject": "hideLabel and labeled",
       "components": [
+        "code-input",
         "counter",
         "pagination-item",
         "search-field",
+        "select",
         "slider"
       ],
-      "detail": "hideLabel is declared by counter, search-field, slider; labeled by pagination-item"
+      "detail": "hideLabel is declared by code-input, counter, search-field, select, slider; labeled by pagination-item"
     }
   ]
 }

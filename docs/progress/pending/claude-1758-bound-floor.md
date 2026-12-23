@@ -1,0 +1,27 @@
+## (2026-12-22) — A bound minimum counts as a floor, so the tab and the segment hug above theirs (#1758)
+
+**What changed.** `tab-item` and `segmented-control-segment` swap `height: size.{size}.height` for `minHeight` and hug. `fillsAxis` (`anatomy-figma.ts`) counted a fixed size or a literal `minWidth` as bounding an axis. It now also counts a bound `minWidthKey` across, and a bound `minHeight` down a row, which the segment's `indicator` stretches across. This is PR 5 of the split on #1758; Tag follows, because its remove slot needs the same rule.
+
+**Tab's structure changed too, because the first one froze.** Its `content` used to grow down the tab. Measured in real Figma (#1758, 2026-12-22): with a bound minimum on the hugging column, five lines of label left the tab at 44px with the text cut off, and lowering the minimum to 36 left it at 44. Now the column is centered and `content` hugs; the bar is still pinned at the foot and the 2px inset is kept. Measured the same day, that shape grew 44 → 82, came back, and followed the minimum to 36.
+
+**Trap: the frozen tab still read `HUG`.** `layoutSizingVertical` said `HUG` the whole time, so reading the sizing back does not find this. Only the height does. So `lint-fill-under-hug` and the validator (`component-schema.ts`) both keep refusing a grow down a hugging column, bound minimum or not. The segment's stretch across a row measured safe (44 → 88, `indicator` 36 → 80) and is in `MEASURED_SAFE`.
+
+**Nothing drawn moves on one line.** Against `main`, the tab's plan differs in six fields at every size and density, none of them horizontal: the root's `height`, `minHeight`, height sizing and vertical alignment, and `content`'s growth and height sizing. `#1758 one-line positions` lays out each member and finds the label, count and icon centered above the bar and the bar on the last 2px, at every size, density and example brand. `#1758 one-line height` does the same for the height of both defs. Both are calculated from the plans, not measured in Figma.
+
+**Update.** `bound minimum/<id>` in `test-update-apply.ts` builds each set the old way (the tab's `content` filling), updates it, and finds every id, a label typed on an instance and two hand edits kept.
+
+**The first live Update left the tab frozen, and the stand-in hid it.** On a set `main` built, Update in real Figma changed all 30 tabs and left `content.counterAxisSizingMode` FIXED in each one, so the tab stayed 44 with five lines and with the minimum at 36 (42 of `content` plus the 2px inset). The executor writes a layer's sizing modes first and clears its old `layoutGrow` last (`claimDefaults`), and Figma drops a hug written on an axis the layer still grows along; its typings say `AUTO` "cannot be used" there. The segment has no such layer. **The fix is one line in `write-components.ts`:** in place, a growth the plan no longer has is cleared before the two sizing modes are written (`EXECUTOR_REVISION` 95). The stand-in now drops such a hug in every suite (`growRefusesHug`, on by default), and `live rule/tab-item` expects no stuck member. Tried on the stand-in only; the live check still has to repeat.
+
+**Revision 95's reach names `tab-item` by hand.** The reach gate doesn't ask for it, because no set on `main` has the change. A tab an earlier build of this branch left stuck has today's def on record, so without the entry Update would never offer it again. `live rule/tab-item repair` holds the entry.
+
+**Checkbox row and Radio row had the same fault, across the width.** Before #4507 their `content` and `textStack` grew across the row; both hug now. A row updated by an earlier executor keeps the two `FIXED` and reads current, so revision 95's reach names `checkbox-row` and `radio-row` too. A reach entry can't change once it merges. `live rule/<row>` and `live rule/<row> repair` hold both. Found in review; on the stand-in only.
+
+**#5769 does not have the fault.** Its five controls hug a height that nothing ever grew down: they stretch across the field's width, which stays fixed. Every layer of every set was compared across that change, and every lever change on `main`: no layer hugs an axis it filled before. `field height/written` runs with the live rule on, as every suite now does.
+
+**Trap: "not checked" in the same live check was the build, not Update file.** The PR's head was older than the `main` that built the file, and #5766 had moved the as-built record to shared data between the two, so the older build found no record for any set. With `main` merged in, both sets read due. Check an Update with a build that has the file's `main` merged in. The scratch file from that check should not be used again: it was updated by a build with the fault.
+
+**Known limit: a hand edit on one of the tab's two boxes.** Update leaves every field of a hand-edited layer alone. A tab variant edited on its root keeps the old fixed, top-aligned root around a `content` that now hugs, so its label moves to the top. One edited on `content` keeps the old growth, so it stays at its minimum when its label gets taller. Overwriting the edit fixes either.
+
+**Trap.** `figmaAnatomySet` does not run the validator. The projection and the plan hashes can look right while a def is invalid; only the engine suite's `Tab.Item def is structurally valid` says so.
+
+**The height line from #5724.** It merged first, so both defs' line changes here: `lowered` to `carried`, and its ending to "Figma binds the same height as the frame's minimum", as Pagination's and the buttons' read.

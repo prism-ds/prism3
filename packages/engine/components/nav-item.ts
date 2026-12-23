@@ -181,7 +181,7 @@ export const navItem: ComponentDef = {
         note: 'An optional icon before the label: 16px on a horizontal item, 20px on a vertical one.',
       },
       labelBox: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'presentation',
         children: ['reserve', 'label'],
         layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'hug', y: 'hug' } },

@@ -37,7 +37,7 @@ Shown on the default member: placement `top`.
 
 Use a Tooltip to name an icon-only control or to add a short description to a control, shown on hover and keyboard focus. Touch has no hover, so the tooltip never holds the only copy of what it says. Anything interactive, or content that opens on a press, is a Popover; a status after an action is a Toast; help under a field is a field message.
 
-**In RTL.** The start and end glyphs flip to point the other way.
+**In RTL.** The layout mirrors: the start edge is on the right. The start and end glyphs flip to point the other way.
 
 ### Do
 
@@ -115,6 +115,8 @@ Short and plain: the name of the action or one fact about it. No punctuation at 
 ## Specs
 
 Generated from the plan that builds the design-file component: 4 members. Values are token names; a px value appears only where the build writes a number.
+
+The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

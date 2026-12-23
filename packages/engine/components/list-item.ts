@@ -146,7 +146,7 @@ export const listItem: ComponentDef = {
         note: 'The item: the marker column, then the text. Top-aligned, so a wrapping item keeps its marker on the first line.',
       },
       markerBox: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'presentation',
         // FIXED on both axes: the column's width for this type, and one body line tall. The marker sits at the column's start,
         // centered on the line.
@@ -219,7 +219,7 @@ export const listItem: ComponentDef = {
         class: 'right-to-left',
         disposition: 'unsupported',
         description:
-          'RTL — logical properties throughout: the marker column moves to the inline end, the text to its start. Numerals stay in the locale\'s digit form. A check icon does not mirror.',
+          'RTL — logical properties throughout: the marker column sits at the inline start, which is the right, and the text follows it. Numerals stay in the locale\'s digit form. A check icon does not mirror.',
       },
       {
         class: 'localization',

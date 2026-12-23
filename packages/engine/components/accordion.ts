@@ -161,7 +161,7 @@ export const accordion: ComponentDef = {
         note: 'The header row and the hit target: the whole row is the button, so a click anywhere on it opens or closes the section.',
       },
       titleRow: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'presentation',
         // The glyph and the title, top-aligned INSIDE the row (owner Q262 A, kept by Q276 A): the glyph sits beside
         // the title's FIRST line, so a wrapped title keeps it there (#1009), and the title's offset (`titleBox`)
@@ -235,7 +235,7 @@ export const accordion: ComponentDef = {
         note: 'The shared focus ring, drawn inside the header row\'s edge on keyboard focus, so it never overlaps the divider or gets clipped.',
       },
       content: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'presentation',
         presentWhen: { expansion: ['expanded'] },
         // #3058 (owner decision 2026-11-18 A): hidden, not absent, while collapsed, so the slot keeps its content.

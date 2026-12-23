@@ -1247,7 +1247,10 @@ export const fillsAxis = (def: ComponentDef, name: string, axis: Axis): boolean 
   if (!declared) return false;
   // A ROOT BUILT AT ITS PLACEMENT WIDTH (#1757) is bounded across: it is FIXED at that width until a host's
   // stretch overrides it (#2292) — the validator's `boundsX` reads it the same way.
-  const bounded = pp.layout.sizing[axis] === 'fixed' || (axis === 'x' && pp.minWidth !== undefined)
+  // A BOUND FLOOR counts as the literal `minWidth` does (#1758): `minWidthKey` across, and `minHeight` down a ROW, which a
+  // child stretches across. Not down a COLUMN: a child grown there froze the column in real Figma (`lint-fill-under-hug.ts`).
+  const bounded = pp.layout.sizing[axis] === 'fixed' || (axis === 'x' && (pp.minWidth !== undefined || pp.minWidthKey !== undefined))
+    || (axis === 'y' && pp.layout.direction === 'row' && pp.minHeight !== undefined)
     || (axis === 'x' && parent === a.root && pp.placementWidth !== undefined)
     || (axis === 'y' && parent === a.root && pp.placementHeight !== undefined) || fillsAxis(def, parent!, axis);
   return bounded;
@@ -2605,15 +2608,15 @@ export const figmaAnatomyPlan = (
       // other plan is byte-identical.
       ...(p.kind === 'vector' && p.scaleWithParent ? { absoluteCenter: true, absoluteScale: true } : {}),
       // A GLYPH DRAWN OVER ITS PARENT'S IN-FLOW CHILD (#2670, `PartDef.stackCentered`): lifted and centered by the same
-      // path, its constraints CENTER/CENTER. Only on such a vector, so every other plan is byte-identical.
-      ...(p.kind === 'vector' && p.stackCentered ? { absoluteCenter: true } : {}),
+      // path, its constraints CENTER/CENTER. Only on such a glyph (a vector, or a nested icon button, #5047), so every other plan is byte-identical.
+      ...((p.kind === 'vector' || p.kind === 'nest') && p.stackCentered ? { absoluteCenter: true } : {}),
       // The out-of-flow half of the #612 fix, on the two nodes it concerns: the overlay is centered
       // absolutely, and the part it covers holds its cell at zero opacity. Both are keyed off
       // `overlaidPart`, so when the overlay lands on a real cell (`replaces` present) neither appears
       // and the projection is byte-identical to before — which is what keeps this change to the 108
       // rows that were actually wrong.
       ...(overlaidPart && name === activeOverlay?.[0] ? { absoluteCenter: true, absoluteCenterOn: overlaidPart } : {}),
-      ...(overlaidPart && name === overlaidPart ? { zeroOpacity: true } : {}),
+      ...((overlaidPart && name === overlaidPart) || p.strut ? { zeroOpacity: true } : {}),
       ...(chars !== undefined ? { characters: chars } : {}),
       ...(textDef !== undefined && textDef !== chars ? { textDefault: textDef } : {}),
       ...(propertyRef ? { propertyRef } : {}),

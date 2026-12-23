@@ -139,12 +139,13 @@ console.log('\n#4571 5. Track overrides, one element of one pattern (PR 5, §4.3
     '#4571 the imported brand plays the same motion as the edited one');
 
   // R7: the engine refuses a pattern whose every track goes off; Studio keeps the last good brand and says why.
+  store.rebuild();
   T.setTrackField('fade/in', 'element.opacity', 'reduced', 'off');
   store.rebuild();
   ok(!!store.lastError && store.lastError.includes('R7') && store.lastError.includes("fade/in"), `#4571 every track of a pattern off is refused in the engine's words (${store.lastError})`);
-  T.setTrackField('fade/in', 'element.opacity', 'reduced', undefined);
+  ok(!JSON.stringify(tracks()).includes('fade/in'), '#6053 the refused kind goes back by itself');
   store.rebuild();
-  ok(store.lastError === null, '#4571 putting the reduced kind back clears the refusal');
+  ok(store.lastError === null, '#4571 the next edit clears the refusal');
 
   T.resetTrack('toast/enter', 'toast.transform');
   ok(JSON.stringify(tracks()) === '{"dialog/enter":{"panel.transform":{"scale":0.9}}}', `#4571 a track reset removes its key and its emptied pattern (${JSON.stringify(tracks())})`);

@@ -88,7 +88,7 @@ export const list: ComponentDef = {
         note: 'The list: a column holding the items slot. It fills its column.',
       },
       items: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'presentation',
         contentSlot: true,
         // Owner decision Q307 A: at least one item, and only a list-item (#2646's slot constraints).

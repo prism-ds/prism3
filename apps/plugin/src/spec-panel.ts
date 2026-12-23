@@ -61,9 +61,9 @@ import { readTag } from './canvas-furniture';
 import { CAPTION, DOC_BLOCK_SET, SPECIMEN, docBlockVariant, variantValues, type DocBlockSize, type DocBlockType } from './doc-block';
 import {
   PANEL_PAD, PANEL_WIDTH, SECTION_GAP, SECTION_TYPE, SPEC_GAP, SPEC_WIDTH, TITLE_TYPE, anatomyMarks, findDocBlock, overlaps,
-  panelFamily, panelPrint, panelSpot, printMatches, readPanelTag, rerecordPrint, type Box, type PNode, type PanelApi, type PanelParent, type PanelVariable,
+  panelFamily, panelPrint, panelSpot, panelWidthFor, ownPanel, printMatches, readPanelTag, rerecordPrint, type Box, type PNode, type PanelApi, type PanelParent, type PanelVariable,
 } from './doc-panel';
-import { SPEC_PANEL_KEY, SPEC_PANEL_NS, readSpecTag, type SpecTag } from './spec-tag';
+import { SPEC_PANEL_KEY, SPEC_PANEL_NS, readSpecTag, nameCopies, removeOwn, surelyOwn, type SpecTag } from './spec-tag';
 
 /** What the panel held when it was drawn, and the plan it was drawn from. Shared, so another tool can read them. */
 export const SPEC_PANEL_PRINT = 'specPanelPrint';
@@ -309,15 +309,20 @@ export interface SpecOutcome {
   misses: string[];
 }
 
-const writeTag = (n: PNode, t: SpecTag): void => n.setSharedPluginData?.(SPEC_PANEL_NS, SPEC_PANEL_KEY, JSON.stringify(t));
+const writeTag = (n: PNode, t: SpecTag): void => n.setSharedPluginData?.(SPEC_PANEL_NS, SPEC_PANEL_KEY, JSON.stringify({ ...t, id: String(n.id ?? '') }));
 const allSpecPanels = (api: Pick<PanelApi, 'root'>): { node: PNode; tag: SpecTag }[] =>
   (api.root.findAllWithCriteria({ types: ['FRAME'], sharedPluginData: { namespace: SPEC_PANEL_NS, keys: [SPEC_PANEL_KEY] } }) as readonly PNode[])
     .flatMap((node) => { const tag = readSpecTag(node); return tag && !node.removed ? [{ node, tag }] : []; });
-/** This set's earlier live spec panels: by its id, or its def's on its parent whose set is gone. */
+/** Where a drawn spec may stand: its spot now, or beside its set's usage panel when Clean up has taken that one off first. */
+const specSpots = (set: PNode): { x: number; y: number }[] => { const at = panelSpot(set); return [specSpot(set), { x: at.x + panelWidthFor(set) + SPEC_GAP, y: at.y }]; };
+/** Whether a live spec panel is surely Prism3's, never a copy that may be a designer's (#5897, `surelyOwn`). */
+export const ownSpec = (n: PNode, tag: Pick<SpecTag, 'def' | 'set' | 'id'>, setGone = false): boolean => surelyOwn(n, tag, readSpecTag, specSpots, setGone);
+/** This set's earlier live spec panels: by its id (one from before #5897 only beside it), or its def's on its parent whose set is gone. */
 const earlierSpecPanels = (api: Pick<PanelApi, 'root'>, set: PNode, defId: string): PNode[] => {
   const setIds = new Set((api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as readonly PNode[]).map((s) => String(s.id ?? '')));
   return allSpecPanels(api).filter(({ node, tag }) => tag.state === 'live'
-    && (tag.set === String(set.id ?? '') || (node.parent === set.parent && tag.def === defId && !setIds.has(tag.set)))).map((p) => p.node);
+    && (tag.set === String(set.id ?? '') || (node.parent === set.parent && tag.def === defId && !setIds.has(tag.set)))
+    && ownSpec(node, tag, !setIds.has(tag.set))).map((p) => p.node);
 };
 /** Whether a spec panel still holds what it was drawn with. One with no record reads as edited: the safe direction. */
 export const specPanelUnedited = async (n: PNode): Promise<boolean> => {
@@ -338,7 +343,7 @@ export const rerecordSpecPanels = async (set: PNode): Promise<number> => {
 /** The set's live usage panel on its parent, if drawn. */
 const liveUsagePanel = (set: PNode): PNode | undefined =>
   ((set.parent as PanelParent | null | undefined)?.children as readonly PNode[] | undefined ?? [])
-    .find((c) => !c.removed && readPanelTag(c)?.state === 'live' && readPanelTag(c)?.set === String(set.id ?? ''));
+    .find((c) => { const t = c.removed ? null : readPanelTag(c); return t?.state === 'live' && t.set === String(set.id ?? '') && ownPanel(c, t); });
 /** Where the spec panel goes (Q2830.1 B): `SPEC_GAP` right of the set's live usage panel and top-aligned with it. With no
  *  usage panel, in that panel's place (#5412, owner decision 2026-12-22, A); one drawn later moves it right (`drawDocPanel`). */
 export const specSpot = (set: PNode): { x: number; y: number } => {
@@ -648,7 +653,7 @@ const drawSpec = async (api: SpecApi, set: PNode, def: ComponentDef, opts: SpecD
   writeTag(panel, { v: 1, def: def.id, set: String(set.id ?? ''), state: 'live' });
   panel.setSharedPluginData?.(SPEC_PANEL_NS, SPEC_PANEL_PLAN, plan.hash);
   panel.setSharedPluginData?.(SPEC_PANEL_NS, SPEC_PANEL_PRINT, await panelPrint(panel));
-  for (const p of unedited) { p.remove?.(); out.replaced++; }
+  for (const p of unedited) { removeOwn(p, SPEC_PANEL_KEY); out.replaced++; }
   made.length = 0;   // finished: nothing after this takes it back
   out.drawn = true;
 
@@ -659,6 +664,7 @@ const drawSpec = async (api: SpecApi, set: PNode, def: ComponentDef, opts: SpecD
     n.y = Math.max(...col.map((c) => (c.y ?? 0) + (c.height ?? 0))) + SPEC_GAP;
   };
   for (const e of edited) {
+    nameCopies(e, SPEC_PANEL_KEY);
     if (!String(e.name ?? '').endsWith(' (edited)')) e.name = `${e.name ?? plan.title} (edited)`;
     writeTag(e, { v: 1, def: def.id, set: String(set.id ?? ''), state: 'kept' });
     if (e.parent === parent) belowAll(e);
@@ -864,9 +870,8 @@ export const specTargets = (api: Pick<PanelApi, 'root'>, onlyDef?: string, page?
 export const clearOrphanSpecPanels = async (api: Pick<PanelApi, 'root'>, page: unknown, defId: string): Promise<number> => {
   const setIds = new Set((api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as readonly PNode[]).map((s) => String(s.id ?? '')));
   let n = 0;
-  for (const { node, tag } of allSpecPanels(api)) {
-    if (tag.state !== 'live' || tag.def !== defId || node.parent !== page || setIds.has(tag.set)) continue;
-    if (await specPanelUnedited(node)) { node.remove?.(); n++; }
+  for (const p of allSpecPanels(api).filter(({ node, tag }) => tag.state === 'live' && tag.def === defId && node.parent === page && !setIds.has(tag.set) && ownSpec(node, tag, true))) {
+    if (await specPanelUnedited(p.node)) { removeOwn(p.node, SPEC_PANEL_KEY); n++; }
   }
   return n;
 };

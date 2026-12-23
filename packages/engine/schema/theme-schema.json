@@ -82,13 +82,13 @@
             "additionalProperties": false,
             "description": "Per-mode font FAMILY per text CATEGORY — a different font stack for this mode. Same shape as `typography.families` minus `variable` (the flag stays from light) and the `null` opt-out (a mode re-points the categories the brand ships; it never adds or drops one). Only a category whose stack differs from light overrides the `font.family.<category>` semantic; its composites inherit via alias, so the composite set is untouched.",
             "properties": {
-              "display": { "oneOf": [ { "type": "string" }, { "type": "array", "items": { "type": "string" } } ], "description": "Font stack display draws from in this mode (single face or full fallback array)." },
-              "title": { "oneOf": [ { "type": "string" }, { "type": "array", "items": { "type": "string" } } ], "description": "Font stack title draws from in this mode (single face or full fallback array)." },
-              "body": { "oneOf": [ { "type": "string" }, { "type": "array", "items": { "type": "string" } } ], "description": "Font stack body draws from in this mode (single face or full fallback array)." },
-              "label": { "oneOf": [ { "type": "string" }, { "type": "array", "items": { "type": "string" } } ], "description": "Font stack label draws from in this mode (single face or full fallback array)." },
-              "caption": { "oneOf": [ { "type": "string" }, { "type": "array", "items": { "type": "string" } } ], "description": "Font stack caption draws from in this mode (single face or full fallback array)." },
-              "eyebrow": { "oneOf": [ { "type": "string" }, { "type": "array", "items": { "type": "string" } } ], "description": "Font stack eyebrow draws from in this mode (single face or full fallback array)." },
-              "code": { "oneOf": [ { "type": "string" }, { "type": "array", "items": { "type": "string" } } ], "description": "Font stack code draws from in this mode (single face or full fallback array)." }
+              "display": { "oneOf": [ { "$ref": "#/$defs/fontName" }, { "type": "array", "items": { "$ref": "#/$defs/fontName" } } ], "description": "Font stack display draws from in this mode (single face or full fallback array)." },
+              "title": { "oneOf": [ { "$ref": "#/$defs/fontName" }, { "type": "array", "items": { "$ref": "#/$defs/fontName" } } ], "description": "Font stack title draws from in this mode (single face or full fallback array)." },
+              "body": { "oneOf": [ { "$ref": "#/$defs/fontName" }, { "type": "array", "items": { "$ref": "#/$defs/fontName" } } ], "description": "Font stack body draws from in this mode (single face or full fallback array)." },
+              "label": { "oneOf": [ { "$ref": "#/$defs/fontName" }, { "type": "array", "items": { "$ref": "#/$defs/fontName" } } ], "description": "Font stack label draws from in this mode (single face or full fallback array)." },
+              "caption": { "oneOf": [ { "$ref": "#/$defs/fontName" }, { "type": "array", "items": { "$ref": "#/$defs/fontName" } } ], "description": "Font stack caption draws from in this mode (single face or full fallback array)." },
+              "eyebrow": { "oneOf": [ { "$ref": "#/$defs/fontName" }, { "type": "array", "items": { "$ref": "#/$defs/fontName" } } ], "description": "Font stack eyebrow draws from in this mode (single face or full fallback array)." },
+              "code": { "oneOf": [ { "$ref": "#/$defs/fontName" }, { "type": "array", "items": { "$ref": "#/$defs/fontName" } } ], "description": "Font stack code draws from in this mode (single face or full fallback array)." }
             }
           },
           "italicDefault": {
@@ -489,19 +489,19 @@
           "additionalProperties": false,
           "description": "The face each text CATEGORY draws from. A single face name is auto-padded with a system fallback stack; a full array is trusted as-is. An omitted category takes the engine default (Inter, or JetBrains Mono for `code`), so a brand states only what it chooses. `variable` flags variable-font usage. Keyed by category rather than by an abstract display/text/mono role: the role tier was a middle layer that forced two categories sharing a role to move together.",
           "properties": {
-            "display": { "oneOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }], "description": "Face display draws from (single name or full fallback array)." },
-            "title": { "oneOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }], "description": "Face title draws from (single name or full fallback array)." },
-            "body": { "oneOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }], "description": "Face body draws from (single name or full fallback array)." },
-            "label": { "oneOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }], "description": "Face label draws from (single name or full fallback array)." },
-            "caption": { "oneOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }], "description": "Face caption draws from (single name or full fallback array)." },
-            "eyebrow": { "oneOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }], "description": "Face eyebrow draws from (single name or full fallback array)." },
-            "code": { "oneOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }, { "type": "null" }], "description": "Face for code styles. `null` OPTS OUT \u2014 a brand with no mono face ships no `code` category either, and `code` is the only category that may opt out. Omitted keeps the default mono face." },
+            "display": { "oneOf": [{ "$ref": "#/$defs/fontName" }, { "type": "array", "items": { "$ref": "#/$defs/fontName" } }], "description": "Face display draws from (single name or full fallback array)." },
+            "title": { "oneOf": [{ "$ref": "#/$defs/fontName" }, { "type": "array", "items": { "$ref": "#/$defs/fontName" } }], "description": "Face title draws from (single name or full fallback array)." },
+            "body": { "oneOf": [{ "$ref": "#/$defs/fontName" }, { "type": "array", "items": { "$ref": "#/$defs/fontName" } }], "description": "Face body draws from (single name or full fallback array)." },
+            "label": { "oneOf": [{ "$ref": "#/$defs/fontName" }, { "type": "array", "items": { "$ref": "#/$defs/fontName" } }], "description": "Face label draws from (single name or full fallback array)." },
+            "caption": { "oneOf": [{ "$ref": "#/$defs/fontName" }, { "type": "array", "items": { "$ref": "#/$defs/fontName" } }], "description": "Face caption draws from (single name or full fallback array)." },
+            "eyebrow": { "oneOf": [{ "$ref": "#/$defs/fontName" }, { "type": "array", "items": { "$ref": "#/$defs/fontName" } }], "description": "Face eyebrow draws from (single name or full fallback array)." },
+            "code": { "oneOf": [{ "$ref": "#/$defs/fontName" }, { "type": "array", "items": { "$ref": "#/$defs/fontName" } }, { "type": "null" }], "description": "Face for code styles. `null` OPTS OUT \u2014 a brand with no mono face ships no `code` category either, and `code` is the only category that may opt out. Omitted keeps the default mono face." },
             "variable": { "oneOf": [{ "type": "boolean" }, { "type": "object", "additionalProperties": false, "properties": { "display": { "type": "boolean" }, "title": { "type": "boolean" }, "body": { "type": "boolean" }, "label": { "type": "boolean" }, "caption": { "type": "boolean" }, "eyebrow": { "type": "boolean" }, "code": { "type": "boolean" } } }], "default": false, "description": "Variable-font usage. A single boolean applies to every category; a per-category object (e.g. { display: true, body: true }) flags each independently (engine BrandInput: boolean | Partial<Record<TypeGroup, boolean>>)." }
           }
         },
         "typefaceLibrary": {
           "type": "array",
-          "items": { "type": "string", "pattern": "\\S" },
+          "items": { "allOf": [{ "type": "string", "pattern": "\\S" }, { "$ref": "#/$defs/fontName" }] },
           "description": "Faces the brand HAS, independent of which category binds them — a place to stage a face while deciding. Each emits a `font.typeface.<slug>` primitive like a bound face, so binding one later changes no token shape. A face both listed and bound appears once (keeping the binding's fallback); a library-only face gets the sans fallback. Listing one twice is rejected."
         },
         "weightRoles": {
@@ -662,7 +662,7 @@
               "additionalProperties": false,
               "required": ["font"],
               "properties": {
-                "font": { "type": "string", "minLength": 1, "description": "The font Arabic text uses, such as 'Noto Sans Arabic'. It becomes a core.font.typeface.* token." },
+                "font": { "allOf": [{ "type": "string", "minLength": 1 }, { "$ref": "#/$defs/fontName" }], "description": "The font Arabic text uses, such as 'Noto Sans Arabic'. It becomes a core.font.typeface.* token." },
                 "sizes": { "type": "object", "propertyNames": { "enum": ["display", "title", "body", "label", "caption", "eyebrow", "code"] }, "additionalProperties": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 8 } }, "description": "Arabic sizes in px, by text type and size name (e.g. { \"body\": { \"md\": 18 } }). Each is a step on the size ladder. An unset size is one step above the Latin size, except display, code, the largest title and the largest eyebrow, which keep it." },
                 "lineHeights": { "type": "object", "propertyNames": { "enum": ["display", "title", "body", "label", "caption", "eyebrow", "code"] }, "additionalProperties": { "type": "number", "enum": [1, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3, 1.4, 1.45, 1.5, 1.55, 1.6, 1.65, 1.75, 2] }, "description": "Arabic line height by text type, as a multiple of the size. Unset: 1.55 for caption and code, 1.45 for the rest. A body line height above 1.45 can make medium fields taller than 44px." },
                 "weights": { "type": "object", "propertyNames": { "enum": ["subtle", "default", "emphasis", "strong", "max"] }, "additionalProperties": { "type": "integer", "minimum": 1, "maximum": 1000 }, "description": "Arabic weight number by weight role. An unset role keeps the brand's own number." }
@@ -778,11 +778,17 @@
     }
   },
   "$defs": {
+    "fontName": {
+      "type": "string",
+      "title": "a font name as the font menu shows it, such as \"Inter\"",
+      "pattern": "^(?!.*(?:/\\*|\\*/))[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\"\\\\{};<>]*$",
+      "description": "A font family's or style's name. Accents, digits, spaces, apostrophes, `&`, `+` and `*` are fine. It holds no double quote, backslash, brace, semicolon, angle bracket, comment mark or line break."
+    },
     "facePin": {
       "type": "object",
       "additionalProperties": false,
       "required": ["family", "style"],
-      "properties": { "family": { "type": "string" }, "style": { "type": "string" } }
+      "properties": { "family": { "$ref": "#/$defs/fontName" }, "style": { "$ref": "#/$defs/fontName" } }
     },
     "viewportSizeOverride": {
       "type": "object",

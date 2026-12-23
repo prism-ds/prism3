@@ -32,7 +32,7 @@ team nothing.
 ## 1. The rule: never detach a Prism3 component to match a design
 
 Recorded as a decision in `docs/46-never-detach.md`. Place the Prism3 component **attached**, and match
-the design as closely as its variants, properties, text content and *layout* overrides allow. Do not
+the design as closely as its variants, properties, text, slot content and *layout* overrides allow. Do not
 detach it, do not restyle its layers (fills, fonts) to look like the design, and do not build a lookalike
 frame from bound variables in its place. Then list every visible difference that remains. Each one is a
 decision for the owner (section 6), and most become component work.
@@ -58,15 +58,17 @@ decision for the owner (section 6), and most become component work.
 
 ## 2. Before the first write
 
-1. **Mapping pass, read-only.** Walk every visible paint, stroke, text run, gap, padding, radius, effect and
-   instance in scope, along with what each is bound to. Map every distinct value to a Prism3 role once, in
+1. **Mapping pass, read-only.** Walk every visible paint, stroke, text run, gap, padding, radius, effect,
+   opacity, fixed control or icon size, and instance in scope, along with what each is bound to. Map every
+   distinct value to a Prism3 role once, in
    one shared table (against library keys on the section 8 path), with a confidence: exact, close (give the ΔE or the px), judgment, or gap. Every
    judgment row becomes an owner question **before** any write. Rows are referenced by ID from each
    screen, so a value is decided once. A px value between two tokens follows the snap rule below.
 2. **Fonts.** Call `figma.listAvailableFontsAsync()` in the runtime that will write, and check every family
    and style in scope against it. Figma refuses to edit a text node's characters unless all its fonts load,
    and refuses to place a component whose text uses an unloaded font. A cloud runtime may lack fonts a
-   designer's desktop has, so check before planning anything else. A runtime that lacks a brand font
+   designer's desktop has, so check before planning anything else. A screen in Arabic needs the brand's Arabic font
+   too. A runtime that lacks a brand font
    fails `loadFontAsync` for it, so do the text writes in a runtime that has the fonts (the
    designer's desktop), not one that doesn't.
 3. **Dependents.** For every node you will write to, ask what renders it elsewhere. A component node (a
@@ -125,6 +127,21 @@ decision for the owner (section 6), and most become component work.
 19. **Plugin widgets inside a design frame** (a research-tool card, a third-party embed) are designer
     artifacts. Leave them out of the inventory and the build, and report them.
 
+### Read with the named commands
+
+When Prism3 is open in the file with its agent link on, these read any layer and write nothing. A released plugin has no
+`run-code`, so there they are how you read the file through the link.
+
+| To learn | Command |
+|---|---|
+| What the file is: its brand and modes, its collections, the sets due an update, and what is read-only | `context`, first |
+| A layer's properties, bindings by variable name, text style, layout and text | `inspect` (`ids`, and `depth` up to 3) |
+| Every set's and component's key, its variants, and whether it was ever published | `component-keys`, run in the file that holds the components |
+| Every color, font, radius and padding the file uses, with counts | `scan-facts`: `start`, then `batch` until `next` says `slice`, then each `slice` |
+| How a layer looks | `snapshot`, in the file that is open |
+
+`inspect` and `audit-frames` say `truncated: true` when they stopped early: ask again for fewer layers.
+
 ### A value between two tokens: ask once, then snap or keep
 
 A design value can sit between two tokens: a 14px gap on a scale with 12 and 16, a 6px radius between 4
@@ -142,7 +159,7 @@ Colors go through the mapping pass, by role and ΔE.
   - **More than 4px:** keep the raw value, flag it, and propose it as a token. Never add a token to the
     library yourself.
 - **Report every shift with its before and after values:** the node, the property, the design value,
-  and the token with its value (`14 → space/200 (16)`). A shift missing from the report is a change no
+  and the token with its value (`14 → space/200`, 16px). A shift missing from the report is a change no
   one approved.
 - **Raw means raw.** A value that isn't bound to a Prism3 variable is never left bound to another
   library's variable or style. Unbind it and write the value back as a plain number. The rogue-binding
@@ -157,33 +174,23 @@ the canvas. Read it with `figma.root.getSharedPluginData('prism3', 'componentMan
 before you search the file's whole library listing: one call answers what a search of every component would.
 
 - **The shape.** JSON: `{ v: 1, engine, sets: [{ def, name, id, key, properties }] }`. `def` is the Prism3
-  component id, `name` the set's name, `id` the set's node id. `key` is the published component set's key,
-  read from Figma when the plugin last wrote the record, or `null` while the set is not published; a set
-  published since then gets its key at the next Set up file, Build or Update file. Each property has a
-  `name` (as the properties panel shows it) and a `type`. A `"VARIANT"` lists its `values` and its `default`, which is the set's first
-  member, the one its `defaultVariant` gives; `axis` is the code name where the panel's name differs, and
-  `slot: true` marks a slot's on/off coordinate (`leading icon`). A `"TEXT"` or `"BOOLEAN"` property has a
-  `default`; an `"INSTANCE_SWAP"` has the name of the component it starts on; a `"SLOT"` has none.
+  component id and `id` the set's node id. `key` is the published component set's key, read when the plugin last
+  wrote the record, or `null` while the set is not published. Each property has a `name`, as the properties panel shows
+  it, and a `type`. A `"VARIANT"` lists its `values` and its `default`, the one its `defaultVariant` gives.
 - **Placing a set.** `figma.getNodeByIdAsync(id)` gives the set: place its `defaultVariant`, or the member
   whose name is the coordinate you need (`size=small, state=rest`). A non-variant property's key in
   `componentPropertyDefinitions` is its `name` followed by `#` and an id, so match on the name before the `#`.
-- **No manifest, or an empty one.** These are different answers. An empty string means the file holds no
-  manifest: the plugin has not set up, built or updated anything here since it began writing one. Ask the
-  owner to run Update file, or read the sets as section 8, step 2 describes. A record whose `sets` is an
-  empty list means the plugin did write one and found no Prism3 component set in the file: none was built
-  here, or every one was deleted. Don't wait for a manifest to fill; read the file's components directly,
-  and if Prism3 should be local here, tell the owner its sets are missing.
+- **No manifest, or an empty one.** An empty string means the plugin has written none here: ask the owner to
+  run Update file, or read the sets as section 8, step 2 describes. An empty `sets` list means the file holds no
+  Prism3 component set: if Prism3 should be local here, tell the owner its sets are missing.
 - **When it is wrong.** A set missing from it was not built or updated since the plugin began writing
   one. An `id` that is no longer a `"COMPONENT_SET"` was deleted or replaced by hand: find the set by its name, and report it.
 - **What it leaves out.** Component sets only: the icons and the spinner are built as standalone components,
   so they are not in it.
-- **In a file that consumes Prism3 as a published library** (section 8), the manifest is the library
-  file's, not the consuming file's: `getSharedPluginData` reads only the file you are in. Read it in the
-  library file, read-only, or take the owner's Export manifest copy. Each entry's `key` is what section 8
-  imports by: `figma.importComponentSetByKeyAsync(key)`, then place its `defaultVariant` or the member
-  the coordinate names. Its node `id` means nothing in another file. A `null` key is a set that was not
-  published when the record was written, so it can't be imported (section 8, step 7): ask the owner to
-  publish it, then to run Update file in the library file so the record picks up its key.
+- **In a file that consumes Prism3 as a published library** (section 8), read the manifest in the library
+  file, read-only, or take the owner's Export manifest copy. Import by each entry's `key`; its node `id` means
+  nothing in another file. A `null` key can't be imported: ask the owner to publish the set, then to run
+  Update file in the library file so the record picks up its key.
 - **Keys and file names stay private.** The manifest holds the file's own node ids and its sets' component
   keys. Never copy it, its ids, a component key, a file key or a file's name into the shared repository, an
   issue or an example. A copy downloaded with the plugin's
@@ -200,10 +207,21 @@ before you search the file's whole library listing: one call answers what a sear
   rerun that screen from a fresh copy. Never patch a half-built one.
 - **Each run starts from a fresh copy, in one call:** delete the previous copy, clone or instance the parked
   original, rebuild. A failed run is then repaired by running it again.
-- **Set breakpoint modes on the frame.** A mobile frame gets the `type-sets` collection's `mobile` mode
-  and the `layout` collection's mode for its width (`setExplicitVariableModeForCollection`). Layout
+- **Set the frame's modes** (`setExplicitVariableModeForCollection`; no named command does it, so without a script the
+  owner sets them in the frame's variable modes). Read each collection's modes; never assume them.
+  - `color` is the appearance: `light`, `dark`, `hc-light` or `hc-dark`. Effect styles don't follow it: a dark frame takes
+    `shadow-dark/*`, and a high-contrast dark one `shadow-hc-dark/*`.
+  - `brand` exists only in a file with more than one brand, with a mode for each. A mode added to the brand (a campaign, a
+    sub-brand) is a brand here, so set `brand` for whose screen it is and `color` for its appearance.
+  - `script` exists only when the brand has Arabic type. An Arabic screen gets its `arabic` mode, and keeps the same text
+    styles: the mode changes the font, size and line height.
+- **Right-to-left screens: the plugin doesn't build right-to-left components yet.** Place the standard one, attached, and
+  log its direction as a gap. Never flip, detach or redraw it. A brand can already list the ones it needs
+  (`rtlComponents`, in `prism3-theme`), but listing one draws nothing.
+- **Set breakpoint modes too.** A mobile frame gets the `type-sets` collection's `mobile` mode
+  and the `layout` collection's mode for its width. Layout
   modes are named by the brand's breakpoints, so the smallest is `sm` in most brands and `xs` in a
-  brand that defines one; read the collection's modes rather than assuming. That's what makes a fluid title
+  brand that defines one. That's what makes a fluid title
   style render at its mobile size. A breakpoint is a mode, not a choice of text style.
 - **Order the placements:** first the components (fields, rows, buttons, icon buttons, veils, tags), then
   detach whatever legacy instances remain, then rebind everything raw. Handle composite controls (a chip with
@@ -214,9 +232,9 @@ before you search the file's whole library listing: one call answers what a sear
   throws with the phase name, and a catch that returns the timings. Catch with `String(e)`: some failures
   aren't Error objects. After any timeout, inspect the file's state before rerunning; the stall may have
   happened before anything was written, or the bridge connection may have dropped.
-- **Read the plugin's Activity yourself.** After a run the owner started from the panel, or when they mention
-  Activity or a result, run `activity` instead of asking them to paste it. It returns what the Activity drawer
-  shows: each run's verdict, lines and causes (why, what stays, what to do), Update file's steps, and what is
+- **Read a run's result yourself.** After a run the owner started from the panel, or when they mention
+  History or a result, run `activity` instead of asking them to paste it. It returns what the Updates drawer's
+  **History** tab shows for this session: each run's verdict, lines and causes (why, what stays, what to do), Update file's steps, and what is
   running now with its phase.
 - **Log per screen:** what was placed, every shift (value before → token and value after), every override, every gray or color snapped
   to a role (for owner review), and everything left unbound. The left list is a to-do list with expected false
@@ -243,8 +261,11 @@ layers you list, and refuses FINAL pages, locked layers and `Original · …` co
 
 - **The last four preview first.** Send one without `confirm`, read `planned` and `refused` in the result, then send the
   same args with `confirm: true` and the preview's `previewHash`. A refused confirm wrote nothing: preview again.
-- **`set-layout` takes a variable's name** (`space/16`), never a number, and finds only variables in this file. It
-  refuses an instance: put the spacing on the layout around it.
+- **`set-layout` takes a variable's full name**, never a number: the brand's root, then the step, such as
+  `prism/space/200` for 16px (step 100 is 8px). `inspect` a Prism3 layer to see the root. It finds only variables in this
+  file, so it can't bind a published library's (section 8). It refuses an instance: put the spacing on the layout around it.
+- **Never rename a variant with `rename-layers`.** A variant's name holds its property values, so a new name can break its set.
+- **`set-text` refuses text that mixes styles,** and text inside an instance: use `set-properties` there.
 - **`annotate` adds a plain note.** It sets no category, so ask the owner or a designer to sort new notes into theirs.
 - **A write no command covers** (building a component, rebuilding a screen, deleting a layer) still needs a script. Follow
   the traps in section 4.
@@ -403,6 +424,10 @@ table: design value, Prism3 value, and where the change would go.
 
 ## 7. The rogue-binding audit (read-only, last)
 
+With the agent link on, start with `audit-frames`: give it the frames and, in `legacy`, the old library's text styles,
+components and variable prefixes. It lists legacy instances, unstyled text, raw fills, hand-drawn dividers and unnamed
+frames. It doesn't look inside instances, or at strokes, spacing, effects and grid styles, so it doesn't replace the walk.
+
 A rogue binding is anything that still resolves to the legacy library. Walk every node in scope and count:
 
 - `node.boundVariables`, every key and alias (this catches stale text aliases and size and spacing bindings);
@@ -454,11 +479,9 @@ bound to Prism3 while the pages still disagree with each other.
 by key, because local always wins.** Call `figma.variables.getLocalVariableCollectionsAsync()`: if it
 holds Prism3's collections (`core`, `type-sets` and the rest the plugin materialized), the file holds
 Prism3 locally. Use sections 1 to 7 and the file's own mains, styles and variables, and skip this
-section, even when Prism3's published library is enabled in the file too (a master file can publish
-and enable its own). An import by key (`importVariableByKeyAsync`, `importComponentSetByKeyAsync`,
-`importComponentByKeyAsync`, `importStyleByKeyAsync`) returns the library's remote twin, and every
-instance and binding placed from it then points at the library instead of the file. The same goes
-for a main or a variable reused from an existing instance: reject it if it is `remote` while a local
+section, even when Prism3's published library is enabled in the file too. An import by key returns the
+library's remote twin, and everything placed from it then points at the library instead of the file. The same
+goes for a main or a variable reused from an existing instance: reject it if it is `remote` while a local
 twin of the same name exists (section 4).
 
 Sections 1 to 7 hold unchanged: attached components, fonts checked first, the rogue-binding audit. What
@@ -474,7 +497,8 @@ skill says "remote" to mean legacy, read "remote, and not one of Prism3's keys".
    Prism3 collection. Those are descriptors (`name`, `key`, `resolvedType`), not variables, so keep
    `resolvedType` in the row to catch a color row mapped to a number. The plugin API has no listing of
    a library's components or styles from the consuming file: read each component set's, component's and
-   style's `key` in the library file itself (read-only), take them from the owner, or find them with
+   style's `key` in the library file itself (read-only; `component-keys` lists the sets and components),
+   take them from the owner, or find them with
    a design-system search the bridge offers. A component manifest in the library file (section 2) lists
    each published set's `key`. Treat a key found by search as unconfirmed until its
    import succeeds (step 3). Judge what a set offers (ratios, sizes, states) from its variant
@@ -539,9 +563,8 @@ A set of rebuilt pages must be consistent, not only bound to Prism3. The binding
 drawn as plain text, because the text uses a library text style. `consistency-audit.js`, next to this
 file, finds that kind of drift. It is read-only: it reads the pages and writes nothing.
 
-**When to run it.** After rebuilding a set of pages that share elements (one flow, one template at two
-breakpoints), and again after fixing what it found. Run it on the whole set at once: most checks compare
-pages with each other, so a single frame has nothing to disagree with.
+**When to run it.** After rebuilding a set of pages that share elements, and again after fixing what it found.
+Run it on the whole set at once: most checks compare pages with each other.
 
 **How to run it.** It needs a dev build of the plugin with the agent link on, because it runs through the
 link's `run-code` command (`apps/plugin/README.md`, the agent link section). Send one input line, then the

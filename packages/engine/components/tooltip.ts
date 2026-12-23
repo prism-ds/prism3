@@ -98,7 +98,7 @@ export const tooltip: ComponentDef = {
     root: 'container',
     parts: {
       container: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'presentation',
         // The arrow on the bubble's trigger side: under it at top, over it at bottom, after it at start, before it at
         // end. Only one arrow builds per member, so the order places it.
@@ -209,7 +209,7 @@ export const tooltip: ComponentDef = {
         class: 'right-to-left',
         disposition: 'unsupported',
         description:
-          'RTL — start and end are logical: in right-to-left text a start tooltip sits on the trigger\'s right and its arrow flips to point at it, with no rename. The text is set in the document direction.',
+          'RTL — start and end are logical: in right-to-left text the row mirrors, so a start tooltip sits on the trigger\'s right and its arrow flips to point at it, with no rename. The text is set in the document direction.',
       },
       {
         class: 'localization',

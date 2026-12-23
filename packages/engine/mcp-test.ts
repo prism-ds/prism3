@@ -22,7 +22,9 @@
 import { spawn, spawnSync, ChildProcessWithoutNullStreams } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, realpathSync, statSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { cssFontName, webFontName } from './font-name';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { HANDSHAKE_PROBES, MCP_SERVERS } from './mcp-handshake-probes';
@@ -86,6 +88,8 @@ class Server {
     return { payload: JSON.parse(r.content[0].text), isError: r.isError === true, raw: r };
   }
   seenCount(): number { return this.seen.length; }
+  /** The replies carrying `id: null`, which answer a line no request id could be read from. */
+  repliesWithoutId(): Rpc[] { return this.seen.filter((m) => m.id === null); }
   stderrText(): string { return this.stderr; }
   alive(): boolean { return this.proc.exitCode === null && !this.proc.killed; }
   stop(): void { this.proc.kill(); }
@@ -127,6 +131,20 @@ await new Promise((r) => setTimeout(r, 3000));
   ok(server.seenCount() > beforeBad, 'transport: malformed JSON produces a parse-error response');
   const stillUp = await server.reply(server.send('server/discover'));
   ok(!!stillUp.result && server.alive(), 'transport: the server survives a malformed message and keeps answering');
+
+  // JSON that is not an object is answered too, and the server keeps serving. A server of its own, so a stop is named
+  // here and the rest of the suite still runs. Mutation: drop the object check in `mcp.ts`'s stdin loop → `transport: null`.
+  const lines = new Server();
+  await lines.reply(lines.send('ping'));
+  for (const line of ['null', '7', '"text"', 'true', '[]', '[null]']) {
+    const n = lines.repliesWithoutId().length;
+    if (lines.alive()) lines.writeRaw(line + '\n');
+    for (let i = 0; i < 80 && lines.alive() && lines.repliesWithoutId().length === n; i++) await new Promise((r) => setTimeout(r, 25));
+    const codes = lines.repliesWithoutId().slice(n).map((g) => g.error?.code);
+    ok(lines.alive() && JSON.stringify(codes) === '[-32600]', `transport: ${line} on a line is answered once with -32600 and the server stays up (${JSON.stringify(codes)}, alive ${lines.alive()})`);
+  }
+  if (lines.alive()) ok(!!(await lines.reply(lines.send('ping'))).result, 'transport: and it still answers a request after them');
+  lines.stop();
 
   // A notification gets NO reply — the one case where silence is correct.
   const beforeNote = server.seenCount();
@@ -477,7 +495,7 @@ await new Promise((r) => setTimeout(r, 3000));
 
 // ---------------------------------- #2553: export_theme `consumer: true` writes the handoff set
 // Q256 A, Q-B A (option name DRAFT). Default: the single-file tree beside the base + overlay set, as before. With
-// `consumer: true`: base + overlays only (no `<id>.tokens.json`, no unprefixed `tokens.json` or `ai-metadata.json`),
+// `consumer: true`: base, overlays and media overlays only (no `<id>.tokens.json`, no unprefixed `tokens.json` or `ai-metadata.json`),
 // and the sidecar names the base file as its companion. A non-boolean is refused by name.
 // BY-NAME MUTATION: ignore `consumer` in mcp.ts export_theme → "consumer writes base + overlays" fails.
 {
@@ -505,6 +523,63 @@ await new Promise((r) => setTimeout(r, 3000));
   ok(bad.isError === true && String(bad.payload?.error ?? '').includes('consumer must be true or false') && names().length === 0,
     `#2553 a non-boolean consumer is refused by name before any write (got ${JSON.stringify(bad.payload).slice(0, 160)})`);
   rmSync(dir, { recursive: true, force: true });
+  // #5790: export_theme writes the same DTCG set as every other route. The expected side is the committed emission the
+  // CLI path wrote, listed off disk; Studio's and the plugin's downloads are held to the same files by
+  // `test-export-settings.ts` and `test:export-parity`. The media names are typed here too, so losing one from the shared
+  // list (and so from `out/` as well) still fails by name.
+  // BY-NAME MUTATIONS: drop the `mediaOverlayFiles` line in mcp.ts → "writes the committed set" names each missing file;
+  // drop reduced motion from `mediaOverlayFiles` → "writes <id>.reduced-motion.media.tokens.json" fails.
+  const OUT = resolve(HERE, 'out');
+  const inSet = (id: string) => (f: string): boolean => f === `${id}.base.tokens.json` || (f.startsWith(`${id}.`) && /\.(overlay|media)\.tokens\.json$/.test(f));
+  const routed = Object.values(JSON.parse(readFileSync(resolve(HERE, 'schema/example-brands.json'), 'utf8')) as Record<string, { id: string }>);
+  ok(routed.length >= 3, `#5790 at least three example brands are held (${routed.map((b) => b.id).join(', ')})`);
+  for (const b of routed) for (const consumer of [false, true]) {
+    const r = await server.callJson('export_theme', { brand: b, outDir: rel, include: ['tokens'], consumer });
+    const got = names().filter(inSet(b.id)), want = readdirSync(OUT).filter(inSet(b.id)).sort();
+    const missing = want.filter((f) => !got.includes(f)), extra = got.filter((f) => !want.includes(f));
+    const differ = got.filter((f) => want.includes(f) && readFileSync(join(dir, f), 'utf8') !== readFileSync(join(OUT, f), 'utf8'));
+    const tag = `#5790 ${b.id}${consumer ? ', consumer' : ''}: export_theme`;
+    ok(r.isError !== true && want.length >= 4 && !missing.length && !extra.length && !differ.length,
+      `${tag} writes the committed set byte for byte (${got.length} of ${want.length} files${missing.length ? `; missing ${missing.join(', ')}` : ''}${extra.length ? `; extra ${extra.join(', ')}` : ''}${differ.length ? `; differs ${differ.join(', ')}` : ''})`);
+    for (const m of ['reduced-motion', 'mobile']) ok(got.includes(`${b.id}.${m}.media.tokens.json`), `${tag} writes ${b.id}.${m}.media.tokens.json`);
+    rmSync(dir, { recursive: true, force: true });
+  }
+  // #5790: exporting again to one folder clears the phone-size files that no longer apply, as the CLI does (#4152), and
+  // only the ones an export wrote. The four names are typed; the second brand's own type settings are what give it them.
+  // BY-NAME MUTATIONS: drop the `removeFile` call → "#5790 a second export to one folder" fails; remove by name alone
+  // (skip the `record[name]` comparison) → "#5790 an edited phone-size file is kept" and "… no export wrote" fail.
+  {
+    const two = routed.find((b) => b.id === 'prism3') as Record<string, unknown> & { id: string };
+    const phone = (): string[] => names().filter((f) => f.startsWith('prism3.mobile.')).sort();
+    const own = ['brand-b-dark', 'brand-b-hc-dark', 'brand-b-hc-light', 'brand-b-light'].map((m) => `prism3.mobile.${m}.media.tokens.json`);
+    for (const consumer of [false, true]) {
+      const tag = consumer ? ', consumer' : '';
+      const export_ = (brand: unknown) => server.callJson('export_theme', { brand, outDir: rel, include: ['tokens'], consumer });
+      await export_(two);
+      ok(own.every((f) => phone().includes(f)), `#5790 the two-brand export writes each Brand B phone-size file${tag} (${phone().join(', ')})`);
+      // Mine, not an export's: at a mode that has no file, and at one that is about to lose its own.
+      const hand = '{\n  "pds3": {\n    "type": {}\n  }\n}\n';
+      writeFileSync(join(dir, 'prism3.mobile.dark.media.tokens.json'), hand);
+      writeFileSync(join(dir, own[0]), '{ "mine": true }\n');
+      // An export's own file, then edited: one line height pointed elsewhere, in the form Prism3 writes.
+      const edited = readFileSync(join(dir, own[1]), 'utf8').replace(/core\.font\.line-height-role\.\w+/, 'core.font.line-height-role.loose');
+      ok(edited !== readFileSync(join(dir, own[1]), 'utf8'), `#5790 the edit changes a line height${tag}`);
+      writeFileSync(join(dir, own[1]), edited);
+      const r = await export_({ ...two, modeLevers: {} });
+      const listed = (key: string): string => JSON.stringify((r.payload?.[key] as string[] ?? []).map((p) => p.split('/').pop()).sort());
+      ok(r.isError !== true && JSON.stringify(phone()) === JSON.stringify([own[0], own[1], 'prism3.mobile.dark.media.tokens.json', 'prism3.mobile.media.tokens.json']),
+        `#5790 a second export to one folder removes the phone-size files that no longer apply${tag} (left ${phone().join(', ')})`);
+      const held = (f: string): string | null => (existsSync(join(dir, f)) ? readFileSync(join(dir, f), 'utf8') : null);
+      ok(held(own[0]) === '{ "mine": true }\n' && held('prism3.mobile.dark.media.tokens.json') === hand,
+        `#5790 a file at a phone-size name that no export wrote is kept${tag}`);
+      ok(held(own[1]) === edited, `#5790 an edited phone-size file is kept, edits and all${tag}`);
+      ok(listed('removed') === JSON.stringify(own.slice(2)),
+        `#5790 the result lists what it removed${tag} (${JSON.stringify(r.payload?.removed)})`);
+      ok(listed('kept') === JSON.stringify([own[0], own[1], 'prism3.mobile.dark.media.tokens.json']),
+        `#5790 the result names what it kept${tag} (${JSON.stringify(r.payload?.kept)})`);
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
   // The boolean check covers every tool with a boolean property, not only `consumer`: the text is typed here.
   const ll = await server.callJson('list_levers', { summary: 'true' });
   ok(ll.isError === true && String(ll.payload?.error ?? '').includes('summary must be true or false (got string)'),
@@ -566,6 +641,75 @@ await new Promise((r) => setTimeout(r, 3000));
         `#5117 sd.ship.mjs --brand ${id} is refused by name (exit ${s.status}: ${(s.stderr || '').trim().slice(-200)})`);
     }
   } finally { rmSync(scratch, { recursive: true, force: true }); }
+}
+
+// ---------------------------------- every real font name reads back out of every CSS export as itself
+// One brand holding the names below, built by `cli.ts --css --tailwind --shadcn`, and each file parsed by Lightning CSS, the
+// parser Tailwind ships. EXPECTED: the names typed here; ACTUAL: what the parser reads. No rule beyond the build's own
+// appears in any file. The two writers are then given text no brand can hold, and it must read back whole.
+// BY-NAME MUTATIONS: `webFontName` returning the name → `font names/token CSS`; `cssFontName` not escaping a backslash →
+// `font names/any text`; the same for `cssString` in the web writer → `font names/any text`.
+{
+  const NAMES = ['Exo 2', '3270', '0xProto', 'Söhne', 'Neue Haas Grotesk Display Pro', "D'Nealian", "L'Engle Sans", 'Hoefler & Frere-Jones', 'A&S Speedway', 'Gotham+', 'DIN+ Next', 'Jost*', 'Bodoni* 11',
+    'M PLUS 1p', 'Press Start 2P', '.SF NS', '@MS Gothic', 'Noto Sans JP', '微软雅黑', 'ITC Avant Garde Gothic (OTF)', 'Univers 55/56', 'Yikes!', 'Señor Saloon', 'Çelebi', 'Łódź Sans', 'P22 FLW Eaglefeather', 'Rock 3D', 'Font #9', 'C059', '100% Sans', 'FF Meta-Book', "Rock 'n' Roll One"];
+  type CssToken = { type: string; value: any };
+  const { transform } = createRequire(import.meta.url)('lightningcss') as { transform(o: object): { warnings: unknown[] } };
+  /** Every custom property in `css`, as the parser reads it: its name, and each string or bare word in its value. */
+  const read = (css: string): { fonts: Map<string, string[]>; rules: number } => {
+    const fonts = new Map<string, string[]>(); let rules = 0;
+    // A file the parser can't read is a file with nothing in it, so the arms below name what was lost.
+    try { transform({ filename: 'x.css', code: Buffer.from(css), errorRecovery: false, visitor: {
+      Rule: () => { rules++; },
+      Declaration: (d: any) => {
+        if (d.property !== 'custom') return;
+        const list: string[] = []; let word: string[] = [];
+        const flush = (): void => { if (word.length) list.push(word.join(' ')); word = []; };
+        for (const t of d.value.value as CssToken[]) {
+          if (t.type !== 'token') { word.push(`(${t.type})`); continue; }
+          const k = t.value.type;
+          if (k === 'comma') flush(); else if (k === 'string') word.push(t.value.value); else if (k === 'ident') word.push(t.value.value); else if (k !== 'white-space') word.push(`(${k})`);
+        }
+        flush();
+        if (!fonts.has(d.value.name)) fonts.set(d.value.name, list);
+      },
+    } }); } catch { return { fonts: new Map(), rules: 0 }; }
+    return { fonts, rules };
+  };
+  const scratch = mkdtempSync(join(realpathSync(tmpdir()), 'prism3-font-names-'));
+  try {
+    const CATS = ['display', 'title', 'body', 'label', 'caption', 'eyebrow', 'code'];
+    const lib = (names: string[]): string => `[${names.map((n) => JSON.stringify(n)).join(', ')}]`;
+    // Two names in letters no slug keeps would share one token name, so the library holds one of them.
+    const brief = (families: string[]): string => ['---', 'id: names', 'primary: { l: 0.5, c: 0.15, h: 250 }', 'neutral: { hue: 250, chroma: 0.01 }',
+      `typography: { families: { ${CATS.map((c, i) => `${c}: ${JSON.stringify(families[i % families.length])}`).join(', ')} }, typefaceLibrary: ${lib(NAMES)} }`, '---', ''].join('\n');
+    const build = (families: string[], dir: string): { css: string; tailwind: string; registry: string; err: string } => {
+      const at = join(scratch, dir), md = join(scratch, `${dir}.design.md`);
+      writeFileSync(md, brief(families));
+      const r = spawnSync(resolve(HERE, '../../node_modules/.bin/tsx'), [resolve(HERE, 'cli.ts'), md, '--out', at, '--css', '--tailwind', '--shadcn'], { cwd: HERE, encoding: 'utf8' });
+      const file = (f: string): string => { const p = join(at, f); return existsSync(p) ? readFileSync(p, 'utf8') : ''; };
+      return { css: file('css/names.css'), tailwind: file('tailwind/names.theme.css'), registry: file('shadcn/names.registry-item.json'), err: r.status === 0 ? '' : (r.stderr || '').trim().slice(-300) };
+    };
+    const plain = build(['Inter'], 'plain'), odd = build(["D'Nealian", '3270', 'Jost*'], 'odd');
+    ok(!plain.err && !odd.err && odd.css.length > 0 && odd.tailwind.length > 0, `font names/build: the brand builds its token CSS and its Tailwind theme (${plain.err || odd.err || `${odd.css.length} and ${odd.tailwind.length} characters`})`);
+    if (odd.css && odd.tailwind) {
+      const css = read(odd.css), was = read(plain.css);
+      const faces = [...css.fonts].filter(([k]) => /-font-typeface-/.test(k)).map(([, v]) => v[0]);
+      const lost = NAMES.filter((n) => !faces.includes(n));
+      ok(faces.length >= NAMES.length && lost.length === 0, `font names/token CSS: each of the ${NAMES.length} names reads back out of the token CSS as itself (lost: ${lost.join(', ') || 'none'}; read ${faces.filter((f) => !NAMES.includes(f!)).join(', ') || 'no others'})`);
+      ok(css.rules === was.rules, `font names/token CSS rules: the file holds the rules it has with a plain name, no more (${css.rules} and ${was.rules})`);
+      // `@theme` is Tailwind's own rule; its body is plain declarations, read here as one.
+      const tw = [...read(odd.tailwind.replace(/@theme[^{]*\{/g, ':root {')).fonts].filter(([k]) => /^--font-/.test(k) && !/weight/.test(k)).map(([, v]) => v[0]);
+      const own = ["D'Nealian", '3270', 'Jost*'];
+      ok(tw.length > 0 && tw.every((n) => own.includes(n!)), `font names/Tailwind: each font in the Tailwind theme reads back as the brand's name (${tw.join(', ') || 'none read'})`);
+      const reg = Object.values(JSON.parse(odd.registry || '{}').cssVars ?? {}).flatMap((m) => Object.entries(m as Record<string, string>)).filter(([k]) => /^font-/.test(k) && !/weight/.test(k));
+      const regOff = reg.filter(([, v]) => !own.includes(read(`:root{--x: ${v}}`).fonts.get('--x')?.[0] ?? '')).map(([k, v]) => `${k}: ${v}`);
+      ok(regOff.length === 0, `font names/registry: each of the ${reg.length} fonts in the shadcn registry item is written as CSS that reads back as the brand's name (off: ${regOff.join('; ') || 'none'})`);
+    }
+  } finally { rmSync(scratch, { recursive: true, force: true }); }
+  const ANY = ['a"b', 'a\\b', 'a\\"b', 'a\nb', 'a}b{c:d}', "a';b", 'a*/b', '\\', '"', "'x'", '\u0001f'];
+  const whole = (write: (n: string) => string): string[] => ANY.filter((n) => { const r = read(`:root{--x: ${write(n)}, serif; --y: ok}`); return JSON.stringify([...r.fonts]) !== JSON.stringify([['--x', [n, 'serif']], ['--y', ['ok']]]) || r.rules !== 1; });
+  const broken = [...whole(cssFontName).map((n) => `web theme ${JSON.stringify(n)}`), ...whole(webFontName).map((n) => `token file ${JSON.stringify(n)}`)];
+  ok(broken.length === 0, `font names/any text: whatever a name holds, each writer writes one CSS value that reads back as it (broken: ${broken.join('; ') || 'none'})`);
 }
 
 // ---------------------------------- #4151: a tool that returns structuredContent declares an outputSchema it meets

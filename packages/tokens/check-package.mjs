@@ -84,6 +84,12 @@
  * tree for the values. The names are the same contract, because the guaranteed surface is brand-neutral. So a build
  * that drops a mode, renames the root or loses a contract name fails here by name, for a brand nobody ships as a
  * package.
+ *
+ * [BRAND] (#4472, docs/47 §3 step 8): a file with an added brand also answers `data-brand`. The rules that do it sit in
+ * `@scope`, one per brand and appearance (`BRANDS`, written here). They are cut out before any arm above reads the CSS,
+ * so those arms hold today's rules exactly as before. Then each brand rule is held to the engine's tree: it sets every
+ * guaranteed name whose value the tree varies by mode, and each name it sets has that mode's value. The file with one
+ * brand, harbor, has none of them. Which rule an element gets, nested and in every medium, is `lint-brand-css.ts`'s.
  */
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync, rmSync, realpathSync, symlinkSync } from 'node:fs';
@@ -128,6 +134,11 @@ const MOBILE_BLOCKS = {
   harbor: MOBILE_SHARED,
 };
 const MOBILE_FILE = '@prism3/tokens/prism3/mobile.css';
+/** The house brand's `data-brand` names (#4472), written here: each appearance's mode in the tree ('base' is light). */
+const BRANDS = {
+  prism3: { light: 'base', dark: 'dark', 'hc-light': 'hc-light', 'hc-dark': 'hc-dark' },
+  'brand-b': { light: 'brand-b-light', dark: 'brand-b-dark', 'hc-light': 'brand-b-hc-light', 'hc-dark': 'brand-b-hc-dark' },
+};
 /** The decided prefix (Q98 A): stock Style Dictionary's root-prefixed names. */
 const PREFIX = '--pds3-';
 /**
@@ -184,15 +195,36 @@ const fail = [];
 const ok = (cond, label) => { console.log(`  ${cond ? '✓' : '✗'} ${label}`); if (!cond) fail.push(label); };
 
 /**
+ * The `data-brand` rules cut out of a CSS file (#4472): `plain` is the file without them, `scoped` each one as its
+ * `@media` query (or ''), its `@scope` prelude, its selector and its declarations. Read by brace depth, comments first.
+ */
+const cutScoped = (css) => {
+  const src = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const scoped = [];
+  let plain = '', start = 0, depth = 0, open = 0;
+  for (let i = 0; i < src.length; i++) {
+    if (src[i] === '{' && depth++ === 0) open = start;
+    if (src[i] !== '}' || --depth !== 0) continue;
+    const rule = src.slice(open, i + 1);
+    const m = /^\s*(@media[^{]*)?\{?\s*(@scope[^{]*)\{([^{}]*)\{([^{}]*)\}/.exec(rule);
+    if (m) scoped.push({ query: (m[1] ?? '').trim(), scope: m[2].trim(), sel: m[3].trim(), vars: Object.fromEntries([...m[4].matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((d) => [d[1], d[2].trim()])) });
+    else plain += rule;
+    start = i + 1;
+  }
+  return { plain, scoped };
+};
+
+/**
  * Blocks in a CSS file: selector → { name → value }, with a selector list (`a, b { … }`) read as each of
- * its selectors holding the rule's declarations (#4135). Also the number of rules. Comments are stripped first.
+ * its selectors holding the rule's declarations (#4135). Also the number of rules. Comments and the `data-brand` rules
+ * are cut first.
  */
 const readBlocks = (css) => {
   const blocks = new Map();
   let rules = 0;
   // A nested `@media (…) { sel { … } }` block (#4140) is read as the selector `@media (…) sel`, then cut out, so the
   // flat pass below never sees its braces.
-  const src = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(@media[^{]+)\{\s*([^{}]+)\{([^}]*)\}\s*\}/g, (_, q, sel, body) => {
+  const src = cutScoped(css).plain.replace(/(@media[^{]+)\{\s*([^{}]+)\{([^}]*)\}\s*\}/g, (_, q, sel, body) => {
     rules++;
     const vars = {};
     for (const d of body.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) vars[d[1]] = d[2].trim();
@@ -214,10 +246,10 @@ const readBlocks = (css) => {
 /**
  * The top-level rules of a CSS file in source order (#4146): each `{ query, sels }`, where `query` is the `@media`
  * prelude of a nested rule (or '') and `sels` the selector list of the rule inside. A depth count over the braces,
- * comments stripped first; declarations hold no braces in this package.
+ * comments and the `data-brand` rules cut first; declarations hold no braces in this package.
  */
 const ruleOrder = (css) => {
-  const src = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const src = cutScoped(css).plain;
   const out = [];
   let depth = 0, start = 0, query = '';
   for (let i = 0; i < src.length; i++) {
@@ -367,6 +399,15 @@ try {
    * contract and the engine's tree directly, never against another file of the build (#3877): a per-mode
    * file compared to the joined file would only prove the build agrees with itself.
    */
+  /** What the engine's tree holds for a guaranteed name in a mode, as its CSS value is compared: null is the base. */
+  const engineValue = (brandTree, key, type, mode) => {
+    const leaf = key.split('.').reduce((n, k) => n?.[k], brandTree);
+    const own = mode ? leaf?.$extensions?.prism3?.modes?.[mode]?.$value ?? leaf?.$value : leaf?.$value;
+    const stack = leaf?.$extensions?.prism3?.fallbackStack;
+    const base = type === 'fontFamily' && typeof own === 'string' && Array.isArray(stack) ? [own, ...stack] : own;
+    return type === 'typography' && base && typeof base === 'object'
+      ? Object.fromEntries(FONT_SHORTHAND.filter((f) => f in base).map((f) => [f, base[f]])) : base;
+  };
   const checkBlock = (where, sel, mode, vars, root, brand = house) => {
     const { prefix: PREFIX, expected, tree: brandTree } = brand;
     const missing = expected.filter((n) => !(n in vars));
@@ -382,12 +423,7 @@ try {
       if (!shipped(type)) continue;
       const name = PREFIX + key.replaceAll('.', '-');
       if (!(name in vars)) continue;
-      const leaf = key.split('.').reduce((n, k) => n?.[k], brandTree);
-      const own = mode ? leaf?.$extensions?.prism3?.modes?.[mode]?.$value ?? leaf?.$value : leaf?.$value;
-      const stack = leaf?.$extensions?.prism3?.fallbackStack;
-      const base = type === 'fontFamily' && typeof own === 'string' && Array.isArray(stack) ? [own, ...stack] : own;
-      const want = type === 'typography' && base && typeof base === 'object'
-        ? Object.fromEntries(FONT_SHORTHAND.filter((f) => f in base).map((f) => [f, base[f]])) : base;
+      const want = engineValue(brandTree, key, type, mode);
       compared++;
       if (want === undefined || !sameValue(want, vars[name], type)) wrong.push(`${name}: ${vars[name]} (the engine's ${mode ?? 'base'} value is ${JSON.stringify(want)})`);
     }
@@ -531,6 +567,45 @@ try {
   ok(Boolean(mobileFile) && ownMobile.size === MOBILE_BLOCKS.prism3.length, `[OWN FILE] \`${MOBILE_FILE}\` resolves and holds only the mobile rules${mobileFile ? ` (${ownMobile.size} selectors)` : ''}`);
   if (mobileFile) checkMobile('mobile.css', 'prism3', ownMobile, PROMISED_BLOCKS, house);
 
+  // ---- [BRAND] the `data-brand` rules (#4472) ----
+  const { scoped } = cutScoped(readFileSync(main, 'utf8'));
+  const themeRules = scoped.filter((r) => r.query === '' || r.query === SYSTEM_DARK);
+  const modes = Object.values(BRANDS).flatMap((b) => Object.values(b));
+  const vary = Object.entries(contract).filter(([k, t]) => shipped(t)
+    && new Set(modes.map((m) => JSON.stringify(engineValue(tree.pds3, k, t, m === 'base' ? null : m)))).size > 1).map(([k]) => k);
+  ok(vary.length > 100, `[BRAND] the engine's tree varies ${vary.length} guaranteed names between the brands and modes — the arm is not vacuous`);
+  for (const [brand, held] of Object.entries(BRANDS)) for (const [appearance, mode] of Object.entries(held)) {
+    // Its rule, and the one the system's dark applies: found by the brand and the appearance the scope starts from.
+    const mineOf = (query, scope) => themeRules.filter((r) => r.query === query && r.scope.startsWith(scope));
+    const rules = [['', mineOf('', `@scope ([data-brand="${brand}"], :is([data-theme="${appearance}"]`)],
+      ...(appearance === 'dark' ? [[SYSTEM_DARK, mineOf(SYSTEM_DARK, `@scope ([data-brand="${brand}"])`)]] : [])];
+    for (const [query, found] of rules) {
+      const what = `\`data-brand="${brand}"\` ${query ? `under \`${query}\`` : `with \`data-theme="${appearance}"\``}`;
+      ok(found.length === 1, `[BRAND] ${what} has one rule (got ${found.length})`);
+      const vars = found[0]?.vars ?? {};
+      const missing = vary.filter((k) => !(PREFIX + k.replaceAll('.', '-') in vars));
+      const wrong = Object.entries(contract).filter(([k, t]) => shipped(t) && PREFIX + k.replaceAll('.', '-') in vars
+        && !sameValue(engineValue(tree.pds3, k, t, mode === 'base' ? null : mode), vars[PREFIX + k.replaceAll('.', '-')], t)).map(([k]) => k);
+      ok(missing.length === 0 && wrong.length === 0,
+        `[BRAND] ${what} sets every guaranteed name that varies to the engine's ${mode} value (${vary.length - missing.length}/${vary.length})${missing.length ? ` — missing e.g. ${missing.slice(0, 3).join(', ')}` : ''}${wrong.length ? ` — wrong e.g. ${wrong.slice(0, 3).join(', ')}` : ''}`);
+    }
+  }
+  const pairs = modes.length + Object.keys(BRANDS).length;
+  ok(themeRules.length === pairs && scoped.length === 2 * pairs + 1 && scoped.at(-1)?.query === REDUCED_QUERY,
+    `[BRAND] the CSS holds one brand rule per pair and system dark (${pairs}), its phone sizes (${pairs}), and one for reduced motion, last (got ${scoped.length})`);
+
+  // Compatibility: a page that never sets `data-brand` matches no brand rule, so a client's override there still wins.
+  const roots = Object.keys(BRANDS).map((b) => `[data-brand="${b}"]`);
+  const loose = scoped.filter((r) => {
+    if (r.scope === `@scope (${roots.join(', ')})` || roots.some((b) => r.scope === `@scope (${b})`)) return false;
+    // Scoped on a mode too: then every selector, its `:not()`s aside, names the brand it is for.
+    let sel = r.sel;
+    for (let was = ''; was !== sel;) { was = sel; sel = sel.replace(/:not\((?:[^()]|\([^()]*\))*\)/g, ''); }
+    const each = sel.replace(/\((?:[^()]|\([^()]*\))*\)/g, (x) => x.replaceAll(',', ' ')).split(',');
+    return !roots.some((b) => r.scope.startsWith(`@scope (${b}, `) && each.every((x) => x.includes(b)));
+  });
+  ok(loose.length === 0, `[BRAND] every brand rule needs a \`data-brand\` on the page${loose.length ? ` — not: ${loose.slice(0, 2).map((r) => `${r.scope} { ${r.sel} }`.slice(0, 160)).join('; ')}` : ''}`);
+
   // ---- [SECOND BRAND] the same stock build for a brand that is not the house brand (#5117) ----
   console.log(`\n  second brand: ${SECOND_BRAND.id}, built by \`sd.ship.mjs --brand ${SECOND_BRAND.id}\` from the engine's committed out/\n`);
   const secondOut = join(tmp, 'second-brand');
@@ -546,6 +621,7 @@ try {
   let secondCss = '';
   try { secondCss = readFileSync(secondFile, 'utf8'); } catch { /* reported below */ }
   ok(secondCss.length > 0, `[SECOND BRAND] the build writes ${SECOND_BRAND.id}.css`);
+  ok(!/@scope|data-brand/.test(secondCss), `[SECOND BRAND] [BRAND] ${SECOND_BRAND.id}.css, a file with one brand, has no \`data-brand\` rule`);
   const secondBlocks = readBlocks(secondCss);
   console.log(`  blocks: ${[...secondBlocks.keys()].join(' · ')}\n`);
   const secondThemed = [...secondBlocks.keys()].filter((k) => !isReduced(k) && !isMobile(k));

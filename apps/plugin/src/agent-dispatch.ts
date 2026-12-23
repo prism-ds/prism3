@@ -166,6 +166,8 @@ export const componentCensus = async (host: CensusHost, engineVersion: string) =
 
 type Deps = {
   actions: AgentActions;
+  /** #6011: the open file's name, which every result carries. */
+  fileName?(): string;
   /** The `status` payload: link state, build, the file's themed state. */
   status(): Promise<Record<string, unknown>>;
   /** The component-page census for `readback`. */
@@ -356,7 +358,11 @@ export const createDispatcher = (deps: Deps) => {
   let scanFacts: ReturnType<typeof createScanFacts> | null = null;
   let queue: Promise<unknown> = Promise.resolve();
   const dispatch = (raw: unknown, transport: AgentTransport): Promise<AgentResult> => {
-    const next = queue.then(() => runOne(raw, transport));
+    const next = queue.then(() => runOne(raw, transport)).then((r) => {
+      let fileName: string | null = null;
+      try { fileName = deps.fileName?.() ?? null; } catch { /* a file that can't say its name still answers */ }
+      return { ...r, fileName };
+    });
     queue = next.catch(() => undefined);
     return next;
   };
