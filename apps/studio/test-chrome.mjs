@@ -33079,14 +33079,14 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
     ok(shape.moved > 0 && shape.foot === shape.win && shape.views.length === 3 && shape.views.flat().every(Boolean),
       `${where}: #5484 Accept all and Use these stay in view from the top of the review to its end (${JSON.stringify(shape)})`);
     step = 'a typed color';
-    await page.evaluate(() => document.querySelectorAll('[data-p3="review-section-default"], [data-p3="review-type-color"]').forEach((d) => { d.open = true; }));
+    await page.evaluate(() => document.querySelectorAll('[data-p3="review-type-color"]').forEach((d) => { d.open = true; }));
     const typedColor = page.locator('[data-pick="primary"] [data-p3="review-enter-color"]');
     await hooks.fill(typedColor, '#123456');
     await typedColor.press('Tab');
     await page.waitForFunction(() => document.querySelector('[data-pick="primary"]')?.dataset.state === 'changed', null, WAIT);
     const typedRow = await page.evaluate(() => [...document.querySelectorAll('[data-pick="primary"] [data-p3="review-candidate"][aria-pressed="true"]')].map((n) => n.textContent));
     ok(JSON.stringify(typedRow) === JSON.stringify(['#123456']), `${where}: #5484 a typed color joins its pick's row as the choice (${JSON.stringify(typedRow)})`);
-    await page.evaluate(() => document.querySelectorAll('[data-p3="review-section-default"], [data-p3="review-type-color"]').forEach((d) => { d.open = true; }));
+    await page.evaluate(() => document.querySelectorAll('[data-p3="review-type-color"]').forEach((d) => { d.open = true; }));
     step = 'the chosen options';
     const ticks = await page.evaluate(() => [...document.querySelectorAll('[data-p3="review-control"] button[aria-pressed]')].filter((b) => b.checkVisibility()).map((b) => [b.dataset.p3, b.getAttribute('aria-pressed') === 'true', !!b.querySelector('[data-glyph="check"]')?.checkVisibility()]));
     ok(ticks.filter(([, on]) => on).length === 5 && ticks.every(([, on, tick]) => on === tick), `${where}: #5484 each chosen option carries a tick, and no other does (${JSON.stringify(ticks)})`);
