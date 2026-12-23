@@ -40,12 +40,15 @@ export class TypographyConverter {
    * @param textStyle Figma text style object
    * @param boundVars Bound variables for the text style
    * @param context Conversion context with caches and preferences
+   * @param fontStyle Figma font style name to read the weight and slant from: a bound cut's own name
+   *   (prism3 #1489), else the face the style draws
    * @returns Typography value object
    */
   convert(
     textStyle: TextStyle,
     boundVars: BoundTypographyVariables,
-    context: ConversionContext
+    context: ConversionContext,
+    fontStyle: string = textStyle.fontName.style
   ): TypographyValue {
     // Build typography value object
     const typographyValue: TypographyValue = {
@@ -61,7 +64,7 @@ export class TypographyConverter {
         context,
         'dimension'
       ),
-      fontWeight: this.resolveFontWeight(textStyle.fontName.style, boundVars.fontWeight, context),
+      fontWeight: this.resolveFontWeight(fontStyle, boundVars.fontWeight, context),
       letterSpacing: this.resolveLetterSpacing(
         textStyle.letterSpacing,
         boundVars.letterSpacing,
@@ -95,9 +98,9 @@ export class TypographyConverter {
     }
 
     // Add fontStyle for italic/oblique fonts
-    const fontStyle = this.extractFontStyle(textStyle.fontName.style);
-    if (fontStyle && fontStyle !== 'normal') {
-      typographyValue.fontStyle = fontStyle;
+    const slant = this.extractFontStyle(fontStyle);
+    if (slant && slant !== 'normal') {
+      typographyValue.fontStyle = slant;
     }
 
     return typographyValue;
