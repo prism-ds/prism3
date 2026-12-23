@@ -12738,7 +12738,8 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
 // `transitionstart` events on the scene's scrim, never from the stage's state.
 // Mutations this fails by name: `followPreset` dropped from the levers' `editPreset` → `#5484 … editing pop puts pop on the
 // stage`; Loop's branch dropped from the stage's timer → `#5484 … with Loop on, the stage plays again each time it ends`;
-// the narrow stage's chip row dropped (`chrome.css`) → `#5484 … the scene is whole in view`.
+// the narrow stage's chip row dropped (`chrome.css`) → `#5484 … the scene is whole in view`; the playing chip not brought into
+// view → `#5484 … the pattern playing is in view in its row`; the setting not listened for → `#5484 … turned on while Loop runs`.
 const FOLLOW_5484 = [
   // [preset, half, slot, the path picked, the pattern then on the stage]
   ['pop', 'own', 'duration', 'duration.normal', 'popover/open'], ['fade', 'own', 'duration', 'duration.moderate', 'toast/enter'],
@@ -12769,6 +12770,20 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
     const off = await passes5484(page);
     await page.waitForTimeout(2000);   // two passes' worth: a loop still running would play in it
     ok(await passes5484(page) === off, `${where}: with Loop off again, the stage stops (${off} passes, then ${await passes5484(page)})`);
+    // The viewer's reduced motion turned on while Loop runs (review of #6240): it ends at once, and doesn't come back with the setting.
+    await hooks.click(page.locator('[data-p3="motion-stage-loop"]'));
+    await page.waitForFunction((n) => window.__passes5484 > n, off, { timeout: 5000 }).catch(() => {});
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.waitForTimeout(100);
+    const cut = await passes5484(page);
+    const loopNow = () => page.evaluate(() => { const b = document.querySelector('[data-p3="motion-stage-loop"]'); return [b.disabled, b.getAttribute('aria-checked')]; });
+    const mid = await loopNow();
+    await page.waitForTimeout(2000);
+    const later = await passes5484(page);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.waitForTimeout(100);
+    const back = await loopNow();
+    ok(cut > off && later === cut && JSON.stringify([mid, back]) === '[[true,"false"],[false,"false"]]', `${where}: reduced motion turned on while Loop runs stops it, and it stays off after (${cut} passes, then ${later}; ${JSON.stringify([mid, back])})`);
     const px = host === 'figma' ? await settlePosts(page) : [];
     ok(JSON.stringify(await persisted(page)) === JSON.stringify(b0) && px.length === 0, `${where}: Loop writes nothing to the brand (posted ${JSON.stringify(px)})`);
     // The edits, each on its own row.
@@ -12819,6 +12834,27 @@ if (runs('4571')) for (const theme of ['light', 'dark']) for (const w of [760, 3
     ok(at.scrolled === 0 && at.play >= at.top && at.scene[0] > at.play && at.scene[1] <= at.bottom, `${where}: the scene is whole in view under Play, with nothing scrolled (${JSON.stringify(at)})`);
     ok(JSON.stringify(at.controls) === JSON.stringify(['motion-stage-play', 'motion-stage-loop', 'motion-stage-slowmo', 'motion-stage-compare', 'motion-stage-reduced-view']) && at.right <= at.rowRight + 0.5,
       `${where}: one transport holds Play, Loop, Slow motion, Compare and Reduced motion, inside its row (${JSON.stringify([at.controls, at.right, at.rowRight])})`);
+    // The chips keep one line that scrolls, so the one playing is brought into view (review of #6240): after an edit, made on
+    // the settings with this pane hidden at 380, and after a key press on the last chip, which keeps its focus.
+    const chipNow = () => page.evaluate(() => { const row = document.querySelector('.mo-usedby').getBoundingClientRect(), c = document.querySelector('[data-p3="motion-used-by-chip"][aria-pressed="true"]'), b = c.getBoundingClientRect();
+      return { on: c.dataset.pattern, whole: b.width > 0 && b.left >= row.left - 0.5 && b.right <= row.right + 0.5, focused: document.activeElement === c }; });
+    const toSettings = page.locator('[data-p3="pane-toggle-settings"]'), toPreview = page.locator('[data-p3="pane-toggle-preview"]');
+    const one = await toSettings.isVisible();
+    if (one) await hooks.click(toSettings);
+    await hooks.click(page.locator(presetPick('move', 'own', 'duration')));
+    await hooks.need(page, '[data-p3="value-picker"]');
+    await pickPath(page, 'duration.slow');
+    await page.keyboard.press('Escape');
+    if (one) await hooks.click(toPreview);
+    await page.waitForTimeout(300);
+    const edited = await chipNow();
+    ok(edited.on === 'switch/toggle' && edited.whole, `${where}: after an edit, the pattern playing is in view in its row (${JSON.stringify(edited)})`);
+    await page.locator('[data-p3="motion-used-by-chip"]').last().focus();
+    const last = await page.evaluate(() => document.activeElement.dataset.pattern);
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(200);
+    const pressed = await chipNow();
+    ok(pressed.on === last && pressed.whole && pressed.focused, `${where}: a pattern chosen by keyboard stays in view, with its focus (${JSON.stringify(pressed)})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
