@@ -22,11 +22,13 @@
  *     replaced it (`migrateIconNames`, in the engine beside the table it reads). What the brand set for the new name stands.
  *   - Q-HC2 (owner decision A, 2026-12-22): a custom mode holding the name of an added brand's generated high contrast
  *     (#5779) takes the next free name, and its settings go with it (`renameClashingModes`, in the engine).
+ *   - #6028: a wash text can't be read on moves to the step the engine's refusal names, so a brand saved with a pressed
+ *     wash of 40 opens at 30.
  * Anything else the engine refuses is left exactly as stored, so it is still refused, by the engine's own words.
  *
  * Pure, no DOM: `test-legacy-input.ts` runs it in Node against the real engine.
  */
-import { brandTheme, migrateIconNames, renameClashingModes, raiseMinViewport, TYPE_LINK_REQUIRED, type BrandInput, type ModeRename } from '@prism3/engine';
+import { brandTheme, migrateIconNames, renameClashingModes, raiseMinViewport, resolveAllModes, TYPE_LINK_REQUIRED, type BrandInput, type ModeRename } from '@prism3/engine';
 
 /** `icons`: an icon name moved (#5729). The web leaves such a brand unsaved until the next edit (`entry.ts`). */
 export type Migrated = { readonly input: unknown; readonly notes: readonly string[]; readonly icons?: true };
@@ -45,6 +47,10 @@ const columnsOf = (b: Loose): Set<string> => {
 
 /** An off-ramp anchor, as the engine refuses it (`theme-brand.ts`, #3873): where it is, and the nearest step it names. */
 const OFF_RAMP = /^(modeAnchors\.([^.\s:]+)\.([^.\s:]+)|actionAnchorStep|destructiveAnchorStep|interactivePalettes\[(\d+)\]\.anchorStep): .* is not on the \S+ ramp; the nearest step is (\d+)\./;
+
+/** A wash text can't be read on, as the engine refuses it (`modes.ts`, #6028): the setting it opens with, the step to use,
+ *  and the hover that has to come down with a pressed step. */
+const UNREADABLE_WASH = /^outlineWash\.(pressed|hover): .* Use (?:a hover of )?(\d+) or less(?:, with a hover of (\d+) or less)?\.$/;
 
 /** #5068's note, approved by the owner on 2026-12-07 (#5087). It follows the #4040 sentence the owner approved. */
 export const LINKS_NOTE = 'Body and caption link styles now cover every size, because inline links use them.';
@@ -127,6 +133,20 @@ export const migrateStoredInput = (raw: unknown): Migrated => {
       : idx !== undefined ? `The anchor for '${String(((b.interactivePalettes as Loose[])[Number(idx)]).name ?? ((b.interactivePalettes as Loose[])[Number(idx)]).palette)}'`
       : where === 'actionAnchorStep' ? 'The primary anchor' : 'The destructive anchor';
     notes.push(`${label} moved from ${String(from)} to ${step}, the nearest step on its ramp.`);
+  }
+
+  // #6028: only a brand that set a wash can be refused for one, so no other brand's modes are resolved here.
+  if (isObj(b.outlineWash)) {
+    let m: RegExpExecArray | null = null;
+    try { resolveAllModes(brandTheme(b as unknown as BrandInput)); } catch (e) { m = UNREADABLE_WASH.exec((e as Error).message); }
+    const w = b.outlineWash;
+    const put = (k: string, to: string | undefined): void => {
+      if (to === undefined) return;
+      // DRAFT wording for the owner (#6028).
+      notes.push(`The ${k} wash moved from ${String(w[k])}% to ${to}%, because text was too faint on it.`);
+      w[k] = Number(to);
+    };
+    if (m) { put(m[1], m[2]); put('hover', m[3]); }
   }
 
   return { input: notes.length ? b : raw, notes, ...(moved.length ? { icons: true as const } : {}) };

@@ -57714,6 +57714,10 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     if (schema !== valid || engine !== valid) apart.push(`${path} ${v}: schema ${schema ? 'takes' : 'refuses'}, engine ${engine ? 'takes' : 'refuses'} (want both to ${valid ? 'take' : 'refuse'} it)`);
   }
   ok(RANGES.length === 11 && apart.length === 0, `#6024 (a): the schema and the engine take the same range for ${RANGES.length} numeric settings (apart: ${apart.slice(0, 4).join('; ') || 'none'})`);
+  // A list's own length and items, which the walk below doesn't enter.
+  const lists: [number[], boolean][] = [[[0, 600], true], [[0], false], [[0, -5], false], [[0, 1, 2, 3, 4, 5, 6].map((x) => x * 300), true], [[0, 1, 2, 3, 4, 5, 6, 7].map((x) => x * 300), false]];
+  const listApart = lists.filter(([v, valid]) => { const i = set('layout.breakpoints', v); return (validateBrandInput(i).length === 0) !== valid || (engineTakes(i) === '') !== valid; });
+  ok(listApart.length === 0, `#6024 (a): two to seven breakpoints, none below 0, on both sides (apart: ${JSON.stringify(listApart)})`);
   const curve = set('motionPersonality.curves', { swoop: [0, 1.5, 0.2, 1] });
   ok(validateBrandInput(curve).length === 1 && /between 0 and 1/.test(engineTakes(curve)), `#6024 (a): a custom curve past 1 is refused by both (schema ${JSON.stringify(validateBrandInput(curve))})`);
 
@@ -57769,7 +57773,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     ok(cli.status === 1 && cli.stderr.includes(`the engine refused 'wash6028': ${sentence}`) && mcp.every((e) => JSON.stringify(e) === JSON.stringify([sentence])),
       `#6028 (d): the CLI, validate_brand and theme_brand give the one sentence (CLI ${JSON.stringify(cli.stderr.trim().slice(0, 160))}, MCP ${JSON.stringify(mcp).slice(0, 200)})`);
   } finally { rmSync(dir, { recursive: true, force: true }); }
-  const inked = build({ outlineWash: { pressed: 40 }, modes: ['light', 'dark'], overrides: { dark: { 'text.primary': { palette: 'neutral', step: '500' } } } });
+  const inked = build({ outlineWash: { pressed: 40 }, modes: ['light', 'dark'], overrides: { dark: { 'text.primary': { palette: 'neutral', step: '100' } } } });
   ok(typeof inked !== 'string' && inked.fails > 0, `#6028 (c): over a text color the brand set itself, the miss stays a warning, not a refusal (got ${JSON.stringify(inked).slice(0, 120)})`);
 }
 

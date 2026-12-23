@@ -234,12 +234,12 @@ const REFUSALS: Refusal[] = [
     { brand, lever: 'outlineWash.hover', value: 30, message: /^outlineWash\.hover: a hover of 30 puts pressed at 40, which leaves text at [\d.]+:1 in \S+, under the [\d.]+:1 it needs\. Use a hover of 20 or less\.$/,
       reason: 'a hover of 30 puts an unset pressed at 40, the step above it' },
   ]),
-  // #3698 R2: two to seven breakpoints. The schema's `minItems: 2` refuses fewer, before the build path runs;
-  // `buildLayout` refuses an eighth (#2198), since the schema states no maximum.
+  // #3698 R2, #6024: two to seven breakpoints. The schema's `minItems: 2` and `maxItems: 7` refuse the rest, before the
+  // build path runs; `buildLayout` says it too (#2198), for input that never meets the schema.
   ...ALL_BRANDS.flatMap((brand): Refusal[] => [
     ...[[], [0]].map((value): Refusal => ({ brand, lever: 'layout.breakpoints', value, message: new RegExp(`^schema: layout\\.breakpoints has ${value.length} item\\(s\\); it takes at least 2$`),
       reason: 'fewer than two breakpoints: one floor drops the guaranteed `md` tier (#3698 F3)' })),
-    { brand, lever: 'layout.breakpoints', value: [...SEVEN_FLOORS, 2560], message: /^The brand can have at most seven breakpoints\. This brand has 8\.$/,
+    { brand, lever: 'layout.breakpoints', value: [...SEVEN_FLOORS, 2560], message: /^schema: layout\.breakpoints has 8 item\(s\); it takes at most 7$/,
       reason: 'an eighth breakpoint has no t-shirt name (#2198)' },
   ]),
   // #3707 (owner decision A): the schema's `minItems: 1` refuses an empty `typography.links` before the build path runs.
