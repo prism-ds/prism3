@@ -57524,6 +57524,38 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(new Set(wash).size === 1 && wash[0] === '0.5/0.6', `#5792 raised in high contrast dark (d): prism3's gray wash is still opacity 50 and 60 in every mode (got ${[...new Set(wash)].join(', ')})`);
 }
 
+// ---------------------------------------------------------------- #6030 to #6032: the four worst notes, part 1
+// The words a developer or an agent reads, from the projected page and `get_component`, against literals typed here. Each
+// was built from the note alone and driven in Chromium. MUTATION: put an old sentence back, and its own arm fails by name.
+{
+  const byId = (id: string) => componentDefs.find((d) => d.id === id)!;
+  const page = (id: string) => renderMarkdown(byId(id)).replace(/[`\\]/g, ''); // read without code spans and escapes
+  const propText = (id: string, name: string) => ((getComponent(componentDefs, id)?.props as { name: string; description: string }[]) ?? []).find((p) => p.name === name)?.description ?? '';
+  // (a) A pending or inactive button still submits unless its click is canceled. The scope is every def with either prop, held to this list both ways.
+  const BLOCKED: Record<string, string> = Object.fromEntries([
+    ...['button', 'button-destructive', 'button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral',
+      'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral', 'sign-in-button'].map((id) => [id, 'onClick']),
+    ...['toggle-button', 'toggle-icon-button'].map((id) => [id, 'onSelectedChange'])]);
+  const has = componentDefs.filter((d) => d.props.some((p) => p.name === 'isInactive' || (p.name === 'isPending' && d.props.some((q) => q.name === 'onClick')))).map((d) => d.id);
+  // Pagination's item says "does nothing when activated" and is #6036's to reword.
+  const unlisted = has.filter((id) => !BLOCKED[id] && id !== 'pagination-item'), gone = Object.keys(BLOCKED).filter((id) => !has.includes(id));
+  ok(!unlisted.length && !gone.length, `#6030 blocked buttons: every def with an inactive or pending press is held to the cancel rule (unlisted: ${unlisted.join(', ') || 'none'}; gone: ${gone.join(', ') || 'none'})`);
+  const silent = Object.entries(BLOCKED).filter(([id, prop]) => !/aria-disabled, which blocks nothing by itself: cancel the click with event\.preventDefault\(\)/.test(propText(id, prop))).map(([id]) => id);
+  ok(!silent.length, `#6030 blocked buttons: the handler's note says aria-disabled blocks nothing and to cancel the click (missing: ${silent.join(', ') || 'none'})`);
+  // (b) A custom select that is a plain button loses its value to its label.
+  const select = page('select');
+  ok(/or a <button role="combobox">/.test(select) && /Never a plain button: its <label for> replaces its text/.test(select) && !/custom button/.test(select),
+    '#6031 Select: the trigger is a native select or a button with role combobox, never a plain button');
+  ok(/<button role="combobox"> with aria-readonly="true", which takes focus/.test(propText('select', 'readOnly')) && !/non-interactive display/.test(select),
+    '#6031 Select: a read-only select is the combobox button, which takes focus, not a hidden input beside plain text');
+  // (c) A card number is reordered in a right-to-left page unless the input is left to right.
+  ok(/Set dir="ltr" on the input/.test(propText('card-number-field', 'value')), '#6031 Card number: the value note sets dir="ltr" on the input');
+  // (d) A radio group whose first or checked option is disabled keeps its Tab stop.
+  const radioOff = ['radio-group', 'radio-row'].filter((id) => { const p = page(id);
+    return !/Use native radios that share a name and add no tabindex/.test(p) || !/the first one that is not disabled when nothing is checked or the checked option is disabled/.test(p) || /first if none/.test(p); });
+  ok(!radioOff.length, `#6032 radio group: native radios with no tabindex, and a custom radio's Tab stop skips disabled options (off: ${radioOff.join(', ') || 'none'})`);
+}
+
 // ------------------------------------------------------------------- report
 // LAST, after every arm (#3960, #4333). It sat ~640 lines up, so a late arm that failed printed
 // `N passed, 0 failed` above its own ❌. The #1268 scan at the top of this file fails by name if an `ok(`
