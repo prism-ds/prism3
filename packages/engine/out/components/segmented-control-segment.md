@@ -119,6 +119,8 @@ Write to the length given; past it, the last column says what the component does
 
 Generated from the plan that builds the design-file component: 30 members. Values are token names; a px value appears only where the build writes a number.
 
+The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
+
 ### Anatomy
 
 | Part | Kind | In |
@@ -143,7 +145,7 @@ Keyed by `size`.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | `space.050` | — | `size.md.height` | — | — | build width 120px (literal) |
+| `container` | `space.050` | — | — | — | — | min height `size.md.height`; build width 120px (literal) |
 | `container/indicator` | — | — | — | — | — | radius `radius.sm` |
 | `container/indicator/content` | `space.0` / `space.200` / `space.0` / `space.200` | `space.100` | — | — | — | — |
 | `container/indicator/content/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
@@ -153,7 +155,7 @@ Keyed by `size`.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | `space.050` | — | `size.sm.height` | — | — | build width 120px (literal) |
+| `container` | `space.050` | — | — | — | — | min height `size.sm.height`; build width 120px (literal) |
 | `container/indicator` | — | — | — | — | — | radius `radius.sm` |
 | `container/indicator/content` | `space.0` / `space.150` / `space.0` / `space.150` | `space.075` | — | — | — | — |
 | `container/indicator/content/leadingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
@@ -163,7 +165,7 @@ Keyed by `size`.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | `space.050` | — | `size.lg.height` | — | — | build width 120px (literal) |
+| `container` | `space.050` | — | — | — | — | min height `size.lg.height`; build width 120px (literal) |
 | `container/indicator` | — | — | — | — | — | radius `radius.sm` |
 | `container/indicator/content` | `space.0` / `space.250` / `space.0` / `space.250` | `space.100` | — | — | — | — |
 | `container/indicator/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |

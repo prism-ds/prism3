@@ -24,7 +24,7 @@ import { resolveAllModes, ModeResult, OPACITY_STEPS, contrastOnSurface } from '.
 import { orderedRoleKeys } from './color-order';
 import { ENGINE_VERSION } from './version';
 import { springSettleMs, springLinearEasing } from './spring';
-import { brandInternalModes } from './emit-figma-brand';
+import { brandInternalModes, codeBrandsOf } from './emit-figma-brand';
 
 /** A value the caller has established is present (a key just walked, a list known non-empty); a named throw,
  *  not a silent `undefined` (#1182, `noUncheckedIndexedAccess`). */
@@ -628,6 +628,16 @@ export const buildTree = (theme: Theme): BuiltTree => {
   let t = shared.get(theme);
   if (!t) shared.set(theme, t = buildTreeOnce(theme));
   return t;
+};
+
+/** Every description in the tree, with nothing in it that ends a comment: the CSS build writes a description as one. What
+ *  goes into a description is checked where it is read; this holds whatever a later one is built from. */
+const closeNoComment = (n: unknown): void => {
+  if (!n || typeof n !== 'object') return;
+  for (const [k, v] of Object.entries(n)) {
+    if ((k === '$description' || k === 'description') && typeof v === 'string') { if (v.includes('*/')) (n as Record<string, unknown>)[k] = v.replace(/\*\//g, '* /'); }
+    else closeNoComment(v);
+  }
 };
 
 const buildTreeOnce = (theme: Theme): BuiltTree => {
@@ -1545,6 +1555,7 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
   // layer above it, so it is not a primitive in the sense this tier means — the same reason it is the
   // one ref-tier-looking collection that is NOT `hiddenFromPublishing` in Figma.
   const brand = { core: { palette, dimension, font }, color: colorRoles, opacity, motion, type: typeGroup, shadow, blur, icon, ...(Object.keys(gradient).length ? { gradient } : {}), breakpoint, grid, container, space, radius, 'border-width': borderWidth, focus, size, control };
+  const brands = codeBrandsOf(theme);
   const tree = {
     [root]: brand,
     $extensions: {
@@ -1552,7 +1563,7 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
       // produced this file", which is what you need when a value looks wrong. The name-surface
       // version lives in schema/token-contract.json — see engine/version.ts for why they differ.
       generator: { name: 'Prism3 engine', version: ENGINE_VERSION, method: 'OKLCH color + grid-derived dimension generation' },
-      prism3: { theme: theme.id, root, colorFormat: theme.colorFormat, decisions: theme.notes },
+      prism3: { theme: theme.id, root, colorFormat: theme.colorFormat, ...(brands ? { brands } : {}), decisions: theme.notes },
     },
   };
 
@@ -1580,6 +1591,7 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
   // `+ glassAlphaLeaves` — the brand glass roles' alpha steps (#3073), one per distinct color and alpha the modes read.
   const colorLeaves = 3 + theme.palettes.reduce((n, p) => n + p.steps.length, 0) + alphaLeaves + glassAlphaLeaves;
   quoteDescriptionPaths(tree);
+  closeNoComment(tree);
   return { tree, modes, stats: { colorLeaves, dimLeaves: theme.dims.grid.length, spaceTokens: theme.dims.space.length, radiusTokens: theme.dims.radius.length, sizeSteps: theme.dims.sizes.length, fontSizes: theme.typography.sizesPx.length, fontWeights: theme.typography.weightsRef.length, typeComposites: theme.typography.composites.length, aliases: aliases.length, resolved: aliases.length - broken.length, broken, modeChecks, modePass } };
 };
 

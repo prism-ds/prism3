@@ -46,7 +46,7 @@ Shown on the default member: size `medium`, type `single`, header `both`.
 
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
-| `size` | `medium`, `small`, `large` | once, when authored | The thumb and the track: a 20px thumb on a 2px track, 28 on 4, or 36 on 6. The label, the value text and the 44px hit area stay the same at every size. |
+| `size` | `medium`, `small`, `large` | once, when authored | The thumb and the track: a 20px thumb on a 2px track, 28 on 4, or 36 on 6. The label, the value text and the number inputs follow it. The 44px hit area stays the same at every size. |
 | `type` | `single`, `range` | once, when authored | Read from value: a number is single, a pair is range. Not set on its own; listed so the two looks have a name. |
 | `header` | `both`, `label`, `value`, `none` | once, when authored | Set by `hideLabel` and `showValue`. |
 
@@ -137,7 +137,7 @@ The label names the dimension. The value text shows the value with its unit; a r
 | `formatOptions` | Intl.NumberFormatOptions | — | no | How the value reads: a currency, a percent, a unit. Drives the visible value text and each thumb's aria-valuetext from one formatter, so what is seen and what is heard match. |
 | `thumbLabels` | [string, string] | — | no | For a range, the two thumb names, "Minimum {label}" and "Maximum {label}" when not set, with ", required" added when the slider is required. |
 | `type` | enum: 'single' \| 'range' | `single` | no | Read from value: a number is single, a pair is range. Not set on its own; listed so the two looks have a name. |
-| `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | The thumb and the track: a 20px thumb on a 2px track, 28 on 4, or 36 on 6. The label, the value text and the 44px hit area stay the same at every size. |
+| `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | The thumb and the track: a 20px thumb on a 2px track, 28 on 4, or 36 on 6. The label, the value text and the number inputs follow it. The 44px hit area stays the same at every size. |
 | `showValue` | boolean | `true` | no | Shows the value text above the track. Turn it off only when the paired inputs show the value instead. |
 | `showMilestones` | boolean | `false` | no | Shows labeled milestones under the track: the minimum and the maximum at its ends, and any values in milestones between them, each under its own position. |
 | `milestones` | Array\<number \| { value: number; label: string }> | — | no | The values labeled under the track when showMilestones is on, such as [500, 1000]. A plain number is formatted like the value text; an object gives its own label. The minimum and the maximum are always labeled. |
@@ -154,6 +154,8 @@ The label names the dimension. The value text shows the value with its unit; a r
 ## Specs
 
 Generated from the plan that builds the design-file component: 120 members. Values are token names; a px value appears only where the build writes a number.
+
+The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 
@@ -274,16 +276,16 @@ Keyed by `size`.
 | size=medium | `container/field/milestones/milestone` | `type.body.xs.default` |
 | size=medium | `container/field/milestones/maxLabel` | `type.body.xs.default` |
 | size=medium | `container/field/header/valueRange` | `type.body.sm.default` |
-| size=small | `container/field/header/valueSingle` | `type.body.sm.default` |
+| size=small | `container/field/header/valueSingle` | `type.body.xs.default` |
 | size=small | `container/field/milestones/minLabel` | `type.body.xs.default` |
 | size=small | `container/field/milestones/milestone` | `type.body.xs.default` |
 | size=small | `container/field/milestones/maxLabel` | `type.body.xs.default` |
-| size=small | `container/field/header/valueRange` | `type.body.sm.default` |
-| size=large | `container/field/header/valueSingle` | `type.body.sm.default` |
+| size=small | `container/field/header/valueRange` | `type.body.xs.default` |
+| size=large | `container/field/header/valueSingle` | `type.body.md.default` |
 | size=large | `container/field/milestones/minLabel` | `type.body.xs.default` |
 | size=large | `container/field/milestones/milestone` | `type.body.xs.default` |
 | size=large | `container/field/milestones/maxLabel` | `type.body.xs.default` |
-| size=large | `container/field/header/valueRange` | `type.body.sm.default` |
+| size=large | `container/field/header/valueRange` | `type.body.md.default` |
 
 ### Color
 
@@ -713,11 +715,11 @@ Keyed by `type`, `header`, `state`.
 
 - `container/field/header/label` nests `field-label` at `size=medium, emphasis=primary, weight=regular, state=rest`; `state=disabled` takes `state=disabled`; follows `size`; exposes `emphasis`, `weight`
 - `container/field/control/track/thumb` nests `_slider-thumb` at `size=medium, state=rest`; `state=hover` takes `state=hover`, `state=pressed` takes `state=pressed`, `state=focus-visible` takes `state=focus-visible`, `state=disabled` takes `state=disabled`; follows `size`
-- `container/inputs/inputSingle` nests `text-field` at `size=medium, status=default, state=filled`; `state=disabled` takes `state=disabled`
+- `container/inputs/inputSingle` nests `text-field` at `size=medium, status=default, state=filled`; `state=disabled` takes `state=disabled`; follows `size`
 - `container/message` nests `field-message` at `status=default`
 - `container/field/control/track/thumbMin` nests `_slider-thumb` at `size=medium, state=rest`; `state=disabled` takes `state=disabled`; follows `size`
-- `container/inputs/inputMin` nests `text-field` at `size=medium, status=default, state=filled`; `state=disabled` takes `state=disabled`
-- `container/inputs/inputMax` nests `text-field` at `size=medium, status=default, state=filled`; `state=disabled` takes `state=disabled`
+- `container/inputs/inputMin` nests `text-field` at `size=medium, status=default, state=filled`; `state=disabled` takes `state=disabled`; follows `size`
+- `container/inputs/inputMax` nests `text-field` at `size=medium, status=default, state=filled`; `state=disabled` takes `state=disabled`; follows `size`
 
 | Property | Type | Default |
 | --- | --- | --- |

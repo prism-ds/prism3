@@ -36,11 +36,11 @@
  *   · `stretch-under-hugging-row` — a child stretched across a HORIZONTAL frame whose height (its counter axis) is
  *     not FIXED.
  *   · `grow-under-hugging-column` — a child grown down a VERTICAL frame whose height (its primary axis) is not
- *     FIXED. None today; held so one cannot arrive.
+ *     FIXED. None today; held so one cannot arrive, and measured to freeze under a bound minimum (below).
  *
  * ── THE HEIGHT TWINS: MEASURED-SAFE, NOT A RULE ──────────────────────────────────────────────────
  *
- * The host does NOT freeze a hugging height the way it freezes a width. Measured in real Figma on 2026-11-02 (#3014,
+ * The host does NOT freeze a hugging ROW's height under a stretch the way it freezes a width. Measured in real Figma on 2026-11-02 (#3014,
  * plugin build 89c83809, Accordion's 48 members and Password field's 84): every `titleRow` and `labelRow` main reads
  * `counterAxisSizingMode: AUTO` after the build, and on instances the rows grow with their content — Accordion's
  * medium title row 20 → 66 with the title wrapped to four lines (the stretched indicator follows to 66, leading and
@@ -51,6 +51,14 @@
  * named below (`MEASURED_SAFE`), by def and part path, and any other stretch or grow across a hugging height fails by
  * name until someone measures it on a real file and adds it with the citation. An entry the walk no longer sees fails
  * too (stale), so the list cannot keep vouching for a shape that has gone.
+ *
+ * A GROW DOWN A HUGGING COLUMN DOES FREEZE (#1758, measured in real Figma on 2026-12-22, on a stand-in built to the
+ * shape Tab.Item had in #5727: a hugging column with its minimum height bound to a variable at 44, and a label row grown
+ * down it). With five lines of label the column stayed 44 and cut the text off, and with the variable at 36 it stayed 44.
+ * Its `layoutSizingVertical` still read `HUG` throughout, so reading the sizing back does not show the fault: only the
+ * height does. That shape stays refused, here and in the validator (`grow` in `component-schema.ts`), and it never goes
+ * into `MEASURED_SAFE`. The two shapes that worked are a centered column whose child hugs, which Tab.Item uses now, and a
+ * row with the child stretched across it. The same sitting measured the segment's stretch across a hugging row as safe.
  *
  * A stretched child is not free in a hugging row: the host floors the row at the child's own minimum content height
  * (#3347 measured Password field's toggle holding the row at 26, its padding plus its "Show" line). That is a size
@@ -92,13 +100,15 @@ const hugsWidth = (n: PlanNode): boolean =>
 const hugsHeight = (n: PlanNode): boolean =>
   n.layoutMode === 'HORIZONTAL' ? n.counterAxisSizingMode !== 'FIXED' : n.layoutMode === 'VERTICAL' ? n.primaryAxisSizingMode !== 'FIXED' : false;
 
-// THE HEIGHT FILLS MEASURED ON A REAL FILE (#3014, 2026-11-02, build 89c83809): each row still hugs after the build,
+// THE HEIGHT FILLS MEASURED ON A REAL FILE (#3014, 2026-11-02, build 89c83809, unless an entry says otherwise): each row still hugs after the build,
 // and grows with its content on an instance, the stretched child following. Typed here, by def and part path, never
 // read off a def (docs/34): a def that adds a height fill elsewhere is not on this list and fails by name.
 const MEASURED_SAFE: Record<string, string> = {
   'accordion: container > header > titleRow > leadingIndicator': 'the title row grew 20 → 66 with a four-line title, the indicator with it',
   'accordion: container > header > titleRow > trailingIndicator': 'the title row grew 20 → 66 with a four-line title, the indicator with it',
   'password-field: container > labelRow > toggle': 'the label row grew 26 → 27 with a body/lg label, the toggle with it',
+  // #1758, 2026-12-22, on a stand-in built to the segment's layout, its minimum height bound to a variable.
+  'segmented-control-segment: container > indicator': 'the segment grew 44 → 88 with a five-line label, the indicator 36 → 80 with it; both came back with one line, and the segment followed its minimum to 36',
 };
 const measuredSeen = new Set<string>();
 
@@ -148,7 +158,8 @@ for (const def of componentDefs) {
           const tall = (c.layoutAlign === 'STRETCH' && n.layoutMode === 'HORIZONTAL') || (c.layoutGrow === 1 && n.layoutMode === 'VERTICAL');
           if (tall && hugsHeight(n)) {
             const key = `${def.id}: ${at}`;
-            if (key in MEASURED_SAFE) measuredSeen.add(key);
+            // Every entry measured a stretch across a ROW, so none excuses a grow down a column at the same path (#1758).
+            if (n.layoutMode === 'HORIZONTAL' && key in MEASURED_SAFE) measuredSeen.add(key);
             else if (n.layoutMode === 'HORIZONTAL')
               record(`stretch-under-hugging-row: ${def.id}: ${at} stretches across '${n.name}', a row whose height hugs`, member);
             else record(`grow-under-hugging-column: ${def.id}: ${at} grows down '${n.name}', a column whose height hugs`, member);
@@ -163,7 +174,7 @@ for (const def of componentDefs) {
 
 for (const [key, f] of found)
   fail.push(/^(stretch-under-hugging-row|grow-under-hugging-column):/.test(key)
-    ? `${key}, in ${f.count} member(s) (first: ${f.first}) — unmeasured: the host keeps a hugging height under the fills #3014 measured, and this one is not among them. Build it on a real file, check the frame still hugs and grows with its content on an instance, and add it to MEASURED_SAFE with the measurement; or let the child keep its own height`
+    ? `${key}, in ${f.count} member(s) (first: ${f.first}) — unmeasured: the host keeps a hugging height under the fills #3014 measured, and this one is not among them${key.startsWith('grow') ? ' (a grow down a hugging column with a bound minimum froze there while its sizing still read HUG, #1758)' : ''}. Build it on a real file, check the frame's height grows with its content on an instance (its sizing reads HUG either way), and add it to MEASURED_SAFE with the measurement; or let the child keep its own height`
     : `${key}, in ${f.count} member(s) (first: ${f.first}) — the host turns that width FIXED when the fill is written (Q537), so the frame stops following its content. Pin a bar across the foot (\`foot\`), or let the child keep its own width`);
 for (const key of Object.keys(MEASURED_SAFE))
   if (!measuredSeen.has(key)) fail.push(`measured-safe: '${key}' is no longer a fill across a hugging height in any member — the entry is stale, remove it from MEASURED_SAFE`);
