@@ -55,7 +55,7 @@ const world = async (record: boolean, plans = PLANS) => {
   const api = makeShim({
     vars: [...new Set([...all.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), 'space/0'])],
     styles: [...new Set(all.flatMap((p) => planTextStyles(p.root)))], effects: [...new Set(all.flatMap((p) => planEffectStyles(p.root)))],
-    comps: [...new Set([SWAP_TARGET, 'focus-ring', ...all.flatMap((p) => planComps(p.root))])],
+    comps: [...new Set([SWAP_TARGET, 'focus-ring', 'icon/close', ...all.flatMap((p) => planComps(p.root))])],
     page, liveRoot: true, identities: true, scaleConstrained: true,
   }) as any;
   const built = await applyComponentPlan(plans, api);
@@ -210,7 +210,7 @@ console.log('The properties an update removes, and the ones it keeps (#5895)');
       const p = (await previewUpdate(w.host, [target])).sets[0];
       if (record) ok(p.blockers.some((b) => b.includes(`"${name}"`) && b.includes('Rename yours')), `made/slot refused: a designer's slot property named "${name}" on a recorded set is refused by name, not merged away (${p.blockers[0] ?? 'not refused'})`);
       else ok(!p.blockers.length && JSON.stringify(p.mergedSlots) === JSON.stringify([name]), `made/slot named: with no record, a second slot named "${name}" that the build merges is named (${JSON.stringify(p.mergedSlots)}; ${p.blockers[0] ?? 'not refused'})`);
-  }
+    }
   }
 }
 console.log(failed ? `\n✗ ${failed} of ${executed} failed` : `\n✓ all passed — ${executed} assertions executed`);
