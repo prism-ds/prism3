@@ -719,6 +719,9 @@ export const exportDtcg = (tree: unknown, slug: string, s: SettingsState, metada
 export const exportFileNames = (tree: unknown, slug: string, s: SettingsState, metadata = false): readonly string[] =>
   exportDtcg(tree, slug, s, metadata).map((f) => f.name);
 
+/** The file list's caption, which says how the files arrive (#4303). DRAFT wording for the owner. */
+export const filesCap = (n: number): string => (n === 1 ? '1 file' : `${n} files in one ZIP`);
+
 /** The preview: the real projection over a sample of the BASE file the download writes. */
 export const exportPreview = (tree: unknown, slug: string, s: SettingsState, metadata = false, max = 6): readonly OutFile[] =>
   previewFiles(exportLayers(tree, metadata)[0].tree, `${slug}.base`, s, max);

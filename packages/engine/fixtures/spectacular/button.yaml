@@ -10,6 +10,9 @@
 # and inverse. The house brand's Hover fill is now None, so a template file applied with it carries no wash variable
 # and its Button binds none (`applyOutlineInteraction`, `none`). Nothing else was touched. A new Spectacular run on a
 # re-applied template file replaces this trim (owner question on the #4604 entries 1-2 PR).
+# Trimmed 2026-12-22 (#4017, owner decision 3): `icon/size/md` on `leadingVisual`, `trailingVisual` and `spinner`. It was
+# the large button's 24px icon, which is 20px (`icon/size/sm`) now. The run predates the medium button's 18px icon, so
+# that binding is not listed: it is not invented here. A new Spectacular run replaces this trim.
 # Renamed 2026-12-22 (#4017): the three `icon/size/xs` bindings (16px) read `icon/size/2xs`, the name Apply Theme gives that
 # same variable in place. Nothing else was touched, and no Spectacular run has confirmed it: a new run replaces this edit.
 
@@ -158,14 +161,11 @@ tokensByElement:
     - label/sm/emphasis
     - label/sm/emphasis-link
   trailingVisual:
-    - icon/pds3/icon/size/md
     - icon/pds3/icon/size/sm
     - icon/pds3/icon/size/2xs
   leadingVisual:
-    - icon/pds3/icon/size/md
     - icon/pds3/icon/size/sm
     - icon/pds3/icon/size/2xs
   spinner:
-    - icon/pds3/icon/size/md
     - icon/pds3/icon/size/sm
     - icon/pds3/icon/size/2xs
