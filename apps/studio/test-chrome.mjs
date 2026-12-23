@@ -12882,6 +12882,7 @@ if (runs('4571')) for (const theme of ['light', 'dark']) for (const w of [760, 3
     ok(pressed.on === last && pressed.whole && pressed.focused, `${where}: a pattern chosen by keyboard stays in view, with its focus (${JSON.stringify(pressed)})`);
     // Pressing Play the first time turns it into Replay and moves nothing (review of #6240). MUTATION: the button's reserved width
     // dropped (`chrome.css`) → this check, at 380.
+    if (one) await hooks.click(toSettings);
     await goPlace(page, 'layout');
     await openMotion(page);
     if (one) await hooks.click(toPreview);
