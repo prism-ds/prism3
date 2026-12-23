@@ -9470,22 +9470,19 @@ arm: {
 
     // #3225 (Q-BN2.1 A, Q-BN4.1 A): the body row, the body text, the inline link and the rich body, typed from the decision.
     //   · the body row wraps (layoutWrap WRAP) and aligns on the text baseline, shown by default behind `body`;
-    //   · the body text hugs up to the row's own width, derived from the build width: 480 or 960, less the 16px padding
-    //     each side, less the 24px glyph and its 12px gap where the tone has a glyph (the dismiss is off by default);
+    //   · the body text fills the text column and wraps there, with no max width (#5047, owner answer A), and the link is on
+    //     its own line under it;
     //   · the link is a Link, inline, default weight, medium, off by default;
     //   · the rich body is the native slot, empty and off by default.
     const bodyWrong: string[] = [];
     for (const m of set) {
       const name = planComponentName(m);
-      const tone = /tone=(\w+)/.exec(name)?.[1] ?? '';
-      const width = /edge=([\w-]+)/.exec(name)?.[1] ?? '';
-      const MAX: Record<string, number> = tone === 'neutral' ? { contained: 448, 'full-bleed': 928 } : { contained: 412, 'full-bleed': 892 };
       const row = find(m.root, 'bodyRow'), text = find(m.root, 'bodyText'), link = find(m.root, 'link'), rich = find(m.root, 'body content');
-      if (row?.layoutWrap !== 'WRAP' || row?.counterAxisAlignItems !== 'BASELINE' || row?.layoutMode !== 'HORIZONTAL' || row?.visible === false || row?.visibleProp !== 'body')
+      if (row?.layoutWrap !== undefined || row?.layoutMode !== 'VERTICAL' || row?.layoutAlign !== 'STRETCH' || row?.visible === false || row?.visibleProp !== 'body')
         bodyWrong.push(`${name} body row ${row?.layoutMode}/${row?.layoutWrap}/${row?.counterAxisAlignItems}/${row?.visibleProp}/${row?.visible}`);
       if (JSON.stringify((row?.children ?? []).map((c: any) => c.name)) !== JSON.stringify(['bodyText', 'link'])) bodyWrong.push(`${name} body row holds ${(row?.children ?? []).map((c: any) => c.name).join('+')}`);
-      if (text?.maxWidth !== MAX[width] || text?.layoutGrow !== undefined || text?.textAutoResize !== undefined || text?.propertyRef?.prop !== '↳ body text')
-        bodyWrong.push(`${name} body text maxWidth ${text?.maxWidth} (want ${MAX[width]}) grow ${text?.layoutGrow} resize ${text?.textAutoResize} prop ${text?.propertyRef?.prop}`);
+      if (text?.maxWidth !== undefined || text?.layoutAlign !== 'STRETCH' || text?.textAutoResize !== 'HEIGHT' || text?.propertyRef?.prop !== '↳ body text')
+        bodyWrong.push(`${name} body text maxWidth ${text?.maxWidth} (want none) align ${text?.layoutAlign} resize ${text?.textAutoResize} prop ${text?.propertyRef?.prop}`);
       if (link?.nestTarget !== 'link' || link?.nestVariant?.style !== 'inline' || link?.nestVariant?.weight !== 'default' || link?.nestVariant?.size !== 'medium' || link?.visible !== false || link?.visibleProp !== '↳ link')
         bodyWrong.push(`${name} link ${link?.nestTarget}/${link?.nestVariant?.style}/${link?.nestVariant?.weight}/${link?.nestVariant?.size}/${link?.visible}`);
       if (rich?.type !== 'CONTENT_SLOT' || rich?.visible !== false || (rich?.children ?? []).length !== 0 || rich?.visibleProp !== 'rich body')
@@ -9493,7 +9490,35 @@ arm: {
       if (find(m.root, 'placeholder') || find(m.root, 'body')) bodyWrong.push(`${name} still holds the old slot or its placeholder`);
     }
     ok(set.length === 10 && bodyWrong.length === 0,
-      `banner #3225 body: on all 10 members the body row wraps and aligns on the baseline (shown, behind body), holding the body text then the link; the body text hugs at 412 contained and 892 full-bleed (448 and 928 with no glyph) and drives body text; the link is an inline, default-weight, medium Link, off; the rich body is an empty slot, off${bodyWrong.length ? ` — ${bodyWrong.join('; ')}` : ''}`);
+      `banner #3225 body: on all 10 members the body row stacks the body text, then the link on its own line (shown, behind body); the body text fills the column with no max width (#5047 A) and drives body text; the link is an inline, default-weight, medium Link, off; the rich body is an empty slot, off${bodyWrong.length ? ` — ${bodyWrong.join('; ')}` : ''}`);
+    // #5047 (owner decisions 2026-12-21 and 2026-12-22): WHERE THE ACTION SITS. One width rule, typed here from the
+    // decisions: a wrapping row holding the text, then the action, centered on each other; the text fills it and keeps
+    // 200px; the text-to-action gap is space/150 beside it and space/150 between the lines; the action's cell carries no
+    // padding of its own (it would push a centered action down); the close is still the banner's last child, top-aligned.
+    const placeWrong: string[] = [];
+    for (const m of set) {
+      const name = planComponentName(m), content = find(m.root, 'content'), column = find(m.root, 'textColumn'), actions = find(m.root, 'actions');
+      const kids = (n: any): string => (n?.children ?? []).map((c: any) => c.name).join('+');
+      if (content?.layoutMode !== 'HORIZONTAL' || content?.layoutWrap !== 'WRAP' || content?.counterAxisAlignItems !== 'CENTER' || content?.primaryAxisAlignItems !== 'MIN' || content?.layoutGrow !== 1 || kids(content) !== 'textColumn+actions')
+        placeWrong.push(`${name} content ${content?.layoutMode}/${content?.layoutWrap}/${content?.counterAxisAlignItems}/${content?.primaryAxisAlignItems}/grow ${content?.layoutGrow} holds ${kids(content)}`);
+      if (content?.bound?.itemSpacing !== 'space/150' || content?.bound?.counterAxisSpacing !== 'space/150') placeWrong.push(`${name} content gaps ${content?.bound?.itemSpacing}, ${content?.bound?.counterAxisSpacing}`);
+      if (column?.minWidth !== 200 || column?.layoutGrow !== 1 || column?.layoutMode !== 'VERTICAL' || kids(column) !== 'titleBox+bodyRow+body content')
+        placeWrong.push(`${name} text column keeps ${column?.minWidth}px, grow ${column?.layoutGrow}, ${column?.layoutMode}, holds ${kids(column)}`);
+      if (actions?.layoutGrow !== undefined || actions?.bound?.paddingTop !== undefined || kids(actions) !== 'action') placeWrong.push(`${name} actions grow ${actions?.layoutGrow}, paddingTop ${actions?.bound?.paddingTop}, holds ${kids(actions)}`);
+      if (m.root.counterAxisAlignItems !== 'MIN' || (m.root.children ?? []).at(-1)?.name !== 'close') placeWrong.push(`${name} root ${m.root.counterAxisAlignItems}, holds ${kids(m.root)}`);
+    }
+    ok(set.length === 10 && placeWrong.length === 0,
+      `banner #5047 placement: on all 10 members the action follows the text in a row that wraps, centered on it, the text fills the row and keeps 200px, and the close stays last and top-aligned${placeWrong.length ? ` — ${placeWrong.join('; ')}` : ''}`);
+    // The code half says the same number and the same alignment, and a builder is told where Figma's link differs: in the
+    // link prop, in the implementation list and in the link's code note. Phrases typed here, never read from the def.
+    const bannerCode = (bannerDef.anatomy?.codeOnly ?? []).map((c: any) => String(typeof c === 'string' ? c : c.description));
+    const placeRule = bannerCode.filter((c) => /^where the action sits/.test(c) && /centered on the text block, while the text keeps 200px, and under the text otherwise/.test(c) && /flex-wrap: wrap; align-items: center/.test(c) && /flex: 1 1 200px; min-inline-size: 0; overflow-wrap: anywhere`/.test(c));
+    const LINK_SAYS = { 'the link prop': /The design file shows it on its own line under the body text; in code it follows the last word/.test(bannerDef.props.find((x) => x.name === 'link')?.description ?? ''),
+      'the implementation list': (bannerDef.docs?.implementation ?? []).some((d) => /inline link after the last word.*The design file shows it on its own line/.test(d)),
+      "the link's code note": bannerCode.some((c) => /^the inline link/.test(c) && /Figma differs.*on its own line under the text/.test(c)) };
+    const silent = Object.entries(LINK_SAYS).filter(([, v]) => !v).map(([k]) => k);
+    ok(placeRule.length === 1 && silent.length === 0,
+      `banner #5047 code: one code note states the width rule (200px, centered, wrapping, a long word breaking inside the text column) (${placeRule.length}), and the link prop, the implementation list and the link's code note each say Figma draws the link on its own line${silent.length ? ` — silent: ${silent.join(', ')}` : ''}`);
     // Q-BN4.3 A (#3307 review S1): the owner approved "Link text" as the inline link's default text. The banner states it
     // as an override on the nested Link's `label`, so it holds even if Link's own default moves. EXPECTED is the literal
     // the owner approved, not read from the def or from Link.
@@ -35678,7 +35703,10 @@ arm: {
       // 12 AS OF #5637 — a plan-byte move: the filled and ghost members name the transparent border as a bound paint
       // (`"strokes":"color/border/transparent"`) where they carried the shorter `clearStroke` flag. Re-pinned per the same
       // standing instruction; every chunk stays under budget.
-      ok(ibChunks.length === 12, `anatomy/icon-button: the set packs into 12 chunks (${ibChunks.length})`);
+      //
+      // 11 AS OF #5047 — a shell-byte move: a chunk whose plans set no nested text leaves that write out (`NEST_TEXTS`), and
+      // icon-button's set none. Re-pinned per the same standing instruction; every chunk stays under budget.
+      ok(ibChunks.length === 11, `anatomy/icon-button: the set packs into 11 chunks (${ibChunks.length})`);
       ok(ibChunks.every((c) => c.bytes <= SET_CHUNK_BYTES),
         `anatomy/icon-button: no chunk exceeds the byte budget (${ibChunks.map((c) => c.bytes).join(', ')} vs ${SET_CHUNK_BYTES})`);
       // And the chunks partition the set — no member dropped, none written twice. A packer that lost a
@@ -41874,10 +41902,25 @@ arm: {
   ok(!missed.length, `#5694: icon usage says progress draws each of its seven own glyphs (missing: ${missed.join(', ') || 'none'})`);
 }
 
+/** BANNER AS IT WAS BEFORE #5047, for the two blocks below: its content a column holding a body row that WRAPS around a text
+ *  that HUGS up to the row's own width (#3225). That projection reads a shared key (`gap`) as a value, and it is the only
+ *  nested hugging wrap the catalog has had; no shipped def does it since #5047 made Banner's body text fill its column. The
+ *  engine still supports it, so the behavior keeps a live subject here, typed by hand. */
+const bannerWithHuggingBody = (): ComponentDef => {
+  const d = componentDefs.find((x) => x.id === 'banner')!;
+  const { textColumn: _column, ...parts } = d.anatomy!.parts;
+  return { ...d, anatomy: { ...d.anatomy!, parts: { ...parts,
+    content: { ...parts.content, layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'hug', y: 'hug' } }, gap: 'content-gap', rowGap: undefined, children: ['titleBox', 'bodyRow', 'body content', 'actions'] },
+    bodyRow: { ...parts.bodyRow, layout: { direction: 'row', align: 'baseline', justify: 'start', sizing: { x: 'fill', y: 'hug' }, wrap: true } },
+    bodyText: { ...parts.bodyText, wrap: 'hug' },
+    actions: { ...parts.actions, paddingTop: 'actions-gap' },
+  } } } as ComponentDef;
+};
+
 // #4229 — `keysNotDrawn` probes every shared key of a def in ONE projection, not one projection per key. That is the
 // per-key answer only while no projection rule compares two keys' refs, so the two paths are compared here, over every
-// def whose answer is not empty and small enough to probe per key in a test, and over `banner`, whose projection reads
-// a shared key as a value and so must take the per-key path. ORACLE: `keysNotDrawnPerKey`, the exact path the report
+// def whose answer is not empty and small enough to probe per key in a test, and over `bannerWithHuggingBody`, whose
+// projection reads a shared key as a value and so must take the per-key path. ORACLE: `keysNotDrawnPerKey`, the exact path the report
 // used before #4229; its answer for divider is also pinned by #3157's literal arm above.
 {
   const ear = await import('./emit-analysis-reports') as Record<string, unknown>;
@@ -41893,15 +41936,17 @@ arm: {
     // gate reads.
     for (const id of ['divider', 'checkbox-row', 'radio-row', 'icon', 'tag', 'badge', 'wallet-button',
       'button', 'button-destructive', 'button-neutral', 'text-field', 'textarea', 'select', 'password-field',
-      'search-field', 'card-number-field', 'banner']) {
-      const def = byId.get(id);
+      'search-field', 'card-number-field', 'banner', 'banner with a hugging body']) {
+      const def = id === 'banner with a hugging body' ? bannerWithHuggingBody() as Def : byId.get(id);
       if (!def) { ok(false, `#4229: ${id} is a def, so the one-pass probe can be compared on it`); continue; }
       const want = [...perKey(def)].sort().join(', ');
       let got: { dropped: Set<string>; via: string };
       try { got = onePass(def); } catch (err) { ok(false, `#4229: ${id}'s one-pass probe threw instead of answering: ${(err as Error).message.slice(0, 160)}`); continue; }
       ok([...got.dropped].sort().join(', ') === want,
         `#4229: ${id}'s keys no plan draws are the same probed in one projection as one key at a time (one pass [${[...got.dropped].sort().join(', ')}] via ${got.via}; per key [${want}])`);
-      if (id === 'banner') ok(got.via === 'per key', `#4229: banner's projection reads a shared key as a value, so it takes the per-key path (via ${got.via})`);
+      if (id === 'banner with a hugging body') ok(got.via === 'per key', `#4229: a banner whose body text hugs reads a shared key as a value, so it takes the per-key path (via ${got.via})`);
+      // #5047: the shipped banner's body text fills, so nothing in it reads a key as a value, and every key it binds is drawn.
+      else if (id === 'banner') ok(got.via === 'one pass' && want === '', `#4229: banner is answered in one projection, and draws every key (#5047) (via ${got.via}; per key [${want}])`);
       // #4599: a field's focus member holds its rest border as a literal reserve, so its projection compares its state
       // weights' refs and reads the rest weight in px. Probe names refuse that, so the six fields take the per-key path.
       else if (FIELD_RESERVE.includes(id)) ok(got.via === 'per key' && want !== '', `#4229: ${id}'s projection reads its rest stroke weight as a value (#4599), so it takes the per-key path (via ${got.via}; per key [${want}])`);
@@ -41910,7 +41955,7 @@ arm: {
     // The fallback's ANSWER, not only that banner takes it (#4278 review): banner's true answer is empty, so a fallback
     // returning an empty set passed. A key no part binds, sharing a token with banner's `gap`, is not drawn by any
     // member, and the per-key path must say so.
-    const banner = byId.get('banner') as (Def & { tokens?: Record<string, string> }) | undefined;
+    const banner = bannerWithHuggingBody() as (Def & { tokens?: Record<string, string> });
     const gapRef = banner?.tokens?.gap;
     if (banner && gapRef) {
       const stub = { ...banner, tokens: { ...banner.tokens, 'zz-unbound': gapRef } } as Def;
@@ -46620,11 +46665,11 @@ arm: {
 // #3225 — THE SCHEMA'S NEW LAYOUT FIELDS, refused where they mean nothing (owner Q-BN4.1 A). A wrapping row, and a text
 // that hugs inside a nested wrapping row, on a minimal def built here.
 {
-  const base = componentDefs.find((d) => d.id === 'banner')!;
+  const base = bannerWithHuggingBody();   // the shape before #5047, the one nested hugging wrap to break
   const parts = base.anatomy!.parts;
   const withPart = (name: string, patch: Record<string, unknown>) => ({ ...base, anatomy: { ...base.anatomy!, parts: { ...parts, [name]: { ...parts[name], ...patch } } } }) as any;
   const errs = (d: any) => validateComponentDef(d).errors.join(' | ');
-  ok(validateComponentDef(base).errors.length === 0, `#3225 schema: Banner validates with its wrapping body row and nested hugging body text (${errs(base)})`);
+  ok(validateComponentDef(base).errors.length === 0, `#3225 schema: a banner validates with a wrapping body row and nested hugging body text (${errs(base)})`);
   ok(/declares layout.wrap on a column/.test(errs(withPart('content', { layout: { ...parts.content.layout!, wrap: true } }))),
     '#3225 schema: layout.wrap on a column is refused by name');
   ok(/declares layout.wrap but its width hugs its children/.test(errs(withPart('bodyRow', { layout: { ...parts.bodyRow.layout!, sizing: { x: 'hug', y: 'hug' } } }))),
@@ -47568,11 +47613,11 @@ arm: {
   if (row) walk(row);
   ok(!!row && downOff.length === 0, `#2456 title/row height: the row and both cells hug their content, and nothing grows down a column (${downOff.join('; ') || 'none'})`);
 
-  // THE FIELDS TOAST DOES NOT USE, over two more trials that are never registered. BANNER'S SHAPE: a column holding an optional
-  // title over the body, and a close button after it. Its body fills where the shipped one hugs, which the projector
+  // THE FIELDS TOAST DOES NOT USE, over two more trials that are never registered. BANNER'S SHAPE BEFORE #5047: a column holding an optional
+  // title over the body, and a close button after it. Banner's own column is now one level down, in the row that wraps its action. Its body fills where the shipped one hugs, which the projector
   // refuses beside the helper's glyph cell (PR 5's to solve).
   const banner = componentDefs.find((d) => d.id === 'banner')!;
-  const { titleBox: _tb, title: _bt, container, content: column, bodyText, toneGlyph, ...bannerParts } = banner.anatomy!.parts as Record<string, PartDef>;
+  const { titleBox: _tb, title: _bt, container, content: _wrap, textColumn: column, bodyText, toneGlyph, ...bannerParts } = banner.anatomy!.parts as Record<string, PartDef>;
   const { kind: _ck, layout: _cl, children: _cc, ...bar } = container as unknown as Record<string, unknown>;
   const { 'title-type': _tt, 'title-offset': _to, ...bannerTokens } = banner.tokens;
   const { title: _bx, ...bannerTexts } = banner.figmaProperties!.texts ?? {};
@@ -50279,19 +50324,20 @@ arm: {
     '    placeholder "Section content. Replace this with the text or components the section holds."',
     '  divider -> divider',
   ]);
-  // The link follows the last word of the body text, so it is on its left.
+  // The action is at the left end of the row; the link is on its own line under the body text, at the right.
   expectTree('Banner', memberOf(rtlSet(defOf('banner')), 'tone=info', 'edge=contained'), [
     'container row MAX/MIN pad space/200|space/200',
     '  close -> flush-icon-button-neutral',
-    '  content column MIN/MAX',
-    '    titleBox column MIN/MIN',
-    '      title "Title"',
-    '    bodyRow row MAX/BASELINE',
-    '      link -> link',
-    '      bodyText "Body text. Say what happened and what to do next."',
-    '    body content column MIN/MAX',
+    '  content row MAX/CENTER',
     '    actions row MIN/CENTER',
     '      action -> button',
+    '    textColumn column MIN/MIN',
+    '      titleBox column MIN/MIN',
+    '        title "Title"',
+    '      bodyRow column MIN/MAX',
+    '        bodyText "Body text. Say what happened and what to do next."',
+    '        link -> link',
+    '      body content column MIN/MAX',
     '  toneGlyph -> icon/status-info-solid',
   ]);
   expectTree('Breadcrumbs on a small screen', memberOf(rtlSet(defOf('breadcrumbs')), 'path=parent', 'separator=chevron', 'size=medium'), [
