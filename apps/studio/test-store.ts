@@ -27,7 +27,7 @@ import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import * as store from './src/state/store';
 import { editCount, isDirty, needsOverwriteConfirm } from './src/provenance';
 import { BRAND_KEY, ORIGIN_KEY, persistInput, restoreSession, type LocalStore } from './src/persist-local';
-import { stashBefore, stillOffered } from './src/state/undo-load';
+import { stashBefore, stillOffered, undoHint } from './src/state/undo-load';
 import { canReset, savedFrom } from './src/state/reset-brand';
 import { leaveGuard, type LeaveTarget } from './src/state/leave-guard';
 import * as D from './src/state/depth-motion-input';
@@ -220,6 +220,10 @@ ok(store.getPath(o, 'a.b.c') === 3 && store.getPath(o, 'a.x.c') === undefined, '
   store.brandState.name = 'work in progress';
   const u = stashBefore(store.brandState, store.provenance, 'work in progress', store.lastGoodInput);
   ok(u !== null && u.input.name === 'work in progress' && u.input !== store.brandState, '#1037 stashBefore: a load over edits keeps a copy of the edited brand');
+  // #5979: a load that asked keeps the brand it replaces even without edits, and the hint claims none.
+  store.loadInput((exampleBrands as Record<string, BrandInput>)[mine], { kind: 'file' });
+  const clean = store.stashForLoad('mine', true);
+  ok(clean !== null && undoHint(clean) === 'Back to mine' && undoHint(u!) === 'Back to work in progress, with your edits', `#5979 stashForLoad: a load that asked keeps an untouched brand, and its hint names no edits ("${clean && undoHint(clean)}")`);
   store.loadInput((exampleBrands as Record<string, BrandInput>)[other], { kind: 'example', id: other });
   ok(stillOffered(u, store.brandState, store.provenance), '#1037 stillOffered: offered while the loaded example is untouched');
   store.brandState.name = 'edited after the load';

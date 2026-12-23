@@ -110,7 +110,7 @@ Two smaller traps worth inheriting rather than rediscovering:
   project. The result screen names the modes the brand became, then lists each field a brand mode cannot hold with what the
   file kept (`dropped`; `notAdded` is not shown). The engine's refusal (the file's own brand, or a result that does not
   compile) shows in its own words and leaves the file as it was. The result is an edit: the origin stays, so Apply and Reset
-  see it. A color, **Start blank** and the examples still open a new project, through the overwrite confirm. The plugin adds
+  see it. A color, **Start blank** and the examples still open a new project in place of the open brand; each asks first and leaves **Undo load** (#5979). The plugin adds
   from a design.md only, because a themed file shows no scan button (#2853 Q7). The add's code costs the Studio +4,261 B
   gzip (`studio-site-main`, 481,000 B).
 - ✅ **Theme › Brand** holds the brand's **Identity** (name, and the namespace `root`, checked

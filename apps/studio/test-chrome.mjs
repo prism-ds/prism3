@@ -26814,10 +26814,14 @@ if (runs('focus-audit')) {
       await hooks.need(page, '[data-p3="start-example"]');
       await ex.focus();
       await page.keyboard.press('Enter');
+      // #5979: on "Add a brand to this file" an example replaces the open brand, so it asks first; Enter on Replace brand answers it.
+      await hooks.need(page, '[data-p3="start-guard-discard"]');
+      await page.locator('[data-p3="start-guard-discard"]').focus();
+      await page.keyboard.press('Enter');
       await page.waitForFunction(() => !document.querySelector('[data-p3="start-example"]'), null, { timeout: 5000 }).catch(() => {});
       await settle(page);
       const again = await active(page);
-      ok(again === 'brand-switcher', `#4216 ${where}: reopen, Enter on the aurora example — focus after the load is the brand switcher (${again})`);
+      ok(again === 'brand-switcher', `#4216 ${where}: reopen, Enter on the aurora example, then on Replace brand — focus after the load is the brand switcher (${again})`);
       ok(errors.length === 0, `${where}: 0 uncaught errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
     } catch (e) {
       ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
@@ -32761,7 +32765,7 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
       await hooks.need(page, '[data-p3="review-error"]', WAIT);
       ok((await readStart(page)).error === 'The scan stopped: the page could not be loaded', `#2075 ${where}: a failed scan says so in the plugin's words`);
     }
-    // #5345 (1a): Start holds the sources the start dialog held. An example opens as a new project, here with no edit to lose.
+    // #5345 (1a): Start holds the sources the start dialog held. An example opens as a new project.
     step = 'the sources';
     await hooks.click(page.locator('[data-p3="rail-start"]'));
     await hooks.need(page, '[data-p3="review-page"]');
@@ -32771,6 +32775,11 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     // MUTATION: `shell/start-area.ts` dropping the example chip's `pick` call → this arm, by name.
     const before = (await readStart(page)).brand;
     await hooks.click(page.locator('[data-p3="start-example"][data-example="aurora"]'));
+    // #5979: the working brand is the draft this case confirmed above, somebody's work with no edit in it, so it asks first.
+    const asked = await page.locator('[data-p3="start-guard"]').waitFor(WAIT).then(() => page.evaluate(() => document.querySelector('[data-p3="start-guard"]')?.textContent ?? ''), () => null);
+    ok(asked?.includes(`It opens in place of ${before}, not beside it. Undo load brings ${before} back until your next edit.`) && !asked.includes('Update file') && (await readStart(page)).brand === before,
+      `#5979 ${where}: an example over a confirmed scan asks first, and says how to get it back (${JSON.stringify(asked)})`);
+    if (asked !== null) await hooks.click(page.locator('[data-p3="start-guard-discard"]'));
     await page.waitForFunction((b) => document.querySelector('[data-p3="brand-switcher"]')?.textContent?.trim() !== b, before, WAIT).catch(() => {});
     const after = (await readStart(page)).brand;
     ok(after !== before && /aurora/i.test(after ?? ''), `#5345 ${where}: an example chosen on Start loads as the working brand (${JSON.stringify([before, after])})`);

@@ -327,7 +327,7 @@ export const putInput = (input: BrandInput): void => {
 /** What Undo load keeps before a load replaces the working brand (#1037): the live input, its provenance, and the
  *  last-good input behind it, which differs from the live one when that brand arrived refused. Here rather than
  *  at the call site so the argument choice is tested (review of f3cca512): `main.ts`'s `loadReplacing` calls this. */
-export const stashForLoad = (name: string): UndoLoad | null => stashBefore(brandState, provenance, name, lastGoodInput);
+export const stashForLoad = (name: string, asked?: boolean): UndoLoad | null => stashBefore(brandState, provenance, name, lastGoodInput, asked);
 
 /** Put back a brand a load replaced, WITH ITS PROVENANCE (#1037, Undo load): the same reset as `loadInput`, except that
  *  the origin and baseline are the ones it had, not new ones from `input`. So unsaved edits come back still unsaved, and
