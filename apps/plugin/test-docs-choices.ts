@@ -388,14 +388,19 @@ const stood = { x: specs().badge?.x, y: specs().badge?.y };
 
   // THE FIRST USAGE PANELS, in a file with the sets the template is made from. Tag.Group stands where Tag's panel goes.
   // (mutations: `withDocBlock` answering `api` → `first panels: the check`, `… refused` and `… one run`; its room not kept in the
-  // plan → `first panels: one run`)
+  // plan → `first panels: room`)
   persistInput(root as never, brand);
   const SETS = ['badge', 'divider', 'tag', 'tag-group'];
   for (const id of ['focus-ring', 'list-item', ...SETS]) await build(id);
   await update(SETS); await update(SETS);
+  /** Where the update's check would move Tag.Group, or null: its whole answer, which the panel's own message leaves out. */
+  const beside = async (): Promise<any> => { const d: any = {}; await actions.updateComponents(SETS, null, undefined, undefined, { post: () => undefined, data: (x: object) => Object.assign(d, x) }); return d.update?.sets?.find((x: any) => x.set === 'tag-group')?.setMove ?? null; };
+  const still = await beside();
   await agent('docs-select', { output: 'usage-panels', choice: 'all' });
   const check = await agent('update-file'), before = ids();
   ok(!setNamed('_Doc-block') && check.verdict?.headline !== '\u2713 all sets up to date' && check.data?.updateFile?.sets?.filter((x: any) => SETS.includes(x.def)).every((x: any) => !x.upToDate), `first panels: the check says each set changes (${said(check.verdict)})`);
+  const planned = await beside();
+  ok(still === null && planned?.to?.x > planned?.from?.x, `first panels: room: the check moves Tag.Group right, to make room for Tag's panel (${JSON.stringify(still)}, then ${JSON.stringify(planned)})`);
   const refused = await on({ saveVersionHistoryAsync: async () => { throw new Error('refused'); } }, () => update(SETS));
   ok(refused?.ok === false && ids() === before, `first panels: refused a version, the update writes nothing (${said(refused)})`);
   const saved: boolean[] = [];
