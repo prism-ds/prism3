@@ -1,0 +1,92 @@
+/**
+ * WHAT EACH ROW OF DOCS SAYS (#4882, build brief PR 3; Q-DX1 A, owner decision 2026-12-23): Docs is one page with a row for
+ * each output, and a row's state line says what of it is in the file. This turns the host's answer (`docs-state`,
+ * `apps/plugin/src/docs-state.ts`) into those lines, in the design's words.
+ *
+ * WHAT IS COUNTED. Usage and specs count components, the unit people pick. The style guides count sheets: the host answers by
+ * table, and a sheet holds several, so a sheet is out of date when any part of it is, or when part of it is missing, and is to
+ * draw only when none of it is there.
+ *
+ * Pure: no DOM. Every string is DRAFT until the owner has read it on the built page.
+ */
+import type { DocsOutput, DocsRow, DocsState, DocsWhy } from '../../../plugin/src/messages';
+
+export const DOCS_OUTPUTS: readonly DocsOutput[] = ['guides', 'usage', 'specs', 'cover'];
+
+export const DOCS_ROW_COPY = {
+  name: { guides: 'Style guides', usage: 'Usage', specs: 'Specs', cover: 'Cover' } as Record<DocsOutput, string>,
+  notDrawn: 'Not drawn',
+  upToDate: (what: string): string => `${what} up to date`,
+  toDraw: (what: string): string => `${what} to draw`,
+  stale: (what: string, why: string): string => `${what} out of date: ${why}`,
+  coverStale: (why: string): string => `Out of date: ${why}`,
+  /** Under None, what is drawn stays: nothing keeps it up to date, so it is not called so. */
+  drawn: (what: string): string => `${what} drawn`,
+  noneKeeps: 'None keeps what is drawn until you remove it in Updates › Clean up.',
+  /** Built before Prism3 kept a record, as Updates says of a component it can't judge yet. */
+  unknown: (what: string): string => `${what} not checked yet. Update file checks them.`,
+  off: (what: string, n: number): string => `${what} left as ${n === 1 ? 'it is' : 'they are'}: updates are off`,
+  failed: (what: string, n: number, why: string): string => `Couldn’t draw ${what}: ${why}${n > 1 ? ', and more' : ''}`,
+  failedRun: (why: string): string => `The last run ended before it drew any: ${why}`,
+  why: {
+    values: 'token values changed', tokens: 'tokens were added or removed', names: 'a token was renamed', look: 'Prism3 draws them differently now',
+    options: 'an option changed', words: 'their text changed', type: 'text sizes changed', moved: 'a component was moved',
+    component: 'the component or the brand’s settings changed', version: 'it shows an earlier Prism3 version', name: 'it shows an earlier brand name',
+    theme: 'the theme arrived after it', retry: 'the last draw failed',
+  } as Record<DocsWhy, string>,
+} as const;
+
+/** One line of a row: `due` asks for a run, `bad` says one failed, `none` is only information. */
+export type DocsLine = { readonly tone: 'ok' | 'due' | 'bad' | 'none'; readonly text: string };
+
+/** Each table's sheet, by table key: its group, or itself when it stands alone. */
+export type SheetOf = (table: string) => string;
+export const sheetsBy = (tables: readonly { readonly key: string; readonly group?: string }[]): SheetOf => {
+  const at = new Map(tables.map((t) => [t.key, t.group ?? t.key]));
+  return (k) => at.get(k) ?? k;
+};
+
+/** The style guides' row, counted in sheets. */
+export const bySheet = (r: DocsRow, of: SheetOf): DocsRow => {
+  const uniq = (ids: readonly string[]): string[] => [...new Set(ids.map(of))];
+  const drawn = uniq(r.drawn), missing = uniq(r.toDraw), stale = new Map<string, Set<DocsWhy>>();
+  for (const s of r.stale) { const at = of(s.id); if (!stale.has(at)) stale.set(at, new Set()); for (const w of s.why) stale.get(at)!.add(w); }
+  // A sheet with a part missing beside parts it holds: a token group arrived, or somebody deleted it.
+  for (const id of missing) if (drawn.includes(id) || stale.has(id)) { if (!stale.has(id)) stale.set(id, new Set()); stale.get(id)!.add('tokens'); }
+  const failed = new Map<string, { id?: string; reason: string }>();
+  for (const f of r.failed ?? []) { const id = f.id === undefined ? undefined : of(f.id); if (!failed.has(id ?? '')) failed.set(id ?? '', id === undefined ? { reason: f.reason } : { id, reason: f.reason }); }
+  return { ...r, drawn: drawn.filter((id) => !stale.has(id)), toDraw: missing.filter((id) => !stale.has(id)), stale: [...stale].map(([id, why]) => ({ id, why: [...why] })), ...(r.failed ? { failed: [...failed.values()] } : {}) };
+};
+
+const count = (o: DocsOutput, n: number): string => (o === 'cover' ? DOCS_ROW_COPY.name.cover : `${n} ${o === 'guides' ? 'sheet' : 'component'}${n === 1 ? '' : 's'}`);
+/** The reasons of a group of stale items, the commonest first; past two, the first two. */
+const whyOf = (stale: DocsRow['stale']): string => {
+  const n = new Map<DocsWhy, number>();
+  for (const s of stale) for (const w of s.why) n.set(w, (n.get(w) ?? 0) + 1);
+  return [...n].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([w]) => DOCS_ROW_COPY.why[w]).join(', and ');
+};
+
+/** How many of a row a run would draw. */
+export const owedOf = (r: DocsRow): number => r.toDraw.length + r.stale.length;
+
+/** A row's lines, in the order they matter: what failed, what is due, then what stands. `r` is already in sheets for the style guides. */
+export const docsLines = (o: DocsOutput, r: DocsRow): DocsLine[] => {
+  const c = DOCS_ROW_COPY, out: DocsLine[] = [], failed = (r.failed ?? []).filter((f) => f.id !== undefined), run = (r.failed ?? []).find((f) => f.id === undefined);
+  const said = new Set(failed.map((f) => f.id));
+  if (failed.length) out.push({ tone: 'bad', text: c.failed(o === 'cover' ? 'the cover' : count(o, failed.length), new Set(failed.map((f) => f.reason)).size, failed[0].reason) });
+  if (run) out.push({ tone: 'bad', text: c.failedRun(run.reason) });
+  // An item that failed is said once, with its reason, not again as due.
+  const stale = r.stale.filter((s) => !said.has(s.id)), toDraw = r.toDraw.filter((id) => !said.has(id));
+  if (stale.length) out.push({ tone: 'due', text: o === 'cover' ? c.coverStale(whyOf(stale)) : c.stale(count(o, stale.length), whyOf(stale)) });
+  if (toDraw.length) out.push({ tone: 'due', text: c.toDraw(count(o, toDraw.length)) });
+  if (r.drawn.length) out.push(r.choice === 'none' ? { tone: 'none', text: c.drawn(count(o, r.drawn.length)) } : { tone: 'ok', text: c.upToDate(count(o, r.drawn.length)) });
+  if (r.unknown?.length) out.push({ tone: 'none', text: c.unknown(count(o, r.unknown.length)) });
+  if (r.off?.length) out.push({ tone: 'none', text: c.off(count(o, r.off.length), r.off.length) });
+  if (r.choice === 'none' && r.drawn.length) out.push({ tone: 'none', text: c.noneKeeps });
+  return out.length ? out : [{ tone: 'none', text: c.notDrawn }];
+};
+
+/** Which rows a run from Docs would draw, in the page's order. */
+export const owedRows = (s: DocsState): DocsOutput[] => DOCS_OUTPUTS.filter((o) => owedOf(s[o]) > 0);
+/** A file Docs has never been asked for anything in: nothing kept and nothing drawn (Q-DX3 A's empty state). */
+export const nothingYet = (s: DocsState): boolean => DOCS_OUTPUTS.every((o) => s[o].choice === 'none' && !s[o].drawn.length);
