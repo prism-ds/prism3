@@ -443,7 +443,7 @@ const state = (on = true): AgentLinkState => ({
  *  S2, Q-SA11 A); a dev build adds `run-code` before it. Moving a command means editing this list, which is the point. */
 const STABLE_COMMANDS = ['status', 'apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'readback', 'update-components', 'update-file',
   'capture-baseline', 'adopt-members', 'draw-specs', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'panels-clean',
-  'context', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'style-guide-select', 'set-properties', 'swap-instances', 'restyle-text'];
+  'context', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'docs-select', 'style-guide-select', 'set-properties', 'swap-instances', 'restyle-text', 'size-usage'];
 const RELEASE_COMMANDS = [...STABLE_COMMANDS, 'scan-facts'];
 const DEV_BUILD_COMMANDS = [...STABLE_COMMANDS, 'run-code', 'scan-facts'];
 
@@ -1596,6 +1596,7 @@ section('e2e — MCP → bridge → relay → main.ts → ACTIONS → back');
       ['snapshot', ARGS.snapshot, EXPECTED.snapshot],
       ['activity', { since: probe.latest }, activityExpected(probe.latest, Math.min(probe.total + 2, ACTIVITY_KEEP), g.PRISM3_BUILD as string)],
     ['context', {}, contextExpected('bridge test file', ENGINE_VERSION)],
+    ['size-usage', ARGS.sizes, EXPECTED.sizes],
     ];
     ok(ARMS.map((a) => a[0]).join() === READ_COMMANDS.join(), `reads: every read command has a bridge arm (${READ_COMMANDS.join(', ')})`);
     for (const [cmd, args, want] of ARMS) {

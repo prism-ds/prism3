@@ -511,6 +511,7 @@ import { BOUND_MS, boundEvaluates, decodeSyscall, DISARM, fingerprintOf, FINGERP
 import { P, loadModes, resolve as resolveToken } from './chrome/tokens.mjs';
 import { assertBundleFresh, PLUGIN_UI_SOURCE_ROOTS, STUDIO_SOURCE_ROOTS } from './test-bundle-freshness.mjs';
 import { runLanes } from './chrome-lanes.mjs';
+import { filesIn } from './test-unpack.mjs';
 import { KEPT as MARKS_KEPT, watchMarks } from './panel-marks.mjs';
 import { LANES, SHARDS } from './chrome-shards.mjs';
 
@@ -714,7 +715,7 @@ const RAIL_R1 = {
     // `foreground.brand-subtle` (primary 025, #f2f7ff) read 1.08:1 off the page, fainter than R1's boards.
     sel: { fill: '#dfe9f9', icon: '#0060e2', label: '#0d0d0e', weight: '600' }, line: '#e9e9e9' },
   dark: { rest: { fill: null, icon: '#808284', label: '#808284', weight: '400' }, hover: { fill: '#171718', icon: '#f7f7f7', label: '#f7f7f7', weight: '400' },
-    sel: { fill: '#000a29', icon: '#3380fb', label: '#f7f7f7', weight: '600' }, line: '#37383a' },   // primary 950 and 400 on #026DFD (#5185 slice E)
+    sel: { fill: '#000a29', icon: '#6ba1f8', label: '#f7f7f7', weight: '600' }, line: '#37383a' },   // primary 950 and 300 (400 until #5792's status backgrounds) on #026DFD (#5185 slice E)
 };
 /** #4803's ORACLE for a held segmented control's selected segment (the owner, 2026-12-02, comment 7357992777; on the
  *  review, 2026-12-03, comment 7366664118): it keeps the live ink, its edge dims, and its interior stays GRAY, not the
@@ -2956,6 +2957,7 @@ const SEARCH_STANDS_IN_HOOK = { interactivePalettes: 'column-add',
  *  nowhere, and a control that lands fails here until its entry goes. */
 const SEARCH_NOT_SURFACED = {
   componentSizes: 'the Sizes control is parked (#5556, owner Q7 C)',
+  rtlComponents: 'its Languages section waits for the plugin to build the sets (#5510 PR 11b)',
 };
 /** Every place a lever can live, in the tab row's order (`PLACE_CLICKS`, typed above). */
 const SEARCH_PLACES = ['brand', 'color-palettes', 'color-fills', 'color-interactive', 'color-contrast', 'type', 'shape', 'motion', 'layout', 'components'];   // #4812
@@ -6105,6 +6107,8 @@ const EMITTED_FLOOR = (() => {
   };
   const resolveHex = (tree, path, seen = 0) => {
     const v = leafAt(tree, path)?.$value;
+    // A see-through color (a quiet status background in dark, #5792) is an object in an overlay: its 8-digit hex.
+    if (v && typeof v === 'object' && typeof v.hex === 'string') return `${v.hex}${v.alpha < 1 ? Math.round(v.alpha * 255).toString(16).padStart(2, '0') : ''}`.toLowerCase();
     if (typeof v !== 'string' || seen > 20) return null;
     const m = /^\{(.+)\}$/.exec(v);
     return m ? resolveHex(tree, m[1], seen + 1) : v.toLowerCase();
@@ -6238,7 +6242,7 @@ const fillsGrounds = (page) => page.evaluate(() => {
     drawn: [...(host?.querySelectorAll('.psec') ?? [])].filter((x) => x.querySelector('.psec-t')?.textContent === 'Foreground')
       .flatMap((x) => [...x.querySelectorAll('.sg-cw')]).map((cw) => {
         const card = cw.querySelector('.sg-card'), lab = card?.querySelector('.sg-lab'), b = cw.querySelector('[data-p3="ratio-badge"][data-pair]');
-        const solid = (css) => { const c = parse(css); return c && c.a >= 0.999 ? hex(c) : null; };
+        const solid = (css) => { const c = parse(css); return c ? `${hex(c)}${c.a >= 0.999 ? '' : Math.round(c.a * 255).toString(16).padStart(2, '0')}` : null; };
         return { fillRole: card?.dataset.sgRole ?? null, inkRole: lab?.dataset.sgRole ?? null, fill: card ? solid(getComputedStyle(card).backgroundColor) : null, ink: lab ? solid(getComputedStyle(lab).color) : null,
           badge: b ? b.querySelector('.sg-ratio-n')?.textContent ?? '' : null, mark: b ? b.querySelector('.sg-ratio-mk svg')?.dataset.glyph ?? null : null };
       }),
@@ -6295,7 +6299,10 @@ for (const host of ['web', 'figma']) {
         if (d.inkRole !== inkRole) return [`${fillRole}: its text is ${d.inkRole}, not ${inkRole}`];
         if (d.badge === null) return [`${fillRole}: no badge of its drawn pairing`];
         if (d.fill !== floor.roles[fillRole] || d.ink !== floor.roles[inkRole]) return [`${inkRole} on ${fillRole}: renders ${d.ink} on ${d.fill}, the emission says ${floor.roles[inkRole]} on ${floor.roles[fillRole]}`];
-        const r = wcagHex(d.ink, d.fill);
+        // A see-through card (#5792) is measured as drawn, blended over the floor this section sits on.
+        const a = d.fill.length === 9 ? parseInt(d.fill.slice(7), 16) / 255 : 1;
+        const seen = `#${[1, 3, 5].map((i) => { const u = parseInt(floor.hex.slice(i, i + 2), 16), t = parseInt(d.fill.slice(i, i + 2), 16); return Math.round(u + (t - u) * a).toString(16).padStart(2, '0'); }).join('')}`;
+        const r = wcagHex(d.ink, seen);
         if (!(Math.abs(parseFloat(d.badge) - Math.floor(r * 100) / 100) <= 0.011)) return [`${inkRole} on ${fillRole} prints ${d.badge}, the drawn ${d.ink} on ${d.fill} measures ${r.toFixed(3)}:1`];
         // #2121: and its mark is the verdict of that measured ratio against the text's minimum, typed here (ON_FILL_MIN).
         const wantMark = r + 1e-9 < ON_FILL_MIN(mode, inkRole) ? 'x' : 'check';
@@ -12981,7 +12988,7 @@ for (const host of ['web', 'figma']) {
   try {
     /** Typed from #3092 and the prism3 example (namespace pds3, md margin Auto 24 = space.300). */
     const PICK_PX = '36', WANT_STORED = '{"md":36}', WANT_LABEL = '36px · core.dimension.36';
-    const WANT_FILE = 'prism3.base.tokens.json', WANT_LINK = '{pds3.core.dimension.36}';
+    const WANT_FILE = 'prism3.base.tokens.json', WANT_ZIP = 'prism3.tokens.zip', WANT_LINK = '{pds3.core.dimension.36}';
     const WANT_GROUPS = ['Spacing steps', 'Dimension steps'];
     await goPlace(page, 'layout');
     await hooks.click(page.locator('[data-p3="bp-margin-pick"][data-bp="md"]'));
@@ -13006,13 +13013,13 @@ for (const host of ['web', 'figma']) {
     ok(JSON.stringify(stored) === WANT_STORED, `#3092: picking ${PICK_PX} for md's margin stores layout.marginOverrides ${WANT_STORED} — ${JSON.stringify(stored)}`);
     await hooks.click(page.locator('[data-p3="rail-export"]'));
     await hooks.need(page, '[data-p3="export-page"]');
-    // The preview is a sample of tokens, so the link is read from the downloaded base file (the consumer set, #2552).
-    const pending = page.waitForEvent('download', { predicate: (d) => d.suggestedFilename() === WANT_FILE, timeout: 15000 });
+    // The preview is a sample of tokens, so the link is read from the base file in the downloaded ZIP (the consumer set, #2552, #4303).
+    const pending = page.waitForEvent('download', { predicate: (d) => d.suggestedFilename() === WANT_ZIP, timeout: 15000 });
     await hooks.click(page.locator('[data-p3="export-page"] [data-p3="dialog-confirm"]'));
     const dl = await pending.catch(() => null);
     const link = { found: !!dl, value: null };
     if (dl) {
-      const tree = JSON.parse(readFileSync(await dl.path(), 'utf8'));
+      const tree = JSON.parse(filesIn(await dl.path(), WANT_ZIP).get(WANT_FILE) ?? '{}');
       link.value = tree[Object.keys(tree)[0]]?.grid?.md?.margin?.$value ?? null;
     }
     ok(link.found && link.value === WANT_LINK, `#3092: the export's ${WANT_FILE} links grid md margin to ${WANT_LINK} — ${JSON.stringify(link)}`);
@@ -25443,7 +25450,7 @@ if (runs('3553-md')) {
       ok(m.tabs.length === 3, `${where}: premise, the switcher draws three artifact tabs (${m.tabs.map((t) => t.t).join(' | ')})`);
       const out = m.tabs.filter((t) => t.l < m.col.l - ALIGN_TOLERANCE || t.r > m.col.r + ALIGN_TOLERANCE);
       ok(out.length === 0, `#3553 M8 ${where}: every artifact tab lies inside its column (${Math.round(m.col.l)}–${Math.round(m.col.r)}; outside ${JSON.stringify(out.map((t) => [t.t, Math.round(t.l), Math.round(t.r)]))})`);
-      ok(!!m.files && m.files.caps.some((c) => /^\d+ files?$/.test(c.text)) && m.files.caps.some((c) => c.text.startsWith('A few tokens')), `${where}: premise, Export shows its files list and both captions, "You get…" and "A few tokens…" (${JSON.stringify(m.files)})`);
+      ok(!!m.files && m.files.caps.some((c) => /^\d+ files in one ZIP$/.test(c.text)) && m.files.caps.some((c) => c.text.startsWith('A few tokens')), `${where}: premise, Export shows its files list and both captions, "You get…" and "A few tokens…" (${JSON.stringify(m.files)})`);
       if (m.files) for (const c of m.files.caps) ok(Math.abs(c.l - m.files.edge) <= ALIGN_TOLERANCE, `#3553 M9 ${where}: "${c.text}" starts at the files' edge (caption ${c.l.toFixed(1)}, files ${m.files.edge.toFixed(1)})`);
       hooks.absent(ok, { seen: !!m.files, state: 'the Export page with its files list' }, m.importHere.length === 0,
         `#3910 ${where}: Export offers no Import — importing a brief is the brand menu's (drawn here: ${JSON.stringify(m.importHere)})`);
@@ -29163,6 +29170,41 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+// #5872: at 380 an agent's run that ended "With problems" printed its Agent tag and time over its own name, the text
+// column squeezed to 9px. The boxes are the drawn text's, by a Range: the name's element box stayed clear of the tag while
+// its words ran under it. EXPECTED, typed here: no shared pixel, a text column of 120px or more, the word and chevron
+// level with the name, the tag and time under it. MUTATION: the narrow rules for `.p3-hist-row` dropped from `chrome.css`
+// → the arm below, by name, in both themes.
+for (const theme of ['light', 'dark']) {
+  const where = `#5872 figma ${theme} 380`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w: 380, h: 420 });
+  try {
+    await postMsg(page, { ...S5_KEPT, runs: S5_KEPT.runs.map((r) => (r.op === 'update' ? { ...r, agent: true } : r)) });
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    await hooks.click(page.locator('[data-p3="update-tab-history"]'), WAIT);
+    await settle(page);
+    const g = await page.evaluate(() => {
+      const row = document.querySelector('[data-p3="activity-op"][data-op="update"] [data-p3="op-head"]');
+      const text = (sel) => { const n = row.querySelector(sel); if (!n?.checkVisibility()) return null; const r = document.createRange(); r.selectNodeContents(n); const b = r.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; };
+      const name = text('[data-p3="history-run-name"]'), tag = text('.p3-op-agent'), when = text('[data-p3="history-run-when"]'), word = text('[data-p3="history-run-word"]');
+      const chev = row.querySelector('.p3-hist-chev').getBoundingClientRect(), col = row.querySelector('.p3-hist-text').getBoundingClientRect(), box = row.getBoundingClientRect();
+      const meet = (a, c) => (!a || !c ? null : Math.max(0, Math.min(a.r, c.r) - Math.max(a.l, c.l)) * Math.max(0, Math.min(a.b, c.b) - Math.max(a.t, c.t)));
+      const mid = (a) => (a.t + a.b) / 2;
+      return { overlap: [meet(name, tag), meet(name, when)], column: Math.round(col.width),
+        first: [word && Math.round(mid(word) - mid(name)), Math.round((chev.top + chev.bottom) / 2 - mid(name))],
+        below: !!tag && !!when && tag.t >= name.b && when.t >= name.b, inside: chev.right <= box.right + 0.5 };
+    });
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5872-history-${theme}-380.png`) });
+    ok(JSON.stringify(g.overlap) === '[0,0]' && g.column >= 120,
+      `${where}: an agent's "With problems" run prints neither its Agent tag nor its time over its name, and its text column is at least 120px (${JSON.stringify(g)})`);
+    ok(g.below && g.inside && Math.abs(g.first[0]) <= 4 && Math.abs(g.first[1]) <= 4,
+      `${where}: the word and chevron stay on the name's line, the Agent tag and time below the name (${JSON.stringify(g)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 // A run this session: the drawer hands its rows to History as it ends, the row it held and the set it can't update among
 // them, and the file keeps them with the run (`history-keep`).
 const S5_FILE = { type: 'file-sets', present: ['button', 'tag', 'icon', 'popover'], setUp: true, queued: [],
@@ -29563,6 +29605,61 @@ for (const theme of ['light', 'dark']) {
 // `4992-S2 … Button runs …`; the button's run count dropped (`runBadge` never written) → `4992-S2 … the top bar's
 // button is the run's status …`; Stop's focus lost (`disabled` for `aria-disabled` while stopping) → `4992-S2 … Stop by
 // keyboard …`; the build's count given the head's rows → `4992-S2 … Badge runs in the sets step …`.
+if (runs('5866')) {
+console.log(`\n#5866 — the busy spinner draws a ring behind its arc\n${'='.repeat(78)}`);
+// The owner saw each spinner as a small curved stroke: only the arc's side of the circle was drawn. EXPECTED, typed
+// here: on the arc's side the ink of the words beside it, opaque; on the other three sides that same ink at 22%. The
+// ink is read off the words, never off the spinner's own rule or a token. ACTUAL: the ring's four computed border
+// colors. The controls are the two an agent's run turns busy (the bar's Updates button and the mark beside the switch).
+// No shipped primary button holds a spinner at rest, so the primary case puts the primary class on the busy button.
+// MUTATION: the three sides back to `transparent` in `.p3-spin::before` (`chrome.css`) → the two plain arms, by name,
+// on both themes; `border-color` dropped from `.p3-btn-primary .p3-spin::before` → the primary arm, by name.
+const RING_ALPHA = 0.22;
+const rgbaOf = (c) => {
+  const m = /^color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)(?: \/ ([\d.]+))?\)$/.exec(c ?? '');
+  if (m) return [...m.slice(1, 4).map((v) => Math.round(v * 255)), m[4] === undefined ? 1 : Number(m[4])];
+  const r = /^rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)$/.exec(c ?? '');
+  return r ? [...r.slice(1, 4).map(Number), r[4] === undefined ? 1 : Number(r[4])] : null;
+};
+/** The ring of the spinner in `box`, and the ink of the words in `box`. */
+const ringRead = (page, box) => page.evaluate((sel) => {
+  const el = document.querySelector(sel);
+  const spin = el?.querySelector('.p3-spin');
+  if (!spin || !spin.checkVisibility()) return null;
+  const a = getComputedStyle(spin, '::before');
+  return { sides: [a.borderTopColor, a.borderRightColor, a.borderBottomColor, a.borderLeftColor], width: parseFloat(a.borderTopWidth),
+    ink: getComputedStyle(spin.parentElement).color };
+}, box);
+const BUTTON_WORDS = '[data-p3="update-file"] [data-p3="label-busy"]';
+const MARK = '[data-p3="agent-busy"]';
+for (const theme of ['light', 'dark']) {
+  const where = `#5866 figma ${theme}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w: 1280, h: 900 });
+  try {
+    await postMsg(page, { type: 'agent-link-state', state: { v: 1, on: true, since: '2026-10-01T09:00:00.000Z', engineVersion: 'x', build: 'x', pollMs: 1000, transports: { mailbox: true, bridge: false }, lastCommand: null, inboxError: null } });
+    await postMsg(page, { type: 'agent-started', id: 'r1', cmd: 'update-components', busy: true });
+    await settle(page);
+    const arm = (name, r) => {
+      const ink = rgbaOf(r?.ink);
+      const sides = (r?.sides ?? []).map(rgbaOf);
+      const same = (c) => !!c && !!ink && [0, 1, 2].every((i) => Math.abs(c[i] - ink[i]) <= 1);
+      ok(!!r && r.width > 0 && sides.length === 4 && same(sides[0]) && sides[0][3] === 1
+        && sides.slice(1).every((c) => same(c) && Math.abs(c[3] - RING_ALPHA) < 0.01),
+        `${where}: ${name}: the spinner draws all four sides, the arc in the words' ink and the other three at 22% of it (${JSON.stringify(r)})`);
+      return ink;
+    };
+    const plain = arm('a plain button', await ringRead(page, BUTTON_WORDS));
+    arm("the agent's mark beside the switch", await ringRead(page, MARK));
+    await page.evaluate(() => document.querySelector('[data-p3="update-file"]').classList.add('p3-btn-primary'));
+    await settle(page);
+    const primary = arm('a primary button', await ringRead(page, BUTTON_WORDS));
+    ok(!!plain && !!primary && plain.join() !== primary.join(), `${where}: premise: the primary button's ink is not the plain one's (${JSON.stringify([plain, primary])})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5866
 if (runs('4992-S2')) {
 console.log(`\n#4992 S2 — the run, inline on each row of the Updates drawer\n${'='.repeat(78)}`);
 const S2_FILE = { type: 'file-sets', present: ['button', 'tag', 'icon', 'focus-ring'], setUp: true, queued: ['badge'],

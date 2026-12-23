@@ -241,9 +241,9 @@ ok(same(queuedOf(CATQ, FILEQ, ['focus-ring', 'retired', 'tag', 'tag']), ['tag'])
 ok(same(queuedOf(CATQ, null, ['tag']), []) && same(queuedOf(CATQ, FILEQ, null), []), 'queue: nothing before the host has read the file or the queue');
 ok(same(newSetsOf(CATQ, FILEQ), ['tag', 'badge']), 'queue: Add all and the boxes offer the buildable sets the file lacks');
 const DUEQ = { present: ['button'], setUp: true, error: null, due: { button: { state: 'due', reason: 'definition' } } } as const;
-ok(same(badgeParts(CATQ, DUEQ, null, ['tag', 'badge', 'button']), { add: 2, due: 1, theme: false, panels: false, guides: false, cover: false }) && badgeCount(CATQ, DUEQ, null, ['tag', 'badge', 'button']) === 3,
+ok(same(badgeParts(CATQ, DUEQ, null, ['tag', 'badge', 'button']), { add: 2, due: 1, theme: false, panels: false, guides: false, specs: false, cover: false }) && badgeCount(CATQ, DUEQ, null, ['tag', 'badge', 'button']) === 3,
   'Q3129.11 A badge: the queue counts, the sets the file lacks only, beside the due sets (2 to add, 1 due: 3)');
-ok(same(badgeParts(CATQ, DUEQ, { present: ['button', 'tag'], theme: true, error: null, due: DUEQ.due }, ['tag', 'badge']), { add: 1, due: 1, theme: true, panels: false, guides: false, cover: false }),
+ok(same(badgeParts(CATQ, DUEQ, { present: ['button', 'tag'], theme: true, error: null, due: DUEQ.due }, ['tag', 'badge']), { add: 1, due: 1, theme: true, panels: false, guides: false, specs: false, cover: false }),
   'Q3129.11 A badge: against the live recount, the queue counts the sets that recount found missing, and Theme counts as its own part');
 ok(UPDATE_COPY.badgeName({ add: 7, due: 3, theme: false }) === 'Updates, 7 to add, 3 due' && UPDATE_COPY.badgeName({ add: 7, due: 3, theme: true }) === 'Updates, 7 to add, 3 due, theme'
   && UPDATE_COPY.badgeName({ add: 0, due: 2, theme: false }) === 'Updates, 2 due' && UPDATE_COPY.badgeName({ add: 0, due: 0, theme: true }) === 'Updates, theme',
@@ -306,7 +306,7 @@ ok(reduce(s2, fd(3, false)).liveDue?.theme === false, 'Q810 A recount (control):
   ok(same(stepsOf({ ...tp, update: new Set(updateDefsOf({ ...tp, update: new Set() }, check, ['badge'])) }, FP, []).includes('update'), true),
     'Q3137.2 A steps: with only the panels ticked, the in-place update step runs');
   const bp = badgeParts(CATP, FP, null, null);
-  ok(same(bp, { add: 0, due: 1, theme: false, panels: true, guides: false, cover: false }) && badgeCount(CATP, FP, null, null) === 2,
+  ok(same(bp, { add: 0, due: 1, theme: false, panels: true, guides: false, specs: false, cover: false }) && badgeCount(CATP, FP, null, null) === 2,
     `Q3137.4 A badge: the group counts as one item however many sets it lists (${JSON.stringify(bp)}: ${badgeCount(CATP, FP, null, null)})`);
   const live = { present: FP.present, theme: false, error: null, due: FP.due, unpaneled: [] as string[] };
   ok(badgeParts(CATP, FP, live, null).panels === false, 'Q3137.4 A badge: the live recount\'s census replaces the read\'s, so a group it finds empty does not count');
@@ -609,7 +609,7 @@ ok(goWhyOf({ off: null, waiting: false, steps: 1, blocked: ['Icon'] }) === null 
     && UPDATE_COPY.cleanSlideNote === 'A collection is removed as a whole. Keep it with its checkbox.',
     '#5198 s4 copy: the held line, the master, the foot and the slide-over, as the board draws them');
   // #5392: Pages, last (DRAFT).
-  ok(same(CLEAN_GROUPS.map((g) => UPDATE_COPY.cleanKind[g]), ['Styles', 'Variables', 'Modes', 'Canvas labels and backdrops', 'Usage panels', 'Style-guide tables', 'Pages']),
+  ok(same(CLEAN_GROUPS.map((g) => UPDATE_COPY.cleanKind[g]), ['Styles', 'Variables', 'Modes', 'Canvas labels and backdrops', 'Usage panels', 'Specs', 'Style-guide tables', 'Pages']),
     '#5198 s4 copy: the group labels in the board\'s order');
   // Holds: what is counted, and what each removal is told.
   const held = new Set(['style=text/Display/XL', 'furn=tag']);
