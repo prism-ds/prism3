@@ -320,9 +320,9 @@ ok(reduce(s2, fd(3, false)).liveDue?.theme === false, 'Q810 A recount (control):
     `Q3137.4 A badge: the group counts as one item however many sets it lists (${JSON.stringify(bp)}: ${badgeCount(CATP, FP, null, null)})`);
   const live = { present: FP.present, theme: false, error: null, due: FP.due, unpaneled: [] as string[] };
   ok(badgeParts(CATP, FP, live, null).panels === false, 'Q3137.4 A badge: the live recount\'s census replaces the read\'s, so a group it finds empty does not count');
-  ok(UPDATE_COPY.badgeName({ add: 2, due: 2, theme: false, panels: true }) === 'Updates, 2 to add, 2 due, usage panels'
-    && UPDATE_COPY.badgeName({ add: 0, due: 0, theme: false, panels: true }) === 'Updates, usage panels',
-    `Q3137.4 A badge name: ", usage panels" when the group counts (${UPDATE_COPY.badgeName({ add: 2, due: 2, theme: false, panels: true })})`);
+  ok(UPDATE_COPY.badgeName({ add: 2, due: 2, theme: false, panels: true }) === 'Updates, 2 to add, 2 due, usage'
+    && UPDATE_COPY.badgeName({ add: 0, due: 0, theme: false, panels: true }) === 'Updates, usage',
+    `Q3137.4 A badge name: ", usage" when the group counts (${UPDATE_COPY.badgeName({ add: 2, due: 2, theme: false, panels: true })})`);
   // #4762 (approved on #4782, 2026-12-02): ", style guides" when the Style guides row counts. Literal.
   ok(UPDATE_COPY.badgeName({ add: 1, due: 0, theme: false, panels: false, guides: true }) === 'Updates, 1 to add, style guides',
     `#4762 badge name: ", style guides" when the row counts (${UPDATE_COPY.badgeName({ add: 1, due: 0, theme: false, panels: false, guides: true })})`);
@@ -537,8 +537,8 @@ ok(goWhyOf({ off: null, waiting: false, steps: 1, blocked: ['Icon'] }) === null 
   ok(UPDATE_COPY.keptSub(1).startsWith('1 set holds hand edits ') && UPDATE_COPY.keptSub(2).startsWith('2 sets hold hand edits '),
     `#4227 keptSub agrees with its count (${UPDATE_COPY.keptSub(1).slice(0, 26)} / ${UPDATE_COPY.keptSub(2).slice(0, 26)})`);
   // #4809 (owner decision b, 2026-12-03): Clean up's panel count names the panels as in the file, singular at one.
-  ok(UPDATE_COPY.cleanPanels(4) === '4 usage panels already in this file.' && UPDATE_COPY.cleanPanels(1) === '1 usage panel already in this file.',
-    `#4809 b Clean up panel count: "N usage panels already in this file.", singular at one (${UPDATE_COPY.cleanPanels(4)} / ${UPDATE_COPY.cleanPanels(1)})`);
+  ok(UPDATE_COPY.cleanPanels(4) === '4 usage sheets already in this file.' && UPDATE_COPY.cleanPanels(1) === '1 usage sheet already in this file.',
+    `#4809 b Clean up panel count: "N usage sheets already in this file.", singular at one (${UPDATE_COPY.cleanPanels(4)} / ${UPDATE_COPY.cleanPanels(1)})`);
 }
 
 // #4809 (JOB 124, the owner's Mac check step 5): a run whose update draws the Usage panels group in a file with no

@@ -680,7 +680,7 @@ ok(JSON.stringify(queued) === JSON.stringify(['button', 'button-destructive', 'b
   const u = await send({ type: 'update-sets', defs, previewHash: c?.previewHash, handEdits: 'keep' }, ['component-update-result']);
   const lines: string[] = Array.isArray(u?.lines) ? u.lines : [];
   const said3 = JSON.stringify(lines.filter((l) => /^(popover|menu):/.test(l)));
-  ok(u?.ok === true && said3 === '["popover: 1 usage panel drawn.","menu: 1 usage panel drawn."]',
+  ok(u?.ok === true && said3 === '["popover: 1 usage sheet drawn.","menu: 1 usage sheet drawn."]',
     `#4928 run: the run names Popover's and Menu's panels, each under its own set (${said(u)} ${said3})`);
   // Each panel beside its own set: tagged with that set's id, and on that set's page.
   const beside = (def: string): boolean => {
