@@ -8,7 +8,7 @@
 import { figmaTextStyleName, figmaVarName, type ComponentSpec } from '@prism3/engine/components';
 import type { FactsHost } from './src/component-facts';
 import type { FactNode } from './src/component-facts-model';
-import type { ReadPaint, ReadSpec, ReadValue } from './src/component-read';
+import type { Followed, ReadPaint, ReadSpec, ReadValue } from './src/component-read';
 
 /** The file's own answers by id, off its catalogs: the stand-in lists its variables and styles and has no lookup by id. */
 export const hostOf = async (shim: unknown): Promise<FactsHost> => {
@@ -30,7 +30,7 @@ const same = (file: string, token: string): boolean => file === token || file.en
 /** `read` against `spec`, member by member, over `coords` (each member's coordinate in the definition's axis names). */
 export const compareSpec = (spec: ComponentSpec, read: ReadSpec, members: { name: string; def: Record<string, string>; file: Record<string, string>; holds: ReadonlySet<string> }[]): Compared => {
   const out: Compared = { matched: 0, rule: 0, wrong: [], lost: [], extra: [] };
-  const say = (v: ReadValue | ReadPaint | undefined): string => (v === undefined ? '' : 'variable' in v ? v.variable : 'style' in v ? `style ${v.style}` : 'raw' in v ? `raw ${v.raw}` : 'gradient' in v ? v.stops.map(say).join(' → ') : `unread ${v.unread}`);
+  const say = (v: ReadValue | ReadPaint | undefined): string => (v === undefined ? '' : 'variable' in v ? v.variable : 'style' in v ? `style ${v.style}` : 'raw' in v ? `raw ${v.raw}` : 'held' in v ? `held ${v.held}` : 'gradient' in v ? v.stops.map((x) => say(x.color)).join(' → ') : `unread ${v.unread}`);
   for (const m of members) {
     type Want = { text: string; ok: (v: ReadValue | ReadPaint) => boolean; rule?: boolean };
     const want = new Map<string, Want>(), got = new Map<string, ReadValue | ReadPaint | undefined>();
@@ -41,7 +41,7 @@ export const compareSpec = (spec: ComponentSpec, read: ReadSpec, members: { name
     for (const r of spec.type.filter((x) => covers(x.where, m.def))) for (const p of r.parts) want.set(`${below(p.part)}|type`, { text: figmaTextStyleName(p.textStyle), ok: (v) => 'style' in v && v.style === figmaTextStyleName(p.textStyle) });
     for (const r of spec.colors.filter((x) => covers(x.where, m.def))) for (const p of r.parts) {
       for (const k of ['fill', 'stroke', 'ink', 'icon'] as const) if (p[k]) want.set(`${below(p.part)}|${k}`, token(p[k]!));
-      if (p.gradient) want.set(`${below(p.part)}|fill`, { text: p.gradient.map(figmaVarName).join(' → '), ok: (v) => 'gradient' in v && v.stops.length === p.gradient!.length && v.stops.every((s, i) => 'variable' in s && same(s.variable, figmaVarName(p.gradient![i]))) });
+      if (p.gradient) want.set(`${below(p.part)}|fill`, { text: p.gradient.map(figmaVarName).join(' → '), ok: (v) => 'gradient' in v && v.stops.length === p.gradient!.length && v.stops.every((s, i) => 'variable' in s.color && same(s.color.variable, figmaVarName(p.gradient![i]))) });
     }
     for (const r of read.redlines.filter((x) => covers(x.where, m.file))) for (const p of r.parts) for (const [k, v] of Object.entries(p.values)) got.set(`${p.part}|${k}`, v);
     for (const r of read.type.filter((x) => covers(x.where, m.file))) for (const p of r.parts) got.set(`${p.part}|type`, p.type);
@@ -65,6 +65,8 @@ export const compareSpec = (spec: ComponentSpec, read: ReadSpec, members: { name
 /** The parts each variant holds, by its name: what the file has, for `compareSpec`. */
 export const partsHeld = (n: FactNode, path = ''): string[] => [path || 'root', ...(n.kids ?? []).flatMap((k) => partsHeld(k, `${path ? `${path}/` : ''}${k.name}`))];
 
+/** The one property a part follows on every variant that has it; several, or one that only some follow, reads as a list. */
+const only = (f: readonly Followed[] | undefined): string | undefined => (!f?.length ? undefined : f.length === 1 ? f[0].property : JSON.stringify(f));
 const axesOf = (spec: ComponentSpec): Map<string, string> => new Map(spec.axes.map((a) => [a.name, a.figmaName]));
 /** Everything but the values, `read` against `spec`: one line for each thing that differs. */
 export const compareShape = (spec: ComponentSpec, read: ReadSpec): string[] => {
@@ -96,8 +98,8 @@ export const compareShape = (spec: ComponentSpec, read: ReadSpec): string[] => {
   for (const n of spec.nesting) {
     const got = read.nesting.find((x) => x.part === below(n.part)), at = `nesting ${below(n.part)}`;
     if (!got) { out.push(`${at}: not read`); continue; }
-    if (n.kind === 'slot') { if (got.kind !== 'slot' || !got.property || (n.property !== undefined && got.property !== n.property)) out.push(`${at}: want a slot on ${n.property}, got ${JSON.stringify(got)}`); }
-    else if (n.kind === 'swap') { if (got.kind !== 'swap' || got.property !== n.property || got.shownBy !== n.visibility) out.push(`${at}: want a swap on ${n.property} shown by ${n.visibility}, got ${JSON.stringify(got)}`); }
+    if (n.kind === 'slot') { if (got.kind !== 'slot' || got.properties.length !== 1 || (n.property !== undefined && only(got.properties) !== n.property)) out.push(`${at}: want a slot on ${n.property}, got ${JSON.stringify(got)}`); }
+    else if (n.kind === 'swap') { if (got.kind !== 'swap' || only(got.properties) !== n.property || only(got.shownBy) !== n.visibility) out.push(`${at}: want a swap on ${n.property} shown by ${n.visibility}, got ${JSON.stringify(got)}`); }
     else {
       const names = got.kind === 'instance' ? got.components.map((c) => c.name) : [];
       const ok = n.kind === 'fixed' ? names.length > 0 && names.every((x) => n.components.includes(x)) : names.length > 0 && names.every((x) => x === n.component || x.startsWith(`${n.component}/`));

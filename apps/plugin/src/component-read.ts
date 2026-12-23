@@ -8,7 +8,8 @@
  * for our tokens. Someone else's variable can be called `Space 2.5/x`, so a value here holds the variable's name exactly as
  * the file writes it, its id to bind a swatch to, and the number the layer holds.
  *
- * A VALUE IS ONE OF FOUR THINGS: a variable, a style, a raw value the file holds with neither, or `unread`, with why. It
+ * A VALUE IS a variable, a style, a raw value the file holds with neither, `held` (a shadow or a font, some of whose fields
+ * a variable gives), or `unread`, with why. It
  * never falls back from one to another: a variable Figma can't name is unread, not shown as the raw value beside it.
  *
  * ROWS ARE IN THE ORDER OF THE PROPERTIES, never of the layers. An update puts a variant it adds last and a designer drags
@@ -20,13 +21,16 @@ import { keyAxes, rowsOf, type SpecMember } from '@prism3/engine/components';
 import { coordinate, type ComponentFacts, type FactNode, type FactPaint } from './component-facts-model';
 
 export type ReadValue =
-  | { variable: string; id: string; px?: number }
+  /** `opacity`: what the layer adds to a color, below 1. */
+  | { variable: string; id: string; px?: number; opacity?: number }
+  /** Several values in one, such as a shadow: as the layer holds them, and the ones a variable gives, by field. */
+  | { held: string; variables: Record<string, ReadValue> }
   | { style: string; id: string }
   | { raw: string; px?: number }
   /** `id` keeps two values nobody can name apart, so a table never folds them into one row. */
   | { unread: string; id?: string };
 /** A part's paints in one role, top layer last, as Figma keeps them. */
-export type ReadPaint = ReadValue | { gradient: string; stops: ReadValue[] };
+export type ReadPaint = ReadValue | { gradient: string; stops: { at: number; color: ReadValue }[]; turn?: string; opacity?: number };
 export type ReadRole = 'fill' | 'stroke' | 'ink' | 'icon';
 export type ReadAxis = { name: string; values: string[]; /** `toggle`: its values are true and false, as our icon switches' are. */ kind: 'variant' | 'size' | 'state' | 'toggle'; default?: string };
 export type ReadPart = {
@@ -38,16 +42,19 @@ export type ReadPart = {
   kind: 'frame' | 'text' | 'swap' | 'instance' | 'glyph' | 'slot' | 'shape';
   members: number;
   when?: Record<string, string[]>;
-  /** The boolean property that shows it. */
-  shownBy?: string;
+  /** The properties that show it, and the ones that fill its text, each with how many of its variants follow it. */
+  shownBy?: Followed[]; filledBy?: Followed[];
+  /** Its layer's name is on several layers here, and not every variant has them all, so which is which can't be told. */
+  unsure?: true;
   /** How many of the variants holding it have it hidden, with no property to show it. */
   hidden?: number;
 };
+export type Followed = { property: string; members: number };
 export type ReadRow<P> = { where: Record<string, string>; parts: P[] };
 export type ReadNest =
   | { part: string; kind: 'instance'; components: { name: string; remote: boolean }[]; variant: Record<string, string>; key: string[]; rows: { where: Record<string, string>; component: string; variant: Record<string, string> }[]; exposed: boolean; inside: string[] }
-  | { part: string; kind: 'swap'; property: string; shownBy?: string; components: { name: string; remote: boolean }[]; inside: string[] }
-  | { part: string; kind: 'slot'; property?: string };
+  | { part: string; kind: 'swap'; properties: Followed[]; shownBy?: Followed[]; components: { name: string; remote: boolean }[]; inside: string[] }
+  | { part: string; kind: 'slot'; properties: Followed[] };
 export type ReadProperty = { name: string; type: string; default?: string | boolean; preferred?: number; unread?: true };
 export interface ReadSpec {
   id: string; name: string; kind: ComponentFacts['kind']; remote: boolean; whole: boolean; description?: string;
@@ -91,7 +98,7 @@ export const CANNOT_KNOW = {
 export const NOT_READ = [
   'Alignment, constraints and how a layer resizes',
   'A spacing, corner or stroke of 0 with no variable',
-  'The opacity of a color that has a variable',
+  'Whether a stroke sits inside, outside or across the edge',
   'Blend modes, masks, and the shape of a drawing',
   'Letter spacing, case and paragraph spacing on text with no style',
   'Prototype interactions',
@@ -108,12 +115,15 @@ const isGlyph = (n: FactNode): boolean => {
   return !DRAWN.has(n.type) && !['TEXT', 'INSTANCE', 'SLOT'].includes(n.type) && !!n.kids?.length && n.kids.every(only);
 };
 
-const PX_NAME: Readonly<Record<string, string>> = { itemSpacing: 'gap', counterAxisSpacing: 'rowGap', strokeWeight: 'strokeWidth',
+/** What a drawing and the outlines inside it wouldn't say: the outlines are no parts, so the drawing speaks for them. */
+const unreadIn = (n: FactNode): string[] => [...n.unread ?? [], ...(n.kids ?? []).flatMap(unreadIn)];
+
+const PX_NAME: Readonly<Record<string, string>> = { itemSpacing: 'gap', counterAxisSpacing: 'rowGap', gridRowGap: 'rowGap', gridColumnGap: 'columnGap', strokeWeight: 'strokeWidth',
   topLeftRadius: 'radiusTopLeft', topRightRadius: 'radiusTopRight', bottomRightRadius: 'radiusBottomRight', bottomLeftRadius: 'radiusBottomLeft',
   strokeTopWeight: 'strokeWidthTop', strokeRightWeight: 'strokeWidthRight', strokeBottomWeight: 'strokeWidthBottom', strokeLeftWeight: 'strokeWidthLeft' };
 /** The order a part's values are written in; a bound key not here follows, by name. */
-const PX_ORDER = ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'gap', 'rowGap', 'height', 'minHeight', 'maxHeight', 'width', 'minWidth', 'maxWidth',
-  'radius', 'radiusTopLeft', 'radiusTopRight', 'radiusBottomRight', 'radiusBottomLeft', 'strokeWidth', 'strokeWidthTop', 'strokeWidthRight', 'strokeWidthBottom', 'strokeWidthLeft'];
+const PX_ORDER = ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'gap', 'rowGap', 'columnGap', 'height', 'minHeight', 'maxHeight', 'width', 'minWidth', 'maxWidth',
+  'radius', 'radiusTopLeft', 'radiusTopRight', 'radiusBottomRight', 'radiusBottomLeft', 'strokeWidth', 'strokeWidthTop', 'strokeWidthRight', 'strokeWidthBottom', 'strokeWidthLeft', 'strokeDash'];
 const FOUR: readonly (readonly [string, readonly string[]])[] = [
   ['radius', ['radiusTopLeft', 'radiusTopRight', 'radiusBottomRight', 'radiusBottomLeft']],
   ['strokeWidth', ['strokeWidthTop', 'strokeWidthRight', 'strokeWidthBottom', 'strokeWidthLeft']],
@@ -121,6 +131,14 @@ const FOUR: readonly (readonly [string, readonly string[]])[] = [
 /** A text layer's own type bindings, which belong with its type and not its spacing. */
 const TYPE_BOUND = new Set(['fontFamily', 'fontSize', 'fontStyle', 'fontWeight', 'letterSpacing', 'lineHeight', 'paragraphSpacing', 'paragraphIndent', 'characters', 'visible']);
 
+const kindOf = (n: Node): ReadPart['kind'] => (n.glyph ? 'glyph' : n.type === 'TEXT' ? 'text' : n.type === 'SLOT' ? 'slot'
+  : n.type === 'INSTANCE' ? (n.refs?.mainComponent ? 'swap' : 'instance') : DRAWN.has(n.type) ? 'shape' : 'frame');
+/** The properties `nodes` follow in one way, in first-seen order, with how many follow each. */
+const followed = (nodes: readonly Node[], ref: string): Followed[] => {
+  const n = new Map<string, number>();
+  for (const x of nodes) if (x.refs?.[ref]) { const p = propName(x.refs[ref]); n.set(p, (n.get(p) ?? 0) + 1); }
+  return [...n].map(([property, members]) => ({ property, members }));
+};
 type Node = FactNode & { path: ReadPart['path']; glyph: boolean; hiddenAt: boolean };
 
 /** The order a definition gives its axes and their values, under their names in Figma. */
@@ -129,9 +147,9 @@ export const definitionOrder = (axes: readonly { figmaName: string; values: read
 /** The spec data of one component. `order`, when the caller knows the component's definition: its axes and their values, first to last. */
 export const specOfFacts = (f: ComponentFacts, order?: Readonly<Record<string, readonly string[]>>): ReadSpec => {
   const unread = [...f.problems];
-  const named = (id: string, px?: number): ReadValue => {
+  const named = (id: string, px?: number, opacity?: number): ReadValue => {
     const v = f.vars[id];
-    return v ? { variable: v.name, id, ...(px === undefined ? {} : { px }) } : { unread: 'a variable Figma gives no name for here', id };
+    return v ? { variable: v.name, id, ...(px === undefined ? {} : { px }), ...(opacity === undefined ? {} : { opacity }) } : { unread: 'a variable Figma gives no name for here', id };
   };
   const styled = (id: string): ReadValue => (f.styles[id] ? { style: f.styles[id]!.name, id } : { unread: 'a style Figma gives no name for here', id });
 
@@ -165,11 +183,13 @@ export const specOfFacts = (f: ComponentFacts, order?: Readonly<Record<string, r
       if (!lost.length) complete++;
       else unread.push(`"${m.name}" has no value for ${lost.join(', ')}`);
       const nodes = new Map<string, Node>();
+      /** One path for one layer: a slash, a backslash or an opening bracket in a name is escaped, so no two names write one id. */
+      const seg = (p: ReadPart['path'][number]): string => `${p.name.replace(/[\\/[(]/g, '\\$&').replace(/\\\//g, '\\|')}${p.n > 1 ? ` [${p.n}]` : ''}`;
       const walk = (n: FactNode, path: ReadPart['path'], hidden: boolean): void => {
         const glyph = isGlyph(n), hiddenAt = hidden || (!!n.hidden && !n.refs?.visible);
-        const part = path.length ? path.map((p) => `${p.name.replace(/\//g, '|')}${p.n > 1 ? ` [${p.n}]` : ''}`).join('/') : ROOT;
+        const part = path.length ? path.map(seg).join('/') : ROOT;
         nodes.set(part, { ...n, path, glyph, hiddenAt });
-        for (const u of n.unread ?? []) unread.push(`${path.length ? path.map((p) => p.name).join(' / ') : 'root'}, ${u}`);
+        for (const u of glyph ? unreadIn(n) : n.unread ?? []) unread.push(`${path.length ? path.map((p) => p.name).join(' / ') : 'root'}, ${u}`);
         if (!glyph) for (const k of n.kids ?? []) walk(k, [...path, { name: k.name, n: k.n ?? 1 }], hiddenAt);
       };
       walk(m.root, [], false);
@@ -190,10 +210,36 @@ export const specOfFacts = (f: ComponentFacts, order?: Readonly<Record<string, r
     missing = { count: f.kind === 'set' ? total - complete : 0, some: f.kind === 'set' ? some : [] };
   }
 
+  // ONE PART IS ONE KIND OF LAYER. A name that is text in one variant and a component in another is two parts, or the second
+  // would read as the first. The second kind's name says what it is, and what sits below it goes with it.
+  const first = new Map<string, ReadPart['kind']>();
+  for (const m of members) {
+    const moved: [string, string][] = [], nodes = new Map<string, Node>();
+    for (const [part, n] of m.nodes) {
+      const up = moved.find(([from]) => part.startsWith(`${from}/`)), at = up ? up[1] + part.slice(up[0].length) : part, kind = kindOf(n);
+      if (!first.has(at)) first.set(at, kind);
+      const to = first.get(at) === kind ? at : `${at} (${kind})`;
+      if (to !== at && !first.has(to)) first.set(to, kind);
+      if (to !== part) moved.unshift([part, to]);
+      nodes.set(to, n);
+    }
+    m.nodes = nodes;
+  }
+  // LAYERS OF ONE NAME, where some variants have fewer: their order is all that tells them apart, and it can't say which is gone.
+  const unsure = new Set<string>(), counts = new Map<string, { least: number; most: number; parts: Set<string>; name: string }>();
+  for (const m of members) {
+    const here = new Map<string, string[]>();
+    for (const [part, n] of m.nodes) if (n.path.length) { const k = JSON.stringify(n.path.map((p, i) => (i === n.path.length - 1 ? p.name : [p.name, p.n]))); here.set(k, [...here.get(k) ?? [], part]); }
+    for (const [k, parts] of here) {
+      const c = counts.get(k) ?? { least: parts.length, most: parts.length, parts: new Set<string>(), name: String((JSON.parse(k) as unknown[]).slice(-1)[0]) };
+      c.least = Math.min(c.least, parts.length); c.most = Math.max(c.most, parts.length); parts.forEach((p) => c.parts.add(p));
+      counts.set(k, c);
+    }
+  }
+  for (const c of counts.values()) if (c.most > 1 && c.least < c.most) { c.parts.forEach((p) => unsure.add(p)); unread.push(`${c.name}: ${c.most} layers have this name and some variants have fewer, so which is which can't be told`); }
+
   // PARTS.
   const paths = [...new Set(members.flatMap((m) => [...m.nodes.keys()]))];
-  const kindOf = (n: Node): ReadPart['kind'] => (n.glyph ? 'glyph' : n.type === 'TEXT' ? 'text' : n.type === 'SLOT' ? 'slot'
-    : n.type === 'INSTANCE' ? (n.refs?.mainComponent ? 'swap' : 'instance') : DRAWN.has(n.type) ? 'shape' : 'frame');
   const anatomy = paths.map((part): ReadPart => {
     const holding = members.filter((m) => m.nodes.has(part)), node = holding[0].nodes.get(part)!;
     const out: ReadPart = { part, path: node.path, name: node.path.length ? node.path[node.path.length - 1].name : ROOT, kind: kindOf(node), members: holding.length };
@@ -201,8 +247,11 @@ export const specOfFacts = (f: ComponentFacts, order?: Readonly<Record<string, r
       const axis = all.find((a) => { const on = new Set(holding.map((m) => m.coord[a])); return members.every((m) => on.has(m.coord[a]) === m.nodes.has(part)); });
       if (axis) out.when = { [axis]: axes.find((a) => a.name === axis)!.values.filter((v) => holding.some((m) => m.coord[axis] === v)) };
     }
-    const shown = holding.map((m) => m.nodes.get(part)!.refs?.visible).find(Boolean);
-    if (shown) out.shownBy = propName(shown);
+    const shown = followed(holding.map((m) => m.nodes.get(part)!), 'visible');
+    if (shown.length) out.shownBy = shown;
+    const filled = followed(holding.map((m) => m.nodes.get(part)!), 'characters');
+    if (filled.length) out.filledBy = filled;
+    if (unsure.has(part)) out.unsure = true;
     const hidden = holding.filter((m) => m.nodes.get(part)!.hiddenAt).length;
     if (hidden) out.hidden = hidden;
     return out;
@@ -217,6 +266,7 @@ export const specOfFacts = (f: ComponentFacts, order?: Readonly<Record<string, r
       if (!id && px === undefined) continue;
       v.set(PX_NAME[k] ?? k, id ? named(id, px) : { raw: String(px), px });
     }
+    if (n.dash) v.set('strokeDash', { raw: n.dash });
     for (const [one, four] of FOUR) {
       const got = four.map((k) => JSON.stringify(v.get(k)));
       if (got[0] !== undefined && got.every((g) => g === got[0])) { v.set(one, v.get(four[0])!); four.forEach((k) => v.delete(k)); }
@@ -226,15 +276,13 @@ export const specOfFacts = (f: ComponentFacts, order?: Readonly<Record<string, r
   const type = (n: Node): Map<string, string> => {
     if (n.type !== 'TEXT') return new Map();
     const own = Object.entries(n.bound ?? {}).filter(([k]) => TYPE_BOUND.has(k) && k !== 'characters' && k !== 'visible');
-    // Type a layer binds with no style is named by its variables, field by field, beside what they come to here.
-    const text = own.length ? `${n.font ?? ''} (${own.map(([k, id]) => `${k} ${f.vars[id]?.name ?? 'not readable'}`).join(', ')})`.trim() : n.font;
-    const v: ReadValue = n.text ? styled(n.text) : text ? { raw: text } : { unread: n.unread?.find((u) => /^(textStyleId|type)/.test(u)) ?? 'type' };
+    const v: ReadValue = n.text ? styled(n.text) : n.font && own.length ? { held: n.font, variables: Object.fromEntries(own.map(([k, id]) => [k, named(id)])) } : n.font ? { raw: n.font } : { unread: n.unread?.find((u) => /^(textStyleId|type)/.test(u)) ?? 'type' };
     return new Map([['type', JSON.stringify(v)]]);
   };
-  const paint = (p: FactPaint): ReadPaint => ('var' in p ? named(p.var) : 'raw' in p ? { raw: p.raw }
-    : 'gradient' in p ? { gradient: p.gradient, stops: p.stops.map((s) => ('var' in s ? named(s.var) : { raw: s.raw })) } : { raw: p.other });
+  const paint = (p: FactPaint): ReadPaint => ('var' in p ? named(p.var, undefined, p.opacity) : 'raw' in p ? { raw: p.raw }
+    : 'gradient' in p ? { gradient: p.gradient, stops: p.stops.map((s) => ({ at: s.at, color: 'var' in s ? named(s.var) : { raw: s.raw } })), ...(p.turn ? { turn: p.turn } : {}), ...(p.opacity === undefined ? {} : { opacity: p.opacity }) } : { raw: p.other });
   const outlines = (n: FactNode, k: 'fills' | 'strokes'): FactPaint[] => {
-    const got = (n.kids ?? []).flatMap((c) => [...(c[k] ?? []), ...outlines(c, k)]);
+    const got = (n.kids ?? []).filter((c) => !c.hidden || c.refs?.visible).flatMap((c) => [...(c[k] ?? []), ...outlines(c, k)]);
     return [...new Map(got.map((p) => [JSON.stringify(p), p])).values()];
   };
   const colors = (n: Node): Map<string, string> => {
@@ -247,7 +295,7 @@ export const specOfFacts = (f: ComponentFacts, order?: Readonly<Record<string, r
     return m;
   };
   const effects = (n: Node): Map<string, string> => {
-    const m = new Map<string, string>(), v: ReadValue[] = n.effect ? [styled(n.effect)] : (n.effects ?? []).map((raw) => ({ raw }));
+    const m = new Map<string, string>(), v: ReadValue[] = n.effect ? [styled(n.effect)] : (n.effects ?? []).map((e) => (e.bound ? { held: e.text, variables: Object.fromEntries(Object.entries(e.bound).map(([k, id]) => [k, named(id)])) } : { raw: e.text }));
     if (v.length) m.set('effect', JSON.stringify(v));
     const px = n.px?.opacity;
     if (n.bound?.opacity) m.set('opacity', JSON.stringify(named(n.bound.opacity, px)));
@@ -272,11 +320,11 @@ export const specOfFacts = (f: ComponentFacts, order?: Readonly<Record<string, r
   const nesting = anatomy.flatMap((p): ReadNest[] => {
     const on = members.filter((m) => m.nodes.has(p.part)).map((m) => ({ coord: m.coord, node: m.nodes.get(p.part)! }));
     const inside = [...new Set(on.flatMap((m) => m.node.inside ?? []))];
-    if (p.kind === 'slot') { const k = on.map((m) => m.node.refs?.slotContentId).find(Boolean); return [{ part: p.part, kind: 'slot', ...(k ? { property: propName(k) } : {}) }]; }
+    if (p.kind === 'slot') return [{ part: p.part, kind: 'slot', properties: followed(on.map((m) => m.node), 'slotContentId') }];
     if (p.kind !== 'swap' && p.kind !== 'instance') return [];
     const mains = on.flatMap((m) => (m.node.main ? [m.node.main] : []));
     const components = [...new Map(mains.map((m) => [`${m.component}|${m.remote}`, { name: m.component, remote: m.remote }])).values()];
-    if (p.kind === 'swap') return [{ part: p.part, kind: 'swap', property: propName(on.map((m) => m.node.refs?.mainComponent).find(Boolean)!), ...(p.shownBy ? { shownBy: p.shownBy } : {}), components, inside }];
+    if (p.kind === 'swap') return [{ part: p.part, kind: 'swap', properties: followed(on.map((m) => m.node), 'mainComponent'), ...(p.shownBy ? { shownBy: p.shownBy } : {}), components, inside }];
     const what = (n: Node): Map<string, string> => (n.main ? new Map([['main', JSON.stringify([n.main.component, n.main.variant])]]) : new Map());
     const only = on.map((m) => ({ coord: m.coord, nodes: new Map([[p.part, m.node]]) }));
     const grown = keyAxes(only, what, [], all), key = all.filter((a) => grown.includes(a));

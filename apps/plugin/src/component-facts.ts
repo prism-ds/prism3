@@ -17,7 +17,7 @@
  * the nested component. A host that lists no overrides can't say which are its own, so there every field is kept.
  */
 import { layerPart } from '@prism3/engine/components';
-import { coordinate, type ComponentFacts, type FactNamed, type FactNode, type FactPaint, type FactProperty } from './component-facts-model';
+import { coordinate, type ComponentFacts, type FactEffect, type FactNamed, type FactNode, type FactPaint, type FactProperty } from './component-facts-model';
 import { trimNum } from './format-px';
 import { liveMainOf, ownOverrides } from './member-baseline';
 
@@ -42,6 +42,7 @@ const hexOf = (c: unknown, opacity: unknown): string => {
 const aliasOf = (n: unknown, k: string): string => str((get(get(n, 'boundVariables'), k) as { id?: unknown } | undefined)?.id);
 
 const FRAME_KEYS = ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'itemSpacing', 'counterAxisSpacing'] as const;
+const GRID_KEYS = ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'gridRowGap', 'gridColumnGap'] as const;
 const LIMIT_KEYS = ['minWidth', 'maxWidth', 'minHeight', 'maxHeight'] as const;
 const CORNER_KEYS = ['topLeftRadius', 'topRightRadius', 'bottomRightRadius', 'bottomLeftRadius'] as const;
 const SIDE_KEYS = ['strokeTopWeight', 'strokeRightWeight', 'strokeBottomWeight', 'strokeLeftWeight'] as const;
@@ -73,6 +74,9 @@ export const readFacts = async (target: unknown, host: FactsHost, opts: { from?:
   const problems: string[] = [];
   const vars = new Set<string>(), styles = new Set<string>();
   const useVar = (id: string): string => { vars.add(id); return id; };
+  /** Bound paints held below full opacity. Figma writes a variable's own alpha there too, so each is laid against the
+   *  variable's color in its own layer once the variables are read, and kept only where the layer adds something. */
+  const dimmed: { paint: { var: string; opacity?: number }; on: unknown }[] = [];
 
   const paints = (n: unknown, k: 'fills' | 'strokes', unread: string[]): FactPaint[] | undefined => {
     const list = get(n, k);
@@ -85,9 +89,17 @@ export const readFacts = async (target: unknown, host: FactsHost, opts: { from?:
         if (!id && !hex) unread.push(`${k}: a color Figma gives no value for`);
         return id ? { var: useVar(id) } : { raw: hex || 'not readable' };
       };
-      if (type === 'SOLID') return color(p, p.opacity);
-      if (type.startsWith('GRADIENT_') && Array.isArray(p.gradientStops)) return { gradient: type.slice(9).toLowerCase(), stops: (p.gradientStops as Raw[]).map((s) => color(s)) };
-      return { other: type.toLowerCase() || 'unknown paint' };
+      const opacity = typeof p.opacity === 'number' && p.opacity < 1 ? round(p.opacity) : undefined;
+      if (type === 'SOLID') {
+        const c: FactPaint = color(p, p.opacity);
+        if ('var' in c && opacity !== undefined) { c.opacity = opacity; dimmed.push({ paint: c, on: n }); }
+        return c;
+      }
+      if (type.startsWith('GRADIENT_') && Array.isArray(p.gradientStops)) {
+        const turn = turnOf(p.gradientTransform);
+        return { gradient: type.slice(9).toLowerCase(), stops: (p.gradientStops as Raw[]).map((s) => ({ ...color(s), at: round(Number(s.position ?? 0)) })), ...(turn ? { turn } : {}), ...(opacity === undefined ? {} : { opacity }) };
+      }
+      return { other: `${type.toLowerCase() || 'unknown paint'}${opacity === undefined ? '' : ` ${Math.round(opacity * 100)}%`}` };
     });
     return out.length ? out : undefined;
   };
@@ -138,7 +150,8 @@ export const readFacts = async (target: unknown, host: FactsHost, opts: { from?:
     };
     const mode = str(get(n, 'layoutMode'));
     if (mode && mode !== 'NONE') {
-      for (const k of FRAME_KEYS) {
+      // A grid has gaps of its own. Figma may still hold the one a row had, which a grid doesn't use.
+      for (const k of mode === 'GRID' ? GRID_KEYS : FRAME_KEYS) {
         // Figma keeps a gap it doesn't use: `space-between` spreads the layers, and a row that can't wrap has no second gap.
         if (k === 'itemSpacing' && get(n, 'primaryAxisAlignItems') === 'SPACE_BETWEEN' && !bound[k]) continue;
         if (k === 'counterAxisSpacing' && get(n, 'layoutWrap') !== 'WRAP' && !bound[k]) continue;
@@ -151,6 +164,8 @@ export const readFacts = async (target: unknown, host: FactsHost, opts: { from?:
     // A weight with no stroke draws nothing, so only a bound one is kept there.
     const sides = SIDE_KEYS.some((k) => typeof get(n, k) === 'number') ? SIDE_KEYS : (['strokeWeight'] as const);
     for (const k of sides) number(k, (v) => v !== 0 && !!strokes);
+    const dash = get(n, 'dashPattern');
+    if (strokes && Array.isArray(dash) && dash.length) out.dash = dash.map((d) => round(Number(d))).join(' ');
     number('opacity', (v) => v !== 1);
     for (const [k, side] of [['width', 'Horizontal'], ['height', 'Vertical']] as const) {
       number(k, () => (live ? typeof live[k] === 'number' && live[k] !== get(n, k) && get(n, `layoutSizing${side}`) === 'FIXED' : fixed(n, side)));
@@ -165,7 +180,7 @@ export const readFacts = async (target: unknown, host: FactsHost, opts: { from?:
       const s = styleOf(n, 'effectStyleId', unread);
       if (s) out.effect = s;
       const e = get(n, 'effects');
-      if (!s && Array.isArray(e)) { const on = (e as Raw[]).filter((x) => x.visible !== false).map((x) => effectText(x)); if (on.length) out.effects = on; }
+      if (!s && Array.isArray(e)) { const on = (e as Raw[]).filter((x) => x.visible !== false).map((x) => effectOf(x, useVar)); if (on.length) out.effects = on; }
     }
     if (type === 'TEXT') {
       const s = styleOf(n, 'textStyleId', unread);
@@ -234,6 +249,7 @@ export const readFacts = async (target: unknown, host: FactsHost, opts: { from?:
     const cid = str(v.variableCollectionId);
     if (cid && !collections.has(cid)) collections.set(cid, str(get(await host.variables?.getVariableCollectionByIdAsync?.(cid).catch(() => null), 'name')));
     const c = collections.get(cid);
+    for (const d of dimmed) if (d.paint.var === id && alphaIn(v, d.on) === d.paint.opacity) delete d.paint.opacity;
     named[id] = { name: str(v.name), ...(c ? { collection: c } : {}), ...(v.remote === true ? { remote: true as const } : {}) };
   }
   for (const id of styles) {
@@ -270,6 +286,22 @@ const readProperties = async (target: unknown, host: FactsHost, problems: string
   return out;
 };
 
+/** A variable's color's own alpha for `node`, to two places. Undefined where the host can't say. */
+const alphaIn = (v: Raw, node: unknown): number | undefined => {
+  try { const c = (v as { resolveForConsumer?(n: unknown): { value?: { a?: unknown } } }).resolveForConsumer?.(node)?.value; return c && typeof c === 'object' ? round(typeof c.a === 'number' ? c.a : 1) : undefined; } catch { return undefined; }
+};
+/** Which way a gradient runs. In words only where it is square to the layer; anything else is the transform Figma holds,
+ *  since an angle depends on the layer's shape. '' where it runs left to right, Figma's default. */
+const turnOf = (t: unknown): string => {
+  if (!Array.isArray(t) || !Array.isArray(t[0]) || !Array.isArray(t[1])) return '';
+  const m = [...(t[0] as number[]), ...(t[1] as number[])].map((x) => round(Number(x)) + 0);
+  const WAYS: Record<string, string> = { '1 0 0 0 1 0': '', '0 1 0 -1 0 1': 'top to bottom', '-1 0 1 0 -1 1': 'right to left', '0 -1 1 1 0 0': 'bottom to top' };
+  return WAYS[m.join(' ')] ?? `transform ${m.join(' ')}`;
+};
+const effectOf = (e: Raw, useVar: (id: string) => string): FactEffect => {
+  const ids = Object.entries((e.boundVariables ?? {}) as Raw).flatMap(([k, v]) => { const id = str((v as { id?: unknown } | undefined)?.id); return id ? [[k, useVar(id)] as const] : []; });
+  return { text: effectText(e), ...(ids.length ? { bound: Object.fromEntries(ids) } : {}) };
+};
 const effectText = (e: Raw): string => {
   const o = e.offset as { x?: unknown; y?: unknown } | undefined;
   const n = (v: unknown): string => (typeof v === 'number' ? String(round(v)) : '?');
