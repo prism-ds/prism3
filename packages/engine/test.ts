@@ -3986,12 +3986,12 @@ it03: {
   ok(modeCarrying.length === 0, '#324 icon.size carries no per-mode variant (primitive tier, #296)'
     + (modeCarrying.length ? ` — CARRIES: ${modeCarrying.map((s) => s.name).join(', ')}` : ''));
 
-  // The ladder pairs 1:1 with the component-size names, which is what lets the anatomy layer (#327)
-  // map control size -> icon size by identity instead of reconciling two differently-shaped scales.
+  // From `sm` up the ladder shares its names with the component sizes. The names only: which component takes which step is
+  // `ICON_SIZE_USE`, held to the defs by `#689 examples` and `#5741` (an icon button alone takes its own size's step).
   const sizeNames = refLegacyTheme().dims.sizes.map((s: any) => s.name).join(',');
-  // Since #4017 the small control's glyph is `2xs`, so `size.xs` pairs with no icon step and the pairing starts at `sm`.
+  // Since #4017 the small control's glyph is `2xs`, so `size.xs` shares its name with a step it doesn't use, and the list starts at `sm`.
   ok(`xs,${ICON_PAIRED.join(',')}` === sizeNames && ICON_PAIRED.every((n) => ICON_SIZES.some((s) => s.name === n)),
-    `#324 icon steps pair 1:1 with size.* names from sm up (paired ${ICON_PAIRED.join('/')} vs size ${sizeNames})`);
+    `#324 icon steps share the size.* names from sm up (shared ${ICON_PAIRED.join('/')} vs size ${sizeNames})`);
   // #4110 (owner OD-A3 A): one step runs past the pairing, the 64px x-large avatar. #4017 (owner decision 2026-12-22): two
   // run before it, 16px and 18px. Typed, so a step that moves or is renamed fails here.
   const unpaired = ICON_SIZES.filter((s) => !ICON_PAIRED.includes(s.name));
@@ -13857,7 +13857,9 @@ arm: {
   // A name the skill cites as the WRONG choice ("not `focus.ring.size`") is a counter-example, not a name to use.
   const consumeNames = [...new Set([...consumeSkill.matchAll(/`([a-z][a-z0-9-]*(?:\.(?:[a-z0-9-]+|\*))+)`/g)]
     .filter((m) => !/\bnot\s*$/.test(consumeSkill.slice(Math.max(0, m.index! - 6), m.index)))
-    .map((m) => m[1]))].filter((n) => !/\.(json|md)$/.test(n) && !/^(palette|dimension|font\.(size|weight))\./.test(n));
+    .map((m) => m[1]))].filter((n) => !/\.(json|md)$/.test(n) && !/^(palette|dimension|font\.(size|weight))\./.test(n)
+      // A key of the sidecar itself (`icons.map`) is no token; `lint-skills` check 16 holds it to the emitted keys (#5573).
+      && !n.startsWith('icons.'));
   const perBrand = new Map<string, number>();
   for (const b of BRANDS) {
     const tj = JSON.parse(readFileSync(resolve(HERE, `out/${b}.tokens.json`), 'utf8'));
@@ -14375,6 +14377,8 @@ arm: {
 //   MUTATIONS: put "status chips" back in `ai-metadata.ts`'s foreground sentence → `#4204 one word per thing`; make the
 //   `dot` sentence say "a checkbox or radio" → `#4204 control parts`; move the dialog hint from `moderate` to `slow` →
 //   `#4204 duration hints`; give `border.success` the example "an invalid field" → `#4204 border examples`.
+//   #5801: put "the canvas / base" back in `background.primary`'s description in `modes.ts`, "the base canvas" back in
+//   `figma-description.ts`, or "The grounds this ink" back in the schema → `#5801 one word per thing`.
 //   Put "A third surface step." back on `foreground.tertiary` → `#4204 tier siblings`; give `icon.secondary` "the icon
 //   before a list item" → `#4204 tier examples`.
 {
@@ -14404,13 +14408,39 @@ arm: {
     visit(d);
   }
   const words: string[] = [], parts: string[] = [], durations: string[] = [], borders: string[] = [], same: string[] = [], examples: string[] = [];
-  let read = 0, partsRead = 0;
+  const described: string[] = [], dead5743: string[] = [];
+  let read = 0, partsRead = 0, said5801 = 0, widths5743 = 0;
   for (const b of BRANDS) {
     const ai = JSON.parse(readFileSync(resolve(HERE, `out/${b}.ai.json`), 'utf8'));
     for (const tier of ['color', 'typography', 'layout', 'motion']) for (const [k, e] of Object.entries<any>(ai[tier])) for (const f of ['meaning', 'when_to_use', 'avoid_when']) {
       if (typeof e[f] !== 'string') continue;
       read++;
       for (const [re, say] of RETIRED) if (re.test(e[f])) words.push(`${b} ${k}.${f}: "${re.exec(e[f])![0]}" — say ${say}`);
+    }
+    // #5801: the same words in every token's own `$description`, in the DTCG files, the sidecar's copy and the Figma files.
+    const describe5801 = (at: string, v: unknown): void => {
+      if (!v || typeof v !== 'object') return;
+      for (const [k, x] of Object.entries(v)) {
+        if ((k === '$description' || k === 'description') && typeof x === 'string') {
+          said5801++;
+          for (const [re, say] of [...RETIRED, [/\bedge ladder\b/i, 'the border it is stronger than'] as [RegExp, string]]) if (re.test(x)) described.push(`${at}: "${re.exec(x)![0]}" in "${x.slice(0, 60)}" — say ${say}`);
+        } else describe5801(at, x);
+      }
+    };
+    const dtcg = readdirSync(resolve(HERE, 'out')).filter((f) => f.startsWith(`${b}.`) && f.endsWith('.tokens.json')), figma = readdirSync(resolve(HERE, `out/figma/${b}`)).filter((f) => f.endsWith('.json'));
+    if (dtcg.length < 6 || figma.length < 20) described.push(`${b}: ${dtcg.length} token files and ${figma.length} Figma files read`);
+    for (const f of [...dtcg, `${b}.ai.json`, ...figma.map((x) => `figma/${b}/${x}`)]) describe5801(f, JSON.parse(readFileSync(resolve(HERE, 'out', f), 'utf8')));
+    if (b === BRANDS[0]) describe5801('schema/ai-metadata.schema.json', JSON.parse(readFileSync(resolve(HERE, 'schema/ai-metadata.schema.json'), 'utf8')));
+    // #5743: a primitive sends the reader to a semantic token only where one resolves to it, and the ones with none are consumable.
+    for (const [k, e] of Object.entries<any>(ai.primitives)) {
+      if (/prefer a semantic token/.test(e.consume) && !e.aliased_by?.length) dead5743.push(`${b} ${k}: "${e.consume}", and no token resolves to it`);
+      if (!/^(breakpoint|container)\./.test(k)) continue;
+      widths5743++;
+      if (!/^Consumable — /.test(e.consume)) dead5743.push(`${b} ${k}: not consumable ("${e.consume}")`);
+      const grid = /^breakpoint\.(.+)$/.exec(k)?.[1];
+      if (grid && (!e.consume.includes(`\`grid.${grid}.*\``) || !ai.layout[`grid.${grid}.columns`])) dead5743.push(`${b} ${k}: names no grid of its own, or one that is not there`);
+      const first = grid !== undefined && / min-width 0px /.test(e.$description);
+      if (/no media query/.test(e.consume) !== first) dead5743.push(`${b} ${k}: "${e.consume}" beside "${e.$description}"`);
     }
     for (const [re, say] of RETIRED) if (re.test(ai.note)) words.push(`${b} note: "${re.exec(ai.note)![0]}" — say ${say}`);
     for (const [k, e] of Object.entries<any>(ai.layout)) {
@@ -14449,6 +14479,9 @@ arm: {
   }
   const say = (xs: string[]) => (xs.length ? ` — ${xs.length}: ${xs.slice(0, 5).join(' | ')}` : '');
   ok(words.length === 0 && read > 4_000, `#4204 one word per thing: no meaning, when_to_use, avoid_when or note in out/<brand>.ai.json uses a retired word (${read} fields)${say(words)}`);
+  ok(described.length === 0 && said5801 > 20_000, `#5801 one word per thing: no token description, in DTCG, the sidecar or Figma, and no field of ai-metadata.schema.json uses a retired word (${said5801} read)${say(described)}`);
+  // 41 = five breakpoints (six in aurora) and three containers, in five brands.
+  ok(dead5743.length === 0 && widths5743 === 41, `#5743 no entry says to prefer a semantic token that doesn't exist, and every breakpoint and container is consumable (${widths5743} widths)${say(dead5743)}`);
   ok(parts.length === 0 && partsRead === BRANDS.length * 27 && ['dot', 'track', 'thumb', 'height'].every((p) => boundBy.has(p)), `#4204 control parts: each control.size part names the controls that bind it, and no other (${partsRead} entries)${say(parts)}`);
   ok(durations.length === 0, `#4204 duration hints: each motion.duration step has its own hint, and names a dialog, hover, press, switch or tooltip only where that motion runs${say(durations)}`);
   ok(borders.length === 0, `#4204 border examples: only the error border's example is an invalid field${say(borders)}`);
@@ -14571,6 +14604,10 @@ arm: {
 //   MUTATIONS: give every `radius.*` "Corner rounding of surfaces and controls." → `#689 generic` names radius; make
 //   `radius.xl` "The xl corner." → `#689 circular`; say a toast in `radius.2xl` → `#689 examples`; bind a def to `shadow.md`,
 //   or drop the sentence from its entry → `#689 unused`.
+//   #5741: put "pairs with size.<step>" back in `tree.ts` or `figma-description.ts` → `#5741 one fact`; swap `md` and `lg` in
+//   `ICON_SIZE_USE`, or bind Button's medium icon to `icon.size.sm` → `#689 examples`. #5837: put "form fields" back in either
+//   ring description → `#5837`; give `size.md` a text field in `SIZE_HEIGHT_USE` → `#689 examples`. #5743: drop the
+//   `layoutConsume` call in `ai-metadata.ts` → `#5743`.
 {
   const BRANDS = ['aurora', 'harbor', 'prism3', 'ref-legacy', 'ref-standard'];
   type Entry = { text: string; meaning: string };
@@ -14584,12 +14621,9 @@ arm: {
   const SHARED_OK: [RegExp, string][] = [
     [/^space\./, 'a component\'s spec sets the step, and the sentence says so'],
     [/^grid\./, 'the breakpoint is the choice, and the name says it'],
-    [/^size\.[a-z0-9]+\.height$/, 'the step is the component\'s own size'],
     [/^type\.[a-z]+\.[a-z0-9]+\.line-box$/, 'the step is the type size it measures'],
     [/^motion\.duration-reduced\./, 'the twin of a `motion.duration.*` step, never chosen on its own'],
     [/^motion\.preset\./, 'the slots of a preset, chosen by the preset'],
-    // #4017 renames the scale; the sentences follow it (#5741).
-    [/^icon\.size\./, 'the scale is being renamed, and its sentences follow'],
   ];
   const sharedOk = (k: string) => SHARED_OK.find(([re]) => re.test(k));
   const setOf = (k: string): string | undefined => { const i = SETS.findIndex((re) => re.test(k)); return i < 0 ? undefined : `${i}:${SETS[i].exec(k)![1] ?? ''}`; };
@@ -14612,8 +14646,8 @@ arm: {
   const circularIn = (es: Record<string, Entry>): string[] => Object.entries(es).filter(([k, e]) => !sharedOk(k) && e.text !== TERSE_OK && adds(k, e) < 2).map(([k, e]) => `${k}: "${e.text}"`);
 
   // Each claim: the words, then the def slot that makes them true, and the token it binds when that isn't the entry's own.
-  // `shape` reads the slot under that brand control shape. A whole-word component name outside these phrases fails.
-  type Claim = [phrase: string, def: string, slot: string, token?: string, shape?: 'pill' | 'hairline'];
+  // `shape` reads the slot under that brand control shape, or with the medium button's label and icon set to Small. A whole-word component name outside these phrases fails.
+  type Claim = [phrase: string, def: string, slot: string, token?: string, shape?: 'pill' | 'hairline' | 'small content'];
   const CLAIMS: Record<string, Claim[]> = {
     'radius.none': [['an image', 'image', 'frame-radius'], ['a full-bleed banner', 'banner', 'edge.full-bleed.radius'], ['a full-screen dialog', 'dialog', 'placement.full.radius-top']],
     'radius.sm': [['The corner of a field', 'text-field', 'radius'], ['a status badge', 'badge', 'contained.status.radius'], ['Buttons start from `radius.md`', 'button', 'radius', 'radius.md']],
@@ -14635,6 +14669,20 @@ arm: {
     'focus.ring.offset-field': [['an accordion header', 'accordion', 'ring-offset'], ['a navigation item', 'nav-item', 'ring-offset'], ['A button uses `focus.ring.offset`', 'button', 'ring-offset', 'focus.ring.offset']],
     'focus.ring.style': [['The line style of the focus ring', 'focus-ring', 'style']],
     'size.md.min-height': [['A medium field', 'text-field', 'size.medium.height'], ['a menu item', 'menu-item', 'min-height'], ['a navigation item', 'nav-item', 'min-height'], ['a slider', 'slider', 'control-height'], ['A button and a small field take the height of their own step, such as `size.sm.height`', 'button', 'size.small.height', 'size.sm.height'], ['A button and a small field take the height of their own step, such as `size.sm.height`', 'text-field', 'size.small.height', 'size.sm.height']],
+    // #5837: who takes each height. `xs` and `xl` are the two ends no control takes.
+    'size.xs.height': [['a small button', 'button', 'size.small.height', 'size.sm.height']],
+    'size.sm.height': [['a small button, text field, tag or tab', 'button', 'size.small.height'], ['a small button, text field, tag or tab', 'text-field', 'size.small.height'], ['a small button, text field, tag or tab', 'tag', 'size.small.height'], ['a small button, text field, tag or tab', 'tab-item', 'size.small.height']],
+    'size.md.height': [['a medium button, tag or tab', 'button', 'size.medium.height'], ['a medium button, tag or tab', 'tag', 'size.medium.height'], ['a medium button, tag or tab', 'tab-item', 'size.medium.height'], ['A medium text field takes `size.md.min-height`', 'text-field', 'size.medium.height', 'size.md.min-height']],
+    'size.lg.height': [['a large button, text field, tag or tab', 'button', 'size.large.height'], ['a large button, text field, tag or tab', 'text-field', 'size.large.height'], ['a large button, text field, tag or tab', 'tag', 'size.large.height'], ['a large button, text field, tag or tab', 'tab-item', 'size.large.height']],
+    'size.xl.height': [['a large button', 'button', 'size.large.height', 'size.lg.height'], ['only a vertical divider with a label', 'divider', 'vertical.true.height']],
+    // #5741: the icon step is not the control's own size, except in an icon button.
+    'icon.size.2xs': [['a small button or text field', 'button', 'size.small.icon'], ['a small button or text field', 'text-field', 'size.small.icon']],
+    'icon.size.xs': [['in a medium text field', 'text-field', 'size.medium.icon'], ['in a medium button by default', 'button', 'size.medium.icon'], ['Where the brand sets the medium button\'s label and icon to Small, that button takes `icon.size.2xs`', 'button', 'size.medium.icon', 'icon.size.2xs', 'small content']],
+    'icon.size.sm': [['in a large button or text field', 'button', 'size.large.icon'], ['in a large button or text field', 'text-field', 'size.large.icon'], ['in a small icon button', 'icon-button', 'size.small.icon']],
+    'icon.size.md': [['in a medium icon button', 'icon-button', 'size.medium.icon']],
+    'icon.size.lg': [['in a large icon button', 'icon-button', 'size.large.icon']],
+    'icon.size.xl': [['the box of a large avatar', 'avatar', 'size.large.box']],
+    'icon.size.2xl': [['the box of an x-large avatar', 'avatar', 'size.x-large.box']],
     'shadow.xs': [], 'shadow.sm': [],
     'shadow.md': [['below a menu', 'menu', 'shadow', 'shadow.lg'], ['a menu uses `shadow.lg`', 'menu', 'shadow', 'shadow.lg']],
     'shadow.lg': [['a menu, popover or toast', 'menu', 'shadow'], ['a menu, popover or toast', 'popover', 'shadow'], ['a menu, popover or toast', 'toast', 'shadow'], ['A dialog uses `shadow.xl`', 'dialog', 'shadow', 'shadow.xl']],
@@ -14655,13 +14703,16 @@ arm: {
   const NOUNS = [...new Set([...componentDefs.map((d) => d.id.replace(/^_/, '').split('-')[0]).filter((w) => !ORDINARY.has(w)), 'field', 'navigation'])];
   const bindingOf = ([, id, slot, , shape]: Claim): string | undefined => {
     const d = componentDefs.find((x) => x.id === id);
-    return d && ((shape ? applyControlShape(d, shape) : d).tokens as Record<string, string>)[slot];
+    if (!d) return undefined;
+    const at = shape === 'small content' ? applyButtonLayout(d, { ...DEFAULT_BUTTON_LAYOUT, content: 'smaller' }, () => 44) : shape ? applyControlShape(d, shape) : d;
+    return (at.tokens as Record<string, string>)[slot];
   };
   const bound = new Set(componentDefs.flatMap((d) => [d, applyControlShape(d, 'pill'), applyControlShape(d, 'boxed'), applyControlShape(d, 'hairline')]).flatMap((d) => Object.values(d.tokens as Record<string, string>)));
 
   const generic: string[] = [], circular: string[] = [], unset: string[] = [], examples: string[] = [], unused: string[] = [];
   const excused = new Set<RegExp>();
-  let read = 0, claims = 0, sample: Record<string, Entry> = {};
+  const oneFact5741: string[] = [], oneFact5837: string[] = [];
+  let read = 0, claims = 0, iconSteps = 0, sample: Record<string, Entry> = {};
   for (const b of BRANDS) {
     const ai = JSON.parse(readFileSync(resolve(HERE, `out/${b}.ai.json`), 'utf8'));
     const es: Record<string, Entry> = {};
@@ -14673,7 +14724,7 @@ arm: {
     for (const k of Object.keys(es)) if (!setOf(k)) unset.push(`${b} ${k}`);
     generic.push(...genericIn(es, excused).map((x) => `${b} ${x}`));
     circular.push(...circularIn(es).map((x) => `${b} ${x}`));
-    for (const k of Object.keys(es)) if (/^(radius|border-width|focus\.ring|motion\.easing-role)\./.test(k) || /^shadow\.(?!inset$)/.test(k) || k === 'size.md.min-height') if (!CLAIMS[k] && !MOVES[k]) examples.push(`${b} ${k}: no typed claims`);
+    for (const k of Object.keys(es)) if (/^(radius|border-width|focus\.ring|motion\.easing-role|size|icon\.size)\./.test(k) || /^shadow\.(?!inset$)/.test(k)) if (!CLAIMS[k] && !MOVES[k]) examples.push(`${b} ${k}: no typed claims`);
     for (const [k, rows] of Object.entries(CLAIMS)) {
       const t = es[k]?.text ?? '';
       for (const c of rows) {
@@ -14684,6 +14735,18 @@ arm: {
       const says = /No component uses it/.test(t);
       if (says === bound.has(k)) unused.push(`${b} ${k}: ${says ? 'says no component uses it, and one binds it' : 'no component binds it, and the entry does not say so'}`);
     }
+    // ONE FACT, ONE WORDING (#5741, #5837): what takes an icon step, and which hosts carry the ring on their own edge, read
+    // the same in the DTCG description, the Figma line and the sidecar, whose own sentence the claims above hold to the defs.
+    const figmaLines = (f: string): Record<string, string> => Object.fromEntries(JSON.parse(readFileSync(resolve(HERE, `out/figma/${b}/${f}.json`), 'utf8')).variables.map((v: any) => [v.name.split('/').slice(1).join('.'), v.description]));
+    const icons = figmaLines('icon'), focus = figmaLines('focus');
+    for (const [k, e] of Object.entries<any>(ai.layout)) {
+      if (!k.startsWith('icon.size.')) continue;
+      iconSteps++;
+      const use = String(e.when_to_use).split('. ')[0].toLowerCase();
+      for (const [where, t] of [['$description', e.$description], ['Figma', icons[k] ?? '']]) if (!t.toLowerCase().includes(use)) oneFact5741.push(`${b} ${k}: the sidecar says "${use}", and its ${where} says "${t}"`);
+    }
+    for (const [where, t] of [['when_to_use', ai.layout['focus.ring.offset-field'].when_to_use], ['$description', ai.layout['focus.ring.offset-field'].$description], ['Figma', focus['focus.ring.offset-field'] ?? '']])
+      if (!/accordion header or (?:a )?navigation item/.test(t) || !/own edge/.test(t) || /\bfields?\b/.test(t.replace(/`[^`]*`/g, ''))) oneFact5837.push(`${b} ${where}: "${t}"`);
     for (const [k, rows] of Object.entries(MOVES)) for (const [phrase, pattern, element] of rows) {
       claims++;
       const preset = ai.motion_patterns[pattern]?.tracks.find((x: any) => x.element === element)?.preset.replace('motion.preset.', '') ?? '';
@@ -14705,6 +14768,10 @@ arm: {
   ok(circular.length === 0, `#689 circular: every entry says more than its name and meaning${say(circular)}`);
   ok(examples.length === 0 && claims > 250, `#689 examples: a component is named only for a token it binds (${claims} claims)${say(examples)}`);
   ok(unused.length === 0, `#689 unused: an entry says no component uses it exactly when none does${say(unused)}`);
+  ok(oneFact5741.length === 0 && iconSteps === BRANDS.length * 7, `#5741 one fact: each icon.size step says what takes it in the same words in DTCG, Figma and the sidecar (${iconSteps} steps)${say(oneFact5741)}`);
+  // The hosts of the edge offset, read off the defs: no field is one, and the two the sentence names are all of them.
+  const edgeHosts = componentDefs.filter((d) => (d.tokens as Record<string, string>)['ring-offset'] === 'focus.ring.offset-field').map((d) => d.id).sort().join();
+  ok(oneFact5837.length === 0 && edgeHosts === 'accordion,nav-item', `#5837 focus.ring.offset-field names its hosts, an accordion header and a navigation item, and no field, in DTCG, Figma and the sidecar (hosts: ${edgeHosts})${say(oneFact5837)}`);
   // The two detectors on the sentences the audit found, so neither can go quiet.
   const put = (re: RegExp, f: (k: string) => string) => Object.fromEntries(Object.entries(sample).map(([k, e]) => [k, re.test(k) ? { ...e, text: f(k) } : e]));
   const old = genericIn(put(/^radius\./, () => 'Corner rounding of surfaces and controls.')), swapped = genericIn(put(/^radius\./, (k) => `The corner of a part that uses \`${k}\`, the ${k.split('.')[1]} step.`));
@@ -20953,7 +21020,7 @@ arm: {
   ];
   const expectedLine: Record<string, string> = {
     'core/palette/red/550': 'Brand (red) 550 — the brand color, exact',
-    'color/background/primary': 'Page surface — the base canvas',
+    'color/background/primary': 'Page surface — the base page',
     'space/100': '8px — 1× the 8px base',
     'radius/md': '4px corner radius',
     'opacity/50': '50% opacity',
@@ -39106,9 +39173,9 @@ arm: {
 
   const g = mkFake();
   mcpCallTool('export_theme', { brand: xbrand, outDir: './t2', include: ['tokens'] }, undefined, g.io);
-  // #4144: the tokens family is the DTCG tree under the CLI's name, its base + overlay set, and the old unprefixed
-  // name for one release, and nothing from another family.
-  ok([...g.files.keys()].every((k) => /^\.\/t2\/(x\.tokens|x\.base\.tokens|x\.[a-z-]+\.overlay\.tokens|tokens)\.json$/.test(k)) && g.files.has('./t2/x.tokens.json') && g.files.has('./t2/tokens.json'),
+  // #4144: the tokens family is the DTCG tree under the CLI's name, its base + overlay set, the media overlays (#5790), and the old unprefixed
+  // name for one release, the record of the phone-size files (#5790), and nothing from another family.
+  ok([...g.files.keys()].every((k) => /^\.\/t2\/(x\.tokens|x\.base\.tokens|x\.[a-z-]+\.overlay\.tokens|x\.(reduced-motion|mobile(\.[a-z-]+)?)\.media\.tokens|tokens|\.x\.export-record)\.json$/.test(k)) && g.files.has('./t2/.x.export-record.json') && g.files.has('./t2/x.tokens.json') && g.files.has('./t2/tokens.json'),
     `export_theme: include:[tokens] writes only the DTCG tree and its projections (${[...g.files.keys()].join(', ')})`);
   ok(mcpCallTool('export_theme', { brand: xbrand, outDir: './t3', include: ['nope'] }, undefined, mkFake().io).isError === true,
     'export_theme: an unknown include section errors rather than silently writing nothing');

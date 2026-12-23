@@ -19,7 +19,7 @@ import { Theme, ShadowStep, ShadowLayer, ResolvedGradient, FacePin, ResolvedUnde
 import { DARK_SHADOW_RGB } from './theme-shadow';
 import type { MotionPresetHalf } from './theme-motion';
 import type { WeightTarget } from './theme-type';
-import { SizeStep, ControlSizeStep, controlRadius, AAA_TARGET_PX, ICON_PAIRED, ICON_UNPAIRED_NOTE } from './scale';
+import { SizeStep, ControlSizeStep, controlRadius, AAA_TARGET_PX, iconSizeUse } from './scale';
 import { resolveAllModes, ModeResult, OPACITY_STEPS, contrastOnSurface } from './modes';
 import { orderedRoleKeys } from './color-order';
 import { ENGINE_VERSION } from './version';
@@ -654,7 +654,7 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
     // ground it sits rather than carrying an off-register surface (#1341/#1342). Built through the same
     // `alphaLeaf` mechanism the ramps use so a sibling can add opaque white/black fill sources the same
     // way (#1384), scoped here to `transparent` only.
-    transparent: alphaLeaf(theme, BLACK, 0, 'Transparent — alpha 0, no paint. field.fill aliases it, so a field is framed by its border on any ground'),
+    transparent: alphaLeaf(theme, BLACK, 0, 'Transparent — alpha 0, no paint. field.fill aliases it, so a field is framed by its border on any page or surface'),
   };
   const brandPalette = theme.roleToPalette.brand;
   const brandAnchorStep = theme.roleAnchorStep.brand;
@@ -939,10 +939,10 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
   const iconSize: Record<string, Token> = {};
   for (const ic of theme.dims.icons) {
     iconSize[ic.name] = gridSet.has(ic.px)
-      ? dimAlias(`${root}.${CORE_TIER}.dimension.${ic.px}`, `icon.size.${ic.name} — ${ic.px}px artboard (fixed grid; ${ICON_PAIRED.includes(ic.name) ? `pairs with size.${ic.name}` : ICON_UNPAIRED_NOTE[ic.name]})`, { px: ic.px })
+      ? dimAlias(`${root}.${CORE_TIER}.dimension.${ic.px}`, `icon.size.${ic.name} — ${ic.px}px artboard (fixed grid; ${iconSizeUse(ic.name)})`, { px: ic.px })
       // Unreachable while buildDims feeds icon px into the grid; kept so a future grid change
       // degrades to a literal rather than emitting a dangling alias.
-      : dimLeaf(ic.px, `icon.size.${ic.name} — ${ic.px}px artboard (fixed grid)`);
+      : dimLeaf(ic.px, `icon.size.${ic.name} — ${ic.px}px artboard (fixed grid; ${iconSizeUse(ic.name)})`);
   }
   const icon = { size: iconSize };
 
@@ -1175,14 +1175,14 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
   };
   // ---- focus ring — WCAG 2.2 SC 2.4.13 (AAA) / 2.4.11 (AA) ----
   // width ≥2px floor (bump to 3 for clarity); offset separates the ring from the
-  // element edge (0 for form fields, per Primer); style solid. Ring COLOUR is the
+  // element edge (0 where the ring sits on the element's own edge); style solid. Ring COLOUR is the
   // `color.border.focus` role (surface-aware; resolved per mode in $extensions). For an
   // any-background 3:1 guarantee, pair with a ≥9:1-contrasting outer band (W3C C40).
   const focus = {
     ring: {
       width: bwAlias(2, 'focus ring width — 2px (WCAG 2.4.13, AAA focus appearance, as intent)'),
       offset: bwAlias(2, 'focus ring offset — 2px (separates ring from the element edge)'),
-      'offset-field': bwAlias(0, 'focus ring offset, form fields — 0px (the ring sits on the field edge, so it does not collide with adjacent fields)'),
+      'offset-field': bwAlias(0, 'focus ring offset, on the edge — 0px (the ring sits on the element\'s own edge, as on an accordion header or a navigation item, so nothing around it clips it)'),
       style: strokeStyleLeaf('solid', 'focus ring style — solid (dashed/dotted fail at small sizes)'),
     },
   };
