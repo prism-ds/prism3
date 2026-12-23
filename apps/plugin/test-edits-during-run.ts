@@ -40,6 +40,8 @@ const plansWas = plans.map((p) => {
 const plansOlder = plansWas.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; const walk = (n: any): void => { if (n.characters) n.characters = 'Older'; n.children.forEach(walk); }; walk(q.root); return q; });
 /** Any set's plans with no spacing, as an older build of it. */
 const spaced = (l: readonly AnatomyPlan[]): AnatomyPlan[] => l.map((p) => { const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan; const walk = (n: any): void => { for (const k of Object.keys(n.bound ?? {})) if (/^(padding|itemSpacing)/.test(k)) n.bound[k] = 'space/0'; n.children.forEach(walk); }; walk(q.root); return q; });
+/** Any set's plans with nothing its parent writes on a child once it is built, as an older build of it. */
+const unplaced = (l: readonly AnatomyPlan[]): AnatomyPlan[] => spaced(l).map((p) => { const walk = (n: any): void => { for (const k of ['layoutAlign', 'layoutGrow', 'maxWidth', 'minLines', 'instanceSizing', 'zeroOpacity']) delete n[k]; n.children.forEach(walk); }; walk(p.root); return p; });
 const planComps = (n: P): string[] => [...(n.nestOverrides ?? []).filter((o) => o.type === 'INSTANCE_SWAP').map((o) => o.value), ...(n.swapTarget ? [n.swapTarget] : []), ...(n.nestTarget ? [n.nestTarget] : []), ...((n.children ?? []) as P[]).flatMap(planComps)];
 type Layer = Node & { name: string; type: string; id: string; children: Layer[]; strokes: unknown; fills: unknown; opacity: number; rotation: number; removed?: boolean; parent: Layer; remove(): void; appendChild(n: Node): void;
   getSharedPluginData(ns: string, k: string): string; setSharedPluginData(ns: string, k: string, v: string): void; boundVariables?: Record<string, unknown> };
@@ -478,13 +480,14 @@ console.log('Nobody editing, every set (#5890)');
   // THE OTHER HALF: Prism3's own writes, and what Figma moves with them, are nobody's edit. Every set Prism3 builds, updated
   // from other spacing, with up to six variants of each. Mutation: the first-line pair's write not marked as Prism3's own →
   // `every set/field-message, menu-item`.
+  for (const from of ['other spacing', 'children placed otherwise'] as const) {
   const wrong: string[] = [];
   let sets = 0, variants = 0;
   for (const d of componentDefs) {
     if (!d.figmaProperties) continue;
     const all = figmaAnatomySet(d, { swapTarget: SWAP_TARGET }), step = Math.max(1, Math.floor(all.length / 6));
     const now = d.figmaProperties.emitAsComponents ? all.slice(0, 4) : all.filter((_, i) => i % step === 0).slice(0, 6);
-    const older = spaced(now);
+    const older = from === 'other spacing' ? spaced(now) : unplaced(now);
     if (d.figmaProperties.emitAsComponents) continue;
     const w = await world(older, [...now, ...older]);
     for (const m of w.members) m.setSharedPluginData('prism3', 'memberStamp', m.getSharedPluginData('prism3', 'memberStamp').replace(/\|[0-9a-f]{16}\|/, '|0000000000000000|'));
@@ -493,7 +496,8 @@ console.log('Nobody editing, every set (#5890)');
     sets++; variants += o?.updated.length ?? 0;
     if (!o || o.meanwhile || o.skipped.length || o.stopped || o.updated.length !== now.length) wrong.push(`${d.id} (${o?.updated.length} of ${now.length}, ${o?.refused}): ${JSON.stringify(o?.meanwhile ?? o?.stopped ?? o?.skipped ?? r.refusedAll)}`);
   }
-  ok(sets > 60 && variants > 300 && !wrong.length, `every set/nobody's edit: ${variants} variants of ${sets} sets updated, and none read as changed by somebody (${wrong.slice(0, 5).join('; ')})`);
+  ok(sets > 60 && variants > 300 && !wrong.length, `every set/nobody's edit (${from}): ${variants} variants of ${sets} sets updated, and none read as changed by somebody (${wrong.slice(0, 5).join('; ')})`);
+  }
 }
 console.log(failed ? `\n✗ ${failed} of ${executed} failed` : `\n✓ all passed — ${executed} assertions executed`);
 process.exit(failed ? 1 : 0);
