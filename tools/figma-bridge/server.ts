@@ -77,6 +77,7 @@ import { fileURLToPath } from 'node:url';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { LATEST_PROTOCOL_VERSION, META } from '../../packages/engine/mcp';
 import { AGENT_PROTOCOL_VERSION, AGENT_COMMANDS, SCAN_FACTS, type DevCmd } from '../../apps/plugin/src/agent-protocol';
+import { misplacedArg, nearestKey } from '../../apps/plugin/src/agent-args';
 import { BRIDGE_PORT } from '../../apps/plugin/src/agent-bridge-relay';
 import { CLIENT_NONCE_RE, CODE_ALPHABET, CODE_LENGTH, CLOSE, HELLO_LABEL, PAIR_LABEL, PAIRED_LABEL, TOKEN_LABEL, WELCOME_LABEL, formatCode } from '../../apps/plugin/src/bridge-auth';
 import type { AgentCommand, AgentResult, AgentLinkState, AgentProgress } from '../../apps/plugin/src/agent-protocol';
@@ -739,6 +740,10 @@ export const acceptKey = (key: string): string => createHash('sha1').update(key 
 export const OP = { cont: 0x0, text: 0x1, binary: 0x2, close: 0x8, ping: 0x9, pong: 0xa } as const;
 /** Largest message accepted from a client; a build's result with its telemetry is well under this. */
 const MAX_MESSAGE = 64 * 1024 * 1024;
+/** Largest message accepted before a connection has paired: a `pair`, or a `hello` with its link state and held ids. */
+export const MAX_UNPAIRED_MESSAGE = 16 * 1024;
+/** How long a closed connection has to answer the close before its socket is dropped. */
+const CLOSE_WAIT_MS = 2000;
 
 /** One unmasked server frame (servers never mask, §5.1). */
 export const encodeFrame = (opcode: number, payload: Buffer): Buffer => {
@@ -753,21 +758,27 @@ export const encodeFrame = (opcode: number, payload: Buffer): Buffer => {
 
 /**
  * Incremental decoder for CLIENT frames: buffers bytes, unmasks, reassembles fragmented messages, and
- * reports protocol violations instead of guessing. Every client frame must be masked (§5.1).
+ * reports protocol violations instead of guessing. Every client frame must be masked (§5.1). A close or a violation
+ * ends it: whatever arrives after that is dropped, not buffered. `limit` is read per frame, so it can rise once a
+ * connection pairs.
  */
 export const createDecoder = (on: {
   message(text: string): void;
   ping(payload: Buffer): void;
   close(code: number, reason: string): void;
   error(code: number, why: string): void;
-}) => {
+}, limit: () => number = () => MAX_MESSAGE) => {
+  let done = false;
   let buf = Buffer.alloc(0);
   let parts: Buffer[] = [];
   let partsLen = 0;
   let fragOpcode = -1;
+  const stop = () => { done = true; buf = Buffer.alloc(0); parts = []; };
+  const fail = (code: number, why: string) => { stop(); on.error(code, why); };
   return (chunk: Buffer): void => {
+    if (done) return;
     buf = Buffer.concat([buf, chunk]);
-    for (;;) {
+    while (!done) {
       if (buf.length < 2) return;
       const fin = (buf[0] & 0x80) !== 0;
       const opcode = buf[0] & 0x0f;
@@ -778,37 +789,38 @@ export const createDecoder = (on: {
       else if (len === 127) {
         if (buf.length < 10) return;
         const big = buf.readBigUInt64BE(2);
-        if (big > BigInt(MAX_MESSAGE)) { on.error(1009, 'frame too large'); return; }
+        if (big > BigInt(MAX_MESSAGE)) { fail(1009, 'frame too large'); return; }
         len = Number(big); off = 10;
       }
-      if (!masked) { on.error(1002, 'client frames must be masked'); return; }
+      if (!masked) { fail(1002, 'client frames must be masked'); return; }
+      // Checked on the declared length, before the payload is held.
+      if (opcode >= 0x8) { if (!fin || len > 125) { fail(1002, 'control frames are unfragmented and ≤125 bytes'); return; } }
+      else if (partsLen + len > limit()) { fail(1009, 'message too large'); return; }
       if (buf.length < off + 4 + len) return;
       const mask = buf.subarray(off, off + 4);
       const payload = Buffer.from(buf.subarray(off + 4, off + 4 + len));
       for (let i = 0; i < payload.length; i++) payload[i] ^= mask[i & 3];
       buf = buf.subarray(off + 4 + len);
       if (opcode >= 0x8) {
-        if (!fin || len > 125) { on.error(1002, 'control frames are unfragmented and ≤125 bytes'); return; }
-        if (opcode === OP.close) on.close(len >= 2 ? payload.readUInt16BE(0) : 1005, payload.subarray(2).toString('utf8'));
+        if (opcode === OP.close) { stop(); on.close(len >= 2 ? payload.readUInt16BE(0) : 1005, payload.subarray(2).toString('utf8')); }
         else if (opcode === OP.ping) on.ping(payload);
         continue; // pong: nothing to do
       }
       if (opcode === OP.cont) {
-        if (fragOpcode < 0) { on.error(1002, 'continuation without a message'); return; }
+        if (fragOpcode < 0) { fail(1002, 'continuation without a message'); return; }
       } else {
-        if (fragOpcode >= 0) { on.error(1002, 'new message inside a fragmented one'); return; }
-        if (opcode !== OP.text && opcode !== OP.binary) { on.error(1002, `unknown opcode ${opcode}`); return; }
+        if (fragOpcode >= 0) { fail(1002, 'new message inside a fragmented one'); return; }
+        if (opcode !== OP.text && opcode !== OP.binary) { fail(1002, `unknown opcode ${opcode}`); return; }
         fragOpcode = opcode;
       }
-      parts.push(payload);
+      if (len) parts.push(payload);
       partsLen += payload.length;
-      if (partsLen > MAX_MESSAGE) { on.error(1009, 'message too large'); return; }
       if (fin) {
         const whole = Buffer.concat(parts);
         const wasText = fragOpcode === OP.text;
         parts = []; partsLen = 0; fragOpcode = -1;
         if (wasText) on.message(whole.toString('utf8'));
-        else on.error(1003, 'the bridge speaks text frames only');
+        else fail(1003, 'the bridge speaks text frames only');
       }
     }
   };
@@ -1063,7 +1075,8 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
    *  else, or a wrong proof, closes it (#3204). */
   const onMessage = (conn: Conn, text: string) => {
     let m: { type?: string; state?: AgentLinkState; held?: unknown; result?: AgentResult; id?: string; progress?: AgentProgress; line?: string; proof?: unknown; yield?: unknown; clientNonce?: unknown };
-    try { m = JSON.parse(text); } catch { m = {}; }
+    // Anything that is not an object, `null` and a list included, reads as an empty message: refused, or logged.
+    try { const v: unknown = JSON.parse(text); m = v !== null && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch { m = {}; }
     if (!conn.authed) {
       const clientNonce = typeof m.clientNonce === 'string' && CLIENT_NONCE_RE.test(m.clientNonce) ? m.clientNonce : null;
       if (m.type === 'pair') {
@@ -1253,10 +1266,18 @@ export const originAllowed = (origin: string | string[] | undefined): boolean =>
 
 /** Start the listener on loopback (127.0.0.1, plus ::1 when available); `port` 0 picks a free one. */
 export const listen = async (bridge: Bridge, port: number): Promise<{ port: number; close(): Promise<void> }> => {
+  /** Send the last bytes, then ignore what still arrives and drop the socket if the peer does not close it. */
+  const finish = (socket: Duplex, last: string | Buffer) => {
+    socket.end(last);
+    socket.resume();
+    setTimeout(() => socket.destroy(), CLOSE_WAIT_MS).unref();
+  };
   const onUpgrade = (req: IncomingMessage, socket: Duplex) => {
+    // First, before any answer: a socket that errors while it is being refused must not end the bridge.
+    socket.on('error', () => socket.destroy());
     const key = req.headers['sec-websocket-key'];
     if (String(req.headers.upgrade).toLowerCase() !== 'websocket' || typeof key !== 'string' || req.headers['sec-websocket-version'] !== '13') {
-      socket.end('HTTP/1.1 400 Bad Request\r\n\r\n');
+      finish(socket, 'HTTP/1.1 400 Bad Request\r\n\r\n');
       return;
     }
     // THE ORIGIN CHECK (#3147): Figma serves a plugin's UI from a sandboxed iframe, whose origin is opaque, so its browser
@@ -1264,7 +1285,7 @@ export const listen = async (bridge: Bridge, port: number): Promise<{ port: numb
     // request with no Origin at all. A page's SANDBOXED iframe sends `null` as well and passes: the pairing proof that
     // follows the handshake is what keeps it out (#3204, `createBridge` `onMessage`).
     if (!originAllowed(req.headers.origin)) {
-      socket.end('HTTP/1.1 403 Forbidden\r\nContent-Type: text/plain\r\nConnection: close\r\n\r\nprism3 figma-bridge: only the Prism3 plugin may connect\n');
+      finish(socket, 'HTTP/1.1 403 Forbidden\r\nContent-Type: text/plain\r\nConnection: close\r\n\r\nprism3 figma-bridge: only the Prism3 plugin may connect\n');
       return;
     }
     socket.write(['HTTP/1.1 101 Switching Protocols', 'Upgrade: websocket', 'Connection: Upgrade', `Sec-WebSocket-Accept: ${acceptKey(key)}`, '', ''].join('\r\n'));
@@ -1278,15 +1299,17 @@ export const listen = async (bridge: Bridge, port: number): Promise<{ port: numb
         closed = true;
         const p = Buffer.alloc(2 + Buffer.byteLength(why));
         p.writeUInt16BE(code, 0); p.write(why, 2);
-        socket.end(encodeFrame(OP.close, p));
+        finish(socket, encodeFrame(OP.close, p));
       },
     };
     const decode = createDecoder({
-      message: (t) => bridge.onMessage(conn, t),
-      ping: (p) => { if (!closed) socket.write(encodeFrame(OP.pong, p)); },
+      // A connection closed before it paired is heard no further. A paired one may still have a result on the way.
+      message: (t) => { if (!closed || conn.authed) bridge.onMessage(conn, t); },
+      // A peer that does not read its pongs gets no more until it does.
+      ping: (p) => { if (!closed && !socket.writableNeedDrain) socket.write(encodeFrame(OP.pong, p)); },
       close: (code) => conn.close(code === 1005 ? 1000 : code, ''),
       error: (code, why) => conn.close(code, why),
-    });
+    }, () => (conn.authed ? MAX_MESSAGE : MAX_UNPAIRED_MESSAGE));
     socket.on('data', (d: Buffer) => decode(d));
     // A peer that just goes away (Figma quits, the plugin window is killed) ends its side WITHOUT a close
     // frame. `node:http` upgrades sockets half-open, so without this the server side never closes, 'close'
@@ -1422,6 +1445,24 @@ export const createProgressCounter = () => {
     last = Math.max(offset + p.done, last + 1);
     return last;
   };
+};
+
+/**
+ * DRAFT (#6012): why a figma_run call can't be used as sent, or null. `additionalProperties: false` above is only what a
+ * client is told: a `def` sent beside `args` was dropped here, and build-components built Button. The keys inside `args`
+ * are the plugin's to check (`agent-args.ts`), since the connected build may know more of them than this bridge does.
+ */
+const RUN_KEYS = Object.keys(TOOLS.find((t) => t.name === 'figma_run')!.inputSchema.properties);
+export const runCallRefusal = (a: Record<string, unknown>): string | null => {
+  const stray = Object.keys(a).find((k) => a[k] !== undefined && !RUN_KEYS.includes(k));
+  if (stray !== undefined) {
+    const inside = misplacedArg(String(a.cmd), { [stray]: a[stray] }, RUN_KEYS);
+    if (inside) return inside;
+    const near = nearestKey(stray, RUN_KEYS);
+    return `figma_run takes no ${stray}, so nothing ran.${near ? ` Did you mean ${near}?` : ''} It takes ${RUN_KEYS.join(', ')}; a command's own arguments go inside args.`;
+  }
+  if (a.timeoutMs !== undefined && !(typeof a.timeoutMs === 'number' && a.timeoutMs > 0)) return 'figma_run takes timeoutMs: a number of milliseconds above 0, so nothing ran';
+  return null;
 };
 
 /** The tools an arm lists: arm 2 is `TOOLS` itself; below it `context` is left out of `figma_run`'s command list. */
@@ -1604,6 +1645,8 @@ export const createMcpServer = async (bridge: Bridge, opts: RpcOptions = {}): Pr
     const outcome = (o: Outcome, error?: unknown) => { if (seq !== undefined) opts.record!.outcome(seq, o, error); };
     const late = (runId: string) => (o: Late, error?: unknown) => { if (seq !== undefined) opts.record!.late(seq, runId, o, error); };
     if (typeof a.cmd !== 'string') { outcome('refused-by-bridge', 'figma_run needs cmd'); return { refusal: text({ error: 'figma_run needs cmd' }, true) }; }
+    const stray = runCallRefusal(a);
+    if (stray !== null) { outcome('refused-by-bridge', stray); return { refusal: text({ error: stray }, true) }; }
     if (a.cmd === CONTEXT_CMD && !view.context) { outcome('refused-by-bridge', ARM_REFUSAL); return { refusal: text({ error: ARM_REFUSAL }, true) }; }
     if ('refusal' in code) { outcome('refused-by-bridge', code.refusal); return { refusal: text({ error: code.refusal }, true) }; }
     const timeoutMs = typeof a.timeoutMs === 'number' && a.timeoutMs > 0 ? Math.min(a.timeoutMs, 3_600_000) : 600_000;

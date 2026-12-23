@@ -205,6 +205,9 @@ is too large to return in one `use_figma` call, read one subtree with `--path`.
 Rules:
 
 - **One command in flight at a time.** Send, read until done, then send the next.
+- **Send only the arguments a command takes** (#6012). Any other is refused `bad-args` by name before anything runs, with
+  the closest one it does take. `confirm: false` is refused by a command with no preview, such as `set-properties` or
+  `apply-theme`: it writes as soon as it runs.
 - **Work up to a full style guide one table at a time.** `style-guide` takes `tables`, a list of table keys, such as
   `color|<collection id>|<group path>`. A title is refused with `bad-args` (#5404). To list the file's keys, send
   `style-guide-select {"tables":["?"]}`: no table has that key, so it saves nothing and `result.verdict.error` names
