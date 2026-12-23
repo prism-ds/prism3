@@ -92,6 +92,7 @@
  */
 import { ComponentDef } from '../component-schema';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { CURRENT_IN_CONTRAST_THEMES, INACTIVE_IN_CONTRAST_THEMES } from '../contrast-rules';
 
 export const paginationItem: ComponentDef = {
   id: 'pagination-item',
@@ -477,7 +478,7 @@ export const paginationItem: ComponentDef = {
     ],
     keyboard: 'Each page, previous and next is its own Tab stop; Enter opens it, and Space also does when it is a button. An inactive previous or next keeps its Tab stop and does nothing. Arrow keys do not move between pages. The ellipsis is skipped.',
     focus: 'A focus ring around the cell on :focus-visible, the current page included.',
-    aria: 'aria-current="page" on the current page. A visually hidden "Page " before each number, so it reads "Page 4". aria-hidden="true" on the ellipsis icon and on the chevrons. Previous and next named "Previous page" and "Next page", and aria-disabled="true" at an end.',
+    aria: 'aria-current="page" on the current page. A visually hidden "Page " before each number, so it reads "Page 4". aria-hidden="true" on the ellipsis icon and on the chevrons. Previous and next named "Previous page" and "Next page", and aria-disabled="true" at an end. A link there has no href (`<a role="link" aria-disabled="true" tabindex="0">`): with one, Enter or a middle-click still opens it. A button there keeps its focus and never calls onPageChange: aria-disabled blocks nothing by itself, so return before the call.',
   },
 
   content: {
@@ -487,7 +488,7 @@ export const paginationItem: ComponentDef = {
   docs: {
     usage: 'Use inside Pagination only. Pagination works out which pages to show, marks the current one, adds an ellipsis for each gap, and sets previous and next inactive at an end.',
     do: ['Keep every page cell the same size as the previous and next cells beside it'],
-    implementation: ['Let Pagination set the current page and each ellipsis'],
+    implementation: ['Let Pagination set the current page and each ellipsis', CURRENT_IN_CONTRAST_THEMES, INACTIVE_IN_CONTRAST_THEMES],
     dont: ['Place a page cell outside a pagination row', 'Make the ellipsis a control'],
     contentGuidelines: 'Numbers only on a page. The accessible name adds "Page". Previous and next read "Previous" and "Next", sentence case.',
   },

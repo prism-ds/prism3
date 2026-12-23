@@ -93,6 +93,7 @@ The atom has no copy of its own; all label, description and error text belongs t
 
 - Nest this from Switch.Row rather than redrawing the track per host
 - Let the host row pass selection and state through, and follow its size, so the nested control tracks the row
+- A contrast theme removes fills, so on and off can look the same. Under @media (forced-colors: active), draw a checked fill, the radio dot and the on track in Highlight, the check, the dash and the on thumb in HighlightText, and the off thumb and every edge in ButtonText. Draw a disabled control in GrayText, with its check, dash and on thumb in Canvas
 
 ### Props
 

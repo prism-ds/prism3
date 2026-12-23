@@ -22,6 +22,7 @@
  */
 import { ComponentDef } from '../component-schema';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { INVERSE_BAND } from '../contrast-rules';
 
 export const title: ComponentDef = {
   id: 'title',
@@ -39,7 +40,7 @@ export const title: ComponentDef = {
     { name: 'ramp', type: "enum: 'body' | 'label'", values: ['body', 'label'], default: 'body', required: false, description: 'The type styles the text uses: body for a sentence, label for a short title over other text.' },
     { name: 'size', type: "enum: 'x-small' | 'small' | 'medium' | 'large'", values: ['x-small', 'small', 'medium', 'large'], default: 'medium', required: false, description: 'The step within the ramp. x-small is for body only.' },
     { name: 'weight', type: "enum: 'regular' | 'bold'", values: ['regular', 'bold'], default: 'regular', required: false, description: 'How heavy the text reads. bold is the heaviest weight the brand ships for the ramp.' },
-    { name: 'surface', type: "enum: 'default' | 'inverse'", values: ['default', 'inverse'], default: 'default', required: false, description: 'The ground the text sits on: default for a normal page, inverse for a dark or brand-filled band.' },
+    { name: 'surface', type: "enum: 'default' | 'inverse'", values: ['default', 'inverse'], default: 'default', required: false, description: `The ground the text sits on: default for a normal page, inverse for ${INVERSE_BAND}. On a band filled with foreground.brand it can fall below 4.5:1, in light or dark.` },
   ],
 
   states: [],
@@ -129,7 +130,7 @@ export const title: ComponentDef = {
     usage: 'Use it for the title or lead text of a component you compose: beside a glyph or a marker, or over a body.',
     do: [
       'Use the label ramp for a short title and the body ramp for a sentence',
-      'Set `surface=inverse` on a dark or brand-filled band, so the text keeps its contrast',
+      'Set `surface=inverse` on a band filled with `inverse.background.primary`, so the text keeps its contrast',
       'Let the text wrap',
     ],
     dont: [

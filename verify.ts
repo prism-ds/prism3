@@ -4,6 +4,7 @@
  *   npx tsx verify.ts            # every gate, in order, with a PASS/FAIL table
  *   npm run verify               # the same thing
  *   npx tsx verify.ts --list     # the authored list, run nothing
+ *   npx tsx verify.ts --help     # the arguments it takes, run nothing
  *   npx tsx verify.ts <id> ...   # only those gates; an id or flag it doesn't know is refused, and nothing runs (#6154)
  *
  * WHY THIS EXISTS. `CLAUDE.md` §4, `CONTRIBUTING.md` §3 and the PR template each carry the gate
@@ -344,14 +345,29 @@ export const runGateCommand = (
   }, opts.timeoutMs);
 });
 
-/** The flags this file takes. Any other is refused: `--help` used to start the full run (#6154). */
-const FLAGS = ['--list', '--verbose', '--unsharded', '--artifact-floor'];
+/** The flags this file takes, each with its line in `--help`. Any other is refused: `--help` used to start the full run
+ *  (#6154, #6044). */
+const FLAG_HELP: Record<string, string> = {
+  '--list': 'Print every gate id and its command, in run order. Runs nothing.',
+  '--verbose': 'Print the output of the gates that pass too.',
+  '--unsharded': 'Run a sharded gate (the chrome suite) as one run.',
+  '--artifact-floor': 'Print the lowest number of emitted artifacts CI accepts. Runs nothing.',
+  '--help': 'Print this, also as -h. Runs nothing.',
+};
+const FLAGS = Object.keys(FLAG_HELP);
+export const USAGE = [
+  'usage: npx tsx verify.ts [<gate id> ...] [flags]',
+  '',
+  'With no gate id, runs every gate (the same as `npm run verify`). With ids, runs only those.',
+  '',
+  ...Object.entries(FLAG_HELP).map(([f, what]) => `  ${f.padEnd(18)} ${what}`),
+].join('\n');
 
 /** What the arguments ask for (#6154). A gate id is matched WHOLE: a prefix would pass the unknown-id check, select
  *  nothing, and end in "every SELECTED gate passed". The real run and the self-check both call this (`docs/34`, shape 2). */
 export const selectGates = (argv: string[], gates: Gate[]): { only: string[]; selected: Gate[]; refusals: string[] } => {
   const only = argv.filter((a) => !a.startsWith('-'));
-  const badFlags = argv.filter((a) => a.startsWith('-') && !FLAGS.includes(a));
+  const badFlags = argv.filter((a) => a.startsWith('-') && a !== '-h' && !FLAGS.includes(a));
   const unknown = only.filter((o) => !gates.some((g) => g.id === o));
   return {
     only,
@@ -1589,6 +1605,13 @@ export const GATES: Gate[] = [
     cmd: ['bash', '.github/scripts/test-queue-exit.sh'],
   },
   {
+    // #6147 — the test for the lookup a push to main makes before it runs the gates again (`push-relies.sh`): only a green
+    // merge-queue run of the same commit over the same parent stands in. No network, no `after`.
+    id: 'push-relies',
+    ciStep: 'A push relies only on a merge-queue run that passed on the same commit (#6147)',
+    cmd: ['bash', '.github/scripts/test-push-relies.sh'],
+  },
+  {
     // #4634 — the test for the daily production-freshness monitor (`deploy-freshness.mjs`), which is not a merge gate:
     // its decision by literal cases and its git half in a throwaway repo in $TMPDIR. No network, no `after`.
     id: 'deploy-freshness',
@@ -1890,8 +1913,8 @@ if (verdictOf([{ gate: GATES[0], outcome: 'KILLED', output: '', ms: 1 }]).ok) se
   const refused = (...argv: string[]) => selectGates(argv, gs).refusals.join('; ');
   if (!refused('press').includes('unknown gate id(s): press ')) selfFails.push('selectGates accepts an id that is only a prefix of real ones — a run of no gates would follow (#6154)');
   if (!refused('press-lint', 'nope').includes('unknown gate id(s): nope ')) selfFails.push('selectGates accepts an unknown id beside a known one (#6154)');
-  if (!refused('--help').includes('unknown flag(s): --help ')) selfFails.push('selectGates accepts a flag it does not know, so `--help` starts the full run (#6154)');
-  if (refused('press-lint', '--list', '--verbose', '--unsharded', '--artifact-floor')) selfFails.push('selectGates refuses a known id or flag (#6154, false refusal)');
+  if (!refused('--lst').includes('unknown flag(s): --lst ')) selfFails.push('selectGates accepts a flag it does not know, so `--lst` starts the full run (#6154)');
+  if (refused('press-lint', '--list', '--verbose', '--unsharded', '--artifact-floor', '--help', '-h')) selfFails.push('selectGates refuses a known id or flag (#6154, false refusal)');
   if (selectGates(['press-lint'], gs).selected.map((g) => g.id).join() !== 'press-lint') selfFails.push('selectGates does not select exactly the gate it was given (#6154)');
   if (selectGates(['--verbose'], gs).selected.length !== 2) selfFails.push('selectGates does not select every gate when no id is given (#6154)');
 }
@@ -2115,6 +2138,7 @@ if (isMain) {
   // #6154: before anything runs. A mistyped id or flag asked for something this file can't do, so it does nothing.
   const { only, selected, refusals } = selectGates(argv, GATES);
   if (refusals.length) { for (const r of refusals) console.error(r); process.exit(1); }
+  if (argv.includes('--help') || argv.includes('-h')) { console.log(USAGE); process.exit(0); }
   // #3698 R3: the one authored artifact number, for `ci.yml`'s coverage step to read rather than restate. Prints it
   // and exits before anything runs.
   if (argv.includes('--artifact-floor')) { console.log(String(ARTIFACT_FLOOR)); process.exit(0); }
