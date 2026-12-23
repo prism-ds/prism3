@@ -80,7 +80,7 @@ export class DocsHost {
       },
       findAll: (p: (n: Any) => boolean) => { const o: Any[] = []; const walk = (n: Any): void => { for (const k of n._kids) { if (p(k)) o.push(k); walk(k); } }; walk(self); return o; },
       findOne: (p: (n: Any) => boolean) => raw.findAll(p)[0] ?? null,
-      findAllWithCriteria: (c: { types: string[] }) => raw.findAll((n: Any) => c.types.includes(n.type)),
+      findAllWithCriteria: (c: { types: string[]; sharedPluginData?: { namespace: string; keys: string[] } }) => raw.findAll((n: Any) => c.types.includes(n.type) && (!c.sharedPluginData || c.sharedPluginData.keys.some((k) => n._data[`${c.sharedPluginData!.namespace}/${k}`]))),
       setExplicitVariableModeForCollection: (c: Any, mode: string) => {
         if (!c || typeof c !== 'object' || !c.id) throw new Error('in setExplicitVariableModeForCollection: Expected a collection');
         if (!host.cols.find((x) => x.id === c.id)?.modes.some((m) => m.modeId === mode)) throw new Error(`in setExplicitVariableModeForCollection: no mode ${mode}`);

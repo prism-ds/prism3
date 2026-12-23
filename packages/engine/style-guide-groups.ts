@@ -11,7 +11,7 @@
  *   • its TYPE: `color`, `dimension`, `borderWidth`, `opacity`, a font kind, `typography`, `shadow`, `gradient`;
  *   • for a semantic dimension, whether EVERY row is a radius (a corner, by scope or name).
  * So another brand's `accent` ramp lands in Palettes because it is a primitive color family, and an icon
- * family lands in Semantic colors when its variables are colors and in Space & size when they are sizes.
+ * family lands in Color when its variables are colors and in Space & size when they are sizes.
  *
  * A TYPE WITH NO GROUP STANDS ALONE (Q378 Q6 A): any later type is drawn ungrouped until this table gives it a group.
  *
@@ -26,8 +26,11 @@
  *
  * INVERSE HAS ITS OWN GROUP (owner decision, 2026-10-19, superseding the second row of #2801 and #2818): each inverse
  * family is its own guide (the owner's change on #2801, 2026-10-16), and the inverse guides sit in a group of their
- * own, Inverse colors, drawn directly below Semantic colors with each inverse guide under its default counterpart's
- * column (`under`). One frame holding both rows was too much in one place.
+ * own, Inverse color.
+ *
+ * COLOR, INTERACTIVE COLOR AND INVERSE COLOR ARE SHEETS (#4488, owner decision 2026-12-22): the semantic color roles are
+ * drawn on 2200px sheets, side by side, in place of the tables of Semantic colors and Inverse colors. `Earlier docs` holds the tables of the look
+ * before that a designer changed by hand, and is always last (Q4488.6 A).
  *
  * PURE — no `node:*`, no I/O, no imports.
  */
@@ -40,9 +43,6 @@ export interface StyleGuideGroup {
   tier: StyleGuideTier;
   /** The group's title as drawn (decision 2: a title, no description). */
   title: string;
-  /** The group this one is drawn directly below, each of its guides in the column of its default counterpart there.
-   *  Set on Inverse colors only, under Semantic colors. */
-  under?: string;
 }
 
 /** In the order the groups stack down each page (Q378 Q2 A). */
@@ -50,8 +50,9 @@ export const STYLE_GUIDE_GROUPS: readonly StyleGuideGroup[] = [
   { id: 'palettes', tier: 'primitive', title: 'Palettes' },
   { id: 'dimensions', tier: 'primitive', title: 'Dimensions' },
   { id: 'primitive-fonts', tier: 'primitive', title: 'Fonts' },
-  { id: 'semantic-colors', tier: 'semantic', title: 'Semantic colors' },
-  { id: 'inverse-colors', tier: 'semantic', title: 'Inverse colors', under: 'semantic-colors' },
+  { id: 'semantic-colors', tier: 'semantic', title: 'Color' },
+  { id: 'interactive-colors', tier: 'semantic', title: 'Interactive color' },
+  { id: 'inverse-colors', tier: 'semantic', title: 'Inverse color' },
   { id: 'space-size', tier: 'semantic', title: 'Space & size' },
   { id: 'borders', tier: 'semantic', title: 'Borders' },
   { id: 'semantic-fonts', tier: 'semantic', title: 'Fonts' },
@@ -59,6 +60,7 @@ export const STYLE_GUIDE_GROUPS: readonly StyleGuideGroup[] = [
   { id: 'gradient-styles', tier: 'semantic', title: 'Gradient styles' },
   { id: 'grids', tier: 'layout', title: 'Grids' },
   { id: 'containers', tier: 'layout', title: 'Containers' },
+  { id: 'earlier', tier: 'semantic', title: 'Earlier docs' },
 ];
 
 /** The font-variable kinds, each its own guide, all in the tier's Fonts group. */
@@ -72,13 +74,16 @@ export interface StyleGuideGuideFacts {
   allRadius?: boolean;
   /** The guide's path has an `inverse` segment. Read for a semantic `color` guide only. */
   inverse?: boolean;
+  /** The guide is the `interactive` family. Read for a semantic `color` guide only. */
+  interactive?: boolean;
   /** Every row is a `container/*` width (#3171). Read for a `dimension` guide only. */
   container?: boolean;
 }
 
 /**
  * The group a guide is drawn in on a fresh file, by type and tier, or null for a type with no group.
- *   • color: Palettes (primitive) · Semantic colors (semantic) · Inverse colors (semantic, an inverse family);
+ *   • color: Palettes (primitive) · Color (semantic) · Interactive color (semantic, the interactive family) · Inverse
+ *     color (semantic, an inverse family);
  *   • dimension, border width, opacity: Dimensions (primitive); semantic: Borders for a border width or a guide
  *     of radii, Space & size for the rest (space, size, icon size, control, opacity);
  *   • a font kind: the tier's Fonts; text styles: Fonts (semantic);
@@ -90,7 +95,7 @@ export const styleGuideGroupOf = (g: StyleGuideGuideFacts): string | null => {
   const primitive = g.tier === 'primitive';
   if (g.type === 'grid') return 'grids';
   if (g.type === 'dimension' && g.container) return 'containers';
-  if (g.type === 'color') return primitive ? 'palettes' : g.inverse ? 'inverse-colors' : 'semantic-colors';
+  if (g.type === 'color') return primitive ? 'palettes' : g.inverse ? 'inverse-colors' : g.interactive ? 'interactive-colors' : 'semantic-colors';
   if (g.type === 'dimension' || g.type === 'borderWidth' || g.type === 'opacity') {
     if (primitive) return 'dimensions';
     return g.type === 'borderWidth' || (g.type === 'dimension' && g.allRadius) ? 'borders' : 'space-size';
