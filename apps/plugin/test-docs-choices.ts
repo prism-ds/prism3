@@ -190,6 +190,15 @@ const groups = async (): Promise<any> => (await agent('update-file')).data?.upda
 const update = async (defs: string[]): Promise<any> => { const c = await send({ type: 'update-check-request', defs }, ['update-check']); return send({ type: 'update-sets', defs, previewHash: c?.previewHash, handEdits: 'keep' }, ['component-update-result']); };
 /** Update file's Specs step, as the panel posts it. */
 const drawDue = async (): Promise<any> => send({ type: 'draw-specs', due: true }, ['component-update-result']);
+/** #4882: what each Docs output is in the file; `edits` waits for the second answer, with the hand edits read. */
+const state = async (edits = false): Promise<any> => {
+  const seq = ++stateSeq, t0 = Date.now(), done = (m: any): boolean => m?.type === 'docs-state' && m.seq === seq && (!edits || !m.state || !!m.state.guides.edited);
+  posted.length = 0;
+  (shim.ui as { onmessage: (m: unknown) => void }).onmessage({ type: 'docs-state-request', seq, ...(edits ? { edits: true } : {}) });
+  while (!posted.some(done) && Date.now() - t0 < 60_000) await new Promise((res) => realTimeout(res, 2));
+  return posted.find(done) ?? null;
+};
+let stateSeq = 0;
 const eq = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 /** Hand-edit a drawn panel: a designer's own note, written into it. */
 const editWords = (panel: Node, words: string): void => {
@@ -602,6 +611,12 @@ const stood = { x: specs().badge?.x, y: specs().badge?.y };
   /** Update file as the panel lists it and opens it. */
   const listed = async (): Promise<{ f: any; steps: string[]; rows: any }> => {
     const f = { ...await fileRead(), error: null }, c = await cat(), rec = readSaved(record()?.styleGuide), run = [...guidesRunOf(c, rec)];
+    // #4882: Docs' own state, asked at every moment this section reads the rows, owes exactly what they list. (mutations: a row's
+    // owed read from another rule → `… state owes what is listed`)
+    const s = (await state()).state, owes = (o: any): string[] => [...o.toDraw, ...o.stale.map((x: any) => x.id)].sort();
+    const panelDue = Object.keys(f.due ?? {}).filter((id) => f.due[id].reason === 'panel');
+    ok(eq([owes(s.guides), owes(s.usage), owes(s.specs), owes(s.cover)], [run.map((i) => c.tables[i].key).sort(), [...(f.unpaneled ?? []), ...panelDue].sort(), [...(f.specs ?? [])].sort(), f.cover ? ['cover'] : []]),
+      `state owes what is listed (${JSON.stringify([s.guides, s.usage, s.specs, s.cover].map(owes))})`);
     const specRun = specRunOf(f, f.specs ? { choice: 'all', list: [] } : null, [], []);
     const t = listedTicks(defaultTicks(catalog, f, [], null, run.length), run.length), panels = panelSetsOf(catalog, f, []);
     // Theme and any set due are not this test's subject: only what Docs lists.
@@ -987,6 +1002,69 @@ for (const def of ['popover', 'menu', 'page-nav']) {
     await send({ type: 'panels-clean', confirm: true }, ['panels-clean-result']);
     ok(stay(), `${at}: Clean up leaves both copies (${state()})`);
   }
+}
+
+/* -- 10. what each output is in the file, as Docs' rows read it (#4882) -- */
+{
+  // Section 8 asks for it at every step and holds it to Update file's rows; here each answer is typed. (mutations: `docsState`
+  // answering while a write runs → `state: during a run`; `docsFailed.note` dropped from a draw → `state: a spec`/`a usage panel
+  // that could not be drawn`; the kept frames left out of the read → `state: set aside`)
+  freshFile();
+  await send({ type: 'file-setup' }, ['file-setup-result']);
+  persistInput(root as never, brand);
+  for (const id of ['focus-ring', 'tag', 'list-item', 'badge', 'divider']) await build(id);
+  const NONE = { drawn: [], toDraw: [], stale: [], choice: 'none' }, was = JSON.stringify([...sharedData]), layers = onPages().length;
+  const s0 = await state(true);
+  ok(eq(s0?.state?.usage, { ...NONE, edited: [] }) && eq(s0.state.specs, { ...NONE, edited: [] }) && eq(s0.state.cover, { ...NONE, edited: [] }) && eq(s0.state.guides, { ...NONE, edited: [] }), `state: a new file: nothing drawn, nothing due (${JSON.stringify(s0?.state)})`);
+  ok(JSON.stringify([...sharedData]) === was && onPages().length === layers, 'state: reading it writes nothing');
+  await agent('docs-select', { output: 'usage-panels', choice: 'all' });
+  await agent('docs-select', { output: 'specs', add: ['badge', 'tag'] });
+  const s1 = (await state()).state;
+  ok(eq(s1.usage.toDraw.sort(), ['badge', 'divider', 'focus-ring', 'tag']) && eq(s1.specs.toDraw.sort(), ['badge', 'tag']) && s1.usage.edited === undefined, `state: chosen: each is to draw, and hand edits are said only when asked (${JSON.stringify([s1.usage, s1.specs])})`);
+  await update(['badge', 'divider', 'focus-ring', 'tag']);
+  await drawDue();
+  const s2 = (await state()).state;
+  ok(eq([...s2.usage.drawn].sort(), ['badge', 'divider', 'focus-ring', 'tag']) && !s2.usage.toDraw.length && !s2.usage.stale.length && eq([...s2.specs.drawn].sort(), ['badge', 'tag']) && !s2.specs.stale.length, `state: drawn: all up to date (${JSON.stringify([s2.usage, s2.specs])})`);
+  // Why: a spec from an older format, one whose component changed, and a usage panel of an earlier drawing.
+  const now = String((specs().tag as any).getSharedPluginData('prism3', 'specPanelPlan')), key = 'prism3:prism3:asBuilt';
+  (specs().badge as any).setSharedPluginData('prism3', 'specPanelPlan', `1:${now.split(':')[1]}`);
+  (specs().tag as any).setSharedPluginData('prism3', 'specPanelPlan', `${now.split(':')[0]}:0`);
+  const l = JSON.parse(sharedData.get(key)!); l.sets.divider.panel = 1; l.sets.tag.text = 'other'; delete l.sets['focus-ring']; sharedData.set(key, JSON.stringify(l));
+  await fileRead();
+  const s3 = (await state()).state;
+  ok(eq([...s3.specs.stale].sort((a: any, b: any) => (a.id < b.id ? -1 : 1)), [{ id: 'badge', why: ['look'] }, { id: 'tag', why: ['component'] }]), `state: why: a spec drawn another way, and one whose component changed (${JSON.stringify(s3.specs.stale)})`);
+  ok(eq([...s3.usage.stale].sort((a: any, b: any) => (a.id < b.id ? -1 : 1)), [{ id: 'divider', why: ['look'] }, { id: 'tag', why: ['words'] }]) && eq(s3.usage.unknown, ['focus-ring']) && eq(s3.usage.drawn, ['badge']), `state: why: a usage panel drawn another way, and one whose words changed (${JSON.stringify(s3.usage)})`);
+  // Hand edits: what somebody wrote in, by name, then set aside by the next draw.
+  const mine = specs().badge, panel = usagePanels().divider;
+  editWords(mine, 'Mine'); editWords(panel, 'Mine too');
+  const s4 = (await state(true)).state;
+  ok(eq(s4.specs.edited, [{ node: String(mine.id), name: String(mine.name), id: 'badge' }]) && eq(s4.usage.edited, [{ node: String(panel.id), name: String(panel.name), id: 'divider' }]), `state: edited: the two somebody wrote in (${JSON.stringify([s4.specs.edited, s4.usage.edited])})`);
+  await drawDue();
+  await update(['divider']);
+  const s5 = (await state(true)).state;
+  ok(eq(s5.specs.edited, [{ node: String(mine.id), name: String(mine.name), id: 'badge', aside: true }]) && String(mine.name).endsWith(' (edited)') && eq(s5.usage.edited.map((x: any) => [x.node, x.aside]), [[String(panel.id), true]]) && !s5.specs.stale.length,
+    `state: set aside: kept beside the new drawing, and still said (${JSON.stringify([s5.specs.edited, s5.usage.edited])})`);
+  // A draw that failed says why until it lands.
+  const set = onPages().find((n) => n.type === 'COMPONENT_SET' && n.name === 'tag')! as any, at = { spec: { x: specs().tag.x, y: specs().tag.y }, usage: { x: usagePanels().tag.x, y: usagePanels().tag.y } };
+  (specs().tag as any).remove(); (usagePanels().tag as any).remove();
+  const wall = (p: any): any => { const n = shim.createFrame() as any; n.name = 'Notes'; n.resize(200, 80); set.parent.appendChild(n); n.x = p.x; n.y = p.y; return n; };
+  const walls = [wall(at.usage)];
+  await update(['tag']);
+  await drawDue();
+  walls.push(wall(at.spec));
+  const s6 = (await state()).state;
+  ok(s6.usage.failed?.length === 1 && s6.usage.failed[0].id === 'tag' && /^"Notes" sits/.test(s6.usage.failed[0].reason) && s6.usage.toDraw.includes('tag'), `state: a usage panel that could not be drawn says why (${JSON.stringify(s6.usage.failed)})`);
+  if (!specs().tag) ok(s6.specs.failed?.[0]?.id === 'tag' && /^"Notes" sits/.test(s6.specs.failed[0].reason), `state: a spec that could not be drawn says why (${JSON.stringify(s6.specs.failed)})`);
+  else ok(false, 'fixture: the spec was drawn over the wall');
+  for (const w of walls) w.remove();
+  await update(['tag']);
+  await drawDue();
+  const s7 = (await state()).state;
+  ok(!s7.usage.failed && !s7.specs.failed && s7.usage.drawn.includes('tag') && s7.specs.drawn.includes('tag'), `state: drawn since, the reasons are gone (${JSON.stringify([s7.usage, s7.specs])})`);
+  // While a write holds the file it reads nothing, so the panel keeps the last answer.
+  (shim.ui as { onmessage: (m: unknown) => void }).onmessage({ type: 'build-components', def: 'spinner' });
+  const during = await state();
+  ok(during?.busy === true && during.state === null, `state: during a run: it says the file is held, and reads nothing (${JSON.stringify(during)})`);
 }
 
 console.log(failed ? `\n\u274c ${failed} FAILED \u2014 ${executed} assertions executed` : `\n\u2705 ALL PASS \u2014 ${executed} assertions executed`);

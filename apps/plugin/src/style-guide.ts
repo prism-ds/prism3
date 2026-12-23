@@ -2510,12 +2510,12 @@ export const editedTables = async (pages: readonly SgPage[], tick: () => Promise
   // The marked frames alone, by the host's indexed search: a component page's own frames are never read.
   const marked = (p: SgPage): readonly SgNode[] => (p.findAllWithCriteria?.({ types: ['FRAME'], sharedPluginData: { namespace: 'prism3', keys: [TABLE_KEY, EARLIER_KEY] } }) ?? framesIn(p)) as readonly SgNode[];
   for (const p of pages) for (const f of marked(p)) {
+    await tick();
     const aside = readRecord(f, EARLIER_KEY), key = aside || readRecord(f, TABLE_KEY);
     if (!key) continue;
     const names = readRecord(f, NAME_PRINT_KEY);
     if (aside || (markedOwn(f, MARK_KEY) && ((names && names !== await nameColumnPrint(f)) || hasOwnNames(f) || await touchedOf(f, p) === 'edited')))
       out.push({ node: String(f.id), name: String(f.name), id: key, ...(aside ? { aside: true as const } : {}) });
-    await tick();
   }
   return out;
 };
