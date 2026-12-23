@@ -1745,7 +1745,7 @@ const PROBE = (opt) => {
       oneDirection: (L(layers.levers) - L(layers.page)) * (L(layers.bar) - L(layers.levers)) > 0,
       paneMatchesRow: JSON.stringify(layers.leversPane) === JSON.stringify(layers.levers),
       // Q5484.3 A: a Theme preview's body is the levers panel's gray; Motion's, and Components', is still the head's page.
-      bodyOnGround: JSON.stringify(layers.body) === JSON.stringify(!place || place === 'motion' || place === 'components' ? layers.page : layers.leversPane),
+      bodyOnGround: JSON.stringify(layers.body) === JSON.stringify(place === 'motion' || place === 'components' ? layers.page : layers.leversPane),
     },
     overflowX: document.documentElement.scrollWidth - window.innerWidth,
   };
@@ -1886,7 +1886,8 @@ const FOCUS_RING_READ = ([all, skipIn, pinned]) => {
   if (hc && hc.a >= 0.999 && parseFloat(halo[2]) > offset + width) g = { ...hc, a: 1 };
   const box = el.getBoundingClientRect();
   return { hook: el.getAttribute('data-p3') ?? `${el.tagName.toLowerCase()}.${el.className}`, inFrame: !!el.closest('[data-p3="frame"]'),
-    pinnedLight: !!el.closest(pinned.join(', ')), width, hex, kind, offset, box: { x: box.x, y: box.y, w: box.width, h: box.height }, r: c ? Math.floor(ratio(over(c, g), g) * 100) / 100 : 0 };
+    // Q5484.3 A: in a Theme preview only the cards are pinned light; Brand's ground menu and Contrast's views stand on the pane.
+    pinnedLight: !!el.closest(pinned.join(', ')) && !(el.closest('.p3-groups') && !el.closest('.sg-ground')), width, hex, kind, offset, box: { x: box.x, y: box.y, w: box.width, h: box.height }, r: c ? Math.floor(ratio(over(c, g), g) * 100) / 100 : 0 };
 };
 
 /** Tab through the chrome from the top of the page, reading the ring each control draws: its width, its color as
