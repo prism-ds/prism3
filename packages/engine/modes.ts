@@ -1590,7 +1590,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // the top layer, never inside an inverse band.
   putSurf('foreground.raised', raisedAs === 'page' ? cfg.bg.primary : raisedAs === 'white' ? cand(`${ns}.white`, WHITE) : cfg.raised ?? cfg.fg.primary,
     cfg.raised ? 'Raised surface — the panel a dialog, menu or popover draws. In high contrast dark it is a gray lighter than the black page and cards, so it has an edge'
-      : 'Raised surface — the panel of a dialog, sheet, popover or menu. White unless the brand sets it to the card surface (foreground.primary) or to the page; in dark modes it is always the card surface');
+      : 'Raised surface — the panel of a dialog, sheet, popover or menu. White unless the brand sets it to the card surface (foreground.primary) or to the page; in dark it is always the card surface');
   putSurf('inverse.foreground.primary', cfg.fgInverse.primary, 'Inverse / bold surface — the opposite-polarity fill (dark on a light page, light on a dark page)');
   putSurf('inverse.foreground.secondary', cfg.fgInverse.secondary, 'Inverse surface, second tier');
   // THE BOLD NEUTRAL FILL (#1745). Badge paints its bold neutral member with this surface under
@@ -1807,8 +1807,11 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     // with neutral, whose candidates carried none). Refused by name rather than hung.
     if (walkable && !Number.isFinite(restNum)) throw new Error(`modes: interactive.${name}.text walks from a rest candidate with no step number (${restCand.path})`);
     const byState: Record<string, Cand> = {};
+    // Hover and pressed hold high contrast dark's panel, as rest does (#5792): a bright ink rests at the ramp's light end, so
+    // its states walk back toward the ground, and over the black page alone they stop short of the panel's limit.
+    const on = panel[0] ?? ground;
     // Only the primary ink is placed on a status background (`INK_SURFACES`).
-    const floorGuard = guardFrom(contrast(restCand.rgb, ground), ground, cfg.secondaryMin);
+    const floorGuard = guardFrom(contrast(restCand.rgb, on), on, cfg.secondaryMin);
     const inkGuard = name === 'primary' ? withQuiet(floorGuard) : floorGuard;
     for (const st of ['default', 'hover', 'pressed'] as const) {
       const stKey = st === 'default' ? 'rest' : st;

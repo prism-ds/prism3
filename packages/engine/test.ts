@@ -57180,6 +57180,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
 //       `foreground.raised` → named.
 //   (b) Every text, icon, edge and rail color drawn on the page clears its own bar on that panel too, and so does every fill.
 //       MUTATION: `panel` to [] → field, brand and destructive roles are named; the floor left at the page's → the inks are.
+//       `iText`'s guard back on `ground` → `yellow interactive.primary.text.pressed 6.34 (bar 7)`.
 //   (c) Every dark shadow, the inset's too, is black at 2.5 times light's alpha, in dark, high contrast dark and an added
 //       brand's dark, read off the emitted tree. A dark mode's own tint keeps its color. MUTATIONS: the strength to 2; the
 //       dark color back to `colorRgb`; `ownTint` always false.
@@ -57189,7 +57190,14 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const brands = [...corpus(), { id: 'prism3', theme: exampleTheme('#5792 prism3', () => brandTheme(p3In)) }].filter((b) => b.theme) as Array<{ id: string; theme: Theme }>;
   const wrong: string[] = [], short: string[] = [];
   let pairs = 0;
-  for (const { id, theme } of brands) {
+  // Bright, dark and tinted primaries, and a page the brand set: no example brand's primary is bright, and a bright ink rests
+  // at the ramp's light end, so its hover and pressed walk back toward the panel (#5944's review).
+  const made = (id: string, primary: object, extra: object = {}) => ({ id, theme: brandTheme({ id: `p5792${id}`, primary, neutral: { hue: 250, chroma: 0.01 }, ...extra } as unknown as BrandInput) });
+  const harborIn = readExampleBrand('./examples/harbor.design.md');
+  const hard = [made('yellow', { l: 0.87, c: 0.17, h: 95 }), made('lime', { l: 0.87, c: 0.19, h: 130 }), made('cyan', { l: 0.87, c: 0.12, h: 205 }), made('pink', { l: 0.87, c: 0.08, h: 350 }),
+    made('deep-blue', { l: 0.32, c: 0.18, h: 264 }), made('near-gray', { l: 0.45, c: 0.01, h: 270 }), made('tinted-gray', { l: 0.87, c: 0.17, h: 95 }, { neutral: { hue: 95, chroma: 0.03 } }),
+    { id: 'harbor-800-page', theme: exampleTheme('#5792 harbor on an 800 page', () => brandTheme({ ...harborIn, surfaces: { ...harborIn.surfaces, dark: { base: 800 } } } as BrandInput)) }].filter((b) => b.theme) as typeof brands;
+  for (const { id, theme } of [...brands, ...hard]) {
     const R = resolveAllModes(theme).find((m) => m.mode === 'hc-dark')!.roles, at = (k: string) => R[k].path.split('.').slice(-1)[0];
     const short0 = id.split(' ')[0];
     for (const [k, want] of [['background.primary', 'black'], ['background.secondary', 'black'], ['foreground.primary', 'black'], ['foreground.secondary', 'black'], ['foreground.raised', '850'], ['disabled.fill', '700'], ['foreground.danger-subtle', '850'], ['foreground.success-subtle', '850']])
@@ -57203,7 +57211,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
       [/^foreground\.(brand|success|warning|danger|info)$/, 7], [/^interactive\.(primary|destructive)\.fill\.rest$/, 7], [/^disabled\.(text|icon|border)$/, 4.5]];
     for (const [k, r] of Object.entries(R)) for (const [re, bar] of BARS) if (re.test(k)) { pairs++; const x = contrast(hexToRgb(r.hex), panel); if (x < bar) short.push(`${short0} ${k} ${x.toFixed(2)} (bar ${bar})`); }
   }
-  ok(brands.length >= 12 && wrong.length === 0, `#5792 raised in high contrast dark (a): the panel is neutral 850 over a black page and card, with its gray fills 800 and 700 and its quiet tints 850, in ${brands.length} brands (off: ${wrong.slice(0, 5).join('; ') || 'none'})`);
+  ok(brands.length >= 12 && hard.length === 8 && wrong.length === 0, `#5792 raised in high contrast dark (a): the panel is neutral 850 over a black page and card, with its gray fills 800 and 700 and its quiet tints 850, in ${brands.length + hard.length} brands (off: ${wrong.slice(0, 5).join('; ') || 'none'})`);
   ok(pairs >= 600 && short.length === 0, `#5792 raised in high contrast dark (b): every color drawn on the page clears its limit on the panel too, across ${pairs} (under: ${short.slice(0, 6).join('; ') || 'none'})`);
 
   const rgba = (v: string): { rgb: string; a: number } => {
