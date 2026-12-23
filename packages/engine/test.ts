@@ -100,6 +100,8 @@ import { fmtRatio as stepPickerRatio } from '../../apps/studio/src/ui/step-picke
 // is a HOST that imports no executor (`file-shim.ts`'s header), so this brings no plugin code under test here.
 import { FileShim } from '../../apps/plugin/file-shim';
 import { readStamps, auditStamps, onlyFilledStamps } from './rename-stamp-audit';
+import { readReaderSummary } from './reader-summary-audit';
+import { readerSummary } from './release-notes';
 import { fillStamps, STAMP_FILES } from '../../fold-stamps';
 import type { AnatomyPlan, ButtonLayout } from './anatomy-figma';
 import { planToPluginJs, planSetToPluginJs, planSetChunks, settleChunks, stripPayloadComments, SET_CHUNK_BYTES } from './anatomy-paste';
@@ -45304,6 +45306,40 @@ arm: {
   }
 }
 
+// ---- #2875 READER SUMMARIES: the optional lines a change note writes for people using the library --------
+//
+// The generator's parse (`release-notes.ts`) and the gates' (`reader-summary-audit.ts`) are two, on purpose, so each is
+// held to literals here. That a line reaches the release, and a dropped one fails by name, is replayed over a real fold
+// below (`#2875 release notes`).
+{
+  const NOTE = 'Why it changed.\n\nReader summary:\n- `button`, `button-neutral`: Icons are 16, 18 and 20px.\n- `tag`: The label is bolder.';
+  const audit = readReaderSummary(NOTE);
+  ok(JSON.stringify(audit) === JSON.stringify({ lines: [{ ids: ['button', 'button-neutral'], text: 'Icons are 16, 18 and 20px.' }, { ids: ['tag'], text: 'The label is bolder.' }], problems: [] }),
+    `#2875 reader summary: the gates read each line's sets and its sentence (${JSON.stringify(audit)})`);
+  const made = [...readerSummary({ slug: 's', level: 'minor', prose: NOTE })];
+  ok(JSON.stringify(made) === JSON.stringify([['button', 'Icons are 16, 18 and 20px.'], ['button-neutral', 'Icons are 16, 18 and 20px.'], ['tag', 'The label is bolder.']]),
+    `#2875 reader summary: the generator reads one sentence for every set a line names (${JSON.stringify(made)})`);
+  ok(readReaderSummary('Only the reason.').problems.length === 0 && readerSummary({ slug: 's', level: 'minor', prose: 'Only the reason.' }).size === 0,
+    '#2875 reader summary: a note without the block is fine, and gives no lines');
+  const bad: [string, string, string][] = [
+    ['another spelling of the marker', 'x\n\n## Reader Summaries\n- `tag`: Bolder.', 'is not the marker'],
+    ['an empty block', 'x\n\nReader summary:', 'has no lines under it'],
+    ['a wrapped line', 'x\n\nReader summary:\n- `tag`: The label is\n  bolder.', 'is not a reader line'],
+    ['a set without backticks', 'x\n\nReader summary:\n- tag: Bolder.', 'is not a reader line'],
+    ['no period', 'x\n\nReader summary:\n- `tag`: Bolder', 'is not a sentence'],
+    ['a set named twice', 'x\n\nReader summary:\n- `tag`: Bolder.\n- `tag`: Taller.', 'has two reader lines'],
+    ['the words it replaces', 'x\n\nReader summary:\n- `tag`: Builds differently.', 'which is what it replaces'],
+    ['a line too long', `x\n\nReader summary:\n- \`tag\`: ${'A'.repeat(160)}.`, '160 is the most'],
+  ];
+  for (const [what, prose, says] of bad) {
+    const { problems } = readReaderSummary(prose);
+    ok(problems.some((p) => p.includes(says)), `#2875 reader summary: ${what} is refused by name (${problems.join('; ') || 'accepted'})`);
+  }
+  let threw = '';
+  try { readerSummary({ slug: 'a-note', level: 'minor', prose: 'x\n\nReader summary:\n- tag: Bolder.' }); } catch (e) { threw = (e as Error).message; }
+  ok(threw.startsWith('a-note: '), `#2875 reader summary: the fold refuses a line it cannot read, naming the note, rather than dropping it (${threw || 'accepted'})`);
+}
+
 // ---- #1816 RENAME STAMPS: the fold fills a rename rule's `since`, and the gate checks it did ----------
 //
 // Two subjects, one block. `fillStamps` (`fold-stamps.ts`) is what `fold.ts` runs over the three stamp
@@ -45808,6 +45844,15 @@ arm: {
       git(['add', '-A']); git(['commit', '-q', '--amend', '--no-edit']);
     }
 
+    // #2875: two sets' digests move, and one note says what a reader sees. Only the records matter to the release notes.
+    const READER = 'The #2875 replay moved this set.';
+    {
+      const p = 'packages/engine/schema/component-surface.json';
+      const surface = JSON.parse(readFileSync(join(clone, p), 'utf8')) as { defs: Record<string, { sha256: string }> };
+      for (const id of ['badge', 'divider']) surface.defs[id].sha256 = '0'.repeat(64);
+      put(p, `${JSON.stringify(surface, null, 2)}\n`);
+      put('packages/engine/changes/replay-main-reader.md', `---\nengine: minor\n---\nThe #2875 replay's note.\n\nReader summary:\n- \`badge\`, \`divider\`: ${READER}\n`);
+    }
     note('replay-main-minor', 'minor'); fragment('replay-main-minor'); const m0 = commit('m0: a pending minor note');
     git(['checkout', '-q', '-b', 'poc', m0]); fragment('replay-poc-own'); const p0 = commit('p0: the branch\'s own entry');
     git(['update-ref', 'refs/remotes/origin/poc', p0]);
@@ -45842,6 +45887,13 @@ arm: {
     ok(ord.status === 1 && ord.out.includes('NOTE SHAPE — packages/engine/changes/replay-ordinary-patch.md declares `engine: patch`, and 1 committed artifact(s) moved (#1807).')
         && ord.out.includes('(origin/poc, via GITHUB_BASE_REF, merge base)'),
       `#3833 emission-version: an ordinary PR into the branch (no main merged) keeps its merge base and still fails NOTE SHAPE by name (exit ${ord.status}: ${said(ord, /NOTE SHAPE|base /)})`);
+
+    // #2875: a reader line naming a set that doesn't exist fails the PR that adds it, by name.
+    git(['checkout', '-q', '-b', 'reader-unknown', p0]);
+    put('packages/engine/changes/replay-reader-unknown.md', '---\nengine: patch\n---\nA note.\n\nReader summary:\n- `no-such-set`: Something changed.\n'); commit('a reader line for no set');
+    const unk = tsx('packages/engine/lint-emission-version.ts', PR);
+    ok(unk.status === 1 && unk.out.includes('replay-reader-unknown.md: reader summary: `no-such-set` is not a component set'),
+      `#2875 emission-version: an added note's reader line for a set that doesn't exist fails NOTE SHAPE by name (exit ${unk.status}: ${said(unk, /reader summary|clean/)})`);
 
     // #3863 — RELEASE NOTES ON AN INTEGRATION BRANCH REFRESHED BY A SQUASH. #3833 landed on `poc/arm-1` as a squash,
     // a96bdd6a: one parent, and it sets `ENGINE_VERSION` to the version `main` folded. lint-release-notes reads a
@@ -45886,7 +45938,25 @@ arm: {
         rel.notes = rel.notes.filter((n) => n.slug !== 'replay-main-minor');
         writeFileSync(p, `${JSON.stringify(rel, null, 2)}\n`);
       };
-      git(['checkout', '-q', '-b', 'main-drop', m2]); dropNote(); commit('main: the release drops a folded note');
+      // #2875 over the same fold: the line is each set's item, in the release, on its page and in the index; and a release
+      // that says "builds differently" in its place fails by name (on `main-drop`, beside the dropped note).
+      {
+        const rel = JSON.parse(git(['show', `${m1}:docs/public/releases/${v}.json`])) as { items: { kind: string; component?: string; text: string }[] };
+        const of = (id: string) => rel.items.filter((i) => i.component === id && (i.kind === 'set-summary' || i.kind === 'set-rebuilt'));
+        ok(['badge', 'divider'].every((id) => of(id).length === 1 && of(id)[0].kind === 'set-summary' && of(id)[0].text.startsWith(`\`${id}\`: `) && of(id)[0].text.includes(READER)),
+          `#2875 release notes: a folded reader line is its sets' item, in place of "builds differently" (${JSON.stringify([...of('badge'), ...of('divider')])})`);
+        const page = git(['show', `${m1}:docs/public/releases/${v}.md`]).split('\n## In detail')[0];
+        ok(page.split('\n').some((l) => l.startsWith('- `badge`') && l.includes(READER)), '#2875 release notes: the page lists the line outside "In detail"');
+        const ix = JSON.parse(git(['show', `${m1}:docs/public/releases/index.json`])) as { releases: { version: string; items: { component?: string; text: string }[] }[] };
+        ok(!!ix.releases.find((r) => r.version === v)?.items.some((i) => i.component === 'divider' && i.text.includes(READER)), '#2875 release notes: the index the plugin bundles carries it');
+      }
+      const dropSummary = () => {
+        const p = join(clone, `docs/public/releases/${v}.json`);
+        const rel = JSON.parse(readFileSync(p, 'utf8')) as { items: { kind: string; component?: string; text: string }[] };
+        for (const i of rel.items) if (i.component === 'badge' && i.kind === 'set-summary') { i.kind = 'set-rebuilt'; i.text = '`badge` builds differently.'; }
+        writeFileSync(p, `${JSON.stringify(rel, null, 2)}\n`);
+      };
+      git(['checkout', '-q', '-b', 'main-drop', m2]); dropNote(); dropSummary(); commit('main: the release drops a folded note');
       git(['checkout', '-q', '-b', 'poc2-drop', rm]); dropNote(); commit('poc2: the release drops a folded note');
       const worktree = (branch: string): string => { const d = join(work, `wt-${branch}`); git(['worktree', 'add', '-q', d, branch]); return d; };
       const [later, onMain, onPoc] = await Promise.all([
@@ -45898,6 +45968,8 @@ arm: {
         `#3863 release-notes: an ordinary PR into the branch after the refresh, which brings no new main, still reads the fold from main, not the squash on the branch's chain (exit ${later.status}: ${said(later, /folds read|\.\.|NOTES|❌/)})`);
       ok(onMain.status === 1 && onMain.out.includes(DROPPED) && onMain.out.includes('folds read from HEAD\'s own history'),
         `#3863 release-notes: on a PR into main the walk is HEAD's, and a release missing a note its fold folded fails NOTES by name (exit ${onMain.status}: ${said(onMain, /NOTES|folds read/)})`);
+      ok(new RegExp(`READER SUMMARY — ${v.replace(/\./g, '\\.')}: [^\\n]*replay-main-reader[^\\n]*tells readers "\`badge\`: [^\\n]*, and the release drops it`).test(onMain.out),
+        `#2875 release-notes: a release that drops a folded note's reader line fails READER SUMMARY, naming the note and the set (${said(onMain, /READER/)})`);
       ok(onPoc.status === 1 && onPoc.out.includes(DROPPED),
         `#3863 release-notes: on a PR into the integration branch, a release missing a note main's fold folded still fails NOTES by name (exit ${onPoc.status}: ${said(onPoc, /NOTES|folds read/)})`);
     }

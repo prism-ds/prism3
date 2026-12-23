@@ -10,6 +10,8 @@
  *   cap/…        more changes than `ABOUT_LINES` end on a count of the rest.
  *   last/…       "Last changed in" from the release notes only (Q479.3 A): the newest release naming the set, no newer
  *                than the engine; "Unchanged since" the oldest notes for a set none name.
+ *   summary/…    a set whose change note wrote a reader summary (#2875) shows that sentence in the frame, the usage panel
+ *                and the publish description; one without still says "builds differently".
  *   publish/…    the wireframe's publish description, word for word, for an Update from 0.236.0 changing icon and
  *                badge; a longer range lists each release it crossed; consumer breaks are counted.
  *   draw/…       the frame goes beside the thumbnail frame (Q479.1 A), records the engine, the contract, the date and
@@ -109,6 +111,24 @@ section('last — "Last changed in", from the release notes only');
   // Code items are not the set's Figma change: Select's 0.235.0 code prop sits beside its Figma axis, and only the axis counts.
   const sel = lastChangedIn('select', '0.235.0');
   ok(sel.kind === 'changed' && eq(sel.items, ['Has a new property, size, with the values large, medium and small.']), `last/Figma items only (${JSON.stringify(sel)})`);
+}
+
+{
+  // #2875: a reader summary takes the place of "builds differently" everywhere the plugin says what changed.
+  const said = 'Icons are 16, 18 and 20px at small, medium and large.';
+  const item = (kind: string, component: string, text: string) => ({ class: 'fix', area: 'figma', kind, component, text });
+  const ix: ReleaseIndex = { releases: [{ version: '1.0.0', from: '0.9.0', date: '2026-12-23', counts: { breaking: 0, new: 0, fix: 4 }, items: [
+    item('set-summary', 'button', `\`button\`: ${said}`), item('set-summary', 'button-neutral', `\`button-neutral\`: ${said}`),
+    item('set-rebuilt', 'counter', '`counter` builds differently.'), item('set-summary', 'textarea', '`textarea`: Side padding at large is 16px, down from 24px.'),
+  ] }] };
+  ok(eq(whatChanged(ix.releases[0]), [
+    'Fixed: textarea: Side padding at large is 16px, down from 24px.',
+    'Fixed: button, button-neutral: Icons are 16, 18 and 20px at small, medium and large.',
+    'Fixed: counter builds differently.',
+  ]), `summary/about: sets that share a sentence share a line, fewest sets first (${JSON.stringify(whatChanged(ix.releases[0]))})`);
+  ok(eq(lastChangedLines(lastChangedIn('button', '1.0.0', ix)), ['Last changed in 1.0.0 · 2026-12-23', 'Icons are 16, 18 and 20px at small, medium and large.']), 'summary/last: the usage panel shows the sentence alone');
+  ok(publishDescription({ title: 't', sets: ['textarea', 'counter'], from: '0.9.0', engine: '1.0.0', contract: '1.0.0', ix }).split('\n').slice(1, 3).join('|')
+    === 'textarea: Side padding at large is 16px, down from 24px.|counter: builds differently.', 'summary/publish: the sentence, and the generic text where there is none');
 }
 
 /* ── publish ─────────────────────────────────────────────────────────────────────────────────────────── */
