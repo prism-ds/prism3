@@ -1089,6 +1089,7 @@
     "card-number-field.leadingVisual": {
       "component": "card-number-field",
       "part": "leadingVisual",
+      "mirror": "per-glyph",
       "kind": "slot",
       "default": "placeholder"
     },
@@ -1339,6 +1340,7 @@
     "password-field.leadingVisual": {
       "component": "password-field",
       "part": "leadingVisual",
+      "mirror": "per-glyph",
       "kind": "slot",
       "default": "placeholder"
     },

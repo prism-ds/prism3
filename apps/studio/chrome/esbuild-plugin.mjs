@@ -257,7 +257,7 @@ const canaryLeaks = (modes, [name, path, kind]) => ['light', 'dark'].flatMap((mo
  *   · the variable's map row (`spec.mjs`) on another path than the typed one in either theme, or missing;
  *   · another mapped color variable whose path resolves, in that theme's tree, to either typed palette step: a copy
  *     spelled with the same `core.palette` path, or one through a semantic alias that lands on that step (a row on
- *     `color.foreground.tertiary` resolves to `neutral.150` / `.800`, the held fill's two steps), so the value cannot be
+ *     `color.foreground.tertiary` resolves to `neutral.150` / `.750`, the held fill's two steps), so the value cannot be
  *     copied under a second name through the token tree (#4830's review nit; the alias case is #4857's review);
  *   · a SCOPED_CANARIES or SCOPED_PATH_CANARIES case the check no longer reads.
  * Widening an entry changes this literal in the same diff, where review sees it, and needs the owner's decision.
@@ -279,8 +279,8 @@ const RAIL_SEL_ICO = `${RAIL_SEL_MARK} > .p3-ico`;
 export const SCOPED_ALLOW = [
   ['tool-accent', { light: 'core.palette.accent.600', dark: 'core.palette.accent.300' }, [[TOP_TAB, 'border-bottom-color'], ...PROGRESS_FILLS],
     '#4810, the owner\'s option B, 2026-12-03: the top tab row\'s selected underline, and no other tab row; #5825, the owner, 2026-12-22: the progress fills'],
-  ['held-fill', { light: 'core.palette.neutral.150', dark: 'core.palette.neutral.800' }, [[HELD_SELECTED, 'background-color']],
-    '#4803, the owner, 2026-12-03, comment 7368325758: the held segmented control\'s selected segment'],
+  ['held-fill', { light: 'core.palette.neutral.150', dark: 'core.palette.neutral.750' }, [[HELD_SELECTED, 'background-color']],
+    '#4803, the owner, 2026-12-03, comment 7368325758: the held segmented control\'s selected segment (dark one step lighter with its track, #5792)'],
   ['rail-sel-fill', { light: 'core.palette.primary.050', dark: 'core.palette.primary.950' }, [[RAIL_SEL_MARK, 'background-color']],
     '#5135, the owner\'s R1, 2026-12-07: the rail\'s current tile\'s tint (dark owner-approved 2026-12-07; light on primary 050, item 8 on #5205, 2026-12-09)'],
   ['rail-sel-ink', { light: 'color.icon.brand', dark: 'color.icon.brand' }, [[RAIL_SEL_ICO, 'color']],
@@ -427,16 +427,16 @@ const leaf = (v) => ({ $type: 'color', $value: v });
 const canaryTree = (tertiary, text, blue, subtle) => ({ pds3: {
   core: { palette: {
     accent: Object.fromEntries(['300', '400', '600'].map((s) => [s, leaf(`#a${s}`)])),
-    neutral: Object.fromEntries(['150', '200', '800', '850'].map((s) => [s, leaf(`#e${s}`)])),
+    neutral: Object.fromEntries(['150', '200', '750', '800', '850'].map((s) => [s, leaf(`#e${s}`)])),
     primary: Object.fromEntries(['050', '450', '600', '900', '950'].map((s) => [s, leaf(`#b${s}`)])),
   } },
   color: { foreground: { tertiary: leaf(`{pds3.core.palette.${tertiary}}`), 'brand-subtle': leaf(`{pds3.core.palette.${subtle}}`) },
     text: { primary: leaf(`{pds3.core.palette.${text}}`) },
     icon: { brand: leaf(`{pds3.core.palette.${blue}}`) }, border: { focus: leaf(`{pds3.core.palette.${blue}}`) } },
 } });
-const PATH_TREES = { light: canaryTree('neutral.150', 'neutral.850', 'primary.600', 'primary.050'), dark: canaryTree('neutral.800', 'neutral.200', 'primary.450', 'primary.900') };
+const PATH_TREES = { light: canaryTree('neutral.150', 'neutral.850', 'primary.600', 'primary.050'), dark: canaryTree('neutral.750', 'neutral.200', 'primary.450', 'primary.900') };
 const pathRows = (over = {}) => {
-  const base = { 'tool-accent': ['core.palette.accent.600', 'core.palette.accent.300'], 'held-fill': ['core.palette.neutral.150', 'core.palette.neutral.800'], text: ['color.text.primary', 'color.text.primary'],
+  const base = { 'tool-accent': ['core.palette.accent.600', 'core.palette.accent.300'], 'held-fill': ['core.palette.neutral.150', 'core.palette.neutral.750'], text: ['color.text.primary', 'color.text.primary'],
     'rail-sel-fill': ['core.palette.primary.050', 'core.palette.primary.950'], 'rail-sel-ink': ['color.icon.brand', 'color.icon.brand'], 'focus-ring': ['color.border.focus', 'color.border.focus'], ...over };
   const rowsOf = (i) => Object.entries(base).filter(([, p]) => p).map(([n, p]) => [n, p[i], C]);
   return { light: rowsOf(0), dark: rowsOf(1) };
@@ -444,12 +444,12 @@ const pathRows = (over = {}) => {
 export const SCOPED_PATH_CANARIES = [
   ['each variable on its own paths', pathRows(), undefined],
   ['the held fill\'s dark path moved one ramp step', pathRows({ 'held-fill': ['core.palette.neutral.150', 'core.palette.neutral.850'] }), '--p3-held-fill reads core.palette.neutral.850 in dark'],
-  ['the held fill\'s light path moved one ramp step', pathRows({ 'held-fill': ['core.palette.neutral.200', 'core.palette.neutral.800'] }), '--p3-held-fill reads core.palette.neutral.200 in light'],
+  ['the held fill\'s light path moved one ramp step', pathRows({ 'held-fill': ['core.palette.neutral.200', 'core.palette.neutral.750'] }), '--p3-held-fill reads core.palette.neutral.200 in light'],
   ['the tool accent\'s dark path moved one ramp step', pathRows({ 'tool-accent': ['core.palette.accent.600', 'core.palette.accent.400'] }), '--p3-tool-accent reads core.palette.accent.400 in dark'],
   ['the tool accent\'s two steps swapped', pathRows({ 'tool-accent': ['core.palette.accent.300', 'core.palette.accent.600'] }), '--p3-tool-accent reads core.palette.accent.300 in light'],
   ['the held fill missing from the map', pathRows({ 'held-fill': null }), 'names --p3-held-fill, which no light row maps'],
-  ['a second variable on the held fill\'s two steps', pathRows({ 'chip-gray': ['core.palette.neutral.150', 'core.palette.neutral.800'] }), '--p3-chip-gray reads core.palette.neutral.150 in light'],
-  ['a second variable on the held fill\'s dark step only', pathRows({ 'chip-gray': ['core.palette.neutral.200', 'core.palette.neutral.800'] }), '--p3-chip-gray reads core.palette.neutral.800 in dark'],
+  ['a second variable on the held fill\'s two steps', pathRows({ 'chip-gray': ['core.palette.neutral.150', 'core.palette.neutral.750'] }), '--p3-chip-gray reads core.palette.neutral.150 in light'],
+  ['a second variable on the held fill\'s dark step only', pathRows({ 'chip-gray': ['core.palette.neutral.200', 'core.palette.neutral.750'] }), '--p3-chip-gray reads core.palette.neutral.750 in dark'],
   ['a second variable on the tool accent\'s two steps', pathRows({ 'tab-mark': ['core.palette.accent.600', 'core.palette.accent.300'] }), '--p3-tab-mark reads core.palette.accent.600 in light'],
   ['a second variable on a semantic alias that resolves to the held fill\'s steps', pathRows({ 'seg-gray': ['color.foreground.tertiary', 'color.foreground.tertiary'] }), '--p3-seg-gray reads color.foreground.tertiary, which resolves to core.palette.neutral.150, in light'],
   ['a semantic alias on another step passes', pathRows({ 'seg-ink': ['color.text.primary', 'color.text.primary'] }), undefined],

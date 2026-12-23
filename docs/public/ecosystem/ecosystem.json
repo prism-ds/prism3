@@ -950,7 +950,11 @@
           "set-properties",
           "swap-instances",
           "restyle-text",
-          "size-usage"
+          "size-usage",
+          "rename-layers",
+          "set-layout",
+          "annotate",
+          "set-text"
         ]
       }
     },
@@ -2152,6 +2156,94 @@
           ],
           "agentCommands": [
             "restyle-text"
+          ],
+          "connections": [
+            "agent-link",
+            "desktop-bridge"
+          ]
+        }
+      }
+    },
+    {
+      "id": "rename-layers",
+      "label": "Rename listed layers, guarded",
+      "group": "Write to Figma",
+      "lanes": {
+        "agent": {
+          "status": "shipped",
+          "via": "rename-layers, which previews first, then on a confirm with the preview's hash saves a named version and renames layers to the names given or an instance back to its component's name; it refuses FINAL pages, locked layers and Original copies",
+          "sources": [
+            "apps/plugin/src/agent-layer-writes.ts",
+            "apps/plugin/src/agent-write-guard.ts"
+          ],
+          "agentCommands": [
+            "rename-layers"
+          ],
+          "connections": [
+            "agent-link",
+            "desktop-bridge"
+          ]
+        }
+      }
+    },
+    {
+      "id": "set-layout",
+      "label": "Set spacing and sizing on listed auto layouts, guarded",
+      "group": "Write to Figma",
+      "lanes": {
+        "agent": {
+          "status": "shipped",
+          "via": "set-layout, which previews first, then on a confirm with the preview's hash saves a named version and binds item spacing and padding to variables by name and sets sizing, and refuses a raw number, an instance and anything inside one; it refuses FINAL pages, locked layers and Original copies",
+          "sources": [
+            "apps/plugin/src/agent-layer-writes.ts",
+            "apps/plugin/src/agent-write-guard.ts"
+          ],
+          "agentCommands": [
+            "set-layout"
+          ],
+          "connections": [
+            "agent-link",
+            "desktop-bridge"
+          ]
+        }
+      }
+    },
+    {
+      "id": "annotate",
+      "label": "Add, update and remove annotations, guarded",
+      "group": "Write to Figma",
+      "lanes": {
+        "agent": {
+          "status": "shipped",
+          "via": "annotate, which previews first, then on a confirm with the preview's hash saves a named version and changes only the annotations it is given; it refuses FINAL pages, locked layers and Original copies",
+          "sources": [
+            "apps/plugin/src/agent-layer-writes.ts",
+            "apps/plugin/src/agent-write-guard.ts"
+          ],
+          "agentCommands": [
+            "annotate"
+          ],
+          "connections": [
+            "agent-link",
+            "desktop-bridge"
+          ]
+        }
+      }
+    },
+    {
+      "id": "set-text",
+      "label": "Set the text of listed layers, guarded",
+      "group": "Write to Figma",
+      "lanes": {
+        "agent": {
+          "status": "shipped",
+          "via": "set-text, which previews first, then on a confirm with the preview's hash saves a named version and sets the characters of text layers outside instances and keeps their style; it refuses FINAL pages, locked layers and Original copies",
+          "sources": [
+            "apps/plugin/src/agent-layer-writes.ts",
+            "apps/plugin/src/agent-write-guard.ts"
+          ],
+          "agentCommands": [
+            "set-text"
           ],
           "connections": [
             "agent-link",
