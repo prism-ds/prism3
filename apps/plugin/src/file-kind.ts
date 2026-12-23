@@ -35,6 +35,7 @@
  */
 
 import { isMarkedOwned, type Markable } from './provenance';
+import type { LibraryFile } from './messages';
 import { ownedModeIds, type VarCollection } from './write-figma';
 
 /** The shared plugin data a node carries. Optional, as on every port in this plugin. */
@@ -230,14 +231,6 @@ const walk = async (api: FileKindApi, budgetMs: number): Promise<FileSignals> =>
   }
 };
 
-/** What the UI's library home is told: the evidence it states, never a guess. */
-export type LibraryFile = {
-  readonly name: string | null;
-  readonly versions: readonly string[];
-  readonly instances: number;
-  readonly bindings: number;
-  readonly styles: number;
-};
 /** The restore outcome each kind posts (#2879): only `library` posts the fourth outcome; brand, new and undecided all
  *  post `restore-input-empty`, which opens the start window with its X. Pure, so the mapping is tested, not scanned. */
 export const outcomeOf = (k: FileKind): 'restore-input-library' | 'restore-input-empty' =>
