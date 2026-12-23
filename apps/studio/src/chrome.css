@@ -2114,6 +2114,8 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-review-corner { display: inline-block; width: var(--p3-icon-xs); height: var(--p3-icon-xs); border-top: var(--p3-bw-thick) solid var(--p3-icon-2); border-left: var(--p3-bw-thick) solid var(--p3-icon-2); }
 .p3-review-field[aria-invalid="true"] { border-color: var(--p3-bad-icon); }
 .p3-review-fail { display: grid; gap: var(--p3-space-050); }
+/* In the bar, a long list of failures scrolls inside itself, so it never fills the window. */
+.p3-review-foot > .p3-review-fail { max-height: calc(var(--p3-ctl-h) * 4); overflow-y: auto; }
 .p3-review-fail > .p3-review-line { color: var(--p3-bad-text); }
 /* #5563: the overview. Tiles, one stacked bar, a legend. Segments are steps of the text color so the bar stays recessive; the
    legend's order and its shares carry the meaning, never the shade alone. */
