@@ -107,6 +107,8 @@ Write to the length given; past it, the last column says what the component does
 
 ## Building it in code
 
+- A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under @media (forced-colors: active), set its text, icon and edge to GrayText
+
 ### Props
 
 | Name | Type | Default | Required | Description |

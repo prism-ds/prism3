@@ -4219,8 +4219,9 @@ section('field and Counter height — a set built at a fixed height hugs above a
   // one. A designer set one member's side padding to space/0 and typed into a placed instance. Mutation: `height` back in
   // the def → `premise` and `/written`.
   const FIELD: Record<string, string> = { small: 'size/md/min-height', medium: 'size/md/min-height', large: 'size/lg/height' };
-  // Small since #4017: the update also moves the minimum to the small Button's height.
-  const FIELD_NOW: Record<string, string> = { ...FIELD, small: 'size/sm/height' };
+  // Small since #4017, medium since #5976 (owner Q-BL3.2 A): the update also moves the minimum to the same-size Button's height,
+  // and medium's block padding from space/100 to space/075. Mutation: medium's `height` back to `size.md.min-height` → `/written`.
+  const FIELD_NOW: Record<string, string> = { ...FIELD, small: 'size/sm/height', medium: 'size/md/height' };
   const COUNTER: Record<string, string> = { small: 'size/sm/height', medium: 'size/md/height', large: 'size/lg/height' };
   const SIDES = ['strokeTopWeight', 'strokeRightWeight', 'strokeBottomWeight', 'strokeLeftWeight'];
   for (const [DEF, count, WANT, prop, typed] of [
@@ -4235,6 +4236,7 @@ section('field and Counter height — a set built at a fixed height hugs above a
       delete b.minHeight;
       b.height = WANT[q.size!];
       c.counterAxisSizingMode = 'FIXED';
+      if (WANT === FIELD && q.size === 'medium') for (const k of ['paddingTop', 'paddingBottom']) if (b[k] === 'space/075') b[k] = 'space/100';
       if (DEF === 'counter') {
         const focus = (q.coord as Record<string, string>).state === 'focus-visible';
         for (const k of SIDES) delete b[k];
@@ -10695,6 +10697,63 @@ for (const id of ['checkbox-row', 'radio-row'] as const) {
   const def = componentDefs.find((d) => d.id === id)!;
   const stale = dueOf({ [id]: entryFor(def, next, 94) }, [id], () => entryFor(def), () => printOf(next))[id] as { state: string; reason?: string };
   ok(`${stale.state} ${stale.reason}` === 'due executor', `live rule/${id} repair: a set already updated under revision 94 reads due executor (${JSON.stringify(stale)})`);
+}
+
+section('Menu item — a set built around an empty trailing cell updates in place, and its shortcut switch hides the cell too (#6198)');
+{
+  // THE FILE as `main` built it, typed here: the cell always shown, holding the shortcut and, on a submenu item, the arrow.
+  // MUTATIONS: `trailCell` out of the def's `shortcut` switch → `/premise`; the row losing the arrow → `/arrow`.
+  const DEF = 'menu-item', next = plansOf(DEF);
+  const cellRef = (p: AnatomyPlan) => (planChild(p.root, 'trailCell') as { visible?: boolean });
+  const old = next.map((p) => {
+    const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan;
+    const cell = planChild(q.root, 'trailCell') as PlanNode & { visible?: boolean; visibleProp?: unknown };
+    delete cell.visible; delete cell.visibleProp;
+    const arrow = q.root.children.find((c) => c.name === 'chevronGlyph');
+    if (arrow) { q.root.children = q.root.children.filter((c) => c !== arrow); cell.children = [...cell.children, arrow]; }
+    return q;
+  });
+  const w = await world(DEF, old);
+  const arrows = (m: Node): string[] => [...((m.children ?? []) as Node[]).filter((k) => k.name === 'chevronGlyph').map(() => 'row'), ...((childNamed(m, 'trailCell').children ?? []) as Node[]).filter((k) => k.name === 'chevronGlyph').map(() => 'cell')];
+  const linked = (n: Node): string | undefined => (n.componentPropertyReferences as { visible?: string } | null)?.visible;
+  const sub = (m: Node): boolean => /type=submenu/.test(String(m.name));
+  const built = membersOf(w.set());
+  ok(built.length === 15 && next.every((p) => cellRef(p).visible === false) && built.every((m) => childNamed(m, 'trailCell').visible !== false && !linked(childNamed(m, 'trailCell')) && arrows(m).join() === (sub(m) ? 'cell' : '')),
+    `menu item/premise: 15 members with the cell always shown and a submenu's arrow inside it; the plans hide the cell with its shortcut`);
+  const comps = w.api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as unknown as { name: string; createInstance: () => Node }[];
+  const inst = comps.find((c) => c.name === String(built[0].name))!.createInstance();
+  const keyOf = (type: string) => Object.entries(w.set().componentPropertyDefinitions as Record<string, { type: string }>).find(([k, d]) => /shortcut/.test(k) && d.type === type)![0];
+  const [text, on] = [keyOf('TEXT'), keyOf('BOOLEAN')];
+  (inst.setProperties as (p: Record<string, unknown>) => void)({ [text]: 'Ctrl+S', [on]: true });
+  // A designer's own fill on one member's cell, and one on another member's row.
+  const RED = [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: 1, g: 0, b: 0 } }];
+  const [cellEdit, rowEdit, subEdit] = [built.filter((m) => !sub(m))[1], built.filter((m) => !sub(m))[2], built.filter(sub)[1]];
+  const editedNodes: Node[] = [childNamed(cellEdit, 'trailCell'), rowEdit, childNamed(subEdit, 'trailCell')];
+  for (const n of editedNodes) n.fills = JSON.parse(JSON.stringify(RED));
+  const before = identityOf(w.set());
+  const { pre, res } = await confirm(w, [{ def: DEF, plans: next }]);
+  const o = res.outcomes[0];
+  const after = identityOf(w.set());
+  const lost = [...before.members].flatMap(([n, b]) => { const now = new Set(after.members.get(n)?.kids.values()); return [...b.kids].filter(([, id]) => !now.has(id)).map(([path]) => `${n}/${path}`); });
+  // The arrow is the one layer drawn again: it leaves a frame the plan keeps, and the executor lifts layers only out of one
+  // it removes. Every other layer keeps its id.
+  const drawn = lost.filter((l) => !/^type=submenu.*\/chevronGlyph#1$/.test(l));
+  ok(pre.sets[0].counts.add === 0 && pre.sets[0].counts.drop === 0 && after.set.join() === before.set.join() && [...before.members].every(([n, b]) => after.members.get(n)?.id === b.id && after.members.get(n)?.key === b.key)
+    && drawn.length === 0 && lost.length === 4 && !o.misses.length && !o.content.length,
+    `menu item/in place: the set, every member and every layer but a submenu's arrow keeps its id (${lost.length} arrows drawn again, ${drawn.length} other layers lost: ${drawn.slice(0, 2).join('; ')})`);
+  const free = membersOf(w.set()).filter((m) => m !== cellEdit && m !== subEdit);
+  const shut = free.filter((m) => { const c = childNamed(m, 'trailCell'); return c.visible !== false || !linked(c) || linked(c) !== linked(childNamed(c, 'shortcut')); });
+  ok(free.length === 13 && shut.length === 0, `menu item/cell hidden: on the 13 members whose cell no one edited, it is hidden and linked to the shortcut's own switch (${shut.length} off)`);
+  const misplaced = free.filter((m) => arrows(m).join() !== (sub(m) ? 'row' : ''));
+  ok(misplaced.length === 0, `menu item/arrow: a submenu's arrow sits in the row, once (${misplaced.length} off)`);
+  const values = inst.componentProperties as Record<string, { value: unknown }>;
+  ok(values[text]?.value === 'Ctrl+S' && values[on]?.value === true, `menu item/instance kept: the placed item keeps its shortcut on, and its text (${String(values[text]?.value)}, ${String(values[on]?.value)})`);
+  // HAND EDITS. A cell edited on an action member keeps its fill and stays shown, so that member stays 124 tall in Figma
+  // until its edit is overwritten. A submenu member with an edited cell is left whole, since its arrow would have to leave
+  // that cell. A row edited keeps its fill and its cell updates.
+  ok(editedNodes.every((n) => JSON.stringify(n.fills) === JSON.stringify(RED)) && childNamed(cellEdit, 'trailCell').visible === true && arrows(subEdit).join() === 'cell'
+    && o.kept.map((k) => `${k.member}|${k.path}`).sort().join() === [`${String(cellEdit.name)}|trailCell`, `${String(rowEdit.name)}|.`].sort().join() && o.skipped.map((k) => k.member).join() === String(subEdit.name),
+    `menu item/hand edits: an edited cell and an edited row keep their fill, and a submenu item with an edited cell is left as it is (${o.kept.length} kept, ${o.skipped.length} left)`);
 }
 
 void STYLE_FONT; void BASELINE_KEY;

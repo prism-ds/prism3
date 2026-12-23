@@ -2135,7 +2135,7 @@ const firstFace = (css) => (css ?? '').split(',')[0].trim().replace(/^["']|["']$
 const readTypeSample = (page, hostSel) => page.evaluate((sel) => [...document.querySelectorAll(`${sel} [data-sg-section="type-sample"] [data-p3="type-sample-line"]`)].map((r) => {
   const t = r.querySelector('.tsm-text');
   const cs = t ? getComputedStyle(t) : null;
-  return { token: r.querySelector('[data-p3="token-pill"]')?.textContent ?? '', family: cs?.fontFamily ?? '', size: cs?.fontSize ?? '' };
+  return { token: r.querySelector('[data-p3="token-pill"]')?.textContent ?? '', family: cs?.fontFamily ?? '', size: cs?.fontSize ?? '', note: r.querySelector('[data-p3="type-sample-size"]')?.textContent ?? '' };
 }), hostSel);
 /** Hold one drawn type sample to the emission: its lines' text types in order, the display line's style, and each
  *  line's FIRST computed face against the face the emission binds that line's own text type to in `mode`. */
@@ -2153,7 +2153,9 @@ const checkTypeSample = (where, lines, oracle, mode) => {
     const got = firstFace(l.family);
     ok(!!want && got === want, `type sample: ${where}: ${g} line is set in ${want} (core.font.family.${g})${got === want ? '' : ` — drew ${got}`}`);
     const px = oracle.styles.find((x) => x.path === l.token)?.px;
-    ok(px !== undefined && l.size === `${px}px`, `type sample: ${where}: ${l.token} is set at its emitted ${px}px${l.size === `${px}px` ? '' : ` — drew ${l.size}`}`);
+    // Q5484.3 A: the display line is one line, so it may be drawn smaller to fit; it then says its emitted size under it.
+    const fitted = g === 'display' && parseFloat(l.size) < px && l.note === `Shown at ${parseFloat(l.size)}px to fit. Its size is ${px}px.`;
+    ok(px !== undefined && (l.size === `${px}px` || fitted), `type sample: ${where}: ${l.token} is set at its emitted ${px}px${l.size === `${px}px` ? '' : ` — drew ${l.size}, saying ${JSON.stringify(l.note)}`}`);
   }
 };
 const SG_FILLS = '[data-p3="preview-body"] [data-p3="surfaces-style-guide"]';
@@ -2202,7 +2204,7 @@ const checkSwatches = (where, got, emission, mode, modes) => {
 const floor2 = (r) => Math.floor(r * 100) / 100;
 let fillsStates = 0, fillsBadges = 0, fillsPaint = 0, sgStates = 0, floorDiffers = 0, fillsDrawnPairs = 0, neutralPairs = 0, washCards = 0;
 /** #5585 (owner, 2026-12-22): at each `[window width, tier]`, every graded line in a three-column card holds its primitive, hex and ratio on one
- *  line, the hex at 10px and the text around it at `tier`. The widths and tiers are the caller's, typed by hand; the page's size is put back. */
+ *  line, the hex at 10px and the text around it at `tier`. Q5484.3 A widened the card, so 1280 holds the larger tier and 1120 the smaller one. The widths and tiers are the caller's, typed by hand; the page's size is put back. */
 const checkThreeColumnFit = async (page, where, widths) => {
   const wasSize = page.viewportSize();
   for (const [w, tier] of widths) {
@@ -2409,7 +2411,7 @@ for (const brand of BRANDS) {
     }
     // #5585 (owner, 2026-12-22): from a 1280 window up, a three-column card keeps the ratio on the hex's own line. The hex holds its 10px,
     // and only the text around it drops to 8px, at 1280 and 1366, where 9px would wrap. Five-column cards and phones may wrap.
-    await checkThreeColumnFit(page, where, [[1280, '8px'], [1366, '8px'], [1440, '9px']]);
+    await checkThreeColumnFit(page, where, [[1120, '8px'], [1280, '9px'], [1440, '9px']]);
     const offPill = offPills(got.pillButtons, emission);
     ok(got.pillButtons.length >= 30 && offPill.length === 0, `${where}: every token pill is a button that copies its full, emitted token path (${got.pillButtons.length})${offPill.length ? ` — ${offPill.slice(0, 3).join(' | ')}` : ''}`);
     // #5585: Background, the grounds the owner tunes, carries the line too, with no ratio (#1971). The six planes, by name.
@@ -2490,7 +2492,7 @@ for (const brand of BRANDS) {
       const where = `${brand} / Surfaces & fills / light, scrollbars drawn`;
       const bar = await page.evaluate((sel) => { let w = 0; for (let n = document.querySelector(sel); n; n = n.parentElement) if (/auto|scroll/.test(getComputedStyle(n).overflowY)) w = Math.max(w, n.offsetWidth - n.clientWidth); return w; }, SG_FILLS);
       ok(bar >= 15, `#5585 ${where}: a scrollbar takes at least 15px beside the preview — ${bar}px`);
-      await checkThreeColumnFit(page, where, [[1280, '8px'], [1366, '8px'], [1440, '9px']]);
+      await checkThreeColumnFit(page, where, [[1120, '8px'], [1280, '9px'], [1440, '9px']]);
       await ctx.close();
     }
   } finally { await barred.close(); }
@@ -4061,6 +4063,12 @@ s5aArm: for (const brand of BRANDS) {
     ok(ids.includes('button') && ids.includes('list-item') && JSON.stringify(specs[defsName]) === JSON.stringify(specs[contractsName])
       && JSON.stringify(Object.keys(specs[specsName]?.components ?? {}).sort()) === JSON.stringify(ids),
       `#3429 ${brand}: the contracts hold the component definitions (Button and List item among ${ids.length}), the copy is the same, and the Specs projection holds the same ones`);
+    // #6158 A10: the specs are the loaded brand's, not the catalog default (`brand: null`). The ids and roots are typed from
+    // the three briefs. BY-NAME MUTATION: `{ brand: input }` dropped in `component-specs-chunk.ts`.
+    const SPEC_BRANDS = { Prism3: ['prism3', 'pds3'], Aurora: ['aurora', 'ads'], Harbor: ['harbor', 'hds'] };
+    const [specId, specRoot] = SPEC_BRANDS[brand];
+    const specBrand = specs[contractsName]?.brand;
+    ok(specBrand?.id === specId && specBrand?.root === specRoot, `#6158 ${brand}: the downloaded component specs are this brand's, ${specId} under ${specRoot} (got ${JSON.stringify(specBrand && { id: specBrand.id, root: specBrand.root })})`);
   }
 
   // --- 2d. an engine throw from a NON-COLOR page is visible (#388 / #772) ------------------------
@@ -7166,6 +7174,169 @@ await hooks.arm('#6058 the Gradients switch', async () => {
   ok(off === false && JSON.stringify(await held()) === mine, `#6058 off then on leaves the gradients as they were (${JSON.stringify(await held())})`);
   const errs = drain();
   ok(errs.length === 0, `#6058 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
+  await ctx.close();
+}
+});
+
+// ---- #6055: two tabs never replace each other's work unasked --------------------------------------------------------
+// Two pages in one context share its storage, as two tabs do. EXPECTED is typed here: the names each tab gives the brand.
+// Mutations that fail BY NAME: `save` (`src/saving.ts`) writing whatever another tab stored → `#6055 one edit in the
+// older tab …`; the entry's `storage` listener dropped → `#6055 the older tab says so …`.
+await hooks.arm('#6055 two tabs', async () => {
+{
+  const { ctx, page: a, drain } = await openBrand('harbor');
+  const tab = async () => { const p = await ctx.newPage(); await hooks.watch(p); await p.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' }); await watchStalls(p); await hooks.need(p, '[data-p3="frame"]'); await tabClick(p, 'brand'); return p; };
+  const strip = (p) => p.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'); return e && getComputedStyle(e).display !== 'none' ? e.textContent : ''; });
+  const nameOf = async (p) => (await inputAt(p))?.name;
+  const nameField = (p) => p.locator('[data-p3="brand-name"]');
+  const said = (p) => p.waitForFunction(() => /another tab/i.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).then(() => true, () => false);
+  const b = await tab();
+  await tabClick(a, 'brand');
+  await hooks.fill(nameField(b), 'Made in B');
+  ok(await said(a) && /this tab has stopped saving/.test(await strip(a)) && await strip(b) === '', `#6055 the older tab says so as the newer one saves, and the newer says nothing ("${await strip(a)}")`);
+  await hooks.fill(nameField(a), 'One edit in A');
+  ok(await nameOf(a) === 'Made in B', `#6055 one edit in the older tab does not replace the newer one's work (stored ${await nameOf(a)})`);
+  // Open the newer brand: it is on screen, saving is on, and Undo load holds this tab's edit.
+  await hooks.click(a.locator('[data-p3="saving-open-other"]'));
+  await tabClick(a, 'brand');
+  const opened = await nameField(a).inputValue();
+  await hooks.click(a.locator('[data-p3="undo-load"]'));
+  await tabClick(a, 'brand');
+  ok(opened === 'Made in B' && await nameField(a).inputValue() === 'One edit in A' && await strip(a) === '',
+    `#6055 the newer brand opens, and Undo load gives this tab's back (${opened}, then ${await nameField(a).inputValue()})`);
+  // The other tab hears of that in its turn, keeps its own, and Undo load there holds the one it replaced.
+  const told = await said(b);
+  await hooks.click(b.locator('[data-p3="saving-keep-this"]'));
+  const kept = await nameOf(b);
+  await hooks.click(b.locator('[data-p3="undo-load"]'));
+  await tabClick(b, 'brand');
+  ok(told && kept === 'Made in B' && await nameField(b).inputValue() === 'One edit in A',
+    `#6055 the other tab is told, keeps its own brand, and Undo load gives the other back (stored ${kept}, then ${await nameField(b).inputValue()})`);
+  // The other tab's brand is one this tab can't open: keeping this one downloads it first, and a refused edit made
+  // meanwhile keeps its reason, behind the strip's Details.
+  const foreign = '{"v":99,"input":{"name":"From a newer Studio"}}';
+  await b.evaluate((v) => localStorage.setItem('prism3:brandInput', v), foreign);
+  await said(a);
+  await tabClick(a, 'color');
+  await hooks.click(a.locator('[data-p3="lever-primary-pins"] [data-p3="pin-add"]'));
+  const pin = a.locator('[data-p3="lever-primary-pins"] [data-p3="pin-hex"]');
+  await hooks.fill(pin, '#ff0000');
+  await pin.press('Enter');
+  await a.waitForFunction(() => !!document.querySelector('[data-p3="error-detail-text"]'), null, { timeout: 5000 }).catch(() => {});
+  const why = await a.evaluate(() => document.querySelector('[data-p3="error-detail-text"]')?.textContent ?? '');
+  ok(/#FF0000 is too far/.test(why) && /this tab has stopped saving/.test(await strip(a)), `#6055 a refusal made while the question is up keeps its reason, behind Details ("${why.slice(0, 80)}")`);
+  const [copy] = await Promise.all([a.waitForEvent('download', { timeout: 10000 }).catch(() => null), hooks.click(a.locator('[data-p3="saving-keep-this"]'))]);
+  const text = copy ? await readFile(await copy.path(), 'utf8') : '';
+  ok(text === foreign && /"v":3/.test(await a.evaluate(() => localStorage.getItem('prism3:brandInput'))), `#6055 keeping this one downloads a brand this tab can't open before replacing it (${copy?.suggestedFilename()}, ${text})`);
+  const errs = drain();
+  ok(errs.length === 0, `#6055 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
+  await ctx.close();
+}
+});
+
+// ---- #6055, from review: the strip's own buttons never lose this tab's work --------------------------------------------
+// EXPECTED is typed here. Mutations that fail BY NAME: `openOtherTabs` stashing whatever is on screen → `#6055 opening the
+// newer brand a second time …`; `spareOffer` doing nothing → `#6055 keeping this one downloads …`; `syncLeaving` on edits
+// alone → `#6055 an import with no edits …`.
+await hooks.arm('#6055 the other tab saves again', async () => {
+{
+  const { ctx, page: a, drain } = await openBrand('harbor');
+  const b = await ctx.newPage();
+  await hooks.watch(b);
+  await b.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' });
+  await watchStalls(b);
+  const nameField = (p) => p.locator('[data-p3="brand-name"]');
+  const asked = () => a.waitForFunction(() => /another tab/i.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+  const undo = () => a.evaluate(() => { const u = document.querySelector('[data-p3="undo-load"]'); return u && !u.hidden ? u.title || u.getAttribute('aria-label') || u.textContent : null; });
+  // Tab B saves `name`. After Undo load in A, B is the one asked, and saves once it keeps its own.
+  const saves = async (name) => {
+    await tabClick(b, 'brand');
+    await hooks.fill(nameField(b), name);
+    if (await b.locator('[data-p3="saving-keep-this"]').count()) await hooks.click(b.locator('[data-p3="saving-keep-this"]'));
+    await asked();
+  };
+  const read = async (press) => { const [f] = await Promise.all([a.waitForEvent('download', { timeout: 10000 }).catch(() => null), press()]); return f ? await readFile(await f.path(), 'utf8') : ''; };
+  await tabClick(a, 'brand');
+  await saves('B one');
+  await hooks.fill(nameField(a), 'Work in A');
+  await hooks.click(a.locator('[data-p3="saving-open-other"]'));
+  await saves('B two');
+  await hooks.click(a.locator('[data-p3="saving-open-other"]'));
+  const hint = await undo();
+  await hooks.click(a.locator('[data-p3="undo-load"]'));
+  await tabClick(a, 'brand');
+  ok(await nameField(a).inputValue() === 'Work in A', `#6055 opening the newer brand a second time still gives this tab's work back (${hint}; ${await nameField(a).inputValue()})`);
+  await saves('B three');
+  await hooks.click(a.locator('[data-p3="saving-open-other"]'));
+  await saves('B four');
+  const file = await read(() => hooks.click(a.locator('[data-p3="saving-keep-this"]')));
+  ok(/name: Work in A/.test(file), `#6055 keeping this one downloads the work Undo load was holding, before the other brand takes its place ("${file.slice(0, 60).replace(/\n/g, ' ')}")`);
+  // An import with no edits isn't saved while the strip is up, so leaving asks.
+  await saves('B five');
+  const leaves = () => a.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; });
+  await hooks.click(a.locator('[data-p3="rail-start"]'));
+  await hooks.fill(a.locator('[data-p3="start-paste"]'), '---\nname: Imported\nid: imported\nprimary: { l: 0.55, c: 0.15, h: 151 }\nneutral: { hue: 151, chroma: 0.006, auto: true }\n---\n');
+  await hooks.click(a.locator('[data-p3="start-import"]'));
+  if (await a.locator('[data-p3="start-guard-discard"]').count()) await hooks.click(a.locator('[data-p3="start-guard-discard"]'));
+  await a.waitForFunction(() => /Imported/.test(document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+  const during = await leaves();
+  await hooks.click(a.locator('[data-p3="saving-keep-this"]'));
+  ok(during && !(await leaves()), `#6055 an import with no edits asks before leaving while this tab isn't saving, and not once it is (${during})`);
+  const errs = drain();
+  ok(errs.length === 0, `#6055 0 console errors as the other tab saves again${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
+  await ctx.close();
+}
+});
+
+// ---- #6060: Studio opens with site data blocked, and says when an edit was not kept ----------------------------------
+// The three ways the browser's storage fails: reading it throws, a write throws, and an entry this build cannot read.
+// EXPECTED is typed here. Mutations that fail BY NAME: `openStore` (`src/saving.ts`) without its `try` → `#6060 with site
+// data blocked, Studio opens`; `persistInput` returning true whatever failed → `#6060 with storage full …`.
+await hooks.arm('#6060 storage that fails', async () => {
+for (const [how, breakIt] of [
+  ['site data blocked', () => { Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('Access is denied for this document.', 'SecurityError'); } }); }],
+  ['storage full', () => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; }],
+]) {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 1200 }, acceptDownloads: true });
+  await ctx.addInitScript(breakIt);
+  const page = await ctx.newPage();
+  await hooks.watch(page);
+  const drain = watchErrors(page);
+  await page.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' });
+  await watchStalls(page);
+  const strip = () => page.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'); return e && getComputedStyle(e).display !== 'none' ? e.textContent : ''; });
+  const chip = page.locator('[data-p3="start-example"]').first();
+  const drew = await chip.waitFor({ timeout: 10000 }).then(() => true, () => false);
+  ok(drew && await strip() === '', `#6060 with ${how}, Studio opens on Start, with nothing to say yet (${drew ? 'drawn' : 'a blank page'})`);
+  if (drew) {
+    await hooks.click(chip);
+    await page.waitForFunction(() => /isn’t saving/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+    const line = await strip();
+    const [file] = await Promise.all([page.waitForEvent('download', { timeout: 10000 }).catch(() => null), hooks.click(page.locator('[data-p3="saving-download"]'))]);
+    ok(/^This browser isn’t saving your edits\. Download design\.md to keep them\./.test(line) && /\.design\.md$/.test(file?.suggestedFilename() ?? ''),
+      `#6060 with ${how}, the strip says edits aren't saved, and offers the design.md ("${line}", ${file?.suggestedFilename()})`);
+  }
+  const errs = drain();
+  ok(errs.length === 0, `#6060 0 console errors with ${how}${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
+  await ctx.close();
+}
+{
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 1200 }, acceptDownloads: true });
+  const old = '{"v":1,"input":{"name":"Old"}}';
+  const page = await ctx.newPage();
+  await hooks.watch(page);
+  const drain = watchErrors(page);
+  await page.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' });
+  await watchStalls(page);
+  await page.evaluate((v) => localStorage.setItem('prism3:brandInput', v), old);
+  await page.reload({ waitUntil: 'networkidle' });
+  await hooks.need(page, '[data-p3="refused-brand"]');
+  const card = await page.locator('[data-p3="refused-brand"]').textContent();
+  const [file] = await Promise.all([page.waitForEvent('download', { timeout: 10000 }).catch(() => null), hooks.click(page.locator('[data-p3="refused-brand-export"]'))]);
+  const got = file ? await readFile(await file.path(), 'utf8') : '';
+  ok(/another version of Studio saved it/.test(card) && got === old, `#6060 a saved brand of another version is said on Start and exports as its own text ("${card.slice(0, 140)}", ${got})`);
+  const errs = drain();
+  ok(errs.length === 0, `#6060 0 console errors with a saved brand of another version${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
 });

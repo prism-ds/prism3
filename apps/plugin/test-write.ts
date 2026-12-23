@@ -16,7 +16,7 @@
  */
 import { buildFigmaColor, buildWritePlan, buildFloatWritePlan, deriveVariableRenames, isRefusal } from '@prism3/engine/figma';
 import { refLegacyThemeFrom } from '@prism3/engine';
-import { applyWritePlan, applyFloatPlan, orphansOf, strandedCollections, beginMigration } from './src/write-figma';
+import { applyWritePlan, applyFloatPlan, applyVarCollectionPlan, orphansOf, strandedCollections, beginMigration } from './src/write-figma';
 import { runApplyTheme, themePlans } from './src/apply-theme';
 import { FileShim } from './file-shim';
 import type { BrandInput } from '@prism3/engine';
@@ -902,6 +902,30 @@ ok(halfRes.orphans.find((o) => o.name === 'color')!.names.includes(refLegacyVar(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural
   ok(ghosts.every((g) => (file as any).vars.some((v: { name: string }) => v.name === g)),
     '#1109 and the unowned variables are left in place — reported, never deleted');
+}
+
+// #6156 M44: a brand color keeps its alpha when the file is read back. BY-NAME MUTATION: the brand layer reading `a: 1`.
+{
+  const s = new VariablesShim();
+  const c = s.createVariableCollection('brand');
+  s.createVariable('pds3/brand/aurora/color/scrim', c).setValueForMode(c.modes[0]!.modeId, { r: 0, g: 0, b: 0, a: 0.5 });
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies VariablesApi
+  const back = (await readFigmaVariables(s as any)).brand;
+  ok(JSON.stringify(back?.map((v) => v.valuesByMode)) === '[{"Mode 1":{"r":0,"g":0,"b":0,"a":0.5}}]',
+    `#6156 a brand color at half alpha reads back at 0.5 (${JSON.stringify(back?.map((v) => v.valuesByMode))})`);
+}
+// #6156 M02: an apply that adds a mode gives a designer's own variable its default value there. The shim, unlike Figma, adds a
+// mode with no values, so only the writer can. BY-NAME MUTATION: the `fillAddedModes` call deleted from `applyVarCollectionPlan`.
+{
+  const s = new VariablesShim();
+  const c = s.createVariableCollection('type-sets');
+  const mine = s.createVariable('mine/columns', c, 'FLOAT');
+  mine.setValueForMode(c.modes[0]!.modeId, 3);
+  const row = { name: 'pds3/size/body', resolvedType: 'FLOAT' as const, scopes: [], description: '', hidden: false, valuesByMode: [14, 16], aliasByMode: [null, null] };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies VariablesApi
+  await applyVarCollectionPlan([{ name: 'type-sets', modes: ['mobile', 'desktop'], rows: [row] }], s as any);
+  const got = c.modes.map((m) => `${m.name}=${JSON.stringify(mine.valuesByMode[m.modeId])}`).join(' ');
+  ok(got === 'mobile=3 desktop=3', `#6156 a designer's variable worth 3 is worth 3 in the mode an apply adds (${got})`);
 }
 
 console.log(`\nplugin write-adapter: ${failed === 0 ? 'ALL PASS' : failed + ' FAILED'} — ${executed} assertions executed`);
