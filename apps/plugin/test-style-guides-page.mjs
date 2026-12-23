@@ -637,10 +637,10 @@ console.log('\nStyle guides in Update file: queued by the add, then when stale (
     await posted(page, 'file-sets-request', n + 1);
     await post(page, { type: 'style-guide-catalog', catalog });
     await post(page, { type: 'file-sets', present: [], setUp });
-    await until(page, 'the checklist drawn', () => !!document.querySelector('[data-p3="update-go"]') && !!document.querySelector('[data-p3="update-row-theme"], [data-p3="update-left-row"][data-id="theme"]'));
+    await until(page, 'the checklist drawn', () => !!document.querySelector('[data-p3="update-row-theme"], [data-p3="update-left-row"][data-id="theme"]'));
     const row = await page.evaluate(() => ({ listed: !!document.querySelector('[data-p3="update-row-guides"], [data-p3="update-left-row"][data-id="guides"]'), tick: document.querySelector('[data-p3="update-row-guides"]') ? 'true' : document.querySelector('[data-p3="update-left-row"][data-id="guides"]') ? 'false' : null }));
     await page.keyboard.press('Escape');
-    await until(page, 'the checklist closed', () => !document.querySelector('[data-p3="update-go"]'));
+    await until(page, 'the checklist closed', () => !document.querySelector('[data-p3="update-drawer"]'));
     return row;
   };
   const fresh = await openPage(1280, 820, { panels: true, cover: false, styleGuide: null });
