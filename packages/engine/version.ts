@@ -910,12 +910,12 @@ export const CONTRACT_VERSION = '19.0.0';
  *   discord, github, pinterest and twitch (#6030, owner decision of 2026-12-23). No name moves.
  * 8.3.0 (the contract, MINOR): `description` added to Checkbox.Group and Radio.Group (#5843, owner decision of
  *   2026-12-22): optional text under the group's label. FieldLabel gains nothing, and no name moves.
- * 8.3.0 (the contract, MINOR): Wallet button gains `fullWidth`, a boolean, false by default (#4556, owner decision B of
+ * 8.4.0 (the contract, MINOR): Wallet button gains `fullWidth`, a boolean, false by default (#4556, owner decision B of
  *   2026-12-22), as Sign-in button has. The button hugs without it, where it used to fill its column. Nothing is renamed
  *   or removed.
  */
 export const COMPONENT_SCHEMA_VERSION = '1.10.0';
-export const COMPONENT_CONTRACT_VERSION = '8.3.0';
+export const COMPONENT_CONTRACT_VERSION = '8.4.0';
 
 /** A guaranteed path that was removed, and where its consumers should point instead. */
 export type Deprecation = {
