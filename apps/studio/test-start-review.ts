@@ -40,6 +40,7 @@ ok(scopeLine({ from: 'current-page', frames: 1, layers: 1 }) === 'Reading this p
 
 ok(scopeLine({ from: 'selection', frames: 1, layers: 1 }) === 'Reading the selection: 1 frame, 1 layer', '#2075 scope: the selection, one of each', scopeLine({ from: 'selection', frames: 1, layers: 1 }));
 ok(scopeLine({ from: 'current-page', frames: 2, layers: 2 }) === 'Reading this page: 2 frames, 2 layers', '#2075 scope: the page, two of each', scopeLine({ from: 'current-page', frames: 2, layers: 2 }));
+ok(scopeLine({ from: 'whole-file', frames: 3, layers: 1, page: 2, pages: 6 }) === 'Reading the whole file: page 2 of 6, 1 layer', '#5563 scope: a whole file names the page', scopeLine({ from: 'whole-file', frames: 3, layers: 1, page: 2, pages: 6 }));
 ok(START_COPY.openLeft(1) === '1 pick to confirm' && START_COPY.openLeft(2) === '2 picks to confirm', '#2075 count: one pick, two picks, never "pick(s)"', [START_COPY.openLeft(1), START_COPY.openLeft(2)]);
 const aliasLine = (n: number): string[] => checkLines({ refused: null, brokenAliases: n, failures: [] } as unknown as Parameters<typeof checkLines>[0]);
 ok(aliasLine(1)[0] === '1 alias does not resolve' && aliasLine(2)[0] === '2 aliases do not resolve', '#2075 checks: one alias does, two aliases do, never "alias(es)"', [aliasLine(1), aliasLine(2)]);
@@ -190,5 +191,5 @@ const realCand = candidatesOf(report, rv);
 ok(realCand.families.map((c) => c.label).join() === 'Inter,Noto Sans JP', '#5563 candidates: over a real scan, the families match the file\'s', realCand.families);
 
 console.log(`\n${executed - failed}/${executed} passed`);
-if (executed !== 50) { console.error(`expected 50 arms, ran ${executed}`); process.exit(1); }
+if (executed !== 51) { console.error(`expected 51 arms, ran ${executed}`); process.exit(1); }
 if (failed) process.exit(1);

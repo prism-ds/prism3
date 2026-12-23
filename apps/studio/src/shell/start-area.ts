@@ -4,7 +4,7 @@
  * source proposed before it becomes the working brand. One screen in both hosts; the web gives the same list more width.
  *
  *   · The sources (Q-SR1 A, Q-SR2 A). In the plugin, "From this Figma file", offered only on a file with no Prism3 theme
- *     (#2853 Q7 A); a themed file says so and links to Theme. On the web, "Open a scan": a facts report the plugin saved
+ *     (#2853 Q7 A), over the scope control (`scan-scope.ts`, #5563); a themed file says so and links to Theme. On the web, "Open a scan": a facts report the plugin saved
  *     ("Save the scan") or an agent captured. Other sources join as they ship.
  *   · The review (Q-SR3 A): the coverage line, the draft's preview pinned at the top, then one list, "Check these"
  *     first, "Found in the file", and "Not in the file: using the default" collapsed. Each row has its value, its band
@@ -34,6 +34,8 @@ import {
   type GuardText,
 } from '../state/start-input';
 import { addToFile, droppedLines, type Added } from '../state/start-add';
+import { SCOPE_COPY, SCOPE_READS, type ScopeRead } from '../state/scan-scope';
+import { scopeControl, type ScopeControl, type ScopeLend } from './scan-scope';
 import { glyph, h, hook } from './dom';
 
 /** What the Start area needs from the app around it. */
@@ -41,8 +43,11 @@ export type StartLend = {
   readonly host: 'figma' | 'web';
   /** Whether the open file holds a Prism3 theme: `null` until the host has said (plugin only). */
   readonly themed: () => boolean | null;
-  /** Ask the plugin to scan the selection or the current page. */
-  readonly scan: () => void;
+  /** Ask the plugin to scan what the scope control says (#5563), and to stop. */
+  readonly scan: (scope: ScopeRead) => void;
+  readonly stopScan: () => void;
+  /** The scope control's host (#5563, plugin only). */
+  readonly scope: ScopeLend;
   /** Open the Theme area. */
   readonly openTheme: () => void;
   /** Make the confirmed draft the working brand (and open Theme). */
@@ -62,11 +67,11 @@ export type StartLend = {
 /** A source's choice: the brand it loads and where it came from (the start dialog's `StartChoice`, #5345). */
 export type StartChoice = { readonly input: BrandInput; readonly origin: Origin };
 
-type Reading = { from: 'selection' | 'current-page'; frames: number; layers: number };
+type Reading = Parameters<typeof scopeLine>[0];
 type StartState =
   | { readonly phase: 'pick' }
   | { readonly phase: 'scanning'; readonly reading: Reading | null }
-  | { readonly phase: 'review'; readonly source: 'scan' | 'import'; readonly fileName: string | null; readonly report: FileFactsReport; readonly review: Review; readonly check: DraftCheck | null; readonly refused?: string }
+  | { readonly phase: 'review'; readonly partial: boolean; readonly source: 'scan' | 'import'; readonly fileName: string | null; readonly report: FileFactsReport; readonly review: Review; readonly check: DraftCheck | null; readonly refused?: string }
   /** #5345 step 3: a brand was added to the file; says what it holds and what it could not. */
   | { readonly phase: 'added'; readonly added: Added }
   | { readonly phase: 'error'; readonly source: 'scan' | 'import'; readonly message: string };
@@ -78,6 +83,11 @@ let state: StartState = { phase: 'pick' };
  *  they always ask first (#5979). */
 let adding = false;
 const listeners = new Set<() => void>();
+/** Each drawn scope line, told of a reading while a scan runs (#5563). */
+let reads: ((line: string) => void)[] = [];
+/** The scope control (#5563, plugin only), made when Start first offers the file scan and kept over its redraws. */
+let scopes: ScopeControl | null = null;
+let lastRead: ScopeRead = SCOPE_READS.selection;
 /** A choice waiting on the overwrite confirm (#5345): the guard's words and what Discard loads. */
 let waiting: { readonly choice: StartChoice; readonly back: Back; readonly run: (adding: boolean) => void; focused: boolean } | null = null;
 /** The control a choice came from, found again after Start redraws (Cancel returns focus to it). */
@@ -93,16 +103,19 @@ const set = (next: StartState): void => { state = next; waiting = null; for (con
 export const START_FILES = { draft: 'draft.design.md', sidecar: 'draft.inference.json' } as const;
 
 /** `main.ts` hands Start each scan message the host sends. */
-export const startHostMessage = (m: { kind: 'scan-progress'; from: 'selection' | 'current-page'; frames: number; layers: number } | { kind: 'scan-result'; report: unknown; fileName: string | null } | { kind: 'scan-error'; message: string }): void => {
+export const startHostMessage = (m: ({ kind: 'scan-progress' } & Reading) | { kind: 'scan-result'; report: unknown; fileName: string | null; partial: boolean } | { kind: 'scan-error'; message: string }): void => {
   if (state.phase !== 'scanning') return;
-  if (m.kind === 'scan-progress') set({ phase: 'scanning', reading: { from: m.from, frames: m.frames, layers: m.layers } });
+  // A reading changes the line in place: a redraw would take Stop away from under the pointer (#5563).
+  if (m.kind === 'scan-progress') { state = { phase: 'scanning', reading: m }; for (const f of reads) f(scopeLine(m)); }
   else if (m.kind === 'scan-error') set({ phase: 'error', source: 'scan', message: START_COPY.scanFailed(m.message) });
-  else review(m.report, 'scan', m.fileName);
+  else review(m.report, 'scan', m.fileName, m.partial);
 };
-const review = (raw: unknown, source: 'scan' | 'import', fileName: string | null): void => {
+const review = (raw: unknown, source: 'scan' | 'import', fileName: string | null, partial = false): void => {
   const r = reviewOfReport(raw, fileName);
+  // Stopped before it had read a layer: there is nothing to review, so Start is where it was (#5563).
+  if (partial && 'report' in r && !r.report.coverage.layers) { set({ phase: 'pick' }); return; }
   if ('error' in r) set({ phase: 'error', source, message: source === 'scan' ? START_COPY.scanFailed(r.error) : START_COPY.notAReport(r.error) });
-  else set({ phase: 'review', source, fileName, report: r.report, review: r.review, check: null });
+  else set({ phase: 'review', partial, source, fileName, report: r.report, review: r.review, check: null });
 };
 const edit = (rv: Review): void => { if (state.phase === 'review') set({ ...state, review: rv, check: null, refused: undefined }); };
 
@@ -134,7 +147,7 @@ export const mountStart = (into: HTMLElement, lend: StartLend, cl: (() => void)[
   into.append(page);
   const draw = (): void => page.replaceChildren(...render(lend));
   listeners.add(draw);
-  cl.push(() => { listeners.delete(draw); waiting = null; readGen++; adding = false; });
+  cl.push(() => { listeners.delete(draw); waiting = null; readGen++; adding = false; scopes?.destroy(); scopes = null; });
   draw();
 };
 
@@ -153,12 +166,15 @@ const render = (lend: StartLend): Node[] => {
   else if (state.phase === 'scanning') {
     const line = hook(h('p', 'p3-review-line', state.reading ? scopeLine(state.reading) : START_COPY.reading), 'review-scope');
     line.setAttribute('role', 'status');
-    out.push(line);
+    reads = [(t) => { line.textContent = t; }];
+    const stop = btn('review-stop', SCOPE_COPY.stop);
+    stop.onclick = () => { if (stop.getAttribute('aria-disabled') === 'true') return; stop.setAttribute('aria-disabled', 'true'); stop.textContent = SCOPE_COPY.stopping; lend.stopScan(); };
+    out.push(line, row('p3-review-actions', [stop]));
   } else if (state.phase === 'error') {
     const line = hook(h('p', 'p3-review-line', state.message), 'review-error');
     line.setAttribute('role', 'alert');
     const again = state.source === 'scan' ? btn('review-scan-again', START_COPY.scanAgain) : null;
-    if (again) again.onclick = () => { set({ phase: 'scanning', reading: null }); lend.scan(); };
+    if (again) again.onclick = () => scanNow(lend, lastRead);
     const over = btn('review-over', START_COPY.startOver, 'p3-btn p3-btn-ghost');
     over.onclick = () => set({ phase: 'pick' });
     out.push(line, row('p3-review-actions', [again, over]));
@@ -354,6 +370,18 @@ const choiceSources = (lend: StartLend): Node[] => {
   return out;
 };
 
+const scanNow = (lend: StartLend, read: ScopeRead): void => { lastRead = read; set({ phase: 'scanning', reading: null }); lend.scan(read); };
+/** "From this Figma file": the scope control, with the page's frames folded under it (#5563). */
+const scopeCard = (c: ScopeControl): HTMLElement => {
+  const card = h('div', 'p3-docs-card');
+  const list = hook(h('details', 'p3-review-more'), 'scan-frames-fold');
+  const sum = h('summary', 'p3-review-whysum', `${SCOPE_COPY.frames} `);
+  sum.append(c.count);
+  list.append(sum, h('p', 'p3-review-hint', SCOPE_COPY.framesHint), c.frames);
+  card.append(h('h2', 'p3-review-sectitle', START_COPY.fromFile), c.choices, list);
+  return card;
+};
+
 const hostSources = (lend: StartLend): Node[] => {
   if (lend.host === 'figma') {
     const themed = lend.themed();
@@ -366,11 +394,7 @@ const hostSources = (lend: StartLend): Node[] => {
       p.append(link, '.');
       return [p];
     }
-    const card = h('div', 'p3-docs-card');
-    const go = btn('review-from-file', START_COPY.fromFile, 'p3-btn p3-btn-primary');
-    go.onclick = () => { set({ phase: 'scanning', reading: null }); lend.scan(); };
-    card.append(go, h('p', 'p3-review-hint', START_COPY.fromFileHint));
-    return [card];
+    if (PRISM3_HOST === 'figma') return [scopeCard(scopes ??= scopeControl(lend.scope, 'review-from-file', (read) => scanNow(lend, read)))];
   }
   const card = h('div', 'p3-docs-card');
   const input = hook(h('input', 'p3-review-file'), 'review-scan-file');
@@ -397,7 +421,7 @@ const SECTION_TITLE: Record<Section, string> = { check: START_COPY.check, found:
 const reviewScreen = (lend: StartLend, s: Extract<StartState, { phase: 'review' }>): Node[] => {
   const rv = s.review;
   const cov = hook(h('p', 'p3-review-line', `${scopeOfReport(s.report)} · ${coverageLine(s.report)}`), 'review-coverage');
-  const out: Node[] = [cov, overview(s.report), preview(rv)];
+  const out: Node[] = [...(s.partial ? [hook(h('p', 'p3-review-line', START_COPY.partial), 'review-partial')] : []), cov, overview(s.report), preview(rv)];
   const fonts = fileFonts(s.report), cands = candidatesOf(s.report, rv);
   for (const sec of ['check', 'found', 'default'] as const) {
     const picks = PICK_ORDER.map((k) => rv.picks[k]).filter((p) => p.section === sec);
@@ -446,7 +470,8 @@ const reviewScreen = (lend: StartLend, s: Extract<StartState, { phase: 'review' 
     lend.download(START_FILES.draft, reviewDesignMd(rv), 'text/markdown');
     lend.download(START_FILES.sidecar, `${JSON.stringify(reviewSidecar(rv), null, 2)}\n`, 'application/json');
   };
-  const save = s.source === 'scan' && lend.host === 'figma' ? btn('review-save-scan', START_COPY.saveScan) : null;
+  // A stopped scan is not offered as a file: the report format has no way to say it is part of one (#5563).
+  const save = s.source === 'scan' && lend.host === 'figma' && !s.partial ? btn('review-save-scan', START_COPY.saveScan) : null;
   if (save) save.onclick = () => lend.download(saveScanName(s.fileName), `${JSON.stringify(s.report, null, 2)}\n`, 'application/json');
   const over = btn('review-over', START_COPY.startOver, 'p3-btn p3-btn-ghost');
   over.onclick = () => set({ phase: 'pick' });

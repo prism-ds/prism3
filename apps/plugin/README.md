@@ -515,7 +515,14 @@ are; `test-layer-scan.ts` holds the two counts equal over one file.
   hold Figma, and it can be stopped: it then returns what it has, with `partial: true`. Start's scan pauses the same way.
 
 The messages are `layer-scan` (with a `scope`), answered by `layer-scan-progress` and `layer-scan-result` or
-`layer-scan-error`, and `scan-stop`. No screen sends them yet. It writes nothing.
+`layer-scan-error`, and `scan-stop`. No screen sends `layer-scan` yet. It writes nothing.
+
+**What a scan reads is chosen first, on screen.** The scope control (`apps/studio/src/shell/scan-scope.ts`) offers
+Selection, This page and Whole file, and the page's frames, where picking one selects it on the canvas. Start's "From this
+Figma file" uses it, and Remap will. Selection stands while something is selected and This page when nothing is; Whole file
+never stands unless picked. While a control is on screen the panel sends `scan-scope-watch`, and `src/scan-scope.ts` answers
+with `scan-scope`: names, types and sizes, now and as the selection moves, and never what a frame holds. So nothing is read
+until Scan is pressed, and the control states no layer count. `select-frame` selects a picked frame.
 
 ## Scope (#2879 — a file that uses a published Prism3 library)
 
