@@ -31,10 +31,10 @@
  * the same line as the leading glyphs. A leading cell with nothing in it would still take the row's gap, so it has its
  * own `leading` toggle (held for the owner): on, it shows the check column and the icon each behind their own toggle.
  */
+import { INACTIVE_IN_CONTRAST_THEMES } from '../contrast-rules';
 import { ComponentDef, PartDef } from '../component-schema';
 import { motionOf } from '../motion-patterns';
 import { TILE_GLYPHS } from '../tile-glyphs';
-import { INACTIVE_IN_CONTRAST_THEMES } from '../contrast-rules';
 
 // ── Menu.Item ──────────────────────────────────────────────────────────────────────────────────────────────────
 
