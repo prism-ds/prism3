@@ -1016,6 +1016,14 @@ export const GATES: Gate[] = [
     precondition: chromiumPrecondition,
   },
   {
+    // #4472 — builds a file with an added brand with sd.ship.mjs, nests data-brand and data-theme in Chromium, and reads
+    // every element's values against its nearest brand and mode, and the house brand's colors against the Figma emission.
+    id: 'lint-brand-css',
+    ciStep: 'Brand and color mode switch separately in the token CSS, in Chromium (#4472)',
+    cmd: engine('lint-brand-css.ts'),
+    precondition: chromiumPrecondition,
+  },
+  {
     // The FOURTH component-tier suite, and the only one whose ACTUAL comes from the HOST rather than
     // from the plan. `plugin-test` drives the executor and asserts what the executor reports;
     // this reads the built tree back and diffs it against the plan, which is the direction that
