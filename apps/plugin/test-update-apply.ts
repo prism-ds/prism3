@@ -4219,8 +4219,9 @@ section('field and Counter height — a set built at a fixed height hugs above a
   // one. A designer set one member's side padding to space/0 and typed into a placed instance. Mutation: `height` back in
   // the def → `premise` and `/written`.
   const FIELD: Record<string, string> = { small: 'size/md/min-height', medium: 'size/md/min-height', large: 'size/lg/height' };
-  // Small since #4017: the update also moves the minimum to the small Button's height.
-  const FIELD_NOW: Record<string, string> = { ...FIELD, small: 'size/sm/height' };
+  // Small since #4017, medium since #5976 (owner Q-BL3.2 A): the update also moves the minimum to the same-size Button's height,
+  // and medium's block padding from space/100 to space/075. Mutation: medium's `height` back to `size.md.min-height` → `/written`.
+  const FIELD_NOW: Record<string, string> = { ...FIELD, small: 'size/sm/height', medium: 'size/md/height' };
   const COUNTER: Record<string, string> = { small: 'size/sm/height', medium: 'size/md/height', large: 'size/lg/height' };
   const SIDES = ['strokeTopWeight', 'strokeRightWeight', 'strokeBottomWeight', 'strokeLeftWeight'];
   for (const [DEF, count, WANT, prop, typed] of [
@@ -4235,6 +4236,7 @@ section('field and Counter height — a set built at a fixed height hugs above a
       delete b.minHeight;
       b.height = WANT[q.size!];
       c.counterAxisSizingMode = 'FIXED';
+      if (WANT === FIELD && q.size === 'medium') for (const k of ['paddingTop', 'paddingBottom']) if (b[k] === 'space/075') b[k] = 'space/100';
       if (DEF === 'counter') {
         const focus = (q.coord as Record<string, string>).state === 'focus-visible';
         for (const k of SIDES) delete b[k];

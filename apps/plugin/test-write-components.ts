@@ -4276,7 +4276,7 @@ for (const [label, sizes, want] of [['off', ['medium', 'large'], 'button'], ['ke
 
 // A field's minimum height and its caret's, at their real px (#1758). The control hugs above the minimum, and the shim's
 // hashed stand-ins (8 to 32px) would draw a caret taller than the minimum it sits under, which no host does.
-const FIELD_PX = { 'size/sm/height': 36, 'size/md/min-height': 44, 'size/lg/height': 56, 'control/size/sm/line-box': 21, 'control/size/md/line-box': 24, 'control/size/lg/line-box': 27 };
+const FIELD_PX = { 'size/sm/height': 36, 'size/md/height': 44, 'size/md/min-height': 44, 'size/lg/height': 56, 'control/size/sm/line-box': 21, 'control/size/md/line-box': 24, 'control/size/lg/line-box': 27 };
 
 // ---- THE MESSAGE ROW RESERVES THE STATUS GLYPH'S HEIGHT (text-field and select keep one footprint) ----
 // Measured live 2026-09-25 on the owner's `ref-legacy-redesign` brand: text-field reported 15 footprint misses and

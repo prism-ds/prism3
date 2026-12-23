@@ -54,8 +54,7 @@
  * each member's plan to the box it draws at every density, and holds each size, body and × slot apart, to 24px as
  * drawn or to a size `UNDERLINE_CODE_SIDE` names, both ways, with the named sizes stated in `codeOnly` by literal phrases.
  *
- * `select` binds `size.md.min-height` = `max(size.md.height, 44)` (#1426/#1437); the field/row family
- * otherwise binds the size rung directly, which is 44px at the comfortable `md` and 56px at the spacious
+ * The field and row families bind the size rung directly, which is 44px at the comfortable `md` and 56px at the spacious
  * `md`, so a control at its default size clears the floor on both densities.
  *
  * NESTED ACTION HOSTS (owner decision C1, #5047). A small text Button nested in a Toast or Banner owns a code-side hit
@@ -66,7 +65,7 @@
  * ── THE TWO THINGS COMPARED, AND WHY THEY ARE INDEPENDENT (docs/34) ─────────────────────────────
  *
  * EXPECTED is `FLOOR_PX = 44`, the WCAG number transcribed HERE as a literal — deliberately NOT imported
- * from `scale.ts`'s `AAA_TARGET_PX`. The emitter computes `select`'s `min-height` AS `max(md,
+ * from `scale.ts`'s `AAA_TARGET_PX`. The emitter computes a menu item's `min-height` AS `max(md,
  * AAA_TARGET_PX)`, so asserting that emitted value `>= AAA_TARGET_PX` would be `x >= x` (docs/34 shape
  * 2). The literal keeps the gate honest about the number it compares to.
  *
@@ -129,7 +128,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 
 /**
  * EXPECTED — the WCAG 2.2 SC 2.5.5 enhanced target, transcribed as a literal. NOT `scale.ts`'s
- * `AAA_TARGET_PX`, which the emitter derives select's `min-height` from — sharing it would be `x >= x`.
+ * `AAA_TARGET_PX`, which the emitter derives `size.md.min-height` from — sharing it would be `x >= x`.
  */
 const FLOOR_PX = 44;
 
@@ -177,15 +176,16 @@ const INTERACTIVE: Record<string, Binding> = {
   // #4112 — the toggle pair: Button's box height and IconButton's square side.
   'toggle-button': { key: (s) => `size.${s}.height`, why: 'the button box height, Button\'s' },
   'toggle-icon-button': { key: (s) => `size.${s}.side`, why: 'the square side, IconButton\'s' },
-  // The two single-line fields are sized since #2266; medium and large bind the floor (`size.md.min-height`) or above.
-  'text-field': { key: (s) => `size.${s}.height`, why: 'the field control height — size.md.min-height, the interactive floor, at medium (#1437), and the small Button\'s height at small (#4017)' },
+  // The single-line fields are sized since #2266, each at the same-size Button's height (#4017, #5976). At compact the medium
+  // one is drawn under the floor and owes a 44px tap area in code: FIELD_TAP_AREA below.
+  'text-field': { key: (s) => `size.${s}.height`, why: 'the field control height, the same-size Button\'s (#4017, #5976)' },
   // #2317: the Password field is TextField's box, from the same factory, so it binds the same height rung.
   'password-field': { key: (s) => `size.${s}.height`, why: 'the field control height — TextField\'s, from the shared field factory (#2317)' },
   // #2888: the Search field is TextField's box too.
   'search-field': { key: (s) => `size.${s}.height`, why: 'the field control height — TextField\'s, from the shared field factory (#2888)' },
   // #2343 PR 4: the Card number field is TextField's box too; its tile is not a target.
   'card-number-field': { key: (s) => `size.${s}.height`, why: 'the field control height — TextField\'s, from the shared field factory (#2343 PR 4)' },
-  'select': { key: (s) => `size.${s}.min-height`, why: 'the select control floor — size.md.min-height, the interactive floor, at medium (#1437), and the small Button\'s height at small (#4017)' },
+  'select': { key: (s) => `size.${s}.min-height`, why: 'the select control floor, the same-size Button\'s height (#4017, #5976)' },
   'switch-row': { key: (s) => `size.${s}.min-height`, why: 'the labelled switch row floor' },
   'checkbox-row': { key: (s) => `size.${s}.min-height`, why: 'the labelled checkbox row floor' },
   'radio-row': { key: (s) => `size.${s}.min-height`, why: 'the labelled radio row floor' },
@@ -1034,9 +1034,8 @@ for (const id of SMALL_SIZE) {
 
 // ── EXCEPTION 2: compact density — exempt from the floor, and self-justified as genuinely below it ──
 // The default control on compact (size.md at 36) must be below the floor, or the compact exception is
-// exempting something that already meets it. `button` is the representative control here: the fields bind
-// the 44 floor (`size.md.min-height`) at every density since #1437, and text-field's code ladder followed
-// its projection onto that floor in #2266, so a field no longer measures what compact exempts.
+// exempting something that already meets it. `button` is the representative control here; the fields are
+// held to its height, and to their tap area in code, by FIELD_TAP_AREA below.
 const compactMdPath = (componentDefs.find((d) => d.id === 'button')!.tokens as Record<string, string>)['size.medium.height'];
 const compactMdPx = resolvePx(compactBuild.tree, compactBuild.root, compactMdPath);
 if (compactMdPx === undefined) {
@@ -1045,6 +1044,34 @@ if (compactMdPx === undefined) {
   const bad = violation(compactMdPx, 'exception');
   rows.push(`compact density → ${compactMdPath} = ${compactMdPx}px [PERMANENT exception: compact density, exempt from the floor]${bad ? '  ✗' : ''}`);
   if (bad) failures.push(`compact density: the default button measures ${compactMdPx}px >= ${FLOOR_PX} — compact no longer runs below the floor, so the compact-density exception is stale and should be reconsidered.`);
+}
+
+// ── THE FIELDS' TAP AREA (#5976, owner Q-BL3.2 A, 2026-12-23): at compact a medium field is drawn as tall as the medium Button,
+// under the floor, and keeps the 44px as a tap area in code. No emitted token can carry that, so two things are held here for
+// every field: it DRAWS the button's height at every size and density (measured through both defs' own tokens), and it STATES
+// the tap area, in `codeOnly` and in the shipped `docs.implementation`, by phrases that are literals here (docs/34). The list
+// is compared with every measured def that has a status, a size and a message, so a new field can't arrive without the rule.
+const FIELD_TAP_AREA = ['text-field', 'password-field', 'search-field', 'card-number-field', 'select'];
+const FIELD_TAP_RULE = [/at least 44px tall at every density/, /`size\.md\.min-height`/, /transparent and centered on the box/, /4px past the box's top and bottom/];
+const FIELD_TAP_DOC = [/tap area at least 44px tall at every density/, /`size\.md\.min-height`/, /transparent and centered on the box/];
+for (const id of FIELD_TAP_AREA) {
+  const def = componentDefs.find((d) => d.id === id);
+  if (!def || !INTERACTIVE[id]) { failures.push(`FIELD_TAP_AREA names '${id}', which is not a measured def — a stale entry.`); continue; }
+  for (const { density, tree, root } of [compactBuild, ...floorBuilds]) for (const size of ['small', 'medium', 'large']) {
+    const own = resolvePx(tree, root, (def.tokens as Record<string, string>)[INTERACTIVE[id]!.key(size)]!), want = resolvePx(tree, root, (componentDefs.find((d) => d.id === 'button')!.tokens as Record<string, string>)[`size.${size}.height`]!);
+    if (own === undefined || own !== want) failures.push(`${id}/${size} (field height) is ${own}px at ${density}, and the ${size} Button beside it is ${want}px — a field is drawn as tall as the button of its size (#4017, #5976).`);
+  }
+  const drawn = resolvePx(compactBuild.tree, compactBuild.root, (def.tokens as Record<string, string>)[INTERACTIVE[id]!.key('medium')]!);
+  if (drawn === undefined || drawn >= FLOOR_PX) failures.push(`${id}/medium (field tap area) is drawn ${drawn}px at compact, which clears ${FLOOR_PX} — its code-side tap area is stale; drop it from FIELD_TAP_AREA.`);
+  for (const [where, entries, rule] of [['codeOnly', codeOnlyText(def.anatomy!.codeOnly), FIELD_TAP_RULE], ['docs.implementation', def.docs?.implementation ?? [], FIELD_TAP_DOC]] as const) {
+    const gap = ruleGap(entries, rule);
+    if (gap.length) failures.push(`${id} (field tap area): a medium field is drawn ${drawn}px at compact and \`${where}\` does not state its 44px tap area in one entry (missing: ${gap.join(' · ')}).`);
+  }
+  rows.push(`${id.padEnd(18)} medium → drawn ${drawn}px at compact, a ${FLOOR_PX}px tap area in code`);
+}
+{
+  const fields = componentDefs.filter((d) => INTERACTIVE[d.id] && d.variants?.status && d.variants?.size && d.anatomy?.parts.message).map((d) => d.id);
+  for (const id of fields.filter((x) => !FIELD_TAP_AREA.includes(x))) failures.push(`${id} (field tap area) is a measured field and FIELD_TAP_AREA does not list it.`);
 }
 
 // ── THE UNDERLINE TAG (#2947): the box the brand-level `tagStyle: underline` builds, against the 24px minimum ──
