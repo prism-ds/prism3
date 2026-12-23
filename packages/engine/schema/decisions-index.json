@@ -978,6 +978,13 @@
       "title": "a field the user types into always shows its label; the other value controls can hide it",
       "doc": "docs/28-component-anatomy-schema.md",
       "section": "5.7.38"
+    },
+    {
+      "date": "2026-12-22",
+      "issue": 4488,
+      "title": "the semantic colors as sheets",
+      "doc": "docs/45-style-guide-generator.md",
+      "section": null
     }
   ]
 }
