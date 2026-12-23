@@ -597,6 +597,8 @@ export const codeInput: ComponentDef = {
     ],
     implementation: [
       'Accept a pasted or autofilled code in full, ignoring spaces and hyphens',
+      'Leave out the native maxlength: it cuts a pasted "123-456" to "123-45" before the hyphen is dropped. Keep the length in script',
+      'Hide the input\'s own characters with color: transparent and `forced-color-adjust: none`, or a contrast theme shows them over the first cell',
     ],
     dont: [
       'Build one input per cell: paste and autofill then fill one cell',

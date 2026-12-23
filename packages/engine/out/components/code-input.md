@@ -105,6 +105,8 @@ Label = noun phrase, sentence case. Helper = the length and where the code went.
 ## Building it in code
 
 - Accept a pasted or autofilled code in full, ignoring spaces and hyphens
+- Leave out the native maxlength: it cuts a pasted "123-456" to "123-45" before the hyphen is dropped. Keep the length in script
+- Hide the input's own characters with color: transparent and `forced-color-adjust: none`, or a contrast theme shows them over the first cell
 
 ### Props
 
