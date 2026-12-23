@@ -1609,6 +1609,83 @@
       "allowedForms": [
         "mono-black"
       ]
+    },
+    "social/discord-white.svg": {
+      "placeholder": false,
+      "source": "Downloaded 2026-12-23 from Discord's brand page, https://discord.com/branding: https://cdn.discordapp.com/assets/content/80af2c38f13b4a7d2cb3572e1220f6e958d3c3aedccc7c7d3ddc9832f6b3d725.zip, file Discord-Symbol-White.svg",
+      "rightsHolder": "Discord Inc.",
+      "dateRetrieved": "2026-12-23",
+      "terms": "Discord's brand page, https://discord.com/branding (read 2026-12-23): \"Feel free to use our logo in color, black or white.\" and \"Please do not edit, change, distort, recolor, or reconfigure the Discord logo.\"",
+      "usage": "On a dark ground, unaltered, in a link to your own Discord. The page asks to use the symbol alone \"only when the Discord brand is clearly visible or has been well established elsewhere\", and to keep the clear space it draws.",
+      "colors": [
+        "#FFFFFF"
+      ],
+      "allowedForms": [
+        "mono-white"
+      ],
+      "normalized": [
+        "one uniform scale and a translation onto the 24x24 artboard, centered, written into the coordinates because the emitter refuses a transform",
+        "wrote the path commands as absolute M, L and C",
+        "wrote the class fill from its <style> block onto the path, as #FFFFFF"
+      ]
+    },
+    "social/github-white.svg": {
+      "placeholder": false,
+      "source": "Downloaded 2026-12-23 from GitHub's brand page, https://brand.github.com/foundations/logo: https://brand.github.com/GitHub_Logos.zip, file SVG/GitHub_Invertocat_White.svg",
+      "rightsHolder": "GitHub, Inc.",
+      "dateRetrieved": "2026-12-23",
+      "terms": "GitHub's brand page, https://brand.github.com/foundations/logo (read 2026-12-23): \"Use the Invertocat logo as a social button to link to your GitHub profile or project.\" and \"The Invertocat and our wordmark should only appear in white, black, or in few cases grey or green.\" Any other use needs GitHub's \"prior written permission\"",
+      "usage": "On a dark ground, unaltered, as a social button that links to your GitHub profile or project. Keep a clear space of 25%.",
+      "colors": [
+        "#FFFFFF"
+      ],
+      "allowedForms": [
+        "mono-white"
+      ],
+      "normalized": [
+        "one uniform scale and a translation onto the 24x24 artboard, centered, written into the coordinates because the emitter refuses a transform",
+        "wrote the path commands as absolute M, L and C",
+        "wrote the white fill as #FFFFFF",
+        "dropped the clip path that was the artboard"
+      ]
+    },
+    "social/pinterest-white.svg": {
+      "placeholder": false,
+      "source": "Downloaded 2026-12-23 from Pinterest's asset library, https://www.pinterest-assets.com/asset-management/2THWMKDLIMR0, linked from its brand guidelines, https://business.pinterest.com/brand-guidelines/: file P-Badge-White.eps (Pinterest publishes no SVG)",
+      "rightsHolder": "Pinterest, Inc.",
+      "dateRetrieved": "2026-12-23",
+      "terms": "Pinterest's brand guidelines, https://business.pinterest.com/brand-guidelines/ (read 2026-12-23): \"The logo may also be black or white when color usage is limited.\" and \"Do not remove the P from the circle.\"",
+      "usage": "On a dark ground where color is limited, unaltered, in a link to your own Pinterest account, with a call to action, such as \"Follow us\", beside the badge or over the row.",
+      "colors": [
+        "#FFFFFF"
+      ],
+      "allowedForms": [
+        "mono-white"
+      ],
+      "normalized": [
+        "converted the EPS path to SVG, point for point",
+        "one uniform scale and a translation onto the 24x24 artboard, centered, written into the coordinates because the emitter refuses a transform",
+        "wrote the 0% ink fill, which is white, as #FFFFFF"
+      ]
+    },
+    "social/twitch-white.svg": {
+      "placeholder": false,
+      "source": "Downloaded 2026-12-23 from Twitch's brand page, https://brand.twitch.com/: https://brand.twitch.com/uploads/Twitch-Brand.zip, file Twitch Logos/02. Glitch/04. White/glitch_flat_white.svg",
+      "rightsHolder": "Twitch Interactive, Inc.",
+      "dateRetrieved": "2026-12-23",
+      "terms": "The guidelines in Twitch's brand download (v3.0): \"Always ensure there is enough contrast between the logo components, the logo, and its background.\"",
+      "usage": "On a dark ground, unaltered, with the clear space the guidelines draw, and only to identify the provider's own service.",
+      "colors": [
+        "#FFFFFF"
+      ],
+      "allowedForms": [
+        "mono-white"
+      ],
+      "normalized": [
+        "one uniform scale and a translation onto the 24x24 artboard, centered, written into the coordinates because the emitter refuses a transform",
+        "wrote the path commands as absolute M, L and C",
+        "wrote the two <rect> eyes as paths and the class fill as #FFFFFF"
+      ]
     }
   }
 }

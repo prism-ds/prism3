@@ -7107,6 +7107,24 @@ arm: {
     `#4019: Link's usage gives the social follow-link example around a one-color mark the set ships (${named ?? 'none named'})`);
   ok(/aria-label/.test(usage) && /aria-hidden/.test(usage), "#4019: the follow-link example names the link by aria-label and hides the mark");
 }
+// #6030 (owner, 2026-12-23): SOCIAL LINKS ON A DARK PAGE. A network has a white mark only where its own brand page publishes
+// one, so the set and each provider's own domain are typed here, never read from the records. The page says which form goes
+// on which ground, and what to show where there is no white mark.
+// Mutation: drop Twitch's white mark, or add one for a network not listed → `#6030 the white marks …` fails by name.
+{
+  const WHITE: Record<string, string> = { discord: 'https://discord.com/', github: 'https://brand.github.com/', pinterest: 'https://business.pinterest.com/', twitch: 'https://brand.twitch.com/' };
+  const shipped = readdirSync(resolve(HERE, 'marks', 'social')).filter((f) => f.endsWith('-white.svg')).map((f) => f.slice(0, -'-white.svg'.length)).sort();
+  ok(JSON.stringify(shipped) === JSON.stringify(Object.keys(WHITE).sort()), `#6030 the white marks are the ones the networks publish (${shipped.join(', ')})`);
+  const records = JSON.parse(readFileSync(resolve(HERE, 'marks', 'provenance.json'), 'utf8')).marks as Record<string, { source: string; terms: string; allowedForms: string[] }>;
+  const uncited = Object.entries(WHITE).filter(([n, home]) => { const r = records[`social/${n}-white.svg`]; return !r || !`${r.source} ${r.terms}`.includes(home) || r.allowedForms.join() !== 'mono-white'; }).map(([n]) => n);
+  ok(uncited.length === 0, `#6030 each white mark's record cites the network's own brand page (uncited: ${uncited.join(', ') || 'none'})`);
+  const painted = shipped.filter((n) => !(readFileSync(resolve(HERE, 'marks', 'social', `${n}-white.svg`), 'utf8').match(/fill="#[^"]+"/g) ?? ['none']).every((c) => c === 'fill="#FFFFFF"'));
+  ok(painted.length === 0, `#6030 each white mark is white all over (not: ${painted.join(', ') || 'none'})`);
+  const link = componentDefs.find((d) => d.id === 'link')!.docs.usage, logo = componentDefs.find((d) => d.id === 'provider-logo')!.docs.usage;
+  const named = link.match(/social\/([a-z0-9]+)-white/)?.[1];
+  ok(!!named && shipped.includes(named) && link.includes('On a dark page, where a network has no white mark, show its name as text'), `#6030 Link's page puts the white mark on a dark page, and the name as text where there is none (${named ?? 'none named'})`);
+  ok(logo.includes("on a dark page, show the other networks' names as text"), "#6030 Provider logo's page says what to show where there is no white mark");
+}
 
 // USER-ADDED CUSTOM MODES (Phase C1) — a custom mode `{ name, base }` derives with its base's appearance
 // (light/dark), then its own overrides/modeAnchors deviate it; since #1946 it never reads its base's

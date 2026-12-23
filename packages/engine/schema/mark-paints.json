@@ -367,6 +367,12 @@
         "#24262D"
       ]
     },
+    "social/discord-white.svg": {
+      "paints": [
+        "#FFFFFF"
+      ],
+      "decision": "#6030"
+    },
     "social/discord.svg": {
       "paints": [
         "#5865F2"
@@ -413,6 +419,12 @@
       "paints": [
         "#24262D"
       ]
+    },
+    "social/github-white.svg": {
+      "paints": [
+        "#FFFFFF"
+      ],
+      "decision": "#6030"
     },
     "social/github.svg": {
       "paints": [
@@ -492,6 +504,12 @@
         "#24262D"
       ]
     },
+    "social/pinterest-white.svg": {
+      "paints": [
+        "#FFFFFF"
+      ],
+      "decision": "#6030"
+    },
     "social/pinterest.svg": {
       "paints": [
         "#FFFFFF",
@@ -558,6 +576,14 @@
         "#24262D",
         "#24262D"
       ]
+    },
+    "social/twitch-white.svg": {
+      "paints": [
+        "#FFFFFF",
+        "#FFFFFF",
+        "#FFFFFF"
+      ],
+      "decision": "#6030"
     },
     "social/twitch.svg": {
       "paints": [
