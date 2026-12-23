@@ -56,14 +56,13 @@ is short; this skill doesn't cover it yet.
 
 1. **Install the brand's registry item, not the plain CSS.** `npx shadcn add` with the registry
    URL or the exported registry item: `<brand>.shadcn.registry-item.json` from Studio, or
-   `shadcn/<brand>.registry-item.json` from the CLI or the MCP. The item carries the focus-ring
-   rules that the plain CSS (`<brand>.shadcn.css` from Studio, `shadcn/<brand>.css` from the CLI or
+   `shadcn/<brand>.registry-item.json` from the CLI or the MCP. The item carries the rules
+   for focus rings, the destructive Button and link and error text that the plain CSS (`<brand>.shadcn.css` from Studio, `shadcn/<brand>.css` from the CLI or
    the MCP) leaves out. The install steps are in `apps/studio/README.md`, under "The shadcn/ui
    theme".
-2. **Make the three stock class edits** listed in the same section. Without them, three stock
-   classes draw text under 4.5:1. One stays under it after its edit: the Alert `destructive`
-   description, at 4.25:1 in dark. It is a known exception, listed in that table, so the check in
-   step 4 doesn't treat it as new.
+2. **Make the stock class edits** listed in the same section for the project's style, the `style`
+   in its `components.json`. A new project has nova; an older one has `new-york`, with other sizes
+   and corners. Without the edits, a solid Button's label can fall under 4.5:1 while it's hovered.
 3. **Add the token CSS for the same brand.** The shadcn/ui variables cover only shadcn's own names.
    A component spec binds `space.*`, `size.*`, `radius.*` and the other Prism3 roles, so the page
    needs those as CSS custom properties too. For the house brand, install the
