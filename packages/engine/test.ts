@@ -37913,6 +37913,39 @@ arm: {
   ok(held >= (memoryBrands.length + 1 + 2) * 3 && wrong.length === 0,
     `web themes: every surface writes the committed shadcn/ui and Tailwind files byte for byte (${held} files held: in memory for ${memoryBrands.map(([id]) => id).join(', ')}, export_theme, cli.ts${wrong.length ? `; wrong: ${wrong.slice(0, 6).join(', ')}${wrong.length > 6 ? ` and ${wrong.length - 6} more` : ''}` : ''})`);
 }
+// A BRAND WITH LIGHT ALONE EXPORTS BOTH WEB THEMES (#5978). Every surface threw on the dark overlay such a brand has not
+// got, and "Start from a color" makes one. Held in memory, through `export_theme` and through the CLI: light colors, no
+// dark half, and the reason said in the file and beside it. Turning Dark on moves no light value. The two browser hosts
+// are `test:export-parity`'s. BY-NAME MUTATION: `handoffOf` throwing again on a missing dark overlay → these arms fail.
+{
+  const wt = await import('./web-themes') as typeof import('./web-themes');
+  const lit = { id: 'lightonly', primary: { l: 0.55, c: 0.18, h: 265 }, neutral: { hue: 'cool', chroma: 0.01 }, modes: ['light'] } as BrandInput;
+  const themesOf = (b: BrandInput) => { const h = wt.webThemeHandoff(buildTree(brandTheme(b)).tree, 'lightonly'); return new Map([...wt.shadcnFiles(h), ...wt.tailwindFiles(h)].map((f) => [f.path, f.text])); };
+  const paths = ['shadcn/lightonly.css', 'shadcn/lightonly.registry-item.json', 'tailwind/lightonly.theme.css'];
+  let mem = new Map<string, string>(), threw = '';
+  try { mem = themesOf(lit); } catch (e) { threw = (e as Error).message; }
+  ok(paths.every((p) => mem.has(p)), `#5978 light only: both web themes project in memory (${threw || [...mem.keys()].join(', ')})`);
+  const rootBlock = (css: string) => css.slice(css.indexOf(':root {'), css.indexOf('}', css.indexOf(':root {')));
+  const both = themesOf({ ...lit, modes: ['light', 'dark'] } as BrandInput);
+  for (const p of [paths[0]!, paths[2]!]) {
+    const css = mem.get(p) ?? '';
+    ok(css.includes('--primary: oklch(') && !/^\.dark/m.test(css) && css.includes('/* Light only: this brand has no Dark mode'), `#5978 light only: ${p} sets light colors, has no .dark block and says why`);
+    ok(css !== '' && rootBlock(css) === rootBlock(both.get(p)!) && /^\.dark \{/m.test(both.get(p)!) && !both.get(p)!.includes('Light only'), `#5978 light only: ${p} has the same :root as the brand with Dark on, which has its .dark block and no such line`);
+  }
+  const item = JSON.parse(mem.get(paths[1]!) ?? '{}') as { cssVars?: Record<string, unknown>; docs?: string };
+  ok(Object.keys(item.cssVars ?? {}).join(',') === 'theme,light' && /Light only: this brand has no Dark mode/.test(item.docs ?? ''), `#5978 light only: the registry item carries no dark variables, and its docs say why (${Object.keys(item.cssVars ?? {}).join(',')})`);
+  const wrote = new Map<string, string>();
+  const res = callTool('export_theme', { brand: lit, outDir: './lo', include: ['shadcn', 'tailwind'] }, undefined, { mkdir: () => {}, writeFile: (q: string, c: string) => { wrote.set(q.replace(/^\.\/lo\//, ''), c); } });
+  const note = (res.structuredContent as { note?: string } | undefined)?.note ?? '';
+  ok(!res.isError && paths.every((p) => wrote.get(p) !== undefined && wrote.get(p) === mem.get(p)) && /no Dark mode/.test(note), `#5978 light only: export_theme writes the same three files and notes what they leave out (${res.isError ? 'refused' : `${wrote.size} files, note ${JSON.stringify(note)}`})`);
+  const dir = mkdtempSync(join(realpathSync(tmpdir()), 'prism3-light-only-'));
+  try {
+    writeFileSync(join(dir, 'lit.design.md'), '---\nid: lightonly\nprimary: { l: 0.55, c: 0.18, h: 265 }\nneutral: { hue: cool, chroma: 0.01 }\nmodes: [light]\n---\n');
+    const r = spawnSync('npx', ['tsx', resolve(HERE, 'cli.ts'), join(dir, 'lit.design.md'), '--out', join(dir, 'out'), '--shadcn', '--tailwind'], { cwd: HERE, encoding: 'utf8' });
+    const at = (p: string): string | undefined => { try { return readFileSync(join(dir, 'out', p), 'utf8'); } catch { return undefined; } };
+    ok(r.status === 0 && paths.every((p) => at(p) !== undefined && at(p) === mem.get(p)) && /no Dark mode/.test(r.stdout ?? ''), `#5978 light only: cli.ts writes the same three files and says what they leave out (exit ${r.status}: ${(r.stderr || '').trim().slice(0, 160)})`);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
 // THE BRAND'S NAME, THE SAME ON EVERY SURFACE (#4609 review). A brand whose id is not already a slug ("  Acme Brand ")
 // once got `Acme-Brand` from Studio and `Acme Brand` / `  acme  ` from `export_theme` and the CLI: in the file names,
 // the CSS header and the registry item's `name` and `title`. `brandSlug` is the one rule now. Held here: Studio's own
