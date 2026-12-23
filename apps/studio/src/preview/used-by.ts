@@ -311,16 +311,21 @@ export const USED_BY = {
       "FlushIconButton",
       "ToggleButton",
       "ToggleIconButton",
+      "TextField",
       "Checkbox.Row",
       "Radio.Row",
       "Switch.Row",
+      "Select",
       "Tag",
       "Tab.Item",
       "Divider",
       "SegmentedControl",
+      "PasswordField",
       "Toast",
       "Counter",
-      "Pagination"
+      "Pagination",
+      "SearchField",
+      "CardNumberField"
     ],
     "size.sm.height": [
       "Button",
