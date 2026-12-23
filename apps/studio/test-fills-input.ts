@@ -812,7 +812,7 @@ ok(fbSet?.against === 'neutral.100', `with floorStep 100 set, the engine's live 
 // Every Page choice, both modes, every corpus brand: the label names the engine's floor, in the form the engine's
 // own two reads imply (the floor IS the tier → "follows"; otherwise the floor alone). The plain form's Page choices
 // are written out, so a choice that moves between forms fails by name.
-const PLAIN_FORM: Record<'light' | 'dark', string[]> = { light: ['950', 'black'], dark: ['white', '025', '050'] };
+const PLAIN_FORM: Record<'light' | 'dark', string[]> = { light: ['950', 'black'], dark: ['white', '025', '050', 'black'] };   // black since #5976: its floor is the lifted menu's step, 900
 for (const brand of ['prism3', 'aurora', 'harbor']) {
   for (const mode of ['light', 'dark'] as const) {
     const wrong: string[] = [], plain: string[] = [];
