@@ -2071,7 +2071,7 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 /* The line under a name stays readable when its choice is off: it is what says why. */
 .p3-scope-detail { color: var(--p3-text-2); font-size: var(--p3-fs-12); line-height: var(--p3-lh-cozy); }
 .p3-btn.p3-scope-opt[aria-disabled="true"]:not([aria-busy="true"]) .p3-scope-detail { color: var(--p3-text-2); }
-.p3-scope-frames { display: grid; gap: var(--p3-space-025); max-height: calc(var(--p3-ctl-h) * 6); overflow-y: auto; }
+.p3-scope-frames { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--p3-space-025); max-height: calc(var(--p3-ctl-h) * 6); overflow-y: auto; }
 .p3-btn.p3-scope-frame { justify-content: flex-start; width: 100%; min-height: var(--p3-ctl-h-sm); padding: var(--p3-space-050) var(--p3-space-100); border-color: transparent; background-color: transparent; text-align: left; font-weight: var(--p3-fw-default); }
 .p3-btn.p3-scope-frame:where(:not(:disabled, [aria-disabled="true"])):hover { border-color: var(--p3-field-edge-hover); }
 .p3-btn.p3-scope-frame[aria-current="true"] { background-color: var(--p3-fill-2); font-weight: var(--p3-fw-strong); }

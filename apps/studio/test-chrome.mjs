@@ -32819,7 +32819,8 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
       // arm; the frame row's `lend.select` dropped → the frame arm; progress drawn through `set` again → the Stop arm.
       step = 'the scope control';
       await page.evaluate(() => { window.__5563 = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && /^(scan-file|scan-stop|select-frame|layer-scan)$/.test(m.type)) window.__5563.push(m); }); });
-      const FRAMES_5563 = ['Cart', 'Payment', 'Review'].map((name, i) => ({ id: `9:${i}`, name, width: 1440, height: 900 + i }));
+      const LONG_5563 = 'Checkout / Review and confirm, with a saved address and two gift cards, signed in';
+      const FRAMES_5563 = ['Cart', 'Payment', LONG_5563].map((name, i) => ({ id: `9:${i}`, name, width: 1440, height: 900 + i }));
       const scopeMsg = (ids) => ({ type: 'scan-scope', scope: { pages: 6, page: 'Checkout', frames: FRAMES_5563, frameCount: 3, selection: { count: ids.length, frames: ids.length > 0, first: ids.length ? 'Cart' : null, ids } } });
       const readScope = () => page.evaluate(() => {
         const q = (k) => document.querySelector(`[data-p3="${k}"]`);
@@ -32845,9 +32846,12 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
       const c3 = await readScope();
       await hooks.click(page.locator('[data-p3="scan-frame"]').nth(1));
       const c4 = await said(['9:1'], 'Cart');
-      ok(c3.on[2] && c3.go === 'Scan whole file' && c4.on[0] && JSON.stringify(c4.frames) === JSON.stringify([['Cart1440 × 900', null], ['Payment1440 × 901', 'true'], ['Review1440 × 902', null]]),
+      ok(c3.on[2] && c3.go === 'Scan whole file' && c4.on[0] && JSON.stringify(c4.frames) === JSON.stringify([['Cart1440 × 900', null], ['Payment1440 × 901', 'true'], [`${LONG_5563}1440 × 902`, null]]),
         `#5563 ${where}: a frame picked in the list turns the choice back to Selection and is marked once the canvas has it (${JSON.stringify([c3.on, c4.on, c4.frames])})`);
       ok(JSON.stringify(await page.evaluate(() => window.__5563)) === JSON.stringify([{ type: 'select-frame', id: '9:1' }]), `#5563 ${where}: nothing is scanned until Scan is pressed, and the pick asks for that frame (${JSON.stringify(await page.evaluate(() => window.__5563))})`);
+      // MUTATION: the list's `minmax(0, 1fr)` column dropped (`chrome.css`) → this arm, by name, at 380.
+      const wide = await page.evaluate(() => { const l = document.querySelector('[data-p3="scan-frames"]'), n = l.lastElementChild.querySelector('.p3-scope-fname'); return { list: l.scrollWidth - l.clientWidth, cut: n.scrollWidth > n.clientWidth }; });
+      ok(wide.list <= 0 && (w !== 380 || wide.cut), `#5563 ${where}: a long frame name shortens inside the list, never widening it (${JSON.stringify(wide)})`);
       if (SHOTS) await page.screenshot({ path: join(SHOTS, `5563-scope-${w}.png`), fullPage: true });
       step = 'a whole file, stopped';
       await hooks.click(page.locator('[data-p3="scan-scope-file"]'));
