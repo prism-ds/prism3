@@ -362,9 +362,8 @@ export const componentSizes = (density: Density, _spaceBase = 8): SizeStep[] => 
 // token aliases `dimension.<px>` rather than carrying a loose literal — asserted in `test.ts`, not
 // assumed. `baseUnit` 4 (default) puts them all on the grid (18 joins it as an icon size); a coarser `baseUnit` is checked at emit.
 //
-// From `sm` up the ladder pairs 1:1 with `componentSizes`' sm…xl, so the component layer's control-size →
-// icon-size mapping is the identity rather than a reconciliation between a 4-step and a 5-step
-// scale. The fixed icon ladder runs a little over half the control height across the range and
+// From `sm` up the steps share their names with `componentSizes`' sm…xl. A shared name is not a pairing: only an icon
+// button takes the icon step of its own size, and `ICON_SIZE_USE` says what takes each one (#5741). The fixed icon ladder runs a little over half the control height across the range and
 // widens toward the top — the largest control with a half-size glyph reads sparse, so the top
 // steps intentionally run larger than half. (The clean 0.5-through-md ratio the old 40/48/56
 // ladder gave was a coincidence of that ladder, not a contract; #1207's 36/44/56 retired it.)
@@ -386,13 +385,41 @@ export const ICON_SIZES: IconSizeStep[] = [
   { name: '2xs', px: 16 }, { name: 'xs', px: 18 }, { name: 'sm', px: 20 }, { name: 'md', px: 24 },
   { name: 'lg', px: 32 }, { name: 'xl', px: 40 }, { name: '2xl', px: 64 },
 ];
-/** The steps that pair 1:1 by name with the `size.*` rungs (sm…xl). `2xs` and `xs` are glyph sizes inside a control, and
- *  `2xl` is past the control ladder. */
+/** The steps that share a name with a `size.*` rung (sm…xl). The name only: what takes each step is `ICON_SIZE_USE`. */
 export const ICON_PAIRED: readonly string[] = ['sm', 'md', 'lg', 'xl'];
-/** What each step with no control rung of its own name is for, as its description says it (#4017). */
-export const ICON_UNPAIRED_NOTE: Readonly<Record<string, string>> = {
-  '2xs': 'the icon in a small control', xs: 'between 2xs and sm', '2xl': 'past the control ladder, an x-large avatar',
+/** What takes a step: a component size and the controls that bind it there. `byDefault` marks one a brand setting moves. */
+type StepUse = { size: string; of: readonly string[]; byDefault?: true };
+const useList = (uses: readonly StepUse[], lead: string): string => uses.map((u) =>
+  `${lead}${/^x/.test(u.size) ? 'an' : 'a'} ${u.size} ${u.of.length > 2 ? `${u.of.slice(0, -1).join(', ')} or ${u.of[u.of.length - 1]}` : u.of.join(' or ')}${u.byDefault ? ' by default' : ''}`).join(', and ');
+/**
+ * WHAT TAKES EACH ICON STEP (#5741). One table; the DTCG description, the Figma line and the sidecar are all built from it
+ * through `iconSizeUse`, so the three can't disagree. `icon` is a glyph inside a control, `box` is a whole component that
+ * size. It is data here, not a read of the component defs, because the token tree must not bundle them: the web Studio's
+ * main script holds none. test.ts holds each row to the defs' own bindings (`#689 examples`, `#5741`).
+ */
+export const ICON_SIZE_USE: Readonly<Record<string, { icon?: readonly StepUse[]; box?: readonly StepUse[] }>> = {
+  '2xs': { icon: [{ size: 'small', of: ['button', 'text field'] }] },
+  xs: { icon: [{ size: 'medium', of: ['text field'] }, { size: 'medium', of: ['button'], byDefault: true }] },
+  sm: { icon: [{ size: 'large', of: ['button', 'text field'] }, { size: 'small', of: ['icon button'] }] },
+  md: { icon: [{ size: 'medium', of: ['icon button'] }] },
+  lg: { icon: [{ size: 'large', of: ['icon button'] }] },
+  xl: { box: [{ size: 'large', of: ['avatar'] }] },
+  '2xl': { box: [{ size: 'x-large', of: ['avatar'] }] },
 };
+/** The one sentence part every surface uses: "the icon in a medium icon button", "the box of a large avatar". */
+export const iconSizeUse = (step: string): string => {
+  const u = ICON_SIZE_USE[step];
+  if (!u) throw new Error(`icon.size.${step}: no use in ICON_SIZE_USE — say which component takes it`);
+  return u.icon ? `the icon ${useList(u.icon, 'in ')}` : `the box of ${useList(u.box ?? [], '')}`;
+};
+/** WHAT TAKES EACH CONTROL HEIGHT (#5837), for the sidecar. The medium text field is absent: it takes `size.md.min-height`. */
+const SIZE_HEIGHT_USE: Readonly<Record<string, StepUse>> = {
+  sm: { size: 'small', of: ['button', 'text field', 'tag', 'tab'] },
+  md: { size: 'medium', of: ['button', 'tag', 'tab'] },
+  lg: { size: 'large', of: ['button', 'text field', 'tag', 'tab'] },
+};
+/** The same part for a height — "a small button, text field, tag or tab" — or nothing for a step no control takes. */
+export const sizeHeightUse = (step: string): string | undefined => (SIZE_HEIGHT_USE[step] ? useList([SIZE_HEIGHT_USE[step]!], '') : undefined);
 export const iconSizes = (): IconSizeStep[] => ICON_SIZES.map((s) => ({ ...s }));
 
 // ---------------------------------------------------------------------------

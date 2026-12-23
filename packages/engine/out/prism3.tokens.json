@@ -31,7 +31,7 @@
         "transparent": {
           "$type": "color",
           "$value": "#00000000",
-          "$description": "Transparent — alpha 0, no paint. `field.fill` aliases it, so a field is framed by its border on any ground",
+          "$description": "Transparent — alpha 0, no paint. `field.fill` aliases it, so a field is framed by its border on any page or surface",
           "$extensions": {
             "prism3": {
               "generated": true,
@@ -5749,7 +5749,7 @@
         "primary": {
           "$type": "color",
           "$value": "{pds3.core.palette.white}",
-          "$description": "Page surface — the canvas / base",
+          "$description": "Page surface — the base page, behind everything placed on it",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -16797,7 +16797,7 @@
         "fill": {
           "$type": "color",
           "$value": "{pds3.core.palette.transparent}",
-          "$description": "Form field fill — transparent by default (no paint): the border is the field boundary, so the fill sits correctly on any ground. Kept themable — point it at a surface step for a filled field. Hover adds a translucent wash; the fill itself does not change",
+          "$description": "Form field fill — transparent by default (no paint): the border is the field boundary, so the field reads the same on any page or surface. Kept themable — point it at a surface step for a filled field. Hover strengthens the border and leaves the fill as it is",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -16864,7 +16864,7 @@
           "rest": {
             "$type": "color",
             "$value": "{pds3.core.palette.neutral.450}",
-            "$description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 3:1 against `background.secondary`, the ground it is gated on, not the page alone",
+            "$description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 3:1 against `background.secondary`, the page tier it is measured on, not the base page alone",
             "$extensions": {
               "prism3": {
                 "role": "semantic",
@@ -16886,7 +16886,7 @@
                     "contrast": 4.56,
                     "against": "background.secondary",
                     "min": 4.5,
-                    "description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 4.5:1 against `background.secondary`, the ground it is gated on, not the page alone"
+                    "description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 4.5:1 against `background.secondary`, the page tier it is measured on, not the base page alone"
                   },
                   "hc-dark": {
                     "$value": "{pds3.core.palette.neutral.400}",
@@ -16894,7 +16894,7 @@
                     "contrast": 6.4,
                     "against": "background.secondary",
                     "min": 4.5,
-                    "description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 4.5:1 against `background.secondary`, the ground it is gated on, not the page alone"
+                    "description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 4.5:1 against `background.secondary`, the page tier it is measured on, not the base page alone"
                   },
                   "brand-b-light": {
                     "$value": "{pds3.core.palette.neutral.450}",
@@ -16916,7 +16916,7 @@
                     "contrast": 4.56,
                     "against": "background.secondary",
                     "min": 4.5,
-                    "description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 4.5:1 against `background.secondary`, the ground it is gated on, not the page alone"
+                    "description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 4.5:1 against `background.secondary`, the page tier it is measured on, not the base page alone"
                   },
                   "brand-b-hc-dark": {
                     "$value": "{pds3.core.palette.neutral.400}",
@@ -16924,7 +16924,7 @@
                     "contrast": 6.4,
                     "against": "background.secondary",
                     "min": 4.5,
-                    "description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 4.5:1 against `background.secondary`, the ground it is gated on, not the page alone"
+                    "description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 4.5:1 against `background.secondary`, the page tier it is measured on, not the base page alone"
                   }
                 },
                 "figma": {
@@ -19536,7 +19536,7 @@
           "tertiary": {
             "$type": "color",
             "$value": "{pds3.core.palette.neutral.350}",
-            "$description": "Strongest border / divider on an inverse surface — the third rung of the inverse edge ladder",
+            "$description": "Strongest border / divider on an inverse surface — stronger than `inverse.border.secondary`",
             "$extensions": {
               "prism3": {
                 "role": "semantic",
@@ -26551,7 +26551,7 @@
             "rest": {
               "$type": "color",
               "$value": "{pds3.core.palette.neutral.550}",
-              "$description": "Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at 3:1 against `inverse.background.secondary`, the ground it is gated on",
+              "$description": "Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at 3:1 against `inverse.background.secondary`, the inverse band it is measured on",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
@@ -26573,7 +26573,7 @@
                       "contrast": 4.6,
                       "against": "inverse.background.secondary",
                       "min": 4.5,
-                      "description": "Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at 4.5:1 against `inverse.background.secondary`, the ground it is gated on"
+                      "description": "Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at 4.5:1 against `inverse.background.secondary`, the inverse band it is measured on"
                     },
                     "hc-dark": {
                       "$value": "{pds3.core.palette.neutral.500}",
@@ -26581,7 +26581,7 @@
                       "contrast": 4.56,
                       "against": "inverse.background.secondary",
                       "min": 4.5,
-                      "description": "Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at 4.5:1 against `inverse.background.secondary`, the ground it is gated on"
+                      "description": "Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at 4.5:1 against `inverse.background.secondary`, the inverse band it is measured on"
                     },
                     "brand-b-light": {
                       "$value": "{pds3.core.palette.neutral.550}",
@@ -26603,7 +26603,7 @@
                       "contrast": 4.6,
                       "against": "inverse.background.secondary",
                       "min": 4.5,
-                      "description": "Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at 4.5:1 against `inverse.background.secondary`, the ground it is gated on"
+                      "description": "Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at 4.5:1 against `inverse.background.secondary`, the inverse band it is measured on"
                     },
                     "brand-b-hc-dark": {
                       "$value": "{pds3.core.palette.neutral.500}",
@@ -26611,7 +26611,7 @@
                       "contrast": 4.56,
                       "against": "inverse.background.secondary",
                       "min": 4.5,
-                      "description": "Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at 4.5:1 against `inverse.background.secondary`, the ground it is gated on"
+                      "description": "Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at 4.5:1 against `inverse.background.secondary`, the inverse band it is measured on"
                     }
                   },
                   "figma": {
@@ -33090,7 +33090,7 @@
         "2xs": {
           "$type": "dimension",
           "$value": "{pds3.core.dimension.16}",
-          "$description": "`icon.size.2xs` — 16px artboard (fixed grid; the icon in a small control)",
+          "$description": "`icon.size.2xs` — 16px artboard (fixed grid; the icon in a small button or text field)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -33102,7 +33102,7 @@
         "xs": {
           "$type": "dimension",
           "$value": "{pds3.core.dimension.18}",
-          "$description": "`icon.size.xs` — 18px artboard (fixed grid; between 2xs and sm)",
+          "$description": "`icon.size.xs` — 18px artboard (fixed grid; the icon in a medium text field, and in a medium button by default)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -33114,7 +33114,7 @@
         "sm": {
           "$type": "dimension",
           "$value": "{pds3.core.dimension.20}",
-          "$description": "`icon.size.sm` — 20px artboard (fixed grid; pairs with `size.sm`)",
+          "$description": "`icon.size.sm` — 20px artboard (fixed grid; the icon in a large button or text field, and in a small icon button)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -33126,7 +33126,7 @@
         "md": {
           "$type": "dimension",
           "$value": "{pds3.core.dimension.24}",
-          "$description": "`icon.size.md` — 24px artboard (fixed grid; pairs with `size.md`)",
+          "$description": "`icon.size.md` — 24px artboard (fixed grid; the icon in a medium icon button)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -33138,7 +33138,7 @@
         "lg": {
           "$type": "dimension",
           "$value": "{pds3.core.dimension.32}",
-          "$description": "`icon.size.lg` — 32px artboard (fixed grid; pairs with `size.lg`)",
+          "$description": "`icon.size.lg` — 32px artboard (fixed grid; the icon in a large icon button)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -33150,7 +33150,7 @@
         "xl": {
           "$type": "dimension",
           "$value": "{pds3.core.dimension.40}",
-          "$description": "`icon.size.xl` — 40px artboard (fixed grid; pairs with `size.xl`)",
+          "$description": "`icon.size.xl` — 40px artboard (fixed grid; the box of a large avatar)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -33162,7 +33162,7 @@
         "2xl": {
           "$type": "dimension",
           "$value": "{pds3.core.dimension.64}",
-          "$description": "`icon.size.2xl` — 64px artboard (fixed grid; past the control ladder, an x-large avatar)",
+          "$description": "`icon.size.2xl` — 64px artboard (fixed grid; the box of an x-large avatar)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -34318,7 +34318,7 @@
         "offset-field": {
           "$type": "dimension",
           "$value": "{pds3.core.dimension.0}",
-          "$description": "focus ring offset, form fields — 0px (the ring sits on the field edge, so it does not collide with adjacent fields)",
+          "$description": "focus ring offset, on the edge — 0px (the ring sits on the element's own edge, as on an accordion header or a navigation item, so nothing around it clips it)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
