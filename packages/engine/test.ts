@@ -2229,6 +2229,54 @@ for (const b of brands) {
   ok(quiet.length === 0, `FO-02b: neither resolving branch warns (warnings ${JSON.stringify(quiet)})`);
 }
 
+// FO-03 (#6098) — an ink overridden BEFORE its fill is rated on the fill that ships, so key order can't change a verdict.
+// The override pass rated each role as it applied it: `disabled.on-fill` written first was measured on the old fill,
+// recorded 3.72:1 and passed 996/996, while the two emitted colors measure 1.47:1. EXPECTED is authored: both hexes, and
+// each WCAG 2.x ratio worked out by hand from them. BY-NAME MUTATION: in modes.ts, rate each role inside the loop that
+// applies it → the ink-first arms fail, the fill-first ones hold.
+{
+  type R = { hex: string; ratio: number; min: number };
+  const pairs = [
+    { ink: 'disabled.on-fill', fill: 'disabled.fill', pal: 'neutral', at: ['600', '500'], hexes: ['#595c61', '#72767b'], want: 1.47 },
+    { ink: 'inverse.interactive.primary.on-fill', fill: 'inverse.interactive.primary.fill.rest', pal: 'primary', at: ['600', '500'], hexes: ['#0e51b9', '#1c69e3'], want: 1.44 },
+  ] as const;
+  for (const p of pairs) for (const order of ['ink', 'fill'] as const) {
+    const entries = [[p.ink, { palette: p.pal, step: p.at[0] }], [p.fill, { palette: p.pal, step: p.at[1] }]];
+    const input = { id: 't6098', primary: { l: 0.55, c: 0.2, h: 260 }, neutral: { hue: 260, chroma: 0.01 },
+      overrides: { light: Object.fromEntries(order === 'ink' ? entries : entries.reverse()) } } as unknown as BrandInput;
+    const { modes, stats, tree } = buildTree(brandTheme(input));
+    const light = modes.find((m) => m.mode === 'light')!;
+    const ink = light.roles[p.ink] as R, fill = light.roles[p.fill] as R;
+    ok(ink.hex === p.hexes[0] && fill.hex === p.hexes[1], `FO-03 ${p.ink}, ${order} first: the pair ships as ${p.hexes.join(' on ')} (got ${ink.hex} on ${fill.hex})`);
+    ok(Math.abs(ink.ratio - p.want) < 0.01, `FO-03 (#6098) ${p.ink}, ${order} first: the ratio is ${p.want}:1, measured on the fill that ships (recorded ${ink.ratio.toFixed(2)})`);
+    ok(stats.modeChecks - stats.modePass === 1 && (light.warnings ?? []).some((w) => w.role === p.ink && w.against == null),
+      `FO-03 (#6098) ${p.ink}, ${order} first: the pair is counted as failed, and warned (${stats.modePass}/${stats.modeChecks})`);
+    let leaf: any = (tree as any).prism.color; for (const k of p.ink.split('.')) leaf = leaf?.[k];
+    ok(Math.abs((leaf?.$extensions?.prism3?.contrast ?? 0) - p.want) < 0.02, `FO-03 (#6098) ${p.ink}, ${order} first: tokens.json carries that ratio (${leaf?.$extensions?.prism3?.contrast})`);
+  }
+}
+
+// FO-04 (#6104) — with the second surface tier set to plain `white` or `black`, an override is measured on it, not on the
+// page. The page gave a 3.29:1 pass as a 2.38:1 failure, and moved a link the brand picked, 5.02:1 on white, one step
+// darker. EXPECTED hexes and ratios are typed here. BY-NAME MUTATION: drop the `white` / `black` lines in
+// `overrideGroundRgb` → every arm but the precondition fails.
+{
+  const cases = [
+    { mode: 'light', surfaces: { light: { base: 100, secondary: 'white' } }, role: 'text.tertiary', pal: 'neutral', step: '400', hex: '#8b8e92', want: 3.29, against: 'white' },
+    { mode: 'light', surfaces: { light: { base: 100, secondary: 'white' } }, role: 'text.link.default', pal: 'primary', step: '500', hex: '#1c69e3', want: 5.02, against: 'white' },
+    { mode: 'dark', surfaces: { dark: { base: 900, secondary: 'black' } }, role: 'text.secondary', pal: 'neutral', step: '100', hex: '#dbdbdd', want: 15.19, against: 'black' },
+  ];
+  for (const c of cases) {
+    const { modes, stats } = buildTree(brandTheme({ id: 't6104', primary: { l: 0.55, c: 0.2, h: 260 }, neutral: { hue: 260, chroma: 0.01 }, surfaces: c.surfaces,
+      overrides: { [c.mode]: { [c.role]: { palette: c.pal, step: c.step } } } } as unknown as BrandInput));
+    const m = modes.find((x) => x.mode === c.mode)!, r = m.roles[c.role];
+    ok(r.against === c.against, `FO-04 ${c.role} on ${c.against}: the role names '${c.against}' as its ground (precondition; got '${r.against}')`);
+    ok(r.hex === c.hex, `FO-04 (#6104) ${c.role} on ${c.against}: the brand's own pick ships, ${c.pal} ${c.step} ${c.hex} (got ${r.hex})`);
+    ok(Math.abs(r.ratio - c.want) < 0.01, `FO-04 (#6104) ${c.role} on ${c.against}: records ${c.want}:1, not its ratio on the page (recorded ${r.ratio.toFixed(2)})`);
+    ok(stats.modePass === stats.modeChecks && !(m.warnings ?? []).length, `FO-04 (#6104) ${c.role} on ${c.against}: nothing is reported as failed (${stats.modePass}/${stats.modeChecks}, ${JSON.stringify(m.warnings ?? [])})`);
+  }
+}
+
 // IT-01 (#1617) — an outline / text control's GLYPH follows its LABEL under a per-mode override. The
 // engine mints `interactive.<c>.icon.<st>` as a value twin of `interactive.<c>.text.<st>` (#1471); the
 // override layer rewrites one role, so an override on the label alone used to leave the icon at the
@@ -6110,7 +6158,8 @@ arm: {
     const guaranteedInv = Object.keys(readBaseline().guaranteed).filter(isInv);
     const removable = new Set<string>();
     // #3335: three settings are refused on this brand, each by its own message: `outlineWash.pressed` 5 and 10 (under the
-    // neutral wash's default hover of 10) and `outlineWash.hover` 40 (no step above it for pressed). The lever sweep holds
+    // neutral wash's default hover of 10) and `outlineWash.hover` 40 (no step above it for pressed). #6028 adds a pressed of
+    // 40, and a hover of 30, which puts pressed there: text can't be read on it. The lever sweep holds
     // each refusal by message (`lint-lever-sweep.ts` REFUSALS); here they are counted, exactly, so any other throw still
     // ends the run.
     const refused3335: string[] = [];
@@ -6122,16 +6171,16 @@ arm: {
         const input = structuredClone(MINIMAL_BRAND) as any;
         setPath(input, l.key, v);
         let built: Theme;
-        try { built = brandTheme(input); } catch (e) {
-          if (l.key.startsWith('outlineWash.') && /^outlineWash: pressed \d+ must be above hover \d+ /.test((e as Error).message)) { refused3335.push(`${l.key}=${v}`); continue; }
+        try { built = brandTheme(input); resolveAllModes(built); } catch (e) {
+          if (l.key.startsWith('outlineWash.') && /^outlineWash(: pressed \d+ must be above hover \d+ |\.(hover|pressed): a )/.test((e as Error).message)) { refused3335.push(`${l.key}=${v}`); continue; }
           throw e;
         }
         const emitted = pathsOf(built);
         for (const p of guaranteedInv) if (!emitted.has(p)) removable.add(p);
       }
     }
-    ok(JSON.stringify(refused3335) === JSON.stringify(['outlineWash.hover=40', 'outlineWash.pressed=5', 'outlineWash.pressed=10']),
-      `#3335: the inverse sweep's only refusals are the three outlineWash settings that leave pressed on or under hover (${refused3335.join(', ')})`);
+    ok(JSON.stringify(refused3335) === JSON.stringify(['outlineWash.hover=30', 'outlineWash.hover=40', 'outlineWash.pressed=5', 'outlineWash.pressed=10', 'outlineWash.pressed=40']),
+      `#3335/#6028: the inverse sweep's only refusals are the five outlineWash settings that leave pressed on or under hover, or at 40 (${refused3335.join(', ')})`);
     // KNOWN IS NOW EMPTY, AND THAT IS THE FIX THIS ARM ASKED FOR (#957, landing with #1102).
     //
     // It used to hold 9 paths — `inverse.interactive.<c>.overlay.{hover,pressed,selected}` — with the note
@@ -43360,14 +43409,15 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
   // literal: under the default `overlay-neutral` the one leaf, primary, at 10; under `solid-tint` the whole family,
   // every column at 10. The light-gray neutral page wash too: the owner set a literal 10% everywhere with no 50%
   // exception (2026-12-09), so the #1621 visibility step-up does not reach selected; the tint is never the only
-  // selected cue. The same steps under every `outlineWash`, including a pressed of 40 that a selected tied to the
-  // wash would follow.
+  // selected cue. The same steps under every `outlineWash`, including a pressed of 30 (neutral) or 40 (tinted) that a
+  // selected tied to the wash would follow.
   const tagSel = tag.tokens['selected.overlay'];
   const SEL_WANT: Record<string, Record<string, number>> = {
     'overlay-neutral': { primary: 0.1 },
     'solid-tint': { primary: 0.1, neutral: 0.1, destructive: 0.1, 'inverse.primary': 0.1, 'inverse.neutral': 0.1, 'inverse.destructive': 0.1 },
   };
-  const WASHES: Array<{ hover?: number; pressed?: number } | undefined> = [undefined, { hover: 10, pressed: 20 }, { hover: 30, pressed: 40 }, { hover: 5, pressed: 10 }, { hover: 20 }];
+  // The neutral wash is refused at 40 (#6028), so there its strongest row stops at 30.
+  const WASHES = (method: string): Array<{ hover?: number; pressed?: number } | undefined> => [undefined, { hover: 10, pressed: 20 }, method === 'solid-tint' ? { hover: 30, pressed: 40 } : { hover: 20, pressed: 30 }, { hover: 5, pressed: 10 }, { hover: 20 }];
   const selOff: string[] = [];
   let selCells = 0;
   const selThemes: [string, any][] = loadedRows([
@@ -43375,7 +43425,7 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
     ['aurora', exampleTheme('aurora', () => brandTheme(exampleBrands()['aurora'] as BrandInput))],
     ['harbor', exampleTheme('harbor', () => brandTheme(exampleBrands()['harbor'] as BrandInput))],
   ]);
-  for (const [b, th] of selThemes) for (const method of ['overlay-neutral', 'solid-tint'] as const) for (const wash of WASHES) {
+  for (const [b, th] of selThemes) for (const method of ['overlay-neutral', 'solid-tint'] as const) for (const wash of WASHES(method)) {
     const modes = resolveAllModes({ ...th, outlineInteraction: method, outlineWash: wash });
     const got = Object.keys(modes[0].roles).filter((k) => k.endsWith('.subtle-fill.selected')).map((k) => k.replace(/interactive\./, '').replace(/\.subtle-fill\.selected$/, '')).sort();
     if (JSON.stringify(got) !== JSON.stringify(Object.keys(SEL_WANT[method]).sort())) selOff.push(`${b}/${method}/${JSON.stringify(wash)}: leaves ${got.join(',')}`);
@@ -46782,6 +46832,28 @@ arm: {
     const r = spawnSync(process.execPath, [...process.execArgv, join(repo, 'verify.ts'), ...args], { cwd: repo, encoding: 'utf8' });
     ok(r.status === 1 && r.stderr.includes(said) && !r.stdout.trim(),
       `#6154: \`verify.ts ${args.join(' ')}\` is refused by name and runs nothing (exit ${r.status}: ${`${r.stdout}${r.stderr}`.trim().split('\n').at(-1)})`);
+  }
+}
+
+// #6044 — `--help` prints the usage and runs nothing, in `verify.ts` and in `draw.ts`, which used to take a flag as its
+// output folder. The flags are written here, not read from verify.ts. `--list` is beside `--help` for the reason above.
+{
+  const repo = resolve(HERE, '..', '..');
+  const dir = mkdtempSync(join(realpathSync(tmpdir()), 'prism3-6044-'));
+  const run = (script: string, ...args: string[]) => spawnSync(process.execPath, [...process.execArgv, join(repo, script), ...args], { cwd: dir, encoding: 'utf8' });
+  try {
+    for (const flag of ['--help', '-h']) {
+      const r = run('verify.ts', flag, '--list');
+      ok(r.status === 0 && r.stdout.startsWith('usage: npx tsx verify.ts') && ['<gate id>', '--list', '--unsharded', '--verbose', '--artifact-floor'].every((w) => r.stdout.includes(w)) && !r.stdout.includes('in run order:'),
+        `#6044: \`verify.ts ${flag}\` prints the usage and starts nothing (exit ${r.status}: ${`${r.stdout}${r.stderr}`.trim().split('\n')[0]})`);
+    }
+    for (const [flag, exit, said] of [['--help', 0, 'usage: '], ['--lst', 1, 'unknown flag: --lst']] as const) {
+      const r = run('tools/docs-sheets/draw.ts', flag, 'no-such-brand');
+      ok(r.status === exit && `${r.stdout}${r.stderr}`.startsWith(said) && readdirSync(dir).length === 0,
+        `#6044: \`draw.ts ${flag}\` draws nothing and makes no folder (exit ${r.status}, made: ${readdirSync(dir).join(', ') || 'nothing'}: ${`${r.stdout}${r.stderr}`.trim().split('\n')[0]})`);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 }
 
@@ -58085,6 +58157,91 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     `#5637 guidance: the sidecar says what it is for and that it is not a general invisible border (${ai?.avoid_when?.slice(0, 80) ?? 'no entry'})`);
 }
 
+// ── #6024 — THE SCHEMA HOLDS EVERY RANGE THE ENGINE REFUSES ──────────────────────────────────────────────────
+// The schema took a neutral tint of 0.2, a radius of 9 and a shadow softness of 9 as valid, and `brandTheme` then threw.
+// EXPECTED is typed here: each field, the last value inside its range and the first outside, on both sides. (a) asks the
+// schema and the engine separately, so neither is read from the other. (b) walks EVERY number the schema has, tries values
+// far outside, and fails where the engine refuses a RANGE the schema let through, so a new field can't bring the gap back.
+// A field that takes a step on a palette or a size ladder is refused by the engine alone, naming the nearest step, and
+// the schema can't list a brand's steps. MUTATION: drop any one maximum from the schema → (a) and (b) fail naming it.
+{
+  const D = { id: 'range6024', primary: { l: 0.52, c: 0.19, h: 262 }, neutral: { hue: 262, chroma: 0.008 }, modes: ['light', 'dark'] };
+  const set = (path: string, v: unknown): BrandInput => { const inp = structuredClone(D) as any; const ks = path.split('.'); let n = inp; for (const k of ks.slice(0, -1)) n = n[k] ??= {}; n[ks[ks.length - 1]!] = v; return inp; };
+  const engineTakes = (i: BrandInput): string => { try { buildTree(brandTheme(i)); return ''; } catch (e) { return (e as Error).message; } };
+  const RANGES: [string, number | undefined, number, number, number | undefined][] = [   // path, below, low, high, above
+    ['neutral.chroma', -0.01, 0, 0.03, 0.031], ['radiusScale', -0.1, 0, 2, 2.1], ['shadow.softness', -0.1, 0, 2, 2.1], ['baseMd', 1.9, 2, 12, 12.1],
+    ['shadow.tint.amount', -0.1, 0, 1, 1.1], ['buttonMinWidthMultiplier', 0.9, 1, 4, 4.1], ['layout.columns', 3, 4, 24, 25],
+    ['layout.containerMax', 959, 960, 1920, 1921], ['layout.containerNarrow', 479, 480, 960, 961], ['layout.gutterOverrides.md', -1, 0, 200, undefined], ['layout.marginOverrides.md', -1, 0, 200, undefined]];
+  const apart: string[] = [];
+  for (const [path, below, low, high, above] of RANGES) for (const [v, valid] of [[below, false], [low, true], [high, true], [above, false]] as const) {
+    if (v === undefined) continue;
+    const i = set(path, v), schema = validateBrandInput(i).length === 0, engine = engineTakes(i) === '';
+    if (schema !== valid || engine !== valid) apart.push(`${path} ${v}: schema ${schema ? 'takes' : 'refuses'}, engine ${engine ? 'takes' : 'refuses'} (want both to ${valid ? 'take' : 'refuse'} it)`);
+  }
+  ok(RANGES.length === 11 && apart.length === 0, `#6024 (a): the schema and the engine take the same range for ${RANGES.length} numeric settings (apart: ${apart.slice(0, 4).join('; ') || 'none'})`);
+  // A list's own length and items, which the walk below doesn't enter.
+  const lists: [number[], boolean][] = [[[0, 600], true], [[0], false], [[0, -5], false], [[0, 1, 2, 3, 4, 5, 6].map((x) => x * 300), true], [[0, 1, 2, 3, 4, 5, 6, 7].map((x) => x * 300), false]];
+  const listApart = lists.filter(([v, valid]) => { const i = set('layout.breakpoints', v); return (validateBrandInput(i).length === 0) !== valid || (engineTakes(i) === '') !== valid; });
+  ok(listApart.length === 0, `#6024 (a): two to seven breakpoints, none below 0, on both sides (apart: ${JSON.stringify(listApart)})`);
+  const curve = set('motionPersonality.curves', { swoop: [0, 1.5, 0.2, 1] });
+  ok(validateBrandInput(curve).length === 1 && /between 0 and 1/.test(engineTakes(curve)), `#6024 (a): a custom curve past 1 is refused by both (schema ${JSON.stringify(validateBrandInput(curve))})`);
+
+  const schema = JSON.parse(readFileSync(resolve(HERE, 'schema/theme-schema.json'), 'utf8')) as any;
+  const numbers = new Set<string>();
+  const walk = (n: any, p: string): void => {
+    if (!n || typeof n !== 'object') return;
+    if (n.$ref) { walk(schema.$defs[n.$ref.split('/').pop()], p); return; }
+    if ((n.type === 'number' || n.type === 'integer') && !n.enum) numbers.add(p);
+    for (const b of [...(n.oneOf ?? []), ...(n.allOf ?? [])]) walk(b, p);
+    for (const [k, v] of Object.entries(n.properties ?? {})) walk(v, p ? `${p}.${k}` : k);
+    if (n.additionalProperties && typeof n.additionalProperties === 'object' && /^layout\./.test(p)) walk(n.additionalProperties, `${p}.md`);
+  };
+  walk(schema, '');
+  const gap: string[] = [];
+  for (const p of numbers) for (const v of [-1000, -1, 0.5, 7, 100, 5000]) {
+    const i = set(p, v);
+    if (validateBrandInput(i).length) continue;
+    const m = engineTakes(i);
+    if (/out of range|is not a length|must be between/.test(m)) gap.push(`${p} ${v}`);
+  }
+  ok(numbers.size >= 60 && gap.length === 0, `#6024 (b): across the ${numbers.size} plain numbers in the schema, the engine refuses no range the schema lets through (gaps: ${gap.slice(0, 5).join('; ') || 'none'})`);
+}
+
+// ── #6028 — A WASH TEXT CAN'T BE READ ON IS REFUSED, AND THE SENTENCE NAMES ONE THAT WORKS ───────────────────
+// `outlineWash` offers a pressed step of 40. Under the neutral wash it left text at 3.86:1 in dark, 18 failed checks on a
+// default brand, and nothing named the setting. EXPECTED is typed: what is refused, what still builds, and that following
+// the sentence builds with every check passing. MUTATIONS: `refuseUnreadableWash` not called → (a) and (d) fail; its
+// step picked without trying it (`Use 40 or less`) → (a) fails.
+{
+  const D = { id: 'wash6028', primary: { l: 0.52, c: 0.19, h: 262 }, neutral: { hue: 262, chroma: 0.008 } };
+  const build = (extra: object): { fails: number } | string => { try { const { stats } = buildTree(brandTheme({ ...D, ...extra } as unknown as BrandInput)); return { fails: stats.modeChecks - stats.modePass }; } catch (e) { return (e as Error).message; } };
+  const REFUSED: [string, object, RegExp][] = [
+    ['pressed 40', { outlineWash: { pressed: 40 } }, /^outlineWash\.pressed: .*Use 30 or less\.$/],
+    ['hover 30, pressed 40', { outlineWash: { hover: 30, pressed: 40 } }, /^outlineWash\.pressed: .*Use 30 or less, with a hover of 20 or less\.$/],
+    ['hover 30 alone', { outlineWash: { hover: 30 } }, /^outlineWash\.hover: a hover of 30 puts pressed at 40, .*Use a hover of 20 or less\.$/],
+    ['pressed 40 under the opaque fill', { outlineWash: { pressed: 40 }, outlineInteraction: 'opaque-fill' }, /^outlineWash\.pressed: /],
+    ['pressed 40 in light and dark', { outlineWash: { pressed: 40 }, modes: ['light', 'dark'] }, /at 3\.8\d:1 in dark, under the 4\.5:1 it needs/],
+  ];
+  const wrong = REFUSED.flatMap(([n, x, want]) => { const got = build(x); return typeof got === 'string' && want.test(got) ? [] : [`${n}: ${JSON.stringify(got).slice(0, 160)}`]; });
+  ok(wrong.length === 0, `#6028 (a): a neutral wash of 40 is refused, naming the setting and the step to use, in ${REFUSED.length} brands (not: ${wrong.join(' | ') || 'none'})`);
+  const BUILDS: [string, object][] = [['the advice, 30', { outlineWash: { pressed: 30 } }], ['the advice, hover 20 pressed 30', { outlineWash: { hover: 20, pressed: 30 } }], ['the advice, hover 20 alone', { outlineWash: { hover: 20 } }],
+    ['40 on the tinted wash', { outlineWash: { pressed: 40 }, outlineInteraction: 'solid-tint' }], ['40 with light alone', { outlineWash: { pressed: 40 }, modes: ['light'] }]];
+  const broke = BUILDS.flatMap(([n, x]) => { const got = build(x); return typeof got !== 'string' && got.fails === 0 ? [] : [`${n}: ${JSON.stringify(got).slice(0, 160)}`]; });
+  ok(broke.length === 0, `#6028 (b): every step the refusal names builds clean, and 40 still builds where it can be read (not: ${broke.join(' | ') || 'none'})`);
+  // The CLI and the MCP say the engine's own sentence. (Studio's is held in its `test-interactive-input.ts`.) MUTATION: the
+  // CLI's `buildTree` try gone → it reads "could not write 'wash6028' to …", and (d) fails.
+  const dir = mkdtempSync(join(realpathSync(tmpdir()), 'p3-6028-')), sentence = String(build({ outlineWash: { pressed: 40 } }));
+  try {
+    writeFileSync(join(dir, 'wash.md'), `---\nid: wash6028\nprimary: { l: 0.52, c: 0.19, h: 262 }\nneutral: { hue: 262, chroma: 0.008 }\noutlineWash: { pressed: 40 }\n---\n`);
+    const cli = spawnSync('npx', ['tsx', resolve(HERE, 'cli.ts'), join(dir, 'wash.md'), '--out', join(dir, 'out')], { cwd: HERE, encoding: 'utf8' });
+    const mcp = ['validate_brand', 'theme_brand'].map((t) => JSON.parse(callTool(t, { brand: { ...D, outlineWash: { pressed: 40 } } }).content[0]!.text).errors);
+    ok(cli.status === 1 && cli.stderr.includes(`the engine refused 'wash6028': ${sentence}`) && mcp.every((e) => JSON.stringify(e) === JSON.stringify([sentence])),
+      `#6028 (d): the CLI, validate_brand and theme_brand give the one sentence (CLI ${JSON.stringify(cli.stderr.trim().slice(0, 160))}, MCP ${JSON.stringify(mcp).slice(0, 200)})`);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+  const inked = build({ outlineWash: { pressed: 40 }, modes: ['light', 'dark'], overrides: { dark: { 'text.primary': { palette: 'neutral', step: '100' } } } });
+  ok(typeof inked !== 'string' && inked.fails > 0, `#6028 (c): over a text color the brand set itself, the miss stays a warning, not a refusal (got ${JSON.stringify(inked).slice(0, 120)})`);
+}
+
 // ── #5792 — THE DARK PAGE, MAIN TEXT AND SUPPORTING TEXT (owner Q5792.1 B, .2 B, .3 B, 2026-12-22) ──────────────────────
 // Every step and bar is a literal typed here from the decision; every ratio is measured from the emitted hexes.
 //   (a) With no page declared, dark is 900 / 850 / 800, cards 850 / 800 / 750, and the gray button and disabled fill are 800
@@ -58188,6 +58345,40 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   let refused = '';
   try { dark({ surfaces: { dark: { base: 900, floorStep: 950 } } }); } catch (e) { refused = (e as Error).message; }
   ok(/surfaces\.dark\.floorStep: 950 is not a step a dark page ground sits on/.test(refused), `#5792 dark page (e): beside a page the brand declared, a floor off it is still refused by name (${refused.slice(0, 100) || 'accepted'})`);
+}
+
+// ── #6026 — A MODE'S DESCRIPTION SAYS THE MODE'S OWN VALUE ───────────────────────────────────────────────────
+// A second brand's modes carried the right radius, height and duration beside the file's own numbers ("8px" beside 0px).
+// The oracle is the shipped token CSS as TEXT: on each line that names a px or ms after its dash, the number in the
+// comment is the number the value aliases or states. Nothing is read from the engine's records. The two brands differ in
+// every setting that moves a described dimension, and wireframe is on, which zeroes every radius.
+// MUTATIONS: drop `description` from `gridStepOverride`'s return → (a) fails on radius, size and control; from
+// `durSemantic`'s mode entry → (a) fails on motion; from `typographyLeaf`'s → (b) fails.
+{
+  const { buildBrandCss } = await import('./brand-css');
+  const file = { id: 'file6026', primary: { l: 0.52, c: 0.19, h: 262 }, neutral: { hue: 262, chroma: 0.008 }, radiusScale: 2, density: 'spacious', modes: ['light', 'dark', 'hc-light', 'hc-dark', 'wireframe'] };
+  const second = { id: 'second6026', primary: { l: 0.6, c: 0.2, h: 30 }, neutral: { hue: 30, chroma: 0.008 }, radiusScale: 0, density: 'compact', motionPersonality: { tempo: 'relaxed', easingRoles: { enter: 'expressive' } },
+    typography: { families: { display: 'Georgia' }, italicDefault: ['display'] } };
+  const css = buildBrandCss(buildTree(brandTheme(addBrandAsModes(file as unknown as BrandInput, second as unknown as BrandInput).input)).tree);
+  const LINE = /^\s*--prism-([\w-]+): (?:var\(--prism-(?:core-dimension|motion-duration-ms)-(\d+)\)|(\d+(?:\.\d+)?)(?:px|ms)); \/\*\* .*? — (?:interactive target-size floor .*? = )?(\d+(?:\.\d+)?)(?:px|ms)/;
+  const off: string[] = [], differ = new Map<string, Set<string>>();
+  let lines = 0;
+  for (const l of css.split('\n')) {
+    const m = LINE.exec(l);
+    if (!m) continue;
+    lines++;
+    const value = m[2] ?? m[3]!;
+    (differ.get(m[1]!) ?? differ.set(m[1]!, new Set()).get(m[1]!)!).add(value);
+    if (value !== m[4]) off.push(`${m[1]} is ${value}, says ${m[4]}`);
+  }
+  // Each family the issue names, and its siblings, has to be on the page with two values, or this reads nothing.
+  const moved = ['radius-md', 'size-md-height', 'size-md-min-height', 'control-size-md-height', 'control-size-md-track', 'motion-duration-normal', 'motion-stagger'].filter((k) => (differ.get(k)?.size ?? 0) >= 2);
+  ok(lines >= 1000 && moved.length === 7 && off.length === 0, `#6026 (a): in a two-brand file every described px and ms is its own mode's, across ${lines} lines (7 families differ by mode, found ${moved.length}; wrong ${off.length}: ${off.slice(0, 4).join('; ') || 'none'})`);
+  // The mode's own block, found by its whole opening line: a `data-brand` block's selector names the mode too, and carries no notes.
+  const block = css.slice(css.indexOf('\n[data-theme="second6026-light"] {')).split('\n');
+  const title = block.find((l) => /--prism-type-display-lg-[a-z]+:/.test(l)) ?? '', density = block.find((l) => /--prism-size-md-height/.test(l)) ?? '', ease = block.find((l) => /--prism-motion-easing-role-enter:/.test(l)) ?? '';
+  ok(/ Georgia,.*, italic,/.test(title) && /density: compact/.test(density) && /→ expressive/.test(ease),
+    `#6026 (b): the second brand's display style names its own face and slant, its height its own density and its enter role its own curve (got ${[title, density, ease].map((l) => l.replace(/^.*\/\*\* /, '').slice(0, 70)).join(' | ')})`);
 }
 
 // ── #5792 — RAISED THINGS IN DARK (owner Q5792.6 B and F, 2026-12-22) ─────────────────────────────────────────────────────
