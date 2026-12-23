@@ -454,7 +454,7 @@ export const slider: ComponentDef = {
       // children are all hidden keeps its size, #5424). Justified to the END: the label grows into the row, so with
       // it the value still trails, and without it the value stays at the end edge rather than moving to the start.
       header: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'presentation',
         children: ['label', 'valueSingle', 'valueRange'],
         layout: { direction: 'row', align: 'center', justify: 'end', sizing: { x: 'hug', y: 'hug' } },
@@ -518,7 +518,7 @@ export const slider: ComponentDef = {
         note: 'The minimum thumb of a range. It stays at rest while the maximum thumb shows the state.',
       },
       bar: {
-        ...segment(),
+        ...segment(), mirror: 'reverses',
         paintSlots: ['indicator'],
         radiusEdges: { start: '{type}.bar-start', end: 'bar-end' },
         note: 'The selected part of the track, in ink at the track\'s own thickness: from the start to the thumb, or between the two thumbs of a range. Round where it begins the track, like the track\'s own ends, and square where it meets a thumb, so it meets the disc with no gap.',
@@ -532,7 +532,7 @@ export const slider: ComponentDef = {
         note: 'The track after the thumb, outside the selected value or range. Paints nothing: the track shows through.',
       },
       milestones: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'presentation',
         children: ['minLabel', 'milestone', 'maxLabel'],
         layout: { direction: 'row', align: 'center', justify: 'space-between', sizing: { x: 'hug', y: 'hug' } },
@@ -547,7 +547,7 @@ export const slider: ComponentDef = {
       milestone: { kind: 'text', type: 'milestone-type', paintSlot: 'body', note: 'A milestone between the ends, halfway along the track.' },
       maxLabel: { kind: 'text', type: 'milestone-type', paintSlot: 'body', note: 'The maximum value, under the end of the track.' },
       inputs: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'presentation',
         children: ['inputSingle', 'inputMin', 'inputMax'],
         layout: { direction: 'row', align: 'start', justify: 'start', sizing: { x: 'hug', y: 'hug' } },
@@ -669,7 +669,7 @@ export const slider: ComponentDef = {
         class: 'right-to-left',
         disposition: 'unsupported',
         description:
-          'RTL — the minimum sits at the right and the fill grows leftward; Right Arrow lowers and Left Arrow raises, while Up and Down do not change. Logical properties and the measured dir handle it.',
+          'RTL — the minimum sits at the right on the track, the milestones and the inputs, and the fill grows leftward. The label sits at the right and the value at the left. A range\'s value text follows the text direction, so the minimum reads first, from the right. Right Arrow lowers and Left Arrow raises, while Up and Down do not change. Logical properties and the measured dir handle it.',
       },
       {
         class: 'localization',

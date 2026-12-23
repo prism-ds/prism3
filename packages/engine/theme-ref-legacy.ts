@@ -85,7 +85,7 @@ export const refLegacyThemeFrom = (s: RefLegacyMeasured): Theme => {
       trackingShift: { eyebrow: -1 },
       underline: { thickness: 0.05, offset: 0.25 },
     })),
-    // Ref Legacy ships pure-black shadows. hc-dark takes the reduced dark layers, as in every brand (#4131, owner decision A).
+    // Ref Legacy ships pure-black shadows. hc-dark takes the dark layers, as in every brand (#4131, owner decision A).
     shadow: ((sh) => ({ ...sh, shadowByMode: { 'hc-dark': darkShadowSeed(sh) } }))(buildShadow(s.neutralHue.hue, { tint: { amount: 0 } })),
     // Ref Legacy caps at 1920 + narrow 720. Its md margin is 44 (#3052, Q785 A). The 41px figure behind it is the
     // brand's desktop spec in its own two-mode layout, where md carries the 24-column, 16px-gutter grid:
@@ -95,12 +95,12 @@ export const refLegacyThemeFrom = (s: RefLegacyMeasured): Theme => {
     layout: buildLayout({ containerMax: 1920, marginOverrides: { md: 44 } }),
     gradient: { gradients: [] },                                     // Ref Legacy ships no gradients (it had none)
     notes: [
-      // The regression fixture's own record. Its dark shadows are reduced, not the reference system's
-      // heavier inverse shadows: lift-primary is the field's common choice.
+      // The regression fixture's own record. Its dark shadows are black at 2.5 times light's strength, every
+      // brand's rule since #5792.
       'reference brand: anchors measured from the shipped system; the brand red also serves as danger, since the brand hue is its danger hue.',
       `dimensions: ${baseUnit}px grid, 8px spacing rhythm (numbered scale), 'comfortable' density, radius scale 1 (base radius ${baseMd}px).`,
       'typography: 22-step size ladder (10–160px); weights subtle/default/emphasis/strong/max → 300/400/600/700/900; caption.md 10px; letter spacing open (+1%) for display, title, body, caption and label, wide (+2%) for eyebrow; link underline 5% thick, 25% offset, as the reference sets it.',
-      'shadow: 6 steps plus inset, two layers, pure black as the reference ships; full in light and reduced in dark, rather than the reference\'s heavier dark shadows.',
+      'shadow: 6 steps plus inset, two layers, pure black as the reference ships; in dark at 2.5 times light\'s strength.',
       'layout: 5 breakpoints (the default); 12-column grid (4/8/12 by breakpoint); containers max 1920px, narrow 720px, as the reference caps them; gutters and margins from the spacing scale, except the md margin: 44px, as the reference sets it, which is not a spacing step, so it links to core dimension 44.',
     ],
   };

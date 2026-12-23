@@ -7,17 +7,22 @@ own write and says who has it. A set already holding a variant twice is mended b
 
 **What a diff can't show.**
 
-- **The claim narrows the gap and can't close it.** Plugin data has no compare-and-swap. A run writes its claim, waits 0.4
-  seconds and reads it back, so of two that start together the last to land wins on both sides. On a slower connection, or
-  with someone offline, both can still run. An update reads the claim again before its first write and at each set, and stops.
-  Reading the set again just before each variant is added needs the executor, so it waits for the executor slot (#5727).
+- **The claim narrows the gap and can't close it.** Plugin data has no compare-and-swap. A run writes its claim, waits a
+  second and reads it back, so of two that start together the last to land wins on both sides. The second window can start
+  until it sees the first claim, and its own takes as long again to arrive, so a second covers a delay of half a second each
+  way. With a longer one, or someone offline, both can still run. An update reads the claim again before its first write and at
+  each set, and stops. Reading the set again just before each variant is added needs the executor, so it waits for the executor
+  slot (#5727).
+- **A step straight after another doesn't wait, and only then.** That grace was ten seconds, which let two people who had both
+  just run start together again. It is one second now: a run's next step is posted as the last one answers.
 - **The other machine's clock isn't trusted.** A window calls a claim dead once it has seen it unchanged for two and a half
   minutes on its own clock. That long, because a hidden Figma window runs a timer up to a minute late. A claim over ten
   minutes old is passed over at once, so yesterday's crash holds nobody up today.
 - **A check claims nothing.** An agent's dry run goes through the same guard, but writing to the file there would break the
   promise that a check writes nothing.
-- **Which of two variants may be removed.** Only one built from the same plan as its twin, still exactly as recorded, and
-  recorded as its twin was. A variant renamed by hand onto another's name is unedited too, but its record isn't its twin's,
+- **Which of two variants may be removed.** Only one built from the same plan as its twin, still exactly as recorded,
+  recorded as its twin was, and the same in what no record holds: rotation, blend mode, annotations, locks, links and so on
+  (`restOf`). A difference there can't say which of the two was changed, so the set is refused and both stay. A variant renamed by hand onto another's name is unedited too, but its record isn't its twin's,
   so the set is refused as before. When only one of the two was edited, that one stays.
 - **The mend is all that run does to the set.** Figma can't list the set's properties until the extra variant is gone, so
   the check can't say what else the update would change. The next run does the rest, and the set stays due until then.

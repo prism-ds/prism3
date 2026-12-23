@@ -2898,13 +2898,13 @@ section('doc-settings — Documentation\'s settings are kept in the file and rea
     `doc-settings/readback: ui-ready sends the file's record back — ${JSON.stringify(back)}`);
   // A malformed value reads as the default: the cover undecided until a read finds one or not (#5414), never turned off
   // by a save that did not say so. The save above turned it off, and that stands; usage panels not added (#4809), never added by a
-  // save that did not say so.
+  // save that did not say so. The style guides' settings stand too, for a save that says nothing of them (#5817).
   await toUi({ type: 'doc-settings-save', settings: { panels: 'no', cover: null } });
   posted.length = 0;
   await toUi({ type: 'ui-ready' });
   const def = posted.find((m) => m?.type === 'doc-settings');
-  ok(def?.settings?.panels === false && def?.settings?.cover === false && def?.settings?.styleGuide === null,
-    `doc-settings/defaults: a malformed save keeps the defaults, the cover as it was left (#5414) and #4809 panels not added — ${JSON.stringify(def)}`);
+  ok(def?.settings?.panels === false && def?.settings?.cover === false && def?.settings?.styleGuide?.view === 'Theme',
+    `doc-settings/defaults: a malformed save keeps the defaults, the cover (#5414) and the style guides (#5817) as they were left, and #4809 panels not added — ${JSON.stringify(def)}`);
 }
 
 /* ── strip-relaunch (#3416; review of #3420, S1) ─────────────────────────────────────────────────────── */

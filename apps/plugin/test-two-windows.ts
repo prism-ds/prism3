@@ -118,7 +118,9 @@ let skew = 0;
 /** Every read of the pacing clock moves it on, so a run hands back at nearly every chance it has. */
 const fast = (on: boolean): void => { Date.now = on ? () => realNow() + (skew += 60) : () => realNow() + skew; };
 const windows: ((m: unknown) => void)[] = [];
-for (const copy of ['./src/main', './src/main?second']) { await import(copy); windows.push((shim.ui as { onmessage: (m: unknown) => void }).onmessage); }
+const closers: (() => void)[] = [], tables: any[] = [];
+shim.on = (type: string, fn: () => void) => { if (type === 'close') closers.push(fn); };
+for (const copy of ['./src/main', './src/main?second']) { tables.push((await import(copy)).ACTIONS); windows.push((shim.ui as { onmessage: (m: unknown) => void }).onmessage); }
 ok(windows.length === 2 && windows[0] !== windows[1], 'fixture: two copies of main.ts, each with its own panel');
 
 process.on('unhandledRejection', () => undefined); // the same, thrown later
@@ -143,7 +145,7 @@ const fresh = async (plans: AnatomyPlan[] | null): Promise<void> => {
 };
 const check = (w = 0): Promise<any> => ask(w, { type: 'update-check-request', defs: ['tag'] }, 'update-check');
 const update = (hash: string, handEdits = 'keep') => ({ type: 'update-sets', defs: ['tag'], previewHash: hash, handEdits });
-const WORDS = 'Sam is running Build set on this file in another Prism3 window. Try again when it finishes. If that window has closed, try again in 3 minutes.';
+const WORDS = 'Sam is running Build set on this file in another Prism3 window. Try again when it finishes. If that window has closed, keep Prism3 open and try again in 3 minutes.';
 const lines = (r: any): string => (r?.lines ?? []).join(' | ');
 
 console.log('two updates, one variant missing');
@@ -221,6 +223,60 @@ const has = (): Claim | null => (file.get(CLAIM_KEY) ? JSON.parse(file.get(CLAIM
   ok(a.lost()?.by === 'Bo' && has()?.session === 'b', 'claim/lost: a claim that lands later takes the file, and the first window reads that it lost it');
 }
 
+{
+  // Both have just finished a run when both press again.
+  file.clear();
+  let b: any; let bGot: any; let again = false;
+  const a = win('a', 'Ana', () => { if (again) bGot = b.take('build-components'); });
+  b = win('b', 'Bo');
+  for (const w of [a, b]) { const got: any = await w.take('build-components'); w.drop(got.token); }
+  clock.t += 1_500; again = true;
+  const aGot: any = await a.take('build-components');
+  ok('held' in aGot && 'token' in await bGot, 'claim/both just ran: two people who both just ran and press again together do not both run');
+}
+{
+  // A delay between the windows: each write reaches the other `d` later, and the last one written wins in both.
+  const race = async (d: number, apart: number): Promise<number> => {
+    let t = 0;
+    const log: { at: number; by: string; v: string }[] = [], waits: { at: number; go: () => void }[] = [];
+    const mk = (me: string) => createRunClaim({
+      root: { getSharedPluginData: () => log.filter((w) => w.by === me || w.at + d <= t).sort((x, y) => x.at - y.at).at(-1)?.v ?? '', setSharedPluginData: (_n, _k, v) => { log.push({ at: t, by: me, v }); } },
+      by: () => me, session: me, now: () => t, wait: (ms) => new Promise((r) => { waits.push({ at: t + ms, go: r }); }), every: () => () => undefined,
+    });
+    const a = mk('a'), b = mk('b');
+    let ran = 0;
+    const start = (w: ReturnType<typeof mk>): void => { if (!w.other()) void w.take('build-components').then((got) => { if ('token' in got) ran++; }); };
+    for (; t < 5_000; t += 10) {
+      if (t === 0) start(a);
+      if (t === apart) start(b);
+      for (const w of waits.splice(0)) if (w.at <= t) w.go(); else waits.push(w);
+      await new Promise((r) => setImmediate(r));
+    }
+    return ran;
+  };
+  const cases: [number, number][] = [[100, 0], [100, 60], [300, 200], [390, 100], [450, 440]];
+  const ran = await Promise.all(cases.map(([d, apart]) => race(d, apart)));
+  ok(ran.every((n) => n === 1), `claim/delay: with up to 450 ms between them, exactly one runs however far apart they start (${cases.map((c, i) => `${c.join('/')}: ${ran[i]}`).join('; ')})`);
+}
+
+console.log('what writes no claim, and what clears it');
+{
+  await fresh(tag);
+  const wrote: string[] = [];
+  const set = sharedData.set.bind(sharedData);
+  sharedData.set = (k, v) => { if (k.includes(CLAIM_KEY)) wrote.push(v); return set(k, v); };
+  const heard: any[] = [];
+  await tables[0].updateComponents(['tag'], null, undefined, undefined, { post: (m: unknown) => heard.push(m), data: () => undefined });
+  ok(heard.some((m) => m?.type === 'component-update-result') && !wrote.length, `agent check/no claim: an agent's check answers and writes no claim (${wrote.length})`);
+  const run = tables[0].updateComponents(['tag'], '00000000', undefined, undefined, { post: (m: unknown) => heard.push(m), data: () => undefined });
+  await until(() => rootClaim() !== '');
+  const during = rootClaim() !== '';
+  closers[0]();
+  ok(during && rootClaim() === '', 'close/cleared: closing the plugin part-way through a write clears its claim');
+  await run;
+  sharedData.set = set;
+}
+
 console.log('a claim that lands while an update checks the file');
 {
   await fresh(tag.filter((_, i) => i !== 7));
@@ -228,7 +284,8 @@ console.log('a claim that lands while an update checks the file');
   const other = JSON.stringify({ session: 'far', by: 'Kim', cmd: 'build-components', at: new Date().getTime() });
   posted.length = 0;
   send(0, update(c.previewHash));
-  // This window ran a moment ago, so it doesn't wait again: the claim is read before the first write.
+  // It lands once the run has its own claim and is checking the file: after the read-back, before the first write.
+  await until(() => posted.some((m) => /progress/.test(String(m?.type)) && m.phase === 'check'));
   sharedData.set(`prism3:${CLAIM_KEY}`, other);
   await until(() => answers('component-update-result').length > 0);
   const r = answers('component-update-result')[0];
@@ -281,6 +338,25 @@ const RED = [{ type: 'SOLID', color: { r: 0.8, g: 0.1, b: 0.1 }, opacity: 1, vis
   const c = await check();
   await ask(0, update(c.previewHash, 'overwrite'), 'component-update-result');
   ok(c?.sets?.[0]?.blocked === true && !extra.removed && !first.removed, 'damaged/both edited: where both hold a person\'s work, the set is refused and both stay, Overwrite or not');
+}
+{
+  // What the record doesn't hold, one at a time.
+  const EDITS: [string, (m: any, t: any) => void][] = [
+    ['an annotation', (m) => { m.annotations = [{ label: 'Ask first' }]; }], ['an export setting', (m) => { m.exportSettings = [{ format: 'PNG' }]; }],
+    ['a rotated layer', (_m, t) => { t.rotation = 45; }], ['a locked layer', (_m, t) => { t.locked = true; }], ['a mask', (_m, t) => { t.isMask = true; }],
+    ['a layer\'s blend mode', (_m, t) => { t.blendMode = 'MULTIPLY'; }], ['a blend mode', (m) => { m.blendMode = 'MULTIPLY'; }], ['dashes', (m) => { m.dashPattern = [4, 4]; }],
+    ['corner smoothing', (m) => { m.cornerSmoothing = 0.6; }], ['a layout guide', (m) => { m.layoutGrids = [{ pattern: 'GRID' }]; }], ['a pinned mode', (m) => { m.explicitVariableModes = { 'C:1': '1:0' }; }],
+    ['underlined text', (_m, t) => { t.textDecoration = 'UNDERLINE'; }], ['uppercase text', (_m, t) => { t.textCase = 'UPPER'; }], ['a link', (_m, t) => { t.hyperlink = { type: 'URL', value: 'https://example.com' }; }],
+  ];
+  const lost: string[] = [];
+  for (const [name, edit] of EDITS) {
+    const { first, extra } = await damaged();
+    edit(extra, below(extra).find((n) => n.type === 'TEXT'));
+    const c = await check();
+    await ask(0, update(c.previewHash, 'overwrite'), 'component-update-result');
+    if (extra.removed || first.removed || c?.sets?.[0]?.blocked !== true) lost.push(name);
+  }
+  ok(EDITS.length === 14 && !lost.length, `damaged/beyond the record: each of ${EDITS.length} other edits keeps both, and the set is refused (lost: ${lost.join(', ') || 'none'})`);
 }
 {
   await fresh(tag);

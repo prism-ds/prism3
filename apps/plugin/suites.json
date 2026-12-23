@@ -97,7 +97,7 @@
     { "file": "test-git-stamp.ts", "floor": 34, "shard": 3 },
     { "file": "test-absolute-path.ts", "floor": 14, "shard": 3 },
     { "file": "test-loose-host.ts", "floor": 14, "shard": 2 },
-    { "file": "test-file-kind.ts", "floor": 26, "shard": 3 },
+    { "file": "test-file-kind.ts", "floor": 36, "shard": 3 },
     { "file": "test-consistency-audit.ts", "floor": 31, "shard": 4 },
     { "file": "test-file-facts.ts", "floor": 111, "shard": 3 },
     { "file": "test-scan-facts.ts", "floor": 97, "shard": 2 },
@@ -105,7 +105,7 @@
     { "file": "test-write-guards.ts", "floor": 10, "shard": 4 },
     { "file": "test-made-properties.ts", "floor": 34, "shard": 4 },
     { "file": "test-edits-after-stop.ts", "floor": 29, "shard": 4 },
-    { "file": "test-two-windows.ts", "floor": 23, "shard": 1 },
+    { "file": "test-two-windows.ts", "floor": 28, "shard": 1 },
     { "file": "test-main-thread.ts", "floor": 22, "shard": 2 },
     { "file": "test-file-records.ts", "floor": 7, "shard": 2 },
     { "file": "test-docs-parts.ts", "floor": 40, "shard": 4 }

@@ -149,6 +149,8 @@ export type HostMember = {
   upgraded?: string[];
   /** #5894 — a variant with a description or a documentation link of a person's: Prism3 writes neither on one. */
   theirs?: true;
+  /** #5894 — what its record doesn't hold (`restOf`), read only where two variants share a coordinate. */
+  rest?: string;
 };
 
 /** A set as the dry run reads it: plain data, so the comparison below is pure. */
@@ -677,17 +679,29 @@ const editsOn = (m: HostMember, now: Baseline, plan: AnatomyPlan | undefined, la
   return { changed, added: edit.added.filter((p) => !known.has(p)), removed: [] };
 };
 
+/** #5894: WHAT A PERSON CAN SET ON A VARIANT AND ITS LAYERS THAT ITS RECORD DOESN'T HOLD, as text. Two variants the build made
+ *  read the same, a text style's own underline included, so any difference is somebody's. The variant's place in the set and
+ *  its own prototype links are left out: the first differs by nature, and the record holds the second. */
+const REST = ['rotation', 'blendMode', 'dashPattern', 'annotations', 'exportSettings', 'layoutGrids', 'gridStyleId', 'guides', 'locked', 'cornerSmoothing', 'isMask', 'maskType', 'devStatus',
+  'textCase', 'textDecoration', 'hyperlink', 'textTruncation', 'maxLines', 'paragraphSpacing', 'paragraphIndent', 'listSpacing', 'leadingTrim', 'openTypeFeatures', 'explicitVariableModes',
+  'strokeCap', 'strokeJoin', 'strokeMiterLimit'] as const;
+const restOf = (node: unknown, inside = false): string => {
+  const n = node as Record<string, unknown>;
+  const at = (k: string): unknown => { try { const v = n[k]; return typeof v === 'symbol' ? 'mixed' : typeof v === 'number' ? Math.round(v * 100) / 100 : v; } catch { return undefined; } };
+  const kids = at('children');
+  return JSON.stringify([[...REST, ...(inside ? ['x', 'y', 'reactions'] : [])].map(at), Array.isArray(kids) ? kids.map((c) => restOf(c, true)) : []]);
+};
 /** #5894: whether `extra` is `keep` over again, with nothing of a person's on it: built from the same plan, still exactly as
- *  recorded, and recorded as `keep` was. Two updates at once leave that. A variant someone renamed onto another's name, or
+ *  recorded, recorded as `keep` was, and the same in what no record holds. Two updates at once leave that. A variant someone renamed onto another's name, or
  *  edited, doesn't read so, and is never removed. */
 const isTwin = (extra: HostMember, keep: HostMember): boolean => {
-  if (!extra.stamp || !keep.stamp || !extra.baseline || !keep.baseline || extra.updating || extra.theirs || planHalf(extra.stamp) !== planHalf(keep.stamp)) return false;
+  if (!extra.stamp || !keep.stamp || !extra.baseline || !keep.baseline || extra.updating || extra.theirs || extra.rest !== keep.rest || planHalf(extra.stamp) !== planHalf(keep.stamp)) return false;
   const now = baselineOf(extra.snap);
   return [extra.baseline, keep.baseline].every((b) => { const e = baselineDiff({ ...b, reactions: undefined }, { ...now, reactions: undefined }); return !(e.changed.length + e.added.length + e.removed.length); })
     && (extra.baseline.reactions === undefined ? !extra.snap.reactions?.length : extra.baseline.reactions === now.reactions);
 };
 /** The same, read afresh off the live variants, right before one is removed. */
-export const isTwinNow = async (extra: unknown, keep: unknown, name: string): Promise<boolean> => isTwin(await readMember(extra, name), await readMember(keep, name));
+export const isTwinNow = async (extra: unknown, keep: unknown, name: string): Promise<boolean> => isTwin({ ...await readMember(extra, name), rest: restOf(extra) }, { ...await readMember(keep, name), rest: restOf(keep) });
 /** The extra variants of `ms`, all on one coordinate, or `null` where Prism3 can't tell which to remove: two of them hold
  *  something the other doesn't. The first in the set stays, unless a later one is the only one with a person's work. */
 const twinsIn = (ms: readonly HostMember[]): { keep: HostMember; extra: HostMember[] } | null => {
@@ -1274,6 +1288,10 @@ export const readSetView = async (set: LiveSet, breathe?: () => Promise<void>, d
     if (coordKey(name) === null) { others.push(name); continue; }
     members.push(await readMember(raw, name, undefined, drawVars));
   }
+  // #5894: two variants on one coordinate are compared whole.
+  const twice = new Map<string, number>();
+  for (const m of members) twice.set(coordKey(m.name)!, (twice.get(coordKey(m.name)!) ?? 0) + 1);
+  for (const m of members) if (twice.get(coordKey(m.name)!)! > 1) m.rest = restOf((set.children ?? []).find((c) => String((c as { id?: unknown }).id ?? '') === m.id));
   let definitions: HostSetView['definitions'] = null;
   try { definitions = (set.componentPropertyDefinitions ?? {}) as HostSetView['definitions']; } catch { definitions = null; }
   let key = '';

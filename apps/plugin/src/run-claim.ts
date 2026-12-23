@@ -13,9 +13,11 @@
  *
  * TWO THAT START AT ONCE. Plugin data has no compare-and-swap, and a write takes a moment to reach the other window. So a
  * run writes its claim, waits `SETTLE_MS` and reads it back: the last claim to land is the one both windows end up with,
- * and the other gives way before it has written anything else. A run that starts straight after this window's last one
- * doesn't wait, so Update file's many steps wait once. This narrows the gap, and can't close it: on a connection slower
- * than that, or with someone working offline, both can still run. `lost` says so to a run that can stop.
+ * and the other gives way before it has written anything else. The other window can start at any time until it sees the
+ * first claim, and its own then takes as long again to arrive, so the wait covers a delay of half its length each way. A run
+ * that starts straight after this window's last one doesn't wait, so Update file's many steps wait once. This narrows the
+ * gap, and can't close it: with a longer delay, or someone working offline, both can still run. `lost` says so to a run
+ * that can stop.
  *
  * Nothing here writes a layer. The claim is cleared when the write ends, and when the plugin closes.
  */
@@ -26,9 +28,10 @@ export const CLAIM_KEY = 'writeClaim';
 export const BEAT_MS = 5_000;
 export const LEASE_MS = 150_000;
 export const DEAD_MS = 600_000;
-export const SETTLE_MS = 400;
-/** How long after its last write this window still counts as the one at work. */
-export const QUIET_MS = 10_000;
+export const SETTLE_MS = 1_000;
+/** How long after its last write this window still counts as the one at work: long enough for a run's next step, too short
+ *  for a person to press again. */
+export const QUIET_MS = 1_000;
 
 export type Claim = { session: string; by: string; cmd: WriteCmd; at: number };
 type Deps = {
@@ -40,7 +43,7 @@ type Deps = {
 
 /** DRAFT: the refusal's words when another Prism3 window holds the file. */
 export const claimMessage = (c: Claim): string =>
-  `${c.by} is running ${TITLE[c.cmd]} on this file in another Prism3 window. Try again when it finishes. If that window has closed, try again in 3 minutes.`;
+  `${c.by} is running ${TITLE[c.cmd]} on this file in another Prism3 window. Try again when it finishes. If that window has closed, keep Prism3 open and try again in 3 minutes.`;
 /** DRAFT: why an update stopped at a set, as the clause its line gives. */
 export const claimStop = (c: Claim): string => `because ${c.by} is running ${TITLE[c.cmd]} on this file in another Prism3 window`;
 
