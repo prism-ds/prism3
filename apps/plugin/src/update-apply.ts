@@ -341,12 +341,14 @@ export type ApplyResult = {
    *  work, so no named version was saved for it. */
   aboutOnly?: true;
   /** #3170 Q3170.4 A — the person stopped the run ("Stop after <set>"): it finished the set it was on and wrote no set
-   *  after it. `after` is the last set finished (null when the stop came before the first write, and nothing was
-   *  written), `done` of `total` the sets written, `left` the sets not touched. Absent when the run was not stopped. */
+   *  after it. `after` is the last set finished (null when the stop came before the first set), `done` of `total` the sets written, `left` the sets not touched. Absent when the run was not stopped. */
   halted?: { after: string | null; done: number; total: number; left: string[];
     /** #3326 PR 1 review S1: the def id of each set in `left`, in the same order. A set's name in the file is not its
      *  def id (a library names its sets its own way), and a cause's `subject` is always a def id. */
-    leftDefs: string[] };
+    leftDefs: string[];
+    /** #6014: the stop came after pages, sets, tables, headers or records were put in place and before the first set, so
+     *  something was written though no set was. */
+    moved?: true };
 };
 
 /** #3170 part 2: one reading of how far an apply has got (`run-progress` in the plugin). `check`, the dry run before the
@@ -1607,7 +1609,13 @@ export const applyUpdate = async (
   const loadFont = (host as { loadFontAsync?(f: { family: string; style: string }): Promise<unknown> }).loadFontAsync;
   const faces = facesOf(loadFont && ((f) => loadFont.call(host, f)));
   const tellSaved = (c: { refused: string[] }, u: CarryUnkept | null): CarryUnkept | null => { c.refused = c.refused.map((l) => `${l} ${savedLine(u)}`); return u; };
+  // #6014: a Stop pressed during those moves is heard here, so no set is written and, in `settle`, no labels drawn.
+  if (opts.stop?.()) {
+    halt(0);
+    if (res.reordered || res.relocated || res.emptied || res.relocatedTables || res.headers || res.upgraded || res.rerecorded) res.halted!.moved = true;
+  }
   for (const [i, { t, p, live, stampOnly, carryOnly, descOnly }] of ready.entries()) {
+    if (res.halted) break;
     // #3170 Q3170.4 A: "Stop after <set>" is read at each boundary, so the set before it is finished and this one untouched.
     if (i > 0 && opts.stop?.()) { halt(i); break; }
     opts.progress?.({ phase: 'work', item: t.def, done: i, total: ready.length });
@@ -1835,9 +1843,9 @@ const wroteTo = (o: SetOutcome): boolean => !o.refused && !o.stopped && !o.off &
 
 /** #3170 Q3170.4 A, DRAFT wording: a run the person stopped at a set boundary. */
 const haltedHeadline = (h: NonNullable<ApplyResult['halted']>): string =>
-  h.after ? `⚠ stopped after ${h.after}: ${h.done} of ${n(h.total, 'set')} updated` : '⚠ stopped before writing: nothing updated';
+  h.after ? `⚠ stopped after ${h.after}: ${h.done} of ${n(h.total, 'set')} updated` : h.moved ? '⚠ stopped before the first set: no sets updated' : '⚠ stopped before writing: nothing updated';   // #6014: the middle one is DRAFT
 const haltedLine = (h: NonNullable<ApplyResult['halted']>): string =>
-  `${h.after ? `Stopped after ${h.after}, as asked.` : 'Stopped before the first write, as asked. Nothing was written.'}${h.left.length ? ` Not updated, and still due: ${h.left.join(', ')}.` : ''}`;
+  `${h.after ? `Stopped after ${h.after}, as asked.` : h.moved ? 'Stopped before the first set, as asked.' : 'Stopped before the first write, as asked. Nothing was written.'}${h.left.length ? ` Not updated, and still due: ${h.left.join(', ')}.` : ''}`;
 
 /** The verdict for an applied update. `lines` is the Activity drawer's copy (#2177). */
 /** Whether the run wrote to the cover. */

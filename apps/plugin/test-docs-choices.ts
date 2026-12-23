@@ -359,6 +359,19 @@ const stood = { x: specs().badge?.x, y: specs().badge?.y };
   await agent('docs-select', { output: 'usage-panels', choice: 'chosen' });
   await update(['badge']);
   ok(names(usagePanels()) === 'badge,tag', `fixture: Badge's panel is drawn again (${names(usagePanels())})`);
+  // Badge's panel goes, then Tag's can't be read as the clean-up counts what is left. (mutation: the catch in `panelsClean`
+  // sending 0 removed → `#6015 removed, then unread`)
+  await agent('docs-select', { output: 'usage-panels', choice: 'none' });
+  const left = usagePanels().tag as any, readLeft = left.getSharedPluginData;
+  let reads = 0;   // Tag's, once Badge's is gone: the removal's own, then the count's
+  left.getSharedPluginData = (ns: string, k: string) => { if (k === DOC_PANEL_PRINT && !usagePanels().badge && ++reads === 2) throw new Error('its record could not be read'); return readLeft.call(left, ns, k); };
+  const after = await send({ type: 'panels-clean', confirm: true }, ['panels-clean-result']);
+  left.getSharedPluginData = readLeft;
+  ok(after?.ok === false && after.uncounted === true && after.removed === 1 && after.kept === 1 && !after.failed && /its record could not be read/.test(after.error) && names(usagePanels()) === 'tag',
+    `#6015 removed, then unread: a count that fails after a removal still says how many went (${JSON.stringify(after)})`);
+  await agent('docs-select', { output: 'usage-panels', choice: 'chosen' });
+  await update(['badge']);
+  ok(names(usagePanels()) === 'badge,tag', `fixture: and again (${names(usagePanels())})`);
 }
 
 /* -- 5a3. canvas labels Figma refused (#6016) -- */

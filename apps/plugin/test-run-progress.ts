@@ -466,6 +466,27 @@ ok(J(SETS.map((id) => membersOf(id).length)) === J([14, 50, 45]), `premise: the 
   ok(wroteAll(next), `#6014 stop/version, again: the next run writes them all (${next?.headline})`);
 }
 
+// ── #6014: a Stop pressed while the run puts pages in order, after the version and before the first set ── (mutations: the
+// `opts.stop` read before the sets' loop in `applyUpdate` dropped → `#6014 stop/moving`; `moved` dropped → `#6014 stop/moving, said`)
+{
+  outOfDate();
+  const [bi, ti] = ['badge', 'tag'].map((id) => pages.findIndex((p) => p.children.includes(setOf(id))));
+  if (bi < 0 || ti < 0 || bi === ti) throw new Error('premise: Badge and Tag have pages of their own');
+  [pages[bi], pages[ti]] = [pages[ti], pages[bi]];
+  const hash = await hashFor();
+  const before = Object.fromEntries(SETS.map((id) => [id, snapshot(id)]));
+  const put = root.insertChild as (i: number, c: ShimPage) => void;
+  let moves = 0;
+  root.insertChild = (i: number, c: ShimPage) => { if (!moves++) (shim.ui as { onmessage: (m: unknown) => void }).onmessage({ type: 'update-stop' }); put(i, c); };
+  const v = await send({ type: 'update-sets', defs: SETS, previewHash: hash, handEdits: 'keep' }, ['component-update-result']);
+  root.insertChild = put;
+  ok(moves > 0 && SETS.every((id) => snapshot(id) === before[id]), `#6014 stop/moving: a Stop pressed while the pages are put in order writes no set (${moves} moves; ${v?.headline})`);
+  ok(v?.headline === '⚠ stopped before the first set: no sets updated' && !!v.lines?.some((l: string) => l.startsWith('Stopped before the first set, as asked.')) && !JSON.stringify(v).includes('Nothing was written'),
+    `#6014 stop/moving, said: the pages did move, so the verdict never says nothing was written (${v?.headline}; ${J(v?.lines)})`);
+  const next = await send({ type: 'update-sets', defs: SETS, previewHash: await hashFor(), handEdits: 'keep' }, ['component-update-result']);
+  ok(SETS.every((id) => membersOf(id).every((m) => !stampOf(m).endsWith('|0'))), `#6014 stop/moving, again: the next run writes them all (${next?.headline}; ${pages.length} pages)`);
+}
+
 // ── a Stop with nothing running stops nothing later ──
 {
   (shim.ui as { onmessage: (m: unknown) => void }).onmessage({ type: 'update-stop' });
