@@ -90,7 +90,7 @@ export const cardNumberField: ComponentDef = withMirrors(makeTextField({
     { name: 'renderInput', type: 'function', required: false, description: 'Returns the payment provider\'s mount point, the element its hosted input mounts into. With it, the field draws the label, box, tile, focus edge and message around the provider\'s input and never renders the card number input itself. Without it, the field renders a native input, which puts the page outside the lightest card-data compliance scope.' },
     { name: 'isPending', type: 'boolean', default: false, required: false, description: 'Async validation in progress; sets aria-busy; does not block typing.' },
     { name: 'leadingIcon', type: 'slot', required: false, description: 'An optional leading glyph before the value, aria-hidden and never the accessible name. Hidden by default; the file nominates the swap target.' },
-    { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'TextField\'s three tiers: the input type and the nested label scale with it. The tile is 20px tall at small and medium and 24px at large, its width from the tile\'s proportion. Every size keeps the input\'s 44px target.' },
+    { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'TextField\'s three tiers: the input type and the nested label scale with it. The tile is 20px tall at small and medium and 24px at large, its width from the tile\'s proportion. Medium and large keep the 44px target. Small is as tall as a small Button (36px at the default density) and does not grow on touch screens, so medium is the size to use for touch.' },
     { name: 'id', type: 'string', required: false, description: 'Wiring + form submission; auto-generated with useId if omitted, tying label to input and the aria-describedby chain.' },
     { name: 'name', type: 'string', required: false, description: 'A real <input name> in the native mode, so the field works in a native <form>. A hosted input has no name on the page.' },
   ],
@@ -110,7 +110,7 @@ export const cardNumberField: ComponentDef = withMirrors(makeTextField({
       class: 'responsive-layout',
       disposition: 'unsupported',
       description:
-        'the SMALL field on a COARSE POINTER (#2266, owner decision Q7 A) — iOS Safari zooms the page when it focuses an input whose text is under 16px, and the small field\'s input is 14px. So `small` is for fine pointers: under `@media (pointer: coarse)` the code sets the small input\'s font size to 16px, which keeps the page still. The token (`type.body.sm`) and the Figma member stay at 14, because Figma has no focus zoom. On a touch device the small field therefore pairs a 12px label with a 16px input. Never `maximum-scale=1` in the viewport meta: it blocks pinch zoom as well (WCAG 1.4.4).',
+        'the SMALL field on a COARSE POINTER (#2266, owner decision Q7 A) — iOS Safari zooms the page when it focuses an input whose text is under 16px, and the small field\'s input is 14px. So under `@media (pointer: coarse)` the code sets the small input\'s font size to 16px, which keeps the page still. The token (`type.body.sm`) and the Figma member stay at 14, because Figma has no focus zoom. On a touch device the small field therefore pairs a 12px label with a 16px input. The text is all that changes: the small field stays the small Button\'s height and does not grow (#4017, owner decision 2026-12-22), so medium is the size to use for touch. Never `maximum-scale=1` in the viewport meta: it blocks pinch zoom as well (WCAG 1.4.4).',
     },
     {
       class: 'not-projected',
@@ -122,7 +122,7 @@ export const cardNumberField: ComponentDef = withMirrors(makeTextField({
       class: 'not-projected',
       disposition: 'lowered',
       description:
-        'pending — not projected: its delta is a runtime spinner swap with no distinct static skin a designer picks from a matrix, and the pending member would differ from `rest` only by a node Figma cannot animate. In code a spinner replaces an adornment while async validation or the value resolves, and the field sets aria-busy, so it stays in `states` and is admitted OUT of the projected `stateAxis`.',
+        'pending — not projected: its delta is a runtime spinner swap with no distinct static skin a designer picks from a matrix, and the pending member would differ from `rest` only by a node Figma cannot animate. In code a spinner replaces an adornment while async validation or the value resolves, in the glyph\'s place and at its size (Spinner 16, 18 or 20px at small, medium and large), so nothing moves, and the field sets aria-busy, so it stays in `states` and is admitted OUT of the projected `stateAxis`.',
     },
     {
       class: 'not-projected',
@@ -176,7 +176,7 @@ export const cardNumberField: ComponentDef = withMirrors(makeTextField({
       class: 'right-to-left',
       disposition: 'unsupported',
       description:
-        'RIGHT TO LEFT — the label, the box and the tile\'s position mirror, so the tile sits at the box\'s left end. The digits stay left to right (`dir="ltr"` on the input), and the tile\'s artwork is never flipped. One provider turns off number grouping in right-to-left layouts; the hosted adapter states that limit rather than hiding it.',
+        'RIGHT TO LEFT — the label, the box and the tile\'s position mirror, so the tile sits at the box\'s left end. The digits stay left to right (`dir="ltr"` on the input), and the tile\'s artwork is never flipped. The number sits at the right, with `text-align: -webkit-match-parent` and then `text-align: match-parent` on the input (Chrome reads the first). Eastern Arabic digits are accepted and converted to Western ones, to match the card. A leading icon flips only if it points a direction, such as an arrow. One provider turns off number grouping in right-to-left layouts; the hosted adapter states that limit rather than hiding it.',
     },
     {
       class: 'semantics',
@@ -285,4 +285,4 @@ export const cardNumberField: ComponentDef = withMirrors(makeTextField({
       'In Figma the tile is a swap that starts at the generic payment tile; a designer picks the detected card network\'s tile with the swap card mark property. Its height is bound and its width follows the tile\'s proportion; it takes no ink from the field.',
     ],
   },
-}), { content: 'reverses', value: 'never', cardMark: 'never' });
+}), { control: 'reverses', content: 'reverses', leadingVisual: 'per-glyph', value: 'never', cardMark: 'never' });

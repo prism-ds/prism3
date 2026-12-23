@@ -19,6 +19,7 @@ import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { dropMarkOutlinesPlugin, markOutlinesIn } from './drop-mark-outlines.mjs';
 import { maintainerProsePlugin } from './strip-maintainer-prose.mjs';
+import { packDefTextPlugin } from './pack-def-text.mjs';
 import { slimReleaseIndexPlugin } from './slim-release-index.mjs';
 import { slimLeverManifestPlugin } from './slim-lever-manifest.mjs';
 import { dropTokenProsePlugin } from './drop-token-prose.mjs';
@@ -245,8 +246,9 @@ const mainOpts = (id) => ({
   // #5565: the bundled release index keeps only what `library-about.ts` and `release-summary.ts` read.
   // #5710: the lever manifest keeps only each lever's key and options, all this thread reads of it (`slim-lever-manifest.mjs`).
   // #5783: token descriptions are for the export and the panel; this thread reads none (`drop-token-prose.mjs`).
-  // #5783: a shape several provider marks draw is written once and joined (`share-mark-shapes.mjs`).
-  plugins: [maintainerProsePlugin, slimReleaseIndexPlugin, slimLeverManifestPlugin, dropTokenProsePlugin, shareMarkShapesPlugin],
+  // #5783: the provider marks' shapes are written once and packed, and unpacked when a mark is read (`share-mark-shapes.mjs`).
+  // #4869: a release packs the definitions' text too, and unpacks a section when it is read (`pack-def-text.mjs`).
+  plugins: [release ? packDefTextPlugin : maintainerProsePlugin, slimReleaseIndexPlugin, slimLeverManifestPlugin, dropTokenProsePlugin, shareMarkShapesPlugin],
   logLevel: 'info',
 });
 

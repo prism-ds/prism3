@@ -16,6 +16,7 @@
  *
  * PURE-adjacent: imports only TYPES (the plugin's wire contract) + DOM. No `node:*`.
  */
+import { outputChoiceOf, type OutputChoice } from '../../plugin/src/output-choice';
 import type { UiToMain, MainToUi, OfType, Cause, StyleGuideOptions, StyleGuideCatalog, StyleGuideCatalogCollection, StyleGuideCatalogTable, StyleGuideKind, PruneGroups, PruneHold } from '../../plugin/src/messages';
 import type { ActivityStep, ActivityRunning } from '../../plugin/src/activity-log';
 import type { ThemeDetail, DetailRow, DetailStyle, StyleKind } from '../../plugin/src/theme-detail';
@@ -116,12 +117,12 @@ export type HostMessage =
   | { kind: 'font-list'; families: string[]; styles: number[]; styleNames?: string[][] }
   // #2909 — the file's Documentation settings (`apps/plugin/src/doc-settings.ts`): the usage-panel and cover switches,
   // and the Style guides tab's choices as the panel last saved them (`null` until it has). `error` when a save was refused.
-  | { kind: 'doc-settings'; panels: boolean; cover: boolean | null; styleGuide: Record<string, unknown> | null; error: string | null }
+  | { kind: 'doc-settings'; panels: boolean; cover: boolean | null; styleGuide: Record<string, unknown> | null; specs?: OutputChoice; usage?: OutputChoice; error: string | null }
   // #4469 — Export manifest's answer: the file's component manifest as JSON to download, `null` when the file holds none;
   // `error` when it could not be read.
   | { kind: 'component-manifest'; text: string | null; error: string | null }
   // #4881 — the family leads whose set is on the current Figma page, by def id: what Docs › Specs' Draw specs would draw.
-  | { kind: 'spec-page'; defs: readonly string[] }
+  | { kind: 'spec-page'; defs: readonly string[]; leads: readonly string[] }
   // #4808 — Reset's read of the brand the file holds now (`saved-input-request`): `null` when it holds none or this build
   // cannot read it (`error`). Typed `unknown`, as `restore-input`'s is: the panel validates it before it loads.
   | { kind: 'saved-input'; input: unknown; error: string | null }
@@ -132,12 +133,12 @@ export type HostMessage =
   // #3137 Q3137.3 A: `unpaneled`, while usage panels are added (#4809), the present sets that lead a family and have no
   // live usage panel; absent while they are not, and on the ledger's read at open. #4809: `addablePanels`, while they are
   // not added, how many such sets the file holds (Docs' add names it).
-  | { kind: 'file-sets'; present: readonly string[]; setUp: boolean; error: string | null; due: Readonly<Record<string, SetDueView>>; queued: readonly string[]; docBlockLacks?: readonly string[]; setupIncomplete?: readonly string[]; retired?: number; partial?: boolean; atOpen?: boolean; unpaneled?: readonly string[]; panelLeads?: number; addablePanels?: number; cover?: 'missing' | 'stale' }
+  | { kind: 'file-sets'; present: readonly string[]; setUp: boolean; error: string | null; due: Readonly<Record<string, SetDueView>>; queued: readonly string[]; docBlockLacks?: readonly string[]; setupIncomplete?: readonly string[]; retired?: number; partial?: boolean; atOpen?: boolean; unpaneled?: readonly string[]; panelLeads?: number; addablePanels?: number; specs?: readonly string[]; cover?: 'missing' | 'stale' }
   // #3081 Q810 A — the badge's live recount: what is due against the panel's brand, and whether the file holds it.
   // #5198 slice 2: `themeDetail`, what Theme would change (the value record against the panel's brand), or null.
-  | { kind: 'file-due'; seq: number; present: readonly string[]; theme: boolean; themeDetail: ThemeDetail | null; error: string | null; due: Readonly<Record<string, SetDueView>>; queued: readonly string[]; unpaneled?: readonly string[]; panelLeads?: number; addablePanels?: number; cover?: 'missing' | 'stale' }
+  | { kind: 'file-due'; seq: number; present: readonly string[]; theme: boolean; themeDetail: ThemeDetail | null; error: string | null; due: Readonly<Record<string, SetDueView>>; queued: readonly string[]; unpaneled?: readonly string[]; panelLeads?: number; addablePanels?: number; specs?: readonly string[]; cover?: 'missing' | 'stale' }
   // #3137 Q3137.7 A — Clean up's usage panels: a count (`applied` false) or a removal's outcome.
-  | { kind: 'panels-clean-result'; applied: boolean; drawn: number; removable: number; removed: number; kept: number; error: string | null;
+  | { kind: 'panels-clean-result'; of?: 'specs'; applied: boolean; drawn: number; removable: number; removed: number; kept: number; error: string | null;
       /** #5198 slice 4: the removable panels by set (`PanelSet`), absent from an older host. */
       sets?: { set: string; name: string; n: number }[] }
   // #3129 Q833 A — the answer to a queue write: the add queue after it.
@@ -198,6 +199,8 @@ export type LibraryFileView = {
   readonly versions: readonly string[];
   readonly instances: number;
   readonly bindings: number;
+  /** Different styles of the library's that layers on the page take. */
+  readonly styles: number;
 };
 
 /** The commit seam: the per-host "apply this theme" action, distinct from the preview.
@@ -262,7 +265,7 @@ export interface HostCommit {
   postPrune(input: unknown, confirm: boolean, previewHash?: string, hold?: PruneHold): void;
   /** #2830 Q2830.3 A: Documentation › Specs' Draw specs, the spec panels for the current page (`draw-specs`). Figma
    *  only; inert on the web. */
-  postDrawSpecs(): void;
+  postDrawSpecs(due?: boolean): void;
   /** #4469: Docs › Spec drawings' Export manifest, a read of the file's component manifest (`manifest-export`). Figma
    *  only; inert on the web. */
   requestManifest(): void;
@@ -313,7 +316,7 @@ export interface HostCommit {
   postAgentStop(id: string): void;
   /** #3137 Q3137.7 A: Clean up's usage panels: count them (`confirm` false) or remove the unedited ones (`panels-clean`).
    *  Figma only; inert on the web. */
-  postPanelsClean(confirm: boolean, hold?: readonly string[]): void;
+  postPanelsClean(confirm: boolean, hold?: readonly string[], specs?: boolean): void;
   /** #2909: update `defs` in place under the check's hash (`update-sets`). Figma only; inert on the web. */
   postUpdateSets(defs: readonly string[], previewHash: string, handEdits: 'keep' | 'overwrite' | 'accept', input: unknown, sets?: Readonly<Record<string, 'keep' | 'overwrite' | 'accept'>>,
     /** #4100: the icons ticked to remove once nothing uses them, by node id. */ retire?: readonly string[], /** #5415: leave the cover as it is. */ holdCover?: boolean): void;
@@ -737,11 +740,11 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
     const l = (m.library ?? null) as Record<string, unknown> | null;
     if (!l || typeof l !== 'object') return { kind: 'restore-input-empty' };
     const count = (v: unknown): number => (typeof v === 'number' && Number.isInteger(v) && v >= 0 ? v : 0);
-    const instances = count(l.instances), bindings = count(l.bindings);
-    if (instances + bindings === 0) return { kind: 'restore-input-empty' };
+    const instances = count(l.instances), bindings = count(l.bindings), styles = count(l.styles);
+    if (instances + bindings + styles === 0) return { kind: 'restore-input-empty' };
     const versions = Array.isArray(l.versions) ? l.versions.filter((v): v is string => typeof v === 'string' && /^\d+\.\d+\.\d+$/.test(v)) : [];
     const name = typeof l.name === 'string' && l.name.trim() ? l.name.trim() : null;
-    return { kind: 'restore-input-library', library: { name, versions, instances, bindings } };
+    return { kind: 'restore-input-library', library: { name, versions, instances, bindings, styles } };
   },
   'restore-input-error': (m) => ({ kind: 'restore-input-error', message: String(m.message ?? 'saved brand data could not be restored') }),
   'font-list': (m) => {
@@ -789,26 +792,27 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   'doc-settings': (m) => {
     const x = (m.settings ?? {}) as Record<string, unknown>;
     const sg = x.styleGuide && typeof x.styleGuide === 'object' && !Array.isArray(x.styleGuide) ? x.styleGuide as Record<string, unknown> : null;
-    return { kind: 'doc-settings', panels: x.panels === true, cover: typeof x.cover === 'boolean' ? x.cover : null, styleGuide: sg, error: str(m.error) && m.error ? m.error : null };
+    const specs = outputChoiceOf(x.specs), usage = outputChoiceOf(x.usage);
+    return { kind: 'doc-settings', ...(specs ? { specs } : {}), ...(usage ? { usage } : {}), panels: x.panels === true, cover: typeof x.cover === 'boolean' ? x.cover : null, styleGuide: sg, error: str(m.error) && m.error ? m.error : null };
   },
   // #4469. A text that is not a string reads as no manifest.
   'component-manifest': (m) => ({ kind: 'component-manifest', text: str(m.text) && m.text ? m.text : null, error: str(m.error) && m.error ? m.error : null }),
   // #4881. An answer with no list is dropped (the panel keeps what it knew); ids that are not strings are dropped.
-  'spec-page': (m) => (Array.isArray(m.defs) ? { kind: 'spec-page', defs: (m.defs as unknown[]).filter(str) } : null),
+  'spec-page': (m) => (Array.isArray(m.defs) ? { kind: 'spec-page', defs: (m.defs as unknown[]).filter(str), leads: Array.isArray(m.leads) ? (m.leads as unknown[]).filter(str) : [] } : null),
   // #4808. Anything but an object reads as no brand; the panel validates an object before it loads it.
   'saved-input': (m) => ({ kind: 'saved-input', input: m.input && typeof m.input === 'object' ? m.input : null, error: str(m.error) && m.error ? m.error : null }),
   // #2909. Ids that are not strings are dropped; a malformed `setUp` reads as not set up, the claim that asks for more.
   'file-sets': (m) => ({ kind: 'file-sets', present: Array.isArray(m.present) ? (m.present as unknown[]).filter(str) : [], setUp: m.setUp === true,
     error: str(m.error) && m.error ? m.error : null, due: dueOf(m.due), queued: idsOf(m.queued), ...(Array.isArray(m.docBlockLacks) ? { docBlockLacks: idsOf(m.docBlockLacks) } : {}), ...(Array.isArray(m.setupIncomplete) ? { setupIncomplete: idsOf(m.setupIncomplete) } : {}), ...(typeof m.retired === 'number' && m.retired > 0 ? { retired: Math.floor(m.retired) } : {}), ...(m.partial === true ? { partial: true } : {}), ...(m.atOpen === true ? { atOpen: true } : {}),
-    ...(Array.isArray(m.unpaneled) ? { unpaneled: idsOf(m.unpaneled), panelLeads: typeof m.panelLeads === 'number' && m.panelLeads >= 0 ? Math.floor(m.panelLeads) : idsOf(m.unpaneled).length } : {}), ...(typeof m.addablePanels === 'number' && m.addablePanels >= 0 ? { addablePanels: Math.floor(m.addablePanels) } : {}), ...(m.cover === 'missing' || m.cover === 'stale' ? { cover: m.cover } : {}) }),
+    ...(Array.isArray(m.unpaneled) ? { unpaneled: idsOf(m.unpaneled), panelLeads: typeof m.panelLeads === 'number' && m.panelLeads >= 0 ? Math.floor(m.panelLeads) : idsOf(m.unpaneled).length } : {}), ...(typeof m.addablePanels === 'number' && m.addablePanels >= 0 ? { addablePanels: Math.floor(m.addablePanels) } : {}), ...(Array.isArray(m.specs) && m.specs.length ? { specs: idsOf(m.specs) } : {}), ...(m.cover === 'missing' || m.cover === 'stale' ? { cover: m.cover } : {}) }),
   // #3081 Q810 A. An answer with no number to match is dropped; a malformed `theme` reads as nothing to apply.
   'file-due': (m) => (typeof m.seq === 'number' ? { kind: 'file-due', seq: m.seq, present: Array.isArray(m.present) ? (m.present as unknown[]).filter(str) : [],
     theme: m.theme === true, themeDetail: themeDetailOf(m.themeDetail), error: str(m.error) && m.error ? m.error : null, due: dueOf(m.due), queued: idsOf(m.queued),
-    ...(Array.isArray(m.unpaneled) ? { unpaneled: idsOf(m.unpaneled), panelLeads: typeof m.panelLeads === 'number' && m.panelLeads >= 0 ? Math.floor(m.panelLeads) : idsOf(m.unpaneled).length } : {}), ...(typeof m.addablePanels === 'number' && m.addablePanels >= 0 ? { addablePanels: Math.floor(m.addablePanels) } : {}), ...(m.cover === 'missing' || m.cover === 'stale' ? { cover: m.cover } : {}) } : null),
+    ...(Array.isArray(m.unpaneled) ? { unpaneled: idsOf(m.unpaneled), panelLeads: typeof m.panelLeads === 'number' && m.panelLeads >= 0 ? Math.floor(m.panelLeads) : idsOf(m.unpaneled).length } : {}), ...(typeof m.addablePanels === 'number' && m.addablePanels >= 0 ? { addablePanels: Math.floor(m.addablePanels) } : {}), ...(Array.isArray(m.specs) && m.specs.length ? { specs: idsOf(m.specs) } : {}), ...(m.cover === 'missing' || m.cover === 'stale' ? { cover: m.cover } : {}) } : null),
   'panels-clean-result': (m) => {
     const n = (x: unknown): number => (typeof x === 'number' && Number.isFinite(x) && x >= 0 ? Math.floor(x) : 0);
     const sets = panelSetsOf(m.sets);
-    return { kind: 'panels-clean-result', applied: m.applied === true, drawn: n(m.drawn), removable: n(m.removable), removed: n(m.removed), kept: n(m.kept), error: str(m.error) && m.error ? m.error : null,
+    return { kind: 'panels-clean-result', ...(m.of === 'specs' ? { of: 'specs' as const } : {}), applied: m.applied === true, drawn: n(m.drawn), removable: n(m.removable), removed: n(m.removed), kept: n(m.kept), error: str(m.error) && m.error ? m.error : null,
       ...(sets ? { sets } : {}) };
   },
   // #3129 Q833 A. An answer with no queue list is dropped: the panel's own `add-queue` request shares the type and carries
@@ -958,14 +962,14 @@ const figmaCommit = (): HostCommit => ({
   postAgentStop(id) {
     post({ type: 'agent-stop', id });
   },
-  postPanelsClean(confirm, hold) {
-    post({ type: 'panels-clean', confirm, ...(confirm && hold?.length ? { hold: [...hold] } : {}) });
+  postPanelsClean(confirm, hold, specs) {
+    post({ type: 'panels-clean', confirm, ...(confirm && hold?.length ? { hold: [...hold] } : {}), ...(specs ? { of: 'specs' } : {}) });
   },
   saveDocSettings(settings, add) {
     post({ type: 'doc-settings-save', settings, ...(add ? { add } : {}) });
   },
-  postDrawSpecs() {
-    post({ type: 'draw-specs' });
+  postDrawSpecs(due) {
+    post({ type: 'draw-specs', ...(due ? { due: true } : {}) });
   },
   requestManifest() {
     post({ type: 'manifest-export' });

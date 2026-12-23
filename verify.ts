@@ -745,6 +745,13 @@ export const GATES: Gate[] = [
     cmd: [...TSX, 'apps/plugin/lint-executor-reach.ts'],
   },
   {
+    // A set whose plans moved since the base reads due in a file the base built (#5879): the record is written by the
+    // base's own code and read by the tree's, against the plans each makes. Source only, beside the reach gate.
+    id: 'lint-older-file-due',
+    ciStep: 'A changed plan reaches a file the base built (#5879)',
+    cmd: [...TSX, 'apps/plugin/lint-older-file-due.ts'],
+  },
+  {
     id: 'drift-coverage',
     ciStep: 'Drift gate still covers the full artifact set',
     after: ['drift'],
@@ -1006,6 +1013,14 @@ export const GATES: Gate[] = [
     id: 'lint-mobile-type',
     ciStep: 'The token CSS gives a phone the phone type sizes, in Chromium (#4152)',
     cmd: engine('lint-mobile-type.ts'),
+    precondition: chromiumPrecondition,
+  },
+  {
+    // #4472 — builds a file with an added brand with sd.ship.mjs, nests data-brand and data-theme in Chromium, and reads
+    // every element's values against its nearest brand and mode, and the house brand's colors against the Figma emission.
+    id: 'lint-brand-css',
+    ciStep: 'Brand and color mode switch separately in the token CSS, in Chromium (#4472)',
+    cmd: engine('lint-brand-css.ts'),
     precondition: chromiumPrecondition,
   },
   {

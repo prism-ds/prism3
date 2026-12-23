@@ -157,6 +157,7 @@ export const WRITES: Record<string, string> = {
   'add-queue': 'The file\'s add queue only (shared plugin data): no layer, no named version.',
   'updates-off': 'The set\'s updates-off mark only (plugin data on the set).',
   'panels-add': 'Docs\' settings in the file\'s plugin data: usage panels added.',
+  'docs-select': 'Docs\' settings in the file\'s plugin data: which components usage panels or specs are kept for.',
   'style-guide-select': 'Docs\' settings in the file\'s plugin data: the style-guide selection, and with add the style-guide queue.',
   'capture-baseline': 'Plugin data only: the as-built record on members built before it existed.',
   'adopt-members': 'Plugin data only: records and stamps members Prism3 did not build, so an update can bring them to the plan.',
@@ -164,6 +165,7 @@ export const WRITES: Record<string, string> = {
   inspect: 'Nothing. Reads the listed nodes and their descendants; pages are loaded, never switched to.',
   'component-keys': 'Nothing. Reads every local component set and component, page by page.',
   'audit-frames': 'Nothing. Reads the listed frames and the layers in them.',
+  'size-usage': 'Nothing. Reads every component set\'s sizes and lists their instances, page by page; pages are loaded, never switched to.',
   snapshot: 'Nothing. Renders one node to PNG in this session.',
   activity: 'Nothing. Reads this session\'s runs and the History the file keeps.',
   'panels-clean': 'With confirm: false (or none), nothing: a count of the live usage panels and how many still hold what was drawn. With confirm: true, removes each of those, re-read now; a panel edited by hand is never removed.',
@@ -175,6 +177,11 @@ export const WRITES: Record<string, string> = {
   // Owner-approved wording (#5316, 2026-12-14): the two entries below.
   'swap-instances': 'The main component of each listed instance, by swapComponent on the instance that is there, after saving a named version titled by args.version. Never an inserted, created or removed layer, never a fill, padding, radius or size; the same protected layers as set-properties are refused and left unchanged. A run that refuses every swap saves no version, unless it imported a component by key first.',
   'restyle-text': 'The text style of each listed text layer whose font family, font style (spaces and case aside) and size all equal the style\'s, and with it the style\'s line height and letter spacing, after saving a named version titled by args.version. Characters, fills and every other layer are left as they are; the same protected layers as set-properties are refused and left unchanged. With args.styleKeys, the library text styles named are imported too. A run that changes nothing saves no version, unless it imported styles first.',
+  // DRAFT (#5317): the four entries below.
+  'rename-layers': 'With no confirm, nothing: a preview whose result carries a previewHash. With confirm: true and that previewHash, the name of each listed layer, after saving a named version titled by args.version. Never a page\'s name, and nothing else on the layer; the same protected layers as set-properties are refused and left unchanged. A run that changes nothing saves no version.',
+  'set-layout': 'With no confirm, nothing: a preview whose result carries a previewHash. With confirm: true and that previewHash, item spacing and padding bound to the number variables named, and horizontal and vertical sizing, on the listed auto layouts, after saving a named version titled by args.version. Never a raw number, never an instance or anything inside one; the same protected layers as set-properties are refused and left unchanged. A run that changes nothing saves no version.',
+  annotate: 'With no confirm, nothing: a preview whose result carries a previewHash. With confirm: true and that previewHash, the annotations the args add, update and remove, after saving a named version titled by args.version. Every other annotation is kept; the same protected layers as set-properties are refused and left unchanged. A run that changes nothing saves no version.',
+  'set-text': 'With no confirm, nothing: a preview whose result carries a previewHash. With confirm: true and that previewHash, the characters of each listed text layer, after saving a named version titled by args.version. Never text inside an instance, never a style or a fill; the same protected layers as set-properties are refused and left unchanged. A run that changes nothing saves no version.',
   'run-code': 'Whatever the code writes. Dev builds only; a release build answers unknown-command.',
   // DRAFT (owner question on #2853's bridge PR): the wording of the scan's entry. #2075 S2 dropped its "Dev builds only"
   // sentence: the scan ships in both released plugins (Q-SA11 A).

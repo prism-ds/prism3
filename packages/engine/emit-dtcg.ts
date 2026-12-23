@@ -26,7 +26,7 @@ import { contrast, formatRatio } from './color';
 import { Theme, brandTheme, BrandInput } from './theme';
 import { refLegacyTheme } from './ref-legacy-fixture';
 import { resolveAllModes, ModeResult } from './modes';
-import { buildOverlaySet, buildWebBase, buildCssOnly, buildReducedMotionMedia, mobileMediaFiles } from './emit-dtcg-overlay';
+import { buildOverlaySet, buildWebBase, buildCssOnly, buildReducedMotionMedia, mobileMediaFiles, brandFiles } from './emit-dtcg-overlay';
 import { buildAiMetadata } from './ai-metadata';
 import { parseDesignMd } from './design-md';
 import { buildTree, Stats } from './tree';
@@ -114,6 +114,11 @@ export const emitTheme = (theme: Theme, outDir: string, opts: { build?: string }
   // The CSS-only source (#3510): custom-typed leaves whose value is already CSS (the springs' `linear()` curves),
   // which the conforming projection omits. Only the shippable token CSS build reads it; see `buildCssOnly`.
   writeFileSync(fileIn(`${theme.id}.css-only.json`), JSON.stringify(buildCssOnly(built.tree), null, 2) + '\n');
+  // #4472: what the CSS build needs to write `data-brand` rules, only in a file with an added brand. One left from when
+  // this folder's brand had one is cleared, or the build would go on writing rules for it.
+  const brands = brandFiles(built.tree, theme.id);
+  if (!brands.length) for (const name of [`${theme.id}.brands.json`, `${theme.id}.brand-scope.json`]) rmSync(fileIn(name), { force: true });
+  for (const f of brands) writeFileSync(fileIn(f.name), JSON.stringify(f.tree, null, 2) + '\n');
   return built;
 };
 
@@ -389,7 +394,7 @@ if (isMain) {
       const fl = theme.typography.composites.filter((c) => c.sizeMinPx !== c.sizePx);
       console.log(`  fluid: ${theme.typography.fluid ? `${fl.length} composites ${theme.typography.minViewport}–${theme.typography.maxViewport}px (e.g. ${fl.slice(0, 3).map((c) => `${c.path} ${c.sizeMinPx}→${c.sizePx}`).join(', ')})` : 'OFF (static)'}`);
     }
-    console.log(`  shadow: ${theme.shadow.steps.length}-step ramp + inset, ${theme.shadow.steps[0].light.length}-layer, softness ${theme.shadow.softness}, tint(hue ${theme.shadow.tint.hue}, amount ${theme.shadow.tint.amount}) — mode-aware (lift-primary, reduced dark); elevation = foreground tier + shadow (no colour group)`);
+    console.log(`  shadow: ${theme.shadow.steps.length}-step ramp + inset, ${theme.shadow.steps[0].light.length}-layer, softness ${theme.shadow.softness}, tint(hue ${theme.shadow.tint.hue}, amount ${theme.shadow.tint.amount}) — mode-aware (black, 2.5x light's alpha in dark); elevation = foreground tier + shadow (no colour group)`);
     console.log(`  layout: ${theme.layout.breakpoints.length} breakpoints (${theme.layout.breakpoints.map((b) => `${b.name}=${b.px}`).join(' ')}); grid cols ${theme.layout.grid.map((g) => g.columns).join('/')}, gutter ${theme.layout.grid.map((g) => g.gutterPx).join('/')} + margin ${theme.layout.grid.map((g) => g.marginPx).join('/')} (spacing aliases); container max ${theme.layout.containerMax}/narrow ${theme.layout.containerNarrow}`);
     console.log(`  gradient: ${theme.gradient.gradients.length ? theme.gradient.gradients.map((g) => `${g.name}(${g.kind}${g.kind === 'linear' ? ` ${g.angle}°` : ''}, ${g.stops.length} stops, ${g.interpolation}, worst-on-white ${g.worstOnWhite}:1)`).join(' · ') : 'none (opt-in axis)'}`);
     console.log(`  aliases: ${stats.resolved}/${stats.aliases} resolve | mode contracts: ${stats.modePass}/${stats.modeChecks} pass`);

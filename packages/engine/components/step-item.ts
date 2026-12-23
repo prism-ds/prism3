@@ -77,7 +77,7 @@ export const stepItem: ComponentDef = {
     radius: 'radius.round',
     'marker-stroke': 'border-width.hairline',
     // The check inside a filled disc, and the error glyph at the disc's own size (its ring is drawn inside the art).
-    'check-size': 'icon.size.xs',
+    'check-size': 'icon.size.2xs',
     // The number in the disc, and the step name in the body style beside it.
     'number-type': 'type.label.sm.emphasis',
     'size.medium.type': 'type.body.md.default',

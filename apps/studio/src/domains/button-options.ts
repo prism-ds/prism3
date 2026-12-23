@@ -26,7 +26,7 @@
  */
 import type { ButtonBorderWeight, ButtonContentSize, ButtonIcons, ButtonLabelWeight } from '@prism3/engine';
 import { brandState, currentMode, getPath, lastError, rebuild, setPage, subscribe, theme } from '../state/store';
-import { isDerived } from '../state/verdict';
+import { editableInstead, isDerived } from '../state/verdict';
 import { contentSizeOf, setButtonBorderWeight, setButtonContentSize, setButtonIcons, setButtonLabelWeight, setButtonMinWidth, type ContentSizeView } from '../state/button-input';
 import { brandDensity } from '../state/shape-input';
 import { pageOfTab } from '../shell/pages';
@@ -52,7 +52,7 @@ export const BUTTON_OPTIONS_COPY = {
     ? `Medium button label: ${c.labelPx}px, the small button's (label/sm). Icon: ${c.iconPx}px.`
     : `Medium button label: ${c.labelPx}px (label/md). Icon: ${c.iconPx}px.`,
   /** The derived-mode line, as the frame words it (N-3 A, RO1 A). */
-  derived: (mode: string): string => `${mode} is auto-derived and can't be edited here. Switch the preview to Light or Dark to edit.`,
+  derived: (mode: string, instead: string): string => `${mode} is auto-derived and can't be edited here. Switch the preview to ${instead} to edit.`,
 } as const;
 
 /** The option writes, by key, each through `state/button-input.ts`. */
@@ -170,7 +170,7 @@ export const mountButtonOptions = (hostEl: HTMLElement, cleanups: (() => void)[]
     root.replaceChildren(...parts);
     if (derived) {
       const note = must(parts[0], 'the derived note');
-      note.append(glyph('warn'), h('span', 'p3-sg-warn-text', BUTTON_OPTIONS_COPY.derived(modeName(currentMode))));
+      note.append(glyph('warn'), h('span', 'p3-sg-warn-text', BUTTON_OPTIONS_COPY.derived(modeName(currentMode), editableInstead(currentMode))));
       // Held as the frame holds the levers panel (N-3 A): native controls disabled, any other widget aria-disabled and
       // out of the tab order. Help (the ⓘ) and the way to Shape stay live (RX1 A: neither edits anything).
       for (const n of root.querySelectorAll<HTMLElement>(OPERABLE)) {

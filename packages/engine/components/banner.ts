@@ -208,7 +208,7 @@ export const banner: ComponentDef = {
       // THE WIDTH RULE (#5047): a row that wraps. The text column fills it down to 200px; when the action no longer fits
       // beside that, it moves to a second line. `center` centers the two on each other while they share a line.
       content: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'presentation',
         layout: { direction: 'row', align: 'center', justify: 'start', sizing: { x: 'fill', y: 'hug' }, wrap: true },
         grow: true,
@@ -248,7 +248,7 @@ export const banner: ComponentDef = {
       // #3225 (Q-BN2.1 A), #5047 (owner answer A): the body sentence, and the inline link on its own line under it. The
       // text fills the column, so it wraps at whatever width the banner has. Code keeps the link after the last word.
       bodyRow: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'presentation',
         optional: true,
         layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'fill', y: 'hug' } },
@@ -278,7 +278,7 @@ export const banner: ComponentDef = {
       // and empty: a designer turns it on, turns the body off, and fills it (Q-BN2.1 A). Renamed from `body` (#3225), then
       // from `richBody` (#5577). The panel shows the property as `↳ body content`, since `rich body` shows it, and Figma names the layer for it (#5839).
       'body content': {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'presentation',
         optional: true,
         contentSlot: true,

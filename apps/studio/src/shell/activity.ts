@@ -47,7 +47,7 @@ import type { ActivityRunning, ActivityStep } from '../../../plugin/src/activity
 import type { KeptRow, KeptRun } from '../../../plugin/src/history-record';
 import { ENGINE_VERSION, ROW_TILES, type TileGlyph } from '@prism3/engine';
 import { UPDATE_COPY } from '../state/update-file';
-import { armEnter, enterMark, glyph, h, hook, isGlyph, tileGlyph, type Glyph } from './dom';
+import { armEnter, enterMark, glyph, h, hook, isGlyph, marked, nameMark, tileGlyph, unmarked, type Glyph } from './dom';
 import { dayLabel, runClock, runStamp } from './run-time';
 import { worstEnd } from './run-ended';
 import { copyText } from '../ui/copy-text';
@@ -55,7 +55,7 @@ import { copyText } from '../ui/copy-text';
 /** The agent link's status (#2213; the owner's N1 A and AS1 A, 2026-10-06), as the plugin words it
  *  (`apps/plugin/src/agent-link-ui.ts`). `full` is the link's whole status line (`agentLinkStatusText`), History's first
  *  line while the plugin reports one; `null` draws none. `short` and `error` are the link's one word and whether it is an
- *  error, which the bar row drew until S4. The plugin's Agent switch reports it with each published state; the studio
+ *  error, which the bar row drew until S4. The plugin's Agent toggle reports it with each published state; the studio
  *  never sets it, so on the web there is none. */
 export type AgentLinkStatus = { readonly short: string | null; readonly error: boolean; readonly full: string | null };
 let agentLinkStatus: AgentLinkStatus = { short: null, error: false, full: null };
@@ -318,8 +318,9 @@ const KIND_GLYPH = { ok: 'check', warn: 'warn', bad: 'error' } as const;
 
 /** #4992 S4 (B12): what History holds that the Updates button says until it is seen. `running`: writes out now other than
  *  Update file's run, which the button says itself (an agent's, Draw specs); `unseen`: the worst result that landed while
- *  History was not showing, or null. */
-export type HistoryState = { readonly running: number; readonly unseen: Kind | null };
+ *  History was not showing, or null; `word`: the same for the button's "Done" or "Failed" (#5866), without a clean
+ *  read-back: the plugin makes one at every opening, and it ran nothing. */
+export type HistoryState = { readonly running: number; readonly unseen: Kind | null; readonly word: Kind | null };
 export type Activity = {
   /** History's rows, one node for the session: the agent link's line, the rows and the note. The Updates drawer moves it
    *  into its History tab while that shows. */
@@ -344,7 +345,7 @@ export type Activity = {
 };
 
 /** The words the Updates button's name adds for History (concept v6's, Q3113.3 A's split). "agent link on" is not one of
- *  them: it is the Agent switch's (the owner, 2026-12-07; #5149, `apps/plugin/src/agent-link-ui.ts`). */
+ *  them: it is the Agent toggle's (the owner, 2026-12-07; #5149, `apps/plugin/src/agent-link-ui.ts`). */
 export const historyWords = (s: HistoryState): string =>
   [s.running && `${s.running} running`, s.unseen === 'bad' ? 'a new failure' : s.unseen === 'warn' ? 'a new warning' : s.unseen && 'new result']
     .filter(Boolean).join(', ');
@@ -358,10 +359,11 @@ export const finishLine = (k: RowKey, o: Pick<OpReading, 'state' | 'verdict' | '
   const bare = (o.verdict ?? '').replace(/^[^\p{L}\p{N}]+/u, '').trim();
   // #3326: the first cause's first reason, when the writer named one; else, as before, the first line. A note is never
   // the reason (Q3326.7 A).
-  const reason = (o.causes?.find((c) => c.kind !== 'note' && c.reasons.length)?.reasons[0] ?? o.lines?.find((l) => l.trim()) ?? o.summary?.split('\n').find((l) => l.trim()) ?? bare).trim().replace(/[.\s]+$/, '');
+  const reason = o.causes?.find((c) => c.kind !== 'note' && c.reasons.length)?.reasons[0] ?? o.lines?.find((l) => l.trim()) ?? o.summary?.split('\n').find((l) => l.trim()) ?? bare;
+  const said = unmarked(reason).replace(/[.\s]+$/, '');
   // #3326 PR 2: Update file's run says its kind itself (`UpdateReading.kind`); its verdict carries no mark to read.
   const warning = (kind ?? kindOf(false, o.verdict, o.failed)) === 'warn';
-  return `${ROW_TITLE[k]} ${warning ? 'finished with a warning' : 'failed'}${reason ? `: ${reason}` : ''}.`;
+  return `${ROW_TITLE[k]} ${warning ? 'finished with a warning' : 'failed'}${said ? `: ${said}` : ''}.`;
 };
 
 /** The status line's words when a request is declined (#1957, the owner's sentence, 2026-10-02). #3760: since #3697 R7
@@ -393,13 +395,16 @@ type Result = { readonly ok: boolean; readonly verdict: string; readonly summary
   rows?: readonly KeptRow[] };
 /** A recorded result's kind. A declined request (#1957) is not a failure: the running write goes on. */
 const kindOfResult = (r: Result): Kind => (r.refused ? 'ok' : r.kind ?? kindOf(r.ok, r.verdict, r.failed));
-/** The state's mark (Q3113.2 A): a glyph in its status ink, or the running ring, which says what the bar's dot said. */
-const markOf = (state: Kind | 'run' | 'note' | 'skip'): HTMLElement => {
+/** The state's mark (Q3113.2 A): a glyph in its status ink, or the running ring, which says what the bar's dot said.
+ *  `words` (#5827): the words beside it, for a mark that heads lines whose own marks are dropped; it is named when they
+ *  don't say the state. */
+const markOf = (state: Kind | 'run' | 'note' | 'skip', words?: string): HTMLElement => {
   const m = h('span', state === 'run' ? 'p3-dot p3-status-dot p3-op-mark' : 'p3-op-mark');
   m.dataset.state = state;
   m.setAttribute('aria-hidden', 'true');
   // #3326 PR 2: a note draws the info mark (Q3326.7 A), a step that never ran a dash (Q3326.8 A).
   if (state !== 'run') m.append(glyph(state === 'note' ? 'info' : state === 'skip' ? 'dash' : KIND_GLYPH[state]));
+  if (words !== undefined && (state === 'warn' || state === 'bad')) nameMark(m, state, words);
   return m;
 };
 /** A result's lines, in the writer's order (#2177): the summary as one line when the host sent none. #3326 (Q3326.1 A):
@@ -469,6 +474,7 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
    *  replaces its older one, which is history by then. */
   const unseenBy = new Map<RowKey, Kind>();
   const unseenNow = (): Kind | null => [...unseenBy.values()].reduce<Kind | null>((a, k) => worse(a, k), null);
+  const wordNow = (): Kind | null => [...unseenBy].reduce<Kind | null>((a, [k, kind]) => (k === 'readback' && kind === 'ok' ? a : worse(a, kind)), null);
   const watchers = new Set<() => void>();
   let last = read();
   /** Whether the status line holds a run's words (its start, or a declined request) rather than a finish (Q194). */
@@ -569,25 +575,29 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
     causes.forEach((c, i) => {
       const d = hook(h('details', 'p3-op-cause'), 'op-cause') as HTMLDetailsElement;
       d.dataset.kind = c.kind;
+      const kind = c.kind === 'bad' ? 'bad' : 'warn';
+      const say = (el: HTMLElement, text: string): HTMLElement => { el.append(...marked(text, kind)); return el; };   // #5827: its mark is the summary's
       if (i === 0) d.open = true;
       const sum = h('summary');
       const subj = hook(h('span', 'p3-op-cause-subj', c.subject === null ? '' : `${nameOf(c.subject)}:`), 'op-cause-subject');
       subj.hidden = c.subject === null;
-      sum.append(glyph('chevr'), markOf(c.kind === 'bad' ? 'bad' : 'warn'), subj, hook(h('span', 'p3-op-cause-what', c.what), 'op-cause-what'));
-      if (c.reasons.length) sum.append(h('span', 'p3-op-cause-first', `· ${c.reasons[0]}`));
+      sum.append(glyph('chevr'), markOf(kind, c.what), subj, hook(say(h('span', 'p3-op-cause-what'), c.what), 'op-cause-what'));
+      const first = c.reasons[0];
+      if (first !== undefined) sum.append(say(h('span', 'p3-op-cause-first', '· '), first));
       if (c.step) sum.append(h('span', 'p3-op-cause-step', c.step));
       const body = h('div', 'p3-op-cause-body');
       if (c.step) body.append(h('p', 'p3-op-cause-say p3-op-cause-steptext', CAUSE_COPY.step(c.step)));
       if (c.reasons.length) {
         const rs = hook(h('ul', 'p3-op-cause-reasons'), 'op-cause-reasons');
-        for (const r of c.reasons) rs.append(hook(h('li', undefined, r), 'op-cause-reason'));
+        for (const r of c.reasons) rs.append(hook(say(h('li'), r), 'op-cause-reason'));
         body.append(rs);
       }
-      if (c.why) body.append(h('p', 'p3-op-cause-say p3-op-cause-why', c.why));
+      if (c.why) body.append(say(h('p', 'p3-op-cause-say p3-op-cause-why'), c.why));
       for (const [label, text] of [[CAUSE_COPY.stays, c.stays], [CAUSE_COPY.todo, c.todo]] as const) {
         if (!text) continue;
         const p = h('p', 'p3-op-cause-say');
-        p.append(h('b', undefined, `${label} `), text);
+        p.append(h('b', undefined, `${label} `));
+        say(p, text);
         body.append(p);
       }
       d.append(sum, body);
@@ -612,7 +622,7 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
       const say = h('span', 'p3-op-note-say');
       const lead = c.step ?? (c.subject === null ? null : nameOf(c.subject));
       if (lead) say.append(hook(h('span', 'p3-op-note-step', `${lead}: `), 'op-note-step'));
-      say.append([c.what, ...c.reasons].join(' '));
+      say.append(...marked([c.what, ...c.reasons].join(' ')));
       li.append(markOf('note'), say);
       ul.append(li);
     }
@@ -632,14 +642,19 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
       const li = h('li');
       const words = hook(h('span', 'p3-op-step-words', stepWords(st)), 'op-step-words');
       const name = hook(h('b', 'p3-op-step-name', st.title), 'op-step-name');
-      const mark = markOf(st.state === 'wait' || st.state === 'running' ? 'skip' : st.state);
+      const state = st.state === 'wait' || st.state === 'running' ? 'skip' : st.state;
+      const mark = markOf(state, stepWords(st));
       if (st.lines.length) {
         const d = hook(h('details', 'p3-op-step'), 'op-step') as HTMLDetailsElement;
         d.dataset.state = st.state;
         const sum = h('summary');
         sum.append(glyph('chevr'), mark, name, words);
         const list = hook(h('ul', 'p3-op-summary'), 'op-step-lines');
-        for (const line of st.lines) list.append(hook(h('li', 'p3-op-line', line), 'op-step-line'));
+        for (const line of st.lines) {
+          const item = hook(h('li', 'p3-op-line'), 'op-step-line');
+          item.append(...marked(line, state === 'skip' ? undefined : state));
+          list.append(item);
+        }
         d.append(sum, list);
         li.append(d);
       } else {
@@ -667,7 +682,11 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
     out.push(...notesEl(res, hookOf.notes), ...stepsEl(res, hookOf.steps));
     if (rest.length) {
       const list = hook(h('ul', 'p3-op-summary'), hookOf.list);
-      for (const line of rest) list.append(hook(h('li', 'p3-op-line', line), hookOf.line));
+      for (const line of rest) {
+        const item = hook(h('li', 'p3-op-line'), hookOf.line);
+        item.append(...marked(line));
+        list.append(item);
+      }
       out.push(list);
     }
     return out;
@@ -1105,11 +1124,11 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
     if (said.length) { live.textContent = said.join(' '); liveRunning = false; }
     else if (!stillRunning && liveRunning) { live.textContent = ''; liveRunning = false; }
     // #4992 S4 (B12): a result that lands while History is not showing is unseen until it shows.
-    const was = unseenNow();
+    const was = unseenNow(), wasWord = wordNow();
     if (!showing) for (const [k, kind] of landed) unseenBy.set(k, kind);
     if (reveal && recs.has(reveal)) { const at = newestOf(reveal); if (at) openKey = at.key; }
     paint();
-    if (unseenNow() !== was || runningNow(cur) !== ran) tell();
+    if (unseenNow() !== was || wordNow() !== wasWord || runningNow(cur) !== ran) tell();
     // The request is answered: clear it, so the same pill asks again next time. `closeDetail` tells `host`
     // and `host:detail`, so `onHost` runs inside it and finds nothing to act on.
     if (cur.detail !== null) closeDetail();
@@ -1143,7 +1162,7 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
   seed();
   return {
     history: body, live,
-    state: () => ({ running: runningNow(last), unseen: unseenNow() }),
+    state: () => ({ running: runningNow(last), unseen: unseenNow(), word: wordNow() }),
     watch: (fn) => { watchers.add(fn); cleanups.push(() => watchers.delete(fn)); },
     // A row opened by its toggle keeps its enter mark until its next repaint; History shown again draws it as it was, so
     // the mark goes as the tab shows (#3150: a redraw does not replay an expand).

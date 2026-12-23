@@ -129,8 +129,8 @@ const spacePx = sizeRefPx(componentSizes('comfortable', 8));
 const last = new Map<string, SetBuild>([['button', 'ok'], ['tag', 'issues'], ['badge', 'failed']]);
 const view = setsView(committed, { density: 'comfortable', spacePx, plugin: true, lastOf: (id) => last.get(id) });
 const v = (id: string) => view.find((x) => x.id === id);
-ok(v('button')?.parts === '576 parts' && v('icon')?.parts === '63 components' && v('spinner')?.parts === '4 components',
-  `parts: Button "${v('button')?.parts}", Icon "${v('icon')?.parts}", Spinner "${v('spinner')?.parts}" (want 576 parts, 63 components, 4 components)`);
+ok(v('button')?.parts === '576 parts' && v('icon')?.parts === '63 components' && v('spinner')?.parts === '5 components',
+  `parts: Button "${v('button')?.parts}", Icon "${v('icon')?.parts}", Spinner "${v('spinner')?.parts}" (want 576 parts, 63 components, 5 components)`);
 ok(v('button')?.contains === 'Contains Icon, Spinner, FocusRing' && v('focus-ring')?.contains === 'Contains no other set',
   `contains: by the nested sets' names ("${v('button')?.contains}", "${v('focus-ring')?.contains}")`);
 // In the size axis's order, medium first since #2752 (owner decision Q1 B), as the fields' readout already was.
@@ -175,7 +175,10 @@ const HIDDEN = ['back-gap', 'check-gap', 'dismissible.visible-gap', 'glyph-gap',
   ...['apple', 'facebook'].flatMap((p) => ['padding-x', 'padding-x-visual', 'padding-y', 'gap'].map((k) => `${p}.${k}`)), 'google.padding-y',
   // #3143: Divider's label-to-line gap, one per orientation (24px across a row, 12px down a column). Not one gap per
   // size, so, as for SignInButton, the set list shows none for it.
-  'horizontal.gap', 'vertical.gap'];
+  'horizontal.gap', 'vertical.gap',
+  // #4015: Button group's gap per layout, Dialog's padding per placement and the two gaps in its header. Not one padding and
+  // gap per size, so the set list shows none of them; Dialog's `gap`, between the header, body and footer, shows.
+  'layout.inline.gap', 'layout.stacked.gap', 'layout.fill.gap', 'placement.center.pad', 'placement.bottom.pad', 'placement.full.pad', 'placement.end.pad', 'header-gap', 'title-gap'];
 const leaf = (k: string): [string, string] => { const m = /^size\.([^.]+)\.(.+)$/.exec(k); return m ? [m[1][0].toUpperCase() + m[1].slice(1), m[2]] : ['', k]; };
 const names = new Set(componentDefs.flatMap((d) => densitySpacingKeys(d).map((k) => leaf(k)[1])));
 ok([...names].every((n) => SHOWN.includes(n) || HIDDEN.includes(n)), `C2: every spacing name is classified shown or hidden (unclassified: ${JSON.stringify([...names].filter((n) => !SHOWN.includes(n) && !HIDDEN.includes(n)))})`);

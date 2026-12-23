@@ -8,8 +8,10 @@
  *  WHAT IT IS HANDED. The section context, the resolved typography, the mode, the section's copy, and how a
  *  face's availability reads on this host (`faceStatus` in `ui/fonts.ts`, bound to the host's font list).
  *  Nothing here reads the session. */
+import { languagesUsing } from '../../state/languages-input';
 import type { Theme } from '@prism3/engine';
 import { drawFace, faceDraw, type FaceStatus, type HostFonts } from '../../ui/fonts';
+import { marked } from '../../shell/dom';
 import { el, hook, palSection, scrollBox, specimen, subHead, tokenPillSpan, type SgCtx } from './kit';
 
 /** The two tables' sub-headings: the levers' own names for the two controls (Q23). DRAFT, as the levers' are. */
@@ -41,7 +43,8 @@ export const facesSection = (c: SgCtx, ty: Theme['typography'], mode: string, co
     // Owner decision FS1 A (2026-10-05): ✓ in text.success and ⚠ in text.warning, for the mode on screen. It replaces
     // T-FONT A (#2125), which drew ⚠ in the studio's text color.
     const role = st.ok ? 'text.success' : 'text.warning';
-    const stat = c.painted(specimen(el('span', `tf-stat ${st.ok ? 'ok' : 'no'}`, st.label)), role, 'color');
+    const stat = c.painted(specimen(el('span', `tf-stat ${st.ok ? 'ok' : 'no'}`)), role, 'color');
+    stat.append(...marked(st.label));
     stat.style.color = c.paint(c.cur, role);
     td.append(stat);
     td.title = st.title;
@@ -81,7 +84,7 @@ export const facesSection = (c: SgCtx, ty: Theme['typography'], mode: string, co
     tr.dataset.slug = tf.slug;
     const tc = el('td', 'mtbl-stick');
     tc.append(tokenPillSpan(`font.typeface.${tf.slug}`));
-    const used = fams.filter((f) => f.stack[0] === tf.name).map((f) => f.group);
+    const used = [...fams.filter((f) => f.stack[0] === tf.name).map((f) => f.group), ...languagesUsing(ty, tf.name)];
     tr.append(tc, el('td', 'mtbl-mode', tf.name), statusCell(tf.name), el('td', 'mtbl-fill', used.length ? used.join(', ') : '—'));
     lib.body.append(tr);
   }

@@ -76,7 +76,7 @@ stays in the dev build only (Q3147.4 A): a release build answers it `unknown-com
 
 1. The owner opens the file, runs the Prism3 plugin (a development import of
    `apps/plugin/manifest.json`, freshly built), and switches **Agent link** on. The first time on a
-   machine, the plugin asks for the server's pairing code under the Agent switch: call `figma_status`
+   machine, the plugin asks for the server's pairing code beside the Agent toggle: call `figma_status`
    to get one. The Activity drawer
    reads `Listening · bridge` once the plugin has connected. It retries every 2 s, so the server can
    start before or after the plugin. **One plugin holds the bridge at a time** (#3297). With the link on
@@ -126,10 +126,10 @@ stays in the dev build only (Q3147.4 A): a release build answers it `unknown-com
 
 Commands: `status`, `apply-theme {input, collisions?}` (a refused apply names each collision in `data.conflicts` with its `key`; send `collisions: {<key>: 'skip' | 'rename'}` back, and a re-refusal's `data.chosen` with it, #4994), `build-components {def?}`, `file-setup`,
 `style-guide {collections?, types?, tables?}` (`tables` as keys, not titles), `prune {input, confirm}`, `readback`, `update-components` (with no `def`, the same command as `update-file`, #5309), `update-file {confirm?, previewHash?, choices?}` (#4994, Update file's Update step as the panel plans it), `capture-baseline`,
-`adopt-members`, `draw-specs`, and the panel-only actions (#4994) `add-queue {ids, on}`, `updates-off {def, off}`, `panels-add` and `style-guide-select {tables?, view?, add?}` — the same as the mailbox, run through the same handlers the panel's buttons reach — and the
+`adopt-members`, `draw-specs`, and the panel-only actions (#4994) `add-queue {ids, on}`, `updates-off {def, off}`, `panels-add`, `docs-select {output, choice?, add?, remove?}` and `style-guide-select {tables?, view?, add?}` — the same as the mailbox, run through the same handlers the panel's buttons reach — and the
 four read-only node commands (#3147 Phase 2a), `inspect {ids, depth?, fields?, maxNodes?}`, `component-keys {names?, sets?}`,
 `audit-frames {ids, legacy?, nameRule?}` and `snapshot {id, scale?}`, `activity {since?, limit?}` (#3309, the Activity
-drawer's runs this session; since #4875 each with its causes and Update file's steps, plus what is running now) and `context` (#3300, what the open file is: brand, sets, and what is read-only), which write nothing and answer in `result.data`
+drawer's runs this session; since #4875 each with its causes and Update file's steps, plus what is running now) `size-usage {defs?}` (#5556, how many instances each size of each component has in this file) and `context` (#3300, what the open file is: brand, sets, and what is read-only), which write nothing and answer in `result.data`
 (the full shapes: `docs/public/reference/commands.json`). `prune` with `confirm: true` deletes; send `confirm: false` first and report
 the preview. `status` lists every command the running build answers.
 

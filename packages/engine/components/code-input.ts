@@ -127,7 +127,7 @@ export const codeInputCell: ComponentDef = {
     'size.x-large.type': 'type.title.2xl.strong',
     // The caret is as tall as the character's size: the icon rungs are the dimension steps at 16, 20, 24 and 40.
     'size.medium.caret-height': 'icon.size.sm',
-    'size.small.caret-height': 'icon.size.xs',
+    'size.small.caret-height': 'icon.size.2xs',
     'size.large.caret-height': 'icon.size.md',
     'size.x-large.caret-height': 'icon.size.xl',
 
@@ -414,7 +414,7 @@ export const codeInput: ComponentDef = {
     root: 'container',
     parts: {
       container: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'hug', y: 'hug' } },
         gap: 'root-gap',
         children: ['label', 'items', 'message'],
@@ -520,7 +520,7 @@ export const codeInput: ComponentDef = {
         class: 'right-to-left',
         disposition: 'unsupported',
         description:
-          'RTL — the cell row is `dir="ltr"` in every locale, because a code reads left to right; the label and the message follow the text direction.',
+          'RTL — logical properties mirror the column, so the label, the cells and the message line up at the right. The cell row itself is `dir="ltr"` in every locale, because a code reads left to right.',
       },
       {
         class: 'responsive-layout',

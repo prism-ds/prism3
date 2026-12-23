@@ -154,7 +154,7 @@ Keyed by `size`, `leading`, `selection`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.100` / `space.200` / `space.100` / `space.150` | `space.100` | — | — | 104px (derived: height × multiplier, rounded up to 8px) | min height `size.md.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 
 **size=small, leading=false, selection=unselected**
 
@@ -167,7 +167,7 @@ Keyed by `size`, `leading`, `selection`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.075` / `space.200` / `space.075` / `space.150` | `space.100` | — | — | 88px (derived: height × multiplier, rounded up to 8px) | min height `size.sm.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/leadingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 
 **size=large, leading=false, selection=unselected**
 
@@ -180,7 +180,7 @@ Keyed by `size`, `leading`, `selection`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.100` / `space.300` / `space.100` / `space.200` | `space.150` | — | — | 128px (derived: height × multiplier, rounded up to 8px) | min height `size.lg.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/leadingVisual` | — | — | `icon.size.md` | `icon.size.md` | — | — |
+| `container/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
 **size=medium, leading=false, selection=selected**
 
@@ -193,7 +193,7 @@ Keyed by `size`, `leading`, `selection`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | 9px (derived: padding + border) / 17px (derived: padding + border) / 9px (derived: padding + border) / 13px (derived: padding + border) | `space.100` | — | — | 104px (derived: height × multiplier, rounded up to 8px) | min height `size.md.height`; radius `radius.md`; stroke `border-width.thick` |
-| `container/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `container/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 
 **size=small, leading=false, selection=selected**
 
@@ -206,7 +206,7 @@ Keyed by `size`, `leading`, `selection`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | 7px (derived: padding + border) / 17px (derived: padding + border) / 7px (derived: padding + border) / 13px (derived: padding + border) | `space.100` | — | — | 88px (derived: height × multiplier, rounded up to 8px) | min height `size.sm.height`; radius `radius.md`; stroke `border-width.thick` |
-| `container/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `container/leadingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 
 **size=large, leading=false, selection=selected**
 
@@ -219,7 +219,7 @@ Keyed by `size`, `leading`, `selection`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | 9px (derived: padding + border) / 25px (derived: padding + border) / 9px (derived: padding + border) / 17px (derived: padding + border) | `space.150` | — | — | 128px (derived: height × multiplier, rounded up to 8px) | min height `size.lg.height`; radius `radius.md`; stroke `border-width.thick` |
-| `container/leadingVisual` | — | — | `icon.size.md` | `icon.size.md` | — | — |
+| `container/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
 ### Type
 

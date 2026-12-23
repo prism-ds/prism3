@@ -29,7 +29,7 @@ export type { BrandGlyph, BrandIcons, IconCoverage, IconCoverageEntry } from './
 export type { IconBrief, IconManifestEntry, IconSlotEntry, IconSlotManifest } from './icon-slots';
 export { diffAnatomy, layerPart, fieldCoverage, unclassifiedFields } from './anatomy-readback';
 export type { Divergence, HostNode, ReadPorts } from './anatomy-readback';
-export { componentSpec, specMaterialize } from './component-specs';
+export { componentSpec, partsBuiltHidden, specMaterialize } from './component-specs';
 export type { ComponentSpec, SpecValue } from './component-specs';
 export {
   brandMaterializer, componentDefsFileNames, exportComponentDefs, toSpecsComponents,
@@ -38,3 +38,6 @@ export { MAINTAINER_REGISTER, NAMES_A_TOOL, docSections, partName } from './comp
 export type { DocSection, DocSectionId } from './component-doc-sections';
 // The Sizes setting (#5556): validate, resolve over the catalog, narrow a def.
 export { componentSizesErrors, resolveComponentSizes, narrowSizes, applySizePlan, sizeNests, SIZE_CHOICES, SIZE_PARTS, SIZE_DERIVED, type SizePlan, type ComponentSizesInput } from './component-sizes';
+// The right-to-left components setting (#5510): what a brand may list, and the sets it gets. No surface builds them yet.
+export { RTL_CHOICES } from './rtl-components';
+export { rtlSets, type RtlNodePlan, type RtlPlan, type RtlSet } from './rtl-plan';

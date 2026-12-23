@@ -463,6 +463,7 @@ conforming projection; the CSS build reads them from a CSS-only source (`package
 |---|---|---|
 | a path is **removed** | MAJOR | a consumer reference resolves to nothing |
 | a path's `$type` **changes** | MAJOR | same name, new meaning — breaks a consumer that did nothing |
+| a path's **name is given to another step** (`REASSIGNED_PATHS`) | MAJOR | the old reference still resolves, to something else, with no error |
 | a path is **added** | MINOR | a new name cannot break an existing reference |
 | only `brandDependent` moved | none | says something changed about the corpus, not the promise |
 | only values changed | none | that is the engine working — declare an engine bump in a change note (`fold.ts` assigns `ENGINE_VERSION`) |
@@ -538,6 +539,21 @@ brand inks are off by default, so no client developer receives twenty colors no 
 | 18.2.0 | #5564 (owner decisions D3 and the name, 2026-12-21) | `color.field.caret` and `color.inverse.field.caret`, the text caret: `text.primary`'s value, scoped as a fill, gated on the field's own ground. 2 paths |
 | 18.3.0 | #5637 (owner option B, 2026-12-21, and the name, 2026-12-22) | `color.border.transparent`, the transparent border: alpha 0 in every mode, the width of a border on a box that draws none in one variant or state. No inverse twin. 1 path |
 
+### The icon size scale is renamed (19.0.0, #4017)
+
+Owner decision 2026-12-22. **Breaking:** `icon.size.xs` was 16px and is now 18px. The 16px step is `icon.size.2xs`.
+
+- **What a code consumer does:** replace every `icon.size.xs` with `icon.size.2xs` (in CSS, `--<root>-icon-size-xs` with
+  `--<root>-icon-size-2xs`) to keep 16px. A reference left as it is still resolves and draws 2px larger. `sm` (20), `md`
+  (24), `lg` (32), `xl` (40) and `2xl` (64) don't change. Icon's and Spinner's `size` move the same way: `x-small` becomes
+  `2x-small`.
+- **Why the names gate can't see it alone:** both paths are live, so a comparison of names reads one added path, a MINOR.
+  `DEPRECATIONS` can't record it either, because an entry there says its path is gone. `REASSIGNED_PATHS` in `version.ts`
+  records it instead, the baseline carries it as `reassigned`, and an entry the baseline lacks classifies MAJOR.
+- **In Figma nothing changes size.** `rename-map.ts` renames the file's own `icon/size/xs` to `icon/size/2xs` and keeps its
+  id, then a new `xs` is created at 18px. The two share a name across versions, so the value decides which one a file
+  holds: at 18px it is the new one and is left alone. `docs/44` §11 has the cases.
+
 ## Deprecations
 
 `DEPRECATIONS` in `version.ts` maps a retired path to its replacement and the `CONTRACT_VERSION`
@@ -612,6 +628,10 @@ digest (`schema/component-surface.json`), the coded components and their props
 (`out/components/components.ai.json`), and the guaranteed token names (`schema/token-contract.json`).
 `COMPONENT_RENAMES` says which disappearance is a rename. The folded change notes follow verbatim, under
 "In detail".
+
+A set that builds differently reads as the sentence its change note wrote for readers, when it wrote one (#2875,
+owner decision Q479.4 B; `packages/engine/changes/README.md`, "The reader summary"). The records still decide which
+sets changed and how each is classed; the sentence only says what the change looks like.
 
 The classification widens the table above from tokens to every name a reader can hold:
 

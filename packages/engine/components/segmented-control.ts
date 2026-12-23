@@ -98,25 +98,25 @@ export const segmentedControlSegment: ComponentDef = {
     'ring-width': 'focus.ring.width',
     'ring-offset': 'focus.ring.offset',
 
-    // The leading icon sits ONE RUNG BELOW the control rung, as Button's does (#1350): small → icon.size.xs (16),
-    // medium → sm (20), large → md (24). A label already carries the control, so the glyph beside it reads better
-    // smaller (owner Q337 A, #2725). `lint-rung-names.ts` records it in `ICON_OFFSET_DEFS`.
+    // The leading icon is 16 / 18 / 20, as Button's is (#4017, owner Q-FG3 A): small → icon.size.2xs, medium → xs,
+    // large → sm. A label already carries the control, so the glyph beside it reads better smaller (owner Q337 A, #2725).
+    // `lint-rung-names.ts` holds each size in px (`ICON_PX_LADDERS`).
     'size.small.height': 'size.sm.height',
     'size.small.padding-x': 'space.150',
     'size.small.gap': 'space.075',
-    'size.small.icon': 'icon.size.xs',
+    'size.small.icon': 'icon.size.2xs',
     'size.small.type.selected': 'type.label.sm.emphasis',
     'size.small.type.unselected': 'type.label.sm.default',
     'size.medium.height': 'size.md.height',
     'size.medium.padding-x': 'space.200',
     'size.medium.gap': 'space.100',
-    'size.medium.icon': 'icon.size.sm',
+    'size.medium.icon': 'icon.size.xs',
     'size.medium.type.selected': 'type.label.md.emphasis',
     'size.medium.type.unselected': 'type.label.md.default',
     'size.large.height': 'size.lg.height',
     'size.large.padding-x': 'space.250',
     'size.large.gap': 'space.100',
-    'size.large.icon': 'icon.size.md',
+    'size.large.icon': 'icon.size.sm',
     'size.large.type.selected': 'type.label.lg.emphasis',
     'size.large.type.unselected': 'type.label.lg.default',
 
@@ -152,8 +152,8 @@ export const segmentedControlSegment: ComponentDef = {
         kind: 'box',
         role: 'target',
         children: ['indicator'],
-        layout: { direction: 'row', align: 'center', justify: 'center', sizing: { x: 'fill', y: 'fixed' } },
-        height: 'size.{size}.height',
+        layout: { direction: 'row', align: 'center', justify: 'center', sizing: { x: 'fill', y: 'hug' } },
+        minHeight: 'size.{size}.height',
         padding: { block: 'inset', inlineLabel: 'inset' },
         // BUILT AT A PLACEMENT WIDTH (#1757) so the indicator has a width to grow across; inside the control each
         // segment grows along the track and takes its equal share instead (Q278.4 A).
@@ -256,10 +256,10 @@ export const segmentedControlSegment: ComponentDef = {
       },
       {
         class: 'responsive-layout',
-        disposition: 'lowered',
+        disposition: 'carried',
         // DRAFT (#1758): the floor line #5692 wrote for the other fixed-height controls.
         description:
-          'The height — in code the size\'s height is a floor (`min-block-size`), never a fixed `height`: a wrapped label, larger text or wider text spacing makes the option taller, and nothing is clipped (WCAG 1.4.4, 1.4.12). Figma draws the height as fixed.',
+          'The height — in code the size\'s height is a floor (`min-block-size`), never a fixed `height`: a wrapped label, larger text or wider text spacing makes the option taller, and nothing is clipped (WCAG 1.4.4, 1.4.12). Figma binds the same height as the frame\'s minimum.',
       },
       {
         class: 'hit-target',

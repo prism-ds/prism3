@@ -127,7 +127,7 @@
  *      unstyled; a rerun keeps a designer's fill or stroke byte-identical; a bare Prism3 group from before the fix is
  *      painted; an adopted hand-made group never is; a missing role leaves groups bare and is named.
  *
- * INDEPENDENCE (docs/34): expected values are literals written here. The ratios (19.42, 18.13, 21) and the
+ * INDEPENDENCE (docs/34): expected values are literals written here. The ratios (19.42, 14.75, 21) and the
  * failing 3.27 (neutral/400 on white, computed by hand from the WCAG formula), 6.44 (foreground.brand on
  * neutral/050) and 15.42 (text.primary over the 10% hover wash on background.primary; 19.42 on the bare ground) are the engine's own contract figures floored to two places, transcribed from a probe of
  * `resolveAllModes` / `contrast` — never read off `style-guide.ts`. Page names, set names, group titles and
@@ -1454,7 +1454,7 @@ const main = async (): Promise<void> => {
     ok(JSON.stringify(text.columns) === JSON.stringify(['Token', 'light', 'Value', 'Contrast', 'dark', 'Value', 'Contrast', 'hc-light', 'Value', 'Contrast', 'hc-dark', 'Value', 'Contrast', 'Description']), '3: a specimen, value and contrast column per mode');
     ok(JSON.stringify(byTitle('primitive', 'Neutral')!.columns) === JSON.stringify(['Token', 'Default', 'Value', 'Description']), '3: a primitive table has no contrast column');
     const tp = text.rows.find((r) => r.token === 'primary')!;
-    ok(JSON.stringify(tp.cells.map((c) => contrastText(c.contrast).split('\n')[0])) === JSON.stringify(['19.42:1 — clears the 7:1 floor', '18.13:1 — clears the 7:1 floor', '21.00:1 — clears the 15:1 floor', '21.00:1 — clears the 15:1 floor']), '3: text.primary on background.primary: 19.42, 18.13, 21, 21');
+    ok(JSON.stringify(tp.cells.map((c) => contrastText(c.contrast).split('\n')[0])) === JSON.stringify(['19.42:1 — clears the 7:1 floor', '14.75:1 — clears the 7:1 floor', '21.00:1 — clears the 15:1 floor', '21.00:1 — clears the 15:1 floor']), '3: text.primary on background.primary: 19.42, 14.75, 21, 21');
     ok(tp.cells.every((c) => c.contrast?.ground === 'background/primary'), '3: text.primary measures against background/primary');
     ok(tp.cells[0].value === '#0D0D0E' && tp.cells[0].alias === 'pds3/core/palette/neutral/950', '3: text.primary light is #0D0D0E, an alias of neutral/950');
     ok(tp.display === 'text', '3: a text role draws the text swatch');
@@ -3769,9 +3769,9 @@ const main = async (): Promise<void> => {
     // ICON SIZE: a dimension table of its own collection, drawn as a size is: no type of its own.
     const icon = byTitle('Icon size');
     ok(!!icon && icon.type === 'dimension' && icon.key === 'dimension|VariableCollectionId:icon|pds3/icon/size' && icon.page === SEM
-      && JSON.stringify(icon.rows.map((r) => `${r.token}=${r.cells[0].value}/${r.cells[0].rem}`)) === JSON.stringify(['xs=16px/1rem', 'sm=20px/1.25rem', 'md=24px/1.5rem', 'lg=32px/2rem', 'xl=40px/2.5rem', '2xl=64px/4rem'])
+      && JSON.stringify(icon.rows.map((r) => `${r.token}=${r.cells[0].value}/${r.cells[0].rem}`)) === JSON.stringify(['2xs=16px/1rem', 'xs=18px/1.125rem', 'sm=20px/1.25rem', 'md=24px/1.5rem', 'lg=32px/2rem', 'xl=40px/2.5rem', '2xl=64px/4rem'])
       && icon.rows.every((r) => r.specimen?.kind === 'spacing'),
-      `35: icon/size draws in a dimension table, xs 16px … 2xl 64px (Avatar's x-large, #4110), with the spacing specimen (${icon?.key}; ${icon?.rows.map((r) => r.cells[0].value).join(', ')})`);
+      `35: icon/size draws in a dimension table, 2xs 16px, xs 18px … 2xl 64px (Avatar's x-large, #4110), with the spacing specimen (${icon?.key}; ${icon?.rows.map((r) => r.cells[0].value).join(', ')})`);
 
     // OPACITY: a table of its own on Primitive tokens, each value a percentage with its swatch, no REM.
     const op = byTitle('Opacity');
@@ -4155,8 +4155,8 @@ const main = async (): Promise<void> => {
     const fxRow = (name: string): string[] => { const r = fx?.rows.find((x) => x.name === name); return r ? [r.cells[0].value, ...(r.extra ?? []).map((e) => e.value)] : []; };
     ok(JSON.stringify(fxRow('shadow/2xl')) === JSON.stringify(['Drop shadow\nDrop shadow', '0px\n0px', '6px\n22px', '12px\n52px', '-6px\n-12px', '#0C1420 · 14%\n#0C1420 · 12%']),
       `36: shadow/2xl prints both its layers, one line each: x 0 0, y 6 22, blur 12 52, spread -6 -12, #0C1420 at 14% and 12% (${JSON.stringify(fxRow('shadow/2xl'))})`);
-    ok(JSON.stringify(fxRow('shadow-dark/inset')) === JSON.stringify(['Inner shadow', '0px', '2px', '4px', '0px', '#0C1420 · 30%']),
-      `36: shadow-dark/inset prints its one inner shadow: 0, 2, 4, 0, #0C1420 at 30% (${JSON.stringify(fxRow('shadow-dark/inset'))})`);
+    ok(JSON.stringify(fxRow('shadow-dark/inset')) === JSON.stringify(['Inner shadow', '0px', '2px', '4px', '0px', '#000000 · 20%']),
+      `36: shadow-dark/inset prints its one inner shadow: 0, 2, 4, 0, black at 20%, 2.5 times light's 8% (#5792) (${JSON.stringify(fxRow('shadow-dark/inset'))})`);
     ok(JSON.stringify(fxRow('Brand/Frost')) === JSON.stringify(['Layer blur\nDrop shadow', '—\n4px', '—\n6px', '8px\n10px', '—\n2px', '—\n#000000 · 25%']),
       `36: a blur layer prints its type and blur, "—" for what it has not, beside the shadow layer (${JSON.stringify(fxRow('Brand/Frost'))})`);
     ok(JSON.stringify(planStyleGuide(cat36, contract, { types: ['shadow'], valueFormat: 'rgba' }).tables[0]?.rows.find((r) => r.name === 'shadow/xs')?.extra?.[4].value) === JSON.stringify('rgba(12, 20, 32, 0.1)\nrgba(12, 20, 32, 0.06)'),

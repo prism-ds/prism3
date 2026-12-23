@@ -46,11 +46,12 @@
 import { componentDefs, componentDescription, standaloneComponentDescription, iconArtDuplicates, planBoundVars, planComponentName, planEffectStyles, planPaintVars, planSetLayout, planSetProperties, planTextStyles, isStandaloneComponentOf, standaloneComponentName, type AnatomyPlan, diffAnatomy, type HostNode, type ReadPorts, type ComponentDef } from '@prism3/engine/components';
 import { tailOf } from '@prism3/engine/figma';
 import { planTargets } from './build-deps';
-import { captureSlotMigration, keptLive, migrationLines, type MigNode, type SlotMigration } from './slot-migration';
-import { carryUnreadable, keptCarry, unreadableLine, withKept, type CarryKind } from './slot-carry';
-import { captureNestText, holdsNest, keptNestLive, nestTextLines, type NestNode, type NestTextCarry } from './nest-text-carry';
-import { captureSlotText, holdsSlotText, keptTextLive, slotTextLines, type SlotTextMigration, type TextMigNode } from './slot-text-migration';
-import { ENGINE_VERSION, colorVariablesOutOfOrder, COMPONENT_RENAMES, coordKey, coordPairs, formerDefIds, nestTextCarriesOf, partRenames, renameCoordinate, renameProperty, slotMigrationOf, slotTextMigrationOf, type ComponentRename } from '@prism3/engine';
+import { ledgerNames, madeNameOf, madeOn } from './made-properties';
+import { captureSlotMigration, keptLive, migrationLines, standsAt, type MigNode, type SlotMigration } from './slot-migration';
+import { carryUnreadable, changedSince, defsOf, keptCarry, unreadableLine, withKept, type CarryKind } from './slot-carry';
+import { captureNestText, changedValues, holdsNest, keptNestLive, nestTextLines, type NestNode, type NestTextCarry } from './nest-text-carry';
+import { captureSlotText, holdsSlotText, keptTextLive, slotSince, slotTextLines, type SlotTextMigration, type TextMigNode } from './slot-text-migration';
+import { ENGINE_VERSION, colorVariablesOutOfOrder, COMPONENT_RENAMES, coordKey, coordPairs, formerDefIds, ledgerForMember, nestTextCarriesOf, partRenames, renameCoordinate, renameProperty, slotMigrationOf, slotTextMigrationOf, type ComponentRename } from '@prism3/engine';
 import { EXECUTOR_REVISION } from './executor-revision';
 import { PACE_MS } from './pace';
 import { reaches } from './executor-reach';
@@ -62,7 +63,7 @@ import { isLiveSpecPanel, readSpecTag } from './spec-tag';
 import { DOC_PANEL_KEY, DOC_PANEL_NS, PANEL_GAP, SPEC_GAP, SPEC_WIDTH, docPanelBlockers, docPanelDue, docPanelReaches, ownerSet, type PanelReach, isLivePanel, panelModes, planDocPanel, readPanelTag, type PanelApi, type PNode } from './doc-panel';
 import type { ChangeKinds, CheckedSet } from './messages';
 import type { ApplyProgress } from './update-apply';
-import { BASELINE_V, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, handEditCauseLine, handEditCauses, markUnproven, plainPaths, readBaseline, recordFormat, snapshotMember, upgradeRecord, writeBaseline, writeUpgrade, type Baseline, type OwnershipRead, type SnapNode } from './member-baseline';
+import { BASELINE_V, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, handEditCauseLine, handEditCauses, markUnproven, nodesByPath, plainPaths, readBaseline, readLeft, recordFormat, snapshotMember, upgradeRecord, writeBaseline, writeUpgrade, type Baseline, type OwnershipRead, type SnapNode } from './member-baseline';
 import { drawnFaults, faultLine, type DrawnFault, type DrawVar } from './drawn';
 import { REACTIONS_PATH, plannedRead, reactionMap, reactionVerdict, reactionsText, type PlannedReaction, type ReadReaction } from './reactions';
 import { pagesOutOfOrder, stripNestPrefix, type PageLike } from './file-setup';
@@ -132,6 +133,9 @@ export type HostMember = {
   name: string; id: string; stamp: string; baseline: Baseline | null; snap: SnapNode;
   /** #2265 PR 2 — set while an update is part-way through this member: the paths it kept as hand edits. */
   updating?: string[] | null;
+  /** #5891 — how that update left this member (`readLeft`). Absent when the build was part-way through it, or the mark is
+   *  from before the record. */
+  left?: Baseline;
   /** #2296 — the node's own name where it is not the coordinate: a single component's `icon/check` for `name=check`. */
   nodeName?: string;
   /** #2379 — how the member draws other than its variables and glyph frames say (`drawn.ts`), read off the live
@@ -157,6 +161,9 @@ export type HostSetView = {
   others: string[];
   /** The set's property definitions, or `null` when the host would not give them (#1780). */
   definitions: Record<string, { type?: string; defaultValue?: unknown }> | null;
+  /** #5895 — the keys of the properties Prism3 recorded making on the set (`madeOn`): empty where its record names none there now.
+   *  Absent: no record. */
+  made?: readonly string[];
   /** #2296 — a def built as single components (`emitAsComponents`): no set node, no property definitions, and each
    *  member a top-level component found anywhere in the file. */
   single?: boolean;
@@ -251,6 +258,8 @@ export type SetPreview = {
    *  same members as `replacedLayers`. `ifOverwritten`: how many of those members the update skips whole, rebuilding
    *  nothing, unless their hand edits are overwritten. Absent when none, or when the set's updates are off. */
   rebuiltLayers?: { path: string; members: number; ifOverwritten?: number }[];
+  /** #5891 — the members an update that didn't finish was part-way through (`editsOn`). Absent when none. */
+  partWay?: string[];
   blockers: string[];
   /** #3421 — every blocker is a variable or a text or effect style the plans name that the file lacks: what the brand's
    *  Theme writes. Update file runs Theme first, so it checks such a set again after Theme and updates it in the same run.
@@ -258,6 +267,14 @@ export type SetPreview = {
   themeBlocked?: true;
   axes: { from: string[]; to: string[]; renames: { from: string; to: string }[] };
   properties: { add: Prop[]; edit: Prop[]; rename: Prop[]; retype: Prop[]; remove: Prop[] };
+  /** #5895 — the names of the properties the plan doesn't have and nothing shows Prism3 made: kept, and named. Not a
+   *  change, so a set holding one still reads up to date. Absent when none. */
+  keptProperties?: string[];
+  /** #5895 — Prism3's own properties someone renamed, each with the name Prism3 gave it: kept, and named. Absent when none. */
+  renamedProperties?: { name: string; was: string }[];
+  /** #5895 — on a set with no record, the second slot properties the build merges into the plan's (#5577). Nothing shows
+   *  whose they are, so they are named. Absent when none. */
+  mergedSlots?: string[];
   changes: Change[];
   replacements: { member: string; path: string; reason: string }[];
   adds: string[];
@@ -610,12 +627,13 @@ export const gridMoves = (plans: AnatomyPlan[], members: readonly HostMember[], 
  * `adoptClears` is true for the one refusal Adopt exists to clear: an axis change over members not built by Prism3.
  * Adopt claims them, so it must not be refused by it, or the set could never be updated (#2603 review).
  */
-export const setRefusal = (p: Pick<SetPreview, 'needsChoice' | 'unstamped' | 'moves'> & { axes: { from: readonly string[]; to: readonly string[] } }, names: readonly string[]): { reason: string; adoptClears: boolean } | null => {
+export const setRefusal = (p: Pick<SetPreview, 'needsChoice' | 'unstamped' | 'moves' | 'merges'> & { axes: { from: readonly string[]; to: readonly string[] } }, names: readonly string[]): { reason: string; adoptClears: boolean } | null => {
   if (p.needsChoice.includes('axisCollapse')) return { reason: 'an axis Prism3 removed would collapse variants onto one coordinate, and they cannot stay in the set', adoptClears: false };
   if (p.axes.from.join(',') !== p.axes.to.join(',') && p.unstamped.length)
     return { reason: `the axes change, and ${p.unstamped.length} member${p.unstamped.length === 1 ? '' : 's'} not built by Prism3 would be left on the old ones (${p.unstamped.slice(0, 3).join('; ')})`, adoptClears: true };
   const after = new Set(names);
   for (const m of p.moves) after.delete(m.from);
+  for (const m of p.merges ?? []) after.delete(m.member);   // merged away before the renames run (#4017)
   for (const m of p.moves) {
     if (after.has(m.to)) return { reason: `renaming ${m.from} would give it the name of another member (${m.to})`, adoptClears: false };
     after.add(m.to);
@@ -627,6 +645,33 @@ export const setRefusal = (p: Pick<SetPreview, 'needsChoice' | 'unstamped' | 'mo
  * The dry run of one set, pure: the plan for `defId` against the set as `host` holds it.
  * `ports` resolve the host's variable and style ids to names, from the host's own catalogues.
  */
+/**
+ * A MEMBER'S HAND EDITS (#2265, #5891): the one rule, for the check and for the status read (`handEditsOf`). `null` with no
+ * as-built record.
+ *
+ * With no update part-way through it, every difference from its record. With one, three kinds:
+ *   · the paths that update kept as hand edits, still differing from the record;
+ *   · every difference from how that update left the member (`left`), so an edit made after a stop, or after a close on a
+ *     member the build hadn't reached;
+ *   · with no `left`, the build was writing this member when it closed, and its changed layers can't be told from an edit.
+ *     A layer that neither the record nor the plan has is still nobody's but a designer's. The rest is named (`partWay`).
+ */
+const editsOn = (m: HostMember, now: Baseline, plan: AnatomyPlan | undefined, layers: ReadonlyMap<string, string>): { changed: string[]; added: string[]; removed: string[] } | null => {
+  if (!m.baseline) return null;
+  const edit = baselineDiff(m.baseline, now);
+  if (!m.updating) return edit;
+  const kept = new Set(m.updating);
+  const changed = edit.changed.filter((p) => kept.has(p));
+  if (m.left) {
+    const since = baselineDiff(m.left, now);
+    return { changed: [...new Set([...changed, ...since.changed])], added: since.added, removed: since.removed };
+  }
+  if (!plan) return { changed, added: [], removed: [] };
+  const known = new Set(nodesByPath(plan.root as unknown as SnapNode).keys());
+  for (const p of Object.keys(m.baseline.nodes)) known.add(p.split('/').map((x) => layers.get(x) ?? x).join('/'));
+  return { changed, added: edit.added.filter((p) => !known.has(p)), removed: [] };
+};
+
 /**
  * WHY A MEMBER READ AS HAND-EDITED, IN THE RUN LOG (#5266). Each time the check flags a member, one line per flagged path
  * names the fields that differ from its as-built record (`handEditCauses`), so the next false flag names its own cause.
@@ -682,7 +727,8 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   const hostDefault = new Map(firstHost ? coordPairs(firstHost) : []);
 
   // ---- where each lands -----------------------------------------------------------------------------------
-  type Landing = { m: HostMember; from: string; target: string; exact: boolean; merged: boolean };
+  /** `reused` (#4017): the member an older plan built under a name this plan gives another size; it takes its new name. */
+  type Landing = { m: HostMember; from: string; target: string; exact: boolean; merged: boolean; reused: boolean };
   // #3392: an axis the ledger declares merged into one value. Its `into` member is the exact one, whatever the set's
   // default, and every other member it collapses merges into it rather than blocking the set.
   const mergeInto = new Map(ledger.filter((r): r is Extract<ComponentRename, { kind: 'merge' }> => r.def === defId && r.kind === 'merge').map((r) => [r.axis, r.into] as const));
@@ -690,7 +736,8 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   const axisRenames = ledger.filter((r) => r.def === defId && r.kind === 'axis' && hostAxes.includes((r as { from: string }).from)).map((r) => ({ from: (r as { from: string }).from, to: (r as { to: string }).to }));
   for (const [k, ms] of byKey) {
     let renamed: string;
-    try { renamed = renameCoordinate(defId, k, ledger).key; }
+    const mine = ledgerForMember(defId, k, Number(ms[0].snap.width), (x) => byKey.has(x), ledger);
+    try { renamed = renameCoordinate(defId, k, mine.ledger).key; }
     catch (err) { blockers.push(String((err as Error).message)); renamed = k; }
     let pairs = coordPairs(renamed);
     const removed = pairs.filter(([a]) => !planAxes.includes(a));
@@ -698,7 +745,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     for (const a of planAxes) if (!pairs.some(([x]) => x === a) && planDefault.has(a)) pairs.push([a, planDefault.get(a)!]);
     // A removed axis keeps the member on the set's default value of it; the rest collapse (§4).
     const exact = removed.every(([a, v]) => (mergeInto.get(a) ?? hostDefault.get(a)) === v);
-    landings.push({ m: ms[0], from: k, target: keyOf(pairs), exact, merged: removed.length > 0 && removed.every(([a]) => mergeInto.has(a)) });
+    landings.push({ m: ms[0], from: k, target: keyOf(pairs), exact, merged: removed.length > 0 && removed.every(([a]) => mergeInto.has(a)), reused: mine.reused });
   }
   const byTarget = new Map<string, Landing[]>();
   for (const l of landings) byTarget.set(l.target, [...(byTarget.get(l.target) ?? []), l]);
@@ -718,12 +765,14 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     if (!planned.has(target)) { for (const l of ours) (l.target === l.from && read.retained?.has(l.from) ? retainedKept : drops).push(l.m.name); continue; }
     // Prism3's own member is the match where there is one; an unstamped member only holds a coordinate
     // nothing stamped lands on, so the plan does not add a second member there.
-    const keep = ours.find((l) => l.exact) ?? ours[0] ?? ls.find((l) => l.exact) ?? ls[0];
+    // #4017: where a build already added the new name beside the old member, the old one is kept (the file's placed
+    // instances and the published key are its) and the added one merges into it, at the size both have.
+    const keep = ours.find((l) => l.reused) ?? ours.find((l) => l.exact) ?? ours[0] ?? ls.find((l) => l.exact) ?? ls[0];
     matched.push(keep);
     if (!keep.m.stamp) adoptable.push(keep.m.name);
     for (const l of ls) if (!l.m.stamp && l !== keep) held.push({ member: l.m.name, byPrism3: !!keep.m.stamp });
     for (const l of ours) if (l !== keep) {
-      if (l.merged && keep.m.stamp) merges.push({ member: l.m.name, into: keep.m.name }); else collapse.push(l.m.name);
+      if ((l.merged || keep.reused) && keep.m.stamp) merges.push({ member: l.m.name, into: keep.m.name }); else collapse.push(l.m.name);
     }
   }
   const adds = [...planned.keys()].filter((k) => !byTarget.has(k)).map((k) => planComponentName(planned.get(k)!));
@@ -761,18 +810,15 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   const replacedLayers: { member: string; path: string; reason: string }[] = [];
   const rebuiltLayers = new Map<string, { members: number; ifOverwritten: number }>();
   const plannedRx = reactionMap(plans.map((p) => planComponentName(p)), plans[0]?.pressState);
+  const partWay: string[] = [];
   for (const l of matched) {
     const plan = planned.get(l.target)!;
     const { m } = l;
     if (!m.stamp) { states.push({ member: m.name, state: 'unstamped' }); continue; }
     const now = baselineOf(m.snap);
-    let edit = m.baseline ? baselineDiff(m.baseline, now) : null;
-    // A MEMBER AN UPDATE STOPPED PART-WAY THROUGH (#2265 PR 2) differs from its record by the update's own writes.
-    // Only the paths that update kept as hand edits are still hand edits; the rest it will finish on the next run.
-    if (edit && m.updating) {
-      const kept = new Set(m.updating);
-      edit = { changed: edit.changed.filter((p) => kept.has(p)), added: [], removed: [] };
-    }
+    let edit = editsOn(m, now, plan, layerMap);
+    // One with a layer added by hand is left as it is, so nothing on it is redrawn.
+    if (edit && m.updating && !m.left && !edit.added.length) partWay.push(m.name);
     // A DAMAGED MEMBER IS "TO UPDATE" FIRST (#2379 review): it draws other than its variables and frames say, which no
     // record, matching or not, makes right. Its damaged parts are never kept as hand edits, so the update overwrites
     // them; a hand edit anywhere else on it is still kept and reported.
@@ -992,6 +1038,8 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
 
   // ---- the set's properties ------------------------------------------------------------------------------
   const properties: SetPreview['properties'] = { add: [], edit: [], rename: [], retype: [], remove: [] };
+  const keptProperties: string[] = [], mergedSlots: string[] = [];
+  const renamedProperties: { name: string; was: string }[] = [];
   // A single-component def (#2296) has no set, so there are no definitions to read and nothing to compare.
   if (host.single) { /* no properties */ }
   else if (host.definitions === null) {
@@ -1000,9 +1048,39 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     let wanted: ReturnType<typeof planSetProperties> = [];
     try { wanted = planSetProperties(plans); } catch (err) { blockers.push(`Prism3's properties for this set contradict each other: ${(err as Error).message}`); }
     const have = new Map<string, { type: string; defaultValue?: unknown }>();
+    const asSlot = (name: string): string | undefined => wanted.find((w) => w.type === 'SLOT' && w.layer === name && w.name !== name)?.name;
+    // #5895: Prism3's own by its record, or, with no record, by the ledger. `twins`: a name two properties have, not both
+    // Prism3's. The recorded one is the plan's.
+    const ours = new Set<string>(), recordedAs = new Set<string>(), renamedFrom = new Map<string, string>(), twins: string[] = [];
     for (const [k, d] of Object.entries(host.definitions)) {
       if (d.type === 'VARIANT') continue;
-      have.set(k.replace(/#[^#]*$/, ''), { type: String(d.type ?? ''), defaultValue: d.defaultValue });
+      const name = k.replace(/#[^#]*$/, '');
+      // A recorded slot back under its layer's name is still the plan's (#5577): a build stopped before the rename.
+      const recorded = !!host.made?.includes(k) || (d.type === 'SLOT' && madeNameOf(k, host.made) !== undefined && asSlot(name) !== undefined);
+      if (have.has(name) && !(recorded && recordedAs.has(name))) { twins.push(name); if (!recorded) continue; }
+      if (recorded) recordedAs.add(name);
+      const was = recorded ? undefined : madeNameOf(k, host.made);
+      if (was !== undefined) renamedFrom.set(name, was);
+      if (recorded || (!host.made && ledgerNames(defId, name, ledger))) ours.add(name);
+      have.set(name, { type: String(d.type ?? ''), defaultValue: d.defaultValue });
+    }
+    // A NAME THE BUILD WOULD TAKE FOR PRISM3'S OWN (#5895). It finds a property by name, so of two it can wire the designer's,
+    // and it merges a second slot property under a slot's name, or its layer's, into the plan's and deletes it (#5577). On a
+    // set with a record the other one is known to be someone's own, so the set is refused with its name. A slot can also be
+    // what a build that didn't finish left, made for a layer and not merged yet: with no record, or with a member still
+    // marked in progress, the merge goes on and is named.
+    const slotIsOurs = !host.made || read.members.some((m) => m.updating != null);
+    for (const name of new Set(twins)) {
+      const w = wanted.find((x) => x.name === name);
+      if (!w) keptProperties.push(name);
+      else if (w.type === 'SLOT' && slotIsOurs) mergedSlots.push(name);
+      else if (host.made) blockers.push(twinBlocker(name));
+      else keptProperties.push(name);
+    }
+    for (const [name, h] of have) {
+      const slot = h.type === 'SLOT' && !ours.has(name) ? asSlot(name) : undefined;
+      if (slot === undefined) continue;
+      if (!slotIsOurs) blockers.push(twinBlocker(name)); else if (have.has(slot)) mergedSlots.push(name);
     }
     // A PROPERTY RENAMED IN THE LEDGER (#2759): the set's property under its old name, where the plan wants the new
     // name and the set has none, is renamed in place, so every instance keeps the value a designer gave it. Its old
@@ -1010,7 +1088,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     // another type under an old name is not the one the ledger means: Banner's `body` was the slot, and is a switch (#5577).
     // A slot property still under its layer's name (a build stopped before it was renamed, #5577) is that same property.
     for (const [name, h] of [...have]) {
-      const to = renameProperty(defId, name, ledger) ?? wanted.find((w) => w.type === 'SLOT' && w.layer === name)?.name ?? null;
+      const to = (ours.has(name) ? renameProperty(defId, name, ledger) : null) ?? wanted.find((w) => w.type === 'SLOT' && w.layer === name)?.name ?? null;
       if (to === null || have.has(to) || !wanted.some((w) => w.name === to && w.type === h.type)) continue;
       properties.rename.push({ name: to, type: h.type, from: name, to });
       have.delete(name);
@@ -1019,6 +1097,8 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     for (const w of wanted) {
       const h = have.get(w.name);
       if (!h) { properties.add.push({ name: w.name, type: w.type }); continue; }
+      // A property can't change type in place: the update would delete it, with its value on every instance.
+      if (h.type !== w.type && !ours.has(w.name)) { blockers.push(ownPropertyBlocker(w.name)); continue; }
       if (h.type !== w.type) { properties.retype.push({ name: w.name, type: w.type, from: h.type, to: w.type }); continue; }
       // An INSTANCE_SWAP default is a node id the host chose; it has no plan-side value to compare. A SLOT has no
       // default at all (#2417).
@@ -1027,7 +1107,10 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     }
     // A second slot property under a wanted slot's layer name is not removed here: the executor's merge pass re-points its
     // slots at the kept one, then deletes it (#5577). Removed first, it would leave those slots with no property.
-    for (const [name, h] of have) if (!wanted.some((w) => w.name === name || (h.type === 'SLOT' && w.type === 'SLOT' && w.layer === name))) properties.remove.push({ name, type: h.type });
+    for (const [name, h] of have) if (!wanted.some((w) => w.name === name || (h.type === 'SLOT' && w.type === 'SLOT' && w.layer === name))) {
+      const was = renamedFrom.get(name);
+      if (ours.has(name)) properties.remove.push({ name, type: h.type }); else if (was !== undefined) renamedProperties.push({ name, was }); else keptProperties.push(name);
+    }
   }
 
   const needsChoice: Choice[] = [];
@@ -1036,7 +1119,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   if (counts.noBaseline) needsChoice.push('noBaseline');
   if (collapse.length) needsChoice.push('axisCollapse');
   // WHAT THE APPLY WOULD REFUSE IS A BLOCKER HERE (#2592), by the one test both read, so the confirm step shows it.
-  const refused = setRefusal({ needsChoice, axes: { from: hostAxes, to: planAxes }, unstamped, moves }, [...read.members.map((m) => m.name), ...read.others]);
+  const refused = setRefusal({ needsChoice, axes: { from: hostAxes, to: planAxes }, unstamped, moves, merges }, [...read.members.map((m) => m.name), ...read.others]);
   if (refused) blockers.push(refused.reason);
   // The blockers Adopt claims its way past; every one is still a blocker here, for the update.
   const adoptClears = refused?.adoptClears ? [refused.reason] : [];
@@ -1063,6 +1146,9 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     blockers,
     axes: { from: hostAxes, to: planAxes, renames: axisRenames },
     properties,
+    ...(keptProperties.length ? { keptProperties } : {}),
+    ...(renamedProperties.length ? { renamedProperties } : {}),
+    ...(mergedSlots.length ? { mergedSlots } : {}),
     changes: cap('changes', [...changes.values()]),
     replacements: cap('replacements', replacements),
     adds: cap('adds', adds),
@@ -1082,6 +1168,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     ...(acted.length ? { replacedLayers: acted } : {}),
     // Updates off, the apply writes nothing to the set (#2956), so nothing on it is rebuilt.
     ...(rebuiltLayers.size && !read.updatesOff ? { rebuiltLayers: [...rebuiltLayers].map(([path, r]) => ({ path, members: r.members, ...(r.ifOverwritten ? { ifOverwritten: r.ifOverwritten } : {}) })) } : {}),
+    ...(partWay.length ? { partWay } : {}),
     needsChoice,
     ...(adoptClears.length ? { adoptClears } : {}),
     ...(Object.keys(truncated).length ? { truncated } : {}),
@@ -1132,12 +1219,13 @@ const readMember = async (raw: unknown, name: string, nodeName?: string, drawVar
     const marker = c.getSharedPluginData?.(NS, UPDATING_KEY) ?? '';
     if (marker) updating = (JSON.parse(plainPaths(marker)) as unknown[]).map(String);
   } catch { updating = []; }
+  const left = updating ? readLeft(c) : null;
   const stored = readBaseline(c);
   const fmt = stored ? null : recordFormat(c);
   const snap = await snapshotMember(c);
   // #5389: an earlier record is read upgraded where it is proven as recorded. In memory only: the check writes nothing.
   const up = stored ? upgradeRecord(stored, snap) : null;
-  return { name, id: String(c.id ?? ''), stamp, baseline: up?.record ?? null, snap, updating, ...(nodeName ? { nodeName } : {}),
+  return { name, id: String(c.id ?? ''), stamp, baseline: up?.record ?? null, snap, updating, ...(left ? { left } : {}), ...(nodeName ? { nodeName } : {}),
     ...(drawVars ? { drawn: drawnFaults(c, drawVars) } : {}), ...(fmt !== null && fmt !== BASELINE_V ? { earlierRecord: true } : {}),
     ...(up?.upgraded.length ? { upgraded: up.upgraded } : {}) };
 };
@@ -1163,7 +1251,8 @@ export const readSetView = async (set: LiveSet, breathe?: () => Promise<void>, d
   const labelColumn = readLabelColumn(set);
   const publish = await publishOf(set);
   const updatesOff = readUpdatesOff(set);
-  return { name: String(set.name ?? ''), id: String(set.id ?? ''), key, page: pageOf(set), members, others, definitions, ...(labelColumn ? { labelColumn } : {}), ...(publish ? { publish } : {}), ...(updatesOff ? { updatesOff } : {}) };
+  const made = madeOn(set);
+  return { name: String(set.name ?? ''), id: String(set.id ?? ''), key, page: pageOf(set), members, others, definitions, ...(made ? { made } : {}), ...(labelColumn ? { labelColumn } : {}), ...(publish ? { publish } : {}), ...(updatesOff ? { updatesOff } : {}) };
 };
 
 /** The reason a member is left out when its node moved between the read and the write (#2301). DRAFT. */
@@ -1543,11 +1632,12 @@ export const handEditsOf = async (host: UpdateHost, t: UpdateTarget, breathe?: (
   // #3313: the read handed on, so the Update check can lay its plans against it instead of reading the set again.
   onView?.(v.view);
   let edited = 0;
+  const layers = partRenames(t.def);
+  const planOf = new Map(t.plans.map((p) => { const name = planComponentName(p); return [coordKey(name) ?? name, p] as const; }));
   for (const m of v.view.members) {
     if (!m.stamp || !m.baseline) continue;
     const now = baselineOf(m.snap);
-    let d = baselineDiff(m.baseline, now);
-    if (m.updating) { const kept = new Set(m.updating); d = { changed: d.changed.filter((p) => kept.has(p)), added: [], removed: [] }; }
+    const d = editsOn(m, now, planOf.get(coordKey(m.name) ?? m.name), layers)!;
     if (d.changed.length + d.added.length + d.removed.length > 0) { edited++; logCauses(t.def, m.name, m.baseline, now, new Set([...d.changed, ...d.added, ...d.removed])); }
   }
   return { members: v.view.members.length, edited };
@@ -1949,6 +2039,8 @@ export const slotMigrationFor = async (t: UpdateTarget, set: MigNode, ledger: re
   if (!capture) return null;
   const live = new Map(fresh?.live ?? []);
   for (const [id, l] of await keptLive(set, added, lookup, breathe)) live.set(id, l);
+  // #5893: an instance from the saved copy may have been worked on since, so how it stands is read before it is filled.
+  for (const c of added as SlotMigration['instances']) { const l = live.get(c.id); c.now = l && await standsAt(l.inst, entry, c); }
   return { migration: capture, live };
 };
 
@@ -1968,6 +2060,17 @@ export const slotTextMigrationFor = async (t: UpdateTarget, set: TextMigNode, le
   if (!capture) return null;
   const live = new Map(fresh?.live ?? []);
   for (const [id, n] of await keptTextLive(set, added, breathe)) live.set(id, n);
+  // #5893: the same, by the text property: neither the default nor the saved text was typed since. With the property
+  // untouched, the slot is read too, since the old text can still be edited there.
+  const names = [partRenames(t.def, ledger).get(entry.slot) ?? entry.slot, entry.slot];
+  capture.instances = capture.instances.map((c) => {
+    const inst = (added as SlotTextMigration['instances']).includes(c) ? live.get(c.id) : undefined;
+    if (!inst) return c;
+    const { changed: _c, was: _w, ...saved } = c;
+    if (changedSince(inst.componentProperties, defsOf(set), entry.property, c.case.kind === 'move' ? c.case.characters : undefined)) return { ...saved, changed: true };
+    const now = slotSince(inst, entry, names, c.case);
+    return now && JSON.stringify(now) !== JSON.stringify(c.case) ? { ...saved, case: now, was: c.case } : saved;
+  });
   return { migration: capture, live };
 };
 
@@ -1986,6 +2089,8 @@ export const nestTextCarryFor = async (t: UpdateTarget, set: NestNode, ledger: r
   if (!capture) return null;
   const live = new Map(fresh?.live ?? []);
   for (const [id, n] of await keptNestLive(set, added, breathe)) live.set(id, n);
+  // #5893: the same, value by value.
+  for (const c of added as NestTextCarry['instances']) c.changed = changedValues(c, live.get(c.id)?.componentProperties, defsOf(set));
   return { carry: capture, live };
 };
 
@@ -2196,7 +2301,8 @@ export const checkedSetOf = (p: SetPreview, def: string): CheckedSet => ({
   // #3713: the reasons themselves, so the dialog names them rather than pointing elsewhere.
   ...(p.blockers.length ? { reasons: [...p.blockers] } : {}),
   ...(p.breaking?.length ? { breaks: breakingSummary(p.breaking, p.set) } : {}),
-  ...(rebuiltLine(p) ? { rebuilds: rebuiltLine(p) } : {}),
+  // #5895: beside it, the properties the update removes and the ones it keeps because Prism3 can't tell it made them.
+  ...(rowNotes(p) ? { rebuilds: rowNotes(p) } : {}),
   // #3711 (Q-UF2 A): each of those changes named, for the callout above Update file's button, and how many in all.
   ...(p.breaking?.length ? { changes: { count: p.breaking.length, lines: consumerLines(p.set, p.breaking), kinds: changeKinds(p.breaking) } } : {}),
 });
@@ -2234,6 +2340,36 @@ export const rebuiltLine = (p: Pick<SetPreview, 'rebuiltLayers' | 'blockers'>): 
   if (!l || p.blockers.length) return '';
   const more = l.length - DIFFERENCE_LINES;
   return `${l.slice(0, DIFFERENCE_LINES).map((x) => `${x.path} (${n(x.members, 'variant')}${!x.ifOverwritten ? '' : x.ifOverwritten === x.members ? ', if overwritten' : `, ${x.ifOverwritten} if overwritten`})`).join(', ')}${more > 0 ? ` and ${n(more, 'more layer')}` : ''} · Rebuilt with a new id: overrides on placed instances may reset.`;
+};
+
+const names = (l: readonly string[]): string => l.map((x) => `"${x}"`).join(', ');
+/** #5895, DRAFT: a property kept because nothing shows Prism3 made it, the same in the check and the result. */
+export const keptPropertiesLine = (l: readonly string[]): string => `${n(l.length, 'property', 'properties')} kept, as Prism3 has no record of adding ${l.length === 1 ? 'it' : 'them'}: ${names(l)}`;
+/** #5895, DRAFT: Prism3's own properties someone renamed. */
+export const renamedPropertiesLine = (l: readonly { name: string; was: string }[]): string => `${n(l.length, 'property', 'properties')} kept under ${l.length === 1 ? 'its new name, as someone renamed it' : 'their new names, as someone renamed them'}: ${l.map((x) => `"${x.name}" (was "${x.was}")`).join(', ')}`;
+/** #5895, DRAFT: the second slot properties a build merges, on a set with no record. */
+export const mergedSlotsLine = (l: readonly string[]): string => `${n(l.length, 'second slot property', 'second slot properties')} merged into Prism3's own: ${names(l)}`;
+/** #5895, DRAFT: why a set is refused over a second property under one of Prism3's names. */
+const twinBlocker = (name: string): string => `the set has a property named "${name}" that Prism3 didn't make, and Prism3 uses that name here. Rename yours, then check again`;
+/** #5895, DRAFT: the properties an update removes, before (`made` false) and after. */
+export const removedPropertiesLine = (l: readonly string[], made: boolean): string => `${n(l.length, 'property', 'properties')} ${made ? 'removed' : 'to remove'}, with ${l.length === 1 ? 'its value' : 'their values'} on every instance: ${names(l)}`;
+/** #5895, DRAFT: why a set is refused over a property under a name the plan needs, of another type. */
+const ownPropertyBlocker = (name: string): string => `Prism3 needs a property named "${name}", and the set has one of another type that Prism3 can't tell it made. Rename or delete that one, then check again`;
+/** What the check says of a set's properties, on a set it would write. */
+const propertyNotes = (p: SetPreview): string[] => (p.blockers.length || upToDate(p) || p.updatesOff ? [] : [
+  ...(p.properties.remove.length ? [removedPropertiesLine(p.properties.remove.map((x) => x.name), false)] : []),
+  ...(p.keptProperties ? [keptPropertiesLine(p.keptProperties)] : []),
+  ...(p.renamedProperties ? [renamedPropertiesLine(p.renamedProperties)] : []),
+  ...(p.mergedSlots ? [mergedSlotsLine(p.mergedSlots)] : []),
+]);
+/** The notes on a set's row in Update file: the layers rebuilt, the variants an unfinished update left, then its properties. */
+const rowNotes = (p: SetPreview): string => [rebuiltLine(p), partWayLine(p), ...propertyNotes(p).map((l) => `${l}.`)].filter(Boolean).join(' ');
+/** #5891, DRAFT: the members whose later edits can't be told from an unfinished update's own writes, named. */
+export const partWayLine = (p: Pick<SetPreview, 'partWay' | 'blockers' | 'updatesOff'>): string => {
+  const l = p.partWay;
+  if (!l || p.blockers.length || p.updatesOff) return '';
+  const more = l.length - DIFFERENCE_LINES;
+  return `An update that didn't finish was part-way through ${n(l.length, 'variant')}, so a change made to ${l.length === 1 ? 'it' : 'them'} since can't be told from the update's own, and this update redraws ${l.length === 1 ? 'it' : 'them'}: ${l.slice(0, DIFFERENCE_LINES).join('; ')}${more > 0 ? ` and ${n(more, 'more variant')}` : ''}.`;
 };
 
 /** DRAFT wording for the owner (#2803, Q379 A): the furniture an update draws, in the line's "N to …" form, and as done.
@@ -2452,6 +2588,10 @@ export const previewVerdict = (r: UpdatePreview, whatChanged: (sets: string[]) =
     ...r.sets.flatMap((p) => [previewLine(p), ...namedLines(p.set, p.changes.filter((c) => c.field !== 'stamp').map((c) => ({ part: c.part, field: c.field, plan: c.to, file: c.from, members: c.members }))),
       // #5466: the layers rebuilt with a new id, named.
       ...(rebuiltLine(p) ? [`${p.set} · ${rebuiltLine(p)}`] : []),
+      // #5895: the properties removed, and the ones kept.
+      ...propertyNotes(p).map((l) => `${p.set} · ${l}.`),
+      // #5891: the members an unfinished update was part-way through.
+      ...(partWayLine(p) ? [`${p.set} · ${partWayLine(p)}`] : []),
       // #2649: the rows moving into the slot, every placed instance named with what moves and what can't carry over.
       ...(p.slotMigration && !p.blockers.length ? migrationLines(p.set, p.slotMigration) : []),
       // #3225: the slot text moving into its property, every carried instance named.

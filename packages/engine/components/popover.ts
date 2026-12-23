@@ -79,7 +79,8 @@ export const popover: ComponentDef = {
     // ── TYPE: the title one rung under Dialog's.
     'title-type': 'type.label.md.emphasis',
     'body-type': 'type.body.sm.default',
-    // ── SPACE: Dialog's small-screen padding; the gap tighter than the padding beside it.
+    // ── SPACE: Dialog's small-screen padding at the default density; the gap tighter than the padding beside it. Fixed at
+    // every density: the owner's answer on #4015 took Dialog and Button group and not Popover.
     'pad': 'space.200',
     'gap': 'space.150',
   },
@@ -144,7 +145,7 @@ export const popover: ComponentDef = {
         note: 'The close button: a FlushIconButton.Neutral, flush, small, labeled "Close", always showing the close icon. Shown by default.',
       },
       body: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'presentation',
         contentSlot: true,
         // The body is the scroll region when the screen is shorter than the popover, as Dialog's is: it crops and scrolls,

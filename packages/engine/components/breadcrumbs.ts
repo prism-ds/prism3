@@ -93,7 +93,7 @@ export const breadcrumbs: ComponentDef = {
     'size.small.gap': 'space.050',
     // The parent path: the back chevron beside the link, at Link's own icon gap and icon size.
     'back-gap': 'space.050',
-    'back-icon': 'icon.size.xs',
+    'back-icon': 'icon.size.2xs',
     // The back chevron in the link's icon role (#1471), lowest 4.26:1 on background.primary (measured for the proposal).
     'icon': 'color.icon.link.default',
   },
@@ -102,7 +102,7 @@ export const breadcrumbs: ComponentDef = {
     root: 'container',
     parts: {
       container: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         // `target` because the schema requires exactly one — NOT an interaction claim: the targets are nested.
         role: 'target',
         children: ['items', 'backGlyph', 'parentLink'],

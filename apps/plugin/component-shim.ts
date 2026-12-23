@@ -132,6 +132,11 @@ export type ShimOpts = {
    *  COMPONENT (#1012's `icon/<glyph>`). That is what lets one shim hold a dependency build followed by
    *  the parent that nests it — the multi-def run the live host performs. Opt-in, so nothing else moves. */
   liveRoot?: boolean;
+  /** #5412 — THE SETS THEMSELVES, under `liveRoot`. A search for sets otherwise answers with stand-ins, which have no
+   *  parent, place or id of their own, so nothing drawn beside a set can be tested. On, it answers with the node on the
+   *  page, its members making instances as the stand-ins' do; and a FRAME search by shared plugin data answers with the
+   *  top-level frames that carry it, as Figma's does. Opt-in, so nothing else moves. */
+  liveSets?: boolean;
   /** #3308 — A FILE OF SEVERAL PAGES, as Set up file makes one. Under `liveRoot`, the root's searches read the top level
    *  of every page this returns instead of `page`'s alone, so a set built onto one page is found from another, as on
    *  Figma, and found the shim's own way (a member answers as a reference that makes instances). `getNodeByIdAsync` also
@@ -184,6 +189,14 @@ export type ShimOpts = {
    *  `layoutGrow` under a hugging row, is not modeled), and only for a frame the run creates. Off by default because
    *  the other suites' expected widths were written against the permissive model. */
   fillFreezesHug?: boolean;
+  /** A FILLED AXIS REFUSES TO HUG (#1758), on unless `false`. The host's typings say `AUTO` "cannot be used in any axes where" a child
+   *  has `layoutGrow` 1, and a live Update showed what a write of it does: nothing. Tab's `content`, built growing down its
+   *  column, was written `counterAxisSizingMode: 'AUTO'` before its old `layoutGrow` was cleared, and read FIXED afterwards
+   *  in 30 of 30 members, at the height it had (2026-12-22). Writing `AUTO` to the mode on the parent's main axis is
+   *  dropped, with no throw, while the node's `layoutGrow` is 1. Limits: `layoutAlign: 'STRETCH'`, which the same sentence
+   *  names, is not modeled, because no live read covers it; and clearing the growth does not bring the hug back. The
+   *  executor clears the growth first; `live rule/tab-item` in `test-update-apply.ts` holds that. */
+  growRefusesHug?: boolean;
   /** A STRETCH ACROSS A HUGGING ROW'S HEIGHT (#3347), opt-in and under `layoutModel` only. MEASURED on a real file on
    *  2026-11-02 (plugin build 89c83809, #3014's check): a child stretched (`layoutAlign: 'STRETCH'`) across a row whose
    *  height hugs takes the row's height, and the row hugs its tallest other child, but never less than the stretched
@@ -1349,6 +1362,8 @@ export const makeShim = (opts: ShimOpts = {}) => {
       // A MOVE, as Figma's `appendChild` is for a node that already has a parent (#2595): it leaves its old parent and
       // keeps its id. A fresh node's only parent is the page, which it leaves as it does in Figma.
       appendChild(c: Node) { slotsMove(c, node); detach(c); c.parent = node; (node.children as Node[]).push(c); },
+      // A GRID frame's own: the child lands in a cell, and says which.
+      appendChildAt(c: Node, row: number, column: number) { node.appendChild(c); Object.assign(c, { gridRowAnchorIndex: row, gridColumnAnchorIndex: column }); },
       // #2265 PR 2 — REORDER WITHOUT REPLACING: Figma's `insertChild` moves a node that already has a parent, and
       // the node keeps its id. Modelled as a move for that reason, so an update that reorders keeps identity.
       insertChild(i: number, c: Node) {
@@ -1648,6 +1663,20 @@ export const makeShim = (opts: ShimOpts = {}) => {
         },
       });
     }
+    // A FILLED AXIS REFUSES TO HUG (`growRefusesHug`, see `ShimOpts`).
+    if (opts.growRefusesHug !== false) for (const field of ['primaryAxisSizingMode', 'counterAxisSizingMode'] as const) {
+      let mode: unknown = node[field];
+      Object.defineProperty(node, field, {
+        configurable: true, enumerable: true,
+        get: () => mode,
+        set: (v: unknown) => {
+          const p = node.parent as Node | null;
+          const horizontal = (node.layoutMode === 'HORIZONTAL') === (field === 'primaryAxisSizingMode');
+          if (v === 'AUTO' && node.layoutGrow === 1 && p && (p.layoutMode === 'HORIZONTAL' ? horizontal : p.layoutMode === 'VERTICAL' && !horizontal)) return;
+          mode = v;
+        },
+      });
+    }
     // A FILL UNDER A HUG FREEZES THE HUG (`fillFreezesHug`, see `ShimOpts`): the column the child stretches across
     // stops hugging, at the width it measures when the stretch is written.
     if (opts.layoutModel && opts.fillFreezesHug) {
@@ -1823,7 +1852,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
     //     through the instance (for a library instance, not at all).
     //   · FRAME/GROUP — nothing, for the same reason.
     root: {
-      findAllWithCriteria: (criteria?: { types?: string[] }) => {
+      findAllWithCriteria: (criteria?: { types?: string[]; sharedPluginData?: { namespace: string; keys: string[] } }) => {
         const types = criteria?.types ?? ['COMPONENT'];
         // `owner` is the node this component sits in — the SET it is a member of, or the page for a plain
         // component. It is what the instance's `mainComponent.parent` reads back (#1781), and it is recorded
@@ -1977,7 +2006,10 @@ export const makeShim = (opts: ShimOpts = {}) => {
           if (n.type === 'COMPONENT_SET') {
             const owner = { name: String(n.name), type: 'COMPONENT_SET' };
             const members = live.map((c) => mkRef(String(c.name), seq++, c, owner));
-            if (types.includes('COMPONENT_SET')) found.push(mkSet(String(n.name), members, n));
+            if (opts.liveSets) live.forEach((c, i) => {
+              if (!Object.getOwnPropertyDescriptor(c, 'createInstance')) Object.defineProperty(c, 'createInstance', { configurable: true, enumerable: false, value: members[i].createInstance });
+            });
+            if (types.includes('COMPONENT_SET')) found.push(opts.liveSets ? n as unknown as ReturnType<typeof mkSet> : mkSet(String(n.name), members, n));
             if (types.includes('COMPONENT')) for (const m of members) found.push(m);
           } else if (n.type === 'COMPONENT' && types.includes('COMPONENT')) {
             if (opts.liveComponents) {
@@ -1993,6 +2025,8 @@ export const makeShim = (opts: ShimOpts = {}) => {
               found.push(n as unknown as ReturnType<typeof mkRef>);
             } else found.push(mkRef(String(n.name), seq++));
           }
+          else if (opts.liveSets && n.type === 'FRAME' && types.includes('FRAME') && criteria?.sharedPluginData?.keys.some((k) =>
+            !!(n as { getSharedPluginData?(ns: string, key: string): string }).getSharedPluginData?.(criteria.sharedPluginData!.namespace, k))) found.push(n as unknown as ReturnType<typeof mkRef>);
         }
         return found;
       },

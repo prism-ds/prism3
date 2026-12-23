@@ -1247,7 +1247,10 @@ export const fillsAxis = (def: ComponentDef, name: string, axis: Axis): boolean 
   if (!declared) return false;
   // A ROOT BUILT AT ITS PLACEMENT WIDTH (#1757) is bounded across: it is FIXED at that width until a host's
   // stretch overrides it (#2292) — the validator's `boundsX` reads it the same way.
-  const bounded = pp.layout.sizing[axis] === 'fixed' || (axis === 'x' && pp.minWidth !== undefined)
+  // A BOUND FLOOR counts as the literal `minWidth` does (#1758): `minWidthKey` across, and `minHeight` down a ROW, which a
+  // child stretches across. Not down a COLUMN: a child grown there froze the column in real Figma (`lint-fill-under-hug.ts`).
+  const bounded = pp.layout.sizing[axis] === 'fixed' || (axis === 'x' && (pp.minWidth !== undefined || pp.minWidthKey !== undefined))
+    || (axis === 'y' && pp.layout.direction === 'row' && pp.minHeight !== undefined)
     || (axis === 'x' && parent === a.root && pp.placementWidth !== undefined)
     || (axis === 'y' && parent === a.root && pp.placementHeight !== undefined) || fillsAxis(def, parent!, axis);
   return bounded;
@@ -1948,7 +1951,7 @@ export const figmaAnatomyPlan = (
     const q = a.parts[sib];
     if (q?.kind === 'vector' && q.size) {
       const ref = resolveKey(q.size, 'size');
-      const step = /^icon\.size\.([a-z]+)$/.exec(ref)?.[1];
+      const step = /^icon\.size\.([a-z0-9]+)$/.exec(ref)?.[1];
       const px = ICON_SIZES.find((s) => s.name === step)?.px;
       if (px !== undefined) return px;
       throw new Error(`${def.id}: part '${sib}' sits in a row a hugging text derives its width from, and its size '${ref}' is not an icon size the engine holds in px`);

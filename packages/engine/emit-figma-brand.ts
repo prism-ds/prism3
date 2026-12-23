@@ -2,15 +2,15 @@
  * Prism3 engine — THE BRAND LAYER in the Figma emission (#4472 phase 5, `docs/47-brands-as-modes.md` §2.16–§2.18, §4).
  * PURE, node-free, so it can bundle wherever the other Figma builders do.
  *
- * A file with a second brand (any `customModes[].brand` record) gains one `brand` collection with one mode per brand,
+ * A file with a second brand (any custom mode: each is a brand's since #5642, `modesAsBrands`) gains one `brand` collection with one mode per brand,
  * named by `brandLayerModeName`: the file's own brand first (`prism3`), then each added brand in the order its modes are
  * declared. Today's collections keep their names, their variables and their bindings. What changes is where a value
  * comes from:
  *
  *   · `color` keeps only its appearance modes. In `light` and `dark` each role ALIASES its twin in `brand`, at
  *     `<root>/brand/<appearance>/color/…` (Q-BL1 A, §4.1: appearance first, then the path of the variable it feeds), and
- *     so does each role in the high-contrast modes (phase 3: the engine generates each brand's, §2.17). Wireframe and any
- *     custom mode no brand owns are left exactly as they were. A tinted wash is not twinned: it aliases a fill role in `color`, which follows the
+ *     so does each role in the high-contrast modes (phase 3: the engine generates each brand's, §2.17). Wireframe is
+ *     left exactly as it was. A tinted wash the brands share is not twinned: it aliases a fill role in `color`, which follows the
  *     brand already.
  *   · Every non-color collection keeps one mode where a brand used to add one. Its `Default` row aliases a twin at
  *     `<root>/brand/<path of the row>` when any brand's value differs from the file's own. `core/font/family/*` always
@@ -43,9 +43,10 @@
  * a mode no brand owns is left as it was.
  */
 import type { Theme } from './theme';
+import type { CodeBrand } from './emit-dtcg-overlay';
 import type { FigmaCollectionFile, FigmaVar } from './emit-figma-color';
 import type { FigmaEffectStylesFile, FigmaEffectStyle, FigmaShadowEffect } from './emit-figma-styles';
-import { brandLayerModeName, brandModeSlug, type LayerAppearance } from './brand-mode';
+import { brandLayerModeName, fileBrandSlug, type LayerAppearance } from './brand-mode';
 import { figmaBrandTwinDescription, figmaBrandShadowTwinDescription } from './figma-description';
 
 /** The collection the brand layer is. Owner decision 2026-11-26 Q6 A, kept by 2026-12-09 (§2.7, §2.16). */
@@ -81,12 +82,22 @@ export const brandLayerOf = (theme: Theme): BrandLayer | null => {
   return {
     root: theme.root,
     brands: [
-      { mode: brandLayerModeName({ slug: brandModeSlug(theme.id), isDefault: true }), modes: null },
+      { mode: brandLayerModeName({ slug: fileBrandSlug(theme.id, theme.root), isDefault: true }), modes: null },
       ...[...added].map(([slug, modes]) => ({ mode: brandLayerModeName({ slug, isDefault: false }), modes })),
     ],
     internal: new Set(owned.map((c) => c.name)),
   };
 };
+
+/** Every brand in a file and the mode that holds each appearance, the file's own first; `null` for a one-brand file.
+ *  The canonical tree carries it (`$extensions.prism3.brands`), so whatever holds the tree can write CSS per brand. */
+export const codeBrandsOf = (theme: Theme): CodeBrand[] | null => brandLayerOf(theme)?.brands.map(({ mode, modes }) => ({
+  name: mode,
+  modes: Object.fromEntries(APPEARANCES.flatMap((a) => {
+    const held = modes ? modes[a] : a === 'light' || theme.modes.includes(a) ? a : undefined;
+    return held === undefined ? [] : [[a, held]];
+  })),
+})) ?? null;
 
 /** The internal modes an added brand resolves in, which never become Figma modes. Empty for a one-brand file. */
 export const brandInternalModes = (theme: Theme): Set<string> => brandLayerOf(theme)?.internal ?? new Set();
@@ -113,7 +124,9 @@ const twinRow = (name: string, feeds: FigmaVar, source: FigmaVar, root: string, 
   scopes: [],
   description: figmaBrandTwinDescription(feeds.name.slice(root.length + 1), appearance),
   value: source.value,
-  alias: source.alias,
+  // A see-through color (an alias at an opacity) is held as its own literal, which already carries the alpha: a twin row
+  // has no opacity of its own, and the bare alias would paint the solid fill (#5792).
+  alias: source.aliasOpacity ? null : source.alias,
   hiddenFromPublishing: true,
 });
 
@@ -149,14 +162,13 @@ export const applyBrandLayer = <S extends FigmaEffectStylesFile | undefined = un
         base.variables = base.variables.map((v, i) => {
           const per = sources.map((s) => s.variables[i]!);
           if (per.some((p) => p.name !== v.name)) throw new Error(`emit-figma-brand: ${collection}'s modes list '${v.name}' in different places`);
-          if (v.aliasOpacity) {
-            // A wash follows its fill role, which is twinned. One that differs between brands would need a twin of its own.
-            if (per.some((p) => held(p) !== held(v))) throw new Error(`emit-figma-brand: the wash '${v.name}' differs between brands in ${appearance}`);
-            return v;
-          }
+          // A wash follows its fill role, which is twinned. Where brands differ (one set its own solid dark status
+          // background, #5792) the row takes a twin like any other, and drops the opacity the twin's value holds.
+          if (v.aliasOpacity && per.every((p) => held(p) === held(v))) return v;
           const name = brandTwinName(root, v.name, appearance);
           twins.push({ name, perBrand: per.map((p) => twinRow(name, v, p, root, appearance)) });
-          return { ...v, alias: { type: 'VARIABLE_ALIAS' as const, name } };
+          const { aliasOpacity: _opacity, ...row } = v;
+          return { ...row, alias: { type: 'VARIABLE_ALIAS' as const, name } };
         });
       }
       return { key, files: next };

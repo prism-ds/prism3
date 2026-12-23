@@ -48,7 +48,7 @@
  * ── THE OWNER'S DECISIONS (2026-09-29) ─────────────────────────────────────────────────────────────────
  *
  *   G. THE CHECK WIDENS THE TAG. A selected tag with the check shown is one glyph and one gap wider than its
- *      unselected twin (26px at medium since #2725: a 20px glyph and the 6px label→check gap; 30px with the 24px glyph before it); the width is not reserved. `test.ts` `tag selected width` pins it.
+ *      unselected twin (24px at medium since #4017: an 18px glyph and the 6px label→check gap; 26px with the 20px glyph before it); the width is not reserved. `test.ts` `tag selected width` pins it.
  *   H. THE FIGMA SWITCH IS `check icon` (it was `check mark`). It toggles only the Select check; the code prop
  *      stays `showCheck`. The Dismissible × has no switch: it is the tag's action, present on every member.
  *   I. SELECTED HOVER AND PRESSED: the tint holds and the 2px outline steps darker
@@ -101,8 +101,8 @@
  *     `space.050 / 075 / 100` (Q540 Q9 A), the same at every density (Q10 A). The label row is held at the glyph's
  *     height, so the label does not move when the check appears.
  *   THE HEIGHT (#2945, owner Q585 A, 2026-10-22): the tag HUGS its content, with no floor at the rung. It is the label
- *     row plus the inset, 20 / 26 / 32px at small / medium / large (it was 36 / 44 / 56, with 18px of empty frame above
- *     the content at medium). The 24px target moves to code, as Link's does (`codeOnly`). The × slot keeps the rung
+ *     row plus the inset, 20 / 24 / 29px at small / medium / large since #4017 (20 / 26 / 32 with the larger glyph, and
+ *     36 / 44 / 56 at the rung, with 18px of empty frame above the content at medium). The 24px target moves to code, as Link's does (`codeOnly`). The × slot keeps the rung
  *     height as its width and hugs its height (Q585.1 A), and the width floor stays 1.5 × the rung height (Q585.2 A).
  *     Both are reversed under Underline by the parity round below.
  *
@@ -158,7 +158,7 @@ export const tag: ComponentDef = {
     { name: 'onClick', type: 'function', required: false, description: 'The toggle a select tag fires. Suppressed while disabled or read-only.' },
     { name: 'onRemove', type: 'function', required: false, description: 'Called when a dismissible tag\'s remove control is pressed, or when Delete or Backspace is pressed on the focused tag.' },
     { name: 'leadingIcon', type: 'slot', required: false, description: 'An icon or avatar before the label, for recognition at a glance. Decorative: the label carries the name.' },
-    { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'Tag height, padding and label type. Under Tag style Pill the height is Button\'s: medium clears 44px on comfortable and spacious density, and is 36px at compact. Under Underline the tag hugs its content: 20px, 26px and 32px tall. Under Pill a tag is never narrower than 1.5 times its height, rounded to the nearest 8px (64px for a medium tag on comfortable density); under Underline it has no minimum width.' },
+    { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'Tag height, padding and label type. Under Tag style Pill the height is Button\'s: medium clears 44px on comfortable and spacious density, and is 36px at compact. Under Underline the tag hugs its content: 20px tall at small, 24px at medium, and 8px more than its label\'s line at large (29px in most brands). Under Pill a tag is never narrower than 1.5 times its height, rounded to the nearest 8px (64px for a medium tag on comfortable density); under Underline it has no minimum width.' },
     { name: 'disabled', type: 'boolean', default: false, required: false, description: 'Removes the tag from interaction and dims it. Don\'t disable every tag in a group; hide the group instead.' },
     { name: 'readOnly', type: 'boolean', default: false, required: false, description: 'Keeps full visual weight but accepts no interaction, such as a filter the user cannot change. Distinct from disabled, which dims.' },
   ],
@@ -222,10 +222,9 @@ export const tag: ComponentDef = {
     // side (owner decision C) and the base of the minimum width (decision L); then this spec's own spacing as
     // `space.*` steps (decision K): the inline padding, the icon→label gap, the label→check gap, and the
     // label row's trailing inset per type (decision M: the select tag's padding, 0 against the × slot). Then
-    // the glyph and the label type. The glyph rung sits ONE RUNG BELOW the control rung, as Button's does
-    // (#1350): small → icon.size.xs (16), medium → sm (20), large → md (24) (owner Q337 A, #2725). It sizes the
-    // leading icon, the check and the ×, so the three stay one size (owner Q356 A). `lint-rung-names.ts` records it in
-    // `ICON_OFFSET_DEFS`. The underline inset (#2887, owner Q540: Q9 A, Q10 A) is the block-end gap from the line to
+    // the glyph and the label type. The glyph is 16 / 18 / 20, as Button's icon is: small → icon.size.2xs,
+    // medium → xs, large → sm (#4017, owner Q-FG3 A). It sizes the leading icon, the check and the ×, so the three stay
+    // one size (owner Q356 A). `lint-rung-names.ts` holds each size in px (`ICON_PX_LADDERS`). The underline inset (#2887, owner Q540: Q9 A, Q10 A) is the block-end gap from the line to
     // the content row under `tagStyle: underline`, 4 / 6 / 8px, the same at every density (so not in `densitySpacing`);
     // no part of the pill reads it (`applyTagStyle` binds it).
     'size.small.height': 'size.sm.height',
@@ -239,7 +238,7 @@ export const tag: ComponentDef = {
     'size.small.select.label-inset': 'space.0',
     'size.small.dismissible.label-inset': 'space.050',
     'size.small.underline.inset': 'space.050',
-    'size.small.icon': 'icon.size.xs',
+    'size.small.icon': 'icon.size.2xs',
     'size.small.type': 'type.label.sm.emphasis',
     'size.medium.height': 'size.md.height',
     'size.medium.padding-x': 'space.150',
@@ -252,7 +251,7 @@ export const tag: ComponentDef = {
     'size.medium.select.label-inset': 'space.0',
     'size.medium.dismissible.label-inset': 'space.050',
     'size.medium.underline.inset': 'space.075',
-    'size.medium.icon': 'icon.size.sm',
+    'size.medium.icon': 'icon.size.xs',
     'size.medium.type': 'type.label.md.emphasis',
     'size.large.height': 'size.lg.height',
     'size.large.padding-x': 'space.200',
@@ -265,7 +264,7 @@ export const tag: ComponentDef = {
     'size.large.select.label-inset': 'space.0',
     'size.large.dismissible.label-inset': 'space.050',
     'size.large.underline.inset': 'space.100',
-    'size.large.icon': 'icon.size.md',
+    'size.large.icon': 'icon.size.sm',
     'size.large.type': 'type.label.lg.emphasis',
 
     // UNSELECTED — outlined. The edge is the at-rest affordance Badge never has; hover and pressed are the
@@ -333,7 +332,7 @@ export const tag: ComponentDef = {
         note: 'The tag body. Under Tag style Pill it is a pill of fixed height that hugs its content and is never narrower than 1.5 times its height, rounded to the nearest 8px; when that minimum applies, the content is centered. Unselected, it is a 1px outline with no fill; selected, it takes a tint and a 2px outline, drawn inside the pill so the box does not grow.',
       },
       content: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'presentation',
         // The inset row: the leading icon, then the label and check in their own row. The leading inset is the
         // tag's padding; the trailing one is the same on a select tag and 0 on a dismissible tag, whose × slot
@@ -347,7 +346,7 @@ export const tag: ComponentDef = {
         note: 'The row inside the pill: the optional leading icon, then the label and its check mark. It is inset by the tag\'s padding on both sides, except before the × slot of a dismissible tag, where the label runs straight to the slot. On a dismissible tag its gap is 4px less than the icon-to-label distance, since the label row adds a 4px inset of its own.',
       },
       labelCheck: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'presentation',
         // The second gap (decision K): label→check is tighter than icon→label, so the two sit in their own row
         // with their own gap, the owner mockup's nesting. With no check shown it holds the label alone. Its
@@ -500,7 +499,7 @@ export const tag: ComponentDef = {
         class: 'brand-setting',
         disposition: 'lowered',
         description:
-          'Tag style (the brand\'s tagStyle setting) — Pill, the default, is everything above: a rounded outline, 1px unselected and 2px selected, with the selected tint. Underline draws one line under the tag and no other edge: square corners, no fill in any state, and the line in interactive.primary.border, or interactive.primary.indicator when the tag is selected (the same color unless the brand quiets its outline edges), 1px at rest and 2px when selected or on hover and pressed, taking the hover and pressed colors there; focus adds the ring and keeps the line weight. In CSS draw the line as an inset bottom box-shadow (box-shadow: inset 0 -1px 0, or -2px), so the box does not grow; set no block size at all, so the tag hugs its content: align-items: end, padding-block-end to the underline inset (4px small, 6px medium, 8px large, at every density), and the label row a min-block-size of the icon size (16px, 20px, 24px), so the label does not move when the check mark appears. The tag is then 20px tall at small, 26px at medium and 32px at large. It has no padding-inline and no minimum width, so the line runs exactly from the first glyph to the last, the leading icon, the label and the ×, and the group gap separates the tags. On a dismissible tag the label group has no padding-inline-start, the × slot is as wide as its glyph and hugs its height on the same inset, and the label sits the icon-to-label distance from both the icon and the × (6px small, 8px medium, 8px large on comfortable density, following density as the pill\'s distance does). The setting is brand-wide, never a prop.',
+          'Tag style (the brand\'s tagStyle setting) — Pill, the default, is everything above: a rounded outline, 1px unselected and 2px selected, with the selected tint. Underline draws one line under the tag and no other edge: square corners, no fill in any state, and the line in interactive.primary.border, or interactive.primary.indicator when the tag is selected (the same color unless the brand quiets its outline edges), 1px at rest and 2px when selected or on hover and pressed, taking the hover and pressed colors there; focus adds the ring and keeps the line weight. In CSS draw the line as an inset bottom box-shadow (box-shadow: inset 0 -1px 0, or -2px), so the box does not grow; set no block size at all, so the tag hugs its content: align-items: end, padding-block-end to the underline inset (4px small, 6px medium, 8px large, at every density), and the label row a min-block-size of the icon size (16px, 18px, 20px), so the label does not move when the check mark appears. The tag is then 20px tall at small, 24px at medium, and at large its label\'s line plus 8px (29px in most brands). It has no padding-inline and no minimum width, so the line runs exactly from the first glyph to the last, the leading icon, the label and the ×, and the group gap separates the tags. On a dismissible tag the label group has no padding-inline-start, the × slot is as wide as its glyph and hugs its height on the same inset, and the label sits the icon-to-label distance from both the icon and the × (6px small, 8px medium, 8px large on comfortable density, following density as the pill\'s distance does). The setting is brand-wide, never a prop.',
       },
       {
         class: 'visual-treatment',
@@ -512,7 +511,7 @@ export const tag: ComponentDef = {
         class: 'hit-target',
         disposition: 'unsupported',
         description:
-          'The hit-target expansion, Underline — the tag is one label row tall, so where it is under 24px (a small tag, 20px), a code-side hit area (padding with a matching negative margin, or a pseudo-element) reaches 24px without moving the line or the tags around it. Medium (26px) and large (32px) clear 24px as drawn. The × slot is only as wide as its glyph (16px, 20px, 24px), so when only the slot is the button its hit area reaches 24px on both axes: 4px past the glyph at small and 2px at medium on each side, inside the gap to the label.',
+          'The hit-target expansion, Underline — the tag is one label row tall, so where it is under 24px (a small tag, 20px), a code-side hit area (padding with a matching negative margin, or a pseudo-element) reaches 24px without moving the line or the tags around it. Medium (24px) and large (29px in most brands) reach 24px as drawn. The × slot is only as wide as its glyph (16px, 18px, 20px), so when only the slot is the button its hit area reaches 24px on both axes: 4px past the glyph at small, 3px at medium and 2px at large on each side, inside the gap to the label.',
       },
       {
         class: 'hit-target',
@@ -553,7 +552,7 @@ export const tag: ComponentDef = {
       '2.1.1 Keyboard (every tag can be toggled or removed from the keyboard)',
       '2.4.3 Focus Order (after a removal, focus moves to the next tag, the previous one or the group, never to the top of the page)',
       '2.4.7 Focus Visible (a focus ring around the tag on keyboard focus)',
-      '2.5.8 Target Size (Minimum) (24×24 — a small tag and its × slot are 36px on comfortable density and 28px at compact; under Tag style Underline a small tag is 20px tall and its × slot 16px wide, and both reach 24px through a code-side hit area)',
+      '2.5.8 Target Size (Minimum) (24×24 — a small tag and its × slot are 36px on comfortable density and 28px at compact; under Tag style Underline a small tag is 20px tall and the × slot is 16px, 18px or 20px wide, and each reaches 24px through a code-side hit area)',
       '2.5.5 Target Size (Enhanced) (44×44, as intent — under Tag style Pill a medium tag and its × slot clear 44px on comfortable and spacious density and miss it at compact (36px), and a small tag reaches 44 only at spacious density; elsewhere, and at every size under Underline, a code-side hit area reaches it)',
       '1.1.1 Non-text Content / 4.1.2 Name, Role, Value (the remove control is named "Remove" followed by the label, and a select tag exposes its state)',
     ],
@@ -657,6 +656,7 @@ export const tag: ComponentDef = {
       'The brief\'s `Token` alias is not carried as a bare alias: in this repo "token" means a design token, and an agent asked for one would land here. "recipient token" is kept as a trigger phrase.',
       'The glyph rung moved one below the control rung, as Button\'s did (#1350): 16 / 20 / 24px, where the 1:1 rung was 20 / 24 / 32px (owner Q337 A, #2725). The one rung sizes the leading icon, the check and the ×, so all three step down together; the × keeps its 44px slot at medium (owner Q356 A).',
       'Owner, 2026-10-22 (#2945, Q585 A, from QA on a real library file): under Tag style Underline the tag hugs its content. It was held at the rung height (44px at medium), which left 18px of empty frame above a 26px tag. It is now the label row plus the inset, 20 / 26 / 32px at small / medium / large, and the 24px target moves to code, as Link\'s does. The × slot keeps the rung height as its width and hugs its height, and the minimum width stays 1.5 times the rung height. The pill is unchanged.',
+      'Owner, 2026-12-22 (#4017, Q-FG3 A): the leading icon, the check and the × follow Button to 16 / 18 / 20px, replacing 16 / 20 / 24px. Under Tag style Underline the tag hugs that row, so it is 20 / 24 / 29px tall (it was 20 / 26 / 32). At large the label\'s own line, 21px in most brands, is now the taller of the two, so the height follows the brand\'s label type.',
       'Owner, 2026-10-22/23 (#2945, Q589, Q590 A, Q591 A, Q592 A, from the reference brand\'s master library): under Tag style Underline the unselected line takes interactive.primary.border, the selected line\'s color, stepping on hover and pressed, where it took interactive.neutral.border. The tag lost its side padding and its minimum width, and the × slot shrank from the rung height to its glyph, so the line spans exactly icon + label + ×. The dismissible label row lost its 4px leading inset, and the label sits 6 / 8 / 8px from both the icon and the ×. "Button label weight" became "Control label weight" and reaches tag labels in both styles. The pill is unchanged.',
       '2026-12-08 (#5185, owner): the selected tint is much subtler, `opacity.10` (it was 30%). The tint is the engine\'s shared `interactive.primary.subtle-fill.selected`, whose selected step now starts at 10 on its own instead of riding the pressed step: a fixed engine default for every brand that does not follow the brand\'s `outlineWash` (owner, 2026-12-09). Toggle button and Nav item, which reuse the same fill, follow. The leading icon was already off by default and the trailing side already held only the check or the × slot; both are now pinned in `test.ts`.',
     ],

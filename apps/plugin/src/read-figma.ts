@@ -22,7 +22,7 @@
  * `VariablesApi` port with the write executor, so it's unit-testable against the same in-memory
  * shim (see `apps/plugin/test-readback.ts`).
  */
-import { type ReadbackSnapshot, type ReadValue, axisSource, inAxis, BRAND_COLLECTION } from '@prism3/engine/figma';
+import { type ReadbackSnapshot, type ReadValue, axisSource, inAxis, BRAND_COLLECTION, SCRIPT_COLLECTION } from '@prism3/engine/figma';
 import type { VariablesApi, VariableAlias, AliasWithOpacity, ReadVarValue } from './write-figma';
 import { plannedModeNames } from './write-figma';
 
@@ -128,7 +128,7 @@ export const readFigmaVariables = async (vars: VariablesApi, styles?: StylesRead
 
   // TYPOGRAPHY (#237) — the `core/font`/`type-sets` axes, same per-mode shape as FLOAT (family STRING
   // values are surfaced as strings; weight-role aliases → target NAME). Keyed by axis key.
-  const FONT_AXES = ['core/font', 'type-sets'];
+  const FONT_AXES = ['core/font', 'type-sets', SCRIPT_COLLECTION];   // #5510: `script` only in a file with `scripts`
   const font: NonNullable<ReadbackSnapshot['font']> = {};
   for (const key of FONT_AXES) {
     const coll = collections.find((c) => c.name === axisSource(key).collection);
@@ -167,6 +167,22 @@ export const readFigmaVariables = async (vars: VariablesApi, styles?: StylesRead
       return { name: v.name, scopes: v.scopes, hidden: v.hiddenFromPublishing, valuesByMode };
     });
   })() : undefined;
+
+  // MOTION (#5736): the `motion` collection's links. Only the name and the values are read, since nothing checks its
+  // scopes or publishing, so the axis costs two reads a row and the one pass that finds them.
+  const motionCol = collections.find((c) => c.name === 'motion');
+  const motion = motionCol && allVars.filter((v) => v.variableCollectionId === motionCol.id).map((v) => {
+    const raws = v.valuesByMode;
+    const valuesByMode: Record<string, ReadValue> = {};
+    for (const m of motionCol.modes) {
+      const raw = raws[m.modeId];
+      if (raw === undefined) continue;
+      if (isAlias(raw)) valuesByMode[m.name] = { alias: nameById.get(raw.id) ?? null };
+      else if (typeof raw === 'number') valuesByMode[m.name] = raw;
+      // An EASING curve is an object `ReadValue` has no shape for, and no check reads one: left out.
+    }
+    return { name: v.name, valuesByMode };
+  });
 
   // STYLE + TEXT-STYLE NAMES — local Effect + Paint + Text style NAMES. Name-level for effects and
   // text styles (they hold resolved values, no alias graph). Gradient stops are the exception since
@@ -213,5 +229,6 @@ export const readFigmaVariables = async (vars: VariablesApi, styles?: StylesRead
     ...(stylesSnap ? { styles: stylesSnap } : {}),
     ...(textStyles ? { textStyles } : {}),
     ...(brand ? { brand } : {}),
+    ...(motion ? { motion } : {}),
   };
 };

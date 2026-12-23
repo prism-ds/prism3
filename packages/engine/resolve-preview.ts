@@ -17,10 +17,10 @@
  * stays Node-free. Unlike the static spec / lever manifest, this is a per-live-theme
  * read-model, not a committed contract.
  */
-import { contrast, hexToRgb } from './color';
+import { hexToRgb } from './color';
 import { Theme, weightAvailability } from './theme';
 import { resolveWeightIntent } from './weight-intent';
-import { resolveAllModes, ModeName } from './modes';
+import { contrastOnSurface, resolveAllModes, ModeName } from './modes';
 import { previewSpec, PreviewSpec } from './preview';
 import { buildTree, at, subNode, pxOf, numOf, remPxOf, familyOf, deref } from './tree';
 
@@ -65,7 +65,7 @@ export type ResolvedPreview = {
   spec: PreviewSpec;
   /** every shadow in the ramp (`shadow.xs`…`shadow.2xl`, `shadow.inset`) → per-mode CSS
    *  `box-shadow` string (the whole ramp, so the elevation specimen can show it; bound
-   *  refs like `shadow.sm` are a subset). Mode-aware: dark is the reduced lift-primary
+   *  refs like `shadow.sm` are a subset). Mode-aware: dark is black and stronger (#5792)
    *  shadow (`$extensions.prism3.modes.dark`); a mode without an override falls back to
    *  the canonical (light) `$value`. Sparse per mode, like `colors`. */
   shadows: Record<string, Partial<Record<ModeName, string>>>;
@@ -147,7 +147,8 @@ export const resolvePreview = (theme: Theme, authored: PreviewSpec = previewSpec
       if (fg && bg) {
         // CR-01: decide pass on the RAW ratio. It is stored raw (#3759): every reader prints it through `formatRatio`,
         // which floors, and a ratio rounded here first read 4.496 as "4.50" beside a failing 4.5 contract.
-        const raw = contrast(hexToRgb(fg), hexToRgb(bg));
+        // A see-through background (#5792) is measured as the colors it shows as, never as its opaque fill.
+        const raw = contrastOnSurface(hexToRgb(fg), modes[i].roles, strip(ct.bg), theme.colorFormat);
         byMode[m.mode] = { ratio: raw, pass: raw >= ct.min };
       }
     });
@@ -215,7 +216,7 @@ export const resolvePreview = (theme: Theme, authored: PreviewSpec = previewSpec
 
   // Shadows — each shadow → a CSS box-shadow per mode. The token's `$value` is the
   // canonical (light) layer array; `$extensions.prism3.modes.<mode>` carries per-mode
-  // overrides (dark = the reduced lift-primary shadow). Mirrors the dimOverrides pattern.
+  // overrides (dark = the stronger black shadow). Mirrors the dimOverrides pattern.
   // We resolve the WHOLE ramp (not just spec-bound refs like `shadow.sm`) so the elevation
   // specimen can show the full xs→2xl ladder; bound refs are a subset, so chips still resolve.
   const shadowNode = (data.shadow ?? {}) as Record<string, any>;

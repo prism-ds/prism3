@@ -152,6 +152,9 @@ const ADDED: Record<string, number> = {
   // its curve read through the easing alias chain, where it fell back to linear. It needs both a duration and an
   // easing; delay is optional (owner decision C).
   'tests/unit/transition-fold-members.test.ts': 11,
+  // prism3 #1489 — a text style's `fontStyle` bound to a STRING variable keeps its exact name ("Light Condensed") and
+  // its reference, per mode, where only a weight of 300 came out. A file that binds none exports the same bytes.
+  'tests/unit/font-style-binding.test.ts': 19,
 };
 
 // ---- the harness checks itself first -------------------------------------------------------

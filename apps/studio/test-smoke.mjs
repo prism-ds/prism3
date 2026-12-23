@@ -51,6 +51,7 @@ import { launchWithoutWebFonts } from './test-web-fonts-stub.mjs';
 import { firstLineAndWhy, GLIDE_DUR, hookGuard, settleMotion } from './test-hooks.mjs';
 import { boundEvaluates, INPUT_MS, makeBounded, rendersFrame, stallWhere, watchStalls, WHY } from './test-bounded.mjs';
 import { assertBundleFresh, STUDIO_SOURCE_ROOTS } from './test-bundle-freshness.mjs';
+import { filesIn } from './test-unpack.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 // Every element this suite LOCATES is found by its `data-p3` hook (F1), minted by `hook()` in
@@ -270,7 +271,10 @@ const LEGIBILITY_PROBE = async (rootSel) => {
   for (const el of root.querySelectorAll('*')) {
     // OWN text only. Measuring an ancestor's `textContent` would attribute a child's ink to the
     // parent's color and report pairings that are drawn nowhere.
-    if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+    // The ratio badge's mark is a drawn icon since #5827, in this node's ink. It is read as the character it replaced, so
+    // `NON_TEXT_MARKS` holds the icon to the floor the character had (#5197).
+    const icon = { check: '✓', x: '✗' }[el.matches('.sg-ratio-mk') ? el.querySelector('svg')?.dataset.glyph : ''];
+    if (!icon && ![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
     const cs = getComputedStyle(el);
     const op = drawn(el, cs);
     if (op === null) continue;
@@ -290,7 +294,7 @@ const LEGIBILITY_PROBE = async (rootSel) => {
       offCtl, ink: cs.color, canary: el.closest('[data-ccanary]') !== null,
       ratio: round(ratio(over({ ...col, a: col.a * op }, ground), ground)),
       cls: name(el),
-      text: [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join(' ').slice(0, 44),
+      text: icon ?? [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join(' ').slice(0, 44),
       // The node's hook, when it has one — how a section asserts that a SPECIFIC node was measured.
       hook: el.getAttribute('data-p3'),
       // The opacity chain, reported so a failure can say WHY the ratio is low (#1069): a faded node
@@ -654,8 +658,9 @@ const describeField = (u) => `${u.cls} ${u.text} at ${u.ratio}:1, caret ${u.care
 const OUT_DIR = join(ROOT, '..', '..', 'packages', 'engine', 'out');
 
 /** Export › Download, collecting every file it writes (#2552). The download is the CONSUMER set — the base plus one
- *  overlay per mode, several files — so a test reading one download would see only the base. The count expected is
- *  read off the brand's committed base + overlay files, never from the page. Returns { name → parsed JSON }.
+ *  overlay per mode, in one ZIP (#4303), whose files are read by `filesIn`; one file alone arrives as itself. The count
+ *  expected is of files, read off the brand's committed base + overlay files, never from the page. Returns
+ *  { name → parsed JSON }.
  *
  *  ONLY THIS CLICK'S FILES (#4503). An export's downloads can still be arriving after the test moved on (#4487: 10 of
  *  10 italic failures read the previous export's overlay), and a late file carries the same name as this export's. Keyed
@@ -667,7 +672,7 @@ const OUT_DIR = join(ROOT, '..', '..', 'packages', 'engine', 'out');
  *  limit: an earlier export whose own anchors are still being clicked after the reset would read as this one's.
  *
  *  A set that comes back short says why, in its non-enumerable `why` (#4596): how many downloads the click started,
- *  counted in the page (each anchor with `download` the page clicks), how many of the expected arrived and whether the
+ *  counted in the page (each anchor with `download` the page clicks), how many of the expected files arrived and whether the
  *  15s ran out, any download refused as another click's (#4503), and each file that arrived but could not be read,
  *  with the browser's failure. Without it a short set read the same whether the click started nothing, the browser
  *  dropped a file, or a download failed: #4596's "no base file" on one Mac, every run, could not be told apart. The
@@ -688,13 +693,25 @@ const downloadSet = async (page, id, expect) => {
   await hooks.click(page.locator('[data-p3="export-page"] [data-p3="dialog-confirm"]'));
   let started = null;
   const got = new Map();
+  const unread = [];
+  const unpacked = new Map();   // each of this click's downloads, unpacked once: { name → text }
   const deadline = Date.now() + 15000;
   let inTime = false;
   for (;;) {
     started = await page.evaluate(() => [...(window.__p3Started ?? [])]).catch(() => null) ?? started;
     const ours = new Set((started ?? []).map((s) => s.url));
     got.clear();
-    for (const dl of seen) if (ours.has(dl.url())) got.set(dl.suggestedFilename(), dl);
+    for (const dl of [...seen]) {
+      if (!ours.has(dl.url())) continue;
+      if (!unpacked.has(dl)) {
+        let files = new Map();
+        try { files = filesIn(await dl.path(), dl.suggestedFilename()); } catch (e) {
+          unread.push(`${dl.suggestedFilename()}: ${(await dl.failure().catch(() => null)) ?? firstLineAndWhy(e)}`);
+        }
+        unpacked.set(dl, files);
+      }
+      for (const [name, text] of unpacked.get(dl)) got.set(name, text);
+    }
     if (got.size >= count) { inTime = true; break; }
     if (Date.now() >= deadline) break;
     await new Promise((r) => setTimeout(r, 100));
@@ -703,15 +720,12 @@ const downloadSet = async (page, id, expect) => {
   const ours = new Set((started ?? []).map((s) => s.url));
   const refused = seen.filter((dl) => !ours.has(dl.url())).map((dl) => dl.suggestedFilename());
   const out = {};
-  const unread = [];
-  for (const [name, dl] of got) {
-    try { out[name] = JSON.parse(await readFile(await dl.path(), 'utf8')); } catch (e) {
-      unread.push(`${name}: ${(await dl.failure().catch(() => null)) ?? firstLineAndWhy(e)}`);
-    }
+  for (const [name, text] of got) {
+    try { out[name] = JSON.parse(text); } catch (e) { unread.push(`${name}: ${firstLineAndWhy(e)}`); }
   }
   Object.defineProperty(out, 'why', {
     enumerable: false,
-    value: `the click started ${started ? `${started.length} download${started.length === 1 ? '' : 's'}` : 'an unknown number of downloads (the page did not answer)'}; ${got.size} of ${count} arrived${inTime ? '' : ' before 15s ran out'}${got.size ? ` (${[...got.keys()].join(', ')})` : ''}${refused.length ? `; refused ${refused.length} download${refused.length === 1 ? '' : 's'} this click did not start (${refused.join(', ')}), #4503` : ''}${unread.length ? `; arrived but unreadable: ${unread.join(' | ')}` : ''}`,
+    value: `the click started ${started ? `${started.length} download${started.length === 1 ? '' : 's'}` : 'an unknown number of downloads (the page did not answer)'}; ${got.size} of ${count} files arrived${inTime ? '' : ' before 15s ran out'}${got.size ? ` (${[...got.keys()].join(', ')})` : ''}${refused.length ? `; refused ${refused.length} download${refused.length === 1 ? '' : 's'} this click did not start (${refused.join(', ')}), #4503` : ''}${unread.length ? `; arrived but unreadable: ${unread.join(' | ')}` : ''}`,
   });
   return out;
 };
@@ -757,7 +771,7 @@ const loadEmission = async (brand) => {
   const figmaModes = probeLeaf?.$extensions?.prism3?.figma?.modes ?? [];
   const modes = [...figmaModes, ...Object.keys(probeLeaf?.$extensions?.prism3?.modes ?? {}).filter((m) => !figmaModes.includes(m))];
   const base = modes[0];
-  const role = (key, mode) => {
+  const role = (key, mode, wash = false) => {
     const leaf = at(`color.${key}`);
     if (!leaf || !modes.includes(mode)) return null;
     const m = inMode(leaf, mode, base);
@@ -767,18 +781,24 @@ const loadEmission = async (brand) => {
       if (!target) return null;
       v = inMode(target, mode, base).$value;
     }
+    // `wash`: the 8-digit hex of a see-through role (a quiet status background in dark, #5792), asked for by name, so every
+    // other reader still skips a color that has no opaque hex.
+    if (wash) return typeof v === 'string' && /^#[0-9a-f]{8}$/i.test(v) ? { hex: v.toLowerCase(), against: m.against, min: m.min } : null;
     return typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? { hex: v.toLowerCase(), against: m.against, min: m.min } : null;
   };
   /** #5585: the palette step a role's alias lands on (`neutral.900`, `black-alpha.40`), and that step's hex and opacity, an
    *  alpha step included (which `role` gives no hex for). Null for a role the tree does not hold. */
   const primitive = (key, mode) => {
-    let n = at(`color.${key}`), path = null;
+    let n = at(`color.${key}`), path = null, wash = null;
     for (let hops = 0; n && hops < 8; hops++) {
-      const v = inMode(n, mode, base).$value;
+      // A see-through role names its fill and its opacity step instead of one alias (#5792): follow the fill, print the step.
+      const m = inMode(n, mode, base);
+      if (m.tint) wash = `${/\.opacity\.(\d+)\}$/.exec(m.tint.opacity)?.[1]}%`;
+      const v = m.tint?.color ?? m.$value;
       if (typeof v !== 'string') return null;
       if (!v.startsWith('{')) {
         const x = /^(#[0-9a-f]{6})([0-9a-f]{2})?$/i.exec(v);
-        return x && path ? { step: path.replace(/^core\.palette\./, ''), hex: x[1].toLowerCase(), op: x[2] ? `${Math.round(parseInt(x[2], 16) / 2.55)}%` : null } : null;
+        return x && path ? { step: path.replace(/^core\.palette\./, ''), hex: x[1].toLowerCase(), op: wash ?? (x[2] ? `${Math.round(parseInt(x[2], 16) / 2.55)}%` : null) } : null;
       }
       path = v.slice(1, -1).replace(`${rootKey}.`, '');
       n = at(path);
@@ -1277,8 +1297,8 @@ const gapSeen = new Map(KNOWN_CONTRAST_GAPS.map((k) => [k, { drawn: 0, under: 0 
  * is all `fontAvailable` reads: Inter's width widened, any other family's the bare base's.
  */
 const FONT_STATUS = { place: 'type', labels: [
-  { cls: 'span.tf-stat.ok', text: '✓ Installed', role: 'text.success' },
-  { cls: 'span.tf-stat.no', text: '⚠ Not installed', role: 'text.warning' },
+  { cls: 'span.tf-stat.ok', icon: 'check', text: 'Installed', role: 'text.success' },
+  { cls: 'span.tf-stat.no', icon: 'warn', text: 'Not installed', role: 'text.warning' },
 ] };
 const INTER_INSTALLED = () => {
   const measure = CanvasRenderingContext2D.prototype.measureText;
@@ -1409,13 +1429,13 @@ for (const brand of BRANDS) {
       if (place === FONT_STATUS.place) {
         // Specimen-marked since #2103 (painted inline in a brand role), so read from every row, not the chrome rows.
         const drawn = await page.evaluate(() => [...document.querySelectorAll('[data-p3="preview-body"] span.tf-stat')]
-          .map((n) => ({ text: n.textContent, role: n.dataset.sgRole ?? null, color: getComputedStyle(n).color, family: n.closest('tr')?.children[1]?.textContent.trim() ?? null })));
+          .map((n) => ({ text: n.textContent.trim(), icon: n.querySelector('svg')?.dataset.glyph ?? null, role: n.dataset.sgRole ?? null, color: getComputedStyle(n).color, family: n.closest('tr')?.children[1]?.textContent.trim() ?? null })));
         // #2867: which face gets which label. The expected label is the stub's own forcing (`INTER_INSTALLED`: Inter there,
         // every other family absent), never `fontAvailable`'s answer; the family is the row's own Family cell.
         // MUTATION: `fontAvailable`'s comparison inverted (`ui/fonts.ts`) → this arm, by name.
-        const mislabeled = drawn.filter((d) => !d.family || d.text !== (d.family === 'Inter' ? '✓ Installed' : '⚠ Not installed'));
-        ok(drawn.some((d) => d.family === 'Inter') && mislabeled.length === 0, `${where}: #2867 Inter's rows read "✓ Installed" and every other face's "⚠ Not installed", in all ${drawn.length} place(s)${
-          mislabeled.length ? ` — ${mislabeled.slice(0, 4).map((d) => `${d.family} reads "${d.text}"`).join(', ')}` : ''}`);
+        const mislabeled = drawn.filter((d) => !d.family || `${d.icon} ${d.text}` !== (d.family === 'Inter' ? 'check Installed' : 'warn Not installed'));
+        ok(drawn.some((d) => d.family === 'Inter') && mislabeled.length === 0, `${where}: #2867 Inter's rows read "Installed" after the drawn check and every other face's "Not installed" after the drawn warning (#5827), in all ${drawn.length} place(s)${
+          mislabeled.length ? ` — ${mislabeled.slice(0, 4).map((d) => `${d.family} reads "${d.icon} ${d.text}"`).join(', ')}` : ''}`);
         for (const lab of FONT_STATUS.labels) {
           const st = rows.filter((r) => r.cls === lab.cls && r.text === lab.text);
           fontStatusSeen.set(`${brand} / ${mode} / ${lab.text}`, { drawn: st.length, worst: st.length ? Math.min(...st.map((r) => r.ratio)) : null });
@@ -2011,7 +2031,7 @@ const readSections = (page, hostSel) => page.evaluate((sel) => {
   // A badge inside the Text color grid reports its COLUMN, by its cell's position (0: the page's mode, 1: the
   // opposite mode, 2: the token column), never by anything the section writes about it (S4d, Q46).
   const colOf = (b) => { const cell = b.closest('.sg-tc'); const grid = cell?.parentElement?.classList.contains('sg-tcg') ? cell.parentElement : null; return grid ? [...grid.children].indexOf(cell) % 3 : null; };
-  const badges = [...(host?.querySelectorAll('[data-p3="ratio-badge"]') ?? [])].map((b) => ({ role: b.dataset.role, text: b.querySelector('.sg-ratio-n')?.textContent ?? '', below: b.dataset.below === 'true', mark: b.querySelector('.sg-ratio-mk')?.textContent ?? '', col: colOf(b), section: b.closest('.psec')?.querySelector('.psec-t')?.textContent ?? null, pair: b.dataset.pair ?? null }));
+  const badges = [...(host?.querySelectorAll('[data-p3="ratio-badge"]') ?? [])].map((b) => ({ role: b.dataset.role, text: b.querySelector('.sg-ratio-n')?.textContent ?? '', below: b.dataset.below === 'true', mark: b.querySelector('.sg-ratio-mk svg')?.dataset.glyph ?? '', col: colOf(b), section: b.closest('.psec')?.querySelector('.psec-t')?.textContent ?? null, pair: b.dataset.pair ?? null }));
   // The Text color section's graded inks, by row: the token in the third column, and the column of each badge in that row.
   const tcRows = [...(host?.querySelectorAll('.sg-tcg') ?? [])].flatMap((g) => {
     const cells = [...g.children].slice(3);
@@ -2180,7 +2200,7 @@ const checkSwatches = (where, got, emission, mode, modes) => {
   ok(oppCells > 0, `${where}: the swatch check read the Text color section's second column (${oppCells} cell(s) held to ${opp})`);
 };
 const floor2 = (r) => Math.floor(r * 100) / 100;
-let fillsStates = 0, fillsBadges = 0, fillsPaint = 0, sgStates = 0, floorDiffers = 0, fillsDrawnPairs = 0, neutralPairs = 0;
+let fillsStates = 0, fillsBadges = 0, fillsPaint = 0, sgStates = 0, floorDiffers = 0, fillsDrawnPairs = 0, neutralPairs = 0, washCards = 0;
 /** #5585 (owner, 2026-12-22): at each `[window width, tier]`, every graded line in a three-column card holds its primitive, hex and ratio on one
  *  line, the hex at 10px and the text around it at `tier`. The widths and tiers are the caller's, typed by hand; the page's size is put back. */
 const checkThreeColumnFit = async (page, where, widths) => {
@@ -2264,7 +2284,7 @@ for (const brand of BRANDS) {
         const card = cw.querySelector('.sg-card'), lab = card?.querySelector('.sg-lab');
         const b = cw.querySelector('[data-p3="ratio-badge"][data-pair]');
         return { fillRole: card?.dataset.sgRole ?? null, inkRole: lab?.dataset.sgRole ?? null, fill: card ? getComputedStyle(card).backgroundColor : null,
-          ink: lab ? getComputedStyle(lab).color : null, badge: b ? b.querySelector('.sg-ratio-n')?.textContent ?? '' : null, mark: b ? b.querySelector('.sg-ratio-mk')?.textContent ?? null : null, pair: b?.dataset.pair ?? null };
+          ink: lab ? getComputedStyle(lab).color : null, badge: b ? b.querySelector('.sg-ratio-n')?.textContent ?? '' : null, mark: b ? b.querySelector('.sg-ratio-mk svg')?.dataset.glyph ?? null : null, pair: b?.dataset.pair ?? null };
       }), SG_FILLS);
     const offDrawn = [];
     for (const [fillRole, inkRole] of ON_FILL_CARDS) {
@@ -2272,13 +2292,18 @@ for (const brand of BRANDS) {
       if (!d) { offDrawn.push(`${fillRole}: card not drawn`); continue; }
       if (d.inkRole !== inkRole) { offDrawn.push(`${fillRole}: its text is ${d.inkRole}, not ${inkRole}`); continue; }
       if (d.badge === null) { offDrawn.push(`${fillRole}: no badge of its drawn pairing`); continue; }
-      const fillHex = rgbHex(d.fill), inkHex = rgbHex(d.ink);
-      const wantFill = emission?.role(fillRole, mode)?.hex, wantInk = emission?.role(inkRole, mode)?.hex;
+      // A see-through card (#5792) is held to the emission's 8-digit color, then blended over the floor it is drawn on.
+      const wash = emission?.role(fillRole, mode, true)?.hex, top = parseRgb(d.fill);
+      const washDrawn = wash && top ? `${hexOf(top)}${Math.round(top.a * 255).toString(16).padStart(2, '0')}` : null;
+      if (wash && washDrawn !== wash) { offDrawn.push(`${fillRole}: renders ${washDrawn}, the emission says ${wash}`); continue; }
+      if (wash) washCards++;
+      const fillHex = wash ? hexOf(over(top, hexRgb(floor0))) : rgbHex(d.fill), inkHex = rgbHex(d.ink);
+      const wantFill = wash ? fillHex : emission?.role(fillRole, mode)?.hex, wantInk = emission?.role(inkRole, mode)?.hex;
       if (fillHex !== wantFill || inkHex !== wantInk) { offDrawn.push(`${inkRole} on ${fillRole}: renders ${inkHex} on ${fillHex}, the emission says ${wantInk} on ${wantFill}`); continue; }
       const want = wcag(hexRgb(inkHex), hexRgb(fillHex));
       if (!(Math.abs(parseFloat(d.badge) - floor2(want)) <= 0.011)) offDrawn.push(`${inkRole} on ${fillRole} prints ${d.badge}, the drawn ${inkHex} on ${fillHex} measures ${want.toFixed(3)}:1`);
       // #2121: and its mark is the verdict of that measured ratio against the text's minimum, typed here (ON_FILL_MIN).
-      const wantMark = want + 1e-9 < ON_FILL_MIN(mode, inkRole) ? '✗' : '✓';
+      const wantMark = want + 1e-9 < ON_FILL_MIN(mode, inkRole) ? 'x' : 'check';
       if (d.mark !== wantMark) offDrawn.push(`${inkRole} on ${fillRole} marks ${JSON.stringify(d.mark)}, the drawn ${want.toFixed(3)}:1 against the ${ON_FILL_MIN(mode, inkRole)}:1 minimum is ${wantMark}`);
       fillsDrawnPairs++;
     }
@@ -2472,6 +2497,7 @@ for (const brand of BRANDS) {
 }
 });
 ok(fillsStates >= BRANDS.length * 2, `the Surfaces & fills sweep visited ${fillsStates} brand × mode states (floor ${BRANDS.length * 2})`);
+ok(washCards >= BRANDS.length * 5, `#5792: the drawn-pairing arm measured ${washCards} see-through status cards in dark, blended over the floor (floor ${BRANDS.length * 5})`);
 ok(fillsDrawnPairs >= BRANDS.length * 2 * 8, `the drawn-pairing badge arm measured ${fillsDrawnPairs} Subtle and Inverse cards (#1971 Q13(a); floor ${BRANDS.length * 2 * 8})`);
 ok(neutralPairs >= BRANDS.length * 2 * 3, `the Neutral on-fill badge arm measured ${neutralPairs} Neutral cards (floor ${BRANDS.length * 2 * 3})`);
 // #1971: the floor check can tell the floor from the page only where they differ; the corpus must give it such a cell.
@@ -4000,8 +4026,8 @@ s5aArm: for (const brand of BRANDS) {
   const pending = page.waitForEvent('download');
   await hooks.click(page.locator('[data-p3="export-page"] [data-p3="dialog-confirm"]'));
   const dl = await pending;
-  ok(dl.suggestedFilename().endsWith('.tokens.json'), `${brand}: the export downloads ${dl.suggestedFilename()}`);
-  const body = await readFile(await dl.path(), 'utf8');
+  ok(dl.suggestedFilename().endsWith('.tokens.zip'), `${brand}: the export downloads ${dl.suggestedFilename()}`);
+  const body = [...filesIn(await dl.path(), dl.suggestedFilename())].find(([n]) => n.endsWith('.base.tokens.json'))?.[1] ?? '';
   let parsed = null;
   try { parsed = JSON.parse(body); } catch { /* reported by the assertion below */ }
   ok(parsed !== null && typeof parsed === 'object', `${brand}: the exported token file is valid JSON (${body.length} bytes)`);
@@ -5361,7 +5387,10 @@ await hooks.arm('smoke arm 24 of 42', async () => {
   const dl = await pending;
   let raw = '';
   let roots = [];
-  try { raw = await readFile(await dl.path(), 'utf8'); roots = Object.keys(JSON.parse(raw)); } catch { /* reported below */ }
+  try {
+    const files = [...filesIn(await dl.path(), dl.suggestedFilename()).values()];   // every file of the set, not the first to arrive (#4303)
+    raw = files.join('\n'); roots = [...new Set(files.flatMap((f) => Object.keys(JSON.parse(f))))];
+  } catch { /* reported below */ }
   const staleRefs = (raw.match(/\{prism\./g) || []).length;   // alias syntax is `"{prism.core.palette…}"` — the brace anchors it to a ref, never prose
   const freshRefs = (raw.match(/\{ttds\./g) || []).length;
   ok(roots.includes(NS), `#1196: the exported DTCG tree is rooted at the custom namespace (roots: ${roots.join(', ') || 'none'})`);
@@ -5790,7 +5819,7 @@ await hooks.arm('smoke arm 31 of 42', async () => {
   ok(!!brief && brief.suggestedFilename().endsWith('.design.md'), `#3982 Download design.md writes the brief (${brief?.suggestedFilename() ?? 'no download'})`);
   ok(await page.locator(confirm).count() === 1, '#3982 Download design.md leaves the confirm open');
   const [tokens] = await Promise.all([page.waitForEvent('download', { timeout: 5000 }).catch(() => null), hooks.click(page.locator('[data-p3="overwrite-save-tokens"]'))]);
-  ok(!!tokens && tokens.suggestedFilename().endsWith('.json'), `#3982 Download tokens writes the token set (${tokens?.suggestedFilename() ?? 'no download'})`);
+  ok(!!tokens && tokens.suggestedFilename().endsWith('.tokens.zip'), `#3982 Download tokens writes the token set (${tokens?.suggestedFilename() ?? 'no download'})`);
   ok(await page.locator(confirm).count() === 1, '#3982 Download tokens leaves the confirm open');
   ok(await leaveAsks() === true, '#3982 with the confirm still open after the downloads, leaving still asks (nothing loaded)');
   await hooks.click(page.locator('[data-p3="brand-menu"] [data-p3="overwrite-replace"]'));
@@ -6733,9 +6762,9 @@ console.log(`\nItalic chips, through the exported DTCG (S6.3)\n${'='.repeat(78)}
 // headless Chromium drops a page's downloads past ten in quick succession: three exports on one page under a second
 // apart delivered 10 files and 2 bases, the third export dropped whole, which is the merge queue's "no export" on
 // "Upright". So each chip gets its own page, where it replays the chips before it in the same order (each write is the
-// same transition as before: both, both → only, both → only → upright) and exports once. And the read waits for the
-// base by name, not the first download: within one export the base sometimes lands after the overlays (22 of 174
-// exports in a local loop), and an overlay read as the export has no `type.<text type>` leaves (CI's `()`).
+// same transition as before: both, both → only, both → only → upright) and exports once. And the read takes the
+// base by name, not the first file: an overlay read as the export has no `type.<text type>` leaves (CI's `()`). The
+// set is one ZIP since #4303, so the base is found inside it.
 await hooks.arm('smoke arm 39 of 42', async () => {
 {
   const brand = BRANDS[0];
@@ -6744,11 +6773,11 @@ await hooks.arm('smoke arm 39 of 42', async () => {
   const exported = async (page) => {
     await hooks.click(page.locator('[data-p3="rail-export"]'));
     await hooks.need(page, '[data-p3="export-page"]');
-    const pending = page.waitForEvent('download', { predicate: (d) => d.suggestedFilename().endsWith('.base.tokens.json'), timeout: 15000 });
+    const pending = page.waitForEvent('download', { predicate: (d) => d.suggestedFilename().endsWith('.tokens.zip'), timeout: 15000 });
     await hooks.click(page.locator('[data-p3="export-page"] [data-p3="dialog-confirm"]'));
     try {
       const dl = await pending;
-      const tree = JSON.parse(await readFile(await dl.path(), 'utf8'));
+      const tree = JSON.parse([...filesIn(await dl.path(), dl.suggestedFilename())].find(([n]) => n.endsWith('.base.tokens.json'))[1]);
       const root = tree[Object.keys(tree).find((k) => !k.startsWith('$'))];
       const out = [];
       const walk = (n, path) => { for (const [k, v] of Object.entries(n ?? {})) { if (k.startsWith('$') || !v || typeof v !== 'object') continue; if (v.$type === 'typography') out.push({ key: `${path}.${k}`, italic: v.$value?.fontStyle === 'italic' }); else walk(v, `${path}.${k}`); } };

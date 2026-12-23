@@ -68,7 +68,7 @@ Offer the sign-in providers the product supports as a stack of buttons, each the
 - 1.4.11 Non-text Contrast (the provider picks each style for its ground: dark buttons on light grounds, light ones on dark grounds)
 - 2.4.7 Focus Visible (the focus ring outside the provider's fill)
 - 2.5.3 Label in Name (the visible wording is the accessible name)
-- 2.5.8 Target Size (Minimum) (every size is at least 36px high and 140px wide, above the 24px floor)
+- 2.5.8 Target Size (Minimum) (24×24 — small is 36px tall, 28px at compact density, and every size is at least 140px wide)
 - 4.1.2 Name, Role, Value (a native button)
 
 ### Motion
@@ -132,63 +132,63 @@ Keyed by `size`, `provider`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.100` / `space.200` / `space.100` / `space.150` | `space.100` | — | — | 140px (literal) | min height `size.md.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/mark` | — | — | `icon.size.sm` | — | — | — |
+| `container/mark` | — | — | `icon.size.xs` | — | — | — |
 
 **size=small, provider=apple**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.075` / `space.200` / `space.075` / `space.150` | `space.100` | — | — | 140px (literal) | min height `size.sm.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/mark` | — | — | `icon.size.xs` | — | — | — |
+| `container/mark` | — | — | `icon.size.2xs` | — | — | — |
 
 **size=large, provider=apple**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.100` / `space.300` / `space.100` / `space.200` | `space.150` | — | — | 140px (literal) | min height `size.lg.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/mark` | — | — | `icon.size.md` | — | — | — |
+| `container/mark` | — | — | `icon.size.sm` | — | — | — |
 
 **size=medium, provider=google**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.100` / `space.150` / `space.100` / `space.150` | `space.100` | — | — | 140px (literal) | min height `size.md.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/mark` | — | — | `icon.size.sm` | — | — | — |
+| `container/mark` | — | — | `icon.size.xs` | — | — | — |
 
 **size=small, provider=google**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.050` / `space.150` / `space.050` / `space.150` | `space.100` | — | — | 140px (literal) | min height `size.sm.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/mark` | — | — | `icon.size.xs` | — | — | — |
+| `container/mark` | — | — | `icon.size.2xs` | — | — | — |
 
 **size=large, provider=google**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.100` / `space.150` / `space.100` / `space.150` | `space.100` | — | — | 140px (literal) | min height `size.lg.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/mark` | — | — | `icon.size.md` | — | — | — |
+| `container/mark` | — | — | `icon.size.sm` | — | — | — |
 
 **size=medium, provider=facebook**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.100` / `space.200` / `space.100` / `space.150` | `space.100` | — | — | 140px (literal) | min height `size.md.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/mark` | — | — | `icon.size.sm` | — | — | — |
+| `container/mark` | — | — | `icon.size.xs` | — | — | — |
 
 **size=small, provider=facebook**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.075` / `space.200` / `space.075` / `space.150` | `space.100` | — | — | 140px (literal) | min height `size.sm.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/mark` | — | — | `icon.size.xs` | — | — | — |
+| `container/mark` | — | — | `icon.size.2xs` | — | — | — |
 
 **size=large, provider=facebook**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.100` / `space.300` / `space.100` / `space.200` | `space.150` | — | — | 140px (literal) | min height `size.lg.height`; radius `radius.md`; stroke `border-width.hairline` |
-| `container/mark` | — | — | `icon.size.md` | — | — | — |
+| `container/mark` | — | — | `icon.size.sm` | — | — | — |
 
 ### Type
 

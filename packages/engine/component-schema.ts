@@ -1036,7 +1036,7 @@ export type PartFields = {
   /** For `box` parts: the binding key giving the frame's MINIMUM height — Figma's auto-layout `minHeight`,
    *  bound to a variable. The token-bound twin of `minWidth`'s literal, and a token rather than a
    *  literal because the floor it states IS a token's value: `field-message`'s row reserves its status
-   *  glyph's height (`icon.size.xs`) in every status, so the default status — which draws no glyph — is as
+   *  glyph's height (`icon.size.2xs`) in every status, so the default status — which draws no glyph — is as
    *  tall as the three that do. A hugging row under a floor measures max(floor, tallest child), which is
    *  exactly "max(icon size, caption line height)" without the def having to compute a max: the caption's
    *  line box still wins wherever it is the taller of the two, and the floor wins only where it is not.
@@ -1680,11 +1680,15 @@ export type PartFields = {
    *
    *  PROJECTED as `absoluteCenter`, the lift and the centering the overlay already uses, node-type independent in both
    *  executors, with its `CENTER`/`CENTER` constraints. The glyph keeps its bound `size`, so it is the parent's size
-   *  only when the two bind the same key, which the schema requires.
+   *  only when the two bind the same key, which the schema requires of a glyph drawn over another.
+   *
+   *  ALONE IN ITS CELL (#4017): with no in-flow child beside it, the glyph is centered in a fixed cell and may bind its
+   *  own size, larger or smaller than the cell's. Select's caret is the case: the cell is a field icon wide, so the
+   *  caret's center is a field icon's center at every size, and the bigger caret reaches past the cell evenly.
    *
    *  Refused off a non-root `vector`, when not `true`, beside `corner` or `scaleWithParent` (two placements for one
-   *  node), under a parent that is not an auto-layout `box` binding `size`, when the glyph binds a different size from
-   *  its parent, and under a parent with no in-flow child to draw over. */
+   *  node), under a parent that is not an auto-layout `box` binding `size`, when the glyph binds no size, and when it
+   *  binds a different size from its parent while an in-flow child sits under it. */
   stackCentered?: true;
   /** What the part does in right-to-left text (#3986, owner decision Q-RTL1 A): the component contract states it, code
    *  proves it, and Figma, which draws left to right only, shows it as a note. Filled from each def's right-to-left
@@ -5217,7 +5221,7 @@ const anatomyErrors = (def: ComponentDef): string[] => {
       if (claimed.has(c)) e.push(`anatomy part '${c}' is claimed as a child twice ('${claimed.get(c)}' and '${n}')`);
       else claimed.set(c, n);
     }
-  // IS THIS BOX'S WIDTH BOUNDED — something a `layoutGrow` inside it can fill (#1755)? A `minWidth` floor, a
+  // IS THIS BOX'S WIDTH BOUNDED — something a `layoutGrow` inside it can fill (#1755)? A `minWidth` or `minWidthKey` floor, a
   // fixed width, a root's `placementWidth`, or a width it FILLS from a bounded parent: `sizing.x: 'fill'`
   // (or `grow` along a row, `crossAxisFill` across a column) under a parent that is itself bounded. A SECOND
   // DERIVATION of the projector's `fillsAxis`, on purpose (docs/34): the validator is what refuses a def the
@@ -5226,7 +5230,7 @@ const anatomyErrors = (def: ComponentDef): string[] => {
   const boundsX = (name: string, depth = 0): boolean => {
     const q = parts[name];
     if (!q?.layout || depth > names.length) return false;
-    if (q.minWidth !== undefined || q.layout.sizing.x === 'fixed') return true;
+    if (q.minWidth !== undefined || q.minWidthKey !== undefined || q.layout.sizing.x === 'fixed') return true;
     if (name === a.root) return q.placementWidth !== undefined || q.builtSize !== undefined;
     const up = claimed.get(name);
     const uq = up ? parts[up] : undefined;
@@ -5748,7 +5752,7 @@ const anatomyErrors = (def: ComponentDef): string[] => {
       else if (p.kind !== 'box' && p.kind !== 'nest')
         e.push(`anatomy part '${n}' is kind '${p.kind}' but declares 'grow' — only a 'box' or a 'nest' takes an in-flow cell that grows along its parent's main axis ('wrap' is the text twin); a slot/vector is sized by its artboard, and overlay/absolute sit outside the flow`);
       else if (!boundedMain)
-        e.push(`anatomy part '${n}' declares 'grow' but its parent '${parent ?? '(none)'}' does not bound its main axis (a row needs a 'minWidth' floor, a fixed width, a width it fills from a bounded parent, or 'crossAxisFill' under a column; a column a fixed height, or 'crossAxisFill' under a row) — 'layoutGrow' fills REMAINING space and a hugging parent has none`);
+        e.push(`anatomy part '${n}' declares 'grow' but its parent '${parent ?? '(none)'}' does not bound its main axis (a row needs a 'minWidth' or 'minWidthKey' floor, a fixed width, a width it fills from a bounded parent, or 'crossAxisFill' under a column; a column a fixed height, or 'crossAxisFill' under a row; a 'minHeight' floor does not count, because the host froze a column whose child grew down it, #1758) — 'layoutGrow' fills REMAINING space and a hugging parent has none`);
     }
     // ---- A SLOT'S LITERAL TEXT (`characters`, #2417) ----
     if (p.characters !== undefined) {
@@ -6654,8 +6658,8 @@ const anatomyErrors = (def: ComponentDef): string[] => {
     // silently) or not aspect-locked (a non-uniform resize stretches the square glyph).
     // `stackCentered` (#2670): a glyph drawn over its parent's in-flow child. Each arm is a way to author it so it
     // validates and draws somewhere else: on a kind the projector does not read it on, on the root, beside another
-    // placement, under a parent Figma ignores `layoutPositioning` in, at a size other than the parent's (it would sit
-    // off the drawing under it), or with nothing in the flow to draw over.
+    // placement, under a parent Figma ignores `layoutPositioning` in, with no size of its own, or at a size
+    // other than the parent's while an in-flow child sits under it. Alone in its cell, it may be any size (#4017).
     // `mirror` (#3986): each value on the kinds it can describe. A row reverses only in a box; a text or a box has no
     // shape to flip; `per-glyph` is the Icon's own glyph (its name is a template) or a slot that holds an icon.
     if (p.mirror !== undefined) {
@@ -6682,10 +6686,10 @@ const anatomyErrors = (def: ComponentDef): string[] => {
         e.push(`anatomy part '${n}' declares 'stackCentered' beside '${p.corner !== undefined ? 'corner' : 'scaleWithParent'}' — two out-of-flow placements for one node, and the executor would keep whichever it wrote last`);
       else if (!pp || pp.kind !== 'box' || !pp.layout || pp.size === undefined)
         e.push(`anatomy part '${n}' declares 'stackCentered' under '${parent ?? '(none)'}', which is not an auto-layout 'box' binding 'size' — Figma ignores 'layoutPositioning' outside auto-layout, and a glyph is centered over a square`);
-      else if (p.size !== pp.size)
+      else if (p.size === undefined)
+        e.push(`anatomy part '${n}' declares 'stackCentered' and binds no size — a glyph lifted out of the flow has nothing else to size it`);
+      else if (p.size !== pp.size && (pp.children ?? []).some((c) => c !== n && parts[c]?.stackCentered === undefined))
         e.push(`anatomy part '${n}' declares 'stackCentered' and binds size '${p.size ?? '(none)'}' under '${parent}', which binds '${pp.size}' — the glyph must be its parent's square, or it sits off the drawing it covers`);
-      else if (!(pp.children ?? []).some((c) => c !== n && parts[c] && parts[c].stackCentered === undefined))
-        e.push(`anatomy part '${n}' declares 'stackCentered' under '${parent}', which has no in-flow child — there is nothing for the glyph to draw over`);
     }
     if (p.scaleWithParent !== undefined) {
       if (p.kind !== 'vector')

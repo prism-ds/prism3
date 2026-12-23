@@ -30,7 +30,7 @@ import type { Theme } from './theme';
 import { buildFigmaDims, buildFigmaLayout, buildFigmaMotion } from './emit-figma-dims';
 import { buildFigmaShadow, buildFigmaGradient, buildFigmaGridStyles } from './emit-figma-styles';
 import type { FigmaEffect, FigmaEffectStylesFile, FigmaPaintStylesFile, FigmaColumnGrid } from './emit-figma-styles';
-import { buildFigmaFont, buildFigmaFontFluid, buildFigmaTextStyles } from './emit-figma-font';
+import { buildFigmaFont, buildFigmaFontFluid, buildFigmaScript, buildFigmaTextStyles, SCRIPT_COLLECTION } from './emit-figma-font';
 import type { FigmaTextStyle, FigmaTextStylesFile } from './emit-figma-font';
 import { buildFigmaColor } from './emit-figma-color';
 import { applyBrandLayer, brandLayerOf } from './emit-figma-brand';
@@ -450,21 +450,21 @@ const varPlanFor = (name: string, files: FigmaCollectionFile[]): VarCollectionPl
 export const fontVarPlanFrom = (
   font: FigmaCollectionFile[],
   fluid: FigmaCollectionFile[],
-): VarCollectionPlan[] => [varPlanFor(font[0].$collection, font), varPlanFor(fluid[0].$collection, fluid)];
+  script: FigmaCollectionFile[] = [],
+): VarCollectionPlan[] => [varPlanFor(font[0].$collection, font), varPlanFor(fluid[0].$collection, fluid),
+  ...(script.length ? [varPlanFor(script[0].$collection, script)] : [])];
 
 /**
  * The font-variable plan — `core-font` (per-mode) + `type-sets` (mobile/desktop). PURE: calls the
- * node-free `buildFigmaFont`/`buildFigmaFontFluid` and reshapes; bundles into the plugin.
+ * node-free `buildFigmaFont`/`buildFigmaFontFluid` and reshapes; bundles into the plugin. A brand with `scripts` (#5510)
+ * adds the `script` collection, last, since its rows alias the other two.
  */
 export const buildFontVarPlan = (theme: Theme, layered?: FigmaLayered): VarCollectionPlan[] => {
   // A two-brand theme's family rows alias their `brand` twins (#4472, Q-BL2 A): the layered files.
   const font = layeredOf(theme, layered)?.font ?? buildFigmaFont(theme);        // per-mode `core` font FigmaCollectionFile[]
   const fluid = buildFigmaFontFluid(theme);  // type-sets mobile/desktop FigmaCollectionFile[]
   // Same reason as `buildFloatWritePlan` — the artifact names its own collection (#1097).
-  return [
-    varPlanFor(font[0].$collection, font),
-    varPlanFor(fluid[0].$collection, fluid),
-  ];
+  return fontVarPlanFrom(font, fluid, buildFigmaScript(theme));
 };
 
 /**
@@ -502,7 +502,7 @@ export type TextStyleRow = {
   fontFamilyVar: string;         // '<root>/core/font/family/<category>' — in the `core` collection
   fontFamilyPrimary: string;     // the primary face (loadFontAsync + fontName.family)
   fontSizeVar: string;
-  fontSizeCollection: string;    // the `core` collection, or `type-sets` for a fluid size
+  fontSizeCollection: string;    // the `core` collection, `type-sets` for a fluid size, or `script` (#5510)
   /** #3557 — never emitted: set only by the plugin's collision choice when Skip lets go of `fontSizeVar`. The size
    *  that variable's first mode resolves to, written as the style's literal size so it never falls to the host's
    *  default 12. */
@@ -511,6 +511,10 @@ export type TextStyleRow = {
   fontStyle: string;             // resolved cut style-name (loadFontAsync + fontName.style fallback)
   lineHeightPct: number;
   letterSpacingPct: number;
+  /** #5510 — a brand with `scripts` only: the `script` variables the style's line height and letter spacing bind, in
+   *  pixels. The two percentages above are then what the style holds if a binding can't be made. */
+  lineHeightVar?: string;
+  letterSpacingVar?: string;
   textCase: 'ORIGINAL' | 'UPPER' | 'LOWER';
   textDecoration: 'NONE' | 'UNDERLINE';
   /** #2942 — UNDERLINE rows only: a whole percent of the font size, or 'AUTO'. The executors write AUTO explicitly,
@@ -520,9 +524,9 @@ export type TextStyleRow = {
 };
 export type TextStylePlan = TextStyleRow[];
 
-/** Value of a bound `FigmaTextStyleProp` — the property is always `bound:false` with a literal here. */
+/** A line height or letter spacing's percentage: the baked value, or a bound field's fallback (#5510). */
 const bakedNum = (p: FigmaTextStyle['properties']['lineHeight']): number =>
-  p.bound === false && typeof p.value === 'object' ? p.value.value : 0;
+  p.bound ? p.fallback?.value ?? 0 : typeof p.value === 'object' ? p.value.value : 0;
 const boundVar = (p: FigmaTextStyle['properties']['fontSize']): { variable: string; collection: string } =>
   p.bound === true ? { variable: p.variable, collection: p.collection } : { variable: '', collection: CORE_COLLECTION };
 
@@ -532,7 +536,7 @@ const boundVar = (p: FigmaTextStyle['properties']['fontSize']): { variable: stri
  * matching `core-font` family variable (so `loadFontAsync` + `fontName` get the real face). PURE.
  */
 export const buildTextStylePlan = (theme: Theme): TextStylePlan =>
-  textStylePlanFrom(buildFigmaTextStyles(theme), buildFigmaFont(theme)[0]);
+  textStylePlanFrom(buildFigmaTextStyles(theme), buildFigmaFont(theme)[0], buildFigmaScript(theme)[0]);
 
 /** The file-reading twin of `buildTextStylePlan` — see `fontVarPlanFrom` for why the paste path reads
  *  emitted files. Takes the DEFAULT-mode `core-font` file for the same reason the theme path takes
@@ -540,13 +544,17 @@ export const buildTextStylePlan = (theme: Theme): TextStylePlan =>
 export const textStylePlanFromFiles = (
   textStyles: FigmaTextStylesFile,
   coreFontDefault: FigmaCollectionFile,
-): TextStylePlan => textStylePlanFrom(textStyles, coreFontDefault);
+  scriptDefault?: FigmaCollectionFile,
+): TextStylePlan => textStylePlanFrom(textStyles, coreFontDefault, scriptDefault);
 
 const textStylePlanFrom = (
   file: FigmaTextStylesFile,
   fontDefault: FigmaCollectionFile,
+  scriptDefault?: FigmaCollectionFile,
 ): TextStylePlan => {
   const styles = file.styles;
+  // #5510: with `scripts` a style binds a `script` variable, whose Latin value is the face or cut its `core` one holds.
+  const named = [...fontDefault.variables, ...(scriptDefault?.variables ?? [])];
   // Primary face per family var name, from the Default-mode core-font family rows (value = primary face).
   // Note: we deliberately use the DEFAULT-mode face for loadFontAsync + the fontName fallback. A brand
   // with a per-mode family override (`familiesByMode`) still binds `fontFamily` to the STRING var,
@@ -561,7 +569,7 @@ const textStylePlanFrom = (
   // and therefore brand-invariant; the head is the part that is not.
   const isFamilyVar = /(?:^|\/)font\/family\/[^/]+$/;
   const faceByVar = new Map(
-    fontDefault.variables.filter((v) => isFamilyVar.test(v.name)).map((v) => [v.name, String(v.value)] as const),
+    named.filter((v) => isFamilyVar.test(v.name)).map((v) => [v.name, String(v.value)] as const),
   );
   // #1485 — the RESOLVED CUT string per bound STRING cut variable, read from the Default-mode core-font
   // file (value = the Figma style name). Same seam as `faceByVar`: `fontStyle` now BINDS a variable, so
@@ -570,7 +578,7 @@ const textStylePlanFrom = (
   // the tail (brand-invariant DTCG path) for the same reason `isFamilyVar` is.
   const isStyleVar = /(?:^|\/)font\/style\/[^/]+\/[^/]+$/;
   const cutByVar = new Map(
-    fontDefault.variables.filter((v) => isStyleVar.test(v.name)).map((v) => [v.name, String(v.value)] as const),
+    named.filter((v) => isStyleVar.test(v.name)).map((v) => [v.name, String(v.value)] as const),
   );
   return styles.map((s) => {
     const p = s.properties;
@@ -583,11 +591,13 @@ const textStylePlanFrom = (
       fontFamilyVar: familyVar,
       fontFamilyPrimary: faceByVar.get(familyVar) ?? '',
       fontSizeVar: size.variable,
-      fontSizeCollection: size.collection === 'type-sets' ? 'type-sets' : CORE_COLLECTION,
+      fontSizeCollection: size.collection === 'type-sets' || size.collection === SCRIPT_COLLECTION ? size.collection : CORE_COLLECTION,
       fontStyleVar: styleVar,
       fontStyle: cutByVar.get(styleVar) ?? '',
       lineHeightPct: bakedNum(p.lineHeight),
       letterSpacingPct: bakedNum(p.letterSpacing),
+      ...(p.lineHeight.bound ? { lineHeightVar: p.lineHeight.variable } : {}),
+      ...(p.letterSpacing.bound ? { letterSpacingVar: p.letterSpacing.variable } : {}),
       textCase: p.textCase.value,
       textDecoration: p.textDecoration.value,
       ...(p.textDecoration.value === 'UNDERLINE'

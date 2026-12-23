@@ -23,7 +23,7 @@
  *
  * The copy below is the owner's, as drafted on #3394 (Q3394.5 A), except where a comment marks it DRAFT.
  */
-import { brandTheme, type BrandInput, resolveAllModes, withIconTwins, GROUND_INPUT, type ModeResult, type PrimitiveRef, contrast, floorRatio, formatRatio, hexToRgb } from '@prism3/engine';
+import { brandTheme, type BrandInput, resolveAllModes, withIconTwins, GROUND_INPUT, type ModeResult, type PrimitiveRef, contrastOnSurface, floorRatio, formatRatio, hexToRgb } from '@prism3/engine';
 import { canon } from './persist-figma';
 
 /** The most changes one call takes. A migration like #3336 is 13. */
@@ -158,7 +158,7 @@ const pairsOf = (all: readonly ModeResult[]): Map<string, OverridePair> => {
     for (const [role, r] of Object.entries(m.roles)) {
       if (r.min > 0 && r.against !== 'self') out.set(`${m.mode}|${role}|${r.against}`, { mode: m.mode, role, against: r.against, ratio: r.ratio, min: r.min });
       const a = r.alsoAgainst, partner = a ? m.roles[a.against] : undefined;
-      if (a && partner) out.set(`${m.mode}|${role}|${a.against}`, { mode: m.mode, role, against: a.against, ratio: contrast(hexToRgb(r.hex), hexToRgb(partner.hex)), min: a.min });
+      if (a && partner) out.set(`${m.mode}|${role}|${a.against}`, { mode: m.mode, role, against: a.against, ratio: contrastOnSurface(hexToRgb(r.hex), m.roles, a.against), min: a.min });   // a see-through partner as it shows (#5792)
     }
     for (const t of m.tierChecks ?? []) out.set(`${m.mode}|${t.role}|${t.against}`, { mode: m.mode, role: t.role, against: t.against, ratio: t.ratio, min: t.min });
   }
@@ -192,8 +192,9 @@ export const planOverride = (stored: BrandInput, changes: readonly OverrideChang
   const ns = theme0.namespace;
   const all0 = resolveAllModes(theme0);
   const modes0 = new Set(all0.map((m) => m.mode as string));
-  // An added brand's high contrast is in the theme's custom modes and generated (#4472), so it is refused like the file's.
-  const authored = (theme0.customModes ?? []).filter((c) => c.base === 'light' || c.base === 'dark');
+  // A mode the engine generates for an added brand is in the theme's custom modes (#4472), and is refused like the file's
+  // high contrast.
+  const authored = (theme0.customModes ?? []).filter((c) => !c.generated);
   const customizable = new Set(['light', 'dark', ...authored.map((c) => c.name)].filter((m) => modes0.has(m)));
   /** The modes to edit instead of a generated one: its own brand's. */
   const editInstead = (mode: string): string[] | undefined => {

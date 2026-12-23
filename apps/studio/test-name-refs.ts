@@ -137,6 +137,7 @@ const FIELDS: Record<string, Seed | Seed[] | string> = {
   icons: 'icon names and their art (#3076), never a palette or a mode',
   buttonBorderWeight: 'an enum',
   componentSizes: 'component ids and size names, never a palette, column or mode (#5556)',
+  rtlComponents: 'component ids, never a palette, column or mode (#5510)',
 };
 /** `surfaces.<mode>`'s keys, by hand: the inverse band and tiers may be `{ palette, step }`; the page tiers are neutral steps. */
 const SURFACE_NAMING = ['inverseBase', 'inverseSecondary', 'inverseTertiary'];

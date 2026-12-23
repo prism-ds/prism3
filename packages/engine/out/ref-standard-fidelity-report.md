@@ -8,7 +8,7 @@
 ## Headline
 
 - **Anchor reproduction** — provided `primary` `#C8102E` vs generated `primary.500` `#c8102e`: **ΔE00 0.00** (≈0 confirms exact-anchor preservation).
-- **Aliases**: 1618/1618 resolve · **mode contrast contracts**: 996/996 hold.
+- **Aliases**: 1614/1614 resolve · **mode contrast contracts**: 996/996 hold.
 - **`primary` on white**: the engine measures **5.88:1** (clears small-text AA). The engine measures every contract, so if the brief's prose states a different figure, the *measured* value governs — a stale contrast claim in the source can't propagate.
 - Palettes generated: primary, neutral, secondary, tertiary, success, warning, info, danger · danger draws from `danger`.
 - x-prism3 levers: root=rsds.
@@ -161,7 +161,7 @@ Observed elevation is single-layer CSS `box-shadow` strings; the engine generate
 | `md` | `0 4px 8px 0 rgba(0,0,0,0.2)` | `xl` (8 / 32) |
 | `lg` | `0 0 18px 0 rgba(0,0,0,0.2)` | `2xl` (12 / 52) |
 
-- **Format divergence:** observed = one-layer CSS; engine = two-layer composite → Figma Effect Style, reduced in dark (lift-primary). A translation the exporter owns, not a like-for-like port.
+- **Format divergence:** observed = one-layer CSS; engine = two-layer composite → Figma Effect Style, black and stronger in dark. A translation the exporter owns, not a like-for-like port.
 
 ## 6. Classification & engine decisions
 
@@ -197,7 +197,7 @@ Observed elevation is single-layer CSS `box-shadow` strings; the engine generate
 - danger: the brand's hue 21.95.
 - dimensions: 4px grid, 8px spacing rhythm, 'comfortable' density (sets component sizes), radius scale 1 (base radius 4px).
 - motion: 'standard' tempo sets the durations; each reduced-motion twin is a short fade of at most 100ms.
-- shadow: 6 steps (xs–2xl) of two layers each, plus a one-layer inset, softness 1; tinted to hue 249 at 0.15. Full shadows in light, reduced in dark, where surface lightness carries elevation.
+- shadow: 6 steps (xs–2xl) of two layers each, plus a one-layer inset, softness 1; tinted to hue 249 at 0.15. In dark they are black at 2.5 times light's strength, unless a dark mode sets its own tint.
 - gradient: none — the brand declares no gradients, and none are added by default.
 - layout: 5 breakpoints (sm 0, md 768, lg 1024, xl 1440, 2xl 1920); 12-column grid (4/8/12/12/12 by breakpoint); gutters 16/16/24/24/32px and margins 16/24/24/32/48px, from the spacing scale; containers max 1440px, narrow 720px.
 - typography: 22-step size ladder (10–160px), a fixed set rather than a ratio; weights subtle/default/emphasis/strong/max → 300/400/600/700/900; families display wendysFresh, title wendysFresh, body Roboto, label wendysFresh, caption Roboto, eyebrow wendysFresh; 'default' type scale. 51 text styles: title and display sizes follow the type scale, display tops out at '3xl' (160px), title.2xs is left out. 11 styles shrink on mobile — body stays fixed, titles drop about one step, display settles near 40–48px — through clamp() from 375 to 1280px and in desktop and mobile modes.

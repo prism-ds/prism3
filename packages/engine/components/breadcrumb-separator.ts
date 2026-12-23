@@ -6,7 +6,7 @@
  * Owner decision Q382 A (2026-10-16, after QA on the first build): a separate part, `_breadcrumb-separator`, with two
  * looks, `type: chevron | slash`. Breadcrumbs gets one `separator` setting that applies to every step, chevron by
  * default. It replaces the fixed `chevron-right` glyph each item drew
- * (call 6 A), keeping that glyph's size (16px, `icon.size.xs`, at both item sizes).
+ * (call 6 A), keeping that glyph's size (16px, `icon.size.2xs`, at both item sizes).
  *
  * THE COLOR is the primary icon color, `color.icon.primary` (#5519, owner decision A, 2026-12-22, superseding Q382 A's
  * secondary): the same near-black or near-white as the current page's text, in every mode.
@@ -55,7 +55,7 @@ export const breadcrumbSeparator: ComponentDef = {
     // The primary icon role (#5519, owner decision A), a glyph role (#1471), never the text role of the same color (#3346).
     'icon': 'color.icon.primary',
     // 16px at both breadcrumb sizes (call 6 A).
-    'glyph-size': 'icon.size.xs',
+    'glyph-size': 'icon.size.2xs',
   },
 
   anatomy: {

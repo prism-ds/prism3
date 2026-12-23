@@ -67,7 +67,7 @@ ok(typeof (globalThis as { document?: unknown }).document === 'undefined', 'prem
 
 const init = initialHostSession();
 ok(same(plain(init), {
-  seedOutcome: null, inputRecovered: false, restoreError: null, applyState: null, collisions: null, collisionsChosen: null, componentState: null, componentUpdate: null, componentLatest: null, specsState: null, manifestExport: null, specPage: null, overrideState: null, layerEditsState: null,
+  seedOutcome: null, inputRecovered: false, restoreError: null, applyState: null, collisions: null, collisionsChosen: null, componentState: null, componentUpdate: null, componentLatest: null, specsState: null, manifestExport: null, specPage: null, specLeads: [], specsClean: { busy: false, count: null, verdict: null }, overrideState: null, layerEditsState: null,
   fileSetupState: null, styleGuideState: null, componentProgress: null, styleGuideProgress: null, styleGuideCatalog: null, styleGuideRun: null, styleGuideRetired: [], styleGuideCleanup: null, componentDef: null, setBuilds: [], componentSet: null, setInFile: [], pruneBusy: false, prunePreview: null,
   pruneVerdict: null, openDetail: null, hostFonts: [], hostFontStyles: [], hostFontStyleNames: [], agentRun: null, agentWrite: null, refused: null, docSettings: null, fileSets: null, liveDue: null, panelsClean: { busy: false, count: null, verdict: null }, addQueue: null, updatesOffError: null,
   handEdits: [], handPass: 'idle', updateCheck: null, updateProgress: null,
@@ -271,7 +271,7 @@ ok(refuses, 'premise: the engine refuses an empty object as a BrandInput');
   // #2879: the two new answers act on the brand session only, like the empty one.
   const reading = step(init, { kind: 'restore-input-reading' });
   ok(reading.next === init && reading.effect === 'readFile' && reading.topics.length === 0, 'restore-input-reading: no host state; asks for "Reading this file"');
-  const lib = step(init, { kind: 'restore-input-library', library: { name: 'Product Library', versions: ['0.237.0'], instances: 3, bindings: 0 } });
+  const lib = step(init, { kind: 'restore-input-library', library: { name: 'Product Library', versions: ['0.237.0'], instances: 3, bindings: 0, styles: 0 } });
   ok(lib.next === init && lib.effect === 'libraryHome' && lib.topics.length === 0, 'restore-input-library: no host state; asks for the library home');
   const err = step(init, { kind: 'restore-input-error', message: 'unknown schema 9' });
   ok(err.next.restoreError === 'unknown schema 9' && same(err.topics, ['host']), 'restore-input-error: records the message and invalidates host (the bar)');
@@ -399,7 +399,7 @@ ok(refuses, 'premise: the engine refuses an empty object as a BrandInput');
   ok(ag.next.agentRun?.op === 'layeredits', `layer-edits/run: an agent's set-properties runs the Layer edits operation (op ${ag.next.agentRun?.op})`);
   // #5316 part 2: the other two node writes are the same operation (typed here). Mutation: either dropped from AGENT_OP →
   // `layer-edits/run (<cmd>)`.
-  for (const cmd of ['swap-instances', 'restyle-text']) {
+  for (const cmd of ['swap-instances', 'restyle-text', 'rename-layers', 'set-layout', 'annotate', 'set-text']) {
     const j = step(init, { kind: 'agent-started', id: `l-${cmd}`, cmd, writes: true });
     ok(j.next.agentRun?.op === 'layeredits', `layer-edits/run (${cmd}): an agent's ${cmd} runs the Layer edits operation (op ${j.next.agentRun?.op})`);
   }
@@ -515,9 +515,9 @@ ok(refuses, 'premise: the engine refuses an empty object as a BrandInput');
 {
   // #4881 (owner decision A): the page's lead sets land in their own slot and repaint the Spec drawings tab (`host`); an
   // empty list is kept as empty, not as unknown, since it holds Draw specs off; the same list again moves nothing.
-  const btn = step(init, { kind: 'spec-page', defs: ['button'] });
-  const none = step(btn.next, { kind: 'spec-page', defs: [] });
-  const again = step(btn.next, { kind: 'spec-page', defs: ['button'] });
+  const btn = step(init, { kind: 'spec-page', defs: ['button'], leads: ['button', 'badge'] });
+  const none = step(btn.next, { kind: 'spec-page', defs: [], leads: ['button', 'badge'] });
+  const again = step(btn.next, { kind: 'spec-page', defs: ['button'], leads: ['button', 'badge'] });
   ok(same(btn.next.specPage, ['button']) && same(btn.topics, ['host']),
     `#4881 spec-page: the page's lead sets land in the slot and only host is invalidated (${JSON.stringify(btn.next.specPage)}, ${JSON.stringify(btn.topics)})`);
   ok(same(none.next.specPage, []) && same(none.topics, ['host']), `#4881 spec-page: a page with none reads empty, not unknown (${JSON.stringify(none.next.specPage)})`);

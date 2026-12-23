@@ -418,6 +418,28 @@ export const MATERIALIZATION_DELETIONS: MaterializationDeletion[] = [
     domain: (collection, name) => ((collection === 'core' || collection === 'brand') && /^pds3\/(?:brand\/)?core\/font\/style\/(?:display|title)\/default$/.test(name))
       || (collection === 'type-sets' && /^pds3\/font-fluid\/(?:display|title)\/[0-9a-z]+\/default$/.test(name)),
   },
+  {
+    id: 'dark-status-wash-untwinned-5792',
+    since: '{{ENGINE_VERSION}}',
+    why:
+      'In dark, a quiet status background is the solid status fill at `opacity.20` (owner, Q5792.5 B, 2026-12-22). The brand '
+      + 'layer twins no wash (docs/47): the row aliases its fill role, which is twinned and follows the brand already. So '
+      + 'Prism3\'s file, which holds two brands, stops making the five hidden `pds3/brand/dark/color/foreground/<status>-subtle` '
+      + 'variables. Nothing replaces them, no public name moves, and Apply Theme re-points the row before it removes them. '
+      + 'Light and both high contrast appearances keep theirs, and so does a file where one brand set its own solid dark step.',
+    domain: (collection, name) => collection === 'brand' && /^pds3\/brand\/dark\/color\/foreground\/(?:brand|success|warning|danger|info)-subtle$/.test(name),
+  },
+  {
+    id: 'ref-legacy-card-glass-850-5792',
+    since: '{{ENGINE_VERSION}}',
+    why:
+      'A dark mode with no page of its own starts at neutral.900 (owner, Q5792.1 B, 2026-12-22), so the reference brand\'s '
+      + 'dark card is neutral.850, not neutral.900. Its card glass is minted as an alpha step of the card ground (#3073), so the '
+      + '70% step of neutral.900 has nothing left to alias it and the 70% step of neutral.850 arrives in its place. A different '
+      + 'color, not a rename: the glass role keeps its name and re-points. The token contract records the primitive as '
+      + 'brand-dependent, so it is unmoved.',
+    domain: (collection, name) => collection === 'core' && name === 'refds/core/palette/neutral-900-alpha/70',
+  },
 ];
 
 // ---- the accounting ---------------------------------------------------------------------------
