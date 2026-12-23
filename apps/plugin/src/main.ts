@@ -76,7 +76,7 @@ import { coverDue, coverIsWork, coverLine, drawCover, holdsCover, type CoverApi,
 import { clearOrphanSpecPanels, drawSpecPanel, ownSpec, planSpecPanel, specItems, specPanelStale, specPanelUnedited, specTargets, type SpecApi, type SpecOutcome } from './spec-panel';
 import { COVER_HELD, COVER_OFF, readDocSettings, readStoredCover, readStoredPanels, saveDocSettings, writeDocSettings } from './doc-settings'; import { NONE_KEPT, keeps, outputChoiceOf, usageOf, withDrawn, withPicked, type OutputChoice } from './output-choice'; import { SPEC_PANEL_KEY, readSpecTag } from './spec-tag'; import { readRecord, writeRecord } from './file-record';
 import { livePanels, livePanelsOf, panelLeadsOf, paneledOf, panelsCleanCount, removeUneditedPanels, unpaneledOf, type CensusRoot, type PanelKind } from './panel-census';
-import { DOC_PANEL_KEY, DOC_PANEL_NS, clearOrphanPanels, docPanelReach, drawDocPanel, ownPanel, findDocBlock, firstLineKey, lastChangedKey, leadsPanel, PANEL_FORMAT, panelFamily, type PanelApi, type PanelOutcome, type PNode } from './doc-panel';
+import { DOC_PANEL_KEY, DOC_PANEL_NS, clearOrphanPanels, docPanelReach, drawDocPanel, ownPanel, findDocBlock, firstLineKey, lastChangedKey, leadsPanel, PANEL_FORMAT, panelFamily, planDocPanel, type PanelApi, type PanelOutcome, type PNode } from './doc-panel';
 import type { TemplatesApi } from './furniture-templates';
 import { type AnatomyPlan, checkAnatomySet, componentDescription, standaloneComponentDescription, figmaAnatomyMembers, figmaAnatomySet, button, componentDefs, type ComponentDef } from '@prism3/engine/components';
 import { chunkLine, summaryLines, measureSettle, verdictBeforeSettle } from './build-telemetry';
@@ -91,6 +91,7 @@ import { declaredModesOf, failedChecks, seedSummary, verifySeed } from './seed-m
 import { PACE_MS, pacer, handBack } from './pace';
 import { searchComponents } from './component-search';
 import { materializeForBrand, materializerFor } from './brand-def';
+import { propertyKeys, readMade, recordMade } from './made-properties';
 import { dueOf, entryFor, formerEntry, needsPrint, outdated, printOf, printSteps, quietOf, readLedger, recordSets, type DueReason, type Ledger, type LedgerEntry, type PlanPrint } from './as-built-ledger';
 import { liveKeyOf, manifestSetOf, mergeManifest, readManifest, writeManifest, type KeyedNode, type ManifestEntry } from './component-manifest';
 import { clearQueued, readQueue, setQueued, staleOf, visibleOf, type QueueRoot } from './add-queue';
@@ -115,6 +116,10 @@ import { isRetired, retireNames } from './icon-retire';
 import { locateSets, previewUpdate, captureBaselines, previewVerdict, captureVerdictText, adoptMembers as adoptAll, adoptVerdictText, handEditsOf, checkedSetOf } from './update-plan';
 import type { UpdateHost, UpdateTarget } from './update-plan';
 import { scanForPanel } from './panel-scan';
+
+/** This bundle's build label, read once: esbuild writes `PRISM3_BUILD`'s text wherever the name is. The verdicts and the
+ *  boot log read the define itself, which `test-build-identity.ts` holds them to. */
+const BUILD_LABEL: string = PRISM3_BUILD;
 
 // Show the UI iframe. `__html__` is the bundled shared-UI HTML Figma injects from `manifest.ui`
 // (the inlined `apps/studio/src` app; declared for the sandbox global in `figma-env.d.ts`). The shared
@@ -342,18 +347,18 @@ const watchPage = (): void => {
 /** The build clause as the last of a verdict's lines (#2177): the note `appendBuildNote` adds to the summary, whole, so
  *  the two say the same words. */
 const withBuildLine = (lines: string[]): string[] => {
-  const note = buildNote(PRISM3_BUILD);
+  const note = buildNote(BUILD_LABEL);
   return note === null ? lines : [...lines, note];
 };
 /** #5006: `line` added to a verdict `postVerdict` has finished, as the last line of its summary (what an agent reads)
  *  and of its lines (the Activity drawer's), ahead of the build clause, which stays last in each (#2177). */
 const withNoteAhead = <M extends { summary: string; lines: string[] }>(m: M, line: string): M => {
-  const note = buildNote(PRISM3_BUILD);
+  const note = buildNote(BUILD_LABEL);
   const built = note !== null && m.summary.endsWith(note);
   const body = built ? m.summary.slice(0, -note.length).trimEnd() : m.summary;
   const at = note !== null && m.lines[m.lines.length - 1] === note ? m.lines.length - 1 : m.lines.length;
   const summary = body === '' ? line : `${body}\n${line}`;
-  return { ...m, summary: built ? appendBuildNote(summary, PRISM3_BUILD) : summary, lines: [...m.lines.slice(0, at), line, ...m.lines.slice(at)] };
+  return { ...m, summary: built ? appendBuildNote(summary, BUILD_LABEL) : summary, lines: [...m.lines.slice(0, at), line, ...m.lines.slice(at)] };
 };
 
 /**
@@ -365,8 +370,8 @@ const withNoteAhead = <M extends { summary: string; lines: string[] }>(m: M, lin
  */
 /** #3309: what the Activity drawer is told this session, for the agent link's read-only `activity` command
  *  (`activity-log.ts`). The panel's verdicts are recorded as `uiSink` posts them, an agent's as `forward` does. */
-const buildId = parseBuildId(PRISM3_BUILD);
-const activityLog = createActivityLog({ now: () => new Date(), commit: buildId.kind === 'tree' ? buildId.commit : buildId.kind === 'commit' ? buildId.commit : null, build: PRISM3_BUILD });
+const buildId = parseBuildId(BUILD_LABEL);
+const activityLog = createActivityLog({ now: () => new Date(), commit: buildId.kind === 'tree' ? buildId.commit : buildId.kind === 'commit' ? buildId.commit : null, build: BUILD_LABEL });
 const uiSink: ActionSink = { post: (m) => { try { activityLog.post(m, 'panel', null); } catch { /* a reader */ } postToUi(m); }, data: () => undefined };
 
 // THE PRIMARY CHANNEL — measured, not assumed, and this ordering is the opposite of how #836 framed it.
@@ -383,7 +388,7 @@ const uiSink: ActionSink = { post: (m) => { try { activityLog.post(m, 'panel', n
 // and carries the identity on a FAILING run, and the chip settles it once you already suspect a mismatch
 // and scroll. Neither is a substitute for this line. Do not "optimize" the chip on the belief that it is
 // the detector — measure the window first (`docs/00-progress.md`, 2026-08-26, and #1107).
-console.log(`[prism3 #836] ${buildNote(PRISM3_BUILD) ?? `PRISM3_BUILD is '${PRISM3_BUILD}' — no source tree in it.`}`);
+console.log(`[prism3 #836] ${buildNote(PRISM3_BUILD) ?? `PRISM3_BUILD is '${BUILD_LABEL}' — no source tree in it.`}`);
 
 /** Reopen at the size the designer last dragged to (#144). `clientStorage` is async and `showUI`
  *  is not, so the window opens at the default and resizes a tick later — the alternative (awaiting
@@ -1154,6 +1159,10 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
           await clearOrphanSpecPanels(figma as unknown as PanelApi, page, target.id);
         }
       }
+      // #5895: the set this build finds, as the build finds it, and what it held before. Read now: after the build, a property
+      // it added can't be told from one that was there.
+      const prior = (targetPage ?? (figma.currentPage as unknown as CompPageTarget)).findOne((n) => n.type === 'COMPONENT_SET' && n.name === target.id);
+      const before = prior ? propertyKeys(prior) : [], recordable = !prior || !!readMade(prior);
       const built = await applyComponentPlan(project(target), figma, {
         // #1554: the resolved section page, or undefined → `currentPage` (unmapped def / pre-#1554 default).
         targetPage,
@@ -1187,7 +1196,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
           // widening the message contract in `messages.ts` never agreed to, and one that reads as intentional.
           sink.post({ type: 'component-progress', phase: p.phase, done: p.done, total: p.total, chunkMs: p.chunkMs, ...(hand.throttled ? { throttled: true as const } : {}) });
         },
-      });
+      }).catch((err: unknown) => { if (prior && recordable) recordMade(prior, project(target), before); throw err; });
       // THE AS-BUILT LEDGER (#2909 Q2909.8 A): a set this build landed whole, every member fresh or already this plan's,
       // is recorded as built from the def it was materialized to. A set holding a member from another plan (`stale`) is
       // not: it still is what it was, and its entry says so. CAUGHT: the set is built, and the record is bookkeeping.
@@ -1195,6 +1204,9 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
       // its components do (`emittedComponents`). The file's read counts it present (`readPresent`), so unrecorded here it
       // read "not checked yet: built before Prism3 kept a record" on a fresh file.
       if ((built.id || built.emittedComponents !== undefined) && built.stale === 0) { try { recordSets(figma.root, { [target.id]: { ...entryFor(materializeForBrand(target, brandInput), project(target)), ...panelFormatOf(usage)(target.id) } }); } catch { /* read as unrecorded */ } }
+      // #5895: the properties Prism3 made on the set, so a later update can tell them from a designer's. A set that was
+      // already there with no record gets none here: a build removes nothing, so its first record is its next update's. CAUGHT, as the ledger is.
+      if (built.id && recordable && !target.figmaProperties?.emitAsComponents) { try { recordMade(await figma.getNodeByIdAsync(built.id), project(target), before); } catch { /* no record: an update keeps what it can't place */ } }
       // #3129 Q833 A: and its add-queue key is cleared in the same place, so a set that fails, or is stopped before it
       // runs, stays queued. A set made first as a nested set (#1633), or by the agent's build, clears here too.
       if (built.id && built.stale === 0) { try { clearQueued(queueRoot(), [target.id]); } catch { /* cleared by the next queue write */ } }
@@ -1959,7 +1971,9 @@ const PRINT_MEMO_MAX = 256;
 const restampQuiet = (): void => {
   try {
     const ledger = readLedger(figma.root);
-    const now = ledgerNow();
+    // #5919: with no panel fields. This reads no page, so it can't tell a set with no panel from one whose panel is behind;
+    // the entry keeps its own (`recordSets`), so a panel that is behind still reads due.
+    const now = ledgerNow(undefined, NONE_KEPT);
     const stale = Object.keys(ledger).filter((id) => { const e = now(id); return !!e && outdated(ledger[id], e); });
     if (!stale.length) return;
     const print = printNow();
@@ -2728,9 +2742,9 @@ const fileSetup = async (sink: ActionSink): Promise<void> => {
     await noteManifest(() => []);
     const summary = `pages: ${scaffold.created.length} created${scaffold.created.length ? ` (${scaffold.created.slice(0, 4).join(', ')}${scaffold.created.length > 4 ? '…' : ''})` : ' (all present)'}${assetNote}${movesNote}${coverNote ? `\n${coverNote}` : ''}`;
     sink.data({ fileSetup: { pagesCreated: scaffold.created, fileComponentsPage: page ? true : false, assets, cover, ...(relocated ? { relocated } : {}) } });
-    sink.post({ type: 'file-setup-result', ok: true, headline: '✓ file set up', summary: appendBuildNote(summary, PRISM3_BUILD) });
+    sink.post({ type: 'file-setup-result', ok: true, headline: '✓ file set up', summary: appendBuildNote(summary, BUILD_LABEL) });
   } catch (e) {
-    sink.post({ type: 'file-setup-result', ok: false, headline: '✗ setup failed', summary: appendBuildNote(`file setup failed: ${failureDetail(e)}`, PRISM3_BUILD) });
+    sink.post({ type: 'file-setup-result', ok: false, headline: '✗ setup failed', summary: appendBuildNote(`file setup failed: ${failureDetail(e)}`, BUILD_LABEL) });
   }
 };
 
@@ -2788,11 +2802,11 @@ const styleGuide = async (options: StyleGuideOptions, sink: ActionSink): Promise
     // The contract note is one more item, joined by `. ` like the rest (#2177).
     const summary = contractNote ? `${v.summary}. ${contractNote}` : v.summary;
     const lines = withBuildLine(contractNote ? [...v.lines, contractNote] : v.lines);
-    sink.post({ type: 'style-guide-result', ok: v.ok, headline: v.headline, summary: appendBuildNote(summary, PRISM3_BUILD), lines, ...(result.stopped ? { stopped: result.stopped } : {}),
+    sink.post({ type: 'style-guide-result', ok: v.ok, headline: v.headline, summary: appendBuildNote(summary, BUILD_LABEL), lines, ...(result.stopped ? { stopped: result.stopped } : {}),
       ...(result.retired?.length ? { retired: result.retired } : {}) });
   } catch (e) {
     const failure = `style guide failed: ${failureDetail(e)}`;
-    sink.post({ type: 'style-guide-result', ok: false, headline: '✗ style guide failed', summary: appendBuildNote(failure, PRISM3_BUILD), lines: withBuildLine([failure]) });
+    sink.post({ type: 'style-guide-result', ok: false, headline: '✗ style guide failed', summary: appendBuildNote(failure, BUILD_LABEL), lines: withBuildLine([failure]) });
   } finally {
     styleGuideStop = false;
   }
@@ -3391,7 +3405,7 @@ const dispatch = createDispatcher({
     return {
       status: {
         engineVersion: ENGINE_VERSION,
-        build: PRISM3_BUILD,
+        build: BUILD_LABEL,
         file: { name: figma.root.name, currentPage: figma.currentPage.name, brandInput: brand, colorVars, themed: (colorVars ?? 0) > 0 },
         link: agentLink.state(),
         // #2530: a dev build answers its dev command too; a release build's list has none.
@@ -3405,7 +3419,7 @@ export const agentLink = createAgentLink({
   fileName: () => figma.root.name,
   dispatch: (raw, transport) => dispatch(raw, transport),
   engineVersion: ENGINE_VERSION,
-  build: PRISM3_BUILD,
+  build: BUILD_LABEL,
   commands: () => acceptedCommands(),
   schedule: (fn, ms) => setTimeout(fn, ms),
   cancel: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
@@ -3687,11 +3701,20 @@ onUiMessage((msg: UiToMain) => {
  *  usage panels on for this file, the sets whose update checks a panel (`updateTargets`' `doc`); nothing on any other.
  *  The file's switch is read once per call, unless the caller hands in the value its run already read (#3870). Defined
  *  here, at the end, so the lines public guides cite above stay put; it is called only once the module has loaded. */
-const panelFormatOf = (panels?: OutputChoice): ((def: string) => { panel?: number; changed?: string; line?: string }) => {
+const panelFormatOf = (panels?: OutputChoice): ((def: string) => { panel?: number; changed?: string; line?: string; text?: string }) => {
   const on = panels ?? usageOf(docSettingsNow());
   // #5250: and the first lines the template sets, read once a call, so a type change makes the lead sets due.
   let line: string | undefined;
   const lineNow = (): string => (line ??= firstLineKey(figma as unknown as PanelApi));
+  // #5918: and the words it shows, so a def whose words moved makes the set due only when its panel would read differently.
   // #2889: and the text of its "Last changed in" block, so a fold that moves it makes the set due (owner decision A).
-  return (id) => (leadsPanel(id) && keeps(on, id) ? { panel: PANEL_FORMAT, changed: lastChangedKey(id), line: lineNow() } : {});
+  return (id) => (leadsPanel(id) && keeps(on, id) ? { panel: PANEL_FORMAT, changed: lastChangedKey(id), line: lineNow(), text: panelTextOf(id) } : {});
+};
+/** #5918: the hash of what `id`'s usage panel says, as `updateTargets`' `doc` plans it. A def's words are fixed for the
+ *  session, so each is worked out once. */
+const panelTexts = new Map<string, string>();
+const panelTextOf = (id: string): string => {
+  let t = panelTexts.get(id);
+  if (t === undefined) { const d = componentDefs.find((x) => x.id === id); panelTexts.set(id, t = d ? planDocPanel(d, { names: defName }).hash : ''); }
+  return t;
 };

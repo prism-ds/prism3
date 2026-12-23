@@ -3541,7 +3541,7 @@
         "raised": {
           "$type": "color",
           "$value": "{pds3.core.palette.white}",
-          "$description": "Raised surface — the panel of a dialog, sheet, popover or menu. White unless the brand sets it to the card surface (`foreground.primary`) or to the page; in dark modes it is always the card surface"
+          "$description": "Raised surface — the panel of a dialog, sheet, popover or menu. White unless the brand sets it to the card surface (`foreground.primary`) or to the page; in dark it is always the card surface"
         },
         "brand": {
           "$type": "color",
