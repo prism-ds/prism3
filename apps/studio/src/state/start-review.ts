@@ -37,6 +37,8 @@ export const START_COPY = {
   fromColor: 'Start from a color',
   examples: 'Explore an example',
   examplesHint: 'Opens in a new project. This file is not changed.',
+  // #5979, DRAFT: in the add mode, under the ways in that open a new project rather than add a brand.
+  replacesHint: 'Opens in a new project, in place of the open brand.',
   importMd: 'Import a design.md',
   // #5345 step 2, the add mode (the owner's DRAFT list, comment 7795302498, A2): the title and the line under it.
   addTitle: 'Add a brand to this file',

@@ -20,7 +20,7 @@
  */
 import type { OutputChoice } from '../../../plugin/src/output-choice';
 import { brandTheme, type BrandInput } from '@prism3/engine';
-import type { IconOfferView, CheckedSetView, CollisionChoices, CollisionView, HostMessage, SetDueView } from '../write-adapter';
+import type { IconOfferView, SizesOfferView, CheckedSetView, CollisionChoices, CollisionView, HostMessage, SetDueView } from '../write-adapter';
 import type { Cause, StyleGuideCatalog, StyleGuideTableStatus, PruneGroups } from '../../../plugin/src/messages';
 import type { ThemeDetail } from '../../../plugin/src/theme-detail';
 import { joinSeed, withRecovered, type SeedOutcome } from '../provenance';
@@ -215,7 +215,8 @@ export interface HostSession {
   readonly pruneBusy: false | 'preview' | 'delete';
   /** `previewHash`: the hash the Delete echoes (#3697 R6). */
   readonly prunePreview: { count: number; summary: string; previewHash: string; groups?: PruneGroups } | null;
-  readonly pruneVerdict: { ok: boolean; applied: boolean; count: number; summary: string } | null;
+  /** `kept` (#6010): with nothing to remove, what is stale and stays because layers use it. */
+  readonly pruneVerdict: { ok: boolean; applied: boolean; count: number; summary: string; kept?: readonly string[] } | null;
   /** WHICH result's full detail is expanded, at most one. Collapsed by default: the headline answers the
    *  question ninety-nine times out of a hundred, and the detail is counts across five or six axes.
    *
@@ -317,7 +318,7 @@ export interface HostSession {
     /** #5011: the defs the check refused (two or more sets of a name), and why. */
     readonly refused?: readonly { readonly def: string; readonly reason: string }[];
     /** #4100: the icons nothing builds any more. */
-    readonly retire?: IconOfferView } | 'pending' | null;
+    readonly retire?: IconOfferView; readonly sizes?: SizesOfferView } | 'pending' | null;
   /** #3302 Q3302.1–.3 A: while `updateCheck` is pending, how far it has got (null until every set is found): `done` of
    *  `total`, the set being checked now, and each set checked so far, as its own check read it. */
   readonly updateProgress: UpdateProgress | null;
@@ -552,7 +553,7 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
       // An agent's preview: a pill, never the dialog, whose Confirm would prune against this panel's knobs.
       if (m.count > 0 && m.pillOnly) return { ...s, pruneBusy: false, prunePreview: null, pruneVerdict: { ok: m.ok, applied: false, count: m.count, summary: `Agent preview: ${m.summary}` } };
       if (m.count > 0) return { ...s, pruneBusy: false, prunePreview: { count: m.count, summary: m.summary, previewHash: m.previewHash ?? '', ...(m.groups ? { groups: m.groups } : {}) }, pruneVerdict: null };
-      return { ...s, pruneBusy: false, prunePreview: null, pruneVerdict: { ok: m.ok, applied: false, count: 0, summary: m.summary } };
+      return { ...s, pruneBusy: false, prunePreview: null, pruneVerdict: { ok: m.ok, applied: false, count: 0, summary: m.summary, ...(m.groups?.kept ? { kept: m.groups.kept } : {}) } };
     case 'component-manifest':
       return { ...s, manifestExport: m.text ? 'done' : m.error ? 'error' : 'empty' };
     case 'spec-page':
@@ -591,7 +592,7 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
     case 'hand-edits-done':
       return { ...s, handPass: 'done' };
     case 'update-check':
-      return { ...s, updateCheck: { previewHash: m.previewHash, sets: m.sets, missing: m.missing, error: m.error, refused: m.refused, ...(m.retire ? { retire: m.retire } : {}) }, updateProgress: null };
+      return { ...s, updateCheck: { previewHash: m.previewHash, sets: m.sets, missing: m.missing, error: m.error, refused: m.refused, ...(m.retire ? { retire: m.retire } : {}), ...(m.sizes ? { sizes: m.sizes } : {}) }, updateProgress: null };
     case 'update-check-progress':
       // Only while a check is out: a reading that lands after its answer says nothing the answer does not.
       if (s.updateCheck !== 'pending') return s;

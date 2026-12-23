@@ -16,7 +16,7 @@
 import { leverManifest, type Lever } from '@prism3/engine';
 import { leverHook } from '../levers/controls';
 import { glyph, h, hook, switchEl } from '../shell/dom';
-import { holdPersist, lastError, rebuild, releasePersist, searchQuery, setSearchHits } from '../state/store';
+import { holdPersist, lastError, rebuild, releasePersist, searchQuery, setSearchHits, wentBack } from '../state/store';
 import { noteSectionEdit } from '../preview/follow-edit';
 import { afterFrame } from './next-task';
 import { floatingTip } from './floating-tip';
@@ -295,7 +295,9 @@ export const JUMP_TO = 'Jump to:';
 /** The label, drawn first in a page's jump links. */
 export const jumpLabel = (): HTMLElement => hook(h('span', 'p3-jump-label', JUMP_TO), 'jump-label');
 
-const focused = (n: Element): boolean => document.activeElement === n;
+/** Whether a repaint leaves `n`'s value alone: it has focus, so a caret or a drag is in it. Not once the engine refused the
+ *  edit made in it (#6053): the brand went back, and the field shows what the brand holds. */
+export const holds = (n: Element): boolean => document.activeElement === n && !wentBack;
 
 /** Commit a text field on `change`, and only there (#2487 A1, A2). The browser already fires `change` on Enter, so a
  *  second Enter listener committed twice, and the second commit, from the field the first one's redraw had replaced,
@@ -401,6 +403,12 @@ export const keepFocus = (root: HTMLElement): {
     },
   };
 };
+/** Redraw `root`'s contents and put focus back on the control that had it (#6064), for a view whose own controls redraw it. */
+export const redrawKept = (root: HTMLElement, redraw: () => void): void => {
+  const { key, again } = keepFocus(root);
+  redraw();
+  if (key) again()?.focus({ preventScroll: true });
+};
 /** Write text only when it changed: a same-value write still replaces the text node and costs a layout. */
 export const setText = (n: Node, t: string): void => { if (n.textContent !== t) n.textContent = t; };
 
@@ -436,8 +444,8 @@ export const colorField = (id: string, label: string, role: string, onPick: (hex
     el, picker,
     set: (hx, m) => {
       cur = hx;
-      if (!focused(picker) && picker.value !== hx) picker.value = hx;
-      if (!focused(text) && text.value !== hx) text.value = hx;
+      if (!holds(picker) && picker.value !== hx) picker.value = hx;
+      if (!holds(text) && text.value !== hx) text.value = hx;
       setText(meta, m);
     },
   };
@@ -474,7 +482,7 @@ export const slider = (key: string, role: string, label: string, onInput: (v: nu
   return {
     el,
     set: (v) => {
-      if (!focused(el) && el.value !== String(v)) el.value = String(v);
+      if (!holds(el) && el.value !== String(v)) el.value = String(v);
       const t = sliderReadout(L, v);
       if (el.getAttribute('aria-valuetext') !== t) el.setAttribute('aria-valuetext', t);
     },
@@ -610,7 +618,7 @@ export const textField = (id: string, role: string, opts: { label?: string; mono
   if (opts.describedBy) el.setAttribute('aria-describedby', opts.describedBy);
   if (opts.onInput) { const f = opts.onInput; el.addEventListener('input', () => f(el.value)); }
   if (opts.onCommit) { const f = opts.onCommit; onCommitted(el, (v) => f(v, el)); }
-  return { el, set: (v) => { if (!focused(el) && el.value !== v) el.value = v; } };
+  return { el, set: (v) => { if (!holds(el) && el.value !== v) el.value = v; } };
 };
 
 /** A check: a button with `role="checkbox"`, a box that shows the check glyph when on, its name and a note
