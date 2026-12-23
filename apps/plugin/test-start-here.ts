@@ -31,6 +31,7 @@ import { fileURLToPath } from 'node:url';
 import { runInThisContext } from 'node:vm';
 import { chromium, type Page } from 'playwright';
 import { componentDefs, figmaAnatomySet, planBoundVars, planEffectStyles, planPaintVars, planTextStyles } from '@prism3/engine/components';
+import { boundEvaluates } from '../studio/test-bounded.mjs';
 import { launchWithoutWebFonts } from '../studio/test-web-fonts-stub.mjs';
 import { makeShim } from './component-shim';
 import { FileShim } from './file-shim';
@@ -45,8 +46,10 @@ const THEME = SHOT === 'dark' ? 'dark' : 'light';
 const say = console.log;
 let failed = 0;
 let executed = 0;
+let lastCheck = '';
 const ok = (cond: boolean, label: string, detail = ''): boolean => {
   executed++;
+  lastCheck = label;
   say(`  ${cond ? '✓' : '✗'} ${label}${cond || !detail ? '' : `\n      ${detail}`}`);
   if (!cond) failed++;
   return cond;
@@ -189,6 +192,8 @@ const server = createServer((q, r) => {
 await new Promise<void>((r) => server.listen(0, '127.0.0.1', () => r()));
 const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
 const browser = await launchWithoutWebFonts(chromium);
+// #4647: a call into a busy page fails by name in 60 s, not at the job's timeout.
+await boundEvaluates(browser, { ms: 60000, where: () => (lastCheck ? `after "${lastCheck}"` : 'before the first check') });
 const page: Page = await browser.newPage({ viewport: { width: 1100, height: 620 }, deviceScaleFactor: SHOT ? 2 : 1, colorScheme: THEME });
 page.setDefaultTimeout(8000);
 page.on('pageerror', (e) => ok(false, 'the panel raised nothing', String(e).slice(0, 400)));
