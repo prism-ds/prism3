@@ -13,7 +13,7 @@
  * THE PAGE KEEPS ITS PLACE for the session (R5 A): leaving mid-scan lets the scan go on, and coming back shows it, or what it
  * found. It writes nothing to the file.
  */
-import { REMAP_COPY as C, foundIn, leftOutLine, readingLine, unreadLine, type FoundKey, type Include, type LayerScan } from '../state/remap';
+import { REMAP_COPY as C, foundIn, leftOutLine, nothingLine, readingLine, unreadLine, type FoundKey, type Include, type LayerScan } from '../state/remap';
 import { SCOPE_COPY, SCOPE_READS, type Scope, type ScopeRead } from '../state/scan-scope';
 import { checkRow, infoTip } from '../ui/lever-kit';
 import { glyph, h, hook, type P3Class } from './dom';
@@ -143,15 +143,15 @@ export const mountRemap = (into: HTMLElement, lend: RemapLend, cl: (() => void)[
     });
     const ticks = h('div', 'p3-remap-rows');
     for (const mark of ['hidden', 'locked'] as const) {
-      if (!f.left[mark]) continue;
+      if (!f.canJoin[mark]) continue;
       const row = checkRow(`p3-remap-${mark}`, `remap-include-${mark}`, C[mark], (on) => set({ ...s, include: { ...s.include, [mark]: on } }));
-      row.set(s.include[mark], C.layers(f.left[mark]));
+      row.set(s.include[mark], C.layers(f.canJoin[mark]));
       ticks.append(row.el);
     }
     const nothing = !f.groups.length;
     card.append(...[
       s.scan.partial ? line('remap-partial', C.partial, 'p3-review-line') : null, line('remap-read', C.read(f)),
-      nothing ? line('remap-none', f.own ? C.none : C.empty, 'p3-review-line') : null,
+      nothing ? line('remap-none', nothingLine(f), 'p3-review-line') : null,
       nothing ? null : tiles, nothing ? null : bar, nothing ? null : line('remap-layers', C.toMatch(f)), nothing ? null : rows, nothing ? null : line('remap-use', C.use),
       line('remap-left', leftOutLine(f)), ticks.childElementCount ? ticks : null, line('remap-unread', unreadLine(s.scan)),
     ].filter((k): k is HTMLElement => !!k));

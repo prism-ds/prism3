@@ -2075,12 +2075,14 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 
 /* ── Remap (#5563, plugin only): the scope control and the page's frames side by side, one over the other in a narrow
    window, then what the scan found. ── */
+/* A long frame name shortens in its own line; the page never grows past the window with it. */
+.p3-remap { grid-template-columns: minmax(0, 1fr); }
 .p3-remap-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--p3-space-050) var(--p3-space-200); min-height: var(--p3-ctl-h-sm); }
 /* S3 A (owner, 2026-12-23): what Remap does is a line under the title until a scan; after one, and in a window under 520px
    tall, it is the ⓘ beside the title. */
 .p3-remap-title { display: flex; align-items: center; gap: var(--p3-space-050); }
 .p3-remap[data-says="line"] .p3-remap-info, .p3-remap[data-says="tip"] > .p3-remap-about { display: none; }
-.p3-remap-at { display: flex; align-items: center; gap: var(--p3-space-100); min-width: 0; }
+.p3-remap-at { display: flex; align-items: center; gap: var(--p3-space-100); min-width: 0; max-width: 100%; }
 .p3-remap-what { display: flex; align-items: center; gap: var(--p3-space-100); min-width: 0; }
 .p3-remap-what > .p3-ico { flex: none; color: var(--p3-icon-2); }
 .p3-remap-choose { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); gap: var(--p3-space-200); align-items: start; }
