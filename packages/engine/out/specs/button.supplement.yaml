@@ -410,7 +410,7 @@ $extensions:
         - name: onClick
           type: function
           required: false
-          description: "Action handler. Suppressed while isPending or isInactive."
+          description: "Action handler, not called while isPending or isInactive. Both set aria-disabled, which blocks nothing by itself: cancel the click with event.preventDefault(), so a submit button doesn't submit and a link doesn't open."
         - name: fullWidth
           type: boolean
           default: false
