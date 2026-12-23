@@ -9800,7 +9800,7 @@ for (const host of ['web', 'figma']) {
   // #4647: the other browser suites, by repo path. EXEMPT names each file that launches a browser and is not held, and why.
   const SUITES = [
     'apps/studio/test-smoke.mjs', 'apps/studio/test-site-headers.mjs', 'apps/studio/fixture-hooks-stall.mjs', 'apps/studio/fixture-live-css-sweep.mjs', 'apps/studio/test-export-parity.mjs', 'apps/studio/lint-live-css.mjs', 'apps/studio/test-shipped-css.mjs', 'apps/studio/test-plays-the-data.ts',
-    'apps/plugin/test-start-screen.mjs', 'apps/plugin/test-build-verdict.mjs', 'apps/plugin/test-style-guides-page.mjs', 'apps/plugin/test-agent-bridge.ts',
+    'apps/plugin/test-start-screen.mjs', 'apps/plugin/test-build-verdict.mjs', 'apps/plugin/test-style-guides-page.mjs', 'apps/plugin/test-agent-bridge.ts', 'apps/plugin/test-start-here.ts',
   ];
   const EXEMPT = {
     'apps/studio/test-chrome.mjs': 'this file, linted above',
@@ -32575,7 +32575,7 @@ for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [380, 
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
-// Stop pressed while the set with the longest name runs, at 380: "Stopping after Flush icon button Destructive" takes its own
+// Stop pressed while the set with the longest name runs, at 380: "Stopping after Icon button Destructive" takes its own
 // line in the card. And, in forced colors, a waiting row's dot. EXPECTED, typed: the title on one line, the button inside the
 // card with all its words, no sideways scroll; the dot in the page's text color, not its ground.
 // MUTATION: `flex-wrap: wrap` dropped from the narrow `.p3-upd-runtop` → the first arm, by name.
@@ -32584,7 +32584,7 @@ for (const theme of ['light', 'dark']) {
   const where = `5867 figma ${theme} 380 stopping`;
   const { ctx, page, errors } = await open({ host: 'figma', theme, w: 380, h: 420 });
   try {
-    const LONG = 'flush-icon-button-destructive', file = { ...C_FILE, present: [LONG, 'tag'], queued: [], due: { [LONG]: C_DUE, tag: C_DUE } };
+    const LONG = 'icon-button-destructive', file = { ...C_FILE, present: [LONG, 'tag'], queued: [], due: { [LONG]: C_DUE, tag: C_DUE } };
     const check = { ...C_CHECK, sets: [cSet(LONG, 48, 8), cSet('tag', 45, 12)] };
     await postMsg(page, file);
     await updatesOpen(page);
@@ -32604,7 +32604,7 @@ for (const theme of ['light', 'dark']) {
       g.selectNodeContents(title); const lines = new Set([...g.getClientRects()].map((r) => Math.round(r.top))).size; g.selectNodeContents(stop); const w = g.getBoundingClientRect();
       return { words: stop.textContent, lines, inside: b.left >= c.left && b.right <= c.right && w.left >= b.left && w.right <= b.right && w.top >= b.top && w.bottom <= b.bottom, sideways: [body.scrollWidth, body.clientWidth] };
     });
-    ok(/^Stopping after Flush icon button Destructive/i.test(s.words) && s.lines === 1 && s.inside && s.sideways[0] <= s.sideways[1],
+    ok(/^Stopping after Icon button Destructive/i.test(s.words) && s.lines === 1 && s.inside && s.sideways[0] <= s.sideways[1],
       `${where}: "Stopping after" a long name stays inside the run's card, whole, its title on one line (${JSON.stringify(s)})`);
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `5867-stopping-${theme}-380.png`) });
     await page.emulateMedia({ forcedColors: 'active' });

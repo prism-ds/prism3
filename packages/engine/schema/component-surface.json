@@ -862,7 +862,7 @@
     },
     "banner": {
       "members": 10,
-      "sha256": "0d07bab68e16211f0bd12fc94016a0a6b48bc93980c7208e5817e38bbce59fbd",
+      "sha256": "7506c792b3a94f023b7ff4f86433abd30f0b384235be369866ca471825dc7015",
       "properties": [
         "actions:BOOLEAN",
         "body:BOOLEAN",

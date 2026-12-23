@@ -1562,6 +1562,13 @@ export const GATES: Gate[] = [
     cmd: ['bash', '.github/scripts/test-all-gates.sh'],
   },
   {
+    // #6152 — the test for the step that ends the jobs of a merge group that has left the queue (`queue-exit.sh`): only a
+    // branch shown gone twice stops a job. A bare repository in $TMPDIR, no network, no `after`.
+    id: 'queue-exit',
+    ciStep: 'The merge-queue exit stops only a group that has left the queue (#6152)',
+    cmd: ['bash', '.github/scripts/test-queue-exit.sh'],
+  },
+  {
     // #4634 — the test for the daily production-freshness monitor (`deploy-freshness.mjs`), which is not a merge gate:
     // its decision by literal cases and its git half in a throwaway repo in $TMPDIR. No network, no `after`.
     id: 'deploy-freshness',
