@@ -57570,7 +57570,8 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
       // A blank setting is one not set: the same theme, or the same refusal, as without it. The schema requires a few fields
       // `brandTheme` doesn't (a status color's `l`); one it builds without is held the same way. Any other blank required
       // field, and a null in a list, must be refused by name.
-      if (type === 'null' && (optional || (typeof path[path.length - 1] === 'string' && outcome(put(path, undefined)).startsWith('{')))) { blanks++; if (outcome(put(path, null)) !== outcome(put(path, undefined))) blank.push(path.join('.')); continue; }
+      const category = path.join('.').startsWith('typography.families.') && path[2] !== 'variable';   // refused blank, but for `code` (#415)
+      if (type === 'null' && !category && (optional || (typeof path[path.length - 1] === 'string' && outcome(put(path, undefined)).startsWith('{')))) { blanks++; if (outcome(put(path, null)) !== outcome(put(path, undefined))) blank.push(path.join('.')); continue; }
       probes++;
       let said = 'taken';
       try { brandTheme(put(path, v)); } catch (e) { const m = (e as Error).message; said = (e as Error).constructor === Error && m.includes(last) ? '' : `${(e as Error).name}: ${m.slice(0, 60)}`; }

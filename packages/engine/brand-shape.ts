@@ -104,14 +104,15 @@ const wrongType = (v: unknown, s: Shape, at: string): string | null => {
 };
 
 /** `input` with its blank settings left out: a setting written with no value (`linkPalette:`) reads as null, and means "not
- *  set". `typography.families.code` keeps its null, which means "no code font". A list's own entries are left alone, so a
- *  null among them is still refused. The same object comes back when nothing is blank. */
+ *  set". A font category keeps its null: on `code` it means "no code font", and on any other it is refused, since only
+ *  `code` can be left out (#415). A list's own entries are left alone, so a null among them is still refused. The same
+ *  object comes back when nothing is blank. */
 export const withoutBlanks = <V>(input: V, at = ''): V => {
   if (typeof input !== 'object' || input === null) return input;
   let changed = false;
   const next = (v: unknown, k: string): unknown => { const w = withoutBlanks(v, k); changed ||= w !== v; return w; };
   if (Array.isArray(input)) { const list = input.map((v) => next(v, '')); return (changed ? list : input) as V; }
-  const kept = Object.entries(input).filter(([k, v]) => v !== null || `${at}.${k}` === '.typography.families.code');
+  const kept = Object.entries(input).filter(([k, v]) => v !== null || (at === '.typography.families' && k !== 'variable'));
   const out = Object.fromEntries(kept.map(([k, v]) => [k, next(v, `${at}.${k}`)]));
   return (changed || kept.length < Object.keys(input).length ? out : input) as V;
 };
