@@ -54,7 +54,7 @@ import { withMirrors } from '../rtl-mirror';
 
 /** iOS Safari zooms the page on an input under 16px. Password field's and Card number field's pages show it (#6038); the
  *  `size` prop says it for the others. */
-export const SMALL_INPUT_ON_TOUCH = 'On a touch screen, set the small input\'s text to 16px (`@media (pointer: coarse)`), because iOS zooms the page when an input under 16px takes focus';
+export const SMALL_INPUT_ON_TOUCH = 'On a touch screen, set the small input\'s text to 16px (@media (pointer: coarse)), because iOS zooms the page when an input under 16px takes focus';
 
 /**
  * THE FOCUS EDGE (#3399, owner decisions Q22 A and Q22.1 A; replaces #3328's ring inside the border). A focused field

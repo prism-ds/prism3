@@ -92,7 +92,7 @@ The atom has no copy of its own; all label, description and error text belongs t
 
 - Nest this from Radio.Row rather than redrawing the circle per host
 - Let the host row expose selection and state and follow its size, so the nested control tracks the row
-- A contrast theme removes fills, so on and off look the same. Under `@media (forced-colors: active)`, draw a checked fill, the radio dot and the on track in `Highlight`, the check and the on thumb in `HighlightText`, the off thumb and every edge in `ButtonText`, and a disabled control in `GrayText`
+- A contrast theme removes fills, so on and off look the same. Under @media (forced-colors: active), draw a checked fill, the radio dot and the on track in Highlight, the check and the on thumb in HighlightText, the off thumb and every edge in ButtonText, and a disabled control in GrayText
 - Let the inner circle and the ring recolor carry the selection; the ring border stays constant in weight across states, taking the action color (not a thicker stroke) on select
 
 ### Props

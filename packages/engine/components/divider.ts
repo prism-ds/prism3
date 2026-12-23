@@ -437,7 +437,7 @@ export const divider: ComponentDef = {
       'Use subtle where a bold rule would compete with the content it separates, such as rows of a dense list',
     ],
     implementation: [
-      'Draw the line as a border, or give it `background: CanvasText` under `@media (forced-colors: active)`. A contrast theme removes backgrounds, and the line with them',
+      'Draw the line as a border, or give it background: CanvasText under @media (forced-colors: active). A contrast theme removes backgrounds, and the line with them',
     ],
     dont: [
       'Put a divider between every item in a list; increase the spacing instead',

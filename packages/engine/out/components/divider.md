@@ -92,7 +92,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Building it in code
 
-- Draw the line as a border, or give it `background: CanvasText` under `@media (forced-colors: active)`. A contrast theme removes backgrounds, and the line with them
+- Draw the line as a border, or give it background: CanvasText under @media (forced-colors: active). A contrast theme removes backgrounds, and the line with them
 
 ### Props
 

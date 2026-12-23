@@ -93,7 +93,7 @@ The accessible name is a verb naming the action ("Close", "Increase quantity"), 
 ## Building it in code
 
 - Extend its hit area in code to at least 44×44px at every size, with a transparent `::before` inset outward and centered on the glyph, so the target clears 44px while the box stays glyph-sized
-- A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under `@media (forced-colors: active)`, set its text, icon and edge to `GrayText`
+- A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under @media (forced-colors: active), set its text, icon and edge to GrayText
 
 ### Props
 

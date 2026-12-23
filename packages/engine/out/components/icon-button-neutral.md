@@ -97,7 +97,7 @@ The accessible name is a verb naming the action ("Close", "More actions"), never
 ## Building it in code
 
 - Expand the hit area to meet target-size minimums even when the icon is visually small
-- A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under `@media (forced-colors: active)`, set its text, icon and edge to `GrayText`
+- A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under @media (forced-colors: active), set its text, icon and edge to GrayText
 
 ### Props
 

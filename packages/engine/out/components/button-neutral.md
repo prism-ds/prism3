@@ -123,7 +123,7 @@ Write to the length given; past it, the last column says what the component does
 - On a brand whose `buttonTextHover` is `fill` (Fill), also give a button at appearance=text the overlay wash on hover and pressed, as outline buttons take it
 - Never fill a flush button on hover or pressed, whatever the brand's `buttonTextHover` is: with no padding the fill would hug the label; only its label and icon colors change
 - On a brand whose `buttonIcons` setting is Locked to edges, pin the icons only on an appearance that draws an edge, a fill or a border (filled and outline); a button at appearance=text keeps its icons beside the label, since its edge is not drawn
-- A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under `@media (forced-colors: active)`, set its text, icon and edge to `GrayText`
+- A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under @media (forced-colors: active), set its text, icon and edge to GrayText
 
 ### Props
 

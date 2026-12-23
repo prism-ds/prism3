@@ -193,7 +193,7 @@ export const passwordField: ComponentDef = withMirrors(makeTextField({
       'Set `autoComplete` to `current-password` or `new-password` on every password field',
       'Let the user paste, so a password manager can fill the field',
       'Return the field to hidden when its form submits',
-      'Hide the browser\'s own reveal button (`input::-ms-reveal`), so the field shows one',
+      'Hide the browser\'s own reveal button (input::-ms-reveal), so the field shows one',
       'Set `spellcheck="false"` and `autocapitalize="none"`, so nothing checks or changes a password while it shows',
       SMALL_INPUT_ON_TOUCH,
     ],
