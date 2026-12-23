@@ -9,7 +9,7 @@
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Page surface — the base canvas",
+      "description": "Page surface — the base page",
       "value": {
         "r": 0.09019608050584793,
         "g": 0.09019608050584793,

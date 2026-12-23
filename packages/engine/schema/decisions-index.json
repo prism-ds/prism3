@@ -992,6 +992,13 @@
       "title": "a field the user types into always shows its label; the other value controls can hide it",
       "doc": "docs/28-component-anatomy-schema.md",
       "section": "5.7.38"
+    },
+    {
+      "date": "2026-12-23",
+      "issue": 5976,
+      "title": "hover and pressed go the same way when a ramp runs out",
+      "doc": "docs/20-interactive-color-system.md",
+      "section": null
     }
   ]
 }
