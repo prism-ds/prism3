@@ -134,28 +134,11 @@ const stampVersion = (m: SharedData | null | undefined): string | null => {
   const v = read(m, 'memberStamp').split('|')[0] ?? '';
   return /^\d+\.\d+\.\d+$/.test(v) ? v : null;
 };
-const semverCmp = (a: string, b: string): number => {
-  const x = a.split('.').map(Number), y = b.split('.').map(Number);
-  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i];
-  return 0;
-};
-
 /** The alias ids a node's `boundVariables` holds, one per bound field (a list field counts each alias). */
-const aliasIds = (bv: Readonly<Record<string, unknown>> | undefined): string[] => {
-  const out: string[] = [];
-  const take = (v: unknown): void => {
-    if (v && typeof v === 'object' && (v as { type?: unknown }).type === 'VARIABLE_ALIAS' && typeof (v as { id?: unknown }).id === 'string') out.push((v as { id: string }).id);
-  };
-  for (const v of Object.values(bv ?? {})) {
-    if (Array.isArray(v)) v.forEach(take); else take(v);
-  }
-  return out;
-};
+const aliasIds = (bv: PageNode['boundVariables']): string[] => (Object.values(bv ?? {}).flat() as ({ type?: unknown; id?: unknown } | null)[])
+  .flatMap((v) => (v?.type === 'VARIABLE_ALIAS' && typeof v.id === 'string' ? [v.id] : []));
 
 class OverBudget extends Error {}
-
-/** How long before the budget's hard stop the name lookup gives up, so the decision is posted first. */
-const NAME_MARGIN_MS = 100;
 
 /**
  * Read the signals: the file's local collections, then the current page. An instance counts once and its own layers are
@@ -164,25 +147,25 @@ const NAME_MARGIN_MS = 100;
  */
 export const probeFile = async (api: FileKindApi, budgetMs = FILE_CHECK_BUDGET_MS): Promise<FileSignals> => {
   if (!api.after) return walk(api, budgetMs);
-  const late: FileSignals = { localPrism3: false, prism3Instances: 0, prism3Bindings: 0, prism3Styles: 0, otherRemote: 0, versions: [], libraryName: null, stopped: 'timeout' };
-  return Promise.race([walk(api, budgetMs), api.after(budgetMs).then(() => late)]);
+  return Promise.race([walk(api, budgetMs), api.after(budgetMs).then((): FileSignals => ({ ...NOTHING, stopped: 'timeout' }))]);
 };
+
+/** A reading with nothing found. */
+const NOTHING: FileSignals = { localPrism3: false, prism3Instances: 0, prism3Bindings: 0, prism3Styles: 0, otherRemote: 0, versions: [], libraryName: null, stopped: null };
 
 const walk = async (api: FileKindApi, budgetMs: number): Promise<FileSignals> => {
   const start = api.now();
   const check = (): void => { if (api.now() - start > budgetMs) throw new OverBudget(); };
-  let localPrism3 = false, prism3Instances = 0, prism3Bindings = 0, prism3Styles = 0, otherRemote = 0;
+  const found: { -readonly [K in keyof FileSignals]: FileSignals[K] } = { ...NOTHING };
   const versions = new Set<string>();
-  const prism3Keys = new Set<string>();
+  const keys = new Set<string>();
   /** What the Prism3 instances bind, through their mains: read for the library's name alone, and never counted. */
   const instanceIds = new Set<string>();
-  let libraryName: string | null = null;
   const signals = (stopped: FileSignals['stopped']): FileSignals => ({
-    localPrism3, prism3Instances, prism3Bindings, prism3Styles, otherRemote,
-    versions: [...versions].sort(semverCmp), libraryName, stopped,
+    ...found, versions: [...versions].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })), stopped,
   });
   try {
-    localPrism3 = (await api.getLocalVariableCollectionsAsync()).some(ownsModes);
+    found.localPrism3 = (await api.getLocalVariableCollectionsAsync()).some(ownsModes);
     // The page is read even when local collections are found: "local beats remote" (row 3) is `classifyFile`'s rule, in
     // one place, rather than a shortcut here that would decide it twice.
     check();
@@ -195,12 +178,12 @@ const walk = async (api: FileKindApi, budgetMs: number): Promise<FileSignals> =>
       if (v?.remote) {
         const c = await api.getVariableCollectionByIdAsync(v.variableCollectionId);
         k = ownsModes(c);
-        if (k && c?.key) prism3Keys.add(c.key);
+        if (k && c?.key) keys.add(c.key);
       }
       varKind.set(id, k);
       return k;
     };
-    const stylesRead = new Set<string>();
+    const seen = new Set<string>();
     const stack: PageNode[] = [...api.page.children];
     while (stack.length) {
       check();
@@ -210,24 +193,24 @@ const walk = async (api: FileKindApi, budgetMs: number): Promise<FileSignals> =>
         if (main?.remote) {
           const v = stampVersion(main);
           if (v) {
-            prism3Instances++; versions.add(v);
+            found.prism3Instances++; versions.add(v);
             // The library's name comes from a stamped collection's key, and a page of instances alone binds none itself.
             // The instance's own fields do, through its main: kept here, and read once the page is decided.
             try { for (const id of aliasIds(n.boundVariables)) instanceIds.add(id); } catch { /* no name from this one */ }
-          } else otherRemote++;
+          } else found.otherRemote++;
           continue;   // a remote instance's layers are the library's
         }
       }
       for (const id of aliasIds(n.boundVariables)) {
         const k = await kindOf(id);
-        if (k === true) prism3Bindings++; else if (k === false) otherRemote++;
+        if (k === true) found.prism3Bindings++; else if (k === false) found.otherRemote++;
       }
       for (const f of STYLE_FIELDS) {
         const id = n[f];
-        if (typeof id !== 'string' || !id || stylesRead.has(id)) continue;
-        stylesRead.add(id);
+        if (typeof id !== 'string' || !id || seen.has(id)) continue;
+        seen.add(id);
         const s = await api.getStyleByIdAsync(id);
-        if (s?.remote) { if (isMarkedOwned(s)) prism3Styles++; else otherRemote++; }
+        if (s?.remote) { if (isMarkedOwned(s)) found.prism3Styles++; else found.otherRemote++; }
       }
       // A loop, not a spread: a node with a very large number of direct children would exceed the argument limit.
       if (n.children) for (const c of n.children) stack.push(c);
@@ -237,14 +220,15 @@ const walk = async (api: FileKindApi, budgetMs: number): Promise<FileSignals> =>
     // name, since the home's counts are of both. Absent, the home says "Prism3 library".
     const nameOf = async (): Promise<string | null> => {
       for (const id of instanceIds) await kindOf(id);
-      if (!prism3Keys.size || !api.libraryCollections) return null;
-      const names = new Set((await api.libraryCollections()).filter((c) => prism3Keys.has(c.key)).map((c) => c.libraryName));
+      if (!keys.size || !api.libraryCollections) return null;
+      const names = new Set((await api.libraryCollections()).filter((c) => keys.has(c.key)).map((c) => c.libraryName));
       return names.size === 1 ? [...names][0] : null;
     };
-    // Its own catch and its own clock: a refused, failed or slow lookup costs the name, never the decision.
+    // Its own catch and its own clock: a refused, failed or slow lookup costs the name, never the decision. The clock
+    // stops 100 ms short of the budget's hard stop, so the decision is posted first.
     const lookup = nameOf().catch(() => null);
-    const left = Math.max(0, budgetMs - (api.now() - start) - NAME_MARGIN_MS);
-    libraryName = await (api.after ? Promise.race([lookup, api.after(left).then(() => null)]) : lookup);
+    const late = api.after?.(Math.max(0, budgetMs - (api.now() - start) - 100)).then(() => null);
+    found.libraryName = await (late ? Promise.race([lookup, late]) : lookup);
     return signals(null);
   } catch (e) {
     return signals(e instanceof OverBudget ? 'timeout' : 'failed');

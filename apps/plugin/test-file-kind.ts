@@ -21,7 +21,7 @@
  *   - drop the styles from `classifyFile`'s library row → "file-kind: Prism3 library styles only → library" fails;
  *   - drop the key read off a Prism3 instance's own bindings → "file-kind: a page of instances alone still names the library";
  *   - await the name lookup with no `after` race → "file-kind: a library list that never answers opens the library home unnamed";
- *   - set `NAME_MARGIN_MS` to 0 → the same row, as `timeout`;
+ *   - drop the 100 ms taken off the name lookup's clock → the same row, as `timeout`;
  *   - take the first matching library's name → "file-kind: instances of two Prism3 libraries … give no name";
  *   - in `main.ts`, answer `getStyleByIdAsync` with null → "file-kind/main: a library file through main.ts …" fails;
  *   - count an unstamped remote instance as Prism3's → "file-kind: another library's instances only → undecided" fails.
