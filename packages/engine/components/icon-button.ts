@@ -252,6 +252,13 @@ const makeIconButton = (id: string, name: string, summary: string, description: 
     'border-width': 'border-width.hairline',
     'ring-width': 'focus.ring.width',
     'ring-offset': 'focus.ring.offset',
+    // The state change and the press, bound as Button binds them (#5483, #4625): see `button.ts`.
+    'motion.state': 'motion.preset.state.duration',
+    'motion.state-easing': 'motion.preset.state.easing',
+    'motion.state-reduced': 'motion.preset.state.duration-reduced',
+    'motion.press': 'motion.preset.press.duration',
+    'motion.press-easing': 'motion.preset.press.easing',
+    'motion.press-reduced': 'motion.preset.press.duration-reduced',
     // square sizing — one dimension token drives width AND height
     'size.small.side': 'size.sm.height',
     'size.medium.side': 'size.md.height',
@@ -640,9 +647,8 @@ const makeIconButton = (id: string, name: string, summary: string, description: 
     enter: 'none (present on mount)',
     exit: 'none',
     // Owner decision Q-CC29a A (#3554): the press scale is stated, Button's 0.98, so the clause that resolves
-    // scale to none under reduced motion names a scale that exists. Q-MD4 A (#3555): the brief's ~100–150ms maps to
-    // motion.duration.fast.
-    reduceMotion: 'State transitions (background, border) run on motion.duration.fast with motion.easing-role.default. A subtle press (scale 0.98), as on Button, gives tactile feedback. Under prefers-reduced-motion, resolve scale/translate to none but keep the color change, on motion.duration-reduced.fast, so the state stays perceivable; the pending spinner is functional and its busy state is carried by aria-busy regardless.',
+    // scale to none under reduced motion names a scale that exists. The presets are Button's (#5483), bound in `tokens`.
+    reduceMotion: 'State transitions (background, border) run on the motion.preset.state preset. A subtle press (scale 0.98), as on Button, and its color change run on the motion.preset.press preset and give tactile feedback; the release runs on motion.preset.state. Under prefers-reduced-motion, resolve scale/translate to none but keep the color change, on motion.preset.press.duration-reduced into the press and motion.preset.state.duration-reduced otherwise, so the state stays perceivable; the pending spinner is functional and its busy state is carried by aria-busy regardless.',
   },
 
   notes: {
@@ -659,7 +665,6 @@ const makeIconButton = (id: string, name: string, summary: string, description: 
       'RESOLVED (#1697): the pending member swaps in the real spinner. The disabled edge #1697 also rebound to the disabled icon ink was superseded by Q346 (#2749): a border never binds an icon or text role, so it binds `color.disabled.border`.',
     ],
     unverified: [
-      'motion timing — the state transition names motion.duration.fast in `motion.reduceMotion` (Q-MD4 A). `motion` is prose and no motion token is bound, so nothing gates it.',
       'the focus ring clears 3:1 against the page in every mode (gated, focus-ring.ts); its contrast against the host\'s own edge or fill is not measured.',
     ],
   },
