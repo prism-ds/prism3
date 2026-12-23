@@ -24393,7 +24393,6 @@ console.log(`\n#3150 — the chrome's motion: declared, live, reduced, settled\n
       step = 'a run';
       await updatesOpen(page);
       await postMsg(page, { type: 'file-sets', present: [], setUp: true });
-      await hooks.need(page, '[data-p3="update-go"]');
       await tickTheme(page, { present: [], setUp: true });
       await hooks.click(page.locator('[data-p3="update-go"]'));
       await postMsg(page, { type: 'apply-result', ok: true, headline: '✓ Applied 412 variables', summary: '412 variables written.' });
@@ -29421,7 +29420,7 @@ for (const w of [1280, 380]) {
     await postMsg(page, R_CHECK);
     await hooks.need(page, '[data-p3="update-group-icons"]', WAIT);
     const o = await rRead(page);
-    ok(o.on === 'false' && o.go === false, `${where}: opens unticked, and Update file has nothing to write (${JSON.stringify([o.on, o.go])})`);
+    ok(o.on === 'false' && o.go === null, `${where}: opens unticked, so nothing is to be written and no Update file button shows (#5867) (${JSON.stringify([o.on, o.go])})`);
     ok(o.title === 'Unused icons' && o.name === 'Remove unused icons' && o.boxName === 'Remove unused icons' && o.tile === 'icon' && JSON.stringify(o.lines) === JSON.stringify([
       'icon/plus, icon/minus, icon/check, icon/eye-filled · Prism3 no longer builds them for this brand',
       'After the update, each one is removed only if nothing in this file uses it.',
