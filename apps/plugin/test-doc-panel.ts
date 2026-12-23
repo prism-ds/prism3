@@ -2261,7 +2261,8 @@ section('#5898 … — refused at any one write, the set keeps the panel it had,
     return { did, r };
   };
   const plan = planDocPanel(d, { modes: ['light', 'dark'], names });
-  const live = (p: N) => panelsOn(p).filter((n) => tagOf(n).state === 'live');
+  // A designer's copy carries the panel's tag (#5897); it is never counted as one of Prism3's here.
+  const live = (p: N) => panelsOn(p).filter((n) => tagOf(n).state === 'live' && n.name !== 'Copy');
   const open = async (more?: (w: World) => Promise<void>): Promise<World> => {
     onWrite = () => {};
     const p = page('\u21b3 #5898'), set = fakeSet(p, 'badge'), base = host([p]) as unknown as Record<'createFrame' | 'createText', () => N>;
@@ -2275,7 +2276,7 @@ section('#5898 … — refused at any one write, the set keeps the panel it had,
     return w;
   };
   /** What the page holds that a stopped draw must not touch: each layer on it, and each panel's place, name, words and tags. */
-  const held = (p: N): string => JSON.stringify(p.children.map((n) => [n.id, n.name, n.x, n.y, n.removed, n.getSharedPluginData!('prism3', 'docPanel'), n.getSharedPluginData!('prism3', 'docPanelPrint'), texts(n)]));
+  const held = (p: N): string => JSON.stringify(p.children.map((n) => [n.id, n.name, n.x, n.y, n.removed, n.name === 'Copy' ? '' : n.getSharedPluginData!('prism3', 'docPanel'), n.getSharedPluginData!('prism3', 'docPanelPrint'), texts(n)]));
   const top = (n: N): N | null => { let q = n; for (;;) { if (q.removed) return null; const up = q.parent as N | undefined; if (!up || up.type === 'PAGE') return up ? q : n; q = up; } };
   /** Refuse `w`'s redraw at each point, a fresh page after each draw that lands; every point where the page is wrong, named. */
   const sweep = async (label: string, more: ((w: World) => Promise<void>) | undefined, edited: number, blocked = false): Promise<void> => {
@@ -2288,6 +2289,7 @@ section('#5898 … — refused at any one write, the set keeps the panel it had,
     let stopped = 0, landed = 0, said = 0;
     for (const at of points) {
       const before = held(w.p), was = w.earlier;
+      const copy = w.p.children.find((n) => n.name === 'Copy');
       const { did: ran, r } = await draw(w, at);
       const bad = (what: string): void => { wrong.push(`write ${at}, ${ran[at - 1]}: ${what}`); };
       const now = live(w.p).filter((n) => !was.includes(n));
@@ -2307,6 +2309,7 @@ section('#5898 … — refused at any one write, the set keeps the panel it had,
       if (docPanelDue(w.api, w.set, plan) !== (said0 ? 1 : 0)) bad(`the next check reads the panel ${said0 ? 'up to date' : 'due'}`);
       // The next update, with nothing refused: one panel, each of the designer's there, and none on another.
       await draw(w, 0);
+      if (copy && (copy.removed || !w.p.children.includes(copy) || !texts(copy).includes('Copy.'))) bad("the designer's copy is gone");
       const end = panelsOn(w.p), mine = end.filter((n) => texts(n).includes('Mine.'));
       if (live(w.p).length !== 1 || mine.length !== edited || end.some((n, i) => end.slice(i + 1).some((m) => overlap(n, m)))) bad(`the next update leaves ${live(w.p).length} live and ${mine.length} of ${edited} edited, ${end.map((n) => JSON.stringify(boxOf(n))).join(' ')}`);
       w = await open(more);
@@ -2327,6 +2330,13 @@ section('#5898 … — refused at any one write, the set keeps the panel it had,
     one.setSharedPluginData!('prism3', 'docPanel', ''); one.x = 9000;
     await draw(w, 0);
     one.setSharedPluginData!('prism3', 'docPanel', tag); one.x = x;
+  }, 0);
+  // Both tagged before a tag carried its frame's id, so only where each sits tells them apart (`surelyOwn`).
+  await sweep("a designer's copy beside it, tagged before the id", async (w) => {
+    const own = live(w.p)[0], { id: _id, ...tag } = JSON.parse(own.getSharedPluginData!('prism3', 'docPanel')) as Record<string, unknown>;
+    const copy = mk('FRAME', 'Copy', [mk('TEXT', 'text', [], { characters: 'Copy.' })], { x: 9000, y: 0, _w: 200, _h: 100 });
+    for (const n of [own, copy]) n.setSharedPluginData!('prism3', 'docPanel', JSON.stringify(tag));
+    w.p.appendChild!(copy);
   }, 0);
   await sweep('a note in the way', async (w) => { const at = live(w.p)[0]; w.p.appendChild!(mk('FRAME', 'Review note', [], { x: at.x, y: at.y, _w: 200, _h: 80 })); }, 0, true);
   {
