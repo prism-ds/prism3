@@ -20,8 +20,8 @@ makes its declaration quietly stop applying, so the page looks wrong with no err
 Use `color.interactive.primary.fill.rest`, not `core.palette.primary.600`. Use `space.400`, not `core.dimension.16`.
 The semantic token aliases the primitive *and* carries the mode behavior and the contract.
 Binding a raw primitive throws all of that away and is the #1 source of drift.
-*Exception:* `opacity.*`, `shadow.*`, the easing shapes (`motion.easing.*`) and the springs
-(`motion.spring.*`) are consumable directly — their semantic layer is thin (the `.ai.json` marks
+*Exception:* `opacity.*`, `shadow.*`, `breakpoint.*`, `container.*`, the easing shapes (`motion.easing.*`) and the
+springs (`motion.spring.*`) are consumable directly — their semantic layer is thin or absent (the `.ai.json` marks
 them `consume: "Consumable …"`). Reach for a shape or a spring only where no motion role fits: the
 motion presets (`motion.preset.*`) and roles (`motion.duration.*`, `motion.easing-role.*`) are the
 semantic layer; `prism3-motion` says which to bind. A duration step (`motion.duration-ms.*`) is not consumable: bind a `motion.duration.*` role,

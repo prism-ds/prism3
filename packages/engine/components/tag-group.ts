@@ -31,6 +31,7 @@
  */
 import { ComponentDef } from '../component-schema';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { DISABLED_TAG_KEEPS_FOCUS } from '../shared-rules';
 
 /** One default item: a select tag at rest, unselected, following the group's size. The designer edits each instance in
  *  place (type, selection, label), as on Checkbox.Group's rows. */
@@ -188,7 +189,7 @@ export const tagGroup: ComponentDef = {
       '4.1.2 Name, Role, Value (each select tag exposes its pressed state; each remove control is named)',
     ],
     keyboard: 'One Tab stop enters the group. Left and Right arrows move focus between tags without toggling them, and Up and Down move across wrapped lines. Space or Enter toggles a select tag; Delete or Backspace removes the focused dismissible tag.',
-    focus: 'The focus ring is on the focused tag; the group itself draws none. After a removal, focus moves to the next tag, else the previous one, else the group or the input that owns it, and never to `<body>`.',
+    focus: 'The focus ring is on the focused tag. After a removal, focus moves to the next tag, else the previous one, else the input that owns the group or the group itself, and never to `<body>`. The group takes `tabindex="-1"` so it can hold that focus, and shows the focus ring while it does.',
     aria: 'Name the group for the decision its tags answer ("Filter by color"). Each select tag exposes its state with `aria-pressed`, set from the group\'s value. Each remove control is named "Remove" followed by the tag\'s label. Every name is translatable, and the row and the arrow keys mirror under right-to-left layout.',
   },
 
@@ -208,6 +209,9 @@ export const tagGroup: ComponentDef = {
       'Let the group own the pressed values, and derive each tag\'s pressed state from them',
       'Move focus to the next tag after a removal, else the previous one, else the group',
       'Let the row wrap, so every tag stays visible',
+    ],
+    implementation: [
+      DISABLED_TAG_KEEPS_FOCUS,
     ],
     dont: [
       'Wire a pressed state or a toggle handler on a tag inside the group. Both belong to the group.',

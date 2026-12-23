@@ -26,7 +26,8 @@ the brand's own `--<root>-…` prefix, or either inside `var()`), in `refs` and 
 `bg` alike, so don't translate it back to a dotted path first. `canonical` gives the token path
 each custom property resolved to. For an invented name, `suggestions` gives the nearest real one in
 the spelling you wrote, when one is close; check that it is the role you meant, swap it in, and
-score again. A name with no suggestion has no close match: look the role up instead. The skill and
+score again. When a name fits several real tokens, `alternatives` lists them and picks none: choose by what each is
+for. A name in neither has no close match: look the role up instead. The skill and
 the MCP compose: the MCP gives you the *data*, this skill is the *discipline* for using it.
 Without the MCP (a committed catalog), the discipline is identical — you read the tree from the
 file. From a `design.md` brief, compile it first (`theme_from_brief`, or the CLI), and pass its
