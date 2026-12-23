@@ -93,6 +93,8 @@ Pick one wording from the provider's list and use it on every button in the stac
 
 ## Building it in code
 
+- Keep the button inactive until the provider's script has loaded. Before that, a press does nothing
+
 ### Props
 
 | Name | Type | Default | Required | Description |

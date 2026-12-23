@@ -49,6 +49,7 @@ import { ComponentDef } from '../component-schema';
 import { intentTokens, BUTTON_SPACING_AT } from './button';
 import { iconButtonIntentTokens } from './icon-button';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { INACTIVE_IN_CONTRAST_THEMES } from '../contrast-rules';
 
 /** Each def's two appearances: Button's spelling on ToggleButton, IconButton's on ToggleIconButton (owner decision 1 B). */
 const TEXT_APPEARANCES = ['outline', 'text'];
@@ -362,6 +363,7 @@ export const toggleButton: ComponentDef = {
     ],
     implementation: [
       'Draw the selected outline as a 2px border on an `::after` with an inset of -1px, over the button\'s own border. Keep the outline property for the focus ring, and don\'t use a `box-shadow`, which contrast themes remove',
+      INACTIVE_IN_CONTRAST_THEMES,
     ],
     dont: [
       'Use it for a system setting such as notifications on or off — use Switch.Row',
@@ -566,6 +568,7 @@ export const toggleIconButton: ComponentDef = {
     ],
     implementation: [
       'Draw the selected outline as a 2px border on an `::after` with an inset of -1px, over the button\'s own border. Keep the outline property for the focus ring, and don\'t use a `box-shadow`, which contrast themes remove',
+      INACTIVE_IN_CONTRAST_THEMES,
     ],
     dont: [
       'Ship it without an accessible name',

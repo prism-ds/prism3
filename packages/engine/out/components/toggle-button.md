@@ -108,6 +108,7 @@ Write to the length given; past it, the last column says what the component does
 ## Building it in code
 
 - Draw the selected outline as a 2px border on an `::after` with an inset of -1px, over the button's own border. Keep the outline property for the focus ring, and don't use a `box-shadow`, which contrast themes remove
+- A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under @media (forced-colors: active), set its text, icon and edge to GrayText
 
 ### Props
 

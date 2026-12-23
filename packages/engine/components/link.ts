@@ -58,6 +58,7 @@
  */
 import { ComponentDef } from '../component-schema';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { INVERSE_BAND, NOT_ON_BRAND } from '../contrast-rules';
 
 const SIZES = ['x-small', 'small', 'medium', 'large'] as const;
 const RUNG: Record<(typeof SIZES)[number], string> = { 'x-small': 'xs', small: 'sm', medium: 'md', large: 'lg' };
@@ -95,7 +96,7 @@ export const link: ComponentDef = {
     { name: 'weight', type: "enum: 'emphasis' | 'default'", values: ['emphasis', 'default'], default: 'emphasis', required: false, description: 'Emphasis is the starting value; choose Default for a lighter weight link.' },
     { name: 'size', type: "enum: 'x-small' | 'small' | 'medium' | 'large'", values: ['x-small', 'small', 'medium', 'large'], default: 'medium', required: false, description: 'The body type size: 12, 14, 16 or 18px. The box is one text line tall; the icon (16px at x-small, small and medium, 20px at large) sits inside it.' },
     { name: 'tone', type: "enum: 'interactive' | 'neutral'", values: ['interactive', 'neutral'], default: 'interactive', required: false, description: 'Interactive takes the link color; neutral takes the text color, for a quiet link such as a footer list. A neutral inline link keeps its underline at rest.' },
-    { name: 'surface', type: "enum: 'default' | 'inverse'", values: ['default', 'inverse'], default: 'default', required: false, description: 'The ground the link sits on: the page, or a dark or brand-filled band, which takes the inverse link colors.' },
+    { name: 'surface', type: "enum: 'default' | 'inverse'", values: ['default', 'inverse'], default: 'default', required: false, description: `The ground the link sits on: default for the page, inverse for ${INVERSE_BAND}. ${NOT_ON_BRAND}` },
     { name: 'isExternal', type: 'boolean', default: false, required: false, description: 'Opens in a new tab: adds the trailing external icon, visually hidden "(opens in new tab)" text and rel="noopener noreferrer". Keep it for narrow cases.' },
     { name: 'asChild', type: 'boolean', default: false, required: false, description: 'Merges the link\'s styling and accessibility onto a router\'s link child, so one anchor renders and the component depends on no router.' },
     { name: 'trailingIcon', type: 'slot', required: false, description: 'An icon after the label, such as an arrow or the external icon. Not for inline links.' },
@@ -182,7 +183,7 @@ export const link: ComponentDef = {
         inset: 'ring-offset',
         strokeInset: 'ring-width',
         nesting: { kind: 'nest-fixed', variant: { surface: 'default' }, follow: ['surface'] },
-        note: 'The shared focus ring, around the whole link while it has keyboard focus. It follows the surface, so an inverse link keeps a ring that reads on the dark band.',
+        note: 'The shared focus ring, around the whole link while it has keyboard focus. It follows the surface, so an inverse link keeps a ring that reads on the inverse band.',
       },
     },
     codeOnly: [
@@ -304,7 +305,7 @@ export const link: ComponentDef = {
   },
 
   docs: {
-    usage: 'Use a link to go somewhere: another page, a place on the page, a file or another site. Use standalone on its own line and inline in body copy. Use the neutral tone for a quiet link, such as a footer list: neutral and standalone. A row in a header, side navigation, drawer or page navigation is a Nav item, not a link. For an action in place, such as submit, open a dialog or toggle, use Button. Keep x-small for dense metadata, such as an order row or a legal line, not running body text. A link inside small print is a text range with that text\'s own link style. A social follow link, such as a footer row of networks, is a link too, not a sign-in or wallet button: a standalone Link around the network\'s one-color mark (ProviderLogo, such as social/instagram-mono, at 24px) with a 44 by 44 target. The link carries the name in aria-label ("Instagram", plus "opens in new tab" when it does), and the mark is aria-hidden. The link\'s ink, hover and focus ring are the theme\'s; the mark keeps the provider\'s drawing.',
+    usage: 'Use a link to go somewhere: another page, a place on the page, a file or another site. Use standalone on its own line and inline in body copy. Use the neutral tone for a quiet link, such as a footer list: neutral and standalone. A row in a header, side navigation, drawer or page navigation is a Nav item, not a link. For an action in place, such as submit, open a dialog or toggle, use Button. Keep x-small for dense metadata, such as an order row or a legal line, not running body text. A link inside small print is a text range with that text\'s own link style. A social follow link, such as a footer row of networks, is a link too, not a sign-in or wallet button: a standalone Link around the network\'s one-color mark (ProviderLogo at 24px: the -mono mark on a light page, such as social/github-mono, and the -white mark on a dark one, such as social/github-white) with a 44 by 44 target. On a dark page, where a network has no white mark, show its name as text. The link carries the name in aria-label ("Instagram", plus "opens in new tab" when it does), and the mark is aria-hidden. The link\'s ink, hover and focus ring are the theme\'s; the mark keeps the provider\'s drawing.',
     do: [
       'Write link text that names the destination',
       'State the format and size of a file link',
