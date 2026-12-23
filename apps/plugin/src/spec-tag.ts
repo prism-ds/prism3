@@ -23,11 +23,11 @@ type Placed = Tagged & { readonly removed?: boolean; readonly x?: number; readon
 /**
  * WHETHER A LIVE PANEL IS SURELY PRISM3'S, asked before one is removed or renamed (#5897). A tag with an `id` has answered
  * (`tagIsOwn`). One written before the id may be a copy's, so it counts only beside its set (on the set's parent), with no
- * other panel of the set there, or, among several with no id, when it alone is where Prism3 puts it (`spotOf`). Anywhere
+ * other panel of the set there, or, among several with no id, when it alone is where Prism3 puts it (`spotsOf`). Anywhere
  * else it can't be told from a copy, and is left. `setGone`: the caller has checked the set is gone and `n` is on the page
  * its set is built on again, so only a second panel makes it unsure.
  */
-export const surelyOwn = <N extends Placed>(n: N, tag: { def: string; set: string; id?: string }, read: (c: N) => { def: string; set: string; state: string; id?: string } | null, spotOf: (set: N) => { x: number; y: number }, setGone = false): boolean => {
+export const surelyOwn = <N extends Placed>(n: N, tag: { def: string; set: string; id?: string }, read: (c: N) => { def: string; set: string; state: string; id?: string } | null, spotsOf: (set: N) => readonly { x: number; y: number }[], setGone = false): boolean => {
   if (tag.id !== undefined) return true;
   const kids = ((n.parent as { children?: readonly N[] } | null | undefined)?.children ?? []).filter((c) => !c.removed);
   const set = kids.find((c) => String(c.id ?? '') === tag.set);
@@ -36,8 +36,24 @@ export const surelyOwn = <N extends Placed>(n: N, tag: { def: string; set: strin
   if (same.some(({ t }) => t.id !== undefined)) return false;
   if (same.length < 2) return true;
   if (!set) return false;
-  const at = spotOf(set), there = same.filter(({ c }) => Math.abs((c.x ?? 0) - at.x) <= 0.5 && Math.abs((c.y ?? 0) - at.y) <= 0.5);
+  const spots = spotsOf(set), there = same.filter(({ c }) => spots.some((at) => Math.abs((c.x ?? 0) - at.x) <= 0.5 && Math.abs((c.y ?? 0) - at.y) <= 0.5));
   return there.length === 1 && String(there[0].c.id) === String(n.id);
+};
+
+/**
+ * REMOVE PRISM3'S OWN PANEL (`key` its tag). A copy beside it with no id would then be the only panel there, and read as
+ * Prism3's (`surelyOwn`), so each one is first given the id of the frame it copies. A panel set aside (`kept`) is left as it is.
+ */
+export const removeOwn = (n: unknown, key: string): void => {
+  type Sib = Placed & { setSharedPluginData?(ns: string, k: string, v: string): void; remove?(): void };
+  const own = n as Sib, tagOf = (c: Sib): Partial<SpecTag> => { try { return JSON.parse(c.getSharedPluginData?.(SPEC_PANEL_NS, key) || '{}') as Partial<SpecTag>; } catch { return {}; } };
+  const t = tagOf(own);
+  for (const c of (own.parent as { children?: readonly Sib[] } | null | undefined)?.children ?? []) {
+    if (c.removed || String(c.id) === String(own.id)) continue;
+    const k = tagOf(c);
+    if (k.state === 'live' && k.set === t.set && k.def === t.def && k.id === undefined) c.setSharedPluginData?.(SPEC_PANEL_NS, key, JSON.stringify({ ...k, id: String(own.id) }));
+  }
+  own.remove?.();
 };
 
 export const readSpecTag = (n: unknown): SpecTag | null => {

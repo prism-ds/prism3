@@ -76,7 +76,7 @@ import { coverDue, coverIsWork, coverLine, drawCover, holdsCover, type CoverApi,
 import { clearOrphanSpecPanels, drawSpecPanel, ownSpec, planSpecPanel, specItems, specPanelStale, specPanelUnedited, specTargets, type SpecApi, type SpecOutcome } from './spec-panel';
 import { COVER_HELD, COVER_OFF, readDocSettings, readStoredCover, readStoredPanels, saveDocSettings, writeDocSettings } from './doc-settings'; import { NONE_KEPT, keeps, outputChoiceOf, usageOf, withPicked, type OutputChoice } from './output-choice'; import { SPEC_PANEL_KEY, readSpecTag } from './spec-tag'; import { readRecord, writeRecord } from './file-record';
 import { livePanels, livePanelsOf, panelLeadsOf, paneledOf, panelsCleanCount, removeUneditedPanels, unpaneledOf, type CensusRoot, type PanelKind } from './panel-census';
-import { DOC_PANEL_KEY, DOC_PANEL_NS, clearOrphanPanels, docPanelReach, drawDocPanel, findDocBlock, firstLineKey, lastChangedKey, leadsPanel, PANEL_FORMAT, panelFamily, type PanelApi, type PanelOutcome, type PNode } from './doc-panel';
+import { DOC_PANEL_KEY, DOC_PANEL_NS, clearOrphanPanels, docPanelReach, drawDocPanel, ownPanel, findDocBlock, firstLineKey, lastChangedKey, leadsPanel, PANEL_FORMAT, panelFamily, type PanelApi, type PanelOutcome, type PNode } from './doc-panel';
 import type { TemplatesApi } from './furniture-templates';
 import { type AnatomyPlan, checkAnatomySet, componentDescription, standaloneComponentDescription, figmaAnatomyMembers, figmaAnatomySet, button, componentDefs, type ComponentDef } from '@prism3/engine/components';
 import { chunkLine, summaryLines, measureSettle, verdictBeforeSettle } from './build-telemetry';
@@ -1526,7 +1526,7 @@ const movedNow = async (read: Pick<FileRead, 'ids' | 'nodes' | 'kinds' | 'names'
       const node = [id, ...formerDefIds(id)].map((x) => sets.get(x)).find((x) => x !== undefined);
       if (node) byDef.set(id, node as MarkNode);
     }
-    const panels = livePanelsOf(read.frames as readonly PNode[]).map(({ node, tag }) => ({ node: node as MarkNode, set: tag.set }));
+    const panels = livePanelsOf(read.frames as readonly PNode[]).filter(({ node, tag }) => ownPanel(node, tag)).map(({ node, tag }) => ({ node: node as MarkNode, set: tag.set }));
     // #5012 review should-fix 1: the panel half only while panels are added, the switch `unpaneledNow` reads.
     return await movedSetsOf(byDef, panels, async (id) => (await figma.getNodeByIdAsync(id)) as unknown as MarkNode | null, docSettingsNow().panels);
   } catch { return []; }
@@ -1626,7 +1626,7 @@ const panelCensus = (found: Found, frames: readonly SearchNode[]): { paneled: st
     // The types as the read kept them (#3301): reading `.type` here would read every component again in one turn.
     const setIds = new Set(found.nodes.filter((_, i) => found.kinds[i] === 'COMPONENT_SET').map((n) => String((n as { id?: string }).id ?? '')));
     const live = livePanels({ findAllWithCriteria: () => frames } as unknown as CensusRoot);
-    return { paneled: paneledOf(live.map((x) => x.tag), setIds), any: live.length > 0 };
+    return { paneled: paneledOf(live.filter((x) => ownPanel(x.node, x.tag)).map((x) => x.tag), setIds), any: live.length > 0 };
   } catch { return { paneled: [], any: false }; }
 };
 /** #3137 Q3137.7 A: the usage panels in the file, collected a page per turn by `searchPagesYielding`, as a root Clean up's
@@ -1662,7 +1662,7 @@ const liveSpecsOf = (nodes: readonly PNode[]): LiveSpec[] => nodes.flatMap((node
 /** Read every lead's spec state from a full read; only a drawn spec's plan is laid, a component at a time. CAUGHT: nothing due. */
 const readSpecs = async (read: Pick<FileRead, 'ids' | 'nodes' | 'kinds' | 'frames'>, input?: BrandInput): Promise<void> => {
   try {
-    const live = liveSpecsOf(read.frames as readonly PNode[]);
+    const live = liveSpecsOf(read.frames as readonly PNode[]).filter(({ node, tag }) => ownSpec(node, tag));
     legacySpecs = live.length ? { choice: 'chosen', list: [...new Set(live.map((x) => x.tag.def))] } : NONE_KEPT;
     const setIds = new Set(read.nodes.filter((_, i) => read.kinds[i] === 'COMPONENT_SET').map((n) => String((n as { id?: string }).id ?? '')));
     const materialize = materializerFor(brandOf(input)), tick = handBack();

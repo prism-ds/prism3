@@ -19,6 +19,7 @@
  * (#5897). The removal re-reads the file; it never trusts the preview's list.
  */
 import type { PanelSet } from './messages';
+import { SPEC_PANEL_KEY, removeOwn } from './spec-tag';
 import { DOC_PANEL_KEY, DOC_PANEL_NS, leadsPanel, ownPanel, panelUnedited, readPanelTag, type PanelApi, type PanelTag, type PNode } from './doc-panel';
 
 /** The root as the census reads it: the document search `allPanels` runs. */
@@ -88,7 +89,7 @@ export const removeUneditedPanels = async (api: Pick<PanelApi, 'root'>, hold: Re
   for (const { node, tag } of kind.live(api.root)) {
     if (hold.has(tag.set)) { held++; continue; }
     if (!(await kind.unedited(api, node))) { kept++; continue; }
-    try { node.remove?.(); removed++; } catch (e) { misses.push(`${tag.def}: ${(e as Error)?.message ?? String(e)}`); }
+    try { removeOwn(node, kind === USAGE ? DOC_PANEL_KEY : SPEC_PANEL_KEY); removed++; } catch (e) { misses.push(`${tag.def}: ${(e as Error)?.message ?? String(e)}`); }
   }
   return { removed, kept, held, misses };
 };
