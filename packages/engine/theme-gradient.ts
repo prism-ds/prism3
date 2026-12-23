@@ -88,6 +88,10 @@ export const buildGradient = (spec: BrandInput['gradients'], palettes: PaletteBu
     if (seenGradNames.has(g.name))
       throw new Error(`duplicate gradient name '${g.name}' — gradient names must be unique`);
     seenGradNames.add(g.name);
+    // Each of these is written into the gradient's description and its CSS, so it is one of its listed values.
+    for (const [field, value, options] of [['kind', g.kind, ['linear', 'radial']], ['shape', g.shape, ['circle', 'ellipse']], ['interpolation', g.interpolation, ['oklch', 'srgb']]] as const)
+      if (value !== undefined && !(options as readonly unknown[]).includes(value))
+        throw new Error(`gradient '${g.name}': ${field} ${JSON.stringify(value)} is invalid — must be one of ${options.join('/')}`);
   }
   const stepOf = (palette: string, step: number): Step => {
     const p = palettes.find((pp) => pp.palette === palette);
