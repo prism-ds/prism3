@@ -95,7 +95,7 @@ is([seenEdit.parts.map((p) => p.part).sort(), seenEdit.parts.every((p) => p.part
   [['label', 'label \\(old)', 'root'], true], 'edited/a layer with a bracket in its name is named as the reader names it');
 label.name = 'label';
 const faded = await say(btn, house), f = faded.status[0] as Extract<Status, { is: 'unknown' }>;
-is([kinds(faded), f.values.map((d) => [d.part, d.what, d.want, d.got.split('/').slice(1).join('/')])],
+is([kinds(faded), f.values?.map((d) => [d.part, d.what, d.want, d.got.split('/').slice(1).join('/')])],
   [['unknown differs'], [['label', 'ink', 'color/interactive/primary/on-fill', 'color/interactive/primary/on-fill at 50%']]], 'differs/the right variable at half strength is not the definition\'s color, and its record leaves a paint\'s opacity out');
 delete bound.paddingLeft; v.paddingLeft = 30;
 label.fills = [{ type: 'SOLID', visible: true, opacity: 1, color: { r: 1, g: 0, b: 0 } }];
