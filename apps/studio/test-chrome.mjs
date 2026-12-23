@@ -1744,7 +1744,8 @@ const PROBE = (opt) => {
       barOnLevers: layers.bar && layers.levers ? fl(ratio(layers.bar, layers.levers)) : null,
       oneDirection: (L(layers.levers) - L(layers.page)) * (L(layers.bar) - L(layers.levers)) > 0,
       paneMatchesRow: JSON.stringify(layers.leversPane) === JSON.stringify(layers.levers),
-      bodyMatchesHead: JSON.stringify(layers.body) === JSON.stringify(layers.page),
+      // Q5484.3 A: a Theme preview's body is the levers panel's gray; Motion's, and Components', is still the head's page.
+      bodyOnGround: JSON.stringify(layers.body) === JSON.stringify(!place || place === 'motion' || place === 'components' ? layers.page : layers.leversPane),
     },
     overflowX: document.documentElement.scrollWidth - window.innerWidth,
   };
@@ -2254,7 +2255,7 @@ const check = (m, where, column, floor = FLOORS[column], { state = 'page', extra
   const L = m.layers;
   ok(L.leversOnPage !== null && L.leversOnPage >= LAYER_STEP && L.barOnLevers >= LAYER_STEP && L.oneDirection,
     `${where}: IA-2 layers: levers-bg on bg-page ${L.leversOnPage}:1, bar-bg on levers-bg ${L.barOnLevers}:1, each at least ${LAYER_STEP}:1 and in one direction${L.oneDirection ? '' : ' (they turn back)'}`);
-  ok(L.paneMatchesRow && L.bodyMatchesHead, `${where}: the levers pane takes the tab row's ground and the preview body the preview head's`);
+  ok(L.paneMatchesRow && L.bodyOnGround, `${where}: the levers pane takes the tab row's ground, and the preview body the levers pane's (Motion's and Components' the preview head's)`);
 };
 
 const report = (m, where) => {
@@ -11931,9 +11932,11 @@ for (const host of ['web', 'figma']) {
         }
         const unlisted = g.roots.filter((x) => !SPECS.includes(x.name)).map((x) => x.name);
         ok(unlisted.length === 0, `specimen ground: ${pg} ${where}: every section ground drawn is a listed specimen${unlisted.length ? ` — unlisted ${unlisted.join(', ')}` : ''}`);
-        const offGray = g.sections.filter((x) => x.bg !== paneGray(g, theme)).map((x) => `${x.name} on ${x.bg}`);
+        // Motion keeps its container, on the token itself in either chrome theme (the host is pinned light).
+        const gray = pg === 'motion' ? LEVERS_GRAY : paneGray(g, theme);
+        const offGray = g.sections.filter((x) => x.bg !== gray).map((x) => `${x.name} on ${x.bg}`);
         ok(g.sections.length === SPECS.length && offGray.length === 0,
-          `Q24 section containers: ${pg} ${where}: every group stands on the levers panel's gray ${paneGray(g, theme)} (${g.sections.length} read)${offGray.length ? ` — ${offGray.join(', ')}` : ''}`);
+          `Q24 section containers: ${pg} ${where}: every group stands on the levers panel's gray ${gray} (${g.sections.length} read)${offGray.length ? ` — ${offGray.join(', ')}` : ''}`);
       }
       }
     } catch (e) {
@@ -24647,7 +24650,7 @@ for (const host of ['figma', 'web']) for (const w of [1280, 380]) {
     ok(theme.headShown, `${where}: a Theme page (Brand) draws its preview header (${JSON.stringify(theme)})`);
     // #4192 F2's oracle, read on this Theme page: the levers ground and the preview's page ground as drawn.
     const grounds = await page.evaluate(() => ({ levers: getComputedStyle(document.querySelector('[data-p3="levers-pane"]')).backgroundColor,
-      preview: getComputedStyle(document.querySelector('[data-p3="preview-body"]')).backgroundColor }));
+      preview: getComputedStyle(document.querySelector('[data-p3="preview-head"]')).backgroundColor }));
     if (narrow) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]'));
     step = 'Components';
     await goPlace(page, 'components');
