@@ -72,7 +72,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 | `closeDelay` | tooltip | number | — |
 | `closeOnSelect` | menu-item | boolean | — |
 | `collapse` | breadcrumbs | enum: 'expand' | [expand] in breadcrumbs |
-| `columns` | choice-tile-group | enum: '2' \| '3' \| '4' | [2, 3, 4] in choice-tile-group |
+| `columns` | choice-tile-group | enum: '1' \| '2' \| '3' \| '4' | [1, 2, 3, 4] in choice-tile-group |
 | `connector` | step-item | boolean | — |
 | `count` | nav-item, pagination, tab-item | number | — |
 | `current` | nav-item, pagination-item | boolean | — |

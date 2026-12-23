@@ -28307,7 +28307,7 @@
           ],
           "parts": {
             "container": {
-              "members": 36,
+              "members": 48,
               "where": {}
             }
           }
@@ -29870,7 +29870,7 @@
           ],
           "parts": {
             "container": {
-              "members": 36,
+              "members": 48,
               "where": {}
             }
           }
@@ -30649,12 +30649,18 @@
           ],
           "parts": {
             "items": {
-              "members": 36,
+              "members": 48,
               "where": {}
             },
             "line": {
               "members": 36,
-              "where": {}
+              "where": {
+                "columns": [
+                  "2",
+                  "3",
+                  "4"
+                ]
+              }
             }
           }
         },
@@ -37472,9 +37478,10 @@
       "drawnNotDeclared": []
     },
     "choice-tile-group": {
-      "members": 36,
+      "members": 48,
       "axes": {
         "columns": [
+          "1",
           "2",
           "3",
           "4"

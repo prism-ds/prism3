@@ -3485,7 +3485,7 @@ Type: dimension. Bound by 30 component(s).
 | checkbox-group | `gap`, `pad-x` | container | every member (6 of 6) |
 |  |  | items | every member (6 of 6) |
 | checkbox-row | `pad-x` | row | every member (6 of 6) |
-| choice-tile-group | `pad-x` | container | every member (36 of 36) |
+| choice-tile-group | `pad-x` | container | every member (48 of 48) |
 | code-input-cell | `pad` | content | every member (48 of 48) |
 | counter | `ghost.size.large.pad-x`, `ghost.size.medium.pad-x`, `ghost.size.small.pad-x`, `pad-y` | control | every member (15 of 18) |
 |  |  | entry | every member (18 of 18) |
@@ -3632,7 +3632,7 @@ Type: dimension. Bound by 44 component(s).
 |  |  | row | size: medium (2 of 6) |
 | choice-tile | `size.small.gap`, `size.small.pad-y` | container | selection: unchecked · size: small (20 of 120) |
 |  |  | content | size: small (40 of 120) |
-| choice-tile-group | `gap`, `pad-y` | container | every member (36 of 36) |
+| choice-tile-group | `gap`, `pad-y` | container | every member (48 of 48) |
 | code-input | `cell-gap`, `root-gap` | container | every member (48 of 48) |
 |  |  | items | every member (48 of 48) |
 | counter | `root-gap`, `size.large.value-pad` | container | every member (18 of 18) |
@@ -3704,8 +3704,8 @@ Type: dimension. Bound by 26 component(s).
 |  |  | row | size: large (2 of 6) |
 | choice-tile | `size.large.gap`, `size.medium.gap`, `size.medium.pad-y`, `size.small.pad-x` | container | selection: unchecked · size: medium, small (40 of 120) |
 |  |  | content | size: large, medium (80 of 120) |
-| choice-tile-group | `tile-gap` | items | every member (36 of 36) |
-|  |  | line | every member (36 of 36) |
+| choice-tile-group | `tile-gap` | items | every member (48 of 48) |
+|  |  | line | columns: 2, 3, 4 (36 of 48) |
 | counter | `outline.size.medium.pad-x`, `outline.size.small.pad-x` | control | appearance: outline · size: medium, small · state: disabled, rest (4 of 18) |
 | divider | `vertical.gap` | container | inset: middle-inset, none · orientation: vertical (6 of 14) |
 | list | `size.small.gap` | container | size: small (3 of 12) |
@@ -4472,7 +4472,7 @@ Declared, not drawn: `color.disabled.text`
 
 ### choice-tile-group
 
-3 token(s); 36 design-file member(s).
+3 token(s); 48 design-file member(s).
 
 `space.0`, `space.100`, `space.150`
 

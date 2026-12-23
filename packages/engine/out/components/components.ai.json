@@ -7103,7 +7103,8 @@
           "Render one native input per tile, inside the tile's `<label>`, named by the label text alone through `aria-labelledby`",
           "Let a long word break onto the next line inside the tile, and give the text no minimum width, or the word runs past the edge on a phone",
           "Derive the checked look from the group's value; never hold it on the tile",
-          "Draw the thicker selected outline inside the box, so selecting a tile moves nothing"
+          "Draw the thicker selected outline inside the box, so selecting a tile moves nothing",
+          "Keep the radio or checkbox in its hover color while the tile is pressed; its resting outline is too faint on the pressed fill"
         ],
         "contentGuidelines": "Labels are short and parallel. The description holds one or two facts, not a paragraph."
       },
@@ -7228,15 +7229,16 @@
         },
         {
           "name": "columns",
-          "type": "enum: '2' | '3' | '4'",
+          "type": "enum: '1' | '2' | '3' | '4'",
           "default": "3",
           "required": false,
           "values": [
+            "1",
             "2",
             "3",
             "4"
           ],
-          "description": "Tiles across on a wide screen. On a small screen the group uses one column when tiles have descriptions, and two when they have labels only."
+          "description": "Tiles across on a wide screen; 1 stacks them at every width. On a small screen 2, 3 and 4 become one column when tiles have descriptions, and two when they have labels only."
         },
         {
           "name": "value",
@@ -7311,6 +7313,7 @@
         "columns": {
           "values": [
             "3",
+            "1",
             "2",
             "4"
           ],
@@ -7374,7 +7377,7 @@
         "usage": "Use for 2 to 6 options that need comparing, or where a large target helps, such as an onboarding question or a delivery method. Set selectionMode to match the question, and choose the columns from the length of the labels: fewer columns for descriptions, more for short labels.",
         "do": [
           "Word the question so it says whether to pick one or several",
-          "Choose two columns when tiles have descriptions, and three or four for short labels",
+          "Choose one or two columns when tiles have descriptions, and three or four for short labels",
           "Give an optional single group a \"None\" option, because a radio cannot be deselected"
         ],
         "dont": [

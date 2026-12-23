@@ -658,6 +658,24 @@
     {
       "from": "choice-tile-group",
       "to": "choice-tile",
+      "part": "tile1Stacked",
+      "partKind": "nest",
+      "relation": "nest-fixed",
+      "variant": {
+        "selection": "unchecked",
+        "indicator": "radio",
+        "size": "medium",
+        "status": "default",
+        "state": "rest"
+      },
+      "follow": [
+        "size",
+        "status"
+      ]
+    },
+    {
+      "from": "choice-tile-group",
+      "to": "choice-tile",
       "part": "tile2",
       "partKind": "nest",
       "relation": "nest-fixed",
@@ -676,7 +694,43 @@
     {
       "from": "choice-tile-group",
       "to": "choice-tile",
+      "part": "tile2Stacked",
+      "partKind": "nest",
+      "relation": "nest-fixed",
+      "variant": {
+        "selection": "unchecked",
+        "indicator": "radio",
+        "size": "medium",
+        "status": "default",
+        "state": "rest"
+      },
+      "follow": [
+        "size",
+        "status"
+      ]
+    },
+    {
+      "from": "choice-tile-group",
+      "to": "choice-tile",
       "part": "tile3",
+      "partKind": "nest",
+      "relation": "nest-fixed",
+      "variant": {
+        "selection": "unchecked",
+        "indicator": "radio",
+        "size": "medium",
+        "status": "default",
+        "state": "rest"
+      },
+      "follow": [
+        "size",
+        "status"
+      ]
+    },
+    {
+      "from": "choice-tile-group",
+      "to": "choice-tile",
+      "part": "tile3Stacked",
       "partKind": "nest",
       "relation": "nest-fixed",
       "variant": {

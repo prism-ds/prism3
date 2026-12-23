@@ -21,19 +21,22 @@ Shown on the default member: columns `3`, selectionMode `single`, size `medium`,
 
 1. **Container** — The group: the question, the tiles, and the message at error. It fills the width it is given.
 2. **Label** — The question and the group's accessible name. Its text, required marker, emphasis and weight are set on the group.
-3. **Items** — The tiles: a native slot holding one line of tiles. Duplicate the line to add more.
-4. **Line** — One line of equal-width tiles, as many as the columns setting.
+3. **Items** — The tiles: a native slot. At one column it holds the tiles, one under another. At two, three and four it holds one line of tiles; duplicate the line to add more.
+4. **Line** — One line of equal-width tiles, as many as the columns setting. One column has no line.
 5. **Tile1** — The first tile.
 6. **Tile2** — The second tile.
 7. **Tile3** — The third tile, at three and four columns.
 8. **Tile4** — The fourth tile, at four columns.
-9. **Message** — The group's error message under the tiles, present only at error.
+9. **Tile1 stacked** — The first tile, at one column: full width, on top.
+10. **Tile2 stacked** — The second tile, at one column.
+11. **Tile3 stacked** — The third tile, at one column.
+12. **Message** — The group's error message under the tiles, present only at error.
 
 ## Styles
 
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
-| `columns` | `3`, `2`, `4` | once, when authored | Tiles across on a wide screen. On a small screen the group uses one column when tiles have descriptions, and two when they have labels only. |
+| `columns` | `3`, `1`, `2`, `4` | once, when authored | Tiles across on a wide screen; 1 stacks them at every width. On a small screen 2, 3 and 4 become one column when tiles have descriptions, and two when they have labels only. |
 | `selectionMode` | `single`, `multiple` | once, when authored | Whether people pick one tile (radios) or any number (checkboxes). Set here only; every tile reads it. |
 | `size` | `medium`, `small`, `large` | once, when authored | Scales the label and every tile together. |
 | `status` | `default`, `error` | at runtime | Set by `validation`. The group's validation status. error draws the danger border on every tile, shows validationMessage under them, and sets aria-invalid on the group. Set it here, never on one tile. |
@@ -47,7 +50,7 @@ Use for 2 to 6 options that need comparing, or where a large target helps, such 
 ### Do
 
 - Word the question so it says whether to pick one or several
-- Choose two columns when tiles have descriptions, and three or four for short labels
+- Choose one or two columns when tiles have descriptions, and three or four for short labels
 - Give an optional single group a "None" option, because a radio cannot be deselected
 
 ### Don't
@@ -120,7 +123,7 @@ Write to the length given; past it, the last column says what the component does
 | `label` | string \| node | — | yes | The question, rendered as the nested FieldLabel and the group's accessible name through aria-labelledby. |
 | `items` | slot of `choice-tile`, 1 or more | — | yes | The options, each a ChoiceTile, in order. They fill the columns and wrap onto further lines. |
 | `selectionMode` | enum: 'single' \| 'multiple' | `single` | no | Whether people pick one tile (radios) or any number (checkboxes). Set here only; every tile reads it. |
-| `columns` | enum: '2' \| '3' \| '4' | `3` | no | Tiles across on a wide screen. On a small screen the group uses one column when tiles have descriptions, and two when they have labels only. |
+| `columns` | enum: '1' \| '2' \| '3' \| '4' | `3` | no | Tiles across on a wide screen; 1 stacks them at every width. On a small screen 2, 3 and 4 become one column when tiles have descriptions, and two when they have labels only. |
 | `value` | string \| string[] | — | no | The controlled selection: one option value at single, an array at multiple. The group owns it, and each tile's checked look is derived from it. Pair with onChange. |
 | `defaultValue` | string \| string[] | — | no | Uncontrolled initial selection, in the same shape as value. Start empty to ask for a deliberate choice, and never pre-select a consent option. |
 | `onChange` | (value: string \| string[], event) => void | — | no | Fires with the new value, one string at single and an array at multiple. A tile never owns its own. Keep it cheap at single, where selection follows focus. |
@@ -133,7 +136,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Specs
 
-Generated from the plan that builds the design-file component: 36 members. Values are token names; a px value appears only where the build writes a number.
+Generated from the plan that builds the design-file component: 48 members. Values are token names; a px value appears only where the build writes a number.
 
 ### Anatomy
 
@@ -142,11 +145,14 @@ Generated from the plan that builds the design-file component: 36 members. Value
 | `container` | frame | every member |
 | `container/label` | instance | every member |
 | `container/items` | slot | every member |
-| `container/items/line` | frame | every member |
-| `container/items/line/tile1` | instance | every member |
-| `container/items/line/tile2` | instance | every member |
+| `container/items/line` | frame | columns=3 or 2 or 4 |
+| `container/items/line/tile1` | instance | columns=3 or 2 or 4 |
+| `container/items/line/tile2` | instance | columns=3 or 2 or 4 |
 | `container/items/line/tile3` | instance | columns=3 or 4 |
 | `container/message` | instance | status=error |
+| `container/items/tile1Stacked` | instance | columns=1 |
+| `container/items/tile2Stacked` | instance | columns=1 |
+| `container/items/tile3Stacked` | instance | columns=1 |
 | `container/items/line/tile4` | instance | columns=4 |
 
 ### Spacing and size
@@ -191,6 +197,9 @@ Keyed by `columns`, `selectionMode`, `status`.
 - `container/items/line/tile2` nests `choice-tile` at `selection=unchecked, indicator=radio, size=medium, status=default, state=rest`; `selectionMode=single` takes `indicator=radio`, `selectionMode=multiple` takes `indicator=checkbox`; follows `size`, `status`
 - `container/items/line/tile3` nests `choice-tile` at `selection=unchecked, indicator=radio, size=medium, status=default, state=rest`; `selectionMode=single` takes `indicator=radio`, `selectionMode=multiple` takes `indicator=checkbox`; follows `size`, `status`
 - `container/message` nests `field-message` at `status=error`; follows `status`
+- `container/items/tile1Stacked` nests `choice-tile` at `selection=unchecked, indicator=radio, size=medium, status=default, state=rest`; `selectionMode=single` takes `indicator=radio`, `selectionMode=multiple` takes `indicator=checkbox`; follows `size`, `status`
+- `container/items/tile2Stacked` nests `choice-tile` at `selection=unchecked, indicator=radio, size=medium, status=default, state=rest`; `selectionMode=single` takes `indicator=radio`, `selectionMode=multiple` takes `indicator=checkbox`; follows `size`, `status`
+- `container/items/tile3Stacked` nests `choice-tile` at `selection=unchecked, indicator=radio, size=medium, status=default, state=rest`; `selectionMode=single` takes `indicator=radio`, `selectionMode=multiple` takes `indicator=checkbox`; follows `size`, `status`
 - `container/items/line/tile4` nests `choice-tile` at `selection=unchecked, indicator=radio, size=medium, status=default, state=rest`; `selectionMode=single` takes `indicator=radio`, `selectionMode=multiple` takes `indicator=checkbox`; follows `size`, `status`
 
 | Property | Type | Default |

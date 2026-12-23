@@ -486,6 +486,7 @@
   "choice-tile-group": {
     "axes": {
       "columns": [
+        "1",
         "2",
         "3",
         "4"
@@ -504,7 +505,7 @@
         "error"
       ]
     },
-    "members": 36,
+    "members": 48,
     "properties": {
       "items": "SLOT"
     }

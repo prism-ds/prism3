@@ -2052,12 +2052,13 @@
         "kind": "component set",
         "page": "↳ Choice tile",
         "section": "Components",
-        "members": 36,
+        "members": 48,
         "variantProperties": [
           {
             "name": "columns",
             "values": [
               "3",
+              "1",
               "2",
               "4"
             ]

@@ -22,8 +22,8 @@ Shown on the default member: selection `unchecked`, indicator `radio`, size `med
 1. **Container** — The box, and the whole hit target. A 1px outline when unchecked; a light tint and a 2px outline when checked, drawn inside so nothing moves.
 2. **Content** — The control and the text, side by side and top-aligned.
 3. **Control cell** — Holds the control on the first line of the text.
-4. **Radio control** — The radio, shown when the group takes one choice.
-5. **Checkbox control** — The checkbox, shown when the group takes several choices.
+4. **Radio control** — The radio, shown when the group takes one choice. It keeps its hover color while the tile is pressed.
+5. **Checkbox control** — The checkbox, shown when the group takes several choices. It keeps its hover color while the tile is pressed.
 6. **Text stack** — The optional icon above the label and description.
 7. **Visual** (optional) — An optional, decorative icon above the label. Hidden by default.
 8. **Texts** — The label and the description under it.
@@ -113,6 +113,7 @@ Write to the length given; past it, the last column says what the component does
 - Let a long word break onto the next line inside the tile, and give the text no minimum width, or the word runs past the edge on a phone
 - Derive the checked look from the group's value; never hold it on the tile
 - Draw the thicker selected outline inside the box, so selecting a tile moves nothing
+- Keep the radio or checkbox in its hover color while the tile is pressed; its resting outline is too faint on the pressed fill
 
 ### Props
 
@@ -612,10 +613,10 @@ Keyed by `selection`, `indicator`, `status`, `state`.
 
 ### Nesting and properties
 
-- `container/content/controlCell/radioControl` nests `radio-control` at `selection=unchecked, size=medium, status=default, state=rest`; `state=hover` takes `state=hover`, `state=pressed` takes `state=pressed`, `state=disabled` takes `state=disabled`; follows `selection`, `size`, `status`
+- `container/content/controlCell/radioControl` nests `radio-control` at `selection=unchecked, size=medium, status=default, state=rest`; `state=hover` takes `state=hover`, `state=pressed` takes `state=hover`, `state=disabled` takes `state=disabled`; follows `selection`, `size`, `status`
 - `container/content/textStack/visual` is a swap slot, property `↳ swap icon`, shown by `icon`
 - `container/focusRing` nests `focus-ring` at `surface=default`
-- `container/content/controlCell/checkboxControl` nests `checkbox-control` at `selection=unchecked, size=medium, status=default, state=rest`; `state=hover` takes `state=hover`, `state=pressed` takes `state=pressed`, `state=disabled` takes `state=disabled`; follows `selection`, `size`, `status`
+- `container/content/controlCell/checkboxControl` nests `checkbox-control` at `selection=unchecked, size=medium, status=default, state=rest`; `state=hover` takes `state=hover`, `state=pressed` takes `state=hover`, `state=disabled` takes `state=disabled`; follows `selection`, `size`, `status`
 
 | Property | Type | Default |
 | --- | --- | --- |

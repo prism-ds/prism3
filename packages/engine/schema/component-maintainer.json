@@ -2709,8 +2709,9 @@
       "notes": {
         "contested": [
           "NO KNOWLEDGE-BASE BRIEF YET (Q3102.11 A). The approved page asks for a choice tile brief first; the owner then asked for the build. The card brief lists SelectableTile as an alias and gives a selectable card another screen-reader pattern, so the new brief has to settle that overlap.",
-          "THE ICON'S SIZE at small and large is not on the page, which draws 24px. 20, 24 and 32 are the rungs beside it.",
-          "CONTROL SHAPE does not reach the tile: a pill corner would cut into a tile of several lines."
+          "THE ICON'S SIZE at small and large is not on the page, which draws 24px. 20, 24 and 32 are the rungs beside it, and the owner kept them (question 4 A on #5905).",
+          "CONTROL SHAPE does not reach the tile: a pill corner would cut into a tile of several lines (question 5 A on #5905).",
+          "THE ERROR OUTLINE OF THE CONTROL stays under 3:1 on the hover and pressed fills. The tile's own danger outline and the group's message carry the error (question 9 B on #5905)."
         ],
         "unverified": [
           "THE SET IS UNVERIFIED ON A REAL HOST. Look for a nested control that does not change with the tile at checked, hover or disabled, and for two focus rings on one tile."
@@ -2785,12 +2786,12 @@
         {
           "class": "responsive-layout",
           "disposition": "LOWERED",
-          "description": "Small screens — a CSS grid, repeat(columns, minmax(0, 1fr)), with one gap on both axes. Below breakpoint.sm (480px) it is one column when any tile has a description and two when none does. In Figma a narrow frame needs its lines rebuilt by hand."
+          "description": "Small screens — a CSS grid, repeat(columns, minmax(0, 1fr)), with one gap on both axes. Below breakpoint.sm (480px), 2, 3 and 4 become one column when any tile has a description and two when none does. Figma does not switch by itself: a designer sets columns to 1 or 2 on a phone screen."
         },
         {
           "class": "static-placeholder",
           "disposition": "LOWERED",
-          "description": "Further lines — code wraps the tiles by itself, and a short last line keeps its column width. Figma draws one line; a designer duplicates it, and the tiles of a line with fewer tiles grow wider."
+          "description": "Further lines — code wraps the tiles by itself, and a short last line keeps its column width. At two, three and four columns Figma draws one line; a designer duplicates it, and the tiles of a line with fewer tiles grow wider. At one column a designer adds a tile."
         },
         {
           "class": "not-projected",
@@ -2820,14 +2821,14 @@
       ],
       "notes": {
         "contested": [
-          "ONE COLUMN IS NOT A FIGMA VARIANT. The page approved 2, 3 or 4 and a small-screen rule that reaches one column, so a designer drawing a phone screen has no member for it.",
           "THE GROUP `description` PROP IS DEFERRED, as on Radio.Group and Checkbox.Group."
         ],
         "unverified": [
-          "THE SLOT HOLDS A LINE, not tiles, which no other set does. Check on a real host that the line survives an update, that a duplicated line keeps its equal widths, and that the group follows size, mode and status into every tile."
+          "THE SLOT HOLDS A LINE at two, three and four columns, not tiles, which no other set does. Check on a real host that the line survives an update, that a duplicated line keeps its equal widths, and that the group follows size, mode and status into every tile.",
+          "SWITCHING AN EDITED GROUP TO ONE COLUMN. The one-column tiles are layers of their own, outside a line, so check on a real host whether labels typed at three columns carry over."
         ],
         "evolution": [
-          "The proposal counted 18 members with no mode axis, because one and several looked the same. With the control visible (Q3102.6 B) they do not, so the mode is an axis and the count is 36."
+          "The proposal counted 18 members with no mode axis, because one and several looked the same. With the control visible (Q3102.6 B) they do not, so the mode is an axis, for 36 members. One column (question 3 B on #5905) makes it 48."
         ],
         "projection": [
           "The columns are lines of growing tiles, not a grid. A native grid, where a designer adds a tile and it lands in the next cell, needs the component executor to write Figma's grid layout."

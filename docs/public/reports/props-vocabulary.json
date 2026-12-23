@@ -782,9 +782,10 @@
       "components": [
         {
           "id": "choice-tile-group",
-          "type": "enum: '2' | '3' | '4'",
+          "type": "enum: '1' | '2' | '3' | '4'",
           "default": "3",
           "values": [
+            "1",
             "2",
             "3",
             "4"
@@ -792,11 +793,12 @@
         }
       ],
       "types": [
-        "enum: '2' | '3' | '4'"
+        "enum: '1' | '2' | '3' | '4'"
       ],
       "valueSets": [
         {
           "values": [
+            "1",
             "2",
             "3",
             "4"

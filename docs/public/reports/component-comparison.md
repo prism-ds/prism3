@@ -314,7 +314,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 |  | filled, outline, text | button, button-destructive, button-neutral |
 |  | ghost, outline | counter, toggle-icon-button |
 |  | outline, text | toggle-button |
-| columns | 2, 3, 4 | choice-tile-group |
+| columns | 1, 2, 3, 4 | choice-tile-group |
 | direction | from-bottom, from-left, from-right, from-top, full | veil |
 | edge | contained, full-bleed | banner |
 | emphasis | bold, subtle | divider |
