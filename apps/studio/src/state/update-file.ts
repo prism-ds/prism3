@@ -349,7 +349,7 @@ export const engineWhy = (m: MovedView): string => {
 export const goWhyOf = (o: { readonly off: string | null; readonly waiting: boolean; readonly steps: number; readonly blocked: readonly string[];
   /** #4992 S5 (board B10): the agent's write out now, by its operation words, or null. The queue waits behind it. */
   readonly agent?: string | null }): string | null =>
-  o.off ? o.off : o.agent && o.steps > 0 ? UPDATE_COPY.agentWaits(o.agent) : o.waiting || o.steps > 0 ? null : UPDATE_COPY.nothing(o.blocked);
+  o.off ? o.off : o.agent && o.steps > 0 ? UPDATE_COPY.agentWaits : o.waiting || o.steps > 0 ? null : UPDATE_COPY.nothing(o.blocked);
 
 /** #5198 slice 1: the plain status word on a Queue row's right (owner, 2026-12-09): a setting it follows, a Prism3 update
  *  to how it is drawn, its description, hand edits on it, or a set the check blocks. */
@@ -581,13 +581,15 @@ export const UPDATE_COPY = {
    *  after the table it is drawing), the line on a run with no safe place to stop, the top bar's button's name
    *  while an agent's run goes, and why Update file waits (B10). The row's Agent tag is History's (#1788) and its state word
    *  S2's "Running". */
-  agentGroup: 'Running now',
+  /** #5867 (approved as drawn, 2026-12-22): the agent's run, in its card at the head of the Queue. */
+  agentRun: (title: string): string => `Agent · ${title}`,
   agentStop: 'Stop',
   agentStopName: (title: string): string => `Stop the agent’s ${title}`,
   agentStopping: (unit: 'set' | 'table'): string => `Stopping after this ${unit}`,
   agentNoStop: 'Runs to its end — it has no safe place to stop.',
   agentName: (title: string): string => `Updates, the agent is running ${title}`,
-  agentWaits: (title: string): string => `The agent’s ${title} is writing this file. Update file is available when it ends.`,
+  /** #5867 (approved as drawn, 2026-12-22): the agent is named in its card above. */
+  agentWaits: 'Update file is available when the agent’s run ends.',
   /** #5198 slice 1 (the Queue as Figma's Publish dialog; the strings approved as drawn on the Q4 board, owner, 2026-12-09):
    *  the master checkbox and its count, a held row's line, a component row's menu item, the foot's count and Cancel, the
    *  groups' labels and counts, and the status words on each row's right. */
@@ -602,11 +604,6 @@ export const UPDATE_COPY = {
   added: 'Added',
   /** #5867 (the words approved as drawn, 2026-12-22): the sets it can't update join the count, and `saves` follows it. */
   updatingOf: (k: number, n: number, blocked = 0): string => `Updating ${k} of ${n} changes${blocked ? ` · ${blocked} can’t update` : ''}`,
-  /** #5207 (the q4-running board, approved as drawn, 2026-12-09): the running Queue's foot, the rows this opening held
-   *  and the sets it can't update, "2 held · 1 can't update". The forms the board doesn't draw, "1 held",
-   *  "n can't update" past one, and a zero count: its part is left out, and with both at zero there is no line (null). */
-  runFoot: (held: number, blocked: number): string | null =>
-    [...(held ? [`${held} held`] : []), ...(blocked ? [`${blocked} can’t update`] : [])].join(' · ') || null,
   /** #5207: a running row's status while a set's build counts its variants, "Updating · 12 of 18 variants" (the board's).
    *  The singular, "Updating · 1 of 1 variant". */
   runVariants: (done: number, total: number): string => `Updating · ${done} of ${total} ${total === 1 ? 'variant' : 'variants'}`,

@@ -4635,7 +4635,7 @@ for (const host of ['web', 'figma']) {
           const NOTE = 'Figma slows plugins while its window is hidden — keep it visible to finish sooner.';
           const phases = async () => Object.fromEntries(Object.entries((await drawerState(page)).ops).filter(([, o]) => o.phase).map(([k, o]) => [k, o.phase]));
           // #4992 S4: the strip's line is the Updates drawer's head line now (S2), read with the drawer open.
-          const stripLine = async () => { await updatesOpen(page); return page.evaluate(() => [...document.querySelectorAll('[data-p3="update-run-line"]')].map((n) => n.textContent).join(' | ') || null); };
+          const stripLine = async () => { await updatesOpen(page); return page.evaluate(() => [...document.querySelectorAll('[data-p3="update-run-still"]')].map((n) => n.textContent).join(' | ') || null); };
           await updatesClosed(page);
           // #4762: a table stale (`SG_DUE_CATALOG`), so Style guides open ticked and this run draws them.
           await openUpdate({ present: [], setUp: false, queued: ['tag'] }, SG_DUE_CATALOG);
@@ -23551,9 +23551,9 @@ const runView = (page) => page.evaluate(() => {
   const rd = d?.querySelector('[data-p3="update-reading"]');
   const rdBar = rd?.querySelector('[data-p3="update-reading-bar"]');
   return { open: !!d, head: d?.querySelector('[data-p3="update-run-done"]') ? 'drawn' : null,
-    lines: [...(d?.querySelectorAll('[data-p3="update-run-line"]') ?? [])].map((n) => n.textContent),
-    row: running ? [running.dataset.id, running.querySelector('[data-p3="update-run-rowline"]')?.textContent ?? null, rb ? (rb.hasAttribute('value') ? [Number(rb.value), Number(rb.max)] : 'indeterminate') : null] : null,
-    stop: stop ? [stop.textContent, stop.getAttribute('aria-disabled') === 'true'] : null,
+    lines: [...(d?.querySelectorAll(':is([data-p3="update-run-line"], [data-p3="update-run-still"])') ?? [])].map((n) => n.textContent),
+    row: running ? [running.dataset.id, running.querySelector('[data-p3="update-run-state"]')?.textContent ?? null, rb ? (rb.hasAttribute('value') ? [Number(rb.value), Number(rb.max)] : 'indeterminate') : null] : null,
+    stop: stop ? [stop.getAttribute('aria-label') ?? stop.textContent, stop.getAttribute('aria-disabled') === 'true'] : null,
     receipt: rc ? [rc.dataset.kind, rc.querySelector('[data-p3="update-receipt-verdict"]')?.textContent ?? null, rc.querySelector('[data-p3="update-receipt-sub"]')?.textContent ?? null] : null,
     reading: rd ? [rd.querySelector('.p3-upd-runtext')?.textContent ?? null, rdBar?.hasAttribute('value') ? Number(rdBar.value) : 'indeterminate', rd.lastElementChild?.textContent ?? null] : null };
 });
@@ -23625,8 +23625,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: 'button', done: 0, total: 2 });
     await settle(page);
     const u0 = await runView(page);
-    ok(JSON.stringify(u0.row) === '["button","Updating Button",null]' && u0.lines.length === 0 && JSON.stringify(u0.stop) === '["Stop after Button",false]',
-      `${where}: Q3170.2 A: Button's row runs, "Updating Button", no count inside the set; "Stop after Button" (${JSON.stringify(u0)})`);
+    ok(JSON.stringify(u0.row) === '["button","Updating",null]' && u0.lines.length === 0 && JSON.stringify(u0.stop) === '["Stop after Button",false]',
+      `${where}: Q3170.2 A: Button's row runs, "Updating", no count inside the set (#5867: said once, on its row); "Stop after Button" (${JSON.stringify(u0)})`);
     const mu = await measure(page, `${where} / updating`, 'figma', w);
     check(mu, `${where} / updating`, columnOf('figma', w), w === 380 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="update-stop"]'] });
     // ── Q3170.3 A ──
@@ -23748,8 +23748,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await postMsg(page, { type: 'run-progress', run: 'apply-theme', phase: 'work', item: 'color', done: 1, total: 7 });
     await settle(page);
     const a = await runView(page);
-    ok(JSON.stringify(a.row) === '["theme","Writing color variables",null]' && JSON.stringify(a.stop) === '["Stop after Theme",false]',
-      `${where}: Q3170.2 A: Apply Theme: Theme's row reads "Writing color variables", no bar of its own (#5207); "Stop after Theme" (${JSON.stringify(a)})`);
+    ok(JSON.stringify(a.row) === '["theme","Updating",null]' && JSON.stringify(a.lines) === '["Writing color variables"]' && JSON.stringify(a.stop) === '["Stop after Theme",false]',
+      `${where}: Q3170.2 A: Apply Theme: the run's card says "Writing color variables" (#5867), Theme's row with no bar of its own (#5207); "Stop after Theme" (${JSON.stringify(a)})`);
     await postMsg(page, { type: 'apply-result', ok: true, headline: '✓ applied', summary: 'applied', lines: ['applied'] });
     await settle(page);
     const av = await runView(page);
@@ -24395,7 +24395,6 @@ console.log(`\n#3150 — the chrome's motion: declared, live, reduced, settled\n
       step = 'a run';
       await updatesOpen(page);
       await postMsg(page, { type: 'file-sets', present: [], setUp: true });
-      await hooks.need(page, '[data-p3="update-go"]');
       await tickTheme(page, { present: [], setUp: true });
       await hooks.click(page.locator('[data-p3="update-go"]'));
       await postMsg(page, { type: 'apply-result', ok: true, headline: '✓ Applied 412 variables', summary: '412 variables written.' });
@@ -27305,8 +27304,8 @@ if (runs('3977')) {
 const TOOL_ACCENT = { light: 'rgb(0, 99, 135)', dark: 'rgb(62, 181, 234)' };   // #006387, #3eb5ea
 const rgbOfHex = (h) => `rgb(${parseInt(h.slice(1, 3), 16)}, ${parseInt(h.slice(3, 5), 16)}, ${parseInt(h.slice(5, 7), 16)})`;
 // The tab's rule, then #5825's progress fills (owner decision, 2026-12-22). A bar's `background` shorthand holds a `var()`, and
-// Chromium drops the rule for the pseudo-element it does not know (Firefox's), so three are read.
-const TOOL_ACCENT_RULES = [['.p3-nav .p3-tab[aria-selected="true"]', 'border-bottom-color'], ['.p3-op-prog::-webkit-progress-value', 'background'], ['.p3-upd-ringfill', 'stroke']];
+// Chromium drops the rule for the pseudo-element it does not know (Firefox's), so three are read. #5867: and the ring on the row an update is writing.
+const TOOL_ACCENT_RULES = [['.p3-nav .p3-tab[aria-selected="true"]', 'border-bottom-color'], ['.p3-op-prog::-webkit-progress-value', 'background'], ['.p3-upd-ringfill', 'stroke'], ['.p3-upd-lead-mark > .p3-spin::before', 'border-top-color']];
 // The other underline tab rows, each with how it opens, its selected tab and how it closes. Typed per host from the shell:
 // the web's rail has no Documentation and its bar no Update file (Q2909.9 A).
 // #5095 S2: Inspect's tab row went with Inspect.
@@ -28252,6 +28251,7 @@ const uRead = (page) => page.evaluate(() => {
     last: txt(d?.querySelector('[data-p3="update-last-sets"]')),
     foot: d ? [...d.querySelectorAll('[data-p3="update-foot-buttons"] > button')].map((x) => [txt(x), x.disabled]) : null,
     countLine: txt(d?.querySelector('[data-p3="update-count-line"]')),
+    stop: (() => { const st = d?.querySelector('[data-p3="update-stop"]'); return st ? [txt(st), st.closest('.p3-upd-runcard')?.dataset.p3 ?? null] : null; })(),
     focus: a?.dataset.key ?? a?.getAttribute('data-p3') ?? null, focusIn: !!(d && d.contains(a)),
   };
 });
@@ -28420,8 +28420,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     const sent = await page.evaluate(() => window.__q.filter((m) => m.type === 'update-sets' || m.type === 'build-components').map((m) => m.type === 'update-sets' ? `update:${m.defs.join(',')}` : `build:${m.def}`));
     const r1 = await uRead(page);
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `5200-running-${theme}-${w}.png`) });
-    ok(JSON.stringify(sent) === '["update:tag"]' && JSON.stringify(r1.foot) === JSON.stringify([['Stop after the update', false]]),
-      `${where}: Badge held: Update file updates Tag and builds nothing; the run's foot holds Stop alone (${JSON.stringify([sent, r1.foot])})`);
+    ok(JSON.stringify(sent) === '["update:tag"]' && JSON.stringify(r1.foot) === '[]' && JSON.stringify(r1.stop) === JSON.stringify([w === 380 ? 'Stop' : 'Stop after the update', 'update-run-head']),
+      `${where}: Badge held: Update file updates Tag and builds nothing; the run has no foot, Stop in its card (#5867) (${JSON.stringify([sent, r1.foot, r1.stop])})`);
     await postMsg(page, { type: 'component-update-result', ok: true, headline: '✓ updated 4 in place', summary: 'done', lines: ['done'] });
     await settle(page);
     // The sets step would run after the update: once the update's result is in, nothing is built and the run has ended.
@@ -28505,9 +28505,9 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     const z1 = await uRead(page);
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `4992-empty-${theme}-${w}.png`) });
     // MUTATION: the empty state's heading dropped (`if (empty)` → `if (false)`) → this arm, by name.
-    ok(z1.empty === 'Nothing queued' && z1.again && z1.last === '4 sets up to date' && JSON.stringify(z1.groups) === JSON.stringify(['Theme', 'Last check']) && z1.master === null
-      && JSON.stringify(z1.foot) === JSON.stringify([['Cancel', false], ['Update file', true]]) && z1.count === '' && z1.label === 'Updates' && z1.tabs[0][0] === 'Queue',
-      `${where}: empty: "Nothing queued", the last check ("4 sets up to date"), Check again; no master; Update file disabled; no count on the button or the tab (${JSON.stringify([z1.empty, z1.last, z1.groups, z1.master, z1.foot, z1.count, z1.tabs[0]])})`);
+    ok(z1.empty === 'Nothing queued' && z1.again && z1.last === '4 sets up to date' && JSON.stringify(z1.groups) === JSON.stringify(['Last check', 'Theme']) && z1.master === null
+      && JSON.stringify(z1.foot) === '[]' && z1.count === '' && z1.label === 'Updates' && z1.tabs[0][0] === 'Queue',
+      `${where}: empty: "Nothing queued", the last check ("4 sets up to date"), Check again, then Theme, which can still be written again; no master; no foot, so no button that can't be pressed (#5867); no count on the button or the tab (${JSON.stringify([z1.empty, z1.last, z1.groups, z1.master, z1.foot, z1.count, z1.tabs[0]])})`);
     step = 'Check again';
     const asks0 = await page.evaluate(() => window.__q.filter((m) => m.type === 'file-sets-request').length);
     await hooks.click(page.locator('[data-p3="update-check-again"]'));
@@ -29854,30 +29854,29 @@ const runRead = (page) => page.evaluate(() => {
     open: !!d, busy: /updating/.test(b?.getAttribute('aria-label') ?? '') ? 'true' : null, ariaBusy: b?.getAttribute('aria-busy') ?? null,
     btn: b ? [...b.children].filter((x) => x.checkVisibility()).map(txt).join(' ') : null, btnName: b?.getAttribute('aria-label') ?? null,
     btnW: b ? Math.round(b.getBoundingClientRect().width * 10) / 10 : null,
-    // #5207: a finished row's mark sits before its word, in the status column.
-    marks: [...(d?.querySelectorAll('[data-p3="update-run-row"]') ?? [])].map((r) => [r.dataset.id, r.dataset.tone, r.querySelector('[data-p3="update-run-state"] > svg')?.dataset.glyph ?? null]),
+    // #5867: a row's mark stands where its checkbox was.
+    marks: [...(d?.querySelectorAll('[data-p3="update-run-row"]') ?? [])].map((r) => [r.dataset.id, r.dataset.tone, r.querySelector(':scope > .p3-upd-lead-mark > svg')?.dataset.glyph ?? r.querySelector(':scope > .p3-upd-lead-mark > :is(.p3-spin, .p3-upd-wait)')?.classList[0] ?? null]),
     head: txt(d?.querySelector('[data-p3="update-run-done"]')), headBar: bar(d?.querySelector('[data-p3="update-run-bar"]')),
-    headLines: [...(d?.querySelectorAll('[data-p3="update-run-line"]') ?? [])].map(txt),
+    headLines: [...(d?.querySelectorAll(':is([data-p3="update-run-line"], [data-p3="update-run-still"])') ?? [])].map(txt),
     groups: [...(d?.querySelectorAll('[data-p3="update-run-group"] [data-p3="update-group-title"]') ?? [])].map(txt),
     rows: [...(d?.querySelectorAll('[data-p3="update-run-row"]') ?? [])].map((r) => [r.dataset.id, r.dataset.state, r.querySelector('.p3-upd-setname')?.textContent, txt(r.querySelector('[data-p3="update-run-state"]'))]),
-    running: [...(d?.querySelectorAll('[data-p3="update-run-row"][data-state="running"]') ?? [])].map((r) => [r.dataset.id, bar(r.querySelector('progress')), txt(r.querySelector('[data-p3="update-run-rowline"]'))]),
+    running: [...(d?.querySelectorAll('[data-p3="update-run-row"][data-state="running"]') ?? [])].map((r) => [r.dataset.id, bar(r.querySelector('progress'))]),
     // #5207: no row of the run draws a bar of its own (the board's); the head's bar counts the run.
     otherBars: d ? d.querySelectorAll('[data-p3="update-run-group"] progress').length : null,
-    // #5207 (the q4-running board): every row of the run in the Queue's row shape: its hook, id, checkbox (checked,
-    // unavailable), tile, second line, its word on the right and whether its ⋯ is drawn, unavailable.
+    // #5207, #5867: every row of the run in the Queue's row shape: its hook, id, checkbox (none), tile, second line, its word
+    // on the right and its ⋯ (none).
     shape: [...(d?.querySelectorAll('[data-p3="update-run-group"] .p3-upd-qrow') ?? [])].map((r) => {
-      const box = r.querySelector(':scope > [data-p3="update-run-box"]');
-      const more = r.querySelector(':scope > [data-p3="update-run-more"]');
+      const box = r.querySelector('[role="checkbox"]');
+      const more = r.querySelector('.p3-upd-morebtn');
       return [r.dataset.p3, r.dataset.id, box ? [box.getAttribute('role'), box.getAttribute('aria-checked'), box.disabled] : null,
         // #5198 slice 3: the tile's drawing, by name: a component's or a row's own (`data-tile`), else a stand-in's glyph.
         (() => { const g = r.querySelector(':scope > .p3-upd-tile svg'); return g?.dataset.tile ?? g?.dataset.glyph ?? null; })(),
         txt(r.querySelector(':scope > .p3-upd-qtext > :is([data-p3="update-run-setline"], [data-p3="update-held-line"], [data-p3="update-blocked-why"])')),
         txt(r.querySelector(':scope > .p3-upd-word')), more ? [more.disabled, more.getAttribute('aria-label')] : null, r.dataset.held ?? null];
     }),
-    foot: txt(d?.querySelector('[data-p3="update-run-foot"]')),
-    footRow: (() => { const f = d?.querySelector('[data-p3="update-run-foot"]'); const s = d?.querySelector('[data-p3="update-stop"]'); return f && s ? !!f.closest('.p3-upd-foot') && f.closest('.p3-upd-foot') === s.closest('.p3-upd-foot') : null; })(),
+    foot: !!d?.querySelector('.p3-upd-foot'), stopIn: d?.querySelector('[data-p3="update-stop"]')?.closest('.p3-upd-runcard')?.dataset.p3 ?? null,
     heldOpacity: (() => { const r = d?.querySelector('[data-p3="update-run-held"] > .p3-upd-qtext'); return r ? getComputedStyle(r).opacity : null; })(),
-    stop: stop ? [txt(stop), stop.disabled, stop.getAttribute('aria-disabled')] : null,
+    stop: stop ? [stop.getAttribute('aria-label') ?? txt(stop), stop.disabled, stop.getAttribute('aria-disabled'), txt(stop)] : null,
     go: !!d?.querySelector('[data-p3="update-go"]'),
     live: txt(document.querySelector('[data-p3="update-run-live"]')), liveRole: document.querySelector('[data-p3="update-run-live"]')?.getAttribute('role') ?? null,
     checking: !!d?.querySelector('[data-p3="update-checking"]'),
@@ -29912,8 +29911,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     const g0 = await runRead(page);
     ok(JSON.stringify(await sent()) === '["update-sets"]', `${where}: premise: Update file starts the update`);
     // MUTATION: `close()` back in `go.onclick` (S1's close on Update file) → this arm, by name.
-    ok(g0.open && g0.focusIn && g0.focus === 'stop' && !g0.go && g0.stop?.[0] === 'Stop after the update',
-      `${where}: Update file keeps the drawer open, Stop takes its place and focus moves to Stop (${JSON.stringify([g0.open, g0.focus, g0.go, g0.stop])})`);
+    ok(g0.open && g0.focusIn && g0.focus === 'stop' && !g0.go && g0.stop?.[0] === 'Stop after the update' && g0.stop[3] === (w === 380 ? 'Stop' : 'Stop after the update') && g0.stopIn === 'update-run-head' && !g0.foot,
+      `${where}: Update file keeps the drawer open, the foot goes, and focus moves to Stop in the run's card, which reads "Stop" at 380 and is named in full (#5867) (${JSON.stringify([g0.open, g0.focus, g0.go, g0.stop, g0.stopIn, g0.foot])})`);
     step = 'the check';
     await postMsg(page, { type: 'run-progress', run: 'update', phase: 'check', item: null, done: 0, total: 2 });
     await settle(page);
@@ -29921,15 +29920,15 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     // MUTATION (#5207): the run back on S2's list ("Components · added", "Components · out of date", "Due") → this arm, by name.
     ok(JSON.stringify(c0.groups) === JSON.stringify(['Components 3'])
       && JSON.stringify(c0.rows) === JSON.stringify([['badge', 'waiting', 'Badge', 'Waiting'], ['button', 'waiting', 'Button', 'Waiting'], ['tag', 'waiting', 'Tag', 'Waiting']])
-      && c0.running.length === 0 && new RegExp(`^0 of 3 done · ${CLOCK}$`).test(c0.head ?? '') && JSON.stringify(c0.headBar) === '[0,3]'
+      && c0.running.length === 0 && new RegExp(`^0 of 3 done · ${CLOCK} · Checking 2 sets before writing$`).test(c0.head ?? '') && JSON.stringify(c0.headBar) === '[0,3]'
       && JSON.stringify(c0.headLines) === JSON.stringify(['Checking 2 sets before writing']),
-      `${where}: before the update's first write no row runs; the head reads "0 of 3 done · m:ss" and "Checking 2 sets before writing", the rows checked out in the Queue's Components group, each Waiting (${JSON.stringify([c0.groups, c0.rows, c0.head, c0.headBar, c0.headLines])})`);
-    // #5207 (the q4-running board): the run's rows are the Queue's rows: the checkbox checked and unavailable, the group's
-    // tile, the second line the Queue drew, the state on the right, ⋯ unavailable; nothing held or blocked, so no foot line.
-    const shape = (id, line, word) => ['update-run-row', id, ['checkbox', 'true', true], id, line, word, [true, `More actions for ${id[0].toUpperCase()}${id.slice(1)}`], null];
+      `${where}: before the update's first write no row runs; the card reads "0 of 3 done · m:ss · Checking 2 sets before writing", the rows checked out in the Queue's Components group, each Waiting (${JSON.stringify([c0.groups, c0.rows, c0.head, c0.headBar, c0.headLines])})`);
+    // #5207, #5867: the run's rows are the Queue's rows: the status in the checkbox's place, the group's tile, the second line
+    // the Queue drew, the state on the right. MUTATION: the lead back to a disabled checkbox → this arm, by name.
+    const shape = (id, line, word) => ['update-run-row', id, null, id, line, word, null, null];
     ok(JSON.stringify(c0.shape) === JSON.stringify([shape('badge', null, 'Waiting'), shape('button', '24 of 576 members change', 'Waiting'), shape('tag', '12 of 45 members change', 'Waiting')])
-      && c0.foot === null && c0.otherBars === 0,
-      `${where}: the run draws on the Queue's checkbox rows: each box checked and unavailable, its tile and second line as the Queue drew them, Waiting on the right, ⋯ unavailable; no foot line with nothing held (${JSON.stringify([c0.shape, c0.foot, c0.otherBars])})`);
+      && c0.marks.every((m) => m[2] === 'p3-upd-wait') && !c0.foot && c0.otherBars === 0,
+      `${where}: the run draws on the Queue's rows: a dot where each checkbox was, its tile and second line as the Queue drew them, Waiting on the right, no ⋯ and no foot (#5867) (${JSON.stringify([c0.shape, c0.foot, c0.otherBars])})`);
     step = 'Button runs';
     await postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: 'button', done: 0, total: 2 });
     await settle(page);
@@ -29937,9 +29936,9 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `4992-S2-running-${theme}-${w}.png`) });
     // MUTATION: `stateOf`'s update arm never 'running' → this arm, by name.
     ok(JSON.stringify(b0.rows) === JSON.stringify([['badge', 'waiting', 'Badge', 'Waiting'], ['button', 'running', 'Button', 'Updating'], ['tag', 'waiting', 'Tag', 'Waiting']])
-      && JSON.stringify(b0.running) === JSON.stringify([['button', null, 'Updating Button']]) && b0.otherBars === 0
+      && JSON.stringify(b0.running) === JSON.stringify([['button', null]]) && JSON.stringify(b0.marks.find((m) => m[0] === 'button')) === '["button","ok","p3-spin"]' && b0.otherBars === 0
       && b0.stop?.[0] === 'Stop after Button' && b0.headLines.length === 0,
-      `${where}: Button runs: "Updating" on the right, its words "Updating Button", no bar of its own (#5207, the board's); Tag and Badge Waiting; Stop "Stop after Button" (${JSON.stringify([b0.rows, b0.running, b0.otherBars, b0.stop, b0.headLines])})`);
+      `${where}: Button runs: the ring where its checkbox was, "Updating" on the right, no line added and no bar of its own (#5867); Tag and Badge Waiting; Stop "Stop after Button" (${JSON.stringify([b0.rows, b0.running, b0.marks, b0.otherBars, b0.stop, b0.headLines])})`);
     const mr = await measure(page, `${where} / running`, 'figma', w);
     check(mr, `${where} / running`, columnOf('figma', w), w === 380 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="update-stop"]'] });
     ok(b0.liveRole === 'status' && b0.live === 'Button, 1 of 3', `${where}: the polite line names the row as it starts, "Button, 1 of 3" (${JSON.stringify([b0.liveRole, b0.live])})`);
@@ -29963,7 +29962,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(JSON.stringify(t0.rows) === JSON.stringify([['badge', 'waiting', 'Badge', 'Waiting'], ['button', 'done', 'Button', 'Done'], ['tag', 'running', 'Tag', 'Updating']])
       && JSON.stringify(t0.marks.find((m) => m[0] === 'button')) === '["button","ok","check"]'
       && new RegExp(`^1 of 3 done · ${CLOCK}$`).test(t0.head ?? '') && JSON.stringify(t0.headBar) === '[1,3]' && t0.live === '',
-      `${where}: Tag runs: Button "Done" with the check before it, the head "1 of 3 done"; the polite line does not say Tag again, since the rail said it (#5823) (${JSON.stringify([t0.rows, t0.marks, t0.head, t0.headBar, t0.live])})`);
+      `${where}: Tag runs: Button "Done" with the check in its checkbox's place, the head "1 of 3 done"; the polite line does not say Tag again, since the rail said it (#5823) (${JSON.stringify([t0.rows, t0.marks, t0.head, t0.headBar, t0.live])})`);
     // MUTATION: `setBusy` back on the button → this arm, by name.
     ok(t0.busy === 'true' && t0.ariaBusy === null && t0.btn === 'Updates 2' && t0.btnName === 'Updates, updating, 1 of 3 done',
       `${where}: #5866: mid-run the top bar's button still reads "Updates 2" and is not busy; its name says "Updates, updating, 1 of 3 done" (${JSON.stringify([t0.busy, t0.ariaBusy, t0.btn, t0.btnName])})`);
@@ -30004,9 +30003,9 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(JSON.stringify(await sent()) === '["build:badge"]', `${where}: premise: the update's end starts the sets step`);
     // MUTATION: the build's count given the head's rows (`runVariants(rr.done, rr.total)`) → this arm, by name.
     ok(JSON.stringify(a0.rows) === JSON.stringify([['badge', 'running', 'Badge', 'Updating · 3 of 12 variants'], ['button', 'done', 'Button', 'Done'], ['tag', 'done', 'Tag', 'Done']])
-      && JSON.stringify(a0.running) === JSON.stringify([['badge', null, 'Building variants…']]) && new RegExp(`^2 of 3 done · ${CLOCK}$`).test(a0.head ?? '')
+      && JSON.stringify(a0.running) === JSON.stringify([['badge', null]]) && new RegExp(`^2 of 3 done · ${CLOCK} · Building variants…$`).test(a0.head ?? '')
       && a0.live === 'Badge, 3 of 3' && a0.btnName === 'Updates, updating, 2 of 3 done' && a0.stop?.[0] === 'Stop after Badge',
-      `${where}: Badge runs in the sets step: "Updating · 3 of 12 variants" on the right (the board's), "Building variants…" under it, no bar of its own; the head and the button's name at 2 of 3; Stop "Stop after Badge" (${JSON.stringify([a0.rows, a0.running, a0.head, a0.live, a0.btnName, a0.stop])})`);
+      `${where}: Badge runs in the sets step: "Updating · 3 of 12 variants" on the right (the board's), no bar of its own; the card's line at 2 of 3 with "Building variants…", the button's name at 2 of 3; Stop "Stop after Badge" (${JSON.stringify([a0.rows, a0.running, a0.head, a0.live, a0.btnName, a0.stop])})`);
     ok(b0.btnW !== null && b0.btnW === t0.btnW && t0.btnW === a0.btnW, `${where}: owner call 8: the button keeps one width through the run, at 0, 1 and 2 of 3 (${JSON.stringify([b0.btnW, t0.btnW, a0.btnW])})`);
     step = 'Stop';
     await page.locator('[data-p3="update-stop"]').focus();
@@ -30014,7 +30013,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await settle(page);
     const s0 = await runRead(page);
     // MUTATION: Stop `disabled` while stopping (focus dropped to the page) → this arm, by name.
-    ok(JSON.stringify(s0.stop) === JSON.stringify(['Stopping after Badge…', false, 'true']) && s0.focus === 'stop' && s0.focusIn,
+    ok(JSON.stringify(s0.stop) === JSON.stringify(['Stopping after Badge…', false, 'true', 'Stopping after Badge…']) && s0.focus === 'stop' && s0.focusIn,
       `${where}: Stop by keyboard: "Stopping after Badge…", unavailable, and focus stays on it (${JSON.stringify([s0.stop, s0.focus])})`);
     step = 'the run ends';
     await sent();
@@ -30074,18 +30073,18 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
       && new RegExp(`^0 of 3 done · ${CLOCK}$`).test(w0.head ?? '') && (w0.btnName ?? '').startsWith('Updates, updating, 0 of 3 done') && w0.stop?.[0] === 'Stopping after Button…' && stopSent.includes('update-stop'),
       `${where}: Stop while rows wait: stopping, Button still runs, Tag and Badge still wait; the head and the button's name stay at 0 of 3 (${JSON.stringify([w0.rows, w0.head, w0.btnName, w0.stop, stopSent])})`);
     // #5207 (the q4-running board): Theme, held in the Queue (due, and unchecked), stays in its place through the run,
-    // unchecked, nothing faded (#5770), "Held · stays for a later update", with no state of its own; the foot counts it beside Stop.
-    // MUTATION: the held count dropped from the foot (`runFoot`'s held part) → this arm, by name.
+    // nothing faded (#5770), "Held · stays for a later update", with no state of its own. MUTATION: the held rows dropped from
+    // the run's list → this arm, by name.
     ok(JSON.stringify(w0.groups) === JSON.stringify(['Theme', 'Components 3'])
-      && JSON.stringify(w0.shape[0]) === JSON.stringify(['update-run-held', 'theme', ['checkbox', 'false', true], 'theme', 'Held · stays for a later update', null, null, 'true'])
-      && w0.heldOpacity === '1' && w0.foot === '1 held' && w0.footRow === true,
-      `${where}: a held row stays in its place through the run, unchecked, unavailable, nothing faded (#5770), "Held · stays for a later update", and the foot reads "1 held" beside Stop (${JSON.stringify([w0.groups, w0.shape[0], w0.heldOpacity, w0.foot, w0.footRow])})`);
+      && JSON.stringify(w0.shape[0]) === JSON.stringify(['update-run-held', 'theme', null, 'theme', 'Held · stays for a later update', null, null, 'true'])
+      && w0.heldOpacity === '1' && !w0.foot,
+      `${where}: a held row stays in its place through the run, with no mark, nothing faded (#5770), "Held · stays for a later update" (${JSON.stringify([w0.groups, w0.shape[0], w0.heldOpacity, w0.foot])})`);
     // The host finishes Button and stops at the set boundary; the step's result is still to come.
     await postMsg(page, { type: 'run-progress', run: 'update', phase: 'finish', item: null, done: 1, total: 2 });
     await settle(page);
     const w1 = await runRead(page);
     ok(JSON.stringify(w1.rows) === JSON.stringify([['badge', 'waiting', 'Badge', 'Waiting'], ['button', 'done', 'Button', 'Done'], ['tag', 'waiting', 'Tag', 'Waiting']])
-      && new RegExp(`^1 of 3 done · ${CLOCK}$`).test(w1.head ?? '') && (w1.btnName ?? '').startsWith('Updates, updating, 1 of 3 done'),
+      && new RegExp(`^1 of 3 done · ${CLOCK}( · Finishing the update)?$`).test(w1.head ?? '') && (w1.btnName ?? '').startsWith('Updates, updating, 1 of 3 done'),
       `${where}: stopped after Button, before the step's result: Button done, Tag and Badge still waiting, 1 of 3 (${JSON.stringify([w1.rows, w1.head, w1.btnName])})`);
     step = 'the stopped run ends';
     await postMsg(page, { type: 'component-update-result', ok: false, headline: '⚠ stopped after button: 1 of 2 sets updated', summary: 'Stopped after button, as asked.', lines: ['Stopped after button, as asked.'] });
@@ -30137,7 +30136,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(markOf(builds[0]) === JSON.stringify([builds[0], 'bad', 'error']) && rowOf(builds[0])?.[1] === 'done' && rowOf(builds[0])?.[3] === 'Failed'
       && markOf(builds[1]) === JSON.stringify([builds[1], 'warn', 'warn']) && rowOf(builds[1])?.[1] === 'done' && rowOf(builds[1])?.[3] === 'With problems'
       && rowOf(builds[2])?.[1] === 'running' && markOf('theme') === JSON.stringify(['theme', 'ok', 'check'])
-      && f0.marks.filter((m) => m[2] === 'check').length === 1 && new RegExp(`^3 of 4 done · ${CLOCK}$`).test(f0.head ?? ''),
+      && f0.marks.filter((m) => m[2] === 'check').length === 1 && new RegExp(`^3 of 4 done · ${CLOCK} · `).test(f0.head ?? ''),
       `${where}: owner call 12: the set that failed reads "Failed" with the error mark, the one built with problems "With problems" with the warning mark, neither the ok check; both count as finished, "3 of 4 done" (${JSON.stringify([f0.marks, f0.rows, f0.head])})`);
     await sent();
     await postMsg(page, { type: 'component-result', ok: true, completed: true, headline: '✓ built', summary: 'set' });
@@ -30179,14 +30178,14 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await settle(page);
     const n9 = await runRead(page);
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `4992-S2-blocked-${theme}-${w}.png`) });
-    // MUTATIONS (#5207): the held count dropped from the foot, or the blocked set dropped from the run's list → this arm, by name.
+    // MUTATION (#5207): the blocked set dropped from the run's list → this arm, by name.
     const n9blocked = n9.shape.find((x) => x[1] === 'checkbox-control') ?? null;
     const n9held = n9.shape.find((x) => x[1] === 'switch-control') ?? null;
     ok(n9.groups.join() === 'Theme,Components 13,Can’t update 1'
-      && JSON.stringify(n9blocked?.slice(0, 3)) === '["update-run-blocked","checkbox-control",null]' && n9blocked?.[3] === 'lock' && !!n9blocked?.[4] && n9blocked?.[5] === 'Can’t update'
-      && JSON.stringify(n9held?.slice(0, 3)) === '["update-run-held","switch-control",["checkbox","false",true]]' && n9held?.[4] === 'Held · stays for a later update' && n9held?.[5] === null
-      && n9.foot === '1 held · 1 can’t update' && n9.rows.length === 13,
-      `${where}: the fourth run keeps the opening's holds and blocked sets: Can't update 1 follows the work with its reason (#5867), the held set stays unchecked in Components, the 13 rows run, and the foot reads "1 held · 1 can't update" (${JSON.stringify([n9.groups, n9blocked, n9held, n9.foot, n9.rows.length])})`);
+      && JSON.stringify(n9blocked?.slice(0, 3)) === '["update-run-blocked","checkbox-control",null]' && n9blocked?.[3] === 'lock' && !!n9blocked?.[4] && n9blocked?.[5] === null
+      && JSON.stringify(n9held?.slice(0, 3)) === '["update-run-held","switch-control",null]' && n9held?.[4] === 'Held · stays for a later update' && n9held?.[5] === null
+      && !n9.foot && n9.rows.length === 13,
+      `${where}: the fourth run keeps the opening's holds and blocked sets: Can't update 1 follows the work with its reason (#5867), the held set stays in Components, and the 13 rows run (${JSON.stringify([n9.groups, n9blocked, n9held, n9.foot, n9.rows.length])})`);
     for (let i = 9; i < 12; i++) await postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: TWELVE[i], done: i, total: 12 });
     await postMsg(page, { type: 'run-progress', run: 'update', phase: 'finish', item: null, done: 12, total: 12 });
     await settle(page);
@@ -30752,8 +30751,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(JSON.stringify(await sent()) === '["update-sets"]', `${where}: premise: Update file starts the update`);
     // MUTATION (#5198 slice 1): the foot's Collapse put back beside Stop in `runBody` → this arm, by name.
     const noCollapse = await page.evaluate(() => [...(document.querySelector('[data-p3="update-drawer"]')?.querySelectorAll('button') ?? [])].filter((x) => /Collapse/.test(x.textContent ?? '') || x.dataset.p3 === 'update-collapse-run').length);
-    ok(r0.drawer && !r0.rail && JSON.stringify(r0.foot) === JSON.stringify([['update-stop', 'Stop after Button']]) && noCollapse === 0,
-      `${where}: while the run goes the foot holds Stop alone, and the drawer has no Collapse (#5198 slice 1) (${JSON.stringify([r0.drawer, r0.rail, r0.foot, noCollapse])})`);
+    ok(r0.drawer && !r0.rail && JSON.stringify(r0.foot) === '[]' && noCollapse === 0,
+      `${where}: while the run goes there is no foot (#5867: Stop is in the run's card), and the drawer has no Collapse (#5198 slice 1) (${JSON.stringify([r0.drawer, r0.rail, r0.foot, noCollapse])})`);
     step = 'Escape leaves the rail';
     await page.locator('[data-p3="update-tab-queue"]').focus();
     await page.keyboard.press('Escape');
@@ -31282,7 +31281,7 @@ const s4Read = (page) => page.evaluate(() => {
     mark: ((m) => m && [m.dataset.state, m.dataset.glyph ?? null, m.closest('[role="tab"]').getAttribute('aria-label')])(d?.querySelector('[data-p3="update-tab-history"] [data-p3="update-history-mark"]') ?? null),
     receipt: rc ? [rc.dataset.kind, txt(rc.querySelector('[data-p3="update-receipt-verdict"]')), txt(rc.querySelector('[data-p3="update-receipt-sub"]'))] : null,
     receiptGroups: [...(d?.querySelectorAll('[data-p3="update-receipt-group"] [data-p3="update-group-title"]') ?? [])].map(txt),
-    receiptRows: [...(d?.querySelectorAll('[data-p3="update-receipt-row"]') ?? [])].map((r) => [r.dataset.id, r.querySelector('.p3-upd-setname')?.textContent ?? null, txt(r.querySelector('[data-p3="update-receipt-word"]')), r.querySelector(':scope > svg')?.dataset.glyph ?? null]),
+    receiptRows: [...(d?.querySelectorAll('[data-p3="update-receipt-row"]') ?? [])].map((r) => [r.dataset.id, r.querySelector('.p3-upd-setname')?.textContent ?? null, txt(r.querySelector('[data-p3="update-receipt-word"]')), r.querySelector(':scope > .p3-upd-lead-mark > svg')?.dataset.glyph ?? null]),
     foot: d ? [...d.querySelectorAll('[data-p3="update-foot-buttons"] > button')].map((x) => [x.dataset.p3, x.textContent]) : null,
     go: !!d?.querySelector('[data-p3="update-go"]'),
     // History: where its rows are drawn, and whether they show.
@@ -31734,10 +31733,11 @@ const s5Read = (page) => page.evaluate(() => {
   return {
     open: !!d,
     // The Queue tab's body, its first children by hook: what heads it.
-    head: body ? [...body.children].slice(0, 3).map((n) => n.dataset.p3 ?? null) : null,
-    link: txt(d?.querySelector('[data-p3="update-agent-link-line"]')),
-    group: txt(d?.querySelector('[data-p3="update-agent-group"] [data-p3="update-group-title"]')),
-    row: row ? [row.dataset.id, txt(row.querySelector('.p3-upd-setname')), txt(row.querySelector('[data-p3="update-agent-tag"]')), txt(row.querySelector('[data-p3="update-agent-state"]'))] : null,
+    head: body ? [...body.children].slice(0, 3).map((n) => n.dataset.p3 ?? n.firstElementChild?.dataset.p3 ?? null) : null,
+    // The link's line, by the class it has wherever it is drawn: History alone draws it since #5867.
+    link: txt([...(d?.querySelectorAll('.p3-drawer-linkline') ?? [])].find((n) => n.checkVisibility())),
+    agentIcon: !!row?.querySelector('.p3-upd-runtop > svg[data-glyph="agent"]'),
+    row: row ? [row.dataset.id, txt(row.querySelector('.p3-upd-runtitle'))] : null, count: txt(row?.querySelector('[data-p3="update-agent-count"]')),
     bar: bar ? [bar.hasAttribute('value') ? bar.value : null, bar.hasAttribute('value') ? bar.max : null] : null,
     line: txt(row?.querySelector('[data-p3="update-agent-line"]')),
     stop: stop ? [txt(stop), stop.getAttribute('aria-label'), stop.getAttribute('aria-disabled')] : null,
@@ -31768,9 +31768,10 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await page.waitForFunction(() => !!document.querySelector('[data-p3="update-empty"]'), null, WAIT).catch(() => {});
     await settle(page);
     const e0 = await s5Read(page);
-    // MUTATION: the link's line never drawn in the Queue (`linkEl` returns null) → this arm, by name.
-    ok(JSON.stringify(e0.head) === '["update-agent-link","update-empty","update-empty-lead"]' && e0.link === 'Listening for agent commands (file mailbox, every 1 s). No command yet.',
-      `${where}: #4932 B7: with the agent link on and nothing queued, the link's status heads the Queue, "Listening for agent commands (file mailbox, every 1 s). No command yet.", above "Nothing queued" (${JSON.stringify([e0.head, e0.link])})`);
+    // #5867 (owner decision Q5867.1 A) replaces B7's line here: the empty Queue answers first, and the link's status is
+    // History's alone (section 4992-S4 holds it there). MUTATION: the link's line drawn above the empty Queue again → this arm.
+    ok(JSON.stringify(e0.head) === '["update-empty","update-group-left","update-item-theme"]' && e0.link === null,
+      `${where}: #5867: with the agent link on and nothing queued, the Queue opens on "Nothing queued", then the last check, with no link line (${JSON.stringify([e0.head, e0.link])})`);
     step = 'the link off';
     await postMsg(page, { type: 'agent-link-state', state: { ...AGENT_ON, on: false, since: null } });
     await settle(page);
@@ -31805,13 +31806,13 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await settle(page);
     const r0 = await s5Read(page);
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `4992-S5-agent-${theme}-${w}.png`) });
-    // MUTATION: no agent group in the Queue (`agentGroup` never drawn) → this arm, by name.
-    ok(r0.group === 'Running now' && JSON.stringify(r0.row) === '["ag-1","Update file","Agent","Running"]' && JSON.stringify(r0.stop) === '["Stop","Stop the agent’s Update file",null]' && r0.line === null && r0.head?.[0] === 'update-agent-group',
-      `${where}: #4932 B8, B9: opened, the Queue is headed by "Running now": the agent's Update file, tagged Agent, Running, with Stop named "Stop the agent’s Update file" (${JSON.stringify([r0.group, r0.row, r0.stop, r0.line, r0.head])})`);
+    // MUTATION: no agent card in the Queue (`agentGroup` never drawn) → this arm, by name.
+    ok(r0.agentIcon && JSON.stringify(r0.row) === '["ag-1","Agent · Update file"]' && /^\d+:\d\d$/.test(r0.count ?? '') && JSON.stringify(r0.stop) === '["Stop","Stop the agent’s Update file",null]' && r0.line === null && r0.head?.[0] === 'update-agent-row',
+      `${where}: #4932 B8, B9: opened, the Queue is headed by the run's card, "Agent · Update file" after the agent's icon, its clock, and Stop named "Stop the agent’s Update file" (${JSON.stringify([r0.agentIcon, r0.count, r0.row, r0.stop, r0.line, r0.head])})`);
     // ── B10: the person's queue waits behind it ──
     // MUTATION: Update file enabled during an agent's write (`|| !!r.agent` dropped from `go.disabled`) → this arm, by name.
-    ok(JSON.stringify(r0.go) === '["Update file",true]' && r0.why === 'The agent’s Update file is writing this file. Update file is available when it ends.',
-      `${where}: #4932 B10: the person's queue waits behind the agent's run: Update file is unavailable, and says "The agent’s Update file is writing this file. Update file is available when it ends." (${JSON.stringify([r0.go, r0.why])})`);
+    ok(JSON.stringify(r0.go) === '["Update file",true]' && r0.why === 'Update file is available when the agent’s run ends.',
+      `${where}: #4932 B10: the person's queue waits behind the agent's run: Update file is unavailable, and says "Update file is available when the agent’s run ends." (${JSON.stringify([r0.go, r0.why])})`);
     const mr = await measure(page, `${where} / agent row`, 'figma', w);
     check(mr, `${where} / agent row`, columnOf('figma', w), w === 380 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="update-agent-stop"]'] });
     step = 'Stop';
@@ -31846,8 +31847,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await postMsg(page, { type: 'agent-progress', id: 'ag-2', progress: { at: '2026-12-08T00:00:00.000Z', phase: 'table', done: 3, total: 12, chunkMs: 40 } });
     await settle(page);
     const g0 = await s5Read(page);
-    ok(JSON.stringify(g0.row) === '["ag-2","Style guides","Agent","Running"]' && JSON.stringify(g0.bar) === '[3,12]',
-      `${where}: #4932 B8: an agent's style guide is a tagged row whose bar is filled by its tables, 3 of 12 (${JSON.stringify([g0.row, g0.bar])})`);
+    ok(JSON.stringify(g0.row) === '["ag-2","Agent · Style guides"]' && JSON.stringify(g0.bar) === '[3,12]' && /^3 of 12 done · \d+:\d\d$/.test(g0.count ?? ''),
+      `${where}: #4932 B8: an agent's style guide is a card whose bar and count are its tables, 3 of 12 (${JSON.stringify([g0.row, g0.bar, g0.count])})`);
     await sent();
     await hooks.click(page.locator('[data-p3="update-agent-stop"]'), WAIT);
     await settle(page);
@@ -31861,8 +31862,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await settle(page);
     const p0 = await s5Read(page);
     // MUTATION: Stop offered on every agent write (`stopsAfter` always 'set') → this arm, by name.
-    ok(JSON.stringify(p0.row) === '["ag-3","Apply theme","Agent","Running"]' && p0.stop === null && p0.line === 'Runs to its end — it has no safe place to stop.',
-      `${where}: #4932 B9: an agent's Apply theme has no safe place to stop, so its row offers no Stop and says "Runs to its end — it has no safe place to stop." (${JSON.stringify([p0.row, p0.stop, p0.line])})`);
+    ok(JSON.stringify(p0.row) === '["ag-3","Agent · Apply theme"]' && p0.stop === null && p0.line === 'Runs to its end — it has no safe place to stop.',
+      `${where}: #4932 B9: an agent's Apply theme has no safe place to stop, so its card offers no Stop and says "Runs to its end — it has no safe place to stop." (${JSON.stringify([p0.row, p0.stop, p0.line])})`);
     await postMsg(page, { type: 'agent-finished', id: 'ag-3', cmd: 'apply-theme' });
     step = 'a read';
     await postMsg(page, { type: 'agent-started', id: 'ag-4', cmd: 'context' });
@@ -32268,7 +32269,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
       `${where}: a person's Draw specs brings the rail, a track alone named "Specs" (${JSON.stringify([d1.drawer, d1.ring, d1.now, d1.stop])})`);
     await hooks.click(page.locator('[data-p3="update-expand"]'), WAIT);
     await hooks.need(page, '[data-p3="update-agent-row"]', WAIT);
-    ok((await page.locator('[data-p3="update-agent-tag"]').count()) === 0, `${where}: a person's run is listed under "Running now" with no Agent tag`);
+    ok(await page.evaluate(() => { const c = document.querySelector('[data-p3="update-agent-row"]'); return c?.querySelector('.p3-upd-runtitle')?.textContent === 'Specs' && !c.querySelector('.p3-upd-runtop > svg'); }), `${where}: a person's run heads the Queue as "Specs", with no "Agent" and no agent icon`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
@@ -32531,6 +32532,36 @@ for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [380, 
     };
     // The master, Theme, Banner, Badge, Button, Select, Tag and Tooltip; Components' ⋯ and its six rows'; five lines in Components.
     arms(await cardsRead(page), 'the Queue', { boxes: 8, mores: 7, dividers: 5, held: 1, warns: 1, heldLines: ['Prism3 update · Held · stays for a later update'] });
+    // The run (step 3): pressed from the foot of a scrolled Queue, it starts at its card. EXPECTED: the card first, Stop in it and
+    // on screen; a status mark on the checkboxes' edge in every row that runs or can't, and no checkbox; the state words on one
+    // end edge; a waiting dot at 3:1; no foot. Mutations, each failing here by name:
+    //   · the run keeping the Queue's scroll (`place` without its 'run') → `… the run's card heads the drawer …`, at 380;
+    //   · the waiting dot back on `line-1` → `… a waiting row's dot …`;
+    //   · the marks' column dropped (`statusLead`'s span with no `p3-upd-boxgap`) → `… every status mark …`.
+    step = 'the run';
+    await page.evaluate(() => { const b = document.querySelector('[data-p3="update-body"]'); b.scrollTop = b.scrollHeight; });
+    await hooks.click(page.locator('[data-p3="update-go"]'));
+    await hooks.need(page, '[data-p3="update-run-head"]');
+    await settle(page);
+    const run = await page.evaluate(() => {
+      const d = document.querySelector('[data-p3="update-drawer"]'), body = d.querySelector('[data-p3="update-body"]'), b = body.getBoundingClientRect();
+      const r1 = (x) => Math.round(x * 10) / 10, lum = (c) => { const [r, g, bl] = c.match(/[\d.]+/g).map(Number).map((v) => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * bl; };
+      const stop = d.querySelector('[data-p3="update-stop"]')?.getBoundingClientRect(), dot = d.querySelector('.p3-upd-wait'), card = dot?.closest('.p3-upd-qgroup');
+      const ratio = dot ? [getComputedStyle(dot).backgroundColor, getComputedStyle(card).backgroundColor].map(lum).sort((x, y) => y - x) : null;
+      const text = (n) => { const g = document.createRange(); g.selectNodeContents(n); return g.getBoundingClientRect(); };
+      return { first: body.firstElementChild?.dataset.p3 ?? null, stopShown: !!stop && stop.top >= b.top && stop.bottom <= b.bottom, focus: document.activeElement?.dataset.key ?? null,
+        boxes: d.querySelectorAll('[role="checkbox"]').length, foot: !!d.querySelector('.p3-upd-foot'), titles: [...d.querySelectorAll('[data-p3="update-group-title"]')].map((n) => r1(text(n).left)),
+        marks: [...d.querySelectorAll('.p3-upd-pick > .p3-upd-boxgap')].filter((n) => n.firstElementChild).map((n) => [r1(n.getBoundingClientRect().left), n.firstElementChild.dataset.glyph ?? n.firstElementChild.classList[0], Math.abs((n.firstElementChild.getBoundingClientRect().left + n.firstElementChild.getBoundingClientRect().right) / 2 - n.getBoundingClientRect().left - 8) <= 0.5]),
+        words: [...d.querySelectorAll('[data-p3="update-run-state"]')].map((n) => r1(text(n).right)), held: [...d.querySelectorAll('[data-p3="update-run-held"] [data-p3="update-held-line"]')].map((n) => n.textContent), dot: ratio ? Math.floor((ratio[0] + 0.05) / (ratio[1] + 0.05) * 100) / 100 : null, sideways: [body.scrollWidth, body.clientWidth] };
+    });
+    ok(run.first === 'update-run-head' && run.stopShown && run.focus === 'stop' && !run.foot && run.sideways[0] <= run.sideways[1],
+      `${where}: the run: the run's card heads the drawer, Stop in it, on screen and focused, with no foot and no sideways scroll (${JSON.stringify([run.first, run.stopShown, run.focus, run.foot, run.sideways])})`);
+    // Banner, Badge, Button, Tag and Tooltip run (Theme isn't due here); Dialog can't; Select is held and has no mark.
+    ok(run.boxes === 0 && run.marks.length === 6 && run.marks.at(-1)[1] === 'warn' && one([...run.marks.map(([x]) => x), ...run.titles]) && run.marks.every(([, , mid]) => mid) && run.words.length === 5 && one(run.words),
+      `${where}: the run: every status mark stands in the checkboxes' column, on the titles' edge, and every state word ends on one edge (${JSON.stringify([run.boxes, run.marks, run.titles, run.words])})`);
+    // MUTATION: the run's held line back to the plain held words → this arm, by name.
+    ok(JSON.stringify(run.held) === '["Prism3 update · Held · stays for a later update"]', `${where}: the run: a held row still says why it is due (${JSON.stringify(run.held)})`);
+    ok(run.dot !== null && run.dot >= 3, `${where}: the run: a waiting row's dot can be seen, 3:1 at least (${run.dot}:1)`);
     step = 'Clean up';
     await postMsg(page, C_PRUNE);
     await hooks.click(page.locator('[data-p3="update-tab-clean"]'));
@@ -32542,6 +32573,48 @@ for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [380, 
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// Stop pressed while the set with the longest name runs, at 380: "Stopping after Flush icon button Destructive" takes its own
+// line in the card. And, in forced colors, a waiting row's dot. EXPECTED, typed: the title on one line, the button inside the
+// card with all its words, no sideways scroll; the dot in the page's text color, not its ground.
+// MUTATION: `flex-wrap: wrap` dropped from the narrow `.p3-upd-runtop` → the first arm, by name.
+// MUTATION: `.p3-upd-wait` dropped from the forced-colors dots → the second, by name.
+for (const theme of ['light', 'dark']) {
+  const where = `5867 figma ${theme} 380 stopping`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w: 380, h: 420 });
+  try {
+    const LONG = 'flush-icon-button-destructive', file = { ...C_FILE, present: [LONG, 'tag'], queued: [], due: { [LONG]: C_DUE, tag: C_DUE } };
+    const check = { ...C_CHECK, sets: [cSet(LONG, 48, 8), cSet('tag', 45, 12)] };
+    await postMsg(page, file);
+    await updatesOpen(page);
+    await postMsg(page, file);
+    await postMsg(page, check);
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT).catch(() => {});
+    await hooks.click(page.locator('[data-p3="update-go"]'));
+    await hooks.need(page, '[data-p3="update-run-head"]');
+    await postMsg(page, check);
+    await postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: LONG, done: 0, total: 2 });
+    await settle(page);
+    await hooks.click(page.locator('[data-p3="update-stop"]'));
+    await settle(page);
+    const s = await page.evaluate(() => {
+      const card = document.querySelector('[data-p3="update-run-head"]'), body = document.querySelector('[data-p3="update-body"]'), c = card.getBoundingClientRect();
+      const title = card.querySelector('.p3-upd-runtitle'), stop = card.querySelector('[data-p3="update-stop"]'), b = stop.getBoundingClientRect(), g = document.createRange();
+      g.selectNodeContents(title); const lines = new Set([...g.getClientRects()].map((r) => Math.round(r.top))).size; g.selectNodeContents(stop); const w = g.getBoundingClientRect();
+      return { words: stop.textContent, lines, inside: b.left >= c.left && b.right <= c.right && w.left >= b.left && w.right <= b.right && w.top >= b.top && w.bottom <= b.bottom, sideways: [body.scrollWidth, body.clientWidth] };
+    });
+    ok(/^Stopping after Flush icon button Destructive/i.test(s.words) && s.lines === 1 && s.inside && s.sideways[0] <= s.sideways[1],
+      `${where}: "Stopping after" a long name stays inside the run's card, whole, its title on one line (${JSON.stringify(s)})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5867-stopping-${theme}-380.png`) });
+    await page.emulateMedia({ forcedColors: 'active' });
+    const f = await page.evaluate(() => { const n = document.querySelector('.p3-upd-wait'); const p = document.body.appendChild(document.createElement('i')); p.style.cssText = 'forced-color-adjust:none;color:CanvasText;background:Canvas';
+      const [ink, ground] = [getComputedStyle(p).color, getComputedStyle(p).backgroundColor]; p.remove(); return { dot: n && getComputedStyle(n).backgroundColor, ink, ground }; });
+    ok(f.dot === f.ink && f.ink !== f.ground, `${where}: in forced colors a waiting row's dot is drawn in the text color (${JSON.stringify(f)})`);
+    await page.emulateMedia({ forcedColors: 'none' });
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
 } // 5867
@@ -33378,6 +33451,8 @@ for (const theme of ['light', 'dark']) {
         handChoice: !!document.querySelector('[data-p3="update-hand-choice"]'),
         go: document.querySelector('[data-p3="update-go"]')?.disabled ?? null,
         why: document.querySelector('[data-p3="update-go-why"]')?.textContent ?? null,
+        // The last check's mark and the blocked row's, by what each draws and its ink (#5867).
+        marks: ['[data-p3="update-group-left"] .p3-upd-lead-mark > svg', '[data-p3="update-blocked-mark"]'].map((q) => { const n = document.querySelector(q); return n ? [n.dataset.glyph ?? n.querySelector('svg')?.dataset.glyph, getComputedStyle(n).color].join(' ') : null; }),
       }));
     };
     // 1. Theme ticked, Select blocked only by what Theme writes (#3421): Select rides the run, a Due row, not blocked.
@@ -33391,6 +33466,8 @@ for (const theme of ['light', 'dark']) {
       `${where}: #3757 premise: Theme unticked and both sets blocked, Update file is disabled (${JSON.stringify(b)})`);
     ok(!b.saves && b.why === 'Nothing to write: Button and Select can’t be updated yet.',
       `${where}: #3757 no saves line: with every Due set blocked, no line says a version is saved first, and the foot says why nothing runs (${JSON.stringify(b)})`);
+    // MUTATION: the last check's tone dropped (`last.dataset.tone`) → this arm, by name: its warning is drawn in the ok ink.
+    ok(b.marks[0] !== null && b.marks[0].startsWith('warn ') && b.marks[0] === b.marks[1], `${where}: #5867 the last check that found sets out of date has the warning mark, in the ink the blocked row's has (${JSON.stringify(b.marks)})`);
     ok(!b.handChoice, `${where}: #3757 no hand choice: a blocked set with hand edits offers no hand-edits choice, since it writes nothing (${JSON.stringify(b)})`);
     // 3. Button runnable but taken out of the queue, Select blocked: nothing runs because the queue is empty, not Select's fault.
     const c = await opening(false, [SET_3757('button'), SET_3757('select', BLOCK_3757)], async () => {
@@ -33412,7 +33489,7 @@ for (const theme of ['light', 'dark']) {
     await postMsg(page, NONE_3757);
     await page.waitForFunction(() => !!document.querySelector('[data-key="add-item=theme"]'), null, { timeout: 5000 }).catch(() => {});
     const d0 = await goNow();
-    ok(d0 === true, `${where}: #3757 premise: nothing due and Theme unticked, Update file is disabled before the toggle (${JSON.stringify(d0)})`);
+    ok(d0 === null, `${where}: #3757 premise: nothing due and Theme unticked, no Update file button shows before the toggle (#5867) (${JSON.stringify(d0)})`);
     await page.evaluate(() => { window.__m3757.length = 0; });
     await hooks.click(page.locator('[data-key="add-item=theme"]'));
     await page.waitForFunction(() => window.__m3757.some((m) => m.type === 'file-sets-request'), null, { timeout: 5000 }).catch(() => {});
