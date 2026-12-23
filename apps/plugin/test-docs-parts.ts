@@ -23,7 +23,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DocsHost, brandFile } from './docs-shim';
-import { ensureDocsParts, pinRows, type DocsPart } from './src/docs-parts';
+import { badgePart, ensureDocsParts, examplePart, headerPart, pinRows, rowPart, sectionPart, stagePart, textPart, type DocsPart } from './src/docs-parts';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '../../packages/engine/out/figma');
@@ -33,6 +33,7 @@ const eq = (a: unknown, b: unknown, what: string): void => ok(JSON.stringify(a) 
 
 const fileOf = (b: string): DocsHost => brandFile((f) => JSON.parse(readFileSync(join(OUT, b, f), 'utf8')));
 const ALL: DocsPart[] = ['header', 'section', 'stage', 'example', 'row', 'badge', 'text'];
+const DEFS = [headerPart, sectionPart, stagePart, examplePart, rowPart, badgePart, textPart];
 const NAMES = ['_Docs-header', '_Docs-section', '_Docs-stage', '_Docs-example', '_Docs-row', '_Docs-badge', '_Docs-text'];
 const names = (p: Any): string[] => p.children.map((n: Any) => n.name);
 const layers = (n: Any): Any[] => [n, ...n.findAll(() => true)];
@@ -40,9 +41,9 @@ const layers = (n: Any): Any[] => [n, ...n.findAll(() => true)];
 // -- 1. only what is asked for --------------------------------------------------------------------------------------------
 {
   const host = fileOf('harbor'), page = host.page('↳ File Components');
-  const one = await ensureDocsParts(host.api, page, ['row']);
+  const one = await ensureDocsParts(host.api, page, [rowPart]);
   eq([one.built, names(page)], [['_Docs-row'], ['_Docs-row']], '1: a run that needs the row builds the row alone');
-  const rest = await ensureDocsParts(host.api, page, ALL);
+  const rest = await ensureDocsParts(host.api, page, DEFS);
   eq(rest.built, NAMES.filter((n) => n !== '_Docs-row'), '1: a run that needs them all builds the other six');
   ok(rest.parts.row === one.parts.row && Object.keys(rest.parts).length === 7, '1: and hands back the row that was there');
   const xs = page.children.map((n: Any) => [n.x, n.x + n.width]);
@@ -50,7 +51,7 @@ const layers = (n: Any): Any[] => [n, ...n.findAll(() => true)];
   const row = one.parts.row as Any;
   row.name = '_docs-ROW'; row.x = 9000; row.cornerRadius = 3;
   const before = host.writes;
-  const again = await ensureDocsParts(host.api, page, ALL);
+  const again = await ensureDocsParts(host.api, page, DEFS);
   ok(again.built.length === 0 && again.parts.row === row && row.x === 9000 && host.writes === before, '1: a second run builds nothing and leaves a restyled, moved, renamed row as it is');
 }
 
@@ -67,7 +68,7 @@ const PAINTS: Record<DocsPart, string[]> = {
 };
 for (const brand of ['harbor', 'aurora']) {
   const host = fileOf(brand), page = host.page('↳ File Components');
-  const got = await ensureDocsParts(host.api, page, ALL);
+  const got = await ensureDocsParts(host.api, page, DEFS);
   eq(got.misses, [], `2: ${brand}: nothing is missing`);
   const nameOf = (id: string): string => host.vars.find((v) => v.id === id)!.name.replace(/^[^/]+\/color\//, '');
   const paints = Object.fromEntries(ALL.map((k) => [k, [...new Set(layers(got.parts[k]).flatMap((n) => [...n.fills, ...n.strokes]).map((p: Any) => (p.boundVariables ? nameOf(p.boundVariables.color.id) : 'a literal color')))].sort()]));
@@ -84,7 +85,7 @@ for (const brand of ['harbor', 'aurora']) {
 // -- 3. the row -----------------------------------------------------------------------------------------------------------
 {
   const host = fileOf('harbor'), page = host.page('↳ File Components');
-  const { parts } = await ensureDocsParts(host.api, page, ALL);
+  const { parts } = await ensureDocsParts(host.api, page, DEFS);
   const rows = parts.row as Any;
   eq(rows.children.map((c: Any) => c.name), ['Type=plain', 'Type=head', 'Type=fill', 'Type=text', 'Type=icon', 'Type=border'], '3: the row comes in six types');
   ok(rows.children.every((c: Any) => c.width === 1560 && c.layoutSizingHorizontal === 'FIXED'), '3: each is 1560 wide, fixed');
@@ -114,12 +115,12 @@ for (const brand of ['harbor', 'aurora']) {
 // -- 4. a file without a theme, and a font that won't load ----------------------------------------------------------------
 {
   const bare = new DocsHost(), page = bare.page('↳ File Components');
-  const got = await ensureDocsParts(bare.api, page, ALL);
+  const got = await ensureDocsParts(bare.api, page, DEFS);
   ok(got.built.length === 7 && layers(got.parts.header).some((n) => n.characters === 'Title'), '4: with no theme every part is still built, with its words');
   ok(got.misses.includes('color/text/primary') && got.misses.includes('a display text style'), `4: and what the file lacks is named (${got.misses.join('; ')})`);
   const host = fileOf('aurora'), p2 = host.page('↳ File Components');
   host.refuse.add('Clash Display|Bold');
-  const part = await ensureDocsParts(host.api, p2, ['header']);
+  const part = await ensureDocsParts(host.api, p2, [headerPart]);
   eq([part.built, part.misses], [['_Docs-header'], ['Clash Display Bold']], '4: a font that won\'t load is named and the header is built');
 }
 

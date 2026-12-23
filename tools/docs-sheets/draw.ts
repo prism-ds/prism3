@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { brandFile } from '../../apps/plugin/docs-shim';
-import { DOCS_PARTS, ensureDocsParts, type DocsPart } from '../../apps/plugin/src/docs-parts';
+import { badgePart, ensureDocsParts, examplePart, headerPart, rowPart, sectionPart, stagePart, textPart } from '../../apps/plugin/src/docs-parts';
 import { htmlOf } from './html';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -20,7 +20,7 @@ const shots: { name: string; html: string }[] = [];
 for (const b of brands.length ? brands : ['harbor', 'aurora']) {
   const host = brandFile((f) => JSON.parse(readFileSync(join(HERE, '../../packages/engine/out/figma', b, f), 'utf8')));
   const page = host.page('↳ File Components');
-  const got = await ensureDocsParts(host.api, page, Object.keys(DOCS_PARTS) as DocsPart[]);
+  const got = await ensureDocsParts(host.api, page, [headerPart, sectionPart, stagePart, examplePart, rowPart, badgePart, textPart]);
   if (got.misses.length) console.log(`${b}: not found: ${got.misses.join('; ')}`);
   shots.push({ name: `parts-${b}`, html: `<div style="background:#d4d4d2;padding:40px;display:grid;gap:40px;justify-items:start;width:max-content">${Object.values(got.parts).map((n) => `<div style="background:${b === 'harbor' ? '#E9E9E8' : '#fff'}">${htmlOf(host, n, STAND)}</div>`).join('')}</div>` });
 }

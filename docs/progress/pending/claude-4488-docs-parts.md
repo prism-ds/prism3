@@ -9,6 +9,8 @@ and the two together were too much to review.
   and its Light and Dark swatches are pinned to their modes in the component. The alternative, seven text writes and two mode
   pins per row, is what makes today's tables slow. Whether an instance takes a pinned mode from its component's layer is a
   live check.
+- **A part nothing draws with costs no bytes.** A run hands over the parts it needs as imports, so the bundler drops the
+  rest. With 17.7 KB left in `main.js` (it was 43 KB when the brief was measured), that matters.
 - **A stage and an example can't hold a layer as instances,** because Figma refuses a new layer inside one. A sheet detaches
   its copy of these two.
 - **The title's style is the display size nearest 72px,** not a tier by name: 72px is `lg` in Harbor and `md` in Aurora.

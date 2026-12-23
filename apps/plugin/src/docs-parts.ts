@@ -10,12 +10,13 @@
  *   Badge      `_Docs-badge`     `Type` = do | dont
  *   Text       `_Docs-text`      a heading and a short text, for the narrow column
  *
- * BUILT ONLY WHEN A DOCS OUTPUT NEEDS THEM (#5826): `ensureDocsParts` takes the parts a run draws with and builds those the
- * page lacks. Set up file never calls it. A part already there is kept as it is, restyled or not (the `_Doc-block` rule).
+ * BUILT ONLY WHEN A DOCS OUTPUT NEEDS THEM (#5826): a run hands `ensureDocsParts` the parts it draws with (`headerPart`,
+ * `rowPart`, …), and those the page lacks are built. A part no output imports is not in the plugin's bundle either. Set up
+ * file never calls it. A part already there is kept as it is, restyled or not (the `_Doc-block` rule).
  *
  * BOUND TO THE BRAND: every fill and line is a semantic color variable and every text a text style of the file, so a new
- * brand repaints the parts and every sheet made from them. A file without one draws that layer in a plain default and
- * the miss is named.
+ * brand repaints the parts and every sheet made from them. A file without one draws that layer plain, and the miss is
+ * named.
  *
  * A ROW IS ONE INSTANCE AT FIXED WIDTHS. Its words are component properties, so one `setProperties` call writes all seven,
  * and its Light and Dark swatches are pinned to their modes HERE, in the component (`pinRows`), so a row writes no mode.
@@ -26,7 +27,7 @@
  * What a shim can't verify, as for every template here, is the rendered result.
  */
 import { resolveWeightIntent } from '@prism3/engine/components';
-import { autoLayout, isTemplateSet, placeClear, px, solid, stackVariants } from './file-components';
+import { autoLayout, isTemplateSet, placeClear, solid, stackVariants } from './file-components';
 import type { DNode, DocBlockApi } from './doc-block';
 import type { TemplatesPage } from './furniture-templates';
 
@@ -66,25 +67,21 @@ export interface DocsPartsPage extends TemplatesPage { findAllWithCriteria?(c: {
 
 const byTail = <T extends { name: string }>(all: readonly T[], tail: string): T | undefined => all.find((v) => v.name === tail || v.name.endsWith(`/${tail}`));
 
-/** The roles the parts bind, by name tail, each with the plain color drawn where the file has no such variable. */
+/** The roles the parts bind, by name tail. */
 const INKS = {
-  page: ['color/background/primary', '#FFFFFF'], ink: ['color/text/primary', '#0E0D0D'], quiet: ['color/text/secondary', '#6A6868'],
-  line: ['color/border/primary', '#DCDBDB'], stage: ['color/foreground/primary', '#F7F7F7'],
-  inversePage: ['color/inverse/background/primary', '#181717'], inverseQuiet: ['color/inverse/text/secondary', '#DCDBDB'],
-  ok: ['color/foreground/success-subtle', '#E3F4E6'], okInk: ['color/text/success', '#30673E'],
-  bad: ['color/foreground/danger-subtle', '#FBE4E1'], badInk: ['color/text/danger', '#A4332D'],
+  page: 'color/background/primary', ink: 'color/text/primary', quiet: 'color/text/secondary', line: 'color/border/primary', stage: 'color/foreground/primary',
+  inversePage: 'color/inverse/background/primary', ok: 'color/foreground/success-subtle', okInk: 'color/text/success', bad: 'color/foreground/danger-subtle', badInk: 'color/text/danger',
 } as const;
 export type DocsInk = keyof typeof INKS;
 
 type Style = { id: string; name: string; fontName?: { family: string; style: string }; fontSize?: number };
-/** Each text's style: a group of the file's text styles, the size (a tier name, or the px it sits nearest) and its weight. */
+/** Each text's style: a group of the file's text styles, the size (a tier name, or the px it sits nearest) and its weight;
+ *  then the px a file without the style draws it at, in Inter. */
 const FACES = {
-  title: ['display', 72, 'bold'], brand: ['title', 24, 'bold'], heading: ['title', 'md', 'bold'], section: ['body', 'md', 'bold'],
-  lede: ['body', 'lg', 'regular'], body: ['body', 'md', 'regular'], small: ['body', 'sm', 'regular'], note: ['body', 'xs', 'regular'], badge: ['label', 'sm', 'bold'],
+  title: ['display', 72, 'bold', 72], brand: ['title', 24, 'bold', 24], heading: ['title', 'md', 'bold', 20], section: ['body', 'md', 'bold', 16],
+  lede: ['body', 'lg', 'regular', 18], body: ['body', 'md', 'regular', 16], small: ['body', 'sm', 'regular', 14], note: ['body', 'xs', 'regular', 12], badge: ['label', 'sm', 'bold', 12],
 } as const;
 type Face = keyof typeof FACES;
-/** The plain face a text takes in a file without the style: Inter at the drawing's size and line. */
-const PLAIN: Record<Face, readonly [number, number]> = { title: [72, 76], brand: [24, 24], heading: [20, 24], section: [16, 24], lede: [18, 27], body: [16, 24], small: [14, 21], note: [12, 18], badge: [12, 18] };
 
 /** The file's text style for `face`: in its group, the tier asked for or the size nearest the px, at the heaviest (or the
  *  regular) weight that size has (`resolveWeightIntent`, the rule a panel's heading takes, #5205). */
@@ -109,22 +106,16 @@ export interface DocsPartsResult {
   misses: string[];
 }
 
-/** Find the parts `want` names on `page`, and build the ones it lacks. Never throws for a missing style, variable or font. */
-export const ensureDocsParts = async (api: DocsPartsApi, page: DocsPartsPage, want: readonly DocsPart[]): Promise<DocsPartsResult> => {
-  const out: DocsPartsResult = { parts: {}, built: [], misses: [] };
-  const there = (page.findAllWithCriteria?.({ types: ['COMPONENT', 'COMPONENT_SET'] }) ?? page.children ?? []) as readonly PartNode[];
-  for (const k of want) { const hit = there.find((n) => isTemplateSet(n.name, DOCS_PARTS[k])); if (hit) out.parts[k] = hit; }
-  const missing = want.filter((k) => !out.parts[k]);
-  if (!missing.length) return out;
-
+/** What a part is built with: the file's variables and styles, bound, and the few shapes the parts share. */
+const kitOf = async (api: DocsPartsApi, page: DocsPartsPage, miss: (m: string) => void) => {
   const vars = api.variables ? await api.variables.getLocalVariablesAsync() : [];
   const styles = ((await api.getLocalTextStylesAsync?.()) ?? []) as readonly Style[];
-  const miss = (m: string): void => { if (!out.misses.includes(m)) out.misses.push(m); };
   const load = async (f: { family: string; style: string }): Promise<boolean> => { try { await api.loadFontAsync(f); return true; } catch { miss(`${f.family} ${f.style}`); return false; } };
-  const paint = (ink: DocsInk): unknown[] => {
-    const [tail, plain] = INKS[ink], v = byTail(vars, tail);
-    if (!v || !api.variables) { miss(tail); return solid(plain); }
-    return [api.variables.setBoundVariableForPaint(solid('#000000')[0] as never, 'color', v as never)];
+  /** `n`'s fill (or line) bound to a role. A file without it keeps the plain one the layer was made with. */
+  const paint = (n: PartNode, ink: DocsInk, as: 'fills' | 'strokes' = 'fills'): PartNode => {
+    const v = byTail(vars, INKS[ink]);
+    if (v && api.variables) n[as] = [api.variables.setBoundVariableForPaint(solid('#000000')[0] as never, 'color', v as never)]; else miss(INKS[ink]);
+    return n;
   };
   const text = async (name: string, chars: string, face: Face, ink: DocsInk): Promise<PartNode> => {
     const t = api.createText() as PartNode, s = faceStyle(styles, face);
@@ -133,11 +124,10 @@ export const ensureDocsParts = async (api: DocsPartsApi, page: DocsPartsPage, wa
     else {
       if (!s) miss(`a ${FACES[face][0]} text style`);
       const font = { family: 'Inter', style: FACES[face][2] === 'bold' ? 'Bold' : 'Regular' };
-      if (await load(font)) { t.fontName = font; t.fontSize = PLAIN[face][0]; t.lineHeight = px(PLAIN[face][1]); }
+      if (await load(font)) { t.fontName = font; t.fontSize = FACES[face][3]; }
     }
     try { t.characters = chars; } catch { /* no face loaded: the layer stays empty and the miss is named */ }
-    t.fills = paint(ink);
-    return t;
+    return paint(t, ink);
   };
   /** A layer with no fill of its own, laid out along `dir` where one is given. */
   const frame = (name: string, dir?: 'HORIZONTAL' | 'VERTICAL', o: Omit<Parameters<typeof autoLayout>[1], 'dir'> = {}, kids: readonly PartNode[] = []): PartNode => {
@@ -167,7 +157,7 @@ export const ensureDocsParts = async (api: DocsPartsApi, page: DocsPartsPage, wa
     return n;
   };
   const ruled = (n: PartNode): PartNode => {
-    n.strokes = paint('line');
+    paint(n, 'line', 'strokes');
     n.strokeAlign = 'INSIDE';
     n.strokeTopWeight = 0; n.strokeRightWeight = 0; n.strokeLeftWeight = 0; n.strokeBottomWeight = 1;
     return n;
@@ -192,122 +182,134 @@ export const ensureDocsParts = async (api: DocsPartsApi, page: DocsPartsPage, wa
     stackVariants(s, variants);
     return s;
   };
+  return { paint, text, frame, component, wide, ruled, rounded, words, set };
+};
+type Kit = Awaited<ReturnType<typeof kitOf>>;
+/** One of the seven: its name, and how it is built where the page lacks it. */
+export interface PartDef { readonly part: DocsPart; build(k: Kit): Promise<PartNode> }
 
-  const header = async (): Promise<PartNode> => {
-    const path = frame('Path bar', 'HORIZONTAL', { counterAlign: 'CENTER', padding: { t: 30, r: SHEET_PAD, b: 30, l: SHEET_PAD } }, [
-      frame('Path row', 'HORIZONTAL', { itemSpacing: 4 }, [await text('Path', 'Brand / Style guides /', 'small', 'quiet'), await text('Here', 'Title', 'small', 'ink')]),
-      await text('Brand', 'Brand', 'brand', 'ink'),
-    ]);
-    path.primaryAxisAlignItems = 'SPACE_BETWEEN';
-    const tabs: PartNode[] = [];
-    for (let i = 1; i <= TAB_SLOTS; i++) {
-      const dot = frame('Dot');
-      dot.resize?.(8, 8);
-      dot.cornerRadius = 4;
-      dot.fills = paint('ink');
-      dot.visible = false;
-      tabs.push(frame(`Tab ${i}`, 'HORIZONTAL', { itemSpacing: 10, counterAlign: 'CENTER' }, [dot, await text(`Tab ${i} name`, 'Tab', 'lede', 'quiet')]));
-    }
-    const head = frame('Head', 'VERTICAL', { itemSpacing: 40, padding: { t: SHEET_PAD, r: SHEET_PAD, b: 28, l: SHEET_PAD } }, [
-      wide(await text('Title', 'Title', 'title', 'ink'), SHEET_W - 2 * SHEET_PAD),
-      wide(await text('Description', 'One or two sentences on what this sheet shows.', 'lede', 'quiet'), 880),
-      frame('Tabs', 'HORIZONTAL', { itemSpacing: 72 }, tabs),
-    ]);
-    const c = component(DOCS_PARTS.header, 'VERTICAL', {}, SHEET_W, [ruled(path), ruled(head)]);
-    for (const k of [path, head]) wide(k, SHEET_W);
-    words(c, [c], ['Path', 'Here', 'Brand', 'Title', 'Description', ...tabs.map((_, i) => `Tab ${i + 1} name`)]);
-    return c;
-  };
-  const titled = async (part: 'section' | 'text', faces: readonly [Face, Face], gap: number, width: number, bottom: number): Promise<PartNode> => {
-    const kids = [await text('Title', part === 'section' ? 'Section title' : 'Heading', faces[0], 'ink'), await text('Description', part === 'section' ? 'One line on what this section shows.' : 'A short text.', faces[1], 'quiet')];
-    const c = component(DOCS_PARTS[part], 'VERTICAL', { itemSpacing: gap, padding: { t: 0, r: 0, b: bottom, l: 0 } }, width, kids.map((k) => wide(k, width)));
-    words(c, [c], ['Title', 'Description']);
-    return c;
-  };
-  const stage = async (): Promise<PartNode> => set('stage', (['default', 'inverse'] as const).map((surface) => {
-    const c = component(`Surface=${surface}`, 'HORIZONTAL', { itemSpacing: 48, counterAlign: 'MAX', padding: { t: 56, r: 40, b: 56, l: 40 } }, SECTION_W, []);
-    c.primaryAxisAlignItems = 'CENTER';
-    c.fills = paint(surface === 'default' ? 'stage' : 'inversePage');
-    c.minHeight = 160;
-    return rounded(c);
-  }));
-  const example = async (): Promise<PartNode> => {
-    const c = component(DOCS_PARTS.example, 'VERTICAL', { itemSpacing: 12 }, null, [await text('Caption', 'Caption', 'note', 'quiet')]);
-    words(c, [c], ['Caption']);
-    return c;
-  };
-  const badge = async (): Promise<PartNode> => {
-    const variants: PartNode[] = [];
-    for (const [type, label, fill, ink] of [['do', 'Do', 'ok', 'okInk'], ['dont', 'Don’t', 'bad', 'badInk']] as const) {
-      const c = component(`Type=${type}`, 'HORIZONTAL', { padding: { t: 5, r: 10, b: 5, l: 10 } }, null, [await text('Label', label, 'badge', ink)]);
-      c.fills = paint(fill);
-      c.cornerRadius = 20;
-      variants.push(c);
-    }
-    return set('badge', variants);
-  };
-  /** A swatch: a page-colored ground, outlined, with the mark the row's color paints. */
-  const swatch = async (type: RowType): Promise<PartNode> => {
-    const ground = frame('Swatch');
+export const headerPart: PartDef = { part: 'header', build: async ({ paint, text, frame, component, wide, ruled, words }) => {
+  const path = frame('Path bar', 'HORIZONTAL', { counterAlign: 'CENTER', padding: { t: 30, r: SHEET_PAD, b: 30, l: SHEET_PAD } }, [
+    frame('Path row', 'HORIZONTAL', { itemSpacing: 4 }, [await text('Path', 'Brand / Style guides /', 'small', 'quiet'), await text('Here', 'Title', 'small', 'ink')]),
+    await text('Brand', 'Brand', 'brand', 'ink'),
+  ]);
+  path.primaryAxisAlignItems = 'SPACE_BETWEEN';
+  const tabs: PartNode[] = [];
+  for (let i = 1; i <= TAB_SLOTS; i++) {
+    const dot = frame('Dot');
+    dot.resize?.(8, 8);
+    dot.cornerRadius = 4;
+    paint(dot, 'ink');
+    dot.visible = false;
+    tabs.push(frame(`Tab ${i}`, 'HORIZONTAL', { itemSpacing: 10, counterAlign: 'CENTER' }, [dot, await text(`Tab ${i} name`, 'Tab', 'lede', 'quiet')]));
+  }
+  const head = frame('Head', 'VERTICAL', { itemSpacing: 40, padding: { t: SHEET_PAD, r: SHEET_PAD, b: 28, l: SHEET_PAD } }, [
+    wide(await text('Title', 'Title', 'title', 'ink'), SHEET_W - 2 * SHEET_PAD),
+    wide(await text('Description', 'One or two sentences on what this sheet shows.', 'lede', 'quiet'), 880),
+    frame('Tabs', 'HORIZONTAL', { itemSpacing: 72 }, tabs),
+  ]);
+  const c = component(DOCS_PARTS.header, 'VERTICAL', {}, SHEET_W, [ruled(path), ruled(head)]);
+  for (const k of [path, head]) wide(k, SHEET_W);
+  words(c, [c], ['Path', 'Here', 'Brand', 'Title', 'Description', ...tabs.map((_, i) => `Tab ${i + 1} name`)]);
+  return c;
+} };
+const titled = (part: 'section' | 'text', faces: readonly [Face, Face], gap: number, width: number, bottom: number): PartDef => ({ part, build: async ({ text, component, wide, words }) => {
+  const kids = [await text('Title', part === 'section' ? 'Section title' : 'Heading', faces[0], 'ink'), await text('Description', part === 'section' ? 'One line on what this section shows.' : 'A short text.', faces[1], 'quiet')];
+  const c = component(DOCS_PARTS[part], 'VERTICAL', { itemSpacing: gap, padding: { t: 0, r: 0, b: bottom, l: 0 } }, width, kids.map((k) => wide(k, width)));
+  words(c, [c], ['Title', 'Description']);
+  return c;
+} });
+export const stagePart: PartDef = { part: 'stage', build: async ({ paint, component, rounded, set }) => set('stage', (['default', 'inverse'] as const).map((surface) => {
+  const c = component(`Surface=${surface}`, 'HORIZONTAL', { itemSpacing: 48, counterAlign: 'MAX', padding: { t: 56, r: 40, b: 56, l: 40 } }, SECTION_W, []);
+  c.primaryAxisAlignItems = 'CENTER';
+  paint(c, surface === 'default' ? 'stage' : 'inversePage');
+  c.minHeight = 160;
+  return rounded(c);
+})) };
+export const examplePart: PartDef = { part: 'example', build: async ({ text, component, words }) => {
+  const c = component(DOCS_PARTS.example, 'VERTICAL', { itemSpacing: 12 }, null, [await text('Caption', 'Caption', 'note', 'quiet')]);
+  words(c, [c], ['Caption']);
+  return c;
+} };
+export const badgePart: PartDef = { part: 'badge', build: async ({ paint, text, component, set }) => {
+  const variants: PartNode[] = [];
+  for (const [type, label, fill, ink] of [['do', 'Do', 'ok', 'okInk'], ['dont', 'Don’t', 'bad', 'badInk']] as const) {
+    const c = component(`Type=${type}`, 'HORIZONTAL', { padding: { t: 5, r: 10, b: 5, l: 10 } }, null, [await text('Label', label, 'badge', ink)]);
+    paint(c, fill);
+    c.cornerRadius = 20;
+    variants.push(c);
+  }
+  return set('badge', variants);
+} };
+/** A swatch: a page-colored ground, outlined, with the mark the row's color paints. */
+const swatch = async ({ paint, text, frame }: Kit, type: RowType): Promise<PartNode> => {
+  const ground = frame('Swatch');
+  ground.resize?.(48, 40);
+  ground.cornerRadius = 4;
+  ground.clipsContent = true;
+  paint(ground, 'page');
+  paint(ground, 'line', 'strokes');
+  ground.strokeWeight = 1;
+  ground.strokeAlign = 'INSIDE';
+  if (type === 'text') {
+    autoLayout(ground, { dir: 'HORIZONTAL', counterAlign: 'CENTER' });
+    ground.primaryAxisAlignItems = 'CENTER';
+    ground.appendChild?.(await text('Mark', 'Aa', 'section', 'ink'));
+    ground.layoutSizingHorizontal = 'FIXED';
+    ground.layoutSizingVertical = 'FIXED';
     ground.resize?.(48, 40);
-    ground.cornerRadius = 4;
-    ground.clipsContent = true;
-    ground.fills = paint('page');
-    ground.strokes = paint('line');
-    ground.strokeWeight = 1;
-    ground.strokeAlign = 'INSIDE';
-    if (type === 'text') {
-      autoLayout(ground, { dir: 'HORIZONTAL', counterAlign: 'CENTER' });
-      ground.primaryAxisAlignItems = 'CENTER';
-      ground.appendChild?.(await text('Mark', 'Aa', 'section', 'ink'));
-      ground.layoutSizingHorizontal = 'FIXED';
-      ground.layoutSizingVertical = 'FIXED';
-      ground.resize?.(48, 40);
-      return ground;
-    }
-    const mark = frame('Mark');
-    const [w, h] = type === 'fill' ? [48, 40] : type === 'icon' ? [14, 14] : [26, 22];
-    mark.resize?.(w, h);
-    if (type === 'border') { mark.strokes = paint('ink'); mark.strokeWeight = 2; mark.strokeAlign = 'INSIDE'; mark.cornerRadius = 4; } else mark.fills = paint('ink');
-    ground.appendChild?.(mark);
-    // A turned square is placed by its left point, as the style guide's diamond is (`style-guide-cells.ts`).
-    if (type === 'icon') { mark.rotation = 45; mark.x = 24 - (14 * Math.SQRT2) / 2; mark.y = 20; } else { mark.x = (48 - w) / 2; mark.y = (40 - h) / 2; }
     return ground;
-  };
-  const row = async (): Promise<PartNode> => {
-    const variants: PartNode[] = [];
-    for (const type of ROW_TYPES) {
-      const head = type === 'head', kids = [wide(await text('Name', head ? '' : 'name', head ? 'note' : 'body', head ? 'quiet' : 'ink'), NAME_W - 20)];
-      if (type === 'plain') kids.push(wide(await text('Value 1', 'Value', 'small', 'quiet'), SECTION_W - NAME_W));
-      else for (const i of [1, 2]) {
-        const words = head ? [await text(`Value ${i}`, 'Mode', 'note', 'quiet')] : [
-          await swatch(type),
-          frame('Words', 'VERTICAL', {}, [
-            frame('Line', 'HORIZONTAL', { itemSpacing: 6 }, [await text(`Value ${i}`, '#000000', 'small', 'ink'), await text(`From ${i}`, 'step', 'small', 'quiet')]),
-            await text(`Note ${i}`, 'Contrast', 'note', 'quiet'),
-          ]),
-        ];
-        kids.push(wide(frame(i === 1 ? 'First' : 'Second', 'HORIZONTAL', { itemSpacing: 14, counterAlign: 'CENTER' }, words), CELL_W));
-      }
-      const c = component(`Type=${type}`, 'HORIZONTAL', { counterAlign: 'CENTER', padding: head ? { t: 11, r: 0, b: 11, l: 0 } : { t: 12, r: 0, b: 12, l: 0 } }, SECTION_W, kids);
-      // The name's column is 300: its text is 20 short of it, and the gap after it is the row's one gap that is not 0.
-      const gap = frame('Gap');
-      gap.resize?.(20, 1);
-      c.insertChild?.(1, gap);
-      c.minHeight = head ? 40 : 58;
-      variants.push(ruled(c));
+  }
+  const mark = frame('Mark');
+  const [w, h] = type === 'fill' ? [48, 40] : type === 'icon' ? [14, 14] : [26, 22];
+  mark.resize?.(w, h);
+  if (type === 'border') { paint(mark, 'ink', 'strokes'); mark.strokeWeight = 2; mark.strokeAlign = 'INSIDE'; mark.cornerRadius = 4; } else paint(mark, 'ink');
+  ground.appendChild?.(mark);
+  // A turned square is placed by its left point, as the style guide's diamond is (`style-guide-cells.ts`).
+  if (type === 'icon') { mark.rotation = 45; mark.x = 24 - (14 * Math.SQRT2) / 2; mark.y = 20; } else { mark.x = (48 - w) / 2; mark.y = (40 - h) / 2; }
+  return ground;
+};
+export const rowPart: PartDef = { part: 'row', build: async (k) => {
+  const { text, frame, component, wide, ruled, words, set } = k;
+  const variants: PartNode[] = [];
+  for (const type of ROW_TYPES) {
+    const head = type === 'head', kids = [wide(await text('Name', head ? '' : 'name', head ? 'note' : 'body', head ? 'quiet' : 'ink'), NAME_W - 20)];
+    if (type === 'plain') kids.push(wide(await text('Value 1', 'Value', 'small', 'quiet'), SECTION_W - NAME_W));
+    else for (const i of [1, 2]) {
+      const words = head ? [await text(`Value ${i}`, 'Mode', 'note', 'quiet')] : [
+        await swatch(k, type),
+        frame('Words', 'VERTICAL', {}, [
+          frame('Line', 'HORIZONTAL', { itemSpacing: 4 }, [await text(`Value ${i}`, '#000000', 'small', 'ink'), await text(`From ${i}`, 'step', 'small', 'quiet')]),
+          await text(`Note ${i}`, 'Contrast', 'note', 'quiet'),
+        ]),
+      ];
+      kids.push(wide(frame(i === 1 ? 'First' : 'Second', 'HORIZONTAL', { itemSpacing: 14, counterAlign: 'CENTER' }, words), CELL_W));
     }
-    const s = set('row', variants);
-    words(s, variants, ['Name', 'Value 1', 'From 1', 'Note 1', 'Value 2', 'From 2', 'Note 2'], ['Second']);
-    return s;
-  };
-  const build: Record<DocsPart, () => Promise<PartNode>> = {
-    header, stage, example, row, badge,
-    section: () => titled('section', ['section', 'body'], 4, SECTION_W, 24),
-    text: () => titled('text', ['heading', 'body'], 14, COLUMN_W, 0),
-  };
+    const c = component(`Type=${type}`, 'HORIZONTAL', { counterAlign: 'CENTER', padding: head ? { t: 11, r: 0, b: 11, l: 0 } : { t: 12, r: 0, b: 12, l: 0 } }, SECTION_W, kids);
+    // The name's column is 300: its text is 20 short of it, and the gap after it is the row's one gap that is not 0.
+    const gap = frame('Gap');
+    gap.resize?.(20, 1);
+    c.insertChild?.(1, gap);
+    c.minHeight = head ? 40 : 58;
+    variants.push(ruled(c));
+  }
+  const s = set('row', variants);
+  words(s, variants, ['Name', 'Value 1', 'From 1', 'Note 1', 'Value 2', 'From 2', 'Note 2'], ['Second']);
+  return s;
+} };
+export const sectionPart = titled('section', ['section', 'body'], 4, SECTION_W, 24);
+export const textPart = titled('text', ['heading', 'body'], 14, COLUMN_W, 0);
+
+/** Find the parts `want` names on `page`, and build the ones it lacks. Never throws for a missing style, variable or font. */
+export const ensureDocsParts = async (api: DocsPartsApi, page: DocsPartsPage, want: readonly PartDef[]): Promise<DocsPartsResult> => {
+  const out: DocsPartsResult = { parts: {}, built: [], misses: [] };
+  const there = (page.findAllWithCriteria?.({ types: ['COMPONENT', 'COMPONENT_SET'] }) ?? page.children ?? []) as readonly PartNode[];
+  for (const { part } of want) { const hit = there.find((n) => isTemplateSet(n.name, DOCS_PARTS[part])); if (hit) out.parts[part] = hit; }
+  const missing = want.filter((d) => !out.parts[d.part]);
+  if (!missing.length) return out;
+  const kit = await kitOf(api, page, (m) => { if (!out.misses.includes(m)) out.misses.push(m); });
   const fresh: PartNode[] = [];
-  for (const k of missing) { const n = await build[k](); out.parts[k] = n; fresh.push(n); out.built.push(DOCS_PARTS[k]); }
+  for (const d of missing) { const n = await d.build(kit); out.parts[d.part] = n; fresh.push(n); out.built.push(DOCS_PARTS[d.part]); }
   placeClear(page, fresh);
   return out;
 };
