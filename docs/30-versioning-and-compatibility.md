@@ -92,11 +92,12 @@ parts.
 - The format moves `1.2 → 1.3`.
 - The guaranteed name surface does not move, so `CONTRACT_VERSION` does not either.
 
-### Decided (2026-12-23, #5976 choice 2 B): a PR declares the class of a contract change, and the fold assigns one number per release
+### Decided (2026-12-23, #5976): a PR declares the class of a contract change, and the fold assigns one number per release
 
-#1807 left the two contract numbers with the PR, because contract bumps were rare. They stopped being rare: 23 in
-the 30 days before this, ten of them MAJOR. Two PRs that took the same number merged with no conflict (#5520), so
-the later one had to take a new number, and record its baseline again, each time.
+Choice 2 B of the architecture review. #1807 left the two contract numbers with the PR, because contract bumps
+were rare. They stopped being rare: 23 in the 30 days before this, ten of them MAJOR. Two PRs that took the same
+number merged with no conflict (#5520), so the later one had to take a new number, and record its baseline again,
+each time.
 
 > **A PR never edits `CONTRACT_VERSION` or `COMPONENT_CONTRACT_VERSION`.** It records the surface with `--accept`, and
 > its change note declares the class: `token-contract:` or `component-contract:`, each `fix`, `additive` or
