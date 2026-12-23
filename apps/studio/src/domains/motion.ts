@@ -385,6 +385,10 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
       const add = h('div', 'p3-curve-add');
       const no = refusal('');
       const f = textField('p3-curve-add-name', 'curve-add-name', { mono: true, label: C.name, onInput: (v) => { addName = v; } });
+      const named = h('div', 'p3-field');
+      const lab = h('label', 'p3-field-label', C.name);
+      lab.htmlFor = f.el.id;
+      named.append(lab, f.el);
       f.set(addName);
       const go = (): void => {
         const n = addName.trim();
@@ -395,7 +399,7 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
         edit('motionPersonality.curves', () => { setCurve(n, theme.motion.easing.standard); });
       };
       f.el.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
-      add.append(f.el, addRowButton('curve-add', C.add, go));
+      add.append(named, addRowButton('curve-add', C.add, go));
       b.ctl.append(add, subLine(C.starts), no.el);
     }
     return { el: b.el, said: `${b.said} ${own.map(([n]) => n).join(' ')}`.toLowerCase(), key: 'motionPersonality.curves', block: b };

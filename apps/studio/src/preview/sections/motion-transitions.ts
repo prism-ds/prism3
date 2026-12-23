@@ -16,7 +16,7 @@
  *  WHAT IT IS HANDED. The resolved motion axis, the mode in view, the playback state and the block's copy. Nothing here
  *  reads the session. */
 import type { Theme } from '@prism3/engine';
-import { el, hook, subHead, tokenPillWrapping, viewOnly } from './kit';
+import { el, hook, menu, subHead, tokenPillWrapping, viewOnly } from './kit';
 import { curveOfRole, motionStageSvg } from './motion-curves';
 import { must } from '../../must';
 
@@ -58,7 +58,7 @@ export const motionTransitionsSection = (
     select.append(opt);
   }
   select.onchange = () => { playback.onSlowmo(Number(select.value) || 1); };
-  slowLabel.append(select);
+  slowLabel.append(menu(select));
   bar.append(btn, slowLabel);
   wrap.append(bar);
   if (playback.reduced) wrap.append(hook(el('p', 'dm-desc', copy.reduced), 'motion-reduced'));

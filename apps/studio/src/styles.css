@@ -221,7 +221,11 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
 /* Shadow and typography values are long single-line strings in a table whose Token column is narrow and
    whose row has slack to spare. Let the value column take that slack and wrap, so the exhaustive dump
    is actually exhaustive — the title attribute was carrying content the view is supposed to SHOW. */
-.toktable td.mcol .tok-hexv{white-space:normal;word-break:break-word}
+.toktable td.mcol .tok-hexv{white-space:normal;overflow-wrap:break-word}
+/* #5484: in the narrow panel a token name wraps after its dots, so its value stays in the box. Wider, it keeps one line. */
+.toktable td.pair wbr{display:none}
+.p3-frame[data-w="narrow"] .toktable td.pair{white-space:normal;overflow-wrap:break-word}
+.p3-frame[data-w="narrow"] .toktable td.pair wbr{display:inline}
 .toktable td.pair{white-space:nowrap;width:1%}
 .sh-list{display:flex;flex-wrap:wrap;gap:28px;border-radius:var(--r-sm);padding:24px 20px;background:var(--paper);margin-top:14px}
 .sh-cell .tpill{margin-top:2px}
@@ -315,6 +319,8 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
 }
 .dm-block .mo-toolbar:has(.p3-mo-preset){flex-wrap:wrap}
 .mo-toolbar .mo-slowmo{white-space:nowrap}
+/* A menu beside its name is as wide as its words, not the row. */
+.mo-slowmo>.p3-selwrap,.sg-surfrow>.p3-selwrap{flex:0 1 auto}
 .mo-usedby{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 10px}
 .mo-usedby-lab{font-size:12px;color:var(--faint);margin-right:var(--p3-space-200)}
 .mo-usedby-none{font-size:12px;color:var(--muted)}
@@ -383,7 +389,7 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
   .mo-track-ask>.p3-btn{max-width:100%;white-space:normal;text-align:left}
 }
 .mo-track .mo-slowmo{flex-wrap:wrap;max-width:100%;min-width:0}
-.mo-track .mo-slowmo>select.p3-select{width:auto;max-width:100%;min-width:0}
+.mo-track .mo-slowmo>.p3-selwrap>select.p3-select{width:auto;max-width:100%;min-width:0}
 .mo-side-cap{font-size:12px;font-weight:640;color:var(--ink2);margin:0 0 6px}
 .mo-tl-changed{font-size:10.5px;color:var(--ink2);border:1px solid var(--line2);border-radius:var(--r-xs);padding:0 4px}
 /* #4693: the Loops row. Each loop beside its reduced substitute; the animation is inline, set only by Play. */
