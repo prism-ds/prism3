@@ -82,6 +82,7 @@ No copy of its own.
 
 - Extend its hit area in code to at least 44×44px at every size, with a transparent ::before inset outward
 - Let the Slider name each thumb, so a range announces "Minimum" and "Maximum", not "slider, slider"
+- Capture the pointer when a drag starts (`setPointerCapture`), so the thumb keeps following when the pointer leaves the track
 
 ### Props
 

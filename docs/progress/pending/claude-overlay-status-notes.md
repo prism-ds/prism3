@@ -1,0 +1,9 @@
+## (2026-12-23) — Overlay and status component notes no longer lead to a build that shuts people out (#6035, #6034, part of #6038)
+
+**What changed.** The notes of Dialog, Banner, Toast, Tooltip, Menu, Popover, Text field, Search field, Veil, Progress, Skeleton, Badge, Tag, Tag group and Slider that failed people when followed are reworded. A rule that several pages need is written once, in `packages/engine/shared-rules.ts`, and each def that needs it lists the constant in `docs.implementation`. The same components also gain their #6038 rules: contrast themes, and what only the maintainer record held. The wording is DRAFT.
+
+**Why / what a diff cannot show.** Each rule was built twice in Chromium, from the old words and from the new ones, then all together in one page: keyboard, 320×200 CSS px (1280×800 at 400% zoom), forced colors and the accessibility tree. Two of the review's draft fixes changed on the way. `preventDefault()` on Escape stops the browser closing a dialog, but not a dialog or popover that a script closes, so those pages also say to ignore an Escape something inside has already used. And `min-width: 0` isn't needed beside `overflow-wrap: anywhere`.
+
+**What stays open, for the owner.** How a dialog looks on a short window (the whole panel scrolls, only the footer stops being pinned, or the body keeps a minimum height), whether a toast shows inside an open dialog or waits, the colors of a highlighted menu item, and where focus goes in a long dialog. The words say what must stay usable and pick none of them.
+
+**A trap.** `anatomy.codeOnly` text is part of each set's plan digest. Editing a private note moves the set's baseline and marks every built copy out of date, with nothing drawn changed. Where a private note is now narrower than the page, a code comment beside it says so. A part's `note`, a prop's description and `docs.*` are not in the digest.

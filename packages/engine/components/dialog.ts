@@ -71,6 +71,7 @@
 import { ComponentDef } from '../component-schema';
 import { motionOf } from '../motion-patterns';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { ESCAPE_ALREADY_USED, LONG_WORDS_BREAK, MODAL_LIVE_REGION, PANEL_EDGE } from '../shared-rules';
 
 export const dialog: ComponentDef = {
   id: 'dialog',
@@ -93,7 +94,7 @@ export const dialog: ComponentDef = {
     // stand for it (#5475, owner decision Q5475.2 A). DRAFT copy.
     { name: 'hideTitle', type: 'boolean', default: false, required: false, description: 'Hides the title from view and keeps it as the dialog\'s accessible name, for a dialog whose tabs or body name the content, such as a full-screen dialog on a small screen. An alertdialog always shows its title. Never display: none.' },
     { name: 'description', type: 'node', required: false, description: 'One or two sentences under the title that say what the dialog is for or what an action will do. Linked as the dialog\'s accessible description.' },
-    { name: 'children', type: 'node', required: true, description: 'The body content. The body is the only part that scrolls; the header and footer stay in place.' },
+    { name: 'children', type: 'node', required: true, description: 'The body content. The body scrolls while the header and footer stay in place, except on a very short window (see Building it in code).' },
     { name: 'actions', type: 'slot', anyOf: ['button', 'button-destructive', 'button-neutral'], minItems: 1, maxItems: 3, required: false, description: 'The footer buttons, one to three Button elements, laid out by a Button group. Inline and fill, the main action last (Cancel, then Save); stacked, the main action first. Fill suits two. Name each by what it does.' },
     { name: 'role', type: "enum: 'dialog' | 'alertdialog'", values: ['dialog', 'alertdialog'], default: 'dialog', required: false, description: 'dialog for a task or form. alertdialog for a confirmation that interrupts and needs an answer: it hides the close button, a backdrop click does not close it, and focus starts on the least destructive action.' },
     { name: 'placement', type: "enum: 'center' | 'bottom' | 'full' | 'end'", values: ['center', 'bottom', 'full', 'end'], default: 'center', required: false, description: 'Where the panel sits. center on every screen by default; bottom (a bottom sheet) and full (full screen) are for small screens; end (a side sheet) runs the full height of the screen at the end edge, the right in left-to-right text, 480px wide and at most the viewport width less 48px. Set per breakpoint; nothing switches automatically.' },
@@ -269,7 +270,7 @@ export const dialog: ComponentDef = {
         crossAxisFill: true,
         padding: { block: 'pad-none', inlineLabel: 'placement.{placement}.pad' },
         children: ['placeholder'],
-        note: 'The body: a slot that holds whatever the dialog needs, and the only part that scrolls. Its inline inset matches the header.',
+        note: 'The body: a slot that holds whatever the dialog needs, and the part that scrolls. Its inline inset matches the header.',
       },
       placeholder: {
         kind: 'text',
@@ -400,6 +401,8 @@ export const dialog: ComponentDef = {
         description:
           'empty header — with `hideTitle`, no description and no close button, the header is not rendered, so the body starts at the panel\'s top padding with no gap above it. The visually hidden `<h2>` stays in the DOM, outside the header, and still names the dialog. The design file\'s `header` switch shows the same result.',
       },
+      // #6035: true while the window is tall enough; `docs.implementation` holds the short-window rule. A comment, not an edit:
+      // this text is in the plan digest, so changing it would mark the built set out of date with nothing drawn changed.
       {
         class: 'responsive-layout',
         disposition: 'unsupported',
@@ -491,13 +494,13 @@ export const dialog: ComponentDef = {
       '2.4.3 Focus Order (focus moves in on open, cycles inside, and returns to the opener on close)',
       '2.4.6 Headings and Labels (the title names the task)',
       '2.4.7 Focus Visible (every control inside shows the shared focus ring)',
-      '2.4.11 Focus Not Obscured (only the body scrolls, so the footer never covers a focused field)',
+      '2.4.11 Focus Not Obscured (the footer never covers a focused field, and on a short window the body still has room to show it)',
       '1.4.10 Reflow (a bottom sheet or full-screen dialog keeps a 320px screen usable; an end panel is at most the viewport width less 48px)',
       '2.5.8 Target Size (Minimum) (the close button is a medium flush icon button, a 20px glyph with a 44×44px hit area in code)',
       '4.1.2 Name, Role, Value (role, aria-modal and the accessible name are set)',
     ],
     keyboard: 'Tab and Shift+Tab cycle through the controls inside the dialog. Escape closes it (an alertdialog as Cancel). Enter and Space act on the focused button.',
-    focus: 'Moves into the dialog on open (the first control, the title for long content, or Cancel in an alertdialog), stays inside while it is open, and returns to the control that opened it.',
+    focus: 'Moves into the dialog on open (the first control; the title, given `tabindex="-1"`, for long content; or Cancel in an alertdialog), stays inside while it is open, and returns to the control that opened it.',
     aria: 'aria-modal="true"; aria-labelledby pointing at the title, a heading that stays in place, visually hidden, when the title is hidden; aria-describedby pointing at the description when there is one. The close button\'s accessible name is "Close". Hide the dividers from assistive technology.',
   },
 
@@ -522,11 +525,18 @@ export const dialog: ComponentDef = {
       'Keep the close button on a standard dialog',
       'Put the main action last in an inline or fill footer (Cancel, then Save), and on top when stacked',
       'Use the fill footer for two buttons that share the width, such as Clear all and Apply, and stacked for long labels',
-      'Let only the body scroll, and keep the footer in view',
+      'Let only the body scroll, and keep the footer in view, while the window is tall enough',
       'Turn the header off for a menu or drawer panel. Turning off the title and close alone leaves its space.',
     ],
     implementation: [
-      'Return focus to the control that opened the dialog',
+      'Return focus to the control that opened the dialog, or to the nearest one that makes sense if it is gone',
+      'Keep the focused field in view on a short window. At 400% zoom a 1280×800 screen is 320×200 CSS px, where a pinned header and footer leave the body no height, so there they need not stay pinned',
+      'Close on the backdrop only when the press started there, so selecting text never closes the dialog. Put the padding on an element inside the `<dialog>`: a press on its own padding looks like a press on the backdrop',
+      'Stop the page behind from scrolling while the dialog is open',
+      MODAL_LIVE_REGION,
+      PANEL_EDGE,
+      ESCAPE_ALREADY_USED,
+      LONG_WORDS_BREAK,
       'Move the panel\'s padding and gaps one step on the spacing scale with the brand\'s density: a centered panel\'s padding is 24px at the default density, 20px at compact and 32px at spacious, and below 480px it is 16, 12 and 20px',
     ],
     dont: [

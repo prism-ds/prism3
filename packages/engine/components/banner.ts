@@ -53,6 +53,7 @@
  */
 import { ComponentDef } from '../component-schema';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { LONG_WORDS_BREAK, MODAL_LIVE_REGION } from '../shared-rules';
 
 export const banner: ComponentDef = {
   id: 'banner',
@@ -440,7 +441,7 @@ export const banner: ComponentDef = {
       '2.2.1 Timing Adjustable (the reason errors go in a banner, which stays, rather than a toast, which goes away)',
     ],
     keyboard: 'The action or the inline link, then the close button, are ordinary Tab stops in reading order. The banner itself takes no focus.',
-    focus: 'No focus of its own. After a dismiss, focus moves to the control that caused the banner or to the page heading, never to the page body.',
+    focus: 'No focus of its own. After a dismiss, focus moves to the control that caused the banner or to the page heading, given `tabindex="-1"` so it can take focus, never to the page body.',
     aria: 'The glyph is aria-hidden. The inline link is a real link inside the body paragraph, read as part of the sentence. A banner present at load: a section with aria-labelledby pointing at the title, and no role="alert". An inserted banner: announced through a live region that already exists, role="alert" for danger and role="status" otherwise. The close button\'s accessible name names what it dismisses ("Dismiss error message"), and is translated.',
   },
 
@@ -460,6 +461,8 @@ export const banner: ComponentDef = {
     ],
     implementation: [
       'Move focus to a sensible place after a dismiss',
+      MODAL_LIVE_REGION,
+      LONG_WORDS_BREAK,
     ],
     dont: [
       'Use a banner for a short confirmation like "Saved". Use a toast.',

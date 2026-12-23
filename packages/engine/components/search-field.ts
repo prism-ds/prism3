@@ -29,6 +29,7 @@ import { ComponentDef } from '../component-schema';
 import { FOCUS_EDGE_DEFAULT_NOTE, FOCUS_EDGE_STATUS_NOTE, makeTextField } from './text-field';
 import { withMirrors } from '../rtl-mirror';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { ESCAPE_INNERMOST } from '../shared-rules';
 
 const built: ComponentDef = makeTextField({
   id: 'search-field',
@@ -188,6 +189,7 @@ const built: ComponentDef = makeTextField({
       'Wrap a site or section search in a search landmark',
       'Return focus to the input after the clear button empties it',
       'Hide the browser\'s own cancel glyph, so the field shows one clear button',
+      ESCAPE_INNERMOST,
     ],
     dont: [
       'Use the placeholder as the label',
