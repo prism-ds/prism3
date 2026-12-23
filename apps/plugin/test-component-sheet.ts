@@ -138,8 +138,8 @@ const tag = { id: theirs.component.id, name: 'Chip', key: 'k' };
   ok(c.written === 1 && frameOf(c.sheet, 'purpose').id === id && text(frameOf(c.sheet, 'use'))[0] === 'Needs an author', 'authors/turned on again, the empty ones are back and the written one never left');
   // Written after the plan was made, with the option off: the plan has no place for it.
   write(g, c.sheet as Any, 'use', 'Use it in a filter bar.');
-  const d = await g.draw(planFor({ type: 'sheet-facts', id: 1, facts, records, brand: null, written: ['purpose'], leaveOut: true }));
-  ok(!d.replaced && d.kept === 1 && !(c.sheet as Any).removed && text(c.sheet).includes('Use it in a filter bar.'), 'authors/a section the plan has no place for keeps its whole sheet');
+  const d = await g.draw(planFor({ type: 'sheet-facts', id: 1, facts, records, brand: null, written: ['purpose'], leaveOut: true })).catch(() => null);
+  ok(d?.replaced === false && d.kept === 1 && !(c.sheet as Any).removed && text(c.sheet).includes('Use it in a filter bar.'), 'authors/a section the plan has no place for keeps its whole sheet');
 }
 {
   const g = file(), a = (await g.draw()).sheet as Any;
