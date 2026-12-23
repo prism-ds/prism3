@@ -15,6 +15,11 @@
  *   · a record trusted whatever the mark (`readLeft`'s space check dropped) → `close/no edits`;
  *   · a layer neither the record nor the plan has not counted → `close/reached layer`, `old mark/layer`;
  *   · the members the build was part-way through not named → `close/named`, `old mark/named`;
+ *   · a record taken again on a variant the build never reached (#5924 review) → `during/counted`, `during/kept`;
+ *   · a newly kept edit not compared with what it was made over (`keepOverLeft` a no-op) → `added layer/still counted`,
+ *     `added layer/second stop`, `undone/unedited`;
+ *   · the first record taken before the set's own writes → `set writes/no edits`;
+ *   · a deleted layer not counted → `deleted/counted`;
  *   · `handEditsOf` with a rule of its own → `close/no edits`, `stop/counted`, by the status read's count.
  */
 import { figmaAnatomySet, componentDefs, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, type AnatomyPlan } from '@prism3/engine/components';
@@ -22,7 +27,7 @@ import { SWAP_TARGET } from './src/build-deps';
 import { applyComponentPlan } from './src/write-components';
 import { handEditsOf, previewUpdate, previewVerdict, checkedSetOf, type UpdateTarget } from './src/update-plan';
 import { applyUpdate, previewHashOf, type ApplyHost } from './src/update-apply';
-import { LEFT_KEY, UPDATING_KEY } from './src/member-baseline';
+import { LEFT_KEY, UPDATING_KEY, writeBaseline } from './src/member-baseline';
 import { makeShim, type Node, type Page } from './component-shim';
 
 let failed = 0, executed = 0;
@@ -45,10 +50,18 @@ const plansWas = plans.map((p) => {
   return q;
 });
 type P = AnatomyPlan['root'];
+/** The same, without the content row's last layer, which today's plan therefore adds. */
+const GAINED = plans[0].root.children!.find((c) => c.name === 'content')!.children!.at(-1)!.name;
+const plansLess = plansWas.map((p) => {
+  const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan;
+  const row = q.root.children!.find((c) => c.name === 'content') as unknown as { children: P[] };
+  row.children = row.children.filter((c) => c.name !== GAINED);
+  return q;
+});
 const planComps = (n: P): string[] => [...(n.swapTarget ? [n.swapTarget] : []), ...(n.nestTarget ? [n.nestTarget] : []), ...((n.children ?? []) as P[]).flatMap(planComps)];
 type Member = Node & { name: string; strokes: unknown; children: Node[]; getSharedPluginData(ns: string, k: string): string; setSharedPluginData(ns: string, k: string, v: string): void; appendChild(n: Node): void };
 const RED = [{ type: 'SOLID', color: { r: 0.8, g: 0.1, b: 0.1 }, opacity: 1, visible: true }];
-const world = async () => {
+const world = async (gains = false) => {
   const page: Page = { children: [] };
   const api = makeShim({
     vars: [...new Set([...plans.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), 'space/0'])],
@@ -56,7 +69,7 @@ const world = async () => {
     comps: [...new Set([SWAP_TARGET, 'focus-ring', ...plans.flatMap((p) => planComps(p.root))])],
     page, liveRoot: true, identities: true, scaleConstrained: true,
   }) as any;
-  const built = await applyComponentPlan(plansWas, api);
+  const built = await applyComponentPlan(gains ? plansLess : plansWas, api);
   if (built.misses.length) throw new Error(`premise: tag built with ${built.misses.length} miss(es): ${built.misses[0]}`);
   const set = page.children.find((n) => n.type === 'COMPONENT_SET') as Node;
   const members = set.children as Member[];
@@ -65,10 +78,10 @@ const world = async () => {
 };
 type World = Awaited<ReturnType<typeof world>>;
 /** An update that closes, or stops, once the build's pass has written `after` members. */
-const cut = async (w: World, how: 'close' | 'stop', after = 3): Promise<void> => {
+const cut = async (w: World, how: 'close' | 'stop', after = 3, during?: () => void): Promise<void> => {
   const pre = await previewUpdate(w.host, [target]);
   let yields = 0;
-  const yieldTo = async (): Promise<void> => { if (++yields >= after) { if (how === 'stop') throw new Error('the host stopped'); await new Promise<void>(() => {}); } };
+  const yieldTo = async (): Promise<void> => { if (++yields >= after) { if (yields === after) during?.(); if (how === 'stop') throw new Error('the host stopped'); await new Promise<void>(() => {}); } };
   const run = applyUpdate(w.host, w.api, [target], previewHashOf(pre), { chunk: 1, yieldTo });
   if (how === 'stop') await run;
   else for (let i = 0; i < 2000 && yields < after; i++) await new Promise((r) => setTimeout(r, 0));
@@ -156,6 +169,65 @@ console.log('Edits made after an update that did not finish (#5891)');
     w.members[6].setSharedPluginData('prism3', UPDATING_KEY, ' []'); w.members[6].setSharedPluginData('prism3', LEFT_KEY, bad);
     ok((await edited(w)).p.partWay?.includes(w.members[6].name) === true, `old mark/unreadable: a record reading ${bad} is not trusted`);
   }
+}
+{
+  // An edit made while the run goes on, to a member the build hasn't reached, and then a stop.
+  const w = await world();
+  const far = w.members[8];
+  await cut(w, 'stop', 3, () => { far.strokes = RED; });
+  const e = await edited(w);
+  ok(same(e, [far]), `during/counted: an edit made during the run, to a member it hadn't reached, is counted after a stop (${say(e)})`);
+  await finish(w);
+  ok(red(far), 'during/kept: and Keep leaves it');
+}
+{
+  // An edit on a layer the update itself added: no record from before the update holds it.
+  const w = await world(true);
+  await cut(w, 'stop');
+  const m = w.members[0], added = (m.children.find((c) => c.name === 'content')!.children as Node[]).find((c) => c.name === GAINED) as unknown as { opacity: number };
+  if (!added) throw new Error(`premise: the update did not add ${GAINED}`);
+  added.opacity = 0.4;
+  const e = await edited(w);
+  ok(same(e, [m]), `added layer/counted: an edit on a layer the update added is counted (${say(e)})`);
+  await cut(w, 'stop');
+  const twice = await edited(w);
+  ok(same(twice, [m]), `added layer/second stop: and still is after a second stop (${say(twice)})`);
+  await finish(w);
+  const after = await edited(w);
+  ok(added.opacity === 0.4 && same(after, [m]), `added layer/still counted: Keep leaves it, and the next check still counts it (${added.opacity}; ${say(after)})`);
+}
+{
+  // A kept edit, then undone: the layer is as the update left it, so nobody's edit is on it.
+  const w = await world();
+  await cut(w, 'stop');
+  const m = w.members[0], row = m.children.find((c) => c.name === 'content') as unknown as Member;
+  const was = row.strokes;
+  row.strokes = RED;
+  await finish(w);
+  const kept = await edited(w);
+  row.strokes = was;
+  const undone = await edited(w);
+  ok(same(kept, [m]) && same(undone, []), `undone/unedited: a kept edit that is undone no longer reads as one (${say(kept)}; then ${say(undone)})`);
+}
+{
+  const w = await world();
+  await cut(w, 'stop');
+  const m = w.members[5];
+  (m.children.find((c) => c.name === 'content') as unknown as { remove(): void }).remove();
+  const e = await edited(w);
+  ok(same(e, [m]), `deleted/counted: a layer deleted from an unfinished member is counted (${say(e)})`);
+}
+{
+  // The set's own writes come before the build's pass, and change members it hasn't reached: here a property goes, and the
+  // reference each member held to it with it.
+  const w = await world();
+  const set = (w.members[0] as unknown as { parent: { addComponentProperty(n: string, t: string, d: unknown): string } }).parent;
+  const key = set.addComponentProperty('Old switch', 'BOOLEAN', true);
+  for (const m of w.members) { const c = m.children.find((x) => x.name === 'content') as any; c.componentPropertyReferences = { ...(c.componentPropertyReferences ?? {}), visible: key }; await writeBaseline(m); }
+  await cut(w, 'close');
+  const e = await edited(w);
+  ok(same(e, []) && !w.members.some((m) => JSON.stringify((m.children.find((x) => x.name === 'content') as any).componentPropertyReferences ?? {}).includes('Old switch')),
+    `set writes/no edits: members the set's own writes changed, and the build hadn't reached, don't read as edited (${say(e)})`);
 }
 log(failed ? `\n✗ ${failed} of ${executed} failed` : `\n✓ all passed — ${executed} assertions executed`);
 process.exit(failed ? 1 : 0);

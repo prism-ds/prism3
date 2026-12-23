@@ -53,7 +53,7 @@ import { coordKey, partRenames, type ComponentRename, slotMigrationOf, slotTextM
 import { applyComponentPlan, descriptionIsOurs, emitCoordValue, keptBoundOf, memberStamp, STAMP_KEY, writeDescription, type ComponentApplyResult, type Described, type ComponentsApi, type CompPageTarget } from './write-components';
 import { NS } from './persist-figma';
 import { pacer } from './pace';
-import { BASELINE_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, leaveMember, needsUpgrade, readBaseline, snapshotMember, upgradeRecord, writeUpgrade, type OwnershipRead, type SnapNode } from './member-baseline';
+import { BASELINE_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, keepOverLeft, leaveMember, needsUpgrade, readBaseline, snapshotMember, upgradeRecord, writeUpgrade, type OwnershipRead, type SnapNode } from './member-baseline';
 import { drawnFaults, faultAt, faultLine, varsById } from './drawn';
 import { reorderPages, stripNestPrefix } from './file-setup';
 import { emptiedLine, pageMovesLine, relocateSets, relocateTables, type PageMove, type TableMove } from './page-moves';
@@ -784,7 +784,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       for (const c of kidsOf(live) as (LiveNode & { setSharedPluginData?(ns: string, k: string, v: string): void })[]) {
         const coord = toCoord(String(c.name ?? ''));
         const entry = work.members.get(movedTo.get(coord) ?? coord);
-        if (entry) { c.setSharedPluginData?.(NS, UPDATING_KEY, JSON.stringify([...entry.keep])); opts.marked?.push(c); }
+        if (entry) { keepOverLeft(c, entry.keep); c.setSharedPluginData?.(NS, UPDATING_KEY, JSON.stringify([...entry.keep])); opts.marked?.push(c); }
       }
     } catch (err) {
       out.stopped = failureDetail(err);

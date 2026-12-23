@@ -780,6 +780,9 @@ const currentAt = (b: Baseline, p: string): boolean => b.fv === FIELDS_V && b.fi
 export const leaveMember = async (node: unknown): Promise<void> => {
   const n = node as DataNode;
   try {
+    // The build never reached it, so the record from before its pass still stands. Taken again, it would hold an edit made
+    // while the run went on as the update's own.
+    if (readLeft(node)) return;
     const marked = (): string => n.getSharedPluginData?.(NS, UPDATING_KEY) ?? '';
     if (marked()) {
       const record = JSON.stringify(baselineOf(await snapshotMember(node)));
@@ -796,6 +799,32 @@ export const readLeft = (node: unknown): Baseline | null => {
     const b = JSON.parse(plainPaths(n.getSharedPluginData(NS, LEFT_KEY) || 'null')) as Baseline | null;
     return b && b.v === BASELINE_V && !!b.nodes && typeof b.nodes === 'object' ? b : null;
   } catch { return null; }
+};
+
+/** Before a member an earlier run left is marked again (#5891): each path this run newly keeps takes its as-built hashes
+ *  from how that run left it, which is what the edit was made over. So a layer that run added has a record to differ from,
+ *  a second stop still reads the edit, and undoing the edit reads as unedited. A path the earlier mark kept already has
+ *  its own. NEVER THROWS: a path without this reads as it did. */
+export const keepOverLeft = (node: unknown, keep: Iterable<string>): void => {
+  const n = node as DataNode, left = readLeft(node), was = left && readBaseline(node);
+  if (!left || !was) return;
+  try {
+    const before = new Set((JSON.parse(plainPaths(n.getSharedPluginData!(NS, UPDATING_KEY))) as unknown[]).map(String));
+    const now = { ...was } as Record<string, unknown>;
+    const maps = ['nodes', 'art', 'own', 'tint', 'inst', ...(was.fv === left.fv ? ['fields' as const] : [])] as const;
+    let took = false;
+    for (const p of keep) {
+      if (before.has(p)) continue;
+      took = true;
+      if (p === REACTIONS_PATH) { now.reactions = left.reactions; continue; }
+      for (const k of maps) {
+        const to = { ...(now[k] as Record<string, string> | undefined) }, hash = left[k]?.[p];
+        if (hash === undefined) delete to[p]; else to[p] = hash;
+        now[k] = to;
+      }
+    }
+    if (took) n.setSharedPluginData?.(NS, BASELINE_KEY, JSON.stringify(now));
+  } catch { /* read as before */ }
 };
 
 /** Does a record hold any path in an earlier format (#5389)? Cheap: reads the record only, never the node. */

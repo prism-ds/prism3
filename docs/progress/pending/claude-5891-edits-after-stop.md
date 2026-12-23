@@ -13,8 +13,11 @@ record is a hand edit: counted by the check, and kept with Keep. The rule was in
 - **The build's own mark is what ends the trust.** The build marks a variant just before it first writes to it, and so
   replaces the update's mark. The update's mark starts with a space, which `JSON.parse` ignores and the build's lacks. So
   the executor needs no change, and an older plugin reads either mark as it always did.
-- **A second stop doesn't absorb the first one's edits.** Edits found by the check go in the mark's kept paths before the
-  new record is written, and a variant with a layer added by hand isn't written or recorded again.
+- **A record is only taken where the build has written.** A variant the build never reached keeps the record from before
+  its pass, even after a stop. Taken again, it would hold an edit made while the run went on as the update's own.
+- **A kept edit is compared with what it was made over.** Before a variant is marked again, each newly kept path takes its
+  as-built hashes from the unfinished run's record (`keepOverLeft`). So a layer that run added has something to differ from,
+  a second stop still reads the first one's edits, and an edit that is undone stops reading as one.
 - **What still can't be told:** a change to an existing layer of a variant the build was part-way through when Figma
   closed. Reading every difference there as an edit would keep the update's own half-written layers for good, which is
   #3797. So those variants are named in the check and on the set's row, before anyone confirms. A layer that neither the
