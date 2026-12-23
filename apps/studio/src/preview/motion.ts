@@ -159,6 +159,9 @@ const distancePxOf = (t: Theme) => (token: string): number => {
   return n ? pxOf(tree, n) : 0;
 };
 
+/** #5484: the pane width below which the stage draws compact: both panes of a panel at 760, and the one of a panel at 380. */
+const STACK_SNUG_MAX = 480;
+
 /** Mount the Motion preview into `host`. Subscriptions are released through `cleanups`. */
 export const mountMotionPreview = (host: HTMLElement, cleanups: (() => void)[]): void => {
   const stack = hook(h('div', 'p3-stack p3-preview-stack'), 'motion-preview');
@@ -166,6 +169,10 @@ export const mountMotionPreview = (host: HTMLElement, cleanups: (() => void)[]):
   card.dataset.theme = 'light';
   stack.append(card);
   host.replaceChildren(stack);
+  // #5484: a width class on the pane, as the levers' (`frame.ts`), so a narrow pane keeps the scene in view.
+  const fit = new ResizeObserver(() => { stack.dataset.fit = stack.clientWidth > 0 && stack.clientWidth < STACK_SNUG_MAX ? 'snug' : 'full'; });
+  fit.observe(stack);
+  cleanups.push(() => fit.disconnect());
   /** Whether the traces have played on this visit: Play becomes Replay. */
   let played = false;
   /** What the traces drew last, and in which mode: a change in the same mode is a Motion edit. */

@@ -12738,7 +12738,7 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
 // `transitionstart` events on the scene's scrim, never from the stage's state.
 // Mutations this fails by name: `followPreset` dropped from the levers' `editPreset` → `#5484 … editing pop puts pop on the
 // stage`; Loop's branch dropped from the stage's timer → `#5484 … with Loop on, the stage plays again each time it ends`;
-// the narrow stage's chip row dropped (`styles.css`) → `#5484 … the scene is whole in view`.
+// the narrow stage's chip row dropped (`chrome.css`) → `#5484 … the scene is whole in view`.
 const FOLLOW_5484 = [
   // [preset, half, slot, the path picked, the pattern then on the stage]
   ['pop', 'own', 'duration', 'duration.normal', 'popover/open'], ['fade', 'own', 'duration', 'duration.moderate', 'toast/enter'],

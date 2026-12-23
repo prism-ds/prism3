@@ -17,7 +17,8 @@ that nothing loops unasked holds (R8, WCAG 2.2.2). A stage taken off the page en
 still there, so no caller has to stop it.
 
 The heading "In motion" and its line are gone: the stage is the first thing in the section, and the approved page has
-neither. In a stage under 340px the pattern chips keep one line that scrolls. `surface` has six, which took four rows.
+neither. In a pane under 480px the pattern chips keep one line that scrolls. `surface` has six, which took four rows. The new styles are in
+`chrome.css`: a rule added to `styles.css` needs the live-CSS baseline rewritten, and every PR of this arc would then meet there.
 
 **For the next lane.** The arms are in `test-chrome.mjs`'s section 4571, so no shard list moved. **Playback**, the
 transport's name for a screen reader, and **Loop** are DRAFT until the owner has read them on the page.

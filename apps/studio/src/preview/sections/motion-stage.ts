@@ -178,7 +178,7 @@ export const motionStageSection = (
   wrap.dataset.sgSection = 'motion-stage';
 
   // ── what plays: the preset, then the patterns that use it (below) ─────────────────────────────
-  const pick = el('div', 'mo-toolbar mo-pick');
+  const pick = el('div', 'mo-toolbar p3-mo-pick');
   const presetLabel = el('label', 'mo-slowmo');
   presetLabel.append(document.createTextNode(`${copy.preset} `));
   const presetSel = hook(viewOnly(el('select', 'p3-select p3-mo-preset')), 'motion-stage-preset') as HTMLSelectElement;
@@ -193,7 +193,7 @@ export const motionStageSection = (
   pick.append(presetLabel);
 
   // ── the transport, one row (#5484): Play, Loop, Slow motion, Compare, Reduced motion ──────────
-  const bar = hook(el('div', 'mo-toolbar mo-transport'), 'motion-transport');
+  const bar = hook(el('div', 'mo-toolbar p3-mo-transport'), 'motion-transport');
   bar.setAttribute('role', 'group');
   bar.setAttribute('aria-label', copy.transport);
   const btn = hook(el('button', 'p3-btn p3-btn-page p3-mo-play', s.played ? copy.replay : copy.play), 'motion-stage-play') as HTMLButtonElement;

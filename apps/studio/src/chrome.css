@@ -1537,6 +1537,20 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-curve-nums { display: grid; grid-template-columns: repeat(2, minmax(0, var(--p3-step-w))); gap: var(--p3-space-100); }
 .p3-curve-add { display: flex; flex-wrap: wrap; gap: var(--p3-space-100); }
 .p3-curve-add > .p3-text-input { flex: 1 1 var(--p3-step-w); width: auto; }
+/* #5484: the motion stage's controls. What plays (the preset, then the patterns that use it), then the transport, one row that
+   wraps where it must. */
+.dm-block > .p3-mo-pick { gap: var(--p3-space-075) var(--p3-space-200); margin: 0; }
+.p3-mo-pick > .mo-slowmo { max-width: 100%; }
+.p3-mo-pick .p3-select.p3-mo-preset { min-width: 0; }
+.p3-mo-pick > .mo-usedby { margin: 0; }
+.dm-block > .p3-mo-transport { flex-wrap: wrap; gap: var(--p3-space-075) var(--p3-space-150); margin: var(--p3-space-100) 0; }
+:is(.p3-mo-pick, .p3-mo-transport) > .mo-slowmo { flex-wrap: nowrap; }
+/* In a narrow pane (a panel at 760 or 380) the scene comes into view with its controls: the pattern chips keep one line, which
+   scrolls, and the scene is a little shorter. The padding is the room a chip's focus ring needs inside the scroll. */
+.p3-preview-stack[data-fit="snug"] .mo-usedby { flex-wrap: nowrap; max-width: 100%; padding: var(--p3-space-050); margin: calc(-1 * var(--p3-space-050)); overflow-x: auto; scrollbar-width: none; }
+.p3-preview-stack[data-fit="snug"] .mo-usedby-lab { margin-inline-end: 0; white-space: nowrap; }
+.p3-preview-stack[data-fit="snug"] .mo-usedby-chip { flex: none; }
+.p3-preview-stack[data-fit="snug"] .mo-scene { height: calc(var(--p3-gbar-h) * 4); }
 /* #3337 (Q3337.2 A): a "Set it in …" link is a text link flush with the column: no inline padding and no edge, so its words
    start on the row's edge; still a whole target tall, underlined, the chevron after it. Its hover is the underline it
    already draws: with no edge, the ghost button's hover edge has nothing to color. */
