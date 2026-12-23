@@ -11518,6 +11518,30 @@ arm: {
   ok(satRedDanger!.steps.every((s, i) => s.hex === satRedPrimary.steps[i].hex), 'M-05: the red-seeded danger ramp duplicates the primary ramp step-for-step (danger ≈ primary while shared)');
   ok(satRedDanger!.steps !== satRedPrimary.steps && satRedDanger!.steps[0] !== satRedPrimary.steps[0], 'M-05: the danger ramp is a deep copy, not the same Step objects (editing one never mutates the other)');
   ok(greige.notes.includes('danger: the primary (hue 30) is reddish, but its chroma 0.03 is below the 0.08 floor for danger — a separate red at hue 27 carries destructive actions.'), 'M-05: the greige carve reason is surfaced in the decisions log');
+  // #5976 (owner Q-R10.12, 2026-12-23): THE NOTES NAME A BRAND COLOR THAT EQUALS A STATUS COLOR, AND WEIGHTS A READER CAN'T
+  // USE. Colors and sentences are typed here. A brand clear of every status says nothing, or the note would mean nothing.
+  // MUTATIONS: the `< 10` in `theme-brand.ts` at 0 → (a) and (b) fail; at 100 → (c); the red-primary skip dropped → (d);
+  // `w.value < roles[i - 1]` turned to `>` → (e); `body < 300` at 100 → (f); the per-mode rows dropped → (g); `max` put back in the order → (h).
+  {
+    const notesOf = (more: object): string[] => brandTheme({ id: 'n5976', primary: { l: 0.5, c: 0.15, h: 320 }, neutral: { hue: 320, chroma: 0.008 }, ...more } as unknown as BrandInput).notes;
+    const same = (more: object): string[] => notesOf(more).filter((n) => n.includes('looks the same as'));
+    const wt = (weightRoles: object, more: object = {}): string[] => notesOf({ typography: { weightRoles }, ...more }).filter((n) => /out of order|under 300/.test(n));
+    const hit = [[145, 'success'], [75, 'warning'], [245, 'info']].map(([h, r]) => [r, same({ primary: { l: 0.55, c: 0.15, h } })] as const);
+    ok(hit.every(([r, n]) => n.length === 1 && n[0]!.startsWith(`${r}: the brand color looks the same as the ${r} color, so a main button can be taken for a status.`) && n[0]!.endsWith(`or set status.${r} to another hue.`)),
+      `#5976 notes (a): a brand color at hue 145, 75 or 245 is named as the same as success, warning or info (got ${JSON.stringify(hit)})`);
+    const leaf = same({ brandColors: [{ name: 'leaf', oklch: { l: 0.55, c: 0.15, h: 145 } }], actionPalette: 'leaf' });
+    ok(leaf.length === 1 && leaf[0]!.startsWith("success: the action color 'leaf' looks the same as the success color,"), `#5976 notes (b): an action color on success is named by its palette (got ${JSON.stringify(leaf)})`);
+    ok(same({}).length === 0, `#5976 notes (c): a purple brand, clear of every status, gets no such line (got ${JSON.stringify(same({}))})`);
+    ok(same({ primary: { l: 0.55, c: 0.2, h: 27 } }).length === 0, '#5976 notes (d): a red brand, whose danger is its own ramp, keeps the one line it had');
+    const order = wt({ emphasis: 700, strong: 600 });
+    ok(order.length === 1 && order[0]!.includes('strong (600) is lighter than emphasis (700)'), `#5976 notes (e): strong at 600 under emphasis at 700 is named as out of order (got ${JSON.stringify(order)})`);
+    const thin = wt({ subtle: 100, default: 299 });
+    ok(thin.length === 1 && thin[0]!.startsWith('typography: body text is weight 299, under 300.') && wt({ subtle: 300, default: 300 }).length === 0 && wt({}).length === 0,
+      `#5976 notes (f): body text at 299 is named, and 300 or the engine's own weights are not (got ${JSON.stringify(thin)})`);
+    const dark = wt({}, { customModes: [{ name: 'promo', base: 'dark' }], modeLevers: { promo: { weights: { subtle: 100, default: 200 } }, dark: { weights: { subtle: 100, default: 200 } } } });
+    ok(dark.length === 1 && dark[0]!.startsWith('typography: body text is weight 200 in promo, dark, promo-light, promo-hc-light, promo-hc-dark, under 300.'), `#5976 notes (g): thin body text in several modes is one line naming each (got ${JSON.stringify(dark)})`);
+    ok(wt({ max: 400 }).length === 0, `#5976 notes (h): a heading-only weight below strong, as a one-weight heading face needs, is not out of order (got ${JSON.stringify(wt({ max: 400 }))})`);
+  }
 }
 
 // M-06: a non-primary actionPalette anchors the action role at the brand's PINNED accent step
@@ -42296,7 +42320,7 @@ const bannerWithHuggingBody = (): ComponentDef => {
   const CENTRE_OK: Record<string, string> = {
     // #4007: the shortcut is one short line that never wraps; centered in the 20px trailing cell, it sits on the chevron's
     // middle, which the top-aligned row keeps on the label's first line.
-    'menu-item.trailCell': 'a one-line shortcut beside a 20px chevron, inside a top-aligned row',
+    'menu-item.trailCell': 'a one-line shortcut in a cell at least 20px tall, inside a top-aligned row beside a 20px chevron',
     'button.container': buttonCentreReason,
     // #1223 split the semantic intents into sibling components that share Button's exact anatomy, so the
     // same design fact exempts them — a Destructive or Neutral button label is the same short action phrase.
