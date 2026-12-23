@@ -54,7 +54,7 @@ Use a tag group for a set of tags the user toggles or removes in place: filters 
 ## Accessibility
 
 - **Keyboard:** One Tab stop enters the group. Left and Right arrows move focus between tags without toggling them, and Up and Down move across wrapped lines. Space or Enter toggles a select tag; Delete or Backspace removes the focused dismissible tag.
-- **Focus:** The focus ring is on the focused tag; the group itself draws none. After a removal, focus moves to the next tag, else the previous one, else the group or the input that owns it, and never to `<body>`.
+- **Focus:** The focus ring is on the focused tag. After a removal, focus moves to the next tag, else the previous one, else the input that owns the group or the group itself, and never to `<body>`. The group takes `tabindex="-1"` so it can hold that focus, and shows the focus ring while it does.
 - **Screen readers:** A group of select tags is `role="toolbar"`, named by `aria-label` or `aria-labelledby`, holding the tags in order. Each select tag is a `<button>` with `aria-pressed`, and any number may be pressed. A group of dismissible tags whose × slot alone is the target is `role="grid"`: each tag a row, its label one gridcell and its remove control a second.
 
   Name the group for the decision its tags answer ("Filter by color"). Each select tag exposes its state with `aria-pressed`, set from the group's value. Each remove control is named "Remove" followed by the tag's label. Every name is translatable, and the row and the arrow keys mirror under right-to-left layout.
@@ -98,6 +98,8 @@ Write to the length given; past it, the last column says what the component does
   - tags that scroll sideways out of view instead of wrapping
 
 ## Building it in code
+
+- In a group, give a disabled tag `aria-disabled="true"`, not the native disabled attribute, which drops keyboard focus. It stays in the arrow order, ignores a press, Delete and Backspace, and takes GrayText for its text and edge in a contrast theme
 
 ### Props
 

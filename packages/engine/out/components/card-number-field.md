@@ -117,13 +117,14 @@ Write to the length given; past it, the last column says what the component does
 - State the detected network in text with `brandName`, not by the tile alone
 - Group the digits as the user types, and keep the value digits only
 - Use the payment provider's hosted input in production, with `renderInput`
+- On a touch screen, set the small input's text to 16px (@media (pointer: coarse)), because iOS zooms the page when an input under 16px takes focus
 
 ### Props
 
 | Name | Type | Default | Required | Description |
 | --- | --- | --- | --- | --- |
 | `label` | string \| node | — | yes | The visible, persistent label (rendered as FieldLabel), usually "Card number". Required. Never the placeholder. |
-| `value` | string | — | no | Controlled value: the digits only, without the spaces the field shows between groups. Pair with onChange. |
+| `value` | string | — | no | Controlled value: the digits only, without the spaces the field shows between groups. Pair with onChange. Set dir="ltr" on the input, or a right-to-left page shows the groups in reverse, and text-align: match-parent (-webkit-match-parent in Chrome) to keep the number at the right. |
 | `defaultValue` | string | — | no | Uncontrolled initial value, digits only. |
 | `onChange` | function | — | no | Change handler (also onBlur / onFocus). Receives the digits without the group spaces. |
 | `placeholder` | string | — | no | A format example only, such as "1234 1234 1234 1234". It vanishes on input and never replaces the label. |

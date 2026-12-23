@@ -181,7 +181,7 @@ modeLevers: { promo: { radius: 2, tempo: snappy } }
    outside the contrast pivot, or near white or black); read the message and change the
    color, or give it its own palette in `brandColors`. Nothing is moved for you.
 2. **Choose the neutral cast.** `neutral: { hue, chroma }` derives a gray with a hint of
-   the brand (low chroma — 0.004–0.01). Both take words too: `hue` is `warm` or `cool`; `chroma` is `pure`,
+   the brand (low chroma — 0.004–0.01; over 0.03 is refused). Both take words too: `hue` is `warm` or `cool`; `chroma` is `pure`,
    `subtle`, `tinted` or `saturated`. `auto: true` keeps the hue on the primary's; `hue` is still required. If the brand ships a *specific* gray, pin it with
    `neutral: { hue, chroma, anchor: {l,c,h} }`. `hue` and `chroma` are still required; the
    anchor overrides them, so set them to the anchor's own hue and chroma. More than one

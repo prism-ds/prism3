@@ -59,7 +59,9 @@ export const STEP_ORDER: readonly StepKey[] = ['setup', 'theme', 'update', 'sets
 
 /** What the checklist reads when it opens: the file's sets, whether it is set up, and what the ledger says is due
  *  (`file-sets`). */
-export type FileSets = { readonly present: readonly string[]; readonly setUp: boolean; readonly error: string | null; readonly due: Readonly<Record<string, SetDueView>>;
+export type FileSets = { readonly present: readonly string[]; readonly setUp: boolean; readonly error: string | null;
+  /** #6013: a newer Prism3 wrote the file: `error` is the host's words for it, to show as they are. */
+  readonly newer?: true; readonly due: Readonly<Record<string, SetDueView>>;
   /** #3110: the host's answer at open, from the as-built ledger alone, before any page loaded: the sets the ledger names,
    *  not every set the file holds. A set it does not name reads Checking until the full read lands, and the checklist
    *  waits for that read. */
@@ -348,8 +350,10 @@ export const engineWhy = (m: MovedView): string => {
  *  write it does not make: the button stays disabled. DRAFT (OWNER DECISION: copy). */
 export const goWhyOf = (o: { readonly off: string | null; readonly waiting: boolean; readonly steps: number; readonly blocked: readonly string[];
   /** #4992 S5 (board B10): the agent's write out now, by its operation words, or null. The queue waits behind it. */
-  readonly agent?: string | null }): string | null =>
-  o.off ? o.off : o.agent && o.steps > 0 ? UPDATE_COPY.agentWaits : o.waiting || o.steps > 0 ? null : UPDATE_COPY.nothing(o.blocked);
+  readonly agent?: string | null;
+  /** #6065: a count of the last change is on its way, so whether there is anything to write is not known yet. */
+  readonly counting?: boolean }): string | null =>
+  o.off ? o.off : o.agent && o.steps > 0 ? UPDATE_COPY.agentWaits : o.waiting || o.steps > 0 ? null : o.counting ? UPDATE_COPY.counting : UPDATE_COPY.nothing(o.blocked);
 
 /** #5198 slice 1: the plain status word on a Queue row's right (owner, 2026-12-09): a setting it follows, a Prism3 update
  *  to how it is drawn, its description, hand edits on it, or a set the check blocks. */
@@ -543,6 +547,8 @@ export const UPDATE_COPY = {
    *  draw, counted before the run (`guidesRunOf`, #4762). */
   guidesCount: (n: number): string => (n === 0 ? 'No tables' : `${n} table${n === 1 ? '' : 's'}`),
   go: 'Update file',
+  /** #6065 (DRAFT): beside Update file, while the change just made is still being counted. */
+  counting: 'Checking your last change…',
   /** #3713 (3 of 4, DRAFT): beside a disabled Update file, `goWhyOf`. */
   nothing: (blocked: readonly string[]): string => (blocked.length ? `Nothing to write: ${andList(blocked)} can’t be updated yet.` : 'Nothing to write: the queue is empty.'),
   goFresh: 'Set up and update',

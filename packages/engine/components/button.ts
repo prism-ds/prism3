@@ -38,6 +38,7 @@
 import { ComponentDef } from '../component-schema';
 import { BUTTON_SPACING } from '../button-spacing';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { INACTIVE_IN_CONTRAST_THEMES, INVERSE_BAND, NOT_ON_BRAND } from '../contrast-rules';
 
 /** One size's spacing entries from `BUTTON_SPACING`, spread beside that size's height and type. */
 export const BUTTON_SPACING_AT = Object.fromEntries(['small', 'medium', 'large'].map((sz) =>
@@ -175,13 +176,13 @@ const makeButton = (id: string, name: string, summary: string, description: stri
     // `required: true`. The icon-only case is a different component (icon-button), so on THIS def the
     // label is always required, and the prose now says so rather than contradicting the flag beside it.
     { name: 'label', type: 'node (label)', required: true, description: 'Visible label; verb-first, sentence case, ≤3 words. Always required here — an icon-only control is the separate icon-button, which requires an accessible name instead.' },
-    { name: 'onClick', type: 'function', required: false, description: 'Action handler. Suppressed while isPending or isInactive.' },
+    { name: 'onClick', type: 'function', required: false, description: 'Action handler, not called while isPending or isInactive. Both set aria-disabled, which blocks nothing by itself: cancel the click with event.preventDefault(), so a submit button doesn\'t submit and a link doesn\'t open.' },
     // #1223 — no `intent` prop. Intent is now the COMPONENT (Button = primary; Destructive Button;
     // Neutral Button), not a prop on one component. EMPHASIS IS STILL THE APPEARANCE AXIS: a form with
     // three actions is typically three of the SAME component at filled / outline / text, not three colors.
     { name: 'appearance', type: "enum: 'filled' | 'outline' | 'text'", values: ['filled', 'outline', 'text'], default: 'filled', required: false, description: 'Visual treatment over the color, decoupled from intent so the matrix scales by addition. filled = interactive fill + on-fill ink; outline = border + text ink; text = ink only.' },
     { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'Control size — drives height, padding, and label type.' },
-    { name: 'surface', type: "enum: 'default' | 'inverse'", values: ['default', 'inverse'], default: 'default', required: false, description: 'The ground the button sits on. default for a normal page; inverse for a dark or brand-filled band, where the button binds its color.inverse counterparts so fill, ink, border, overlay and the disabled treatment keep contrast against the flipped surface. A host that cannot know its ground picks default, and the designer sets inverse on the instance — the same answer the nested focus ring gives.' },
+    { name: 'surface', type: "enum: 'default' | 'inverse'", values: ['default', 'inverse'], default: 'default', required: false, description: `The ground the button sits on. default for a normal page; inverse for ${INVERSE_BAND}; the button binds its color.inverse counterparts there, so fill, ink, border, overlay and the disabled treatment keep contrast. ${NOT_ON_BRAND} A host that cannot know its ground picks default, and the designer sets inverse on the instance — the same answer the nested focus ring gives.` },
     // #2350 (owner Q143) — DRAFT name, values and wording, for the owner.
     { name: 'inset', type: "enum: 'default' | 'flush'", values: ['default', 'flush'], default: 'default', required: false, description: 'Text appearance only. flush removes the inline padding on both sides, so the label lines up with the content edge above and below it, whether the button starts, ends or centers a row. A flush button hovers by color only, and its hit target keeps its height.' },
     { name: 'fullWidth', type: 'boolean', default: false, required: false, description: 'Stretch to container. Aliases: block / isFullWidth.' },
@@ -794,7 +795,7 @@ const makeButton = (id: string, name: string, summary: string, description: stri
     do: [
       'Lead with a verb, name the object ("Publish post", not "Submit")',
       'Keep exactly one filled button per view; demote the rest to outline / text, so a view of three actions is three buttons at three appearances rather than three fills competing',
-      'Set `surface=inverse` for a button on a dark or brand-filled band, so its fill, ink, border and disabled treatment bind the inverse counterparts instead of losing contrast against the flipped ground',
+      'Set `surface=inverse` for a button on a band filled with inverse.background.primary, so its fill, ink, border and disabled treatment bind the inverse counterparts instead of losing contrast against the flipped ground',
       // #2350 (owner Q143) — DRAFT words, for the owner.
       'Set inset=flush on a button at appearance=text that starts, ends or centers a row of content, so its label lines up with the content edge; give it `padding-inline: 0` and no `min-inline-size`, and, at medium and large sizes, extend its hit area to at least 44×44px with a transparent `::before` inset outward and centered on the label, so the target clears 44px while the box stays label-width; extend it the same way to at least 24×24px at small',
       // #4204 (owner decision 2 a) — the one place "inactive" and "disabled" are defined; Counter and Pagination reuse the words. DRAFT.
@@ -820,6 +821,7 @@ const makeButton = (id: string, name: string, summary: string, description: stri
       'Never fill a flush button on hover or pressed, whatever the brand\'s `buttonTextHover` is: with no padding the fill would hug the label; only its label and icon colors change',
       // #5388 (owner decision A, 2026-12-14). Last, so the held items' indices above do not move. DRAFT words, for the owner (#5388).
       'On a brand whose `buttonIcons` setting is Locked to edges, pin the icons only on an appearance that draws an edge, a fill or a border (filled and outline); a button at appearance=text keeps its icons beside the label, since its edge is not drawn',
+      INACTIVE_IN_CONTRAST_THEMES,
     ],
     dont: [
       'Set `inset=flush` on a filled or outline button — their visible edge needs its padding; flush is for `appearance=text`',

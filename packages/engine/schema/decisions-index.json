@@ -982,6 +982,13 @@
     {
       "date": "2026-12-23",
       "issue": 5976,
+      "title": "hover and pressed go the same way when a ramp runs out",
+      "doc": "docs/20-interactive-color-system.md",
+      "section": null
+    },
+    {
+      "date": "2026-12-23",
+      "issue": 5976,
       "title": "a black dark page lifts its menus and dialogs one step above the card",
       "doc": "docs/06-surface-and-content-color-model.md",
       "section": null

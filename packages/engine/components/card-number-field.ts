@@ -38,7 +38,7 @@
 import { ComponentDef } from '../component-schema';
 import { PROVIDER_LOGO_NAMES } from '../provider-logo-glyphs';
 import { PROVIDER_LOGO_KINDS } from '../provider-logo-set';
-import { FOCUS_EDGE_DEFAULT_NOTE, FOCUS_EDGE_STATUS_NOTE, makeTextField } from './text-field';
+import { FOCUS_EDGE_DEFAULT_NOTE, FOCUS_EDGE_STATUS_NOTE, makeTextField, SMALL_INPUT_ON_TOUCH } from './text-field';
 import { withMirrors } from '../rtl-mirror';
 import { TILE_GLYPHS } from '../tile-glyphs';
 
@@ -73,7 +73,7 @@ export const cardNumberField: ComponentDef = withMirrors(makeTextField({
 
   props: [
     { name: 'label', type: 'string | node', required: true, description: 'The visible, persistent label (rendered as FieldLabel), usually "Card number". Required. Never the placeholder.' },
-    { name: 'value', type: 'string', required: false, description: 'Controlled value: the digits only, without the spaces the field shows between groups. Pair with onChange.' },
+    { name: 'value', type: 'string', required: false, description: 'Controlled value: the digits only, without the spaces the field shows between groups. Pair with onChange. Set dir="ltr" on the input, or a right-to-left page shows the groups in reverse, and text-align: match-parent (-webkit-match-parent in Chrome) to keep the number at the right.' },
     { name: 'defaultValue', type: 'string', required: false, description: 'Uncontrolled initial value, digits only.' },
     { name: 'onChange', type: 'function', required: false, description: 'Change handler (also onBlur / onFocus). Receives the digits without the group spaces.' },
     { name: 'placeholder', type: 'string', required: false, description: 'A format example only, such as "1234 1234 1234 1234". It vanishes on input and never replaces the label.' },
@@ -231,6 +231,7 @@ export const cardNumberField: ComponentDef = withMirrors(makeTextField({
       'State the detected network in text with `brandName`, not by the tile alone',
       'Group the digits as the user types, and keep the value digits only',
       'Use the payment provider\'s hosted input in production, with `renderInput`',
+      SMALL_INPUT_ON_TOUCH,
     ],
     dont: [
       'Recolor, dim or redraw the tile, at any state',
