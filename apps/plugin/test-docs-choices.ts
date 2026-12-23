@@ -39,6 +39,7 @@ import { materializeForBrand } from './src/brand-def';
 import { readPanelTag, type PNode } from './src/doc-panel';
 import { readSpecTag } from './src/spec-tag';
 import { themePlans } from './src/apply-theme';
+import { facade } from './src/host-facade';
 import { persistInput } from './src/persist-figma';
 import { leafForDef } from './src/file-taxonomy';
 import { catalogOf, CATALOG_SWAP_TARGET } from '../studio/src/state/component-catalog';
@@ -368,6 +369,46 @@ const stood = { x: specs().badge?.x, y: specs().badge?.y };
   at.remove();
   const seen = (await agent('update-file')).data?.updateFile, v = (await agent('update-file', { confirm: true, previewHash: seen?.previewHash })).verdict;
   ok(eq(seen?.groups?.specs, ['tag']) && v?.ok === false && !specs().tag && /"Notes" sits where the panel goes/.test(String(v?.summary)), `not drawn: an agent's Update file ends on the spec it couldn't draw (${said(v)})`);
+}
+
+/* -- 7b. a spec draw Figma refuses partway (#5821) -- */
+{
+  // Badge's spec is behind, and one frame after another is refused while it is drawn again: early, halfway and later. Every page then holds exactly the layers it held, the earlier spec included, and the run
+  // names the refusal. (mutations: `drawSpecPanel`'s catch removing nothing → every `refused:` check; the replaced spec removed
+  // before the new one is tagged → `refused: as it is tagged`)
+  freshFile();
+  await send({ type: 'file-setup' }, ['file-setup-result']);
+  for (const id of ['focus-ring', 'tag', 'list-item', 'badge', 'divider']) await build(id);
+  await agent('docs-select', { output: 'specs', add: ['badge'] });
+  await drawDue();
+  const was = specs().badge as any, ids = (): string => onPages().map((n) => n.id).join(' '), behind = (): void => was.setSharedPluginData('prism3', 'specPanelPlan', 'an-older-plan');
+  behind();
+  const before = ids();
+  /** Draw it with the host refusing frame number `at` (0: none), and how many frames were asked for. */
+  const refusing = async (at: number): Promise<{ r: any; n: number }> => {
+    let n = 0;
+    // The host's own methods are read-only, as Figma's are, so the plugin is handed a stand-in for it.
+    g.figma = facade(shim, { createFrame: () => { if (++n === at) throw new Error('in createFrame: refused'); return shim.createFrame(); } });
+    try { return { r: await drawDue(), n }; } finally { g.figma = shim; }
+  };
+  const FRAMES = 12;
+  for (const at of [1, 2, FRAMES / 2, FRAMES]) {
+    const { r } = await refusing(at);
+    ok(/Figma refused the write \(.*in createFrame: refused/.test(String(r?.summary)) && ids() === before && specs().badge === was, `refused: at frame ${at}, every page is as it was (${said(r)}; ${onPages().filter((n) => !before.split(' ').includes(String(n.id))).map((n) => n.name).slice(0, 4).join(', ') || 'nothing left'})`);
+  }
+  {
+    // The tag is the draw's last write but one.
+    let tagged = 0, r: any;
+    g.figma = facade(shim, { createFrame: () => {
+      const f = shim.createFrame(), set = f.setSharedPluginData.bind(f);
+      f.setSharedPluginData = (ns: string, k: string, v: string) => { if (k === 'specPanelPlan') { tagged++; throw new Error('in setSharedPluginData: refused'); } set(ns, k, v); };
+      return f;
+    } });
+    try { r = await drawDue(); } finally { g.figma = shim; }
+    ok(tagged === 1 && ids() === before && specs().badge === was, `refused: as it is tagged, every page is as it was (${said(r)}; ${names(specs())})`);
+  }
+  const { r, n } = await refusing(0);
+  ok(n > FRAMES && (r?.ok || r?.completed) && specs().badge !== was && !onPages().includes(was) && (await fileRead())?.specs === undefined, `refused: the next run draws it, and nothing is due after (${said(r)}; ${n} frames)`);
 }
 
 /* -- 8. the cover, style guides, usage panels and specs in one Update, by a person and by an agent -- */
