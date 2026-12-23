@@ -973,6 +973,13 @@
       "section": null
     },
     {
+      "date": "2026-12-22",
+      "issue": 5577,
+      "title": "a field the user types into always shows its label; the other value controls can hide it",
+      "doc": "docs/28-component-anatomy-schema.md",
+      "section": "5.7.38"
+    },
+    {
       "date": "2026-12-23",
       "issue": 5976,
       "title": "a brand ramp holds its brand color's strength, step for step at the same lightness",

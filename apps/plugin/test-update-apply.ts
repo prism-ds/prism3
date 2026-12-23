@@ -312,6 +312,7 @@
  *
  * Run: `npx tsx apps/plugin/test-update-apply.ts`
  */
+import './fast-yield';
 import { applyIconMap, figmaAnatomySet, planBoundVars, planSetProperties, planPaintVars, planTextStyles, planEffectStyles, planComponentName, planStamp, type AnatomyPlan, componentDefs, type ComponentDef } from '@prism3/engine/components';
 import { ENGINE_VERSION, coordKey, parseDesignMd, type BrandInput } from '@prism3/engine';
 import { createHash } from 'node:crypto';
@@ -427,9 +428,9 @@ const moveGap = (plans: AnatomyPlan[]): AnatomyPlan[] => plans.map((p) => {
   (planChild(q.root, 'content').bound as Record<string, string>).itemSpacing = 'space/999';
   return q;
 });
-const confirm = async (w: World, targets: UpdateTarget[]) => {
+const confirm = async (w: World, targets: UpdateTarget[], opts: Parameters<typeof applyUpdate>[4] = {}) => {
   const pre = await previewUpdate(w.host, targets);
-  return { pre, res: await applyUpdate(w.host, w.api as any, targets, previewHashOf(pre)) };
+  return { pre, res: await applyUpdate(w.host, w.api as any, targets, previewHashOf(pre), opts) };
 };
 const pdOfMember = (n: Node, k: string): string => (n.getSharedPluginData as (a: string, b: string) => string)(NS, k);
 const varIdOf = async (w: World, name: string): Promise<string> =>
@@ -6985,7 +6986,10 @@ section('slot names — Figma names a slot\'s layer for its property, and an Upd
     const slot = slotsUnder(membersOf(w.set())[3])[0];
     let kept: Record<string, string> = refsOf(slot);
     Object.defineProperty(slot, 'componentPropertyReferences', { configurable: true, get: () => kept, set: (v: Record<string, string>) => { const { visible: _dropped, ...rest } = v; kept = rest; } });
-    const { res } = await confirm(w, [{ def: DEF, plans: moveGap(planned) }]);
+    // This host never takes the write, so the update tries all six of its waits (`REF_BACKOFF_MS`, 67.5 s in all) before it
+    // says so. Each is answered at once here (#6153): time is not what this arm asks about, and `test-write-components.ts`
+    // holds the schedule itself on a virtual clock (#1664).
+    const { res } = await confirm(w, [{ def: DEF, plans: moveGap(planned) }], { yieldTo: () => new Promise<void>((next) => { setImmediate(next); }) });
     const said = res.outcomes[0].misses.concat(res.outcomes[0].editedMisses ?? []).filter((x) => x.includes('body content.visible'));
     ok(said.length === 1 && said[0].includes(String(membersOf(w.set())[3].name)), `#5789 slot named/link missing: a slot whose switch link the host drops is named, once, on its member (${said.join(' | ') || 'nothing said'})`);
   }
