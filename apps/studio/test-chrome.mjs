@@ -9818,6 +9818,7 @@ for (const host of ['web', 'figma']) {
     'apps/studio/test-web-fonts-stub.mjs': 'the launcher the suites call; each caller installs the bound on the browser it returns',
     'tools/agent-adherence/score-code.ts': 'a measurement harness, not run by CI (tools/CLAUDE.md)',
     'tools/block-capture/capture.ts': 'a measurement harness, not run by CI (tools/CLAUDE.md)',
+    'tools/docs-sheets/draw.ts': 'draws pictures to look at, not run by CI (tools/CLAUDE.md)',
   };
   // #4657: a file that launches a browser where `boundEvaluates` cannot reach (the engine does not import from apps/)
   // carries a bound of its own, `boundedEvaluate`. Held to: the rules above, every evaluate inside `boundedEvaluate`'s
