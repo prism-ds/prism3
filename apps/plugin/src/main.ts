@@ -31,7 +31,7 @@ import { onUiMessage, postToUi } from './bridge-main';
 import { assertNever } from './messages';
 import { restorePlacement, stripPlacement } from './window-place';
 import type { Point, WindowAt } from './window-place';
-import type { MainToUi, UiToMain, StyleGuideOptions, RunProgressKind, PruneGroups, PruneHold } from './messages';
+import type { MainToUi, UiToMain, StyleGuideOptions, RunProgressKind, PruneGroups, PruneHold, DocsState } from './messages';
 import { createRunGuard, guardFor, writes, busyMessage } from './run-guard';
 import { announces, agentStartLine, agentDoneNotice, AGENT_KEPT_ON_LINE, AGENT_DONE_MS } from './agent-run-notice';
 import type { WriteCmd } from './run-guard';
@@ -66,7 +66,7 @@ import { ensureStyleGuideCells } from './style-guide-cells';
 import type { CellsApi } from './style-guide-cells';
 import { ensureDocsParts } from './docs-parts';
 import type { DocsPartsApi, DocsPartsPage, DocsPartsResult } from './docs-parts';
-import { runStyleGuide, removeRetiredTables, untouchedTables, styleGuideSummary, readCatalog, catalogFor, isSetUp } from './style-guide';
+import { runStyleGuide, removeRetiredTables, untouchedTables, styleGuideSummary, readCatalog, catalogFor, isSetUp, editedTables, SKIP_REASON } from './style-guide';
 import type { SgContract } from './style-guide';
 import { TAXONOMY } from './file-taxonomy';
 import { blockHeadersLines, headerFor, pageHeaderItems, placeBlockHeaders } from './page-header';
@@ -77,11 +77,12 @@ import { cause, runCause, CAUSE_WHAT } from './causes';
 import { ensureFurnitureTemplates } from './furniture-templates';
 import { setupIncompleteOf, type IncompleteApi } from './setup-incomplete';
 import { builtDocBlockItem, docBlockListed, ensureDocBlock, docBlockNote, docBlockThemed, DOC_BLOCK_DEFS, DOC_BLOCK_SET, LISTED_WAIT_MS, type DocBlockApi, type DocBlockResult } from './doc-block';
-import { coverDue, coverIsWork, coverLine, drawCover, holdsCover, type CoverApi, type CoverOutcome, type CoverRoot } from './cover-frame';
-import { clearOrphanSpecPanels, drawSpecPanel, ownSpec, planSpecPanel, specItems, specPanelStale, specPanelUnedited, specTargets, type SpecApi, type SpecOutcome } from './spec-panel';
-import { COVER_HELD, COVER_OFF, readDocSettings, readStoredCover, readStoredPanels, saveDocSettings, writeDocSettings } from './doc-settings'; import { NONE_KEPT, keeps, outputChoiceOf, usageOf, withDrawn, withPicked, type OutputChoice } from './output-choice'; import { SPEC_PANEL_KEY, readSpecTag } from './spec-tag'; import { readRecord, writeRecord } from './file-record';
-import { livePanels, livePanelsOf, panelLeadsOf, paneledOf, panelsCleanCount, removeUneditedPanels, unpaneledOf, type CensusRoot, type PanelKind } from './panel-census';
-import { DOC_PANEL_KEY, DOC_PANEL_NS, clearOrphanPanels, docPanelReach, drawDocPanel, ownPanel, findDocBlock, firstLineKey, lastChangedKey, leadsPanel, hasPanel, notDrawn, PANEL_FORMAT, panelFamily, planDocPanel, type PanelApi, type PanelOutcome, type PNode } from './doc-panel';
+import { coverDue, coverIsWork, coverLine, drawCover, editedCover, holdsCover, type CoverApi, type CoverOutcome, type CoverRoot } from './cover-frame';
+import { clearOrphanSpecPanels, drawSpecPanel, ownSpec, planSpecPanel, specItems, specPanelBehind, SPEC_PANEL_PRINT, specPanelUnedited, specTargets, type SpecApi, type SpecOutcome } from './spec-panel';
+import { COVER_HELD, COVER_OFF, readDocSettings, readStoredCover, readStoredPanels, saveDocSettings, writeDocSettings } from './doc-settings'; import { NONE_KEPT, keeps, outputChoiceOf, usageOf, withDrawn, withPicked, type OutputChoice } from './output-choice'; import { SPEC_PANEL_KEY, SPEC_PANEL_NS, readSpecTag } from './spec-tag'; import { readRecord, writeRecord } from './file-record';
+import { coverRow, docsFailures, guidesRow, reasonIn, specsRow as specsDocsRow, usageRow, type SpecState } from './docs-state';
+import { USAGE_EDITS, editedPanels, livePanels, livePanelsOf, panelLeadsOf, paneledOf, panelsCleanCount, removeUneditedPanels, unpaneledOf, type CensusRoot, type PanelKind } from './panel-census';
+import { DOC_PANEL_KEY, DOC_PANEL_NS, clearOrphanPanels, docPanelReach, drawDocPanel, ownPanel, findDocBlock, firstLineKey, lastChangedKey, leadsPanel, hasPanel, notDrawn, PANEL_FORMAT, panelFamily, planDocPanel, readPanelTag, type PanelApi, type PanelOutcome, type PNode } from './doc-panel';
 import type { TemplatesApi } from './furniture-templates';
 import { type AnatomyPlan, checkAnatomySet, componentDescription, standaloneComponentDescription, figmaAnatomyMembers, figmaAnatomySet, button, componentDefs, type ComponentDef } from '@prism3/engine/components';
 import { chunkLine, summaryLines, measureSettle, verdictBeforeSettle } from './build-telemetry';
@@ -1507,6 +1508,7 @@ const panelFor = async (set: XNode, defId: string, api: PanelApi = figma as unkn
   // #5898: A PANEL STILL OWED. The census lists no panel missing, so the set's entry carries `panel: 0`, no panel format, and
   // Update file goes on listing it until a draw lands (`dueOf`). A set with no panel is the census's to list.
   if (o.skipped.length && hasPanel(set as unknown as PNode)) o.owed = true;
+  docsFailed.note('usage', o.drawn ? [defId] : [], o.skipped.length ? { [defId]: reasonIn(o.skipped[0]) } : {}); // #4882
   return o;
 };
 
@@ -1616,7 +1618,8 @@ const searchPagesYielding = async (types: string[], onPage?: (done: number, tota
   // search of the same page in its own turn, so the census never searches the whole file in one turn either.
   // #4876: and the live specs, which carry their own key in the same namespace.
   const PANEL_CRITERIA = { types: ['FRAME'], sharedPluginData: { namespace: DOC_PANEL_NS, keys: [DOC_PANEL_KEY, SPEC_PANEL_KEY] } };
-  const live = (ns: readonly PNode[]): PNode[] => ns.filter((n) => livePanelsOf([n]).length > 0 || (readSpecTag(n)?.state === 'live' && !n.removed));
+  // #4882: and the edited ones set aside, which Docs counts. Every reader of these frames asks for the live ones itself.
+  const live = (ns: readonly PNode[]): PNode[] => ns.filter((n) => !n.removed && (readPanelTag(n) || readSpecTag(n)));
   const pages = figma.root.children as readonly { loadAsync?(): Promise<void>; findAllWithCriteria?(c: { types: string[]; sharedPluginData?: { namespace: string; keys: string[] } }): readonly SearchNode[] }[];
   const out: Found = { nodes: [], kinds: [], names: [] };
   const keep = (ns: readonly SearchNode[]): void => {
@@ -1683,8 +1686,9 @@ const panelCensus = (found: Found, frames: readonly SearchNode[]): { paneled: st
 const panelRootYielding = async (): Promise<CensusRoot> => {
   const frames: SearchNode[] = [];
   await searchPagesYielding([], undefined, frames);
-  return { findAllWithCriteria: () => frames } as unknown as CensusRoot;
+  return panelRootOf(frames as readonly PNode[]);
 };
+const panelRootOf = (frames: readonly PNode[]): CensusRoot => ({ findAllWithCriteria: () => frames }) as unknown as CensusRoot;
 /** #4809 (owner decision 2026-12-03, item 2): whether the last panels census found usage panels in the file, for a Docs
  *  record from before #4809 (or none), whose panels count as added only if the file holds some (`storedPanelsOf`). Any
  *  live panel counts, one whose set is gone included, on the read (`panelCensus`' `any`) and the build alike. Null
@@ -1707,7 +1711,9 @@ const keepDocs = (next: unknown): void => { saveDocSettings(figma.root, next, le
 let legacySpecs: OutputChoice | null = null;
 /** #4876: per present set that leads a family, how its spec stands, as the last full read left it: none drawn, drawn from an
  *  older plan, or current. A choice made in Docs recounts from it with no page load. */
-let specStates: ReadonlyMap<string, 'missing' | 'stale' | 'current'> = new Map();
+let specStates: ReadonlyMap<string, SpecState> = new Map();
+/** #4882: the read `specStates` came from, so Docs' state reads them again only for a newer one. */
+let specsOf: unknown = null;
 type LiveSpec = { node: PNode; tag: { def: string; set: string } };
 const liveSpecsOf = (nodes: readonly PNode[]): LiveSpec[] => nodes.flatMap((node) => { const tag = readSpecTag(node); return tag?.state === 'live' && !node.removed ? [{ node, tag }] : []; });
 /** Read every lead's spec state from a full read; only a drawn spec's plan is laid, a component at a time. CAUGHT: nothing due. */
@@ -1717,14 +1723,14 @@ const readSpecs = async (read: Pick<FileRead, 'ids' | 'nodes' | 'kinds' | 'frame
     legacySpecs = live.length ? { choice: 'chosen', list: [...new Set(live.map((x) => x.tag.def))] } : NONE_KEPT;
     const setIds = new Set(read.nodes.filter((_, i) => read.kinds[i] === 'COMPONENT_SET').map((n) => String((n as { id?: string }).id ?? '')));
     const materialize = materializerFor(brandOf(input)), tick = handBack();
-    const out = new Map<string, 'missing' | 'stale' | 'current'>();
+    const out = new Map<string, SpecState>();
     for (const id of read.ids.filter(leadsPanel)) {
       const at = live.find((x) => x.tag.def === id && setIds.has(x.tag.set));
-      out.set(id, !at ? 'missing' : specPanelStale(at.node, planSpecPanel(componentDefs.find((d) => d.id === id)!, { materialize })) ? 'stale' : 'current');
+      out.set(id, !at ? 'missing' : specPanelBehind(at.node, planSpecPanel(componentDefs.find((d) => d.id === id)!, { materialize })) ?? 'current');
       if (at) await tick();
     }
-    specStates = out;
-  } catch { specStates = new Map(); }
+    specStates = out; specsOf = read;
+  } catch { specStates = new Map(); specsOf = null; }
 };
 /** The components whose spec is kept and is to draw, or drawn and behind, outside Chosen too (#5411): Update file's Specs row, and
  *  what its step draws. */
@@ -2209,6 +2215,56 @@ const fileDue = async (input: BrandInput | undefined, seq: number): Promise<void
   }
 };
 
+/** #4882: why each Docs output's last draw failed, while the plugin is open (`docs-state.ts`). */
+const docsFailed = docsFailures();
+const noteCover = (o: CoverOutcome): void => { docsFailed.note('cover', o.did === 'none' ? [] : ['cover'], o.did === 'none' && o.skipped ? { cover: o.skipped } : {}); };
+/** #4882: what each Docs output is in this file, for Docs' rows: the rules in `docs-state.ts` over the read Update file's rows
+ *  count from, so the two never disagree. With that read cached it loads no page. `edits`: then the layers of every drawn sheet
+ *  against what was drawn, handing the thread back as it goes; a newer request or a write ends that. */
+let docsPass = 0;
+const docsState = async (input: BrandInput | undefined, seq: number, edits: boolean): Promise<void> => {
+  const mine = ++docsPass, over = (): boolean => mine !== docsPass || !!guard.held();
+  const answer = (m: { state: DocsState | null; busy?: true; error?: string }): void => { postToUi({ type: 'docs-state', seq, ...m }); };
+  const busy = (): void => answer({ state: null, busy: true });
+  try {
+    if (guard.held()) return busy();
+    const newer = newerFileMessage(figma.root); // #6013: nothing is due from an older build
+    if (newer) return answer({ state: null, error: newer });
+    const read = lastRead ?? await readPresent();
+    if (specsOf !== read) await readSpecs(read, input);
+    const setUp = isSetUp(rootOver(read) as unknown as Parameters<typeof isSetUp>[0]);
+    const root = figma.root as unknown as CoverRoot;
+    await figma.root.children.find((p) => p.name.trim() === TAXONOMY.cover)?.loadAsync?.();
+    legacyHasCover = holdsCover(root);
+    const cover = await coverDue(root, { api: figma as unknown as CoverApi }), moved = await movedNow(read);
+    const docs = docSettingsNow(), usage = usageOf(docs), leads = read.ids.filter(leadsPanel);
+    const now = ledgerNow(input, withDrawn(usage, read.paneled));
+    await nowYielding(now, read.paneled);
+    const cat = await readStyleGuideCatalog(read);
+    if (over()) return busy();
+    const rows: DocsState = {
+      guides: guidesRow(cat, guidesNow()),
+      usage: usageRow({ choice: usage, leads, paneled: read.paneled, moved, off: read.off, was: readLedger(figma.root), now }),
+      specs: specsDocsRow(docs.specs ?? NONE_KEPT, specStates),
+      cover: coverRow(!!docs.cover, cover, setUp),
+    };
+    const outputs = ['guides', 'usage', 'specs', 'cover'] as const;
+    const state = Object.fromEntries(outputs.map((o) => { const failed = docsFailed.of(o, rows[o]); return [o, failed.length ? { ...rows[o], failed } : rows[o]]; })) as unknown as DocsState;
+    answer({ state });
+    if (!edits) return;
+    const pace = pacer(breathe), tick = async (): Promise<void> => { await pace(); if (over()) throw OVER; };
+    const frames = read.frames as readonly PNode[], api = { root: panelRootOf(frames) }, own = editedCover(root);
+    answer({ state: {
+      guides: { ...state.guides, edited: await editedTables(figma.root.children as unknown as Parameters<typeof editedTables>[0], tick) },
+      usage: { ...state.usage, edited: await editedPanels(api, frames, USAGE_EDITS, tick) },
+      specs: { ...state.specs, edited: await editedPanels(api, frames, { read: readSpecTag, recorded: (n) => !!n.getSharedPluginData?.(SPEC_PANEL_NS, SPEC_PANEL_PRINT), unedited: SPECS.unedited }, tick) },
+      cover: { ...state.cover, edited: own ? [{ ...own, id: 'cover' }] : [] },
+    } });
+  } catch (e) { if (e !== OVER) answer({ state: null, error: (e as Error)?.message ?? String(e) }); }
+};
+/** A pass a newer request or a write has overtaken: its first answer stands. */
+const OVER = {};
+
 /**
  * THE BACKGROUND HAND-EDIT PASS (#2909 Q2909.8 A), after load: each set the file holds, a set at a time, its members read
  * against their as-built records (`handEditsOf`), each answer posted as it lands so the panel fills its statuses in.
@@ -2538,6 +2594,7 @@ const updateComponents = async (defId: string | readonly string[] | undefined, p
     const pacing = panel ? { progress, stop: () => updateStopAsked, chunk: 1 } : { progress, stop: agentStop.asked };
     const r = await applyUpdate(figma as unknown as ApplyHost, figma as unknown as ComponentsApi, targets, previewHash, { ...(sink === uiSink ? {} : { issued: (h: string) => issued.sets.has(h) }), descriptionOf, descriptionForOf, nameOf, breathe: hand.every, yieldTo: hand, furnish, ...(choices ? { choices } : {}), ...(choices?.retire ? { retireNames: retireNames(brandOf(input)?.icons) } : {}), ...pacing });
     r.refused.push(...refused);
+    if (r.cover) noteCover(r.cover); // #4882
     // #4992 S5 (B9): the agent's update stopped at a boundary because a person asked: its result says so.
     if (!panel && r.halted) agentStop.took();
     // THE AS-BUILT LEDGER (#2909 Q2909.8 A): each set the apply acted on is recorded as built from today's def, under the
@@ -2678,6 +2735,7 @@ const drawSpecs = async (defId: string | undefined, scope: 'file' | 'page' | 'du
       catch (e) { o = { def: def.id, drawn: false, sets: [], replaced: 0, kept: [], skipped: [`No spec panel for ${def.id}: Figma refused the write (${failureDetail(e)})`], misses: [] }; }
       if (o.missing?.length) { items.push(`No spec panels: the file has no ${o.missing.join(', ')}. Run Set up file first`); break; }
       if (o.drawn) drawn.push(def.id);
+      docsFailed.note('specs', o.drawn ? [def.id] : [], o.skipped.length ? { [def.id]: reasonIn(o.skipped[0]) } : {}); // #4882
       items.push(...specItems(o));
       await breathe();
     }
@@ -2695,6 +2753,7 @@ const drawSpecs = async (defId: string | undefined, scope: 'file' | 'page' | 'du
     postVerdict({ type: 'component-update-result', ok: clean, ...(ok ? { completed: true } : {}), headline, summary, lines: targets.length ? [`Drew ${drawn.length} of ${targets.length}.`, ...items] : [summary], causes }, sink);
   } catch (e) {
     const why = failureDetail(e);
+    docsFailed.whole('specs', why); // #4882
     postVerdict({ type: 'component-update-result', ok: false, headline: '✗ draw specs failed', summary: why, lines: [why], causes: [runCause('✗ draw specs failed', why)] }, sink);
   }
 };
@@ -2806,6 +2865,7 @@ const fileSetup = async (sink: ActionSink): Promise<void> => {
     if (!added || held) cover = { did: 'none', skipped: added ? COVER_HELD : COVER_OFF, fontMisses: [] };
     else try { cover = await drawCover(figma as unknown as CoverApi, figma.root as unknown as CoverRoot); }
     catch (e) { cover = { did: 'none', skipped: `not drawn, Figma refused the write (${failureDetail(e)})`, fontMisses: [] }; }
+    if (added && !held) noteCover(cover); // #4882
     const coverNote = coverLine(cover);
     // #4469: the component manifest, written so a set-up file holds one, its sets that are gone dropped.
     await noteManifest(() => []);
@@ -2881,6 +2941,7 @@ const styleGuide = async (options: StyleGuideOptions, sink: ActionSink): Promise
     // #4992 S5 (B9): an agent's style guide stopped after a table because a person asked: its result says so.
     if (!panel && result.stopped) agentStop.took();
     sink.data({ styleGuide: result });
+    docsFailed.note('guides', result.tables.flatMap((t) => (t.status === 'created' || t.status === 'updated' ? [t.key] : [])), Object.fromEntries(result.tables.flatMap((t) => (t.status === 'failed' ? [[t.key, t.reason]] : t.status === 'skipped' ? [[t.key, SKIP_REASON(t, t.reason)]] : [])))); // #4882
     // The contract note is one more item, joined by `. ` like the rest (#2177), and so are the cells this run built (#5826).
     const notes = [...(docsParts?.built.length ? [`Built ${docsParts.built.join(', ')}`] : []), ...(cells?.built.length ? [`Built ${cells.built.join(', ')}${cells.fontMisses.length ? ` (⚠ ${cells.fontMisses.slice(0, 2).join('; ')})` : ''}`] : []), ...(contractNote ? [contractNote] : [])];
     const summary = [v.summary, ...notes].join('. ');
@@ -2888,6 +2949,7 @@ const styleGuide = async (options: StyleGuideOptions, sink: ActionSink): Promise
     sink.post({ type: 'style-guide-result', ok: v.ok, headline: v.headline, summary: appendBuildNote(summary, BUILD_LABEL), lines, ...(result.stopped ? { stopped: result.stopped } : {}),
       ...(result.retired?.length ? { retired: result.retired } : {}) });
   } catch (e) {
+    docsFailed.whole('guides', failureDetail(e)); // #4882
     const failure = `style guide failed: ${failureDetail(e)}`;
     sink.post({ type: 'style-guide-result', ok: false, headline: '✗ style guide failed', summary: appendBuildNote(failure, BUILD_LABEL), lines: withBuildLine([failure]) });
   } finally {
@@ -2949,11 +3011,11 @@ const guidesNow = (): SavedStyleGuide | null => readSaved(docSettingsNow().style
 const guidesNone = (): boolean => guidesNow()?.choice === 'none';
 /** #4994 PR B: the catalog itself, what Docs › Style guides lists: posted by `styleGuideCatalog`, and read by the agent's
  *  `style-guide-select`, so both choose tables from one read. Throws as the read does. */
-const readStyleGuideCatalog = async () => {
+const readStyleGuideCatalog = async (known?: FileRead) => {
   {
     // #3170: whether Set up file has run, from the file's read a page per turn (shared with one already going), never a
-    // search of the whole file in one turn.
-    const read = await readPresent();
+    // search of the whole file in one turn. #4882: Docs' state hands in the read it has.
+    const read = known ?? await readPresent();
     const { catalog } = await readCatalog(figma.variables, () => figma.getLocalTextStylesAsync(), { effect: () => figma.getLocalEffectStylesAsync(), paint: () => figma.getLocalPaintStylesAsync(), grid: () => figma.getLocalGridStylesAsync(), animation: typeof figma.getLocalCustomAnimationStylesAsync === 'function' ? () => figma.getLocalCustomAnimationStylesAsync() : undefined });
     return catalogFor(catalog, savedContract().contract, isSetUp(rootOver(read) as unknown as Parameters<typeof isSetUp>[0]),
       // #4762: the token pages too, every one loaded by the read above, so each table says whether the file holds it and
@@ -3624,6 +3686,11 @@ onUiMessage((msg: UiToMain) => {
       // #3081 Q810 A: the badge's live recount, against the brand the panel holds. A read: never guarded.
       if (msg.input) panelInput = msg.input;   // #3394: the brand on the panel's screen
       void fileDue(msg.input, msg.seq);
+      return;
+    case 'docs-state-request':
+      // #4882: what each Docs output is in this file. A read: never guarded.
+      if (msg.input) panelInput = msg.input;   // #3394: the brand on the panel's screen
+      void docsState(msg.input, msg.seq, msg.edits === true);
       return;
     case 'add-queue':
       // #3129 Q833 A: Components' boxes and Update file's Remove, Remove all and Add all. Writes no layer and takes no hold; refused while a run holds the file (#4541).

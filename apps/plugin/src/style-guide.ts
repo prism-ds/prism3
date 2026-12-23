@@ -126,7 +126,7 @@ export type SgContract = readonly {
 }[];
 
 export type { SwatchType, ValueFormat, StyleGuideOptions, DimensionDisplay, FontDisplay } from './messages';
-import type { SwatchType, StyleGuideOptions, ValueFormat, StyleGuideCatalog, StyleGuideCatalogCollection, StyleGuideKind } from './messages'; import { failureDetail } from './host-detail'; import { readRecord, shareRecords, writeRecord } from './file-record';   // #4253
+import type { SwatchType, StyleGuideOptions, ValueFormat, StyleGuideCatalog, StyleGuideCatalogCollection, StyleGuideKind, StyleGuideCatalogTable, DocsWhy, DocsEdited } from './messages'; import { failureDetail } from './host-detail'; import { readRecord, shareRecords, writeRecord } from './file-record';   // #4253
 import { formatPx, trimNum } from './format-px';
 
 /** The types phases 1 and 2 document: `color`; `dimension` (spacing, size, radius and icon-size variables); `borderWidth`
@@ -1733,7 +1733,7 @@ export interface StyleGuideRun {
 
 /** Why a skipped table was not drawn, in the summary's words (`styleGuideSummary`), for the page's table list. The page is
  *  named as the list names it, without the taxonomy's "↳" (review of #2171). */
-const SKIP_REASON = (t: { page: string }, reason: 'no-page' | 'no-cells'): string => reason === 'no-cells'
+export const SKIP_REASON = (t: { page: string }, reason: 'no-page' | 'no-cells'): string => reason === 'no-cells'
   ? 'this file has no File Components page for the parts style guides are drawn from, and Set up file adds it'
   : `this file has no ${t.page.replace(/^↳\s*/, '')} page, and Set up file adds it`;
 
@@ -2499,6 +2499,22 @@ export const untouchedTables = async (pages: readonly SgPage[], tick: () => Prom
   for (const p of pages) for (const f of framesIn(p)) {
     if (!readRecord(f, TABLE_KEY)) continue;
     if (f.remove && !hasOwnNames(f) && readRecord(f, NAME_PRINT_KEY) === await nameColumnPrint(f) && await touchedOf(f, p) === 'unedited') out.push({ id: String(f.id), name: String(f.name) });
+    await tick();
+  }
+  return out;
+};
+/** #4882: the tables somebody changed by hand, and the ones set aside in Earlier docs. A table only moved is not one, nor is a
+ *  designer's copy of one, nor one with no record of what it held. */
+export const editedTables = async (pages: readonly SgPage[], tick: () => Promise<void>): Promise<DocsEdited[]> => {
+  const out: DocsEdited[] = [];
+  // The marked frames alone, by the host's indexed search: a component page's own frames are never read.
+  const marked = (p: SgPage): readonly SgNode[] => (p.findAllWithCriteria?.({ types: ['FRAME'], sharedPluginData: { namespace: 'prism3', keys: [TABLE_KEY, EARLIER_KEY] } }) ?? framesIn(p)) as readonly SgNode[];
+  for (const p of pages) for (const f of marked(p)) {
+    const aside = readRecord(f, EARLIER_KEY), key = aside || readRecord(f, TABLE_KEY);
+    if (!key) continue;
+    const names = readRecord(f, NAME_PRINT_KEY);
+    if (aside || (markedOwn(f, MARK_KEY) && ((names && names !== await nameColumnPrint(f)) || hasOwnNames(f) || await touchedOf(f, p) === 'edited')))
+      out.push({ node: String(f.id), name: String(f.name), id: key, ...(aside ? { aside: true as const } : {}) });
     await tick();
   }
   return out;
@@ -4164,11 +4180,14 @@ const LENGTH_KINDS: ReadonlySet<VarKind> = new Set<VarKind>(['spacing', 'size', 
 export const catalogFor = (catalog: SgCatalog, contract: SgContract | null, setUp: boolean, pages: readonly SgPage[] | null = null): StyleGuideCatalog => {
   const plan = planStyleGuide(catalog, contract, {});
   const drawn = pages ? drawnRowsIn(pages, new Set([...plan.tables.map((t) => t.page), ...Object.values(TABLE_PAGE)]), new Set(plan.tables.filter(isSheet).map((t) => t.key))) : null;
-  const drawnOf = (t: SgTable): { drawn?: 'current' | 'changed' } => {
+  const drawnOf = (t: SgTable): Pick<StyleGuideCatalogTable, 'drawn' | 'why'> => {
     const was = drawn?.get(t.key);
     if (!was) return {};
     const d = diffRows(was, snapshotOf(t));
-    return { drawn: d.added.length || d.removed.length || d.changed.length || d.renamed.length ? 'changed' : 'current' };
+    // #4882: no rows at all is a table of an earlier look, or one whose record doesn't read (`drawnRowsIn`).
+    const why: DocsWhy[] = !Object.keys(was).length ? (t.rows.length ? ['look'] : [])
+      : [...(d.changed.length ? ['values' as const] : []), ...(d.added.length || d.removed.length ? ['tokens' as const] : []), ...(d.renamed.length ? ['names' as const] : [])];
+    return why.length ? { drawn: 'changed', why } : { drawn: 'current' };
   };
   const tableOf = new Map<string, number>();
   plan.tables.forEach((t, i) => { for (const r of t.rows) if (!tableOf.has(r.variableId)) tableOf.set(r.variableId, i); });
@@ -4219,7 +4238,7 @@ export const catalogFor = (catalog: SgCatalog, contract: SgContract | null, setU
   return {
     setUp,
     collections,
-    tables: plan.tables.map((t) => ({ key: t.key, title: t.title, kind: KIND_OF_TYPE(t.type), page: t.page.replace(/^↳\s*/, ''), rows: t.rows.length, ...drawnOf(t) })),
+    tables: plan.tables.map((t) => ({ key: t.key, title: t.title, kind: KIND_OF_TYPE(t.type), page: t.page.replace(/^↳\s*/, ''), rows: t.rows.length, ...(t.group ? { group: t.group } : {}), ...drawnOf(t) })),
     notes: plan.notes,
   };
 };

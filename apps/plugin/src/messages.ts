@@ -205,6 +205,9 @@ export type UiToMain =
    *  whether the file holds that brand. Answered with one `file-due` carrying the same `seq`. A read; never refused by the
    *  run guard. The panel sends it debounced, after a setting changes and after a write's verdict. */
   | { type: 'due-request'; input?: BrandInput; seq: number }
+  /** #4882: what each Docs output is in this file (`docs-state`), against the panel's brand. A read. `edits`: then read which
+   *  were edited by hand too, a layer walk, answered by a second `docs-state` with the same `seq`. */
+  | { type: 'docs-state-request'; input?: BrandInput; seq: number; edits?: true }
   /** #3129 Q833 A: Components' boxes, select-alls, and Update file's Remove, Remove all and Add all: queue `ids` in the
    *  file (`on`) or take them out of its add queue (`add-queue.ts`). Writes no layer, so it saves no version and is
    *  never refused by the run guard. It also clears the keys of sets the file holds and of sets the engine no longer
@@ -410,7 +413,36 @@ export interface StyleGuideCatalogTable {
    *  drew under this key; `current` when the rows it holds are the rows a run would draw; `changed` when a run would
    *  redraw them (`diffRows` over its `ROWS_KEY` record). Update file offers Style guides only from these. */
   drawn?: 'current' | 'changed';
+  /** #4882: beside `changed`, why a run would redraw it. */
+  why?: DocsWhy[];
+  /** #4882: the sheet or group it is a section of (`style-guide-groups.ts`), absent for a table that stands alone. */
+  group?: string;
 }
+/** #4882: Docs' four outputs. */
+export type DocsOutput = 'guides' | 'usage' | 'specs' | 'cover';
+/**
+ * #4882: WHY ONE DRAWN THING IS OUT OF DATE, as data; the panel words it.
+ *   `values` a token's value changed · `tokens` tokens were added or removed · `names` a token was renamed · `look` a newer
+ *   Prism3 draws it another way · `options` drawn again on request, an option having changed · `words` its text changed ·
+ *   `type` the brand's text sizes moved its lines · `moved` its component was moved · `component` the component or the brand's
+ *   settings changed · `version` it shows an earlier Prism3 · `name` it shows an earlier brand name · `theme` the theme it
+ *   takes its colors and fonts from arrived after it · `retry` its last draw did not land.
+ */
+export type DocsWhy = 'values' | 'tokens' | 'names' | 'look' | 'options' | 'words' | 'type' | 'moved' | 'component' | 'version' | 'name' | 'theme' | 'retry';
+export type DocsStale = { readonly id: string; readonly why: readonly DocsWhy[] };
+/** Why an item could not be drawn; with no `id`, the whole output's run ended before any. */
+export type DocsFailure = { readonly id?: string; readonly reason: string };
+/** Something somebody edited by hand: the layer's id and name, the item it is or was, and whether it is a copy set aside. */
+export type DocsEdited = { readonly node: string; readonly name: string; readonly id: string; readonly aside?: true };
+/**
+ * #4882: one output in this file (`docs-state.ts`). An item is a table key for the style guides, a component's id for usage
+ * and specs, and `cover`. `drawn` are up to date (under None: drawn, and kept until Clean up); `toDraw` and `stale` are what
+ * Update file draws. `unknown`: drawn, but only Update file's check can say whether they are behind. `off`: drawn on a
+ * component whose updates are off, so left as they are. `edited` is absent until it has been read.
+ */
+export type DocsRow = { readonly choice?: 'none' | 'all' | 'chosen'; readonly drawn: string[]; readonly toDraw: string[]; readonly stale: DocsStale[];
+  readonly unknown?: string[]; readonly off?: string[]; readonly failed?: DocsFailure[]; readonly edited?: DocsEdited[] };
+export type DocsState = { readonly [K in DocsOutput]: DocsRow };
 /** One variable, or one text style, as the page's tree lists it. */
 export interface StyleGuideCatalogItem {
   /** The full name, slash-separated, as Figma stores it. */
@@ -834,6 +866,9 @@ export type MainToUi =
       addablePanels?: number;
       /** #4876: the components Docs keeps a spec for whose spec is to draw or behind. Absent when none. */
       specs?: string[] }
+  /** #4882: the answer to `docs-state-request`, by its `seq`. `state` is null while a write holds the file (`busy`), and when
+   *  the file could not be read (`error`): the panel then keeps the last one it has, or says why. */
+  | { type: 'docs-state'; seq: number; state: DocsState | null; busy?: true; error?: string }
   /** #3137 Q3137.7 A: the answer to `panels-clean`. A preview (`applied` false) gives `drawn`, the live panels, and
    *  `removable`, those still as drawn; a removal gives `removed` and `kept`, the edited panels left. `error` when the
    *  file could not be read or the host refused a removal, and then `ok` is false. */

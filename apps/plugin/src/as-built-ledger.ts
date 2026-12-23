@@ -348,6 +348,15 @@ export type SetDue = { readonly state: 'current' | 'unrecorded' }
  *  say, so it is read as moved when its def moved under the same version. After a fold `changed` answers, as before. */
 const wordsMoved = (was: LedgerEntry, is: LedgerEntry): boolean => (was.text !== undefined ? was.text !== is.text : was.def !== is.def && was.engine === is.engine);
 
+/** #4882: what of a set's usage panel is behind today's (`is`), by the entry it was last checked under: the format it is drawn
+ *  in, its words (the "Last changed in" block's among them) or its first lines. Empty when nothing is, and for a set that
+ *  carries no panel. `retry`: its last draw did not land (#5898). */
+export const panelBehind = (was: LedgerEntry | undefined, is: LedgerEntry): ('retry' | 'look' | 'words' | 'type')[] => (is.panel === undefined ? [] : [
+  ...(was?.panel !== is.panel ? [was?.panel === 0 ? 'retry' as const : 'look' as const] : []),
+  ...((is.changed !== undefined && was?.changed !== is.changed) || (is.text !== undefined && !!was && wordsMoved(was, is)) ? ['words' as const] : []),
+  ...(is.line !== undefined && was?.line !== is.line ? ['type' as const] : []),
+]);
+
 /** #3770: the entry a set has under an id its def was renamed from, nearest first; null when it has none. */
 export const formerEntry = (ledger: Ledger, id: string): LedgerEntry | null => {
   for (const from of formerDefIds(id)) if (ledger[from]) return ledger[from];
@@ -429,8 +438,7 @@ export const dueOf = (ledger: Ledger, present: readonly string[], now: (def: str
     if (unpaneled.includes(id)) continue;
     const was = ledger[id];
     const is = now(id);
-    if (out[id].state === 'current' && is?.panel !== undefined && (was?.panel !== is.panel || (is.changed !== undefined && was?.changed !== is.changed)
-      || (is.line !== undefined && was?.line !== is.line) || (is.text !== undefined && !!was && wordsMoved(was, is)))) out[id] = { state: 'due', reason: 'panel' };
+    if (out[id].state === 'current' && is && panelBehind(was, is).length) out[id] = { state: 'due', reason: 'panel' };
   }
   // KEPT EDITS (#3421, Q39 A): a set its last update recorded with changes held back by kept hand edits is never read as
   // current: it is listed under Kept edits until a later update writes those changes or accepts the edits. A set due for

@@ -821,7 +821,12 @@ export const specItems = (o: SpecOutcome | undefined): string[] => {
 };
 
 /** Whether a live spec panel was drawn from an older plan than `plan`: the run's out-of-date line. */
-export const specPanelStale = (n: PNode, plan: SpecPanelPlan): boolean => (n.getSharedPluginData?.(SPEC_PANEL_NS, SPEC_PANEL_PLAN) ?? '') !== plan.hash;
+export const specPanelStale = (n: PNode, plan: SpecPanelPlan): boolean => specPanelBehind(n, plan) !== null;
+/** #4882: and why: `look`, drawn in another format (`SPEC_FORMAT`, the hash's first part); `component`, what it says changed. */
+export const specPanelBehind = (n: PNode, plan: SpecPanelPlan): 'look' | 'component' | null => {
+  const was = n.getSharedPluginData?.(SPEC_PANEL_NS, SPEC_PANEL_PLAN) ?? '';
+  return was === plan.hash ? null : was.split(':')[0] === plan.hash.split(':')[0] ? 'component' : 'look';
+};
 
 /** The id of the page a node sits on, or null when no ancestor is one. By id, not by object: the plugin API is not
  *  promised to hand back the same object for one page twice (the review of #3034). */
