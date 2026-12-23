@@ -2480,9 +2480,7 @@ const updateComponents = async (defId: string | readonly string[] | undefined, p
     const acted = ledgerAfter(r.outcomes, (def) => {
       const e = now(def);
       const plans = targets.find((t) => t.def === def)?.plans;
-      const p = furniture.find((f) => f.panel?.def === def)?.panel;
-      // #5898: not drawn, or not tried because what blocked it is still there (`docPanelDue`).
-      const owed = e?.panel !== undefined && (p ? panelOwed(p) : was[def]?.panel === 0);
+      const owed = furniture.some((f) => f.panel?.def === def && panelOwed(f.panel));
       return e && plans ? { ...e, print: printOf(plans), ...(owed ? { panel: 0 } : {}) } : null;
     }, was);
     // #4437: a refused record is said, never swallowed: those sets read as due again at the next check, and the run says so.

@@ -692,8 +692,8 @@ ok(JSON.stringify(queued) === JSON.stringify(['button', 'button-destructive', 'b
   ok(mine().length === 1 && mine()[0] === old && set.parent.children.includes(note), `#5898 blocked: with a note over it, the panel stays (${mine().length} live, the same one: ${mine()[0] === old})`);
   ok((u1?.lines ?? []).some((l: string) => l.includes('The usage panel for badge stays as it was: "Review note" sits right of the set, where the panel goes. Move it, then build again or run Update file')), `#5898 blocked, said: the run says the panel stays and what to move (${JSON.stringify(u1?.lines)})`);
   // The panel is behind, so the file goes on listing the set, on a run that finds the note still there too.
-  // Mutations (`main.ts`): `owed` always false → `#5898 blocked, listed`; its `was[def]?.panel === 0` dropped → the same
-  // arm's second reading; `panelBeside`'s record dropped → `#5898 built, listed`.
+  // Mutations (`main.ts`): `owed` always false → `#5898 blocked, listed` and `#5898 refused, listed`; `panelBeside`'s
+  // record dropped → `#5898 built, listed`.
   const dueNow = async (): Promise<string> => JSON.stringify((await fileRead())?.due?.badge);
   const d1 = await dueNow();
   const c1 = await send({ type: 'update-check-request', defs: ['badge'] }, ['update-check']);
