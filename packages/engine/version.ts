@@ -808,6 +808,10 @@ export const ENGINE_VERSION = '0.240.0';
  * and the 16px step is `icon.size.2xs`. `sm` and up don't move. Only one path is ADDED (714 guaranteed), which reads as a
  * MINOR to a comparison of names, but a consumer holding `icon.size.xs` gets a larger icon with no error. So the move
  * is recorded in `REASSIGNED_PATHS` below, and a new entry there classifies MAJOR. The migration is `xs` → `2xs`.
+ *
+ * WHO WRITES IT (#5976, owner decision 2026-12-23, choice 2 B): only the fold, once per release, by the highest class the
+ * folded notes declare (`token-contract: fix | additive | breaking`). A PR never edits this line or adds an entry here:
+ * the reason goes in its change note, and the changelog names the number.
  */
 export const CONTRACT_VERSION = '19.0.0';
 
@@ -910,6 +914,7 @@ export const CONTRACT_VERSION = '19.0.0';
  *   discord, github, pinterest and twitch (#6030, owner decision of 2026-12-23). No name moves.
  */
 export const COMPONENT_SCHEMA_VERSION = '1.10.0';
+/** Written by the fold alone, as `CONTRACT_VERSION` is, from the notes' `component-contract:` lines (#5976). */
 export const COMPONENT_CONTRACT_VERSION = '8.2.0';
 
 /** A guaranteed path that was removed, and where its consumers should point instead. */
@@ -918,9 +923,12 @@ export type Deprecation = {
   path: string;
   /** The path that replaces it. Must exist in the CURRENT guaranteed set — gated, see `classify`. */
   replacedBy: string;
-  /** The `CONTRACT_VERSION` that retired it. */
+  /** The `CONTRACT_VERSION` that retired it. A new entry writes `PENDING_CONTRACT`, and the fold fills it (#5976). */
   since: string;
 };
+
+/** The `since` of an entry no fold has numbered yet: the next `CONTRACT_VERSION`, which only the fold knows. */
+export const PENDING_CONTRACT = '{{CONTRACT_VERSION}}';
 
 /**
  * A guaranteed path whose NAME was given to another step, while what it named moved to `replacedBy` (#4017).
@@ -1375,6 +1383,8 @@ export const DEPRECATIONS: Deprecation[] = [
 /** Semver levels, ordered — `LEVELS.indexOf` is the comparison. */
 export const LEVELS = ['none', 'patch', 'minor', 'major'] as const;
 export type Level = typeof LEVELS[number];
+/** The word a change note declares for each level of contract change (#5976). `none` has no line. */
+export const CONTRACT_CLASS = { patch: 'fix', minor: 'additive', major: 'breaking' } as const;
 
 /** The committed baseline's shape (`schema/token-contract.json`). */
 export type Contract = {

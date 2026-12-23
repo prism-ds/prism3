@@ -54,9 +54,7 @@ What this changes about the rule above, stated plainly, because the owner accept
   the MCP `serverInfo.version` and the studio's stamp read the older version. The plugin's staleness
   stamp pairs the version with `planStamp`, and `planStamp` still moves, so a stale member is still
   detected.
-- **Nothing about `CONTRACT_VERSION` moves.** A contract bump is rare and carries real baseline content,
-  so a PR still makes it, with its `--accept`. Two concurrent PRs that take the same number merge with no
-  conflict, so `lint-contract-version.ts` fails the second against the base's number (#5520).
+- **`CONTRACT_VERSION` stayed with the PR until 2026-12-23.** The 2026-12-23 decision below moves it to the fold.
 
 The two version gates keep their subjects and take the note as the bump: `lint-emission-version.ts`
 asks whether the diff adds a note declaring one, and `lint-component-surface.ts` asks the same of its
@@ -93,6 +91,42 @@ parts.
 - An additive `$extensions` field and an added optional export field: **minor** for the engine.
 - The format moves `1.2 → 1.3`.
 - The guaranteed name surface does not move, so `CONTRACT_VERSION` does not either.
+
+### Decided (2026-12-23, #5976 choice 2 B): a PR declares the class of a contract change, and the fold assigns one number per release
+
+#1807 left the two contract numbers with the PR, because contract bumps were rare. They stopped being rare: 23 in
+the 30 days before this, ten of them MAJOR. Two PRs that took the same number merged with no conflict (#5520), so
+the later one had to take a new number, and record its baseline again, each time.
+
+> **A PR never edits `CONTRACT_VERSION` or `COMPONENT_CONTRACT_VERSION`.** It records the surface with `--accept`, and
+> its change note declares the class: `token-contract:` or `component-contract:`, each `fix`, `additive` or
+> `breaking`. The fold raises each number **once per release**, by the highest class declared.
+
+- **The class is checked, not trusted.** `lint-contract-version.ts` compares the surface at the base with this
+  tree's, and fails a class that is too low, a class for a contract that didn't move, and a number raised in a PR.
+  On a fold it requires exactly the next number, and that the number covers everything since the last fold.
+- **`fix` is a PATCH**, which only a prop's default earns. `additive` is a MINOR and `breaking` a MAJOR, by the
+  tables below, which don't change.
+- **The two numbers stay two.** A token consumer and a component consumer hold different names (below).
+- **`COMPONENT_SCHEMA_VERSION` stays with the PR.** It is the published `format`, and a reader parses by it, so a file
+  built between two releases has to carry the shape it is in.
+
+**Between two releases.** `main` carries contract changes under the last release's number, the cost #1807 accepted
+for `ENGINE_VERSION`. A file built then is still read correctly:
+
+- A contract change always comes with an engine bump, so the next fold moves `ENGINE_VERSION` too. The library's
+  About frame compares both numbers, and reads as due after the fold.
+- The published component contracts and a generated token tree carry `build`, `<ENGINE_VERSION>+pending.<n>`, which
+  says that the file is ahead of the release its `contractVersion` names.
+- A rename made since the last release has `since: '{{CONTRACT_VERSION}}'` (`PENDING_CONTRACT`), and `rename-map.ts` reads
+  it as newer than every numbered one. The fold fills it, in `version.ts` and in the baseline.
+- The record on each built component holds the engine version, the plan and the executor revision, and never a contract
+  number, so nothing there changes.
+
+**The switch.** The numbers the earlier PRs took stand, and the next fold counts on from them. Six open PRs had
+already raised a number. `TOOK_A_NUMBER` in the gate lists them by change note, and they land as they are.
+
+A contract change described in this document from here on names its PR and class. The changelog has the number.
 
 ### Decided (2026-09-02, #1252): the ENGINE surface is everything a consumer can observe — emitted trees AND the projected component surface; `out/` movement is one trigger, not the definition
 
@@ -575,13 +609,13 @@ into a pointer at nothing. That failure mode is what makes most deprecation tabl
 
 ```
 npx tsx packages/engine/token-contract.ts --check     # fail (exit 1) if the surface moved
-npx tsx packages/engine/token-contract.ts --accept    # rewrite the baseline (requires the bump)
+npx tsx packages/engine/token-contract.ts --accept    # rewrite the baseline, and print the class to declare
 ```
 
-`--check` runs in CI and in the pre-push sequence. `--accept` refuses unless `CONTRACT_VERSION` has
-*already* been raised by at least the increment the diff requires — so the bump is enforced rather
-than remembered, and an under-bump (minor for a breaking change) is rejected just as firmly as no
-bump at all.
+`--check` runs in CI and in the pre-push sequence. `--accept` records the surface at the number the last
+fold set, and prints the class the PR's change note owes. `lint-contract-version.ts` then holds the note to
+the change, so the class is enforced rather than remembered, and a class that is too low (additive for a
+breaking change) is rejected just as firmly as none at all.
 
 Both modes also compare the **numbers**, not only the paths (#1768). `CONTRACT_VERSION` must never sit
 below the baseline's `contractVersion`: the baseline only records a version an `--accept` saw, so a
@@ -590,8 +624,8 @@ number would read a lower one for the same surface. `--check` fails that by name
 refuses it. The same arm fails a constant raised **above** the baseline when no guaranteed path moved:
 a bump with nothing to record, which `--accept` already refused while `--check` reported "unchanged".
 
-**An over-bump over a real change is not flagged.** A MAJOR for an added path, or a jump of two
-majors for one removal, passes: the rule above is "at least the increment the diff requires", and an
+**An over-bump over a real change is not flagged.** `breaking` declared for an added path passes: the
+rule is "at least the class the diff requires", and an
 over-bump costs a consumer a needless review, never a silent miss. Tightening that to "exactly" is a
 policy change for this document, not a gate edit.
 
@@ -705,13 +739,13 @@ memory.
 
 ```
 npx tsx packages/engine/component-contract.ts --check     # fail (exit 1) if either surface moved
-npx tsx packages/engine/component-contract.ts --accept    # rewrite the baseline (requires each bump)
+npx tsx packages/engine/component-contract.ts --accept    # rewrite the baseline, and print the class to declare
 ```
 
-`schema/component-contract.json` is not a `regen.ts` artifact; `--accept` writes it, and refuses until
-each version has moved by at least the increment its diff needs. Both modes compare the numbers too: a
-constant below the baseline, or above it with nothing to record, fails by name. A PR raises these two
-constants itself, in the PR that moves the surface; the fold assigns `ENGINE_VERSION` only.
+`schema/component-contract.json` is not a `regen.ts` artifact; `--accept` writes it. Both modes compare the
+numbers too: a constant below the baseline, or above it with nothing to record, fails by name. The fold raises
+`COMPONENT_CONTRACT_VERSION`, by the class the notes declare (#5976). A PR that changes the schema's shape
+raises `COMPONENT_SCHEMA_VERSION` itself, and `--accept` refuses until it has.
 
 **Stated limit.** Both sides of that number comparison live in the tree, so writing an old number back
 into `version.ts` **and** the baseline after an `--accept` passes `--check`. `lint-contract-version.ts`
