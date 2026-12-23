@@ -67,7 +67,7 @@ Use a Banner for an important message the user should see and may need to act on
 ## Accessibility
 
 - **Keyboard:** The action or the inline link, then the close button, are ordinary Tab stops in reading order. The banner itself takes no focus.
-- **Focus:** No focus of its own. After a dismiss, focus moves to the control that caused the banner or to the page heading, never to the page body.
+- **Focus:** No focus of its own. After a dismiss, focus moves to the control that caused the banner or to the page heading, given `tabindex="-1"` so it can take focus, never to the page body.
 - **Screen readers:** A banner present when the page loads is a region (`<section aria-labelledby>` pointing at the title) and has no live role. A banner inserted after an action is announced through the page's live region: `role="alert"` for danger, `role="status"` for the other tones.
 
   The glyph is aria-hidden. The inline link is a real link inside the body paragraph, read as part of the sentence. A banner present at load: a section with aria-labelledby pointing at the title, and no role="alert". An inserted banner: announced through a live region that already exists, role="alert" for danger and role="status" otherwise. The close button's accessible name names what it dismisses ("Dismiss error message"), and is translated.
@@ -109,6 +109,8 @@ Titles are short, specific and in sentence case, with no period. The body states
 ## Building it in code
 
 - Move focus to a sensible place after a dismiss
+- While a modal dialog is open the page behind it is inert: its live regions are silent, and neither F6 nor a press reaches anything there. Keep a live region inside the dialog, empty when it opens, and write messages into it
+- Set `overflow-wrap: anywhere` on the text, so a file name or an email address breaks instead of running out of its box or widening the page
 - Put the inline link after the last word of the body. The design file shows it on its own line under the text; code does not.
 
 ### Props

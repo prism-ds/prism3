@@ -27,6 +27,7 @@
 import { ComponentDef } from '../component-schema';
 import { motionOf } from '../motion-patterns';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { ESCAPE_ALREADY_USED } from '../shared-rules';
 
 export const popover: ComponentDef = {
   id: 'popover',
@@ -318,6 +319,8 @@ export const popover: ComponentDef = {
     implementation: [
       'Leave focus on the trigger when it only shows information',
       'Return focus to the trigger when Escape closes it',
+      'When it only shows information, write that into a polite live region (`role="status"`) as it opens; otherwise a screen reader says only "expanded"',
+      ESCAPE_ALREADY_USED,
     ],
     dont: [
       'Open a popover on hover. Use a tooltip for a hint.',

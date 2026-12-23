@@ -36,6 +36,7 @@ Place a veil between a photograph (or video) and the text set over it, so the te
 ### Do
 
 - Pick the polarity from the image — a dark wash under light text, a light wash under dark text
+- Choose the veil and the text color for each mode, and check each on the photo: the veil is the same in light and dark, but text colors flip
 - Use a directional wash from the edge the text sits on — from-bottom for a caption along the bottom
 - Verify the text's contrast against the actual photo; the intensity is a magnitude, not a guaranteed ratio
 - Size the veil to its media container and keep the text and controls as siblings on top of it

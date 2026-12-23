@@ -118,6 +118,8 @@ The label names the dimension. The value text shows the value with its unit; a r
 ## Building it in code
 
 - Bind costly work, such as a network filter, to `onChangeEnd`
+- Set `overflow-wrap: anywhere` on the text, so a file name or an email address breaks instead of running out of its box or widening the page
+- A contrast theme removes fills, and the bar with them. Under @media (forced-colors: active), draw the filled part and any thumb in CanvasText, or GrayText when disabled, and outline the track with 1px of CanvasText
 
 ### Props
 

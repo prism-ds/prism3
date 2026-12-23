@@ -100,6 +100,8 @@ Titles are short and in sentence case. Body text says what the user needs and no
 
 - Leave focus on the trigger when it only shows information
 - Return focus to the trigger when Escape closes it
+- When it only shows information, write that into a polite live region (`role="status"`) as it opens; otherwise a screen reader says only "expanded"
+- Where a script closes it on Escape, ignore a keydown whose `defaultPrevented` is true: something inside has already used that Escape
 
 ### Props
 
