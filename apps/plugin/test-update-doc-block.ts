@@ -674,6 +674,8 @@ ok(JSON.stringify(queued) === JSON.stringify(['button', 'button-destructive', 'b
     return below(pg).filter((n) => (!c.types || c.types.includes(String(n.type)))
       && (!c.sharedPluginData || c.sharedPluginData.keys.some((k) => !!(n as { getSharedPluginData?(ns: string, k: string): string }).getSharedPluginData?.(c.sharedPluginData!.namespace, k))));
   } });
+  // A page keeps shared plugin data, as Figma's does: the draw records there what blocked it (`docPanelBlockers`).
+  for (const pg of pages) { const data = new Map<string, string>(); Object.assign(pg, { getSharedPluginData: (ns: string, k: string) => data.get(`${ns}/${k}`) ?? '', setSharedPluginData: (ns: string, k: string, v: string) => { data.set(`${ns}/${k}`, v); } }); }
   const set = onPages().find((n) => n.type === 'COMPONENT_SET' && n.name === 'badge') as any;
   const mine = (): any[] => set.parent.children.filter((n: any) => { const t = readPanelTag(n as PNode); return t?.state === 'live' && t.def === 'badge'; });
   const old = mine()[0];

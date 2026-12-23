@@ -2262,6 +2262,7 @@ section('#5898 … — refused at any one write, the set keeps the panel it had,
       const said0 = r.skipped.some((l) => l.includes('The new usage panel for badge is drawn, but Figma refused the last step. Run Update file again'));
       if (said0) said++;
       if (!r.drawn || now.length !== 1 || !(await panelUnedited(w.api, now[0]))) bad(`${now.length} new panels, drawn ${r.drawn}`);
+      if (!edited && was.length === 1 && !was[0].removed) bad('the old panel is still under the new one');
       if (was.some((n) => !n.removed && tagOf(n).state === 'live') && !said0) bad('an earlier panel is still live, and the run does not say so');
       if (docPanelDue(w.api, w.set, plan) !== (said0 ? 1 : 0)) bad(`the next check reads the panel ${said0 ? 'up to date' : 'due'}`);
       // The next update, with nothing refused: one panel, each of the designer's there, and none on another.
