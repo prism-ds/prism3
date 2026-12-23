@@ -28961,6 +28961,24 @@ const s5Read = (page) => page.evaluate(() => {
     locks: body ? [...body.querySelectorAll('[data-p3="history-receipt-row"][data-tone="blocked"]')].map((r) => r.querySelectorAll('svg').length) : null,
   };
 });
+/** #5867: History's groups as drawn, against the chrome's own inks: each group's edge, side padding and fill, each receipt
+ *  divider, each tile and each group title's weight. */
+const s5Look = (page) => page.evaluate(() => {
+  const hist = document.querySelector('[data-p3="activity-drawer"]');
+  const all = (q) => [...hist.querySelectorAll(q)].filter((n) => n.checkVisibility());
+  const css = (n, p) => getComputedStyle(n).getPropertyValue(p);
+  const probe = hist.appendChild(document.createElement('i'));
+  const ink = (v) => { probe.style.color = `var(${v})`; return css(probe, 'color'); };
+  const [line2, fill1] = [ink('--p3-line-2'), ink('--p3-fill-1')];
+  probe.remove();
+  return {
+    groups: all('.p3-upd-qgroup').map((n) => [css(n, 'border-top-width'), css(n, 'padding-left'), css(n, 'padding-right'), css(n, 'background-color')].join(' ')),
+    lines: all('.p3-upd-qrow + .p3-upd-qrow').map((n) => css(n, 'border-top-color') === line2),
+    tiles: all('.p3-upd-tile').map((n) => css(n, 'background-color') === fill1),
+    titles: all('.p3-upd-subtitle').map((n) => css(n, 'font-weight')),
+    spacing: all('.p3-upd-qgroup').map((n) => `${css(n, 'row-gap')} ${css(n, 'padding-top')}`),
+  };
+});
 /** The oracle: the day label, the clock and the receipt's when, by the browser's own `Intl`, never by `run-time.ts`. */
 const s5Words = (page) => page.evaluate((at) => {
   const day = (iso) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -29021,11 +29039,21 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     // which at 380 drops "With problems" and its chevron under the name → this arm, by name.
     ok(l0.geo.length === 3 && l0.geo.every(([, name, line, wordTop, wordRight]) => name === l0.geo[0][1] && name === '14px' && line === '11px' && Math.abs(wordTop) <= 4 && wordRight <= 0),
       `${where}: #5198 s5 each run row keeps one line of columns, its verdict word level with its name, an 11px second line under a name the Queue's size (${JSON.stringify(l0.geo)})`);
+    // #5867: History keeps its look until step 4: no cards, its own dividers and tiles.
+    // MUTATION: the ".p3-upd-history .p3-upd-qgroup" rules dropped from chrome.css → this arm and the receipt's, by name.
+    const k0 = await s5Look(page);
+    const bare = '0px 0px 0px rgba(0, 0, 0, 0)';
+    ok(k0.groups.length === 3 && k0.groups.every((g) => g === bare) && k0.tiles.length === 3 && k0.tiles.every(Boolean) && k0.titles.length === 3 && k0.titles.every((x) => x === '500')
+      && JSON.stringify(k0.spacing) === '["2px 0px","2px 8px","2px 8px"]',
+      `${where}: #5867 History's day groups are no cards: no edge, side padding or fill, its tiles and titles as before (${JSON.stringify(k0)})`);
     step = 'a receipt';
     await page.locator('[data-p3="activity-op"][data-op="update"] [data-p3="op-head"]').focus();
     await page.keyboard.press('Enter');
     await settle(page);
     const r0 = await s5Read(page);
+    const k1 = await s5Look(page);
+    ok(k1.groups.length === 5 && k1.groups.every((g) => g === bare) && k1.lines.length === 1 && k1.lines.every(Boolean) && k1.tiles.length === 3 && k1.tiles.every(Boolean),
+      `${where}: #5867 the receipt's groups are no cards either, its divider and tiles as before (${JSON.stringify(k1)})`);
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `5198-S5-receipt-${theme}-${w}.png`) });
     // MUTATION: the other rows left showing beside the receipt (`el.root.hidden = …` never set) → this arm, by name.
     ok(r0.receipt?.op === 'update' && r0.receipt.others === 0 && r0.rows.length === 0 && r0.days.length === 0 && r0.receipt.title === 'Update file' && r0.receipt.back === 'Back to History' && r0.focus === 'history-back',
@@ -31902,12 +31930,14 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
 //   · Components' head given its own end padding (`.p3-upd-grouphead { padding-inline-end: 8px }`) → `… every ⋯ ends on one edge …`;
 //   · the rows' divider back on `line-2` → `… every dividing line is the light one …`;
 //   · the held rows' `opacity: 0.5` back → `… a held row's name, line and icon …`;
+//   · the blocked row's warning not drawn (`mark` dropped) → `… Can't update's warning stands …`;
+//   · the due row's `heldLine` dropped → `… a held row says why it is due …`;
 //   · the row's text given its content's width (`.p3-upd-pick > .p3-upd-qtext { flex: none }`) → `… nothing overlaps …`, at 380.
 if (runs('5867')) {
 console.log(`\n#5867 — the Updates drawer's cards: one checkbox edge, one ⋯ edge, one light line, held rows you can read\n${'='.repeat(78)}`);
 const C_DUE = { state: 'due', reason: 'definition' }, C_CUR = { state: 'current' };
 const C_FILE = { type: 'file-sets', present: ['button', 'dialog', 'select', 'tag', 'tooltip', 'icon', 'focus-ring'], setUp: true, queued: ['banner', 'badge'],
-  due: { button: { state: 'due', reason: 'engine' }, dialog: C_DUE, select: C_DUE, tag: C_DUE, tooltip: C_DUE, icon: C_CUR, 'focus-ring': C_CUR } };
+  due: { button: { state: 'due', reason: 'engine' }, dialog: C_DUE, select: { state: 'due', reason: 'engine' }, tag: C_DUE, tooltip: C_DUE, icon: C_CUR, 'focus-ring': C_CUR } };
 const cSet = (def, members, update, more = {}) => ({ def, hash: def, members, update, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false, ...more });
 const C_CHECK = { type: 'update-check', previewHash: 'H-5867', missing: [], refused: [], sets: [cSet('button', 576, 24), cSet('select', 40, 8), cSet('tag', 45, 12, { handEdited: 2 }), cSet('tooltip', 12, 12),
   cSet('dialog', 6, 0, { blocked: true, reasons: ['fonts: Inter will not load'] })] };
@@ -31942,6 +31972,7 @@ const cardsRead = (page) => page.evaluate(() => {
   return {
     boxes: all('.p3-check-box').map((n) => r1(n.getBoundingClientRect().left)), titles: all('[data-p3="update-group-title"]').map((n) => r1(text(n).left)),
     warns: all('[data-p3="update-blocked-mark"]').map((n) => r1(n.getBoundingClientRect().left)),
+    heldLines: rows.filter((r) => r.dataset.held === 'true').map((r) => r.querySelector('[data-p3="update-held-line"]')?.textContent ?? null),
     tiles: all('.p3-upd-pick > .p3-upd-tile').map((n) => r1(n.getBoundingClientRect().left)), names: rows.map((r) => r1(text(r.querySelector('.p3-upd-setname')).left)),
     mores: all('[data-p3="update-more"], .p3-upd-slidebtn').map((n) => r1(n.getBoundingClientRect().right)),
     lines, dividers: rows.filter((r) => r.previousElementSibling).length, cards: all('.p3-upd-qgroup:not(.p3-upd-qend)').length,
@@ -31964,6 +31995,8 @@ for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [380, 
     const LINE = EMITTED_AT(theme, 'border.primary').slice(1);
     const one = (xs) => xs.length > 0 && Math.max(...xs) - Math.min(...xs) <= 0.5;
     const arms = (c, at, want) => {
+      ok(c.warns.length === want.warns, `${where}: ${at}: #5867: Can't update's warning stands in each blocked row's checkbox place, ${want.warns} drawn (${c.warns.length})`);
+      ok(JSON.stringify(c.heldLines) === JSON.stringify(want.heldLines), `${where}: ${at}: #5867: a held row says why it is due, then that it is held (${JSON.stringify(c.heldLines)})`);
       ok(c.boxes.length === want.boxes && one([...c.boxes, ...c.titles, ...c.warns]) && one(c.tiles) && one(c.names),
         `${where}: ${at}: every checkbox and title starts on one edge, every tile on the next and every name on the third (${JSON.stringify([c.boxes, c.titles, c.warns, c.tiles, c.names])})`);
       ok(c.mores.length === want.mores && one(c.mores), `${where}: ${at}: every ⋯ ends on one edge (${JSON.stringify(c.mores)})`);
@@ -31974,7 +32007,7 @@ for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [380, 
       ok(c.overlaps.length === 0 && c.sideways[0] <= c.sideways[1], `${where}: ${at}: nothing overlaps in a row or leaves its card, and the list never scrolls sideways (${JSON.stringify([c.overlaps, c.sideways])})`);
     };
     // The master, Theme, Banner, Badge, Button, Select, Tag and Tooltip; Components' ⋯ and its six rows'; five lines in Components.
-    arms(await cardsRead(page), 'the Queue', { boxes: 8, mores: 7, dividers: 5, held: 1 });
+    arms(await cardsRead(page), 'the Queue', { boxes: 8, mores: 7, dividers: 5, held: 1, warns: 1, heldLines: ['Prism3 update · Held · stays for a later update'] });
     step = 'Clean up';
     await postMsg(page, C_PRUNE);
     await hooks.click(page.locator('[data-p3="update-tab-clean"]'));
@@ -31982,7 +32015,7 @@ for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [380, 
     await hooks.click(page.locator('[data-p3="clean-pick"][aria-label="size"]'));
     await settle(page);
     // The master, two styles, two collections and a label; the collections' chevrons stand where ⋯ does.
-    arms(await cardsRead(page), 'Clean up', { boxes: 6, mores: 2, dividers: 2, held: 1 });
+    arms(await cardsRead(page), 'Clean up', { boxes: 6, mores: 2, dividers: 2, held: 1, warns: 0, heldLines: ['Kept · stays for a later clean-up'] });
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);

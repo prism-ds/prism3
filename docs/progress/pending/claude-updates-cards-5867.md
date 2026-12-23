@@ -6,6 +6,8 @@
 
 **What a diff cannot show.** "Brand settings" is gone from the rows because it is the usual reason; any other reason opens the second line. A row with more under it than its line (`data-tall`: usage panels' names, the icon delete's rules) keeps its checkbox at the top, or it would sit halfway down the list. `KNOWN_FADED` in `test-chrome.mjs` is empty now, and its machinery stays for the next filed fade.
 
+**After review.** A held set keeps why it is due, ahead of the held words. History shares the Queue's classes, so it first became cards too, which took width from #5872's text column; it keeps its earlier look until step 4, by rules under `.p3-upd-history`. Both calls were answered with the review's recommendation while the owner was away (Q1 A, Q2 A).
+
 **A trap.** The drawer reads the frame's `data-w` to choose its head, and the frame sets it from a ResizeObserver, after the window's `resize` event. So the drawer watches the attribute instead of the event. Importing the threshold from `frame.ts` looks simpler, but it pulls the theme module into `agent-link-ui.ts`'s graph, which a test bundles for Node, and that test then stops on `PRISM3_HOST`.
 
 Screenshots, before and after: `docs/superpowers/notes/5867-updates-cards/`.
