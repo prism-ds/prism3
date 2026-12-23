@@ -53,6 +53,17 @@ moved onto the 44-high artboard (one uniform scale and a translation, written in
 the emitter refuses a transform), relative and shorthand path commands written as absolute curves, and the
 SDK's shapes and color keywords written as paths and hex. No step changes a color or the proportion.
 
+**The white social marks** (#6030, 2026-12-23), `social/<provider>-white`, for a dark page. Unlike the set above, each
+comes from the provider's own published brand page, and its record cites the page, the file and the rule. A provider has
+one only where its page offers a white mark, nothing has to be accepted to get it, and a link at 20 to 32px can follow
+its rules. The others were read the same day and left out:
+
+- **Behind terms to accept:** Facebook, Figma, Instagram, LinkedIn, Messenger, Snapchat, Spotify and WhatsApp.
+- **Its own rules rule it out:** TikTok (needs written permission), Tumblr (asks for the full wordmark) and YouTube
+  (100px minimum height).
+- **Publishes no white social mark:** Apple, Dribbble, Google and Reddit.
+- **Page refused an automated read:** Medium and X.
+
 ## Adding a provider
 
 Three data edits, then the steps any new member owes the versioned surface:

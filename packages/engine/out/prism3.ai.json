@@ -10203,13 +10203,13 @@
     "size.md.height": {
       "$description": "`size.md` control height — 44px (density: comfortable)",
       "meaning": "Control size step md — height",
-      "when_to_use": "The height of a medium button, tag or tab. A medium text field takes `size.md.min-height`, so it stays 44px or more at every density.",
+      "when_to_use": "The height of a medium button, text field, tag or tab. In code a medium text field keeps a tap area of `size.md.min-height`, 44px or more at every density.",
       "resolves_to": "{pds3.core.dimension.44}"
     },
     "size.md.min-height": {
       "$description": "`size.md.min-height` — interactive target-size floor (WCAG 2.2 SC 2.5.5): max(`size.md.height` 44, 44) = 44px",
       "meaning": "Control size step md — min-height",
-      "when_to_use": "The smallest height of a touch target, 44px or more at every density. A medium field, a menu item, a navigation item and a slider take it, so each keeps a full-size target. A button and a small field take the height of their own step, such as `size.sm.height`.",
+      "when_to_use": "The smallest height of a touch target, 44px or more at every density. A menu item, a navigation item and a slider take it, so each keeps a full-size target. A button and a field take the height of their own step, such as `size.md.height`, and in code a medium field keeps a tap area this tall.",
       "resolves_to": "{pds3.core.dimension.44}"
     },
     "size.lg.height": {
