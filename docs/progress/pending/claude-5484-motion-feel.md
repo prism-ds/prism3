@@ -15,9 +15,5 @@ Curves that match no set read as Custom. Picking a feel from there keeps the mix
 A role's curve can be set per mode, but `move` is brand-wide, so a feel is brand-wide: outside Light it is held, with a line
 saying why. Easing per role still edits the mode in view.
 
-**Room in the web bundle.** Feel left it 218 bytes under its ceiling, which doesn't move. So the rules in `chrome.css` whose
-classes no source draws any more went: 29 classes of the old dialog, build bar, operation history and import box. A class was
-counted dead only where its name appears nowhere in either surface's source. That is about 590 bytes gzip, and nothing visible.
-
 **For the next lane.** The lever manifest still calls the tempo "Motion tempo", so search finds it by either name. The page's
 label is Speed, in `ui/motion-words.ts` with the rest, DRAFT.
