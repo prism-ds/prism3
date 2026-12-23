@@ -20,8 +20,8 @@ Brand, Color, Type, Shape & depth, Motion, Layout. Each page puts its levers bes
 preview, which has its own mode selector. What each area holds today: **Scope**, below.
 
 Color-axis edits re-resolve the engine and repaint only the volatile region (ramps or
-preview), so knob focus is never lost; a failed combination is caught and the last-good
-render preserved.
+preview), so knob focus is never lost. An edit the engine refuses goes back to the value it had, with the reason in the
+error strip, so the edits after it are kept (#6053).
 
 ## Run
 
