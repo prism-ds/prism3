@@ -62,7 +62,7 @@ import { isLiveSpecPanel, readSpecTag } from './spec-tag';
 import { DOC_PANEL_KEY, DOC_PANEL_NS, PANEL_GAP, SPEC_GAP, SPEC_WIDTH, docPanelBlockers, docPanelDue, docPanelReaches, ownerSet, type PanelReach, isLivePanel, panelModes, planDocPanel, readPanelTag, type PanelApi, type PNode } from './doc-panel';
 import type { ChangeKinds, CheckedSet } from './messages';
 import type { ApplyProgress } from './update-apply';
-import { BASELINE_V, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, handEditCauseLine, handEditCauses, markUnproven, plainPaths, readBaseline, recordFormat, snapshotMember, upgradeRecord, writeBaseline, writeUpgrade, type Baseline, type OwnershipRead, type SnapNode } from './member-baseline';
+import { BASELINE_V, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, handEditCauseLine, handEditCauses, markUnproven, nodesByPath, plainPaths, readBaseline, readLeft, recordFormat, snapshotMember, upgradeRecord, writeBaseline, writeUpgrade, type Baseline, type OwnershipRead, type SnapNode } from './member-baseline';
 import { drawnFaults, faultLine, type DrawnFault, type DrawVar } from './drawn';
 import { REACTIONS_PATH, plannedRead, reactionMap, reactionVerdict, reactionsText, type PlannedReaction, type ReadReaction } from './reactions';
 import { pagesOutOfOrder, stripNestPrefix, type PageLike } from './file-setup';
@@ -133,6 +133,9 @@ export type HostMember = {
   name: string; id: string; stamp: string; baseline: Baseline | null; snap: SnapNode;
   /** #2265 PR 2 — set while an update is part-way through this member: the paths it kept as hand edits. */
   updating?: string[] | null;
+  /** #5891 — how that update left this member (`readLeft`). Absent when the build was part-way through it, or the mark is
+   *  from before the record. */
+  left?: Baseline;
   /** #2296 — the node's own name where it is not the coordinate: a single component's `icon/check` for `name=check`. */
   nodeName?: string;
   /** #2379 — how the member draws other than its variables and glyph frames say (`drawn.ts`), read off the live
@@ -271,6 +274,8 @@ export type SetPreview = {
    *  same members as `replacedLayers`. `ifOverwritten`: how many of those members the update skips whole, rebuilding
    *  nothing, unless their hand edits are overwritten. Absent when none, or when the set's updates are off. */
   rebuiltLayers?: { path: string; members: number; ifOverwritten?: number }[];
+  /** #5891 — the members an update that didn't finish was part-way through (`editsOn`). Absent when none. */
+  partWay?: string[];
   blockers: string[];
   /** #3421 — every blocker is a variable or a text or effect style the plans name that the file lacks: what the brand's
    *  Theme writes. Update file runs Theme first, so it checks such a set again after Theme and updates it in the same run.
@@ -659,6 +664,33 @@ export const setRefusal = (p: Pick<SetPreview, 'needsChoice' | 'unstamped' | 'mo
  * `ports` resolve the host's variable and style ids to names, from the host's own catalogues.
  */
 /**
+ * A MEMBER'S HAND EDITS (#2265, #5891): the one rule, for the check and for the status read (`handEditsOf`). `null` with no
+ * as-built record.
+ *
+ * With no update part-way through it, every difference from its record. With one, three kinds:
+ *   · the paths that update kept as hand edits, still differing from the record;
+ *   · every difference from how that update left the member (`left`), so an edit made after a stop, or after a close on a
+ *     member the build hadn't reached;
+ *   · with no `left`, the build was writing this member when it closed, and its changed layers can't be told from an edit.
+ *     A layer that neither the record nor the plan has is still nobody's but a designer's. The rest is named (`partWay`).
+ */
+const editsOn = (m: HostMember, now: Baseline, plan: AnatomyPlan | undefined, layers: ReadonlyMap<string, string>): { changed: string[]; added: string[]; removed: string[] } | null => {
+  if (!m.baseline) return null;
+  const edit = baselineDiff(m.baseline, now);
+  if (!m.updating) return edit;
+  const kept = new Set(m.updating);
+  const changed = edit.changed.filter((p) => kept.has(p));
+  if (m.left) {
+    const since = baselineDiff(m.left, now);
+    return { changed: [...new Set([...changed, ...since.changed])], added: since.added, removed: since.removed };
+  }
+  if (!plan) return { changed, added: [], removed: [] };
+  const known = new Set(nodesByPath(plan.root as unknown as SnapNode).keys());
+  for (const p of Object.keys(m.baseline.nodes)) known.add(p.split('/').map((x) => layers.get(x) ?? x).join('/'));
+  return { changed, added: edit.added.filter((p) => !known.has(p)), removed: [] };
+};
+
+/**
  * WHY A MEMBER READ AS HAND-EDITED, IN THE RUN LOG (#5266). Each time the check flags a member, one line per flagged path
  * names the fields that differ from its as-built record (`handEditCauses`), so the next false flag names its own cause.
  * Read only: it moves no state, no count and no preview hash. Each line is logged once a session, since the background
@@ -831,18 +863,15 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   const replacedLayers: { member: string; path: string; reason: string }[] = [];
   const rebuiltLayers = new Map<string, { members: number; ifOverwritten: number }>();
   const plannedRx = reactionMap(plans.map((p) => planComponentName(p)), plans[0]?.pressState);
+  const partWay: string[] = [];
   for (const l of matched) {
     const plan = planned.get(l.target)!;
     const { m } = l;
     if (!m.stamp) { states.push({ member: m.name, state: 'unstamped' }); continue; }
     const now = baselineOf(m.snap);
-    let edit = m.baseline ? baselineDiff(m.baseline, now) : null;
-    // A MEMBER AN UPDATE STOPPED PART-WAY THROUGH (#2265 PR 2) differs from its record by the update's own writes.
-    // Only the paths that update kept as hand edits are still hand edits; the rest it will finish on the next run.
-    if (edit && m.updating) {
-      const kept = new Set(m.updating);
-      edit = { changed: edit.changed.filter((p) => kept.has(p)), added: [], removed: [] };
-    }
+    let edit = editsOn(m, now, plan, layerMap);
+    // One with a layer added by hand is left as it is, so nothing on it is redrawn.
+    if (edit && m.updating && !m.left && !edit.added.length) partWay.push(m.name);
     // A DAMAGED MEMBER IS "TO UPDATE" FIRST (#2379 review): it draws other than its variables and frames say, which no
     // record, matching or not, makes right. Its damaged parts are never kept as hand edits, so the update overwrites
     // them; a hand edit anywhere else on it is still kept and reported.
@@ -1155,6 +1184,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     ...(acted.length ? { replacedLayers: acted } : {}),
     // Updates off, the apply writes nothing to the set (#2956), so nothing on it is rebuilt.
     ...(rebuiltLayers.size && !read.updatesOff ? { rebuiltLayers: [...rebuiltLayers].map(([path, r]) => ({ path, members: r.members, ...(r.ifOverwritten ? { ifOverwritten: r.ifOverwritten } : {}) })) } : {}),
+    ...(partWay.length ? { partWay } : {}),
     needsChoice,
     ...(adoptClears.length ? { adoptClears } : {}),
     ...(Object.keys(truncated).length ? { truncated } : {}),
@@ -1205,12 +1235,13 @@ const readMember = async (raw: unknown, name: string, nodeName?: string, drawVar
     const marker = c.getSharedPluginData?.(NS, UPDATING_KEY) ?? '';
     if (marker) updating = (JSON.parse(plainPaths(marker)) as unknown[]).map(String);
   } catch { updating = []; }
+  const left = updating ? readLeft(c) : null;
   const stored = readBaseline(c);
   const fmt = stored ? null : recordFormat(c);
   const snap = await snapshotMember(c);
   // #5389: an earlier record is read upgraded where it is proven as recorded. In memory only: the check writes nothing.
   const up = stored ? upgradeRecord(stored, snap) : null;
-  return { name, id: String(c.id ?? ''), stamp, baseline: up?.record ?? null, snap, updating, ...(nodeName ? { nodeName } : {}),
+  return { name, id: String(c.id ?? ''), stamp, baseline: up?.record ?? null, snap, updating, ...(left ? { left } : {}), ...(nodeName ? { nodeName } : {}),
     ...(drawVars ? { drawn: drawnFaults(c, drawVars) } : {}), ...(fmt !== null && fmt !== BASELINE_V ? { earlierRecord: true } : {}),
     ...(up?.upgraded.length ? { upgraded: up.upgraded } : {}),
     ...(c.parent?.type === 'COMPONENT_SET' && (ownDescription(String(c.description ?? '')).trim() || c.documentationLinks?.length) ? { theirs: true } : {}),
@@ -1621,11 +1652,12 @@ export const handEditsOf = async (host: UpdateHost, t: UpdateTarget, breathe?: (
   // #3313: the read handed on, so the Update check can lay its plans against it instead of reading the set again.
   onView?.(v.view);
   let edited = 0;
+  const layers = partRenames(t.def);
+  const planOf = new Map(t.plans.map((p) => { const name = planComponentName(p); return [coordKey(name) ?? name, p] as const; }));
   for (const m of v.view.members) {
     if (!m.stamp || !m.baseline) continue;
     const now = baselineOf(m.snap);
-    let d = baselineDiff(m.baseline, now);
-    if (m.updating) { const kept = new Set(m.updating); d = { changed: d.changed.filter((p) => kept.has(p)), added: [], removed: [] }; }
+    const d = editsOn(m, now, planOf.get(coordKey(m.name) ?? m.name), layers)!;
     if (d.changed.length + d.added.length + d.removed.length > 0) { edited++; logCauses(t.def, m.name, m.baseline, now, new Set([...d.changed, ...d.added, ...d.removed])); }
   }
   return { members: v.view.members.length, edited };
@@ -2306,7 +2338,7 @@ export const checkedSetOf = (p: SetPreview, def: string): CheckedSet => ({
   // #3713: the reasons themselves, so the dialog names them rather than pointing elsewhere.
   ...(p.blockers.length ? { reasons: [...p.blockers] } : {}),
   ...(p.breaking?.length ? { breaks: breakingSummary(p.breaking, p.set) } : {}),
-  ...(rebuiltLine(p) ? { rebuilds: rebuiltLine(p) } : {}),
+  ...(rebuiltLine(p) || partWayLine(p) ? { rebuilds: [rebuiltLine(p), partWayLine(p)].filter(Boolean).join(' ') } : {}),
   // #3711 (Q-UF2 A): each of those changes named, for the callout above Update file's button, and how many in all.
   ...(p.breaking?.length ? { changes: { count: p.breaking.length, lines: consumerLines(p.set, p.breaking), kinds: changeKinds(p.breaking) } } : {}),
 });
@@ -2344,6 +2376,14 @@ export const rebuiltLine = (p: Pick<SetPreview, 'rebuiltLayers' | 'blockers'>): 
   if (!l || p.blockers.length) return '';
   const more = l.length - DIFFERENCE_LINES;
   return `${l.slice(0, DIFFERENCE_LINES).map((x) => `${x.path} (${n(x.members, 'variant')}${!x.ifOverwritten ? '' : x.ifOverwritten === x.members ? ', if overwritten' : `, ${x.ifOverwritten} if overwritten`})`).join(', ')}${more > 0 ? ` and ${n(more, 'more layer')}` : ''} · Rebuilt with a new id: overrides on placed instances may reset.`;
+};
+
+/** #5891, DRAFT: the members whose later edits can't be told from an unfinished update's own writes, named. */
+export const partWayLine = (p: Pick<SetPreview, 'partWay' | 'blockers' | 'updatesOff'>): string => {
+  const l = p.partWay;
+  if (!l || p.blockers.length || p.updatesOff) return '';
+  const more = l.length - DIFFERENCE_LINES;
+  return `An update that didn't finish was part-way through ${n(l.length, 'variant')}, so a change made to ${l.length === 1 ? 'it' : 'them'} since can't be told from the update's own, and this update redraws ${l.length === 1 ? 'it' : 'them'}: ${l.slice(0, DIFFERENCE_LINES).join('; ')}${more > 0 ? ` and ${n(more, 'more variant')}` : ''}.`;
 };
 
 /** DRAFT wording for the owner (#2803, Q379 A): the furniture an update draws, in the line's "N to …" form, and as done.
@@ -2571,6 +2611,8 @@ export const previewVerdict = (r: UpdatePreview, whatChanged: (sets: string[]) =
     ...r.sets.flatMap((p) => [previewLine(p), ...namedLines(p.set, p.changes.filter((c) => c.field !== 'stamp').map((c) => ({ part: c.part, field: c.field, plan: c.to, file: c.from, members: c.members }))),
       // #5466: the layers rebuilt with a new id, named.
       ...(rebuiltLine(p) ? [`${p.set} · ${rebuiltLine(p)}`] : []),
+      // #5891: the members an unfinished update was part-way through.
+      ...(partWayLine(p) ? [`${p.set} · ${partWayLine(p)}`] : []),
       // #2649: the rows moving into the slot, every placed instance named with what moves and what can't carry over.
       ...(p.slotMigration && !p.blockers.length ? migrationLines(p.set, p.slotMigration) : []),
       // #3225: the slot text moving into its property, every carried instance named.

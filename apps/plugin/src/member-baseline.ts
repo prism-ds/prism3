@@ -128,6 +128,17 @@ export const BASELINE_KEY = 'memberAsBuilt';
  *  member's other differences from its record as the update's own writes, not as hand edits, so a run that
  *  stopped part-way finishes when it is run again instead of keeping its own changes. */
 export const UPDATING_KEY = 'memberUpdating';
+/**
+ * HOW AN UPDATE LEFT A MEMBER IT HASN'T FINISHED (#5891), in the as-built record's own form. The mark above says an update
+ * is part-way through, so every difference from the as-built record read as the update's own, a designer's later edit
+ * included, and the next run overwrote it. A later difference from THIS record is somebody's edit.
+ *
+ * It is written twice: before the build's pass, once the set's own writes are in, for a close; and after a run that ends
+ * with members unfinished, for a stop. In between, the build writes to a member and the record no longer describes it. The
+ * build puts its own mark on each member before its first write there, so the two are told apart by the mark: this one's
+ * JSON starts with a space, which every reader's parse ignores, and the build's doesn't. No space, no trust in the record.
+ */
+export const LEFT_KEY = 'memberLeftAt';
 /** A MEMBER WHOSE RECORD PROVES NOTHING (#4100): Prism3 recorded it as it stood, so the record can hold a person's edit as
  *  built. Written before that record is: by `capture-baseline`, by an update of the icons (`holdUnproven`), and, for the
  *  sizes a brand turns off (#5556), by an update that accepts a hand edit as baseline or writes a member with no record, and by Adopt. A key of its own, never
@@ -773,6 +784,58 @@ export const baselineDiff = (stored: Baseline, now: Baseline): { changed: string
 /** A path recorded in the current format (#5389): it holds a field digest under this `FIELDS_V`, which only a record
  *  written since #5266 holds, beside every hash older than it. */
 const currentAt = (b: Baseline, p: string): boolean => b.fv === FIELDS_V && b.fields?.[p] !== undefined;
+
+/** Record how a marked member stands now (`LEFT_KEY`), or clear the record of one no longer marked. NEVER THROWS: with no
+ *  record, the member reads as one the build was part-way through, as it did before #5891. */
+export const leaveMember = async (node: unknown): Promise<void> => {
+  const n = node as DataNode;
+  try {
+    // The build never reached it, so the record from before its pass still stands. Taken again, it would hold an edit made
+    // while the run went on as the update's own.
+    if (readLeft(node)) return;
+    const marked = (): string => n.getSharedPluginData?.(NS, UPDATING_KEY) ?? '';
+    if (marked()) {
+      const record = JSON.stringify(baselineOf(await snapshotMember(node)));
+      n.setSharedPluginData?.(NS, LEFT_KEY, record);
+      n.setSharedPluginData?.(NS, UPDATING_KEY, ` ${marked().trim()}`);
+    } else if (n.getSharedPluginData?.(NS, LEFT_KEY)) n.setSharedPluginData?.(NS, LEFT_KEY, '');
+  } catch { /* read as part-way through */ }
+};
+/** The record of how an update left this member, while it still describes it. */
+export const readLeft = (node: unknown): Baseline | null => {
+  try {
+    const n = node as DataNode;
+    if (!n.getSharedPluginData?.(NS, UPDATING_KEY)?.startsWith(' ')) return null;
+    const b = JSON.parse(plainPaths(n.getSharedPluginData(NS, LEFT_KEY) || 'null')) as Baseline | null;
+    return b && b.v === BASELINE_V && !!b.nodes && typeof b.nodes === 'object' ? b : null;
+  } catch { return null; }
+};
+
+/** Before a member an earlier run left is marked again (#5891): each path this run newly keeps takes its as-built hashes
+ *  from how that run left it, which is what the edit was made over. So a layer that run added has a record to differ from,
+ *  a second stop still reads the edit, and undoing the edit reads as unedited. A path the earlier mark kept already has
+ *  its own. NEVER THROWS: a path without this reads as it did. */
+export const keepOverLeft = (node: unknown, keep: Iterable<string>): void => {
+  const n = node as DataNode, left = readLeft(node), was = left && readBaseline(node);
+  if (!left || !was) return;
+  try {
+    const before = new Set((JSON.parse(plainPaths(n.getSharedPluginData!(NS, UPDATING_KEY))) as unknown[]).map(String));
+    const now = { ...was } as Record<string, unknown>;
+    const maps = ['nodes', 'art', 'own', 'tint', 'inst', ...(was.fv === left.fv ? ['fields' as const] : [])] as const;
+    let took = false;
+    for (const p of keep) {
+      if (before.has(p)) continue;
+      took = true;
+      if (p === REACTIONS_PATH) { now.reactions = left.reactions; continue; }
+      for (const k of maps) {
+        const to = { ...(now[k] as Record<string, string> | undefined) }, hash = left[k]?.[p];
+        if (hash === undefined) delete to[p]; else to[p] = hash;
+        now[k] = to;
+      }
+    }
+    if (took) n.setSharedPluginData?.(NS, BASELINE_KEY, JSON.stringify(now));
+  } catch { /* read as before */ }
+};
 
 /** Does a record hold any path in an earlier format (#5389)? Cheap: reads the record only, never the node. */
 export const needsUpgrade = (b: Baseline): boolean => Object.keys(b.nodes).some((p) => !currentAt(b, p));
