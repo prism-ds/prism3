@@ -8,4 +8,4 @@
 
 **The host recounts mid-run.** It answers after each step's result, so the count fell as a person's run went. The button now keeps what it drew when the run began, and takes the new count or result once nothing runs.
 
-**What a diff cannot show.** At 380 px the bar still wraps to two rows during an agent's run, as it did before. That goes when the Agent switch leaves the bar (PR 2).
+**What a diff cannot show.** At 380 px the bar still wraps to two rows during an agent's run, as it did before, and now also while the button says "Failed"; "Done" fits, but leaves no room for the brand name. Both go when the Agent switch leaves the bar (PR 2).
