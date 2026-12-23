@@ -232,7 +232,7 @@
         "do": [
           "Leave label empty when the icon sits beside its own text — decorative is the default and usually the correct answer",
           "Give a meaningful standalone icon a label, which supplies both role=\"img\" and the name",
-          "Pick one of the four sizes, so the glyph lands on the pixel grid",
+          "Pick one of the five sizes, so the glyph lands on the pixel grid",
           "Let tone inherit unless an inherited color would make the glyph illegible"
         ],
         "dont": [
@@ -242,7 +242,9 @@
           "Pass a raw hex color — that moves contrast enforcement out to the call site",
           "Draw a one-off glyph outside the set; it misses the set's grid, sizes and names"
         ],
-        "implementation": [],
+        "implementation": [
+          "Set `forced-color-adjust: auto` on the `<svg>`, so a glyph with its own tone takes the reader's text color in a contrast theme instead of disappearing into the page"
+        ],
         "contentGuidelines": "Name a meaningful icon for the concept or the action it fires, in a word or two, matching what the glyph shows (\"Search\", \"Delete\") rather than the asset's file name. A decorative icon takes no name. Choose a glyph whose metaphor is widely understood, and keep a visible label beside one your users may not know."
       },
       "ai": {
@@ -734,7 +736,7 @@
         "implementation": [
           "Nest the shared ring rather than re-authoring a focus treatment per component",
           "Pick the field offset for a host whose edge other content would clip a ring outside, such as an accordion header or a navigation item",
-          "Keep the ring outside the host's bounds and the host un-clipped, so the ring is never cut off (2.4.7)"
+          "Keep the ring outside the host's bounds and the host un-clipped, or draw it inside the edge where rows touch or clip, so the ring is never cut off (2.4.7)"
         ],
         "contentGuidelines": "The ring carries no text of its own. The accessible name and any message shown on focus belong to the control it surrounds."
       },
@@ -8121,7 +8123,7 @@
           "1.4.11 Non-text Contrast (only where the frame edge is a meaningful boundary)"
         ],
         "focus": "None of its own. An image that is a link takes the link's focus.",
-        "aria": "Informative: an `<img>` whose alt describes the function, not the picture; inside a link, the alt names the destination. Never start it with \"image of\". Decorative: `alt=\"\"`, which also hides the broken-image icon if it fails. On error, an informative image keeps its name on the fallback (`role=\"img\"` with `aria-label` set to the alt); a decorative one stays hidden. Set `aria-hidden=\"true\"` on both markers and on the loading skeleton. One image loading announces nothing; a region of many images loading carries its own status message. A chart or a diagram needs a long description beside it, not a longer alt. The alt is translatable text."
+        "aria": "Informative: an `<img>` whose alt describes the function, not the picture; inside a link, the alt names the destination. Never start it with \"image of\". Decorative: `alt=\"\"`, which also hides the broken-image icon if it fails. With no source, or on error, an informative image keeps its name on the frame (`role=\"img\"` with `aria-label` set to the alt), so a link around it keeps its name too; a decorative one stays hidden. Set `aria-hidden=\"true\"` on both markers and on the loading skeleton. One image loading announces nothing; a region of many images loading carries its own status message. A chart or a diagram needs a long description beside it, not a longer alt. The alt is translatable text."
       },
       "content": {
         "labelPattern": "Image carries no visible text. Its alt text describes what the image does in context, in a short phrase: \"Red running shoe, side view\" for a product, the destination for a link. Leave out \"image of\" and \"photo of\".",
@@ -8148,7 +8150,7 @@
           "Render an `<img>` inside a frame that sets `aspect-ratio` to the ratio and clips what overflows it, and set `object-fit` from the fit prop; pass the intrinsic width and height through when they are known",
           "Make `alt` a required string prop that may be empty; never fall back to the file name",
           "Derive the status from the source and the load and error events; it is not a prop",
-          "On error, keep an informative image's name with `role=\"img\"` and `aria-label` on the fallback, and keep a decorative one hidden",
+          "With no source, or on error, keep an informative image's name with `role=\"img\"` and `aria-label` on the frame, and keep a decorative one hidden",
           "Set `aria-hidden=\"true\"` on both markers and on the loading skeleton",
           "Fade the image in over the skeleton on `motion.duration.fast`, with opacity only",
           "Leave delivery (candidate files, sizes, `<picture>`, formats) to the framework's image component, which Image wraps"
@@ -8785,7 +8787,7 @@
             "busy",
             "offline"
           ],
-          "description": "Shows a status dot on the bottom corner, in the badge tone for the status: online = success, away = warning, busy = danger, offline = neutral. Absent, there is no dot. The status is also added to the accessible name, so color is never the only signal."
+          "description": "Shows a status dot on the bottom corner, in the badge tone for the status: online = success, away = warning, busy = danger, offline = neutral. Absent, there is no dot. The accessible name carries the status for screen readers only, so show the word nearby for everyone else."
         },
         {
           "name": "getInitials",
@@ -8832,14 +8834,14 @@
         "role": "img, with the name as its accessible name, when the avatar is the only sign of who it is. None, hidden from assistive technology, when the name is visible beside it.",
         "wcag": [
           "1.1.1 Non-text Content (the name is the text alternative, and an empty alternative when the avatar is decorative)",
-          "1.4.1 Use of Color, as intent (presence is in the accessible name as a word, so the dot color is never the only signal)",
+          "1.4.1 Use of Color, as intent (presence is a word in the accessible name for screen readers, and a word shown nearby for everyone else, because the dots differ by color alone)",
           "1.4.3 Contrast (the initials, `color.text.primary` on `color.foreground.tertiary`, clear 4.5:1 in every mode of the example brands, as measured)",
           "1.4.11 Non-text Contrast, as intent (the presence dot is Badge's, separated from the picture by a ring in the page color)",
           "4.1.2 Name, Role, Value (an informative avatar exposes the name; a decorative one exposes nothing)"
         ],
         "keyboard": "None. An avatar takes no focus and has no action. An avatar that opens a menu is inside a button, which carries the keyboard behavior.",
         "focus": "Never focusable. A button holding an avatar carries the focus ring.",
-        "aria": "Informative, when the avatar is the only sign of who it is: give the photo an alt, or the container an aria-label for the initials and the glyph, that is the name, \"Jane Doe\", never \"Avatar of Jane Doe\" and never the initials. Decorative, when the name is visible beside it: alt=\"\" and aria-hidden=\"true\", so the name is read once. The name stays the same when the photo fails to load. With presence, the status joins the name, \"Jane Doe, online\", and the dot is aria-hidden. Use the name as the interface shows it: when the screen shows \"Jane D.\", the name is \"Jane D.\", never more of the record. The name is translatable; nothing in the avatar mirrors except the dot's corner."
+        "aria": "Informative, when the avatar is the only sign of who it is: put `role=\"img\"` and an `aria-label` on the container, and `aria-hidden=\"true\"` on the photo, the initials and the glyph inside it. The label is the name, \"Jane Doe\", never \"Avatar of Jane Doe\" and never the initials. Decorative, when the name is visible beside it: alt=\"\" and aria-hidden=\"true\", so the name is read once. The name stays the same when the photo fails to load. With presence, the status joins the name, \"Jane Doe, online\", and the dot is aria-hidden. Use the name as the interface shows it: when the screen shows \"Jane D.\", the name is \"Jane D.\", never more of the record. The name is translatable; nothing in the avatar mirrors except the dot's corner."
       },
       "content": {
         "labelPattern": "The name as the interface shows it: \"Jane Doe\", \"Design team\". The initials come from it: J and D, or J alone below medium. For presence, a word after a comma in the name: \"Jane Doe, online\"."
@@ -9538,7 +9540,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Dims the tab and skips it during arrow-key movement."
+          "description": "Dims the tab and skips it during arrow-key movement. A click on it selects nothing, with aria-disabled too, which blocks nothing by itself."
         }
       ],
       "states": [
@@ -9577,7 +9579,7 @@
         ],
         "keyboard": "Owned by the tab list: arrow keys move between tabs, Home and End go to the first and last, and Tab moves on into the panel.",
         "focus": "The focus ring marks the focused tab, which can differ from the selected tab when activation is manual.",
-        "aria": "aria-selected=\"true\" or \"false\" on every tab, and aria-controls pointing at its panel. An icon-only tab needs an aria-label and a tooltip. A count is part of the accessible name."
+        "aria": "aria-selected=\"true\" or \"false\" on every tab, and aria-controls pointing at its panel. An icon-only tab needs a Tooltip in label mode, which names it. A count is part of the accessible name."
       },
       "content": {
         "labelPattern": "A short noun, one or two words, parallel with the other tabs (\"Overview\", \"Reviews\", \"Shipping\"). Not a verb phrase."
@@ -9610,7 +9612,8 @@
           "Wrap a label onto a second line to make room; shorten it, or reconsider how many tabs the list needs"
         ],
         "implementation": [
-          "Let the tab list set selected from its value"
+          "Let the tab list set selected from its value",
+          "Set the height as a minimum, so a label that wraps is not cut off"
         ],
         "contentGuidelines": "One or two words, a noun, sentence case."
       },
@@ -9772,7 +9775,7 @@
             "start",
             "center"
           ],
-          "description": "start: the tabs sit at the start of the bar. center: the tabs sit centered in the bar, which spans its container; the baseline spans the full width either way."
+          "description": "start: the tabs sit at the start of the bar. center: the tabs sit centered in the bar, which spans its container; the baseline spans the full width either way. Tabs that don't fit start at the inline start and scroll."
         }
       ],
       "states": [],
@@ -9836,7 +9839,15 @@
           "Nest tabs more than two levels deep",
           "Wrap tabs onto a second line; let the list scroll"
         ],
-        "implementation": [],
+        "implementation": [
+          "Center with justify-content: safe center. With plain center, tabs that overflow at the start can never be scrolled to",
+          "On load, selection and focus, scroll the list until the whole tab shows. Set the list's own `scrollLeft`, because `scrollIntoView` can move the page too, and call `preventDefault()` on the arrow keys that move focus, and on Home and End, which otherwise scroll the list or the page away from the tab",
+          "Keep the whole focus ring visible: a list that scrolls hides anything drawn outside it",
+          "Where one underline moves between tabs, place it again, with no motion, whenever the list or a tab changes size",
+          "Pass the list's Tab stop to the next tab that works when the selected one is disabled, or the keyboard can't reach the list",
+          "Keep a panel that holds a form in the page while it is hidden, so what a person typed is still there when they come back",
+          "Set inert on the outgoing panel as soon as it starts to fade, so Tab never lands in it"
+        ],
         "contentGuidelines": "One or two words per tab, nouns, sentence case."
       },
       "ai": {
@@ -10684,7 +10695,10 @@
           "Put the meaning of an item in its icon alone",
           "Make an item a link or a button; a list of links is a navigation, and a list of commands is a menu"
         ],
-        "implementation": [],
+        "implementation": [
+          "Size the marker column in rem, wide enough for the list's longest number, so \"10.\" never runs into the text when text is at 200%",
+          "Draw the bullet with a border, not a background, which a contrast theme removes"
+        ],
         "contentGuidelines": "One phrase or sentence per item, sentence case, parallel with the items around it."
       },
       "ai": {
@@ -10868,7 +10882,9 @@
           "Use a List for commands or navigation links",
           "Use a List for values compared across columns; that is a table, not built yet"
         ],
-        "implementation": [],
+        "implementation": [
+          "Set each item's number in code. A grid or flex `<li>` has no marker, so nothing shows start, reversed or an item's value for you"
+        ],
         "contentGuidelines": "One phrase or sentence per item, sentence case, every item the same grammatical shape."
       },
       "ai": {
@@ -12854,7 +12870,7 @@
           "1.3.1 Info and Relationships (the trail's order is the list's, not the separator's)"
         ],
         "focus": "None. The mark takes no focus.",
-        "aria": "None. The mark is CSS generated content, never announced."
+        "aria": "None. The mark is CSS generated content with empty alternative text (content: \"/\" / \"\"), so it is never announced."
       },
       "content": {
         "labelPattern": "The mark carries no text."
@@ -13846,7 +13862,7 @@
         ],
         "keyboard": "Each page, previous and next is its own Tab stop; Enter opens it, and Space also does when it is a button. An inactive previous or next keeps its Tab stop and does nothing. Arrow keys do not move between pages. The ellipsis is skipped.",
         "focus": "A focus ring around the cell on :focus-visible, the current page included.",
-        "aria": "aria-current=\"page\" on the current page. A visually hidden \"Page \" before each number, so it reads \"Page 4\". aria-hidden=\"true\" on the ellipsis icon and on the chevrons. Previous and next named \"Previous page\" and \"Next page\", and aria-disabled=\"true\" at an end."
+        "aria": "aria-current=\"page\" on the current page. A visually hidden \"Page \" before each number, so it reads \"Page 4\". aria-hidden=\"true\" on the ellipsis icon and on the chevrons. Previous and next named \"Previous page\" and \"Next page\", and aria-disabled=\"true\" at an end. A link there has no href (`<a role=\"link\" aria-disabled=\"true\" tabindex=\"0\">`): with one, Enter or a middle-click still opens it. A button there keeps its focus and never calls onPageChange: aria-disabled blocks nothing by itself, so return before the call."
       },
       "content": {
         "labelPattern": "The page number, in the locale's numerals. Nothing else is shown in a page cell; the ellipsis shows the three-dot icon and no text. A labeled previous or next shows \"Previous\" or \"Next\", never \"Prev\", \"Back\" or \"Forward\"."
@@ -16756,7 +16772,7 @@
           "2.5.8 Target Size (Minimum) (the whole item is the target, at least 44px tall on comfortable and spacious density; a separate arrow button is about 40px wide, 34px on compact)",
           "4.1.2 Name, Role, Value (the link role, and the expanded state of a second level or a menu)"
         ],
-        "keyboard": "Tab moves through the items in order; Enter follows a link. Space or Enter opens or closes a second level or a menu, and Escape closes an open menu and returns focus to its button. An item that is both a page and a menu has two Tab stops, the link and then the arrow button. No arrow keys.",
+        "keyboard": "Tab moves through the items in order; Enter follows a link. Space or Enter opens or closes a second level or a menu, and Escape closes an open menu and returns focus to its button. Tabbing out of the menu, or a press outside it, closes it too, and focus stays where it went. An item that is both a page and a menu has two Tab stops, the link and then the arrow button. No arrow keys.",
         "focus": "The shared focus ring, drawn inside the item's edge at `:focus-visible`. It is a ring, not a bar, so it never reads as the current page.",
         "aria": "aria-current=\"page\" on the current page's link, never on the list item; aria-current=\"true\" for the section the current page sits inside. A second level is a button with aria-expanded and aria-controls naming the nested list, never role=menu. A horizontal item that only opens a menu is one button with aria-expanded and aria-controls; one that is also a page is a link plus a separate arrow button named for the section, such as \"Products menu\". Neither takes aria-haspopup: the menu is a list of links. When the current page is inside that menu, the item carries aria-current=\"true\", open or closed, and the page's own link inside keeps aria-current=\"page\". A count is part of the item's name. The chevron and icons are aria-hidden. The label and the arrow button's name are translated; in right-to-left text the vertical edge moves to the right and the chevron and icon swap sides."
       },
@@ -17658,7 +17674,7 @@
       "docs": {
         "usage": "Steps make up a Steps indicator and are set inside it: complete steps first, then the current step, then the steps not started yet. Change a step's status in the indicator; never place a step on its own. Turn the line off on the last step.",
         "do": [
-          "Mark exactly one step as current",
+          "Mark exactly one step as current, and leave it current when it has an error; show that error on the page",
           "Link a complete step only when going back to it keeps the person's work",
           "Keep the name visible on a step with an error"
         ],
@@ -17667,7 +17683,9 @@
           "Link a current step or a step not started yet",
           "Show status with color alone"
         ],
-        "implementation": [],
+        "implementation": [
+          "Under @media (forced-colors: active), give a filled disc background: CanvasText, color: Canvas, border-color: CanvasText and `forced-color-adjust: none`, and give its number and check color: Canvas and `forced-color-adjust: none` too, or their own color hides them. A contrast theme removes the fill, so the current step looks like one not started"
+        ],
         "contentGuidelines": "Short noun phrases, sentence case, the same words the step's page heading uses."
       },
       "ai": {
@@ -17838,14 +17856,17 @@
           "Mark exactly one step as current",
           "Keep step names short, so the row fits",
           "Link complete steps only when going back keeps the person's work",
-          "Turn the line off on the last step"
+          "Turn the line off on the last step",
+          "Leave the step a person is on as current even when it has an error, and show the error on the page"
         ],
         "dont": [
           "Link steps the person has not reached",
           "Use Steps for steps a person can take in any order",
           "Show status with color alone"
         ],
-        "implementation": [],
+        "implementation": [
+          "Where one line replaces the row, keep a way back to the earlier steps, and name any step with an error. Otherwise both are lost on a small screen and at 400% zoom"
+        ],
         "contentGuidelines": "Step names are short noun phrases in sentence case, matching each step's page heading."
       },
       "ai": {

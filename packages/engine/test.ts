@@ -43285,6 +43285,8 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
     'search-field', 'segmented-control', 'select', 'slider', 'spinner', 'switch-control', 'switch-row', 'tab-item', 'tag', 'text-field', 'textarea', 'veil',
     // #4113: Image's build rules (the alt contract, the derived status, the reveal) ship as implementation from the start.
     'image',
+    // #6036, #6037: these pages gain their first build rules.
+    'icon', 'list', 'list-item', 'step-item', 'steps', 'tabs',
     // #5436: Scrim's build rules (fill the screen, dismiss on click) ship as implementation from the start, as Veil's do.
     'scrim',
     // #4420: Popover arrived after the move with its two focus rules in docs.do; they ship as implementation now.
@@ -43374,6 +43376,63 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
     `#2814 code-input-cell: one codeOnly entry sets font-variant-numeric to tabular and lining figures together, and says Figma can't carry it (got ${JSON.stringify(decl)})`);
   const note = cell?.anatomy?.parts?.digit?.note ?? '';
   ok(/lining/.test(note), `#2814 code-input-cell: the digit's caption names lining figures (${note})`);
+}
+
+// ---- #6036, #6037, #6038: NAVIGATION AND CONTENT NOTES THAT LED A DEVELOPER TO SHUT PEOPLE OUT -----------------------------
+// Each row is a rule a reader has to find on a component's page and in `components.ai.json`, typed here as literals and
+// never read from a def. `GONE_NAV` holds the sentences whose plain reading built the fault.
+// Mutation: put Avatar's "so color is never the only signal" back → `#6036 #6037 no page brings back …` fails by name.
+{
+  const RULES_NAV: [rule: string, ids: string[], phrase: string][] = [
+    ['#6036 menu-closes-on-tab', ['nav-item'], 'Tabbing out of the menu, or a press outside it, closes it too, and focus stays where it went'],
+    ['#6036 narrow-steps', ['steps'], 'keep a way back to the earlier steps, and name any step with an error'],
+    ['#6036 current-with-error', ['steps'], 'Leave the step a person is on as current even when it has an error'],
+    ['#6036 current-with-error', ['step-item'], 'leave it current when it has an error'],
+    ['#6036 safe-center', ['tabs'], 'Center with justify-content: safe center'],
+    ['#6036 whole-tab-shows', ['tabs'], 'scroll the list until the whole tab shows'],
+    ['#6036 arrow-keys-scroll', ['tabs'], 'call preventDefault() on the arrow keys that move focus'],
+    ['#6036 home-end-scroll', ['tabs'], 'and on Home and End, which otherwise scroll the list or the page away from the tab'],
+    ['#6036 disabled-tab-click', ['tab-item'], 'A click on it selects nothing, with aria-disabled too, which blocks nothing by itself'],
+    ['#6036 ring-not-cut', ['tabs'], 'a list that scrolls hides anything drawn outside it'],
+    ['#6036 underline-follows', ['tabs'], 'place it again, with no motion, whenever the list or a tab changes size'],
+    ['#6036 outgoing-panel', ['tabs'], 'Set inert on the outgoing panel as soon as it starts to fade'],
+    ['#6036 tab-grows', ['tab-item'], 'Set the height as a minimum, so a label that wraps is not cut off'],
+    ['#6036 inactive-link', ['pagination-item'], 'A link there has no href (<a role="link" aria-disabled="true" tabindex="0">)'],
+    ['#6036 inactive-button', ['pagination-item'], 'A button there keeps its focus and never calls onPageChange: aria-disabled blocks nothing by itself, so return before the call'],
+    ['#6036 parent-title', ['breadcrumbs'], "In code it reads the parent page's own title"],
+    ['#6036 separator-silent', ['_breadcrumb-separator'], 'CSS generated content with empty alternative text (content: "/" / "")'],
+    ['#6037 presence-word', ['avatar'], 'The accessible name carries the status for screen readers only, so show the word nearby for everyone else'],
+    ['#6037 avatar-one-name', ['avatar'], 'put role="img" and an aria-label on the container'],
+    ['#6037 item-number', ['list'], "Set each item's number in code"],
+    ['#6037 marker-column', ['list-item'], "Size the marker column in rem, wide enough for the list's longest number"],
+    ['#6037 image-name', ['image'], "With no source, or on error, keep an informative image's name"],
+    ['#6037 icon-only-name', ['tab-item'], 'needs a Tooltip in label mode, which names it'],
+    ['#6037 ring-inside', ['focus-ring'], 'or draw it inside the edge where rows touch or clip'],
+    ['#6037 icon-sizes', ['icon'], 'Pick one of the five sizes'],
+    ['#6038 filled-disc', ['step-item'], 'give a filled disc background: CanvasText, color: Canvas'],
+    ['#6038 filled-disc-ink', ['step-item'], 'give its number and check color: Canvas and forced-color-adjust: none too'],
+    ['#6038 disabled-selected-tab', ['tabs'], "Pass the list's Tab stop to the next tab that works when the selected one is disabled"],
+    ['#6038 form-in-a-panel', ['tabs'], 'Keep a panel that holds a form in the page while it is hidden'],
+    ['#6038 bullet', ['list-item'], 'Draw the bullet with a border, not a background'],
+    ['#6038 pinned-glyph', ['icon'], 'Set forced-color-adjust: auto on the <svg>'],
+  ];
+  const GONE_NAV: [id: string, phrase: string][] = [
+    ['avatar', 'so color is never the only signal'], ['avatar', 'the dot color is never the only signal'], ['icon', 'one of the four sizes'],
+    ['tab-item', 'needs an aria-label and a tooltip'],
+  ];
+  const plain = (t: string) => t.replace(/\\?`/g, '').replace(/\\"/g, '"');
+  const ai = JSON.parse(readFileSync(resolve(HERE, './out/components/components.ai.json'), 'utf8')) as { components: Record<string, { id: string }> | { id: string }[] };
+  const entries = Object.values(ai.components);
+  // Anatomy captions (Breadcrumbs' parent link) are on the page alone: the `.ai.json` carries no part notes.
+  const PAGE_ONLY = new Set(['#6036 parent-title']);
+  const inAi = (id: string) => plain(JSON.stringify(entries.find((c) => c.id === id) ?? ''));
+  const inPage = (id: string) => plain(readFileSync(resolve(HERE, `./out/components/${id}.md`), 'utf8'));
+  for (const [rule, ids, phrase] of RULES_NAV) {
+    const missing = ids.flatMap((id) => [...(inPage(id).includes(phrase) ? [] : [`${id} page`]), ...(PAGE_ONLY.has(rule) || inAi(id).includes(phrase) ? [] : [`${id} .ai.json`])]);
+    ok(missing.length === 0, `${rule}: ${ids.join(', ')} say "${phrase.slice(0, 60)}…" (missing: ${missing.join(', ') || 'none'})`);
+  }
+  const back = GONE_NAV.filter(([id, phrase]) => inPage(id).includes(phrase) || inAi(id).includes(phrase));
+  ok(back.length === 0, `#6036 #6037 no page brings back a sentence that built a fault (${back.map(([id, p]) => `${id}: "${p}"`).join('; ') || 'none'})`);
 }
 
 // ---- #3336 (owner, 2026-11-03, Q3336.1–.4 A): THE REFERENCE BRAND ON ONE NEUTRAL PALETTE ----------------------
