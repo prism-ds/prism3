@@ -672,31 +672,6 @@ export const mobileMediaFiles = (tree: unknown, id: string): Array<{ name: strin
 };
 
 /**
- * Whether `text` is a mode's phone-size file as a Prism3 route writes one, so an export may remove the file an earlier run
- * left (`export_theme`). There is no mark in the file, so the whole form is the test: two-space JSON with its newline; one
- * brand root holding only `type`; and every token a bare `$type: "typography"` and `$value` whose family and size alias that
- * root's own `core.font`. Anything else is someone's own file, and is kept. PURE.
- */
-export const isModeMobileMedia = (text: string): boolean => {
-  let tree: unknown;
-  try { tree = JSON.parse(text); } catch { return false; }
-  const isObject = (v: unknown): v is Node => !!v && typeof v === 'object' && !Array.isArray(v);
-  const only = (v: unknown, keys: string): boolean => isObject(v) && Object.keys(v).sort().join() === keys;
-  if (!isObject(tree) || text !== JSON.stringify(tree, null, 2) + '\n') return false;
-  const [root, ...others] = Object.keys(tree);
-  if (root === undefined || others.length || !only(tree[root], 'type')) return false;
-  const core = `{${root}.core.font.`;
-  const ours = (n: unknown): boolean => {
-    if (!isObject(n) || !Object.keys(n).length) return false;
-    if (!('$value' in n)) return Object.entries(n).every(([k, v]) => !k.startsWith('$') && ours(v));
-    const value = n.$value;
-    return only(n, '$type,$value') && n.$type === 'typography' && isObject(value)
-      && [value.fontFamily, value.fontSize].every((ref) => typeof ref === 'string' && ref.startsWith(core));
-  };
-  return ours((tree[root] as Node).type);
-};
-
-/**
  * Every overlay a media query applies, by file name: reduced motion, then the mobile type sizes (#5790). THE ONE LIST:
  * the CLI, `export_theme`, the Studio and plugin download and the token CSS build all write it, so an overlay added here
  * reaches each of them. `base` is `buildOverlaySet(tree).base`, which every caller already holds.

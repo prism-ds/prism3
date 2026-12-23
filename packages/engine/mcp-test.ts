@@ -529,7 +529,7 @@ await new Promise((r) => setTimeout(r, 3000));
   // #5790: exporting again to one folder clears the phone-size files that no longer apply, as the CLI does (#4152), and
   // only the ones an export wrote. The four names are typed; the second brand's own type settings are what give it them.
   // BY-NAME MUTATIONS: drop the `removeFile` call → "#5790 a second export to one folder" fails; remove by name alone
-  // (skip `isModeMobileMedia`) → "#5790 a file at a phone-size name that no export wrote is kept" fails.
+  // (skip the `record[name]` comparison) → "#5790 an edited phone-size file is kept" and "… no export wrote" fail.
   {
     const two = routed.find((b) => b.id === 'prism3') as Record<string, unknown> & { id: string };
     const phone = (): string[] => names().filter((f) => f.startsWith('prism3.mobile.')).sort();
@@ -543,14 +543,22 @@ await new Promise((r) => setTimeout(r, 3000));
       const hand = '{\n  "pds3": {\n    "type": {}\n  }\n}\n';
       writeFileSync(join(dir, 'prism3.mobile.dark.media.tokens.json'), hand);
       writeFileSync(join(dir, own[0]), '{ "mine": true }\n');
+      // An export's own file, then edited: one line height pointed elsewhere, in the form Prism3 writes.
+      const edited = readFileSync(join(dir, own[1]), 'utf8').replace(/core\.font\.line-height-role\.\w+/, 'core.font.line-height-role.loose');
+      ok(edited !== readFileSync(join(dir, own[1]), 'utf8'), `#5790 the edit changes a line height${tag}`);
+      writeFileSync(join(dir, own[1]), edited);
       const r = await export_({ ...two, modeLevers: {} });
-      ok(r.isError !== true && JSON.stringify(phone()) === JSON.stringify([own[0], 'prism3.mobile.dark.media.tokens.json', 'prism3.mobile.media.tokens.json']),
+      const listed = (key: string): string => JSON.stringify((r.payload?.[key] as string[] ?? []).map((p) => p.split('/').pop()).sort());
+      ok(r.isError !== true && JSON.stringify(phone()) === JSON.stringify([own[0], own[1], 'prism3.mobile.dark.media.tokens.json', 'prism3.mobile.media.tokens.json']),
         `#5790 a second export to one folder removes the phone-size files that no longer apply${tag} (left ${phone().join(', ')})`);
       const held = (f: string): string | null => (existsSync(join(dir, f)) ? readFileSync(join(dir, f), 'utf8') : null);
       ok(held(own[0]) === '{ "mine": true }\n' && held('prism3.mobile.dark.media.tokens.json') === hand,
         `#5790 a file at a phone-size name that no export wrote is kept${tag}`);
-      ok(JSON.stringify((r.payload?.removed as string[] ?? []).map((p) => p.split('/').pop()).sort()) === JSON.stringify(own.slice(1)),
+      ok(held(own[1]) === edited, `#5790 an edited phone-size file is kept, edits and all${tag}`);
+      ok(listed('removed') === JSON.stringify(own.slice(2)),
         `#5790 the result lists what it removed${tag} (${JSON.stringify(r.payload?.removed)})`);
+      ok(listed('kept') === JSON.stringify([own[0], own[1], 'prism3.mobile.dark.media.tokens.json']),
+        `#5790 the result names what it kept${tag} (${JSON.stringify(r.payload?.kept)})`);
       rmSync(dir, { recursive: true, force: true });
     }
   }
