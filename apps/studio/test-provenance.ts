@@ -18,7 +18,7 @@
  * Mirrors `apps/plugin/test-persist.ts`'s `ok(...)` style; exits non-zero on any failure.
  */
 import {
-  provenanceOf, noOrigin, isDirty, originBaseline, needsOverwriteConfirm,
+  provenanceOf, noOrigin, isDirty, originBaseline, needsOverwriteConfirm, replaceAsks, isSaved,
   isSeedFailure, isUnrecoverable, joinSeed, withRecovered,
   type Origin, type SeedOutcome,
 } from './src/provenance';
@@ -81,6 +81,24 @@ ok(needsOverwriteConfirm(edited, pFile), 'importing over an EDITED state DOES pr
 // user ever attempts — the exact unconditional prompt the model exists to remove.
 ok(!needsOverwriteConfirm(edited, noOrigin(aurora)),
   'the EMPTY state never prompts, even with a diverging working copy');
+
+// #5979: a replacement also asks over a brand that is somebody's work with no edits in it. Every expected value is typed.
+// Mutation: `replaceAsks` returning `needsOverwriteConfirm` alone → `#5979 …the file's own brand, untouched: asks`.
+{
+  const ex = provenanceOf({ kind: 'example', id: 'aurora' }, aurora), fresh = provenanceOf({ kind: 'new' }, aurora);
+  for (const [what, got, want] of [
+    ["the file's own brand, untouched", replaceAsks(aurora, pFile), true],
+    ['an untouched import or scan', replaceAsks(aurora, provenanceOf({ kind: 'import', label: 'x' }, aurora)), true],
+    ['an untouched example', replaceAsks(aurora, ex), false],
+    ['an untouched fresh start', replaceAsks(aurora, fresh), false],
+    ['a fresh start the file holds since Update file', replaceAsks(aurora, fresh, structuredClone(aurora)), true],
+    ['a fresh start, when the file holds another brand', replaceAsks(aurora, fresh, edited), false],
+    ['an untouched example, on "Add a brand to this file"', replaceAsks(aurora, ex, null, true), true],
+    ['the empty state, on "Add a brand to this file"', replaceAsks(aurora, noOrigin(aurora), null, true), false],
+    ['an edited example', replaceAsks(edited, ex), true],
+  ] as const) ok(got === want, `#5979 a replacement over ${what}: ${want ? 'asks' : 'asks nothing'} (got ${got})`);
+  ok(isSaved(aurora, structuredClone(aurora)) && !isSaved(edited, aurora) && !isSaved(aurora, null), '#5979 isSaved: the brand the file was last given, and no other');
+}
 
 // Key order must not register as an edit: a baseline that came from the host was serialized there,
 // while the working copy has been through structuredClone and knob assignment. Comparing raw JSON
