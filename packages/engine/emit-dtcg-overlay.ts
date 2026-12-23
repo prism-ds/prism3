@@ -526,7 +526,7 @@ export const buildOverlaySet = (tree: unknown, opts: { metadata?: boolean } = {}
  * What it holds, and nothing else: each duration role re-pointed at its reduced twin
  * (`motion.duration.<role>` → `{motion.duration-reduced.<role>}`), and each preset's `duration` re-pointed at the
  * same preset's `duration-reduced`. Composed after the base (`base + this`), every `duration.*` and every
- * `transition.*` that is built on one follows the user's setting. The twins already exist; this adds no token and
+ * `motion.preset.<name>.transition` that is built on one follows the user's setting. The twins already exist; this adds no token and
  * moves no name.
  *
  * `spin` and `sweep` are left alone (`REDUCED_MOTION_KEPT`): a spinner and a progress sweep loop, and their reduced
@@ -669,6 +669,31 @@ export const mobileMediaFiles = (tree: unknown, id: string): Array<{ name: strin
   const { base, modes } = buildMobileMedia(tree);
   return [{ name: `${id}.mobile.media.tokens.json`, tree: base },
     ...modes.map((m) => ({ name: `${id}.mobile.${m.mode}.media.tokens.json`, tree: m.tree }))];
+};
+
+/**
+ * Whether `text` is a mode's phone-size file as a Prism3 route writes one, so an export may remove the file an earlier run
+ * left (`export_theme`). There is no mark in the file, so the whole form is the test: two-space JSON with its newline; one
+ * brand root holding only `type`; and every token a bare `$type: "typography"` and `$value` whose family and size alias that
+ * root's own `core.font`. Anything else is someone's own file, and is kept. PURE.
+ */
+export const isModeMobileMedia = (text: string): boolean => {
+  let tree: unknown;
+  try { tree = JSON.parse(text); } catch { return false; }
+  const isObject = (v: unknown): v is Node => !!v && typeof v === 'object' && !Array.isArray(v);
+  const only = (v: unknown, keys: string): boolean => isObject(v) && Object.keys(v).sort().join() === keys;
+  if (!isObject(tree) || text !== JSON.stringify(tree, null, 2) + '\n') return false;
+  const roots = Object.keys(tree);
+  if (roots.length !== 1 || !only(tree[roots[0]], 'type')) return false;
+  const core = `{${roots[0]}.core.font.`;
+  const ours = (n: unknown): boolean => {
+    if (!isObject(n) || !Object.keys(n).length) return false;
+    if (!('$value' in n)) return Object.entries(n).every(([k, v]) => !k.startsWith('$') && ours(v));
+    const value = n.$value;
+    return only(n, '$type,$value') && n.$type === 'typography' && isObject(value)
+      && [value.fontFamily, value.fontSize].every((ref) => typeof ref === 'string' && ref.startsWith(core));
+  };
+  return ours((tree[roots[0]] as Node).type);
 };
 
 /**

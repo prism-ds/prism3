@@ -22,7 +22,7 @@
 import { spawn, spawnSync, ChildProcessWithoutNullStreams } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, realpathSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync, rmSync, realpathSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { HANDSHAKE_PROBES, MCP_SERVERS } from './mcp-handshake-probes';
@@ -525,6 +525,33 @@ await new Promise((r) => setTimeout(r, 3000));
       `${tag} writes the committed set byte for byte (${got.length} of ${want.length} files${missing.length ? `; missing ${missing.join(', ')}` : ''}${extra.length ? `; extra ${extra.join(', ')}` : ''}${differ.length ? `; differs ${differ.join(', ')}` : ''})`);
     for (const m of ['reduced-motion', 'mobile']) ok(got.includes(`${b.id}.${m}.media.tokens.json`), `${tag} writes ${b.id}.${m}.media.tokens.json`);
     rmSync(dir, { recursive: true, force: true });
+  }
+  // #5790: exporting again to one folder clears the phone-size files that no longer apply, as the CLI does (#4152), and
+  // only the ones an export wrote. The four names are typed; the second brand's own type settings are what give it them.
+  // BY-NAME MUTATIONS: drop the `removeFile` call → "#5790 a second export to one folder" fails; remove by name alone
+  // (skip `isModeMobileMedia`) → "#5790 a file at a phone-size name that no export wrote is kept" fails.
+  {
+    const two = routed.find((b) => b.id === 'prism3') as Record<string, unknown> & { id: string };
+    const phone = (): string[] => names().filter((f) => f.startsWith('prism3.mobile.')).sort();
+    const own = ['brand-b-dark', 'brand-b-hc-dark', 'brand-b-hc-light', 'brand-b-light'].map((m) => `prism3.mobile.${m}.media.tokens.json`);
+    for (const consumer of [false, true]) {
+      const tag = consumer ? ', consumer' : '';
+      const export_ = (brand: unknown) => server.callJson('export_theme', { brand, outDir: rel, include: ['tokens'], consumer });
+      await export_(two);
+      ok(own.every((f) => phone().includes(f)), `#5790 the two-brand export writes each Brand B phone-size file${tag} (${phone().join(', ')})`);
+      // Mine, not an export's: at a mode that has no file, and at one that is about to lose its own.
+      const hand = '{\n  "pds3": {\n    "type": {}\n  }\n}\n';
+      writeFileSync(join(dir, 'prism3.mobile.dark.media.tokens.json'), hand);
+      writeFileSync(join(dir, own[0]), '{ "mine": true }\n');
+      const r = await export_({ ...two, modeLevers: {} });
+      ok(r.isError !== true && JSON.stringify(phone()) === JSON.stringify([own[0], 'prism3.mobile.dark.media.tokens.json', 'prism3.mobile.media.tokens.json']),
+        `#5790 a second export to one folder removes the phone-size files that no longer apply${tag} (left ${phone().join(', ')})`);
+      ok(readFileSync(join(dir, own[0]), 'utf8') === '{ "mine": true }\n' && readFileSync(join(dir, 'prism3.mobile.dark.media.tokens.json'), 'utf8') === hand,
+        `#5790 a file at a phone-size name that no export wrote is kept${tag}`);
+      ok(JSON.stringify((r.payload?.removed as string[] ?? []).map((p) => p.split('/').pop()).sort()) === JSON.stringify(own.slice(1)),
+        `#5790 the result lists what it removed${tag} (${JSON.stringify(r.payload?.removed)})`);
+      rmSync(dir, { recursive: true, force: true });
+    }
   }
   // The boolean check covers every tool with a boolean property, not only `consumer`: the text is typed here.
   const ll = await server.callJson('list_levers', { summary: 'true' });

@@ -14,7 +14,9 @@
  *                   (#3101) `EXECUTOR_REVISION` moved by revisions that do not reach the set (`executor-reach.ts`), read
  *                   then as if it had not moved;
  *   · `due`         `definition` when the materialized def moved under the same engine (a lever the set follows);
- *                   `engine` when the engine moved and the plans with it, naming what moved (`movedOf`); or when the
+ *                   `engine` when the engine moved and the plans with it, naming what moved (`movedOf`); or (#5879)
+ *                   when another build of the plugin drew the set (`build`) and the plans moved under the same version
+ *                   and def: a change to the code that makes plans moves neither until the next fold; or when the
  *                   engine moved past an entry from before Q811 A, which has no print to lay the plans against, so
  *                   nothing is named (`moved` absent) and the set reads due as it did before Q811 A;
  *                   `executor` when `EXECUTOR_REVISION` moved by a revision that reaches the set, whatever the plans
@@ -93,7 +95,11 @@ export type LedgerEntry = { readonly def: string; readonly rev: number; readonly
    *  Avoid when lines. Neither `def` nor `print` sees it: the composer can move with no def byte moving, and a plan holds
    *  no description. Absent on an entry recorded before it, which then reads due once, so the update rewrites a
    *  description still Prism3's and records the entry with it. */
-  readonly desc?: string };
+  readonly desc?: string;
+  /** #5879: a hash of the plugin build that wrote the entry (`PRISM3_BUILD`). Between two folds the plans can move with
+   *  no version and no def moving, so under another build's entry the plans are printed and compared. Absent on an entry
+   *  from before it, read as another build's, and where no build is stamped (a Node test). */
+  readonly build?: string };
 export type Ledger = Readonly<Record<string, LedgerEntry>>;
 
 /** #4154: kept in shared plugin data (`file-record.ts`), so the online and offline builds read one record. */
@@ -173,9 +179,17 @@ export function* printSteps(plans: readonly AnatomyPlan[]): Generator<void, Plan
   };
 }
 
+/** #5879: this plugin build, hashed; `undefined` where none is stamped. */
+const BUILD = typeof PRISM3_BUILD === 'string' ? fnv(PRISM3_BUILD) : undefined;
+/** #5879: whether another build than `is`'s wrote `was`. */
+const otherBuild = (was: LedgerEntry, is: LedgerEntry): boolean => is.build !== undefined && was.build !== is.build;
+/** Whether `was` names another engine, revision or build than `is`, or carries no print: a set still current by its plans
+ *  is then recorded again (`quietOf`). */
+export const outdated = (was: LedgerEntry, is: LedgerEntry): boolean => is.engine !== was.engine || is.rev !== was.rev || otherBuild(was, is) || !was.print;
+
 /** The entry a set built now from `materialized` gets; `plans`, the plans drawn from it, give its print. */
-export const entryFor = (materialized: ComponentDef, plans?: readonly AnatomyPlan[], rev: number = EXECUTOR_REVISION, engine: string = ENGINE_VERSION): LedgerEntry =>
-  ({ def: fnv(JSON.stringify(materialized)), rev, engine, ...(plans ? { print: printOf(plans) } : {}), ...descOf(materialized) });
+export const entryFor = (materialized: ComponentDef, plans?: readonly AnatomyPlan[], rev: number = EXECUTOR_REVISION, engine: string = ENGINE_VERSION, build: string | undefined = BUILD): LedgerEntry =>
+  ({ def: fnv(JSON.stringify(materialized)), rev, engine, ...(build ? { build } : {}), ...(plans ? { print: printOf(plans) } : {}), ...descOf(materialized) });
 /** #4895: the entry's `desc`, the hash of the description the build and the update write (`componentDescription`). */
 const descOf = (d: ComponentDef): { desc?: string } => (d.summary && d.ai ? { desc: fnv(componentDescription(d)) } : {});
 
@@ -190,7 +204,8 @@ const isEntry = (v: unknown): v is LedgerEntry => !!v && typeof v === 'object'
   && ((v as LedgerEntry).changed === undefined || typeof (v as LedgerEntry).changed === 'string')
   && ((v as LedgerEntry).line === undefined || typeof (v as LedgerEntry).line === 'string')
   && ((v as LedgerEntry).held === undefined || isHeld((v as LedgerEntry).held))
-  && ((v as LedgerEntry).desc === undefined || typeof (v as LedgerEntry).desc === 'string');
+  && ((v as LedgerEntry).desc === undefined || typeof (v as LedgerEntry).desc === 'string')
+  && ((v as LedgerEntry).build === undefined || typeof (v as LedgerEntry).build === 'string');
 const isHeld = (v: unknown): v is Held => !!v && typeof v === 'object' && typeof (v as Held).members === 'number'
   && Array.isArray((v as Held).changes) && (v as Held).changes.every((c) => typeof c === 'string');
 
@@ -325,13 +340,13 @@ export const formerEntry = (ledger: Ledger, id: string): LedgerEntry | null => {
   return null;
 };
 
-/** The sets whose read needs their plans printed now: the engine moved past an entry that carries a print, and the
- *  revision did not move by one that reaches the set. The caller prints only these (projecting a set is the costly part), then calls `dueOf`. */
+/** The sets whose read needs their plans printed now: the engine moved past an entry that carries a print, or (#5879)
+ *  another build wrote it from the same def, and the revision did not move by one that reaches the set. The caller prints only these (projecting a set is the costly part), then calls `dueOf`. */
 export const needsPrint = (ledger: Ledger, present: readonly string[], now: (def: string) => LedgerEntry | null): string[] =>
   present.filter((id) => {
     const was = ledger[id];
     const is = was && was.print ? now(id) : null;
-    return !!is && !reaches(id, was.rev, is.rev) && was.engine !== is.engine;
+    return !!is && !reaches(id, was.rev, is.rev) && (was.engine !== is.engine || (otherBuild(was, is) && was.def === is.def));
   });
 
 /**
@@ -356,8 +371,12 @@ export const dueOf = (ledger: Ledger, present: readonly string[], now: (def: str
     if (!was && is && formerEntry(ledger, id)) { out[id] = { state: 'due', reason: 'engine', moved: { parts: [], added: [], dropped: [], set: false } }; continue; }
     if (!was || !is) { out[id] = { state: 'unrecorded' }; continue; }
     if (reaches(id, was.rev, is.rev)) { out[id] = { state: 'due', reason: 'executor' }; continue; }
-    if (was.engine === is.engine) { out[id] = was.def === is.def ? { state: 'current' } : { state: 'due', reason: 'definition' }; continue; }
-    // Q811 A: the engine moved. Due only when the drawing would: the print of the plans, not the version. An entry with
+    if (was.engine === is.engine) {
+      if (was.def !== is.def) { out[id] = { state: 'due', reason: 'definition' }; continue; }
+      // #5879: the plans can move under one version and def, but not within one build. An entry with no print has none to compare.
+      if (!was.print || !otherBuild(was, is)) { out[id] = { state: 'current' }; continue; }
+    }
+    // Q811 A: the engine moved, or (#5879) another build drew the set. Due only when the drawing would: the print of the plans, not the version. An entry with
     // no print is due with nothing named, so the next update records it (finding 1, above).
     if (!was.print) { out[id] = { state: 'due', reason: 'engine' }; continue; }
     const p = print(id);
@@ -409,8 +428,8 @@ export const dueOf = (ledger: Ledger, present: readonly string[], now: (def: str
 };
 
 /**
- * THE QUIET RE-RECORD (Q811 A): the sets `dueOf` read `current` although their entry names another engine or (#3101)
- * another revision, or carries no print yet (an entry from before Q811 A, under today's engine), each with the entry
+ * THE QUIET RE-RECORD (Q811 A): the sets `dueOf` read `current` although their entry names another engine, (#3101)
+ * another revision or (#5879) another build, or carries no print yet (an entry from before Q811 A, under today's engine), each with the entry
  * it gets now. `now` here carries the print. Recorded by the next write, never by a read
  * (`main.ts`, `restampQuiet`).
  */
@@ -420,7 +439,7 @@ export const quietOf = (ledger: Ledger, due: Readonly<Record<string, SetDue>>, n
     const was = ledger[id];
     if (d.state !== 'current' || !was) continue;
     const e = now(id);
-    if (e && (e.engine !== was.engine || e.rev !== was.rev || !was.print)) out[id] = e;
+    if (e && outdated(was, e)) out[id] = e;
   }
   return out;
 };
