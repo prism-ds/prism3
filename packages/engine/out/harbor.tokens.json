@@ -4919,8 +4919,8 @@
                   "description": "Subtle brand tint surface — the solid brand fill at `opacity.20`, see-through, for banners, badges and selected rows"
                 },
                 "hc-light": {
-                  "$value": "{hds.core.palette.primary.100}",
-                  "aliasOf": "hds.core.palette.primary.100",
+                  "$value": "{hds.core.palette.primary.025}",
+                  "aliasOf": "hds.core.palette.primary.025",
                   "contrast": 1,
                   "against": "self"
                 },
@@ -4965,8 +4965,8 @@
                   "description": "Subtle success tint surface — the solid success fill at `opacity.20`, see-through, for banners, badges and selected rows"
                 },
                 "hc-light": {
-                  "$value": "{hds.core.palette.success.100}",
-                  "aliasOf": "hds.core.palette.success.100",
+                  "$value": "{hds.core.palette.success.025}",
+                  "aliasOf": "hds.core.palette.success.025",
                   "contrast": 1,
                   "against": "self"
                 },
@@ -5011,8 +5011,8 @@
                   "description": "Subtle warning tint surface — the solid warning fill at `opacity.20`, see-through, for banners, badges and selected rows"
                 },
                 "hc-light": {
-                  "$value": "{hds.core.palette.warning.100}",
-                  "aliasOf": "hds.core.palette.warning.100",
+                  "$value": "{hds.core.palette.warning.025}",
+                  "aliasOf": "hds.core.palette.warning.025",
                   "contrast": 1,
                   "against": "self"
                 },
@@ -5057,8 +5057,8 @@
                   "description": "Subtle danger tint surface — the solid danger fill at `opacity.20`, see-through, for banners, badges and selected rows"
                 },
                 "hc-light": {
-                  "$value": "{hds.core.palette.danger.100}",
-                  "aliasOf": "hds.core.palette.danger.100",
+                  "$value": "{hds.core.palette.danger.025}",
+                  "aliasOf": "hds.core.palette.danger.025",
                   "contrast": 1,
                   "against": "self"
                 },
@@ -5103,8 +5103,8 @@
                   "description": "Subtle info tint surface — the solid info fill at `opacity.20`, see-through, for banners, badges and selected rows"
                 },
                 "hc-light": {
-                  "$value": "{hds.core.palette.info.100}",
-                  "aliasOf": "hds.core.palette.info.100",
+                  "$value": "{hds.core.palette.info.025}",
+                  "aliasOf": "hds.core.palette.info.025",
                   "contrast": 1,
                   "against": "self"
                 },

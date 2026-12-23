@@ -86,7 +86,14 @@ export type ComponentRename =
    *  nested value before the set changes and writes it into `to` after (`apps/plugin/src/nest-text-carry.ts`). Any other
    *  value a placed instance set on the nested instance has no successor there and is listed as a miss, never dropped
    *  silently. `def` is the NEW id, as entries after a def rename are. */
-  | { readonly def: string; readonly kind: 'nest-text'; readonly nest: string; readonly from: string; readonly to: string; readonly issue: number };
+  | { readonly def: string; readonly kind: 'nest-text'; readonly nest: string; readonly from: string; readonly to: string; readonly issue: number }
+  /** #5577 — A DEFAULT MOVED, AND WHAT IS ALREADY PLACED KEEPS ITS LOOK. With `property`, a BOOLEAN property whose
+   *  default is no longer `value`: an update writes `value` onto each instance in the file that shows it
+   *  (`apps/plugin/src/keep-default.ts`), because Figma moves every instance nobody touched to the new default. With
+   *  `axis`, an axis that no longer leads with `value`: a member built before the axis existed lands on `value`, not on
+   *  the first value. Without an entry a placed instance follows the new default, as the fields' `message` does (#2926). */
+  | { readonly def: string; readonly kind: 'keep'; readonly property: string; readonly value: boolean; readonly issue: number }
+  | { readonly def: string; readonly kind: 'keep'; readonly axis: string; readonly value: string; readonly issue: number };
 
 /**
  * THE LEDGER. Names are the Figma panel's, as a set holds them: an axis renamed only for display
@@ -162,7 +169,7 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
   { def: 'textarea', kind: 'property', property: 'message', issue: 5424 },
   { def: 'textarea', kind: 'property', property: 'character count', issue: 5424 },
   // #5441 (owner decision, 2026-12-16): Slider's `label` and `value` switches are replaced by its `header` variant axis.
-  // Its members gain `header=both`, the first value, as any added axis does.
+  // Its members gain `header=both` (the `keep` entry below), which was the first value until #5577.
   { def: 'slider', kind: 'property', property: 'label', issue: 5441 },
   { def: 'slider', kind: 'property', property: 'value', issue: 5441 },
   // #5475 (owner decision Q5475.2 A, 2026-12-16): Dialog's `show title` and `description` switches are replaced by its
@@ -317,11 +324,28 @@ export const COMPONENT_RENAMES: readonly ComponentRename[] = [
     .map((def) => ({ def, kind: 'property-rename', from: 'value', to: 'entered text', issue: 5577 }) as const),
   ...([['textarea', 'count'], ['slider', 'value text'], ['slider', 'range text'], ['pagination-item', 'previous label'], ['pagination-item', 'next label']] as const)
     .map(([def, from]) => ({ def, kind: 'property-rename', from, to: `↳ ${from}`, issue: 5577 }) as const),
+  // #5577 (owner decision 2026-12-22) — the label is hidden by default on Search field and Slider. What is already placed
+  // keeps its label: a placed Search field keeps its `label` switch on, and a Slider built before the `header` axis (#5441)
+  // lands on `both`. A Slider built since is a member of its own value, which no reorder moves.
+  { def: 'search-field', kind: 'keep', property: 'label', value: true, issue: 5577 },
+  { def: 'slider', kind: 'keep', axis: 'header', value: 'both', issue: 5577 },
   // #5577 (owner decision 2026-12-22): a progress bar always shows its label in code, so Progress's `label` switch goes,
   // and its text is no switch's child. A file from before #5476 already holds `label text`.
   { def: 'progress', kind: 'property', property: 'label', issue: 5577 },
   { def: 'progress', kind: 'property-rename', from: '↳ label text', to: 'label text', issue: 5577 },
 ];
+
+/** The value placed instances keep for `def`'s BOOLEAN property `name` when its default moves, or `undefined` (#5577). */
+export const keptSwitch = (def: string, name: string, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): boolean | undefined => {
+  for (const r of ledger) if (r.def === def && r.kind === 'keep' && 'property' in r && r.property === name) return r.value;
+  return undefined;
+};
+
+/** The value a member built before `def`'s `axis` lands on, or `undefined` for the axis's first value (#5577). */
+export const keptAxisValue = (def: string, axis: string, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): string | undefined => {
+  for (const r of ledger) if (r.def === def && r.kind === 'keep' && 'axis' in r && r.axis === axis) return r.value;
+  return undefined;
+};
 
 /** The ledger's slot entry for `def`, if its rows moved into a native slot (#2649). */
 export const slotMigrationOf = (def: string, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): Extract<ComponentRename, { kind: 'slot' }> | undefined =>
@@ -604,6 +628,12 @@ export const danglingTargets = (after: AxesBaseline, ledger: readonly ComponentR
       try { to = renameProperty(r.def, r.from, ledger); } catch (err) { bad.push(`${r.def}: ${(err as Error).message}`); continue; }
       if (to === null || !(to in a.properties))
         bad.push(`${r.def}: property entry '${r.from}' → '${r.to}' ends at '${to ?? r.to}', which the set does not declare`);
+      continue;
+    }
+    if (r.kind === 'keep') {
+      // #5577 — what is kept must be on the set, and must no longer be its default.
+      if ('axis' in r) { if (!a.axes[r.axis]?.includes(r.value)) bad.push(`${r.def}: keep entry ${r.axis}=${r.value}, which the def does not project`); }
+      else if (a.properties && a.properties[r.property] !== 'BOOLEAN') bad.push(`${r.def}: keep entry names '${r.property}', which the set does not declare as BOOLEAN`);
       continue;
     }
     if (r.kind === 'move') {

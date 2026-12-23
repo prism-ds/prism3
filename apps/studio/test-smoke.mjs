@@ -679,7 +679,7 @@ const OUT_DIR = join(ROOT, '..', '..', 'packages', 'engine', 'out');
  *  started count is reported, never waited on or compared: the expected count stays the committed files',
  *  independent of the page (docs/34). The URLs are compared, never counted. */
 const downloadSet = async (page, id, expect) => {
-  const count = expect ?? readdirSync(OUT_DIR).filter((f) => f === `${id}.base.tokens.json` || (f.startsWith(`${id}.`) && f.endsWith('.overlay.tokens.json'))).length;
+  const count = expect ?? readdirSync(OUT_DIR).filter((f) => f === `${id}.base.tokens.json` || (f.startsWith(`${id}.`) && /\.(overlay|media)\.tokens\.json$/.test(f))).length;   // #5790: the media overlays too
   const seen = [];
   const on = (dl) => { seen.push(dl); };
   page.on('download', on);
@@ -4023,14 +4023,12 @@ s5aArm: for (const brand of BRANDS) {
     `${brand}: the Export button's accessible name is "Export" — buttons by that name: ${JSON.stringify(exportNamed)}`);
   await hooks.click(page.locator('[data-p3="rail-export"]'));
   await hooks.need(page, '[data-p3="export-page"]');
-  const pending = page.waitForEvent('download');
-  await hooks.click(page.locator('[data-p3="export-page"] [data-p3="dialog-confirm"]'));
-  const dl = await pending;
-  ok(dl.suggestedFilename().endsWith('.tokens.zip'), `${brand}: the export downloads ${dl.suggestedFilename()}`);
-  const body = [...filesIn(await dl.path(), dl.suggestedFilename())].find(([n]) => n.endsWith('.base.tokens.json'))?.[1] ?? '';
-  let parsed = null;
-  try { parsed = JSON.parse(body); } catch { /* reported by the assertion below */ }
-  ok(parsed !== null && typeof parsed === 'object', `${brand}: the exported token file is valid JSON (${body.length} bytes)`);
+  // The whole set is held by name, not one file of it (#5790).
+  const id2c = brand.toLowerCase();
+  const set2c = await downloadSet(page, id2c);
+  const want2c = readdirSync(OUT_DIR).filter((f) => f === `${id2c}.base.tokens.json` || (f.startsWith(`${id2c}.`) && /\.(overlay|media)\.tokens\.json$/.test(f))).sort();
+  ok(want2c.length >= 4 && JSON.stringify(Object.keys(set2c).sort()) === JSON.stringify(want2c), `${brand}: the export downloads its ${want2c.length} token files, each valid JSON — ${set2c.why}`);
+  const parsed = set2c[`${id2c}.base.tokens.json`] ?? null;
   ok(parsed !== null && Object.keys(parsed).length > 0, `${brand}: the exported token tree is not empty`);
 
   // --- 2c-ii. the web downloads the component specs, from a chunk loaded on the click (#3429) ---------------------
@@ -4796,11 +4794,12 @@ await hooks.arm('smoke arm 16 of 42', async () => {
 // Oracle: the export, downloaded and parsed here (`motionOracle`), and the persisted brand; never the page's own model.
 console.log(`\nEasing per motion role, through the export (#2046)\n${'='.repeat(78)}`);
 /** #2552: the export is the consumer set (base + one overlay per mode), so each mode is read as a consumer merges it. */
-/** `id` names a committed brand; without one (a brand made here, light only) the set is one base file, its id read off it. */
+/** `id` names a committed brand; without one (a brand made here, light only) the set is its base and the two media
+ *  overlays (#5790), its id read off the base. */
 const exportTree = async (page, where, id) => {
   await hooks.click(page.locator('[data-p3="rail-export"]'));
   await hooks.need(page, '[data-p3="export-page"]');
-  const set = await downloadSet(page, id, id ? undefined : 1);
+  const set = await downloadSet(page, id, id ? undefined : 3);
   // #2909 Q2909.9 A: Export is a rail area drawn as a page, not a dialog that closed on its download, so the arm goes
   // back to the page it exported from (both callers drive Depth).
   await gotoMotion(page);
@@ -7128,6 +7127,46 @@ await hooks.arm('#6053 a refused edit goes back', async () => {
     `#6053 the color set after the refused font is kept through a reload, and the line is gone (${await hexIn.inputValue()}, "${line.slice(0, 60)}")`);
   const errs = drain();
   ok(errs.length === 0, `#6053 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
+  await ctx.close();
+}
+});
+
+// ---- #6058: the Gradients switch asks, and gives back what it took ------------------------------------------------
+// By the controls a person uses, on Color › Surfaces & fills: add a gradient, turn Gradients off (asked, Cancel, asked
+// again, agreed), then on. EXPECTED is typed here. Mutations that fail BY NAME: the switch turning off at once →
+// `#6058 turning Gradients off asks …`; `setGradientsOn` writing `on` alone → `#6058 off then on …`.
+await hooks.arm('#6058 the Gradients switch', async () => {
+{
+  const { ctx, page, drain } = await openBrand('prism3');
+  const held = async () => (await inputAt(page))?.gradients;
+  await hooks.click(page.locator('[data-p3="color-sub-fills"]'));
+  const sw = page.locator('[data-p3="gradients-switch"]');
+  await hooks.need(page, sw);
+  if ((await sw.getAttribute('aria-checked')) !== 'true') await hooks.click(sw);
+  await hooks.click(page.locator('[data-p3="gradient-add"]'));
+  const nameIn = page.locator('[data-p3="gradient-name"]').last();
+  await hooks.fill(nameIn, 'sunrise');
+  await nameIn.press('Enter');
+  await page.waitForFunction(() => (localStorage.getItem('prism3:brandInput') ?? '').includes('sunrise'), null, { timeout: 5000 }).catch(() => {});
+  const mine = JSON.stringify(await held());
+  await hooks.click(sw);
+  await hooks.need(page, '[data-p3="gradients-off-confirm"]');
+  const asked = await page.locator('[data-p3="gradients-off-confirm"]').textContent();
+  ok(mine.includes('sunrise') && /sunrise · linear, primary 600 → primary 350/.test(asked) && JSON.stringify(await held()) === mine,
+    `#6058 turning Gradients off asks, lists them, and has changed nothing yet ("${asked.slice(0, 160)}")`);
+  await hooks.click(page.locator('[data-p3="gradients-off-confirm-cancel"]'));
+  const back = await page.evaluate(() => document.activeElement?.getAttribute('data-p3'));
+  ok((await sw.getAttribute('aria-checked')) === 'true' && JSON.stringify(await held()) === mine && back === 'gradients-switch',
+    `#6058 Cancel keeps them, and focus returns to the switch (${back})`);
+  await hooks.click(sw);
+  await hooks.click(page.locator('[data-p3="gradients-off-confirm-go"]'));
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('prism3:brandInput')).input.gradients === false, null, { timeout: 5000 }).catch(() => {});
+  const off = await held();
+  await hooks.click(sw);
+  await page.waitForFunction(() => !!JSON.parse(localStorage.getItem('prism3:brandInput')).input.gradients, null, { timeout: 5000 }).catch(() => {});
+  ok(off === false && JSON.stringify(await held()) === mine, `#6058 off then on leaves the gradients as they were (${JSON.stringify(await held())})`);
+  const errs = drain();
+  ok(errs.length === 0, `#6058 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
 });

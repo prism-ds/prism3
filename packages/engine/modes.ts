@@ -180,8 +180,8 @@ export type ModeCfg = {
   // are the upper rungs'. `border.tertiary` is also floored at `nonTextMin` on every page and surface ground.
   borderTarget: number; borderSecondaryTarget: number; borderTertiaryTarget: number; nonTextMin: number;
   // The step a subtle status tint sits on (#5185 rule 2, owner #5194 2026-12-09): the first ramp step past the
-  // family's own page, in its tonal direction. White: 025. A 050 page: 100. A 900 page: 850. High contrast takes its
-  // family's step. Optional only so a hand-built cfg keeps the old 100 / 900.
+  // family's own page, in its tonal direction. White: 025. A 050 page: 100. A 900 page: 850. High contrast
+  // light's page is white, so its step is 025 (#6023); high contrast dark takes its family's, or its panel's. Optional only so a hand-built cfg keeps the old 100 / 900.
   tintNum?: number;
   // The page's own step number (0 white, 1000 black), which dark's gray button and disabled fills follow (#5792).
   baseNum?: number; pageDeclared?: boolean;
@@ -520,7 +520,9 @@ const modeConfigs = (ns: string, neutralPalette: string, neutral: Step[], surfac
     const r = builtinNames.has(d.name) ? resolved[d.family]
       : resolve(d.family, d.family === 'light' ? 'white' : DARK_PAGE_STEP, d.surfaces ?? d.name);
     out[d.name] = hc
-      ? hcMk(d.family === 'light' ? white : black, d.family === 'light' ? black : white, r.floor, r.floorLabel, d.family, d.mins, r.tintNum)
+      // High contrast light's page is white whatever the brand's light page is, so its quiet status fills step from white
+      // (#6023). From the brand's own page they sat on a step meant for a darker one, vivid on white.
+      ? hcMk(d.family === 'light' ? white : black, d.family === 'light' ? black : white, r.floor, r.floorLabel, d.family, d.mins, d.family === 'light' ? stepsPast(neutralPalette, 0, 1)[0] ?? r.tintNum : r.tintNum)
       : mk(r, d.kind, d.family, d.mins);
   }
   return out;
