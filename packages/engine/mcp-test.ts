@@ -1132,7 +1132,8 @@ await new Promise((r) => setTimeout(r, 3000));
 // THE ORACLE is the committed component pages (`out/components/button.md`), whose spec tables give one row per size, slot and
 // state; the rows below are typed from them, not from mcp-components.ts. Then every condition of every component is
 // replayed: the full answer and the one-variant answer must agree, in each of the component's own variants.
-// BY-NAME MUTATIONS: answer `Object.values` of a binding in place of its map → WHICH SIZE; `a.values[0]` replaced by the last
+// BY-NAME MUTATIONS: `a.members < spec.members` dropped from `partsIn` → ALWAYS THERE; `wholeVariant` answering its start without looking →
+// NEAREST VARIANT; answer `Object.values` of a binding in place of its map → WHICH SIZE; `a.values[0]` replaced by the last
 // value in `wholeVariant` → ONE VARIANT; drop the `tables.some` guard in `partsIn` → ONE VARIANT, naming the icon.
 {
   const c = (await server.call('get_component', { id: 'button' })).structuredContent ?? {};
@@ -1180,6 +1181,18 @@ await new Promise((r) => setTimeout(r, 3000));
     }
   }
   ok(ids.length > 50 && compared > 2_000 && clash.length === 0, `#5993: for every component, the one-variant answer and the full answer agree (${compared} values compared; off: ${clash.slice(0, 3).join('; ') || 'none'})`);
+  // #6086 review: a part every variant has was dropped where it only isn't painted (a menu item's row, so no height or padding),
+  // and a pick the defaults don't go with (a flush button, a disabled page number) answered with nothing. Typed from the specs.
+  const one = async (id: string, variant: Record<string, string>) => (await server.callJson('get_component', { id, variant })).payload ?? {};
+  const row = (await one('menu-item', {})).parts?.find((p: { part: string }) => p.part === 'row');
+  const wallet = (await one('wallet-button', {})).parts?.map((p: { part: string }) => p.part) ?? [];
+  ok(!!row?.tokens?.paddingLeft && !!row.tokens.minHeight && wallet.includes('container'), `#5993 ALWAYS THERE: a menu item at rest keeps its row, with its height and padding, and a wallet button its container (row ${JSON.stringify(row?.tokens)?.slice(0, 120)}; wallet button ${wallet.join(', ')})`);
+  const flush = await one('button', { inset: 'flush' }), page = await one('pagination-item', { state: 'disabled' });
+  const both = await server.callJson('get_component', { id: 'button', variant: { appearance: 'outline', inset: 'flush' } }), logo = await server.callJson('get_component', { id: 'provider-logo', variant: {} });
+  ok(flush.variant?.appearance === 'text' && flush.variant.size === 'medium' && flush.parts?.[0]?.tokens?.paddingLeft === 'space.0'
+    && page.variant?.state === 'disabled' && page.parts?.some((p: { tokens: Record<string, string> }) => p.tokens.ink || p.tokens.icon || p.tokens.fill)
+    && both.isError && (both.payload?.errors ?? []).includes('variant.appearance takes text with the rest of this variant') && logo.isError && /takes no token/.test((logo.payload?.errors ?? []).join(' ')),
+    `#5993 NEAREST VARIANT: a pick the defaults don't go with takes the nearest variant there is, and a pair that never goes together is refused, saying what does (flush: appearance ${flush.variant?.appearance}; outline and flush: ${JSON.stringify(both.payload?.errors)})`);
   const refusedAxis = await server.callJson('get_component', { id: 'button', variant: { size: 'huge', tone: 'x' } });
   ok(refusedAxis.isError && (refusedAxis.payload?.errors ?? []).join(' ').includes('medium, small, large') && /varies by: appearance/.test((refusedAxis.payload?.errors ?? []).join(' ')),
     `#5993: a variant the component doesn't have is refused, naming the ones it has (${JSON.stringify(refusedAxis.payload?.errors)})`);
@@ -1212,6 +1225,10 @@ await new Promise((r) => setTimeout(r, 3000));
   const radii = group.structuredContent?.tokens[0];
   ok(radii?.total === Object.keys(tree.radius).filter((k) => !k.startsWith('$')).length && radii.tokens.every((t: { value: string; use?: string }) => /px$/.test(t.value) && t.use) && group.content[0]!.text.length < 2_500,
     `#6007 A GROUP: radius lists every step with its value and one line on when to use it, in ${group.content[0]?.text.length} characters (${radii?.total} steps)`);
+  // #6086 review: twenty tokens' line of use stopped at "e.g.". BY-NAME MUTATION: drop the lookbehind in `useOf` → this arm fails.
+  const lines = (await ask(['color.text', 'color.icon', 'color.border'])).structuredContent?.tokens.flatMap((g) => g.tokens as { name: string; use: string }[]) ?? [];
+  const cut = lines.filter((t) => /\b(?:e\.g|i\.e)\.$/.test(t.use));
+  ok(lines.length > 30 && cut.length === 0 && radii.css === '--hds-radius-*', `#6007: no line of use stops at "e.g.", and a group gives its CSS names' prefix (cut: ${cut.map((t) => t.name).slice(0, 3).join(', ') || 'none'}; ${radii.css})`);
   const top = (await ask(['color'])).structuredContent?.tokens[0];
   ok(top?.groups?.['color.text'] > 5 && !top.tokens, `#6007: a group too big to list answers with its own groups and their sizes (${JSON.stringify(top?.groups)?.slice(0, 80)})`);
   const [state, none] = (await ask(['color.text.link.rest', 'banana'])).structuredContent?.tokens ?? [];

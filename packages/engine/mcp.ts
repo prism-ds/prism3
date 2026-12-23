@@ -66,7 +66,7 @@ import { componentDefsFileNames, exportComponentDefs, toSpecsComponents } from '
 import { componentDefs } from './components/index';
 import { webThemeHandoff, shadcnFiles, tailwindFiles } from './web-themes';
 import { buildBrandCss, brandCssPath } from './brand-css';
-import { listComponents, getComponent, variantErrors } from './mcp-components';
+import { listComponents, getComponent, variantErrors, combinationErrors } from './mcp-components';
 import { tokenLookup, type TokenAnswer } from './mcp-tokens';
 import { BUILD_IDENTITY } from './build-identity';
 import { isEntry } from './entry-point';
@@ -614,13 +614,13 @@ export const toolDefs = (brandSchema: unknown) => [
   {
     name: 'get_component',
     title: 'Get one component\'s contract',
-    description: 'One component\'s contract: its props with their allowed values and defaults, its variants and states, each part with the token each property binds and the size, state or other variant each is for ({ "size=small|medium": "space.100" }), its accessibility rules, what its props hold (contentModel) and how to write them (content), when to use it and when not (whenToUse, avoidWhen), its partners, and its motion. Pass `variant` to get one variant instead, in about a tenth of the length: each part with its one token per property. Pass `brand`, the same BrandInput theme_brand takes, to resolve it for that brand: the token names the brand\'s settings bind, and `values`, each named token\'s value (a color as a hex per mode). Without it, token names at the default settings. Take the id from list_components; an unknown id is refused, with the nearest ids. At most ' + COMPONENT_RESULT_CEILING.toLocaleString('en-US') + ' characters.',
+    description: 'One component\'s contract: its props with their allowed values and defaults, its variants and states, each part\'s tokens and the size, state or other variant each is for ({ "size=small|medium": "space.100" }), its accessibility rules, what its props hold and how to write them, when to use it and when not, its partners and its motion. Pass `variant` for one variant alone, in about a tenth of the length. Pass `brand`, the same BrandInput theme_brand takes, to resolve it for that brand: the token names the brand\'s settings bind, and `values`, each named token\'s value (a color as a hex per mode). Without it, token names at the default settings. Take the id from list_components; an unknown id is refused, with the nearest ids. At most ' + COMPONENT_RESULT_CEILING.toLocaleString('en-US') + ' characters.',
     inputSchema: {
       type: 'object',
       properties: {
         id: { type: 'string', description: 'A component id from list_components, such as "button".' },
         // #4637: or the reference brand's id, which has no BrandInput. DRAFT (#4637): the added sentence.
-        variant: { type: 'object', additionalProperties: { type: 'string' }, description: 'Optional. One variant, such as { "size": "large", "state": "hover", "leading": "true" }: an axis and a value for each. An axis you leave out takes its default. The answer holds only that variant\'s parts and tokens.' },
+        variant: { type: 'object', additionalProperties: { type: 'string' }, description: 'Optional. One variant, such as { "size": "large", "state": "hover", "leading": "true" }. An axis you leave out takes its default, or the nearest value that goes with the rest; the answer\'s variant names them all.' },
         brand: { anyOf: [{ type: 'object' }, { type: 'string', enum: [REFERENCE_BRAND] }], description: `Optional. The same BrandInput you pass to theme_brand — see that tool for the full input schema. Or "${REFERENCE_BRAND}", the reference brand, which has no BrandInput: its names and values come from its committed tokens.` },
       },
       required: ['id'],
@@ -631,19 +631,18 @@ export const toolDefs = (brandSchema: unknown) => [
       properties: {
         id: { type: 'string' }, name: { type: 'string' }, status: { type: 'string' }, summary: { type: 'string' },
         brand: { description: 'null when brand-neutral; else the brand\'s id, token root and modes.' },
-        props: { type: 'array', description: 'The code API: each prop with its type, allowed values, default and whether it is required.' },
+        props: { type: 'array', description: 'The code API.' },
         variants: { type: 'object', description: 'Each variant axis and its values.' },
         states: { type: 'array', items: { type: 'string' } },
-        parts: { type: 'array', description: 'Each part: its path, kind and when it is present; tokens, by property, each one token or a map of condition to token; fixed, the same for a size no token holds.' },
-        variant: { type: 'object', description: 'With variant: the whole variant the answer is for, defaults included.' },
-        accessibility: { type: 'object', description: 'Its role, keyboard, focus and ARIA rules, and the WCAG criteria they meet.' },
-        omitted: { type: 'array', items: { type: 'string' }, description: 'What was left out to keep the answer under its limit; pass variant for the values.' },
+        parts: { type: 'array', description: 'Each part: its path, kind and when it is present; tokens, by property: one, or a map of condition to token; fixed, the same for a size no token holds.' },
+        variant: { type: 'object' }, accessibility: { type: 'object' },
+        omitted: { type: 'array', items: { type: 'string' }, description: 'What was left out to stay under the limit; pass variant for the values.' },
         values: { type: 'object', description: 'With brand: each named token\'s value for the brand.' },
-        contentModel: { type: 'object', description: 'Where the component has one: each content prop\'s kind, length budget and overflow.' },
-        content: { type: 'object', description: 'Copy guidance for a writer, per pattern (labelPattern, errorPattern and the like), where the component has any.' },
+        contentModel: { type: 'object', description: 'Each content prop\'s kind, length budget and overflow.' },
+        content: { type: 'object', description: 'Copy guidance for a writer.' },
         whenToUse: { type: 'string' }, avoidWhen: { type: 'string' },
         partners: { type: 'object', description: 'commonPartners, composesWith and alternativeTo: component ids.' },
-        motion: { type: 'object', description: 'The motion prose, the motion.* tokens it binds and, where the component has them, its motion patterns (with brand, the brand\'s overrides applied).' },
+        motion: { type: 'object', description: 'The motion prose, the motion.* tokens it binds and its motion patterns.' },
         digest: { type: 'string', description: 'A change signal for this component\'s contract.' },
       },
       required: ['id', 'name', 'parts'],
@@ -654,7 +653,7 @@ export const toolDefs = (brandSchema: unknown) => [
   {
     name: 'get_tokens',
     title: 'Look up tokens',
-    description: 'Look up a brand\'s tokens by name. A token (color.text.secondary, or its CSS name) returns its CSS name, its value (a color in every mode), when to use it, when not, and its contrast. A group (radius, space, color.text, type.title) returns each token in it with its value and one line on when to use it. Ask for several at once. A name that isn\'t real returns the nearest.',
+    description: 'Look up a brand\'s tokens by name. A token (color.text.secondary, or its CSS name) returns its value in every mode, its CSS name, when to use it and its contrast. A group (radius, color.text, type.title) returns each token in it with its value and when to use it. Ask for several at once.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -1094,7 +1093,8 @@ export const callTool = (name: string, args: any, brandSchema?: unknown, io?: Ex
     }
     if (args.variant !== undefined) {
       if (!args.variant || typeof args.variant !== 'object' || Array.isArray(args.variant)) return text({ error: 'get_component `variant` is an object of axis and value', errors: [`variant is ${shapeOf(args.variant)}; it takes an object, such as { "size": "large" }`] }, true);
-      const off = variantErrors(exportComponentDefs(componentDefs.filter((d) => d.id === id), {}).components[id]?.spec, args.variant);
+      const spec = exportComponentDefs(componentDefs.filter((d) => d.id === id), {}).components[id]?.spec;
+      const wrong = variantErrors(spec, args.variant), off = wrong.length ? wrong : combinationErrors(spec, args.variant);
       if (off.length) return text({ error: `get_component: ${id} has no such variant`, errors: off }, true);
       return structured(getComponent(componentDefs, id, brand, args.variant)!);
     }

@@ -25,7 +25,8 @@ export type TokenAnswer = Record<string, unknown> & { name: string };
 /** The first sentence of the text that says when to use a token. */
 const useOf = (e: Entry | undefined): string => {
   const s = String(e?.when_to_use ?? e?.consume ?? e?.meaning ?? '');
-  return /^.*?[.](?=\s|$)/.exec(s)?.[0] ?? s;
+  // `e.g.` and `i.e.` end no sentence.
+  return /^.*?(?<!\b(?:e\.g|i\.e))[.](?=\s|$)/.exec(s)?.[0] ?? s;
 };
 
 /** A lookup over one brand. Built once per call: the metadata of the whole brand is the slow part. */
@@ -66,8 +67,10 @@ export const tokenLookup = (theme: Theme, tree: unknown): ((name: string) => Tok
         for (const p of under) { const g = p.split('.').slice(0, group.split('.').length + 1).join('.'); groups[g] = (groups[g] ?? 0) + 1; }
         return { name: group, total: under.length, groups };
       }
+      // One line for the whole group: a CSS name's prefix is the brand's root, which isn't always its id.
+      const css = under.every((p) => inCss.has(p)) ? { css: `--${root}-${group.replace(/\./g, '-')}-*` } : {};
       const uses = under.map((p) => useOf(entryOf(p))), shared = under.length > 1 && new Set(uses).size === 1;
-      return { name: group, total: under.length, ...(shared ? { use: uses[0] } : {}), tokens: under.map((p, i) => ({ name: p, value: value(p), ...(shared ? {} : { use: uses[i] }) })) };
+      return { name: group, total: under.length, ...css, ...(shared ? { use: uses[0] } : {}), tokens: under.map((p, i) => ({ name: p, value: value(p), ...(shared ? {} : { use: uses[i] }) })) };
     }
     const { suggestions, alternatives } = scoreConsumption([name], tree, root) as ReturnType<typeof scoreConsumption> & { alternatives?: Record<string, string[]> };
     // A real group with a wrong last part (`color.text.link.rest`): what the group does hold, so none is picked by spelling.

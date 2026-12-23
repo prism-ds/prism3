@@ -127,15 +127,47 @@ export const variantErrors = (spec: ComponentSpec | undefined, variant: Record<s
     if (!axis) return [`variant.${k} is not something this component varies by. It varies by: ${spec?.axes.map((x) => x.name).join(', ') || 'nothing'}`];
     return axis.values.includes(String(v)) ? [] : [`variant.${k} is ${JSON.stringify(v)}; it takes ${axis.values.join(', ')}${spec!.codeOnlyStates.length && axis.kind === 'state' ? ` (${spec!.codeOnlyStates.join(', ')}: in code only, so no tokens of its own are listed)` : ''}`];
   });
-/** The whole coordinate a pick names: what it says, and the component's default for everything else. */
-const wholeVariant = (spec: ComponentSpec, pick: VariantPick): VariantPick =>
-  Object.fromEntries(spec.axes.map((a) => [a.name, String(pick[a.name] ?? a.values[0])]));
+/** Whether a member of the component sits at this coordinate: every table of the spec has a row for it. */
+const exists = (tables: { rows: Row[] }[], at: VariantPick): boolean =>
+  tables.every((t) => t.rows.length === 0 || t.rows.some((r) => Object.entries(r.where).every(([k, v]) => at[k] === v)));
+/** The whole coordinate a pick names: what it says, and the component's default for everything else. Where the defaults don't
+ *  go with it (a flush button is always `appearance: text`), the variant nearest to them that exists: the fewest axes moved,
+ *  the last ones first. Undefined when no variant holds the pick. */
+const wholeVariant = (spec: ComponentSpec, pick: VariantPick): VariantPick | undefined => {
+  const tables = tablesOf(spec), start = Object.fromEntries(spec.axes.map((a) => [a.name, String(pick[a.name] ?? a.values[0])]));
+  const free = spec.axes.filter((a) => pick[a.name] === undefined).reverse();
+  /** Every coordinate with exactly `moves` of the free axes from `from` on moved off their default. */
+  const tryMoves = (at: VariantPick, from: number, moves: number): VariantPick | undefined => {
+    if (moves === 0) return exists(tables, at) ? at : undefined;
+    for (let i = from; i < free.length; i++) for (const v of free[i]!.values.slice(1)) {
+      const hit = tryMoves({ ...at, [free[i]!.name]: v }, i + 1, moves - 1);
+      if (hit) return hit;
+    }
+    return undefined;
+  };
+  for (let moves = 0; moves <= free.length; moves++) { const hit = tryMoves(start, 0, moves); if (hit) return hit; }
+  return undefined;
+};
+/** Why a pick of real values still names no variant: for each axis in it, the values that would go with the rest. Empty when
+ *  the pick is a variant. A variant that takes no token (a provider's logo) says so, never an empty list. */
+export const combinationErrors = (spec: ComponentSpec | undefined, pick: VariantPick): string[] => {
+  const none = ['it takes no token in this variant, so there is nothing to list'];
+  if (!spec) return none;
+  const at = wholeVariant(spec, pick);
+  if (at) return partsIn(spec, at).length ? [] : none;
+  const goes = Object.keys(pick).flatMap((k) => {
+    const { [k]: _, ...rest } = pick, values = spec.axes.find((a) => a.name === k)!.values.filter((v) => wholeVariant(spec, { ...rest, [k]: v }));
+    return values.length ? [`variant.${k} takes ${values.join(', ')} with the rest of this variant`] : [];
+  });
+  return goes.length ? goes : ['no variant has all of these at once'];
+};
 /** The parts drawn in one variant, each property with its one value. */
 const partsIn = (spec: ComponentSpec, at: VariantPick): PartView[] => {
   const tables = tablesOf(spec).map((t) => ({ all: t.rows, here: t.rows.filter((r) => Object.entries(r.where).every(([k, v]) => at[k] === v)) }));
   return spec.anatomy.filter((a) => !a.when || Object.entries(a.when).every(([k, vs]) => at[k] === undefined || vs.includes(at[k]!))).flatMap((a) => {
-    // A part one table draws only sometimes (a leading icon's size) is not drawn here, though the color table has a row for it.
-    if (tables.some((t) => t.all.some((r) => r.parts.has(a.part)) && !t.here.some((r) => r.parts.has(a.part)))) return [];
+    // A part some variants don't draw (a leading icon) has no row in the size table for them, though the color table still has
+    // one. A part every variant draws is never left out: no color row only means it isn't painted there.
+    if (a.members < spec.members && tables.some((t) => t.all.some((r) => r.parts.has(a.part)) && !t.here.some((r) => r.parts.has(a.part)))) return [];
     const cells = tables.flatMap((t) => t.here.flatMap((r) => r.parts.get(a.part) ?? []));
     const fixed = Object.assign({}, ...cells.map((c) => c.fixed)) as Record<string, string>;
     return cells.length ? [{ part: a.part, kind: a.kind, tokens: Object.assign({}, ...cells.map((c) => c.tokens)) as Record<string, string>, ...(Object.keys(fixed).length ? { fixed } : {}) }] : [];
@@ -191,7 +223,7 @@ export type ComponentView = Record<string, unknown>;
  * One def's contract, condensed for an agent: its code API (props, variants, states), its parts with the tokens each
  * may bind, what its props hold and how to write them, when to use it and when not, its partners, and its motion. `brand` adds the brand's names and values.
  * `pick` (#5993) returns one variant instead: its parts, each property with its one value, and nothing else. An axis it
- * leaves out takes the component's default. `undefined` when no registered def has the id.
+ * leaves out takes the component's default, or the nearest value that goes with the rest. `undefined` when no registered def has the id.
  */
 export const getComponent = (defs: readonly ComponentDef[], id: string, brand?: { input: BrandInput | null; theme: Theme; tree: unknown }, pick?: VariantPick): ComponentView | undefined => {
   const d = defs.find((x) => x.id === id);
