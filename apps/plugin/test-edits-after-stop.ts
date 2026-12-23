@@ -19,7 +19,7 @@
  *   · a newly kept edit not compared with what it was made over (`keepOverLeft` a no-op) → `added layer/still counted`,
  *     `added layer/second stop`, `undone/unedited`;
  *   · the first record taken before the set's own writes → `set writes/no edits`;
- *   · a deleted layer not counted → `deleted/counted`;
+ *   · a deleted layer not counted → `deleted/kept`;
  *   · `handEditsOf` with a rule of its own → `close/no edits`, `stop/counted`, by the status read's count.
  */
 import { figmaAnatomySet, componentDefs, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, type AnatomyPlan } from '@prism3/engine/components';
@@ -216,6 +216,8 @@ console.log('Edits made after an update that did not finish (#5891)');
   (m.children.find((c) => c.name === 'content') as unknown as { remove(): void }).remove();
   const e = await edited(w);
   ok(same(e, [m]), `deleted/counted: a layer deleted from an unfinished member is counted (${say(e)})`);
+  await finish(w);
+  ok(!has(m, 'content'), `deleted/kept: and Keep doesn't put it back (${m.children.map((c) => c.name).join(', ') || 'no layers'})`);
 }
 {
   // The set's own writes come before the build's pass, and change members it hasn't reached: here a property goes, and the
