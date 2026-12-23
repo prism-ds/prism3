@@ -27,7 +27,7 @@
  * With a description, the indicator, the leading icon, the shortcut and the chevron align to the label's FIRST line.
  * The row is top-aligned. The check column and the leading icon sit in one cell that `firstLine` centers on the label's
  * first line, as FieldMessage's glyph does (#3360): the corpus's 20px glyph beside a 16.1px label line sets the label
- * down by half the difference. The trailing cell is 20px tall and top-aligned, so its chevron and shortcut center on
+ * down by half the difference. The trailing cell is at least 20px tall and top-aligned, as the chevron beside it is, so both center on
  * the same line as the leading glyphs. A leading cell with nothing in it would still take the row's gap, so it has its
  * own `leading` toggle (held for the owner): on, it shows the check column and the icon each behind their own toggle.
  */
@@ -133,7 +133,7 @@ export const menuItem: ComponentDef = {
         padding: { block: 'padding-y', inlineLabel: 'padding-x' },
         gap: 'gap',
         firstLine: { glyph: 'icon', text: 'label', glyphCell: 'leadCell', textCell: 'textCell' },
-        children: ['leadCell', 'textCell', 'trailCell', 'focusRing'],
+        children: ['leadCell', 'textCell', 'trailCell', 'chevronGlyph', 'focusRing'],
         note: 'The item: the whole row is the target. It highlights with a light neutral wash at hover, press and keyboard focus, inset from the panel with rounded corners.',
       },
       leadCell: {
@@ -195,9 +195,9 @@ export const menuItem: ComponentDef = {
         role: 'presentation',
         layout: { direction: 'row', align: 'center', justify: 'end', sizing: { x: 'hug', y: 'hug' } },
         minHeight: 'icon',
-        gap: 'gap',
-        children: ['shortcut', 'chevronGlyph'],
-        note: 'The shortcut and the submenu arrow, at the end of the row, beside the label\'s first line.',
+        optional: true,
+        children: ['shortcut'],
+        note: 'The shortcut, at the end of the row, beside the label\'s first line. Off when the item has no shortcut.',
       },
       shortcut: {
         kind: 'text',
@@ -310,7 +310,9 @@ export const menuItem: ComponentDef = {
       checked: { part: 'checkGlyph', default: false, figmaName: '↳ checked' },
       leadingIcon: { part: 'leadingVisual', default: true, figmaName: '↳ leading icon' },
       description: { part: 'description', default: false },
-      shortcut: { part: 'shortcut', default: false },
+      // The cell shows and hides with its shortcut (#6198): a hugging frame left with nothing visible keeps the size it had,
+      // 100×100 when nothing in it was ever shown.
+      shortcut: { part: ['trailCell', 'shortcut'], default: false, together: true },
     },
     swaps: { leadingIcon: { part: 'leadingVisual', figmaName: '↳ swap leading icon' } },
   },

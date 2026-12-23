@@ -82,7 +82,7 @@ export const banner: ComponentDef = {
     { name: 'children', type: 'node', required: true, description: 'The body: what happened and what to do next, in one or two sentences. Usually plain text; it can hold a short list or other rich content instead. Never repeat the title.' },
     { name: 'headingLevel', type: "enum: 2 | 3 | 4 | 5 | 6", values: ['2', '3', '4', '5', '6'], default: '2', required: false, description: 'The heading level of the title, matched to where the banner sits in the page outline, so the outline stays in order.' },
     { name: 'icon', type: 'node | false', required: false, description: 'Replaces the tone glyph, or false to hide it in a dense layout. The glyph is hidden from assistive technology either way.' },
-    { name: 'actions', type: 'node, never with link', required: false, description: 'One text Button that resolves the message (Button.Neutral when the file has it). It sits at the end of the row, centered on the text, while the text keeps 200px, and moves under the text when the banner is narrower. Name it by what it does ("Retry", "Update billing"). A banner carries one action at most, so a banner with actions takes no link.' },
+    { name: 'actions', type: 'node, never with link', required: false, description: 'One flush text Button that resolves the message (Button.Neutral when the file has it). It sits at the end of the row, centered on the text, while the text keeps 200px, and moves under the text when the banner is narrower, where its label lines up with the text. Name it by what it does ("Retry", "Update billing"). A banner carries one action at most, so a banner with actions takes no link.' },
     { name: 'link', type: '{ label: string; href: string }, never with actions', required: false, description: 'A link at the end of the body sentence, for a one-line message whose action goes somewhere ("Faster checkout by becoming a member. Join"). It renders as an inline Link, underlined, appended to the body paragraph, and wraps with it. The design file shows it on its own line under the body text; in code it follows the last word. A banner carries one action at most, so a banner with a link takes no actions. Name the outcome where it fits ("Become a member").' },
     { name: 'dismissible', type: 'boolean', default: false, required: false, description: 'Whether the banner shows a close button. Set it together with onDismiss. Leave a banner about a condition that still blocks the user not dismissible.' },
     { name: 'onDismiss', type: 'function', required: false, description: 'Called when the close button is pressed. Remove the banner, store the dismissal so it does not return on reload, and move focus to a sensible place.' },
@@ -133,6 +133,8 @@ export const banner: ComponentDef = {
     'title-type': 'type.label.md.emphasis',
     'body-type': 'type.body.md.default',
     'glyph-size': 'icon.size.md',
+    // The close button's cell (#5047): the small flush FlushIconButton's own 20px, so the cell adds no width.
+    'close-size': 'icon.size.sm',
     'border-width': 'border-width.hairline',
     // ── THE WIDTH FLOOR (#2971, owner decision 2026-10-23, Q2971.1–3 A): one minimum for both widths, the narrowest column
     // (`container.min`, 320, the reflow width), so a narrow host no longer wraps the body to a sliver.
@@ -172,9 +174,11 @@ export const banner: ComponentDef = {
         // The paint and geometry owner, in the schema's sense; the banner takes no focus (FieldMessage's reading).
         role: 'target',
         paintSlots: ['fill', 'border'],
-        // The glyph, the content and the close button, top-aligned so the glyph and the close button stay beside the
-        // first line when the text wraps.
-        layout: { direction: 'row', align: 'start', justify: 'start', sizing: { x: 'fill', y: 'hug' } },
+        // The glyph, the content and the close button, aligned on the text's FIRST baseline (#5047, owner answer A): on one
+        // line all three share a center, and on several the glyph and the close button stay beside the first. A glyph has no
+        // baseline, so each sits in a cell with an invisible line of the body type. Measured on a live file: Figma follows
+        // the first line through the nested frames, on one line, on three, and with the action under the text.
+        layout: { direction: 'row', align: 'baseline', justify: 'start', sizing: { x: 'fill', y: 'hug' } },
         // Built at 480 contained (the proposal's §9) and 960 full-bleed (Q533.4, built on its recommended answer), so the page-top
         // bar reads wider on the canvas; a host stretches the instance either way.
         builtSize: { axis: 'edge', widths: { contained: 480, 'full-bleed': 960 } },
@@ -184,8 +188,26 @@ export const banner: ComponentDef = {
         gap: 'gap',
         radius: 'edge.{edge}.radius',
         strokeEdges: { top: 'border-width', right: 'edge.{edge}.edge-side', bottom: 'border-width', left: 'edge.{edge}.edge-side' },
-        children: ['toneGlyph', 'content', 'close'],
+        children: ['iconCell', 'content', 'closeCell'],
         note: 'The banner: the tone\'s tinted surface (the page color when the brand\'s Banner style is Outlined) with a 1px edge in the tone\'s border color, drawn inside so it adds no size. Contained: rounded, edged all round. Full-bleed: a square bar, edged top and bottom only.',
+      },
+      // THE CELLS (#5047): a square the glyph's own size over one invisible letter, which gives the row a baseline to align by.
+      // The two cells and their letters carry no `note`, so the anatomy list and the usage panel name only what a reader sees.
+      iconCell: {
+        kind: 'box',
+        role: 'presentation',
+        optional: true,
+        size: 'glyph-size',
+        layout: { direction: 'row', align: 'center', justify: 'center', sizing: { x: 'fixed', y: 'fixed' } },
+        presentWhen: { tone: ['info', 'success', 'warning', 'danger'] },
+        children: ['iconLine', 'toneGlyph'],
+      },
+      iconLine: {
+        kind: 'text',
+        type: 'body-type',
+        strut: true,
+        characters: 'x',
+        presentWhen: { tone: ['info', 'success', 'warning', 'danger'] },
       },
       // The solid form of FieldMessage's glyph per status (#2925, owner decision Q2 A, 2026-12-19: the banner draws `status-<tone>-solid`; FieldMessage, Toast and Progress stay on the line forms), each named for its tone (#5123): the
       // exclamation in a triangle for a warning and in a circle for danger, the field convention (owner decision Q-N3 B,
@@ -202,6 +224,7 @@ export const banner: ComponentDef = {
         mirror: 'never',
         glyph: 'status-{tone}-solid',
         size: 'glyph-size',
+        stackCentered: true,
         presentWhen: { tone: ['info', 'success', 'warning', 'danger'] },
         optional: true,
         note: 'The tone glyph, hidden from assistive technology: the text carries the meaning, and the shape tells the tones apart without color. An i in a circle for info, a check in a circle for success, an exclamation in a triangle for warning and in a circle for danger.',
@@ -300,21 +323,37 @@ export const banner: ComponentDef = {
         kind: 'nest',
         nests: 'button',
         prefersWhenBuilt: 'button-neutral',
-        nesting: { kind: 'nest-fixed', variant: { appearance: 'text', size: 'small', surface: 'default', inset: 'default', state: 'rest', 'leading icon': 'false', 'trailing icon': 'false' } },
+        // Flush (Q-BN5 A, #5047): no side padding, so the label lines up with the text when the action is under it.
+        nesting: { kind: 'nest-fixed', variant: { appearance: 'text', size: 'small', surface: 'default', inset: 'flush', state: 'rest', 'leading icon': 'false', 'trailing icon': 'false' } },
         overrides: { texts: { label: 'Action' } },
         // Maintainer detail, out of the reader caption (#3610): The one action: a Button, text, small; Button.Neutral
         // when the file has it (Q386). Q533.1: one text action, never two.
-        note: 'The one action, a small text button; a banner holds one action at most.',
+        note: 'The one action, a small text button with no side padding, so its label lines up with the text above it; a banner holds one action at most.',
+      },
+      closeCell: {
+        kind: 'box',
+        role: 'presentation',
+        optional: true,
+        size: 'close-size',
+        layout: { direction: 'row', align: 'center', justify: 'center', sizing: { x: 'fixed', y: 'fixed' } },
+        children: ['closeLine', 'close'],
+      },
+      closeLine: {
+        kind: 'text',
+        type: 'body-type',
+        strut: true,
+        characters: 'x',
       },
       close: {
         kind: 'nest',
         nests: 'flush-icon-button-neutral',
+        stackCentered: true,
         optional: true,
         nesting: { kind: 'nest-fixed', variant: { shape: 'flush', size: 'small', surface: 'default', state: 'rest' } },
         overrides: { swaps: { icon: 'close' } },
         // Maintainer detail, out of the reader caption (#3610): The close button: a FlushIconButton.Neutral, flush,
         // small (the bare glyph, no edge or fill, as Dialog's close; owner QA 2026-10-19), always the close glyph,
-        // with no swap (Q386). Off by default.
+        // with no swap (Q386).
         note: 'The close button, a bare close icon with no edge or fill, as on a dialog; off by default.',
       },
     },
@@ -353,14 +392,21 @@ export const banner: ComponentDef = {
         class: 'hit-target',
         disposition: 'unsupported',
         description:
-          'the action\'s hit area — the nested small text Button is extended in code to at least 44×44px where the banner leaves room, through a transparent `::before`, as Password field\'s Show button is (owner decision C1, #5047). It reaches into space that holds no other target. Toward a neighboring target it stops at the midpoint of the gap between them, so the two areas touch and never overlap. At the end of the row that neighbor is the close button, and the area stops 6px past the button\'s end edge at comfortable, 4 at compact and 8 at spacious, with the banner\'s padding above and below. Under the text it has the gap above it and the banner\'s padding below. So it is 44px tall in both places at every density, never less than 24. Figma is unchanged: the hit area is code-side only, so the visible size and alignment match code.',
+          'the action\'s hit area — the nested small text Button is extended in code to at least 44×44px where the banner leaves room, through a transparent `::before`, as Password field\'s Show button is (owner decision C1, #5047). The button is flush, so its box is only as wide as its label, and a short label needs more width as well as more height. The area reaches into space that holds no other target. Toward a neighboring target it stops at the midpoint of the gap between them, so the two areas touch and never overlap. At the end of the row that neighbor is the close button, and the area stops 6px past the button\'s end edge at comfortable, 4 at compact and 8 at spacious, with the banner\'s padding above and below; the rest of its width goes toward the text. Under the text it is centered on the label, with the gap above it and the banner\'s padding below. So it is 44px tall in both places at every density, never less than 24. Figma is unchanged: the hit area is code-side only, so the visible size and alignment match code.',
       },
       // #5047 (owner decisions 2026-12-21 and 2026-12-22).
       {
         class: 'responsive-layout',
         disposition: 'lowered',
         description:
-          'where the action sits — one rule on the banner\'s own width, with no breakpoint and no prop: at the end of the row, centered on the text block, while the text keeps 200px, and under the text otherwise. The content is `display: flex; flex-wrap: wrap; align-items: center`, the text column `flex: 1 1 200px; min-inline-size: 0; overflow-wrap: anywhere`, so a word longer than the column breaks inside it instead of running over the action, and the action `flex: none; max-inline-size: 100%`. The column gap is the gap between the glyph and the content; the row gap is the action\'s own. A longer or translated label moves the action under the text instead of squeezing it. The order in the document is the text, the action, the close button in both places, so the tab order never changes.',
+          'where the action sits — one rule on the banner\'s own width, with no breakpoint and no prop: at the end of the row, centered on the text block, while the text keeps 200px, and under the text otherwise. The content is `display: flex; flex-wrap: wrap; align-items: center`, the text column `flex: 1 1 200px; min-inline-size: 0; overflow-wrap: anywhere`, so a word longer than the column breaks inside it instead of running over the action, and the action `flex: none; max-inline-size: 100%`. The action is a flush Button (`inset="flush"`), so under the text its label starts where the text does. The column gap is the gap between the glyph and the content; the row gap is the action\'s own. A longer or translated label moves the action under the text instead of squeezing it. The order in the document is the text, the action, the close button in both places, so the tab order never changes.',
+      },
+      // #5047 (owner answer A, 2026-12-22): one-line centering, the same rule in Figma and code.
+      {
+        class: 'responsive-layout',
+        disposition: 'lowered',
+        description:
+          'the first line — the glyph and the close button center on the first line of the text, at every width: on a one-line banner that is the center of all three, and on a longer one they stay beside the first line. The container is `align-items: baseline`. A glyph has no baseline, so each sits in its own cell, an `inline-flex` box the size of the glyph (24px, and 20px for the close button) that centers a `::before` holding a zero-width space in the body type, with the glyph positioned absolutely over it. No breakpoint, and nothing to measure in script. Figma does the same with an invisible letter in each cell, which code leaves out.',
       },
       {
         class: 'responsive-layout',
@@ -449,10 +495,12 @@ export const banner: ComponentDef = {
       // in code both are `children`.
       body: { part: 'bodyRow', default: true, figmaName: 'body', figmaOnly: true },
       richBody: { part: 'body content', default: false, figmaName: 'rich body', figmaOnly: true },
-      icon: { part: 'toneGlyph', default: true },
+      // #5047: the cell and the glyph in it, on one switch. The cell alone would do for a new file; in one built before the
+      // cells, Update keeps the glyph's own link, and a layer linked to a switch must not be written against it.
+      icon: { part: ['iconCell', 'toneGlyph'], default: true, together: true },
       actions: { part: 'actions', default: false },
       link: { part: 'link', default: false, figmaName: '↳ link' },
-      dismissible: { part: 'close', default: false, figmaName: 'close' },
+      dismissible: { part: ['closeCell', 'close'], default: false, figmaName: 'close', together: true },
     },
   },
 
@@ -538,12 +586,15 @@ export const banner: ComponentDef = {
       'HELD FOR THE OWNER (#3225, DRAFT): the link gap is space.050, about one word space, and since #5047 the space between the body text and the link\'s own line in Figma; the link text is the nested Link\'s own label, set on the instance as the action\'s "Action" is, because a host property cannot reach a nested instance\'s layer.',
     ],
     unverified: [
-      'The exact width at which the action moves under the text (#5047). Measured on a live file with "Retry" 65px wide there: with the close on it was at the end at 398 and under the text at 375, so the change works out at about 379; with the close off, at the end at 370 and under at 343, about 347. These widths depend on the label and the font. The shim reads the wrap, the line gap and the 200 back; it does not lay out a second line.',
+      'One-line centering in the built component (#5047). The Figma test that settled it used plain frames: a cell hugging its line, where the built cells are 24 and 20px squares. Right to left was not in it, and there the action comes first in its row, so Figma may line the glyph up with the action\'s label instead of the text (Q-RC8 on #5510).',
+      'The exact width at which the action moves under the text (#5047). Measured on a live file with "Retry" 65px wide there: with the close on it was at the end at 398 and under the text at 375, so the change works out at about 379; with the close off, at the end at 370 and under at 343, about 347. These widths depend on the label and the font. The action has been flush since (Q-BN5 A), 32px narrower at the default density, so the change works out at about 347 with the close on; with it off, "Retry" stays beside the text down to the 320 minimum. Those two are worked out, not measured. The shim reads the wrap, the line gap and the 200 back; it does not lay out a second line.',
       'That Update\'s property rename carries the SLOT property from richBody to ↳ body content in place (#3225, #5577). Measured on a live file (the trace on #5789): the slot\'s layer takes its property\'s name, so it reads ↳ body content too.',
       'That the native slot keeps a designer\'s body content across a tone or edge switch, as it does across the accordion\'s expansion switch.',
       'Whether the nested buttons\' Rest, Hover and Pressed prototype reactions fire inside a nested instance (the open nesting item on #2466).',
     ],
     evolution: [
+      '#5047 (owner answer A, 2026-12-22): one-line centering. The glyph and the close button line up with the first line of the text through Figma\'s baseline alignment, tested on a live file on one line, on three, and with the action under the text. The cost is an invisible letter in the glyph\'s cell and one in the close button\'s. Declined: a one-line variant, which doubles the set and has to be switched by hand, and code only. Before it, a one-line banner with an action set its text 2, 6 or 10px below the glyph\'s center by density.',
+      'Q-BN5 A (owner decision 2026-12-23, #5047): the action nests the flush Button, so its label lines up with the text when it wraps under it, in Figma and in code. On a live file the padded button put the label about 17px in from the text. Declined: leaving it, and lining it up in code only, because Figma cannot tell that a row has wrapped. A flush button never fills on hover, so a brand with a filled text hover does not see one here.',
       '#5047 (owner decisions 2026-12-21 and 2026-12-22): the action moved from under the body to the end of the row, centered on the text block, while the text keeps 200px, and under the text otherwise; one rule in Figma and code, no axis, still 10 members. 320 was decided first and measured on a live file: Figma holds a minimum width in a row narrower than it, so 75px of the text ran past the edge of the banner at 343. The body text fills its column in place of hugging to a max width frozen at build, which ran up to 196px under an action beside it; the cost is that the inline link sits on its own line in Figma, where code keeps it after the last word (supersedes the Figma half of Q-BN4.1 A).',
       '#3554 Q-CC26 A (owner decision 2026-11-11): the close button\'s part and Figma property are `close`, as on Toast and Dialog, renamed in place through `COMPONENT_RENAMES`; the code prop stays `dismissible`. Accessible names stay per component: Banner names the message it dismisses ("Dismiss error message"), because several banners can share a page, while a Toast is one at a time ("Dismiss") and a Dialog closes ("Close").',
       '#3225 (owner decisions 2026-11-01: Q-BN2.1–.3 A, Q-BN2.4 B, Q-BN3.1–.4 A, Q-BN4.1–.3 A), from the reference brand\'s rebuild: a body text property beside the slot, which stays for rich content behind rich body (an Update carries edited bodies across); a neutral tone, last on the axis, background.secondary with border.tertiary and no glyph (8 to 10 members); an inline link after the body\'s last word, in a wrapping, baseline-aligned row, never with the action.',
