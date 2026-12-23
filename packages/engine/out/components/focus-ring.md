@@ -79,7 +79,7 @@ The ring carries no text of its own. The accessible name and any message shown o
 
 - Nest the shared ring rather than re-authoring a focus treatment per component
 - Pick the field offset for a host whose edge other content would clip a ring outside, such as an accordion header or a navigation item
-- Keep the ring outside the host's bounds and the host un-clipped, so the ring is never cut off (2.4.7)
+- Keep the ring outside the host's bounds and the host un-clipped, or draw it inside the edge where rows touch or clip, so the ring is never cut off (2.4.7)
 
 ### Props
 

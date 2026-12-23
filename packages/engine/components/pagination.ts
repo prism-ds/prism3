@@ -477,7 +477,7 @@ export const paginationItem: ComponentDef = {
     ],
     keyboard: 'Each page, previous and next is its own Tab stop; Enter opens it, and Space also does when it is a button. An inactive previous or next keeps its Tab stop and does nothing. Arrow keys do not move between pages. The ellipsis is skipped.',
     focus: 'A focus ring around the cell on :focus-visible, the current page included.',
-    aria: 'aria-current="page" on the current page. A visually hidden "Page " before each number, so it reads "Page 4". aria-hidden="true" on the ellipsis icon and on the chevrons. Previous and next named "Previous page" and "Next page", and aria-disabled="true" at an end.',
+    aria: 'aria-current="page" on the current page. A visually hidden "Page " before each number, so it reads "Page 4". aria-hidden="true" on the ellipsis icon and on the chevrons. Previous and next named "Previous page" and "Next page", and aria-disabled="true" at an end. A link there has no href (`<a role="link" aria-disabled="true" tabindex="0">`): with one, Enter or a middle-click still opens it. A button there keeps its focus and never calls onPageChange: aria-disabled blocks nothing by itself, so return before the call.',
   },
 
   content: {
