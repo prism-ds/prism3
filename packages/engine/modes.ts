@@ -504,7 +504,7 @@ const modeConfigs = (ns: string, neutralPalette: string, neutral: Step[], surfac
     const floor = lifts ? raised : r.floor;
     return { surface: r.base, floor, floorName: short(floor), floorLabel: lifts ? 'foreground.raised' : r.floorLabel, ...(raised ? { raised } : {}), bg: r.bg, bgInverse: r.bgInverse, fg: r.fg, fgInverse: r.fgInverse, inverseSurface: r.invRgb, family, kind, tintNum: r.tintNum, baseNum: r.baseNum, pageDeclared: r.pageDeclared,
       // The gray button and disabled fill step from the panel too, or a gray button in a dialog would be the dialog's color.
-      ...(raised ? { baseNum: r.baseNum - 50 } : {}), ...mins };
+      ...(raised ? { baseNum: r.baseNum - 50, fg: { primary: r.fg.primary, secondary: r.fg.tertiary, tertiary: surfAt(r.baseNum - 200) } } : {}), ...mins };
   };
   const hcMk = (base: Cand, inv: Cand, floor: Cand, floorLabel: string, family: 'light' | 'dark', mins: MinSet, tintNum: number): ModeCfg => {
     // HIGH CONTRAST DARK'S PANEL IS ITS FLOOR (#5792). Every color it is drawn with has to clear its limit on the panel, so
