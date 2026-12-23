@@ -16,8 +16,8 @@
  * WHICH HOST NEEDS WHICH FIELD, each tested on a trial host (`#2456 title/row` in `test.ts`): Toast, `presentWhen`, `sizing`
  * and `text`; Banner, `column`, `trailing` and `optional`; List.Item, `width`, `follow` and `expose`.
  *
- * TWO HOSTS IT CAN'T BUILD AS THEY SHIP. List.Item's number marker is text, so it has no size to match `glyph.size`, and the
- * validator refuses the row: its bullet and icon types build, its numbered type doesn't (PR 4). Banner's body text hugs, and
+ * A HOST IT CAN'T BUILD AS IT SHIPS. List.Item builds since #6200: its number has no size to match `glyph.size`, but no
+ * member draws it beside the glyph, so it may share the cell. Banner's body text hugs, and
  * the projector can't state the width of the glyph's cell beside it (PR 5).
  */
 import type { BoxPart, NestPart, NestingRelation, PartDef } from './component-schema';
