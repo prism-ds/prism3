@@ -197,12 +197,13 @@ for (const [mode, want] of MODE_RULE) {
   ];
   for (const [mode, want] of RULE) ok(JSON.stringify(F.surfaceSourceOf(mode)) === JSON.stringify(want), `#4472 previewing ${mode}, the surface controls show ${want.source}'s surfaces, read-only (got ${JSON.stringify(F.surfaceSourceOf(mode))})`);
 }
-// #5792: high contrast dark is drawn from dark and measured on its own step, so the contrast floor's row names that step;
-// high contrast light shares light's and reads as light does. Oracle: the steps as literals. Mutation: `floorModeOf`
-// returning `source` → the hc-dark line fails by name.
+// #5792: high contrast dark is drawn from dark and measured on its own step, the raised panel's, so the contrast floor's
+// row names that step. It is dark's step too until a brand moves its dark page, as here; high contrast light shares
+// light's and reads as light does. Oracle: the steps as literals. Mutation: `floorModeOf` returning `source` → the hc-dark
+// line fails by name.
 {
-  reset(); store.rebuild();
-  for (const [mode, from, floor] of [['dark', 'dark', '850'], ['hc-dark', 'hc-dark', '900'], ['hc-light', 'light', '050']] as const) {
+  reset({ ...structuredClone(prism3), surfaces: { dark: { base: 950 } } } as BrandInput); store.rebuild();
+  for (const [mode, from, floor] of [['dark', 'dark', '900'], ['hc-dark', 'hc-dark', '850'], ['hc-light', 'light', '050']] as const) {
     const got = [F.floorModeOf(mode), F.floorAutoShortLabel(F.floorModeOf(mode))];
     ok(got[0] === from && got[1] === `Auto · neutral ${floor}`, `#5792 previewing ${mode}, the contrast floor reads "Auto · neutral ${floor}" (got ${JSON.stringify(got)})`);
   }

@@ -202,6 +202,8 @@ export type LibraryFileView = {
   readonly versions: readonly string[];
   readonly instances: number;
   readonly bindings: number;
+  /** Different styles of the library's that layers on the page take. */
+  readonly styles: number;
 };
 
 /** The commit seam: the per-host "apply this theme" action, distinct from the preview.
@@ -749,11 +751,11 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
     const l = (m.library ?? null) as Record<string, unknown> | null;
     if (!l || typeof l !== 'object') return { kind: 'restore-input-empty' };
     const count = (v: unknown): number => (typeof v === 'number' && Number.isInteger(v) && v >= 0 ? v : 0);
-    const instances = count(l.instances), bindings = count(l.bindings);
-    if (instances + bindings === 0) return { kind: 'restore-input-empty' };
+    const instances = count(l.instances), bindings = count(l.bindings), styles = count(l.styles);
+    if (instances + bindings + styles === 0) return { kind: 'restore-input-empty' };
     const versions = Array.isArray(l.versions) ? l.versions.filter((v): v is string => typeof v === 'string' && /^\d+\.\d+\.\d+$/.test(v)) : [];
     const name = typeof l.name === 'string' && l.name.trim() ? l.name.trim() : null;
-    return { kind: 'restore-input-library', library: { name, versions, instances, bindings } };
+    return { kind: 'restore-input-library', library: { name, versions, instances, bindings, styles } };
   },
   'restore-input-error': (m) => ({ kind: 'restore-input-error', message: String(m.message ?? 'saved brand data could not be restored') }),
   'font-list': (m) => {

@@ -27,7 +27,7 @@ import type { FigmaColor } from './emit-figma-color';
 // expressed by emitting TWO style sets:
 //   shadow/<step>       — LIGHT-mode shadow (canonical $value)
 //   shadow-dark/<step>  — DARK-mode shadow (from $extensions.prism3.modes.dark;
-//                          reduced-per-layer alpha — the surface-lift dark model)
+//                          black, at 2.5 times light's alpha, #5792)
 // A component's plugin/code swap picks the pair by mode. Colour channels parsed
 // to Figma {r,g,b,a} float32; numerics carry the DTCG px.
 // ---------------------------------------------------------------------------
