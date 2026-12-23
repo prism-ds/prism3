@@ -39,7 +39,8 @@
  */
 import { contrast, composite, formatRatio, type RGB } from '@prism3/engine';
 import { ANIMATION_STYLE_SEPARATOR, FORMER_ANIMATION_STYLE_SEPARATOR, SCRIPT_COLLECTION, STYLE_GUIDE_GROUPS, animationGuideOnlyRows, animationReducedWords, styleGuideGroup, styleGuideGroupOf } from '@prism3/engine/figma';
-import { SECTION_HEADER_SET, isTemplateSet, solid } from './file-components';
+import { HEADINGS_SET, SECTION_HEADER_SET, isTemplateSet, solid } from './file-components';
+import { LABEL_SET } from './furniture-templates';
 import { HEADER_VARIANT } from './page-header';
 import { FORMER_TABLE_PAGES, TAXONOMY, allLeaves, leafPageName, movesClause } from './file-taxonomy';
 import { CELL_SETS, findCellSets, pickVariant, SAMPLE_TEXT, SECONDARY_CELL, SPACING_CELL_SET, SWATCH_SET, TEXT_CELL_SET, stretchSwatches } from './style-guide-cells';
@@ -4154,12 +4155,15 @@ export const styleGuideSummary = (r: StyleGuideResult): { ok: boolean; headline:
 };
 
 // ── The Build style guides page (UI redesign S11.2) ───────────────────────────────────────────────────
-/** Whether Set up file has run, as a style-guide run needs it (owner decision P8): both token pages, without which a table
- *  is skipped `no-page`. Not the cell sets (#5826, owner decision 2026-12-22): Set up file builds none, and the first run
- *  that draws a table builds them. */
-export const isSetUp = (root: Pick<StyleGuideApi['root'], 'children'>): boolean => {
+/** Whether Set up file has run (owner decision P8): both token pages, without which a table is skipped `no-page`, and at least
+ *  one template setup builds after its pages, so a setup that stopped at them still reads as not set up. Any one, because a
+ *  template deleted by hand is offered back instead (`setup-incomplete.ts`). The cell sets count for a file from before #5826
+ *  (owner decision 2026-12-22), since when the first run that draws a table builds them. */
+export const isSetUp = (root: StyleGuideApi['root']): boolean => {
   const pages = new Set(root.children.map((p) => p.name));
-  return pages.has(PRIMITIVE_PAGE) && pages.has(SEMANTIC_PAGE);
+  if (!pages.has(PRIMITIVE_PAGE) || !pages.has(SEMANTIC_PAGE)) return false;
+  const made = [SECTION_HEADER_SET, HEADINGS_SET, LABEL_SET, ...CELL_SETS];
+  return (root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as readonly SgNode[]).some((n) => made.some((name) => isTemplateSet(n.name, name)));
 };
 
 /** Border width and opacity (#2353) are grouped with spacing and size; the effect and gradient styles (#2353 batch 2a)

@@ -41,6 +41,7 @@ import { materializeForBrand } from './src/brand-def';
 import { readPanelTag, type PNode } from './src/doc-panel';
 import { readSpecTag } from './src/spec-tag';
 import { themePlans } from './src/apply-theme';
+import { facade } from './src/host-facade';
 import { persistInput } from './src/persist-figma';
 import { leafForDef } from './src/file-taxonomy';
 import { catalogOf, CATALOG_SWAP_TARGET } from '../studio/src/state/component-catalog';
@@ -370,6 +371,51 @@ const stood = { x: specs().badge?.x, y: specs().badge?.y };
   at.remove();
   const seen = (await agent('update-file')).data?.updateFile, v = (await agent('update-file', { confirm: true, previewHash: seen?.previewHash })).verdict;
   ok(eq(seen?.groups?.specs, ['tag']) && v?.ok === false && !specs().tag && /"Notes" sits where the panel goes/.test(String(v?.summary)), `not drawn: an agent's Update file ends on the spec it couldn't draw (${said(v)})`);
+}
+
+/* -- 7c. the parts only Docs uses, the first time they are needed (#5826 and its review) -- */
+{
+  const setup = async (): Promise<any> => send({ type: 'file-setup' }, ['file-setup-result']), ids = (): string => onPages().map((n) => n.id).join(' ');
+  /** `run` on a host with `own` in place of its methods: the host's own are read-only, as Figma's are. */
+  const on = async <T>(own: Record<string, unknown>, run: () => Promise<T>): Promise<T> => { g.figma = facade(shim, own); try { return await run(); } finally { g.figma = shim; } };
+  freshFile();
+  // SETUP STOPPED once its pages are made. (mutation: `isSetUp` reading the pages alone → `setup stopped`)
+  const bad = await on({ createComponent: () => { throw new Error('in createComponent: refused'); } }, setup);
+  const half = await fileRead();
+  ok(bad?.ok === false && pages.some((p) => p.name === '\u21b3 Primitive tokens') && half?.setUp === false, `setup stopped: with the pages made and nothing else, the file is not set up (${said(bad)}; ${half?.setUp})`);
+  await setup();
+  ok((await fileRead())?.setUp === true, 'setup stopped: run again, it is');
+
+  // THE FIRST USAGE PANELS, in a file with the sets the template is made from. Tag.Group stands where Tag's panel goes.
+  // (mutations: `withDocBlock` answering `api` → `first panels: the check`, `… refused` and `… one run`; its room not kept in the
+  // plan → `first panels: one run`)
+  persistInput(root as never, brand);
+  const SETS = ['badge', 'divider', 'tag', 'tag-group'];
+  for (const id of ['focus-ring', 'list-item', ...SETS]) await build(id);
+  await update(SETS); await update(SETS);
+  await agent('docs-select', { output: 'usage-panels', choice: 'all' });
+  const check = await agent('update-file'), before = ids();
+  ok(!setNamed('_Doc-block') && check.verdict?.headline !== '\u2713 all sets up to date' && check.data?.updateFile?.sets?.filter((x: any) => SETS.includes(x.def)).every((x: any) => !x.upToDate), `first panels: the check says each set changes (${said(check.verdict)})`);
+  const refused = await on({ saveVersionHistoryAsync: async () => { throw new Error('refused'); } }, () => update(SETS));
+  ok(refused?.ok === false && ids() === before, `first panels: refused a version, the update writes nothing (${said(refused)})`);
+  const saved: boolean[] = [];
+  const first = await on({ saveVersionHistoryAsync: async (...a: unknown[]) => { saved.push(setNamed('_Doc-block')); return shim.saveVersionHistoryAsync(...a); } }, () => update(SETS));
+  ok(eq(saved, [false]) && !/already up to date/.test(String(first?.headline)) && first?.completed === true, `first panels: one version, saved before the template is built, and the run says what it drew (${JSON.stringify(saved)}; ${said(first)})`);
+  ok(setNamed('_Doc-block') && names(usagePanels()) === 'badge,divider,tag' && !(await fileRead())?.unpaneled?.some((id: string) => SETS.includes(id)), `first panels: one run draws every one, Tag's (which is Tag.Group's too) with Tag.Group beside it (${names(usagePanels())})`);
+
+  // SET UP FILE AND `_Doc-block`. (mutations: `docBlockKept` reading the usage panels alone → `setup, specs kept`; Set up file
+  // skipping one that is there while nothing is kept → `setup, nothing kept`)
+  freshFile();
+  await setup();
+  for (const id of ['focus-ring', 'list-item', 'badge', 'divider', 'tag']) await build(id);
+  await agent('docs-select', { output: 'specs', add: ['badge'] });
+  await setup();
+  ok(setNamed('_Doc-block'), 'setup, specs kept: with a spec kept and no usage panel, Set up file builds _Doc-block');
+  await agent('docs-select', { output: 'specs', choice: 'none' });
+  const pad = (onPages().find((n) => n.name === '_Doc-block')!.children as Node[])[0].children![0] as any;
+  pad.layoutSizingHorizontal = 'FIXED';
+  await setup();
+  ok(pad.name === 'top-padding' && pad.layoutSizingHorizontal === 'FILL' && onPages().filter((n) => n.name === '_Doc-block').length === 1, `setup, nothing kept: Set up file still repairs the _Doc-block it finds (${pad.name}: ${pad.layoutSizingHorizontal})`);
 }
 
 /* -- 8. the cover, style guides, usage panels and specs in one Update, by a person and by an agent -- */

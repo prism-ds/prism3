@@ -283,6 +283,17 @@ export const headingStyle = (styles: readonly { name: string }[], size: DocBlock
 
 /** #3308 (Q3308.3 A): the def ids `_Doc-block` is built from, in the order a build makes them first. */
 export const DOC_BLOCK_DEFS: readonly string[] = [...new Set(Object.values(BLOCK_PARTS).map((p) => p.set))];
+/** THE FILE AS AN UPDATE THAT DRAWS USAGE PANELS WILL LEAVE IT (#5826), for what plans them: `api`, or, while it has no
+ *  `_Doc-block` but every set that is made from, a root that answers with one more set of that name. The update builds the
+ *  template before its first panel (`furnish`, `main.ts`), so a panel is due and has its room kept before the template is
+ *  there, and the run saves its version first. `draws`: the update has a panel to draw; without one nothing is kept. */
+export const withDocBlock = <T extends { root: { findAllWithCriteria(c: never): readonly unknown[] } }>(api: T, draws: boolean): T => {
+  const search = (c: unknown): readonly unknown[] => api.root.findAllWithCriteria(c as never);
+  const names = draws ? (search({ types: ['COMPONENT_SET'] }) as readonly DNode[]).filter((n) => n.type === 'COMPONENT_SET' && !(n as { removed?: unknown }).removed).map((n) => n.name) : [];
+  if (!DOC_BLOCK_DEFS.every((id) => names.includes(id)) || names.some((n) => isTemplateSet(n, DOC_BLOCK_SET))) return api;
+  const due = { type: 'COMPONENT_SET', name: DOC_BLOCK_SET, children: [] };
+  return { root: { findAllWithCriteria: (c: { types?: readonly string[] }) => (c.types?.includes('COMPONENT_SET') ? [...search(c), due] : search(c)) } } as unknown as T;
+};
 /** Whether the file holds the theme `_Doc-block` binds (its primary text color), the one need besides its sets. */
 export const docBlockThemed = async (api: Pick<DocBlockApi, 'variables'>): Promise<boolean> =>
   !!byTail(api.variables ? await api.variables.getLocalVariablesAsync() : [], BLOCK_COLORS.primary);

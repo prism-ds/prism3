@@ -79,7 +79,7 @@
  *      no cell past the last column when REM is off. The column lists are literals, one per table and setting.
  *  26. THE BUILD STYLE GUIDES PAGE (UI redesign S11.2): the catalog the page is offered (`catalogFor`), its 29 titles typed
  *      here; every variable listed under the table that drew it, read back off each drawn frame's own row record; the
- *      later-phase variables with no table; the text styles last; `isSetUp` needing both pages, and not the cell sets.
+ *      later-phase variables with no table; the text styles last; `isSetUp` needing both pages and something setup builds.
  *  27. A RUN TABLE BY TABLE: its list first, then each table drawing and done.
  *  28. ONE FAILED TABLE (owner decision P6): the host refusing the Accent table fails that table with its words, the run
  *      draws the other 29, the verdict is "⚠ 29 drawn, 1 failed", and a redraw by the table's key draws it alone.
@@ -3290,8 +3290,8 @@ const main = async (): Promise<void> => {
     const fc25 = page(FC);
     const noPages = makeShim([page('Cover'), fc25], [], []);
     await ensureStyleGuideCells(noPages.api, fc25);
-    ok(isSetUp(bare.api.root) === true && isSetUp(noPages.api.root) === false,
-      `26: the token pages are set up without the cell sets (#5826), and the cell sets without the pages are not (${isSetUp(bare.api.root)}, ${isSetUp(noPages.api.root)})`);
+    ok(isSetUp(bare.api.root) === false && isSetUp(noPages.api.root) === false,
+      `26: the token pages with nothing setup builds after them, or the cell sets without the pages, are not set up (${isSetUp(bare.api.root)}, ${isSetUp(noPages.api.root)})`);
     // PHASE 2'S FILE: a text style under the text-style table, and (#2353) an opacity under the Opacity table. Nothing in
     // it is left for a later phase now; table -1 is asserted in 35.
     const f25b = await phase2File();
