@@ -37,6 +37,21 @@ const paints = new Set<() => void>();
 /** `main.ts` hands over each `scan-scope` the host sends. */
 export const scopeHostMessage = (scope: ScanScope): void => { now = scope; for (const f of paints) f(); };
 
+/** A running scan's Stop: one press is enough, and it says so. Scan hands it focus, so a key still held from Scan repeats
+ *  here: only a new press stops. */
+export const stopButton = (role: string, stop: () => void): HTMLButtonElement => {
+  const b = hook(h('button', 'p3-btn', SCOPE_COPY.stop), role);
+  b.type = 'button';
+  b.addEventListener('keydown', (e) => { if (e.repeat && e.key === 'Enter') e.preventDefault(); });
+  b.onclick = () => {
+    if (b.getAttribute('aria-disabled') === 'true') return;
+    b.setAttribute('aria-disabled', 'true');
+    b.textContent = SCOPE_COPY.stopping;
+    stop();
+  };
+  return b;
+};
+
 /** `scanRole` is the Scan button's hook; `scan` runs with what the choice reads. */
 export const scopeControl = (lend: ScopeLend, scanRole: string, scan: (read: ScopeRead, scope: Scope, name: string) => void): ScopeControl => {
   let picked: Scope | null = null;

@@ -32942,8 +32942,14 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
       // MUTATION: the focus step dropped from Start's `draw` (`start-area.ts`) → both focus arms, by name.
       const focused = () => page.evaluate(() => document.activeElement?.getAttribute('data-p3') ?? null);
       await page.locator('[data-p3="review-from-file"]').focus();
-      await page.keyboard.press('Enter');
+      // Held, as somebody who presses slowly does: the repeats land on Stop, which must wait for a new press. MUTATION: the
+      // repeat guard dropped from `stopButton` (`scan-scope.ts`) → the held-key arm, by name.
+      await page.keyboard.down('Enter');
       await hooks.need(page, '[data-p3="review-stop"]', WAIT);
+      for (let i = 0; i < 3; i++) await page.keyboard.down('Enter');
+      await page.keyboard.up('Enter');
+      const heldStop = await page.evaluate(() => document.querySelector('[data-p3="review-stop"]')?.textContent ?? null);
+      ok(heldStop === 'Stop', `#5563 ${where}: Enter held on Scan starts the scan and doesn't stop it (${heldStop})`);
       ok(await focused() === 'review-stop', `#5563 ${where}: Scan pressed from the keyboard hands focus to Stop (${await focused()})`);
       await page.evaluate(() => { document.querySelector('[data-p3="review-stop"]').dataset.kept = 'yes'; });
       await postMsg(page, { type: 'scan-progress', from: 'whole-file', frames: 4, layers: 1200, page: 2, pages: 6 });
