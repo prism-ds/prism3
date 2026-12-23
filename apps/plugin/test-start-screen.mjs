@@ -1836,8 +1836,7 @@ const BRAND_WRITES = ['apply-theme', 'build-components', 'prune', 'file-setup', 
   // #5866: a library home hides the rail's pages, so in the least window (380 × 420) its rail has room: nothing is folded and
   // Agent keeps its word. The rail's own box never changes there, only the pages', so it has to watch them.
   // MUTATION: `ro.observe(areas)` dropped from `rail.ts` → this check, by name.
-  const { page } = await openPanel();
-  await page.setViewportSize({ width: 380, height: 420 });
+  const { page } = await openPanel({ width: 380, height: 420 });
   await post(page, { type: 'restore-input-library', library: LIB });
   await page.waitForFunction(() => document.querySelector('[data-p3="home"]')?.dataset.kind === 'library' && !!document.querySelector('[data-p3="agent-toggle"]'), null, { timeout: 4000 }).catch(() => {});
   const fits = await page.waitForFunction(() => !document.querySelector('[data-p3="rail-more"]')?.getClientRects().length && !!document.querySelector('[data-p3="agent-toggle"] .p3-tile-label')?.getClientRects().length, null, { timeout: 2000 }).then(() => true, () => false);
