@@ -91,7 +91,7 @@ import { declaredModesOf, failedChecks, seedSummary, verifySeed } from './seed-m
 import { PACE_MS, pacer, handBack } from './pace';
 import { searchComponents } from './component-search';
 import { materializeForBrand, materializerFor } from './brand-def';
-import { dueOf, entryFor, formerEntry, needsPrint, printOf, printSteps, quietOf, readLedger, recordSets, type DueReason, type Ledger, type LedgerEntry, type PlanPrint } from './as-built-ledger';
+import { dueOf, entryFor, formerEntry, needsPrint, outdated, printOf, printSteps, quietOf, readLedger, recordSets, type DueReason, type Ledger, type LedgerEntry, type PlanPrint } from './as-built-ledger';
 import { liveKeyOf, manifestSetOf, mergeManifest, readManifest, writeManifest, type KeyedNode, type ManifestEntry } from './component-manifest';
 import { clearQueued, readQueue, setQueued, staleOf, visibleOf, type QueueRoot } from './add-queue';
 import { presentNames, prebuildDependencies, alsoBuiltItem, DependencyBuildError, SWAP_TARGET, labelAfterBuilds } from './build-deps';
@@ -1938,27 +1938,29 @@ const printYielding = async (print: Printer, ids: readonly string[]): Promise<vo
 };
 /** #3096 into #3090: a set's plans are a function of its materialized def alone (the engine's code is fixed for the
  *  session), so its print is kept by that def's JSON, whatever brand produced it. Projecting is the costly part of a
- *  read under a moved engine (about 0.85 s for every def in Node): the ledger read at open, the full read after it and
+ *  read under a moved engine or another build (1.2 to 1.4 s for every def in Node): the ledger read at open, the full read after it and
  *  each recount the badge asks would otherwise project the same stale sets again. Bounded, oldest out first. */
 const printMemo = new Map<string, PlanPrint | null>();
 const PRINT_MEMO_MAX = 256;
 /**
- * THE QUIET RE-RECORD (#3082 Q811 A), after a write: each set whose entry names another engine or (#3101) another
- * revision (or carries no print, an entry from before Q811 A) and whose plans print now as they did when it was drawn is recorded again under today's
+ * THE QUIET RE-RECORD (#3082 Q811 A), after a write: each set whose entry names another engine, (#3101) another
+ * revision or (#5879) another build (or carries no print, an entry from before Q811 A) and whose plans print now as they did when it was drawn is recorded again under today's
  * engine, against the file's stored brand, which the write has just left. Never at load: a read that wrote the file's
  * root would make opening the plugin an edit of the document, refused on a file the person can only view, and the
  * panel's read carries a brand not yet applied. Until a write records it, the read prints the set and calls it current.
- * One root read; a set's plans are projected only when its entry is stale. CAUGHT: the write is done, and this is
- * bookkeeping.
+ * One root read; a set's plans are projected only when its entry is stale. A set whose plans the read at open has yet to
+ * compare is left for a later write (#5879): printing those here held the thread for all of them in one turn (1.3 s for
+ * 76 sets in Node, after another build). CAUGHT: the write is done, and this is bookkeeping.
  */
 const restampQuiet = (): void => {
   try {
     const ledger = readLedger(figma.root);
     const now = ledgerNow();
-    const stale = Object.keys(ledger).filter((id) => { const e = now(id); return !!e && (e.engine !== ledger[id].engine || e.rev !== ledger[id].rev || !ledger[id].print); });
+    const stale = Object.keys(ledger).filter((id) => { const e = now(id); return !!e && outdated(ledger[id], e); });
     if (!stale.length) return;
     const print = printNow();
-    recordSets(figma.root, quietOf(ledger, dueOf(ledger, stale, now, print), (id) => { const e = now(id); const p = print(id); return e && p ? { ...e, print: p } : null; }));
+    const unread = new Set(needsPrint(ledger, stale, now).filter((id) => !print.held(id)));
+    recordSets(figma.root, quietOf(ledger, dueOf(ledger, stale.filter((id) => !unread.has(id)), now, print), (id) => { const e = now(id); const p = print(id); return e && p ? { ...e, print: p } : null; }));
   } catch { /* read as current by print until the next write */ }
 };
 /** `fn`, then the quiet re-record (Q811 A): for Theme and the build, two writes Update file runs. The in-place update
