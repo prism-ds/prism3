@@ -12773,8 +12773,8 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
 // `transitionstart` events on the scene's scrim, never from the stage's state.
 // Mutations this fails by name: `followPreset` dropped from the levers' `editPreset` → `#5484 … editing pop puts pop on the
 // stage`; Loop's branch dropped from the stage's timer → `#5484 … with Loop on, the stage plays again each time it ends`;
-// the narrow stage's chip row dropped (`chrome.css`) → `#5484 … the scene is whole in view`; the playing chip not brought into
-// view → `#5484 … the pattern playing is in view in its row`; the setting not listened for → `#5484 … turned on while Loop runs`.
+// the narrow stage's chip row dropped (`chrome.css`) → `#5484 … the scene is whole in view`; the narrow
+// stage's menu dropped → `#5484 … "Used by" is one menu …`; the setting not listened for → `#5484 … turned on while Loop runs`.
 const FOLLOW_5484 = [
   // [preset, half, slot, the path picked, the pattern then on the stage]
   ['pop', 'own', 'duration', 'duration.normal', 'popover/open'], ['fade', 'own', 'duration', 'duration.moderate', 'toast/enter'],
@@ -12869,10 +12869,13 @@ if (runs('4571')) for (const theme of ['light', 'dark']) for (const w of [760, 3
     ok(at.scrolled === 0 && at.play >= at.top && at.scene[0] > at.play && at.scene[1] <= at.bottom, `${where}: the scene is whole in view under Play, with nothing scrolled (${JSON.stringify(at)})`);
     ok(JSON.stringify(at.controls) === JSON.stringify(['motion-stage-play', 'motion-stage-loop', 'motion-stage-slowmo', 'motion-stage-compare', 'motion-stage-reduced-view']) && at.right <= at.rowRight + 0.5,
       `${where}: one transport holds Play, Loop, Slow motion, Compare and Reduced motion, inside its row (${JSON.stringify([at.controls, at.right, at.rowRight])})`);
-    // The chips keep one line that scrolls, so the one playing is brought into view (review of #6240): after an edit, made on
-    // the settings with this pane hidden at 380, and after a key press on the last chip, which keeps its focus.
-    const chipNow = () => page.evaluate(() => { const row = document.querySelector('.mo-usedby').getBoundingClientRect(), c = document.querySelector('[data-p3="motion-used-by-chip"][aria-pressed="true"]'), b = c.getBoundingClientRect();
-      return { on: c.dataset.pattern, whole: b.width > 0 && b.left >= row.left - 0.5 && b.right <= row.right + 0.5, focused: document.activeElement === c }; });
+    // "Used by" is one menu that says what is playing and lists every component the preset plays on (Q-MO10 A): after an edit,
+    // made on the settings with this pane hidden at 380, and after a choice by keyboard, which keeps the menu's focus. The names
+    // are typed: `move`'s five. MUTATION: the menu drawn at every width, or chips at none (`motion-stage.ts`) → these, by name.
+    const menuNow = () => page.evaluate(() => { const row = document.querySelector('[data-p3="motion-stage-block"]').getBoundingClientRect(), m = document.querySelector('[data-p3="motion-used-by-menu"]'); if (!m) return null; const b = m.getBoundingClientRect();
+      const textW = (x) => { const c = document.createElement('canvas').getContext('2d'); c.font = getComputedStyle(x).font; return c.measureText(x.selectedOptions[0].textContent).width; };
+      return { on: m.value, says: m.selectedOptions[0].textContent, lists: [...m.options].map((o) => o.textContent), whole: b.width > 0 && b.left >= row.left && b.right <= row.right && textW(m) <= m.clientWidth - parseFloat(getComputedStyle(m).paddingLeft) - parseFloat(getComputedStyle(m).paddingRight) + 0.5, focused: document.activeElement === m,
+        chips: document.querySelectorAll('[data-p3="motion-used-by-chip"]').length, stage: document.querySelector('[data-p3="motion-scene"]').dataset.pattern }; });
     const toSettings = page.locator('[data-p3="pane-toggle-settings"]'), toPreview = page.locator('[data-p3="pane-toggle-preview"]');
     const one = await toSettings.isVisible();
     if (one) await hooks.click(toSettings);
@@ -12882,14 +12885,15 @@ if (runs('4571')) for (const theme of ['light', 'dark']) for (const w of [760, 3
     await page.keyboard.press('Escape');
     if (one) await hooks.click(toPreview);
     await page.waitForTimeout(300);
-    const edited = await chipNow();
-    ok(edited.on === 'switch/toggle' && edited.whole, `${where}: after an edit, the pattern playing is in view in its row (${JSON.stringify(edited)})`);
-    await page.locator('[data-p3="motion-used-by-chip"]').last().focus();
-    const last = await page.evaluate(() => document.activeElement.dataset.pattern);
-    await page.keyboard.press('Enter');
+    const MOVES = ['Accordion expand', 'Accordion collapse', 'Tabs select', 'Switch toggle', 'Segmented control select'];
+    const edited = await menuNow();
+    ok(edited?.on === 'switch/toggle' && edited.stage === 'switch/toggle' && edited.says === 'Switch toggle' && edited.whole && edited.chips === 0 && JSON.stringify(edited.lists) === JSON.stringify(MOVES),
+      `${where}: after an edit, "Used by" is one menu that says what is playing and lists all five (${JSON.stringify(edited)})`);
+    await page.locator('[data-p3="motion-used-by-menu"]').focus();
+    await page.keyboard.press('End');
     await page.waitForTimeout(200);
-    const pressed = await chipNow();
-    ok(pressed.on === last && pressed.whole && pressed.focused, `${where}: a pattern chosen by keyboard stays in view, with its focus (${JSON.stringify(pressed)})`);
+    const pressed = await menuNow();
+    ok(pressed?.on === 'segmented/select' && pressed.stage === 'segmented/select' && pressed.focused, `${where}: a component chosen in the menu by keyboard takes the stage, and the menu keeps its focus (${JSON.stringify(pressed)})`);
     // Pressing Play the first time turns it into Replay and moves nothing (review of #6240). MUTATION: the button's reserved width
     // dropped (`chrome.css`) → this check, at 380.
     if (one) await hooks.click(toSettings);
