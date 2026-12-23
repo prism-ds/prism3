@@ -1166,7 +1166,7 @@ const NOTES_UNREACHABLE = ['typography: empty display tier (the "below the usual
 // theme-brand.ts (`brandTheme`, in theme.ts until #3698 R5 split it per axis): 45 note pushes (#3052 added the grid-link notes' spread) + the one that copies vocabulary.ts's notes in. vocabulary.ts: 2.
 // #3284 added a pinned-action note (52). #4133 added the one that copies hex-anchors.ts's notes in (53), and hex-anchors.ts's own push.
 // #1729 added the palette swap's note (54). #3079 added the line height pin's note (55). #5224 added the moved weight's note (57).
-const NOTE_PUSH_SITES: Record<string, number> = { 'packages/engine/theme-brand.ts': 62, 'packages/engine/vocabulary.ts': 2, 'packages/engine/hex-anchors.ts': 1 };
+const NOTE_PUSH_SITES: Record<string, number> = { 'packages/engine/theme-brand.ts': 64, 'packages/engine/vocabulary.ts': 2, 'packages/engine/hex-anchors.ts': 1 };
 // The rules a NOTE must also pass, beyond §2 and `normative`. Each is a thing an engine note has carried.
 // `DM`: the first word of a face name, DM Sans, which the type summary note names (Prism3's heading face since #5384).
 const ALLCAPS_OK = new Set(['AA', 'AAA', 'WCAG', 'OKLCH', 'HC', 'DM']);

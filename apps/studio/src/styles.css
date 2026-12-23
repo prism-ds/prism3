@@ -794,7 +794,7 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
    the card. Drawn on the section's ground, so they read the ground's own ink and lines. */
 .sg-ratio{display:inline-flex;align-items:center;gap:4px;padding:1px 7px;border-radius:999px;border:1px solid var(--line2);color:var(--ink);font-size:10.5px;line-height:1.5;font-variant-numeric:tabular-nums;white-space:nowrap}
 /* #5585: at the identity line's size, on the pages that draw the line. */
-.sg-ratio-sm{color:var(--muted);font-size:var(--p3-fs-9)}
+.sg-ratio-sm{padding-inline:5px;color:var(--muted);font-size:var(--p3-fs-9)}
 .sg-ratio-no{border-style:dashed}
 .sg-ratio-mk{font-weight:700}
 .sg-tc .sg-ident{margin-left:auto;min-width:0}
@@ -804,7 +804,7 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
    the ratio and the semantic path at the derived `fs-9` (chrome.css). Hierarchy is weight and ink as much as size: the hex is
    mono, emphasis weight and the page ink; the primitive and ratio take the supporting ink; the path keeps the faint ink. The
    line wraps AFTER the hex group, so the ratio drops under; where even the group is wider than its column it breaks between the primitive and the hex, and a name wider than the whole column breaks inside itself rather than run past the card. */
-.sg-ident{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 4px;word-spacing:-3px;max-width:100%;font-size:var(--p3-fs-9);line-height:1.5;color:var(--muted)}
+.sg-ident{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 4px;word-spacing:-1px;max-width:100%;font-size:var(--p3-fs-9);line-height:1.5;color:var(--muted)}
 .sg-pills .sg-ident{flex-basis:100%}
 .sg-idv{min-width:0}
 .sg-hex,.sg-op{white-space:nowrap}
@@ -814,13 +814,13 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
 /* #5585 (owner, 2026-12-22): a three-column card keeps the ratio beside the hex from a 1280 window up. Where its column is too narrow
    for that at `fs-9` (a ground under 567px), the primitive and ratio take `fs-8` and the badge a tighter inset; under 486px (a phone,
    a narrow panel) they could not fit at either size, so they keep `fs-9` and wrap, as five-column cards do. The hex stays `fs-10`.
-   An off-white page's steps (#5976) are the longest names a card holds, so the spaces round the dot and before the ratio are small and the name is tight, with
+   An off-white page's steps (#5976) are the longest names a card holds, so the gap before the ratio is small and the name is a little tight, with
    a few pixels to spare for a wider fallback face.
    The ground is 508px at 1280 where scrollbars overlay the page and 493px where they take 15px of it (Windows, a Mac set to show them). */
 @media(min-width:761px){@container sg-ground (min-width:486px) and (max-width:567px){
-  .sg-g3 .sg-ident{column-gap:2px;font-size:var(--p3-fs-8)}
+  .sg-g3 .sg-ident{column-gap:2px;font-size:var(--p3-fs-8);word-spacing:-1.5px}
   .sg-g3 .sg-ident :is(.sg-prim,.sg-op,.sg-ratio){font-size:var(--p3-fs-8);letter-spacing:-.4px}
-  .sg-g3 .sg-ident .sg-ratio{gap:1px;padding-inline:2px}
+  .sg-g3 .sg-ident .sg-ratio{gap:1px;padding-inline:1px}
 }}
 .sg-hex:hover{text-decoration:underline;text-underline-offset:2px}
 .sg-tp{font-size:var(--p3-fs-9);line-height:1.6;cursor:pointer;margin:0;text-align:left}
