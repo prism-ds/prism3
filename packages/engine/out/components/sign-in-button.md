@@ -75,7 +75,7 @@ Offer the sign-in providers the product supports as a stack of buttons, each the
 
 - **Enter:** None of its own.
 - **Exit:** None.
-- **Reduced motion:** The hover and pressed wash changes without a transition, so there is nothing to reduce.
+- **Reduced motion:** The hover and pressed wash changes on the motion.preset.state preset. A subtle press (scale 0.98), as on Button, and its wash run on the motion.preset.press preset and give tactile feedback; the release runs on motion.preset.state. Under prefers-reduced-motion, resolve the scale to none and keep the wash change, on motion.preset.press.duration-reduced into the press and motion.preset.state.duration-reduced otherwise, so the state stays perceivable.
 
 ## Content guidelines
 
@@ -109,6 +109,8 @@ Pick one wording from the provider's list and use it on every button in the stac
 ## Specs
 
 Generated from the plan that builds the design-file component: 96 members. Values are token names; a px value appears only where the build writes a number.
+
+The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 
