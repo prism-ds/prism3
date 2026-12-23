@@ -501,7 +501,8 @@ carries none of it.
   the file has no Prism3 collection of its own. Anything it can't confirm, a failed read and a check that runs out of
   time all open Start. Gate: `test-file-kind.ts`, which also opens a library file through the real `main.ts`.
 - ✅ **The library's name** comes from the enabled-library list, by the key of a stamped collection that a layer or a
-  Prism3 instance binds to. With no such collection the home says "Prism3 library".
+  Prism3 instance binds to. With no such collection, with two Prism3 libraries in use, or with a lookup that fails or
+  outlasts the budget, the home says "Prism3 library". The name never changes which window opens.
 - ⏭ **Not measured in Figma** (#2979): whether those stamps travel with a published library, and how long the check takes
   on a large page. If they don't travel, a real library file opens Start.
 

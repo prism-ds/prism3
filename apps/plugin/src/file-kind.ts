@@ -29,6 +29,9 @@
  * carry no stamp is row 7, undecided, which opens the start window with its X (Q613 9 A). Nothing here guesses.
  *
  * SCOPE AND BUDGET (Q613 2 A): the current page only, within 1.5 s. A miss is undecided, never a guess.
+ *
+ * THE NAME COMES AFTER THE DECISION. It is looked up once the page has been read, in what is left of the budget, so a
+ * slow, silent or failing read costs the name and never the library home.
  */
 
 import { isMarkedOwned, type Markable } from './provenance';
@@ -96,7 +99,7 @@ export type FileSignals = {
   /** The engine versions the stamped mains were built by, ascending, unique. */
   readonly versions: readonly string[];
   /** The library's name, from the enabled-library list, when the key of a stamped collection, which a layer or a Prism3
-   *  instance binds to, is in it. */
+   *  instance binds to, is in it. Null when two Prism3 libraries are bound, or the lookup did not finish. */
   readonly libraryName: string | null;
   /** The check could not finish: it threw, or it ran past its budget. */
   readonly stopped: 'failed' | 'timeout' | null;
@@ -151,6 +154,9 @@ const aliasIds = (bv: Readonly<Record<string, unknown>> | undefined): string[] =
 
 class OverBudget extends Error {}
 
+/** How long before the budget's hard stop the name lookup gives up, so the decision is posted first. */
+const NAME_MARGIN_MS = 100;
+
 /**
  * Read the signals: the file's local collections, then the current page. An instance counts once and its own layers are
  * not walked (they are the library's, not this file's); every other node's bindings count. Stops with `timeout` once the
@@ -168,6 +174,8 @@ const walk = async (api: FileKindApi, budgetMs: number): Promise<FileSignals> =>
   let localPrism3 = false, prism3Instances = 0, prism3Bindings = 0, prism3Styles = 0, otherRemote = 0;
   const versions = new Set<string>();
   const prism3Keys = new Set<string>();
+  /** What the Prism3 instances bind, through their mains: read for the library's name alone, and never counted. */
+  const instanceIds = new Set<string>();
   let libraryName: string | null = null;
   const signals = (stopped: FileSignals['stopped']): FileSignals => ({
     localPrism3, prism3Instances, prism3Bindings, prism3Styles, otherRemote,
@@ -204,8 +212,8 @@ const walk = async (api: FileKindApi, budgetMs: number): Promise<FileSignals> =>
           if (v) {
             prism3Instances++; versions.add(v);
             // The library's name comes from a stamped collection's key, and a page of instances alone binds none itself.
-            // The instance's own fields do, through its main: read for the key, until one is found, and never counted.
-            if (!prism3Keys.size) for (const id of aliasIds(n.boundVariables)) { check(); await kindOf(id); if (prism3Keys.size) break; }
+            // The instance's own fields do, through its main: kept here, and read once the page is decided.
+            try { for (const id of aliasIds(n.boundVariables)) instanceIds.add(id); } catch { /* no name from this one */ }
           } else otherRemote++;
           continue;   // a remote instance's layers are the library's
         }
@@ -224,15 +232,19 @@ const walk = async (api: FileKindApi, budgetMs: number): Promise<FileSignals> =>
       // A loop, not a spread: a node with a very large number of direct children would exceed the argument limit.
       if (n.children) for (const c of n.children) stack.push(c);
     }
-    // The name (Q613 1 A): from the enabled-library list, by a stamped collection's key. Absent, the home says
-    // "Prism3 library". Its own try: a refused or missing permission costs the name, never the decision.
-    if (prism3Keys.size && api.libraryCollections) {
-      try {
-        check();
-        libraryName = (await api.libraryCollections()).find((c) => prism3Keys.has(c.key))?.libraryName ?? null;
-      } catch (e) { if (e instanceof OverBudget) throw e; libraryName = null; }
-    }
     check();
+    // The name (Q613 1 A): from the enabled-library list, by the stamped collections' keys. Two Prism3 libraries give no
+    // name, since the home's counts are of both. Absent, the home says "Prism3 library".
+    const nameOf = async (): Promise<string | null> => {
+      for (const id of instanceIds) await kindOf(id);
+      if (!prism3Keys.size || !api.libraryCollections) return null;
+      const names = new Set((await api.libraryCollections()).filter((c) => prism3Keys.has(c.key)).map((c) => c.libraryName));
+      return names.size === 1 ? [...names][0] : null;
+    };
+    // Its own catch and its own clock: a refused, failed or slow lookup costs the name, never the decision.
+    const lookup = nameOf().catch(() => null);
+    const left = Math.max(0, budgetMs - (api.now() - start) - NAME_MARGIN_MS);
+    libraryName = await (api.after ? Promise.race([lookup, api.after(left).then(() => null)]) : lookup);
     return signals(null);
   } catch (e) {
     return signals(e instanceof OverBudget ? 'timeout' : 'failed');

@@ -4,6 +4,7 @@
 
 - **Styles are a signal.** #2879 asks about "variables, styles or component instances", and the check read only two of the three, so a page whose only link to the library was a text style read as a new file. A remote style that carries Prism3's `owned` mark now confirms the library, and each different style counts once in the home's evidence line (DRAFT words).
 - **A page of instances alone names its library.** The name comes from a stamped collection's key, and such a page binds no variable itself. The check now reads the instance's own bindings for that key, and doesn't count them.
+- **The name never costs the home.** It is looked up after the page is decided, in what is left of the 1.5 s less 100 ms. A slow, silent or failing lookup leaves the home unnamed. So do two Prism3 libraries, whose counts the home adds together.
 - **Start made a false claim.** After "Set up a brand in this file…" it said "This file already has a Prism3 theme. Open it in Theme.", and the link opened Theme on the placeholder brand. The library file's theme is the library's, so Start now offers "From this Figma file" (Q-SR1 A: offered on a file with no Prism3 theme).
 - **Focus.** The home's button goes with the home, which dropped focus on the page body. It now goes to Start's tile.
 

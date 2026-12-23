@@ -20,6 +20,9 @@
  *     "file-kind: local collections + library instances → brand (got library)" fails;
  *   - drop the styles from `classifyFile`'s library row → "file-kind: Prism3 library styles only → library" fails;
  *   - drop the key read off a Prism3 instance's own bindings → "file-kind: a page of instances alone still names the library";
+ *   - await the name lookup with no `after` race → "file-kind: a library list that never answers opens the library home unnamed";
+ *   - set `NAME_MARGIN_MS` to 0 → the same row, as `timeout`;
+ *   - take the first matching library's name → "file-kind: instances of two Prism3 libraries … give no name";
  *   - in `main.ts`, answer `getStyleByIdAsync` with null → "file-kind/main: a library file through main.ts …" fails;
  *   - count an unstamped remote instance as Prism3's → "file-kind: another library's instances only → undecided" fails.
  */
@@ -64,13 +67,17 @@ const REMOTE: Remote = {
   vars: {
     'VariableID:p3': { remote: true, variableCollectionId: 'C:p3' },
     'VariableID:other': { remote: true, variableCollectionId: 'C:other' },
+    'VariableID:p3-type': { remote: true, variableCollectionId: 'C:p3-type' },
+    'VariableID:p3b': { remote: true, variableCollectionId: 'C:p3b' },
   },
   collections: {
     'C:p3': { remote: true, key: 'key-p3', ...shared({ 'modes:owned': JSON.stringify(['1:0', '1:1']) }) },
     'C:other': { remote: true, key: 'key-other', ...shared({}) },
+    'C:p3-type': { remote: true, key: 'key-p3-type', ...shared({ 'modes:owned': JSON.stringify(['2:0']) }) },
+    'C:p3b': { remote: true, key: 'key-p3b', ...shared({ 'modes:owned': JSON.stringify(['3:0']) }) },
   },
 };
-const LIBRARIES: LibraryCollection[] = [{ key: 'key-p3', libraryName: 'Product Library' }, { key: 'key-other', libraryName: 'Old Kit' }];
+const LIBRARIES: LibraryCollection[] = [{ key: 'key-p3', libraryName: 'Product Library' }, { key: 'key-other', libraryName: 'Old Kit' }, { key: 'key-p3-type', libraryName: 'Product Library' }, { key: 'key-p3b', libraryName: 'Second Library' }];
 
 /** A file: its local collections (a FileShim, `stamped` running `stampOwnedModes` on one of them) and its current page. */
 const file = (o: { local?: 'none' | 'plain' | 'stamped'; page: PageNode[]; clock?: () => number; throws?: boolean; libraries?: LibraryCollection[] | 'refused' }): FileKindApi => {
@@ -181,6 +188,42 @@ for (const [name, api, want] of cases) {
 {
   const s = await probeFile(file({ page: [frame([], { fills: [alias('VariableID:p3')] })], libraries: 'refused' }));
   ok(s.libraryName === null && classifyFile(s) === 'library', `file-kind: a refused team-library read costs the name, not the decision (name ${JSON.stringify(s.libraryName)}, kind ${classifyFile(s)})`);
+}
+// The name lookup never costs the library home (the review of #5931). Each row is a page of Prism3 instances whose name
+// cannot be had. The clock and the timers are real, on a 400 ms budget, so the lookup has to give up before the hard stop.
+{
+  const bound = (id: string): PageNode => ({ ...instance(prism3Main('0.237.0')), boundVariables: { fills: [alias(id)] } });
+  const never = (): Promise<never> => new Promise<never>(() => {});
+  const timed = (api: FileKindApi): FileKindApi => ({ ...api, now: () => Date.now(), after: (ms) => new Promise((r) => setTimeout(r, ms)) });
+  const page = [bound('VariableID:p3')];
+  const rows: [string, FileKindApi][] = [
+    ['a library list that never answers', { ...file({ page }), libraryCollections: never }],
+    ['a library list that answers after the budget', { ...file({ page }), libraryCollections: () => new Promise((r) => setTimeout(() => r(LIBRARIES), 800)) }],
+    ['an instance\'s variable that cannot be read', file({ page, throws: true })],
+    ['an instance\'s variable that never reads', { ...file({ page }), getVariableByIdAsync: never }],
+    ['an instance whose bindings throw', file({ page: [{ ...instance(prism3Main('0.237.0')), get boundVariables(): never { throw new Error('read failed'); } }] })],
+  ];
+  for (const [name, api] of rows) {
+    const s = await probeFile(timed(api), 400);
+    ok(classifyFile(s) === 'library' && s.libraryName === null && s.stopped === null,
+      `file-kind: ${name} opens the library home unnamed (kind ${classifyFile(s)}, name ${JSON.stringify(s.libraryName)}, stopped ${s.stopped})`);
+  }
+  const inTime = await probeFile(timed(file({ page })), 400);
+  ok(inTime.libraryName === 'Product Library', `file-kind: a list that answers in time still names the library, with the timers on (got ${JSON.stringify(inTime.libraryName)})`);
+}
+// Two Prism3 libraries: the counts are of both, so neither one's name goes on them, in either layer order.
+{
+  const bound = (id: string): PageNode => ({ ...instance(prism3Main('0.237.0')), boundVariables: { fills: [alias(id)] } });
+  const a = bound('VariableID:p3'), b = bound('VariableID:p3b');
+  for (const [order, page] of [['the second library last', [a, a, a, b]], ['the second library first', [b, a, a, a]]] as const) {
+    const s = await probeFile(file({ page: [...page] }));
+    ok(s.libraryName === null && s.prism3Instances === 4 && classifyFile(s) === 'library',
+      `file-kind: instances of two Prism3 libraries, ${order}, give no name (got ${JSON.stringify(s.libraryName)}, ${s.prism3Instances} instances)`);
+  }
+  const mixed = await probeFile(file({ page: [b, frame([], { fills: [alias('VariableID:p3')] })] }));
+  ok(mixed.libraryName === null, `file-kind: an instance of one Prism3 library and a binding to another give no name (got ${JSON.stringify(mixed.libraryName)})`);
+  const two = await probeFile(file({ page: [a, bound('VariableID:p3-type')] }));
+  ok(two.libraryName === 'Product Library', `file-kind: two collections of one library still name it (got ${JSON.stringify(two.libraryName)})`);
 }
 // A stamp that is not a build stamp (another plugin wrote the key) confirms nothing.
 {
