@@ -53,7 +53,7 @@ import { coordKey, partRenames, type ComponentRename, slotMigrationOf, slotTextM
 import { applyComponentPlan, descriptionIsOurs, emitCoordValue, keptBoundOf, memberStamp, STAMP_KEY, writeDescription, type ComponentApplyResult, type Described, type ComponentsApi, type CompPageTarget } from './write-components';
 import { NS } from './persist-figma';
 import { pacer } from './pace';
-import { BASELINE_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, keepOverLeft, leaveMember, needsUpgrade, readBaseline, snapshotMember, upgradeRecord, writeUpgrade, type OwnershipRead, type SnapNode } from './member-baseline';
+import { BASELINE_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, faceOf, keepOverLeft, leaveMember, needsUpgrade, readBaseline, snapshotMember, upgradeRecord, writeUpgrade, type OwnershipRead, type SnapNode } from './member-baseline';
 import { drawnFaults, faultAt, faultLine, varsById } from './drawn';
 import { reorderPages, stripNestPrefix } from './file-setup';
 import { emptiedLine, pageMovesLine, relocateSets, relocateTables, type PageMove, type TableMove } from './page-moves';
@@ -64,7 +64,7 @@ import { rerecordSpecPanels } from './spec-panel';
 import { docPanelReaches, readPanelTag, rerecordDocPanels, type PanelApi, type PNode } from './doc-panel';
 import { rereadAfter, withRoot } from './run-read';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
-import { RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, previewLine, previewUpdate, readSetView, readSingleView, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget } from './update-plan';
+import { RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, isTwinNow, previewLine, previewUpdate, readSetView, readSingleView, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget } from './update-plan';
 import { fillSlots, type FillOutcome, type MigNode } from './slot-migration';
 import { fillSlotText, type SlotTextOutcome, type TextMigNode } from './slot-text-migration';
 import { fillNestText, nestLossy, reportOnly, type NestNode, type NestTextOutcome } from './nest-text-carry';
@@ -194,6 +194,9 @@ export type SetOutcome = {
   added: number;
   renamed: number;
   deprecated: string[];
+  /** #5894 — the duplicate variants this run removed, each with how many instances moved to its twin, and the ones it left
+   *  because they changed since the check. The set's own update is for the next run. Absent when it had none. */
+  twins?: { removed: { member: string; instances: number }[]; left: string[] };
   /** #3392 — members merged into another (an axis the ledger merges): their placed instances swapped onto the
    *  surviving member, then the member removed. Each with how many instances moved. Absent when none. */
   merged?: { member: string; into: string; instances: number }[];
@@ -326,7 +329,9 @@ export type ApplyResult = {
   halted?: { after: string | null; done: number; total: number; left: string[];
     /** #3326 PR 1 review S1: the def id of each set in `left`, in the same order. A set's name in the file is not its
      *  def id (a library names its sets its own way), and a cause's `subject` is always a def id. */
-    leftDefs: string[] };
+    leftDefs: string[];
+    /** #5894: why it stopped, where nobody asked it to. */
+    why?: string };
 };
 
 /** #3170 part 2: one reading of how far an apply has got (`run-progress` in the plugin). `check`, the dry run before the
@@ -515,7 +520,7 @@ export const ledgerAfter = (outcomes: readonly SetOutcome[], entryOf: (def: stri
   // #2956: a set left because its updates are off was not written, so its entry stands.
   // #3907: so does a set whose run skipped a member still behind its plan: recorded as current, Update file's due read
   // would stop offering it while that member is out of date (and, once its updates are turned back on, never again).
-  Object.fromEntries(outcomes.filter((o) => !o.refused && !o.stopped && !o.off && !o.behind?.length).flatMap((o) => {
+  Object.fromEntries(outcomes.filter((o) => !o.refused && !o.stopped && !o.off && !o.behind?.length && !o.twins).flatMap((o) => {
     const e = entryOf(o.def);
     if (!e) return [];
     const { held: _now, ...rest } = e;
@@ -733,6 +738,30 @@ const toPlanOrder = (set: LiveSet, plan: readonly string[], coordOf: (name: stri
   const move = (set as LiveSet & { insertChild?(i: number, c: unknown): void }).insertChild;
   if (!move) return;
   want.forEach((c, i) => { if (kidsOf(set)[i] !== c) move.call(set, i, c); });
+};
+
+/**
+ * A SET WITH TWO OF ONE VARIANT, MADE READABLE AGAIN (#5894). Two updates at once each added it, and Figma can't read the
+ * properties of such a set, so nothing else on it can be updated. The check found each extra one to be the same as its twin
+ * and untouched (`twinsIn`); it is read again here. Its instances move to the twin, which looks the same, and it is removed.
+ */
+const removeTwins = async (live: LiveSet, p: SetPreview, o: SetOutcome): Promise<void> => {
+  const out = (o.twins = { removed: [], left: [] } as NonNullable<SetOutcome['twins']>);
+  for (const t of p.twins ?? []) {
+    const at = (id: string): MergeNode | undefined => kidsOf(live).find((c) => idOf(c) === id) as MergeNode | undefined;
+    const gone = at(t.id), keep = at(t.keep);
+    if (!gone) continue;
+    const placed = (await gone.getInstancesAsync?.()) ?? [];
+    const was = faceOf(gone);
+    if (!keep || !await isTwinNow(gone, keep, t.member) || faceOf(gone) !== was || !kidsOf(live).includes(keep as never)) { out.left.push(t.member); continue; }
+    for (const i of placed) {
+      const w = Number(i.width), h = Number(i.height);
+      i.swapComponent?.(keep);
+      if (Number.isFinite(w) && (Math.abs(Number(i.width) - w) > 0.5 || Math.abs(Number(i.height) - h) > 0.5)) i.resize?.(w, h);
+    }
+    gone.remove?.();
+    out.removed.push({ member: t.member, instances: placed.length });
+  }
 };
 
 /** #5891: `leaveMember` over a set's marked members, handing the thread back as it goes. */
@@ -1190,7 +1219,7 @@ const settle = async (host: ApplyHost, targets: readonly UpdateTarget[], preview
 
 /** The sets a run changed, for the publish description: any member write, a merge included (#4091 review nit). */
 export const changedSets = (outcomes: readonly SetOutcome[]): string[] =>
-  outcomes.filter((o) => !o.refused && (o.updated.length || o.added || o.renamed || o.deprecated.length || o.merged?.length || o.described)).map((o) => o.set);
+  outcomes.filter((o) => !o.refused && (o.updated.length || o.added || o.renamed || o.deprecated.length || o.merged?.length || o.twins?.removed.length || o.described)).map((o) => o.set);
 
 /**
  * THE ABOUT FRAME AND THE PUBLISH DESCRIPTION (#2858), once a run has written: `res.version` is set by whichever path
@@ -1251,6 +1280,8 @@ export const applyUpdate = async (
     /** #3170 Q3170.4 A: read before the first write and at every set boundary after the first set; true stops the run
      *  there. A set is never stopped inside. */
     stop?: () => boolean;
+    /** #5894: read with `stop`: why this run must end there though nobody asked, or `null`. */
+    elsewhere?: () => string | null;
     /** #4100: the names this brand may retire (`retireNames`), which `choices.retire` is held to. */
     retireNames?: ReadonlySet<string>;
     /** #5622: whether a check gave this hash. Absent, every mismatch reads as the file having changed. */
@@ -1277,7 +1308,7 @@ export const applyUpdate = async (
   if (opts.choices?.holdCover) delete preview.cover;
   // PREFLIGHT EVERY SET, before anything is written anywhere.
   const ordered = nestedFirst(targets);
-  const ready: { t: UpdateTarget; p: SetPreview; live: LiveSet; stampOnly?: boolean; carryOnly?: boolean; descOnly?: boolean }[] = [];
+  const ready: { t: UpdateTarget; p: SetPreview; live: LiveSet; stampOnly?: boolean; carryOnly?: boolean; descOnly?: boolean; twinsOnly?: boolean }[] = [];
   const furnishing: (SetPreview & { def: string })[] = [];
   for (const t of ordered) {
     const p = preview.sets.find((s) => s.set === (t.plans[0]?.component ?? t.def));
@@ -1290,6 +1321,8 @@ export const applyUpdate = async (
     if (p.updatesOff) { res.outcomes.push({ def: t.def, set: p.set, off: p.updatesOff, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: choiceFor(opts.choices, p.set), identity: [], content: [], misses: [] }); continue; }
     const why = preflight(p);
     if (why) { res.outcomes.push({ def: t.def, set: p.set, refused: why, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: choiceFor(opts.choices, p.set), identity: [], content: [], misses: [] }); continue; }
+    // #5894: a set holding one variant twice is mended, and its own update is the next run's: nothing else on it can be read.
+    if (p.twins) { ready.push({ t, p, live, twinsOnly: true }); continue; }
     // Nothing for the build's pass to do. `noBaseline` counts (#2364): a set whose members all lack a record reads no
     // `update`, and was called already up to date. A member from an earlier plugin (`revisionUnknown`) does not (#2379):
     // it takes only the current stamp, so a set of nothing else is stamped and never built over.
@@ -1363,15 +1396,17 @@ export const applyUpdate = async (
     return res;
   }
   // #3170 Q3170.4 A: STOPPED BEFORE THE FIRST WRITE, during the check. Nothing is written, no version saved.
+  let elsewhere: string | null = null;
+  const stopNow = (): boolean => !!opts.stop?.() || !!(elsewhere = opts.elsewhere?.() ?? null);
   const halt = (done: number): void => {
     const left = [...ready.slice(done).map((x) => x.p.set), ...furnishing.map((p) => p.set)];
     const leftDefs = [...ready.slice(done).map((x) => x.t.def), ...furnishing.map((p) => p.def)];
     // A set whose only work was its furniture is drawn in `settle`, after the sets: stopped, it is left as it is too.
     res.outcomes = res.outcomes.filter((o) => !furnishing.some((p) => p.set === o.set));
-    res.halted = { after: done ? ready[done - 1].p.set : null, done, total: ready.length, left, leftDefs };
+    res.halted = { after: done ? ready[done - 1].p.set : null, done, total: ready.length, left, leftDefs, ...(elsewhere ? { why: elsewhere } : {}) };
     opts.progress?.({ phase: 'finish', item: null, done, total: ready.length });
   };
-  if (opts.stop?.()) { halt(0); return res; }
+  if (stopNow()) { halt(0); return res; }
   // A NAMED VERSION, ONCE, BEFORE THE FIRST WRITE (Q7), for all of it: the sets updated or moved, then the page order.
   // Refused or unavailable, nothing is written.
   const setIds = [...new Set([...ready.map((x) => x.p.set), ...moving.map((p) => p.set), ...furnishing.map((p) => p.set), ...(relocate ? preview.pageMoves!.map((m) => m.set) : [])])];
@@ -1445,9 +1480,9 @@ export const applyUpdate = async (
   const loadFont = (host as { loadFontAsync?(f: { family: string; style: string }): Promise<unknown> }).loadFontAsync;
   const faces = facesOf(loadFont && ((f) => loadFont.call(host, f)));
   const tellSaved = (c: { refused: string[] }, u: CarryUnkept | null): CarryUnkept | null => { c.refused = c.refused.map((l) => `${l} ${savedLine(u)}`); return u; };
-  for (const [i, { t, p, live, stampOnly, carryOnly, descOnly }] of ready.entries()) {
+  for (const [i, { t, p, live, stampOnly, carryOnly, descOnly, twinsOnly }] of ready.entries()) {
     // #3170 Q3170.4 A: "Stop after <set>" is read at each boundary, so the set before it is finished and this one untouched.
-    if (i > 0 && opts.stop?.()) { halt(i); break; }
+    if (i > 0 && stopNow()) { halt(i); break; }
     opts.progress?.({ phase: 'work', item: t.def, done: i, total: ready.length });
     // Q3170.5 A: a reported run hands the thread back at every set boundary, so the panel repaints with the reading.
     if (opts.progress) await opts.breathe?.();
@@ -1460,6 +1495,14 @@ export const applyUpdate = async (
       if (p.furniture) o.furniture = p.furniture;
       describe(fresh, t, p, o);
       res.outcomes.push(o);
+      continue;
+    }
+    if (twinsOnly) {
+      const o: SetOutcome = { def: t.def, set: p.set, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: choiceFor(opts.choices, p.set), identity: [], content: [], misses: [] };
+      res.outcomes.push(o);
+      await removeTwins(fresh, p, o);
+      if (p.breaking) o.breaking = p.breaking;
+      await reread([fresh]);
       continue;
     }
     if (descOnly) {
@@ -1667,7 +1710,7 @@ const wroteTo = (o: SetOutcome): boolean => !o.refused && !o.stopped && !o.off &
 const haltedHeadline = (h: NonNullable<ApplyResult['halted']>): string =>
   h.after ? `⚠ stopped after ${h.after}: ${h.done} of ${n(h.total, 'set')} updated` : '⚠ stopped before writing: nothing updated';
 const haltedLine = (h: NonNullable<ApplyResult['halted']>): string =>
-  `${h.after ? `Stopped after ${h.after}, as asked.` : 'Stopped before the first write, as asked. Nothing was written.'}${h.left.length ? ` Not updated, and still due: ${h.left.join(', ')}.` : ''}`;
+  `${h.after ? `Stopped after ${h.after}, ${h.why ?? 'as asked'}.` : `Stopped before the first write, ${h.why ?? 'as asked'}. Nothing was written.`}${h.left.length ? ` Not updated, and still due: ${h.left.join(', ')}.` : ''}`;
 
 /** The verdict for an applied update. `lines` is the Activity drawer's copy (#2177). */
 /** Whether the run wrote to the cover. */
@@ -1681,6 +1724,15 @@ export const CHANGED_SINCE_CHECK = 'the file changed since the check. Run the ch
 export const NOT_FROM_A_CHECK = "that previewHash isn't one this check has given since the plugin opened. Run the check, then confirm with the previewHash it gives";
 /** Why a confirm whose hash doesn't match is refused: the file moved past a hash a check gave, or no check gave it. */
 export const staleRefusal = (previewHash: string, issued?: (h: string) => boolean): string => (issued && !issued(previewHash) ? NOT_FROM_A_CHECK : CHANGED_SINCE_CHECK);
+
+/** #5894, DRAFT. */
+const twinsDone = (set: string, t: NonNullable<SetOutcome['twins']>): string[] => {
+  const moved = t.removed.reduce((k, x) => k + x.instances, 0);
+  return [
+    ...(t.removed.length ? [`${set}: ${n(t.removed.length, 'duplicate variant')} removed (${t.removed.map((x) => x.member).join('; ')})${moved ? `, and ${n(moved, 'instance')} moved to the one that stays` : ''}. Run Update file again to check the rest of the set.`] : []),
+    ...(t.left.length ? [`${set}: ${n(t.left.length, 'duplicate variant')} left, because ${t.left.length === 1 ? 'it' : 'they'} changed since the check: ${t.left.join('; ')}. Run the check again.`] : []),
+  ];
+};
 
 /** A set the apply entered and wrote nothing to (see `idle` in `applyVerdict`). */
 const isIdle = (o: SetOutcome): boolean => !o.refused && !o.stopped && o.skipped.length > 0 && !o.updated.length && !o.added && !o.renamed && !o.deprecated.length && !o.merged?.length && !o.moved && !o.setMoved;
@@ -1712,6 +1764,7 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
   const deprecated = r.outcomes.reduce((k, o) => k + o.deprecated.length, 0);
   const merged = r.outcomes.reduce((k, o) => k + (o.merged?.length ?? 0), 0);
   const renamed = r.outcomes.reduce((k, o) => k + o.renamed, 0);
+  const twins = r.outcomes.reduce((k, o) => k + (o.twins?.removed.length ?? 0), 0);
   const moved = r.outcomes.reduce((k, o) => k + (o.moved ?? 0), 0);
   const setsMoved = r.outcomes.filter((o) => o.setMoved).length;
   const furnished = r.outcomes.filter((o) => !o.refused && !o.stopped && furnitureDueCount(o.furniture)).length;
@@ -1742,6 +1795,7 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
       lines.push(`${o.set}: stopped (${o.stopped}). ${n(o.updated.length, 'variant')} updated; the rest are unchanged and still read as out of date. Run Update file again to finish, or undo once to revert it.`);
       continue;
     }
+    if (o.twins) { lines.push(...twinsDone(o.set, o.twins)); continue; }
     const parts = [
       done(o) ? `${done(o)} updated in place` : '',
       o.added ? `${o.added} added` : '',
@@ -1858,6 +1912,8 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
         : toDraw ? (rewrote ? `⚠ Updated ${n(rewrote, 'set')} · ${toDraw} to draw` : `⚠ ${toDraw} to draw`)
         : updated ? `✓ updated ${updated} in place`
           : added ? `✓ added ${added}`
+          // #5894, DRAFT: a run whose only member write was to a set holding a variant twice.
+          : twins ? `✓ ${n(twins, 'duplicate variant')} removed`
             : deprecated ? `✓ ${deprecated} marked deprecated`
               // DRAFT wording for the owner (#3392, #4091 review S1): a run whose only member write was a merge.
               : merged ? `✓ ${merged} merged into another member`

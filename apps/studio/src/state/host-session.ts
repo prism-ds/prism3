@@ -465,7 +465,8 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
       // An agent's Draw specs runs as the build, and its confirmed set-override as Theme (#3394).
       const agentHolds = s.agentRun?.op === 'specs' ? 'components' : s.agentRun?.op === 'override' ? 'apply' : s.agentRun?.op;
       const heldOp = AGENT_OP[m.held ?? m.cmd];
-      if (m.agent || (heldOp === op && agentHolds !== op)) return next;
+      // #5894: another Prism3 window's run never posts here, so its request is always ended.
+      if (m.agent || (!m.elsewhere && heldOp === op && agentHolds !== op)) return next;
       return { ...next, ...unpend(op, s) };
     }
     case 'restore-input-error':

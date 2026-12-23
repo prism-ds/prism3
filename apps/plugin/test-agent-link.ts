@@ -165,6 +165,7 @@
  *     `apply-theme` readings only → `update/progress`, `update/not-verdicts`; `setOverride`'s inner sink keeping
  *     `run-progress` → `set-override/progress`, each by name)
  */
+import { BEAT_MS, SETTLE_MS } from './src/run-claim';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 /** Code-unit order, which no host locale moves (#3701). */
 const codeUnitOrder = (x: string, y: string): number => (x < y ? -1 : x > y ? 1 : 0);
@@ -260,7 +261,10 @@ const main = await import('./src/main');
 // #4539: the holder's heartbeat (`MAILBOX.beatMs`) is held apart, in `beats`, so `tick` stays one poll and every count of
 // `timers` below stays the poll loop's. The `holder` section fires a beat by hand where it needs one.
 const beats = new Map<number, () => void>();
-g.setTimeout = ((fn: () => void, ms?: number) => { if (!ms) { setImmediate(fn); return 0; } const id = ++timerSeq; (ms === MAILBOX.beatMs ? beats : timers).set(id, fn); return id; }) as unknown as typeof setTimeout;
+g.setTimeout = ((fn: () => void, ms?: number) => { if (!ms) { setImmediate(fn); return 0; }
+  if (ms === SETTLE_MS) { queueMicrotask(fn); return 0; } // a write's wait for its claim to land (#5894): nothing here waits on it
+  if (ms === BEAT_MS) return 0; // the claim's refresh, which never falls due here
+  const id = ++timerSeq; (ms === MAILBOX.beatMs ? beats : timers).set(id, fn); return id; }) as unknown as typeof setTimeout;
 g.clearTimeout = ((id: number) => { timers.delete(id); beats.delete(id); }) as unknown as typeof clearTimeout;
 const settle = () => new Promise<void>((r) => setImmediate(r));
 

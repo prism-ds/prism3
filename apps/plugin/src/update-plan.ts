@@ -146,6 +146,8 @@ export type HostMember = {
   /** #5389 — the paths of its record `baseline` reads upgraded (`upgradeRecord`): proven as recorded, in an earlier
    *  format. Read so, in memory; a write path stores it (`writeUpgrade`). */
   upgraded?: string[];
+  /** #5894 — a variant with a description or a documentation link of a person's: Prism3 writes neither on one. */
+  theirs?: true;
 };
 
 /** A set as the dry run reads it: plain data, so the comparison below is pure. */
@@ -267,6 +269,9 @@ export type SetPreview = {
   replacements: { member: string; path: string; reason: string }[];
   adds: string[];
   drops: string[];
+  /** #5894 — the extra variants on a coordinate another one holds, each the same as the one that stays and untouched, by
+   *  node id: an update removes them first and does nothing else to the set. Absent when none. */
+  twins?: { member: string; id: string; keep: string }[];
   /** #3392 — the members an axis the ledger merges collapses, each with the member it merges into: an update swaps its
    *  placed instances onto that member at the width they had, then removes it. Absent when there are none. */
   merges?: { member: string; into: string }[];
@@ -660,6 +665,24 @@ const editsOn = (m: HostMember, now: Baseline, plan: AnatomyPlan | undefined, la
   return { changed, added: edit.added.filter((p) => !known.has(p)), removed: [] };
 };
 
+/** #5894: whether `extra` is `keep` over again, with nothing of a person's on it: built from the same plan, still exactly as
+ *  recorded, and recorded as `keep` was. Two updates at once leave that. A variant someone renamed onto another's name, or
+ *  edited, doesn't read so, and is never removed. */
+const isTwin = (extra: HostMember, keep: HostMember): boolean => {
+  if (!extra.stamp || !keep.stamp || !extra.baseline || !keep.baseline || extra.updating || extra.theirs || planHalf(extra.stamp) !== planHalf(keep.stamp)) return false;
+  const now = baselineOf(extra.snap);
+  return [extra.baseline, keep.baseline].every((b) => { const e = baselineDiff({ ...b, reactions: undefined }, { ...now, reactions: undefined }); return !(e.changed.length + e.added.length + e.removed.length); })
+    && (extra.baseline.reactions === undefined ? !extra.snap.reactions?.length : extra.baseline.reactions === now.reactions);
+};
+/** The same, read afresh off the live variants, right before one is removed. */
+export const isTwinNow = async (extra: unknown, keep: unknown, name: string): Promise<boolean> => isTwin(await readMember(extra, name), await readMember(keep, name));
+/** The extra variants of `ms`, all on one coordinate, or `null` where Prism3 can't tell which to remove: two of them hold
+ *  something the other doesn't. The first in the set stays, unless a later one is the only one with a person's work. */
+const twinsIn = (ms: readonly HostMember[]): { keep: HostMember; extra: HostMember[] } | null => {
+  for (const keep of ms) { const extra = ms.filter((m) => m !== keep); if (extra.every((m) => isTwin(m, keep))) return { keep, extra }; }
+  return null;
+};
+
 /**
  * WHY A MEMBER READ AS HAND-EDITED, IN THE RUN LOG (#5266). Each time the check flags a member, one line per flagged path
  * names the fields that differ from its as-built record (`handEditCauses`), so the next false flag names its own cause.
@@ -706,8 +729,12 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     const k = coordKey(m.name)!;
     byKey.set(k, [...(byKey.get(k) ?? []), m]);
   }
-  for (const [k, ms] of byKey)
-    if (ms.length > 1) blockers.push(`${ms.length} variants share the coordinate ${k} (${ms.map((m) => m.id).join(', ')}) — the set is refused rather than one picked`);
+  const twins: NonNullable<SetPreview['twins']> = [];
+  for (const [k, ms] of byKey) if (ms.length > 1) {
+    const t = twinsIn(ms);
+    if (t) { byKey.set(k, [t.keep]); for (const m of t.extra) twins.push({ member: m.name, id: m.id, keep: t.keep.id }); }
+    else blockers.push(`${ms.length} variants share the coordinate ${k} (${ms.map((m) => m.id).join(', ')}) — the set is refused rather than one picked`);
+  }
   const axisLists = new Set(host.members.map((m) => coordPairs(coordKey(m.name)!).map(([a]) => a).sort().join(',')));
   if (axisLists.size > 1) blockers.push(`the variants disagree on the axis list (${[...axisLists].map((l) => `[${l}]`).join(' vs ')}), so Figma cannot read the set's properties (#1780)`);
   const hostAxes = [...new Set(host.members.flatMap((m) => coordPairs(coordKey(m.name)!).map(([a]) => a)))].sort();
@@ -1029,7 +1056,8 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   // A single-component def (#2296) has no set, so there are no definitions to read and nothing to compare.
   if (host.single) { /* no properties */ }
   else if (host.definitions === null) {
-    if (!blockers.some((b) => b.includes('#1780'))) blockers.push("the set's property definitions could not be read");
+    // #5894: Figma can't read them while a variant is there twice, and can once the extra one is gone.
+    if (!twins.length && !blockers.some((b) => b.includes('#1780'))) blockers.push("the set's property definitions could not be read");
   } else {
     let wanted: ReturnType<typeof planSetProperties> = [];
     try { wanted = planSetProperties(plans); } catch (err) { blockers.push(`Prism3's properties for this set contradict each other: ${(err as Error).message}`); }
@@ -1101,6 +1129,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     replacements: cap('replacements', replacements),
     adds: cap('adds', adds),
     drops: cap('drops', [...drops, ...collapse]),
+    ...(twins.length ? { twins } : {}),
     ...(merges.length ? { merges } : {}),
     unstamped: cap('unstamped', unstamped),
     adoptable,
@@ -1159,7 +1188,7 @@ const pageOf = (n: unknown): string => {
 /** One member as plain data: its stamp, record, in-progress marker and snapshot, each host read guarded. `name` is
  *  its coordinate; `nodeName`, the node's own name where that differs (#2296). */
 const readMember = async (raw: unknown, name: string, nodeName?: string, drawVars?: ReadonlyMap<string, DrawVar>): Promise<HostMember> => {
-  const c = raw as { id?: unknown; getSharedPluginData?: (ns: string, k: string) => string };
+  const c = raw as { id?: unknown; description?: unknown; documentationLinks?: readonly unknown[]; parent?: { type?: string } | null; getSharedPluginData?: (ns: string, k: string) => string };
   let stamp = '';
   try { stamp = c.getSharedPluginData?.(NS, STAMP_KEY) ?? ''; } catch { stamp = ''; }
   let updating: string[] | null = null;
@@ -1175,7 +1204,8 @@ const readMember = async (raw: unknown, name: string, nodeName?: string, drawVar
   const up = stored ? upgradeRecord(stored, snap) : null;
   return { name, id: String(c.id ?? ''), stamp, baseline: up?.record ?? null, snap, updating, ...(left ? { left } : {}), ...(nodeName ? { nodeName } : {}),
     ...(drawVars ? { drawn: drawnFaults(c, drawVars) } : {}), ...(fmt !== null && fmt !== BASELINE_V ? { earlierRecord: true } : {}),
-    ...(up?.upgraded.length ? { upgraded: up.upgraded } : {}) };
+    ...(up?.upgraded.length ? { upgraded: up.upgraded } : {}),
+    ...(c.parent?.type === 'COMPONENT_SET' && (ownDescription(String(c.description ?? '')).trim() || c.documentationLinks?.length) ? { theirs: true } : {}) };
 };
 
 export const readSetView = async (set: LiveSet, breathe?: () => Promise<void>, drawVars?: ReadonlyMap<string, DrawVar>): Promise<HostSetView> => {
@@ -2193,7 +2223,7 @@ const propChanges = (p: SetPreview): number => Object.values(p.properties).reduc
  *  (the owner's own icons, #2325), so a set whose only other members are those reads as having no changes, and the
  *  set's line still counts them. Counted as a change, a file holding them could never read up to date. A member to
  *  rename is a change (#2592): it reads current, and the apply renames it, so a set of renames is never up to date. */
-const noChanges = (p: SetPreview): boolean => p.counts.current + p.counts.revisionUnknown + p.counts.unstamped + (p.counts.retained ?? 0) === p.counts.members && !p.counts.add && !p.counts.rename && !p.counts.move && !p.setMove && !p.setRename && !furnitureDueCount(p.furniture) && !propChanges(p) && !carryDue(p) && !p.description;
+const noChanges = (p: SetPreview): boolean => !p.twins && p.counts.current + p.counts.revisionUnknown + p.counts.unstamped + (p.counts.retained ?? 0) === p.counts.members && !p.counts.add && !p.counts.rename && !p.counts.move && !p.setMove && !p.setRename && !furnitureDueCount(p.furniture) && !propChanges(p) && !carryDue(p) && !p.description;
 /** #2865 (owner decision A): the description the update replaces, and the ones it keeps. The nodes are the set, or a
  *  single-component def's components. A node counts as Prism3's only on a set Prism3 built (some member stamped), or,
  *  for a single-component def, where that component is stamped: an unbuilt node is never written. */
@@ -2248,7 +2278,7 @@ export const checkedSetOf = (p: SetPreview, def: string): CheckedSet => ({
   // #3713: the reasons themselves, so the dialog names them rather than pointing elsewhere.
   ...(p.blockers.length ? { reasons: [...p.blockers] } : {}),
   ...(p.breaking?.length ? { breaks: breakingSummary(p.breaking, p.set) } : {}),
-  ...(rebuiltLine(p) || partWayLine(p) ? { rebuilds: [rebuiltLine(p), partWayLine(p)].filter(Boolean).join(' ') } : {}),
+  ...(p.twins && !p.blockers.length ? { rebuilds: twinsLine(p) } : rebuiltLine(p) || partWayLine(p) ? { rebuilds: [rebuiltLine(p), partWayLine(p)].filter(Boolean).join(' ') } : {}),
   // #3711 (Q-UF2 A): each of those changes named, for the callout above Update file's button, and how many in all.
   ...(p.breaking?.length ? { changes: { count: p.breaking.length, lines: consumerLines(p.set, p.breaking), kinds: changeKinds(p.breaking) } } : {}),
 });
@@ -2296,6 +2326,14 @@ export const partWayLine = (p: Pick<SetPreview, 'partWay' | 'blockers' | 'update
   return `An update that didn't finish was part-way through ${n(l.length, 'variant')}, so a change made to ${l.length === 1 ? 'it' : 'them'} since can't be told from the update's own, and this update redraws ${l.length === 1 ? 'it' : 'them'}: ${l.slice(0, DIFFERENCE_LINES).join('; ')}${more > 0 ? ` and ${n(more, 'more variant')}` : ''}.`;
 };
 
+/** #5894, DRAFT: the duplicate variants an update removes before it can read the set, named. */
+export const twinsLine = (p: Pick<SetPreview, 'twins' | 'blockers' | 'updatesOff'>): string => {
+  const l = p.twins;
+  if (!l || p.blockers.length || p.updatesOff) return '';
+  const one = l.length === 1, more = l.length - DIFFERENCE_LINES;
+  return `${n(l.length, 'variant')} ${one ? 'is' : 'are'} in this set twice, which two updates at once can cause. This update removes the extra ${one ? 'one' : 'ones'}, moves ${one ? 'its' : 'their'} instances to the same variant, and leaves the rest of the set for the next update: ${l.slice(0, DIFFERENCE_LINES).map((x) => x.member).join('; ')}${more > 0 ? ` and ${n(more, 'more variant')}` : ''}.`;
+};
+
 /** DRAFT wording for the owner (#2803, Q379 A): the furniture an update draws, in the line's "N to …" form, and as done.
  *  What is left over to clear is named only when nothing is drawn: a redraw clears the old instances anyway. */
 export const furnitureParts = (d: FurnitureDue | undefined, draw: string, clear: string): string[] => {
@@ -2309,6 +2347,7 @@ export const previewLine = (p: SetPreview): string => {
   // #2956: a set whose updates are off is left as it is, whatever its plan says.
   if (p.updatesOff) return UPDATES_OFF_COPY.left(p.set);
   if (p.blockers.length) return `${p.set}: can't be checked. ${p.blockers.join('; ')}.`;
+  if (p.twins) return `${p.set}: ${twinsLine(p)}`;
   const c = p.counts;
   const parts = [
     c.update ? `${c.update} to update` : '',
@@ -2350,6 +2389,7 @@ export const previewLine = (p: SetPreview): string => {
  *  `replacedLayers` (#3025), uncapped and only on members the update acts on, never from the capped `replacements`. */
 export const breakingOf = (p: SetPreview): Breaking[] => {
   if (!isPublished(p.publish) || p.blockers.length) return [];
+  if (p.twins) return p.twins.map((x) => ({ kind: 'merge' as const, member: x.member, into: 'its twin' }));
   const hidden = (name: string): boolean => name.startsWith('_') || name.startsWith('.');
   return [
     ...(p.setRename && hidden(p.setRename.to) && !hidden(p.setRename.from) ? [{ kind: 'private' as const, ...p.setRename }] : []),
