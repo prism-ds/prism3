@@ -50,7 +50,7 @@
     { "file": "test-file-components.ts", "floor": 113, "shard": 2 },
     { "file": "test-page-header.ts", "floor": 44, "shard": 4 },
     { "file": "test-canvas-furniture.ts", "floor": 741, "shard": 2 },
-    { "file": "test-cover-frame.ts", "floor": 109, "shard": 2 },
+    { "file": "test-cover-frame.ts", "floor": 118, "shard": 2 },
     { "file": "test-library-about.ts", "floor": 74, "shard": 4 },
     { "file": "test-release-index-slim.ts", "floor": 13, "shard": 4 },
     { "file": "test-lever-manifest-slim.ts", "floor": 9, "shard": 4 },
