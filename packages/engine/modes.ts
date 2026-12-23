@@ -1314,6 +1314,9 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // or black page, and two and four steps past a lighter one, or on the 900 page the button would be the card's own color.
   // High contrast dark's page is black, so it keeps 850 and 750. Light keeps its literals.
   const darkGray = (past: number): number => Math.min(950 - past, (cfg.baseNum ?? 1000) - past);
+  // On a page the brand set at 800 or lighter the button stays at 850: two steps past it is gray enough that the pressed
+  // label misses 4.5:1 (about 4.3 on an 800 page, 3.1 on a 700 one).
+  const darkGrayButton = (cfg.baseNum ?? 1000) <= 800 ? 850 : darkGray(100);
   const neutralLow = (): Cand => pStep(r2p.neutral, cfg.family === 'light' ? 200 : darkGray(200));
   const tintStep = cfg.tintNum ?? (cfg.family === 'light' ? 100 : 900);   // subtle semantic SURFACE tint (#5185 rule 2)
   const mutedStep = cfg.family === 'light' ? 450 : 350;      // muted semantic INK
@@ -1964,7 +1967,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // clears the non-text floor. Either way the LOAD-BEARING contract is the on-fill ink,
   // derived + gated to onMin, so a failing neutral pair can't ship.
   const neutralStrong = theme.neutralEmphasis === 'strong';
-  const neutralAnchor = neutralStrong ? (cfg.family === 'light' ? 800 : 150) : (cfg.family === 'light' ? 150 : darkGray(100));
+  const neutralAnchor = neutralStrong ? (cfg.family === 'light' ? 800 : 150) : (cfg.family === 'light' ? 150 : darkGrayButton);
   iFill('neutral', neutralStepR(neutralAnchor), r2p.neutral, neutralStrong ? cfg.nonTextMin : 0);
   // #576: neutral's border now FOLLOWS THE INK, like every colored family — the former special-case
   // mid-gray edge (`pickMinPass`, 400–550) is retired. The neutral ink is `pickMostExtreme` (near-black
@@ -3219,7 +3222,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // THE GRAY WASH'S STRENGTH DOES NOT MOVE WITH DARK'S GRAY (#5792). The wash is one opacity step for every mode, picked so it
   // shows in the faintest one, which was dark's 850 on its page. A lighter gray there would lower the step, and light's
   // wash with it. So where the gray moved, `settleSolidTint` checks what it was picked on: 850, over the page it had.
-  const grayGuard = cfg.family === 'dark' && !neutralStrong && darkGray(100) !== 850
+  const grayGuard = cfg.family === 'dark' && !neutralStrong && darkGrayButton !== 850
     ? { fill: pStep(r2p.neutral, 850).rgb, ground: cfg.kind === 'standard' && !cfg.pageDeclared ? pStep(r2p.neutral, 950).rgb : baseRgb } : undefined;
 
   return { mode, surface: baseRgb, roles, ...(grayGuard ? { grayGuard } : {}), ...(tierChecks.length ? { tierChecks } : {}), ...(warnings.length ? { warnings } : {}) };

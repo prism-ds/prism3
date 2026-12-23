@@ -56493,6 +56493,33 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     ok(steps === 'light 50, dark 50', `#5792 dark page (f): in a brand with no high contrast, the gray hover wash stays at 50% in light and dark (got ${steps})`);
   }
   ok(key(black['background.primary']) === 'black' && key(black['interactive.neutral.fill.rest']) === '850' && key(black['disabled.fill']) === '750', `#5792 dark page (e): a black page keeps the gray fills at 850 and 750 (got ${key(black['interactive.neutral.fill.rest'])}, ${key(black['disabled.fill'])})`);
+  // (g) A gray button's label at rest, hover and pressed on every page a brand can set, against its real fill in each state.
+  //     Above 800 the button is held at 850. MUTATION: `darkGrayButton` as `darkGray(100)` → `800 pressed 4.28`.
+  {
+    const seen: string[] = [], faint: string[] = [];
+    for (const [page, button] of [['black', '850'], [950, '850'], [900, '800'], [850, '750'], [800, '850'], [750, '850'], [700, '850']] as const) {
+      const R = dark({ surfaces: { dark: { base: page } } });
+      seen.push(`${page}:${key(R['interactive.neutral.fill.rest'])}`);
+      if (key(R['interactive.neutral.fill.rest']) !== button) faint.push(`${page} button ${key(R['interactive.neutral.fill.rest'])} (want ${button})`);
+      for (const s of ['rest', 'hover', 'pressed']) {
+        const got = contrast(hexToRgb(R['interactive.neutral.on-fill'].hex), hexToRgb(R[`interactive.neutral.fill.${s}`].hex));
+        if (!(got >= 4.5)) faint.push(`${page} ${s} ${got.toFixed(2)}`);
+      }
+    }
+    ok(seen.length === 7 && faint.length === 0, `#5792 dark page (g): a gray button's label clears 4.5:1 at rest, hover and pressed on every dark page a brand sets, and the button stays at 850 on one of 800 or lighter (${seen.join(' ')}; off: ${faint.join('; ') || 'none'})`);
+  }
+  // (h) A segmented control's label sits on its track, `foreground.secondary`, under the state's wash. The wash is an
+  //     overlay, or a tint of the gray fill in a brand that outlines with one. MUTATION: the neutral text states two steps
+  //     apart in dark (`stateRungs` alone) → pressed 3.5:1.
+  const segment = brands.flatMap(({ id, theme }) => {
+    const R = darkOf(theme), track = hexToRgb(R['foreground.secondary'].hex);
+    return ['rest', 'hover', 'pressed'].map((s) => {
+      const wash = R[`interactive.neutral.overlay.${s}`] ?? R[`interactive.neutral.subtle-fill.${s}`];
+      return [`${id.split(' ')[0]} ${s}`, contrast(hexToRgb(R[`interactive.neutral.text.${s}`].hex), wash ? composite(track, hexToRgb(wash.hex), wash.alpha ?? 1) : track), !!wash] as const;
+    });
+  });
+  const segmentLow = segment.filter(([, r]) => !(r >= 4.5)).map(([at, r]) => `${at} ${r.toFixed(2)}`), washed = segment.filter(([, , w]) => w).length;
+  ok(washed >= 16 && segmentLow.length === 0, `#5792 dark page (h): a segmented control's label clears 4.5:1 on its track at rest, hover and pressed, under the state's wash, across ${segment.length}, ${washed} washed (under: ${segmentLow.slice(0, 5).join('; ') || 'none'})`);
   const ownText = dark({ overrides: { dark: { 'text.primary': { palette: 'neutral', step: '025' }, 'text.secondary': { palette: 'neutral', step: '400' } } } });
   ok(key(ownText['text.primary']) === '025' && key(ownText['text.secondary']) === '400', `#5792 dark text (e): a brand's own dark text stays (got ${key(ownText['text.primary'])}, ${key(ownText['text.secondary'])})`);
   let built = '', floor: Record<string, { path: string; against: string; hex: string }> = {};

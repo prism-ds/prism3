@@ -300,6 +300,7 @@ Owner decisions Q5792.1 B, .2 B and .3 B, after a review of nine published syste
   brand that declares `surfaces.dark.base` keeps its page.
 - **The gray fills follow it.** The gray button and the disabled fill sit two and four steps past the page (800 and
   700), or they would be the card's own color. Over a 950 or black page they stay at 850 and 750.
+  On a page a brand sets at 800 or lighter, the button stays at 850, or its pressed label would miss 4.5:1.
 - **Main text.** `text.primary`, `icon.primary` and the neutral button's ink are `neutral.050`, 14.8:1 on the page.
   The softened white of the inverse band and of labels on fills stays `neutral.025`.
 - **Supporting text** aims for 6:1 (above).
