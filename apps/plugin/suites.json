@@ -95,7 +95,7 @@
     { "file": "test-update-unpin.ts", "floor": 11, "shard": 3 },
     { "file": "test-update-cover.ts", "floor": 28, "shard": 3 },
     { "file": "test-run-progress.ts", "floor": 75, "shard": 3 },
-    { "file": "test-open-large-file.ts", "floor": 81, "shard": 2 },
+    { "file": "test-open-large-file.ts", "floor": 83, "shard": 2 },
     { "file": "test-theme-pref.ts", "floor": 8, "shard": 2 },
     { "file": "test-show-set.ts", "floor": 15, "shard": 4 },
     { "file": "test-open-docs.ts", "floor": 6, "shard": 4 },

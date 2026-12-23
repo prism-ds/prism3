@@ -308,8 +308,9 @@ const boom = async (): Promise<never> => { throw new TypeError(HOST_SECRET); };
   const unheaded = sites.filter((before) => !heads.some((h) => before.endsWith(h)));
   const outside = [...src.matchAll(/failureDetail\(/g)].length - sites.length;
   const prune = fs.readFileSync(new URL('./src/prune-figma.ts', import.meta.url), 'utf8');
+  // #4882 adds one: why the style guides' last draw failed, kept for Docs' own row, never in Activity.
   // #4253 adds two outside a template, held in 12: Override's `threw` (`write failed: ${threw}`) and the restore error.
-  ok(sites.length >= 12 && unheaded.length === 0 && outside === 9 && /noVersion: \(why: string\): string => `[^`]*the named version could not be saved \(\$\{why\}\)/.test(prune),
+  ok(sites.length >= 12 && unheaded.length === 0 && outside === 10 && /noVersion: \(why: string\): string => `[^`]*the named version could not be saved \(\$\{why\}\)/.test(prune),
     `#3702 review: every head main.ts posts a failureDetail after is one the report cuts at (${sites.length} sites; unheaded ${JSON.stringify(unheaded.map((b) => b.slice(-40)))}; ${outside} outside a template)`);
 }
 
@@ -452,6 +453,7 @@ const RAW_READS: [file: string, needle: string, cls: 'data' | 'engine' | 'helper
   ['main.ts', 'setQueued(queueRoot()', 'data', "add-queue's error, which the panel ignores"],
   ['main.ts', "type: 'file-sets'", 'data', "Update file's read error, not Activity"],
   ['main.ts', "type: 'file-due'", 'data', "Update file's read error, not Activity"],
+  ['main.ts', 'if (e !== OVER) answer(', 'data', "Docs' own state (#4882), which no screen reads yet, not Activity"],
   ['main.ts', "type: 'update-check'", 'data', "Update file's check error, not Activity"],
   ['main.ts', "type: 'style-guide-catalog'", 'data', "the Style guides page's catalog error, not Activity"],
   ['main.ts', "type: 'scan-error'", 'data', "Start's scan error (#2075 S2), on Start's own line, not Activity"],

@@ -131,15 +131,15 @@ section('catalog — what the page is told before a run');
   const got = ofType('style-guide-catalog');
   const c = got[0]?.catalog;
   ok(got.length === 1 && posted.length === 1 && !('error' in got[0]), `catalog/request: one style-guide-catalog answers the request, and nothing else is posted (${posted.map((m) => m.type).join(', ')})`);
-  // Literals: each collection's one color is the only group in it, so its table is titled by the collection: ramp's
+  // Literals: each collection's one color is the only group in it, so its table is titled by the collection, and `group` is the sheet it is on (#4882): ramp's
   // step and more's translucent step primitive, alt's aliased role semantic. The opacity in a table of its own, on
   // Primitive tokens, grouped with spacing and size on the page (#2353); the breakpoint no phase draws; the text style.
   ok(JSON.stringify(c?.tables) === JSON.stringify([
-    { key: 'color|C:ramp|ramp', title: 'Ramp', kind: 'color', page: 'Primitive tokens', rows: 1 },
-    { key: 'color|C:alt|alt/text', title: 'Alt', kind: 'color', page: 'Semantic tokens', rows: 1 },
-    { key: 'color|C:more|more/fade', title: 'More', kind: 'color', page: 'Primitive tokens', rows: 1 },
-    { key: 'opacity|C:more|more/opacity', title: 'Opacity', kind: 'dimension', page: 'Primitive tokens', rows: 1 },
-    { key: 'typography|text-styles|body', title: 'Text styles', kind: 'text', page: 'Semantic tokens', rows: 1 },
+    { key: 'color|C:ramp|ramp', title: 'Ramp', kind: 'color', page: 'Primitive tokens', rows: 1, group: 'palettes' },
+    { key: 'color|C:alt|alt/text', title: 'Alt', kind: 'color', page: 'Semantic tokens', rows: 1, group: 'semantic-colors' },
+    { key: 'color|C:more|more/fade', title: 'More', kind: 'color', page: 'Primitive tokens', rows: 1, group: 'palettes' },
+    { key: 'opacity|C:more|more/opacity', title: 'Opacity', kind: 'dimension', page: 'Primitive tokens', rows: 1, group: 'dimensions' },
+    { key: 'typography|text-styles|body', title: 'Text styles', kind: 'text', page: 'Semantic tokens', rows: 1, group: 'semantic-fonts' },
   ]), `catalog/request: the tables, in draw order, with their kinds and pages (${JSON.stringify(c?.tables?.map((t: any) => t.title))})`);
   ok(JSON.stringify(c?.collections) === JSON.stringify([
     { id: 'C:ramp', name: 'ramp', modes: ['Value'], items: [{ name: 'ramp/100', table: 0, value: '#FF0000' }] },
