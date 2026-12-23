@@ -22,6 +22,7 @@
  *   · a deleted layer not counted → `deleted/kept`;
  *   · `handEditsOf` with a rule of its own → `close/no edits`, `stop/counted`, by the status read's count.
  */
+import { MADE_KEY, propertyKeys } from './src/made-properties';
 import { figmaAnatomySet, componentDefs, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, type AnatomyPlan } from '@prism3/engine/components';
 import { SWAP_TARGET } from './src/build-deps';
 import { applyComponentPlan } from './src/write-components';
@@ -225,6 +226,7 @@ console.log('Edits made after an update that did not finish (#5891)');
   const w = await world();
   const set = (w.members[0] as unknown as { parent: { addComponentProperty(n: string, t: string, d: unknown): string } }).parent;
   const key = set.addComponentProperty('Old switch', 'BOOLEAN', true);
+  (set as unknown as { setSharedPluginData(ns: string, k: string, v: string): void }).setSharedPluginData('prism3', MADE_KEY, JSON.stringify(propertyKeys(set))); // the set's record names it (#5895), or the update would keep it as a designer's
   for (const m of w.members) { const c = m.children.find((x) => x.name === 'content') as any; c.componentPropertyReferences = { ...(c.componentPropertyReferences ?? {}), visible: key }; await writeBaseline(m); }
   await cut(w, 'close');
   const e = await edited(w);
