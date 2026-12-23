@@ -4061,6 +4061,12 @@ s5aArm: for (const brand of BRANDS) {
     ok(ids.includes('button') && ids.includes('list-item') && JSON.stringify(specs[defsName]) === JSON.stringify(specs[contractsName])
       && JSON.stringify(Object.keys(specs[specsName]?.components ?? {}).sort()) === JSON.stringify(ids),
       `#3429 ${brand}: the contracts hold the component definitions (Button and List item among ${ids.length}), the copy is the same, and the Specs projection holds the same ones`);
+    // #6158 A10: the specs are the loaded brand's, not the catalog default (`brand: null`). The ids and roots are typed from
+    // the three briefs. BY-NAME MUTATION: `{ brand: input }` dropped in `component-specs-chunk.ts`.
+    const SPEC_BRANDS = { Prism3: ['prism3', 'pds3'], Aurora: ['aurora', 'ads'], Harbor: ['harbor', 'hds'] };
+    const [specId, specRoot] = SPEC_BRANDS[brand];
+    const specBrand = specs[contractsName]?.brand;
+    ok(specBrand?.id === specId && specBrand?.root === specRoot, `#6158 ${brand}: the downloaded component specs are this brand's, ${specId} under ${specRoot} (got ${JSON.stringify(specBrand && { id: specBrand.id, root: specBrand.root })})`);
   }
 
   // --- 2d. an engine throw from a NON-COLOR page is visible (#388 / #772) ------------------------
