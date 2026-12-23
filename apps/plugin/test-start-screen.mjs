@@ -1832,6 +1832,19 @@ const BRAND_WRITES = ['apply-theme', 'build-components', 'prune', 'file-setup', 
   ok(s.tip === 'Agent on' && s.desc === null, `#2368 busy/done: the link state publishing its result returns the toggle to idle — ${JSON.stringify(s)}`);
   await page.close();
 }
+{
+  // #5866: a library home hides the rail's pages, so in the least window (380 × 420) its rail has room: nothing is folded and
+  // Agent keeps its word. The rail's own box never changes there, only the pages', so it has to watch them.
+  // MUTATION: `ro.observe(areas)` dropped from `rail.ts` → this check, by name.
+  const { page } = await openPanel();
+  await page.setViewportSize({ width: 380, height: 420 });
+  await post(page, { type: 'restore-input-library', library: LIB });
+  await page.waitForFunction(() => document.querySelector('[data-p3="home"]')?.dataset.kind === 'library' && !!document.querySelector('[data-p3="agent-toggle"]'), null, { timeout: 4000 }).catch(() => {});
+  const fits = await page.waitForFunction(() => !document.querySelector('[data-p3="rail-more"]')?.getClientRects().length && !!document.querySelector('[data-p3="agent-toggle"] .p3-tile-label')?.getClientRects().length, null, { timeout: 2000 }).then(() => true, () => false);
+  const rail = await page.evaluate(() => ({ kind: document.querySelector('[data-p3="home"]')?.dataset.kind ?? null, ...document.querySelector('[data-p3="rail"]')?.dataset }));
+  ok(rail.kind === 'library' && fits, `#5866 a library home at 380 × 420 folds nothing in its rail, and Agent keeps its word — ${JSON.stringify(rail)}`);
+  await page.close();
+}
 
 // ── §10 — the motion editor in the panel (#4571 PR 7, Q-ME4 A: the plugin on the same UI) ───────────────────────
 // Two plugin-only facts about the motion editor that no web suite reaches. (1) A brand comes into the panel from the
