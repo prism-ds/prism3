@@ -16,6 +16,8 @@
  *   · the ledger not asked (`ledgerNames` false) → `made/ledger removed`;
  *   · `recordMade` claiming a property that was there before → `made/not claimed`;
  *   · the ledger asked on a set with a record (#5915 review) → `made/ledger name kept`, `made/ledger rename left`;
+ *   · the ledger asked on a set whose record names nothing there now (`madeOn` as `readMade`) → `made/all replaced kept`,
+ *     `made/all replaced rename left`, `made/copy ledger name kept`, `made/all replaced slot refused`;
  *   · `recordMade` not following a property by its id → `made/rename followed`;
  *   · `recordMade` dropped from the stopped path → `made/stopped recorded`;
  *   · a record sharing no id with the set trusted → `made/copy recorded`;
@@ -56,7 +58,7 @@ const world = async (record: boolean, plans = PLANS) => {
   const api = makeShim({
     vars: [...new Set([...all.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]), 'space/0'])],
     styles: [...new Set(all.flatMap((p) => planTextStyles(p.root)))], effects: [...new Set(all.flatMap((p) => planEffectStyles(p.root)))],
-    comps: [...new Set([SWAP_TARGET, 'focus-ring', 'icon/close', ...all.flatMap((p) => planComps(p.root))])],
+    comps: [...new Set([SWAP_TARGET, 'focus-ring', 'icon/close', 'icon/more-horizontal', ...all.flatMap((p) => planComps(p.root))])],
     page, liveRoot: true, identities: true, scaleConstrained: true,
   }) as any;
   const built = await applyComponentPlan(plans, api);
@@ -188,6 +190,41 @@ console.log('The properties an update removes, and the ones it keeps (#5895)');
   ok(readMade(w.set)?.length === 3 && readMade(w.set)!.every((k) => keysOf(w.set).includes(k)), `made/copy recorded: the next update records the copy's own (${readMade(w.set)?.join(', ')})`);
   w.set.setSharedPluginData('prism3', MADE_KEY, '[]');
   ok(readMade(w.set)?.length === 0, 'made/empty: a record of no properties is still a record');
+}
+{
+  // #5915 review @ e665c307: a designer who deleted every property Prism3 made and added their own leaves a record that
+  // names nothing on the set. It is still a record, so the ledger isn't asked. Breadcrumb item takes one deletion.
+  const BC = plansOf('breadcrumb-item'), target: UpdateTarget = { def: 'breadcrumb-item', plans: BC };
+  for (const [type, value] of [['BOOLEAN', false], ['TEXT', 'mine']] as const) {
+    const w = await world(true, BC);
+    const prism = keysOf(w.set);
+    for (const k of prism) w.set.deleteComponentProperty(k);
+    const mine = w.set.addComponentProperty('label', type, value);
+    const res = await applyUpdate(w.host, w.api, [target], previewHashOf(await previewUpdate(w.host, [target])));
+    const d = (w.set.componentPropertyDefinitions as Record<string, { type: string; defaultValue: unknown }>)[mine];
+    ok(prism.join() !== '' && prism.every((k) => k.startsWith('current page label#')) && ledgerNames('breadcrumb-item', 'label') && d?.type === type && d.defaultValue === value && namesOf(w.set).includes('current page label')
+      && applyVerdict(res).lines.some((l) => l.includes('kept, as Prism3 has no record of adding it: "label"')),
+      `made/all replaced kept: a designer's ${type} "label" on a set whose one recorded property they deleted keeps its name and default, and is named (${namesOf(w.set).join(', ')}; ${String(d?.defaultValue)}; ${applyVerdict(res).lines[0]})`);
+  }
+  // Tag, all four replaced, and a copy whose own four took new ids: each with a designer's `Check icon`, off.
+  for (const copy of [false, true]) {
+    const w = await world(true);
+    if (copy) w.set.setSharedPluginData('prism3', MADE_KEY, JSON.stringify(readMade(w.set)!.map((k) => k.replace(/#.*$/, '#7:7'))));
+    else for (const k of keysOf(w.set)) w.set.deleteComponentProperty(k);
+    const mine = w.set.addComponentProperty('Check icon', 'BOOLEAN', false);
+    const r = await run(w, copy ? dropped : plans);
+    const d = (w.set.componentPropertyDefinitions as Record<string, { defaultValue: unknown }>)[mine];
+    ok(readMade(w.set)?.length === (copy ? 3 : 4) && !readMade(w.set)!.includes(mine) && d?.defaultValue === false && r.lines.some((l) => l.includes('"Check icon"')),
+      `${copy ? 'made/copy ledger name kept' : 'made/all replaced rename left'}: a designer's "Check icon" keeps its name and default, is named, and Prism3's own are recorded without it (${keysOf(w.set).join(', ')}; ${readMade(w.set)?.join(', ')})`);
+  }
+  // And their own slot, under the name of Banner's slot layer, isn't renamed into Prism3's.
+  const B = plansOf('banner'), w = await world(true, B);
+  const slot = planSetProperties(B).find((p) => p.type === 'SLOT') as { name: string; layer?: string };
+  const real = w.set.componentPropertyDefinitions as Record<string, { type: string }>;
+  const own = { [`${slot.layer}#9:9`]: { ...real[Object.keys(real).find((k) => real[k].type === 'SLOT')!] } };
+  Object.defineProperty(w.set, 'componentPropertyDefinitions', { configurable: true, get: () => own });
+  const p = (await previewUpdate(w.host, [{ def: 'banner', plans: B }])).sets[0];
+  ok(slot.layer !== slot.name && p.blockers.some((b) => b.includes(`"${slot.layer}"`) && b.includes('Rename yours')), `made/all replaced slot refused: a designer's slot under Prism3's layer name is refused by name, not taken over (${p.blockers[0] ?? 'not refused'})`);
 }
 {
   // A second property under a name the plan needs. The build finds a property by name, so it could wire the designer's.

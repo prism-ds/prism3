@@ -8,7 +8,9 @@
  * give their own property a name the ledger holds. Any other stays and is named.
  *
  * The key holds the name and Figma's own id, so a property a designer deleted and made again, or renamed, isn't in the
- * record. Both are kept, the safe side of not knowing. A copy of a set whose properties took new ids reads as no record.
+ * record. Both are kept, the safe side of not knowing. A copy of a set whose properties took new ids records its own at its
+ * next update. Until then it reads as a set whose recorded properties were all deleted: nothing on it is known to be
+ * Prism3's, and the ledger isn't asked.
  *
  * A set from before the record has none. Its first update or build records the properties its plan has, which the update
  * wires as its own; anything else on it is kept, since no one can say who made it.
@@ -32,6 +34,13 @@ export const readMade = (set: unknown): string[] | null => {
     const ids = new Set(propertyKeys(set).map(idOf));
     return v.length && ids.size && !v.some((k) => ids.has(idOf(k))) ? null : v;
   } catch { return null; }
+};
+
+/** What a check reads (#5895): the record, or an empty one where the set holds one that says nothing of the properties there
+ *  now. A designer who replaced every property Prism3 made leaves that, as a copy does, so none is taken for Prism3's.
+ *  `null` only where the set holds no record at all. */
+export const madeOn = (set: unknown): string[] | null => {
+  try { return readMade(set) ?? ((set as Host).getSharedPluginData?.(NS, MADE_KEY) ? [] : null); } catch { return null; }
 };
 
 /** The keys of the set's own properties, its variant axes left out. Empty where the host won't give them. */

@@ -22,6 +22,9 @@ deletes the ones `COMPONENT_RENAMES` names as removed or renamed. It keeps any o
   name, so it can wire the designer's, and it merges a second slot property into Prism3's and deletes it (#5577). A build also
   makes such a slot itself for a moment, so with no record, or with a variant still in progress, the merge goes on and is
   named.
-- **A record that shares no property id with its set reads as none**: a copy whose properties took new ids.
+- **A record that names nothing on its set is still a record.** A copy whose properties took new ids has one, and so does a
+  set where a designer replaced every property Prism3 made; the two look the same. The next update records the plan's
+  properties again, and until then the ledger isn't asked. The cost: on a copy, a property Prism3 has since
+  retired stays, named, until someone deletes it.
 - **A close during an update** can leave a property Prism3 added out of the record. It is kept and never retired. Writing
   the name down first would fix that, but would claim a designer's own property of that name added in between.
