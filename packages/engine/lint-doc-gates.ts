@@ -499,6 +499,7 @@ export const TEST_HELPERS: Record<string, Record<string, string>> = {
     'test-bounded.mjs': 'bounded input for the browser suites (#2550)',
     'test-bundle-freshness.mjs': 'the browser suites refuse a stale bundle (#2037)',
     'test-hooks.mjs': 'the `data-p3` hook guard the browser suites and build share (F1)',
+    'test-unpack.mjs': 'the ZIP unpacker the browser suites and test-zip.ts read a download with (#4303)',
     'test-web-fonts-stub.mjs': 'the Google Fonts stand-in the browser suites route (#3138)',
   },
 };
