@@ -4,7 +4,7 @@
  * dev server (`docs-route.mjs`) and written by the site build (`build-site.mjs`). Nothing generated is committed.
  *
  * No dependency: the renderer covers the subset the guides use, and nothing more. Headings (`#`–`###`), paragraphs,
- * `-` and `1.` lists, tables, `**bold**`, `*italic*`, `` `code` ``, links, and two line shapes of their own:
+ * `-` and `1.` lists, tables, fenced code blocks, `**bold**`, `*italic*`, `` `code` ``, links, and two line shapes of their own:
  *   · `> text` is a message the plugin shows, labeled "Plugin message" (Q3176.4 A: no callout syntax);
  *   · `*[Screenshot placeholder: what it shows.]*` is a captioned frame until the image lands (Q3176.5 A).
  * HTML comments (the `src:` citations) are dropped: they stay in the source, where a gate can read them.
@@ -70,6 +70,12 @@ export const renderMarkdown = (md, part) => {
         out.push(`<h${level} id="${id}">${text}</h${level}>`);
       }
       i++;
+    } else if (/^```\w*$/.test(l)) {
+      const code = [];
+      for (i++; i < lines.length && lines[i] !== '```'; i++) code.push(lines[i]);
+      i++;
+      // Focusable, so a line wider than the column can be scrolled from the keyboard.
+      out.push(`<pre tabindex="0"><code>${esc(code.join('\n'))}</code></pre>`);
     } else if ((m = /^\*\[Screenshot placeholder: (.+)\]\*$/.exec(l))) {
       const caption = inline(m[1][0].toUpperCase() + m[1].slice(1));
       out.push(part('shot', { label: caption.replace(/<[^>]+>/g, ''), text: caption }));
@@ -90,10 +96,12 @@ export const renderMarkdown = (md, part) => {
         const item = /^(?:-|\d+\.) (.*)$/.exec(lines[i]);
         if (item) items.push(item[1]); else items[items.length - 1] += ` ${lines[i].trim()}`;
       }
-      out.push(`<${tag}>${items.map((t) => `<li>${inline(t)}</li>`).join('')}</${tag}>`);
+      // A numbered list a code block interrupted carries on from its own number.
+      const from = tag === 'ol' && m[1] !== '1.' ? ` start="${parseInt(m[1], 10)}"` : '';
+      out.push(`<${tag}${from}>${items.map((t) => `<li>${inline(t)}</li>`).join('')}</${tag}>`);
     } else {
       const para = [lines[i++].trim()];
-      for (; i < lines.length && lines[i].trim() && !/^(#{1,3} |\||> |-\s|\d+\. |\*\[Screenshot placeholder)/.test(lines[i]); i++) para.push(lines[i].trim());
+      for (; i < lines.length && lines[i].trim() && !/^(#{1,3} |```|\||> |-\s|\d+\. |\*\[Screenshot placeholder)/.test(lines[i]); i++) para.push(lines[i].trim());
       out.push(`<p>${inline(para.join(' '))}</p>`);
     }
   }

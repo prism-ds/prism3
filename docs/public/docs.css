@@ -126,6 +126,8 @@ a:hover .g-name { text-decoration: underline; }
 .art p, .art ul, .art ol { margin: 0 0 14px; }
 .art li + li { margin-top: 4px; }
 .art code { padding: 0 4px; border: 1px solid var(--border); border-radius: 4px; overflow-wrap: anywhere; }
+.art pre { margin: 0 0 18px; padding: 12px 14px; overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); font-size: var(--s-1); line-height: 1.5; }
+.art pre code { padding: 0; border: 0; overflow-wrap: normal; }
 .tbl { overflow-x: auto; margin: 0 0 18px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
 .tbl table { width: 100%; border-collapse: collapse; font-size: var(--s-1); }
 .tbl th, .tbl td { padding: 9px 12px; text-align: left; vertical-align: top; }
