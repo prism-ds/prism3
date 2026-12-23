@@ -138,7 +138,7 @@ const loaded = await send({ type: 'saved-input-request' }, 'saved-input');
 // The panel's engine refused it: nothing says it was taken, so the next write is stopped again.
 const r7a = await send({ type: 'apply-theme', input: withHue(311) }, 'apply-result');
 ok(r7a?.ok === false && hueIn(held()) === 310, `#6009 load/not taken: a brand sent but never put on screen is not one the panel knows (${r7a?.ok}, hue ${hueIn(held())})`);
-toMain({ type: 'brand-taken', input: loaded?.input });
+toMain({ type: 'brand-taken', sent: loaded?.sent });
 const r7 = await send({ type: 'apply-theme', input: withHue(311) }, 'apply-result');
 ok(r6?.ok === false && hueIn(loaded?.input) === 310 && r7?.ok === true && hueIn(held()) === 311,
   `#6009 load/then written: after the panel loads the file's brand, an edit to it applies (${r6?.ok}, loaded ${hueIn(loaded?.input)}, ${r7?.ok}, hue ${hueIn(held())})`);
@@ -181,7 +181,7 @@ ok(a1?.ok === true && hueIn(held()) === 50, `premise: with nothing unsaved in th
 ok(sent.length === 1 && hueIn(sent[0].input) === 50, `#6009 agent/panel is sent the brand: once, the one the file holds (${sent.length}, hue ${hueIn(sent[0]?.input)})`);
 const r11a = await send({ type: 'apply-theme', input: withHue(51) }, 'apply-result');
 ok(r11a?.ok === false && hueIn(held()) === 50, `#6009 agent/not taken: held behind a fresh edit, the agent's brand is not written over without asking (${r11a?.ok}, hue ${hueIn(held())})`);
-toMain({ type: 'brand-taken', input: sent[0]?.input });
+toMain({ type: 'brand-taken', sent: sent[0]?.sent });
 const r11 = await send({ type: 'apply-theme', input: withHue(51) }, 'apply-result');
 ok(r11?.ok === true && hueIn(held()) === 51, `#6009 agent/then the panel writes: an edit made on the agent's brand applies (${r11?.ok}, hue ${hueIn(held())})`);
 

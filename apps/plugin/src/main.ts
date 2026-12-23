@@ -489,6 +489,9 @@ const plannedVariableNamesOf = (p: Pick<ThemePlans, 'colorPlan' | 'floatPlan' | 
  *  one its last `brandMoved` refusal was about. Never the brand on screen: an imported brand must still apply. */
 let brandSeen: string | null = null;
 let brandTold: string | null = null;
+/** #6009: the last brand sent to the panel after open, by number, which it answers (`brand-taken`) once it shows it. */
+let brandSent = { n: 0, mark: '' };
+const sendBrand = (input: BrandInput): { sent: number } => { brandSent = { n: brandSent.n + 1, mark: markOf(input) }; return { sent: brandSent.n }; };
 /** #6009: why a Theme write may not go on, as a throw `applyTheme` answers. From the panel: the file's brand is not the one
  *  this panel knows, so writing would put an old one back over a teammate's or an agent's. A file with no brand, or
  *  with `input` already, has none to lose. From an agent (#6009, choice 2 A): the panel holds edits the file does not, which the write would then load over;
@@ -540,7 +543,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
     // #6009: the file holds `input` now. An agent's write is sent to the panel, unless an edit was made there while it ran:
     // the panel keeps that, and its next Update file asks, since the brand it knows is still the one before.
     if (sink === uiSink) brandSeen = markOf(input);
-    else if (agentCmd !== 'set-override' && (panelInput ? canon(panelInput) : null) === asked) { panelInput = input; panelUnsaved = false; postToUi({ type: 'restore-input', input }); }
+    else if (agentCmd !== 'set-override' && (panelInput ? canon(panelInput) : null) === asked) { panelInput = input; panelUnsaved = false; postToUi({ type: 'restore-input', input, ...sendBrand(input) }); }
     const { mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, lm, styleRenames } = guarded.result;
     // `motion` (#2412) — TIMING + EASING through the mixed-type executor; its refusals count with the font ones.
     const motionTotal = mv.collections.reduce((n, c) => n + c.total, 0);
@@ -3146,7 +3149,7 @@ const setOverride = async (changes: readonly OverrideChange[], previewHash: stri
   // holds, unless the panel's brand moved while it ran: then the panel keeps its edits, and Theme counts as due.
   if (holdsInput(figma.root, plan.input) && (panelInput ? canon(panelInput) : null) === asked) {
     panelInput = plan.input; panelUnsaved = false;   // #6009
-    postToUi({ type: 'restore-input', input: plan.input });
+    postToUi({ type: 'restore-input', input: plan.input, ...sendBrand(plan.input) });
   }
   if (threw !== null) {
     const failure = `write failed: ${threw}`;
@@ -3607,11 +3610,12 @@ onUiMessage((msg: UiToMain) => {
       return;
     case 'saved-input-request':
       // #4808: Reset, back to the last Apply: the brand the file holds now. A read; never guarded.
-      postToUi(savedInputReply(figma.root));
+      { const reply = savedInputReply(figma.root); postToUi(reply.input ? { ...reply, ...sendBrand(reply.input) } : reply); }
       return;
     case 'brand-taken':
       // #6009: known from here, not from when it was sent: the panel's engine may have refused it.
-      try { brandSeen = markOf(msg.input); } catch { /* not a brand this build sent: the last one known stands */ }
+      // An answer to an earlier one says nothing of the brand sent since.
+      if (msg.sent === brandSent.n) brandSeen = brandSent.mark;
       return;
     case 'draw-specs':
       // #2830 Q2830.3 A: Documentation › Specs, the panel's Draw specs, for the sets on the current page. The agent's

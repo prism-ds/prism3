@@ -901,10 +901,10 @@ console.log("\n4d. The file's brand changed under the panel: load it or replace 
   if (un.length) await hooks.click(page.locator('[data-p3="brand-moved-cancel"]'));
   await post(page, REFUSED);
   await hooks.click(page.locator('[data-p3="brand-moved-load"]'));
-  await post(page, { type: 'saved-input', input: TEAM });
+  await post(page, { type: 'saved-input', input: TEAM, sent: 7 });
   const loaded = await reads('teammate-brand');
   const took = await posts('brand-taken');
-  ok(took.length === 1 && took[0].input?.id === 'teammate-brand', `#6009 panel: once the file's brand is on screen, the host is told so (${JSON.stringify(took.map((m) => m.input?.id))})`);
+  ok(took.length === 1 && took[0].sent === 7, `#6009 panel: once the file's brand is on screen, the host is told so (${JSON.stringify(took.map((m) => m.sent))})`);
   const undo = page.locator('[data-p3="bar-main"] [data-p3="undo-load"]');
   await undo.waitFor({ timeout: 4000 }).catch(() => {});
   const offered = await undo.count();
@@ -924,7 +924,7 @@ console.log("\n4d. The file's brand changed under the panel: load it or replace 
     await new Promise((res) => setTimeout(res, 600));
     const e = document.querySelector('[data-p3="error-bar"]');
     return [document.querySelector(sel)?.value === String(to), e?.checkVisibility() ? e.textContent : ''];
-  }, [SLIDER, { type: 'restore-input', input: TEAM }]);
+  }, [SLIDER, { type: 'restore-input', input: TEAM, sent: 8 }]);
   ok(v3 && /Load the file's brand/.test(strip) && !(await reads('teammate-brand')) && (await posts('brand-taken')).length === 1, `#6009 panel: an agent's brand that lands on an edit the host hasn't heard of is offered, not loaded over it (edit kept ${v3}, strip "${strip}")`);
   ok(errors.length === 0, `no console errors (${errors.slice(0, 1).join('') || 'none'})`);
   await page.close();

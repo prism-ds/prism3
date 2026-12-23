@@ -108,7 +108,8 @@ export type HostMessage =
   // theme in this file" from "a theme is here", and #721's three outcomes need that told apart
   // from `ok`. Deriving it by parsing `summary` would make the UI depend on the host's prose.
   | { kind: 'seed-info'; ok: boolean; summary: string; present: boolean; failed: number }
-  | { kind: 'restore-input'; input: unknown }
+  /** `sent` (#6009): the number the host sent it under after open, which `postBrandTaken` answers with. */
+  | { kind: 'restore-input'; input: unknown; sent?: number }
   | { kind: 'restore-input-error'; message: string }
   // #1197 — the host read the file and found NO brand blob. Distinct from `restore-input` not
   // arriving, which is what absence used to look like, and distinct from `seed-info`'s
@@ -129,7 +130,7 @@ export type HostMessage =
   | { kind: 'spec-page'; defs: readonly string[]; leads: readonly string[] }
   // #4808 — Reset's read of the brand the file holds now (`saved-input-request`): `null` when it holds none or this build
   // cannot read it (`error`). Typed `unknown`, as `restore-input`'s is: the panel validates it before it loads.
-  | { kind: 'saved-input'; input: unknown; error: string | null }
+  | { kind: 'saved-input'; input: unknown; error: string | null; sent?: number }
   // #2909 — Update file's checklist: the def ids whose set the file holds, whether Set up file has run, and (Q2909.8 A)
   // what the as-built ledger says each present set is: current, due and why, or not recorded.
   // #3110: `partial` when the host read it from the ledger alone at open, before any page loaded.
@@ -279,8 +280,8 @@ export interface HostCommit {
   /** #4808: the bar's Reset, a read of the brand the file holds now (`saved-input-request`), answered with
    *  `saved-input`. Figma only; inert on the web, whose Reset needs no host (it returns to the last load or import). */
   requestSavedInput(): void;
-  /** #6009: tell the host the panel shows a brand it sent (`brand-taken`), as sent. Figma only; inert on the web. */
-  postBrandTaken(input: unknown): void;
+  /** #6009: tell the host the panel shows the brand it sent under this number (`brand-taken`). Figma only; inert on the web. */
+  postBrandTaken(sent: number): void;
   /** #2909: keep Documentation's settings in the file (`doc-settings-save`). Figma only; inert on the web. #4864: `add`
    *  marks a Docs add, `new` or a re-add (`again`), which the plugin confirms with its add notice. */
   saveDocSettings(settings: unknown, add?: 'new' | 'again'): void;
@@ -395,6 +396,8 @@ const panelSetsOf = (v: unknown): { set: string; name: string; n: number }[] | n
   Array.isArray(v) ? v.filter((x): x is { set: string; name: string; n: number } => rec(x) && typeof x.set === 'string' && typeof x.name === 'string'
     && typeof x.n === 'number' && Number.isInteger(x.n) && x.n > 0).map((x) => ({ set: x.set, name: x.name, n: x.n })) : null;
 const withGroups = (v: unknown): { groups?: PruneGroups } => { const g = pruneGroupsOf(v); return g ? { groups: g } : {}; };
+
+const sentOf = (v: unknown): { sent?: number } => (Number.isInteger(v) && (v as number) > 0 ? { sent: v as number } : {});
 
 /** The INBOUND wire shape is the plugin's own `MainToUi` (#1840), imported as a TYPE like `UiToMain` above.
  *
@@ -737,7 +740,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   // and then report its knobs as unrecoverable — inventing a limitation from a missing field.
   // `failed` (S11) defaults 0 when omitted or malformed: the drawer then says the contract failed without a count.
   'seed-info': (m) => ({ kind: 'seed-info', ok: !!m.ok, summary: String(m.summary ?? ''), present: !!m.present, failed: Number.isInteger(m.failed) && (m.failed as number) > 0 ? m.failed as number : 0 }),
-  'restore-input': (m) => (m.input ? { kind: 'restore-input', input: m.input } : null),
+  'restore-input': (m) => (m.input ? { kind: 'restore-input', input: m.input, ...sentOf(m.sent) } : null),
   'restore-input-empty': () => ({ kind: 'restore-input-empty' }),
   'restore-input-reading': () => ({ kind: 'restore-input-reading' }),
   // #2879. Validated at the boundary like every count here. A library message with nothing confirmed reads as
@@ -807,7 +810,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   // #4881. An answer with no list is dropped (the panel keeps what it knew); ids that are not strings are dropped.
   'spec-page': (m) => (Array.isArray(m.defs) ? { kind: 'spec-page', defs: (m.defs as unknown[]).filter(str), leads: Array.isArray(m.leads) ? (m.leads as unknown[]).filter(str) : [] } : null),
   // #4808. Anything but an object reads as no brand; the panel validates an object before it loads it.
-  'saved-input': (m) => ({ kind: 'saved-input', input: m.input && typeof m.input === 'object' ? m.input : null, error: str(m.error) && m.error ? m.error : null }),
+  'saved-input': (m) => ({ kind: 'saved-input', input: m.input && typeof m.input === 'object' ? m.input : null, error: str(m.error) && m.error ? m.error : null, ...sentOf(m.sent) }),
   // #2909. Ids that are not strings are dropped; a malformed `setUp` reads as not set up, the claim that asks for more.
   'file-sets': (m) => ({ kind: 'file-sets', present: Array.isArray(m.present) ? (m.present as unknown[]).filter(str) : [], setUp: m.setUp === true,
     error: str(m.error) && m.error ? m.error : null, due: dueOf(m.due), queued: idsOf(m.queued), ...(Array.isArray(m.docBlockLacks) ? { docBlockLacks: idsOf(m.docBlockLacks) } : {}), ...(Array.isArray(m.setupIncomplete) ? { setupIncomplete: idsOf(m.setupIncomplete) } : {}), ...(typeof m.retired === 'number' && m.retired > 0 ? { retired: Math.floor(m.retired) } : {}), ...(m.partial === true ? { partial: true } : {}), ...(m.atOpen === true ? { atOpen: true } : {}),
@@ -988,8 +991,8 @@ const figmaCommit = (): HostCommit => ({
   requestSavedInput() {
     post({ type: 'saved-input-request' });
   },
-  postBrandTaken(input) {
-    post({ type: 'brand-taken', input: input as ApplyTheme['input'] });
+  postBrandTaken(sent) {
+    post({ type: 'brand-taken', sent });
   },
   onHostMessage(cb) {
     window.addEventListener('message', (e: MessageEvent) => {

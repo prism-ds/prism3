@@ -187,9 +187,9 @@ export type UiToMain =
    *  brand the file holds, as the last Apply Theme stored it (`persist-figma.ts`), read now rather than at boot: an Apply
    *  since then moved it. Never refused by the run guard; answered with one `saved-input`. */
   | { type: 'saved-input-request' }
-  /** #6009: the panel put on screen a brand the host sent it after open (`saved-input`, `restore-input`), as sent. Only then
+  /** #6009: the panel put on screen a brand the host sent it after open (`saved-input`, `restore-input`), by its number. Only then
    *  is that the brand the panel knows: one it refused, or held behind a fresh edit, it doesn't, so the next Theme write asks. */
-  | { type: 'brand-taken'; input: BrandInput }
+  | { type: 'brand-taken'; sent: number }
   /** Update file's checklist opening (#2909): which sets the file holds, whether it is set up, and which are due by the
    *  as-built ledger (Q2909.8 A). Answered with one `file-sets`. A read; never refused by the run guard. Sent after load
    *  too, so the panel knows what is due at rest. `input` is the brand the panel holds, which the due read measures
@@ -684,7 +684,7 @@ export type MainToUi =
    *  file's shared-data. The UI loads it wholesale so it opens on the persisted brand, not defaults.
    *  Sent only when a trusted blob exists (genuine absence → not sent → UI keeps defaults; a
    *  stored-but-untrusted blob sends `restore-input-error` below instead, never this). */
-  | { type: 'restore-input'; input: BrandInput }
+  | { type: 'restore-input'; input: BrandInput; /** #6009: what `brand-taken` answers with; none at open. */ sent?: number }
   /** Boot knob-rehydration found NOTHING (#1197): the file's shared-data holds no brand blob at all.
    *
    *  Absence used to be sent as silence — `restoreToUi` posted nothing and the UI kept its defaults —
@@ -766,7 +766,7 @@ export type MainToUi =
   | { type: 'spec-page'; defs: readonly string[]; leads?: readonly string[] }
   /** #4808: the answer to `saved-input-request`: the brand the file holds, or `null` when it holds none, with `error`
    *  when the stored blob could not be read (this build does not recognize it). */
-  | { type: 'saved-input'; input: BrandInput | null; error?: string }
+  | { type: 'saved-input'; input: BrandInput | null; error?: string; sent?: number }
   /** The answer to `file-sets-request` (#2909): the def ids whose set the file holds, and whether Set up file has run.
    *  `error` when the file could not be read; then `present` is empty and `setUp` false. */
   | { type: 'file-sets'; present: string[]; setUp: boolean; error?: string;
