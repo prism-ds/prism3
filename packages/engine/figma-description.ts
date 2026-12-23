@@ -397,7 +397,7 @@ export const figmaGlassDescription = (px: number): string =>
   `Glass — a ${px}px background blur, bound to blur/glass. Fill the frame with color/glass/surface.`;
 export const figmaShadowDescription = (s: { inset: boolean; rank: number; of: number; mode: string }): string => {
   const what = s.inset ? 'Inner shadow for wells, pressed states and inputs' : `Elevation ${s.rank} of ${s.of}`;
-  const mode = s.mode === 'light' ? 'light mode' : s.mode === 'dark' ? 'dark mode (softer; surfaces lift instead)' : `${s.mode} mode`;
+  const mode = s.mode === 'light' ? 'light mode' : s.mode === 'dark' ? 'dark mode (black, stronger than in light)' : `${s.mode} mode`;
   return `${what} — ${mode}`;
 };
 

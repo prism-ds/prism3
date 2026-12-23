@@ -25,8 +25,8 @@
  */
 import type { AnnotateArgs, PreviewArgs, ProtectArgs, RenameLayersArgs, SetLayoutArgs, SetTextArgs } from './agent-protocol';
 import { ReadRefusal, type ReadNode } from './agent-reads';
-import { HostRefused, inInstance, openWriteGuard, protectedBy, type Refused, type Target, type VariableLike, type WriteGuard, type WriteHost, type WriteOp } from './agent-write-guard';
-import { IMPORT_TIMEOUT_MS, errText, within } from './agent-writes';
+import { HostRefused, inInstance, openWriteGuard, type Refused, type Target, type VariableLike, type WriteGuard, type WriteHost, type WriteOp } from './agent-write-guard';
+import { IMPORT_TIMEOUT_MS, changedSince, errText, within } from './agent-writes';
 import { canon } from './persist-figma';
 
 /** One value a write changes. `kind` and `index` are an annotation's. */
@@ -79,13 +79,9 @@ const previewOrWrite = async (host: WriteHost, cmd: string, args: WriteArgs, ids
   // changed since the plan refuses that layer alone. All together, not each before its own write: in Figma one write of a
   // run can move another listed layer's reading (sizing does), and that is not someone else's edit.
   const still = edits.filter(({ target, seen: was }) => {
-    try {
-      const why = protectedBy(target.layer, args.protect);
-      if (why) refused.push({ id: target.id, reason: 'protected', rule: why.rule, at: why.at });
-      else if (seen(target.layer) !== was) refused.push({ id: target.id, reason: 'changed', detail: 'the layer changed during the run' });
-      else return true;
-    } catch (e) { refused.push({ id: target.id, reason: 'unreadable', detail: errText(e) }); }
-    return false;
+    const why = changedSince(target, args.protect, () => seen(target.layer) === was);
+    if (why) refused.push(why);
+    return !why;
   });
   for (const [i, { target, steps }] of still.entries()) {
     if (args.budgetMs !== undefined && i > 0 && now() - started >= args.budgetMs) { notRun.push(...still.slice(i).map((e) => e.target.id)); break; }

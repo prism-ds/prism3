@@ -2090,11 +2090,14 @@ details.p3-review-section > summary { cursor: pointer; }
 .p3-review-why > summary, .p3-review-more > summary { cursor: pointer; }
 .p3-review-whysum { font-size: var(--p3-fs-12); }
 .p3-review-why, .p3-review-more, .p3-review-control { display: grid; gap: var(--p3-space-075); }
-.p3-review-control > .p3-btn, .p3-review-control > label { justify-self: start; }
+.p3-review-control > .p3-btn { justify-self: start; }
+/* The chosen option takes the selected look the steps and the value picker draw (`.p3-step`, `.p3-vpick`): the thick
+   selected edge, its added width taken out of the padding so the option keeps its size. */
+.p3-review-control .p3-btn[aria-pressed="true"] { border: var(--p3-bw-thick) solid var(--p3-ctl-edge); padding-inline: calc(var(--p3-space-200) - var(--p3-bw-thick) + var(--p3-bw-hairline)); }
+.p3-review-control .p3-review-pbtn[aria-pressed="true"] { padding-inline: calc(var(--p3-space-150) - var(--p3-bw-thick) + var(--p3-bw-hairline)); }
 .p3-review-swatch { gap: var(--p3-space-075); }
 .p3-review-chip { display: inline-block; width: var(--p3-icon-xs); height: var(--p3-icon-xs); border: var(--p3-bw-hairline) solid var(--p3-line-2); border-radius: var(--p3-radius-md); }
 .p3-review-corner { display: inline-block; width: var(--p3-icon-xs); height: var(--p3-icon-xs); border-top: var(--p3-bw-thick) solid var(--p3-icon-2); border-left: var(--p3-bw-thick) solid var(--p3-icon-2); }
-.p3-review-field { min-height: var(--p3-ctl-h-sm); padding: 0 var(--p3-space-100); border: var(--p3-bw-hairline) solid var(--p3-field-edge); border-radius: var(--p3-radius-md); font-family: var(--p3-font-mono); }
 .p3-review-field[aria-invalid="true"] { border-color: var(--p3-bad-icon); }
 .p3-review-fail { display: grid; gap: var(--p3-space-050); }
 .p3-review-fail > .p3-review-line { color: var(--p3-bad-text); }
@@ -2126,6 +2129,8 @@ details.p3-review-section > summary { cursor: pointer; }
 /* ── Export as an area (#2909): the export dialog's parts as a page, never modal ─────────────────────── */
 .p3-export-host { display: contents; }
 .p3-bardlg.p3-export-page { max-width: none; width: auto; margin: 0; border: 0; border-radius: 0; max-height: none; box-sizing: border-box; flex: 1 1 auto; min-height: 0; }
+/* The body takes the page's height, so Download sits at the foot however little a tab holds. */
+.p3-export-page > .p3-bardlg-body { flex: 1 1 auto; }
 
 /* ── Update file (#2909): the overlay's tabs, items and sets ─────────────────────────────────────── */
 .p3-upd-body { flex: 1 1 auto; min-height: 0; padding: var(--p3-space-150) var(--p3-space-300); gap: var(--p3-space-100); overflow: auto; }
@@ -2547,16 +2552,20 @@ details.p3-review-section > summary { cursor: pointer; }
   .p3-seg-tab:is([aria-selected="true"], [aria-pressed="true"], [aria-checked="true"]),
   .p3-btn.p3-mcheck[aria-checked="true"],
   :is(.p3-step, .p3-vpick)[aria-pressed="true"],
-  .p3-combo-opt[aria-selected="true"] {
+  .p3-combo-opt[aria-selected="true"],
+  .p3-review-control .p3-btn[aria-pressed="true"] {
     background-color: Highlight; border-color: Highlight; color: HighlightText;
   }
+  /* #5484: the action palette's buttons fill and ink inline with the draft's colors, which the system's selection outranks. */
+  .p3-review-control .p3-review-pbtn[aria-pressed="true"] { background-color: Highlight !important; color: HighlightText !important; }
   /* HC1 B: the selected controls with a label opt out of the backplate; what they hold inks and edges in HighlightText. */
   .p3-btn.p3-chip[aria-pressed="true"],
   .p3-seg-tab:is([aria-selected="true"], [aria-pressed="true"], [aria-checked="true"]),
   :is(.p3-step, .p3-vpick)[aria-pressed="true"],
-  .p3-combo-opt[aria-selected="true"] { forced-color-adjust: none; }
+  .p3-combo-opt[aria-selected="true"],
+  .p3-review-control .p3-btn[aria-pressed="true"] { forced-color-adjust: none; }
   :is(.p3-btn.p3-chip[aria-pressed="true"], .p3-seg-tab:is([aria-selected="true"], [aria-pressed="true"], [aria-checked="true"]), .p3-btn.p3-mcheck[aria-checked="true"],
-    :is(.p3-step, .p3-vpick)[aria-pressed="true"], .p3-combo-opt[aria-selected="true"]) :not([data-content], [data-content] *) { color: HighlightText; border-color: HighlightText; }
+    :is(.p3-step, .p3-vpick)[aria-pressed="true"], .p3-combo-opt[aria-selected="true"], .p3-review-control .p3-btn[aria-pressed="true"]) :not([data-content], [data-content] *) { color: HighlightText; border-color: HighlightText; }
   /* A value's sample is brand content for its face, size or radius, never for its ink: on a selected value it inks and edges
      in HighlightText too, or the chrome's own ink would sit on the Highlight fill. */
   :is(.p3-step, .p3-vpick)[aria-pressed="true"] :is(.p3-vpick-sample, .p3-radius-sample) { color: HighlightText; border-color: HighlightText; }

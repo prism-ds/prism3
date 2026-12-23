@@ -316,6 +316,18 @@ const stood = { x: specs().badge?.x, y: specs().badge?.y };
   const r = await send({ type: 'doc-settings-save', settings: { panels: true, cover: false, styleGuide: null } }, ['doc-settings']);
   ok(record()?.panelsAdded === false && r?.settings?.panels === false && eq(record()?.usage, was.usage), `stale save: usage panels set to None stay so (${JSON.stringify(record())})`);
   ok(eq(record()?.specs, { choice: 'all', list: ['badge'] }) && record()?.cover === false, `stale save: specs keep the file's choice, and the save's own change is kept (${JSON.stringify(record()?.specs)})`);
+  // #5817: and the style guides'. The file's own None is another panel's; this one still holds the Chosen it opened with. (mutations:
+  // `keepChoices` taking a save's null over the file's → `cover`; the save's record whole → `an option`; `guidesDrawn` not read → `a run`)
+  const mine = { tables: null, view: null, opt: { header: 'dark', rem: true }, added: [], choice: 'none', list: ['a', 'b'] };
+  const guide = (): any => record()?.styleGuide, post = async (settings: object): Promise<any> => send({ type: 'doc-settings-save', settings: { panels: false, cover: null, styleGuide: null, ...settings } }, ['doc-settings']);
+  await post({ styleGuide: mine });
+  const c = await post({ cover: true });
+  ok(eq(guide(), mine) && eq(c?.settings?.styleGuide, mine), `stale save: the cover: style guides set to None stay so (${JSON.stringify(guide())})`);
+  await post({ styleGuide: { tables: ['a'], opt: { header: 'light' } } });
+  ok(guide().choice === 'none' && eq(guide().list, ['a', 'b']) && eq(guide().opt, { header: 'light', rem: true }) && eq(guide().tables, ['a']), `stale save: an option: it is kept, with the file's other options and its choice (${JSON.stringify(guide())})`);
+  await post({ styleGuide: { ...mine, choice: 'chosen', added: ['a', 'b', 'c'], list: ['a', 'b', 'c'] } });
+  await post({ styleGuide: { ...mine, added: [] }, guidesDrawn: ['a'] });
+  ok(guide().choice === 'chosen' && eq(guide().added, ['b', 'c']) && eq(guide().list, ['a', 'b', 'c']), `stale save: a run: the file's queue loses the table it drew, and nothing else changes (${JSON.stringify(guide())})`);
   const add = (await agent('panels-add')).verdict;
   ok(add?.settings?.panels === true && add.settings.usage?.choice === 'all', `stale save: an add brings usage panels back (${JSON.stringify(add?.settings?.usage)})`);
 }
@@ -374,6 +386,26 @@ const stood = { x: specs().badge?.x, y: specs().badge?.y };
   await build('spinner');
   const settled = await due(), after = entry().hit;
   ok(after.engine !== '0.0.1' && was !== undefined && after.panel === was && eq(settled, []), `outside: recorded again: a release leaves Divider's usage panel up to date (${JSON.stringify({ engine: after.engine, was, panel: after.panel })})`);
+  // #5918: A DEFINITION WHOSE WORDS MOVED, as another build leaves it: another build and definition, the same plan. Link's
+  // panel showed other words, or its entry doesn't say which; Badge's and Divider's showed today's. (mutations: `dueOf` without
+  // `wordsMoved` → `words: other words`, `words: none recorded`; `quietOf` without its empty `text` → `words: none recorded,
+  // after a write`; `panelFormatOf` recording no `text` → `words: recorded`; a moved definition always due → `words: … alone`)
+  const sets = (): any => JSON.parse(sharedData.get(key)!).sets, all5918 = async (): Promise<Record<string, any>> => { const d = (await fileRead())?.due ?? {}; return Object.fromEntries(['badge', 'divider', 'link'].filter((id) => d[id]?.state !== 'current').map((id) => [id, d[id]])); };
+  const text = sets().link.text;
+  ok(typeof text === 'string' && text !== '' && text !== sets().badge.text, `words: recorded: each entry names the words its usage panel shows (${text}, ${sets().badge.text})`);
+  for (const [label, edit] of [['other words', (x: any) => { x.text = 'another'; }], ['none recorded', (x: any) => { delete x.text; }]] as const) {
+    const o = JSON.parse(sharedData.get(key)!);
+    for (const id of ['badge', 'divider', 'link']) Object.assign(o.sets[id], { build: 'another', def: 'f'.repeat(16) });
+    edit(o.sets.link);
+    sharedData.set(key, JSON.stringify(o));
+    const only = { link: { state: 'due', reason: 'panel' } }, open = await all5918();
+    ok(eq(open, only), `words: ${label}: Link alone is due, for its usage panel (${JSON.stringify(open)})`);
+    await build('spinner');
+    const later = await all5918();
+    ok(sets().link.build !== 'another' && eq(later, only), `words: ${label}, after a write: Link is recorded under this build and still due (${sets().link.build}, ${JSON.stringify(later)})`);
+    const run5918 = await update(['link']), done = await all5918();
+    ok(eq(done, {}) && sets().link.text === text, `words: ${label}, updated: none is due (${JSON.stringify(done)}; ${said(run5918)})`);
+  }
   // A component deleted and built again: its old panel, edited so the build leaves it, stands for no set, so an update draws no
   // new one. (mutation: the update's census counting every live panel → this)
   const edited = usagePanels().divider;
