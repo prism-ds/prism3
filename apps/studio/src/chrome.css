@@ -1577,8 +1577,8 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 /* #5484: the motion stage's controls. What plays (the preset, then the patterns that use it), then the transport, one row that
    wraps where it must. */
 .dm-block > .p3-mo-pick { flex-wrap: wrap; gap: var(--p3-space-075) var(--p3-space-200); margin: 0; }
-.p3-mo-now { flex: 1 0 100%; margin: 0; color: var(--p3-text-2); font-size: var(--p3-fs-14); }
-.p3-mo-now > b { color: var(--p3-text); font-weight: var(--p3-fw-strong); }
+.dm-desc.p3-mo-now { flex: 1 0 100%; margin: 0; font-size: var(--p3-fs-14); }
+.p3-mo-now > b { font-weight: var(--p3-fw-strong); }
 .p3-mo-pick > .mo-usedby { margin: 0; }
 .dm-block > .p3-mo-transport { flex-wrap: wrap; gap: var(--p3-space-075) var(--p3-space-150); margin: var(--p3-space-100) 0; }
 .p3-mo-transport > .mo-slowmo { flex-wrap: nowrap; }
