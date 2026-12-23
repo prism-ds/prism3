@@ -24,7 +24,7 @@ import type { Origin } from './provenance';
 import { clearInput, persistInput, restoreSession, type LocalStore } from './persist-local';
 import { glyph, h, hook } from './shell/dom';
 import { initTheme } from './shell/theme';
-import { BRANDS, BOOT_BRAND, brandState, initSession, provenance, rebuild, setPersist, setPath, subscribe } from './state/store';
+import { BRANDS, BOOT_BRAND, brandState, initSession, lastGoodInput, provenance, rebuild, restoreInput, setPersist, setPath, subscribe } from './state/store';
 import { migratedWebLine, migrateStoredInput } from './state/legacy-input';
 import { commit, handleHostMessage, mountApp, installStyles, mountResizeGrip, build, showMigratedNote, syncLeaving } from './main';
 // The chrome stylesheet, as TEXT rather than as a separate emitted asset (#769) — see step 4 below for
@@ -217,12 +217,14 @@ if (bootMigrated) showMigratedNote(migratedWebLine(bootMigrated, bootSaves));
 // engine refuses shows the error bar on a page other than Color. Every Type control now refuses up front what the
 // engine would refuse (#2044, #2054, #2055), so no control is left to make that edit. This writes one path into the
 // brand and rebuilds, the same two steps a control's edit takes, so the refusal and the bar that shows it are the
-// real ones. Without the parameter nothing is defined.
+// real ones. Without the parameter nothing is defined. `arrives` (#6053) puts the value in as a brand that arrives holding
+// it, as a file's own does: an edit the engine refuses goes back at once, and an arriving brand stays as it is.
 // BUILD-GATED (#2098): `PRISM3_TEST_HOOKS` is `true` only in `build.mjs` (the local `dist/` the smoke suite drives) and
 // `false` in the deployed `build-site.mjs`, where esbuild drops this whole block, so production cannot turn it on.
 // `test-prod-bundle.ts` checks the deployed bundle carries neither the parameter nor the hook.
 if (PRISM3_HOST !== 'figma' && PRISM3_TEST_HOOKS && new URLSearchParams(location.search).has('p3-test-hooks')) {
-  (window as unknown as { __prism3TestEdit: (path: string, value: unknown) => void }).__prism3TestEdit = (path, value) => {
+  (window as unknown as { __prism3TestEdit: (path: string, value: unknown, arrives?: boolean) => void }).__prism3TestEdit = (path, value, arrives) => {
+    if (arrives) { const b = structuredClone(brandState); setPath(b, path, value); restoreInput(b, provenance, lastGoodInput, true); return; }
     setPath(brandState, path, value);
     rebuild();
   };

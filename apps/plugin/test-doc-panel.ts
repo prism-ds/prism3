@@ -1630,6 +1630,11 @@ section('markers/left and blind — containers share the left column where their
   ok(show(acc) === '44@0 12@1 12@0', `markers/left nested on one edge: Accordion's root near its corner, its header and title row at their middle, one in a second column (${show(acc)})`);
   const dlg = leftColumns([{ path: [], top: 0, height: 156 }, { path: ['header'], top: 0, height: 36 }, { path: ['footer'], top: 132, height: 24 }]);
   ok(show(dlg) === '120@0 18@0 12@0', `markers/left slides: Dialog's root gives way to its footer along its own edge, all in one column (${show(dlg)})`);
+  // #5047: Banner's content and text column share one box (16–68) beside a 24px glyph (16–40). The first lands at the middle,
+  // 42; the second may not slide up beside the glyph, so it goes down to 66, and the root moves up out of its way.
+  const twin = (blocked?: [number, number][]) => leftColumns([{ path: [], top: 0, height: 84 }, { path: ['content'], top: 16, height: 52, blocked }, { path: ['content', 'textColumn'], top: 16, height: 52, blocked }]);
+  ok(show(twin([[16, 40]])).split(' ').slice(1).join(' ') === '50@0 26@0' && show(twin()).split(' ').slice(1).join(' ') === '2@0 26@0',
+    `markers/left blocked (#5047): a disc that must slide passes over the heights where its leader would cross a part to its left (${show(twin([[16, 40]]))}; with nothing there, ${show(twin())})`);
   ok(show(leftColumns([{ path: [], top: 0, height: 10 }])) === '5@0', 'markers/left short root: a root under 16 high lands at its middle');
 
   // WHERE A CONTAINER'S LEADER COMES FROM (#3773, Q-BK4 A), boxes typed by hand. An Accordion-shaped header row: the
@@ -1786,7 +1791,9 @@ section('width/… — each specimen at its member\'s width, the panel as wide a
     p.appendChild!(sp);
     instanceOf(sp, set.children[0]);
     const title = walk(sp).find((c) => c.type === 'TEXT' && c.textAutoResize === 'HEIGHT')!;
-    ok(!!row && title.width! <= runWidth('W'), `width/hug: an instance swapped to Banner, its body off, that keeps the placeholder's hug squeezes its text to ${title.width}px`);
+    // 200 since #5047: Banner's text column keeps that much, so the squeeze stops there, not at one letter. The 480 member
+    // gives the same text 412.
+    ok(!!row && title.width === 200, `width/hug: an instance swapped to Banner, its body off, that keeps the placeholder's hug squeezes its text to the text column's 200px floor (${title.width}px)`);
   }
   // THE PANEL WIDENS AND THE SPEC COLUMN MOVES WITH IT: Banner's panel drawn, a live spec panel beside it, then the
   // member built wider. The panel is due (its width moved), the redraw is wider by as much, and the spec panel keeps
@@ -3669,6 +3676,7 @@ section('specs/min height — every def that binds a minimum height shows it, la
   const rows = (part: string, by: Record<string, string>) => Object.entries(by).map(([size, v]) => `${size} row ${part}: min height ${v}`);
   const WANT: Record<string, string[]> = {
     button: marks('root', HEIGHTS), 'button-destructive': marks('root', HEIGHTS), 'button-neutral': marks('root', HEIGHTS), 'toggle-button': marks('root', HEIGHTS), 'sign-in-button': marks('root', HEIGHTS),
+    'tab-item': marks('root', HEIGHTS), 'segmented-control-segment': marks('root', HEIGHTS),
     'checkbox-row': [...marks('root', HEIGHTS), ...rows('Control cell', CELL)], 'radio-row': [...marks('root', HEIGHTS), ...rows('Control cell', CELL)],
     'switch-row': marks('root', { small: HEIGHTS.small, medium: HEIGHTS.medium }),
     'text-field': marks('control', FIELDS), 'password-field': marks('control', FIELDS), 'search-field': marks('control', FIELDS), 'card-number-field': marks('control', FIELDS),

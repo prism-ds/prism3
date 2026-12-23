@@ -9,7 +9,7 @@ Because the tables read the file rather than Studio, they show what the file hol
 
 ## Before you draw
 
-The tables need the pages and the cell components that [setup](file-setup.md) adds. On a file that isn't set up, Docs says "This file isn't set up yet. The first Update file sets it up." <!-- src: apps/studio/src/shell/style-guides.ts@"const DOCS_NOT_SET_UP" -->
+The tables need the pages that [setup](file-setup.md) adds. The first run that draws a table also builds the cell components the tables are made from. On a file that isn't set up, Docs says "This file isn't set up yet. The first Update file sets it up." <!-- src: apps/studio/src/shell/style-guides.ts@"const DOCS_NOT_SET_UP" -->
 
 Write the theme first if you want the color tables to show contrast. The contrast column reads the brand saved in the file; without one, it reads "—". <!-- src: apps/plugin/src/style-guide.ts@"*   4. For COLOR, a ".."*      description prose"#f7e88ee8 -->
 

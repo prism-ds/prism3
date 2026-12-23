@@ -97,7 +97,7 @@ jobs:
           key: chromium-debs-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}-${{ steps.playwright.outputs.image-version }}
           restore-keys: chromium-debs-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}-
       - name: "Install Chromium for the browser gates (#2323)"
-        timeout-minutes: 15
+        timeout-minutes: 25
         run: bash .github/scripts/install-chromium.sh
 
       # The repetitions. The script stops starting new ones when the next would overrun STALL_MINUTES (at most 60), and kills

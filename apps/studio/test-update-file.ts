@@ -41,7 +41,7 @@
  * setting changes …`; the reduce keeping an older answer (`m.seq < s.liveDue.seq` dropped) → `Q810 A recount: an
  * answer overtaken by a newer request never shows`.
  */
-import { retireKey, UPDATE_COPY, themeDetailShown, themeSummaryOf, masterOf, statusWordOf, queueItemsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, guidesTickedOf, listedTicks, offSetsOf, offReasonOf, goWhyOf, blockedDueOf, blockedLine, blockedReason, keptChoicesOf, libraryChangesOf as libraryChangesOfFull, keptSetsOf, recheckFirst, recheckHolds, awaitingRead, badgeCount, badgeParts, checkScopeOf, defaultTicks, themeDueOf, themeMatchesOf, panelSetsOf, panelsFirstOf, updateDefsOf, dueCount, engineWhy, dueSetsOf, newSetsOf, queuedOf, setupOfferedOf, startUpdate, statusesOf, stepDone, stepOf, stepsOf, stopUpdate, unrecordedOf, updatableOf } from './src/state/update-file';
+import { retireKey, sizesKey, sizesOfferFor, UPDATE_COPY, themeDetailShown, themeSummaryOf, masterOf, statusWordOf, queueItemsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, guidesTickedOf, listedTicks, offSetsOf, offReasonOf, goWhyOf, blockedDueOf, blockedLine, blockedReason, keptChoicesOf, libraryChangesOf as libraryChangesOfFull, keptSetsOf, recheckFirst, recheckHolds, awaitingRead, badgeCount, badgeParts, checkScopeOf, defaultTicks, themeDueOf, themeMatchesOf, panelSetsOf, panelsFirstOf, updateDefsOf, dueCount, engineWhy, dueSetsOf, newSetsOf, queuedOf, setupOfferedOf, startUpdate, statusesOf, stepDone, stepOf, stepsOf, stopUpdate, unrecordedOf, updatableOf } from './src/state/update-file';
 import type { Catalog } from './src/state/component-catalog';
 import { initialHostSession, reduce } from './src/state/host-session';
 import { pruneGroupsOf } from './src/write-adapter';
@@ -89,6 +89,16 @@ ok(same(stepsOf(defaultTicks(CAT, FRESH, null, null, 2), FRESH, []), ['setup', '
   ok(same(stepsOf(listedTicks(on, 0), SET_UP, []), ['theme']), `#4762 stale tick dropped: the run then has no Style guides step (${stepsOf(listedTicks(on, 0), SET_UP, []).join(', ')})`);
 }
 
+// #5556: the size removal is offered for the sets this run updates, and a list that changes under the tick reads unticked.
+// (mutations: `sizesOfferFor` returning every row → `#5556 offer`; `sizesKey` a constant → `#5556 key`;
+// `sizesKey` without the sizes → `#5556 key sizes`)
+{
+  const o = [{ def: 'button', sizes: ['large'], variants: 192 }, { def: 'tag', sizes: ['large'], variants: 15 }];
+  ok(same(sizesOfferFor({ offer: o }, ['tag', 'link']), [o[1]]) && sizesOfferFor(null, ['tag']).length === 0, '#5556 offer: only the sets this run updates');
+  ok(sizesKey(o) !== sizesKey([o[0]]) && sizesKey(o) !== sizesKey([o[0], { ...o[1], variants: 14 }]) && sizesKey([]) === null, '#5556 key: one key per list of sets and counts, none for an empty list');
+  ok(sizesKey([o[1]]) !== sizesKey([{ ...o[1], sizes: ['small'] }]), '#5556 key sizes: a tick for one size is not a tick for another with as many variants');
+  ok(UPDATE_COPY.dropSizesLine('Tag', ['small', 'large'], 1) === 'Tag: small, large (1 variant) · removed by the Sizes setting', `#5556 words: the row names the set, its sizes and the count (${UPDATE_COPY.dropSizesLine('Tag', ['small', 'large'], 1)})`);
+}
 // #4100: icons ticked for removal make the update step, with no set to update; the tick is for one list of icons. Literals.
 // (mutations: `|| retire` dropped from `stepsOf` → `#4100 steps`; `retireKey` a constant → `#4100 key`)
 ok(same(stepsOf({ ...t1, theme: false }, SET_UP, [], false, true), ['update']) && same(stepsOf({ ...t1, theme: false }, SET_UP, []), []), '#4100 steps: icons ticked run the update step alone; unticked, nothing runs');
@@ -643,6 +653,8 @@ ok(goWhyOf({ off: null, waiting: false, steps: 1, blocked: ['Icon'] }) === null 
     ok(same(pr.prune?.pages, [PAGES[1]]), `#5392 removal: a held page is named to the prune by its full name (${JSON.stringify(pr.prune)})`);
     ok(cleanRemovalOf(prow, new Set()).prune !== null && cleanRemovalOf(prow, new Set(prow.map((x) => x.key))).prune === null,
       '#5392 removal: pages alone still run the prune, and none when every page is held');
+    ok(same(pruneGroupsOf({ ...groups, kept: ['Kept x.'] })?.kept, ['Kept x.']) && pruneGroupsOf({ ...groups, kept: [1] })?.kept === undefined,
+      '#6010 boundary: what Clean up kept comes through as lines, and a malformed list is dropped alone');
     ok(same(pruneGroupsOf({ ...groups, pages: PAGES })?.pages, PAGES) && pruneGroupsOf({ ...groups, pages: [1] })?.pages === undefined,
       '#5392 boundary: the pages kept, and a malformed list dropped alone');
     ok(UPDATE_COPY.cleanPagesNote === 'A page is listed only while nothing else is on it, and removed only if that is still so.',
