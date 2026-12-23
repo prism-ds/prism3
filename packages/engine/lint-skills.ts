@@ -2164,7 +2164,7 @@ export const standInFindings = (text: string, ids: ReadonlySet<string>): Finding
 const packageInstallFindings = (text: string, file: string, packages: ReadonlySet<string>): Finding[] => [
   ...[...text.matchAll(/\b(?:npm|pnpm|yarn|bun)\s+(?:install|i|add)\s[^\n`]*?(@prism3\/[\w-]+)|\binstall(?:s|ing)?\s+(?:the\s+)?(?:package\s+)?`(@prism3\/[\w-]+)`(?!\s+tarball)/gi)]
     .map((m) => ({ file, kind: 'package install', detail: `installs ${m[1] ?? m[2]} by name; it isn't on a registry, so give the tarball steps in packages/tokens/README.md` })),
-  ...[...text.matchAll(/\bnpm pack -w (\S+)/g)].filter((m) => !packages.has(m[1]))
+  ...[...text.matchAll(/\bnpm pack -w ([\w@/.-]+)/g)].filter((m) => !packages.has(m[1]))
     .map((m) => ({ file, kind: 'package install', detail: `packs ${m[1]}, which no workspace package is named` })),
 ];
 {
