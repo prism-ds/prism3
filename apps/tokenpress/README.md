@@ -54,8 +54,7 @@ src/
 ├── types/
 │   ├── dtcg.ts               # DTCG type definitions
 │   ├── plugin.ts             # Plugin-specific types
-│   ├── converter-types.ts    # Converter interfaces
-│   └── errors.ts             # Error handling types
+│   └── converter-types.ts    # Converter interfaces
 ├── plugin/
 │   ├── scanner.ts            # Token enumeration
 │   ├── validator.ts          # Validation logic
@@ -69,9 +68,7 @@ src/
 │       ├── typography-converter.ts  # Text style composites
 │       └── shadow-converter.ts      # Shadow composites
 └── utils/
-    ├── batch-optimizer.ts    # Adaptive batch processing
-    ├── cache-builder.ts      # Generic caching utilities
-    └── object-pool.ts        # Object pooling for performance
+    └── batch-optimizer.ts    # Adaptive batch processing
 ```
 
 **Key Improvements (v1.6):**
@@ -479,31 +476,49 @@ image paint styles are not gradients and are not exported. A style that layers
 a gradient with other visible paints has no single-gradient form: it is
 skipped, and its name is logged.
 
-## Technical Constraints
+## Working on TokenPress
 
-### JavaScript Environment
-- **ES2018 Compatibility Required**: Figma's plugin environment has strict JavaScript limitations
-- **No Optional Chaining**: `?.` operators cause syntax errors
-- **No Modern Spread Syntax**: Must use `Object.assign()` instead of spread operators
-- **Explicit Null Checks**: Replace optional chaining with explicit `&&` checks
+### Where to edit
+- Edit the TypeScript in `src/` and the panel in `src/ui.html`. Variable, text style, shadow and gradient export runs
+  from `src/plugin/exporter.ts`, with the text style and shadow values in `src/plugin/converters/`.
+- `src/legacy/` holds two old JavaScript versions. Nothing builds or loads them.
+- `manifest.json` loads `dist/code.js` and `dist/ui.html`, which are built. Run `npm run build`, then reload the plugin
+  in Figma.
 
-### Architecture
-- Uses async Plugin APIs (`getLocalVariableCollectionsAsync`, etc.)
-- No external network calls
-- Strict DTCG typing and validation
-- Error tolerance per PRD specifications
+### What Figma's sandbox allows
+- **Syntax**: write modern TypeScript in `src/**/*.ts`. The build lowers `?.` and `??` to ES2018, and stops if either
+  reaches `dist/code.js`.
+- **Object spread**: use `Object.assign()`, not `{ ...a, ...b }`. Object spread is ES2018, so the build ships it as
+  written, and Figma's sandbox has failed to load it.
+- **Async Plugin APIs only** (`getLocalVariableCollectionsAsync` and the rest), and no network calls.
+- **The panel's script stays inside `src/ui.html`.** The build doesn't compile it, and Figma can't load a second file.
 
-### Build Configuration
-- TypeScript target: ES2018 (both tsconfig.json and vite.config.ts)
-- Manifest must point to `dist/code.js` not legacy files
-- UI JavaScript embedded directly in HTML for reliability
+### The build
+- `build.mjs` runs esbuild. It is the only build config, and it sets the ES2018 target. `tsconfig.json` names the same
+  target for the editor and the linter; the build doesn't read it.
+- Minification stays off, because esbuild's minified output has broken the ES2018 limit.
+- After each build it checks what it wrote, and it stops if a check fails.
+
+### The version
+`package.json` `version` is the only place the version is written. The build puts it in the panel's label
+(`src/ui.html` holds `v__PLUGIN_VERSION__`) and in every export's `$extensions.generator.version`. Never type a version
+into `src/ui.html`; `tests/unit/version-single-source.test.ts` fails if one appears. A bump also updates the workspace
+entry in the root `package-lock.json`, or `npm ci` fails. The Figma Community listing keeps its own counter.
+
+### Values that aren't bound to a variable
+A text style property exports as an alias only when it is bound to a variable. An unbound one exports as its value, which
+is correct.
 
 ## Development Commands
 
-- `npm run build` - Build plugin
-- `npm run dev` - Build with watch mode
-- `npm run test` - Run validation tests
-- `npm run test:sd` - Test Style Dictionary integration
+- `npm run build` - Build the plugin
+- `npm run dev` - Build and watch `src/code.ts`
+- `npm run test` - Run the test suite
+- `npm run lint` - Lint `src/`. It must report 0 errors; the warnings are known
+- `npm run test:sd` - Build the sample tokens with Style Dictionary 3 (run `npm ci` in `tests/sd` first)
+
+To format a file you changed, run `npx prettier --write <file>`. Some files here don't match the Prettier config, so
+don't format the whole package.
 
 ## Troubleshooting
 
@@ -513,9 +528,8 @@ skipped, and its name is logged.
 
 ### JavaScript Syntax Errors in Plugin
 **Issue**: "Unexpected token" errors when loading plugin
-**Solution**: Check for ES2019+ syntax and replace with ES2018 equivalents:
-- `obj?.prop` → `obj && obj.prop`
-- `{ ...obj1, ...obj2 }` → `Object.assign({}, obj1, obj2)`
+**Solution**: Replace `{ ...obj1, ...obj2 }` with `Object.assign({}, obj1, obj2)`. `?.` and `??` in `src/**/*.ts` are
+lowered by the build.
 
 ### Plugin UI Not Loading
 **Issue**: Blank or broken plugin interface
@@ -530,4 +544,4 @@ skipped, and its name is logged.
 - **[ARCHITECTURE.md](./docs/ARCHITECTURE.md)** - Comprehensive system architecture, design patterns, and performance optimizations
 - **[ROADMAP.md](./docs/ROADMAP.md)** - Planned future enhancements with effort estimates
 - **[OPTIMIZATION_PROGRESS.md](./docs/OPTIMIZATION_PROGRESS.md)** - Complete optimization history and metrics
-- **[agents.md](./agents.md)** - Legacy development notes and context
+- **[agents.md](./agents.md)** - How the text decoration, easing and transition support came about

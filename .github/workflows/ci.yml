@@ -2130,6 +2130,12 @@ jobs:
         if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
         run: npm run -w @prism3/tokenpress test
 
+      # TokenPress's own ESLint config, over its `src` (#6047). It failed on a clean clone with nothing running it, so a
+      # newcomer's first `npm run lint` showed errors they hadn't made. An error fails; a warning doesn't.
+      - name: Lint TokenPress
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
+        run: npm run -w @prism3/tokenpress lint
+
       # The exporter writes __PLUGIN_VERSION__ into every tree's $extensions.generator.version, and
       # it is a bare identifier with no runtime declaration — an absent bundler define ships a plugin
       # that throws on first export. build.mjs asserts that (plus the iife wrapper, the es2018 target
