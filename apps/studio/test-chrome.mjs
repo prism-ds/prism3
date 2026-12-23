@@ -34008,7 +34008,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
       ok(g.cut.length === 0, `${at}: #4186 no token pill in an Interactive block's header row or a text color table is cut to fit (${g.cut.length ? g.cut.slice(0, 4).join('; ') : 'none'})`);
       // Q5484.3 A: one card for each group, nothing round it; Motion's own frames are its design round's to change (read above, on its preview).
       // MUTATION: `groupCards` doing nothing (`sections/kit.ts`) → this arm, by name.
-      else if (g.cards) ok(g.framed.length === 0, `${at}: #5484 each group is one card on the pane, with no frame round it (${g.cards} cards; ${g.framed.slice(0, 3).join('; ') || 'no frame'})`);
+      if (place !== 'motion' && g.cards) ok(g.framed.length === 0, `${at}: #5484 each group is one card on the pane, with no frame round it (${g.cards} cards; ${g.framed.slice(0, 3).join('; ') || 'no frame'})`);
       if (g.lines.length) {
         // Q5484.3 A: the large sample is one line, of at least two words. MUTATION: `one` always false (`type-sample.ts`) →
         // this arm, by name.
