@@ -29,6 +29,7 @@ export const BRANDS_COPY = {
   add: 'Add a brand',
   addHint: (main: string): string => `Starts as a copy of ${main}’s Light, with its own colors. Its Dark is generated, and you can edit it.`,
   noName: 'Use at least one letter or number, A to Z or 0 to 9.',
+  letterFirst: 'Start the name with a letter, A to Z.',
   taken: (typed: string, kept: string): string => `“${typed}” is already used in this file, so this brand is still ${kept}.`,
   refused: (kept: string): string => `That name can’t be used, so this brand is still ${kept}.`,
   removeTitle: (name: string): string => `Remove ${name}?`,
@@ -173,7 +174,8 @@ export const renameBrand = (slug: string, typed: string, shownMain: string): { s
       renamePalette(b, p, now);
     }
   });
-  return why === null ? { slug: next, line: null } : stays(BRANDS_COPY.refused(kept));
+  // A color's name starts with a letter, so a brand with colors of its own can't be named from a digit.
+  return why === null ? { slug: next, line: null } : stays(/^\d/.test(next) ? BRANDS_COPY.letterFirst : BRANDS_COPY.refused(kept));
 };
 
 /** What Update file's Theme step does to the file's brands: `held` is the added brands the file's own copy has, or null

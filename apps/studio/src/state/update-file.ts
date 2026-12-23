@@ -637,6 +637,8 @@ export const UPDATE_COPY = {
   cleanLead: 'Things Prism3 wrote earlier and no longer writes. Update file doesn’t remove them.',
   cleanChecking: 'Checking for stale items…',
   cleanNone: 'Nothing stale in this file.',
+  /** #6010, DRAFT: nothing to remove, with what stays named under it. */
+  cleanNothing: 'Nothing to remove.',
   /** #5198 slice 4 (the q5-cleanup and q5-cleanup-drill boards, approved as drawn by the owner, 2026-12-09): Clean up's
    *  checkbox list. The group labels, in `CLEAN_GROUPS` order. */
   cleanKind: { styles: 'Styles', variables: 'Variables', modes: 'Modes', furniture: 'Canvas labels and backdrops',

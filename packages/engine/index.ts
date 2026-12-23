@@ -80,9 +80,9 @@ export { motionRefusal } from './motion-editor';
 export { MOTION_PRESET_DEFAULTS, exitStepOf } from './theme-motion';
 export type { MotionPattern, MotionTrack } from './motion-patterns';
 export type { Lever } from './levers';
-// #5729: a stored brand's old icon names, moved to their successors at load. New input never passes through it.
-export { migrateIconNames } from './icon-map';
-export { raiseMinViewport } from './min-viewport';
+// #5985: a stored brand in an older shape, repaired at load by every surface that reads one. New input never passes through it.
+export { repairStoredBrand } from './stored-brand';
+export type { StoredRepair } from './stored-brand';
 // Q-HC2: a stored brand's custom mode moved off a generated high-contrast name, at load. New input never passes through it.
 export { renameClashingModes } from './mode-clash';
 export type { ModeRename } from './mode-clash';

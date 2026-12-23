@@ -215,7 +215,8 @@ export interface HostSession {
   readonly pruneBusy: false | 'preview' | 'delete';
   /** `previewHash`: the hash the Delete echoes (#3697 R6). */
   readonly prunePreview: { count: number; summary: string; previewHash: string; groups?: PruneGroups } | null;
-  readonly pruneVerdict: { ok: boolean; applied: boolean; count: number; summary: string } | null;
+  /** `kept` (#6010): with nothing to remove, what is stale and stays because layers use it. */
+  readonly pruneVerdict: { ok: boolean; applied: boolean; count: number; summary: string; kept?: readonly string[] } | null;
   /** WHICH result's full detail is expanded, at most one. Collapsed by default: the headline answers the
    *  question ninety-nine times out of a hundred, and the detail is counts across five or six axes.
    *
@@ -554,7 +555,7 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
       // An agent's preview: a pill, never the dialog, whose Confirm would prune against this panel's knobs.
       if (m.count > 0 && m.pillOnly) return { ...s, pruneBusy: false, prunePreview: null, pruneVerdict: { ok: m.ok, applied: false, count: m.count, summary: `Agent preview: ${m.summary}` } };
       if (m.count > 0) return { ...s, pruneBusy: false, prunePreview: { count: m.count, summary: m.summary, previewHash: m.previewHash ?? '', ...(m.groups ? { groups: m.groups } : {}) }, pruneVerdict: null };
-      return { ...s, pruneBusy: false, prunePreview: null, pruneVerdict: { ok: m.ok, applied: false, count: 0, summary: m.summary } };
+      return { ...s, pruneBusy: false, prunePreview: null, pruneVerdict: { ok: m.ok, applied: false, count: 0, summary: m.summary, ...(m.groups?.kept ? { kept: m.groups.kept } : {}) } };
     case 'component-manifest':
       return { ...s, manifestExport: m.text ? 'done' : m.error ? 'error' : 'empty' };
     case 'spec-page':

@@ -382,7 +382,7 @@ export const pruneGroupsOf = (v: unknown): PruneGroups | null => {
     // #5381: the collections holding only strings, and only booleans (each its tile), optional and dropped alone as above.
     ...(strs(v.stringCollections) ? { stringCollections: v.stringCollections } : {}), ...(strs(v.booleanCollections) ? { booleanCollections: v.booleanCollections } : {}),
     // #5392: the empty former pages, optional and dropped alone as above.
-    ...(strs(v.pages) ? { pages: v.pages } : {}) };
+    ...(strs(v.pages) ? { pages: v.pages } : {}), ...(strs(v.kept) ? { kept: v.kept } : {}) };
 };
 /** #5198 slice 4: the removable usage panels by set, as `panels-clean-result` carries them. A malformed entry is dropped. */
 const panelSetsOf = (v: unknown): { set: string; name: string; n: number }[] | null =>

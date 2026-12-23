@@ -182,6 +182,7 @@ export const holdPersist = (): void => { persistHolds++; };
 export const releasePersist = (): void => {
   if (!persistHolds || --persistHolds) return;
   if (persistOwed) { persistOwed = false; persist?.(lastGoodInput, provenance); }
+  if (backOwed) { backOwed = false; tellBack(); }   // #6053: a drag let go on a value the engine refused
 };
 
 // ---- lifecycle -------------------------------------------------------------------------------------
@@ -202,37 +203,45 @@ export const initSession = (input: BrandInput, origin: Origin, baseline?: BrandI
   rp = resolvePreview(theme, undefined, resolvedModes(theme));
   currentMode = rp.modes[0];
   lastError = null;
+  took = true;
 };
 
-/** Re-resolve from the current brandState. On failure keep the last-good theme/rp and
- *  record the message (the render stays coherent; the edit is what's flagged). */
-const resolve = (): void => {
-  const was = brandLevers;
-  brandLevers = null;
-  const take = (): [Theme, ResolvedPreview] => {
-    const t = brandTheme(brandState);
-    return [t, resolvePreview(t, undefined, resolvedModes(t))];   // the verdict's cached copy: one resolve per edit (#4234)
-  };
+/** Whether the working brand, as it stood before the edit being resolved, is one the engine took. False only for a brand
+ *  that arrived refused (a file's, or a reset to one): its edits stay, since each may be a step toward a brand that opens. */
+let took = true;
+/** True while `rebuild` tells the pages that a refused edit went back (#6053): a control then shows the brand's value even
+ *  while it has focus. A held drag is left alone until its release, which says it (`releasePersist`). */
+export let wentBack = false;
+let backOwed = false;
+const tellBack = (): void => { wentBack = true; try { invalidate('brand'); } finally { wentBack = false; } };
+
+/** Re-resolve from the current brandState. On failure keep the last-good theme/rp and record the message.
+ *
+ *  A REFUSED EDIT GOES BACK AT ONCE (#6053, as #5734 did for an added brand's settings). Kept in the working brand, it
+ *  made the engine refuse every later edit with it, so nothing made after it was stored, exported or sent to Figma. The
+ *  brand goes back to the last one the engine took, and `lastError` keeps the reason until an edit is taken. Returns
+ *  whether an edit went back. */
+const resolve = (): boolean => {
   try {
-    [theme, rp] = take();
-    lastGoodInput = structuredClone(brandState);   // M-16: anchor badges read this, not the (maybe failing) live state
+    const t = brandTheme(brandState);
+    rp = resolvePreview(t, undefined, resolvedModes(t));   // the verdict's cached copy: one resolve per edit (#4234)
+    theme = t;
+    lastGoodInput = structuredClone(brandState);   // M-16: what a post, an export and storage read
     noteBrandWords(lastGoodInput);   // #3883
     lastError = null;
+    took = true;
     writePersist();   // persist the last-good brand (web only — the plugin injects no writer; best-effort)
+    return false;
   } catch (e) {
     lastError = studioMessage((e as Error).message, brandState);   // a floor refusal in the studio's words (Q67 B)
-    // #5734: a setting refused in an added brand's modes leaves the working brand, so it can't block the next edit. Only
-    // when the brand resolves without it: beside an earlier refused edit (a pin, say), the setting is not what failed.
-    if (was?.of === brandState) {
-      const now = brandState.modeLevers;
-      brandState.modeLevers = was.levers;
-      try { take(); } catch { brandState.modeLevers = now; }
-    }
+    if (took) brandState = structuredClone(lastGoodInput);
+    return took;
   }
 };
 export const rebuild = (): void => {
-  resolve();
-  invalidate('brand');
+  const back = resolve();
+  backOwed = back && persistHolds > 0;
+  if (back && !backOwed) tellBack(); else invalidate('brand');
 };
 
 /**
@@ -295,6 +304,7 @@ export const loadInput = (input: BrandInput, origin: Origin): void => {
   // Set from the SAME value assigned above, before any edit can land — the baseline is what was
   // loaded, not what the state happens to hold when someone next asks.
   provenance = provenanceOf(origin, brandState);
+  took = false;   // a brand arriving, not an edit: a refused one stays, so what is on screen is what was opened
   // ONE BATCH, IN THE ORDER RESOLVE, MODE, PAGE (#2487 A13). Every fact is set before anyone is told, so no subscriber
   // paints the new page against the old theme, and each topic is told once.
   resolve();
@@ -315,9 +325,9 @@ export const putInput = (input: BrandInput): void => {
 };
 
 /** What Undo load keeps before a load replaces the working brand (#1037): the live input, its provenance, and the
- *  last-good input behind it, which differs from the live one when the live one holds a refused edit. Here rather than
+ *  last-good input behind it, which differs from the live one when that brand arrived refused. Here rather than
  *  at the call site so the argument choice is tested (review of f3cca512): `main.ts`'s `loadReplacing` calls this. */
-export const stashForLoad = (name: string): UndoLoad | null => stashBefore(brandState, provenance, name, lastGoodInput);
+export const stashForLoad = (name: string, asked?: boolean): UndoLoad | null => stashBefore(brandState, provenance, name, lastGoodInput, asked);
 
 /** Make `edit`, which returns null when it is taken, and hand back what its Undo puts back, or null when it was refused
  *  (#4472: removing a brand). `name` is what the edit took, for the offer's words. */
@@ -337,8 +347,9 @@ export const restoreInput = (input: BrandInput, prov: Provenance, lastGood: Bran
   // #4215: an Undo load back to the brand boot put there is a choice, so it never puts back the boot OBJECT, which
   // `provenance === bootProvenance` reads as "nothing chosen" (#1197). A fresh frozen copy is equal by value.
   provenance = prov === bootProvenance ? provenanceOf(prov.origin, prov.baseline) : prov;
+  took = false;   // as `loadInput`
   resolve();
-  // The brand may have held a refused edit when the load replaced it (review of 6e73dba1): then the resolve above fails
+  // The brand may be one that arrived refused (review of 6e73dba1): then the resolve above fails
   // and would leave the LOADED example's theme, last-good input and persisted copy in place. Resolve the last-good brand
   // it had instead, so the theme, what Apply posts and what a web reload opens are the user's again; `lastError` keeps the
   // refusal, so the field still flags the edit, as it did before the load.
@@ -459,9 +470,6 @@ export const pruneModeLevers = (mode: string): void => {
   if (e) { dropEmpties(e); if (!Object.keys(e).length) delete ml[mode]; }
   if (!Object.keys(ml).length) brandState.modeLevers = undefined;
 };
-/** `modeLevers` as it was before the settings written to an added brand since the last resolve, and the brand they were
- *  written in: what `resolve` puts back when the engine refuses them (#5734). */
-let brandLevers: { readonly of: BrandInput; readonly levers: BrandInput['modeLevers'] } | null = null;
 /** Set `modeLevers[mode].<path>` to `value` (creating the nested maps), or delete it when `value` is
  *  undefined / '' — then prune empties. Does NOT re-render (callers pick apply/applyFull).
  *  In an added brand's mode it writes every mode of that brand (#5734, owner option B): these settings are the brand's,
@@ -470,7 +478,6 @@ export const setModeLever = (mode: string, path: string, value: unknown): void =
   const customs = brandState.customModes ?? [];
   const brand = customs.find((m) => m.name === mode)?.brand;
   if (brand === undefined) { writeModeLever(mode, path, value); return; }
-  if (brandLevers?.of !== brandState) brandLevers = { of: brandState, levers: structuredClone(brandState.modeLevers) };
   for (const m of customs) if (m.brand === brand) writeModeLever(m.name, path, value);
 };
 const writeModeLever = (mode: string, path: string, value: unknown): void => {

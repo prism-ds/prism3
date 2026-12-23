@@ -135,11 +135,35 @@ export const restoreSession = (store: LocalStore): { input: BrandInput; origin: 
   }
 };
 
+/** Storage key for the brand a removal took, while Undo remove is offered (#4472). Beside the working brand, in the same
+ *  store: the removal is saved there at once, so a reload or a closed tab would otherwise lose the removed brand for good. */
+export const REMOVED_KEY = 'prism3:undoRemove';
+/** What Undo remove needs after a reload. The provenance isn't kept: a removal is an edit, so it is the session's own. */
+export type Removed = { readonly input: BrandInput; readonly lastGood: BrandInput; readonly after: BrandInput; readonly name: string };
+
+/** Keep the offer, or drop it (`null`). Best-effort, like `persistInput`. */
+export const persistRemoved = (store: LocalStore, r: Removed | null): void => {
+  try {
+    if (r) store.setItem(REMOVED_KEY, JSON.stringify({ name: r.name, input: serializeBrandInput(r.input), lastGood: serializeBrandInput(r.lastGood), after: serializeBrandInput(r.after) }));
+    else store.removeItem(REMOVED_KEY);
+  } catch { /* storage unavailable: the offer holds for this session only */ }
+};
+/** The kept offer, or `null` when there is none or it can't be read. The caller checks it still stands. */
+export const restoreRemoved = (store: LocalStore): Removed | null => {
+  try {
+    const kept = JSON.parse(store.getItem(REMOVED_KEY) ?? 'null') as Record<string, unknown> | null;
+    if (!kept || typeof kept.name !== 'string') return null;
+    const [input, lastGood, after] = [kept.input, kept.lastGood, kept.after].map((x) => (typeof x === 'string' ? deserializeBrandInput(x) : null));
+    return input && lastGood && after ? { input, lastGood, after, name: kept.name } : null;
+  } catch { return null; }
+};
+
 /** Clear the persisted brand (for an explicit "start over" / new-brand reset), and its origin entry (#3880). Best-effort. */
 export const clearInput = (store: LocalStore): void => {
   try {
     store.removeItem(BRAND_KEY);
     store.removeItem(ORIGIN_KEY);
+    store.removeItem(REMOVED_KEY);
   } catch {
     /* nothing to do — a store that can't remove also can't have persisted */
   }

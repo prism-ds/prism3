@@ -471,7 +471,8 @@ brand's dark is generated, and can then be edited, as Brand B's can.
 - **Its dark is stored** as it is added, with the values the engine would generate, so it can be edited. A brand added while
   Dark is off gets its dark when Dark is turned on, and so does an imported one that has none.
 - **An older custom mode** gets a row like any other. Its generated appearances stay read-only: nothing rewrites a saved file.
-- **Remove always asks**, and **Undo remove** puts the brand back until the next edit or load. It takes the brand's modes,
+- **Remove always asks**, and **Undo remove** puts the brand back until the next edit or load, a reload of the web
+  Studio included. It takes the brand's modes,
   settings and colors, and leaves a color something else in the file uses. Other unsaved edits stay.
 - **A rename** changes the brand's modes, settings and colors, so its names in code change. A name another brand, a mode or a
   generated mode has is refused, and the field says so. Names are stored as slugs, so a name's own capitals are not kept.

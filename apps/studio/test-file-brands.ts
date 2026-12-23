@@ -21,6 +21,7 @@ import * as FB from './src/state/file-brands';
 import { setModeOff, setModeOn } from './src/state/brand-input';
 import { addToFile } from './src/state/start-add';
 import { stillOffered } from './src/state/undo-load';
+import { persistRemoved, restoreRemoved } from './src/persist-local';
 
 let executed = 0, failed = 0;
 const ok = (cond: boolean, label: string): void => {
@@ -144,6 +145,26 @@ console.log('\n3. Undo remove');
   ok(store.editWithUndo('x', () => 'refused') === null, '#4472 undo: a refused removal offers none');
 }
 
+console.log('\n3b. Undo remove after a reload');
+{
+  // A Map stands in for the browser's storage; what comes back is measured by `stillOffered`, as the entry measures it.
+  const m = new Map<string, string>();
+  const store2 = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { m.set(k, v); }, removeItem: (k: string) => { m.delete(k); } };
+  load(ex.prism3);
+  const was = J(store.brandState);
+  const u = store.editWithUndo('Brand B', () => FB.removeBrand('brand-b'))!;
+  persistRemoved(store2, { ...u, after: u.after! });
+  const r = restoreRemoved(store2);
+  ok(!!r && r.name === 'Brand B' && J(r.input) === was && stillOffered({ ...r, provenance: store.provenance }, store.brandState, store.provenance),
+    '#4472 reload: the removed brand is kept, and still offered');
+  store.brandState.radiusScale = 0.5;
+  ok(!stillOffered({ ...r!, provenance: store.provenance }, store.brandState, store.provenance), '#4472 reload: not offered over a brand edited since');
+  m.set('prism3:undoRemove', '{"name":"x","input":"{"}');
+  ok(restoreRemoved(store2) === null, '#4472 reload: a damaged copy is no offer');
+  persistRemoved(store2, null);
+  ok(m.size === 0, '#4472 reload: an ended offer leaves nothing stored');
+}
+
 console.log('\n4. Names');
 {
   load(ex.prism3);
@@ -161,6 +182,7 @@ console.log('\n4. Names');
   no('Acme', taken('Acme'), 'the main brand\'s shown name is taken', 'Acme');
   no('Dark', taken('Dark'), 'a mode\'s name is taken');
   no('Harbor HC Light', taken('Harbor HC Light'), 'a name another brand\'s high contrast takes is taken (Q-HC2)');
+  no('1st Line', 'Start the name with a letter, A to Z.', 'a name that starts with a digit is refused, and says so');
   no('   ', 'Use at least one letter or number, A to Z or 0 to 9.', 'an empty name is refused');
   no('日本', 'Use at least one letter or number, A to Z or 0 to 9.', 'a name with no letter or digit to code with is refused');
   ok(FB.renameBrand('brand-b', 'BRAND b', 'Prism3').line === null && J(store.brandState) === bytes, '#4472 name: the same name in other capitals changes nothing');

@@ -77,14 +77,16 @@ import { displayNameOf, entryOf } from './state/component-groups';
 import { brandControlShape } from './state/shape-input';
 import { shownName } from './state/brand-input';
 import { BRANDS_COPY, removeBrand } from './state/file-brands';
-import { stillOffered, type UndoLoad } from './state/undo-load';
+import { stillOffered, undoHint, type UndoLoad } from './state/undo-load';
+import { persistRemoved, restoreRemoved } from './persist-local';
+import { engineRefusal } from './state/engine-takes';
 import { leaveGuard, type LeaveGuard } from './state/leave-guard';
 import { canReset, savedFrom } from './state/reset-brand';
 // The Elevation and Motion writes moved to `state/depth-motion-input.ts` (UI redesign S9.1), and every Elevation and
 // Motion control to `domains/depth.ts` (S9.2); the Type writes to `state/type-input.ts` and every Type control to
 // `domains/type.ts` (S6.1 to S6.3). Nothing here writes either any more.
 import {
-  needsOverwriteConfirm, isUnrecoverable, editCount, isDirty,
+  needsOverwriteConfirm, replaceAsks, isSaved, isUnrecoverable, editCount, isDirty,
   type Origin,
 } from './provenance';
 import {
@@ -397,16 +399,16 @@ const startLend = (): StartLend => ({
   use: (input) => loadReplacing(input, { kind: 'import', label: input.id }),
   download,
   // #5345: the start dialog's sources, now Start's. The same guard and load the dialog ran.
-  guardFor: (c) => (needsOverwriteConfirm(brandState, provenance)
-    ? guardText(shownName(brandState), originLabel(c.origin, 'arriving'), editCount(brandState, provenance.baseline))
+  guardFor: (c, adding) => (replaceAsks(brandState, provenance, lastApplied, adding)
+    ? guardText(shownName(brandState), originLabel(c.origin, 'arriving'), editCount(brandState, provenance.baseline), isSaved(brandState, lastApplied), standingUndo()?.name)
     : null),
   current: () => brandState,
   put: (input) => { putInput(input); barChanged(); },
-  load: (c) => {
+  load: (c, adding) => {
     // The first choice on an empty file leaves Start for the page the studio would have opened on (the dialog's close).
     const first = firstRun();
     home = null;
-    loadReplacing(c.input, c.origin);
+    loadReplacing(c.input, c.origin, adding);
     if (first && pageBeforeStart) { setPage(pageBeforeStart); pageBeforeStart = null; }
     // As the dialog's close did (#4216): focus goes to the brand switcher, which names the brand just loaded.
     frame?.barMain.querySelector<HTMLElement>('[data-p3="brand-switcher"]')?.focus();
@@ -1296,6 +1298,12 @@ let pendingLoad: { input: BrandInput; origin: Origin } | null = null;
 /** The brand the last load replaced, with its edits, offered back as Undo load until the next edit or load (#1037,
  *  `state/undo-load.ts`). Null when there is nothing to put back. */
 let undoLoad: UndoLoad | null = null;
+/** #5979: the restore failure the kept brand was under, put back with it. Without it, undoing back to a file brand that
+ *  did not open would turn the writes on over the demo's theme (`restoreFailure`). */
+let undoFailure: typeof restoreFailure = null;
+/** #5979: the offer a load over the brand on screen would keep standing: that brand is an untouched example or blank,
+ *  nobody's work, so the way back stays the brand before it, on the add page too. */
+const standingUndo = (): UndoLoad | null => (undoLoad && !replaceAsks(brandState, provenance, lastApplied) ? undoLoad : null);
 /** #4808: what put the brand there, a load or a reset, so the one Undo names it. */
 let undoBy: 'load' | 'reset' | 'remove' = 'load';
 /** #4808: the plugin's Reset is waiting on the host's read of the file's brand (`saved-input`). Any wholesale replacement
@@ -1368,11 +1376,15 @@ const replaceWorking = (put: () => void): void => {
 };
 
 /** A load the designer chose (an example, a design.md, a start-window path) that may replace unsaved edits (#1037). The
- *  brand it replaces is kept for Undo load when it had edits to lose; the guard asked first in that case. */
-const loadReplacing = (input: BrandInput, origin: Origin): void => {
-  const keep = stashForLoad(shownName(brandState));
+ *  brand it replaces is kept for Undo load when it was somebody's work; the guard asked first in that case (`replaceAsks`). */
+const loadReplacing = (input: BrandInput, origin: Origin, adding = false): void => {
+  const stands = standingUndo();
+  const failed = stands ? undoFailure : restoreFailure;
+  // #4472: an Undo remove that stands is Undo load's from here on, measured from the brand this load puts in.
+  const keep = stands ? { ...stands, after: undefined } : stashForLoad(shownName(brandState), replaceAsks(brandState, provenance, lastApplied, adding));
   loadBrand(input, origin);
   undoLoad = keep;
+  undoFailure = failed;
   undoBy = 'load';
   barChanged();
 };
@@ -1389,9 +1401,11 @@ const resetBrand = (): void => {
 /** The reset itself: `saved` the file's brand, or null for the last load. Undo takes back the brand as it was. */
 const resetWith = (saved: BrandInput | null): void => {
   const name = shownName(brandState);
+  const failed = restoreFailure;
   let keep: UndoLoad | null = null;
   replaceWorking(() => { keep = resetToSaved(saved, name); });
   undoLoad = keep;
+  undoFailure = failed;
   undoBy = 'reset';
   lastApplied = saved;   // the file's brand as read now is the last save; null (no brand, or the web) is the last load
   // The file's brand is on screen now, so a held boot read of it (#3697 R9) has nothing left to offer.
@@ -1410,6 +1424,27 @@ const removeFileBrand = (slug: string, name: string): boolean => {
   return true;
 };
 
+/** #4472: the Undo remove offer the browser holds, so it is written only when it changes (`barChanged`). */
+let keptRemoval: UndoLoad | null = null;
+const keepRemoval = (): void => {
+  const now = undoBy === 'remove' ? undoLoad : null;
+  if (commit.isFigma || now === keptRemoval) return;
+  keptRemoval = now;
+  try { persistRemoved(localStorage, now?.after ? { ...now, after: now.after } : null); } catch { /* storage blocked */ }
+};
+/** Undo remove after a reload (#4472): the offer the browser kept, while the brand is still as the removal left it. Called
+ *  by `entry.ts` once the session has its brand. One that no longer stands, or that the engine refuses, is dropped. */
+export const resumeRemoval = (): void => {
+  if (commit.isFigma) return;
+  try {
+    const r = restoreRemoved(localStorage);
+    if (!r) return;
+    const u: UndoLoad = { ...r, provenance };
+    if (stillOffered(u, brandState, provenance) && engineRefusal(r.lastGood) === null) { undoLoad = keptRemoval = u; undoBy = 'remove'; }
+    else persistRemoved(localStorage, null);
+  } catch { /* storage blocked: nothing was kept */ }
+};
+
 /** Undo load (#1037): the replaced brand back, with its edits and its origin, so they are still unsaved and still
  *  guarded. Offered once: the restore ends the offer. */
 const undoLastLoad = (): void => {
@@ -1424,7 +1459,10 @@ const undoLastLoad = (): void => {
     return;
   }
   // #4808: Undo reset keeps the page and mode in view, as the reset did; Undo load returns to the first, as a load does.
+  const failed = undoFailure;
   replaceWorking(() => restoreInput(u.input, u.provenance, u.lastGood, undoBy === 'reset'));
+  // #5979: the brand is back as it was, so a file brand that did not open is again the reason the writes are off.
+  if (failed) { restoreFailure = failed; build(); syncErrorBar(); barChanged(); }
 };
 // "Until the next edit" (Q319.2): the first edit to the loaded brand ends the offer, and a later edit back to the
 // loaded values does not bring it back. A load's own notifications are skipped (`loading`).
@@ -1540,13 +1578,14 @@ const exportComponentSpecs = (): Promise<void> => downloadComponentSpecs(lastGoo
  * replaced an hour of edits with no prompt (#1033; #1034 asks for the same treatment on its own
  * button). Nothing here is new mechanism: this is the four lines `stageImport` already had, with the
  * origin passed in instead of written on the spot, so there is ONE place that decides whether a
- * replacement needs confirming rather than one per writer.
+ * replacement needs confirming rather than one per writer. Since #5979 it asks `replaceAsks`, which adds a brand that is
+ * somebody's work without unsaved edits, such as the file's own.
  *
  * Reads `brandState`, the LIVE state, not `lastGoodInput` — an edit that currently fails to resolve is
  * still an edit the user would be upset to lose.
  */
 const stageLoad = (input: BrandInput, origin: Origin): void => {
-  if (!needsOverwriteConfirm(brandState, provenance)) { loadBrand(input, origin); return; }
+  if (!replaceAsks(brandState, provenance, lastApplied)) { (origin.kind === 'file' ? loadBrand : loadReplacing)(input, origin); return; }
   pendingLoad = { input, origin }; barChanged();
 };
 
@@ -1585,14 +1624,16 @@ const originLabel = (o: Origin, where: 'arriving' | 'atRisk'): string => {
 
 /** The overwrite confirm's sentence (#160/#722, generalized by #1033). The bar draws it (`shell/bar.ts`, S13.1)
  *  beneath the examples or in place of the import box; one sentence for all three writers that stage a load.
- *  Reaching here MEANS there are edits to lose (`stageLoad` loads straight through when there are not), so the
- *  sentence can name what they are edits *to* instead of asserting they exist (#722). */
+ *  With edits to lose, the sentence names what they are edits *to* (#722). With none (#5979, DRAFT), the brand is still
+ *  somebody's work, and the sentence says how to get it back; the file's own brand arriving offers no Undo load (#1037). */
 const overwriteText = (pending: { input: BrandInput; origin: Origin }): string =>
-  `Replace the current brand with ${originLabel(pending.origin, 'arriving')}? Your edits to ${originLabel(provenance.origin, 'atRisk')} are not saved anywhere else.`;
+  `Replace the current brand with ${originLabel(pending.origin, 'arriving')}?${isDirty(brandState, provenance) ? ` Your edits to ${originLabel(provenance.origin, 'atRisk')} are not saved anywhere else.`
+    : pending.origin.kind === 'file' ? '' : ` Undo load brings ${shownName(brandState)} back until your next edit.`}`;
 
 /** Tell the top bar its own state moved (UI redesign S13.1). It was `renderBar()`, which drew the bar here; the
  *  shell draws it now (`shell/bar.ts`) and repaints from the store's `bar` topic. */
 const barChanged = (): void => {
+  keepRemoval();
   invalidate('bar');
   // #3697 Q-R9.1 A: a `file` load waiting on the confirm is drawn by the error strip, not the bar, so a change to the
   // pending load (staged, cancelled, or dropped as a menu closes) repaints the strip too.
@@ -1621,7 +1662,7 @@ const barRead = (): BarView => ({
   exportOpen: exportMenuOpen || page === 'export',
   home: homeBar(homeShown()),
   // #1037: APPROVED wording (owner decision Q-BK2 A, 2026-11-17), "Back to <brand>, with your edits".
-  undo: undoLoad ? { hint: undoBy === 'remove' ? BRANDS_COPY.undoHint(undoLoad.name) : `Back to ${undoLoad.name}, with your edits`, by: undoBy } : null,
+  undo: undoLoad ? { hint: undoBy === 'remove' ? BRANDS_COPY.undoHint(undoLoad.name) : undoHint(undoLoad), by: undoBy } : null,
   canReset: !resetAsked && canReset(brandState, provenance, lastApplied),
 });
 
