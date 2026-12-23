@@ -21,14 +21,14 @@ MCP (Model Context Protocol) is the standard way an AI agent connects to a tool 
 ## Turn it on
 
 1. Open the file and run the Prism3 plugin.
-2. Turn on the **Agent link** switch in the top bar, beside **Updates**. The library home has the same switch. <!-- src: apps/plugin/src/agent-link-ui.ts@"// The label is a `<".."const { el: chip, set" -->
+2. Press **Agent off** at the foot of the left rail. Its box fills in, and it reads **Agent on**. The library home has an **Agent link** switch that does the same. In a short window only the icon shows. <!-- src: apps/plugin/src/agent-link-ui.ts@"export const agentSwitchName" -->
 3. Tell the agent the link is on. It sends a status request first, to confirm the plugin answers.
 
-To turn it off, turn the **Agent link** switch off, or choose **Turn off** on the minimized strip. <!-- src: apps/plugin/src/agent-link-ui.ts@"const turnOff = hook".."turnOff.type = 'button" --> <!-- src: apps/plugin/src/agent-link-ui.ts@"const { el: chip, set" --> Closing the plugin also turns it off. <!-- src: apps/plugin/src/main.ts@"figma.on('close', ()"#13449644 -->
+To turn it off, press **Agent on**, or choose **Turn off** on the minimized strip. <!-- src: apps/plugin/src/agent-link-ui.ts@"const turnOff = hook".."turnOff.type = 'button" --> <!-- src: apps/plugin/src/agent-link-ui.ts@"export const agentSwitchName" --> Closing the plugin also turns it off. <!-- src: apps/plugin/src/main.ts@"figma.on('close', ()"#13449644 -->
 
 The **History** tab of the Updates drawer starts with the link's full status while the link is on. <!-- src: apps/studio/src/state/update-file.ts@"tabHistory: 'History'," -->
 
-*[Screenshot placeholder: the top bar with the Agent switch on, and the link's status at the top of History.]*
+*[Screenshot placeholder: the left rail with Agent on, and the link's status at the top of History.]*
 
 ## What an agent can do
 
@@ -71,7 +71,7 @@ A color override's confirm is refused as `changes-moved` when its changes aren't
 ## Safety
 
 - **Off by default.** In release builds, the link starts off at every launch and is not remembered. Development builds remember it. <!-- src: apps/plugin/src/agent-link.ts@"* OFF BY DEFAULT, NOT".."* someone with that "#e3a1fc8c -->
-- **Only you can turn it on.** An agent can't switch it on: only the panel's **Agent link** switch sends that request. <!-- src: apps/plugin/src/agent-link-ui.ts@"const { el: chip, set" --> The main thread turns the link on only when the panel asks. <!-- src: apps/plugin/src/messages.ts@"/** The owner's AGENT".."\u007c { type: 'agent-link"#50a8d1b4 -->
+- **Only you can turn it on.** An agent can't switch it on: only you, in the panel, can send that request, from the left rail or the library home. <!-- src: apps/plugin/src/agent-link-ui.ts@"chip.addEventListener('click'"#b1826b99 --> The main thread turns the link on only when the panel asks. <!-- src: apps/plugin/src/messages.ts@"/** The owner's AGENT".."\u007c { type: 'agent-link"#50a8d1b4 -->
 - **While it is off, the plugin ignores the agent entirely.** A request waiting in the file does nothing, and the plugin holds no connection to the bridge. <!-- src: apps/plugin/src/agent-link.ts@"* by the owner, through".."* someone with that "#efefb571 --> <!-- src: apps/plugin/src/agent-link-ui.ts@"// Transport B: while".."// to the main thread"#76ccd888 -->
 - **Old requests are not replayed.** A request already waiting when you turn the link on is answered "stale" and not run; the agent has to send it again. <!-- src: apps/plugin/src/agent-link.ts@"/** Answer every unclaimed".."{ code: 'stale', message" -->
 - **One request at a time.** The plugin runs requests in the order sent, never two at once, and never while the same write is running from Update file. <!-- src: apps/plugin/src/agent-link.ts@"*   3. takes the FIRST inbox entry".."*   5. runs it through the dispatcher"#a3434b52 -->

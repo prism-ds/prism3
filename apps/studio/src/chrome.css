@@ -15,7 +15,7 @@
  * WHAT THIS STYLES: the frame (`src/shell/frame.ts`), meaning the top bar, the tab row with Color's
  * sub-row, the notices row and the two panes (S1.2); the
  * preview header, the mode control, the verdict and Inspect (`src/shell/preview.ts`, S1.3); and the
- * Activity button and drawer, the Figma menu and the plugin's Agent switch (S1.4, T7; #3083); the levers panel, the
+ * Activity button and drawer, the Figma menu and the plugin's Agent toggle (S1.4, T7; #5866); the levers panel, the
  * Palettes preview and the step picker (S2: `src/domains/`, `src/preview/`, `src/ui/`); the brand menu, the
  * export and prune dialogs and the error strip (S13.1: `src/shell/bar.ts`, `src/shell/notices.ts`). The
  * legacy views lent into Inspect and the previews keep `styles.css` and are pinned light with `data-theme="light"`
@@ -597,7 +597,7 @@
 .p3-frame[data-w="narrow"] .p3-brand > .p3-swatch { display: none; }
 .p3-frame[data-w="narrow"] .p3-brandwrap { min-width: calc(2 * (var(--p3-bw-hairline) + var(--p3-space-100)) + var(--p3-icon-xs)); }
 /* And the bar's spacer takes back the second gap it adds, so it costs the row one gap, not two: with the swatch gone the
-   plugin's row was still 4px short of the whole name beside Reset, the Agent switch and Update file. Nothing moves while
+   plugin's row was still 4px short of the whole name beside Reset, the Agent switch (on the rail since #5866) and Update file. Nothing moves while
    the row has room, since the spacer grows into it; `fitBar` counts the margin. */
 .p3-frame[data-w="narrow"] .p3-bar-main > .p3-spacer { margin-inline-end: calc(-1 * var(--p3-space-075)); }
 .p3-frame[data-w="narrow"] .p3-btn-icon { min-width: var(--p3-ctl-h-xs); }
@@ -787,57 +787,23 @@
 
 /* The Figma menu (S1.4, plugin only). At 380 it spans the top row, under it, like the Agent popover. */
 
-/* ── the Agent switch (S1.4, IA-3; #3083, the owner's Q3083.5 B, Q3083.6 A and Q3083.7 B, 2026-10-28; plugin only) ── */
+/* ── the Agent toggle's slot, Minimize's and the pairing prompt (plugin only; the toggle itself is with the rail's tiles) ── */
 .p3-agent-slot { display: inline-flex; }
 .p3-agent-slot:empty { display: none; }
-/* A bare "Agent" and the chrome's switch, on the bar ground with no control around them (Q3083.5 B): it replaced the
-   Agent tile, its green dot and the on mark's fill and edge (Q738 A, Q788 C). The word is a `<label>` for the switch, so a
-   click on either turns it, and the switch stays the chrome's one track-and-knob kind (#2183). The switch's own target is
-   its track's width by the bar's control height, 32px at 1280 (`ctl-h-sm`) and 28 at 380 (`ctl-h-xs`, below), where the
-   label drops and the switch stands alone (Q3083.6 A), its name still "Agent". The switch is the bar-only size
-   (Q3083.7 B): a 36 × 20 track and a 16px knob, from `bar-track-w`, `bar-track-h`, `bar-thumb` and `bar-thumb-inset`. On
-   the bar ground, off, the track's edge is `edge-bar` (`edge` is 2.92:1 on the dark bar), and on, `inv-bg` and its hover
-   `inv-bg-2`, each a declared pair on `bar-bg` (`spec.mjs`). The knob keeps the page switch's roles on the track's fill. */
-.p3-agent-slot > .p3-popwrap { align-items: center; gap: var(--p3-space-100); }
-.p3-agent-switch-label {
-  color: var(--p3-text); font-family: var(--p3-font-ui); font-size: var(--p3-fs-14); font-weight: var(--p3-fw-emphasis); white-space: nowrap; cursor: pointer;
-}
-.p3-switch.p3-agent-switch { min-height: var(--p3-ctl-h-sm); border-radius: var(--p3-radius-lg); }
-.p3-agent-switch .p3-switch-track { width: var(--p3-bar-track-w); height: var(--p3-bar-track-h); border-color: var(--p3-edge-bar); }
-.p3-agent-switch .p3-switch-knob {
-  top: calc(var(--p3-bar-thumb-inset) - var(--p3-bw-hairline)); left: calc(var(--p3-bar-thumb-inset) - var(--p3-bw-hairline));
-  width: var(--p3-bar-thumb); height: var(--p3-bar-thumb);
-}
-/* One class over the page switch's on rule, which comes later in this file at the same weight. */
-.p3-switch.p3-agent-switch[aria-checked="true"] .p3-switch-knob { transform: translateX(calc(var(--p3-bar-track-w) - var(--p3-bar-thumb) - 2 * var(--p3-bar-thumb-inset))); }
-/* #3553 Q-UI10 A: the label stays at the narrow tier, where Q3083.6 A had dropped it and left a bare toggle: there it is the
-   agent glyph rather than the word, so the brand switcher keeps its room. Only the wide bar's fit steps drop it, with the
-   other bar labels. */
-.p3-agent-switch-label { display: inline-flex; align-items: center; }
-/* #4808 (owner decision 2026-12-03): the glyph takes the bar's one resting icon ink, `icon-2`, as every other bar glyph
-   does (Reset, the switcher's chevron); `icon` drew it darker than Restore beside it. */
-.p3-agent-switch-label > .p3-ico { display: none; color: var(--p3-icon-2); }
-.p3-frame[data-w="wide"][data-bar-fit] .p3-agent-switch-label { display: none; }
-.p3-frame[data-w="narrow"] .p3-agent-switch-label > .p3-ico { display: block; }
-.p3-frame[data-w="narrow"] .p3-agent-switch-word { display: none; }
-/* #2368 (owner decision A): the busy mark beside the Agent switch while an agent's command that writes the file runs.
-   The chrome's spinner and "Running", which drops at the narrow tier with the switch's word. Look approved as built by
-   the owner, 2026-11-18. #5145 (the owner, 2026-12-14): in the bar's primary ink, `--p3-text` (text-1, the recommended
-   ink); the secondary ink, text-2, read 4.16:1 on the bar in dark, under the 4.5:1 floor. */
-.p3-agent-busy { display: inline-flex; align-items: center; gap: var(--p3-space-075); color: var(--p3-text);
-  font-family: var(--p3-font-ui); font-size: var(--p3-fs-12); white-space: nowrap; }
-.p3-agent-busy[hidden] { display: none; }
-.p3-agent-busy .p3-spin::before { border-top-color: var(--p3-text); }
-.p3-frame[data-w="narrow"] .p3-agent-busy-word { display: none; }
-.p3-frame[data-w="narrow"] .p3-switch.p3-agent-switch { min-height: var(--p3-ctl-h-xs); }
+.p3-agent-slot > .p3-popwrap { color: var(--p3-text); font-family: var(--p3-font-ui); }
 /* Minimize (#2949, the owner's Q600 A): a tile at the rail's foot (Q731; on the top bar under #2909), drawn whether the
    agent link is on or off. */
 .p3-btn.p3-tile.p3-agent-min[hidden] { display: none; }
-/* #3204 (Q3204.1 A): the desktop bridge's pairing prompt, under the Agent switch while the bridge asks for a code. The
+/* #3204 (Q3204.1 A): the desktop bridge's pairing prompt, beside the Agent toggle (#5866) while the bridge asks for a code. The
    theme menu's surface (`.p3-menu`), its parts in one column: the title, one line, the code field with Pair and Not now,
-   and the field's error line. It hangs from the bar's right edge, not the switch's: the switch sits near the right of
-   the bar, and at 380 a box anchored to it would leave the window. */
-.p3-agent-slot > .p3-popwrap { position: static; }
+   and the field's error line. At the narrow tier it takes the More menu's place, held between the rail and the window's
+   right edge. */
+.p3-frame[data-shell="rail"][data-w="narrow"] .p3-rail .p3-menu.p3-agent-pair {
+  position: fixed; left: calc(var(--p3-rail-w) + var(--p3-space-050)); right: var(--p3-space-150); bottom: var(--p3-space-100);
+  width: auto; max-width: calc(var(--p3-l-col) * 4);
+}
+/* Beside the rail, not the tile: the tile is narrower than the rail and centered in it. */
+.p3-frame[data-shell="rail"]:not([data-w="narrow"]) .p3-rail .p3-menu.p3-agent-pair { left: calc(50% + var(--p3-rail-w) / 2 + var(--p3-space-050)); }
 .p3-menu.p3-agent-pair {
   gap: var(--p3-space-100); padding: var(--p3-space-200); min-width: 0;
   width: calc(var(--p3-l-col) * 4);
@@ -2012,11 +1978,29 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-tile:where(:not(:disabled, [aria-disabled="true"])):hover > .p3-tile-label { color: var(--p3-text); }
 /* #5135 R1: the current area, the blue tint, the blue icon and the bold label in full ink. These tie the hover rules on
    specificity (the hover rule's `:hover` against `[aria-current]`; its `:where()` counts nothing), and win by coming
-   later in the file, so a hovered current tile stays selected: keep them after the hover rules. The Agent tile's on
-   fill and its edge on the top bar (Q738 A, Q788 C) went with the tile, for the Agent switch (#3083). */
+   later in the file, so a hovered current tile stays selected: keep them after the hover rules. */
 .p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-tile[aria-current="page"] > .p3-tile-mark { background-color: var(--p3-rail-sel-fill); }
 .p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-tile[aria-current="page"] > .p3-tile-mark > .p3-ico { color: var(--p3-rail-sel-ink); }
 .p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-tile[aria-current="page"] > .p3-tile-label { color: var(--p3-text); font-weight: var(--p3-fw-strong); }
+/* #5866 (the owner, 2026-12-22): the Agent toggle, its box outlined while the link is off and solid while it is on, with its
+   word under it. One press turns it. It has no hover wash: the outline darkens, or the fill steps lighter. */
+.p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-agent-tile[aria-checked] > .p3-tile-mark { border: var(--p3-bw-hairline) solid var(--p3-edge); background-color: transparent; }
+.p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-agent-tile[aria-checked]:where(:not(:disabled, [aria-disabled="true"])):hover > .p3-tile-mark { border-color: var(--p3-field-edge-hover); }
+.p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-agent-tile[aria-checked="true"] > .p3-tile-mark { border-color: var(--p3-inv-bg); background-color: var(--p3-inv-bg); }
+.p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-agent-tile[aria-checked="true"]:where(:not(:disabled, [aria-disabled="true"])):hover > .p3-tile-mark { border-color: var(--p3-inv-bg-2); background-color: var(--p3-inv-bg-2); }
+.p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-agent-tile[aria-checked="true"] > .p3-tile-mark > .p3-ico { color: var(--p3-inv-text); }
+/* A code is still needed (Q5866.8 A): a "!" in a solid circle on the box's corner, ringed in the rail's ground. */
+.p3-agent-needs {
+  position: absolute; top: calc(-1 * var(--p3-space-050)); right: calc(-1 * var(--p3-space-075)); box-sizing: content-box; display: grid; place-items: center;
+  width: calc(var(--p3-space-150) + var(--p3-space-025)); height: calc(var(--p3-space-150) + var(--p3-space-025));
+  border: var(--p3-bw-thick) solid var(--p3-bg-page); border-radius: var(--p3-radius-pill); background: var(--p3-warn-icon); color: var(--p3-bg-page);
+  font-size: var(--p3-fs-10); font-weight: var(--p3-fw-strong); line-height: 1;
+}
+.p3-agent-needs[hidden] { display: none; }
+/* A short window drops the word (`rail.ts` `fit`), and the tooltip takes it. With the word drawn the tooltip would only
+   repeat it, so it shows while it has a line of its own. */
+.p3-frame[data-shell="rail"] .p3-rail[data-wordless="true"] .p3-agent-tile > .p3-tile-label { display: none; }
+.p3-rail:not([data-wordless="true"]) .p3-agent-tile:not([data-says]) > .p3-tile-tip { visibility: hidden; }
 .p3-frame[data-shell="rail"] .p3-rail .p3-tile-tip { top: 0; right: auto; left: calc(100% + var(--p3-space-050)); }
 /* A menu a rail tile opens (Appearance, at the rail's foot) opens beside the rail, to the right of its tile and level with
    its bottom, so it stays in the window: under the tile it ran past the window's bottom edge, and right-aligned past its left. */
@@ -2554,6 +2538,10 @@ details.p3-review-section > summary { cursor: pointer; }
   .p3-check:is([aria-checked="true"], [aria-checked="mixed"]) .p3-check-box { background-color: Highlight; border-color: Highlight; }
   .p3-check:is([aria-checked="true"], [aria-checked="mixed"]) .p3-check-box > .p3-ico { color: HighlightText; }
   .p3-switch-knob { background-color: CanvasText; }
+  /* #5866: the Agent toggle on, the system's own selected pair, so on and off differ by more than a fill that is dropped. */
+  .p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-agent-tile[aria-checked="true"] > .p3-tile-mark { background-color: Highlight; border-color: Highlight; forced-color-adjust: none; }
+  .p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-agent-tile[aria-checked="true"] > .p3-tile-mark > .p3-ico { color: HighlightText; }
+  .p3-agent-tile .p3-agent-needs { background: Canvas; border: var(--p3-bw-hairline) solid CanvasText; color: CanvasText; }
   .p3-switch[aria-checked="true"] .p3-switch-track { background-color: Highlight; border-color: Highlight; }
   .p3-switch[aria-checked="true"] .p3-switch-knob { background-color: HighlightText; }
   /* The selected tab's underline is its edge; the others' is hidden, as it is outside forced colors. */
