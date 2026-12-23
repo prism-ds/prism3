@@ -130,7 +130,7 @@ export const toast: ComponentDef = {
         note: 'The toast: the inverse surface, its shadow and its corners. It is never shorter than a medium control, and holds the message on the start side and the action and close button on the end side.',
       },
       content: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'presentation',
         // Start, not center: a two-line message keeps the glyph beside its first line.
         layout: { direction: 'row', align: 'start', justify: 'start', sizing: { x: 'hug', y: 'hug' } },
@@ -165,7 +165,7 @@ export const toast: ComponentDef = {
         note: 'The message. It wraps onto a second line rather than truncating.',
       },
       controls: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'presentation',
         layout: { direction: 'row', align: 'center', justify: 'end', sizing: { x: 'hug', y: 'hug' } },
         gap: 'controls-gap',

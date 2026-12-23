@@ -208,7 +208,8 @@ review. `background` is the canvas; `foreground` is what sits on it:
 
 Elevation is **not** a color group: a component composes a `foreground` tier + a
 `shadow` step. In high contrast the neutral surface ladders flatten to the base —
-HC carries elevation by **border** (escalated to ≥4.5:1), not by faint tints.
+HC carries elevation by **border** (escalated to ≥4.5:1), not by faint tints. One surface
+steps: in high contrast dark the raised panel is `neutral.850`, off a pure black page and card.
 
 **Harshness — no pure extremes in standard modes.** Pure black reads muddy and
 pure white halates on a dark ground (KB 31 §halation/§tint-not-black), so the
@@ -239,8 +240,8 @@ disabled state) covering the disabled case for any intent. Role keys nest
 **Contrast is measured against the floor surface, not the pure extreme.** The
 saturated, contract-bearing foregrounds (action + states, vivid semantic text,
 secondary/tertiary text) clear their ratio against the most-tinted supported
-surface — `neutral.50` in light/hc-light (a step off white), `neutral.950` in
-dark/hc-dark (a step off black) — because pure white is the *most forgiving*
+surface — `neutral.50` in light/hc-light (a step off white), `neutral.850` in
+dark/hc-dark (a step off dark's `neutral.900` page, and hc-dark's raised panel) — because pure white is the *most forgiving*
 light background and a color that only passes there fails on a `neutral.50`
 card. Passing the floor implies passing the base surface, so colors hold across
 the elevation range.
@@ -251,7 +252,7 @@ tinted base floors one step further toward mid, and the engine flags the choice
 in notes for confirmation. Aurora exercises this: its light page is `neutral.50`,
 so the floor is `neutral.100` and `interactive.primary.fill.rest` resolves to
 `accent.500` (3.76:1 on that page) — a step off the naive white-only pick. Ref Legacy sets no
-surface override, so it keeps the white/`neutral.950` defaults unchanged.
+surface override, so it keeps the white/`neutral.900` defaults unchanged.
 
 ## DTCG output (`out/*.tokens.json`)
 
@@ -382,9 +383,9 @@ Grounded in KB `23-typography-tokenization` + a Carbon/Utopia/Material survey.
 A six-step `shadow` ladder (`xs…2xl`) plus an `inset`, each a **two-layer**
 DTCG `shadow` composite (a tight **key** + a soft **ambient**), color a **tinted
 near-black** (not pure black — pure black reads gray and muddy). One `softness`
-lever scales blur/spread. Dark mode is **mode-aware**: the shadow is *reduced*
-(carried under `$extensions.prism3.modes.dark`) because **surface lift** does the
-dark-mode elevation work — neither Ref Legacy's heavier-dark shadow nor a null. Emits as a
+lever scales blur/spread. Dark mode is **mode-aware**: the shadow is **black
+at 2.5 times light's strength** (carried under `$extensions.prism3.modes.dark`), unless
+a dark mode sets its own `tint` (#5792). High contrast dark takes the same. Emits as a
 Figma **Effect Style** (color + numerics bindable per layer).
 
 **Elevation is not a color group.** A component composes a `foreground` surface
@@ -452,7 +453,7 @@ density-driven component sizes, 23/23 exact vs Prism2 space + Ref Legacy radius)
 motion axis** (tempo-generated durations + easings, springs and presets +
 derived reduced motion); **the typography axis** (curated rem ladder + weight-role
 tier + role composites + size-dependent fluid); **shadow & two-axis elevation**
-(key+ambient, tinted, mode-aware reduced-dark); **the layout axis** (t-shirt
+(key+ambient, tinted, mode-aware, stronger in dark); **the layout axis** (t-shirt
 breakpoints + grid-as-artifact + spacing-aliased gutter/margin + fluid containers);
 **opt-in OKLCH gradients** (DTCG composite + ramp-aliased stops + sRGB pre-sample
 for Figma + worst-case-stop contrast); border-width, focus, opacity/alpha + scrim

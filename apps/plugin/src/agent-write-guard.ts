@@ -12,7 +12,8 @@
  *     (`parseCommand` refuses any other key).
  *   · A VERSION FIRST (Q3147.12 A). `version` is required (`parseCommand` refuses a command without one, before
  *     anything runs). The named version is saved before the FIRST write, through `version-title.ts`, the plugin's one
- *     caller of the host's save. A run that refuses every edit writes nothing, so it saves no version either.
+ *     caller of the host's save. A run that refuses every edit writes nothing, so it saves no version either, unless the
+ *     refusals come after the save: a layer write's (#5317) second reading, and what the host itself refuses.
  *     An import by key brings a library component or style into the file, so it goes through `importing`, which saves
  *     the same version first (#5333). The save is one promise, so writes that overlap still save once (#5332).
  *   · ONLY WHAT IS LISTED. `write` takes only a target this guard handed out, so a command can write only the ids its
@@ -26,7 +27,8 @@
  *     route the host has to a spec field (`setBoundVariable('paddingLeft', …)`, `setFillStyleIdAsync`, `setRangeFills`,
  *     and whatever the host adds next), and the one it missed would pass. The allowlist misses nothing by construction:
  *     a command that needs a new call on an instance adds it here, in a diff a reviewer reads. `SPEC_FIELDS` and
- *     `SPEC_METHODS` only choose the message a breach carries.
+ *     `SPEC_METHODS` only choose the message a breach carries. A field assigned on an instance is allowed the same way, by
+ *     name in `INSTANCE_SETS_BY_CMD` (#5317): `rename-layers` its `name`, `annotate` its `annotations`.
  *
  * A breach of the last two is a defect in a command, not the agent's mistake: `write` throws `GuardBreach`, which the
  * dispatcher answers as `handler-threw`, and nothing more is written. The rest are the agent's to read: each refused
@@ -52,7 +54,11 @@ export type WriteHost = {
   getLocalTextStylesAsync?(): Promise<TextStyleLike[]>;
   getStyleByIdAsync?(id: string): Promise<TextStyleLike | { id: string; name: string } | null>;
   loadFontAsync?(font: { family: string; style: string }): Promise<void>;
+  /** #5317: the file's own number variables, which `set-layout` binds by name. */
+  variables?: { getLocalVariablesAsync?(type: 'FLOAT'): Promise<VariableLike[]>; getVariableByIdAsync?(id: string): Promise<{ name: string } | null> };
 };
+/** The slice of a variable `set-layout` reads. */
+export type VariableLike = { id: string; name: string };
 /** The slice of a text style `restyle-text` reads. */
 export type TextStyleLike = { id: string; name: string; type?: string; fontName?: { family: string; style: string } | symbol; fontSize?: number | symbol };
 
@@ -61,7 +67,9 @@ export type ProtectRule = 'final' | 'locked' | 'original' | 'protect';
 // Owner-approved wording (#5316, 2026-12-13): the reason and rule words below are agent-facing (each command's `refused` list).
 export type Refused = {
   id: string;
-  reason: 'not-found' | 'unreadable' | 'protected' | 'not-instance' | 'unknown-property' | 'bad-value';
+  reason: 'not-found' | 'unreadable' | 'protected' | 'not-instance' | 'unknown-property' | 'bad-value'
+    // DRAFT (#5317): the layer writes' own reasons.
+    | 'in-instance' | 'not-a-layer' | 'not-text' | 'mixed' | 'font-unavailable' | 'changed';
   rule?: ProtectRule; at?: string; prop?: string; detail?: string;
 };
 
@@ -86,6 +94,11 @@ export const INSTANCE_CALLS_BY_CMD: Readonly<Record<string, ReadonlySet<string>>
   'swap-instances': new Set(['swapComponent']),
   'restyle-text': new Set(['setTextStyleIdAsync']),
 };
+/** #5317: the fields a command may assign on an instance or a layer inside one. None is a spec field. */
+export const INSTANCE_SETS_BY_CMD: Readonly<Record<string, ReadonlySet<string>>> = {
+  'rename-layers': new Set(['name']),
+  annotate: new Set(['annotations']),
+};
 /** Every command's instance calls together. */
 export const INSTANCE_CALLS: ReadonlySet<string> = new Set(Object.values(INSTANCE_CALLS_BY_CMD).flatMap((c) => [...c]));
 /** The spec field `op` writes, if it writes one: a field, a sizing method, a style or range-paint method, or a bound variable. */
@@ -102,6 +115,8 @@ export const NEVER_CALLED: ReadonlySet<string> = new Set(['remove', 'resetOverri
 export class GuardBreach extends KnownThrow {}
 /** The host refused the write itself (a value it does not take). The guard passed it; nothing of it landed. */
 export class HostRefused extends Error {}
+/** The named version could not be saved. It ends the run, where a layer that can't be read ends only its own edit (#5920). */
+export class VersionUnsaved extends Error {}
 
 /** One write: a field assigned, or a method called with its arguments. */
 export type WriteOp = { set: string; value: unknown } | { call: string; args: unknown[] };
@@ -154,7 +169,7 @@ export const openWriteGuard = (host: WriteHost, run: { cmd: string; version: str
   /** The named version, saved once: every caller awaits the one save (#5332), so a refused save refuses them all. */
   const saveOnce = (): Promise<void> => saving ??= (async () => {
     // Owner-approved wording (#5316, 2026-12-13).
-    try { const v = await saveVersion(host, { run: 'agent-write', title: run.version, cmd: run.cmd, layers: listed.size }); saved = { title: v.title, id: v.id }; } catch (e) { throw new Error(`${run.cmd}: the named version could not be saved, so nothing was written (${errText(e)})`); }
+    try { const v = await saveVersion(host, { run: 'agent-write', title: run.version, cmd: run.cmd, layers: listed.size }); saved = { title: v.title, id: v.id }; } catch (e) { throw new VersionUnsaved(`${run.cmd}: the named version could not be saved, so nothing was written (${errText(e)})`); }
   })();
   return {
     /** A listed layer, cleared for writing, or why it is refused. Reads only. */
@@ -179,7 +194,7 @@ export const openWriteGuard = (host: WriteHost, run: { cmd: string; version: str
         const spec = specFieldOf(op);
         if (spec) throw new GuardBreach(`${run.cmd}: ${spec} on ${t.id} would be a spec override on an instance`);
         // Owner-approved wording (#5316, 2026-12-13).
-        if (!('call' in op) || !INSTANCE_CALLS_BY_CMD[run.cmd]?.has(op.call)) throw new GuardBreach(`${run.cmd}: ${name} on ${t.id} is not a write an agent command makes on an instance`);
+        if (!('call' in op ? INSTANCE_CALLS_BY_CMD : INSTANCE_SETS_BY_CMD)[run.cmd]?.has(name)) throw new GuardBreach(`${run.cmd}: ${name} on ${t.id} is not a write an agent command makes on an instance`);
       }
       await saveOnce();
       wrote++;

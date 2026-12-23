@@ -244,11 +244,10 @@ const updatesShut = async (page) => { if (await page.locator('[data-p3="update-d
 
 /** Update file's labels (#2909 IA v2 phase 1, owner decisions Q668 A and Q2909.5 A; DRAFT words, Q2909.10 A). Typed here,
  *  never read from the source: they are the words a designer reads. Since #2909 the plugin's one write is Update file,
- *  the top bar's filled button, whose checklist lists the sets the file lacks (unticked) and builds the ticked ones; it
- *  is busy, not disabled, while a run is out (#1956 decision 4), and its label reads "Updating" (#2908 Q2908.1 A: the spinner is the one busy signal, so the label carries no "…") in the same cell. */
-// #4992 S1: the top bar's button reads "Updates"; its count, " · N", is read apart from the label.
+ *  the top bar's filled button, whose checklist lists the sets the file lacks (unticked) and builds the ticked ones. A
+ *  run changes nothing the button draws (#5866): it is never disabled, and its name alone says the run ("Updates,
+ *  updating, 1 of 3 done"). Its count, and a result not seen yet, are read apart from the label. */
 const BUILD_LABEL = 'Updates';
-const BUSY_LABEL = 'Updating';
 
 /** Everything a designer can read about a build, from the rendered DOM only.
  *
@@ -267,9 +266,9 @@ const STEP = (headline) => { const w = WORDS(headline); return w ? w[0].toUpperC
 
 const readSurfaces = (page) => page.evaluate(() => {
   const btn = document.querySelector('[data-p3="update-file"]');
-  const busy = btn ? btn.getAttribute('aria-busy') === 'true' : null;
-  // #4992 S4: the idle label's " · Done" / " · Failed" (a result not seen yet) is stripped as the count is.
-  const label = btn ? (busy ? btn.querySelector('[data-p3="label-busy"]') : btn.querySelector('[data-p3="label-idle"]'))?.textContent.replace(/^…\s*/, '').replace(/ · (\d+|Done|Failed)$/, '').replace(/\s*· \d+ of \d+$/, '').trim() ?? null : null;
+  // #5866: the button's name says a run is out; it draws none.
+  const busy = btn ? /, updating, |the agent is running/.test(btn.getAttribute('aria-label') ?? '') : null;
+  const label = btn?.querySelector('[data-p3="update-label"]')?.textContent ?? null;
   // #3326 PR 2 (Q3326.4 A): a build Update file runs is its To add step, inside the run's one row ("Update file"); the
   // run's row is read when there is one, else the Build set row. The run's verdict is the strip's; the build's own words
   // are its step's, and its lines sit in that step behind the step's own disclosure (Q3326.6 A).
@@ -356,7 +355,7 @@ const gotoTheme = async (page, tab) => {
   if (tab) await hooks.click(page.locator(tab));
 };
 const builds = (page) => page.evaluate(() => window.__builds);
-const idleAgain = (page) => page.waitForFunction(() => document.querySelector('[data-p3="update-file"]')?.getAttribute('aria-busy') !== 'true', null, { timeout: 5000 }).catch(() => {});
+const idleAgain = (page) => page.waitForFunction(() => !/, updating, |the agent is running/.test(document.querySelector('[data-p3="update-file"]')?.getAttribute('aria-label') ?? ''), null, { timeout: 5000 }).catch(() => {});
 
 /** Open Update file and answer its read the way the main thread does (`file-sets`): the sets the file holds, and
  *  whether it is set up. Waits on the checklist itself, not on time. */
@@ -374,8 +373,8 @@ const openUpdate = async (page, answer = { present: [], setUp: true }) => {
   await post(page, { type: 'file-sets', ...answer });
   await hooks.need(page, '[data-p3="update-go"]');
 };
-/** Reopen Update file while its run is out, to read the step or Stop it. The busy control is `aria-busy` and, unlike
- *  #1956's other busy controls, not `aria-disabled`, since its click opens the overlay (`shell/update-file.ts`). The
+/** Reopen Update file while its run is out, to read the step or Stop it. The button is not busy or
+ *  disabled (#5866), since its click opens the overlay (`shell/update-file.ts`). The
  *  click stays forced so this arm reads the overlay, not Playwright's actionability rules. */
 const reopen = async (page) => {
   // #4992 S2: the drawer stays open through a run, so it is pressed only while closed (a press would close it).
@@ -439,7 +438,7 @@ const runSets = async (page, ids, label = 'build') => {
  */
 const startBuild = async (page, def, label = 'build') => {
   if (!(await runSets(page, [def ?? 'button'], label))) return false;
-  await page.waitForFunction(() => document.querySelector('[data-p3="update-file"]')?.getAttribute('aria-busy') === 'true', null, { timeout: 4000 }).catch(() => {});
+  await page.waitForFunction(() => /, updating, |the agent is running/.test(document.querySelector('[data-p3="update-file"]')?.getAttribute('aria-label') ?? ''), null, { timeout: 4000 }).catch(() => {});
   await post(page, { type: 'component-progress', phase: 'build', done: 24, total: 648, chunkMs: 40 });
   await page.waitForFunction(() => /24 of 648/.test(document.body.textContent ?? ''), null, { timeout: 4000 }).catch(() => {});
   return true;
@@ -573,8 +572,8 @@ console.log(`\nComponent-build verdict suite (#870) — ${CONDITIONS.length} ter
   const closing = (await page.evaluate(() => window.__queues)).slice(queuesBefore);
   ok(JSON.stringify(closing) === JSON.stringify([{ type: 'add-queue', ids: [], on: false }]),
     `#3129 Q3129.2 A: a finished Update file run posts one queue write of no ids — posted ${JSON.stringify(closing)}`);
-  ok(during.button === BUSY_LABEL && during.busy && after.barVerdict.some((t) => (t ?? '').includes(STEP('built 648'))),
-    `the proving build: the probe sees the busy label, then the result — read "${during.button}" (busy ${during.busy}), then ${JSON.stringify(after.barVerdict)}`);
+  ok(during.button === BUILD_LABEL && during.busy && after.barVerdict.some((t) => (t ?? '').includes(STEP('built 648'))),
+    `the proving build: the probe sees the run in the button's name, then the result — read "${during.button}" (busy ${during.busy}), then ${JSON.stringify(after.barVerdict)}`);
   ok(JSON.stringify(await builds(page)) === '["button"]', `the build posts the set ticked — posted ${JSON.stringify(await builds(page))}`);
   await page.close();
 }
@@ -584,8 +583,8 @@ for (const c of CONDITIONS) {
   await startBuild(page, undefined, c.name);
 
   const during = await readSurfaces(page);
-  ok(during.button === BUSY_LABEL, `${c.name}: Update file reads "${BUSY_LABEL}" while in flight — read "${during.button}"`);
-  ok(during.busy === true, `${c.name}: Update file is busy while in flight (aria-busy), so no second run starts under it`);
+  ok(during.button === BUILD_LABEL, `${c.name}: Update file still reads "${BUILD_LABEL}" while in flight (#5866) — read "${during.button}"`);
+  ok(during.busy === true, `${c.name}: Update file's name says the run is out while in flight`);
   ok(during.barPending.some((t) => /24 of 648/.test(t ?? '')), `${c.name}: the Activity row shows the live fraction (was frozen at the placeholder)`);
   // RETIRED, HELD (S8.2): the page's own pending pill, the second surface #870's second defect froze, went with the
   // legacy row. The drawer row above is the one live fraction; the Components page shows none, rather than a stale one.
@@ -736,7 +735,7 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
   const first = await readSurfaces(page);
   await startBuild(page, undefined, 'the second of two builds');
   const second = await readSurfaces(page);
-  ok(second.button === BUSY_LABEL && second.busy, 'a second build can be started from the resolved state');
+  ok(second.button === BUILD_LABEL && second.busy, 'a second build can be started from the resolved state');
   ok(second.barPending.some((t) => /24 of 648/.test(t ?? '')), "the second build's progress reports too, rather than the first verdict staying put");
   await post(page, { type: 'component-result', ok: true, completed: true, headline: '✓ 0 new, 648 present', summary: 'second run — idempotent' });
   await idleAgain(page);
@@ -873,7 +872,7 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
     const btn = document.querySelector('[data-p3="update-file"]');
     const step = row ? [...row.querySelectorAll('[data-p3="op-step"]')].find((n) => n.querySelector('[data-p3="op-step-name"]')?.textContent === 'Set up file') : null;
     return {
-      busy: btn ? btn.getAttribute('aria-busy') === 'true' : null,
+      busy: btn ? /, updating, /.test(btn.getAttribute('aria-label') ?? '') : null,
       state: row?.dataset.state ?? null,
       verdict: step ? [...step.querySelectorAll('[data-p3="op-step-words"]')].map((n) => n.textContent) : [],
       pending: row ? [...row.querySelectorAll('[data-p3="op-progress"]')].map((n) => n.textContent) : [],
@@ -1010,14 +1009,14 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
       state: row?.dataset.state ?? null,
       verdict: row?.querySelector('[data-p3="op-verdict"]')?.textContent ?? null,
       // #5198 slice 5: the row's verdict word, at its end; `op-verdict` is its second line, what the run did.
-      word: row?.querySelector('[data-p3="history-run-word"]')?.textContent ?? null,
+      runWord: row?.querySelector('[data-p3="history-run-word"]')?.textContent ?? null,
       agent: !!agent && !agent.hidden,
       phase: [...(row?.querySelectorAll('[data-p3="op-progress"]') ?? [])].map((n) => n.textContent),
       expanded: row?.querySelector('[data-p3="op-head"]')?.getAttribute('aria-expanded') ?? null,
       // #5198 slice 5: every run of the operation, newest first, by its second line (in place of Earlier results).
       runs: [...document.querySelectorAll(`[data-p3="activity-op"][data-op="${key}"]`)].map((n) => n.querySelector('[data-p3="op-verdict"]')?.textContent ?? null),
       drawerOpen: drawer?.dataset.open === 'true',
-      dot: document.querySelector('[data-p3="update-history-dot"]')?.dataset.state ?? null,
+      word: document.querySelector('[data-p3="update-unseen"]')?.dataset.kind ?? null, going: /\b1 running|the agent is running/.test(document.querySelector('[data-p3="update-file"]')?.getAttribute('aria-label') ?? ''),
       status: document.querySelector('[data-p3="activity-status"]')?.textContent ?? null,
       statusRole: document.querySelector('[data-p3="activity-status"]')?.getAttribute('role') ?? null,
     };
@@ -1027,11 +1026,11 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
   await post(page, { type: 'agent-started', id: 'a1', cmd: 'apply-theme' });
   await settle('apply', 'running');
   const running = await readOp('apply');
-  // #4992 S4 (B8): an agent's run opens nothing by itself; History holds its row and the Updates button's dot says it runs.
-  ok(running.state === 'running' && !running.drawerOpen && running.dot === 'run',
-    `S11 an agent's Apply Theme run shows on the Apply Theme row in History, opening nothing, the Updates button's dot running — state ${running.state}, History shown ${running.drawerOpen}, dot ${running.dot}`);
-  ok(running.agent && running.word === 'Running' && running.phase.some((t) => (t ?? '').includes('Writing to Figma…')),
-    `S11 the running row is tagged Agent, reads "Running", phase "Writing to Figma…" — agent ${running.agent}, word ${JSON.stringify(running.word)}, phase ${JSON.stringify(running.phase)}`);
+  // #4992 S4 (B8): an agent's run opens nothing by itself; History holds its row and the Updates button's name says it runs.
+  ok(running.state === 'running' && !running.drawerOpen && running.going,
+    `S11 an agent's Apply Theme run shows on the Apply Theme row in History, opening nothing, the Updates button's name saying it runs — state ${running.state}, History shown ${running.drawerOpen}, named ${running.going}`);
+  ok(running.agent && running.runWord === 'Running' && running.phase.some((t) => (t ?? '').includes('Writing to Figma…')),
+    `S11 the running row is tagged Agent, reads "Running", phase "Writing to Figma…" — agent ${running.agent}, word ${JSON.stringify(running.runWord)}, phase ${JSON.stringify(running.phase)}`);
   ok(running.statusRole === 'status' && running.status === 'Apply theme, Writing to Figma…',
     `S11 the start is announced once through the drawer's polite status line — role ${running.statusRole}, read ${JSON.stringify(running.status)}`);
   // #2909: the panel's theme write is Update file's Theme step. Started while the agent's Apply runs, it posts nothing,
@@ -1278,8 +1277,8 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
   const hist2 = await history();
   await result(ORDER[2]);
   await idleAgain(page);
-  ok(first === JSON.stringify(ORDER.slice(0, 1)) && busy1.busy === true && busy1.button === BUSY_LABEL,
-    `#2700 a run of three posts its first set alone, and Update file reads "${BUSY_LABEL}" — posted ${first}, read "${busy1.button}" (busy ${busy1.busy})`);
+  ok(first === JSON.stringify(ORDER.slice(0, 1)) && busy1.busy === true && busy1.button === BUILD_LABEL,
+    `#2700 a run of three posts its first set alone, and Update file's name says it runs — posted ${first}, read "${busy1.button}" (busy ${busy1.busy})`);
   ok(third === JSON.stringify(ORDER) && running2 === 'running',
     `#2700 a run of three posts each set after the last one's result, in the checklist's order, and Activity reads it as one running build between them — posted ${third}, Activity ${running2}`);
   const v = await verdict();
@@ -1355,7 +1354,7 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
   const read = await page.evaluate(() => {
     const drawer = document.querySelector('[data-p3="activity-drawer"]');
     return {
-      dot: document.querySelector('[data-p3="update-history-dot"]')?.dataset.state ?? null,
+      word: document.querySelector('[data-p3="update-unseen"]')?.dataset.kind ?? null, going: /\b1 running|the agent is running/.test(document.querySelector('[data-p3="update-file"]')?.getAttribute('aria-label') ?? ''),
       open: drawer?.dataset.open ?? null,
       status: document.querySelector('[data-p3="activity-status"]')?.textContent ?? null,
     };
@@ -1365,7 +1364,7 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
     `#1957 a declined second Apply leaves the running write on its own row, running — rows ${JSON.stringify(rows0)}`);
   ok(rows0.length === 2 && rows0.some(([, w, line]) => w === 'Refused' && line === BUSY),
     `#1957 a declined second Apply is a row of its own reading "Refused", its line the busy message — rows ${JSON.stringify(rows0)}`);
-  ok(read.dot === 'run', `#1957 a declined request is not counted as needing attention: the Updates button's dot says only that a write runs (#4992 S4) — dot ${JSON.stringify(read.dot)}`);
+  ok(read.going && read.word !== 'bad', `#1957 a declined request is not counted as needing attention: the Updates button says only that a write runs, in its name (#4992 S4) — ${JSON.stringify([read.going, read.word])}`);
   ok(read.open === 'false', `#1957 a declined request does not open the drawer — open ${read.open}`);
   ok(read.status === 'Apply theme already running; the second request was declined.',
     `#1957 the live line says the second request was declined — read ${JSON.stringify(read.status)}`);
@@ -1511,7 +1510,7 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
     return {
       state: row?.dataset.state ?? null,
       verdict: row?.querySelector('[data-p3="op-verdict"]')?.textContent ?? null,
-      dot: document.querySelector('[data-p3="update-history-dot"]')?.dataset.state ?? null,
+      word: document.querySelector('[data-p3="update-unseen"]')?.dataset.kind ?? null, going: /\b1 running|the agent is running/.test(document.querySelector('[data-p3="update-file"]')?.getAttribute('aria-label') ?? ''),
       open: document.querySelector('[data-p3="activity-drawer"]')?.dataset.open ?? null,
     };
   });
@@ -1522,7 +1521,7 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
     const check = (r, how) => {
       ok(r.verdict === want && r.state === 'ok',
         `#2008 a "${want}" read-back after a failed restore is a normal row (${how}) — verdict ${JSON.stringify(r.verdict)}, state ${r.state}`);
-      ok(r.dot !== 'bad', `#2008 a "${want}" read-back after a failed restore is not counted as needing attention: the Updates button's dot is not the failure's (${how}) — dot ${JSON.stringify(r.dot)}`);
+      ok(r.word !== 'bad', `#2008 a "${want}" read-back after a failed restore is not counted as needing attention: the Updates button does not say "Failed" (${how}) — ${JSON.stringify(r.word)}`);
       ok(r.open === 'false', `#2008 a "${want}" read-back after a failed restore does not open History (${how}) — open ${r.open}`);
     };
     // The refusal first, then the read-back. The refusal alone is "Not restored", a bad row, and opens the drawer.
@@ -1563,8 +1562,8 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
     await until(page, want);
     await page.waitForTimeout(200);
     const r = await read(page);
-    ok(r.verdict === want && r.state === 'bad' && r.dot === 'bad',
-      `#2008 control: ${what} after a failed restore is still a bad row, and the Updates button's dot says a failure (#4992 S4: History opens nothing by itself) — verdict ${JSON.stringify(r.verdict)}, state ${r.state}, dot ${JSON.stringify(r.dot)}`);
+    ok(r.verdict === want && r.state === 'bad' && r.word === 'bad',
+      `#2008 control: ${what} after a failed restore is still a bad row, and the Updates button says "Failed" (#4992 S4: History opens nothing by itself) — verdict ${JSON.stringify(r.verdict)}, state ${r.state}, button ${JSON.stringify(r.word)}`);
     ok(errors.length === 0, `#2008 control, ${what}: no console errors (${errors.slice(0, 2).join(' · ')})`);
     await page.close();
   }
@@ -1577,8 +1576,8 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
     await until(page, 'Not restored');
     await page.waitForTimeout(200);
     const r = await read(page);
-    ok(r.verdict === 'Not restored' && r.state === 'bad' && r.dot === 'bad',
-      `#2008 control: a failed restore on its own is "Not restored", a bad row, and the Updates button's dot says a failure (#4992 S4) — verdict ${JSON.stringify(r.verdict)}, state ${r.state}, dot ${JSON.stringify(r.dot)}`);
+    ok(r.verdict === 'Not restored' && r.state === 'bad' && r.word === 'bad',
+      `#2008 control: a failed restore on its own is "Not restored", a bad row, and the Updates button says "Failed" (#4992 S4) — verdict ${JSON.stringify(r.verdict)}, state ${r.state}, button ${JSON.stringify(r.word)}`);
     ok(errors.length === 0, `#2008 control, a failed restore on its own: no console errors (${errors.slice(0, 2).join(' · ')})`);
     await page.close();
   }
@@ -1589,8 +1588,8 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
 // The spinner is CSS only (`chrome.css` `.p3-spin`): the "…" holds for three of the fast duration, then the
 // arc fades in, so a quick write never flashes a spinner. Both halves are pinned: the computed delay (and
 // that it sits inside the engine spinner's 200 to 500 ms anti-flash wait), and what is drawn before and
-// after it, read off Update file while its run is out (since #2909 the plugin's one write; no host message arrives in
-// between, and `setBusy` toggles the control's state in place rather than re-minting it).
+// after it, read off Docs' Draw specs while its run is out (#5866: Update file draws no spinner of its own; no host message
+// arrives in between, and `setBusy` toggles the control's state in place rather than re-minting it).
 //
 // MUTATIONS: the delay removed from `.p3-spin::before` → `#1990 the spinner's arc waits …`; the arc drawn
 // before its fade (base `opacity: 1`) → `#1990 the arc is not drawn at once …`; the arc never shown →
@@ -1607,7 +1606,11 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
 // → `#1990 the arc is not drawn at once — opacity at start 1`.
 {
   const { page, errors } = await openPanel();
-  const ctl = '[data-p3="update-file"]';
+  const ctl = '[data-p3="docs-specs-draw"]';
+  await post(page, { type: 'spec-page', defs: ['button'] });
+  await hooks.click(page.locator('[data-p3="rail-documentation"]'));
+  await hooks.click(page.locator('[data-p3="docs-tab-specs"]'));
+  await hooks.need(page, ctl);
   const sel = `${ctl} .p3-spin`;
   await page.waitForFunction((q) => {
     const n = document.querySelector(q);
@@ -1622,9 +1625,7 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
     });
     mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-busy'] });
   }, [ctl, sel]);
-  await openUpdate(page);
-  await tickTheme(page);
-  await hooks.click(page.locator('[data-p3="update-go"]'), { timeout: 4000 });
+  await hooks.click(page.locator(ctl), { timeout: 4000 });
   await page.waitForFunction(() => !!window.__p3SpinAtStart, null, { timeout: 5000 }).catch(() => {});
   const early = await page.evaluate(() => window.__p3SpinAtStart ?? null);
   const drawn = (q) => { const n = document.querySelector(q); return !!n && Number(getComputedStyle(n, '::before').opacity) === 1; };

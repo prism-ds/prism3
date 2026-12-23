@@ -197,6 +197,14 @@ const OPTION_VALUES: { readonly [K in keyof PageOptions]: readonly PageOptions[K
   paragraphSpacing: [true, false], textDecoration: [true, false], tokenNames: ['full', 'short'],
 };
 
+/** #5817: what a save sends: the fields of `next` that differ from the record as this panel last knew it, and of the options only
+ *  the ones that do. The file keeps its own for the rest, which this panel may hold old. All of `next` with no record yet. */
+export const changedOf = (was: SavedStyleGuide | null, next: SavedStyleGuide): Record<string, unknown> => {
+  if (!was) return { ...next };
+  const diff = (a: object, b: object): Record<string, unknown> => Object.fromEntries(Object.entries(b).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify((a as Record<string, unknown>)[k])));
+  const out = diff(was, next);
+  return out.opt ? { ...out, opt: diff(was.opt, next.opt) } : out;
+};
 const keysOf = (v: unknown): string[] => (Array.isArray(v) ? [...new Set(v.filter((t): t is string => typeof t === 'string'))] : []);
 /** A stored record read back: each field that holds an allowed value, the default for every other. Never throws: the
  *  record is file data any plugin can write. `null` for no record (nothing saved yet). */

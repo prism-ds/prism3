@@ -13,7 +13,7 @@
  *
  * WHICH RUNS. A command that writes the file: every command the run guard holds the file for (`guardFor`), less the
  * previews that write nothing (a prune or a usage-panel clean without `confirm`, a `set-override` preview, an
- * `update-components` dry run). The agent's node writes are announced as one operation, Layer edits (#5329, Q5316.1 A). The read commands, and `status` (which an agent may poll every few seconds), show
+ * `update-components` dry run, a #5317 layer write without `confirm`). The agent's node writes are announced as one operation, Layer edits (#5329, Q5316.1 A). The read commands, and `status` (which an agent may poll every few seconds), show
  * nothing: closing the plugin during a read loses nothing.
  *
  * "DONE" IS THE RESULT WRITTEN. The run's end is when the agent link publishes the command as its `lastCommand`, which
@@ -41,7 +41,9 @@ export const AGENT_RUN_WORDS: Readonly<Record<string, string>> = {
 };
 
 /** The commands whose call writes only with `confirm: true`; without it each is a preview. */
-const PREVIEWS: ReadonlySet<string> = new Set(['prune', 'panels-clean', 'set-override', 'update-components', 'update-file']);
+const PREVIEWS: ReadonlySet<string> = new Set(['prune', 'panels-clean', 'set-override', 'update-components', 'update-file',
+  // #5317: the layer writes that preview first.
+  'rename-layers', 'set-layout', 'annotate', 'set-text']);
 
 /** Whether a call of `cmd` is announced: it writes the file. */
 export const announces = (cmd: string, confirm: boolean): boolean =>

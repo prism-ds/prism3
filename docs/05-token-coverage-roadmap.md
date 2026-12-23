@@ -137,7 +137,7 @@
   (field-validated, 10-system survey): full shadow in light (canonical `$value`),
   **reduced** shadow in dark (`$extensions.prism3.modes.dark`, top-weighted) — the
   surface ladder carries dark elevation; rejected Ref Legacy's heavier-`inverse` as the
-  default. Materializes as a Figma **Effect Style** (colour + numerics bindable).
+  default. *(Reversed 2026-12-22, #5792: black at 2.5 times light's strength.)* Materializes as a Figma **Effect Style** (colour + numerics bindable).
   112/112 tests (incl. shadow invariants). **Phase B (semantic `elevation.*`
   colour ladder) was SHIPPED 2026-06-28 then REMOVED 2026-06-29** by the surface
   & content model rework (`06-surface-and-content-color-model.md`): a UI-designer
