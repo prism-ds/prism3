@@ -93,7 +93,8 @@
  *   3. 44px INTERACTIVE FLOOR (#1437). The control binds `size.md.min-height` = `max(size.md.height, 44)`
  *      instead of the plain `size.md.height` rung, so it meets the WCAG 2.5.5 enhanced target at every density
  *      (the rung was 36px on a compact brand). `size.md.min-height` is a NEW guaranteed emitted name →
- *      `CONTRACT_VERSION` 10.0.0 → 10.1.0 (MINOR add). See the `min-height` binding.
+ *      `CONTRACT_VERSION` 10.0.0 → 10.1.0 (MINOR add). See the `min-height` binding. Since #5976 (Q-BL3.2 A) the drawn
+ *      height follows the Button at compact too, and the 44 is a tap area in code.
  *   4. EXPOSE THE FIELD-LABEL (#1438). The nested `field-label` is now `nest-exposed`: its label text,
  *      required marker and size/emphasis/weight surface on the select (see the `label` part). A projected-
  *      surface change, no token move.
@@ -120,7 +121,7 @@
  * with it rather than overflowing it. Since #1751
  * the label and message stretch across that column and `content` grows inside the control, so the field
  * reads at 320 until a host places it. A long value does not widen it: the value WRAPS and the control grows TALLER (#1758,
- * owner decision on #1757), so the control hugs its height above a floor (44px at medium) rather than fixing it. 320
+ * owner decision on #1757), so the control hugs its height above a floor (the same-size Button's height) rather than fixing it. 320
  * is a comfortable projection default in 8px increments — the #1343 owner decision was explicit that it
  * is NOT a `field.width` semantic role — so no emitted token NAME moves and `CONTRACT_VERSION` holds; the
  * projected plan changes, which is the `ENGINE_VERSION` trigger this def already carries.
@@ -177,7 +178,7 @@ export const select: ComponentDef = {
     { name: 'id', type: 'string', required: false, description: 'Wiring + form submission; auto-generated with useId if omitted, tying the label to the control and stitching the aria-describedby chain to the message.' },
     { name: 'name', type: 'string', required: false, description: 'A real control name so the field works uncontrolled, in a native form, and with Server Actions.' },
     // #2266 — the field sizing system, shared with TextField and Textarea (lifting #1699 decision 2's deferral).
-    { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'Three tiers that scale the value type with the field (small 14px, medium 16px, large 18px, from type.body.sm, md and lg), the nested label one step below it (12 / 14 / 16), and the padding. Medium and large keep the 44px target. Small is as tall as a small Button (36px at the default density) and does not grow on touch screens, so medium is the size to use for touch. Where small is used on touch anyway, on a coarse pointer (@media (pointer: coarse)) the code sets the small control to 16px, because iOS Safari zooms the page when it focuses a control under 16px. The same prop, with the same values, as TextField and Textarea.' },
+    { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'Three tiers that scale the value type with the field (small 14px, medium 16px, large 18px, from type.body.sm, md and lg), the nested label one step below it (12 / 14 / 16), and the padding. Medium is as tall as a medium Button, and medium and large keep a 44px tap area: at compact density, where a medium one is drawn 36px, code extends it 4px above and below. Small is as tall as a small Button (36px at the default density) and does not grow on touch screens, so medium is the size to use for touch. Where small is used on touch anyway, on a coarse pointer (@media (pointer: coarse)) the code sets the small control to 16px, because iOS Safari zooms the page when it focuses a control under 16px. The same prop, with the same values, as TextField and Textarea.' },
   ],
 
   // The CLOSED control's states. `empty` is the coordinate at which the displayed text is the
@@ -204,7 +205,7 @@ export const select: ComponentDef = {
   //
   // `size` (#2266, owner decisions Q84 A and Q101 A, lifting #1699 decision 2's deferral): the field sizing
   // system text-field and textarea share. Each size scales the value type (`body.sm/md/lg`), the nested
-  // label (one step below, by `follow`) and the padding; medium and large keep the 44px floor (#4017). `medium` FIRST,
+  // label (one step below, by `follow`) and the padding; each size is the same-size Button's height (#4017, #5976). `medium` FIRST,
   // and load-bearing: the first member is Figma's default variant AND the value an in-place update (#2265)
   // gives every member of a set that gains this axis, so each select built before #2266 (the medium field)
   // keeps its key and its look. The named exception to smallest-to-largest (#2501, owner decision Q221 B);
@@ -249,13 +250,10 @@ export const select: ComponentDef = {
     'radius': 'radius.md',
     // The control's HEIGHT FLOOR (#1758): a one-line value measures exactly this, and a value that wraps
     // grows the control past it (it was a fixed height while the value was one ellipsized line).
-    // #1437 (owner, 2026-09-15): bound to `size.md.min-height` — the INTERACTIVE TARGET-SIZE FLOOR, not the
-    // plain `size.md.height` rung — so the control meets the 44px WCAG 2.5.5 enhanced target at EVERY
-    // density. `size.md.height` is 44 on a comfortable brand but 36 on a compact one (the QA symptom),
-    // which clears SC 2.5.8 (24) but not the enhanced target; `size.md.min-height` = max(md, 44) lifts the
-    // sub-44 densities and leaves a spacious 56 alone. A field control IS the tap target, so it takes the
-    // floor; small buttons, and since #4017 the small field and Select, are the knowing exceptions below it (owner). text-field binds the same floor
-    // since #1494, so the single-line fields share it. Per size since #2266: the rungs are at the end of
+    // Each size is the same-size Button's height (#4017 for small, #5976 for medium, owner decision Q-BL3.2 A). Medium was
+    // bound to `size.md.min-height`, the 44px target floor, at every density (#1437, owner, 2026-09-15), so at compact it
+    // stood 44 beside a 36px button. The drawn height follows the button now, and the 44 stays as a tap area in code
+    // (`codeOnly`). Text field binds the same rungs. Per size since #2266: the rungs are at the end of
     // this block (`size.{size}.min-height`).
     // The control's internal spacing (value ↔ chevron, and the leading glyph ↔ value) is per size since
     // #2266 (`size.{size}.gap`, 8px at every size), beside the padding it is ordered under (#325).
@@ -352,7 +350,7 @@ export const select: ComponentDef = {
     'disabled.icon.on-fill': 'color.disabled.on-fill',
     // ── THE SIZE RUNGS (#2266) — text-field's ladder key for key. Small floors at the small Button's height
     // (#4017, owner decision 2026-12-22, replacing Q6 for small only; it does not grow on touch), medium at
-    // `size.md.min-height` (= max(md, 44)), large at its own taller rung. The value type scales with the field (Q5):
+    // the medium Button's (#5976, a 44px tap area in code), large at its own taller rung. The value type scales with the field (Q5):
     // 14 / 16 / 18. The leading icon is text-field's 16 / 18 / 20 and the caret 18 / 20 / 24, larger because it is how
     // the control works and not decoration (#4017). Large's 16px side padding is text-field's too, so the value starts
     // on the same line as a field's text or leading icon at every size.
@@ -363,11 +361,11 @@ export const select: ComponentDef = {
     'size.small.pad-y': 'space.050',
     'size.small.gap': 'space.100',
     'size.small.type': 'type.body.sm.default',
-    'size.medium.min-height': 'size.md.min-height',
+    'size.medium.min-height': 'size.md.height',
     'size.medium.icon': 'icon.size.xs',
     'size.medium.chevron': 'icon.size.sm',
     'size.medium.pad-x': 'space.200',
-    'size.medium.pad-y': 'space.100',
+    'size.medium.pad-y': 'space.075',
     'size.medium.gap': 'space.100',
     'size.medium.type': 'type.body.md.default',
     'size.large.min-height': 'size.lg.height',
@@ -457,7 +455,7 @@ export const select: ComponentDef = {
         // grows). It was a FIXED height bound to the same key, which held a wrapped value inside one line's
         // box. Now `minHeight` holds the one-line height at `min-height` and a wrapped value grows past it —
         // Prism 2's input is the same (`minHeight: 44`, HUG vertically). One line measures what it did:
-        // block padding × 2 plus the body line box is below 44 in every emitted brand.
+        // block padding × 2 plus the body line box is under the floor at every density.
         layout: { direction: 'row', align: 'center', justify: 'space-between', sizing: { x: 'fill', y: 'hug' } },
         minHeight: 'size.{size}.min-height',
         // THE COMFORTABLE DEFAULT WIDTH (#1343a, #1345), a MIN-WIDTH not a fixed width. Prism 2's select
@@ -584,6 +582,12 @@ export const select: ComponentDef = {
       },
     },
     codeOnly: [
+      {
+        class: 'hit-target',
+        disposition: 'unsupported',
+        description:
+          'the MEDIUM Select\'s TAP AREA (#5976, owner decision Q-BL3.2 A, 2026-12-23) — a medium select is drawn as tall as a medium Button, so 36px at compact density, and in code its tap area is at least 44px tall at every density (`size.md.min-height`). The control that opens it, native or custom, is that tall, transparent and centered on the box, and takes no extra room (a negative block margin), so at compact it reaches 4px past the box\'s top and bottom, inside the 8px gaps to the label and the message. Where the label is hidden, keep 4px clear above the box. The box keeps its drawn height, its fill, its border and its focus ring. At comfortable and spacious density the box is already 44 or 56px and nothing extends. A small select does not extend (#4017). Figma has no tap areas, so the member shows the drawn box.',
+      },
       {
         class: 'right-to-left',
         disposition: 'unsupported',
@@ -742,6 +746,7 @@ export const select: ComponentDef = {
       'Drive validation through the status axis so the border and the nested message agree',
     ],
     implementation: [
+      'Keep a medium field\'s tap area at least 44px tall at every density (`size.md.min-height`): where the box is drawn shorter, make the control that opens it that tall, transparent and centered on the box',
       'Prefer the native control where its OS menu is acceptable — the listbox contract is correct for free',
     ],
     dont: [

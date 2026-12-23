@@ -22,7 +22,7 @@ Shown on the default member: style `standalone`, weight `emphasis`, size `medium
 1. **Container** — The link: a row that hugs its label and any icon, with no padding and no fill.
 2. **Label** — The link text, in the link color or, at the neutral tone, the text color. Standalone: plain at rest, underlined at hover, pressed and focus. Inline: underlined at every state, at either tone.
 3. **Trailing visual** (optional) — An optional icon after the label, in the link color, such as an arrow or the external icon for a link that opens a new tab. Standalone links only; an inline link carries none.
-4. **Focus ring** — The shared focus ring, around the whole link while it has keyboard focus. It follows the surface, so an inverse link keeps a ring that reads on the dark band.
+4. **Focus ring** — The shared focus ring, around the whole link while it has keyboard focus. It follows the surface, so an inverse link keeps a ring that reads on the inverse band.
 
 ## Styles
 
@@ -31,7 +31,7 @@ Shown on the default member: style `standalone`, weight `emphasis`, size `medium
 | `style` | `standalone`, `inline` | once, when authored | Standalone shows its underline at hover, pressed and focus; inline is underlined at every state, for a link in body copy. |
 | `weight` | `emphasis`, `default` | once, when authored | Emphasis is the starting value; choose Default for a lighter weight link. |
 | `size` | `medium`, `x-small`, `small`, `large` | once, when authored | The body type size: 12, 14, 16 or 18px. The box is one text line tall; the icon (16px at x-small, small and medium, 20px at large) sits inside it. |
-| `surface` | `default`, `inverse` | once, when authored | The ground the link sits on: the page, or a dark or brand-filled band, which takes the inverse link colors. |
+| `surface` | `default`, `inverse` | once, when authored | The ground the link sits on: default for the page, inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one. Not for a band filled with foreground.brand: in light and dark, the focus ring, a link and most outline or text labels can fall below 2:1 there, and a neutral label below 4.5:1. |
 | `tone` | `interactive`, `neutral` | once, when authored | Interactive takes the link color; neutral takes the text color, for a quiet link such as a footer list. A neutral inline link keeps its underline at rest. |
 
 ### States
@@ -125,7 +125,7 @@ Write to the length given; past it, the last column says what the component does
 | `weight` | enum: 'emphasis' \| 'default' | `emphasis` | no | Emphasis is the starting value; choose Default for a lighter weight link. |
 | `size` | enum: 'x-small' \| 'small' \| 'medium' \| 'large' | `medium` | no | The body type size: 12, 14, 16 or 18px. The box is one text line tall; the icon (16px at x-small, small and medium, 20px at large) sits inside it. |
 | `tone` | enum: 'interactive' \| 'neutral' | `interactive` | no | Interactive takes the link color; neutral takes the text color, for a quiet link such as a footer list. A neutral inline link keeps its underline at rest. |
-| `surface` | enum: 'default' \| 'inverse' | `default` | no | The ground the link sits on: the page, or a dark or brand-filled band, which takes the inverse link colors. |
+| `surface` | enum: 'default' \| 'inverse' | `default` | no | The ground the link sits on: default for the page, inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one. Not for a band filled with foreground.brand: in light and dark, the focus ring, a link and most outline or text labels can fall below 2:1 there, and a neutral label below 4.5:1. |
 | `isExternal` | boolean | `false` | no | Opens in a new tab: adds the trailing external icon, visually hidden "(opens in new tab)" text and rel="noopener noreferrer". Keep it for narrow cases. |
 | `asChild` | boolean | `false` | no | Merges the link's styling and accessibility onto a router's link child, so one anchor renders and the component depends on no router. |
 | `trailingIcon` | slot | — | no | An icon after the label, such as an arrow or the external icon. Not for inline links. |

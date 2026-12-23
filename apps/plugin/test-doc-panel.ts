@@ -3532,7 +3532,7 @@ section('code/… — a code span is written without its backticks and drawn in 
 {
   // A panel line with a code span, typed from Button's def: its inverse-surface Do item. (Its first Do item with code
   // spans, the `buttonIcons` line, moved to `docs.implementation` with #2778, and the panel leaves that section out.)
-  const want = 'Set surface=inverse for a button on a dark or brand-filled band, so its fill, ink, border and disabled treatment bind the inverse counterparts instead of losing contrast against the flipped ground';
+  const want = 'Set surface=inverse for a button on a band filled with inverse.background.primary, so its fill, ink, border and disabled treatment bind the inverse counterparts instead of losing contrast against the flipped ground';
   const drawButton = async (o: { codeStyle?: boolean } = {}) => {
     const p = page(`↳ code ${o.codeStyle === false ? 'none' : 'style'}`);
     const r = await drawDocPanel(host([p], o), fakeSet(p, 'button'), componentDefs.find((d) => d.id === 'button')!, { names });
@@ -3810,8 +3810,8 @@ section('specs/min height — every def that binds a minimum height shows it, la
   // specimen (`row`). `—` is a set with no size axis.
   const HEIGHTS = { small: 'size/sm/height', medium: 'size/md/height', large: 'size/lg/height' };
   const SHARED = { small: 'size/md/min-height', medium: 'size/md/min-height', large: 'size/lg/height' };
-  // #4017: a small field is the small Button's height.
-  const FIELDS = { ...SHARED, small: 'size/sm/height' };
+  // #4017, #5976: a field is the same-size Button's height.
+  const FIELDS = HEIGHTS;
   const CELL = { small: 'type/body/xs/line-box', medium: 'type/body/sm/line-box', large: 'type/body/md/line-box' };
   const marks = (part: string, by: Record<string, string>) => Object.entries(by).map(([size, v]) => `${size} mark ${part}: min height ${v}`);
   const rows = (part: string, by: Record<string, string>) => Object.entries(by).map(([size, v]) => `${size} row ${part}: min height ${v}`);

@@ -264,7 +264,7 @@ export const image: ComponentDef = {
       '1.4.11 Non-text Contrast (only where the frame edge is a meaningful boundary)',
     ],
     focus: 'None of its own. An image that is a link takes the link\'s focus.',
-    aria: 'Informative: an `<img>` whose alt describes the function, not the picture; inside a link, the alt names the destination. Never start it with "image of". Decorative: `alt=""`, which also hides the broken-image icon if it fails. On error, an informative image keeps its name on the fallback (`role="img"` with `aria-label` set to the alt); a decorative one stays hidden. Set `aria-hidden="true"` on both markers and on the loading skeleton. One image loading announces nothing; a region of many images loading carries its own status message. A chart or a diagram needs a long description beside it, not a longer alt. The alt is translatable text.',
+    aria: 'Informative: an `<img>` whose alt describes the function, not the picture; inside a link, the alt names the destination. Never start it with "image of". Decorative: `alt=""`, which also hides the broken-image icon if it fails. With no source, or on error, an informative image keeps its name on the frame (`role="img"` with `aria-label` set to the alt), so a link around it keeps its name too; a decorative one stays hidden. Set `aria-hidden="true"` on both markers and on the loading skeleton. One image loading announces nothing; a region of many images loading carries its own status message. A chart or a diagram needs a long description beside it, not a longer alt. The alt is translatable text.',
   },
 
   content: {
@@ -293,7 +293,7 @@ export const image: ComponentDef = {
       'Render an `<img>` inside a frame that sets `aspect-ratio` to the ratio and clips what overflows it, and set `object-fit` from the fit prop; pass the intrinsic width and height through when they are known',
       'Make `alt` a required string prop that may be empty; never fall back to the file name',
       'Derive the status from the source and the load and error events; it is not a prop',
-      'On error, keep an informative image\'s name with `role="img"` and `aria-label` on the fallback, and keep a decorative one hidden',
+      'With no source, or on error, keep an informative image\'s name with `role="img"` and `aria-label` on the frame, and keep a decorative one hidden',
       'Set `aria-hidden="true"` on both markers and on the loading skeleton',
       'Fade the image in over the skeleton on `motion.duration.fast`, with opacity only',
       'Leave delivery (candidate files, sizes, `<picture>`, formats) to the framework\'s image component, which Image wraps',
