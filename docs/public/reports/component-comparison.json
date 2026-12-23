@@ -1478,6 +1478,10 @@
           "name": "label"
         },
         {
+          "name": "hideLabel",
+          "default": false
+        },
+        {
           "name": "length",
           "default": 6
         },
@@ -4427,7 +4431,7 @@
         },
         {
           "name": "hideLabel",
-          "default": false
+          "default": true
         },
         {
           "name": "value"
@@ -4688,6 +4692,10 @@
       "props": [
         {
           "name": "label"
+        },
+        {
+          "name": "hideLabel",
+          "default": false
         },
         {
           "name": "value"
@@ -4956,9 +4964,9 @@
           "range"
         ],
         "header": [
+          "value",
           "both",
           "label",
-          "value",
           "none"
         ]
       },
@@ -4968,7 +4976,7 @@
         },
         {
           "name": "hideLabel",
-          "default": false
+          "default": true
         },
         {
           "name": "value"
@@ -8799,16 +8807,24 @@
     ],
     "hideLabel": [
       {
+        "id": "code-input",
+        "default": false
+      },
+      {
         "id": "counter",
         "default": true
       },
       {
         "id": "search-field",
+        "default": true
+      },
+      {
+        "id": "select",
         "default": false
       },
       {
         "id": "slider",
-        "default": false
+        "default": true
       }
     ],
     "hideTitle": [
@@ -12943,11 +12959,13 @@
       "kind": "prop default",
       "subject": "prop hideLabel",
       "components": [
+        "code-input",
         "counter",
         "search-field",
+        "select",
         "slider"
       ],
-      "detail": "hideLabel defaults differ over the same values — false in search-field, slider; true in counter"
+      "detail": "hideLabel defaults differ over the same values — false in code-input, select; true in counter, search-field, slider"
     },
     {
       "kind": "prop default",

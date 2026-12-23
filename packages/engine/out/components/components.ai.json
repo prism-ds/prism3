@@ -4457,10 +4457,10 @@
         "role": "none (native `<label>` element)",
         "wcag": [
           "1.3.1 Info and Relationships (native <label for> ties the name to the control)",
-          "3.3.2 Labels or Instructions (every field has a visible, programmatic label)",
+          "3.3.2 Labels or Instructions (every field has a programmatic label, and a field the user types into always shows it)",
           "1.4.3 Contrast (both emphasis inks, text.primary and text.secondary, are gated at 4.5:1; the disabled ink is contrast-exempt and held at 3:1)"
         ],
-        "aria": "Prefer a native <label for=id>; use aria-label / aria-labelledby only when a visible label genuinely cannot be shown (a search field with a hidden label — and it still exists in the DOM). The required marker is visual; the field carries required / aria-required, or for a slider, \"required\" in the thumb's accessible name, so the state is not marker-only."
+        "aria": "Prefer a native <label for=id>; use aria-label / aria-labelledby only when a visible label genuinely cannot be shown (a search field, counter or slider with a hidden label — and it still exists in the DOM). The required marker is visual; the field carries required / aria-required, or for a slider, \"required\" in the thumb's accessible name, so the state is not marker-only."
       },
       "content": {
         "labelPattern": "Noun or noun phrase, sentence case, concise, ≤3 words, no trailing colon. Not an instruction — that belongs in helper text."
@@ -4478,9 +4478,9 @@
         }
       },
       "docs": {
-        "usage": "Place above every field as its accessible name. Wire `htmlFor` to the field id. Set required per field (on shows the marker, off hides it), consistently across a form. Reuse the same component above every field control so the label-is-always-present contract holds family-wide. The label reads in full-strength ink by default, so it leads and the placeholder in the field reads as the quieter hint; secondary steps it back where a label should not lead. In code the marker flows inline after the name, and the name wraps at the field's width.",
+        "usage": "Place above every field as its accessible name. A field the user types a form entry into always shows it, because the placeholder is gone once they type. Search field, Counter and Slider hide it by default, and Select, Code input and Segmented control can; a hidden label stays in the DOM as the name. Wire `htmlFor` to the field id. Set required per field (on shows the marker, off hides it), consistently across a form. Reuse the same component above every field control so the label-is-always-present contract holds family-wide. The label reads in full-strength ink by default, so it leads and the placeholder in the field reads as the quieter hint; secondary steps it back where a label should not lead. In code the marker flows inline after the name, and the name wraps at the field's width.",
         "do": [
-          "Always render a label, even for search (visually-hidden, still in the DOM)",
+          "Always render a label, and always show it on a field the user types a form entry into",
           "Keep it a short noun phrase in sentence case, no trailing colon",
           "Set required consistently across a form, and back the marker with required / `aria-required`, or for a slider, \"required\" in the thumb's accessible name — never the marker alone"
         ],
@@ -7393,7 +7393,14 @@
           "name": "label",
           "type": "string | node",
           "required": true,
-          "description": "The visible, persistent label, rendered as the nested FieldLabel. Required — a select always carries a programmatic name. Never the placeholder."
+          "description": "The persistent label, rendered as the nested FieldLabel. Required, even when hidden: a select always carries a programmatic name. Never the placeholder."
+        },
+        {
+          "name": "hideLabel",
+          "type": "boolean",
+          "default": false,
+          "required": false,
+          "description": "Hides the label visually and keeps it in the accessibility tree, so the select keeps its name. For a select whose purpose is plain from where it sits, such as a sort order above a list. Never display: none."
         },
         {
           "name": "value",
@@ -7591,9 +7598,9 @@
         }
       },
       "docs": {
-        "usage": "Use to choose one value from a known, bounded set where the options are not worth showing all at once. Always render a visible label (the nested FieldLabel); show the constraint in helper text before failure; drive the nested FieldMessage's status from the validation state. The open menu is the platform's — prefer a native `<select>` where its OS menu is acceptable. The select band is 8 to about 15 familiar options: at 7 or fewer an always-visible Radio.Group reads better, and past about 15 a filtering combobox (not built yet) scans better. One value only; for several, use a Checkbox.Group. Pick the size with the form: medium is the default, large for a roomy form, small for a dense one that lines up with small Buttons. Use medium for touch: small is under the 44px target and does not grow there. On a touch screen the small control's text renders at 16px, because smaller text makes iOS zoom the page on focus.",
+        "usage": "Use to choose one value from a known, bounded set where the options are not worth showing all at once. Keep the label (the nested FieldLabel) visible in a form; hide it only where the select's purpose is plain from where it sits, such as a sort order above a list, and it still names the select. Show the constraint in helper text before failure; drive the nested FieldMessage's status from the validation state. The open menu is the platform's — prefer a native `<select>` where its OS menu is acceptable. The select band is 8 to about 15 familiar options: at 7 or fewer an always-visible Radio.Group reads better, and past about 15 a filtering combobox (not built yet) scans better. One value only; for several, use a Checkbox.Group. Pick the size with the form: medium is the default, large for a roomy form, small for a dense one that lines up with small Buttons. Use medium for touch: small is under the 44px target and does not grow there. On a touch screen the small control's text renders at 16px, because smaller text makes iOS zoom the page on focus.",
         "do": [
-          "Render a visible, associated label (FieldLabel) above the control",
+          "Keep a label on every select, visually hidden only where the context makes its purpose plain",
           "Show a muted placeholder as a prompt, never as the label or a real option",
           "Drive validation through the status axis so the border and the nested message agree"
         ],
@@ -7673,6 +7680,10 @@
         },
         {
           "class": "platform-owned",
+          "disposition": "REFUSED"
+        },
+        {
+          "class": "semantics",
           "disposition": "REFUSED"
         },
         {
@@ -13532,13 +13543,14 @@
         }
       },
       "docs": {
-        "usage": "Use for a small whole-number quantity that usually changes by one, such as the item count on a product card or in a bag. Set min and max where they apply, and say why a limit applies in the message. Use ghost where the counter stands on its own beside product text; use outline where it should read as a field. For a number the user types, such as a price or a measurement, use a number input.",
+        "usage": "Use for a small whole-number quantity that usually changes by one, such as the item count on a product card or in a bag. Set min and max where they apply, and say why a limit applies in the message. The label is hidden by default and still names the value; show it in a form, or where nothing around the counter says what it counts. Use ghost where the counter stands on its own beside product text; use outline where it should read as a field. For a number the user types, such as a price or a measurement, use a number input.",
         "do": [
           "Set max when stock or a per-order limit exists, and state the limit in the message",
           "Name the buttons for the item in a list of line items (\"Increase quantity, Trail runner\")",
           "Show a button at its limit as inactive rather than hiding it, so the row does not move"
         ],
         "dont": [
+          "Turn on the label's required marker; a counter always holds a value, so it can't be left empty",
           "Use it for a large or precise number, such as a price or a measurement; use a number input",
           "Use it for a count shown on another element, such as unread messages; use Badge",
           "Put the minus and plus buttons in the Tab order; the arrow keys already step the value",
@@ -14520,9 +14532,9 @@
         {
           "name": "hideLabel",
           "type": "boolean",
-          "default": false,
+          "default": true,
           "required": false,
-          "description": "Hides the label visually and keeps it in the accessibility tree, so the field keeps its name. For a search whose purpose is plain from where it sits, such as a site header. Never display: none."
+          "description": "Hides the label visually and keeps it in the accessibility tree, so the field keeps its name. On by default: the search glyph and the place it sits usually say what it is. Set it to false to show the label above the field. Never display: none."
         },
         {
           "name": "value",
@@ -14729,9 +14741,9 @@
         }
       },
       "docs": {
-        "usage": "Use for a query that finds or filters: a site search, a search within a section, a filter over a long list. The field nests FieldLabel above the box and FieldMessage below it; the box starts with the search glyph and ends with a clear button while it holds a value. Wrap a site or section search in a search landmark. Keep the label visible in a form; hide it only where the field's purpose is plain from where it sits, and it still names the field. In a site header, as an example and not a separate component: on a wide screen a small field sits inline in the header with its label hidden; on a narrow screen an Icon button named \"Search\" opens a search row under the header with a Cancel button, focus moves into the field, and Cancel closes the row and returns focus to the Search button.",
+        "usage": "Use for a query that finds or filters: a site search, a search within a section, a filter over a long list. The field nests FieldLabel above the box and FieldMessage below it; the box starts with the search glyph and ends with a clear button while it holds a value. Wrap a site or section search in a search landmark. The label is hidden by default and still names the field; show it where the search sits in a form, where a page has more than one search, or where nothing around it says what it searches. In a site header, as an example and not a separate component: on a wide screen a small field sits inline in the header; on a narrow screen an Icon button named \"Search\" opens a search row under the header with a Cancel button, focus moves into the field, and Cancel closes the row and returns focus to the Search button.",
         "do": [
-          "Keep a label on every search field, visually hidden where the context makes it plain"
+          "Keep a label on every search field, and show it where the context does not say what is searched"
         ],
         "dont": [
           "Use the placeholder as the label",
@@ -15668,14 +15680,14 @@
           "name": "label",
           "type": "string | node",
           "required": true,
-          "description": "Names the dimension being set, such as \"Price\" or \"Volume\". Shown above the track, and the accessible name of a single thumb."
+          "description": "Names the dimension being set, such as \"Price\" or \"Volume\". Required, even when hidden: it is the accessible name of a single thumb. Shown above the track when hideLabel is false."
         },
         {
           "name": "hideLabel",
           "type": "boolean",
-          "default": false,
+          "default": true,
           "required": false,
-          "description": "Hides the label visually and keeps it in the accessibility tree, so the slider keeps its name. For a slider whose purpose is plain from where it sits. Never display: none."
+          "description": "Hides the label visually and keeps it in the accessibility tree, so the slider keeps its name. On by default: what sits around a slider usually names it. Set it to false to show the label above the track. Never display: none."
         },
         {
           "name": "value",
@@ -15880,9 +15892,9 @@
         },
         "header": {
           "values": [
+            "value",
             "both",
             "label",
-            "value",
             "none"
           ],
           "kind": "authoring"
@@ -15899,7 +15911,7 @@
           "2.5.7 Dragging Movements (a click on the rail, the keys or the paired inputs move a thumb without dragging)",
           "2.5.8 Target Size (Minimum) (24×24 — met on each thumb through a code-side hit area)",
           "2.5.5 Target Size (Enhanced) (44×44, as intent — a 44×44px hit area on each thumb in code)",
-          "3.3.2 Labels or Instructions (a visible label names the dimension)"
+          "3.3.2 Labels or Instructions (a label names the dimension, shown where nothing around the slider does)"
         ],
         "keyboard": "Right and Up raise one step; Left and Down lower one step; Page Up and Page Down move ten steps; Home and End go to the minimum and maximum, or for a range thumb to the other thumb. Tab moves from the minimum thumb to the maximum thumb. In right-to-left text, Right lowers and Left raises.",
         "focus": "A focus ring around the focused thumb on `:focus-visible`, never around the track.",
@@ -15910,9 +15922,9 @@
         "errorPattern": "Say what is wrong and how to fix it, in the field message: \"Enter a maximum of 200 or less.\""
       },
       "docs": {
-        "usage": "Use a slider for an approximate value, or a range, where seeing the position within the bounds helps more than the exact number: a price filter, a text size, a volume. Use two thumbs for a minimum and a maximum. For an exact number the user already knows, use TextField, or turn on the paired inputs. Don't use a slider for a few named options (use SegmentedControl or Radio.Group) or for on and off (use Switch.Row).",
+        "usage": "Use a slider for an approximate value, or a range, where seeing the position within the bounds helps more than the exact number: a price filter, a text size, a volume. Use two thumbs for a minimum and a maximum. For an exact number the user already knows, use TextField, or turn on the paired inputs. The label is hidden by default and still names the slider; show it in a form, beside other sliders, or where nothing around it names the dimension. Don't use a slider for a few named options (use SegmentedControl or Radio.Group) or for on and off (use Switch.Row).",
         "do": [
-          "Name the dimension with a visible label",
+          "Give every slider a label, and show it where nothing around the slider names the dimension",
           "Format the value with its unit or currency, and use the same text for `aria-valuetext`",
           "Turn on the paired inputs when an exact value matters"
         ],
@@ -16259,7 +16271,14 @@
           "name": "label",
           "type": "string | node",
           "required": true,
-          "description": "The visible label (rendered as FieldLabel), such as \"Verification code\". Required."
+          "description": "The label (rendered as FieldLabel), such as \"Verification code\". Required, even when hidden."
+        },
+        {
+          "name": "hideLabel",
+          "type": "boolean",
+          "default": false,
+          "required": false,
+          "description": "Hides the label visually and keeps it in the accessibility tree, so the input keeps its name. For a step whose heading already says what the code is. Never display: none."
         },
         {
           "name": "length",
@@ -16448,7 +16467,7 @@
         "emptyPattern": "The helper text says how many characters and where the code was sent: \"Enter the 6-digit code sent to your phone.\""
       },
       "docs": {
-        "usage": "Use for a short, fixed-length code sent by text message, email or an authenticator app. Say in the helper text how many characters the code has and where it was sent. For a code of variable length, use TextField with `one-time-code` `autocomplete`.",
+        "usage": "Use for a short, fixed-length code sent by text message, email or an authenticator app. Say in the helper text how many characters the code has and where it was sent. Keep the label visible; hide it only where the step's heading already says what the code is, and it still names the field. For a code of variable length, use TextField with `one-time-code` `autocomplete`.",
         "do": [
           "Say which error it is: too few digits, wrong code or expired code",
           "Keep the resend link and any expiry time next to the field"
@@ -16555,6 +16574,10 @@
         },
         {
           "class": "platform-owned",
+          "disposition": "REFUSED"
+        },
+        {
+          "class": "semantics",
           "disposition": "REFUSED"
         },
         {

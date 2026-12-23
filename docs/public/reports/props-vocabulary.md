@@ -21,7 +21,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 - **loading and isPending** — loading is declared by image; isPending by button, button-destructive, button-neutral, card-number-field, code-input, icon-button, icon-button-destructive, icon-button-neutral, password-field, search-field, select, sign-in-button, switch-row, text-field, textarea
 - **disabled and isInactive** — disabled is declared by _slider-thumb, button, button-destructive, button-neutral, card-number-field, checkbox-control, checkbox-group, checkbox-row, code-input, code-input-cell, counter, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, menu-item, password-field, radio-control, radio-group, radio-row, search-field, segmented-control, segmented-control-segment, select, sign-in-button, slider, switch-control, switch-row, tab-item, tag, text-field, textarea, toggle-button, toggle-icon-button, tooltip; isInactive by button, button-destructive, button-neutral, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, pagination-item, toggle-button, toggle-icon-button
 - **icon and leadingIcon** — icon is declared by banner, field-message, flush-icon-button, flush-icon-button-destructive, flush-icon-button-neutral, icon-button, icon-button-destructive, icon-button-neutral, list-item, toggle-icon-button; leadingIcon by card-number-field, menu-item, nav-item, password-field, search-field, segmented-control-segment, select, tab-item, tag, text-field
-- **hideLabel and labeled** — hideLabel is declared by counter, search-field, slider; labeled by pagination-item
+- **hideLabel and labeled** — hideLabel is declared by code-input, counter, search-field, select, slider; labeled by pagination-item
 
 ### value sets
 
@@ -109,7 +109,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 | `headingLevel` | accordion, banner | enum: 2 \| 3 \| 4 \| 5 \| 6 | [2, 3, 4, 5, 6] in accordion, banner |
 | `height` | image, skeleton | number; string | — |
 | `helpText` | 9 components | string \| node | — |
-| `hideLabel` | counter, search-field, slider | boolean | — |
+| `hideLabel` | code-input, counter, search-field, select, slider | boolean | — |
 | `hideTitle` | dialog | boolean | — |
 | `href` | 9 components | string | — |
 | `htmlFor` | field-label | string | — |
