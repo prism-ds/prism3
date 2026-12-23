@@ -49783,7 +49783,7 @@ arm: {
     icon: { glyph: 'per-glyph' },
     button: BOTH, 'button-destructive': BOTH, 'button-neutral': BOTH, 'toggle-button': LEAD,
     'icon-button': ONE, 'icon-button-destructive': ONE, 'icon-button-neutral': ONE, 'toggle-icon-button': ONE,
-    'flush-icon-button': ONE, 'flush-icon-button-destructive': ONE, 'flush-icon-button-neutral': ONE,
+    'flush-icon-button': ONE,
     'sign-in-button': { mark: 'never' },
     'text-field': BOTH, 'password-field': LEAD, 'search-field': { leadingVisual: 'never' },
     'card-number-field': { ...LEAD, value: 'never', cardMark: 'never' },   // #5510: the digits and the tile's artwork are never turned around
@@ -50047,7 +50047,7 @@ arm: {
   // The link follows the last word of the body text, so it is on its left.
   expectTree('Banner', memberOf(rtlSet(defOf('banner')), 'tone=info', 'edge=contained'), [
     'container row MAX/MIN pad space/200|space/200',
-    '  close -> flush-icon-button-neutral',
+    '  close -> flush-icon-button',
     '  content column MIN/MAX',
     '    titleBox column MIN/MIN',
     '      title "Title"',
@@ -50132,7 +50132,7 @@ arm: {
   expectTree('Toast', memberOf(rtlSet(defOf('toast')), 'intent=success'), [
     'container row MAX/CENTER pad space/100|space/200',
     '  controls row MIN/CENTER',
-    '    close -> flush-icon-button-neutral',
+    '    close -> flush-icon-button',
     '    action -> button',
     '  content row MAX/MIN',
     '    message "Status message"',
@@ -50151,10 +50151,10 @@ arm: {
     'container column MIN/MAX',
     '  label -> field-label',
     '  control row CENTER/CENTER pad space/150|space/150',
-    '    increment -> flush-icon-button-neutral',
+    '    increment -> flush-icon-button',
     '    entry row CENTER/CENTER pad space/050|space/050',
     '      value "1"',
-    '    decrement -> flush-icon-button-neutral',
+    '    decrement -> flush-icon-button',
     '  message -> field-message',
   ]);
   expectTree('List item, numbered', memberOf(rtlSet(defOf('list-item')), 'type=ordered', 'size=medium'), [
