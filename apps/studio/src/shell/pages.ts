@@ -79,7 +79,7 @@ export const WEIGHTS_DESC = 'Weights by name and by text type, with italic and l
 export const SPACING_DESC = 'Line height and letter spacing values, and how each text type adjusts them.';
 /** The Depth & motion sections' copy (S9.2), each shared by the levers section and the preview section that pairs with
  *  it (owner decision Q23; Shadow tint pairs with the preview's Elevation). APPROVED (owner, 2026-10-04). */
-export const ELEVATION_DESC = 'How soft the shadows are. Dark modes get lighter shadows automatically.';
+export const ELEVATION_DESC = 'How soft the shadows are. Dark modes get stronger shadows automatically.';   // DRAFT (#5792): it said "lighter"
 export const MOTION_DESC = 'How fast things move, and the curve each kind of motion follows.';
 export const SHADOW_TINT_DESC = 'Shifts the shadow color off pure black, toward a hue.';
 /** #4571 (the motion editor's PR 2): the Presets section's line, shared by the levers and the preview. DRAFT. */

@@ -18,8 +18,8 @@
  * docs, and the notes for the version it runs are fixed at build time.
  *
  * THE EXECUTOR REVISION IS NOT SHOWN (Q479.5 A): it stays in each member's stamp. Item sentences are shown as the
- * release notes generate them (Q479.4 B ships A): "builds differently" names no change, and the follow-up for a
- * one-line reader summary per changed set is #2875.
+ * release notes carry them. A set whose change note wrote a reader summary (#2875, Q479.4 B; kind `set-summary`) says
+ * what changed; one with none says "builds differently".
  *
  * DRAFT wording, an owner item, apart from what the approved wireframe already shows.
  */
@@ -77,7 +77,8 @@ const sharedPrefix = (names: readonly string[]): string => {
 /**
  * WHAT CHANGED, as the About frame lists it: breaking items first, each in full; new component sets as one line
  * (building blocks, the `_` sets other components nest, are left out, as the wireframe does); every other new Figma
- * item as its sentence; new tokens as one line; fixes last, the sets that build differently as one line. Code items
+ * item as its sentence; new tokens as one line; fixes last: the reader summaries, sets that share a sentence on one line
+ * and the fewest sets first, as the release page lists them (#2875), then the sets that only build differently as one line. Code items
  * are not in the bundle. At most `ABOUT_LINES`, then a count of the rest.
  */
 export const whatChanged = (r: ReleaseEntry): string[] => {
@@ -87,13 +88,19 @@ export const whatChanged = (r: ReleaseEntry): string[] => {
   const otherNew = items.filter((i) => i.class === 'new' && i.area === 'figma' && i.kind !== 'set-added').map((i) => plain(i.text));
   const tokens = r.newTokens ?? items.filter((i) => i.class === 'new' && i.area === 'tokens').map((i) => /`([^`]+)`/.exec(i.text)?.[1] ?? '').filter(Boolean);
   const rebuilt = items.filter((i) => i.class === 'fix' && i.kind === 'set-rebuilt' && i.component).map((i) => i.component!);
-  const otherFix = items.filter((i) => i.class === 'fix' && i.kind !== 'set-rebuilt').map((i) => `Fixed: ${plain(i.text)}`);
+  const summed = new Map<string, string[]>();
+  for (const i of items) if (i.kind === 'set-summary' && i.component) {
+    const said = withoutSet(i.text, i.component);
+    summed.set(said, [...(summed.get(said) ?? []), i.component]);
+  }
+  const otherFix = items.filter((i) => i.class === 'fix' && i.kind !== 'set-rebuilt' && i.kind !== 'set-summary').map((i) => `Fixed: ${plain(i.text)}`);
   const prefix = sharedPrefix(tokens);
   const lines = [
     ...breaking,
     ...(sets.length ? [`${n(sets.length, 'new set')}: ${sets.join(', ')}.`] : []),
     ...otherNew,
     ...(tokens.length === 1 ? [`New token: ${tokens[0]}.`] : tokens.length ? [prefix ? `${tokens.length} new tokens under ${prefix}.` : `${tokens.length} new tokens.`] : []),
+    ...[...summed].sort((a, b) => a[1].length - b[1].length).map(([said, sets]) => `Fixed: ${sets.join(', ')}: ${said}`),
     ...(rebuilt.length === 1 ? [`Fixed: ${rebuilt[0]} builds differently.`] : rebuilt.length ? [`Fixed: ${rebuilt.length} sets build differently, ${rebuilt.join(', ')}.`] : []),
     ...otherFix,
   ];
