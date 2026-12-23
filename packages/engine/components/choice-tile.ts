@@ -258,13 +258,13 @@ export const choiceTile: ComponentDef = {
     },
     codeOnly: [
       { class: 'not-projected', disposition: 'refused', description: 'read-only — not projected: it paints as rest, so a member would repeat rest. In code (readOnly) the control takes aria-readonly and its change is prevented; it keeps full contrast and its place in the tab order.' },
-      { class: 'semantics', disposition: 'refused', description: 'The native input — the tile is a <label> wrapping one real <input>, type="radio" or type="checkbox" by the group\'s selectionMode. The label text names the input and the description joins it through aria-describedby. The drawn control is that input, never a second one, so nothing is announced twice.' },
+      { class: 'semantics', disposition: 'refused', description: 'The native input — the tile is a <label> wrapping one real <input>, type="radio" or type="checkbox" by the group\'s selectionMode. The input\'s aria-labelledby points at the label text alone, and its aria-describedby at the description: without the first, the whole <label> becomes the name and the description is read twice. The drawn control is that input, never a second one, so nothing is announced twice.' },
       { class: 'keyboard-and-focus', disposition: 'lowered', description: 'The ring moves to the tile — the tile draws it with :has(:focus-visible), and the input\'s own ring is off. Figma draws the nested control at rest on a focused tile for the same reason.' },
       { class: 'live-geometry', disposition: 'unsupported', description: 'Height — the control-height rung is a min-block-size, never a height: a wrapped label, 200% text or the reader\'s own spacing grows the tile. Tiles on one line stretch to the tallest, which the grid does in code and a designer sets by hand in Figma.' },
       { class: 'visual-treatment', disposition: 'unsupported', description: 'The selected tint — `interactive.primary.subtle-fill.selected` over the page. A brand whose outline interaction is none has no tint, and the 2px outline and the control carry the state. Keep the 1px border at every selection and draw the second pixel inside it as an inset box-shadow, so nothing moves. In forced-colors mode the shadow drops out, and the filled control carries the state.' },
       { class: 'hit-target', disposition: 'unsupported', description: 'The small tile — 36px tall on comfortable density. Use medium where touch matters.' },
       { class: 'right-to-left', disposition: 'unsupported', description: 'RTL — the tile mirrors through logical properties, which put the control at the reading start and align the text to it. Neither control glyph mirrors. Figma members are drawn left to right.' },
-      { class: 'localization', disposition: 'lowered', description: 'text expansion — labels and descriptions wrap and the tile grows, in code and in Figma. Translations run 30–50% longer, so check four columns first.' },
+      { class: 'localization', disposition: 'lowered', description: 'text expansion — labels and descriptions wrap and the tile grows, in code and in Figma. In code a word longer than the line breaks (min-width: 0 and overflow-wrap: break-word on the text), or it runs past the tile in two columns on a phone. Translations run 30–50% longer, so check four columns first.' },
     ],
   },
 
@@ -295,7 +295,7 @@ export const choiceTile: ComponentDef = {
     ],
     keyboard: 'The group sets the model. Single: the group is one tab stop, and arrow keys move and select. Multiple: each tile is its own tab stop, and Space toggles it. Never override Enter, which submits the form.',
     focus: 'The ring draws around the whole tile while its input has `:focus-visible`, and appears instantly. The control inside draws no ring of its own.',
-    aria: 'Wrap the native input in the tile\'s `<label>`, so pressing anywhere selects it. The visible label names the input, and the description is wired with `aria-describedby`. Hide the icon from assistive tech with `aria-hidden="true"`. Put no links or buttons inside a tile. A tile never carries its own required or invalid state: the group does.',
+    aria: 'Wrap the native input in the tile\'s `<label>`, so pressing anywhere selects it. Point the input\'s `aria-labelledby` at the label text alone and its `aria-describedby` at the description. Without the first, the description is part of the name as well, and a screen reader reads it twice. Hide the icon from assistive tech with `aria-hidden="true"`. Put no links or buttons inside a tile. A tile never carries its own required or invalid state: the group does.',
   },
 
   content: {
@@ -315,7 +315,8 @@ export const choiceTile: ComponentDef = {
       'Put the fact that decides the choice in the description, such as the price or the wait',
     ],
     implementation: [
-      'Render one native input per tile, inside the tile\'s `<label>`',
+      'Render one native input per tile, inside the tile\'s `<label>`, named by the label text alone through `aria-labelledby`',
+      'Let a long word break inside the tile, with `min-width: 0` and `overflow-wrap: break-word` on the text',
       'Derive the checked look from the group\'s value; never hold it on the tile',
       'Draw the thicker selected outline inside the box, so selecting a tile moves nothing',
     ],

@@ -510,7 +510,7 @@
     },
     "choice-tile": {
       "members": 120,
-      "sha256": "4df06402f445a39c66bd56824d93c1b9a6b27edd81fb38cf506417f1568c4c76",
+      "sha256": "da133acf87c6cfa7f9593270ae705b52dc3cc24e144a2e99e957cfc81dd3048c",
       "properties": [
         "description:BOOLEAN",
         "icon:BOOLEAN",
@@ -520,7 +520,7 @@
     },
     "choice-tile@outline-solid-tint": {
       "members": 120,
-      "sha256": "cb1dc4d44911a3132a78ea3944c909d7c3efc52a84361ba33d37890f0f97350b",
+      "sha256": "daf591b756d74f0c213773efb906c962b8bade0a0066ef01841eece628ae659e",
       "properties": [
         "description:BOOLEAN",
         "icon:BOOLEAN",
@@ -530,7 +530,7 @@
     },
     "choice-tile@outline-none": {
       "members": 120,
-      "sha256": "27a01974925ec0abed38766eca9394c794b4204fca2924a05cfbdc9a9cb624f9",
+      "sha256": "110c969da1a8db547d5ad94a8ca976e5ec8a4ccac8e6cd3a761474caef2e9c76",
       "properties": [
         "description:BOOLEAN",
         "icon:BOOLEAN",
@@ -540,7 +540,7 @@
     },
     "choice-tile-group": {
       "members": 36,
-      "sha256": "362396fad341aa5b6e41d21240ddedc8e579b788094be99f6f9ed27b3a6498d2",
+      "sha256": "5dc9cf5ebe6ec27aa0a13faae838421533a3d606f30fee52afeb365ec6753cd9",
       "properties": [
         "items:SLOT"
       ]

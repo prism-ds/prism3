@@ -2672,7 +2672,7 @@
         {
           "class": "semantics",
           "disposition": "REFUSED",
-          "description": "The native input — the tile is a <label> wrapping one real <input>, type=\"radio\" or type=\"checkbox\" by the group's selectionMode. The label text names the input and the description joins it through aria-describedby. The drawn control is that input, never a second one, so nothing is announced twice."
+          "description": "The native input — the tile is a <label> wrapping one real <input>, type=\"radio\" or type=\"checkbox\" by the group's selectionMode. The input's aria-labelledby points at the label text alone, and its aria-describedby at the description: without the first, the whole <label> becomes the name and the description is read twice. The drawn control is that input, never a second one, so nothing is announced twice."
         },
         {
           "class": "keyboard-and-focus",
@@ -2702,7 +2702,7 @@
         {
           "class": "localization",
           "disposition": "LOWERED",
-          "description": "text expansion — labels and descriptions wrap and the tile grows, in code and in Figma. Translations run 30–50% longer, so check four columns first."
+          "description": "text expansion — labels and descriptions wrap and the tile grows, in code and in Figma. In code a word longer than the line breaks (min-width: 0 and overflow-wrap: break-word on the text), or it runs past the tile in two columns on a phone. Translations run 30–50% longer, so check four columns first."
         }
       ],
       "notes": {
@@ -2784,7 +2784,7 @@
         {
           "class": "responsive-layout",
           "disposition": "LOWERED",
-          "description": "Small screens — a CSS grid, repeat(columns, minmax(0, 1fr)), with one gap on both axes. Below the small breakpoint it is one column when any tile has a description and two when none does. In Figma a narrow frame needs its lines rebuilt by hand."
+          "description": "Small screens — a CSS grid, repeat(columns, minmax(0, 1fr)), with one gap on both axes. Below breakpoint.sm (480px) it is one column when any tile has a description and two when none does. In Figma a narrow frame needs its lines rebuilt by hand."
         },
         {
           "class": "static-placeholder",

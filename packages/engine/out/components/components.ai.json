@@ -7068,7 +7068,7 @@
         ],
         "keyboard": "The group sets the model. Single: the group is one tab stop, and arrow keys move and select. Multiple: each tile is its own tab stop, and Space toggles it. Never override Enter, which submits the form.",
         "focus": "The ring draws around the whole tile while its input has `:focus-visible`, and appears instantly. The control inside draws no ring of its own.",
-        "aria": "Wrap the native input in the tile's `<label>`, so pressing anywhere selects it. The visible label names the input, and the description is wired with `aria-describedby`. Hide the icon from assistive tech with `aria-hidden=\"true\"`. Put no links or buttons inside a tile. A tile never carries its own required or invalid state: the group does."
+        "aria": "Wrap the native input in the tile's `<label>`, so pressing anywhere selects it. Point the input's `aria-labelledby` at the label text alone and its `aria-describedby` at the description. Without the first, the description is part of the name as well, and a screen reader reads it twice. Hide the icon from assistive tech with `aria-hidden=\"true\"`. Put no links or buttons inside a tile. A tile never carries its own required or invalid state: the group does."
       },
       "content": {
         "labelPattern": "Parallel, brief and in sentence case, with no end punctuation: \"Standard\", \"Express\", \"Pick up\". Put the detail in the description.",
@@ -7100,7 +7100,8 @@
           "Use the icon alone to say what the option is"
         ],
         "implementation": [
-          "Render one native input per tile, inside the tile's `<label>`",
+          "Render one native input per tile, inside the tile's `<label>`, named by the label text alone through `aria-labelledby`",
+          "Let a long word break inside the tile, with `min-width: 0` and `overflow-wrap: break-word` on the text",
           "Derive the checked look from the group's value; never hold it on the tile",
           "Draw the thicker selected outline inside the box, so selecting a tile moves nothing"
         ],
@@ -7256,12 +7257,6 @@
           "description": "Fires with the new value, one string at single and an array at multiple. A tile never owns its own. Keep it cheap at single, where selection follows focus."
         },
         {
-          "name": "name",
-          "type": "string",
-          "required": false,
-          "description": "The shared control name. Required at single, where it makes the options exclusive. Optional at multiple, where it submits the set as one field."
-        },
-        {
           "name": "required",
           "type": "boolean",
           "default": false,
@@ -7279,6 +7274,12 @@
             "large"
           ],
           "description": "Scales the label and every tile together."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": false,
+          "description": "The shared control name. Required at single, where it makes the options exclusive. Optional at multiple, where it submits the set as one field."
         },
         {
           "name": "validation",

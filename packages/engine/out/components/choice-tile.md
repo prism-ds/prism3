@@ -67,7 +67,7 @@ Use inside a ChoiceTile.Group when options need comparing or a large target help
 - **Focus:** The ring draws around the whole tile while its input has `:focus-visible`, and appears instantly. The control inside draws no ring of its own.
 - **Screen readers:** radio or checkbox, by the group's selectionMode: a native `<input type="radio">` sharing the group's name, or a native `<input type="checkbox">`
 
-  Wrap the native input in the tile's `<label>`, so pressing anywhere selects it. The visible label names the input, and the description is wired with `aria-describedby`. Hide the icon from assistive tech with `aria-hidden="true"`. Put no links or buttons inside a tile. A tile never carries its own required or invalid state: the group does.
+  Wrap the native input in the tile's `<label>`, so pressing anywhere selects it. Point the input's `aria-labelledby` at the label text alone and its `aria-describedby` at the description. Without the first, the description is part of the name as well, and a screen reader reads it twice. Hide the icon from assistive tech with `aria-hidden="true"`. Put no links or buttons inside a tile. A tile never carries its own required or invalid state: the group does.
 
 ### WCAG
 
@@ -109,7 +109,8 @@ Write to the length given; past it, the last column says what the component does
 
 ## Building it in code
 
-- Render one native input per tile, inside the tile's `<label>`
+- Render one native input per tile, inside the tile's `<label>`, named by the label text alone through `aria-labelledby`
+- Let a long word break inside the tile, with `min-width: 0` and `overflow-wrap: break-word` on the text
 - Derive the checked look from the group's value; never hold it on the tile
 - Draw the thicker selected outline inside the box, so selecting a tile moves nothing
 

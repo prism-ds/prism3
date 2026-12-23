@@ -526,7 +526,7 @@ export const buildOverlaySet = (tree: unknown, opts: { metadata?: boolean } = {}
  * What it holds, and nothing else: each duration role re-pointed at its reduced twin
  * (`motion.duration.<role>` → `{motion.duration-reduced.<role>}`), and each preset's `duration` re-pointed at the
  * same preset's `duration-reduced`. Composed after the base (`base + this`), every `duration.*` and every
- * `transition.*` that is built on one follows the user's setting. The twins already exist; this adds no token and
+ * `motion.preset.<name>.transition` that is built on one follows the user's setting. The twins already exist; this adds no token and
  * moves no name.
  *
  * `spin` and `sweep` are left alone (`REDUCED_MOTION_KEPT`): a spinner and a progress sweep loop, and their reduced

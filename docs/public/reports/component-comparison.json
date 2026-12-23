@@ -1584,9 +1584,6 @@
           "name": "onChange"
         },
         {
-          "name": "name"
-        },
-        {
           "name": "required",
           "default": false
         },
@@ -1598,6 +1595,9 @@
             "medium",
             "large"
           ]
+        },
+        {
+          "name": "name"
         },
         {
           "name": "validation",

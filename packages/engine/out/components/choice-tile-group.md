@@ -124,9 +124,9 @@ Write to the length given; past it, the last column says what the component does
 | `value` | string \| string[] | — | no | The controlled selection: one option value at single, an array at multiple. The group owns it, and each tile's checked look is derived from it. Pair with onChange. |
 | `defaultValue` | string \| string[] | — | no | Uncontrolled initial selection, in the same shape as value. Start empty to ask for a deliberate choice, and never pre-select a consent option. |
 | `onChange` | (value: string \| string[], event) => void | — | no | Fires with the new value, one string at single and an array at multiple. A tile never owns its own. Keep it cheap at single, where selection follows focus. |
-| `name` | string | — | no | The shared control name. Required at single, where it makes the options exclusive. Optional at multiple, where it submits the set as one field. |
 | `required` | boolean | `false` | no | Whether a choice must be made. Drives the FieldLabel's required marker and, at single, aria-required on the group. An optional single group needs a "None" option, because a radio cannot be deselected. |
 | `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | Scales the label and every tile together. |
+| `name` | string | — | no | The shared control name. Required at single, where it makes the options exclusive. Optional at multiple, where it submits the set as one field. |
 | `validation` | enum: 'default' \| 'error' | `default` | no | The group's validation status. error draws the danger border on every tile, shows validationMessage under them, and sets aria-invalid on the group. Set it here, never on one tile. |
 | `validationMessage` | string \| node | — | no | The error text under the tiles at error, added to the group's aria-describedby. Say how to fix it: "Choose a delivery option", never "Invalid". |
 | `disabled` | boolean | `false` | no | Disables the whole set. To take one option out of play, set disabled on its tile. |
@@ -159,7 +159,7 @@ Keyed by `size`.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | `space.100` / `space.0` / `space.100` / `space.0` | `space.100` | — | — | 120px (literal) | build width 640px (literal) |
+| `container` | `space.100` / `space.0` / `space.100` / `space.0` | `space.100` | — | — | 120px (literal) | build width 800px (literal) |
 | `container/items` | — | `space.150` | — | — | — | — |
 | `container/items/line` | — | `space.150` | — | — | — | — |
 
@@ -167,7 +167,7 @@ Keyed by `size`.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | `space.100` / `space.0` / `space.100` / `space.0` | `space.100` | — | — | 120px (literal) | build width 640px (literal) |
+| `container` | `space.100` / `space.0` / `space.100` / `space.0` | `space.100` | — | — | 120px (literal) | build width 800px (literal) |
 | `container/items` | — | `space.150` | — | — | — | — |
 | `container/items/line` | — | `space.150` | — | — | — | — |
 
@@ -175,7 +175,7 @@ Keyed by `size`.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | `space.100` / `space.0` / `space.100` / `space.0` | `space.100` | — | — | 120px (literal) | build width 640px (literal) |
+| `container` | `space.100` / `space.0` / `space.100` / `space.0` | `space.100` | — | — | 120px (literal) | build width 800px (literal) |
 | `container/items` | — | `space.150` | — | — | — | — |
 | `container/items/line` | — | `space.150` | — | — | — | — |
 
