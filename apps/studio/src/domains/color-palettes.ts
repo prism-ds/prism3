@@ -32,7 +32,7 @@ import { DOMAINS, type PageData, type Section } from '../shell/pages';
 import { dangerSubstitution, gamutWarning } from '../state/engine-warnings';
 import { armEnter, enterMark, glyph, h, hook } from '../shell/dom';
 import { noteEdit } from '../preview/follow-edit';
-import { advancedLabel, choice, colorField, inlineConfirm, leverBlock, onCommitted, perFrame, setText, leverOf, selectField, sliderReadout, slider, stateLine, subLine, type LeverBlock, keepFocus } from '../ui/lever-kit';
+import { advancedLabel, choice, colorField, holds, inlineConfirm, leverBlock, onCommitted, perFrame, setText, leverOf, selectField, sliderReadout, slider, stateLine, subLine, type LeverBlock, keepFocus } from '../ui/lever-kit';
 
 const PAGE = (DOMAINS.find((d) => d.id === 'color') as { subpages: readonly PageData[] }).subpages.find((p) => p.id === 'palettes')!;
 const pad = (n: number): string => String(n).padStart(3, '0');
@@ -228,7 +228,7 @@ export const mountPalettesLevers = (host: HTMLElement, cleanups: (() => void)[])
         syncs.push(() => {
           const cur = brandState.brandColors?.[i];
           if (!cur) return;
-          if (document.activeElement !== pick && pick.value !== hexOf(cur.oklch)) pick.value = hexOf(cur.oklch);
+          if (!holds(pick) && pick.value !== hexOf(cur.oklch)) pick.value = hexOf(cur.oklch);
           setText(meta, hexOf(cur.oklch));
         });
       });

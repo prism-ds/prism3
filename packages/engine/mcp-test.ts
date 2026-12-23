@@ -86,6 +86,8 @@ class Server {
     return { payload: JSON.parse(r.content[0].text), isError: r.isError === true, raw: r };
   }
   seenCount(): number { return this.seen.length; }
+  /** The replies carrying `id: null`, which answer a line no request id could be read from. */
+  repliesWithoutId(): Rpc[] { return this.seen.filter((m) => m.id === null); }
   stderrText(): string { return this.stderr; }
   alive(): boolean { return this.proc.exitCode === null && !this.proc.killed; }
   stop(): void { this.proc.kill(); }
@@ -127,6 +129,20 @@ await new Promise((r) => setTimeout(r, 3000));
   ok(server.seenCount() > beforeBad, 'transport: malformed JSON produces a parse-error response');
   const stillUp = await server.reply(server.send('server/discover'));
   ok(!!stillUp.result && server.alive(), 'transport: the server survives a malformed message and keeps answering');
+
+  // JSON that is not an object is answered too, and the server keeps serving. A server of its own, so a stop is named
+  // here and the rest of the suite still runs. Mutation: drop the object check in `mcp.ts`'s stdin loop → `transport: null`.
+  const lines = new Server();
+  await lines.reply(lines.send('ping'));
+  for (const line of ['null', '7', '"text"', 'true', '[]', '[null]']) {
+    const n = lines.repliesWithoutId().length;
+    if (lines.alive()) lines.writeRaw(line + '\n');
+    for (let i = 0; i < 80 && lines.alive() && lines.repliesWithoutId().length === n; i++) await new Promise((r) => setTimeout(r, 25));
+    const codes = lines.repliesWithoutId().slice(n).map((g) => g.error?.code);
+    ok(lines.alive() && JSON.stringify(codes) === '[-32600]', `transport: ${line} on a line is answered once with -32600 and the server stays up (${JSON.stringify(codes)}, alive ${lines.alive()})`);
+  }
+  if (lines.alive()) ok(!!(await lines.reply(lines.send('ping'))).result, 'transport: and it still answers a request after them');
+  lines.stop();
 
   // A notification gets NO reply — the one case where silence is correct.
   const beforeNote = server.seenCount();

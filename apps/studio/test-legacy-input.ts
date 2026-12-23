@@ -335,7 +335,7 @@ console.log('\n#4538 with #4472: a saved brand that needs its custom mode rename
 }
 
 console.log('\n#6028: a brand saved with a wash text can not be read on opens at the step the engine names');
-// Mutation: the wash block dropped from `migrateStoredInput` → every `#6028 wash` line fails. A step typed here, not read from
+// Mutation: the wash block dropped from `repairStoredBrand` → every `#6028 wash` line fails. A step typed here, not read from
 // the refusal, so a pattern that stops matching the engine's sentence fails too.
 {
   const D = { id: 'wash', primary: { l: 0.52, c: 0.19, h: 262 }, neutral: { hue: 262, chroma: 0.008 } } as BrandInput;

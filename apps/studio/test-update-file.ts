@@ -643,6 +643,8 @@ ok(goWhyOf({ off: null, waiting: false, steps: 1, blocked: ['Icon'] }) === null 
     ok(same(pr.prune?.pages, [PAGES[1]]), `#5392 removal: a held page is named to the prune by its full name (${JSON.stringify(pr.prune)})`);
     ok(cleanRemovalOf(prow, new Set()).prune !== null && cleanRemovalOf(prow, new Set(prow.map((x) => x.key))).prune === null,
       '#5392 removal: pages alone still run the prune, and none when every page is held');
+    ok(same(pruneGroupsOf({ ...groups, kept: ['Kept x.'] })?.kept, ['Kept x.']) && pruneGroupsOf({ ...groups, kept: [1] })?.kept === undefined,
+      '#6010 boundary: what Clean up kept comes through as lines, and a malformed list is dropped alone');
     ok(same(pruneGroupsOf({ ...groups, pages: PAGES })?.pages, PAGES) && pruneGroupsOf({ ...groups, pages: [1] })?.pages === undefined,
       '#5392 boundary: the pages kept, and a malformed list dropped alone');
     ok(UPDATE_COPY.cleanPagesNote === 'A page is listed only while nothing else is on it, and removed only if that is still so.',

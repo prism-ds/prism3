@@ -22,6 +22,10 @@
  *   · `recordMade` dropped from the stopped path → `made/stopped recorded`;
  *   · a record sharing no id with the set trusted → `made/copy recorded`;
  *   · a set with an unfinished member refused over it → `made/slot unfinished`;
+ *   · someone's own under a name the plan needs taken for Prism3's (the `keep` in the loop over `wanted`) →
+ *     `made/default kept, TEXT`, `BOOLEAN` and `INSTANCE_SWAP`; the swap's default written all the same (`theirs`) → the last;
+ *   · the build's DRIFTED line left on a kept default → `made/default no failure`;
+ *   · a property the ledger renames no longer Prism3's (`ours.add(to)`) → `made/default after a rename`;
  *   · a second property under one of Prism3's names not refused → `made/twin refused`, `made/slot refused`.
  */
 import { figmaAnatomySet, componentDefs, planSetProperties, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, type AnatomyPlan } from '@prism3/engine/components';
@@ -74,7 +78,7 @@ const run = async (w: Awaited<ReturnType<typeof world>>, next: AnatomyPlan[]) =>
   const target: UpdateTarget = { def: 'tag', plans: next };
   const pre = await previewUpdate(w.host, [target]);
   const res = await applyUpdate(w.host, w.api, [target], previewHashOf(pre));
-  return { pre, row: checkedSetOf(pre.sets[0], 'tag'), check: previewVerdict(pre).lines, lines: applyVerdict(res).lines, after: (await previewUpdate(w.host, [target])).sets[0] };
+  return { pre, row: checkedSetOf(pre.sets[0], 'tag'), check: previewVerdict(pre).lines, lines: applyVerdict(res).lines, headline: applyVerdict(res).headline, misses: res.outcomes[0]?.misses ?? [], after: (await previewUpdate(w.host, [target])).sets[0] };
 };
 
 console.log('The properties an update removes, and the ones it keeps (#5895)');
@@ -225,6 +229,37 @@ console.log('The properties an update removes, and the ones it keeps (#5895)');
   Object.defineProperty(w.set, 'componentPropertyDefinitions', { configurable: true, get: () => own });
   const p = (await previewUpdate(w.host, [{ def: 'banner', plans: B }])).sets[0];
   ok(slot.layer !== slot.name && p.blockers.some((b) => b.includes(`"${slot.layer}"`) && b.includes('Rename yours')), `made/all replaced slot refused: a designer's slot under Prism3's layer name is refused by name, not taken over (${p.blockers[0] ?? 'not refused'})`);
+}
+{
+  // #5915 review: one of Prism3's deleted, and a designer's own under its name and type, with the rest still there. The
+  // build uses it, and its default is theirs. Each default is typed, and Prism3's own differs from it.
+  for (const [name, type, mine] of [['label', 'TEXT', 'mine'], ['check icon', 'BOOLEAN', false], [SWAP, 'INSTANCE_SWAP', '']] as const) {
+    const w = await world(true);
+    const def = (k: string): unknown => (w.set.componentPropertyDefinitions as Record<string, { defaultValue: unknown }>)[k]?.defaultValue;
+    const ours = keysOf(w.set).find((k) => k.split('#')[0] === name)!, was = def(ours);
+    const want = mine === '' ? (w.api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as { name: string; id: string }[]).find((c) => c.name === 'icon/close')!.id : mine;
+    w.set.deleteComponentProperty(ours);
+    const key = w.set.addComponentProperty(name, type, want);
+    const r = await run(w, plans);
+    const line = `1 property kept, as Prism3 has no record of adding it: "${name}"`;
+    ok(was !== want && def(key) === want && keysOf(w.set).filter((k) => k.split('#')[0] === name).length === 1, `made/default kept, ${type}: a designer's "${name}" in place of Prism3's keeps its default (${String(was)} → ${String(def(key))}, theirs ${String(want)})`);
+    ok(r.check.some((l) => l.includes(line)) && r.lines.some((l) => l.includes(line)) && !readMade(w.set)!.includes(key) && r.after.keptProperties?.join() === name && !r.after.properties.edit.length, `made/default named, ${type}: the check, the result and the next check name it, and it isn't recorded as Prism3's (${r.check.find((l) => l.includes('kept'))}; ${r.lines[0]}; ${JSON.stringify(r.after.keptProperties)})`);
+    ok(r.headline.startsWith('✓') && !r.misses.length, `made/default no failure, ${type}: a default left as theirs isn't reported as something Prism3 couldn't make (${r.headline}; ${r.misses[0] ?? 'no miss'})`);
+  }
+  // One Prism3 made has its default set back, as before, by its own name and by one the ledger renames.
+  for (const renamed of [false, true]) {
+    const w = await world(true);
+    const key = keysOf(w.set).find((k) => k.startsWith('label#'))!, id = key.slice(key.indexOf('#'));
+    if (renamed) w.set.editComponentProperty(key, { name: 'Old label' });
+    if (renamed) w.set.setSharedPluginData('prism3', MADE_KEY, JSON.stringify(readMade(w.set)!.map((k) => (k === key ? `Old label${id}` : k))));
+    (w.set as unknown as { editComponentProperty(k: string, e: { defaultValue: string }): void }).editComponentProperty(renamed ? `Old label${id}` : key, { defaultValue: 'mine' });
+    const target: UpdateTarget = { def: 'tag', plans };
+    const ledger = renamed ? [{ def: 'tag', kind: 'property-rename', from: 'Old label', to: 'label', issue: 1 }] as const : undefined;
+    const pre = await previewUpdate(w.host, [target], undefined, ledger);
+    await applyUpdate(w.host, w.api, [target], previewHashOf(pre), ledger ? { ledger } : {});
+    const now = (w.set.componentPropertyDefinitions as Record<string, { defaultValue: unknown }>)[key]?.defaultValue;
+    ok(now === 'Tag' && !pre.sets[0].keptProperties, `made/default ${renamed ? 'after a rename' : 'of ours'}: Prism3's own label takes Prism3's default (${String(now)}; ${JSON.stringify(pre.sets[0].keptProperties)})`);
+  }
 }
 {
   // A second property under a name the plan needs. The build finds a property by name, so it could wire the designer's.
