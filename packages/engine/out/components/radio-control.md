@@ -240,7 +240,7 @@ Keyed by `selection`, `status`, `state`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `control` | — | `color.disabled.border` | — | — |
-| `control/dot` | `color.disabled.fill` | — | — | — |
+| `control/dot` | `color.disabled.on-fill` | — | — | — |
 
 **selection=checked, status=error, state=rest**
 
@@ -275,7 +275,7 @@ Keyed by `selection`, `status`, `state`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `control` | — | `color.disabled.border` | — | — |
-| `control/dot` | `color.disabled.fill` | — | — | — |
+| `control/dot` | `color.disabled.on-fill` | — | — | — |
 
 ### Nesting and properties
 
