@@ -12880,6 +12880,17 @@ if (runs('4571')) for (const theme of ['light', 'dark']) for (const w of [760, 3
     await page.waitForTimeout(200);
     const pressed = await chipNow();
     ok(pressed.on === last && pressed.whole && pressed.focused, `${where}: a pattern chosen by keyboard stays in view, with its focus (${JSON.stringify(pressed)})`);
+    // Pressing Play the first time turns it into Replay and moves nothing (review of #6240). MUTATION: the button's reserved width
+    // dropped (`chrome.css`) → this check, at 380.
+    await goPlace(page, 'layout');
+    await openMotion(page);
+    if (one) await hooks.click(toPreview);
+    await hooks.need(page, '[data-p3="motion-stage-play"]');
+    const box = () => page.evaluate(() => { const b = document.querySelector('[data-p3="motion-stage-play"]'); return [b.firstChild.textContent, Math.round(b.getBoundingClientRect().width), Math.round(document.querySelector('[data-p3="motion-scene"]').getBoundingClientRect().top)]; });
+    const before = await box();
+    await hooks.click(page.locator('[data-p3="motion-stage-play"]'));
+    const played = await box();
+    ok(before[0] === 'Play' && played[0] === 'Replay' && before[1] === played[1] && before[2] === played[2], `${where}: Play becomes Replay at the same width, and the scene stays where it was (${JSON.stringify([before, played])})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
