@@ -23,7 +23,8 @@
 import { figmaAnatomySet, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, componentDefs, type AnatomyPlan } from '@prism3/engine/components';
 import { applyComponentPlan, STAMP_KEY } from './src/write-components';
 import { NS } from './src/persist-figma';
-import { SWAP_TARGET } from './src/build-deps';
+import { prebuildDependencies, SWAP_TARGET } from './src/build-deps';
+import { moveInstances } from './src/set-combine';
 import { makeShim, type Node, type Page } from './component-shim';
 import { breakingOf, breakingSummary, DEPRECATED_MARK, previewLine, previewUpdate, type UpdateTarget } from './src/update-plan';
 import { applyUpdate, applyVerdict, previewHashOf, type ApplyHost } from './src/update-apply';
@@ -192,6 +193,16 @@ section('all three — a file with every old set, buttons placed from each, and 
   ok(q.counts.current === 120 && !q.combine && !q.setRename && !q.counts.add && post.sets.every((s) => !s.blockers.length && s.counts.update === 0), `all three/settled: the next check finds nothing left (${JSON.stringify(q.counts)}; ${JSON.stringify(q.combine)})`);
 }
 
+section('page — the old sets are spaced clear of the combined one, which doubled in height and widened the row (#5629)');
+{
+  // Neutral first, so both old sets sit right of the set that is updated, 100 apart as an older file spaced them.
+  const w = await file(['flush-icon-button-neutral', 'flush-icon-button', 'flush-icon-button-destructive']);
+  ['flush-icon-button-neutral', 'flush-icon-button', 'flush-icon-button-destructive'].forEach((s, i) => { (w.set(s) as unknown as { x: number }).x = i * 344; });
+  const { res } = await run(w, [FLUSH]);
+  const at = ['flush-icon-button', 'flush-icon-button-primary', 'flush-icon-button-destructive'].map((s) => Number((w.set(s) as unknown as { x: number }).x));
+  ok(applyVerdict(res).ok && JSON.stringify(at) === '[0,404,808]', `page/spaced: the two old sets move clear with the rest of the page (${at.join(', ')})`);
+}
+
 section('primary only — the one old set holds the combined id, and is never turned neutral (#5629)');
 {
   const w = await file(['flush-icon-button']);
@@ -250,6 +261,63 @@ section('edited — an instance of a primary variant someone edited by hand keep
   (((w2.set('flush-icon-button')!.children ?? []) as Node[]).find((m) => m.name === name) as any).opacity = 0.5;
   await run(w2, [FLUSH], { handEdits: 'overwrite' });
   ok(w2.setOf(k.mainComponent)?.name === 'flush-icon-button', 'edited/overwrite: with hand edits overwritten, it moves too');
+}
+
+section('left behind — a placed button with no variant to move to is counted, named, and moved once it has one (#5629)');
+{
+  const w = await file(['flush-icon-button', 'flush-icon-button-neutral']);
+  const SMALL = 'shape=flush, size=small, state=rest, surface=default';
+  const small = w.place('flush-icon-button', memberLike(w, 'flush-icon-button', SMALL), { icon: 'icon-plus' });
+  const med = w.place('flush-icon-button', memberLike(w, 'flush-icon-button', REST));
+  // A designer's own variant in the old set, as Figma holds one: no Prism3 stamp.
+  const mine = w.set('flush-icon-button')!.children as any[];
+  const own = mine.find((m) => same(m.name, 'shape=round, size=large, state=rest, surface=default'))!;
+  own.setSharedPluginData(NS, STAMP_KEY, '');
+  const ownButton = w.place('flush-icon-button', own.name);
+  // The brand turned primary's small size off: the plan has no such variant.
+  const narrowed: UpdateTarget = { def: 'flush-icon-button', plans: NEW.filter((p) => !(p.coord.tone === 'primary' && p.size === 'small')) };
+  const { pre, res } = await run(w, [narrowed]);
+  const due = pre.sets[0].combine?.[0];
+  ok(due?.instances === 1 && due?.unbuilt === 1 && due?.own === 1, `left behind/check: one to move, one with no variant, one on a designer's own (${JSON.stringify(due)})`);
+  const lines = applyVerdict(res).lines.join(' | ');
+  ok(lines.includes('1 placed instance left on flush-icon-button-primary, whose variant Prism3 does not build for this brand now')
+    && lines.includes('1 placed instance left on flush-icon-button-primary, on a variant Prism3 did not build'), `left behind/counted: the result says how many stay and why (${lines.slice(0, 300)})`);
+  const namedLine = applyVerdict(res).lines.find((l) => l.startsWith('flush-icon-button: still on flush-icon-button-primary')) ?? '';
+  ok(namedLine.includes(`(${small.id})`) && namedLine.includes(`(${ownButton.id})`) && !namedLine.includes(`(${med.id})`), `left behind/named: each button that stays is named (${namedLine || 'no line'})`);
+  const settled = (await previewUpdate(w.host, [narrowed])).sets[0];
+  ok(!settled.combine, `left behind/settled: with no variant for them, the next check lists nothing (${JSON.stringify(settled.combine)})`);
+  const back = await run(w, [FLUSH]);
+  const again = back.pre.sets[0].combine?.[0];
+  ok(again?.instances === 1 && again?.marked === true && previewLine(back.pre.sets[0]).includes('1 placed instance of flush-icon-button-primary to move here') && !previewLine(back.pre.sets[0]).includes('to mark deprecated'),
+    `left behind/due again: the size is back, so its button is listed (${previewLine(back.pre.sets[0])})`);
+  ok(applyVerdict(back.res).ok && w.setOf(small.mainComponent)?.name === 'flush-icon-button' && String(small.mainComponent.name).includes('size=small') && String(small.mainComponent.name).includes('tone=primary')
+    && w.setOf(ownButton.mainComponent)?.name === 'flush-icon-button-primary', `left behind/moved: it moves, and the designer's own stays (${small.mainComponent.name}; ${applyVerdict(back.res).headline})`);
+}
+
+section('neutral only, then a host added — the earlier set is not built a second time beside (#5629)');
+{
+  const w = await file(['flush-icon-button-neutral'], ['counter']);
+  const built: string[] = [];
+  let thrown = '';
+  try {
+    await prebuildDependencies(componentDefs.find((d) => d.id === 'toast')!, { defs: componentDefs, project: (d) => figmaAnatomySet(d, { swapTarget: SWAP_TARGET }), host: w.host as never, build: async (d) => { built.push(d.id); return { misses: [], skipped: 0 }; } });
+  } catch (e) { thrown = `${(e as Error).name}: ${(e as Error).message}`; }
+  ok(thrown.includes('which this file holds under its earlier name flush-icon-button-neutral. Run Update file first') && !built.includes('flush-icon-button'),
+    `earlier name/refused: adding Toast stops before a second set is built (${thrown || `built ${built.join(', ')}`})`);
+}
+
+section('size — only a size a designer set is put back (#5629)');
+{
+  const node = (w: number): any => ({ width: w, height: w, getInstancesAsync: async () => [] as any[] });
+  const instance = (id: string, w: number): any => ({ id, name: 'b', width: w, height: w, resize(x: number, y: number) { this.width = x; this.height = y; }, swapComponent(c: { width: number; height: number; here: any[] }) { this.width = c.width; this.height = c.height; c.here.push(this); } });
+  // The old variant drew 28px; today's draws 20px. One button was left alone, one resized to 32.
+  const untouched = instance('u', 28), resized = instance('r', 32);
+  let onOld = [untouched, resized];
+  const from = { ...node(28), getInstancesAsync: async () => onOld };
+  const to = { ...node(20), here: [] as any[], getInstancesAsync: async () => to.here };
+  for (const i of onOld) { const go = i.swapComponent; i.swapComponent = function (c: any) { go.call(this, c); onOld = onOld.filter((x) => x !== this); }; }
+  await moveInstances([{ from, to }]);
+  ok(untouched.width === 20 && resized.width === 32, `size/own variant: the untouched button takes 20px, the resized one keeps 32 (${untouched.width}, ${resized.width})`);
 }
 
 section('lost override — one the host drops is named, never silent (#5629)');

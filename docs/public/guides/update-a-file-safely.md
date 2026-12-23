@@ -102,11 +102,15 @@ Flush icon button used to be three components, one per color. It is now one, wit
 |---|---|
 | A neutral button, placed or inside another component | The same button, now named `flush-icon-button` with its tone on neutral. It looks the same. |
 | A primary button you placed | It moves to the combined component with its tone on primary. Its icon, size and overrides go with it. If Figma drops an override, the result names the button and what it lost. <!-- src: apps/plugin/src/set-combine.ts@"* WHAT IS CARRIED".."so it is named."#b69c7a77 --> |
-| A primary button whose variant was edited by hand | It stays on the old component and keeps its look, unless you choose **Overwrite**. The result counts it. |
+| A primary button whose variant was edited by hand | It stays on the old component and keeps its look, and the result names it. To move it, choose **Overwrite** on this first update: a later one doesn't offer to. |
+| A primary button in a size the brand turned off | It stays on the old component, named in the result. If the size is turned back on, the next update moves it. |
+| A primary button on a variant you added yourself | It stays on the old component, named in the result. |
 | A destructive button | It stays as it is, on its own component. There is no destructive tone. |
 | The old primary and destructive components | Kept and marked deprecated. The primary one is renamed `flush-icon-button-primary`. Nothing is deleted: once nothing uses them, in this file or in files that use the library, you can delete them yourself. |
 
 In a file that uses this library, neutral buttons take the change at the next publish. Primary and destructive ones keep working and stay on the deprecated components, so swap them by hand when you are ready. Keep those two components published until then.
+
+Adding a component that nests the button, such as Toast, to a file that still holds the neutral one under its old name asks you to run Update file first.
 
 One undo reverts the whole update. If a run stops partway, the finished sets are current and the rest are still due; running Update file again finishes them. <!-- src: apps/plugin/src/update-apply.ts@"* two axis lists at ".."* it. One undo reverts"#04be1a16 -->
 

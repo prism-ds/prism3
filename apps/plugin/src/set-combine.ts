@@ -10,7 +10,8 @@
  * WHAT IS CARRIED, AND WHAT IS CHECKED. The host matches a swapped instance's layers and properties by name. Its component
  * properties (the icon) are read before anything moves and written back where they differ after, on every instance: one
  * nested in a component placed elsewhere holds its own icon under the old set's property, and its outer instance is never
- * swapped itself. A size that moved is put back. An override the host dropped can't be written back, so it is named.
+ * swapped itself. A size a designer set, one that differs from the instance's own old variant, is put back; one that only
+ * followed the old variant takes the new one's. An override the host dropped can't be written back, so it is named.
  *
  * NOTHING IS REMOVED. The old set stays, for files that use the library.
  */
@@ -23,7 +24,12 @@ export type PlacedNode = {
   overrides?: readonly { overriddenFields?: readonly string[] }[];
   swapComponent?(c: unknown): void; resize?(w: number, h: number): void; setProperties?(p: Record<string, unknown>): void;
 };
-export type OldMember = { getInstancesAsync?(): Promise<PlacedNode[]> };
+export type OldMember = { width?: unknown; height?: unknown; getInstancesAsync?(): Promise<PlacedNode[]> };
+
+/** A placed instance as a result line names it: the slot carries' own form (#4351), since Report a problem cuts a line
+ *  at ` instance "`, the name being the designer's. */
+export const saidInstance = (i: PlacedNode): string => `placed instance "${String(i.name ?? '')}" (${String(i.id)})`;
+const differs = (a: number, b: number): boolean => Math.abs(a - b) > 0.5;
 
 const bare = (k: string): string => k.replace(/#[^#]*$/, '');
 const placedOf = async (m: OldMember): Promise<PlacedNode[]> => (await m.getInstancesAsync?.()) ?? [];
@@ -38,17 +44,16 @@ const changed = (i: PlacedNode): string[] => (i.overrides ?? []).flatMap((o) => 
  *  lost something. */
 export const moveInstances = async (pairs: readonly { from: OldMember; to: OldMember }[], breathe?: () => Promise<void>): Promise<{ moved: number; misses: string[] }> => {
   const misses: string[] = [];
-  const was = new Map<string, { props: Record<string, Prop>; fields: string[]; w: number; h: number }>();
+  const was = new Map<string, { props: Record<string, Prop>; fields: string[]; w: number; h: number; resized: boolean }>();
   for (const { from } of pairs) {
-    for (const i of await placedOf(from)) was.set(String(i.id), { props: { ...i.componentProperties }, fields: changed(i), w: Number(i.width), h: Number(i.height) });
+    for (const i of await placedOf(from)) was.set(String(i.id), { props: { ...i.componentProperties }, fields: changed(i), w: Number(i.width), h: Number(i.height),
+      resized: differs(Number(i.width), Number(from.width)) || differs(Number(i.height), Number(from.height)) });
     await breathe?.();
   }
-  // The slot carries' own form (#4351): Report a problem cuts a line at ` instance "`, since the name is the designer's.
-  const said = (i: PlacedNode): string => `placed instance "${String(i.name ?? '')}" (${String(i.id)})`;
   // The outer ones first: an instance nested in another follows its main by itself, unless a designer swapped it there.
   for (const inner of [false, true]) for (const { from, to } of pairs) for (const i of await placedOf(from)) {
     if (nested(i) !== inner) continue;
-    try { i.swapComponent!(to); } catch (e) { misses.push(`${said(i)} -> NOT MOVED, REFUSED (${failureDetail(e)})`); }
+    try { i.swapComponent!(to); } catch (e) { misses.push(`${saidInstance(i)} -> NOT MOVED, REFUSED (${failureDetail(e)})`); }
   }
   let moved = 0;
   for (const { to } of pairs) {
@@ -63,11 +68,11 @@ export const moveInstances = async (pairs: readonly { from: OldMember; to: OldMe
           if (old && old.value !== p.value) back[k] = old.value;
         }
         if (Object.keys(back).length) i.setProperties!(back);
-        if (Math.abs(Number(i.width) - w.w) > 0.5 || Math.abs(Number(i.height) - w.h) > 0.5) i.resize?.(w.w, w.h);
-      } catch (e) { misses.push(`${said(i)} -> icon or size REFUSED (${failureDetail(e)})`); }
+        if (w.resized && (differs(Number(i.width), w.w) || differs(Number(i.height), w.h))) i.resize?.(w.w, w.h);
+      } catch (e) { misses.push(`${saidInstance(i)} -> icon or size REFUSED (${failureDetail(e)})`); }
       const now = changed(i);
       const lost = w.fields.filter((f) => { const at = now.indexOf(f); if (at < 0) return true; now.splice(at, 1); return false; });
-      if (lost.length) misses.push(`${said(i)} -> override LOST: ${[...new Set(lost)].join(', ')}`);
+      if (lost.length) misses.push(`${saidInstance(i)} -> override LOST: ${[...new Set(lost)].join(', ')}`);
     }
     await breathe?.();
   }

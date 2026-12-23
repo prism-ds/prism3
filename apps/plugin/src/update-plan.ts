@@ -237,7 +237,7 @@ export type SetPreview = {
   /** #5629 — the old sets a combined set leaves in the file (the ledger's `combine`), while there is work on one: placed
    *  instances to move here (`instances`), and those that stay because someone edited their variant by hand (`stay`). Each
    *  is kept, named `as`, and marked deprecated. In the set's `previewHash`. Absent when none is due. */
-  combine?: { set: string; as: string; instances: number; stay: number }[];
+  combine?: { set: string; as: string; instances: number; stay: number; unbuilt?: number; own?: number; marked?: true }[];
   /** #2831 — what this update breaks for library consumers (`breakingOf`). Absent for a set that is not published, or
    *  where nothing breaks. */
   breaking?: Breaking[];
@@ -1405,32 +1405,42 @@ export const oldSetsOf = (host: { root: { findAllWithCriteria(c: { types: string
     .filter((x) => [def, c.aside, ...c.left].includes(x.name) && id(x.set) !== id(live) && prism3Set(x.set as unknown as PNode));
 };
 
-/** #5629 — each member of the old set that stepped aside, with the coordinate its instances move to: the same one at the
- *  combined axis's `own`. A member a designer made, or one the plan has no match for, is not here. */
-export const asideMembers = async (set: LiveSet, plans: readonly AnatomyPlan[], own: readonly [string, string], breathe?: () => Promise<void>): Promise<{ id: string; to: string; edited: boolean }[]> => {
+/** #5629 — EVERY member of the old set that stepped aside, with the coordinate its instances move to: the same one at the
+ *  combined axis's `own`. `to` is null where they can't move, and `why` says which: `unbuilt` (the plan has no such
+ *  variant, such as a size the brand turned off) or `own` (a variant Prism3 did not build). None is dropped from the
+ *  list, so no placed instance is left behind without being counted. */
+export type AsideMember = { id: string; to: string | null; edited: boolean; why?: 'unbuilt' | 'own' };
+export const asideMembers = async (set: LiveSet, plans: readonly AnatomyPlan[], own: readonly [string, string], breathe?: () => Promise<void>): Promise<AsideMember[]> => {
   const planned = new Set(plans.map((p) => coordKey(planComponentName(p))));
-  return ownedView(await readSetView(set, breathe)).members.flatMap((m) => {
+  const read = new Map(ownedView(await readSetView(set, breathe)).members.map((m) => [m.id, m] as const));
+  return (set.children ?? []).map((k) => {
+    const id = String((k as { id?: unknown }).id);
+    const m = read.get(id);
+    if (!m?.stamp) return { id, to: null, edited: false, why: 'own' };
     const to = coordKey(`${m.name}, ${own.join('=')}`);
-    if (!m.stamp || to === null || !planned.has(to)) return [];
+    if (to === null || !planned.has(to)) return { id, to: null, edited: false, why: 'unbuilt' };
     const e = m.baseline ? editOf(m, baselineOf(m.snap)) : null;
-    return [{ id: m.id, to, edited: !!e && e.changed.length + e.added.length + e.removed.length > 0 }];
+    return { id, to, edited: !!e && e.changed.length + e.added.length + e.removed.length > 0 };
   });
 };
 
-/** #5629 — the work a combined set's old sets leave: see `SetPreview.combine`. One already marked deprecated is done. */
+/** #5629 — the work a combined set's old sets leave: see `SetPreview.combine`. One already marked deprecated is done,
+ *  unless an instance on it can move now: a size turned back on gives a button left behind its variant again. */
 const combineDue = async (host: UpdateHost, t: UpdateTarget, live: LiveSet, ledger: readonly ComponentRename[], breathe?: () => Promise<void>): Promise<{ due: NonNullable<SetPreview['combine']>; off: string[] }> => {
   const c = combineOf(t.def, ledger);
   const due: NonNullable<SetPreview['combine']> = [], off: string[] = [];
   for (const x of oldSetsOf(host, t.def, live, ledger)) {
-    if (x.name === x.as && markedOnce(String((x.set as { description?: unknown }).description ?? ''))) continue;
-    if (readUpdatesOff(x.set)) { if (x.as === c!.aside) off.push(x.name); continue; }
-    let instances = 0, stay = 0;
+    const marked = x.name === x.as && markedOnce(String((x.set as { description?: unknown }).description ?? ''));
+    if (marked && x.as !== c!.aside) continue;
+    let instances = 0, stay = 0, unbuilt = 0, own = 0;
     if (x.as === c!.aside) for (const m of await asideMembers(x.set, t.plans, [c!.axis, c!.own], breathe)) {
       const node = (x.set.children ?? []).find((k) => String((k as { id?: unknown }).id) === m.id) as { getInstancesAsync?(): Promise<unknown[]> };
       const k = ((await node.getInstancesAsync?.()) ?? []).length;
-      if (m.edited) stay += k; else instances += k;
+      if (m.why === 'own') own += k; else if (m.why === 'unbuilt') unbuilt += k; else if (m.edited) stay += k; else instances += k;
     }
-    due.push({ set: x.name, as: x.as, instances, stay });
+    if (marked && !instances) continue;
+    if (readUpdatesOff(x.set)) { if (x.as === c!.aside) off.push(x.name); continue; }
+    due.push({ set: x.name, as: x.as, instances, stay, ...(unbuilt ? { unbuilt } : {}), ...(own ? { own } : {}), ...(marked ? { marked: true as const } : {}) });
   }
   return { due, off };
 };
@@ -2323,11 +2333,18 @@ export const furnitureParts = (d: FurnitureDue | undefined, draw: string, clear:
 
 /** #5629 — a combined set's old sets, as the check lists them and as the update did them. DRAFT wording. */
 export const combineParts = (c: NonNullable<SetPreview['combine']>, move: string, mark: string): string[] => {
-  const moves = c.reduce((k, x) => k + x.instances, 0), stay = c.reduce((k, x) => k + x.stay, 0);
+  const moves = c.reduce((k, x) => k + x.instances, 0);
+  const left = (key: 'stay' | 'unbuilt' | 'own', why: string): string => {
+    const k = c.reduce((sum, x) => sum + (x[key] ?? 0), 0);
+    return k ? `${n(k, 'placed instance')} left on ${c.find((x) => x[key])!.as}, ${why}` : '';
+  };
+  const unmarked = c.filter((x) => !x.marked);
   return [
     moves ? `${n(moves, 'placed instance')} of ${c.find((x) => x.instances)!.as} ${move}` : '',
-    stay ? `${n(stay, 'placed instance')} left on ${c.find((x) => x.stay)!.as}, whose variant was edited by hand` : '',
-    `${c.map((x) => x.as).join(' and ')} kept, ${mark}`,
+    left('stay', 'whose variant was edited by hand'),
+    left('unbuilt', 'whose variant Prism3 does not build for this brand now'),
+    left('own', 'on a variant Prism3 did not build'),
+    unmarked.length ? `${unmarked.map((x) => x.as).join(' and ')} kept, ${mark}` : '',
   ].filter(Boolean);
 };
 
@@ -2385,7 +2402,7 @@ export const breakingOf = (p: SetPreview): Breaking[] => {
     ...p.properties.remove.map((x) => ({ kind: 'property' as const, name: x.name, change: 'removed' as const })),
     ...p.properties.retype.map((x) => ({ kind: 'property' as const, name: x.name, change: 'retyped' as const, from: x.from, to: x.to })),
     ...p.drops.map((member) => ({ kind: 'drop' as const, member })),
-    ...(p.combine ?? []).map((x) => ({ kind: 'drop' as const, member: x.as })),
+    ...(p.combine ?? []).filter((x) => !x.marked).map((x) => ({ kind: 'drop' as const, member: x.as })),
     ...(p.merges ?? []).map((x) => ({ kind: 'merge' as const, ...x })),
     ...(p.replacedLayers ?? []).filter((r) => r.path !== '.').map((r) => ({ kind: 'replace' as const, ...r })),
     ...removedLayers(p),

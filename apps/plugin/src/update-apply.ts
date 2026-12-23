@@ -63,8 +63,8 @@ import { rerecordSpecPanels } from './spec-panel';
 import { docPanelReaches, readPanelTag, rerecordDocPanels, type PanelApi, type PNode } from './doc-panel';
 import { rereadAfter, withRoot } from './run-read';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
-import { asideMembers, combineParts, oldSetsOf, pageOldSets, RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, previewLine, previewUpdate, readSetView, readSingleView, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget } from './update-plan';
-import { moveInstances, type OldMember } from './set-combine';
+import { asideMembers, markedOnce, combineParts, oldSetsOf, pageOldSets, RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, previewLine, previewUpdate, readSetView, readSingleView, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget } from './update-plan';
+import { moveInstances, saidInstance, type OldMember, type PlacedNode } from './set-combine';
 import { fillSlots, type FillOutcome, type MigNode } from './slot-migration';
 import { fillSlotText, type SlotTextOutcome, type TextMigNode } from './slot-text-migration';
 import { fillNestText, nestLossy, reportOnly, type NestNode, type NestTextOutcome } from './nest-text-carry';
@@ -199,6 +199,8 @@ export type SetOutcome = {
   merged?: { member: string; into: string; instances: number }[];
   /** #5629 — the old sets this one took over from, as `SetPreview.combine` lists them, with what was moved. */
   combined?: NonNullable<SetPreview['combine']>;
+  /** #5629 — the placed instances still on the old set that stepped aside, each named, so the designer can find it. */
+  leftBehind?: { set: string; instances: string[] };
   /** Members left as they are, each with its reason. */
   skipped: { member: string; reason: string }[];
   /** #2956 — of `skipped`, the members skipped because the update could not apply around their hand edits (a layer added
@@ -746,21 +748,31 @@ const toPlanOrder = (set: LiveSet, plan: readonly string[], coordOf: (name: stri
 const takeOver = async (host: ApplyHost, t: UpdateTarget, live: LiveSet, out: SetOutcome, ledger: readonly ComponentRename[] | undefined, breathe?: () => Promise<void>): Promise<void> => {
   const c = combineOf(t.def, ledger)!;
   for (const x of oldSetsOf(host, t.def, live, ledger)) {
-    const did = { set: x.name, as: x.as, instances: 0, stay: 0 };
+    const did: NonNullable<SetOutcome['combined']>[number] = { set: x.name, as: x.as, instances: 0, stay: 0 };
+    const marked = x.name === x.as && markedOnce(String((x.set as { description?: unknown }).description ?? ''));
     let clean = true;
     if (x.as === c.aside) {
       const pairs: { from: OldMember; to: OldMember }[] = [];
+      const left: PlacedNode[] = [];
       for (const m of await asideMembers(x.set as never, t.plans, [c.axis, c.own], breathe)) {
         const from = kidsOf(x.set).find((k) => idOf(k) === m.id) as OldMember | undefined;
-        const to = kidsOf(live).find((k) => coordKey(String(k.name ?? '')) === m.to) as OldMember | undefined;
-        if (from && to && (!m.edited || out.handEdits === 'overwrite')) pairs.push({ from, to });
-        else did.stay += ((await from?.getInstancesAsync?.()) ?? []).length;
+        const to = m.to === null ? undefined : kidsOf(live).find((k) => coordKey(String(k.name ?? '')) === m.to) as OldMember | undefined;
+        if (from && to && (!m.edited || out.handEdits === 'overwrite')) { pairs.push({ from, to }); continue; }
+        const stuck = (await from?.getInstancesAsync?.()) ?? [];
+        left.push(...stuck);
+        if (m.why === 'own') did.own = (did.own ?? 0) + stuck.length;
+        else if (m.why === 'unbuilt') did.unbuilt = (did.unbuilt ?? 0) + stuck.length;
+        else did.stay += stuck.length;
       }
+      // Marked by an earlier run and still nothing on it can move: that run already said what stays.
+      if (marked && !pairs.length) continue;
       const r = await moveInstances(pairs, breathe);
       did.instances = r.moved;
       out.content.push(...r.misses);
+      if (left.length) out.leftBehind = { set: x.as, instances: left.map(saidInstance) };
       clean = !r.misses.some((m) => m.includes('NOT MOVED'));
-    }
+    } else if (marked) continue;
+    if (marked) did.marked = true;
     const set = x.set as { description?: string };
     try { if (clean) set.description = deprecatedDescription(String(set.description ?? '')); } catch (e) { out.misses.push(`${x.as} description -> REFUSED (${failureDetail(e)})`); }
     (out.combined ??= []).push(did);
@@ -1726,7 +1738,7 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
   const done = (o: SetOutcome): number => o.updated.length - unfinishedOf(o).members.length;
   const updated = r.outcomes.reduce((k, o) => k + done(o), 0);
   const added = r.outcomes.reduce((k, o) => k + o.added, 0);
-  const deprecated = r.outcomes.reduce((k, o) => k + o.deprecated.length + (o.combined?.length ?? 0), 0);
+  const deprecated = r.outcomes.reduce((k, o) => k + o.deprecated.length + (o.combined?.filter((x) => !x.marked).length ?? 0), 0);
   const merged = r.outcomes.reduce((k, o) => k + (o.merged?.length ?? 0), 0);
   const renamed = r.outcomes.reduce((k, o) => k + o.renamed, 0);
   const moved = r.outcomes.reduce((k, o) => k + (o.moved ?? 0), 0);
@@ -1782,6 +1794,11 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
     // A set the apply entered with nothing to write reads as its dry run read it (Q205 A): never "already up to date"
     // for a set the dry run doesn't call up to date (one Adopt could claim a member of, #2495).
     lines.push(parts.length ? `${o.set}: ${parts.join(', ')}.` : o.asPreviewed && !o.asPreviewed.upToDate ? o.asPreviewed.line : `${o.set}: already up to date.`);
+    // #5629 (DRAFT wording for the owner): the placed instances left on the old set, by name. Calm: they keep working.
+    if (o.leftBehind) {
+      const all = o.leftBehind.instances;
+      lines.push(`${o.set}: still on ${o.leftBehind.set} — ${all.slice(0, 10).join(', ')}${all.length > 10 ? ` and ${all.length - 10} more` : ''}.`);
+    }
     // #3421 (Q39 A; DRAFT wording, Q3421.2): the changes kept hand edits held back, by set, member count and change.
     if (o.held) lines.push(heldLine(o.set, o.held));
     // #2956: this run turned the set's updates off by itself, with the approved reason.

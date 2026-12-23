@@ -30,6 +30,10 @@ Both old sets stay, marked deprecated. The mark is also how the next check knows
 
 One rule for both tones: small and large can go off. A size a host nests is kept in the tone that host fixes, so medium alone is 80 members of 120. Lists saved under the old ids are still read.
 
+### Left behind, and built twice (review of b34712ab)
+
+Two ways a placed button was stranded without a word. `asideMembers` dropped every old variant the plan had no match for, so a size turned off, or a designer's own variant, left its buttons uncounted, and the set's deprecated mark then read as done for good. It now returns every variant; a marked set is skipped only while nothing on it can move. And `prebuildDependencies` did not know the earlier id, so adding Toast built a second set beside `flush-icon-button-neutral`, which the next check then passed over. It now stops before building. A moved button's size is put back only when it differs from its own old variant.
+
 ### Floors
 
 `test-canvas-furniture.ts` runs its per-set checks on two fewer sets, so its floor drops from 741 to 738. The catalog projects 5,187 members, 60 fewer, and `icon-slots.json` holds 62 slots, two fewer.
