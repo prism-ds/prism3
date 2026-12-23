@@ -321,11 +321,12 @@ const segment = () => ({
   grow: true,
 });
 
-// A nested TextField in the inputs row, filled with a value (call 7 A). It grows, so two share the row equally.
+// A nested TextField in the inputs row, filled with a value (call 7 A), at the Slider's size (#5483). It grows, so two
+// share the row equally.
 const inputNest = (value: string) => ({
   kind: 'nest' as const,
   nests: 'text-field',
-  nesting: { kind: 'nest-fixed' as const, variant: { size: 'medium', status: 'default', state: 'filled' }, variantWhen: { state: { disabled: { state: 'disabled' } } } },
+  nesting: { kind: 'nest-fixed' as const, variant: { size: 'medium', status: 'default', state: 'filled' }, follow: ['size'], variantWhen: { state: { disabled: { state: 'disabled' } } } },
   overrides: { texts: { value } },
   grow: true,
 });
@@ -358,7 +359,7 @@ export const slider: ComponentDef = {
     { name: 'formatOptions', type: 'Intl.NumberFormatOptions', required: false, description: 'How the value reads: a currency, a percent, a unit. Drives the visible value text and each thumb\'s aria-valuetext from one formatter, so what is seen and what is heard match.' },
     { name: 'thumbLabels', type: '[string, string]', required: false, description: 'For a range, the two thumb names, "Minimum {label}" and "Maximum {label}" when not set, with ", required" added when the slider is required.' },
     { name: 'type', type: "enum: 'single' | 'range'", values: ['single', 'range'], default: 'single', required: false, description: 'Read from value: a number is single, a pair is range. Not set on its own; listed so the two looks have a name.' },
-    { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'The thumb and the track: a 20px thumb on a 2px track, 28 on 4, or 36 on 6. The label, the value text and the 44px hit area stay the same at every size.' },
+    { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'The thumb and the track: a 20px thumb on a 2px track, 28 on 4, or 36 on 6. The label, the value text and the number inputs follow it. The 44px hit area stays the same at every size.' },
     { name: 'showValue', type: 'boolean', default: true, required: false, description: 'Shows the value text above the track. Turn it off only when the paired inputs show the value instead.' },
     { name: 'showMilestones', type: 'boolean', default: false, required: false, description: 'Shows labeled milestones under the track: the minimum and the maximum at its ends, and any values in milestones between them, each under its own position.' },
     { name: 'milestones', type: 'Array<number | { value: number; label: string }>', required: false, description: 'The values labeled under the track when showMilestones is on, such as [500, 1000]. A plain number is formatted like the value text; an object gives its own label. The minimum and the maximum are always labeled.' },
@@ -405,7 +406,11 @@ export const slider: ComponentDef = {
     'single.bar-start': 'radius.round',
     'range.bar-start': 'radius.none',
     'bar-end': 'radius.none',
-    'value-type': 'type.body.sm.default',
+    // The value text steps with the label beside it, FieldLabel's own type at each size (12, 14 and 16px, #5483). It was
+    // 14px at every size, larger than a small slider's label.
+    'size.small.value-type': 'type.body.xs.default',
+    'size.medium.value-type': 'type.body.sm.default',
+    'size.large.value-type': 'type.body.md.default',
     'milestone-type': 'type.body.xs.default',
 
     // The track (3:1 against every page surface step, #5196) and the selected bar, in ink (3:1 against the page and
@@ -479,13 +484,13 @@ export const slider: ComponentDef = {
       },
       valueSingle: {
         kind: 'text',
-        type: 'value-type',
+        type: 'size.{size}.value-type',
         presentWhen: { type: ['single'], header: ['both', 'value'] },
         note: 'The current value, formatted as the thumb announces it.',
       },
       valueRange: {
         kind: 'text',
-        type: 'value-type',
+        type: 'size.{size}.value-type',
         presentWhen: { type: ['range'], header: ['both', 'value'] },
         note: 'The current range, the minimum and the maximum, formatted as the thumbs announce them.',
       },

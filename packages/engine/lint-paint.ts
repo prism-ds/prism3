@@ -1434,6 +1434,7 @@ const PAINT_KIND_EXCEPTIONS: readonly KindException[] = [
       'slider/container/field/control/track/bar | fill | disabled.on-fill',
       '_slider-thumb/frame/pressHalo/hoverHalo/disc | fill | disabled.on-fill',
       'switch-control/track/thumb | fill | disabled.on-fill',
+      'radio-control/control/dot | fill | disabled.on-fill',
     ],
   },
   {
