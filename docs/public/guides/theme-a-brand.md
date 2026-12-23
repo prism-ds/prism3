@@ -72,7 +72,7 @@ A contrast miss is reported, never blocked. On **Foreground fills**, for example
 
 - On the web, Studio keeps your working brand in this browser and reopens it next time. <!-- src: apps/studio/src/persist-local.ts@"/** Storage key for the working".."return null; // corrupt / version-drifted local cache — same as first-run, no file to warn about\n  }\n};"#8ee27da6 -->
 - After a reload, Studio still knows you have edits: choosing another brand asks before it replaces them. <!-- src: apps/studio/src/persist-local.ts@"export const restoreSession".."}\n};"#8ee40881 -->
-- In the Figma plugin, the brand is kept in the Figma file each time Update file writes the theme, and the plugin restores it when the file opens again. <!-- src: apps/plugin/src/apply-theme.ts@"// Persist the exact".."persistInput(host.root"#ede61fb0 --> <!-- src: apps/plugin/src/main.ts@"const restoreToUi = ".."if (input) postToUi("#26025999 -->
+- In the Figma plugin, the brand is kept in the Figma file each time Update file writes the theme, and the plugin restores it when the file opens again. <!-- src: apps/plugin/src/apply-theme.ts@"// Persist the exact".."persistInput(host.root"#ede61fb0 --> <!-- src: apps/plugin/src/main.ts@"const restoreToUi = ".."if (input) postToUi("#12323156 -->
 
 If a stored brand can't be opened, the web Studio offers it as a `design.md` download instead of discarding it. <!-- src: apps/studio/src/entry.ts@"// Web only (`refusedBrand".."setTimeout(() => URL"#6cbbdc42 -->
 

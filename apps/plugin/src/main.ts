@@ -82,7 +82,7 @@ import { type AnatomyPlan, checkAnatomySet, componentDescription, standaloneComp
 import { chunkLine, summaryLines, measureSettle, verdictBeforeSettle } from './build-telemetry';
 import { readFigmaVariables } from './read-figma';
 import { listFamilyStyleNames } from './list-fonts';
-import { pendingModeRenames, restoreInput, storedInput, holdsInput, canon, savedInputReply } from './persist-figma';
+import { brandMark, markOf, pendingModeRenames, restoreInput, storedInput, holdsInput, canon, savedInputReply } from './persist-figma';
 import { contractAsHeld, recordAsRenamed, withOldNames } from './rename-modes';
 import { readUpdatesOff, writeUpdatesOff, type UpdatesOff } from './updates-off';
 import { setNodeOf, showSetNode } from './show-set';
@@ -485,12 +485,36 @@ const plannedVariableNamesOf = (p: Pick<ThemePlans, 'colorPlan' | 'floatPlan' | 
  * knobs (a `BrandInput`), not a bundled fixture. Same pure core, same executor: only the source of
  * the theme changed (#110). Idempotent find-by-name; colour axis (`core` + `color`).
  */
+/** #6009: THE BRAND THE FILE HELD WHEN THIS PANEL LAST READ OR WROTE IT (`brandMark`; null before the first read), and the
+ *  one its last `brandMoved` refusal was about. Never the brand on screen: an imported brand must still apply. */
+let brandSeen: string | null = null;
+let brandTold: string | null = null;
+/** #6009: why a Theme write may not go on, as a throw `applyTheme` answers. From the panel: the file's brand is not the one
+ *  this panel knows, so writing would put an old one back over a teammate's or an agent's. A file with no brand, or
+ *  with `input` already, has none to lose. From an agent (#6009, choice 2 A): the panel holds edits the file does not, which the write would then load over;
+ *  `set-override` asks that itself, and sends the panel its own brand. */
+class ThemeStop extends Error { constructor(readonly verdict: { loadable: boolean } | null, readonly line: string) { super(line); } }
+const stopTheme = (input: BrandInput, sink: ActionSink): void => {
+  if (sink !== uiSink) {
+    if (agentCmd !== 'set-override' && panelInput && panelUnsaved && !holdsInput(figma.root, panelInput) && markOf(panelInput) !== markOf(input)) throw new ThemeStop(null, wholeRunRefusal('theme-unsaved').line);
+    return;
+  }
+  const now = brandMark(figma.root);
+  if (brandSeen === null || !now.mark || now.mark === brandSeen || now.mark === markOf(input)) return;
+  brandTold = now.mark;
+  throw new ThemeStop({ loadable: now.loadable }, BRAND_MOVED_LINE);
+};
+/** DRAFT (#6009): the refusal's words; the panel's dialog says what each choice does. */
+const BRAND_MOVED_LINE = "This file's brand changed since Prism3 last read it. Nothing was written. Load the file's brand, or replace it with the one on screen.";
+
 const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefined, sink: ActionSink): Promise<void> => {
   try {
+    stopTheme(input, sink);
+    const asked = panelInput ? canon(panelInput) : null;
     // The write sequence — fonts first, pre-flight, then the guarded executor calls — lives in
     // `apply-theme.ts` since #111, so the MCP paste harness can prove parity against this exact path. The
     // global `figma` is the host; everything below this line (the report) is unchanged.
-    const { plans, pf, guarded, before, chose, exec, names, applied, weightFallbacks, brandFonts } = await runApplyTheme(input, figma, () => saveVersion(figma, { run: 'apply-theme' }).then(() => undefined), themePace(sink), choices);
+    const { plans, pf, guarded, before, chose, exec, names, applied, weightFallbacks, brandFonts } = await runApplyTheme(input, figma, () => saveVersion(figma, { run: 'apply-theme' }).then(() => stopTheme(input, sink)), themePace(sink), choices);
     const { colorFiles, floatPlan, fontPlan, motionPlan } = plans;
     // #4157 (owner A): the file's plan allows fewer modes than the apply adds. Refused whole, before any write, in one line.
     // #4472: Figma's variable cap, refused before the first write, as the mode cap below is.
@@ -512,6 +536,10 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
       postVerdict({ type: 'apply-result', ok: false, headline: conflictHeadline(guarded.conflicts.length), summary: conflicts, lines: [conflicts], ...collisions }, sink);
       return;
     }
+    // #6009: the file holds `input` now. An agent's write is sent to the panel, unless an edit was made there while it ran:
+    // the panel keeps that, and its next Update file asks, since the brand it knows is still the one before.
+    if (sink === uiSink) brandSeen = markOf(input);
+    else if (agentCmd !== 'set-override' && (panelInput ? canon(panelInput) : null) === asked) { brandSeen = markOf(input); panelInput = input; panelUnsaved = false; postToUi({ type: 'restore-input', input }); }
     const { mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, lm, styleRenames } = guarded.result;
     // `motion` (#2412) — TIMING + EASING through the mixed-type executor; its refusals count with the font ones.
     const motionTotal = mv.collections.reduce((n, c) => n + c.total, 0);
@@ -708,6 +736,11 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
     });
     postVerdict({ type: 'apply-result', ok: misses === 0, headline: applyHeadline(misses, ts.skipped.length), summary, lines }, sink);
   } catch (e) {
+    if (e instanceof ThemeStop) {
+      if (!e.verdict) sink.data({ refusals: [wholeRunRefusal('theme-unsaved')] });
+      postVerdict({ type: 'apply-result', ok: false, headline: '✗ not applied', summary: e.line, lines: [e.line], ...(e.verdict ? { brandMoved: e.verdict } : {}) }, sink);
+      return;
+    }
     // #3697 H4 (D3703.1 B): the class, then the host's message; Report a problem keeps only the class.
     const failure = `write failed: ${failureDetail(e)}`;
     postVerdict({ type: 'apply-result', ok: false, headline: APPLY_FAILED_HEADLINE, summary: failure, lines: [failure] }, sink);
@@ -2911,6 +2944,7 @@ const seedFromFile = async (sink: ActionSink): Promise<void> => {
  */
 const restoreToUi = (): void => {
   try {
+    brandSeen = brandMark(figma.root).mark;   // #6009
     const input = storedInput(figma.root);   // as stored: the panel migrates it and says what changed (#4206, #5729)
     // #1197: absence is now REPORTED rather than left as silence. The UI's start moment has to tell
     // "this file has no brand" from "the restore has not landed yet", and those are indistinguishable
@@ -3072,6 +3106,8 @@ const SPECS: PanelKind = { live: (root) => liveSpecsOf(root.findAllWithCriteria(
  */
 /** The brand the panel last asked the badge's recount or the checklist about: the brand on its screen (#3081). */
 let panelInput: BrandInput | null = null;
+/** #6009: whether that brand holds edits since the panel's last save or load, as its last recount said. */
+let panelUnsaved = false;
 const setOverride = async (changes: readonly OverrideChange[], previewHash: string | null, sink: ActionSink): Promise<void> => {
   const applied = previewHash !== null;
   const refused = (r: OverrideRefusal, extra: Record<string, unknown> = {}): void => {
@@ -3108,7 +3144,7 @@ const setOverride = async (changes: readonly OverrideChange[], previewHash: stri
   // The Theme write stores the brand once its variables are written, misses or not, so the panel is sent what the file
   // holds, unless the panel's brand moved while it ran: then the panel keeps its edits, and Theme counts as due.
   if (holdsInput(figma.root, plan.input) && (panelInput ? canon(panelInput) : null) === asked) {
-    panelInput = plan.input;
+    panelInput = plan.input; panelUnsaved = false; brandSeen = markOf(plan.input);   // #6009
     postToUi({ type: 'restore-input', input: plan.input });
   }
   if (threw !== null) {
@@ -3504,7 +3540,7 @@ onUiMessage((msg: UiToMain) => {
       return;
     case 'due-request':
       // #3081 Q810 A: the badge's live recount, against the brand the panel holds. A read: never guarded.
-      if (msg.input) panelInput = msg.input;   // #3394: the brand on the panel's screen
+      if (msg.input) { panelInput = msg.input; panelUnsaved = msg.unsaved !== false; }   // #3394: the brand on the panel's screen; #6009
       void fileDue(msg.input, msg.seq);
       return;
     case 'add-queue':
@@ -3570,7 +3606,8 @@ onUiMessage((msg: UiToMain) => {
       return;
     case 'saved-input-request':
       // #4808: Reset, back to the last Apply: the brand the file holds now. A read; never guarded.
-      postToUi(savedInputReply(figma.root));
+      // #6009: the brand it hands over is the one the panel knows from here.
+      { const reply = savedInputReply(figma.root); if (reply.input) brandSeen = markOf(reply.input); postToUi(reply); }
       return;
     case 'draw-specs':
       // #2830 Q2830.3 A: Documentation › Specs, the panel's Draw specs, for the sets on the current page. The agent's
@@ -3583,6 +3620,7 @@ onUiMessage((msg: UiToMain) => {
       return;
     case 'apply-theme':
       // #1909: the panel's Skip or Rename for each collision, when it posts them; none is the refusal as before.
+      if (msg.replace === true && brandTold !== null) brandSeen = brandTold;   // #6009: "Replace it", for the brand it was told about
       void ACTIONS.applyTheme(msg.input, isChoices(msg.collisions) ? msg.collisions : undefined, uiSink);
       return;
     case 'build-components':

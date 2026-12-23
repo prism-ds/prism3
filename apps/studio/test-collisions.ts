@@ -86,5 +86,13 @@ ok(same(withEarlier({ 'collection:color': 'rename' }, choicesToPost(TAKEN, { 'co
   'the review of #3518: the choices already used are posted back with the new row\'s');
 ok(same(withEarlier(null, mixed), mixed), 'the review of #3518: with none already used, the list\'s choices alone are posted');
 
+// ── #6009: the file's brand changed, on the same wire and in the same session ──
+const moved = wire({ brandMoved: { loadable: true } });
+ok(!!moved && moved.kind === 'apply-result' && same(moved.brandMoved, { loadable: true }) && same(reduce(initialHostSession(), moved).brandMoved, { loadable: true }), '#6009 wire: a refusal that says the file\'s brand changed opens the choice');
+const odd = wire({ brandMoved: 'yes' }), oddLoad = wire({ brandMoved: { loadable: 'yes' } });
+ok(odd?.kind === 'apply-result' && odd.brandMoved === null && oddLoad?.kind === 'apply-result' && same(oddLoad.brandMoved, { loadable: false }), '#6009 wire: a malformed one opens nothing, and only `true` offers Load');
+const landed = toHostMessage({ pluginMessage: { type: 'apply-result', ok: true, headline: '✓', summary: 's', lines: ['s'], brandMoved: { loadable: true } } })!;
+ok(reduce(reduce(initialHostSession(), moved!), landed).brandMoved === null, '#6009 session: a clean apply closes the choice');
+
 console.log(`${failed ? `\n✗ ${failed} check(s) failed` : '\n✓ collision choice: all checks passed'} — ${executed} assertions executed`);
 process.exit(failed ? 1 : 0);

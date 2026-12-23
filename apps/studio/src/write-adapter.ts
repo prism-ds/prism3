@@ -23,6 +23,8 @@ import type { ThemeDetail, DetailRow, DetailStyle, StyleKind } from '../../plugi
 
 /** One collision a refused apply names (#1909): what it is, its name, what differs, and its key. */
 export type CollisionView = { readonly key: string; readonly kind: string; readonly name: string; readonly detail: string };
+/** #6009: a refused apply whose file holds another brand by now; `loadable` when this build can read that one. */
+export type BrandMoved = { readonly loadable: boolean };
 /** The person's choice for each collision, by key (#1909, Q112 A). */
 export type CollisionChoices = Readonly<Record<string, 'skip' | 'rename'>>;
 
@@ -36,7 +38,9 @@ export type HostMessage =
   // on a clean apply, on an agent's, from a host that sends none, or on a malformed list.
   // `chosen` (the review of #3518): with `collisions`, the choices that apply already used, posted back with the new ones;
   // `null` when it used none, without `collisions`, or malformed.
-  | { kind: 'apply-result'; ok: boolean; headline: string; summary: string; lines: readonly string[] | null; collisions: readonly CollisionView[] | null; chosen: CollisionChoices | null }
+  | { kind: 'apply-result'; ok: boolean; headline: string; summary: string; lines: readonly string[] | null; collisions: readonly CollisionView[] | null; chosen: CollisionChoices | null;
+      /** #6009: refused because the file's brand changed since this panel last read or wrote it; null otherwise. */
+      brandMoved: BrandMoved | null }
   // `causes` (#3326): why the run is not clean, as the writer sent it (`Cause`); `null` from a host that sends none, or a
   // malformed list.
   | { kind: 'component-result'; ok: boolean; headline: string; summary: string; completed: boolean; lines: readonly string[] | null; causes: readonly Cause[] | null;
@@ -213,7 +217,7 @@ export interface HostCommit {
    *  payload is the `BrandInput` — the main thread rebuilds the write plan + runs the executor,
    *  reusing #108 verbatim. Typed loosely (`unknown`) here to avoid a web→engine type import in
    *  the DOM layer; the plugin bridge + main thread carry the real `BrandInput` type. */
-  postTheme(input: unknown, collisions?: CollisionChoices): void;
+  postTheme(input: unknown, collisions?: CollisionChoices, replace?: boolean): void;
   /** Ask the host to materialise one component set onto the canvas (#483; Figma only, no-op on web,
    *  which has no canvas to build onto).
    *
@@ -283,8 +287,8 @@ export interface HostCommit {
    *  brand (#3023 Q701 B). Figma only; inert on the web. */
   requestFileSets(input: unknown): void;
   /** #3081 Q810 A: the badge's live recount against `input`, the brand the panel holds (`due-request`), answered with
-   *  the same `seq`. Figma only; inert on the web. */
-  requestDue(input: unknown, seq: number): void;
+   *  the same `seq`. `unsaved` (#6009): whether `input` holds edits since the last save or load. Figma only; inert on the web. */
+  requestDue(input: unknown, seq: number, unsaved: boolean): void;
   /** #3129 Q833 A: queue `ids` in the file's add queue (`on`), or take them out (`add-queue`). Figma only; inert on the
    *  web. `add`: Components' own add (a box turned on, Select all), which the host confirms with the add notice (#4940). */
   postAddQueue(ids: readonly string[], on: boolean, add?: boolean): void;
@@ -629,7 +633,8 @@ const catalogOf = (c: unknown): StyleGuideCatalog | null => {
 const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   'apply-result': (m) => {
     const collisions = m.ok ? null : collisionsOf(m.collisions);
-    return { ...verdict('apply-result', m, '✓ applied', '✗ apply failed'), lines: linesOf(m.lines), collisions, chosen: collisions ? chosenOf(m.chosen) : null };
+    return { ...verdict('apply-result', m, '✓ applied', '✗ apply failed'), lines: linesOf(m.lines), collisions, chosen: collisions ? chosenOf(m.chosen) : null,
+      brandMoved: !m.ok && m.brandMoved && typeof m.brandMoved === 'object' ? { loadable: (m.brandMoved as { loadable?: unknown }).loadable === true } : null };
   },
   // The default says "built" without a count, because an older host that sends no headline sends no
   // counts to put in one either.
@@ -876,10 +881,11 @@ export const toHostMessage = (data: unknown): HostMessage | null => {
  *  main thread via `parent.postMessage` and listens for the main thread's replies. */
 const figmaCommit = (): HostCommit => ({
   isFigma: true,
-  postTheme(input, collisions) {
+  postTheme(input, collisions, replace) {
     // `input` is `unknown` at this seam (see `postTheme`), so it is cast to the wire's `BrandInput` here. The choices
     // (#1909) ride only when there are some, so a plain Apply posts exactly what it did before.
     const msg: ApplyTheme = collisions && Object.keys(collisions).length ? { type: 'apply-theme', input: input as ApplyTheme['input'], collisions: { ...collisions } } : { type: 'apply-theme', input: input as ApplyTheme['input'] };
+    if (replace) msg.replace = true;   // #6009: "Replace it"
     post(msg);
   },
   postComponents(def, docBlock) {
@@ -926,8 +932,8 @@ const figmaCommit = (): HostCommit => ({
   requestFileSets(input) {
     post({ type: 'file-sets-request', input: input as ApplyTheme['input'] });
   },
-  requestDue(input, seq) {
-    post({ type: 'due-request', input: input as ApplyTheme['input'], seq });
+  requestDue(input, seq, unsaved) {
+    post({ type: 'due-request', input: input as ApplyTheme['input'], seq, unsaved });
   },
   requestHandEdits() {
     post({ type: 'hand-edits-request' });

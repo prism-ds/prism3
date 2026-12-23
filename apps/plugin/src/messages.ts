@@ -45,7 +45,9 @@ export type UiToMain =
   | { type: 'apply-theme'; input: BrandInput;
     /** #1909 (Q112 A): the person's Skip or Rename for each collision the last refusal named, keyed as that refusal's
      *  `collisions` keyed them. Absent, or missing one, and an apply that collides is refused as before. Never stored. */
-    collisions?: Record<string, 'skip' | 'rename'> }
+    collisions?: Record<string, 'skip' | 'rename'>;
+    /** #6009: the person's "Replace it" for the brand the last refusal's `brandMoved` was about, and for no later one. */
+    replace?: true }
   /** Materialise a COMPONENT SET into this file (#483) — the component tier's own action.
    *
    *  A SEPARATE ACTION FROM `apply-theme`, NOT a flag on it, and that is the decision rather than a
@@ -193,8 +195,9 @@ export type UiToMain =
   | { type: 'file-sets-request'; input?: BrandInput }
   /** #3081 Q810 A: Update file's badge, recounted live: what is due against `input`, the brand the panel holds, and
    *  whether the file holds that brand. Answered with one `file-due` carrying the same `seq`. A read; never refused by the
-   *  run guard. The panel sends it debounced, after a setting changes and after a write's verdict. */
-  | { type: 'due-request'; input?: BrandInput; seq: number }
+   *  run guard. The panel sends it debounced, after a setting changes and after a write's verdict. `unsaved` (#6009): whether
+   *  `input` holds edits since the last save or load, as Reset reads it (`canReset`), so an agent's Theme never lands on them. */
+  | { type: 'due-request'; input?: BrandInput; seq: number; unsaved?: boolean }
   /** #3129 Q833 A: Components' boxes, select-alls, and Update file's Remove, Remove all and Add all: queue `ids` in the
    *  file (`on`) or take them out of its add queue (`add-queue.ts`). Writes no layer, so it saves no version and is
    *  never refused by the run guard. It also clears the keys of sets the file holds and of sets the engine no longer
@@ -495,7 +498,10 @@ export type MainToUi =
     /** #1909, the review of #3518: with `collisions`, the choices this apply already used, when a choice (a Rename onto a
      *  name someone else holds) made the collisions listed. The panel posts them back with the new choices, so it never
      *  asks the earlier list again. Absent when the apply used none. */
-    chosen?: Record<string, 'skip' | 'rename'> }
+    chosen?: Record<string, 'skip' | 'rename'>;
+    /** #6009: refused because the file's brand changed since this panel last read or wrote it, so the panel can offer to
+     *  load that brand (`loadable`: this build can read it) or replace it. The panel's refusal only. */
+    brandMoved?: { loadable: boolean } }
   /** #3394: the agent link's `set-override`. `preview`: a `confirm: false` call, which writes nothing (`ok` when no change is
    *  refused). Otherwise a write, `applied` when the Theme write ran and stored the brand. Its own kind and its own Activity
    *  row, "Color override" (Q3394.7 A), never Theme's `apply-result`. `lines`: one per change, before → after, or one per
