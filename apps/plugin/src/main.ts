@@ -75,7 +75,7 @@ import { setupIncompleteOf, type IncompleteApi } from './setup-incomplete';
 import { builtDocBlockItem, docBlockListed, ensureDocBlock, docBlockNote, docBlockThemed, DOC_BLOCK_DEFS, DOC_BLOCK_SET, LISTED_WAIT_MS, type DocBlockApi, type DocBlockResult } from './doc-block';
 import { coverDue, coverIsWork, coverLine, drawCover, holdsCover, type CoverApi, type CoverOutcome, type CoverRoot } from './cover-frame';
 import { clearOrphanSpecPanels, drawSpecPanel, planSpecPanel, specItems, specPanelStale, specPanelUnedited, specTargets, type SpecApi, type SpecOutcome } from './spec-panel';
-import { COVER_HELD, COVER_OFF, readDocSettings, readStoredCover, readStoredPanels, saveDocSettings, writeDocSettings } from './doc-settings'; import { NONE_KEPT, keeps, outputChoiceOf, usageOf, withPicked, type OutputChoice } from './output-choice'; import { SPEC_PANEL_KEY, readSpecTag } from './spec-tag'; import { readRecord, writeRecord } from './file-record';
+import { COVER_HELD, COVER_OFF, readDocSettings, readStoredCover, readStoredPanels, saveDocSettings, writeDocSettings } from './doc-settings'; import { NONE_KEPT, keeps, outputChoiceOf, usageOf, withDrawn, withPicked, type OutputChoice } from './output-choice'; import { SPEC_PANEL_KEY, readSpecTag } from './spec-tag'; import { readRecord, writeRecord } from './file-record';
 import { livePanels, livePanelsOf, panelLeadsOf, paneledOf, panelsCleanCount, removeUneditedPanels, unpaneledOf, type CensusRoot, type PanelKind } from './panel-census';
 import { DOC_PANEL_KEY, DOC_PANEL_NS, clearOrphanPanels, docPanelReach, drawDocPanel, findDocBlock, firstLineKey, lastChangedKey, leadsPanel, PANEL_FORMAT, panelFamily, type PanelApi, type PanelOutcome, type PNode } from './doc-panel';
 import type { TemplatesApi } from './furniture-templates';
@@ -1678,8 +1678,9 @@ const readSpecs = async (read: Pick<FileRead, 'ids' | 'nodes' | 'kinds' | 'frame
     specStates = out;
   } catch { specStates = new Map(); }
 };
-/** The components whose spec is kept and is to draw or behind: Update file's Specs row, and what its step draws. */
-const specsDue = (): string[] => { const c = docSettingsNow().specs ?? NONE_KEPT; return [...specStates].filter(([id, s]) => s !== 'current' && keeps(c, id)).map(([id]) => id); };
+/** The components whose spec is kept and is to draw, or drawn and behind, outside Chosen too (#5411): Update file's Specs row, and
+ *  what its step draws. */
+const specsDue = (): string[] => { const kept = docSettingsNow().specs ?? NONE_KEPT, c = withDrawn(kept, [...specStates].filter(([, s]) => s !== 'missing').map(([id]) => id)); return [...specStates].filter(([id, s]) => s !== 'current' && keeps(c, id)).map(([id]) => id); };
 const specsRow = (): { specs?: string[] } => { const due = specsDue(); return due.length ? { specs: due } : {}; };
 /** #5410: a run that writes keeps the older file's answer in its record, so a spec deleted later is known to be missing. */
 const settleSpecs = (): void => {
@@ -2029,7 +2030,7 @@ const fileSetsOf = async (input?: BrandInput, atOpen = false): Promise<Extract<M
     // #3082 Q811 A: a set whose engine moved is printed, a set at a time with the thread handed back, and is due only
     // when its plans moved.
     const ledger = readLedger(figma.root);
-    const now = ledgerNow(input);
+    const now = ledgerNow(input, withDrawn(usageOf(docSettingsNow()), read.paneled));   // #5411
     const print = printNow(input);
     await nowYielding(now, present);
     await printYielding(print, needsPrint(ledger, present, now));
@@ -2134,7 +2135,7 @@ const fileDue = async (input: BrandInput | undefined, seq: number): Promise<void
     // #3096 into #3090: printed as `fileSets` prints, against the panel's brand, or an engine-moved set whose drawing
     // changed would read `unrecorded` and the badge would not count it while the checklist lists it as Due.
     const ledger = readLedger(figma.root);
-    const now = ledgerNow(input);
+    const now = ledgerNow(input, withDrawn(usageOf(docSettingsNow()), paneled));   // #5411
     const print = printNow(input);
     await nowYielding(now, present);
     await printYielding(print, needsPrint(ledger, present, now));
@@ -2365,7 +2366,10 @@ const updateTargets = async (defId: string | readonly string[] | undefined, inpu
   const targets: UpdateTarget[] = [];
   const refused: { def: string; reason: string }[] = [];
   // #2909, #4809: a set's usage panel rides its update only while usage panels are added in this file.
-  const panels = await panelsAddedNow();
+  // #5411: and each one already drawn outside Chosen, by the read's census taken again, so one deleted since stays
+  // gone, and a panel whose set is gone counts for none.
+  let panels = await panelsAddedNow();
+  if (panels.choice === 'chosen') try { const frames: SearchNode[] = []; panels = withDrawn(panels, panelCensus(await searchPagesYielding(['COMPONENT_SET'], undefined, frames), frames).paneled); } catch { /* the chosen alone */ }
   const materialize = materializerFor(brandInput);
   // #3354: the hand-back is the run's (#4476), so while a hidden window throttles it the projection stretches its pace as
   // the apply does; a plain `pacer` waited a whole minute for each 50 ms of a set's members.
@@ -2593,7 +2597,7 @@ const drawSpecs = async (defId: string | undefined, scope: 'file' | 'page' | 'du
     const api = figma as unknown as SpecApi;
     const pick = (): ReturnType<typeof specTargets> => {
       const all = specTargets(api, defId, scope === 'page' ? figma.currentPage : undefined), due = scope === 'due' ? specsDue() : null;
-      return { targets: all.targets.filter(({ def }) => keeps(kept, def.id) && (!due || due.includes(def.id))), skipped: all.skipped };
+      return { targets: all.targets.filter(({ def }) => (due ? due.includes(def.id) : keeps(kept, def.id))), skipped: all.skipped };
     };
     let { targets, skipped } = pick();
     // Picked again after it: under All the sets the template is made from are kept too, so this run draws theirs (#5804 review).
