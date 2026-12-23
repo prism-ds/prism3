@@ -20347,11 +20347,12 @@ arm: {
     const tree = JSON.parse(readFileSync(resolve(HERE, 'out/prism3.tokens.json'), 'utf8'));
     const all = tokenPaths(tree, 'pds3');
     const s = scoreConsumption(list.map((x) => x.name), tree, 'pds3');
+    const graded = list.filter((x) => x.set !== 'review'), reviewed = list.filter((x) => x.set === 'review');
     const cssToPath = new Map([...all].map((p) => [`--pds3-${p.replace(/\./g, '-')}`, p]));
     const path = (x: string): string => cssToPath.get(x) ?? x;
     let right = 0, wrong = 0, targets = 0, falseOffer = 0;
     const gone = list.flatMap((x) => x.ok).filter((p) => !all.has(p)), unreal: string[] = [], bothOrLong: string[] = [];
-    for (const x of list) {
+    for (const x of graded) {
       const one = s.suggestions[x.name], many = s.alternatives[x.name] ?? [];
       for (const y of [...(one ? [one] : []), ...many]) if (!all.has(path(y))) unreal.push(y);
       if ((one && many.length) || many.length === 1 || many.length > 8) bothOrLong.push(x.name);
@@ -20362,6 +20363,14 @@ arm: {
     ok(gone.length === 0 && s.valid === 0 && list.length >= 300, `#5995 LIST: ${list.length} wrong names, none of them real, each accepted answer a real token (gone: ${gone.slice(0, 3).join(', ') || 'none'})`);
     ok(unreal.length === 0 && bothOrLong.length === 0, `#5995 REAL: every suggestion and alternative is a real token, a name has one or the other, and a list holds two to eight (off: ${[...unreal, ...bothOrLong].slice(0, 3).join(', ') || 'none'})`);
     ok(right >= 250 && wrong <= 12 && falseOffer === 0, `#5995 MEANING: ${right} of ${targets} wrong names get the token meant, alone or in a short list (floor 250), ${wrong} get another (at most 12), and ${falseOffer} with no such token get one (none allowed)`);
+    // #6083 review: a word read and then dropped (`container`, `accent`, `outline`) gave a confident wrong answer: `text.on-danger`
+    // on the pale danger surface is 1.08:1. Each of these is exact: the token meant, both of a pair, or nothing.
+    // BY-NAME MUTATION: `const pale = false` in suggest.ts → this arm fails, naming color.on-error-container.
+    const dropped = reviewed.flatMap((x) => {
+      const got = s.suggestions[x.name] ? [s.suggestions[x.name]!] : s.alternatives[x.name] ?? [];
+      return JSON.stringify([...got].sort()) === JSON.stringify([...x.ok].sort()) ? [] : [`${x.name}: ${got.join(' or ') || 'nothing'}, not ${x.ok.join(' or ') || 'nothing'}`];
+    });
+    ok(reviewed.length === 15 && dropped.length === 0, `#5995 NO WORD DROPPED: ${reviewed.length} names that hold a pale, accent, outline or second-state word get exactly what they mean, or nothing (off: ${dropped.join('; ') || 'none'})`);
     const three = scoreConsumption(['--pds3-color-text-link-rest', 'space.4', 'color.text.muted', 'color.text.link.foo', 'radius.full'], tree, 'pds3');
     ok(three.suggestions['--pds3-color-text-link-rest'] === '--pds3-color-text-link-default' && three.suggestions['space.4'] === 'space.050' && three.suggestions['color.text.muted'] === 'color.text.secondary',
       `#5995 THE THREE: link rest is the default, space 4 is the 4px step and muted is secondary (got ${JSON.stringify(three.suggestions)})`);

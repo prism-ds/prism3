@@ -1,5 +1,5 @@
 {
-  "note": "Wrong token names a developer or an agent would plausibly write (#5995), with the real tokens that answer each. Written by seven fresh agents that had not seen the token list, then graded by four others from the name, the intent and the token reference, never from what the check suggests. ok: [] means the system has no such token. set: tuned and seen were read while suggest.ts was written; fresh was not, so its score is the one to quote.",
+  "note": "Wrong token names a developer or an agent would plausibly write (#5995), with the real tokens that answer each. Written by seven fresh agents that had not seen the token list, then graded by four others from the name, the intent and the token reference, never from what the check suggests. ok: [] means the system has no such token. set: tuned and seen were read while suggest.ts was written; fresh was not, so its score is the one to quote. review: names a reviewer found answered wrongly (#6083), graded in the review; no rate should be quoted with them in.",
   "names": [
     {"name": "--pds3-color-background", "intent": "the default page background color", "ok": ["color.background.primary"], "set": "tuned"},
     {"name": "color.background.default", "intent": "the default page background color", "ok": ["color.background.primary"], "set": "tuned"},
@@ -308,6 +308,21 @@
     {"name": "color.icon.primary.hover", "intent": "the primary icon color on hover", "ok": ["color.interactive.primary.icon.hover"], "set": "fresh"},
     {"name": "size.touchTarget", "intent": "the minimum touch target size", "ok": ["size.md.min-height"], "set": "fresh"},
     {"name": "space.card.padding", "intent": "the padding inside cards", "ok": ["space.250", "space.300", "space.400"], "set": "fresh"},
-    {"name": "color.brand.accent", "intent": "the brand accent color", "ok": ["color.foreground.brand", "color.text.brand", "color.icon.brand", "color.border.brand"], "set": "fresh"}
+    {"name": "color.brand.accent", "intent": "the brand accent color", "ok": ["color.foreground.brand", "color.text.brand", "color.icon.brand", "color.border.brand"], "set": "fresh"},
+    {"name": "color.on-error-container", "intent": "the text color on a pale error surface", "ok": ["color.text.danger"], "set": "review"},
+    {"name": "color.text.on-danger-subtle", "intent": "the text color on the pale danger surface", "ok": ["color.text.danger"], "set": "review"},
+    {"name": "color.on-primary-container", "intent": "the text color on a pale brand surface", "ok": ["color.text.brand"], "set": "review"},
+    {"name": "color.primary.container", "intent": "the pale brand surface", "ok": ["color.foreground.brand-subtle"], "set": "review"},
+    {"name": "color.primary.subtle", "intent": "the pale brand surface", "ok": ["color.foreground.brand-subtle"], "set": "review"},
+    {"name": "color.accent.subtle", "intent": "the pale brand surface", "ok": ["color.foreground.brand-subtle"], "set": "review"},
+    {"name": "color.background.accent", "intent": "a brand-colored surface", "ok": ["color.foreground.brand", "color.foreground.brand-subtle"], "set": "review"},
+    {"name": "color.text.accent", "intent": "text in the brand color", "ok": ["color.text.brand"], "set": "review"},
+    {"name": "color.border.accent", "intent": "a border in the brand color", "ok": ["color.border.brand"], "set": "review"},
+    {"name": "color.button.outline.text", "intent": "the label of an outline button at rest", "ok": ["color.interactive.primary.text.rest"], "set": "review"},
+    {"name": "color.overlay.hover", "intent": "a translucent wash over a control on hover", "ok": [], "set": "review"},
+    {"name": "color.background.neutral.subtle", "intent": "a pale neutral fill at rest", "ok": [], "set": "review"},
+    {"name": "color.button.ghost.bg", "intent": "the background of a ghost button at rest, which has none", "ok": [], "set": "review"},
+    {"name": "color.text.light", "intent": "light text, on a dark surface or as a quieter color", "ok": [], "set": "review"},
+    {"name": "color.background.selected.hover", "intent": "the background of a selected row on hover", "ok": [], "set": "review"}
   ]
 }

@@ -119,15 +119,18 @@ export const suggester = (paths: ReadonlySet<string>, numbers: Numbers): ((name:
 
   const color = (w: Set<string>, unread: string[]): string[] => {
     const has = (...xs: string[]): boolean => xs.some((x) => w.has(x));
-    const status = STATUSES.find((s) => w.has(s));
+    const pale = has('subtle', 'container');
+    // An accent, or a pale primary, is the brand's color unless a control or a state says it is an action.
+    const brandish = !has('interactive', 'button', ...STATES) && (has('accent') && !has('foreground') && w.size > 1 || pale && has('primary', 'accent') && !w.has('text') && !w.has('icon') && !w.has('border'));
+    const status = STATUSES.find((s) => w.has(s)) ?? (brandish ? 'brand' : undefined);
     const rank = RANKS.find((r) => w.has(r));
     const inverse = has('inverse');
     const at = (p: string): string => (inverse && !p.startsWith('color.inverse.') ? `color.inverse.${p.slice('color.'.length)}` : p);
     const pick = (...xs: string[]): string[] => first(...xs.map(at));
     if (has('gradient')) return first(...(has('glow') ? ['gradient.glow'] : ['gradient.brand']));
-    if (has('overlay') && !status) return first('color.scrim.default');
+    if (has('overlay') && !status) return has('on', ...STATES) ? [] : first('color.scrim.default');
     // The focus ring, before any border or state: `border.focused`, `ring`, `focus-ring`.
-    const kind = has('icon') ? 'icon' : has('border', 'divider') ? 'border' : has('fill') ? 'fill' : has('background') ? 'background' : has('text', 'label') ? 'text' : has('surface', 'page', 'card', 'raised') ? 'surface' : has('foreground') ? 'foreground' : undefined;
+    const kind = has('icon') ? 'icon' : has('text') && has('button', 'selected') ? 'text' : has('background') && has('button') ? 'background' : has('border', 'divider') ? 'border' : has('fill') ? 'fill' : has('background') ? 'background' : has('text', 'label') ? 'text' : has('surface', 'page', 'card', 'raised') ? 'surface' : has('foreground') ? 'foreground' : undefined;
     if (has('focus') && !has('fill', 'interactive', 'button', 'link', 'background', 'text', 'icon')) return pick('color.border.focus');
     if (has('placeholder')) return pick('color.field.placeholder');
     if (has('caret', 'cursor')) return pick('color.field.caret');
@@ -153,16 +156,17 @@ export const suggester = (paths: ReadonlySet<string>, numbers: Numbers): ((name:
       if (!paths.has(`color.interactive.${intent}.fill.rest`)) return [];
       const base = `color.interactive.${intent}`, st = state === 'focus' ? 'focused' : state ?? 'rest';
       // A label or icon ON the fill, as a foreground or an `on-` word says it.
-      if (has('on') || kind === 'foreground' || (has('button') && kind === 'text' && !has('ghost', 'outline'))) return pick(`${base}.on-fill`);
+      if (has('on') || kind === 'foreground' || (has('button') && kind === 'text' && !has('ghost', 'border'))) return pick(`${base}.on-fill`);
       if (kind === 'text' || kind === 'icon' || kind === 'border') {
         // `interactive.primary.text.rest` exists, and so does the label on a fill: only an outline or text control has the first.
         return pick(`${base}.${kind}.${st}`);
       }
       const plain = !has('interactive', 'button', 'fill') && intent === 'neutral';
-      if (has('subtle', 'ghost') || plain) return pick(`${base}.subtle-fill.${st}`, `${base}.fill.${st}`);
+      if (has('subtle', 'ghost', 'border') || plain) return pick(`${base}.subtle-fill.${st}`);
       return pick(`${base}.fill.${st}`);
     }
     if (status) {
+      if (has('on') && pale) return pick(`color.${kind === 'icon' ? 'icon' : 'text'}.${status}`);
       if (has('on')) return kind === 'icon' ? pick(`color.icon.on-${status}`) : pick(`color.text.on-${status}`);
       if (kind === 'text' || kind === 'icon' || kind === 'border') return has('subtle') && kind !== 'border' ? pick(`color.${kind}.${status}`) : pick(`color.${kind}.${status}`);
       if (kind === 'foreground') return pick(`color.text.${status}`);
@@ -309,6 +313,9 @@ export const suggester = (paths: ReadonlySet<string>, numbers: Numbers): ((name:
       return n !== undefined ? byNumber(heights, n) : has('touch', 'target') ? heights.filter((p) => p.endsWith('min-height')) : first(`size.${size ?? 'md'}.height`);
     });
     const left = unread('color').concat(size !== undefined || n !== undefined ? ['size'] : []);
+    // `text.light` is as likely to mean text on a dark surface as a quieter one, and two states at once name no one token.
+    if (raw.includes('light') && has('text', 'icon') && !STATUSES.some((s) => w.has(s))) return [];
+    if (STATES.filter((s) => s !== 'rest' && w.has(s)).length > 1) return [];
     return left.length ? [] : color(w, left);
   };
 
