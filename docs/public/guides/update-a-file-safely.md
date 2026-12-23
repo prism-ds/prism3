@@ -142,15 +142,17 @@ Clean up judges what is stale against the brand the file holds, the one its last
 
 *[Screenshot placeholder: the Clean up tab with its rows and Remove button.]*
 
-What Clean up can delete: <!-- src: apps/plugin/src/prune-figma.ts@"*\n *   • VARIABLES — an `orphansOf` orphan (present in a plan-owned collection, absent from the plan)".."*     surviving `display"#6e2fac9a -->
+What Clean up can delete: <!-- src: apps/plugin/src/prune-figma.ts@"*\n *   • VARIABLES — an `orphansOf` orphan (present in a plan-owned collection, absent from the plan)".."*     kept and named (`keptStyles`)"#dc76dbfb -->
 
 - Variables in a Prism3 collection that the current brand no longer emits, and only ones named under the brand's namespace. A variable you added yourself under another name stays.
 - Collections that no part of the brand writes any more, when every variable in them is under the brand's namespace. An empty collection, or one holding your own variables, stays.
 - Modes the brand no longer ships.
-- Text, effect, paint and grid styles the brand no longer emits, when they sit in a style group the brand still uses. A style in a group of your own stays.
+- Text, effect, paint and grid styles the brand no longer emits, when they carry Prism3's mark or the description Prism3 wrote. A style of your own is never listed, even in a folder Prism3 uses. <!-- src: apps/plugin/src/prune-figma.ts@"const theirs = new Set("#b487f62f -->
 - Canvas labels beside a component set that is no longer in the file.
 
 A variable or style Prism3 wrote under **Rename**, whose name ends in "(Prism3)", is never on the list while the brand still writes the name before that suffix. <!-- src: apps/plugin/src/prune-figma.ts@"const RENAMED = / \\(".."return orphans.filter((n) => !isRenamedPlanned(n, set));\n};" -->
+
+A style layers still use stays, and the tab names it, with how many layers use it and the first few. If Figma can't say whether a style is used, it stays too. <!-- src: apps/plugin/src/prune-figma.ts@"export const keptStyleLines"#e156682a -->
 
 The delete works out the list again from a fresh read of the file before it deletes anything. <!-- src: apps/plugin/src/main.ts@"* `confirm: false` PREVIEWS".."* `confirm: true` DELETES"#88108fd2 -->
 If the file changed after the tab's check, it deletes nothing and says so: "Nothing removed — the file changed after the check. Check again." <!-- src: apps/plugin/src/prune-figma.ts@"moved: 'Nothing removed — the file changed" --> Otherwise it saves a named version, then deletes. <!-- src: apps/plugin/src/main.ts@"const refusal = pruneConfirmRefusal".."catch (e) { sink.post"#a419e758 -->

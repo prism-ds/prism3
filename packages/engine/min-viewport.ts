@@ -2,9 +2,8 @@
  * #4538 (owner decision 2026-12-22): a stored brand's minimum viewport of 0 or below, which the build now refuses
  * (`theme-type.ts`), is raised to 1. Studio's own field saved a 0, and an imported design.md could bring a negative one.
  *
- * Here beside the rule, as `migrateIconNames` is (#5729), because two bundles read it: Studio (`legacy-input.ts`), which
- * says what changed, and the plugin's main thread (`persist-figma.ts`), which reads the file's brand with no panel and
- * has no `structuredClone` in its sandbox. The build never calls it, so a brand written by hand is still refused.
+ * Here beside the rule, as `migrateIconNames` is (#5729). `stored-brand.ts` calls it for every reader of a stored brand
+ * (#5985). The build never calls it, so a brand written by hand is still refused.
  */
 type Loose = Record<string, unknown>;
 const obj = (v: unknown): Loose | null => (typeof v === 'object' && v !== null ? v as Loose : null);

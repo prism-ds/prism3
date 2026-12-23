@@ -777,9 +777,10 @@ type SinceCheck = { members: ReadonlyMap<string, AsRead>; definitions: HostSetVi
 
 /** AN INSTANCE_SWAP DEFAULT is a node id, which the dry run cannot compare (it has no plan-side id). The plan names its
  *  target; where the set's default points elsewhere, it is moved to that target's id, so an instance placed fresh shows what
- *  the members now show. */
-const swapDefaults = (api: ComponentsApi, t: UpdateTarget, live: LiveSet): { name: string; to: string }[] => {
-  const planned = planSetProperties(t.plans).filter((w) => w.type === 'INSTANCE_SWAP');
+ *  the members now show. One the
+ *  check named as someone's own keeps its default, as a text's or a switch's does (#5915 review). */
+const swapDefaults = (api: ComponentsApi, t: UpdateTarget, theirs: ReadonlySet<string>, live: LiveSet): { name: string; to: string }[] => {
+  const planned = planSetProperties(t.plans).filter((w) => w.type === 'INSTANCE_SWAP' && !theirs.has(w.name));
   if (!planned.length) return [];
   const comps = new Map((api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as readonly { name?: string; id?: string }[]).map((c) => [String(c.name ?? ''), String(c.id ?? '')] as const));
   let defs: NonNullable<LiveSet['componentPropertyDefinitions']>;
@@ -826,7 +827,8 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   // A copy of a variant under its own name is all it takes for Figma to stop reading the set's properties. Before any write.
   try { void live.componentPropertyDefinitions; } catch { out.refused = UNREADABLE_MEANWHILE; return out; }
   const early = new Map<string, Edits>(), asWas = new Map<string, Look>();
-  const swaps = swapDefaults(api, t, live);
+  const theirs = new Set([...(p.keptProperties ?? []), ...(p.renamedProperties ?? []).map((x) => x.name)]);
+  const swaps = swapDefaults(api, t, theirs, live);
   // The ledger holds every rename a def has had, so it is asked of the layers the file holds.
   const renames = partRenames(t.def, opts.ledger);
   const renamesHere = renames.size > 0 && [...since.members.values()].some((m) => Object.keys(m.base.nodes).some((x) => x.split('/').some((k) => renames.has(k))));
@@ -1086,9 +1088,9 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   // as it is, with a sibling is about that member, not about a write the update could not finish.
   const known = [...before.keys(), ...out.updated, ...out.skipped.map((k) => k.member)];
   out.misses = r.misses.filter((x) => !/^member .* -> (ALREADY PRESENT|STALE) /.test(x) && !out.skipped.some((k) => namesMember(x, k.member, known)));
-  // Nor is a kept property no layer uses (#5895): it isn't Prism3's to wire, and it is named as kept.
-  const keptNames = [...(p.keptProperties ?? []), ...(p.renamedProperties ?? []).map((x) => x.name)];
-  out.misses = out.misses.filter((x) => !keptNames.some((k) => x.startsWith(`property ${k} -> ORPHAN `)));
+  // Nor is a kept property no layer uses (#5895), or one whose default isn't the plan's: it is someone's own, and named as kept.
+  // So is one somebody changed while this ran (#5890).
+  out.misses = out.misses.filter((x) => ![...theirs, ...edits.properties].some((k) => x.startsWith(`property ${k} -> ORPHAN `) || (x.startsWith(`property ${k}#`) && x.includes('.default -> DRIFTED '))));
   // A KEPT HAND EDIT IS NOT A MISS (#3086). A node kept as a hand edit is not written, so the build's bound read-back
   // finds the plan's binding absent there: a dot a designer resized by hand reads `bound <member>/dot.width ->
   // DISCARDED`. That is the edit kept, as asked, so it is moved to `keptBound` and the verdict names it with the hand
