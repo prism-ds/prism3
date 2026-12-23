@@ -57977,6 +57977,56 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(built.includes('ends * / here') && !built.includes('*/'), `descriptions/closed: no description in the tree can end the CSS comment it is written in (kept in words: ${built.includes('ends * / here')})`);
 }
 
+// ── #5976 — HOVER AND PRESSED GO THE SAME WAY (owner Q-R10.11 B, 2026-12-23) ──
+// A near-black button got darker on hover and then much lighter when pressed. Where the ramp has no room for both states
+// one way, both go the other. Steps and settings are typed here; nothing is read from `statePair`.
+//   (a) The navy and near-black buttons, fill and label, take the steps typed below. MUTATION: `statePair` returns `own` →
+//       `navy light fill 850,950,650`.
+//   (b) Over hard brands in every mode, no button's two states sit on opposite sides of rest or on one color.
+//       MUTATION: the same → named.
+//   (c) A default never overrides the brand: each setting below still decides its color. MUTATIONS, one each:
+//       `actionAnchorStep` not passed on, `destructiveAnchorStep` not passed on, `actionPalette` or `roleColors` ignored, a
+//       brand's danger built on the standard red, an authored hover dropped → that setting is named.
+{
+  const made = (id: string, primary: object, extra: object = {}) => ({ id, theme: brandTheme({ id: `p5976${id}`, primary, neutral: { hue: 260, chroma: 0.006 }, ...extra } as unknown as BrandInput) });
+  const NAVY = { l: 0.25, c: 0.08, h: 262 }, INK = { l: 0.25, c: 0.005, h: 260 }, BLUE = { l: 0.55, c: 0.17, h: 260 };
+  const navy = made('navy', NAVY), ink = made('near-black', INK), strong = made('strong-gray', BLUE, { neutralEmphasis: 'strong' });
+  const steps = (theme: Theme, mode: string, col: string) => { const R = resolveAllModes(theme).find((m) => m.mode === mode)!.roles; return ['rest', 'hover', 'pressed'].map((st) => Number(R[`${col}.${st}`]!.path.split('.').pop())); };
+  const TYPED: Array<[string, Theme, string, string, string]> = [
+    ['navy light fill', navy.theme, 'light', 'interactive.primary.fill', '850,750,650'], ['navy light label', navy.theme, 'light', 'interactive.primary.text', '850,750,650'],
+    ['near-black light fill', ink.theme, 'light', 'interactive.primary.fill', '850,750,650'],
+    ['strong gray light fill', strong.theme, 'light', 'interactive.neutral.fill', '800,700,600'], ['strong gray dark fill', strong.theme, 'dark', 'interactive.neutral.fill', '150,250,350'],
+  ];
+  const off = TYPED.map(([name, t, mode, col, want]) => [name, steps(t, mode, col).join(), want]).filter(([, got, want]) => got !== want);
+  ok(TYPED.length === 5 && off.length === 0, `#5976 hover and pressed (a): both states take the typed steps on one side of rest (off: ${off.map(([n, g, w]) => `${n} ${g} (want ${w})`).join('; ') || 'none'})`);
+
+  const hard = [navy, ink, strong, made('neon-lime', { l: 0.9, c: 0.23, h: 128 }), made('neon-cyan', { l: 0.9, c: 0.15, h: 195 }), made('off-white', { l: 0.9, c: 0.008, h: 90 }), made('blue', BLUE), made('strong-near-black', INK, { neutralEmphasis: 'strong' })];
+  const split: string[] = []; let pairs = 0;
+  for (const { id, theme } of hard) for (const m of resolveAllModes(theme)) for (const c of ['primary', 'neutral', 'destructive']) for (const part of ['fill', 'text']) {
+    const [r, h, p] = steps(theme, m.mode, `interactive.${c}.${part}`);
+    if (![r, h, p].every(Number.isFinite)) continue; // a pure black or white rest is on no ramp
+    pairs++;
+    if ((h - r) * (p - r) <= 0 || h === p) split.push(`${id} ${m.mode} ${c}.${part} ${r},${h},${p}`);
+  }
+  ok(pairs >= 150 && split.length === 0, `#5976 hover and pressed (b): on one side of rest and never one color, ${pairs} pairs over ${hard.length} hard brands (off: ${split.slice(0, 5).join('; ') || 'none'})`);
+
+  const light = (extra: object) => resolveAllModes(made('own', NAVY, extra).theme).find((m) => m.mode === 'light')!.roles;
+  const GREEN = [{ name: 'green', oklch: { l: 0.5, c: 0.14, h: 150 } }];
+  const at = (R: ReturnType<typeof light>, k: string) => R[k]!.path.split('.').slice(-2).join('.');
+  const OWN: Array<[string, string, string]> = [
+    ['actionAnchorStep', at(light({ actionAnchorStep: 900 }), 'interactive.primary.fill.rest'), 'primary.900'],
+    ['destructiveAnchorStep', at(light({ destructiveAnchorStep: 900 }), 'interactive.destructive.fill.rest'), 'danger.900'],
+    ['actionPalette', at(light({ actionPalette: 'neutral' }), 'interactive.primary.fill.rest').split('.')[0]!, 'neutral'],
+    ['roleColors.action', at(light({ brandColors: GREEN, roleColors: { action: 'green' } }), 'interactive.primary.fill.rest').split('.')[0]!, 'green'],
+    ['roleColors.danger', at(light({ brandColors: GREEN, roleColors: { danger: 'green' } }), 'interactive.destructive.fill.rest').split('.')[0]!, 'green'],
+    ['status.danger', String(Math.round(rgbToOklch(hexToRgb(light({ status: { danger: { l: 0.5, c: 0.15, h: 350, chroma: 0.15 } } })['interactive.destructive.fill.rest']!.hex)).h!)), '350'],
+    ['an authored hover', at(light({ overrides: { light: { 'interactive.primary.fill.hover': { palette: 'primary', step: '950' } } } }), 'interactive.primary.fill.hover'), 'primary.950'],
+  ];
+  const lost = OWN.filter(([, got, want]) => got !== want);
+  ok(OWN.length === 7 && lost.length === 0, `#5976 hover and pressed (c): a color the brand sets itself wins over the default (lost: ${lost.map(([n, g, w]) => `${n} ${g} (want ${w})`).join('; ') || 'none'})`);
+}
+
+
 // ------------------------------------------------------------------- report
 // LAST, after every arm (#3960, #4333). It sat ~640 lines up, so a late arm that failed printed
 // `N passed, 0 failed` above its own ❌. The #1268 scan at the top of this file fails by name if an `ok(`
