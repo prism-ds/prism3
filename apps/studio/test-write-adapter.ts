@@ -10,7 +10,6 @@
  * in the adapter's `INBOUND` table fails `accepts restore-input-empty` BY NAME.
  */
 import { toHostMessage } from './src/write-adapter';
-import { countsOf, summaryText } from './src/state/style-guides';
 
 let failed = 0;
 let executed = 0;
@@ -237,13 +236,19 @@ const CATALOG = {
   notes: ['Not drawn until a later phase: 1 opacity variable'],
 };
 accepts('style-guide-catalog', { type: 'style-guide-catalog', catalog: CATALOG }, { kind: 'style-guide-catalog', catalog: CATALOG, error: null });
-// #4815 review should-fix: the page counts what the adapter passes through, so a dropped style flag (grid #3171, animation
-// #4815) recounts its rows as variables. The summary is typed by hand from the fixture above (docs/34), not derived.
+// #4882: the sheet a table is on reaches the page, which counts sheets; one that isn't a name is dropped.
+accepts('style-guide-catalog: a table\'s sheet', { type: 'style-guide-catalog', catalog: { setUp: true, collections: [], notes: [], tables: [{ ...CATALOG.tables[0], group: 'semantic-colors' }, { ...CATALOG.tables[1], group: 7 }] } },
+  { kind: 'style-guide-catalog', catalog: { setUp: true, collections: [], tables: [{ ...CATALOG.tables[0], group: 'semantic-colors' }, CATALOG.tables[1]], notes: [] }, error: null });
+// #4882: what each Docs output is in the file, checked row by row. (mutations: a row that isn't one let through → `docs-state: a row
+// missing`; an unknown reason let through → `docs-state: each row`)
 {
-  const got = toHostMessage(wire({ type: 'style-guide-catalog', catalog: CATALOG }));
-  const sum = got && got.kind === 'style-guide-catalog' ? summaryText(countsOf(got.catalog, new Set([0, 1, 2, 3, 4, 5]))) : null;
-  ok(same(sum, { lead: '6 tables', rest: '1 variable, 1 text style, 1 effect style, 1 gradient style, 1 grid style, 2 patterns' }),
-    `#4815 style-guide-catalog: the grid and animation flags survive the adapter, so the Docs summary counts 1 grid style and 2 patterns, no extra variable (${JSON.stringify(sum)})`);
+  const row = { choice: 'all', drawn: ['a'], toDraw: [], stale: [{ id: 'b', why: ['values'] }] };
+  accepts('docs-state: each row', { type: 'docs-state', seq: 3, state: { guides: { ...row, drawn: ['a', 7], stale: [{ id: 'b', why: ['values', 'made-up'] }, { why: [] }] }, usage: { ...row, unknown: ['c'], off: ['d'], failed: [{ id: 'e', reason: 'why' }, { reason: 'whole' }, { id: 'f' }] },
+    specs: { ...row, edited: [{ layer: '1:2', name: 'Badge', id: 'badge', aside: true }, { name: 'no layer' }] }, cover: { ...row, choice: 'some' } } },
+  { kind: 'docs-state', seq: 3, state: { guides: row, usage: { ...row, unknown: ['c'], off: ['d'], failed: [{ id: 'e', reason: 'why' }, { reason: 'whole' }] },
+    specs: { ...row, edited: [{ layer: '1:2', name: 'Badge', id: 'badge', aside: true }] }, cover: { drawn: ['a'], toDraw: [], stale: [{ id: 'b', why: ['values'] }] } }, busy: false, error: null });
+  accepts('docs-state: a row missing', { type: 'docs-state', seq: 4, state: { guides: row, usage: row, specs: row } }, { kind: 'docs-state', seq: 4, state: null, busy: false, error: null });
+  accepts('docs-state: a held file', { type: 'docs-state', seq: 5, state: null, busy: true }, { kind: 'docs-state', seq: 5, state: null, busy: true, error: null });
 }
 accepts('style-guide-catalog with the host\'s error', { type: 'style-guide-catalog', catalog: { setUp: false, collections: [], tables: [], notes: [] }, error: 'no read' },
   { kind: 'style-guide-catalog', catalog: { setUp: false, collections: [], tables: [], notes: [] }, error: 'no read' });

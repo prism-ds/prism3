@@ -1,19 +1,16 @@
 /**
- * Build style guides — the page's model (UI redesign S11.2), `src/state/style-guides.ts`, in Node with no DOM.
+ * The style guides' model (UI redesign S11.2; #4882), `src/state/style-guides.ts`, in Node with no DOM.
  *
  *   npx tsx apps/studio/test-style-guides.ts
  *
- * The catalog below is typed here, the shape the plugin's `style-guide-catalog` carries: three collections, a
- * later-phase variable, the text styles. Every expected value is a literal (docs/34): the tree's rows and which carry a
- * box (P3 B, whole tables), what starts open (the mockup's call 2), the boxes' states, the counts and words beside
- * Draw (P12), and what Draw sends: the defaults of H4–H9 (Hex, from each role, REM off, Name cell
- * off), and the selection as table keys only when it is not every table.
+ * The catalog below is typed here, the shape the plugin's `style-guide-catalog` carries. Every expected value is a literal
+ * (docs/34): what a run is sent (the defaults of H4–H9: Hex, from each role, REM off, Name cell off; and the selection as
+ * table keys only when it is not every table), and what the file keeps. What Docs' row says is `test-docs-page.ts`.
  *
- * Mutations that fail here by name (see the S11.2 page PR's progress entry): a leaf boxed below the table level →
- * `tree: below the table level nothing carries a box`; REM on by default → `draw: the defaults (H4–H9) …`; the
- * selection always sent as keys → `draw: every table selected sends no tables filter …`.
+ * Mutations that fail here by name: REM on by default → `draw: the defaults (H4–H9) …`; the selection always sent as keys →
+ * `draw: every table selected sends no tables filter …`.
  */
-import { changedOf, recordAfter, guidesChoiceOf, withAdded, withChoice, addedWith, addedAfter, guidesQueuedOf, guidesDueOf, guidesRunOf, guidesDrawOptions, savedOf, readSaved, selectionOf, drawnOf, treesOf, defaultOpen, boxOf, countsOf, summaryText, drawLabel, kindsOf, hasLengths, drawOptions, DEFAULT_OPTIONS, keepSelection, tablesInView, type SgNode } from './src/state/style-guides';
+import { changedOf, recordAfter, guidesChoiceOf, withAdded, withChoice, addedWith, addedAfter, guidesQueuedOf, guidesDueOf, guidesRunOf, guidesDrawOptions, savedOf, readSaved, selectionOf, drawnOf, kindsOf, hasLengths, drawOptions, DEFAULT_OPTIONS } from './src/state/style-guides';
 import type { StyleGuideCatalog } from '../plugin/src/messages';
 
 let failed = 0;
@@ -57,69 +54,15 @@ const CAT: StyleGuideCatalog = {
   notes: [],
 };
 
-/** A tree as lines: depth, label, tables, box, drawable of leaves. */
-const lines = (n: SgNode, d = 0): string[] => [`${'  '.repeat(d)}${n.label} [${n.tables.join(',')}]${n.box ? ' box' : ''} ${n.drawable}/${n.leaves}`, ...n.kids.flatMap((k) => lines(k, d + 1))];
-const trees = treesOf(CAT);
-
-console.log('tree');
-ok(same(trees.map((t) => lines(t)), [
-  ['core [0,1,2] box 6/7',
-    '  palette [0,1] box 4/4', '    primary [1] box 2/2', '      100 [1] 1/1', '      200 [1] 1/1', '    white [0] box 1/1', '    black [0] box 1/1',
-    '  dimension [2] box 2/2', '    4 [2] 1/1', '    8 [2] 1/1',
-    '  font / style [] box 0/1', '    display [] 0/1'],
-  ['color [3,4] box 4/4',
-    '  text [3] box 2/2', '    primary [3] 1/1', '    secondary [3] 1/1',
-    '  interactive / primary [4] box 2/2', '    fill [4] 1/1', '      rest [4] 1/1', '    text [4] 1/1', '      rest [4] 1/1'],
-  ['opacity [] box 0/1', '  50 [] 0/1'],
-  ['Text styles [5] box 2/2', '  md [5] 1/1', '  sm [5] 1/1'],
-]), `tree: each collection folds its single-group chain, a chain of single groups is one row, and a row carries a box at or above the table level (${JSON.stringify(trees.map((t) => lines(t)))})`);
-// The rule restated on its own: a row whose parent spans one table or none never carries a box.
-const below: string[] = [];
-const walk = (n: SgNode): void => { for (const k of n.kids) { if (n.tables.length <= 1 && k.box) below.push(k.label); walk(k); } };
-for (const t of trees) walk(t);
-ok(below.length === 0, `tree: below the table level nothing carries a box (${below.join(', ')})`);
-
-console.log('\nwhat starts open (the mockup\'s call 2)');
-ok(same([...defaultOpen(trees, true)], ['C:core:core/pds3/core/palette']), `open, every collection: only a group spanning more than one table; the collections start closed (${[...defaultOpen(trees, true)]})`);
-ok(same([...defaultOpen(trees, false)], ['C:core:core/pds3/core', 'C:core:core/pds3/core/palette', 'C:color:color/pds3/color']),
-  `open, one collection: its own row too, when it spans more than one table (${[...defaultOpen(trees, false)]})`);
-
-console.log('\nboxes, counts and words');
-const sel1 = new Set([1]);
-ok(same([boxOf(trees[0].tables, sel1), boxOf([0, 1], sel1), boxOf([1], sel1), boxOf([2], sel1)], ['mixed', 'mixed', 'on', 'off']), 'box: mixed while part of its tables are selected, on, off');
 const every = new Set(CAT.tables.map((_, i) => i));
-ok(same(countsOf(CAT, every), { tables: 6, variables: 10, textStyles: 2, effectStyles: 0, gradientStyles: 0, gridStyles: 0, patterns: 0 }), `counts: every table draws 10 variables and 2 text styles, never the later-phase ones (${JSON.stringify(countsOf(CAT, every))})`);
-ok(same(summaryText(countsOf(CAT, every)), { lead: '6 tables', rest: '10 variables, 2 text styles' }) && same(summaryText(countsOf(CAT, new Set([5]))), { lead: '1 table', rest: '2 text styles' })
-  && same(summaryText(countsOf(CAT, new Set([3]))), { lead: '1 table', rest: '2 variables' }) && summaryText(countsOf(CAT, new Set())) === null,
-  'summary: "6 tables · 10 variables, 2 text styles", singular for one, none for nothing selected');
-// #2353 batch 2a: the effect and gradient styles, one entry each after the text styles, counted apart from them.
-const CAT2A: StyleGuideCatalog = { ...CAT, collections: [...CAT.collections,
-  { id: 'effect-styles', name: 'Effect styles', modes: [], effectStyles: true, items: [{ name: 'shadow/xs', table: 6, value: '' }, { name: 'shadow/sm', table: 6, value: '' }, { name: 'shadow/md', table: 6, value: '' }] },
-  { id: 'gradient-styles', name: 'Gradient styles', modes: [], gradientStyles: true, items: [{ name: 'gradient/brand', table: 7, value: '' }] }],
-  tables: [...CAT.tables, { key: 'shadow|effect-styles|', title: 'Effect styles', kind: 'effect', page: 'Semantic tokens', rows: 3 },
-    { key: 'gradient|gradient-styles|gradient', title: 'Gradient styles', kind: 'gradient', page: 'Semantic tokens', rows: 1 }] };
-ok(same(countsOf(CAT2A, new Set([5, 6, 7])), { tables: 3, variables: 0, textStyles: 2, effectStyles: 3, gradientStyles: 1, gridStyles: 0, patterns: 0 })
-  && same(summaryText(countsOf(CAT2A, new Set([5, 6, 7]))), { lead: '3 tables', rest: '2 text styles, 3 effect styles, 1 gradient style' }),
-  `summary: effect and gradient styles are counted as such, never as variables or text styles (${JSON.stringify(summaryText(countsOf(CAT2A, new Set([5, 6, 7]))))})`);
-// #4815: the Animation styles entry puts its table in view, so the page counts and picks it; its rows are patterns
-// (owner decision, PR #4828 comment 7366607384), so the summary reads "1 table · 3 patterns" and counts no variable.
+// #4815: the file's animation styles, one more table.
 const CAT4815: StyleGuideCatalog = { ...CAT, collections: [...CAT.collections,
   { id: 'animation-styles', name: 'Animation styles', modes: [], animationStyles: true, items: [{ name: 'Toast/enter', table: 6, value: '' }, { name: 'Toast/exit', table: 6, value: '' }, { name: 'State/hover', table: 6, value: '' }] }],
   tables: [...CAT.tables, { key: 'animation|animation-styles|', title: 'Animation styles', kind: 'animation', page: 'Semantic tokens', rows: 3 }] };
-ok(tablesInView(CAT4815, treesOf(CAT4815), null).includes(6) && same(tablesInView(CAT4815, treesOf(CAT4815), 'animation-styles'), [6])
-  && same(countsOf(CAT4815, new Set([6])), { tables: 1, variables: 0, textStyles: 0, effectStyles: 0, gradientStyles: 0, gridStyles: 0, patterns: 3 })
-  && same(summaryText(countsOf(CAT4815, new Set([6]))), { lead: '1 table', rest: '3 patterns' }),
-  `#4815 animation: the Animation styles table is in view and pickable, and its rows count as patterns, never variables (${JSON.stringify(summaryText(countsOf(CAT4815, new Set([6]))))})`);
-// One row reads in the singular, as every other count does.
-const CAT4815ONE: StyleGuideCatalog = { ...CAT4815, collections: [...CAT.collections,
-  { id: 'animation-styles', name: 'Animation styles', modes: [], animationStyles: true, items: [{ name: 'Toast/enter', table: 6, value: '' }] }] };
-ok(same(summaryText(countsOf(CAT4815ONE, new Set([6]))), { lead: '1 table', rest: '1 pattern' }),
-  `#4815 animation: one animation row reads "1 pattern" (${JSON.stringify(summaryText(countsOf(CAT4815ONE, new Set([6]))))})`);
-ok(drawLabel(32) === 'Draw 32 tables' && drawLabel(1) === 'Draw 1 table' && drawLabel(0) === 'Draw',`draw: "Draw 32 tables", "Draw 1 table", "Draw" (${drawLabel(32)})`);
+
+console.log('kinds');
 ok(same([...kindsOf(CAT, new Set([0, 3]))], ['color']) && !hasLengths(kindsOf(CAT, new Set([0, 3]))) && hasLengths(kindsOf(CAT, new Set([2]))) && hasLengths(kindsOf(CAT, new Set([5]))),
   'kinds: a color-only selection holds no length kind, so no REM (H1, H6); a dimension or a text style does');
-ok(same(tablesInView(CAT, trees, null), [0, 1, 2, 3, 4, 5]) && same(tablesInView(CAT, trees, 'C:color'), [3, 4]) && same(tablesInView(CAT, trees, 'C:opacity'), []),
-  'view: every collection, or one collection\'s tables');
 
 console.log('\nwhat Draw sends');
 ok(same(DEFAULT_OPTIONS, { header: 'dark', aliases: true, description: true, nameCell: false, rem: false, valueFormat: 'hex', colorSample: 'auto', dimensionDisplay: 'filled', fontSample: 'auto', paragraphSpacing: false, textDecoration: false, tokenNames: 'full' }),
@@ -131,8 +74,6 @@ ok(same(drawOptions(CAT, new Set([5, 3]), { ...DEFAULT_OPTIONS, rem: true, nameC
   'draw: a part selection sends its tables by key, in draw order; the Name cell is the run\'s titleCell');
 ok(drawOptions(CAT, every, { ...DEFAULT_OPTIONS, tokenNames: 'short' }).tokenNames === 'short',
   'draw: Token names set to Short sends tokenNames short (#2372)');
-const newer: StyleGuideCatalog = { ...CAT, tables: [CAT.tables[3], { ...CAT.tables[0], key: 'color|C:core|gone' }, CAT.tables[5]] };
-ok(same([...keepSelection(CAT, new Set([0, 3]), newer)], [0]), 'selection: a newer catalog keeps the selected tables still in the file, by key');
 
 // #2909 (Q2909.23 A): the record Documentation keeps in the file, and what Update file draws from it. Expected values are
 // literals: the keys this test's own catalog names, and H4–H9's defaults.

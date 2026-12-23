@@ -69,7 +69,7 @@ const init = initialHostSession();
 ok(same(plain(init), {
   seedOutcome: null, inputRecovered: false, restoreError: null, applyState: null, collisions: null, collisionsChosen: null, componentState: null, componentUpdate: null, componentLatest: null, specsState: null, manifestExport: null, specPage: null, specLeads: [], specsClean: { busy: false, count: null, verdict: null }, overrideState: null, layerEditsState: null,
   fileSetupState: null, styleGuideState: null, componentProgress: null, styleGuideProgress: null, styleGuideCatalog: null, styleGuideRun: null, styleGuideRetired: [], styleGuideCleanup: null, componentDef: null, setBuilds: [], componentSet: null, setInFile: [], pruneBusy: false, prunePreview: null,
-  pruneVerdict: null, openDetail: null, hostFonts: [], hostFontStyles: [], hostFontStyleNames: [], agentRun: null, agentWrite: null, refused: null, docSettings: null, fileSets: null, liveDue: null, panelsClean: { busy: false, count: null, verdict: null }, addQueue: null, updatesOffError: null,
+  pruneVerdict: null, openDetail: null, hostFonts: [], hostFontStyles: [], hostFontStyleNames: [], agentRun: null, agentWrite: null, refused: null, docSettings: null, docsState: null, fileSets: null, liveDue: null, panelsClean: { busy: false, count: null, verdict: null }, addQueue: null, updatesOffError: null,
   handEdits: [], handPass: 'idle', updateCheck: null, updateProgress: null,
 }), 'initial session: every slot empty');
 
@@ -501,6 +501,18 @@ ok(refuses, 'premise: the engine refuses an empty object as a BrandInput');
   const d = step(init, { kind: 'doc-settings', panels: false, cover: true, styleGuide: { view: null }, error: null });
   ok(same(d.next.docSettings, { panels: false, cover: true, styleGuide: { view: null }, error: null }), 'doc-settings: the switches and the style-guide record land in the slot');
   ok(same(d.topics, ['host:docs']), 'doc-settings: only host:docs is invalidated');
+}
+{
+  // #4882: what each Docs output is in the file: the newest answer stands, and one given while a write holds the file changes
+  // nothing. (mutations: a busy answer stored → `docs-state: held`; `seq` not read → `docs-state: late`)
+  const row = { drawn: ['a'], toDraw: [], stale: [] }, state = { guides: row, usage: row, specs: row, cover: row };
+  const a = step(init, { kind: 'docs-state', seq: 2, state, busy: false, error: null });
+  ok(same(a.next.docsState, { seq: 2, state, error: null }) && same(a.topics, ['host:docstate']), 'docs-state: it lands in its slot and moves only its own topic');
+  const held = step(a.next, { kind: 'docs-state', seq: 3, state: null, busy: true, error: null });
+  ok(held.next === a.next && same(held.topics, []), 'docs-state: held: while a write holds the file the last answer stands');
+  ok(step(a.next, { kind: 'docs-state', seq: 1, state: { ...state, cover: { ...row, drawn: [] } }, busy: false, error: null }).next === a.next, 'docs-state: late: an older answer is dropped');
+  const failed = step(a.next, { kind: 'docs-state', seq: 4, state: null, busy: false, error: 'no read' });
+  ok(same(failed.next.docsState, { seq: 4, state, error: 'no read' }), 'docs-state: a failed read keeps the last answer, with why');
 }
 {
   // #4469: Export manifest's answer: a manifest is `done` (main.ts downloads it), none is `empty`, a failed read `error`,

@@ -9,7 +9,9 @@
  * part missing`; None saying "up to date" → `none: …`; a failed item said again as due → `failed: said once`; `off` or `unknown`
  * left out → `off`, `unknown`; the empty state read from the choices alone → `empty: …`.
  */
-import { bySheet, docsLines, nothingYet, owedOf, owedRows, sheetsBy } from './src/state/docs-page';
+import { bySheet, docsLines, nothingYet, owedOf, owedRows, sheetChoice, sheetItems, sheetsBy, withOption, withSheetPicked } from './src/state/docs-page';
+import { guidesRunOf, readSaved } from './src/state/style-guides';
+import type { StyleGuideCatalog } from '../plugin/src/messages';
 
 let failed = 0, executed = 0;
 const is = (got: unknown, want: unknown, label: string): void => {
@@ -47,6 +49,25 @@ const none = row({ choice: 'none' });
 is(owedRows({ guides: row({ toDraw: ['x'] }), usage: row({ drawn: ['a'] }), specs: none, cover: row({ stale: [{ id: 'cover', why: ['name'] }] }) }), ['guides', 'cover'], 'due rows, in the page\'s order');
 is([nothingYet({ guides: none, usage: none, specs: none, cover: none }), nothingYet({ guides: none, usage: none, specs: row({ choice: 'none', drawn: ['a'] }), cover: none }), nothingYet({ guides: none, usage: row(), specs: none, cover: none })],
   [true, false, false], 'empty: only a file with nothing chosen and nothing drawn');
+
+// ── what Chosen picks (#5410), in sheets ──
+const t = (key: string, group: string | undefined, page: string, drawn?: 'current' | 'changed'): any => ({ key, title: `T ${key}`, kind: 'color', page, rows: 1, ...(group ? { group } : {}), ...(drawn ? { drawn } : {}) });
+const cat: StyleGuideCatalog = { setUp: true, collections: [], notes: [], tables: [t('a1', 'semantic-colors', 'Semantic tokens', 'current'), t('a2', 'semantic-colors', 'Semantic tokens'), t('b', 'primitive-fonts', 'Primitive tokens', 'changed'), t('c', 'semantic-fonts', 'Semantic tokens'), t('d', undefined, 'Semantic tokens')] };
+const rec = (o: object): any => readSaved({ added: [], ...o });
+is(sheetItems(cat), [{ id: 'semantic-colors', name: 'Color' }, { id: 'primitive-fonts', name: 'Fonts (Primitive tokens)' }, { id: 'semantic-fonts', name: 'Fonts (Semantic tokens)' }, { id: 'd', name: 'T d' }], 'items: a sheet once, by its title; two of one title by page; a table alone by its own');
+is(sheetChoice(cat, rec({ choice: 'chosen', list: ['a2', 'c', 'gone'] })), { choice: 'chosen', list: ['semantic-colors', 'semantic-fonts'] }, 'choice: a sheet is chosen while any of its tables is; a table the file no longer has names none');
+is(sheetChoice(cat, null), { choice: 'chosen', list: ['semantic-colors', 'primitive-fonts'] }, 'choice: a file from before the choice keeps what it holds');
+const more = withSheetPicked(cat, rec({ choice: 'chosen', list: ['c'], added: ['c'] }), 'semantic-colors', true);
+is([more.choice, more.list, more.added], ['chosen', ['c', 'a1', 'a2'], ['c']], 'pick: both tables of the sheet join, and the queue stays');
+const less = withSheetPicked(cat, rec({ choice: 'chosen', list: ['c', 'a1', 'a2'], added: ['a1', 'c'] }), 'semantic-colors', false);
+is([less.choice, less.list, less.added], ['chosen', ['c'], ['c']], 'unpick: both leave, and leave the queue');
+// (mutation: the queue kept on an unpick → the run below draws `a1`)
+is([...guidesRunOf(cat, less)], [2, 3], 'unpick: a run draws none of it: only the chosen one the file lacks, and one already drawn that is behind');
+const under = withSheetPicked(cat, rec({ choice: 'all' }), 'semantic-colors', false);
+is([under.choice, under.list], ['chosen', ['b', 'c', 'd']], 'unpick under All: every other sheet stays chosen');
+const opt = withOption(cat, rec({ choice: 'chosen', list: ['a1'] }), { ...rec({}).opt, rem: true });
+is([opt.opt.rem, opt.added], [true, ['a1', 'b']], 'option: every sheet already drawn is asked for again');
+is(withOption(cat, rec({ choice: 'none' }), rec({}).opt).added, [], 'option: under None nothing is');
 
 console.log(failed ? `\n❌ ${failed} FAILED — ${executed} assertions executed` : `\n✅ ALL PASS — ${executed} assertions executed`);
 process.exit(failed ? 1 : 0);
