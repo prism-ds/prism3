@@ -67,7 +67,7 @@ import type { SgContract } from './style-guide';
 import { TAXONOMY } from './file-taxonomy';
 import { blockHeadersLines, headerFor, pageHeaderItems, placeBlockHeaders } from './page-header';
 import type { PageHeaderOutcome, HeaderPage } from './page-header';
-import { withPanel, hasFurniture, clearFurniture, drawFurniture, seatNewSet, furnishUpdate, furnitureLayout, furnitureItems, docBlockLine, withFurnitureItems, withTemplateWarning, readTag, staleFurniture, pruneFurniture, furniturePruneText, parentIdOf, FURNITURE_NS, FURNITURE_KEY } from './canvas-furniture';
+import { withPanel, bareFurniture, hasFurniture, clearFurniture, drawFurniture, seatNewSet, furnishUpdate, furnitureLayout, furnitureItems, docBlockLine, withFurnitureItems, withTemplateWarning, readTag, staleFurniture, pruneFurniture, furniturePruneText, parentIdOf, FURNITURE_NS, FURNITURE_KEY } from './canvas-furniture';
 import type { DocBlockFix, FurnitureApi, FurnitureOutcome, FurnitureParent, FurnitureTag, XNode } from './canvas-furniture';
 import { cause, runCause, CAUSE_WHAT } from './causes';
 import { ensureFurnitureTemplates } from './furniture-templates';
@@ -1172,7 +1172,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
         targetPage = page as unknown as CompPageTarget;
         // This def's earlier labels and backdrop come off FIRST, so the build's placement of a new set never measures
         // furniture left behind by a set someone deleted. Redrawn below once the set has landed.
-        if (hasFurniture(target.id)) {
+        if (hasFurniture(target.id) || leadsPanel(target.id)) {
           clearFurniture(page as unknown as FurnitureParent, target.id);
           // Its usage panel too, when its set is gone and no one edited it (#846); an edited one stays.
           await clearOrphanPanels(figma as unknown as PanelApi, page, target.id);
@@ -1241,10 +1241,13 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
       // #2723: a set this run created is placed again now its labels are measurable, so the visible gap is the rule's.
       if (drawn && built.placed) await seatSet(built.id, target.id);
       // #846: its usage panel LAST, once the set sits where it stays, so the seating never moves the set past its panel.
-      // #2909, #4809: only while usage panels are added in this file.
-      if (drawn && keeps(usage, leadOfFamily(target.id))) {
-        if (deferPanel) deferred.push({ defId: target.id, setId: built.id, drawn, placed: !!built.placed });
-        else await panelBeside(drawn, built.id, target.id);
+      // #2909, #4809: only while usage panels are added in this file. #4953: a set with no labels (Popover, Menu) still gets
+      // its panel, drawn alone as the update draws it (#4928), once the set is seated with room for it.
+      const beside = drawn ?? (built.id && leadsPanel(target.id) ? bareFurniture(target.id) : null);
+      if (beside && keeps(usage, leadOfFamily(target.id))) {
+        if (!drawn) { furniture.push(beside); if (built.placed) await seatSet(built.id, target.id); }
+        if (deferPanel) deferred.push({ defId: target.id, setId: built.id, drawn: beside, placed: !!built.placed });
+        else await panelBeside(beside, built.id, target.id);
       }
       // The real `PageNode` (same #1561 reasoning as `targetPage` above), which satisfies `HeaderPage`.
       // Keyed by the header it labels (#3172): a block with its own header is labeled beside its page's.

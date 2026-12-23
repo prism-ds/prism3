@@ -847,5 +847,68 @@ for (const tags of ['with an id', 'from before'] as const) {
   ok(eq(g1, [0, 0, 0, 0]) && eq(g2, [0, 0, 0, 0]) && stay(), `left by Clean up, then moved away: the edited ones' copies stay (${JSON.stringify([g1, g2])}, ${stay()})`);
 }
 
+/* -- 9c. a designer's copy, for the sets a build draws a panel for with no canvas labels (#4953, #5897) -- */
+/**
+ * Popover, Menu and Page nav: their builds now draw, and on a deleted set clear, a usage panel. #5923's rule for a copy must
+ * hold there: an unedited copy beside the panel or on a handbook page stays, the panel tagged as drawn now or as before #5897.
+ * EXPECTED typed here: the copy is the same layer, still named as it was, and Prism3 keeps one panel of its own.
+ * MUTATIONS, each failing by name: `clearOrphanPanels` not asking `ownPanel` → `… deleted at once: set deleted before any
+ * redraw …`; `removeOwn` writing no id → `#4953 copies, …`. The build clearing a deleted set's panel is `test-build-completed.ts`'s
+ * (`q4953/set deleted`).
+ */
+for (const def of ['popover', 'menu', 'page-nav']) {
+  for (const [tags, deletedAtOnce] of [['with an id', false], ['from before', false], ['from before', true]] as const) {
+    const at = `#4953 copies, ${def}, tagged ${tags}${deletedAtOnce ? ', deleted at once' : ''}`;
+    freshFile();
+    await send({ type: 'file-setup' }, ['file-setup-result']);
+    await agent('docs-select', { output: 'usage-panels', add: [def] });
+    const rebuild = async (): Promise<void> => { const r = await send({ type: 'build-components', def, docBlock: true }, ['component-result']); ok(r?.completed === true, `${at}: fixture: ${def} is built (${said(r)})`); };
+    await rebuild();
+    const set = (): any => onPages().find((n) => n.type === 'COMPONENT_SET' && n.name === def);
+    const copies = new Set<any>();
+    const live = (n: any): boolean => { const t = readPanelTag(n); return t?.state === 'live' && t.def === def; };
+    const own = (): any[] => set().parent.children.filter((n: any) => !copies.has(n) && live(n));
+    const untag = (): void => { if (tags !== 'from before') return; for (const n of own()) { const { id: _id, ...t } = JSON.parse(n.getSharedPluginData('prism3', 'docPanel')); n.setSharedPluginData('prism3', 'docPanel', JSON.stringify(t)); } };
+    ok(own().length === 1, `${at}: premise: the build draws one panel (${own().length})`);
+    untag();
+    const handbook = shim.createPage() as ShimPage; handbook.name = 'Handbook';
+    const copy = async (to: { appendChild(c: Node): void }, x: number): Promise<any> => {
+      const from = own()[0], c = shim.createFrame() as any; c.name = from.name; c.resize(400, 300); to.appendChild(c); c.x = x; c.y = 0;
+      for (const k of ['docPanel', 'docPanelPrint', 'docPanelPlan']) c.setSharedPluginData('prism3', k, from.getSharedPluginData('prism3', k));
+      c.setSharedPluginData('prism3', 'docPanelPrint', await panelPrint(c));
+      copies.add(c);
+      return c;
+    };
+    const near = await copy(set().parent, 9000), far = await copy(handbook, 0), name = near.name;
+    const stay = (): boolean => [near, far].every((c) => onPages().includes(c) && c.name === name);
+    const state = (): string => `own ${own().length}, copy beside ${onPages().includes(near)}, copy on a page ${onPages().includes(far)}`;
+
+    if (deletedAtOnce) {
+      // Nothing has drawn or removed a panel since the copies were made, so none of the three says which is Prism3's.
+      const first = own()[0], home = set().parent;
+      set().remove();
+      await rebuild();
+      ok(stay() && onPages().includes(first) && set().parent === home, `${at}: set deleted before any redraw: both copies and the unsure panel stay (${state()}, unsure there ${onPages().includes(first)})`);
+      continue;
+    }
+    await rebuild();
+    ok(stay() && own().length === 1, `${at}: built again: both copies stay, one panel of Prism3's own (${state()})`);
+    untag();
+    own()[0].setSharedPluginData('prism3', 'docPanelPlan', 'an-older-plan');
+    await update([def]);
+    ok(stay() && own().length === 1, `${at}: redrawn by Update file: both copies stay (${state()})`);
+    untag();
+    const was = own()[0], page = set().parent;
+    set().remove();
+    await rebuild();
+    ok(stay() && set().parent === page, `${at}: set deleted, built again: both copies stay (${state()})`);
+    // Under either tagging, the redraw above named the copies, so the old panel is known to be Prism3's.
+    ok(!onPages().includes(was), `${at}: set deleted, built again: Prism3's own old panel is taken off (${onPages().includes(was)})`);
+    await agent('docs-select', { output: 'usage-panels', choice: 'none' });
+    await send({ type: 'panels-clean', confirm: true }, ['panels-clean-result']);
+    ok(stay(), `${at}: Clean up leaves both copies (${state()})`);
+  }
+}
+
 console.log(failed ? `\n\u274c ${failed} FAILED \u2014 ${executed} assertions executed` : `\n\u2705 ALL PASS \u2014 ${executed} assertions executed`);
 process.exit(failed ? 1 : 0);
