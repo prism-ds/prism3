@@ -808,7 +808,7 @@ console.log('\nNone, All or Chosen, for specs and usage panels (#5410, #5411, #5
   await post(page, { type: 'spec-page', defs: ['badge', 'avatar'], leads: ['badge', 'divider', 'avatar'] });
   await until(page, 'the components to choose drawn', () => document.querySelectorAll('[data-p3="docs-specs-pick"]').length === 3);
   let c = await card();
-  ok(c.title === 'Specs' && JSON.stringify(c.choice) === '["None","All components","Chosen components*"]' && JSON.stringify(c.picks) === '["Badge*","Divider","Avatar"]' && c.line === 'Update file draws one for each component you choose here.',
+  ok(c.title === 'Specs' && JSON.stringify(c.choice) === '["None","All components","Chosen components*"]' && JSON.stringify(c.picks) === '["Badge*","Divider","Avatar"]' && c.line === 'Update file draws one for each component you choose here. Others already drawn stay, and are kept up to date.',
     `#5417, #5410 specs: the card reads Specs, with the file's choice and its components (${JSON.stringify(c)})`);
   ok(c.where === 'Draws specs for Badge.' && c.off === null, `#5416 page: Draw specs names only the chosen component of the two on the page (${JSON.stringify(c.where)})`);
   await hooks.click(page.locator('[data-p3="docs-specs-pick"][data-id="divider"]'));
