@@ -1387,16 +1387,16 @@ const briefSlug = (): string => { const b = briefInput(); return String(b?.id ||
 /** Export the brief as design.md — round-trips straight back into Import. */
 const exportDesignMd = (): void => { const b = briefInput(); if (b) download(`${briefSlug()}.design.md`, toDesignMd(b), 'text/markdown'); };
 
-/** Export the last-good theme's tokens as the CONSUMER set (#2552): the base plus one overlay per mode, with no
+/** Export the last-good theme's tokens as the CONSUMER set (#2552): the base, one overlay per mode and the media overlays (#5790), with no
  *  `$extensions` unless "Include build metadata" is on, shaped by the dialog's settings (#723).
  *
  *  The SAME `exportDtcg` the preview renders — one function, so the files the user gets cannot differ from the
  *  sample they were shown. With every setting at its default the output is byte-identical to the engine's
- *  committed base + overlay files, which `test:export-parity` holds in both hosts. The single-file tree is never
+ *  committed base, overlay and media overlay files, which `test:export-parity` holds in both hosts. The single-file tree is never
  *  written: it keeps every mode but the default inside `$extensions`, so it is internal (`export-settings.ts`).
  *
- *  The set, and a split, write several files, which download as one ZIP (`downloadSet`, #4303); a light-only brand's
- *  single base file stays a plain file. */
+ *  The set, and a split, write several files, which download as one ZIP (`downloadSet`, #4303). A light-only
+ *  brand's set is three files, its base and the two media overlays (#5790), so it is a ZIP too. */
 const exportTokens = (): void => {
   ensureThemeFresh();                   // #1196 — re-resolve if the namespace drifted since the last rebuild, so the tree's root and its refs agree
   const tree = buildTree(theme).tree;   // `theme` is the last-good — always valid, never throws
@@ -2301,6 +2301,8 @@ const advanceUpdate = (m: Parameters<typeof reduce>[1], prev: HostSession): void
   }
   if (step === 'guides' && guidesWait && m.kind === 'style-guide-catalog') {
     guidesWait = false;
+    // #6065: a read that failed lists no tables, so the step would draw none and end as done. The tables stay due.
+    if (m.error) { endStep(false, `Couldn’t read the style guides: ${m.error}`, false, true); return; }
     // #4762: the queued tables the file lacks and the stale ones, read against the file's catalog as it is now, with
     // Documentation's saved options (Q2909.23 A).
     const rec = readSaved(host.docSettings?.styleGuide);
@@ -2351,8 +2353,14 @@ const recountDue = (): void => {
     commit.requestDue(posted(), ++dueSeq);
   }, DUE_DEBOUNCE_MS);
 };
-subscribe('brand', recountDue);
-subscribe('identity', recountDue);
+/** #6065: the count that will cover the brand's last change. Until its answer lands, the one held is about the brand before
+ *  that change, so nothing may say the file is up to date from it (`counting`). A recount asked for any other reason leaves
+ *  the held answer true, so it is not one of these. */
+let dueCovers = 0;
+const brandMoved = (): void => { dueCovers = dueSeq + 1; recountDue(); };
+const counting = (): boolean => commit.isFigma && liveShown() && (host.liveDue?.seq ?? 0) < dueCovers;
+subscribe('brand', brandMoved);
+subscribe('identity', brandMoved);
 // ---- the status strip (#3170 part 2, Q3170.1–6 A) -----------------------------------------------------------
 // What the strip says is `state/status-strip.ts`; here are the readings it is fed. The read after open, a page at a time
 // (cleared by the scan's `finish` reading, #5190: after the hand-edit pass, and after a failed read); and Update file's run, from its start to its end (#4859: no result line
@@ -2475,7 +2483,7 @@ const soloViews = (): { agent: AgentRunView | null; own: AgentRunView | null } =
 let updatesOffTheme = false;
 const updateFileLend: UpdateFileLend = {
   read: () => ({
-    fileSets: host.fileSets, liveDue: liveShown() ? host.liveDue : null, catalog: componentCatalog(), run: updateRun, stopped: updateStopped, off: writeOff(),
+    fileSets: host.fileSets, liveDue: liveShown() ? host.liveDue : null, counting: counting(), catalog: componentCatalog(), run: updateRun, stopped: updateStopped, off: writeOff(),
     prune: { busy: host.pruneBusy, preview: host.prunePreview, verdict: host.pruneVerdict },
     retired: host.styleGuideRetired, cleanupBusy: host.styleGuideCleanup === 'pending' || host.styleGuideState === 'pending' || agentRunning('styleguide'),
     handEdits: host.handEdits, updateCheck: host.updateCheck, updateProgress: host.updateProgress, queue: host.addQueue, panels: host.docSettings?.panels === true,

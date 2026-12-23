@@ -1216,7 +1216,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
     // swap after `message` and fails this BY NAME. Dropping the showMessage boolean removes `message` here.
     // Since Option C (owner decision, 2026-09-26) the field family's text is TWO TEXT properties, and both
     // lead the panel: `placeholder`, then `value`, then the booleans and swaps as before.
-    select: { componentProps: ['placeholder', 'value', 'leading icon', '↳ swap leading icon', 'message'], switches: [] },
+    select: { componentProps: ['placeholder', 'value', 'leading icon', '↳ swap leading icon', 'label', 'message'], switches: [] },
     // text-field carries BOTH icon slots as node-visibility booleans (#1494) plus the `message` show/hide
     // boolean. #1519 pairs each swap under its boolean, so the panel reads `value` (TEXT) → `leading icon`
     // → `↳ swap leading icon` → `trailing icon` → `↳ swap trailing icon` → `message` (standalone). This is
