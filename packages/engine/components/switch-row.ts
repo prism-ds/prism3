@@ -270,7 +270,7 @@ export const switchRow: ComponentDef = {
       // THE TEXT COLUMN (#5435, Checkbox.Row's Q853 A). The label and, under it, the optional description, which
       // starts at the label's edge. Draws nothing; hugs.
       textStack: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'presentation',
         layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'hug', y: 'hug' } },
         gap: 'description-gap',

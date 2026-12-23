@@ -20,8 +20,8 @@ Brand, Color, Type, Shape & depth, Motion, Layout. Each page puts its levers bes
 preview, which has its own mode selector. What each area holds today: **Scope**, below.
 
 Color-axis edits re-resolve the engine and repaint only the volatile region (ramps or
-preview), so knob focus is never lost; a failed combination is caught and the last-good
-render preserved.
+preview), so knob focus is never lost. An edit the engine refuses goes back to the value it had, with the reason in the
+error strip, so the edits after it are kept (#6053).
 
 ## Run
 
@@ -110,7 +110,7 @@ Two smaller traps worth inheriting rather than rediscovering:
   project. The result screen names the modes the brand became, then lists each field a brand mode cannot hold with what the
   file kept (`dropped`; `notAdded` is not shown). The engine's refusal (the file's own brand, or a result that does not
   compile) shows in its own words and leaves the file as it was. The result is an edit: the origin stays, so Apply and Reset
-  see it. A color, **Start blank** and the examples still open a new project, through the overwrite confirm. The plugin adds
+  see it. A color, **Start blank** and the examples still open a new project in place of the open brand; each asks first and leaves **Undo load** (#5979). The plugin adds
   from a design.md only, because a themed file shows no scan button (#2853 Q7). The add's code costs the Studio +4,261 B
   gzip (`studio-site-main`, 481,000 B).
 - ✅ **Theme › Brand** holds the brand's **Identity** (name, and the namespace `root`, checked
@@ -124,8 +124,10 @@ Two smaller traps worth inheriting rather than rediscovering:
   file as `<brand>.component-defs.json` for one release, and the Specs projection. The web Studio builds them from a
   separate chunk, `dist/component-specs.js`, that it loads only when Download is clicked (#3429).
   Design tokens are the consumer set, since #2552: `<brand>.base.tokens.json` plus one
-  `<brand>.<mode>.overlay.tokens.json` per mode, with no `$extensions`. *Include build metadata*,
-  off by default, keeps them. Studio never offers the single-file tree, because it holds the
+  `<brand>.<mode>.overlay.tokens.json` per mode, with no `$extensions`, and since #5790 the
+  overlays a media query applies: `<brand>.reduced-motion.media.tokens.json` and
+  `<brand>.mobile.media.tokens.json`, with one per mode whose phone sizes differ. *Include build metadata*,
+  off by default, keeps the `$extensions`. Studio never offers the single-file tree, because it holds the
   other modes in `$extensions`. The files are built by pure engine functions, and the browser
   downloads them as Blobs.
 - ⏭ **Next:** a browser-safe schema validator. Import validation still relies on `brandTheme`

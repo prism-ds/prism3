@@ -19,7 +19,7 @@ One trigger in a tab list. Selecting a tab shows its panel in place and hides th
 
 Shown on the default member: selection `unselected`, size `medium`.
 
-1. **Container** — The tab body: a fixed-height column holding the label row above the underline. It hugs its label and paints nothing itself: no wash at hover or pressed.
+1. **Container** — The tab body: a column with a minimum height, holding the label row above the underline. It hugs its label and paints nothing itself: no wash at hover or pressed.
 2. **Content** — The label row: the optional leading icon, the label and the optional count, centered in the space above the underline.
 3. **Leading visual** (optional) — An optional icon before the label.
 4. **Label box** — Holds the label at the width of its selected weight: as wide as the widest of the bold reserve and the label, with the label centered.
@@ -123,6 +123,8 @@ Write to the length given; past it, the last column says what the component does
 
 Generated from the plan that builds the design-file component: 30 members. Values are token names; a px value appears only where the build writes a number.
 
+The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
+
 ### Anatomy
 
 | Part | Kind | In |
@@ -148,7 +150,7 @@ Keyed by `size`.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | `space.0` / `space.0` / `border-width.thick` / `space.0` | — | `size.md.height` | — | — | — |
+| `container` | `space.0` / `space.0` / `border-width.thick` / `space.0` | — | — | — | — | min height `size.md.height` |
 | `container/content` | `space.0` / `space.200` / `space.0` / `space.200` | `space.100` | — | — | — | — |
 | `container/content/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 | `container/content/labelBox/reserve` | — | — | `space.0` | — | — | — |
@@ -158,7 +160,7 @@ Keyed by `size`.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | `space.0` / `space.0` / `border-width.thick` / `space.0` | — | `size.sm.height` | — | — | — |
+| `container` | `space.0` / `space.0` / `border-width.thick` / `space.0` | — | — | — | — | min height `size.sm.height` |
 | `container/content` | `space.0` / `space.150` / `space.0` / `space.150` | `space.075` | — | — | — | — |
 | `container/content/leadingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/content/labelBox/reserve` | — | — | `space.0` | — | — | — |
@@ -168,7 +170,7 @@ Keyed by `size`.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | `space.0` / `space.0` / `border-width.thick` / `space.0` | — | `size.lg.height` | — | — | — |
+| `container` | `space.0` / `space.0` / `border-width.thick` / `space.0` | — | — | — | — | min height `size.lg.height` |
 | `container/content` | `space.0` / `space.250` / `space.0` / `space.250` | `space.100` | — | — | — | — |
 | `container/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/content/labelBox/reserve` | — | — | `space.0` | — | — | — |

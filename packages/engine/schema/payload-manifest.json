@@ -59,6 +59,16 @@
       "why": "The custom-typed leaves whose value is already CSS, today each spring's `linear()` curve (#3510). DTCG has no type for them, so the conforming projection omits them; the shippable token CSS build reads this file as a third source beside the base and an overlay, so it travels with that build. No `$extensions`."
     },
     {
+      "kind": "brand-map",
+      "pattern": "out/{brand}.brands.json",
+      "why": "Which mode is which brand's light, dark, hc-light and hc-dark, the file's own brand first (#4472). Written only for a file with an added brand. PAYLOAD because the shippable token CSS build reads it to write the `data-brand` rules, and a consumer composing base + overlays needs the same map to pick a brand's overlay. No `$extensions`."
+    },
+    {
+      "kind": "brand-scope-source",
+      "pattern": "out/{brand}.brand-scope.json",
+      "why": "Every leaf whose value can differ between two of the file's brands or appearances, at its web-base value (#4472). Written only for a file with an added brand. The shippable token CSS build reads it with a mode's overlay to write what a `data-brand` rule sets, so it travels with that build, as `css-only.json` does. No `$extensions`."
+    },
+    {
       "kind": "web-base",
       "pattern": "out/{brand}.web.base.tokens.json",
       "why": "The web flavor of the conforming base (#4155, owner decision B): identical to `{brand}.base.tokens.json` except that each typeface's `$value` is its curated fallback stack as the DTCG array, primary first and ending in a CSS generic family. PAYLOAD because the web build reads it in place of the base: `@prism3/tokens` (`sd.ship.mjs`) builds the shipped CSS from it with each `{brand}.{mode}.overlay.tokens.json`. A separate file so the platform-neutral base stays single-family for every other platform, where a stack is not a font name. No `$extensions`, like the base."

@@ -56,7 +56,7 @@
  * 3.91–10.03:1 on `background.primary`, 3.61–10.03:1 on `.secondary` and 3.22–10.03:1 on `.tertiary`
  * across the corpus and prism3, so it clears SC 1.4.11's 3:1 non-text floor on every page tier AS A DOT the
  * same way it did as a disc. Its disabled ink is
- * the page form `disabled.indicator` (`color.disabled.fill`), which the projector reaches on its own:
+ * the page form `disabled.indicator` (`color.disabled.on-fill`, the disabled mark's ink, #5483), which the projector reaches on its own:
  * `paintOf`'s disabled branch asks for the `on-fill` form only when a fill is bound at rest (`restKey('fill')`),
  * and this atom binds no fill, so the plain `disabled.indicator` is what resolves.
  *
@@ -219,9 +219,11 @@ export const radioControl: ComponentDef = {
 
     // ── DISABLED SKIN (contrast-exempt). No `disabled.fill`: the ring has no fill to disable. The dot
     // takes the PAGE form `disabled.indicator` (not `disabled.indicator.on-fill`), because with no fill
-    // bound the projector's disabled branch reaches the plain key — the dot sits on the page now.
+    // bound the projector's disabled branch reaches the plain key — the dot sits on the page now. Its COLOR is
+    // `color.disabled.on-fill`, the ink a disabled mark takes in Checkbox, Switch and Slider (owner, #5564 D4).
+    // `color.disabled.fill`, a surface color, left the dot under 2:1 on the page in every brand and mode (#5483).
     'disabled.border': 'color.disabled.border',
-    'disabled.indicator': 'color.disabled.fill',
+    'disabled.indicator': 'color.disabled.on-fill',
 
     // ── GEOMETRY. `radius.round` gives the round disc (and the round dot). Resolving to `dimension.128`,
     // the token switch's pill and radio's circle share — a circle and a pill are both "round as the
@@ -370,13 +372,13 @@ export const radioControl: ComponentDef = {
   },
 
   accessibility: {
-    role: 'The visual control only — the accessible radio role, name and checked state belong to the host input the Row wires, and the exclusivity and roving-tabindex keyboard model to Radio.Group. A standalone use must supply role and name itself.',
+    role: 'The visual control only — the accessible radio role, name and checked state belong to the host input the Row wires, and the exclusivity and keyboard model to Radio.Group. A standalone use must supply role and name itself.',
     wcag: [
       '1.4.11 Non-text Contrast (the ring border, and the inner dot against the page)',
       '2.4.13 Focus Appearance (the nested focus ring, offset, at least 3:1 — circular for this round host, as intent)',
       '4.1.2 Name, Role, Value (carried by the host; this atom is presentational when nested)',
     ],
-    keyboard: 'None of its own — the atom is not a tab stop. Focus, Space-to-select and the group\'s roving tabindex / arrow navigation belong to the host input and Radio.Group; the ring here renders the host\'s :focus-visible state.',
+    keyboard: 'None of its own — the atom is not a tab stop. Focus, Space-to-select and the group\'s single Tab stop and arrow keys belong to the host input and Radio.Group; the ring here renders the host\'s :focus-visible state.',
     focus: 'The nested focus ring surrounds the circle on :focus-visible, offset so an unbroken sliver of background separates the ring from the control\'s own border (WCAG 1.4.11). Circular, because the host is full-round. Keyboard traversal only.',
     aria: 'When nested in a host row, the host provides the accessible name through aria-labelledby — never double-label. The role is radio; a lone radio announces "radio button, 1 of N" with no indication of what is being chosen, which is why the group label is mandatory and lives on Radio.Group, not here. The danger ring at status=error comes from the group and is never the only signal: aria-invalid and the error message belong to the group, announced once.',
   },

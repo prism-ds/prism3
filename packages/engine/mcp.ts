@@ -45,7 +45,7 @@
  *
  * Run: `npx tsx packages/engine/mcp.ts`  (speaks MCP over stdin/stdout; point a client at it).
  */
-import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, lstatSync, rmSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { writeFailure } from './fs-errors';
 import { fileURLToPath } from 'node:url';
@@ -53,7 +53,7 @@ import { dirname, join, resolve } from 'node:path';
 import { brandTheme, BrandInput, type Theme } from './theme';
 import { buildTree, FAILS_SCHEMA, validateBrandInput, windowsInvalidName } from './emit-dtcg';
 import { refLegacyTheme, REFERENCE_BRAND } from './ref-legacy-fixture';
-import { buildOverlaySet } from './emit-dtcg-overlay';
+import { buildOverlaySet, mediaOverlayFiles } from './emit-dtcg-overlay';
 import { buildAiMetadata } from './ai-metadata';
 import { buildLeverManifest, type Lever } from './levers';
 import { figmaArtifacts } from './emit-figma';
@@ -64,7 +64,7 @@ import { parseStandardDesignMd, isStandardDesignMd, standardToBrandInput } from 
 import { ENGINE_VERSION } from './version';
 import { componentDefsFileNames, exportComponentDefs, toSpecsComponents } from './component-defs-export';
 import { componentDefs } from './components/index';
-import { webThemeHandoff, shadcnFiles, tailwindFiles } from './web-themes';
+import { webThemeHandoff, shadcnFiles, tailwindFiles, lightOnlyNote } from './web-themes';
 import { buildBrandCss, brandCssPath } from './brand-css';
 import { listComponents, getComponent, variantErrors, combinationErrors } from './mcp-components';
 import { tokenLookup, type TokenAnswer } from './mcp-tokens';
@@ -484,7 +484,7 @@ export const toolDefs = (brandSchema: unknown) => [
         // chars before, and adding this tool put it straight back to 95,907 until the size gate
         // caught it. One canonical copy lives on theme_brand; everything else points at it.
         // #4637: or the reference brand's id, which has no BrandInput. DRAFT (#4637): the added sentence.
-        brand: { anyOf: [{ type: 'object' }, { type: 'string', enum: [REFERENCE_BRAND] }], description: `The same BrandInput you passed to theme_brand — see that tool for the full input schema. Or "${REFERENCE_BRAND}", the reference brand, which has no BrandInput: it is scored from its committed tokens.` },
+        brand: { anyOf: [{ type: 'object' }, { type: 'string', enum: [REFERENCE_BRAND] }], description: `The BrandInput theme_brand takes: its schema is there. Or "${REFERENCE_BRAND}", the reference brand, which has no BrandInput: it is scored from its committed tokens.` },
         refs: { type: 'array', items: { type: 'string' }, description: 'Token refs the output used. It accepts brace syntax, root-qualified or root-relative paths, and CSS custom properties: --<root>-color-text-primary, the shipped --pds3-color-text-primary, or either inside var().' },
         pairs: {
           type: 'array', description: 'Optional foreground/background pairs the output placed together, checked against the contrast floor in EVERY mode.',
@@ -534,19 +534,19 @@ export const toolDefs = (brandSchema: unknown) => [
   {
     name: 'export_theme',
     title: 'Write the token system to disk',
-    description: 'Generate a brand and WRITE its files to a directory, returning a list of what was written, never the content. For one component or a few tokens, use get_component and get_tokens instead: the DTCG tree alone is roughly ' + PAYLOAD_CHARS.tokens.toLocaleString('en-US') + ' characters for a four-mode brand. "tokens" writes <id>.tokens.json (the full DTCG tree), <id>.base.tokens.json and one <id>.<mode>.overlay.tokens.json per other mode (the set a multi-mode code build reads); "aiMetadata" writes <id>.ai.json; "figma" writes a figma/ directory of Figma collection files; "componentSpecs" writes <id>.component-contracts.json (every component contract, for this brand), <id>.component-defs.json (the same file under its old name) and <id>.component-defs.specs.json (the Specs format); "shadcn" writes shadcn/<id>.css and shadcn/<id>.registry-item.json (the item a shadcn/ui project installs); "tailwind" writes tailwind/<id>.theme.css (a Tailwind v4 theme); "css" writes css/<id>.css (every token as a CSS custom property, with a block for each mode). For one release each file is also written under its old unprefixed name. `include` replaces the default. Needs a host that grants filesystem access.',
+    description: 'Generate a brand and WRITE its files to a directory, returning a list of what was written. For one component or a few tokens, use get_component and get_tokens: the DTCG tree alone is roughly ' + PAYLOAD_CHARS.tokens.toLocaleString('en-US') + ' characters for a four-mode brand. "tokens" writes <id>.tokens.json (the full DTCG tree), <id>.base.tokens.json and one <id>.<mode>.overlay.tokens.json per other mode (what a multi-mode build reads), plus the overlays a media query applies: <id>.reduced-motion.media.tokens.json, and <id>.mobile.media.tokens.json with an <id>.mobile.<mode>.media.tokens.json for a mode whose phone sizes differ (an unchanged old one is removed, listed in `removed`; an edited one stays, in `kept`; see `.<id>.export-record.json`); "aiMetadata" writes <id>.ai.json; "figma" writes a figma/ directory of Figma collection files; "componentSpecs" writes <id>.component-contracts.json (every component contract, for this brand), <id>.component-defs.json (its old name) and <id>.component-defs.specs.json (the Specs format); "shadcn" writes shadcn/<id>.css and shadcn/<id>.registry-item.json (the item a shadcn/ui project installs); "tailwind" writes tailwind/<id>.theme.css (a Tailwind v4 theme); "css" writes css/<id>.css (every token as a custom property, per mode). `include` replaces the default. For one release each file is also written under its old unprefixed name. Needs a host that granted filesystem access.',
     inputSchema: {
       type: 'object',
       properties: {
         // Points at theme_brand rather than inlining the 52KB brand schema a second time — the same
         // rule score_consumption follows, and the reason tools/list has a size gate at all.
-        brand: { type: 'object', description: 'The same BrandInput you would pass to theme_brand — see that tool for the full input schema.' },
+        brand: { type: 'object', description: 'The BrandInput theme_brand takes: its schema is there.' },
         outDir: { type: 'string', description: 'Relative directory to write into (e.g. "./tokens"). Absolute paths and ".." segments are refused.' },
         include: {
           type: 'array', description: 'Artifact families to write, replacing the default ["tokens", "aiMetadata", "figma"]. For everything, pass all seven.',
           items: { type: 'string', enum: [...EXPORT_SECTIONS] },
         },
-        consumer: { type: 'boolean', description: 'true writes the handoff set a client team receives: the base and overlay token files, with no single-file tree and no old names, and an .ai.json that names the base file. Default false.' },
+        consumer: { type: 'boolean', description: 'true writes the handoff set a client team receives: the base, overlay and media overlay token files, with no single-file tree and no old names, and an .ai.json that names the base file. Default false.' },
       },
       required: ['brand', 'outDir'],
       additionalProperties: false,
@@ -560,6 +560,7 @@ export const toolDefs = (brandSchema: unknown) => [
         totalBytes: { type: 'number' },
         written: { type: 'array', items: { type: 'object', properties: { path: { type: 'string' }, bytes: { type: 'number' } }, required: ['path', 'bytes'] } },
         sections: { type: 'array', items: { type: 'string' } },
+        note: { type: 'string', description: 'What the shadcn or tailwind theme leaves out, when the brand has no Dark mode.' },
       },
       required: ['total', 'written'],
     },
@@ -579,7 +580,7 @@ export const toolDefs = (brandSchema: unknown) => [
     inputSchema: {
       type: 'object',
       properties: {
-        brand: { type: 'object', description: 'The same BrandInput you pass to theme_brand — see that tool for the full input schema.' },
+        brand: { type: 'object', description: 'The BrandInput theme_brand takes: its schema is there.' },
       },
       required: ['brand'],
       additionalProperties: false,
@@ -621,7 +622,7 @@ export const toolDefs = (brandSchema: unknown) => [
         id: { type: 'string', description: 'A component id from list_components, such as "button".' },
         // #4637: or the reference brand's id, which has no BrandInput. DRAFT (#4637): the added sentence.
         variant: { type: 'object', additionalProperties: { type: 'string' }, description: 'Optional. One variant, such as { "size": "large", "state": "hover", "leading": "true" }. An axis you leave out takes its default, or the nearest value that goes with the rest; the answer\'s variant names them all.' },
-        brand: { anyOf: [{ type: 'object' }, { type: 'string', enum: [REFERENCE_BRAND] }], description: `Optional. The same BrandInput you pass to theme_brand — see that tool for the full input schema. Or "${REFERENCE_BRAND}", the reference brand, which has no BrandInput: its names and values come from its committed tokens.` },
+        brand: { anyOf: [{ type: 'object' }, { type: 'string', enum: [REFERENCE_BRAND] }], description: `Optional. The BrandInput theme_brand takes: its schema is there. Or "${REFERENCE_BRAND}", the reference brand, which has no BrandInput: its names and values come from its committed tokens.` },
       },
       required: ['id'],
       additionalProperties: false,
@@ -657,7 +658,7 @@ export const toolDefs = (brandSchema: unknown) => [
     inputSchema: {
       type: 'object',
       properties: {
-        brand: { anyOf: [{ type: 'object' }, { type: 'string', enum: [REFERENCE_BRAND] }], description: 'The BrandInput you pass to theme_brand, or "' + REFERENCE_BRAND + '".' },
+        brand: { anyOf: [{ type: 'object' }, { type: 'string', enum: [REFERENCE_BRAND] }], description: 'The BrandInput theme_brand takes, or "' + REFERENCE_BRAND + '".' },
         names: { type: 'array', items: { type: 'string' }, description: 'Token or group names, such as ["radius", "color.text.secondary"].' },
       },
       required: ['brand', 'names'],
@@ -883,6 +884,10 @@ const themePayload = (brand: unknown, include: string[]): ToolResult => {
 export interface ExportIo {
   mkdir(dir: string): void;
   writeFile(path: string, content: string): void;
+  /** The text of the plain file at `path`, or null where there is none. With `removeFile`, lets an export clear a
+   *  phone-size file an earlier one left; a host without both removes nothing. */
+  readFile?(path: string): string | null;
+  removeFile?(path: string): void;
   /** #5117: the brand's full token CSS from the stock ship build (`brand-css.ts`), which runs a process, so it is a
    *  grant too. A host without it refuses `include: ["css"]` by name. */
   buildCss?(tree: unknown, id: string): string;
@@ -902,6 +907,18 @@ export const DEFAULT_EXPORT_SECTIONS = ['tokens', 'aiMetadata', 'figma'] as cons
  *  `component-contracts.json`, `component-defs.json`, `component-defs.specs.json`), for one release. Delete with the
  *  sentence in the tool's description that promises them. */
 export const LEGACY_EXPORT_NAMES = true;
+
+/** #5790: the fingerprint an export records for each phone-size file it writes. */
+const fingerprint = (content: string): string => createHash('sha256').update(content).digest('hex');
+/** The record's name in the caller's folder. Hidden, and no `.tokens.json`, so no build reads it as a token file. */
+const exportRecordName = (id: string): string => `.${id}.export-record.json`;
+/** What earlier exports recorded, by file name. A missing or unreadable record proves nothing, so it reads as empty. */
+const readRecord = (text: string | null): Record<string, string> => {
+  try {
+    const held: unknown = JSON.parse(text ?? '{}');
+    return held && typeof held === 'object' && !Array.isArray(held) ? held as Record<string, string> : {};
+  } catch { return {}; }
+};
 
 /**
  * Reject anything that escapes the caller's own directory.
@@ -984,6 +1001,11 @@ export const callTool = (name: string, args: any, brandSchema?: unknown, io?: Ex
     if (refused(b)) return b;
     const { theme, built: { tree } } = b;
     const files: { path: string; content: string }[] = [];
+    /** Phone-size files this export would not write, by name: each is removed if an earlier run wrote it. */
+    const stale: string[] = [];
+    /** Phone-size files this export writes, by name: each is recorded, so a later run can tell its own bytes. */
+    const phone: string[] = [];
+    let note: string | null = null;   // #5978: what a light-only brand's web theme leaves out
     const json = (o: unknown): string => JSON.stringify(o, null, 2) + '\n';
     // #4144 (owner decision A, 2026-11-19): the names the CLI writes (`emit-dtcg.ts` `emitTheme`), `<id>.tokens.json`,
     // `<id>.ai.json` and the base + overlay consumer set, so one folder holds either route's output and every doc
@@ -997,6 +1019,15 @@ export const callTool = (name: string, args: any, brandSchema?: unknown, io?: Ex
       const projected = buildOverlaySet(tree);
       files.push({ path: `${id}.base.tokens.json`, content: json(projected.base) });
       for (const o of projected.overlays) files.push({ path: `${id}.${o.mode}.overlay.tokens.json`, content: json(o.tree) });
+      // #5790: the overlays a media query applies, from the list the CLI writes.
+      const media = mediaOverlayFiles(tree, projected.base, id);
+      for (const f of media) files.push({ path: f.name, content: json(f.tree) });
+      phone.push(...media.map((f) => f.name).filter((n) => n.startsWith(`${id}.mobile.`)));
+      // A mode has its own phone-size file only while its phone values differ from the base's, as in `emitTheme`.
+      for (const o of projected.overlays) {
+        const name = `${id}.mobile.${o.mode}.media.tokens.json`;
+        if (!media.some((f) => f.name === name)) stale.push(name);
+      }
       if (LEGACY_EXPORT_NAMES && !consumer) files.push({ path: 'tokens.json', content: json(tree) });
     }
     if (want.includes('aiMetadata')) {
@@ -1023,6 +1054,7 @@ export const callTool = (name: string, args: any, brandSchema?: unknown, io?: Ex
     // `out/tailwind/**` with, over the brand's consumer set, at the same relative paths.
     if (want.includes('shadcn') || want.includes('tailwind')) {
       const h = webThemeHandoff(tree, id);
+      note = lightOnlyNote(h);
       for (const f of [...(want.includes('shadcn') ? shadcnFiles(h) : []), ...(want.includes('tailwind') ? tailwindFiles(h) : [])]) files.push({ path: f.path, content: f.text });
     }
     // #5117: the full token CSS, from the stock ship build through the host's port, at the path `cli.ts --css` writes.
@@ -1040,13 +1072,31 @@ export const callTool = (name: string, args: any, brandSchema?: unknown, io?: Ex
     if (notWindows) return text({ error: `${notWindows}; nothing was written.` }, true);
 
     const written: { path: string; bytes: number }[] = [];
+    const removed: string[] = [];
+    const kept: string[] = [];
     try {
       const dirs = new Set(files.map((f) => (f.path.includes('/') ? `${outDir}/${f.path.slice(0, f.path.lastIndexOf('/'))}` : outDir!)));
       for (const d of dirs) io.mkdir(d);
+      // #5790: a file is removed only when its bytes are the ones an export recorded writing there. The folder is the
+      // caller's, so anything else at that name is theirs: it stays, and the result names it.
+      const recordAt = `${outDir}/${exportRecordName(theme.id)}`;
+      const record = readRecord(phone.length ? io.readFile?.(recordAt) ?? null : null);
+      for (const name of stale) {
+        const p = `${outDir}/${name}`, held = io.readFile?.(p) ?? null;
+        if (held === null) continue;
+        if (io.removeFile && record[name] === fingerprint(held)) { io.removeFile(p); removed.push(p); delete record[name]; }
+        else kept.push(p);
+      }
       for (const f of files) {
         const p = `${outDir}/${f.path}`;
         io.writeFile(p, f.content);
         written.push({ path: p, bytes: f.content.length });
+        if (phone.includes(f.path)) record[f.path] = fingerprint(f.content);
+      }
+      if (phone.length) {
+        const content = json(record);
+        io.writeFile(recordAt, content);
+        written.push({ path: recordAt, bytes: content.length });
       }
     } catch (e) { return text({ error: `write failed: ${writeFailure(e, outDir!, { flag: 'outDir', again: 'call export_theme again' })}`, written }, true); }   // #5322: the cause in words, never Node's errno line
 
@@ -1060,7 +1110,10 @@ export const callTool = (name: string, args: any, brandSchema?: unknown, io?: Ex
       total: written.length,
       totalBytes: written.reduce((n, w) => n + w.bytes, 0),
       written,
+      ...(removed.length ? { removed } : {}),
+      ...(kept.length ? { kept } : {}),
       sections: want,
+      ...(note ? { note } : {}),
     });
   }
 
@@ -1373,6 +1426,8 @@ if (isMain) {
   const fsIo: ExportIo = {
     mkdir: (dir) => { mkdirSync(dir, { recursive: true }); },
     writeFile: (path, content) => { writeFileSync(path, content); },
+    readFile: (path) => (lstatSync(path, { throwIfNoEntry: false })?.isFile() ? readFileSync(path, 'utf8') : null),
+    removeFile: (path) => { rmSync(path, { force: true }); },
     buildCss: buildBrandCss,
     absolute: (dir) => resolve(dir),
   };
@@ -1388,10 +1443,15 @@ if (isMain) {
       const line = buf.slice(0, nl).trim();
       buf = buf.slice(nl + 1);
       if (!line) continue;
-      let req: RpcRequest;
-      try { req = JSON.parse(line); }
+      let parsed: unknown;
+      try { parsed = JSON.parse(line); }
       // #4200 A (DRAFT): the next action, not only the code.
       catch { send({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'parse error: a line on stdin is not JSON; send one JSON-RPC object per line' } }); continue; }
+      if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        send({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'invalid request: a line on stdin is JSON but not an object; send one JSON-RPC object per line' } });
+        continue;
+      }
+      const req = parsed as RpcRequest;
       let res: RpcResponse | null;
       try { res = handleRpc(req, brandSchema, fsIo, skills); }
       // #4200 B (DRAFT): the backstop says the failure is the server's, so the caller does not rewrite a valid input.

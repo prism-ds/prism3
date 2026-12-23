@@ -631,7 +631,7 @@ export const pagination: ComponentDef = {
       // chevron, the same square as the page cells (Q414 A). On the first page it stays in place and does nothing.
       previous: step('previous', 'false', 'The previous cell, a left chevron the size of the page cells; on the first page it stays in place and does nothing.'),
       items: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'presentation',
         presentWhen: { type: ['numbered'] },
         // Call 4 A: a native slot of Pagination.Item, seven by default, at least one (#2646's constraints). Q394 A: the
@@ -661,7 +661,7 @@ export const pagination: ComponentDef = {
       // (Q414 A). On the last page it stays in place and does nothing.
       next: step('next', 'false', 'The next cell, a right chevron; on the last page it stays in place and does nothing.'),
       simpleRow: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'presentation',
         presentWhen: { type: ['simple'] },
         children: ['previousButton', 'nextButton'],

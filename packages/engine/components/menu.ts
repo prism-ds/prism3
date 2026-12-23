@@ -460,7 +460,7 @@ export const menuGroup: ComponentDef = {
         note: 'The group heading, small and in secondary text. It is not an item and takes no focus.',
       },
       items: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'presentation',
         contentSlot: true,
         slotSettings: { minChildren: 1, allowPreferredValuesOnly: true },
@@ -637,7 +637,7 @@ export const menu: ComponentDef = {
         note: 'The panel: the raised surface, its edge, its shadow and its corners, with the items inset 4px inside it.',
       },
       items: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'presentation',
         contentSlot: true,
         slotSettings: { minChildren: 1, allowPreferredValuesOnly: true },

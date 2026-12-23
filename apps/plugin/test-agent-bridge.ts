@@ -234,7 +234,7 @@ import type { AgentResult, AgentLinkState } from './src/agent-protocol';
 import { createBridgeRelay, BRIDGE_PORT, BRIDGE_URL } from './src/agent-bridge-relay';
 import type { WsLike } from './src/agent-bridge-relay';
 import { pairPromptText, agentLinkWord, agentLinkStatusText } from './src/agent-link-ui';
-import { bridgeTransport, createPairing, createProgressCounter, loadSecret, RESOURCES, openSaveRoot, checkSaveTarget, saveResult, readCodeFile, waitedFor, overwriteRefusal, ELICIT_TIMEOUT_MS } from '../../tools/figma-bridge/server';
+import { bridgeTransport, createDecoder, createPairing, createProgressCounter, loadSecret, RESOURCES, openSaveRoot, checkSaveTarget, saveResult, readCodeFile, waitedFor, overwriteRefusal, ELICIT_TIMEOUT_MS } from '../../tools/figma-bridge/server';
 import { HANDSHAKE_PROBES, SERVER_INFO as ENGINE_SERVER } from '@prism3/engine/harness';
 import { READ_COMMANDS, AGENT_COMMANDS } from './src/agent-protocol';
 import { readFixture, ARGS, EXPECTED, canon, ACTIVITY_NOTES, activityExpected, atRead, contextExpected } from './agent-read-fixture';
@@ -379,8 +379,8 @@ const frame = (op: number, payload: Buffer, fin = true, unmasked = false): Buffe
  *  Q3147.2 A revised). Written here, not imported from the server, so the origin arms compare two independent things. */
 const IFRAME_ORIGIN = 'null';
 /** `origin` is the header the client sends; `null` sends none. */
-const openClient = async (origin: string | null = IFRAME_ORIGIN, port = PORT) => {
-  const sock: Socket = connect(port, '127.0.0.1');
+const openClient = async (origin: string | null = IFRAME_ORIGIN, port = PORT, allowHalfOpen = false) => {
+  const sock: Socket = connect({ port, host: '127.0.0.1', allowHalfOpen });
   await new Promise((r) => sock.once('connect', r));
   const key = randomBytes(16).toString('base64');
   const originLine = origin === null ? '' : `Origin: ${origin}\r\n`;
@@ -854,6 +854,88 @@ section('pairing — the secret file, a wrong code, and no eviction by an unpair
   ok(!(await done()).isError, 'pair/no-evict: and its answer is the call\'s');
   live.sock.destroy();
   ok(await untilAsync(async () => (await call('figma_status')).value?.connected === false), 'pair/no-evict: closed');
+}
+
+/* ── malformed input ────────────────────────────────────────────────────────────────────────────────── */
+section('malformed — any message is answered, a socket error is handled, and a refused connection is dropped');
+{
+  // JSON that parses to anything but an object, and text that is not JSON. Each connection is refused as unpaired.
+  // Mutation: `m = JSON.parse(text)` with no object check → `malformed/unpaired: null`.
+  const BAD = ['null', '7', 'true', '"text"', '[]', '[null]', '{}', '{"type":null}', '{"type":"pair"}', '{"type":"hello","proof":{}}', '', 'not json'];
+  for (const text of BAD) {
+    const c = await openClient();
+    await c.nonce();
+    c.sock.write(frame(0x1, Buffer.from(text)));
+    const want = text === '{"type":"pair"}' ? 4403 : 4401;
+    ok(await until(() => c.closeCode() === want) && child.exitCode === null, `malformed/unpaired: ${text || '(empty)'} is refused with ${want} and the bridge stays up (close ${c.closeCode()}, exit ${child.exitCode})`);
+    c.sock.destroy();
+  }
+  ok((await call('figma_status')).value?.connected === false, 'malformed/unpaired: and the bridge still answers figma_status');
+
+  // The same from a paired connection: logged, never fatal, and the connection stays.
+  const p = await openClient();
+  await p.hello();
+  await until(() => p.texts().some((m) => m.type === 'welcome'));
+  for (const text of [...BAD, '{"type":"state","state":7}', '{"type":"hello","held":7}', '{"type":"result","result":null}', '{"type":"progress","id":"x","progress":7}', '{"type":"log","id":7,"line":7}']) p.sock.write(frame(0x1, Buffer.from(text)));
+  const st = await call('figma_status');
+  ok(child.exitCode === null && st.value?.connected === true && !p.closed(), `malformed/paired: the paired connection stays through ${BAD.length + 5} malformed messages (connected ${st.value?.connected}, exit ${child.exitCode})`);
+  // Paired, a message far over the unpaired limit is read.
+  p.sock.write(frame(0x1, Buffer.from(JSON.stringify({ type: 'log', id: 'big', line: `end-of-line${'x'.repeat(300_000)}` }))));
+  ok(await untilAsync(async () => JSON.stringify((await call('figma_logs')).value ?? null).includes('end-of-line')), 'malformed/paired: a 300 KB message from a paired connection is read');
+  p.sock.destroy();
+  await untilAsync(async () => (await call('figma_status')).value?.connected === false);
+}
+{
+  // A connection reset while it is refused. Mutation: drop the `error` handler that `onUpgrade` adds first → `socket-error/refused`.
+  // The reset races the server's write, so it is made many times.
+  for (const origin of ['https://example.com', 'null']) for (let i = 0; i < 60 && child.exitCode === null; i++) {
+    const s = connect(PORT, '127.0.0.1');
+    s.on('error', () => undefined);
+    if (!(await until(() => !s.connecting || s.destroyed, 2000)) || s.destroyed) break;
+    s.write(`GET / HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nOrigin: ${origin}\r\nSec-WebSocket-Key: ${randomBytes(16).toString('base64')}\r\nSec-WebSocket-Version: 13\r\n\r\n`);
+    if (i % 3) await sleep(i % 3);
+    s.resetAndDestroy();
+  }
+  await sleep(200);
+  ok(child.exitCode === null, `socket-error/refused: 120 connections reset during the handshake leave the bridge up (exit ${child.exitCode})`);
+}
+{
+  // After a protocol error the connection is dropped even when the client ignores the close and keeps sending.
+  // Mutation: drop the `setTimeout(… destroy …)` in `finish` → `dropped/after-error`.
+  // `allowHalfOpen`: this client does not end its side when the bridge ends its own.
+  const c = await openClient(IFRAME_ORIGIN, PORT, true);
+  await c.nonce();
+  c.sock.write(frame(0x1, Buffer.from('{}'), true, true));
+  const keep = setInterval(() => { if (!c.closed()) c.sock.write(Buffer.alloc(1024)); }, 50);
+  const dropped = await until(() => c.closed(), 5000);
+  clearInterval(keep);
+  ok(c.closeCode() === 1002 && dropped, `dropped/after-error: a client that keeps sending after a protocol error is closed with 1002, then dropped (close ${c.closeCode()}, dropped ${dropped})`);
+  c.sock.destroy();
+  // Before pairing, a message over the limit is refused from its header, whole or in fragments. The sizes are written
+  // here: 16 KB is let through to the pairing check, one byte more is not. Mutation: `limit` always MAX_MESSAGE → `limit/unpaired`.
+  const over = await openClient();
+  await over.nonce();
+  over.sock.write(frame(0x1, Buffer.alloc(16 * 1024 + 1, 0x20)).subarray(0, 8));
+  ok(await until(() => over.closeCode() === 1009), `limit/unpaired: a message declared one byte over 16 KB is closed with 1009 before its payload is sent (close ${over.closeCode()})`);
+  over.sock.destroy();
+  const parts = await openClient();
+  await parts.nonce();
+  parts.sock.write(Buffer.concat([frame(0x1, Buffer.alloc(9000, 0x20), false), frame(0x0, Buffer.alloc(9000, 0x20), false)]));
+  ok(await until(() => parts.closeCode() === 1009), `limit/unpaired: two fragments that pass 16 KB together are closed with 1009 (close ${parts.closeCode()})`);
+  parts.sock.destroy();
+  const at = await openClient();
+  await at.nonce();
+  at.sock.write(frame(0x1, Buffer.alloc(16 * 1024, 0x20)));
+  ok(await until(() => at.closeCode() === 4401), `limit/unpaired: a message of exactly 16 KB reaches the pairing check (close ${at.closeCode()})`);
+  at.sock.destroy();
+}
+{
+  // The decoder holds nothing once it has reported an error or a close. Mutation: `stop` left out of `fail` → `decoder/ended`.
+  const seen: string[] = [];
+  const decode = createDecoder({ message: (t) => seen.push(`message ${t}`), ping: () => seen.push('ping'), close: () => seen.push('close'), error: (code) => seen.push(`error ${code}`) });
+  decode(Buffer.concat([frame(0x1, Buffer.from('a')), frame(0x3, Buffer.from('b')), frame(0x1, Buffer.from('c'))]));
+  decode(frame(0x1, Buffer.from('d')));
+  ok(JSON.stringify(seen) === '["message a","error 1002"]', `decoder/ended: nothing is read after a protocol error (${JSON.stringify(seen)})`);
 }
 
 /* ── the hand-rolled client ─────────────────────────────────────────────────────────────────────────── */
@@ -1383,6 +1465,19 @@ section('e2e — MCP → bridge → relay → main.ts → ACTIONS → back');
     'e2e/routes: build-components reached ACTIONS.buildComponents and returned its verdict');
   const unk = await call('figma_run', { cmd: 'paint-it-blue', timeoutMs: 8000 });
   ok((unk.value as AgentResult).error?.code === 'unknown-command', 'e2e: an unknown command comes back as a failed result, not silence');
+  // #6012: a key figma_run doesn't take is refused here, before anything is sent. It was dropped, so a `def` beside `args`
+  // built Button. EXPECTED: the words typed here, and no result envelope. MUTATION: `prepareRun` not calling
+  // `runCallRefusal` → `e2e/stray-key` fails by name.
+  for (const [what, call6012, says] of [
+    ['def beside args', { cmd: 'build-components', def: 'dialog' }, /^build-components did not run: def was sent beside args\. Put it inside, as args: \{ def: … \}\.$/],
+    ['a wrong name beside args', { cmd: 'build-components', component: 'dialog' }, /component was sent beside args\. Put it inside, as args: \{ def: … \}/],
+    ['its own key mistyped', { cmd: 'status', timeout: 5 }, /^figma_run takes no timeout, so nothing ran\. Did you mean timeoutMs\?/],
+    ['a key nothing takes', { cmd: 'status', color: 'red' }, /^figma_run takes no color, so nothing ran\. It takes cmd, args, timeoutMs, saveTo, overwrite, codeFile; a command's own arguments go inside args\.$/],
+    ['timeoutMs as text', { cmd: 'status', timeoutMs: '5' }, /^figma_run takes timeoutMs: a number/],
+  ] as Array<[string, Record<string, unknown>, RegExp]>) {
+    const x = await call('figma_run', call6012);
+    ok(x.isError && says.test(String(x.value?.error)) && x.value?.cmd === undefined, `#6012 e2e/stray-key (${what}): refused by name, and nothing is sent (${JSON.stringify(x.value).slice(0, 220)})`);
+  }
 
   // #4656 review, should-fix 3: A LONG APPLY THEME OVER THE AGENT LINK IS NOT CUT OFF. The bridge times out a run it hears
   // nothing from for the call's timeoutMs plus its grace (here 300 + GRACE_MS), so an agent's Apply Theme reports its
@@ -1726,6 +1821,63 @@ section('held — two paired instances, one bridge (#3297)');
     next.sock.destroy();
     await untilAsync(async () => (await call('figma_status')).value?.connected === false);
     polite.sock.destroy(); forged.sock.destroy();
+  }
+  // #6011: A SECOND FILE WAITS WHILE A COMMAND RUNS IN THE FIRST. Two plugin sessions by hand, named apart as two files
+  // are. The first is sent a command; the second's link goes on. EXPECTED, typed here: the second is closed with 4409 and
+  // sent nothing, the first keeps its socket, and the call gets the one answer the first file gives, naming that file.
+  // MUTATIONS: `mustWait` answering false → `second-file/waits` and `second-file/one-answer`; its `plugin !== null` half
+  // dropped → `second-file/same-file-window`; its `!sameFile` half dropped → `second-file/dropped`; the grace's same-file
+  // exception dropped → `second-file/reloaded`; the bridge not filling in the name → `second-file/one-answer`.
+  {
+    const as = (session: string, fileName: string) => ({ state: { ...state(), session, fileName } });
+    const enter = async (session: string, fileName: string, extra: Record<string, unknown> = {}) => { const c = await openClient(); await c.hello({ ...as(session, fileName), ...extra }); return c; };
+    type Client = Awaited<ReturnType<typeof openClient>>;
+    const isIn = (c: Client) => until(() => c.texts().some((m) => m.type === 'welcome'));
+    const kept = (c: Client) => until(() => c.closeCode() === 4409);
+    const sent = (c: Client) => c.texts().filter((m) => m.type === 'command');
+    const answer = (c: Client) => { const m = sent(c).pop().command; c.sendJson({ type: 'result', result: { v: 1, id: m.id, cmd: m.cmd, ok: true, startedAt: new Date().toISOString(), finishedAt: new Date().toISOString(), engineVersion: ENGINE_VERSION, transport: 'bridge', result: { verdict: null, data: {}, logs: [] } } }); };
+    const gone = async (...cs: Client[]) => { for (const c of cs) c.sock.destroy(); await untilAsync(async () => (await call('figma_status')).value?.connected === false); };
+
+    const a = await enter('sA', 'File A');
+    await isIn(a);
+    const run = callLater('figma_run', { cmd: 'build-components', timeoutMs: 15000 });
+    await until(() => sent(a).length === 1);
+    const b = await enter('sB', 'File B');
+    ok(await kept(b) && !a.closed() && a.closeCode() === null && !b.texts().some((m) => m.type === 'welcome'),
+      `#6011 second-file/waits: with a command running in File A, File B's link is closed with 4409 and File A keeps the bridge (B ${b.closeCode()}, A ${a.closeCode()})`);
+    const twin = await enter('sA2', 'File A');
+    ok(await kept(twin) && a.closeCode() === null, `#6011 second-file/same-file-window: a second window on File A waits too (${twin.closeCode()})`);
+    answer(a);
+    const r = await run();
+    ok(!r.isError && r.value?.ok === true && r.value?.fileName === 'File A' && sent(b).length === 0 && replyCount.get(run.rpcId) === 1,
+      `#6011 second-file/one-answer: the call gets File A's answer, once, and it names File A (${JSON.stringify({ ok: r.value?.ok, fileName: r.value?.fileName, error: r.value?.error })})`);
+    const lines = ((await call('figma_logs', { since: 0, limit: 5000 })).value?.entries ?? []).map((e: { line: string }) => e.line);
+    ok(lines.includes('the agent link is on in a second file (File B): it waits, because a command is running in File A'), '#6011 second-file/logged: figma_logs says which file waits, and for which');
+
+    // The run is over: a file that has not waited yet takes the bridge, as before, and its results name it.
+    const c = await enter('sB', 'File B');
+    ok(await isIn(c) && await until(() => a.closeCode() === 4409), '#6011 second-file/idle: with nothing running, the newest file takes the bridge, as before');
+    // Its socket drops mid-run. Another file waits through the grace; the same session coming back is let in with its run.
+    const drop = callLater('figma_run', { cmd: 'file-setup', timeoutMs: 15000 });
+    await until(() => sent(c).length === 1);
+    const id: string = sent(c)[0].command.id;
+    await gone(c);
+    const other = await enter('sA', 'File A', { yield: true });
+    ok(await kept(other), `#6011 second-file/dropped: while File B is away mid-run, File A waits (${other.closeCode()})`);
+    const back = await enter('sB', 'File B', { held: [id] });
+    const held = await isIn(back);
+    back.sendJson({ type: 'result', result: { v: 1, id, cmd: 'file-setup', ok: true, startedAt: new Date().toISOString(), finishedAt: new Date().toISOString(), engineVersion: ENGINE_VERSION, transport: 'bridge', result: { verdict: null, data: {}, logs: [] } } });
+    const d = await drop();
+    ok(held && d.value?.ok === true && d.value?.fileName === 'File B', `#6011 second-file/returned: File B comes back with its run, and the answer names File B (${JSON.stringify(d.value).slice(0, 160)})`);
+    // The plugin reloaded in the same file, with a new session: its command is gone, so it is let in and the run fails.
+    const lost = callLater('figma_run', { cmd: 'file-setup', timeoutMs: 15000 });
+    await until(() => sent(back).length === 1);
+    await gone(back);
+    const reloaded = await enter('sB2', 'File B');
+    const l = await lost();
+    ok(await isIn(reloaded) && l.isError && /the plugin was reloaded/.test(l.value?.error) && l.value?.fileName === 'File B',
+      `#6011 second-file/reloaded: the plugin reloaded in the same file is let in, and the lost run says so and names the file (${JSON.stringify(l.value)})`);
+    await gone(reloaded, a, b, twin, other);
   }
   const connects = async () => ((await call('figma_logs', { since: 0, limit: 5000 })).value?.entries ?? [])
     .filter((e: { line: string }) => e.line === 'plugin connected').length;

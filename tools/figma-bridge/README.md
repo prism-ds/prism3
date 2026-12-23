@@ -80,7 +80,10 @@ stays in the dev build only (Q3147.4 A): a release build answers it `unknown-com
    to get one. The Activity drawer
    reads `Listening · bridge` once the plugin has connected. It retries every 2 s, so the server can
    start before or after the plugin. **One plugin holds the bridge at a time** (#3297). With the link on
-   in two files, the file that connected last holds it. The server closes the other file's connection with
+   in two files, the file that connected last holds it, unless a command is running in the first: then the
+   second file waits (#6011), and so does any other file while the first is away mid-run, within the grace.
+   Every result names the file it ran in as `fileName`, and so does the error for a run that was lost, so
+   check it before you send a command again. The server closes the other file's connection with
    4409, and that file reads `Listening · mailbox` until the holder leaves. Its retries back off from 2 s
    to 30 s and send `yield: true`, so they never take the bridge from the holder. A socket that drops and
    comes back within 5 s does not change the word.
@@ -132,6 +135,11 @@ four read-only node commands (#3147 Phase 2a), `inspect {ids, depth?, fields?, m
 drawer's runs this session; since #4875 each with its causes and Update file's steps, plus what is running now) `size-usage {defs?}` (#5556, how many instances each size of each component has in this file) and `context` (#3300, what the open file is: brand, sets, and what is read-only), which write nothing and answer in `result.data`
 (the full shapes: `docs/public/reference/commands.json`). `prune` with `confirm: true` deletes; send `confirm: false` first and report
 the preview. `status` lists every command the running build answers.
+
+**An argument a command doesn't take is refused by name, and nothing runs** (#6012). The answer is `bad-args`, says what
+the command does take, and suggests the closest one: `build-components` with `component` answers "Did you mean
+args.def?". So does an argument beside `args` instead of inside it, and `figma_run` refuses a key of its own that it
+doesn't know. Before, each was dropped: `set-properties` with `confirm: false` wrote, though it has no preview.
 
 **Run `file-setup` again after `apply-theme`** (#3467, Q6 A). Setup draws the Cover only from the brand the file
 holds, and `apply-theme` does not draw it, so on a fresh file the order `file-setup` → `apply-theme` leaves the Cover

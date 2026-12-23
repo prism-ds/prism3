@@ -169,7 +169,7 @@ const plant = (tag: string): Record<string, () => boolean> => {
     const n: Panel = { id: `P:${set}`, type: 'FRAME', name: `${def} usage`, parent: page, children: [], removed: false, data: new Map(),
       getSharedPluginData: (ns, k) => n.data.get(`${ns}:${k}`) ?? '', setSharedPluginData: (ns, k, v) => { n.data.set(`${ns}:${k}`, v); },
       remove: () => { n.removed = true; } };
-    n.setSharedPluginData('prism3', 'docPanel', JSON.stringify({ v: 1, def, set, state: 'live' }));
+    n.setSharedPluginData('prism3', 'docPanel', JSON.stringify({ v: 1, def, set, state: 'live', id: n.id }));
     page.children.push(n);
     return n;
   };

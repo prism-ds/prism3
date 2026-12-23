@@ -64,6 +64,26 @@
  * A BRAND WITH A THEME OF THE SAME NAME. A theme called `mobile` or `reduced-motion` keeps `<mode>.css`, and the media
  * block ships beside it as `mobile.media.css` or `reduced-motion.media.css` (`mediaFile`). The joined file holds both.
  *
+ * BRAND AND COLOR MODE, PICKED SEPARATELY (#4472, docs/47 §3 step 8). A file with an added brand also answers
+ * `data-brand="<brand>"` beside `data-theme="light|dark|hc-light|hc-dark"`, each on any element, at any depth. An element
+ * that sets either one takes the values of its nearest brand in its nearest mode. The engine says which mode of the file
+ * is which brand's which appearance (`<brand>.brands.json`) and what can differ between them
+ * (`<brand>.brand-scope.json`). With one brand neither file is written and nothing here runs, so that CSS is the same
+ * bytes as before.
+ *   - NEAREST needs `@scope`. A plain descendant selector can't say it: in light inside dark, `[data-theme="dark"] X` and
+ *     `[data-theme="light"] X` both match, and the later rule wins at any depth. In scopes, the rule whose root is closer
+ *     to the element wins, before order is read. Each rule's scope roots are its brand and its mode (`brandSelectors`), so
+ *     one rule per brand and appearance covers a mode set inside a brand and a brand set inside a mode.
+ *   - TODAY'S RULES DON'T MOVE. Every one keeps its text and its order, and a brand's rule is added after the rules of the
+ *     mode it carries, in that mode's file. A browser without `@scope` drops the new rules alone, so
+ *     `data-theme="brand-b-dark"` works there as it did.
+ *   - A PAGE WITHOUT `data-brand` matches none of them, so a client's own override there still wins as it did.
+ *   - ORDER DOESN'T DECIDE between a brand rule and one of today's. They tie on specificity, and a rule in a scope beats
+ *     one in none before order is read. That is why the media blocks need brand rules too: today's would lose. The mobile
+ *     ones take each theme rule's own selectors, and the reduced-motion one outranks them all.
+ *   - A mode's old name (`brand-b-dark`) still picks both on its own element. Below it, `data-brand` takes its appearance.
+ *   - A `data-brand` or `data-theme` this file doesn't know is ignored, as today: both names are common on a page.
+ *
  * Joining finished files is file plumbing after Style Dictionary has run, not a format: no client runs it.
  * Modes are discovered from the input folder, so a new overlay ships the day it is emitted;
  * `check-package.mjs` asserts the promised ones by name.
@@ -137,6 +157,47 @@ const modesNamed = (inDir, prefix, suffix) => readdirSync(inDir)
 /** `base` first, then every overlay the engine emits for the brand, sorted. */
 export const discoverModes = ([brand, inDir] = HOUSE) => ['base', ...modesNamed(inDir, `${brand}.`, '.overlay.tokens.json')];
 
+/** The file's brands, `[{ name, modes }]`, its own first (#4472). None for a file with one brand. */
+const brandsOf = ([brand, inDir]) => {
+  try { return JSON.parse(readFileSync(resolve(inDir, `${brand}.brands.json`), 'utf8')); }
+  catch (e) { if (e.code === 'ENOENT') return []; throw e; }
+};
+const isTheme = (mode) => `[data-theme="${mode}"]`;
+const isBrand = (b) => `[data-brand="${b.name}"]`;
+/**
+ * Every rule a mode's file adds for `data-brand`, as `[brand, appearance, selectors]` with `selectors` the stock nested
+ * `selector` each is written under (#4472). See BRAND AND COLOR MODE above. `:where()` keeps the first three at one
+ * attribute's specificity, today's theme rules' own.
+ */
+const brandSelectors = (at, mode) => {
+  const brands = brandsOf(at);
+  const known = ['light', ...discoverModes(at).slice(1), ...brands.flatMap((b) => Object.keys(b.modes))];
+  const anyTheme = [...new Set(known)].map(isTheme).join(', ');
+  const appearances = [...new Set(brands.flatMap((b) => Object.keys(b.modes)))];
+  return brands.flatMap((b) => Object.keys(b.modes).filter((a) => b.modes[a] === (mode === 'base' ? 'light' : mode)).flatMap((a) => {
+    // A brand without one of the file's appearances shows its light there, as a page does for a mode the file hasn't.
+    const mine = [a, ...(a === 'light' ? appearances.filter((x) => !(x in b.modes)) : [])];
+    const themed = `:is(${[...new Set(mine.flatMap((x) => [x, ...brands.flatMap((o) => o.modes[x] ?? [])]))].map(isTheme).join(', ')})`;
+    const picks = mine.map(isTheme).join(', ');
+    const notThemed = `:where(:not(${anyTheme}, :is(${anyTheme}) *))`;
+    const selectors = [
+      // The mode set here, its brand above or on the same element.
+      `:where(:scope${isBrand(b)}) :is(${picks})`,
+      `:scope:is(${picks}):where(${isBrand(b)})`,
+      // The brand set here, its mode above. Not beside a mode of its own, where the two lines above or an old name decide.
+      `:where(:scope${themed}) ${isBrand(b)}:not(:where(${anyTheme}))`,
+      // The brand set here, and no mode at all: the light default. Two attributes strong, as today's phone rule for a page
+      // with no mode is (`:root:not([data-theme])`), so on the page itself the brand's phone sizes win.
+      ...(a === 'light' ? [`:scope${isBrand(b)}${notThemed}`] : []),
+    ];
+    const rules = [[b, a, [`@scope (${isBrand(b)}, ${themed})`, selectors.join(', ')]]];
+    // The dark a page takes from the system (#4140), one stronger than the light default it replaces.
+    const system = SYSTEM_SELECTORS.get(a);
+    if (system && discoverModes(at).includes(a)) rules.push([b, a, [system[0], `@scope (${isBrand(b)})`, `:scope:scope${isBrand(b)}:where(${system[1]}, ${system[1]} *)${notThemed}`]]);
+    return rules;
+  }));
+};
+
 /** One stock run of a mode's sources: `css/variables` under `selector`, written to `buildPath/<mode>.css`. */
 const runMode = async ([brand, inDir], mode, buildPath, selector, showFileHeader = true) => {
   const sd = new StyleDictionary({
@@ -167,14 +228,20 @@ const buildMode = async (at, mode, systemDir) => {
   const file = await runMode(at, mode, resolve(at[2], at[0]), mode === 'base' ? BASE_SELECTOR : `[data-theme="${mode}"]`);
   const system = SYSTEM_SELECTORS.get(mode);
   if (system) appendFileSync(file, '\n' + readFileSync(await runMode(at, mode, systemDir, system, false), 'utf8'));
+  // The brand rules (#4472): what can differ between brands and appearances, as this mode has it.
+  for (const [, , selector] of brandSelectors(at, mode)) {
+    const overlays = ['brand-scope.json', ...(mode === 'base' ? [] : [`${mode}.overlay.tokens.json`])];
+    appendFileSync(file, '\n' + readFileSync(await runMedia(at, overlays, systemDir, selector, false, `${mode}.brand`), 'utf8'));
+  }
   return file;
 };
 
-/** One stock run of a `.media.` overlay alone, the base as `include` so its aliases resolve (#4146). */
-const runMedia = async ([brand, inDir], overlay, buildPath, selector, showFileHeader = true, file = overlay) => {
+/** One stock run of some overlays alone, each a file's name after the brand, the last to set a name winning. The base
+ *  rides as `include` so their aliases resolve (#4146). */
+const runMedia = async ([brand, inDir], overlays, buildPath, selector, showFileHeader, file) => {
   const sd = new StyleDictionary({
-    include: [resolve(inDir, `${brand}.web.base.tokens.json`)],
-    source: [resolve(inDir, `${brand}.${overlay}.media.tokens.json`)],
+    include: [resolve(inDir, `${brand}.web.base.tokens.json`), resolve(inDir, `${brand}.css-only.json`)],
+    source: overlays.map((o) => resolve(inDir, `${brand}.${o}`)),
     usesDtcg: true,
     log: { warnings: 'disabled', verbosity: 'silent' },
     platforms: {
@@ -210,10 +277,36 @@ const buildMobile = async (at, partsDir) => {
   }
   if (!rules.length) return [];
   const parts = [];
-  for (const [overlay, selector] of rules) parts.push(readFileSync(await runMedia(at, overlay, partsDir, selector, !parts.length), 'utf8'));
-  const file = resolve(dist, brand, `${mediaFile(at, MOBILE_FILE)}.css`);
-  writeFileSync(file, parts.join('\n'));
-  return [file];
+  const file = (overlay) => `${overlay}.media.tokens.json`;
+  const add = async (overlays, selector) => { parts.push(readFileSync(await runMedia(at, overlays, partsDir, selector, !parts.length, MOBILE_FILE), 'utf8')); };
+  for (const [overlay, selector] of rules) await add([file(overlay)], selector);
+  // The brand rules (#4472): a brand's whole phone set in each of its modes, under the selectors its theme rule takes.
+  const own = modesNamed(inDir, `${brand}.${MOBILE_FILE}.`, '.media.tokens.json');
+  for (const mode of discoverModes(at)) for (const [, , selector] of brandSelectors(at, mode)) {
+    const [query, ...rest] = selector[0].startsWith('@media ') ? selector : ['', ...selector];
+    await add([file(MOBILE_FILE), ...(own.includes(mode) ? [file(`${MOBILE_FILE}.${mode}`)] : [])],
+      [query ? `${MOBILE_QUERY} and ${query.slice('@media '.length)}` : MOBILE_QUERY, ...rest]);
+  }
+  const out = resolve(dist, brand, `${mediaFile(at, MOBILE_FILE)}.css`);
+  writeFileSync(out, parts.join('\n'));
+  return [out];
+};
+
+/**
+ * `reduced-motion.css` (#4146), and in a file with an added brand a second rule for its `data-brand` rules (#4472). It
+ * matches every element that sets a brand, and every one inside it that sets a mode, at the specificity of the brands'
+ * system-dark rules, the highest of them, so coming last it wins over all of them.
+ */
+const buildReduced = async (at, partsDir) => {
+  const overlay = `${REDUCED_FILE}.media.tokens.json`;
+  const file = await runMedia(at, [overlay], resolve(at[2], at[0]), REDUCED_SELECTOR, true, mediaFile(at, REDUCED_FILE));
+  const brands = brandsOf(at);
+  if (brands.length) {
+    const roots = brands.map(isBrand).join(', ');
+    const selector = [REDUCED_SELECTOR[0], `@scope (${roots})`, `:scope:scope:scope, :scope:scope [data-theme]`];
+    appendFileSync(file, '\n' + readFileSync(await runMedia(at, [overlay], partsDir, selector, false, REDUCED_FILE), 'utf8'));
+  }
+  return file;
 };
 
 /** Builds one brand, `[brand, inDir, dist]`, the house brand by default. Returns the joined file's path. */
@@ -228,7 +321,7 @@ export const buildShip = async (at = HOUSE) => {
     for (const mode of discoverModes(at)) files.push(await buildMode(at, mode, systemDir));
     // After every theme block, which they tie with on specificity: the phone sizes (#4152), then reduced motion (#4146).
     files.push(...await buildMobile(at, systemDir));
-    files.push(await runMedia(at, REDUCED_FILE, resolve(dist, brand), REDUCED_SELECTOR, true, mediaFile(at, REDUCED_FILE)));
+    files.push(await buildReduced(at, systemDir));
   } finally {
     rmSync(systemDir, { recursive: true, force: true });
   }

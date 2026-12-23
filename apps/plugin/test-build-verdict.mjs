@@ -274,9 +274,9 @@ const readSurfaces = (page) => page.evaluate(() => {
   // are its step's, and its lines sit in that step behind the step's own disclosure (Q3326.6 A).
   const run = document.querySelector('[data-p3="activity-op"][data-op="update"]');
   const row = run ?? document.querySelector('[data-p3="activity-op"][data-op="components"]');
-  const pill = row?.querySelector('[data-p3="op-head"] [data-p3="op-verdict"]');
+  const pill = row?.querySelector('[data-p3="op-verdict"]');
   const stepWords = run ? [...run.querySelectorAll('[data-p3="op-step-words"]')].map((n) => n.textContent) : [];
-  const parts = run ? [...run.querySelectorAll('[data-p3="op-step-lines"]')] : row ? [...row.querySelectorAll('[data-p3="op-body"] > [data-p3="op-summary"]')] : [];
+  const parts = run ? [...run.querySelectorAll('[data-p3="op-step-lines"]')] : row ? [...row.querySelectorAll('[data-p3="history-receipt-said"] > [data-p3="op-summary"]')] : [];
   const drawer = document.querySelector('[data-p3="activity-drawer"]');
   // #4992 S4: History's rows sit in one node, shown only in the Updates drawer's History tab; a row's body is read as the
   // row draws it, up to that node.
@@ -371,7 +371,8 @@ const openUpdate = async (page, answer = { present: [], setUp: true }) => {
   if ((await page.locator('[data-p3="update-tab-queue"][aria-selected="true"]').count()) === 0) await hooks.click(page.locator('[data-p3="update-tab-queue"]'));
   await page.waitForFunction((n) => window.__sets > n, asked, { timeout: 3000 }).catch(() => {});
   await post(page, { type: 'file-sets', ...answer });
-  await hooks.need(page, '[data-p3="update-go"]');
+  // #5867: an empty Queue has no foot, so Theme's row, drawn in every Queue, says it is there.
+  await page.waitForFunction(() => !!document.querySelector('[data-p3="update-row-theme"], [data-p3="update-left-row"][data-id="theme"]'), null, { timeout: 15000 });
 };
 /** Reopen Update file while its run is out, to read the step or Stop it. The button is not busy or
  *  disabled (#5866), since its click opens the overlay (`shell/update-file.ts`). The
@@ -399,7 +400,8 @@ const tickTheme = async (page, answer = { present: [], setUp: true }) => {
   await setItem(page, 'theme', true);
   await page.waitForFunction((n) => window.__sets > n, asked, { timeout: 3000 }).catch(() => {});
   await post(page, { type: 'file-sets', ...answer });
-  await hooks.need(page, '[data-p3="update-go"]');
+  // #5867: an empty Queue has no foot, so Theme's row, drawn in every Queue, says it is there.
+  await page.waitForFunction(() => !!document.querySelector('[data-p3="update-row-theme"], [data-p3="update-left-row"][data-id="theme"]'), null, { timeout: 15000 });
 };
 /** Build these sets through Update file (#2909, Q2909.5 A): the sets queued in the file (#3129, the host's answer carries
  *  the queue), the theme unticked, so the run is the sets step alone. Returns false if the checklist could not be driven. */
@@ -1398,7 +1400,7 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
   await openReceipt(page, 'readback');
   const rb = await page.evaluate(() => {
     const row = document.querySelector('[data-p3="activity-op"][data-op="readback"]');
-    const sums = row ? [...row.querySelectorAll('[data-p3="op-body"] > [data-p3="op-summary"]')] : [];
+    const sums = row ? [...row.querySelectorAll('[data-p3="history-receipt-said"] > [data-p3="op-summary"]')] : [];
     // #4992 S4: read as the row draws it, up to History's node, whether or not its tab shows.
     const visIn = (n) => { for (let x = n; x && x.dataset?.p3 !== 'activity-drawer' && x.nodeType === 1; x = x.parentElement) if (x.hidden || getComputedStyle(x).display === 'none') return false; return true; };
     return { state: row?.dataset.state, verdict: row?.querySelector('[data-p3="op-verdict"]')?.textContent ?? null, summary: sums.length && sums.every(visIn) ? sums.map((n) => n.textContent).join('') : null };
@@ -1432,7 +1434,7 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
 {
   const readOp = (page, k) => page.evaluate((key) => {
     const row = document.querySelector(`[data-p3="activity-op"][data-op="${key}"]`);
-    const sums = row ? [...row.querySelectorAll('[data-p3="op-body"] > [data-p3="op-summary"]')] : [];
+    const sums = row ? [...row.querySelectorAll('[data-p3="history-receipt-said"] > [data-p3="op-summary"]')] : [];
     return { verdict: row?.querySelector('[data-p3="op-verdict"]')?.textContent ?? null, summary: sums.length ? sums.map((n) => n.textContent).join('') : null };
   }, k);
   const until = (page, k, want) => page.waitForFunction(([key, w]) => document.querySelector(`[data-p3="activity-op"][data-op="${key}"] [data-p3="op-verdict"]`)?.textContent === w, [k, want], { timeout: 5000 }).catch(() => {});
@@ -2165,9 +2167,20 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     ok(onStart.start && (onStart.bar ?? '').includes("This file's saved brand didn't resolve"),
       `#2007 New brand: the start screen still says the file's brand did not resolve — "New brand" loads nothing, so the failure stands — start screen ${onStart.start}, bar ${JSON.stringify((onStart.bar ?? '').slice(0, 80))}`);
     await hooks.click(page.locator('[data-p3="start-example"]').first(), { timeout: 4000 }).catch(() => {});
+    // #5979: the brand it replaces is the file's own, though it did not resolve, so the choice asks first.
+    await hooks.click(page.locator('[data-p3="start-guard-discard"]'), { timeout: 4000 }).catch(() => {});
     await page.waitForFunction(() => document.querySelector('[data-p3="error-bar"]')?.hidden !== false, null, { timeout: 5000 }).catch(() => {});
     const on = await read(page);
     ok(on.bar === null && allOn(on), `#2007 New brand: leaving the start screen with an example is a load, and turns the writes back on — ${JSON.stringify(on)}`);
+    // #5979: undoing back to the file's brand that did not open is not a repair. The writes go off again for the same
+    // reason, and nothing is posted: the theme on hand is the demo's. Mutation: `undoLastLoad` not putting
+    // `restoreFailure` back → `#5979 undo to a brand that did not open: …`.
+    await hooks.click(page.locator('[data-p3="bar-main"] [data-p3="undo-load"]'), { timeout: 4000 }).catch(() => {});
+    await page.waitForFunction(() => /didn't resolve/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 3000 }).catch(() => {});
+    const undone = await read(page);
+    const tried = await tryWrites(page);
+    ok((undone.bar ?? '').includes("This file's saved brand didn't resolve") && allOff(undone) && tried.posted.length === 0,
+      `#5979 undo to a brand that did not open: the writes are off again, for the same reason, and post nothing — ${JSON.stringify({ bar: (undone.bar ?? '').slice(0, 70), off: undone.apply, posted: tried.posted })}`);
     ok(errors.length === 0, `#2007 New brand: no console errors (${errors.slice(0, 2).join(' · ')})`);
     await page.close();
   }
@@ -2332,7 +2345,7 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     const summary = 'file setup failed: a page named Components already exists';
     await post(page, { type: 'file-setup-result', ok: false, headline: '✗ setup failed', summary });
     // #3113 (Q3113.5 A): on a bad result that one line is its reason.
-    const sel = '[data-p3="activity-op"][data-op="filesetup"] [data-p3="op-body"] > [data-p3="op-summary"]';
+    const sel = '[data-p3="activity-op"][data-op="filesetup"] [data-p3="history-receipt-said"] > [data-p3="op-summary"]';
     await page.waitForFunction((s) => document.querySelector(s)?.checkVisibility() === true, sel, { timeout: 5000 }).catch(() => {});
     const texts = await page.evaluate((s) => [...document.querySelectorAll(s)].flatMap((n) => (n.tagName === 'UL' ? [...n.children] : [n])).map((n) => n.textContent), sel);
     ok(JSON.stringify(texts) === JSON.stringify([SHOWN(summary)]), `#2177 a summary sent without items shows as its one line, in its own words — read ${JSON.stringify(texts)}`);
@@ -2413,7 +2426,7 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
       await hooks.click(page.locator(`${row} [data-p3="op-head"]`).nth(nth), { timeout: 4000 });
       const one = await page.evaluate(([r, n, live]) => {
         const body = document.querySelectorAll(r)[n]?.querySelector('[data-p3="op-body"]');
-        const list = body?.querySelector(':scope > [data-p3="op-summary"]');
+        const list = body?.querySelector(':scope > [data-p3="history-receipt-said"] > [data-p3="op-summary"]');
         const lines = [...(list?.children ?? [])];
         const status = document.querySelector('[data-p3="activity-status"]');
         return { texts: lines.map((x) => x.textContent), fonts: lines.map((x) => getComputedStyle(x).fontFamily), bullet: list ? getComputedStyle(list).listStyleType : null,
@@ -2426,7 +2439,7 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
       try {
         await cdp.send('Accessibility.enable');
         const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
-        const { nodeIds: lists } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: `${row}:not([hidden]) > [data-p3="op-body"]:not([hidden]) > [data-p3="op-summary"]` });
+        const { nodeIds: lists } = await cdp.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: `${row}:not([hidden]) > [data-p3="op-body"]:not([hidden]) > [data-p3="history-receipt-said"] > [data-p3="op-summary"]` });
         for (const listId of lists) {
           const role = (await cdp.send('Accessibility.getPartialAXTree', { nodeId: listId, fetchRelatives: false })).nodes.find((n) => !n.ignored)?.role?.value ?? null;
           const { nodeIds } = await cdp.send('DOM.querySelectorAll', { nodeId: listId, selector: ':scope > *' });
@@ -2462,7 +2475,7 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     // #3113 (Q3113.5 A): a bad earlier result's one line is its reason. #5198 slice 5: the earlier run is the second row,
     // its line in its receipt's list.
     await page.waitForFunction(() => document.querySelectorAll('[data-p3="activity-op"][data-op="filesetup"]').length === 2, null, { timeout: 5000 }).catch(() => {});
-    const texts = await page.evaluate(() => [...(document.querySelectorAll('[data-p3="activity-op"][data-op="filesetup"]')[1]?.querySelectorAll('[data-p3="op-body"] > [data-p3="op-summary"] > *') ?? [])].map((n) => n.textContent));
+    const texts = await page.evaluate(() => [...(document.querySelectorAll('[data-p3="activity-op"][data-op="filesetup"]')[1]?.querySelectorAll('[data-p3="history-receipt-said"] > [data-p3="op-summary"] > *') ?? [])].map((n) => n.textContent));
     ok(JSON.stringify(texts) === JSON.stringify([SHOWN(summary)]), `#2281 an earlier result sent without items shows as its one line, in its own words — read ${JSON.stringify(texts)}`);
     ok(errors.length === 0, `#2281 no items: no console errors (${errors.slice(0, 2).join(' · ')})`);
     await page.close();

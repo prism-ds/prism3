@@ -24,12 +24,13 @@ A component `list_components` does not return does not exist yet: leave it out a
 build").
 
 **When a build needs the files**, call `export_theme` to write them to a directory (the host must grant file access):
-the brand's tree (`<brand>.tokens.json`), the base + overlay set rule 3 builds from, its metadata sidecar
-(`<brand>.ai.json`) and its Figma files (`figma/`). The names are the ones `packages/engine/cli.ts --out <dir>` writes, and
-the answer's `directory` says where they went. For a handoff to a client team, pass `consumer: true`: it writes
-the base + overlay set without the single-file tree, and the sidecar names the base file as its companion.
-`theme_brand` returns only the contract results and notes unless you
-ask for the tree with `include`, and the tree is too large to read through a tool result.
+the brand's tree (`<brand>.tokens.json`), the base + overlay set rule 3 builds from with the phone-size and
+reduced-motion overlays, its metadata sidecar (`<brand>.ai.json`) and its Figma files (`figma/`). The names are the
+ones `packages/engine/cli.ts --out <dir>` writes. For a handoff to a client team, pass `consumer: true`: it writes
+the same set without the single-file tree, and the sidecar names the base file as its companion.
+
+The answer names the absolute path of the folder it wrote to. `theme_brand` returns only the contract results and
+notes unless you ask for the tree with `include`, and the tree is too large to read through a tool result.
 
 When you finish, `score_consumption` runs the self-check (`finish.md`) for you: it flags invented
 names and raw primitives, and scores each `{fg, bg, kind}` pair in every mode. Give it each

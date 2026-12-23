@@ -80,7 +80,7 @@ export const pageNav: ComponentDef = {
     root: 'container',
     parts: {
       container: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         // `target` because the schema requires exactly one — NOT an interaction claim: the targets are the nested links.
         role: 'target',
         children: ['items'],

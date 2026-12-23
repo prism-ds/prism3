@@ -77,6 +77,8 @@
  *   · order: two commands sent together run in send order, one per poll
  *   · no-rerun: a claimed command is never run again, even with its result gone
  *   · failures: unknown command, bad version, bad args → failed results; an id-less entry → inboxError
+ *   · #6012 args/<call>, args/documented: an argument a command doesn't take is refused by name and no handler runs; every
+ *     documented call still parses (mutations beside each)
  *   · chunking: a result past the per-entry budget is split and the read snippet reassembles it
  *   · retention: only the last MAILBOX.keep results survive, chunks included
  *   · run-notice/<arm> (#533, Q110 A): a `run-ended` while minimized to the strip shows one `figma.notify` with the
@@ -170,10 +172,14 @@ import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 const codeUnitOrder = (x: string, y: string): number => (x < y ? -1 : x > y ? 1 : 0);
 import { ENGINE_VERSION, serializeBrandInput, deserializeBrandInput, type BrandInput } from '@prism3/engine';
 import { MAILBOX, AGENT_COMMANDS, READ_COMMANDS, NODE_WRITE_COMMANDS, AGENT_PROTOCOL_VERSION, resultKey, utf8Bytes, parseCommand } from './src/agent-protocol';
+import { readFileSync } from 'node:fs';
+import { unknownArgs } from './src/agent-args';
+import { parseRunCode } from './src/dev-commands';
+import { parseScanFacts } from './src/scan-facts';
 import { readFixture, ARGS, EXPECTED, canon, ACTIVITY_NOTES, activityExpected, atRead, AT, contextExpected, SIZES_ARGS, SIZES_EXPECTED, SIZE_USES, sizesFixture } from './agent-read-fixture';
 import { ACTIVITY_KEEP } from './src/activity-log';
 import { panelPrint } from './src/doc-panel';
-import type { AgentResult, AgentLinkState } from './src/agent-protocol';
+import type { AgentCmd, AgentResult, AgentLinkState } from './src/agent-protocol';
 import { storeResult, createAgentLink } from './src/agent-link';
 import { envelope, sendSnippet, readSnippet, doneSnippet, linkSnippet } from './agent-snippets';
 import { agentLinkShortStatus, agentLinkStatusText, agentLinkWord, agentStripText, agentAge, AGENT_CMD_WORDS } from './src/agent-link-ui';
@@ -836,11 +842,11 @@ section('one-run — a style guide asked for from one entry point while the othe
 /* ── envelope ───────────────────────────────────────────────────────────────────────────────────────── */
 section('envelope — every field, every command');
 for (const r of results) {
-  const fields = ['v', 'id', 'cmd', 'ok', 'startedAt', 'finishedAt', 'engineVersion', 'transport'];
-  ok(fields.every((f) => f in r) && r.v === AGENT_PROTOCOL_VERSION && r.engineVersion === ENGINE_VERSION && r.transport === 'mailbox'
+  const fields = ['v', 'id', 'cmd', 'ok', 'startedAt', 'finishedAt', 'engineVersion', 'transport', 'fileName'];
+  ok(fields.every((f) => f in r) && r.v === AGENT_PROTOCOL_VERSION && r.engineVersion === ENGINE_VERSION && r.transport === 'mailbox' && r.fileName === 'agent-link test file'
     && !Number.isNaN(Date.parse(r.startedAt)) && Date.parse(r.finishedAt) >= Date.parse(r.startedAt)
     && ('result' in r) !== ('error' in r) && Array.isArray(r.result?.logs),
-  `envelope/${r.cmd}: v, id, cmd, ok, startedAt ≤ finishedAt, engineVersion, transport, exactly one of result|error, logs`);
+  `envelope/${r.cmd}: v, id, cmd, ok, startedAt ≤ finishedAt, engineVersion, transport, the open file's name (#6011), exactly one of result|error, logs`);
   ok(r.ok === (r.result?.verdict as { ok?: boolean } | null)?.ok, `envelope/${r.cmd}: ok is the verdict's own ok (${r.ok})`);
 }
 
@@ -1438,6 +1444,79 @@ section('failures — answered, never silent');
     ok(rt.ok === false && rt.error?.code === 'bad-args' && re.test(rt.error.message) && calls.length === 0, `#5404 ${cmd} with ${what} → bad-args, and nothing runs (${rt.ok}; ${rt.error?.message})`);
   }
 
+  // #6012: AN ARGUMENT A COMMAND DOESN'T TAKE IS REFUSED BY NAME, AND NO HANDLER RUNS. The calls are the issue's table,
+  // typed here, through the real `main.ts`. MUTATION: `parseCommand` not calling `unknownArgs` → every `args/` row fails by
+  // name, `args/set-properties confirm` first; not calling `misplacedArg` → `args/def beside args`.
+  const LISTED = [{ id: 'F1', props: { Size: 'sm' } }];
+  for (const [what, cmd, args, says] of [
+    ['set-properties confirm', 'set-properties', { version: 'v', edits: LISTED, confirm: false }, /^set-properties takes no args\.confirm, so it did not run\. It takes .*It has no preview: it writes as soon as it runs\.$/],
+    ['apply-theme confirm', 'apply-theme', { input: brand, confirm: false }, /^apply-theme takes no args\.confirm, so it did not run\..*It has no preview/],
+    ['build-components component', 'build-components', { component: 'dialog' }, /takes no args\.component, so it did not run\. Did you mean args\.def\?/],
+    ['adopt-members defs', 'adopt-members', { defs: ['dialog'] }, /takes no args\.defs.*Did you mean args\.def\?/],
+    ['capture-baseline defs', 'capture-baseline', { defs: ['dialog'] }, /takes no args\.defs.*Did you mean args\.def\?/],
+    ['draw-specs defs', 'draw-specs', { defs: ['dialog'] }, /takes no args\.defs.*Did you mean args\.def\?/],
+    ['update-components defs', 'update-components', { defs: ['dialog'] }, /takes no args\.defs.*Did you mean args\.def\?/],
+    ['apply-theme brand', 'apply-theme', { brand }, /takes no args\.brand.*Did you mean args\.input\?/],
+    ['a typo', 'update-file', { confrim: true, previewHash: 'abcdef01' }, /takes no args\.confrim.*Did you mean args\.confirm\?/],
+    ['two at once', 'file-setup', { cover: false, pages: 2 }, /^file-setup takes no args\.cover or args\.pages, so it did not run\. It takes no args\.$/],
+    ['scan-facts', 'scan-facts', { op: 'start', scope: 'file', budget: 5 }, /takes no args\.budget, so it did not run\. Did you mean args\.budgetMs\?/],
+    ['a hash that is no string', 'prune', { input: brand, confirm: false, previewHash: 5 }, /^prune takes args\.previewHash/],
+    ['choices that are no object', 'update-components', { def: 'tag', choices: 'keep' }, /^update-components takes args\.choices/],
+  ] as Array<[string, string, unknown, RegExp]>) {
+    calls.length = 0;
+    const { id } = await send(cmd, args);
+    await tick();
+    const x = (await read(id)) as AgentResult;
+    ok(x.ok === false && x.error?.code === 'bad-args' && says.test(x.error.message) && calls.length === 0, `#6012 args/${what}: refused by name, and no handler runs (${calls.join() || 'none'}; ${JSON.stringify(x.error ?? 'it ran')})`);
+  }
+  {
+    const beside = (extra: object) => parseCommand({ v: AGENT_PROTOCOL_VERSION, id: 'bs', cmd: 'build-components', args: {}, issuedAt: '2026-12-23T00:00:00Z', ...extra });
+    const [d, c, ours] = [beside({ def: 'dialog' }), beside({ component: 'dialog' }), beside({ mailbox: MAILBOX.version })];
+    ok([d, c].every((x) => !x.ok && x.error.code === 'bad-args' && /was sent beside args\. Put it inside, as args: \{ def: … \}/.test(x.error.message)) && ours.ok,
+      `#6012 args/def beside args: refused, and the envelope's own mailbox field still passes (${JSON.stringify([d, c].map((x) => (x.ok ? 'it ran' : x.error.message)))})`);
+  }
+
+  // #6012: EVERY DOCUMENTED CALL STILL PARSES. The calls are typed here from the command reference, the runbook and the two
+  // READMEs; the reference's own `args` types then name every key, and each must be let through. MUTATION: a key dropped
+  // from `ARG_KEYS` (typecheck fails first) → `args/documented` names the command.
+  {
+    const V = { version: 'Before' };
+    const DOCUMENTED: Record<string, unknown[]> = {
+      status: [{}], 'apply-theme': [{ input: brand }, { input: brand, collisions: { k: 'skip' } }], 'build-components': [{}, { def: 'dialog' }], 'file-setup': [{}],
+      'style-guide': [{}, { tables: ['color|C:1|primary'] }, { collections: ['color'], types: ['color'], pixels: true }],
+      prune: [{ input: brand, confirm: false }, { input: brand, confirm: true, previewHash: 'h' }], readback: [{}],
+      'update-components': [{}, { def: 'tag' }, { def: 'tag', confirm: true, previewHash: 'h', choices: { handEdits: 'keep' } }],
+      'update-file': [{}, { confirm: true, previewHash: 'h', choices: { sets: { tag: { handEdits: 'accept' } } } }],
+      'capture-baseline': [{}, { def: 'tag' }], 'adopt-members': [{}, { def: 'tag' }], 'draw-specs': [{}, { def: 'tag' }],
+      inspect: [{ ids: ['1:2'], depth: 2, fields: ['props'], maxNodes: 9 }], 'component-keys': [{}, { names: ['Tag'], sets: true }],
+      'audit-frames': [{ ids: ['1:2'], legacy: { components: ['Old'] }, nameRule: '^A' }], snapshot: [{ id: '1:2', scale: 1 }], activity: [{ since: 1, limit: 5 }],
+      'panels-clean': [{}, { confirm: true, of: 'specs' }], 'add-queue': [{ ids: ['tag'], on: true }], 'updates-off': [{ def: 'tag', off: true }], 'panels-add': [{}],
+      'docs-select': [{ output: 'specs', choice: 'chosen', add: ['tag'], remove: ['button'] }], 'style-guide-select': [{ tables: ['?'] }, { tables: null, view: null, add: true, choice: 'all' }], context: [{}],
+      'set-override': [{ changes: [{ mode: 'light', role: 'r', clear: true }], confirm: false }],
+      'set-properties': [{ ...V, edits: LISTED, protect: { ids: ['1:9'], names: ['^Keep'] }, budgetMs: 1000 }],
+      'swap-instances': [{ ...V, swaps: [{ id: '1:2', to: { key: 'k' } }] }], 'restyle-text': [{ ...V, ids: ['1:2'], mode: 'match-style', styleKeys: ['k'] }],
+      'rename-layers': [{ ...V, renames: [{ id: '1:2', name: 'A' }] }, { ...V, ids: ['1:2'], rule: 'component-name', confirm: true, previewHash: 'h' }],
+      'set-layout': [{ ...V, edits: [{ id: '1:2', itemSpacing: 'space/16' }] }], annotate: [{ ...V, add: [{ id: '1:2', label: 'A' }] }],
+      'set-text': [{ ...V, edits: [{ id: '1:2', characters: 'A' }], confirm: true, previewHash: 'h' }], 'size-usage': [{}, { defs: ['button'] }],
+      'run-code': [{ code: 'return 1;', timeoutMs: 1000 }],
+      'scan-facts': [{ op: 'start', scope: 'file', budgetMs: 1000, sliceBytes: 5000 }, { op: 'batch', run: '0a1b2c3d' }, { op: 'slice', run: '0a1b2c3d', k: 0 }, { op: 'clear', run: '0a1b2c3d' }],
+    };
+    const own: Record<string, (a: Record<string, unknown>) => unknown> = { 'run-code': parseRunCode, 'scan-facts': parseScanFacts };
+    const why = (cmd: string, a: unknown): string | null => {
+      if (own[cmd]) { const x = own[cmd](a as Record<string, unknown>); return typeof x === 'string' ? x : null; }
+      const x = parseCommand({ v: AGENT_PROTOCOL_VERSION, id: 'doc', cmd, args: a, issuedAt: '2026-12-23T00:00:00Z' });
+      return x.ok ? null : x.error.message;
+    };
+    const refused = Object.entries(DOCUMENTED).flatMap(([cmd, all]) => all.flatMap((a) => { const w = why(cmd, a); return w ? [`${cmd}: ${w}`] : []; }));
+    const reference = (JSON.parse(readFileSync(new URL('../../docs/public/reference/commands.json', import.meta.url), 'utf8')) as { agentLink: { commands: Array<{ name: string; args: string }> } }).agentLink.commands;
+    // The keys at the first level of each `{ … }` of a type as written, whatever its nesting.
+    const keysOf = (t: string): string[] => { const out: string[] = []; let depth = 0; for (let i = 0; i < t.length; i++) { if ('{<[('.includes(t[i])) depth++; else if ('}>])'.includes(t[i])) depth--; const m = depth === 1 && /^[{;] (\w+)\??:/.exec(t.slice(i)); if (m) out.push(m[1]); } return out; };
+    const missed = reference.flatMap((c) => keysOf(c.args).flatMap((k) => ((own[c.name] ? / takes no args\./.test(String(own[c.name]({ [k]: 1 }))) : unknownArgs(c.name as AgentCmd, { [k]: 1 })) ? [`${c.name} args.${k}`] : [])));
+    const named = reference.reduce((n, c) => n + keysOf(c.args).length, 0);
+    ok(refused.length === 0 && missed.length === 0 && named > 90 && canon(Object.keys(DOCUMENTED).sort()) === canon(reference.map((c) => c.name).sort()),
+      `#6012 args/documented: every documented call of all ${reference.length} commands parses, and all ${named} keys the reference names are let through (${[...refused, ...missed].join('; ') || 'none refused'})`);
+  }
+
   // An entry with no usable id cannot be answered by id — it is reported on the link record instead.
   // #4747: a full read removes the inbox key once the inbox is empty, so a missing key reads as an empty inbox here.
   const q = JSON.parse(root.getSharedPluginData(MAILBOX.ns, MAILBOX.inbox) || '[]');
@@ -1716,7 +1795,7 @@ section('state — what the panel shows');
   {
     const mb = { ...s, transports: { mailbox: true, bridge: false } };
     const heldLine = agentLinkStatusText(mb, at, true);
-    ok(heldLine.startsWith('Listening for agent commands (file mailbox, every 1 s). The desktop bridge is connected to Prism3 in another file. Last: ')
+    ok(heldLine.startsWith('Listening for agent commands (file mailbox, every 1 s). The desktop bridge is connected to Prism3 in another file, so its commands run there. To use it here, turn the agent link off in that file. Last: ')
       && !agentLinkStatusText(mb, at).includes('another file')
       && !agentLinkStatusText({ ...s, transports: { mailbox: true, bridge: true } }, at, true).includes('another file')
       && agentLinkWord(mb)?.text === 'Listening · mailbox',

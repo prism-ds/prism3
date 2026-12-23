@@ -158,7 +158,7 @@ npx tsx tools/figma-mcp/agent-link.ts send swap-instances '{"version":"Before sw
 npx tsx tools/figma-mcp/agent-link.ts send restyle-text '{"version":"Before restyle","mode":"match-style","ids":["12:40","12:41"]}'
 npx tsx tools/figma-mcp/agent-link.ts send rename-layers '{"version":"Before renames","rule":"component-name","ids":["12:34"]}'   # a preview
 npx tsx tools/figma-mcp/agent-link.ts send rename-layers '{"version":"Before renames","rule":"component-name","ids":["12:34"],"confirm":true,"previewHash":"<from the preview>"}'
-npx tsx tools/figma-mcp/agent-link.ts send set-layout '{"version":"Before spacing","edits":[{"id":"12:50","itemSpacing":"space/16","padding":{"top":"space/24"},"sizing":{"h":"FILL"}}]}'
+npx tsx tools/figma-mcp/agent-link.ts send set-layout '{"version":"Before spacing","edits":[{"id":"12:50","itemSpacing":"pds3/space/200","padding":{"top":"pds3/space/300"},"sizing":{"h":"FILL"}}]}'
 npx tsx tools/figma-mcp/agent-link.ts send annotate '{"version":"Before notes","add":[{"id":"12:50","label":"Gap: no divider component"}]}'
 npx tsx tools/figma-mcp/agent-link.ts send set-text '{"version":"Before copy","edits":[{"id":"12:40","characters":"Pay now"}]}'
 npx tsx tools/figma-mcp/agent-link.ts read <id>                          # the result, or where the command is
@@ -205,6 +205,9 @@ is too large to return in one `use_figma` call, read one subtree with `--path`.
 Rules:
 
 - **One command in flight at a time.** Send, read until done, then send the next.
+- **Send only the arguments a command takes** (#6012). Any other is refused `bad-args` by name before anything runs, with
+  the closest one it does take. `confirm: false` is refused by a command with no preview, such as `set-properties` or
+  `apply-theme`: it writes as soon as it runs.
 - **Work up to a full style guide one table at a time.** `style-guide` takes `tables`, a list of table keys, such as
   `color|<collection id>|<group path>`. A title is refused with `bad-args` (#5404). To list the file's keys, send
   `style-guide-select {"tables":["?"]}`: no table has that key, so it saves nothing and `result.verdict.error` names

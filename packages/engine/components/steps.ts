@@ -79,7 +79,7 @@ export const steps: ComponentDef = {
     root: 'container',
     parts: {
       container: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         // `target` because the schema requires exactly one — NOT an interaction claim: the targets are nested.
         role: 'target',
         children: ['items'],

@@ -97,7 +97,7 @@ Figma's `VariableResolvedDataType` values are `COLOR`, `FLOAT`, `STRING`, `BOOLE
 **Other resolvedTypes:**
 
 - `COLOR` → `color` (shape depends on `colorFormat` + `colorSpace`).
-- `STRING`: name matches `easing`/`ease`/`timing`/`curve`/`bezier` → `cubicBezier` (value maps via `CUBIC_BEZIER_MAP` in `src/constants.ts`); `FONT_FAMILY` scope → `fontFamily`; `FONT_WEIGHT` / `FONT_STYLE` scope → `fontWeight`; else → `string`.
+- `STRING`: `FONT_FAMILY` scope → `fontFamily`; `FONT_WEIGHT` / `FONT_STYLE` scope → `fontWeight`; `easing`/`ease`/`timing`/`curve`/`bezier` in the name, and a value that reads as a curve → `cubicBezier`; a one-word value (`linear`, `ease`) needs a whole word of the name (value maps via `CUBIC_BEZIER_MAP` in `src/constants.ts`); a font family path → `fontFamily`; else → `string`.
 - `BOOLEAN` → `number` (0/1). BOOLEAN is not exported by default; excluded from `ScanResult.variables`.
 
 **Practical implication:** the user's variables *should* have appropriate scopes set in Figma. When they don't, Token Press does its best with name heuristics and alias-walking, but the correctness ceiling is set by Figma metadata. When answering support questions: "scope your variables to their intent" is still the right long-term advice, but the plugin now covers most unscoped cases via inheritance.

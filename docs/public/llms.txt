@@ -39,6 +39,7 @@ One minimal call per tool. Each line is the `params` of a `tools/call` request, 
 Task guides for designers, in task order. Every write to a Figma file goes through the plugin's Update file, so its guide comes first after theming.
 
 - [Guides index](guides/index.md): what Prism3 does, and the guides below in order.
+- [Start here](guides/start-here.md): get the plugin, theme an empty file, and check it worked.
 - [Theme a brand](guides/theme-a-brand.md): start a brand, set its levers, import or export a `design.md` brief.
 - [Update a Figma file](guides/update-a-file-safely.md): what Update file writes, the update in place, Clean up, and what refuses.
 - [Write the theme to a Figma file](guides/apply-a-theme.md): the variables, modes and styles the theme writes, and what makes it refuse.

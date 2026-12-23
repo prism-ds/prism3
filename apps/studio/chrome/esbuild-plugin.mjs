@@ -273,7 +273,9 @@ const canaryLeaks = (modes, [name, path, kind]) => ['light', 'dark'].flatMap((mo
 export const HELD_SELECTED = '.p3-seg-tab:is([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"]):is(:disabled, [aria-disabled="true"]):not([aria-busy="true"])';
 const TOP_TAB = '.p3-nav .p3-tab[aria-selected="true"]';
 /** #5825 (owner decision, 2026-12-22): the progress fills, a bar's in each engine's pseudo-element and the run ring's arc. */
-const PROGRESS_FILLS = [['.p3-op-prog::-webkit-progress-value', 'background'], ['.p3-op-prog::-moz-progress-bar', 'background'], ['.p3-upd-ringfill', 'stroke']];
+const PROGRESS_FILLS = [['.p3-op-prog::-webkit-progress-value', 'background'], ['.p3-op-prog::-moz-progress-bar', 'background'], ['.p3-upd-ringfill', 'stroke'],
+  // #5867 (approved as drawn, 2026-12-22): the ring on the row an update is writing.
+  ['.p3-upd-lead-mark > .p3-spin::before', 'border-top-color']];
 export const RAIL_SEL_MARK = '.p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-tile[aria-current="page"] > .p3-tile-mark';
 const RAIL_SEL_ICO = `${RAIL_SEL_MARK} > .p3-ico`;
 export const SCOPED_ALLOW = [
@@ -371,7 +373,8 @@ export function scopedPathFindings(rows, trees, [name, paths, , , shares = []]) 
  */
 const ACCENT_BARS = '.p3-op-prog::-webkit-progress-value { background: var(--p3-tool-accent); } .p3-op-prog::-moz-progress-bar { background: var(--p3-tool-accent); }';
 const ACCENT_RING = '.p3-upd-ringfill { stroke: var(--p3-tool-accent); }';
-const ACCENT_ONE = `${TOP_TAB} { border-bottom-color: var(--p3-tool-accent); } ${ACCENT_BARS} ${ACCENT_RING}`;
+const ACCENT_ROW = '.p3-upd-lead-mark > .p3-spin::before { border-top-color: var(--p3-tool-accent); }';
+const ACCENT_ONE = `${TOP_TAB} { border-bottom-color: var(--p3-tool-accent); } ${ACCENT_BARS} ${ACCENT_RING} ${ACCENT_ROW}`;
 const HELD_ONE = `${HELD_SELECTED} { background-color: var(--p3-held-fill); }`;
 const RAIL_FILL_ONE = `${RAIL_SEL_MARK} { background-color: var(--p3-rail-sel-fill); }`;
 const RAIL_INK_ONE = `${RAIL_SEL_ICO} { color: var(--p3-rail-sel-ink); }`;
@@ -393,6 +396,7 @@ export const SCOPED_CANARIES = [
   ['the accent at the top level', 'tool-accent', `${ACCENT_ONE} --p3-x: var(--p3-tool-accent);`, null],
   // #5825's cases, on the progress fills.
   ['the ring\'s arc back in another ink', 'tool-accent', ACCENT_ONE.replace(ACCENT_RING, '.p3-upd-ringfill { stroke: var(--p3-icon); }'), '.p3-upd-ringfill'],
+  ['the running row\'s ring back in another ink (#5867)', 'tool-accent', ACCENT_ONE.replace(ACCENT_ROW, '.p3-upd-lead-mark > .p3-spin::before { border-top-color: var(--p3-text); }'), '.p3-upd-lead-mark > .p3-spin::before'],
   ['the bars\' fill back in another ink', 'tool-accent', ACCENT_ONE.replace(ACCENT_BARS, ''), '.p3-op-prog::-webkit-progress-value'],
   ['the ring\'s track in the accent too', 'tool-accent', `${ACCENT_ONE} .p3-upd-ringtrack { stroke: var(--p3-tool-accent); }`, '.p3-upd-ringtrack'],
   // #4803's cases, on the held fill.

@@ -45,6 +45,7 @@
  *
  * PURE — no `node:*`, no I/O. The writer lives in `emit-dtcg.ts`.
  */
+import { webFontName } from './font-name';
 
 /** A DTCG node: either a group of children or a leaf carrying `$value`. */
 type Node = Record<string, unknown>;
@@ -339,9 +340,9 @@ export const buildWebBase = (tree: unknown): unknown => {
     if (!n || typeof n !== 'object') return n;
     if (isLeaf(n)) {
       const fallback = ((n.$extensions as Node | undefined)?.prism3 as Node | undefined)?.fallbackStack;
-      return n.$type === 'fontFamily' && typeof n.$value === 'string' && Array.isArray(fallback) && fallback.length
-        ? { ...n, $value: [n.$value, ...fallback] }
-        : n;
+      if (n.$type !== 'fontFamily' || typeof n.$value !== 'string') return n;
+      const own = /^\{.*\}$/.test(n.$value) ? n.$value : webFontName(n.$value);   // an alias stays one
+      return { ...n, $value: Array.isArray(fallback) && fallback.length ? [own, ...fallback.map((f) => webFontName(String(f)))] : own };
     }
     const out: Node = {};
     for (const [k, v] of Object.entries(n as Node)) out[k] = k.startsWith('$') ? v : stack(v);
@@ -670,3 +671,72 @@ export const mobileMediaFiles = (tree: unknown, id: string): Array<{ name: strin
   return [{ name: `${id}.mobile.media.tokens.json`, tree: base },
     ...modes.map((m) => ({ name: `${id}.mobile.${m.mode}.media.tokens.json`, tree: m.tree }))];
 };
+
+/** One brand as code picks it (docs/47 §3 step 8): its `data-brand` name, which is its mode in Figma's `brand`, and the
+ *  mode of the token files that holds each of its appearances. The file's own brand holds the plain names. */
+export type CodeBrand = { name: string; modes: Partial<Record<'light' | 'dark' | 'hc-light' | 'hc-dark', string>> };
+/** The brands a canonical tree holds (`codeBrandsOf`), the file's own first. Empty for a file with one brand. */
+export const treeBrands = (tree: unknown): CodeBrand[] =>
+  ((((tree as Node | undefined)?.$extensions as Node | undefined)?.prism3 as Node | undefined)?.brands as CodeBrand[] | undefined) ?? [];
+
+/**
+ * WHAT `data-brand` HAS TO SET (#4472, docs/47 §3 step 8): `out/<brand>.brand-scope.json`, every leaf whose value can
+ * differ between two of the file's brands or appearances, at its web-base value. The CSS build adds a mode's overlay to it
+ * and gets that mode's whole difference from every other. Every other name holds one value in every block, so an element
+ * inherits it, and the brand rules can leave it out.
+ *
+ * AN ALIAS COUNTS. A CSS custom property resolves its `var()` where it is declared, so a name that never varies itself but
+ * points at one that does has to be declared again beside it. So the set is closed over aliases, in every mode.
+ */
+export const buildBrandScope = (webBase: unknown, overlays: ReadonlyArray<{ tree: unknown }>): unknown => {
+  const varies = new Set<string>();
+  const refs = new Map<string, Set<string>>();
+  const read = (n: unknown, path: string, overlay: boolean): void => {
+    if (!n || typeof n !== 'object') return;
+    if (isLeaf(n)) {
+      if (overlay) varies.add(path);
+      const to = refs.get(path) ?? new Set<string>();
+      for (const m of JSON.stringify(n.$value).matchAll(/"\{([^}"]+)\}"/g)) to.add(m[1]!);
+      refs.set(path, to);
+      return;
+    }
+    for (const [k, v] of Object.entries(n as Node)) if (!k.startsWith('$')) read(v, path ? `${path}.${k}` : k, overlay);
+  };
+  read(webBase, '', false);
+  for (const o of overlays) read(o.tree, '', true);
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const [path, to] of refs) if (!varies.has(path) && [...to].some((t) => varies.has(t))) { varies.add(path); grew = true; }
+  }
+  const pick = (n: unknown, path: string): unknown => {
+    if (!n || typeof n !== 'object') return undefined;
+    if (isLeaf(n)) return varies.has(path) ? { $type: n.$type, $value: n.$value } : undefined;
+    const out: Node = {};
+    for (const [k, v] of Object.entries(n as Node)) {
+      const child = k.startsWith('$') ? undefined : pick(v, path ? `${path}.${k}` : k);
+      if (child !== undefined) out[k] = child;
+    }
+    return Object.keys(out).length ? out : undefined;
+  };
+  return pick(webBase, '') ?? {};
+};
+
+/** The two files the CSS build reads to write `data-brand` rules, by file name: which mode is which brand's which
+ *  appearance, and what those rules set. None for a file with one brand, so its CSS doesn't change. */
+export const brandFiles = (tree: unknown, id: string): Array<{ name: string; tree: unknown }> => {
+  const brands = treeBrands(tree);
+  return brands.length ? [
+    { name: `${id}.brands.json`, tree: brands },
+    { name: `${id}.brand-scope.json`, tree: buildBrandScope(buildWebBase(tree), buildOverlaySet(tree).overlays) },
+  ] : [];
+};
+
+/**
+ * Every overlay a media query applies, by file name: reduced motion, then the mobile type sizes (#5790). THE ONE LIST:
+ * the CLI, `export_theme`, the Studio and plugin download and the token CSS build all write it, so an overlay added here
+ * reaches each of them. `base` is `buildOverlaySet(tree).base`, which every caller already holds.
+ */
+export const mediaOverlayFiles = (tree: unknown, base: unknown, id: string): Array<{ name: string; tree: unknown }> => [
+  { name: `${id}.reduced-motion.media.tokens.json`, tree: buildReducedMotionMedia(base) },
+  ...mobileMediaFiles(tree, id),
+];

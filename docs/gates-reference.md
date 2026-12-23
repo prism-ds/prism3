@@ -12,7 +12,7 @@ run it as one job per shard since #2898. `verify.ts` now does the same: its `chr
 process per shard at once, each with `CHROME_SHARD=<n>`, reads the shard list from
 `apps/studio/chrome-shards.mjs` (the file CI's shards read, not a copy), and prints one row that is a
 PASS only when every shard passed, with a line per shard beneath it. `chrome-shards` then reads the
-shards' records, as CI's job does. `lint-doc-gates` (and `verify.ts` itself, before it runs anything)
+shards' records, as CI's `gates` job does. `lint-doc-gates` (and `verify.ts` itself, before it runs anything)
 fails by name if the shards `verify.ts` runs and the `shard: [...]` matrix in `ci.yml` differ: a shard
 dropped, doubled, or missing from the map. Parallel is the default because it measured faster in a
 cloud container with no change in the result (the numbers are in `verify.ts`); `--unsharded` runs the
@@ -431,6 +431,10 @@ The rationale is in the gate's own header: [`packages/engine/lint-shadcn-roundtr
 
 the token CSS gives a phone the phone type sizes (#4152), measured in Chromium: every `type.*` style's computed size, line height, letter spacing, slant and weight, at 767, 767.98, 768 and 1280px and at two widths browser zoom gives, in every theme and import order, for the example brands and two planted ones. EXPECTED is the canonical tree's own phone and desktop sizes. Needs Chromium (CI: the studio job).
 
+### `npx tsx packages/engine/lint-brand-css.ts`
+
+brand and color mode switch separately in the token CSS (#4472), measured in Chromium: `data-brand` and `data-theme` nested in each other up to six deep, in a light and a dark system, with reduced motion and on a phone, in both import orders, for Prism3 with Brand B and two planted files. Each element's computed values are its nearest brand's in its nearest mode, found by a walk down its ancestors; and Prism3's colors are the Figma emission's. Needs Chromium (CI: the studio job).
+
 ### `npx tsx packages/engine/lint-spec-supplement.ts`
 
 The rationale is in the gate's own header: [`packages/engine/lint-spec-supplement.ts`](../packages/engine/lint-spec-supplement.ts).
@@ -592,6 +596,10 @@ The rationale is in the gate's own header: [`.github/scripts/test-docs-only.sh`]
 ### `bash .github/scripts/test-all-gates.sh`
 
 the base cases of all-gates.sh, the `gates` step the merge rule reads (#3736): failure, cancelled, skipped, empty and unset NEEDS each fail by job name. No git, no network
+
+### `bash .github/scripts/test-queue-exit.sh`
+
+The rationale is in the gate's own header: [`.github/scripts/test-queue-exit.sh`](../.github/scripts/test-queue-exit.sh).
 
 ### `npx tsx .github/scripts/test-deploy-freshness.ts`
 

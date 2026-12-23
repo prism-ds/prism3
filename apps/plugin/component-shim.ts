@@ -189,6 +189,14 @@ export type ShimOpts = {
    *  `layoutGrow` under a hugging row, is not modeled), and only for a frame the run creates. Off by default because
    *  the other suites' expected widths were written against the permissive model. */
   fillFreezesHug?: boolean;
+  /** A FILLED AXIS REFUSES TO HUG (#1758), on unless `false`. The host's typings say `AUTO` "cannot be used in any axes where" a child
+   *  has `layoutGrow` 1, and a live Update showed what a write of it does: nothing. Tab's `content`, built growing down its
+   *  column, was written `counterAxisSizingMode: 'AUTO'` before its old `layoutGrow` was cleared, and read FIXED afterwards
+   *  in 30 of 30 members, at the height it had (2026-12-22). Writing `AUTO` to the mode on the parent's main axis is
+   *  dropped, with no throw, while the node's `layoutGrow` is 1. Limits: `layoutAlign: 'STRETCH'`, which the same sentence
+   *  names, is not modeled, because no live read covers it; and clearing the growth does not bring the hug back. The
+   *  executor clears the growth first; `live rule/tab-item` in `test-update-apply.ts` holds that. */
+  growRefusesHug?: boolean;
   /** A STRETCH ACROSS A HUGGING ROW'S HEIGHT (#3347), opt-in and under `layoutModel` only. MEASURED on a real file on
    *  2026-11-02 (plugin build 89c83809, #3014's check): a child stretched (`layoutAlign: 'STRETCH'`) across a row whose
    *  height hugs takes the row's height, and the row hugs its tallest other child, but never less than the stretched
@@ -1652,6 +1660,20 @@ export const makeShim = (opts: ShimOpts = {}) => {
               throw new Error('in setReactionsAsync: Validation failed: a NODE action needs a destinationId');
           }
           reactions = JSON.parse(JSON.stringify(rs));
+        },
+      });
+    }
+    // A FILLED AXIS REFUSES TO HUG (`growRefusesHug`, see `ShimOpts`).
+    if (opts.growRefusesHug !== false) for (const field of ['primaryAxisSizingMode', 'counterAxisSizingMode'] as const) {
+      let mode: unknown = node[field];
+      Object.defineProperty(node, field, {
+        configurable: true, enumerable: true,
+        get: () => mode,
+        set: (v: unknown) => {
+          const p = node.parent as Node | null;
+          const horizontal = (node.layoutMode === 'HORIZONTAL') === (field === 'primaryAxisSizingMode');
+          if (v === 'AUTO' && node.layoutGrow === 1 && p && (p.layoutMode === 'HORIZONTAL' ? horizontal : p.layoutMode === 'VERTICAL' && !horizontal)) return;
+          mode = v;
         },
       });
     }

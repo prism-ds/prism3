@@ -319,11 +319,12 @@ const segment = () => ({
   grow: true,
 });
 
-// A nested TextField in the inputs row, filled with a value (call 7 A). It grows, so two share the row equally.
+// A nested TextField in the inputs row, filled with a value (call 7 A), at the Slider's size (#5483). It grows, so two
+// share the row equally.
 const inputNest = (value: string) => ({
   kind: 'nest' as const,
   nests: 'text-field',
-  nesting: { kind: 'nest-fixed' as const, variant: { size: 'medium', status: 'default', state: 'filled' }, variantWhen: { state: { disabled: { state: 'disabled' } } } },
+  nesting: { kind: 'nest-fixed' as const, variant: { size: 'medium', status: 'default', state: 'filled' }, follow: ['size'], variantWhen: { state: { disabled: { state: 'disabled' } } } },
   overrides: { texts: { value } },
   grow: true,
 });
@@ -340,10 +341,10 @@ export const slider: ComponentDef = {
     'A slider picks an approximate value, or a range between two values, by moving a thumb along a track: a price filter, a text size, a volume. It suits a value where the position within the range matters more than the exact number. One thumb sets a single value; two thumbs set a minimum and a maximum. The current value shows as text above the track. For an exact number, turn on the paired inputs, or use TextField.',
 
   props: [
-    { name: 'label', type: 'string | node', required: true, description: 'Names the dimension being set, such as "Price" or "Volume". Shown above the track, and the accessible name of a single thumb.' },
+    { name: 'label', type: 'string | node', required: true, description: 'Names the dimension being set, such as "Price" or "Volume". Required, even when hidden: it is the accessible name of a single thumb. Shown above the track when hideLabel is false.' },
     // Q-CC7 A (#3554): the hidden label is one code prop across Search, Counter and Slider. Figma's `header` axis stands
     // for it with `showValue` (#5441), so code can hide what Figma can.
-    { name: 'hideLabel', type: 'boolean', default: false, required: false, description: 'Hides the label visually and keeps it in the accessibility tree, so the slider keeps its name. For a slider whose purpose is plain from where it sits. Never display: none.' },
+    { name: 'hideLabel', type: 'boolean', default: true, required: false, description: 'Hides the label visually and keeps it in the accessibility tree, so the slider keeps its name. On by default: what sits around a slider usually names it. Set it to false to show the label above the track. Never display: none.' },
     { name: 'value', type: 'number | [number, number]', required: false, description: 'The value. A number sets one thumb; a pair of numbers, such as [40, 120], sets a range with two thumbs. Controlled; pair it with onChange.' },
     { name: 'defaultValue', type: 'number | [number, number]', required: false, description: 'The starting value when the slider manages its own state. A pair starts a range.' },
     { name: 'onChange', type: 'function', required: false, description: 'Called on every change while dragging or stepping, for a live preview.' },
@@ -356,7 +357,7 @@ export const slider: ComponentDef = {
     { name: 'formatOptions', type: 'Intl.NumberFormatOptions', required: false, description: 'How the value reads: a currency, a percent, a unit. Drives the visible value text and each thumb\'s aria-valuetext from one formatter, so what is seen and what is heard match.' },
     { name: 'thumbLabels', type: '[string, string]', required: false, description: 'For a range, the two thumb names, "Minimum {label}" and "Maximum {label}" when not set, with ", required" added when the slider is required.' },
     { name: 'type', type: "enum: 'single' | 'range'", values: ['single', 'range'], default: 'single', required: false, description: 'Read from value: a number is single, a pair is range. Not set on its own; listed so the two looks have a name.' },
-    { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'The thumb and the track: a 20px thumb on a 2px track, 28 on 4, or 36 on 6. The label, the value text and the 44px hit area stay the same at every size.' },
+    { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'The thumb and the track: a 20px thumb on a 2px track, 28 on 4, or 36 on 6. The label, the value text and the number inputs follow it. The 44px hit area stays the same at every size.' },
     { name: 'showValue', type: 'boolean', default: true, required: false, description: 'Shows the value text above the track. Turn it off only when the paired inputs show the value instead.' },
     { name: 'showMilestones', type: 'boolean', default: false, required: false, description: 'Shows labeled milestones under the track: the minimum and the maximum at its ends, and any values in milestones between them, each under its own position.' },
     { name: 'milestones', type: 'Array<number | { value: number; label: string }>', required: false, description: 'The values labeled under the track when showMilestones is on, such as [500, 1000]. A plain number is formatted like the value text; an object gives its own label. The minimum and the maximum are always labeled.' },
@@ -378,8 +379,9 @@ export const slider: ComponentDef = {
   states: ['rest', 'hover', 'pressed', 'focus-visible', 'disabled'],
   // Medium first (Q347, Q550 e): the code default is the first member.
   // The header (owner decision of 2026-12-16, #5441): what shows above the track. Figma only, the projection of
-  // `hideLabel` and `showValue`, as Textarea's `footer` is (#5424). `both` first, the code default.
-  variants: { size: ['medium', 'small', 'large'], type: ['single', 'range'], header: ['both', 'label', 'value', 'none'] },
+  // `hideLabel` and `showValue`, as Textarea's `footer` is (#5424). `value` first, the code default: the label hidden and the value on (#5577, owner
+  // decision 2026-12-22; `both` led before it).
+  variants: { size: ['medium', 'small', 'large'], type: ['single', 'range'], header: ['value', 'both', 'label', 'none'] },
   axisKinds: { size: 'authoring', type: 'authoring', header: 'authoring' },
 
   paintKeys: ['{slot}'],
@@ -403,7 +405,11 @@ export const slider: ComponentDef = {
     'single.bar-start': 'radius.round',
     'range.bar-start': 'radius.none',
     'bar-end': 'radius.none',
-    'value-type': 'type.body.sm.default',
+    // The value text steps with the label beside it, FieldLabel's own type at each size (12, 14 and 16px, #5483). It was
+    // 14px at every size, larger than a small slider's label.
+    'size.small.value-type': 'type.body.xs.default',
+    'size.medium.value-type': 'type.body.sm.default',
+    'size.large.value-type': 'type.body.md.default',
     'milestone-type': 'type.body.xs.default',
 
     // The track (3:1 against every page surface step, #5196) and the selected bar, in ink (3:1 against the page and
@@ -454,7 +460,7 @@ export const slider: ComponentDef = {
       // children are all hidden keeps its size, #5424). Justified to the END: the label grows into the row, so with
       // it the value still trails, and without it the value stays at the end edge rather than moving to the start.
       header: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'presentation',
         children: ['label', 'valueSingle', 'valueRange'],
         layout: { direction: 'row', align: 'center', justify: 'end', sizing: { x: 'hug', y: 'hug' } },
@@ -477,13 +483,13 @@ export const slider: ComponentDef = {
       },
       valueSingle: {
         kind: 'text',
-        type: 'value-type',
+        type: 'size.{size}.value-type',
         presentWhen: { type: ['single'], header: ['both', 'value'] },
         note: 'The current value, formatted as the thumb announces it.',
       },
       valueRange: {
         kind: 'text',
-        type: 'value-type',
+        type: 'size.{size}.value-type',
         presentWhen: { type: ['range'], header: ['both', 'value'] },
         note: 'The current range, the minimum and the maximum, formatted as the thumbs announce them.',
       },
@@ -518,7 +524,7 @@ export const slider: ComponentDef = {
         note: 'The minimum thumb of a range. It stays at rest while the maximum thumb shows the state.',
       },
       bar: {
-        ...segment(),
+        ...segment(), mirror: 'reverses',
         paintSlots: ['indicator'],
         radiusEdges: { start: '{type}.bar-start', end: 'bar-end' },
         note: 'The selected part of the track, in ink at the track\'s own thickness: from the start to the thumb, or between the two thumbs of a range. Round where it begins the track, like the track\'s own ends, and square where it meets a thumb, so it meets the disc with no gap.',
@@ -532,7 +538,7 @@ export const slider: ComponentDef = {
         note: 'The track after the thumb, outside the selected value or range. Paints nothing: the track shows through.',
       },
       milestones: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'presentation',
         children: ['minLabel', 'milestone', 'maxLabel'],
         layout: { direction: 'row', align: 'center', justify: 'space-between', sizing: { x: 'hug', y: 'hug' } },
@@ -547,7 +553,7 @@ export const slider: ComponentDef = {
       milestone: { kind: 'text', type: 'milestone-type', paintSlot: 'body', note: 'A milestone between the ends, halfway along the track.' },
       maxLabel: { kind: 'text', type: 'milestone-type', paintSlot: 'body', note: 'The maximum value, under the end of the track.' },
       inputs: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'presentation',
         children: ['inputSingle', 'inputMin', 'inputMax'],
         layout: { direction: 'row', align: 'start', justify: 'start', sizing: { x: 'hug', y: 'hug' } },
@@ -669,7 +675,7 @@ export const slider: ComponentDef = {
         class: 'right-to-left',
         disposition: 'unsupported',
         description:
-          'RTL — the minimum sits at the right and the fill grows leftward; Right Arrow lowers and Left Arrow raises, while Up and Down do not change. Logical properties and the measured dir handle it.',
+          'RTL — the minimum sits at the right on the track, the milestones and the inputs, and the fill grows leftward. The label sits at the right and the value at the left. A range\'s value text follows the text direction, so the minimum reads first, from the right. Right Arrow lowers and Left Arrow raises, while Up and Down do not change. Logical properties and the measured dir handle it.',
       },
       {
         class: 'localization',
@@ -719,7 +725,7 @@ export const slider: ComponentDef = {
       '2.5.7 Dragging Movements (a click on the rail, the keys or the paired inputs move a thumb without dragging)',
       '2.5.8 Target Size (Minimum) (24×24 — met on each thumb through a code-side hit area)',
       '2.5.5 Target Size (Enhanced) (44×44, as intent — a 44×44px hit area on each thumb in code)',
-      '3.3.2 Labels or Instructions (a visible label names the dimension)',
+      '3.3.2 Labels or Instructions (a label names the dimension, shown where nothing around the slider does)',
     ],
     keyboard: 'Right and Up raise one step; Left and Down lower one step; Page Up and Page Down move ten steps; Home and End go to the minimum and maximum, or for a range thumb to the other thumb. Tab moves from the minimum thumb to the maximum thumb. In right-to-left text, Right lowers and Left raises.',
     focus: 'A focus ring around the focused thumb on `:focus-visible`, never around the track.',
@@ -732,9 +738,9 @@ export const slider: ComponentDef = {
   },
 
   docs: {
-    usage: 'Use a slider for an approximate value, or a range, where seeing the position within the bounds helps more than the exact number: a price filter, a text size, a volume. Use two thumbs for a minimum and a maximum. For an exact number the user already knows, use TextField, or turn on the paired inputs. Don\'t use a slider for a few named options (use SegmentedControl or Radio.Group) or for on and off (use Switch.Row).',
+    usage: 'Use a slider for an approximate value, or a range, where seeing the position within the bounds helps more than the exact number: a price filter, a text size, a volume. Use two thumbs for a minimum and a maximum. For an exact number the user already knows, use TextField, or turn on the paired inputs. The label is hidden by default and still names the slider; show it in a form, beside other sliders, or where nothing around it names the dimension. Don\'t use a slider for a few named options (use SegmentedControl or Radio.Group) or for on and off (use Switch.Row).',
     do: [
-      'Name the dimension with a visible label',
+      'Give every slider a label, and show it where nothing around the slider names the dimension',
       'Format the value with its unit or currency, and use the same text for `aria-valuetext`',
       'Turn on the paired inputs when an exact value matters',
     ],
@@ -785,6 +791,7 @@ export const slider: ComponentDef = {
       'The nested inputs in Figma show TextField\'s own label ("Label") and its message: a host can set a nested instance\'s text and swap properties, not a boolean or a property two levels down (#2781); in code the inputs are labeled "Minimum" and "Maximum" and carry no message.',
     ],
     evolution: [
+      '2026-12-22 (#5577, owner decision): the label is hidden by default, so `hideLabel` defaults to true and the `header` axis leads with `value`. It led with `both`.',
       '2026-10-16 (#2669): owner decision, every call A on the proposal and wireframe. One Slider with a type axis (single, range) × five states = 10 members, one size, header value text, a 2px rail and 4px fill, a 24px ringed thumb nested as Slider.Thumb, optional end labels, inputs and message.',
       '2026-10-22 (#2669): owner decision Q550, A on Q536 a–f. One track thickness in field.border.rest with the selected part and the thumb in neutral ink; the thumb on the track with no ring; a 0px header gap; labeled milestones in place of the end labels, off by default; a size axis (small, medium, large) for 30 members; a halo at hover and press.',
       '2026-11 (#3398): the selected bar follows `interactive.neutral.indicator.rest`, the thumb\'s selection mark, so a brand\'s outline-edge setting never reaches it. It bound `interactive.neutral.border.rest`.',

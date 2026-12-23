@@ -40,6 +40,8 @@ const reset = (layout?: BrandInput['layout']): void => {
   if (layout) b.layout = structuredClone(layout);
   store.initSession(b, { kind: 'example', id: 'prism3' });
 };
+/** The brand as it stands, put in as one that arrives (a file's own): a refused one stays, where a refused edit goes back (#6053). */
+const arrive = (): void => store.restoreInput(store.brandState, store.provenance, store.lastGoodInput, true);
 const J = (v: unknown): string => JSON.stringify(v);
 const lay = (): BrandInput['layout'] => store.brandState.layout;
 /** The engine's grid entry at the breakpoint that starts at `px`, from the working brand as it stands. */
@@ -152,12 +154,12 @@ ok(!r.refused && J(lay()?.breakpoints) === J([0, 900, 1024]), `an edit that keep
 let loadErr = '';
 try { reset({ breakpoints: [320, 768] }); } catch (e) { loadErr = (e as Error).message; }
 ok(loadErr === FIRST_MUST_BE_0(320), `loading [320, 768] refuses with the approved sentence: "${loadErr}"`);
-// An agent's live write mid-session: the store keeps the last good theme and the error line carries the sentence.
+// Put in mid-session, as a file's brand is: the store keeps the last good theme and the error line carries the sentence.
 reset({ breakpoints: [0, 768] });
 store.brandState.layout = { ...(store.brandState.layout ?? {}), breakpoints: [320, 768] };
-store.rebuild();
+arrive();
 ok(store.lastError === FIRST_MUST_BE_0(320) && J(store.theme.layout.breakpoints.map((b) => b.px)) === J([0, 768]),
-  `a live write of [320, 768] keeps the last good theme ([0, 768]) and sets lastError to the approved sentence: "${store.lastError}"`);
+  `an arriving [320, 768] keeps the last good theme ([0, 768]) and sets lastError to the approved sentence: "${store.lastError}"`);
 let names: readonly string[] = [];
 let threw = '';
 try { names = L.namesFor(L.breakpointsOf()); } catch (e) { threw = (e as Error).message; }
@@ -172,8 +174,8 @@ console.log('\n5. Owner Q189 A (#2146): the error line offers "Add a 0px breakpo
 reset({ breakpoints: [0, 768] });
 ok(L.needsZeroBreakpoint() === false, 'a brand that starts at 0 is not offered the action');
 store.brandState.layout = { ...(store.brandState.layout ?? {}), breakpoints: [320, 768], columnOverrides: { sm: 6, md: 10 } };
-store.rebuild();
-ok(L.needsZeroBreakpoint() === true, `a live write of [320, 768] is offered the action — lastError: "${store.lastError}"`);
+arrive();
+ok(L.needsZeroBreakpoint() === true, `an arriving [320, 768] is offered the action — lastError: "${store.lastError}"`);
 r = L.addZeroBreakpoint();
 ok(!r.refused && r.dropped.length === 0 && J(lay()?.breakpoints) === J([0, 320, 768]),
   `addZeroBreakpoint inserts 0 in front and keeps 320 and 768 exactly — ${J(r)}, ${J(lay()?.breakpoints)}`);
@@ -195,10 +197,10 @@ threw = '';
 try { r = L.addBreakpoint(); } catch (e) { threw = (e as Error).message; }
 ok(threw === '' && r.refused === true && J(store.brandState) === before,
   `an eighth breakpoint is refused before anything is written, the seven and their settings byte-identical — ${threw || J(r)}, ${J(lay())}`);
-// Seven starting above 0 (an agent's live write): no action (Q206 A), the error stays, and Remove is the way out.
+// Seven starting above 0 (put in mid-session): no action (Q206 A), the error stays, and Remove is the way out.
 reset({ breakpoints: [0, 768] });
 store.brandState.layout = { ...(store.brandState.layout ?? {}), breakpoints: [320, 480, 768, 1024, 1440, 1920, 2560], columnOverrides: { xs: 4, lg: 10, '3xl': 16 } };
-store.rebuild();
+arrive();
 ok(store.lastError === FIRST_MUST_BE_0(320) && L.needsZeroBreakpoint() === false && L.breakpointRefusal() === store.lastError,
   `Q206 A: seven breakpoints starting at 320px are not offered the action, and the error is the first-breakpoint one — needs ${L.needsZeroBreakpoint()}, "${store.lastError}"`);
 before = J(store.brandState);
@@ -218,14 +220,14 @@ ok(!r.refused && J(lay()?.breakpoints) === J([0, 320, 480, 1024, 1440, 1920, 256
 // The action sits beside the first-breakpoint error only: with the list above 0 and another error reported first.
 reset({ breakpoints: [0, 768] });
 store.brandState.layout = { ...(store.brandState.layout ?? {}), breakpoints: [320, 768], columns: 99 };
-store.rebuild();
+arrive();
 ok(store.lastError !== null && store.lastError !== FIRST_MUST_BE_0(320) && L.breakpointRefusal() === FIRST_MUST_BE_0(320) && L.breakpointRefusal() !== store.lastError,
   `beside another error (the columns), the list's own refusal is not the line's, so no action is offered — line "${store.lastError}", list "${L.breakpointRefusal()}"`);
 
-console.log('\n7. #2513: a brand that arrives with eight breakpoints (an agent\'s live write) is named, not thrown, and Remove takes it back to seven');
+console.log('\n7. #2513: a brand that arrives with eight breakpoints (put in mid-session) is named, not thrown, and Remove takes it back to seven');
 reset({ breakpoints: [0, 768] });
 store.brandState.layout = { ...(store.brandState.layout ?? {}), breakpoints: [0, 320, 480, 768, 1024, 1440, 1920, 2560], columnOverrides: { md: 6 } };
-store.rebuild();
+arrive();
 ok(store.lastError === 'The brand can have at most seven breakpoints. This brand has 8.', `premise: the engine refuses eight, and the error line says so — "${store.lastError}"`);
 let eight: readonly string[] = [];
 let threw8 = '';
