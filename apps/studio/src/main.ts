@@ -19,7 +19,7 @@
  * volatile region (ramps or preview), so knob focus is never lost; a failed brand
  * combination is caught and surfaced with the last-good render preserved.
  */
-import { brandTheme, type BrandInput, hex, oklchToRgb, resolveAllModes, toDesignMd, buildTree, deref, subNode, numOf, remPxOf, familyOf, type TreeNode, ENGINE_VERSION, webThemeHandoff, shadcnFiles, tailwindFiles, brandSlug, type WebThemeFile } from '@prism3/engine';
+import { brandTheme, type BrandInput, hex, oklchToRgb, resolveAllModes, toDesignMd, buildTree, subNode, type TreeNode, ENGINE_VERSION, webThemeHandoff, shadcnFiles, tailwindFiles, brandSlug, type WebThemeFile } from '@prism3/engine';
 import { packaged, type NamedText } from './zip';
 import { refusalLine } from './error-bar-line';
 import { componentSpecsFileNames, downloadComponentSpecs } from './state/component-specs-export';
@@ -28,7 +28,7 @@ import { AGENT_OP, initialHostSession, reduce, topicsFor, brandEffectFor, type H
 import type { PruneHold } from '../../plugin/src/messages';
 import type { HostFonts } from './ui/fonts';
 import { choice, selectField } from './ui/lever-kit';
-import { emToPercentLabel } from './em-percent';
+import { TOK_ALIAS, tokenText, valueAt } from './state/token-value';
 import { mountFrame, type Frame } from './shell/frame';
 import { isNewPage, pageOfTab, type PageKey } from './shell/pages';
 import { gripGlyph } from './shell/dom';
@@ -596,51 +596,6 @@ const collectLeaves = (node: TreeNode, prefix: string, out: TokLeaf[]): void => 
   if (node.$type !== undefined) { out.push({ path: prefix, node }); return; }
   for (const [k, v] of Object.entries(node)) if (!k.startsWith('$')) collectLeaves(v, prefix ? `${prefix}.${k}` : k, out);
 };
-/** A color leaf's hex for a mode: the base `$value` (base mode) or the `modes.<m>.$value` override,
- *  dereferenced to its palette primitive (whose `$extensions.prism3.hex` is colour-format-independent). */
-const hexOfNode = (tree: TreeNode, node: TreeNode): string | undefined => {
-  // A leaf's hex: its own `$extensions.prism3.hex` if present (primitives carry it, format-independent);
-  // else if its `$value` is an `{alias}`, follow it to the primitive that does. `#…` / `rgb(…)` fall back.
-  const own = node?.$extensions?.prism3?.hex;
-  if (own) return own;
-  const v = node?.$value;
-  if (typeof v === 'string' && /^\{.+\}$/.test(v)) return hexOfNode(tree, deref(tree, subNode(tree, v)));
-  if (typeof v === 'string' && (v.startsWith('#') || v.startsWith('rgb'))) return v;
-  return undefined;
-};
-const colorHexAt = (tree: TreeNode, node: TreeNode, mode: Mode, baseMode: Mode): string | undefined => {
-  const ov = node.$extensions?.prism3?.modes?.[mode];
-  // A primitive (raw hex, no per-mode overrides) reads the same across every column; a role uses its base
-  // `$value` for the base mode and the `modes.<m>.$value` alias otherwise.
-  if (mode === baseMode || !node.$extensions?.prism3?.modes) return hexOfNode(tree, node);
-  return ov?.$value ? hexOfNode(tree, deref(tree, subNode(tree, ov.$value))) : hexOfNode(tree, node);
-};
-/** A typography composite → family · weight · size · line-height · tracking (primary face only). */
-/** `value` defaults to the node's own `$value`, but a caller that has resolved a PER-MODE snapshot
- *  passes it instead — a composite's mode override is a full `$value` (`{ ...value, ...parts }`), so it
- *  carries all five aliases and reads exactly the same way. Without this seam the read-out was pinned
- *  to light for every mode. */
-/** `onTarget` re-reads each aliased ROLE at a mode. The `value` seam above covers a composite that
- *  carries its own per-mode override; this covers the case where the composite is identical in every
- *  mode and the variance is one hop down, which is where ALL per-mode typography actually lands
- *  (`modeLevers.<mode>.{families,weights,lineHeights,letterSpacings}` mark `font.weight-role.strong`,
- *  never `type.display.sm.strong`). Without it the mode columns render, and render the SAME numbers —
- *  worse than one column, because two identical columns assert the modes agree when they do not. */
-const typeComposite = (tree: TreeNode, node: TreeNode, value?: unknown, onTarget?: (n: TreeNode) => TreeNode): string => {
-  const v = (value ?? node.$value ?? {}) as any;
-  const t = (alias: unknown): TreeNode => { const n = subNode(tree, alias); return n && onTarget ? onTarget(n) : n; };
-  const parts: string[] = [];
-  if (v.fontFamily) parts.push(familyOf(tree, t(v.fontFamily)).split(',')[0].trim());
-  if (v.fontWeight) parts.push(String(numOf(tree, t(v.fontWeight))));
-  if (v.fontSize) parts.push(`${Math.round(remPxOf(tree, t(v.fontSize)))}px`);
-  if (v.lineHeight) parts.push(`${numOf(tree, t(v.lineHeight))} lh`);
-  if (v.letterSpacing) { const ls = deref(tree, t(v.letterSpacing)); const em = ls?.$extensions?.prism3?.em; if (em != null) parts.push(`${em}em · ${emToPercentLabel(em)}`); }
-  return parts.join(' · ');
-};
-/** A shadow layer array → a compact CSS box-shadow string (for a monospace cell). `inset` leads, as in `resolve-preview.ts`'s `cssBoxShadow` (#3603). */
-const shadowCss = (layers: unknown): string => Array.isArray(layers)
-  ? layers.map((l: any) => `${l.inset ? 'inset ' : ''}${l.offsetX} ${l.offsetY} ${l.blur} ${l.spread ?? '0'} ${l.color}`).join(', ')
-  : '';
 // ── Preview → Token list, split on the primitive/semantic tier line (#267 pattern) ──────────────
 // Typography carried this split first (#272, via `.pvseg`); this generalises it. Two defects forced
 // it, and each is invisible until the tiers are apart: PRIMITIVES HAVE NO MODES, so the four mode
@@ -654,7 +609,6 @@ let tokShow: 'both' | 'alias' | 'value' = 'both';
 let tokPath: 'full' | 'short' = 'full';
 let tokCat = '';
 
-const TOK_ALIAS = /^\{.+\}$/;
 /** Tier by SHAPE, not a hardcoded category list — a token added later lands in the right tab on its
  *  own. One carve-out: a typography COMPOSITE holds an object of aliases rather than an alias string,
  *  so the shape rule alone would file it as primitive. Doc 26 puts the full type ramp under
@@ -680,66 +634,31 @@ const renderPreviewTokens = (host: HTMLElement, repaint: () => void, target: str
   const modeLabels = modes.map((m) => MODE_LABEL[m] ?? m);
   const rootRe = new RegExp('^' + root.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\.');
 
-  /** The `$value` a node presents IN A MODE — the per-mode snapshot where there is one, else the base.
-   *  Extracted because three readers had already open-coded these two lines and a fourth (`compositeParts`)
-   *  and a fifth (the typography branch of `valueText`) had NOT, which is the whole defect: a per-mode
-   *  composite re-point rendered four identical mode columns on the one page built to show divergence.
-   *  One accessor means the next reader cannot forget. */
-  const valueAt = (node: TreeNode, m: Mode): unknown => {
-    const ov = node.$extensions?.prism3?.modes?.[m];
-    if (m === baseMode || !ov) return node.$value;
-    // Two override shapes exist in the emitted tree. 453 of them (every colour) are
-    // `{ $value, aliasOf, … }`; shadow's 7 are the RAW layer array. Reading only `ov.$value` made
-    // every dark shadow render as an em-dash in the one view whose job is the exhaustive dump — the
-    // table said "no dark value" for a family that has one, on all 7 rows.
-    //
-    // Tolerant here rather than corrected at the source ON PURPOSE: the raw-array shape is load
-    // bearing — `resolve-preview.ts` and `emit-figma-styles.ts` both read it with `Array.isArray`,
-    // and it is a published artifact shape. Unifying the convention is the right fix and is a
-    // decision about the emitted contract, not something to change as a side effect of a UI review.
-    return (ov as { $value?: unknown }).$value ?? ov;
-  };
   /** What a leaf points at in a mode — root-relative — or undefined when it carries a value itself. */
   const aliasAt = (node: TreeNode, m: Mode): string | undefined => {
-    const v = valueAt(node, m);
+    const v = valueAt(node, m, baseMode);
     return typeof v === 'string' && TOK_ALIAS.test(v) ? v.replace(/[{}]/g, '').replace(rootRe, '') : undefined;
   };
   /** The node a leaf points at in ONE hop — undefined when it carries a value itself. Deliberately
    *  NOT `deref`, which follows the chain all the way to the terminal primitive: the chain marker
    *  exists to say "this points at another semantic", and a fully-resolved node can never be one. */
   const hopAt = (node: TreeNode, m: Mode): TreeNode | undefined => {
-    const v = valueAt(node, m);
+    const v = valueAt(node, m, baseMode);
     return (typeof v === 'string' && TOK_ALIAS.test(v)) ? subNode(tree, v) : undefined;
   };
-  /** …and the fully resolved node, which is what the value read-out wants. */
-  const targetAt = (node: TreeNode, m: Mode): TreeNode => deref(tree, hopAt(node, m) ?? node);
   /** A typography COMPOSITE has no single alias: its `$value` is FIVE aliases at once (family, size,
    *  weight, leading, tracking). Returned in composite order so the cell can stack them; `[]` for
    *  everything else, which is what keeps the normal single-alias path untouched. */
   const compositeParts = (node: TreeNode, m: Mode): Array<{ label: string; path: string }> => {
-    const v = valueAt(node, m);
+    const v = valueAt(node, m, baseMode);
     return node.$type !== 'typography' || !v || typeof v !== 'object' ? []
       : Object.entries(v as Record<string, unknown>)
         .filter(([, x]) => typeof x === 'string' && TOK_ALIAS.test(x as string))
         .map(([k, x]) => ({ label: COMPOSITE_PART[k] ?? k, path: String(x).replace(/[{}]/g, '').replace(rootRe, '') }));
   };
 
-  /** The resolved value as text, by `$type` — the payload for a primitive, the second line for a semantic. */
-  const valueText = (node: TreeNode, m: Mode): string => {
-    // A role carrying a per-mode override is read AT `m`: shallow-merge the override over the node so
-    // the downstream deref/numOf see this mode's `$value`. Base mode and un-overridden roles fall
-    // through untouched, which is why every current brand renders byte-identically.
-    if (node.$type === 'typography') return typeComposite(tree, node, valueAt(node, m), (n) => {
-      const ov = n.$extensions?.prism3?.modes?.[m];
-      return m === baseMode || !ov || typeof ov !== 'object' ? n : { ...n, ...(ov as object) };
-    });
-    if (node.$type === 'shadow') return shadowCss(valueAt(node, m)) || '—';
-    const n = targetAt(node, m);
-    const px = n?.$extensions?.prism3?.px;
-    if (px != null) return `${px}px`;
-    const val = n?.$value;
-    return typeof val === 'number' ? String(val) : String(val ?? '—');
-  };
+  /** The resolved value as text (`state/token-value.ts`, #6063) — the payload for a primitive, the second line for a semantic. */
+  const valueText = (node: TreeNode, m: Mode): string => tokenText(tree, node, m, baseMode);
 
   /** One cell. `both` is the two-line form (alias over value); the Show control collapses it. */
   const tokCell = (node: TreeNode, m: Mode, canShort: boolean): HTMLElement => {
@@ -775,40 +694,24 @@ const renderPreviewTokens = (host: HTMLElement, repaint: () => void, target: str
     }
     if (wantValue) {
       const v = el('span', 'tok-val');
-      const hx = node.$type === 'color' ? colorHexAt(tree, node, m, baseMode) : undefined;
-      if (hx) v.append((() => { const s = el('span', 'tok-sw'); s.style.background = hx; return s; })());
-      const txt = node.$type === 'color' ? (hx ?? '—') : valueText(node, m);
+      const txt = valueText(node, m);
+      if (node.$type === 'color' && txt !== '—') v.append((() => { const s = el('span', 'tok-sw'); s.style.background = txt; return s; })());
       const t = el('span', 'mono tok-hexv', txt);
-      if (node.$type === 'shadow' || node.$type === 'typography') t.title = txt;
+      if (['shadow', 'typography', 'gradient', 'transition'].includes(node.$type)) t.title = txt;
       v.append(t);
       wrap.append(v);
     }
     return wrap;
   };
 
-  /** Does what this leaf NAMES resolve differently per mode, even though the leaf carries one value?
-   *
-   *  A `type.*` composite always aliases the same five roles — `font.family.display`,
-   *  `font.weight-role.strong` and friends — so it never carries `modes` itself. Per-mode typography
-   *  is real (`modeLevers.<mode>.{families,weights,lineHeights,letterSpacings}`) but it lands on the
-   *  ROLE, not on the composite: measured, `weights:{strong:600}` puts `modes` on
-   *  `font.weight-role.strong` and on nothing else. That is the architecture working — "a mode
-   *  re-points a semantic at a different primitive, it never redefines one" — but reading only the
-   *  leaf made the Type section claim "mode-invariant, one value" and render ONE column whose
-   *  resolved specimen line (`Clash Display · 700 · 56px · 1.5 lh`) was silently true for the base
-   *  mode alone.
-   *
-   *  ONE hop, deliberately, matching `hopAt`: the question is whether what this token names differs
-   *  per mode, and a re-point lands exactly one hop away. Following the chain to the terminal
-   *  primitive would answer a different question and light up nearly everything. */
-  const refsVaryByMode = (node: TreeNode): boolean =>
-    modes.some((m) => {
-      if (hopAt(node, m)?.$extensions?.prism3?.modes) return true;
-      const v = valueAt(node, m);
-      return node.$type === 'typography' && !!v && typeof v === 'object'
-        && Object.values(v as Record<string, unknown>).some((x) =>
-          typeof x === 'string' && TOK_ALIAS.test(x) && subNode(tree, x)?.$extensions?.prism3?.modes);
-    });
+  /** Does this leaf's value move by mode though the leaf itself carries one? A `type.*` composite names the same five roles
+   *  in every mode and a preset's transition the same easing, while a mode re-points the role or the easing underneath. The
+   *  values themselves are compared, however far down the change is (#6063): a single Value column over a value that moves
+   *  would print Light's for every mode. */
+  const refsVaryByMode = (node: TreeNode): boolean => {
+    const at = valueText(node, baseMode);
+    return modes.some((m) => valueText(node, m) !== at);
+  };
 
   // Categories for the ACTIVE tier, in the generator's own order.
   // `modeSource` separates the two ways a section earns per-mode columns, because they are not the
@@ -888,7 +791,8 @@ const renderPreviewTokens = (host: HTMLElement, repaint: () => void, target: str
     // the semantic blurb below it already did.
     const sec = palSection(s.cat.charAt(0).toUpperCase() + s.cat.slice(1),
       tokTier === 'primitive'
-        ? (s.hasModes
+        ? (s.modeSource === 'ref' ? `${s.leaves.length} primitives. A mode can change what some of them point at, so each mode has its own column.`
+          : s.hasModes
           ? `${s.leaves.length} primitives, each with a per-mode variant — the exception to the rule below: a value that is genuinely different per mode, not a re-pointed alias.`
           : `${s.leaves.length} primitives — one value, no modes. The ramps are shared; a mode re-points a semantic at a different primitive, it never redefines one.`)
         // Three cases, not two. 'ref' is the one the old copy got wrong: a `type.*` composite does NOT
@@ -1687,6 +1591,7 @@ const exportView = (): ExportView => {
     right.push({ kind: 'cap', text: filesCap(names.length) });
     right.push({ kind: 'files', text: names.join('\n') });
     if (restoreFailure) right.push({ kind: 'note', text: THEME_NONE, hook: 'export-restore-note' });
+    else if (!(rp.modes as readonly string[]).includes('dark')) right.push({ kind: 'note', text: THEME_LIGHT_ONLY, hook: 'export-light-only-note' });   // #5978
   } else if (exportArtifact === 'dtcg') {
     ensureThemeFresh();                   // #1196 — the preview must show the current namespace, same as the download
     const tree = buildTree(theme).tree;   // `theme` is the last-good — always valid, never throws
@@ -2098,6 +2003,8 @@ const SPECS_NO_SETTINGS = "Nothing to set — the component specs follow this br
 // The web themes' two notes (DRAFT wording for the owner), in the specs' pattern.
 /** The web themes' download buttons (DRAFT wording for the owner). */
 const WEB_THEME_GO: Readonly<Record<'shadcn' | 'tailwind', string>> = { shadcn: 'Download shadcn/ui theme', tailwind: 'Download Tailwind theme' };
+/** #5978, DRAFT: a brand with Dark off exports a theme with light alone. */
+const THEME_LIGHT_ONLY = 'This brand has no Dark mode, so the theme has no dark colors. To add them, turn on Dark in Brand › Modes.';
 const THEME_NONE = "Off after a failed restore: this theme would be the demo brand's, not this file's.";
 const SPECS_WEB_OFF = 'In the Figma plugin: the component specs are built from the component definitions, which the web Studio leaves out.';   // a fallback no host reaches since #3429: the plugin provides the exporter, the web a loader
 /** The error bar after a failed restore, by kind (owner, 2026-10-02). Every kind says "until a brand loads": the
@@ -2332,7 +2239,7 @@ const panelBrand = (theme: boolean): BrandInput | undefined => brandFor(theme, p
 const runTheme = (steps: readonly StepKey[] | undefined): boolean => !!steps?.includes('theme');
 const postUpdate = (u: NonNullable<UpdateRun['update']>, previewHash: string): void => {
   updatePhase = 'apply';
-  commit.postUpdateSets(u.defs, previewHash, u.handEdits, panelBrand(runTheme(updateRun?.steps)), u.sets, u.retire, updateRun?.holdCover);
+  commit.postUpdateSets(u.defs, previewHash, u.handEdits, panelBrand(runTheme(updateRun?.steps)), u.sets, u.retire, updateRun?.holdCover, u.dropSizes);
 };
 const updateChanged = (): void => { hostChanged(); invalidate('host:update'); };
 /** The run after the step out ended: record it, then start the next or end the run. */
@@ -2648,7 +2555,7 @@ const updateFileLend: UpdateFileLend = {
     if (updateRun || restoreFailure) return;
     updateStopped = null;
     updateReviewed = update?.checked ?? [];
-    updateRun = startUpdate(steps, sets, update ? { defs: update.defs, previewHash: update.previewHash, handEdits: update.handEdits, ...(update.sets && Object.keys(update.sets).length ? { sets: update.sets } : {}), ...(update.retire?.length ? { retire: update.retire } : {}) } : null, holdCover);
+    updateRun = startUpdate(steps, sets, update ? { defs: update.defs, previewHash: update.previewHash, handEdits: update.handEdits, ...(update.sets && Object.keys(update.sets).length ? { sets: update.sets } : {}), ...(update.retire?.length ? { retire: update.retire } : {}), ...(update.dropSizes?.length ? { dropSizes: update.dropSizes } : {}) } : null, holdCover);
     activityRun = { n: ++activityRuns, steps: [...steps], ended: [], done: false, kind: null, verdict: null };
     stripRun = startStripRun(Date.now());
     writesMoved();
