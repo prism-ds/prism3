@@ -34,7 +34,7 @@
  */
 import { brandTheme, resolveAllModes, resolvePreview, type BrandInput } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as examples } from '@prism3/engine';
-import { isDerived, verdictLine, verdictOf } from './src/state/verdict';
+import { editableInstead, isDerived, verdictLine, verdictOf } from './src/state/verdict';
 
 let failed = 0;
 let executed = 0;
@@ -145,6 +145,10 @@ for (const m of EDITED) ok(!isDerived(m), `${m} is not a derived mode`);
   verdictOf(t, resolvePreview(t).modes);
   for (const m of ['brand-b-hc-light', 'brand-b-hc-dark', 'hc-light', 'wireframe']) ok(isDerived(m), `#4472 ${m} is a derived mode`);
   for (const m of ['brand-b-light', 'brand-b-dark', 'late-hc-dark', 'light']) ok(!isDerived(m), `#4472 ${m} is not a derived mode`);
+  // #5642: a mode with no record is a brand, and what is generated for it is derived. The note names the one it was given.
+  // Mutation: `isDerived` reading high contrast alone → `#5642 late-hc-dark-light is a derived mode`.
+  for (const m of ['late-hc-dark-light', 'late-hc-dark-hc-dark']) ok(isDerived(m) && editableInstead(m) === 'Dark', `#5642 ${m} is a derived mode, edited in its brand's Dark (${editableInstead(m)})`);
+  for (const m of ['brand-b-hc-light', 'hc-light']) ok(editableInstead(m) === 'Light or Dark', `#5642 ${m} is edited in Light or Dark (${editableInstead(m)})`);
 }
 
 console.log(`\n${executed - failed}/${executed} verdict assertions passed.`);

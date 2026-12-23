@@ -4638,10 +4638,11 @@
                   "against": "self"
                 },
                 "hc-dark": {
-                  "$value": "{hds.core.palette.black}",
-                  "aliasOf": "hds.core.palette.black",
+                  "$value": "{hds.core.palette.neutral.850}",
+                  "aliasOf": "hds.core.palette.neutral.850",
                   "contrast": 1,
-                  "against": "self"
+                  "against": "self",
+                  "description": "Raised surface — the panel a dialog, menu or popover draws. In high contrast dark it is a gray lighter than the black page and cards, so it has an edge"
                 }
               },
               "figma": {
@@ -4684,10 +4685,10 @@
                   "description": "Bold brand fill — clears 7:1 on `background.secondary`"
                 },
                 "hc-dark": {
-                  "$value": "{hds.core.palette.primary.300}",
-                  "aliasOf": "hds.core.palette.primary.300",
-                  "contrast": 7.43,
-                  "against": "neutral.900",
+                  "$value": "{hds.core.palette.primary.250}",
+                  "aliasOf": "hds.core.palette.primary.250",
+                  "contrast": 7.71,
+                  "against": "neutral.850",
                   "min": 7,
                   "description": "Bold brand fill — clears 7:1 on `background.secondary`"
                 }
@@ -4732,10 +4733,10 @@
                   "description": "Bold success fill — clears 7:1 on `background.secondary`"
                 },
                 "hc-dark": {
-                  "$value": "{hds.core.palette.success.300}",
-                  "aliasOf": "hds.core.palette.success.300",
-                  "contrast": 7.65,
-                  "against": "neutral.900",
+                  "$value": "{hds.core.palette.success.250}",
+                  "aliasOf": "hds.core.palette.success.250",
+                  "contrast": 7.96,
+                  "against": "neutral.850",
                   "min": 7,
                   "description": "Bold success fill — clears 7:1 on `background.secondary`"
                 }
@@ -4780,10 +4781,10 @@
                   "description": "Bold warning fill — clears 7:1 on `background.secondary`"
                 },
                 "hc-dark": {
-                  "$value": "{hds.core.palette.warning.300}",
-                  "aliasOf": "hds.core.palette.warning.300",
-                  "contrast": 7.33,
-                  "against": "neutral.900",
+                  "$value": "{hds.core.palette.warning.250}",
+                  "aliasOf": "hds.core.palette.warning.250",
+                  "contrast": 7.58,
+                  "against": "neutral.850",
                   "min": 7,
                   "description": "Bold warning fill — clears 7:1 on `background.secondary`"
                 }
@@ -4828,10 +4829,10 @@
                   "description": "Bold danger fill — clears 7:1 on `background.secondary`"
                 },
                 "hc-dark": {
-                  "$value": "{hds.core.palette.danger.300}",
-                  "aliasOf": "hds.core.palette.danger.300",
-                  "contrast": 7.38,
-                  "against": "neutral.900",
+                  "$value": "{hds.core.palette.danger.250}",
+                  "aliasOf": "hds.core.palette.danger.250",
+                  "contrast": 7.72,
+                  "against": "neutral.850",
                   "min": 7,
                   "description": "Bold danger fill — clears 7:1 on `background.secondary`"
                 }
@@ -4876,10 +4877,10 @@
                   "description": "Bold info fill — clears 7:1 on `background.secondary`"
                 },
                 "hc-dark": {
-                  "$value": "{hds.core.palette.info.300}",
-                  "aliasOf": "hds.core.palette.info.300",
-                  "contrast": 7.49,
-                  "against": "neutral.900",
+                  "$value": "{hds.core.palette.info.250}",
+                  "aliasOf": "hds.core.palette.info.250",
+                  "contrast": 7.76,
+                  "against": "neutral.850",
                   "min": 7,
                   "description": "Bold info fill — clears 7:1 on `background.secondary`"
                 }
@@ -4924,8 +4925,8 @@
                   "against": "self"
                 },
                 "hc-dark": {
-                  "$value": "{hds.core.palette.primary.900}",
-                  "aliasOf": "hds.core.palette.primary.900",
+                  "$value": "{hds.core.palette.primary.850}",
+                  "aliasOf": "hds.core.palette.primary.850",
                   "contrast": 1,
                   "against": "self"
                 }
@@ -4970,8 +4971,8 @@
                   "against": "self"
                 },
                 "hc-dark": {
-                  "$value": "{hds.core.palette.success.900}",
-                  "aliasOf": "hds.core.palette.success.900",
+                  "$value": "{hds.core.palette.success.850}",
+                  "aliasOf": "hds.core.palette.success.850",
                   "contrast": 1,
                   "against": "self"
                 }
@@ -5016,8 +5017,8 @@
                   "against": "self"
                 },
                 "hc-dark": {
-                  "$value": "{hds.core.palette.warning.900}",
-                  "aliasOf": "hds.core.palette.warning.900",
+                  "$value": "{hds.core.palette.warning.850}",
+                  "aliasOf": "hds.core.palette.warning.850",
                   "contrast": 1,
                   "against": "self"
                 }
@@ -5062,8 +5063,8 @@
                   "against": "self"
                 },
                 "hc-dark": {
-                  "$value": "{hds.core.palette.danger.900}",
-                  "aliasOf": "hds.core.palette.danger.900",
+                  "$value": "{hds.core.palette.danger.850}",
+                  "aliasOf": "hds.core.palette.danger.850",
                   "contrast": 1,
                   "against": "self"
                 }
@@ -5108,8 +5109,8 @@
                   "against": "self"
                 },
                 "hc-dark": {
-                  "$value": "{hds.core.palette.info.900}",
-                  "aliasOf": "hds.core.palette.info.900",
+                  "$value": "{hds.core.palette.info.850}",
+                  "aliasOf": "hds.core.palette.info.850",
                   "contrast": 1,
                   "against": "self"
                 }
@@ -5202,10 +5203,10 @@
                   "description": "Secondary text — 7:1 on `background.secondary`"
                 },
                 "hc-dark": {
-                  "$value": "{hds.core.palette.neutral.300}",
-                  "aliasOf": "hds.core.palette.neutral.300",
-                  "contrast": 7.38,
-                  "against": "neutral.900",
+                  "$value": "{hds.core.palette.neutral.250}",
+                  "aliasOf": "hds.core.palette.neutral.250",
+                  "contrast": 7.67,
+                  "against": "neutral.850",
                   "min": 7,
                   "description": "Secondary text — 7:1 on `background.secondary`"
                 }
@@ -5250,10 +5251,10 @@
                   "description": "Tertiary text — 4.5:1 on `background.secondary`"
                 },
                 "hc-dark": {
-                  "$value": "{hds.core.palette.neutral.450}",
-                  "aliasOf": "hds.core.palette.neutral.450",
-                  "contrast": 4.6,
-                  "against": "neutral.900",
+                  "$value": "{hds.core.palette.neutral.400}",
+                  "aliasOf": "hds.core.palette.neutral.400",
+                  "contrast": 4.86,
+                  "against": "neutral.850",
                   "min": 4.5,
                   "description": "Tertiary text — 4.5:1 on `background.secondary`"
                 }
@@ -5298,10 +5299,10 @@
                   "description": "brand text — 7:1 on `background.secondary` and on its own tint"
                 },
                 "hc-dark": {
-                  "$value": "{hds.core.palette.primary.300}",
-                  "aliasOf": "hds.core.palette.primary.300",
-                  "contrast": 7.43,
-                  "against": "neutral.900",
+                  "$value": "{hds.core.palette.primary.250}",
+                  "aliasOf": "hds.core.palette.primary.250",
+                  "contrast": 7.71,
+                  "against": "neutral.850",
                   "min": 7,
                   "description": "brand text — 7:1 on `background.secondary` and on its own tint"
                 }
@@ -5346,10 +5347,10 @@
                   "description": "success text — 7:1 on `background.secondary` and on its own tint"
                 },
                 "hc-dark": {
-                  "$value": "{hds.core.palette.success.300}",
-                  "aliasOf": "hds.core.palette.success.300",
-                  "contrast": 7.65,
-                  "against": "neutral.900",
+                  "$value": "{hds.core.palette.success.250}",
+                  "aliasOf": "hds.core.palette.success.250",
+                  "contrast": 7.96,
+                  "against": "neutral.850",
                   "min": 7,
                   "description": "success text — 7:1 on `background.secondary` and on its own tint"
                 }
@@ -5394,10 +5395,10 @@
                   "description": "warning text — 7:1 on `background.secondary` and on its own tint"
                 },
                 "hc-dark": {
-                  "$value": "{hds.core.palette.warning.300}",
-                  "aliasOf": "hds.core.palette.warning.300",
-                  "contrast": 7.33,
-                  "against": "neutral.900",
+                  "$value": "{hds.core.palette.warning.250}",
+                  "aliasOf": "hds.core.palette.warning.250",
+                  "contrast": 7.58,
+                  "against": "neutral.850",
                   "min": 7,
                   "description": "warning text — 7:1 on `background.secondary` and on its own tint"
                 }
@@ -5442,10 +5443,10 @@
                   "description": "danger text — 7:1 on `background.secondary` and on its own tint"
                 },
                 "hc-dark": {
-                  "$value": "{hds.core.palette.danger.300}",
-                  "aliasOf": "hds.core.palette.danger.300",
-                  "contrast": 7.38,
-                  "against": "neutral.900",
+                  "$value": "{hds.core.palette.danger.250}",
+                  "aliasOf": "hds.core.palette.danger.250",
+                  "contrast": 7.72,
+                  "against": "neutral.850",
                   "min": 7,
                   "description": "danger text — 7:1 on `background.secondary` and on its own tint"
                 }
@@ -5490,10 +5491,10 @@
                   "description": "info text — 7:1 on `background.secondary` and on its own tint"
                 },
                 "hc-dark": {
-                  "$value": "{hds.core.palette.info.300}",
-                  "aliasOf": "hds.core.palette.info.300",
-                  "contrast": 7.49,
-                  "against": "neutral.900",
+                  "$value": "{hds.core.palette.info.250}",
+                  "aliasOf": "hds.core.palette.info.250",
+                  "contrast": 7.76,
+                  "against": "neutral.850",
                   "min": 7,
                   "description": "info text — 7:1 on `background.secondary` and on its own tint"
                 }
@@ -5539,7 +5540,7 @@
                 "hc-dark": {
                   "$value": "{hds.core.palette.black}",
                   "aliasOf": "hds.core.palette.black",
-                  "contrast": 8.72,
+                  "contrast": 10.1,
                   "against": "foreground.brand",
                   "min": 4.5
                 }
@@ -5585,7 +5586,7 @@
                 "hc-dark": {
                   "$value": "{hds.core.palette.black}",
                   "aliasOf": "hds.core.palette.black",
-                  "contrast": 8.97,
+                  "contrast": 10.42,
                   "against": "foreground.success",
                   "min": 4.5
                 }
@@ -5631,7 +5632,7 @@
                 "hc-dark": {
                   "$value": "{hds.core.palette.black}",
                   "aliasOf": "hds.core.palette.black",
-                  "contrast": 8.6,
+                  "contrast": 9.93,
                   "against": "foreground.warning",
                   "min": 4.5
                 }
@@ -5677,7 +5678,7 @@
                 "hc-dark": {
                   "$value": "{hds.core.palette.black}",
                   "aliasOf": "hds.core.palette.black",
-                  "contrast": 8.66,
+                  "contrast": 10.11,
                   "against": "foreground.danger",
                   "min": 4.5
                 }
@@ -5723,7 +5724,7 @@
                 "hc-dark": {
                   "$value": "{hds.core.palette.black}",
                   "aliasOf": "hds.core.palette.black",
-                  "contrast": 8.79,
+                  "contrast": 10.16,
                   "against": "foreground.info",
                   "min": 4.5
                 }
@@ -5769,10 +5770,10 @@
                     "description": "Link text — default, 7:1 on `background.secondary`"
                   },
                   "hc-dark": {
-                    "$value": "{hds.core.palette.primary.300}",
-                    "aliasOf": "hds.core.palette.primary.300",
-                    "contrast": 7.43,
-                    "against": "neutral.900",
+                    "$value": "{hds.core.palette.primary.250}",
+                    "aliasOf": "hds.core.palette.primary.250",
+                    "contrast": 7.71,
+                    "against": "neutral.850",
                     "min": 7,
                     "description": "Link text — default, 7:1 on `background.secondary`"
                   }
@@ -5817,10 +5818,10 @@
                     "description": "Link text — hover, 7:1 on `background.secondary`"
                   },
                   "hc-dark": {
-                    "$value": "{hds.core.palette.primary.200}",
-                    "aliasOf": "hds.core.palette.primary.200",
-                    "contrast": 9.93,
-                    "against": "neutral.900",
+                    "$value": "{hds.core.palette.primary.150}",
+                    "aliasOf": "hds.core.palette.primary.150",
+                    "contrast": 10.18,
+                    "against": "neutral.850",
                     "min": 7,
                     "description": "Link text — hover, 7:1 on `background.secondary`"
                   }
@@ -5867,8 +5868,8 @@
                   "hc-dark": {
                     "$value": "{hds.core.palette.primary.025}",
                     "aliasOf": "hds.core.palette.primary.025",
-                    "contrast": 16.72,
-                    "against": "neutral.900",
+                    "contrast": 14.97,
+                    "against": "neutral.850",
                     "min": 7,
                     "description": "Link text — visited, 7:1 on `background.secondary`"
                   }
@@ -5913,10 +5914,10 @@
                     "description": "Link text — focused, 7:1 on `background.secondary`"
                   },
                   "hc-dark": {
-                    "$value": "{hds.core.palette.primary.300}",
-                    "aliasOf": "hds.core.palette.primary.300",
-                    "contrast": 7.43,
-                    "against": "neutral.900",
+                    "$value": "{hds.core.palette.primary.250}",
+                    "aliasOf": "hds.core.palette.primary.250",
+                    "contrast": 7.71,
+                    "against": "neutral.850",
                     "min": 7,
                     "description": "Link text — focused, 7:1 on `background.secondary`"
                   }
@@ -5961,10 +5962,10 @@
                     "description": "Link text — pressed, 7:1 on `background.secondary`"
                   },
                   "hc-dark": {
-                    "$value": "{hds.core.palette.primary.100}",
-                    "aliasOf": "hds.core.palette.primary.100",
-                    "contrast": 13.01,
-                    "against": "neutral.900",
+                    "$value": "{hds.core.palette.primary.050}",
+                    "aliasOf": "hds.core.palette.primary.050",
+                    "contrast": 13.17,
+                    "against": "neutral.850",
                     "min": 7,
                     "description": "Link text — pressed, 7:1 on `background.secondary`"
                   }
@@ -6150,9 +6151,9 @@
                   "description": "brand border — SC 1.4.11 non-text contrast, 4.5:1"
                 },
                 "hc-dark": {
-                  "$value": "{hds.core.palette.primary.500}",
-                  "aliasOf": "hds.core.palette.primary.500",
-                  "contrast": 4.58,
+                  "$value": "{hds.core.palette.primary.400}",
+                  "aliasOf": "hds.core.palette.primary.400",
+                  "contrast": 6.4,
                   "against": "background.primary",
                   "min": 4.5,
                   "description": "brand border — SC 1.4.11 non-text contrast, 4.5:1"
@@ -6198,9 +6199,9 @@
                   "description": "success border — SC 1.4.11 non-text contrast, 4.5:1 on `background.secondary`"
                 },
                 "hc-dark": {
-                  "$value": "{hds.core.palette.success.450}",
-                  "aliasOf": "hds.core.palette.success.450",
-                  "contrast": 5.47,
+                  "$value": "{hds.core.palette.success.400}",
+                  "aliasOf": "hds.core.palette.success.400",
+                  "contrast": 6.5,
                   "against": "background.secondary",
                   "min": 4.5,
                   "description": "success border — SC 1.4.11 non-text contrast, 4.5:1 on `background.secondary`"
@@ -6246,9 +6247,9 @@
                   "description": "warning border — SC 1.4.11 non-text contrast, 4.5:1 on `background.secondary`"
                 },
                 "hc-dark": {
-                  "$value": "{hds.core.palette.warning.450}",
-                  "aliasOf": "hds.core.palette.warning.450",
-                  "contrast": 5.42,
+                  "$value": "{hds.core.palette.warning.400}",
+                  "aliasOf": "hds.core.palette.warning.400",
+                  "contrast": 6.34,
                   "against": "background.secondary",
                   "min": 4.5,
                   "description": "warning border — SC 1.4.11 non-text contrast, 4.5:1 on `background.secondary`"
@@ -6294,9 +6295,9 @@
                   "description": "danger border — SC 1.4.11 non-text contrast, 4.5:1 on `background.secondary`"
                 },
                 "hc-dark": {
-                  "$value": "{hds.core.palette.danger.450}",
-                  "aliasOf": "hds.core.palette.danger.450",
-                  "contrast": 5.34,
+                  "$value": "{hds.core.palette.danger.400}",
+                  "aliasOf": "hds.core.palette.danger.400",
+                  "contrast": 6.31,
                   "against": "background.secondary",
                   "min": 4.5,
                   "description": "danger border — SC 1.4.11 non-text contrast, 4.5:1 on `background.secondary`"
@@ -6342,9 +6343,9 @@
                   "description": "info border — SC 1.4.11 non-text contrast, 4.5:1 on `background.secondary`"
                 },
                 "hc-dark": {
-                  "$value": "{hds.core.palette.info.450}",
-                  "aliasOf": "hds.core.palette.info.450",
-                  "contrast": 5.43,
+                  "$value": "{hds.core.palette.info.400}",
+                  "aliasOf": "hds.core.palette.info.400",
+                  "contrast": 6.4,
                   "against": "background.secondary",
                   "min": 4.5,
                   "description": "info border — SC 1.4.11 non-text contrast, 4.5:1 on `background.secondary`"
@@ -6390,9 +6391,9 @@
                   "description": "Focus ring color (keyboard focus) — SC 1.4.11 non-text contrast, 4.5:1 on `background.primary`"
                 },
                 "hc-dark": {
-                  "$value": "{hds.core.palette.primary.300}",
-                  "aliasOf": "hds.core.palette.primary.300",
-                  "contrast": 8.72,
+                  "$value": "{hds.core.palette.primary.250}",
+                  "aliasOf": "hds.core.palette.primary.250",
+                  "contrast": 10.1,
                   "against": "background.primary",
                   "min": 4.5,
                   "description": "Focus ring color (keyboard focus) — SC 1.4.11 non-text contrast, 4.5:1 on `background.primary`"
@@ -6528,10 +6529,10 @@
                   "description": "Secondary icon — 7:1 on `background.secondary`"
                 },
                 "hc-dark": {
-                  "$value": "{hds.core.palette.neutral.300}",
-                  "aliasOf": "hds.core.palette.neutral.300",
-                  "contrast": 7.38,
-                  "against": "neutral.900",
+                  "$value": "{hds.core.palette.neutral.250}",
+                  "aliasOf": "hds.core.palette.neutral.250",
+                  "contrast": 7.67,
+                  "against": "neutral.850",
                   "min": 7,
                   "description": "Secondary icon — 7:1 on `background.secondary`"
                 }
@@ -6576,10 +6577,10 @@
                   "description": "Tertiary icon — 4.5:1 on `background.secondary`"
                 },
                 "hc-dark": {
-                  "$value": "{hds.core.palette.neutral.450}",
-                  "aliasOf": "hds.core.palette.neutral.450",
-                  "contrast": 4.6,
-                  "against": "neutral.900",
+                  "$value": "{hds.core.palette.neutral.400}",
+                  "aliasOf": "hds.core.palette.neutral.400",
+                  "contrast": 4.86,
+                  "against": "neutral.850",
                   "min": 4.5,
                   "description": "Tertiary icon — 4.5:1 on `background.secondary`"
                 }
@@ -6624,10 +6625,10 @@
                   "description": "brand icon — 7:1 on `background.secondary` and on its own tint"
                 },
                 "hc-dark": {
-                  "$value": "{hds.core.palette.primary.300}",
-                  "aliasOf": "hds.core.palette.primary.300",
-                  "contrast": 7.43,
-                  "against": "neutral.900",
+                  "$value": "{hds.core.palette.primary.250}",
+                  "aliasOf": "hds.core.palette.primary.250",
+                  "contrast": 7.71,
+                  "against": "neutral.850",
                   "min": 7,
                   "description": "brand icon — 7:1 on `background.secondary` and on its own tint"
                 }
@@ -6672,10 +6673,10 @@
                   "description": "success icon — 7:1 on `background.secondary` and on its own tint"
                 },
                 "hc-dark": {
-                  "$value": "{hds.core.palette.success.300}",
-                  "aliasOf": "hds.core.palette.success.300",
-                  "contrast": 7.65,
-                  "against": "neutral.900",
+                  "$value": "{hds.core.palette.success.250}",
+                  "aliasOf": "hds.core.palette.success.250",
+                  "contrast": 7.96,
+                  "against": "neutral.850",
                   "min": 7,
                   "description": "success icon — 7:1 on `background.secondary` and on its own tint"
                 }
@@ -6720,10 +6721,10 @@
                   "description": "warning icon — 7:1 on `background.secondary` and on its own tint"
                 },
                 "hc-dark": {
-                  "$value": "{hds.core.palette.warning.300}",
-                  "aliasOf": "hds.core.palette.warning.300",
-                  "contrast": 7.33,
-                  "against": "neutral.900",
+                  "$value": "{hds.core.palette.warning.250}",
+                  "aliasOf": "hds.core.palette.warning.250",
+                  "contrast": 7.58,
+                  "against": "neutral.850",
                   "min": 7,
                   "description": "warning icon — 7:1 on `background.secondary` and on its own tint"
                 }
@@ -6768,10 +6769,10 @@
                   "description": "danger icon — 7:1 on `background.secondary` and on its own tint"
                 },
                 "hc-dark": {
-                  "$value": "{hds.core.palette.danger.300}",
-                  "aliasOf": "hds.core.palette.danger.300",
-                  "contrast": 7.38,
-                  "against": "neutral.900",
+                  "$value": "{hds.core.palette.danger.250}",
+                  "aliasOf": "hds.core.palette.danger.250",
+                  "contrast": 7.72,
+                  "against": "neutral.850",
                   "min": 7,
                   "description": "danger icon — 7:1 on `background.secondary` and on its own tint"
                 }
@@ -6816,10 +6817,10 @@
                   "description": "info icon — 7:1 on `background.secondary` and on its own tint"
                 },
                 "hc-dark": {
-                  "$value": "{hds.core.palette.info.300}",
-                  "aliasOf": "hds.core.palette.info.300",
-                  "contrast": 7.49,
-                  "against": "neutral.900",
+                  "$value": "{hds.core.palette.info.250}",
+                  "aliasOf": "hds.core.palette.info.250",
+                  "contrast": 7.76,
+                  "against": "neutral.850",
                   "min": 7,
                   "description": "info icon — 7:1 on `background.secondary` and on its own tint"
                 }
@@ -6865,7 +6866,7 @@
                 "hc-dark": {
                   "$value": "{hds.core.palette.black}",
                   "aliasOf": "hds.core.palette.black",
-                  "contrast": 8.72,
+                  "contrast": 10.1,
                   "against": "foreground.brand",
                   "min": 4.5
                 }
@@ -6911,7 +6912,7 @@
                 "hc-dark": {
                   "$value": "{hds.core.palette.black}",
                   "aliasOf": "hds.core.palette.black",
-                  "contrast": 8.97,
+                  "contrast": 10.42,
                   "against": "foreground.success",
                   "min": 4.5
                 }
@@ -6957,7 +6958,7 @@
                 "hc-dark": {
                   "$value": "{hds.core.palette.black}",
                   "aliasOf": "hds.core.palette.black",
-                  "contrast": 8.6,
+                  "contrast": 9.93,
                   "against": "foreground.warning",
                   "min": 4.5
                 }
@@ -7003,7 +7004,7 @@
                 "hc-dark": {
                   "$value": "{hds.core.palette.black}",
                   "aliasOf": "hds.core.palette.black",
-                  "contrast": 8.66,
+                  "contrast": 10.11,
                   "against": "foreground.danger",
                   "min": 4.5
                 }
@@ -7049,7 +7050,7 @@
                 "hc-dark": {
                   "$value": "{hds.core.palette.black}",
                   "aliasOf": "hds.core.palette.black",
-                  "contrast": 8.79,
+                  "contrast": 10.16,
                   "against": "foreground.info",
                   "min": 4.5
                 }
@@ -7095,10 +7096,10 @@
                     "description": "Link icon — default, 7:1 on `background.secondary`"
                   },
                   "hc-dark": {
-                    "$value": "{hds.core.palette.primary.300}",
-                    "aliasOf": "hds.core.palette.primary.300",
-                    "contrast": 7.43,
-                    "against": "neutral.900",
+                    "$value": "{hds.core.palette.primary.250}",
+                    "aliasOf": "hds.core.palette.primary.250",
+                    "contrast": 7.71,
+                    "against": "neutral.850",
                     "min": 7,
                     "description": "Link icon — default, 7:1 on `background.secondary`"
                   }
@@ -7143,10 +7144,10 @@
                     "description": "Link icon — hover, 7:1 on `background.secondary`"
                   },
                   "hc-dark": {
-                    "$value": "{hds.core.palette.primary.200}",
-                    "aliasOf": "hds.core.palette.primary.200",
-                    "contrast": 9.93,
-                    "against": "neutral.900",
+                    "$value": "{hds.core.palette.primary.150}",
+                    "aliasOf": "hds.core.palette.primary.150",
+                    "contrast": 10.18,
+                    "against": "neutral.850",
                     "min": 7,
                     "description": "Link icon — hover, 7:1 on `background.secondary`"
                   }
@@ -7193,8 +7194,8 @@
                   "hc-dark": {
                     "$value": "{hds.core.palette.primary.025}",
                     "aliasOf": "hds.core.palette.primary.025",
-                    "contrast": 16.72,
-                    "against": "neutral.900",
+                    "contrast": 14.97,
+                    "against": "neutral.850",
                     "min": 7,
                     "description": "Link icon — visited, 7:1 on `background.secondary`"
                   }
@@ -7239,10 +7240,10 @@
                     "description": "Link icon — focused, 7:1 on `background.secondary`"
                   },
                   "hc-dark": {
-                    "$value": "{hds.core.palette.primary.300}",
-                    "aliasOf": "hds.core.palette.primary.300",
-                    "contrast": 7.43,
-                    "against": "neutral.900",
+                    "$value": "{hds.core.palette.primary.250}",
+                    "aliasOf": "hds.core.palette.primary.250",
+                    "contrast": 7.71,
+                    "against": "neutral.850",
                     "min": 7,
                     "description": "Link icon — focused, 7:1 on `background.secondary`"
                   }
@@ -7287,10 +7288,10 @@
                     "description": "Link icon — pressed, 7:1 on `background.secondary`"
                   },
                   "hc-dark": {
-                    "$value": "{hds.core.palette.primary.100}",
-                    "aliasOf": "hds.core.palette.primary.100",
-                    "contrast": 13.01,
-                    "against": "neutral.900",
+                    "$value": "{hds.core.palette.primary.050}",
+                    "aliasOf": "hds.core.palette.primary.050",
+                    "contrast": 13.17,
+                    "against": "neutral.850",
                     "min": 7,
                     "description": "Link icon — pressed, 7:1 on `background.secondary`"
                   }
@@ -7340,10 +7341,10 @@
                       "description": "primary interactive fill — rest, clears 7:1 on `background.secondary`"
                     },
                     "hc-dark": {
-                      "$value": "{hds.core.palette.primary.300}",
-                      "aliasOf": "hds.core.palette.primary.300",
-                      "contrast": 7.43,
-                      "against": "neutral.900",
+                      "$value": "{hds.core.palette.primary.250}",
+                      "aliasOf": "hds.core.palette.primary.250",
+                      "contrast": 7.71,
+                      "against": "neutral.850",
                       "min": 7,
                       "description": "primary interactive fill — rest, clears 7:1 on `background.secondary`"
                     }
@@ -7388,10 +7389,10 @@
                       "description": "primary interactive fill — hover, clears 7:1 on `background.secondary`"
                     },
                     "hc-dark": {
-                      "$value": "{hds.core.palette.primary.200}",
-                      "aliasOf": "hds.core.palette.primary.200",
-                      "contrast": 9.93,
-                      "against": "neutral.900",
+                      "$value": "{hds.core.palette.primary.150}",
+                      "aliasOf": "hds.core.palette.primary.150",
+                      "contrast": 10.18,
+                      "against": "neutral.850",
                       "min": 7,
                       "description": "primary interactive fill — hover, clears 7:1 on `background.secondary`"
                     }
@@ -7436,10 +7437,10 @@
                       "description": "primary interactive fill — pressed, clears 7:1 on `background.secondary`"
                     },
                     "hc-dark": {
-                      "$value": "{hds.core.palette.primary.100}",
-                      "aliasOf": "hds.core.palette.primary.100",
-                      "contrast": 13.01,
-                      "against": "neutral.900",
+                      "$value": "{hds.core.palette.primary.050}",
+                      "aliasOf": "hds.core.palette.primary.050",
+                      "contrast": 13.17,
+                      "against": "neutral.850",
                       "min": 7,
                       "description": "primary interactive fill — pressed, clears 7:1 on `background.secondary`"
                     }
@@ -7484,10 +7485,10 @@
                       "description": "primary interactive fill — focused, clears 7:1 on `background.secondary`"
                     },
                     "hc-dark": {
-                      "$value": "{hds.core.palette.primary.300}",
-                      "aliasOf": "hds.core.palette.primary.300",
-                      "contrast": 7.43,
-                      "against": "neutral.900",
+                      "$value": "{hds.core.palette.primary.250}",
+                      "aliasOf": "hds.core.palette.primary.250",
+                      "contrast": 7.71,
+                      "against": "neutral.850",
                       "min": 7,
                       "description": "primary interactive fill — focused, clears 7:1 on `background.secondary`"
                     }
@@ -7532,10 +7533,10 @@
                       "description": "primary interactive fill — selected, clears 7:1 on `background.secondary`"
                     },
                     "hc-dark": {
-                      "$value": "{hds.core.palette.primary.300}",
-                      "aliasOf": "hds.core.palette.primary.300",
-                      "contrast": 7.43,
-                      "against": "neutral.900",
+                      "$value": "{hds.core.palette.primary.250}",
+                      "aliasOf": "hds.core.palette.primary.250",
+                      "contrast": 7.71,
+                      "against": "neutral.850",
                       "min": 7,
                       "description": "primary interactive fill — selected, clears 7:1 on `background.secondary`"
                     }
@@ -7582,7 +7583,7 @@
                   "hc-dark": {
                     "$value": "{hds.core.palette.black}",
                     "aliasOf": "hds.core.palette.black",
-                    "contrast": 8.72,
+                    "contrast": 10.1,
                     "against": "interactive.primary.fill.rest",
                     "min": 4.5
                   }
@@ -7627,9 +7628,9 @@
                       "min": 7
                     },
                     "hc-dark": {
-                      "$value": "{hds.core.palette.primary.350}",
-                      "aliasOf": "hds.core.palette.primary.350",
-                      "contrast": 7.46,
+                      "$value": "{hds.core.palette.primary.250}",
+                      "aliasOf": "hds.core.palette.primary.250",
+                      "contrast": 10.1,
                       "against": "background.primary",
                       "min": 7
                     }
@@ -7673,9 +7674,9 @@
                       "min": 7
                     },
                     "hc-dark": {
-                      "$value": "{hds.core.palette.primary.250}",
-                      "aliasOf": "hds.core.palette.primary.250",
-                      "contrast": 10.1,
+                      "$value": "{hds.core.palette.primary.150}",
+                      "aliasOf": "hds.core.palette.primary.150",
+                      "contrast": 13.33,
                       "against": "background.primary",
                       "min": 7
                     }
@@ -7719,9 +7720,9 @@
                       "min": 7
                     },
                     "hc-dark": {
-                      "$value": "{hds.core.palette.primary.150}",
-                      "aliasOf": "hds.core.palette.primary.150",
-                      "contrast": 13.33,
+                      "$value": "{hds.core.palette.primary.050}",
+                      "aliasOf": "hds.core.palette.primary.050",
+                      "contrast": 17.25,
                       "against": "background.primary",
                       "min": 7
                     }
@@ -7767,9 +7768,9 @@
                       "min": 7
                     },
                     "hc-dark": {
-                      "$value": "{hds.core.palette.primary.350}",
-                      "aliasOf": "hds.core.palette.primary.350",
-                      "contrast": 7.46,
+                      "$value": "{hds.core.palette.primary.250}",
+                      "aliasOf": "hds.core.palette.primary.250",
+                      "contrast": 10.1,
                       "against": "background.primary",
                       "min": 7
                     }
@@ -7813,9 +7814,9 @@
                       "min": 7
                     },
                     "hc-dark": {
-                      "$value": "{hds.core.palette.primary.250}",
-                      "aliasOf": "hds.core.palette.primary.250",
-                      "contrast": 10.1,
+                      "$value": "{hds.core.palette.primary.150}",
+                      "aliasOf": "hds.core.palette.primary.150",
+                      "contrast": 13.33,
                       "against": "background.primary",
                       "min": 7
                     }
@@ -7859,9 +7860,9 @@
                       "min": 7
                     },
                     "hc-dark": {
-                      "$value": "{hds.core.palette.primary.150}",
-                      "aliasOf": "hds.core.palette.primary.150",
-                      "contrast": 13.33,
+                      "$value": "{hds.core.palette.primary.050}",
+                      "aliasOf": "hds.core.palette.primary.050",
+                      "contrast": 17.25,
                       "against": "background.primary",
                       "min": 7
                     }
@@ -7907,9 +7908,9 @@
                       "min": 4.5
                     },
                     "hc-dark": {
-                      "$value": "{hds.core.palette.primary.350}",
-                      "aliasOf": "hds.core.palette.primary.350",
-                      "contrast": 7.46,
+                      "$value": "{hds.core.palette.primary.250}",
+                      "aliasOf": "hds.core.palette.primary.250",
+                      "contrast": 10.1,
                       "against": "background.primary",
                       "min": 4.5
                     }
@@ -7953,9 +7954,9 @@
                       "min": 4.5
                     },
                     "hc-dark": {
-                      "$value": "{hds.core.palette.primary.250}",
-                      "aliasOf": "hds.core.palette.primary.250",
-                      "contrast": 10.1,
+                      "$value": "{hds.core.palette.primary.150}",
+                      "aliasOf": "hds.core.palette.primary.150",
+                      "contrast": 13.33,
                       "against": "background.primary",
                       "min": 4.5
                     }
@@ -7999,9 +8000,9 @@
                       "min": 4.5
                     },
                     "hc-dark": {
-                      "$value": "{hds.core.palette.primary.150}",
-                      "aliasOf": "hds.core.palette.primary.150",
-                      "contrast": 13.33,
+                      "$value": "{hds.core.palette.primary.050}",
+                      "aliasOf": "hds.core.palette.primary.050",
+                      "contrast": 17.25,
                       "against": "background.primary",
                       "min": 4.5
                     }
@@ -8047,9 +8048,9 @@
                       "min": 4.5
                     },
                     "hc-dark": {
-                      "$value": "{hds.core.palette.primary.350}",
-                      "aliasOf": "hds.core.palette.primary.350",
-                      "contrast": 7.46,
+                      "$value": "{hds.core.palette.primary.250}",
+                      "aliasOf": "hds.core.palette.primary.250",
+                      "contrast": 10.1,
                       "against": "background.primary",
                       "min": 4.5
                     }
@@ -8093,9 +8094,9 @@
                       "min": 4.5
                     },
                     "hc-dark": {
-                      "$value": "{hds.core.palette.primary.250}",
-                      "aliasOf": "hds.core.palette.primary.250",
-                      "contrast": 10.1,
+                      "$value": "{hds.core.palette.primary.150}",
+                      "aliasOf": "hds.core.palette.primary.150",
+                      "contrast": 13.33,
                       "against": "background.primary",
                       "min": 4.5
                     }
@@ -8139,9 +8140,9 @@
                       "min": 4.5
                     },
                     "hc-dark": {
-                      "$value": "{hds.core.palette.primary.150}",
-                      "aliasOf": "hds.core.palette.primary.150",
-                      "contrast": 13.33,
+                      "$value": "{hds.core.palette.primary.050}",
+                      "aliasOf": "hds.core.palette.primary.050",
+                      "contrast": 17.25,
                       "against": "background.primary",
                       "min": 4.5
                     }
@@ -8363,12 +8364,12 @@
                       "legibleFor": "interactive.primary.text.pressed"
                     },
                     "hc-dark": {
-                      "$value": "#8eadac1a",
+                      "$value": "#9fb9b81a",
                       "tint": {
                         "color": "{hds.color.interactive.primary.fill.rest}",
                         "opacity": "{hds.opacity.10}"
                       },
-                      "contrast": 11.99,
+                      "contrast": 15.35,
                       "against": "background.primary",
                       "contrastModel": "ink-on-composite",
                       "legibleFor": "interactive.primary.text.pressed"
@@ -8418,10 +8419,10 @@
                       "description": "destructive interactive fill — rest, clears 7:1 on `background.secondary`"
                     },
                     "hc-dark": {
-                      "$value": "{hds.core.palette.danger.300}",
-                      "aliasOf": "hds.core.palette.danger.300",
-                      "contrast": 7.38,
-                      "against": "neutral.900",
+                      "$value": "{hds.core.palette.danger.250}",
+                      "aliasOf": "hds.core.palette.danger.250",
+                      "contrast": 7.72,
+                      "against": "neutral.850",
                       "min": 7,
                       "description": "destructive interactive fill — rest, clears 7:1 on `background.secondary`"
                     }
@@ -8466,10 +8467,10 @@
                       "description": "destructive interactive fill — hover, clears 7:1 on `background.secondary`"
                     },
                     "hc-dark": {
-                      "$value": "{hds.core.palette.danger.200}",
-                      "aliasOf": "hds.core.palette.danger.200",
-                      "contrast": 9.95,
-                      "against": "neutral.900",
+                      "$value": "{hds.core.palette.danger.150}",
+                      "aliasOf": "hds.core.palette.danger.150",
+                      "contrast": 10.18,
+                      "against": "neutral.850",
                       "min": 7,
                       "description": "destructive interactive fill — hover, clears 7:1 on `background.secondary`"
                     }
@@ -8514,10 +8515,10 @@
                       "description": "destructive interactive fill — pressed, clears 7:1 on `background.secondary`"
                     },
                     "hc-dark": {
-                      "$value": "{hds.core.palette.danger.100}",
-                      "aliasOf": "hds.core.palette.danger.100",
-                      "contrast": 13,
-                      "against": "neutral.900",
+                      "$value": "{hds.core.palette.danger.050}",
+                      "aliasOf": "hds.core.palette.danger.050",
+                      "contrast": 13.15,
+                      "against": "neutral.850",
                       "min": 7,
                       "description": "destructive interactive fill — pressed, clears 7:1 on `background.secondary`"
                     }
@@ -8562,10 +8563,10 @@
                       "description": "destructive interactive fill — focused, clears 7:1 on `background.secondary`"
                     },
                     "hc-dark": {
-                      "$value": "{hds.core.palette.danger.300}",
-                      "aliasOf": "hds.core.palette.danger.300",
-                      "contrast": 7.38,
-                      "against": "neutral.900",
+                      "$value": "{hds.core.palette.danger.250}",
+                      "aliasOf": "hds.core.palette.danger.250",
+                      "contrast": 7.72,
+                      "against": "neutral.850",
                       "min": 7,
                       "description": "destructive interactive fill — focused, clears 7:1 on `background.secondary`"
                     }
@@ -8610,10 +8611,10 @@
                       "description": "destructive interactive fill — selected, clears 7:1 on `background.secondary`"
                     },
                     "hc-dark": {
-                      "$value": "{hds.core.palette.danger.300}",
-                      "aliasOf": "hds.core.palette.danger.300",
-                      "contrast": 7.38,
-                      "against": "neutral.900",
+                      "$value": "{hds.core.palette.danger.250}",
+                      "aliasOf": "hds.core.palette.danger.250",
+                      "contrast": 7.72,
+                      "against": "neutral.850",
                       "min": 7,
                       "description": "destructive interactive fill — selected, clears 7:1 on `background.secondary`"
                     }
@@ -8660,7 +8661,7 @@
                   "hc-dark": {
                     "$value": "{hds.core.palette.black}",
                     "aliasOf": "hds.core.palette.black",
-                    "contrast": 8.66,
+                    "contrast": 10.11,
                     "against": "interactive.destructive.fill.rest",
                     "min": 4.5
                   }
@@ -8705,9 +8706,9 @@
                       "min": 7
                     },
                     "hc-dark": {
-                      "$value": "{hds.core.palette.danger.350}",
-                      "aliasOf": "hds.core.palette.danger.350",
-                      "contrast": 7.46,
+                      "$value": "{hds.core.palette.danger.250}",
+                      "aliasOf": "hds.core.palette.danger.250",
+                      "contrast": 10.11,
                       "against": "background.tertiary",
                       "min": 7
                     }
@@ -8751,9 +8752,9 @@
                       "min": 7
                     },
                     "hc-dark": {
-                      "$value": "{hds.core.palette.danger.250}",
-                      "aliasOf": "hds.core.palette.danger.250",
-                      "contrast": 10.11,
+                      "$value": "{hds.core.palette.danger.150}",
+                      "aliasOf": "hds.core.palette.danger.150",
+                      "contrast": 13.34,
                       "against": "background.tertiary",
                       "min": 7
                     }
@@ -8797,9 +8798,9 @@
                       "min": 7
                     },
                     "hc-dark": {
-                      "$value": "{hds.core.palette.danger.150}",
-                      "aliasOf": "hds.core.palette.danger.150",
-                      "contrast": 13.34,
+                      "$value": "{hds.core.palette.danger.050}",
+                      "aliasOf": "hds.core.palette.danger.050",
+                      "contrast": 17.23,
                       "against": "background.tertiary",
                       "min": 7
                     }
@@ -8845,9 +8846,9 @@
                       "min": 7
                     },
                     "hc-dark": {
-                      "$value": "{hds.core.palette.danger.350}",
-                      "aliasOf": "hds.core.palette.danger.350",
-                      "contrast": 7.46,
+                      "$value": "{hds.core.palette.danger.250}",
+                      "aliasOf": "hds.core.palette.danger.250",
+                      "contrast": 10.11,
                       "against": "background.tertiary",
                       "min": 7
                     }
@@ -8891,9 +8892,9 @@
                       "min": 7
                     },
                     "hc-dark": {
-                      "$value": "{hds.core.palette.danger.250}",
-                      "aliasOf": "hds.core.palette.danger.250",
-                      "contrast": 10.11,
+                      "$value": "{hds.core.palette.danger.150}",
+                      "aliasOf": "hds.core.palette.danger.150",
+                      "contrast": 13.34,
                       "against": "background.tertiary",
                       "min": 7
                     }
@@ -8937,9 +8938,9 @@
                       "min": 7
                     },
                     "hc-dark": {
-                      "$value": "{hds.core.palette.danger.150}",
-                      "aliasOf": "hds.core.palette.danger.150",
-                      "contrast": 13.34,
+                      "$value": "{hds.core.palette.danger.050}",
+                      "aliasOf": "hds.core.palette.danger.050",
+                      "contrast": 17.23,
                       "against": "background.tertiary",
                       "min": 7
                     }
@@ -8985,9 +8986,9 @@
                       "min": 4.5
                     },
                     "hc-dark": {
-                      "$value": "{hds.core.palette.danger.350}",
-                      "aliasOf": "hds.core.palette.danger.350",
-                      "contrast": 7.46,
+                      "$value": "{hds.core.palette.danger.250}",
+                      "aliasOf": "hds.core.palette.danger.250",
+                      "contrast": 10.11,
                       "against": "background.tertiary",
                       "min": 4.5
                     }
@@ -9031,9 +9032,9 @@
                       "min": 4.5
                     },
                     "hc-dark": {
-                      "$value": "{hds.core.palette.danger.250}",
-                      "aliasOf": "hds.core.palette.danger.250",
-                      "contrast": 10.11,
+                      "$value": "{hds.core.palette.danger.150}",
+                      "aliasOf": "hds.core.palette.danger.150",
+                      "contrast": 13.34,
                       "against": "background.tertiary",
                       "min": 4.5
                     }
@@ -9077,9 +9078,9 @@
                       "min": 4.5
                     },
                     "hc-dark": {
-                      "$value": "{hds.core.palette.danger.150}",
-                      "aliasOf": "hds.core.palette.danger.150",
-                      "contrast": 13.34,
+                      "$value": "{hds.core.palette.danger.050}",
+                      "aliasOf": "hds.core.palette.danger.050",
+                      "contrast": 17.23,
                       "against": "background.tertiary",
                       "min": 4.5
                     }
@@ -9125,9 +9126,9 @@
                       "min": 4.5
                     },
                     "hc-dark": {
-                      "$value": "{hds.core.palette.danger.350}",
-                      "aliasOf": "hds.core.palette.danger.350",
-                      "contrast": 7.46,
+                      "$value": "{hds.core.palette.danger.250}",
+                      "aliasOf": "hds.core.palette.danger.250",
+                      "contrast": 10.11,
                       "against": "background.tertiary",
                       "min": 4.5
                     }
@@ -9171,9 +9172,9 @@
                       "min": 4.5
                     },
                     "hc-dark": {
-                      "$value": "{hds.core.palette.danger.250}",
-                      "aliasOf": "hds.core.palette.danger.250",
-                      "contrast": 10.11,
+                      "$value": "{hds.core.palette.danger.150}",
+                      "aliasOf": "hds.core.palette.danger.150",
+                      "contrast": 13.34,
                       "against": "background.tertiary",
                       "min": 4.5
                     }
@@ -9217,9 +9218,9 @@
                       "min": 4.5
                     },
                     "hc-dark": {
-                      "$value": "{hds.core.palette.danger.150}",
-                      "aliasOf": "hds.core.palette.danger.150",
-                      "contrast": 13.34,
+                      "$value": "{hds.core.palette.danger.050}",
+                      "aliasOf": "hds.core.palette.danger.050",
+                      "contrast": 17.23,
                       "against": "background.tertiary",
                       "min": 4.5
                     }
@@ -9428,10 +9429,10 @@
                       "against": "neutral.100"
                     },
                     "hc-dark": {
-                      "$value": "{hds.core.palette.neutral.850}",
-                      "aliasOf": "hds.core.palette.neutral.850",
-                      "contrast": 1.11,
-                      "against": "neutral.900"
+                      "$value": "{hds.core.palette.neutral.800}",
+                      "aliasOf": "hds.core.palette.neutral.800",
+                      "contrast": 1.15,
+                      "against": "neutral.850"
                     }
                   },
                   "figma": {
@@ -9470,10 +9471,10 @@
                       "against": "neutral.100"
                     },
                     "hc-dark": {
-                      "$value": "{hds.core.palette.neutral.750}",
-                      "aliasOf": "hds.core.palette.neutral.750",
-                      "contrast": 1.51,
-                      "against": "neutral.900"
+                      "$value": "{hds.core.palette.neutral.700}",
+                      "aliasOf": "hds.core.palette.neutral.700",
+                      "contrast": 1.62,
+                      "against": "neutral.850"
                     }
                   },
                   "figma": {
@@ -9512,10 +9513,10 @@
                       "against": "neutral.100"
                     },
                     "hc-dark": {
-                      "$value": "{hds.core.palette.neutral.650}",
-                      "aliasOf": "hds.core.palette.neutral.650",
-                      "contrast": 2.19,
-                      "against": "neutral.900"
+                      "$value": "{hds.core.palette.neutral.600}",
+                      "aliasOf": "hds.core.palette.neutral.600",
+                      "contrast": 2.37,
+                      "against": "neutral.850"
                     }
                   },
                   "figma": {
@@ -9554,10 +9555,10 @@
                       "against": "neutral.100"
                     },
                     "hc-dark": {
-                      "$value": "{hds.core.palette.neutral.850}",
-                      "aliasOf": "hds.core.palette.neutral.850",
-                      "contrast": 1.11,
-                      "against": "neutral.900"
+                      "$value": "{hds.core.palette.neutral.800}",
+                      "aliasOf": "hds.core.palette.neutral.800",
+                      "contrast": 1.15,
+                      "against": "neutral.850"
                     }
                   },
                   "figma": {
@@ -9596,10 +9597,10 @@
                       "against": "neutral.100"
                     },
                     "hc-dark": {
-                      "$value": "{hds.core.palette.neutral.850}",
-                      "aliasOf": "hds.core.palette.neutral.850",
-                      "contrast": 1.11,
-                      "against": "neutral.900"
+                      "$value": "{hds.core.palette.neutral.800}",
+                      "aliasOf": "hds.core.palette.neutral.800",
+                      "contrast": 1.15,
+                      "against": "neutral.850"
                     }
                   },
                   "figma": {
@@ -9644,7 +9645,7 @@
                   "hc-dark": {
                     "$value": "{hds.core.palette.white}",
                     "aliasOf": "hds.core.palette.white",
-                    "contrast": 16.03,
+                    "contrast": 13.89,
                     "against": "interactive.neutral.fill.rest",
                     "min": 4.5
                   }
@@ -10538,8 +10539,8 @@
                   "against": "self"
                 },
                 "hc-dark": {
-                  "$value": "{hds.core.palette.neutral.750}",
-                  "aliasOf": "hds.core.palette.neutral.750",
+                  "$value": "{hds.core.palette.neutral.700}",
+                  "aliasOf": "hds.core.palette.neutral.700",
                   "contrast": 1,
                   "against": "self"
                 }
@@ -10584,9 +10585,9 @@
                   "description": "Label, icon or mark on a disabled fill — muted but clears 4.5:1"
                 },
                 "hc-dark": {
-                  "$value": "{hds.core.palette.neutral.300}",
-                  "aliasOf": "hds.core.palette.neutral.300",
-                  "contrast": 4.88,
+                  "$value": "{hds.core.palette.neutral.250}",
+                  "aliasOf": "hds.core.palette.neutral.250",
+                  "contrast": 4.71,
                   "against": "disabled.fill",
                   "min": 4.5,
                   "description": "Label, icon or mark on a disabled fill — muted but clears 4.5:1"
@@ -10632,10 +10633,10 @@
                   "description": "Disabled text — reduced contrast, legible; clears 4.5:1"
                 },
                 "hc-dark": {
-                  "$value": "{hds.core.palette.neutral.450}",
-                  "aliasOf": "hds.core.palette.neutral.450",
-                  "contrast": 4.6,
-                  "against": "neutral.900",
+                  "$value": "{hds.core.palette.neutral.400}",
+                  "aliasOf": "hds.core.palette.neutral.400",
+                  "contrast": 4.86,
+                  "against": "neutral.850",
                   "min": 4.5,
                   "description": "Disabled text — reduced contrast, legible; clears 4.5:1"
                 }
@@ -10680,10 +10681,10 @@
                   "description": "Disabled icon — reduced contrast, legible; clears 4.5:1"
                 },
                 "hc-dark": {
-                  "$value": "{hds.core.palette.neutral.450}",
-                  "aliasOf": "hds.core.palette.neutral.450",
-                  "contrast": 4.6,
-                  "against": "neutral.900",
+                  "$value": "{hds.core.palette.neutral.400}",
+                  "aliasOf": "hds.core.palette.neutral.400",
+                  "contrast": 4.86,
+                  "against": "neutral.850",
                   "min": 4.5,
                   "description": "Disabled icon — reduced contrast, legible; clears 4.5:1"
                 }
@@ -10728,10 +10729,10 @@
                   "description": "Disabled control border — reduced contrast, legible; clears 4.5:1"
                 },
                 "hc-dark": {
-                  "$value": "{hds.core.palette.neutral.450}",
-                  "aliasOf": "hds.core.palette.neutral.450",
-                  "contrast": 4.6,
-                  "against": "neutral.900",
+                  "$value": "{hds.core.palette.neutral.400}",
+                  "aliasOf": "hds.core.palette.neutral.400",
+                  "contrast": 4.86,
+                  "against": "neutral.850",
                   "min": 4.5,
                   "description": "Disabled control border — reduced contrast, legible; clears 4.5:1"
                 }
@@ -11257,9 +11258,9 @@
                     "description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 4.5:1 against `background.secondary`, the ground it is gated on, not the page alone"
                   },
                   "hc-dark": {
-                    "$value": "{hds.core.palette.neutral.500}",
-                    "aliasOf": "hds.core.palette.neutral.500",
-                    "contrast": 4.57,
+                    "$value": "{hds.core.palette.neutral.400}",
+                    "aliasOf": "hds.core.palette.neutral.400",
+                    "contrast": 6.36,
                     "against": "background.secondary",
                     "min": 4.5,
                     "description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 4.5:1 against `background.secondary`, the ground it is gated on, not the page alone"
@@ -11305,12 +11306,12 @@
                     "description": "Form field hover border — four ramp steps stronger than rest, gated at 4.5:1 on `background.secondary`. A field draws no hover fill, so this border is its hover cue, with the pointer"
                   },
                   "hc-dark": {
-                    "$value": "{hds.core.palette.neutral.300}",
-                    "aliasOf": "hds.core.palette.neutral.300",
-                    "contrast": 8.66,
+                    "$value": "{hds.core.palette.neutral.150}",
+                    "aliasOf": "hds.core.palette.neutral.150",
+                    "contrast": 13.36,
                     "against": "background.secondary",
                     "min": 4.5,
-                    "description": "Form field hover border — four ramp steps stronger than rest, gated at 4.5:1 on `background.secondary`. A field draws no hover fill, so this border is its hover cue, with the pointer"
+                    "description": "Form field hover border — five ramp steps stronger than rest, gated at 4.5:1 on `background.secondary`. A field draws no hover fill, so this border is its hover cue, with the pointer"
                   }
                 },
                 "figma": {
@@ -11354,10 +11355,10 @@
                   "description": "Form field placeholder ink — a readable hint, 7:1 on `background.secondary` behind the transparent fill (not a sub-AA placeholder)"
                 },
                 "hc-dark": {
-                  "$value": "{hds.core.palette.neutral.300}",
-                  "aliasOf": "hds.core.palette.neutral.300",
-                  "contrast": 7.38,
-                  "against": "neutral.900",
+                  "$value": "{hds.core.palette.neutral.250}",
+                  "aliasOf": "hds.core.palette.neutral.250",
+                  "contrast": 7.67,
+                  "against": "neutral.850",
                   "min": 7,
                   "description": "Form field placeholder ink — a readable hint, 7:1 on `background.secondary` behind the transparent fill (not a sub-AA placeholder)"
                 }
@@ -11451,10 +11452,10 @@
                   "min": 3
                 },
                 "hc-dark": {
-                  "$value": "{hds.core.palette.neutral.600}",
-                  "aliasOf": "hds.core.palette.neutral.600",
-                  "contrast": 3.11,
-                  "against": "background.primary",
+                  "$value": "{hds.core.palette.neutral.500}",
+                  "aliasOf": "hds.core.palette.neutral.500",
+                  "contrast": 3.49,
+                  "against": "foreground.raised",
                   "min": 3
                 }
               },
@@ -21657,14 +21658,14 @@
               "dark": {
                 "$value": [
                   {
-                    "color": "#0e0c0a08",
+                    "color": "#00000040",
                     "offsetX": "0px",
                     "offsetY": "1px",
                     "blur": "2px",
                     "spread": "0px"
                   },
                   {
-                    "color": "#0e0c0a05",
+                    "color": "#00000026",
                     "offsetX": "0px",
                     "offsetY": "1px",
                     "blur": "3px",
@@ -21675,14 +21676,14 @@
               "hc-dark": {
                 "$value": [
                   {
-                    "color": "#0e0c0a08",
+                    "color": "#00000040",
                     "offsetX": "0px",
                     "offsetY": "1px",
                     "blur": "2px",
                     "spread": "0px"
                   },
                   {
-                    "color": "#0e0c0a05",
+                    "color": "#00000026",
                     "offsetX": "0px",
                     "offsetY": "1px",
                     "blur": "3px",
@@ -21733,14 +21734,14 @@
               "dark": {
                 "$value": [
                   {
-                    "color": "#0e0c0a0a",
+                    "color": "#00000040",
                     "offsetX": "0px",
                     "offsetY": "1px",
                     "blur": "2px",
                     "spread": "-1px"
                   },
                   {
-                    "color": "#0e0c0a08",
+                    "color": "#0000002e",
                     "offsetX": "0px",
                     "offsetY": "2px",
                     "blur": "6px",
@@ -21751,14 +21752,14 @@
               "hc-dark": {
                 "$value": [
                   {
-                    "color": "#0e0c0a0a",
+                    "color": "#00000040",
                     "offsetX": "0px",
                     "offsetY": "1px",
                     "blur": "2px",
                     "spread": "-1px"
                   },
                   {
-                    "color": "#0e0c0a08",
+                    "color": "#0000002e",
                     "offsetX": "0px",
                     "offsetY": "2px",
                     "blur": "6px",
@@ -21809,14 +21810,14 @@
               "dark": {
                 "$value": [
                   {
-                    "color": "#0e0c0a0f",
+                    "color": "#0000004d",
                     "offsetX": "0px",
                     "offsetY": "2px",
                     "blur": "4px",
                     "spread": "-2px"
                   },
                   {
-                    "color": "#0e0c0a0a",
+                    "color": "#00000033",
                     "offsetX": "0px",
                     "offsetY": "4px",
                     "blur": "12px",
@@ -21827,14 +21828,14 @@
               "hc-dark": {
                 "$value": [
                   {
-                    "color": "#0e0c0a0f",
+                    "color": "#0000004d",
                     "offsetX": "0px",
                     "offsetY": "2px",
                     "blur": "4px",
                     "spread": "-2px"
                   },
                   {
-                    "color": "#0e0c0a0a",
+                    "color": "#00000033",
                     "offsetX": "0px",
                     "offsetY": "4px",
                     "blur": "12px",
@@ -21885,14 +21886,14 @@
               "dark": {
                 "$value": [
                   {
-                    "color": "#0e0c0a12",
+                    "color": "#0000004d",
                     "offsetX": "0px",
                     "offsetY": "3px",
                     "blur": "6px",
                     "spread": "-3px"
                   },
                   {
-                    "color": "#0e0c0a0d",
+                    "color": "#00000033",
                     "offsetX": "0px",
                     "offsetY": "8px",
                     "blur": "20px",
@@ -21903,14 +21904,14 @@
               "hc-dark": {
                 "$value": [
                   {
-                    "color": "#0e0c0a12",
+                    "color": "#0000004d",
                     "offsetX": "0px",
                     "offsetY": "3px",
                     "blur": "6px",
                     "spread": "-3px"
                   },
                   {
-                    "color": "#0e0c0a0d",
+                    "color": "#00000033",
                     "offsetX": "0px",
                     "offsetY": "8px",
                     "blur": "20px",
@@ -21961,14 +21962,14 @@
               "dark": {
                 "$value": [
                   {
-                    "color": "#0e0c0a17",
+                    "color": "#00000059",
                     "offsetX": "0px",
                     "offsetY": "4px",
                     "blur": "8px",
                     "spread": "-4px"
                   },
                   {
-                    "color": "#0e0c0a12",
+                    "color": "#00000040",
                     "offsetX": "0px",
                     "offsetY": "14px",
                     "blur": "32px",
@@ -21979,14 +21980,14 @@
               "hc-dark": {
                 "$value": [
                   {
-                    "color": "#0e0c0a17",
+                    "color": "#00000059",
                     "offsetX": "0px",
                     "offsetY": "4px",
                     "blur": "8px",
                     "spread": "-4px"
                   },
                   {
-                    "color": "#0e0c0a12",
+                    "color": "#00000040",
                     "offsetX": "0px",
                     "offsetY": "14px",
                     "blur": "32px",
@@ -22037,14 +22038,14 @@
               "dark": {
                 "$value": [
                   {
-                    "color": "#0e0c0a1c",
+                    "color": "#00000059",
                     "offsetX": "0px",
                     "offsetY": "6px",
                     "blur": "12px",
                     "spread": "-6px"
                   },
                   {
-                    "color": "#0e0c0a17",
+                    "color": "#0000004d",
                     "offsetX": "0px",
                     "offsetY": "22px",
                     "blur": "52px",
@@ -22055,14 +22056,14 @@
               "hc-dark": {
                 "$value": [
                   {
-                    "color": "#0e0c0a1c",
+                    "color": "#00000059",
                     "offsetX": "0px",
                     "offsetY": "6px",
                     "blur": "12px",
                     "spread": "-6px"
                   },
                   {
-                    "color": "#0e0c0a17",
+                    "color": "#0000004d",
                     "offsetX": "0px",
                     "offsetY": "22px",
                     "blur": "52px",
@@ -22107,7 +22108,7 @@
               "dark": {
                 "$value": [
                   {
-                    "color": "#0e0c0a4d",
+                    "color": "#00000033",
                     "offsetX": "0px",
                     "offsetY": "2px",
                     "blur": "4px",
@@ -22119,7 +22120,7 @@
               "hc-dark": {
                 "$value": [
                   {
-                    "color": "#0e0c0a4d",
+                    "color": "#00000033",
                     "offsetX": "0px",
                     "offsetY": "2px",
                     "blur": "4px",
@@ -23548,7 +23549,7 @@
         "danger: the brand's hue 27.",
         "dimensions: 4px grid, 8px spacing rhythm, 'comfortable' density (sets component sizes), radius scale 1 (base radius 4px).",
         "motion: 'relaxed' tempo sets the durations; each reduced-motion twin is a short fade of at most 100ms.",
-        "shadow: 6 steps (xs–2xl) of two layers each, plus a one-layer inset, softness 1; tinted to hue 65 at 0.15. Full shadows in light, reduced in dark, where surface lightness carries elevation.",
+        "shadow: 6 steps (xs–2xl) of two layers each, plus a one-layer inset, softness 1; tinted to hue 65 at 0.15. In dark they are black at 2.5 times light's strength, unless a dark mode sets its own tint.",
         "gradient: none — the brand declares no gradients, and none are added by default.",
         "layout: 5 breakpoints (sm 0, md 768, lg 1024, xl 1440, 2xl 1920); 12-column grid (4/8/12/12/12 by breakpoint); gutters 16/16/24/24/32px and margins 16/24/24/32/48px, from the spacing scale; containers max 1440px, narrow 720px.",
         "typography: 22-step size ladder (10–160px), a fixed set rather than a ratio; weights subtle/default/emphasis/strong/max → 300/400/600/700/900; families display Inter, title Inter, body Inter, label Inter, caption Inter, eyebrow Inter; 'compact' type scale. 51 text styles: title and display sizes follow the type scale, display tops out at '3xl' (144px), title.2xs is left out. 10 styles shrink on mobile — body stays fixed, titles drop about one step, display settles near 40–48px — through clamp() from 375 to 1280px and in desktop and mobile modes.",

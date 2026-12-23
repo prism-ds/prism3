@@ -32,7 +32,7 @@
     },
     "customModes": {
       "type": "array",
-      "description": "User-added appearance modes. Each `{ name, base }` is a snapshot: when it is created, the per-mode input of the mode it starts from (`overrides`, `modeLevers`, `modeAnchors`, `surfaces`, `outlineHoverFill`) is copied under its own name, and from then on it stands alone. Later changes to that mode never reach it, and that mode may be turned off. `base` records which mode it started from (light or dark only, not hc/wireframe) and sets the appearance it derives with (same kind/family/mins). `name` must be a slug, unique, and not a reserved built-in mode. Custom modes are themselves customizable. Omit for none (byte-identical).",
+      "description": "User-added appearance modes. Each `{ name, base }` is a snapshot: when it is created, the per-mode input of the mode it starts from (`overrides`, `modeLevers`, `modeAnchors`, `surfaces`, `outlineHoverFill`) is copied under its own name, and from then on it stands alone. Later changes to that mode never reach it, and that mode may be turned off. `base` records which mode it started from (light or dark only, not hc/wireframe) and sets the appearance it derives with (same kind/family/mins). `name` must be a slug, unique, and not a reserved built-in mode. Custom modes are themselves customizable. Each is a brand of its own unless `brand` groups it with others: it gets every appearance the file has on, and the ones it doesn't hold are generated. Omit for none (byte-identical).",
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -40,7 +40,7 @@
         "properties": {
           "name": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "description": "Custom mode name — a lowercase slug (letters/digits/hyphen, starts with a letter or digit). Must not collide with a built-in mode (light/dark/hc-light/hc-dark/wireframe) or another custom mode; brandTheme() rejects those." },
           "base": { "type": "string", "enum": ["light", "dark"], "description": "The mode this one started from, kept for reference, and the appearance it derives with. Only 'light' or 'dark' (hc/wireframe cannot be a base). It need not be a mode this brand generates: the custom mode carries its own copy of that mode's per-mode input." },
-          "brand": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "description": "Set only on a mode that belongs to an added brand: that brand's name as a lowercase slug. An added brand is held as one mode per appearance, and this field marks them as one brand, so the file can switch brand with one mode change. A brand's modes each have a different base and share the same non-color settings. It can't name the file's own brand. Omit it on any other custom mode." }
+          "brand": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "description": "Set only on a mode that belongs to an added brand: that brand's name as a lowercase slug. An added brand is held as one mode per appearance, and this field marks them as one brand, so the file can switch brand with one mode change. A brand's modes each have a different base and share the same non-color settings. It can't name the file's own brand. Omitted, the mode is a brand of its own, named after the mode." }
         }
       }
     },
@@ -139,7 +139,7 @@
           "shadow": {
             "type": "object",
             "additionalProperties": false,
-            "description": "Per-mode shadow personality — a different blur `softness` and/or `tint` (hue + amount) for this mode. Same shape as the global `shadow` lever. Re-derives this mode's shadow ramp via the same buildShadow the baseline uses, picking the mode's appearance layer-set (dark/dark-based → reduced layers; light/light-based → full). Rides `$extensions.prism3.modes.<mode>` on the shadow leaf + a `shadow-<mode>/*` Figma effect-style set.",
+            "description": "Per-mode shadow personality — a different blur `softness` and/or `tint` (hue + amount) for this mode. Same shape as the global `shadow` lever. Re-derives this mode's shadow ramp via the same buildShadow the baseline uses, picking the mode's appearance layer-set (dark/dark-based → black at 2.5 times light's strength, in this mode's tint if it sets one; light/light-based → light's). Rides `$extensions.prism3.modes.<mode>` on the shadow leaf + a `shadow-<mode>/*` Figma effect-style set.",
             "properties": {
               "softness": { "type": "number", "minimum": 0, "maximum": 2, "description": "Per-mode blur:offset softness (0 = crisp/product … 1 = default … 2 = soft/marketing)." },
               "tint": {
@@ -309,7 +309,7 @@
       "type": "string",
       "enum": ["card", "page", "white"],
       "default": "white",
-      "description": "The raised surface: what `color.foreground.raised`, the panel of a dialog, sheet, popover or menu, holds in light and hc-light. 'white' (default): pure white. 'card': the card surface, `foreground.primary`. 'page': the page, `background.primary`. Dark and hc-dark always take the card surface, so a dialog keeps its lift there."
+      "description": "The raised surface: what `color.foreground.raised`, the panel of a dialog, sheet, popover or menu, holds in light and hc-light. 'white' (default): pure white. 'card': the card surface, `foreground.primary`. 'page': the page, `background.primary`. Dark always takes the card surface, and hc-dark a gray lighter than its black card, so a dialog keeps its lift there."
     },
     "scrimStrength": {
       "type": "string",
@@ -677,7 +677,7 @@
     "shadow": {
       "type": "object",
       "additionalProperties": false,
-      "description": "Shadow / elevation axis. A 6-step ramp (xs–2xl) + inset, 2-layer (key+ambient), mode-aware (full in light; reduced in dark — the surface ladder carries dark elevation, the lift-primary model).",
+      "description": "Shadow / elevation axis. A 6-step ramp (xs–2xl) + inset, 2-layer (key+ambient), mode-aware: in dark every layer is black at 2.5 times light's strength, unless a dark mode sets its own tint.",
       "properties": {
         "softness": { "oneOf": [ { "type": "number", "default": 1, "description": "Blur:offset personality dial. Low → crisp/product; high → soft/marketing. Scales blur across the ramp." }, { "type": "string", "enum": ["crisp", "standard", "soft", "diffuse"], "description": "Named stop — crisp 0.4 · standard 1 · soft 1.4 · diffuse 2." } ] },
         "tint": {
