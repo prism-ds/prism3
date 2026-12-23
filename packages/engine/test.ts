@@ -26093,9 +26093,9 @@ arm: {
       if (NEUTRAL_EXAMPLES.test(d.ai.whenToUse)) c2Bad.push(`${d.id} whenToUse names a neutral-only example: "${d.ai.whenToUse.slice(0, 70)}"`);
     for (const d of [iconButtonNeutral, flushIconButton])
       if (!NEUTRAL_EXAMPLES.test(d.ai.whenToUse)) c2Bad.push(`${d.id} whenToUse lost the examples the other siblings send it`);
-    for (const d of [iconButton, iconButtonDestructive, flushIconButton, flushIconButtonDestructive])
+    for (const d of [iconButton, iconButtonDestructive])
       if (NEUTRAL_EXAMPLES.test(d.docs.usage ?? '')) c2Bad.push(`${d.id} usage names a neutral-only example`);
-    for (const fam of [[button, buttonDestructive, buttonNeutral], [iconButton, iconButtonDestructive, iconButtonNeutral], [flushIconButton, flushIconButtonDestructive, flushIconButtonNeutral]]) {
+    for (const fam of [[button, buttonDestructive, buttonNeutral], [iconButton, iconButtonDestructive, iconButtonNeutral]]) {
       if (new Set(fam.map((d) => d.ai.whenToUse)).size !== 3) c2Bad.push(`${fam[0].id} family shares a whenToUse`);
       for (const d of fam) if (/\bdeletes or removes something\b/.test(d.ai.whenToUse) !== d.id.endsWith('-destructive')) c2Bad.push(`${d.id} whenToUse ${d.id.endsWith('-destructive') ? 'does not say' : 'says'} the action deletes or removes something`);
     }

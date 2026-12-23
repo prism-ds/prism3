@@ -86,4 +86,4 @@ placed instance looks.
 
 - **Must:** the flush icon button is one component with a `tone` axis, `neutral` first, then `primary`. A def that nests it names the tone, and it is `neutral`.
 - **Mistake:** a sibling component per color, as Button and Icon button have, or a nest whose `variant` leaves `tone` out: a coordinate short of an axis matches no member, so nothing is nested.
-- **Settled by:** #5629
+- **Settled by:** docs/28 §5.7.39
