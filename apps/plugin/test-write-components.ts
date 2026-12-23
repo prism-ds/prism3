@@ -57,6 +57,7 @@
 // The three selection controls read back for #1011 are resolved through `componentDefs` rather than
 // imported by name — the engine's components entry names only `button`, `fieldLabel` and `fieldMessage`, and
 // #804's own reasoning says an id-based lookup is the one the main thread does.
+import { onRealTimers } from './fast-yield';
 import { figmaAnatomyPlan, figmaAnatomySet, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, planSetProperties, planSetLayout, planComponentName, planStamp, button, fieldLabel, fieldMessage, componentDefs, swapMissAdvice, SWAP_PLACEHOLDER, SWAP_NO_PROPERTY, type ComponentDef, type AnatomyPlan } from '@prism3/engine/components';
 // #1015 — the token VALUE half of the corner read-back. The shim gives every variable a synthetic value,
 // so a built node can only name the variable it binds; these three resolve that name against real brands.
@@ -69,7 +70,7 @@ import { buildFigmaTextStyles, buildFigmaColor, buildWritePlan } from '@prism3/e
 // Source-text only, for `main.ts`'s wiring — see the `(5)` block below for what that can and cannot see.
 import { readFileSync, readdirSync } from 'node:fs';
 // #1605 — the brand materialization `main.ts` projects through, plus Ref Legacy's real input and emitted styles.
-import { materializeForBrand } from './src/brand-def';
+import { materializeForBrand, materializerFor } from './src/brand-def';
 import { prebuildDependencies, missingDependencies, DependencyBuildError, SWAP_TARGET as PLUGIN_SWAP_TARGET, labelAfterBuilds } from './src/build-deps';
 import { applyComponentPlan, CHUNK, partialWriteOf, buildReportJson, REF_BACKOFF_MS } from './src/write-components';
 import { refsNote } from './src/apply-summary';
@@ -182,6 +183,28 @@ const mainImportsIt = /import \{[^}]*\bSWAP_TARGET\b[^}]*\} from '\.\/build-deps
 const mainCode = mainSrc.split('\n').filter((l) => !/^\s*(\*|\/\/|\/\*)/.test(l)).join('\n');
 const mainProjectsWithIt = /figmaAnatomySet\([^;]*\{ swapTarget: SWAP_TARGET \}\)/.test(mainCode);
 const SWAP = mainImportsIt && mainProjectsWithIt ? PLUGIN_SWAP_TARGET : '';
+
+/** A plan and everything under it, refusing every write from here on. */
+const freeze = <T>(v: T): T => {
+  if (v && typeof v === 'object' && !Object.isFrozen(v)) { Object.freeze(v); Object.values(v).forEach(freeze); }
+  return v;
+};
+/** A projection worked out once per def and kept FROZEN (#6153). An arm asks for a def's plans once to list the names the
+ *  file needs, again for each host that nests it, and again to build it; the answer is the same each time, and working it
+ *  out was a sixth of this suite. Frozen, so arms share an input and no state: a write to a shared plan throws here. A
+ *  def that does not project throws each time it is asked, as before. */
+const projectOnce = (project: (d: ComponentDef) => AnatomyPlan[]) => {
+  const kept = new Map<ComponentDef, AnatomyPlan[]>();
+  return (d: ComponentDef): AnatomyPlan[] => {
+    const had = kept.get(d);
+    if (had) return had;
+    const plans = freeze(project(d));
+    kept.set(d, plans);
+    return plans;
+  };
+};
+/** Every def's plans with no brand, as `main.ts` projects a file that holds no theme. */
+const projectPlain = projectOnce((d) => figmaAnatomySet(materializeForBrand(d, null), { swapTarget: SWAP }));
 
 // ---- the plans: the same 21-variant button grid the engine's set gates run on --------------
 const grid = button.variants!.appearance!.flatMap((ap) => button.states!.map((st) =>
@@ -1505,7 +1528,7 @@ for (const ph of ['build', 'wire'] as const) {
 // anyone passing a yield in. `realYield` is not injected here, so this genuinely goes through
 // `setTimeout(0)`: proof the default path is wired, not merely that the injected one works.
 const defPage: Page = { children: [] };
-const defRun = await run(grid, { ...full(), page: defPage });
+const defRun = await onRealTimers(() => run(grid, { ...full(), page: defPage }));
 ok(defRun.added === 21 && defRun.misses.length === 0,
   `the no-options call shape still builds the whole set through the real setTimeout yield (added=${defRun.added})`);
 
@@ -3742,7 +3765,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
 // `focusRing.nestTarget` miss quoted in its label.
 {
   const byDef = (id: string) => componentDefs.find((d) => d.id === id)!;
-  const project = (d: ComponentDef) => figmaAnatomySet(materializeForBrand(d, null), { swapTarget: SWAP });
+  const project = projectPlain;
   // The file carries every variable/style every catalogue plan binds and NO components: what a themed,
   // empty file looks like. `comps` is dropped on purpose — `fullFor` would otherwise pre-seed the nests.
   const hostOpts = (): ShimOpts => {
@@ -3857,7 +3880,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
   const FORBIDDEN = ['button-neutral', 'icon-button-neutral'] as const;
   ok(FORBIDDEN.every((id) => componentDefs.some((d) => d.id === id)),
     `#2808 the Neutral button families the rule forbids are registered defs (${FORBIDDEN.filter((id) => !componentDefs.some((d) => d.id === id)).join(', ') || 'both found'})`);
-  const project = (d: ComponentDef) => figmaAnatomySet(materializeForBrand(d, null), { swapTarget: SWAP });
+  const project = projectPlain;
   const builtNeeds = (def: ComponentDef, defs: readonly ComponentDef[], proj: (d: ComponentDef) => AnatomyPlan[]): string[] =>
     missingDependencies(def, { defs, project: proj, present: () => false }).map((x) => x.def.id).filter((id) => (FORBIDDEN as readonly string[]).includes(id));
   const declaredNeeds = (def: ComponentDef): string[] =>
@@ -3930,7 +3953,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
 // Button.Neutral` arm fails; make the group's Cancel prefer Button.Neutral again → the standalone `with Button.Neutral`
 // arm fails; make `nestItemPrefers` project as `nestTarget` → `without` fails (the plugin builds button-neutral first).
 {
-  const project = (d: ComponentDef) => figmaAnatomySet(materializeForBrand(d, null), { swapTarget: SWAP });
+  const project = projectPlain;
   const all = componentDefs.flatMap((d) => { try { return project(d); } catch { return []; } });
   const f = fullFor(all);
   const byDef = (id: string) => componentDefs.find((d) => d.id === id)!;
@@ -3985,7 +4008,7 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
 // LITERALS. Mutation: make `applySizePlan` keep the preference → the `off` arm reports a `nestPrefer` miss.
 for (const [label, sizes, want] of [['off', ['medium', 'large'], 'button'], ['kept', ['small', 'medium'], 'button-neutral']] as const) {
   const brand = { ...(exampleBrands as Record<string, BrandInput>).prism3, componentSizes: { 'button-neutral': [...sizes] } } as BrandInput;
-  const project = (d: ComponentDef) => figmaAnatomySet(materializeForBrand(d, brand), { swapTarget: SWAP });
+  const project = projectOnce((d) => figmaAnatomySet(materializeForBrand(d, brand), { swapTarget: SWAP }));
   const f = fullFor(componentDefs.flatMap((d) => { try { return project(d); } catch { return []; } }));
   const page: Page = { children: [] };
   const shim = makeShim({ vars: f.vars, styles: f.styles, effects: f.effects, comps: [], liveRoot: true, page, identities: true, nestedItems: true });
@@ -4286,7 +4309,7 @@ const FIELD_PX = { 'size/sm/height': 36, 'size/md/min-height': 44, 'size/lg/heig
 
   const buildFile = async (host: ComponentDef, lineBox: number, message: ComponentDef = fieldMessage) => {
     const defs = componentDefs.map((d) => (d.id === 'field-message' ? message : d));
-    const project = (d: ComponentDef) => figmaAnatomySet(materializeForBrand(d, null), { swapTarget: SWAP });
+    const project = projectPlain;
     const all = defs.flatMap((d) => { try { return project(d); } catch { return []; } });
     const f = fullFor(all);
     const page: Page = { children: [] };
@@ -4434,7 +4457,7 @@ const FIELD_PX = { 'size/sm/height': 36, 'size/md/min-height': 44, 'size/lg/heig
     const defs = componentDefs.map((d) => (d.id === 'textarea' ? def : d));
     // The textarea's medium column (#2266): the 24 members these arms were written for, 28 since #2318.
     // #5424: at footer=none, the column these arms measure; the footer's own arms are below.
-    const project = (d: ComponentDef) => figmaAnatomySet(materializeForBrand(d, null), { swapTarget: SWAP }).filter((p) => d.id !== 'textarea' || (p.size === 'medium' && p.coord.footer === 'none'));
+    const project = (d: ComponentDef) => projectPlain(d).filter((p) => d.id !== 'textarea' || (p.size === 'medium' && p.coord.footer === 'none'));
     const all = defs.flatMap((d) => { try { return project(d); } catch { return []; } });
     const f = fullFor(all);
     const page: Page = { children: [] };
@@ -4542,7 +4565,7 @@ const FIELD_PX = { 'size/sm/height': 36, 'size/md/min-height': 44, 'size/lg/heig
     const defs = componentDefs.map((d) => (d.id === 'textarea' ? def : d));
     // The textarea's medium column (#2266): the 24 members these arms were written for, 28 since #2318, at each
     // footer value asked for (#5424): the grip's arms read footer=none, the footer's arms all four.
-    const project = (d: ComponentDef) => figmaAnatomySet(materializeForBrand(d, null), { swapTarget: SWAP }).filter((p) => d.id !== 'textarea' || (p.size === 'medium' && footers.includes(String(p.coord.footer))));
+    const project = (d: ComponentDef) => projectPlain(d).filter((p) => d.id !== 'textarea' || (p.size === 'medium' && footers.includes(String(p.coord.footer))));
     const all = defs.flatMap((d) => { try { return project(d); } catch { return []; } });
     const f = fullFor(all);
     const page: Page = { children: [] };
@@ -4718,7 +4741,7 @@ const FIELD_PX = { 'size/sm/height': 36, 'size/md/min-height': 44, 'size/lg/heig
   };
   // The medium column: both types, the four header values, the five states — 40 members.
   const defs = componentDefs;
-  const project = (d: ComponentDef) => figmaAnatomySet(materializeForBrand(d, null), { swapTarget: SWAP }).filter((p) => d.id !== 'slider' || p.size === 'medium');
+  const project = (d: ComponentDef) => projectPlain(d).filter((p) => d.id !== 'slider' || p.size === 'medium');
   const all = defs.flatMap((d) => { try { return project(d); } catch { return []; } });
   const f = fullFor(all);
   const page: Page = { children: [] };
@@ -4807,7 +4830,7 @@ const FIELD_PX = { 'size/sm/height': 36, 'size/md/min-height': 44, 'size/lg/heig
   };
   // The centered column: the four footers by the four titles — 16 members.
   const defs = componentDefs;
-  const project = (d: ComponentDef) => figmaAnatomySet(materializeForBrand(d, null), { swapTarget: SWAP }).filter((p) => d.id !== 'dialog' || (p.coord as Record<string, string> | undefined)?.placement === 'center');
+  const project = (d: ComponentDef) => projectPlain(d).filter((p) => d.id !== 'dialog' || (p.coord as Record<string, string> | undefined)?.placement === 'center');
   const all = defs.flatMap((d) => { try { return project(d); } catch { return []; } });
   const f = fullFor(all);
   const page: Page = { children: [] };
@@ -4916,7 +4939,7 @@ const FIELD_PX = { 'size/sm/height': 36, 'size/md/min-height': 44, 'size/lg/heig
   const parentOf = (n: Node, child: Node): Node | undefined => ((n.children as Node[]) ?? []).includes(child) ? n : ((n.children as Node[]) ?? []).map((c) => parentOf(c, child)).find(Boolean);
   const boundName = (n: Node, prop: string): string | undefined => ((n.boundVariables as Record<string, { id?: string }> | undefined)?.[prop]?.id ?? '').replace(/^V:/, '') || undefined;
   const refProp = (n: Node): string => String(((n.componentPropertyReferences ?? {}) as Record<string, string>).characters ?? '').split('#')[0];
-  const project = (d: ComponentDef) => figmaAnatomySet(materializeForBrand(d, null), { swapTarget: SWAP });
+  const project = projectPlain;
   const all = componentDefs.flatMap((d) => { try { return project(d); } catch { return []; } });
   const f = fullFor(all);
   for (const [id, want] of Object.entries(INK)) {
@@ -5347,7 +5370,7 @@ const FIELD_PX = { 'size/sm/height': 36, 'size/md/min-height': 44, 'size/lg/heig
   const REF_LEGACY_MD = { 'size/md/height': 44, 'space/150': 12, 'space/100': 8, 'space/075': 6, 'space/0': 0, 'icon/size/md': 24 };
   const base = componentDefs.find((d) => d.id === 'tag')!;
   const oneLetter: ComponentDef = { ...base, figmaProperties: { ...base.figmaProperties!, texts: { label: { part: 'label', default: 'T' } } } };
-  const project = (d: ComponentDef) => figmaAnatomySet(materializeForBrand(d, null), { swapTarget: SWAP });
+  const project = projectPlain;
   const plans = [...project(oneLetter), ...project(componentDefs.find((d) => d.id === 'focus-ring')!)];
   const f = fullFor(plans);
   const page: Page = { children: [] };
@@ -5788,8 +5811,7 @@ const FIELD_PX = { 'size/sm/height': 36, 'size/md/min-height': 44, 'size/lg/heig
 //
 // Bases: a literal minimal brand (the three required fields), aurora (`actionPalette: accent`, sharp
 // corners) and ref-legacy-redesign (the owner's Ref Legacy shape: hairline controls, edge-locked button icons). Three,
-// not every brief: each materialization runs one `brandTheme` per def, and this arm is the slowest in
-// the file at three.
+// not every brief: each base is materialized again for every lever that has a default.
 //
 // Sensitivity (docs/34 shape 4): every (lever, value) PAIR the engine arm lists as TREE-BLIND must move
 // this materialization, or the no-op check above measured nothing for that value. Pairs, not levers:
@@ -5832,11 +5854,13 @@ const FIELD_PX = { 'size/sm/height': 36, 'size/md/min-height': 44, 'size/lg/heig
     for (const p of ps.slice(0, -1)) a = a[p] ??= {};
     a[ps[ps.length - 1]] = v; return c;
   };
-  const materialized = (input: BrandInput): string => JSON.stringify(componentDefs.map((d) => materializeForBrand(d, input)));
+  const materialized = (input: BrandInput): string => JSON.stringify(componentDefs.map(materializerFor(input)));
   const brief = (f: string): BrandInput => parseDesignMd(readFileSync(new URL(`../../packages/engine/examples/${f}`, import.meta.url), 'utf8')).input;
   const minimal = { id: 'minimal-1812', primary: { l: 0.55, c: 0.15, h: 262 }, neutral: { hue: 262, chroma: 0.008 } } as BrandInput;
   const bases: [string, BrandInput][] = [['minimal', minimal], ['aurora', brief('aurora.design.md')], ['ref-legacy-redesign', brief('ref-legacy-redesign.design.md')]];
-  const baseOut = new Map(bases.map(([id, b]) => [id, materialized(b)]));
+  // The unset side goes through `materializeForBrand`, one brand theme per def, and the set side through `materializerFor`,
+  // one per brand (#6153): the same function by definition, so a base that agreed only through one of them reads as drift.
+  const baseOut = new Map(bases.map(([id, b]) => [id, JSON.stringify(componentDefs.map((d) => materializeForBrand(d, b)))]));
   const withDefault = leverManifest.filter((l) => l.default !== undefined);
   const drift: string[] = [];
   const unexercised: string[] = [];
@@ -5872,7 +5896,7 @@ const FIELD_PX = { 'size/sm/height': 36, 'size/md/min-height': 44, 'size/lg/heig
 // decisions (Q333). Mutation: drop the per-side keys from either fallback guard in `write-components.ts`.
 {
   const input = { ...parseDesignMd(readFileSync(new URL('../../packages/engine/examples/ref-legacy-redesign.design.md', import.meta.url), 'utf8')).input, fieldStyle: 'underline' } as BrandInput;
-  const project = (d: ComponentDef) => figmaAnatomySet(materializeForBrand(d, input), { swapTarget: SWAP });
+  const project = projectOnce((d) => figmaAnatomySet(materializeForBrand(d, input), { swapTarget: SWAP }));
   const all = componentDefs.flatMap((d) => { try { return project(d); } catch { return []; } });
   const f = fullFor(all);
   const id = (v: unknown): string | null => (v as { id?: string } | undefined)?.id?.replace(/^V:/, '') ?? null;
@@ -5957,7 +5981,7 @@ const FIELD_PX = { 'size/sm/height': 36, 'size/md/min-height': 44, 'size/lg/heig
 {
   const aurora = exampleBrands().aurora as BrandInput;
   const titles = async (input: BrandInput): Promise<{ read: number; styles: string[]; misses: string[] }> => {
-    const project = (d: ComponentDef) => figmaAnatomySet(materializeForBrand(d, input), { swapTarget: SWAP });
+    const project = projectOnce((d) => figmaAnatomySet(materializeForBrand(d, input), { swapTarget: SWAP }));
     const all = componentDefs.flatMap((d) => { try { return project(d); } catch { return []; } });
     const f = fullFor(all);
     const def = componentDefs.find((d) => d.id === 'dialog')!;
@@ -5996,7 +6020,7 @@ const FIELD_PX = { 'size/sm/height': 36, 'size/md/min-height': 44, 'size/lg/heig
 {
   const aurora = exampleBrands().aurora as BrandInput;
   const surfaces = async (input: BrandInput): Promise<{ read: number; off: string[]; misses: string[] }> => {
-    const project = (d: ComponentDef) => figmaAnatomySet(materializeForBrand(d, input), { swapTarget: SWAP });
+    const project = projectOnce((d) => figmaAnatomySet(materializeForBrand(d, input), { swapTarget: SWAP }));
     const all = componentDefs.flatMap((d) => { try { return project(d); } catch { return []; } });
     const f = fullFor(all);
     const def = componentDefs.find((d) => d.id === 'banner')!;
@@ -6039,7 +6063,7 @@ const FIELD_PX = { 'size/sm/height': 36, 'size/md/min-height': 44, 'size/lg/heig
 // Q589, Q592).
 {
   const input = { ...parseDesignMd(readFileSync(new URL('../../packages/engine/examples/ref-legacy-redesign.design.md', import.meta.url), 'utf8')).input, tagStyle: 'underline' } as BrandInput;
-  const project = (d: ComponentDef) => figmaAnatomySet(materializeForBrand(d, input), { swapTarget: SWAP });
+  const project = projectOnce((d) => figmaAnatomySet(materializeForBrand(d, input), { swapTarget: SWAP }));
   const all = componentDefs.flatMap((d) => { try { return project(d); } catch { return []; } });
   const f = fullFor(all);
   const id = (v: unknown): string | null => (v as { id?: string } | undefined)?.id?.replace(/^V:/, '') ?? null;
@@ -6094,7 +6118,7 @@ const FIELD_PX = { 'size/sm/height': 36, 'size/md/min-height': 44, 'size/lg/heig
 // the frame's `counterAxisAlignItems`. Mutation: the root's `center` field dropped from tabs.ts → `centered tabs (#2518)`.
 {
   const SWAP_T = SWAP;
-  const project = (d: ComponentDef) => figmaAnatomySet(materializeForBrand(d, null), { swapTarget: SWAP_T });
+  const project = projectPlain;
   const tabsDef = componentDefs.find((d) => d.id === 'tabs')!;
   const all = componentDefs.flatMap((d) => { try { return project(d); } catch { return []; } });
   const f = fullFor(all);
@@ -6172,7 +6196,7 @@ const FIELD_PX = { 'size/sm/height': 36, 'size/md/min-height': 44, 'size/lg/heig
 // values are the decision's own words (equal shares of the track), never read off the def. Mutation: `grow` dropped
 // from the options → `segmented control equal widths (Q269.6)`.
 {
-  const project = (d: ComponentDef) => figmaAnatomySet(materializeForBrand(d, null), { swapTarget: SWAP });
+  const project = projectPlain;
   const ctlDef = componentDefs.find((d) => d.id === 'segmented-control')!;
   const all = componentDefs.flatMap((d) => { try { return project(d); } catch { return []; } });
   const page: Page = { children: [] };
@@ -6358,7 +6382,7 @@ const FIELD_PX = { 'size/sm/height': 36, 'size/md/min-height': 44, 'size/lg/heig
 {
   const BAR = 2;
   const defs = componentDefs;
-  const project = (d: ComponentDef) => figmaAnatomySet(materializeForBrand(d, null), { swapTarget: SWAP });
+  const project = projectPlain;
   const all = defs.flatMap((d) => { try { return project(d); } catch { return []; } });
   const f = fullFor(all);
   const page: Page = { children: [] };
@@ -6439,7 +6463,7 @@ const FIELD_PX = { 'size/sm/height': 36, 'size/md/min-height': 44, 'size/lg/heig
 {
   const LOGO: Record<string, string> = { 'apple-pay': 'provider-logo/logo/apple-pay', 'google-pay': 'provider-logo/logo/google-pay', paypal: 'provider-logo/logo/paypal-wordmark', 'shop-pay': 'provider-logo/logo/shop-pay' };
   const defs = componentDefs;
-  const project = (d: ComponentDef) => figmaAnatomySet(materializeForBrand(d, null), { swapTarget: SWAP });
+  const project = projectPlain;
   const all = defs.flatMap((d) => { try { return project(d); } catch { return []; } });
   const f = fullFor(all);
   const page: Page = { children: [] };
@@ -6514,7 +6538,7 @@ const FIELD_PX = { 'size/sm/height': 36, 'size/md/min-height': 44, 'size/lg/heig
     !!paint && paint.type === 'SOLID' && !!paint.color && rgb(hex).every((v, i) => Math.abs(v - [paint.color!.r, paint.color!.g, paint.color!.b][i]) < 1 / 512)
     && !(paint.boundVariables && Object.keys(paint.boundVariables).length);
   const defs = componentDefs;
-  const project = (d: ComponentDef) => figmaAnatomySet(materializeForBrand(d, null), { swapTarget: SWAP });
+  const project = projectPlain;
   const all = defs.flatMap((d) => { try { return project(d); } catch { return []; } });
   const f = fullFor(all);
   const sb = defs.find((d) => d.id === 'sign-in-button')!;
@@ -6637,7 +6661,7 @@ const FIELD_PX = { 'size/sm/height': 36, 'size/md/min-height': 44, 'size/lg/heig
   // its nest dropped) leaves that cell at zero and fails by name, however many labels the other 59 cells read.
   const leadCells = new Map<string, number>(brands.flatMap(([brand]) => HOSTS.map((id) => [`${brand}/${id}`, 0] as const)));
   for (const [brand, input] of brands) {
-    const project = (d: ComponentDef) => figmaAnatomySet(materializeForBrand(d, input as BrandInput), { swapTarget: SWAP });
+    const project = projectOnce((d) => figmaAnatomySet(materializeForBrand(d, input as BrandInput), { swapTarget: SWAP }));
     // Every name any def reaches for in this brand, so each host's dependencies build clean: once per brand.
     const f = fullFor(componentDefs.flatMap((d) => { try { return project(d); } catch { return []; } }));
     for (const id of HOSTS) {

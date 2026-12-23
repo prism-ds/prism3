@@ -91,7 +91,7 @@
     { "file": "test-update-owner-run.ts", "floor": 34, "shard": 4 },
     { "file": "test-update-set-names.ts", "floor": 2, "shard": 3 },
     { "file": "test-update-unpin.ts", "floor": 11, "shard": 3 },
-    { "file": "test-update-cover.ts", "floor": 10, "shard": 3 },
+    { "file": "test-update-cover.ts", "floor": 28, "shard": 3 },
     { "file": "test-run-progress.ts", "floor": 75, "shard": 3 },
     { "file": "test-open-large-file.ts", "floor": 81, "shard": 2 },
     { "file": "test-theme-pref.ts", "floor": 8, "shard": 2 },
