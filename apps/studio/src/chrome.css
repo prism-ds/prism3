@@ -2082,7 +2082,7 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
    tall, it is the ⓘ beside the title. */
 .p3-remap-title { display: flex; align-items: center; gap: var(--p3-space-050); }
 .p3-remap[data-says="line"] .p3-remap-info, .p3-remap[data-says="tip"] > .p3-remap-about { display: none; }
-.p3-remap-at { display: flex; align-items: center; gap: var(--p3-space-100); min-width: 0; max-width: 100%; }
+.p3-remap-at { display: flex; align-items: center; gap: var(--p3-space-100); min-width: 0; }
 .p3-remap-what { display: flex; align-items: center; gap: var(--p3-space-100); min-width: 0; }
 .p3-remap-what > .p3-ico { flex: none; color: var(--p3-icon-2); }
 .p3-remap-choose { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); gap: var(--p3-space-200); align-items: start; }

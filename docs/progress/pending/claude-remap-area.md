@@ -10,4 +10,6 @@
 
 **What Remap does** is a line under the title until a scan, then an ⓘ beside it, and always the ⓘ in a window under 520px tall (S3 A, S4 C). Both are drawn and one is hidden, so a resize needs no redraw. The page asks for the window's height itself: the chrome stylesheet refuses a raw length, media queries included.
 
+**The found list says only what is true (review of #6184).** The share reads 100% only when every use is on the brand, and 0% only when none is. When every value sits on layers that are left out, the list names why and gives no share. That is asked of the values, not the layers: a plain frame around instances is itself readable, so "every layer is left out" would have missed the common case. A tick counts only the layers it can bring in.
+
 **Left for the next parts.** The step line, the match and its preview, Apply and History. 
