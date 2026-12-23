@@ -22,6 +22,7 @@
 
 - [ ] Progress fragment: `docs/progress/pending/…md`
 - [ ] Engine bump: `packages/engine/changes/…md` declaring `engine: …` — or none owed, because …
+- [ ] Reader summary: a line in the change note for each component set a person would see change (`packages/engine/changes/README.md`) — or nothing a reader would notice
 - [ ] Reuse: the existing mechanism this reused — or, for a new gate, script or helper, why nothing fit
 
 ## Escape review
