@@ -42548,7 +42548,7 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
     ['#6037 item-number', ['list'], "Set each item's number in code"],
     ['#6037 marker-column', ['list-item'], "Size the marker column in rem, wide enough for the list's longest number"],
     ['#6037 image-name', ['image'], "With no source, or on error, keep an informative image's name"],
-    ['#6037 icon-only-name', ['segmented-control-segment', 'tab-item'], 'needs a Tooltip in label mode, which names it'],
+    ['#6037 icon-only-name', ['tab-item'], 'needs a Tooltip in label mode, which names it'],
     ['#6037 ring-inside', ['focus-ring'], 'or draw it inside the edge where rows touch or clip'],
     ['#6037 icon-sizes', ['icon'], 'Pick one of the five sizes'],
     ['#6038 filled-disc', ['step-item'], 'give a filled disc background: CanvasText, color: Canvas'],
@@ -42559,7 +42559,7 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
   ];
   const GONE_NAV: [id: string, phrase: string][] = [
     ['avatar', 'so color is never the only signal'], ['avatar', 'the dot color is never the only signal'], ['icon', 'one of the four sizes'],
-    ['tab-item', 'needs an aria-label and a tooltip'], ['segmented-control-segment', 'needs an aria-label and a tooltip'],
+    ['tab-item', 'needs an aria-label and a tooltip'],
   ];
   const plain = (t: string) => t.replace(/\\?`/g, '').replace(/\\"/g, '"');
   const ai = JSON.parse(readFileSync(resolve(HERE, './out/components/components.ai.json'), 'utf8')) as { components: Record<string, { id: string }> | { id: string }[] };

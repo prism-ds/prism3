@@ -304,7 +304,7 @@ export const segmentedControlSegment: ComponentDef = {
     ],
     keyboard: 'Set by the control: in the view behavior each option is a Tab stop and Enter or Space selects it; in the form behavior arrow keys move between options and select.',
     focus: 'A focus ring around the indicator on :focus-visible. It can sit on a different option from the selected one.',
-    aria: 'A leading icon is aria-hidden when a label is shown. An icon-only option needs a Tooltip in label mode, which names it.',
+    aria: 'A leading icon is aria-hidden when a label is shown. An icon-only option needs an aria-label and a tooltip.',
   },
 
   content: {
