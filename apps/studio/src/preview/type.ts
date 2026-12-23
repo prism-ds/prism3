@@ -11,7 +11,7 @@
  *
  * LEGACY MARKUP IN A LIGHT-PINNED HOST, SPECIMENS ON THE BRAND'S PAGE (plan §9.1), as `preview/interactive.ts`:
  * each section's ground is a specimen root painted with the brand's own `background.primary` for the mode the
- * preview shows. The section container takes the levers panel's gray (owner decision Q24, `p3-sgsec`).
+ * preview shows. Each group is one card on the pane's gray (Q5484.3 A, `groupCards`).
  *
  * HOW IT REPAINTS: by store subscription (`brand`, `mode`, and `fonts` for the availability the Font families
  * section reads), never through a legacy tier. Nothing else moves it but an edit's reveal (QA-B9), which the frame
@@ -25,7 +25,7 @@ import { modeLabel } from '../shell/preview';
 import { faceStatus } from '../ui/fonts';
 import type { PageLends } from './brand';
 import { buildingBlocksSection, facesSection, lineSpacingSection, typeSampleSection, typeScaleSection, weightsByFaceSection } from './sections/index';
-import { SG_SURFACES, ground, oppositeOf, sgContext, type SgRole } from './sections/kit';
+import { SG_SURFACES, ground, groupCards, oppositeOf, sgContext, type SgRole } from './sections/kit';
 
 /** The preview's Scale, Weights and styles, and Line height and letter spacing keep their own headings and copy (#3079:
  *  the levers moved to cards around the text types; the preview did not). */
@@ -60,9 +60,8 @@ export const mountTypePreview = (host: HTMLElement, cleanups: (() => void)[], le
       lineSpacingSection(c, ty, cur, { title: 'Line height and letter spacing', desc: SPACING_DESC }),
       buildingBlocksSection(c, ty, cur, BUILDING_BLOCKS),
     ];
-    // Q24: each section's container on the levers panel's gray, as the Color previews' are.
-    for (const s of secs) s.classList.add('p3-sgsec');
     card.replaceChildren(...secs.map((s) => ground(c, s, page)));
+    groupCards(card);
   };
   cleanups.push(subscribe('brand', paint), subscribe('mode', paint), subscribe('fonts', paint));
   paint();

@@ -15,10 +15,14 @@
  * own `min` for the ink's mapped role in that mode, read from `<brand>.tokens.json`'s `$extensions.prism3`. So a remap to
  * a role with a stronger promise raises the bar, and a remap to a weaker role is still held to WCAG.
  *
- * KNOWN FAILURES. Owner decision Q2997.8 A: shadcn uses `destructive` and `primary` both as a fill and as text, and in
- * dark mode no one fill clears 4.5 against both white ink and the page. Those pairs are listed in `KNOWN`, per brand,
- * with the decision and the ratio accepted, and reported, not failed, while they hold that ratio; the engine question
- * is #4279. `KNOWN_PENDING` holds the regression fixture's pair the owner accepted on #4289 (owner decision 2026-11-19
+ * TEXT IN A FILL'S COLOR (#5876, #5992; owner decisions Q5792.11 and Q5792.12 A, 2026-12-22). shadcn uses `destructive` and
+ * `primary` both as a fill and as text, and in dark no one fill clears 4.5 against both a white label and the page (#4279).
+ * Q2997.8 A recorded those pairs as known failures. Both web themes now point Tailwind's `text-primary` and
+ * `text-destructive` at Prism3's own text roles instead, so `textUses` draws each stock use from its compiled classes, on
+ * every ground it sits on, and nothing is excused.
+ *
+ * KNOWN FAILURES. `KNOWN` lists a pair the owner accepted, with the decision and the ratio accepted: reported, not failed,
+ * while it holds that ratio. One is left, a legacy fixture's placeholder. `KNOWN_PENDING` holds the regression fixture's pair the owner accepted on #4289 (owner decision 2026-11-19
  * A: a legacy fixture, not engine-derived). It is held the same way: to the ratio accepted, printed on every run, STALE
  * once it passes. Each floor is held from both sides (#4587; owner decision 2026-11-27): a pair below it fails as BELOW
  * ACCEPTED, and the floor itself is compared with the same entry's floor in the base's copy of this file, read from git
@@ -27,33 +31,46 @@
  * with a WARNING line to record the new ratio as its floor. No base, or a base copy it cannot read, CANNOT RUN.
  *
  * MUTATION: map `muted-foreground` → `color.text.tertiary` and this fails `prism3 light: muted-foreground on muted 3.17 <
- * 4.5` by name. Emit prism3's dark `primary` as `oklch(0.25 0.1 266.7)` and it fails `prism3 dark: primary on background
- * 1.19 < 4.5 — BELOW ACCEPTED 4.24` by name: a known pair is held to the ratio the owner accepted, not muted at any ratio.
+ * 4.5` by name. Drop `text-color-primary` from `TAILWIND_TEXT_COLORS` (`projections/tailwind.ts`) and it fails `prism3 dark:
+ * link button on background 3.93 < 4.5` by name, and `vivid light: link button on background 4.39 < 4.5`; drop
+ * `text-color-destructive` and it fails `prism3 dark: base-nova menu Delete, highlighted on popover 2.88 < 4.5` by name.
+ * Give a light-only theme no `.dark` text colors (`LIGHT_ONLY_DARK`) and it fails `light-only theme in a project's own dark:
+ * error text painted …, not the project's …`; let its Button rule reach `.dark` and the destructive button fails there too.
+ * Drop the `SHADCN_TINTED_DESTRUCTIVE` rule from `shadcnBaseCss` (`web-themes.ts`) and it fails `prism3 light: base-nova
+ * destructive button, fill at rest painted rgb(…), not fill.rest` by name; drop its `SHADCN_RADIO` rule and it fails
+ * `prism3 dark: new-york-v4 radio, the dot's edge painted rgb(…), not its fill`; drop `.focus-visible:ring-destructive/20` from
+ * `SHADCN_RING_FORMS` and it fails `prism3 light: ring/50 destructive on background 1.31 < 3`. Change nova's `h-8` in the
+ * README's size table and it fails `README SIZES base-nova: "Button height, default size" …` by name.
  * Darken ref-legacy's light `muted` and it fails `ref-legacy light: muted-foreground on muted … — BELOW ACCEPTED 3.77` by name.
- * Delete the ring rule from `SHADCN_BASE_CSS` (`emit-shadcn.ts`) and it fails `<brand> <mode>: ring/50 <form> on
+ * Delete the ring rule from `shadcnBaseCss` (`web-themes.ts`) and it fails `<brand> <mode>: ring/50 <form> on
  * background … < 3` by name, for every form in every brand; drop one form from `SHADCN_RING_FORMS` and it fails that
  * form's rows alone (`prism3 light: ring/50 slider on background 2.81 < 3`). Drop the rule's invalid exclusion and it
- * fails `<brand> <mode>: an invalid field lost its destructive/20 ring with the rule …` by name. Raise a `FADED` entry's floor in `KNOWN` above its measured ratio (or lower the ratio
- * under it) and it fails `… destructive/90 on card … — BELOW ACCEPTED …` by name. Lower a floor in a commit
- * (`prism3 light: destructive/90 on card` 3.97 → 3.00) and it fails `prism3 light: destructive/90 on card 3.97 < 4.5 —
- * FLOOR LOWERED KNOWN: floor 3, the base's floor 3.97 …` by name (#4587). The owner lowered that floor to 3.91 on #5205
- * (`lowered`): measure the pair at 3.90 and it fails `… — BELOW ACCEPTED 3.91 …`; drop the `lowered` record and it fails
- * `… — FLOOR LOWERED KNOWN: floor 3.91, the base's floor 3.97 …`, both by name. Run it with no base ref (`GITHUB_BASE_REF`
+ * fails `<brand> <mode>: an invalid field lost its destructive/20 ring with the rule …` by name. Lower
+ * `KNOWN`'s floor in a commit (4.48 → 4.00) and it fails `ref-legacy dark: muted-foreground on input/30 over background … —
+ * FLOOR LOWERED KNOWN: floor 4, the base's floor 4.48 …` by name (#4587); `test.ts` holds `judgeBelowFloor`'s other arms. Run it with no base ref (`GITHUB_BASE_REF`
  * naming a branch that does not exist) and it fails `no base ref — the floor-against-base arm CANNOT RUN …`.
  */
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, realpathSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { emitShadcn, handoffBrands } from './emit-shadcn.ts';
+import { emitShadcn, handoffBrands, parseEmittedColor, shadcnCss, shadcnRegistryItem } from './emit-shadcn.ts';
+import { brandTheme } from './theme.ts';
+import { buildTree } from './tree.ts';
+import { webThemeHandoff } from './web-themes.ts';
 import { SHADCN_COLOR_VARS } from './projections/shadcn.ts';
-import { floor2, openShadcnPage, wcagRatio, type RingProbe } from './shadcn-browser.ts';
+import { readClasses, type ShadcnClasses } from './shadcn-classes.ts';
+import { floor2, openShadcnPage, wcagRatio, type RingProbe, type Rgba } from './shadcn-browser.ts';
 import { isEntry } from './entry-point';
 import { comparisonBase, mergeGroupBase } from './comparison-base.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const OUT = resolve(here, 'out');
+
+/** A pinned style of the current family, against the older `new-york-v4`. */
+const NOVA = /-nova$/;
 
 type Kind = 'text' | 'non-text';
 /** [ink, ground, kind], typed from shadcn's usage (#2997 §5), never derived from the map. */
@@ -71,9 +88,6 @@ export const PAIRS: ReadonlyArray<readonly [string, string, Kind]> = [
   ['muted-foreground', 'card', 'text'],
   ['accent-foreground', 'accent', 'text'],
   ['destructive-foreground', 'destructive', 'text'],
-  ['destructive', 'background', 'text'], // field error text, `text-destructive`
-  ['destructive', 'card', 'text'],
-  ['primary', 'background', 'text'], // the link button, `text-primary`
   ['sidebar-foreground', 'sidebar', 'text'],
   ['sidebar-primary-foreground', 'sidebar-primary', 'text'],
   ['sidebar-accent-foreground', 'sidebar-accent', 'text'],
@@ -88,7 +102,7 @@ export const PAIRS: ReadonlyArray<readonly [string, string, Kind]> = [
 const WCAG: Record<Kind, number> = { 'text': 4.5, 'non-text': 3 };
 
 /**
- * FADED PAIRS (#4386, #4387, #4388; owner decision 2026-11-24 on #4386, A for the ring, C for the rest). Three stock
+ * FADED PAIRS (#4386, #4387, #4388; owner decision 2026-11-24 on #4386, A for the ring, C for the rest). Stock
  * classes draw a theme color at an alpha, so `PAIRS` alone measures them at a strength no component renders. Each is
  * measured here at its class's alpha:
  *   · `ring/50 <form>` — the box-shadow focus ring, in each `ring-ring/50` form stock shadcn/ui uses (`RING_PROBES`):
@@ -99,7 +113,8 @@ const WCAG: Record<Kind, number> = { 'text': 4.5, 'non-text': 3 };
  *     registry item's rule (`emit-shadcn.ts`, decision A, extended to every form on #4575) actually does to that form,
  *     and dropping a form from the rule fails that form's rows here. Two more probes hold the rule off an invalid
  *     field, flagged on the element or on a field inside it: its ring stays the stock `destructive` at 20%.
- *   · `destructive/90` on `card` — the destructive Alert's description, `text-destructive/90` (decision C, `KNOWN`).
+ *     The forms are the ones pinned per style in `schema/shadcn-classes.json` (#5989), and `uncoveredRings` fails by name
+ *     on a pinned form no probe carries. The destructive Button and Badge fade `ring-destructive` instead (#5988).
  *   · `muted-foreground` on `input/30` over `background` — the dark field's placeholder over `dark:bg-input/30`, so dark
  *     only (decision C, `KNOWN`).
  * The ink's floor is read for the role of the variable named in `role`, as for `PAIRS`.
@@ -107,8 +122,8 @@ const WCAG: Record<Kind, number> = { 'text': 4.5, 'non-text': 3 };
 type Mode = 'light' | 'dark';
 export type Faded = { ink: string; ground: string; kind: Kind; role: string; modes: readonly Mode[];
   inkCss: string; groundCss: string; under?: string };
-/** One probe per stock `ring-ring/50` form: markup carrying the component's own focus classes (from shadcn/ui's
- *  `new-york-v4` sources), what to focus, and where the ring is read. */
+/** One probe per stock form of a faded focus ring: markup carrying the component's own focus classes, what to focus, and
+ *  where the ring is read. Both styles' forms are here; `uncoveredRings` holds them against the pinned classes. */
 export const RING_PROBES: Readonly<Record<string, RingProbe>> = {
   'focus-visible': { html: '<button id="p" class="focus-visible:ring-ring/50 focus-visible:ring-[3px]">x</button>', focus: '#p', read: '#p' },
   'slider': { html: '<span id="p" tabindex="0" class="ring-ring/50 hover:ring-4 focus-visible:ring-4"></span>', focus: '#p', read: '#p' },
@@ -118,6 +133,24 @@ export const RING_PROBES: Readonly<Record<string, RingProbe>> = {
   'focus-within': { html: '<div id="p" class="focus-within:ring-[3px] focus-within:ring-ring/50"><input id="f"></div>', focus: '#f', read: '#p' },
   'input-group': { html: '<div id="p" class="has-[[data-slot=input-group-control]:focus-visible]:ring-[3px] has-[[data-slot=input-group-control]:focus-visible]:ring-ring/50"><input id="f" data-slot="input-group-control"></div>', focus: '#f', read: '#p' },
   'bubble': { html: '<a id="p" href="#x" class="[button,a]:focus-visible:ring-3 [button,a]:focus-visible:ring-ring/50">x</a>', focus: '#p', read: '#p' },
+  // The forms the nova styles added (#5989).
+  'choice-card': { html: '<label id="p" class="has-[>[data-slot=field]]:has-[:focus-visible]:ring-3 has-[>[data-slot=field]]:has-[:focus-visible]:ring-ring/50"><div data-slot="field"><input id="f"></div></label>', focus: '#f', read: '#p' },
+  'input-group nova': { html: '<div id="p" class="has-[[data-slot=input-group-control]:focus-visible]:[&:not(:has([popover]_[data-slot=input-group-control]:focus-visible))]:ring-ring/50"><input id="f" data-slot="input-group-control"></div>', focus: '#f', read: '#p' },
+  'code-block': { html: '<div id="p" class="has-[>[data-slot=code-block-content]:focus-visible]:ring-ring/50"><div id="f" tabindex="0" data-slot="code-block-content">x</div></div>', focus: '#f', read: '#p' },
+  'questionnaire': { html: '<label id="p" class="has-[>input:focus-visible]:ring-ring/50"><input id="f"></label>', focus: '#f', read: '#p' },
+  'trace': { html: '<div class="*:has-[>[data-slot=trace-line]]:focus-visible:ring-ring/50"><button id="p"><span data-slot="trace-line">x</span></button></div>', focus: '#p', read: '#p' },
+  // The destructive Button and Badge, every style (#5988): `cn` leaves them no `ring-ring/50`.
+  'destructive': { html: '<button id="p" class="focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40">x</button>', focus: '#p', read: '#p' },
+};
+/** The alpha each probe's stock classes paint its ring at: the premise that the rule has something to undo. */
+const STOCK_ALPHA = (form: string, mode: Mode): number => (form === 'destructive' ? { light: 0.2, dark: 0.4 }[mode] : 0.5);
+/** The faded focus rings a style's components carry that no probe above draws: `UNPROBED RING <style> <class> (<components>)`.
+ *  A class for an invalid field is not a focus ring; the rule leaves those alone. */
+export const uncoveredRings = (pin: ShadcnClasses, probes: Readonly<Record<string, RingProbe>> = RING_PROBES): string[] => {
+  const drawn = new Set(Object.values(probes).flatMap((p) => [...p.html.matchAll(/class="([^"]*)"/g)].flatMap((m) => m[1]!.split(/\s+/))));
+  return Object.entries(pin.styles).flatMap(([style, { tokens }]) => Object.entries(tokens)
+    .filter(([t]) => /(?:^|:)ring-(?:ring|destructive)\/\d+$/.test(t) && !/invalid/.test(t) && !drawn.has(t))
+    .map(([t, used]) => `UNPROBED RING ${style} ${t} (${used.join(', ')}) — add its probe to RING_PROBES and its selector to SHADCN_RING_FORMS`));
 };
 /** Invalid fields, whose stock ring is `destructive` at 20% and must stay so under the rule: flagged on the field itself
  *  (Input, `aria-invalid:`) and on a field inside a wrapper (Combobox, `has-aria-invalid:`). */
@@ -128,28 +161,86 @@ export const INVALID_PROBES: Readonly<Record<string, RingProbe>> = {
 export const FADED: readonly Faded[] = [
   ...Object.keys(RING_PROBES).flatMap((form) => ['background', 'card', 'muted', 'sidebar'].map((g): Faded => ({ ink: `ring/50 ${form}`,
     ground: g, kind: 'non-text', role: 'ring', modes: ['light', 'dark'], inkCss: `ring:${form}`, groundCss: `var(--${g})` }))),
-  { ink: 'destructive/90', ground: 'card', kind: 'text', role: 'destructive', modes: ['light', 'dark'],
-    inkCss: 'color-mix(in oklab, var(--destructive) 90%, transparent)', groundCss: 'var(--card)' },
   { ink: 'muted-foreground', ground: 'input/30 over background', kind: 'text', role: 'muted-foreground', modes: ['dark'],
     inkCss: 'var(--muted-foreground)', groundCss: 'color-mix(in oklab, var(--input) 30%, transparent)', under: 'var(--background)' },
 ];
 
-/** The stock rules behind the probes, as stock Tailwind 4.3.3 (the version `@prism3/tokens` pins) compiles the classes
- *  in `RING_PROBES` and `INVALID_PROBES`, in its output order (which decides the invalid fields), under its layer
- *  order. Typed from that output, never from the projector. */
-export const STOCK_UTILITIES = `@layer theme, base, components, utilities;
-@layer utilities {
-  .ring-ring\\/50 { --tw-ring-color: color-mix(in oklab, var(--ring) 50%, transparent); }
-  .group-data-\\[focused\\=true\\]\\/day\\:ring-ring\\/50:is(:where(.group\\/day)[data-focused="true"] *) { --tw-ring-color: color-mix(in oklab, var(--ring) 50%, transparent); }
-  .focus-within\\:ring-ring\\/50:focus-within { --tw-ring-color: color-mix(in oklab, var(--ring) 50%, transparent); }
-  .focus-visible\\:ring-ring\\/50:focus-visible { --tw-ring-color: color-mix(in oklab, var(--ring) 50%, transparent); }
-  .has-focus\\:ring-ring\\/50:has(:focus) { --tw-ring-color: color-mix(in oklab, var(--ring) 50%, transparent); }
-  .has-aria-invalid\\:ring-destructive\\/20:has([aria-invalid="true"]) { --tw-ring-color: color-mix(in oklab, var(--destructive) 20%, transparent); }
-  .has-\\[\\[data-slot\\=input-group-control\\]\\:focus-visible\\]\\:ring-ring\\/50:has(:is([data-slot=input-group-control]:focus-visible)) { --tw-ring-color: color-mix(in oklab, var(--ring) 50%, transparent); }
-  .aria-invalid\\:ring-destructive\\/20[aria-invalid="true"] { --tw-ring-color: color-mix(in oklab, var(--destructive) 20%, transparent); }
-  .data-\\[active\\=true\\]\\:ring-ring\\/50[data-active="true"] { --tw-ring-color: color-mix(in oklab, var(--ring) 50%, transparent); }
-  .\\[button\\,a\\]\\:focus-visible\\:ring-ring\\/50:is(button, a):focus-visible { --tw-ring-color: color-mix(in oklab, var(--ring) 50%, transparent); }
-}`;
+/**
+ * STOCK CSS (#5989). The classes the probes and the pinned components carry, compiled by the workspace's stock Tailwind
+ * (the version `@prism3/tokens` pins) under the scaffold's own dark variant and color keys. So the premise, the layer
+ * order and the selector of every class are Tailwind's, and never retyped here. Loaded at run time, as Playwright is:
+ * the engine package still declares no dependency. `theme` is the registry item's `cssVars.theme`, merged over the
+ * scaffold's keys as `shadcn add` merges it.
+ */
+export const stockCss = async (html: readonly string[], theme: Readonly<Record<string, string>> = {}): Promise<string> => {
+  const classes = [...new Set(html.flatMap((h) => [...h.matchAll(/class="([^"]*)"/g)].flatMap((m) => m[1]!.split(/\s+/))).filter(Boolean))];
+  const { compile } = await import('tailwindcss');
+  const index = createRequire(import.meta.url).resolve('tailwindcss/index.css');
+  const keys = { ...Object.fromEntries(Object.keys(SHADCN_COLOR_VARS).map((k) => [`color-${k}`, `var(--${k})`])), ...theme };
+  const rows = Object.entries(keys).map(([k, v]) => `--${k}: ${v};`).join(' ');
+  const { build } = await compile(`@import "tailwindcss";\n@custom-variant dark (&:is(.dark *));\n@theme inline { ${rows} }`,
+    { base: dirname(index), loadStylesheet: async () => ({ path: index, base: dirname(index), content: readFileSync(index, 'utf8') }) });
+  return build(classes);
+};
+
+/**
+ * TEXT IN A FILL'S COLOR (#5876, #5992): each stock use of `text-destructive` and `text-primary`, on each ground it sits on.
+ * `html` holds the use as its component writes it, `#p` where the text is read; `own` is a tint the element draws under its
+ * text; `role` the Prism3 text role it must paint. The button and badge come from the pinned classes, so a style's own string is what is measured.
+ */
+type TextUse = { html: string; grounds: readonly string[]; state?: 'focus'; own?: true; role?: string };
+const MENU_ITEM = 'data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive/10 data-[variant=destructive]:focus:text-destructive dark:data-[variant=destructive]:focus:bg-destructive/20';
+const PAGE_GROUNDS = ['background', 'card', 'popover'] as const;
+export const textUses = (pin: ShadcnClasses): Readonly<Record<string, TextUse>> => ({
+  'error text': { html: '<p id="p" class="text-destructive">x</p>', grounds: PAGE_GROUNDS, role: 'color.text.danger' },
+  'invalid field label': { html: '<div data-invalid="true" class="data-[invalid=true]:text-destructive"><label id="p">x</label></div>', grounds: PAGE_GROUNDS },
+  'text link': { html: '<a id="p" href="#x" class="text-primary">x</a>', grounds: PAGE_GROUNDS, role: 'color.text.link.default' },
+  'link button': { html: `<button id="p" class="${pin.styles[pin.defaultStyle]!.button.variant.link}">x</button>`, grounds: PAGE_GROUNDS },
+  'Alert description': { html: '<div class="*:data-[slot=alert-description]:text-destructive/90"><div id="p" data-slot="alert-description">x</div></div>', grounds: ['card'] },
+  'menu Delete': { html: `<div id="p" tabindex="-1" data-variant="destructive" class="${MENU_ITEM}">x</div>`, grounds: ['popover'] },
+  'menu Delete, highlighted': { html: `<div id="p" tabindex="-1" data-variant="destructive" class="${MENU_ITEM}">x</div>`, grounds: ['popover'], state: 'focus', own: true },
+  ...Object.fromEntries(Object.entries(pin.styles).filter(([style]) => NOVA.test(style)).map(([style, c]): [string, TextUse] =>
+    [`${style} destructive badge`, { html: `<span id="p" class="${c.badge.variant.destructive}">x</span>`, grounds: ['background', 'card'], own: true }])),
+});
+
+/** `new-york-v4`'s radio, whose `text-primary` strokes the edge of a `fill-primary` dot: it must stay `--primary` (#5876). */
+export const RADIO_PROBE = '<button id="p" role="radio" class="text-primary">x</button>';
+
+/**
+ * THE DESTRUCTIVE BUTTON (#5988), drawn from each pinned style's own class attribute with the registry item's `css` applied.
+ * Its label holds 4.5:1 at rest and hovered on every ground, and its focus border 3:1.
+ *   · nova: solid, as Prism3's destructive button is. The fill is held to the emitted roles too, at rest and hovered, so
+ *     a rule that reached the Button with another color fails by name. Hovered, it is `fill.hover` wherever that role carries
+ *     the label at 4.5:1, by this file's own ratio, and `fill.rest` where it doesn't.
+ *   · `new-york-v4`: the stock solid button, which no rule here changes; `UNCHANGED` holds it to what stock paints. Its
+ *     stock hover fades the fill to 90% (3.9:1 in light), as every stock solid button's does; that is not this rule's.
+ */
+export const buttonHtml = (classes: string): string => `<button id="p" class="${classes}">Delete</button>`;
+
+/**
+ * THE README'S SIZES (#5989). "The shadcn/ui theme" in `apps/studio/README.md` gives the Button's height and corner per
+ * style, and the skills send people there. Each is a class in the pin, so the section must carry every style's classes in
+ * the row and the column that style has: `README SIZES …` names what is missing.
+ */
+const SPACING_PX = 4; // one Tailwind spacing step at a 16px root
+export const readmeSizes = (pin: ShadcnClasses, readme: string): string[] => {
+  const table = readme.slice(readme.indexOf('### The shadcn/ui theme')).split('\n').filter((l) => l.startsWith('|')).map((l) => l.split('|').map((c) => c.trim()));
+  const cell = (row: string, column: number): string => table.find((r) => r[1] === row)?.[column] ?? '';
+  const out: string[] = [];
+  if (!table.some((r) => r[1] === 'Component' && r[2]?.startsWith('nova') && r[3] === '`new-york-v4`')) out.push('README SIZES: no table with a nova column and a `new-york-v4` column');
+  for (const [style, c] of Object.entries(pin.styles)) {
+    const column = NOVA.test(style) ? 2 : 3;
+    const cls = (size: string, re: RegExp): string => re.exec(c.button.size[size] ?? '')?.[1] ?? '(none)';
+    const px = (h: string): string => `${Number(h.slice(2)) * SPACING_PX}px (\`${h}\`)`;
+    const corner = /(?:^| )(rounded-\w+)(?: |$)/.exec(c.button.variant.default!)?.[1];
+    const height = /(?:^| )(h-\d+)(?: |$)/;
+    for (const [row, want] of [['Button height, default size', px(cls('default', height))], ['Button height, `sm` and `lg`', px(cls('sm', height))],
+      ['Button height, `sm` and `lg`', px(cls('lg', height))], ['Button and Input corner', `\`${corner}\``]] as const) {
+      if (!cell(row, column).includes(want)) out.push(`README SIZES ${style}: "${row}" reads "${cell(row, column)}", and the pinned class is ${want}`);
+    }
+  }
+  return out;
+};
 
 /** A registry item's `css` object as CSS text, the way shadcn writes it into a project's stylesheet. `@apply` is
  *  Tailwind's, not CSS, and is dropped: Chromium would ignore it anyway. */
@@ -159,12 +250,9 @@ export const registryCssText = (o: Readonly<Record<string, unknown>>): string =>
   return `${k} { ${registryCssText(v as Record<string, unknown>)} }`;
 }).filter(Boolean).join('\n');
 
-/** The dark page moved from neutral 950 to 900 (#5792), so text in a fill's color lost contrast on it. The owner accepted
- *  the measured ratios; #5876 gives this text its own readable colors. */
-const DARK_PAGE_LOWERED = 'Q5792.11 A, owner decision 2026-12-22: accepted on the neutral 900 dark page; the fix is #5876';
 /**
- * Q2997.8 A: the dual-use pairs, failing in dark on every corpus brand. Owner decision 2026-11-24 C (on #4386): the
- * faded pairs of #4387 and #4388 (`FADED`), recorded the same way rather than overridden in the theme. Keyed `<brand> <mode>: <ink> on <ground>`, as
+ * Owner decision 2026-11-24 C (on #4386): the faded placeholder of #4388 (`FADED`), recorded rather than overridden in the
+ * theme. The text pairs of Q2997.8 A and #4387 were here too until #5876 gave them readable colors. Keyed `<brand> <mode>: <ink> on <ground>`, as
  * `KNOWN_PENDING` is, each with the ratio the owner accepted: the value measured when the decision was built, floored to
  * two places. A known pair that falls BELOW its accepted floor fails by name, so the entry mutes the pair the owner saw,
  * not any ratio on any brand forever (docs/34, a gate with no memory). An entry whose pair now passes, or whose brand is
@@ -177,30 +265,7 @@ const DARK_PAGE_LOWERED = 'Q5792.11 A, owner decision 2026-12-22: accepted on th
  */
 export type Accepted = { floor: number; why: string; lowered?: { from: number; decision: string } };
 export const KNOWN: Readonly<Record<string, Accepted>> = {
-  'aurora dark: destructive on background': { floor: 3.92, why: 'Q2997.8 A — destructive is a fill under white ink; the engine question is #4279', lowered: { from: 4.25, decision: DARK_PAGE_LOWERED } },
-  'aurora dark: destructive on card': { floor: 3.92, why: 'Q2997.8 A — card is background.primary (Q2997.1 B); #4279', lowered: { from: 4.25, decision: DARK_PAGE_LOWERED } },
-  'aurora dark: primary on background': { floor: 3.92, why: 'Q2997.8 A — primary is a fill under white ink; #4279', lowered: { from: 4.25, decision: DARK_PAGE_LOWERED } },
-  'harbor dark: destructive on background': { floor: 3.91, why: 'Q2997.8 A — destructive is a fill under white ink; the engine question is #4279', lowered: { from: 4.25, decision: DARK_PAGE_LOWERED } },
-  'harbor dark: destructive on card': { floor: 3.91, why: 'Q2997.8 A — card is background.primary (Q2997.1 B); #4279', lowered: { from: 4.25, decision: DARK_PAGE_LOWERED } },
-  'harbor dark: primary on background': { floor: 3.9, why: 'Q2997.8 A — primary is a fill under white ink; #4279', lowered: { from: 4.23, decision: DARK_PAGE_LOWERED } },
-  'ref-legacy dark: destructive on background': { floor: 3.91, why: 'Q2997.8 A — destructive is a fill under white ink; the engine question is #4279', lowered: { from: 4.24, decision: DARK_PAGE_LOWERED } },
-  'ref-legacy dark: destructive on card': { floor: 3.91, why: 'Q2997.8 A — card is background.primary (Q2997.1 B); #4279', lowered: { from: 4.24, decision: DARK_PAGE_LOWERED } },
-  'ref-legacy dark: primary on background': { floor: 3.91, why: 'Q2997.8 A — primary is a fill under white ink; #4279', lowered: { from: 4.24, decision: DARK_PAGE_LOWERED } },
-  'prism3 dark: destructive on background': { floor: 3.92, why: 'Q2997.8 A — destructive is a fill under white ink; the engine question is #4279', lowered: { from: 4.25, decision: DARK_PAGE_LOWERED } },
-  'prism3 dark: destructive on card': { floor: 3.92, why: 'Q2997.8 A — card is background.primary (Q2997.1 B); #4279', lowered: { from: 4.25, decision: DARK_PAGE_LOWERED } },
-  'prism3 dark: primary on background': { floor: 3.93, why: 'Q2997.8 A — primary is a fill under white ink; #4279. Was 4.26 on the #026DFD primary (#5185 slice E)', lowered: { from: 4.26, decision: DARK_PAGE_LOWERED } },
-  'ref-standard dark: destructive on background': { floor: 3.89, why: 'Q2997.8 A — destructive is a fill under white ink; the engine question is #4279', lowered: { from: 4.22, decision: DARK_PAGE_LOWERED } },
-  'ref-standard dark: destructive on card': { floor: 3.89, why: 'Q2997.8 A — card is background.primary (Q2997.1 B); #4279', lowered: { from: 4.22, decision: DARK_PAGE_LOWERED } },
-  'aurora light: destructive/90 on card': { floor: 3.91, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden" },
-  'aurora dark: destructive/90 on card': { floor: 3.39, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden", lowered: { from: 3.63, decision: DARK_PAGE_LOWERED } },
-  'harbor light: destructive/90 on card': { floor: 4.42, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden" },
-  'harbor dark: destructive/90 on card': { floor: 3.39, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden", lowered: { from: 3.63, decision: DARK_PAGE_LOWERED } },
-  'ref-legacy dark: destructive/90 on card': { floor: 3.38, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden", lowered: { from: 3.61, decision: DARK_PAGE_LOWERED } },
   'ref-legacy dark: muted-foreground on input/30 over background': { floor: 4.48, why: "Owner decision 2026-11-24 C (#4388) — the stock field's placeholder on `dark:bg-input/30`; recorded, not overridden" },
-  'prism3 light: destructive/90 on card': { floor: 3.91, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden. 3.91 since the derived danger of #5185 slice E: owner decision 2 on #5205, 2026-12-09", lowered: { from: 3.97, decision: 'Owner decision 2 on #5205, 2026-12-09: accept 3.91 for the stock Alert; status colors stay automatic' } },
-  'prism3 dark: destructive/90 on card': { floor: 3.4, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden", lowered: { from: 3.62, decision: DARK_PAGE_LOWERED } },
-  'ref-standard light: destructive/90 on card': { floor: 3.95, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden" },
-  'ref-standard dark: destructive/90 on card': { floor: 3.37, why: "Owner decision 2026-11-24 C (#4387) — the stock Alert's `text-destructive/90`; recorded, not overridden", lowered: { from: 3.61, decision: DARK_PAGE_LOWERED } },
 };
 /**
  * The regression fixture's pair, raised on #4289 and accepted there (owner decision 2026-11-19 A), kept here as the owner
@@ -327,6 +392,12 @@ export const baseFloors = (): { floors: Record<string, number>; label: string } 
   return { floors, label: where };
 };
 
+/** #5992: brands no committed example stands in for, built in memory and measured beside them: a hot pink primary, whose
+ *  button takes a black label and whose fill is 4.39:1 as text on the page in light, a yellow and a near-black. */
+const MADE_UP: Readonly<Record<string, { l: number; c: number; h: number }>> = {
+  vivid: { l: 0.62, c: 0.27, h: 350 }, bright: { l: 0.88, c: 0.18, h: 98 }, deep: { l: 0.24, c: 0.06, h: 265 },
+};
+
 /** The engine's own floor for `role` in `mode`, from the brand's full tree. */
 const engineMin = (tree: Record<string, unknown>, role: string, mode: 'light' | 'dark'): number => {
   let node: unknown = tree;
@@ -334,6 +405,35 @@ const engineMin = (tree: Record<string, unknown>, role: string, mode: 'light' | 
   const ext = ((node as { $extensions?: { prism3?: Ext } } | undefined)?.$extensions?.prism3) ?? {};
   const m = mode === 'light' ? ext.min : ext.modes?.dark?.min;
   return typeof m === 'number' ? m : 0;
+};
+
+type RegistryItem = { cssVars?: { theme?: Record<string, string>; light?: Record<string, string>; dark?: Record<string, string> }; css?: Record<string, unknown> };
+
+/** The dark colors these checks read, as `npx shadcn init` writes them into a new nova project (CLI 4.24.1). */
+const PROJECT_DARK = '.dark { --background: oklch(0.145 0 0); --primary: oklch(0.922 0 0); --destructive: oklch(0.704 0.191 22.216); }';
+
+/** The stylesheet of a project `shadcn add` installed `item` in: its theme keys compiled in, its variables in `:root` and
+ *  `.dark`, its rules after. */
+const installedCss = async (markup: readonly string[], item: RegistryItem): Promise<string> => {
+  const { theme = {}, light = {}, dark = {} } = item.cssVars ?? {};
+  const vars = (sel: string, o: Record<string, string>): string => `${sel} { ${Object.entries(o).map(([k, v]) => `--${k}: ${v};`).join(' ')} }`;
+  return [await stockCss(markup, theme), vars(':root', light), vars('.dark', dark), registryCssText(item.css ?? {})].join('\n');
+};
+
+/** `role`'s emitted color in `mode` as 8-bit channels, aliases followed in the brand's full tree. */
+const hexOf = (tree: Record<string, unknown>, role: string, mode: Mode): number[] => {
+  let path = role;
+  for (let hop = 0; hop < 16; hop++) {
+    let node: unknown = tree;
+    for (const k of path.split('.')) node = node && typeof node === 'object' ? (node as Record<string, unknown>)[k] : undefined;
+    const t = node as { $value?: unknown; $extensions?: { prism3?: { modes?: Record<string, { $value?: unknown }> } } } | undefined;
+    const v = (mode === 'dark' ? t?.$extensions?.prism3?.modes?.dark?.$value : undefined) ?? t?.$value;
+    const alias = typeof v === 'string' ? /^\{[^.}]+\.([^}]+)\}$/.exec(v) : null;
+    if (alias) { path = alias[1]!; continue; }
+    const { r, g, b } = parseEmittedColor(v);
+    return [r, g, b];
+  }
+  throw new Error(`${role} (${mode}): alias chain deeper than 16`);
 };
 
 if (isEntry(import.meta.url)) {
@@ -351,30 +451,86 @@ if (isEntry(import.meta.url)) {
   const failures: string[] = [], known: string[] = [], accepted: string[] = [], warnings: string[] = [];
   const seenPending = new Set<string>(), seenKnown = new Set<string>();
   let measured = 0;
-  const brands = handoffBrands();
-  for (const brand of brands) {
-    const full = JSON.parse(readFileSync(join(OUT, `${brand}.tokens.json`), 'utf8')) as Record<string, Record<string, unknown>>;
-    const tree = Object.values(full)[0]!;
-    const page = await openShadcnPage(readFileSync(join(tmp, 'shadcn', `${brand}.css`), 'utf8'));
-    const item = JSON.parse(readFileSync(join(tmp, 'shadcn', `${brand}.registry-item.json`), 'utf8')) as { css?: Record<string, unknown> };
-    const withRule = `${STOCK_UTILITIES}\n${registryCssText(item.css ?? {})}`;
+  const samples: Array<{ brand: string; tree: Record<string, unknown>; css: string; item: RegistryItem }> = handoffBrands().map((brand) => ({
+    brand,
+    tree: Object.values(JSON.parse(readFileSync(join(OUT, `${brand}.tokens.json`), 'utf8')) as Record<string, Record<string, unknown>>)[0]!,
+    css: readFileSync(join(tmp, 'shadcn', `${brand}.css`), 'utf8'),
+    item: JSON.parse(readFileSync(join(tmp, 'shadcn', `${brand}.registry-item.json`), 'utf8')) as RegistryItem,
+  }));
+  for (const [brand, primary] of Object.entries(MADE_UP)) {
+    const { tree } = buildTree(brandTheme({ id: brand, primary, neutral: { hue: 260, chroma: 0.01 } }));
+    const h = webThemeHandoff(tree, brand);
+    samples.push({ brand, tree: Object.values(tree)[0] as Record<string, unknown>, css: shadcnCss(h), item: shadcnRegistryItem(h) as RegistryItem });
+  }
+  const pin = readClasses();
+  failures.push(...uncoveredRings(pin), ...readmeSizes(pin, readFileSync(join(REPO, 'apps/studio/README.md'), 'utf8')));
+  const button = Object.entries(pin.styles).map(([style, c]) => [style, buttonHtml(c.button.variant.destructive!)] as const);
+  const uses = Object.entries(textUses(pin));
+  const markup = [...Object.values(RING_PROBES), ...Object.values(INVALID_PROBES), ...uses.map(([, u]) => u)].map((p) => p.html).concat(button.map(([, h]) => h), RADIO_PROBE);
+  const STOCK = await stockCss(markup);
+  for (const { brand, tree, css, item } of samples) {
+    const page = await openShadcnPage(css);
+    const withRule = await installedCss(markup, item);
     try {
       for (const mode of ['light', 'dark'] as const) {
         // Each ring form as its stock component renders it: first the stock classes alone (a premise: they must fade the
         // ring, or the form's rows measure nothing), then with the registry item's rule, which is what the rows measure.
         const ring: Record<string, string> = {};
         for (const [form, probe] of Object.entries(RING_PROBES)) {
-          const stock = await page.ringColor(mode, STOCK_UTILITIES, probe);
+          const stock = await page.ringColor(mode, STOCK, probe);
           const [a] = await page.read(mode, [stock.value || 'transparent']);
-          if (!a || Math.abs(a[3] - 128) > 2) failures.push(`${brand} ${mode}: premise — the stock ring/50 ${form} probe painted alpha ${a?.[3]}, not 50%`);
+          const want = STOCK_ALPHA(form, mode);
+          if (!a || Math.abs(a[3] - want * 255) > 2) failures.push(`${brand} ${mode}: premise — the stock ring/50 ${form} probe painted alpha ${a?.[3]}, not ${want * 100}%`);
           ring[form] = (await page.ringColor(mode, withRule, probe)).value || 'transparent';
         }
         // An invalid field keeps the stock destructive ring at 20%, with and without the rule.
         for (const [what, probe] of Object.entries(INVALID_PROBES)) {
-          for (const [css, label] of [[STOCK_UTILITIES, 'stock'], [withRule, 'with the rule']] as const) {
+          for (const [css, label] of [[STOCK, 'stock'], [withRule, 'with the rule']] as const) {
             const v = (await page.ringColor(mode, css, probe)).value || 'transparent';
             const [got, want] = await page.read(mode, [v, 'color-mix(in oklab, var(--destructive) 20%, transparent)']);
             if (!got || !want || got.some((c, i) => Math.abs(c - want[i]!) > 2)) failures.push(`${brand} ${mode}: an ${what} lost its destructive/20 ring ${label} (painted ${got?.join(',')}, not ${want?.join(',')})`);
+          }
+        }
+        /** Whether an opaque painted color is the role's emitted one, within a rounding step. */
+        const painted = (got: Rgba, role: string, m: Mode): boolean => { const want = hexOf(tree, role, m); return got.slice(0, 3).every((c, i) => Math.abs(c - want[i]!) <= 1); };
+        // Text in a fill's color, as each stock use draws it.
+        for (const [use, { html, grounds, state, own, role }] of uses) {
+          const d = await page.drawn(mode, withRule, { html, read: '#p' }, state);
+          for (const [i, { ink, ground: g }] of (await page.over(mode, grounds.map((x) => (own ? [d.color, d.background, `var(--${x})`] : [d.color, `var(--${x})`]) as [string, string, string?]))).entries()) {
+            measured++;
+            const r = wcagRatio(ink, g);
+            if (r < WCAG.text) failures.push(`${brand} ${mode}: ${use} on ${grounds[i]} ${floor2(r)} < ${WCAG.text}`);
+            if (role && !painted(ink, role, mode)) failures.push(`${brand} ${mode}: ${use} painted rgb(${ink.slice(0, 3).join(', ')}), not ${role}`);
+          }
+        }
+        const [dot] = await page.over(mode, [[(await page.drawn(mode, withRule, { html: RADIO_PROBE, read: '#p' })).color, 'var(--background)']]);
+        if (!painted(dot!.ink, 'color.interactive.primary.fill.rest', mode)) failures.push(`${brand} ${mode}: new-york-v4 radio, the dot's edge painted rgb(${dot!.ink.slice(0, 3).join(', ')}), not its fill`);
+        // The destructive Button of each pinned style, at rest, hovered and focused.
+        const paint = async (css: string, html: string, state?: 'hover' | 'focus') => {
+          const d = await page.drawn(mode, css, { html, read: '#p' }, state);
+          return page.over(mode, [[d.color, d.background, 'var(--background)'], [d.border, 'var(--background)']]);
+        };
+        for (const [style, html] of button) {
+          const name = `${brand} ${mode}: ${style} destructive button`;
+          const need = (what: string, { ink, ground }: { ink: Rgba; ground: Rgba }, floor: number): void => {
+            measured++;
+            const r = wcagRatio(ink, ground);
+            if (r < floor) failures.push(`${name}, ${what} ${floor2(r)} < ${floor}`);
+          };
+          const [rest] = await paint(withRule, html), [, border] = await paint(withRule, html, 'focus');
+          need('label at rest', rest!, 4.5);
+          need('focus border', border!, 3);
+          if (NOVA.test(style)) {
+            const [hover] = await paint(withRule, html, 'hover');
+            need('label hovered', hover!, 4.5);
+            const role = (r: string): number[] => hexOf(tree, `color.interactive.destructive.${r}`, mode);
+            const hovered = wcagRatio(role('fill.hover'), role('on-fill')) >= 4.5 ? 'fill.hover' : 'fill.rest';
+            for (const [what, got, role] of [['fill at rest', rest!, 'fill.rest'], ['fill hovered', hover!, hovered]] as const) {
+              if (!painted(got.ground, `color.interactive.destructive.${role}`, mode)) failures.push(`${name}, ${what} painted rgb(${got.ground.slice(0, 3).join(', ')}), not ${role}`);
+            }
+          } else {
+            const [stock] = await paint(STOCK, html);
+            if (JSON.stringify(stock) !== JSON.stringify(rest)) failures.push(`${name}, UNCHANGED at rest: the rules moved it (${JSON.stringify(stock)} → ${JSON.stringify(rest)})`);
           }
         }
         const rows: Array<{ ink: string; ground: string; kind: Kind; role: string; css: readonly [string, string, string?] }> = [
@@ -402,6 +558,21 @@ if (isEntry(import.meta.url)) {
       }
     } finally { await page.close(); }
   }
+  // A LIGHT-ONLY THEME IN A PROJECT WITH ITS OWN DARK (#6079 review): the project keeps its dark colors, so links, error text
+  // and the destructive Button must paint there exactly what stock paints with them.
+  {
+    const h = webThemeHandoff(buildTree(brandTheme({ id: 'light-only', primary: MADE_UP.vivid!, neutral: { hue: 260, chroma: 0.01 }, modes: ['light'] })).tree, 'light-only');
+    const page = await openShadcnPage(`${shadcnCss(h)}\n${PROJECT_DARK}`);
+    const withRule = `${await installedCss(markup, shadcnRegistryItem(h) as RegistryItem)}\n${PROJECT_DARK}`;
+    try {
+      const own = uses.filter(([, u]) => u.role).map(([use, u]) => [use, u.html, undefined] as const);
+      const buttons = button.filter(([s]) => NOVA.test(s)).flatMap(([s, html]) => ([undefined, 'hover'] as const).map((state) => [`${s} destructive button${state ? ', hovered' : ''}`, html, state] as const));
+      for (const [what, html, state] of [...own, ...buttons]) {
+        const [stock, got] = [await page.drawn('dark', STOCK, { html, read: '#p' }, state), await page.drawn('dark', withRule, { html, read: '#p' }, state)];
+        if (stock.color !== got.color || stock.background !== got.background) failures.push(`light-only theme in a project's own dark: ${what} painted ${got.color} on ${got.background}, not the project's ${stock.color} on ${stock.background}`);
+      }
+    } finally { await page.close(); }
+  }
   for (const k of Object.keys(KNOWN)) if (!seenKnown.has(k)) failures.push(`STALE KNOWN ${k} — it passes now, or its brand is gone; take it out of KNOWN`);
   for (const k of Object.keys(KNOWN_PENDING)) if (!seenPending.has(k)) failures.push(`STALE PENDING ${k} — it passes now, or its brand is gone; take it out of KNOWN_PENDING`);
   for (const k of known) console.log(`  known  ${k}`);
@@ -415,6 +586,6 @@ if (isEntry(import.meta.url)) {
     console.error('  known failure goes in KNOWN with its decision and the ratio accepted; one below that ratio is a new failure.');
     process.exit(1);
   }
-  console.log(`✓ shadcn contrast — ${measured} pairs measured in Chromium over ${brands.length} brands × 2 modes (${PAIRS.length} pairs each, plus ${FADED.length} faded by a stock class: ` +
-    `ring/50 in ${Object.keys(RING_PROBES).length} stock forms with the registry item's rule, ${Object.keys(INVALID_PROBES).length} invalid fields left destructive); ${known.length} known (Q2997.8 A; owner decision 2026-11-24 C), ${accepted.length} accepted as a legacy fixture (owner decision 2026-11-19 A), 0 failing.`);
+  console.log(`✓ shadcn contrast — ${measured} pairs measured in Chromium over ${samples.length} brands × 2 modes (${Object.keys(MADE_UP).length} made up) (${PAIRS.length} pairs each, plus ${FADED.length} faded by a stock class: ` +
+    `${Object.keys(RING_PROBES).length} stock forms of the faded ring with the registry item's rule, every form ${Object.keys(pin.styles).join(', ')} use; each style's destructive button; ${Object.keys(INVALID_PROBES).length} invalid fields left destructive); ${uses.length} stock uses of text in a fill's color; ${known.length} known (owner decision 2026-11-24 C), ${accepted.length} accepted as a legacy fixture (owner decision 2026-11-19 A), 0 failing.`);
 }

@@ -1040,6 +1040,10 @@ const NOTE_SWEEP: [string, Record<string, unknown>][] = [
   ['a derived weight the face lacks, re-pointed (#5224)', { typography: { families: { display: 'Instrument Serif' } } }],
   ['a derived weight the face lacks, as a literal (#5224)', { typography: { families: { label: 'Helvetica' }, weightRoles: { strong: 800 } } }],
   ['a derived weight the dark face lacks (#5224)', { modes: ['light', 'dark'], modeLevers: { dark: { families: { display: 'Instrument Serif' } } } }],
+  // Q-R10.12 (#5976): a brand and an action color on a status color, and weights out of order and too thin, in a mode too.
+  ['a brand color on a status color', { primary: { l: 0.55, c: 0.15, h: 145 } }],
+  ['an action color on a status color', { primary: { l: 0.5, c: 0.15, h: 320 }, brandColors: [{ name: 'leaf', oklch: { l: 0.55, c: 0.15, h: 145 } }], actionPalette: 'leaf' }],
+  ['weights out of order and thin', { typography: { weightRoles: { subtle: 200, default: 100 } } }],
   ['a trait pre-empted by another', { personality: ['soft', 'sharp'] }],
   // Every trait the schema advertises, so each trait's approved `why` is scanned too.
   ...((Array.isArray(traitEnum) ? traitEnum : []) as string[]).map((t): [string, Record<string, unknown>] => [`personality '${t}'`, { personality: [t] }]),
@@ -1070,6 +1074,9 @@ const PRODUCERS: Producer[] = [
   { id: 'status: supplied', re: /^(success|warning|info): the brand's hue /, kind: 'site' },
   { id: 'status: default', re: /^(success|warning|info): default hue /, kind: 'site' },
   { id: 'action: default', re: /^action: the primary palette, by default/, kind: 'site' },
+  // Q-R10.12 (#5976): a brand or action color that equals a status color, and weights a reader can't use.
+  { id: 'status: same as the brand color', re: /^(success|warning|danger|info): the brand color looks the same as the \w+ color, /, kind: 'site' },
+  { id: 'status: same as the action color', re: /^(success|warning|danger|info): the action color '[^']+' looks the same as the \w+ color, /, kind: 'site' },
   { id: 'action: decoupled', re: /^action: uses the '[^']+' palette/, kind: 'site' },
   { id: 'action: primary, set', re: /^action: the primary palette, as the brand sets\.$/, kind: 'site' },
   { id: 'danger: supplied', re: /^danger: the brand's hue /, kind: 'site' },
@@ -1102,6 +1109,8 @@ const PRODUCERS: Producer[] = [
   { id: 'typography: title.2xs included', re: /^typography: .*title\.2xs is included/, kind: 'fragment' },
   { id: 'typography: caption tier', re: /^typography: .*caption adds caption\.xs \(8px\) and caption\.sm \(10px\)/, kind: 'fragment' },
   { id: 'typography: static sizes', re: /^typography: .*Sizes are fixed at every viewport\.$/, kind: 'fragment' },
+  { id: 'typography: weights out of order', re: /^typography: the weights are out of order(?: in [^:]+)?: \w+ \(\d+\) is lighter than \w+ \(\d+\)/, kind: 'site' },
+  { id: 'typography: thin body text', re: /^typography: body text is weight \d+(?: in .+)?, under 300\./, kind: 'site' },
   { id: 'typography: sizeFloor 8', re: /^typography: sizeFloor 8 /, kind: 'site' },
   { id: 'typography: caption sizes', re: /^typography: caption sizes set by the brand: /, kind: 'site' },
   { id: 'typography: tracking pins', re: /^typography: letter spacing pinned per text type: /, kind: 'site' },
