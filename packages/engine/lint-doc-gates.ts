@@ -139,6 +139,10 @@
  * (`parseYamlSubset`), so a limit dropped from `ci.yml` fails here by name. The register is authored here and never
  * derived from `ci.yml`, or a step that lost its limit would leave the register with it (`docs/34` shape 1).
  *
+ * ARM 13 — THE CHECKOUT (#6152). Every job checks out through one definition, tried twice, and `continue-on-error` sits on
+ * the first try and on no other action; every job but `gates` then asks whether its merge group is still queued. The
+ * rules sit beside `checkoutGaps`.
+ *
  * ARM 10 — NO GATE STEP THAT CANNOT FAIL (#3881). Arms 1-5 hold a step's `run:` to the docs and `verify.ts`, and
  * refuse `|| true` inside it. Two step keys neuter a gate the same way and live outside `run:`:
  * `continue-on-error: true` (GitHub then reports the step's own conclusion as `success`, #888) and a step-level
@@ -291,7 +295,7 @@ const NOT_A_DISTINCT_GATE = new Set<string>(['Drift gate still covers the full a
  * shelling out. That is a stronger scope than the prose arms use, and it is the right one for exactly
  * the reason arm 3 is bidirectional: this list's promise is "everything CI does".
  *
- * FOUR exceptions, declared by NAME rather than inferred, because a shape rule ("exclude anything
+ * The exceptions, declared by NAME rather than inferred, because a shape rule ("exclude anything
  * without a gate token") would silently widen the day someone adds another non-asserting step:
  *
  *   - `npm ci` installs and asserts nothing.
@@ -311,10 +315,15 @@ const NOT_A_RUNNABLE_GATE = new Set<string>([
   // Q503 A: the `gates` job's one step. It reads the other jobs' results, asserts nothing about the tree,
   // and has no meaning outside CI — `verify.ts` runs every gate itself and reports each one.
   'Every gate job succeeded',
-  // #3698 R4: the `changes` job's one step. It decides whether the browser jobs run, from the event and the diff,
-  // and has no meaning outside CI. Its test is a gate (`test-docs-only.sh`), and `exemptionGaps` holds the jobs it
+  // #3698 R4: it decides whether a browser job does its work, from the event and the diff, in each of those jobs and in
+  // `gates` (#4108), and has no meaning outside CI. Its test is a gate (`test-docs-only.sh`), and `exemptionGaps` holds the jobs it
   // can exempt.
   'Decide the docs-only exemption (#3698 R4)',
+  // #6152: the pause between a failed checkout and its one retry, and the step that ends the jobs of a merge group that
+  // has left the queue. Both act on the run, not the tree. The second one's test is a gate (`test-queue-exit.sh`), and
+  // `checkoutGaps` (arm 13) holds where both sit.
+  'Clear a failed checkout and wait (#6152)',
+  'This merge group is still in the queue (#6152)',
 ]);
 
 /** `ci.yml` steps arm 3 requires `verify.ts` to carry: everything with a `run:`, minus the named
@@ -599,38 +608,70 @@ export const unrunScriptTests = (steps: { name: string; run: string }[], tests: 
     return !!m && m[1] === t;
   })));
 
-/** #3698 R4 — THE DOCS-ONLY EXEMPTION'S SHAPE. Two files state which jobs a docs-only pull request may skip: the jobs
- *  in `ci.yml` that carry `EXEMPTION_IF`, and `EXEMPT_JOBS` in `all-gates.sh`, which lets exactly those through as
- *  EXEMPT. They are authored separately, so they are compared, in both directions. A job carrying the `if:` that the
- *  script does not list goes red as a bare skip (safe, but broken); a listed job without the `if:` is a stale entry.
- *  Each exempt job must need `changes` and be a BROWSER job: it runs `INSTALL_CHROMIUM`, or needs an exempt job that
- *  does (`chrome-shards`). So the engine job can never be made skippable by adding the `if:` and a list entry
- *  together. The `changes` job itself must run `DOCS_ONLY_SCRIPT`. Empty when sound. */
-export const EXEMPTION_IF = "${{ needs.changes.outputs.docs_only != 'true' }}";
+/** #3698 R4, #4108 — THE DOCS-ONLY EXEMPTION'S SHAPE. On a docs-only pull request a browser job skips its steps and ends
+ *  `success`, so what lets it is held here, in three parts.
+ *   · THE DECISION. Each exempt job, and `gates`, has one step `DECISION_STEP` that runs `DOCS_ONLY_SCRIPT` on this
+ *     event's own SHAs. An exempt job outputs what it said, and `gates` passes its own answer to `AGGREGATOR_SCRIPT`.
+ *   · THE STEPS. In an exempt job every step after the decision carries `EXEMPTION_IF` exactly, and none before it does.
+ *     A gate step without it would run with nothing built. In `gates` only the two steps that read the chrome shards'
+ *     records may carry it. No other job may carry it at all, so the engine job can never skip a gate this way.
+ *   · THE JOBS. `ci.yml` and `EXEMPT_JOBS` in `all-gates.sh` are authored separately, so they are compared in both
+ *     directions, and each exempt job must be a BROWSER job (it runs `INSTALL_CHROMIUM`). No job but `gates` carries an
+ *     `if:` of its own: a skipped job is never a pass.
+ *  Empty when sound. */
+export const DECISION_STEP = 'Decide the docs-only exemption (#3698 R4)';
+export const EXEMPTION_IF = "${{ steps.docs-only.outputs.docs_only != 'true' }}";
+export const EXEMPTION_OUTPUT = '${{ steps.docs-only.outputs.docs_only }}';
 export const DOCS_ONLY_SCRIPT = '.github/scripts/docs-only.sh';
+const DECISION_ENV: Readonly<Record<string, string>> = {
+  EVENT: '${{ github.event_name }}', BASE: '${{ github.event.pull_request.base.sha }}', HEAD: '${{ github.event.pull_request.head.sha }}',
+};
+/** The steps of `gates` that may be skipped with the browser jobs: with no shards run, there is no record to read. */
+export const AGGREGATOR_EXEMPT_STEPS: readonly string[] = ["Collect every shard's record (#2898)", 'Every chrome section ran in exactly one shard (#2898)'];
 const INSTALL_CHROMIUM = 'bash .github/scripts/install-chromium.sh';
 export const exemptJobsOf = (script: string): string[] | undefined =>
   /^EXEMPT_JOBS="([^"]*)"$/m.exec(script)?.[1].split(/\s+/).filter(Boolean);
 export const exemptionGaps = (tree: YamlValue, script: string): string[] => {
-  type Job = { needs?: YamlValue; if?: YamlValue; steps?: { run?: YamlValue }[] };
+  type St = Record<string, YamlValue>;
+  type Job = { if?: YamlValue; outputs?: Record<string, YamlValue>; steps?: St[] };
   const jobs = (tree as { jobs?: Record<string, Job> }).jobs ?? {};
   const problems: string[] = [];
   const listed = exemptJobsOf(script);
   if (!listed?.length) return [`\`${AGGREGATOR_SCRIPT}\` states no EXEMPT_JOBS="…" line, so the exemption's job list cannot be read`];
-  const needsOf = (j: Job): string[] => (Array.isArray(j.needs) ? j.needs : typeof j.needs === 'string' ? [j.needs] : []).map(String);
-  const carrying = Object.keys(jobs).filter((k) => typeof jobs[k].if === 'string' && (jobs[k].if as string).trim() === EXEMPTION_IF);
-  for (const k of carrying) if (!listed.includes(k)) problems.push(`\`${k}\` carries the docs-only \`if:\` and is not in EXEMPT_JOBS, so a docs-only PR would fail \`gates\` as a bare skip`);
-  for (const k of listed) if (!carrying.includes(k)) problems.push(`EXEMPT_JOBS lists \`${k}\`, which ${jobs[k] ? 'does not carry the docs-only `if:`' : 'is not a job in ci.yml'}`);
-  const installs = (k: string): boolean => (jobs[k]?.steps ?? []).some((st) => typeof st.run === 'string' && st.run.trim() === INSTALL_CHROMIUM);
-  for (const k of carrying) {
-    if (!needsOf(jobs[k]).includes('changes')) problems.push(`\`${k}\` carries the docs-only \`if:\` without needing \`changes\`, so the output it reads is empty`);
-    if (!installs(k) && !needsOf(jobs[k]).some((n) => carrying.includes(n) && installs(n)))
-      problems.push(`\`${k}\` carries the docs-only \`if:\` and is not a browser job (it neither runs \`${INSTALL_CHROMIUM}\` nor needs an exempt job that does)`);
+  const str = (v: YamlValue | undefined): string => (typeof v === 'string' ? v.trim() : '');
+  const nameOf = (st: St): string => str(st.name) || str(st.uses) || '(unnamed)';
+  const carries = (st: St): boolean => str(st.if) === EXEMPTION_IF;
+  for (const k of listed) if (!jobs[k]) problems.push(`EXEMPT_JOBS lists \`${k}\`, which is not a job in ci.yml`);
+  for (const [k, j] of Object.entries(jobs)) {
+    const steps = j.steps ?? [];
+    const exempt = listed.includes(k);
+    if (k !== AGGREGATOR_JOB && j.if !== undefined) problems.push(`job \`${k}\` carries \`if: ${str(j.if)}\`; a job may not be skipped whole, since #4108`);
+    if (!exempt && k !== AGGREGATOR_JOB) {
+      for (const st of steps) if (carries(st)) problems.push(`\`${k}\` step "${nameOf(st)}" carries the docs-only \`if:\`, and \`${k}\` is not in EXEMPT_JOBS`);
+      if (j.outputs && 'docs_only' in j.outputs) problems.push(`\`${k}\` outputs \`docs_only\` and is not in EXEMPT_JOBS`);
+      continue;
+    }
+    const at = steps.findIndex((st) => st.name === DECISION_STEP);
+    const d = steps[at];
+    if (!d) { problems.push(`\`${k}\` has no step "${DECISION_STEP}", so nothing decides its exemption`); continue; }
+    const env = (d.env ?? {}) as St;
+    if (str(d.run) !== `bash ${DOCS_ONLY_SCRIPT}` || d.id !== 'docs-only' || JSON.stringify(Object.entries(env).map(([n, v]) => [n, str(v)])) !== JSON.stringify(Object.entries(DECISION_ENV)))
+      problems.push(`\`${k}\`'s "${DECISION_STEP}" does not run \`bash ${DOCS_ONLY_SCRIPT}\` as \`docs-only\` on this event's own SHAs`);
+    if (exempt) {
+      if (str(j.outputs?.docs_only) !== EXEMPTION_OUTPUT) problems.push(`\`${k}\` does not output \`docs_only: ${EXEMPTION_OUTPUT}\`, so \`gates\` cannot see that it skipped its steps`);
+      if (!steps.some((st) => str(st.run) === INSTALL_CHROMIUM)) problems.push(`\`${k}\` is in EXEMPT_JOBS and is not a browser job (it does not run \`${INSTALL_CHROMIUM}\`)`);
+      if (!steps.slice(at + 1).length) problems.push(`\`${k}\` has no step after its decision, so nothing in it is a gate`);
+      steps.forEach((st, i) => {
+        if (i > at && !carries(st)) problems.push(`\`${k}\` step "${nameOf(st)}" comes after the docs-only decision without \`if: ${EXEMPTION_IF}\``);
+        if (i <= at && carries(st)) problems.push(`\`${k}\` step "${nameOf(st)}" carries the docs-only \`if:\` before the decision is made`);
+      });
+    } else {
+      const agg = steps.find((st) => str(st.run) === `bash ${AGGREGATOR_SCRIPT}`);
+      if (str((agg?.env as St | undefined)?.DOCS_ONLY) !== EXEMPTION_OUTPUT) problems.push(`\`${k}\` does not pass its own decision to \`${AGGREGATOR_SCRIPT}\` as \`DOCS_ONLY\``);
+      if (agg && steps.indexOf(agg) < at) problems.push(`\`${k}\` runs \`${AGGREGATOR_SCRIPT}\` before its own decision`);
+      for (const st of steps) if (carries(st) && !AGGREGATOR_EXEMPT_STEPS.includes(nameOf(st))) problems.push(`\`${k}\` step "${nameOf(st)}" carries the docs-only \`if:\`, and only the steps that read the shards' records may`);
+    }
   }
-  const changes = jobs.changes;
-  if (!changes) problems.push('no `changes` job, so nothing decides the exemption');
-  else if (!(changes.steps ?? []).some((st) => typeof st.run === 'string' && st.run.trim() === `bash ${DOCS_ONLY_SCRIPT}`))
-    problems.push(`the \`changes\` job does not run \`bash ${DOCS_ONLY_SCRIPT}\``);
   return problems;
 };
 
@@ -757,8 +798,9 @@ export const stepTimeoutGaps = (tree: YamlValue, required: readonly { job: strin
 };
 
 /** ARM 10 (#3881): every step with a `run:` that could not fail its job, and every job holding one that could not fail
- *  the run, by job and `- name:`. A `continue-on-error` is sound only as a literal `false`; a step-level `if:` is never
- *  sound on a step that runs a command. Empty when every gate step can fail. */
+ *  the run, by job and `- name:`. A `continue-on-error` is sound only as a literal `false`; a step-level `if:` on a
+ *  step that runs a command is sound only as the docs-only exemption's exact text, and `exemptionGaps` holds where that
+ *  one may sit (#4108). Empty when every gate step can fail. */
 export const neuteredStepGaps = (tree: YamlValue): string[] => {
   const jobs = (tree as { jobs?: Record<string, Record<string, YamlValue> & { steps?: Record<string, YamlValue>[] }> }).jobs ?? {};
   const problems: string[] = [];
@@ -780,7 +822,7 @@ export const neuteredStepGaps = (tree: YamlValue): string[] => {
     for (const st of gateSteps) {
       const name = typeof st.name === 'string' ? st.name : '(unnamed)';
       if (!soundCoe(st['continue-on-error'])) problems.push(`"${name}" (\`${k}\`) carries \`continue-on-error: ${String(st['continue-on-error'])}\`, so GitHub reports it as \`success\` when the gate fails`);
-      if ('if' in st) problems.push(`"${name}" (\`${k}\`) carries a step-level \`if: ${String(st.if)}\`, so the gate runs only when that holds`);
+      if ('if' in st && String(st.if).trim() !== EXEMPTION_IF) problems.push(`"${name}" (\`${k}\`) carries a step-level \`if: ${String(st.if)}\`, so the gate runs only when that holds`);
       if (!soundShell(st.shell)) problems.push(`"${name}" (\`${k}\`) carries \`shell: ${String(st.shell)}\`, so its \`run:\` is handed to that program and the gate passes whatever it says`);
     }
   }
@@ -886,6 +928,51 @@ export const installGaps = (tree: YamlValue, def: readonly Readonly<Record<strin
     });
   }
   return { problems, jobs: checked };
+};
+
+/** ARM 13 (#6152): THE CHECKOUT, ONE DEFINITION. Every job checks out through the same three steps: a first try whose
+ *  failure does not end the job, a step that clears the workspace and waits, and one more try whose failure does. The
+ *  hazard is `continue-on-error`: arm 10 reads only steps with a `run:`, so on a `uses:` step nothing else sees it, and on
+ *  the second checkout, or on any other action, it would let a job run on without what that step was to provide. So it
+ *  is allowed on the first checkout and on no other `uses:` step in the workflow. The definition is typed here, not read
+ *  from ci.yml (docs/34). An action is compared by name; both tries must name one ref and pass one `with:`.
+ *  Every job but `gates` then asks whether its merge group is still queued, as its next step. `gates` must not: it is
+ *  the job that reports. Empty when sound. */
+export const CHECKOUT_ACTION = 'actions/checkout';
+export const CHECKOUT_FIRST = 'Check out the repository';
+export const CHECKOUT_PAUSE = 'Clear a failed checkout and wait (#6152)';
+export const CHECKOUT_RETRY = 'Check out again after a failed checkout (#6152)';
+export const CHECKOUT_PAUSE_RUN = `if [ "$CHECKOUT" = success ]; then exit 0; fi
+echo "::warning::The checkout ended '$CHECKOUT'. Clearing the workspace, then trying once more in a minute (#6152)."
+find "$GITHUB_WORKSPACE" -mindepth 1 -delete
+sleep 60`;
+export const QUEUE_EXIT_STEP = 'This merge group is still in the queue (#6152)';
+export const QUEUE_EXIT_RUN = 'bash .github/scripts/queue-exit.sh';
+export const checkoutGaps = (tree: YamlValue): { problems: string[]; jobs: string[] } => {
+  type Step = Record<string, YamlValue>;
+  const jobs = (tree as { jobs?: Record<string, { steps?: Step[] }> }).jobs ?? {};
+  const problems: string[] = [];
+  const isCheckout = (st: Step | undefined): boolean => typeof st?.uses === 'string' && st.uses.split('@')[0] === CHECKOUT_ACTION;
+  const keys = (st: Step | undefined, allowed: string[]): string[] => Object.keys(st ?? {}).filter((k) => !allowed.includes(k));
+  for (const [k, j] of Object.entries(jobs)) {
+    const steps = j?.steps ?? [];
+    const say = (p: string): void => { problems.push(`job \`${k}\`: ${p}`); };
+    for (const st of steps) if (st.uses !== undefined && 'continue-on-error' in st && st.name !== CHECKOUT_FIRST) say(`"${String(st.name ?? st.uses)}" carries \`continue-on-error\`, which only the first checkout may, so the job runs on when that step fails`);
+    const [first, pause, retry, queue] = steps;
+    if (steps.filter(isCheckout).length !== 2 || !isCheckout(first) || !isCheckout(retry)) { say('does not check out through exactly two tries, its first and third steps'); continue; }
+    if (first.name !== CHECKOUT_FIRST || first.id !== 'checkout' || String(first['continue-on-error']).trim() !== 'true' || keys(first, ['name', 'id', 'continue-on-error', 'uses', 'with']).length)
+      say(`its first step is not "${CHECKOUT_FIRST}" with \`id: checkout\` and \`continue-on-error: true\`, so a first failure ends the job or the retry cannot read it`);
+    if (pause.name !== CHECKOUT_PAUSE || String((pause.env as Step | undefined)?.CHECKOUT ?? '').trim() !== '${{ steps.checkout.outcome }}' || String(pause.run ?? '').trim() !== CHECKOUT_PAUSE_RUN || keys(pause, ['name', 'env', 'run']).length)
+      say(`its second step is not "${CHECKOUT_PAUSE}" as typed in \`CHECKOUT_PAUSE_RUN\``);
+    if (retry.name !== CHECKOUT_RETRY || String(retry.if ?? '').trim() !== "${{ steps.checkout.outcome != 'success' }}" || keys(retry, ['name', 'if', 'uses', 'with']).length)
+      say(`its third step is not "${CHECKOUT_RETRY}", run whenever the first try did not succeed and able to fail the job`);
+    if (first.uses !== retry.uses || JSON.stringify(first.with ?? null) !== JSON.stringify(retry.with ?? null)) say('its two checkouts differ, so a retry could test another tree or another depth of history');
+    const asks = steps.filter((st) => st.name === QUEUE_EXIT_STEP);
+    for (const st of asks) if (st.run !== QUEUE_EXIT_RUN) say(`"${QUEUE_EXIT_STEP}" does not run \`${QUEUE_EXIT_RUN}\``);
+    if (k === AGGREGATOR_JOB && asks.length) say(`carries "${QUEUE_EXIT_STEP}", and it is the job that reports, so it never stops early`);
+    if (k !== AGGREGATOR_JOB && queue?.name !== QUEUE_EXIT_STEP) say(`does not ask "${QUEUE_EXIT_STEP}" right after its checkout, so a dropped group's job holds a runner to its end`);
+  }
+  return { problems, jobs: Object.keys(jobs) };
 };
 
 /** Parse ci.yml's flat step list: `- name: <name>` (quoted or bare — a bare name containing a colon,
@@ -1547,41 +1634,57 @@ if (!/unclosed double-quoted/.test(refusal(SAMPLE_YAML.replace('"Sample gate: ha
   if (!gaps(AGG.replace('  gates:', '  other:')).some((p) => p.startsWith(`no \`${AGGREGATOR_JOB}\` job`))) selfFails.push('the aggregator check misses a workflow with no `gates` job');
 }
 
-// 6c. THE DOCS-ONLY EXEMPTION (#3698 R4), driven through the shipped `exemptionGaps` over a hand-made workflow.
+// 6c. THE DOCS-ONLY EXEMPTION (#3698 R4, #4108), driven through the shipped `exemptionGaps` over a hand-made workflow.
 {
-  const W = `jobs:
-  changes:
-    runs-on: ubuntu-latest
-    steps:
-      - run: bash ${DOCS_ONLY_SCRIPT}
-  engine:
-    runs-on: ubuntu-latest
-    steps:
-      - run: true
-  web:
-    needs: [changes]
-    if: ${EXEMPTION_IF}
-    runs-on: ubuntu-latest
-    steps:
-      - run: bash .github/scripts/install-chromium.sh
-  after:
-    needs: [changes, web]
-    if: ${EXEMPTION_IF}
-    runs-on: ubuntu-latest
-    steps:
-      - run: true
+  const IF = `        if: ${EXEMPTION_IF}\n`;
+  const DECIDE = `      - name: ${DECISION_STEP}
+        id: docs-only
+        env:
+          EVENT: \${{ github.event_name }}
+          BASE: \${{ github.event.pull_request.base.sha }}
+          HEAD: \${{ github.event.pull_request.head.sha }}
+        run: bash ${DOCS_ONLY_SCRIPT}
 `;
-  const SCRIPT = 'EXEMPT_JOBS="web after"\n';
+  const W = `jobs:
+  engine:
+    steps:
+      - name: Sample engine gate
+        run: true
+  web:
+    outputs:
+      docs_only: ${EXEMPTION_OUTPUT}
+    steps:
+      - uses: actions/setup-node@v1
+${DECIDE}      - name: Install
+${IF}        run: bash .github/scripts/install-chromium.sh
+      - name: Sample web gate
+${IF}        run: npm run sample
+  gates:
+    if: \${{ always() }}
+    steps:
+${DECIDE}      - name: Every gate job succeeded
+        env:
+          DOCS_ONLY: ${EXEMPTION_OUTPUT}
+        run: bash ${AGGREGATOR_SCRIPT}
+      - name: ${AGGREGATOR_EXEMPT_STEPS[1]}
+${IF}        run: npm run sample-shards
+`;
+  const SCRIPT = 'EXEMPT_JOBS="web"\n';
   const gaps = (yaml: string, script = SCRIPT): string[] => exemptionGaps(parseYamlSubset(yaml), script);
+  const named = (yaml: string, text: string, script = SCRIPT): boolean => (yaml !== W || script !== SCRIPT) && gaps(yaml, script).some((p) => p.includes(text));
   if (gaps(W).length) selfFails.push(`the exemption check flags a sound workflow: ${gaps(W).join('; ')}`);
-  const engineIf = W.replace('  engine:\n    runs-on', `  engine:\n    needs: [changes]\n    if: ${EXEMPTION_IF}\n    runs-on`);
-  if (!gaps(engineIf, 'EXEMPT_JOBS="web after engine"\n').some((p) => p.includes('`engine` carries the docs-only `if:` and is not a browser job')))
-    selfFails.push('the exemption check misses a non-browser job made exempt in both files');
-  if (!gaps(engineIf).some((p) => p.includes('`engine` carries the docs-only `if:` and is not in EXEMPT_JOBS'))) selfFails.push('the exemption check misses a job with the `if:` that the script does not list');
-  if (!gaps(W, 'EXEMPT_JOBS="web after engine"\n').some((p) => p.includes('EXEMPT_JOBS lists `engine`'))) selfFails.push('the exemption check misses a listed job without the `if:`');
-  if (!gaps(W.replace('    needs: [changes]\n', '')).some((p) => p.includes('without needing `changes`'))) selfFails.push('the exemption check misses an exempt job that does not need `changes`');
-  if (!gaps(W, 'nothing\n').some((p) => p.includes('no EXEMPT_JOBS'))) selfFails.push('the exemption check reads a script with no EXEMPT_JOBS line as sound');
-  if (!gaps(W.replace(`bash ${DOCS_ONLY_SCRIPT}`, 'true')).some((p) => p.includes('does not run'))) selfFails.push('the exemption check misses a `changes` job that does not run the classifier');
+  if (!named(W.replace('Sample engine gate\n', `Sample engine gate\n${IF}`), '`engine` step "Sample engine gate" carries the docs-only `if:`')) selfFails.push('the exemption check misses the docs-only `if:` on a job that is not exempt');
+  if (!named(W, '`engine` has no step', 'EXEMPT_JOBS="web engine"\n')) selfFails.push('the exemption check misses a listed job that decides nothing');
+  if (!named(W.replace('run: bash .github/scripts/install-chromium.sh', 'run: true'), '`web` is in EXEMPT_JOBS and is not a browser job')) selfFails.push('the exemption check misses an exempt job that is not a browser job');
+  if (!named(W, 'EXEMPT_JOBS lists `gone`', 'EXEMPT_JOBS="web gone"\n')) selfFails.push('the exemption check misses a listed job that does not exist');
+  if (!named(W, '`web` step "Sample web gate" carries', 'EXEMPT_JOBS="other"\n')) selfFails.push('the exemption check misses an exempting job the script does not list');
+  if (!named(W.replace(`Sample web gate\n${IF}`, 'Sample web gate\n'), '`web` step "Sample web gate" comes after the docs-only decision without')) selfFails.push('the exemption check misses a step that would run unbuilt on a docs-only PR');
+  if (!named(W.replace('    outputs:\n      docs_only: ' + EXEMPTION_OUTPUT + '\n', ''), '`web` does not output `docs_only')) selfFails.push('the exemption check misses an exempt job that does not say it skipped');
+  if (!named(W.replace('  web:\n', "  web:\n    if: ${{ failure() }}\n"), 'job `web` carries `if:')) selfFails.push('the exemption check misses a job that can be skipped whole');
+  if (!named(W.replace(DECIDE, DECIDE.replace('pull_request.head.sha', 'pull_request.base.sha')), "`web`'s \"" + DECISION_STEP)) selfFails.push('the exemption check misses a decision made on the wrong SHAs');
+  if (!named(W.replace(`          DOCS_ONLY: ${EXEMPTION_OUTPUT}\n`, '          OTHER: x\n'), '`gates` does not pass its own decision')) selfFails.push('the exemption check misses a `gates` job that takes the others at their word');
+  if (!named(W.replace('Every gate job succeeded\n', `Every gate job succeeded\n${IF}`), '`gates` step "Every gate job succeeded" carries')) selfFails.push('the exemption check misses a `gates` step that skips the roll-up itself');
+  if (!named(W, 'no EXEMPT_JOBS', 'nothing\n')) selfFails.push('the exemption check reads a script with no EXEMPT_JOBS line as sound');
 }
 
 // 6d. THE EXACT PINS (#3698 R4), driven through the shipped `pinGaps` over hand-made files.
@@ -1711,6 +1814,8 @@ jobs:
   if (gaps(step('continue-on-error: false')).length) selfFails.push('arm 10 flags `continue-on-error: false`, which neuters nothing');
   if (!gaps(step('continue-on-error: true')).some((p) => p.includes('"Sample gate"') && p.includes('continue-on-error'))) selfFails.push('arm 10 misses a gate step with `continue-on-error: true` (it cannot fail)');
   if (!gaps(step("continue-on-error: ${{ github.event_name == 'push' }}")).some((p) => p.includes('"Sample gate"'))) selfFails.push('arm 10 misses a gate step with an expression `continue-on-error`');
+  if (gaps(step(`if: ${EXEMPTION_IF}`)).length) selfFails.push('arm 10 flags the docs-only exemption, which `exemptionGaps` holds');
+  if (!gaps(step(`if: ${EXEMPTION_IF.replace(' }}', ' && false }}')}`)).some((p) => p.includes('"Sample gate"'))) selfFails.push('arm 10 accepts an `if:` that only starts like the docs-only exemption');
   if (!gaps(step('if: false')).some((p) => p.includes('"Sample gate"') && p.includes('if: false'))) selfFails.push('arm 10 misses a gate step with `if: false`');
   if (!gaps(T.replace('    runs-on: ubuntu-latest', '    runs-on: ubuntu-latest\n    continue-on-error: true')).some((p) => p.includes('job `engine`'))) selfFails.push('arm 10 misses a job-level `continue-on-error: true` over gate steps');
   // #4201 item 1: `shell:` hands the `run:` text to another program.
@@ -1803,6 +1908,41 @@ jobs:
   const loseDef = INSTALL_STEPS.map((d, i) => (i === 0 ? { ...d, 'with.key': d['with.key'].replace(", 'package-lock.json'", '') } : d));
   if (!installDefinitionGaps(loseDef).some((p) => p.includes('does not hash `package-lock.json`'))) selfFails.push("arm 11 misses a definition whose key no longer hashes the lockfile");
   if (installDefinitionGaps(INSTALL_STEPS.map((d, i) => (i === 0 ? { ...d, 'with.key': "x-${{ hashFiles('.node-version', 'package-lock.json', 'package.json', 'apps/*/package.json', 'packages/*/package.json') }}" } : d))).length) selfFails.push('arm 11 flags a definition whose key hashes every input');
+}
+// ARM 13 (#6152) — three jobs that check out through the one definition are clean; each way out of it is named.
+{
+  const co = (extra = ''): string => `      - name: ${CHECKOUT_FIRST}
+        id: checkout
+        continue-on-error: true
+        uses: actions/checkout@v1
+        with:
+          fetch-depth: 0
+      - name: ${CHECKOUT_PAUSE}
+        env:
+          CHECKOUT: \${{ steps.checkout.outcome }}
+        run: |
+${CHECKOUT_PAUSE_RUN.split('\n').map((l) => `          ${l}`).join('\n')}
+      - name: ${CHECKOUT_RETRY}
+        if: \${{ steps.checkout.outcome != 'success' }}
+        uses: actions/checkout@v1
+        with:
+          fetch-depth: 0
+${extra}`;
+  const ask = `      - name: ${QUEUE_EXIT_STEP}\n        run: ${QUEUE_EXIT_RUN}\n`;
+  const T = `jobs:\n  engine:\n    steps:\n${co(ask)}      - uses: actions/setup-node@v1\n  gates:\n    steps:\n${co()}`;
+  const gaps = (t: string) => checkoutGaps(parseYamlSubset(t)).problems;
+  const names = (t: string, ...parts: string[]): boolean => t !== T && gaps(t).some((p) => parts.every((x) => p.includes(x)));
+  if (gaps(T).length) selfFails.push(`arm 13 flags jobs that check out through the one definition: ${gaps(T).join('; ')}`);
+  if (checkoutGaps(parseYamlSubset(T)).jobs.join(',') !== 'engine,gates') selfFails.push('arm 13 did not read both sample jobs');
+  const retryAt = `      - name: ${CHECKOUT_RETRY}\n`;
+  if (!names(T.replace(retryAt, `${retryAt}        continue-on-error: true\n`), 'job `engine`', CHECKOUT_RETRY, 'only the first checkout may')) selfFails.push('arm 13 misses a retry that cannot fail the job');
+  if (!names(T.replace('      - uses: actions/setup-node@v1\n', '      - uses: actions/setup-node@v1\n        continue-on-error: true\n'), 'actions/setup-node@v1', 'only the first checkout may')) selfFails.push('arm 13 misses `continue-on-error` on another action');
+  if (!names(T.replace(co(ask), `      - uses: actions/checkout@v1\n${ask}`), 'job `engine`', 'exactly two tries')) selfFails.push('arm 13 misses a job with a bare checkout and no retry');
+  if (!names(T.replace("outcome != 'success'", "outcome == 'cancelled'"), 'job `engine`', 'third step')) selfFails.push('arm 13 misses a retry whose `if:` no longer reads a failure');
+  if (!names(T.replace('          sleep 60\n', ''), 'job `engine`', 'second step')) selfFails.push('arm 13 misses a retry with no wait before it');
+  if (!names(T.replace(/fetch-depth: 0(?=\n {6}- name: This)/, 'fetch-depth: 1'), 'job `engine`', 'two checkouts differ')) selfFails.push('arm 13 misses a retry at another depth');
+  if (!names(T.replace(ask, ''), 'job `engine`', 'does not ask')) selfFails.push('arm 13 misses a job that never asks whether its merge group is still queued');
+  if (!names(T + ask, 'job `gates`', 'never stops early')) selfFails.push('arm 13 lets `gates` stop early');
 }
 // 7. ARM 6 — a retired gate's token is found in a place, and a place without it is clean.
 {
@@ -1935,15 +2075,15 @@ const realSteps = parseSteps(readFileSync(CI_PATH, 'utf8'));
     process.exit(1);
   }
 }
-// THE DOCS-ONLY EXEMPTION (#3698 R4), on the real files: the jobs that carry the `if:` are the jobs the aggregator lists.
+// THE DOCS-ONLY EXEMPTION (#3698 R4), on the real files: each exempt job decides for itself, says so, and is on the aggregator's list.
 {
   const problems = exemptionGaps(ciTree, readFileSync(resolve(repo, AGGREGATOR_SCRIPT), 'utf8'));
-  console.log(`    docs-only exemption: ${exemptJobsOf(readFileSync(resolve(repo, AGGREGATOR_SCRIPT), 'utf8'))?.length ?? 0} exempt job(s) checked against ci.yml's \`if:\`, both directions`);
+  console.log(`    docs-only exemption: ${exemptJobsOf(readFileSync(resolve(repo, AGGREGATOR_SCRIPT), 'utf8'))?.length ?? 0} exempt job(s) checked against ci.yml's steps, outputs and decision, both directions`);
   if (problems.length) {
     console.error('\n❌ the docs-only exemption (#3698 R4) is out of shape:\n');
     for (const p of problems) console.error(`    ${p}`);
-    console.error(`\n  ci.yml's jobs carrying \`${EXEMPTION_IF}\` and EXEMPT_JOBS in ${AGGREGATOR_SCRIPT} must name the same`);
-    console.error('  jobs, each a browser job that needs `changes`. Fix whichever file went short.');
+    console.error(`\n  A browser job decides in "${DECISION_STEP}", outputs the answer, and carries \`if: ${EXEMPTION_IF}\``);
+    console.error(`  on every step after it. EXEMPT_JOBS in ${AGGREGATOR_SCRIPT} names the same jobs.`);
     process.exit(1);
   }
 }
@@ -2043,6 +2183,19 @@ const realSteps = parseSteps(readFileSync(CI_PATH, 'utf8'));
     for (const p of problems) console.error(`    ${p}`);
     console.error('\n  A job whose cache key drops an input saves its own entry, and after that input changes it restores a stale');
     console.error('  node_modules with every check green. Install through the three steps typed in INSTALL_STEPS, or change them there.');
+    process.exit(1);
+  }
+}
+// ARM 13 (#6152), on the real file: every job checks out through the one definition, then asks about its merge group.
+{
+  const { problems, jobs } = checkoutGaps(ciTree);
+  console.log(`    checkout: ${jobs.length} job(s) checked for the one retry, for \`continue-on-error\` on no other action, and for the merge-queue question`);
+  if (!jobs.length) problems.push('ci.yml has no jobs, so arm 13 read nothing; the scope is lost, not clean');
+  if (problems.length) {
+    console.error(`\n❌ ${problems.length} checkout problem(s) in ci.yml (#6152):\n`);
+    for (const p of problems) console.error(`    ${p}`);
+    console.error('\n  A job checks out through the three steps typed beside `checkoutGaps`, and `continue-on-error` is on the first of');
+    console.error('  them only. Copy the steps from another job, or change the definition there.');
     process.exit(1);
   }
 }

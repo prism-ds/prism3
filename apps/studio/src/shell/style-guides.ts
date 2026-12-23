@@ -70,7 +70,7 @@ export type StyleGuidesLend = {
 // ── the approved words (P12, H4–H10) ──────────────────────────────────────────────────────────────
 const HEADING = 'Build style guides';
 const INTRO = 'Draws a table for each group of tokens in this file. A rerun updates each table in place.';
-const NOTE = 'Needs the pages and cells Set up file adds.';
+const NOTE = 'Needs the pages Set up file adds.';
 const SET_UP = 'Set up file';
 /** #2909, Documentation › Style guides (Q2909.10 A). #4762 (owner decision on the re-review, finding 1 a): Update file
  *  draws the tables the add queued, not every table, so the first sentence names the add (approved, comment 7357523305). */

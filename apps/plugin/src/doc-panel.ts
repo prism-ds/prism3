@@ -1250,10 +1250,12 @@ const boxOn = (n: PNode): Box => {
  * holds it) near its bottom corner (`MARK_CORNER`), an inner one at its middle. Each disc goes in the one left column, the
  * shortest part first, since it has the least room: one that would touch another there slides along its own left edge to
  * the nearest free place, so its leader still lands on the part (the root, tallest, gives way to a footer at its bottom).
- * Only a part too short for any free place, as nested containers sharing one edge are, takes a further column. Returns,
+ * Only a part too short for any free place, as nested containers sharing one edge are, takes a further column. A slide
+ * never lands at a height in `blocked` (`leftBlocks`, #5047), where the leader would cross a part to its left: Banner's
+ * content and text column share one box, and the second disc slid up beside the glyph. Returns,
  * in the order given, each landing's offset from its part's top and its column.
  */
-export const leftColumns = (items: readonly { path: readonly string[]; top: number; height: number }[], disc = MARK_DISC): { dy: number; column: number }[] => {
+export const leftColumns = (items: readonly { path: readonly string[]; top: number; height: number; blocked?: readonly (readonly [number, number])[] }[], disc = MARK_DISC): { dy: number; column: number }[] => {
   const holds = (o: readonly string[], l: readonly string[]): boolean => o.length < l.length && o.every((s, i) => l[i] === s);
   const out: { dy: number; column: number }[] = items.map(() => ({ dy: 0, column: 0 }));
   const cols: [number, number][][] = [];
@@ -1262,10 +1264,11 @@ export const leftColumns = (items: readonly { path: readonly string[]; top: numb
     const it = items[i];
     const outer = !items.some((o) => holds(o.path, it.path));
     const want = it.top + (outer ? it.height - Math.min(MARK_CORNER, it.height / 2) : it.height / 2);
+    const free = (y: number): boolean => !touches(0, y) && !it.blocked?.some(([a, b]) => y + LEADER / 2 > a && y - LEADER / 2 < b);
     let y = want;
     for (let k = 1; touches(0, y) && k <= it.height; k++) {
-      if (want - k >= it.top && !touches(0, want - k)) y = want - k;
-      else if (want + k <= it.top + it.height && !touches(0, want + k)) y = want + k;
+      if (want - k >= it.top && free(want - k)) y = want - k;
+      else if (want + k <= it.top + it.height && free(want + k)) y = want + k;
     }
     if (touches(0, y)) y = want;
     let c = 0;
@@ -1301,6 +1304,13 @@ export const containerSides = (items: readonly { path: readonly string[]; contai
     return clear[near] || !clear[far] ? near : far;
   });
 };
+/** The heights, from `y0`, where a leader coming in from the left to `it` would cross another shown part (#5047): those of
+ *  each part to its left that neither holds it nor is held by it. */
+const leftBlocks = (it: { mark: AnatomyMark; box: Box }, found: readonly { mark: AnatomyMark; box: Box }[], y0: number): [number, number][] => {
+  const within = (o: readonly string[], l: readonly string[]): boolean => o.every((s, i) => l[i] === s);
+  return found.filter((o) => o.box.x < it.box.x - 0.5 && !within(o.mark.path, it.mark.path) && !within(it.mark.path, o.mark.path))
+    .map((o) => [o.box.y - y0, o.box.y + o.box.height - y0]);
+};
 /** The listed parts a specimen (or its member) shows, with their boxes: each marked here, and each other mark whose part
  *  is shown, the parts a leader could cross (`containerSides`). */
 const shownParts = (root: PNode, here: readonly AnatomyMark[], every: readonly AnatomyMark[]): { mark: AnatomyMark; here: boolean; layer: PNode; box: Box }[] =>
@@ -1315,7 +1325,7 @@ const leftColumnsOf = (member: PNode, marks: readonly AnatomyMark[], every: read
   const M = boxOn(member);
   const found = shownParts(member, marks, every);
   const sides = containerSides(found.map((f) => ({ path: f.mark.path, container: f.mark.container, box: f.box })), M);
-  const items = found.filter((f, k) => f.here && sides[k] === 'left').map((f) => ({ path: f.mark.path, top: f.box.y - M.y, height: f.box.height }));
+  const items = found.filter((f, k) => f.here && sides[k] === 'left').map((f) => ({ path: f.mark.path, top: f.box.y - M.y, height: f.box.height, blocked: leftBlocks(f, found, M.y) }));
   return items.length ? Math.max(...leftColumns(items).map((c) => c.column)) + 1 : 0;
 };
 /** The stage a specimen `w` wide needs: its padding on the right, and on the left its padding or, when the specimen
@@ -1811,7 +1821,7 @@ export const drawDocPanel = async (
       const sides = containerSides(seen.map((f) => ({ path: f.mark.path, container: f.mark.container, box: f.box })), P);
       const sideOf = (l: Laid) => sides[seen.findIndex((f) => f.mark === l.mark)] ?? null;
       const boxes = laid.filter((l) => sideOf(l) === 'left');
-      leftColumns(boxes.map((l) => { const B = l.part === spec ? P : rect(l.part); return { path: l.mark.path, top: B.y - P.y, height: B.height }; }), mh)
+      leftColumns(boxes.map((l) => { const B = l.part === spec ? P : rect(l.part); return { path: l.mark.path, top: B.y - P.y, height: B.height, blocked: leftBlocks({ mark: l.mark, box: B }, seen, P.y) }; }), mh)
         .forEach((c, k) => { boxes[k].side = 'left'; boxes[k].dy = c.dy; boxes[k].tier = c.column; });
       for (const l of laid.filter((x) => sideOf(x) !== 'left')) {
         const B = rect(l.part);
