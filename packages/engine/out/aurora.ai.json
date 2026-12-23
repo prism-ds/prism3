@@ -345,15 +345,15 @@
       ]
     },
     "foreground.raised": {
-      "$description": "Raised surface — the panel of a dialog, sheet, popover or menu. White unless the brand sets it to the card surface (`foreground.primary`) or to the page; in dark modes it is always the card surface",
+      "$description": "Raised surface — the panel of a dialog, sheet, popover or menu. White unless the brand sets it to the card surface (`foreground.primary`) or to the page; in dark it is always the card surface",
       "meaning": "Surface for cards, panels and other containers",
-      "when_to_use": "The panel of a dialog, bottom sheet, full-screen panel, end drawer, popover or menu. It is white in light modes unless the brand sets it to the card surface or to the page; in dark modes it is always the card surface, so the panel keeps its lift.",
+      "when_to_use": "The panel of a dialog, bottom sheet, full-screen panel, end drawer, popover or menu. It is white in light modes unless the brand sets it to the card surface or to the page; in dark it is always the card surface, so the panel keeps its lift, and in high contrast dark it is a gray lighter than the black card.",
       "avoid_when": "Do not use for a card or a panel that sits in the page (use `foreground.primary`), for the page itself (use `background.*`) or for ink (use `text.*` or `icon.*`).",
       "mode_overrides": {
         "light": "{ads.core.palette.white}",
         "dark": "{ads.core.palette.neutral.850}",
         "hc-light": "{ads.core.palette.white}",
-        "hc-dark": "{ads.core.palette.black}"
+        "hc-dark": "{ads.core.palette.neutral.850}"
       },
       "carries": [
         "text.primary"
@@ -440,7 +440,7 @@
         "light": "{ads.core.palette.primary.550}",
         "dark": "{ads.core.palette.primary.500}",
         "hc-light": "{ads.core.palette.primary.650}",
-        "hc-dark": "{ads.core.palette.primary.300}"
+        "hc-dark": "{ads.core.palette.primary.250}"
       },
       "carries": [
         "text.on-brand",
@@ -464,7 +464,7 @@
         "light": "{ads.core.palette.success.500}",
         "dark": "{ads.core.palette.success.500}",
         "hc-light": "{ads.core.palette.success.700}",
-        "hc-dark": "{ads.core.palette.success.300}"
+        "hc-dark": "{ads.core.palette.success.250}"
       },
       "carries": [
         "text.on-success",
@@ -488,7 +488,7 @@
         "light": "{ads.core.palette.warning.500}",
         "dark": "{ads.core.palette.warning.500}",
         "hc-light": "{ads.core.palette.warning.700}",
-        "hc-dark": "{ads.core.palette.warning.300}"
+        "hc-dark": "{ads.core.palette.warning.250}"
       },
       "carries": [
         "text.on-warning",
@@ -512,7 +512,7 @@
         "light": "{ads.core.palette.info.500}",
         "dark": "{ads.core.palette.info.500}",
         "hc-light": "{ads.core.palette.info.700}",
-        "hc-dark": "{ads.core.palette.info.300}"
+        "hc-dark": "{ads.core.palette.info.250}"
       },
       "carries": [
         "text.on-info",
@@ -539,7 +539,7 @@
           "opacity": "{ads.opacity.20}"
         },
         "hc-light": "{ads.core.palette.primary.025}",
-        "hc-dark": "{ads.core.palette.primary.900}"
+        "hc-dark": "{ads.core.palette.primary.850}"
       },
       "carries": [
         "text.brand",
@@ -572,7 +572,7 @@
           "opacity": "{ads.opacity.20}"
         },
         "hc-light": "{ads.core.palette.success.025}",
-        "hc-dark": "{ads.core.palette.success.900}"
+        "hc-dark": "{ads.core.palette.success.850}"
       },
       "carries": [
         "text.success",
@@ -605,7 +605,7 @@
           "opacity": "{ads.opacity.20}"
         },
         "hc-light": "{ads.core.palette.warning.025}",
-        "hc-dark": "{ads.core.palette.warning.900}"
+        "hc-dark": "{ads.core.palette.warning.850}"
       },
       "carries": [
         "text.warning",
@@ -638,7 +638,7 @@
           "opacity": "{ads.opacity.20}"
         },
         "hc-light": "{ads.core.palette.danger.025}",
-        "hc-dark": "{ads.core.palette.danger.900}"
+        "hc-dark": "{ads.core.palette.danger.850}"
       },
       "carries": [
         "text.danger",
@@ -671,7 +671,7 @@
           "opacity": "{ads.opacity.20}"
         },
         "hc-light": "{ads.core.palette.info.025}",
-        "hc-dark": "{ads.core.palette.info.900}"
+        "hc-dark": "{ads.core.palette.info.850}"
       },
       "carries": [
         "text.info",
@@ -951,7 +951,7 @@
         "light": "{ads.core.palette.danger.500}",
         "dark": "{ads.core.palette.danger.500}",
         "hc-light": "{ads.core.palette.danger.700}",
-        "hc-dark": "{ads.core.palette.danger.300}"
+        "hc-dark": "{ads.core.palette.danger.250}"
       },
       "carries": [
         "text.on-danger",
@@ -975,7 +975,7 @@
         "light": "{ads.core.palette.accent.500}",
         "dark": "{ads.core.palette.accent.500}",
         "hc-light": "{ads.core.palette.accent.700}",
-        "hc-dark": "{ads.core.palette.accent.300}"
+        "hc-dark": "{ads.core.palette.accent.250}"
       },
       "carries": [
         "interactive.primary.on-fill"
@@ -998,7 +998,7 @@
         "light": "{ads.core.palette.accent.600}",
         "dark": "{ads.core.palette.accent.400}",
         "hc-light": "{ads.core.palette.accent.800}",
-        "hc-dark": "{ads.core.palette.accent.200}"
+        "hc-dark": "{ads.core.palette.accent.150}"
       },
       "contrast_with": [
         {
@@ -1018,7 +1018,7 @@
         "light": "{ads.core.palette.accent.700}",
         "dark": "{ads.core.palette.accent.300}",
         "hc-light": "{ads.core.palette.accent.900}",
-        "hc-dark": "{ads.core.palette.accent.100}"
+        "hc-dark": "{ads.core.palette.accent.050}"
       },
       "contrast_with": [
         {
@@ -1038,7 +1038,7 @@
         "light": "{ads.core.palette.accent.500}",
         "dark": "{ads.core.palette.accent.500}",
         "hc-light": "{ads.core.palette.accent.700}",
-        "hc-dark": "{ads.core.palette.accent.300}"
+        "hc-dark": "{ads.core.palette.accent.250}"
       },
       "contrast_with": [
         {
@@ -1058,7 +1058,7 @@
         "light": "{ads.core.palette.accent.500}",
         "dark": "{ads.core.palette.accent.500}",
         "hc-light": "{ads.core.palette.accent.700}",
-        "hc-dark": "{ads.core.palette.accent.300}"
+        "hc-dark": "{ads.core.palette.accent.250}"
       },
       "contrast_with": [
         {
@@ -1101,7 +1101,7 @@
         "light": "{ads.core.palette.accent.550}",
         "dark": "{ads.core.palette.accent.350}",
         "hc-light": "{ads.core.palette.accent.650}",
-        "hc-dark": "{ads.core.palette.accent.350}"
+        "hc-dark": "{ads.core.palette.accent.250}"
       },
       "sits_on": [
         "background.primary",
@@ -1127,7 +1127,7 @@
         "light": "{ads.core.palette.accent.550}",
         "dark": "{ads.core.palette.accent.350}",
         "hc-light": "{ads.core.palette.accent.650}",
-        "hc-dark": "{ads.core.palette.accent.350}"
+        "hc-dark": "{ads.core.palette.accent.250}"
       },
       "sits_on": [
         "background.primary",
@@ -1153,7 +1153,7 @@
         "light": "{ads.core.palette.accent.650}",
         "dark": "{ads.core.palette.accent.250}",
         "hc-light": "{ads.core.palette.accent.750}",
-        "hc-dark": "{ads.core.palette.accent.250}"
+        "hc-dark": "{ads.core.palette.accent.150}"
       },
       "sits_on": [
         "background.primary",
@@ -1181,7 +1181,7 @@
         "light": "{ads.core.palette.accent.650}",
         "dark": "{ads.core.palette.accent.250}",
         "hc-light": "{ads.core.palette.accent.750}",
-        "hc-dark": "{ads.core.palette.accent.250}"
+        "hc-dark": "{ads.core.palette.accent.150}"
       },
       "sits_on": [
         "background.primary",
@@ -1209,7 +1209,7 @@
         "light": "{ads.core.palette.accent.750}",
         "dark": "{ads.core.palette.accent.150}",
         "hc-light": "{ads.core.palette.accent.850}",
-        "hc-dark": "{ads.core.palette.accent.150}"
+        "hc-dark": "{ads.core.palette.accent.050}"
       },
       "sits_on": [
         "background.primary",
@@ -1237,7 +1237,7 @@
         "light": "{ads.core.palette.accent.750}",
         "dark": "{ads.core.palette.accent.150}",
         "hc-light": "{ads.core.palette.accent.850}",
-        "hc-dark": "{ads.core.palette.accent.150}"
+        "hc-dark": "{ads.core.palette.accent.050}"
       },
       "sits_on": [
         "background.primary",
@@ -1265,7 +1265,7 @@
         "light": "{ads.core.palette.accent.550}",
         "dark": "{ads.core.palette.accent.350}",
         "hc-light": "{ads.core.palette.accent.650}",
-        "hc-dark": "{ads.core.palette.accent.350}"
+        "hc-dark": "{ads.core.palette.accent.250}"
       },
       "sits_on": [
         "background.primary"
@@ -1291,7 +1291,7 @@
         "light": "{ads.core.palette.accent.650}",
         "dark": "{ads.core.palette.accent.250}",
         "hc-light": "{ads.core.palette.accent.750}",
-        "hc-dark": "{ads.core.palette.accent.250}"
+        "hc-dark": "{ads.core.palette.accent.150}"
       },
       "sits_on": [
         "background.primary"
@@ -1317,7 +1317,7 @@
         "light": "{ads.core.palette.accent.750}",
         "dark": "{ads.core.palette.accent.150}",
         "hc-light": "{ads.core.palette.accent.850}",
-        "hc-dark": "{ads.core.palette.accent.150}"
+        "hc-dark": "{ads.core.palette.accent.050}"
       },
       "sits_on": [
         "background.primary"
@@ -1343,7 +1343,7 @@
         "light": "{ads.core.palette.accent.550}",
         "dark": "{ads.core.palette.accent.350}",
         "hc-light": "{ads.core.palette.accent.650}",
-        "hc-dark": "{ads.core.palette.accent.350}"
+        "hc-dark": "{ads.core.palette.accent.250}"
       },
       "sits_on": [
         "background.primary"
@@ -1369,7 +1369,7 @@
         "light": "{ads.core.palette.accent.650}",
         "dark": "{ads.core.palette.accent.250}",
         "hc-light": "{ads.core.palette.accent.750}",
-        "hc-dark": "{ads.core.palette.accent.250}"
+        "hc-dark": "{ads.core.palette.accent.150}"
       },
       "sits_on": [
         "background.primary"
@@ -1395,7 +1395,7 @@
         "light": "{ads.core.palette.accent.750}",
         "dark": "{ads.core.palette.accent.150}",
         "hc-light": "{ads.core.palette.accent.850}",
-        "hc-dark": "{ads.core.palette.accent.150}"
+        "hc-dark": "{ads.core.palette.accent.050}"
       },
       "sits_on": [
         "background.primary"
@@ -1421,7 +1421,7 @@
         "light": "{ads.core.palette.danger.500}",
         "dark": "{ads.core.palette.danger.500}",
         "hc-light": "{ads.core.palette.danger.700}",
-        "hc-dark": "{ads.core.palette.danger.300}"
+        "hc-dark": "{ads.core.palette.danger.250}"
       },
       "carries": [
         "interactive.destructive.on-fill"
@@ -1444,7 +1444,7 @@
         "light": "{ads.core.palette.danger.600}",
         "dark": "{ads.core.palette.danger.400}",
         "hc-light": "{ads.core.palette.danger.800}",
-        "hc-dark": "{ads.core.palette.danger.200}"
+        "hc-dark": "{ads.core.palette.danger.150}"
       },
       "contrast_with": [
         {
@@ -1464,7 +1464,7 @@
         "light": "{ads.core.palette.danger.700}",
         "dark": "{ads.core.palette.danger.300}",
         "hc-light": "{ads.core.palette.danger.900}",
-        "hc-dark": "{ads.core.palette.danger.100}"
+        "hc-dark": "{ads.core.palette.danger.050}"
       },
       "contrast_with": [
         {
@@ -1484,7 +1484,7 @@
         "light": "{ads.core.palette.danger.500}",
         "dark": "{ads.core.palette.danger.500}",
         "hc-light": "{ads.core.palette.danger.700}",
-        "hc-dark": "{ads.core.palette.danger.300}"
+        "hc-dark": "{ads.core.palette.danger.250}"
       },
       "contrast_with": [
         {
@@ -1504,7 +1504,7 @@
         "light": "{ads.core.palette.danger.500}",
         "dark": "{ads.core.palette.danger.500}",
         "hc-light": "{ads.core.palette.danger.700}",
-        "hc-dark": "{ads.core.palette.danger.300}"
+        "hc-dark": "{ads.core.palette.danger.250}"
       },
       "contrast_with": [
         {
@@ -1547,7 +1547,7 @@
         "light": "{ads.core.palette.danger.600}",
         "dark": "{ads.core.palette.danger.350}",
         "hc-light": "{ads.core.palette.danger.650}",
-        "hc-dark": "{ads.core.palette.danger.350}"
+        "hc-dark": "{ads.core.palette.danger.250}"
       },
       "sits_on": [
         "background.primary",
@@ -1574,7 +1574,7 @@
         "light": "{ads.core.palette.danger.600}",
         "dark": "{ads.core.palette.danger.350}",
         "hc-light": "{ads.core.palette.danger.650}",
-        "hc-dark": "{ads.core.palette.danger.350}"
+        "hc-dark": "{ads.core.palette.danger.250}"
       },
       "sits_on": [
         "background.primary",
@@ -1601,7 +1601,7 @@
         "light": "{ads.core.palette.danger.700}",
         "dark": "{ads.core.palette.danger.250}",
         "hc-light": "{ads.core.palette.danger.750}",
-        "hc-dark": "{ads.core.palette.danger.250}"
+        "hc-dark": "{ads.core.palette.danger.150}"
       },
       "sits_on": [
         "background.primary",
@@ -1629,7 +1629,7 @@
         "light": "{ads.core.palette.danger.700}",
         "dark": "{ads.core.palette.danger.250}",
         "hc-light": "{ads.core.palette.danger.750}",
-        "hc-dark": "{ads.core.palette.danger.250}"
+        "hc-dark": "{ads.core.palette.danger.150}"
       },
       "sits_on": [
         "background.primary",
@@ -1657,7 +1657,7 @@
         "light": "{ads.core.palette.danger.800}",
         "dark": "{ads.core.palette.danger.150}",
         "hc-light": "{ads.core.palette.danger.850}",
-        "hc-dark": "{ads.core.palette.danger.150}"
+        "hc-dark": "{ads.core.palette.danger.050}"
       },
       "sits_on": [
         "background.primary",
@@ -1685,7 +1685,7 @@
         "light": "{ads.core.palette.danger.800}",
         "dark": "{ads.core.palette.danger.150}",
         "hc-light": "{ads.core.palette.danger.850}",
-        "hc-dark": "{ads.core.palette.danger.150}"
+        "hc-dark": "{ads.core.palette.danger.050}"
       },
       "sits_on": [
         "background.primary",
@@ -1713,7 +1713,7 @@
         "light": "{ads.core.palette.danger.600}",
         "dark": "{ads.core.palette.danger.350}",
         "hc-light": "{ads.core.palette.danger.650}",
-        "hc-dark": "{ads.core.palette.danger.350}"
+        "hc-dark": "{ads.core.palette.danger.250}"
       },
       "sits_on": [
         "background.primary"
@@ -1739,7 +1739,7 @@
         "light": "{ads.core.palette.danger.700}",
         "dark": "{ads.core.palette.danger.250}",
         "hc-light": "{ads.core.palette.danger.750}",
-        "hc-dark": "{ads.core.palette.danger.250}"
+        "hc-dark": "{ads.core.palette.danger.150}"
       },
       "sits_on": [
         "background.primary"
@@ -1765,7 +1765,7 @@
         "light": "{ads.core.palette.danger.800}",
         "dark": "{ads.core.palette.danger.150}",
         "hc-light": "{ads.core.palette.danger.850}",
-        "hc-dark": "{ads.core.palette.danger.150}"
+        "hc-dark": "{ads.core.palette.danger.050}"
       },
       "sits_on": [
         "background.primary"
@@ -1791,7 +1791,7 @@
         "light": "{ads.core.palette.danger.600}",
         "dark": "{ads.core.palette.danger.350}",
         "hc-light": "{ads.core.palette.danger.650}",
-        "hc-dark": "{ads.core.palette.danger.350}"
+        "hc-dark": "{ads.core.palette.danger.250}"
       },
       "sits_on": [
         "background.primary"
@@ -1817,7 +1817,7 @@
         "light": "{ads.core.palette.danger.700}",
         "dark": "{ads.core.palette.danger.250}",
         "hc-light": "{ads.core.palette.danger.750}",
-        "hc-dark": "{ads.core.palette.danger.250}"
+        "hc-dark": "{ads.core.palette.danger.150}"
       },
       "sits_on": [
         "background.primary"
@@ -1843,7 +1843,7 @@
         "light": "{ads.core.palette.danger.800}",
         "dark": "{ads.core.palette.danger.150}",
         "hc-light": "{ads.core.palette.danger.850}",
-        "hc-dark": "{ads.core.palette.danger.150}"
+        "hc-dark": "{ads.core.palette.danger.050}"
       },
       "sits_on": [
         "background.primary"
@@ -1869,7 +1869,7 @@
         "light": "{ads.core.palette.neutral.150}",
         "dark": "{ads.core.palette.neutral.800}",
         "hc-light": "{ads.core.palette.neutral.150}",
-        "hc-dark": "{ads.core.palette.neutral.850}"
+        "hc-dark": "{ads.core.palette.neutral.800}"
       },
       "carries": [
         "interactive.neutral.on-fill"
@@ -1884,7 +1884,7 @@
         "light": "{ads.core.palette.neutral.250}",
         "dark": "{ads.core.palette.neutral.700}",
         "hc-light": "{ads.core.palette.neutral.250}",
-        "hc-dark": "{ads.core.palette.neutral.750}"
+        "hc-dark": "{ads.core.palette.neutral.700}"
       }
     },
     "interactive.neutral.fill.pressed": {
@@ -1896,7 +1896,7 @@
         "light": "{ads.core.palette.neutral.350}",
         "dark": "{ads.core.palette.neutral.600}",
         "hc-light": "{ads.core.palette.neutral.350}",
-        "hc-dark": "{ads.core.palette.neutral.650}"
+        "hc-dark": "{ads.core.palette.neutral.600}"
       }
     },
     "interactive.neutral.fill.focused": {
@@ -1908,7 +1908,7 @@
         "light": "{ads.core.palette.neutral.150}",
         "dark": "{ads.core.palette.neutral.800}",
         "hc-light": "{ads.core.palette.neutral.150}",
-        "hc-dark": "{ads.core.palette.neutral.850}"
+        "hc-dark": "{ads.core.palette.neutral.800}"
       }
     },
     "interactive.neutral.fill.selected": {
@@ -1920,7 +1920,7 @@
         "light": "{ads.core.palette.neutral.150}",
         "dark": "{ads.core.palette.neutral.800}",
         "hc-light": "{ads.core.palette.neutral.150}",
-        "hc-dark": "{ads.core.palette.neutral.850}"
+        "hc-dark": "{ads.core.palette.neutral.800}"
       }
     },
     "interactive.neutral.on-fill": {
@@ -4055,7 +4055,7 @@
         "light": "{ads.core.palette.neutral.200}",
         "dark": "{ads.core.palette.neutral.700}",
         "hc-light": "{ads.core.palette.neutral.200}",
-        "hc-dark": "{ads.core.palette.neutral.750}"
+        "hc-dark": "{ads.core.palette.neutral.700}"
       },
       "carries": [
         "disabled.on-fill"
@@ -4070,7 +4070,7 @@
         "light": "{ads.core.palette.neutral.550}",
         "dark": "{ads.core.palette.neutral.400}",
         "hc-light": "{ads.core.palette.neutral.650}",
-        "hc-dark": "{ads.core.palette.neutral.300}"
+        "hc-dark": "{ads.core.palette.neutral.250}"
       },
       "sits_on": [
         "disabled.fill"
@@ -4093,7 +4093,7 @@
         "light": "{ads.core.palette.neutral.450}",
         "dark": "{ads.core.palette.neutral.500}",
         "hc-light": "{ads.core.palette.neutral.550}",
-        "hc-dark": "{ads.core.palette.neutral.450}"
+        "hc-dark": "{ads.core.palette.neutral.400}"
       },
       "sits_on": [
         "background.primary",
@@ -4119,7 +4119,7 @@
         "light": "{ads.core.palette.neutral.450}",
         "dark": "{ads.core.palette.neutral.500}",
         "hc-light": "{ads.core.palette.neutral.550}",
-        "hc-dark": "{ads.core.palette.neutral.450}"
+        "hc-dark": "{ads.core.palette.neutral.400}"
       },
       "sits_on": [
         "background.primary",
@@ -4145,7 +4145,7 @@
         "light": "{ads.core.palette.neutral.450}",
         "dark": "{ads.core.palette.neutral.500}",
         "hc-light": "{ads.core.palette.neutral.550}",
-        "hc-dark": "{ads.core.palette.neutral.450}"
+        "hc-dark": "{ads.core.palette.neutral.400}"
       },
       "tracks": [
         "disabled.fill"
@@ -4296,7 +4296,7 @@
         "light": "{ads.core.palette.neutral.450}",
         "dark": "{ads.core.palette.neutral.500}",
         "hc-light": "{ads.core.palette.neutral.500}",
-        "hc-dark": "{ads.core.palette.neutral.500}"
+        "hc-dark": "{ads.core.palette.neutral.400}"
       },
       "sits_on": [
         "background.primary",
@@ -4319,13 +4319,13 @@
     "field.border.hover": {
       "$description": "Form field hover border — four ramp steps stronger than rest, gated at 3:1 on `background.secondary`. A field draws no hover fill, so this border is its hover cue, with the pointer",
       "meaning": "Form input / field chrome",
-      "when_to_use": "The hover boundary of a form field — four ramp steps stronger than the resting border, and the field's only drawn hover cue: a field takes no hover fill. A perceivable border (SC 1.4.11) on pointer hover. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary` and `foreground.tertiary`.",
+      "when_to_use": "The hover boundary of a form field — at least four ramp steps stronger than the resting border, and the field's only drawn hover cue: a field takes no hover fill. A perceivable border (SC 1.4.11) on pointer hover. Clears 3:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary` and `foreground.tertiary`.",
       "avoid_when": "Do not use as the resting border (use `field.border.rest`), the focus ring (use `border.focus`), or a validation state (use an intent border such as `border.danger`).",
       "mode_overrides": {
         "light": "{ads.core.palette.neutral.650}",
         "dark": "{ads.core.palette.neutral.300}",
         "hc-light": "{ads.core.palette.neutral.700}",
-        "hc-dark": "{ads.core.palette.neutral.300}"
+        "hc-dark": "{ads.core.palette.neutral.150}"
       },
       "sits_on": [
         "background.primary",
@@ -4356,7 +4356,7 @@
         "light": "{ads.core.palette.neutral.550}",
         "dark": "{ads.core.palette.neutral.300}",
         "hc-light": "{ads.core.palette.neutral.700}",
-        "hc-dark": "{ads.core.palette.neutral.300}"
+        "hc-dark": "{ads.core.palette.neutral.250}"
       },
       "sits_on": [
         "background.primary",
@@ -4385,7 +4385,7 @@
         "light": "{ads.core.palette.neutral.500}",
         "dark": "{ads.core.palette.neutral.500}",
         "hc-light": "{ads.core.palette.neutral.400}",
-        "hc-dark": "{ads.core.palette.neutral.600}"
+        "hc-dark": "{ads.core.palette.neutral.500}"
       },
       "carries": [
         "interactive.neutral.indicator.rest"
@@ -4453,7 +4453,7 @@
     "inverse.field.border.hover": {
       "$description": "Form field hover border on an inverse surface — four ramp steps stronger than rest, gated at 3:1 on `inverse.background.secondary`. A field draws no hover fill, so this border is its hover cue, with the pointer",
       "meaning": "Form input / field chrome (inverse band)",
-      "when_to_use": "The hover boundary of a form field — four ramp steps stronger than the resting border, and the field's only drawn hover cue: a field takes no hover fill. A perceivable border (SC 1.4.11) on pointer hover. Clears 3:1 in every mode on `inverse.background.primary`, `inverse.background.secondary`, `inverse.background.tertiary`, `inverse.foreground.primary`, `inverse.foreground.secondary` and `inverse.foreground.tertiary`. Only on an inverse band (an `inverse.*` surface): a dark band on a light page, or the reverse.",
+      "when_to_use": "The hover boundary of a form field — at least four ramp steps stronger than the resting border, and the field's only drawn hover cue: a field takes no hover fill. A perceivable border (SC 1.4.11) on pointer hover. Clears 3:1 in every mode on `inverse.background.primary`, `inverse.background.secondary`, `inverse.background.tertiary`, `inverse.foreground.primary`, `inverse.foreground.secondary` and `inverse.foreground.tertiary`. Only on an inverse band (an `inverse.*` surface): a dark band on a light page, or the reverse.",
       "avoid_when": "Do not use on the page; that is `field.border.hover`. Do not use as the resting border (use `inverse.field.border.rest`), the focus ring (use `inverse.border.focus`), or a validation state (use an intent border such as `inverse.border.danger`).",
       "mode_overrides": {
         "light": "{ads.core.palette.neutral.350}",
@@ -4546,7 +4546,7 @@
         "light": "{ads.core.palette.neutral.550}",
         "dark": "{ads.core.palette.neutral.300}",
         "hc-light": "{ads.core.palette.neutral.700}",
-        "hc-dark": "{ads.core.palette.neutral.300}"
+        "hc-dark": "{ads.core.palette.neutral.250}"
       },
       "sits_on": [
         "background.primary",
@@ -4572,7 +4572,7 @@
         "light": "{ads.core.palette.neutral.450}",
         "dark": "{ads.core.palette.neutral.500}",
         "hc-light": "{ads.core.palette.neutral.550}",
-        "hc-dark": "{ads.core.palette.neutral.450}"
+        "hc-dark": "{ads.core.palette.neutral.400}"
       },
       "sits_on": [
         "background.primary",
@@ -4612,7 +4612,7 @@
         "light": "{ads.core.palette.primary.550}",
         "dark": "{ads.core.palette.primary.300}",
         "hc-light": "{ads.core.palette.primary.650}",
-        "hc-dark": "{ads.core.palette.primary.300}"
+        "hc-dark": "{ads.core.palette.primary.250}"
       },
       "sits_on": [
         "background.primary",
@@ -4646,7 +4646,7 @@
         "light": "{ads.core.palette.success.550}",
         "dark": "{ads.core.palette.success.300}",
         "hc-light": "{ads.core.palette.success.700}",
-        "hc-dark": "{ads.core.palette.success.300}"
+        "hc-dark": "{ads.core.palette.success.250}"
       },
       "sits_on": [
         "background.primary",
@@ -4678,7 +4678,7 @@
         "light": "{ads.core.palette.warning.550}",
         "dark": "{ads.core.palette.warning.300}",
         "hc-light": "{ads.core.palette.warning.700}",
-        "hc-dark": "{ads.core.palette.warning.300}"
+        "hc-dark": "{ads.core.palette.warning.250}"
       },
       "sits_on": [
         "background.primary",
@@ -4710,7 +4710,7 @@
         "light": "{ads.core.palette.danger.550}",
         "dark": "{ads.core.palette.danger.300}",
         "hc-light": "{ads.core.palette.danger.700}",
-        "hc-dark": "{ads.core.palette.danger.300}"
+        "hc-dark": "{ads.core.palette.danger.250}"
       },
       "sits_on": [
         "background.primary",
@@ -4742,7 +4742,7 @@
         "light": "{ads.core.palette.info.550}",
         "dark": "{ads.core.palette.info.300}",
         "hc-light": "{ads.core.palette.info.700}",
-        "hc-dark": "{ads.core.palette.info.300}"
+        "hc-dark": "{ads.core.palette.info.250}"
       },
       "sits_on": [
         "background.primary",
@@ -4889,7 +4889,7 @@
         "light": "{ads.core.palette.accent.550}",
         "dark": "{ads.core.palette.accent.350}",
         "hc-light": "{ads.core.palette.accent.700}",
-        "hc-dark": "{ads.core.palette.accent.300}"
+        "hc-dark": "{ads.core.palette.accent.250}"
       },
       "sits_on": [
         "background.primary",
@@ -4915,7 +4915,7 @@
         "light": "{ads.core.palette.accent.650}",
         "dark": "{ads.core.palette.accent.250}",
         "hc-light": "{ads.core.palette.accent.800}",
-        "hc-dark": "{ads.core.palette.accent.200}"
+        "hc-dark": "{ads.core.palette.accent.150}"
       },
       "sits_on": [
         "background.primary",
@@ -4971,7 +4971,7 @@
         "light": "{ads.core.palette.accent.550}",
         "dark": "{ads.core.palette.accent.350}",
         "hc-light": "{ads.core.palette.accent.700}",
-        "hc-dark": "{ads.core.palette.accent.300}"
+        "hc-dark": "{ads.core.palette.accent.250}"
       },
       "sits_on": [
         "background.primary",
@@ -4997,7 +4997,7 @@
         "light": "{ads.core.palette.accent.750}",
         "dark": "{ads.core.palette.accent.150}",
         "hc-light": "{ads.core.palette.accent.900}",
-        "hc-dark": "{ads.core.palette.accent.100}"
+        "hc-dark": "{ads.core.palette.accent.050}"
       },
       "sits_on": [
         "background.primary",
@@ -5053,7 +5053,7 @@
         "light": "{ads.core.palette.neutral.450}",
         "dark": "{ads.core.palette.neutral.500}",
         "hc-light": "{ads.core.palette.neutral.550}",
-        "hc-dark": "{ads.core.palette.neutral.450}"
+        "hc-dark": "{ads.core.palette.neutral.400}"
       },
       "sits_on": [
         "background.primary",
@@ -5079,7 +5079,7 @@
         "light": "{ads.core.palette.neutral.450}",
         "dark": "{ads.core.palette.neutral.500}",
         "hc-light": "{ads.core.palette.neutral.550}",
-        "hc-dark": "{ads.core.palette.neutral.450}"
+        "hc-dark": "{ads.core.palette.neutral.400}"
       },
       "sits_on": [
         "background.primary",
@@ -5119,7 +5119,7 @@
         "light": "{ads.core.palette.primary.550}",
         "dark": "{ads.core.palette.primary.450}",
         "hc-light": "{ads.core.palette.primary.550}",
-        "hc-dark": "{ads.core.palette.primary.450}"
+        "hc-dark": "{ads.core.palette.primary.400}"
       },
       "sits_on": [
         "background.primary",
@@ -5153,7 +5153,7 @@
         "light": "{ads.core.palette.success.500}",
         "dark": "{ads.core.palette.success.450}",
         "hc-light": "{ads.core.palette.success.550}",
-        "hc-dark": "{ads.core.palette.success.450}"
+        "hc-dark": "{ads.core.palette.success.400}"
       },
       "sits_on": [
         "background.primary",
@@ -5187,7 +5187,7 @@
         "light": "{ads.core.palette.warning.500}",
         "dark": "{ads.core.palette.warning.450}",
         "hc-light": "{ads.core.palette.warning.550}",
-        "hc-dark": "{ads.core.palette.warning.450}"
+        "hc-dark": "{ads.core.palette.warning.400}"
       },
       "sits_on": [
         "background.primary",
@@ -5221,7 +5221,7 @@
         "light": "{ads.core.palette.danger.500}",
         "dark": "{ads.core.palette.danger.450}",
         "hc-light": "{ads.core.palette.danger.550}",
-        "hc-dark": "{ads.core.palette.danger.450}"
+        "hc-dark": "{ads.core.palette.danger.400}"
       },
       "sits_on": [
         "background.primary",
@@ -5254,7 +5254,7 @@
         "light": "{ads.core.palette.info.500}",
         "dark": "{ads.core.palette.info.450}",
         "hc-light": "{ads.core.palette.info.550}",
-        "hc-dark": "{ads.core.palette.info.450}"
+        "hc-dark": "{ads.core.palette.info.400}"
       },
       "sits_on": [
         "background.primary",
@@ -6448,7 +6448,7 @@
         "light": "{ads.core.palette.primary.500}",
         "dark": "{ads.core.palette.primary.500}",
         "hc-light": "{ads.core.palette.primary.500}",
-        "hc-dark": "{ads.core.palette.primary.500}"
+        "hc-dark": "{ads.core.palette.primary.400}"
       },
       "contrast_with": [
         {
@@ -6468,7 +6468,7 @@
         "light": "{ads.core.palette.success.450}",
         "dark": "{ads.core.palette.success.500}",
         "hc-light": "{ads.core.palette.success.550}",
-        "hc-dark": "{ads.core.palette.success.450}"
+        "hc-dark": "{ads.core.palette.success.400}"
       },
       "contrast_with": [
         {
@@ -6488,7 +6488,7 @@
         "light": "{ads.core.palette.warning.450}",
         "dark": "{ads.core.palette.warning.500}",
         "hc-light": "{ads.core.palette.warning.550}",
-        "hc-dark": "{ads.core.palette.warning.450}"
+        "hc-dark": "{ads.core.palette.warning.400}"
       },
       "contrast_with": [
         {
@@ -6508,7 +6508,7 @@
         "light": "{ads.core.palette.danger.450}",
         "dark": "{ads.core.palette.danger.500}",
         "hc-light": "{ads.core.palette.danger.550}",
-        "hc-dark": "{ads.core.palette.danger.450}"
+        "hc-dark": "{ads.core.palette.danger.400}"
       },
       "contrast_with": [
         {
@@ -6528,7 +6528,7 @@
         "light": "{ads.core.palette.info.450}",
         "dark": "{ads.core.palette.info.500}",
         "hc-light": "{ads.core.palette.info.550}",
-        "hc-dark": "{ads.core.palette.info.450}"
+        "hc-dark": "{ads.core.palette.info.400}"
       },
       "contrast_with": [
         {
@@ -6548,7 +6548,7 @@
         "light": "{ads.core.palette.accent.500}",
         "dark": "{ads.core.palette.accent.400}",
         "hc-light": "{ads.core.palette.accent.700}",
-        "hc-dark": "{ads.core.palette.accent.300}"
+        "hc-dark": "{ads.core.palette.accent.250}"
       },
       "sits_on": [
         "background.primary",
@@ -9978,7 +9978,6 @@
         "color.background.tertiary",
         "color.field.caret",
         "color.foreground.primary",
-        "color.foreground.raised",
         "color.foreground.secondary",
         "color.foreground.tertiary",
         "color.icon.on-brand",
@@ -10062,7 +10061,11 @@
       "meaning": "primary ramp — raw step 250",
       "intent": "Subtle borders, dividers, and disabled / secondary fills",
       "tier": "primitive",
-      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
+      "aliased_by": [
+        "color.foreground.brand",
+        "color.text.brand"
+      ]
     },
     "core.palette.primary.300": {
       "$description": "Brand primary 300 — Quarter-Tone band (light tints, steps 100–350)",
@@ -10071,7 +10074,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.foreground.brand",
         "color.inverse.text.brand",
         "color.text.brand"
       ]
@@ -10091,7 +10093,11 @@
       "meaning": "primary ramp — raw step 400",
       "intent": "Solid fills & UI-element backgrounds",
       "tier": "primitive",
-      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
+      "aliased_by": [
+        "color.border.brand",
+        "color.icon.brand"
+      ]
     },
     "core.palette.primary.450": {
       "$description": "Brand primary 450 — Mid-Tone band (mid tones, steps 400–600)",
@@ -10185,7 +10191,10 @@
       "meaning": "primary ramp — raw step 850",
       "intent": "Strong borders, secondary text, and hover/active states of solid fills",
       "tier": "primitive",
-      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
+      "aliased_by": [
+        "color.foreground.brand-subtle"
+      ]
     },
     "core.palette.primary.900": {
       "$description": "Brand primary 900 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -10194,7 +10203,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.foreground.brand-subtle",
         "color.inverse.foreground.brand-subtle"
       ]
     },
@@ -10257,6 +10265,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.field.border.hover",
         "color.interactive.neutral.border.pressed",
         "color.interactive.neutral.fill.focused",
         "color.interactive.neutral.fill.rest",
@@ -10300,9 +10309,12 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.border.secondary",
+        "color.disabled.on-fill",
+        "color.field.placeholder",
         "color.interactive.neutral.fill.hover",
         "color.inverse.border.secondary",
-        "color.inverse.disabled.fill"
+        "color.inverse.disabled.fill",
+        "color.text.secondary"
       ]
     },
     "core.palette.neutral.300": {
@@ -10312,7 +10324,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.disabled.on-fill",
         "color.field.border.hover",
         "color.field.placeholder",
         "color.inverse.field.border.hover",
@@ -10341,7 +10352,14 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.disabled.border",
+        "color.disabled.icon",
         "color.disabled.on-fill",
+        "color.disabled.text",
+        "color.field.border.rest",
+        "color.icon.secondary",
+        "color.icon.tertiary",
+        "color.text.tertiary",
         "color.track.fill"
       ]
     },
@@ -10436,8 +10454,7 @@
       "aliased_by": [
         "color.interactive.neutral.fill.pressed",
         "color.inverse.border.secondary",
-        "color.inverse.disabled.on-fill",
-        "color.track.fill"
+        "color.inverse.disabled.on-fill"
       ]
     },
     "core.palette.neutral.650": {
@@ -10450,7 +10467,6 @@
         "color.border.secondary",
         "color.disabled.on-fill",
         "color.field.border.hover",
-        "color.interactive.neutral.fill.pressed",
         "color.inverse.field.border.hover",
         "color.inverse.field.placeholder",
         "color.inverse.text.secondary"
@@ -10483,10 +10499,8 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.disabled.fill",
         "color.foreground.tertiary",
         "color.interactive.neutral.border.pressed",
-        "color.interactive.neutral.fill.hover",
         "color.interactive.neutral.icon.pressed",
         "color.interactive.neutral.indicator.pressed",
         "color.interactive.neutral.text.pressed",
@@ -10530,9 +10544,6 @@
         "color.foreground.primary",
         "color.foreground.raised",
         "color.interactive.neutral.border.hover",
-        "color.interactive.neutral.fill.focused",
-        "color.interactive.neutral.fill.rest",
-        "color.interactive.neutral.fill.selected",
         "color.interactive.neutral.icon.hover",
         "color.interactive.neutral.indicator.hover",
         "color.interactive.neutral.text.hover",
@@ -10640,9 +10651,7 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.icon.link.visited",
-        "color.interactive.primary.fill.pressed",
-        "color.inverse.text.link.visited",
-        "color.text.link.pressed"
+        "color.inverse.text.link.visited"
       ]
     },
     "core.palette.accent.150": {
@@ -10653,15 +10662,21 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.icon.link.visited",
+        "color.interactive.primary.border.hover",
         "color.interactive.primary.border.pressed",
+        "color.interactive.primary.fill.hover",
+        "color.interactive.primary.icon.hover",
         "color.interactive.primary.icon.pressed",
+        "color.interactive.primary.indicator.hover",
         "color.interactive.primary.indicator.pressed",
+        "color.interactive.primary.text.hover",
         "color.interactive.primary.text.pressed",
         "color.inverse.interactive.primary.border.pressed",
         "color.inverse.interactive.primary.icon.pressed",
         "color.inverse.interactive.primary.indicator.pressed",
         "color.inverse.interactive.primary.text.pressed",
         "color.inverse.text.link.pressed",
+        "color.text.link.hover",
         "color.text.link.pressed"
       ]
     },
@@ -10673,10 +10688,8 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.icon.link.pressed",
-        "color.interactive.primary.fill.hover",
         "color.inverse.icon.link.visited",
-        "color.inverse.text.link.pressed",
-        "color.text.link.hover"
+        "color.inverse.text.link.pressed"
       ]
     },
     "core.palette.accent.250": {
@@ -10686,11 +10699,19 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.border.focus",
         "color.icon.link.pressed",
         "color.interactive.primary.border.hover",
+        "color.interactive.primary.border.rest",
+        "color.interactive.primary.fill.focused",
+        "color.interactive.primary.fill.rest",
+        "color.interactive.primary.fill.selected",
         "color.interactive.primary.icon.hover",
+        "color.interactive.primary.icon.rest",
         "color.interactive.primary.indicator.hover",
+        "color.interactive.primary.indicator.rest",
         "color.interactive.primary.text.hover",
+        "color.interactive.primary.text.rest",
         "color.inverse.interactive.primary.border.hover",
         "color.inverse.interactive.primary.border.pressed",
         "color.inverse.interactive.primary.icon.hover",
@@ -10700,6 +10721,8 @@
         "color.inverse.interactive.primary.text.hover",
         "color.inverse.interactive.primary.text.pressed",
         "color.inverse.text.link.hover",
+        "color.text.link.default",
+        "color.text.link.focused",
         "color.text.link.hover"
       ]
     },
@@ -10710,16 +10733,10 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.border.focus",
         "color.icon.link.hover",
-        "color.interactive.primary.fill.focused",
         "color.interactive.primary.fill.pressed",
-        "color.interactive.primary.fill.rest",
-        "color.interactive.primary.fill.selected",
         "color.inverse.icon.link.pressed",
-        "color.inverse.text.link.hover",
-        "color.text.link.default",
-        "color.text.link.focused"
+        "color.inverse.text.link.hover"
       ]
     },
     "core.palette.accent.350": {
@@ -10990,7 +11007,13 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.interactive.primary.border.pressed",
+        "color.interactive.primary.fill.pressed",
+        "color.interactive.primary.icon.pressed",
+        "color.interactive.primary.indicator.pressed",
+        "color.interactive.primary.text.pressed",
         "color.inverse.text.link.visited",
+        "color.text.link.pressed",
         "color.text.link.visited"
       ]
     },
@@ -11023,7 +11046,11 @@
       "meaning": "success ramp — raw step 250",
       "intent": "Subtle borders, dividers, and disabled / secondary fills",
       "tier": "primitive",
-      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
+      "aliased_by": [
+        "color.foreground.success",
+        "color.text.success"
+      ]
     },
     "core.palette.success.300": {
       "$description": "success status 300 — Quarter-Tone band (light tints, steps 100–350)",
@@ -11032,7 +11059,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.foreground.success",
         "color.inverse.text.success",
         "color.text.success"
       ]
@@ -11052,7 +11078,11 @@
       "meaning": "success ramp — raw step 400",
       "intent": "Solid fills & UI-element backgrounds",
       "tier": "primitive",
-      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
+      "aliased_by": [
+        "color.border.success",
+        "color.icon.success"
+      ]
     },
     "core.palette.success.450": {
       "$description": "success status 450 — Mid-Tone band (mid tones, steps 400–600)",
@@ -11146,7 +11176,10 @@
       "meaning": "success ramp — raw step 850",
       "intent": "Strong borders, secondary text, and hover/active states of solid fills",
       "tier": "primitive",
-      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
+      "aliased_by": [
+        "color.foreground.success-subtle"
+      ]
     },
     "core.palette.success.900": {
       "$description": "success status 900 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -11155,7 +11188,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.foreground.success-subtle",
         "color.inverse.foreground.success-subtle"
       ]
     },
@@ -11212,7 +11244,11 @@
       "meaning": "warning ramp — raw step 250",
       "intent": "Subtle borders, dividers, and disabled / secondary fills",
       "tier": "primitive",
-      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
+      "aliased_by": [
+        "color.foreground.warning",
+        "color.text.warning"
+      ]
     },
     "core.palette.warning.300": {
       "$description": "warning status 300 — Quarter-Tone band (light tints, steps 100–350)",
@@ -11221,7 +11257,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.foreground.warning",
         "color.inverse.text.warning",
         "color.text.warning"
       ]
@@ -11241,7 +11276,11 @@
       "meaning": "warning ramp — raw step 400",
       "intent": "Solid fills & UI-element backgrounds",
       "tier": "primitive",
-      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
+      "aliased_by": [
+        "color.border.warning",
+        "color.icon.warning"
+      ]
     },
     "core.palette.warning.450": {
       "$description": "warning status 450 — Mid-Tone band (mid tones, steps 400–600)",
@@ -11335,7 +11374,10 @@
       "meaning": "warning ramp — raw step 850",
       "intent": "Strong borders, secondary text, and hover/active states of solid fills",
       "tier": "primitive",
-      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
+      "aliased_by": [
+        "color.foreground.warning-subtle"
+      ]
     },
     "core.palette.warning.900": {
       "$description": "warning status 900 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -11344,7 +11386,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.foreground.warning-subtle",
         "color.inverse.foreground.warning-subtle"
       ]
     },
@@ -11401,7 +11442,11 @@
       "meaning": "info ramp — raw step 250",
       "intent": "Subtle borders, dividers, and disabled / secondary fills",
       "tier": "primitive",
-      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
+      "aliased_by": [
+        "color.foreground.info",
+        "color.text.info"
+      ]
     },
     "core.palette.info.300": {
       "$description": "info status 300 — Quarter-Tone band (light tints, steps 100–350)",
@@ -11410,7 +11455,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.foreground.info",
         "color.inverse.text.info",
         "color.text.info"
       ]
@@ -11430,7 +11474,11 @@
       "meaning": "info ramp — raw step 400",
       "intent": "Solid fills & UI-element backgrounds",
       "tier": "primitive",
-      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
+      "aliased_by": [
+        "color.border.info",
+        "color.icon.info"
+      ]
     },
     "core.palette.info.450": {
       "$description": "info status 450 — Mid-Tone band (mid tones, steps 400–600)",
@@ -11524,7 +11572,10 @@
       "meaning": "info ramp — raw step 850",
       "intent": "Strong borders, secondary text, and hover/active states of solid fills",
       "tier": "primitive",
-      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
+      "aliased_by": [
+        "color.foreground.info-subtle"
+      ]
     },
     "core.palette.info.900": {
       "$description": "info status 900 — Three-Quarter-Tone band (dark shades, steps 650–900)",
@@ -11533,7 +11584,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.foreground.info-subtle",
         "color.inverse.foreground.info-subtle"
       ]
     },
@@ -11568,7 +11618,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.interactive.destructive.fill.pressed",
         "color.inverse.foreground.danger-subtle"
       ]
     },
@@ -11579,9 +11628,14 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.interactive.destructive.border.hover",
         "color.interactive.destructive.border.pressed",
+        "color.interactive.destructive.fill.hover",
+        "color.interactive.destructive.icon.hover",
         "color.interactive.destructive.icon.pressed",
+        "color.interactive.destructive.indicator.hover",
         "color.interactive.destructive.indicator.pressed",
+        "color.interactive.destructive.text.hover",
         "color.interactive.destructive.text.pressed",
         "color.inverse.interactive.destructive.border.pressed",
         "color.inverse.interactive.destructive.icon.pressed",
@@ -11596,7 +11650,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.interactive.destructive.fill.hover",
         "color.inverse.interactive.destructive.border.pressed",
         "color.inverse.interactive.destructive.icon.pressed",
         "color.inverse.interactive.destructive.indicator.pressed",
@@ -11610,14 +11663,23 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.foreground.danger",
         "color.interactive.destructive.border.hover",
+        "color.interactive.destructive.border.rest",
+        "color.interactive.destructive.fill.focused",
+        "color.interactive.destructive.fill.rest",
+        "color.interactive.destructive.fill.selected",
         "color.interactive.destructive.icon.hover",
+        "color.interactive.destructive.icon.rest",
         "color.interactive.destructive.indicator.hover",
+        "color.interactive.destructive.indicator.rest",
         "color.interactive.destructive.text.hover",
+        "color.interactive.destructive.text.rest",
         "color.inverse.interactive.destructive.border.hover",
         "color.inverse.interactive.destructive.icon.hover",
         "color.inverse.interactive.destructive.indicator.hover",
-        "color.inverse.interactive.destructive.text.hover"
+        "color.inverse.interactive.destructive.text.hover",
+        "color.text.danger"
       ]
     },
     "core.palette.danger.300": {
@@ -11627,11 +11689,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.foreground.danger",
-        "color.interactive.destructive.fill.focused",
         "color.interactive.destructive.fill.pressed",
-        "color.interactive.destructive.fill.rest",
-        "color.interactive.destructive.fill.selected",
         "color.inverse.interactive.destructive.border.hover",
         "color.inverse.interactive.destructive.icon.hover",
         "color.inverse.interactive.destructive.indicator.hover",
@@ -11666,6 +11724,8 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.border.danger",
+        "color.icon.danger",
         "color.interactive.destructive.fill.hover",
         "color.inverse.interactive.destructive.border.rest",
         "color.inverse.interactive.destructive.icon.rest",
@@ -11821,6 +11881,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.foreground.danger-subtle",
         "color.interactive.destructive.border.pressed",
         "color.interactive.destructive.icon.pressed",
         "color.interactive.destructive.indicator.pressed",
@@ -11838,7 +11899,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.foreground.danger-subtle",
         "color.interactive.destructive.fill.pressed",
         "color.inverse.foreground.danger-subtle"
       ]
@@ -11865,7 +11925,14 @@
       "meaning": "danger ramp — raw step 050",
       "intent": "Lightest tints — app / subtle backgrounds, hover & selected fills",
       "tier": "primitive",
-      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
+      "aliased_by": [
+        "color.interactive.destructive.border.pressed",
+        "color.interactive.destructive.fill.pressed",
+        "color.interactive.destructive.icon.pressed",
+        "color.interactive.destructive.indicator.pressed",
+        "color.interactive.destructive.text.pressed"
+      ]
     },
     "core.palette.black-alpha.5": {
       "$description": "Black alpha 5% — alpha, composites over any surface",
@@ -13609,37 +13676,37 @@
       "$description": "shadow xs — elevation 1 of 6, 2-layer (key+ambient)",
       "meaning": "Shadow / elevation composite — xs (2-layer, mode-aware)",
       "tier": "primitive",
-      "consume": "Consumable — the smallest lift. No component uses it. Apply it directly (mode-aware: a lighter shadow in dark, where surface lift carries elevation)."
+      "consume": "Consumable — the smallest lift. No component uses it. Apply it directly (mode-aware: a stronger shadow in dark)."
     },
     "shadow.sm": {
       "$description": "shadow sm — elevation 2 of 6, 2-layer (key+ambient)",
       "meaning": "Shadow / elevation composite — sm (2-layer, mode-aware)",
       "tier": "primitive",
-      "consume": "Consumable — a small lift, one step above `shadow.xs`. No component uses it. Apply it directly (mode-aware: a lighter shadow in dark, where surface lift carries elevation)."
+      "consume": "Consumable — a small lift, one step above `shadow.xs`. No component uses it. Apply it directly (mode-aware: a stronger shadow in dark)."
     },
     "shadow.md": {
       "$description": "shadow md — elevation 3 of 6, 2-layer (key+ambient)",
       "meaning": "Shadow / elevation composite — md (2-layer, mode-aware)",
       "tier": "primitive",
-      "consume": "Consumable — a medium lift, one step below a menu. No component uses it; a menu uses `shadow.lg`. Apply it directly (mode-aware: a lighter shadow in dark, where surface lift carries elevation)."
+      "consume": "Consumable — a medium lift, one step below a menu. No component uses it; a menu uses `shadow.lg`. Apply it directly (mode-aware: a stronger shadow in dark)."
     },
     "shadow.lg": {
       "$description": "shadow lg — elevation 4 of 6, 2-layer (key+ambient)",
       "meaning": "Shadow / elevation composite — lg (2-layer, mode-aware)",
       "tier": "primitive",
-      "consume": "Consumable — a menu, popover or toast, which floats over the page. A dialog uses `shadow.xl`. Apply it directly (mode-aware: a lighter shadow in dark, where surface lift carries elevation)."
+      "consume": "Consumable — a menu, popover or toast, which floats over the page. A dialog uses `shadow.xl`. Apply it directly (mode-aware: a stronger shadow in dark)."
     },
     "shadow.xl": {
       "$description": "shadow xl — elevation 5 of 6, 2-layer (key+ambient)",
       "meaning": "Shadow / elevation composite — xl (2-layer, mode-aware)",
       "tier": "primitive",
-      "consume": "Consumable — a dialog, the deepest shadow a component uses. A menu, popover or toast uses `shadow.lg`. Apply it directly (mode-aware: a lighter shadow in dark, where surface lift carries elevation)."
+      "consume": "Consumable — a dialog, the deepest shadow a component uses. A menu, popover or toast uses `shadow.lg`. Apply it directly (mode-aware: a stronger shadow in dark)."
     },
     "shadow.2xl": {
       "$description": "shadow 2xl — elevation 6 of 6, 2-layer (key+ambient)",
       "meaning": "Shadow / elevation composite — 2xl (2-layer, mode-aware)",
       "tier": "primitive",
-      "consume": "Consumable — the largest lift, one step above a dialog. No component uses it; a dialog uses `shadow.xl`. Apply it directly (mode-aware: a lighter shadow in dark, where surface lift carries elevation)."
+      "consume": "Consumable — the largest lift, one step above a dialog. No component uses it; a dialog uses `shadow.xl`. Apply it directly (mode-aware: a stronger shadow in dark)."
     },
     "shadow.inset": {
       "$description": "shadow inset — inner shadow for wells / pressed states / inputs",

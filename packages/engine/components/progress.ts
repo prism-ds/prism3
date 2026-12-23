@@ -138,7 +138,7 @@ export const progress: ComponentDef = {
     root: 'container',
     parts: {
       container: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         role: 'target',
         layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'hug', y: 'hug' } },
         gap: 'gap',
@@ -228,7 +228,7 @@ export const progress: ComponentDef = {
         note: 'The stop dot: a 4px dot in the fill color at the end of the track, marking where the work finishes, because the pale track alone does not stand out from the page.',
       },
       ringRow: {
-        kind: 'box',
+        kind: 'box', mirror: 'reverses',
         layout: { direction: 'row', align: 'center', justify: 'start', sizing: { x: 'hug', y: 'hug' } },
         gap: 'ring-gap',
         presentWhen: { shape: ['circular'] },
