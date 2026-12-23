@@ -7572,8 +7572,8 @@ if (runs('18-s4f')) {
           // Elsewhere there is no committed emission to read, and the tooltip stands in, as before.
           // The surface controls edit Light and Dark only; any other mode shows, read-only, the surfaces of the mode it is
           // drawn from (`SURFACE_MODES`, Q22), so the floor row in HC light describes Light's floor. Restated here, not
-          // read from the studio. HC dark is measured on its own step (#5792), so its row describes that.
-          const SURFACE_SOURCE = { 'hc-light': 'light' };
+          // read from the studio: HC light is drawn from Light, HC dark from Dark, and prism3's share their floor's step.
+          const SURFACE_SOURCE = { 'hc-light': 'light', 'hc-dark': 'dark' };
           const emitted = brand === 'prism3' ? EMITTED_FLOOR[SURFACE_SOURCE[mode] ?? mode] : undefined;
           const follows = emitted ? emitted.step === emitted.secondary : floor.title === `Auto · follows background.secondary (${step})`;
           if (emitted && follows) followedSeen++;
@@ -11844,7 +11844,7 @@ const EXPECT_MOTION_SPECIMENS = ['Motion'];
 /** The APPROVED copy (owner, 2026-10-04), literal. */
 const DEPTH_COPY = {
   intro: 'Control heights, corners and shadows. Padding is set per component.',   // #4812, approved on #4829 (2026-12-03) (Shape & depth's)
-  Elevation: 'How soft the shadows are. Dark modes get lighter shadows automatically.',
+  Elevation: 'How soft the shadows are. Dark modes get stronger shadows automatically.',   // DRAFT (#5792): approved as "lighter"
   Motion: 'How fast things move, and the curve each kind of motion follows.',
   tint: 'Shifts the shadow color off pure black, toward a hue.',
   note: 'Shadows use this color at 10–14% opacity, so the hue looks subtler than the swatch.',
@@ -28063,8 +28063,9 @@ console.log(`\n#4864 — Docs' adds are marked new or again, and the add notice'
     await page.waitForFunction(() => window.__q.length >= 8, null, { timeout: 5000 }).catch(() => {});
     ok(JSON.stringify(await saves()) === '["setting","new","again","setting","new","setting","new","again"]', `${where}: Usage panels' re-add posts one save marked again (${JSON.stringify(await saves())})`);
     step = 'View updates';
-    // The file keeps the last save and answers it; the host lists the two sets that lack a panel.
-    const last = await page.evaluate(() => window.__q[window.__q.length - 1].settings);
+    // The file answers what it now holds: the last save, with its own style-guide fields for what each save left out, since a
+    // save carries only what changed (#5817). The host lists the two sets that lack a panel.
+    const last = await page.evaluate(() => ({ ...window.__q[window.__q.length - 1].settings, styleGuide: Object.assign({}, ...window.__q.map((m) => m.settings.styleGuide ?? {})) }));
     await postMsg(page, { type: 'doc-settings', settings: last });
     const before = await page.evaluate(() => !!document.querySelector('[data-p3="update-drawer"]'));
     await postMsg(page, { type: 'open-update-file' });
@@ -30315,7 +30316,7 @@ for (const w of [1280, 380]) {
       `#5095 ${where}: the detail gives every mode, Light below floor (${JSON.stringify(det.modes)})`);
     ok(det.why.some((t) => /^Below its floor in Light/.test(t)) && det.why.some((t) => /picked by hand/.test(t)),
       `#5095 ${where}: the detail says why: below in Light, a step picked by hand (${JSON.stringify(det.why)})`);
-    ok(JSON.stringify(det.pages) === '["fills","contrast"]' && JSON.stringify(det.tokens) === '["text.secondary","neutral.050","neutral.850","neutral.900"]',
+    ok(JSON.stringify(det.pages) === '["fills","contrast"]' && JSON.stringify(det.tokens) === '["text.secondary","neutral.050","neutral.850"]',
       `#5095 ${where}: the detail links to Surfaces & fills and Contrast, and to its tokens, each mode's ground among them (${JSON.stringify([det.pages, det.tokens])})`);
     await page.keyboard.press('Escape');
     await settle(page);
@@ -30371,7 +30372,7 @@ for (const w of [1280, 380]) {
       const d = document.getElementById(b?.getAttribute('aria-controls') ?? '');
       return { exp: b?.getAttribute('aria-expanded'), inRow: !!d?.closest('[data-p3="contrast-detail-row"]'), links: [...(d?.querySelectorAll('[data-p3="contrast-links"] button') ?? [])].map((x) => x.textContent) };
     });
-    ok(row.exp === 'true' && row.inRow && row.links.join() === 'Set on Surfaces & fills,Set on Contrast,text.secondary in Tokens,neutral.050 in Tokens,neutral.850 in Tokens,neutral.900 in Tokens', `#5095 ${where}: a row opens to say why, in a row of its own, with its links (${JSON.stringify(row)})`);
+    ok(row.exp === 'true' && row.inRow && row.links.join() === 'Set on Surfaces & fills,Set on Contrast,text.secondary in Tokens,neutral.050 in Tokens,neutral.850 in Tokens', `#5095 ${where}: a row opens to say why, in a row of its own, with its links (${JSON.stringify(row)})`);
     await hooks.click(page.locator('[data-p3="contrast-tab-components"]'));
     const comp = await page.evaluate(() => ({ sel: document.querySelector('[data-p3="contrast-tab-components"]')?.getAttribute('aria-selected'), rows: document.querySelectorAll('[data-p3="contrast-component-row"]').length }));
     ok(comp.sel === 'true' && comp.rows > 0, `#5095 ${where}: Component pairs lists the component pairs (${JSON.stringify(comp)})`);
@@ -32950,6 +32951,107 @@ for (const w of [1280, 380]) {
   } finally { await ctx.close(); }
 }
 } // 2075
+
+if (runs('5484')) {
+console.log(`\n#5484 — plain defects: Start's file review and Export's Download bar\n${'='.repeat(78)}`);
+// The plugin UI review on #5484, plain defects 1, 7 and 2. EXPECTED is typed here or read off the panel's own surfaces,
+// never from the rules that draw it: a chosen option draws a 2px edge and every other a 1px one, at one height; a review
+// field sits on its card's ground in its card's ink, under its label, with the three font fields one column; and Export's
+// Download bar ends where the page and the window end, however little its tab holds.
+// MUTATIONS, each → its arms, by name: the `[aria-pressed="true"]` rule under `.p3-review-control` dropped (chrome.css)
+// → the chosen-option arms; `p3-text-input` dropped from the review's inputs (start-area.ts) → the field-ground arms;
+// `> label { justify-self: start }` put back under `.p3-review-control` (chrome.css) → the column arm; the review's fields
+// as they were before (start-area.ts) → the field-ground, label and column arms; `.p3-export-page > .p3-bardlg-body`'s flex dropped
+// → the Download bar arms.
+const FIXTURE_5484 = (() => {
+  const r = spawnSync('npx', ['tsx', 'start-fixture.ts'], { cwd: STUDIO, encoding: 'utf8', maxBuffer: 1 << 26 });
+  return r.status === 0 ? r.stdout : null;
+})();
+ok(!!FIXTURE_5484, '#5484 premise: the file-scan fixture report was made');
+for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for (const w of [640, 1280]) {
+  const where = `5484 ${host} ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
+  let step = 'the scan';
+  try {
+    await hooks.click(page.locator('[data-p3="rail-start"]'));
+    await hooks.need(page, '[data-p3="review-page"]');
+    if (host === 'web') await hooks.setInputFiles(page.locator('[data-p3="review-scan-file"]'), { name: 'checkout-redesign.file-facts.json', mimeType: 'application/json', buffer: Buffer.from(FIXTURE_5484 ?? '{}') });
+    else {
+      await hooks.click(page.locator('[data-p3="review-from-file"]'));
+      await postMsg(page, { type: 'scan-result', report: JSON.parse(FIXTURE_5484 ?? '{}'), fileName: 'Checkout Redesign' });
+    }
+    await hooks.need(page, '[data-p3="review-section-check"]', WAIT);
+    // "No accent" is a pressed option only once it is chosen.
+    step = 'no accent';
+    await page.evaluate(() => document.querySelectorAll('[data-p3="review-page"] details').forEach((d) => { if (d.dataset.p3 === 'review-section-default') d.open = true; }));
+    await hooks.click(page.locator('[data-p3="review-no-accent"]'));
+    step = 'the chosen options';
+    const picks = await page.evaluate(() => [...document.querySelectorAll('[data-p3="review-pick"]')].map((n) => ({
+      pick: n.dataset.pick,
+      options: [...n.querySelectorAll('[data-p3="review-control"] button[aria-pressed]')].filter((b) => b.checkVisibility()).map((b) => ({
+        on: b.getAttribute('aria-pressed') === 'true', edge: getComputedStyle(b).borderTopWidth, h: Math.round(b.getBoundingClientRect().height),
+      })),
+    })));
+    for (const k of ['primary', 'accent', 'actionPalette', 'density', 'radiusScale']) {
+      const opts = picks.find((p) => p.pick === k)?.options ?? [];
+      const on = opts.filter((o) => o.on), off = opts.filter((o) => !o.on);
+      ok(on.length === 1 && off.length > 0 && on[0].edge === '2px' && off.every((o) => o.edge === '1px') && off.some((o) => o.h === on[0].h),
+        `${where}: #5484 the chosen ${k} option is marked, a 2px edge at the others' height, and only it (${JSON.stringify(opts)})`);
+    }
+    // Forced colors (#5911 review): the chosen option takes the system's selection, as every other pressed control does.
+    // Highlight and HighlightText are read off a probe, never off the rule. MUTATION: the review's selector dropped from
+    // the forced-colors block (chrome.css) → this arm; its `!important` rule dropped → this arm, on actionPalette.
+    step = 'forced colors';
+    const cdp = await ctx.newCDPSession(page);
+    await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
+    const forced = await page.evaluate(() => {
+      const probe = document.body.appendChild(document.createElement('span'));
+      probe.style.cssText = 'forced-color-adjust: none; background-color: Highlight; color: HighlightText';
+      const sys = { fill: getComputedStyle(probe).backgroundColor, ink: getComputedStyle(probe).color };
+      probe.remove();
+      return { active: matchMedia('(forced-colors: active)').matches, sys, picks: [...document.querySelectorAll('[data-p3="review-pick"]')].flatMap((n) =>
+        [...n.querySelectorAll('[data-p3="review-control"] button[aria-pressed]')].filter((b) => b.checkVisibility()).map((b) => ({
+          pick: n.dataset.pick, on: b.getAttribute('aria-pressed') === 'true', fill: getComputedStyle(b).backgroundColor, ink: getComputedStyle(b).color }))) };
+    });
+    await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: '' }] });
+    const chosen = forced.picks.filter((p) => p.on);
+    ok(forced.active && ['primary', 'accent', 'actionPalette', 'density', 'radiusScale'].every((k) => chosen.some((p) => p.pick === k))
+      && chosen.every((p) => p.fill === forced.sys.fill && p.ink === forced.sys.ink) && forced.picks.filter((p) => !p.on).every((p) => p.fill !== forced.sys.fill),
+      `${where}: #5484 under forced colors each chosen option fills Highlight with HighlightText, and no other (${JSON.stringify({ sys: forced.sys, chosen })})`);
+    step = 'the fields';
+    const fields = await page.evaluate(() => [...document.querySelectorAll('[data-p3="review-pick"] input[type="text"]')].filter((i) => i.checkVisibility()).map((i) => {
+      const card = i.closest('[data-p3="review-pick"]'), label = i.closest('label'), r = i.getBoundingClientRect();
+      const words = document.createRange(); words.selectNodeContents(label.firstChild);
+      return {
+        role: i.dataset.p3, ground: getComputedStyle(i).backgroundColor, ink: getComputedStyle(i).color,
+        cardGround: getComputedStyle(card).backgroundColor === 'rgba(0, 0, 0, 0)' ? getComputedStyle(document.querySelector('[data-p3="frame"]')).backgroundColor : getComputedStyle(card).backgroundColor,
+        cardInk: getComputedStyle(card).color, gap: Math.round(r.top - words.getBoundingClientRect().bottom), x: Math.round(r.left), w: Math.round(r.width),
+      };
+    }));
+    const fonts = fields.filter((f) => f.role.startsWith('review-font-'));
+    ok(fonts.length === 3 && fields.some((f) => f.role === 'review-enter-color'), `${where}: #5484 the three font fields and a color field are read (${fields.map((f) => f.role).join(', ')})`);
+    ok(fields.every((f) => f.ground === f.cardGround && f.ink === f.cardInk), `${where}: #5484 each review field is Prism3's, on its card's ground in its ink (${JSON.stringify(fields.map((f) => [f.role, f.ground, f.cardGround, f.ink, f.cardInk]))})`);
+    ok(fields.every((f) => f.gap >= 2), `${where}: #5484 each review field sits under its label, not touching it (${JSON.stringify(fields.map((f) => [f.role, f.gap]))})`);
+    ok(new Set(fonts.map((f) => `${f.x} ${f.w}`)).size === 1, `${where}: #5484 the three font fields line up, one left edge and one width (${JSON.stringify(fonts.map((f) => [f.role, f.x, f.w]))})`);
+    step = 'export';
+    await hooks.click(page.locator('[data-p3="rail-export"]'));
+    await hooks.need(page, '[data-p3="export-page"]');
+    for (const i of [1, 2]) {
+      const tab = page.locator('[data-p3="export-artifact"]').nth(i);
+      await hooks.click(tab);
+      await page.waitForFunction((n) => document.querySelectorAll('[data-p3="export-artifact"]')[n]?.getAttribute('aria-selected') === 'true', i, WAIT);
+      const at = await page.evaluate(() => {
+        const dlg = document.querySelector('[data-p3="export-page"]'), foot = dlg.querySelector('.p3-bardlg-foot');
+        return { tab: dlg.querySelector('[data-p3="export-artifact"][aria-selected="true"]').textContent, foot: Math.round(foot.getBoundingClientRect().bottom), page: Math.round(dlg.getBoundingClientRect().bottom), win: window.innerHeight };
+      });
+      ok(Math.abs(at.foot - at.page) <= 1 && at.win - at.foot <= 1, `${where}: #5484 on ${at.tab}, Export's Download bar is at the foot of the window (${JSON.stringify(at)})`);
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #5484 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5484
 
 if (runs('4186')) {
 console.log(`\n#4186 — the Preview at 380 and 1280: no specimen past its ground, no word broken mid-letter, the tables in their boxes\n${'='.repeat(78)}`);

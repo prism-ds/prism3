@@ -24,7 +24,7 @@
  */
 import { brandState, currentMode, getPath, theme } from '../state/store';
 import { isDerived } from '../state/verdict';
-import { authoredTint, brandShadowValue, setShadow, shadowOverride, type ShadowKey } from '../state/depth-motion-input';
+import { authoredTint, inheritedShadow, setShadow, shadowOverride, type ShadowKey } from '../state/depth-motion-input';
 import { modeLabel } from '../shell/preview';
 import { h, hook } from '../shell/dom';
 import { leverBlock, leverOf, setText, slider, sliderReadout, stateLine, type LeverBlock } from '../ui/lever-kit';
@@ -34,6 +34,8 @@ import { leverBlock, leverOf, setText, slider, sliderReadout, stateLine, type Le
 export const DEPTH_COPY = {
   /** A per-mode control's Auto, previewing another mode (Q22, APPROVED; Type's wording). */
   autoLight: (v: string): string => `Auto · follows Light (${v})`,
+  /** DRAFT (#5792): a dark mode's tint amount under Auto, where shadows are black. */
+  autoBlack: 'Auto · black',
   toAuto: 'Return to Auto',
   /** DRAFT: the tint info text, in D16's plain words. */
   tintTip: 'How far shadows move off pure black, and toward which hue. 0 is pure black.',
@@ -61,7 +63,7 @@ export const shadowLevers = (edit: (key: string, write: () => void) => void): {
   softness: () => ShadowItem; tint: () => ShadowItem; reset: () => void; sync: () => void;
 } => {
   let shadows: ShadowCtl[] = [];
-  /** The brand value each shadow slider lands against, as it was drawn (the legacy closure's `global`). */
+  /** The unset value each shadow slider lands against, as it was drawn (the legacy closure's `global`). */
   const drawnBrand: Partial<Record<ShadowKey, number | null>> = {};
   const light = (): boolean => currentMode === 'light';
   const derived = (): boolean => isDerived(currentMode);
@@ -148,18 +150,19 @@ export const shadowLevers = (edit: (key: string, write: () => void) => void): {
       const k = key === 'tint.hue' ? 'hue' : 'amount';
       return authoredTint()?.[k] ?? theme.shadow.tint[k];
     }
-    return shadowOverride(currentMode, key) ?? brandShadowValue(key);
+    return shadowOverride(currentMode, key) ?? inheritedShadow(currentMode, key);
   };
   const syncShadows = (): void => {
     for (const c of shadows) {
-      drawnBrand[c.key] = brandShadowValue(c.key);
+      const unset = inheritedShadow(currentMode, c.key);
+      drawnBrand[c.key] = unset;
       const v = shadowShown(c.key);
       const show = (x: number | null): string => (x === null ? DEPTH_COPY.noHue : c.fmt(x));
       if (v !== null) c.set(v);
       c.noHue?.(v === null);
       c.readout(show(v));
       const set = !light() && shadowOverride(currentMode, c.key) !== undefined;
-      setText(c.auto, DEPTH_COPY.autoLight(show(brandShadowValue(c.key))));
+      setText(c.auto, c.key === 'tint.amount' && unset === 0 ? DEPTH_COPY.autoBlack : DEPTH_COPY.autoLight(show(unset)));
       if (c.auto.hidden !== set) c.auto.hidden = set;
       if (c.reset.hidden !== !set) c.reset.hidden = !set;
     }

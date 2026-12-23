@@ -426,8 +426,9 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   if (m.kind === 'component-manifest' && m.text) download(MANIFEST_FILE, m.text, 'application/json');
   // #2075 S2: Start's scan goes to Start; the restore's answer says whether the file holds a Prism3 theme (Q-SR1 A).
   if (m.kind === 'scan-progress' || m.kind === 'scan-result' || m.kind === 'scan-error') startHostMessage(m);
-  if (m.kind === 'restore-input' || m.kind === 'restore-input-library' || m.kind === 'restore-input-error') fileThemed = true;
-  else if (m.kind === 'restore-input-empty') fileThemed = false;
+  // A library file holds no theme of its own (#2879): its variables are the library's, so Start offers the file scan.
+  if (m.kind === 'restore-input' || m.kind === 'restore-input-error') fileThemed = true;
+  else if (m.kind === 'restore-input-empty' || m.kind === 'restore-input-library') fileThemed = false;
   else if (m.kind === 'apply-result' && m.ok) fileThemed = true;
   // #4808: the file's brand, read for a Reset still waiting: reset to it, or, when the file holds none this build takes,
   // to the last load.
@@ -878,7 +879,7 @@ const renderPreviewTokens = (host: HTMLElement, repaint: () => void, target: str
     const canShort = s.ns.length === 1;
     const cols = s.hasModes ? modeLabels : ['Value'];
     // The primitive blurb used to assert "one value, no modes" unconditionally — true of 9 of the 10
-    // primitive categories and FALSE of shadow, whose 7 leaves each carry a reduced dark variant and
+    // primitive categories and FALSE of shadow, whose 7 leaves each carry a dark variant and
     // which renders per-mode columns directly beneath that sentence. It now reads `hasModes`, like
     // the semantic blurb below it already did.
     const sec = palSection(s.cat.charAt(0).toUpperCase() + s.cat.slice(1),
@@ -1210,8 +1211,9 @@ const mountView = (view: RootView): void => {
         logo: () => el('span', 'logo'),
         // S13.1: the top bar's brand menu, Export and the plugin's dialogs, drawn by the shell over this file's state.
         bar: { read: barRead, exportView, act: barActions },
-        // #2879: a home's start button opens the start window over it.
-        startBrand: () => { home = null; setPage('start'); build(); },
+        // #2879: the home's button opens Start in its place (Q5345.7 A). The button goes with the home, so focus moves to
+        // Start's tile, which names the page now open.
+        startBrand: () => { home = null; setPage('start'); build(); document.querySelector<HTMLElement>('[data-p3="rail-start"]')?.focus(); },
       });
     }
     chromeHost = frame.head;
@@ -2348,7 +2350,8 @@ const startStep = (): void => {
 const keepGuides = (drawn: readonly string[]): void => {
   const d = host.docSettings, c = host.styleGuideCatalog;
   const rec = d && c && !c.error ? recordAfter(c.catalog, readSaved(d.styleGuide), drawn) : null;
-  if (d && rec) commit.saveDocSettings({ panels: d.panels, cover: null, styleGuide: rec });
+  // #5817: `guidesDrawn`: the file keeps its own style-guide settings, less these tables from its queue.
+  if (d && rec) commit.saveDocSettings({ panels: d.panels, cover: null, styleGuide: rec, guidesDrawn: drawn });
 };
 const STEP_OF_OP: Partial<Record<OpKey, StepKey>> = { filesetup: 'setup', apply: 'theme', components: 'sets', styleguide: 'guides', specs: 'specs' };
 const advanceUpdate = (m: Parameters<typeof reduce>[1], prev: HostSession): void => {
