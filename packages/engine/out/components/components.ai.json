@@ -15292,7 +15292,7 @@
           "name": "actions",
           "type": "node, never with link",
           "required": false,
-          "description": "One text Button that resolves the message (Button.Neutral when the file has it). It sits at the end of the row, centered on the text, while the text keeps 200px, and moves under the text when the banner is narrower. Name it by what it does (\"Retry\", \"Update billing\"). A banner carries one action at most, so a banner with actions takes no link."
+          "description": "One flush text Button that resolves the message (Button.Neutral when the file has it). It sits at the end of the row, centered on the text, while the text keeps 200px, and moves under the text when the banner is narrower, where its label lines up with the text. Name it by what it does (\"Retry\", \"Update billing\"). A banner carries one action at most, so a banner with actions takes no link."
         },
         {
           "name": "link",
@@ -15462,6 +15462,10 @@
         {
           "class": "hit-target",
           "disposition": "UNSUPPORTED"
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "LOWERED"
         },
         {
           "class": "responsive-layout",

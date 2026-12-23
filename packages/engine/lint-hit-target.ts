@@ -864,6 +864,8 @@ type NestedRoom = { action: number; closePast: number; closeInside: number };
 type NestedDensity = 'comfortable' | 'compact' | 'spacious';
 type NestedHost = {
   action: string; close: string;
+  /** The Button inset the action nests, and for a flush one the phrases that say where its hit area's width comes from. */
+  inset: 'default' | 'flush'; insetRule?: readonly RegExp[];
   // How the action's vertical room is bounded: 'card' (inside the host's box, floored by its min-height) or 'gaps'
   // (the gap above and the padding below, a lower bound that ignores the non-target text above).
   room: { kind: 'card'; padY: string; minHeight: string } | { kind: 'gaps'; above: string; below: string };
@@ -880,7 +882,7 @@ type NestedHost = {
 };
 const NESTED_ACTION_HOSTS: Record<string, NestedHost> = {
   toast: {
-    action: 'action', close: 'close', room: { kind: 'card', padY: 'pad-y', minHeight: 'min-height' }, closeGap: 'controls-gap', closePad: 'pad-end',
+    action: 'action', close: 'close', inset: 'default', room: { kind: 'card', padY: 'pad-y', minHeight: 'min-height' }, closeGap: 'controls-gap', closePad: 'pad-end',
     binds: { 'container.minHeight': 'min-height', 'container.padding.block': 'pad-y', 'container.padding.blockEnd': null, 'container.padding.inlineEnd': 'pad-end', 'controls.gap': 'controls-gap' },
     expected: { comfortable: { action: 44, closePast: 14 }, compact: { action: 40, closePast: 16 }, spacious: { action: 44, closePast: 10 } },
     why: "the Toast's action beside its close, 4px apart, inside a card one small Button plus its padding tall",
@@ -889,6 +891,8 @@ const NESTED_ACTION_HOSTS: Record<string, NestedHost> = {
     action: 'action', close: 'close', room: { kind: 'gaps', above: 'actions-gap', below: 'pad' }, closeGap: 'gap', closePad: 'pad',
     binds: { 'container.padding.block': 'pad', 'container.padding.blockEnd': null, 'container.padding.inlineLabel': 'pad', 'container.padding.inlineEnd': null, 'container.gap': 'gap', 'content.gap': 'gap', 'content.rowGap': 'actions-gap', 'actions.paddingTop': null },
     expected: { comfortable: { action: 44, closePast: 2 }, compact: { action: 44, closePast: 8 }, spacious: { action: 44, closePast: 0 } },
+    // Flush (Q-BN5 A, #5047): the box is only as wide as its label, so the note says where the rest of the 44 goes.
+    inset: 'flush', insetRule: [/The button is flush/, /needs more width as well as more height/, /the rest of its width goes toward the text/, /Under the text it is centered on the label/],
     // The end place (#5047): half the 12/8/16 gap to the close, by hand; 44 tall inside the 16/12/20 padding.
     atEnd: {
       block: 'pad', gap: 'gap', action: 44, reach: { comfortable: 6, compact: 4, spacious: 8 },
@@ -965,6 +969,8 @@ const bindGaps = (parts: Record<string, unknown>, binds: NestedHost['binds']): s
     if (closePart?.kind !== 'nest' || !closePart.nests || !(closePart.nests in CODE_SIDE_TARGETS)) { failures.push(`NESTED_ACTION_HOSTS['${id}'].close is '${h.close}', which is not a nest of a code-side target in '${id}' — a stale entry.`); continue; }
     const size = (parts[h.action] as { nesting?: { variant?: Record<string, string> } }).nesting?.variant?.size;
     if (size !== 'small') failures.push(`${id}.${h.action}: nests the Button at size '${size}', and NESTED_ACTION_HOSTS measures a small one — re-measure the room before changing the size.`);
+    const inset = (parts[h.action] as { nesting?: { variant?: Record<string, string> } }).nesting?.variant?.inset;
+    if (inset !== h.inset) failures.push(`${id}.${h.action}: nests the Button at inset '${inset}', and NESTED_ACTION_HOSTS measures '${h.inset}' — the button's side padding moved, so restate the width of its hit area.`);
     for (const g of bindGaps(parts, h.binds))
       failures.push(`${id}: ${g} — NESTED_ACTION_HOSTS measures the nested hit areas through that binding, so its numbers no longer describe the part. Restore the binding, or re-measure and restate the codeOnly numbers.`);
     // Every key the room is measured through is one `binds` holds, so the two lists cannot part.
@@ -1008,6 +1014,8 @@ const bindGaps = (parts: Record<string, unknown>, binds: NestedHost['binds']): s
     if (clipMiss.length) failures.push(`${id}: the close's codeOnly entry does not state that its hit area stops at the end edge on a ${h.clipped!.value} ${id}, with its widths (missing: ${clipMiss.join(', ')}) — owner answer A (2026-12-21, #5047).`);
     const endMiss = h.atEnd ? ruleGap(codeOnly, h.atEnd.rule) : [];
     if (endMiss.length) failures.push(`${id}: the action's codeOnly entry does not state its hit area at the end of the row, beside the close (missing: ${endMiss.join(', ')}) — #5047.`);
+    const insetMiss = h.insetRule ? ruleGap(codeOnly, h.insetRule) : [];
+    if (insetMiss.length) failures.push(`${id}: the action's codeOnly entry does not state where a flush button's hit area takes its width from (missing: ${insetMiss.join(', ')}) — Q-BN5 A (#5047).`);
     const actionMiss = ruleGap(codeOnly, NESTED_ACTION_RULE);
     if (actionMiss.length) failures.push(`${id}: no codeOnly entry states the nested action's code-side hit area (missing: ${actionMiss.join(', ')}) — owner decision C1 (#5047): at least 44×44 where the host leaves room, stopping at the midpoint of the gap to a neighbor, never less than 24.`);
     const closeMiss = ruleGap(codeOnly, NESTED_CLOSE_RULE);

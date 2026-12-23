@@ -724,13 +724,13 @@
     "banner": {
       "set": {
         "members": 10,
-        "assignments": 48,
-        "sha256": "56ad1b13d579ecc946ff44258958d253a9e220717a58d0c1adc5eccb338185e5"
+        "assignments": 66,
+        "sha256": "5ae50e3a09138ca7485848bede81b870c376403b0e520090b885fdb4a2eba3d3"
       },
       "grid": {
         "members": 10,
-        "assignments": 48,
-        "sha256": "b2b360f8f4af34cdc36f936d8f1c3bdf6d115b1bd86fa4646daf294b4137ceb8"
+        "assignments": 66,
+        "sha256": "64915780fa48f38da308c47a86c7b98307d7d68d503303cd5abcb357dadbd930"
       }
     },
     "_slider-thumb": {
