@@ -15,22 +15,22 @@ import { TILE_VARS, C, D, T, E, M } from './tokens.mjs';
 // different step in the dark overlay. Each entry is [variable, light path, dark path, kind, what].
 export const V6_VARS = [
   // IA-2. Neutral 025 has no semantic role in light, so the light side reads the ramp step directly. It
-  // is noted as a possible engine role, not filed. Dark has no step between 950 and 900, so the same
-  // "a little off the page" position is background.secondary (neutral 900).
+  // is noted as a possible engine role, not filed. Dark has no step between 900 (its page since #5792) and 850, so the
+  // same "a little off the page" position is background.secondary (neutral 850).
   ['levers-bg', 'core.palette.neutral.025', 'color.background.secondary', C, 'levers panel (IA-2)'],
-  // The top bar: light background.secondary (neutral 050); dark background.tertiary (neutral 850),
+  // The top bar: light background.secondary (neutral 050); dark background.tertiary (neutral 800),
   // one more step up the dark ladder, so the three surfaces keep their order in both themes. Secondary
-  // text is 4.17:1 on neutral 850, so nothing on the bar is set in text-2: the bar carries primary text,
+  // text was 4.17:1 on the dark bar when this was decided (5.79:1 since #5792), so nothing on the bar is set in text-2: the bar carries primary text,
   // glyphs (3:1) and white-filled controls. The audit measures every text node on it.
   ['bar-bg', 'color.background.secondary', 'color.background.tertiary', C, 'top bar (IA-2)'],
   // B1. The control edge on the page and on the levers panel: the token that clears 3:1 closest. In light
   // that was neutral 400 (border.secondary) until #2569 made border.secondary a decorative ~2:1 rung (neutral
   // 250); it is now field.border.rest (neutral 450), the next role that clears it. In dark, field.border.rest
-  // (neutral 550: 3.52 and 3.25 on neutral 950 and 900; neutral 600 is 2.91 and 2.68).
+  // (neutral 500 since #5792: 3.93 and 3.49 on neutral 900 and 850).
   ['edge', 'color.field.border.rest', 'color.field.border.rest', C, 'control edge on the page and levers (B1)'],
   // B1. On the top bar in light field.border.rest clears 3:1 (3.18:1 on neutral 050). In dark,
-  // field.border.rest fails on neutral 850 (2.92:1) and border.tertiary (neutral 500, the step border.secondary
-  // held before #2569) clears it closest (3.52:1).
+  // field.border.rest only just clears neutral 800 (3.06:1) and border.tertiary (neutral 450)
+  // clears it by more (3.61:1).
   ['edge-bar', 'color.field.border.rest', 'color.border.tertiary', C, 'control edge on the top bar (B1)'],
   // Type for the hierarchy the owner asked for (V8): a view title one step over the section titles, and tracked
   // small capitals for card titles. Same token in both themes. #3083 (the owner's Q3083.1 A, 2026-10-28): the view
@@ -59,7 +59,7 @@ export const PAIRS = [
   // B1 edges
   ['edge', 'bg-page', 3, 'control edge on the page, a card or a menu'],
   ['edge', 'levers-bg', 3, 'control edge on the levers panel (search, tab-row controls)'],
-  ['edge-bar', 'bar-bg', 3, 'control edge on the top bar (brand, verdict, Export, Figma; the Agent switch\'s off track, #3083 Q3083.5 B)'],
+  ['edge-bar', 'bar-bg', 3, 'control edge on the top bar (brand, verdict, Export, Figma)'],
   ['field-edge', 'fill-1', 3, 'control edge in an inset (selected segment, picker step, per-mode body)'],
   ['field-edge', 'bg-page', 3, 'edge of a selected segment on a page-colored track (the 380 top row)'],
   ['field-edge-hover', 'bg-page', 3, 'edge on hover; slider thumb edge'],
@@ -86,11 +86,10 @@ export const PAIRS = [
   ['danger-fill', 'bg-page', 3, 'Discard: the destructive button\'s fill against the window'],
   ['danger-edge-hover', 'bg-page', 3, 'Discard: its edge on hover'],
   ['text', 'fill-2', 3, 'progress fill on its track'], ['icon', 'fill-2', 3, 'spinner arc on its track'],
-  // Added by the product (#3083, the owner's Q3083.5 B, 2026-10-28): the Agent switch sits bare on the bar ground, with no
-  // control around it, so its on track is read against `bar-bg`, at rest and on hover. Its off track is `edge-bar` on
-  // `bar-bg` (above): `edge`, the page switch's off track, is 2.92:1 on the dark bar.
-  ['inv-bg', 'bar-bg', 3, 'the Agent switch\'s on track on the top bar'],
-  ['inv-bg-2', 'bar-bg', 3, 'the Agent switch\'s on track on the top bar, hover'],
+  // Added by the product (#5866): the black Updates button on the bar, and the Agent toggle's solid box on the rail.
+  ['inv-bg', 'bar-bg', 3, 'Updates on the top bar'], ['inv-bg-2', 'bar-bg', 3, 'Updates on the top bar, hover'],
+  ['inv-bg-2', 'bg-page', 3, 'the Agent toggle on, hover'],
+  ['bg-page', 'warn-icon', 4.5, 'the Agent toggle\'s "!" in its circle'],
 ];
 
 // IA-2 layers: the preview, the levers panel and the top bar must be three distinct steps, in one
@@ -186,10 +185,6 @@ export const PRODUCT_VARS = [
   // #3083 (the owner's Q3083.7 B, 2026-10-28): the Agent switch on the top bar is the chrome's switch at a bar-only size,
   // a 36 × 20 track with a 16px knob 2px in, from the dimension grid. No brand token: the switch component's own sizes
   // (`control.size.*`) stop at sm, 48 × 24, which the page's switch keeps.
-  ['bar-track-w', 'core.dimension.36', 'core.dimension.36', D, 'the Agent switch\'s track width (Q3083.7 B)'],
-  ['bar-track-h', 'core.dimension.20', 'core.dimension.20', D, 'the Agent switch\'s track height (Q3083.7 B)'],
-  ['bar-thumb', 'core.dimension.16', 'core.dimension.16', D, 'the Agent switch\'s knob (Q3083.7 B)'],
-  ['bar-thumb-inset', 'core.dimension.2', 'core.dimension.2', D, 'the Agent switch\'s knob inset (Q3083.7 B)'],
   // #3150 (the owner's Q3150.2 A and Q3150.3 A, 2026-10-31): the chrome's motion, from Prism3's default theme and never the
   // edited brand, so the tool stays quieter than the brand beside it. A panel enters on the normal duration (the Activity
   // drawer, the 380 sheet, a dialog); a small surface enters on the fast one, and every exit leaves on it; under reduced
@@ -213,10 +208,11 @@ export const PRODUCT_VARS = [
   // darker than the live white fill and apart from the track, so it reads as pinned, not live. No chrome step sat there,
   // so this is the one new value, read straight off Prism3's own neutral ramp (never the edited brand). Light: neutral
   // 150, two steps past the track (neutral 050), 1.57:1 off white, 1.30:1 off the track, and the hairline `line-1`
-  // (neutral 100) still shows on it at 1.14:1. Dark: neutral 800, one step past the track (neutral 850) away from the
-  // page (neutral 950), 1.39:1 off the page, 1.15:1 off the track, `line-1` (neutral 750) at 1.19:1. Only the held
+  // (neutral 100) still shows on it at 1.14:1. Dark: neutral 750, one step past the track (neutral 800) away from the
+  // page (neutral 900), 1.53:1 off the page, 1.19:1 off the track, `line-1` (neutral 700) at 1.19:1. It was 800 until #5792
+  // lightened the page and the track moved onto that step. Only the held
   // selected segment's rule may read it: SCOPED_ALLOW (`esbuild-plugin.mjs`) binds it to these two paths and that rule.
-  ['held-fill', 'core.palette.neutral.150', 'core.palette.neutral.800', C, 'a held segmented control\'s selected segment (#4803)'],
+  ['held-fill', 'core.palette.neutral.150', 'core.palette.neutral.750', C, 'a held segmented control\'s selected segment (#4803)'],
   // #5205 item 1 (owner, 2026-12-09): the held selected segment's edge reads `color.border.secondary`, an existing role,
   // not the hairline `line-1` (`border.primary`). The Prism3 file holds `border.primary` on neutral 050 for the owner, the
   // track's own step in light, so a hairline edge vanished against the track. The secondary border sits past both the
@@ -233,7 +229,7 @@ export const PRODUCT_VARS = [
   // derives to primary 025 since #5185 slice E, 1.08:1 off the page, fainter than R1's boards; 050 is about 1.22:1, and no
   // light role sits at 050, so the row names the step, as the dark side does. In dark that role is primary 900, a saturated
   // navy that reads heavier than "soft", so the dark tint is primary 950 instead, owner-approved 2026-12-07 (a softer
-  // value follows in #5138). It is the softest blue step on the ramp (OKLCH chroma 0.109 against 900's 0.138), 1.01:1 off the dark page,
+  // value follows in #5138). It is the softest blue step on the ramp (OKLCH chroma 0.109 against 900's 0.138), 1.09:1 off the dark page (1.01:1 until #5792 lightened it),
   // and the ink measures 5.11:1 on it (4.81 on 900); in light the ink is 6.48:1 on the tint. No existing step is a
   // low-chroma dark blue; one would be a new engine value (#5135's PR body has the proposal).
   ['rail-sel-fill', 'core.palette.primary.050', 'core.palette.primary.950', C, 'the rail\'s current tile\'s tint (#5135 R1; dark owner-approved 2026-12-07)'],
@@ -321,8 +317,6 @@ export const SHELL_VARS = [
   'track-w', 'track-h', 'thumb', 'thumb-inset',
   // #2909 IA v2 phase 1: the plugin's left rail; the rail polish's icon and square mark.
   'rail-w', 'icon-md', 'rail-tile',
-  // #3083 (Q3083.7 B): the Agent switch's bar-only size.
-  'bar-track-w', 'bar-track-h', 'bar-thumb', 'bar-thumb-inset',
   // #3150: the chrome's motion: the two enter durations, the reduced crossfade, and the enter and exit curves.
   'motion-panel', 'motion-fast', 'motion-reduced', 'ease-enter', 'ease-exit',
   // #3337: the settings rhythm.
