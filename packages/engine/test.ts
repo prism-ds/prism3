@@ -2229,6 +2229,54 @@ for (const b of brands) {
   ok(quiet.length === 0, `FO-02b: neither resolving branch warns (warnings ${JSON.stringify(quiet)})`);
 }
 
+// FO-03 (#6098) — an ink overridden BEFORE its fill is rated on the fill that ships, so key order can't change a verdict.
+// The override pass rated each role as it applied it: `disabled.on-fill` written first was measured on the old fill,
+// recorded 3.72:1 and passed 996/996, while the two emitted colors measure 1.47:1. EXPECTED is authored: both hexes, and
+// each WCAG 2.x ratio worked out by hand from them. BY-NAME MUTATION: in modes.ts, rate each role inside the loop that
+// applies it → the ink-first arms fail, the fill-first ones hold.
+{
+  type R = { hex: string; ratio: number; min: number };
+  const pairs = [
+    { ink: 'disabled.on-fill', fill: 'disabled.fill', pal: 'neutral', at: ['600', '500'], hexes: ['#595c61', '#72767b'], want: 1.47 },
+    { ink: 'inverse.interactive.primary.on-fill', fill: 'inverse.interactive.primary.fill.rest', pal: 'primary', at: ['600', '500'], hexes: ['#0e51b9', '#1c69e3'], want: 1.44 },
+  ] as const;
+  for (const p of pairs) for (const order of ['ink', 'fill'] as const) {
+    const entries = [[p.ink, { palette: p.pal, step: p.at[0] }], [p.fill, { palette: p.pal, step: p.at[1] }]];
+    const input = { id: 't6098', primary: { l: 0.55, c: 0.2, h: 260 }, neutral: { hue: 260, chroma: 0.01 },
+      overrides: { light: Object.fromEntries(order === 'ink' ? entries : entries.reverse()) } } as unknown as BrandInput;
+    const { modes, stats, tree } = buildTree(brandTheme(input));
+    const light = modes.find((m) => m.mode === 'light')!;
+    const ink = light.roles[p.ink] as R, fill = light.roles[p.fill] as R;
+    ok(ink.hex === p.hexes[0] && fill.hex === p.hexes[1], `FO-03 ${p.ink}, ${order} first: the pair ships as ${p.hexes.join(' on ')} (got ${ink.hex} on ${fill.hex})`);
+    ok(Math.abs(ink.ratio - p.want) < 0.01, `FO-03 (#6098) ${p.ink}, ${order} first: the ratio is ${p.want}:1, measured on the fill that ships (recorded ${ink.ratio.toFixed(2)})`);
+    ok(stats.modeChecks - stats.modePass === 1 && (light.warnings ?? []).some((w) => w.role === p.ink && w.against == null),
+      `FO-03 (#6098) ${p.ink}, ${order} first: the pair is counted as failed, and warned (${stats.modePass}/${stats.modeChecks})`);
+    let leaf: any = (tree as any).prism.color; for (const k of p.ink.split('.')) leaf = leaf?.[k];
+    ok(Math.abs((leaf?.$extensions?.prism3?.contrast ?? 0) - p.want) < 0.02, `FO-03 (#6098) ${p.ink}, ${order} first: tokens.json carries that ratio (${leaf?.$extensions?.prism3?.contrast})`);
+  }
+}
+
+// FO-04 (#6104) — with the second surface tier set to plain `white` or `black`, an override is measured on it, not on the
+// page. The page gave a 3.29:1 pass as a 2.38:1 failure, and moved a link the brand picked, 5.02:1 on white, one step
+// darker. EXPECTED hexes and ratios are typed here. BY-NAME MUTATION: drop the `white` / `black` lines in
+// `overrideGroundRgb` → every arm but the precondition fails.
+{
+  const cases = [
+    { mode: 'light', surfaces: { light: { base: 100, secondary: 'white' } }, role: 'text.tertiary', pal: 'neutral', step: '400', hex: '#8b8e92', want: 3.29, against: 'white' },
+    { mode: 'light', surfaces: { light: { base: 100, secondary: 'white' } }, role: 'text.link.default', pal: 'primary', step: '500', hex: '#1c69e3', want: 5.02, against: 'white' },
+    { mode: 'dark', surfaces: { dark: { base: 900, secondary: 'black' } }, role: 'text.secondary', pal: 'neutral', step: '100', hex: '#dbdbdd', want: 15.19, against: 'black' },
+  ];
+  for (const c of cases) {
+    const { modes, stats } = buildTree(brandTheme({ id: 't6104', primary: { l: 0.55, c: 0.2, h: 260 }, neutral: { hue: 260, chroma: 0.01 }, surfaces: c.surfaces,
+      overrides: { [c.mode]: { [c.role]: { palette: c.pal, step: c.step } } } } as unknown as BrandInput));
+    const m = modes.find((x) => x.mode === c.mode)!, r = m.roles[c.role];
+    ok(r.against === c.against, `FO-04 ${c.role} on ${c.against}: the role names '${c.against}' as its ground (precondition; got '${r.against}')`);
+    ok(r.hex === c.hex, `FO-04 (#6104) ${c.role} on ${c.against}: the brand's own pick ships, ${c.pal} ${c.step} ${c.hex} (got ${r.hex})`);
+    ok(Math.abs(r.ratio - c.want) < 0.01, `FO-04 (#6104) ${c.role} on ${c.against}: records ${c.want}:1, not its ratio on the page (recorded ${r.ratio.toFixed(2)})`);
+    ok(stats.modePass === stats.modeChecks && !(m.warnings ?? []).length, `FO-04 (#6104) ${c.role} on ${c.against}: nothing is reported as failed (${stats.modePass}/${stats.modeChecks}, ${JSON.stringify(m.warnings ?? [])})`);
+  }
+}
+
 // IT-01 (#1617) — an outline / text control's GLYPH follows its LABEL under a per-mode override. The
 // engine mints `interactive.<c>.icon.<st>` as a value twin of `interactive.<c>.text.<st>` (#1471); the
 // override layer rewrites one role, so an override on the label alone used to leave the icon at the
