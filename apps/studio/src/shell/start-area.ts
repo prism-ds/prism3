@@ -294,8 +294,9 @@ const guardCard = (guard: GuardText, once: { focused: boolean }, onCancel: () =>
   discard.classList.add('p3-btn-danger');   // S5 (owner): Discard wears Prism3's destructive button, as the dialog's guard did
   discard.onclick = onDiscard;
   box.append(h('h2', 'p3-review-sectitle', guard.title), h('p', 'p3-review-line', guard.body), row('p3-review-actions', [cancel, discard]));
-  // Focus moves once, as the card appears: a later redraw of Start leaves it where the designer put it.
-  if (!once.focused) { once.focused = true; queueMicrotask(() => cancel.focus()); }
+  // Focus moves once, as the card appears: a later redraw of Start leaves it where the designer put it. Focus alone scrolls
+  // only Cancel into view, which cuts the card off below it when the button that asked is near the window's foot.
+  if (!once.focused) { once.focused = true; queueMicrotask(() => { cancel.focus(); box.scrollIntoView({ block: 'nearest' }); }); }
   return box;
 };
 

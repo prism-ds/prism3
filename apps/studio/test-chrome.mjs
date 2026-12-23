@@ -33250,7 +33250,8 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     ok((await startFocus()) === 'start-guard-cancel', `#5345 ${where}: the confirm takes focus on Cancel`);
     // Q5484.6 A: the words are true of today's behavior, and the question opens under the button pressed, in view. EXPECTED is
     // typed here. MUTATIONS, each → its arm, by name: the question put back above the sources (`choiceSources`) → the place
-    // arms; `examplesHint` as it was (`start-review.ts`) → the words arm.
+    // arms; `examplesHint` as it was (`start-review.ts`) → the words arm; the
+    // card's `scrollIntoView` dropped (`guardCard`) → the plugin's place arm at 380.
     const said = await page.evaluate(() => document.querySelector('[data-p3="start-examples-hint"]')?.textContent ?? null);
     ok(said === (host === 'figma' ? 'Replaces the brand open here. The Figma file changes only when you update it.' : 'Replaces the brand open here.'),
       `#5484 ${where}: Explore an example says it replaces the open brand (${JSON.stringify(said)})`);
@@ -33258,6 +33259,13 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     const near = (u) => u.gap >= 0 && u.gap <= 96 && u.inView && u.cards === 1;
     const at1 = await under('[data-p3="start-example"][data-example="harbor"]');
     ok(near(at1), `#5484 ${where}: an example's question opens under that example, in view (${JSON.stringify(at1)})`);
+    // Every one of them: which example lands on the window's foot moves with the height of what is above the list.
+    const all1 = {};
+    for (const ex of await page.locator('[data-p3="start-example"]').evaluateAll((ns) => ns.map((n) => n.dataset.example))) {
+      await hooks.click(page.locator(`[data-p3="start-example"][data-example="${ex}"]`));
+      all1[ex] = await under(`[data-p3="start-example"][data-example="${ex}"]`);
+    }
+    ok(Object.keys(all1).length > 1 && Object.values(all1).every(near), `#5484 ${where}: so does every example's (${JSON.stringify(all1)})`);
     await hooks.click(page.locator('[data-p3="start-go"]'));
     const at2 = await under('[data-p3="start-go"]');
     ok(near(at2), `#5484 ${where}: a color's question opens under its button, in view (${JSON.stringify(at2)})`);

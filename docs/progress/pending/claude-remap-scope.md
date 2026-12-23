@@ -11,3 +11,5 @@
 **Left out on purpose.** A frame renamed with the selection unmoved shows its old name until the next move: following renames needs every page loaded, or a listener per page.
 
 **A stopped scan counts the pages it read.** The report's page count is the scope's, which was the same thing until a scan could be stopped from the panel. The review of a file stopped on page 2 of 6 said six pages were scanned. The panel's scan now writes the number it read, on a stopped scan only, so a whole one is the same bytes.
+
+**Start's question stays whole at the window's foot.** The scope control makes Start taller, so at 380 px wide a question opened under an example (#6195) landed on the window's edge. Focus scrolls only Cancel into view, which cut the card off below it; the card itself is now scrolled in, with room to spare. The two PRs were each green alone, and the merge queue caught it.

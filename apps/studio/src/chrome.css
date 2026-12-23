@@ -2099,6 +2099,8 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 
 /* ── Start (#2075 S2, Q-SR1 to Q-SR12 A): the sources and the file-scan review, one list in both hosts. Its classes are
    `p3-review-*`, apart from the opening screen's `p3-start-*`, which share the word and not the rules. ── */
+/* A question scrolled into view (`guardCard`) stops short of the window's edge. */
+.p3-review .p3-docs-card { scroll-margin-block: var(--p3-space-200); }
 .p3-review-line { margin: 0; }
 .p3-review-hint { margin: 0; color: var(--p3-text-2); font-size: var(--p3-fs-12); line-height: var(--p3-lh-cozy); }
 .p3-review-link { min-height: 0; padding: 0; vertical-align: baseline; text-decoration: underline; }
