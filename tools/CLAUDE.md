@@ -45,6 +45,8 @@ Each line says what the tool measures and names its gate, if it has one. Details
   Gate: `apps/plugin/test-roundtrip.ts`.
 - `conformance-scan/` — a Figma file against what the engine expects, every difference classified, with
   a fixer limited to a safe set (#1569). Has its own selftests and `mutations.sh`.
+- `docs-sheets/` — pictures of the plugin's Docs parts and sheets, drawn offline by the plugin's own code (#4488). No gate:
+  a picture is looked at.
 - `executor-reach/` — which sets each executor revision redrew (#3101). Gate:
   `apps/plugin/lint-executor-reach.ts`.
 - `exporter-comparison/` — prism3's DTCG emitter against TokenPress's over one brand (#697). `compare.ts`

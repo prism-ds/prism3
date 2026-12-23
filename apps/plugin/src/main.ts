@@ -37,7 +37,7 @@ import { announces, agentStartLine, agentDoneNotice, AGENT_KEPT_ON_LINE, AGENT_D
 import type { WriteCmd } from './run-guard';
 import { strandedCollections, ownedModeIds } from './write-figma';
 import { classifyFile, libraryFileOf, outcomeOf, probeFile, type FileKindApi } from './file-kind';
-import { computePrunePlan, supersededBrandModesItem, leftoverCoreModesItem, modesInUseOf, keptBrandModesNote, type ModePinNode, holdPrunePlan, orphanStyles, unlessRenamedPlanned, styleOrphanNote, prunePlanCount, applyPrunePlan, prunePreviewSummary, pruneAppliedSummary, emptyPruneResult, prunePreviewHashOf, pruneConfirmRefusal, PRUNE_COPY, collectionValueKinds } from './prune-figma';
+import { computePrunePlan, supersededBrandModesItem, oldModeNamesOf, unmovedModesOf, leftoverCoreModesItem, modesInUseOf, keptBrandModesNote, type ModePinNode, holdPrunePlan, orphanStyles, unlessRenamedPlanned, styleOrphanNote, prunePlanCount, applyPrunePlan, prunePreviewSummary, pruneAppliedSummary, emptyPruneResult, prunePreviewHashOf, pruneConfirmRefusal, PRUNE_COPY, collectionValueKinds } from './prune-figma';
 import type { PruneInput, PruneApi, FileStyles } from './prune-figma';
 import { darkHasOwnType, isRefusal, rootOf } from '@prism3/engine/figma';
 import { conflictSummary, modeLimitLine, variableLimitLine } from './preflight';
@@ -74,7 +74,7 @@ import { setupIncompleteOf, type IncompleteApi } from './setup-incomplete';
 import { builtDocBlockItem, docBlockListed, ensureDocBlock, docBlockNote, docBlockThemed, DOC_BLOCK_DEFS, DOC_BLOCK_SET, LISTED_WAIT_MS, type DocBlockApi, type DocBlockResult } from './doc-block';
 import { coverDue, coverIsWork, coverLine, drawCover, holdsCover, type CoverApi, type CoverOutcome, type CoverRoot } from './cover-frame';
 import { clearOrphanSpecPanels, drawSpecPanel, planSpecPanel, specItems, specPanelStale, specPanelUnedited, specTargets, type SpecApi, type SpecOutcome } from './spec-panel';
-import { COVER_HELD, COVER_OFF, readDocSettings, readStoredCover, readStoredPanels, saveDocSettings, writeDocSettings } from './doc-settings'; import { NONE_KEPT, keeps, outputChoiceOf, usageOf, withPicked, type OutputChoice } from './output-choice'; import { SPEC_PANEL_KEY, readSpecTag } from './spec-tag'; import { readRecord, writeRecord } from './file-record';
+import { COVER_HELD, COVER_OFF, readDocSettings, readStoredCover, readStoredPanels, saveDocSettings, writeDocSettings } from './doc-settings'; import { NONE_KEPT, keeps, outputChoiceOf, usageOf, withDrawn, withPicked, type OutputChoice } from './output-choice'; import { SPEC_PANEL_KEY, readSpecTag } from './spec-tag'; import { readRecord, writeRecord } from './file-record';
 import { livePanels, livePanelsOf, panelLeadsOf, paneledOf, panelsCleanCount, removeUneditedPanels, unpaneledOf, type CensusRoot, type PanelKind } from './panel-census';
 import { DOC_PANEL_KEY, DOC_PANEL_NS, clearOrphanPanels, docPanelReach, drawDocPanel, findDocBlock, firstLineKey, lastChangedKey, leadsPanel, notDrawn, PANEL_FORMAT, panelFamily, type PanelApi, type PanelOutcome, type PNode } from './doc-panel';
 import type { TemplatesApi } from './furniture-templates';
@@ -91,7 +91,7 @@ import { declaredModesOf, failedChecks, seedSummary, verifySeed } from './seed-m
 import { PACE_MS, pacer, handBack } from './pace';
 import { searchComponents } from './component-search';
 import { materializeForBrand, materializerFor } from './brand-def';
-import { dueOf, entryFor, formerEntry, needsPrint, printOf, printSteps, quietOf, readLedger, recordSets, type DueReason, type Ledger, type LedgerEntry, type PlanPrint } from './as-built-ledger';
+import { dueOf, entryFor, formerEntry, needsPrint, outdated, printOf, printSteps, quietOf, readLedger, recordSets, type DueReason, type Ledger, type LedgerEntry, type PlanPrint } from './as-built-ledger';
 import { liveKeyOf, manifestSetOf, mergeManifest, readManifest, writeManifest, type KeyedNode, type ManifestEntry } from './component-manifest';
 import { clearQueued, readQueue, setQueued, staleOf, visibleOf, type QueueRoot } from './add-queue';
 import { presentNames, prebuildDependencies, alsoBuiltItem, DependencyBuildError, SWAP_TARGET, labelAfterBuilds } from './build-deps';
@@ -758,7 +758,11 @@ const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHo
     // The plans, exactly as `applyTheme` builds them (`themePlans`) — the plan is what defines "stale". No write. Since
     // #4472 the same call, so a two-brand file's `brand` collection and its regrouped modes are planned here too: built
     // apart, a brand's internal modes would read as planned and the layer as stranded.
-    const { colorFiles, colorPlan: wp, floatPlan, fontPlan, motionPlan, brandPlan, textPlan, stylesPlan, gridPlan } = themePlans(held);
+    const { theme, colorFiles, colorPlan: wp, floatPlan, fontPlan, motionPlan, brandPlan, textPlan, stylesPlan, gridPlan } = themePlans(held);
+    const cols = await figma.variables.getLocalVariableCollectionsAsync();
+    const styles = await localStyles();
+    // #5642: a mode an earlier version wrote on `color` is still the file's only copy until Theme moves it into `brand`.
+    const unmoved = withOldNames(unmovedModesOf(theme, cols.find((c) => c.name === brandPlan[0]?.name)?.modes.map((m) => m.name) ?? []), renames);
     // `motion` (#2412) — out of the FLOAT plan, so it must be named here or Prune reads the collection as stranded.
     const varPlans = [...fontPlan, ...motionPlan, ...brandPlan];
     const plannedVariables = plannedVariableNamesOf({ colorPlan: wp, floatPlan, fontPlan, motionPlan, brandPlan });
@@ -774,7 +778,7 @@ const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHo
     // "stale" means the same thing for a grid style as it does for a variable.
     const plannedStyles = {
       text: textPlan.map((r) => r.name),
-      effect: withOldNames(stylesPlan.effects.map((r) => r.name), renames),
+      effect: [...withOldNames(stylesPlan.effects.map((r) => r.name), renames), ...styles.effect.map((s) => (typeof s === 'string' ? s : s.name)).filter((n) => unmoved.some((m) => n.startsWith(`shadow-${m}/`)))],
       paint: stylesPlan.paints.map((r) => r.name),
       grid: gridPlan.map((r) => r.name),
     };
@@ -788,12 +792,11 @@ const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHo
       ...[...new Set(colorFiles.color.map((c) => c.$collection))].map((collection) => ({ collection, modes: wp.color.modes })),
       ...floatPlan.map((p) => ({ collection: p.name, modes: p.modes })),
       ...varPlans.map((p) => ({ collection: p.name, modes: p.modes })),
-    ].map((p) => ({ ...p, modes: withOldNames(p.modes, renames) }));
+    ].map((p) => ({ ...p, modes: [...withOldNames(p.modes, renames), ...unmoved] }));
     // The brand root every emitted variable carries — read positionally off any planned name (#1097), so
     // no prefix is spelled here. Empty (no planned vars) disables the namespace guard, which prunes nothing.
     const root = rootOf(plannedVariables[0] ?? '');
 
-    const cols = await figma.variables.getLocalVariableCollectionsAsync();
     const vars = await figma.variables.getLocalVariablesAsync();
     const namesByCollectionId = new Map<string, string[]>();
     for (const c of cols) namesByCollectionId.set(c.id, []);
@@ -813,7 +816,7 @@ const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHo
       // `description` as well as `name` (#1577): the engine writes one on every style it emits, so it is
       // what recognizes a style a designer RENAMED out of the plan's group. Reduced to plain data here
       // rather than passed as live nodes, so `computePrunePlan` stays pure over a snapshot.
-      styles: await localStyles(),
+      styles,
       plannedVariables,
       plannedCollections,
       plannedStyles,
@@ -824,7 +827,7 @@ const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHo
     // decision 2026-12-14): a mode the plan would offer is kept, named, while a layer still pins it, since removing it
     // drops the pin. The plan is read once with no pins to find the modes it offers; only those are looked for, so a
     // file with no stale mode reads no pins. Pages load first so the pins (and the furniture below) are read file-wide.
-    const brands = brandPlan[0]?.modes.slice(1) ?? [];
+    const brands = oldModeNamesOf(theme, brandPlan[0]?.modes.slice(1) ?? []);
     const first = computePrunePlan({ ...snapshot, brands });
     const idOf = new Map(cols.map((c) => [c.name, c.id] as const));
     const wanted = first.modes.flatMap((g) => g.modes.map((m) => ({ collection: g.collection, collectionId: idOf.get(g.collection) ?? '', modeId: m.modeId })));
@@ -1672,8 +1675,9 @@ const readSpecs = async (read: Pick<FileRead, 'ids' | 'nodes' | 'kinds' | 'frame
     specStates = out;
   } catch { specStates = new Map(); }
 };
-/** The components whose spec is kept and is to draw or behind: Update file's Specs row, and what its step draws. */
-const specsDue = (): string[] => { const c = docSettingsNow().specs ?? NONE_KEPT; return [...specStates].filter(([id, s]) => s !== 'current' && keeps(c, id)).map(([id]) => id); };
+/** The components whose spec is kept and is to draw, or drawn and behind, outside Chosen too (#5411): Update file's Specs row, and
+ *  what its step draws. */
+const specsDue = (): string[] => { const kept = docSettingsNow().specs ?? NONE_KEPT, c = withDrawn(kept, [...specStates].filter(([, s]) => s !== 'missing').map(([id]) => id)); return [...specStates].filter(([id, s]) => s !== 'current' && keeps(c, id)).map(([id]) => id); };
 const specsRow = (): { specs?: string[] } => { const due = specsDue(); return due.length ? { specs: due } : {}; };
 /** #5410: a run that writes keeps the older file's answer in its record, so a spec deleted later is known to be missing. */
 const settleSpecs = (): void => {
@@ -1938,27 +1942,29 @@ const printYielding = async (print: Printer, ids: readonly string[]): Promise<vo
 };
 /** #3096 into #3090: a set's plans are a function of its materialized def alone (the engine's code is fixed for the
  *  session), so its print is kept by that def's JSON, whatever brand produced it. Projecting is the costly part of a
- *  read under a moved engine (about 0.85 s for every def in Node): the ledger read at open, the full read after it and
+ *  read under a moved engine or another build (1.2 to 1.4 s for every def in Node): the ledger read at open, the full read after it and
  *  each recount the badge asks would otherwise project the same stale sets again. Bounded, oldest out first. */
 const printMemo = new Map<string, PlanPrint | null>();
 const PRINT_MEMO_MAX = 256;
 /**
- * THE QUIET RE-RECORD (#3082 Q811 A), after a write: each set whose entry names another engine or (#3101) another
- * revision (or carries no print, an entry from before Q811 A) and whose plans print now as they did when it was drawn is recorded again under today's
+ * THE QUIET RE-RECORD (#3082 Q811 A), after a write: each set whose entry names another engine, (#3101) another
+ * revision or (#5879) another build (or carries no print, an entry from before Q811 A) and whose plans print now as they did when it was drawn is recorded again under today's
  * engine, against the file's stored brand, which the write has just left. Never at load: a read that wrote the file's
  * root would make opening the plugin an edit of the document, refused on a file the person can only view, and the
  * panel's read carries a brand not yet applied. Until a write records it, the read prints the set and calls it current.
- * One root read; a set's plans are projected only when its entry is stale. CAUGHT: the write is done, and this is
- * bookkeeping.
+ * One root read; a set's plans are projected only when its entry is stale. A set whose plans the read at open has yet to
+ * compare is left for a later write (#5879): printing those here held the thread for all of them in one turn (1.3 s for
+ * 76 sets in Node, after another build). CAUGHT: the write is done, and this is bookkeeping.
  */
 const restampQuiet = (): void => {
   try {
     const ledger = readLedger(figma.root);
     const now = ledgerNow();
-    const stale = Object.keys(ledger).filter((id) => { const e = now(id); return !!e && (e.engine !== ledger[id].engine || e.rev !== ledger[id].rev || !ledger[id].print); });
+    const stale = Object.keys(ledger).filter((id) => { const e = now(id); return !!e && outdated(ledger[id], e); });
     if (!stale.length) return;
     const print = printNow();
-    recordSets(figma.root, quietOf(ledger, dueOf(ledger, stale, now, print), (id) => { const e = now(id); const p = print(id); return e && p ? { ...e, print: p } : null; }));
+    const unread = new Set(needsPrint(ledger, stale, now).filter((id) => !print.held(id)));
+    recordSets(figma.root, quietOf(ledger, dueOf(ledger, stale.filter((id) => !unread.has(id)), now, print), (id) => { const e = now(id); const p = print(id); return e && p ? { ...e, print: p } : null; }));
   } catch { /* read as current by print until the next write */ }
 };
 /** `fn`, then the quiet re-record (Q811 A): for Theme and the build, two writes Update file runs. The in-place update
@@ -2021,7 +2027,7 @@ const fileSetsOf = async (input?: BrandInput, atOpen = false): Promise<Extract<M
     // #3082 Q811 A: a set whose engine moved is printed, a set at a time with the thread handed back, and is due only
     // when its plans moved.
     const ledger = readLedger(figma.root);
-    const now = ledgerNow(input);
+    const now = ledgerNow(input, withDrawn(usageOf(docSettingsNow()), read.paneled));   // #5411
     const print = printNow(input);
     await nowYielding(now, present);
     await printYielding(print, needsPrint(ledger, present, now));
@@ -2125,7 +2131,7 @@ const fileDue = async (input: BrandInput | undefined, seq: number): Promise<void
     // #3096 into #3090: printed as `fileSets` prints, against the panel's brand, or an engine-moved set whose drawing
     // changed would read `unrecorded` and the badge would not count it while the checklist lists it as Due.
     const ledger = readLedger(figma.root);
-    const now = ledgerNow(input);
+    const now = ledgerNow(input, withDrawn(usageOf(docSettingsNow()), paneled));   // #5411
     const print = printNow(input);
     await nowYielding(now, present);
     await printYielding(print, needsPrint(ledger, present, now));
@@ -2356,7 +2362,10 @@ const updateTargets = async (defId: string | readonly string[] | undefined, inpu
   const targets: UpdateTarget[] = [];
   const refused: { def: string; reason: string }[] = [];
   // #2909, #4809: a set's usage panel rides its update only while usage panels are added in this file.
-  const panels = await panelsAddedNow();
+  // #5411: and each one already drawn outside Chosen, by the read's census taken again, so one deleted since stays
+  // gone, and a panel whose set is gone counts for none.
+  let panels = await panelsAddedNow();
+  if (panels.choice === 'chosen') try { const frames: SearchNode[] = []; panels = withDrawn(panels, panelCensus(await searchPagesYielding(['COMPONENT_SET'], undefined, frames), frames).paneled); } catch { /* the chosen alone */ }
   const materialize = materializerFor(brandInput);
   // #3354: the hand-back is the run's (#4476), so while a hidden window throttles it the projection stretches its pace as
   // the apply does; a plain `pacer` waited a whole minute for each 50 ms of a set's members.
@@ -2571,7 +2580,7 @@ const drawSpecs = async (defId: string | undefined, scope: 'file' | 'page' | 'du
     const api = figma as unknown as SpecApi;
     const pick = (): ReturnType<typeof specTargets> => {
       const all = specTargets(api, defId, scope === 'page' ? figma.currentPage : undefined), due = scope === 'due' ? specsDue() : null;
-      return { targets: all.targets.filter(({ def }) => keeps(kept, def.id) && (!due || due.includes(def.id))), skipped: all.skipped };
+      return { targets: all.targets.filter(({ def }) => (due ? due.includes(def.id) : keeps(kept, def.id))), skipped: all.skipped };
     };
     let { targets, skipped } = pick();
     // Picked again after it: under All the sets the template is made from are kept too, so this run draws theirs (#5804 review).
@@ -2840,7 +2849,7 @@ const readStyleGuideCatalog = async () => {
 
 /**
  * Boot read-back (#109): read the current file's variables + verify the materialisation contract
- * (the colors, and every size and font link, #5713), and hand the UI a summary. Informational — reports that an
+ * (the colors, and every size, font and motion link, #5713, #5736), and hand the UI a summary. Informational — reports that an
  * existing themed file's contract holds; the actual knob-rehydration is `restoreToUi` (#131), which is independent.
  */
 const seedFromFile = async (sink: ActionSink): Promise<void> => {

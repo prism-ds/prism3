@@ -88,6 +88,8 @@ export class TokenExporter {
    * target lives outside this export.
    */
   private externalVariables: Map<string, Variable> = new Map();
+  /** Every variable a text style's font style resolves through (prism3 #1489), so its token keeps the exact name. */
+  private boundCutIds: Set<string> = new Set();
   private externalCollectionNames: Record<string, string> = {};
   /** Each external collection's default mode, by collection id: a tinted wash over a library variable resolves
    *  through it (prism3 #2365), as an alias into any other collection does. */
@@ -239,6 +241,8 @@ export class TokenExporter {
     // to avoid forcing everyone through a directory layer they don't need.
     const hasMultiMode = collections.some(c => c.modes.length > 1);
 
+    this.boundCutIds = this.cutVariableIds(textStyles, variables);
+
     // Export variables by collection/mode
     reportProgress(PROGRESS_CONFIG.PHASES.VARIABLES_START, 'Exporting variable tokens...');
     await this.exportVariables(zip, collections, variables, hasMultiMode, reportProgress);
@@ -280,6 +284,63 @@ export class TokenExporter {
     this.externalVariables = new Map(targets.variables.map(v => [v.id, v]));
     this.externalCollectionNames = targets.collectionNames;
     this.externalCollectionDefaultModes = targets.collectionDefaultModes || {};
+  }
+
+  /**
+   * The variables a text style's `fontStyle` binds, and every variable they alias in any mode (prism3 #1489). Each
+   * keeps the exact style name it holds. A file that binds no font style has none, so its export doesn't change.
+   */
+  private cutVariableIds(textStyles: TextStyle[], variables: Variable[]): Set<string> {
+    const variableMap = this.variableMapOf(variables);
+    const ids = new Set<string>();
+    const pending: string[] = [];
+    (textStyles || []).forEach(style => {
+      const bound = this.scanner.getBoundVariablesForTextStyle(style).fontStyle;
+      if (bound) {
+        pending.push(bound.id);
+      }
+    });
+    while (pending.length > 0) {
+      const id = pending.pop() as string;
+      const variable = variableMap.get(id);
+      if (!variable || ids.has(id)) {
+        continue;
+      }
+      ids.add(id);
+      Object.keys(variable.valuesByMode).forEach(modeId => {
+        const value = variable.valuesByMode[modeId];
+        if (isVariableAlias(value)) {
+          pending.push(value.id);
+        }
+      });
+    }
+    return ids;
+  }
+
+  /**
+   * A text style's bound cut (prism3 #1489): the exact style name its variable holds in the default mode, the
+   * reference to that variable, and whether `fontWeight` can point at it. It can when the variable exports as a
+   * weight, or comes from a library, where the weight is the resolved value. An unscoped variable exports as text,
+   * which a weight can't alias. Null when the style binds no font style, or binds one that no longer exists.
+   */
+  private boundCutOf(
+    bound: VariableAlias | undefined,
+    drawn: string,
+    variableMap: Map<string, Variable>
+  ): { value: string; reference: string; isWeight: boolean } | null {
+    const variable = bound ? variableMap.get(bound.id) : undefined;
+    if (!bound || !variable) {
+      return null;
+    }
+    const value = this.resolveInMode(bound, variableMap, '');
+    const modeValue = variable.valuesByMode[Object.keys(variable.valuesByMode)[0]];
+    return {
+      value: typeof value === 'string' && value.trim() !== '' ? value : drawn,
+      reference: createAliasReference(variable.name, this.options.tokenNameCase, this.activeNamespace),
+      isWeight:
+        this.externalVariables.has(variable.id) ||
+        this.dtcgTypeOf(variable, modeValue, variableMap) === 'fontWeight',
+    };
   }
 
   /**
@@ -351,6 +412,19 @@ export class TokenExporter {
     const extensions = (token.$extensions || {}) as Record<string, Record<string, unknown>>;
     const figmaExt = extensions.figma || {};
     figmaExt.externalAlias = markers;
+    extensions.figma = figmaExt;
+    token.$extensions = extensions;
+  }
+
+  /**
+   * Writes a bound cut's exact Figma style name ("Light Condensed") to `$extensions.figma.fontStyle` (prism3 #1489),
+   * on the text style with the reference it binds, and on the variable that holds it. Written whether or not Figma
+   * extensions are on, as `externalAlias` is: the weight in `$value` can't say it, so without it the cut is lost.
+   */
+  private attachFontStyle(token: DTCGToken, fontStyle: { value: string; reference?: string }): void {
+    const extensions = (token.$extensions || {}) as Record<string, Record<string, unknown>>;
+    const figmaExt = extensions.figma || {};
+    figmaExt.fontStyle = fontStyle;
     extensions.figma = figmaExt;
     token.$extensions = extensions;
   }
@@ -470,6 +544,7 @@ export class TokenExporter {
 
     // Build variable map and caches for efficient lookups
     const variableMap = new Map(variables.map(v => [v.id, v]));
+    const stylesVariableMap = this.variableMapOf(variables);
     const { fontWeightCache, lineHeightCache } = this.cacheManager.buildVariableCaches(variables);
 
     // Build conversion context for the typography converter
@@ -540,7 +615,20 @@ export class TokenExporter {
           const boundVars = this.scanner.getBoundVariablesForTextStyle(textStyle);
 
           // Use typography converter to build the value
-          const typographyValue = this.typographyConverter.convert(textStyle, boundVars, context);
+          // prism3 #1489: a bound cut is Figma's one weight-and-style control, so the weight follows its variable
+          // unless a weight is bound too. The cut's exact name has no place in `$value` and is kept below.
+          const cut = this.boundCutOf(boundVars.fontStyle, textStyle.fontName.style, stylesVariableMap);
+          if (cut && cut.isWeight && !boundVars.fontWeight) {
+            boundVars.fontWeight = boundVars.fontStyle;
+          }
+          const cutMarker = boundVars.fontStyle ? this.externalMarkerOf(boundVars.fontStyle.id) : null;
+          delete boundVars.fontStyle;
+          const typographyValue = this.typographyConverter.convert(
+            textStyle,
+            boundVars,
+            context,
+            cut ? cut.value : undefined
+          );
 
           const token: DTCGToken = {
             $type: 'typography',
@@ -563,6 +651,10 @@ export class TokenExporter {
             };
           }
 
+          if (cut) {
+            this.attachFontStyle(token, { value: cut.value, reference: cut.reference });
+          }
+
           // prism3 #4366: each sub-property bound to a library variable names it.
           const typographyMarkers: JsonObject = {};
           Object.keys(boundVars).forEach(key => {
@@ -572,6 +664,10 @@ export class TokenExporter {
               typographyMarkers[key] = marker;
             }
           });
+          // A library cut with a weight bound beside it isn't what `fontWeight` holds, so it is named on its own (#1489).
+          if (cutMarker && boundVars.fontWeight && boundVars.fontWeight.id !== cutMarker.variableId) {
+            typographyMarkers.fontStyle = cutMarker;
+          }
           this.attachExternalMarkers(token, typographyMarkers);
 
           this.setNestedProperty(typographyTokens, tokenPath.split('/'), token);
@@ -879,6 +975,39 @@ export class TokenExporter {
     return this.applyNamespaceIfNeeded(tokens, fileExtensions);
   }
 
+  // The scopes a variable is typed by.
+  private effectiveScopesOf(
+    variable: Variable,
+    value: VariableValue,
+    variableMap: Map<string, Variable>
+  ): VariableScope[] {
+    // For aliases without explicit scopes, walk the chain to inherit scopes
+    // from the source. Reported in the community: an alias FLOAT named "0"
+    // with empty scopes was typing as `number` even though its source had
+    // FONT_SIZE / LINE_HEIGHT / WIDTH_HEIGHT scopes that should resolve to
+    // `dimension`. Figma allows aliases to ship with no scopes ("All scopes"
+    // default), so trusting alias-only scopes drops information the user
+    // already encoded on the primitive.
+    return variable.scopes.length > 0
+      ? variable.scopes
+      : this.resolveAliasSourceScopes(value, variableMap, variable.scopes);
+  }
+
+  // The `$type` a variable exports as, for one of its values.
+  private dtcgTypeOf(variable: Variable, value: VariableValue, variableMap: Map<string, Variable>): string {
+    // An EASING variable is a curve or a spring, and only its value says which:
+    // follow an alias to the variable that holds one.
+    if (variable.resolvedType === 'EASING') {
+      return this.easingTypeOf(this.resolveAliasSourceValue(value, variableMap));
+    }
+    return this.mapVariableTypeToDTCG(
+      variable.resolvedType,
+      this.effectiveScopesOf(variable, value, variableMap),
+      variable.name,
+      this.resolveAliasSourceValue(value, variableMap)
+    );
+  }
+
   private convertVariableToDTCG(
     variable: Variable,
     value: VariableValue,
@@ -888,29 +1017,8 @@ export class TokenExporter {
     if (variable.resolvedType === 'COLOR' && isComposedColor(value)) {
       return this.convertComposedColorToDTCG(variable, value, variableMap, modeId);
     }
-    // For aliases without explicit scopes, walk the chain to inherit scopes
-    // from the source. Reported in the community: an alias FLOAT named "0"
-    // with empty scopes was typing as `number` even though its source had
-    // FONT_SIZE / LINE_HEIGHT / WIDTH_HEIGHT scopes that should resolve to
-    // `dimension`. Figma allows aliases to ship with no scopes ("All scopes"
-    // default), so trusting alias-only scopes drops information the user
-    // already encoded on the primitive.
-    const effectiveScopes =
-      variable.scopes.length > 0
-        ? variable.scopes
-        : this.resolveAliasSourceScopes(value, variableMap, variable.scopes);
-
-    let dtcgType = this.mapVariableTypeToDTCG(
-      variable.resolvedType,
-      effectiveScopes,
-      variable.name,
-      this.resolveAliasSourceValue(value, variableMap)
-    );
-    // An EASING variable is a curve or a spring, and only its value says which:
-    // follow an alias to the variable that holds one.
-    if (variable.resolvedType === 'EASING') {
-      dtcgType = this.easingTypeOf(this.resolveAliasSourceValue(value, variableMap));
-    }
+    const effectiveScopes = this.effectiveScopesOf(variable, value, variableMap);
+    const dtcgType = this.dtcgTypeOf(variable, value, variableMap);
     // An alias to a team-library variable exports as the value it resolves to (prism3 #4490, option A), so the
     // export stands alone: the library's tokens are not in it, and a reference to them broke every consumer that
     // resolves references (Style Dictionary, the CSS format's `var()`). The reference is kept beside the value, in
@@ -958,6 +1066,12 @@ export class TokenExporter {
       if (variable.codeSyntax) {
         token.$extensions.figma.codeSyntax = variable.codeSyntax;
       }
+    }
+
+    // A bound cut keeps its exact style name beside the weight it exports as (prism3 #1489). A cut exported as text
+    // already is its name, and one that aliases another variable leaves the name to that variable.
+    if (this.boundCutIds.has(variable.id) && typeof resolved === 'string' && token.$value !== resolved) {
+      this.attachFontStyle(token, { value: resolved });
     }
 
     // A team-library alias says where it points (prism3 #4166), and keeps the reference its value was

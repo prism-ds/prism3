@@ -4,9 +4,10 @@
  * (#2909 IA v2 phase 1, Q668 A, Q2909.2 A, Q2909.5 A); its data, its checks and its run are unchanged: only where it is
  * drawn and how an item leaves the run changed.
  *
- * THE BUTTON. "Updates", its glyph, and " · N" while N items are counted (the badge's live recount, below). It opens and
- * closes the drawer, and says so (`aria-expanded`, drawn pressed while open). While a run is out it is busy and still
- * opens the drawer, which shows the step running and Stop, as the dialog did.
+ * THE BUTTON (#5866, owner decisions, 2026-12-22). The bar's one black button: "Updates", then N in a solid circle while N
+ * items are counted (the badge's live recount, below). It opens and closes the drawer, and says so (`aria-expanded`). It
+ * says what waits for the person and nothing else: a run, theirs or an agent's, changes nothing it draws (the rail shows
+ * the run); only its name follows the run. "Done" or "Failed", with its mark, takes the count's place until it is seen.
  *
  * THE DRAWER (#5198 slice 1, owner 2026-12-09: reverses S1's "beside the page"). An overlay about 540 wide on the window's
  * right edge, over a scrim that dims the page; the page is no longer pushed. Below 604px it is the window less the left
@@ -36,7 +37,7 @@
  * A RUN (#4992 S2, board B2): Update file starts the steps (`main.ts`) and the drawer stays open: the Queue becomes the
  * list it checked out, each row done, running or waiting, the running row with its own progress where its step counts
  * its work, and a head that counts the rows done and the run's clock. Stop (the run's own, `lend.stop`) takes Update
- * file's place, and focus moves to it. The top bar's button reads "Updating · 3 of 7" from any page. A polite line names
+ * file's place, and focus moves to it. The top bar's button is named "Updates, updating, 3 of 7 done". A polite line names
  * each row as it starts, while the drawer is open (Activity says the run's start and end, #4219). When the run ends the
  * Queue is read afresh; History says how it went (S4).
  *
@@ -60,7 +61,7 @@
  * its width and focus in the rail stays (owner decision, 2026-12-22). Only then does the rail go, and focus in it goes to
  * the Updates button. The read after open (#5190) is not a run: it still takes the rail only from the sidebar control.
  * The minimized strip (#2949, `agent-link-ui.ts`)
- * shows the same status as the button, plus the row running now (`watchUpdateRun`).
+ * shows how many rows are done and the row running now (`watchUpdateRun`).
  *
  * WHAT IS COUNTED (Q2909.8 A, #3081 Q810 A): the button's count is the badge's live recount (`badgeParts`), which never
  * runs the full check; its name splits it (Q3129.11 A). The Queue tab and Update file count the opening's own rows
@@ -74,11 +75,11 @@
  * the rows done and how long it took. "Show in History" opens the run's row in History; Done takes the receipt away and
  * shows the Queue, read afresh. Closing the drawer after the receipt was seen takes it away too.
  *
- * UNSEEN (#4992 S4, board B12): a run that ends while the receipt is not in view (the drawer closed, in the rail, or on
- * another tab) leaves the top bar's button saying so, "Updates · Done" (or "Failed"), until the drawer is opened on it.
- * A result History holds that nobody has seen, or a write running outside the run (an agent's, Draw specs), puts a dot
- * on the button (`Activity.state`), and a result nobody has seen marks the History tab (#5824, owner decision, 2026-12-22,
- * which replaced S4's opening on History: every opening shows the Queue).
+ * UNSEEN (#4992 S4, board B12; #5866): a run that ends while the receipt is not in view (the drawer closed, in the rail, or
+ * on another tab) leaves the top bar's button saying so, "Done" or "Failed" in the count's place, until the drawer is opened
+ * on it. A result History holds that nobody has seen (an agent's, Draw specs) says the same (`Activity.state`), until History
+ * shows it; of two, the worse is drawn. It also marks the History tab (#5824, owner decision, 2026-12-22, which replaced
+ * S4's opening on History: every opening shows the Queue).
  *
  * HISTORY (#4992 S4): Activity, as the drawer's third tab (`activity.ts` draws its rows). The full-width bar at the
  * frame's foot, and the status strip in it, are gone; the read after open and an agent's Capture baseline or Adopt head
@@ -90,7 +91,7 @@
 import { subscribe } from '../state/store';
 import type { Catalog } from '../state/component-catalog';
 import { displayNameOf, groupsOf, GROUPS_COPY, inListOrder, isPrivate, neededOf, sentenceCase } from '../state/component-groups';
-import { offReasonOf, offSetsOf, awaitingRead, badgeParts, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, defaultTicks, docBlockAlsoOf, dueSetsOf, guidesTickedOf, listedTicks, specRunOf, themeDueOf, themeMatchesOf, newSetsOf, panelSetsOf, panelsAlsoOf, panelsFirstOf, keptChoicesOf, keptSetsOf, libraryChangesOf, queuedOf, queueItemsOf, recheckFirst, runOrderOf, setupOfferedOf, stepOf, stepsOf, unrecordedOf, updateDefsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, byWhy, retireKey, masterOf, statusWordOf, themeDetailShown, themeSummaryOf, type ThemeStyleKind, type CleanItem, type CleanTile, type CollectionKind, type RowRunState, type RunNow, type FileSets, type HandEditChoice, type LiveDue, type StepKey, type Ticks, type UpdateRun } from '../state/update-file';
+import { offReasonOf, offSetsOf, awaitingRead, badgeParts, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, defaultTicks, docBlockAlsoOf, dueSetsOf, guidesTickedOf, listedTicks, specRunOf, themeDueOf, themeMatchesOf, newSetsOf, panelSetsOf, panelsAlsoOf, panelsFirstOf, keptChoicesOf, keptSetsOf, libraryChangesOf, queuedOf, queueItemsOf, recheckFirst, runOrderOf, setupOfferedOf, stepOf, stepsOf, unrecordedOf, updateDefsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, byWhy, retireKey, masterOf, statusWordOf, themeDetailShown, themeSummaryOf, type ThemeStyleKind, type CleanItem, type CleanTile, type CollectionKind, type RowRunState, type RunNow, type FileSets, type HandEditChoice, type BadgeParts, type LiveDue, type StepKey, type Ticks, type UpdateRun } from '../state/update-file';
 import type { CheckedSetView, IconOfferView } from '../write-adapter';
 import type { StripView } from '../state/status-strip';
 import { HISTORY_COPY, RUN_COPY, agentLinkNow, watchAgentLink, type Activity, type HistoryState, type Kind, type UpdateReading, historyWords } from './activity';
@@ -99,7 +100,7 @@ import type { HostSession, UpdateProgress } from '../state/host-session';
 import type { OutputChoice } from '../../../plugin/src/output-choice';
 import type { PruneGroups, PruneHold } from '../../../plugin/src/messages';
 import type { ThemeDetail, ValueKind } from '../../../plugin/src/theme-detail';
-import { armEnter, entering, glyph, h, holdInert, hook, marked, pendingLabel, setBusy, tileGlyph, trapTab, unmarked, type Glyph } from './dom';
+import { armEnter, entering, glyph, h, holdInert, hook, marked, tileGlyph, trapTab, unmarked, type Glyph } from './dom';
 import { ROW_TILES, type RowTileName } from '@prism3/engine';
 
 export type UpdateFileLend = {
@@ -255,6 +256,9 @@ type RunRows = { readonly groups: readonly { readonly title: string; readonly ro
 type Receipt = { readonly groups: readonly { readonly title: string; readonly rows: readonly { readonly row: PlanRow; readonly tone: RowTone | 'skip'; readonly word: string }[] }[];
   readonly kind: Kind; readonly verdict: string; readonly took: string | null; readonly done: number; readonly total: number; seen: boolean };
 const KIND_MARK = { ok: 'check', warn: 'warn', bad: 'error' } as const;
+/** #5866: the worse of two results nobody has seen, for the one word the button has room for. */
+const KIND_RANK = { ok: 1, warn: 2, bad: 3 } as const;
+const worseOf = (a: Kind | null, b: Kind | null): Kind | null => (a && b ? (KIND_RANK[b] > KIND_RANK[a] ? b : a) : a ?? b);
 
 /** #4992 S2: the run's clock ticks once a second, as the status strip's does. */
 const TICK_MS = 1000;
@@ -268,31 +272,18 @@ const RAIL_LINGER_MS = 1000;
  *  window's right edge and takes its width from the frame while open (`chrome.css`). */
 export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], activity: Activity | null = null, strip: (() => StripView) | null = null):
   { readonly button: HTMLButtonElement; readonly layer: HTMLElement; readonly status: HTMLElement } => {
-  const button = hook(h('button', 'p3-btn p3-upd-btn'), 'update-file');
+  const button = hook(h('button', 'p3-btn p3-btn-primary p3-upd-btn'), 'update-file');
   button.type = 'button';
   button.setAttribute('aria-expanded', 'false');
   button.setAttribute('aria-controls', 'p3-upd-drawer');
-  const label = pendingLabel(UPDATE_COPY.button, UPDATE_COPY.busy);
-  // #4992 S4 (B12): a dot while History holds something nobody has seen, or a write runs outside the run. #5251 (the
-  // owner, 2026-12-10): it sits at the button's top end corner, not on the glyph, and a result nobody has seen is green.
-  const hdot = hook(h('span', 'p3-dot p3-status-dot p3-upd-dot'), 'update-history-dot');
-  hdot.setAttribute('aria-hidden', 'true');
-  const gl = h('span', 'p3-upd-glyph');
-  gl.append(glyph('updates'), hdot);
-  button.append(gl, label);
-  // Q2909.8 A, #3081 Q810 A, #4992 S1: " · N", the number of things Update file would change, after the idle label (a
-  // busy button says "Updating" alone); its words ride the button's name too, so the name says the same count.
+  // Q2909.8 A, #3081 Q810 A, #5866: N, the number of things Update file would change, in a solid circle after the label;
+  // its words ride the button's name, so the name says the same count.
   const badge = hook(h('span', 'p3-upd-badge'), 'update-badge');
   badge.setAttribute('aria-hidden', 'true');
-  label.querySelector('.p3-pend-idle')!.append(badge);
-  // #4992 S4 (B12): a result not yet seen, " · Done" with its mark, in the count's place until the drawer shows it.
+  // #4992 S4 (B12), #5866: a result not yet seen, its mark and "Done" or "Failed", in the count's place.
   const result = hook(h('span', 'p3-upd-result'), 'update-unseen');
   result.setAttribute('aria-hidden', 'true');
-  label.querySelector('.p3-pend-idle')!.append(result);
-  // #4992 S2 (board B2): while a run goes, "· 3 of 7" after "Updating", the Queue's items done; its name says the same.
-  const runBadge = hook(h('span', 'p3-upd-runcount'), 'update-run-count');
-  runBadge.setAttribute('aria-hidden', 'true');
-  label.querySelector('.p3-pend-busy')!.append(runBadge);
+  button.append(hook(h('span', 'p3-btn-label', UPDATE_COPY.button), 'update-label'), badge, result);
   const layer = hook(h('div', 'p3-upd-layer'), 'update-layer');
   // #4992 S4: the status strip's polite line, kept since the strip went (#4219: only what Activity's line doesn't say,
   // "Still working on …" during a run, and the read after open), beside the top bar where the frame places it.
@@ -875,7 +866,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   };
   /** #4992 S4: History, Activity's rows (`activity.ts`). */
   const historyBody = (): { body: HTMLElement[]; foot: HTMLElement[] } => ({ body: history ? [history] : [], foot: [] });
-  /** #5824: the History tab's mark while it holds a result nobody has seen: the Updates button's dot, or, for a failure,
+  /** #5824: the History tab's mark while it holds a result nobody has seen: a green dot, or, for a failure,
    *  the failure glyph, so it is told apart by more than its color. The tab's name says it too. */
   const tabMark = (unseen: Kind): Element => {
     const m = unseen === 'bad' ? glyph('error') : h('span', 'p3-dot p3-status-dot');
@@ -1966,12 +1957,14 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       if (k === 'prune') lend.pruneDelete(removal.prune); else if (k === 'panels') lend.panelsClean(true, removal.panels); else if (k === 'specs') lend.panelsClean(true, removal.specs, true); else lend.cleanUp(removal.tables);
     }
   };
+  /** #5866: what the Updates button draws, its count and an unseen result, held as it was when a run began until the run ends:
+   *  the host recounts after each step, and the button changes only once nothing runs. */
+  let drawn: { readonly parts: BadgeParts; readonly n: number; readonly unseenRun: Kind | null; readonly unseen: Kind | null } | null = null;
   const paint = (): void => {
     if (removing.length) advance();
     const r = lend.read();
-    // #4992 S5 (B8): an agent's write makes the button busy too: it carries the run's status, and never opens the drawer.
+    // #4992 S5 (B8), #5866: an agent's write is in the button's name, and never opens the drawer.
     const ag = !r.run ? r.agent ?? null : null;
-    setBusy(button, !!r.run || !!ag);
     // #4992 S5 (B10): the agent's write ended: an open Queue reads the file again in place, its items still queued (A).
     if (agentWas !== null && agentWas !== (ag?.id ?? null)) {
       if (open && !r.run && ticks && shownFile) { rechecking = true; asked = r.fileSets; checkedFor = null; seen.clear(); lend.check(ticks.theme); }
@@ -2019,49 +2012,40 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // them apart (#5083).
     if (skipRead && asked !== undefined && r.fileSets && r.fileSets !== asked && !r.fileSets.partial) { skipRead = false; asked = r.fileSets; }
     rows = r.run ? runRowsOf(r, r.run, r.runNow()) : null;
-    const parts = badgeParts(r.catalog, r.fileSets, r.liveDue, r.queue, r.guides);
-    const n = parts.add + parts.due + (parts.theme ? 1 : 0) + (parts.panels ? 1 : 0) + (parts.guides ? 1 : 0);
+    const partsNow = badgeParts(r.catalog, r.fileSets, r.liveDue, r.queue, r.guides);
+    const nNow = partsNow.add + partsNow.due + (partsNow.theme ? 1 : 0) + (partsNow.panels ? 1 : 0) + (partsNow.guides ? 1 : 0);
     // #4992 S4 (B4, B12): the receipt is seen once the Queue tab shows it in an open drawer; until then the button says so,
-    // its word in the count's place, and its name.
+    // its word in the count's place, and its name. #5866: a result History holds that nobody has seen, an agent's or a
+    // person's, says so too.
     if (receipt && open && tab === 'queue') receipt.seen = true;
-    const unseenRun = receipt && !receipt.seen ? receipt.kind : null;
-    result.replaceChildren(...(unseenRun ? [glyph(KIND_MARK[unseenRun]), ` · ${UPDATE_COPY.unseen[unseenRun]}`] : []));
-    result.dataset.kind = unseenRun ?? '';
-    result.hidden = !unseenRun;
-    badge.textContent = n && !unseenRun ? UPDATE_COPY.count(n) : '';
-    badge.hidden = !n || !!unseenRun;
-    // #4992 S4 (B12): History's dot: a failure not yet seen, a write running outside the run, or another result not yet seen.
-    const hs: HistoryState = activity?.state() ?? { running: 0, unseen: null };
-    hdot.dataset.state = hs.unseen === 'bad' ? 'bad' : hs.running ? 'run' : hs.unseen ? 'unread' : 'none';
+    const unseenRunNow = receipt && !receipt.seen ? receipt.kind : null;
+    const hs: HistoryState = activity?.state() ?? { running: 0, unseen: null, word: null };
+    if (!drawn || jobOf(r) === null) drawn = { parts: partsNow, n: nNow, unseenRun: unseenRunNow, unseen: worseOf(unseenRunNow, hs.word) };
+    const { parts, n, unseenRun, unseen } = drawn;
+    result.replaceChildren(...(unseen ? [glyph(KIND_MARK[unseen]), UPDATE_COPY.unseen[unseen]] : []));
+    result.dataset.kind = unseen ?? '';
+    result.hidden = !unseen;
+    badge.textContent = n && !unseen ? String(n) : '';
+    badge.hidden = !n || !!unseen;
     const name = [unseenRun ? UPDATE_COPY.unseenName(unseenRun) : n ? UPDATE_COPY.badgeName(parts) : '', historyWords(hs)].filter(Boolean);
-    if (name.length) button.setAttribute('aria-label', name[0].startsWith(UPDATE_COPY.button) ? name.join(', ') : [UPDATE_COPY.button, ...name].join(', ')); else button.removeAttribute('aria-label');
+    const named = !name.length ? '' : name[0].startsWith(UPDATE_COPY.button) ? name.join(', ') : [UPDATE_COPY.button, ...name].join(', ');
+    // The name opens with the words the button shows, "Updates Failed" (WCAG 2.5.3).
+    if (named) button.setAttribute('aria-label', unseen ? named.replace(UPDATE_COPY.button, `${UPDATE_COPY.button} ${UPDATE_COPY.unseen[unseen]}`) : named); else button.removeAttribute('aria-label');
     // #4219, #4992 S4: the strip's polite line, which the strip at the foot said until S4: "Still working on …" during a
     // run, and the read after open.
     const v = strip?.() ?? null;
     const say = v?.kind === 'running' ? v.still ?? '' : v?.kind === 'reading' ? v.what : '';
     if (status.textContent !== say) status.textContent = say;
-    // #4992 S2 (board B2): while a run goes the button is its compact status, "Updating · 3 of 7", on every page.
-    runBadge.textContent = rows ? UPDATE_COPY.runCount(rows.done, rows.total) : '';
-    // Owner call 8 (2026-12-06): the count's width is reserved for the widest it can read in this run ("· 3 of 3"), in
-    // tabular digits (`chrome.css`), so the button keeps one width from the press to the run's end.
-    runBadge.dataset.max = rows ? UPDATE_COPY.runCount(rows.total, rows.total) : '';
-    delete runBadge.dataset.agent;
+    // #5866: while a run goes only the button's name says so, on every page: the rail draws it.
     if (rows) button.setAttribute('aria-label', [UPDATE_COPY.runName(rows.done, rows.total), historyWords(hs)].filter(Boolean).join(', '));
-    // #4992 S5 (B8): an agent's write: "Updating · Agent", named for the run; History's own count of it is not said twice.
-    if (ag) {
-      runBadge.textContent = UPDATE_COPY.agentCount;
-      runBadge.dataset.max = UPDATE_COPY.agentCount;
-      runBadge.dataset.agent = 'true';
-      button.setAttribute('aria-label', [UPDATE_COPY.agentName(ag.title), historyWords({ ...hs, running: 0 })].filter(Boolean).join(', '));
-    }
-    // #4992 S3 (board B11): the minimized strip says what the button says, and the row running now.
+    // #4992 S5 (B8): an agent's write: named for the run; History's own count of it is not said twice.
+    if (ag) button.setAttribute('aria-label', [UPDATE_COPY.agentName(ag.title), historyWords({ ...hs, running: 0 })].filter(Boolean).join(', '));
+    // #4992 S3 (board B11): the minimized strip says how many rows are done, and the row running now.
     // #5190: the read after open too, in the words and count the drawer's head gives it.
     const stripLine = rows ? UPDATE_COPY.stripRun(rows.done, rows.total, rows.running?.name ?? null) : rv && !ag ? (rv.n ? `${rv.what} · ${rv.n}` : rv.what) : null;
     if (stripLine !== runLine) { runLine = stripLine; runSink?.(stripLine); }
     if (((open || railed) && r.run) || (railed && solo)) { if (clock === null) clock = setInterval(tick, TICK_MS); }
     else if (clock !== null) { clearInterval(clock); clock = null; }
-    // Busy, it still opens the drawer (the step running, and Stop), so it is not announced as unavailable.
-    button.removeAttribute('aria-disabled');
     button.setAttribute('aria-expanded', String(open));
     if (!open) {
       setBehind(false);
@@ -2160,7 +2144,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       b.setAttribute('aria-controls', 'p3-upd-panel');
       if (k === 'history' && k !== tab && hs.unseen) {
         b.append(tabMark(hs.unseen));
-        b.setAttribute('aria-label', `${UPDATE_COPY.tabHistory}, ${historyWords({ running: 0, unseen: hs.unseen })}`);
+        b.setAttribute('aria-label', `${UPDATE_COPY.tabHistory}, ${historyWords({ ...hs, running: 0 })}`);
       }
       b.tabIndex = tab === k ? 0 : -1;
       b.onclick = () => { if (tab !== k) { tab = k; paint(); focusTab(); } };
@@ -2328,7 +2312,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   for (const t of ['host', 'host:update', 'host:components', 'host:filesetup', 'host:styleguide', 'host:sgpage', 'host:run', 'host:docs'] as const) cleanups.push(subscribe(t, paint));
   // #4992 S5 (B8): an agent's run's own readings (a build's variants, a style guide's tables) fill its row's bar.
   cleanups.push(subscribe('host:progress', () => { const r = lend.read(); if (r.agent || r.own) paint(); }));
-  // #4992 S4: History's state moves the button's dot and name.
+  // #4992 S4: History's state moves the button's word and name.
   activity?.watch(paint);
   // #4992 S5 (B7): the link's status heads an empty Queue, so a change to it repaints.
   cleanups.push(watchAgentLink(paint));

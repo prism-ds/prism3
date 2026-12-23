@@ -4,7 +4,8 @@
  * WHAT IT DRAWS, in v6's order, from the page's sections in `shell/pages.ts`: the page intro; Identity, with
  * Brand name and Token namespace side by side at every width (v5 answer 4) and the namespace notes spanning
  * both; Personality, the engine's words as chips with what each sets; Modes, Light always on, a check per
- * mode the brand can turn on or off, and the custom modes. Each schema input homed here draws its `lever-*`
+ * mode the brand can turn on or off, and the custom modes; Languages, Latin always on and a check for Arabic, whose font
+ * follows (`domains/languages.ts`, #5510). Each schema input homed here draws its `lever-*`
  * block exactly once (`lever-name`, `lever-root`, `lever-personality`, `lever-modes`, `lever-custom-modes`).
  *
  * THE NAMESPACE (T2, F5, Q9). The field holds a draft. A reserved or placeholder namespace (`prism`, `pds3`)
@@ -31,7 +32,11 @@ import {
   traitLevers, modeDrops,
 } from '../state/brand-input';
 import { baseOf, isDerived, verdictOf } from '../state/verdict';
-import { DOMAINS, type PageData, type Section } from '../shell/pages';
+import { arabic, landOnLanguages, setLandOnLanguages } from '../state/languages-input';
+import { languagesRow } from './languages';
+import type { PageLends } from '../preview/brand';
+import { scrollToStart } from '../preview/follow-edit';
+import { DOMAINS, LANGUAGES_TITLE, type PageData, type Section } from '../shell/pages';
 import { glyph, h, hook } from '../shell/dom';
 import { addRowButton, checkRow, inlineConfirm, leverBlock, leverOf, selectField, setText, stateLine, subLine, textField, toggleChip, type LeverBlock, keepFocus } from '../ui/lever-kit';
 
@@ -40,12 +45,12 @@ const plural = (n: number, one: string): string => `${n} ${n === 1 ? one : `${on
 
 type Drawn = { block: LeverBlock; keys: readonly string[]; sync: () => void };
 type Built = { nodes: HTMLElement[]; drawn: Drawn[] };
-/** A confirm open in the panel: the namespace rename, a mode turned off, or a custom mode removed. */
-type Confirm = { kind: 'rename' } | { kind: 'modeoff'; mode: (typeof MODE_ROWS)[number]['mode'] } | { kind: 'cmremove'; i: number } | null;
+/** A confirm open in the panel: the namespace rename, a mode turned off, a custom mode removed, or Arabic turned off. */
+type Confirm = { kind: 'rename' } | { kind: 'modeoff'; mode: (typeof MODE_ROWS)[number]['mode'] } | { kind: 'cmremove'; i: number } | { kind: 'arabicoff' } | null;
 
 /** Mount the Brand levers into `host`. Everything it subscribes to is released through `cleanups`, which
  *  the frame runs when the page goes. */
-export const mountBrandLevers = (host: HTMLElement, cleanups: (() => void)[]): void => {
+export const mountBrandLevers = (host: HTMLElement, cleanups: (() => void)[], lend: PageLends): void => {
   const root = hook(h('div', 'p3-levers-body'), 'brand-levers');
   host.replaceChildren(root);
   let drawn: Drawn[] = [];
@@ -70,7 +75,7 @@ export const mountBrandLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     // A mode turned off may be the one the preview shows: the preview goes back to the first mode.
     if (!(rp.modes as readonly string[]).includes(currentMode)) setCurrentMode(rp.modes[0]);
   };
-  const shape = (): string => JSON.stringify([confirm, customModes().map((c) => [c.name, c.base]), modesOn().includes('dark')]);
+  const shape = (): string => JSON.stringify([confirm, customModes().map((c) => [c.name, c.base]), modesOn().includes('dark'), !!arabic(), lend.fonts().hostFonts.length > 0]);
   const focusHook = (role: string): HTMLElement | null => root.querySelector<HTMLElement>(`[data-p3="${role}"]`);
   /** Turn a mode off, atomically (`setModeOff`): taken whole, or refused with the brand left as it was. */
   const turnOff = (mode: (typeof MODE_ROWS)[number]['mode']): void => {
@@ -313,7 +318,21 @@ export const mountBrandLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     });
   };
 
-  const ROWS: Record<string, () => Built> = { identity, personality: personalityRow, modes: modesRow };
+  // ── Languages (#5510): `domains/languages.ts` draws them ──────────────────────────────────────────
+  const languages = (): Built => languagesRow({
+    fonts: lend.fonts,
+    commit: (key, write) => {
+      if (write() === null) { edit(key, () => {}); return; }
+      lastEdited = key;
+      refusedHere = key;
+      render();
+    },
+    asking: confirm?.kind === 'arabicoff',
+    ask: (open) => { confirm = open ? { kind: 'arabicoff' } : null; render(); },
+    back: () => focusHook('language-arabic'),
+  });
+
+  const ROWS: Record<string, () => Built> = { identity, personality: personalityRow, modes: modesRow, languages };
 
   // ── the page ──────────────────────────────────────────────────────────────────────────────────
   const section = (s: Section, i: number): { el: HTMLElement; drawn: Drawn[] } => {
@@ -355,6 +374,17 @@ export const mountBrandLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     sync();
     filter();
     if (focusKey && !root.querySelector('.p3-confirm')) again()?.focus({ preventScroll: true });
+    // Arrived from Type's line to Languages, the last section: open on it, a frame later, once the pane holds the page.
+    if (landOnLanguages) {
+      setLandOnLanguages(false);
+      requestAnimationFrame(() => {
+        const title = root.querySelector<HTMLElement>(`#p3-lsec-brand-${PAGE.sections.findIndex((s) => s.title === LANGUAGES_TITLE)}-t`);
+        if (!title) return;
+        title.tabIndex = -1;
+        scrollToStart(title.closest('.p3-lsec')!);
+        title.focus({ preventScroll: true });
+      });
+    }
   }
 
   const sync = (): void => {
@@ -374,6 +404,8 @@ export const mountBrandLevers = (host: HTMLElement, cleanups: (() => void)[]): v
   };
 
   cleanups.push(subscribe('brand', () => { if (shape() !== shapeKey) render(); else sync(); }));
+  // The host's font list decides whether the Arabic font is here, and whether its field lists fonts.
+  cleanups.push(subscribe('fonts', () => { if (shape() !== shapeKey) render(); else sync(); }));
   cleanups.push(subscribe('search', filter));
   // Leaving the page clears its count, so the next page's search starts from its own.
   cleanups.push(() => { if (searchQuery.trim()) setSearchHits(null); });

@@ -28,7 +28,7 @@
  * S1.4's lends below, `activity` (the host session's writes) and `figma` (the write functions).
  *
  * S1.4 adds the Activity drawer (`activity.ts`) at the bottom of the frame, the Activity button and, in the
- * plugin, the Figma menu (`figma.ts`) and the Agent tile's slot (IA-3; T7) on the top bar. The bar (`bar.ts`) places
+ * plugin, the Figma menu (`figma.ts`) and the Agent tile's slot (IA-3; T7) on the top bar, at the rail's foot since #5866. The bar (`bar.ts`) places
  * those three where concept v6 draws them, as it places the verdict. Since S11 the drawer draws every write's
  * result itself, from the host session `main.ts` lends it, so it lends no slot. The plugin's own entry mounts the
  * Agent tile into its slot (`apps/plugin/src/agent-link-ui.ts`); the slot is never cleared.
@@ -51,7 +51,7 @@
  * `fitBar`.
  */
 import { currentMode, firstRun, page, rp, searchHits, searchQuery, setCurrentMode, setPage, setSearch, subscribe } from '../state/store';
-import { isDerived } from '../state/verdict';
+import { editableInstead, isDerived } from '../state/verdict';
 import { DOCS_HREF, THEME_TABS, TABS, areaOfPage, railAreas, homeOf, isMenuPage, newPageOf, pageOfTab, placeId, placeOfPage, placeOfTab, viewLabel, type AreaId, type Host, type NewPageKey, type PageKey, type Place, type TabId } from './pages';
 import { glyph, h, hook, linkTile, menuButton, tile } from './dom';
 import { mountRail } from './rail';
@@ -132,7 +132,7 @@ export const TOKENS_COPY = { title: 'Tokens', intro: 'Every token this brand exp
 
 /** The levers panel's one line while the preview shows a derived mode (N-3 A, #1984). APPROVED (owner, RO1 A,
  *  2026-10-07). `m` is the mode's name as the mode control shows it (`modeLabel`). */
-export const DERIVED_READONLY_NOTE = (m: string): string => `${m} is auto-derived and can't be edited here. Switch the preview to Light or Dark to edit.`;
+export const DERIVED_READONLY_NOTE = (m: string, instead: string): string => `${m} is auto-derived and can't be edited here. Switch the preview to ${instead} to edit.`;
 
 /** RX1 A (owner, 2026-10-07): what stays usable in a derived mode's read-only levers panel, because it edits nothing:
  *  the ⓘ help buttons, the Show advanced folds (each names its body `p3-advb-…`), the Jump to links, the "way to" links
@@ -166,9 +166,6 @@ export type Frame = {
   readonly verdict: HTMLElement;
   /** Slot: the notices row, under the top bar: the error strip (`notices.ts`). */
   readonly notices: HTMLElement;
-  /** The Agent tile's stable, empty slot (IA-3, plugin only), placed by the bar between Theme and Activity (T7). The
-   *  plugin's entry mounts the tile into it; nothing here or in the bar ever clears it. */
-  readonly agent: HTMLElement | null;
   /** Publish the sticky region's height as `--chrome-h`. */
   readonly syncSticky: () => void;
   /** The layer a window opens in, over everything the frame draws (S12: the start window and its guard). Empty, and
@@ -450,9 +447,9 @@ export const mountFrame = (app: HTMLElement, opts: {
   // #2069, #3524: Report a problem opens from the rail's foot, beside Help, on both hosts since S4, in its own layer.
   const report = opts.report ? mountReport(opts.report, cleanups) : null;
   const activity = PRISM3_HOST === 'figma' && opts.activity ? mountActivity({ lend: opts.activity }, cleanups) : null;
-  // Q731 (the owner, 2026-10-26): the Agent tile's slot sits on the plugin's top bar, where Minimize was; Minimize's is at
-  // the rail's foot, where Agent was.
-  const agent = host === 'figma' ? hook(h('div', 'p3-agent-slot'), 'bar-agent') : null;
+  // #5866 (the owner, 2026-12-22): the Agent toggle's stable, empty slot, at the rail's foot over its divider, plugin only (on
+  // the top bar from Q731 until then). The plugin's entry mounts the toggle into it; nothing ever clears it.
+  const agent = host === 'figma' ? hook(h('div', 'p3-agent-slot'), 'rail-agent') : null;
 
   // The Activity status line rides in the top bar, which is always drawn, on the bar's own ground.
   if (activity) bar.append(activity.live);
@@ -522,7 +519,7 @@ export const mountFrame = (app: HTMLElement, opts: {
   });
   const folds = [minimize, help.btn, reportTile, theme].filter((n): n is HTMLElement => !!n);
   const onFold = (folded: boolean): void => { if (folded) appearance.close(false); else more.close(false); };
-  const rail = mountRail({ logo: opts.logo(), areas: railAreas(host), go: goArea, foot: folds, fold: { folds, more: more.node, onFold } });
+  const rail = mountRail({ logo: opts.logo(), areas: railAreas(host), go: goArea, foot: folds, pinned: agent, fold: { folds, more: more.node, onFold } });
   root.prepend(rail.node);
   root.dataset.shell = 'rail';
   previewHead.insertBefore(verdict, previewHead.children[1] ?? null);
@@ -533,7 +530,7 @@ export const mountFrame = (app: HTMLElement, opts: {
   // #5210: the window layer after every other layer. The drawer holds inert what comes before its own layer, which was
   // this one too, so a start window open with the drawer was unreachable: drawn over it and inert.
   root.append(layer);
-  const barMain = mountBar(opts.bar, { agent, update: update?.button ?? null, exportPage }, cleanups);
+  const barMain = mountBar(opts.bar, { update: update?.button ?? null, exportPage }, cleanups);
   barSlot.append(barMain);
 
   // ── the ways into Color › Contrast and Tokens (#5095 S2) ──────────────────────────────────────────────────
@@ -628,7 +625,7 @@ export const mountFrame = (app: HTMLElement, opts: {
     if (on) {
       holdSettings();
       leversHold.observe(leversRegion, HOLD_WATCH);
-      leversNoteText.textContent = DERIVED_READONLY_NOTE(modeLabel(currentMode));
+      leversNoteText.textContent = DERIVED_READONLY_NOTE(modeLabel(currentMode), editableInstead(currentMode));
       if (leversNote.parentNode !== levers || levers.firstChild !== leversNote) levers.prepend(leversNote);
     } else {
       leversHold.disconnect();
@@ -935,7 +932,7 @@ export const mountFrame = (app: HTMLElement, opts: {
 
   return {
     head, bar: barSlot, barMain, notices, verdict, syncSticky, layer,
-    agent, setHome,
+    setHome,
   };
 };
 
