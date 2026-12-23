@@ -14409,6 +14409,24 @@
         "labelPattern": "Name the work with an active verb, in sentence case: \"Uploading photo.jpg\", \"Saving your changes\". Keep one label for the whole task rather than cycling through technical steps (\"Resolving…\", \"Connecting…\"), which flickers on screen and floods a screen reader.",
         "errorPattern": "Name what failed and the next step: \"Upload failed. The connection dropped. Try again.\" Not a bare \"Error\"."
       },
+      "contentModel": {
+        "value": {
+          "kind": "number",
+          "required": false
+        },
+        "label": {
+          "kind": "text",
+          "required": true,
+          "part": "label",
+          "overflow": "wrap"
+        },
+        "valueText": {
+          "kind": "text",
+          "required": false,
+          "part": "value",
+          "overflow": "grow"
+        }
+      },
       "docs": {
         "usage": "Use Progress for system work that takes more than a few seconds: a determinate bar when the work can be measured (bytes, items, a known length), an indeterminate bar when it cannot. Use a ring when the space is small, such as a row in a list: determinate when the amount is known, indeterminate when it is not. Choose a ring over a Spinner when the work is a task with an outcome: the ring is named by its label, ends in complete or error with a message, and turns determinate once the amount is known. Use a Spinner for a short wait inside a control, such as a button's pending state, where there is no outcome to report. For a first load of content, use a placeholder in the layout's shape. Use the bar for work the user waits on; for long background work, show a status line, or let the user hide the bar.",
         "do": [
@@ -15393,6 +15411,24 @@
       "content": {
         "labelPattern": "Title: names the issue up front, in sentence case and with no period (\"Payment failed\", not \"Error\"). Body: what happened and what to do next, in one or two sentences, never repeating the title. Action: a verb of one or two words (\"Retry\", \"Update billing\"). Inline link: the outcome it leads to, short enough to end the sentence (\"Become a member\").",
         "errorPattern": "Say what went wrong, whether anything was lost, and how to fix it. Use danger only for an error that blocks the user."
+      },
+      "contentModel": {
+        "title": {
+          "kind": "text",
+          "required": false,
+          "part": "title",
+          "overflow": "wrap"
+        },
+        "children": {
+          "kind": "richText",
+          "required": true,
+          "part": "bodyText",
+          "budget": {
+            "unit": "sentences",
+            "target": 2
+          },
+          "overflow": "wrap"
+        }
       },
       "docs": {
         "usage": "Use a Banner for an important message the user should see and may need to act on, and that has to stay until it is resolved: a page-level error, a service notice, or the result of a process. Use the neutral tone for a message with no status, such as an announcement or a membership offer. Contain it inside the section it is about, or run it full width at the top of the page for a message about the whole app. Show one banner at a time in a region, the most serious one. Give it one action at most: an inline link at the end of a one-line message that goes somewhere, or a text button for a longer message, or one that does something (\"Retry\"). The brand's Banner style sets the surface for every banner: Tinted fills it with the tone's tint, Outlined with the page color, and both keep the edge in the tone. It is a brand setting, not a prop.",
@@ -16947,6 +16983,18 @@
       "content": {
         "labelPattern": "Each item is its page's own title, short and in sentence case: \"Log in\", \"Create account\", \"Orders\". The landmark's label names the area, such as \"Account\"."
       },
+      "contentModel": {
+        "items": {
+          "kind": "items",
+          "required": true,
+          "accepts": [
+            "nav-item"
+          ],
+          "min": 2,
+          "max": 6,
+          "overflow": "wrap"
+        }
+      },
       "docs": {
         "usage": "Use page navigation to move between two to six sibling pages that share a heading area, such as Log in and Create account, or an account's Overview, Orders and Profile pages. Each item is a link to its own page, so the browser's back button and bookmarks work. Leave every item's expansion at none: a page navigation item opens no menu. Use Tabs when the content switches in place on one page, and Breadcrumbs to show where a page sits in a hierarchy.",
         "do": [
@@ -17395,6 +17443,31 @@
       },
       "content": {
         "labelPattern": "A title, when there is one, names what the popover holds in a few words (\"Shipping details\"), in sentence case. The trigger says what it opens."
+      },
+      "contentModel": {
+        "title": {
+          "kind": "text",
+          "required": false,
+          "part": "title",
+          "overflow": "wrap"
+        },
+        "children": {
+          "kind": "region",
+          "required": true,
+          "part": "body",
+          "overflow": "scroll"
+        },
+        "footer": {
+          "kind": "items",
+          "required": false,
+          "accepts": [
+            "button",
+            "button-neutral",
+            "button-destructive"
+          ],
+          "min": 1,
+          "max": 2
+        }
       },
       "docs": {
         "usage": "Use a Popover for content the user asks for that belongs next to the control that opened it: a few details, a short form such as a filter or a date, a set of links, or the explanation behind an info button. It opens on a press and leaves the page usable. For a decision the user must make before going on, use a Dialog; for a hint on hover, a tooltip; for a list of actions, a Menu.",

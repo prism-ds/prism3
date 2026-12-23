@@ -57161,17 +57161,22 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   // items of an `items` entry (its `preferred` meets the prop's `anyOf`). The defs not modeled yet are listed here: a
   // listed def that now has a model fails, as does one that needs none, and the list may not grow past its ceiling.
   const NOT_YET_MODELED = [
-    'pagination-item', 'pagination', 'progress', 'banner', 'slider', 'code-input', 'nav-item', 'page-nav', 'popover',
-    'step-item', 'steps', 'menu-item', 'tooltip',
+    'pagination-item', 'pagination', 'slider', 'code-input', 'nav-item', 'step-item', 'steps', 'menu-item', 'tooltip',
   ];
   /** Lower it with the list; it never rises. Raising it means a def was added without a model. */
-  const NOT_YET_MODELED_CEILING = 13;
+  const NOT_YET_MODELED_CEILING = 9;
   /** TEXT properties keyed on a boolean prop: the glyph a toggle draws, not content a person writes, and no kind fits a
    *  boolean. Literal, each with its reason; one that stops being a boolean-backed text fails as stale. */
   const MARKER_TEXTS: Record<string, string> = {
     'field-label.required': 'the required marker "*", drawn when the boolean `required` is on',
   };
   const markerUsed = new Set<string>();
+  /** Native slot boxes no region or items entry can name, each with its reason. Literal; one that an entry now names, or
+   *  that is gone, fails as stale. */
+  const BOXES_WITHOUT_ENTRY: Record<string, string> = {
+    'banner.body content': 'the rich form of `children`, off by default; a prop takes one entry, and its text form carries the length',
+  };
+  const boxAdmitted = new Set<string>();
   const incomplete: string[] = [];
   let neededChecked = 0;
   for (const d of componentDefs) {
@@ -57198,6 +57203,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
       neededChecked++;
       const byRegion = Object.values(cm).some((f) => f.kind === 'region' && f.part === box);
       const byItems = slots.some((s) => cm[s.name]?.kind === 'items' && (p.preferred ?? []).some((x) => s.anyOf!.includes(x)));
+      if (!byRegion && !byItems && BOXES_WITHOUT_ENTRY[`${d.id}.${box}`]) { boxAdmitted.add(`${d.id}.${box}`); continue; }
       if (!byRegion && !byItems) incomplete.push(`${d.id}: the native slot box '${box}' is named by no region entry and holds no items entry's items`);
     }
   }
@@ -57205,6 +57211,8 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(neededChecked >= 10 && incomplete.length === 0 && unknownListed.length === 0 && NOT_YET_MODELED.length <= NOT_YET_MODELED_CEILING && NOT_YET_MODELED.length === new Set(NOT_YET_MODELED).size
     && Object.keys(MARKER_TEXTS).every((k) => markerUsed.has(k)),
     `#822 content model: every def with content props is modeled or listed, and the list only shrinks (${neededChecked} entries checked, ${NOT_YET_MODELED.length} defs listed, ceiling ${NOT_YET_MODELED_CEILING}; off: ${[...incomplete, ...unknownListed.map((id) => `${id} is listed and not registered`), ...Object.keys(MARKER_TEXTS).filter((k) => !markerUsed.has(k)).map((k) => `${k} is an admitted marker text that is no longer a boolean-backed TEXT property`)].join('; ') || 'none'})`);
+  const staleBoxes = Object.keys(BOXES_WITHOUT_ENTRY).filter((k) => !boxAdmitted.has(k));
+  ok(staleBoxes.length === 0, `#5072 every slot box admitted with no entry still needs its admission (stale: ${staleBoxes.join(', ') || 'none'})`);
   ok(NOT_YET_MODELED.length === NOT_YET_MODELED_CEILING,
     `#822 content model: the not-modeled ceiling follows the list down (${NOT_YET_MODELED.length} listed, ceiling ${NOT_YET_MODELED_CEILING}: lower the ceiling to the list's length)`);
 
@@ -57250,6 +57258,21 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     return [...new Set([...Object.keys(want), ...Object.keys(got)])].filter((k) => JSON.stringify(got[k]) !== JSON.stringify(want[k])).map((k) => `${id}.${k}: ${JSON.stringify(got[k])}`);
   });
   ok(batch3Off.length === 0, `#5072 batch 3, the selection, link and status defs state what their props hold (${Object.keys(BATCH3).length} defs; off: ${batch3Off.join('; ') || 'none'})`);
+
+  // ---- #5072 batch 4. As batch 3, typed here from the defs' prose: Progress's value text is never truncated and its label wraps
+  // beside it, PageNav wraps whole items, Banner's body is one or two sentences, and only Popover's body scrolls.
+  // Mutation: any one of these entries changed -> its own `def.prop` is named.
+  const BATCH4: Record<string, Record<string, unknown>> = {
+    progress: { value: { kind: 'number' }, label: { kind: 'text', overflow: 'wrap' }, valueText: { kind: 'text', overflow: 'grow' } },
+    'page-nav': { items: { kind: 'items', overflow: 'wrap' } },
+    banner: { title: { kind: 'text', overflow: 'wrap' }, children: { kind: 'richText', budget: { unit: 'sentences', target: 2 }, overflow: 'wrap' } },
+    popover: { title: { kind: 'text', overflow: 'wrap' }, children: { kind: 'region', part: 'body', overflow: 'scroll' }, footer: { kind: 'items' } },
+  };
+  const batch4Off = Object.entries(BATCH4).flatMap(([id, want]) => {
+    const got = cmOf(byId(id)) ?? {};
+    return [...new Set([...Object.keys(want), ...Object.keys(got)])].filter((k) => JSON.stringify(got[k]) !== JSON.stringify(want[k])).map((k) => `${id}.${k}: ${JSON.stringify(got[k])}`);
+  });
+  ok(batch4Off.length === 0, `#5072 batch 4, the progress, navigation, message and panel defs state what their props hold (${Object.keys(BATCH4).length} defs; off: ${batch4Off.join('; ') || 'none'})`);
 
   // ---- The join: the emitted model completes each entry from the def's own fields. Literals from the defs' prose:
   // Tabs holds one to six Tab items; Dialog's title is required; Breadcrumbs holds at least two items, with no ceiling.

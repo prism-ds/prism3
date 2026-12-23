@@ -194,6 +194,12 @@ export const pageNav: ComponentDef = {
     labelPattern: 'Each item is its page\'s own title, short and in sentence case: "Log in", "Create account", "Orders". The landmark\'s label names the area, such as "Account".',
   },
 
+  // #5072 (batch 4; names approved 2026-12-07 on #5078). A narrow row wraps whole items onto a second line (codeOnly: the row in
+  // code).
+  contentModel: {
+    items: { kind: 'items', overflow: 'wrap' },
+  },
+
   docs: {
     usage: 'Use page navigation to move between two to six sibling pages that share a heading area, such as Log in and Create account, or an account\'s Overview, Orders and Profile pages. Each item is a link to its own page, so the browser\'s back button and bookmarks work. Leave every item\'s expansion at none: a page navigation item opens no menu. Use Tabs when the content switches in place on one page, and Breadcrumbs to show where a page sits in a hierarchy.',
     do: [
