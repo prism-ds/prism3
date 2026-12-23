@@ -486,7 +486,7 @@ export const textarea: ComponentDef = {
         class: 'right-to-left',
         disposition: 'unsupported',
         description:
-          'RTL — logical properties mirror the layout: the text starts at the inline start, the message sits at the inline start of the footer and the character counter at its inline end (the left), and the browser\'s resize handle moves to the bottom-left corner. Figma members are drawn left to right.',
+          'RTL — logical properties mirror the layout: the text starts at the inline start, the message sits at the inline start of the footer and the character counter at its inline end (the left), and the browser\'s resize handle moves to the bottom-left corner. Set `dir="ltr"` on the counter, so it reads "0 / 200" in both directions. Figma members are drawn left to right.',
       },
       {
         class: 'responsive-layout',

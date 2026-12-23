@@ -139,7 +139,7 @@ export const passwordField: ComponentDef = withMirrors(makeTextField({
       class: 'right-to-left',
       disposition: 'unsupported',
       description:
-        'RIGHT TO LEFT — the label row mirrors, so the button sits at the row\'s left end; the masked value follows the input\'s direction.',
+        'RIGHT TO LEFT — the label row mirrors, so the button sits at the row\'s left end. The value sits at the right, with `text-align: -webkit-match-parent` and then `text-align: match-parent` on the input (Chrome reads the first), and reads by its own content with `dir="auto"`, which the field does not mirror. A leading icon flips only if it points a direction, such as an arrow.',
     },
     {
       class: 'semantics',
@@ -242,4 +242,4 @@ export const passwordField: ComponentDef = withMirrors(makeTextField({
       'A later idea (owner, Q301.6): the Show/Hide button as its own subcomponent with a shown and a hidden variant, the field\'s value still changed by hand. Filed separately; not part of this def.',
     ],
   },
-}), { labelRow: 'reverses' });
+}), { labelRow: 'reverses', content: 'reverses', leadingVisual: 'per-glyph' });
