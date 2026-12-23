@@ -256,7 +256,7 @@ if (cli.status !== 0) process.exit(1);
  *  Compare default, compiled here. */
 const exampleInput = (id: string): BrandInput => parseDesignMd(readFileSync(join(EXAMPLES, `${id}.design.md`), 'utf8')).input;
 /** The tempo the Before arm moves the fixture to, and the fixture at it, compiled. */
-const MOVED_TEMPO = 'snappy';
+const MOVED_TEMPO = 'relaxed';
 const movedEmission = (): Emitted => {
   const dir = join(fixtureDir, 'moved');
   mkdirSync(dir);
