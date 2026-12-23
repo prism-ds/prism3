@@ -26,7 +26,7 @@
  * inverse role or a state (hover, pressed, disabled) is offered only when the value is exactly its own (`exactOnly`).
  *
  * THE ORDER, in full: exact before near; then, for near ones, the difference plus `TIER_STEP` per tier (a plain role a
- * little further off beats a hover state); then the tier; then shared words with the old name; then, for a length midway
+ * little further off beats a hover state); then, for text and effects, the sum of their parts' differences; then the tier; then shared words with the old name; then, for a length midway
  * between two, the larger; then the file's own order.
  */
 import { deltaE2000, hexToRgb } from './color';
@@ -105,9 +105,11 @@ const tierOf = (tail: string, v: FoundValue): number => {
   if (v.category === 'stroke-width') return seg[0] === 'border-width' ? 0 : 1;
   if (v.use === 'button' && seg[0] === 'interactive') return seg[2] === 'fill' ? 0 : 2;
   if (HOME[v.use]?.includes(seg[0]!)) return seg.length > 2 || seg[1]!.startsWith('on-') ? 1 : 0;
-  // Another role at rest. A fill is not served by an icon's or a text's ink, though Figma scopes let an icon's through.
+  // Another role at rest. Figma's fill scopes let these through, but a frame is not painted with an icon's ink or a button
+  // label's, and an icon is not painted with a page's or a card's ground.
+  if (v.use === 'icon') return seg[0] === 'background' || seg[0] === 'foreground' ? 2 : 1;
   const paintsFill = v.use === 'frame' || v.use === 'shape' || v.use === 'button';
-  return paintsFill && (seg[0] === 'icon' || seg[2] === 'icon') ? 2 : 1;
+  return paintsFill && (seg[0] === 'icon' || seg[2] === 'icon' || seg.includes('on-fill')) ? 2 : 1;
 };
 /** A style has no use to serve, only a place: effect styles have no modes, so a dark layer's shadows are a set of their own
  *  (`shadow-dark/…`), plain on that layer and out of place on any other. `set` is the one the layer's mode has. */
@@ -164,10 +166,16 @@ const resolve = (ix: Index, id: string, modes: Modes, left = 20): string | numbe
 };
 
 type Limits = Pick<MatchSettings, 'colorLimit' | 'sizeLimit'>;
-type Gap = { difference: number; exact: boolean } | null;
-const colorGap = (a: string, b: string, lim: Limits): Gap => {
+/** `sum` is set for a value of several parts: it tells one difference from two of the same size. */
+type Gap = { difference: number; exact: boolean; sum?: number } | null;
+const HEX = /^#([0-9a-f]{6}|[0-9a-f]{8})$/;
+/** A color as it is compared: lowercase, and with no opacity written when it is solid. */
+const plainHex = (hex: string): string => hex.toLowerCase().replace(/^(#.{6})ff$/, '$1');
+const colorGap = (given: string, role: string, lim: Limits): Gap => {
+  const [a, b] = [plainHex(given), plainHex(role)];
+  if (!HEX.test(a) || !HEX.test(b)) return null;           // not a color this can compare: no match, never a stop
   const [x, y] = [alphaOf(a), alphaOf(b)];
-  if (a.toLowerCase() === b.toLowerCase() || (x === 0 && y === 0)) return { difference: 0, exact: true };
+  if (a === b || (x === 0 && y === 0)) return { difference: 0, exact: true };
   if (Math.abs(x - y) > 5) return null;                   // a tint at another strength is another color, whatever its hue
   const difference = deltaE2000(hexToRgb(a.slice(0, 7)), hexToRgb(b.slice(0, 7)));
   return difference <= lim.colorLimit ? { difference, exact: false } : null;
@@ -179,7 +187,7 @@ const sizeGap = (a: number, b: number, lim: Limits): Gap => {
 };
 /** The largest of several differences, or null when any one is out of its limit. */
 const together = (gaps: Gap[]): Gap => (gaps.some((g) => !g) ? null
-  : { difference: Math.max(0, ...gaps.map((g) => g!.difference)), exact: gaps.every((g) => g!.exact) });
+  : { difference: Math.max(0, ...gaps.map((g) => g!.difference)), exact: gaps.every((g) => g!.exact), sum: gaps.reduce((n, g) => n + g!.difference, 0) });
 
 /** A line height or letter spacing in px at a font size; null for AUTO or none. */
 const inPx = (v: string | null, size: number): number | null => (v === null || v === 'AUTO' ? null : v.endsWith('%') ? (parseFloat(v) / 100) * size : parseFloat(v));
@@ -216,14 +224,14 @@ const wordsOf = (name: string): Set<string> =>
   new Set(name.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).map((w) => SAME[w] ?? w));
 const wordsShared = (old: Set<string>, name: string): number => { let n = 0; for (const w of wordsOf(name)) if (old.has(w)) n++; return n; };
 
-type Ranked = Candidate & { tier: number; words: number; larger: number; order: number };
+type Ranked = Candidate & { sum: number; tier: number; words: number; larger: number; order: number };
 export const matchValue = (v: FoundValue, modes: Modes, targets: MatchTargets, settings: MatchSettings = MATCH_SETTINGS): Match => {
   const ix = indexOf(targets);
   if (v.was && ix.ids.has(v.was.id)) return { state: 'bound', pick: null, candidates: [] };
   const old = wordsOf(v.was?.name ?? '');
   const ranked: Ranked[] = [];
   const offer = (t: { id: string; name: string }, tail: string, gap: Gap, tier: number, larger = 0): void => {
-    if (gap && (gap.exact || (settings.near !== 'off' && !exactOnly(tail)))) ranked.push({ id: t.id, name: t.name, ...gap, tier, words: wordsShared(old, tail), larger, order: ranked.length });
+    if (gap && (gap.exact || (settings.near !== 'off' && !exactOnly(tail)))) ranked.push({ id: t.id, name: t.name, difference: gap.difference, exact: gap.exact, sum: gap.sum ?? gap.difference, tier, words: wordsShared(old, tail), larger, order: ranked.length });
   };
   if (v.category === 'text' || v.category === 'effect') {
     const part = <T extends string | number>(p: T | null | Alias): T | null => (isAlias(p) ? resolve(ix, p.id, modes) as T | null : p);
@@ -242,7 +250,8 @@ export const matchValue = (v: FoundValue, modes: Modes, targets: MatchTargets, s
       const has = resolve(ix, t.id, modes);
       const tail = tailOf(t.name);
       if (typeof v.value === 'string' && typeof has === 'string') { if (t.resolvedType === 'COLOR') offer(t, tail, colorGap(v.value, has, settings), tierOf(tail, v)); }
-      else if (typeof v.value === 'number' && typeof has === 'number') {
+      // A length only: motion's timings are numbers with every scope, because Figma refuses to narrow theirs.
+      else if (typeof v.value === 'number' && typeof has === 'number' && t.resolvedType === 'FLOAT') {
         const capsule = v.category === 'radius' && v.value > CAPSULE && has >= CAPSULE;
         offer(t, tail, capsule ? { difference: 0, exact: false } : sizeGap(v.value, has, settings), tierOf(tail, v), has);
       }
@@ -251,13 +260,13 @@ export const matchValue = (v: FoundValue, modes: Modes, targets: MatchTargets, s
   const far = (c: Ranked): number => (c.exact ? 0 : c.difference + TIER_STEP * c.tier);
   // Two differences closer than this are one: 14 sits midway between 12 and 16, whatever the last binary digit says.
   const near = (a: number, b: number): number => (Math.abs(a - b) < 1e-6 ? 0 : a - b);
-  ranked.sort((a, b) => Number(b.exact) - Number(a.exact) || near(far(a), far(b)) || a.tier - b.tier
+  ranked.sort((a, b) => Number(b.exact) - Number(a.exact) || near(far(a), far(b)) || near(a.sum, b.sum) || a.tier - b.tier
     || (settings.shared === 'first' ? 0 : b.words - a.words) || b.larger - a.larger || a.order - b.order);
   const candidates = ranked.map(({ id, name, difference, exact }) => ({ id, name, difference, exact }));
   const best = ranked[0];
   if (!best) return { state: 'none', pick: null, candidates };
   // The roles that can't be told apart from the best one by value and tier.
-  const tied = ranked.filter((c) => c.exact === best.exact && c.tier === best.tier && near(c.difference, best.difference) === 0 && c.larger === best.larger);
+  const tied = ranked.filter((c) => c.exact === best.exact && c.tier === best.tier && near(c.difference, best.difference) === 0 && near(c.sum, best.sum) === 0 && c.larger === best.larger);
   const settled = tied.length === 1 || settings.shared === 'first'
     || (settings.shared === 'old-name' && best.words > 0 && tied.filter((c) => c.words === best.words).length === 1);
   const state = !best.exact ? 'near' : settled ? 'exact' : 'choose';

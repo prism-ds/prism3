@@ -9,3 +9,5 @@
 **What the real file showed.** 85 of the house brand's color values are stored as a color and a separate opacity (Figma's `{ color, opacity }`), not as one color or an alias. A fixture written by hand had none, and the matcher read those roles as having no value until it ran on an applied theme.
 
 **Left out on purpose.** A shadow is matched only against one with the same number of layers. Text in another typeface has no match: that is a design decision.
+
+**From the review.** Typed-in values found what the score table could not, because it has no text styles, white icons or half-pixel borders. Figma refuses to narrow the scopes of a motion timing, so timings carry every scope and were offered for borders and corners; a length now takes number variables only. A text difference was the largest of its parts, so one part off tied with two; the sum of the parts settles it. A black frame on a light page still has no good answer, which is an open question on #5563.
