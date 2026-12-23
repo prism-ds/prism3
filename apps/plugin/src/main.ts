@@ -58,7 +58,7 @@ import { applyComponentPlan, partialWriteOf } from './write-components';
 import type { ComponentProgress, CompPageTarget, CompNode, ComponentsApi } from './write-components';
 import { rereadAfter } from './run-read';
 import { saveBeforeBuild, saveVersion } from './version-title';
-import { applyUpdate, applyVerdict, otherMisses, ledgerAfter, unsavedSetsOf, withRecordRefused, previewHashOf, staleRefusal, type ApplyHost, type ApplyProgress, type UpdateChoices } from './update-apply';
+import { applyUpdate, applyVerdict, fallbackLine, otherMisses, splitFontFallbacks, ledgerAfter, unsavedSetsOf, withRecordRefused, previewHashOf, staleRefusal, type ApplyHost, type ApplyProgress, type UpdateChoices } from './update-apply';
 import { scaffoldSkeleton, resolveComponentPage, fileComponentsPageOf } from './file-setup';
 import { emptiedLine, emptyFormerPages, formerPageOpenText, formerPagesPruneText, pageMovesDue, pageMovesLine, relocateSets, removeEmptyFormerPages, type RelocateOutcome } from './page-moves';
 import { ensureFileComponents } from './file-components';
@@ -79,7 +79,7 @@ import { coverDue, coverIsWork, coverLine, drawCover, holdsCover, type CoverApi,
 import { clearOrphanSpecPanels, drawSpecPanel, ownSpec, planSpecPanel, specItems, specPanelStale, specPanelUnedited, specTargets, type SpecApi, type SpecOutcome } from './spec-panel';
 import { COVER_HELD, COVER_OFF, readDocSettings, readStoredCover, readStoredPanels, saveDocSettings, writeDocSettings } from './doc-settings'; import { NONE_KEPT, keeps, outputChoiceOf, usageOf, withDrawn, withPicked, type OutputChoice } from './output-choice'; import { SPEC_PANEL_KEY, readSpecTag } from './spec-tag'; import { readRecord, writeRecord } from './file-record';
 import { livePanels, livePanelsOf, panelLeadsOf, paneledOf, panelsCleanCount, removeUneditedPanels, unpaneledOf, type CensusRoot, type PanelKind } from './panel-census';
-import { DOC_PANEL_KEY, DOC_PANEL_NS, clearOrphanPanels, docPanelReach, drawDocPanel, ownPanel, findDocBlock, firstLineKey, lastChangedKey, leadsPanel, PANEL_FORMAT, panelFamily, planDocPanel, type PanelApi, type PanelOutcome, type PNode } from './doc-panel';
+import { DOC_PANEL_KEY, DOC_PANEL_NS, clearOrphanPanels, docPanelReach, drawDocPanel, ownPanel, findDocBlock, firstLineKey, lastChangedKey, leadsPanel, hasPanel, notDrawn, PANEL_FORMAT, panelFamily, planDocPanel, type PanelApi, type PanelOutcome, type PNode } from './doc-panel';
 import type { TemplatesApi } from './furniture-templates';
 import { type AnatomyPlan, checkAnatomySet, componentDescription, standaloneComponentDescription, figmaAnatomyMembers, figmaAnatomySet, button, componentDefs, type ComponentDef } from '@prism3/engine/components';
 import { chunkLine, summaryLines, measureSettle, verdictBeforeSettle } from './build-telemetry';
@@ -1160,6 +1160,8 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
         await panelBeside(d.drawn, d.setId, d.defId);
       }
     };
+    // #6186: each declared font fallback that landed, one line per set, part and face, as Update file says it (#4068).
+    const fontLines: string[] = [];
     const buildOne = async (target: ComponentDef, reports: ComponentProgress[], landed: Landed, deferPanel = false) => {
       const page = await resolveComponentPage(figma, target.id);
       let targetPage: CompPageTarget | undefined;
@@ -1220,6 +1222,10 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
           sink.post({ type: 'component-progress', phase: p.phase, done: p.done, total: p.total, chunkMs: p.chunkMs, ...(hand.throttled ? { throttled: true as const } : {}) });
         },
       }).catch((err: unknown) => { if (prior && recordable) recordMade(prior, project(target), before); throw err; });
+      // #6186: a face that isn't installed is not a failed binding once the component's own fallback landed: its line says so.
+      const fb = splitFontFallbacks(built.misses, project(target));
+      built.misses = fb.misses;
+      fontLines.push(...fb.fallbacks.map((f) => fallbackLine(target.id, f)));
       // THE AS-BUILT LEDGER (#2909 Q2909.8 A): a set this build landed whole, every member fresh or already this plan's,
       // is recorded as built from the def it was materialized to. A set holding a member from another plan (`stale`) is
       // not: it still is what it was, and its entry says so. CAUGHT: the set is built, and the record is bookkeeping.
@@ -1359,6 +1365,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
           ...head.map((x) => [', ', x] as const), [', ', missNote], ['. ', staleItem],
           ['. ', alsoBuiltItem(alsoBuilt)], ['. ', builtDocBlockItem(docBlock)], ...pageHeaderItems(headers).map((x) => ['. ', x] as const),
           ...furnitureItems(furniture, 'build').map((x) => ['. ', x] as const), ['. ', docBlockLine(furniture, 'build', fix)],
+          ...fontLines.map((x, i) => [i ? ' ' : '. ', x] as const),
         ]),
         causes: buildCauses, ...(alsoBuilt.length ? { alsoBuilt: alsoBuilt.map((d) => d.id) } : {}), // #3359: so the panel's run skips them
       }, furniture, 'build', fix), sink);
@@ -1507,8 +1514,13 @@ const defName = (id: string): string => componentDefs.find((d) => d.id === id)?.
 const panelFor = async (set: XNode, defId: string, api: PanelApi = figma as unknown as PanelApi): Promise<PanelOutcome> => {
   const def = componentDefs.find((d) => d.id === defId);
   if (!def) return { def: defId, drawn: false, sections: [], replaced: 0, kept: [], skipped: [], misses: [] };
-  try { return await drawDocPanel(api, set as unknown as PNode, def, { names: defName }); }
-  catch (e) { return { def: defId, drawn: false, sections: [], replaced: 0, kept: [], skipped: [`No usage panel for ${defId}: Figma refused the write (${failureDetail(e)})`], misses: [] }; }
+  let o: PanelOutcome;
+  try { o = await drawDocPanel(api, set as unknown as PNode, def, { names: defName }); }
+  catch (e) { o = { def: defId, drawn: false, sections: [], replaced: 0, kept: [], skipped: [`${notDrawn(set as unknown as PNode, defId)}: Figma refused the write (${failureDetail(e)})`], misses: [] }; }
+  // #5898: A PANEL STILL OWED. The census lists no panel missing, so the set's entry carries `panel: 0`, no panel format, and
+  // Update file goes on listing it until a draw lands (`dueOf`). A set with no panel is the census's to list.
+  if (o.skipped.length && hasPanel(set as unknown as PNode)) o.owed = true;
+  return o;
 };
 
 /** `panelFor` on a set by id, folded into the set's furniture outcome (the build's path). */
@@ -1516,6 +1528,8 @@ const panelBeside = async (f: FurnitureOutcome, setId: string, defId: string): P
   let set: BaseNode | null = null;
   try { set = await figma.getNodeByIdAsync(setId); } catch { /* reported below */ }
   if (set && set.type === 'COMPONENT_SET') withPanel(f, await panelFor(set as unknown as XNode, defId));
+  // CAUGHT: bookkeeping. The build recorded the set before its panel was drawn.
+  if (f.panel?.owed) try { const e = readLedger(figma.root)[defId]; if (e) recordSets(figma.root, { [defId]: { ...e, panel: 0 } }); } catch { /* reads as drawn */ }
 };
 
 /**
@@ -2551,7 +2565,8 @@ const updateComponents = async (defId: string | readonly string[] | undefined, p
     const acted = ledgerAfter(r.outcomes, (def) => {
       const e = now(def);
       const plans = targets.find((t) => t.def === def)?.plans;
-      return e && plans ? { ...e, print: printOf(plans) } : null;
+      const owed = furniture.some((f) => f.panel?.def === def && f.panel.owed);
+      return e && plans ? { ...e, print: printOf(plans), ...(owed ? { panel: 0 } : {}) } : null;
     }, was);
     // #4437: a refused record is said, never swallowed: those sets read as due again at the next check, and the run says so.
     let unsaved: string[] = [];

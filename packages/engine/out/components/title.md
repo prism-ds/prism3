@@ -29,7 +29,7 @@ Shown on the default member: ramp `body`, size `medium`, weight `regular`, surfa
 | `ramp` | `body`, `label` | once, when authored | The type styles the text uses: body for a sentence, label for a short title over other text. |
 | `size` | `medium`, `x-small`, `small`, `large` | once, when authored | The step within the ramp. x-small is for body only. |
 | `weight` | `regular`, `bold` | once, when authored | How heavy the text reads. bold is the heaviest weight the brand ships for the ramp. |
-| `surface` | `default`, `inverse` | once, when authored | The ground the text sits on: default for a normal page, inverse for a dark or brand-filled band. |
+| `surface` | `default`, `inverse` | once, when authored | The ground the text sits on: default for a normal page, inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one. On a band filled with foreground.brand it can fall below 4.5:1, in light or dark. |
 
 ## Usage guidelines
 
@@ -38,7 +38,7 @@ Use it for the title or lead text of a component you compose: beside a glyph or 
 ### Do
 
 - Use the label ramp for a short title and the body ramp for a sentence
-- Set `surface=inverse` on a dark or brand-filled band, so the text keeps its contrast
+- Set `surface=inverse` on a band filled with `inverse.background.primary`, so the text keeps its contrast
 - Let the text wrap
 
 ### Don't
@@ -99,7 +99,7 @@ Write to the length given; past it, the last column says what the component does
 | `ramp` | enum: 'body' \| 'label' | `body` | no | The type styles the text uses: body for a sentence, label for a short title over other text. |
 | `size` | enum: 'x-small' \| 'small' \| 'medium' \| 'large' | `medium` | no | The step within the ramp. x-small is for body only. |
 | `weight` | enum: 'regular' \| 'bold' | `regular` | no | How heavy the text reads. bold is the heaviest weight the brand ships for the ramp. |
-| `surface` | enum: 'default' \| 'inverse' | `default` | no | The ground the text sits on: default for a normal page, inverse for a dark or brand-filled band. |
+| `surface` | enum: 'default' \| 'inverse' | `default` | no | The ground the text sits on: default for a normal page, inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one. On a band filled with foreground.brand it can fall below 4.5:1, in light or dark. |
 
 ## Specs
 
