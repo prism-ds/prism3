@@ -122,6 +122,18 @@ const FOUR: readonly (readonly [string, readonly string[]])[] = [
 const TYPE_BOUND = new Set(['fontFamily', 'fontSize', 'fontStyle', 'fontWeight', 'letterSpacing', 'lineHeight', 'paragraphSpacing', 'paragraphIndent', 'characters', 'visible']);
 
 type Node = FactNode & { path: ReadPart['path']; glyph: boolean; hiddenAt: boolean };
+/** One variant's parts by path: its layers, but a drawing's outlines are not parts. */
+export const partsHeld = (root: FactNode): Map<string, Node> => {
+  const nodes = new Map<string, Node>();
+  const walk = (n: FactNode, path: ReadPart['path'], hidden: boolean): void => {
+    const glyph = isGlyph(n), hiddenAt = hidden || (!!n.hidden && !n.refs?.visible);
+    const part = path.length ? path.map((p) => `${p.name.replace(/\//g, '|')}${p.n > 1 ? ` [${p.n}]` : ''}`).join('/') : ROOT;
+    nodes.set(part, { ...n, path, glyph, hiddenAt });
+    if (!glyph) for (const k of n.kids ?? []) walk(k, [...path, { name: k.name, n: k.n ?? 1 }], hiddenAt);
+  };
+  walk(root, [], false);
+  return nodes;
+};
 
 /** The order a definition gives its axes and their values, under their names in Figma. */
 export const definitionOrder = (axes: readonly { figmaName: string; values: readonly string[] }[]): Record<string, readonly string[]> => Object.fromEntries(axes.map((a) => [a.figmaName, a.values]));
@@ -164,15 +176,8 @@ export const specOfFacts = (f: ComponentFacts, order?: Readonly<Record<string, r
       const lost = f.kind === 'set' ? all.filter((a) => coord[a] === undefined) : [];
       if (!lost.length) complete++;
       else unread.push(`"${m.name}" has no value for ${lost.join(', ')}`);
-      const nodes = new Map<string, Node>();
-      const walk = (n: FactNode, path: ReadPart['path'], hidden: boolean): void => {
-        const glyph = isGlyph(n), hiddenAt = hidden || (!!n.hidden && !n.refs?.visible);
-        const part = path.length ? path.map((p) => `${p.name.replace(/\//g, '|')}${p.n > 1 ? ` [${p.n}]` : ''}`).join('/') : ROOT;
-        nodes.set(part, { ...n, path, glyph, hiddenAt });
-        for (const u of n.unread ?? []) unread.push(`${path.length ? path.map((p) => p.name).join(' / ') : 'root'}, ${u}`);
-        if (!glyph) for (const k of n.kids ?? []) walk(k, [...path, { name: k.name, n: k.n ?? 1 }], hiddenAt);
-      };
-      walk(m.root, [], false);
+      const nodes = partsHeld(m.root);
+      for (const n of nodes.values()) for (const u of n.unread ?? []) unread.push(`${n.path.length ? n.path.map((p) => p.name).join(' / ') : ROOT}, ${u}`);
       return [{ coord, nodes }];
     });
 
