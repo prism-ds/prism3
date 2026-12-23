@@ -368,6 +368,8 @@ const stood = { x: specs().badge?.x, y: specs().badge?.y };
   // A release: Divider's entry names an older engine, and the next write records it again. The record of its panel stays (`recordSets`).
   const entry = (): any => { let hit: any; const walk = (o: any): void => { for (const [k, v] of Object.entries(o ?? {})) if (v && typeof v === 'object') { if (k === 'divider' && 'engine' in v) hit = v; else walk(v); } }; const all = JSON.parse(sharedData.get(key)!); walk(all); return { all, hit }; };
   const e = entry(), was = e.hit.panel; e.hit.engine = '0.0.1'; sharedData.set(key, JSON.stringify(e.all));
+  // The file is read as it opens, and only what a read has printed is recorded again (#5879).
+  await due();
   await build('spinner');
   const settled = await due(), after = entry().hit;
   ok(after.engine !== '0.0.1' && was !== undefined && after.panel === was && eq(settled, []), `outside: recorded again: a release leaves Divider's usage panel up to date (${JSON.stringify({ engine: after.engine, was, panel: after.panel })})`);
