@@ -43,6 +43,7 @@
  * a mode no brand owns is left as it was.
  */
 import type { Theme } from './theme';
+import type { CodeBrand } from './emit-dtcg-overlay';
 import type { FigmaCollectionFile, FigmaVar } from './emit-figma-color';
 import type { FigmaEffectStylesFile, FigmaEffectStyle, FigmaShadowEffect } from './emit-figma-styles';
 import { brandLayerModeName, fileBrandSlug, type LayerAppearance } from './brand-mode';
@@ -87,6 +88,16 @@ export const brandLayerOf = (theme: Theme): BrandLayer | null => {
     internal: new Set(owned.map((c) => c.name)),
   };
 };
+
+/** Every brand in a file and the mode that holds each appearance, the file's own first; `null` for a one-brand file.
+ *  The canonical tree carries it (`$extensions.prism3.brands`), so whatever holds the tree can write CSS per brand. */
+export const codeBrandsOf = (theme: Theme): CodeBrand[] | null => brandLayerOf(theme)?.brands.map(({ mode, modes }) => ({
+  name: mode,
+  modes: Object.fromEntries(APPEARANCES.flatMap((a) => {
+    const held = modes ? modes[a] : a === 'light' || theme.modes.includes(a) ? a : undefined;
+    return held === undefined ? [] : [[a, held]];
+  })),
+})) ?? null;
 
 /** The internal modes an added brand resolves in, which never become Figma modes. Empty for a one-brand file. */
 export const brandInternalModes = (theme: Theme): Set<string> => brandLayerOf(theme)?.internal ?? new Set();

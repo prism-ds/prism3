@@ -348,6 +348,12 @@ const PINNED_LADDER_DEFS: Record<string, { families: string[]; why: string }> = 
     families: ['type.body.*.default', 'type.body.*.line-box'],
     why: 'Q852 and Q3153.2 A: Switch.Row takes the option rows\' 14px medium label and its line box',
   },
+  // #5483: the value text sits beside the slider's FieldLabel and takes its type at each size, 12/14/16. Medium is the
+  // 14px it has been since #2669; only small and large moved.
+  slider: {
+    families: ['type.body.*.default'],
+    why: '#5483 sets the value text at the size of the FieldLabel beside it, 14px at medium, one body step below md',
+  },
 };
 
 /**
@@ -518,8 +524,6 @@ const SPACING_ONLY_LADDER: Record<string, string> = {
   // #3055: as Breadcrumbs — the gap between steps is its own size binding; the discs, names and lines are sized by the
   // nested StepItem and Link, each checked under its own name.
   steps: 'its only size-keyed binding is the gap between steps (`space.075` / `100`); the steps are sized by the nested StepItem and Link, checked under their own names',
-  // #2669 (owner Q550 e): the Slider's own size binding is its track, a border-width step per size.
-  slider: 'its only size-keyed binding is the track (`border-width.thick` / `heavy` / `x-heavy`, 2 / 4 / 6px), a stroke step with no `md`; the thumb is sized by the nested Slider.Thumb (`control.size.*.thumb`), checked under its own name',
 };
 
 /**

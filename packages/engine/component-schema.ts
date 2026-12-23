@@ -5216,7 +5216,7 @@ const anatomyErrors = (def: ComponentDef): string[] => {
       if (claimed.has(c)) e.push(`anatomy part '${c}' is claimed as a child twice ('${claimed.get(c)}' and '${n}')`);
       else claimed.set(c, n);
     }
-  // IS THIS BOX'S WIDTH BOUNDED — something a `layoutGrow` inside it can fill (#1755)? A `minWidth` floor, a
+  // IS THIS BOX'S WIDTH BOUNDED — something a `layoutGrow` inside it can fill (#1755)? A `minWidth` or `minWidthKey` floor, a
   // fixed width, a root's `placementWidth`, or a width it FILLS from a bounded parent: `sizing.x: 'fill'`
   // (or `grow` along a row, `crossAxisFill` across a column) under a parent that is itself bounded. A SECOND
   // DERIVATION of the projector's `fillsAxis`, on purpose (docs/34): the validator is what refuses a def the
@@ -5225,7 +5225,7 @@ const anatomyErrors = (def: ComponentDef): string[] => {
   const boundsX = (name: string, depth = 0): boolean => {
     const q = parts[name];
     if (!q?.layout || depth > names.length) return false;
-    if (q.minWidth !== undefined || q.layout.sizing.x === 'fixed') return true;
+    if (q.minWidth !== undefined || q.minWidthKey !== undefined || q.layout.sizing.x === 'fixed') return true;
     if (name === a.root) return q.placementWidth !== undefined || q.builtSize !== undefined;
     const up = claimed.get(name);
     const uq = up ? parts[up] : undefined;
@@ -5747,7 +5747,7 @@ const anatomyErrors = (def: ComponentDef): string[] => {
       else if (p.kind !== 'box' && p.kind !== 'nest')
         e.push(`anatomy part '${n}' is kind '${p.kind}' but declares 'grow' — only a 'box' or a 'nest' takes an in-flow cell that grows along its parent's main axis ('wrap' is the text twin); a slot/vector is sized by its artboard, and overlay/absolute sit outside the flow`);
       else if (!boundedMain)
-        e.push(`anatomy part '${n}' declares 'grow' but its parent '${parent ?? '(none)'}' does not bound its main axis (a row needs a 'minWidth' floor, a fixed width, a width it fills from a bounded parent, or 'crossAxisFill' under a column; a column a fixed height, or 'crossAxisFill' under a row) — 'layoutGrow' fills REMAINING space and a hugging parent has none`);
+        e.push(`anatomy part '${n}' declares 'grow' but its parent '${parent ?? '(none)'}' does not bound its main axis (a row needs a 'minWidth' or 'minWidthKey' floor, a fixed width, a width it fills from a bounded parent, or 'crossAxisFill' under a column; a column a fixed height, or 'crossAxisFill' under a row; a 'minHeight' floor does not count, because the host froze a column whose child grew down it, #1758) — 'layoutGrow' fills REMAINING space and a hugging parent has none`);
     }
     // ---- A SLOT'S LITERAL TEXT (`characters`, #2417) ----
     if (p.characters !== undefined) {
