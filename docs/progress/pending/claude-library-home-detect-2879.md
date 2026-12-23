@@ -11,3 +11,5 @@
 **What a reader should know.** Nothing here shows that detection works in a real file. That depends on whether shared plugin data travels with a published library, which only Figma can show; until it is measured, unstamped remote use opens Start (Q613 9 A). `apps/plugin/README.md` has the steps and a read-only snippet for #2979. On the stand-in the walk costs 66 ms for 100,000 plain layers, so the 1.5 s goes on Figma's own lookups: at 0.5 ms each it is about 3,000 instances. A check that runs out of time opens Start even when it had already confirmed the library (row 10 of the owner's table); #2879 asks whether that should change.
 
 **A trap for whoever re-verifies.** The library home hides the rail's area tiles in CSS, and they stay in the DOM. A script that dispatches clicks at them makes them look live and broken.
+
+**The release ceiling.** Merged with `main`, this PR's `release/main.js` was 400 B over its 2,510,000 B ceiling before the name fix. `file-kind.ts` was compacted to fit, with no change in what it decides: it reads `modes:owned` through `write-figma.ts`'s `ownedModeIds` instead of a copy. 9 B are left.
