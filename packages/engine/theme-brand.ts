@@ -22,7 +22,7 @@ import { LINE_HEIGHT_KEYS, LETTER_SPACING_KEYS, DISPLAY_VARIANTS, oneSpellingPer
 import { buildShadow, darkShadowSeed, type ShadowAxis, type ShadowStep, type ShadowLayer } from './theme-shadow';
 import { buildLayout, gridGapNotes } from './theme-layout';
 import { buildGradient } from './theme-gradient';
-import { brandHighContrastModes, brandModeSlug } from './brand-mode';
+import { fileBrandSlug, generatedBrandModes, modesAsBrands } from './brand-mode';
 
 /** A value the caller has established is present (an in-range index, a key just written); a named throw, not a
  *  silent `undefined` (#1182, `noUncheckedIndexedAccess`). */
@@ -111,9 +111,9 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   // (not a built-in), and unique; `base` must be light or dark. Validated here (in-memory BrandInput
   // skips schema validation).
   const CUSTOM_MODE_RE = /^[a-z0-9][a-z0-9-]*$/;
-  const customModes = input.customModes ?? [];
+  const authoredModes = input.customModes ?? [];
   const customNames: string[] = [];
-  for (const cm of customModes) {
+  for (const cm of authoredModes) {
     if (!CUSTOM_MODE_RE.test(cm.name))
       throw new Error(`customModes: name '${cm.name}' must be a slug (lowercase letters/digits/hyphen, start with a letter or digit — no spaces, dots, or symbols)`);
     if (VALID_MODES.includes(cm.name))
@@ -126,15 +126,17 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   }
   // AN ADDED BRAND'S MODES (#4472, docs/47 §2.16): `brand` groups one added brand's modes, one per appearance, so the brand
   // layer switches them as one. Its non-color values are the brand's, not an appearance's, so every one of its modes
-  // holds the same `modeLevers`; and the file's own brand is never an added one.
+  // holds the same `modeLevers`; and the file's own brand is never an added one. Checked on the records as written; a mode
+  // with none then gets its own, named after it (#5642, `modesAsBrands`).
+  const fileSlug = fileBrandSlug(id, root);
   const canonJson = (v: unknown): string => JSON.stringify(v, (_, x) => (x && typeof x === 'object' && !Array.isArray(x)
     ? Object.fromEntries(Object.keys(x as object).sort().map((k) => [k, (x as Record<string, unknown>)[k]])) : x));
   const brandBases = new Map<string, { base: string; name: string }[]>();
-  for (const cm of customModes) {
+  for (const cm of authoredModes) {
     if (cm.brand === undefined) continue;
     if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(cm.brand))
       throw new Error(`customModes: '${cm.name}' names its brand '${cm.brand}', which isn't a slug (lowercase letters and digits, single hyphens between them)`);
-    if (cm.brand === brandModeSlug(input.id))
+    if (cm.brand === fileSlug)
       throw new Error(`customModes: '${cm.name}' names the file's own brand, '${cm.brand}', as an added brand`);
     const seen = brandBases.get(cm.brand) ?? [];
     const twin = seen.find((s) => s.base === cm.base);
@@ -144,17 +146,25 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
       throw new Error(`modeLevers: '${first.name}' and '${cm.name}' both belong to brand '${cm.brand}', so they must hold the same non-color settings, and they differ`);
     brandBases.set(cm.brand, [...seen, { base: cm.base, name: cm.name }]);
   }
+  const customModes = modesAsBrands(authoredModes, fileSlug);
   // The full mode list: built-ins first, customs appended (canonical order). A fresh array so the
   // shared ALL_MODES constant is never mutated when `input.modes` was omitted.
-  // Then each added brand's generated high-contrast modes (#4472 phase 3). They join the resolve list only: every
+  // Then each added brand's generated modes: high contrast (#4472 phase 3), and the light or dark it wasn't given
+  // (#5642). They join the resolve list only: every
   // per-mode input below is still checked against `modesAll` and `CUSTOMIZABLE_MODES`, so none can name one.
-  const generated = brandHighContrastModes(customModes, modes);
+  const generated = generatedBrandModes(customModes, modes, new Set([...VALID_MODES, ...customNames]),
+    new Set(customModes.filter((_, i) => authoredModes[i]?.brand === undefined).map((c) => c.brand)));
   for (const g of generated) {
     if (customNames.includes(g.name))
       throw new Error(`customModes: the file already has a custom mode named '${g.name}', the name ${g.brand}'s generated ${g.base} mode takes. Rename that custom mode.`);
   }
   const modesAll: ModeName[] = customNames.length ? [...modes, ...customNames] : modes;
   if (customModes.length) notes.push(`custom modes: ${customModes.map((cm) => `${cm.name} (started from ${cm.base})`).join(', ')} — each keeps the copy of that mode's settings taken when it was made, and later changes to that mode do not reach it.`);
+  // DRAFT wording, both. A brand named apart from its mode, and a dark one in a file with Dark off, are said, never silent.
+  const renamed = customModes.filter((cm, i) => authoredModes[i]?.brand === undefined && cm.brand !== cm.name);
+  if (renamed.length) notes.push(`custom modes: ${renamed.map((cm) => `${cm.name} is the brand ${cm.brand}`).join(', ')} — another brand in the file has the mode's own name, or it isn't lowercase words joined by single hyphens.`);
+  const hidden = customModes.filter((cm, i) => authoredModes[i]?.brand === undefined && !modes.includes(cm.base));
+  if (hidden.length) notes.push(`custom modes: ${hidden.map((cm) => cm.name).join(', ')} — started from dark, and this file has Dark off, so its dark colors are in the token files and not in Figma.`);
   // Per-mode colour overrides (Phase A1) — customizable modes only. A mode this brand doesn't
   // generate can't carry overrides; the generate-only built-ins (hc-light/hc-dark/wireframe) are
   // baseline-only (a later phase makes HC/wireframe customizable). Malformed palette/step refs
@@ -631,7 +641,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   // ramp via the SAME radiusScale(value, baseMd, 128) buildDims uses (same baseMd). Only a mode whose
   // re-derived ramp DIFFERS from the global baseline gets an entry (no-diff suppression — mirrors the
   // tempo lever below); an override that equals the global scale stays byte-identical.
-  // A generated high-contrast mode holds its brand's non-color settings (#4472): they are the brand's, not an appearance's.
+  // A generated mode holds its brand's non-color settings (#4472): they are the brand's, not an appearance's.
   const modeLevers = { ...(input.modeLevers ?? {}) };
   for (const g of generated) if (modeLevers[g.from]) modeLevers[g.name] = modeLevers[g.from];
   const radiusByMode: Record<string, RadiusStep[]> = {};
@@ -670,8 +680,8 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   const motionByMode: NonNullable<MotionAxis['motionByMode']> = {};
   // AN ADDED BRAND'S DURATIONS SNAP to the file's own steps (#4472, owner Q-BL3 A, docs/47 §4.3): a brand's mode
   // re-derives its ramp at its tempo, then each value takes the nearest step the file already has, so adding a brand
-  // adds no `motion.duration-ms` primitive. A custom mode no added brand owns keeps its exact ramp, as before.
-  const brandModes = new Set([...customModes.filter((c) => c.brand !== undefined), ...generated].map((c) => c.name));
+  // adds no `motion.duration-ms` primitive. Every added mode is a brand's (#5642); Dark keeps its exact ramp.
+  const brandModes = new Set([...customModes, ...generated].map((c) => c.name));
   const steps = fileDurationSteps(motion);
   const snap = (rec: Record<string, number>): Record<string, number> => Object.fromEntries(Object.entries(rec).map(([k, v]) => [k, snapToStep(v, steps)]));
   for (const [m, lev] of Object.entries(modeLevers)) {
@@ -699,7 +709,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   // tinted colorRgb (a tint override changes the shadow colour). Only overriding modes get an entry.
   const shadowAppearance: Record<string, 'light' | 'dark'> = { light: 'light', dark: 'dark' };
   for (const cm of customModes) shadowAppearance[cm.name] = cm.base === 'dark' ? 'dark' : 'light';   // custom mode's appearance = its base (validated to light/dark)
-  for (const g of generated) shadowAppearance[g.name] = g.base === 'hc-dark' ? 'dark' : 'light';
+  for (const g of generated) shadowAppearance[g.name] = g.base.endsWith('dark') ? 'dark' : 'light';
   const shadowByMode: NonNullable<ShadowAxis['shadowByMode']> = {};
   const baseShadowJson = JSON.stringify(shadow);   // global ramp (pre-shadowByMode); a light mode with no entry inherits its light layers via shadow/*
   for (const [mo, lev] of Object.entries(modeLevers)) {
@@ -1213,6 +1223,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   // anchors by). The contrast floors are untouched, so `resolveMode` re-gates every moved role the same way.
   // Validated against the customizable modes; `light` is the baseline every swap is measured from.
   const brandColorNames = new Set((input.brandColors ?? []).map((b) => b.name));
+  const recorded = new Set(authoredModes.filter((c) => c.brand !== undefined).map((c) => c.name));
   const modePalettes: NonNullable<Theme['modePalettes']> = {};
   const gradientsByMode: Record<string, ReturnType<typeof buildGradient>['gradients']> = {};
   for (const [m, swaps] of Object.entries(input.modePalettes ?? {}) as [ModeName, Record<string, string>][]) {
@@ -1223,9 +1234,9 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     if (m === 'light')
       throw new Error(`modePalettes: 'light' is the baseline every swap is measured from — change the palette itself (primary or brandColors), not modePalettes.light`);
     for (const [from, to] of Object.entries(swaps ?? {})) {
-      // An added brand's mode also swaps the file's grays and statuses (#4472), each for a palette built to stand in for
+      // A recorded brand's mode also swaps the file's grays and statuses (#4472), each for a palette built to stand in for
       // it: every contrast floor is measured from the grays, so an ordinary color never takes their place.
-      if (brandModes.has(m) && palettes.some((p) => p.palette === from && p.palette === p.role)) {
+      if (recorded.has(m) && palettes.some((p) => p.palette === from && p.palette === p.role)) {
         const ramp = input.brandColors?.find((b) => b.name === to)?.ramp;
         if (standsInFor(ramp) !== from) throw new Error(`modePalettes.${m}.${from}: '${to}' can't stand in for ${from} — name a brandColors entry whose ramp is '${from}'`);
         continue;
@@ -1256,7 +1267,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     if (JSON.stringify(moved) !== JSON.stringify(gradient.gradients)) gradientsByMode[m] = moved;
     notes.push(`modePalettes: in ${m}, ${Object.entries(swaps).map(([f, t]) => `${f} → ${t}`).join(', ')} — every role, link, interactive column and gradient stop on a swapped palette uses its replacement there, anchored at the replacement's own shade and held to the same contrast floors.`);
   }
-  // A brand's generated high-contrast modes draw from its own palettes (#4472), and are gated at high contrast's bars.
+  // A brand's generated modes draw from its own palettes (#4472), each gated at its own appearance's bars.
   for (const g of generated) {
     const swap = modePalettes[g.from], stops = gradientsByMode[g.from];
     if (swap) modePalettes[g.name] = swap;
@@ -1279,7 +1290,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
 
   return {
     id: input.id, root, namespace: `${root}.${CORE_TIER}.palette`, colorFormat: 'hex', modes: generated.length ? [...modesAll, ...generated.map((g) => g.name)] : modesAll, palettes, roleToPalette, notes,
-    ...(customModes.length ? { customModes: [...customModes, ...generated.map(({ from: _, ...g }) => g)] } : {}),
+    ...(customModes.length ? { customModes: [...customModes, ...generated.map(({ from: _, ...g }) => ({ ...g, generated: true as const }))] } : {}),
     ...(input.icons && (Object.keys(input.icons.map ?? {}).length || Object.keys(input.icons.glyphs ?? {}).length) ? { icons: input.icons } : {}),
     ...(Object.keys(radiusByMode).length || Object.keys(familiesByMode).length || Object.keys(weightRolesByMode).length || Object.keys(lineHeightRepointByMode).length || Object.keys(letterSpacingRepointByMode).length || Object.keys(motionByMode).length || Object.keys(easingRolesByMode).length || Object.keys(shadowByMode).length || Object.keys(sizesByMode).length ? { modeLevers } : {}),
     roleAnchorStep: { brand: anchorStep, neutral: 500, success: 500, warning: 500, danger: 500, info: 500, action: actionAnchorStep },
