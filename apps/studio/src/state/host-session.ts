@@ -302,7 +302,9 @@ export interface HostSession {
   readonly panelsClean: { readonly busy: false | 'count' | 'remove'; readonly count: { readonly drawn: number; readonly removable: number;
       /** #5198 slice 4: the removable panels by set, each with the set's name the host read, for one row per set. */
       readonly sets?: readonly { readonly set: string; readonly name: string; readonly n: number }[] } | null;
-    readonly verdict: { readonly removed: number; readonly kept: number; readonly error: string | null } | null };
+    readonly verdict: { readonly removed: number; readonly kept: number; readonly error: string | null; readonly failed?: number } | null;
+    /** #6015: why the last count failed, or null. */
+    readonly unread?: string | null };
   /** #3129 Q833 A: the file's add queue, as the host last read it (`file-sets`, `file-due`, or a queue write's answer),
    *  or as the panel last wrote it while that write's answer is out. `null` until the host has said (and on the web). */
   readonly addQueue: readonly string[] | null;
@@ -397,6 +399,14 @@ const unpend = (op: OpKey, s: HostSession): Partial<HostSession> => {
   }
 };
 
+/** #6015: Clean up's removal the host refused, out of its waiting state, with why. */
+const unclean = (op: 'prune' | 'styleguide', s: HostSession, why: string): Partial<HostSession> => {
+  if (op === 'styleguide') return s.styleGuideCleanup === 'pending' ? { styleGuideCleanup: { ok: false, summary: why } } : {};
+  const slot = (c: HostSession['panelsClean']): HostSession['panelsClean'] => ({ ...c, busy: false, verdict: { removed: 0, kept: 0, error: why } });
+  return { ...(s.pruneBusy === 'delete' ? { pruneBusy: false, pruneVerdict: { ok: false, applied: false, count: 0, summary: why } } : {}),
+    ...(s.panelsClean.busy === 'remove' ? { panelsClean: slot(s.panelsClean) } : {}), ...(s.specsClean.busy === 'remove' ? { specsClean: slot(s.specsClean) } : {}) };
+};
+
 /** The session with the agent's run marked settled, when `m` is that run's verdict. */
 const settleAgent = (s: HostSession, m: HostMessage): HostSession => {
   const r = s.agentRun;
@@ -466,10 +476,13 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
       // An agent's Draw specs runs as the build, and its confirmed set-override as Theme (#3394).
       const agentHolds = s.agentRun?.op === 'specs' ? 'components' : s.agentRun?.op === 'override' ? 'apply' : s.agentRun?.op;
       const heldOp = AGENT_OP[m.held ?? m.cmd];
+      if (m.agent) return next;
+      // #6015: Clean up's removals run one at a time, so a refused one is the one out, whatever holds the file, and no
+      // answer is coming: it ends here with the host's words, and its rows stay.
+      const clean = op === 'prune' || op === 'styleguide' ? unclean(op, s, m.message) : {};
       // #6013: a newer build's file refuses the panel's own request with nothing running, so no verdict will fill the slot.
-      if (m.agent || (m.code === 'busy' && heldOp === op && agentHolds !== op)) return next;
-      const clean = m.code === 'newer-file' && op === 'prune' ? { panelsClean: { ...s.panelsClean, busy: false as const }, specsClean: { ...s.specsClean, busy: false as const } } : {};
-      return { ...next, ...clean, ...unpend(op, s) };
+      if (m.code === 'busy' && heldOp === op && agentHolds !== op) return { ...next, ...clean };
+      return { ...next, ...unpend(op, s), ...clean };
     }
     case 'restore-input-error':
       return { ...s, restoreError: m.message };
@@ -587,8 +600,14 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
       return { ...s, updatesOffError: m.error ? { def: m.def, off: m.off, error: m.error } : null };
     case 'panels-clean-result':
       // #3137 Q3137.7 A: a count, or a removal's outcome with the count after it.
-      return { ...s, [m.of === 'specs' ? 'specsClean' : 'panelsClean']: { busy: false, count: m.error && !m.applied ? s[m.of === 'specs' ? 'specsClean' : 'panelsClean'].count : { drawn: m.drawn, removable: m.removable, ...(m.sets ? { sets: m.sets } : {}) },
-        verdict: m.applied ? { removed: m.removed, kept: m.kept, error: m.error } : s[m.of === 'specs' ? 'specsClean' : 'panelsClean'].verdict } };
+      {
+        const slot = m.of === 'specs' ? 'specsClean' : 'panelsClean';
+        // #6015: a removal that threw counted nothing, so the last count stands and its rows stay; one that got some of
+        // them out first has no count that is true.
+        const count = !m.error || (m.applied && !m.uncounted) ? { drawn: m.drawn, removable: m.removable, ...(m.sets ? { sets: m.sets } : {}) } : m.removed ? null : s[slot].count;
+        return { ...s, [slot]: { busy: false, count, verdict: m.applied ? { removed: m.removed, kept: m.kept, error: m.error, ...(m.failed ? { failed: m.failed } : {}) } : s[slot].verdict,
+          ...(m.error && !m.applied ? { unread: m.error } : {}) } };
+      }
     case 'hand-edits':
       return { ...s, handEdits: new Map([...s.handEdits, [m.def, { members: m.members, edited: m.edited }]]) };
     case 'hand-edits-done':
@@ -692,6 +711,8 @@ export const topicsFor = (m: HostMessage, prev: HostSession, next: HostSession):
     // #1957: the drawer's row, plus the page row whose control a declined panel request left pending.
     case 'refused': {
       if (next === prev) return [];
+      // #6015: Clean up's tab, whose removal the refusal ended.
+      if (next.panelsClean !== prev.panelsClean || next.specsClean !== prev.specsClean || next.styleGuideCleanup !== prev.styleGuideCleanup) return ['host', 'host:update', 'host:sgpage'];
       const page: HostTopic | null = next.componentState !== prev.componentState ? 'host:components'
         : next.fileSetupState !== prev.fileSetupState ? 'host:filesetup' : next.styleGuideState !== prev.styleGuideState ? 'host:styleguide' : null;
       return page ? ['host', page] : ['host'];
