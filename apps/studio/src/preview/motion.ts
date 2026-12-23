@@ -14,7 +14,7 @@
  * WHAT THE STAGE SHOWS (#5484): the preset last edited on the levers or chosen on the stage (`state/motion-view.ts`).
  *
  * LOOP (#5484): the stage plays again each time it ends, until it is turned off. Turning it on is the request, so it plays at
- * once; it is off on every visit and held under reduced motion, so nothing loops unasked.
+ * once; it is off on every visit and held under reduced motion, whenever that is turned on, so nothing loops unasked.
  *
  * THE STAGE'S TWO SWITCHES (#4571 PR 4, §3.3, §3.4): Reduced motion and Compare are view state like Slow motion, kept here
  * across repaints and never written to the brand. A switch repaints as a mode change does, so it plays nothing by itself.
@@ -118,7 +118,16 @@ export const mountMotionPreview = (host: HTMLElement, cleanups: (() => void)[]):
   stack.append(card);
   host.replaceChildren(stack);
   // #5484: a width class on the pane, as the levers' (`frame.ts`), so a narrow pane keeps the scene in view.
-  const fit = new ResizeObserver(() => { stack.dataset.fit = stack.clientWidth > 0 && stack.clientWidth < STACK_SNUG_MAX ? 'snug' : 'full'; });
+  /** The chip in hand, focused or else playing, whole inside its row: a narrow pane's row scrolls, and a repaint draws it at
+   *  its start. Read again when the pane is shown, since a hidden row has no width to scroll in. */
+  const showChip = (): void => {
+    const row = card.querySelector<HTMLElement>('.mo-usedby');
+    const chip = row?.querySelector<HTMLElement>('.mo-usedby-chip:focus') ?? row?.querySelector<HTMLElement>('.mo-usedby-chip[aria-pressed="true"]');
+    if (!row || !chip || row.scrollWidth <= row.clientWidth) return;
+    const r = row.getBoundingClientRect(), c = chip.getBoundingClientRect();
+    if (c.left < r.left || c.right > r.right) row.scrollLeft += c.left - r.left - (r.width - c.width) / 2;
+  };
+  const fit = new ResizeObserver(() => { stack.dataset.fit = stack.clientWidth > 0 && stack.clientWidth < STACK_SNUG_MAX ? 'snug' : 'full'; showChip(); });
   fit.observe(stack);
   cleanups.push(() => fit.disconnect());
   /** Whether the stage has played on this visit: Play becomes Replay. */
@@ -133,7 +142,7 @@ export const mountMotionPreview = (host: HTMLElement, cleanups: (() => void)[]):
   const opened = lastGoodInput;
   const beforeTheme = baseline((now) => motionBeforeInput(now, opened));
 
-  const paint = (why: 'mount' | 'brand' | 'mode'): void => redrawKept(card, () => draw(why));
+  const paint = (why: 'mount' | 'brand' | 'mode'): void => { redrawKept(card, () => draw(why)); showChip(); };
   const draw = (why: 'mount' | 'brand' | 'mode'): void => {
     const { c, cur, shadow } = motionContext();
     const page = SG_SURFACES[0];
@@ -186,5 +195,10 @@ export const mountMotionPreview = (host: HTMLElement, cleanups: (() => void)[]):
       card.querySelector<HTMLElement>('[data-p3="motion-stage-play"]')!.textContent = MOTION_PREVIEW_COPY.stage.replay;
     }
   }));
+  // The viewer's reduced motion turned on while the page is open ends a running loop at once, and leaves it off after (#5484).
+  const asked = matchMedia('(prefers-reduced-motion: reduce)');
+  const onAsked = (): void => { loop = false; paint('mode'); };
+  asked.addEventListener('change', onAsked);
+  cleanups.push(() => asked.removeEventListener('change', onAsked));
   paint('mount');
 };
