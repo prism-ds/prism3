@@ -1507,8 +1507,8 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 /* #5484: Motion's wall. Each tile is the stage's own scene, drawn at twice the tile's width and halved, so its parts keep the
    proportions they have on the stage. The scene is the brand's; everything around it is the chrome's. */
 .p3-mo-dials { display: grid; gap: var(--p3-space-250) var(--p3-space-200); }
-.p3-mo-wall, .p3-mo-group { display: grid; gap: var(--p3-space-100); }
-.p3-mo-wall { gap: var(--p3-space-250); }
+.p3-mo-wall { display: grid; gap: var(--p3-space-250); }
+.p3-mo-group { display: grid; gap: var(--p3-space-150); }
 .p3-mo-group > .p3-rows-sub { margin: 0; }
 .p3-mo-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--p3-step-w) * 1.5), 1fr)); gap: var(--p3-space-100); }
 .p3-mo-tile {
@@ -1523,7 +1523,9 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-mo-tile-scene > .mo-scene { width: 200%; height: 200%; border: 0; border-radius: 0; scale: 0.5; transform-origin: 0 0; }
 .p3-mo-tile > :not(.p3-mo-tile-scene) { margin-inline: var(--p3-space-100); }
 .p3-mo-tile-name { font-size: var(--p3-fs-14); }
-.p3-mo-tile-name > b, .p3-mo-tweak-head > b { font-weight: var(--p3-fw-strong); }
+.p3-mo-tile-name > b { font-weight: var(--p3-fw-strong); }
+/* Emphasis, not a heading's weight: these name a control's box and its value (TY2 A). */
+.p3-mo-tweak-head > b { font-weight: var(--p3-fw-emphasis); }
 .p3-mo-tile-says { flex: 1 1 auto; color: var(--p3-text-2); font-size: var(--p3-fs-12); line-height: var(--p3-lh-cozy); }
 .p3-mo-tile-time { display: flex; align-items: center; gap: var(--p3-space-100); }
 .p3-mo-tile-bar { flex: 1 1 auto; height: var(--p3-space-050); background: var(--p3-fill-1); border-radius: var(--p3-radius-md); overflow: hidden; }
@@ -1539,7 +1541,7 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-btn.p3-mo-step-btn { min-width: var(--p3-ctl-h); padding: 0; font-size: var(--p3-fs-16); }
 .p3-mo-step-btn[aria-disabled="true"] { color: var(--p3-disabled-ink); border-color: var(--p3-disabled-edge); background: var(--p3-disabled-fill); cursor: not-allowed; }
 .p3-mo-step-now { display: grid; min-width: calc(var(--p3-step-w) * 1.25); text-align: center; }
-.p3-mo-step-now > b { font-family: var(--p3-font-mono); font-weight: var(--p3-fw-strong); }
+.p3-mo-step-now > b { font-family: var(--p3-font-mono); font-weight: var(--p3-fw-emphasis); }
 .p3-mo-step-now > small { color: var(--p3-text-2); font-size: var(--p3-fs-12); }
 /* #5484: the motion stage's controls. What plays (the preset, then the patterns that use it), then the transport, one row that
    wraps where it must. */
@@ -1553,7 +1555,8 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
    scrolls, and the scene is a little shorter. The padding is the room a chip's focus ring needs inside the scroll. */
 .p3-preview-stack[data-fit="snug"] .mo-usedby { flex-wrap: nowrap; max-width: 100%; padding: var(--p3-space-050); margin: calc(-1 * var(--p3-space-050)); overflow-x: auto; scrollbar-width: none; }
 .p3-preview-stack[data-fit="snug"] .mo-usedby-lab { margin-inline-end: 0; white-space: nowrap; }
-.p3-preview-stack[data-fit="snug"] .mo-usedby-chip { flex: none; }
+/* A chip is never wider than its row, so the one playing can always be shown whole; the scene's caption says a cut name in full. */
+.p3-preview-stack[data-fit="snug"] .mo-usedby-chip { flex: none; display: block; max-width: 100%; padding-inline: var(--p3-space-100); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .p3-preview-stack[data-fit="snug"] .mo-scene { height: calc(var(--p3-gbar-h) * 4); }
 /* Compare with Before, stacked: the two scenes sit one under the other, since the timeline below already says each time it had. */
 .p3-preview-stack[data-fit="snug"] [data-compare="before"] .mo-side[data-motion-side="base"] .mo-timeline { display: none; }

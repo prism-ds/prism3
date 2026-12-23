@@ -12,12 +12,13 @@ preset opens on its home component, typed in that file from the approved page: t
 would show `fade` on a dialog, where it moves only the content. A pattern already on the stage that plays the edited half
 stays, so a second edit doesn't move the viewer.
 
-**Loop** is asked for each visit, is never on when Motion opens, and is held off under the viewer's reduced motion, so the rule
-that nothing loops unasked holds (R8, WCAG 2.2.2). A stage taken off the page ends its own loop: the timer asks whether it is
+**Loop** is asked for each visit, is never on when Motion opens, and is held off under the viewer's reduced motion, also when that is
+turned on while it runs, so the rule that nothing loops unasked holds (R8, WCAG 2.2.2). A stage taken off the page ends its own loop: the timer asks whether it is
 still there, so no caller has to stop it.
 
 The heading "In motion" and its line are gone: the stage is the first thing in the section, and the approved page has
-neither. In a pane under 480px the pattern chips keep one line that scrolls. `surface` has six, which took four rows. The new styles are in
+neither. In a pane under 480px the pattern chips keep one line that scrolls. `surface` has six, which took four rows. A repaint draws
+the row at its start, so each paint, and the pane being shown, brings the chip in hand back into view. The new styles are in
 `chrome.css`: a rule added to `styles.css` needs the live-CSS baseline rewritten, and every PR of this arc would then meet there.
 
 **For the next lane.** The arms are in `test-chrome.mjs`'s section 4571, so no shard list moved. **Playback**, the
