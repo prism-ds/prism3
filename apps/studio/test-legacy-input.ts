@@ -333,5 +333,25 @@ console.log('\n#4538 with #4472: a saved brand that needs its custom mode rename
   ok(is(savedFrom(b)), '#4538+#4472 Reset: returns to the brand with both changes');
 }
 
+console.log('\na saved brand with a value of the wrong type is left as stored, for the engine to refuse by name');
+// EXPECTED: the same object back, no note, and a refusal naming the field, typed here. Mutation: the `try` around
+// `migrate` dropped → `wrong type/modes list`, the one a step of the migration stops on.
+{
+  const shipped = (exampleBrands as Record<string, BrandInput>).prism3;
+  const CASES: Array<[string, object, string]> = [
+    ['name', { name: 2026 }, 'name: 2026'], ['customModes', { customModes: 7 }, 'customModes: 7'], ['customModes list', { customModes: [7, null] }, 'customModes[0]: 7'],
+    ['mode brand', { customModes: [{ name: 'night', base: 'dark', brand: 7 }] }, 'customModes[0].brand: 7'], ['typography', { typography: 7 }, 'typography: 7'],
+    ['icons', { icons: 7 }, 'icons: 7'], ['modes list', { modes: [null] }, 'modes[0]: null'], ['modeAnchors', { modeAnchors: { dark: 7 } }, 'modeAnchors.dark: 7'], ['primaryPins', { primaryPins: 7 }, 'primaryPins: 7'],
+  ];
+  for (const [label, edit, says] of CASES) {
+    const b = { ...structuredClone(shipped), ...edit } as unknown as BrandInput;
+    let m: ReturnType<typeof migrateStoredInput> | null = null, threw = '';
+    try { m = migrateStoredInput(b); } catch (e) { threw = (e as Error).message; }
+    const said = m ? refusal(m.input) ?? 'taken' : '';
+    ok(m !== null && m.notes.length === 0 && JSON.stringify(m.input) === JSON.stringify(b) && said.startsWith(says) && savedFrom(b) === null,
+      `wrong type/${label}: comes through as stored, and the engine names it (${threw ? `threw ${threw}` : said})`);
+  }
+}
+
 console.log(`\n${executed - failed}/${executed} legacy-input assertions passed.`);
 if (failed) process.exit(1);

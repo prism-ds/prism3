@@ -6861,6 +6861,13 @@ const REFUSED_CASES = [
   { label: 'modes bogus', mention: "'bogus'", edit: { modes: ['light', 'bogus'] } },
   // #5734: an added brand saved with settings that differ between its modes. It opens as any refused brand does, unchanged.
   { label: "#5734 an added brand's modes disagree", mention: "'brand-b-light'", edit: { modeLevers: { 'brand-b-light': { tempo: 'snappy' }, 'brand-b-dark': { tempo: 'relaxed' } } } },
+  // A value of the wrong type, which the engine names. MUTATION: `assertBrandTypes` not called → each `… the notice says`.
+  { label: 'a name that is a number', mention: 'name: 2026', edit: { name: 2026 } },
+  { label: 'a mode whose brand is a number', mention: 'customModes[0].brand: 7', kept: 'brand: 7', edit: { customModes: [{ name: 'night', base: 'dark', brand: 7 }] } },
+  { label: 'pins that are not a list', mention: 'primaryPins: 7', edit: { primaryPins: 7 } },
+  // A brand the engine takes and the first render stops on: `stops` makes the render throw once, while that brand is saved.
+  // MUTATION: `build()` in `entry.ts` outside its guard → `… boots with no uncaught error` and every line after it.
+  { label: 'a brand the first render stops on', mention: 'stops-the-render', edit: { id: 'stops-the-render' }, stops: true },
 ];
 const storedRaw = (page) => page.evaluate(() => { try { return localStorage.getItem('prism3:brandInput'); } catch { return 'unreadable'; } });
 const readNotice = (page) => page.evaluate(() => {
@@ -6888,6 +6895,11 @@ for (const c of REFUSED_CASES) {
   }, c.edit);
   ok(!!seededRaw, `#1989 ${c.label}: the studio persisted a brand this test could edit`);
   drain();
+  if (c.stops) await page.addInitScript((id) => {
+    if (!(localStorage.getItem('prism3:brandInput') ?? '').includes(id)) return;
+    const set = Element.prototype.setAttribute; let once = true;
+    Element.prototype.setAttribute = function (k, v) { if (once && v === 'frame') { once = false; throw new Error(`test: ${id}`); } return set.call(this, k, v); };
+  }, c.mention);
   await page.reload({ waitUntil: 'networkidle' });
 
   // ── boot, before any click ──
@@ -6908,7 +6920,7 @@ for (const c of REFUSED_CASES) {
     hooks.click(page.locator('[data-p3="refused-brand-export"]'), { timeout: 4000 }).catch(() => {}),
   ]);
   const md = dl ? await readFile(await dl.path(), 'utf8').catch(() => '') : '';
-  const kept = c.mention.replace(/'/g, '');
+  const kept = c.kept ?? c.mention.replace(/'/g, '');
   ok(!!dl && dl.suggestedFilename().endsWith('.design.md') && md.includes(kept),
     `#1989 ${c.label}: Export saved brand downloads a design.md that keeps what was refused — file ${JSON.stringify(dl?.suggestedFilename() ?? null)}, mentions ${kept}: ${md.includes(kept)}`);
 

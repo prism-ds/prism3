@@ -65,6 +65,12 @@ const modeNote = ({ from, to, brand }: ModeRename): string =>
  *  #4206's anchor and empty-list notes and #4538's are still DRAFT; #5068's links note is approved. */
 export const migrateStoredInput = (raw: unknown): Migrated => {
   if (!isObj(raw)) return { input: raw, notes: [] };
+  // A brand with a value of the wrong type can stop a step below. It is left exactly as stored, so the engine's own check
+  // refuses it by name, and the caller says so.
+  try { return migrate(raw); } catch { return { input: raw, notes: [] }; }
+};
+
+const migrate = (raw: Loose): Migrated => {
   // Q-HC2: first, so every note below names the mode by the name it now has.
   const free = renameClashingModes(raw as unknown as BrandInput);
   const b = structuredClone(free.input) as unknown as Loose;

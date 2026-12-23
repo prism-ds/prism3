@@ -57524,6 +57524,69 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(new Set(wash).size === 1 && wash[0] === '0.5/0.6', `#5792 raised in high contrast dark (d): prism3's gray wash is still opacity 50 and 60 in every mode (got ${[...new Set(wash)].join(', ')})`);
 }
 
+// THE TYPE OF EVERY BRAND FIELD (`brand-shape.ts`). The oracle is the published schema, walked here; the subject is
+// `brandTheme`, which every route calls and which reads no schema. At each field a value of every type the schema doesn't
+// take is put in a real brand, and `brandTheme` must refuse it in words: a plain `Error` naming the field, never a
+// `TypeError` from further in, and never a theme.
+// MUTATIONS, each failing here by name: `assertBrandTypes` not called → `brand types/refused`; a field dropped from the
+// table (`name: T`) → `brand types/refused`, naming it; `null` let through as an object → `brand types/refused`.
+{
+  type Node = Record<string, any>;
+  const schema = JSON.parse(readFileSync(resolve(HERE, './schema/theme-schema.json'), 'utf8')) as Node;
+  const at$ = (s: Node): Node => (s.$ref ? at$(schema.$defs[s.$ref.split('/').pop()]) : s);
+  const WRONG: Record<string, unknown> = { number: 7, string: 'zz', boolean: true, array: ['zz'], object: { zz: 1 }, null: null };
+  const jsonType = (v: unknown): string => (v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v);
+  /** Every type a node takes, across its branches. */
+  const typesOf = (raw: Node): string[] => { const s = at$(raw); return s.oneOf ? s.oneOf.flatMap(typesOf) : s.type ? [s.type === 'integer' ? 'number' : s.type]
+    : s.allOf ? typesOf(s.allOf[0]) : s.enum ? s.enum.map(jsonType) : 'const' in s ? [jsonType(s.const)] : Object.keys(WRONG); };
+  const base = structuredClone(readExampleBrand('./examples/harbor.design.md')) as unknown as Node;
+  type Path = Array<string | number>;
+  const put = (path: Path, v: unknown): BrandInput => {
+    const b = structuredClone(base); let c: any = b;
+    path.slice(0, -1).forEach((k, i) => { const list = typeof path[i + 1] === 'number'; if (typeof c[k] !== 'object' || c[k] === null || Array.isArray(c[k]) !== list) c[k] = list ? [] : {}; c = c[k]; });
+    c[path[path.length - 1]!] = v; return b as unknown as BrandInput;
+  };
+  const wrong: string[] = []; const fields = new Set<string>(); let probes = 0;
+  const probe = (path: Path, takes: readonly string[]): void => {
+    fields.add(path.join('.'));
+    for (const [type, v] of Object.entries(WRONG)) {
+      if (takes.includes(type)) continue;
+      probes++;
+      let said = 'taken';
+      try { brandTheme(put(path, v)); } catch (e) { const m = (e as Error).message; said = (e as Error).constructor === Error && path.some((k) => typeof k === 'string' && k !== 'zz' && m.includes(k)) ? '' : `${(e as Error).name}: ${m.slice(0, 60)}`; }
+      if (said) wrong.push(`${path.join('.')} as ${type} (${said})`);
+    }
+  };
+  // An open-keyed map gets one key: a mode every brand has where the map is by mode, a preset or a pattern slot the engine
+  // has where only those are taken (an unknown one is refused for its name, its value unread), else a made-up name.
+  const KEYS: Record<string, string> = { modeLevers: 'dark', surfaces: 'dark', modePalettes: 'dark', outlineHoverFill: 'dark', 'motionPersonality.presets': 'fade', 'motionPersonality.patterns': 'dialog/enter',
+    'motionPersonality.patterns.dialog/enter': 'panel.transform' };
+  const walk = (raw: Node, path: Path): void => {
+    const s = at$(raw);
+    for (const b of [...(s.oneOf ?? []), ...(s.allOf ?? [])]) walk(b, path);
+    for (const [k, sub] of Object.entries((s.properties ?? {}) as Node)) { probe([...path, k], typesOf(sub)); walk(sub, [...path, k]); }
+    if (s.additionalProperties && typeof s.additionalProperties === 'object') { const k = KEYS[path.join('.')] ?? 'zz'; probe([...path, k], typesOf(s.additionalProperties)); walk(s.additionalProperties, [...path, k]); }
+    if (s.items) { probe([...path, 0], typesOf(s.items)); walk(s.items, [...path, 0]); }
+  };
+  walk(schema, []);
+  ok(fields.size >= 300 && probes >= 1200 && wrong.length === 0, `brand types/refused: brandTheme refuses every wrong type the schema refuses, by name, across ${fields.size} fields and ${probes} values (not: ${wrong.slice(0, 5).join('; ') || 'none'}${wrong.length > 5 ? `; and ${wrong.length - 5} more` : ''})`);
+  // The words, typed here, for the shapes a person meets first.
+  const saidOf = (edit: object): string => { try { brandTheme({ ...base, ...edit } as unknown as BrandInput); return 'taken'; } catch (e) { return (e as Error).message; } };
+  const WORDS: Array<[object, string]> = [
+    [{ name: 2026 }, 'name: 2026 is invalid — must be text'],
+    [{ customModes: [{ name: 'night', base: 'dark', brand: 7 }] }, 'customModes[0].brand: 7 is invalid — must be text'],
+    [{ primaryPins: 7 }, 'primaryPins: 7 is invalid — must be a list'],
+    [{ primary: 'blue' }, 'primary: "blue" is invalid — must be a hex color, or an object with l, c and h'],
+    [{ typography: { families: { body: 400 } } }, 'typography.families.body: 400 is invalid — must be text or a list'],
+    [{ neutral: undefined }, 'neutral: missing — must be an object'],
+  ];
+  const off = WORDS.map(([edit, want]) => [saidOf(edit), want]).filter(([got, want]) => got !== want);
+  ok(off.length === 0, `brand types/words: each refusal names the field, the value and what it takes (off: ${off.map(([got, want]) => `${got} ≠ ${want}`).join('; ') || 'none'})`);
+  // What the engine takes still builds: every shipped brand, and a key this build doesn't know, which it ignores as before.
+  const kept = ['prism3', 'aurora', 'harbor'].filter((id) => { try { brandTheme({ ...readExampleBrand(`./examples/${id}.design.md`), laterField: 7 } as unknown as BrandInput); return false; } catch { return true; } });
+  ok(kept.length === 0, `brand types/taken: the shipped brands build, with an unknown field beside theirs ignored (refused: ${kept.join(', ') || 'none'})`);
+}
+
 // ------------------------------------------------------------------- report
 // LAST, after every arm (#3960, #4333). It sat ~640 lines up, so a late arm that failed printed
 // `N passed, 0 failed` above its own ❌. The #1268 scan at the top of this file fails by name if an `ok(`
