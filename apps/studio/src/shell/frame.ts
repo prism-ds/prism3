@@ -50,12 +50,14 @@
  * narrow tier (#2262, the owner's A), whose rows are its own, only the last step applies: the brand name is cut. See
  * `fitBar`.
  */
+import { redrawKept } from '../ui/lever-kit';
 import { currentMode, firstRun, page, rp, searchHits, searchQuery, setCurrentMode, setPage, setSearch, subscribe } from '../state/store';
 import { editableInstead, isDerived } from '../state/verdict';
 import { DOCS_HREF, THEME_TABS, TABS, areaOfPage, railAreas, homeOf, isMenuPage, newPageOf, pageOfTab, placeId, placeOfPage, placeOfTab, viewLabel, type AreaId, type Host, type NewPageKey, type PageKey, type Place, type TabId } from './pages';
-import { glyph, h, hook, linkTile, menuButton, tile } from './dom';
+import { escapeTip, glyph, h, hook, linkTile, menuButton, pageHead, tile } from './dom';
 import { mountRail } from './rail';
 import { mountDocumentation, type DocumentationLend } from './documentation';
+import { mountRemap, type RemapLend } from './remap';
 import { mountUpdateFile, type UpdateFileLend } from './update-file';
 import { mountReport, type ReportLend } from './report';
 import { REPORT_COPY } from '../state/report';
@@ -138,8 +140,9 @@ export const DERIVED_READONLY_NOTE = (m: string, instead: string): string => `${
  *  the ⓘ help buttons, the Show advanced folds (each names its body `p3-advb-…`), the Jump to links, the "way to" links
  *  between pages, and Continue. Everything else in the panel that a keyboard or a pointer can operate is a setting.
  *  #3079: Type's Show advanced settings switch (`.p3-disclose`) only shows rows, so it stays live as the folds do.
+ *  #5484: Motion's tiles and their "more" choose what the stage shows, and write nothing.
  *  #4872: an ⓘ's open tip (`.p3-tip`) and its × close help, so they stay live as the ⓘ does. */
-const STAYS_LIVE = ['.p3-info', '.p3-tip', '[aria-controls^="p3-advb-"]', '.p3-disclose', '.p3-jump-link', '.p3-deplink', '.p3-next'].join(', ');
+const STAYS_LIVE = ['.p3-mo-tile', '.p3-mo-more', '.p3-info', '.p3-tip', '[aria-controls^="p3-advb-"]', '.p3-disclose', '.p3-jump-link', '.p3-deplink', '.p3-next'].join(', ');
 /** Everything a keyboard or a pointer can operate (#1991's reach: native controls, ARIA widgets, editable regions and
  *  anything in the tab order). */
 const OPERABLE = ['button', 'select', 'textarea', 'input:not([type="hidden"])', 'a[href]', '[contenteditable]:not([contenteditable="false"])',
@@ -148,6 +151,8 @@ const OPERABLE = ['button', 'select', 'textarea', 'input:not([type="hidden"])', 
 
 /** The frame width at or below which it lays out as one narrow column (concept v6's `appNarrow`). */
 export const NARROW_MAX = 560;
+/** Q5484.7 A: up to this frame width one pane shows at a time. The frame is the window less the 60px rail, so an 820px window. */
+export const ONE_PANE_MAX = 760;
 /** #1975: the levers pane width below which it is `data-fit="snug"`, a width class for the same reason as narrow mode.
  *  #3553 M2 A raised it from 360 to 480: a fill row (swatch | name | step picker) does not fit one line until the pane is
  *  about 480 wide, so between 360 and 480 the picker squeezed the name to 20–40px. The two panes reach 480 at a 1200 web
@@ -213,6 +218,8 @@ export const mountFrame = (app: HTMLElement, opts: {
   readonly host: Host;
   /** #5095 S2: the token list, the Tokens area's page (it was Inspect's second view). */
   readonly tokens: TokenList;
+  /** Q5484.4 A: which half of the token list shows, the Tokens page's tabs. */
+  readonly tokenTier: { readonly read: () => 'primitive' | 'semantic'; readonly pick: (t: 'primitive' | 'semantic') => void };
   /** The host session's writes, as the Activity drawer reads them, and how it answers a request to show one (S1.4, S11),
    *  or null where there is no Figma file: the studio runs no write, so it mounts no drawer (#3011, Q121 A). */
   readonly activity: ActivityLend | null;
@@ -224,6 +231,8 @@ export const mountFrame = (app: HTMLElement, opts: {
   readonly collisions: CollisionsLend | null;
   /** #2909: Documentation's reads and writes, or null where there is no Figma file. */
   readonly documentation: DocumentationLend | null;
+  /** #5563: Remap's reads and its scan, or null where there is no Figma file. */
+  readonly remap: Omit<RemapLend, 'openUpdates'> | null;
   /** #2075 S2: Start's reads and acts, in both hosts (Q-SR1 A). */
   readonly start: StartLend;
   /** #3170 part 2: the status strip's reading and its Stop, or null where there is no Figma file. #4992 S4: read by the
@@ -255,19 +264,26 @@ export const mountFrame = (app: HTMLElement, opts: {
   // The product mark is the rail's logo on both hosts since Q2909.9 A (`rail.ts`), so the bar carries none.
   bar.append(barSlot);
 
-  // The narrow Settings / Preview toggle (Q7). It switches the two panes.
+  // The Settings / Preview switch (Q7), where one pane shows at a time (`data-panes="one"`, Q5484.7 A). It ends the page's
+  // title row, after the tabs, and stays there in both panes. Where its words don't fit it draws two icons (`fitSwitch`),
+  // the words then its buttons' names and tooltips.
   const paneToggle = hook(h('div', 'p3-seg p3-pane-toggle'), 'pane-toggle');
   paneToggle.setAttribute('role', 'group');
   paneToggle.setAttribute('aria-label', 'Show');
   let pane: 'settings' | 'preview' = 'settings';
   const paneButtons = (['settings', 'preview'] as const).map((p) => {
-    const b = hook(h('button', 'p3-seg-tab', p === 'settings' ? 'Settings' : 'Preview'), `pane-toggle-${p}`);
+    const word = p === 'settings' ? 'Settings' : 'Preview';
+    const b = hook(h('button', 'p3-seg-tab'), `pane-toggle-${p}`);
     b.type = 'button';
+    b.setAttribute('aria-label', word);
+    const tip = hook(h('span', 'p3-tile-tip', word), `pane-toggle-${p}-tip`);
+    tip.setAttribute('aria-hidden', 'true');
+    escapeTip(b, () => tip.getClientRects().length > 0, (on) => { if (on) b.append(tip); else tip.remove(); });
+    b.append(glyph(p === 'settings' ? 'sliders' : 'eye'), h('span', 'p3-pane-word', word), tip);
     b.onclick = () => { pane = p; render(); };
     return b;
   });
   paneToggle.append(...paneButtons);
-  bar.append(paneToggle);
 
   // The theme menu (F3; on the plugin too since the owner's top-bar decision of 2026-10-05, with Match Figma first).
   // The bar places it, before Activity and Export.
@@ -311,7 +327,10 @@ export const mountFrame = (app: HTMLElement, opts: {
   domRow.append(domWrap);
 
   // Q3 (the owner's QA notes, 2026-10-01): search sits behind an icon in the levers header.
-  nav.append(tabList, domRow, searchControl(cleanups));
+  const search = searchControl(cleanups);
+  // Search filters the settings, so opening it from the preview shows them.
+  search.querySelector('.p3-search-open')!.addEventListener('click', () => { if (pane === 'preview' && root.dataset.panes === 'one') { pane = 'settings'; render(); } });
+  nav.append(tabList, domRow, search, paneToggle);
 
   // Q1: Color's sub-pages sit UNDER the tab row's divider, at the top of the levers panel, never above
   // the line. So they are their own row, after the tab row, rather than part of it.
@@ -451,8 +470,6 @@ export const mountFrame = (app: HTMLElement, opts: {
   // the top bar from Q731 until then). The plugin's entry mounts the toggle into it; nothing ever clears it.
   const agent = host === 'figma' ? hook(h('div', 'p3-agent-slot'), 'rail-agent') : null;
 
-  // The Activity status line rides in the top bar, which is always drawn, on the bar's own ground.
-  if (activity) bar.append(activity.live);
   // The Build style guides page (S11.2): a full-width page of the shell's own, shown in the `page` layout.
   const menuPage = hook(h('main', 'p3-sgpage'), 'menu-page');
   menuPage.id = 'p3-menu-page';
@@ -523,7 +540,10 @@ export const mountFrame = (app: HTMLElement, opts: {
   root.prepend(rail.node);
   root.dataset.shell = 'rail';
   previewHead.insertBefore(verdict, previewHead.children[1] ?? null);
-  if (update) { root.append(update.layer); bar.append(update.status); }
+  if (update) root.append(update.layer, update.toast);
+  // #6323, #6329: the writes' polite lines sit on the body, as the levers' do (`choice-live-holder`): the open Updates drawer
+  // holds the frame before it inert, and the minimized strip hides the frame whole, and either would silence a line inside.
+  for (const line of [activity?.live, update?.status]) if (line) { document.body.append(line); cleanups.push(() => line.remove()); }
   if (report) root.append(report.layer);
   // #1909: over Update file's, since a refused theme step can open it while that run ends.
   if (collisions) root.append(collisions.layer);
@@ -687,6 +707,10 @@ export const mountFrame = (app: HTMLElement, opts: {
       if (want === 'documentation' && PRISM3_HOST === 'figma' && opts.documentation) {
         menuCleanups = [];
         mountDocumentation(menuPage, opts.documentation, () => root.dataset.w === 'narrow', menuCleanups);
+      } else if (PRISM3_HOST === 'figma' && typeof PRISM3_DEV === 'boolean' && PRISM3_DEV && want === 'remap' && opts.remap) {
+        // #5563: development builds only, until the match and Apply steps exist (`REMAP_AREA`, `pages.ts`).
+        menuCleanups = [];
+        mountRemap(menuPage, { ...opts.remap, openUpdates: () => update?.button.click() }, menuCleanups);
       } else if (want === 'export' && exportPage) {
         menuCleanups = [];
         menuPage.append(exportPage);
@@ -759,6 +783,7 @@ export const mountFrame = (app: HTMLElement, opts: {
     if (onMenu || homeView || !pageName) pageHeading.remove();
     else if (!pageHeading.isConnected) head.insertBefore(pageHeading, nav);
     if (home) previewBody.dataset.view = home; else delete previewBody.dataset.view;
+    fitSwitch();
   };
 
   /** #5095 S2: the Tokens area, full width in the menu page: its heading, then the token list (`main.ts`), in a host
@@ -766,11 +791,28 @@ export const mountFrame = (app: HTMLElement, opts: {
    *  controls redraw it in place, and so does every rebuild; a token a Color › Contrast link named opens on its row. */
   function mountTokens(cl: (() => void)[]): void {
     const wrap = hook(h('div', 'p3-tokens-page'), 'tokens-page');
-    const title = hook(h('h1', 'p3-sg-h1', TOKENS_COPY.title), 'tokens-title');
+    const tabList = h('div', 'p3-tabs');
+    tabList.setAttribute('role', 'tablist');
+    tabList.setAttribute('aria-label', TOKENS_COPY.title);
+    const tiers = ([['primitive', 'Primitives'], ['semantic', 'Semantics']] as const).map(([k, label]) => {
+      const b = tabButton('p3-tab', `p3-tokens-tab-${k}`, `token-tier-${k}`, label, 'p3-tokens-list');
+      b.onclick = () => { if (opts.tokenTier.read() !== k) { opts.tokenTier.pick(k); paint(); } };
+      return b;
+    });
+    tabList.append(...tiers);
+    tabList.addEventListener('keydown', (e) => {
+      const to = nextTab(tiers, e.target as HTMLElement, e.key);
+      if (!to) return;
+      e.preventDefault();
+      to.focus();
+      to.click();
+    });
     const list = hook(h('div', 'p3-legacy-card'), 'token-list');
     list.dataset.theme = 'light';
-    wrap.append(title, h('p', 'p3-note p3-tokens-intro', TOKENS_COPY.intro), list);
-    menuPage.append(wrap);
+    list.id = 'p3-tokens-list';
+    list.setAttribute('role', 'tabpanel');
+    wrap.append(h('p', 'p3-note p3-tokens-intro', TOKENS_COPY.intro), list);
+    menuPage.append(pageHead(hook(h('h1', undefined, TOKENS_COPY.title), 'tokens-title'), tabList), wrap);
     let painting = false;
     let target = tokenTarget;
     tokenTarget = null;
@@ -779,8 +821,11 @@ export const mountFrame = (app: HTMLElement, opts: {
       painting = true;   // the list can rebuild the theme as it draws, which notifies `brand` again
       try {
         const keep = menuPage.scrollTop;
-        list.replaceChildren();
-        opts.tokens(list, paint, target);
+        redrawKept(list, () => { list.replaceChildren(); opts.tokens(list, paint, target); });
+        // Read after the draw: a token a link named opens on the half that holds it.
+        const on = tiers[opts.tokenTier.read() === 'primitive' ? 0 : 1];
+        select(tiers, on);
+        list.setAttribute('aria-labelledby', on.id);
         if (!target) menuPage.scrollTop = keep;
       } finally { painting = false; }
       if (target) {
@@ -893,7 +938,25 @@ export const mountFrame = (app: HTMLElement, opts: {
     }
     if (sw && cut && full) sw.title = full; else sw?.removeAttribute('title');
   };
-  const refit = (): void => { fitWidths = null; fitBar(); };
+  /** Q5484.7 A: the switch draws its words where they fit beside the row's tabs, or its menu's chosen page, and its icons
+   *  where they don't. Measured with the words in, each time, so it depends on nothing drawn before it. */
+  const fitSwitch = (): void => {
+    delete paneToggle.dataset.icons;
+    if (!paneToggle.getClientRects().length) return;
+    const spare = (n: HTMLElement): number => n.clientWidth - n.scrollWidth;
+    let fits = true;
+    if (tabList.getClientRects().length) fits = spare(tabList) >= 0;
+    else if (domRow.getClientRects().length) {
+      const s = getComputedStyle(domSelect);
+      const ink = measure.getContext('2d')!;
+      ink.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+      fits = ink.measureText(domSelect.selectedOptions[0]?.textContent ?? '').width <= domSelect.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
+    }
+    if (fits) fits = spare(nav) >= 0;
+    if (!fits) paneToggle.dataset.icons = 'true';
+  };
+  const measure = document.createElement('canvas');
+  const refit = (): void => { fitWidths = null; fitBar(); fitSwitch(); };
   const mo = new MutationObserver(refit);
   mo.observe(barMain, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden', 'aria-busy', 'disabled'] });
   document.fonts.addEventListener('loadingdone', refit);
@@ -904,7 +967,9 @@ export const mountFrame = (app: HTMLElement, opts: {
     const w = app.getBoundingClientRect().right - root.getBoundingClientRect().left;
     const tier = w <= NARROW_MAX ? 'narrow' : 'wide';
     if (root.dataset.w !== tier) { root.dataset.w = tier; fitWidths = null; }
+    root.dataset.panes = w <= ONE_PANE_MAX ? 'one' : 'two';
     fitBar();
+    fitSwitch();
     syncSticky();
   });
   ro.observe(root);
@@ -918,6 +983,7 @@ export const mountFrame = (app: HTMLElement, opts: {
   leversFit.observe(levers);
   cleanups.push(() => leversFit.disconnect());
   root.dataset.w = app.getBoundingClientRect().width <= NARROW_MAX ? 'narrow' : 'wide';
+  root.dataset.panes = app.getBoundingClientRect().width <= ONE_PANE_MAX ? 'one' : 'two';
 
   render();
 

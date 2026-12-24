@@ -40,7 +40,7 @@
             "alpha": 0,
             "hex": "#000000"
           },
-          "$description": "Transparent — alpha 0, no paint. `field.fill` aliases it, so a field is framed by its border on any ground"
+          "$description": "Transparent — alpha 0, no paint. `field.fill` aliases it, so a field is framed by its border on any page or surface"
         },
         "primary": {
           "100": {
@@ -48,11 +48,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.9412,
-                0.8196,
-                0.8118
+                0.9647,
+                0.8118,
+                0.8078
               ],
-              "hex": "#f0d1cf"
+              "hex": "#f6cfce"
             },
             "$description": "Brand primary 100 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -61,11 +61,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.9216,
-                0.749,
-                0.7373
+                0.9843,
+                0.7255,
+                0.7137
               ],
-              "hex": "#ebbfbc"
+              "hex": "#fbb9b6"
             },
             "$description": "Brand primary 150 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -74,11 +74,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.9059,
-                0.6745,
-                0.6588
+                0.9961,
+                0.6353,
+                0.6157
               ],
-              "hex": "#e7aca8"
+              "hex": "#fea29d"
             },
             "$description": "Brand primary 200 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -87,11 +87,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.8902,
-                0.5961,
-                0.5843
+                0.9961,
+                0.5412,
+                0.5255
               ],
-              "hex": "#e39895"
+              "hex": "#fe8a86"
             },
             "$description": "Brand primary 250 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -100,11 +100,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.8706,
-                0.5176,
-                0.5059
+                1,
+                0.4353,
+                0.4314
               ],
-              "hex": "#de8481"
+              "hex": "#ff6f6e"
             },
             "$description": "Brand primary 300 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -113,11 +113,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.851,
-                0.4353,
-                0.4275
+                0.9725,
+                0.3333,
+                0.3608
               ],
-              "hex": "#d96f6d"
+              "hex": "#f8555c"
             },
             "$description": "Brand primary 350 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -126,11 +126,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.8314,
-                0.3451,
-                0.349
+                0.949,
+                0.2039,
+                0.2667
               ],
-              "hex": "#d45859"
+              "hex": "#f23444"
             },
             "$description": "Brand primary 400 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -139,11 +139,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.8078,
-                0.2392,
-                0.2667
+                0.8667,
+                0.1373,
+                0.2275
               ],
-              "hex": "#ce3d44"
+              "hex": "#dd233a"
             },
             "$description": "Brand primary 450 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -165,11 +165,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.7098,
-                0.0235,
-                0.1529
+                0.7137,
+                0.0039,
+                0.1451
               ],
-              "hex": "#b50627"
+              "hex": "#b60125"
             },
             "$description": "Brand primary 550 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -572,11 +572,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.8078,
-                0.8627,
-                0.8941
+                0.7922,
+                0.8667,
+                0.902
               ],
-              "hex": "#cedce4"
+              "hex": "#cadde6"
             },
             "$description": "Brand secondary 100 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -585,11 +585,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.7333,
-                0.8118,
-                0.8588
+                0.6902,
+                0.8196,
+                0.8863
               ],
-              "hex": "#bbcfdb"
+              "hex": "#b0d1e2"
             },
             "$description": "Brand secondary 150 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -598,11 +598,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.6549,
-                0.7608,
-                0.8235
+                0.5725,
+                0.7725,
+                0.8824
               ],
-              "hex": "#a7c2d2"
+              "hex": "#92c5e1"
             },
             "$description": "Brand secondary 200 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -611,11 +611,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.5725,
-                0.7098,
-                0.7922
+                0.4275,
+                0.7255,
+                0.8863
               ],
-              "hex": "#92b5ca"
+              "hex": "#6db9e2"
             },
             "$description": "Brand secondary 250 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -624,11 +624,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.4902,
-                0.6627,
-                0.7608
+                0.3137,
+                0.6784,
+                0.8549
               ],
-              "hex": "#7da9c2"
+              "hex": "#50adda"
             },
             "$description": "Brand secondary 300 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -637,11 +637,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.4,
-                0.6118,
-                0.7294
+                0.2078,
+                0.6235,
+                0.8196
               ],
-              "hex": "#669cba"
+              "hex": "#359fd1"
             },
             "$description": "Brand secondary 350 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -650,11 +650,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.3098,
-                0.5647,
-                0.698
+                0.1333,
+                0.5725,
+                0.7647
               ],
-              "hex": "#4f90b2"
+              "hex": "#2292c3"
             },
             "$description": "Brand secondary 400 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -663,11 +663,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.2,
-                0.5137,
-                0.6667
+                0.0706,
+                0.5176,
+                0.698
               ],
-              "hex": "#3383aa"
+              "hex": "#1284b2"
             },
             "$description": "Brand secondary 450 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -834,11 +834,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.9176,
-                0.8431,
+                0.9294,
+                0.8392,
                 0.8431
               ],
-              "hex": "#ead7d7"
+              "hex": "#edd6d7"
             },
             "$description": "Brand tertiary 100 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -847,11 +847,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.8902,
-                0.7843,
-                0.7843
+                0.9255,
+                0.7725,
+                0.7765
               ],
-              "hex": "#e3c8c8"
+              "hex": "#ecc5c6"
             },
             "$description": "Brand tertiary 150 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -860,11 +860,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.8627,
-                0.7255,
-                0.7255
+                0.9373,
+                0.698,
+                0.702
               ],
-              "hex": "#dcb9b9"
+              "hex": "#efb2b3"
             },
             "$description": "Brand tertiary 200 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -873,11 +873,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.8353,
-                0.6667,
-                0.6667
+                0.9333,
+                0.6275,
+                0.6275
               ],
-              "hex": "#d5aaaa"
+              "hex": "#eea0a0"
             },
             "$description": "Brand tertiary 250 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -886,11 +886,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.8118,
-                0.6039,
-                0.6078
+                0.9294,
+                0.549,
+                0.5608
               ],
-              "hex": "#cf9a9b"
+              "hex": "#ed8c8f"
             },
             "$description": "Brand tertiary 300 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -899,11 +899,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.7843,
-                0.5451,
-                0.549
+                0.9176,
+                0.4745,
+                0.4941
               ],
-              "hex": "#c88b8c"
+              "hex": "#ea797e"
             },
             "$description": "Brand tertiary 350 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -912,11 +912,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.7569,
-                0.4824,
-                0.4902
+                0.9098,
+                0.3843,
+                0.4275
               ],
-              "hex": "#c17b7d"
+              "hex": "#e8626d"
             },
             "$description": "Brand tertiary 400 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -925,11 +925,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.7333,
-                0.4196,
-                0.4314
+                0.8784,
+                0.3098,
+                0.3608
               ],
-              "hex": "#bb6b6e"
+              "hex": "#e04f5c"
             },
             "$description": "Brand tertiary 450 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -938,11 +938,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.702,
-                0.3569,
-                0.3765
+                0.8157,
+                0.2588,
+                0.3216
               ],
-              "hex": "#b35b60"
+              "hex": "#d04252"
             },
             "$description": "Brand tertiary 500 — Mid-Tone band (mid tones, steps 400–600) — mid-tone AA pivot (≥4.5:1 on white & black)"
           },
@@ -951,11 +951,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.6627,
-                0.2549,
-                0.2902
+                0.7137,
+                0.2,
+                0.2588
               ],
-              "hex": "#a9414a"
+              "hex": "#b63342"
             },
             "$description": "Brand tertiary 550 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -977,11 +977,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.5412,
-                0.1059,
-                0.1765
+                0.5608,
+                0.0627,
+                0.1608
               ],
-              "hex": "#8a1b2d"
+              "hex": "#8f1029"
             },
             "$description": "Brand tertiary 650 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
@@ -990,11 +990,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.4706,
-                0.0784,
-                0.1451
+                0.498,
+                0,
+                0.1294
               ],
-              "hex": "#781425"
+              "hex": "#7f0021"
             },
             "$description": "Brand tertiary 700 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
@@ -1003,11 +1003,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.4,
-                0.0471,
-                0.1137
+                0.4157,
+                0.0039,
+                0.1059
               ],
-              "hex": "#660c1d"
+              "hex": "#6a011b"
             },
             "$description": "Brand tertiary 750 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
@@ -1016,11 +1016,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.3294,
-                0.0235,
-                0.0824
+                0.3373,
+                0.0039,
+                0.0784
               ],
-              "hex": "#540615"
+              "hex": "#560114"
             },
             "$description": "Brand tertiary 800 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
@@ -1029,11 +1029,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.2667,
-                0.0078,
-                0.0549
+                0.2706,
+                0,
+                0.0588
               ],
-              "hex": "#44020e"
+              "hex": "#45000f"
             },
             "$description": "Brand tertiary 850 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
@@ -3245,7 +3245,7 @@
         "primary": {
           "$type": "color",
           "$value": "{rsds.core.palette.white}",
-          "$description": "Page surface — the canvas / base"
+          "$description": "Page surface — the base page, behind everything placed on it"
         },
         "secondary": {
           "$type": "color",
@@ -3676,17 +3676,17 @@
             "hover": {
               "$type": "color",
               "$value": "{rsds.core.palette.black-alpha.10}",
-              "$description": "primary interactive overlay — hover (10% neutral wash for the page ground; the dark-band twin is `inverse.interactive.primary.overlay.hover`)"
+              "$description": "primary interactive overlay — hover (10% neutral wash for the page; the inverse-band twin is `inverse.interactive.primary.overlay.hover`)"
             },
             "pressed": {
               "$type": "color",
               "$value": "{rsds.core.palette.black-alpha.20}",
-              "$description": "primary interactive overlay — pressed (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.primary.overlay.pressed`)"
+              "$description": "primary interactive overlay — pressed (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.primary.overlay.pressed`)"
             },
             "selected": {
               "$type": "color",
               "$value": "{rsds.core.palette.black-alpha.20}",
-              "$description": "primary interactive overlay — selected (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.primary.overlay.selected`)"
+              "$description": "primary interactive overlay — selected (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.primary.overlay.selected`)"
             }
           },
           "subtle-fill": {
@@ -3811,17 +3811,17 @@
             "hover": {
               "$type": "color",
               "$value": "{rsds.core.palette.black-alpha.10}",
-              "$description": "destructive interactive overlay — hover (10% neutral wash for the page ground; the dark-band twin is `inverse.interactive.destructive.overlay.hover`)"
+              "$description": "destructive interactive overlay — hover (10% neutral wash for the page; the inverse-band twin is `inverse.interactive.destructive.overlay.hover`)"
             },
             "pressed": {
               "$type": "color",
               "$value": "{rsds.core.palette.black-alpha.20}",
-              "$description": "destructive interactive overlay — pressed (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.destructive.overlay.pressed`)"
+              "$description": "destructive interactive overlay — pressed (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.destructive.overlay.pressed`)"
             },
             "selected": {
               "$type": "color",
               "$value": "{rsds.core.palette.black-alpha.20}",
-              "$description": "destructive interactive overlay — selected (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.destructive.overlay.selected`)"
+              "$description": "destructive interactive overlay — selected (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.destructive.overlay.selected`)"
             }
           }
         },
@@ -3960,17 +3960,17 @@
             "hover": {
               "$type": "color",
               "$value": "{rsds.core.palette.black-alpha.10}",
-              "$description": "neutral interactive overlay — hover (10% neutral wash for the page ground; the dark-band twin is `inverse.interactive.neutral.overlay.hover`)"
+              "$description": "neutral interactive overlay — hover (10% neutral wash for the page; the inverse-band twin is `inverse.interactive.neutral.overlay.hover`)"
             },
             "pressed": {
               "$type": "color",
               "$value": "{rsds.core.palette.black-alpha.20}",
-              "$description": "neutral interactive overlay — pressed (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.neutral.overlay.pressed`)"
+              "$description": "neutral interactive overlay — pressed (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.neutral.overlay.pressed`)"
             },
             "selected": {
               "$type": "color",
               "$value": "{rsds.core.palette.black-alpha.20}",
-              "$description": "neutral interactive overlay — selected (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.neutral.overlay.selected`)"
+              "$description": "neutral interactive overlay — selected (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.neutral.overlay.selected`)"
             }
           }
         }
@@ -4066,13 +4066,13 @@
         "fill": {
           "$type": "color",
           "$value": "{rsds.core.palette.transparent}",
-          "$description": "Form field fill — transparent by default (no paint): the border is the field boundary, so the fill sits correctly on any ground. Kept themable — point it at a surface step for a filled field. Hover adds a translucent wash; the fill itself does not change"
+          "$description": "Form field fill — transparent by default (no paint): the border is the field boundary, so the field reads the same on any page or surface. Kept themable — point it at a surface step for a filled field. Hover strengthens the border and leaves the fill as it is"
         },
         "border": {
           "rest": {
             "$type": "color",
             "$value": "{rsds.core.palette.neutral.450}",
-            "$description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 3:1 against `background.secondary`, the ground it is gated on, not the page alone"
+            "$description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 3:1 against `background.secondary`, the page tier it is measured on, not the base page alone"
           },
           "hover": {
             "$type": "color",
@@ -4266,7 +4266,7 @@
           "tertiary": {
             "$type": "color",
             "$value": "{rsds.core.palette.neutral.350}",
-            "$description": "Strongest border / divider on an inverse surface — the third rung of the inverse edge ladder"
+            "$description": "Strongest border / divider on an inverse surface — stronger than `inverse.border.secondary`"
           },
           "brand": {
             "$type": "color",
@@ -4764,7 +4764,7 @@
             "rest": {
               "$type": "color",
               "$value": "{rsds.core.palette.neutral.550}",
-              "$description": "Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at 3:1 against `inverse.background.secondary`, the ground it is gated on"
+              "$description": "Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at 3:1 against `inverse.background.secondary`, the inverse band it is measured on"
             },
             "hover": {
               "$type": "color",
@@ -6997,37 +6997,37 @@
         "2xs": {
           "$type": "dimension",
           "$value": "{rsds.core.dimension.16}",
-          "$description": "`icon.size.2xs` — 16px artboard (fixed grid; the icon in a small control)"
+          "$description": "`icon.size.2xs` — 16px artboard (fixed grid; the icon in a small button or text field)"
         },
         "xs": {
           "$type": "dimension",
           "$value": "{rsds.core.dimension.18}",
-          "$description": "`icon.size.xs` — 18px artboard (fixed grid; between 2xs and sm)"
+          "$description": "`icon.size.xs` — 18px artboard (fixed grid; the icon in a medium text field, and in a medium button by default)"
         },
         "sm": {
           "$type": "dimension",
           "$value": "{rsds.core.dimension.20}",
-          "$description": "`icon.size.sm` — 20px artboard (fixed grid; pairs with `size.sm`)"
+          "$description": "`icon.size.sm` — 20px artboard (fixed grid; the icon in a large button or text field, and in a small icon button)"
         },
         "md": {
           "$type": "dimension",
           "$value": "{rsds.core.dimension.24}",
-          "$description": "`icon.size.md` — 24px artboard (fixed grid; pairs with `size.md`)"
+          "$description": "`icon.size.md` — 24px artboard (fixed grid; the icon in a medium icon button)"
         },
         "lg": {
           "$type": "dimension",
           "$value": "{rsds.core.dimension.32}",
-          "$description": "`icon.size.lg` — 32px artboard (fixed grid; pairs with `size.lg`)"
+          "$description": "`icon.size.lg` — 32px artboard (fixed grid; the icon in a large icon button)"
         },
         "xl": {
           "$type": "dimension",
           "$value": "{rsds.core.dimension.40}",
-          "$description": "`icon.size.xl` — 40px artboard (fixed grid; pairs with `size.xl`)"
+          "$description": "`icon.size.xl` — 40px artboard (fixed grid; the box of a large avatar)"
         },
         "2xl": {
           "$type": "dimension",
           "$value": "{rsds.core.dimension.64}",
-          "$description": "`icon.size.2xl` — 64px artboard (fixed grid; past the control ladder, an x-large avatar)"
+          "$description": "`icon.size.2xl` — 64px artboard (fixed grid; the box of an x-large avatar)"
         }
       }
     },
@@ -7380,7 +7380,7 @@
         "offset-field": {
           "$type": "dimension",
           "$value": "{rsds.core.dimension.0}",
-          "$description": "focus ring offset, form fields — 0px (the ring sits on the field edge, so it does not collide with adjacent fields)"
+          "$description": "focus ring offset, on the edge — 0px (the ring sits on the element's own edge, as on an accordion header, a menu item, a navigation item or a tab, so nothing around it clips it)"
         },
         "style": {
           "$type": "strokeStyle",

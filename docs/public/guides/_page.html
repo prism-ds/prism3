@@ -5,15 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{title}} · Prism3 docs</title>
 <!--
-  The page around every guide (#3176, owner decision Q3176.3 A). apps/studio/docs-markdown.mjs fills each {{slot}}
-  from guides/<name>.md, cuts out each part:name fragment below to draw it where the guide needs it, and drops every
-  comment here, so this one never reaches a page. Every string a guide page adds lives in this file, so the
+  The page around every guide (#3176, owner decision Q3176.3 A), release note and report (#5983).
+  apps/studio/docs-markdown.mjs fills each {{slot}} from <section>/<name>.md, cuts out each part:name fragment below to draw it where the guide needs it, and drops every
+  comment here, so this one never reaches a page. Every string a drawn page adds lives in this file, so the
   US-English and voice gates scan them. Styles: ../docs.css (lint-ecosystem.ts's DOCS arm).
 -->
 <link rel="stylesheet" href="../docs.css">
 <script src="../docs.js"></script>
 </head>
 <body>
+<script>
+  // A folder served without its trailing slash (Vercel answers /docs/releases as well as /docs/releases/) would resolve
+  // this page's relative links one level up. The landing page does the same.
+  if (!/\/$|\.html$/.test(location.pathname)) location.replace(location.pathname + '/' + location.search + location.hash);
+</script>
 <header class="dhead">
   <a class="mark" href="../">Prism3 docs</a>
   <span class="crumb">/ {{crumb}}</span>
@@ -22,20 +27,18 @@
   </span>
 </header>
 <div class="guide">
-  <nav class="gnav" aria-label="Guides">
+  <nav class="gnav" aria-label="{{section}}">
     <details open>
-      <summary>All guides</summary>
-      <ol>{{guides}}</ol>
-      <p class="eyebrow">Reference</p>
-      <ol>{{reference}}</ol>
-    </details>
+      <summary>{{all}}</summary>
+      <ol>{{pages}}</ol>
+{{reference}}    </details>
   </nav>
   <main class="art">
 {{article}}
 <!-- pager -->
     <nav class="pager" aria-label="Previous and next guide">{{prev}}{{next}}</nav>
 <!-- /pager -->
-    <p class="foot">Source: <a href="{{source}}">guides/{{source}}</a>. AI agents read the markdown file; this page is drawn from it.</p>
+    <p class="foot">Source: <a href="{{source}}">{{folder}}/{{source}}</a>. AI agents read the markdown file; this page is drawn from it.</p>
   </main>
 <!-- toc -->
   <aside class="toc" aria-labelledby="toc-h">
@@ -44,14 +47,23 @@
   </aside>
 <!-- /toc -->
 </div>
-<!-- part:crumb-index -->Guides<!-- /part -->
-<!-- part:crumb-guide --><a href="index.html">Guides</a> / {{text}}<!-- /part -->
+<!-- part:section-guides -->Guides<!-- /part -->
+<!-- part:section-releases -->Release notes<!-- /part -->
+<!-- part:section-reports -->Reports<!-- /part -->
+<!-- part:all-guides -->All guides<!-- /part -->
+<!-- part:all-releases -->All releases<!-- /part -->
+<!-- part:all-reports -->All reports<!-- /part -->
+<!-- part:reference -->      <p class="eyebrow">Reference</p>
+      <ol>{{pages}}</ol>
+<!-- /part -->
+<!-- part:crumb-index -->{{section}}<!-- /part -->
+<!-- part:crumb-page --><a href="index.html">{{section}}</a> / {{text}}<!-- /part -->
 <!-- part:prev --><a class="prev" href="{{href}}"><small>Previous</small>{{text}}</a><!-- /part -->
 <!-- part:next --><a class="next" href="{{href}}"><small>Next</small>{{text}}</a><!-- /part -->
-<!-- part:shot --><figure class="shot"><div class="shot-frame" role="img" aria-label="{{label}}">Screenshot to come</div><figcaption>{{text}}</figcaption></figure><!-- /part -->
+<!-- part:picture --><figure class="shot"><img class="on-light" src="{{src}}-light.png" alt="{{text}}" loading="lazy"><img class="on-dark" src="{{src}}-dark.png" alt="{{text}}" loading="lazy"></figure><!-- /part -->
 <!-- part:message --><figure class="uimsg"><figcaption>Plugin message</figcaption><blockquote>{{text}}</blockquote></figure><!-- /part -->
 <script>
-  // Under 760px the guide list folds into "All guides", closed; wider, it stays open.
+  // Under 760px the page list folds into its summary, closed; wider, it stays open.
   if (matchMedia('(max-width: 760px)').matches) document.querySelector('.gnav details').removeAttribute('open');
 </script>
 </body>

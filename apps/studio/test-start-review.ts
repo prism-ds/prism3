@@ -40,6 +40,7 @@ ok(scopeLine({ from: 'current-page', frames: 1, layers: 1 }) === 'Reading this p
 
 ok(scopeLine({ from: 'selection', frames: 1, layers: 1 }) === 'Reading the selection: 1 frame, 1 layer', '#2075 scope: the selection, one of each', scopeLine({ from: 'selection', frames: 1, layers: 1 }));
 ok(scopeLine({ from: 'current-page', frames: 2, layers: 2 }) === 'Reading this page: 2 frames, 2 layers', '#2075 scope: the page, two of each', scopeLine({ from: 'current-page', frames: 2, layers: 2 }));
+ok(scopeLine({ from: 'whole-file', frames: 3, layers: 1, page: 2, pages: 6 }) === 'Reading the whole file: page 2 of 6, 1 layer', '#5563 scope: a whole file names the page', scopeLine({ from: 'whole-file', frames: 3, layers: 1, page: 2, pages: 6 }));
 ok(START_COPY.openLeft(1) === '1 pick to confirm' && START_COPY.openLeft(2) === '2 picks to confirm', '#2075 count: one pick, two picks, never "pick(s)"', [START_COPY.openLeft(1), START_COPY.openLeft(2)]);
 const aliasLine = (n: number): string[] => checkLines({ refused: null, brokenAliases: n, failures: [] } as unknown as Parameters<typeof checkLines>[0]);
 ok(aliasLine(1)[0] === '1 alias does not resolve' && aliasLine(2)[0] === '2 aliases do not resolve', '#2075 checks: one alias does, two aliases do, never "alias(es)"', [aliasLine(1), aliasLine(2)]);
@@ -131,6 +132,14 @@ ok(JSON.stringify(ov.groups.map((g) => g.key)) === JSON.stringify(['colors', 'ra
 const colors = ov.groups[0], radius = ov.groups[1], size = ov.groups[2];
 ok(colors.distinct === 3 && colors.uses === 10 && colors.bound === 4, '#5563 overview: a category counts its distinct raw values, their uses and what is already bound', colors);
 ok(colors.share === 38 && radius.share === 58 && size.share === 4, '#5563 overview: each share is a whole percent of all raw uses', [colors.share, radius.share, size.share]);
+// Q5484.8's fixes: seven categories whose shares, each rounded by itself, add up to 99 (37, 15, 11, 9, 9, 9, 9). The point left
+// over goes to the largest remainder, Spacing's. MUTATION: each share rounded by itself (`overviewOf`) → this arm, by name.
+const seven = overviewOf({
+  coverage: { pages: 1 },
+  usage: { paints: [{ paint: 'SOLID', color: '#111111', layers: 24, binding: raw }], spacing: [{ value: 8, layers: 10, binding: raw }], radii: [{ value: 4, layers: 7, binding: raw }],
+    typography: { fontFamilies: [{ value: 'Inter', layers: 6, binding: raw }], fontStyles: [], fontWeights: [{ value: 400, layers: 6, binding: raw }], fontSizes: [{ value: 12, layers: 6, binding: raw }], lineHeights: [{ value: 16, layers: 6, binding: raw }] } },
+} as unknown as FileFactsReport).groups.map((g) => g.share);
+ok(JSON.stringify(seven) === '[37,16,11,9,9,9,9]' && seven.reduce((a, b) => a + b, 0) === 100, '#5484 overview: the shares add up to 100, the points left over given to the largest remainders', seven);
 ok(START_COPY.overviewRow(3, 10) === '3 values · 10 uses' && START_COPY.overviewRow(1, 1) === '1 value · 1 use', '#5563 overview: one value, two values, never "value(s)"', [START_COPY.overviewRow(3, 10), START_COPY.overviewRow(1, 1)]);
 ok(shareText({ ...size, uses: 1, share: 0 }) === '<1%' && shareText(colors) === '38%', '#5563 overview: a share that rounds to nothing reads <1%', [shareText({ ...size, uses: 1, share: 0 }), shareText(colors)]);
 // One value under several rows: the scan keys paint rows by property, role, paint and color, spacing rows by property and
@@ -189,6 +198,19 @@ ok(Object.values(empty).every((c) => c.length === 0), '#5563 candidates: a file 
 const realCand = candidatesOf(report, rv);
 ok(realCand.families.map((c) => c.label).join() === 'Inter,Noto Sans JP', '#5563 candidates: over a real scan, the families match the file\'s', realCand.families);
 
+// #6061: a scan with the right format that lacks a part, or holds a row in the wrong form, is refused before the screen
+// draws it. MUTATION: the `PARTS` check dropped → the first arm, by name; the readings after it dropped → the second.
+const without = structuredClone(report) as unknown as { coverage?: unknown; usage: { radii?: unknown; spacing: unknown[] } };
+delete without.coverage; delete without.usage.radii;
+const lacking = reviewOfReport(without);
+ok('error' in lacking && lacking.error === 'it has no coverage or usage.radii', '#6061 an incomplete scan is refused, naming what it lacks', lacking);
+const counts = reviewOfReport({ ...structuredClone(report), coverage: {} });
+ok('error' in counts && counts.error === 'it has no coverage.layers or coverage.pages', '#6061 a coverage with no counts in it is refused by name', counts);
+const odd = structuredClone(report) as unknown as { usage: { spacing: unknown[] } };
+odd.usage.spacing.push(null);
+const oddly = reviewOfReport(odd);
+ok('error' in oddly && !/undefined|null|TypeError/.test(oddly.error), '#6061 a scan with a malformed row is refused in plain words', oddly);
+
 console.log(`\n${executed - failed}/${executed} passed`);
-if (executed !== 50) { console.error(`expected 50 arms, ran ${executed}`); process.exit(1); }
+if (executed !== 55) { console.error(`expected 55 arms, ran ${executed}`); process.exit(1); }
 if (failed) process.exit(1);

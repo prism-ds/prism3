@@ -399,7 +399,8 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
 @keyframes mo-loop-turn{to{transform:rotate(1turn)}}
 @keyframes mo-loop-sweep{from{transform:translateX(-100%)}to{transform:translateX(333.33%)}}
 /* #4571 PR 5 (§4.3): a track's name and bar open its editor, under the timeline. */
-.mo-tl-edit{background:none;border:0;padding:0;font:inherit;text-align:left;cursor:pointer;text-decoration:underline dotted}
+/* #6334: a 24px target in the row's own 18px, so the rows stay as close as they were and no two targets overlap. */
+.mo-tl-edit{background:none;border:0;padding:0;min-height:24px;margin-block:-3px;font:inherit;text-align:left;cursor:pointer;text-decoration:underline dotted}
 .mo-tl-edit:focus-visible{outline:var(--p3-focus-width) solid var(--p3-focus-ring);outline-offset:var(--p3-focus-offset)}
 .mo-tl-edit[aria-expanded=true]{color:var(--ink);text-decoration-style:solid}
 .mo-tl-bar{cursor:pointer}
@@ -470,7 +471,7 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
 .lyv-ticks{position:relative;height:18px;margin:4px 0 12px;font-size:11px;color:var(--muted)}
 .lyv-tick{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
 .lyv-tick-first{transform:none}
-.lyv-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 16px}
+.lyv-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(190px,100%),1fr));gap:10px 16px}
 .lyv-lab{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-width:0}
 .lyv-name{display:grid;gap:3px;min-width:0}
 .lyv-label{font-size:12.5px;font-weight:700;color:var(--ink)}

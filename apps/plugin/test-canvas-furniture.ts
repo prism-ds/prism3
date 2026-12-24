@@ -90,6 +90,7 @@
  *
  * Run: `npx tsx apps/plugin/test-canvas-furniture.ts`
  */
+import './fast-yield';
 import { readFileSync } from 'node:fs';
 import { figmaAnatomySet, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, planComponentName, planSetLayout, type AnatomyPlan, componentDefs } from '@prism3/engine/components';
 import { applyComponentPlan, placeNewSet, STAMP_KEY } from './src/write-components';

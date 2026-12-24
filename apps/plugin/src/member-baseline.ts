@@ -139,10 +139,11 @@ export const UPDATING_KEY = 'memberUpdating';
  * JSON starts with a space, which every reader's parse ignores, and the build's doesn't. No space, no trust in the record.
  */
 export const LEFT_KEY = 'memberLeftAt';
-/** AN ICON WHOSE RECORD PROVES NOTHING (#4100): Prism3 recorded it as it stood, so the record can hold a person's edit as
- *  built. Written before that record is: by `capture-baseline`, and by an update of the icons (`holdUnproven`). A key of
- *  its own, never in the record, because the executor writes a new record on each member it updates. Only the icon delete
- *  reads it, and nothing takes it off. */
+/** A MEMBER WHOSE RECORD PROVES NOTHING (#4100): Prism3 recorded it as it stood, so the record can hold a person's edit as
+ *  built. Written before that record is: by `capture-baseline`, by an update of the icons (`holdUnproven`), and, for the
+ *  sizes a brand turns off (#5556), by an update that accepts a hand edit as baseline or writes a member with no record, and by Adopt. A key of its own, never
+ *  in the record, because the executor writes a new record on each member it updates. Only the two deletes read it, the
+ *  icons' and the sizes', and nothing takes it off. */
 export const UNPROVEN_KEY = 'memberUnproven';
 export const markUnproven = (node: unknown): void => {
   const n = node as DataNode;
@@ -156,7 +157,17 @@ export const BASELINE_V = 3;
 /** A node as the snapshot holds it: plain data, read once, so the hash and the read-back both read the
  *  same values, and nothing reads a getter Figma forbids under `documentAccess: dynamic-page`. `reactions` is on
  *  the member root only (#2466): its own prototype reactions, each destination resolved against its siblings. */
-export type SnapNode = Record<string, unknown> & { name: string; type: string; layer?: string; children?: SnapNode[]; reactions?: ReadReaction[] };
+export type SnapNode = Record<string, unknown> & { name: string; type: string; layer?: string; children?: SnapNode[]; reactions?: ReadReaction[];
+  /** #5890: where it was read, for `run-edits.ts` alone. Non-enumerable, and only on a snapshot asked for it. */ at?: SnapAt };
+/** The node, its id, what it holds (the parts of a box; of an instance, the ids of its main's layers), and the fields a
+ *  build writes that no record holds. */
+type SnapAt = { id: string; live: unknown; kids: string[]; extra: unknown[]; moves?: string; art?: Art; spot?: Spot };
+/** Where a layer out of the flow is on each axis: its place, its size, its parent's size, and what it is pinned to. */
+export type Spot = { at: number; size: number; box: number; pin: string }[];
+/** The drawing of the vectors a layer holds, as `artworkSignature` reads it, and the size of the layer, since they scale with it. */
+export type Art = { paths: string; w: number; h: number };
+/** #5890: paths a person changed while an update ran, as the record spells them. */
+export type Edits = { changed: Set<string>; added: Set<string>; removed: Set<string> };
 
 /** The record stored on a member. `id` is the node it was written on (v2); absent only on a record computed from a
  *  snapshot rather than written to a node. `reactions` (#2466) is the hash of the member's own prototype reactions,
@@ -205,6 +216,14 @@ const SNAP_KEYS = [
   'isExposedInstance', 'componentProperties', 'vectorPaths',
 ] as const;
 
+/** The fields only a text has, and only a box, so a look asks neither for the other's. */
+const OF_TEXT = new Set<string>(['characters', 'fontSize', 'lineHeight', 'fontName', 'letterSpacing', 'textAutoResize', 'textAlignHorizontal', 'textAlignVertical', 'textStyleId']);
+const OF_BOX = /^(layout(Mode|Wrap)|(primary|counter)Axis|itemSpacing|padding|clipsContent|overflow|strokesIncluded|corner|(top|bottom)(Left|Right)|isExposed|componentProperties$|vectorPaths|stroke(Top|Right|Bottom|Left))/;
+/** Read and never compared: a size and a place are, only where they are set (`layerSig`). */
+const NOT_COMPARED = new Set<string>(['width', 'height', 'overflowDirection', 'strokesIncludedInLayout', 'vectorPaths']);
+const TEXT_READS = SNAP_KEYS.filter((k) => !OF_BOX.test(k) && !NOT_COMPARED.has(k)), BOX_READS = SNAP_KEYS.filter((k) => !OF_TEXT.has(k) && !NOT_COMPARED.has(k));
+const readsOf = (type: string): readonly string[] => (type === 'TEXT' ? TEXT_READS : BOX_READS);
+
 /** Plain data out of a host value. `figma.mixed` is a symbol, which JSON drops, so it reads as `'MIXED'`. */
 const plain = (v: unknown): unknown => {
   if (typeof v === 'symbol') return 'MIXED';
@@ -220,7 +239,7 @@ type LiveNode = Record<string, unknown> & {
 /** The main component an instance points at, LIVE: the host's node. `getMainComponentAsync` first: the plugin runs
  *  under `documentAccess: dynamic-page`, where the sync `mainComponent` getter throws. The sync property is the fallback
  *  for the shim, which models it as a plain descriptor. */
-const liveMainOf = async (n: LiveNode): Promise<Record<string, unknown> | null> => {
+export const liveMainOf = async (n: LiveNode): Promise<Record<string, unknown> | null> => {
   let main: unknown = null;
   try { if (typeof n.getMainComponentAsync === 'function') main = await n.getMainComponentAsync(); } catch { main = null; }
   if (!main) { try { main = n.mainComponent; } catch { main = null; } }
@@ -265,7 +284,7 @@ const readDefaults = (holder: Record<string, unknown>): Record<string, unknown> 
   return out;
 };
 /** A property's id: the `#…` suffix the host keeps across a rename, or its name where it has none (a variant). */
-const propId = (k: string): string => (k.includes('#') ? k.slice(k.lastIndexOf('#')) : k);
+export const propId = (k: string): string => (k.includes('#') ? k.slice(k.lastIndexOf('#')) : k);
 
 /**
  * A member as plain data: one object per node, the fields above copied once, each read in its own
@@ -301,7 +320,7 @@ export const resetStyleNames = (): void => styleNames.clear();
  *  field whose binding on the instance differs from the main's, set, rebound or cleared, is the host's, and one the two
  *  share is the main's. Where the main's bindings cannot be read (a library main, a throwing getter), every binding the
  *  instance holds is kept as the host's: a rebind on the main may then read as a hand edit, never the reverse. */
-const ownOverrides = (n: LiveNode, main: Record<string, unknown> | null): string[] | null => {
+export const ownOverrides = (n: LiveNode, main: Record<string, unknown> | null): string[] | null => {
   let list: unknown;
   try { list = n.overrides; } catch { return null; }
   if (!Array.isArray(list)) return null;
@@ -348,7 +367,40 @@ const instanceInsides = (n: LiveNode): SnapNode[] => {
   });
 };
 
-export const snapshotMember = async (root: unknown): Promise<SnapNode> => {
+/** #5890: what a look needs beside the snapshot. */
+const stand = (out: SnapNode, n: LiveNode, isRoot: boolean): void => {
+  const at = (k: string): unknown => { try { return k in n ? plain(n[k]) : undefined; } catch { return undefined; } };
+  let kids: string[] = [];
+  try { kids = Array.isArray(n.children) ? (n.children as LiveNode[]).map((c) => (n.type === 'INSTANCE' ? String(c.id ?? '').replace(/^.*;/, '') : layerPart(c))) : []; } catch { kids = []; }
+  let art: Art | undefined;
+  if (n.type !== 'INSTANCE') try {
+    const drawn = ((n.children ?? []) as LiveNode[]).filter((c) => c.type === 'VECTOR').map((c) => plain(c.vectorPaths) ?? null);
+    if (drawn.length) art = { paths: JSON.stringify(drawn), w: Number(n.width), h: Number(n.height) };
+  } catch { /* unread, as `kids` */ }
+  let spot: Spot | undefined;
+  if (!isRoot && at('layoutPositioning') === 'ABSOLUTE') {
+    const up = n.parent as LiveNode | null | undefined, pins = (at('constraints') ?? {}) as { horizontal?: string; vertical?: string };
+    spot = ([['x', 'width', pins.horizontal], ['y', 'height', pins.vertical]] as const).map(([k, size, pin]) => ({ at: Number(at(k)), size: Number(at(size)), box: Number(up?.[size]), pin: pin ?? 'MIN' }));
+  }
+  const value: SnapAt = { id: String(n.id ?? ''), live: n, kids, ...(art ? { art } : {}), ...(spot ? { spot } : {}), extra: [round(at('rotation')), at('blendMode')], ...(isRoot ? { moves: hashOf(at('reactions') ?? null) } : {}) };
+  Object.defineProperty(out, 'at', { enumerable: false, value });
+};
+/** One layer as `snapshotMember` reads it, with nothing awaited, so without what only a wait can say (`run-edits.ts`). */
+export const liveLayer = (raw: unknown, isRoot = false): SnapNode => {
+  const n = raw as LiveNode;
+  const out: SnapNode = { name: isRoot ? String(n.name ?? '') : layerPart(n), type: String(n.type ?? '') };
+  for (const k of readsOf(out.type)) { let v: unknown; try { v = plain(n[k]); } catch { continue; } if (v !== undefined) out[k] = v; }
+  stand(out, n, isRoot);
+  return out;
+};
+export const liveSnap = (raw: unknown, isRoot = true): SnapNode => {
+  const out = liveLayer(raw, isRoot);
+  if (out.type !== 'INSTANCE') out.children = ((raw as LiveNode).children as unknown[] | undefined ?? []).map((c) => liveSnap(c, false));
+  return out;
+};
+
+/** `forLook` (#5890): with what a look of it needs (`at`). */
+export const snapshotMember = async (root: unknown, forLook = false): Promise<SnapNode> => {
   const seen = new Map<unknown, Record<string, unknown> | null>();
   const walk = async (raw: unknown, parentWidth: unknown, parentHeight: unknown, isRoot = false): Promise<SnapNode> => {
     const n = raw as LiveNode;
@@ -357,6 +409,7 @@ export const snapshotMember = async (root: unknown): Promise<SnapNode> => {
     const name = String(n.name ?? ''), part = isRoot ? name : layerPart(n);
     const out: SnapNode = { name: part, type: String(n.type ?? ''), ...(part !== name ? { layer: name } : {}) };
     if (isRoot) { const r = await readReactions(n); if (r) out.reactions = r; }
+    if (forLook) stand(out, n, isRoot);
     for (const k of SNAP_KEYS) {
       let v: unknown;
       try { v = n[k]; } catch { continue; }
@@ -395,14 +448,33 @@ export const snapshotMember = async (root: unknown): Promise<SnapNode> => {
   return walk(root, undefined, undefined, true);
 };
 
+/** The bold, italic and underline a text's runs set over its text style, which stays: the record reads a styled text by the
+ *  style's name alone (#4513). '' when there is none. A link is not one of them. A host that won't say is no proof, so it
+ *  reads as one. */
+export const overStyle = (n: unknown): string => {
+  try {
+    const runs = (n as { getStyledTextSegments?(f: string[]): { textStyleOverrides?: { type?: string }[] }[] }).getStyledTextSegments?.(['textStyleOverrides']) ?? [];
+    return runs.flatMap((r) => r.textStyleOverrides ?? []).map((o) => String(o.type)).filter((t) => t !== 'HYPERLINK').join();
+  } catch { return 'unread'; }
+};
+
 /** Everything a node and its layers read now, in one turn with nothing awaited (#4100): the icon delete compares two of
  *  these, so an edit made while it was reading is seen. It holds fields the record does not (`rotation`, `blendMode`). */
-export const faceOf = (node: unknown): string => {
+export const faceOf = (node: unknown, inside?: Set<string>, root = true): string => {
   const n = node as LiveNode;
-  const at = (k: string): unknown => { try { return plain(n[k]); } catch { return undefined; } };
+  // `inside` (#5556): into instances too, each layer by id, so a text typed in one or a nested swap shows. A reference it
+  // holds, as `layer|field|property id`, is passed over ONCE and taken out of it, since the build wires one layer of a name.
+  // So is where `node` itself sits, which the record does not count.
+  const at = (k: string): unknown => {
+    try {
+      const v = plain(n[k]);
+      return inside && k === 'componentPropertyReferences' ? Object.entries((v ?? {}) as object).filter(([f, id]) => !inside.delete(`${layerPart(n)}|${f}|${id}`)).sort() : v;
+    } catch { return undefined; }
+  };
   let kids: readonly unknown[] = [];
-  try { if (n.type !== 'INSTANCE' && Array.isArray(n.children)) kids = n.children; } catch { kids = []; }
-  return JSON.stringify([[...SNAP_KEYS, 'name', 'type', 'description', 'reactions', 'rotation', 'blendMode'].map(at), kids.map(faceOf)]);
+  try { if ((inside || n.type !== 'INSTANCE') && Array.isArray(n.children)) kids = n.children; } catch { kids = []; }
+  const keys = [...SNAP_KEYS, 'name', 'type', 'description', 'documentationLinks', 'reactions', 'rotation', 'blendMode', ...(inside ? ['id'] : [])];
+  return JSON.stringify([(inside && root ? keys.filter((k) => k !== 'x' && k !== 'y') : keys).map(at), n.type === 'TEXT' ? overStyle(n) : '', kids.map((c) => faceOf(c, inside, false))]);
 };
 
 // ---- the hash -------------------------------------------------------------------------------------------
@@ -416,6 +488,7 @@ const fnv = (s: string): string => {
 };
 
 const round = (v: unknown): unknown => (typeof v === 'number' ? Math.round(v * 10000) / 10000 : v);
+export const hashOf = (v: unknown): string => fnv(JSON.stringify(v));
 
 const idOf = (v: unknown): string | null => {
   const id = (v as { id?: unknown } | null | undefined)?.id;
@@ -491,6 +564,20 @@ const signatureOf = (n: SnapNode, lean = false): Record<string, unknown> => {
     if (props) sig.props = Object.entries(props).map(([k, p]) => [k, p?.type, p?.value]).sort(([a], [b]) => (String(a) < String(b) ? -1 : 1));
   }
   return sig;
+};
+
+/** What a parent goes on writing on a child after it is built, and what only a placed layer has. */
+const PLACE = ['layoutAlign', 'layoutGrow', 'layoutPositioning', 'constraints', 'primaryAxisSizingMode', 'counterAxisSizingMode', 'layoutSizingHorizontal',
+  'layoutSizingVertical', 'minWidth', 'maxWidth', 'minHeight', 'maxHeight', 'width', 'height', 'isExposedInstance', 'targetAspectRatio'];
+const TYPE = ['textStyle', 'fontSize', 'lineHeight', 'fontName', 'letterSpacing', 'effectStyle', 'effects'];
+export const linkSig = (refs: Record<string, string> | null | undefined): [string, string][] => Object.entries(refs ?? {}).filter(([k]) => k !== 'slotContentId').sort(([a], [b]) => (a < b ? -1 : 1));
+/** #5890: a layer's signature in the parts `run-edits.ts` compares apart. A slot's own content link is left out: Figma merges
+ *  the variants' slot properties, which re-points it with no edit. */
+export const layerSig = (n: SnapNode): { own: unknown; type: unknown; place: unknown; links: unknown; driven: unknown } => {
+  const { kids: _k, main: _m, refs: _r, ...sig } = signatureOf({ name: n.name, type: n.type, ...Object.fromEntries(readsOf(n.type).map((k) => [k, n[k]])) }, true);
+  const take = (keys: readonly string[]): unknown[] => keys.map((k) => { const v = sig[k]; delete sig[k]; return v ?? null; });
+  const place = take(PLACE), type = take(TYPE), driven = take(['visible', 'props']);
+  return { own: [sig, n.at!.extra], type, place, driven, links: linkSig(n.componentPropertyReferences as Record<string, string> | null | undefined) };
 };
 
 /** THE SIGNATURE WITH EACH BOUND PAINT'S OPACITY LEFT OUT (#3527), or `null` for a node that holds no bound paint. */
@@ -705,7 +792,7 @@ export const instTwin = (n: SnapNode): string | null => {
   return (JSON.parse(listed) as { props?: unknown[] }).props?.length === 0 ? listed : null;
 };
 
-type DataNode = { getSharedPluginData?: (ns: string, k: string) => string; setSharedPluginData?: (ns: string, k: string, v: string) => void };
+type DataNode = { id?: unknown; getSharedPluginData?: (ns: string, k: string) => string; setSharedPluginData?: (ns: string, k: string, v: string) => void };
 
 /** The format (`v`) of the record a member carries, whatever it is, or `null` for none or an unreadable one: tells a
  *  member whose record is from an earlier format (and so is not read) from one that never had a record. */
@@ -732,11 +819,13 @@ export const readBaseline = (node: unknown): Baseline | null => {
   } catch { return null; }
 };
 
-/** Snapshot the member as it stands, and store that as its baseline. Returns the baseline written. */
-export const writeBaseline = async (node: unknown): Promise<Baseline> => {
+/** Snapshot the member as it stands, and store that as its baseline. Returns the baseline written. `during` (#5890) says
+ *  what a person changed on it since it was built, which is recorded as an edit. */
+export const writeBaseline = async (node: unknown, during?: (snap: SnapNode) => Edits): Promise<Baseline> => {
   let id = '';
   try { id = String((node as { id?: unknown }).id ?? ''); } catch { id = ''; }
-  const b: Baseline = { ...baselineOf(await snapshotMember(node)), ...(id ? { id } : {}) };
+  const snap = await snapshotMember(node, !!during), now = baselineOf(snap), e = during?.(snap);
+  const b: Baseline = { ...(e ? asEdited(now, null, e) : now), ...(id ? { id } : {}) };
   (node as DataNode).setSharedPluginData?.(NS, BASELINE_KEY, JSON.stringify(b));
   return b;
 };
@@ -775,30 +864,68 @@ export const baselineDiff = (stored: Baseline, now: Baseline): { changed: string
  *  written since #5266 holds, beside every hash older than it. */
 const currentAt = (b: Baseline, p: string): boolean => b.fv === FIELDS_V && b.fields?.[p] !== undefined;
 
+/** A hash no node has: a path recorded with it reads as edited by hand whatever it holds. */
+const EDITED = 'edited';
+/**
+ * #5890: `now` WITH EACH OF A PERSON'S EDITS LEFT AS ONE, so the next check finds it. A changed path takes the hashes `was`
+ * holds for it, or one that never matches where those would read as unedited (a rotation, which no hash holds). A layer they
+ * added is left out of the record, and one they deleted is put back in it.
+ */
+export const asEdited = (now: Baseline, was: Baseline | null, e: Edits): Baseline => {
+  const out = JSON.parse(JSON.stringify(now)) as Baseline;
+  const maps = ['nodes', 'art', 'own', 'tint', 'inst', 'fields'] as const;
+  const put = (p: string, from: Baseline | null): void => {
+    for (const k of maps) {
+      const v = from && (k !== 'fields' || from.fv === out.fv) ? from[k]?.[p] : undefined;
+      if (v !== undefined) (out[k] ??= {})[p] = v; else delete out[k]?.[p];
+    }
+  };
+  for (const p of e.changed) {
+    if (p === REACTIONS_PATH) { out.reactions = was?.reactions !== undefined && was.reactions !== now.reactions ? was.reactions : EDITED; continue; }
+    if (now.nodes[p] === undefined) continue;
+    put(p, was);
+    if (out.nodes[p] === undefined || !(hashDiffers(out, now, p) || artDiffers(out, now, p))) { put(p, null); out.nodes[p] = EDITED; }
+  }
+  for (const p of e.added) put(p, null);
+  for (const p of e.removed) if (now.nodes[p] === undefined) out.nodes[p] = was?.nodes[p] ?? EDITED;
+  return out;
+};
+
+/** #5890: write `snap` as how an update left a member, with a person's edits left as edits (`asEdited`) against `was`. */
+export const recordLeft = (node: unknown, snap: SnapNode, was: Baseline | null, e: Edits | null): void => {
+  const n = node as DataNode, now = baselineOf(snap), record = e ? asEdited(now, was, e) : now;
+  // A member with no as-built record is brought to the plan unasked, so an edit found on it gives it one.
+  if (e && !readBaseline(node)) { markUnproven(node); n.setSharedPluginData?.(NS, BASELINE_KEY, JSON.stringify({ ...record, ...(n.id ? { id: String(n.id) } : {}) })); }
+  n.setSharedPluginData?.(NS, LEFT_KEY, JSON.stringify(record));
+  n.setSharedPluginData?.(NS, UPDATING_KEY, ` ${(n.getSharedPluginData?.(NS, UPDATING_KEY) ?? '').trim()}`);
+};
 /** Record how a marked member stands now (`LEFT_KEY`), or clear the record of one no longer marked. NEVER THROWS: with no
- *  record, the member reads as one the build was part-way through, as it did before #5891. */
-export const leaveMember = async (node: unknown): Promise<void> => {
+ *  record, the member reads as one the build was part-way through, as it did before #5891. `during` (#5890) says what a
+ *  person changed on it while the update ran, so none of that is recorded as the update's own. */
+export const leaveMember = async (node: unknown, during?: (snap: SnapNode) => Edits | null): Promise<void> => {
   const n = node as DataNode;
   try {
     // The build never reached it, so the record from before its pass still stands. Taken again, it would hold an edit made
     // while the run went on as the update's own.
-    if (readLeft(node)) return;
+    const left = readLeft(node);
+    if (left && !during) return;
     const marked = (): string => n.getSharedPluginData?.(NS, UPDATING_KEY) ?? '';
     if (marked()) {
-      const record = JSON.stringify(baselineOf(await snapshotMember(node)));
-      n.setSharedPluginData?.(NS, LEFT_KEY, record);
-      n.setSharedPluginData?.(NS, UPDATING_KEY, ` ${marked().trim()}`);
+      const snap = await snapshotMember(node, !!during), e = during?.(snap) ?? null;
+      if (left && !e) return;
+      recordLeft(node, snap, left ?? leftRecord(n), e);
     } else if (n.getSharedPluginData?.(NS, LEFT_KEY)) n.setSharedPluginData?.(NS, LEFT_KEY, '');
   } catch { /* read as part-way through */ }
 };
-/** The record of how an update left this member, while it still describes it. */
-export const readLeft = (node: unknown): Baseline | null => {
+const leftRecord = (n: DataNode): Baseline | null => {
   try {
-    const n = node as DataNode;
-    if (!n.getSharedPluginData?.(NS, UPDATING_KEY)?.startsWith(' ')) return null;
-    const b = JSON.parse(plainPaths(n.getSharedPluginData(NS, LEFT_KEY) || 'null')) as Baseline | null;
+    const b = JSON.parse(plainPaths(n.getSharedPluginData?.(NS, LEFT_KEY) || 'null')) as Baseline | null;
     return b && b.v === BASELINE_V && !!b.nodes && typeof b.nodes === 'object' ? b : null;
   } catch { return null; }
+};
+/** The record of how an update left this member, while it still describes it. */
+export const readLeft = (node: unknown): Baseline | null => {
+  try { return (node as DataNode).getSharedPluginData?.(NS, UPDATING_KEY)?.startsWith(' ') ? leftRecord(node as DataNode) : null; } catch { return null; }
 };
 
 /** Before a member an earlier run left is marked again (#5891): each path this run newly keeps takes its as-built hashes
@@ -900,6 +1027,44 @@ export const upgradeRecord = (stored: Baseline, snap: SnapNode): { record: Basel
   record.fv = FIELDS_V;
   if (unproven.size) record.unproven = [...unproven];
   return { record, upgraded };
+};
+
+/**
+ * THE RECORD, WITH THE LINKS PRISM3 ADDED AFTER IT (#5984). Figma can refuse a member's property links for longer than a
+ * build waits (#1664, #1679), and that build then records the member without them. A later build, or an update of the
+ * set's other members, adds each link it finds missing, on members whose record it doesn't write again. So the links read as a hand edit: a
+ * linked layer's hash holds its links, and a text's holds its words only while no property owns them.
+ *
+ * Each path that differs takes the hashes it has now where it is PROVEN that only planned links were added: with one or
+ * more of them left out, the layer reproduces its record. `linksOf` answers which planned links a layer
+ * holds now, and the text a build writes there. Any
+ * other difference at the path (a color, a style, a link the plan doesn't make, a planned link removed) reproduces nothing,
+ * so it stays an edit. Pure; `stored` itself where nothing is proven.
+ */
+export const withLateLinks = (stored: Baseline, now: Baseline, snap: SnapNode, linksOf: (path: string, n: SnapNode) => { held: string[]; text?: string }): Baseline => {
+  let out = stored;
+  for (const [p, n] of nodesByPath(snap)) {
+    if (stored.nodes[p] === undefined || !hashDiffers(stored, now, p)) continue;
+    const { held, text } = linksOf(p, n);
+    const refs = n.componentPropertyReferences as Record<string, string> | undefined;
+    const proven = (gone: readonly string[]): boolean => {
+      const left = Object.fromEntries(Object.entries(refs ?? {}).filter(([f]) => !gone.includes(f)));
+      // Linked, a text reads its property's default, which may have changed since: the build's own words are tried too.
+      return (gone.includes('characters') ? [n.characters, text] : [n.characters]).some((characters) => {
+        const was = baselineOf({ ...n, characters, componentPropertyReferences: left });
+        const at = (k: 'own' | 'tint' | 'inst'): Record<string, string> => (was[k]?.['.'] === undefined ? {} : { [p]: was[k]!['.'] });
+        // The whole hash as well: which fields an instance lists as overridden can move when a link takes one over.
+        return was.nodes['.'] === stored.nodes[p] || !hashDiffers(stored, { v: was.v, nodes: { [p]: was.nodes['.'] }, own: at('own'), tint: at('tint'), inst: at('inst') }, p);
+      });
+    };
+    // Every non-empty choice of the planned links it holds: three fields at most can be linked.
+    if (!Array.from({ length: 2 ** held.length - 1 }, (_, i) => held.filter((_f, j) => ((i + 1) >> j) & 1)).some(proven)) continue;
+    const next = { ...out } as Record<string, unknown>;
+    for (const k of ['nodes', 'own', 'tint', 'inst', ...(stored.fv === now.fv ? ['fields' as const] : [])] as const)
+      if (now[k]?.[p] !== undefined) next[k] = { ...(out[k] ?? {}), [p]: now[k]![p] };
+    out = next as Baseline;
+  }
+  return out;
 };
 
 /** Store a member's record upgraded (#5389), on a write path only. Returns the paths upgraded; none, nothing is written. */

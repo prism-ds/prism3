@@ -730,7 +730,7 @@
         },
         {
           "part": "successGlyph",
-          "glyph": "status-success",
+          "glyph": "status-success-solid",
           "source": "icon set",
           "how": "drawn",
           "when": {
@@ -972,11 +972,11 @@
       "banner"
     ],
     "status-success": [
-      "field-message",
-      "toast"
+      "field-message"
     ],
     "status-success-solid": [
-      "banner"
+      "banner",
+      "toast"
     ],
     "status-warning": [
       "field-message"

@@ -77,6 +77,8 @@
  *   · order: two commands sent together run in send order, one per poll
  *   · no-rerun: a claimed command is never run again, even with its result gone
  *   · failures: unknown command, bad version, bad args → failed results; an id-less entry → inboxError
+ *   · #6012 args/<call>, args/documented: an argument a command doesn't take is refused by name and no handler runs; every
+ *     documented call still parses (mutations beside each)
  *   · chunking: a result past the per-entry budget is split and the read snippet reassembles it
  *   · retention: only the last MAILBOX.keep results survive, chunks included
  *   · run-notice/<arm> (#533, Q110 A): a `run-ended` while minimized to the strip shows one `figma.notify` with the
@@ -170,10 +172,14 @@ import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 const codeUnitOrder = (x: string, y: string): number => (x < y ? -1 : x > y ? 1 : 0);
 import { ENGINE_VERSION, serializeBrandInput, deserializeBrandInput, type BrandInput } from '@prism3/engine';
 import { MAILBOX, AGENT_COMMANDS, READ_COMMANDS, NODE_WRITE_COMMANDS, AGENT_PROTOCOL_VERSION, resultKey, utf8Bytes, parseCommand } from './src/agent-protocol';
+import { readFileSync } from 'node:fs';
+import { unknownArgs } from './src/agent-args';
+import { parseRunCode } from './src/dev-commands';
+import { parseScanFacts } from './src/scan-facts';
 import { readFixture, ARGS, EXPECTED, canon, ACTIVITY_NOTES, activityExpected, atRead, AT, contextExpected, SIZES_ARGS, SIZES_EXPECTED, SIZE_USES, sizesFixture } from './agent-read-fixture';
 import { ACTIVITY_KEEP } from './src/activity-log';
 import { panelPrint } from './src/doc-panel';
-import type { AgentResult, AgentLinkState } from './src/agent-protocol';
+import type { AgentCmd, AgentResult, AgentLinkState } from './src/agent-protocol';
 import { storeResult, createAgentLink } from './src/agent-link';
 import { envelope, sendSnippet, readSnippet, doneSnippet, linkSnippet } from './agent-snippets';
 import { agentLinkShortStatus, agentLinkStatusText, agentLinkWord, agentStripText, agentAge, AGENT_CMD_WORDS } from './src/agent-link-ui';
@@ -371,9 +377,42 @@ section('status');
   ok(r.result?.verdict === null, 'status has no UI verdict — it has no UI twin');
   // #4690: the link state carries the same list, which the bridge's figma_status reports. Per build, against lists typed
   // here (never AGENT_COMMANDS): the file's link record, the panel's state and `status` all name them.
-  const release = ['status', 'apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'readback', 'update-components', 'update-file',
-    'capture-baseline', 'adopt-members', 'draw-specs', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'panels-clean',
-    'context', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'docs-select', 'style-guide-select', 'set-properties', 'swap-instances', 'restyle-text', 'size-usage', 'rename-layers', 'set-layout', 'annotate', 'set-text'];
+  const release = [
+    'activity',
+    'add-queue',
+    'adopt-members',
+    'annotate',
+    'apply-theme',
+    'audit-frames',
+    'build-components',
+    'capture-baseline',
+    'component-keys',
+    'context',
+    'docs-select',
+    'draw-specs',
+    'file-setup',
+    'inspect',
+    'panels-add',
+    'panels-clean',
+    'prune',
+    'readback',
+    'rename-layers',
+    'restyle-text',
+    'set-layout',
+    'set-override',
+    'set-properties',
+    'set-text',
+    'size-usage',
+    'snapshot',
+    'status',
+    'stop-run',
+    'style-guide',
+    'style-guide-select',
+    'swap-instances',
+    'update-components',
+    'update-file',
+    'updates-off',
+  ];
   for (const [build, dev, want] of [['dev', true, [...release, 'run-code', 'scan-facts']], ['release', false, [...release, 'scan-facts']]] as const) {
     g.PRISM3_DEV = dev;
     const { id: sid } = await send('status', {}, `cmds-${build}`);
@@ -422,7 +461,7 @@ const CASES: Case[] = [
 // `test-update-file-command.ts` plans one file through both and holds each to typed groups.
 // #4994 PR B: the panel-action commands answer with the panel's own message, not a verdict this table compares; each is
 // held beside the panel's path in `test-panel-actions-command.ts`.
-const AGENT_ONLY = ['update-components', 'update-file', 'capture-baseline', 'adopt-members', 'draw-specs', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'docs-select', 'style-guide-select'];
+const AGENT_ONLY = ['update-components', 'update-file', 'capture-baseline', 'adopt-members', 'draw-specs', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'docs-select', 'style-guide-select', 'stop-run'];
 // #5316: the node writes are held in `test-agent-writes.ts`, against the shim's write log.
 ok(new Set(CASES.map((c) => c.cmd)).size + 1 + AGENT_ONLY.length + READ_COMMANDS.length + NODE_WRITE_COMMANDS.length === AGENT_COMMANDS.length && AGENT_ONLY.every((c) => (AGENT_COMMANDS as readonly string[]).includes(c)),
   'every write/read command has a case here (status is covered above, the agent-only commands and the node reads below, the node writes in test-agent-writes.ts)');
@@ -836,12 +875,26 @@ section('one-run — a style guide asked for from one entry point while the othe
 /* ── envelope ───────────────────────────────────────────────────────────────────────────────────────── */
 section('envelope — every field, every command');
 for (const r of results) {
-  const fields = ['v', 'id', 'cmd', 'ok', 'startedAt', 'finishedAt', 'engineVersion', 'transport'];
-  ok(fields.every((f) => f in r) && r.v === AGENT_PROTOCOL_VERSION && r.engineVersion === ENGINE_VERSION && r.transport === 'mailbox'
+  const fields = ['v', 'id', 'cmd', 'ok', 'startedAt', 'finishedAt', 'engineVersion', 'transport', 'fileName'];
+  ok(fields.every((f) => f in r) && r.v === AGENT_PROTOCOL_VERSION && r.engineVersion === ENGINE_VERSION && r.transport === 'mailbox' && r.fileName === 'agent-link test file'
     && !Number.isNaN(Date.parse(r.startedAt)) && Date.parse(r.finishedAt) >= Date.parse(r.startedAt)
     && ('result' in r) !== ('error' in r) && Array.isArray(r.result?.logs),
-  `envelope/${r.cmd}: v, id, cmd, ok, startedAt ≤ finishedAt, engineVersion, transport, exactly one of result|error, logs`);
+  `envelope/${r.cmd}: v, id, cmd, ok, startedAt ≤ finishedAt, engineVersion, transport, the open file's name (#6011), exactly one of result|error, logs`);
   ok(r.ok === (r.result?.verdict as { ok?: boolean } | null)?.ok, `envelope/${r.cmd}: ok is the verdict's own ok (${r.ok})`);
+}
+
+/* ── a brand with a value of the wrong type ─── */
+section('brand types — a wrong-typed brand is refused, and the file keeps its own');
+{
+  const at = k('prism3', 'brandInput');
+  const bad = { ...(brand as object), name: 2026 };
+  const had = store.get(at);
+  const good = serializeBrandInput(brand as BrandInput);
+  store.set(at, good);
+  const refused = (await read((await send('apply-theme', { input: bad }).then(async (s) => { await tick(); return s; })).id)) as AgentResult;
+  const text = JSON.stringify(refused);
+  ok(refused.ok === false && text.includes('name: 2026 is invalid') && store.get(at) === good, `brand types/refused: apply-theme says which field is wrong, and the file keeps its brand (${text.slice(0, 220)})`);
+  if (had === undefined) store.delete(at); else store.set(at, had);
 }
 
 /* ── foreign file ───────────────────────────────────────────────────────────────────────────────────── */
@@ -1104,7 +1157,7 @@ section('busy/sink, busy/titles — a refusal reaching the agent\'s sink fails t
   // Each table read from its own file; the key pairing written out here.
   const PAIRS: [keyof typeof TITLE, keyof typeof OP_TITLE][] = [
     ['apply-theme', 'apply'], ['build-components', 'components'], ['file-setup', 'filesetup'], ['style-guide', 'styleguide'], ['prune', 'prune'],
-    ['set-properties', 'layeredits'],
+    ['set-properties', 'layeredits'], ['remap', 'remap'],
   ];
   ok(PAIRS.length === Object.keys(TITLE).length && PAIRS.every(([w, o]) => TITLE[w] === OP_TITLE[o]),
     `busy/titles: run-guard.ts's TITLE matches the drawer's OP_TITLE for every write (${PAIRS.filter(([w, o]) => TITLE[w] !== OP_TITLE[o]).map(([w]) => w).join(', ') || 'all equal'})`);
@@ -1438,6 +1491,79 @@ section('failures — answered, never silent');
     ok(rt.ok === false && rt.error?.code === 'bad-args' && re.test(rt.error.message) && calls.length === 0, `#5404 ${cmd} with ${what} → bad-args, and nothing runs (${rt.ok}; ${rt.error?.message})`);
   }
 
+  // #6012: AN ARGUMENT A COMMAND DOESN'T TAKE IS REFUSED BY NAME, AND NO HANDLER RUNS. The calls are the issue's table,
+  // typed here, through the real `main.ts`. MUTATION: `parseCommand` not calling `unknownArgs` → every `args/` row fails by
+  // name, `args/set-properties confirm` first; not calling `misplacedArg` → `args/def beside args`.
+  const LISTED = [{ id: 'F1', props: { Size: 'sm' } }];
+  for (const [what, cmd, args, says] of [
+    ['set-properties confirm', 'set-properties', { version: 'v', edits: LISTED, confirm: false }, /^set-properties takes no args\.confirm, so it did not run\. It takes .*It has no preview: it writes as soon as it runs\.$/],
+    ['apply-theme confirm', 'apply-theme', { input: brand, confirm: false }, /^apply-theme takes no args\.confirm, so it did not run\..*It has no preview/],
+    ['build-components component', 'build-components', { component: 'dialog' }, /takes no args\.component, so it did not run\. Did you mean args\.def\?/],
+    ['adopt-members defs', 'adopt-members', { defs: ['dialog'] }, /takes no args\.defs.*Did you mean args\.def\?/],
+    ['capture-baseline defs', 'capture-baseline', { defs: ['dialog'] }, /takes no args\.defs.*Did you mean args\.def\?/],
+    ['draw-specs defs', 'draw-specs', { defs: ['dialog'] }, /takes no args\.defs.*Did you mean args\.def\?/],
+    ['update-components defs', 'update-components', { defs: ['dialog'] }, /takes no args\.defs.*Did you mean args\.def\?/],
+    ['apply-theme brand', 'apply-theme', { brand }, /takes no args\.brand.*Did you mean args\.input\?/],
+    ['a typo', 'update-file', { confrim: true, previewHash: 'abcdef01' }, /takes no args\.confrim.*Did you mean args\.confirm\?/],
+    ['two at once', 'file-setup', { cover: false, pages: 2 }, /^file-setup takes no args\.cover or args\.pages, so it did not run\. It takes no args\.$/],
+    ['scan-facts', 'scan-facts', { op: 'start', scope: 'file', budget: 5 }, /takes no args\.budget, so it did not run\. Did you mean args\.budgetMs\?/],
+    ['a hash that is no string', 'prune', { input: brand, confirm: false, previewHash: 5 }, /^prune takes args\.previewHash/],
+    ['choices that are no object', 'update-components', { def: 'tag', choices: 'keep' }, /^update-components takes args\.choices/],
+  ] as Array<[string, string, unknown, RegExp]>) {
+    calls.length = 0;
+    const { id } = await send(cmd, args);
+    await tick();
+    const x = (await read(id)) as AgentResult;
+    ok(x.ok === false && x.error?.code === 'bad-args' && says.test(x.error.message) && calls.length === 0, `#6012 args/${what}: refused by name, and no handler runs (${calls.join() || 'none'}; ${JSON.stringify(x.error ?? 'it ran')})`);
+  }
+  {
+    const beside = (extra: object) => parseCommand({ v: AGENT_PROTOCOL_VERSION, id: 'bs', cmd: 'build-components', args: {}, issuedAt: '2026-12-23T00:00:00Z', ...extra });
+    const [d, c, ours] = [beside({ def: 'dialog' }), beside({ component: 'dialog' }), beside({ mailbox: MAILBOX.version })];
+    ok([d, c].every((x) => !x.ok && x.error.code === 'bad-args' && /was sent beside args\. Put it inside, as args: \{ def: … \}/.test(x.error.message)) && ours.ok,
+      `#6012 args/def beside args: refused, and the envelope's own mailbox field still passes (${JSON.stringify([d, c].map((x) => (x.ok ? 'it ran' : x.error.message)))})`);
+  }
+
+  // #6012: EVERY DOCUMENTED CALL STILL PARSES. The calls are typed here from the command reference, the runbook and the two
+  // READMEs; the reference's own `args` types then name every key, and each must be let through. MUTATION: a key dropped
+  // from `ARG_KEYS` (typecheck fails first) → `args/documented` names the command.
+  {
+    const V = { version: 'Before' };
+    const DOCUMENTED: Record<string, unknown[]> = {
+      status: [{}], 'apply-theme': [{ input: brand }, { input: brand, collisions: { k: 'skip' } }], 'build-components': [{}, { def: 'dialog' }], 'file-setup': [{}],
+      'style-guide': [{}, { tables: ['color|C:1|primary'] }, { collections: ['color'], types: ['color'], pixels: true }],
+      prune: [{ input: brand, confirm: false }, { input: brand, confirm: true, previewHash: 'h' }], readback: [{}],
+      'update-components': [{}, { def: 'tag' }, { def: 'tag', confirm: true, previewHash: 'h', choices: { handEdits: 'keep' } }],
+      'update-file': [{}, { confirm: true, previewHash: 'h', choices: { sets: { tag: { handEdits: 'accept' } } } }],
+      'capture-baseline': [{}, { def: 'tag' }], 'adopt-members': [{}, { def: 'tag' }], 'draw-specs': [{}, { def: 'tag' }],
+      inspect: [{ ids: ['1:2'], depth: 2, fields: ['props'], maxNodes: 9 }], 'component-keys': [{}, { names: ['Tag'], sets: true }],
+      'audit-frames': [{ ids: ['1:2'], legacy: { components: ['Old'] }, nameRule: '^A' }], snapshot: [{ id: '1:2', scale: 1 }], activity: [{ since: 1, limit: 5 }],
+      'panels-clean': [{}, { confirm: true, previewHash: 'h', of: 'specs' }], 'add-queue': [{ ids: ['tag'], on: true }], 'updates-off': [{ def: 'tag', off: true }], 'panels-add': [{}],
+      'docs-select': [{ output: 'specs', choice: 'chosen', add: ['tag'], remove: ['button'] }], 'style-guide-select': [{ tables: ['?'] }, { tables: null, view: null, add: true, choice: 'all' }], context: [{}],
+      'set-override': [{ changes: [{ mode: 'light', role: 'r', clear: true }], confirm: false }],
+      'set-properties': [{ ...V, edits: LISTED, protect: { ids: ['1:9'], names: ['^Keep'] }, budgetMs: 1000 }],
+      'swap-instances': [{ ...V, swaps: [{ id: '1:2', to: { key: 'k' } }] }], 'restyle-text': [{ ...V, ids: ['1:2'], mode: 'match-style', styleKeys: ['k'] }],
+      'rename-layers': [{ ...V, renames: [{ id: '1:2', name: 'A' }] }, { ...V, ids: ['1:2'], rule: 'component-name', confirm: true, previewHash: 'h' }],
+      'set-layout': [{ ...V, edits: [{ id: '1:2', itemSpacing: 'space/16' }] }], annotate: [{ ...V, add: [{ id: '1:2', label: 'A' }] }],
+      'set-text': [{ ...V, edits: [{ id: '1:2', characters: 'A' }], confirm: true, previewHash: 'h' }], 'size-usage': [{}, { defs: ['button'] }], 'stop-run': [{ id: 'b1' }],
+      'run-code': [{ code: 'return 1;', timeoutMs: 1000 }],
+      'scan-facts': [{ op: 'start', scope: 'file', budgetMs: 1000, sliceBytes: 5000 }, { op: 'batch', run: '0a1b2c3d' }, { op: 'slice', run: '0a1b2c3d', k: 0 }, { op: 'clear', run: '0a1b2c3d' }],
+    };
+    const own: Record<string, (a: Record<string, unknown>) => unknown> = { 'run-code': parseRunCode, 'scan-facts': parseScanFacts };
+    const why = (cmd: string, a: unknown): string | null => {
+      if (own[cmd]) { const x = own[cmd](a as Record<string, unknown>); return typeof x === 'string' ? x : null; }
+      const x = parseCommand({ v: AGENT_PROTOCOL_VERSION, id: 'doc', cmd, args: a, issuedAt: '2026-12-23T00:00:00Z' });
+      return x.ok ? null : x.error.message;
+    };
+    const refused = Object.entries(DOCUMENTED).flatMap(([cmd, all]) => all.flatMap((a) => { const w = why(cmd, a); return w ? [`${cmd}: ${w}`] : []; }));
+    const reference = (JSON.parse(readFileSync(new URL('../../docs/public/reference/commands.json', import.meta.url), 'utf8')) as { agentLink: { commands: Array<{ name: string; args: string }> } }).agentLink.commands;
+    // The keys at the first level of each `{ … }` of a type as written, whatever its nesting.
+    const keysOf = (t: string): string[] => { const out: string[] = []; let depth = 0; for (let i = 0; i < t.length; i++) { if ('{<[('.includes(t[i])) depth++; else if ('}>])'.includes(t[i])) depth--; const m = depth === 1 && /^[{;] (\w+)\??:/.exec(t.slice(i)); if (m) out.push(m[1]); } return out; };
+    const missed = reference.flatMap((c) => keysOf(c.args).flatMap((k) => ((own[c.name] ? / takes no args\./.test(String(own[c.name]({ [k]: 1 }))) : unknownArgs(c.name as AgentCmd, { [k]: 1 })) ? [`${c.name} args.${k}`] : [])));
+    const named = reference.reduce((n, c) => n + keysOf(c.args).length, 0);
+    ok(refused.length === 0 && missed.length === 0 && named > 90 && canon(Object.keys(DOCUMENTED).sort()) === canon(reference.map((c) => c.name).sort()),
+      `#6012 args/documented: every documented call of all ${reference.length} commands parses, and all ${named} keys the reference names are let through (${[...refused, ...missed].join('; ') || 'none refused'})`);
+  }
+
   // An entry with no usable id cannot be answered by id — it is reported on the link record instead.
   // #4747: a full read removes the inbox key once the inbox is empty, so a missing key reads as an empty inbox here.
   const q = JSON.parse(root.getSharedPluginData(MAILBOX.ns, MAILBOX.inbox) || '[]');
@@ -1583,6 +1709,27 @@ section('holder — one plugin session holds the file\'s mailbox, and a second o
   ok(c.link.state().standby === false && holderNow() === 'win-c', `holder/legacy-record (#4539): a record with no session is not a lease (record names ${holderNow()})`);
   c.link.setOn(false);
 
+  // #6156 M41: a frozen window that lost the mailbox is switched off before it has polled again, so it still thinks it
+  // holds it. The record is the other window's, and stays. BY-NAME MUTATION: the `holderOf` check dropped from the switch-off.
+  store2.clear();
+  const f1 = window('win-f1'), f2 = window('win-f2');
+  f1.link.setOn(true);
+  f2.link.setOn(true);
+  f2.at(MAILBOX.leaseMs); await f2.link.poll();
+  const unaware = f1.link.state().standby === false && holderNow() === 'win-f2';
+  f1.link.setOn(false);
+  ok(unaware && holderNow() === 'win-f2', `#6156 holder/lost-off: switching off a window that lost the mailbox leaves the new holder's record (record names ${holderNow()})`);
+  f2.link.setOn(false);
+  // #6156 M42: the panel's socket can report in while the link is off. BY-NAME MUTATION: `state.on &&` dropped in `setBridge`.
+  const g1 = window('win-g1');
+  g1.link.setBridge(true);
+  const offWays = g1.link.state().transports;
+  g1.link.setOn(true); g1.link.setBridge(true);
+  const onWays = g1.link.state().transports;
+  g1.link.setOn(false);
+  ok(JSON.stringify(offWays) === '{"mailbox":false,"bridge":false}' && onWays.bridge === true,
+    `#6156 bridge/off: with the link off a connected bridge still reads off, and on it reads connected (${JSON.stringify(offWays)}, ${JSON.stringify(onWays)})`);
+
   // The holder's window dies MID-COMMAND (review of #5122): the id is claimed and listed in unread, and no result is ever
   // written. The window that takes over answers it stale, so it drains like any other result, and nothing is left behind.
   store2.clear();
@@ -1716,7 +1863,7 @@ section('state — what the panel shows');
   {
     const mb = { ...s, transports: { mailbox: true, bridge: false } };
     const heldLine = agentLinkStatusText(mb, at, true);
-    ok(heldLine.startsWith('Listening for agent commands (file mailbox, every 1 s). The desktop bridge is connected to Prism3 in another file. Last: ')
+    ok(heldLine.startsWith('Listening for agent commands (file mailbox, every 1 s). The desktop bridge is connected to Prism3 in another file, so its commands run there. To use it here, turn the agent link off in that file. Last: ')
       && !agentLinkStatusText(mb, at).includes('another file')
       && !agentLinkStatusText({ ...s, transports: { mailbox: true, bridge: true } }, at, true).includes('another file')
       && agentLinkWord(mb)?.text === 'Listening · mailbox',
@@ -2198,6 +2345,10 @@ section('reads — inspect, component-keys, audit-frames, snapshot and activity 
     }
     const clean = audit.frames.find((x) => x.id === 'A6');
     ok(!!clean && Object.values(clean.counts).every((v) => v === 0), `audit/clean: a clean frame counts all zeros (${JSON.stringify(clean?.counts)})`);
+    // #6156 M10 and M39, by name. BY-NAME MUTATIONS: `f.visible === false` dropped from the audit's fill check; its stop at an instance deleted.
+    const left = (await run('audit-frames', { ids: ['A7', 'A8'] })).r.result?.data as { frames: Array<{ id: string; counts: Record<string, number> }> };
+    ok(left.frames[0]?.id === 'A7' && left.frames[0].counts.rawFills === 0, `#6156 audit/hidden-fill: a fill switched off is not a raw fill (${JSON.stringify(left.frames[0]?.counts)})`);
+    ok(left.frames[1]?.id === 'A8' && left.frames[1].counts.unstyledText === 0, `#6156 audit/instance-inside: text inside an instance is its library's, and isn't counted (${JSON.stringify(left.frames[1]?.counts)})`);
     const lists = await run('audit-frames', ARGS.auditLegacyLists);
     ok(canon(lists.r.result?.data) === canon(EXPECTED.auditLegacyLists), `audit/legacy-lists: a legacy text style and a legacy variable prefix count the layers that use them (${canon(lists.r.result?.data)})`);
     const shot = await run('snapshot', ARGS.snapshot);
@@ -2665,7 +2816,7 @@ section('set-override — color overrides: a preview that writes nothing, refusa
   // 980 since #5185 slice B: the twenty subtle inks are opt-in and Aurora leaves them off (1060 − 20 × 4 modes).
   // 988 since #5196: the control track `track.fill` is two pairs a mode, its surface and the slider ink on it (980 + 2 × 4).
   // 996 since #5564: the text caret and its inverse twin, one pair each a mode (988 + 2 × 4).
-  ok(verdictOf(go)?.applied === true && verdictOf(go)?.headline === 'Saved 1 color override — 996 of 996 pairs at or above their minimum.',
+  ok(verdictOf(go)?.applied === true && verdictOf(go)?.headline === 'Saved 1 color override — 1020 of 1020 pairs at or above their minimum.',
     `set-override/saved: "${verdictOf(go)?.headline}"`);
   const restore = posted.filter((m) => m.type === 'restore-input').pop();
   ok(JSON.stringify(restore?.input?.overrides) === JSON.stringify({ light: LIGHT }), 'set-override/restore: the panel is sent the brand the file now holds');
@@ -2771,6 +2922,65 @@ section('stop — a person stops an agent\'s run from the Updates drawer, and it
   ok(free?.ok === true && !('stopped' in (free ?? {})), `#4932 B9 stop/none: a run nobody stopped carries no "stopped" and stays ok (${JSON.stringify({ ok: free?.ok, stopped: (free as any)?.stopped })})`);
   const other = (await runWith('stop-other', 'an-earlier-run')).read as AgentResult;
   ok(other?.ok === true && !('stopped' in (other ?? {})), `#4932 B9 stop/other-run: a Stop naming another run's id stops nothing (${JSON.stringify({ ok: other?.ok, stopped: (other as any)?.stopped })})`);
+
+  // #4994: an agent's own Stop, over the bridge's path while the run goes on. The run is a stand-in, held until the Stop has
+  // answered, so an answer that waited its turn would never come. (mutations: the dispatcher queuing `stop-run` like any
+  // command → `stop/agent`, `stop/agent answers first`; `askAgentStop` dropping `by` → `stop/agent`; not asking
+  // `STOPPABLE` → `stop/no boundary`; the run's id not compared (`agentStop.ask`) → `stop/no such run`, `#4932 B9 stop/other-run`)
+  const command = (cmd: string, args: unknown, id: string) => ({ type: 'agent-command', command: { v: 1, id, cmd, args, issuedAt: new Date().toISOString() } });
+  const answer = (id: string): any => posted.find((m) => m.type === 'agent-result' && m.result?.id === id)?.result;
+  const held = async (entry: 'updateFile' | 'buildComponents', cmd: string, args: unknown, id: string, stopId: string) => {
+    const real = (actions as any)[entry];
+    let open!: () => void;
+    const wait = new Promise<void>((r) => { open = r; });
+    (actions as any)[entry] = async (...a: any[]) => {
+      await wait;
+      const stop = main.agentStop.asked();
+      if (stop) main.agentStop.took();
+      a.find((x) => typeof x?.post === 'function').post({ type: 'component-update-result', ok: !stop, headline: stop ? '⚠ stopped after tag' : '✓ updated 2 sets', summary: 'stand-in', lines: ['stand-in'] });
+    };
+    posted.length = 0;
+    try {
+      await toUi(command(cmd, args, id));
+      for (let i = 0; i < 60 && !posted.some((m) => m.type === 'agent-started' && m.id === id); i++) await settle();
+      await toUi(command('stop-run', { id: stopId }, `${id}-stop`));
+      for (let i = 0; i < 60; i++) await settle();
+      const first = answer(`${id}-stop`), early = !!first && !answer(id);
+      open();
+      for (let i = 0; i < 2000 && !answer(id); i++) await settle();
+      return { stop: first ?? answer(`${id}-stop`), early, run: answer(id), told: posted.filter((m) => m.type === 'agent-started').map((m) => m.id) };
+    } finally { (actions as any)[entry] = real; }
+  };
+  const APPLY = { confirm: true, previewHash: 'abcdef01' };
+  const own = await held('updateFile', 'update-file', APPLY, 'agent-stops', 'agent-stops');
+  ok(own.early && JSON.stringify(own.told) === '["agent-stops"]', `#4994 stop/agent answers first: stop-run is answered while the run goes on, and is not announced as a run (${JSON.stringify({ early: own.early, told: own.told })})`);
+  ok(own.stop?.ok === true && JSON.stringify(own.stop?.result?.data) === '{"stopRun":{"id":"agent-stops","stopping":true}}' && own.run?.stopped?.by === 'agent' && ISO.test(own.run?.stopped?.at ?? '') && own.run?.ok === false,
+    `#4994 stop/agent: the run an agent started stops at its boundary, and its result says an agent stopped it (${JSON.stringify({ data: own.stop?.result?.data, stopped: own.run?.stopped, ok: own.run?.ok })})`);
+  const wrong = await held('updateFile', 'update-file', APPLY, 'agent-goes-on', 'an-earlier-run');
+  ok(wrong.stop?.ok === false && wrong.stop?.result?.data?.stopRun?.why === 'no agent run with that id is going now. A run a person started is stopped from the panel' && wrong.run?.ok === true && !('stopped' in wrong.run),
+    `#4994 stop/no such run: an id that isn't the run out now stops nothing, and says so (${JSON.stringify({ stop: wrong.stop?.result?.data, run: wrong.run?.ok })})`);
+  const whole = await held('buildComponents', 'build-components', { def: 'tag' }, 'agent-builds', 'agent-builds');
+  ok(whole.stop?.ok === false && whole.stop?.result?.data?.stopRun?.why === 'build-components has no safe place to stop, so it runs to its end' && !('stopped' in (whole.run ?? { stopped: 1 })),
+    `#4994 stop/no boundary: a command with no safe place to stop is not told to (${JSON.stringify({ stop: whole.stop?.result?.data, run: whole.run?.ok })})`);
+  posted.length = 0;
+  await toUi(command('stop-run', {}, 'stop-bad'));
+  for (let i = 0; i < 60; i++) await settle();
+  ok(answer('stop-bad')?.error?.code === 'bad-args', `#4994 stop/bad: stop-run with no id is refused (${JSON.stringify(answer('stop-bad')?.error)})`);
+}
+
+/* ── a delete only a person can allow, through the file ─────────────────────────────────────────────────── */
+section('panels-clean of tables through the file mailbox, where nobody can be asked (#4994)');
+{
+  // (mutation: the mailbox's refusal dropped → `mailbox/tables`)
+  const real = actions.panelsClean;
+  const ran: unknown[] = [];
+  actions.panelsClean = (async (confirm: boolean, _h: unknown, of: unknown, hash: unknown, sink: { post: (m: unknown) => void }) => { ran.push([confirm, of ?? null, hash]); sink.post({ type: 'panels-clean-result', ok: true, applied: confirm, drawn: 1, removable: 1, removed: 0, kept: 0 }); }) as never;
+  try {
+    const out: any[] = [];
+    for (const [id, args] of [['mt', { of: 'tables', confirm: true, previewHash: 'h' }], ['mc', { of: 'tables' }], ['ms', { of: 'specs', confirm: true, previewHash: 'h' }]] as const) { await send('panels-clean', args, id); await tick(); for (let i = 0; i < 40; i++) await settle(); out.push(await read(id)); }
+    ok(out[0]?.error?.code === 'needs-person' && out[1]?.ok === true && out[2]?.ok === true && JSON.stringify(ran) === '[[false,"tables",null],[true,"specs","h"]]',
+      `#4994 mailbox/tables: a confirm for the tables is refused there and never reaches the plugin's write; a count, and the specs' confirm, do (${JSON.stringify([out[0]?.error, ran])})`);
+  } finally { actions.panelsClean = real; }
 }
 
 /* ── switch-off ─────────────────────────────────────────────────────────────────────────────────────── */
@@ -3232,6 +3442,42 @@ section('bridge-read-only — a read-only bridge session leaves no Agent-link re
   ok(JSON.stringify(heldOn) === JSON.stringify([`${MAILBOX.ns} ${MAILBOX.link}`]) && keysLeft().length === 0,
     `bridge-read-only/close: closing the plugin with the link on removes the link record (on: ${JSON.stringify(heldOn)}; after close: ${JSON.stringify(keysLeft())})`);
   g.figma = host;
+}
+
+/* ── the dispatcher alone (#6156) ─────────────────────────────────────────────────────────────────── */
+section('one at a time, and a stopped run is not ok (#6156)');
+{
+  // M11: two commands arrive in one turn. The second starts only when the first has ended, so neither finds the file busy.
+  // BY-NAME MUTATION: `dispatch` running each command at once instead of behind the queue.
+  const order: string[] = [];
+  let busy = false, n = 0;
+  type Sink = { post: (m: unknown) => void };
+  const queued = createDispatcher({
+    actions: {
+      applyTheme: async (_i: unknown, _c: unknown, sink: Sink) => {
+        const me = ++n, was = busy;
+        busy = true; order.push(`start${me}`);
+        for (let i = 0; i < 3; i++) await settle();
+        order.push(`end${me}`); busy = false;
+        sink.post({ type: 'apply-result', ok: !was, summary: was ? 'busy' : 'applied' });
+      },
+    } as unknown as Parameters<typeof createDispatcher>[0]['actions'],
+    status: async () => ({}), census: async () => null,
+  });
+  const both = await Promise.all(['q-1', 'q-2'].map((id) => queued(envelope('apply-theme', { input: brand }, id), 'bridge')));
+  ok(order.join() === 'start1,end1,start2,end2' && both[1]!.ok === true,
+    `#6156 queue: two bridge commands in one turn run one after the other, and the second is ok (${order.join()}; second ok ${both[1]!.ok})`);
+
+  // M24: the last verdict of a run a person stopped can itself read ok, as a style guide's does when every table drawn so far
+  // was fine. The result still says not ok. BY-NAME MUTATION: `!stopped &&` dropped.
+  const guide = (stop: boolean) => createDispatcher({
+    actions: { styleGuide: async (_o: unknown, sink: Sink) => { sink.post({ type: 'style-guide-result', ok: true, summary: 'drew 2 of 5' }); } } as unknown as Parameters<typeof createDispatcher>[0]['actions'],
+    status: async () => ({}), census: async () => null,
+    stopped: () => (stop ? { by: 'person', at: '2026-12-23T00:00:00.000Z' } : null),
+  })(envelope('style-guide', {}, 'g-1'), 'mailbox');
+  const halted = await guide(true), whole = await guide(false);
+  ok(halted.ok === false && halted.stopped?.by === 'person' && whole.ok === true,
+    `#6156 stopped: a style guide a person stopped is not ok, though its own verdict is, and one nobody stopped is ok (${halted.ok}, ${whole.ok})`);
 }
 
 /* ── no-host (#5320): a command this build cannot answer says so, and where to look ─────────────────── */

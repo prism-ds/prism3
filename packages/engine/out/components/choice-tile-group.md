@@ -58,15 +58,15 @@ Use for 2 to 6 options that need comparing, or where a large target helps, such 
 - Use past about six options; Radio.Group, Checkbox.Group or Select scans better
 - Use for a choice that changes the view at once; that is a SegmentedControl
 - Use to filter a list; that is a Tag.Group
-- Pre-select a consent option
+- Pre-select a consent option — agreeing has to be the person's own choice
 
 ## Accessibility
 
-- **Keyboard:** Single works as Radio.Group: Tab enters the group once, at the checked tile or the first enabled one, and the next Tab leaves. Arrow keys move and select in reading order, wrapping at the ends, and Home and End go to the first and last. Multiple works as Checkbox.Group: every tile is its own tab stop and Space toggles it, with no arrow keys. Never override Enter, which submits the form.
+- **Keyboard:** Single works as Radio.Group: Tab enters the group once, at the checked tile or the first enabled one, and the next Tab leaves. Arrow keys move and select in reading order, wrapping at the ends, and Home and End go to the first and last that are not disabled. Multiple works as Checkbox.Group: every tile is its own tab stop and Space toggles it, with no arrow keys. Never override Enter, which submits the form.
 - **Focus:** The group itself is not focusable. After a validation error, focus the checked tile, or the first enabled one.
 - **Screen readers:** radiogroup at single, group at multiple, on the container, with `aria-labelledby` pointing at the FieldLabel; each tile is a native radio or checkbox
 
-  Put `role="radiogroup"` (single) or `role="group"` (multiple) on the container with `aria-labelledby`. The label is mandatory: without it a screen reader announces "radio button, 1 of 3" and never says what is being chosen. At single, native radios sharing a name give exclusivity and the arrow keys for free, and Home and End are added in script. `aria-required` belongs on a radiogroup only; at multiple, say in the label or the message that a choice is needed. `aria-invalid` and the message sit on the group, never on a tile.
+  Put `role="radiogroup"` (single) or `role="group"` (multiple) on the container with `aria-labelledby`. The label is mandatory: without it a screen reader announces "radio button, 1 of 3" and never says what is being chosen. At single, the browser gives native radios that share a name their exclusivity and arrow keys, and Home and End are added in script. `aria-required` belongs on a radiogroup only; at multiple, say in the label or the message that a choice is needed. `aria-invalid` and the message sit on the group, never on a tile.
 
 ### WCAG
 
@@ -137,6 +137,8 @@ Write to the length given; past it, the last column says what the component does
 ## Specs
 
 Generated from the plan that builds the design-file component: 48 members. Values are token names; a px value appears only where the build writes a number.
+
+The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

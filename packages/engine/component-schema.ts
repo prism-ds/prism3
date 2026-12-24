@@ -789,7 +789,8 @@ export type PartFields = {
    *  Refused on any other kind, on a row that is not `align: 'start'`, on cells that are not this row's own `box`
    *  children (or that first child of a column) with a layout and no padding of their own (the executor writes their top
    *  padding), on a column that pads itself or packs its children anywhere but its top, and on a nest whose padding the
-   *  host overrides: each would move the first line off the row's top edge, which the pad is measured from. */
+   *  host overrides: each would move the first line off the row's top edge, which the pad is measured from. A part no
+   *  member draws beside the glyph (`presentWhen`) may share its cell, and a member that draws that part carries no pair (#6200). */
   firstLine?: { glyph: string; text: string; glyphCell: string; textCell: string };
   /** For `box` parts: the box is a NATIVE FIGMA SLOT (#2417), the region a designer fills with their own content
    *  on an instance, in place, with no component to make first. Its children are the slot's DEFAULT content (a
@@ -821,8 +822,20 @@ export type PartFields = {
   /** For `text` parts INSIDE a `contentSlot` box (#2417): the placeholder copy, written as it is. A text node in a
    *  native slot's default content can carry no component-property reference (measured: Figma refuses one on a slot
    *  sublayer), so a slot's placeholder is literal text, which a designer edits or replaces on the instance. Refused
-   *  anywhere else, where a TEXT property is the one way copy is written. */
+   *  anywhere else, where a TEXT property is the one way copy is written, except on a `strut`. */
   characters?: string;
+  /** For a `text` part: AN INVISIBLE LINE OF TEXT (#5047, owner answer A on one-line centering). Figma lines a row up on
+   *  its text baseline, and a glyph has none, so a cell that holds a glyph gives the row a line of the text's own type to
+   *  align by: the glyph is centered over it (`stackCentered`), and so sits centered on the FIRST line of the text beside
+   *  it, however many lines follow. Its one letter is literal `characters`; no property reaches it and nobody reads it.
+   *
+   *  PROJECTED as `zeroOpacity`, the field a pending button's label already takes, so no executor code moves. Code needs
+   *  no such part: a zero-width character does the same in a cell's `::before`. Give it and its cell no
+   *  `note`, so the anatomy list names only what a reader sees.
+   *
+   *  Refused off a `text`, without `characters`, claimed by a TEXT property, and in a cell that is not a `box` laying
+   *  out this line alone in its flow (a second in-flow child could give the row another baseline). */
+  strut?: true;
   /** For `box` parts: WHICH paint slots this box takes, in precedence order (#933). Absent means the
    *  box paints nothing — it is structure, and `field-label`'s and `field-message`'s boxes are exactly
    *  that. The words must come from `BOX_PAINT_SLOTS`.
@@ -1686,7 +1699,10 @@ export type PartFields = {
    *  own size, larger or smaller than the cell's. Select's caret is the case: the cell is a field icon wide, so the
    *  caret's center is a field icon's center at every size, and the bigger caret reaches past the cell evenly.
    *
-   *  Refused off a non-root `vector`, when not `true`, beside `corner` or `scaleWithParent` (two placements for one
+   *  A `nest` may take it too (#5047), when the instance is the glyph: Banner's close button over its cell's `strut`. It
+   *  binds no size, since the nested component carries its own.
+   *
+   *  Refused off a non-root `vector` or `nest`, when not `true`, beside `corner` or `scaleWithParent` (two placements for one
    *  node), under a parent that is not an auto-layout `box` binding `size`, when the glyph binds no size, and when it
    *  binds a different size from its parent while an in-flow child sits under it. */
   stackCentered?: true;
@@ -1745,7 +1761,7 @@ export type BoxKey =
   | 'aspectRatio' | 'foot' | 'footShare' | 'hiddenWhenAbsent' | 'corner' | 'inset' | 'atNextStart';
 export type TextKey =
   | 'innerTarget' | 'size' | 'presentWhen' | 'positionWhen' | 'literal' | 'paintSlot' | 'type'
-  | 'verticalAlign' | 'wrap' | 'lines' | 'characters';
+  | 'verticalAlign' | 'wrap' | 'lines' | 'characters' | 'strut';
 export type SlotKey =
   | 'innerTarget' | 'size' | 'presentWhen' | 'positionWhen' | 'height' | 'aspectLock' | 'fixedPaint' | 'nesting'
   | 'pin' | 'swapDefault';
@@ -1754,7 +1770,7 @@ export type AbsoluteKey = 'when' | 'presentWhen' | 'inset' | 'nests' | 'nesting'
 export type NestKey =
   | 'innerTarget' | 'size' | 'presentWhen' | 'positionWhen' | 'height' | 'crossAxisFill' | 'grow' | 'aspectLock' | 'fixedPaint'
   | 'literal' | 'nests' | 'nesting' | 'overrides' | 'hostInk' | 'prefersWhenBuilt' | 'nestItemPrefers' | 'nestTexts'
-  | 'nestPaddingBlock';
+  | 'nestPaddingBlock' | 'stackCentered';
 export type VectorKey =
   | 'innerTarget' | 'size' | 'presentWhen' | 'positionWhen' | 'paintSlot' | 'inset'
   | 'glyph' | 'mappedGlyphs' | 'glyphScale' | 'glyphPx' | 'tileEdge' | 'corner' | 'scaleWithParent' | 'stackCentered';
@@ -2620,10 +2636,6 @@ export type ComponentDef = {
 /** The ceiling on `ComponentDef.summary`. The plugin register is about 90 characters; 100 leaves room
  *  for a precise sentence without admitting a second one. */
 export const SUMMARY_MAX = 100;
-/** An items-slot host with a `size` carries one more sentence in its summary (#2829, owner decision Q438 A): how the
- *  host's size reaches its items. The cap grows by that sentence, so the host's own line keeps the room every
- *  other summary has. `lint-component-docs.ts` holds the sentence itself, as its own literal. */
-export const ITEMS_SIZE_NOTE_LENGTH = " Size applies to the items you haven't edited. After editing an item, select the items and set their size.".length;
 /** #1716 — the verbs a decided `notes` entry opens a sentence with, matched in any case. `contested` refuses
  *  all of them; `unverified` refuses `resolved` alone (#1700). */
 export const DECIDED_VERBS = ['settled', 'resolved', 'closed', 'decided', 'chosen'] as const;
@@ -2657,14 +2669,13 @@ export const decisionMarker = (entry: string): string | null =>
 
 /** Whether a def passes its `size` to the items in a native slot (#4552): a content slot beside a `size` axis, whose
  *  default children all nest a component that follows `size`. Read from the anatomy, because a host's code prop for
- *  the items may have another name or none (Pagination builds them from `count`). */
+ *  the items may have another name or none (Pagination builds them from `count`). `componentDescription` reads it to add
+ *  the sizing sentence to such a host's Figma description (#4204). */
 export const itemsFollowSize = (def: Pick<ComponentDef, 'variants' | 'anatomy'>): boolean => {
   const parts = (def.anatomy?.parts ?? {}) as Record<string, any>;
   return !!def.variants?.size && Object.values(parts).some((p) => p.contentSlot && p.children?.length > 0
     && p.children.every((c: string) => !!parts[c]?.nests && parts[c].nesting?.follow?.includes('size')));
 };
-export const summaryMaxOf = (def: Pick<ComponentDef, 'variants' | 'anatomy'>): number =>
-  itemsFollowSize(def) ? SUMMARY_MAX + ITEMS_SIZE_NOTE_LENGTH : SUMMARY_MAX;
 
 export const statesOf = (def: ComponentDef): readonly string[] => def.states ?? [];
 /** The states a part's `when` names, one or a list (#2318): empty when it names none. */
@@ -2723,7 +2734,7 @@ export const validateComponentDef = (
   req(!!def.description, 'description is required');
   req(typeof def.summary === 'string' && def.summary.length > 0, 'summary is required — the one-line Figma description');
   if (typeof def.summary === 'string' && def.summary.length > 0) {
-    if (def.summary.length > summaryMaxOf(def)) errors.push(`summary is ${def.summary.length} characters — at most ${summaryMaxOf(def)} (the plugin register is one line of about 90)`);
+    if (def.summary.length > SUMMARY_MAX) errors.push(`summary is ${def.summary.length} characters — at most ${SUMMARY_MAX} (the plugin register is one line of about 90)`);
     if (/\n/.test(def.summary)) errors.push('summary must be one line');
     if (!/\.$/.test(def.summary)) errors.push('summary must end with a period');
   }
@@ -3466,6 +3477,8 @@ export const figmaPropertyErrors = (def: ComponentDef): string[] => {
   for (const [prop, t] of Object.entries(fp.texts ?? {}))
     if (inSlot(t.part)) e.push(`figmaProperties.texts.${prop} claims '${t.part}', which sits inside a native slot — Figma refuses a component-property reference on a slot sublayer, so the reference would throw at build. Give the part literal \`characters\` instead`);
   for (const [name, p] of Object.entries(def.anatomy?.parts ?? {})) {
+    // A strut's one letter is literal too (#5047), and a claim on it would put an invisible text in the panel.
+    if (p.kind === 'text' && p.strut && textClaimed.has(name)) e.push(`a TEXT property claims '${name}', which is a 'strut' — an invisible line nobody reads, so a designer would edit it and see nothing change`);
     if (p.kind === 'text' && p.characters !== undefined) continue;
     // A literal label (#2343 PR 5) carries its copy from the def's literal record, and declares no TEXT property on purpose.
     if (p.kind === 'text' && p.literal === 'label') continue;
@@ -4330,7 +4343,7 @@ export type State = (typeof STATES)[number];
  *
  * ── `header`: THE THIRTY-FIFTH NAME, FOR SLIDER (#5441, owner decision of 2026-12-16; the name is a DRAFT reading) ──
  *
- * `header` (`both | label | value | none`) is WHAT A CONTROL DRAWS IN THE ROW ABOVE IT: Slider's label, its value text,
+ * `header` (`value | both | label | none`) is WHAT A CONTROL DRAWS IN THE ROW ABOVE IT: Slider's label, its value text,
  * both on one line, or no row. Two switches could not give that on the host: a frame whose children are all hidden
  * keeps its size, so the slider kept an empty band above the track with both off (#5441, as Textarea's footer did in
  * #5424). It clears the bar with the nearest defeated: `footer` is what sits UNDER a part (a dialog's actions, a
@@ -5771,7 +5784,16 @@ const anatomyErrors = (def: ComponentDef): string[] => {
       let up = Object.entries(a.parts).find(([, q]) => (q.children ?? []).includes(n))?.[0];
       let slotted = false;
       while (up) { if (a.parts[up]?.contentSlot) { slotted = true; break; } const at = up; up = Object.entries(a.parts).find(([, q]) => (q.children ?? []).includes(at))?.[0]; }
-      if (!slotted) e.push(`anatomy part '${n}' declares 'characters' outside a native slot — copy is written through a TEXT property (\`figmaProperties.texts\`) everywhere but inside a \`contentSlot\` box`);
+      if (!slotted && !p.strut) e.push(`anatomy part '${n}' declares 'characters' outside a native slot — copy is written through a TEXT property (\`figmaProperties.texts\`) everywhere but inside a \`contentSlot\` box`);
+    }
+    // ---- AN INVISIBLE LINE (`strut`, #5047) ----
+    if (p.strut !== undefined) {
+      const cell = Object.values(a.parts).find((q) => (q.children ?? []).includes(n));
+      if (p.kind !== 'text') e.push(`anatomy part '${n}' is kind '${p.kind}' but declares 'strut' — only a 'text' part has a baseline to align by`);
+      else if ((p.strut as unknown) !== true) e.push(`anatomy part '${n}' declares strut ${String(p.strut)} — the field is a switch that is on or absent`);
+      else if (!p.characters) e.push(`anatomy part '${n}' declares 'strut' with no 'characters' — an empty text has no line for the row to align by`);
+      else if (cell?.kind !== 'box' || !cell.layout || (cell.children ?? []).some((c) => c !== n && a.parts[c]?.stackCentered === undefined))
+        e.push(`anatomy part '${n}' declares 'strut' and is not alone in the flow of a 'box' with a layout — a second in-flow child could give the row another baseline`);
     }
     // ---- NATIVE CONTENT SLOT (`contentSlot`, #2417) ----
     if (p.contentSlot) {
@@ -5849,8 +5871,16 @@ const anatomyErrors = (def: ComponentDef): string[] => {
         e.push(`anatomy part '${n}' firstLine text '${f.text}' is not a 'text' child of '${f.textCell}', nor a 'nest' there — its line height is what the glyph centers on`);
       else if (t.kind === 'nest' && t.nestPaddingBlock !== undefined)
         e.push(`anatomy part '${n}' firstLine text '${f.text}' is a nest whose padding this def overrides ('nestPaddingBlock') — the nested line would start below the cell's top, which the pad is measured from`);
-      for (const g of def.anatomy?.parts[f.glyphCell]?.children ?? [])
-        if (def.anatomy?.parts[g]?.size !== f.glyph)
+      // Or the cell itself is that tall and centers what it holds (#5483, Menu item: 18px icons in a 20px cell).
+      const gc = def.anatomy?.parts[f.glyphCell], cellIsLine = gc?.minHeight === f.glyph && gc?.layout?.align === 'center';
+      // A part no member draws beside the glyph is not centered by the pair (#6200: List item's bullet and number, in the cell
+      // its icon takes at another `type`): the plan carries no pair where such a part has the cell.
+      const cellKids = gc?.children ?? [];
+      const drawn = def.anatomy?.parts[cellKids.find((k) => def.anatomy?.parts[k]?.size === f.glyph) ?? ''];
+      const apart = (g: PartDef | undefined): boolean =>
+        Object.entries(drawn?.presentWhen ?? {}).some(([axis, at]) => g?.presentWhen?.[axis] !== undefined && !g.presentWhen[axis].some((v) => at.includes(v)));
+      for (const g of cellIsLine ? [] : cellKids)
+        if (def.anatomy?.parts[g]?.size !== f.glyph && !apart(def.anatomy?.parts[g]))
           e.push(`anatomy part '${n}' firstLine glyph key '${f.glyph}' is not the size of '${g}' in '${f.glyphCell}' — the inset would center a glyph of another size`);
     }
     // `inset` is the absolute kind's own geometry and means nothing anywhere else: on a flow part it
@@ -6687,8 +6717,8 @@ const anatomyErrors = (def: ComponentDef): string[] => {
     if (p.stackCentered !== undefined) {
       const parent = Object.keys(parts).find((k) => (parts[k]?.children ?? []).includes(n));
       const pp = parent ? parts[parent] : undefined;
-      if (p.kind !== 'vector')
-        e.push(`anatomy part '${n}' is kind '${p.kind}' but declares 'stackCentered' — only a 'vector' is a glyph the projector lifts and centers over its parent`);
+      if (p.kind !== 'vector' && p.kind !== 'nest')
+        e.push(`anatomy part '${n}' is kind '${p.kind}' but declares 'stackCentered' — only a 'vector' or a 'nest' is a glyph the projector lifts and centers over its parent`);
       else if (n === a.root)
         e.push(`anatomy part '${n}' is the anatomy ROOT and declares 'stackCentered' — the root has no parent to draw over`);
       else if ((p.stackCentered as unknown) !== true)
@@ -6697,6 +6727,7 @@ const anatomyErrors = (def: ComponentDef): string[] => {
         e.push(`anatomy part '${n}' declares 'stackCentered' beside '${p.corner !== undefined ? 'corner' : 'scaleWithParent'}' — two out-of-flow placements for one node, and the executor would keep whichever it wrote last`);
       else if (!pp || pp.kind !== 'box' || !pp.layout || pp.size === undefined)
         e.push(`anatomy part '${n}' declares 'stackCentered' under '${parent ?? '(none)'}', which is not an auto-layout 'box' binding 'size' — Figma ignores 'layoutPositioning' outside auto-layout, and a glyph is centered over a square`);
+      else if (p.kind === 'nest') { /* the nested component carries its own size */ }
       else if (p.size === undefined)
         e.push(`anatomy part '${n}' declares 'stackCentered' and binds no size — a glyph lifted out of the flow has nothing else to size it`);
       else if (p.size !== pp.size && (pp.children ?? []).some((c) => c !== n && parts[c]?.stackCentered === undefined))

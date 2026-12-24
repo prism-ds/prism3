@@ -24,15 +24,14 @@
  *     every variable is in the brand-root namespace. `color.surface` left by #1148 (all `<root>/color/…`
  *     variables) prunes; a hand-made "My Tokens" collection holding `my-brand/…` variables does not, and
  *     an empty collection does not — its provenance cannot be read from a name that is not there.
- *   • STYLES, all four kinds — an `orphansOf` orphan whose TOP-LEVEL GROUP the plan still emits. Styles
- *     carry NEITHER the brand root NOR the `core` tier (`figma-names.ts` header,
- *     `test-write-typography.ts`) — they are `display/2xl`, `shadow/lg`, `gradient/brand`, the grid size `xs`,
- *     what a designer browses by hand — so the root guard cannot apply. Their namespace is the set of
- *     groups the plan emits, PER KIND: a dropped `display/2xl` shares the `display` group with the
- *     surviving `display/xl`, so it prunes; a hand-added `Marketing/Hero` shares no group with the plan
- *     and is left. Dropping the WHOLE `display` group therefore prunes nothing there — the conservative
- *     direction. Per kind matters because the four namespaces are independent: a paint style called
- *     `shadow/x` is not in the effect plan's namespace just because the effect plan emits `shadow/*`.
+ *   • STYLES, all four kinds — an `orphansOf` orphan that carries a sign Prism3 made it (#6010): its mark
+ *     (`isMarkedOwned`, #1884), or a description Prism3 wrote. A group is no sign. Styles carry NEITHER the
+ *     brand root NOR the `core` tier (`figma-names.ts` header, `test-write-typography.ts`) — they are
+ *     `display/2xl`, `shadow/lg`, `gradient/brand`, the grid size `xs`, what a designer browses by hand — and
+ *     a designer adds `body/legal` beside them. The mark is read inside the groups the plan emits, PER KIND: a
+ *     dropped `display/2xl` shares the `display` group with the surviving `display/xl`. Dropping the WHOLE
+ *     `display` group prunes nothing there by mark — the conservative direction. A style layers still use is
+ *     kept and named (`keptStyles`), as a mode in use is.
  *     PLUS, since #1577, a SECOND admission path: an orphan whose DESCRIPTION carries the signature of the
  *     one the engine's emitter writes. A style is the one surface here that already holds its own
  *     provenance — the engine writes a description on every style it emits — and reading it is what
@@ -108,6 +107,10 @@ export type StyleNames = Record<StyleKind, string[]>;
 export interface FileStyle {
   name: string;
   description?: string;
+  /** #6010: it carries Prism3's ownership mark (`isMarkedOwned`). */
+  owned?: boolean;
+  /** #6010: the layers that use it, by name; `null` when Figma could not say. Read only for a style the plan would offer. */
+  usedBy?: readonly string[] | null;
 }
 
 /** The FILE's styles per kind — a bare name where provenance is unavailable, a `FileStyle` where it is. */
@@ -196,6 +199,8 @@ export interface PrunePlan {
    *  (`supersededBrandMode`) or any other, such as a breakpoint the brand dropped. Named in the review text and never
    *  removed. Absent when there is none. */
   keptModes?: { collection: string; mode: string; layers: string[] }[];
+  /** #6010 (choice 2 A): the stale styles kept because layers use them, or (`null`) because their use couldn't be read. */
+  keptStyles?: { kind: StyleKind; name: string; layers: readonly string[] | null }[];
 }
 
 /**
@@ -407,6 +412,14 @@ export const isEngineDescription = (
   return groups.has(words[0]) && words.every((w) => vocabulary.has(w));
 };
 
+/** #6010: a text style whose description opens with its own name's words, as the engine writes it (`display/2xl/strong`,
+ *  "display 2xl strong"). `isEngineDescription` reads the words the plan still uses, so a rung the brand dropped, on a
+ *  style from before the mark, is recognized only here. */
+const describesOwnName = (kind: StyleKind, s: FileStyle): boolean => {
+  const d = (s.description ?? '').trim(), own = s.name.split(/[\/-]/).join(' ');
+  return kind === 'text' && s.name.includes('/') && (d === own || (d.startsWith(`${own} — `) && TEXT_TAIL.test(d.slice(own.length))));
+};
+
 /**
  * Compute what an opt-in prune would remove — pure, namespace-guarded, reusing `orphansOf` and
  * `strandedCollections`. See the module header for the three arms and why each guard is what it is.
@@ -457,11 +470,11 @@ export const ownedCollectionNames = (planned: Iterable<string>, file: readonly F
 };
 
 /**
- * STYLES — per kind, orphans admitted by EITHER namespace test: the top-level group that kind's plan
- * still emits (#1521), or the engine's own description signature (#1577), which is the only one that can
- * recognize a style a designer RENAMED out of the group. Reuses `orphansOf` over the names, so the
- * ordering the rest of the system reads is unchanged; the two tests are the namespace guard (there is no
- * brand root on a style name). A style matching neither is spared — an addition, never a loosening.
+ * STYLES — per kind, orphans that carry a sign Prism3 made them (#6010, choice 1 A). In a top-level group that
+ * kind's plan still emits (#1521), the sign is Prism3's mark (#1884) or a description it wrote; outside one it is
+ * the engine's description signature (#1577), which recognizes a style a designer RENAMED out of the group. The group
+ * alone is no sign: a designer adds `body/legal` to it. Reuses `orphansOf` over the names, so the ordering the rest
+ * of the system reads is unchanged. A style with no sign is never listed, nor is a name that such a style shares.
  *
  * A planned name with NO separator has no group (#2467: the grid styles are bare sizes, `sm` … `2xl`).
  * Read as its own group it would put a designer's `md/wide` in the engine's namespace, so it adds none,
@@ -482,8 +495,11 @@ export const orphanStyles = (fileStyles: FileStyles, plannedStyles: StyleNames):
     const live = (fileStyles[kind] ?? []).map(asFileStyle);
     const described = new Map(live.map((s) => [s.name, s.description ?? ''] as const));
     const byProvenance: string[] = [];
+    // The delete is by name, and Figma lets two styles share one, so a name is offered only when every style under it is ours.
+    const theirs = new Set(live.filter((s) => !s.owned && !isEngineDescription(kind, s.description ?? '', planned) && !describesOwnName(kind, s)).map((s) => s.name));
     const orphans = unlessRenamedPlanned(orphansOf(live.map((s) => s.name), planned), planned).filter((n) => {
       if (awaitingRename.has(n)) return false;
+      if (theirs.has(n)) return false;
       if (plannedGroups.has(styleGroup(n))) return true;
       if (!isEngineDescription(kind, described.get(n) ?? '', planned)) return false;
       byProvenance.push(n);
@@ -561,7 +577,16 @@ export const computePrunePlan = (input: PruneInput): PrunePlan => {
   }
 
   // STYLES — `orphanStyles` above, the same set Apply Theme reports (#1737).
-  return { variables, collections, modes, styles: orphanStyles(input.styles, input.plannedStyles), ...(keptModes.length ? { keptModes } : {}) };
+  // #6010 (choice 2 A): a stale style layers use is kept and named, as a mode in use is. So is one whose use can't be read.
+  const keptStyles: NonNullable<PrunePlan['keptStyles']> = [];
+  const styles = orphanStyles(input.styles, input.plannedStyles).map((g) => {
+    const used = new Map<string, readonly string[] | null>();
+    for (const s of input.styles[g.kind].map(asFileStyle)) if (s.usedBy === null || s.usedBy?.length) used.set(s.name, s.usedBy === null || used.get(s.name) === null ? null : [...(used.get(s.name) ?? []), ...s.usedBy]);
+    for (const name of g.names) if (used.has(name)) keptStyles.push({ kind: g.kind, name, layers: used.get(name) ?? null });
+    const free = (n: string): boolean => !used.has(n);
+    return { ...g, names: g.names.filter(free), byProvenance: g.byProvenance.filter(free) };
+  }).filter((g) => g.names.length);
+  return { variables, collections, modes, styles, ...(keptModes.length ? { keptModes } : {}), ...(keptStyles.length ? { keptStyles } : {}) };
 };
 
 /**
@@ -895,6 +920,14 @@ const oldBrandModeNote = (p: PrunePlan, brands: readonly string[]): string => {
 export const keptBrandModesNote = (p: Pick<PrunePlan, 'keptModes'>): string =>
   (p.keptModes ?? []).map((k) => ` Kept the old ${k.mode} mode on ${k.collection} — ${k.layers.length} layer${k.layers.length === 1 ? '' : 's'} still use${k.layers.length === 1 ? 's' : ''} it (${k.layers.slice(0, 3).join(', ')}${k.layers.length > 3 ? '…' : ''}).`).join('');
 
+/** #6010: the stale styles Clean up keeps because layers use them, named with how many. One line each for the tab
+ *  (`PruneGroups.kept`), and the same words after a removal. DRAFT copy. */
+export const keptStyleLines = (p: Pick<PrunePlan, 'keptStyles'>): string[] =>
+  (p.keptStyles ?? []).map((k) => k.layers === null ? `Kept the ${k.kind} style ${k.name} — Figma couldn't say whether layers use it.`
+    : `Kept the ${k.kind} style ${k.name} — ${k.layers.length} layer${k.layers.length === 1 ? '' : 's'} still use${k.layers.length === 1 ? 's' : ''} it (${k.layers.slice(0, 3).join(', ')}${k.layers.length > 3 ? '…' : ''}).`);
+/** Everything a clean-up kept, modes then styles, as one run of sentences. */
+export const keptNote = (p: Pick<PrunePlan, 'keptModes' | 'keptStyles'>): string => keptBrandModesNote(p) + keptStyleLines(p).map((l) => ` ${l}`).join('');
+
 /**
  * The review text shown before a prune runs — the count, the scope, and the consequence, per the voice
  * standard's Destructive tone (name the consequence and its scope). Recessive: it states what the delete
@@ -906,7 +939,8 @@ export const prunePreviewSummary = (p: PrunePlan, brands: readonly string[] = []
   const styles = p.styles.reduce((n, g) => n + g.names.length, 0);
   const count = prunePlanCount(p);
   if (count === 0) {
-    return 'No stale items — every style, mode, variable and collection in this file is one the brand writes.' + keptBrandModesNote(p);
+    // #6010: never "every style in this file is one the brand writes": a designer's own styles are in it too.
+    return (p.keptModes?.length || p.keptStyles?.length ? 'Nothing to remove.' : 'No stale items — the brand still writes everything Prism3 made in this file.') + keptNote(p);
   }
   const one = count === 1;
   return (
@@ -915,7 +949,7 @@ export const prunePreviewSummary = (p: PrunePlan, brands: readonly string[] = []
     varNote(p) +
     modeNote(p) +
     oldBrandModeNote(p, brands) +
-    keptBrandModesNote(p) +
+    keptNote(p) +
     styleNote(p)
   );
 };

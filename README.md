@@ -17,7 +17,7 @@ re-resolve.
 | Path | What it is |
 |---|---|
 | [`packages/engine/`](packages/engine/) | The **generation engine** — a brand is a small validated input that expands into a full token tree, AI metadata, and platform outputs (DTCG + Figma). Buildless and dependency-free; consumed by name as `@prism3/engine`. Start here for engine work. See [`packages/engine/README.md`](packages/engine/README.md). |
-| [`docs/`](docs/) | The **design record** — the numbered design docs (the architecture spec, the decisions log, the open questions) plus `superpowers/` working notes. |
+| [`docs/`](docs/) | The **design record** — the numbered design docs (the architecture spec, the decisions log, the open questions) plus `superpowers/` working notes. [`docs/README.md`](docs/README.md) lists every one and says whether it is current. |
 | [`reference/`](reference/) | The **legacy hand-built tokens** — Prism2 (`refds.pds.*`) and Ref Legacy, in two parallel formats (Figma variable export + DTCG). The engine's regression target, not a build output. |
 | [`apps/studio/`](apps/studio/) | **Studio** — the browser host over the engine's shared lever/preview contracts, deployed at the link above. See [`apps/studio/README.md`](apps/studio/README.md). |
 | [`apps/plugin/`](apps/plugin/) | The **Figma plugin** — the write host over the same engine core, split across Figma's two isolated contexts (main thread + UI iframe) with a typed message bridge between them. See [`apps/plugin/README.md`](apps/plugin/README.md). |
@@ -94,7 +94,9 @@ checklist lives in [`CONTRIBUTING.md`](CONTRIBUTING.md) §3.
 ## Where to go next
 
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) — the workflow, the gates in full, how to brief an agent on this repo, and where each kind of durable state lives.
-- [`docs/00-progress.md`](docs/00-progress.md) — status, the decisions log, and prioritized next steps (read this for handoff).
+- [`docs/lane-quick-reference.md`](docs/lane-quick-reference.md) — the short card for one piece of work: worktree, gates, progress entry, comments.
+- [Issue #2382](https://github.com/prism-ds/prism3/issues/2382) — what to work on next: the ranked backlog, and its latest "Owner priority" comment.
+- [`docs/00-progress.md`](docs/00-progress.md) — what shipped and why, newest first. Search it and [`docs/progress/pending/`](docs/progress/pending/) (entries merged since the last fold) for your issue number, file or component; the two are too long to read through.
 - [`docs/42-current-decisions.md`](docs/42-current-decisions.md) — one row per live decision, with the doc section that owns it. The component strategy is docs 38–41, starting at [`docs/38-arcs.md`](docs/38-arcs.md); read both before the older docs below, which describe the token tier and predate the component work.
 - [`docs/07-e2e-journey.md`](docs/07-e2e-journey.md) — the designer ↔ developer ↔ agent pipeline and the portable-core architecture.
 - [`docs/10-figma-materialization.md`](docs/10-figma-materialization.md) — the `emit-figma` contract (the Figma-target shape).

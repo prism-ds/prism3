@@ -12,8 +12,9 @@
       "radius-xl": "8px",
       "radius-2xl": "12px",
       "radius-3xl": "16px",
-      "font-sans": "Inter, sans-serif",
-      "font-mono": "\"JetBrains Mono\", monospace",
+      "font-sans": "Inter, system-ui, -apple-system, \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif",
+      "font-heading": "\"DM Sans\", system-ui, -apple-system, \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif",
+      "font-mono": "\"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, Consolas, \"Liberation Mono\", monospace",
       "transition-duration-state": "var(--motion-duration-state)",
       "ease-state": "cubic-bezier(0.2, 0, 0, 1)",
       "transition-duration-fade": "var(--motion-duration-fade)",
@@ -47,7 +48,9 @@
       "transition-duration-pop-exit": "var(--motion-duration-pop-exit)",
       "ease-pop-exit": "cubic-bezier(0.4, 0, 1, 1)",
       "transition-duration-press": "var(--motion-duration-press)",
-      "ease-press": "cubic-bezier(0.2, 0, 0, 1)"
+      "ease-press": "cubic-bezier(0.2, 0, 0, 1)",
+      "text-color-primary": "var(--text-color-primary-value)",
+      "text-color-destructive": "var(--text-color-destructive-value)"
     },
     "light": {
       "background": "oklch(1 0 0)",
@@ -83,6 +86,8 @@
       "sidebar-border": "oklch(0.934 0 0)",
       "sidebar-ring": "oklch(0.5753 0.2302 259.73)",
       "radius": "6px",
+      "text-color-primary-value": "oklch(0.527 0.2122 259.75)",
+      "text-color-destructive-value": "oklch(0.536 0.152 26.9)",
       "motion-duration-state": "100ms",
       "motion-duration-fade": "200ms",
       "motion-duration-fade-exit": "100ms",
@@ -120,7 +125,7 @@
       "destructive-foreground": "oklch(1 0 0)",
       "border": "oklch(0.383 0.0052 271.28)",
       "input": "oklch(0.5648 0.0039 247.89)",
-      "ring": "oklch(0.62 0.1987 259.64)",
+      "ring": "oklch(0.621 0.2035 259.39)",
       "chart-1": "oklch(0.5753 0.2302 259.73)",
       "chart-2": "oklch(0.5625 0.112 244.37)",
       "chart-3": "oklch(0.5517 0.1123 145.13)",
@@ -133,7 +138,9 @@
       "sidebar-accent": "oklch(0.383 0.0052 271.28)",
       "sidebar-accent-foreground": "oklch(0.9761 0 0)",
       "sidebar-border": "oklch(0.383 0.0052 271.28)",
-      "sidebar-ring": "oklch(0.62 0.1987 259.64)"
+      "sidebar-ring": "oklch(0.621 0.2035 259.39)",
+      "text-color-primary-value": "oklch(0.7101 0.1501 259.16)",
+      "text-color-destructive-value": "oklch(0.7394 0.1063 27.09)"
     }
   },
   "css": {
@@ -141,8 +148,26 @@
       "*": {
         "@apply outline-ring": {}
       },
-      ":is(.focus-visible\\:ring-ring\\/50:focus-visible, .ring-ring\\/50, .has-focus\\:ring-ring\\/50:has(:focus), .group-data-\\[focused\\=true\\]\\/day\\:ring-ring\\/50:is(:where(.group\\/day)[data-focused=\"true\"] *), .data-\\[active\\=true\\]\\:ring-ring\\/50[data-active=\"true\"], .focus-within\\:ring-ring\\/50:focus-within, .has-\\[\\[data-slot\\=input-group-control\\]\\:focus-visible\\]\\:ring-ring\\/50:has(:is([data-slot=input-group-control]:focus-visible)), .\\[button\\,a\\]\\:focus-visible\\:ring-ring\\/50:is(button, a):focus-visible):not([aria-invalid=\"true\"], :has([aria-invalid=\"true\"]))": {
+      ":is(.focus-visible\\:ring-ring\\/50:focus-visible, .ring-ring\\/50, .has-focus\\:ring-ring\\/50:has(:focus), .group-data-\\[focused\\=true\\]\\/day\\:ring-ring\\/50:is(:where(.group\\/day)[data-focused=\"true\"] *), .data-\\[active\\=true\\]\\:ring-ring\\/50[data-active=\"true\"], .focus-within\\:ring-ring\\/50:focus-within, .has-\\[\\[data-slot\\=input-group-control\\]\\:focus-visible\\]\\:ring-ring\\/50:has(:is([data-slot=input-group-control]:focus-visible)), .\\[button\\,a\\]\\:focus-visible\\:ring-ring\\/50:is(button, a):focus-visible, .has-\\[\\>\\[data-slot\\=field\\]\\]\\:has-\\[\\:focus-visible\\]\\:ring-ring\\/50:has(> [data-slot=field]):has(:focus-visible), .has-\\[\\[data-slot\\=input-group-control\\]\\:focus-visible\\]\\:\\[\\&\\:not\\(\\:has\\(\\[popover\\]_\\[data-slot\\=input-group-control\\]\\:focus-visible\\)\\)\\]\\:ring-ring\\/50:has([data-slot=input-group-control]:focus-visible):not(:has([popover] [data-slot=input-group-control]:focus-visible)), .has-\\[\\>\\[data-slot\\=code-block-content\\]\\:focus-visible\\]\\:ring-ring\\/50:has(> [data-slot=code-block-content]:focus-visible), .has-\\[\\>input\\:focus-visible\\]\\:ring-ring\\/50:has(> input:focus-visible), .\\*\\:has-\\[\\>\\[data-slot\\=trace-line\\]\\]\\:focus-visible\\:ring-ring\\/50 > :has(> [data-slot=trace-line]):focus-visible, .focus-visible\\:ring-destructive\\/20:focus-visible):not([aria-invalid=\"true\"], :has([aria-invalid=\"true\"]))": {
         "--tw-ring-color": "var(--ring) !important"
+      },
+      ".focus-visible\\:border-destructive\\/40:focus-visible:not([aria-invalid=\"true\"], :has([aria-invalid=\"true\"]))": {
+        "border-color": "var(--ring) !important"
+      },
+      ".text-primary[role=\"radio\"]": {
+        "color": "var(--primary) !important"
+      },
+      ".bg-destructive\\/10.text-destructive.hover\\:bg-destructive\\/20": {
+        "background-color": "var(--destructive) !important",
+        "color": "var(--destructive-foreground) !important"
+      },
+      "@media (hover: hover)": {
+        ".bg-destructive\\/10.text-destructive.hover\\:bg-destructive\\/20:hover": {
+          "background-color": "oklch(0.4889 0.1417 26.88) !important"
+        },
+        ".dark .bg-destructive\\/10.text-destructive.hover\\:bg-destructive\\/20:hover": {
+          "background-color": "oklch(0.536 0.152 26.9) !important"
+        }
       }
     },
     "@media (prefers-reduced-motion: reduce)": {
@@ -167,5 +192,5 @@
       }
     }
   },
-  "docs": "Focus rings draw at full strength. The theme names the brand's fonts but doesn't load them. Three stock classes still draw text under 4.5:1; the one-class edit for each is in the Prism3 README: https://github.com/prism-ds/prism3/blob/main/apps/studio/README.md#the-shadcnui-theme"
+  "docs": "Focus rings draw at full strength. The theme names the brand's fonts but doesn't load them. Some stock classes still draw text under 4.5:1; the class edit for each is in the Prism3 README: https://github.com/prism-ds/prism3/blob/main/apps/studio/README.md#the-shadcnui-theme"
 }

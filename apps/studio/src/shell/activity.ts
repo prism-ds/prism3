@@ -46,7 +46,7 @@ import type { Cause } from '../../../plugin/src/messages';
 import type { ActivityRunning, ActivityStep } from '../../../plugin/src/activity-log';
 import type { KeptRow, KeptRun } from '../../../plugin/src/history-record';
 import { ENGINE_VERSION, ROW_TILES, type TileGlyph } from '@prism3/engine';
-import { UPDATE_COPY } from '../state/update-file';
+import { ROW_STATE_WORD, ROW_TONE_WORD, TAB_HISTORY, backToWords, receiptSubWords } from '../state/update-file';
 import { armEnter, enterMark, glyph, h, hook, isGlyph, marked, nameMark, tileGlyph, unmarked, type Glyph } from './dom';
 import { dayLabel, runClock, runStamp } from './run-time';
 import { worstEnd } from './run-ended';
@@ -65,10 +65,6 @@ export const setAgentLinkStatus = (st: AgentLinkStatus): void => {
   agentLinkStatus = { short: st.short, error: st.error, full: st.full };
   for (const f of linkWatchers) f();
 };
-/** #4992 S5 (board B7): the link's status as last reported, for the Updates drawer, which heads an otherwise empty Queue
- *  with it; and a watch on it, so the drawer repaints as the line changes. The watch returns its own removal. */
-export const agentLinkNow = (): AgentLinkStatus => agentLinkStatus;
-export const watchAgentLink = (fn: () => void): (() => void) => { linkWatchers.add(fn); return () => { linkWatchers.delete(fn); }; };
 
 /** #5176: the file's kept History (`history-kept`), handed over by the plugin's UI entry once the main thread reads it;
  *  `you` is the name this session's runs are kept under. The studio never sets it, so on the web History keeps nothing. */
@@ -106,6 +102,8 @@ export const OP_TITLE: Readonly<Record<OpKey, string>> = {
   override: 'Color override',
   // #5329 Q5316.1 A (approved title): the agent's node writes (`set-properties`, later `swap-instances` and `restyle-text`), one row.
   layeredits: 'Layer edits',
+  // #5563 R2 A: the rail area's name.
+  remap: 'Remap',
 };
 /** #3326 PR 2 (Q3326.4 A): each row's title, Update file's run among them (the approved renders' words). */
 export const ROW_TITLE: Readonly<Record<RowKey, string>> = { ...OP_TITLE, update: 'Update file' };
@@ -165,6 +163,8 @@ export type OpReading = {
   /** How many of the things the run was asked to make failed, when the write reports it as data (the style guide's
    *  tables, S11.2). Above 0, a result is a failure whatever its headline's mark (D-RED A, decision (a)). */
   readonly failed?: number;
+  /** #5866: the result only read the file (a Clean up check), or the page on screen shows it (Remap's, #5563), so no toast says it. */
+  readonly quiet?: true;
 };
 /**
  * #3326 PR 2 (Q3326.4 A, Q3390.1 A): UPDATE FILE'S RUN IS ONE ROW, ITS STEPS INSIDE IT. `main.ts` lends the latest run it
@@ -185,10 +185,13 @@ export type UpdateStepReading = { readonly title: string; readonly op: OpKey; re
  *  and words as `stripVerdict` gives them (#3170). `took` is its elapsed time, m:ss, from the panel's own clock: since
  *  #4859 (option C) the status strip draws no result line, and the bar row carries the result with this time. */
 export type UpdateReading = { readonly n: number; readonly steps: readonly UpdateStepReading[]; readonly done: boolean; readonly kind: Kind | null; readonly verdict: string | null;
-  readonly took?: string | null };
+  readonly took?: string | null;
+  /** #5866 (Q5866.10 A): a toast's words for it, or null when the button keeps its state; `stopped`: the person stopped it;
+   *  `look`: it left something to look at. */
+  readonly say?: string | null; readonly stopped?: boolean; readonly look?: boolean };
 /** A write the main thread declined while another write held the file (#1957). `op`: the one asked for; `held`: the one
  *  holding it, when the host named it (#3760). `n` counts them, so each is a change. */
-export type Refusal = { readonly op: OpKey; readonly held?: OpKey; readonly message: string; readonly agent: boolean; readonly n: number };
+export type Refusal = { readonly op: OpKey; readonly held?: OpKey; /** #6013: a newer Prism3 wrote the file. */ readonly newer?: true; readonly message: string; readonly agent: boolean; readonly n: number };
 /** What `main.ts` lends: every operation by key, the result a page asked to show (a page's verdict
  *  pill clicked, or a bad verdict landing), `null` when none is, and the last refusal. Pure; no DOM. */
 export type ActivityReading = { readonly ops: Readonly<Record<OpKey, OpReading>>; readonly detail: OpKey | null; readonly refused: Refusal | null;
@@ -273,21 +276,12 @@ export type ActivityLend = { readonly read: ActivitySource; readonly closeDetail
  *  (the owner, 2026-12-15, Q5198.22–.24 A, accepted as built). */
 export const HISTORY_COPY = {
   // `refused`: a refusal's row word (the owner, 2026-12-15, Q5198.22–.24 A).
-  word: { ok: UPDATE_COPY.rowState.done, warn: UPDATE_COPY.rowTone.warn, bad: UPDATE_COPY.rowTone.bad, run: UPDATE_COPY.rowState.running, refused: 'Refused' },
+  word: { ok: ROW_STATE_WORD.done, warn: ROW_TONE_WORD.warn, bad: ROW_TONE_WORD.bad, run: ROW_STATE_WORD.running, refused: 'Refused' },
   held: 'Held',
-  back: UPDATE_COPY.backTo(UPDATE_COPY.tabHistory),
+  back: backToWords(TAB_HISTORY),
   /** The receipt's head: brand · when it ran · engine version (owner, 2026-12-09), each part only when known. */
   head: (brand: string | null, when: string, engine: string | null): string => [brand, when, engine && `engine ${engine}`].filter(Boolean).join(' · '),
 } as const;
-
-/** #5198 slice 5: a History row's tile, by what ran. Theme and Style guides take their rows' approved drawings (slice 3),
- *  and Set up file the Queue's (#5439; drawn in #5381, approved Q5381.1), so one operation draws one tile in both; the rest
- *  stand in with a chrome glyph, as no approved drawing covers them (Q5198.13 A's reading). */
-export const OP_TILE: Readonly<Record<RowKey, KeptRow['tile']>> = {
-  'apply': { row: 'theme' }, styleguide: { row: 'style-guides' }, update: { stand: 'updates' }, components: { stand: 'layers' },
-  filesetup: { row: 'setup' }, prune: { stand: 'x' }, readback: { stand: 'report' }, specs: { stand: 'report' },
-  override: { stand: 'swatches' }, layeredits: { stand: 'layers' },
-};
 
 /** Q3113.4 A: a bad result's next step that runs it again, by operation (DRAFT wording). The boot read-back has none:
  *  nothing in the panel asks for it. */
@@ -318,8 +312,8 @@ const KIND_GLYPH = { ok: 'check', warn: 'warn', bad: 'error' } as const;
 
 /** #4992 S4 (B12): what History holds that the Updates button says until it is seen. `running`: writes out now other than
  *  Update file's run, which the button says itself (an agent's, Draw specs); `unseen`: the worst result that landed while
- *  History was not showing, or null; `word`: the same for the button's "Done" or "Failed" (#5866), without a clean
- *  read-back: the plugin makes one at every opening, and it ran nothing. */
+ *  History was not showing, or null; `word`: the worst of them the button says (#5866): a
+ *  failure, or a run with problems. A clean one and a stopped one are a toast's (Q5866.10 A), or, an agent's, Figma's own. */
 export type HistoryState = { readonly running: number; readonly unseen: Kind | null; readonly word: Kind | null };
 export type Activity = {
   /** History's rows, one node for the session: the agent link's line, the rows and the note. The Updates drawer moves it
@@ -333,6 +327,8 @@ export type Activity = {
   readonly watch: (fn: () => void) => void;
   /** The History tab shows (true) or not. While it shows, every result is seen. */
   readonly shown: (on: boolean) => void;
+  /** #5866: `fn` hears each clean or stopped end of a run the panel started, with the words its toast says. */
+  readonly onEnd: (fn: (k: RowKey, words: string) => void) => void;
   /** Open row `k`'s body (the receipt's "Show in History"). #5198 slice 5: the receipt of `k`'s newest run. */
   readonly expand: (k: RowKey) => void;
   /** #5198 slice 5: a run's receipt shows in the list's place. */
@@ -350,17 +346,19 @@ export const historyWords = (s: HistoryState): string =>
   [s.running && `${s.running} running`, s.unseen === 'bad' ? 'a new failure' : s.unseen === 'warn' ? 'a new warning' : s.unseen && 'new result']
     .filter(Boolean).join(', ');
 
+/** What a bad result names as its reason, on the status line and on its History row (#5867). */
+export const reasonOf = (o: Pick<OpReading, 'verdict' | 'summary' | 'lines' | 'causes'>): string =>
+  // #3326: the first cause's first reason, when the writer named one; else, as before, the first line. A note is never
+  // the reason (Q3326.7 A).
+  unmarked(o.causes?.find((c) => c.kind !== 'note' && c.reasons.length)?.reasons[0] ?? o.lines?.find((l) => l.trim()) ?? o.summary?.split('\n').find((l) => l.trim())
+    ?? verdictWords(o.verdict)).replace(/[.\s]+$/, '');
 /** The status line's words when a run finishes (Q194, #2487; DRAFT wording). A clean run is "finished"; a bad one names
  *  its reason, the first line of the host's detail (or its headline, without the leading mark, when it sent none). A
  *  warning reads "finished with a warning", since the run did finish; a failure reads "failed", told apart as the Activity
  *  button counts them (a "⚠" verdict is a warning unless the run reports something it was asked to make failed). */
 export const finishLine = (k: RowKey, o: Pick<OpReading, 'state' | 'verdict' | 'summary' | 'lines' | 'failed' | 'causes'>, kind?: Kind): string => {
   if (o.state !== 'bad') return `${ROW_TITLE[k]} finished.`;
-  const bare = (o.verdict ?? '').replace(/^[^\p{L}\p{N}]+/u, '').trim();
-  // #3326: the first cause's first reason, when the writer named one; else, as before, the first line. A note is never
-  // the reason (Q3326.7 A).
-  const reason = o.causes?.find((c) => c.kind !== 'note' && c.reasons.length)?.reasons[0] ?? o.lines?.find((l) => l.trim()) ?? o.summary?.split('\n').find((l) => l.trim()) ?? bare;
-  const said = unmarked(reason).replace(/[.\s]+$/, '');
+  const said = reasonOf(o);
   // #3326 PR 2: Update file's run says its kind itself (`UpdateReading.kind`); its verdict carries no mark to read.
   const warning = (kind ?? kindOf(false, o.verdict, o.failed)) === 'warn';
   return `${ROW_TITLE[k]} ${warning ? 'finished with a warning' : 'failed'}${said ? `: ${said}` : ''}.`;
@@ -370,12 +368,18 @@ export const finishLine = (k: RowKey, o: Pick<OpReading, 'state' | 'verdict' | '
  *  one write holds the whole file, so the write asked for and the one holding it can differ. The line names the one
  *  holding it, as the row's own words do (`busyMessage(held)`, whose titles `test-agent-link.ts` keeps equal to
  *  `OP_TITLE`), so a screen-reader user hears what a sighted one reads; the asked one when the host names no holder. */
-export const refusedLine = (r: Pick<Refusal, 'op' | 'held'>): string => `${OP_TITLE[r.held ?? r.op]} already running; the second request was declined.`;
+export const refusedLine = (r: Pick<Refusal, 'op' | 'held'> & Partial<Pick<Refusal, 'newer' | 'message'>>): string => r.newer && r.message ? r.message : `${OP_TITLE[r.held ?? r.op]} already running; the second request was declined.`;
 
 /** #533 (Q110 A): a run's short line, for the completion notice shown while the panel is minimized: the status line's
  *  words (`finishLine`) without the reason, which stays in Activity. DRAFT, listed in the PR for the owner. */
 export const noticeLine = (k: RowKey, kind: Kind): string =>
   `${ROW_TITLE[k]} ${kind === 'ok' ? 'finished' : kind === 'warn' ? 'finished with a warning' : 'failed'}.`;
+
+/** #5866 (Q5866.10 A), DRAFT: a run other than Update file's that the person stopped, in the toast. */
+export const stoppedLine = (k: RowKey): string => `${ROW_TITLE[k]} stopped, as you asked.`;
+/** Whether a verdict says the run was stopped as asked: the writers head it "⚠ stopped …", and Remap, whose stopped run is a
+ *  result like any other, "Stopped · …" (#5563). */
+const isStop = (o: Pick<OpReading, 'state' | 'verdict'>): boolean => (o.state === 'bad' && /^⚠\s*stopped\b/iu.test(o.verdict ?? '')) || (o.state === 'ok' && (o.verdict ?? '').startsWith('Stopped · '));
 
 /** One result, as the drawer recorded it. `refused` marks a declined request (#1957), which is only ever
  *  history: it is not the operation's result, so a run that ends with no verdict skips it. */
@@ -395,11 +399,11 @@ type Result = { readonly ok: boolean; readonly verdict: string; readonly summary
   rows?: readonly KeptRow[] };
 /** A recorded result's kind. A declined request (#1957) is not a failure: the running write goes on. */
 const kindOfResult = (r: Result): Kind => (r.refused ? 'ok' : r.kind ?? kindOf(r.ok, r.verdict, r.failed));
-/** The state's mark (Q3113.2 A): a glyph in its status ink, or the running ring, which says what the bar's dot said.
+/** The state's mark (Q3113.2 A): a glyph in its status ink, or the running ring, the run's own (#5867).
  *  `words` (#5827): the words beside it, for a mark that heads lines whose own marks are dropped; it is named when they
  *  don't say the state. */
 const markOf = (state: Kind | 'run' | 'note' | 'skip', words?: string): HTMLElement => {
-  const m = h('span', state === 'run' ? 'p3-dot p3-status-dot p3-op-mark' : 'p3-op-mark');
+  const m = h('span', state === 'run' ? 'p3-spin p3-op-mark' : 'p3-op-mark');
   m.dataset.state = state;
   m.setAttribute('aria-hidden', 'true');
   // #3326 PR 2: a note draws the info mark (Q3326.7 A), a step that never ran a dash (Q3326.8 A).
@@ -431,13 +435,12 @@ type Entry = { readonly key: string; readonly k: RowKey; readonly res: Result | 
 /** #5198 slice 5: a drawn row: its head (the row the list shows) and its body (the run's receipt, shown in the list's
  *  place while it is open). */
 type RunEl = { readonly root: HTMLElement; readonly head: HTMLButtonElement; readonly mark: HTMLElement; readonly line: HTMLElement; readonly tag: HTMLElement;
-  readonly when: HTMLElement; readonly word: HTMLElement; readonly body: HTMLElement; progress: HTMLElement | null };
+  readonly seps: readonly [HTMLElement, HTMLElement]; readonly when: HTMLElement; readonly word: HTMLElement; readonly body: HTMLElement; progress: HTMLElement | null };
 /** #5198 slice 5: how long Update file's ended run waits for its receipt rows before it is kept without them. */
 const ROWS_WAIT_MS = 2000;
-/** #5198 slice 5: a receipt row's mark, by how it went. A held row and one never reached draw the dash. A set the run
- *  could not update draws none, as the Queue's Can't update row draws no checkbox: its tile is already the lock
- *  (#3712 Q-UD2), and a second lock beside it would say the same thing twice. */
-const ROW_MARK: Readonly<Record<KeptRow['tone'], Glyph | null>> = { ok: 'check', warn: 'warn', bad: 'error', skip: 'dash', held: 'dash', blocked: null };
+/** #5198 slice 5: a receipt row's mark, by how it went. A held row and one never reached draw the dash; a set the run
+ *  could not update, the Queue's warning (#5867), its tile the lock (#3712 Q-UD2). */
+const ROW_MARK: Readonly<Record<KeptRow['tone'], Glyph>> = { ok: 'check', warn: 'warn', bad: 'error', skip: 'dash', held: 'dash', blocked: 'warn' };
 
 const EMPTY: OpReading = { state: 'idle', ref: null, verdict: null, summary: null, phase: null, progress: null, agent: false };
 
@@ -473,8 +476,10 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
   /** #4992 S4 (B12): each row's newest result that landed while History was not showing; a newer result on the row
    *  replaces its older one, which is history by then. */
   const unseenBy = new Map<RowKey, Kind>();
+  /** #5866: the rows of `unseenBy` whose run was stopped as asked. */
+  const stops = new Set<RowKey>();
   const unseenNow = (): Kind | null => [...unseenBy.values()].reduce<Kind | null>((a, k) => worse(a, k), null);
-  const wordNow = (): Kind | null => [...unseenBy].reduce<Kind | null>((a, [k, kind]) => (k === 'readback' && kind === 'ok' ? a : worse(a, kind)), null);
+  const wordNow = (): Kind | null => [...unseenBy].reduce<Kind | null>((a, [k, kind]) => (kind === 'ok' || stops.has(k) ? a : worse(a, kind)), null);
   const watchers = new Set<() => void>();
   let last = read();
   /** Whether the status line holds a run's words (its start, or a declined request) rather than a finish (Q194). */
@@ -672,11 +677,9 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
    *  list, so a screen reader reads them in order and says how many. #3326: a bad result's causes come first
    *  (`causesEl`); no line is set apart as the reason by its place. #3326 PR 2: then its notes, then, for Update file's
    *  run, its steps, which hold the lines (Q3326.6 A). */
-  const linesOf = (res: Result, hookOf: { list: string; line: string; causes: string; notes: string; steps: string; by: string }): HTMLElement[] => {
+  const linesOf = (res: Result, hookOf: { list: string; line: string; causes: string; notes: string; steps: string }): HTMLElement[] => {
     const rest = res.steps ? [] : allLines(res);
     const out: HTMLElement[] = [];
-    // #5176: who ran it, first, when known.
-    if (res.by) out.push(hook(h('p', 'p3-note p3-op-by', runBy(res.by)), hookOf.by));
     const causes = causesEl(res, hookOf.causes);
     if (causes) out.push(causes);
     out.push(...notesEl(res, hookOf.notes), ...stepsEl(res, hookOf.steps));
@@ -720,10 +723,12 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
   };
   /** A row's verdict word: the Queue's (Done, With problems, Failed, Running), or Refused for a declined request. */
   const wordOf = (e: Entry): string => (!e.res ? HISTORY_COPY.word.run : e.res.refused ? HISTORY_COPY.word.refused : HISTORY_COPY.word[kindOfResult(e.res)]);
-  /** A row's second line, what the run did: the verdict's words (the host's headline, its mark dropped), a refusal's
-   *  reason, or, while it runs, its phase and how far it has got. */
+  /** What a row's second line says after its time and who ran it (#5867): how long Update file took, a failure's or a
+   *  refusal's reason, or the verdict's words (the host's headline, its mark dropped); while it runs, its phase and how far
+   *  it has got. */
   const lineOf = (e: Entry): string => {
-    if (e.res) return e.res.refused ? e.res.summary ?? '' : verdictWords(e.res.verdict);
+    const x = e.res;
+    if (x) return x.refused ? x.summary ?? '' : kindOfResult(x) === 'bad' ? reasonOf({ ...x, causes: causesOf(x) }) : x.took ? `took\u00a0${x.took}` : verdictWords(x.verdict);
     const o = liveOf(e.k);
     return `${phaseReading(last, e.k) ?? HISTORY_COPY.word.run}${o.progress && o.progress.total > 1 ? ` ${o.progress.done} of ${o.progress.total}` : ''}`;
   };
@@ -744,18 +749,16 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
     head.append(hook(h('h3', 'p3-card-title p3-upd-subtitle', title), 'update-group-title'));
     const list = h('div', 'p3-upd-qlist');
     for (const r of rows.filter((x) => x.group === title)) {
-      const el = hook(h('div', 'p3-upd-qrow p3-upd-runrow'), 'history-receipt-row');
+      const el = hook(h('div', 'p3-upd-qrow p3-upd-pick p3-upd-runpick'), 'history-receipt-row');
       el.dataset.tone = r.tone;
       el.dataset.state = r.tone === 'ok' || r.tone === 'warn' || r.tone === 'bad' ? 'done' : 'skip';
       if (r.tone === 'held') el.dataset.held = 'true';
-      const g = ROW_MARK[r.tone];
-      const m = g ? glyph(g) : h('span', 'p3-upd-runmark');
-      m.setAttribute('aria-hidden', 'true');
+      const lead = h('span', 'p3-upd-boxgap p3-upd-lead-mark');
+      lead.setAttribute('aria-hidden', 'true');
+      lead.append(glyph(ROW_MARK[r.tone]));
       const text = h('div', 'p3-upd-qtext');
-      const top = h('span', 'p3-check-text p3-upd-checktext');
-      top.append(h('span', 'p3-upd-setname', r.name), hook(h('span', 'p3-sg-tag', r.word), 'history-receipt-word'));
-      text.append(top);
-      el.append(m, tileEl(r.tile), text);
+      text.append(h('span', 'p3-upd-setname', r.name));
+      el.append(lead, tileEl(r.tile), text, hook(h('span', 'p3-upd-word', r.word), 'history-receipt-word'));
       list.append(el);
     }
     grp.append(head, list);
@@ -776,26 +779,48 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
     // A run going now heads with this session's brand and engine; a finished one with its own, when it was kept with them.
     const brand = res ? res.brand ?? null : opts.lend.brand?.() ?? null;
     const engine = res ? res.engine ?? null : ENGINE_VERSION;
-    const parts: Node[] = [head, hook(h('p', 'p3-sub p3-hist-receipthead', HISTORY_COPY.head(brand, runStamp(e.t, now()), engine)), 'history-receipt-head')];
+    const when = hook(h('p', 'p3-sub', HISTORY_COPY.head(brand, runStamp(e.t, now()), engine)), 'history-receipt-head');
+    // #5867: the receipt reads as the Queue's Done receipt does: a card with the run's verdict, its mark and its facts, each
+    // group a card, then a card for what the run said.
+    const top = hook(h('section', 'p3-upd-runcard p3-upd-receipt'), 'history-receipt-card');
+    const parts: Node[] = [head, top];
     if (!res) {
       const o = liveOf(e.k);
       const el = rowEls.get(e.key);
       const prog = progressEl(ROW_TITLE[e.k], o);
       if (el) el.progress = prog;
-      parts.push(prog);
+      top.append(prog, when);
       // True of this plugin: the build lands each set on its own page and shows it (v6's line).
-      if (e.k === 'components') parts.push(h('p', 'p3-note', "Build set switches Figma to the set's page."));
+      if (e.k === 'components') top.append(h('p', 'p3-note', "Build set switches Figma to the set's page."));
       return parts;
+    }
+    const kind = kindOfResult(res);
+    top.dataset.kind = kind;
+    const verdict = res.refused ? res.summary ?? '' : verdictWords(res.verdict);
+    if (verdict) {
+      const title = h('p', 'p3-upd-receipt-title');
+      const mark = glyph(KIND_GLYPH[kind]);
+      mark.setAttribute('aria-hidden', 'true');
+      title.append(mark, hook(h('span', undefined, verdict), 'op-verdict'));
+      top.append(title);
     }
     if (res.rows?.length) {
       const done = res.rows.filter((r) => r.tone === 'ok' || r.tone === 'warn' || r.tone === 'bad').length;
       const ran = res.rows.filter((r) => r.tone !== 'held' && r.tone !== 'blocked').length;
-      parts.push(hook(h('p', 'p3-sub', UPDATE_COPY.receiptSub(done, ran, res.took ?? null)), 'history-receipt-sub'), ...receiptRowsEl(res.rows));
+      top.append(hook(h('p', 'p3-sub', receiptSubWords(done, ran, res.took ?? null)), 'history-receipt-sub'));
+      parts.push(...receiptRowsEl(res.rows));
     }
-    parts.push(...linesOf(res, { list: 'op-summary', line: 'op-line', causes: 'op-causes', notes: 'op-notes', steps: 'op-steps', by: 'op-by' }));
-    if (res.publish) parts.push(publishBlock(res.publish));
+    top.append(when);
+    if (res.by) top.append(hook(h('p', 'p3-sub p3-op-by', runBy(res.by)), 'op-by'));
+    const said = linesOf(res, { list: 'op-summary', line: 'op-line', causes: 'op-causes', notes: 'op-notes', steps: 'op-steps' });
+    if (res.publish) said.push(publishBlock(res.publish));
     // #2858 inside Update file's run: the update step's publish description, under the steps.
-    for (const st of res.steps ?? []) if (st.publish) parts.push(publishBlock(st.publish));
+    for (const st of res.steps ?? []) if (st.publish) said.push(publishBlock(st.publish));
+    if (said.length) {
+      const card = hook(h('section', 'p3-upd-runcard'), 'history-receipt-said');
+      card.append(...said);
+      parts.push(card);
+    }
     if (!res.ok && !res.refused) parts.push(nextSteps(e.k, res));
     return parts;
   };
@@ -804,27 +829,31 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
     let el = rowEls.get(e.key);
     if (!el) {
       const root = hook(h('div', 'p3-op p3-hist-run'), 'activity-op');
-      const head = hook(h('button', 'p3-op-head p3-hist-row'), 'op-head') as HTMLButtonElement;
+      const head = hook(h('button', 'p3-op-head p3-upd-pick p3-hist-row'), 'op-head') as HTMLButtonElement;
       head.type = 'button';
       head.dataset.key = e.key;
       head.id = `p3-hist-${e.key}-h`;
       head.setAttribute('aria-controls', `p3-hist-${e.key}-b`);
-      const mark = h('span', 'p3-op-markslot');
-      const text = h('span', 'p3-upd-qtext p3-hist-text');
-      const line = hook(h('span', 'p3-sub p3-upd-setline p3-op-verdict'), 'op-verdict');
-      text.append(hook(h('span', 'p3-upd-setname', ROW_TITLE[e.k]), 'history-run-name'), line);
-      const tag = h('span', 'p3-op-agent');
-      tag.append(glyph('agent'), 'Agent');
-      const when = hook(h('span', 'p3-op-when'), 'history-run-when');
+      // #5867 (owner decision Q5867.1 A): one mark, in the checkboxes' column, and one word; the time, who ran it and what it
+      // did share the second line. The mark is hidden from a reader, as the word says it.
+      const mark = h('span', 'p3-upd-boxgap p3-upd-lead-mark');
+      const text = h('span', 'p3-upd-qtext');
+      const when = hook(h('span', 'p3-hist-when'), 'history-run-when');
+      const tag = h('span', 'p3-op-agent', 'Agent');
+      const seps = [h('span', undefined, ' · '), h('span', undefined, ' · ')] as const;
+      const line = hook(h('span'), 'history-run-did');
+      const under = hook(h('span', 'p3-sub p3-upd-setline'), 'history-run-line');
+      under.append(when, seps[0], tag, seps[1], line);
+      text.append(hook(h('span', 'p3-upd-setname', ROW_TITLE[e.k]), 'history-run-name'), under);
       const word = hook(h('span', 'p3-upd-word'), 'history-run-word');
       const chev = glyph('chevr');
       chev.classList.add('p3-hist-chev');
-      head.append(mark, tileEl(OP_TILE[e.k]), text, tag, when, word, chev);
+      head.append(mark, text, word, chev);
       const b = hook(h('div', 'p3-op-body p3-hist-receipt'), 'op-body');
       b.id = `p3-hist-${e.key}-b`;
       head.onclick = () => openRun(e.key);
       root.append(head, b);
-      el = { root, head, mark, line, tag, when, word, body: b, progress: null };
+      el = { root, head, mark, line, tag, seps, when, word, body: b, progress: null };
       rowEls.set(e.key, el);
     }
     const res = e.res;
@@ -833,11 +862,12 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
     el.root.dataset.state = !res ? 'running' : res.ok ? 'ok' : 'bad';
     el.root.dataset.kind = kind;
     if (res?.refused) el.root.dataset.refused = 'true'; else delete el.root.dataset.refused;
-    el.tag.hidden = !(res ? res.agent : liveOf(e.k).agent);
+    el.seps[0].hidden = el.tag.hidden = !(res ? res.agent : liveOf(e.k).agent);
     if (el.mark.firstElementChild?.getAttribute('data-state') !== kind) el.mark.replaceChildren(markOf(kind));
+    el.head.dataset.tone = kind;
     const line = lineOf(e);
     if (el.line.textContent !== line) el.line.textContent = line;
-    el.line.hidden = !line;
+    el.seps[1].hidden = el.line.hidden = !line;
     const t = runClock(e.t);
     if (el.when.textContent !== t) el.when.textContent = t;
     const word = wordOf(e);
@@ -897,6 +927,9 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
       const g = dayOf(label);
       if (roots.length !== g.list.children.length || roots.some((n, i) => g.list.children[i] !== n)) g.list.replaceChildren(...roots);
       (g.root.firstElementChild as HTMLElement).hidden = open;
+      // A receipt stands on the drawer's gray, its own cards on it: its day's card, and every other day's, is not drawn.
+      g.root.dataset.receipt = String(open);
+      g.root.hidden = open && roots.every((n) => n.hidden);
       return g.root;
     });
     if (groups.length !== rows.children.length || groups.some((n, i) => rows.children[i] !== n)) rows.replaceChildren(...groups);
@@ -923,7 +956,11 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
     const el = rowEls.get(key);
     if (el) armEnter(el.body.id);
     paint();
-    rowEls.get(openKey ?? '')?.body.querySelector<HTMLElement>('[data-p3="history-back"]')?.focus({ preventScroll: true });
+    const back = rowEls.get(openKey ?? '')?.body.querySelector<HTMLElement>('[data-p3="history-back"]');
+    back?.focus({ preventScroll: true });
+    // The receipt starts at its top, however far down the list its row was.
+    const pane = back?.closest('.p3-upd-body');
+    if (pane) pane.scrollTop = 0;
   };
   /** #5198 slice 5: back from a receipt to the list, focus on the run's row. */
   const backToList = (): void => {
@@ -1001,7 +1038,9 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
   /** #533 (Q110 A): the runs the panel started that ended since the last notice. An agent's command answers the agent, so
    *  it is not one. Kept across readings: a run that ends while another still runs (an agent's command beside a panel
    *  write) is told once nothing runs, not lost with the reading it ended in. */
-  const pendingEnds: { readonly k: RowKey; readonly kind: Kind }[] = [];
+  const pendingEnds: { readonly k: RowKey; readonly kind: Kind; readonly say: string | null }[] = [];
+  /** #5866: who hears an end a toast says (`onEnd`). */
+  let ended: ((k: RowKey, words: string) => void) | null = null;
   /** Compare the host's reading with the last one, and act on what moved (F2). */
   const onHost = (): void => {
     const cur = read();
@@ -1044,9 +1083,12 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
         rec.result = resultOf(n, rec.t ?? now());
         keep(k, rec.result);
         // #5198 slice 5: a result opens nothing, a failure neither (History is a read-only list; its row says it).
-        landed.set(k, n.state === 'bad' ? kindOf(false, n.verdict, n.failed) : 'ok');
-        said.push(finishLine(k, n));
-        if (!n.agent) pendingEnds.push({ k, kind: n.state === 'bad' ? kindOf(false, n.verdict, n.failed) : 'ok' });
+        // #5563: Remap's page shows its own result, so the Updates button says nothing of it.
+        if (k !== 'remap') landed.set(k, n.state === 'bad' ? kindOf(false, n.verdict, n.failed) : 'ok');
+        // #5866: a stop is not a warning: it did what was asked.
+        const halted = isStop(n), say = n.agent || n.quiet ? null : halted ? stoppedLine(k) : n.state === 'ok' ? noticeLine(k, 'ok') : null;
+        said.push(say ?? finishLine(k, n));
+        if (!n.agent) pendingEnds.push({ k, say, kind: n.state === 'bad' && !halted ? kindOf(false, n.verdict, n.failed) : 'ok' });
         continue;
       }
       if (n.state === 'idle' || (n.state === p.state && n.ref === p.ref)) continue;
@@ -1089,8 +1131,9 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
         }
         const firstBad = u.steps.find((st) => st.state === 'bad' || st.state === 'warn');
         // #4219: the step's own lines first, so a failure is announced with the host's reason, not the step's headline.
-        said.push(finishLine('update', { state: kind === 'ok' ? 'ok' : 'bad', verdict: u.verdict, summary: null, lines: firstBad ? [...firstBad.lines, firstBad.words] : null, causes }, kind));
-        pendingEnds.push({ k: 'update', kind });
+        const say = u.say ?? null;
+        said.push(say ?? finishLine('update', { state: kind === 'ok' ? 'ok' : 'bad', verdict: u.verdict, summary: null, lines: firstBad ? [...firstBad.lines, firstBad.words] : null, causes }, kind));
+        pendingEnds.push({ k: 'update', say, kind: u.stopped ? 'ok' : kind });
       }
     }
     // A request the main thread declined (#1957, the owner's call): straight into the row's earlier results,
@@ -1115,7 +1158,13 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
     const stillRunning = runningNow(cur) > 0 || (!!cur.update && !cur.update.done);
     // #533 (Q110 A): one notice once nothing runs, the worst of what ended since the last one (`worstEnd`).
     const worst = stillRunning ? null : worstEnd(pendingEnds);
-    if (worst) { pendingEnds.length = 0; opts.lend.ended?.(noticeLine(worst.k, worst.kind)); }
+    if (worst) {
+      // #5866: the last end a toast says, beside a failure or not; minimized, Figma's own notice says the worst one.
+      const toast = pendingEnds.filter((e) => e.say !== null).pop();
+      pendingEnds.length = 0;
+      opts.lend.ended?.(worst.say ?? noticeLine(worst.k, worst.kind));
+      if (toast) ended?.(toast.k, toast.say!);
+    }
     // Q194 (#2487, amending decision #4 on #1956): a run's finish is announced too, so a reader knows the file is safe
     // to use again: a success briefly, a failure with its reason. The line then stands until the next start, whose
     // words differ from it; a later reading with nothing to say (`closeDetail` brings one at once) leaves it. A run that
@@ -1125,7 +1174,7 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
     else if (!stillRunning && liveRunning) { live.textContent = ''; liveRunning = false; }
     // #4992 S4 (B12): a result that lands while History is not showing is unseen until it shows.
     const was = unseenNow(), wasWord = wordNow();
-    if (!showing) for (const [k, kind] of landed) unseenBy.set(k, kind);
+    if (!showing) for (const [k, kind] of landed) { unseenBy.set(k, kind); if (isStop(cur.ops[k as OpKey])) stops.add(k); else stops.delete(k); }
     if (reveal && recs.has(reveal)) { const at = newestOf(reveal); if (at) openKey = at.key; }
     paint();
     if (unseenNow() !== was || wordNow() !== wasWord || runningNow(cur) !== ran) tell();
@@ -1162,7 +1211,8 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
   seed();
   return {
     history: body, live,
-    state: () => ({ running: runningNow(last), unseen: unseenNow(), word: wordNow() }),
+    state: () => ({ running: runningNow(last) - (last.ops.remap.state === 'running' ? 1 : 0), unseen: unseenNow(), word: wordNow() }),
+    onEnd: (fn) => { ended = fn; cleanups.push(() => { if (ended === fn) ended = null; }); },
     watch: (fn) => { watchers.add(fn); cleanups.push(() => watchers.delete(fn)); },
     // A row opened by its toggle keeps its enter mark until its next repaint; History shown again draws it as it was, so
     // the mark goes as the tab shows (#3150: a redraw does not replay an expand).

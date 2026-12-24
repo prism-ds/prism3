@@ -26,9 +26,10 @@ import { contrast, formatRatio } from './color';
 import { Theme, brandTheme, BrandInput } from './theme';
 import { refLegacyTheme } from './ref-legacy-fixture';
 import { resolveAllModes, ModeResult } from './modes';
-import { buildOverlaySet, buildWebBase, buildCssOnly, buildReducedMotionMedia, mobileMediaFiles, brandFiles } from './emit-dtcg-overlay';
+import { buildOverlaySet, buildWebBase, buildCssOnly, mediaOverlayFiles, brandFiles } from './emit-dtcg-overlay';
 import { buildAiMetadata } from './ai-metadata';
 import { parseDesignMd } from './design-md';
+import { nearest } from './nearest';
 import { buildTree, Stats } from './tree';
 import { isEntry } from './entry-point';
 import { iconSuccessor } from './icon-set';
@@ -99,15 +100,14 @@ export const emitTheme = (theme: Theme, outDir: string, opts: { build?: string }
   }
   // #4146 (owner decisions A): the reduced-motion overlay, applied by a media query rather than a theme, so its suffix
   // is `.media.` and no theme-mode reader picks it up. Each duration and preset duration re-pointed at its reduced twin.
-  writeFileSync(fileIn(`${theme.id}.reduced-motion.media.tokens.json`), JSON.stringify(buildReducedMotionMedia(projected.base), null, 2) + '\n');
   // #4152: each fluid type style at its phone size, also applied by a media query. A mode has its own file only while its
   // phone values differ from the base's, so one an earlier run left in this folder is cleared.
-  const mobile = mobileMediaFiles(built.tree, theme.id);
+  const media = mediaOverlayFiles(built.tree, projected.base, theme.id);
   for (const { mode } of projected.overlays) {
     const name = `${theme.id}.mobile.${mode}.media.tokens.json`;
-    if (!mobile.some((f) => f.name === name)) rmSync(fileIn(name), { force: true });
+    if (!media.some((f) => f.name === name)) rmSync(fileIn(name), { force: true });
   }
-  for (const f of mobile) writeFileSync(fileIn(f.name), JSON.stringify(f.tree, null, 2) + '\n');
+  for (const f of media) writeFileSync(fileIn(f.name), JSON.stringify(f.tree, null, 2) + '\n');
   // #4155 (owner decision B): the WEB flavor of the base, which only the web build reads. Each typeface carries its
   // fallback stack as the DTCG array; the base above stays single-family for every other platform.
   writeFileSync(fileIn(`${theme.id}.web.base.tokens.json`), JSON.stringify(buildWebBase(built.tree), null, 2) + '\n');
@@ -218,19 +218,6 @@ const typeFits = (data: unknown, schema: any, defs: any): boolean => {
   if (t === 'number' || t === 'integer') return typeof data === 'number';
   if (t === 'null') return data === null;
   return typeof data === t;
-};
-/** Levenshtein distance, for "did you mean" on an unknown key. */
-const editDistance = (a: string, b: string): number => {
-  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
-  for (let j = 1; j <= b.length; j++) d[0][j] = j;
-  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
-    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-  return d[a.length][b.length];
-};
-const nearest = (k: string, known: string[]): string | undefined => {
-  let best: string | undefined, bestD = Infinity;
-  for (const c of known) { const dd = editDistance(k.toLowerCase(), c.toLowerCase()); if (dd < bestD) { bestD = dd; best = c; } }
-  return best !== undefined && bestD <= (k.length < 5 ? 1 : 2) ? best : undefined;
 };
 // `sp` is the schema path of `schema` in `theme-schema.json` (#5330), so a field can say what it alone takes.
 const validate = (data: any, schema: any, defs: any, path = '', sp = ''): string[] => {

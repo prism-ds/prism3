@@ -67,11 +67,19 @@ console.log('\nThe guard (G15, S10)\n');
 {
   const g = S.guardText('harbor', 'the aurora example', 3);
   ok(g.title === 'Replace harbor with the aurora example?', `S10: the title is "Replace ‹brand› with ‹choice›?" ("${g.title}")`);
-  ok(g.body === '3 edits to harbor are not saved to a file. Export or apply first to keep them.', `S10: the body is the approved sentence ("${g.body}")`);
+  ok(g.body === '3 edits to harbor are not saved to a file. Export first to keep them.', `S10: the body is the approved sentence ("${g.body}")`);
   ok(g.discard === 'Discard 3 edits', `G15: the button says "Discard 3 edits" ("${g.discard}")`);
   const one = S.guardText('harbor', 'a new brand', 1);
-  ok(one.body === '1 edit to harbor is not saved to a file. Export or apply first to keep it.' && one.discard === 'Discard 1 edit',
+  ok(one.body === '1 edit to harbor is not saved to a file. Export first to keep it.' && one.discard === 'Discard 1 edit',
     `one edit takes the singular ("${one.body}" / "${one.discard}")`);
+  // #5979, DRAFT: no edits, but somebody's work. The file's own brand also says what the next Update file would do.
+  const none = S.guardText('harbor', 'a new brand', 0);
+  ok(none.body === 'It opens in place of harbor, not beside it. Undo load brings harbor back until your next edit.' && none.discard === 'Replace brand',
+    `#5979 no edits: the guard says the brand is replaced, and the way back ("${none.body}" / "${none.discard}")`);
+  const second = S.guardText('untitled', 'the aurora example', 0, false, 'lakeside');
+  ok(second.body === 'It opens in place of untitled, not beside it. Undo load brings lakeside back until your next edit.', `#5979 a second replacement: the guard names the brand Undo load returns to ("${second.body}")`);
+  const held = S.guardText('harbor', 'a new brand', 0, true);
+  ok(held.body.endsWith(' The next Update file would write it over harbor in this file.'), `#5979 a brand the file holds: the guard names what Update file would do ("${held.body}")`);
 }
 
 console.log('\nThe edit count the guard names\n');
@@ -116,6 +124,13 @@ console.log('\nImport errors name their line (S7)\n');
     ['#4543 a blank font', '---\nid: x\nprimary: { l: 0.5, c: 0.1, h: 200 }\nneutral: { hue: 1, chroma: 0.01 }\ntypography:\n  families:\n    display: Inter\n    body: ""\n---\n', 8, /typography\.families\.body: the font name is blank/],
     ['#4543 a mode\'s blank font', '---\nid: x\nprimary: { l: 0.5, c: 0.1, h: 200 }\nneutral: { hue: 1, chroma: 0.01 }\ntypography:\n  families:\n    title: Inter\nmodeLevers:\n  dark:\n    families:\n      title: ""\n---\n', 11, /modeLevers\.dark\.families\.title: the font name is blank/],
     ['#4032 an empty type style', '---\nname: x\ncolors:\n  primary: "#3366ff"\n  neutral-900: "#2A2522"\ntypography:\n  body-x:\n---\n', 7, /typography\.body-x: the type style is empty/],
+    // #6059: a setting that would have been dropped or misread. Mutations, each failing here by name: `assertBrandSettings` not
+    // asked → `a misspelled setting`; the list step out of `errorLine` → `a gradient stop in a list`.
+    ['#6059 a misspelled setting', '---\nid: x\nprimary: { l: 0.5, c: 0.1, h: 200 }\nneutral: { hue: 1, chroma: 0.01 }\ndensty: compact\n---\n', 5, /engine refused it: densty: Prism3 has no setting by this name\. Did you mean density\? Fix it in the design\.md, then import it again\./],
+    ['#6059 a misspelled script', '---\nid: x\nprimary: { l: 0.5, c: 0.1, h: 200 }\nneutral: { hue: 1, chroma: 0.01 }\ntypography:\n  scripts: { arabik: { font: Inter } }\n---\n', 6, /typography\.scripts\.arabik: Prism3 has no setting by this name\. Did you mean arabic\?/],
+    ['#6059 a word where a number goes', '---\nid: x\nprimary: { l: 0.5, c: 0.1, h: 200 }\nneutral: { hue: 1, chroma: 0.01 }\nshadow: { tint: { hue: cool, amount: 0.1 } }\n---\n', 5, /shadow\.tint\.hue: "cool" is invalid — must be a number/],
+    ['#6059 a gradient position in percent', '---\nid: x\nprimary: { l: 0.5, c: 0.1, h: 200 }\nneutral: { hue: 1, chroma: 0.01 }\ngradients: [{ name: g, stops: [{ palette: primary, step: 600, position: 0% }, { palette: primary, step: 300, position: 1 }] }]\n---\n', 5, /gradients\[0\]\.stops\[0\]\.position: "0%" is invalid — must be a number/],
+    ['#6059 a gradient stop in a list', '---\nid: x\nprimary: { l: 0.5, c: 0.1, h: 200 }\nneutral: { hue: 1, chroma: 0.01 }\ngradients:\n  - name: g\n    stops:\n      - { palette: primary, step: 600, position: 0 }\n      - { palette: primary, step: 300, position: 1 }\n  - name: position\n    stops:\n      - { palette: primary, step: 600, position: 0 }\n      - palette: primary\n        step: 300\n        position: 50\n---\n', 15, /gradients\[1\]\.stops\[1\]\.position: 50 is invalid — must be a number from 0 to 1/],
     // A JavaScript error out of the engine names no line, and none is guessed.
     ['no primary at all', '---\nid: x\nneutral: { hue: 1, chroma: 0.01 }\n---\n', null, /engine refused it/],
     ['an unclosed front matter', '---\nid: x\n', null, /not closed/],

@@ -40,7 +40,7 @@
             "alpha": 0,
             "hex": "#000000"
           },
-          "$description": "Transparent — alpha 0, no paint. `field.fill` aliases it, so a field is framed by its border on any ground"
+          "$description": "Transparent — alpha 0, no paint. `field.fill` aliases it, so a field is framed by its border on any page or surface"
         },
         "primary": {
           "100": {
@@ -48,11 +48,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.8275,
-                0.8706,
+                0.8157,
+                0.8745,
                 0.8667
               ],
-              "hex": "#d3dedd"
+              "hex": "#d0dfdd"
             },
             "$description": "Brand primary 100 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -61,11 +61,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.7608,
-                0.8196,
-                0.8196
+                0.7137,
+                0.8314,
+                0.8235
               ],
-              "hex": "#c2d1d1"
+              "hex": "#b6d4d2"
             },
             "$description": "Brand primary 150 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -74,11 +74,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.6941,
-                0.7725,
-                0.7686
+                0.6,
+                0.7922,
+                0.7922
               ],
-              "hex": "#b1c5c4"
+              "hex": "#99caca"
             },
             "$description": "Brand primary 200 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -87,11 +87,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.6235,
-                0.7255,
-                0.7216
+                0.498,
+                0.749,
+                0.749
               ],
-              "hex": "#9fb9b8"
+              "hex": "#7fbfbf"
             },
             "$description": "Brand primary 250 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -100,11 +100,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.5569,
-                0.6784,
-                0.6745
+                0.3882,
+                0.7059,
+                0.7098
               ],
-              "hex": "#8eadac"
+              "hex": "#63b4b5"
             },
             "$description": "Brand primary 300 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -113,11 +113,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.4863,
-                0.6314,
-                0.6314
+                0.2824,
+                0.6627,
+                0.6549
               ],
-              "hex": "#7ca1a1"
+              "hex": "#48a9a7"
             },
             "$description": "Brand primary 350 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -126,11 +126,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.4157,
-                0.5882,
-                0.5843
+                0.2039,
+                0.6157,
+                0.6078
               ],
-              "hex": "#6a9695"
+              "hex": "#349d9b"
             },
             "$description": "Brand primary 400 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -139,11 +139,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.3412,
-                0.5412,
-                0.5412
+                0.149,
+                0.5608,
+                0.5608
               ],
-              "hex": "#578a8a"
+              "hex": "#268f8f"
             },
             "$description": "Brand primary 450 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -152,11 +152,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.2627,
-                0.498,
-                0.498
+                0.1137,
+                0.5098,
+                0.5176
               ],
-              "hex": "#437f7f"
+              "hex": "#1d8284"
             },
             "$description": "Brand primary 500 — Mid-Tone band (mid tones, steps 400–600) — mid-tone AA pivot (≥4.5:1 on white & black)"
           },
@@ -165,11 +165,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.1608,
-                0.4471,
-                0.4471
+                0.0471,
+                0.451,
+                0.4588
               ],
-              "hex": "#297272"
+              "hex": "#0c7375"
             },
             "$description": "Brand primary 550 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -2698,7 +2698,7 @@
         "primary": {
           "$type": "color",
           "$value": "{hds.core.palette.neutral.050}",
-          "$description": "Page surface — the canvas / base"
+          "$description": "Page surface — the base page, behind everything placed on it"
         },
         "secondary": {
           "$type": "color",
@@ -2759,28 +2759,73 @@
         },
         "brand-subtle": {
           "$type": "color",
-          "$value": "{hds.core.palette.primary.100}",
-          "$description": "Subtle brand tint surface — banners, badges, selected rows"
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0,
+              0.4,
+              0.4
+            ],
+            "alpha": 0.102,
+            "hex": "#006666"
+          },
+          "$description": "Subtle brand tint surface — the solid brand fill at `opacity.10`, see-through, for banners, badges and selected rows"
         },
         "success-subtle": {
           "$type": "color",
-          "$value": "{hds.core.palette.success.100}",
-          "$description": "Subtle success tint surface — banners, badges, selected rows"
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.2667,
+              0.5098,
+              0.3255
+            ],
+            "alpha": 0.102,
+            "hex": "#448253"
+          },
+          "$description": "Subtle success tint surface — the solid success fill at `opacity.10`, see-through, for banners, badges and selected rows"
         },
         "warning-subtle": {
           "$type": "color",
-          "$value": "{hds.core.palette.warning.100}",
-          "$description": "Subtle warning tint surface — banners, badges, selected rows"
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.6431,
+              0.4078,
+              0.0314
+            ],
+            "alpha": 0.102,
+            "hex": "#a46808"
+          },
+          "$description": "Subtle warning tint surface — the solid warning fill at `opacity.10`, see-through, for banners, badges and selected rows"
         },
         "danger-subtle": {
           "$type": "color",
-          "$value": "{hds.core.palette.danger.100}",
-          "$description": "Subtle danger tint surface — banners, badges, selected rows"
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.8039,
+              0.2824,
+              0.251
+            ],
+            "alpha": 0.102,
+            "hex": "#cd4840"
+          },
+          "$description": "Subtle danger tint surface — the solid danger fill at `opacity.10`, see-through, for banners, badges and selected rows"
         },
         "info-subtle": {
           "$type": "color",
-          "$value": "{hds.core.palette.info.100}",
-          "$description": "Subtle info tint surface — banners, badges, selected rows"
+          "$value": {
+            "colorSpace": "srgb",
+            "components": [
+              0.1922,
+              0.4824,
+              0.698
+            ],
+            "alpha": 0.102,
+            "hex": "#317bb2"
+          },
+          "$description": "Subtle info tint surface — the solid info fill at `opacity.10`, see-through, for banners, badges and selected rows"
         }
       },
       "text": {
@@ -2801,27 +2846,27 @@
         },
         "brand": {
           "$type": "color",
-          "$value": "{hds.core.palette.primary.600}",
+          "$value": "{hds.core.palette.primary.650}",
           "$description": "brand text — 4.5:1 on `background.secondary` and on its own tint"
         },
         "success": {
           "$type": "color",
-          "$value": "{hds.core.palette.success.600}",
+          "$value": "{hds.core.palette.success.650}",
           "$description": "success text — 4.5:1 on `background.secondary` and on its own tint"
         },
         "warning": {
           "$type": "color",
-          "$value": "{hds.core.palette.warning.600}",
+          "$value": "{hds.core.palette.warning.650}",
           "$description": "warning text — 4.5:1 on `background.secondary` and on its own tint"
         },
         "danger": {
           "$type": "color",
-          "$value": "{hds.core.palette.danger.600}",
+          "$value": "{hds.core.palette.danger.650}",
           "$description": "danger text — 4.5:1 on `background.secondary` and on its own tint"
         },
         "info": {
           "$type": "color",
-          "$value": "{hds.core.palette.info.600}",
+          "$value": "{hds.core.palette.info.650}",
           "$description": "info text — 4.5:1 on `background.secondary` and on its own tint"
         },
         "on-brand": {
@@ -2852,27 +2897,27 @@
         "link": {
           "default": {
             "$type": "color",
-            "$value": "{hds.core.palette.primary.600}",
+            "$value": "{hds.core.palette.primary.650}",
             "$description": "Link text — default, 4.5:1 on `background.secondary`"
           },
           "hover": {
             "$type": "color",
-            "$value": "{hds.core.palette.primary.700}",
+            "$value": "{hds.core.palette.primary.750}",
             "$description": "Link text — hover, 4.5:1 on `background.secondary`"
           },
           "visited": {
             "$type": "color",
-            "$value": "{hds.core.palette.primary.900}",
+            "$value": "{hds.core.palette.primary.950}",
             "$description": "Link text — visited, 4.5:1 on `background.secondary`"
           },
           "focused": {
             "$type": "color",
-            "$value": "{hds.core.palette.primary.600}",
+            "$value": "{hds.core.palette.primary.650}",
             "$description": "Link text — focused, 4.5:1 on `background.secondary`"
           },
           "pressed": {
             "$type": "color",
-            "$value": "{hds.core.palette.primary.800}",
+            "$value": "{hds.core.palette.primary.850}",
             "$description": "Link text — pressed, 4.5:1 on `background.secondary`"
           }
         }
@@ -2947,27 +2992,27 @@
         },
         "brand": {
           "$type": "color",
-          "$value": "{hds.core.palette.primary.600}",
+          "$value": "{hds.core.palette.primary.650}",
           "$description": "brand icon — 4.5:1 on `background.secondary` and on its own tint"
         },
         "success": {
           "$type": "color",
-          "$value": "{hds.core.palette.success.600}",
+          "$value": "{hds.core.palette.success.650}",
           "$description": "success icon — 4.5:1 on `background.secondary` and on its own tint"
         },
         "warning": {
           "$type": "color",
-          "$value": "{hds.core.palette.warning.600}",
+          "$value": "{hds.core.palette.warning.650}",
           "$description": "warning icon — 4.5:1 on `background.secondary` and on its own tint"
         },
         "danger": {
           "$type": "color",
-          "$value": "{hds.core.palette.danger.600}",
+          "$value": "{hds.core.palette.danger.650}",
           "$description": "danger icon — 4.5:1 on `background.secondary` and on its own tint"
         },
         "info": {
           "$type": "color",
-          "$value": "{hds.core.palette.info.600}",
+          "$value": "{hds.core.palette.info.650}",
           "$description": "info icon — 4.5:1 on `background.secondary` and on its own tint"
         },
         "on-brand": {
@@ -2998,27 +3043,27 @@
         "link": {
           "default": {
             "$type": "color",
-            "$value": "{hds.core.palette.primary.600}",
+            "$value": "{hds.core.palette.primary.650}",
             "$description": "Link icon — default, 4.5:1 on `background.secondary`"
           },
           "hover": {
             "$type": "color",
-            "$value": "{hds.core.palette.primary.700}",
+            "$value": "{hds.core.palette.primary.750}",
             "$description": "Link icon — hover, 4.5:1 on `background.secondary`"
           },
           "visited": {
             "$type": "color",
-            "$value": "{hds.core.palette.primary.900}",
+            "$value": "{hds.core.palette.primary.950}",
             "$description": "Link icon — visited, 4.5:1 on `background.secondary`"
           },
           "focused": {
             "$type": "color",
-            "$value": "{hds.core.palette.primary.600}",
+            "$value": "{hds.core.palette.primary.650}",
             "$description": "Link icon — focused, 4.5:1 on `background.secondary`"
           },
           "pressed": {
             "$type": "color",
-            "$value": "{hds.core.palette.primary.800}",
+            "$value": "{hds.core.palette.primary.850}",
             "$description": "Link icon — pressed, 4.5:1 on `background.secondary`"
           }
         }
@@ -3060,68 +3105,68 @@
           "text": {
             "rest": {
               "$type": "color",
-              "$value": "{hds.core.palette.primary.600}",
+              "$value": "{hds.core.palette.primary.650}",
               "$description": "primary interactive ink — rest (outline / text appearance)"
             },
             "hover": {
               "$type": "color",
-              "$value": "{hds.core.palette.primary.700}",
+              "$value": "{hds.core.palette.primary.750}",
               "$description": "primary interactive ink — hover (outline / text appearance)"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{hds.core.palette.primary.800}",
+              "$value": "{hds.core.palette.primary.850}",
               "$description": "primary interactive ink — pressed (outline / text appearance)"
             }
           },
           "icon": {
             "rest": {
               "$type": "color",
-              "$value": "{hds.core.palette.primary.600}",
+              "$value": "{hds.core.palette.primary.650}",
               "$description": "primary interactive icon ink — rest (the glyph in an outline / ghost / text control)"
             },
             "hover": {
               "$type": "color",
-              "$value": "{hds.core.palette.primary.700}",
+              "$value": "{hds.core.palette.primary.750}",
               "$description": "primary interactive icon ink — hover (the glyph in an outline / ghost / text control)"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{hds.core.palette.primary.800}",
+              "$value": "{hds.core.palette.primary.850}",
               "$description": "primary interactive icon ink — pressed (the glyph in an outline / ghost / text control)"
             }
           },
           "border": {
             "rest": {
               "$type": "color",
-              "$value": "{hds.core.palette.primary.600}",
+              "$value": "{hds.core.palette.primary.650}",
               "$description": "primary interactive border — rest (the outline edge; follows the ink)"
             },
             "hover": {
               "$type": "color",
-              "$value": "{hds.core.palette.primary.700}",
+              "$value": "{hds.core.palette.primary.750}",
               "$description": "primary interactive border — hover (the outline edge; follows the ink)"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{hds.core.palette.primary.800}",
+              "$value": "{hds.core.palette.primary.850}",
               "$description": "primary interactive border — pressed (the outline edge; follows the ink)"
             }
           },
           "indicator": {
             "rest": {
               "$type": "color",
-              "$value": "{hds.core.palette.primary.600}",
+              "$value": "{hds.core.palette.primary.650}",
               "$description": "primary interactive indicator — rest (the selection mark; matches the label)"
             },
             "hover": {
               "$type": "color",
-              "$value": "{hds.core.palette.primary.700}",
+              "$value": "{hds.core.palette.primary.750}",
               "$description": "primary interactive indicator — hover (the selection mark; matches the label)"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{hds.core.palette.primary.800}",
+              "$value": "{hds.core.palette.primary.850}",
               "$description": "primary interactive indicator — pressed (the selection mark; matches the label)"
             }
           },
@@ -3129,17 +3174,17 @@
             "hover": {
               "$type": "color",
               "$value": "{hds.core.palette.black-alpha.10}",
-              "$description": "primary interactive overlay — hover (10% neutral wash for the page ground; the dark-band twin is `inverse.interactive.primary.overlay.hover`)"
+              "$description": "primary interactive overlay — hover (10% neutral wash for the page; the inverse-band twin is `inverse.interactive.primary.overlay.hover`)"
             },
             "pressed": {
               "$type": "color",
               "$value": "{hds.core.palette.black-alpha.20}",
-              "$description": "primary interactive overlay — pressed (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.primary.overlay.pressed`)"
+              "$description": "primary interactive overlay — pressed (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.primary.overlay.pressed`)"
             },
             "selected": {
               "$type": "color",
               "$value": "{hds.core.palette.black-alpha.20}",
-              "$description": "primary interactive overlay — selected (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.primary.overlay.selected`)"
+              "$description": "primary interactive overlay — selected (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.primary.overlay.selected`)"
             }
           },
           "subtle-fill": {
@@ -3264,17 +3309,17 @@
             "hover": {
               "$type": "color",
               "$value": "{hds.core.palette.black-alpha.10}",
-              "$description": "destructive interactive overlay — hover (10% neutral wash for the page ground; the dark-band twin is `inverse.interactive.destructive.overlay.hover`)"
+              "$description": "destructive interactive overlay — hover (10% neutral wash for the page; the inverse-band twin is `inverse.interactive.destructive.overlay.hover`)"
             },
             "pressed": {
               "$type": "color",
               "$value": "{hds.core.palette.black-alpha.20}",
-              "$description": "destructive interactive overlay — pressed (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.destructive.overlay.pressed`)"
+              "$description": "destructive interactive overlay — pressed (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.destructive.overlay.pressed`)"
             },
             "selected": {
               "$type": "color",
               "$value": "{hds.core.palette.black-alpha.20}",
-              "$description": "destructive interactive overlay — selected (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.destructive.overlay.selected`)"
+              "$description": "destructive interactive overlay — selected (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.destructive.overlay.selected`)"
             }
           }
         },
@@ -3413,17 +3458,17 @@
             "hover": {
               "$type": "color",
               "$value": "{hds.core.palette.black-alpha.10}",
-              "$description": "neutral interactive overlay — hover (10% neutral wash for the page ground; the dark-band twin is `inverse.interactive.neutral.overlay.hover`)"
+              "$description": "neutral interactive overlay — hover (10% neutral wash for the page; the inverse-band twin is `inverse.interactive.neutral.overlay.hover`)"
             },
             "pressed": {
               "$type": "color",
               "$value": "{hds.core.palette.black-alpha.20}",
-              "$description": "neutral interactive overlay — pressed (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.neutral.overlay.pressed`)"
+              "$description": "neutral interactive overlay — pressed (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.neutral.overlay.pressed`)"
             },
             "selected": {
               "$type": "color",
               "$value": "{hds.core.palette.black-alpha.20}",
-              "$description": "neutral interactive overlay — selected (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.neutral.overlay.selected`)"
+              "$description": "neutral interactive overlay — selected (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.neutral.overlay.selected`)"
             }
           }
         }
@@ -3519,13 +3564,13 @@
         "fill": {
           "$type": "color",
           "$value": "{hds.core.palette.transparent}",
-          "$description": "Form field fill — transparent by default (no paint): the border is the field boundary, so the fill sits correctly on any ground. Kept themable — point it at a surface step for a filled field. Hover adds a translucent wash; the fill itself does not change"
+          "$description": "Form field fill — transparent by default (no paint): the border is the field boundary, so the field reads the same on any page or surface. Kept themable — point it at a surface step for a filled field. Hover strengthens the border and leaves the fill as it is"
         },
         "border": {
           "rest": {
             "$type": "color",
             "$value": "{hds.core.palette.neutral.500}",
-            "$description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 3:1 against `background.secondary`, the ground it is gated on, not the page alone"
+            "$description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 3:1 against `background.secondary`, the page tier it is measured on, not the base page alone"
           },
           "hover": {
             "$type": "color",
@@ -3719,7 +3764,7 @@
           "tertiary": {
             "$type": "color",
             "$value": "{hds.core.palette.neutral.350}",
-            "$description": "Strongest border / divider on an inverse surface — the third rung of the inverse edge ladder"
+            "$description": "Strongest border / divider on an inverse surface — stronger than `inverse.border.secondary`"
           },
           "brand": {
             "$type": "color",
@@ -4217,7 +4262,7 @@
             "rest": {
               "$type": "color",
               "$value": "{hds.core.palette.neutral.550}",
-              "$description": "Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at 3:1 against `inverse.background.secondary`, the ground it is gated on"
+              "$description": "Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at 3:1 against `inverse.background.secondary`, the inverse band it is measured on"
             },
             "hover": {
               "$type": "color",
@@ -6470,37 +6515,37 @@
         "2xs": {
           "$type": "dimension",
           "$value": "{hds.core.dimension.16}",
-          "$description": "`icon.size.2xs` — 16px artboard (fixed grid; the icon in a small control)"
+          "$description": "`icon.size.2xs` — 16px artboard (fixed grid; the icon in a small button or text field)"
         },
         "xs": {
           "$type": "dimension",
           "$value": "{hds.core.dimension.18}",
-          "$description": "`icon.size.xs` — 18px artboard (fixed grid; between 2xs and sm)"
+          "$description": "`icon.size.xs` — 18px artboard (fixed grid; the icon in a medium text field, and in a medium button by default)"
         },
         "sm": {
           "$type": "dimension",
           "$value": "{hds.core.dimension.20}",
-          "$description": "`icon.size.sm` — 20px artboard (fixed grid; pairs with `size.sm`)"
+          "$description": "`icon.size.sm` — 20px artboard (fixed grid; the icon in a large button or text field, and in a small icon button)"
         },
         "md": {
           "$type": "dimension",
           "$value": "{hds.core.dimension.24}",
-          "$description": "`icon.size.md` — 24px artboard (fixed grid; pairs with `size.md`)"
+          "$description": "`icon.size.md` — 24px artboard (fixed grid; the icon in a medium icon button)"
         },
         "lg": {
           "$type": "dimension",
           "$value": "{hds.core.dimension.32}",
-          "$description": "`icon.size.lg` — 32px artboard (fixed grid; pairs with `size.lg`)"
+          "$description": "`icon.size.lg` — 32px artboard (fixed grid; the icon in a large icon button)"
         },
         "xl": {
           "$type": "dimension",
           "$value": "{hds.core.dimension.40}",
-          "$description": "`icon.size.xl` — 40px artboard (fixed grid; pairs with `size.xl`)"
+          "$description": "`icon.size.xl` — 40px artboard (fixed grid; the box of a large avatar)"
         },
         "2xl": {
           "$type": "dimension",
           "$value": "{hds.core.dimension.64}",
-          "$description": "`icon.size.2xl` — 64px artboard (fixed grid; past the control ladder, an x-large avatar)"
+          "$description": "`icon.size.2xl` — 64px artboard (fixed grid; the box of an x-large avatar)"
         }
       }
     },
@@ -6853,7 +6898,7 @@
         "offset-field": {
           "$type": "dimension",
           "$value": "{hds.core.dimension.0}",
-          "$description": "focus ring offset, form fields — 0px (the ring sits on the field edge, so it does not collide with adjacent fields)"
+          "$description": "focus ring offset, on the edge — 0px (the ring sits on the element's own edge, as on an accordion header, a menu item, a navigation item or a tab, so nothing around it clips it)"
         },
         "style": {
           "$type": "strokeStyle",

@@ -1,6 +1,6 @@
 # FieldMessage
 
-> Helper or validation caption below a field; status sets its icon and ink.
+> Helper or validation caption below a field; status sets its icon and text color.
 
 - **ID:** `field-message`
 - **Category:** feedback
@@ -30,7 +30,7 @@ Shown on the default member: status `default`.
 
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
-| `status` | `default`, `error`, `warning`, `success` | at runtime | default = helper guidance (neutral); error / warning / success = a validation result. The status re-points both the caption ink and the icon at the matching semantic role. |
+| `status` | `default`, `error`, `warning`, `success` | at runtime | default = helper guidance (neutral); error / warning / success = a validation result. The status sets both the caption's text color and the icon to the matching semantic role. |
 
 ## Usage guidelines
 
@@ -47,7 +47,7 @@ Place directly below a field to carry persistent helper guidance (default status
 
 - Signal error with color alone (fails SC 1.4.1)
 - Wrap the message in a live region — focus moves to the field, so the error is read twice; the form's error summary is the only region that announces
-- Use warning as a hard blocker — it is a soft, non-blocking caution (many systems fold it into helper/error)
+- Use warning as a hard blocker — it is a soft, non-blocking caution
 
 ## Accessibility
 
@@ -60,8 +60,8 @@ Place directly below a field to carry persistent helper guidance (default status
 - 1.4.1 Use of Color (status is carried by icon + text, never color alone; a non-default status also starts with a visually hidden prefix, so it is named without the glyph)
 - 3.3.1 Error Identification / 3.3.3 Error Suggestion (the error status names the problem and the fix — wired by the host)
 - 3.3.2 Labels or Instructions (the default status states the format or constraint before the user can fail)
-- 1.4.3 Contrast (caption ink clears 4.5:1; the engine gates text.\<role> per mode)
-- 1.4.11 Non-text Contrast (the status glyph's ink, icon.\<role>, is gated at 3:1 per mode)
+- 1.4.3 Contrast (the caption text clears 4.5:1; the engine gates text.\<role> per mode)
+- 1.4.11 Non-text Contrast (the status icon's color, icon.\<role>, is gated at 3:1 per mode)
 - 1.3.1 Info and Relationships / 4.1.2 Name, Role, Value (the host associates the message through aria-describedby and sets aria-invalid on error)
 - 4.1.3 Status Messages (the form's error summary announces; the message itself is read through aria-describedby when focus reaches its field)
 
@@ -101,7 +101,7 @@ Write to the length given; past it, the last column says what the component does
 
 | Name | Type | Default | Required | Description |
 | --- | --- | --- | --- | --- |
-| `status` | enum: 'default' \| 'error' \| 'warning' \| 'success' | `default` | no | default = helper guidance (neutral); error / warning / success = a validation result. The status re-points both the caption ink and the icon at the matching semantic role. |
+| `status` | enum: 'default' \| 'error' \| 'warning' \| 'success' | `default` | no | default = helper guidance (neutral); error / warning / success = a validation result. The status sets both the caption's text color and the icon to the matching semantic role. |
 | `message` | string \| node | — | yes | The message text. For error status, say what is wrong and how to fix it (SC 3.3.3) — "Enter a valid email, e.g. name@example.com", not "Invalid input". |
 | `errorPrefix` | string | `Error:` | no | The visually hidden word that starts the message at the error status, so a screen reader names the status where the glyph is silent. "Error:" by default. Pass the translated word. |
 | `warningPrefix` | string | `Warning:` | no | The visually hidden word that starts the message at the warning status. "Warning:" by default. Pass the translated word. |
@@ -112,6 +112,8 @@ Write to the length given; past it, the last column says what the component does
 ## Specs
 
 Generated from the plan that builds the design-file component: 4 members. Values are token names; a px value appears only where the build writes a number.
+
+The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

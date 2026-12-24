@@ -45,6 +45,7 @@
  *
  * PURE — no `node:*`, no I/O. The writer lives in `emit-dtcg.ts`.
  */
+import { webFontName } from './font-name';
 
 /** A DTCG node: either a group of children or a leaf carrying `$value`. */
 type Node = Record<string, unknown>;
@@ -339,9 +340,9 @@ export const buildWebBase = (tree: unknown): unknown => {
     if (!n || typeof n !== 'object') return n;
     if (isLeaf(n)) {
       const fallback = ((n.$extensions as Node | undefined)?.prism3 as Node | undefined)?.fallbackStack;
-      return n.$type === 'fontFamily' && typeof n.$value === 'string' && Array.isArray(fallback) && fallback.length
-        ? { ...n, $value: [n.$value, ...fallback] }
-        : n;
+      if (n.$type !== 'fontFamily' || typeof n.$value !== 'string') return n;
+      const own = /^\{.*\}$/.test(n.$value) ? n.$value : webFontName(n.$value);   // an alias stays one
+      return { ...n, $value: Array.isArray(fallback) && fallback.length ? [own, ...fallback.map((f) => webFontName(String(f)))] : own };
     }
     const out: Node = {};
     for (const [k, v] of Object.entries(n as Node)) out[k] = k.startsWith('$') ? v : stack(v);
@@ -729,3 +730,13 @@ export const brandFiles = (tree: unknown, id: string): Array<{ name: string; tre
     { name: `${id}.brand-scope.json`, tree: buildBrandScope(buildWebBase(tree), buildOverlaySet(tree).overlays) },
   ] : [];
 };
+
+/**
+ * Every overlay a media query applies, by file name: reduced motion, then the mobile type sizes (#5790). THE ONE LIST:
+ * the CLI, `export_theme`, the Studio and plugin download and the token CSS build all write it, so an overlay added here
+ * reaches each of them. `base` is `buildOverlaySet(tree).base`, which every caller already holds.
+ */
+export const mediaOverlayFiles = (tree: unknown, base: unknown, id: string): Array<{ name: string; tree: unknown }> => [
+  { name: `${id}.reduced-motion.media.tokens.json`, tree: buildReducedMotionMedia(base) },
+  ...mobileMediaFiles(tree, id),
+];

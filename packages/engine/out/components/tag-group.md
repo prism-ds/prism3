@@ -1,6 +1,6 @@
 # Tag.Group
 
-> A wrapping row of Tags. The group owns which tags are pressed, arrow keys and removal. Size applies to the items you haven't edited. After editing an item, select the items and set their size.
+> A wrapping row of Tags. The group owns which tags are pressed, arrow keys and removal.
 
 - **ID:** `tag-group`
 - **Category:** foundations
@@ -54,7 +54,7 @@ Use a tag group for a set of tags the user toggles or removes in place: filters 
 ## Accessibility
 
 - **Keyboard:** One Tab stop enters the group. Left and Right arrows move focus between tags without toggling them, and Up and Down move across wrapped lines. Space or Enter toggles a select tag; Delete or Backspace removes the focused dismissible tag.
-- **Focus:** The focus ring is on the focused tag; the group itself draws none. After a removal, focus moves to the next tag, else the previous one, else the group or the input that owns it, and never to `<body>`.
+- **Focus:** The focus ring is on the focused tag. After a removal, focus moves to the next tag, else the previous one, else the input that owns the group or the group itself, and never to `<body>`. The group takes `tabindex="-1"` so it can hold that focus, and shows the focus ring while it does.
 - **Screen readers:** A group of select tags is `role="toolbar"`, named by `aria-label` or `aria-labelledby`, holding the tags in order. Each select tag is a `<button>` with `aria-pressed`, and any number may be pressed. A group of dismissible tags whose × slot alone is the target is `role="grid"`: each tag a row, its label one gridcell and its remove control a second.
 
   Name the group for the decision its tags answer ("Filter by color"). Each select tag exposes its state with `aria-pressed`, set from the group's value. Each remove control is named "Remove" followed by the tag's label. Every name is translatable, and the row and the arrow keys mirror under right-to-left layout.
@@ -99,6 +99,8 @@ Write to the length given; past it, the last column says what the component does
 
 ## Building it in code
 
+- In a group, give a disabled tag `aria-disabled="true"`, not the native disabled attribute, which drops keyboard focus. It stays in the arrow order, ignores a press, Delete and Backspace, and takes GrayText for its text and edge in a contrast theme
+
 ### Props
 
 | Name | Type | Default | Required | Description |
@@ -114,6 +116,8 @@ Write to the length given; past it, the last column says what the component does
 ## Specs
 
 Generated from the plan that builds the design-file component: 3 members. Values are token names; a px value appears only where the build writes a number.
+
+The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

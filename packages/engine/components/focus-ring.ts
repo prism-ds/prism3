@@ -100,6 +100,7 @@
  */
 import { ComponentDef } from '../component-schema';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { INVERSE_BAND, NOT_ON_BRAND } from '../contrast-rules';
 
 export const focusRing: ComponentDef = {
   id: 'focus-ring',
@@ -110,11 +111,11 @@ export const focusRing: ComponentDef = {
   tileGlyph: TILE_GLYPHS['focus-ring'],
   summary: 'Keyboard-focus ring nested by focusable components. Don\'t place it alone.',
   description:
-    'The shared keyboard-focus indicator: a stroke drawn outside its host\'s bounds, separated from them by an offset (2px for controls, so an unbroken sliver of background sits between the control\'s own border and the ring; 0 at the field offset, where the host\'s own border supplies the separation). Authored once and nested by every focusable control rather than re-drawn per host; fields draw their own 2px focus edge and nest no ring — the ring belongs to no single component, which is why its tokens are top-level families.',
+    'The shared keyboard-focus indicator: a stroke drawn outside its host\'s bounds, separated from them by an offset (2px for controls, so an unbroken sliver of background sits between the control\'s own border and the ring; 0 at the field offset, where the ring sits on the host\'s own edge, as on an accordion header, a menu item, a navigation item or a tab). Authored once and nested by every focusable control rather than re-drawn per host; fields draw their own 2px focus edge and nest no ring — the ring belongs to no single component, which is why its tokens are top-level families.',
 
   props: [
-    { name: 'surface', type: "enum: 'default' | 'inverse'", values: ['default', 'inverse'], default: 'default', required: false, description: 'The ground the ring is drawn against. default for a normal surface; inverse for a dark or brand-filled one, where the default ring would sit on a similar hue and lose its 3:1 separation. A host that cannot know its ground picks default; a host with its own surface option passes it through (see Button), so the ring on a dark band is the inverse ring.' },
-    { name: 'offset', type: "enum: 'control' | 'field'", values: ['control', 'field'], default: 'control', required: false, description: 'How far outside the host the ring sits. control is the standard gap of about 2px; field is 0, because an input\'s own border already supplies the separation and a gap there reads as a double border. Two values, one for each offset token (focus.ring.offset and focus.ring.offset-field).' },
+    { name: 'surface', type: "enum: 'default' | 'inverse'", values: ['default', 'inverse'], default: 'default', required: false, description: `The ground the ring is drawn against. default for a normal surface; inverse for ${INVERSE_BAND}, where the default ring can fall below 3:1. ${NOT_ON_BRAND} A host that cannot know its ground picks default; a host with its own surface option passes it through (see Button), so the ring on an inverse band is the inverse ring.` },
+    { name: 'offset', type: "enum: 'control' | 'field'", values: ['control', 'field'], default: 'control', required: false, description: 'How far outside the host the ring sits. control is the standard gap of about 2px; field is 0: the ring sits on the host\'s own edge, as on an accordion header, a menu item, a navigation item or a tab. A form field nests no ring at either offset; its border is its focus edge. Two values, one for each offset token (focus.ring.offset and focus.ring.offset-field).' },
   ],
 
   // `[]`, and this is the same claim `icon` makes for a different reason. A ring is not interactive —
@@ -391,25 +392,25 @@ export const focusRing: ComponentDef = {
       '2.4.13 Focus Appearance (AAA) — the intent, not gated: an indicator whose area and change of contrast are large enough to see. The offset and width tokens are the levers, and no gate measures a brand against this criterion.',
     ],
     focus:
-      'This component is the focus appearance. It is drawn for `:focus-visible` rather than `:focus`, so a pointer click does not raise it while keyboard navigation does — the distinction browsers make and the one a design system must not flatten. Never suppress it without replacing it: removing the indicator is the single most common 2.4.7 failure.',
+      'This component is the focus appearance. It is drawn for `:focus-visible` rather than `:focus`, so a pointer click does not raise it while keyboard navigation does — the distinction browsers make and the one a design system must not flatten. Never suppress it without replacing it: without it, a keyboard user cannot see where focus is, which fails 2.4.7.',
     aria:
       'None, and that is a contract rather than an absence. The ring is presentational — the focus state is already conveyed by the platform focus itself, so an ARIA attribute here would announce something assistive tech already knows. It must never be given a role that makes it a stop in the tab order: a focusable focus ring is a node the user can land on with nothing to do.',
   },
 
   docs: {
     usage:
-      'Build this component first, then leave it to hosts: every focusable component nests it by name. Don\'t place it in a layout. In code it is an outline with an outline offset, so it survives forced-colors mode.',
+      'Focusable components nest this ring. Don\'t place it in a layout yourself. In code it is an outline with an outline offset, so it survives forced-colors mode.',
     do: [
-      'Pick the inverse surface on a dark or brand-filled ground, where the default ring loses its 3:1 separation',
+      'Pick the inverse surface on a band filled with `inverse.background.primary`, where the default ring can fall below 3:1',
     ],
     implementation: [
       'Nest the shared ring rather than re-authoring a focus treatment per component',
-      'Pick the field offset for inputs, whose own border already supplies the separation',
-      'Keep the ring outside the host\'s bounds and the host un-clipped, so the ring is never cut off (2.4.7)',
+      'Pick the field offset for a host whose edge other content would clip a ring outside, such as an accordion header, a menu item, a navigation item or a tab',
+      'Keep the ring outside the host\'s bounds and the host un-clipped, or draw it inside the edge where rows touch or clip, so the ring is never cut off (2.4.7)',
     ],
     dont: [
       'Draw the ring on the host\'s own border — an outline appearance then has to give up its border for it, and the two contend for one stroke at different palette steps',
-      'Remove the indicator without replacing it (the most common 2.4.7 failure)',
+      'Remove the indicator without replacing it — a keyboard user can no longer see where focus is, which fails 2.4.7',
       'Render it for `:focus` rather than `:focus-visible` — a ring after every mouse click trains users to ignore it',
       'Implement it as a `box-shadow`: shadows are dropped in forced-colors mode and the indicator vanishes for the users who need it most',
       'Make it focusable or give it an ARIA role — it is presentational',
@@ -420,9 +421,9 @@ export const focusRing: ComponentDef = {
 
   ai: {
     primaryPurpose: 'Render the shared keyboard-focus indicator for a focusable control.',
-    whenToUse: 'Every component that can receive keyboard focus nests it as an absolute sibling and picks its surface and offset. It is never placed in a layout on its own.',
+    whenToUse: 'A focusable component other than a field nests it as an absolute sibling and picks its surface and offset. It is never placed in a layout on its own.',
     avoidWhen:
-      'As a standalone element, as a decorative outline, or as a hover/selected treatment. It is not a border and not an emphasis ring: rendering it outside `:focus-visible` destroys the one signal keyboard users navigate by. Never re-author a per-component focus treatment instead of nesting this — that is how a system ends up with N rings and N contrast bugs. Fields draw their own focus edge instead. "Standalone" here means placed in a layout: the component is built on its own, because a host can only nest one that already exists.',
+      'As a standalone element, as a decorative outline, or as a hover/selected treatment. It is not a border and not an emphasis ring: rendering it outside `:focus-visible` destroys the one signal keyboard users navigate by. Never re-author a per-component focus treatment instead of nesting this — that is how a system ends up with N rings and N contrast bugs. Fields draw their own focus edge instead.',
     // The defs that NEST the ring, read off their anatomy (#1700). A reverse list, so it lives here and not
     // in `composesWith`, which names what a def nests itself.
     commonPartners: ['button', 'button-destructive', 'button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral', 'checkbox-control', 'radio-control', 'switch-control', 'choice-tile', 'link', 'counter', 'wallet-button', 'sign-in-button', 'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral', 'toggle-button', 'toggle-icon-button', 'tag', 'tab-item', 'accordion', 'segmented-control-segment', 'pagination-item', '_slider-thumb', 'nav-item', 'menu-item'],

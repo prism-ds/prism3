@@ -65,7 +65,7 @@
     },
     {
       "id": "_breadcrumb-separator",
-      "name": "BreadcrumbSeparator",
+      "name": "Breadcrumb.Separator",
       "category": "navigation",
       "states": [],
       "projectedStates": [],
@@ -505,7 +505,7 @@
     },
     {
       "id": "breadcrumb-item",
-      "name": "BreadcrumbItem",
+      "name": "Breadcrumb.Item",
       "category": "navigation",
       "states": [],
       "projectedStates": [],
@@ -1299,6 +1299,9 @@
           "name": "label"
         },
         {
+          "name": "description"
+        },
+        {
           "name": "items"
         },
         {
@@ -1660,6 +1663,10 @@
       "props": [
         {
           "name": "label"
+        },
+        {
+          "name": "hideLabel",
+          "default": false
         },
         {
           "name": "length",
@@ -4191,6 +4198,7 @@
           "social/apple-mono",
           "social/discord",
           "social/discord-mono",
+          "social/discord-white",
           "social/dribbble",
           "social/dribbble-mono",
           "social/facebook",
@@ -4199,6 +4207,7 @@
           "social/figma-mono",
           "social/github",
           "social/github-mono",
+          "social/github-white",
           "social/google",
           "social/google-mono",
           "social/instagram",
@@ -4211,6 +4220,7 @@
           "social/messenger-mono",
           "social/pinterest",
           "social/pinterest-mono",
+          "social/pinterest-white",
           "social/reddit",
           "social/reddit-mono",
           "social/snapchat",
@@ -4223,6 +4233,7 @@
           "social/tumblr-mono",
           "social/twitch",
           "social/twitch-mono",
+          "social/twitch-white",
           "social/whatsapp",
           "social/whatsapp-mono",
           "social/x",
@@ -4283,6 +4294,7 @@
             "social/apple-mono",
             "social/discord",
             "social/discord-mono",
+            "social/discord-white",
             "social/dribbble",
             "social/dribbble-mono",
             "social/facebook",
@@ -4291,6 +4303,7 @@
             "social/figma-mono",
             "social/github",
             "social/github-mono",
+            "social/github-white",
             "social/google",
             "social/google-mono",
             "social/instagram",
@@ -4303,6 +4316,7 @@
             "social/messenger-mono",
             "social/pinterest",
             "social/pinterest-mono",
+            "social/pinterest-white",
             "social/reddit",
             "social/reddit-mono",
             "social/snapchat",
@@ -4315,6 +4329,7 @@
             "social/tumblr-mono",
             "social/twitch",
             "social/twitch-mono",
+            "social/twitch-white",
             "social/whatsapp",
             "social/whatsapp-mono",
             "social/x",
@@ -4428,6 +4443,9 @@
       "props": [
         {
           "name": "label"
+        },
+        {
+          "name": "description"
         },
         {
           "name": "items"
@@ -4603,7 +4621,7 @@
         },
         {
           "name": "hideLabel",
-          "default": false
+          "default": true
         },
         {
           "name": "value"
@@ -4864,6 +4882,10 @@
       "props": [
         {
           "name": "label"
+        },
+        {
+          "name": "hideLabel",
+          "default": false
         },
         {
           "name": "value"
@@ -5132,9 +5154,9 @@
           "range"
         ],
         "header": [
+          "value",
           "both",
           "label",
-          "value",
           "none"
         ]
       },
@@ -5144,7 +5166,7 @@
         },
         {
           "name": "hideLabel",
-          "default": false
+          "default": true
         },
         {
           "name": "value"
@@ -6627,6 +6649,10 @@
         {
           "name": "wording",
           "default": "plain"
+        },
+        {
+          "name": "fullWidth",
+          "default": false
         }
       ],
       "sizes": [
@@ -6723,6 +6749,7 @@
       "kind": "role peers",
       "name": "*.Item",
       "members": [
+        "breadcrumb-item",
         "list-item",
         "menu-item",
         "pagination-item",
@@ -8625,6 +8652,9 @@
     ],
     "description": [
       {
+        "id": "checkbox-group"
+      },
+      {
         "id": "checkbox-row"
       },
       {
@@ -8635,6 +8665,9 @@
       },
       {
         "id": "menu-item"
+      },
+      {
+        "id": "radio-group"
       },
       {
         "id": "radio-row"
@@ -8961,6 +8994,10 @@
       {
         "id": "sign-in-button",
         "default": false
+      },
+      {
+        "id": "wallet-button",
+        "default": false
       }
     ],
     "getHref": [
@@ -9046,16 +9083,24 @@
     ],
     "hideLabel": [
       {
+        "id": "code-input",
+        "default": false
+      },
+      {
         "id": "counter",
         "default": true
       },
       {
         "id": "search-field",
+        "default": true
+      },
+      {
+        "id": "select",
         "default": false
       },
       {
         "id": "slider",
-        "default": false
+        "default": true
       }
     ],
     "hideTitle": [
@@ -9964,6 +10009,7 @@
           "social/apple-mono",
           "social/discord",
           "social/discord-mono",
+          "social/discord-white",
           "social/dribbble",
           "social/dribbble-mono",
           "social/facebook",
@@ -9972,6 +10018,7 @@
           "social/figma-mono",
           "social/github",
           "social/github-mono",
+          "social/github-white",
           "social/google",
           "social/google-mono",
           "social/instagram",
@@ -9984,6 +10031,7 @@
           "social/messenger-mono",
           "social/pinterest",
           "social/pinterest-mono",
+          "social/pinterest-white",
           "social/reddit",
           "social/reddit-mono",
           "social/snapchat",
@@ -9996,6 +10044,7 @@
           "social/tumblr-mono",
           "social/twitch",
           "social/twitch-mono",
+          "social/twitch-white",
           "social/whatsapp",
           "social/whatsapp-mono",
           "social/x",
@@ -12287,6 +12336,14 @@
       "kind": "state set",
       "subject": "role peers: *.Item",
       "components": [
+        "breadcrumb-item"
+      ],
+      "detail": "breadcrumb-item differs from the group's common set [disabled, focus-visible, hover, pressed, rest] — lacks disabled, focus-visible, hover, pressed, rest"
+    },
+    {
+      "kind": "state set",
+      "subject": "role peers: *.Item",
+      "components": [
         "list-item"
       ],
       "detail": "list-item differs from the group's common set [disabled, focus-visible, hover, pressed, rest] — lacks disabled, focus-visible, hover, pressed, rest"
@@ -13304,11 +13361,13 @@
       "kind": "prop default",
       "subject": "prop hideLabel",
       "components": [
+        "code-input",
         "counter",
         "search-field",
+        "select",
         "slider"
       ],
-      "detail": "hideLabel defaults differ over the same values — false in search-field, slider; true in counter"
+      "detail": "hideLabel defaults differ over the same values — false in code-input, select; true in counter, search-field, slider"
     },
     {
       "kind": "prop default",

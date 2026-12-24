@@ -395,6 +395,7 @@ const gated: string[] = [
   // `title`, and those titles are quoted verbatim in the gate's own failure messages, so an en-GB
   // spelling in one would reach a contributor's terminal the same way a shape title would.
   join(repo, 'packages/engine/schema/decisions-index.json'),
+  ...walkRequired(join(repo, 'packages/engine/schema/decisions'), 'the one-file decisions (#6149)'),
   // The payload manifest (#674) and the Ref Legacy measurement fixture — both authored, both kept out of
   // regen, and both carrying prose that until #807 no prose gate had ever opened. The manifest states
   // a `why` on every payload/ours rule plus a multi-line `$comment`, and those reasons are the whole
@@ -434,7 +435,8 @@ const gated: string[] = [
   // `llms.txt` on. Named by hand, as the skills are: nothing in `regen` emits them. The reports under it are
   // regen's, scanned by name just above, and the guides' `.md` files are the required walk's above that, so the
   // walk leaves both to their own lists rather than reading them twice.
-  ...walk(join(repo, 'docs/public')).filter((f) => !f.startsWith(`${join(repo, REPORTS_DIR)}/`) && !(f.startsWith(`${repo}/docs/public/guides/`) && f.endsWith('.md'))),
+  // A guide's pictures (#5982) are bytes, not prose; their descriptions are in the guide's `.md`.
+  ...walk(join(repo, 'docs/public')).filter((f) => !/\.png$/.test(f) && !f.startsWith(`${join(repo, REPORTS_DIR)}/`) && !(f.startsWith(`${repo}/docs/public/guides/`) && f.endsWith('.md'))),
   // The pending change notes (Q181 A, #3574). A fold carries each one verbatim into a served release page, where
   // it can no longer be edited, so it is gated where it is written, while its PR is open. REQUIRED: the directory
   // and its README are committed, so its absence is a scope that shrank. The release record above is carved to match.

@@ -135,6 +135,7 @@
  */
 import { ComponentDef } from '../component-schema';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { DISABLED_TAG_KEEPS_FOCUS, LONG_WORDS_BREAK } from '../shared-rules';
 
 export const tag: ComponentDef = {
   id: 'tag',
@@ -229,6 +230,7 @@ export const tag: ComponentDef = {
     // no part of the pill reads it (`applyTagStyle` binds it).
     'size.small.height': 'size.sm.height',
     'size.small.padding-x': 'space.100',
+    // 6px, under Button's 8 (#5483): the side is 8px, and a gap is tighter than the padding beside it (#325).
     'size.small.select.gap': 'space.075',
     'size.small.dismissible.visible-gap': 'space.075',
     'size.small.dismissible.gap': 'space.025',
@@ -329,7 +331,7 @@ export const tag: ComponentDef = {
         minWidthRatio: 1.5,
         radius: 'radius',
         strokeWidth: '{selection}.border-width',
-        note: 'The tag body. Under Tag style Pill it is a pill of fixed height that hugs its content and is never narrower than 1.5 times its height, rounded to the nearest 8px; when that minimum applies, the content is centered. Unselected, it is a 1px outline with no fill; selected, it takes a tint and a 2px outline, drawn inside the pill so the box does not grow.',
+        note: 'The tag body. Under Tag style Pill it is a pill as tall as its size that hugs its content and is never narrower than 1.5 times its height, rounded to the nearest 8px; when that minimum applies, the content is centered. Unselected, it is a 1px outline with no fill; selected, it takes a tint and a 2px outline, drawn inside the pill so the box does not grow.',
       },
       content: {
         kind: 'box', mirror: 'reverses',
@@ -358,7 +360,7 @@ export const tag: ComponentDef = {
         note: 'The label and, on a selected select tag, the check mark after it, with a gap tighter than the one between the leading icon and the label. On a dismissible tag it is inset 4px at its leading edge, at every density, so the label sits 4px further in from the icon or the tag\'s edge.',
       },
       leadingVisual: {
-        kind: 'slot',
+        kind: 'slot', mirror: 'per-glyph',
         optional: true,
         size: 'size.{size}.icon',
         nesting: { kind: 'swap' },
@@ -404,7 +406,7 @@ export const tag: ComponentDef = {
         // Its slot's own gate, restated on the glyph so the part says where it is drawn (`lint-glyph-geometry.ts`
         // reads a vector's gate from the part itself, and counts one × at each dismissible member).
         presentWhen: { type: ['dismissible'] },
-        note: 'The × of a dismissible tag, a plain glyph centered in the remove slot, in the tag\'s icon ink.',
+        note: 'The × of a dismissible tag, a plain glyph centered in the remove slot, in the tag\'s icon color.',
       },
       focusRing: {
         kind: 'absolute',
@@ -475,7 +477,7 @@ export const tag: ComponentDef = {
         class: 'right-to-left',
         disposition: 'unsupported',
         description:
-          'RTL — logical properties (padding-inline, gap) mirror the row, so the leading icon moves to the right edge and the check mark and the × slot to the left. No physical directions, and no script.',
+          'RTL — logical properties (padding-inline, gap) mirror the row, so the leading icon moves to the right edge and the check mark and the × slot to the left. A leading icon flips only if it points a direction, such as an arrow; any other icon stays as drawn. No physical directions, and no script.',
       },
       {
         class: 'localization',
@@ -546,7 +548,7 @@ export const tag: ComponentDef = {
     role: 'By type. Select: a `<button>` with `aria-pressed`; in a group of select tags (Tag.Group) it is one of the pressed buttons in a `role="toolbar"`, and any number may be pressed. Dismissible: the remove control is a real button named "Remove" followed by the label; in a group of dismissible tags it sits in a `role="grid"` row.',
     wcag: [
       '1.4.1 Use of Color (a selected tag adds a 2px outline and, by default, a check mark to its tint, never color alone)',
-      '1.4.3 Contrast (the label ink clears 4.5:1 on the tag at rest in every mode, on the page unselected and on the tint selected)',
+      '1.4.3 Contrast (the label text clears 4.5:1 on the tag at rest in every mode, on the page unselected and on the tint selected)',
       '1.4.11 Non-text Contrast (the unselected outline and the selected 2px outline clear 3:1 against the page; the selected outline, or the selected line under Tag style Underline, targets 3:1 on background.primary, background.secondary, background.tertiary, foreground.primary, foreground.secondary, foreground.tertiary and foreground.raised, measured against the selection tint where there is one; the check mark clears 3:1 on the tint and the × clears 3:1 on its ground)',
       '1.4.4 Resize Text / 1.4.10 Reflow (a long label wraps rather than truncating, so the full text stays visible at 200% zoom)',
       '2.1.1 Keyboard (every tag can be toggled or removed from the keyboard)',
@@ -580,7 +582,13 @@ export const tag: ComponentDef = {
       'Let a long label wrap, so the full text stays visible',
     ],
     implementation: [
+      'Draw the selected outline as a 2px border on an `::after` with an inset of -1px, over the tag\'s own border. Keep the outline property for the focus ring, and don\'t use a `box-shadow`, which contrast themes remove',
       'Move focus to the next tag after a removal, else the previous one, else the group',
+      'Set `type="button"` on every button in it, so pressing a tag never submits the form around it',
+      'Set the height as a minimum, so the tag grows when its label wraps',
+      'Under Pill and Underline alike, extend the remove button\'s hit area toward 44×44px only as far as half the gap to the next tag on each side, the rows above and below included',
+      LONG_WORDS_BREAK,
+      DISABLED_TAG_KEEPS_FOCUS,
     ],
     dont: [
       'Use a tag for a status nobody can act on. That is a badge.',

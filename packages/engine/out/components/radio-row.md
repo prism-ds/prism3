@@ -13,7 +13,7 @@
 A control for choosing exactly one from a small set of mutually exclusive, all-visible options — 2 to 7, where seeing them all aids the decision. Radio.Row is the labeled option: it nests a Radio.Control (the outlined circle and its inner selection dot) and carries the option label, with the whole row as the hit target. The group is a separate component and is mandatory, because a lone radio is meaningless: it owns the shared name that enforces exclusivity, the single selected value, the single tab stop, and all validation. Selection is derived from the group, never held here. Not any-number selection (Checkbox.Row), not an immediate on/off (Switch.Row), not the same choice collapsed (Select) or in a compact skin (SegmentedControl).
 
 - **Purpose:** Present one option within a mutually exclusive set via a labeled row that nests the circle-and-dot control, deriving its selected state from the group that owns the value.
-- **Use when:** Only as a child of a Radio.Group. Generate a Radio.Group, which places one row per option and sets which one is selected.
+- **Use when:** Only inside a Radio.Group. Use the Radio.Group, which adds one row per option and sets the selected one.
 - **Avoid when:** Any number of options may be selected (Checkbox.Row — never model an exclusive choice as several checkboxes), the change applies immediately (Switch.Row — and never two radios for a true/false toggle), the set runs past 7 or vertical space is tight (Select, the collapsed alternative), the choice is a dense frequent view-switch (SegmentedControl, which carries a different accessibility model), or it is really an action (Button). Also do not reach for Radio.Row when what is wanted is the group: use Radio.Group (radio-group), which owns the name, the value and the validation.
 
 ## Anatomy
@@ -53,7 +53,7 @@ Use a group of these for exactly one of 2 to 7 mutually exclusive, all-visible o
 ### Don't
 
 - Set checked, `onChange` or name on an option — all three belong to the group, and an option setting its own name breaks exclusivity outright
-- Make each option its own tab stop — the group is one stop with arrow navigation, and getting this wrong is the most common radio accessibility failure
+- Make each option its own tab stop — the group is one stop with arrow navigation, so a keyboard user would have to tab through every option to get past it
 - Add toggle-off behavior — no-deselect is native and deliberate
 - Model an exclusive choice as several checkboxes, or a true/false toggle as two radios
 - Reach for radio past 7 options or in tight vertical space — that is Select
@@ -61,11 +61,11 @@ Use a group of these for exactly one of 2 to 7 mutually exclusive, all-visible o
 
 ## Accessibility
 
-- **Keyboard:** The keyboard model is the opposite of Checkbox.Row's. The group is a single tab stop: Tab moves into the group and the next Tab moves out, while arrow keys move between options, wrapping at the ends, with Home/End jumping to first/last. Space selects the focused option. Implement with roving `tabindex` — one radio at `tabindex="0"` (the checked one, or the first if none), siblings at `-1`, with arrow handling moving focus, the `0`, and calling `.focus()` — rather than `aria-activedescendant`, which is more verbose and prone to synchronization bugs. Making each radio its own tab stop is the most common radio accessibility failure. Native inputs sharing a name give the grouping, the exclusivity, the single tab stop and the arrow keys for free; native radios do not handle Home/End, so that jump is added in script.
+- **Keyboard:** The keyboard model is the opposite of Checkbox.Row's. The group is a single tab stop: Tab moves into the group and the next Tab moves out, while arrow keys move between options, wrapping at the ends. Space selects the focused option. Use native radios that share a name and add no `tabindex`: the browser gives the one Tab stop and the arrow keys, and skips disabled options. Add only Home and End, which focus and select the first and last option that is not disabled. A custom radio puts `tabindex="0"` on the checked option, or on the first one that is not disabled when nothing is checked or the checked option is disabled. Making each radio its own tab stop makes a keyboard user step through every option to get past the group.
 - **Focus:** `:focus-visible` ring on the control, offset, at least 3:1, keyboard traversal only — and circular, because the control is full-round and the ring is derived concentrically from it. The ring must appear instantly — fading it lags rapid arrow navigation. Selection follows focus by default: arrowing moves focus and selects, which is native `<input type="radio">` behavior and the APG default, and the catalog keeps native semantics rather than reimplementing them. The known cost is that a screen-reader user exploring the options fires `onChange` at every step; the answer is to keep radio `onChange` cheap — a radio selection must never trigger navigation or expensive work — and to decouple selection from focus only as a deliberate, documented exception. On focus restore into the group (a validation error, a legend click), focus the checked radio rather than blindly the first; if none is checked, the first non-disabled option.
 - **Screen readers:** radio (native `<input type="radio">` sharing a name), which exposes its own checked state; the group carries `role="radiogroup"`
 
-  Prefer the styled native input — appearance: none plus a pseudo-element or SVG keeps role, checked state, exclusivity and the single-tab-stop arrow-key model for free (Home/End is added in script; native radios ignore it). For the container, role="radiogroup" plus aria-labelledby is the default over fieldset/legend, for the same CSS-layout reason as Checkbox.Row. The group label is mandatory for meaning: without it assistive tech announces an orphaned "radio button, 1 of 3" with no indication of what is being chosen. Group error and required associate to the group and announce once; an option never owns its own error — its status is the group's, passed down, and the danger ring it draws is never the only signal. On mobile (Jetpack Compose) put the click target on the row rather than the dot — selectableGroup() on the parent, selectable(role = Role.RadioButton) on the row, and onClick = null on the RadioButton itself — or the control double-fires and assistive tech announces twice.
+  Prefer the styled native input — appearance: none plus a pseudo-element or SVG keeps role, checked state, exclusivity and the single-tab-stop arrow-key model. For the container, role="radiogroup" plus aria-labelledby is the default over fieldset/legend, for the same CSS-layout reason as Checkbox.Row. The group label is mandatory for meaning: without it assistive tech announces an orphaned "radio button, 1 of 3" with no indication of what is being chosen. Group error and required associate to the group and announce once; an option never owns its own error — its status is the group's, passed down, and the danger ring it draws is never the only signal. On mobile (Jetpack Compose) put the click target on the row rather than the dot — selectableGroup() on the parent, selectable(role = Role.RadioButton) on the row, and onClick = null on the RadioButton itself — or the control double-fires and assistive tech announces twice.
 
 ### WCAG
 
@@ -74,7 +74,7 @@ Use a group of these for exactly one of 2 to 7 mutually exclusive, all-visible o
 - 3.3.2 Labels or Instructions (the option label)
 - 3.3.1 Error Identification / 3.3.3 Error Suggestion — the group's, announced once and never per option. The group sets status=error on every option (the danger ring) and shows its message under them.
 - 1.4.11 Non-text Contrast / 2.4.13 Focus Appearance (control boundary and focus indicator, as intent)
-- 2.5.8 Target Size (Minimum) (as intent: the whole row is the target, as in Checkbox.Row. The row's minimum height is the control-height ladder, so every row is at least 24px tall, and the default (medium) row is 44px on comfortable density)
+- 2.5.8 Target Size (Minimum) (as intent: the whole row is the target, as in Checkbox.Row. The row's minimum height is the control height for its size, so every row is at least 24px tall, and the default (medium) row is 44px on comfortable density)
 
 ### Motion
 
@@ -111,6 +111,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Building it in code
 
+- In a row with a description, point the input's `aria-labelledby` at the label text only, so the description is not read as part of the name
 - Keep `onChange` cheap, since selection follows focus and a screen-reader user arrowing through fires it at every step
 - On focus restore, focus the checked option rather than the first
 
@@ -123,12 +124,14 @@ Write to the length given; past it, the last column says what the component does
 | `description` | node | — | no | Helper text, read by assistive tech through aria-describedby. Shown under the label: the detail that makes an option distinguishable — the price, the delivery estimate, the caveat. |
 | `validation` | enum: 'default' \| 'error' | `default` | no | Set by the Radio group, never by one radio alone: the group passes its validation status to every option, and error draws the danger ring on each. A consumer sets validation on the group, not here. |
 | `disabled` | boolean | `false` | no | Native disabled: removed from the tab order, not submitted, contrast-exempt. Disables the whole row: the nested control takes its disabled skin and the label dims. Reserve for an option that does not apply in the current state. |
-| `readOnly` | boolean | `false` | no | Restated for the caveat Checkbox.Row carries: \<input type="radio"> has no working readonly, only disabled, so a genuinely read-only option needs aria-readonly plus a prevented change, or is better rendered as static text. Usually set on every option of a group at once. Decide which explicitly; the default of doing neither is a control that looks interactive and silently is not. |
+| `readOnly` | boolean | `false` | no | Restated for the caveat Checkbox.Row carries: \<input type="radio"> has no working readonly, only disabled, and ARIA doesn't support aria-readonly on a radio. Set aria-readonly on the group and cancel each option's click with event.preventDefault(), because canceling the change event does nothing, or show the chosen value as text. This prop is usually set on every option of a group at once. Decide which explicitly; the default of doing neither is a control that looks interactive and silently is not. |
 | `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | Scales the row — the control-to-label gap, the row's minimum height, the label's type — and is passed through to the nested Radio.Control by follow, scaling the circle's diameter and the inner dot's. |
 
 ## Specs
 
 Generated from the plan that builds the design-file component: 6 members. Values are token names; a px value appears only where the build writes a number.
+
+The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

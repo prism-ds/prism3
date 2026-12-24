@@ -26,7 +26,7 @@ import { dropTokenProsePlugin } from './drop-token-prose.mjs';
 import { shareMarkShapesPlugin } from './share-mark-shapes.mjs';
 import { findAbsolutePaths } from './absolute-path.mjs';
 import { chromeCss } from '../studio/chrome/esbuild-plugin.mjs';
-import { NO_GIT, behindCheck, behindStamp, commitStamp, composeBuildId, releaseCheck } from './git-stamp.mjs';
+import { NO_GIT, behindCheck, behindStamp, commitStamp, composeBuildId, releaseCheck, PUBLISH_LINE, publishMark, sourceTime } from './git-stamp.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 /** THE RELEASE BUILD (#2530, owner Q239 A). `--release` writes `release/` instead of `dist/`: the same two bundles
@@ -35,6 +35,12 @@ const root = dirname(fileURLToPath(import.meta.url));
  *  agent link's desktop bridge relay was dev-only too until #3147; it now sits behind `PRISM3_NETWORK` (below), so it
  *  ships in "Prism3 Studio" and drops from the offline variant. `lint-release-bundle.ts` checks the release output holds none of the dev-only code. */
 const release = process.argv.includes('--release');
+/** #6013: `PRISM3_ROLLBACK=1` builds an earlier release's commit to replace a newer one, so the plugin may write to files the
+ *  newer one wrote. The checkout is behind `origin/main` on purpose; it still has to be clean. */
+const rollback = process.env.PRISM3_ROLLBACK === '1';
+/** #6013: whether what this build writes locks older versions out (`publishMark`). Decided before a release is built; false for
+ *  every other build. */
+let marked = false;
 /** THE OFFLINE VARIANT (#3138, the owner's network model). One codebase, two plugins: "Prism3 Studio" may reach the
  *  domains its manifest lists (the Google Fonts hosts, for the preview's brand faces), and "Prism3 Studio Offline"
  *  reaches none (`allowedDomains: ["none"]`), for client files and locked-down setups. `--offline` builds the second:
@@ -233,7 +239,8 @@ const mainOpts = (id) => ({
   // `PRISM3_DEV` (#2530): true in `dist/`, false in `release/`, where every `if (PRISM3_DEV)` branch is dropped.
   // `PRISM3_NETWORK` (#3218): false only in the offline variant, as the UI's (#3138), so the main thread's bridge-token
   // plumbing drops with the relay it serves.
-  define: { PRISM3_BUILD: JSON.stringify(id), PRISM3_DEV: String(!release), PRISM3_NETWORK: String(!offline) },
+  ...(marked ? { banner: { js: PUBLISH_LINE } } : {}),
+  define: { PRISM3_BUILD: JSON.stringify(id), PRISM3_BUILD_AT: String(sourceTime(git, { rollback })), PRISM3_RELEASE: String(marked), PRISM3_DEV: String(!release), PRISM3_NETWORK: String(!offline) },
   // The release build folds `if (false)` away (#2530). Without minification esbuild keeps a dead branch's TEXT, and
   // a branch's text keeps its imports alive, so the dev code would ship unreachable instead of absent.
   // Whitespace too since #4232: about a fifth of the bytes Figma parses on every launch. Still no renaming, so a
@@ -288,7 +295,8 @@ const buildUiHtml = async (id) => {
     // the shell's variables, fonts and rules as TEXT, so the UI stays one self-contained file. Without
     // it this build stops at `Could not resolve "p3:chrome-css"`.
     // #5787: the panel never draws a provider mark, so their outlines stay out (`drop-mark-outlines.mjs`).
-    plugins: [maintainerProsePlugin, chromeCss(), dropMarkOutlinesPlugin],
+    // #4869: a release packs the definitions' text here as it does in the main thread (`pack-def-text.mjs`).
+    plugins: [release ? packDefTextPlugin : maintainerProsePlugin, chromeCss(), dropMarkOutlinesPlugin],
     write: false,
     logLevel: 'silent',
   });
@@ -406,9 +414,12 @@ if (watch) {
   if (release) {
     const commit = commitStamp(git).field;
     // #3261: no fetch when git could not run; the release is refused for that already.
-    const check = releaseCheck(commit, commit === NO_GIT ? null : behindStamp(gitWithFetch).behind, !process.env.CI);
+    const check = releaseCheck(commit, commit === NO_GIT ? null : rollback ? 0 : behindStamp(gitWithFetch).behind, !process.env.CI);
     for (const l of check.lines) console.error(l);
     if (check.refuse) process.exit(1);
+    const publish = publishMark(git, { publish: rollback || process.env.PRISM3_PUBLISH === '1', ci: !!process.env.CI, problems: check.problems });
+    if (publish.asked && !publish.marked) { console.error('✗ Build to publish refused: this commit is not on origin/main.'); process.exit(1); } // DRAFT (#6013)
+    marked = publish.marked;
   }
   const id = await rebuild();
   lastId = id;

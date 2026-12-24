@@ -67,7 +67,7 @@ ok(typeof (globalThis as { document?: unknown }).document === 'undefined', 'prem
 
 const init = initialHostSession();
 ok(same(plain(init), {
-  seedOutcome: null, inputRecovered: false, restoreError: null, applyState: null, collisions: null, collisionsChosen: null, componentState: null, componentUpdate: null, componentLatest: null, specsState: null, manifestExport: null, specPage: null, specLeads: [], specsClean: { busy: false, count: null, verdict: null }, overrideState: null, layerEditsState: null,
+  seedOutcome: null, inputRecovered: false, restoreError: null, applyState: null, collisions: null, collisionsChosen: null, componentState: null, componentUpdate: null, componentLatest: null, specsState: null, manifestExport: null, specPage: null, specLeads: [], specsClean: { busy: false, count: null, verdict: null }, overrideState: null, layerEditsState: null, remapState: null,
   fileSetupState: null, styleGuideState: null, componentProgress: null, styleGuideProgress: null, styleGuideCatalog: null, styleGuideRun: null, styleGuideRetired: [], styleGuideCleanup: null, componentDef: null, setBuilds: [], componentSet: null, setInFile: [], pruneBusy: false, prunePreview: null,
   pruneVerdict: null, openDetail: null, hostFonts: [], hostFontStyles: [], hostFontStyleNames: [], agentRun: null, agentWrite: null, refused: null, docSettings: null, fileSets: null, liveDue: null, panelsClean: { busy: false, count: null, verdict: null }, addQueue: null, updatesOffError: null,
   handEdits: [], handPass: 'idle', updateCheck: null, updateProgress: null,
@@ -413,6 +413,16 @@ ok(refuses, 'premise: the engine refuses an empty object as a BrandInput');
     `layer-edits/apply-declined: a panel Apply declined behind an agent's Layer edits is not left pending, and names Layer edits as the holder (${JSON.stringify([dec.next.applyState, dec.next.refused])})`);
 }
 
+// ---- the panel's Remap run (#5563) ---------------------------------------------------------------------------
+// (Mutations: the reducer's `remap-result` case dropped → `remap/verdict`; `remap` dropped from `unpend` or `AGENT_OP` → `remap/declined`.)
+{
+  const out = { ...init, remapState: 'pending' as const };
+  const v = step(out, { kind: 'remap-result', ok: true, headline: 'Cart · 3 layers changed', summary: 'Cart', causes: [], result: null });
+  ok(same(v.next.remapState, { ok: true, headline: 'Cart · 3 layers changed', summary: 'Cart', causes: [] }) && JSON.stringify(v.topics) === '["host"]', `remap/verdict: a run's result fills its own slot, and History repaints (${JSON.stringify([v.next.remapState, v.topics])})`);
+  const no = step(out, { kind: 'refused', code: 'busy', cmd: 'remap', agent: false, message: 'Build set is already running. Try again when it finishes.', held: 'build-components' });
+  ok(no.next.remapState === null && no.next.refused?.op === 'remap', `remap/declined: a run the file was too busy for is not left pending (${JSON.stringify([no.next.remapState, no.next.refused])})`);
+}
+
 // ---- a declined second write (#1957) ---------------------------------------------------------------------
 // The main thread refuses a second write of an operation while one is running. The refusal settles no run and
 // fills no verdict slot: the running write's verdict is still coming.
@@ -588,6 +598,26 @@ ok(refuses, 'premise: the engine refuses an empty object as a BrandInput');
     `#3137 panels-clean-result: a count lands, and Clean up and Documentation repaint (${JSON.stringify(pc.next.panelsClean)})`);
   const pr = step(pc.next, { kind: 'panels-clean-result', applied: true, drawn: 2, removable: 0, removed: 30, kept: 2, error: null });
   ok(same(pr.next.panelsClean, { busy: false, count: { drawn: 2, removable: 0 }, verdict: { removed: 30, kept: 2, error: null } }), '#3137 panels-clean-result: a removal lands its outcome and the count after it');
+  // #6015: a removal or a count that failed. MUTATIONS, each failing by name: the count taken from an answer that counted
+  // nothing → `#6015 a removal that threw`; `unread` dropped → `#6015 a count that failed`; `unclean` not called on a
+  // refusal → `#6015 refused`; the early return for an agent's prune put back before it → `#6015 refused behind an agent's clean-up`.
+  const removingNow: HostSession = { ...pc.next, panelsClean: { ...pc.next.panelsClean, busy: 'remove' } };
+  const pt = step(removingNow, { kind: 'panels-clean-result', applied: true, uncounted: true, drawn: 0, removable: 0, removed: 0, kept: 0, error: 'the page could not be read' });
+  ok(same(pt.next.panelsClean, { busy: false, count: { drawn: 32, removable: 30 }, verdict: { removed: 0, kept: 0, error: 'the page could not be read' } }), `#6015 a removal that threw keeps the last count, so its rows stay, with why (${JSON.stringify(pt.next.panelsClean)})`);
+  const pp = step(removingNow, { kind: 'panels-clean-result', applied: true, drawn: 4, removable: 2, removed: 28, kept: 2, error: 'badge: refused', failed: 2 });
+  ok(same(pp.next.panelsClean, { busy: false, count: { drawn: 4, removable: 2 }, verdict: { removed: 28, kept: 2, error: 'badge: refused', failed: 2 } }), `#6015 a removal that got some lands both counts (${JSON.stringify(pp.next.panelsClean)})`);
+  const pu = step(up.next, { kind: 'panels-clean-result', applied: false, uncounted: true, drawn: 0, removable: 0, removed: 0, kept: 0, error: 'boom' });
+  ok(pu.next.panelsClean.count === null && pu.next.panelsClean.unread === 'boom', `#6015 a count that failed is no count of none (${JSON.stringify(pu.next.panelsClean)})`);
+  const BUSY6015 = 'Build set is already running. Try again when it finishes.';
+  const no = (from: HostSession, cmd: string, held: string) => step(from, { kind: 'refused', code: 'busy', cmd, agent: false, message: BUSY6015, held });
+  const rp = no(removingNow, 'prune', 'build-components');
+  ok(same(rp.next.panelsClean, { busy: false, count: { drawn: 32, removable: 30 }, verdict: { removed: 0, kept: 0, error: BUSY6015 } }) && rp.topics.includes('host:update'), `#6015 refused: usage panels leave "Removing", with why, and repaint Clean up (${JSON.stringify(rp.next.panelsClean)}; ${JSON.stringify(rp.topics)})`);
+  const rs = no({ ...init, specsClean: { ...init.specsClean, busy: 'remove' } }, 'prune', 'prune');
+  ok(rs.next.specsClean.busy === false && rs.next.specsClean.verdict?.error === BUSY6015, `#6015 refused behind an agent's clean-up: specs do too (${JSON.stringify(rs.next.specsClean)})`);
+  const rt = no({ ...init, styleGuideCleanup: 'pending' }, 'style-guide', 'build-components');
+  ok(same(rt.next.styleGuideCleanup, { ok: false, summary: BUSY6015 }), `#6015 refused: and style-guide tables (${JSON.stringify(rt.next.styleGuideCleanup)})`);
+  const rv = no({ ...init, pruneBusy: 'delete' }, 'prune', 'build-components');
+  ok(rv.next.pruneBusy === false && same(rv.next.pruneVerdict, { ok: false, applied: false, count: 0, summary: BUSY6015 }), `#6015 refused: and the styles, variables and modes (${JSON.stringify(rv.next.pruneVerdict)})`);
   const eq = step(aq.next, { kind: 'file-sets', present: [], setUp: false, error: 'boom', due: {}, queued: [] });
   ok(same(eq.next.addQueue, ['tag', 'badge']), '#3129: a read that could not read the file keeps the queue held');
   const bad = step(init, { kind: 'file-sets', present: [], setUp: false, error: 'boom', due: {}, queued: [] });

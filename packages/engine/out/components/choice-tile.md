@@ -12,7 +12,7 @@
 One option in a ChoiceTile.Group, drawn as a bordered box where the whole box is the hit target. It holds a visible radio or checkbox, a label, and an optional icon and description. The group decides whether people pick one or several, and the tile shows a radio or a checkbox to match. Selection comes from the group, never from the tile. Not a container with its own links or buttons, not a filter (Tag), and not a view switch (SegmentedControl).
 
 - **Purpose:** Present one option of a choice group as a pressable box with a visible radio or checkbox, a label, and an optional icon and description.
-- **Use when:** Only as a child of a ChoiceTile.Group. Generate a ChoiceTile.Group, which places one tile per option and sets which are selected.
+- **Use when:** Only inside a ChoiceTile.Group. Use the ChoiceTile.Group, which adds one tile per option and sets which are selected.
 - **Avoid when:** The options are plain and need no comparing (Radio.Row or Checkbox.Row), it is one independent opt-in (Checkbox.Row), it filters a list (Tag), it switches a view at once (SegmentedControl), or the box holds its own links or buttons.
 
 ## Anatomy
@@ -58,8 +58,8 @@ Use inside a ChoiceTile.Group when options need comparing or a large target help
 ### Don't
 
 - Place a tile outside a group; a lone opt-in is a Checkbox.Row
-- Put a link, a button or another control inside a tile
-- Use the icon alone to say what the option is
+- Put a link, a button or another control inside a tile — the whole tile is one press, so a second control in it has nowhere to be pressed
+- Use the icon alone to say what the option is — people read icons differently, and a screen reader skips this one
 
 ## Accessibility
 
@@ -131,6 +131,8 @@ Write to the length given; past it, the last column says what the component does
 ## Specs
 
 Generated from the plan that builds the design-file component: 120 members. Values are token names; a px value appears only where the build writes a number.
+
+The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

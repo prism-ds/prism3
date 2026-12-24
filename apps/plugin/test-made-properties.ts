@@ -22,10 +22,21 @@
  *   · `recordMade` dropped from the stopped path → `made/stopped recorded`;
  *   · a record sharing no id with the set trusted → `made/copy recorded`;
  *   · a set with an unfinished member refused over it → `made/slot unfinished`;
+ *   · someone's own under a name the plan needs taken for Prism3's (the `keep` in the loop over `wanted`) →
+ *     `made/default kept, TEXT`, `BOOLEAN` and `INSTANCE_SWAP`; the swap's default written all the same (`theirs`) → the last;
+ *   · the build's DRIFTED line left on a kept default → `made/default no failure`;
+ *   · a property the ledger renames no longer Prism3's (`ours.add(to)`) → `made/default after a rename`;
  *   · a second property under one of Prism3's names not refused → `made/twin refused`, `made/slot refused`.
+ *   · #5928: a variant property the ledger doesn't name taken off (`ownAxes` left empty) → `own axis named` and `own axis
+ *     kept`; the ledger's former def names not asked (`ledgerDropsAxis`) → `Prism3's axis removed (former def)`; a dropped
+ *     value read as its axis → `a dropped value isn't a dropped axis`; a variant Prism3 didn't build asked too → `a set
+ *     Prism3 didn't build`; a renamed one not told apart → `Prism3's axis renamed by hand`; told apart by a missing one alone,
+ *     whatever the values → `someone's own beside a missing one`.
  */
-import { figmaAnatomySet, componentDefs, planSetProperties, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, type AnatomyPlan } from '@prism3/engine/components';
+import { figmaAnatomySet, componentDefs, planSetProperties, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, planComponentName, SIZE_CHOICES, type AnatomyPlan } from '@prism3/engine/components';
+import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
 import { SWAP_TARGET } from './src/build-deps';
+import { materializerFor } from './src/brand-def';
 import { applyComponentPlan } from './src/write-components';
 import { previewUpdate, previewVerdict, setUpToDate, checkedSetOf, type UpdateTarget } from './src/update-plan';
 import { applyUpdate, applyVerdict, previewHashOf, type ApplyHost } from './src/update-apply';
@@ -74,7 +85,7 @@ const run = async (w: Awaited<ReturnType<typeof world>>, next: AnatomyPlan[]) =>
   const target: UpdateTarget = { def: 'tag', plans: next };
   const pre = await previewUpdate(w.host, [target]);
   const res = await applyUpdate(w.host, w.api, [target], previewHashOf(pre));
-  return { pre, row: checkedSetOf(pre.sets[0], 'tag'), check: previewVerdict(pre).lines, lines: applyVerdict(res).lines, after: (await previewUpdate(w.host, [target])).sets[0] };
+  return { pre, row: checkedSetOf(pre.sets[0], 'tag'), check: previewVerdict(pre).lines, lines: applyVerdict(res).lines, headline: applyVerdict(res).headline, misses: res.outcomes[0]?.misses ?? [], after: (await previewUpdate(w.host, [target])).sets[0] };
 };
 
 console.log('The properties an update removes, and the ones it keeps (#5895)');
@@ -227,6 +238,37 @@ console.log('The properties an update removes, and the ones it keeps (#5895)');
   ok(slot.layer !== slot.name && p.blockers.some((b) => b.includes(`"${slot.layer}"`) && b.includes('Rename yours')), `made/all replaced slot refused: a designer's slot under Prism3's layer name is refused by name, not taken over (${p.blockers[0] ?? 'not refused'})`);
 }
 {
+  // #5915 review: one of Prism3's deleted, and a designer's own under its name and type, with the rest still there. The
+  // build uses it, and its default is theirs. Each default is typed, and Prism3's own differs from it.
+  for (const [name, type, mine] of [['label', 'TEXT', 'mine'], ['check icon', 'BOOLEAN', false], [SWAP, 'INSTANCE_SWAP', '']] as const) {
+    const w = await world(true);
+    const def = (k: string): unknown => (w.set.componentPropertyDefinitions as Record<string, { defaultValue: unknown }>)[k]?.defaultValue;
+    const ours = keysOf(w.set).find((k) => k.split('#')[0] === name)!, was = def(ours);
+    const want = mine === '' ? (w.api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as { name: string; id: string }[]).find((c) => c.name === 'icon/close')!.id : mine;
+    w.set.deleteComponentProperty(ours);
+    const key = w.set.addComponentProperty(name, type, want);
+    const r = await run(w, plans);
+    const line = `1 property kept, as Prism3 has no record of adding it: "${name}"`;
+    ok(was !== want && def(key) === want && keysOf(w.set).filter((k) => k.split('#')[0] === name).length === 1, `made/default kept, ${type}: a designer's "${name}" in place of Prism3's keeps its default (${String(was)} → ${String(def(key))}, theirs ${String(want)})`);
+    ok(r.check.some((l) => l.includes(line)) && r.lines.some((l) => l.includes(line)) && !readMade(w.set)!.includes(key) && r.after.keptProperties?.join() === name && !r.after.properties.edit.length, `made/default named, ${type}: the check, the result and the next check name it, and it isn't recorded as Prism3's (${r.check.find((l) => l.includes('kept'))}; ${r.lines[0]}; ${JSON.stringify(r.after.keptProperties)})`);
+    ok(r.headline.startsWith('✓') && !r.misses.length, `made/default no failure, ${type}: a default left as theirs isn't reported as something Prism3 couldn't make (${r.headline}; ${r.misses[0] ?? 'no miss'})`);
+  }
+  // One Prism3 made has its default set back, as before, by its own name and by one the ledger renames.
+  for (const renamed of [false, true]) {
+    const w = await world(true);
+    const key = keysOf(w.set).find((k) => k.startsWith('label#'))!, id = key.slice(key.indexOf('#'));
+    if (renamed) w.set.editComponentProperty(key, { name: 'Old label' });
+    if (renamed) w.set.setSharedPluginData('prism3', MADE_KEY, JSON.stringify(readMade(w.set)!.map((k) => (k === key ? `Old label${id}` : k))));
+    (w.set as unknown as { editComponentProperty(k: string, e: { defaultValue: string }): void }).editComponentProperty(renamed ? `Old label${id}` : key, { defaultValue: 'mine' });
+    const target: UpdateTarget = { def: 'tag', plans };
+    const ledger = renamed ? [{ def: 'tag', kind: 'property-rename', from: 'Old label', to: 'label', issue: 1 }] as const : undefined;
+    const pre = await previewUpdate(w.host, [target], undefined, ledger);
+    await applyUpdate(w.host, w.api, [target], previewHashOf(pre), ledger ? { ledger } : {});
+    const now = (w.set.componentPropertyDefinitions as Record<string, { defaultValue: unknown }>)[key]?.defaultValue;
+    ok(now === 'Tag' && !pre.sets[0].keptProperties, `made/default ${renamed ? 'after a rename' : 'of ours'}: Prism3's own label takes Prism3's default (${String(now)}; ${JSON.stringify(pre.sets[0].keptProperties)})`);
+  }
+}
+{
   // A second property under a name the plan needs. The build finds a property by name, so it could wire the designer's.
   const w = await world(true);
   w.set.editComponentProperty(w.set.addComponentProperty('Mine', 'BOOLEAN', true), { name: 'label' });
@@ -258,6 +300,66 @@ console.log('The properties an update removes, and the ones it keeps (#5895)');
       else ok(!p.blockers.length && JSON.stringify(p.mergedSlots) === JSON.stringify([name]), `made/slot named: with no record, a second slot named "${name}" that the build merges is named (${JSON.stringify(p.mergedSlots)}; ${p.blockers[0] ?? 'not refused'})`);
     }
   }
+}
+console.log("\nA variant property someone added (#5928)");
+for (const values of [['a'], ['a', 'b']]) {
+  // One value, which used to be dropped as a rename, and two, which were blamed on an axis Prism3 removed.
+  const w = await world(true), kids = w.set.children as Node[];
+  kids.forEach((m, i) => { m.name = `${m.name}, brand=${values[i % values.length]}`; });
+  const before = JSON.stringify(kids.map((m) => m.name)), at = `(${values.length} value${values.length > 1 ? 's' : ''})`;
+  const p = (await previewUpdate(w.host, [{ def: 'tag', plans: dropped }])).sets[0];
+  ok(p.blockers.length === 1 && p.blockers[0].includes('variant property named "brand"') && !p.needsChoice.includes('axisCollapse'), `#5928 own axis named ${at}: the set is refused over it, by name, and nothing blames Prism3 (${JSON.stringify(p.blockers)})`);
+  const r = await run(w, dropped);
+  ok(JSON.stringify((w.set.children as Node[]).map((m) => m.name)) === before && namesOf(w.set).includes(SWAP) && r.lines.concat(r.headline).join(' ').includes('"brand"'), `#5928 own axis kept ${at}: no variant is renamed, the set isn't written, and the result names it (${r.headline}; ${r.lines[0]})`);
+}
+{
+  // A designer's own set that only shares the name: nothing on it is Prism3's, so an update would take nothing off it.
+  const w = await world(true);
+  for (const m of w.set.children as Set[]) { m.name = `${m.name}, brand=a`; m.setSharedPluginData('prism3', 'memberStamp', ''); }
+  const p = (await previewUpdate(w.host, [{ def: 'tag', plans }])).sets[0];
+  ok(p.counts.unstamped === plans.length && !p.blockers.some((b) => b.includes('variant property')), `#5928 a set Prism3 didn't build: its own property isn't called one an update would remove (${p.counts.unstamped} not built by Prism3; ${p.blockers[0] ?? 'not blocked'})`);
+}
+{
+  // Prism3's own `size`, renamed. Removing it, as for someone's own, would leave 45 variants with 15 names between them.
+  const w = await world(true);
+  for (const m of w.set.children as Set[]) m.name = m.name.replace('size=', 'Scale=');
+  const before = JSON.stringify((w.set.children as Set[]).map((m) => m.name));
+  const p = (await previewUpdate(w.host, [{ def: 'tag', plans }])).sets[0];
+  ok(p.blockers.length === 1 && p.blockers[0].includes('"Scale"') && p.blockers[0].includes('"size" is missing') && p.blockers[0].includes('rename it back') && !/remove/i.test(p.blockers[0]), `#5928 Prism3's axis renamed by hand: the reason names both and says to rename it back, never to remove it (${JSON.stringify(p.blockers)})`);
+  const few = (await previewUpdate(w.host, [{ def: 'tag', plans: plans.filter((x) => !planComponentName(x).includes('size=large')) }])).sets[0];
+  ok(few.blockers.some((b) => b.includes('rename it back')) && !few.blockers.some((b) => /remove/i.test(b)), `#5928 Prism3's axis renamed by hand, a size turned off since: still never told to remove it (${JSON.stringify(few.blockers).slice(0, 260)})`);
+  await run(w, plans);
+  ok(JSON.stringify((w.set.children as Set[]).map((m) => m.name)) === before, '#5928 Prism3\'s axis renamed by hand: the set isn\'t written');
+  // Someone's own on a set that also lacks one of Prism3's: its values aren't that one's, so it isn't taken for it.
+  for (const m of w.set.children as Set[]) m.name = m.name.replace(/Scale=\w+/, (x) => `brand=${x.slice(6)}-b`);
+  const q = (await previewUpdate(w.host, [{ def: 'tag', plans }])).sets[0];
+  ok(q.blockers.some((b) => b.includes('"brand" that Prism3 didn\'t make')) && !q.blockers.some((b) => b.includes('rename it back')), `#5928 someone's own beside a missing one: values Prism3 never gives aren't a rename (${JSON.stringify(q.blockers).slice(0, 260)})`);
+}
+{
+  // An axis Prism3 took away still goes, by either kind of ledger entry, on a def's former name too.
+  const w = await world(true);
+  for (const m of w.set.children as Node[]) m.name = `${m.name}, extra=a`;
+  for (const [what, ledger] of [['drop', [{ def: 'tag', kind: 'drop', axis: 'extra', issue: 1 }]], ['merge', [{ def: 'tag', kind: 'merge', axis: 'extra', into: 'a', issue: 1 }]],
+    ['former def', [{ def: 'old-tag', kind: 'def', to: 'tag', issue: 1 }, { def: 'old-tag', kind: 'drop', axis: 'extra', issue: 1 }]]] as const) {
+    const p = (await previewUpdate(w.host, [{ def: 'tag', plans }], undefined, ledger)).sets[0];
+    ok(!p.blockers.length && p.renames.length === plans.length && p.renames.every((x) => !x.to.includes('extra')), `#5928 Prism3's axis removed (${what}): the variants are renamed without it (${p.blockers[0] ?? `${p.renames.length} renamed`})`);
+  }
+  // A value the ledger drops isn't its axis.
+  const v = (await previewUpdate(w.host, [{ def: 'tag', plans }], undefined, [{ def: 'tag', kind: 'drop', axis: 'extra', value: 'z', issue: 1 }])).sets[0];
+  ok(v.blockers.some((b) => b.includes('"extra"')), `#5928 a dropped value isn't a dropped axis: the set is still refused (${v.blockers[0] ?? 'not blocked'})`);
+}
+{
+  const demo = EXAMPLE_BRANDS_JSON['aurora'] as unknown as BrandInput;
+  // Turning sizes off narrows a component's plan. Were an axis to go with them, every such set would be refused.
+  const axes = (ps: readonly AnatomyPlan[]): string => [...new Set(ps.flatMap((p) => planComponentName(p).split(', ').filter(Boolean).map((x) => x.split('=')[0])))].sort().join();
+  const only = materializerFor({ ...demo, componentSizes: Object.fromEntries(Object.entries(SIZE_CHOICES).map(([id, c]) => [id, c.sizes.filter((z) => !c.droppable.includes(z))])) }), every = materializerFor(demo);
+  let narrowed = 0;
+  const lost = componentDefs.filter((d) => {
+    const all = figmaAnatomySet(every(d), { swapTarget: SWAP_TARGET }), few = figmaAnatomySet(only(d), { swapTarget: SWAP_TARGET });
+    if (few.length < all.length) narrowed++;
+    return axes(all) !== axes(few);
+  }).map((d) => d.id);
+  ok(narrowed > 10 && !lost.length, `#5928 sizes off: ${narrowed} components have fewer variants and none loses a variant property (${lost.join(', ') || 'none'})`);
 }
 console.log(failed ? `\n✗ ${failed} of ${executed} failed` : `\n✓ all passed — ${executed} assertions executed`);
 process.exit(failed ? 1 : 0);

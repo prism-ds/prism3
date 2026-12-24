@@ -55,7 +55,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 |  | closeGlyph | `close` | icon set | drawn | type: dismissible |
 | textarea | gripGlyph | `resize-grip` | icon set | drawn | always |
 | toast | close | `close` | icon set | nested | always |
-|  | successGlyph | `status-success` | icon set | drawn | intent: success |
+|  | successGlyph | `status-success-solid` | icon set | drawn | intent: success |
 | tooltip | bottomGlyph | `tooltip-arrow-up` | component-owned | drawn | placement: bottom |
 |  | endGlyph | `tooltip-arrow-start` | component-owned | drawn | placement: end |
 |  | startGlyph | `tooltip-arrow-end` | component-owned | drawn | placement: start |
@@ -127,8 +127,8 @@ Parts that take any icon from the set. The file nominates the default unless the
 | `status-danger` | field-message, step-item |
 | `status-danger-solid` | banner |
 | `status-info-solid` | banner |
-| `status-success` | field-message, toast |
-| `status-success-solid` | banner |
+| `status-success` | field-message |
+| `status-success-solid` | banner, toast |
 | `status-warning` | field-message |
 | `status-warning-solid` | banner |
 | `tooltip-arrow-down` | tooltip |

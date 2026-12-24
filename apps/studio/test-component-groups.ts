@@ -104,7 +104,7 @@ const WIRE_LINKS: [string, string[]][] = [['Link', ['Link']]];
 const WIRE_RADIOS: [string, string[]][] = [['Radio', ['Radio.Control', 'Radio.Group', 'Radio.Row']]];
 const WIRE_COMPONENTS: [string, string[]][] = [
   // Avatar (#4110) joins after the wireframe: its own page beside Badge.
-  ['Accordion', ['Accordion', 'Accordion.Indicator']], ['Avatar', ['Avatar']], ['Badge', ['Badge']], ['Breadcrumbs', ['BreadcrumbItem', 'Breadcrumbs', 'BreadcrumbSeparator']],
+  ['Accordion', ['Accordion', 'Accordion.Indicator']], ['Avatar', ['Avatar']], ['Badge', ['Badge']], ['Breadcrumbs', ['Breadcrumb.Item', 'Breadcrumb.Separator', 'Breadcrumbs']],
   ['Checkbox', ['Checkbox.Control', 'Checkbox.Group', 'Checkbox.Row']],
   // #3102: Choice tile and its group, on their own page.
   ['Choice tile', ['ChoiceTile', 'ChoiceTile.Group']], ['Counter', ['Counter']], ['Divider', ['Divider']],

@@ -3,9 +3,9 @@
  *
  *   npx tsx apps/studio/test-component-catalog.ts
  *
- * Two subjects. `src/state/component-catalog.ts`'s `catalogOf` is the pure function both hosts use (the plugin
- * live, from the definitions it bundles; the web through the generator). `src/state/component-catalog-data.ts` is
- * the web's GENERATED copy, imported here as the bundle imports it.
+ * Two subjects. `src/state/component-catalog.ts`'s `catalogOf` is the pure function the generator runs.
+ * `src/state/component-catalog-data.ts` is its GENERATED copy, imported here as the bundles import it: the web lists it as it
+ * is, and the plugin's entry adds the Queue tiles to it (#6130, section 1b).
  *
  * WHY IT IS INDEPENDENT OF WHAT IT CHECKS (docs/34). The oracle is the engine's own projector, `figmaAnatomySet`, RUN
  * HERE per definition, with the member count read off its result; the nested sets are read off those plans by the
@@ -23,14 +23,20 @@
  * matches the component definitions — stale: button.members`; the member count hard-coded in `catalogOf` →
  * `button: the catalog says 648 members, the projector builds 576`; `padding-x-visual` added to `SPACING_SHOWN` →
  * `C2: button at comfortable shows the engine's padding and gap px`; the spacing read at comfortable whatever the
- * density → `C2: button at compact shows the engine's padding and gap px`.
+ * density → `C2: button at compact shows the engine's padding and gap px`; the tiles left out of the plugin's catalog →
+ * `1b: the plugin's catalog is the one worked out from the definitions, tiles and all`; the plugin's entry projecting again →
+ * `1b: the plugin projects no component to list them`.
  */
 import { componentDefs, figmaAnatomySet, applySpacingDensity, densitySpacingKeys, type ComponentDef } from '@prism3/engine/components';
 import { sizeRefPx, componentSizes } from '@prism3/engine';
 import { planTargets, defForTarget, SWAP_TARGET } from '../plugin/src/build-deps';
 import { COMPONENT_CATALOG_DATA } from './src/state/component-catalog-data';
-import { catalogOf, buildableSets, unbuildableSets, CATALOG_SWAP_TARGET, type CatalogEntry } from './src/state/component-catalog';
+import { catalogOf, buildableSets, unbuildableSets, providedCatalog, CATALOG_SWAP_TARGET, type CatalogEntry } from './src/state/component-catalog';
 import { computeCatalog, render } from './gen-component-catalog';
+import '../plugin/src/ui/component-catalog';
+import { leafForDef } from '../plugin/src/file-taxonomy';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { setsView } from './src/preview/sections/component-sets';
 import { boxOfSets, toggleSets } from './src/state/component-groups';
 import type { SetBuild } from './src/state/host-session';
@@ -56,6 +62,17 @@ for (const c of committed) if (!live.some((e) => e.id === c.id)) stale.push(`${c
 if (!stale.length && JSON.stringify(committed.map((c) => c.id)) !== JSON.stringify(live.map((e) => e.id))) stale.push('(order)');
 ok(stale.length === 0, `the committed catalog matches the component definitions${stale.length ? ` — stale: ${stale.slice(0, 6).join(', ')}; run npx tsx apps/studio/gen-component-catalog.ts --write` : ''}`);
 ok(render(live).includes('export const COMPONENT_CATALOG_DATA'), 'the generator renders a module that exports COMPONENT_CATALOG_DATA');
+
+console.log('\n1b. The catalog the plugin lists (#6130)');
+{
+  // As the plugin's entry worked it out before it took the generated copy: every definition projected, with its tile.
+  const before = catalogOf(componentDefs, (d) => figmaAnatomySet(d, { swapTarget: SWAP_TARGET }), (id) => { const at = leafForDef(id); return at ? { page: at.leaf.page, section: at.section.header } : null; });
+  const now = providedCatalog() ?? [];
+  const off = before.filter((e, i) => (Object.keys(e) as (keyof CatalogEntry)[]).some((k) => JSON.stringify(now[i]?.[k]) !== JSON.stringify(e[k]))).map((e) => e.id);
+  ok(now.length === before.length && !off.length && before.filter((e) => e.glyph).length > 20, `1b: the plugin's catalog is the one worked out from the definitions, tiles and all (${now.length} of ${before.length}, ${before.filter((e) => e.glyph).length} with a tile${off.length ? `; differ: ${off.slice(0, 5).join(', ')}` : ''})`);
+  const src = readFileSync(join(import.meta.dirname, '../plugin/src/ui/component-catalog.ts'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  ok(/COMPONENT_CATALOG_DATA/.test(src) && !/figmaAnatomySet|catalogOf/.test(src), '1b: the plugin projects no component to list them');
+}
 
 console.log('\n2. Against the projector, run here (the oracle)');
 ok(CATALOG_SWAP_TARGET === SWAP_TARGET, `the catalog projects with the plugin's swap target (${CATALOG_SWAP_TARGET}, build-deps.ts says ${SWAP_TARGET})`);

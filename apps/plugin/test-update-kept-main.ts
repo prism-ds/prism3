@@ -42,6 +42,7 @@ import { materializeForBrand } from './src/brand-def';
 import { applyComponentPlan } from './src/write-components';
 import { entryFor, readLedger, recordSets, LEDGER_KEY } from './src/as-built-ledger';
 import { recheckHolds } from '../studio/src/state/update-file';
+import { UPDATES_OFF_KEY } from './src/updates-off';
 import { lastChangedKey, leadsPanel, PANEL_FORMAT } from './src/doc-panel';
 
 let failed = 0;
@@ -236,6 +237,8 @@ const c1b = await send({ type: 'update-check-request', defs: [...IDS] }, ['updat
 const u = await send({ type: 'update-sets', defs: [...IDS], previewHash: c1b?.previewHash, handEdits: 'keep' }, ['component-update-result']);
 ok(u?.type === 'component-update-result' && u.ok === true && String(u.headline).includes('1 set kept edits over changes'),
   `main/update: the update answers ok, and its headline names the set that kept edits (${JSON.stringify(u?.headline)})`);
+// #5866: and the panel hears it as data, through every step that adds to the verdict before it is posted.
+ok(u?.look === true, `#5866 main/look: the update's answer says there is something to look at (${JSON.stringify(u?.look)})`);
 
 // #5895. Mutation: `properties.remove` taking every property the plan lacks (`ours` not asked) → `#5895 main/kept`.
 const KEPT_WORDS = '2 properties kept, as Prism3 has no record of adding them: "Show my badge", "My note"';
@@ -385,6 +388,36 @@ ok(JSON.stringify(reachedOne.strokes).includes('"r":0.8') && (lastOne.children a
   `#5891 main/kept: with Keep, the next run leaves the red stroke and the added layer (${JSON.stringify(reachedOne.strokes).slice(0, 60)}; ${(lastOne.children as Node[]).map((c) => c.name).join(', ')}; ${uEdits?.lines?.[0]})`);
 ok(tagMembers().filter((m) => m !== lastOne).every((m) => !m.getSharedPluginData('prism3', 'memberUpdating') && !m.getSharedPluginData('prism3', 'memberLeftAt')),
   '#5891 main/finished: every other variant is finished, with no mark and no record of the stop left on it');
+
+// 9. #5890 — THE ISSUE'S OWN STEPS: both sets due, and when the first reading of the run's writing arrives, a designer
+// gives one tag variant a red stroke and a layer of their own. EXPECTED is typed; ACTUAL is the node, the posted result, the
+// next check and what main.ts reads due. Mutation: the build asked to write every variant whatever changed (`begin` always
+// true) → `#5890 main/kept`, `#5890 main/named`. The run above turned tag's updates off for the added layer: both go first.
+badge.remove?.(); (setOf('tag') as any).setSharedPluginData('prism3', UPDATES_OFF_KEY, '');
+for (const id of IDS) for (const m of setOf(id).children as any[]) m.setSharedPluginData('prism3', 'memberStamp', stampOf(m).replace(/\|[0-9a-f]{16}\|/, '|0000000000000000|'));
+recordSets(root as never, Object.fromEntries(IDS.map((id) => [id, entryFor(defWas.get(id)!, plansWas.get(id)!)])));
+const cBoth = await send({ type: 'update-check-request', defs: [...IDS] }, ['update-check']);
+const editedBefore = cBoth?.sets?.find((c: any) => c.def === 'tag')?.handEdited ?? 0;
+const mine = tagMembers().find((m) => m !== reachedOne && m !== lastOne && !JSON.stringify(m.strokes ?? []).includes('"r":0.8,'))!;
+let editedAt = '';
+const uiPost = shim.ui.postMessage;
+shim.ui.postMessage = (m: any) => {
+  if (!editedAt && m?.type === 'run-progress' && m.phase === 'work') {
+    editedAt = String(m.item);
+    mine.strokes = [{ ...RED }];
+    const own = shim.createFrame(); own.name = 'my badge'; mine.appendChild(own);
+  }
+  uiPost(m);
+};
+const uMid = await send({ type: 'update-sets', defs: [...IDS], previewHash: cBoth?.previewHash, handEdits: 'keep' }, ['component-update-result']);
+shim.ui.postMessage = uiPost;
+ok(editedAt !== '' && JSON.stringify(mine.strokes).includes('"r":0.8') && (mine.children as Node[]).some((c) => c.name === 'my badge'),
+  `#5890 main/kept: an edit made as the run began writing (${editedAt}) outlives it, the red stroke and the added layer both (${(mine.children as Node[]).map((c) => c.name).join(', ')})`);
+const midLine = (uMid?.lines ?? []).find((l: string) => l.startsWith('tag: ') && l.includes('changed while the update was running')) ?? '';
+ok(midLine.includes(String(mine.name)) && midLine.includes('1 variant left') && uMid?.ok === false, `#5890 main/named: the result names the variant left, and isn't a plain ✓ (${uMid?.headline}; ${midLine})`);
+const cMid = await send({ type: 'update-check-request', defs: ['tag'] }, ['update-check']);
+const fMid = await send({ type: 'file-sets-request' }, ['file-sets']);
+ok(cMid?.sets?.[0]?.handEdited === editedBefore + 1 && stateOf(fMid).tag === 'due', `#5890 main/next: the next check counts it as edited by hand, and tag is still offered (${editedBefore} → ${cMid?.sets?.[0]?.handEdited}; ${stateOf(fMid).tag})`);
 
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);
 process.exit(failed ? 1 : 0);

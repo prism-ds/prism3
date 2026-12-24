@@ -76,7 +76,9 @@ const olden = (n: PlanNode): PlanNode => {
   return JSON.parse(JSON.stringify({ ...n, ...(nest ? { nestTarget: nest } : {}), children: n.children?.map(olden) }).replaceAll('"provider-logo/', '"brand-mark/')) as PlanNode;
 };
 const isButton = (p: AnatomyPlan): boolean => String(p.coord.name).startsWith('button/');
-const marksWas = plansNow.get('provider-logo')!.filter((p) => !isButton(p)).map((p) => ({ ...p, component: 'brand-mark', root: olden(p.root) }));
+// The white social marks (#6030) are newer than the file this stands for, so it lacks them too.
+const isWhite = (p: AnatomyPlan): boolean => /^social\/.*-white$/.test(String(p.coord.name));
+const marksWas = plansNow.get('provider-logo')!.filter((p) => !isButton(p) && !isWhite(p)).map((p) => ({ ...p, component: 'brand-mark', root: olden(p.root) }));
 const plansWas = new Map<string, AnatomyPlan[]>(NESTING.map((id) => [id, plansNow.get(id)!.map((p) => ({ ...p, root: olden(p.root) }))]));
 /** Tab item as the file holds it: a set named `tab`, its def's id before #2759 (the set's name in Figma is the def id). */
 const tabWas = figmaAnatomySet(materializeForBrand(componentDefs.find((d) => d.id === TAB)!, null), { swapTarget: SWAP_TARGET }).map((p) => ({ ...p, component: 'tab' }));
@@ -257,11 +259,11 @@ const want = ['provider-logo/payment/generic', 'provider-logo/provider/apple', '
 // non-square mark reads back as drift Figma's importer does not have (`test-update-apply.ts`, THE PROVIDER LOGOS).
 const lines: string[] = u?.lines ?? [];
 const shimDrift = (l: string): boolean => /^provider-logo: \d+ fields still differ from what Prism3 expects — /.test(l);
-ok(/^[✓⚠] Updated 5 sets/.test(String(u?.headline)) && lines.includes('provider-logo: 75 updated in place, 11 added.')
+ok(/^[✓⚠] Updated 5 sets/.test(String(u?.headline)) && lines.includes('provider-logo: 75 updated in place, 15 added.')
   && [...NESTING, TAB].every((id) => lines.some((l) => new RegExp(`^${id}: \\d+ updated in place\\.$`).test(l)))
   && !lines.some((l) => /stopped|refused|can’t|not in this file/i.test(l)) && lines.filter((l) => / still differ /.test(l)).every(shimDrift)
-  && !after.some((n) => n.startsWith('brand-mark/')) && setNames().includes(TAB) && !setNames().includes('tab') && want.every((n) => after.includes(n)) && after.filter((n) => n.startsWith('provider-logo/')).length === 86,
-  `renamed/one run: one update renames the 75 marks in place, adds the 11 button marks, then updates the three sets and renames the tab set to tab-item in place, no brand-mark/ or tab left (${JSON.stringify({ headline: u?.headline, lines: lines.slice(0, 5).map((l) => l.slice(0, 80)), brandMark: after.filter((n) => n.startsWith('brand-mark/')).length, sets: setNames(), providerLogo: after.filter((n) => n.startsWith('provider-logo/')).length })})`);
+  && !after.some((n) => n.startsWith('brand-mark/')) && setNames().includes(TAB) && !setNames().includes('tab') && want.every((n) => after.includes(n)) && after.filter((n) => n.startsWith('provider-logo/')).length === 90,
+  `renamed/one run: one update renames the 75 marks in place, adds the 11 button marks and the 4 white ones, then updates the three sets and renames the tab set to tab-item in place, no brand-mark/ or tab left (${JSON.stringify({ headline: u?.headline, lines: lines.slice(0, 5).map((l) => l.slice(0, 80)), brandMark: after.filter((n) => n.startsWith('brand-mark/')).length, sets: setNames(), providerLogo: after.filter((n) => n.startsWith('provider-logo/')).length })})`);
 const f1 = await send({ type: 'file-sets-request' }, ['file-sets']);
 ok([...IDS, TAB].every((id) => f1?.due?.[id]?.state === 'current'),
   `renamed/settled: after the run main.ts reads all five sets current (${JSON.stringify(Object.fromEntries([...IDS, TAB].map((id) => [id, f1?.due?.[id]?.state])))})`);

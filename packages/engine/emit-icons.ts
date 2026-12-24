@@ -178,8 +178,9 @@ ${fillRuleBody}
 /** The artboard every glyph is drawn on. */
 export const ICON_VIEWBOX = '${VIEWBOX}';
 
-/** Every glyph name, sorted — the one thing a projection should iterate. */
-export const ICON_NAMES: readonly IconName[] = Object.keys(ICON_PATHS) as IconName[];
+/** Every glyph name, sorted — the one thing a projection should iterate. Written out, not read from \`ICON_PATHS\`, so a
+ *  bundle that needs only the names leaves the drawings out (Studio's web page does, #4869). */
+export const ICON_NAMES: readonly IconName[] = [${glyphs.map((g) => `'${g.name}'`).join(', ')}];
 `;
 
 writeFileSync(outFile, out);

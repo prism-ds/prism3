@@ -125,6 +125,25 @@ const send = async (msg: unknown, kinds: readonly string[], ms = 120_000): Promi
 const applied = await send({ type: 'apply-theme', input }, ['apply-result']);
 if (applied?.type !== 'apply-result' || !applied.ok) throw new Error(`premise: Apply Theme did not run clean (${JSON.stringify(applied)?.slice(0, 400)})`);
 
+// A file that already holds a brand with a value of the wrong type recovers: opening it hands the brand to the panel as
+// stored, the panel says which field is wrong (`test:verdict`), a write of that brand is refused and stores nothing, and a
+// good Theme write replaces it. Mutation: `assertBrandTypes` not called → `brand types/refused`.
+{
+  const at = ['prism3', 'brandInput'] as const;
+  const good = shared.getSharedPluginData(...at);
+  const blob = JSON.parse(good) as { input: object };
+  const wrong = { ...blob.input, name: 2026, primaryPins: 7, customModes: [7] };
+  const held = JSON.stringify({ ...blob, input: wrong });
+  shared.setSharedPluginData(...at, held);
+  const opened = await send({ type: 'ui-ready' }, ['restore-input', 'restore-input-error', 'restore-input-empty']);
+  ok(opened?.type === 'restore-input' && opened.input?.name === 2026, `brand types/open: the stored brand reaches the panel as stored (${opened?.type})`);
+  const refused = await send({ type: 'apply-theme', input: wrong }, ['apply-result']);
+  ok(refused?.ok === false && String(refused.summary).includes('name: 2026 is invalid') && shared.getSharedPluginData(...at) === held,
+    `brand types/refused: a Theme write of it is refused by name, and stores nothing (${refused?.summary})`);
+  const again = await send({ type: 'apply-theme', input }, ['apply-result']);
+  ok(again?.ok === true && shared.getSharedPluginData(...at) === good, `brand types/recovers: a good Theme write runs clean, and the file holds the good brand (${again?.headline})`);
+}
+
 // #4185 B row 3 (owner decision 2026-11-20 on #4364): every axis line of Apply's summary is a capitalized label, "Word:"
 // and a space, as "Layout:", "Type:" and "Motion:" are. The labels and their order are typed here, not read from main.ts.
 // Mutation: `Palette:` back to `palette` (or any one label) in main.ts → `#4185 main/apply labels`.
@@ -327,7 +346,8 @@ ok(ended >= 0 && after.some((m) => m.done === true),
   const textGroup = groupOf(plans.textPlan.map((r) => r.name));
   const effectGroup = groupOf(plans.stylesPlan.effects.map((r) => r.name));
   if (!textGroup || !effectGroup) throw new Error(`premise: the plan has no grouped text or effect style (${textGroup}, ${effectGroup})`);
-  const plant = (make: () => any, name: string) => { const st = make(); st.name = name; return st; };
+  // The first three carry Prism3's mark, as a style an earlier brand's apply wrote does (#6010).
+  const plant = (make: () => any, name: string) => { const st = make(); st.name = name; if (name !== 'Marketing/Hero') st.getSharedPluginData = (ns: string, k: string) => (ns === 'prism3' && k === 'owned' ? '1' : ''); return st; };
   const fs = file as unknown as { createTextStyle: () => any; createEffectStyle: () => any };
   const planted = [
     plant(() => fs.createTextStyle(), `${textGroup}/zz-earlier/emphasis`),
@@ -385,6 +405,39 @@ ok(ended >= 0 && after.some((m) => m.done === true),
   await send({ type: 'apply-theme', input }, ['apply-result']);
 }
 
+// #6010 — CLEAN UP NEVER LISTS A DESIGNER'S OWN STYLE, AND KEEPS A PRISM3 STYLE LAYERS USE, the issue's steps through main.ts.
+// Two styles a designer added in Prism3's folders (`body/legal`, `shadow/promo card`), and two Prism3 left behind, one of
+// them used by a layer. Before #6010 all four were listed, ticked, and removed. What stays is read off the file.
+// Mutations: `isMarkedOwned` not passed on by `styleFacts` → `#6010 main/prune lists Prism3's`; the `theirs` test dropped
+// from `orphanStyles` → `#6010 main/apply names no designer's style`, `#6010 main/prune lists Prism3's`; `withStyleUse` not
+// called → `#6010 main/prune keeps one in use`; its catch dropped → `#6010 main/prune keeps one it can't read`.
+{
+  const fs = file as any;
+  const mark = (ns: string, k: string): string => (ns === 'prism3' && k === 'owned' ? '1' : '');
+  const add = (make: () => any, name: string, ours: boolean) => { const st = make(); st.name = name; if (ours) st.getSharedPluginData = mark; return st; };
+  const legal = add(() => fs.createTextStyle(), 'body/legal', false), promo = add(() => fs.createEffectStyle(), 'shadow/promo card', false);
+  const free = add(() => fs.createTextStyle(), 'body/zz-old', true), used = add(() => fs.createTextStyle(), 'body/zz-used', true);
+  fs.styleConsumers.set(used.id, [{ node: { name: 'Hero title' }, fields: ['textStyleId'] }]);
+  const re = await send({ type: 'apply-theme', input }, ['apply-result']);
+  const noted = ((re?.lines ?? []) as string[]).filter((l) => /styles? the brand no longer writes/.test(l));
+  ok(noted.length === 1 && noted[0].includes('⚠ 2 styles the brand no longer writes (text: 2)'), `#6010 main/apply names no designer's style: the result counts Prism3's two leftovers, not the designer's (${JSON.stringify(noted)})`);
+  const pv = await send({ type: 'prune', input, confirm: false }, ['prune-result']);
+  const names = ((pv?.groups?.styles ?? []) as any[]).flatMap((g) => g.names as string[]);
+  ok(JSON.stringify(names) === JSON.stringify(['body/zz-old']), `#6010 main/prune lists Prism3's unused leftover and nothing a designer made (${JSON.stringify(names)})`);
+  const KEPT = 'Kept the text style body/zz-used — 1 layer still uses it (Hero title).';
+  ok(JSON.stringify(pv?.groups?.kept) === JSON.stringify([KEPT]) && String(pv?.summary).includes(KEPT), `#6010 main/prune keeps one in use, and says so (${JSON.stringify(pv?.groups?.kept)})`);
+  const done = await send({ type: 'prune', input, confirm: true, previewHash: pv?.previewHash }, ['prune-result']);
+  ok(done?.ok === true && done.count === 1 && free.removed && !used.removed && !legal.removed && !promo.removed && String(done.summary).includes(KEPT),
+    `#6010 main/prune removes the one: the designer's two and the one in use are still in the file (${done?.count}, "${done?.summary}")`);
+  fs.styleConsumers.set(used.id, new Error('in getStyleConsumersAsync: not available'));
+  const pe = await send({ type: 'prune', input, confirm: false }, ['prune-result']);
+  ok(pe?.ok === true && pe.count === 0 && pe.groups?.kept?.[0] === "Kept the text style body/zz-used — Figma couldn't say whether layers use it." && String(pe.summary).startsWith('Nothing to remove.'),
+    `#6010 main/prune keeps one it can't read the use of, and doesn't call the file clean (${pe?.count}, "${pe?.summary}")`);
+  for (const st of [legal, promo, used]) st.remove();
+  const pc = await send({ type: 'prune', input, confirm: false }, ['prune-result']);
+  ok(pc?.count === 0 && pc.summary === 'No stale items — the brand still writes everything Prism3 made in this file.' && !pc.groups?.kept, `#6010 main/prune clean: nothing is listed or kept ("${pc?.summary}")`);
+}
+
 // #3869 — PRUNE SPARES THE VARIABLE A RENAME WROTE, the issue's reproduction committed. A palette variable in Prism3's
 // own `core` is retyped by hand, so Apply refuses with one collision; Rename writes `<name> (Prism3)` and repoints every
 // alias at it. Before #3869, Prune offered that variable and a confirm deleted it, leaving the aliases dangling. Then
@@ -439,6 +492,7 @@ ok(ended >= 0 && after.some((m) => m.done === true),
   if (!textNames().includes('display/3xl/max') || textNames().includes('display/3xl/emphasis')) throw new Error(`premise: Prism3's preset writes display/3xl/max and not …/emphasis (${JSON.stringify(textNames().filter((n) => n.startsWith('display/3xl')))})`);
   const leftover = file.createTextStyle();
   leftover.name = 'display/3xl/emphasis';
+  leftover.description = 'display 3xl emphasis';   // as the preset before it wrote it (#6010)
   const pv = await send({ type: 'prune', input: Y, confirm: false }, ['prune-result']);
   const styles: string[] = (pv?.groups?.styles ?? []).flatMap((g: any) => (g.kind === 'text' ? g.names : []));
   const vars: string[] = (pv?.groups?.variables ?? []).flatMap((g: any) => g.names);

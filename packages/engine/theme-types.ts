@@ -181,6 +181,8 @@ export type Dims = {
   // height whose px differs from light carries a per-mode override.
   // Absent when no modeLevers.density → byte-identical.
   sizesByMode?: Record<string, SizeStep[]>;
+  // Each such mode's density, so its descriptions say it (#6026). Set with `sizesByMode`, one entry for one entry.
+  densityByMode?: Record<string, Density>;
   // Per-mode CONTROL tiers (#900) — the same seam, for the same reason. A mode running a different
   // density re-derives its control ladder via the SAME `controlSizes(density)` buildDims uses. Wired
   // rather than deferred because the alternative is the #708 shape: the box would keep the baseline
@@ -263,6 +265,13 @@ export const RAISED_SURFACE_DEFAULT: RaisedSurface = 'white';
 /** The `scrimStrength` lever's values (#3050, owner Q825 B): today's scrim (default), or a heavier one. */
 export const SCRIM_STRENGTH_VALUES = ['standard', 'strong'] as const;
 export type ScrimStrength = typeof SCRIM_STRENGTH_VALUES[number];
+/** The `rampStrength` setting's values (#5976, owner Q-BL1 C and Q-BL3 B, 2026-12-23): 'held' (default), a brand
+ *  ramp keeps its brand color's strength away from the brand color; 'classic', the ramp as it was before, value for
+ *  value. The owner chose the name (Q-BL3's name, A, 2026-12-23). The values are spelled here only. */
+export const RAMP_STRENGTH_VALUES = ['held', 'classic'] as const;
+export type RampStrength = typeof RAMP_STRENGTH_VALUES[number];
+/** Does this brand's ramp hold its color strength? Unset reads as 'held', the default (`brand-mode.ts`'s `UNSET_AS` and the schema say the same). */
+export const holdsStrength = (b: { rampStrength?: RampStrength }): boolean => b.rampStrength !== 'classic';
 /** The `secondaryTextGround` setting's values (owner Q-TXT1 A): the ground `text.secondary` and `icon.secondary` are
  *  fitted against on the page. 'floor' (default) is the contrast floor, `background.secondary` unless `floorStep` moves
  *  it; 'page' is the page itself, `background.primary`, the lightest secondary ink that still clears its bar there. */
@@ -528,7 +537,7 @@ export type Theme = {
   // fill; 'strong': a bold near-black (light) / near-white (dark) neutral fill.
   neutralEmphasis: 'subtle' | 'strong';
   // The raised surface (#3049, owner Q721 A, Q3049.1 C–Q3049.4): what `color.foreground.raised`, Dialog's panel,
-  // holds in the light-family modes. Unset reads as `white` (#3103). The dark family always holds the card, whatever this says.
+  // holds in the light-family modes. Unset reads as `white` (#3103). The dark family holds the card whatever this says, or the step past it on a black dark page (#5976).
   raisedSurface?: RaisedSurface;
   // The scrim's strength (#3050, owner Q825 B): which `black-alpha` step `color.scrim.default` aliases in each mode.
   // Unset reads as `standard`, today's steps; `scrimStep` in `modes.ts` holds the table.
@@ -576,6 +585,9 @@ export type Theme = {
   // when set, the rest fill anchors at this palette step instead of the role's resolved default.
   actionAnchorStep?: number;
   destructiveAnchorStep?: number;
+  /** The hero and brand palettes with no hue (`HUELESS_HERO_C`), where the brand set no action palette or step. A mode whose
+   *  action color is one takes the strong end of gray. */
+  huelessPalettes?: string[];
   // Optional per-state link override (#1510) — pin how many rungs each engaged link state steps from the
   // resting link, floor-clamped; unset states keep the perceptual walk (#1486). See `LinkStateRungs`.
   linkStateRungs?: LinkStateRungs;
@@ -774,6 +786,10 @@ export type BrandInput = {
   /** Neutral interactive emphasis (docs/20 §10). 'subtle' (default) is a light-grey
    *  neutral fill; 'strong' is a bold near-black/near-white neutral fill. */
   neutralEmphasis?: 'subtle' | 'strong';
+  /** How far a brand ramp carries its brand color's strength (#5976). 'held' (default): the primary's ramp and each
+   *  added brand color's keep the color's strength through the middle of the ramp. 'classic': those ramps as they were
+   *  before, value for value. Gray and status ramps read neither (`RAMP_STRENGTH_VALUES`). */
+  rampStrength?: RampStrength;
   /** The raised surface (#3049): what a dialog's panel, `color.foreground.raised`, sits on in light and hc-light.
    *  'white' (default, #3103) is the palette's white; 'card' is the card surface, `foreground.primary`; 'page' is the
    *  page, `background.primary`. Popover and Menu share the role. Dark always takes the card surface and hc-dark its own step, neutral 850

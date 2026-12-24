@@ -12,7 +12,7 @@
 One option in a segmented control: a cell as tall as a button, holding the option label and an optional leading icon. A selected option shows a flat pill in the first surface color inside the cell, and its label is set in the emphasis weight. Every option keeps the width of its bold label, so selecting one never moves the others. At hover, an unselected option shows a light neutral wash on the track. SegmentedControl places the options and owns the selection.
 
 - **Purpose:** Offer one option inside a segmented control.
-- **Use when:** Only as a child of a SegmentedControl. Generate the SegmentedControl, which places its options and sets which one is selected.
+- **Use when:** Only inside a SegmentedControl. Use the SegmentedControl, which adds its options and sets the selected one.
 - **Avoid when:** Anywhere outside a segmented control: a single toggle is a switch or a select tag, and a lone action is a button.
 
 ## Anatomy
@@ -64,7 +64,7 @@ Use inside SegmentedControl only. An option names one value; selecting it change
 - **Focus:** A focus ring around the indicator on :focus-visible. It can sit on a different option from the selected one.
 - **Screen readers:** a \<button> with aria-pressed in the view behavior, or a native radio with its label in the form behavior; the control sets which
 
-  A leading icon is aria-hidden when a label is shown. An icon-only option needs an aria-label and a tooltip.
+  A leading icon is aria-hidden when a label is shown.
 
 ### WCAG
 
@@ -85,7 +85,7 @@ Use inside SegmentedControl only. An option names one value; selecting it change
 
 One or two words, a noun, sentence case.
 
-- **Labels:** A short noun or noun phrase, one line, parallel with the other options ("List", "Grid"). Not a verb phrase.
+- **Labels:** A short noun or noun phrase, one line, parallel with the other options ("List", "Grid"). Not a verb phrase. A label too long for its option means the design needs a select instead.
 
 ### What it holds
 
@@ -118,6 +118,8 @@ Write to the length given; past it, the last column says what the component does
 ## Specs
 
 Generated from the plan that builds the design-file component: 30 members. Values are token names; a px value appears only where the build writes a number.
+
+The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

@@ -264,6 +264,7 @@ import { componentDefs, docSections, MAINTAINER_REGISTER, NAMES_A_TOOL, type Com
 import { applyComponentPlan } from './src/write-components';
 import { SWAP_TARGET, prebuildDependencies } from './src/build-deps';
 import { fixHostMethods, makeShim, type Node } from './component-shim';
+import { fontLoader, tailFinder } from './src/host-lookups';
 import { anatomyEntry, anatomyMarks, clearOrphanPanels, containerSides, leftColumns, panelUnedited, rerecordDocPanels, codeRuns, docPanelReach, docPanelReaches, drawDocPanel, docPanelDue, firstLineKey, lastChangedKey, leadsPanel, planDocPanel, panelItems, groundExample, panelPrint, printV2, printV3, printV4, PANEL_FORMAT, type PanelApi, type PNode } from './src/doc-panel';
 import { dueOf, entryFor, readLedger, recordSets, type LedgerEntry } from './src/as-built-ledger';
 import { RELEASES } from './src/library-about';
@@ -370,6 +371,27 @@ const wrapOf = (text: string, width: number, em = 14): { lines: number; broken: 
   }
   return { lines, broken };
 };
+/**
+ * EVERY WRITE COUNTED, SO ONE CAN BE REFUSED (#5898), on while an arm sets it. A node made then hands each write to
+ * `onWrite` before it lands: a property set, and each call that changes the file (creating, placing, removing, resizing,
+ * writing text ranges, properties and plugin data). What the host does inside such a call is its own, and is not counted.
+ */
+let onWrite: ((what: string) => void) | undefined;
+let inHost = 0;
+const HOST_KEYS = new Set(['parent', 'removed', 'swapped', 'pinned', 'children']);
+const CHANGES = /^(appendChild|insertChild|remove|resize|createInstance|set[A-Z]\w*)$/;
+const asHost = <T>(what: string, f: () => T): T => { if (!inHost) onWrite?.(what); inHost++; try { return f(); } finally { inHost--; } };
+const counted = (n: N): N => {
+  const self: N = new Proxy(n, {
+    set: (t, k, v) => { if (typeof k === 'string' && !k.startsWith('_') && !HOST_KEYS.has(k) && !inHost) onWrite?.(`${String(t.name)}.${k}`); return Reflect.set(t, k, v); },
+    get: (t, k) => {
+      const v = Reflect.get(t, k) as unknown;
+      return typeof k === 'string' && typeof v === 'function' && CHANGES.test(k) ? (...a: unknown[]) => asHost(`${String(t.name)}.${k}()`, () => (v as (...x: unknown[]) => unknown).apply(t, a)) : v;
+    },
+  });
+  n._self = self;
+  return self;
+};
 const mk = (type: string, name: string, children: N[] = [], extra: Record<string, unknown> = {}): N => {
   const data = new Map<string, string>();
   const n = {
@@ -420,9 +442,9 @@ const mk = (type: string, name: string, children: N[] = [], extra: Record<string
       // Under `strictHeight`, a resize fixes an auto-layout node's height at `h` until it is told to hug again (#4883).
       if (strictHeight && (n as N).layoutMode) (n as N).layoutSizingVertical = 'FIXED';
     },
-    appendChild(c: N) { detach(c); c.parent = n; n.children.push(c); hostReset(c); },
-    insertChild(i: number, c: N) { detach(c); c.parent = n; n.children.splice(i, 0, c); hostReset(c); },
-    remove() { detach(n); n.removed = true; },
+    appendChild(c: N) { detach(c); c.parent = n._self ?? n; n.children.push(c); hostReset(c); },
+    insertChild(i: number, c: N) { detach(c); c.parent = n._self ?? n; n.children.splice(i, 0, c); hostReset(c); },
+    remove() { detach((n._self ?? n) as N); n.removed = true; },
     getSharedPluginData: (ns: string, k: string) => data.get(`${ns}/${k}`) ?? '',
     setSharedPluginData: (ns: string, k: string, v: string) => { data.set(`${ns}/${k}`, v); },
     ...extra,
@@ -446,7 +468,7 @@ const mk = (type: string, name: string, children: N[] = [], extra: Record<string
     n.setRangeListOptions = (s0: number, e0: number, o: unknown) => { range(s0, e0, 'setRangeListOptions'); (n._lists as unknown[]).push({ s: s0, e: e0, o }); };
     n.setRangeTextDecoration = (s0: number, e0: number, d: unknown) => { range(s0, e0, 'setRangeTextDecoration'); (n._decos as unknown[]).push({ text: String(n.characters).slice(s0, e0), d }); };
   }
-  return n;
+  return onWrite ? counted(n) : n;
 };
 /**
  * A WIDTH WRITTEN TO A LAYER INSIDE AN INSTANCE IS DROPPED (measured, the owner's live run of 0.205.0, 2026-09-29: "Figma
@@ -1260,7 +1282,7 @@ section('legend/… — numbered instances: "Cell 4" for one, "Cells 1–6" for 
   // six."), so the run takes the cell's summary.
   want('code-input', [
     '1  Container — The field: label, the row of cells and the message, as wide as the widest of the three.',
-    '2  Label — The accessible name, composed.',
+    '2  Label (optional) — The accessible name, composed.',
     '3  Cell slot — The cells: a native slot of Cell instances, six by default, four at least and eight at most.',
     '4  Cells 1–6 — One cell of a code input: a box holding one character of the code.',
     '5  Message (optional) — Helper or error text, hidden until the field has something to say; it takes the field\'s status.',
@@ -1308,7 +1330,7 @@ section('legend/… — numbered instances: "Cell 4" for one, "Cells 1–6" for 
   }
   want('breadcrumbs', [
     '1  Container — The navigation: a row that hugs the trail, or the one link up to the parent, with no padding and no fill.',
-    '2  Item slot — The trail: a native slot holding BreadcrumbItem instances in a row, two ancestors and the current page by default.',
+    '2  Item slot — The trail: a native slot holding Breadcrumb.Item instances in a row, two ancestors and the current page by default.',
     '3  Items 1–2 — One step in a breadcrumb trail: a link, the current page, or the collapsed steps.',
     '4  Item 3 — The current page, last and not a link.',
     '5  Back glyph — The parent path: a 16px chevron pointing up the trail, in the link icon color, before the link.',
@@ -1630,6 +1652,11 @@ section('markers/left and blind — containers share the left column where their
   ok(show(acc) === '44@0 12@1 12@0', `markers/left nested on one edge: Accordion's root near its corner, its header and title row at their middle, one in a second column (${show(acc)})`);
   const dlg = leftColumns([{ path: [], top: 0, height: 156 }, { path: ['header'], top: 0, height: 36 }, { path: ['footer'], top: 132, height: 24 }]);
   ok(show(dlg) === '120@0 18@0 12@0', `markers/left slides: Dialog's root gives way to its footer along its own edge, all in one column (${show(dlg)})`);
+  // #5047: Banner's content and text column share one box (16–68) beside a 24px glyph (16–40). The first lands at the middle,
+  // 42; the second may not slide up beside the glyph, so it goes down to 66, and the root moves up out of its way.
+  const twin = (blocked?: [number, number][]) => leftColumns([{ path: [], top: 0, height: 84 }, { path: ['content'], top: 16, height: 52, blocked }, { path: ['content', 'textColumn'], top: 16, height: 52, blocked }]);
+  ok(show(twin([[16, 40]])).split(' ').slice(1).join(' ') === '50@0 26@0' && show(twin()).split(' ').slice(1).join(' ') === '2@0 26@0',
+    `markers/left blocked (#5047): a disc that must slide passes over the heights where its leader would cross a part to its left (${show(twin([[16, 40]]))}; with nothing there, ${show(twin())})`);
   ok(show(leftColumns([{ path: [], top: 0, height: 10 }])) === '5@0', 'markers/left short root: a root under 16 high lands at its middle');
 
   // WHERE A CONTAINER'S LEADER COMES FROM (#3773, Q-BK4 A), boxes typed by hand. An Accordion-shaped header row: the
@@ -1730,7 +1757,7 @@ section('parts list/… — each anatomy entry draws its marker\'s disc, and its
   ok(!typed.length, `parts list/typed: each entry disc is ${INK}, ${DISC} across, its numeral ${NUMERAL} and its place in the list`, typed.slice(0, 4).join('; '));
   // REPEATS (#3265, #3292), typed by hand: Tabs reads disc 3 "Tab 1" and disc 4 "Tabs 2–3", one disc each, and Code input's
   // run of six cells is one entry, disc 4 "Cells 1–6". The range is the label's; the disc is the entry's one number.
-  for (const [id, want] of [['tabs', ['1 Container', '2 Tab slot', '3 Tab 1', '4 Tabs 2\u20133', '5 Baseline']], ['code-input', ['1 Container', '2 Label', '3 Cell slot', '4 Cells 1\u20136', '5 Message (optional)']]] as const) {
+  for (const [id, want] of [['tabs', ['1 Container', '2 Tab slot', '3 Tab 1', '4 Tabs 2\u20133', '5 Baseline']], ['code-input', ['1 Container', '2 Label (optional)', '3 Cell slot', '4 Cells 1\u20136', '5 Message (optional)']]] as const) {
     const p = page(`↳ pl repeat ${id}`);
     await drawDocPanel(host([p]), fakeSet(p, id), componentDefs.find((d) => d.id === id)!, { names });
     const got = partEntries(panelsOn(p)[0]).map((e) => `${e.num} ${e.label}`);
@@ -1786,7 +1813,9 @@ section('width/… — each specimen at its member\'s width, the panel as wide a
     p.appendChild!(sp);
     instanceOf(sp, set.children[0]);
     const title = walk(sp).find((c) => c.type === 'TEXT' && c.textAutoResize === 'HEIGHT')!;
-    ok(!!row && title.width! <= runWidth('W'), `width/hug: an instance swapped to Banner, its body off, that keeps the placeholder's hug squeezes its text to ${title.width}px`);
+    // 200 since #5047: Banner's text column keeps that much, so the squeeze stops there, not at one letter. The 480 member
+    // gives the same text 412.
+    ok(!!row && title.width === 200, `width/hug: an instance swapped to Banner, its body off, that keeps the placeholder's hug squeezes its text to the text column's 200px floor (${title.width}px)`);
   }
   // THE PANEL WIDENS AND THE SPEC COLUMN MOVES WITH IT: Banner's panel drawn, a live spec panel beside it, then the
   // member built wider. The panel is due (its width moved), the redraw is wider by as much, and the spec panel keeps
@@ -2214,6 +2243,126 @@ const buildOn = async (p: N, id: string) => {
   for (const c of walk(set)) Object.defineProperty(c, 'id', { value: `${id}/${String(c.id)}`, configurable: true, writable: true });
   return { plans, set };
 };
+/* ── #5898: a draw Figma refuses at any one write ───────────────────────────────────────────────────────────────── */
+section('#5898 … — refused at any one write, the set keeps the panel it had, and nothing half-drawn is left');
+{
+  // The review of #5926 refused a redraw's writes one at a time: in every draw that stopped, the earlier panel was already
+  // gone, and a half-drawn panel or loose layers stayed. Here Badge's redraw is counted write by write, then refused at one
+  // write after another, and the page is read after each. The suite takes each kind of write once, the last forty and one in
+  // twenty between for a plain redraw, and the last forty and one in fifty for the rest. `PRISM3_SWEEP=<part of a sweep's
+  // name>` refuses every write of it (about a minute each). The page and the layers the host made are what is read, never
+  // the draw's own list.
+  // Mutations (`doc-panel.ts`): the earlier panels removed before the draw, `wholeDraw` taking nothing back, or a template
+  // block or a text not listed → every `#5898 sweep`; the first earlier panel's removal caught with the later steps →
+  // `#5898 sweep (an unedited panel)`; every earlier panel removed before those steps → `#5898 sweep (two …)`; those steps
+  // not caught, or the plan written before them → `#5898 sweep (edited …)`; the old panel removed without `removeOwn`,
+  // or `surelyOwn` answering true → `#5898 sweep (a designer's copy …)`; the template's own frames left on the list → `#5898 template`.
+  const d = componentDefs.find((x) => x.id === 'badge')!;
+  const born: N[] = [];
+  type World = { p: N; set: N; api: PanelApi & FurnitureApi; earlier: N[] };
+  /** Draw with write number `at` refused (0: none): each write asked for, what the draw returned, and whether it threw. */
+  const draw = async (w: World, at: number) => {
+    const did: string[] = [];
+    let r: Awaited<ReturnType<typeof drawDocPanel>> | undefined;
+    born.length = 0;
+    onWrite = (what) => { did.push(what); if (did.length === at) throw new Error(`in ${what}: refused`); };
+    try { r = await drawDocPanel(w.api, w.set, d, { names }); } catch { /* read off the page */ } finally { onWrite = () => {}; }
+    return { did, r };
+  };
+  const plan = planDocPanel(d, { modes: ['light', 'dark'], names });
+  // A designer's copy carries the panel's tag (#5897); it is never counted as one of Prism3's here.
+  const live = (p: N) => panelsOn(p).filter((n) => tagOf(n).state === 'live' && n.name !== 'Copy');
+  const open = async (more?: (w: World) => Promise<void>): Promise<World> => {
+    onWrite = () => {};
+    const p = page('\u21b3 #5898'), set = fakeSet(p, 'badge'), base = host([p]) as unknown as Record<'createFrame' | 'createText', () => N>;
+    const make = (k: 'createFrame' | 'createText') => () => asHost(k, () => { const n = base[k](); born.push(n); return n; });
+    const w: World = { p, set, api: { ...base, createFrame: make('createFrame'), createText: make('createText') } as unknown as World['api'], earlier: [] };
+    // A block from the template is one the draw makes too.
+    for (const m of (w.api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as unknown as N[]).find((n) => n.name === '_Doc-block')!.children) { const raw = m.createInstance as () => N; m.createInstance = () => { const i = raw(); born.push(i); return i; }; }
+    await draw(w, 0);
+    await more?.(w);
+    w.earlier = live(p);
+    return w;
+  };
+  /** What the page holds that a stopped draw must not touch: each layer on it, and each panel's place, name, words and tags. */
+  const held = (p: N): string => JSON.stringify(p.children.map((n) => [n.id, n.name, n.x, n.y, n.removed, n.name === 'Copy' ? '' : n.getSharedPluginData!('prism3', 'docPanel'), n.getSharedPluginData!('prism3', 'docPanelPrint'), texts(n)]));
+  const top = (n: N): N | null => { let q = n; for (;;) { if (q.removed) return null; const up = q.parent as N | undefined; if (!up || up.type === 'PAGE') return up ? q : n; q = up; } };
+  /** Refuse `w`'s redraw at each point, a fresh page after each draw that lands; every point where the page is wrong, named. */
+  const sweep = async (label: string, more: ((w: World) => Promise<void>) | undefined, edited: number, blocked = false): Promise<void> => {
+    const all = !!process.env.PRISM3_SWEEP && label.includes(process.env.PRISM3_SWEEP);
+    let w = await open(more);
+    const { did } = await draw(w, 0);
+    const kinds = new Set<string>(), points = did.flatMap((what, i) => { const k = what.replace(/\d+/g, 'n'), first = !kinds.has(k); kinds.add(k); return all || i >= did.length - 40 || (more ? i % 50 === 0 : first || i % 20 === 0) ? [i + 1] : []; });
+    w = await open(more);
+    const wrong: string[] = [];
+    let stopped = 0, landed = 0, said = 0;
+    for (const at of points) {
+      const before = held(w.p), was = w.earlier;
+      const copy = w.p.children.find((n) => n.name === 'Copy');
+      const { did: ran, r } = await draw(w, at);
+      const bad = (what: string): void => { wrong.push(`write ${at}, ${ran[at - 1]}: ${what}`); };
+      const now = live(w.p).filter((n) => !was.includes(n));
+      const loose = born.filter((n) => { const t = top(n); return t && !now.includes(t); });
+      if (loose.length) bad(`${loose.length} layers left, ${loose[0].name} first`);
+      if (!r || blocked) {
+        stopped++;
+        if (held(w.p) !== before) bad(`the page changed (${panelsOn(w.p).map((n) => n.name).join(' | ')})`);
+        continue;
+      }
+      landed++;
+      const said0 = r.skipped.some((l) => l.includes('The new usage panel for badge is drawn, but Figma refused the last step. Run Update file again'));
+      if (said0) said++;
+      if (!r.drawn || now.length !== 1 || !(await panelUnedited(w.api, now[0]))) bad(`${now.length} new panels, drawn ${r.drawn}`);
+      if (!edited && was.length === 1 && !was[0].removed) bad('the old panel is still under the new one');
+      if (was.some((n) => !n.removed && tagOf(n).state === 'live') && !said0) bad('an earlier panel is still live, and the run does not say so');
+      if (docPanelDue(w.api, w.set, plan) !== (said0 ? 1 : 0)) bad(`the next check reads the panel ${said0 ? 'up to date' : 'due'}`);
+      // Named before the panel it copies went, so it is never the only live panel beside the set and taken for Prism3's.
+      if (copy && was.some((n) => n.removed) && (tagOf(copy) as { id?: string }).id === undefined) bad("the designer's copy was not named");
+      // The next update, with nothing refused: one panel, each of the designer's there, and none on another.
+      await draw(w, 0);
+      if (copy && (copy.removed || !w.p.children.includes(copy) || !texts(copy).includes('Copy.'))) bad("the designer's copy is gone");
+      const end = panelsOn(w.p), mine = end.filter((n) => texts(n).includes('Mine.'));
+      if (live(w.p).length !== 1 || mine.length !== edited || end.some((n, i) => end.slice(i + 1).some((m) => overlap(n, m)))) bad(`the next update leaves ${live(w.p).length} live and ${mine.length} of ${edited} edited, ${end.map((n) => JSON.stringify(boxOf(n))).join(' ')}`);
+      w = await open(more);
+    }
+    ok(!wrong.length && stopped > 20 && (blocked || landed > 0) && (blocked ? said === 0 : said > 0),
+      `#5898 sweep (${label}): of ${did.length} writes, ${points.length} refused one at a time: ${stopped} stopped the draw and left the page as it was, ${landed} left one new panel, ${said} of them saying to run it again`, wrong.slice(0, 5).join('; ') || `stopped ${stopped}, landed ${landed}, said ${said}`);
+  };
+  const edit = (n: N): void => { walk(n).find((c) => c.type === 'TEXT' && c.name === 'text' && String(c.characters).length > 20)!.characters = 'Mine.'; };
+  await sweep('an unedited panel', undefined, 0);
+  await sweep('edited, beside one set aside before and a spec panel', async (w) => {
+    edit(live(w.p)[0]); await draw(w, 0); edit(live(w.p)[0]);
+    const spec = mk('FRAME', 'Badge specs', [], { x: Number(live(w.p)[0].x) + 40, y: 0, _w: 200, _h: 100 });
+    spec.setSharedPluginData!('prism3', 'specPanel', JSON.stringify({ v: 1, def: 'badge', set: w.set.id, state: 'live' }));
+    w.p.appendChild!(spec);
+  }, 2);
+  await sweep('two earlier panels', async (w) => {
+    const one = live(w.p)[0], tag = one.getSharedPluginData!('prism3', 'docPanel'), x = one.x;
+    one.setSharedPluginData!('prism3', 'docPanel', ''); one.x = 9000;
+    await draw(w, 0);
+    one.setSharedPluginData!('prism3', 'docPanel', tag); one.x = x;
+  }, 0);
+  // Both tagged before a tag carried its frame's id, so only where each sits tells them apart (`surelyOwn`).
+  await sweep("a designer's copy beside it, tagged before the id", async (w) => {
+    const own = live(w.p)[0], { id: _id, ...tag } = JSON.parse(own.getSharedPluginData!('prism3', 'docPanel')) as Record<string, unknown>;
+    const copy = mk('FRAME', 'Copy', [mk('TEXT', 'text', [], { characters: 'Copy.' })], { x: 9000, y: 0, _w: 200, _h: 100 });
+    for (const n of [own, copy]) n.setSharedPluginData!('prism3', 'docPanel', JSON.stringify(tag));
+    w.p.appendChild!(copy);
+  }, 0);
+  await sweep('a note in the way', async (w) => { const at = live(w.p)[0]; w.p.appendChild!(mk('FRAME', 'Review note', [], { x: at.x, y: at.y, _w: 200, _h: 80 })); }, 0, true);
+  {
+    // A template built before #5250 has no label cell: the draw adds one, and a refusal later must not take it back.
+    const w = await open();
+    const rows = (w.api.root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as unknown as N[]).find((n) => n.name === '_Doc-block')!.children.flatMap((m) => m.children.filter((c) => c.name === 'row'));
+    for (const row of rows) { const cell = row.children.find((c) => c.name === 'label-cell')!; row.insertChild!(0, cell.children[0]); cell.remove!(); }
+    const { did } = await draw(await open(), 0);
+    const r = await draw(w, did.length - 60);
+    const kept = rows.filter((row) => row.children[0].name === 'label-cell' && !row.children[0].removed && row.children[0].children[0]?.name === 'label').length;
+    ok(!r.r && rows.length > 0 && kept === rows.length, `#5898 template: a refused draw leaves the shared template's ${rows.length} repaired labels in their cells (${kept})`);
+  }
+  onWrite = undefined;
+}
+
 /** Labels as the furniture tests measure them: a Top label 37 high, a Left label 16 high, 7px a character. */
 const label = (): N => { const t = mk('TEXT', 'text'); t.fontName = { family: 'Inter', style: 'Medium' }; const l = mk('INSTANCE', '_Label', [t], { _w: 60, _h: 37 }); l.layoutSizingHorizontal = 'HUG'; return l; };
 const labelHost = (base: PanelApi & FurnitureApi): FurnitureApi => ({
@@ -3384,7 +3533,7 @@ section('code/… — a code span is written without its backticks and drawn in 
 {
   // A panel line with a code span, typed from Button's def: its inverse-surface Do item. (Its first Do item with code
   // spans, the `buttonIcons` line, moved to `docs.implementation` with #2778, and the panel leaves that section out.)
-  const want = 'Set surface=inverse for a button on a dark or brand-filled band, so its fill, ink, border and disabled treatment bind the inverse counterparts instead of losing contrast against the flipped ground';
+  const want = 'Set surface=inverse for a button on a band filled with inverse.background.primary, so its fill, label, border and disabled treatment bind the inverse counterparts instead of losing contrast against the flipped ground';
   const drawButton = async (o: { codeStyle?: boolean } = {}) => {
     const p = page(`↳ code ${o.codeStyle === false ? 'none' : 'style'}`);
     const r = await drawDocPanel(host([p], o), fakeSet(p, 'button'), componentDefs.find((d) => d.id === 'button')!, { names });
@@ -3662,8 +3811,8 @@ section('specs/min height — every def that binds a minimum height shows it, la
   // specimen (`row`). `—` is a set with no size axis.
   const HEIGHTS = { small: 'size/sm/height', medium: 'size/md/height', large: 'size/lg/height' };
   const SHARED = { small: 'size/md/min-height', medium: 'size/md/min-height', large: 'size/lg/height' };
-  // #4017: a small field is the small Button's height.
-  const FIELDS = { ...SHARED, small: 'size/sm/height' };
+  // #4017, #5976: a field is the same-size Button's height.
+  const FIELDS = HEIGHTS;
   const CELL = { small: 'type/body/xs/line-box', medium: 'type/body/sm/line-box', large: 'type/body/md/line-box' };
   const marks = (part: string, by: Record<string, string>) => Object.entries(by).map(([size, v]) => `${size} mark ${part}: min height ${v}`);
   const rows = (part: string, by: Record<string, string>) => Object.entries(by).map(([size, v]) => `${size} row ${part}: min height ${v}`);
@@ -3679,7 +3828,7 @@ section('specs/min height — every def that binds a minimum height shows it, la
     toast: [...marks('root', { '—': 'size/md/height' }), ...rows('Glyph cell', { '—': 'type/body/sm/line-box' })],
     'nav-item': marks('root', { '—': 'size/md/min-height' }),
     'pagination-item': marks('root', HEIGHTS),
-    'menu-item': [...marks('root', { '—': 'size/md/min-height' }), ...rows('Trail cell', { '—': 'icon/size/sm' })],
+    'menu-item': [...marks('root', { '—': 'size/md/min-height' }), ...marks('leadCell', { '—': 'icon/size/sm' }), ...rows('Trail cell', { '—': 'icon/size/sm' }), ...rows('Chevron cell', { '—': 'icon/size/sm' })],
     'field-message': marks('root', { '—': 'icon/size/2xs' }),
     progress: rows('Header', { medium: 'icon/size/md' }),
   };
@@ -3804,6 +3953,61 @@ const specPage = async (name: string) => {
   ok(r3.drawn && !!kept && !!fresh && String(kept.name).endsWith(' (edited)') && texts(kept).includes('Our team reads part 2 as the label.') && !overlap(kept, fresh) && specItems(r3).some((x) => x.includes('edited by hand'))
     && Number(kept.x) === Number(fresh.x) && Number(kept.y) >= Number(fresh.y) + Number(fresh.height) && !panelsOn(p).some((u) => overlap(u, kept)),
     `specs/hand edit: the edited panel is kept as "${kept?.name}", its edit intact, below the fresh one in the spec column (${kept?.x},${kept?.y} vs ${fresh?.x}), and named`);
+}
+{
+  // #6122: a panel reads each variable's name once and loads each font once, and binds what a read from the top would.
+  // Mutations, in `host-lookups.ts`: the names not kept → `lookups/spec names`, `lookups/usage names`; the loaded faces not
+  // kept → `lookups/spec fonts`, `lookups/usage fonts`; the last match taken → `lookups/spec binds`, `lookups/usage binds`;
+  // a refused face kept as loaded → `lookups/refused font`.
+  // The file here names each variable twice, under another root after its own, and holds 300 no panel uses.
+  const read = new Map<string, number>();
+  const file = ['zz', 'late'].flatMap((root) => [...VARS, ...SPEC_VARS].map((v) => ({ id: `${root}:${v.id}`, name: v.name.replace('zz/', `${root}/`), resolve: (v as { resolveForConsumer?: unknown }).resolveForConsumer })));
+  const unused = Array.from({ length: 300 }, (_, i) => ({ id: `none:${i}`, name: `zz/none/${i}`, resolve: undefined as unknown }));
+  const all = [...unused, ...file];
+  const vars = all.map((v) => ({ id: v.id, variableCollectionId: 'VC:color', ...(v.resolve ? { resolveForConsumer: v.resolve } : {}), get name() { read.set(v.id, (read.get(v.id) ?? 0) + 1); return v.name; } }));
+  /** The first variable from the top whose name ends in `tail`, by this file's own reading. */
+  const first = (tail: string): string | undefined => all.find((v) => v.name.split('/').slice(1).join('/') === tail)?.id;
+  const fonts: string[] = [];
+  const { p, set, api } = await specPage('↳ Specs lookups');
+  const counted = { ...api, loadFontAsync: async (f: { family: string; style: string }) => { fonts.push(`${f.family} ${f.style}`); }, variables: { ...api.variables!, getLocalVariablesAsync: async () => vars } } as unknown as SpecApi;
+  const boundTo = (n: N | undefined): string | undefined => ((n?.fills as { boundVariables?: { color?: { id: string } } }[] | undefined) ?? []).map((f) => f.boundVariables?.color?.id).find(Boolean);
+  const r = await drawSpecPanel(counted, set, def('button'));
+  const sp = specPanelsOn(p)[0];
+  const most = Math.max(...read.values()), asked = fonts.length, faces = new Set(fonts).size;
+  ok(r.drawn && read.size > 300 && most === 1, `lookups/spec names: each variable's name is read once in a draw (${read.size} variables, ${most} reads at most)`);
+  ok(asked > 0 && asked === faces, `lookups/spec fonts: each font is loaded once in a draw (${asked} loads of ${faces})`);
+  const rows = walk(sp).filter((c) => c.name === 'swatch').map((w) => {
+    const row = w.parent?.parent as N | undefined;
+    const tail = String(walk(walk(row ?? w).find((c) => c.name === 'variable') ?? w).find((c) => c.type === 'TEXT')?.characters ?? '');
+    return { tail, got: boundTo(w), want: first(tail) };
+  });
+  const off = rows.filter((x) => !x.want || x.got !== x.want);
+  ok(rows.length > 100 && !off.length, `lookups/spec binds: each swatch is bound to the first variable of its name (${rows.length} swatches; ${off.slice(0, 2).map((x) => `${x.tail}: ${x.got}, want ${x.want}`).join('; ')})`);
+
+  read.clear(); fonts.length = 0;
+  const u = await drawDocPanel(counted, set, def('button'), { names });
+  const panel = panelsOn(p).find((n) => tagOf(n).state === 'live')!;
+  ok(u.drawn && fonts.length > 0 && fonts.length === new Set(fonts).size, `lookups/usage fonts: each font is loaded once in a draw (${fonts.length} loads of ${new Set(fonts).size})`);
+  // The file's modes are found before the panel is drawn, by a search of their own that reads each name twice.
+  ok(Math.max(...read.values()) <= 3, `lookups/usage names: no variable's name is read again for each layer painted (${Math.max(...read.values())} reads at most)`);
+  ok(boundTo(panel) === first('color/background/primary'), `lookups/usage binds: the panel is bound to the first variable of its name (${boundTo(panel)})`);
+
+  // A font Figma refuses is asked for by each text that needs it, as before, and never taken as loaded.
+  let refused = 0;
+  const noFace = { ...counted, loadFontAsync: async () => { refused++; throw new Error('font unavailable'); } } as unknown as SpecApi;
+  const bad = await drawSpecPanel(noFace, set, def('button'));
+  const named = bad.misses.filter((m) => m.endsWith(' unavailable')).length;
+  ok(named === 1 && refused > 100, `lookups/refused font: a refused font is asked for by each text and named once (${named} named, ${refused} loads refused)`);
+
+  // The two lookups themselves (the review of #6228): one family's two styles are two fonts, and a name matches only from
+  // a slash. Mutations: a font remembered by its family alone → `lookups/two styles`; the slash left out of the match →
+  // `lookups/whole step`.
+  const wanted: string[] = [];
+  const load = fontLoader({ loadFontAsync: async (f) => { wanted.push(`${f.family} ${f.style}`); } });
+  for (const style of ['Regular', 'Bold', 'Regular']) await load({ family: 'Inter', style });
+  ok(JSON.stringify(wanted) === '["Inter Regular","Inter Bold"]', `lookups/two styles: each style of a family is loaded, once (${wanted.join(', ')})`);
+  const at = tailFinder([{ name: 'zz/xcolor/text' }, { name: 'zz/color/text/on' }, { name: 'zz/color/text' }, { name: 'color/text' }]);
+  ok(at('color/text')?.name === 'zz/color/text' && at('color/none') === undefined, `lookups/whole step: a name that only ends in the same letters is passed over (${at('color/text')?.name})`);
 }
 {
   const { p, set, api, usage } = await specPage('↳ Specs blocked');
@@ -4008,10 +4212,10 @@ section('specs/bare — a member that binds no color of its own gets no table, o
     .sections.find((x) => x.id === 'color')!.blocks;
   ok(plain.length === 1 && plain[0].type === 'Paragraph' && plain[0].text === 'No member binds a color of its own.',
     `specs/bare every member, nests nothing: the Color section is the short line alone (${read(plain)})`);
-  // More than five bare members are counted, not named (owner, 2026-12-03). Provider logo: 75 of its members bind no color.
+  // More than five bare members are counted, not named (owner, 2026-12-03). Provider logo: 79 of its members bind no color.
   const lineOf = (blocks: ReturnType<typeof colorOf>) => blocks.flatMap((b) => (b.type === 'Paragraph' && b.text.includes('no color of') ? [b.text] : []));
   const logo = lineOf(colorOf('provider-logo'));
-  ok(logo.length === 1 && logo[0] === '75 members bind no color of their own.',
+  ok(logo.length === 1 && logo[0] === '79 members bind no color of their own.',
     `specs/bare count: Provider logo's line counts its bare members, with no nested parts (${logo.map((x) => `"${x.slice(0, 120)}"`).join('; ')})`);
   // The boundary, on Provider logo cut to one edged tile and five or six marks that bind nothing: five are named, six counted.
   const names = logoDef.variants!.name as string[];
