@@ -4,6 +4,8 @@
 
 **How it tells.** The plan's axes are known, and every axis Prism3 has taken off a component is in `COMPONENT_RENAMES`: `lint-component-renames` fails a def that loses one without an entry. So an axis that is in neither is someone's own. No new record on the set was needed, and it covers files built before now.
 
+**Only on a set Prism3 built.** A designer's own set can share a component's name, with properties of its own and nothing of Prism3's on it. The first version refused those too, and Adopt with them. Review and `test-open-large-file` caught it.
+
 **Two values were worse than the issue says.** The set was refused only where two variants differed by nothing but the designer's value, and that line blamed "an axis Prism3 removed". Where the designer had split the variants between the two values, the property went as silently as with one. Both cases are refused by name now.
 
 **What could refuse a set wrongly.** A brand setting that makes an axis disappear from a plan. Turning sizes off is the one that narrows a plan, and `#5928 sizes off` holds that no component loses an axis to it.

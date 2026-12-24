@@ -29,7 +29,8 @@
  *   · a second property under one of Prism3's names not refused → `made/twin refused`, `made/slot refused`.
  *   · #5928: a variant property the ledger doesn't name taken off (`ownAxes` left empty) → `own axis named` and `own axis
  *     kept`; the ledger's former def names not asked (`ledgerDropsAxis`) → `Prism3's axis removed (former def)`; a dropped
- *     value read as its axis → `a dropped value isn't a dropped axis`.
+ *     value read as its axis → `a dropped value isn't a dropped axis`; a variant Prism3 didn't build asked too → `a set
+ *     Prism3 didn't build`.
  */
 import { figmaAnatomySet, componentDefs, planSetProperties, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, planComponentName, SIZE_CHOICES, type AnatomyPlan } from '@prism3/engine/components';
 import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
@@ -309,6 +310,13 @@ for (const values of [['a'], ['a', 'b']]) {
   ok(p.blockers.length === 1 && p.blockers[0].includes('variant property named "brand"') && !p.needsChoice.includes('axisCollapse'), `#5928 own axis named ${at}: the set is refused over it, by name, and nothing blames Prism3 (${JSON.stringify(p.blockers)})`);
   const r = await run(w, dropped);
   ok(JSON.stringify((w.set.children as Node[]).map((m) => m.name)) === before && namesOf(w.set).includes(SWAP) && r.lines.concat(r.headline).join(' ').includes('"brand"'), `#5928 own axis kept ${at}: no variant is renamed, the set isn't written, and the result names it (${r.headline}; ${r.lines[0]})`);
+}
+{
+  // A designer's own set that only shares the name: nothing on it is Prism3's, so an update would take nothing off it.
+  const w = await world(true);
+  for (const m of w.set.children as Set[]) { m.name = `${m.name}, brand=a`; m.setSharedPluginData('prism3', 'memberStamp', ''); }
+  const p = (await previewUpdate(w.host, [{ def: 'tag', plans }])).sets[0];
+  ok(p.counts.unstamped === plans.length && !p.blockers.some((b) => b.includes('variant property')), `#5928 a set Prism3 didn't build: its own property isn't called one an update would remove (${p.counts.unstamped} not built by Prism3; ${p.blockers[0] ?? 'not blocked'})`);
 }
 {
   // An axis Prism3 took away still goes, by either kind of ledger entry, on a def's former name too.

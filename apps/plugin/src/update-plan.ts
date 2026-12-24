@@ -862,7 +862,8 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     catch (err) { blockers.push(String((err as Error).message)); renamed = k; }
     let pairs = coordPairs(renamed);
     const removed = pairs.filter(([a]) => !planAxes.includes(a));
-    for (const [a] of removed) if (!ledgerDropsAxis(defId, a, ledger)) ownAxes.add(a);
+    // Only where Prism3 built a variant that has it: a designer's own set can share a component's name.
+    if (ms.some((x) => x.stamp)) for (const [a] of removed) if (!ledgerDropsAxis(defId, a, ledger)) ownAxes.add(a);
     pairs = pairs.filter(([a]) => planAxes.includes(a));
     for (const a of planAxes) if (!pairs.some(([x]) => x === a) && planDefault.has(a)) pairs.push([a, planDefault.get(a)!]);
     // A removed axis keeps the member on the set's default value of it; the rest collapse (§4).
