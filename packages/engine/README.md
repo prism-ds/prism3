@@ -62,8 +62,8 @@ npx tsx packages/engine/token-contract.ts --check   # has the guaranteed token-N
 Token *values* are not versioned — a brand changing its colors is the engine working. Token *names*
 are, because a consumer that hard-codes `prism.color.text.primary` breaks silently when that path
 stops existing. `schema/token-contract.json` pins the paths every corpus brand emits (the count: `token-contract.ts --check`); removing
-or retyping one is a breaking change and `token-contract.ts --accept` refuses to record it until
-`CONTRACT_VERSION` has been raised to match. It stays out of `regen.ts` on purpose: a baseline that
+or retyping one is a breaking change: `token-contract.ts --accept` records it, the change note declares
+`token-contract: breaking`, and the fold raises `CONTRACT_VERSION`. It stays out of `regen.ts` on purpose: a baseline that
 regenerates itself would rewrite itself to agree with the deletion it exists to catch. See
 `docs/30-versioning-and-compatibility.md`.
 

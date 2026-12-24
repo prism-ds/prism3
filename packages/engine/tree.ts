@@ -1208,7 +1208,7 @@ const buildTreeOnce = (theme: Theme, modes: ModeResult[] = resolveAllModes(theme
     ring: {
       width: bwAlias(2, 'focus ring width — 2px (WCAG 2.4.13, AAA focus appearance, as intent)'),
       offset: bwAlias(2, 'focus ring offset — 2px (separates ring from the element edge)'),
-      'offset-field': bwAlias(0, 'focus ring offset, on the edge — 0px (the ring sits on the element\'s own edge, as on an accordion header or a navigation item, so nothing around it clips it)'),
+      'offset-field': bwAlias(0, 'focus ring offset, on the edge — 0px (the ring sits on the element\'s own edge, as on an accordion header, a menu item, a navigation item or a tab, so nothing around it clips it)'),
       style: strokeStyleLeaf('solid', 'focus ring style — solid (dashed/dotted fail at small sizes)'),
     },
   };

@@ -371,7 +371,7 @@ export const figmaFocusDescription = (key: string, px: number): string => {
   switch (key) {
     case 'width': return `Focus ring width — ${px}px (WCAG 2.4.13, AAA focus appearance, as intent).`;
     case 'offset': return `Focus ring offset — ${px}px from the element edge`;
-    case 'offset-field': return `Focus ring offset on an accordion header or navigation item — ${px}px, on its own edge`;
+    case 'offset-field': return `Focus ring offset on an accordion header, menu item, navigation item or tab — ${px}px, on its own edge`;
     default: throw new Error(`figma-description: no Figma description for focus ring field '${key}'`);
   }
 };

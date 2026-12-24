@@ -2,7 +2,7 @@
  * Prism3 engine — TOKEN CONTRACT (the corpus build + the breaking-change gate).
  *
  *   npx tsx packages/engine/token-contract.ts --check    # fail (exit 1) if the surface moved
- *   npx tsx packages/engine/token-contract.ts --accept   # rewrite the baseline (requires the bump)
+ *   npx tsx packages/engine/token-contract.ts --accept   # rewrite the baseline, and print the class to declare
  *   PRISM3_CONTRACT_BASELINE=/tmp/x.json npx tsx …  --check   # injected baseline, for tests (#1768)
  *
  * WHAT IS VERSIONED. Not values — NAMES. A consumer app hard-codes `prism.color.text.primary` in
@@ -106,6 +106,11 @@
  * gate that is allowed to rewrite what it reads has no memory, and a baseline without memory is
  * just a second copy of the output. `--accept` is therefore a separate, deliberate act.
  *
+ * `--accept` MOVES NO NUMBER (#5976, owner decision 2026-12-23, choice 2 B). It records the surface and prints the line the
+ * PR's change note owes, `token-contract: fix | additive | breaking`. The fold raises `CONTRACT_VERSION` once per release.
+ * `lint-contract-version.ts` holds the declared class to the change, against the base, so between two releases the
+ * baseline is ahead of its number by exactly what the pending notes declare.
+ *
  * THE NUMBERS ARE COMPARED TOO, NOT ONLY THE PATHS (#1768). `classify` answers "did the surface move?";
  * it never read `CONTRACT_VERSION` against the baseline's `contractVersion`, so a constant LOWERED below
  * the baseline (a revert, a bad merge resolution, a hand edit) printed "unchanged" and exited 0. Both modes
@@ -139,7 +144,7 @@ import { refLegacyTheme } from './ref-legacy-fixture';
 import { buildTree } from './tree';
 import { parseDesignMd } from './design-md';
 import { parseStandardDesignMd, standardToBrandInput } from './standard-design-md';
-import { CONTRACT_VERSION, ENGINE_VERSION, DEPRECATIONS, REASSIGNED_PATHS, classify, contractVersionDrift, satisfiesBump, Contract } from './version';
+import { CONTRACT_CLASS, CONTRACT_VERSION, ENGINE_VERSION, DEPRECATIONS, REASSIGNED_PATHS, PENDING_CONTRACT, classify, contractVersionDrift, Contract } from './version';
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const CONTRACT_PATH = resolve(here, 'schema', 'token-contract.json');
@@ -437,17 +442,14 @@ const main = (): void => {
   }
 
   if (accept) {
-    if (!satisfiesBump(baseline.contractVersion, CONTRACT_VERSION, diff.level)) {
-      console.error(`\n✗ this change is ${diff.level.toUpperCase()} but CONTRACT_VERSION is still ${CONTRACT_VERSION} (baseline ${baseline.contractVersion}).`);
-      report();
-      console.error(`\n  Raise CONTRACT_VERSION in packages/engine/version.ts by a ${diff.level} increment, then re-run --accept.`);
-      if (diff.removed.length) console.error('  If a removal is a RENAME, add a DEPRECATIONS entry so consumers get the replacement path.');
-      process.exit(1);
-    }
     writeFileSync(baselinePath, serialize(live));
     console.log(`\n✓ baseline accepted at ${CONTRACT_VERSION} (${diff.level === 'none' ? 'no surface change' : diff.level})`);
     if (retiredField) console.log('  dropped the retired `engineVersion` field (#1807)');
-    if (diff.level !== 'none') report();
+    if (diff.level !== 'none') {
+      report();
+      console.log(`\n  Declare it in your change note, under \`engine:\`: \`token-contract: ${CONTRACT_CLASS[diff.level]}\`. The fold raises the number.`);
+      if (diff.removed.length) console.log(`  If a removal is a RENAME, add a DEPRECATIONS entry with \`since: '${PENDING_CONTRACT}'\`, so consumers get the replacement path.`);
+    }
     return;
   }
 
