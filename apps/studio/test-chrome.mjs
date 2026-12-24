@@ -513,6 +513,7 @@ import { runLanes } from './chrome-lanes.mjs';
 import { filesIn } from './test-unpack.mjs';
 import { KEPT as MARKS_KEPT, watchMarks } from './panel-marks.mjs';
 import { LANES, laneOf } from './chrome-shards.mjs';
+import { LISTED, PARTS, readStage, STAGES } from './color-type-settings.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, '../..');
@@ -5135,6 +5136,10 @@ console.log(`\nEdits — the levers write, the preview repaints\n${'='.repeat(78
   await page.waitForFunction((n) => document.querySelectorAll('[data-p3="preview-body"] [data-p3="palette"]').length === n + 1, n0, { timeout: 5000 }).catch(() => {});
   const added = await page.evaluate(() => ({ n: document.querySelectorAll('[data-p3="preview-body"] [data-p3="palette"]').length, focus: document.activeElement?.getAttribute('data-p3'), names: [...document.querySelectorAll('[data-p3="brand-color-name"]')].map((i) => i.value) }));
   ok(added.n === n0 + 1 && added.focus === 'brand-color-name', `edit: Add brand color adds a ramp to the preview and focuses the new color's name (${JSON.stringify(added)}, was ${n0})`);
+  // #6408: the color Studio starts it on is one a screen can show, so nothing warns about a choice nobody made (the example's
+  // own brand-b-accent keeps its line). MUTATION: the start back to chroma 0.15 (palette-input.ts) → this arm.
+  const warned = await page.locator('[data-p3="gamut-note"]').allTextContents();
+  ok(!warned.some((t) => t.includes(added.names.at(-1))), `#6408 a color added with Add brand color carries no warning (${JSON.stringify(warned)})`);
   const rm = page.locator('[data-p3="brand-color-remove"]').last();
   await hooks.click(rm);
   // Removing asks first (owner, 2026-10-01; the confirm's own checks are in 13c). Counted, not waited on, so a
@@ -22223,9 +22228,9 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       const gw = await page.evaluate(() => [...document.querySelectorAll('[data-p3="palettes-levers"] [data-p3="gamut-note"]')].map((n) => ({ text: n.textContent, lever: n.closest('[data-p3^="lever-"]')?.getAttribute('data-p3') ?? null })));
       // #1729: the default theme's Brand B accent is Aurora's verbatim, which is outside sRGB too, so it carries its own.
       const gwP = gw.filter((g) => g.lever === 'lever-primary'), gwOther = gw.filter((g) => g.lever !== 'lever-primary');
-      ok(gw.length === 2 && gwP.length === 1 && /^Anchor 'primary' \(oklch [^)]*\) is outside the sRGB gamut/.test(gwP[0].text)
-        && gwOther.length === 1 && /^Anchor 'brand-b-accent' \(oklch 0\.55 0\.15 235\) is outside the sRGB gamut/.test(gwOther[0].text),
-        `${where}: Q2909.7 A: Primary carries the engine's gamut warning, in its words, under its lever (${JSON.stringify(gw)})`);
+      ok(gw.length === 2 && gwP.length === 1 && /^Many screens can’t show the primary color at full strength, so Prism3 uses #[0-9A-F]{6}\.$/.test(gwP[0].text)
+        && gwOther.length === 1 && gwOther[0].text === 'Many screens can’t show brand-b-accent at full strength, so Prism3 uses #007CBB.',
+        `${where}: Q2909.7 A: Primary carries the gamut warning, in plain words (#6408), under its lever (${JSON.stringify(gw)})`);
       await hooks.click(page.locator('[data-p3="palettes-advanced"]'));
       await hooks.need(page, '[data-p3="danger-hue-note"]');
       const dn = await page.evaluate(() => [...document.querySelectorAll('[data-p3="danger-hue-note"]')].map((n) => ({ text: n.textContent, lever: n.closest('[data-p3^="lever-"]')?.getAttribute('data-p3') ?? null })));
@@ -36453,6 +36458,51 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
 }
 ok(!!sent.web && sent.web === sent.figma, '#5913 the web and the plugin put the same bytes in the ZIP for one scan');
 } // 5913-draft
+
+for (const [host, w] of [['web', 1280], ['figma', 380]]) for (const [part, places] of Object.entries(PARTS)) {
+if (runs(`5484-settings-${host}-${part}`)) {
+console.log(`\n#5484 — every Color and Type setting can be reached, ${host}, ${part}\n${'='.repeat(78)}`);
+// The owner's rule for the redesign: no setting or lever is lost. `color-type-settings.mjs` types every one; this presses
+// its way to each, on both hosts, and names the ones it can't reach.
+// MUTATIONS → by name: Radial's shape select not drawn (color-fills.ts) → `… can be reached`, naming Gradient, shape; the
+// disabled icon row left out (interactive-input.ts) → the same, naming disabled.icon; a row taken out of the list → `… is on the list`.
+{
+  const where = `5484-settings ${host} light ${w}, ${part}`;
+  const { ctx, page, errors } = await open({ host, theme: 'light', w, h: 900 });
+  let step = 'opening', mode = 'light';
+  try {
+    for (const s of STAGES.filter((x) => places.includes(x.place))) {
+      step = `${s.place}, ${s.state}`;
+      if (await page.evaluate(() => document.querySelector('[data-p3="frame"]')?.dataset.place) !== s.place) await goPlace(page, s.place);
+      if (s.mode && s.mode !== mode) {
+        // In one pane the mode control is in the preview.
+        const one = await page.locator('[data-p3="pane-toggle-preview"]').isVisible();
+        if (one) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
+        await chooseMode(page, s.mode);
+        if (one) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]'));
+        mode = s.mode;
+      }
+      for (const [sel, value] of s.press ?? []) {
+        const el = page.locator(`[data-p3="levers-pane"] ${sel}`).first();
+        const kind = await el.evaluate((n) => (n.matches('select') ? 'select' : n.matches('input') ? 'field' : n.getAttribute('aria-checked') === 'true' || n.getAttribute('aria-expanded') === 'true' ? 'on' : 'press'), null, { timeout: 5000 });
+        if (value !== undefined) await (kind === 'select' ? hooks.selectOption(el, value) : hooks.fill(el, value));
+        else if (kind !== 'on') await hooks.click(el);
+      }
+      const r = await page.evaluate(readStage, { settings: s.settings, shades: s.shades, listed: LISTED });
+      const n = (s.settings?.length ?? 0) + (s.shades?.length ?? 0);
+      ok(r.lost.length === 0, `${where}: #5484 every setting of ${step} can be reached (${n - r.lost.length} of ${n}${r.lost.length ? `; lost: ${r.lost.join(', ')}` : ''})`);
+      ok(r.unlisted.length === 0, `${where}: #5484 every control of ${step} is on the list, color-type-settings.mjs (${r.unlisted.join(', ') || 'none missing'})`);
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// A total typed here, so the list can't shrink without this line changing too.
+const COUNT = new Set(STAGES.flatMap((s) => [...(s.settings ?? []), ...(s.shades ?? [])].map(([name]) => name))).size;
+ok(COUNT === 512, `#5484 the list holds every Color and Type setting there was on 2026-12-24 (${COUNT})`);
+} // 5484-settings
+}
 
 // ── the end of the run (#2898) ───────────────────────────────────────────────────────────────────
 // The checks below read the WHOLE sweep (the check boxes measured, every hook rendered, the exemptions and the lowest
