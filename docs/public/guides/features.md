@@ -18,7 +18,7 @@ What each Prism3 surface can do. The [ecosystem diagram](../ecosystem/) shows ho
 | Start from a color, an example or a `design.md` <!-- feature: start-brand --> | ✓ | ✓ | – | ✓ from a `design.md` (`theme_from_brief`) |
 | Start from the colors and type in a Figma file <!-- feature: load-from-figma --> | ✓ Start › Open a scan | ✓ Start › From this Figma file | ✓ `scan-facts` reads the file for a scan | – |
 | Set levers with a live preview <!-- feature: set-levers, preview --> | ✓ | ✓ | – | ✓ list the levers (`list_levers`), no preview |
-| Check contrast in every mode <!-- feature: contrast-results --> | ✓ Color › Contrast <!-- src: apps/studio/src/shell/pages.ts@"id: 'color', label: 'Color'".."id: 'contrast', label: 'Contrast'"#0530802b --> | ✓ Color › Contrast | – | ✓ `theme_brand`, `theme_from_brief` |
+| Check contrast in every mode <!-- feature: contrast-results --> | ✓ Color › Contrast <!-- src: apps/studio/src/shell/pages.ts@"id: 'color', label: 'Color'".."id: 'contrast', label: 'Contrast'"#727028ad --> | ✓ Color › Contrast | – | ✓ `theme_brand`, `theme_from_brief` |
 | Keep the working brand <!-- feature: remember-brand --> | ✓ in this browser <!-- src: apps/studio/src/persist-local.ts@"/** Storage key for the working".."catch { return { text }; }"#b6f9f70a --> | ✓ in the Figma file, when Update file writes the theme <!-- src: apps/plugin/src/persist-figma.ts@"export const NS = 'prism3".."root.setSharedPluginData"#ba150bb3 --> | – | – |
 | Import a `design.md` brief <!-- feature: read-design-md --> | ✓ | ✓ | – | ✓ `theme_from_brief` |
 | Check a brand without generating it <!-- feature: validate-brand --> | – | – | – | ✓ `validate_brand` |
