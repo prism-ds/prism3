@@ -43,6 +43,8 @@ const notesOf = (r: StoredRepair): string[] => {
       const label = r.mode !== undefined ? `The ${r.mode} anchor for '${r.column}'` : r.builtIn ? `The ${r.column} anchor` : `The anchor for '${r.column}'`;
       return [`${label} moved from ${String(r.from)} to ${r.to}, the nearest step on its ramp.`];
     }
+    // Q6102.1 A: one line per name. DRAFT wording for the owner.
+    case 'name': return [`The ${{ color: 'color', column: 'button set', gradient: 'gradient', curve: 'curve' }[r.what]} '${r.from}' is now named '${r.to}', because two tokens had the same name in the stylesheet. Update any code that uses the old name.`];
     // DRAFT wording for the owner (#6028).
     case 'wash': return [`The ${r.state} wash moved from ${String(r.from)}% to ${r.to}%, because text was too faint on it.`];
   }

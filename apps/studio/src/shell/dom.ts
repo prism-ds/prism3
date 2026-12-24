@@ -316,6 +316,27 @@ export const setBusy = (b: HTMLElement, busy: boolean): void => {
   else { b.removeAttribute('aria-disabled'); b.removeAttribute('aria-busy'); }
 };
 
+/** #6313: run `draw`, which rebuilds or moves what is in `root`, and leave its spinners turning. An element put into the
+ *  page starts its animations over, so a spinner redrawn at each progress message stuttered. One drawn again under the
+ *  same `data-spin` is the element that was there, and each spinner still there goes on from where its turn was. */
+export const keepSpins = (root: HTMLElement, draw: () => void): void => {
+  const spins = (): HTMLElement[] => [...root.querySelectorAll<HTMLElement>('.p3-spin')];
+  const turning = (el: HTMLElement): CSSAnimation[] => el.getAnimations({ subtree: true }) as CSSAnimation[];
+  // Read before the draw: an animation whose element leaves the page loses its start.
+  const was = spins().map((el) => ({ el, from: new Map(turning(el).map((a) => [a.animationName, a.startTime])) }));
+  draw();
+  if (!was.length) return;
+  for (const el of spins()) {
+    const w = was.find((x) => x.el === el) ?? was.find((x) => x.el.dataset.spin !== undefined && x.el.dataset.spin === el.dataset.spin);
+    if (!w) continue;
+    if (w.el !== el) el.replaceWith(w.el);
+    for (const a of turning(w.el)) {
+      const at = w.from.get(a.animationName) ?? null;
+      if (at !== null && a.startTime !== at) a.startTime = at;
+    }
+  }
+};
+
 /**
  * A bar tile (the owner's top-bar decision, 2026-10-05, "A · Menu bar"): a borderless control, its mark (a glyph, or
  * a glyph and a count) over a small label, with a tooltip under it on hover and on keyboard focus. The label shows

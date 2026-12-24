@@ -1160,6 +1160,89 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
   await page.close();
 }
 
+// ── #6323, #6329: a run's result and the drawer's read are heard while the drawer is open, and in the minimized strip ──
+//
+// The polite lines rode in the top bar. The open Updates drawer holds everything before it `inert`, and the minimized
+// strip hides the frame, so in both the words changed outside the accessibility tree and nobody heard them. ACTUAL is every
+// change of a polite region that is drawn and not inert as it changes, and that was in the page before it changed.
+// EXPECTED is the words, literals, that the panel already shows or says elsewhere.
+//
+// MUTATIONS, each failing here by name:
+//   · the lines appended to `bar` again (`frame.ts`) → `#6323 a failed run …`, `#6323 a finished run …`, `#6329 …`.
+//   · `live.textContent = …` dropped where the read lands (`shell/update-file.ts`) → `#6323 a file that can't be read …`
+//     and `#6323 the read …`.
+{
+  const listen = (page) => page.evaluate(() => {
+    const known = new Set(document.querySelectorAll('[role="status"], [role="alert"], [aria-live]'));
+    window.__heard = [];
+    new MutationObserver((ms) => {
+      for (const r of new Set(ms.map((m) => (m.target.nodeType === 1 ? m.target : m.target.parentElement)?.closest('[role="status"], [role="alert"], [aria-live]')))) {
+        if (r && known.has(r) && r.isConnected && !r.closest('[inert]') && r.checkVisibility() && r.textContent.trim()) window.__heard.push(r.textContent.trim());
+      }
+      for (const r of document.querySelectorAll('[role="status"], [role="alert"], [aria-live]')) known.add(r);
+    }).observe(document.body, { childList: true, characterData: true, subtree: true });
+  });
+  const heard = async (page, words) => {
+    await page.waitForFunction((w) => window.__heard.includes(w), words, { timeout: 5000 }).catch(() => {});
+    return page.evaluate(() => window.__heard.splice(0));
+  };
+  const FILE = { type: 'file-sets', present: ['button', 'tag'], setUp: true, queued: [], due: { button: { state: 'due', reason: 'definition' }, tag: { state: 'due', reason: 'definition' } } };
+  const row = (def, hash) => ({ def, hash, members: 12, update: 4, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false });
+  const CHECK = { type: 'update-check', previewHash: 'H-6323', missing: [], refused: [], sets: [row('button', 'a'), row('tag', 'b')] };
+  const openDrawer = async (page) => {
+    await hooks.click(page.locator('[data-p3="update-file"]'), { timeout: 4000 });
+    await hooks.need(page, '[data-p3="update-checking"]');
+    await listen(page);
+  };
+
+  const RUNS = [
+    ['a failed run', { ok: false, headline: '✗ Update failed', summary: 'Figma refused the write.', lines: ['Figma refused the write.'] }, 'Update file failed: Figma refused the write.'],
+    ['a finished run', { ok: true, headline: '✓ 2 sets updated', summary: '2 sets updated.', lines: ['2 sets updated.'] }, 'Update file finished.'],
+  ];
+  for (const [what, result, words] of RUNS) {
+    const { page, errors } = await openPanel();
+    await openDrawer(page);
+    await post(page, FILE);
+    const read = await heard(page, 'Updates, 2 due');
+    if (result.ok) ok(read.includes('Updates, 2 due'), `#6323 the read an opened drawer waits for says what is due once it lands: heard ${JSON.stringify(read)}`);
+    await hooks.need(page, '[data-p3="update-due-row"]');
+    await post(page, CHECK);
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, { timeout: 5000 }).catch(() => {});
+    await hooks.click(page.locator('[data-p3="update-go"]'), { timeout: 4000 });
+    await hooks.need(page, '[data-p3="update-run-row"]');
+    await page.evaluate(() => { window.__heard.length = 0; });
+    await post(page, { type: 'component-update-result', ...result });
+    const said = await heard(page, words);
+    ok(said.includes(words) && await page.locator('[data-p3="update-drawer"]').count() === 1,
+      `#6323 ${what} is heard with the Updates drawer still open: heard ${JSON.stringify(said)}, wanted ${JSON.stringify(words)}`);
+    ok(errors.length === 0, `#6323 ${what}: no console errors (${errors.slice(0, 2).join(' · ')})`);
+    await page.close();
+  }
+  {
+    const { page } = await openPanel();
+    await openDrawer(page);
+    await post(page, { type: 'file-sets', present: [], setUp: false, queued: [], due: {}, error: 'Figma closed the page' });
+    const words = 'Couldn’t read this file’s component sets. Close this and try again.';
+    const said = await heard(page, words);
+    ok(said.includes(words), `#6323 a file that can't be read is heard in the open drawer: heard ${JSON.stringify(said)}`);
+    await page.close();
+  }
+  {
+    const { page } = await openPanel();
+    await post(page, { type: 'ui-minimized', minimized: true });
+    await page.waitForFunction(() => document.documentElement.dataset.strip === 'true', null, { timeout: 5000 }).catch(() => {});
+    await listen(page);
+    const strip = await page.evaluate(() => document.documentElement.dataset.strip === 'true');
+    await post(page, { type: 'agent-started', id: 'm1', cmd: 'apply-theme' });
+    const start = await heard(page, 'Apply theme, Writing to Figma…');
+    await post(page, { type: 'apply-result', ok: false, headline: '✗ Apply failed', summary: 'The file is read-only.', lines: ['The file is read-only.'] });
+    const end = await heard(page, 'Apply theme failed: The file is read-only.');
+    ok(strip && start.includes('Apply theme, Writing to Figma…') && end.includes('Apply theme failed: The file is read-only.'),
+      `#6329 an agent's run is heard as it starts and as it ends in the minimized strip: strip ${strip}, start ${JSON.stringify(start)}, end ${JSON.stringify(end)}`);
+    await page.close();
+  }
+}
+
 // ── #2507: a run that ends with no verdict leaves the status line empty ─────────────────────────────
 //
 // Q194 keeps a finish on the line until the next start, but a run that ends with no verdict of its own (an agent
