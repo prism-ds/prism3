@@ -1236,14 +1236,14 @@ async function tabClick(page, id) {
 /** Go to a place by its clicks, and wait for the frame to say it shows that place: a real condition, never a duration.
  *  #2909: Theme's tab row comes back with the Theme area, so from Components or an area drawn as a page (Export) the
  *  rail's Theme tile comes first. */
+/** #5484: the settings that measure contrast are in a closed group on Color › Contrast. */
+const openHow = async (page) => { const t = page.locator('[data-p3="contrast-how-toggle"][aria-expanded="false"]'); if (await t.count()) await hooks.click(t); };
 const goPlace = async (page, place) => {
   const away = await page.evaluate(() => { const f = document.querySelector('[data-p3="frame"]'); return f?.dataset.place === 'components' || f?.dataset.layout === 'page'; });
   if (place !== 'components' && away) await hooks.click(page.locator('[data-p3="rail-theme"]'));
   for (const sel of SWEEP_PLACES[place]) await hooks.click(page.locator(sel));
   await page.waitForFunction((p) => document.querySelector('[data-p3="frame"]')?.dataset.place === p, place);
-  // #5484: the settings that measure contrast are in a closed group.
-  const how = page.locator('[data-p3="contrast-how-toggle"][aria-expanded="false"]');
-  if (place === 'color-contrast' && await how.count()) await hooks.click(how);
+  if (place === 'color-contrast') await openHow(page);
   await page.evaluate(() => document.fonts.ready);
 };
 /** The places the rendered tab row offers, by the same spelling (`tab-<id>`, then `<id>-sub-<sub>` for a tab with a
@@ -2870,6 +2870,7 @@ const surfPage = async (page, k) => {
   if (await page.locator(levers).count()) return;
   await hooks.click(page.locator(sub));
   await hooks.need(page, levers);
+  if (k === 'floor') await openHow(page);
 };
 /** #5186 (owner decision A): in a picker on Auto, the step Auto resolves to is a no-op, so an arm that means to write
  *  takes `want` unless it is that step, and then the next step along (the one before, at the end). The earlier edits
@@ -4698,6 +4699,7 @@ await hooks.arm('smoke arm 15 of 42', async () => {
   // and not drawn while it is on. On Color › Contrast since #4804.
   await hooks.click(page.locator('[data-p3="color-sub-contrast"]'));
   await hooks.need(page, '[data-p3="contrast-levers"]');
+  await openHow(page);
   const dm = '[data-p3="lever-disabled-min"]';
   const fullSwitch = '[data-p3="disabled-full-switch"]';
   const fullOn = () => page.evaluate((s) => document.querySelector(s)?.getAttribute('aria-checked'), fullSwitch);
