@@ -124,7 +124,7 @@ Labels are short, start with a verb for an action, and use sentence case. A desc
 
 Generated from the plan that builds the design-file component: 15 members. Values are token names; a px value appears only where the build writes a number.
 
-The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
+The token names and px values here are the ones the default brand settings give. A brand's own settings can give others, such as a different minimum width, and a brand may not emit every name on this page. For one brand's names and values, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 
