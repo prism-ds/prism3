@@ -678,22 +678,25 @@ console.log('\nthe retired tables, in Update file › Clean up (Q668 A, Q412 A)'
   await hooks.click(page.locator('[data-p3="update-file"]'));
   await hooks.click(page.locator('[data-p3="update-tab-clean"]'));
   // #5198 slice 4 (the q5-cleanup board): each table is its own row in the "Style-guide tables" group, named, with the
-  // board's second line and Retired; the one Remove takes the checked ones.
-  await until(page, 'the retired tables listed', () => !!document.querySelector('[data-p3="clean-row-tables"]'));
+  // board's second line. #6140: a run removes the ones nobody changed, so these start unchecked, marked Edited, and Remove
+  // takes the ones a person checks.
+  await until(page, 'the retired tables listed', () => !!document.querySelector('[data-p3="clean-group-tables"] .p3-upd-qrow'));
   const offer = await page.evaluate(() => ({ group: document.querySelector('[data-p3="clean-group-tables"]') ? 'listed' : null,
-    names: [...document.querySelectorAll('[data-p3="clean-row-tables"]')].map((n) => [n.querySelector('.p3-upd-setname')?.textContent ?? null, n.querySelector('[data-p3="clean-row-word"]')?.textContent ?? null]),
+    names: [...document.querySelectorAll('[data-p3="clean-group-tables"] .p3-upd-qrow')].map((n) => [n.querySelector('.p3-upd-setname')?.textContent ?? null, n.querySelector('[data-p3="clean-row-why"]')?.textContent ?? null, n.querySelector('[role="checkbox"]')?.getAttribute('aria-checked') ?? null]),
     label: document.querySelector('[data-p3="clean-prune-confirm"]')?.textContent ?? null }));
   let st = await read(page);
-  ok(offer.group === 'listed' && JSON.stringify(offer.names) === JSON.stringify([['Style guide — Inverse', 'Retired'], ['Style guide — Legacy', 'Retired']]) && sentOf(st, 'style-guide-cleanup').length === 0,
-    `Q668 A, Q412 A, #5198 s4: Clean up lists each retired table as its own row, Retired, and removes nothing (${JSON.stringify(offer)})`);
+  ok(offer.group === 'listed' && JSON.stringify(offer.names) === JSON.stringify([['Style guide — Inverse', 'Edited', 'false'], ['Style guide — Legacy', 'Edited', 'false']]) && sentOf(st, 'style-guide-cleanup').length === 0,
+    `Q668 A, Q412 A, #5198 s4: Clean up lists each retired table as its own row, unchecked and marked Edited (#6140), and removes nothing (${JSON.stringify(offer)})`);
+  for (const name of ['Style guide — Inverse', 'Style guide — Legacy']) await hooks.click(page.locator(`[data-p3="clean-pick"][aria-label="${name}"]`));
+  const label = await page.evaluate(() => document.querySelector('[data-p3="clean-prune-confirm"]')?.textContent ?? null);
   await hooks.click(page.locator('[data-p3="clean-prune-confirm"]'));
   await posted(page, 'style-guide-cleanup', 1);
   st = await read(page);
-  ok(offer.label === 'Remove 2 items' && JSON.stringify(sentOf(st, 'style-guide-cleanup')[0]?.ids) === JSON.stringify(['12:34', '12:99']),
-    `Q412 A: "${offer.label}" asks the main thread to remove exactly the listed tables, by id (${JSON.stringify(sentOf(st, 'style-guide-cleanup')[0])})`);
+  ok(offer.label === 'Remove 0 items' && label === 'Remove 2 items' && JSON.stringify(sentOf(st, 'style-guide-cleanup')[0]?.ids) === JSON.stringify(['12:34', '12:99']),
+    `Q412 A: "${label}" asks the main thread to remove exactly the tables checked, by id (${JSON.stringify(sentOf(st, 'style-guide-cleanup')[0])})`);
   await post(page, { type: 'style-guide-cleanup-result', ok: true, removed: ['12:34', '12:99'], summary: '2 tables removed: Style guide — Inverse, Style guide — Legacy' });
-  await until(page, 'the retired tables gone from Clean up', () => !document.querySelector('[data-p3="clean-row-tables"]'));
-  ok(await page.locator('[data-p3="clean-row-tables"]').count() === 0, 'Q412 A: once removed, Clean up no longer offers them');
+  await until(page, 'the retired tables gone from Clean up', () => !document.querySelector('[data-p3="clean-group-tables"]'));
+  ok(await page.locator('[data-p3="clean-group-tables"]').count() === 0, 'Q412 A: once removed, Clean up no longer offers them');
   ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
   await page.close();
 }

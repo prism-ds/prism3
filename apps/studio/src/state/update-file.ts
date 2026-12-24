@@ -676,7 +676,7 @@ export const UPDATE_COPY = {
   cleanWhy: { edited: 'Edited', published: 'Published', unchecked: 'Not checked' },
   cleanWhyLine: (y: PruneWhy, vars: number | null): string => (vars ? `${vars} variable${vars === 1 ? '' : 's'} the brand doesn’t write · ` : '') + (y.w === 'published' ? 'Other files may use it. Prism3 can’t see them.'
     : y.w === 'unchecked' ? `Prism3 can’t tell who made ${(vars ?? 1) === 1 ? 'it' : 'them'}` : y.of ? `A copy of ${y.of}. Kept unless you tick it.` : 'Renamed since Prism3 made it. Kept unless you tick it.'),
-  cleanTableEdited: 'Edited, moved or copied. Prism3 no longer draws it.',
+  cleanTableEdited: 'Edited, moved, copied or too old to check.',
   cleanChecking: 'Checking for stale items…',
   cleanNone: 'Nothing stale in this file.',
   /** #6015 (the issue's recommendation A), DRAFT: why a removal of usage panels, specs or tables failed, or how far it got. */

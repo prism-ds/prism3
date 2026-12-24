@@ -609,7 +609,7 @@ ok(goWhyOf({ off: null, waiting: false, steps: 1, blocked: ['Icon'] }) === null 
     `#5198 s4 rows: a set's canvas labels, counted, its own glyph for its tile (${at('furn=button')?.line})`);
   ok(at('panel=1:2')?.name === 'Checkbox' && at('panel=1:9')?.name === 'Slider' && at('panel=1:2')?.line === 'Usage panel · panels are off in Docs' && at('panel=1:2')?.word === 'Panels off',
     `#5198 s4 rows: a usage panel row per set, named as the file names the set (${JSON.stringify(items.filter((x) => x.group === 'panels').map((x) => x.name))})`);
-  ok(at('table=9:1')?.line === 'Edited, moved or copied. Prism3 no longer draws it.' && at('table=9:1')?.why === 'edited',
+  ok(at('table=9:1')?.line === 'Edited, moved, copied or too old to check.' && at('table=9:1')?.why === 'edited',
     `#6140 rows: a retired table still listed is one somebody changed, so it starts unticked (${at('table=9:1')?.line})`);
   ok(cleanItemsOf({ groups: null, panels: { removable: 4 }, tables: [], setName: String }).length === 0
     && cleanItemsOf({ groups: null, panels: { removable: 0, sets: [] }, tables: [], setName: String }).length === 0,
