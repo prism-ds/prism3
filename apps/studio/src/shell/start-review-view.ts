@@ -78,16 +78,15 @@ const overview = (report: FileFactsReport): HTMLElement => {
   bar.setAttribute('role', 'img');
   bar.setAttribute('aria-label', START_COPY.overviewBar);
   const legend = h('ul', 'p3-review-legend');
-  o.groups.forEach((g, i) => {
+  o.groups.forEach((g) => {
     const seg = hook(h('span', 'p3-review-seg'), 'review-overview-seg');
     seg.style.flexGrow = String(g.uses);
-    seg.dataset.tone = String(i);
     seg.dataset.group = g.key;
     bar.append(seg);
     const li = hook(h('li', 'p3-review-leg'), 'review-overview-group');
     li.dataset.group = g.key;
     const key = h('span', 'p3-review-key');
-    key.dataset.tone = String(i);
+    key.dataset.group = g.key;
     const meta = [START_COPY.overviewRow(g.distinct, g.uses), g.bound ? START_COPY.overviewBound(g.bound) : ''].filter(Boolean).join(' · ');
     li.append(key, h('span', 'p3-review-legname', g.label), h('span', 'p3-review-hint', meta), hook(h('span', 'p3-review-pvalue', shareText(g)), 'review-overview-share'));
     legend.append(li);

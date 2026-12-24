@@ -202,10 +202,10 @@ export const mountStart = (into: HTMLElement, lend: StartLend, cl: (() => void)[
     const summary = had?.tagName === 'SUMMARY' ? nameOf(had.parentElement!) : null;
     const caret = had instanceof HTMLTextAreaElement ? ([had.selectionStart, had.selectionEnd] as const) : null;
     page.replaceChildren(...render(lend));
-    shown = state.phase;
     foot.replaceChildren(...(state.phase === 'review' ? finish(lend, state, more) : []));
     foot.hidden = state.phase !== 'review';
     if (!foot.hidden) place();
+    shown = state.phase;
     for (const d of page.querySelectorAll('details')) if (open.has(nameOf(d))) d.open = true;
     const row = pickRow ? page.querySelector<HTMLElement>(`[data-pick="${pickRow}"]`) : null;
     const to = summary ? [...page.querySelectorAll('details')].find((d) => nameOf(d) === summary)?.querySelector('summary')
