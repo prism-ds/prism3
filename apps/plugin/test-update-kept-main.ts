@@ -388,5 +388,24 @@ ok(JSON.stringify(reachedOne.strokes).includes('"r":0.8') && (lastOne.children a
 ok(tagMembers().filter((m) => m !== lastOne).every((m) => !m.getSharedPluginData('prism3', 'memberUpdating') && !m.getSharedPluginData('prism3', 'memberLeftAt')),
   '#5891 main/finished: every other variant is finished, with no mark and no record of the stop left on it');
 
+// 9. #6419, #6418 — A SET KEPT WHOLE FOR AN EDIT IS NOT A FAILED RUN. Radio-control is current, and a designer renames one
+// layer in one variant, so the update has nothing it can write there. EXPECTED is typed; ACTUAL is what main.ts posts and
+// the set's own node. Mutations: `keptWhole` always false → `#6419 main/kept whole`, `#6419 main/results`; `editsIn`
+// counting every path → `#6419 main/results`; `onVersion.say` never set → `#6419 main/version`; the lines naming each
+// kept variant dropped → `#6418 main/named`.
+const renamedIn = (setOf('radio-control').children as any[]).find((m) => m.children?.length);
+const wasNamed = String(renamedIn.children[0].name);
+renamedIn.children[0].name = 'my layer';
+const cR = await send({ type: 'update-check-request', defs: ['radio-control'] }, ['update-check']);
+const uR = await send({ type: 'update-sets', defs: ['radio-control'], previewHash: cR?.previewHash, handEdits: 'keep' }, ['component-update-result']);
+ok(cR?.sets?.[0]?.handEdited === 1 && uR?.ok === true && uR.completed === true && !(uR.causes ?? []).length && String(uR.headline) === '✓ 1 set left as it is, edits kept',
+  `#6419 main/kept whole: a run that kept a renamed layer finished, and says so (${JSON.stringify({ edited: cR?.sets?.[0]?.handEdited, ok: uR?.ok, completed: uR?.completed, headline: uR?.headline })})`);
+ok(JSON.stringify(uR?.results) === '[{"def":"radio-control","did":"left","edits":1,"turnedOff":true}]',
+  `#6419 main/results: the set's own result says it was left for one edit, and that its updates are off now (${JSON.stringify(uR?.results)})`);
+ok(renamedIn.children[0].name === 'my layer' && (uR?.lines ?? []).some((l: string) => l.startsWith('radio-control: ') && l.includes(String(renamedIn.name)) && l.includes('kept as you edited it')),
+  `#6418 main/named: the renamed layer is still named so (was ${wasNamed}), and the result names its variant (${(uR?.lines ?? []).find((l: string) => l.includes('kept as you'))})`);
+const vAt = posted.findIndex((m) => m?.type === 'version-saved'), rAt = posted.findIndex((m) => m?.type === 'component-update-result');
+ok(vAt >= 0 && vAt < rAt && posted[vAt].title === 'Saved before Prism3 updated Radio.Control', `#6419 main/version: the panel is told the saved version's title, before the result (${JSON.stringify(posted[vAt])})`);
+
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);
 process.exit(failed ? 1 : 0);

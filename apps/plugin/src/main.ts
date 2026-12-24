@@ -59,7 +59,7 @@ import { styleRenamedNote } from './rename-styles';
 import { applyComponentPlan, partialWriteOf } from './write-components';
 import type { ComponentProgress, CompPageTarget, CompNode, ComponentsApi } from './write-components';
 import { rereadAfter } from './run-read';
-import { saveBeforeBuild, saveVersion } from './version-title';
+import { onVersion, saveBeforeBuild, saveVersion } from './version-title';
 import { applyUpdate, applyVerdict, fallbackLine, otherMisses, splitFontFallbacks, ledgerAfter, unsavedSetsOf, withRecordRefused, previewHashOf, staleRefusal, type ApplyHost, type ApplyProgress, type UpdateChoices } from './update-apply';
 import { scaffoldSkeleton, resolveComponentPage, fileComponentsPageOf } from './file-setup';
 import { emptiedLine, emptyFormerPages, formerPageOpenText, formerPagesPruneText, pageMovesDue, pageMovesLine, relocateSets, removeEmptyFormerPages, type RelocateOutcome } from './page-moves';
@@ -394,6 +394,7 @@ const withNoteAhead = <M extends { summary: string; lines: string[] }>(m: M, lin
  *  (`activity-log.ts`). The panel's verdicts are recorded as `uiSink` posts them, an agent's as `forward` does. */
 const buildId = parseBuildId(BUILD_LABEL);
 const activityLog = createActivityLog({ now: () => new Date(), commit: buildId.kind === 'tree' ? buildId.commit : buildId.kind === 'commit' ? buildId.commit : null, build: BUILD_LABEL });
+onVersion.say = (title) => postToUi({ type: 'version-saved', title });
 const uiSink: ActionSink = { post: (m) => { try { activityLog.post(m, 'panel', null); } catch { /* a reader */ } postToUi(m); }, data: () => undefined };
 
 // THE PRIMARY CHANNEL — measured, not assumed, and this ordering is the opposite of how #836 framed it.

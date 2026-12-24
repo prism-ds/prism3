@@ -332,7 +332,8 @@ export type SetPreview = {
   /** `lost` (#2673): the edit is at or under a layer the update removes or replaces, so an apply that wrote the member
    *  would rebuild it without the edit. Always a conflict. Under Keep and Accept the apply skips the member. Absent
    *  otherwise. */
-  handEdits: { member: string; path: string; conflict: boolean; structural: boolean; lost?: true }[];
+  /** `layer` (#6419): this path is a layer added or removed by hand, or one inside it, so a count of edits can tell a rename. */
+  handEdits: { member: string; path: string; conflict: boolean; structural: boolean; lost?: true; layer?: 'added' | 'removed' }[];
   /** #2865 (owner decision A) — the def's summary, to write as the description of the set (or, for a single-component
    *  def, of each component) whose description is still Prism3's (`descriptionIsOurs`) and differs from it. `from` is
    *  each different description it replaces, once. In the set's `previewHash`. Absent when none is due. `each` (#5123
@@ -1147,11 +1148,12 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
       // difference on an edited node cannot be split into the edit's part and the plan's part, and it is
       // reported as a conflict. That can over-report; it never hides one.
       const moved = planMoved || (revField !== null && revField !== rev);
+      const added = new Set(edit.added), removed = new Set(edit.removed);
       for (const p of [...edit.changed, ...edit.added, ...edit.removed]) {
         const at = p.replace(/#\d+$/, '');
         // AN EDIT THE UPDATE WOULD LOSE (#2673) is a conflict whatever moved: the update rebuilds its layer.
         const lost = loses(at);
-        handEdits.push({ member: m.name, path: p, conflict: lost || (moved && touched.has(at)), structural, ...(lost ? { lost: true as const } : {}) });
+        handEdits.push({ member: m.name, path: p, conflict: lost || (moved && touched.has(at)), structural, ...(lost ? { lost: true as const } : {}), ...(added.has(p) ? { layer: 'added' as const } : removed.has(p) ? { layer: 'removed' as const } : {}) });
       }
     }
   }

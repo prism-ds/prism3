@@ -506,6 +506,11 @@ export type Cause = {
   readonly todo?: string;
 };
 
+/** #6419: how one set of an applied update went. `did`: `updated`; `current`, already up to date; `check`, written with something left to look at; `left`,
+ *  nothing written, because of the edits on it; `off`, its updates are off; `failed`, stopped or not updated. `edits`: a
+ *  person's edits still in it. `turnedOff`: this run turned its updates off. */
+export type SetResult = { readonly def: string; readonly did: 'updated' | 'current' | 'check' | 'left' | 'off' | 'failed'; readonly edits?: number; readonly turnedOff?: true };
+
 /** Messages the main thread sends TO the UI iframe. */
 export type MainToUi =
   /** Result of an `apply-theme` write: ok + a human summary (counts / any misses) for the UI.
@@ -566,6 +571,8 @@ export type MainToUi =
     /** #3359: the ids of the sets this build made first (#1633, #3308), as the "Also built" line names them, so the
      *  panel's run does not post a queued one again. Absent where nothing was built first. */
     alsoBuilt?: string[] }
+  /** #6419: a named version was saved, before the first write it covers: its title, as Figma's version history lists it. */
+  | { type: 'version-saved'; title: string }
   /** Result of the in-place update's dry run, or of a baseline capture (#2265) — the `{ok, headline, summary}`
    *  shape, its own kind for the one-kind-per-fact reason: "what would an update change" is not "did my build
    *  land", and must not overwrite the build's verdict on the Components page. The agent link sends the dry run
@@ -587,7 +594,9 @@ export type MainToUi =
     completed?: boolean;
     /** #4067: the sets the applied update wrote to (`wroteTo` in `update-apply.ts`), the count its headline gives, so
      *  Update file's run line says the same number. Absent from every other verdict of this kind. */
-    sets?: number }
+    sets?: number;
+    /** #6419: how each set the applied update reached went (`setResults`). Absent from every other verdict of this kind. */
+    results?: SetResult[] }
   /** Result of a `file-setup` scaffold (#1554) — the same `{ok, headline, summary}` shape as
    *  `apply-result` / `component-result`, a DISTINCT variant for the same one-kind-per-fact reason: "did
    *  the page skeleton get laid" is separately true and separately actionable from a theme or component
