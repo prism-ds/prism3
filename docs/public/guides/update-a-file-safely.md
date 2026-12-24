@@ -42,7 +42,7 @@ When nothing is queued, the tab says **Nothing queued**, "Sets chosen on Compone
 
 1. Choose **Updates** in the top bar.
 2. Uncheck what should wait, and check what should go. <!-- src: apps/studio/src/state/update-file.ts@"held: 'Held · stays"#1dcfbc27 -->
-3. Choose **Update file**, at the drawer's foot. On a file that isn't set up yet, the button reads **Set up and update**. <!-- src: apps/studio/src/state/update-file.ts@"go: 'Update file',".."goFresh: 'Set up and" -->
+3. Choose **Update file**, at the drawer's foot. On a file that isn't set up yet, the button reads **Set up and update** while **Set up file** is ticked. <!-- src: apps/studio/src/state/update-file.ts@"go: 'Update file',".."goFresh: 'Set up and" -->
 
 The drawer stays open and the run starts. The steps run one at a time: Set up file, Theme, the update in place, To add, Style guides, Specs, then the cover. The update in place runs before To add, though To add is listed first. <!-- src: apps/studio/src/state/update-file.ts@"export const STEP_ORDER"#19d7907a --> One exception: when the run draws usage panels in a file that lacks the template they are drawn from, To add runs first and builds the sets that template is made from. <!-- src: apps/studio/src/state/update-file.ts@"#4809: THE USAGE PANELS' PREREQUISITES".."return queued.length ?"#64ae11f6 --> On a file's first run, with Theme ticked, the run then ends by drawing About this library, and the cover if you added one. <!-- src: apps/studio/src/state/update-file.ts@"export const stepsOf"..": k === 'cover' ? (!f"#b271d5ab -->
 
