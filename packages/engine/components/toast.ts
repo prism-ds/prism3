@@ -7,7 +7,7 @@
  * ONE component on an `intent` axis, `neutral | success`, neutral first (call 2 A): 2 members. A toast confirms the
  * user's own action and is safe to miss (call 1 A); errors, warnings, lasting states and an action that has no other
  * route go to a banner, so there is no danger or warning member. Neutral carries no glyph (call 3 A); success carries
- * the circled check FieldMessage uses. No size axis (the brief names one size) and no state axis: a toast is not
+ * the solid circled check Banner uses (owner decision 6 A on #5483). No size axis (the brief names one size) and no state axis: a toast is not
  * interactive, and its nested Button and FlushIconButton.Neutral carry their own states and prototype reactions.
  *
  * ── THE SURFACE (call 9 A) ────────────────────────────────────────────────────────────────────────────────────
@@ -84,6 +84,8 @@ export const toast: ComponentDef = {
     'label': 'color.inverse.text.primary',
     'success.icon': 'color.inverse.icon.success',
     'shadow': 'shadow.lg',
+    // 8px, between a menu's or a popover's 6px and a dialog's 12px (#5483): those two open from a trigger, and a toast floats
+    // on its own.
     'radius': 'radius.xl',
     // ── TYPE AND GLYPH.
     // 14px (#3165): one body step below the 16px the toast was built at, after the option rows' label (#3153).
@@ -154,10 +156,10 @@ export const toast: ComponentDef = {
       },
       successGlyph: {
         kind: 'vector',
-        glyph: 'status-success',
+        glyph: 'status-success-solid',
         size: 'glyph-size',
         presentWhen: { intent: ['success'] },
-        note: 'The success glyph, a circled check, hidden from assistive technology: the message carries the meaning. A neutral toast has no glyph.',
+        note: 'The success glyph, a check in a solid circle, hidden from assistive technology: the message carries the meaning. A neutral toast has no glyph.',
       },
       message: {
         kind: 'text',
@@ -382,6 +384,7 @@ export const toast: ComponentDef = {
       'The live-region timing (one frame after the region exists) and NVDA\'s behavior, against current assistive technology.',
     ],
     evolution: [
+      'The success glyph is the solid circled check, Banner\'s (owner decision 6 A on #5483, 2026-12-23). Toast was built to match Banner, which moved to the solid glyphs later (#2925).',
       // Moved from `contested` (#1716): each describes a decision already taken, so it is evolution.
       'Decided: Q436 (a) (#2668): the close nests FlushIconButton.Neutral (Q386, as Dialog), not the proposal\'s IconButton.Neutral; FlushIconButton gains a `surface` axis (`default | inverse`, appended last, following IconButton\'s) so the glyph reads on the inverse card, with Counter and Dialog naming `surface: default` on their nests. Decided: Q367 (c): the action label stays the nested Button\'s text, as Dialog\'s footer, not a toast text property. Decided: Q532.1 A: the 8px gap between the message and the controls stays as built (the proposal leaves it open; the wireframe uses 8px).',
       'Decided: Q3165.1 A (#3165): with the message at 14px, the card takes a floor at `size.md.height`, so a one-line toast with no action measures 44 at comfortable rather than 37; the alternatives were holding 40 with a 24px floor on the message row, or no floor.',

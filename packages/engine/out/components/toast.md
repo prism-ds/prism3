@@ -22,7 +22,7 @@ Shown on the default member: intent `neutral`.
 1. **Container** — The toast: the inverse surface, its shadow and its corners. It is never shorter than a medium control, and holds the message on the start side and the action and close button on the end side.
 2. **Content** — The glyph and the message. It takes the width the action and close button do not.
 3. **Glyph cell** — One line of the message tall, centering the glyph on the message's first line.
-4. **Success glyph** — The success glyph, a circled check, hidden from assistive technology: the message carries the meaning. A neutral toast has no glyph.
+4. **Success glyph** — The success glyph, a check in a solid circle, hidden from assistive technology: the message carries the meaning. A neutral toast has no glyph.
 5. **Message** — The message. It wraps onto a second line rather than truncating.
 6. **Controls** — The action and the close button, at the end edge.
 7. **Action** (optional) — The action: a Button, text, small, on the inverse surface, reading "Action" until a designer names it. Off by default.
@@ -190,7 +190,7 @@ Keyed by `intent`.
 
 - `container/controls/action` nests `button` at `appearance=text, size=small, surface=inverse, inset=default, state=rest, leading icon=false, trailing icon=false`
 - `container/controls/close` nests `flush-icon-button-neutral` at `shape=flush, size=small, surface=inverse, state=rest`
-- `container/content/glyphCell/successGlyph` nests `icon/status-success`
+- `container/content/glyphCell/successGlyph` nests `icon/status-success-solid`
 
 | Property | Type | Default |
 | --- | --- | --- |
