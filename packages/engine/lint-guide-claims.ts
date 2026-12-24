@@ -983,10 +983,12 @@ const referenceFiles = [...tracked].filter((f) => f.startsWith('docs/public/refe
 if (indexPages.length < 10 || referenceFiles.length < 2) fail('LLMS', `read ${indexPages.length} page link(s) from docs/public/index.html and ${referenceFiles.length} reference file(s), expected 10 and 2 or more, so this arm checked almost nothing`);
 for (const p of indexPages) if (!llmsLinks.has(p)) fail('LLMS', `docs/public/index.html links ${p}, and docs/public/llms.txt does not. An agent starts there and never finds the page: add it.`);
 for (const p of referenceFiles) if (!llmsLinks.has(p)) fail('LLMS', `docs/public/${p} ships, and docs/public/llms.txt does not link it: add it.`);
+/** The token pages (#5983), drawn from the emission. */
+const TOKEN_PAGES = ['color', 'type', 'space', 'shape', 'motion'].map((p) => `foundations/${p}.html`);
 /** A component page isn't a file (#5983): the site draws `components/<id>.html`, and serves `<id>.md`, from the engine's
  *  markdown for a component. The index stands for the folder. */
 const isComponentPage = (l: string): boolean => { const id = /^components\/([a-z][\w-]*)\.(?:html|md)$/.exec(l)?.[1]; return id !== undefined && (id === 'index' ? l.endsWith('.html') : tracked.has(`packages/engine/out/components/${id}.md`)); };
-for (const l of llmsLinks) if (!/^[a-z]+:/i.test(l) && !tracked.has(`docs/public/${l}`) && !isComponentPage(l)) fail('LLMS', `docs/public/llms.txt links ${l}, which is not a file under docs/public.`);
+for (const l of llmsLinks) if (!/^[a-z]+:/i.test(l) && !tracked.has(`docs/public/${l}`) && !isComponentPage(l) && !TOKEN_PAGES.includes(l)) fail('LLMS', `docs/public/llms.txt links ${l}, which is not a file under docs/public.`);
 
 if (!areaMentions) fail('AREA', 'no guide names a rail area as the rail draws it, so the guides were not read for this arm');
 
