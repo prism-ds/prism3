@@ -134,6 +134,9 @@ const GLYPHS = {
   pulse: 'activity',
   agent: 'robot-face',
   // Surfaces & fills' icon pairing button (S4f, QA-B12): locked while icons follow their text, unlocked while set on their own.
+  // Q5484.7 A: the Settings and Preview switch, where its words don't fit.
+  sliders: 'adjustments-horizontal',
+  eye: 'eye',
   lock: 'lock',
   unlock: 'lock-open',
   restore: 'arrows-diagonal',
@@ -371,6 +374,23 @@ export const escapeTip = (host: HTMLElement, drawn: () => boolean, set: (on: boo
   host.addEventListener('pointerenter', arrive);
   // A press focuses a tile too; only keyboard focus draws the tip, so only it brings the tip back.
   host.addEventListener('focus', () => { if (host.matches(':focus-visible')) arrive(); });
+};
+/** Q5484.4 A: a full-width page's one row at the top, where Theme and Components have theirs: its title, then its tabs. */
+export const pageHead = (title: HTMLElement, ...rest: HTMLElement[]): HTMLElement => {
+  title.classList.add('p3-preview-title');
+  const row = hook(h('div', 'p3-pagehead'), 'page-head');
+  row.append(title, ...rest);
+  return row;
+};
+/** A page's tabs as a menu, for the narrow tier, where the row can't hold them beside the title (as Theme's do, Q7). */
+export const tabMenu = (role: string, name: string, items: readonly { readonly id: string; readonly label: string }[], pick: (id: string) => void): { readonly el: HTMLElement; readonly set: (id: string) => void } => {
+  const el = h('div', 'p3-selwrap p3-tabmenu');
+  const sel = hook(h('select', 'p3-select'), role);
+  sel.setAttribute('aria-label', name);
+  for (const t of items) { const o = h('option', undefined, t.label); o.value = t.id; sel.append(o); }
+  sel.onchange = () => pick(sel.value);
+  el.append(sel, glyph('chev'));
+  return { el, set: (id) => { sel.value = id; } };
 };
 const tileParts = <B extends HTMLElement>(btn: B, role: string, label: string | null): { readonly btn: B; readonly mark: HTMLElement; readonly tip: HTMLElement } => {
   const mark = h('span', 'p3-tile-mark');
