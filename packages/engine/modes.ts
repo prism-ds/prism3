@@ -760,10 +760,15 @@ export const pureExtremeInk = (fill: RGB, family: 'light' | 'dark', min: number)
  * is deliberately NOT matched: its focused/selected step off the rest absolute by design (#1456).
  */
 const FILL_TWIN_OF_REST = /^(interactive\.[^.]+\.)fill\.rest$/;
+/** THE BUTTON → SELECTED CONTROL OVERRIDE TWINS (#5976). Where a button keeps the brand color as entered, a selected control's
+ *  hover, press and mark are names of their own, so an override on the button's is carried to them, as it was one name before. */
+const SELECTED_TWIN = /^(interactive\.[^.]+\.)(?:(fill\.(?:hover|pressed))|on-fill)$/;
 export function withFillStateTwins(ov: ModeOverrides | undefined): ModeOverrides | undefined {
   if (!ov) return ov;
   const out: ModeOverrides = { ...ov };
   for (const [rolePath, ref] of Object.entries(ov)) {
+    const own = SELECTED_TWIN.exec(rolePath);
+    if (own) { const twin = `${own[1]}${own[2] ? `selected-${own[2]}` : 'on-selected-fill'}`; if (!(twin in ov)) out[twin] = ref; }
     const m = FILL_TWIN_OF_REST.exec(rolePath);
     if (!m) continue;
     for (const st of ['focused', 'selected']) {
@@ -3539,32 +3544,45 @@ export const resolveAllModes = (theme: Theme): ModeResult[] => {
   return results;
 };
 
-/** The roles the exact brand color adds to a button set (#5976), in the modes and on the band where it doesn't act: no edge, and
- *  the selected controls' own fills and mark as they are without it. A name has to hold a value in every mode. A brand it
+/** The roles the exact brand color adds to a button set (#5976), settled in every mode. Where it doesn't act, on a mode or on the
+ *  band: no edge, and the selected controls' own fills and mark as they are without it. A name has to hold a value in every mode. A brand it
  *  changes nothing for gets none of them. */
 const settleExactFill = (theme: Theme, results: ModeResult[]): void => {
   const sets = new Set(results.flatMap((m) => Object.keys(m.roles)).flatMap((k) => /^interactive\.([^.]+)\.fill-edge$/.exec(k)?.[1] ?? []));
   for (const name of sets) for (const m of results) for (const band of ['', 'inverse.']) {
-    const at = `${band}interactive.${name}`;
-    if (m.roles[`${at}.fill-edge`]) continue;
-    const copy = (to: string, from: string, description: string): void => {
-      m.roles[`${at}.${to}`] = { ...must(m.roles[`${at}.${from}`], `${at}.${from}`), description };
-      // A shortfall is told under each name that carries it.
-      m.warnings?.push(...m.warnings.filter((w) => w.role === `${at}.${from}` && !w.against).map((w) => ({ ...w, role: `${at}.${to}` })));
-    };
-    m.roles[`${at}.fill-edge`] = { path: `${theme.namespace}.transparent`, description: `Edge of the ${name} interactive fill — none here, since the fill stands out on its own`, ratio: 1, against: 'self', min: 0, hex: hex(BLACK), alpha: 0, model: 'ink-on-surface' };
-    keepSelected(name, copy);
+    const at = `${band}interactive.${name}`, ov = theme.overrides?.[m.mode as ModeName], on = `${at}.fill.selected`;
+    const own = ['selected-fill.hover', 'selected-fill.pressed', 'on-selected-fill'].map((k) => `${at}.${k}`);
+    const rgbOf = (key: string): RGB => hexToRgb(must(m.roles[key], key).hex);
+    const acts = !!m.roles[`${at}.fill-edge`];
+    if (!acts) {
+      const copy = (to: string, from: string, description: string): void => { m.roles[`${at}.${to}`] = { ...must(m.roles[`${at}.${from}`], `${at}.${from}`), description }; };
+      m.roles[`${at}.fill-edge`] = { path: `${theme.namespace}.transparent`, description: `Edge of the ${name} interactive fill — none here, since the fill stands out on its own`, ratio: 1, against: 'self', min: 0, hex: hex(BLACK), alpha: 0, model: 'ink-on-surface' };
+      keepSelected(name, copy);
+      // The names are new here, so a brand's own color on one goes on now. The override layer ran before they existed.
+      for (const key of own) {
+        const ref = ov?.[key], r = m.roles[key]!;
+        if (!ref) continue;
+        const stepOf = (palette: string, step: string) => theme.palettes.find((p) => p.palette === palette)?.steps.find((s) => s.key === step);
+        const step = must(stepOf(ref.palette, ref.step), `overrides[${m.mode}] '${key}': ${ref.palette} ${ref.step}`), [pal = '', num = ''] = r.against.split('.');
+        const ground = m.roles[r.against] ? rgbOf(r.against) : stepOf(pal, num)?.rgb;
+        Object.assign(r, { path: `${theme.namespace}.${ref.palette}.${step.key}`, hex: hex(step.rgb), ...(ground ? { ratio: contrast(step.rgb, ground) } : {}) });
+      }
+    }
     // The mark is the label's color, measured on the fill it sits on: the band's selected fill is a step off its rest (#1456), and a
-    // brand can set its own. Where the label can't be read there, black or white can.
-    const mark = m.roles[`${at}.on-selected-fill`]!, on = `${at}.fill.selected`, ground = hexToRgb(must(m.roles[on], on).hex);
-    if (contrast(hexToRgb(mark.hex), ground) < mark.min) {
+    // brand can set its own. Where the label can't be read there, black or white can. A mark the brand set itself stays, and so does the
+    // mark beside a button that keeps its color: it is what it was without the setting.
+    const mark = m.roles[`${at}.on-selected-fill`]!, ground = rgbOf(on);
+    if (!acts && contrast(hexToRgb(mark.hex), ground) < mark.min && !ov?.[`${at}.on-fill`] && !ov?.[`${at}.on-selected-fill`]) {
       const [key, rgb] = contrast(WHITE, ground) > contrast(BLACK, ground) ? ['white', WHITE] as const : ['black', BLACK] as const;
       Object.assign(mark, { path: `${theme.namespace}.${key}`, hex: hex(rgb) });
     }
     Object.assign(mark, { against: on, ratio: contrast(hexToRgb(mark.hex), ground) });
-    // Its hover and press answer to that mark, not to the button's label (#5792's second pair).
-    for (const st of ['hover', 'pressed']) {
-      const role = `${at}.selected-fill.${st}`, r = m.roles[role]!, min = r.alsoAgainst?.min;
+    // Its hover and press answer to that mark, not to the button's label (#5792's second pair). A shortfall is told under each
+    // name that carries it, from the colors as they are now.
+    if (m.warnings) m.warnings = m.warnings.filter((w) => !own.includes(w.role));
+    for (const role of own) {
+      const r = m.roles[role]!, min = r.alsoAgainst?.min;
+      if (r.min > 0 && r.ratio < r.min) (m.warnings ??= []).push({ role, ratio: r.ratio, min: r.min });
       if (!min) continue;
       r.alsoAgainst = { against: `${at}.on-selected-fill`, min };
       const ratio = contrast(hexToRgb(r.hex), hexToRgb(mark.hex));
@@ -3784,8 +3802,8 @@ const settleSolidTint = (theme: Theme, results: ModeResult[], only?: { color: st
   const nominalOf = (st: string): number => (st === 'hover' ? start.hover : st === 'selected' ? TINT_NOMINAL.selected : start.pressed);
   for (const [prefix, groundKey, groundName] of only ? grounds.slice(0, 1) : grounds) {
     for (const color of columns) {
-      // A button that keeps the brand color as entered (#5976) leaves the tint where it was: on the step it would have taken.
-      const fillKeyIn = (m: ModeResult): string => `${prefix}interactive.${color}.fill.${prefix === '' && m.roles[`interactive.${color}.fill-edge`] ? 'selected' : 'rest'}`;
+      // A button that keeps the brand color as entered (#5976) leaves the tint where it was: on the step it would have taken, its edge.
+      const fillKeyIn = (m: ModeResult): string => `${prefix}interactive.${color}.${prefix === '' && (m.roles[`interactive.${color}.fill-edge`]?.min ?? 0) > 0 ? 'fill-edge' : 'fill.rest'}`;
       // Every mode must carry the fill and the ground, or there is no single step to choose.
       if (!results.every((m) => m.roles[fillKeyIn(m)] && m.roles[groundKey])) continue;
       const inkKeyOf = (st: string) => `${prefix}interactive.${color}.text.${st === 'selected' ? 'pressed' : st}`;
