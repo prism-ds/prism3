@@ -340,6 +340,7 @@ step, 950, where no shadow shows on the page.
 - **Only a black page.** At 950 the card and menu already stand off the page, and the owner declined to move them. Every
   other dark page keeps its panel on the card.
 - **A brand's own colors win.** An override of `foreground.raised` stays, and one of the card still carries the panel.
+  Either one turns the lift off in that mode, grays and edges included, so the brand keeps every color it had.
 
 #### Decided (2026-12-23, #5976): on a gray light page, quiet status backgrounds are the status color at 10%
 

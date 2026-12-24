@@ -368,7 +368,7 @@ export const DARK_PAGE_STEP = 900;
  *  stay pure black, where a shadow and the scrim cannot show, so the panel is the one surface that steps. */
 export const HC_DARK_RAISED_STEP = 850;
 
-const modeConfigs = (ns: string, neutralPalette: string, neutral: Step[], surfaces: SurfacesConfig = {}, descriptors: ModeDescriptor[] = BUILTIN_MODES, palettes: { palette: string; steps: Step[] }[] = [{ palette: neutralPalette, steps: neutral }]): Record<ModeName, ModeCfg> => {
+const modeConfigs = (ns: string, neutralPalette: string, neutral: Step[], surfaces: SurfacesConfig = {}, descriptors: ModeDescriptor[] = BUILTIN_MODES, palettes: { palette: string; steps: Step[] }[] = [{ palette: neutralPalette, steps: neutral }], ownsPanel: (mode: string) => boolean = () => false): Record<ModeName, ModeCfg> => {
   const stepsByPalette = new Map(palettes.map((p) => [p.palette, p.steps]));
   const nearestIn = (steps: Step[], num: number): Step => steps.reduce((a, b) => (Math.abs(b.num - num) < Math.abs(a.num - num) ? b : a));
   const nNear = (num: number): Step => nearestIn(neutral, num);
@@ -495,11 +495,12 @@ const modeConfigs = (ns: string, neutralPalette: string, neutral: Step[], surfac
   // elevation by BORDER (escalated to ≥4.5:1), not by near-invisible surface tints.
   const flat = (c: Cand): SurfSet => ({ primary: c, secondary: c, tertiary: c });
 
-  const mk = (r: ReturnType<typeof resolve>, kind: ModeCfg['kind'], family: 'light' | 'dark', mins: MinSet): ModeCfg => {
+  const mk = (r: ReturnType<typeof resolve>, kind: ModeCfg['kind'], family: 'light' | 'dark', mins: MinSet, own: boolean): ModeCfg => {
     // A BLACK DARK PAGE LIFTS ITS PANEL (#5976, owner Q-BL3.3 A, 2026-12-23). Its second tier, card and panel were one step, so a
     // menu or dialog had no edge where no shadow shows. The panel is the step past the card, and the mode's floor, so
-    // every color drawn on it clears its limit there, as in high contrast dark.
-    const raised = family === 'dark' && kind === 'standard' && r.baseNum === 1000 ? r.fg.secondary : undefined;
+    // every color drawn on it clears its limit there, as in high contrast dark. A mode where the brand set its own panel or
+    // card is not lifted: its colors were fitted to the page, and the brand's panel can be lighter than the lifted one.
+    const raised = !own && family === 'dark' && kind === 'standard' && r.baseNum === 1000 ? r.fg.secondary : undefined;
     const lifts = raised && luminance(raised.rgb) > luminance(r.floor.rgb);
     const floor = lifts ? raised : r.floor;
     return { surface: r.base, floor, floorName: short(floor), floorLabel: lifts ? 'foreground.raised' : r.floorLabel, ...(raised ? { raised } : {}), bg: r.bg, bgInverse: r.bgInverse, fg: r.fg, fgInverse: r.fgInverse, inverseSurface: r.invRgb, family, kind, tintNum: r.tintNum, baseNum: r.baseNum, pageDeclared: r.pageDeclared,
@@ -532,7 +533,7 @@ const modeConfigs = (ns: string, neutralPalette: string, neutral: Step[], surfac
       // High contrast light's page is white whatever the brand's light page is, so its quiet status fills step from white
       // (#6023). From the brand's own page they sat on a step meant for a darker one, vivid on white.
       ? hcMk(d.family === 'light' ? white : black, d.family === 'light' ? black : white, r.floor, r.floorLabel, d.family, d.mins, d.family === 'light' ? stepsPast(neutralPalette, 0, 1)[0] ?? r.tintNum : r.tintNum)
-      : mk(r, d.kind, d.family, d.mins);
+      : mk(r, d.kind, d.family, d.mins, ownsPanel(d.name));
   }
   return out;
 };
@@ -787,7 +788,10 @@ export function withFillStateTwins(ov: ModeOverrides | undefined): ModeOverrides
 export const raisedChoice = (family: 'light' | 'dark', lever: RaisedSurface | undefined): RaisedSurface =>
   family === 'light' ? lever ?? RAISED_SURFACE_DEFAULT : 'card';
 /** Whether this brand's own dark page is black, so its panel sits a step past the card there (#5976, Q-BL3.3 A). */
-export const liftsInDark = (theme: Pick<Theme, 'surfaces'>): boolean => theme.surfaces?.dark?.base === 'black';
+export const liftsInDark = (theme: Pick<Theme, 'surfaces' | 'overrides'>): boolean => theme.surfaces?.dark?.base === 'black' && !ownsPanel(theme, 'dark');
+/** Whether the brand set this mode's panel, or the card the panel follows, itself. */
+const ownsPanel = (theme: Pick<Theme, 'overrides'>, mode: string): boolean =>
+  ['foreground.raised', 'foreground.primary'].some((k) => theme.overrides?.[mode as ModeName]?.[k] !== undefined);
 
 /**
  * THE SCRIM'S STEP (#3050, owner Q825 B). `scrim.default` aliases `black-alpha.<step>`, and the `scrimStrength` lever
@@ -3399,12 +3403,12 @@ export const resolveAllModes = (theme: Theme): ModeResult[] => {
     return baseDesc ? [{ ...baseDesc, name: cm.name, ...(cm.surfaces ? { surfaces: cm.surfaces } : {}) }] : [];
   });
   const descriptors = [...BUILTIN_MODES, ...custom];
-  const cfgs = modeConfigs(theme.namespace, theme.roleToPalette.neutral, neutral, theme.surfaces, descriptors, theme.palettes);
+  const cfgs = modeConfigs(theme.namespace, theme.roleToPalette.neutral, neutral, theme.surfaces, descriptors, theme.palettes, (m) => ownsPanel(theme, m));
   // A mode with its own grays (an added brand's, #4472) lays its page and tiers on them, so its config reads that ramp.
   for (const d of descriptors) {
     const own = withModePalettes(theme, d.name).roleToPalette.neutral;
     if (own !== theme.roleToPalette.neutral)
-      cfgs[d.name] = must(modeConfigs(theme.namespace, own, must(ramps.get(own), `palette '${own}'`), theme.surfaces, [d], theme.palettes)[d.name], `mode config '${d.name}'`);
+      cfgs[d.name] = must(modeConfigs(theme.namespace, own, must(ramps.get(own), `palette '${own}'`), theme.surfaces, [d], theme.palettes, (m) => ownsPanel(theme, m))[d.name], `mode config '${d.name}'`);
   }
   // Only the modes the brand opted into (light always; dark/HC opt-in — docs/11 Pillar 1; customs
   // appended last). Canonical order preserved (Object.keys order: built-ins first, then customs),
