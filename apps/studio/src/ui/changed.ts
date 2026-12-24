@@ -24,9 +24,11 @@ export type Show = 'all' | 'changed' | 'below';
 export const shadeName = (s: { palette: string; step: string } | null | undefined): string =>
   !s ? '' : !s.palette || s.step === 'white' || s.step === 'black' ? capWord(s.step) : `${capWord(s.palette)} ${s.step}`;
 
-/** The value a row's button says. Automatic keeps its shade in the button's tooltip and spoken name; the picker shows it. */
-export const rowValue = (changed: boolean, shade: string): { text: string; full: string } =>
-  changed ? { text: shade, full: `${shade}, changed by you` } : { text: AUTOMATIC, full: shade ? `${AUTOMATIC}, ${shade}` : AUTOMATIC };
+/** The value a row's button says. Automatic keeps its shade in the button's tooltip and spoken name; the picker shows it. `note` is
+ *  what the row must still say while automatic: the row it follows (#5428). */
+export const rowValue = (changed: boolean, shade: string, note = ''): { text: string; full: string } =>
+  changed ? { text: shade, full: `${shade}, changed by you` }
+    : { text: [AUTOMATIC, note].filter(Boolean).join(', '), full: [AUTOMATIC, shade, note].filter(Boolean).join(', ') };
 
 /** Whether the brand holds a value of its own for lever `key`, other than the one it has unset. */
 export const leverChanged = (key: string): boolean => {
@@ -38,7 +40,7 @@ export const leverChanged = (key: string): boolean => {
 export const drawCount = (title: Element | null, n: number): void => {
   if (!title || !n) return;
   const count = hook(h('span', 'p3-changed-n', changedCount(n)), 'changed-count');
-  if (title.parentElement?.matches('.p3-lsec-titlerow, .p3-icard-line')) { title.after(count); return; }
+  if (title.parentElement?.matches('.p3-lsec-titlerow, .p3-icard-line')) { (title.nextElementSibling?.matches('.p3-info') ? title.nextElementSibling : title).after(count); return; }
   const row = h('div', 'p3-lsec-titlerow');
   title.replaceWith(row);
   row.append(title, count);
