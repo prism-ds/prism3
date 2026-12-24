@@ -48,7 +48,7 @@ export type SgRunTable = { readonly key: string; readonly title: string; readonl
 export type DetailKey = 'apply' | 'components' | 'filesetup' | 'styleguide';
 /** The operations the Activity drawer shows (UI redesign S11): the four writes with a verdict slot, the
  *  prune, the boot read-back, and Draw specs (#2830, owner decision Q713 A: a row of its own, like Style guides). */
-export type OpKey = DetailKey | 'prune' | 'readback' | 'specs' | 'override' | 'layeredits';
+export type OpKey = DetailKey | 'prune' | 'readback' | 'specs' | 'override' | 'layeredits' | 'remap';
 /** The operation an agent command runs, by the command's name. `status` writes nothing and posts no
  *  verdict, so it has none. Keyed by the plugin's `AgentCmd` names, which arrive as strings. */
 export const AGENT_OP: Readonly<Record<string, OpKey>> = {
@@ -67,12 +67,14 @@ export const AGENT_OP: Readonly<Record<string, OpKey>> = {
   // `NODE_WRITE_COMMANDS` is here (`test-agent-link.ts` `layer-edits/ops`). Only the agent link sends them.
   'set-properties': 'layeredits', 'swap-instances': 'layeredits', 'restyle-text': 'layeredits',
   'rename-layers': 'layeredits', 'set-layout': 'layeredits', annotate: 'layeredits', 'set-text': 'layeredits',
+  // #5563: the panel's Remap run, named here so a refusal of it finds its row. No agent command has the name.
+  remap: 'remap',
 };
 /** Which operation's verdict a host message is. */
 const VERDICT_OP: Partial<Record<HostMessage['kind'], OpKey>> = {
   'apply-result': 'apply', 'component-result': 'components', 'component-update-result': 'components', 'file-setup-result': 'filesetup', 'style-guide-result': 'styleguide',
   'prune-result': 'prune', 'seed-info': 'readback', 'override-result': 'override',
-  'layer-edits-result': 'layeredits',
+  'layer-edits-result': 'layeredits', 'remap-result': 'remap',
 };
 
 /** Every host-fed slot, one per fact: the host sends one kind per fact, and the UI keeps a slot per
@@ -157,6 +159,8 @@ export interface HostSession {
   /** #5329: the agent's last Layer edits run this session (a node write, such as `set-properties`): its verdict. Never
    *  `pending`, for the same reason as `overrideState`. */
   readonly layerEditsState: ActionState;
+  /** #5563: the panel's last Remap run this session. */
+  readonly remapState: ActionState;
   /** The state of the file-setup scaffold (#1558) — same shape, its own slot, for the same reason
    *  `componentState` is separate from `applyState`: three actions, three buttons, three verdicts. A
    *  file-setup verdict cannot report into the theme or component write's pill without claiming something
@@ -349,6 +353,7 @@ export const initialHostSession = (): HostSession => ({
   specsClean: { busy: false, count: null, verdict: null },
   overrideState: null,
   layerEditsState: null,
+  remapState: null,
   fileSetupState: null,
   styleGuideState: null,
   componentProgress: null,
@@ -398,6 +403,7 @@ const unpend = (op: OpKey, s: HostSession): Partial<HostSession> => {
     case 'specs': return {};
     case 'override': return {};
     case 'layeredits': return {};
+    case 'remap': return s.remapState === 'pending' ? { remapState: null } : {};
   }
 };
 
@@ -517,6 +523,8 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
       // A preview writes nothing and is not an Activity run (#3394): it settles the agent's run and fills no slot.
       if (m.preview) return s;
       return { ...s, overrideState: { ok: m.ok, headline: m.headline, summary: m.summary, lines: m.lines } };
+    case 'remap-result':
+      return { ...s, remapState: { ok: m.ok, headline: m.headline, summary: m.summary, causes: m.causes } };
     case 'layer-edits-result':
       return { ...s, layerEditsState: { ok: m.ok, headline: m.headline, summary: m.summary, lines: m.lines } };
     case 'file-setup-result':
@@ -540,7 +548,7 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
     // #2075 S2: Start's scan carries no host state; `main.ts` hands each one to the Start area's review (`start-review.ts`).
     case 'scan-progress': case 'scan-result': case 'scan-error': case 'scan-scope':
     // #5563: Remap's scan goes to its page (`shell/remap.ts`).
-    case 'layer-scan-progress': case 'layer-scan-result': case 'layer-scan-error':
+    case 'remap-progress': case 'layer-scan-progress': case 'layer-scan-result': case 'layer-scan-error':
       return s;
     case 'style-guide-tables':
       // The `style-guide-progress` rule: accepted only while the panel's own run is pending.
@@ -679,7 +687,8 @@ export const topicsFor = (m: HostMessage, prev: HostSession, next: HostSession):
     case 'component-update-result': return ['host', 'host:components'];
     case 'file-setup-result': return ['host', 'host:detail', 'host:filesetup'];
     case 'override-result': return ['host'];
-    case 'layer-edits-result': return ['host'];
+    case 'layer-edits-result': case 'remap-result': return ['host'];
+    case 'remap-progress': return [];
     case 'style-guide-result': return ['host', 'host:detail', 'host:styleguide'];
     case 'component-progress': return next === prev ? [] : ['host:progress'];
     case 'style-guide-progress': return next === prev ? [] : ['host:progress'];

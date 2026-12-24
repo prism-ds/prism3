@@ -52,7 +52,7 @@ export const SOMEONE = 'Someone';
  *  operation is listed, kept or not, so a new one fails typecheck here until it is placed. */
 const KEEPS: Readonly<Record<ActivityOp, boolean>> = {
   apply: true, components: true, filesetup: true, styleguide: true, prune: true, specs: true, update: true, override: true,
-  readback: false, layeredits: true,
+  readback: false, layeredits: true, remap: true,
 };
 export const KEPT_OPS: readonly ActivityOp[] = (Object.keys(KEEPS) as ActivityOp[]).filter((op) => KEEPS[op]);
 

@@ -20,7 +20,7 @@ import { outputChoiceOf, type OutputChoice } from '../../plugin/src/output-choic
 import type { UiToMain, MainToUi, OfType, Cause, StyleGuideOptions, StyleGuideCatalog, StyleGuideCatalogCollection, StyleGuideCatalogTable, StyleGuideKind, PruneGroups, PruneHold, SetResult } from '../../plugin/src/messages';
 import type { ActivityStep, ActivityRunning } from '../../plugin/src/activity-log';
 import type { ScanScope, ScopeRead } from './state/scan-scope';
-import type { LayerScan } from '../../plugin/src/layer-scan-types';
+import type { LayerScan, RemapShown } from '../../plugin/src/layer-scan-types';
 import type { MatchTargets } from '@prism3/engine';
 import type { ThemeDetail, DetailRow, DetailStyle, StyleKind } from '../../plugin/src/theme-detail';
 
@@ -89,6 +89,8 @@ export type HostMessage =
   | { kind: 'layer-scan-progress'; pages: number; page: number; layers: number }
   | { kind: 'layer-scan-result'; scan: LayerScan; own: readonly string[]; targets: MatchTargets | null }
   | { kind: 'layer-scan-error'; message: string }
+  | { kind: 'remap-progress'; done: number; total: number; version: string }
+  | { kind: 'remap-result'; ok: boolean; headline: string; summary: string; causes: readonly Cause[] | null; result: RemapShown | null }
   | { kind: 'style-guide-tables'; tables: { key: string; title: string; page: string }[] }
   | { kind: 'style-guide-table'; index: number; status: 'drawing' | 'done' | 'failed'; reason: string | null }
   | { kind: 'component-progress'; phase: 'build' | 'wire' | 'retry'; done: number; total: number; chunkMs: number; throttled: boolean }
@@ -280,7 +282,11 @@ export interface HostCommit {
    *  `layer-scan-progress`, then `layer-scan-result` or `layer-scan-error`. */
   /** #5563: select the layers that hold one of Remap's values, on the canvas (Figma only). */
   selectLayers(ids: readonly string[]): void;
-  scanLayers(scope: ScopeRead, input: Extract<UiToMain, { type: 'layer-scan' }>['input']): void;
+  scanLayers(scope: ScopeRead | { from: 'ids'; ids: string[] }, input: Extract<UiToMain, { type: 'layer-scan' }>['input']): void;
+  /** #5563: write Remap's matches (Figma only). Answered by `remap-progress`, then `remap-result`, or `refused`. */
+  applyRemap(run: Omit<Extract<UiToMain, { type: 'remap-apply' }>, 'type'>): void;
+  /** #5563: stop the running Remap after the layer in hand (Figma only). */
+  stopRemap(): void;
   /** #5563: stop the running scan; its result is what was read by then (Figma only). */
   stopScan(): void;
   /** #5563: follow the selection for the scope control, answered by `scan-scope`, or stop (Figma only). */
@@ -382,8 +388,8 @@ export interface HostCommit {
    *  `ok` for that reason — a fraction is not an outcome. */
   onHostMessage(cb: (msg: HostMessage) => void): void;
   /** Ask the host to resize its window to these outer dimensions (#144; Figma only, no-op on web,
-   *  where the browser owns the window). Called continuously while the grip is dragged; `commit`
-   *  is true on pointer-up, the host's cue to persist. The host clamps — this layer does not know
+   *  where the browser owns the window). Called continuously while the grip is dragged or an
+   *  arrow key is held on it; `commit` is true as it ends, and on a press (#6333): the host's cue to persist. The host clamps — this layer does not know
    *  the minimum usable size. */
   requestResize(width: number, height: number, commit: boolean): void;
 }
@@ -440,12 +446,28 @@ const withGroups = (v: unknown): { groups?: PruneGroups } => { const g = pruneGr
  *  keys, every value `unknown`. Reading a key the member does not have is a compile error at the read,
  *  while every value is still checked before it is used. */
 type Untrusted<M> = { readonly [K in keyof M]?: unknown };
-type Validator<K extends MainToUi['type']> = (m: Untrusted<OfType<MainToUi, K>>) => HostMessage | null;
+type HostOf<K> = Extract<HostMessage, { kind: K }>;
+/** The two messages whose validator may also answer as another kind; each says why where it is written. */
+type AnswersAs = { 'restore-input-library': 'restore-input-empty'; 'hand-edits': 'hand-edits-done' };
+/** #1915: a validator returns its own message's kind, so building another's is a compile error at its entry. */
+type Validator<K extends MainToUi['type']> = (m: Untrusted<OfType<MainToUi, K>>) => HostOf<K | (K extends keyof AnswersAs ? AnswersAs[K] : never)> | null;
+
+/** #1915: THE FIELDS WHOSE TYPES HAVE COME APART, as `type.field`: one the plugin can send with a value `HostMessage`'s
+ *  field of the same name has no place for. The validator would drop that value in silence. A `null` or an absent field
+ *  is not one: every validator says what it does with those. (A message the panel reads elsewhere has no `HostMessage`.) */
+type SharedField<K extends MainToUi['type']> = [HostOf<K>] extends [never] ? never : keyof OfType<MainToUi, K> & keyof HostOf<K> & string;
+type FieldDrift = { [K in MainToUi['type']]: { [F in SharedField<K>]: NonNullable<OfType<MainToUi, K>[F]> extends NonNullable<HostOf<K>[F]> ? never : `${K}.${F}` }[SharedField<K>] }[MainToUi['type']];
+/** Three are meant: `completed: false` reads as absent; Start never asks for a scan by `ids`, which is the agent's; and a
+ *  tables clean-up is the agent's too, and `main.ts` keeps its answer from the panel. */
+type MeantDrift = 'file-setup-result.completed' | 'scan-progress.from' | 'panels-clean-result.of';
+type None<T extends never> = T;
+/** A compile error here names the field. Give `HostMessage` the plugin's type, and its validator the new value. */
+export type NoFieldDrift = None<Exclude<FieldDrift, MeantDrift>>;
 
 /** A `{ok, headline, summary}` verdict. `headline` falls back to the ok flag, not to the summary: a host
  *  build older than the headline field sends none, and letting the ~150-char summary land in the pill
  *  would restore exactly the truncation the field exists to remove. */
-type VerdictKind = 'apply-result' | 'component-result' | 'component-update-result' | 'file-setup-result' | 'style-guide-result';
+type VerdictKind = 'apply-result' | 'component-result' | 'component-update-result' | 'file-setup-result' | 'style-guide-result' | 'remap-result';
 const verdict = <K extends VerdictKind>(kind: K, m: Untrusted<OfType<MainToUi, VerdictKind>>, okText: string, failText: string): { kind: K; ok: boolean; headline: string; summary: string } => {
   const headline = typeof m.headline === 'string' && m.headline ? m.headline : m.ok ? okText : failText;
   return { kind, ok: !!m.ok, headline, summary: String(m.summary ?? '') };
@@ -753,6 +775,16 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
       ? { kind: 'layer-scan-result', scan: s as LayerScan, own: (m.own as unknown[]).filter(str), targets: targetsOf(m.targets) } : null;
   } : null,
   'layer-scan-error': typeof PRISM3_DEV !== 'boolean' || PRISM3_DEV ? (m) => ({ kind: 'layer-scan-error', message: str(m.message) && m.message ? m.message : '' }) : null,
+  'remap-progress': typeof PRISM3_DEV !== 'boolean' || PRISM3_DEV ? (m) => {
+    const [done, total] = [count(m.done), count(m.total)];
+    return done !== null && total !== null ? { kind: 'remap-progress', done, total, version: str(m.version) ? m.version : '' } : null;
+  } : null,
+  // A result with a count missing is shown as one that said nothing, never as zeros.
+  'remap-result': typeof PRISM3_DEV !== 'boolean' || PRISM3_DEV ? (m) => {
+    const r = m.result as Partial<RemapShown> | null | undefined;
+    const whole = r && [r.changed, r.left, r.unchanged, r.partly, r.notReached].every((x) => count(x) !== null) && Array.isArray(r.misses);
+    return { ...verdict('remap-result', m, '✓ remapped', '✗ nothing was remapped'), causes: causesOf(m.causes), result: whole ? r as RemapShown : null };
+  } : null,
   'scan-error': (m) => ({ kind: 'scan-error', message: str(m.message) && m.message ? m.message : '' }),
   // S11.2. A catalog that is not one is dropped: the page keeps asking rather than drawing a tree from nothing.
   'style-guide-catalog': (m) => {
@@ -1001,6 +1033,12 @@ const figmaCommit = (): HostCommit => ({
   scanLayers(scope, input) {
     post({ type: 'layer-scan', scope, input });
   },
+  applyRemap(run) {
+    post({ type: 'remap-apply', ...run });
+  },
+  stopRemap() {
+    post({ type: 'remap-stop' });
+  },
   selectLayers(ids) {
     post({ type: 'select-layers', ids: [...ids] });
   },
@@ -1112,6 +1150,8 @@ const webCommit = (): HostCommit => ({
   scanFile() {/* no file on web: Start imports a report there (#2075 S2, Q-SR2 A) */},
   scanLayers() {/* no file on web (#5563) */},
   selectLayers() {/* no canvas on web (#5563) */},
+  applyRemap() {/* no canvas on web (#5563) */},
+  stopRemap() {/* no canvas on web (#5563) */},
   stopScan() {/* no file on web (#5563) */},
   watchScope() {/* no file on web (#5563) */},
   selectFrame() {/* no canvas on web (#5563) */},
