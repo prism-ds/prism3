@@ -27,6 +27,8 @@
  *      a child of a sibling, as Banner's body text sits in its body row), new since the base, must carry a `slot-text`
  *      entry naming it: placed instances filled the slot with text, and only that entry moves it into the property.
  *      The sibling relation is read off the live defs; the "new since the base" side is arm B's file, out of git.
+ *      `NEW_TEXT_BESIDE_SLOT` admits a text that never was the slot's, each with its reason (#5843); an entry naming a
+ *      property that no longer sits beside a slot fails as stale.
  *
  * ── NEVER IN `regen.ts` ────────────────────────────────────────────────────────────────────────────
  *
@@ -109,6 +111,14 @@ const project = (): Baseline => {
 
 const live = project();
 
+/** #5843 — a TEXT property that is NEW beside a native slot and never held what the slot did, by def and panel name.
+ *  A `slot-text` entry would be wrong for it: an update would read each edited slot as text to carry, and turn on a
+ *  `show` switch the set does not have. The two groups' `items` slot holds only option rows (Q307 A), never a sentence. */
+const NEW_TEXT_BESIDE_SLOT: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  'checkbox-group': { '↳ description text': 'the group\'s own description (#5843); its items slot admits only Checkbox.Row' },
+  'radio-group': { '↳ description text': 'the group\'s own description (#5843); its items slot admits only Radio.Row' },
+};
+
 // #3225 — per def, the TEXT properties (panel names) on a part that is a sibling of a native slot part, read off the
 // live defs: the input to arm C. The base side stays git's (arm B's file); this names which new properties to ask about.
 const siblingTexts: Record<string, string[]> = {};
@@ -120,7 +130,11 @@ for (const def of componentDefs) {
   const texts = Object.entries(def.figmaProperties?.texts ?? {})
     .filter(([, t]) => { const up = parentOf.get(t.part); return (up !== undefined && slotParents.has(up)) || (up !== undefined && slotParents.has(parentOf.get(up) ?? '')); })
     .map(([k, t]) => t.figmaName ?? k);
-  if (texts.length) siblingTexts[def.id] = texts;
+  const admitted = NEW_TEXT_BESIDE_SLOT[def.id] ?? {};
+  const stale = Object.keys(admitted).filter((t) => !texts.includes(t));
+  if (stale.length) die([`STALE: NEW_TEXT_BESIDE_SLOT admits ${def.id}'s '${stale.join("', '")}', which is not a TEXT property beside a native slot — remove the entry.`]);
+  const asked = texts.filter((t) => !(t in admitted));
+  if (asked.length) siblingTexts[def.id] = asked;
 }
 const liveText = `${JSON.stringify(live, null, 2)}\n`;
 const nDefs = Object.keys(live).length;
