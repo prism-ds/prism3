@@ -25,14 +25,12 @@ import { hostOf } from './read-compare';
 import { boundPaint, foreignChip, foreignHost, node, solid, varOf, type N } from './sheet-fixture';
 import { buildSet, plansFor } from './sheet-harness';
 import { readFacts } from './src/component-facts';
-import { materializerFor } from './src/brand-def';
 import { readRecords } from './src/component-records';
 import { AUTHOR_KEY, SHEET_KEY, breakName, drawSheet, writtenFor, type SheetResult } from './src/component-sheet';
 import type { SheetPlan } from './src/component-sheet-model';
 import { CELL_LIMIT } from './src/component-sheet-plan';
 import { outOfDate, fingerprintOf, STATUS_WORDS } from './src/component-status';
 import { specOfFacts } from './src/component-read';
-import { sheetRead } from './src/component-sheet-read';
 import { planFor } from './src/ui/component-sheet';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -45,7 +43,7 @@ const rows = (p: SheetPlan, id: string): string[][] => section(p, id)?.tables.fl
 
 console.log("what a sheet says: a component Prism3 didn't make\n");
 const chip = foreignChip(), facts = await readFacts(chip.set, chip.host), records = await readRecords(chip.set, () => null);
-const theirs = planFor({ type: 'sheet-facts', id: 1, ...sheetRead(facts, records, null), written: [] });
+const theirs = planFor({ type: 'sheet-facts', id: 1, facts: facts, records: records, brand: null, written: [] });
 is([theirs.title, theirs.path, theirs.column[0]], ['Chip', 'Components /', { title: 'Status', text: STATUS_WORDS.none }], 'plan/its name, no brand it doesn\'t have, and its status');
 is(rows(theirs, 'properties'), [['Size', 'S · L, default S'], ['State', 'Rest · Hover, default Rest'], ['Label', 'Text, default Chip'], ['Icon', 'A component, default Star, 1 preferred'], ['Show icon', 'On or off, default off'], ['Mark', 'A component, default not readable']], 'plan/properties, one of them with a default Figma can\'t find');
 is([row(theirs, 'spacing', 'Whole component, padding right'), row(theirs, 'spacing', 'Whole component, padding left')], [['10 · raw', '14 · raw'], ['Space 2.5/x · 10', 'Space 2.5/x · 10']], 'plan/sizes as columns, a raw number marked raw and a variable by its own name');
@@ -54,14 +52,14 @@ is(row(theirs, 'color', 'a/b, fill'), ['Not readable', 'Not readable'], 'plan/a 
 is(rows(theirs, 'missing'), [['Size S, State Hover', 'No variant']], 'plan/the combination with no variant');
 const authors = (p: SheetPlan): string[] => p.sections.filter((s) => s.author).map((s) => `${s.author!.id}: ${s.title}, ${s.author!.mark}`);
 is([authors(theirs), section(theirs, 'absent')], [['purpose: Purpose, Needs an author', 'use: When to use it, and when not to, Needs an author', 'accessibility: Accessibility, Needs an author', 'writing: Writing, Needs an author'], undefined], 'plan/a section nobody has written shows its heading, marked "Needs an author" (Q4365.4 A)');
-const off = planFor({ type: 'sheet-facts', id: 1, ...sheetRead(facts, records, null), written: [], leaveOut: true });
+const off = planFor({ type: 'sheet-facts', id: 1, facts: facts, records: records, brand: null, written: [], leaveOut: true });
 is([authors(off), section(off, 'absent')?.line, section(off, 'absent')?.tables], [[], '4 sections nobody has written are left out.', []], 'option/off: none of them, and one line says how many');
-const someOff = planFor({ type: 'sheet-facts', id: 1, ...sheetRead(facts, records, null), written: ['use', 'writing', 'purpose'], leaveOut: true });
+const someOff = planFor({ type: 'sheet-facts', id: 1, facts: facts, records: records, brand: null, written: ['use', 'writing', 'purpose'], leaveOut: true });
 is([someOff.sections.filter((s) => s.author).map((s) => s.author!.id), section(someOff, 'absent')?.line], [['purpose', 'use', 'writing'], '1 section nobody has written is left out.'], 'option/one somebody wrote stays on the sheet with the option off, and is not counted');
 is(rows(theirs, 'unread').map((r) => r[1]), ['label [2], fills: more than one in one text', '1 variable has no name Figma will give'], 'plan/nothing left out: each thing that couldn\'t be read is listed');
 ok(rows(theirs, 'limits').length === 12, `plan/what a file can't show is on the sheet (${rows(theirs, 'limits').length} lines)`);
 is(outOfDate(theirs.print, fingerprintOf(specOfFacts(facts))), [], 'plan/the sheet keeps the print it was drawn from');
-const library = planFor({ type: 'sheet-facts', id: 1, ...sheetRead({ ...facts, remote: true, whole: false }, { ...records, remote: true }, null), written: [] });
+const library = planFor({ type: 'sheet-facts', id: 1, facts: { ...facts, remote: true, whole: false }, records: { ...records, remote: true }, brand: null, written: [] });
 ok(!section(library, 'missing') && rows(library, 'unread').some((r) => r[1].startsWith('Which variants are missing')) && library.column.some((c) => c.title === 'Where it was read') && library.column[0].text.startsWith(STATUS_WORDS.unknown), 'plan/from a library: missing variants are not claimed, and it says why');
 
 {
@@ -72,7 +70,7 @@ ok(!section(library, 'missing') && rows(library, 'unread').some((r) => r[1].star
   const kinds = node('COMPONENT_SET', 'T', { key: 't', remote: false, componentPropertyDefinitions: { State: { type: 'VARIANT', defaultValue: 'Rest', variantOptions: ['Rest', 'Hover'] } }, children: [
     node('COMPONENT', 'State=Rest', { layoutMode: 'NONE', fills: [{ ...boundPaint('v2'), opacity: 0.1 }], effects: [shade], children: [mark('Show tag#1:1'), dot(), dot()] }),
     node('COMPONENT', 'State=Hover', { layoutMode: 'NONE', fills: [fade], strokes: [solid(0, 0, 0)], children: [mark('Show alert#1:2'), dot()] })] });
-  const p = planFor({ type: 'sheet-facts', id: 1, ...sheetRead(await readFacts(kinds, foreignHost), records, null), written: [] });
+  const p = planFor({ type: 'sheet-facts', id: 1, facts: await readFacts(kinds, foreignHost), records: records, brand: null, written: [] });
   const cells = section(p, 'color')!.tables[0].rows.find((r) => r.name === 'Whole component, fill')!.cells;
   is(cells, [{ text: 'Brand/Main at 10%', paint: { var: 'v2', opacity: 0.1 } }, { text: 'Linear gradient, top to bottom at 20%', note: '#000000 · raw (0%) → #FFFFFF · raw (40%)' }], 'plan/a color the layer sees through says by how much, and a gradient its turn, its stops and its opacity');
   is(section(p, 'effects')!.tables[0].rows[0].cells[0], { text: 'drop shadow 0 2 4 0 #000000 20%', note: 'color Brand/Main' }, 'plan/a shadow with a variable names it, and is not called raw');
@@ -82,7 +80,7 @@ ok(!section(library, 'missing') && rows(library, 'unread').some((r) => r[1].star
 console.log('\none of ours, under its brand\n');
 const AURORA = (EXAMPLE_BRANDS_JSON as unknown as Record<string, BrandInput>).aurora;
 const btn = await buildSet('button', AURORA), bf = await readFacts(btn.set, await hostOf(btn.shim)), br = await readRecords(btn.set, (d) => plansFor(d, AURORA));
-const ours = planFor({ type: 'sheet-facts', id: 1, ...sheetRead(bf, br, materializerFor(AURORA)), brand: AURORA.name, written: [] });
+const ours = planFor({ type: 'sheet-facts', id: 1, facts: bf, records: br, brand: AURORA, written: [] });
 is([ours.title, ours.path, ours.column[0].text, ours.column[2].title], ['Button', 'Aurora / Components /', `${STATUS_WORDS.matches}\n${STATUS_WORDS.under.matches}`, 'Names'], 'plan/Button, its brand, that it matches, and the root its names leave off');
 is(row(ours, 'spacing', 'Whole component, min width'), ['104 · derived', '88 · derived', '128 · derived'], 'plan/a number Prism3 calculates says derived, not raw');
 const spacing = section(ours, 'spacing')!.tables;
@@ -94,7 +92,7 @@ ok(rows(ours, 'definition').some((r) => r[0] === 'States in code only' && r[1] =
 {
   const f = JSON.parse(JSON.stringify(facts)) as typeof facts, kid = f.members[0].root.kids![1];
   for (const m of f.members) m.root.kids = Array.from({ length: 4500 }, (_, i) => ({ ...kid, name: `t${i}`, n: undefined, fills: [{ raw: '#111111' }] }));
-  const big = planFor({ type: 'sheet-facts', id: 1, ...sheetRead(f, records, null), written: [] });
+  const big = planFor({ type: 'sheet-facts', id: 1, facts: f, records: records, brand: null, written: [] });
   const all = big.sections.flatMap((s) => s.tables), cells = all.reduce((n, t) => n + t.rows.length * Math.max(1, t.head.length), 0);
   const cut = all.flatMap((t) => t.rows).filter((r) => r.name === 'Not drawn').map((r) => r.cells[0].text);
   ok(cells <= CELL_LIMIT + 100 && cut.length > 0 && /^\d+ more rows not drawn/.test(cut[0]) && rows(big, 'limits').length === 12, `plan/the limit: a sheet stops at about ${CELL_LIMIT} cells and counts what it left (${cells} cells; ${cut[0]})`);
@@ -148,14 +146,14 @@ const tag = { id: theirs.component.id, name: 'Chip', key: 'k' };
   const wrote = write(g, a, 'purpose', 'A small label people can pick.'), id = wrote.id;
   const more = g.host.node('TEXT'); more.characters = 'And a second layer.'; wrote.appendChild(more);
   is(await writtenFor(g.specs, tag), ['purpose'], 'authors/writing is found by the component, from its id or its key');
-  const b = await g.draw(planFor({ type: 'sheet-facts', id: 1, ...sheetRead(facts, records, null), written: ['purpose'], leaveOut: true })), now = frameOf(b.sheet, 'purpose');
+  const b = await g.draw(planFor({ type: 'sheet-facts', id: 1, facts: facts, records: records, brand: null, written: ['purpose'], leaveOut: true })), now = frameOf(b.sheet, 'purpose');
   ok(b.replaced && !b.kept && b.written === 1 && g.specs.children.length === 1 && now.id === id && now.children.length === 2 && text(now)[0] === 'A small label people can pick.', 'authors/writing in a frame is no edit of the sheet: a redraw replaces the sheet and moves the very same frame, with the option off');
   ok(now.parent.children.length === 2 && !frameOf(b.sheet, 'use') && text(b.sheet).includes('3 sections nobody has written are left out.'), 'authors/it is in the place of the empty one, and the other three are counted');
-  const c = await g.draw(planFor({ type: 'sheet-facts', id: 1, ...sheetRead(facts, records, null), written: ['purpose'] }));
+  const c = await g.draw(planFor({ type: 'sheet-facts', id: 1, facts: facts, records: records, brand: null, written: ['purpose'] }));
   ok(c.written === 1 && frameOf(c.sheet, 'purpose').id === id && text(frameOf(c.sheet, 'use'))[0] === 'Needs an author', 'authors/turned on again, the empty ones are back and the written one never left');
   // Written after the plan was made, with the option off: the plan has no place for it.
   write(g, c.sheet as Any, 'use', 'Use it in a filter bar.');
-  const d = await g.draw(planFor({ type: 'sheet-facts', id: 1, ...sheetRead(facts, records, null), written: ['purpose'], leaveOut: true })).catch(() => null);
+  const d = await g.draw(planFor({ type: 'sheet-facts', id: 1, facts: facts, records: records, brand: null, written: ['purpose'], leaveOut: true })).catch(() => null);
   ok(d?.replaced === false && d.kept === 1 && !(c.sheet as Any).removed && text(c.sheet).includes('Use it in a filter bar.'), 'authors/a section the plan has no place for keeps its whole sheet');
 }
 {
@@ -192,7 +190,7 @@ console.log('\nfrom the selection, through main.ts\n');
   const v = await run(), drawn = page.children.find((n: Any) => n.name === 'Card specs');
   ok(v?.completed === true && !!drawn && versions.length === 1, `main/a copy of a component selected: its sheet is drawn after a version is saved (${v?.headline}: ${String(v?.summary).slice(0, 160)})`);
   ok(!JSON.stringify(posts.filter((p) => p.type === 'component-update-result')).includes('Card'), 'main/the result never names someone\'s component');
-  ok(posts.find((p) => p.type === 'sheet-facts')?.read.members === 2 && text(drawn).includes('S · L'), 'main/both variants were read through the copy');
+  ok(posts.find((p) => p.type === 'sheet-facts')?.facts.members.length === 2 && text(drawn).includes('S · L'), 'main/both variants were read through the copy');
   ok(String(v?.summary).includes('Added the page "↳ File Components"'), 'main/a page made for the parts is said');
   is([posts.find((p) => p.type === 'sheet-facts')?.leaveOut, posts.find((p) => p.type === 'sheet-facts')?.written, text(drawn).filter((t) => t === 'Needs an author').length], [undefined, [], 4], 'main/the unwritten sections show unless the file says otherwise');
   fig.ui.onmessage({ type: 'doc-settings-save', settings: { panels: false, cover: null, styleGuide: null, sheetLeaveOut: true } });

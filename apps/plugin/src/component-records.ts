@@ -10,7 +10,7 @@
  * another brand's settings an unedited Button differs on every variant. Nor is it laid against its own records: they hold each
  * variable by its id, a library's ids are others in another file, and every bound layer would read as edited.
  */
-import { componentDefs, componentSpec, planComponentName, type AnatomyPlan, type ComponentDef, type ComponentSpec } from '@prism3/engine/components';
+import { componentDefs, planComponentName, type AnatomyPlan } from '@prism3/engine/components';
 import { coordKey, currentDefId, partRenames } from '@prism3/engine';
 import type { RecordFacts } from './component-records-model';
 import { reaches } from './executor-reach';
@@ -30,13 +30,6 @@ export const definitionOf = (target: unknown): string | null => {
   const def = componentDefs.find((d) => d.id === id && d.figmaProperties);
   // A set is a set's definition, and a lone component one that builds lone components.
   return def && !!def.figmaProperties?.emitAsComponents === (t.type !== 'COMPONENT_SET') ? id : null;
-};
-
-/** The definition's spec for this file's brand, to lay a component of this file against; none for a library's, whose brand
- *  this file doesn't hold. Worked out here, where Draw specs' own already is, so the panel doesn't carry it twice (#4365 PR 3). */
-export const specFor = (r: RecordFacts, materialize: ((d: ComponentDef) => ComponentDef) | null): ComponentSpec | null => {
-  const def = materialize && !r.remote ? componentDefs.find((d) => d.id === r.def) : undefined;
-  return def && materialize ? componentSpec(def, { def: materialize(def) }) : null;
 };
 
 /** `plansOf` gives a definition's plans in this file's brand; asked only for a component of this file. `vars`: this file's

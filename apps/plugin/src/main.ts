@@ -78,7 +78,6 @@ import { builtDocBlockItem, docBlockListed, ensureDocBlock, docBlockNote, docBlo
 import { coverDue, coverIsWork, coverLine, drawCover, holdsCover, type CoverApi, type CoverOutcome, type CoverRoot } from './cover-frame';
 import { readFacts, targetOf, type FactsHost } from './component-facts';
 import { coordinate } from './component-facts-model';
-import { sheetRead } from './component-sheet-read';
 import { varsById } from './drawn';
 import { readRecords } from './component-records';
 import { drawSheet, writtenFor, type SheetApi } from './component-sheet';
@@ -2757,12 +2756,11 @@ const drawSelectedSheet = async (outer: ActionSink): Promise<void> => {
     const materialize = brand === undefined ? null : materializerFor(brand);
     const records = await readRecords(target.target, (id) => (materialize ? figmaAnatomySet(materialize(componentDefs.find((d) => d.id === id)!), { swapTarget: SWAP_TARGET }) : null), { pause, vars: await varsById(figma) });
     const written = await writtenFor(page as never, { id: facts.id, name: facts.name, ...(facts.key ? { key: facts.key } : {}) });
-    const ready = sheetRead(facts, records, materialize);
     const id = ++sheetReads;
     const answer = await new Promise<Extract<UiToMain, { type: 'sheet-plan' }> | null>((resolve) => {
       sheetPlans.set(id, resolve);
       setTimeout(() => resolve(null), SHEET_PLAN_MS);
-      postToUi({ type: 'sheet-facts', id, ...ready, written, ...(readDocSettings(figma.root).sheetLeaveOut ? { leaveOut: true } : {}), ...(brand?.name && !facts.remote ? { brand: brand.name } : {}) });
+      postToUi({ type: 'sheet-facts', id, facts, records, written, ...(readDocSettings(figma.root).sheetLeaveOut ? { leaveOut: true } : {}), ...(brand === undefined ? {} : { brand }) });
     });
     sheetPlans.delete(id);
     if (!answer?.plan) return no('The panel could not lay the sheet out.');

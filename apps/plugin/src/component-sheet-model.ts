@@ -33,7 +33,7 @@ export interface SheetPlan {
   /** What it was drawn from (`printText`), so a later read can say which blocks are out of date. */
   print: string;
 }
-/** What a plan is made from, as the main thread sends it (`component-sheet-read.ts`). */
+/** What a plan is made from, put together by `component-sheet-read.ts`. */
 export interface SheetRead {
   read: ReadSpec; key?: string; status: Status[]; print: string;
   /** Prism3 built it: its guidance is written, though maybe not in this file. */
