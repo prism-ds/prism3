@@ -2145,6 +2145,27 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-scope-fname { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .p3-scope-frame > .p3-review-hint { flex: none; }
 
+/* ── Remap (#5563, plugin only): the scope control and the page's frames side by side, one over the other in a narrow
+   window, then what the scan found. ── */
+/* A long frame name shortens in its own line; the page never grows past the window with it. */
+.p3-remap { grid-template-columns: minmax(0, 1fr); }
+.p3-remap-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--p3-space-050) var(--p3-space-200); min-height: var(--p3-ctl-h-sm); }
+/* S3 A (owner, 2026-12-23): what Remap does is a line under the title until a scan; after one, and in a window under 520px
+   tall, it is the ⓘ beside the title. */
+.p3-remap-title { display: flex; align-items: center; gap: var(--p3-space-050); }
+.p3-remap[data-says="line"] .p3-remap-info, .p3-remap[data-says="tip"] > .p3-remap-about { display: none; }
+.p3-remap-at { display: flex; align-items: center; gap: var(--p3-space-100); min-width: 0; }
+.p3-remap-what { display: flex; align-items: center; gap: var(--p3-space-100); min-width: 0; }
+.p3-remap-what > .p3-ico { flex: none; color: var(--p3-icon-2); }
+.p3-remap-choose { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); gap: var(--p3-space-200); align-items: start; }
+.p3-frame[data-w="narrow"] .p3-remap-choose { grid-template-columns: minmax(0, 1fr); }
+.p3-remap-choose .p3-scope-frames { max-height: calc(var(--p3-ctl-h) * 10); }
+.p3-remap-found { gap: var(--p3-space-150); }
+.p3-remap-found > .p3-review-tiles > .p3-review-tile { flex: 1 1 0; align-content: start; }
+.p3-remap-rows { display: grid; gap: var(--p3-space-025); }
+.p3-remap-rows > .p3-btn.p3-check { padding-inline: 0; }
+.p3-remap-rows .p3-check-text { flex: 1 1 0; justify-content: space-between; }
+
 /* ── Start (#2075 S2, Q-SR1 to Q-SR12 A): the sources and the file-scan review, one list in both hosts. Its classes are
    `p3-review-*`, apart from the opening screen's `p3-start-*`, which share the word and not the rules. ── */
 /* A question scrolled into view (`guardCard`) stops short of the window's edge. */
@@ -2615,6 +2636,11 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 /* #2075 S2: Minimize's slot folds too; the frame's rail rule above shows that slot, so the fold names the frame to outrank it. */
 .p3-rail[data-folded="true"] .p3-rail-folds, .p3-frame[data-shell="rail"] .p3-rail[data-folded="true"] .p3-rail-folds { display: none; }
 /* Q2995.2 A (#2909): when the rail would run past the window's bottom edge, its logo hides (`rail.ts` measures it). */
+/* #5563 R6 A (owner, 2026-12-23): when even that is not enough, which takes seven areas and a window under 466px, each area's
+   tile goes from 53 to 45px: a 28px mark, a 20px icon and no padding. The labels stay. */
+.p3-frame[data-shell="rail"] .p3-rail.p3-remap-tight .p3-rail-areas .p3-btn.p3-tile { padding: 0; }
+.p3-frame[data-shell="rail"] .p3-rail.p3-remap-tight .p3-rail-areas .p3-tile-mark { width: var(--p3-ctl-h-xs); height: var(--p3-ctl-h-xs); }
+.p3-frame[data-shell="rail"] .p3-rail.p3-remap-tight .p3-rail-areas .p3-tile-mark > .p3-ico { width: calc(var(--p3-icon-md) - var(--p3-space-050)); height: calc(var(--p3-icon-md) - var(--p3-space-050)); }
 .p3-rail[data-tight="true"] > :is(.p3-rail-mark, .p3-rail-mark + .p3-rail-div) { display: none; }
 @media (forced-colors: active) {
   /* #4872: the floating tip keeps an edge: its fill is forced to the page's, so without one it would sit on the page unseen. */
