@@ -63,7 +63,7 @@ Use for an action or mode that stays on until pressed again, usually in a comman
 - **Focus:** Button's `:focus-visible` ring (`color.border.focus`), offset from the edge, never suppressed, and kept through inactive (`aria-disabled`, not native disabled).
 - **Screen readers:** button (native `<button>` with `aria-pressed`; never `role="switch"` and never a checkbox)
 
-  Set aria-pressed="true" or "false" on the button, never aria-checked, aria-selected or role="switch". Keep the accessible name the same in both states. A row of independent toggles goes in a container with role="group" and an accessible label. Localization: the label wraps rather than truncating, and under RTL the row mirrors through logical properties; only directional glyphs flip.
+  Set aria-pressed="true" or "false" on the button, never aria-checked, aria-selected or role="switch". Keep the accessible name the same in both states. A row of independent toggles goes in a container with role="group" and an accessible label. Localization: the label wraps rather than truncating, with `overflow-wrap: anywhere` and a `max-inline-size` of 100%, and under RTL the row mirrors through logical properties; only directional glyphs flip.
 
 ### WCAG
 
@@ -107,6 +107,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Building it in code
 
+- Draw the selected outline as a 2px border on an `::after` with an inset of -1px, over the button's own border. Keep the outline property for the focus ring, and don't use a `box-shadow`, which contrast themes remove
 - A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under @media (forced-colors: active), set its text, icon and edge to GrayText
 
 ### Props
@@ -120,7 +121,7 @@ Write to the length given; past it, the last column says what the component does
 | `appearance` | enum: 'outline' \| 'text' | `outline` | no | outline = a neutral border, for a toggle on its own; text = no border at rest, for a quiet toolbar. There is no filled appearance, so selected stays the strongest look. |
 | `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | Control size, as on Button: drives height, padding and label type. |
 | `leadingVisual` | slot | — | no | An icon before the label. |
-| `isInactive` | boolean | `false` | no | Focusable disabled, as on Button: visually muted, keeps its place in the tab order, and surfaces the reason on focus. |
+| `isInactive` | boolean | `false` | no | Focusable disabled, as on Button: visually muted, and keeps its place in the tab order. Put the reason in visible text near the button and point aria-describedby at it; a tooltip may repeat it. |
 | `disabled` | boolean | `false` | no | Native disabled, as on Button: reserved for a toggle that has no meaning in the current view. Removes it from the tab order. |
 | `aria-label` | string | — | no | Extends the visible label with context it does not carry, as on Button. Start it with the visible text (WCAG 2.5.3 Label in Name), and keep it the same in both states. |
 

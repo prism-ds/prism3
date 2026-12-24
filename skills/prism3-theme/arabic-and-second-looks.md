@@ -2,8 +2,8 @@
 
 Part of the `prism3-theme` skill. Start at [`SKILL.md`](SKILL.md), which says when to read this file.
 
-**Arabic beside Latin** (off by default): `scripts: { arabic: { font: Noto Sans Arabic } }` when the brand sets text in
-Arabic too.
+**Arabic beside Latin** (off by default): `typography: { scripts: { arabic: { font: Noto Sans Arabic } } }` when the
+brand sets text in Arabic too.
 
 - Only `font` is required. Each size goes up one step, except display, code, the largest title and the largest eyebrow.
   Lines get taller, and letter spacing is 0. Latin type stays as it is. Arabic is the only script accepted today.

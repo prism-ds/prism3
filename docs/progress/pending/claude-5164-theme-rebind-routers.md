@@ -14,3 +14,5 @@
 **Moved, not rewritten.** A script moved whole sections and compared the old lines with the new files. Four pointers in `prism3-theme` changed, because each named text that now sits in another file. The new text is each entry's table and each reference file's header (wording DRAFT for the owner).
 
 **Trap.** An agent that reads `prism3://skills/prism3-rebind` from the Figma bridge gets the entry alone. Each other file is at `skill://prism3-rebind/<file>`, which the entry says.
+
+**The Arabic example names its parent.** In one long file it followed the typography settings, so `scripts: { arabic: … }` read as one of them. In its own file it read as a top-level setting, which the engine refuses, so it is now `typography: { scripts: … }` (review of #6343).
