@@ -31,7 +31,8 @@ import { isDerived } from '../state/verdict';
 import { easingOverride, setEasingRole, setTempo, tempoOverride } from '../state/depth-motion-input';
 import { presetSlotSet, resetPreset, setPresetSlot, type PresetHalf, type PresetSlot } from '../state/motion-input';
 import { brandCurves, curveRefusal, setCurve } from '../state/curve-input';
-import { followPreset } from '../state/motion-view';
+import { followPreset, onView } from '../state/motion-view';
+import { motionWall } from './motion-wall';
 import { DOMAINS, pageOfTab, type PageData } from '../shell/pages';
 import { modeLabel } from '../shell/preview';
 import { glyph, h, hook } from '../shell/dom';
@@ -126,7 +127,11 @@ type Item = { el: HTMLElement; said: string; key: string; block: LeverBlock };
 /** Mount the Motion levers into `host`. Subscriptions are released through `cleanups`. */
 export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): void => {
   const root = hook(h('div', 'p3-levers-body'), 'motion-levers');
-  host.replaceChildren(root);
+  // The wall's one live region (#5484), beside the page rather than in it, so no redraw replaces it.
+  const live = hook(h('p', 'p3-sr'), 'motion-wall-live');
+  live.setAttribute('role', 'status');
+  host.replaceChildren(root, live);
+  let wall: { el: HTMLElement; sync: () => void } | null = null;
   /** The value picker that is open, by its key (a role, or `<preset>/<half>/<slot>`), or null; one at a time. */
   let openPick: string | null = null;
   let focusPick = false;
@@ -567,7 +572,14 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
     const t = tempo();
     const ez = easing();
     const cv = curves();
-    m.append(t.el, ez.el, cv.el);
+    wall = motionWall({
+      editable: light(),
+      advisory: (half, code) => `${half === 'exit' ? `${P.exit}: ` : ''}${P.advisory[code] ?? code}`,
+      onStep: (preset, half, path) => editPreset(preset, half, () => setPresetSlot(preset, half, 'duration', path)),
+      onReset: (preset) => editPreset(preset, 'own', () => resetPreset(preset)),
+      resetLabel: P.reset,
+    }, (said) => { live.textContent = said; });
+    m.append(t.el, wall.el, ez.el, cv.el);
     const pre = section('Presets');
     const ps = sectionShell(pre.title, pre.desc, 1);
     const pr = presets();
@@ -598,6 +610,7 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
     if (shape() !== shapeKey) { render(); return; }
     for (const it of items) it.block.setRefused(!!lastError && !!lastEdited && it.key === lastEdited);
   }));
+  cleanups.push(onView(() => { const { key, again } = keepFocus(root); wall?.sync(); if (key) again()?.focus({ preventScroll: true }); }));
   cleanups.push(subscribe('mode', () => { openPick = null; curveNo = null; render(); }));
   cleanups.push(subscribe('search', () => { if (shape() !== shapeKey) render(); else filter(); }));
   cleanups.push(() => { if (searchQuery.trim()) setSearchHits(null); });

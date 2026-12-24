@@ -54,7 +54,7 @@ Part of a Slider. The Slider places one thumb for a single value and two for a r
 
 ### WCAG
 
-- 1.4.11 Non-text Contrast (the disc targets 3:1 against the page and against the track at rest, hover and press)
+- 1.4.11 Non-text Contrast (the disc targets 3:1 against the page in every state, and against the track at rest)
 - 2.4.7 Focus Visible / 2.4.13 Focus Appearance (the shared focus ring, as intent)
 - 2.5.8 Target Size (Minimum) (24×24 — met at every size through a code-side hit area beyond the visible disc)
 - 2.5.5 Target Size (Enhanced) (44×44, as intent — a 44×44px hit area in code at every size, beyond the visible disc)
