@@ -2304,7 +2304,7 @@ section('elicitation — the person is asked before update-components overwrites
         : m.command.args?.confirm === true ? { update: { mode: 'apply', applied: true } }
           : m.command.cmd === 'update-file' ? (m.command.args?.input?.unrecorded ? UF_UR_CHECK : m.command.args?.input?.textField ? UF_TF_CHECK : m.command.args?.input?.named ? UF_NAMED_CHECK : UF_CHECK)
             : m.command.args?.input?.aliased ? ALIAS_CHECK : m.command.args?.input?.unrecorded ? UR_CHECK : m.command.args?.input?.unrecordedOnly ? UR_ONLY : m.command.args?.input?.gated ? UR_GATED : m.command.args?.input?.onlyGated ? UR_ONLY_GATED : CHECK;
-      p.sendJson({ type: 'result', result: { v: 1, id: m.command.id, cmd: m.command.cmd, ok: true, startedAt: new Date().toISOString(), finishedAt: new Date().toISOString(), engineVersion: ENGINE_VERSION, transport: 'bridge', result: { verdict: null, data, logs: [] } } });
+      p.sendJson({ type: 'result', result: { v: 1, id: m.command.id, cmd: m.command.cmd, ok: true, startedAt: new Date().toISOString(), finishedAt: new Date().toISOString(), engineVersion: ENGINE_VERSION, transport: 'bridge', result: { verdict: m.command.cmd === 'panels-clean' ? { type: 'panels-clean-result', ...(m.command.args?.of ? { of: m.command.args.of } : {}), ok: true, applied: m.command.args?.confirm === true, removable: 3 } : null, data, logs: [] } } });
     }
   }, 20);
   const confirms = (cmd = 'update-components') => p.texts().filter((m) => m.type === 'command' && m.command.cmd === cmd && m.command.args?.confirm === true).length;
@@ -2550,6 +2550,22 @@ section('elicitation — the person is asked before update-components overwrites
   const pTask = await confirm(PRUNE, { action: 'decline' }, true, 'prune');
   ok(pTask.question.length === 1 && pTask.r.result?.task === undefined && pTask.isError && !pTask.reached,
     `prune/task: a task-augmented prune is asked about first, and a decline makes no task (${JSON.stringify(pTask.r.result).slice(0, 160)})`);
+  // #4994: a panels-clean confirm asks too, for each kind it removes. (mutations: not asked → `clean/ask`, `clean/decline`,
+  // `clean/no-count`; one kind's count read for another → `clean/no-count`)
+  const cUnknown = await confirm({ of: 'tables', confirm: true }, { action: 'decline' }, false, 'panels-clean');
+  const cCount = await confirm({ of: 'specs' }, null, false, 'panels-clean');
+  const cOther = await confirm({ of: 'tables', confirm: true }, { action: 'decline' }, false, 'panels-clean');
+  const NOT_COUNTED = "Remove style-guide tables from this Figma file?\npanels-clean will remove the style-guide tables nobody has edited. They weren't counted through this bridge, so it can't say how many. Edited ones stay.\nThe plugin saves a named version first. Decline, and nothing is written.";
+  ok(cCount.question.length === 0 && cUnknown.question[0]?.params?.message === NOT_COUNTED && cOther.question[0]?.params?.message === NOT_COUNTED && !cUnknown.reached && !cOther.reached,
+    `#4994 clean/no-count: a count is not asked about; a confirm no count came before is, and another kind's count is not read for it (${JSON.stringify(cOther.question[0]?.params?.message)})`);
+  await confirm({ of: 'tables' }, null, false, 'panels-clean');
+  const cDeclined = await confirm({ of: 'tables', confirm: true }, { action: 'decline' }, false, 'panels-clean');
+  ok(cDeclined.question.length === 1 && cDeclined.question[0]?.params?.message === 'Remove style-guide tables from this Figma file?\npanels-clean will remove the style-guide tables nobody has edited. Its last count found 3. Edited ones stay.\nThe plugin saves a named version first. Decline, and nothing is written.',
+    `#4994 clean/ask: the confirm sends one question, with the last count (${JSON.stringify(cDeclined.question[0]?.params?.message)})`);
+  ok(cDeclined.isError && !cDeclined.reached && cDeclined.value?.error === "The person declined, so panels-clean wasn't sent and nothing was written. Don't send it again unless they ask.",
+    `#4994 clean/decline: a decline sends the plugin nothing (${JSON.stringify(cDeclined.value)})`);
+  const cAccepted = await confirm({ confirm: true }, { action: 'accept', content: {} }, false, 'panels-clean');
+  ok(cAccepted.reached && !cAccepted.isError && /^Remove usage panels from /.test(cAccepted.question[0]?.params?.message ?? ''), `#4994 clean/accept: an accept sends it, once (${JSON.stringify(cAccepted.question[0]?.params?.message)})`);
   // prune/old-revision: prune follows the same per-revision rule as an overwrite. Below 2025-06-18 a client that declares
   // elicitation is not asked, and the confirm is sent as before. Literals, not the bridge's lists.
   for (const asked of ['2024-11-05', '2025-03-26']) {

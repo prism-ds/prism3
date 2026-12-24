@@ -326,6 +326,24 @@ export const pruneQuestion = (c: PruneCounts | null, fileName?: unknown): string
     'The plugin saves a named version first. Decline, and nothing is written.',
   ].join('\n');
 };
+/** The third use (#4994): a `panels-clean` confirm, which removes the usage panels, the specs (`of: 'specs'`) or the
+ *  style-guide tables (`of: 'tables'`) nobody has edited. It echoes no hash: the plugin reads each one again. */
+export const cleansDocs = (cmd: unknown, args: unknown): boolean =>
+  cmd === 'panels-clean' && args !== null && typeof args === 'object' && (args as { confirm?: unknown }).confirm === true;
+/** How many its last count over this bridge found, for the same `of`; null when there was none to read. */
+export const docsToClean = (check: AgentResult | null): number | null => {
+  const n = (check?.result as { verdict?: { removable?: unknown } } | undefined)?.verdict?.removable;
+  return typeof n === 'number' ? n : null;
+};
+/** DRAFT (#4994), in prune's approved shape. */
+export const cleanDocsQuestion = (n: number | null, of: unknown, fileName?: unknown): string => {
+  const many = of === 'specs' ? 'specs' : of === 'tables' ? 'style-guide tables' : 'usage panels';
+  return [
+    `Remove ${many} from ${fileLabel(fileName)}?`,
+    `panels-clean will remove the ${many} nobody has edited. ${n === null ? "They weren't counted through this bridge, so it can't say how many." : `Its last count found ${n}.`} Edited ones stay.`,
+    'The plugin saves a named version first. Decline, and nothing is written.',
+  ].join('\n');
+};
 /**
  * THE OTHER UPDATE WRITES NOBODY WAS ASKED ABOUT (#4688, the owner's Q-A1 A on #4683). Any `update-components` or
  * `update-file` confirm, whatever its hand-edit choice, also (1) brings each member with no as-built record to the plan,
@@ -419,6 +437,8 @@ export const writeQuestion = (cmd: unknown, args: unknown, check: AgentResult | 
     const c = pruneDeletes(check);
     return c !== null && Object.values(c).every((k) => k === 0) ? null : pruneQuestion(c, fileName);
   }
+  // Always asked, a count of none included: no hash ties the confirm to that count, so the file may hold some by now.
+  if (cleansDocs(cmd, args)) return cleanDocsQuestion(docsToClean(check), (args as { of?: unknown }).of, fileName);
   return null;
 };
 
@@ -1238,6 +1258,14 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
     run: (id: string): Run | null => runs.get(id)?.run ?? null,
     /** The connected plugin's file name, from its link state (#4646, Q2 A on #4677); undefined when none is connected. */
     fileName: (): unknown => (plugin ? pluginState?.fileName : undefined),
+    /** #4994: the newest kept `panels-clean` answer about the same `of`, a count or a removal's own, or null. */
+    countFor: (of: unknown): AgentResult | null => {
+      for (const r of [...runs.values()].reverse()) {
+        const v = (r.view.result?.result as { verdict?: { type?: unknown; of?: unknown; error?: unknown } } | undefined)?.verdict;
+        if (v?.type === 'panels-clean-result' && v.of === of && !v.error) return r.view.result;
+      }
+      return null;
+    },
     /** The newest kept check of `cmd` whose result carries this `previewHash` (#4646 step 3), or null: an
      *  `update-components` preview, an `update-file` check (#4994 PR A), or a `prune` run that carries the plan for that
      *  hash and removed nothing. */
@@ -1710,7 +1738,7 @@ export const createMcpServer = async (bridge: Bridge, opts: RpcOptions = {}): Pr
   };
 
   /**
-   * #4646 step 3: before a confirm that discards work (an overwrite of hand edits, or a prune), ask the person, when this
+   * #4646 step 3: before a confirm that discards work (an overwrite of hand edits, a prune, or a `panels-clean`), ask the person, when this
    * session can be asked (`elicitsFor`). Null means go on; otherwise nothing is queued and this is figma_run's answer. A
    * check that found nothing to discard is not asked (`writeQuestion`). An answer that is not an accept, or a question
    * that could not be put, writes nothing. The request's own signal goes with the question (#4678): a cancelled
@@ -1719,9 +1747,9 @@ export const createMcpServer = async (bridge: Bridge, opts: RpcOptions = {}): Pr
   type Ctx = Parameters<typeof streamTo>[0] & { mcpReq: { signal?: AbortSignal; elicitInput(params: unknown, options?: unknown): Promise<{ action: string }> } };
   const elicitTimeoutMs = opts.elicitTimeoutMs ?? ELICIT_TIMEOUT_MS;
   const askBeforeWrite = async (p: { cmd: string; args: unknown; outcome(o: Outcome, error?: unknown): void }, ctx: Ctx): Promise<ReturnType<typeof text> | null> => {
-    if (!updatesConfirm(p.cmd, p.args) && !prunesStale(p.cmd, p.args)) return null;
+    if (!updatesConfirm(p.cmd, p.args) && !prunesStale(p.cmd, p.args) && !cleansDocs(p.cmd, p.args)) return null;
     if (!elicitsFor(revision, server.getClientCapabilities())) return null;
-    const message = writeQuestion(p.cmd, p.args, bridge.checkFor(p.cmd, (p.args as { previewHash?: unknown }).previewHash), bridge.fileName());
+    const message = writeQuestion(p.cmd, p.args, cleansDocs(p.cmd, p.args) ? bridge.countFor((p.args as { of?: unknown }).of) : bridge.checkFor(p.cmd, (p.args as { previewHash?: unknown }).previewHash), bridge.fileName());
     if (message === null) return null;
     let why: 'decline' | 'cancel' | 'timeout' | 'error';
     let detail: string | undefined;

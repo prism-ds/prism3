@@ -2494,6 +2494,8 @@ export const untouchedTables = async (pages: readonly SgPage[], tick: () => Prom
   }
   return out;
 };
+/** #4994: how many tables Prism3 drew are in the file, changed since or not. */
+export const tablesDrawn = (pages: readonly SgPage[]): number => pages.reduce((n, p) => n + framesIn(p).filter((f) => !!readRecord(f, TABLE_KEY)).length, 0);
 /** A table that is where the generator puts one: directly on the page, or inside a group Prism3 drew there. */
 const whereDrawn = (f: SgNode, p: SgPage): boolean => {
   if (sitsOn(f, p)) return true;

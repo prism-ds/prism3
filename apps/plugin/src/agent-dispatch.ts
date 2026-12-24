@@ -100,7 +100,7 @@ export type AgentActions = {
    *  (Documentation › Specs) for the current page. */
   drawSpecs(def: string | undefined, scope: 'file' | 'page' | 'due', sink: ActionSink): Promise<void>;
   /** #3137 Q3137.7 A: Clean up's usage panels: a count (`confirm` false), or the removal of the unedited ones. */
-  panelsClean(confirm: boolean, hold: readonly string[], specs: boolean, sink: ActionSink): Promise<void>;
+  panelsClean(confirm: boolean, hold: readonly string[], of: 'specs' | 'tables' | undefined, sink: ActionSink): Promise<void>;
   /** #3394: color overrides, previewed (`previewHash` null) or written through `applyTheme`, this table's own entry. */
   setOverride(changes: readonly OverrideChange[], previewHash: string | null, sink: ActionSink): Promise<void>;
   /** #5329 (Q5316.1 A): every node write, as ONE operation, "Layer edits". `run` is the command's own write through the
@@ -302,7 +302,7 @@ export const ROUTES: { [C in Exclude<AgentCmd, DevCmd>]: Route } = {
     const args = (c as Extract<ValidCommand, { cmd: 'set-override' }>).args;
     return a.setOverride(args.changes, args.confirm ? args.previewHash : null, sink);
   },
-  'panels-clean': (c, a, sink) => a.panelsClean((c as Extract<ValidCommand, { cmd: 'panels-clean' }>).args.confirm === true, [], (c as Extract<ValidCommand, { cmd: 'panels-clean' }>).args.of === 'specs', sink),
+  'panels-clean': (c, a, sink) => a.panelsClean((c as Extract<ValidCommand, { cmd: 'panels-clean' }>).args.confirm === true, [], (c as Extract<ValidCommand, { cmd: 'panels-clean' }>).args.of, sink),
   // #3300 B: read-only, the main thread's facts plus a capped walk for the protected nodes (`agent-reads.ts`).
   context: async (c, _a, sink, d) => {
     if (!d.contextFacts) throw new Error('this plugin build gives the context command no facts');
