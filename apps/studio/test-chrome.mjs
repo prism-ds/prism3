@@ -3707,6 +3707,14 @@ const historyOpen = async (page, op = null) => {
   if (await back.count()) await hooks.click(back.first(), WAIT);
   await hooks.click(page.locator(`[data-p3="activity-op"]${op === '*' ? '' : `[data-op="${op}"]`} [data-p3="op-head"]`).first(), WAIT);
 };
+/** #5621: how many elements the open Updates drawer adds in `ms` with nothing pressed: 0 unless it rebuilds itself. A press
+ *  held across a rebuild is lost. */
+const drawerRebuilt = (page, ms) => page.evaluate((t) => new Promise((done) => {
+  let n = 0;
+  const mo = new MutationObserver((rs) => { for (const r of rs) for (const a of r.addedNodes) if (a.nodeType === 1) n++; });
+  mo.observe(document.querySelector('[data-p3="update-drawer"]').parentElement, { childList: true, subtree: true });
+  setTimeout(() => { mo.disconnect(); done(n); }, t);
+}), ms);
 const queueItems = (page) => page.evaluate((rows) => Object.entries(rows).flatMap(([k, row]) => (document.querySelector(row) ? [[`update-check-${k}`, 'true']]
   : document.querySelector(`[data-p3="update-left-row"][data-id="${k}"]`) ? [[`update-check-${k}`, 'false']] : [])), ITEM_ROW);
 const postMsg = (page, msg) => page.evaluate((m) => window.postMessage({ pluginMessage: m }, '*'), msg);
@@ -20052,7 +20060,7 @@ if (runs('39')) {
 const FC_KEYS = ['Canvas', 'CanvasText', 'Highlight', 'HighlightText', 'GrayText'];
 /** Each case, by name; every one must run on every host and theme (Agent and Activity on the plugin only). */
 const FC_CASES = ['oracle', 'segment', 'tab', 'held modes', 'palettes specimens', 'controls opt in', 'chip', 'mode check', 'focus rings',
-  'live modes', 'switch', 'step picker', 'fills specimens', 'held switch', 'disabled field', 'value picker', 'weights check', 'verdict',
+  'live modes', 'switch', 'step picker', 'fills specimens', 'contrast samples', 'held switch', 'disabled field', 'value picker', 'weights check', 'verdict',
   'type value picker', 'layout value picker'];
 /** The plugin only: its Agent toggle, and the font type-ahead, which lists the host's fonts (the web has none to list). */
 // #2909: 'activity dots' went with the plugin's Activity tile. #3083: 'agent dot' went with the Agent tile, for 'agent switch'.
@@ -20063,6 +20071,13 @@ const FC_FONTS = { type: 'font-list', families: ['Inter', 'Roboto', 'Playfair Di
  *  swatch; 121 fill swatches, 4 gradient stops and the previews' grounds on Surfaces & fills), and on how many of them are not
  *  the forced canvas, so the comparison is never one of white against white. */
 const FC_SPEC_FLOOR = { 'color-palettes': [175, 150], 'color-fills': [120, 20] };
+/** #6332: Color › Contrast's samples, by view: each ground, and each sample's ink (its text color, or its block's fill). Its
+ *  specimens carry no `data-p3`, so `FC_SPECIMENS` never read them. A floor on the grounds and inks each view draws. */
+const FC_SAMPLES = () => [...document.querySelectorAll('[data-p3="frame"] :is(.cv-ground, .cv-rowsw, .cv-sw, .cv-blk)')]
+  .filter((n) => n.getClientRects().length > 0 && n.getAttribute('style'))
+  .map((n) => { const c = getComputedStyle(n); return `${n.classList[0]} ${c.backgroundColor}${n.style.color ? ` ${c.color}` : ''}`; });
+const FC_SAMPLE_VIEWS = [['grounds', '[data-p3="contrast-view-grounds"]'], ['pairs', '[data-p3="contrast-view-pairs"]']];
+const FC_SAMPLE_FLOOR = { grounds: 45, pairs: 80 };
 /** A floor on the controls the opt-out sweep reads on each page. */
 const FC_CONTROL_FLOOR = 15;
 /** A selected label's text box, as drawn: the share of its pixels in the fill, and in the ink, each within FC_TOL of a
@@ -20183,6 +20198,9 @@ for (const host of ['web', 'figma']) {
       const specBefore = { 'color-palettes': await page.evaluate(FC_SPECIMENS) };
       await goPlace(page, 'color-fills');
       specBefore['color-fills'] = await page.evaluate(FC_SPECIMENS);
+      await goPlace(page, 'color-contrast');
+      const samplesBefore = {};
+      for (const [v, sel] of FC_SAMPLE_VIEWS) { await hooks.click(page.locator(sel)); samplesBefore[v] = await page.evaluate(FC_SAMPLES); }
       await goPlace(page, 'color-palettes');
       step = 'emulate forced colors';
       cdp = await page.context().newCDPSession(page);
@@ -20306,6 +20324,20 @@ for (const host of ['web', 'figma']) {
       await specimens('color-fills');
       ran.add('fills specimens');
       await controlsOptIn('color-fills');
+      // #6332: Contrast's samples keep their inks and grounds, and its tiles, controls that hold them, still take the system's.
+      // MUTATION: the `.cv-ground, .cv-rowsw, .cv-sw` rule removed (`chrome.css`) → `#6332 …`, both views, by name; its
+      // `.cv-tile` line alone removed → `HC1 B on color-contrast …`.
+      await goPlace(page, 'color-contrast');
+      for (const [v, sel] of [...FC_SAMPLE_VIEWS].reverse()) {
+        await hooks.click(page.locator(sel));
+        const now = await page.evaluate(FC_SAMPLES), was = samplesBefore[v];
+        const off = was.map((x, i) => [x, now[i]]).filter(([x, y]) => x !== y);
+        ok(was.length >= FC_SAMPLE_FLOOR[v] && new Set(was).size >= 10 && now.length === was.length && off.length === 0,
+          `${where}: #6332 Contrast's samples (${v}) keep their inks and grounds under forced colors (${was.length} read, at least ${FC_SAMPLE_FLOOR[v]}; ${off.length} changed, e.g. ${JSON.stringify(off.slice(0, 2))})`);
+      }
+      await controlsOptIn('color-contrast');
+      ran.add('contrast samples');
+      await goPlace(page, 'color-fills');
       const SW = '[data-p3="gradients-switch"]';
       const swRead = () => page.evaluate((s) => { const n = document.querySelector(s); const t = n?.querySelector('.p3-switch-track'), k = n?.querySelector('.p3-switch-knob');
         return n && t && k ? { on: n.getAttribute('aria-checked'), off: n.matches(':disabled') || n.getAttribute('aria-disabled') === 'true', track: getComputedStyle(t).backgroundColor,
@@ -24294,6 +24326,12 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await page.waitForTimeout(3200);
     const s3 = await runView(page);
     ok(JSON.stringify(s3.lines) === '["Still working on Button"]', `${where}: Q3170.5 A: "Still working on Button" at the drawer's head after 3 s with no reading (${JSON.stringify(s3.lines)})`);
+    // #5621: on History the run's card isn't drawn, so its line rebuilds nothing.
+    await historyOpen(page);
+    await page.waitForTimeout(300);
+    const own = await drawerRebuilt(page, 2500);
+    ok(own === 0, `${where}: #5621 own run: a run that is still working never rebuilds History (${own} elements added in 2.5 s)`);
+    await updatesOpen(page);
     await postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: 'button', done: 0, total: 2 });
     await settle(page);
     ok((await runView(page)).lines.length === 0, `${where}: Q3170.5 A: a reading from the run clears it`);
@@ -33003,6 +33041,51 @@ const r23Shown = (page) => page.waitForFunction(() => !!document.querySelector('
 const r23Beat = (page, ms) => page.evaluate((t) => new Promise((r) => setTimeout(r, t)), ms);
 const r23Start = (page, id, cmd, more = {}) => postMsg(page, { type: 'agent-started', id, cmd, busy: true, ...more });
 const r23Progress = (page, id, phase, done, total, item) => postMsg(page, { type: 'agent-progress', id, progress: { at: '2026-12-22T00:00:00.000Z', phase, done, total, chunkMs: 0 }, ...(item ? { item } : {}) });
+// #5621 (owner decision A, 2026-12-23): a run that has said nothing for a minute says how long ago it last moved. The page's
+// clock is moved on five minutes, as it reads when a locked screen is unlocked. (mutations: `lastMoved` always null, or the
+// tick never writing the line → `last moved`; a reading not starting it over → `moves again`; a run with no count given
+// the line → `no count`; the line wanted on a tab that doesn't draw the card → `history holds still`, `clean holds still`)
+for (const w of [1280, 380]) {
+  const where = `#5621 figma ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w, h: w === 380 ? 760 : 900 });
+  let step = 'the clock';
+  const moved = () => page.evaluate(() => document.querySelector('[data-p3="update-agent-moved"]')?.textContent ?? null);
+  const later = (min) => page.evaluate((m) => { const at = Date.now.bind(Date); Date.now = () => at() + m * 60_000; }, min);
+  try {
+    await r23Start(page, 'm1', 'update-file', { apply: true });
+    await r23Progress(page, 'm1', 'update', 1, 4, 'button');
+    await updatesOpen(page);
+    await r23Beat(page, 1200);
+    const before = await moved();
+    await later(5);
+    await r23Beat(page, 1300);
+    const stalled = await moved();
+    ok(before === null && stalled === 'Last moved 5 min ago', `${where}: last moved: an agent's update that has said nothing for five minutes says so in its card, and not before a minute (${JSON.stringify([before, stalled])})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5621-agent-${w}.png`) });
+    step = 'the other tabs';
+    for (const [tab, sel] of [['history', '[data-p3="update-tab-history"]'], ['clean', '[data-p3="update-tab-clean"]']]) {
+      await hooks.click(page.locator(sel), WAIT);
+      await r23Beat(page, 300);
+      const n = await drawerRebuilt(page, 2500);
+      ok(n === 0 && (await page.locator(`${sel}[aria-selected="true"]`).count()) === 1, `${where}: ${tab} holds still: a stalled run never rebuilds the tab that doesn't draw it (${n} elements added in 2.5 s)`);
+    }
+    await updatesOpen(page);
+    ok((await moved()) === 'Last moved 5 min ago', `${where}: back on the Queue: the line is there again at once (${JSON.stringify(await moved())})`);
+    step = 'its next set';
+    await r23Progress(page, 'm1', 'update', 2, 4, 'tag');
+    await r23Beat(page, 1200);
+    ok((await moved()) === null, `${where}: moves again: its next set takes the line away (${JSON.stringify(await moved())})`);
+    await postMsg(page, { type: 'agent-finished', id: 'm1', cmd: 'update-file' });
+    step = 'no count';
+    await r23Start(page, 'm2', 'draw-specs');
+    await r23Beat(page, 1200);
+    await later(5);
+    await r23Beat(page, 1300);
+    ok((await page.evaluate(() => !!document.querySelector('[data-p3="update-agent-row"]'))) && (await moved()) === null, `${where}: no count: a run that counts nothing never claims to know when it last moved (${JSON.stringify(await moved())})`);
+    ok(errors.length === 0, `${where}: no page errors (${errors.slice(0, 2).join(' | ')})`);
+  } catch (e) { ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`); }
+  await ctx.close();
+}
 for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
   const where = `#5823 figma ${theme} ${w}`;
   const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900 });
