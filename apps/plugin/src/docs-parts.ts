@@ -149,9 +149,10 @@ const kitOf = async (api: DocsPartsApi, page: DocsPartsPage, miss: (m: string) =
     page.appendChild(c);
     return c;
   };
-  /** A fixed width, the height hugging: the only sizing a sheet's layers take. A text wraps to it. */
+  /** A fixed width, the height hugging: the only sizing a sheet's layers take. A text wraps to it: `resize` fixes a
+   *  text's height too, so following its words is turned on after. */
   const wide = (n: PartNode, w: number): PartNode => {
-    if (n.type === 'TEXT') { n.textAutoResize = 'HEIGHT'; n.resize?.(w, 1); return n; }
+    if (n.type === 'TEXT') { n.resize?.(w, 1); n.textAutoResize = 'HEIGHT'; return n; }
     n.layoutSizingHorizontal = 'FIXED';
     n.resize?.(w, 1);
     n.layoutSizingVertical = 'HUG';
