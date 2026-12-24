@@ -509,7 +509,7 @@ export const mountTypeLevers = (host: HTMLElement, cleanups: (() => void)[], len
     btn.dataset.key = key;
     if (set) btn.dataset.set = 'true';
     btn.setAttribute('aria-expanded', String(openPick === key));
-    btn.setAttribute('aria-label', `${name}, ${modeLabel(currentMode)}: ${now}. Pick a value`);
+    btn.setAttribute('aria-label', `${name}, ${modeLabel(currentMode)}: ${now}${set ? ', changed by you' : ''}. Pick a value`);
     btn.append(h('span', 'p3-btn-label', now), glyph('chev'));
     btn.onclick = () => {
       const opening = openPick !== key;

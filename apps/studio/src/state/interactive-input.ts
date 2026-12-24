@@ -320,9 +320,6 @@ export const pickerPalettesOf = (mode: string, row: InteractiveRow): string[] =>
   if (held && !out.includes(held.palette) && stepsOf(held.palette).length) out.push(held.palette);
   return out;
 };
-/** An overridden row's picker label, by the palette it holds: `Override · brand-neutral 350`. */
-export const overrideLabel = (held: { palette: string; step: string } | null): string =>
-  `Override · ${held ? `${held.palette} ${held.step}` : ''}`;
 /** Write a row in `mode`. `value` is a step key (an anchor as its number, an inverse fill as `''` or
  *  `‹palette›::‹step›`, an override row as a step of its own ramp or `‹palette›::‹step›` for a step of the palette
  *  its override names, #3406), or `undefined` for Auto. A read-out row writes nothing. */
