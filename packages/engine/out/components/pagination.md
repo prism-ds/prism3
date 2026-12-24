@@ -1,6 +1,6 @@
 # Pagination
 
-> Moves between pages of a long list or set of results, and shows which page is open. Size applies to the items you haven't edited. After editing an item, select the items and set their size.
+> Moves between pages of a long list or set of results, and shows which page is open.
 
 - **ID:** `pagination`
 - **Category:** navigation

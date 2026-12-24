@@ -48,7 +48,7 @@ export const menuItem: ComponentDef = {
   tileGlyph: TILE_GLYPHS['menu'],
   summary: 'One action in a menu: a label, an optional icon, check, description, shortcut or submenu arrow.',
   description:
-    'One row of a Menu: an action, a checkbox or radio choice, or the way into a submenu. It holds a label, and can add a leading icon, a check column, a second line of description, a keyboard shortcut hint at the end, or an arrow that opens a submenu. The row highlights under the pointer and while it has keyboard focus. A destructive action takes the destructive ink. Menu places the items and owns the keyboard.',
+    'One row of a Menu: an action, a checkbox or radio choice, or the way into a submenu. It holds a label, and can add a leading icon, a check column, a second line of description, a keyboard shortcut hint at the end, or an arrow that opens a submenu. The row highlights under the pointer and while it has keyboard focus. A destructive action takes the destructive color. Menu places the items and owns the keyboard.',
 
   props: [
     { name: 'label', type: 'string', required: true, description: 'What the action does, in a few words: "Rename", "Move to folder".' },
@@ -358,7 +358,7 @@ export const menuItem: ComponentDef = {
 
   ai: {
     primaryPurpose: 'One action or option in a menu.',
-    whenToUse: 'Only as a child of Menu. Generate Menu, which places one item per action, inside a Menu.Group where the menu has sections.',
+    whenToUse: 'Only inside a Menu. Use the Menu, which adds one item per action, inside a Menu.Group where the menu has sections.',
     avoidWhen: 'The row navigates to a page (a link), or picks a form value (a select).',
     commonPartners: ['menu', 'menu-group', 'icon', 'divider'],
     triggerKeywords: ['menu item', 'menu option', 'menu action', 'checkable menu item', 'submenu item'],

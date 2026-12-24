@@ -256,7 +256,7 @@ export const tooltip: ComponentDef = {
     ],
     keyboard: 'Tab to the control shows the tooltip at once. Escape hides it, closes nothing else and leaves focus on the control. Moving focus away hides it. The tooltip itself is never in the focus order.',
     focus: 'Focus stays on the control. The tooltip never takes focus and holds nothing focusable.',
-    aria: 'role="tooltip" on the tooltip. aria-describedby on the control by default, or aria-labelledby on an icon-only control, which then carries no aria-label. The tooltip stays in the page while hidden, so the reference always resolves. On an unavailable control use aria-disabled="true", never the native disabled attribute. It blocks nothing by itself: cancel the click with event.preventDefault() and don\'t run the action. The text is translatable; start and end swap sides in right-to-left text.',
+    aria: 'role="tooltip" on the tooltip. aria-describedby on the control by default, or aria-labelledby on an icon-only control, which then carries no aria-label. The tooltip stays in the page while hidden, so the reference always resolves. On an inactive control use aria-disabled="true", never the native disabled attribute. It blocks nothing by itself: cancel the click with event.preventDefault() and don\'t run the action. The text is translatable; start and end swap sides in right-to-left text.',
   },
 
   content: {
@@ -269,7 +269,7 @@ export const tooltip: ComponentDef = {
       'Use label mode when an icon-only control has a tooltip',
       'Keep it to a few words of plain text',
       'Keep the words the same as the control\'s accessible name',
-      'Use `aria-disabled="true"` on an unavailable control that has a tooltip',
+      'Use `aria-disabled="true"` on an inactive control that has a tooltip',
     ],
     implementation: [
       'Keep the tooltip beside its control in the page and show it in the top layer (`popover="manual"`), so nothing clips it. Moved to the end of the page, it is inert under a modal dialog, and an icon-only control there loses its name',

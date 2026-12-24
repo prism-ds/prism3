@@ -51,7 +51,7 @@ Use Image for content imagery: a card's media, a product shot, a hero, a gallery
 - Put text that matters inside an image, other than a logo
 - Mirror a photo for a right-to-left layout; supply a mirrored file only for directional artwork
 - Use Image for an icon (Icon), a person's picture (Avatar) or a decorative background
-- Expect a play overlay or a scrim over the image yet; a legibility scrim over media is Veil
+- Expect a play button over the media. This frame holds a still image; a wash that keeps text legible over media is Veil
 
 ## Accessibility
 
@@ -162,7 +162,7 @@ Keyed by `ratio`, `status`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `frame` | `color.background.secondary` | — | — | — |
+| `frame` | `color.foreground.tertiary` | — | — | — |
 
 **ratio=4:3, status=loaded**
 
@@ -188,7 +188,7 @@ Keyed by `ratio`, `status`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `frame` | `color.background.secondary` | — | — | — |
+| `frame` | `color.foreground.tertiary` | — | — | — |
 
 **ratio=2:3, status=loaded**
 
@@ -214,7 +214,7 @@ Keyed by `ratio`, `status`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `frame` | `color.background.secondary` | — | — | — |
+| `frame` | `color.foreground.tertiary` | — | — | — |
 
 **ratio=3:4, status=loaded**
 
@@ -240,7 +240,7 @@ Keyed by `ratio`, `status`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `frame` | `color.background.secondary` | — | — | — |
+| `frame` | `color.foreground.tertiary` | — | — | — |
 
 **ratio=4:5, status=loaded**
 
@@ -266,7 +266,7 @@ Keyed by `ratio`, `status`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `frame` | `color.background.secondary` | — | — | — |
+| `frame` | `color.foreground.tertiary` | — | — | — |
 
 **ratio=1:1, status=loaded**
 
@@ -292,7 +292,7 @@ Keyed by `ratio`, `status`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `frame` | `color.background.secondary` | — | — | — |
+| `frame` | `color.foreground.tertiary` | — | — | — |
 
 **ratio=3:2, status=loaded**
 
@@ -318,7 +318,7 @@ Keyed by `ratio`, `status`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `frame` | `color.background.secondary` | — | — | — |
+| `frame` | `color.foreground.tertiary` | — | — | — |
 
 **ratio=16:9, status=loaded**
 

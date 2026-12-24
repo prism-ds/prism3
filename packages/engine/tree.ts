@@ -13,14 +13,14 @@
  * sandbox bundle. `emit-dtcg.ts` re-exports `buildTree` for existing importers.
  */
 import { bandPhrase } from './figma-description';
-import { RGB, contrast, floorRatio, hex, hexToRgb, emittedAlpha } from './color';
+import { RGB, contrast, floorRatio, hex, emittedAlpha } from './color';
 import { Step } from './ramp';
 import { Theme, ShadowStep, ShadowLayer, ResolvedGradient, FacePin, ResolvedUnderline, typefaceSlug, lineHeightStepKey, letterSpacingStepKey, CORE_TIER, SPIN_ROLE, SWEEP_ROLE, BODY_XS_DESCRIPTION, gridGapLink, type MotionBrandOnly } from './theme';
 import { DARK_SHADOW_RGB } from './theme-shadow';
 import type { MotionPresetHalf } from './theme-motion';
 import type { WeightTarget } from './theme-type';
 import { SizeStep, ControlSizeStep, controlRadius, AAA_TARGET_PX, iconSizeUse } from './scale';
-import { resolveAllModes, ModeResult, OPACITY_STEPS, contrastOnSurface } from './modes';
+import { resolveAllModes, ModeResult, OPACITY_STEPS, contrastChecks } from './modes';
 import { orderedRoleKeys } from './color-order';
 import { ENGINE_VERSION } from './version';
 import { springSettleMs, springLinearEasing } from './spring';
@@ -629,10 +629,11 @@ export const withSharedTree = <T>(f: () => T): T => {
   shared ??= new WeakMap();
   try { return f(); } finally { shared = was; }
 };
-export const buildTree = (theme: Theme): BuiltTree => {
-  if (!shared) return buildTreeOnce(theme);
+/** `modes` defaults to resolving `theme`. A caller that already holds them passes them, so they are resolved once (#6132). */
+export const buildTree = (theme: Theme, modes?: ModeResult[]): BuiltTree => {
+  if (!shared) return buildTreeOnce(theme, modes);
   let t = shared.get(theme);
-  if (!t) shared.set(theme, t = buildTreeOnce(theme));
+  if (!t) shared.set(theme, t = buildTreeOnce(theme, modes));
   return t;
 };
 
@@ -646,7 +647,7 @@ const closeNoComment = (n: unknown): void => {
   }
 };
 
-const buildTreeOnce = (theme: Theme): BuiltTree => {
+const buildTreeOnce = (theme: Theme, modes: ModeResult[] = resolveAllModes(theme)): BuiltTree => {
   builds++;
   const root = theme.root;
 
@@ -705,7 +706,6 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
   // job was to give a designer a short name to bind, and it did that by restating 130 of these roles at
   // a second path; the rename gives every role the short name directly, including the 113 inverse ones
   // that never got a pointer at all (`docs/20` §9.9).
-  const modes = resolveAllModes(theme);
   // BRAND GLASS ROLES (#3073) — the alpha step each mode's `glass.<name>` aliases, minted the way the white/black
   // alpha steps are (`alphaLeaf`), and only the steps some mode reads: a full alpha ramp per palette color would be
   // dozens of primitives nobody binds. A role on white or black reads the existing `white-alpha` / `black-alpha`.
@@ -1597,20 +1597,10 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
   // ---- validate aliases + count ---- (`aliasFaults`, #3698 finding 7b: dangling refs, cycles, chains past the readers' cap)
   const { aliases, faults: broken } = aliasFaults({ [root]: brand });
 
-  let modeChecks = 0, modePass = 0;
-  for (const mr of modes) for (const r of Object.values(mr.roles)) if (r.min > 0) { modeChecks++; if (r.ratio >= r.min) modePass++; }
-  // A role's second ground (#1773): the page interactive fill against `background.tertiary`. Counted like a
-  // role, so a pinned anchor that misses the tier fails the mode contract the way a missed override does.
-  for (const mr of modes) for (const c of mr.tierChecks ?? []) { modeChecks++; if (c.ratio >= c.min) modePass++; }
-  // A role's SECOND pair (`alsoAgainst`, #1745) is a contract too, so it counts here — this count is what
-  // `cli.ts` and `emit-dtcg.ts` exit on and what the fidelity report prints. Measured from the two final hex
-  // values: the engine stores no ratio for the pair, and its warning lives only in `ModeResult.warnings`,
-  // which neither exit path reads. A partner missing from the mode counts as a failure, not a skip.
-  for (const mr of modes) for (const r of Object.values(mr.roles)) if (r.alsoAgainst) {
-    modeChecks++;
-    // A see-through partner (#5792) is measured as the colors it shows as, never as its opaque fill.
-    if (mr.roles[r.alsoAgainst.against] && contrastOnSurface(hexToRgb(r.hex), mr.roles, r.alsoAgainst.against, theme.colorFormat) >= r.alsoAgainst.min) modePass++;
-  }
+  // Every check of every mode (`contrastChecks`): each role on its ground, on its second pair (`alsoAgainst`, #1745) and on
+  // its second tier (#1773). This count is what `cli.ts` and `emit-dtcg.ts` exit on and what the fidelity report prints.
+  const checks = modes.flatMap((mr) => contrastChecks(mr, theme.colorFormat));
+  const modeChecks = checks.length, modePass = checks.filter((c) => c.ratio >= c.min).length;
 
   // `+ 1` for `white-alpha.0` (#1318) — the one alpha leaf outside the 5–90 ramp steps.
   const alphaLeaves = 2 * ALPHA_STEPS.filter((s) => s > 0 && s < 100).length + 1;
@@ -1642,7 +1632,7 @@ export const pxOf = (tree: TreeNode, node: TreeNode): number => {
   // on '1.5rem' silently yields 1(px). Geometry tokens are authored in px today,
   // so this is defensive, but it keeps pxOf honest if a rem leaf ever reaches it. (L-05)
   if (v.endsWith('rem')) return parseFloat(v) * 16 || 0;
-  return parseInt(v.replace('px', ''), 10) || 0;
+  return parseFloat(v) || 0;   // a half px is a real value: `label-inset` is 1.5px at spacious density (#6107)
 };
 /** The node a composite's part names. A part that is a number rather than an alias (since #5224, a derived weight
  *  whose face has no role at its nearest weight) is its own node, so `numOf` reads it as written. */

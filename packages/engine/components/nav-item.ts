@@ -205,7 +205,7 @@ export const navItem: ComponentDef = {
       label: {
         kind: 'text',
         type: 'type.{selection}',
-        note: 'The destination\'s name in the neutral ink: regular, or bold on the current item.',
+        note: 'The destination\'s name in the neutral text color: regular, or bold on the current item.',
       },
       count: {
         kind: 'nest',

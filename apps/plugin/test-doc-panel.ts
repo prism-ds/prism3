@@ -264,6 +264,7 @@ import { componentDefs, docSections, MAINTAINER_REGISTER, NAMES_A_TOOL, type Com
 import { applyComponentPlan } from './src/write-components';
 import { SWAP_TARGET, prebuildDependencies } from './src/build-deps';
 import { fixHostMethods, makeShim, type Node } from './component-shim';
+import { fontLoader, tailFinder } from './src/host-lookups';
 import { anatomyEntry, anatomyMarks, clearOrphanPanels, containerSides, leftColumns, panelUnedited, rerecordDocPanels, codeRuns, docPanelReach, docPanelReaches, drawDocPanel, docPanelDue, firstLineKey, lastChangedKey, leadsPanel, planDocPanel, panelItems, groundExample, panelPrint, printV2, printV3, printV4, PANEL_FORMAT, type PanelApi, type PNode } from './src/doc-panel';
 import { dueOf, entryFor, readLedger, recordSets, type LedgerEntry } from './src/as-built-ledger';
 import { RELEASES } from './src/library-about';
@@ -3532,7 +3533,7 @@ section('code/… — a code span is written without its backticks and drawn in 
 {
   // A panel line with a code span, typed from Button's def: its inverse-surface Do item. (Its first Do item with code
   // spans, the `buttonIcons` line, moved to `docs.implementation` with #2778, and the panel leaves that section out.)
-  const want = 'Set surface=inverse for a button on a band filled with inverse.background.primary, so its fill, ink, border and disabled treatment bind the inverse counterparts instead of losing contrast against the flipped ground';
+  const want = 'Set surface=inverse for a button on a band filled with inverse.background.primary, so its fill, label, border and disabled treatment bind the inverse counterparts instead of losing contrast against the flipped ground';
   const drawButton = async (o: { codeStyle?: boolean } = {}) => {
     const p = page(`↳ code ${o.codeStyle === false ? 'none' : 'style'}`);
     const r = await drawDocPanel(host([p], o), fakeSet(p, 'button'), componentDefs.find((d) => d.id === 'button')!, { names });
@@ -3951,6 +3952,61 @@ const specPage = async (name: string) => {
   ok(r3.drawn && !!kept && !!fresh && String(kept.name).endsWith(' (edited)') && texts(kept).includes('Our team reads part 2 as the label.') && !overlap(kept, fresh) && specItems(r3).some((x) => x.includes('edited by hand'))
     && Number(kept.x) === Number(fresh.x) && Number(kept.y) >= Number(fresh.y) + Number(fresh.height) && !panelsOn(p).some((u) => overlap(u, kept)),
     `specs/hand edit: the edited panel is kept as "${kept?.name}", its edit intact, below the fresh one in the spec column (${kept?.x},${kept?.y} vs ${fresh?.x}), and named`);
+}
+{
+  // #6122: a panel reads each variable's name once and loads each font once, and binds what a read from the top would.
+  // Mutations, in `host-lookups.ts`: the names not kept → `lookups/spec names`, `lookups/usage names`; the loaded faces not
+  // kept → `lookups/spec fonts`, `lookups/usage fonts`; the last match taken → `lookups/spec binds`, `lookups/usage binds`;
+  // a refused face kept as loaded → `lookups/refused font`.
+  // The file here names each variable twice, under another root after its own, and holds 300 no panel uses.
+  const read = new Map<string, number>();
+  const file = ['zz', 'late'].flatMap((root) => [...VARS, ...SPEC_VARS].map((v) => ({ id: `${root}:${v.id}`, name: v.name.replace('zz/', `${root}/`), resolve: (v as { resolveForConsumer?: unknown }).resolveForConsumer })));
+  const unused = Array.from({ length: 300 }, (_, i) => ({ id: `none:${i}`, name: `zz/none/${i}`, resolve: undefined as unknown }));
+  const all = [...unused, ...file];
+  const vars = all.map((v) => ({ id: v.id, variableCollectionId: 'VC:color', ...(v.resolve ? { resolveForConsumer: v.resolve } : {}), get name() { read.set(v.id, (read.get(v.id) ?? 0) + 1); return v.name; } }));
+  /** The first variable from the top whose name ends in `tail`, by this file's own reading. */
+  const first = (tail: string): string | undefined => all.find((v) => v.name.split('/').slice(1).join('/') === tail)?.id;
+  const fonts: string[] = [];
+  const { p, set, api } = await specPage('↳ Specs lookups');
+  const counted = { ...api, loadFontAsync: async (f: { family: string; style: string }) => { fonts.push(`${f.family} ${f.style}`); }, variables: { ...api.variables!, getLocalVariablesAsync: async () => vars } } as unknown as SpecApi;
+  const boundTo = (n: N | undefined): string | undefined => ((n?.fills as { boundVariables?: { color?: { id: string } } }[] | undefined) ?? []).map((f) => f.boundVariables?.color?.id).find(Boolean);
+  const r = await drawSpecPanel(counted, set, def('button'));
+  const sp = specPanelsOn(p)[0];
+  const most = Math.max(...read.values()), asked = fonts.length, faces = new Set(fonts).size;
+  ok(r.drawn && read.size > 300 && most === 1, `lookups/spec names: each variable's name is read once in a draw (${read.size} variables, ${most} reads at most)`);
+  ok(asked > 0 && asked === faces, `lookups/spec fonts: each font is loaded once in a draw (${asked} loads of ${faces})`);
+  const rows = walk(sp).filter((c) => c.name === 'swatch').map((w) => {
+    const row = w.parent?.parent as N | undefined;
+    const tail = String(walk(walk(row ?? w).find((c) => c.name === 'variable') ?? w).find((c) => c.type === 'TEXT')?.characters ?? '');
+    return { tail, got: boundTo(w), want: first(tail) };
+  });
+  const off = rows.filter((x) => !x.want || x.got !== x.want);
+  ok(rows.length > 100 && !off.length, `lookups/spec binds: each swatch is bound to the first variable of its name (${rows.length} swatches; ${off.slice(0, 2).map((x) => `${x.tail}: ${x.got}, want ${x.want}`).join('; ')})`);
+
+  read.clear(); fonts.length = 0;
+  const u = await drawDocPanel(counted, set, def('button'), { names });
+  const panel = panelsOn(p).find((n) => tagOf(n).state === 'live')!;
+  ok(u.drawn && fonts.length > 0 && fonts.length === new Set(fonts).size, `lookups/usage fonts: each font is loaded once in a draw (${fonts.length} loads of ${new Set(fonts).size})`);
+  // The file's modes are found before the panel is drawn, by a search of their own that reads each name twice.
+  ok(Math.max(...read.values()) <= 3, `lookups/usage names: no variable's name is read again for each layer painted (${Math.max(...read.values())} reads at most)`);
+  ok(boundTo(panel) === first('color/background/primary'), `lookups/usage binds: the panel is bound to the first variable of its name (${boundTo(panel)})`);
+
+  // A font Figma refuses is asked for by each text that needs it, as before, and never taken as loaded.
+  let refused = 0;
+  const noFace = { ...counted, loadFontAsync: async () => { refused++; throw new Error('font unavailable'); } } as unknown as SpecApi;
+  const bad = await drawSpecPanel(noFace, set, def('button'));
+  const named = bad.misses.filter((m) => m.endsWith(' unavailable')).length;
+  ok(named === 1 && refused > 100, `lookups/refused font: a refused font is asked for by each text and named once (${named} named, ${refused} loads refused)`);
+
+  // The two lookups themselves (the review of #6228): one family's two styles are two fonts, and a name matches only from
+  // a slash. Mutations: a font remembered by its family alone → `lookups/two styles`; the slash left out of the match →
+  // `lookups/whole step`.
+  const wanted: string[] = [];
+  const load = fontLoader({ loadFontAsync: async (f) => { wanted.push(`${f.family} ${f.style}`); } });
+  for (const style of ['Regular', 'Bold', 'Regular']) await load({ family: 'Inter', style });
+  ok(JSON.stringify(wanted) === '["Inter Regular","Inter Bold"]', `lookups/two styles: each style of a family is loaded, once (${wanted.join(', ')})`);
+  const at = tailFinder([{ name: 'zz/xcolor/text' }, { name: 'zz/color/text/on' }, { name: 'zz/color/text' }, { name: 'color/text' }]);
+  ok(at('color/text')?.name === 'zz/color/text' && at('color/none') === undefined, `lookups/whole step: a name that only ends in the same letters is passed over (${at('color/text')?.name})`);
 }
 {
   const { p, set, api, usage } = await specPage('↳ Specs blocked');

@@ -20,13 +20,13 @@
  *
  * The auto-layout audit (#1475) measured `checkbox-group` back off the offline host and found Prism 2's
  * `radio-button-group.json` is BYTE-FOR-BYTE the same auto-layout as `checkbox-group.json` — same VERTICAL
- * root, same `label` container, same `padding {top: 8, bottom: 8, start: 0, end: 0}`, rows `FILL`. Prism 2
+ * root, same `label` container, same `padding {top: 8, bottom: 8, start: 0, end: 0}` (0 above and below here since #5483), rows `FILL`. Prism 2
  * already treats them as one shape. So this def reproduces `checkbox-group`'s structure part-for-part, and
  * the audit's instruction is explicit: match `checkbox-group` AS IT STANDS TODAY rather than invent a
  * different width/fill model (see the systemic `[HELD]` below). Mirrored verbatim:
  *   · root `container`, VERTICAL, `sizing: { x: 'fill', y: 'hug' }`, `align/justify: start`;
  *   · `gap: 'gap'` = `space.0` — the rows self-space with their own block padding (#1623 sign-off);
- *   · block padding `pad-y` = `space.100` (Prism 2's 8px), inline padding `pad-x` = `space.0` (its 0px);
+ *   · block padding `pad-y` = `space.0` (decision 8 A on #5483; it was Prism 2's 8px), inline padding `pad-x` = `space.0` (its 0px);
  *   · a nested `field-label` starting primary · bold (#3200; Prism 2's group `formLabel` is secondary · bold), emphasis and weight exposed per Q348 A; the required marker follows the group's `required`),
  *     size-followed; then a stack of size-followed `nest-fixed` rows.
  *
@@ -83,7 +83,7 @@ export const radioGroup: ComponentDef = {
   category: 'form',
   status: 'draft',
   tileGlyph: TILE_GLYPHS['radio-group'],
-  summary: 'Labeled stack of Radio rows. Owns the shared name, one value and validation. Size applies to the items you haven\'t edited. After editing an item, select the items and set their size.',
+  summary: 'Labeled stack of Radio rows. Owns the shared name, one value and validation.',
   description:
     'A labeled set for choosing exactly one from a small set of mutually exclusive, all-visible options. A required section label (FieldLabel) above a vertical stack of Radio.Row options. Owns the contract a single radio cannot — and without which the radios are not radios at all: the shared name that enforces exclusivity, the single scalar value, the single tab stop with roving focus, and all validation, announced once for the group. Use for 2 to 7 options where seeing them all aids the decision; past that, a Select or a filtering combobox (not built yet) scans better. Not any-number selection (Checkbox.Group), not a single independent opt-in (a lone Checkbox.Row), not an immediate-effect setting list (a list of Switch.Row), not the same choice collapsed (Select) or in a compact skin (SegmentedControl).',
 
@@ -93,7 +93,7 @@ export const radioGroup: ComponentDef = {
   // `defaultValue` and `onChange` are SCALAR (exactly-one), and `name` carries the stronger, load-bearing
   // exclusivity meaning.
   props: [
-    { name: 'label', type: 'string | node', required: true, description: 'The group heading, rendered as the nested FieldLabel and the group\'s accessible name (role="radiogroup" + aria-labelledby). Names the decision the set answers ("Shipping method", "How should we contact you?"), letting its rows read the abstracted-up short labels ("Standard", "Express", "Overnight"). Mandatory for meaning: without it assistive tech announces an orphaned "radio button, 1 of 3" with no indication of what is being chosen.' },
+    { name: 'label', type: 'string | node', required: true, description: 'The group heading, rendered as the nested FieldLabel and the group\'s accessible name (role="radiogroup" + aria-labelledby). Names the decision the set answers ("Shipping method", "How should we contact you?"), so each row can be short ("Standard", "Express", "Overnight"). Mandatory for meaning: without it assistive tech announces an orphaned "radio button, 1 of 3" with no indication of what is being chosen.' },
     { name: 'items', type: 'slot', anyOf: ['radio-row'], minItems: 1, required: true, description: 'The options, each a Radio.Row, in order. Three by default; a designer adds, removes and reorders them in place.' },
     { name: 'value', type: 'string', required: false, description: 'The controlled scalar selected option value — exactly one, where Checkbox.Group owns an array. The group owns it; each row\'s checked appearance is derived (checked = (value === row.value)), never wired on the row. Pair with onChange; use defaultValue for the uncontrolled form.' },
     { name: 'defaultValue', type: 'string', required: false, description: 'Uncontrolled initial selection — a single option value. Start empty (unset) to force a deliberate choice; pre-select only where a genuinely safe recommended default exists, and never pre-select a consent-shaped option.' },
@@ -144,15 +144,12 @@ export const radioGroup: ComponentDef = {
     // lives on the row, and the group's `size` axis reaches its rows through `follow`, not through a gap.
     // Replaces the provisional, held `size.*.gap` rung this def carried before the decision.
     'gap': 'space.0',
-    // ── THE GROUP'S BLOCK PADDING — Prism 2's `radio-button-group.json` container `padding {top: 8, bottom:
-    // 8}` exactly (`space.100` = 8px on ref-legacy), the same 8/8 as `checkbox-group` (the audit found them
-    // byte-for-byte identical here).
-    'pad-y': 'space.100',
+    // ── NO BLOCK PADDING (owner decision 8 A on #5483): the label starts level with the label of a field beside it.
+    // It was Prism 2's 8px above and below.
+    'pad-y': 'space.0',
     // ── THE INLINE PADDING IS ZERO — Prism 2's container `padding {start: 0, end: 0}`, so the rows FILL the
     // group's full width. `PaddingDef.inlineLabel` is REQUIRED, so this binds `space.0` (0px, emitted in
-    // every brand tier) EXPLICITLY rather than reusing `pad-y`: binding `pad-y` here would ship an 8px inline
-    // inset that contradicts both Prism 2 and the rows-fill-width intent. A literal-zero slot, exactly as
-    // `checkbox-group` binds its own.
+    // every brand tier) EXPLICITLY. A literal-zero slot, exactly as `checkbox-group` binds its own.
     'pad-x': 'space.0',
   },
 
@@ -167,8 +164,8 @@ export const radioGroup: ComponentDef = {
     parts: {
       // THE GROUP CONTAINER and the a11y target (role="radiogroup"). Structure only — no `paintSlots`; it
       // keys no fill or border and draws nothing. A column that carries a comfortable WIDTH FLOOR
-      // (`minWidth`, below) so the rows have a real width to span; hugs its height. `pad-y` is Prism 2's 8px
-      // block padding; `pad-x` is `space.0` (0px), so the inline sides are truly zero and the rows fill the
+      // (`minWidth`, below) so the rows have a real width to span; hugs its height. `pad-y` is `space.0`
+      // (decision 8 A on #5483); `pad-x` is `space.0` (0px), so the inline sides are truly zero and the rows fill the
       // group's full width — Prism 2's `{start: 0, end: 0}`.
       //
       // THE WIDTH FLOOR + ROW FILL (#1503, owner Option B: follow Prism 2) — INHERITED FROM `checkbox-group`
@@ -272,7 +269,7 @@ export const radioGroup: ComponentDef = {
         nesting: { kind: 'nest-fixed', variant: { status: 'error' }, follow: ['status'] },
         presentWhen: { status: ['error'] },
         crossAxisFill: true,
-        note: 'The group\'s validation message under the options, a nested FieldMessage present only when the group is at error. Its status follows the group\'s, so it shows the error glyph and ink. Fills the group\'s width, so a long message wraps.',
+        note: 'The group\'s validation message under the options, a nested FieldMessage present only when the group is at error. Its status follows the group\'s, so it shows the error icon and text color. Fills the group\'s width, so a long message wraps.',
       },
     },
     codeOnly: [
@@ -361,7 +358,7 @@ export const radioGroup: ComponentDef = {
       '2.4.13 Focus Appearance (as intent) / 1.4.11 Non-text Contrast (the control boundary and focus indicator, on each option)',
       '2.5.8 Target Size (Minimum) (each row is its own target — the group does not change that)',
     ],
-    keyboard: 'The keyboard model is the opposite of Checkbox.Group\'s. The group is a single tab stop: Tab moves into the group and the next Tab moves out, while arrow keys move between options, wrapping at the ends. Space selects the focused option, and selection follows focus by default (arrowing moves focus and selects — native <input type="radio"> behavior and the APG default). Use native radios that share a name and add no tabindex: the browser gives the one Tab stop and the arrow keys, and skips disabled options. Add only Home and End, which focus and select the first and last option that is not disabled. A custom radio puts tabindex="0" on the checked option, or on the first one that is not disabled when nothing is checked or the checked option is disabled. Making each option its own tab stop is the most common radio accessibility failure. Never override Enter (it submits the enclosing form).',
+    keyboard: 'The keyboard model is the opposite of Checkbox.Group\'s. The group is a single tab stop: Tab moves into the group and the next Tab moves out, while arrow keys move between options, wrapping at the ends. Space selects the focused option, and selection follows focus by default (arrowing moves focus and selects — native <input type="radio"> behavior and the APG default). Use native radios that share a name and add no tabindex: the browser gives the one Tab stop and the arrow keys, and skips disabled options. Add only Home and End, which focus and select the first and last option that is not disabled. A custom radio puts tabindex="0" on the checked option, or on the first one that is not disabled when nothing is checked or the checked option is disabled. Making each option its own tab stop makes a keyboard user step through every option to get past the group. Never override Enter (it submits the enclosing form).',
     focus: 'Focus lands on one option at a time (roving), not on every option in turn. On focus restore into the group (a validation error, a legend click), focus the checked radio rather than blindly the first; if none is checked, the first non-disabled option. The group container is not itself focusable. Keep the :focus-visible ring instant (a fade lags rapid arrow navigation) and circular (the control is full-round).',
     aria: 'Prefer role="radiogroup" on a div plus aria-labelledby over <fieldset>/<legend>: both are valid, but fieldset has flexbox/grid quirks that make it hard to style, and role="radiogroup" keeps the layout freedom while preserving the shared-label announcement. The group label is mandatory for meaning: without it assistive tech announces an orphaned "radio button, 1 of 3". The group owns required and error — aria-required and aria-invalid associate to the group and announce once, and the group\'s message joins its aria-describedby; an individual option never owns its own required or error. The group passes its status to every option, so the options show the error without each claiming it. Do not double-label: the rows carry their short labels, the group carries the decision.',
   },
@@ -380,7 +377,7 @@ export const radioGroup: ComponentDef = {
   docs: {
     usage: 'Use to choose exactly one of 2 to 7 mutually exclusive, all-visible options where seeing them all aids the decision — a shipping method, a plan tier. Give the group a label that names the decision; let it own the shared name, the single scalar value, required and validation, and derive each row\'s checked state from the value rather than wiring it on the row. Compose the rows as items. Prefer vertical orientation, which scans better and lets long labels wrap safely. Past 7 options a Select or a filtering combobox (not built yet) scans better; for any-number selection use Checkbox.Group, and for an immediate-effect setting Switch.Row.',
     do: [
-      'Give the group a label that names the decision, so its rows can read the short abstracted-up remainder',
+      'Give the group a label that names the decision, so each row can be short: "Express", not "Ship it by express"',
       'Give an optional group an explicit "None" option — a radio cannot be deselected, so a stray click is otherwise permanent',
     ],
     implementation: [
@@ -391,7 +388,7 @@ export const radioGroup: ComponentDef = {
     ],
     dont: [
       'Set checked, onChange or name on an individual option — all three belong to the group, and an option setting its own name breaks exclusivity outright',
-      'Make each option its own tab stop — the group is one stop with arrow navigation, and getting this wrong is the most common radio accessibility failure',
+      'Make each option its own tab stop — the group is one stop with arrow navigation, so a keyboard user would have to tab through every option to get past it',
       'Model an any-number choice as a radio group — that is Checkbox.Group',
       'Reach for a radio group past 7 options or in tight vertical space — that is a Select',
       'Override Enter to select — Enter submits the form, and that expectation is universal',

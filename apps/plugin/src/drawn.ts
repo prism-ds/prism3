@@ -36,10 +36,12 @@ export const varsById = async (host: { variables: { getLocalVariablesAsync(): Pr
   new Map((await host.variables.getLocalVariablesAsync()).map((v) => [String((v as { id?: unknown }).id ?? ''), v as DrawVar] as const));
 
 /** Every way `root` draws other than its paints' variables and its glyphs' frames say. `skip` leaves a part (and
- *  everything under it) unread: a hand edit the update keeps. */
-export const drawnFaults = (root: unknown, vars: ReadonlyMap<string, DrawVar>, skip: (part: string) => boolean = () => false): DrawnFault[] => {
+ *  everything under it) unread: a hand edit the update keeps. `read` (#6123) is `root` as a snapshot has it
+ *  (`snapshotMember`), where nothing has changed since: its fields are taken from there, and a live layer is asked only for
+ *  what a variable resolves to for it, and for what an instance holds. */
+export const drawnFaults = (root: unknown, vars: ReadonlyMap<string, DrawVar>, skip: (part: string) => boolean = () => false, read?: unknown): DrawnFault[] => {
   const out: DrawnFault[] = [];
-  const paints = (n: Live, part: string): void => {
+  const paints = (n: Live, part: string, live: () => Live): void => {
     for (const field of ['fills', 'strokes'] as const) {
       const ps = n[field];
       if (!Array.isArray(ps)) continue;
@@ -48,7 +50,7 @@ export const drawnFaults = (root: unknown, vars: ReadonlyMap<string, DrawVar>, s
         const got = p.color;
         if (!v || !isRGB(got)) continue;
         let want: unknown;
-        try { want = v.resolveForConsumer(n).value; } catch { continue; }
+        try { want = v.resolveForConsumer(live()).value; } catch { continue; }
         if (!isRGB(want)) continue;
         const wantA = typeof want.a === 'number' ? want.a : 1;
         const gotA = p.opacity ?? 1;
@@ -65,7 +67,7 @@ export const drawnFaults = (root: unknown, vars: ReadonlyMap<string, DrawVar>, s
           const got = s?.color;
           if (!v || !isRGB(got)) continue;
           let want: unknown;
-          try { want = v.resolveForConsumer(n).value; } catch { continue; }
+          try { want = v.resolveForConsumer(live()).value; } catch { continue; }
           if (!isRGB(want)) continue;
           const wantA = typeof want.a === 'number' ? want.a : 1;
           const gotA = typeof got.a === 'number' ? got.a : 1;
@@ -75,15 +77,16 @@ export const drawnFaults = (root: unknown, vars: ReadonlyMap<string, DrawVar>, s
       }
     }
   };
-  const walk = (n: Live, part: string): void => {
+  const walk = (n: Live, part: string, live: () => Live): void => {
     if (skip(part)) return;
     if (n.type === 'INSTANCE') {
       let vecs: Live[] = [];
-      try { vecs = typeof n.findAll === 'function' ? n.findAll((x) => x.type === 'VECTOR') : []; } catch { vecs = []; }
-      for (const v of vecs) paints(v, part);
+      const i = live();
+      try { vecs = typeof i.findAll === 'function' ? i.findAll((x) => x.type === 'VECTOR') : []; } catch { vecs = []; }
+      for (const v of vecs) paints(v, part, () => v);
       return;
     }
-    paints(n, part);
+    paints(n, part, live);
     const kids = (Array.isArray(n.children) ? n.children : []) as Live[];
     if ((n.type === 'FRAME' || n.type === 'COMPONENT') && kids.length && kids.every((k) => k.type === 'VECTOR')) {
       const W = Number(n.width ?? 0), H = Number(n.height ?? 0);
@@ -94,9 +97,14 @@ export const drawnFaults = (root: unknown, vars: ReadonlyMap<string, DrawVar>, s
       }
       // …and on into the vectors, whose own paints are the glyph's ink: a glyph's geometry and its ink are both drawn.
     }
-    for (const k of kids) walk(k, part === '.' ? layerPart(k) : `${part}/${layerPart(k)}`);
+    let own: readonly unknown[] | undefined;
+    kids.forEach((k, i) => {
+      // A snapshot names a layer by its part already (`layerPart`).
+      const name = read ? String(k.name) : layerPart(k);
+      walk(k, part === '.' ? name : `${part}/${name}`, read ? () => (own ??= live().children ?? [])[i] as Live : () => k);
+    });
   };
-  walk(root as Live, '.');
+  walk((read ?? root) as Live, '.', () => root as Live);
   return out;
 };
 

@@ -34,7 +34,7 @@ import { ESCAPE_INNERMOST } from '../shared-rules';
 const built: ComponentDef = makeTextField({
   id: 'search-field',
   tileGlyph: TILE_GLYPHS['search-field'],
-  levers: { controlShape: { squares: ['radius.sm'] }, fieldStyle: { frame: 'control', setting: 'searchFieldStyle' } },
+  levers: { controlShape: { squares: ['radius.md'] }, fieldStyle: { frame: 'control', setting: 'searchFieldStyle' } },
   name: 'SearchField',
   aliases: ['search-input', 'search-box', 'search'],
   summary: 'Search field: a text field with a search glyph and a clear button, for a query.',

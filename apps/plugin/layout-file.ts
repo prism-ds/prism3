@@ -2,9 +2,11 @@
  * EVERY COMPONENT, BUILT INTO ONE FILE AT THE DEFAULT BRAND'S OWN PX (#6198): the harness of the suites that read built
  * boxes back and hold them to a layout rule measured in real Figma. `file()` is an empty file on the stand-in with its
  * layout model on; `add` builds a component and what it nests, through the real executor. It asserts nothing.
+ * `file('spacious')` is the same at another density: the plugin's own spacing for it, over the engine's tokens built at it.
  */
 import { readFileSync } from 'node:fs';
-import { componentDefs, figmaAnatomySet, planBoundVars, planEffectStyles, planPaintVars, planTextStyles, type ComponentDef } from '@prism3/engine/components';
+import { applySpacingDensity, componentDefs, figmaAnatomySet, planBoundVars, planEffectStyles, planPaintVars, planTextStyles, type ComponentDef } from '@prism3/engine/components';
+import { brandTheme, buildTree, type BrandInput } from '@prism3/engine';
 import { applyComponentPlan } from './src/write-components';
 import { prebuildDependencies } from './src/build-deps';
 import { materializeForBrand } from './src/brand-def';
@@ -13,38 +15,46 @@ import type { Node, Page } from './component-shim';
 
 
 export const SWAP_TARGET = 'icon/placeholder';
-export const project = (d: ComponentDef) => figmaAnatomySet(materializeForBrand(d, null), { swapTarget: SWAP_TARGET });
+type Density = 'compact' | 'comfortable' | 'spacious';
 export const projected = componentDefs.filter((d) => d.figmaProperties);
 
-// THE DEFAULT BRAND'S OWN PX, as the host would resolve them: every bound size, and each text style's line.
 const emitted = JSON.parse(readFileSync(new URL('../../packages/engine/out/prism3.tokens.json', import.meta.url), 'utf8')) as Record<string, unknown>;
-const root = emitted[Object.keys(emitted).find((k) => !k.startsWith('$'))!];
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- a DTCG tree walked by path
-const at = (tree: unknown, path: string[]): any => path.reduce((n: any, k) => n?.[k], tree);
-const deref = (v: unknown): unknown => {
-  for (let i = 0; i < 10 && typeof v === 'string' && v.startsWith('{'); i++) v = at(emitted, v.slice(1, -1).split('.'))?.$value;
-  return v;
-};
-const px = (v: unknown): number => { const s = String(deref(v)); return s.endsWith('rem') ? parseFloat(s) * 16 : parseFloat(s); };
-const plansOf = new Map(projected.map((d) => [d.id, project(d)] as const));
-const all = [...plansOf.values()].flat();
-const vars = [...new Set(all.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))];
-const styles = [...new Set(all.flatMap((p) => planTextStyles(p.root)))];
-export const varPx = Object.fromEntries(vars.map((n) => [n, px(at(root, n.split('/'))?.$value)] as const).filter(([, v]) => Number.isFinite(v)));
-const typeOf = (st: string): { fontSize: number; line: number } => {
-  const t = deref(at(root, ['type', ...st.split('/')])?.$value) as { fontSize?: unknown; lineHeight?: unknown } | undefined;
-  return { fontSize: px(t?.fontSize), line: px(t?.fontSize) * Number(deref(t?.lineHeight)) };
-};
-const typed = styles.map((st) => [st, typeOf(st)] as const).filter(([, t]) => Number.isFinite(t.line));
-const textLineBox = Object.fromEntries(typed.map(([st, t]) => [st, t.line]));
-const styleMetrics = Object.fromEntries(typed.map(([st, t]) => [st, { fontSize: t.fontSize, lineHeight: { unit: 'PIXELS' as const, value: t.line } }]));
+const builtAt = (density: Density): Record<string, unknown> => buildTree(brandTheme({ id: 'fit', root: 'fit', density, modes: ['light'],
+  primary: { l: 0.55, c: 0.15, h: 262 }, neutral: { hue: 262, chroma: 0.006, auto: true } } as unknown as BrandInput)).tree as Record<string, unknown>;
 
-export const file = () => {
+/** What a file needs at one density: the plans, and every bound size and text line in px, as the host would resolve them.
+ *  With no density, the default brand's emitted tokens. */
+const worldAt = (density?: Density) => {
+  const tree = density ? builtAt(density) : emitted;
+  const root = tree[Object.keys(tree).find((k) => !k.startsWith('$'))!];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- a DTCG tree walked by path
+  const at = (from: unknown, path: string[]): any => path.reduce((n: any, k) => n?.[k], from);
+  const deref = (v: unknown): unknown => {
+    for (let i = 0; i < 10 && typeof v === 'string' && v.startsWith('{'); i++) v = at(tree, v.slice(1, -1).split('.'))?.$value;
+    return v;
+  };
+  const px = (v: unknown): number => { const s = String(deref(v)); return s.endsWith('rem') ? parseFloat(s) * 16 : parseFloat(s); };
+  const project = (d: ComponentDef) => figmaAnatomySet(materializeForBrand(density ? applySpacingDensity(d, density) : d, null), { swapTarget: SWAP_TARGET });
+  const all = projected.flatMap(project);
+  const vars = [...new Set(all.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))];
+  const styles = [...new Set(all.flatMap((p) => planTextStyles(p.root)))];
+  const typed = styles.map((st) => {
+    const t = deref(at(root, ['type', ...st.split('/')])?.$value) as { fontSize?: unknown; lineHeight?: unknown } | undefined;
+    return [st, { fontSize: px(t?.fontSize), line: px(t?.fontSize) * Number(deref(t?.lineHeight)) }] as const;
+  }).filter(([, t]) => Number.isFinite(t.line));
+  return {
+    project, vars, styles, effects: [...new Set(all.flatMap((p) => planEffectStyles(p.root)))],
+    varPx: Object.fromEntries(vars.map((n) => [n, px(at(root, n.split('/'))?.$value)] as const).filter(([, v]) => Number.isFinite(v))),
+    textLineBox: Object.fromEntries(typed.map(([st, t]) => [st, t.line])),
+    styleMetrics: Object.fromEntries(typed.map(([st, t]) => [st, { fontSize: t.fontSize, lineHeight: { unit: 'PIXELS' as const, value: t.line } }])),
+  };
+};
+const worlds = new Map<Density | undefined, ReturnType<typeof worldAt>>();
+
+export const file = (density?: Density) => {
+  const { project, ...facts } = worlds.get(density) ?? worlds.set(density, worldAt(density)).get(density)!;
   const page: Page = { children: [] };
-  const shim = makeShim({
-    vars, styles, effects: [...new Set(all.flatMap((p) => planEffectStyles(p.root)))], comps: [SWAP_TARGET],
-    liveRoot: true, page, layoutModel: true, stretchFloorsHug: true, varPx, textLineBox, styleMetrics,
-  });
+  const shim = makeShim({ ...facts, comps: [SWAP_TARGET], liveRoot: true, page, layoutModel: true, stretchFloorsHug: true });
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies ComponentsApi
   const build = (d: ComponentDef) => applyComponentPlan(project(d), shim as any, { emitAsComponents: d.figmaProperties?.emitAsComponents });
   return { page, async add(d: ComponentDef) {

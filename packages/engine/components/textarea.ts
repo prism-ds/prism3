@@ -205,7 +205,7 @@ export const textarea: ComponentDef = {
   //     `control` box that wraps the text, which is the container reading; `notes.unverified` keeps
   //     the code-side half.
   // The brand style settings that reach this def, and where (#3698 R5: `ComponentLevers` in `component-schema.ts`).
-  levers: { controlShape: { squares: ['radius.sm'] }, fieldStyle: { frame: 'control' } },
+  levers: { controlShape: { squares: ['radius.md'] }, fieldStyle: { frame: 'control' } },
 
   tokens: {
     'fill': 'color.field.fill',
@@ -272,7 +272,8 @@ export const textarea: ComponentDef = {
     'disabled.border': 'color.disabled.border',
     // Geometry. Padding only — see the header; the per-size padding is the `size.{small,medium,large}.*`
     // ladder below, projected since #2266.
-    'radius': 'radius.sm',
+    // Button's corner (owner decision 5 A on #5483): a field and the button beside it match.
+    'radius': 'radius.md',
     // The stack spacing between label, control and message — text-field's.
     'root-gap': 'space.100',
     // Text field's edge weight per state (#3399): the 1px hairline, and the 2px focus edge at both focus states. Brief §4
@@ -308,7 +309,8 @@ export const textarea: ComponentDef = {
     'size.medium.caret-height': 'control.size.md.line-box',
     // #4017 (owner, 2026-12-22): the fields' 16px at every size, so its text starts where a field's does.
     'size.large.pad-x': 'space.200',
-    'size.large.pad-y': 'space.100',
+    // 12px, not 8 (owner decision on #5483): its first line sits within 2px of a large Text field's.
+    'size.large.pad-y': 'space.150',
     'size.large.type': 'type.body.lg.default',
     'size.large.caret-height': 'control.size.lg.line-box',
   },
@@ -404,7 +406,7 @@ export const textarea: ComponentDef = {
         verticalAlign: 'top',
         lines: 'rows',
         presentWhen: { state: ['rest', 'hover', 'focus-visible', 'disabled', 'empty'] },
-        note: 'The placeholder, in the placeholder ink (the disabled ink when disabled). Shown on the empty field: rest, hover, focus and disabled. Wraps across the field width and reserves the default rows of its own line height.',
+        note: 'The placeholder, in the placeholder color (the disabled color when disabled). Shown on the empty field: rest, hover, focus and disabled. Wraps across the field width and reserves the default rows of its own line height.',
       },
       value: {
         kind: 'text',
@@ -413,7 +415,7 @@ export const textarea: ComponentDef = {
         verticalAlign: 'top',
         lines: 'rows',
         presentWhen: { state: ['filled', 'focus-visible-filled', 'read-only', 'pending'] },
-        note: 'The entered value, in the value ink. Shown on the filled, focused filled and read-only field. Wraps across the field width and reserves the default rows of its own line height.',
+        note: 'The entered value, in the value\'s text color. Shown on the filled, focused filled and read-only field. Wraps across the field width and reserves the default rows of its own line height.',
       },
       // THE RESIZE GRIP (owner decision (c)) — pinned into the control's bottom-right corner, out of the flow,
       // so it takes no cell: the value text keeps the control's whole width with the grip drawn or not, and
@@ -585,7 +587,7 @@ export const textarea: ComponentDef = {
     wcag: [
       '4.1.3 Status Messages (the counter and over-limit live region — the most Textarea-specific SC)',
       '1.4.4 Resize Text / 1.4.10 Reflow (the field, counter and resize handle must survive 200% zoom and 320px without colliding or clipping)',
-      '3.3.2 Labels or Instructions (the "Shift+Enter for a new line" hint whenever Enter submits)',
+      '3.3.2 Labels or Instructions (the "Shift+Enter for a new line" instruction whenever Enter submits)',
       '1.3.5 Identify Input Purpose / 1.3.1 Info and Relationships (inherited substrate wiring)',
       '3.3.1 Error Identification / 3.3.3 Error Suggestion (over-limit states the overage and how to fix it)',
       '1.4.3 Contrast / 1.4.11 Non-text Contrast (field boundary ≥3:1 — the rest, hover and read-only borders are gated on background.secondary, the darkest permissible ground) / 4.1.2 Name, Role, Value',
@@ -624,7 +626,7 @@ export const textarea: ComponentDef = {
     dont: [
       'Offer horizontal or both resize — it shatters grid and flex layouts and breaks responsive viewports',
       'Use the native maxlength attribute for substantial text — it silently swallows pasted overflow with no feedback',
-      'Bake submit-on-Enter into the base component — it is a composer opt-in that always keeps a real submit button and a visible hint',
+      'Bake submit-on-Enter into the base component — it is a composer opt-in that always keeps a real submit button and a visible line saying Enter submits',
       'Reach for contenteditable to add formatting — cross the boundary to a real rich-text editor instead, not built yet',
       'Drop in a one-row Textarea as a "bigger input" — the semantics and the Enter behavior differ from TextField',
     ],
