@@ -56502,6 +56502,95 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   ok(JSON.parse(mcpCallTool('nope', {}).content[0].text).error === 'Unknown tool: nope', '#4200 unknown tool has one casing, the protocol error\'s');
 }
 
+// THE TYPE OF EVERY BRAND FIELD (`brand-shape.ts`). The oracle is the published schema, walked here; the subject is
+// `brandTheme`, which every route calls and which reads no schema. At each field a value of every type the schema doesn't
+// take is put in a real brand, and `brandTheme` must refuse it in words: a plain `Error` naming the field, never a
+// `TypeError` from further in, and never a theme.
+// MUTATIONS, each failing here by name: `assertBrandTypes` not called → `brand types/refused`; a field dropped from the
+// table (`name: T`, or a gradient's `angle: N`) → `brand types/refused`, naming it; `null` let through as an object →
+// `brand types/refused`; `withoutBlanks` not called → `brand types/blank`, and dropping a list's null → `brand types/refused`.
+{
+  type Node = Record<string, any>;
+  const schema = JSON.parse(readFileSync(resolve(HERE, './schema/theme-schema.json'), 'utf8')) as Node;
+  const at$ = (s: Node): Node => (s.$ref ? at$(schema.$defs[s.$ref.split('/').pop()]) : s);
+  const WRONG: Record<string, unknown> = { number: 7, string: 'zz', boolean: true, array: ['zz'], object: { zz: 1 }, null: null };
+  const jsonType = (v: unknown): string => (v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v);
+  /** Every type a node takes, across its branches. */
+  const typesOf = (raw: Node): string[] => { const s = at$(raw); return s.oneOf ? s.oneOf.flatMap(typesOf) : s.type ? [s.type === 'integer' ? 'number' : s.type]
+    : s.allOf ? typesOf(s.allOf[0]) : s.enum ? s.enum.map(jsonType) : 'const' in s ? [jsonType(s.const)] : Object.keys(WRONG); };
+  const base = structuredClone(readExampleBrand('./examples/harbor.design.md')) as unknown as Node;
+  type Path = Array<string | number>;
+  /** By path: a valid value for each field an object there needs, filled in by `walk` from the schema's `required`. */
+  const needs: Record<string, Record<string, unknown>> = {};
+  const BESIDE: Record<string, Record<string, unknown>> = { 'glassRoles.zz': { palette: 'neutral.600' } };   // needed, and not in the schema's `required`
+  const VALID: Record<string, unknown> = { name: 'zz', base: 'light', l: 0.5, c: 0.1, h: 200, chroma: 0.1, palette: 'primary', step: 600, position: 0, alpha: 50, family: 'Inter', style: 'Regular', font: 'Noto Sans Arabic',
+    path: 'M4 4H20V20H4Z', hover: 'neutral.100', damping: 1, stiffness: 1, baseMs: 1, msPerPx: 1, oklch: { l: 0.5, c: 0.1, h: 200 }, stops: [{ palette: 'primary', step: 600, position: 0 }, { palette: 'primary', step: 350, position: 1 }], hue: 200 };
+  const put = (path: Path, v: unknown): BrandInput => {
+    const b = structuredClone(base); let c: any = b;
+    path.slice(0, -1).forEach((k, i) => {
+      const list = typeof path[i + 1] === 'number';
+      if (typeof c[k] !== 'object' || c[k] === null || Array.isArray(c[k]) !== list) c[k] = list ? [] : {};
+      c = c[k];
+      // What the object needs beside the field, so the refusal can only be about the field.
+      if (!list) for (const [need, v] of Object.entries(needs[path.slice(0, i + 1).join('.')] ?? {})) if (c[need] === undefined) c[need] = structuredClone(v);
+    });
+    c[path[path.length - 1]!] = v; return b as unknown as BrandInput;
+  };
+  const wrong: string[] = []; const fields = new Set<string>(); let probes = 0;
+  const blank: string[] = []; let blanks = 0;
+  const outcome = (b: BrandInput): string => { try { return JSON.stringify(brandTheme(b)); } catch (e) { return (e as Error).message; } };
+  const probe = (path: Path, takes: readonly string[], optional = false): void => {
+    fields.add(path.join('.'));
+    // The field's own name; for a list's entry, or a key made up here, the field that holds it.
+    const last = String([...path].reverse().find((k) => typeof k === 'string' && k !== 'zz'));
+    for (const [type, v] of Object.entries(WRONG)) {
+      if (takes.includes(type)) continue;
+      // A blank setting is one not set: the same theme, or the same refusal, as without it. The schema requires a few fields
+      // `brandTheme` doesn't (a status color's `l`); one it builds without is held the same way. Any other blank required
+      // field, and a null in a list, must be refused by name.
+      const category = path.join('.').startsWith('typography.families.') && path[2] !== 'variable';   // refused blank, but for `code` (#415)
+      if (type === 'null' && !category && (optional || (typeof path[path.length - 1] === 'string' && outcome(put(path, undefined)).startsWith('{')))) { blanks++; if (outcome(put(path, null)) !== outcome(put(path, undefined))) blank.push(path.join('.')); continue; }
+      probes++;
+      let said = 'taken';
+      try { brandTheme(put(path, v)); } catch (e) { const m = (e as Error).message; said = (e as Error).constructor === Error && m.includes(last) ? '' : `${(e as Error).name}: ${m.slice(0, 60)}`; }
+      if (said) wrong.push(`${path.join('.')} as ${type} (${said})`);
+    }
+  };
+  // An open-keyed map gets one key: a mode every brand has where the map is by mode, a preset or a pattern slot the engine
+  // has where only those are taken (an unknown one is refused for its name, its value unread), else a made-up name.
+  const KEYS: Record<string, string> = { modeLevers: 'dark', surfaces: 'dark', modePalettes: 'dark', outlineHoverFill: 'dark', 'outlineHoverFill.dark.sets': 'neutral', 'motionPersonality.presets': 'fade', 'motionPersonality.patterns': 'dialog/enter',
+    'motionPersonality.patterns.dialog/enter': 'panel.transform' };
+  const walk = (raw: Node, path: Path): void => {
+    const s = at$(raw);
+    // Set, not added to: each branch of a field that takes several shapes fills in its own.
+    if (s.required) needs[path.join('.')] = { ...BESIDE[path.join('.')], ...Object.fromEntries((s.required as string[]).map((k) => [k, at$(s.properties?.[k] ?? {}).const ?? VALID[k]])) };
+    for (const b of [...(s.oneOf ?? []), ...(s.allOf ?? [])]) walk(b, path);
+    for (const [k, sub] of Object.entries((s.properties ?? {}) as Node)) { probe([...path, k], typesOf(sub), !(s.required ?? []).includes(k)); walk(sub, [...path, k]); }
+    if (s.additionalProperties && typeof s.additionalProperties === 'object') { const k = KEYS[path.join('.')] ?? 'zz'; probe([...path, k], typesOf(s.additionalProperties), true); walk(s.additionalProperties, [...path, k]); }
+    if (s.items) { probe([...path, 0], typesOf(s.items)); walk(s.items, [...path, 0]); }
+  };
+  walk(schema, []);
+  ok(fields.size >= 300 && probes >= 1200 && wrong.length === 0, `brand types/refused: brandTheme refuses every wrong type the schema refuses, by name, across ${fields.size} fields and ${probes} values (not: ${wrong.slice(0, 5).join('; ') || 'none'}${wrong.length > 5 ? `; and ${wrong.length - 5} more` : ''})`);
+  ok(blanks >= 300 && blank.length === 0, `brand types/blank: a setting left blank reads as one not set, across ${blanks} of them (differ: ${blank.slice(0, 5).join('; ') || 'none'}${blank.length > 5 ? `; and ${blank.length - 5} more` : ''})`);
+  // The words, typed here, for the shapes a person meets first.
+  const saidOf = (edit: object): string => { try { brandTheme({ ...base, ...edit } as unknown as BrandInput); return 'taken'; } catch (e) { return (e as Error).message; } };
+  const WORDS: Array<[object, string]> = [
+    [{ name: 2026 }, 'name: 2026 is invalid — must be text'],
+    [{ customModes: [{ name: 'night', base: 'dark', brand: 7 }] }, 'customModes[0].brand: 7 is invalid — must be text'],
+    [{ primaryPins: 7 }, 'primaryPins: 7 is invalid — must be a list'],
+    [{ primary: 'blue' }, 'primary: "blue" is invalid — must be a hex color, or an object with l, c and h'],
+    [{ typography: { families: { body: 400 } } }, 'typography.families.body: 400 is invalid — must be text or a list'],
+    [{ neutral: undefined }, 'neutral: missing — must be an object'],
+    [{ neutral: null }, 'neutral: missing — must be an object'],
+    [{ modes: ['light', null] }, 'modes[1]: null is invalid — must be text'],
+  ];
+  const off = WORDS.map(([edit, want]) => [saidOf(edit), want]).filter(([got, want]) => got !== want);
+  ok(off.length === 0, `brand types/words: each refusal names the field, the value and what it takes (off: ${off.map(([got, want]) => `${got} ≠ ${want}`).join('; ') || 'none'})`);
+  // What the engine takes still builds: every shipped brand, and a key this build doesn't know, which it ignores as before.
+  const kept = ['prism3', 'aurora', 'harbor'].filter((id) => { try { brandTheme({ ...readExampleBrand(`./examples/${id}.design.md`), laterField: 7 } as unknown as BrandInput); return false; } catch { return true; } });
+  ok(kept.length === 0, `brand types/taken: the shipped brands build, with an unknown field beside theirs ignored (refused: ${kept.join(', ') || 'none'})`);
+}
+
 // #4200 A, B, C (batch #5034) — every schema refusal names a next step, the CLI and the MCP tools share one header over
 // it, and file-facts-cli never prints a stack, whatever JSON it is given.
 // Independence (docs/34): the patterns are read from `schema/theme-schema.json` here, never from the validator's table,

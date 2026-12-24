@@ -6870,6 +6870,13 @@ const REFUSED_CASES = [
   { label: 'modes bogus', mention: "'bogus'", edit: { modes: ['light', 'bogus'] } },
   // #5734: an added brand saved with settings that differ between its modes. It opens as any refused brand does, unchanged.
   { label: "#5734 an added brand's modes disagree", mention: "'brand-b-light'", edit: { modeLevers: { 'brand-b-light': { tempo: 'snappy' }, 'brand-b-dark': { tempo: 'relaxed' } } } },
+  // A value of the wrong type, which the engine names. MUTATION: `assertBrandTypes` not called → each `… the notice says`.
+  { label: 'a name that is a number', mention: 'name: 2026', edit: { name: 2026 } },
+  { label: 'a mode whose brand is a number', mention: 'customModes[0].brand: 7', kept: 'brand: 7', edit: { customModes: [{ name: 'night', base: 'dark', brand: 7 }] } },
+  { label: 'pins that are not a list', mention: 'primaryPins: 7', edit: { primaryPins: 7 } },
+  // A brand the engine takes and the first render stops on: `stops` makes the render throw once, while that brand is saved.
+  // MUTATION: `build()` in `entry.ts` outside its guard → `… boots with no uncaught error` and every line after it.
+  { label: 'a brand the first render stops on', mention: 'stops-the-render', edit: { id: 'stops-the-render' }, stops: true },
 ];
 const storedRaw = (page) => page.evaluate(() => { try { return localStorage.getItem('prism3:brandInput'); } catch { return 'unreadable'; } });
 const readNotice = (page) => page.evaluate(() => {
@@ -6877,6 +6884,25 @@ const readNotice = (page) => page.evaluate(() => {
   return { text: n && n.checkVisibility() ? n.textContent : null, inDom: !!n, clear: document.querySelectorAll('[data-p3="refused-brand-clear"]').length };
 });
 await hooks.arm('smoke arm 40 of 42', async () => {
+// A saved brand with settings left blank is not refused: a blank setting is one not set. MUTATION: `withoutBlanks` not
+// called in `brandTheme` and `repairStoredBrand` → this line.
+{
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 1200 } });
+  const page = await ctx.newPage();
+  await hooks.watch(page);
+  const drain = watchErrors(page);
+  await page.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' });
+  await watchStalls(page);
+  await hooks.click(page.locator('[data-p3="start-example"]').first());
+  await hooks.need(page, '[data-p3="frame"]');
+  await page.evaluate(() => { const o = JSON.parse(localStorage.getItem('prism3:brandInput')); Object.assign(o.input, { linkPalette: null, primaryPins: null, icons: null, roleColors: null, modes: null }); localStorage.setItem('prism3:brandInput', JSON.stringify(o)); });
+  drain();
+  await page.reload({ waitUntil: 'networkidle' });
+  const said = await readNotice(page);
+  const start = await page.locator('[data-p3="start-example"]').count(), errors = drain();
+  ok(!said.inDom && start === 0 && errors.length === 0, `a saved brand with settings left blank opens as it did — notice ${said.inDom}, on Start ${start > 0}, errors ${errors.slice(0, 2).join(' | ') || 'none'}`);
+  await ctx.close();
+}
 for (const c of REFUSED_CASES) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 1200 }, acceptDownloads: true });
   const page = await ctx.newPage();
@@ -6897,6 +6923,11 @@ for (const c of REFUSED_CASES) {
   }, c.edit);
   ok(!!seededRaw, `#1989 ${c.label}: the studio persisted a brand this test could edit`);
   drain();
+  if (c.stops) await page.addInitScript((id) => {
+    if (!(localStorage.getItem('prism3:brandInput') ?? '').includes(id)) return;
+    const set = Element.prototype.setAttribute; let once = true;
+    Element.prototype.setAttribute = function (k, v) { if (once && v === 'frame') { once = false; throw new Error(`test: ${id}`); } return set.call(this, k, v); };
+  }, c.mention);
   await page.reload({ waitUntil: 'networkidle' });
 
   // ── boot, before any click ──
@@ -6917,7 +6948,7 @@ for (const c of REFUSED_CASES) {
     hooks.click(page.locator('[data-p3="refused-brand-export"]'), { timeout: 4000 }).catch(() => {}),
   ]);
   const md = dl ? await readFile(await dl.path(), 'utf8').catch(() => '') : '';
-  const kept = c.mention.replace(/'/g, '');
+  const kept = c.kept ?? c.mention.replace(/'/g, '');
   ok(!!dl && dl.suggestedFilename().endsWith('.design.md') && md.includes(kept),
     `#1989 ${c.label}: Export saved brand downloads a design.md that keeps what was refused — file ${JSON.stringify(dl?.suggestedFilename() ?? null)}, mentions ${kept}: ${md.includes(kept)}`);
 
