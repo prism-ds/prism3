@@ -26,7 +26,7 @@ MCP (Model Context Protocol) is the standard way an AI agent connects to a tool 
 
 To turn it off, press **Agent on**, or choose **Turn off** on the minimized strip. <!-- src: apps/plugin/src/agent-link-ui.ts@"const turnOff = hook".."turnOff.type = 'button" --> <!-- src: apps/plugin/src/agent-link-ui.ts@"export const agentSwitchName" --> Closing the plugin also turns it off. <!-- src: apps/plugin/src/main.ts@"figma.on('close', ()"#13449644 -->
 
-The **History** tab of the Updates drawer starts with the link's full status while the link is on. <!-- src: apps/studio/src/state/update-file.ts@"tabHistory: 'History'," -->
+The **History** tab of the Updates drawer starts with the link's full status while the link is on. <!-- src: apps/studio/src/state/update-file.ts@"TAB_HISTORY = 'History'" -->
 
 *[Screenshot placeholder: the left rail with Agent on, and the link's status at the top of History.]*
 
@@ -96,7 +96,7 @@ The panel shows each result an agent's request produced, in History, as if you h
 
 ## Other ways an agent works with Prism3
 
-- Without Figma: the Prism3 engine has its own MCP server, which can generate and check a brand's tokens, look up one token or component, and write the files to disk. It does not touch Figma files. <!-- src: packages/engine/mcp.ts@"*\n *  `validate_brand` does NOT re-inline the 52KB brand schema. Two copies made `tools/list` 91,528".."// this annotation to"#4d6cf90e --> <!-- src: packages/engine/README.md@"- It doesn't write to"#782d7cd2 -->
+- Without Figma: the Prism3 engine has its own MCP server, which can generate and check a brand's tokens, look up one token or component, and write the files to disk. It does not touch Figma files. <!-- src: packages/engine/mcp.ts@"*\n *  `validate_brand` does NOT re-inline the 52KB brand schema. Two copies made `tools/list` 91,528".."// this annotation to"#24743ba5 --> <!-- src: packages/engine/README.md@"- It doesn't write to"#782d7cd2 -->
 - With the plugin closed: a set of scripts runs the plugin's own steps through Figma's MCP connection, for test files. This route is for maintainers and is documented in the repository's `tools/figma-mcp` folder. <!-- src: tools/figma-mcp/README.md@"# tools/figma-mcp — ".."\u007c `apps/plugin/src/mcp" -->
 
 See the [feature reference](features.md) for what each route can do.

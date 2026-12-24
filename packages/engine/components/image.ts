@@ -287,7 +287,7 @@ export const image: ComponentDef = {
       'Put text that matters inside an image, other than a logo',
       'Mirror a photo for a right-to-left layout; supply a mirrored file only for directional artwork',
       'Use Image for an icon (Icon), a person\'s picture (Avatar) or a decorative background',
-      'Expect a play overlay or a scrim over the image yet; a legibility scrim over media is Veil',
+      'Expect a play button over the media. This frame holds a still image; a wash that keeps text legible over media is Veil',
     ],
     implementation: [
       'Render an `<img>` inside a frame that sets `aspect-ratio` to the ratio and clips what overflows it, and set `object-fit` from the fit prop; pass the intrinsic width and height through when they are known',

@@ -605,7 +605,7 @@ export const makeTextField = (spec: FieldSpec): ComponentDef => {
         height: 'size.{size}.caret-height',
         layout: { direction: 'row', align: 'center', justify: 'start', sizing: { x: 'fixed', y: 'fixed' } },
         presentWhen: { state: ['focus-visible-filled'] },
-        note: 'The insertion point on the focused field that holds a value, immediately after the value, in the value ink. Code draws the native caret where the user is typing.',
+        note: 'The insertion point on the focused field that holds a value, immediately after the value, in the value\'s text color. Code draws the native caret where the user is typing.',
       },
       // THE TWO TEXT LAYERS (Option C, owner decision 2026-09-26). #1567 measured on the live host that a
       // bound TEXT node shows its set's ONE default, and field-message met the same limit in #1575, so one
@@ -615,7 +615,7 @@ export const makeTextField = (spec: FieldSpec): ComponentDef => {
         kind: 'text',
         type: 'size.{size}.type',
         presentWhen: { state: ['rest', 'hover', 'focus-visible', 'disabled', 'empty'] },
-        note: 'The placeholder, in the placeholder ink (the disabled ink when disabled). Shown on the empty field: rest, hover, focus and disabled. One line; a long one clips at the value row\'s edge.',
+        note: 'The placeholder, in the placeholder color (the disabled color when disabled). Shown on the empty field: rest, hover, focus and disabled. One line; a long one clips at the value row\'s edge.',
       },
       value: {
         kind: 'text',
@@ -932,7 +932,7 @@ export const textField: ComponentDef = withMirrors(makeTextField({
   ai: {
     primaryPurpose: 'Capture a single line of free-form, non-enumerable text with an associated label and helper/validation message.',
     whenToUse: 'Names, emails, titles, SKUs, identifiers, short queries — any single-line text the system cannot offer as a fixed set.',
-    avoidWhen: 'The value comes from a known set (Select, Radio.Group, or a combobox, not built yet), spans multiple lines (Textarea), is numeric-formatted (a number field, not built yet), is boolean (Checkbox.Row or Switch.Row), is a date (a date picker, not built yet), or needs suggestions (a combobox, not built yet — the moment a suggestion list attaches you are in combobox territory with a different ARIA contract).',
+    avoidWhen: 'The value comes from a known set (Select, Radio.Group, or a combobox, not built yet), spans multiple lines (Textarea), is numeric-formatted (a number field, not built yet), is boolean (Checkbox.Row or Switch.Row), is a date (a date picker, not built yet), or needs suggestions (a combobox, not built yet — a suggestion list makes it a combobox, which has a different ARIA contract).',
     commonPartners: ['field-label', 'field-message', 'icon', 'button', 'spinner', 'tooltip', 'slider'],
     triggerKeywords: ['text field', 'text input', 'input', 'form field', 'textbox', 'email field', 'search field'],
     generationPriority: 2,

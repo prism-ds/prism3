@@ -26,6 +26,7 @@
  *     parses — `40% (60% in dark and hc-light; 70% in hc-dark)`.
  */
 
+import { itemsFollowSize, type ComponentDef } from './component-schema';
 import { iconComponentDescription } from './icon-slots';
 import { iconSizeUse } from './scale';
 
@@ -483,16 +484,35 @@ export const USE_WHEN_LABEL = 'Use when:';
 export const AVOID_WHEN_LABEL = 'Avoid when:';
 
 /**
+ * HOW A HOST'S SIZE REACHES ITS ITEMS (#2829, owner decision Q438 A), in the Figma description only (#4204, owner decision
+ * 2026-12-22): it tells a designer what to do in Figma, so the component page and `components.ai.json` leave it out. A host
+ * whose items follow its `size` takes it, and one whose slot also turns with an axis its items follow (Steps'
+ * `orientation`) names both. `lint-component-docs.ts` holds the wording and the hosts from its own copy.
+ */
+const itemsSizeNote = (def: Partial<Pick<ComponentDef, 'variants' | 'anatomy'>>): string => {
+  if (!def.variants || !itemsFollowSize({ variants: def.variants, anatomy: def.anatomy })) return '';
+  const parts = (def.anatomy?.parts ?? {}) as Record<string, any>;
+  const turns = Object.values(parts).some((p) => p.contentSlot && p.directionWhen && p.children?.length > 0
+    && p.children.every((c: string) => parts[c]?.nesting?.follow?.includes(p.directionWhen.axis)));
+  return turns
+    ? " Size and orientation apply to the items you haven't edited. After editing an item, select the items and set their size and orientation."
+    : " Size applies to the items you haven't edited. After editing an item, select the items and set their size.";
+};
+
+/** What a description is composed from. A def also brings `variants` and `anatomy`, which say whether its items follow its size. */
+type Described = { summary: string; ai: { whenToUse: string; avoidWhen: string } } & Partial<Pick<ComponentDef, 'variants' | 'anatomy'>>;
+
+/**
  * THE FIGMA DESCRIPTION OF A COMPONENT SET (or of each component, for an `emitAsComponents` def), #4886.
  *
- * The summary line, unchanged, then the def's own `ai.whenToUse` and `ai.avoidWhen`, each whole on a labeled
+ * The summary line, unchanged (and the sizing sentence after it, where `itemsSizeNote` gives one), then the def's own `ai.whenToUse` and `ai.avoidWhen`, each whole on a labeled
  * line, so an agent reading the canvas (Figma's MCP, an AI-handoff audit) gets the same guidance the `.ai.json`
  * and the DTCG carry. The owner chose the FULL form (every case kept) and lifted #1623's ~90-character rule for
  * component descriptions; the summary line keeps that register. Composed from the def, never typed per
  * component. The one edit: backticks are dropped, because Figma prints them as they are.
  */
-export const componentDescription = (def: { summary: string; ai: { whenToUse: string; avoidWhen: string } }): string =>
-  [def.summary, `${USE_WHEN_LABEL} ${def.ai.whenToUse}`, `${AVOID_WHEN_LABEL} ${def.ai.avoidWhen}`]
+export const componentDescription = (def: Described): string =>
+  [def.summary + itemsSizeNote(def), `${USE_WHEN_LABEL} ${def.ai.whenToUse}`, `${AVOID_WHEN_LABEL} ${def.ai.avoidWhen}`]
     .map((line) => line.replace(/`/g, ''))
     .join('\n');
 
@@ -502,5 +522,5 @@ export const componentDescription = (def: { summary: string; ai: { whenToUse: st
  * so a designer finds `icon/delete` by typing "trash". Every other component, and a brand's own glyph with no brief,
  * carries the def's description (`componentDescription`).
  */
-export const standaloneComponentDescription = (def: { id: string; summary: string; ai: { whenToUse: string; avoidWhen: string } }, componentName: string): string =>
+export const standaloneComponentDescription = (def: Described & { id: string }, componentName: string): string =>
   (def.id === 'icon' && componentName.startsWith('icon/') ? iconComponentDescription(componentName.slice('icon/'.length)) : undefined) ?? componentDescription(def);

@@ -305,7 +305,7 @@ export const link: ComponentDef = {
   },
 
   docs: {
-    usage: 'Use a link to go somewhere: another page, a place on the page, a file or another site. Use standalone on its own line and inline in body copy. Use the neutral tone for a quiet link, such as a footer list: neutral and standalone. A row in a header, side navigation, drawer or page navigation is a Nav item, not a link. For an action in place, such as submit, open a dialog or toggle, use Button. Keep x-small for dense metadata, such as an order row or a legal line, not running body text. A link inside small print is a text range with that text\'s own link style. A social follow link, such as a footer row of networks, is a link too, not a sign-in or wallet button: a standalone Link around the network\'s one-color mark (ProviderLogo at 24px: the -mono mark on a light page, such as social/github-mono, and the -white mark on a dark one, such as social/github-white) with a 44 by 44 target. On a dark page, where a network has no white mark, show its name as text. The link carries the name in aria-label ("Instagram", plus "opens in new tab" when it does), and the mark is aria-hidden. The link\'s ink, hover and focus ring are the theme\'s; the mark keeps the provider\'s drawing.',
+    usage: 'Use a link to go somewhere: another page, a place on the page, a file or another site. Use standalone on its own line and inline in body copy. Use the neutral tone for a quiet link, such as a footer list: neutral and standalone. A row in a header, side navigation, drawer or page navigation is a Nav item, not a link. For an action in place, such as submit, open a dialog or toggle, use Button. Keep x-small for dense metadata, such as an order row or a legal line, not running body text. A link inside small print is a text range with that text\'s own link style. A social follow link, such as a footer row of networks, is a link too, not a sign-in or wallet button: a standalone Link around the network\'s one-color mark (ProviderLogo at 24px: the -mono mark on a light page, such as social/github-mono, and the -white mark on a dark one, such as social/github-white) with a 44 by 44 target. On a dark page, where a network has no white mark, show its name as text. The link carries the name in aria-label ("Instagram", plus "opens in new tab" when it does), and the mark is aria-hidden. The link\'s color, hover and focus ring are the theme\'s; the mark keeps the provider\'s drawing.',
     do: [
       'Write link text that names the destination',
       'State the format and size of a file link',
@@ -317,9 +317,9 @@ export const link: ComponentDef = {
     dont: [
       'Use a link for an action that does not change the address; that is a button',
       'Make a disabled link; render plain text instead',
-      'Add an icon to an inline link',
-      'Set running body text in x-small',
-      'Tell a link in running text apart by color alone',
+      'Add an icon to an inline link — it interrupts the sentence the link sits in',
+      'Set running body text in x-small — it is too small to read at length',
+      'Tell a link in running text apart by color alone — a reader who does not see the color difference misses the link',
       'Build a navigation row from a link; use a Nav item, which marks the current page',
     ],
     contentGuidelines: 'Descriptive text that stands alone, sentence case. Front-load the words that name the destination. File links state format and size.',
