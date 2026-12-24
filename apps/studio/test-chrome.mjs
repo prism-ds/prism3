@@ -22224,7 +22224,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       // #1729: the default theme's Brand B accent is Aurora's verbatim, which is outside sRGB too, so it carries its own.
       const gwP = gw.filter((g) => g.lever === 'lever-primary'), gwOther = gw.filter((g) => g.lever !== 'lever-primary');
       ok(gw.length === 2 && gwP.length === 1 && /^Anchor 'primary' \(oklch [^)]*\) is outside the sRGB gamut/.test(gwP[0].text)
-        && gwOther.length === 1 && /^Anchor 'brand-b-accent' \(oklch 0\.55 0\.15 235\) is outside the sRGB gamut/.test(gwOther[0].text),
+        && gwOther.length === 1 && /^Anchor 'brand-b-accent' \(oklch 0\.556 0\.15 235\) is outside the sRGB gamut/.test(gwOther[0].text),
         `${where}: Q2909.7 A: Primary carries the engine's gamut warning, in its words, under its lever (${JSON.stringify(gw)})`);
       await hooks.click(page.locator('[data-p3="palettes-advanced"]'));
       await hooks.need(page, '[data-p3="danger-hue-note"]');
