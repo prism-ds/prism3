@@ -99,9 +99,10 @@ export const interactiveSection = (ctx: SgCtx, o: InteractiveSectionOptions): HT
   const onInverseGround = isInverseRole(o.surface);
   const paletteBlock = (nm: string, c: string): HTMLElement => {
     const block = hook(el('div', 'sg-pblock'), 'style-guide-palette');
-    const hd = el('div', 'sg-phd'); hd.append(el('span', 'sg-rn', nm), ...tag(`interactive.${c}.fill.rest`, `color.interactive.${c}`)); block.append(hd);
     // The exact brand color's edge (#5976), where the fill has one; elsewhere the role is absent or transparent.
     const edge = ctx.role(cur, `interactive.${c}.fill-edge`)?.min ? `interactive.${c}.fill-edge` : null;
+    // The set's own check is its edge's where that carries the contrast (#5976).
+    const hd = el('div', 'sg-phd'); hd.append(el('span', 'sg-rn', nm), ...tag(edge ?? `interactive.${c}.fill.rest`, `color.interactive.${c}`)); block.append(hd);
     const filled = STATES.map((s) => bcol(paint(cur, `interactive.${c}.fill.${s}`), paint(cur, `interactive.${c}.on-fill`), edge && paint(cur, edge), s, `interactive.${c}.fill.${s}`, `fill.${s}`,
       [`interactive.${c}.on-fill`, `interactive.${c}.fill.${s}`], { fill: `interactive.${c}.fill.${s}`, ink: `interactive.${c}.on-fill`, ...(edge ? { edge } : {}) }));
     // Each state's hover fill comes from whichever family the METHOD emits — `outlineFillRole`, the
