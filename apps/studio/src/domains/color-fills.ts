@@ -43,7 +43,7 @@ import { composite, contrast, hexToRgb } from '@prism3/engine';
 import { isDerived } from '../state/verdict';
 import {
   BORDER_ROWS, FIELD_ROWS, FILL_ROWS, FOCUS_ROLES, FOREGROUND_ROWS, ICON_ROWS, PAIR_ICONS_CONFIRM, TEXT_ROWS, addGradient, addStop, bandOf, bandPalettes, editGradient, gradStopHex,
-  iconOverrideCount, iconsPaired, lockedTo, overrideOf, pageKeyOf, pageSteps, pairIcons, paletteOf, readGradients, removeGradient, removeStop, renameGradient, rolesIn,
+  iconOverrideCount, iconsPaired, lockedTo, overrideOf, pageOf, pagePalettes, pairIcons, paletteOf, readGradients, removeGradient, removeStop, renameGradient, rolesIn,
   setBandPalette, setBandStep, setCenter, gradientLine, ownGradients, setGradientsOn, setRowOverride, setStopPalette, setStopPosition, setStopStep,
   SCRIM_ROLE, SURFACE_TOKENS, alsoGroundsOf, brandScrimStrength, setScrimStrength, brandInteractiveGround, setInteractiveGround, clearFloorReset, setInverseTier, setSurfaceBase, setSurfaceTier, stepHex, stepOfPath, stepsOf, surfaceSourceOf, tierOf, unpairIcons, washReadOf,
   type FillRow, type InverseTier, type PageTier,
@@ -135,7 +135,6 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     });
     const { source: m, family, editable } = surfaceSourceOf(currentMode);
     const roles = rolesIn(m);
-    const cur = brandState.surfaces?.[m];
     const nPal = inMode('neutral', m);
     const named = (s: { palette: string; step: string }): string => (s.step === 'white' ? 'White' : s.step === 'black' ? 'Black' : `${s.palette} ${s.step}`);
     const rampOf = (p: string): StepPickerOpts['palettes'][number] => ({ palette: p, steps: (theme.palettes.find((x) => x.palette === p)?.steps ?? []).map((s) => ({ key: s.key, hex: s.hex })) });
@@ -201,8 +200,8 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
       return wrap;
     };
     /** A background tier (#1972): unset, it reads Auto and the step the engine derived (the ladder's own); a pick
-     *  writes the input, and Return to Auto clears it. The page tiers pick from the Page's steps (White, the neutral
-     *  steps, Black), the inverse tiers from every palette the inverse fill can draw from, browsed in the picker's
+     *  writes the input, and Return to Auto clears it. The page tiers pick from the Page's palettes (White, the neutral
+     *  steps, Black, and in a light mode the brand's others, #5976), the inverse tiers from every palette the inverse fill can draw from, browsed in the picker's
      *  own palette select (a palette is chosen by picking a step on it, so choosing one writes nothing by itself). */
     const tierRow = (tier: PageTier | InverseTier, label: string, hk: string, palettes: StepPickerOpts['palettes'],
       write: (palette: string, step: string | undefined) => void): HTMLElement => {
@@ -229,20 +228,21 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     const def = hook(h('div', 'p3-fillrows'), 'surface-default-rows');
     def.append(h('h3', 'p3-rows-sub p3-rows-sub-first', 'Default'));
     // Primary (QA-B3: "Page" was its name; it is `background.primary`): white, black, or a neutral step, in the step
-    // picker (Q45). No Auto: an unset base reads as the step the engine resolves (dark's is neutral 900, #5792). A pick writes the key exactly as the Page
+    // picker (Q45), and in a light mode a light step of any palette the inverse fill can use (#5976). No Auto: an unset base reads as the step the engine resolves (dark's is neutral 900, #5792). A pick writes the key exactly as the Page
     // control wrote it (`setSurfaceBase`).
-    const baseKey = cur?.base != null ? pageKeyOf(cur.base) : stepOfPath(roles[SURFACE_TOKENS.base]?.path)?.step ?? (family === 'dark' ? 'black' : 'white');
+    const at = stepOfPath(roles[SURFACE_TOKENS.base]?.path);
+    const page = pageOf(m) ?? { palette: at?.palette ?? nPal, step: at?.step ?? (family === 'dark' ? 'black' : 'white') };
     def.append(surfRow({
       key: 'surface:base', id: 'p3-surf-base', hk: 'surface-base-pick', label: 'Primary', token: SURFACE_TOKENS.base, rowRole: SURFACE_TOKENS.base,
-      hex: roles[SURFACE_TOKENS.base]?.hex ?? '#ffffff', now: baseKey === 'white' ? 'White' : baseKey === 'black' ? 'Black' : typeof cur?.base === 'object' ? baseKey : `${nPal} ${baseKey}`,
+      hex: roles[SURFACE_TOKENS.base]?.hex ?? '#ffffff', now: named(page),
       picker: {
-        palettes: [{ palette: nPal, steps: pageSteps() }], current: { palette: nPal, step: baseKey },
+        palettes: pagePalettes(m, true), current: page,
         against: null, overridden: false, auto: false,
-        onPick: (_p, step) => edit('surfaces', () => setSurfaceBase(m, step)), onAuto: () => {},
+        onPick: (p, step) => edit('surfaces', () => setSurfaceBase(m, step, p)), onAuto: () => {},
       },
     }));
     for (const [tier, label] of [['secondary', 'Secondary'], ['tertiary', 'Tertiary']] as const) {
-      def.append(tierRow(tier, label, `surface-${tier}-pick`, [{ palette: nPal, steps: pageSteps() }], (_p, step) => setSurfaceTier(m, tier, step)));
+      def.append(tierRow(tier, label, `surface-${tier}-pick`, pagePalettes(m, false), (p, step) => setSurfaceTier(m, tier, step, p)));
     }
     // ── Inverse (BG1 A, approved copy) ──
     const inv = hook(h('div', 'p3-fillrows'), 'surface-inverse-rows');

@@ -34,7 +34,7 @@
  * writes are surface writes, like the Page's and the band's, never `setRoleOverride`: `setSurfaceTier` (the
  * page's type) and `setInverseTier` (the band's type). Auto clears the input, pruning as an override clears.
  */
-import { brandTheme, type GradientInput, type ScrimStrength, type InteractiveGround, leverManifest, BUILTIN_MODES, resolveAllModes, shownColors, hex } from '@prism3/engine';
+import { brandTheme, type GradientInput, type ScrimStrength, type InteractiveGround, leverManifest, BUILTIN_MODES, resolveAllModes, shownColors, hex, hexToRgb, rgbToOklch, PAGE_MIN_L } from '@prism3/engine';
 import { brandState, getPath, inMode, keptGradients, provenance, setPath, theme } from './store';
 import { resolvedModes } from './verdict';
 import { STATUS_ROLES } from './palette-input';
@@ -149,13 +149,23 @@ export const pageSteps = (): Array<{ key: string; hex: string }> => {
   const pal = theme.palettes.find((p) => p.palette === inMode('neutral'));
   return [{ key: 'white', hex: '#ffffff' }, ...(pal?.steps ?? []).map((s) => ({ key: s.key, hex: s.hex })), { key: 'black', hex: '#000000' }];
 };
-/** The picker key for a stored page base (`'white'`, `'black'`, or the neutral step's key for a number). A page on another palette
- *  (#5976) reads as its name and step, which is no key of this picker, so none shows as picked. */
-export const pageKeyOf = (base: string | number | { palette: string; step: number }): string =>
-  typeof base === 'object' ? `${base.palette} ${stepsOf(base.palette).find((k) => Number(k) === base.step) ?? base.step}` : typeof base === 'number' ? (pageSteps().find((s) => s.key !== 'white' && s.key !== 'black' && Number(s.key) === base)?.key ?? String(base)) : base;
-/** The page surface: `white`, `black` or a neutral step (the select's value, or the picker's key). */
-export const setSurfaceBase = (mode: string, v: string): void => {
-  setPath(brandState, `surfaces.${mode}.base`, v === 'white' || v === 'black' ? v : Number(v));
+/** The page as the input holds it: its palette and step key (`'white'`, `'black'` or a step's), or null when unset. A page on
+ *  another palette (#5976) reads as that palette. */
+export const pageOf = (mode: string): { palette: string; step: string } | null => surfaceAt(mode, 'base');
+/** The palettes a page tier picks from (#5976): the page's gray list, then in a light mode every palette the inverse fill can use.
+ *  The page itself (`forPage`) lists only the steps light enough to be one, since the engine refuses the rest. */
+export const pagePalettes = (mode: string, forPage: boolean): Array<{ palette: string; steps: Array<{ key: string; hex: string }> }> => {
+  const nPal = inMode('neutral', mode), gray = { palette: nPal, steps: pageSteps() };
+  if (surfaceSourceOf(mode).family === 'dark') return [gray];
+  return [gray, ...bandPalettes().filter((p) => p !== nPal).map((palette) => ({ palette, steps: (theme.palettes.find((p) => p.palette === palette)?.steps ?? [])
+    .filter((s) => !forPage || rgbToOklch(hexToRgb(s.hex)).l >= PAGE_MIN_L).map((s) => ({ key: s.key, hex: s.hex })) })).filter((p) => p.steps.length)];
+};
+/** A pick as the input holds it: white, black or a neutral step's number, and `{ palette, step }` on another palette. */
+const surfaceValue = (mode: string, v: string, palette?: string): string | number | { palette: string; step: number } =>
+  v === 'white' || v === 'black' ? v : palette === undefined || palette === inMode('neutral', mode) ? Number(v) : { palette, step: Number(v) };
+/** The page surface: `white`, `black` or a step (the picker's key), on the grays unless a `palette` is named. */
+export const setSurfaceBase = (mode: string, v: string, palette?: string): void => {
+  setPath(brandState, `surfaces.${mode}.base`, surfaceValue(mode, v, palette));
   resetStrandedFloor(mode);
 };
 /** The notice a floor reset leaves (owner decision Q69 A), for the mode and the brand it was made on, or null. It is
@@ -324,11 +334,11 @@ const clearSurface = (mode: string, field: string): void => {
   if (!Object.keys(forMode).length) delete sf[mode];
   if (!Object.keys(sf).length) delete (brandState as { surfaces?: unknown }).surfaces;
 };
-/** A page tier (`secondary`, `tertiary`): a picker key (`'white'`, `'black'`, a neutral step's key), written as
+/** A page tier (`secondary`, `tertiary`): a picker key (`'white'`, `'black'`, a step's key), written as
  *  the Page writes its key (`setSurfaceBase`); `undefined` is Auto and clears the input. */
-export const setSurfaceTier = (mode: string, tier: PageTier, v: string | undefined): void => {
+export const setSurfaceTier = (mode: string, tier: PageTier, v: string | undefined, palette?: string): void => {
   if (v === undefined) clearSurface(mode, tier);
-  else setPath(brandState, `surfaces.${mode}.${tier}`, v === 'white' || v === 'black' ? v : Number(v));
+  else setPath(brandState, `surfaces.${mode}.${tier}`, surfaceValue(mode, v, palette));
   resetStrandedFloor(mode);
 };
 /** An inverse tier (`inverseSecondary`, `inverseTertiary`): a step on `palette`, written as the Inverse fill's
@@ -340,8 +350,9 @@ export const setInverseTier = (mode: string, tier: InverseTier, palette: string,
 };
 /** A tier as the input holds it, as a picker reads it: its palette and step key, or null when unset (Auto).
  *  `'white'` and `'black'` read as themselves on the neutral palette. */
-export const tierOf = (mode: string, tier: PageTier | InverseTier): { palette: string; step: string } | null => {
-  const cur = brandState.surfaces?.[mode]?.[tier];
+export const tierOf = (mode: string, tier: PageTier | InverseTier): { palette: string; step: string } | null => surfaceAt(mode, tier);
+const surfaceAt = (mode: string, field: 'base' | PageTier | InverseTier): { palette: string; step: string } | null => {
+  const cur = brandState.surfaces?.[mode]?.[field];
   if (cur == null) return null;
   const palette = typeof cur === 'object' ? cur.palette : inMode('neutral', mode);
   if (cur === 'white' || cur === 'black') return { palette, step: cur };

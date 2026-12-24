@@ -705,10 +705,35 @@ for (const v of selectValues) {
   const key = v === 'white' || v === 'black' ? v : keys.find((k) => k !== 'white' && k !== 'black' && Number(k) === Number(v))!;
   F.setSurfaceBase('light', key);
   viaPicker.push(JSON.stringify(store.brandState));
-  ok(F.pageKeyOf(store.brandState.surfaces!.light!.base as string | number) === key, `the Page picker reads ${v} back as its key ${key}`);
+  ok(F.pageOf('light')?.step === key, `the Page picker reads ${v} back as its key ${key}`);
 }
 const differs = selectValues.filter((_, i) => viaSelect[i] !== viaPicker[i]);
 ok(differs.length === 0, `every Page choice writes byte for byte what its select option wrote (${selectValues.length}/${selectValues.length})${differs.length ? ` — differs: ${differs.join(', ')}` : ''}`);
+
+// ── 7b. #5976: a light page picks any palette the brand has but a status one, on a step the engine takes as a page ─────
+console.log('\n7b. The page picks a palette and a step (oracle: the engine, asked for every step of every palette)');
+{
+  store.initSession(structuredClone((exampleBrands as Record<string, BrandInput>).harbor), { kind: 'example', id: 'harbor' });
+  store.rebuild();
+  const takes = (palette: string, step: string): boolean => {
+    const b = structuredClone(store.brandState) as unknown as { surfaces: Record<string, unknown> };
+    b.surfaces = { light: { base: { palette, step: Number(step) } } };
+    try { brandTheme(b as unknown as BrandInput); return true; } catch { return false; }
+  };
+  const offered = F.pagePalettes('light', true);
+  ok(JSON.stringify(offered.map((p) => p.palette)) === '["neutral","primary","sand"]', `#5976 the page offers the grays, the brand color and sand, and no status palette (${offered.map((p) => p.palette).join(', ')})`);
+  const wrong = ['primary', 'sand', 'success', 'warning', 'danger', 'info'].flatMap((p) => F.stepsOf(p)
+    .filter((k) => takes(p, k) !== !!offered.find((x) => x.palette === p)?.steps.some((s) => s.key === k)).map((k) => `${p} ${k}`));
+  ok(wrong.length === 0, `#5976 the page offers exactly the steps the engine takes as one (${offered.slice(1).map((p) => `${p.palette} ${p.steps.map((s) => s.key).join(' ')}`).join('; ')}; differs: ${wrong.join(', ') || 'none'})`);
+  F.setSurfaceBase('light', '050', 'primary');
+  F.setSurfaceTier('light', 'secondary', '100', 'sand');
+  F.setSurfaceTier('light', 'tertiary', '200', 'neutral');
+  ok(JSON.stringify(store.brandState.surfaces!.light) === '{"base":{"palette":"primary","step":50},"secondary":{"palette":"sand","step":100},"tertiary":200}', `#5976 a pick on another palette writes its name and step, and one on the grays the plain number (${JSON.stringify(store.brandState.surfaces!.light)})`);
+  store.rebuild();
+  ok(store.lastError === null && JSON.stringify(F.pageOf('light')) === '{"palette":"primary","step":"050"}', `#5976 the page reads back as primary 050 (${JSON.stringify(F.pageOf('light'))}; ${store.lastError ?? 'no refusal'})`);
+  ok(F.pagePalettes('dark', true).length === 1 && F.pagePalettes('dark', false).length === 1, '#5976 a dark page and its tiers offer the grays alone, as the engine does');
+}
+reset();
 
 // ── 8. S4e: the background tiers are controls writing their engine inputs (#1972, the engine's #1987) ───
 console.log('\n8. The background tiers: each writes its surfaces input, never an override; Auto clears it (oracle: literals, the engine)');
