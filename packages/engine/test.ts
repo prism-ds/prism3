@@ -58846,6 +58846,9 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
 
 // ── #5792 — HOVER AND PRESSED ON DARK BUTTONS, AND PRESSED LABELS ON THEIR WASH (owner Q5792.7 B, .8 B, .9 B, .10 A; #4159 A on both) ──
 // Hexes are the approved table's, typed here (#5792, comment 7958226200, option B); ratios are measured from emitted hexes.
+// #5976 (Q-R10.3 B, Q-BL1 C): three primary rows sit on the same steps of a ramp that now holds its color strength, so
+// their hexes are the held steps' (Brand B was #7269ca #5e4bc3 #5241af, Harbor #437f7f #297272 #006666, ref-standard
+// #d45859 #de8481 #e7aca8). The steps, the direction and every other row are the table's.
 //   (a) Each dark main and destructive fill is the table's. MUTATION: `darkFillStates` dropped from `iFill` → named; its
 //       `FILL_STATE_DE` to 0 → prism3 hover #026dfc, a blue no one can tell from rest.
 //   (b) Any dark brand: the label clears 4.5:1 in every state and never loses contrast from rest; hover and pressed can be
@@ -58857,11 +58860,11 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const named = [...corpus().map((b) => ({ id: b.id.split(' ')[0], theme: b.theme })), { id: 'prism3', theme: exampleTheme('#5792 states prism3', () => brandTheme(p3In)) }].filter((b) => b.theme) as Array<{ id: string; theme: Theme }>;
   const TABLE: Array<[string, string, string, string, string, string]> = [
     ['prism3', 'dark', 'primary', '#026dfd', '#0060e2', '#0054c8'], ['prism3', 'dark', 'destructive', '#c94c44', '#b5413a', '#a13731'],
-    ['prism3', 'brand-b-dark', 'primary', '#7269ca', '#5e4bc3', '#5241af'], ['prism3', 'brand-b-dark', 'destructive', '#c94c44', '#b5413a', '#a13731'],
+    ['prism3', 'brand-b-dark', 'primary', '#7463df', '#5e4bc3', '#543eb5'], ['prism3', 'brand-b-dark', 'destructive', '#c94c44', '#b5413a', '#a13731'],
     ['aurora', 'dark', 'primary', '#007cbb', '#006e99', '#006188'], ['aurora', 'dark', 'destructive', '#c94c44', '#b5413a', '#a13731'],
-    ['harbor', 'dark', 'primary', '#437f7f', '#297272', '#006666'], ['harbor', 'dark', 'destructive', '#cd4840', '#b83d36', '#a4332d'],
+    ['harbor', 'dark', 'primary', '#1d8284', '#0c7375', '#006666'], ['harbor', 'dark', 'destructive', '#cd4840', '#b83d36', '#a4332d'],
     ['ref-legacy', 'dark', 'primary', '#d53d44', '#cf0b2c', '#b80024'], ['ref-legacy', 'dark', 'destructive', '#d53d44', '#cf0b2c', '#b80024'],
-    ['ref-standard', 'dark', 'primary', '#d45859', '#de8481', '#e7aca8'], ['ref-standard', 'dark', 'destructive', '#ca494d', '#b63f43', '#a23539'],
+    ['ref-standard', 'dark', 'primary', '#f23444', '#ff6f6e', '#fea29d'], ['ref-standard', 'dark', 'destructive', '#ca494d', '#b63f43', '#a23539'],
   ];
   const modeOf = (t: Theme, mode: string) => resolveAllModes(t).find((m) => m.mode === mode)!.roles;
   const off = TABLE.flatMap(([id, mode, c, ...want]) => { const t = named.find((b) => b.id === id)?.theme; if (!t) return [`${id} did not load`]; const R = modeOf(t, mode); const got = ['rest', 'hover', 'pressed'].map((s) => R[`interactive.${c}.fill.${s}`].hex); return got.join() === want.join() ? [] : [`${id} ${mode} ${c} ${got.join(' ')} (want ${want.join(' ')})`]; });
