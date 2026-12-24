@@ -23,7 +23,7 @@
  *
  * Mirrors the sibling shim tests' dependency-free `ok(...)` style; exits non-zero on any failure.
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { buildFigmaColor, buildWritePlan, buildFloatWritePlan, buildFontVarPlan, buildTextStylePlan, buildGridStylePlan, buildStylesPlan, rootOf } from '@prism3/engine/figma';
 import { refLegacyThemeFrom, brandTheme, type BrandInput, type Theme } from '@prism3/engine';
 import { REF_LEGACY_MEASURED_JSON as refLegacyMeasured } from '@prism3/engine/harness';
@@ -661,22 +661,30 @@ ok(crossMatched.length === 0,
 // grid, effect and text style descriptions into the short Figma register, and this arm is the proof the
 // recognizer moved with them: every style row in `out/figma/<brand>/*-styles.json` is recognized by its
 // own kind's signature. It also reaches ref-standard, which the in-memory sweep does not build, and harbor (#1119).
+// #4036: the brands are the folders in `out/figma/`, so a brand committed later is swept with no edit here. Those committed
+// today are typed below: a folder that goes, or one whose files stop being read, fails by name.
+// MUTATION: `prism3` filtered out of `committedBrands` → `#4036 every committed brand is swept`.
 const committedKinds: Record<StyleKind, string> = { grid: 'grid-styles', effect: 'shadow-styles', text: 'text-styles', paint: 'gradient-styles' };
 let committedSwept = 0;
 const committedMissed: string[] = [];
-for (const brand of ['ref-legacy', 'aurora', 'harbor', 'ref-standard']) {
+const committedBrands = readdirSync(new URL('../../packages/engine/out/figma/', import.meta.url), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort();
+const sweptBrands = new Set<string>();
+for (const brand of committedBrands) {
   for (const kind of STYLE_KINDS) {
     const url = new URL(`../../packages/engine/out/figma/${brand}/${committedKinds[kind]}.json`, import.meta.url);
     if (!existsSync(url)) continue;                 // a brand with no gradients commits no gradient file
     const rows = (JSON.parse(readFileSync(url, 'utf8')) as { styles: { name: string; description: string }[] }).styles;
     for (const row of rows) {
       committedSwept++;
+      sweptBrands.add(brand);
       if (!isEngineDescription(kind, row.description, rows.map((r) => r.name))) committedMissed.push(`${brand} ${kind} ${row.name}: "${row.description}"`);
     }
   }
 }
+const unsweptBrands = [...new Set([...committedBrands, 'aurora', 'harbor', 'prism3', 'ref-legacy', 'ref-standard'])].filter((b) => !sweptBrands.has(b));
+ok(unsweptBrands.length === 0, `style provenance: #4036 every committed brand is swept (${[...sweptBrands].join('/')}${unsweptBrands.length ? `; NOT SWEPT ${unsweptBrands.join(', ')}` : ''})`);
 ok(committedSwept > 150 && committedMissed.length === 0,
-  `style provenance: every one of the ${committedSwept} COMMITTED style descriptions (ref-legacy/aurora/harbor/ref-standard) is recognized${committedMissed.length ? ` — MISSED ${committedMissed.slice(0, 3).join('; ')}` : ''}`);
+  `style provenance: every one of the ${committedSwept} COMMITTED style descriptions (${[...sweptBrands].join('/')}) is recognized${committedMissed.length ? ` — MISSED ${committedMissed.slice(0, 3).join('; ')}` : ''}`);
 
 // THE LEGACY WORDS (#1623 sign-off). A client file applied before the Figma register moved still holds
 // styles described in the engine's OLD words, and a stranded one of those is exactly what this arm prunes.

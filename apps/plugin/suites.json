@@ -19,7 +19,7 @@
     { "file": "test-write-preflight.ts", "floor": 121, "shard": 3 },
     { "file": "test-write-brand.ts", "floor": 37, "shard": 4 },
     { "file": "test-write-script.ts", "floor": 43, "shard": 1 },
-    { "file": "test-prune.ts", "floor": 133, "shard": 2 },
+    { "file": "test-prune.ts", "floor": 134, "shard": 2 },
     { "file": "test-prune-main.ts", "floor": 30, "shard": 4 },
     { "file": "test-prune-hold.ts", "floor": 7, "shard": 2 },
     { "file": "test-icon-retire.ts", "floor": 74, "shard": 2 },
