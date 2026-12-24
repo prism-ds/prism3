@@ -32741,6 +32741,41 @@ const r23Shown = (page) => page.waitForFunction(() => !!document.querySelector('
 const r23Beat = (page, ms) => page.evaluate((t) => new Promise((r) => setTimeout(r, t)), ms);
 const r23Start = (page, id, cmd, more = {}) => postMsg(page, { type: 'agent-started', id, cmd, busy: true, ...more });
 const r23Progress = (page, id, phase, done, total, item) => postMsg(page, { type: 'agent-progress', id, progress: { at: '2026-12-22T00:00:00.000Z', phase, done, total, chunkMs: 0 }, ...(item ? { item } : {}) });
+// #5621 (owner decision A, 2026-12-23): a run that has said nothing for a minute says how long ago it last moved. The page's
+// clock is moved on five minutes, as it reads when a locked screen is unlocked. (mutations: `lastMoved` always null, or the
+// tick never writing the line → `last moved`; a reading not starting it over → `moves again`; a run with no count given
+// the line → `no count`)
+for (const w of [1280, 380]) {
+  const where = `#5621 figma ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w, h: w === 380 ? 760 : 900 });
+  let step = 'the clock';
+  const moved = () => page.evaluate(() => document.querySelector('[data-p3="update-agent-moved"]')?.textContent ?? null);
+  const later = (min) => page.evaluate((m) => { const at = Date.now.bind(Date); Date.now = () => at() + m * 60_000; }, min);
+  try {
+    await r23Start(page, 'm1', 'update-file', { apply: true });
+    await r23Progress(page, 'm1', 'update', 1, 4, 'button');
+    await updatesOpen(page);
+    await r23Beat(page, 1200);
+    const before = await moved();
+    await later(5);
+    await r23Beat(page, 1300);
+    const stalled = await moved();
+    ok(before === null && stalled === 'Last moved 5 min ago', `${where}: last moved: an agent's update that has said nothing for five minutes says so in its card, and not before a minute (${JSON.stringify([before, stalled])})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5621-agent-${w}.png`) });
+    await r23Progress(page, 'm1', 'update', 2, 4, 'tag');
+    await r23Beat(page, 1200);
+    ok((await moved()) === null, `${where}: moves again: its next set takes the line away (${JSON.stringify(await moved())})`);
+    await postMsg(page, { type: 'agent-finished', id: 'm1', cmd: 'update-file' });
+    step = 'no count';
+    await r23Start(page, 'm2', 'draw-specs');
+    await r23Beat(page, 1200);
+    await later(5);
+    await r23Beat(page, 1300);
+    ok((await page.evaluate(() => !!document.querySelector('[data-p3="update-agent-row"]'))) && (await moved()) === null, `${where}: no count: a run that counts nothing never claims to know when it last moved (${JSON.stringify(await moved())})`);
+    ok(errors.length === 0, `${where}: no page errors (${errors.slice(0, 2).join(' | ')})`);
+  } catch (e) { ok(false, `${where}: ${step}: ${e.message.split('\n')[0]}`); }
+  await ctx.close();
+}
 for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
   const where = `#5823 figma ${theme} ${w}`;
   const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900 });

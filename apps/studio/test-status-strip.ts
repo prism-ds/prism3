@@ -77,6 +77,13 @@ r = withReading(r, { run: 'update', phase: 'work', item: 'checkbox', done: 4, to
   ok(early.kind === 'running' && early.still === null, 'still/after 3 s: not at 2.999 s');
   const back = stripView({ read: null, run: heard(r, T0 + 44_000), step, now: T0 + 44_500, nameOf });
   ok(back.kind === 'running' && back.still === null, 'still/heard: a message from the run clears it');
+  // #5621: from a minute on, how long ago it last moved, after the words above. Typed here. (mutations: the minute not
+  // waited for → `moved/not yet`; whole hours dropped → `moved/hours`; the throttled line left alone → `moved/throttled`)
+  const at = (ms: number, run = r): string | null => { const v = stripView({ read: null, run, step, now: T0 + 41_000 + ms, nameOf }); return v.kind === 'running' ? v.still : null; };
+  ok(at(59_999) === 'Still working on Checkbox', `#5621 moved/not yet: not before a minute (${at(59_999)})`);
+  ok(at(60_000) === 'Still working on Checkbox · Last moved 1 min ago' && at(17 * 60_000 + 59_000) === 'Still working on Checkbox · Last moved 17 min ago', `#5621 moved/minutes: then in whole minutes (${at(60_000)})`);
+  ok(at(300 * 60_000) === 'Still working on Checkbox · Last moved 5 hr ago' && at(125 * 60_000) === 'Still working on Checkbox · Last moved 2 hr 5 min ago', `#5621 moved/hours: and hours, as for a screen locked overnight (${at(300 * 60_000)} | ${at(125 * 60_000)})`);
+  ok(at(120_000, heard(r, T0 + 41_000, true)) === 'Figma slows plugins while its window is hidden — keep it visible to finish sooner. Last moved 2 min ago', `#5621 moved/throttled: after the hidden window's note too (${at(120_000, heard(r, T0 + 41_000, true))})`);
   // #4476: a run the host reads as throttled says so in place of "Still working on…", at once and to the run's end; a
   // reading without the flag does not take it back. Mutation: `still` ignoring `throttled` → `still/throttled` fails.
   const NOTE = 'Figma slows plugins while its window is hidden — keep it visible to finish sooner.';
