@@ -20,6 +20,7 @@ import { outputChoiceOf, type OutputChoice } from '../../plugin/src/output-choic
 import type { UiToMain, MainToUi, OfType, Cause, StyleGuideOptions, StyleGuideCatalog, StyleGuideCatalogCollection, StyleGuideCatalogTable, StyleGuideKind, PruneGroups, PruneHold } from '../../plugin/src/messages';
 import type { ActivityStep, ActivityRunning } from '../../plugin/src/activity-log';
 import type { ScanScope, ScopeRead } from './state/scan-scope';
+import type { LayerScan } from '../../plugin/src/layer-scan-types';
 import type { ThemeDetail, DetailRow, DetailStyle, StyleKind } from '../../plugin/src/theme-detail';
 
 /** One collision a refused apply names (#1909): what it is, its name, what differs, and its key. */
@@ -79,6 +80,10 @@ export type HostMessage =
   | { kind: 'scan-error'; message: string }
   // #5563: what a scan could read now, for the scope control.
   | { kind: 'scan-scope'; scope: ScanScope }
+  // #5563: Remap's scan: how far it has got, what it found with the brand's own bindings by id, or why it could not finish.
+  | { kind: 'layer-scan-progress'; pages: number; page: number; layers: number }
+  | { kind: 'layer-scan-result'; scan: LayerScan; own: readonly string[] }
+  | { kind: 'layer-scan-error'; message: string }
   | { kind: 'style-guide-tables'; tables: { key: string; title: string; page: string }[] }
   | { kind: 'style-guide-table'; index: number; status: 'drawing' | 'done' | 'failed'; reason: string | null }
   | { kind: 'component-progress'; phase: 'build' | 'wire' | 'retry'; done: number; total: number; chunkMs: number; throttled: boolean }
@@ -262,6 +267,9 @@ export interface HostCommit {
   /** #2075 S2: Start's "From this Figma file": scan what the scope control says (#5563; Figma only; no-op on web, which
    *  imports a report instead, Q-SR2 A). Answered by `scan-progress`, then `scan-result` or `scan-error`. */
   scanFile(scope: ScopeRead): void;
+  /** #5563: read which layers hold which values, for Remap; `input` is the open brand (Figma only). Answered by
+   *  `layer-scan-progress`, then `layer-scan-result` or `layer-scan-error`. */
+  scanLayers(scope: ScopeRead, input: Extract<UiToMain, { type: 'layer-scan' }>['input']): void;
   /** #5563: stop the running scan; its result is what was read by then (Figma only). */
   stopScan(): void;
   /** #5563: follow the selection for the scope control, answered by `scan-scope`, or stop (Figma only). */
@@ -715,8 +723,18 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   'scan-result': (m) => (m.report && typeof m.report === 'object' && !Array.isArray(m.report) ? { kind: 'scan-result', report: m.report, fileName: typeof m.fileName === 'string' ? m.fileName : null, partial: m.partial === true } : null),
   // #5563: a scope whose parts are not all there is dropped, and the control keeps what it knew.
   'scan-scope': (m) => { const scope = scopeFacts(m.scope); return scope ? { kind: 'scan-scope', scope } : null; },
-  // #5563: the layer scan has no screen yet, so nothing here reads it.
-  'layer-scan-progress': null, 'layer-scan-result': null, 'layer-scan-error': null,
+  // #5563: Remap's scan. A result whose lists are not all lists is dropped, as a malformed report is.
+  // A release has no Remap to read it for: the condition is written out at each, which is how esbuild drops them there.
+  'layer-scan-progress': typeof PRISM3_DEV !== 'boolean' || PRISM3_DEV ? (m) => {
+    const [pages, page, layers] = [count(m.pages), count(m.page), count(m.layers)];
+    return pages !== null && page !== null && layers !== null ? { kind: 'layer-scan-progress', pages, page, layers } : null;
+  } : null,
+  'layer-scan-result': typeof PRISM3_DEV !== 'boolean' || PRISM3_DEV ? (m) => {
+    const s = m.scan as Partial<LayerScan> | null | undefined;
+    return s && [s.values, s.layers, s.places, s.unreadable, s.unreadPages, m.own].every(Array.isArray) && s.coverage && s.scope
+      ? { kind: 'layer-scan-result', scan: s as LayerScan, own: (m.own as unknown[]).filter(str) } : null;
+  } : null,
+  'layer-scan-error': typeof PRISM3_DEV !== 'boolean' || PRISM3_DEV ? (m) => ({ kind: 'layer-scan-error', message: str(m.message) && m.message ? m.message : '' }) : null,
   'scan-error': (m) => ({ kind: 'scan-error', message: str(m.message) && m.message ? m.message : '' }),
   // S11.2. A catalog that is not one is dropped: the page keeps asking rather than drawing a tree from nothing.
   'style-guide-catalog': (m) => {
@@ -960,6 +978,9 @@ const figmaCommit = (): HostCommit => ({
   scanFile(scope) {
     post({ type: 'scan-file', scope });
   },
+  scanLayers(scope, input) {
+    post({ type: 'layer-scan', scope, input });
+  },
   stopScan() {
     post({ type: 'scan-stop' });
   },
@@ -1066,6 +1087,7 @@ const webCommit = (): HostCommit => ({
   postStyleGuide() {/* no canvas on web — the style guide is drawn in Figma (#259) */},
   requestStyleGuideCatalog() {/* no file on web (S11.2) */},
   scanFile() {/* no file on web: Start imports a report there (#2075 S2, Q-SR2 A) */},
+  scanLayers() {/* no file on web (#5563) */},
   stopScan() {/* no file on web (#5563) */},
   watchScope() {/* no file on web (#5563) */},
   selectFrame() {/* no canvas on web (#5563) */},

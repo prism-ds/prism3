@@ -1830,7 +1830,7 @@ const BRAND_WRITES = ['apply-theme', 'build-components', 'prune', 'file-setup', 
   await spy(page);
   const held = await page.evaluate(() => ({
     dialog: !!document.querySelector('.p3-start, .p3-scrim-start'),
-    held: ['rail-theme', 'rail-components', 'rail-export'].map((k) => document.querySelector(`[data-p3="${k}"]`)?.getAttribute('aria-disabled')),
+    held: ['rail-theme', 'rail-components', 'rail-remap', 'rail-export'].map((k) => document.querySelector(`[data-p3="${k}"]`)?.getAttribute('aria-disabled')),
     startLive: document.querySelector('[data-p3="rail-start"]')?.getAttribute('aria-disabled') ?? null,
   }));
   ok(!held.dialog && held.held.every((v) => v === 'true') && held.startLive === null, `the first run has no dialog, holds Theme, Components and Export, and keeps Start live — ${JSON.stringify(held)}`);

@@ -35,7 +35,8 @@ import { mountFrame, type Frame } from './shell/frame';
 import { isNewPage, pageOfTab, type PageKey } from './shell/pages';
 import { gripGlyph } from './shell/dom';
 import { setStartAdding, startHoldsWork, startHostMessage, watchStart, type StartLend } from './shell/start-area';
-import { scopeHostMessage } from './shell/scan-scope';
+import { scopeHostMessage, type ScopeLend } from './shell/scan-scope';
+import { remapHostMessage, remapThemed } from './shell/remap';
 import { fileBrands } from './state/mode-label';
 import type { StyleGuidesLend } from './shell/style-guides';
 import { activitySteps, kindOf, OP_TITLE, runningRows, type ActivityLend, type ActivityReading, type OpReading, type UpdateReading } from './shell/activity';
@@ -398,13 +399,15 @@ const hostFonts = (): HostFonts => host;
  *  it has. Start offers "From this Figma file" only on a file that holds none. A file this panel applied a theme to holds
  *  one from then on. */
 let fileThemed: boolean | null = null;
+/** The scope control's host (#5563), for Start and Remap. */
+const scopeLend: ScopeLend = { watch: (on) => commit.watchScope(on), select: (id) => commit.selectFrame(id) };
 /** Start's lend (#2075 S2): the scan, Theme, the working brand and the downloads. */
 const startLend = (): StartLend => ({
   host: commit.isFigma ? 'figma' : 'web',
   themed: () => fileThemed,
   scan: (scope) => commit.scanFile(scope),
   stopScan: () => commit.stopScan(),
-  scope: { watch: (on) => commit.watchScope(on), select: (id) => commit.selectFrame(id) },
+  scope: scopeLend,
   openTheme: () => setPage(pageOfTab('brand')),
   // "Use these" (Q-SR11 A): the confirmed draft as the working brand, with Undo load, as any load is; it opens Theme.
   use: (input) => loadReplacing(input, { kind: 'import', label: input.id }),
@@ -441,10 +444,12 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   // #2075 S2: Start's scan goes to Start; the restore's answer says whether the file holds a Prism3 theme (Q-SR1 A).
   if (m.kind === 'scan-progress' || m.kind === 'scan-result' || m.kind === 'scan-error') startHostMessage(m);
   if (PRISM3_HOST === 'figma' && m.kind === 'scan-scope') scopeHostMessage(m.scope);
+  if (PRISM3_HOST === 'figma' && typeof PRISM3_DEV === 'boolean' && PRISM3_DEV && (m.kind === 'layer-scan-progress' || m.kind === 'layer-scan-result' || m.kind === 'layer-scan-error')) remapHostMessage(m);
   // A library file holds no theme of its own (#2879): its variables are the library's, so Start offers the file scan.
   if (m.kind === 'restore-input' || m.kind === 'restore-input-error') fileThemed = true;
   else if (m.kind === 'restore-input-empty' || m.kind === 'restore-input-library') fileThemed = false;
   else if (m.kind === 'apply-result' && m.ok) fileThemed = true;
+  if (PRISM3_HOST === 'figma' && typeof PRISM3_DEV === 'boolean' && PRISM3_DEV) remapThemed();
   // #4808: the file's brand, read for a Reset still waiting: reset to it, or, when the file holds none this build takes,
   // to the last load.
   if (m.kind === 'saved-input' && resetAsked) {
@@ -1115,6 +1120,7 @@ const mountView = (view: RootView): void => {
         collisions: PRISM3_HOST === 'figma' ? collisionsLend : null,
         brandMoved: PRISM3_HOST === 'figma' ? brandMovedLend : null,
         documentation: PRISM3_HOST === 'figma' ? documentationLend : null,
+        remap: PRISM3_HOST === 'figma' ? { themed: () => fileThemed, scan: (scope) => commit.scanLayers(scope, posted()), stopScan: () => commit.stopScan(), scope: scopeLend } : null,
         start: startLend(),
         status: PRISM3_HOST === 'figma' ? statusLend : null,
         // #2637 Q384: the bar's Docs. In the plugin the main thread opens the docs in the browser; on the web it is a link.
