@@ -215,10 +215,10 @@ export const mountRemap = (into: HTMLElement, lend: RemapLend, cl: (() => void)[
     bar.setAttribute('role', 'img');
     bar.setAttribute('aria-label', C.bar);
     const rows = h('div', 'p3-remap-rows');
-    f.groups.forEach((g, i) => {
+    for (const g of f.groups) {
       const seg = h('span', 'p3-review-seg');
       seg.style.flexGrow = String(g.uses);
-      seg.dataset.tone = String(i);
+      seg.dataset.group = g.key;
       bar.append(seg);
       const row = checkRow(`p3-remap-${g.key}`, `remap-group-${g.key}`, C.group[g.key], (on) => {
         const off = new Set(s.off);
@@ -226,8 +226,11 @@ export const mountRemap = (into: HTMLElement, lend: RemapLend, cl: (() => void)[
         set({ ...s, off });
       });
       row.set(!s.off.has(g.key), C.meta(g));
+      const key = h('span', 'p3-review-key');
+      key.dataset.group = g.key;
+      row.el.querySelector('.p3-check-box')!.after(key);
       rows.append(row.el);
-    });
+    }
     const ticks = h('div', 'p3-remap-rows');
     for (const mark of ['hidden', 'locked'] as const) {
       if (!f.canJoin[mark]) continue;

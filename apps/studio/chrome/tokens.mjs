@@ -196,6 +196,16 @@ export const cssOf = (tree, [name, path, kind]) => {
 /** `  --p3-name: value;` lines for one mode. */
 export const themeBlock = (tree, vars) => vars.map((v) => `  --p3-${v[0]}: ${cssOf(tree, v).css};`).join('\n');
 
+/** The colors of a scan's categories, light then dark (Q5484.8 A, owner, 2026-12-23): the bar and its dots on Start and in
+ *  Remap. Data, not chrome: fixed values, on no token path, so neither the default theme nor the open brand moves them. Each
+ *  is 3:1 or more on the card it sits on (`bg-page`), which the build's [scan] check holds. Remap adds the last two. */
+export const SCAN_COLORS = {
+  colors: ['#724f78', '#c399c6'], spacing: ['#7d73c1', '#8e84db'], radius: ['#228284', '#1fa89b'],
+  family: ['#004a84', '#60b9fa'], weight: ['#35689b', '#477496'], size: ['#6a92bb', '#a1d5fe'], leading: ['#0f385d', '#5688ae'],
+  stroke: ['#499b9b', '#1e7777'], effect: ['#2d2e30', '#bcbec0'],
+};
+export const scanBlock = (mode) => Object.entries(SCAN_COLORS).map(([k, v]) => `  --p3-scan-${k}: ${v[mode === 'light' ? 0 : 1]};`).join('\n');
+
 // ── no brand in the chrome ─────────────────────────────────────────────────────────────────────
 export const BRAND_RE = /(core\.palette\.(primary|accent))|\.brand\b|\.brand-|\.link\.|border\.focus/;
 /**

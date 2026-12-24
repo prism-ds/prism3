@@ -206,6 +206,9 @@ export const suggester = (paths: ReadonlySet<string>, numbers: Numbers): ((name:
     if (kind === 'surface') return pick(`color.foreground.${rank ?? (has('subtle') ? 'secondary' : 'primary')}`);
     if (kind === 'foreground') {
       // Elsewhere `foreground` is the text color; here it is a surface. With a rank that surface has, the name would be real.
+      // #6356: `accent.solid` is the brand's fill, not the button's, so the text on it is the brand's. The button's label is
+      // picked to be read on the button, and can fall under its floor on `foreground.brand`.
+      if (has('accent') && has('solid', 'bold', 'strong')) return pick('color.text.on-brand');
       if (has('primary', 'accent')) return pick('color.interactive.primary.on-fill');
       return pick(`color.text.${rank ?? (has('subtle') ? 'secondary' : 'primary')}`);
     }

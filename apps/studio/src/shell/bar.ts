@@ -21,8 +21,8 @@
  *
  * KEYBOARD (the brand menu): the switcher opens it on a click, Enter, Space or Arrow Down, with focus on the current
  * brand (or the first item); Arrow keys, Home and End move between its items; Escape closes it back to the switcher;
- * Tab moves through it in order. The menu holds a form (the import box), so it is a group of controls, not a `menu`
- * role.
+ * Tab moves through it in order, and past its last control closes it (#6326). The menu holds a form (the import box), so it is
+ * a group of controls, not a `menu` role.
  *
  * A REPAINT KEEPS FOCUS. Every repaint redraws the menu and the Export page whole, as `renderBar` did; the control that
  * had focus is found again by its hook and its place among the controls with that hook, and focused again.
@@ -144,7 +144,11 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
   sel.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowDown' && !lend.read().menuOpen) { e.preventDefault(); act.toggleMenu(); }
   });
-  brandWrap.append(sel);
+  // #6325: the replace question is drawn into the menu on every repaint, and a region put in with its words already in it is
+  // not heard. So its words are said by this one, which stays.
+  const asked = hook(h('span', 'p3-sr p3-live'), 'brand-menu-asked');
+  asked.setAttribute('role', 'status');
+  brandWrap.append(sel, asked);
 
   // #2879: a home's name, and its badge, in place of the brand switcher. Text, not a control.
   const homeName = hook(h('div', 'p3-homename'), 'home-name');
@@ -228,6 +232,8 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
     // #3207: open, the menu is drawn afresh (a leaving one goes at once); closed, the one drawn leaves through its exit.
     for (const m of brandWrap.querySelectorAll<HTMLElement>(':scope > [data-p3="brand-menu"]')) if (v.menuOpen) { unleave(m); m.remove(); } else leave(m);
     if (v.menuOpen) brandWrap.append(brandMenu(v));
+    const asks = v.menuOpen ? v.confirm?.text ?? '' : '';
+    if (asked.textContent !== asks) asked.textContent = asks;
 
     if (v.home) {
       if (homeNameText.textContent !== v.home.name) homeNameText.textContent = v.home.name;
@@ -270,7 +276,8 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
       // Redrawn: the same control again, or, when the menu closed under it (gone, or leaving: #3207), the switcher that opened it.
       const back = again?.() ?? null;
       if (back && !isLeaving(back)) back.focus({ preventScroll: true });
-      else if (!v.menuOpen) sel.focus({ preventScroll: true });
+      // #6325: Cancel goes with the question it answered, so focus returns to the item that asked it.
+      else (v.menuOpen ? menuItems(brandWrap).pop() ?? sel : sel).focus({ preventScroll: true });
     } else if (focused && document.activeElement !== focused) focused.focus({ preventScroll: true });
   };
   const spacer = h('span', 'p3-spacer');
@@ -499,8 +506,12 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
   const onDown = (e: MouseEvent): void => {
     if (lend.read().menuOpen && !brandWrap.contains(e.target as Node)) act.closeMenu();
   };
+  // #6326: focus moving on closes it too, as the Appearance and More menus close, so it never covers what has focus. A repaint
+  // that redraws the menu moves focus only within it.
+  const onFocus = (e: FocusEvent): void => { if (lend.read().menuOpen && !brandWrap.contains(e.target as Node)) act.closeMenu(); };
   document.addEventListener('mousedown', onDown);
-  cleanups.push(() => document.removeEventListener('mousedown', onDown));
+  document.addEventListener('focusin', onFocus);
+  cleanups.push(() => { document.removeEventListener('mousedown', onDown); document.removeEventListener('focusin', onFocus); });
   cleanups.push(subscribe('bar', paint), subscribe('host', paint), subscribe('origin', paint));
   cleanups.push(subscribe('brand', () => paintBrand(lend.read())), subscribe('identity', () => paintBrand(lend.read())));
   paint();
