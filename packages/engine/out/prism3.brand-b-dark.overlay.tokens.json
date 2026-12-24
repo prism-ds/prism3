@@ -77,12 +77,12 @@
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0.4471,
-              0.4118,
-              0.7922
+              0.4549,
+              0.3882,
+              0.8745
             ],
             "alpha": 0.2,
-            "hex": "#7269ca"
+            "hex": "#7463df"
           },
           "$description": "Subtle brand tint surface — the solid brand fill at `opacity.20`, see-through, for banners, badges and selected rows"
         },
@@ -197,7 +197,7 @@
           },
           "visited": {
             "$type": "color",
-            "$value": "{pds3.core.palette.brand-b-primary.050}",
+            "$value": "{pds3.core.palette.brand-b-primary.100}",
             "$description": "Link text — visited, 4.5:1 on `background.secondary`"
           },
           "focused": {
@@ -313,7 +313,7 @@
           },
           "visited": {
             "$type": "color",
-            "$value": "{pds3.core.palette.brand-b-primary.050}",
+            "$value": "{pds3.core.palette.brand-b-primary.100}",
             "$description": "Link icon — visited, 4.5:1 on `background.secondary`"
           },
           "focused": {
@@ -431,12 +431,12 @@
               "$value": {
                 "colorSpace": "srgb",
                 "components": [
-                  0.4471,
-                  0.4118,
-                  0.7922
+                  0.4549,
+                  0.3882,
+                  0.8745
                 ],
                 "alpha": 0.102,
-                "hex": "#7269ca"
+                "hex": "#7463df"
               },
               "$description": "primary interactive subtle fill — hover (the primary fill at `opacity.10`; translucent, the outline/text control's hover background)"
             },
@@ -445,12 +445,12 @@
               "$value": {
                 "colorSpace": "srgb",
                 "components": [
-                  0.4471,
-                  0.4118,
-                  0.7922
+                  0.4549,
+                  0.3882,
+                  0.8745
                 ],
                 "alpha": 0.2,
-                "hex": "#7269ca"
+                "hex": "#7463df"
               },
               "$description": "primary interactive subtle fill — pressed (the primary fill at `opacity.20`; translucent, the outline/text control's pressed background)"
             },
@@ -459,12 +459,12 @@
               "$value": {
                 "colorSpace": "srgb",
                 "components": [
-                  0.4471,
-                  0.4118,
-                  0.7922
+                  0.4549,
+                  0.3882,
+                  0.8745
                 ],
                 "alpha": 0.102,
-                "hex": "#7269ca"
+                "hex": "#7463df"
               },
               "$description": "primary interactive subtle fill — selected (the primary fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)"
             }

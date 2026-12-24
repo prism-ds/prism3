@@ -443,12 +443,12 @@
               "$value": {
                 "colorSpace": "srgb",
                 "components": [
-                  0.5176,
+                  0.4941,
                   0.6902,
-                  0.9686
+                  1
                 ],
                 "alpha": 0.102,
-                "hex": "#84b0f7"
+                "hex": "#7eb0ff"
               },
               "$description": "primary interactive subtle fill — hover (the primary fill at `opacity.10`; translucent, the outline/text control's hover background)"
             },
@@ -457,12 +457,12 @@
               "$value": {
                 "colorSpace": "srgb",
                 "components": [
-                  0.5176,
+                  0.4941,
                   0.6902,
-                  0.9686
+                  1
                 ],
                 "alpha": 0.2,
-                "hex": "#84b0f7"
+                "hex": "#7eb0ff"
               },
               "$description": "primary interactive subtle fill — pressed (the primary fill at `opacity.20`; translucent, the outline/text control's pressed background)"
             },
@@ -471,12 +471,12 @@
               "$value": {
                 "colorSpace": "srgb",
                 "components": [
-                  0.5176,
+                  0.4941,
                   0.6902,
-                  0.9686
+                  1
                 ],
                 "alpha": 0.102,
-                "hex": "#84b0f7"
+                "hex": "#7eb0ff"
               },
               "$description": "primary interactive subtle fill — selected (the primary fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)"
             }

@@ -207,7 +207,7 @@
           },
           "pressed": {
             "$type": "color",
-            "$value": "{pds3.core.palette.brand-b-primary.050}",
+            "$value": "{pds3.core.palette.brand-b-primary.100}",
             "$description": "Link text — pressed, 7:1 on `background.secondary`"
           }
         }
@@ -353,7 +353,7 @@
           },
           "pressed": {
             "$type": "color",
-            "$value": "{pds3.core.palette.brand-b-primary.050}",
+            "$value": "{pds3.core.palette.brand-b-primary.100}",
             "$description": "Link icon — pressed, 7:1 on `background.secondary`"
           }
         }
@@ -466,12 +466,12 @@
               "$value": {
                 "colorSpace": "srgb",
                 "components": [
-                  0.6941,
-                  0.6902,
-                  0.8706
+                  0.6863,
+                  0.6745,
+                  0.9922
                 ],
                 "alpha": 0.102,
-                "hex": "#b1b0de"
+                "hex": "#afacfd"
               },
               "$description": "primary interactive subtle fill — hover (the primary fill at `opacity.10`; translucent, the outline/text control's hover background)"
             },
@@ -480,12 +480,12 @@
               "$value": {
                 "colorSpace": "srgb",
                 "components": [
-                  0.6941,
-                  0.6902,
-                  0.8706
+                  0.6863,
+                  0.6745,
+                  0.9922
                 ],
                 "alpha": 0.2,
-                "hex": "#b1b0de"
+                "hex": "#afacfd"
               },
               "$description": "primary interactive subtle fill — pressed (the primary fill at `opacity.20`; translucent, the outline/text control's pressed background)"
             },
@@ -494,12 +494,12 @@
               "$value": {
                 "colorSpace": "srgb",
                 "components": [
-                  0.6941,
-                  0.6902,
-                  0.8706
+                  0.6863,
+                  0.6745,
+                  0.9922
                 ],
                 "alpha": 0.102,
-                "hex": "#b1b0de"
+                "hex": "#afacfd"
               },
               "$description": "primary interactive subtle fill — selected (the primary fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)"
             }
@@ -1049,7 +1049,7 @@
             },
             "visited": {
               "$type": "color",
-              "$value": "{pds3.core.palette.brand-b-primary.950}",
+              "$value": "{pds3.core.palette.brand-b-primary.900}",
               "$description": "Link text on an inverse surface — visited, 7:1 on `inverse.background.secondary`"
             },
             "focused": {
@@ -1165,7 +1165,7 @@
             },
             "visited": {
               "$type": "color",
-              "$value": "{pds3.core.palette.brand-b-primary.950}",
+              "$value": "{pds3.core.palette.brand-b-primary.900}",
               "$description": "Link icon on an inverse surface — visited, 7:1 on `inverse.background.secondary`"
             },
             "focused": {

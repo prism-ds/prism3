@@ -3093,7 +3093,7 @@
       },
       {
         "id": "_breadcrumb-separator",
-        "name": "BreadcrumbSeparator",
+        "name": "Breadcrumb.Separator",
         "figmaName": "_breadcrumb-separator",
         "kind": "component set",
         "private": true,
@@ -3114,7 +3114,7 @@
       },
       {
         "id": "breadcrumb-item",
-        "name": "BreadcrumbItem",
+        "name": "Breadcrumb.Item",
         "figmaName": "breadcrumb-item",
         "kind": "component set",
         "page": "↳ Breadcrumbs",

@@ -39,6 +39,8 @@ const ok = (cond: boolean, label: string): void => {
   else { failed++; console.error(`  ✗ ${label}`); }
 };
 const J = JSON.stringify;
+/** A verdict without what #5866 added for the toast, which `verdict/toast` holds. */
+const drawn = ({ say: _say, stopped: _stopped, ...v }: ReturnType<typeof stripVerdict>) => v;
 const NAMES: Record<string, string> = { button: 'Button', checkbox: 'Checkbox', tag: 'Tag' };
 const nameOf = (id: string): string => NAMES[id] ?? id;
 const T0 = 1_000_000;
@@ -77,6 +79,13 @@ r = withReading(r, { run: 'update', phase: 'work', item: 'checkbox', done: 4, to
   ok(early.kind === 'running' && early.still === null, 'still/after 3 s: not at 2.999 s');
   const back = stripView({ read: null, run: heard(r, T0 + 44_000), step, now: T0 + 44_500, nameOf });
   ok(back.kind === 'running' && back.still === null, 'still/heard: a message from the run clears it');
+  // #5621: from a minute on, how long ago it last moved, after the words above. Typed here. (mutations: the minute not
+  // waited for → `moved/not yet`; whole hours dropped → `moved/hours`; the throttled line left alone → `moved/throttled`)
+  const at = (ms: number, run = r): string | null => { const v = stripView({ read: null, run, step, now: T0 + 41_000 + ms, nameOf }); return v.kind === 'running' ? v.still : null; };
+  ok(at(59_999) === 'Still working on Checkbox', `#5621 moved/not yet: not before a minute (${at(59_999)})`);
+  ok(at(60_000) === 'Still working on Checkbox · Last moved 1 min ago' && at(17 * 60_000 + 59_000) === 'Still working on Checkbox · Last moved 17 min ago', `#5621 moved/minutes: then in whole minutes (${at(60_000)})`);
+  ok(at(300 * 60_000) === 'Still working on Checkbox · Last moved 5 hr ago' && at(125 * 60_000) === 'Still working on Checkbox · Last moved 2 hr 5 min ago', `#5621 moved/hours: and hours, as for a screen locked overnight (${at(300 * 60_000)} | ${at(125 * 60_000)})`);
+  ok(at(120_000, heard(r, T0 + 41_000, true)) === 'Figma slows plugins while its window is hidden — keep it visible to finish sooner. Last moved 2 min ago', `#5621 moved/throttled: after the hidden window's note too (${at(120_000, heard(r, T0 + 41_000, true))})`);
   // #4476: a run the host reads as throttled says so in place of "Still working on…", at once and to the run's end; a
   // reading without the flag does not take it back. Mutation: `still` ignoring `throttled` → `still/throttled` fails.
   const NOTE = 'Figma slows plugins while its window is hidden — keep it visible to finish sooner.';
@@ -102,7 +111,7 @@ r = withReading(r, { run: 'update', phase: 'work', item: 'checkbox', done: 4, to
   ok(rowState(fin, 'checkbox') === 'updated', 'rows/updated: every set the update reached reads Updated once it finishes');
   const ended = stepEnded(fin, T0 + 112_000);
   const line = stripVerdict({ results: [{ step: 'update', ok: true, headline: '✓ updated 300 in place' }], steps: ['update'], stopped: false, run: ended, now: T0 + 112_000, nameOf });
-  ok(J(line) === J({ tone: 'ok', what: '12 sets updated', n: '1:52', sub: 'Details in History.' }), `verdict/done: "12 sets updated · 1:52" (${J(line)})`);
+  ok(J(drawn(line)) === J({ tone: 'ok', what: '12 sets updated', n: '1:52', sub: 'Details in History.' }), `verdict/done: "12 sets updated · 1:52" (${J(line)})`);
 }
 
 // ── the stop the person asked for, and a failure ──
@@ -111,24 +120,28 @@ r = withReading(r, { run: 'update', phase: 'work', item: 'checkbox', done: 4, to
   for (const [i, id] of ['button', 'checkbox', 'tag'].entries()) s = withReading(s, { run: 'update', phase: 'work', item: id, done: i, total: 12 }, T0 + i);
   const halted = stepEnded(withReading(s, { run: 'update', phase: 'finish', item: null, done: 3, total: 12 }, T0 + 5), T0 + 6);
   const v = stripVerdict({ results: [{ step: 'update', ok: false, headline: '⚠ stopped after tag: 3 of 12 sets updated' }], steps: ['update', 'guides'], stopped: true, run: halted, now: T0 + 60_000, nameOf });
-  ok(J(v) === J({ tone: 'warn', what: 'Stopped after Tag', n: '3 of 12 updated', sub: 'The 3 sets updated keep their changes; the other 9 are unchanged. Details in History.' }),
+  ok(J(drawn(v)) === J({ tone: 'warn', what: 'Stopped after Tag', n: '3 of 12 updated', sub: 'The 3 sets updated keep their changes; the other 9 are unchanged. Details in History.' }),
     `verdict/stopped: "Stopped after Tag · 3 of 12 updated", what it kept (${J(v)})`);
   const failedRun = stepEnded(s, T0 + 6);
   const f = stripVerdict({ results: [{ step: 'update', ok: false, headline: '✗ update stopped at tag' }], steps: ['update'], stopped: false, run: failedRun, now: T0 + 60_000, nameOf });
-  ok(J(f) === J({ tone: 'bad', what: 'Stopped at Tag', n: '2 of 12 updated', sub: 'update stopped at tag. The 2 sets updated keep their changes; the other 10 are unchanged. Details in History.' }),
+  ok(J(drawn(f)) === J({ tone: 'bad', what: 'Stopped at Tag', n: '2 of 12 updated', sub: 'update stopped at tag. The 2 sets updated keep their changes; the other 10 are unchanged. Details in History.' }),
     `verdict/failed: "Stopped at Tag · 2 of 12 updated", with the host's cause (${J(f)})`);
   const theme = stripVerdict({ results: [{ step: 'theme', ok: true, headline: '✓ applied' }], steps: ['theme', 'update'], stopped: true, run: stepEnded(startStripRun(T0), T0), now: T0 + 14_000, nameOf });
-  ok(J(theme) === J({ tone: 'warn', what: 'Stopped after Theme', n: '0:14', sub: 'Details in History.' }), `verdict/stopped step: "Stopped after Theme" (${J(theme)})`);
+  ok(J(drawn(theme)) === J({ tone: 'warn', what: 'Stopped after Theme', n: '0:14', sub: 'Details in History.' }), `verdict/stopped step: "Stopped after Theme" (${J(theme)})`);
   const two = stripVerdict({ results: [{ step: 'theme', ok: true, headline: '✓' }, { step: 'guides', ok: true, headline: '✓' }], steps: ['theme', 'guides'], stopped: false, run: startStripRun(T0), now: T0 + 75_000, nameOf });
   const late = stripVerdict({ results: [{ step: 'update', ok: true, headline: '✓' }], steps: ['update'], stopped: true, run: stepEnded(withReading(s, { run: 'update', phase: 'finish', item: null, done: 12, total: 12 }, T0), T0), now: T0 + 1000, nameOf });
   ok(late.tone === 'ok' && late.what === '12 sets updated', `verdict/stop too late: a Stop that came after the last set reads as the run done (${J(late)})`);
-  ok(J(two) === J({ tone: 'ok', what: 'File updated', n: '1:15', sub: 'Theme applied, Style guides drawn. Details in History.' }), `verdict/steps: "File updated", each step said (${J(two)})`);
+  ok(J(drawn(two)) === J({ tone: 'ok', what: 'File updated', n: '1:15', sub: 'Theme applied, Style guides drawn. Details in History.' }), `verdict/steps: "File updated", each step said (${J(two)})`);
+  // #5866 (Q5866.10 A): what a toast says, typed here. A stop is known as a stop, whatever its tone.
+  // (mutation: `stopped: true` → `false` in the stop's verdict → this arm; the count dropped from `toastDone` → this arm)
+  ok(J([late, two, v, theme, f].map((x) => [x.say, x.stopped])) === J([['File updated · 12 sets · 0:01', false], ['File updated · 1:15', false],
+    ['Stopped after Tag, as you asked · 3 of 12 updated', true], ['Stopped after Theme, as you asked · 0:14', true], ['', false]]), `verdict/toast: the toast's words, and a stop told from the rest (${J([late, two, v, theme, f].map((x) => [x.say, x.stopped]))})`);
   // #3308: the owner's first run, once the sets step's problems no longer stop it: every step ran, and the line is a
   // warning that names the sets step's own words. Literal. (mutation: `failed` counting a `warn` step → `verdict/warn`)
   const warned = stripVerdict({ results: [{ step: 'setup', ok: true, headline: '✓ file set up' }, { step: 'theme', ok: true, headline: '✓ applied' },
     { step: 'sets', ok: false, headline: '⚠ Built 9 sets · 5 with problems', warn: true }, { step: 'guides', ok: true, headline: '✓ drawn' }],
   steps: ['setup', 'theme', 'sets', 'guides'], stopped: false, run: startStripRun(T0), now: T0 + 95_000, nameOf });
-  ok(J(warned) === J({ tone: 'warn', what: 'File updated', n: '1:35', sub: 'File set up, Theme applied, Sets added, Style guides drawn. Built 9 sets · 5 with problems. Details in History.' }),
+  ok(J(drawn(warned)) === J({ tone: 'warn', what: 'File updated', n: '1:35', sub: 'File set up, Theme applied, Sets added, Style guides drawn. Built 9 sets · 5 with problems. Details in History.' }),
     `verdict/warn: a run whose sets step had problems ends "File updated" as a warning, naming them (${J(warned)})`);
   // #3711 (Q-UF3 A): the owner's run of 2026-11-12, once sets to check no longer stop it: the update wrote all 47 sets, 2
   // left to check, then the style guides ran. A warning, not "Stopped at the update". Literal.
@@ -137,7 +150,7 @@ r = withReading(r, { run: 'update', phase: 'work', item: 'checkbox', done: 4, to
     u = stepEnded(withReading(u, { run: 'update', phase: 'finish', item: null, done: 47, total: 47 }, T0 + 1), T0 + 2);
     const v = stripVerdict({ results: [{ step: 'update', ok: false, headline: '⚠ Updated 47 sets · 2 to check', warn: true }, { step: 'guides', ok: true, headline: '✓ drawn' }],
       steps: ['update', 'guides'], stopped: false, run: u, now: T0 + 95_000, nameOf });
-    ok(J(v) === J({ tone: 'warn', what: 'File updated', n: '1:35', sub: '47 sets updated, Style guides drawn. Updated 47 sets · 2 to check. Details in History.' }),
+    ok(J(drawn(v)) === J({ tone: 'warn', what: 'File updated', n: '1:35', sub: '47 sets updated, Style guides drawn. Updated 47 sets · 2 to check. Details in History.' }),
       `verdict/update warn: a run whose update left sets to check ends "File updated" as a warning (${J(v)})`);
   }
   // #4067: the owner's run of 2026-11-18. The in-place pass wrote the members of 6 sets (its progress, 6 of 6), and the
@@ -150,13 +163,13 @@ r = withReading(r, { run: 'update', phase: 'work', item: 'checkbox', done: 4, to
     const run = stepDone(startUpdate(['update'], []), false, '⚠ Updated 37 sets · 1 to check', true, 37);
     ok(run.results[0]?.sets === 37, `verdict/update sets: the step keeps the verdict's count (${J(run.results[0])})`);
     const v = stripVerdict({ results: run.results, steps: ['update'], stopped: false, run: u, now: T0 + 95_000, nameOf });
-    ok(J(v) === J({ tone: 'warn', what: '37 sets updated', n: '1:35', sub: 'Updated 37 sets · 1 to check. Details in History.' }),
+    ok(J(drawn(v)) === J({ tone: 'warn', what: '37 sets updated', n: '1:35', sub: 'Updated 37 sets · 1 to check. Details in History.' }),
       `verdict/update count: the line gives the verdict's 37, never the pass's 6 (${J(v)})`);
   }
   // #3308 Q3308.4, the owner's copy decision (2026-11-02): the cover step's verdict reads "Cover page drawn", true with
   // Documentation's cover off too, when the step draws About this library alone.
   const first = stripVerdict({ results: [{ step: 'setup', ok: true, headline: '✓' }, { step: 'theme', ok: true, headline: '✓' }, { step: 'cover', ok: true, headline: '✓' }], steps: ['setup', 'theme', 'cover'], stopped: false, run: startStripRun(T0), now: T0 + 75_000, nameOf });
-  ok(J(first) === J({ tone: 'ok', what: 'File updated', n: '1:15', sub: 'File set up, Theme applied, Cover page drawn. Details in History.' }), `verdict/cover: a first run's last step reads "Cover page drawn" (${J(first)})`);
+  ok(J(drawn(first)) === J({ tone: 'ok', what: 'File updated', n: '1:15', sub: 'File set up, Theme applied, Cover page drawn. Details in History.' }), `verdict/cover: a first run's last step reads "Cover page drawn" (${J(first)})`);
 }
 
 // ── Apply Theme and the build queue ──

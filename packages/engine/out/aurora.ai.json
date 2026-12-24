@@ -2518,7 +2518,7 @@
         {
           "token": "inverse.background.primary",
           "min": "4.5:1",
-          "ratio": 6.8,
+          "ratio": 6.84,
           "requirement": "MUST clear 4.5:1 against `inverse.background.primary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -2546,7 +2546,7 @@
         {
           "token": "inverse.background.primary",
           "min": "4.5:1",
-          "ratio": 6.8,
+          "ratio": 6.84,
           "requirement": "MUST clear 4.5:1 against `inverse.background.primary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -2574,7 +2574,7 @@
         {
           "token": "inverse.background.primary",
           "min": "4.5:1",
-          "ratio": 9.22,
+          "ratio": 9.23,
           "requirement": "MUST clear 4.5:1 against `inverse.background.primary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -2602,7 +2602,7 @@
         {
           "token": "inverse.background.primary",
           "min": "4.5:1",
-          "ratio": 9.22,
+          "ratio": 9.23,
           "requirement": "MUST clear 4.5:1 against `inverse.background.primary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -2780,7 +2780,7 @@
         {
           "token": "inverse.background.primary",
           "min": "3:1",
-          "ratio": 6.8,
+          "ratio": 6.84,
           "requirement": "MUST clear 3:1 against `inverse.background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
@@ -2806,7 +2806,7 @@
         {
           "token": "inverse.background.primary",
           "min": "3:1",
-          "ratio": 9.22,
+          "ratio": 9.23,
           "requirement": "MUST clear 3:1 against `inverse.background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
@@ -2858,7 +2858,7 @@
         {
           "token": "inverse.background.primary",
           "min": "3:1",
-          "ratio": 6.8,
+          "ratio": 6.84,
           "requirement": "MUST clear 3:1 against `inverse.background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
@@ -2884,7 +2884,7 @@
         {
           "token": "inverse.background.primary",
           "min": "3:1",
-          "ratio": 9.22,
+          "ratio": 9.23,
           "requirement": "MUST clear 3:1 against `inverse.background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
@@ -6131,7 +6131,7 @@
         {
           "token": "inverse.background.secondary",
           "min": "4.5:1",
-          "ratio": 7.32,
+          "ratio": 7.33,
           "requirement": "MUST clear 4.5:1 against `inverse.background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -6613,7 +6613,7 @@
         {
           "token": "inverse.background.secondary",
           "min": "3:1",
-          "ratio": 7.32,
+          "ratio": 7.33,
           "requirement": "MUST clear 3:1 against `inverse.background.secondary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
@@ -10219,13 +10219,13 @@
       "$description": "gradient glow — radial (circle), 2 stops, oklch interpolation — brand gradient (opt-in)",
       "meaning": "Decorative radial gradient (opt-in); stop colors alias the ramp, oklch interpolation.",
       "when_to_use": "Brand / marketing surfaces, hero backgrounds, decorative fills.",
-      "avoid_when": "Do not set body text directly on it — white text drops to 3.35:1 and black text to 2.09:1 at the worst sampled point, below 4.5:1. Use a scrim or a solid container.",
+      "avoid_when": "Do not set body text directly on it — white text drops to 3.34:1 and black text to 2.09:1 at the worst sampled point, below 4.5:1. Use a scrim or a solid container.",
       "resolves_to": [
         "{ads.core.palette.accent.400}",
         "{ads.core.palette.accent.700}"
       ],
       "a11y": {
-        "worst_on_white": 3.35,
+        "worst_on_white": 3.34,
         "worst_on_black": 2.09
       }
     }
