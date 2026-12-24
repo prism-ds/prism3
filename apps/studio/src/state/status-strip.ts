@@ -26,6 +26,7 @@
  * and an agent's Capture baseline or Adopt (`reading`) head its Queue and History tabs.
  * Every string is a DRAFT under the voice standard (`docs/voice-standard.md`), in `STRIP_COPY`.
  */
+import { toastLine } from './messages';
 import type { StepKey } from './update-file';
 
 /** How long the panel waits, hearing nothing from the run, before it says it is still working (Q3170.5 A). */
@@ -168,9 +169,6 @@ export const STRIP_COPY = {
   updated: (n: number): string => `${sets(n)} updated`,
   fileUpdated: 'File updated',
   stoppedAfter: (what: string): string => `Stopped after ${what}`,
-  /** #5866 (Q5866.10 A), DRAFT: a finished run and a stopped one, in the panel's toast. */
-  toastDone: (what: string, n: number, clock: string): string => `${what}${n ? ` · ${sets(n)}` : ''} · ${clock}`,
-  toastStopped: (after: string, count: string): string => `Stopped after ${after}, as you asked · ${count}`,
   stoppedAt: (what: string): string => `Stopped at ${what}`,
   updatedOf: (n: number, of: number): string => `${n} of ${of} updated`,
   kept: (n: number, rest: number): string => `${n === 1 ? 'The 1 set updated keeps its changes' : `The ${n} sets updated keep their changes`}; the other ${rest} ${rest === 1 ? 'is' : 'are'} unchanged.`,
@@ -297,14 +295,14 @@ export const stripVerdict = (x: {
     const inside = u && last?.step === 'update' && halted;
     const after = inside ? (u.done ? x.nameOf(x.run.seen[u.done - 1]) : STRIP_COPY.theCheck) : last ? stepName(last.step) : STRIP_COPY.theCheck;
     const count = u ? STRIP_COPY.updatedOf(u.done, u.total) : clock;
-    return { tone: 'warn', what: STRIP_COPY.stoppedAfter(after), n: count, say: STRIP_COPY.toastStopped(after, count), stopped: true, sub: `${inside ? kept(u.done, u.total) : ''}${STRIP_COPY.details}` };
+    return { tone: 'warn', what: STRIP_COPY.stoppedAfter(after), n: count, say: toastLine('run-stopped', after, count), stopped: true, sub: `${inside ? kept(u.done, u.total) : ''}${STRIP_COPY.details}` };
   }
   if (failed) {
     // #6014: a stop heard before anything was written ends the step, and is the person's stop, never a failure of the run.
     const early = x.stopped && /^⚠\s*stopped\b/iu.test(failed.headline);
     // Where it stopped: the set the update was writing, else the step.
     const at = failed.step === 'update' && u && x.run.seen[u.done] ? x.nameOf(x.run.seen[u.done]) : stepName(failed.step);
-    return { tone: 'bad', what: STRIP_COPY.stoppedAt(at), n: u ? STRIP_COPY.updatedOf(u.done, u.total) : clock, say: early ? STRIP_COPY.toastStopped(STRIP_COPY.theCheck, clock) : '', stopped: early,
+    return { tone: 'bad', what: STRIP_COPY.stoppedAt(at), n: u ? STRIP_COPY.updatedOf(u.done, u.total) : clock, say: early ? toastLine('run-stopped', STRIP_COPY.theCheck, clock) : '', stopped: early,
       sub: `${failed.headline.replace(/^[✓✗⚠]\s*/, '')}. ${u ? kept(u.done, u.total) : ''}${STRIP_COPY.details}` };
   }
   // #4067: the update's count is its own verdict's sets written to (`wroteTo`), the number its headline gives, never
@@ -318,7 +316,7 @@ export const stripVerdict = (x: {
   const warned = x.results.filter((r) => r.warn && !partly(r)).map((r) => `${r.headline.replace(/^[✓✗⚠]\s*/, '')}. `).join('');
   const what = words.length === 1 ? words[0] : STRIP_COPY.fileUpdated;
   const wrote = x.results.reduce((k, r) => k + (r.step === 'update' ? r.sets ?? u?.done ?? 0 : 0), 0);
-  return { tone: problems ? 'warn' : 'ok', what, say: STRIP_COPY.toastDone(wrote ? STRIP_COPY.fileUpdated : what, wrote, clock), stopped: false, n: clock, sub: `${words.length > 1 ? `${words.join(', ')}. ` : ''}${warned}${STRIP_COPY.details}` };
+  return { tone: problems ? 'warn' : 'ok', what, say: toastLine('run-finished', wrote ? STRIP_COPY.fileUpdated : what, wrote, clock), stopped: false, n: clock, sub: `${words.length > 1 ? `${words.join(', ')}. ` : ''}${warned}${STRIP_COPY.details}` };
 };
 
 /** What `main.ts` lends the Updates drawer of the strip (#3170 part 2; #4992 S4): the strip now, from the run and the clock
