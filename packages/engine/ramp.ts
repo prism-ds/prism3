@@ -173,16 +173,16 @@ const shapeOf = (opts: RampOpts) => {
   const held = !!(opts.hold && anchor);
   /** Smoothstep from 0 at `a` to 1 at `b`. */
   const fade = (a: number, b: number, x: number): number => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-  const atAnchor = held ? Math.max(1e-6, maxChroma(peakL, hue, chromaCeiling)) : 1;
+  const most = (L: number): number => maxChroma(L, hue, chromaCeiling);
+  const atAnchor = held ? Math.max(1e-6, most(peakL)) : 1;
   const cFor = (L: number) => {
     const c = chromaForL(L, hue, chroma, peakL, arc, lMax, lMin, chromaCeiling);
     if (!held) return c;
-    const most = maxChroma(L, hue, chromaCeiling);
     // How much of the held target applies at L: 1 through the middle, fading out toward white between OKLCH L 0.60
     // and 0.93 and toward black between 0.32 and 0.16. The lift is capped at three times the anchor's chroma.
     const weight = Math.min(1 - fade(0.60, 0.93, L), fade(0.16, 0.32, L));
-    const target = chroma * Math.min(Math.sqrt(Math.max(1, most / atAnchor)), 3);
-    return Math.min(c + weight * Math.max(0, target - c), most);
+    const target = chroma * Math.min(Math.sqrt(Math.max(1, most(L) / atAnchor)), 3);
+    return Math.min(c + weight * Math.max(0, target - c), most(L));
   };
   return { hue, lMax, lMin, cFor, held };
 };
@@ -334,29 +334,6 @@ export const placePins = (opts: RampOpts): { placed: Anchor[]; refusals: PinRefu
   return { placed: refusals.length ? [] : placed, refusals };
 };
 
-/** The held step for the unheld step `was` (#5976), from the lightness `L` the luminance solve gave it. Rounding
- *  to 8 bits can move a contrast ratio by a few hundredths, enough to cross a floor a pair cleared by a hair. So the
- *  step is the hex within one unit a channel of the solved color whose luminance is closest to the unheld HEX's; a
- *  tie keeps the one nearest the solved color. One unit of blue moves luminance by about a twentieth of a percent.
- *  What is left over goes the safe way: a step lighter than 500 is read against something darker than itself (a dark
- *  page, a dark label), so it is never darker than the unheld step; a step darker than 500 is read against something
- *  lighter, so it is never lighter. `side` is +1, -1 or 0 for those; 500, the pivot, takes the closest either way. */
-const sameLuminanceStep = (was: Step, L: number, hue: number, cFor: (L: number) => number, side: -1 | 0 | 1): Step => {
-  const targetY = luminance(hexToRgb(was.hex));
-  const at = hexToRgb(hex(oklchToRgb({ l: L, c: cFor(L), h: hue })));
-  const ch = (v: number) => Math.min(255, Math.max(0, v));
-  const D = [0, 1, -1];
-  let best: RGB | null = null, bestErr = Infinity;
-  // Candidates run nearest first (0 before ±1 in each channel), so a strict `<` keeps the nearer on a tie.
-  for (const dr of D) for (const dg of D) for (const db of D) {
-    const rgb: RGB = { r: ch(at.r + dr), g: ch(at.g + dg), b: ch(at.b + db) };
-    const dy = luminance(rgb) - targetY;
-    if (dy * side >= 0 && Math.abs(dy) < bestErr - 1e-12) { best = rgb; bestErr = Math.abs(dy); }
-  }
-  // No neighbor on the safe side (a channel at 0 or 255): the unheld step itself, which is on both sides.
-  return best ? { ...was, oklch: storedOklch(rgbToOklch(best)), rgb: best, hex: hex(best) } : was;
-};
-
 export const generateRamp = (opts: RampOpts): Step[] => {
   const { anchor } = opts;
   const n = STEP_NUMS.length;
@@ -374,6 +351,28 @@ export const generateRamp = (opts: RampOpts): Step[] => {
   // A held ramp keeps each step's LUMINANCE where the unheld ramp has it (#5976): contrast reads luminance, so every
   // ratio a mode measures on this ramp holds, and the modes pick the steps they pick today. More chroma at one OKLCH
   // L is a different luminance, so each unpinned step's L is solved back to the unheld step's.
+  /** The held step for the unheld step `was` (#5976), from the lightness `L` the luminance solve gave it. Rounding
+   *  to 8 bits can move a contrast ratio by a few hundredths, enough to cross a floor a pair cleared by a hair. So the
+   *  step is the hex within one unit a channel of the solved color whose luminance is closest to the unheld HEX's; a
+   *  tie keeps the one nearest the solved color. One unit of blue moves luminance by about a twentieth of a percent.
+   *  What is left over goes the safe way: a step lighter than 500 is read against something darker than itself (a dark
+   *  page, a dark label), so it is never darker than the unheld step; a step darker than 500 is read against something
+   *  lighter, so it is never lighter. `side` is +1, -1 or 0 for those; 500, the pivot, takes the closest either way. */
+  const sameLuminanceStep = (was: Step, L: number, hue: number, cFor: (L: number) => number, side: -1 | 0 | 1): Step => {
+    const targetY = luminance(hexToRgb(was.hex));
+    const at = hexToRgb(hex(oklchToRgb({ l: L, c: cFor(L), h: hue })));
+    const ch = (v: number) => Math.min(255, Math.max(0, v));
+    const D = [0, 1, -1];
+    let best: RGB | null = null, bestErr = Infinity;
+    // Candidates run nearest first (0 before ±1 in each channel), so a strict `<` keeps the nearer on a tie.
+    for (const dr of D) for (const dg of D) for (const db of D) {
+      const rgb: RGB = { r: ch(at.r + dr), g: ch(at.g + dg), b: ch(at.b + db) };
+      const dy = luminance(rgb) - targetY;
+      if (dy * side >= 0 && Math.abs(dy) < bestErr - 1e-12) { best = rgb; bestErr = Math.abs(dy); }
+    }
+    // No neighbor on the safe side (a channel at 0 or 255): the unheld step itself, which is on both sides.
+    return best ? { ...was, oklch: storedOklch(rgbToOklch(best)), rgb: best, hex: hex(best) } : was;
+  };
   const unheld = held ? generateRamp({ ...opts, hold: false }) : null;
   const steps = STEP_NUMS.map((num, i) => {
     let L = must(Ls[i], `curve L at step ${i}`), C: number, H: number;
