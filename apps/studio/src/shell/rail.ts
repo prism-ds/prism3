@@ -21,7 +21,8 @@
  * FITTING A SHORT WINDOW, measured, not a breakpoint (`fit`): with the logo shown and the foot unfolded, does the column
  * overflow? If it does, the foot folds first: Minimize (the plugin's, since #2075 S2), Help, Report a problem and
  * Appearance hide and one "More" tile, whose menu holds the same, takes their place (O1 A; "More" approved by the owner, 2026-12-08). If the folded column still
- * overflows, the Agent toggle drops its word (#5866, Q5866.3 A), and only then does the logo hide too (Q2995.2 A). Every area
+ * overflows, the Agent toggle drops its word (#5866, Q5866.3 A), and only then does the logo hide too (Q2995.2 A). Last, the
+ * area tiles tighten, 53 to 45px each with 20px icons (#5563 R6 A): seven areas need it below 466px. Every area
  * keeps its labeled tile at every height. At heights where the rail fits unfolded, nothing changes.
  *
  * HOW IT TALKS TO THE REST: a tile click calls `go(area)`, which the frame turns into a page change; the frame calls
@@ -95,11 +96,12 @@ export const mountRail = (opts: {
   node.append(mark, h('span', 'p3-rail-div'), areas, foot);
   // The owner's Q2995.2 A: below the height the rail needs (420px is the plugin's least), the logo hides, so every
   // area keeps its label inside the window. #5095 S2 (O1 A): the foot folds into More first; #5866: then the Agent toggle's
-  // word goes; and the logo hides only if the rail still runs short. Measured, not a breakpoint: in each state, does the column overflow?
+  // word goes; then the logo hides; and #5563 R6 A: last, the area tiles tighten. Measured, not a breakpoint: in each state, does the column overflow?
   const over = (): boolean => node.scrollHeight > node.clientHeight + 0.5;
   let folded = false;
   const fit = (): void => {
     const was = folded;
+    if (PRISM3_HOST === 'figma' && typeof PRISM3_DEV === 'boolean' && PRISM3_DEV) node.classList.remove('p3-remap-tight');
     delete node.dataset.tight;
     delete node.dataset.wordless;
     delete node.dataset.folded;
@@ -107,6 +109,7 @@ export const mountRail = (opts: {
     if (over() && opts.fold) { node.dataset.folded = 'true'; folded = true; }
     if (over() && opts.pinned) node.dataset.wordless = 'true';
     if (over()) node.dataset.tight = 'true';
+    if (PRISM3_HOST === 'figma' && typeof PRISM3_DEV === 'boolean' && PRISM3_DEV && over()) node.classList.add('p3-remap-tight');   // only a seventh area needs it, so a release drops the step
     if (!opts.fold || folded === was) return;
     // A tile that just hid cannot hold focus: it moves to the tile that now stands for it.
     const active = document.activeElement;
