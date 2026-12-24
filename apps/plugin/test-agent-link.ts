@@ -377,9 +377,42 @@ section('status');
   ok(r.result?.verdict === null, 'status has no UI verdict — it has no UI twin');
   // #4690: the link state carries the same list, which the bridge's figma_status reports. Per build, against lists typed
   // here (never AGENT_COMMANDS): the file's link record, the panel's state and `status` all name them.
-  const release = ['status', 'apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'readback', 'update-components', 'update-file',
-    'capture-baseline', 'adopt-members', 'draw-specs', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'panels-clean',
-    'context', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'docs-select', 'style-guide-select', 'set-properties', 'swap-instances', 'restyle-text', 'size-usage', 'rename-layers', 'set-layout', 'annotate', 'set-text', 'stop-run'];
+  const release = [
+    'activity',
+    'add-queue',
+    'adopt-members',
+    'annotate',
+    'apply-theme',
+    'audit-frames',
+    'build-components',
+    'capture-baseline',
+    'component-keys',
+    'context',
+    'docs-select',
+    'draw-specs',
+    'file-setup',
+    'inspect',
+    'panels-add',
+    'panels-clean',
+    'prune',
+    'readback',
+    'rename-layers',
+    'restyle-text',
+    'set-layout',
+    'set-override',
+    'set-properties',
+    'set-text',
+    'size-usage',
+    'snapshot',
+    'status',
+    'stop-run',
+    'style-guide',
+    'style-guide-select',
+    'swap-instances',
+    'update-components',
+    'update-file',
+    'updates-off',
+  ];
   for (const [build, dev, want] of [['dev', true, [...release, 'run-code', 'scan-facts']], ['release', false, [...release, 'scan-facts']]] as const) {
     g.PRISM3_DEV = dev;
     const { id: sid } = await send('status', {}, `cmds-${build}`);
@@ -1504,7 +1537,7 @@ section('failures — answered, never silent');
       'capture-baseline': [{}, { def: 'tag' }], 'adopt-members': [{}, { def: 'tag' }], 'draw-specs': [{}, { def: 'tag' }],
       inspect: [{ ids: ['1:2'], depth: 2, fields: ['props'], maxNodes: 9 }], 'component-keys': [{}, { names: ['Tag'], sets: true }],
       'audit-frames': [{ ids: ['1:2'], legacy: { components: ['Old'] }, nameRule: '^A' }], snapshot: [{ id: '1:2', scale: 1 }], activity: [{ since: 1, limit: 5 }],
-      'panels-clean': [{}, { confirm: true, of: 'specs' }], 'add-queue': [{ ids: ['tag'], on: true }], 'updates-off': [{ def: 'tag', off: true }], 'panels-add': [{}],
+      'panels-clean': [{}, { confirm: true, previewHash: 'h', of: 'specs' }], 'add-queue': [{ ids: ['tag'], on: true }], 'updates-off': [{ def: 'tag', off: true }], 'panels-add': [{}],
       'docs-select': [{ output: 'specs', choice: 'chosen', add: ['tag'], remove: ['button'] }], 'style-guide-select': [{ tables: ['?'] }, { tables: null, view: null, add: true, choice: 'all' }], context: [{}],
       'set-override': [{ changes: [{ mode: 'light', role: 'r', clear: true }], confirm: false }],
       'set-properties': [{ ...V, edits: LISTED, protect: { ids: ['1:9'], names: ['^Keep'] }, budgetMs: 1000 }],
@@ -2946,6 +2979,21 @@ section('stop — a person stops an agent\'s run from the Updates drawer, and it
   await toUi(command('stop-run', {}, 'stop-bad'));
   for (let i = 0; i < 60; i++) await settle();
   ok(answer('stop-bad')?.error?.code === 'bad-args', `#4994 stop/bad: stop-run with no id is refused (${JSON.stringify(answer('stop-bad')?.error)})`);
+}
+
+/* ── a delete only a person can allow, through the file ─────────────────────────────────────────────────── */
+section('panels-clean of tables through the file mailbox, where nobody can be asked (#4994)');
+{
+  // (mutation: the mailbox's refusal dropped → `mailbox/tables`)
+  const real = actions.panelsClean;
+  const ran: unknown[] = [];
+  actions.panelsClean = (async (confirm: boolean, _h: unknown, of: unknown, hash: unknown, sink: { post: (m: unknown) => void }) => { ran.push([confirm, of ?? null, hash]); sink.post({ type: 'panels-clean-result', ok: true, applied: confirm, drawn: 1, removable: 1, removed: 0, kept: 0 }); }) as never;
+  try {
+    const out: any[] = [];
+    for (const [id, args] of [['mt', { of: 'tables', confirm: true, previewHash: 'h' }], ['mc', { of: 'tables' }], ['ms', { of: 'specs', confirm: true, previewHash: 'h' }]] as const) { await send('panels-clean', args, id); await tick(); for (let i = 0; i < 40; i++) await settle(); out.push(await read(id)); }
+    ok(out[0]?.error?.code === 'needs-person' && out[1]?.ok === true && out[2]?.ok === true && JSON.stringify(ran) === '[[false,"tables",null],[true,"specs","h"]]',
+      `#4994 mailbox/tables: a confirm for the tables is refused there and never reaches the plugin's write; a count, and the specs' confirm, do (${JSON.stringify([out[0]?.error, ran])})`);
+  } finally { actions.panelsClean = real; }
 }
 
 /* ── switch-off ─────────────────────────────────────────────────────────────────────────────────────── */

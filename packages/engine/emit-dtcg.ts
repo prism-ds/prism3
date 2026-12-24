@@ -29,6 +29,7 @@ import { resolveAllModes, ModeResult } from './modes';
 import { buildOverlaySet, buildWebBase, buildCssOnly, mediaOverlayFiles, brandFiles } from './emit-dtcg-overlay';
 import { buildAiMetadata } from './ai-metadata';
 import { parseDesignMd } from './design-md';
+import { nearest } from './nearest';
 import { buildTree, Stats } from './tree';
 import { isEntry } from './entry-point';
 import { iconSuccessor } from './icon-set';
@@ -217,19 +218,6 @@ const typeFits = (data: unknown, schema: any, defs: any): boolean => {
   if (t === 'number' || t === 'integer') return typeof data === 'number';
   if (t === 'null') return data === null;
   return typeof data === t;
-};
-/** Levenshtein distance, for "did you mean" on an unknown key. */
-const editDistance = (a: string, b: string): number => {
-  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
-  for (let j = 1; j <= b.length; j++) d[0][j] = j;
-  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
-    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-  return d[a.length][b.length];
-};
-const nearest = (k: string, known: string[]): string | undefined => {
-  let best: string | undefined, bestD = Infinity;
-  for (const c of known) { const dd = editDistance(k.toLowerCase(), c.toLowerCase()); if (dd < bestD) { bestD = dd; best = c; } }
-  return best !== undefined && bestD <= (k.length < 5 ? 1 : 2) ? best : undefined;
 };
 // `sp` is the schema path of `schema` in `theme-schema.json` (#5330), so a field can say what it alone takes.
 const validate = (data: any, schema: any, defs: any, path = '', sp = ''): string[] => {

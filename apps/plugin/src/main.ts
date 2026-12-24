@@ -48,7 +48,7 @@ import { brandSizeLine } from './brand-size';
 import { fontsNow, readLeftOut } from './theme-left-out';
 import { conflictKey, choiceNote, isChoices, type CollisionChoices } from './collision-choice';
 import { APPLY_STAGES, runApplyTheme, themePlans, type ApplyStage, type ThemePace, type ThemePlans } from './apply-theme';
-import { emissionOf, themeDue } from './theme-emission';
+import { emissionOf, fnv as fnvOf, themeDue } from './theme-emission';
 import { newerFileMessage } from './build-stamp';
 import { detailOf, readRecord as readValueRecord, recordOf, type ThemeDetail, type ThemeRecord } from './theme-record';
 import { fieldStyleNote, searchFieldStyleNote } from './field-style-note';
@@ -66,7 +66,7 @@ import { emptiedLine, emptyFormerPages, formerPageOpenText, formerPagesPruneText
 import { ensureFileComponents } from './file-components';
 import { ensureStyleGuideCells } from './style-guide-cells';
 import type { CellsApi } from './style-guide-cells';
-import { runStyleGuide, removeRetiredTables, untouchedTables, styleGuideSummary, readCatalog, catalogFor, isSetUp } from './style-guide';
+import { runStyleGuide, removeRetiredTables, carriesNotes, tablesDrawn, untouchedTables, styleGuideSummary, readCatalog, catalogFor, isSetUp } from './style-guide';
 import type { SgContract } from './style-guide';
 import { TAXONOMY } from './file-taxonomy';
 import { blockHeadersLines, headerFor, pageHeaderItems, placeBlockHeaders } from './page-header';
@@ -128,6 +128,7 @@ import { scanForPanel } from './panel-scan';
 import { scanLayers } from './layer-scan';
 import { scopeWatch } from './scan-scope';
 import { ownBindings } from './own-bindings';
+import { matchTargets, type TargetsHost } from './match-targets';
 import type { ScopeChoice } from './file-facts-figma';
 
 /** This bundle's build label, read once: esbuild writes `PRISM3_BUILD`'s text wherever the name is. The verdicts and the
@@ -2116,7 +2117,7 @@ const asNewer = (m: Extract<MainToUi, { type: 'file-sets' }>): Extract<MainToUi,
 };
 /** `atOpen`: the read after open (#3110), as against an answer to the panel's own `file-sets-request`. It now yields, so
  *  a request asked meanwhile can be answered first; the panel tells the two apart by this. */
-const fileSets = async (input?: BrandInput, atOpen = false): Promise<void> => { postToUi(await readFileSets(input, atOpen)); };
+const fileSets = async (input?: BrandInput, atOpen = false, seq?: number): Promise<void> => { postToUi({ ...(await readFileSets(input, atOpen)), ...(typeof seq === 'number' ? { seq } : {}) }); };
 /** #4994 PR A: the `file-sets` answer itself, what Update file's checklist reads as it opens: posted by `fileSets`, and
  *  read by the agent's `update-file`, so both plan from one read. */
 const readFileSets = async (input?: BrandInput, atOpen = false): Promise<Extract<MainToUi, { type: 'file-sets' }>> => {
@@ -2356,7 +2357,7 @@ const checkSets = async (defs: readonly string[], input?: BrandInput): Promise<v
 /** #5622: the hashes the checks have given since the plugin opened, so a confirm's refusal says "the file changed" only of
  *  one a check gave. `sets` is the panel's check and `update-components`'; `file` is `update-file`'s own.
  *  Only an agent's confirm is told so: the panel sends no hash a person typed, so its refusal keeps the first sentence. */
-const issued = { sets: new Set<string>(), file: new Set<string>() };
+const issued = { sets: new Set<string>(), file: new Set<string>(), docs: new Set<string>() };
 /** #4994 PR A: the scoped check itself, the panel's (`checkSets`) and the agent's `update-file`'s: the update's dry run
  *  over `defs`, its `previewHash`, and each set as the checklist reads it (`checkedSetOf`). `onProgress` gets each reading
  *  with the check's total and how many sets were settled before it started (a def the engine could not plan). */
@@ -2995,6 +2996,19 @@ const selectFrame = (id: string): void => {
   figma.currentPage.selection = [node];
   figma.viewport.scrollAndZoomIntoView([node]);
 };
+/** #5563: the layers that hold a value, selected and brought into view, so a designer sees what a match would change. They can be
+ *  on several pages and Figma selects on one: the page in view when it has any, else the first that does. Refused quietly while
+ *  a write holds the file, as `selectFrame` is. */
+const selectLayers = async (ids: readonly string[]): Promise<void> => {
+  const pageOf = (n: BaseNode | null): PageNode | null => { let p = n; while (p && p.type !== 'PAGE') p = p.parent; return p as PageNode | null; };
+  const nodes = (await Promise.all(ids.map((id) => figma.getNodeByIdAsync(id).catch(() => null)))).filter((n): n is SceneNode => !!n && !n.removed && n.type !== 'PAGE' && n.type !== 'DOCUMENT');
+  const page = nodes.some((n) => pageOf(n) === figma.currentPage) ? figma.currentPage : pageOf(nodes[0] ?? null);
+  if (!page || guard.held()) return;
+  if (page !== figma.currentPage) await figma.setCurrentPageAsync(page);
+  const here = nodes.filter((n) => pageOf(n) === page);
+  page.selection = here;
+  figma.viewport.scrollAndZoomIntoView(here);
+};
 /** #5563: which layers hold each value (`layer-scan.ts`), for a remap. It only reads. */
 const layerScan = async (choice: ScopeChoice, input?: BrandInput): Promise<void> => {
   // Said, not dropped: the page that asked would wait for an answer that never comes.
@@ -3003,7 +3017,8 @@ const layerScan = async (choice: ScopeChoice, input?: BrandInput): Promise<void>
   scanStop = false;
   try {
     const scan = await scanLayers(figma, choice, { stopped: () => scanStop, progress: (p) => postToUi({ type: 'layer-scan-progress', ...p }) });
-    postToUi({ type: 'layer-scan-result', scan, own: input ? ownBindings(scan, brandTheme(input)) : [] });
+    const theme = input ? brandTheme(input) : null;
+    postToUi({ type: 'layer-scan-result', scan, own: theme ? ownBindings(scan, theme) : [], targets: theme ? await matchTargets(figma as unknown as TargetsHost, theme) : null });
   } catch (e) {
     postToUi({ type: 'layer-scan-error', message: (e as Error)?.message ?? String(e) });
   } finally {
@@ -3231,7 +3246,50 @@ const guarded = <A extends unknown[]>(cmd: WriteCmd, fn: (...a: A) => Promise<vo
  * (#5897), and removes nothing if the host refuses the save. Not a verdict in
  * Activity: the Clean up tab shows its own line.
  */
-const panelsClean = async (confirm: boolean, hold: readonly string[], specs: boolean, sink: ActionSink): Promise<void> => {
+/** #4994: what an agent's `panels-clean` count listed, as one hash, which its confirm must echo. The confirm is refused when
+ *  the list is not that one now, and when this window never gave that hash: a duplicate of the file has the same layers
+ *  by id, so the same list there gives the same hash. The panel sends none (`undefined`), since a person reads its rows. */
+const docsHash = (of: string | undefined, sets: readonly { readonly set: string; readonly n: number }[]): string => fnvOf(JSON.stringify([of ?? 'usage-panels', sets.map((s) => [s.set, s.n])]));
+const staleDocs = (sent: string | null, now: string): void => {
+  // DRAFT (#4994).
+  if (sent === null || !issued.docs.has(sent)) throw new Error("nothing was removed: that previewHash isn't one a count in this window has given. Count again, then confirm with the previewHash it gives");
+  if (sent !== now) throw new Error('nothing was removed: what can go has changed since the count. Count again, then confirm the new one');
+};
+/** #4994: the same for an agent over the style-guide tables, which the panel removes through `style-guide-cleanup`. Only while
+ *  Docs › Style guides is None, and only a table nobody has changed (`untouchedTables`, read again here and by the removal).
+ *  The tables Clean up offers while style guides are kept are ones a person changed, moved or copied, so an agent never
+ *  removes those: a person does, in the panel. */
+const tablesClean = async (confirm: boolean, previewHash: string | null, sink: ActionSink): Promise<void> => {
+  const of = 'tables' as const;
+  let gone = 0, missed = 0;   // #6015: said even when the file can't be counted after
+  try {
+    if (confirm && !guidesNone()) throw new Error('this file keeps style guides. Set Docs › Style guides to None first');
+    await loadPagesYielding();
+    const pages = figma.root.children as unknown as Parameters<typeof untouchedTables>[0];
+    const count = async () => {
+      const free: { id: string; name: string }[] = [];
+      for (const t of await untouchedTables(pages, handBack())) { const n = await figma.getNodeByIdAsync(t.id); if (n && !carriesNotes(n as unknown as Parameters<typeof carriesNotes>[0])) free.push(t); }
+      return { drawn: tablesDrawn(pages), free };
+    };
+    const c = await count();
+    const setsOf = (free: { id: string; name: string }[]) => free.map((t) => ({ set: t.id, name: t.name, n: 1 }));
+    const hash = docsHash(of, setsOf(c.free));
+    if (!confirm) { issued.docs.add(hash); sink.data({ panelsClean: { previewHash: hash } }); sink.post({ type: 'panels-clean-result', of, ok: true, applied: false, drawn: c.drawn, removable: c.free.length, removed: 0, kept: 0, sets: setsOf(c.free) }); return; }
+    staleDocs(previewHash, hash);
+    if (c.free.length) await saveVersion(figma, { run: 'panels', specs: false, tables: true });
+    const { removed, left } = await removeRetiredTables(figma, savedContract().contract, c.free.map((t) => t.id), true);
+    gone = removed.length; missed = left.length;
+    const after = await count();
+    sink.data({ panelsClean: { removed: removed.length, kept: after.drawn, tables: c.free.filter((t) => !left.includes(t.id)).map((t) => t.id) } });
+    sink.post({ type: 'panels-clean-result', of, ok: left.length === 0, applied: true, drawn: after.drawn, removable: after.free.length, removed: removed.length, kept: after.drawn, sets: setsOf(after.free),
+      ...(left.length ? { error: `${left.length} not removed: changed or deleted since they were read`, failed: left.length } : {}) });
+  } catch (e) {
+    sink.post({ type: 'panels-clean-result', of, ok: false, applied: confirm, drawn: 0, removable: 0, uncounted: true, removed: gone, kept: 0, error: (e as Error)?.message ?? String(e), ...(missed ? { failed: missed } : {}) });
+  }
+};
+const panelsClean = async (confirm: boolean, hold: readonly string[], which: 'specs' | 'tables' | undefined, previewHash: string | null | undefined, sink: ActionSink): Promise<void> => {
+  if (which === 'tables') return tablesClean(confirm, previewHash ?? null, sink);
+  const specs = which === 'specs';
   const kind = specs ? SPECS : undefined, of = specs ? { of: 'specs' as const } : {};
   let r: Awaited<ReturnType<typeof removeUneditedPanels>> | null = null;
   try {
@@ -3242,10 +3300,15 @@ const panelsClean = async (confirm: boolean, hold: readonly string[], specs: boo
     const api = { root: await panelRootYielding(), getNodeByIdAsync: (id: string) => figma.getNodeByIdAsync(id) };
     if (!confirm) {
       const c = await panelsCleanCount(api, kind);
+      const hash = docsHash(which, c.sets);
+      issued.docs.add(hash);
+      sink.data({ panelsClean: { previewHash: hash } });
       sink.post({ type: 'panels-clean-result', ...of, ok: true, applied: false, drawn: c.drawn, removable: c.removable, removed: 0, kept: 0, sets: c.sets });
       return;
     }
-    if ((await panelsCleanCount(api, kind)).sets.some((s) => !hold.includes(s.set))) await saveVersion(figma, { run: 'panels', specs });
+    const now = await panelsCleanCount(api, kind);
+    if (previewHash !== undefined) staleDocs(previewHash, docsHash(which, now.sets));
+    if (now.sets.some((s) => !hold.includes(s.set))) await saveVersion(figma, { run: 'panels', specs });
     // #5198 slice 4: the sets Clean up held keep their panels.
     r = await removeUneditedPanels(api, new Set(hold), kind);
     sink.data({ panelsClean: r });
@@ -3556,6 +3619,8 @@ const dispatch = createDispatcher({
   forward: (m) => {
     // #3309: the drawer records an agent's verdict as its own; so does the activity log, as the agent's.
     try { activityLog.post(m, 'agent', agentCmd); } catch { /* a reader */ }
+    // #4994: the panel's Clean up keeps the tables by its own message; a count of them changes nothing it shows.
+    if (m.type === 'panels-clean-result' && m.of === 'tables') { if (m.applied) void styleGuideCatalog(); return; }
     postToUi(m.type === 'prune-result' && !m.applied ? { ...m, pillOnly: true } : m);
   },
   // #3309: the read-only `activity` command reads the log, and only reads it. #5343 (owner decision, 2026-12-14): and the
@@ -3715,7 +3780,7 @@ onUiMessage((msg: UiToMain) => {
       // #2909: Update file's checklist — which sets the file holds, whether it is set up, and what is due. A read: never
       // guarded.
       if (msg.input) panelInput = msg.input;   // #3394: the brand on the panel's screen
-      void fileSets(msg.input);
+      void fileSets(msg.input, false, msg.seq);
       return;
     case 'due-request':
       // #3081 Q810 A: the badge's live recount, against the brand the panel holds. A read: never guarded.
@@ -3861,6 +3926,9 @@ onUiMessage((msg: UiToMain) => {
     case 'select-frame':
       if (typeof msg.id === 'string') selectFrame(msg.id);
       return;
+    case 'select-layers':
+      if (Array.isArray(msg.ids)) void selectLayers(msg.ids.filter((x): x is string => typeof x === 'string'));
+      return;
     case 'style-guide-cleanup':
       // Q412 A — the confirmed cleanup. A write under the file-wide hold (#3697 R7): never while any write runs.
       { const holder = guard.held(); if (holder) { uiSink.post(refusal('style-guide', false, holder)); return; } }
@@ -3869,7 +3937,7 @@ onUiMessage((msg: UiToMain) => {
       return;
     case 'panels-clean':
       // #3137 Q3137.7 A: Clean up's usage panels, through the same action and guard as the agent's `panels-clean`.
-      void ACTIONS.panelsClean(msg.confirm === true, msg.hold ?? [], msg.of === 'specs', uiSink);
+      void ACTIONS.panelsClean(msg.confirm === true, msg.hold ?? [], msg.of === 'specs' ? 'specs' : undefined, undefined, uiSink);
       return;
     case 'agent-stop':
       // #4992 S5 (B9): a person's Stop on the agent's run out now, by its id; only a run with a safe place to stop. A style

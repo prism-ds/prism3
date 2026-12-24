@@ -12,7 +12,7 @@ npm ci               # from the repo root (workspaces) — installs @figma/plugi
 npm run build -w @prism3/plugin      # → apps/plugin/dist/main.js + apps/plugin/dist/ui.html (shared UI inlined)
 npm run watch -w @prism3/plugin      # rebuild on change (watches apps/plugin/src + apps/studio/src)
 npm run typecheck -w @prism3/plugin  # both contexts (main + ui)
-npm test -w @prism3/plugin           # every suite in apps/plugin/suites.json, each held to its assertion floor (in-memory shims)
+npm test -w @prism3/plugin           # every suite in apps/plugin/suites.json and apps/plugin/suites/, each held to its assertion floor (in-memory shims)
 ```
 
 Then in Figma: **Plugins → Development → Import plugin from manifest…** → pick `apps/plugin/manifest.json`.
@@ -527,6 +527,13 @@ transports: A, the file mailbox, and B, the local desktop bridge.
   again the next time its set is checked; one turned back on is adopted, not built twice. Files that use the
   library can't be seen, and the row says so. No executor change. Held by `test-size-removal.ts`, and
   `test-size-removal-table.ts` for what a person can change on a variant: its rows are that table, each run through `main.ts`.
+- ✅ **`panels-clean` of the style-guide tables** (#4994) — `of: 'tables'` counts, then with a confirm removes, the tables
+  nobody has changed (`untouchedTables`) and nobody has annotated, linked or locked (`carriesNotes`), only while Docs ›
+  Style guides is None, after a named version. Every `panels-clean` confirm echoes the `previewHash` its count gave in this
+  same window. Tables go only where the person can be asked: not through the mailbox. While style guides
+  are kept, the tables Clean up offers are ones a person changed, moved or copied, so an agent is refused and a person
+  decides in the panel. Over the bridge, a client that can show a question asks the person
+  before every confirm (`cleanDocsQuestion`), and the yes is good for that window alone (`start`'s `only`).
 - ✅ **`stop-run`** (#4994) — an agent's own Stop (`src/agent-stop.ts`), by the run's id, for the runs and at the boundaries a
   person's Stop has: an update after its set, a style guide after its table. The dispatcher and the bridge answer it at once,
   ahead of the command it is about. It reaches only a run an agent started: a person's run has no id here. The stopped run's
@@ -620,7 +627,9 @@ are; `test-layer-scan.ts` holds the two counts equal over one file.
 
 The messages are `layer-scan` (with a `scope`), answered by `layer-scan-progress` and `layer-scan-result` or
 `layer-scan-error`, and `scan-stop`. The result's `own` names the variables and styles that are the open brand's
-(`src/own-bindings.ts`), so the page can leave those alone. It writes nothing.
+(`src/own-bindings.ts`), so the page can leave those alone, and its `targets` is what a value can be matched to: the
+brand's variables and styles in this file (`src/match-targets.ts`). `select-layers` selects the layers that hold one value.
+It writes nothing.
 
 **What a scan reads is chosen first, on screen.** The scope control (`apps/studio/src/shell/scan-scope.ts`) offers
 Selection, This page and Whole file, and the page's frames, where picking one selects it on the canvas. Start's "From this

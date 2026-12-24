@@ -22,7 +22,7 @@
  * not part of applying a theme (#652). Since #804 that action names which def to build; absent still
  * means Button.
  */
-import type { BrandInput } from '@prism3/engine';
+import type { BrandInput, MatchTargets } from '@prism3/engine';
 import type { AgentLinkState, AgentResult, AgentProgress, AgentCmd, ScanFactsArgs } from './agent-protocol';
 import type { WriteCmd } from './run-guard';
 /** #5563: what a scan reads: the agent link's own `scan-facts` scope, or the current page whatever is selected. */
@@ -130,6 +130,9 @@ export type UiToMain =
   /** #5563: a frame picked in the control's list: selected on the canvas and brought into view, as a click there would.
    *  Dropped while a write holds the file. A frame that has gone is answered with a fresh `scan-scope`. */
   | { type: 'select-frame'; id: string }
+  /** #5563: the layers that hold one of a remap's values, selected on the canvas and brought into view. On one page: the one in
+   *  view if it has any of them. Dropped while a write holds the file. */
+  | { type: 'select-layers'; ids: string[] }
   /** Stop the running style guide AFTER THE TABLE IT IS DRAWING (owner decision P7, 2026-10-05). The tables already
    *  drawn stay. Nothing to cancel is not an error: the message is dropped. Only the panel posts it; an agent's run
    *  can be stopped this way too, since the owner's panel is the one place a person watches the file. */
@@ -213,8 +216,9 @@ export type UiToMain =
    *  as-built ledger (Q2909.8 A). Answered with one `file-sets`. A read; never refused by the run guard. Sent after load
    *  too, so the panel knows what is due at rest. `input` is the brand the panel holds, which the due read measures
    *  against (Q699 A): a lever changed in the panel shows its sets as due before Apply
-   *  Theme writes it. Absent (the main thread's own read at load), the file's stored brand. */
-  | { type: 'file-sets-request'; input?: BrandInput }
+   *  Theme writes it. Absent (the main thread's own read at load), the file's stored brand. `seq` (#5083) comes back on the
+   *  answer, since two reads out at once can be answered in either order. */
+  | { type: 'file-sets-request'; input?: BrandInput; seq?: number }
   /** #3081 Q810 A: Update file's badge, recounted live: what is due against `input`, the brand the panel holds, and
    *  whether the file holds that brand. Answered with one `file-due` carrying the same `seq`. A read; never refused by the
    *  run guard. The panel sends it debounced, after a setting changes and after a write's verdict. */
@@ -567,6 +571,8 @@ export type MainToUi =
    *  land", and must not overwrite the build's verdict on the Components page. The agent link sends the dry run
    *  and the capture; the panel's Update file › Due sends `update-sets`, whose verdict this kind carries too. */
   | { type: 'component-update-result'; ok: boolean; headline: string; summary: string;
+    /** #5866: the applied update left something to look at (edits kept over changes, changes that reach other files). */
+    look?: true;
     /** The summary's items, one per line (#2177; see `apply-result`): one per set, then each closing line. */
     lines: string[];
     /** #3326: why the update is not clean, as data (`Cause`). Sent by the applied update's verdict and by each `✗` that
@@ -617,8 +623,9 @@ export type MainToUi =
   /** #5563: how far `layer-scan` has got: the page being read, of how many, and the layers read so far. Non-terminal. */
   | { type: 'layer-scan-progress'; pages: number; page: number; layers: number }
   /** #5563: the finished or stopped layer scan, a `LayerScan` (`layer-scan.ts`); its own `partial` says which. `own` is the
-   *  variables and styles in it that are the asked brand's (`own-bindings.ts`), by id. */
-  | { type: 'layer-scan-result'; scan: LayerScan; own: string[] }
+   *  variables and styles in it that are the asked brand's (`own-bindings.ts`), by id; `targets` is what a value can be
+   *  matched to (`match-targets.ts`), or null when no brand was named. */
+  | { type: 'layer-scan-result'; scan: LayerScan; own: string[]; targets: MatchTargets | null }
   | { type: 'layer-scan-error'; message: string }
   /** #5563: what a scan could read now, while the panel's scope control is on screen (`scan-scope-watch`). */
   | { type: 'scan-scope'; scope: ScanScope }
@@ -809,6 +816,8 @@ export type MainToUi =
    *  `error` when the file could not be read; then `present` is empty and `setUp` false. */
   /** #6013: `newer`: a newer Prism3 wrote the file, so nothing is due or offered, and `error` says why, in the words to show. */
   | { type: 'file-sets'; present: string[]; setUp: boolean; error?: string; newer?: true;
+      /** #5083: the `seq` of the `file-sets-request` this answers. Absent on the host's own reads after open. */
+      seq?: number;
       /** #4100: how many Prism3 icons the file holds that nothing builds any more. Absent when none. */
       retired?: number;
       /** #5415: once a cover is added in Docs, that it is to draw or to bring current. Absent otherwise. */
@@ -864,7 +873,7 @@ export type MainToUi =
   /** #3137 Q3137.7 A: the answer to `panels-clean`. A preview (`applied` false) gives `drawn`, the live panels, and
    *  `removable`, those still as drawn; a removal gives `removed` and `kept`, the edited panels left. `error` when the
    *  file could not be read or the host refused a removal, and then `ok` is false. */
-  | { type: 'panels-clean-result'; of?: 'specs'; ok: boolean; applied: boolean; drawn: number; removable: number; removed: number; kept: number; error?: string;
+  | { type: 'panels-clean-result'; of?: 'specs' | 'tables'; ok: boolean; applied: boolean; drawn: number; removable: number; removed: number; kept: number; error?: string;
       /** #6015: how many a removal tried and could not remove. */ failed?: number;
       /** #6015: `drawn` and `removable` are not a reading: the file could not be counted. */ uncounted?: true;
       /** #5198 slice 4: the removable panels by set: the set's id, its name as the file holds it, and how many panels a

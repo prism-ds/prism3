@@ -11,7 +11,8 @@
  * `sure` not read → `words/another file`; the file's brand not compared → `words/changed since`.
  */
 import { EXAMPLE_BRANDS_JSON as exampleBrands, type BrandInput } from '@prism3/engine';
-import { KEPT_COPY, createKeptBook, offersOf, openable, type KeptWork, type Offer } from './src/state/kept-work';
+import { createKeptBook, offersOf, openable, type KeptWork, type Offer } from './src/state/kept-work';
+import { lineOf, message } from './src/state/messages';
 import { editCount } from './src/provenance';
 
 let executed = 0, failed = 0;
@@ -31,7 +32,7 @@ const bookOf = (os: Offer[], holds: BrandInput | null = harbor, screen: BrandInp
   const b = createKeptBook(); b.hear(os, 'me.');
   return { b, next: () => b.next(holds, screen)?.key ?? null, on: (x: BrandInput) => { screen = x; }, gone: () => b.state(null).gone.join() };
 };
-const line = (raw: object, holds: BrandInput | null = harbor): string => KEPT_COPY.line(one(raw)!, holds, 'Shop').replace(/\u202f/g, ' ');
+const line = (raw: object, holds: BrandInput | null = harbor): string => lineOf(message('kept-work', [one(raw)!, holds, 'Shop'])).replace(/\u202f/g, ' ');
 
 const A = one({ brand })!, B = one({ brand: { ...brand, input: other }, key: 'b' })!;
 ok(bookOf([A]).next() === 'a', 'offer/edits: edits the file does not hold are offered');
