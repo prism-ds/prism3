@@ -47800,6 +47800,47 @@ arm: {
         `#6154: run-suites.ts fails the app and names the suite: "${why}" (exit ${r.status}: ${last(r)})`);
       rmSync(join(app, name));
     }
+
+    // #5620 — a shard that doesn't exist stops the run before any suite. BY-NAME MUTATION: the guard back to `only !== null`.
+    suite('test-other.ts', 5, 0);
+    writeFileSync(join(app, 'suites.json'), JSON.stringify({ shards: 2, suites: [{ file: 'test-good.ts', floor: 5, shard: 1 }, { file: 'test-other.ts', floor: 5, shard: 2 }], elsewhere: {} }));
+    const shardRun = (k: string) => {
+      const r = spawnSync(process.execPath, [...process.execArgv, join(dir, 'run-suites.ts')], { cwd: app, encoding: 'utf8', env: { ...process.env, SUITE_SHARD: k } });
+      return { status: r.status, out: `${r.stdout ?? ''}${r.stderr ?? ''}` };
+    };
+    const ninth = shardRun('9');
+    ok(ninth.status === 1 && ninth.out.includes('SUITE_SHARD=9: not a shard from 1 to 2') && !ninth.out.includes('▶'),
+      `#5620: run-suites.ts refuses SUITE_SHARD=9 of 2 before it runs a suite (exit ${ninth.status}: ${last(ninth)})`);
+    const second = shardRun('2');
+    ok(second.status === 0 && second.out.includes('▶ test-other.ts') && !second.out.includes('▶ test-good.ts'), `#5620: SUITE_SHARD=2 runs shard 2's suite alone (exit ${second.status}: ${last(second)})`);
+
+    // #6178 — a suite's output is out before the next suite starts, and its time is in the table. The first suite prints more
+    // than a pipe holds and the reader starts late, so a runner that leaves the rest queued prints the second suite's
+    // opening line only when that suite has ended, 1.5 s later. The reader stamps each line as it arrives.
+    // BY-NAME MUTATION: `writeAll(1, r.stdout ?? '')` back to `process.stdout.write` → the gap arm.
+    writeFileSync(join(app, 'test-good.ts'), "console.log(('x'.repeat(999) + '\\n').repeat(400)); console.log('ALL PASS — 5 assertions executed');\n");
+    writeFileSync(join(app, 'test-other.ts'), "setTimeout(() => console.log('ALL PASS — 6 assertions executed'), 1500);\n");
+    table('test-good.ts', 'test-other.ts');
+    writeFileSync(join(dir, 'reader.mjs'), `import { readSync } from 'node:fs';
+const wait = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+wait(300);
+const chunk = Buffer.alloc(65536); let text = '', opened = 0, ended = 0;
+for (;;) {
+  let n; try { n = readSync(0, chunk); } catch (e) { if (e.code === 'EAGAIN') { wait(5); continue; } throw e; }
+  if (!n) break;
+  text += chunk.toString('latin1', 0, n);
+  if (!opened && text.includes('test-other.ts')) opened = Date.now();
+  if (!ended && text.includes('6 assertions executed')) ended = Date.now();
+  }
+console.log(JSON.stringify({ gap: ended - opened, table: text.split('=== suites')[1] ?? '' }));
+`);
+    const quoted = [process.execPath, ...process.execArgv, join(dir, 'run-suites.ts')].map((a) => `'${a}'`).join(' ');
+    const piped = spawnSync('sh', ['-c', `${quoted} | '${process.execPath}' '${join(dir, 'reader.mjs')}'`], { cwd: app, encoding: 'utf8' });
+    let read: { gap: number; table: string } = { gap: -1, table: '' };
+    try { read = JSON.parse(piped.stdout); } catch { /* the arms below name it */ }
+    ok(read.gap >= 1000, `#6178: a suite's opening line is out before the suite runs, after a suite that filled the pipe (${read.gap} ms before its end; at least 1,000 wanted)${read.gap < 0 ? ` — ${piped.stderr.slice(0, 200)}` : ''}`);
+    const secs = [...read.table.matchAll(/ (\d+\.\d)s$/gm)].map((m) => Number(m[1]));
+    ok(secs.length === 2 && secs[1]! >= 1.5, `#6178: the closing table has each suite's time (${secs.join(' s, ') || 'none'} s; two wanted, the second at least 1.5)`);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
