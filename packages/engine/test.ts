@@ -14658,7 +14658,8 @@ arm: {
 // #6001, #6002, #6003 — THE THREE PLACES TWO SURFACES DISAGREED (review 13 on #5976). Read from the COMMITTED files. Colors
 // are resolved off each brand's `tokens.json` with this block's own math, and the surfaces a tint is held over are typed here,
 // never read from the generator or from `QUIET_STATUS_GROUNDS` (docs/34).
-//   MUTATIONS: drop `foreground.raised` from `QUIET_STATUS_GROUNDS` → `#6001 backdrops`; make `backdropNote` skip the surfaces
+//   MUTATIONS: measure a tint's ratio from the two hexes alone → `#6001 printed ratio`;
+//   drop `foreground.raised` from `QUIET_STATUS_GROUNDS` → `#6001 backdrops`; make `backdropNote` skip the surfaces
 //   it measures short on → `#6001 falls short`; drop RAISED from `surfaces` → `#6002 dialog panel`; drop the back-link loop →
 //   `#6002 carries lists back`; put "The inverse of `sits_on`" back in the schema → `#6002 one meaning`; drop
 //   `DEFAULT_SETTINGS_NOTE` from `renderSpecsMarkdown` → `#6003 default settings`.
@@ -14675,7 +14676,7 @@ arm: {
   const ticks = (t: string): string[] => [...t.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
   const HELD_OVER = ['background.primary', 'background.secondary', 'foreground.primary', 'foreground.raised'];
   const NOT_HELD = ['background.tertiary', 'foreground.secondary', 'foreground.tertiary'];
-  const backdrop: string[] = [], short: string[] = [], panel: string[] = [], back: string[] = [], meaning: string[] = [];
+  const printed: string[] = [], backdrop: string[] = [], short: string[] = [], panel: string[] = [], back: string[] = [], meaning: string[] = [];
   let tints = 0, shortSaid = 0, onPanel = 0, carried = 0;
   const trees = new Map<string, any>();
   for (const b of BRANDS) {
@@ -14696,6 +14697,9 @@ arm: {
         const cw = (ai.color[r].contrast_with ?? []).find((x: any) => x.token === t);
         const said = ticks(String(cw?.requirement ?? '').split(' composited over ')[1] ?? '');
         if (JSON.stringify(cw?.composited_over) !== JSON.stringify(HELD_OVER) || JSON.stringify(said) !== JSON.stringify(HELD_OVER)) backdrop.push(`${b} ${r} with ${t}: composited_over ${JSON.stringify(cw?.composited_over)}, the sentence names ${said.join(', ') || 'none'}`);
+        // #6413: the printed light ratio is the tint as it shows, over the worst of those surfaces, never against its full color.
+        const ink = r === tint ? t : r, worst = Math.min(...HELD_OVER.map((g) => ratio(role(ink, 'light'), seen(role(tint, 'light'), role(g, 'light')))));
+        if (!(Math.abs((cw?.ratio ?? 0) - worst) < 0.02)) printed.push(`${b} ${r} with ${t}: prints ${cw?.ratio}, measures ${worst.toFixed(2)}`);
       }
       for (const ink of [`text.${st}`, `icon.${st}`]) for (const m of modes) for (const g of HELD_OVER) {
         const x = ratio(role(ink, m), seen(role(tint, m), role(g, m)));
@@ -14725,6 +14729,7 @@ arm: {
   const schema = JSON.parse(readFileSync(resolve(HERE, 'schema/ai-metadata.schema.json'), 'utf8')).$defs.colorEntry.properties.carries.description as string;
   if (/\binverse of\b/i.test(schema) || !/not every one/.test(schema)) meaning.push(`the schema's carries: "${schema}"`);
   ok(backdrop.length === 0 && tints === 25, `#6001 backdrops: each see-through tint's contrast promise names the four surfaces it is measured over, from both ends, and holds over each in every mode (${tints} tints)${backdrop.length ? ` — ${backdrop.length}: ${backdrop.slice(0, 3).join(' | ')}` : ''}`);
+  ok(printed.length === 0, `#6001 printed ratio: each status tint's ratio in the sidecar is the one its text shows at, over the worst surface it is held over, from both ends${printed.length ? ` — ${printed.length}: ${printed.slice(0, 3).join(' | ')}` : ''}`);
   ok(short.length === 0 && shortSaid >= 24, `#6001 falls short: each tint says which other surfaces its text falls below the minimum on, in the modes measured (${shortSaid} surface-modes)${short.length ? ` — ${short.length}: ${short.slice(0, 3).join(' | ')}` : ''}`);
   ok(panel.length === 0 && onPanel >= 5 * 15, `#6002 dialog panel: every text and icon role lists foreground.raised exactly where it clears its minimum there in every mode (${onPanel} roles)${panel.length ? ` — ${panel.length}: ${panel.slice(0, 3).join(' | ')}` : ''}`);
   ok(back.length === 0 && carried > 150, `#6002 carries lists back: every ink a surface carries lists that surface in its sits_on (${carried})${back.length ? ` — ${back.length}: ${back.slice(0, 3).join(' | ')}` : ''}`);
