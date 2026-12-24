@@ -128,8 +128,9 @@ the output. Every command runs through the same main-thread handler the panel's 
 the result carries the verdict the panel would show plus the structured facts behind it.
 
 **Precondition — ask for it, never assume it.** The owner opens the file, runs the Prism3 plugin, and presses
-**Agent off** at the foot of the left rail, so it reads **Agent on** (or turns on **Agent link** on the library home). The link is off at every
-launch. While it is off the plugin ignores the mailbox entirely, and a command you queued before it was
+**Agent off** at the foot of the left rail, so it reads **Agent on** (or turns on **Agent link** on the library home). A released
+plugin starts with it off at every launch; a development build remembers it. While it is off, the
+plugin ignores the mailbox entirely, and a command you queued before it was
 switched on is answered `stale` rather than run. The same scratch-file rule as above applies: the
 commands write to that file.
 
@@ -146,6 +147,9 @@ npx tsx tools/figma-mcp/agent-link.ts send style-guide-select '{"tables":["?"]}'
 npx tsx tools/figma-mcp/agent-link.ts send style-guide '{"tables":["<table key>"]}'       # one table, by key
 npx tsx tools/figma-mcp/agent-link.ts send prune '{"confirm":false}' --brand aurora
 npx tsx tools/figma-mcp/agent-link.ts send readback
+npx tsx tools/figma-mcp/agent-link.ts send update-file                                 # a check: what Update file would do
+npx tsx tools/figma-mcp/agent-link.ts send update-file '{"confirm":true,"previewHash":"<from the check>"}'
+npx tsx tools/figma-mcp/agent-link.ts send panels-clean '{"of":"specs"}'                # a count: what Clean up would remove
 npx tsx tools/figma-mcp/agent-link.ts send inspect '{"ids":["12:34"],"depth":1}'          # read-only: any layer
 npx tsx tools/figma-mcp/agent-link.ts send component-keys '{"sets":true}'               # read-only: keys, in the master
 npx tsx tools/figma-mcp/agent-link.ts send audit-frames '{"ids":["12:34"],"legacy":{"components":["Old Button"]}}'
@@ -180,7 +184,8 @@ The loop:
    plugin clears it at its next poll, so keep what the read returns. A read with `--path` leaves the result in
    place; run `done` once you have read what you need.
 4. Check `ok`. On `ok: false`, `error` says why the command was not run (`unknown-command`,
-   `bad-version`, `bad-args`, `stale`, `handler-threw`); otherwise `result.verdict` is the panel's
+   `bad-version`, `bad-args`, `stale`, `busy` while another write runs, `newer-file` when a newer release wrote the file,
+   `handler-threw`); otherwise `result.verdict` is the panel's
    own verdict and `result.data` holds the detail.
 
 On a fresh file, send `file-setup` again after `apply-theme`: setup draws the Cover only from the brand the file
@@ -193,6 +198,8 @@ What a result holds (`apps/plugin/src/agent-protocol.ts` is the definition):
 | `v`, `id`, `cmd`, `startedAt`, `finishedAt` | the envelope; `v` is the protocol version |
 | `ok` | the action's own verdict — `false` whenever `error` is set |
 | `engineVersion`, `transport` | which engine ran it, and `mailbox` |
+| `fileName` | the file it ran in (#6011) |
+| `stopped` | present when somebody stopped the run: by whom, and when |
 | `result.verdict` | the message the panel would have shown: `apply-result`, `component-result`, `file-setup-result`, `style-guide-result`, `prune-result` or `seed-info`, headline and summary byte for byte |
 | `result.data` | the facts behind the verdict: misses by axis, orphans, stranded collections, renames (`apply`); the component report, its counters and telemetry (`build`); the prune plan (`prunePlan`); the file-setup pages (`fileSetup`); every style-guide table and its diff (`styleGuide`); the contract checks (`readback`) and a census of every component page with each set's own build report (`components`) |
 | `result.logs` | every console line the plugin printed while the command ran |
@@ -218,6 +225,10 @@ Rules:
   `result.verdict.summary` to the owner before sending the delete. The delete echoes the preview's
   `result.data.previewHash` as `args.previewHash`, and is refused when the file has changed since, or does not hold the
   brand sent (#3697 R6). It saves a named version before the first removal.
+- **`update-file` is the panel's Update file, from a check** (#4994, #5402). The check lists the Queue's rows in
+  `result.data.updateFile.groups` and gives a `previewHash`; report it, then send the confirm with that hash. The confirm
+  updates the due sets and draws the usage panels, style guides, specs and cover listed. Set up file, Theme and the sets
+  waiting to be added are `file-setup`, `apply-theme` and `build-components`.
 - **The four node reads write nothing** (`inspect`, `component-keys`, `audit-frames`, `snapshot`). They post no
   verdict: `result.verdict` is `null` and the facts are in `result.data`. A layer that cannot be read is listed in
   `unreadable`, and a capped walk says `truncated: true`. `snapshot`'s PNG is this session's render (`local: true`),
@@ -278,6 +289,13 @@ Rules:
     don't list is kept.
   - `set-text` sets text outside instances and keeps its style. For text inside an instance use `set-properties`. A layer
     that mixes text styles is refused, and so is one whose font can't be loaded.
+- **What still needs a person in the panel.** Turning the link on, pairing, choosing a file to import, Keep, Overwrite or
+  Accept when nobody told you which, and removing something a person edited. No command does these, and none answers a
+  question the panel is asking. A plugin can't duplicate a file or restore a version either: ask for the duplicate, or
+  build the state you need in a new scratch file with `apply-theme`, `file-setup` and `build-components`.
+- **Undo has no command.** Figma doesn't say whose step the next undo takes, so an agent could undo a person's edit. In a
+  scratch file nobody else has open, on a development build, `run-code` with `figma.triggerUndo()` straight after a run
+  undoes that run (each write starts its own undo step, #4158). Anywhere else, ask the person to press undo.
 - **No `cleanup` command exists**, because no panel action removes components. Use §4's scripts.
 - **Read each result once, whole, or finish with `done`.** A result is cleared about a second after a full read
   (#4747). One you never read stays until 20 newer results push it out, so read each before sending 20 more commands.
