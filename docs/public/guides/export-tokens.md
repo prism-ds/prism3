@@ -11,7 +11,7 @@ There are two ways to get token files out, and they start from different places:
 
 1. Open **Export** in the rail. <!-- src: apps/studio/src/shell/pages.ts@"{ id: 'export', label" -->
 2. Find **Token files**, under **For a developer**. The row names the file you'll get and how many are inside. <!-- src: apps/studio/src/export-settings.ts@"title: 'For a developer'" --> <!-- src: apps/studio/src/export-settings.ts@"label: 'Token files'" -->
-3. Set the options under it, if your build needs them. The file list and the sample below them update as you change them. <!-- src: apps/studio/src/main.ts@"const tokenOptions = ".."sample: exportPreview("#d1b91284 -->
+3. Choose **Options** on that row if your build needs a different shape. Most builds need none of these. The file list updates as you change them, and **See a sample** shows a few tokens in that shape. <!-- src: apps/studio/src/shell/bar.ts@"p3-deplink', 'Options')" --> <!-- src: apps/studio/src/shell/bar.ts@"'See a sample')" --> <!-- src: apps/studio/src/main.ts@"const tokenOptions = ".."sample: exportPreview(" -->
 4. Choose **Download** on that row. <!-- src: apps/studio/src/shell/bar.ts@"const word = r.busy ?" -->
 
 | Option | Choices |

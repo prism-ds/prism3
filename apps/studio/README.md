@@ -124,6 +124,8 @@ Two smaller traps worth inheriting rather than rediscovering:
   The last downloads `<brand>.component-contracts.json`, the brand's component contracts (#1325), the same
   file as `<brand>.component-defs.json` for one release, and the Specs projection. The web Studio builds them from a
   separate chunk, `dist/component-specs.js`, that it loads only when Download is clicked (#3429).
+  The token files' settings start closed under **Options** on their row, which is marked while one isn't at its default
+  (#5484 Q-EX6 A).
   While a file is being made the button reads "Preparing…", and one that can't be made says so on its row, with
   Try again (`src/state/export-run.ts`, #5913).
   Token files are the consumer set, since #2552: `<brand>.base.tokens.json` plus one

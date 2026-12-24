@@ -440,7 +440,7 @@
 .p3-bardlg-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 0; overflow: hidden; }
 .p3-bardlg-col { display: flex; flex-direction: column; gap: var(--p3-space-150); min-width: 0; padding: var(--p3-space-200) var(--p3-space-300); overflow-y: auto; }
 .p3-bardlg-note { margin: 0; color: var(--p3-text-2); font-size: var(--p3-fs-12); line-height: var(--p3-lh-normal); }
-.p3-export-oseg { align-self: flex-start; max-width: 100%; }
+.p3-export-oseg { max-width: 100%; }
 /* #3553 M8: the option rows wrap. */
 .p3-export-oseg { flex-wrap: wrap; }
 /* #3553 Q-UI7 A: the options are set in the chrome's Inter, as every other segmented control is; only Token names', whose
@@ -450,13 +450,14 @@
 .p3-export-sets { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--p3-rhythm-row); }
 /* #3337 (Q3337.4 A): Export's settings join the rhythm: rows a row apart, an L3 label space-050 above its control, the
    control's note the hint rhythm under it. */
-.p3-export-set { display: grid; gap: var(--p3-rhythm-hint); }
-.p3-export-lab { font-weight: var(--p3-fw-emphasis); margin-block-end: calc(var(--p3-space-050) - var(--p3-rhythm-hint)); }
+.p3-export-set { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--p3-space-050) var(--p3-space-150); }
+.p3-export-sethead { display: flex; align-items: center; gap: var(--p3-space-025); }
+.p3-export-lab { font-weight: var(--p3-fw-emphasis); }
 .p3-export-files { margin: 0; font-family: var(--p3-font-mono); font-size: var(--p3-fs-12); line-height: var(--p3-lh-normal); white-space: pre-line; overflow-wrap: anywhere; }
 .p3-export-pname { color: var(--p3-text-2); font-family: var(--p3-font-mono); font-size: var(--p3-fs-12); overflow-wrap: anywhere; }
 .p3-export-pre {
   margin: 0; overflow: auto; max-height: calc(var(--p3-l-col) * 4); padding: var(--p3-space-150); border-radius: var(--p3-radius-lg); border: var(--p3-bw-hairline) solid var(--p3-line-1);
-  background: var(--p3-levers-bg); color: var(--p3-text); font-family: var(--p3-font-mono); font-size: var(--p3-fs-12); line-height: var(--p3-lh-normal); white-space: pre;
+  background: var(--p3-bg-page); color: var(--p3-text); font-family: var(--p3-font-mono); font-size: var(--p3-fs-12); line-height: var(--p3-lh-normal); white-space: pre;
 }
 .p3-bardlg-foot {
   display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--p3-space-100); padding: var(--p3-space-150) var(--p3-space-300);
@@ -477,13 +478,20 @@
 .p3-export-what { display: grid; gap: var(--p3-space-025); min-width: 0; }
 .p3-export-name { margin: 0; font-size: var(--p3-fs-14); font-weight: var(--p3-fw-strong); }
 .p3-export-what > .p3-export-files { color: var(--p3-text-2); }
-.p3-export-options { grid-column: 1 / -1; display: grid; gap: var(--p3-space-200); }
-.p3-export-made { display: grid; gap: var(--p3-space-075); min-width: 0; }
+.p3-export-acts { display: flex; align-items: center; gap: var(--p3-space-200); }
+.p3-export-acts > .p3-deplink { gap: var(--p3-space-050); }
+.p3-export-mark { background: var(--p3-text); }
+.p3-export-options { grid-column: 1 / -1; display: grid; gap: var(--p3-space-150); padding: var(--p3-space-150); border-radius: var(--p3-radius-lg); background: var(--p3-levers-bg); }
+.p3-export-options[hidden] { display: none; }
+.p3-export-sample > summary { width: fit-content; min-height: var(--p3-hit-min); font-weight: var(--p3-fw-emphasis); cursor: pointer; }
+.p3-export-sample > summary:focus-visible { outline: var(--p3-focus-width) solid var(--p3-focus-ring); outline-offset: var(--p3-focus-offset); border-radius: var(--p3-radius-md); }
+.p3-export-sample > .p3-menu-cap { padding-inline: 0; }
+.p3-export-made { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--p3-space-075); min-width: 0; }
 .p3-export-made > .p3-menu-cap { padding-inline: 0; }
 .p3-frame[data-w="narrow"] .p3-export-body { padding-inline: var(--p3-space-150); }
 .p3-frame[data-w="narrow"] .p3-export-body { padding-block: var(--p3-space-150); }
+.p3-frame[data-w="narrow"] .p3-export-options { padding-inline: var(--p3-space-100); }
 .p3-frame[data-w="narrow"] .p3-export-row { grid-template-columns: minmax(0, 1fr); }
-.p3-frame[data-w="narrow"] .p3-export-row > .p3-btn { justify-self: start; }
 
 /* ── the two panes (shown from the first moved page, S2) ─────────────────────────────────── */
 /* The tab row and the preview's title row share ONE grid row (Q2), so the two dividers sit at one y
