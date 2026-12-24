@@ -180,6 +180,8 @@ export const glyph = (name: Glyph): SVGSVGElement => {
   svg.dataset.icon = GLYPHS[name];
   return svg;
 };
+/** A select with Studio's caret. Without it, `.p3-select` reads as a text field. */
+export const caret = (sel: HTMLSelectElement): HTMLElement => { const w = document.createElement('span'); w.className = 'p3-selwrap'; w.append(sel, glyph('chev')); return w; };
 /**
  * A STATE'S MARK IN A MESSAGE (#5827, owner decision 2026-12-22): in the panel a warning, a success or a failure shows the
  * drawn icon, never the text character. The plugin writes `⚠`, `✓` and `✗` into its messages, and they stay in the data:

@@ -22,6 +22,11 @@ and crossing it repaints; a hidden pane keeps the class it had. The menu never c
 Play reserves the width of Replay from the start (review of #6240): the first press used to widen it, wrap Loop at 380 and
 drop the scene as it began to play.
 
+From the review of #6265: in a narrow pane a "was" mark takes its own line under the time, so an edited row is no wider than an
+unedited one and the timeline stays in its card at 380. The stage's selects, and the track's, carry the settings' caret
+(`caret`); without it they read as text fields. A slide's distance and a scale's start count as a change too, through the same
+function that draws them (`reachOf`).
+
 **Room in the web bundle.** `main` had grown to the web page's ceiling, and this put it 386 bytes over. The plugin's checklist words
 (`UPDATE_COPY`) were riding whole in the web build for the sake of six it shares, through one reference on a path only the plugin
 takes. Those six are constants of their own now, the reference is gated on `PRISM3_HOST`, and the page is 6 KB gzip smaller.

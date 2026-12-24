@@ -15,7 +15,7 @@ import { choosePattern, homePattern, motionView } from '../state/motion-view';
 import { everywhereReach, trackSet, type TrackField } from '../state/track-input';
 import { sideOf } from '../preview/motion-context';
 import { patternLabel } from '../preview/motion';
-import { h, hook } from '../shell/dom';
+import { caret, h, hook } from '../shell/dom';
 import { stateLine } from '../ui/lever-kit';
 import { TRACK_COPY as C } from '../ui/motion-words';
 
@@ -62,7 +62,7 @@ const trackPanel = (pat: MotionPattern, t: MotionTrack, w: TrackWrites | null): 
   box.append(head, fields);
   const field = <T extends HTMLSelectElement | HTMLInputElement>(name: string, c: T, wide = false): T => {
     const l = h('label', `p3-mo-track-field${wide ? ' p3-mo-track-wide' : ''}`);
-    l.append(h('span', 'p3-sub', name), c);
+    l.append(h('span', 'p3-sub', name), c instanceof HTMLSelectElement ? caret(c) : c);
     c.disabled = !w;
     fields.append(l);
     return c;
@@ -137,7 +137,7 @@ export const motionTracks = (w: TrackWrites | null, brandWide: boolean): HTMLEle
   if (brandWide) box.append(hook(stateLine(C.brandWide), 'tracks-brand-wide'));
   const l = h('label', 'p3-mo-track-field p3-mo-pattern');
   // A view choice: it writes nothing, so it stays live where the settings are read-only.
-  l.append(h('span', 'p3-sub', C.pattern), select('motion-track-pattern', (theme.motion.patterns ?? []).map((p) => [p.name, patternLabel(p.name)] as const), pat.name, (v) => choosePattern(theme.motion.patterns ?? [], v)));
+  l.append(h('span', 'p3-sub', C.pattern), caret(select('motion-track-pattern', (theme.motion.patterns ?? []).map((p) => [p.name, patternLabel(p.name)] as const), pat.name, (v) => choosePattern(theme.motion.patterns ?? [], v))));
   box.append(l, ...pat.tracks.map((t) => trackPanel(pat, t, w)));
   return box;
 };
