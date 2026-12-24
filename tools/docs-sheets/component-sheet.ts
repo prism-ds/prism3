@@ -14,7 +14,8 @@ import { brandFile, DocsHost } from '../../apps/plugin/docs-shim';
 import { buildSet, plansFor } from '../../apps/plugin/sheet-harness';
 import { hostOf } from '../../apps/plugin/read-compare';
 import { readFacts } from '../../apps/plugin/src/component-facts';
-import { readRecords } from '../../apps/plugin/src/component-records';
+import { materializerFor } from '../../apps/plugin/src/brand-def';
+import { readRecords, specFor } from '../../apps/plugin/src/component-records';
 import { drawSheet } from '../../apps/plugin/src/component-sheet';
 import { planFor } from '../../apps/plugin/src/ui/component-sheet';
 import { foreignChip } from '../../apps/plugin/sheet-fixture';
@@ -101,12 +102,12 @@ for (const b of ['aurora']) {
   for (const v of Object.values(facts.vars)) if (v) v.name = `${b}/${v.name.split('/').slice(1).join('/')}`;
   const records = await readRecords(set, (d) => plansFor(d, brand)), host = brandFile(json(b));
   const color = host.cols.find((c) => c.name === 'color')!;
-  await shoot(`button-${b}`, host, { type: 'sheet-facts', id: 1, facts, records, brand, written: [] }, [copyInto(host, (set.children as Any[])[0], (id) => tails.get(id), px)], (id) => tails.get(id), px,
+  await shoot(`button-${b}`, host, { type: 'sheet-facts', id: 1, facts, records, spec: specFor(records, materializerFor(brand)), brand: brand.name, written: [] }, [copyInto(host, (set.children as Any[])[0], (id) => tails.get(id), px)], (id) => tails.get(id), px,
     color.modes.slice(0, 2).map((m) => [m.name, { collection: color, modeId: m.modeId }] as const));
 }
 // A component Prism3 didn't make, in a file with no brand.
 {
   const { set, host: names } = foreignChip(), facts = await readFacts(set, names), host = new DocsHost();
-  await shoot('someone-elses', host, { type: 'sheet-facts', id: 2, facts, records: await readRecords(set, () => null), brand: null, written: [] }, [copyInto(host, (set.children as Any[])[1], () => undefined, new Map())], () => undefined, new Map(), [['light', null]]);
+  await shoot('someone-elses', host, { type: 'sheet-facts', id: 2, facts, records: await readRecords(set, () => null), spec: null, written: [] }, [copyInto(host, (set.children as Any[])[1], () => undefined, new Map())], () => undefined, new Map(), [['light', null]]);
 }
 await browser.close();

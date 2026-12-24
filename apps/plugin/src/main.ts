@@ -78,7 +78,7 @@ import { builtDocBlockItem, docBlockListed, ensureDocBlock, docBlockNote, docBlo
 import { coverDue, coverIsWork, coverLine, drawCover, holdsCover, type CoverApi, type CoverOutcome, type CoverRoot } from './cover-frame';
 import { readFacts, targetOf, type FactsHost } from './component-facts';
 import { coordinate } from './component-facts-model';
-import { readRecords } from './component-records';
+import { readRecords, specFor } from './component-records';
 import { drawSheet, writtenFor, type SheetApi } from './component-sheet';
 import { clearOrphanSpecPanels, drawSpecPanel, ownSpec, planSpecPanel, specItems, specPanelStale, specPanelUnedited, specTargets, type SpecApi, type SpecOutcome } from './spec-panel';
 import { COVER_HELD, COVER_OFF, readDocSettings, readStoredCover, readStoredPanels, saveDocSettings, writeDocSettings } from './doc-settings'; import { NONE_KEPT, keeps, outputChoiceOf, usageOf, withDrawn, withPicked, type OutputChoice } from './output-choice'; import { SPEC_PANEL_KEY, readSpecTag } from './spec-tag'; import { readRecord, writeRecord } from './file-record';
@@ -2753,7 +2753,7 @@ const drawSelectedSheet = async (outer: ActionSink): Promise<void> => {
     const answer = await new Promise<Extract<UiToMain, { type: 'sheet-plan' }> | null>((resolve) => {
       sheetPlans.set(id, resolve);
       setTimeout(() => resolve(null), SHEET_PLAN_MS);
-      postToUi({ type: 'sheet-facts', id, facts, records, written, ...(readDocSettings(figma.root).sheetLeaveOut ? { leaveOut: true } : {}), ...(brand === undefined ? {} : { brand }) });
+      postToUi({ type: 'sheet-facts', id, facts, records, spec: specFor(records, materialize), written, ...(readDocSettings(figma.root).sheetLeaveOut ? { leaveOut: true } : {}), ...(brand?.name ? { brand: brand.name } : {}) });
     });
     sheetPlans.delete(id);
     if (!answer?.plan) return no('The panel could not lay the sheet out.');

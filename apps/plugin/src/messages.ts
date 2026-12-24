@@ -23,6 +23,7 @@
  * means Button.
  */
 import type { BrandInput } from '@prism3/engine';
+import type { ComponentSpec } from '@prism3/engine/components';
 import type { ComponentFacts } from './component-facts-model';
 import type { RecordFacts } from './component-records-model';
 import type { SheetPlan } from './component-sheet-model';
@@ -497,10 +498,10 @@ export type Cause = {
 
 /** Messages the main thread sends TO the UI iframe. */
 export type MainToUi =
-  /** #4365 PR 3: what was read of the selected component, for the panel to plan its sheet from. `brand` is absent where the
-   *  file's own can't be read, and null where it holds none. `written`: the sections somebody has written in on this page's
+  /** #4365 PR 3: what was read of the selected component, for the panel to plan its sheet from. `spec` is
+   *  its definition's for the file's brand, null where it has none or the brand can't be read; `brand`, the brand's name. `written`: the sections somebody has written in on this page's
    *  sheets of it. `leaveOut`: the file leaves the ones nobody has written off (Q4365.4 A). */
-  | { type: 'sheet-facts'; id: number; facts: ComponentFacts; records: RecordFacts; brand?: BrandInput | null; written: string[]; leaveOut?: boolean }
+  | { type: 'sheet-facts'; id: number; facts: ComponentFacts; records: RecordFacts; spec: ComponentSpec | null; brand?: string; written: string[]; leaveOut?: boolean }
   /** Result of an `apply-theme` write: ok + a human summary (counts / any misses) for the UI.
    *
    *  `headline` is a ≤24-char verdict for the status pill; `summary` is the full detail behind it. Two
