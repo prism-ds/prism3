@@ -236,6 +236,12 @@ const CATALOG = {
   notes: ['Not drawn until a later phase: 1 opacity variable'],
 };
 accepts('style-guide-catalog', { type: 'style-guide-catalog', catalog: CATALOG }, { kind: 'style-guide-catalog', catalog: CATALOG, error: null });
+// #4815: the grid and animation flags survive the adapter. (mutation: the flag dropped from the validator → by name)
+{
+  const got = toHostMessage(wire({ type: 'style-guide-catalog', catalog: CATALOG }));
+  const flags = got && got.kind === 'style-guide-catalog' ? got.catalog.collections.slice(-2).map((c) => [c.gridStyles === true, c.animationStyles === true]) : null;
+  ok(same(flags, [[true, false], [false, true]]), `#4815 style-guide-catalog: the grid and animation flags survive the adapter (${JSON.stringify(flags)})`);
+}
 // #4882: the sheet a table is on reaches the page, which counts sheets; one that isn't a name is dropped.
 accepts('style-guide-catalog: a table\'s sheet', { type: 'style-guide-catalog', catalog: { setUp: true, collections: [], notes: [], tables: [{ ...CATALOG.tables[0], group: 'semantic-colors' }, { ...CATALOG.tables[1], group: 7 }] } },
   { kind: 'style-guide-catalog', catalog: { setUp: true, collections: [], tables: [{ ...CATALOG.tables[0], group: 'semantic-colors' }, CATALOG.tables[1]], notes: [] }, error: null });

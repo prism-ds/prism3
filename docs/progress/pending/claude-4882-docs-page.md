@@ -14,3 +14,5 @@ The style guides' tree, kinds, collection filter and "Add N tables to file" are 
 **Kept until their own PRs.** Draw specs (PR 4), Cover's add and switch (PR 7), and the manifest card, which the Export lane moves.
 
 **Found by the browser suite.** A choice that was off before the file's settings arrived did not say why. It now carries the same "Update is running" the other controls do. A read that fails after a good one now says so under the state it keeps.
+
+**Arms retired, each with what it held.** In `test-style-guides-page.mjs`: #2155 (the fixed Mode select), #2561 (the verdict pill), #3553 Q-UI5 (the kinds' summary), #4809 (the panels add) and #5404 (no field for a typed title). None of those controls exist now. The Chosen list, the choice and the options have their own arms.

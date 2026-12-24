@@ -710,6 +710,8 @@ console.log('\nNone, All or Chosen, for specs and usage (#5410, #5411, #5416)');
   await until(page, 'the components to choose drawn', () => document.querySelectorAll('[data-p3="docs-specs-pick"]').length === 3);
   let c = (await read(page)).rows.specs;
   ok(canon(c.choice) === canon(['None', 'All', 'Chosen*']) && c.picked === '1 chosen: Badge' && c.picks === null && c.line === 'Others already drawn stay, and are kept up to date.', `#5410 specs: the row has the file's choice, its list closed (${JSON.stringify(c)})`);
+  const card = await page.evaluate(() => ({ title: document.querySelector('[data-p3="docs-specs"] h2')?.textContent ?? null, draw: document.querySelector('[data-p3="docs-specs-draw"] [data-p3="label-idle"]')?.textContent ?? null }));
+  ok(canon(card) === canon({ title: 'Specs', draw: 'Draw specs' }), `#2830 Q2830.3 A, #5417: the row reads Specs and offers Draw specs (${JSON.stringify(card)})`);
   ok(canon(await draw()) === canon({ off: null, where: 'Draws specs for Badge.' }), `#5416 page: Draw specs names only the chosen component of the two on the page (${JSON.stringify(await draw())})`);
   await press(page, 'docs-specs-change');
   await hooks.click(page.locator('[data-p3="docs-specs-pick"][data-id="divider"]'));
