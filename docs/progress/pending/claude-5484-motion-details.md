@@ -26,6 +26,4 @@ its time. What each preset plays is `test:plays-the-data`'s, on the stage and on
 Preset menu's. `lint-live-css.mjs --accept` recorded it, 21 rules that no page draws, and one named removal: a timeline bar's pointer,
 since a bar no longer opens anything.
 
-**For the next lane.** `styles.css` still holds the rules only the traces, the old track panel and the stage's Preset menu drew
-(`.mo-grid`, `.mo-col`, `.mo-dot`, `.mo-track*`, `.mo-tl-edit`, `.p3-mo-preset` and their kin). Nothing draws them. They go at the next
-`lint-live-css.mjs --accept`, about 480 bytes gzip. Every new string is in `ui/motion-words.ts`, DRAFT.
+**For the next lane.** Every new string is in `ui/motion-words.ts`, DRAFT.
