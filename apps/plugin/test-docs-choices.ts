@@ -253,7 +253,7 @@ const stood = { x: specs().badge?.x, y: specs().badge?.y };
   const own = shim.createFrame() as Node; (own as { name?: string }).name = "designer's sketch"; page.appendChild(own);
   const edited = specs().badge, drawn = Object.keys(specs()).length;
   editWords(edited, 'Ask before using this one');
-  const early = (await agent('panels-clean', { of: 'specs', confirm: true })).verdict;
+  const early = (await agent('panels-clean', { of: 'specs', confirm: true, previewHash: 'x' })).verdict;
   ok(early?.ok === false && early.error === 'this file keeps specs. Set Docs \u203a Specs to None first' && Object.keys(specs()).length === drawn, `none again: while the file keeps specs, none is removed (${early?.error})`);
   await agent('docs-select', { output: 'specs', choice: 'none' });
   ok(Object.keys(specs()).length === drawn && (await fileRead())?.specs === undefined, 'none again: choosing None removes nothing by itself, and nothing is due');

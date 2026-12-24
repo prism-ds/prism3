@@ -26,7 +26,7 @@ export type VersionRun =
   | { run: 'prune' }
   | { run: 'specs'; sets: readonly NamedSet[] }
   /** Clean up's usage panels, or its specs. */
-  | { run: 'panels'; specs: boolean }
+  | { run: 'panels'; specs: boolean; tables?: true }
   /** #5316 (Q3147.12 A): an agent's node write. The title is the agent's own `version` arg, as sent. */
   | { run: 'agent-write'; title: string; cmd: string; layers: number };
 
@@ -43,9 +43,9 @@ export const versionOf = (r: VersionRun): { title: string; description: string }
   if (r.run === 'apply-theme') return { title: `${MARKER} applied the theme`, description: `${engine} Variables and styles.` };
   // Owner-approved wording (D3709.1, 2026-11-12): a confirmed prune saves one before its first removal.
   if (r.run === 'prune') return { title: `${MARKER} removed stale items`, description: `${engine} Variables, modes, collections and styles the brand no longer emits.` };
-  // DRAFT for the owner (#5897): Draw specs, and Clean up's usage panels and specs.
+  // DRAFT for the owner (#5897): Draw specs, and Clean up's usage panels and specs. #4994: and an agent's removal of the style-guide tables.
   if (r.run === 'specs') return { title: `${MARKER} drew specs`, description: `${engine} Sets: ${r.sets.map((s) => s.set).join(', ')}.` };
-  if (r.run === 'panels') return { title: `${MARKER} removed ${r.specs ? 'specs' : 'usage sheets'}`, description: `${engine} Only those nobody edited.` };
+  if (r.run === 'panels') return { title: `${MARKER} removed ${r.tables ? 'style guides' : r.specs ? 'specs' : 'usage sheets'}`, description: `${engine} Only those nobody edited.` };
   // Owner-approved wording (#2989, Q3 A, 2026-10-24): Set up file saves one only when it moves sets to their pages.
   if (r.run === 'setup') return { title: `${MARKER} set up the file`, description: `${engine} Sets moved to their pages: ${r.sets.map((s) => s.set).join(', ')}.` };
   const n = r.sets.length;
