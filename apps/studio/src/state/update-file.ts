@@ -399,7 +399,7 @@ export const UPDATE_COPY = {
   collapse: 'Hide updates',
   tabQueue: 'Queue',
   tabClean: 'Clean up',
-  /** #4992 S1 (approved, 2026-12-06): the Queue tab's groups, its rows and their Remove (✕) names, the left-out group and its Add. */
+  /** #4992 S1 (approved, 2026-12-06): the Queue tab's groups and its rows. The `added`, `due` and `docs` groups are the run receipt's now (#5880). */
   groupFile: 'File',
   groupTheme: 'Theme',
   themeRow: 'Variables and styles',
@@ -408,11 +408,7 @@ export const UPDATE_COPY = {
   groupDue: 'Components · out of date',
   groupDocs: 'Docs',
   needs: (names: readonly string[]): string => `+ ${names.join(', ')}`,
-  removeName: (name: string): string => `Remove ${name}`,
   panelsCount: (n: number): string => `${n} component${n === 1 ? '' : 's'}`,
-  leftOut: 'Not in this update',
-  addBack: 'Add',
-  addBackName: (name: string): string => `Add ${name}`,
   /** #4992 S1 (approved, 2026-12-06; board B6): the empty Queue, then the last check's result and Check again. */
   empty: 'Nothing queued',
   emptyLead: 'What you choose on Components and in Docs is listed here.',
