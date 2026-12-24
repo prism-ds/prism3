@@ -10,7 +10,7 @@
 
 **One layer's colors are written together.** Setting a paint over a style lets the whole style go. Written one at a time, the second color would no longer be found on the style it was scanned on. A style with several colors is let go only when every one has a match.
 
-**The Updates button stays quiet** (question R5). It counts any running write, so it had to be told to leave Remap out; the narrow panel that shows a run from other pages comes next.
+**The Updates button stays quiet** (question R5). It counts any running write, so it had to be told to leave Remap out. The toast that says a run has ended (#5866) does say Remap's, but only away from its page; the narrow panel that shows a run from other pages comes next.
 
 **From #6314's review.** A value with nothing close is one row, where it used to split by a nearest role nobody chose. A split row always says which layers it is.
 

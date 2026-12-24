@@ -26,7 +26,7 @@ import {
 } from '../state/remap';
 import { SCOPE_COPY, SCOPE_READS, scopeName, type Scope, type ScopeRead } from '../state/scan-scope';
 import { checkRow, chipChoice, infoTip, paintSwatch } from '../ui/lever-kit';
-import { glyph, h, hook, menuButton, type P3Class } from './dom';
+import { glyph, h, hook, menuButton, pageHead, type P3Class } from './dom';
 import { scopeControl, stopButton, type ScopeLend } from './scan-scope';
 
 export type RemapLend = {
@@ -118,6 +118,8 @@ const SHORT = 520;
 const SIDE_BY_SIDE = 960;
 let themedNow: boolean | null = null;
 let readThemed: (() => boolean | null) | null = null;
+/** Whether the page is on screen, and so shows a run's result itself. */
+export const remapShowing = (): boolean => draw !== null;
 /** Whether the file holds the brand may have changed: the page is drawn again only when it did. */
 export const remapThemed = (): void => { if (readThemed && readThemed() !== themedNow) draw?.(); };
 
@@ -127,7 +129,9 @@ const box = (cls: P3Class, kids: (Node | null)[]): HTMLElement => { const d = h(
 export const mountRemap = (into: HTMLElement, lend: RemapLend, cl: (() => void)[]): void => {
   const page = hook(h('div', 'p3-docs p3-remap'), 'remap-page');
   const foot = hook(h('div', 'p3-review-foot p3-remap-foot'), 'remap-foot');
-  into.append(page, foot);
+  const top = pageHead(h('h1'));   // Q5484.4 A: the title, its steps and what the scan reads, in the page's title row
+  top.classList.add('p3-remap-head');
+  into.append(top, page, foot);
   /** What the rows on screen put on the document: an open menu's listener. Let go at each redraw. */
   let rowCleanups: (() => void)[] = [];
   const wide = matchMedia(`(min-width: ${SIDE_BY_SIDE}px)`);
@@ -136,7 +140,7 @@ export const mountRemap = (into: HTMLElement, lend: RemapLend, cl: (() => void)[
   readThemed = lend.themed;
   scanAgain = lend.scan;
   const short = matchMedia(`(max-height: ${SHORT - 0.02}px)`);
-  const says = (): void => { page.dataset.cols = wide.matches ? 'three' : 'one'; page.dataset.says = state.phase === 'choose' && !short.matches ? 'line' : 'tip'; };
+  const says = (): void => { top.dataset.cols = page.dataset.cols = wide.matches ? 'three' : 'one'; top.dataset.says = page.dataset.says = state.phase === 'choose' && !short.matches ? 'line' : 'tip'; };
   short.addEventListener('change', says);
   const resized = (): void => draw?.();
   wide.addEventListener('change', resized);
@@ -159,17 +163,17 @@ export const mountRemap = (into: HTMLElement, lend: RemapLend, cl: (() => void)[
     line.append(h('span', 'p3-remap-stepof', `· ${C.step(at, names.length)}`));
     return line;
   };
-  const head = (asked: Asked | null, change: boolean, at: number, read: number | null): HTMLElement => {
+  const head = (asked: Asked | null, change: boolean, at: number, read: number | null): Node[] => {
     const name = asked ? hook(h('span', 'p3-remap-what'), 'remap-what') : null;
     name?.append(glyph(asked!.scope === 'file' ? 'layers' : 'frame'), h('span', 'p3-scope-fname', asked!.name));
     if (read !== null) name?.append(h('span', 'p3-review-hint p3-remap-count', C.layers(read)));
     const to = change ? btn('remap-change', C.change, 'p3-btn p3-btn-ghost') : null;
     if (to) to.onclick = () => set({ phase: 'choose' });
-    const title = hook(h('h1', 'p3-docs-cardtitle', C.title), 'remap-title');
+    const title = hook(h('h1', 'p3-preview-title', C.title), 'remap-title');
     title.tabIndex = -1;
     const tip = infoTip('p3-remap-tip', C.title, C.about);
     tip.button.classList.add('p3-remap-info');
-    return box('p3-remap-head', [box('p3-remap-title', [title, tip.button, tip.tip, steps(at)]), name || to ? box('p3-remap-at', [name, to]) : null]);
+    return [box('p3-remap-title', [title, tip.button, tip.tip, steps(at)]), ...(name || to ? [box('p3-remap-at', [name, to])] : [])];
   };
   /** What Remap does (S3 A): a line under the title until a scan. After one, and in a window under 520px tall, an ⓘ beside
    *  the title instead; `chrome.css` draws the one `data-says` names. */
@@ -461,7 +465,7 @@ export const mountRemap = (into: HTMLElement, lend: RemapLend, cl: (() => void)[
     const s = state;
     // A tick redraws the list it is in, and focus stays on it: on the control of the same row, where there are many. A new step
     // takes focus from the control that led to it: Scan hands it to Stop, and any other step takes it at the title.
-    const held = page.contains(document.activeElement) || foot.contains(document.activeElement);
+    const held = into.contains(document.activeElement);
     const had = held ? document.activeElement as HTMLElement : null;
     const at = had ? `[data-p3="${had.dataset.p3}"]` : '', key = had?.dataset.key;
     const scrolled = new Map([...page.querySelectorAll<HTMLElement>('[data-scroll]')].map((n) => [n.dataset.scroll, n.scrollTop]));
@@ -471,7 +475,8 @@ export const mountRemap = (into: HTMLElement, lend: RemapLend, cl: (() => void)[
     says();
     const now = s.phase === 'found' ? found(s) : s.phase === 'result' ? result(s) : null;
     const last = (wide.matches ? C.steps.wide : C.steps.one).length;
-    page.replaceChildren(head(s.phase === 'choose' ? null : s.asked, s.phase === 'found' || s.phase === 'error', s.phase === 'found' ? stepOf(s) : s.phase === 'applying' || s.phase === 'result' ? last : 1, s.phase === 'found' ? s.scan.coverage.layers : null), about(),
+    top.replaceChildren(...head(s.phase === 'choose' ? null : s.asked, s.phase === 'found' || s.phase === 'error', s.phase === 'found' ? stepOf(s) : s.phase === 'applying' || s.phase === 'result' ? last : 1, s.phase === 'found' ? s.scan.coverage.layers : null));
+    page.replaceChildren(about(),
       ...(now ? now.cards : s.phase === 'choose' ? choose() : s.phase === 'scanning' ? scanning(s) : s.phase === 'applying' ? applying(s) : s.phase === 'error' ? failed(s) : []));
     foot.replaceChildren(...(now ? [box('p3-remap-finish', now.foot)] : []));
     foot.hidden = !now;
@@ -482,7 +487,7 @@ export const mountRemap = (into: HTMLElement, lend: RemapLend, cl: (() => void)[
     const same = [...into.querySelectorAll<HTMLElement>(at)];
     // Use goes once it is pressed: focus moves to its row's field, which now holds what was used.
     const to = moved ? undefined : (key === undefined ? same[0] : same.find((n) => n.dataset.key === key) ?? [...page.querySelectorAll<HTMLElement>('[data-p3="remap-pick"]')].find((n) => n.dataset.key === key));
-    (to ?? page.querySelector<HTMLElement>(`[data-p3="${s.phase === 'scanning' || s.phase === 'applying' ? 'remap-stop' : 'remap-title'}"]`))?.focus({ preventScroll: !!to });
+    (to ?? into.querySelector<HTMLElement>(`[data-p3="${s.phase === 'scanning' || s.phase === 'applying' ? 'remap-stop' : 'remap-title'}"]`))?.focus({ preventScroll: !!to });
   };
   cl.push(() => { draw = null; say = null; sayRun = null; readThemed = null; short.removeEventListener('change', says); wide.removeEventListener('change', resized); for (const c of rowCleanups) c(); control.destroy(); });
   draw();
