@@ -85,7 +85,7 @@ Use inside SegmentedControl only. An option names one value; selecting it change
 
 One or two words, a noun, sentence case.
 
-- **Labels:** A short noun or noun phrase, one line, parallel with the other options ("List", "Grid"). Not a verb phrase.
+- **Labels:** A short noun or noun phrase, one line, parallel with the other options ("List", "Grid"). Not a verb phrase. A label too long for its option means the design needs a select instead.
 
 ### What it holds
 

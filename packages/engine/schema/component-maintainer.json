@@ -671,7 +671,7 @@
         {
           "class": "responsive-layout",
           "disposition": "UNSUPPORTED",
-          "description": "the width — the container fills its column, with a 120px floor. Apple Pay's titled buttons need 140, so a titled Apple Pay button takes the larger floor; Shop Pay's \"Buy with\" button needs 193. PayPal's script holds its own frame at 150 or wider (the SDK's CSS, not a documented rule), so give a PayPal button a slot of 150 or more: under 150 its frame overflows the slot. The design file's floor stays 120 for every provider."
+          "description": "the width — the button hugs by default, and fullWidth makes it fill its column. The component sizes the container and the provider's element fills it (Google Pay's buttonSizeMode is fill), so when it hugs, the container takes the provider's smallest width for the wording and grows if the provider's button is wider. The smallest widths: 120px for Apple Pay plain (Apple allows 100) and 140 for its titled buttons; 240 for Google Pay plain, buy and pay, and 160 for its other wordings; 120 for Shop Pay and 193 for its \"Buy with\" button. PayPal's script holds its own frame at 150 or wider (the SDK's CSS, not a documented rule), so a PayPal button takes 150: under it the frame overflows the slot. fullWidth keeps the same floors. The design file's floor stays 120 for every provider."
         },
         {
           "class": "platform-owned",
@@ -701,11 +701,12 @@
           "Q3175 A (PayPal's width, #3175): PayPal's script holds its frame at 150px or wider, above the component's 120 floor. Built as A: the design file's floor stays 120 for every provider (minWidth is keyed by size only) and the 150 is a code-only provider note in codeOnly, with no per-provider minWidth machinery for one provider. B was a typed minW 150 for PayPal in the gate and a raised PayPal floor in the def."
         ],
         "unverified": [
-          "The provider limits typed in the gate are the proposal's reading of each provider's guidelines on 2026-10-25.",
+          "The provider limits typed in the gate are the proposal's reading of each provider's guidelines on 2026-10-25. The minimum widths were read again on 2026-12-22 (#4556): Apple's HIG, 100pt plain and 140pt titled; Google Pay's ButtonOptions, 240px for buy, pay and plain and 160px otherwise; Shopify's Shop Pay SDK, 120px and 193px for Buy with. PayPal's reference states no minimum, and its style guide page is gone.",
           "Q3174.6 A: Apple's HIG says not to replicate its button (\"Don't create custom Apple Pay button designs or try to replicate the Apple-provided ones\"). The Apple Pay members draw Apple's own artwork, unaltered, as a design-file stand-in, on the reading that this matches the design template Apple itself publishes for designers; the code still mounts Apple's element. The license on that template (Figma Community, behind a sign-in) has not been read.",
           "The style artwork, grounds and edges were captured from each provider's public SDK on 2026-10-30 (the records in marks/provenance.json). An SDK that changes its paint later is not seen until the artwork is captured again."
         ],
         "evolution": [
+          "2026-12-22 (#4556, owner decision B): the button hugs by default and fills its column with `fullWidth`, false by default, the prop and default SignInButton already had. Before, it always filled its column and had no prop. The design file always drew it hugging, so no member changes size.",
           "2026-11-11 (#3554 Q-CC21 A): the wording prop is `wording`, as SignInButton names the same job, not `type`, which is the HTML button type on Button, IconButton and FlushIconButton. It still reaches the provider as its button type.",
           "Proposed on #2343 (2026-10-25, §2) as one of two branded buttons from one factory; the owner chose two components (Q-B4 A), valid provider × style pairs only (Q-B5 A) and the provider's own element in code (Q-B8 A). Built in PR 4 on the owner's logo marks (PR 3).",
           "Q-W1 (the Figma member) was built as A, a layout stand-in with no fill, while the providers' artwork was not in. #3174 took B (Q3174.1–6, all A): a style axis in each SDK's own names, each style drawn from the provider's SDK artwork with its record's ground and edge, and the stand-in kept as the any style, so every member built before is still there at style any.",
@@ -2282,7 +2283,7 @@
         {
           "class": "not-projected",
           "disposition": "LOWERED",
-          "description": "validationMessage — the error text is the code projection's; the Figma member at `status=error` shows FieldMessage's own placeholder text, which a designer overrides on the instance. aria-invalid on the group and the message's place in aria-describedby are DOM wiring the host owns, as on the fields."
+          "description": "validationMessage — the error text is the code projection's; the Figma member at `status=error` shows FieldMessage's own placeholder text, which a designer overrides on the instance. The message's place in the group's aria-describedby is DOM wiring the host owns, as on the fields. The group sets no aria-invalid, which its role does not support."
         },
         {
           "class": "deferred",

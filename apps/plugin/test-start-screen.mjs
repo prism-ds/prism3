@@ -2003,6 +2003,67 @@ console.log('\n10. the motion editor: a file\'s motion edits come back, and ever
   }
 }
 
+// ── §10b — the brand menu by keyboard: its question is heard, Cancel keeps focus, Tab closes it (#6325, #6326) ─────
+//
+// EXPECTED is typed here: the question's words, the item that asks it, and that nothing lies over the control with focus.
+// ACTUAL is the built panel after real key presses: the polite regions that changed while drawn and not inert, and were in
+// the page before; `document.activeElement`; and the element the browser paints at its center. One source draws the menu on
+// both hosts (`shell/bar.ts`, no host branch), so the panel answers for the web too.
+//
+// MUTATIONS, each failing here by name:
+//   · `asked` left empty → `#6325 New project… over edits …`.
+//   · focus after a gone control only when the menu is closed, as before → `#6325 Cancel …`.
+//   · the `focusin` listener dropped → `#6326 Tab past …`.
+console.log('\n10b. the brand menu by keyboard (#6325, #6326)');
+{
+  const { page, errors } = await openPanel();
+  await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
+  await waitStart(page, false);
+  const focusHook = () => page.evaluate(() => document.activeElement?.getAttribute('data-p3') ?? 'body');
+  const press = async (hook) => { await page.locator(`[data-p3="${hook}"]`).first().focus({ timeout: 4000 }); await page.keyboard.press('Enter'); };
+  const menuOpen = () => page.evaluate(() => document.querySelector('[data-p3="brand-switcher"]')?.getAttribute('aria-expanded'));
+
+  await hooks.click(page.locator('[data-p3="tab-shape"]'));
+  await press('density-choice-compact');   // an edit, so New project… has something to ask about
+  await press('brand-switcher');
+  await hooks.need(page, '[data-p3="brand-menu-new-project"]');
+  await page.evaluate(() => {
+    const known = new Set(document.querySelectorAll('[role="status"], [role="alert"], [aria-live]'));
+    window.__heard = [];
+    new MutationObserver((ms) => { for (const m of ms) {
+      const r = (m.target.nodeType === 1 ? m.target : m.target.parentElement)?.closest('[role="status"], [role="alert"], [aria-live]');
+      if (r && known.has(r) && r.isConnected && !r.closest('[inert]') && r.checkVisibility() && r.textContent.trim()) window.__heard.push(r.textContent.trim());
+    } }).observe(document.body, { childList: true, characterData: true, subtree: true });
+  });
+  await press('brand-menu-new-project');
+  await hooks.need(page, '[data-p3="overwrite-confirm"]');
+  await page.waitForFunction(() => window.__heard.length > 0, null, { timeout: 3000 }).catch(() => {});
+  const heard = await page.evaluate(() => window.__heard);
+  ok(heard.length === 1 && /^Replace the current brand with a new brand\? Your edits to .+ are not saved anywhere else\.$/.test(heard[0]),
+    `#6325 New project… over edits: the question it asks is announced, once — ${JSON.stringify(heard)}`);
+  await press('overwrite-cancel');
+  await page.waitForFunction(() => !document.querySelector('[data-p3="overwrite-confirm"]'), null, { timeout: 3000 }).catch(() => {});
+  const back = await focusHook(), still = await menuOpen();
+  ok(back === 'brand-menu-new-project' && still === 'true', `#6325 Cancel puts focus back on New project…, in the open menu — ${back}, open ${still}`);
+
+  let past = 0;
+  while (past < 12 && await page.evaluate(() => !!document.activeElement?.closest('[data-p3="brand-menu"]'))) { await page.keyboard.press('Tab'); past++; }
+  await page.waitForFunction(() => !document.querySelector('[data-p3="brand-menu"]'), null, { timeout: 3000 }).catch(() => {});
+  const seen = [];
+  for (let i = 0; i < 6; i++) {
+    seen.push(await page.evaluate(() => {
+      const e = document.activeElement, r = e.getBoundingClientRect(), t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      return [e.getAttribute('data-p3'), !!t && e.contains(t)];
+    }));
+    await page.keyboard.press('Tab');
+  }
+  const closed = await menuOpen();
+  ok(closed === 'false' && seen.some(([k]) => /^tab-/.test(k ?? '')) && seen.every(([, clear]) => clear),
+    `#6326 Tab past the brand menu's last item closes it, and nothing covers the controls that then take focus — open ${closed}, ${JSON.stringify(seen)}`);
+  ok(errors.length === 0, `#6325: no console errors (${errors.slice(0, 1).join('') || 'none'})`);
+  await page.close();
+}
+
 // ── §11 — the top bar names this file's brands (#5345 step 2) ─────────────────────────────────────
 // The brand menu lists the brands in the file (the main brand, then each added brand), "Add a brand…" and "New project…".
 // Examples left it (Start opens one as a new project). Mutations that fail here BY NAME: the "Add a brand…" item removed →

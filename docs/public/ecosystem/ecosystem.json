@@ -1929,7 +1929,7 @@
         },
         "agent": {
           "status": "shipped",
-          "via": "panels-clean: confirm false counts, true removes the panels that still hold what was drawn",
+          "via": "panels-clean: confirm false counts, true removes the usage panels, specs or style-guide tables that still hold what was drawn",
           "sources": [
             "apps/plugin/src/agent-protocol.ts"
           ],

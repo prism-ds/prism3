@@ -6465,6 +6465,10 @@
         {
           "name": "wording",
           "default": "plain"
+        },
+        {
+          "name": "fullWidth",
+          "default": false
         }
       ],
       "sizes": [
@@ -8733,6 +8737,10 @@
       },
       {
         "id": "sign-in-button",
+        "default": false
+      },
+      {
+        "id": "wallet-button",
         "default": false
       }
     ],
