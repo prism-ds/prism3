@@ -624,10 +624,11 @@ export const mountFrame = (app: HTMLElement, opts: {
    *  reaches the bar, and a pane at its own top reads 0 with the title row still in view. */
   const paneRest = (n: HTMLElement): number => root.scrollTop + n.getBoundingClientRect().top - bar.getBoundingClientRect().bottom;
   const paneTop = (n: HTMLElement): number => (root.dataset.short === 'true' ? Math.max(0, root.scrollTop - paneRest(n)) : n.scrollTop);
-  /** Turn the short layout on or off, and keep what the pane on screen shows where it was. */
-  const syncShort = (): void => {
+  /** Turn the short layout on or off, and keep what the pane on screen shows where it was. `panes` is what the window is
+   *  about to show: the place is read before both panes show, since the frame stops scrolling as they do. */
+  const syncShort = (panes = root.dataset.panes): void => {
     if (!drawn(root)) return;   // minimized: the strip's own window is short, and the frame is not in it
-    const short = innerHeight < SHORT_BELOW && root.dataset.panes === 'one';
+    const short = innerHeight < SHORT_BELOW && panes === 'one' && root.dataset.panes === 'one';
     if (short === (root.dataset.short === 'true')) return;
     const at = [levers, previewBody].filter(drawn).map((n) => [n, paneTop(n)] as const);
     if (short) root.dataset.short = 'true'; else { root.scrollTop = 0; delete root.dataset.short; }
@@ -988,7 +989,9 @@ export const mountFrame = (app: HTMLElement, opts: {
     const w = app.getBoundingClientRect().right - root.getBoundingClientRect().left;
     const tier = w <= NARROW_MAX ? 'narrow' : 'wide';
     if (root.dataset.w !== tier) { root.dataset.w = tier; fitWidths = null; }
-    root.dataset.panes = w <= ONE_PANE_MAX ? 'one' : 'two';
+    const panes = w <= ONE_PANE_MAX ? 'one' : 'two';
+    syncShort(panes);
+    root.dataset.panes = panes;
     syncShort();
     fitBar();
     fitSwitch();

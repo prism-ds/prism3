@@ -512,7 +512,7 @@
    everything under it scrolls together. The bar's area is the whole grid, since a sticky box stops at the end of its own;
    `syncSticky` sizes the first row to it, and keeps what a key reaches out from under it. */
 .p3-frame[data-layout="panes"][data-panes="one"][data-short="true"] {
-  align-content: start; overflow: hidden auto;
+  align-content: start; overflow: auto;
   --p3-scroll-dur: var(--p3-transition-dur); --p3-scroll-ease: var(--p3-transition-ease);
 }
 .p3-frame[data-layout="panes"][data-panes="one"][data-short="true"] .p3-bar { grid-area: 1 / 1 / -1 / -1; align-self: start; position: sticky; top: 0; z-index: 30; }

@@ -34598,7 +34598,8 @@ console.log(`\n#6328 — in a very short window everything under the top bar scr
 // its top; and a window 400 tall is as it was.
 // MUTATIONS, each → its arm, by name: `syncShort` never sets `data-short` → the half arm; the short bar's `position: sticky`
 // off → the bar arm; `scrollPaddingTop` not set → the reach arm; `root.scrollTop = at?.levers ?? 0` added as a page mounts (its kept
-// place put back) → the first-one-again arm; `paneTop`'s keep dropped from `syncShort` → the resize arm; `SHORT_BELOW` 401 → the 400 arm.
+// place put back) → the first-one-again arm; `paneTop`'s keep dropped from `syncShort` → the resize arm; `SHORT_BELOW` 401 → the 400 arm;
+// `syncShort(panes)` before the panes split dropped → the zoom-out arm; the frame's `overflow: hidden auto` → the sideways arm.
 const shortRead = (page) => page.evaluate(() => {
   const q = (s) => document.querySelector(s), drawn = (n) => !!n && n.getClientRects().length > 0;
   const bar = q('[data-p3="top-bar"]').getBoundingClientRect(), pane = [q('[data-p3="levers-pane"]'), q('[data-p3="preview-body"]')].find(drawn), p = pane.getBoundingClientRect();
@@ -34680,6 +34681,40 @@ for (const [host, w, h] of [['web', 320, 256], ['figma', 380, 380], ['figma', 76
     ok(errors.length === 0, `#6328 ${where}: no page errors (${errors.join('; ')})`);
   } catch (err) {
     ok(false, `#6328 ${where}: the case stopped at ${step} — ${stopped(err)}`);
+  } finally { await ctx.close(); }
+}
+{
+  const where = '6328 web 320 × 256';
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 320, h: 256 });
+  try {
+    await hooks.click(page.locator('[data-p3="rail-theme"]'), WAIT);
+    // Zooming back out from 400% changes the width and the height at once.
+    await hooks.selectOption(page.locator('[data-p3="tab-select"]'), 'type');
+    await settle(page);
+    await page.mouse.move(280, 236);
+    await page.mouse.wheel(0, 900);
+    await settle(page);
+    const a = await shortRead(page);
+    await page.setViewportSize({ width: 1280, height: 1024 });
+    await settle(page);
+    const b = await shortRead(page);
+    ok(a.top === 900 && b.top === 0 && b.paneTop > 500, `#6328 ${where}: zooming out to 1280 × 1024 keeps the settings' place (scrolled ${a.top}, then the pane ${b.paneTop})`);
+    // A page wider than the window is scrolled to its edge, never cut off: a line 100px too wide stands in for one.
+    await page.setViewportSize({ width: 320, height: 256 });
+    await settle(page);
+    const edge = await page.evaluate(() => {
+      const wide = document.createElement('div'); wide.style.cssText = 'height: 1px; width: 360px';
+      document.querySelector('[data-p3="levers-region"]').append(wide);
+      const f = document.querySelector('[data-p3="frame"]');
+      const cut = Math.round(wide.getBoundingClientRect().right - innerWidth);
+      const can = /auto|scroll/.test(getComputedStyle(f).overflowX) ? f.scrollWidth - f.clientWidth : 0;
+      wide.remove();
+      return { cut, can };
+    });
+    ok(edge.cut > 0 && edge.can >= edge.cut, `#6328 ${where}: a page wider than the window scrolls sideways to its edge (${JSON.stringify(edge)})`);
+    ok(errors.length === 0, `#6328 ${where}: no page errors as it zooms (${errors.join('; ')})`);
+  } catch (err) {
+    ok(false, `#6328 ${where}: the zoom case stopped — ${stopped(err)}`);
   } finally { await ctx.close(); }
 }
 } // 6328
