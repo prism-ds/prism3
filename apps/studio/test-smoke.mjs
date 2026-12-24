@@ -2299,7 +2299,8 @@ for (const brand of BRANDS) {
       const washDrawn = wash && top ? `${hexOf(top)}${Math.round(top.a * 255).toString(16).padStart(2, '0')}` : null;
       if (wash && washDrawn !== wash) { offDrawn.push(`${fillRole}: renders ${washDrawn}, the emission says ${wash}`); continue; }
       if (wash) washCards++;
-      const fillHex = wash ? hexOf(over(top, hexRgb(floor0))) : rgbHex(d.fill), inkHex = rgbHex(d.ink);
+      // At the byte alpha the page paints: the browser prints 1a (light's 10%, #5976) as 0.102, a digit short of 26/255.
+      const fillHex = wash ? hexOf(over({ ...top, a: Math.round(top.a * 255) / 255 }, hexRgb(floor0))) : rgbHex(d.fill), inkHex = rgbHex(d.ink);
       const wantFill = wash ? fillHex : emission?.role(fillRole, mode)?.hex, wantInk = emission?.role(inkRole, mode)?.hex;
       if (fillHex !== wantFill || inkHex !== wantInk) { offDrawn.push(`${inkRole} on ${fillRole}: renders ${inkHex} on ${fillHex}, the emission says ${wantInk} on ${wantFill}`); continue; }
       const want = wcag(hexRgb(inkHex), hexRgb(fillHex));

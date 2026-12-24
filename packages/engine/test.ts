@@ -503,7 +503,8 @@ const refusable = <T,>(name: string, build: () => T): T | undefined => {
 const seenAs = (roles: Record<string, any>, key: string): RGB[] => {
   const top = roles[key];
   if (top?.alpha === undefined || top.alpha >= 1) return [hexToRgb(top.hex)];
-  return ['background.primary', 'background.secondary', 'foreground.primary', 'foreground.raised'].map((g) => composite(hexToRgb(roles[g].hex), hexToRgb(top.hex), top.alpha))
+  // At the alpha a hex color carries, a whole byte: 10% ships as 1a, 0.102. 20% is a whole byte already.
+  return ['background.primary', 'background.secondary', 'foreground.primary', 'foreground.raised'].map((g) => composite(hexToRgb(roles[g].hex), hexToRgb(top.hex), Math.round(top.alpha * 255) / 255))
     .map((c) => ({ r: Math.round(c.r), g: Math.round(c.g), b: Math.round(c.b) }));   // as a screen paints it
 };
 /** An ink's lowest contrast on a surface role, as seen. */
@@ -7951,6 +7952,9 @@ arm: {
       const twin = `pds3/brand/${app}/${v.name.slice('pds3/'.length)}`;
       if (v.alias?.name !== twin) chainOff.push(`${app} ${v.name} → ${v.alias?.name}`);
       else if (!ownTwin.get(twin)?.alias?.name || pBrand.get(twin)?.alias?.name !== ownTwin.get(twin)?.alias?.name) chainOff.push(`prism3 ${app} ${twin}`);
+      // A see-through color is held in the layer as its own literal, never an alias (#5792 quiet status (e)): Harbor's light
+      // quiet status fills since #5976. The literal must be the color the brand's own mode shows, alpha included.
+      else if (added.get(v.name)?.aliasOpacity) { if (hBrand.get(twin)?.alias !== null || JSON.stringify(hBrand.get(twin)?.value) !== JSON.stringify(added.get(v.name)?.value)) chainOff.push(`harbor ${app} wash ${twin}`); }
       else if (hBrand.get(twin)?.alias?.name !== added.get(v.name)?.alias?.name) chainOff.push(`harbor ${app} ${twin}`);
     }
   }
@@ -16853,7 +16857,7 @@ arm: {
   //       150); a 900 dark page (#5792) 850 / 800 / 750; Harbor's 050 page 100 / 150 / 200. MUTATION: `fgLadder` back to base + 50
   //       → the White-page rows fail by name (050 / 100 / 150).
   //   (8) Rule 2, the subtle tints: the first step past the family's page. White 025, and hc-light on its own white
-  //       page whatever light's page is (#6023, its own arm below); HC dark 850, on its raised panel (#5792); Harbor's 050 page 100. Dark itself is see-through since #5792 (its own arm, below). Prism3's 050 override is gone since #5185 slice E, so it derives 025. MUTATION: `tintStep`
+  //       page whatever light's page is (#6023, its own arm below); HC dark 850, on its raised panel (#5792); Dark is see-through since #5792, and light on a gray page since #5976 (their own arms, below). Prism3's 050 override is gone since #5185 slice E, so it derives 025. MUTATION: `tintStep`
   //       back to 100 / 900 → the 025 rows fail by name (100).
   //   (9) Rule 4, status borders: the lowest step clearing the mode's non-text bar on the CONTRAST FLOOR (#5212, owner
   //       2026-12-09), the ground every ink is rated against, and the page; the three field statuses also on the inset,
@@ -16874,15 +16878,15 @@ arm: {
     ok(got === want, `#5185 rule 1: ${b} ${m} foreground.primary/secondary/tertiary is ${want}, the first three steps past the page (got ${got})`);
   }
   const TINT: [string, string, string][] = [['ref-legacy', 'light', '025'], ['ref-legacy', 'hc-light', '025'], ['aurora', 'light', '025'], ['aurora', 'hc-light', '025'],
-    ['ref-legacy', 'hc-dark', '850'], ['aurora', 'hc-dark', '850'], ['harbor', 'light', '100'], ['harbor', 'hc-light', '025'], ['harbor', 'hc-dark', '850'], ['prism3', 'light', '025'], ['prism3', 'brand-b-light', '025']];
+    ['ref-legacy', 'hc-dark', '850'], ['aurora', 'hc-dark', '850'], ['harbor', 'hc-light', '025'], ['harbor', 'hc-dark', '850'], ['prism3', 'light', '025'], ['prism3', 'brand-b-light', '025']];
   for (const [b, m, want] of TINT) {
     const got = ['brand', 'success', 'warning', 'danger', 'info'].map((sem) => key(b, m, `foreground.${sem}-subtle`));
     ok(got.every((g) => g === want), `#5185 rule 2: ${b} ${m} foreground.<status|brand>-subtle sits on ${want}, the first step past its page (got ${got.join(', ')})`);
   }
   // #6023 — HIGH CONTRAST LIGHT'S PAGE IS WHITE, so its quiet status fills are the 025 step however dark a brand sets its
   // light page. They kept the light page's step: vivid mint, orange, pink and sky on white. Read from the emitted tree, over
-  // every page a brand can set, and in an added brand's own high contrast. Light's own fills must still climb with its page,
-  // so this cannot pass by pinning every mode. MUTATION: `hcMk` handed `r.tintNum` in light → every row fails by name.
+  // every page a brand can set, and in an added brand's own high contrast. Light's own fills on a gray page are a wash
+  // (#5976), so this cannot pass by pinning every mode. MUTATION: `hcMk` handed `r.tintNum` in light → every row fails by name.
   {
     const input = { id: 'page6023', primary: { l: 0.52, c: 0.19, h: 262 }, neutral: { hue: 262, chroma: 0.008 } };
     const loud: string[] = []; let read = 0;
@@ -16895,7 +16899,7 @@ arm: {
     read += added.length; if (added.some((g) => g !== '025')) loud.push(`an added brand's light page 100: ${added.join('/')}`);
     ok(read === 30 && loud.length === 0, `#6023 (a): high contrast light's quiet status fills are step 025 on its white page, whatever the light page is, across ${read} (loud: ${loud.join('; ') || 'none'})`);
     const lightOwn = steps({ ...input, surfaces: { light: { base: 100 } } }, 'light');
-    ok(lightOwn.every((g) => g === '150'), `#6023 (b): light's own quiet status fills still step from its page, 150 on a 100 page (got ${lightOwn.join('/')})`);
+    ok(lightOwn.every((g) => /^#[0-9a-f]{6}1a$/.test(g)), `#6023 (b): light's own quiet status fills on a 100 page are the 10% wash, not high contrast's 025 (got ${lightOwn.join('/')})`);
   }
   // #5792 (owner Q5792.5 B, 2026-12-22): IN DARK A QUIET STATUS BACKGROUND IS THE SOLID STATUS COLOR AT 20%. Read from the
   // resolved roles and from the emitted tree and Figma file; the ratios are measured on the blend, over the page and a card.
@@ -16909,12 +16913,13 @@ arm: {
     const prism3In = parseDesignMd(readFileSync(resolve(HERE, 'examples/prism3.design.md'), 'utf8')).input;
     const brands = [...corpus(), { id: 'prism3', theme: brandTheme(prism3In) }, ...hard];
     const solidHere: string[] = [], elsewhere: string[] = [], short: string[] = [];
-    let washes = 0, inks = 0;
+    let washes = 0, inks = 0, grayPages = 0;
     for (const { id, theme } of brands) for (const m of resolveAllModes(theme)) {
       const std = m.mode === 'dark' || m.mode === 'brand-b-dark';
       for (const st of STATUSES) {
         const bgRole = m.roles[`foreground.${st}-subtle`], fill = m.roles[`foreground.${st}`], inv = m.roles[`inverse.foreground.${st}-subtle`];
         if (std) { washes++; if (bgRole.hex !== fill.hex || bgRole.alpha !== 0.2 || bgRole.tint?.fill !== `foreground.${st}` || bgRole.tint?.opacity !== 20) solidHere.push(`${id} ${m.mode} ${st}`); }
+        else if (m.mode === 'light' && !m.roles['background.primary'].path.endsWith('.white')) { grayPages++; if (bgRole.alpha !== 0.1) elsewhere.push(`${id} ${m.mode} ${st} not the 10% wash`); }   // #5976
         else if (bgRole.alpha !== undefined) elsewhere.push(`${id} ${m.mode} ${st}`);
         if (inv.alpha !== undefined) elsewhere.push(`${id} ${m.mode} inverse ${st}`);
         if (std) for (const k of [`text.${st}`, `icon.${st}`, 'text.primary', 'text.link.default', 'text.link.hover', 'text.link.pressed', 'text.link.visited', 'interactive.primary.text.rest', 'interactive.primary.text.hover', 'interactive.primary.text.pressed']) {
@@ -16925,7 +16930,7 @@ arm: {
       }
     }
     ok(washes >= 80 && solidHere.length === 0, `#5792 quiet status (a): in dark every foreground.<status>-subtle is its solid fill at 20%, across ${washes} (not: ${solidHere.slice(0, 4).join('; ') || 'none'})`);
-    ok(elsewhere.length === 0, `#5792 quiet status (a): light, both high contrast modes and the inverse band keep a solid step (see-through: ${elsewhere.slice(0, 4).join('; ') || 'none'})`);
+    ok(elsewhere.length === 0 && grayPages === 5, `#5792 quiet status (a): light on a white page, both high contrast modes and the inverse band keep a solid step (see-through: ${elsewhere.slice(0, 4).join('; ') || 'none'})`);
     ok(inks >= 800 && short.length === 0, `#5792 quiet status (c): every ink drawn on one clears its bar on the page and on a card, across ${inks} pairs (under: ${short.slice(0, 4).join('; ') || 'none'})`);
     // (b) What ships: the literal color with its alpha in the DTCG tree, and an alias at opacity/20 in Figma.
     const p3Theme = brandTheme(prism3In);
@@ -16953,6 +16958,56 @@ arm: {
     ok(/\/brand\/dark\/color\/foreground\/danger-subtle$/.test(row?.alias?.name ?? '') && row?.aliasOpacity === undefined
       && twins[0]?.alias === null && Math.abs(twins[0]?.value?.a - 0.2) < 0.005 && /danger\/850$/.test(twins[1]?.alias?.name ?? ''),
       `#5792 quiet status (e): where two brands in a file differ, the background takes a twin: a 20% color for one, danger/850 for the other (got ${JSON.stringify([row?.alias?.name, twins.map((t: any) => [t?.alias?.name ?? null, t?.value?.a])])})`);
+  }
+  // #5976 (owner Q-R10.7 B, Q-BL3.1 A, 2026-12-23): ON A GRAY LIGHT PAGE A QUIET STATUS BACKGROUND IS THE STATUS COLOR AT 10%,
+  // however gray the page. The 10, the bars and the pages are typed here; ratios are measured on the blend, over the page, its
+  // second tier, a card and a dialog, whose white is the one ground lighter than the page.
+  // MUTATIONS: the light condition in `quietFill` back to dark only → (a), (c); the opacity at 20 → (a), (c); a white page
+  // washed too → (b); `subtleTintShown` measured on the page alone → (d); the `ovRgb` guard dropped → (e); the Figma row's tint
+  // read past the mode's own entry, as it was → the emitter throws (a crash, not a named catch); `painted` dropped from
+  // `subtleTintShown` → (g); `page < 400` dropped → (h).
+  {
+    const ALL = ['brand', 'success', 'warning', 'danger', 'info'];
+    const of = (base: unknown, more: object = {}) => brandTheme({ id: 'quiet5976', primary: { l: 0.52, c: 0.17, h: 262 }, neutral: { hue: 70, chroma: 0.02 }, ...(base === undefined ? {} : { surfaces: { light: { base } } }), ...more } as unknown as BrandInput);
+    const lightOf = (t: Theme, mode = 'light') => resolveAllModes(t).find((m) => m.mode === mode)!.roles;
+    const PAGES = [25, 50, 100, 150], notWash: string[] = [], low: string[] = []; let inks = 0;
+    const PRIMARIES = [{ l: 0.52, c: 0.17, h: 262 }, { l: 0.86, c: 0.19, h: 95 }, { l: 0.8, c: 0.14, h: 205 }, { l: 0.3, c: 0.1, h: 264 }, { l: 0.55, c: 0.15, h: 145 }, { l: 0.45, c: 0.01, h: 270 }];
+    for (const page of PAGES) for (const primary of PRIMARIES) for (const raisedSurface of ['white', 'card', 'page']) {
+      const R = lightOf(of(page, { primary, raisedSurface }));
+      for (const st of ALL) {
+        const bg = R[`foreground.${st}-subtle`]!;
+        if (bg.alpha !== 0.1 || bg.hex !== R[`foreground.${st}`]!.hex || bg.tint?.opacity !== 10) notWash.push(`${page} ${st} ${bg.hex} at ${bg.alpha}`);
+        for (const [k, bar] of [[`text.${st}`, 4.5], [`icon.${st}`, 3], ['text.primary', 7], ['text.link.default', 4.5], ['text.link.pressed', 4.5], ['text.link.visited', 4.5], ['interactive.primary.text.rest', 4.5], ['interactive.primary.text.pressed', 4.5]] as const) {
+          inks++; const x = onSeen(R[k]!.hex, R, `foreground.${st}-subtle`); if (x < bar) low.push(`page ${page} l${primary.l} ${k} on ${st} ${x.toFixed(2)} (bar ${bar})`);
+        }
+      }
+    }
+    ok(notWash.length === 0, `#5976 quiet status in light (a): on a page at 25, 50, 100 or 150 every one is its solid fill at 10% (not: ${notWash.slice(0, 4).join('; ') || 'none'})`);
+    const white = [undefined, 'white'].flatMap((b) => ALL.map((st) => lightOf(of(b))[`foreground.${st}-subtle`]!)).filter((x) => x.alpha !== undefined || !x.path.endsWith('.025'));
+    ok(white.length === 0, `#5976 quiet status in light (b): a white page keeps the solid 025 step (${white.length} moved)`);
+    const t100 = of(100), leaf = (buildTree(t100).tree as any)[t100.root].color.foreground['danger-subtle'], rows = buildFigmaColor(t100).color;
+    const fig = (mode: string) => rows.find((f) => f.$mode === mode)!.variables.find((v) => v.name.endsWith('color/foreground/danger-subtle'))!;
+    const hc = leaf.$extensions.prism3.modes['hc-light'].$value;
+    ok(/^#[0-9a-f]{6}1a$/.test(leaf.$value) && leaf.$extensions.prism3.tint?.opacity === `{${t100.root}.opacity.10}` && /danger\.025\}$/.test(hc)
+      && /color\/foreground\/danger$/.test(fig('light').alias?.name ?? '') && fig('light').aliasOpacity?.value === 10 && /danger\/025$/.test(fig('hc-light').alias?.name ?? '') && fig('hc-light').aliasOpacity === undefined && fig('dark').aliasOpacity?.value === 20,
+      `#5976 quiet status in light (c): it ships as an 8-digit color naming its fill and opacity.10, in Figma as that fill at 10, beside a solid high contrast light and a 20 in dark (got ${JSON.stringify([leaf.$value, hc, fig('light').aliasOpacity, fig('hc-light').alias, fig('hc-light').aliasOpacity, fig('dark').aliasOpacity])})`);
+    ok(inks >= 2500 && low.length === 0, `#5976 quiet status in light (d): every ink drawn on one clears its bar over the page, a card and a dialog, across ${inks} (under: ${low.slice(0, 4).join('; ') || 'none'})`);
+    const own = lightOf(of(100, { overrides: { light: { 'foreground.danger-subtle': { palette: 'danger', step: '100' }, 'foreground.success': { palette: 'success', step: '650' } } } }));
+    ok(own['foreground.danger-subtle']!.path.endsWith('danger.100') && own['foreground.danger-subtle']!.alpha === undefined && own['foreground.success-subtle']!.hex === own['foreground.success']!.hex && own['foreground.success-subtle']!.path.endsWith('success.650'),
+      `#5976 quiet status in light (e): a brand's own background stays solid, and over its own fill the wash is that fill (got ${own['foreground.danger-subtle']!.path}, ${own['foreground.success-subtle']!.path})`);
+    const added = lightOf(of(undefined, { customModes: [{ name: 'two-light', base: 'light', brand: 'two' }], surfaces: { 'two-light': { base: 100 } } }), 'two-light')['foreground.info-subtle']!;
+    ok(added.alpha === 0.1, `#5976 quiet status in light (f): an added brand's own gray page takes the wash (got ${added.path} at ${added.alpha ?? 1})`);
+    // (g) The pick and the check read one blend. These three picked an ink on an exact blend that the painted one put a hair
+    // under 4.5:1 (4.4997, 4.4999, and 4.481 in dark, which predates light's wash), and the brand was refused.
+    const NEAR: [string, string, object, unknown][] = [['light', 'brand', { l: 0.5, c: 0.053, h: 215 }, 50], ['light', 'danger', { l: 0.45, c: 0.142, h: 35 }, 100], ['dark', 'brand', { l: 0.73, c: 0.049, h: 336 }, undefined]];
+    const near = NEAR.map(([mode, st, primary, page]) => { const R = lightOf(of(page, { primary, neutral: { hue: (primary as { h: number }).h, chroma: 0.008 } }), mode); return `${mode} text.${st} ${onSeen(R[`text.${st}`]!.hex, R, `foreground.${st}-subtle`).toFixed(4)}`; });
+    ok(near.every((x) => parseFloat(x.split(' ')[2]!) >= 4.5), `#5976 quiet status in light (g): three brands whose status or brand text sat a hair under its bar on the painted blend clear 4.5:1 (${near.join('; ')})`);
+    // (h) A LIGHT PAGE FROM 400 DOWN KEEPS THE SOLID STEP. Its dialogs are white, and no ink reads on the wash over both, so
+    // status text fell to 1.39:1 on a 400 page. 450 and 500 are left out of the ratio: no status ink clears 4.5:1 on them.
+    const washed = [200, 250, 300, 350].filter((p) => lightOf(of(p))['foreground.danger-subtle']!.alpha !== 0.1);
+    const dark = [400, 450, 500, 600, 700, 800, 900].filter((p) => ALL.some((st) => lightOf(of(p))[`foreground.${st}-subtle`]!.alpha !== undefined));
+    const lost = [400, 600, 700, 800, 900].flatMap((p) => { const R = lightOf(of(p)); return ['success', 'warning', 'danger', 'info'].map((st) => [p, st, contrast(hexToRgb(R[`text.${st}`]!.hex), hexToRgb(R['background.primary']!.hex))] as const); }).filter(([, , x]) => x < 4.5).map(([p, st, x]) => `${p} text.${st} ${x.toFixed(2)}`);
+    ok(washed.length === 0 && dark.length === 0 && lost.length === 0, `#5976 quiet status in light (h): pages to 350 take the wash, and pages from 400 to 900 keep a solid background, where status text clears 4.5:1 on the page (not washed: ${washed.join(', ') || 'none'}; washed: ${dark.join(', ') || 'none'}; under: ${lost.slice(0, 4).join('; ') || 'none'})`);
   }
   const BORDER: [string, string, string, string][] = [
     // (9a) the floor, non-field
