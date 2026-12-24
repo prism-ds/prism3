@@ -1121,7 +1121,7 @@ export class TokenExporter {
       dtcgValue =
         this.options.colorFormat === 'css' ? this.convertColorToCSS(washed) : this.convertColor(washed);
     } else {
-      dtcgValue = this.convertVariableValue(value.color as VariableValue, 'COLOR', variableMap, 'color');
+      dtcgValue = this.convertVariableValue(value.color, 'COLOR', variableMap, 'color');
     }
 
     const token: DTCGToken = { $type: 'color', $value: dtcgValue };
@@ -1131,13 +1131,13 @@ export class TokenExporter {
     if (this.options.includeFigmaExtensions) {
       const aliasOf: JsonObject = {};
       if (isVariableAlias(value.color)) {
-        aliasOf.color = this.convertVariableValue(value.color, 'COLOR', variableMap, 'color') as string;
+        aliasOf.color = this.convertVariableValue(value.color, 'COLOR', variableMap, 'color');
       }
       // The opacity is kept beside the color reference whether it is an alias or a literal percent (prism3 #4475), so
       // the reference AND its opacity can be rebuilt: with only the color alias kept, a literal 40% was left baked into
       // `$value`'s alpha and could not be told apart from the target's own alpha.
       aliasOf.opacity = isVariableAlias(value.opacity)
-        ? (this.convertVariableValue(value.opacity, 'FLOAT', variableMap, 'number') as string)
+        ? this.convertVariableValue(value.opacity, 'FLOAT', variableMap, 'number')
         : value.opacity;
       token.$extensions = {
         figma: {
@@ -1355,6 +1355,7 @@ export class TokenExporter {
     if (!unread && this.parseCubicBezier(value) === null) {
       return false;
     }
+    // eslint-disable-next-line @typescript-eslint/no-base-to-string -- a STRING variable's value is text
     const couldBeCopy = unread || /^\s*[a-z]+\s*$/i.test(String(value));
     return couldBeCopy
       ? this.typeDetector.isEasingVariable(name)
@@ -1630,6 +1631,7 @@ export class TokenExporter {
       case 'STRING':
         // If this is a cubic bezier / easing value, parse to array
         if (dtcgType === 'cubicBezier') {
+          // eslint-disable-next-line @typescript-eslint/no-base-to-string -- a STRING variable's value is text
           const bezierArray = this.parseCubicBezier(String(value));
           return bezierArray || [0, 0, 1, 1]; // Default to linear if parsing fails
         }
@@ -1637,6 +1639,7 @@ export class TokenExporter {
         if (dtcgType === 'fontWeight' && typeof value === 'string') {
           return this.cacheManager.getExpectedFontWeight(value);
         }
+        // eslint-disable-next-line @typescript-eslint/no-base-to-string -- a STRING variable's value is text
         return String(value);
       case 'BOOLEAN':
         return value ? 1 : 0;
