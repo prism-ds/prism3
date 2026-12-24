@@ -26,4 +26,7 @@ its time. What each preset plays is `test:plays-the-data`'s, on the stage and on
 Preset menu's. `lint-live-css.mjs --accept` recorded it, 21 rules that no page draws, and one named removal: a timeline bar's pointer,
 since a bar no longer opens anything.
 
+From the review of #6362: `move` on the bouncy spring counts as Feel's only while a named feel is on. In a mix, it is marked Custom and has
+its Reset, as any preset the brand set.
+
 **For the next lane.** Every new string is in `ui/motion-words.ts`, DRAFT.
