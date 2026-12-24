@@ -22,7 +22,7 @@ const TALLEST = 320;
 /** How long the queue draws in one frame, in ms. */
 const FRAME_BUDGET = 6;
 
-type Stage = { readonly el: HTMLElement; readonly id: string; readonly coord: Readonly<Record<string, string>>; html: string | null };
+type Stage = { readonly el: HTMLElement; readonly id: string; readonly coord: Readonly<Record<string, string>>; readonly least: number; html: string | null };
 const stages = new WeakMap<Element, Stage>();
 const queue = new Set<Stage>();
 let ticking = false;
@@ -34,7 +34,7 @@ const fit = (s: Stage): void => {
   const css = getComputedStyle(s.el);
   const w = s.el.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
   if (w <= 0) return;
-  s.el.style.setProperty('--pv-width', `${Math.max(w, LAID_OUT_AT_LEAST)}px`);
+  s.el.style.setProperty('--pv-width', `${Math.max(w, s.least)}px`);
   s.el.style.setProperty('--pv-height', `${TALLEST}px`);
   pic.style.removeProperty('--pv-border-width-hairline');
   pic.style.setProperty('zoom', '1');
@@ -84,14 +84,27 @@ const watchers = (): NonNullable<typeof watch> => (watch ??= {
   sized: new ResizeObserver((all) => { for (const e of all) { const s = stages.get(e.target); if (s?.html) fit(s); } }),
 });
 
+/** The modes pictures are shown in now, beside the brand's first: the details' switch asks for one with `showIn`. */
+let asked: string | null = null;
+let rewrite: (() => void) | null = null;
+/** The modes a picture can show for the brand being worked on, light first (`pictureModes`). */
+export const shownModes = (): readonly { readonly mode: string; readonly label: string }[] => pictureModes(rp.modes, theme.customModes, currentMode);
+/** Show these stages in one of the brand's modes. The markup is the same in every mode, so only the values change. */
+export const showIn = (els: Iterable<HTMLElement>, mode: string): void => {
+  const first = shownModes()[0]?.mode;
+  if (mode !== first && mode !== asked) { asked = mode; rewrite?.(); }
+  for (const el of els) { if (mode === first) delete el.dataset.mode; else el.dataset.mode = mode; }
+};
+
 /** One set's picture in its box, or null where this host draws none. Hidden from assistive technology: the words beside
- *  it name the component. `now` draws it at once, for the one picture a person just asked for. */
-export const pictureStage = (id: string, o: { coord?: Readonly<Record<string, string>>; now?: boolean } = {}): HTMLElement | null => {
+ *  it name the component. `now` draws it at once, for a picture a
+ *  person just asked for; `least` is the narrowest it is laid out before it is scaled down. */
+export const pictureStage = (id: string, o: { coord?: Readonly<Record<string, string>>; now?: boolean; least?: number } = {}): HTMLElement | null => {
   if (!componentPictures(lastGoodInput, theme)) return null;
   const el = hook(h('div', 'p3-pic'), 'component-picture');
   el.dataset.set = id;
   el.setAttribute('aria-hidden', 'true');
-  const s: Stage = { el, id, coord: o.coord ?? {}, html: null };
+  const s: Stage = { el, id, coord: o.coord ?? {}, least: o.least ?? LAID_OUT_AT_LEAST, html: null };
   stages.set(el, s);
   watchers().sized.observe(el);
   if (o.now) drawNow(s); else watchers().near.observe(el);
@@ -103,20 +116,22 @@ export const pictureStage = (id: string, o: { coord?: Readonly<Record<string, st
 export const mountPictureValues = (cleanups: (() => void)[]): void => {
   const sheet = document.createElement('style');
   let frame = 0;
-  let wrote: unknown = null, wroteMode = '';
+  let wrote = '', wroteFor: unknown = null;
+  const rule = (at: string, mode: string): string =>
+    `.p3-pic${at}{${Object.entries(pictureVars(treeOf(theme), mode)).map(([k, x]) => `${k}:${x}`).join(';')};background:var(--pv-color-background-primary);forced-color-adjust:none}`;
   const write = (): void => {
     frame = 0;
-    const mode = pictureModes(rp.modes, theme.customModes, currentMode)[0]?.mode ?? 'light';
-    if (wrote === theme && wroteMode === mode) return;
-    wrote = theme; wroteMode = mode;
-    const vars = pictureVars(treeOf(theme), mode);
-    sheet.textContent = `.p3-pic{${Object.entries(vars).map(([k, x]) => `${k}:${x}`).join(';')};background:var(--pv-color-background-primary)}`;
+    const modes = shownModes().map((m) => m.mode), first = modes[0] ?? 'light', also = asked && modes.includes(asked) && asked !== first ? asked : null;
+    if (wroteFor === theme && wrote === `${first} ${also}`) return;
+    wroteFor = theme; wrote = `${first} ${also}`;
+    sheet.textContent = rule('', first) + (also ? rule(`[data-mode="${CSS.escape(also)}"]`, also) : '');
   };
   const later = (): void => { frame ||= requestAnimationFrame(write); };
+  rewrite = write;
   write();
   document.head.append(sheet);
   cleanups.push(
     subscribe('brand', later), subscribe('mode', later),
-    () => { cancelAnimationFrame(frame); sheet.remove(); },
+    () => { cancelAnimationFrame(frame); sheet.remove(); rewrite = null; asked = null; },
   );
 };

@@ -59,3 +59,16 @@ export const pictureModes = (
     ?? { brand: '', modes: modes.map((mode) => ({ mode, label: modeLabel(mode) })) };
   return appearanceSegments(here, customModes).flatMap((s) => (s.mode === null ? [] : [{ mode: s.mode, label: s.label }]));
 };
+
+/** The states a component's details draw side by side (Q-CP10 A), in this order, each where the set has it. The keys are
+ *  the definitions' state names; the words are DRAFT. Pending, filled and read-only are a set's own and stay in the file. */
+export const PICTURE_STATES = [
+  ['rest', 'Rest'], ['hover', 'Hover'], ['pressed', 'Pressed'], ['focus-visible', 'Focus'], ['disabled', 'Disabled'],
+] as const;
+
+/** One set's states that have a picture, or none where it has fewer than two: one picture of rest says it all. */
+export const pictureStates = (p: ComponentPictures, id: string): readonly { readonly state: string; readonly label: string }[] => {
+  const has = p.axes(id).state ?? [];
+  const all = PICTURE_STATES.filter(([state]) => has.includes(state) && p.html(id, { state }) !== null).map(([state, label]) => ({ state, label }));
+  return all.length > 1 ? all : [];
+};

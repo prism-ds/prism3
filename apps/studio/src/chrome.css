@@ -1200,6 +1200,16 @@ fieldset.p3-lever > legend.p3-lever-head { padding-block-end: var(--p3-rhythm-la
 .p3-cp-dhead .p3-sub { margin: 0; }
 /* A component's picture on the brand's own page color (#5484). That color is the brand's, so `preview/picture.ts` writes it with the picture's other values. */
 .p3-pic { display: grid; place-items: center; min-width: 0; padding: var(--p3-space-400) var(--p3-space-200); overflow: hidden; }
+/* A family's preview: the switches, the picture, its states side by side. */
+.p3-pv { min-width: 0; margin-bottom: var(--p3-space-300); overflow: hidden; border: var(--p3-bw-hairline) solid var(--p3-line-1); border-radius: var(--p3-radius-xl); background: var(--p3-bg-page); }
+.p3-pv-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--p3-space-150); padding: var(--p3-space-150); border-bottom: var(--p3-bw-hairline) solid var(--p3-line-1); }
+.p3-pv-bar > .p3-choice { width: auto; max-width: 100%; }
+.p3-pv-modes.p3-pv-modes { flex: none; width: auto; margin-left: auto; }
+.p3-pv-modes > .p3-select { width: auto; }
+.p3-pv-states { display: grid; grid-template-columns: repeat(auto-fit, minmax(calc(var(--p3-space-400) * 3), 1fr)); gap: var(--p3-bw-hairline); margin: 0; padding: 0; border-top: var(--p3-bw-hairline) solid var(--p3-line-1); list-style: none; }
+.p3-pv-state { display: grid; grid-template-rows: 1fr auto; min-width: 0; outline: var(--p3-bw-hairline) solid var(--p3-line-1); }
+.p3-pv-state > .p3-pic { padding: var(--p3-space-200) var(--p3-space-100); }
+.p3-pv-word { padding: var(--p3-space-075) var(--p3-space-100) var(--p3-space-100); color: var(--p3-text-2); font-size: var(--p3-fs-12); text-align: center; }
 /* A family's settings, under its row in the list (#2815 step 1): Button options, in the chrome's inks. A `.p3-icol` group
    (its L2 title, its L3 lever names, its gaps), drawn as a card on the levers gray rather than with the group's rule. */
 .p3-icol.p3-cp-optsec { padding: var(--p3-space-300); margin-block: var(--p3-space-100) var(--p3-space-200); border: var(--p3-bw-hairline) solid var(--p3-edge); border-radius: var(--p3-radius-xl); background: var(--p3-levers-bg); font-family: var(--p3-font-ui); }
