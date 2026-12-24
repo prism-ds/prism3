@@ -9344,6 +9344,44 @@ if (runs('19')) {
 // Mutations, failing here by name: the reserved bold width removed, or a label long enough to wrap → `#3115 web 380:
 // Hover fill and Wash color keep one row each …`; Wash color drawn under Solid → `#3115 web 1280: Wash color shows under
 // the washes only …`; Tinted writing overlay-neutral → `#3115 web 1280: the pair writes the method …`.
+// Q5976.4.6 A (owner, 2026-12-23): Primary action palette is one value for the file, so with a second brand it says "Every
+// brand in this file", whichever brand is picked, and the select's description says it too. A one-brand file says nothing.
+// The words are typed here. MUTATIONS: `holdsBrands` returning false → `… says every brand`; returning true → `… one brand`.
+if (runs('19')) for (const host of ['web', 'figma']) for (const w of [1280, 380]) for (const theme of ['light', 'dark']) {
+  const { ctx, page, errors } = await open({ host, theme, w, h: w === 1280 ? 900 : 700, scale: SHOTS ? 2 : 1 });
+  const where = `Q5976.4.6 ${host} ${w} ${theme}`;
+  const read = () => page.evaluate(() => {
+    const sel = document.querySelector('[data-p3="levers-pane"] [data-p3="action-palette-select"]');
+    const line = document.querySelector('[data-p3="action-palette-every-brand"]');
+    const by = sel?.getAttribute('aria-describedby');
+    return { line: line?.textContent ?? null, seen: !!line?.getClientRects().length && line.scrollWidth <= line.clientWidth + 0.5, by: by ? document.getElementById(by)?.textContent ?? null : null, value: sel?.value };
+  });
+  const LINE = 'Every brand in this file.';
+  try {
+    await goPlace(page, 'color-interactive');
+    await hooks.need(page, '[data-p3="action-palette-select"]');
+    const main = await read();
+    await pickBarBrand(page, 'Brand B');
+    await page.waitForFunction(() => !!document.querySelector('[data-p3="mode-option"][data-mode="brand-b-light"], [data-p3="mode-select"] option[value="brand-b-light"]'), null, { timeout: 5000 }).catch(() => {});
+    const second = await read();
+    ok([main, second].every((r) => r.line === LINE && r.seen && r.by === LINE), `${where}: with Brand B in the file, Primary action palette says every brand, under either brand, and its select is described by it — ${JSON.stringify({ main, second })}`);
+    if (SHOTS) { await hooks.scrollIntoView(page.locator('[data-p3="action-palette-every-brand"]')); await page.screenshot({ path: join(SHOTS, `q5976-palette-${host}-${w}-${theme}.png`) }); }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+if (runs('19')) {
+  const { ctx, page } = await open({ host: 'web', theme: 'light', w: 1280, h: 900, brand: 'aurora' });
+  try {
+    await goPlace(page, 'color-interactive');
+    await hooks.need(page, '[data-p3="action-palette-select"]');
+    const one = await page.evaluate(() => ({ line: !!document.querySelector('[data-p3="action-palette-every-brand"]'), by: document.querySelector('[data-p3="action-palette-select"]').getAttribute('aria-describedby') }));
+    ok(!one.line && one.by === null, `Q5976.4.6: a file with one brand draws no such line, and its select has no description — ${JSON.stringify(one)}`);
+  } catch (e) {
+    ok(false, `Q5976.4.6 one brand: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 if (runs('3115')) {
   const PANE_3115 = '[data-p3="levers-pane"]';
   const FILL_3115 = '[data-p3="outline-method-chips"]';
@@ -13286,6 +13324,48 @@ for (const host of ['web', 'figma']) {
     ok(errors.length === 0, `Layout edits: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `S10 Layout edits: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+// Q5976.4.7 A (owner, 2026-12-23): typing one breakpoint's width onto another's removes one, and the page names it, seen and
+// announced, when it had no settings of its own. Reset to last save brings it back and takes the line away; Undo reset puts
+// the move back. Both hosts, 1280 and 380, light and dark. The words are typed here.
+// MUTATIONS: the `merged` line dropped from `bpEdit` → `… the page says which one went`; the list check dropped from
+// `removedLine` → `… Reset brings lg back, and the line goes`; `setText(live, …)` dropped → `… a screen reader hears it`.
+for (const host of ['web', 'figma']) for (const w of [1280, 380]) for (const theme of ['light', 'dark']) {
+  const { ctx, page, errors } = await open({ host, theme, w, h: w === 1280 ? 900 : 700, scale: SHOTS ? 2 : 1 });
+  const where = `Q5976.4.7 ${host} ${w} ${theme}`;
+  const LINE = 'Removed lg (1024px): two breakpoints can’t share a width.';
+  const read = () => page.evaluate(() => {
+    const live = document.querySelector('[data-p3="bp-live"]');
+    const line = document.querySelector('[data-p3="bp-dropped"]');
+    return { widths: [...document.querySelectorAll('[data-p3="bp-row"] input')].map((n) => n.value).join(), line: line?.textContent ?? null, cut: !!line && line.scrollWidth > line.clientWidth + 0.5,
+      role: live?.getAttribute('role'), live: live?.textContent ?? null, same: live?.__p3Mark === 'one' };
+  });
+  const until = (widths) => page.waitForFunction((x) => [...document.querySelectorAll('[data-p3="bp-row"] input')].map((n) => n.value).join() === x, widths, { timeout: 5000 }).catch(() => {});
+  try {
+    await goPlace(page, 'layout');
+    await hooks.need(page, '[data-p3="layout-levers"]');
+    await page.evaluate(() => { document.querySelector('[data-p3="bp-live"]').__p3Mark = 'one'; });
+    const lg = page.locator('[data-p3="bp-row"][data-bp="lg"] input');
+    await hooks.fill(lg, '768');
+    await lg.press('Enter');
+    await until('0,768,1440,1920');
+    const a = await read();
+    ok(a.widths === '0,768,1440,1920' && a.line === LINE && !a.cut, `${where}: lg typed onto md's 768px, with no settings of its own, and the page says which one went — ${JSON.stringify(a)}`);
+    ok(a.role === 'status' && a.live === LINE && a.same, `${where}: a screen reader hears it, from the status line that was there before the edit — ${JSON.stringify(a)}`);
+    if (SHOTS) { await hooks.scrollIntoView(page.locator('[data-p3="bp-dropped"]')); await page.screenshot({ path: join(SHOTS, `q5976-bp-${host}-${w}-${theme}.png`) }); }
+    await hooks.click(page.locator('[data-p3="bar-reset"]'));
+    if (host === 'figma') await postMsg(page, { type: 'saved-input', input: null });
+    await until('0,768,1024,1440,1920');
+    const b = await read();
+    ok(b.widths === '0,768,1024,1440,1920' && b.line === null && b.live === '', `${where}: Reset brings lg back, and the line goes — ${JSON.stringify(b)}`);
+    await hooks.click(page.locator('[data-p3="undo-reset"]'));
+    await until('0,768,1440,1920');
+    const c = await read();
+    ok(c.widths === '0,768,1440,1920' && c.line === LINE, `${where}: Undo reset puts the move back, and the line is true again — ${JSON.stringify(c)}`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
 // #2047: a column count off the offered list (any whole number 4–24 is legal) is shown as it is, base and per breakpoint.
