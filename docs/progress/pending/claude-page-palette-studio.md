@@ -1,0 +1,3 @@
+## (2026-12-24) — Studio picks the page's palette and step (#5976)
+
+**What changed.** On Color › Surfaces & fills, a light page's Primary, Secondary and Tertiary pickers have every palette the brand has but the status ones. They use the picker the inverse tiers already had. The page itself offers only the steps light enough to be one, so nobody meets the engine's refusal, and a dark page still offers the grays. **Why / what a diff cannot show.** The lightness rule is read from the engine (`PAGE_MIN_L`, now exported), and the test asks the engine to build every step of every palette, so the two can't drift.
