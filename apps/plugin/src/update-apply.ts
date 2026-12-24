@@ -1878,6 +1878,8 @@ export const NOT_FROM_A_CHECK = "that previewHash isn't one this check has given
 export const staleRefusal = (previewHash: string, issued?: (h: string) => boolean): string => (issued && !issued(previewHash) ? NOT_FROM_A_CHECK : CHANGED_SINCE_CHECK);
 
 /** A set the apply entered and wrote nothing to (see `idle` in `applyVerdict`). */
+/** #5922: how many instances left to the component that holds them the result names; the rest are counted. */
+const FOLLOWS_NAMED = 3;
 const isIdle = (o: SetOutcome): boolean => !o.refused && !o.stopped && o.skipped.length > 0 && !o.updated.length && !o.added && !o.renamed && !o.deprecated.length && !o.merged?.length && !o.sizesRemoved && !o.sizesKept && !o.moved && !o.setMoved;
 
 /** #3711 (Q-UF3 A): `completed` is true when the run went through every set it was given: none stopped, none refused or
@@ -1933,6 +1935,8 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
     // #5892, #5893 (DRAFT wording): each placed instance Figma refused, and each left alone because it changed since. Said
     // for a stopped set too: a changed instance's saved copy is gone once this run ends.
     for (const c of [o.carried, o.carriedText, o.carriedNest]) if (c) lines.push(...c.refused, ...c.left);
+    // #5922 (DRAFT wording): the instances this set left to the component that holds them, which the check had named alone.
+    for (const c of [o.carried, o.carriedText]) if (c?.follows.length) lines.push(...c.follows.slice(0, FOLLOWS_NAMED), ...(c.follows.length > FOLLOWS_NAMED ? [`${o.set}: ${n(c.follows.length - FOLLOWS_NAMED, 'more instance')} inside other instances, not changed here.`] : []));
     if (o.stopped) {
       causes.push(cause('bad', o.def, CAUSE_WHAT.stopped, [o.stopped]));
       lines.push(`${o.set}: stopped (${o.stopped}). ${n(o.updated.length, 'variant')} updated; the rest are unchanged and still read as out of date. Run Update file again to finish, or undo once to revert it.`);

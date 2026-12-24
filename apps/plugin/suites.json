@@ -67,7 +67,7 @@
     { "file": "test-empty-hug.ts", "floor": 7, "shard": 3 },
     { "file": "test-cell-fit.ts", "floor": 8, "shard": 2 },
     { "file": "test-tabs-indicator.ts", "floor": 5, "shard": 2 },
-    { "file": "test-slot-migration.ts", "floor": 125, "shard": 4 },
+    { "file": "test-slot-migration.ts", "floor": 224, "shard": 4 },
     { "file": "test-slot-constraints.ts", "floor": 30, "shard": 4 },
     { "file": "test-style-guide.ts", "floor": 598, "shard": 1 },
     { "file": "test-style-guide-reads.ts", "floor": 12, "shard": 1 },

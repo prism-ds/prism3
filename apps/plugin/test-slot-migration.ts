@@ -84,7 +84,12 @@
  *   · the capture left out of the preview hash (#2722) → `#2722 stale/refused`, `#2722 stale/not filled`.
  *   NOT a mutation any arm can catch: `!o.refused` on the two fills. `applySet` never returns a refused outcome (a set
  *   is refused before the loop, above), so the guard is unreachable; `refused/…` pins the refusal that does run.
+ *   · #5922: any slot above an instance taken as proof it is somebody's (`holds` always false, `slot-holder.ts`) → `a slot's
+ *     default item/left`, `put in a slot inside the holder's own component/left`, `text`; a slot above it not looked at →
+ *     every `/kept`; a holder that can't be read taken as no holder → `a holder whose component can't be read/left`; the
+ *     result not naming those left → every `/left` and `many/counted`.
  */
+import { captureSlotText, type TextMigNode } from './src/slot-text-migration';
 import { figmaAnatomySet, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, type AnatomyPlan, type ComponentDef, type PartDef, componentDefs } from '@prism3/engine/components';
 import { COMPONENT_RENAMES, slotMigrationOf, slotTextMigrationOf } from '@prism3/engine';
 import { uncelled } from '@prism3/engine/harness';
@@ -696,6 +701,46 @@ section('changed since — after a close, a slot the designer has since changed 
   const res = await applyUpdate(w.host, w.api as any, [target], previewHashOf(await previewUpdate(w.host, [target])));
   ok(read(inst) === before && savedOn(w.set()) === '' && !applyVerdict(res).lines.some((l) => l.includes('stays as it is')),
     `#5893 already filled: a slot the closed run had filled is not remade, and isn't called changed (${JSON.stringify(labelsIn(inst))})`);
+}
+
+section('holder — an instance someone put in another instance\'s slot is theirs to carry; one its holder owns is left to it (#5922)');
+{
+  const target: UpdateTarget = { def: 'checkbox-group', plans: figmaAnatomySet(defOf('checkbox-group'), { swapTarget: SWAP_TARGET }) };
+  const node = (id: string, type: string, parent: Model | null, children: Model[] = []): Model => { const m = { id, name: 'Card', type, parent, children } as unknown as Model; for (const c of children) c.parent = m; return m; };
+  /** An instance `id` whose main holds `inMain`, in order from the page. `null`: Figma can't say what its main is. */
+  const holder = (id: string, parent: Model, inMain: string[] | null): Model => { const m = node(id, 'INSTANCE', parent); m.getMainComponentAsync = async () => (inMain === null ? null : node('M:1', 'COMPONENT', null, [node('S:0', 'SLOT', null, inMain.map((x) => node(x, 'INSTANCE', null)))])); return m; };
+  const slot = (parent: Model): Model => node('I9:9;S:0', 'SLOT', parent);
+  // EXPECTED is typed: is it carried? ACTUAL is the slot's labels after the update.
+  const cases: [string, boolean, (id: string) => { id: string; parent: Model }][] = [
+    ['placed in a slot', true, (id) => ({ id, parent: slot(holder('9:9', DESIGNS, [])) })],
+    ['placed in a slot, named as a layer of the holder', true, (id) => ({ id: `I9:9;${id}`, parent: slot(holder('9:9', DESIGNS, ['7:7'])) })],
+    ['placed in a slot of a layer of another instance', true, (id) => ({ id: `I8:8;9:9;${id}`, parent: slot(holder('I8:8;9:9', holder('8:8', DESIGNS, ['9:9']), [])) })],
+    ['a slot\'s default item', false, () => ({ id: 'I9:9;7:7', parent: slot(holder('9:9', DESIGNS, ['7:7'])) })],
+    ['put in a slot inside the holder\'s own component', false, () => ({ id: 'I8:8;9:9;7:7', parent: slot(holder('I8:8;9:9', holder('8:8', DESIGNS, ['I9:9;7:7']), [])) })],
+    ['a layer of the holder', false, () => ({ id: 'I9:9;7:7', parent: holder('9:9', DESIGNS, ['7:7']) })],
+    ['a holder whose component can\'t be read', false, () => ({ id: 'I9:9;7:7', parent: slot(holder('9:9', DESIGNS, null)) })],
+  ];
+  for (const [what, own, at] of cases) {
+    const w = await world(LEGACY['checkbox-group'](), target.plans), medium = memberNamed(w.set(), 'status=default, size=medium');
+    const inst = w.put(place('Contact', medium, w.set(), {}, { row1: { props: { 'Label#1:0': 'Email me' }, control: 'checked' }, row2: { props: { 'Label#1:0': 'Text me' } } }), medium);
+    const to = at(String(inst.id));
+    inst.id = to.id; inst.parent = to.parent;
+    const pre = await previewUpdate(w.host, [target]);
+    const res = await applyUpdate(w.host, w.api as any, [target], previewHashOf(pre));
+    const labels = JSON.stringify(labelsIn(inst)), said = applyVerdict(res).lines.find((l) => l.startsWith('checkbox-group instance "Contact"')) ?? '';
+    if (own) ok(labels.startsWith('["Email me","Text me"') && !said.includes('follows'), `#5922 ${what}/kept: its labels are in the slot after the update (${labels}; ${said || 'no line'})`);
+    else ok(!labels.includes('Email me') && said.includes('follows the component that holds it') && !savedOn(w.set()), `#5922 ${what}/left: it is left to its holder, and the result says so, not only the check (${labels}; ${said || 'no line'})`);
+  }
+  const w = await world(LEGACY['checkbox-group'](), target.plans), medium = memberNamed(w.set(), 'status=default, size=medium');
+  for (let k = 0; k < 5; k++) { const x = w.put(place(`Contact ${k}`, medium, w.set(), {}, { row1: { props: { 'Label#1:0': 'Email me' } } }), medium); x.parent = holder('9:9', DESIGNS, []); }
+  const lines = applyVerdict(await applyUpdate(w.host, w.api as any, [target], previewHashOf(await previewUpdate(w.host, [target])))).lines;
+  ok(lines.filter((l) => l.includes('follows the component')).length === 3 && lines.some((l) => l.includes('2 more instances inside other instances')), `#5922 many/counted: three are named and the rest counted (${JSON.stringify(lines.filter((l) => l.includes('instance')))})`.slice(0, 700));
+  // The slot-text carry (Banner's body) asks the same question. Read directly: which of its instances it takes as theirs.
+  const body = (words: string): Model => node('B:0', 'SLOT', null, [Object.assign(node('T:1', 'TEXT', null), { name: 'placeholder', characters: words })]);
+  const banner = (id: string, parent: Model): Model => { const m = node(id, 'INSTANCE', parent, [Object.assign(body('Typed'), { name: 'body' })]); m.getMainComponentAsync = async () => node('BM:1', 'COMPONENT', null, [Object.assign(body('Default'), { name: 'body' })]); return m; };
+  const both = [banner('I9:9;5:5', slot(holder('9:9', DESIGNS, ['7:7']))), banner('I9:9;7:7', slot(holder('9:9', DESIGNS, ['7:7'])))];
+  const read = await captureSlotText({ children: [{ getInstancesAsync: async () => both }] } as unknown as TextMigNode, { def: 'banner', kind: 'slot-text', slot: 'body', text: 'placeholder', property: 'body', show: 'rich body', hide: 'body', issue: 1 });
+  ok(JSON.stringify([...read.live.keys()]) === '["I9:9;5:5"]' && read.migration.instances.map((c) => !!c.nested).join() === 'false,true', `#5922 text: a Banner put in another instance's slot is carried, and a slot's default one is left to its holder (${[...read.live.keys()].join(', ')})`);
 }
 
 // ---- stopped, slot text (#3225) ------------------------------------------------------------------------------------
