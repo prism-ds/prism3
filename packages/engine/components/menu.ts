@@ -169,7 +169,7 @@ export const menuItem: ComponentDef = {
         note: 'The check, shown on a checkbox or radio item that is on.',
       },
       leadingVisual: {
-        kind: 'slot',
+        kind: 'slot', mirror: 'per-glyph',
         size: 'icon',
         optional: true,
         nesting: { kind: 'swap' },
@@ -288,7 +288,7 @@ export const menuItem: ComponentDef = {
         class: 'right-to-left',
         disposition: 'unsupported',
         description:
-          'right-to-left — the row mirrors through logical properties: the check and icon move to the right, the shortcut and chevron to the left, and the chevron points left.',
+          'right-to-left — the row mirrors through logical properties: the check and icon move to the right, the shortcut and chevron to the left, and the chevron points left. A leading icon flips only if it points a direction, such as an arrow; any other icon stays as drawn.',
       },
       {
         class: 'localization',

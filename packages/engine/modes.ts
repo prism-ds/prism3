@@ -383,8 +383,8 @@ const modeConfigs = (ns: string, neutralPalette: string, neutral: Step[], surfac
   // its bands always land on a real ramp step (the `{ palette, step }` object never asks for 0/1000).
   const surfAtP = (paletteName: string, num: number): Cand => {
     if (paletteName === neutralPalette) return surfAt(num);
-    const steps = stepsByPalette.get(paletteName) ?? neutral;
-    const s = nearestIn(steps, num);
+    // An undeclared palette throws (#1240): neutral's steps under its name would be a wrong value under a right-looking path.
+    const s = nearestIn(must(stepsByPalette.get(paletteName), `palette '${paletteName}'`), num);
     return cand(`${ns}.${paletteName}.${s.key}`, s.rgb);
   };
   // A surface anchor → (palette, step number). Neutral for `white`/`black`/`number` (byte-identical to
