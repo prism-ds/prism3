@@ -1294,7 +1294,7 @@ if (browser) {
 }
 
 /** A booted app on the opening page, Color › Palettes (the two panes, from S2). Studio: from the start
- *  screen's prism3 chip (or `brand`'s), the OS scheme emulated, `query` (web only) appended to the page URL.
+ *  screen's prism3 chip (or `brand`'s), the OS scheme emulated, `query` appended to the page URL.
  *  Plugin: Figma's theme stubbed, then the start screen the host asks for, then the same example. Named
  *  options, so `brand` (#2194) and `query` (#2124) can't be passed in each other's place. */
 // `scale` (#3911): the device scale factor, for a section whose screenshots a person reads (2); measurements leave it at 1.
@@ -1320,7 +1320,7 @@ const open = async ({ host, theme, w, h, store, query = '', brand = 'prism3', pr
     if (watch) { await watchStalls(page); delete page[UNWATCHED]; }
     await hooks.click(page.locator('[data-p3="start-example"]').filter({ hasText: brand }));
   } else {
-    await page.goto(`${ORIGIN}/plugin?figma=${theme}`, { waitUntil: 'load' });
+    await page.goto(`${ORIGIN}/plugin?figma=${theme}${query.replace('?', '&')}`, { waitUntil: 'load' });
     if (watch) { await watchStalls(page); delete page[UNWATCHED]; }
     await page.evaluate(() => window.postMessage({ pluginMessage: { type: 'restore-input-empty' } }, '*'));
     await hooks.click(page.locator('[data-p3="start-example"]').filter({ hasText: brand }));
@@ -35798,6 +35798,176 @@ const steady = async (page, sel, post) => {
   } finally { await agent.ctx.close(); }
 }
 } // 6313
+
+if (runs('5484-card')) {
+console.log(`\n#5484 — the message card, on the built Studio and panel\n${'='.repeat(78)}`);
+// Owner decisions Q-MS13 A, Q-MS16 A and Q-MS2 to Q-MS11 A (2026-12-24), as drawn in "Messages, round three". No part of Studio
+// puts a message on the card yet, so the local builds lend `__prism3Messages` on `?p3-test-hooks` (entry.ts); the site and a
+// release carry neither. EXPECTED, typed from the drawing: 360 wide, 16 in (24 up in the panel), a 4px bar as tall as the card,
+// 16 round the words, 12 from icon to words, 4, 8 and 12 between them, 8 between buttons. Mutations, each failing here by name:
+// `justify-content: flex-end` and the dock's own height → `stretched`; the bar inset 12px → `bar`; `position-anchor` dropped →
+// `clear of … rail-documentation`; `left: var(--p3-rail-w)` → `0` → `rail` at 380; the `::after` room dropped → `reach`; the
+// lines put inside the card → `heard`; `drawnOf` never equal → `once`; `from` never kept → `focus back`; the sort's rank
+// dropped → `worst`; the `b.at - a.at` turned round → `newest`; a message icon's path swapped → `icon`; `info-bar` mapped to
+// `color.border.primary` → the build's own pair, and `contrast` here.
+const CARD = (id, level, title, body, detail, actions, dismiss) => ({ id, type: 'banner', level, title, body, detail, actions: actions.map(([label, h]) => ({ label, hook: h })), dismiss: { label: dismiss, hook: 'card-dismiss' } });
+const CARDS = {
+  danger: CARD('file-brand-refused', 'danger', "This file's brand couldn't be opened", 'Update file and Clean up are off, so nothing in the file gets overwritten.', 'UnrecognizedPersistedInputError: stored brand is from a newer build', [['Go to Start', 'card-act']], 'Dismiss'),
+  warning: CARD('other-tab-saved', 'warning', 'This brand is open in another tab', 'The other tab has newer changes, so this tab has stopped saving.', 'storage event: the saved brand was changed by another tab', [['Open the newer brand', 'card-act'], ['Keep this one', 'card-act-2']], 'Dismiss'),
+  info: CARD('kept-work', 'info', 'You have work from December 20', 'Theme edits and a pasted design.md are kept on this computer, not in this file.', null, [['Bring back', 'card-act']], 'Discard'),
+  success: CARD('saved-brand-updated', 'success', 'File updated', '3 sets were updated.', null, [], 'Dismiss'),
+};
+const CARD_SPOKEN = { danger: ['alert', 'Critical: '], warning: ['status', 'Warning: '], info: ['status', 'Info: '], success: ['status', 'Success: '] };
+// The Banner's own solid icons, read from the engine's emitted set, not from the chrome's copy (docs/34).
+const CARD_ICON = Object.fromEntries(['danger', 'warning', 'info', 'success'].map((l) =>
+  [l, new RegExp(`'status-${l}-solid': "([^"]+)"`).exec(readFileSync(join(REPO, 'packages/engine/icon-glyphs.ts'), 'utf8'))?.[1] ?? 'none in the engine']));
+const cardPut = async (page, ...ms) => { await page.evaluate((all) => { for (const m of all) window.__prism3Messages.put(m); }, ms); await settle(page); };
+const cardDrop = async (page, ...ids) => { await page.evaluate((all) => { for (const id of all) window.__prism3Messages.drop(id); }, ids); await settle(page); };
+/** The card on top, measured: its boxes, inks and what it says. */
+const cardRead = (page) => page.evaluate(() => {
+  const at = (n) => { const r = n.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; };
+  const c = [...document.querySelectorAll('[data-p3="message-card"]')].at(-1);
+  if (!c) return null;
+  const q = (h) => c.querySelector(`[data-p3="${h}"]`), bar = getComputedStyle(c, '::before'), cs = getComputedStyle(c);
+  const text = q('message-title').parentElement, ico = c.querySelector('svg');
+  const lum = (v) => { const [r, g, b] = v.match(/[\d.]+/g).slice(0, 3).map((x) => { const y = Number(x) / 255; return y <= 0.04045 ? y / 12.92 : ((y + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return Math.round((x + 0.05) / (y + 0.05) * 100) / 100; };
+  const buttons = [...text.lastElementChild.querySelectorAll('button')].map((b) => ({ ...at(b), label: b.textContent, edge: getComputedStyle(b).borderTopColor }));
+  return { card: at(c), level: c.dataset.level, bar: { w: parseFloat(bar.width), h: parseFloat(bar.height), radius: bar.borderTopLeftRadius }, corner: cs.borderTopLeftRadius + ' ' + cs.borderTopRightRadius,
+    icon: at(ico), path: ico.querySelector('path').getAttribute('d'), iconName: ico.getAttribute('aria-label'), text: at(text), end: Math.max(...[...text.children].map((n) => at(n).b)),
+    gaps: [...text.children].slice(1).map((n, i) => Math.round((at(n).t - at(text.children[i]).b) * 10) / 10), title: at(q('message-title')), body: at(q('message-body')), buttons, shadow: cs.boxShadow,
+    cut: [...c.querySelectorAll('p,button,summary,pre')].filter((n) => n.checkVisibility() && (n.scrollWidth > n.clientWidth + 1 && getComputedStyle(n).display !== 'inline')).map((n) => n.textContent),
+    contrast: { bar: ratio(bar.backgroundColor, cs.backgroundColor), icon: ratio(getComputedStyle(ico).color, cs.backgroundColor), text: ratio(getComputedStyle(q('message-body')).color, cs.backgroundColor) } };
+});
+/** What the cards lie on that a person can't scroll out from under them: the rail, the top bar, the grip and any control with no scroller round it. */
+const cardOver = (page) => page.evaluate(() => {
+  // As the dock shows them: what an open stack has scrolled out of it lies on nothing.
+  const dock = document.querySelector('[data-p3="message-dock"]').getBoundingClientRect();
+  const cards = [...document.querySelectorAll('[data-p3="message-dock"] > *')].map((n) => n.getBoundingClientRect()).map((r) => ({ left: r.left, right: r.right, top: Math.max(r.top, dock.top), bottom: Math.min(r.bottom, dock.bottom) })).filter((r) => r.bottom > r.top);
+  const hits = (n) => { const q = n.getBoundingClientRect(); return q.width > 0 && cards.some((r) => q.left < r.right - 0.5 && q.right > r.left + 0.5 && q.top < r.bottom - 0.5 && q.bottom > r.top + 0.5); };
+  const scrolls = (n) => { for (let s = n.parentElement; s; s = s.parentElement) { const cs = getComputedStyle(s); if (cs.position === 'sticky' || cs.position === 'fixed') return false; if (/auto|scroll/.test(cs.overflowY) && s.scrollHeight > s.clientHeight + 1) return true; } return false; };
+  const fixed = [...document.querySelectorAll('[data-p3="rail"], .p3-bar, [data-p3="resize-grip"], .p3-resize-grip')];
+  const controls = [...document.querySelectorAll('button, a[href], input, select, textarea, summary, [role="tab"]')].filter((n) => !n.closest('[data-p3="message-cards"]') && n.checkVisibility() && !scrolls(n));
+  const out = cards.filter((r) => r.top < 0 || r.left < 0 || r.right > innerWidth || r.bottom > innerHeight).length;
+  return { n: cards.length, out, over: [...new Set([...fixed, ...controls].filter(hits).map((n) => n.dataset.p3 ?? n.className ?? n.tagName))] };
+});
+/** Every scroller scrolled to its end, the controls a card still lies on: none may be left with nowhere to go. */
+const cardStuck = (page) => page.evaluate(async () => {
+  for (const n of document.querySelectorAll('.p3-frame *')) if (/auto|scroll/.test(getComputedStyle(n).overflowY) && !n.closest('[data-p3="message-cards"]')) n.scrollTop = 1e6;
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const cards = [...document.querySelectorAll('[data-p3="message-card"]')].map((n) => n.getBoundingClientRect());
+  return [...document.querySelectorAll('button, a[href], input, select, textarea, summary')].filter((n) => !n.closest('[data-p3="message-cards"]') && n.checkVisibility()).filter((n) => {
+    const q = n.getBoundingClientRect(); if (!q.width || !cards.some((r) => q.left < r.right - 0.5 && q.right > r.left + 0.5 && q.top < r.bottom - 0.5 && q.bottom > r.top + 0.5)) return false;
+    // Drawn there, not scrolled away inside a list of its own.
+    for (let s = n.parentElement; s; s = s.parentElement) if (getComputedStyle(s).overflowY !== 'visible') { const b = s.getBoundingClientRect(); if (q.bottom <= b.top || q.top >= b.bottom) return false; }
+    return true; }).map((n) => n.dataset.p3 ?? n.textContent.trim().slice(0, 30));
+});
+for (const [host, w, h] of [['web', 1280, 800], ['figma', 1280, 800], ['web', 760, 640], ['figma', 760, 640], ['web', 380, 640], ['figma', 380, 640]]) for (const theme of ['light', 'dark']) {
+  const where = `5484-card ${host} ${w} ${theme}`;
+  const { ctx, page, errors } = await open({ host, theme, w, h, query: '?p3-test-hooks', scale: SHOTS ? 2 : 1 });
+  let step = 'levels';
+  try {
+    const up = host === 'figma' ? 24 : 16, wide = Math.min(360, w - 60 - 32);
+    for (const level of ['danger', 'warning', 'info', 'success']) {
+      const m = CARDS[level];
+      await cardPut(page, m);
+      const c = await cardRead(page);
+      if (!c) { ok(false, `${where}: #5484 ${level}: a card shows`); continue; }
+      const says = m.detail ? 3 : 2, near = (a, b) => Math.abs(a - b) <= 0.6;
+      ok(near(c.card.b - c.end, 17) && near(c.title.t - c.card.t, 17) && c.card.h < h / 2, `${where}: #5484 ${level}: the card is as tall as its content, never stretched (${c.card.h} tall; ${c.card.b - c.end} under the last line)`);
+      ok(near(c.card.w, wide) && near(w - c.card.r, 16) && near(h - c.card.b, up), `${where}: #5484 ${level}: ${wide} wide at the bottom right, 16 in and ${up} up (${JSON.stringify([c.card.w, w - c.card.r, h - c.card.b])})`);
+      ok(c.bar.w === 4 && near(c.bar.h, c.card.h) && c.bar.radius === '0px' && c.corner === '0px 8px', `${where}: #5484 ${level}: the bar is the card's whole left edge, 4 wide with straight ends, and only the right corners are round (${JSON.stringify([c.bar, c.card.h, c.corner])})`);
+      ok(near(c.icon.w, 18) && near(c.text.l - c.icon.r, 12) && near(c.icon.l - c.card.l, 20) && c.gaps[0] === 4 && (says === 2 || c.gaps[1] === 8) && c.gaps.at(-1) === 12, `${where}: #5484 ${level}: spaced 12, 4, 8 and 12 (${JSON.stringify([c.icon.w, c.text.l - c.icon.r, c.gaps])})`);
+      ok(c.path === CARD_ICON[level] && c.iconName === CARD_SPOKEN[level][1].slice(0, -2), `${where}: #5484 ${level}: the icon is the Banner's own, named "${c.iconName}"`);
+      ok(c.contrast.bar >= 3 && c.contrast.icon >= 3 && c.contrast.text >= 4.5, `${where}: #5484 ${level}: contrast of the bar, the icon and the words on the card (${JSON.stringify(c.contrast)})`);
+      const labels = [...m.actions.map((a) => a.label), m.dismiss.label], last = c.buttons.at(-1), before = c.buttons.at(-2);
+      ok(JSON.stringify(c.buttons.map((b) => b.label)) === JSON.stringify(labels) && last.edge === 'rgba(0, 0, 0, 0)' && (!before || before.edge !== last.edge) && (!before || last.t > before.b || near(last.l - before.r, 8)) && c.buttons.every((b) => b.h === 28),
+        `${where}: #5484 ${level}: the action, then ${m.dismiss.label} as a text button right beside it (${JSON.stringify(c.buttons.map((b) => [b.label, Math.round(b.l), Math.round(b.t), b.h]))})`);
+      ok(c.cut.length === 0, `${where}: #5484 ${level}: no words are cut (${JSON.stringify(c.cut)})`);
+      if (SHOTS) await page.screenshot({ path: join(SHOTS, `5484-card-${host}-${w}-${theme}-${level}.png`) });
+      await cardDrop(page, m.id);
+      ok(await page.evaluate(() => document.querySelector('[data-p3="message-cards"]').hidden), `${where}: #5484 ${level}: dropped, nothing is left`);
+    }
+    step = 'pages';
+    await cardPut(page, CARDS.warning);
+    for (const area of await page.$$eval('.p3-rail-areas button', (all) => all.filter((n) => n.dataset.p3 && !n.disabled).map((n) => n.dataset.p3))) {
+      await hooks.click(page.locator(`[data-p3="${area}"]`));
+      await settle(page);
+      const o = await cardOver(page);
+      ok(o.n === 1 && o.out === 0 && o.over.length === 0, `${where}: #5484 clear of the rail, the top bar, the grip and every control that doesn't scroll, on ${area} (${JSON.stringify(o)})`);
+      const stuck = await cardStuck(page), after = await cardOver(page);
+      ok(stuck.length === 0 && after.out === 0 && after.over.length === 0, `${where}: #5484 reach: at the end of ${area} no control is left under the card (${JSON.stringify([stuck, after])})`);
+    }
+    step = 'several';
+    await hooks.click(page.locator('[data-p3="rail-theme"]'));
+    await cardPut(page, CARDS.success, CARDS.danger, CARDS.info, { ...CARDS.warning, id: 'not-saving', title: 'Your edits are not being saved' });
+    const stack = () => page.evaluate(() => [...document.querySelector('[data-p3="message-dock"]').children].map((n) => n.dataset.p3 === 'message-more' ? n.textContent : n.dataset.message));
+    ok(JSON.stringify(await stack()) === JSON.stringify(['4 more', 'file-brand-refused']), `${where}: #5484 worst: five at once show the Critical one alone, under "4 more" (${JSON.stringify(await stack())})`);
+    await cardDrop(page, 'file-brand-refused');
+    ok(JSON.stringify(await stack()) === JSON.stringify(['3 more', 'not-saving']), `${where}: #5484 newest: of two Warnings the later one shows (${JSON.stringify(await stack())})`);
+    await hooks.click(page.locator('[data-p3="message-more"]'));
+    await settle(page);
+    const opened = await stack(), dock = await page.evaluate(() => { const d = document.querySelector('[data-p3="message-dock"]'), r = d.getBoundingClientRect(); return { top: r.top, h: r.height, end: d.scrollHeight - d.scrollTop - d.clientHeight, tall: [...d.children].every((n) => n.scrollHeight <= n.clientHeight + 1), bar: document.querySelector('.p3-bar').getBoundingClientRect().bottom }; });
+    ok(JSON.stringify(opened) === JSON.stringify(['other-tab-saved', 'kept-work', 'saved-brand-updated', 'Show less', 'not-saving']), `${where}: #5484 "3 more" opens the rest above it, worst first (${JSON.stringify(opened)})`);
+    ok(dock.top >= dock.bar && dock.h <= Math.max(h / 2, 352) + 0.6 && dock.end <= 1 && dock.tall && (await cardOver(page)).over.length === 0, `${where}: #5484 the open stack stops at half the window, scrolls, and starts at the worst (${JSON.stringify(dock)})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5484-card-${host}-${w}-${theme}-more.png`) });
+    await hooks.click(page.locator('[data-p3="message-more"]'));
+    ok(JSON.stringify(await stack()) === JSON.stringify(['3 more', 'not-saving']), `${where}: #5484 Show less folds them again`);
+    if (theme === 'light' && w === 760) {
+      step = 'heard';
+      await cardDrop(page, 'other-tab-saved', 'kept-work', 'saved-brand-updated', 'not-saving');
+      await page.evaluate(() => { window.__heard = []; for (const n of document.querySelectorAll('[data-p3="message-alert"], [data-p3="message-status"]')) { new MutationObserver(() => { if (n.textContent) window.__heard.push([n.getAttribute('role'), n.textContent, n.closest('[inert]') !== null || !!n.closest('[data-p3="message-cards"]')]); }).observe(n, { childList: true, characterData: true, subtree: true }); } });
+      await page.locator('[data-p3="rail-theme"]').focus();
+      for (const level of ['danger', 'warning', 'info', 'success']) { await cardPut(page, CARDS[level]); await cardPut(page, structuredClone(CARDS[level])); }
+      const heard = await page.evaluate(() => window.__heard);
+      ok(JSON.stringify(heard) === JSON.stringify(['danger', 'warning', 'info', 'success'].map((l) => [CARD_SPOKEN[l][0], `${CARD_SPOKEN[l][1]}${CARDS[l].title} ${CARDS[l].body}`, false])), `${where}: #5484 heard once each, an alert for Critical and a status for the rest, on lines the drawer can't silence (${JSON.stringify(heard)})`);
+      await cardDrop(page, 'file-brand-refused');
+      await cardPut(page, CARDS.danger);
+      ok((await page.evaluate(() => window.__heard.length)) === 5, `${where}: #5484 one that comes back is read again`);
+      const region = await page.evaluate(() => { const d = document.querySelector('[data-p3="message-dock"]'); return [d.getAttribute('role'), d.getAttribute('aria-label'), document.activeElement?.dataset.p3, d.querySelectorAll('[role="alert"], [role="status"]').length]; });
+      ok(JSON.stringify(region) === JSON.stringify(['region', 'Messages', 'rail-theme', 0]), `${where}: #5484 a region named Messages, and focus stays where it was (${JSON.stringify(region)})`);
+      step = 'focus';
+      const press = async (role) => { await page.locator(`[data-message="file-brand-refused"] [data-p3="${role}"]`).focus(); await page.keyboard.press('Enter'); await settle(page); };
+      await press('card-act');
+      ok(JSON.stringify(await page.evaluate(() => [window.__prism3Messages.pressed, document.activeElement.dataset.p3])) === JSON.stringify([['card-act'], 'card-act']), `${where}: #5484 the action runs what the message lent it, and the card stays until its owner drops it`);
+      await cardPut(page, { ...CARDS.danger, body: 'The words changed.' });
+      ok((await page.evaluate(() => document.activeElement.dataset.p3)) === 'card-act', `${where}: #5484 new words keep focus on the button that had it`);
+      await press('card-dismiss');
+      const back = await page.evaluate(() => [document.activeElement.dataset.p3, !!document.querySelector('[data-message="file-brand-refused"]')]);
+      ok(JSON.stringify(back) === JSON.stringify(['rail-theme', false]), `${where}: #5484 focus back where it was once Dismiss takes the card (${JSON.stringify(back)})`);
+      step = 'details';
+      const det = page.locator('[data-message="other-tab-saved"] [data-p3="message-detail"]');
+      ok(!(await det.evaluate((n) => n.open)) && (await det.locator('[data-p3="message-detail-text"]').textContent()) === CARDS.warning.detail, `${where}: #5484 the technical text is behind Details, closed`);
+      await hooks.click(det.locator('summary'));
+      await cardPut(page, structuredClone(CARDS.warning));
+      const openCard = await cardRead(page);
+      ok((await det.evaluate((n) => n.open)) && openCard.cut.length === 0 && (await cardOver(page)).over.length === 0, `${where}: #5484 opened, Details stays open when the same message is put again, and nothing is cut (${JSON.stringify(openCard.cut)})`);
+      if (SHOTS) await page.screenshot({ path: join(SHOTS, `5484-card-${host}-${w}-${theme}-details.png`) });
+      await hooks.click(det.locator('[data-p3="message-copy"]'));
+      await page.waitForFunction(() => document.querySelector('[data-p3="message-copy"]').textContent !== 'Copy', null, WAIT);
+      ok((await det.locator('[data-p3="message-copy"]').textContent()) === 'Copied' && (await page.evaluate(() => document.activeElement.dataset.p3)) === 'message-copy', `${where}: #5484 Copy says Copied, and keeps focus`);
+      step = 'shadow';
+      // T5's third sanctioned use, typed here: 8 down, 24 of blur, drawn in 4, in the scrim. Nothing else in the chrome may cast one.
+      const cast = await page.evaluate(() => [...document.querySelectorAll('.p3-frame, .p3-frame *')].filter((n) => !n.closest('[data-content]') && getComputedStyle(n).boxShadow !== 'none').map((n) => [n.dataset.p3 ?? n.className, getComputedStyle(n).boxShadow.replace(/^rgba?\([^)]+\) /, '')]));
+      ok(cast.length === 2 && cast.every(([p, v]) => ['message-card', 'message-more'].includes(p) && v === '0px 8px 24px -4px'), `${where}: #5484 shadow: the card and "2 more" cast one, and nothing else (${JSON.stringify(cast)})`);
+      step = 'forced colors';
+      await page.emulateMedia({ forcedColors: 'active' });
+      const forced = await page.evaluate(() => { const c = [...document.querySelectorAll('[data-p3="message-card"]')].at(-1), ink = getComputedStyle(c).color; return [getComputedStyle(c, '::before').backgroundColor === ink, getComputedStyle(c).borderTopColor === ink, getComputedStyle(c.querySelector('svg')).color === ink]; });
+      ok(forced.every(Boolean), `${where}: #5484 forced colors: the bar, the edge and the icon take the system's ink (${JSON.stringify(forced)})`);
+      await page.emulateMedia({ forcedColors: 'none' });
+      if (host === 'figma') {
+        step = 'under the drawer';
+        await updatesOpen(page);
+        const under = await page.evaluate(() => { const c = [...document.querySelectorAll('[data-p3="message-card"]')].at(-1).getBoundingClientRect(), t = document.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2); return [!!document.querySelector('[data-p3="message-cards"]').closest('[inert]'), !t.closest('[data-p3="message-cards"]')]; });
+        ok(under.every(Boolean), `${where}: #5484 the Updates drawer lies over the card and holds it with the page (${JSON.stringify(under)})`);
+        await updatesClosed(page);
+      }
+    }
+    ok(errors.length === 0, `${where}: no console errors (${errors.join(' | ')})`);
+  } catch (e) { ok(false, `${where}: ran to its end (at ${step}: ${e.message.split('\n')[0]})`); }
+  await ctx.close();
+}
+} // 5484-card
 
 if (runs('5866-ends')) {
 console.log(`\n#5866 — a run that ends is said by a toast, and the Updates button only counts\n${'='.repeat(78)}`);

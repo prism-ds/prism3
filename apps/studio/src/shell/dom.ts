@@ -187,6 +187,15 @@ export const glyph = (name: Glyph): SVGSVGElement => {
   svg.dataset.icon = GLYPHS[name];
   return svg;
 };
+/** A solid icon, one filled path: a message's level (`message-cards.ts`). Named for assistive technology by `name`, or
+ *  decorative on null. */
+export const solidGlyph = (d: string, name: string | null): SVGSVGElement => {
+  const svg = drawn([d]);
+  svg.setAttribute('fill', 'currentColor');
+  svg.setAttribute('stroke', 'none');
+  if (name !== null) { svg.removeAttribute('aria-hidden'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', name); }
+  return svg;
+};
 /**
  * A STATE'S MARK IN A MESSAGE (#5827, owner decision 2026-12-22): in the panel a warning, a success or a failure shows the
  * drawn icon, never the text character. The plugin writes `⚠`, `✓` and `✗` into its messages, and they stay in the data:

@@ -2426,6 +2426,62 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-btn.p3-upd-btn .p3-upd-result > .p3-ico { color: var(--p3-ok-icon); }
 .p3-btn.p3-upd-btn .p3-upd-result[data-kind="warn"] > .p3-ico { color: var(--p3-warn-icon); }
 .p3-btn.p3-upd-btn .p3-upd-result[data-kind="bad"] > .p3-ico { color: var(--p3-bad-icon); }
+/* ── the message cards (#5484, "Messages, round three"; `message-cards.ts`) ────────────────────────────────────────────
+   A white card at the page's bottom right, over the page and under the Updates drawer and every dialog. `.p3-cards` is only the
+   room they may take: under the top bar, beside the rail, above the bar a page keeps at its own foot (`anchor()`, or a fixed
+   step up where a browser has none), and clear of the plugin's resize grip. It draws nothing and takes no pointer. The dock
+   in it is as tall as what it holds, so a card is never stretched, and scrolls past half the window. */
+.p3-review-foot, .p3-export-page > .p3-bardlg-foot, .p3-cp-bar, .p3-sg-actbar { anchor-name: --p3-foot; }
+.p3-cards {
+  position: fixed; z-index: 34; right: 0; bottom: 0; left: var(--p3-rail-w); display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-end; pointer-events: none;
+  position-anchor: --p3-foot; bottom: anchor(--p3-foot top, 0%);
+  font-family: var(--p3-font-ui); font-size: var(--p3-fs-14); line-height: var(--p3-lh-cozy); color: var(--p3-text);
+}
+.p3-cards[hidden] { display: none; }
+.p3-cards-dock {
+  box-sizing: border-box; display: flex; flex-direction: column; gap: var(--p3-space-100); width: calc(var(--p3-l-col) * 5 + 2 * var(--p3-space-200)); max-width: 100%;
+  min-height: 0; max-height: min(100dvh - 2 * var(--p3-bar-h), max(50dvh, var(--p3-dlg-unit) * 2.5 + 2 * var(--p3-space-200))); padding: var(--p3-space-200); overflow: hidden auto;
+}
+.p3-cards[data-grip] > .p3-cards-dock { padding-bottom: var(--p3-space-300); }
+/* Room at the end of the page under a card, so a control it lies on can always be scrolled out from under it. */
+.p3-frame:has(> .p3-cards:not([hidden])) :is(.p3-sgpage:not(:has(.p3-sg-actbar, .p3-export-page)), .p3-preview-body, .p3-levers, .p3-review-scroll)::after { content: ""; display: block; flex: none; height: calc(var(--p3-dlg-unit) * 2.5); }
+.p3-frame:has(> .p3-cards:not([hidden])) .p3-sg-actbar { margin-top: calc(var(--p3-dlg-unit) * 2.5); }
+.p3-cards-dock > * { flex: none; pointer-events: auto; }
+.p3-msgcard {
+  position: relative; box-sizing: border-box; display: grid; grid-template-columns: var(--p3-icon-sm) minmax(0, 1fr); column-gap: var(--p3-space-150); align-items: start; padding: var(--p3-space-200); padding-left: calc(var(--p3-space-200) + var(--p3-space-050));
+  border: var(--p3-bw-hairline) solid var(--p3-line-1); border-left: 0; border-radius: 0 var(--p3-radius-xl) var(--p3-radius-xl) 0; background: var(--p3-card-bg);
+}
+.p3-msgcard, .p3-btn.p3-cards-more { box-shadow: 0 var(--p3-space-100) var(--p3-space-300) calc(-1 * var(--p3-space-050)) var(--p3-scrim); }
+/* The bar is a box of its own, not the left edge: an edge meets the hairlines on a slant, and its ends are straight. */
+.p3-msgcard::before { content: ""; position: absolute; inset: calc(-1 * var(--p3-bw-hairline)) auto calc(-1 * var(--p3-bw-hairline)) 0; width: var(--p3-space-050); }
+.p3-msgcard > .p3-ico { width: var(--p3-icon-sm); height: var(--p3-icon-sm); }
+.p3-msgcard[data-level="danger"]::before { background: var(--p3-bad-bar); }
+.p3-msgcard[data-level="warning"]::before { background: var(--p3-warn-bar); }
+.p3-msgcard[data-level="info"]::before { background: var(--p3-info-bar); }
+.p3-msgcard[data-level="success"]::before { background: var(--p3-ok-bar); }
+:is(.p3-msgcard, .p3-cards-more)[data-level="danger"] > .p3-ico { color: var(--p3-bad-icon); }
+:is(.p3-msgcard, .p3-cards-more)[data-level="warning"] > .p3-ico { color: var(--p3-warn-icon); }
+:is(.p3-msgcard, .p3-cards-more)[data-level="info"] > .p3-ico { color: var(--p3-info-icon); }
+:is(.p3-msgcard, .p3-cards-more)[data-level="success"] > .p3-ico { color: var(--p3-ok-icon); }
+.p3-msgcard-text { min-width: 0; }
+.p3-msgcard-says, .p3-msgcard-body { margin: 0; overflow-wrap: anywhere; }
+.p3-msgcard-says { font-weight: var(--p3-fw-strong); }
+.p3-msgcard-body { margin-top: var(--p3-space-050); }
+.p3-msgcard-detail { margin-top: var(--p3-space-100); color: var(--p3-text-2); }
+.p3-msgcard-detail > summary { width: fit-content; cursor: pointer; text-decoration: underline; text-underline-offset: var(--p3-space-025); }
+.p3-msgcard-detail > summary:focus-visible { outline: var(--p3-focus-width) solid var(--p3-focus-ring); outline-offset: var(--p3-focus-offset); }
+.p3-msgcard-pre {
+  margin: var(--p3-space-100) 0; padding: var(--p3-space-100); border: var(--p3-bw-hairline) solid var(--p3-line-1); border-radius: var(--p3-radius-md); background: var(--p3-bg-page); color: var(--p3-text);
+  font-family: var(--p3-font-mono); font-size: var(--p3-fs-11); line-height: var(--p3-lh-cozy); white-space: pre-wrap; overflow-wrap: anywhere;
+}
+/* The action, then Dismiss as a text button right after it (Q-MS16 A): small, and on a second row when they don't fit. */
+.p3-msgcard-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--p3-space-100); margin-top: var(--p3-space-150); }
+.p3-btn.p3-msgcard-btn { min-height: var(--p3-ctl-h-xs); max-width: 100%; padding: 0 calc(var(--p3-space-100) + var(--p3-space-025)); border-color: var(--p3-edge); font-size: var(--p3-fs-12); }
+.p3-btn.p3-msgcard-btn.p3-btn-ghost { padding-inline: var(--p3-space-100); border-color: transparent; }
+/* Alone, its word starts where the sentence does. */
+.p3-btn.p3-msgcard-btn.p3-btn-ghost:only-child { margin-inline-start: calc(-1 * var(--p3-space-100)); }
+.p3-btn.p3-msgcard-btn:where(:not(:disabled, [aria-disabled="true"])):hover { border-color: var(--p3-field-edge-hover); }
+.p3-btn.p3-cards-more { align-self: flex-end; gap: var(--p3-space-075); padding: 0 var(--p3-space-150); border-color: var(--p3-line-1); border-radius: var(--p3-radius-pill); background: var(--p3-card-bg); font-size: var(--p3-fs-12); }
 /* #5866 (Q5866.10 A): the panel's toast, at the foot of the page or just above the page's own foot (`toast.ts`), clear of the left rail, over the page and the Updates drawer and under a
    dialog. No shadow (T5): the inverse ground lifts it off the page. */
 .p3-toast {
@@ -2828,6 +2884,9 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
   .p3-status-dot[data-state="run"] { background-color: Canvas; }
   /* #5866: the Updates button's count, and a result in its place, keep their shape once the fill is forced away. */
   .p3-toast, .p3-upd-badge, .p3-upd-result { border: var(--p3-bw-hairline) solid CanvasText; }
+  .p3-msgcard, .p3-btn.p3-cards-more { border-color: CanvasText; }
+  .p3-msgcard[data-level]::before { background: CanvasText; forced-color-adjust: none; }
+  .p3-msgcard > .p3-ico { color: CanvasText; }
   .p3-seg-tab:is([aria-selected="true"], [aria-pressed="true"], [aria-checked="true"]) .p3-dot { background-color: HighlightText; }
   /* #5825: a progress fill is Highlight on Canvas, the system's own pair. The bar's track keeps an edge; the ring's track
      is a hairline under the full-width arc, so the two differ by weight as well as color. */

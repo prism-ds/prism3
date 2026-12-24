@@ -34,7 +34,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const MARKERS = ['p3-test-hooks', '__prism3TestEdit'];
+const MARKERS = ['p3-test-hooks', '__prism3TestEdit', '__prism3Messages'];
 
 let failed = 0;
 let executed = 0;
@@ -76,6 +76,9 @@ ok(bundle.length > 100_000, `the deployed bundle is a real bundle (${bundle.leng
     `the deployed bundle (build-site.mjs) carries no reachable "__prism3TestEdit"`,
     all.length ? `${all.length} occurrence(s); first …${bundle.slice(Math.max(0, all[0] - 120), all[0] + 40).replace(/\s+/g, ' ')}…` : '');
 }
+
+// #5484: the message cards' hook, held the same way.
+ok(bundle.length > 0 && !bundle.includes('__prism3Messages'), `the deployed bundle (build-site.mjs) carries no "__prism3Messages"`);
 
 // #5565 S1: the plugin-only views never reach the web page. `commit.isFigma` is a run-time flag esbuild cannot prune, so
 // the lends and mounts that reach these modules are gated on the `PRISM3_HOST` define (`main.ts`, `shell/frame.ts`), and

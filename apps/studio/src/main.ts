@@ -940,6 +940,8 @@ let sgGroundCaps = 0;
 let app: HTMLElement;
 export const mountApp = (root: HTMLElement): void => { app = root; };
 /** The new frame (S1.2), mounted by the first `build()` and kept; the start window opens in its layer (S12). */
+/** The message cards (#5484), while the shell is up. */
+export const messageCardsNow = (): Frame['cards'] | null => frame?.cards ?? null;
 let frame: Frame | null = null;   // top of the WORKSPACE — the mode bar sits with what it scopes (#432)
 let chromeHost: HTMLElement;      // the sticky header, measured into --chrome-h
 
