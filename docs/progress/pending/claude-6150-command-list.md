@@ -1,4 +1,4 @@
-## (2026-12-23) — The agent command list is one command a line, sorted (#6150)
+## (2026-12-24) — The agent command list is one command a line, sorted (#6150)
 
 **What changed.** `AGENT_COMMANDS` is written one command a line, in order, and so are the hand-typed copies the bridge and agent-link suites hold it to. `status`, the bridge's tool description and `commands.json` list the commands in that order. No command, argument or refusal changed.
 
@@ -8,4 +8,4 @@
 
 **Checked on the seven past merges** that conflicted in these files, 2026-12-20 to 12-23. The list no longer conflicts in any. Two merge cleanly in all four files. The other five still meet where both sides reworded the same command's description, which a person has to read.
 
-**For an open branch.** `tools/open-branch-moves/6150.mjs` carries its edits over (that directory's README). Tried on all 14 open PRs that touched one of these files.
+**On a conflict.** In a command list, keep every command from both sides, in order. In `commands.json`, take either side and run `npx tsx packages/engine/emit-agent-reference.ts`. A PR that still adds a command to the old one-line list conflicts on that line; the comment above the list says the same.
