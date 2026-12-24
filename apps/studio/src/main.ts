@@ -814,7 +814,7 @@ const renderPreviewTokens = (host: HTMLElement, repaint: () => void, target: str
         // own target" would be a fresh inaccuracy in place of the old one. What varies is underneath it.
         : `${s.leaves.length} semantics — ${s.modeSource === 'own' ? 'each mode aliases its own target'
           : s.modeSource === 'ref' ? 'one alias set; what those aliases resolve to varies per mode'
-          : 'mode-invariant, one value'}.`);
+          : 'mode-invariant, one value'}.`, 'h2');
     const rows = s.leaves.map((l) => ({ name: l.path, cells: (s.hasModes ? modes : [baseMode]).map((m) => tokCell(l.node, m, canShort)) }));
     const scroll = el('div', 'pv-tscroll'); scroll.append(tokenTableEl(rows, cols, targetRow)); sec.append(scroll);
     // #6337: each table is named by its group's title, so a list of the page's tables tells them apart.
