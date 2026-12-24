@@ -2282,7 +2282,7 @@
         {
           "class": "not-projected",
           "disposition": "LOWERED",
-          "description": "validationMessage — the error text is the code projection's; the Figma member at `status=error` shows FieldMessage's own placeholder text, which a designer overrides on the instance. aria-invalid on the group and the message's place in aria-describedby are DOM wiring the host owns, as on the fields."
+          "description": "validationMessage — the error text is the code projection's; the Figma member at `status=error` shows FieldMessage's own placeholder text, which a designer overrides on the instance. The message's place in the group's aria-describedby is DOM wiring the host owns, as on the fields. The group sets no aria-invalid, which its role does not support."
         },
         {
           "class": "deferred",

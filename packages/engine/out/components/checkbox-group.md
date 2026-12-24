@@ -31,7 +31,7 @@ Shown on the default member: size `medium`, status `default`.
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
 | `size` | `medium`, `small`, `large` | once, when authored | Scales the group — the label's type and every row (control square, label ramp, gap) together, passed into the nested FieldLabel and rows by follow, so the group scales with the rest of the form. |
-| `status` | `default`, `error` | at runtime | Set by `validation`. The group's validation status. error passes to every row, which draws the danger border on each box, shows validationMessage under the options, and sets aria-invalid on the group. default is neutral. Set it here, never on one row. |
+| `status` | `default`, `error` | at runtime | Set by `validation`. The group's validation status. error passes to every row, which draws the danger border on each box, and shows validationMessage under the options. Sets no aria-invalid, which the group role does not support: the message in the group's aria-describedby says the error. default is neutral. Set it here, never on one row. |
 
 ## Usage guidelines
 
@@ -57,7 +57,7 @@ Use to select any number — zero to many — from a bounded set, where the chan
 - **Focus:** Focus lands on each row's control in turn; the group container is not itself focusable. On a validation error, move focus to the first invalid group (its label / first row) and announce the group-level message.
 - **Screen readers:** group (role="group" on the container, or a native \<fieldset>) with aria-labelledby pointing at the FieldLabel; each row is a native \<input type="checkbox">
 
-  Prefer role="group" on a div plus aria-labelledby over \<fieldset>/\<legend>: both are valid, but fieldset has flexbox/grid quirks that make it hard to style, and role="group" keeps the layout freedom while preserving the shared-label announcement. The group owns required and error — aria-required and aria-invalid associate to the group and announce once, and the group's message joins its aria-describedby; an individual row never owns its own required or error. The group passes its status to every row, so the rows show the error without each claiming it. Do not double-label: the rows carry their short labels, the group carries the decision.
+  Prefer role="group" on a div plus aria-labelledby over \<fieldset>/\<legend>: both are valid, but fieldset has flexbox/grid quirks that make it hard to style, and role="group" keeps the layout freedom while preserving the shared-label announcement. The group owns required and error, and each is announced once, for the group. A required group adds "required" to its accessible name, such as "Notification preferences, required", and an error message joins its aria-describedby. It sets no aria-required and no aria-invalid, which the group role does not support. An individual row never owns its own required or error. The group passes its status to every row, so the rows show the error without each claiming it. Do not double-label: the rows carry their short labels, the group carries the decision.
 
 ### WCAG
 
@@ -103,7 +103,7 @@ Write to the length given; past it, the last column says what the component does
 
 - Let the group own the value array, required and validation — a row inside a group never manages its own
 - Derive each row's checked state from the group's value array; never wire checked on a row in a group
-- Keep required and error at the group level, announced once (aria-required / aria-invalid on the group)
+- Keep required and error at the group level, announced once: "required" in the group's accessible name, and the error message in its aria-describedby
 - Prefer role="group" + aria-labelledby over fieldset/legend for the layout freedom
 
 ### Props
@@ -115,10 +115,10 @@ Write to the length given; past it, the last column says what the component does
 | `value` | string[] | — | no | The controlled array of checked option values. The group owns it; each row's checked appearance is derived (checked = value.includes(row.value)), never wired on the row. Pair with onChange; use defaultValue for the uncontrolled form. |
 | `defaultValue` | string[] | — | no | Uncontrolled initial selection. Never pre-check a consent option: consent has to be the user's own action. |
 | `onChange` | (value: string[], event) => void | — | no | Fires with the new value array when any row toggles. The group dispatches it; a row never owns its own onChange inside a group. |
-| `required` | boolean | `false` | no | Whether at least one option must be chosen. Off by default. Drives the nested FieldLabel's required marker and aria-required on the group. Group-level: a row inside a group never sets its own required. A form that marks the optional minority instead sets this false. |
+| `required` | boolean | `false` | no | Whether at least one option must be chosen. Off by default. Turns on the FieldLabel's required marker and adds "required" to the group's accessible name, such as "Notification preferences, required". Sets no aria-required, which the group role does not support. Group-level: a row inside a group never sets its own required. A form that marks the optional minority instead sets this false. |
 | `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | Scales the group — the label's type and every row (control square, label ramp, gap) together, passed into the nested FieldLabel and rows by follow, so the group scales with the rest of the form. |
 | `name` | string | — | no | A shared control name so the set submits as one field and works uncontrolled in a native form. |
-| `validation` | enum: 'default' \| 'error' | `default` | no | The group's validation status. error passes to every row, which draws the danger border on each box, shows validationMessage under the options, and sets aria-invalid on the group. default is neutral. Set it here, never on one row. |
+| `validation` | enum: 'default' \| 'error' | `default` | no | The group's validation status. error passes to every row, which draws the danger border on each box, and shows validationMessage under the options. Sets no aria-invalid, which the group role does not support: the message in the group's aria-describedby says the error. default is neutral. Set it here, never on one row. |
 | `validationMessage` | string \| node | — | no | The error text shown under the options at error, added to the group's aria-describedby. Say what is wrong and how to fix it (SC 3.3.3): "Select at least one option", never "Invalid". |
 | `disabled` | boolean | `false` | no | Disables the whole set — every row and the label dim, driven by the group's context (the field's native disabled is the source of truth). The group has no disabled treatment of its own. |
 
