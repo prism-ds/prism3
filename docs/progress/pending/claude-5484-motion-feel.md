@@ -15,5 +15,9 @@ Curves that match no set read as Custom. Picking a feel from there keeps the mix
 A role's curve can be set per mode, but `move` is brand-wide, so a feel is brand-wide: outside Light it is held, with a line
 saying why. Easing per role still edits the mode in view.
 
+**Room in the panel.** With `main`'s growth and the last Motion PR, the panel would have 305 bytes left. `chrome.css` held rules for views
+removed earlier (the old build bar, import box and dialogs) whose class names no source file writes; they are gone, 3.4 KB. The three
+that `test-chrome.mjs` names in its list of animated panels stay.
+
 **For the next lane.** The lever manifest still calls the tempo "Motion tempo", so search finds it by either name. The page's
 label is Speed, in `ui/motion-words.ts` with the rest, DRAFT.
