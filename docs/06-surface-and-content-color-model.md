@@ -353,8 +353,9 @@ steps lose their tint toward white and start far apart, so a page at 050 was a m
   under it the slider's track is the first to miss. A darker step is refused, and the message names the darkest that works.
 - **Its two quieter tiers** are the next steps down that palette that a person can tell apart. A brand's pinned grays can sit
   close together, so a step that looks like the one before is passed over. Either tier can be set, on any palette.
-- **Above it.** Cards are white, and so are dialogs and menus by default. A panel inside a card sinks to the page's color, and
-  the third surface is the page's third tier, so a skeleton shows on the page. Harbor's page is 1.06:1 from its card, so the card's border and
+- **Above it.** Cards are white, and so are dialogs and menus by default. The second and
+  third surfaces are both the page's third tier, so a skeleton and the tracks of progress, a segmented control and a switch show on
+  the page and on a card. Harbor's page is 1.06:1 from its card, so the card's border and
   shadow carry it. The divider never falls under its 1.4:1 target here.
 - **High contrast light** is what a white page gives, floor included.
 - **A brand's own colors win:** its tiers, card, dialog, divider and status colors, as on any page.

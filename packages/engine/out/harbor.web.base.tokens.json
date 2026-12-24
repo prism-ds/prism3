@@ -2990,7 +2990,7 @@
         },
         "secondary": {
           "$type": "color",
-          "$value": "{hds.core.palette.sand.025}",
+          "$value": "{hds.core.palette.sand.100}",
           "$description": "A second surface — a panel / nested container"
         },
         "tertiary": {
