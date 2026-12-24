@@ -1530,7 +1530,7 @@
             "source": "apps/plugin/src/agent-protocol.ts#parseCommand.panels-clean"
           },
           {
-            "message": "panels-clean takes args.of: specs, or none for the usage panels",
+            "message": "panels-clean takes args.of: specs, or none for the usage sheets",
             "source": "apps/plugin/src/agent-protocol.ts#parseCommand.panels-clean"
           }
         ],
