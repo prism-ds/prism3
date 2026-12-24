@@ -35517,6 +35517,43 @@ for (const [theme, w, h] of [['light', 1280, 900], ['dark', 380, 420]]) {
     await settle(page);
     const m = await endsRead(page);
     ok(said.length === 1 && /^File updated · 2 sets · \d+:\d\d$/.test(said[0]) && m.toast === null, `${where}: #5866 minimized: the same words go to Figma's own toast, once, and none waits in the panel (${JSON.stringify([said, m.toast])})`);
+    // A page with a foot of its own: the toast stands just above it, and its buttons can be pressed. EXPECTED, typed: 15px
+    // clear (16, less the foot's own 1px line), inside the page, both of a foot's buttons hit. MUTATION: `foot.append(node)` dropped (toast.ts) → both arms.
+    const overFoot = (buttons) => page.evaluate((ks) => {
+      const t = document.querySelector('[data-p3="run-toast"]'), r = t.getBoundingClientRect(), b = ks.map((k) => document.querySelector(`[data-p3="${k}"]`));
+      const f = b[0].closest('.p3-review-foot, .p3-bardlg-foot').getBoundingClientRect(), rail = document.querySelector('[data-p3="rail"]').getBoundingClientRect().right;
+      return { shown: !t.hidden && t.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)), gap: Math.round(f.top - r.bottom), clear: r.left - rail >= 15 && r.right <= innerWidth,
+        hit: b.map((n) => { const x = n.getBoundingClientRect(); return n.contains(document.elementFromPoint(x.left + x.width / 2, x.top + x.height / 2)); }) };
+    }, buttons);
+    const footed = (o) => o.shown && o.gap === 15 && o.clear && o.hit.every(Boolean);
+    step = "Export's foot";
+    await hooks.click(page.locator('[data-p3="rail-export"]'));
+    await hooks.need(page, '[data-p3="export-page"] [data-p3="dialog-confirm"]', WAIT);
+    await endsStart(page, true);
+    await endsEnd(page, 1, END_STOP);
+    await railGone(page);
+    const ex = await overFoot(['dialog-confirm']);
+    ok(footed(ex), `${where}: #5866 Export's foot: the toast sits just above it, and Download can be pressed (${JSON.stringify(ex)})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5866-ends-export-${theme}-${w}.png`) });
+    // The page it stands on goes: it stays up, at the foot of the next.
+    await hooks.click(page.locator('[data-p3="rail-theme"]'));
+    await settle(page);
+    const next = await page.evaluate(() => { const t = document.querySelector('[data-p3="run-toast"]'); return [!!t && t.checkVisibility(), t && Math.round(innerHeight - t.getBoundingClientRect().bottom)]; });
+    // MUTATION: `moved.observe(…)` dropped (toast.ts) → this arm, by name.
+    ok(next[0] && next[1] === 16, `${where}: #5866 the page changes under the toast: it stays up, at the next page's foot (${JSON.stringify(next)})`);
+    step = "Start's foot";
+    const scan = spawnSync('npx', ['tsx', 'start-fixture.ts'], { cwd: STUDIO, encoding: 'utf8', maxBuffer: 1 << 26 });
+    await hooks.click(page.locator('[data-p3="rail-start"]'));
+    await hooks.need(page, '[data-p3="review-page"]', WAIT);
+    await hooks.click(page.locator('[data-p3="review-from-file"]'));
+    await postMsg(page, { type: 'scan-result', report: JSON.parse(scan.stdout), fileName: 'Checkout Redesign' });
+    await hooks.need(page, '[data-p3="review-foot"] [data-p3="review-use"]', WAIT);
+    await endsStart(page, true);
+    await endsEnd(page, 1, END_STOP);
+    await railGone(page);
+    const st = await overFoot(['review-accept-all', 'review-use']);
+    ok(footed(st), `${where}: #5866 Start's foot: the toast sits just above it, and Accept all and Use these can be pressed (${JSON.stringify(st)})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5866-ends-start-${theme}-${w}.png`) });
     if (w === 1280) {
       step = 'Draw specs';
       await updatesClosed(page);

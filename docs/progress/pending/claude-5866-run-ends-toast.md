@@ -12,3 +12,4 @@
 - A stop heard before anything is written (#6014) still heads its receipt "Stopped at the update", as a failure does. It was asked for, so the toast says it, and the button does not read "Failed".
 - The page's drawing has a shadow. The panel allows none without the owner's word (T5), so it is left out.
 - The button and Reset do move while the narrow panel is up, and for the second it stays after a run (#5823). That is the bar giving up the panel's width, as before. The toast moves neither.
+- **On a page with a foot of its own, it stands just above that foot** (review of #6354, for the owner to look over). At 380 it lay on Start's two buttons and Export's Download. The chrome sets no measured value on a node, so the toast moves into the foot while it shows, and back if the page changes under it.
