@@ -104,6 +104,8 @@ export const mountPalettesLevers = (host: HTMLElement, cleanups: (() => void)[])
   /** A lever whose last edit the engine refused before it reached the brand (a removal while a role still draws from
    *  the color, #3697 M1): the brand is untouched, and the lever says it was refused. */
   let refusedHere: string | null = null;
+  /** #6145: the brand color whose new name was refused, and why, until the brand next changes. */
+  let nameRefused: { readonly at: number; readonly why: string } | null = null;
   const edit = (key: string, write: () => void, name?: string): void => {
     lastEdited = key;
     refusedHere = null;
@@ -200,16 +202,23 @@ export const mountPalettesLevers = (host: HTMLElement, cleanups: (() => void)[])
         const drag = perFrame(pick, (hx: string) => edit('brandColors', () => setBrandColor(i, hx), brandState.brandColors?.[i]?.name));
         pick.addEventListener('input', () => drag(pick.value));
         const name = hook(h('input', 'p3-hex-input p3-name-input'), 'brand-color-name');
+        const refusal = hook(h('div'), 'brand-color-refusal');
+        refusal.id = `p3-brand-color-refusal-${i}`;
+        refusal.setAttribute('role', 'alert');
         name.type = 'text';
         name.spellcheck = false;
         name.value = c.name;
         name.setAttribute('aria-label', 'Brand color name');
         // Committed through the kit (#2487 A2), so Tab out of it keeps focus.
         onCommitted(name, (v) => {
-          // Refused names (empty, unchanged, another palette's) put the old name back; nothing is written.
-          if (!renameBrandColor(i, v)) { name.value = brandState.brandColors?.[i]?.name ?? c.name; return; }
+          // A refused name puts the old one back, writes nothing, and says why under the row (#6145).
+          const why = renameBrandColor(i, v);
+          if (why !== null) name.value = brandState.brandColors?.[i]?.name ?? c.name;
+          if (why === '') return;
           lastEdited = 'brandColors';
-          rebuild();
+          refusedHere = why === null ? null : 'brandColors';
+          nameRefused = why === null ? null : { at: i, why };
+          if (why === null) rebuild(); else sync();
         });
         const meta = h('span', 'p3-colorfield-meta');
         field.append(pick, name, meta);
@@ -235,6 +244,12 @@ export const mountPalettesLevers = (host: HTMLElement, cleanups: (() => void)[])
           if (!cur) return;
           if (!holds(pick) && pick.value !== hexOf(cur.oklch)) pick.value = hexOf(cur.oklch);
           setText(meta, hexOf(cur.oklch));
+          const why = nameRefused?.at === i ? nameRefused.why : null;
+          if (why === null) { refusal.remove(); name.removeAttribute('aria-describedby'); return; }
+          if (refusal.isConnected && refusal.textContent === why) return;
+          refusal.replaceChildren(stateLine(why, 'warn'));
+          row.after(refusal);
+          name.setAttribute('aria-describedby', refusal.id);
         });
       });
       if (!bc.length) list.append(subLine('No additional colors. The brand uses primary and the neutrals.'));
@@ -437,7 +452,7 @@ export const mountPalettesLevers = (host: HTMLElement, cleanups: (() => void)[])
     setSearchHits(q ? drawn.filter((d) => !d.block.el.hidden).length : null);
   };
 
-  cleanups.push(subscribe('brand', () => { if (shape() !== shapeKey) render(); else sync(); }));
+  cleanups.push(subscribe('brand', () => { if (nameRefused) { nameRefused = null; refusedHere = null; } if (shape() !== shapeKey) render(); else sync(); }));
   cleanups.push(subscribe('search', () => { if ((advOpen || !!searchQuery.trim()) !== advDrawn) render(); else filter(); }));
   // Leaving the page clears its count, so the next page's search starts from its own.
   cleanups.push(() => { if (searchQuery.trim()) setSearchHits(null); });
