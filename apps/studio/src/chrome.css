@@ -2404,6 +2404,16 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-btn.p3-upd-btn .p3-upd-result > .p3-ico { color: var(--p3-ok-icon); }
 .p3-btn.p3-upd-btn .p3-upd-result[data-kind="warn"] > .p3-ico { color: var(--p3-warn-icon); }
 .p3-btn.p3-upd-btn .p3-upd-result[data-kind="bad"] > .p3-ico { color: var(--p3-bad-icon); }
+/* #5866 (Q5866.10 A): the panel's toast, at the foot of the page or just above the page's own foot (`toast.ts`), clear of the left rail, over the page and the Updates drawer and under a
+   dialog. No shadow (T5): the inverse ground lifts it off the page. */
+.p3-toast {
+  position: fixed; left: calc(50% + var(--p3-rail-w) / 2); bottom: var(--p3-space-200); translate: -50% 0; z-index: 47; box-sizing: border-box; width: max-content; max-width: calc(100% - var(--p3-rail-w) - 2 * var(--p3-space-200));
+  padding: var(--p3-space-100) var(--p3-space-150); border-radius: var(--p3-radius-md); background: var(--p3-inv-bg); color: var(--p3-inv-text);
+  font-family: var(--p3-font-ui); font-size: var(--p3-fs-12); line-height: var(--p3-lh-cozy);
+}
+:is(.p3-review-foot, .p3-export-page > .p3-bardlg-foot) { position: relative; }
+:is(.p3-review-foot, .p3-bardlg-foot, .p3-cp-bar, .p3-sg-actbar) > .p3-toast { position: absolute; left: 50%; bottom: calc(100% + var(--p3-space-200)); max-width: calc(100% - 2 * var(--p3-space-200)); }
+.p3-toast[hidden] { display: none; }
 /* #4992 S1, #5198 slice 1 (owner, 2026-12-09): the Updates drawer, fixed to the window's right edge, over the page and a
    scrim that dims it; the page no longer gives up its width. About 540 wide (4.25 dialog units, 544), never wider than the
    window less the rail's width, so at the narrow tier it still covers the page. */
@@ -2796,7 +2806,7 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
   .p3-dot, .p3-upd-wait, .p3-status-dot[data-state], .p3-tile-mark > .p3-status-dot[data-state] { background-color: CanvasText; }
   .p3-status-dot[data-state="run"] { background-color: Canvas; }
   /* #5866: the Updates button's count, and a result in its place, keep their shape once the fill is forced away. */
-  .p3-upd-badge, .p3-upd-result { border: var(--p3-bw-hairline) solid CanvasText; }
+  .p3-toast, .p3-upd-badge, .p3-upd-result { border: var(--p3-bw-hairline) solid CanvasText; }
   .p3-seg-tab:is([aria-selected="true"], [aria-pressed="true"], [aria-checked="true"]) .p3-dot { background-color: HighlightText; }
   /* #5825: a progress fill is Highlight on Canvas, the system's own pair. The bar's track keeps an edge; the ring's track
      is a hairline under the full-width arc, so the two differ by weight as well as color. */
