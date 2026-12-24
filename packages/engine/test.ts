@@ -28139,6 +28139,31 @@ arm: {
         && !/aria-required (is|are) set/.test(aria) && aria.split('aria-required').length === 2,
         `Q-FL2.1 slider's required prop carries "required" in each thumb's accessible name and sets no aria-required, in its prop description and accessibility.aria (got ${r ? `${r.type} ${String(r.default)}: ${r.description}` : 'none'} / aria: ${aria})`);
     }
+    // #5865: ARIA 1.2 lists the roles that support aria-required and aria-invalid, and `group` is on neither list
+    // (`radiogroup` and `checkbox` are on both). So every place Checkbox.Group speaks of either says it is NOT set, and
+    // says what carries the state instead. Read off the rendered page as well as the def, so a line that reaches a
+    // developer by another field is seen too. Radio.Group keeps both, and is the control that this reads the role.
+    {
+      const claims = (text: string): string[] => text.split(/(?<=[.;:])\s+/).filter((s) => /aria-(required|invalid)/.test(s) && !/does not support/.test(s));
+      const cg = renderMarkdown(checkboxGroup);
+      ok(claims(cg).length === 0,
+        `#5865 Checkbox.Group's page asks for no aria-required or aria-invalid, which role="group" does not support (still asks: ${claims(cg).join(' | ')})`);
+      ok(claims(checkboxGroup.anatomy!.codeOnly.map((c) => c.description).join(' ')).length === 0,
+        '#5865 Checkbox.Group\'s code-only notes ask for no aria-required or aria-invalid');
+      const req = checkboxGroup.props.find((p) => p.name === 'required')?.description ?? '';
+      const nameClause = 'adds "required" to';
+      ok(req.includes(nameClause) && checkboxGroup.accessibility.aria.includes(nameClause)
+        && /"required" in the group's accessible name/.test(checkboxGroup.docs.implementation?.join(' ') ?? ''),
+        `#5865 Checkbox.Group carries "required" in its accessible name, in its prop, its accessibility note and its implementation rule (prop: ${req})`);
+      ok(/error message joins its aria-describedby/.test(checkboxGroup.accessibility.aria),
+        '#5865 Checkbox.Group carries its error in aria-describedby');
+      ok(claims(renderMarkdown(radioGroup)).length > 0,
+        '#5865 control: Radio.Group still asks for both, which role="radiogroup" supports');
+      const fl = componentDefs.find((d) => d.id === 'field-label');
+      const groupCase = 'or for a checkbox group, in the group\'s accessible name';
+      const said = [fl?.props.find((p) => p.name === 'required')?.description ?? '', fl?.accessibility.aria ?? '', (fl?.docs?.do ?? []).find((s) => s.includes('back the marker')) ?? ''];
+      ok(said.every((s) => s.includes(groupCase)), `#5865 FieldLabel names the checkbox group's case in all three places (missing in ${said.filter((s) => !s.includes(groupCase)).length})`);
+    }
     // D3699.1 B / D3699.2 (#3699 follow-up): the two descriptions of a thumb's name carry the ", required" rule, and
     // it applies to custom thumbLabels too (the clause follows "when not set", not inside it). Literals: the owner's
     // approved clause, so a description that drops it, or rewords it, fails here.
