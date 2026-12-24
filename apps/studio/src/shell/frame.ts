@@ -55,6 +55,7 @@ import { currentMode, firstRun, page, rp, searchHits, searchQuery, setCurrentMod
 import { editableInstead, isDerived } from '../state/verdict';
 import { DOCS_HREF, THEME_TABS, TABS, areaOfPage, railAreas, homeOf, isMenuPage, newPageOf, pageOfTab, placeId, placeOfPage, placeOfTab, viewLabel, type AreaId, type Host, type NewPageKey, type PageKey, type Place, type TabId } from './pages';
 import { escapeTip, glyph, h, hook, linkTile, menuButton, pageHead, tile } from './dom';
+import { messageCards, type MessageCards } from './message-cards';
 import { mountRail } from './rail';
 import { mountDocumentation, type DocumentationLend } from './documentation';
 import { mountRemap, type RemapLend } from './remap';
@@ -171,6 +172,8 @@ export type Frame = {
   readonly verdict: HTMLElement;
   /** Slot: the notices row, under the top bar: the error strip (`notices.ts`). */
   readonly notices: HTMLElement;
+  /** The message cards (#5484): `put` a message, or `drop` it by its id. */
+  readonly cards: MessageCards;
   /** Publish the sticky region's height as `--chrome-h`. */
   readonly syncSticky: () => void;
   /** The layer a window opens in, over everything the frame draws (S12: the start window and its guard). Empty, and
@@ -540,6 +543,10 @@ export const mountFrame = (app: HTMLElement, opts: {
   root.prepend(rail.node);
   root.dataset.shell = 'rail';
   previewHead.insertBefore(verdict, previewHead.children[1] ?? null);
+  // #5484: before the drawer's and the windows' layers, so each covers the cards and holds them inert with the page.
+  const cards = messageCards(cleanups, host === 'figma');
+  root.append(cards.node);
+  document.body.append(...cards.lines);
   if (update) root.append(update.layer, update.toast);
   // #6323, #6329: the writes' polite lines sit on the body, as the levers' do (`choice-live-holder`): the open Updates drawer
   // holds the frame before it inert, and the minimized strip hides the frame whole, and either would silence a line inside.
@@ -997,7 +1004,7 @@ export const mountFrame = (app: HTMLElement, opts: {
   };
 
   return {
-    head, bar: barSlot, barMain, notices, verdict, syncSticky, layer,
+    head, bar: barSlot, barMain, notices, cards, verdict, syncSticky, layer,
     setHome,
   };
 };
