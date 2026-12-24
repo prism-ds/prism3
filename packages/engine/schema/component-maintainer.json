@@ -5398,6 +5398,7 @@
           "The live-region timing (one frame after the region exists) and NVDA's behavior, against current assistive technology."
         ],
         "evolution": [
+          "The success glyph is the solid circled check, Banner's (owner decision 6 A on #5483, 2026-12-23). Toast was built to match Banner, which moved to the solid glyphs later (#2925).",
           "Decided: Q436 (a) (#2668): the close nests FlushIconButton.Neutral (Q386, as Dialog), not the proposal's IconButton.Neutral; FlushIconButton gains a `surface` axis (`default | inverse`, appended last, following IconButton's) so the glyph reads on the inverse card, with Counter and Dialog naming `surface: default` on their nests. Decided: Q367 (c): the action label stays the nested Button's text, as Dialog's footer, not a toast text property. Decided: Q532.1 A: the 8px gap between the message and the controls stays as built (the proposal leaves it open; the wireframe uses 8px).",
           "Decided: Q3165.1 A (#3165): with the message at 14px, the card takes a floor at `size.md.height`, so a one-line toast with no action measures 44 at comfortable rather than 37; the alternatives were holding 40 with a 24px floor on the message row, or no floor.",
           "Owner decisions: the proposal and wireframe on #2668, every numbered call A (2026-10-16): toast for the user's own action and safe to miss, errors to a banner; intents neutral and success; no glyph on neutral; bottom center below 768px and the bottom inline-end corner from 768px; one at a time, the newest replacing; 6s with a 5s floor and pauses, no timer with an action; at most one action that also exists elsewhere; close on by default; the inverse surface; F6 in, Escape out; built at 360; named Toast with its aliases; the wording as drafted.",
@@ -6000,11 +6001,6 @@
           "reason": "empty"
         },
         {
-          "section": "content",
-          "field": "contentModel",
-          "reason": "empty"
-        },
-        {
           "section": "related",
           "field": "composition.alternativeTo",
           "reason": "empty"
@@ -6133,11 +6129,6 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
-          "reason": "empty"
-        },
-        {
-          "section": "content",
-          "field": "contentModel",
           "reason": "empty"
         },
         {
@@ -6918,11 +6909,6 @@
           "reason": "empty"
         },
         {
-          "section": "content",
-          "field": "contentModel",
-          "reason": "empty"
-        },
-        {
           "section": "related",
           "field": "ai.commonPartners",
           "reason": "listed earlier"
@@ -7267,11 +7253,6 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
-          "reason": "empty"
-        },
-        {
-          "section": "content",
-          "field": "contentModel",
           "reason": "empty"
         },
         {
@@ -7737,11 +7718,6 @@
           "reason": "empty"
         },
         {
-          "section": "content",
-          "field": "contentModel",
-          "reason": "empty"
-        },
-        {
           "section": "related",
           "field": "composition.alternativeTo",
           "reason": "empty"
@@ -7832,11 +7808,6 @@
           "reason": "empty"
         },
         {
-          "section": "content",
-          "field": "contentModel",
-          "reason": "empty"
-        },
-        {
           "section": "related",
           "field": "composition.supersedes",
           "reason": "empty"
@@ -7913,9 +7884,11 @@
           "HELD FOR THE OWNER: the item's built width, 240px; the shortcut placeholder, ⌘K; the panel names \"description text\" and \"shortcut text\"."
         ],
         "unverified": [
+          "The leading icon and the check center on the first line exactly while the label's line is 20px or less, as every example brand's is (16px). A taller line leaves them a little high, 0.25px at a 21px line (#5483).",
           "That the trailing cell centers on the first line in every brand: it does where the label's line is 20px, as in the corpus's `type.label.md`; elsewhere Figma top-aligns it and code offsets it."
         ],
         "evolution": [
+          "The icon, the check and the submenu arrow are 18px (owner decision 7 A on #5483, 2026-12-23), a medium Button's icon, in place of 20px. The cells that hold them stay 20px, so the row stays 44px and the label stays centered.",
           "Owner decision Q-FL2 (2026-11-19, on #4007): every OD at its recommendation, with K1 B (menubar kept as an alias), K2 measured and so A (the highlight plus the focus ring), K3 B (checkable items never close the menu). Owner direction (2026-11-18): two-line items align to the first line."
         ],
         "projection": []
@@ -8345,11 +8318,6 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
-          "reason": "empty"
-        },
-        {
-          "section": "content",
-          "field": "contentModel",
           "reason": "empty"
         },
         {
