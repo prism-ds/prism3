@@ -620,7 +620,9 @@ are; `test-layer-scan.ts` holds the two counts equal over one file.
 
 The messages are `layer-scan` (with a `scope`), answered by `layer-scan-progress` and `layer-scan-result` or
 `layer-scan-error`, and `scan-stop`. The result's `own` names the variables and styles that are the open brand's
-(`src/own-bindings.ts`), so the page can leave those alone. It writes nothing.
+(`src/own-bindings.ts`), so the page can leave those alone, and its `targets` is what a value can be matched to: the
+brand's variables and styles in this file (`src/match-targets.ts`). `select-layers` selects the layers that hold one value.
+It writes nothing.
 
 **What a scan reads is chosen first, on screen.** The scope control (`apps/studio/src/shell/scan-scope.ts`) offers
 Selection, This page and Whole file, and the page's frames, where picking one selects it on the canvas. Start's "From this
