@@ -991,7 +991,7 @@ const COLOR_SUBS = ['[data-p3="color-sub-palettes"]', '[data-p3="color-sub-fills
  *  Activity, Export and Docs tiles and the bar's product mark are gone from the plugin. Authored from the wireframe. */
 // #5095 S2 (the owner's rail order, 2026-12-07): Tokens after Components, on both hosts; Docs before Export in the plugin.
 // #2075 S2 (Q-SR1 A, 2026-12-11): Start comes first in the rail, always shown, on both hosts.
-const FIGMA_RAIL_AREAS = ['[data-p3="rail-start"]', '[data-p3="rail-theme"]', '[data-p3="rail-components"]', '[data-p3="rail-tokens"]', '[data-p3="rail-documentation"]', '[data-p3="rail-export"]'];
+const FIGMA_RAIL_AREAS = ['[data-p3="rail-start"]', '[data-p3="rail-theme"]', '[data-p3="rail-components"]', '[data-p3="rail-tokens"]', '[data-p3="rail-documentation"]', '[data-p3="rail-remap"]', '[data-p3="rail-export"]'];   // #5563 R1: Remap after Docs, in the development build this suite opens
 const FIGMA_RAIL_FOOT = ['[data-p3="agent-minimize"]', '[data-p3="docs-open"]', '[data-p3="theme-toggle"]'];
 // #5866 (the owner, 2026-12-22): the Agent toggle, at the rail's foot over its divider. It never folds.
 const FIGMA_AGENT = '[data-p3="agent-toggle"]';
@@ -2344,15 +2344,15 @@ if (runs('1')) for (const host of ['web', 'figma']) {
         // #2075 S2 (Q-SR1 A, 2026-12-11): Start first on both hosts; with its tile the web's rail folds at 420 too.
         const folded = h <= 420;
         const ORDER = web ? (folded ? ['rail-start', 'rail-theme', 'rail-components', 'rail-tokens', 'rail-export', 'rail-more'] : ['rail-start', 'rail-theme', 'rail-components', 'rail-tokens', 'rail-export', 'docs-open', 'report-open', 'theme-toggle'])
-          : folded ? ['rail-start', 'rail-theme', 'rail-components', 'rail-tokens', 'rail-documentation', 'rail-export', 'agent-toggle', 'rail-more']
-          : ['rail-start', 'rail-theme', 'rail-components', 'rail-tokens', 'rail-documentation', 'rail-export', 'agent-toggle', 'agent-minimize', 'docs-open', 'report-open', 'theme-toggle'];   // #5866: Agent over the foot's divider
+          : folded ? ['rail-start', 'rail-theme', 'rail-components', 'rail-tokens', 'rail-documentation', 'rail-remap', 'rail-export', 'agent-toggle', 'rail-more']
+          : ['rail-start', 'rail-theme', 'rail-components', 'rail-tokens', 'rail-documentation', 'rail-remap', 'rail-export', 'agent-toggle', 'agent-minimize', 'docs-open', 'report-open', 'theme-toggle'];   // #5866: Agent over the foot's divider
         // #4992 S4 (placement approved by the owner, 2026-12-07): the plugin's foot holds Report a problem after Help too, since the Activity drawer's
         // foot it sat in is gone. MUTATION: `if (report)` back to `if (report && !activity)` in `frame.ts` → this arm, by name.
-        const NAMES = web ? (folded ? ['Start', 'Theme', 'Components', 'Tokens', 'Export', 'More'] : ['Start', 'Theme', 'Components', 'Tokens', 'Export', 'Help', 'Report a problem']) : folded ? ['Start', 'Theme', 'Components', 'Tokens', 'Docs', 'Export', 'Agent off', 'More'] : ['Start', 'Theme', 'Components', 'Tokens', 'Docs', 'Export', 'Agent off', 'Minimize', 'Help', 'Report a problem'];
+        const NAMES = web ? (folded ? ['Start', 'Theme', 'Components', 'Tokens', 'Export', 'More'] : ['Start', 'Theme', 'Components', 'Tokens', 'Export', 'Help', 'Report a problem']) : folded ? ['Start', 'Theme', 'Components', 'Tokens', 'Docs', 'Remap', 'Export', 'Agent off', 'More'] : ['Start', 'Theme', 'Components', 'Tokens', 'Docs', 'Remap', 'Export', 'Agent off', 'Minimize', 'Help', 'Report a problem'];
         ok(rl.rail && rl.width === 60 && rl.left === 0 && rl.frameLeft >= 60, `rail ${where}: the left rail is drawn at the window's left edge, 60px wide, and the frame starts after it (${JSON.stringify({ rail: rl.rail, width: rl.width, left: rl.left, frameLeft: rl.frameLeft })})`);
         ok(JSON.stringify(rl.order) === JSON.stringify(ORDER), web ? `#5095 S2 rail ${where}: Start (#2075 S2), Theme, Components, Tokens, Export, then ${folded ? 'More, the foot folded' : 'Help, Report a problem (#3524) and Appearance'}, in that order: no Documentation and no Agent on the web (Q2909.9 A) (${rl.order.join(', ')})`
-          : folded ? `#5095 S2 rail ${where}: Start, Theme, Components, Tokens, Documentation, Export, Agent (#5866), then More, the foot folded with Minimize in it (O1 A, #2075 S2) (${rl.order.join(', ')})`
-          : `#5095 S2 rail ${where}: Start, Theme, Components, Tokens, Documentation, Export, Agent (#5866), then Minimize, Help, Report a problem (#4992 S4) and Appearance, in that order (${rl.order.join(', ')})`);
+          : folded ? `#5095 S2 rail ${where}: Start, Theme, Components, Tokens, Documentation, Remap (#5563), Export, Agent (#5866), then More, the foot folded with Minimize in it (O1 A, #2075 S2) (${rl.order.join(', ')})`
+          : `#5095 S2 rail ${where}: Start, Theme, Components, Tokens, Documentation, Remap (#5563), Export, Agent (#5866), then Minimize, Help, Report a problem (#4992 S4) and Appearance, in that order (${rl.order.join(', ')})`);
         ok(JSON.stringify(rl.names.slice(0, NAMES.length)) === JSON.stringify(NAMES) && (folded ? rl.names.length === NAMES.length : /^Appearance: /.test(rl.names[NAMES.length] ?? '')),
           `rail ${where}: each tile is named in full (${rl.names.join(', ')})`);
         // #2995 (should-fix 1): each tile draws the icon the owner chose in Q2909.19 A, written here from the decision's own
@@ -2367,7 +2367,7 @@ if (runs('1')) for (const host of ['web', 'figma']) {
         // Tabler's stack-2), a glyph approved by the owner, 2026-12-08.
         // #5095 S2 (glyph approved by the owner, 2026-12-08): More draws Tabler's dots (`more`).
         // #5447 (owner decision, 2026-12-15): Start draws Tabler's new-section (`newSection`), replacing `plus`; the label stays DRAFT (Q-SR12 A).
-        const Q2909_19_A = web ? (folded ? ['newSection', 'swatches', 'diamonds', 'layers', 'send', 'more'] : ['newSection', 'swatches', 'diamonds', 'layers', 'send', 'help', 'report', 'system']) : folded ? ['newSection', 'swatches', 'diamonds', 'layers', 'page', 'send', 'agent', 'more'] : ['newSection', 'swatches', 'diamonds', 'layers', 'page', 'send', 'agent', 'collapse', 'help', 'report', 'system'];
+        const Q2909_19_A = web ? (folded ? ['newSection', 'swatches', 'diamonds', 'layers', 'send', 'more'] : ['newSection', 'swatches', 'diamonds', 'layers', 'send', 'help', 'report', 'system']) : folded ? ['newSection', 'swatches', 'diamonds', 'layers', 'page', 'remap', 'send', 'agent', 'more'] : ['newSection', 'swatches', 'diamonds', 'layers', 'page', 'remap', 'send', 'agent', 'collapse', 'help', 'report', 'system'];
         ok(JSON.stringify(rl.icons) === JSON.stringify(Q2909_19_A),
           `rail ${where}: each tile draws its Q2909.19 A icon by name, Appearance the current choice's (${web ? 'System' : 'Match Figma'}, a monitor; Q2995.3 B) (${rl.order.map((o, i) => `${o}=${rl.icons[i]}`).join(', ')})`);
         // #3164 (the owner, 2026-10-30: "Change the icon for Theme to IconColorSwatch"): the Theme tile draws Tabler's
@@ -2467,9 +2467,12 @@ if (runs('1')) for (const host of ['web', 'figma']) {
         // A computed `normal` reads as NaN, which compares false: so a value that is not a number fails, rather than passes.
         const badTrack = geoL.filter((g) => { const em = parseFloat(g.ls) / parseFloat(g.fs); return !Number.isFinite(em) || Math.abs(em - RAIL_LABEL_EM) > 0.0005; });
         ok(geoL.length === ORDER.length - BARE.length && badTrack.length === 0, `rail ${where}: every rail label tracks at ${RAIL_LABEL_EM}em (${badTrack.map((g) => `${g.hook} ${g.ls}`).join(', ') || 'all'})`);
-        const badIcon = rl.geo.filter((g) => !g.icon || Math.abs(g.icon.w - RAIL_ICON) > 0.5 || Math.abs(g.icon.h - RAIL_ICON) > 0.5);
-        ok(rl.geo.length === ORDER.length && badIcon.length === 0, `rail ${where}: every rail icon renders ${RAIL_ICON} × ${RAIL_ICON} (${badIcon.map((g) => `${g.hook} ${g.icon?.w}×${g.icon?.h}`).join(', ') || 'all'})`);
-        const badMark = rl.geo.filter((g) => !g.mark || !g.icon || Math.abs(g.mark.w - g.mark.h) > 0.5 || g.mark.w < RAIL_ICON
+        // #5563 R6 A (the owner, 2026-12-23): at the plugin's 380×420, whose rail holds seven areas, the areas' icons are 20px;
+        // the foot's stay 24.
+        const iconOf = (hk) => (!web && folded && hk !== 'rail-more' && hk.startsWith('rail-') ? 20 : RAIL_ICON);
+        const badIcon = rl.geo.filter((g) => !g.icon || Math.abs(g.icon.w - iconOf(g.hook)) > 0.5 || Math.abs(g.icon.h - iconOf(g.hook)) > 0.5);
+        ok(rl.geo.length === ORDER.length && badIcon.length === 0, `rail ${where}: every rail icon renders ${RAIL_ICON} × ${RAIL_ICON}${!web && folded ? ', the seven areas\' 20 × 20 (#5563 R6 A)' : ''} (${badIcon.map((g) => `${g.hook} ${g.icon?.w}×${g.icon?.h}`).join(', ') || 'all'})`);
+        const badMark = rl.geo.filter((g) => !g.mark || !g.icon || Math.abs(g.mark.w - g.mark.h) > 0.5 || g.mark.w < iconOf(g.hook)
           || g.icon.l < g.mark.l - 0.5 || g.icon.r > g.mark.r + 0.5 || g.icon.t < g.mark.t - 0.5 || g.icon.b > g.mark.b + 0.5);
         ok(rl.geo.length === ORDER.length && badMark.length === 0, `rail ${where}: every rail icon sits inside a square mark, never a landscape one (${badMark.map((g) => `${g.hook} ${g.mark?.w}×${g.mark?.h}`).join(', ') || 'all'})`);
         // No label clips or wraps at 9px: one line (its box no taller than its line height), nothing scrolled, inside the rail.
@@ -2503,7 +2506,7 @@ if (runs('1')) for (const host of ['web', 'figma']) {
         const offLine = gl.filter((g) => g.sw.some((x) => x !== `${GLYPH_STROKE}px`) || g.cap !== 'round' || g.join !== 'round' || g.fill !== 'none' || g.stroke !== g.color);
         ok(offLine.length === 0, `glyphs ${where}: every glyph strokes ${GLYPH_STROKE} on its 24 grid, round caps and joins, in currentColor, unfilled (${offLine.slice(0, 3).map((g) => `${g.glyph} ${g.sw.join('/')} ${g.cap}/${g.join} fill ${g.fill}`).join(' | ') || 'all'})`);
         const railLine = gl.filter((g) => g.shown && Math.abs(g.w - RAIL_ICON) < 0.5).map((g) => ({ glyph: g.glyph, px: Math.round(parseFloat(g.sw[0]) * g.w / 24 * 1000) / 1000 }));
-        ok(railLine.length >= ORDER.length && railLine.every((x) => x.px === GLYPH_STROKE), `glyphs ${where}: at ${RAIL_ICON}px every glyph's line renders ${GLYPH_STROKE}px (${JSON.stringify(railLine)})`);
+        ok(railLine.length >= ORDER.filter((hk) => iconOf(hk) === RAIL_ICON).length && railLine.every((x) => x.px === GLYPH_STROKE), `glyphs ${where}: at ${RAIL_ICON}px every glyph's line renders ${GLYPH_STROKE}px (${JSON.stringify(railLine)})`);
         // Theme's tab row (the owner, 2026-10-26): one step more on the spacing scale, `space.150` (12px) to `space.200`
         // (16px), wherever the row is drawn (wide; narrow it is a select). MUTATION: the gap back to `--p3-space-150` →
         // this arm, by name, at 1280 and 640 on both hosts.
@@ -13544,6 +13547,21 @@ for (const host of ['web', 'figma']) {
     } finally { await ctx.close(); }
   }
 }
+// #5996, from review: a width the brief wrote as a word is read as its number by Layout's own sliders. EXPECTED is typed
+// here, from the engine's named stops. BY-NAME MUTATION: `Number(…)` in place of `stopNumber(k, …)` in `domains/layout.ts`.
+{
+  const { ctx, page } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  try {
+    await page.evaluate(() => { const b = JSON.parse(localStorage.getItem('prism3:brandInput')); b.input.layout = { ...b.input.layout, containerMax: 'wide', containerNarrow: 'tight' }; localStorage.setItem('prism3:brandInput', JSON.stringify(b)); });
+    await page.reload({ waitUntil: 'networkidle' });
+    await hooks.need(page, '[data-p3="frame"]');
+    await goPlace(page, 'layout');
+    const said = await page.evaluate(() => ['[data-p3="container-max-range"]', '[data-p3="container-narrow-range"]'].map((sel) => { const r = document.querySelector(sel); return [r?.value, r?.getAttribute('aria-valuetext')]; }));
+    ok(JSON.stringify(said) === '[["1680","1680px · wide"],["600","600px · tight"]]', `#5996 Layout: container widths written as words read as their numbers (${JSON.stringify(said)})`);
+  } catch (e) {
+    ok(false, `#5996 Layout: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 // D13 (#2045), the limits, the pickers' writes, a slider, and the reveal (QA-B9): web, read back from the persisted brand.
 {
   const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
@@ -18382,7 +18400,11 @@ console.log('\n#2909 Q2995.2 A. The rail at the plugin\'s least height');
 // #5866 (the owner, 2026-12-22, Q5866.3 A, replacing the logo at every height the plugin can take): Agent joined the foot and
 // never folds, so at 420 the logo gives way to it. The hide is held at 420 and the logo at 460; 380, which the plugin's
 // window cannot reach, went. The order of the steps is section 5866-agent's.
-for (const theme of ['light', 'dark']) for (const w of [1280, 380]) for (const vh of [460, 420]) {
+// #5563 R6 A (the owner, 2026-12-23): with Remap the areas are seven, each step comes 53px sooner, and from 466 down every
+// step before it is not enough, so the area tiles tighten, 53 to 45px each with 20px icons. The sizes are the decision's.
+// MUTATION: the last step dropped from `fit` (`rail.ts`), or its rule from `chrome.css` → `… seven areas fit …` and the
+// inside-the-window arm at 420, by name.
+for (const theme of ['light', 'dark']) for (const w of [1280, 380]) for (const vh of [520, 420]) {
   const where = `figma ${theme} ${w}×${vh}`;
   const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: vh });
   try {
@@ -18394,17 +18416,21 @@ for (const theme of ['light', 'dark']) for (const w of [1280, 380]) for (const v
       const mark = document.querySelector('[data-p3="rail-mark"]');
       return { vh, n: tiles.length, out: tiles.filter((t) => t.getBoundingClientRect().bottom > vh + 0.5).map((t) => t.getAttribute('data-p3')),
         labels: tiles.map((t) => { const l = t.querySelector('.p3-tile-label'); return l && l.getClientRects().length ? l.textContent : null; }),
-        logo: !!mark && mark.getClientRects().length > 0 };
+        logo: !!mark && mark.getClientRects().length > 0,
+        step: (() => { const a = [...document.querySelectorAll('[data-p3="rail-areas"] .p3-tile')].map((t) => t.getBoundingClientRect()); return Math.round(a[1].top - a[0].top); })(),
+        icon: Math.round(document.querySelector('[data-p3="rail-remap"] svg').getBoundingClientRect().width),
+        foot: ['agent-toggle', 'rail-more'].map((k) => { const b = document.querySelector(`[data-p3="${k}"]`).getBoundingClientRect(); return b.height > 0 && b.bottom <= vh + 0.5; }) };
     });
+    ok(JSON.stringify([r.step, r.icon, r.foot]) === JSON.stringify(vh >= 520 ? [53, 24, [true, true]] : [45, 20, [true, true]]), `#5563 R6 A ${where}: seven areas fit, with Agent and More in view: ${vh >= 520 ? 'at their own size' : 'the area tiles tighten'} (a tile every ${r.step}px, a ${r.icon}px icon, ${JSON.stringify(r.foot)})`);
     // #5095 S2: Tokens joined the areas, one tile more. The fit at 420 below is the owner's (Q2995.2 A) and is not moved
     // here. The owner's O1 A (2026-12-08) makes it fit: below the height the rail needs (470px unfolded), the foot's Help,
     // Report a problem and Appearance fold into one More tile, so the rail draws 7 tiles at both heights here (the five
     // areas, Minimize and More), and the logo hides only at 380. The fit conditions are unchanged.
     // #2075 S2 (Q-SR1 A): Start joined the areas, one tile more, and Minimize folds into More (the owner, 2026-12-11), so
     // 7 at both heights again: the six areas and More.
-    ok(r.n === 8 && r.out.length === 0, `#2909 Q2995.2 A ${where}: every rail tile lies inside the window (${r.n} tiles; past the bottom edge: ${r.out.join(', ') || 'none'})`);
-    ok(JSON.stringify(r.labels) === JSON.stringify(['Start', 'Theme', 'Components', 'Tokens', 'Docs', 'Export', null, null]), `#2909 Q2995.2 A ${where}: every area tile keeps its label, and the foot's two, Agent (#5866) and More (#5095 S2 O1 A), draw none here (${JSON.stringify(r.labels)})`);
-    ok(r.logo === (vh >= 460), vh >= 460 ? `#2909 Q2995.2 A ${where}: the rail fits with its logo drawn (#3083) (logo drawn ${r.logo})` : `#2909 Q2995.2 A ${where}: the rail's logo hides to make the room (logo drawn ${r.logo})`);
+    ok(r.n === 9 && r.out.length === 0, `#2909 Q2995.2 A ${where}: every rail tile lies inside the window (${r.n} tiles; past the bottom edge: ${r.out.join(', ') || 'none'})`);
+    ok(JSON.stringify(r.labels) === JSON.stringify(['Start', 'Theme', 'Components', 'Tokens', 'Docs', 'Remap', 'Export', null, null].map((l, i) => (i === 7 && vh >= 520 ? r.labels[7] : l))), `#2909 Q2995.2 A ${where}: every area tile keeps its label, and the foot's two, Agent (#5866) and More (#5095 S2 O1 A), draw none here (${JSON.stringify(r.labels)})`);
+    ok(r.logo === (vh >= 520), vh >= 520 ? `#2909 Q2995.2 A ${where}: the rail fits with its logo drawn (#3083) (logo drawn ${r.logo})` : `#2909 Q2995.2 A ${where}: the rail's logo hides to make the room (logo drawn ${r.logo})`);
     ok(errors.length === 0, `#2909 Q2995.2 A ${where}: 0 console errors${errors.length ? ` — ${errors[0]}` : ''}`);
   } finally { await ctx.close(); }
 }
@@ -24471,7 +24497,7 @@ for (const host of ['figma', 'web']) {
           await settle(page);
           holds3305(where, await FACE_3305(page), { mono: ROW_MONO_3305, ui: ROW_UI_3305 });
         } else {
-          // The web draws no History, and since #5565 it ships none of its rules. MUTATION: `webSheet` not applied → this arm, by name.
+          // The web draws no History, and since #5565 it ships none of its rules. MUTATION: `PLUGIN_ONLY` not applied → this arm, by name.
           const web = await page.evaluate(() => ({ drawn: document.querySelectorAll('[class*="p3-op-"], .p3-upd-history').length,
             rules: [...document.styleSheets, ...(document.adoptedStyleSheets ?? [])].flatMap((x) => [...x.cssRules]).filter((r) => /^\.p3-(op|hist)-/.test(r.selectorText ?? '')).length }));
           ok(web.drawn === 0 && web.rules === 0, `#3305 ${where}: the web draws no History and ships none of its rules (${JSON.stringify(web)})`);
@@ -31165,7 +31191,7 @@ const readFold = (page) => page.evaluate(() => {
     areas: [...document.querySelectorAll('[data-p3="rail-areas"] .p3-tile')].map((t) => t.querySelector('.p3-tile-label')?.getClientRects().length ? t.querySelector('.p3-tile-label').textContent : null) };
 });
 const listenFromBoot = (pg) => pg.addInitScript(() => { window.__foldPosts = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && m.type !== 'ui-ready') window.__foldPosts.push(m); }); });
-const AREA_LABELS = ['Start', 'Theme', 'Components', 'Tokens', 'Docs', 'Export'];   // #2075 S2: Start first
+const AREA_LABELS = ['Start', 'Theme', 'Components', 'Tokens', 'Docs', 'Remap', 'Export'];   // #2075 S2: Start first
 for (const vh of [900, 420]) {
   const where = `5095 fold figma light 1280×${vh}`;
   const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: vh, prep: listenFromBoot });
@@ -33582,6 +33608,88 @@ const readStart = (page) => page.evaluate(() => {
     save: !!q('review-save-scan'),
   };
 });
+// #5563: REMAP, the plugin's seventh area (a development build's, which this suite opens). The scan is typed here, small
+// enough to count by hand: 4 layers, one hidden; three hold #111111, as text, as a fill bound to another library, and the
+// hidden one; one is on this brand. The host's side is `test-layer-scan.ts` and `test-own-bindings.ts`.
+// MUTATIONS: `firstRun() && a !== 'start'` → `… held on an empty file`; layers added up value by value (`foundIn`) → the
+// found arm; the page's scan posted without Scan → `nothing is asked`; `say` replaced by a redraw → the Stop arm.
+for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [760, 600], [380, 420]]) {
+  const where = `#5563 remap figma ${theme} ${w}×${h}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h });
+  const LONG = 'Checkout / Review and confirm, with a saved address and two gift cards, signed in';   // long enough to push a page off the window's edge
+  let step = 'a file with no variables';
+  try {
+    await page.evaluate(() => { window.__r = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && /^(layer-scan|scan-stop|select-frame)$/.test(m.type)) window.__r.push(m.type === 'layer-scan' ? [m.type, m.scope.from, typeof m.input?.id] : [m.type]); }); });
+    const sees = () => page.evaluate(() => { const t = (k) => { const n = document.querySelector(`[data-p3="${k}"]`); return n && n.getClientRects().length ? n.textContent : null; }; const p = document.querySelector('[data-p3="remap-page"]');
+      return { place: document.querySelector('[data-p3="rail"] [aria-current="page"]')?.getAttribute('data-p3'), none: t('remap-no-theme'), what: t('remap-what'), reading: t('remap-reading'), read: t('remap-read'), layers: t('remap-layers'), left: t('remap-left'), other: t('remap-tile-other'), own: t('remap-tile-own'), lib: t('remap-tile-libraries'),
+        colors: t('remap-group-color'), focus: document.activeElement?.getAttribute('data-p3'), about: ['[data-p3="remap-about"]', '[data-p3="remap-page"] .p3-remap-info'].map((s) => (document.querySelector(s)?.getClientRects().length ?? 0) > 0), wide: p ? p.scrollWidth <= p.clientWidth : null,
+        cut: p ? [...p.querySelectorAll('[data-p3="remap-stop"], [data-p3="remap-change"], .p3-review-tile, .p3-check, .p3-check-text')].filter((n) => { const r = n.getBoundingClientRect(); return r.width && (r.right > innerWidth || r.left < 0); }).map((n) => n.getAttribute('data-p3') ?? n.className) : null }; });
+    await postMsg(page, { type: 'restore-input-empty' });
+    await hooks.click(page.locator('[data-p3="rail-remap"]'));
+    await hooks.need(page, '[data-p3="remap-page"]', WAIT);
+    const a = await sees();
+    ok(a.place === 'rail-remap' && /no Prism3 variables yet/.test(a.none ?? '') && JSON.stringify(a.about) === JSON.stringify([h >= 520, h < 520]), `${where}: a file with none of the brand's variables says so, and what Remap does is ${h >= 520 ? 'a line under the title' : 'behind an ⓘ, the window being under 520px tall'} (S3 A) (${JSON.stringify([a.place, a.none, a.about])})`);
+    step = 'choose';
+    await postMsg(page, { type: 'apply-result', ok: true, headline: '✓ applied', summary: 'applied', lines: ['applied'] });
+    await hooks.need(page, '[data-p3="remap-scan"]', WAIT);
+    await postMsg(page, { type: 'scan-scope', scope: { pages: 2, page: 'Checkout', frames: [{ id: '9:0', name: LONG, width: 1440, height: 900 }], frameCount: 1, selection: { count: 1, frames: true, first: LONG, ids: ['9:0'] } } });
+    await hooks.need(page, '[data-p3="scan-frame"][aria-current="true"]', WAIT);
+    ok(JSON.stringify(await page.evaluate(() => window.__r)) === '[]', `${where}: nothing is asked of the file until Scan is pressed`);
+    step = 'scan';
+    // MUTATION: the page's step focus dropped (`shell/remap.ts` `draw`) → the two focus arms, by name.
+    await page.locator('[data-p3="remap-scan"]').focus();
+    // Held: the repeats land on Stop, which waits for a new press (`stopButton`, `scan-scope.ts`).
+    await page.keyboard.down('Enter');
+    await hooks.need(page, '[data-p3="remap-stop"]', WAIT);
+    for (let i = 0; i < 3; i++) await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+    const heldStop = await page.evaluate(() => document.querySelector('[data-p3="remap-stop"]')?.textContent ?? null);
+    ok(heldStop === 'Stop', `${where}: Enter held on Scan starts the scan and doesn't stop it (${heldStop})`);
+    const f1 = (await sees()).focus;
+    ok(f1 === 'remap-stop', `${where}: Scan pressed from the keyboard hands focus to Stop (${f1})`);
+    await page.evaluate(() => { document.querySelector('[data-p3="remap-stop"]').dataset.kept = 'yes'; });
+    await postMsg(page, { type: 'layer-scan-progress', pages: 1, page: 1, layers: 3 });
+    await page.waitForFunction(() => /3 layers/.test(document.querySelector('[data-p3="remap-reading"]')?.textContent ?? ''), null, WAIT).catch(() => {});
+    const b = await sees();
+    ok(b.reading === 'Reading the selection: 3 layers' && b.what === LONG && await page.evaluate(() => document.querySelector('[data-p3="remap-stop"]')?.dataset.kept) === 'yes', `${where}: the scan names what it reads and how far it is, with Stop left in place (${JSON.stringify([b.reading, b.what])})`);
+    // MUTATION: `.p3-remap`'s one column dropped (`chrome.css`) → this arm and the found one, at 380.
+    ok(b.wide && b.cut.length === 0, `${where}: a long frame name leaves Stop inside the window (${JSON.stringify([b.wide, b.cut])})`);
+    await hooks.click(page.locator('[data-p3="rail-theme"]'));
+    await hooks.click(page.locator('[data-p3="rail-remap"]'));
+    await page.locator('[data-p3="remap-stop"]').focus();
+    await page.keyboard.press('Enter');
+    const VAR = (id, remote) => ({ kind: 'variable', id, name: id, collection: 'c', remote });
+    const row = (category, use, value, binding, layers) => ({ category, use, value, binding, layers: layers.length, refs: layers.map((layer) => ({ layer, fields: ['fills'] })) });
+    await postMsg(page, { type: 'layer-scan-result', own: ['V:own'], scan: { scope: { from: 'selection', ids: ['9:0'] }, partial: true, coverage: { pages: 1, pagesRead: 0, layers: 4, open: 3, marks: { instance: 0, hidden: 1, locked: 0, original: 0, final: 0 } }, unreadable: [], unreadPages: [],
+      places: [{ page: 'p', modes: {}, marks: [] }, { page: 'p', modes: {}, marks: ['hidden'] }], layers: [0, 0, 0, 1].map((place, i) => ({ id: `n${i}`, place })),
+      values: [row('color', 'text', '#111111', { kind: 'raw' }, [0, 3]), row('color', 'frame', '#111111', VAR('V:lib', true), [1]), row('color', 'frame', '#ffffff', VAR('V:own', false), [2]), row('space', 'padding', 16, { kind: 'raw' }, [0, 1]), row('space', 'gap', 8, { kind: 'raw' }, [0])] } });
+    await hooks.need(page, '[data-p3="remap-found"]', WAIT);
+    step = 'found';
+    const c = await sees();
+    ok(c.focus === 'remap-title', `${where}: the list a scan ends in takes focus from Stop, at the title (${c.focus})`);
+    ok(JSON.stringify([c.read, c.layers, c.other, c.own, c.lib, c.colors]) === JSON.stringify(['4 layers read · 17% already on this brand', '2 layers hold a value to match', '3To match', '1This brand', '1Other libraries', 'Colors1 value · 2 uses']) && c.wide && c.cut.length === 0,
+      `${where}: the found list counts each layer once, never more than were read, all of it inside the window (${JSON.stringify(c)})`);
+    // The words are the owner's (S4 C), typed here. MUTATION: `says` reading the phase or the height alone (`shell/remap.ts`) → these arms.
+    await hooks.click(page.locator('[data-p3="remap-page"] .p3-remap-info'));
+    const tip = await page.evaluate(() => { const t = document.querySelector('#p3-remap-tip'), r = t.getBoundingClientRect(); return { open: t.matches(':popover-open'), says: t.querySelector('.p3-tip-text').textContent, fits: r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, name: document.querySelector('.p3-remap-info').getAttribute('aria-label') }; });
+    ok(JSON.stringify(c.about) === '[false,true]' && tip.open && tip.fits && tip.name === 'About Remap' && tip.says === "Swaps colors, sizes and text styles for your brand's. Nothing changes until you press Apply.", `${where}: after a scan the ⓘ beside the title says what Remap does (S3 A, S4 C) (${JSON.stringify([c.about, tip])})`);
+    await page.keyboard.press('Escape');
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5563-remap-${theme}-${w}.png`) });
+    await hooks.click(page.locator('[data-p3="remap-include-hidden"]'));
+    const d = await sees();
+    ok(d.layers === '3 layers hold a value to match' && d.focus === 'remap-include-hidden', `${where}: hidden layers are left out until ticked, and the tick keeps focus (${JSON.stringify([d.layers, d.focus])})`);
+    await hooks.click(page.locator('[data-p3="remap-group-space"]'));
+    const e = await sees();
+    ok(e.other === '1To match' && e.layers === '3 layers hold a value to match', `${where}: a category unticked leaves the count (${JSON.stringify([e.other, e.layers])})`);
+    await hooks.click(page.locator('[data-p3="remap-group-color"]'));
+    const g = await sees();
+    ok(g.other === '0To match' && g.lib === '0Other libraries', `${where}: another library's values leave with their category (${JSON.stringify([g.other, g.lib])})`);
+    ok(JSON.stringify(await page.evaluate(() => window.__r)) === JSON.stringify([['layer-scan', 'selection', 'string'], ['scan-stop']]), `${where}: one scan and one stop were asked for, across leaving and coming back, and nothing else (${JSON.stringify(await page.evaluate(() => window.__r))})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
   const where = `2075 ${host} light ${w}`;
   const { ctx, page, errors } = await open({ host, theme: 'light', w, h: 900 });

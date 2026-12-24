@@ -29,6 +29,7 @@ import type { WriteCmd } from './run-guard';
 type ScopeChoice = Extract<ScanFactsArgs, { op: 'start' }>['scope'] | { from: 'current-page' };
 import type { LibraryFile } from './file-kind';
 import type { ScanScope } from './scan-scope';
+import type { LayerScan } from './layer-scan-types';
 import type { DocSettings } from './doc-settings';
 import type { SetDue } from './as-built-ledger';
 import type { ThemeDetail } from './theme-detail';
@@ -117,8 +118,9 @@ export type UiToMain =
   | { type: 'scan-file'; scope?: ScopeChoice }
   /** #5563: which layers hold each value, for a remap (`layer-scan.ts`), over the same scopes. A READ, never refused by the
    *  run guard. Answered with `layer-scan-progress` readings, then one `layer-scan-result` or `layer-scan-error`. One scan
-   *  runs at a time: asked for while this or `scan-file` runs, it is dropped. No screen sends it yet. */
-  | { type: 'layer-scan'; scope: ScopeChoice }
+   *  runs at a time: asked for while this or `scan-file` runs, it is answered with an error. `input` is the open brand, so the
+   *  answer can say which bindings are its own. */
+  | { type: 'layer-scan'; scope: ScopeChoice; input?: BrandInput }
   /** #5563: stop the running scan, either kind. Its result carries what was read by then, `partial`. Nothing running, nothing
    *  to stop. */
   | { type: 'scan-stop' }
@@ -609,8 +611,9 @@ export type MainToUi =
   | { type: 'scan-error'; message: string }
   /** #5563: how far `layer-scan` has got: the page being read, of how many, and the layers read so far. Non-terminal. */
   | { type: 'layer-scan-progress'; pages: number; page: number; layers: number }
-  /** #5563: the finished or stopped layer scan, a `LayerScan` (`layer-scan.ts`); its own `partial` says which. */
-  | { type: 'layer-scan-result'; scan: unknown }
+  /** #5563: the finished or stopped layer scan, a `LayerScan` (`layer-scan.ts`); its own `partial` says which. `own` is the
+   *  variables and styles in it that are the asked brand's (`own-bindings.ts`), by id. */
+  | { type: 'layer-scan-result'; scan: LayerScan; own: string[] }
   | { type: 'layer-scan-error'; message: string }
   /** #5563: what a scan could read now, while the panel's scope control is on screen (`scan-scope-watch`). */
   | { type: 'scan-scope'; scope: ScanScope }
