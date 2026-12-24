@@ -829,6 +829,8 @@ const copyLayer = (src: Record<string, unknown>): N => {
 };
 /** `sp` as an instance of `member`: its layers copied, and its booleans as the instance's properties, each showing or
  *  hiding the layers that follow it. */
+/** #6136: while on, a specimen refuses to turn a hidden part on, as Figma can. */
+const refuseShow = { on: false, n: 0 };
 const instanceOf = (sp: N, member: N): void => {
   for (const c of member.children) sp.appendChild!(copyLayer(c as never));
   // The root's own padding, spacing and height floor, as the instance mirrors its main's (#2830's redlines read them).
@@ -852,6 +854,7 @@ const instanceOf = (sp: N, member: N): void => {
   sp.setProperties = (p: Record<string, unknown>) => {
     for (const [k, v] of Object.entries(p)) {
       if (!props[k]) throw new Error(`in setProperties: no property ${k}`);
+      if (refuseShow.on && v === true) { refuseShow.n++; throw new Error('in setProperties: refused'); }
       props[k].value = v;
       for (const c of walk(sp)) if (c.componentPropertyReferences?.visible === k) c.visible = !!v;
     }
@@ -2203,6 +2206,72 @@ section('replace/… and hand edit/… — an unedited panel is replaced, an edi
   ok(r3.kept.length === 1 && said.includes('edited by hand') && said.includes(String(kept?.name)), `hand edit/reported: "${said}"`);
   const r4 = await drawDocPanel(api, set, def, { names });
   ok(panelsOn(p).length === 2 && panelsOn(p).filter((n) => tagOf(n).state === 'kept').length === 1 && r4.kept.length === 0 && r4.replaced === 1, 'hand edit/once: a later draw replaces the fresh panel and leaves the kept one alone');
+}
+
+/* ── what no print reads (#6396) ─────────────────────────────────────────────────────────────────────────── */
+section('#6396 … — an annotation, an export setting, a lock or a link a person added keeps the panel aside');
+{
+  // Mutations: `markedByHand` answering false → every arm but the controls; asked only of the panel itself → `… on a line`; the
+  // main's own not passed over → `inherited`; the record of links not read → `Prism3's own links` or `a link to a layer`.
+  const def = componentDefs.find((d) => d.id === 'tag')!;
+  const words = (n: N): N => walk(n).find((c) => c.type === 'TEXT' && c.name === 'text' && String(c.characters).length > 20)!;
+  const runs = (n: N, over: Record<string, unknown>): void => { n.getStyledTextSegments = (f: string[]) => (f.includes('hyperlink') ? [{ start: 0, end: 4, hyperlink: null, textDecoration: 'NONE', ...over }] : []); };
+  const drawn = async () => {
+    const p = page('↳ Tag'), set = fakeSet(p, 'tag'), api = host([p]);
+    await drawDocPanel(api, set, def, { names });
+    return { p, set, api, panel: panelsOn(p)[0] };
+  };
+  const ADDED: [string, (n: N) => void][] = [
+    ['an annotation', (n) => { n.annotations = [{ label: 'Ask Sam' }]; }], ['an export setting', (n) => { n.exportSettings = [{ format: 'PNG' }]; }],
+    ['a lock', (n) => { n.locked = true; }], ['a dev status', (n) => { n.devStatus = { type: 'READY_FOR_DEV' }; }], ['a prototype link', (n) => { n.reactions = [{ trigger: { type: 'ON_CLICK' }, actions: [{ type: 'BACK' }] }]; }],
+  ];
+  const TEXT: [string, (n: N) => void][] = [
+    ['a web link', (n) => runs(n, { hyperlink: { type: 'URL', value: 'https://example.com' }, textDecoration: 'UNDERLINE' })],
+    ['a link to a layer', (n) => runs(n, { hyperlink: { type: 'NODE', value: '404:404' }, textDecoration: 'UNDERLINE' })],
+    ['a strikethrough', (n) => runs(n, { textDecoration: 'STRIKETHROUGH' })],
+  ];
+  for (const [label, add, at] of [...ADDED.flatMap(([l, f]) => [[`${l} on the panel`, f, (n: N) => n], [`${l} on a line`, f, words]] as const), ...TEXT.map(([l, f]) => [`${l} on a line`, f, words] as const)] as [string, (n: N) => void, (n: N) => N][]) {
+    const w = await drawn();
+    add(at(w.panel));
+    const r = await drawDocPanel(w.api, w.set, def, { names }), now = panelsOn(w.p);
+    ok(r.drawn && r.replaced === 0 && r.kept.length === 1 && now.length === 2 && now.includes(w.panel) && !w.panel.removed && String(w.panel.name).endsWith(' (edited)'), `#6396 ${label}: the panel is kept as "${w.panel.name}", below a new one (replaced ${r.replaced}, kept ${r.kept.length})`);
+  }
+  {
+    const w = await drawn(), key = JSON.parse(String((w.panel.getSharedPluginData as (a: string, b: string) => string)('prism3', 'docPanelLinks') || '{}')) as Record<string, string>;
+    runs(words(w.panel), { hyperlink: { type: 'NODE', value: Object.values(key)[0] ?? 'none' }, textDecoration: 'UNDERLINE' });
+    (w.panel.setSharedPluginData as (a: string, b: string, c: string) => void)('prism3', 'docPanelLinks', JSON.stringify(Object.keys(key).length ? key : { badge: 'none' }));
+    ok(await panelUnedited(w.api, w.panel), '#6396 Prism3\'s own links: a link the panel\'s record names is no edit');
+  }
+  {
+    // What a block's own component holds shows on every panel, a fresh one included, and so do a specimen's links.
+    const w = await drawn();
+    const spec = walk(w.panel).find((c) => c.type === 'INSTANCE' && c.name === 'specimen')!;
+    const link = [{ trigger: { type: 'ON_HOVER' }, actions: [{ type: 'NODE', destinationId: '1:2' }] }];
+    spec.reactions = link;
+    spec.getMainComponentAsync = async () => ({ reactions: link, findOne: () => null });
+    ok(await panelUnedited(w.api, w.panel), '#6396 inherited: a specimen\'s prototype links are its component\'s, not an edit');
+    spec.reactions = [{ ...link[0], trigger: { type: 'ON_CLICK' } }];
+    ok(!(await panelUnedited(w.api, w.panel)), '#6396 not inherited: one set on the specimen itself is');
+  }
+  {
+    const w = await drawn();
+    Object.defineProperty(words(w.panel), 'annotations', { configurable: true, get: () => { throw new Error('in get_annotations: no answer'); } });
+    ok(!(await panelUnedited(w.api, w.panel)), '#6396 unreadable: a panel Figma won\'t read whole is not taken for untouched');
+  }
+}
+
+/* ── a part Figma won't show (#6136) ────────────────────────────────────────────────────────────────────── */
+section('#6136 … — a part the anatomy points at that Figma refuses to show is named');
+{
+  // Tag's check icon is off by default, so the example turns it on. Mutation: `refused` not told → both arms.
+  const def = componentDefs.find((d) => d.id === 'tag')!;
+  const p = page('↳ Tag'), set = fakeSet(p, 'tag'), api = host([p]);
+  const clean = await drawDocPanel(api, set, def, { names });
+  ok(clean.drawn && !clean.misses.some((m) => /stayed hidden/.test(m)), `#6136 control: nothing is named where Figma shows each part (${clean.misses.join('; ') || 'no miss'})`);
+  refuseShow.on = true;
+  const r = await drawDocPanel(api, set, def, { names }), said = panelItems(r).join(' ');
+  refuseShow.on = false;
+  ok(r.drawn && /part \d+ \(\w+\) stayed hidden, because Figma refused to show it/.test(said), `#6136 refused: the panel is drawn, and the run names the part left hidden (${said || 'nothing said'}; ${refuseShow.n} refused)`);
 }
 
 /* ── overlap: real sets, their labels, their panels ────────────────────────────────────────────────────── */

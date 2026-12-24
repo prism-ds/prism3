@@ -1751,7 +1751,7 @@ const liveSpecsOf = (nodes: readonly PNode[]): LiveSpec[] => nodes.flatMap((node
 /** Read every lead's spec state from a full read; only a drawn spec's plan is laid, a component at a time. CAUGHT: nothing due. */
 const readSpecs = async (read: Pick<FileRead, 'ids' | 'nodes' | 'kinds' | 'frames'>, input?: BrandInput): Promise<void> => {
   try {
-    const live = liveSpecsOf(read.frames as readonly PNode[]).filter(({ node, tag }) => ownSpec(node, tag));
+    const live = liveSpecsOf(read.frames as readonly PNode[]).filter(({ node, tag }, _i, all) => ownSpec(node, tag, false, all));
     legacySpecs = live.length ? { choice: 'chosen', list: [...new Set(live.map((x) => x.tag.def))] } : NONE_KEPT;
     const setIds = new Set(read.nodes.filter((_, i) => read.kinds[i] === 'COMPONENT_SET').map((n) => String((n as { id?: string }).id ?? '')));
     const materialize = materializerFor(brandOf(input)), tick = handBack();
@@ -2415,16 +2415,26 @@ const updateFile = async (previewHash: string | null, choices: UpdateChoices | u
     // group is still listed (`groups.panels`). `panels` is listed only while usage panels are added (`panelSetsOf`).
     const waits = panelsWaitOf(f, panels.length > 0, planned.filter((id) => panels.includes(id)));
     // #5402: the style-guide tables the panel's Queue lists, by the same rule, from the same catalog. CAUGHT: a catalog that
-    // could not be read lists none, as the panel's row does.
-    let guides: { cat: Awaited<ReturnType<typeof readStyleGuideCatalog>>; keys: string[] } | null = null;
-    try { const cat = await readStyleGuideCatalog(); guides = { cat, keys: [...guidesRunOf(cat, guidesNow())].map((i) => cat.tables[i].key) }; } catch { /* none listed */ }
+    // could not be read lists none, as the panel's row does, and the answer says so (#6134).
+    let guides: { cat: Awaited<ReturnType<typeof readStyleGuideCatalog>>; keys: string[] } | null = null, unread = '';
+    try { const cat = await readStyleGuideCatalog(); guides = { cat, keys: [...guidesRunOf(cat, guidesNow())].map((i) => cat.tables[i].key) }; } catch (e) { unread = `style guide failed: ${failureDetail(e)}`; }
     // #4876: the specs the panel's Queue lists, from the read above.
     const specs = f.specs ?? [];
     const updates = waits ? updateDefsOf({ ...ticks, panels: false }, check, panels, kept) : planned;
     const leftOut = waits ? { sets: planned.filter((id) => !updates.includes(id)), lacks: [...(f.docBlockLacks ?? [])], run: 'build-components' as const } : null;
     // DRAFT (#5006): the line's wording is held for the owner on the PR.
     const note = leftOut ? `Usage panels left out: ${leftOut.sets.join(', ')}. This file has no _Doc-block. Run build-components first (it builds ${leftOut.lacks.join(', ')} and _Doc-block), then update-file again.` : null;
-    const noted: ActionSink = note ? { ...sink, post: (m) => sink.post(m.type === 'component-update-result' ? withNoteAhead(m, note) : m) } : sink;
+    // DRAFT (#6134). Nothing is owed where Docs keeps no style guides, so nothing is said there. A run that left them is a warning,
+    // as the panel's own is (#6016). Figma's words go in the cause.
+    const missed = unread && !guidesNone() ? 'Style guides were left out, because Prism3 couldn’t read the file’s variables and styles. Run update-file again.' : null;
+    type Verdict = Extract<MainToUi, { type: 'component-update-result' }>;
+    const told0 = (m: Verdict): Verdict => {
+      const n = note ? withNoteAhead(m, note) : m;
+      if (!missed) return n;
+      const causes = [...n.causes ?? [], cause('warn', null, 'Style guides not checked', [unread])];
+      return previewHash === null ? { ...withNoteAhead(n, missed), causes } : { ...withNoteAhead(n, missed), causes, ok: false, completed: m.ok || !!m.completed, headline: m.headline.replace(/^✓/, '⚠') };
+    };
+    const noted: ActionSink = note || missed ? { ...sink, post: (m) => sink.post(m.type === 'component-update-result' ? told0(m) : m) } : sink;
     if (previewHash === null) {
       issued.file.add(check.previewHash);
       const theme = await themeRow(f.setUp);
@@ -3320,7 +3330,7 @@ const panelsClean = async (confirm: boolean, hold: readonly string[], which: 'sp
 };
 
 /** #5411: the specs, as Clean up counts and removes them: only while the file keeps none. */
-const SPECS: PanelKind = { live: (root) => liveSpecsOf(root.findAllWithCriteria({ types: ['FRAME'], sharedPluginData: { namespace: DOC_PANEL_NS, keys: [SPEC_PANEL_KEY] } } as never) as readonly PNode[]).filter(({ node, tag }) => ownSpec(node, tag)), unedited: (_api, n) => specPanelUnedited(n) };
+const SPECS: PanelKind = { live: (root) => liveSpecsOf(root.findAllWithCriteria({ types: ['FRAME'], sharedPluginData: { namespace: DOC_PANEL_NS, keys: [SPEC_PANEL_KEY] } } as never) as readonly PNode[]).filter(({ node, tag }, _i, all) => ownSpec(node, tag, false, all)), unedited: (_api, n) => specPanelUnedited(n) };
 
 /**
  * #3394 (Q3394.1–.7 all A): THE AGENT LINK'S COLOR OVERRIDES. A preview plans the changes against the brand the file holds

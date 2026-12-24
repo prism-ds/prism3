@@ -1008,6 +1008,57 @@ for (const tags of ['with an id', 'from before'] as const) {
   away(...edited);
   const g2 = await clean();
   ok(eq(g1, [0, 0, 0, 0]) && eq(g2, [0, 0, 0, 0]) && stay(), `left by Clean up, then moved away: the edited ones' copies stay (${JSON.stringify([g1, g2])}, ${stay()})`);
+
+  // #5977: the original goes where nobody can compare it with the copy. EXPECTED typed here: the copy is the same layer, still
+  // named as it was, and so is the original.
+  // 1. Moved to another page with no run since the copy was made. (mutations: `ownPanel` not reading the set's mark, and
+  // `ownSpec` not reading the file's other specs → their `#5977 1, …` lines)
+  for (const then of ['Update file', 'Clean up'] as const) {
+    await start();
+    const u = await copy('docPanel', set().parent, 9000), p = await copy('specPanel', set().parent, 9500), [un, pn] = [u.name, p.name];
+    const were = [own('docPanel')[0], own('specPanel')[0]];
+    if (then === 'Update file') stale();
+    for (const c of [u, p]) for (const k of ['docPanelPlan', 'specPanelPlan']) if (then === 'Update file' && c.getSharedPluginData('prism3', k)) c.setSharedPluginData('prism3', k, 'an-older-plan');
+    away(...were);
+    if (then === 'Update file') { await update(['badge']); await drawDue(); } else { await none(); await clean(); }
+    ok(stays(u, un) && onPages().includes(were[0]), `#5977 1, usage panel, original on another page, then ${then}: the copy and the original stay (${stays(u, un)}, ${onPages().includes(were[0])})`);
+    ok(stays(p, pn) && onPages().includes(were[1]), `#5977 1, spec, original on another page, then ${then}: the copy and the original stay (${stays(p, pn)}, ${onPages().includes(were[1])})`);
+  }
+  // 2. Dragged off its place, so Prism3 draws a new one; then the original goes to another page and the new one is deleted.
+  await start();
+  const u2 = await copy('docPanel', set().parent, 9000), p2 = await copy('specPanel', set().parent, 9500), [un2, pn2] = [u2.name, p2.name];
+  const olds = [own('docPanel')[0], own('specPanel')[0]];
+  olds[0].x = 20000; olds[1].x = 21000; stale();
+  await update(['badge']); await drawDue();
+  const fresh = [...own('docPanel'), ...own('specPanel')].filter((n) => !olds.includes(n));
+  ok(fresh.length === 2, `#5977 2, premise: Prism3 draws a new panel and a new spec (${fresh.length})`);
+  away(...olds.filter((n) => onPages().includes(n)));
+  for (const n of fresh) n.remove();
+  await update(['badge']); await drawDue();
+  ok(stays(u2, un2) && onPages().includes(olds[0]), `#5977 2, usage panel, original dragged then moved, new one deleted: the copy and the original stay (${stays(u2, un2)}, ${onPages().includes(olds[0])})`);
+  ok(stays(p2, pn2) && onPages().includes(olds[1]), `#5977 2, spec, original dragged then moved, new one deleted: the copy and the original stay (${stays(p2, pn2)}, ${onPages().includes(olds[1])})`);
+  // 2b. As 2, with the original deleted instead, and then the set: nothing else in the file has no id, and no set's mark is left to
+  // ask. (mutation: a draw naming nothing after it, `nameCopies(panel, …)` in either draw → its `#5977 2b, …` line)
+  await start();
+  const u4 = await copy('docPanel', set().parent, 9000), p4 = await copy('specPanel', set().parent, 9500), [un4, pn4] = [u4.name, p4.name];
+  const dragged = [own('docPanel')[0], own('specPanel')[0]];
+  dragged[0].x = 20000; dragged[1].x = 21000; stale();
+  await update(['badge']); await drawDue();
+  for (const n of [...own('docPanel'), ...own('specPanel')]) n.remove();
+  set().remove(); await build('badge');
+  ok(stays(u4, un4), `#5977 2b, usage panel, original, new one and set all deleted, then built again: the copy stays (${stays(u4, un4)})`);
+  ok(stays(p4, pn4), `#5977 2b, spec, original, new one and set all deleted, then built again: the copy stays (${stays(p4, pn4)})`);
+  // 3. Edited, and the set deleted and built again, twice, the original moved to another page between. (mutation: `nameLeft`
+  // naming nothing → `#5977 3, …`)
+  await start();
+  const u3 = await copy('docPanel', set().parent, 9000), p3 = await copy('specPanel', set().parent, 9500), [un3, pn3] = [u3.name, p3.name];
+  const theirs = [own('docPanel')[0], own('specPanel')[0]];
+  for (const n of theirs) editWords(n, 'Our own words');
+  set().remove(); await build('badge');
+  away(...theirs);
+  set().remove(); await build('badge');
+  ok(stays(u3, un3) && onPages().includes(theirs[0]), `#5977 3, usage panel, set built again twice: the copy and the edited original stay (${stays(u3, un3)}, ${onPages().includes(theirs[0])})`);
+  ok(stays(p3, pn3) && onPages().includes(theirs[1]), `#5977 3, spec, set built again twice: the copy and the edited original stay (${stays(p3, pn3)}, ${onPages().includes(theirs[1])})`);
 }
 
 /* -- 9c. a designer's copy, for the sets a build draws a panel for with no canvas labels (#4953, #5897) -- */
