@@ -88,10 +88,6 @@ commit that merged #6403.
 
 `runs/round-2/` holds it. Start with its `README.md`. **Never edit a recorded file there.**
 
-## The result
-
-`runs/round-2/` holds it. Start with its `README.md`. **Never edit a recorded file there.**
-
 ## Running it
 
 ```sh
