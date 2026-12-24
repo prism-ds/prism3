@@ -54,6 +54,9 @@ accepts('component-result that completed with misses', { type: 'component-result
 // #2265: the update check's verdict, its own kind, so it can never be read as a build's.
 accepts('component-update-result', { type: 'component-update-result', ok: true, headline: 'Would change 1 of 26', summary: 's', lines: ['a: 1 to update.', 'b: up to date.'] },
   { kind: 'component-update-result', ok: true, headline: 'Would change 1 of 26', summary: 's', lines: ['a: 1 to update.', 'b: up to date.'], publish: null, causes: null, completed: false });
+// #5866: carried only when the host says it.
+accepts('#5866 component-update-result that left something to look at', { type: 'component-update-result', ok: true, headline: '✓ updated 3 in place', summary: 's', look: true },
+  { kind: 'component-update-result', ok: true, headline: '✓ updated 3 in place', summary: 's', lines: null, publish: null, causes: null, completed: false, look: true });
 accepts('component-update-result without a headline', { type: 'component-update-result', ok: false, summary: 's' },
   { kind: 'component-update-result', ok: false, headline: '✗ check failed', summary: 's', lines: null, publish: null, causes: null, completed: false });
 // #2858: an Update's publish description is carried; anything but a non-empty string is dropped.

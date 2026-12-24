@@ -161,6 +161,7 @@ decision recorded there is correct prose forever and is not this file's subject 
 | Figma uses Light's type in Dark and the run log says so, while code keeps Dark's own type; built in #5677 (#5642 Q3 A) | 2026-12-21 | `docs/47-brands-as-modes.md` §4.8 | #5642 |
 | an extra `core` mode in a file is never removed without a confirm, and the run log names every one; not built when recorded (#5642 Q4 A) | 2026-12-21 | `docs/47-brands-as-modes.md` §4.9 | #5642 |
 | a brand's Arabic type is a mode of one `script` collection, one size step up with taller lines, set by `scripts` (Q1 A, Q3 A) | 2026-12-21 | `docs/10-figma-materialization.md` §3 | #5510 |
+| a brand's heaviest weight limits its Arabic text too, per brand and mode, so both scripts look about equally heavy (Q-RC5 A) | 2026-12-22 | `docs/10-figma-materialization.md` §3 | #5510 |
 | a brand's right-to-left components are sets of their own, `rtl/<component>`, made from the left-to-right ones and listed in `rtlComponents` (Q2 A, Q-RC1 A) | 2026-12-22 | `docs/10-figma-materialization.md` §3 | #5510 |
 | No jargon in labels or descriptions: every line on screen in the Studio and the plugin is plain | 2026-12-02 | `docs/29-tone-of-voice.md` §6 | #618 |
 | A component set's Figma description carries its Use when and Avoid when lines in full, after the one-line summary | 2026-12-03 | `docs/29-tone-of-voice.md` §4.2 | #4886 |
@@ -232,15 +233,18 @@ decision recorded there is correct prose forever and is not this file's subject 
 
 ## Maintaining this file
 
-A decision is indexed in two places, and the PR that lands it writes both, with its `Decided (date,
-#issue): title` heading. One is the table above, which routes a reader. The other is the baseline the gate
-reads, `packages/engine/schema/decisions-index.json`. The gate (`packages/engine/lint-decisions-index.ts`)
-fails in both directions: a baseline row that does not resolve to a real heading, and a `Decided (...)`
-heading anywhere in `docs/` that has no baseline row. It also fails a baseline row with no row in the table,
-and a table row with none in the baseline. Write the baseline row with
-`npx tsx packages/engine/lint-decisions-index.ts --accept`, which cannot get the JSON's shape wrong. It
-appends to the baseline only, the same posture `lint-shape-index.ts` takes, so the table row is still
-written by hand, and so is a superseding rewrite of an existing row.
+In the PR that lands a decision, write its `Decided (date, #issue): title` heading in the doc that owns it, then run
+`npx tsx packages/engine/lint-decisions-index.ts --accept`. That does two things:
+
+- It adds the decision as a file of its own in `packages/engine/schema/decisions/`, so two PRs that each record one edit no
+  shared line (#6149). Decisions recorded before that are rows in `packages/engine/schema/decisions-index.json`.
+- It adds a row to the table above, after the last row of the same doc. Reword the row if the title alone would not tell a
+  reader what was decided. If two PRs meet there, keep both rows.
+
+`--accept` never rewrites, so a superseding decision is a hand edit of its file or row, and of its table row.
+
+The gate (`packages/engine/lint-decisions-index.ts`) fails on an indexed decision that resolves to no real heading, on a
+`Decided (...)` heading anywhere in `docs/` that is not indexed, and on a decision and a table row that do not match.
 
 ---
 
