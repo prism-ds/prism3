@@ -19,8 +19,8 @@ saying why. Easing per role still edits the mode in view.
 removed earlier (the old build bar, import box and dialogs) whose class names no source file writes; they are gone, 3.4 KB. The three
 that `test-chrome.mjs` names in its list of animated panels stay.
 
-The web page leaves out two more families only the plugin draws, the style guide builder's rules and the scan's (`PLUGIN_ONLY` in
-`chrome/esbuild-plugin.mjs`), 852 B gzip. `test-shipped-css.mjs` fails if the web's code names one of them.
+The web page leaves out more rules only the plugin draws (`PLUGIN_ONLY` in `chrome/esbuild-plugin.mjs`): the style guide builder's,
+the scan's, Remap's, Documentation's and the Agent link's, 1.4 KB gzip. `test-shipped-css.mjs` fails if the web's code names one of them.
 
 **For the next lane.** The lever manifest still calls the tempo "Motion tempo", so search finds it by either name. The page's
 label is Speed, in `ui/motion-words.ts` with the rest, DRAFT.
