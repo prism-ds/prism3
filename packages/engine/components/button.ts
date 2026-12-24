@@ -189,7 +189,7 @@ const makeButton = (id: string, name: string, summary: string, description: stri
     { name: 'type', type: "enum: 'button' | 'submit' | 'reset'", values: ['button', 'submit', 'reset'], default: 'button', required: false, description: "Opinionated default 'button' to neutralize the platform's submit-on-enter-in-form trap; require 'submit' explicitly." },
     { name: 'isPending', type: 'boolean', default: false, required: false, description: 'Delays the spinner, preserves width, keeps focus (aria-disabled, not native disabled), suppresses re-fire, announces busy. Preferred over a loading prop.' },
     // #4377 (#4204 decision 2 a follow-up) — DRAFT wording, for the owner: both rows reuse the do-line's definition.
-    { name: 'isInactive', type: 'boolean', default: false, required: false, description: "For a control the user can still unblock, such as Submit on an unfinished form; it stays focusable and says why. Visually muted, kept in the tab order, and the reason shows on focus." },
+    { name: 'isInactive', type: 'boolean', default: false, required: false, description: "For a control the user can still unblock, such as Submit on an unfinished form; it stays focusable and says why. Visually muted and kept in the tab order. Put the reason in visible text near the button and point aria-describedby at it; a tooltip may repeat it." },
     { name: 'disabled', type: 'boolean', default: false, required: false, description: "Native disabled, only when the control doesn't apply right now; removes it from the tab order. Use isInactive for a control the user can still unblock." },
     { name: 'leadingVisual', type: 'slot', required: false, description: 'Icon / avatar / counter / spinner before the label.' },
     { name: 'trailingVisual', type: 'slot', required: false, description: 'Icon / caret / indicator after the label.' },
@@ -761,7 +761,7 @@ const makeButton = (id: string, name: string, summary: string, description: stri
     // 1.4.13 is left out on purpose: the brief lists it "only if a tooltip is attached", and this def
     // attaches none (see `notes.evolution`).
     wcag: [
-      '1.4.11 Non-text Contrast (the focus ring and boundary at 3:1)',
+      '1.4.11 Non-text Contrast (the focus ring, and the outline border, at 3:1; a filled button is identified by its label)',
       '2.4.7 Focus Visible (a :focus-visible ring on every member, never suppressed, kept through pending and inactive)',
       '2.4.13 Focus Appearance (AAA, intent — the ring is offset from the edge, so a sliver of background separates it from the fill)',
       '2.5.3 Label in Name (an aria-label starts with the visible label text)',
@@ -771,7 +771,7 @@ const makeButton = (id: string, name: string, summary: string, description: stri
     ],
     keyboard: 'Native `<button>`: Enter activates on keydown, Space on keyup. (This asymmetry vs a link — which activates on Enter only, Space scrolls — is exactly why a navigating "button" must be a real link.)',
     focus: 'A `:focus-visible` ring (`color.border.focus`) with an `outline-offset` so a sliver of background separates ring from border — it does not blend into the button\'s own fill (WCAG 1.4.11, target 3:1). Never suppressed. Focus is retained through pending and inactive (`aria-disabled`, not native disabled).',
-    aria: 'State attributes are distinct, not interchangeable: aria-pressed only for a toggle-button; aria-expanded (+ aria-haspopup) for a menu/disclosure trigger; aria-checked is never set on a button. Do not conflate them. Busy: while isPending, set aria-busy and announce via a polite live region ("Saving…"), and set aria-hidden="true" on the embedded spinner, which otherwise announces its own "Loading" status (a double announcement); keep the control focusable so the busy state is discoverable. isInactive/isPending use aria-disabled (not native disabled) so focus and the explanatory name/description stay reachable. Localization: the label wraps rather than truncating and has no fixed English width, the row mirrors under RTL through logical properties, and only directional glyphs flip.',
+    aria: 'State attributes are distinct, not interchangeable: aria-pressed only for a toggle-button; aria-expanded (+ aria-haspopup) for a menu/disclosure trigger; aria-checked is never set on a button. Do not conflate them. Busy: while isPending, set aria-busy, write "Saving…" into a role="status" region outside the button that is already on the page and empty, and set aria-hidden="true" on the embedded spinner, which otherwise announces its own "Loading" status (a double announcement); keep the control focusable so the busy state is discoverable. isInactive/isPending use aria-disabled (not native disabled) so focus and the explanatory name/description stay reachable. Localization: the label wraps rather than truncating, with `overflow-wrap: anywhere` and a `max-inline-size` of 100%, and has no fixed English width; the row mirrors under RTL through logical properties, and only directional glyphs flip.',
   },
 
   content: {
