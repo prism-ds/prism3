@@ -21262,6 +21262,71 @@ arm: {
     ok(want > 1.5 && want < 4.5 && got?.ratio === want, `eval #5792 (b): in dark, solid danger on its 20% background is scored at the lowest ratio it shows, ${want}:1 (got ${got?.ratio}; per ground ${onGround.map((x) => x.toFixed(2)).join(', ')})`);
   }
 
+  // #5868: a hover, pressed or selected wash is scored as the color it shows, over each surface it sits on. The washes, their
+  // opacities and the surfaces are typed here, and the blend and the WCAG arithmetic are worked out here from solid role hexes.
+  // BY-NAME MUTATIONS: give `shownColors` back its `ink-on-composite` exit → (a) and (b); measure over the page alone → (b);
+  // drop the inverse surfaces → (b) names an `inverse.` pair; drop the see-through ink → (c); score a veil by its own hex → (d);
+  // report every picture-dependent pair as a failure → (d).
+  {
+    const t5868 = brandTheme(readExampleBrand('./examples/aurora.design.md'));
+    const byMode = new Map(resolveAllModes(t5868).map((m) => [m.mode as string, m.roles]));
+    type C3 = [number, number, number];
+    const px = (hex: string): C3 => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as C3;
+    const lum = (c: C3): number => { const [x, y, z] = c.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)); return 0.2126 * x + 0.7152 * y + 0.0722 * z; };
+    const cr = (a: C3, b: C3): number => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+    // 10% ships as 1a (26/255) and 20% as 33 (51/255) in eight-digit hex.
+    const OPACITY = { 10: 26 / 255, 20: 51 / 255 } as const;
+    const lay = (under: C3, over: C3, pct: 10 | 20): C3 => under.map((u, i) => Math.round(OPACITY[pct] * over[i] + (1 - OPACITY[pct]) * u)) as C3;
+    const PAGE = ['background.primary', 'background.secondary', 'foreground.primary', 'foreground.raised'];
+    const BAND = ['inverse.background.primary', 'inverse.background.secondary', 'inverse.foreground.primary'];
+    // [ink, wash, its color in light, its color in dark, percent, the surfaces]. A name is a solid role; `#…` is the color itself.
+    const WASHES: [string, string, string, string, 10 | 20, string[]][] = [
+      ['text.primary', 'interactive.primary.overlay.hover', '#000000', '#ffffff', 10, PAGE],
+      ['text.primary', 'interactive.neutral.overlay.pressed', '#000000', '#ffffff', 20, PAGE],
+      ['text.primary', 'interactive.primary.overlay.selected', '#000000', '#ffffff', 20, PAGE],
+      ['text.primary', 'interactive.destructive.overlay.hover', '#000000', '#ffffff', 10, PAGE],
+      ['text.primary', 'interactive.primary.subtle-fill.selected', 'interactive.primary.fill.rest', 'interactive.primary.fill.rest', 10, PAGE],
+      ['text.primary', 'interactive.neutral.indicator.halo.hover', 'interactive.neutral.indicator.rest', 'interactive.neutral.indicator.rest', 10, PAGE],
+      ['inverse.text.primary', 'inverse.interactive.primary.overlay.hover', '#ffffff', '#000000', 10, BAND],
+      ['inverse.text.primary', 'inverse.interactive.neutral.overlay.selected', '#ffffff', '#000000', 20, BAND],
+    ];
+    const failing: string[] = [], off: string[] = [];
+    let passed = 0, compared = 0;
+    for (const [ink, wash, inLight, inDark, pct, surfaces] of WASHES) {
+      const main = scoreContractCompliance([{ fg: `color.${ink}`, bg: `color.${wash}` }], t5868);
+      passed += main.pass;
+      failing.push(...main.failures.map((f) => `${f.mode} ${f.pair} ${f.ratio}`), ...main.unresolved);
+      // A solid ink that does fail, so the tool prints its ratio: the surface tier nearest the wash, held to the text floor.
+      const weak = ink.startsWith('inverse.') ? 'inverse.background.tertiary' : 'background.tertiary';
+      const got = scoreContractCompliance([{ fg: `color.${weak}`, bg: `color.${wash}` }], t5868);
+      for (const [mode, base] of [['light', inLight], ['dark', inDark]] as const) {
+        const roles = byMode.get(mode)!, over = px(base.startsWith('#') ? base : roles[base].hex);
+        const want = Math.floor(Math.min(...surfaces.map((g) => cr(px(roles[weak].hex), lay(px(roles[g].hex), over, pct)))) * 100) / 100;
+        const seen = got.failures.find((f) => f.mode === mode)?.ratio;
+        compared++;
+        if (seen !== want) off.push(`${mode} ${weak} on ${wash}: ${seen}, want ${want}`);
+      }
+    }
+    ok(passed === WASHES.length * 4 && failing.length === 0, `eval #5868 (a): main text on a hover, pressed or selected fill passes in every mode, ${passed} of ${WASHES.length * 4} (wrong: ${failing.slice(0, 4).join('; ') || 'none'})`);
+    ok(compared === 16 && off.length === 0, `eval #5868 (b): a pair on such a fill reports the lowest ratio it shows over the surfaces it sits on, ${compared} compared (off: ${off.slice(0, 4).join('; ') || 'none'})`);
+
+    // (c) The see-through color is the ink: a 20% danger tint on the dark page is judged as the blend, not as solid danger.
+    const dark = byMode.get('dark')!, page = px(dark['background.primary'].hex);
+    const wantInk = Math.floor(cr(lay(page, px(dark['foreground.danger'].hex), 20), page) * 100) / 100;
+    const gotInk = scoreContractCompliance([{ fg: 'color.foreground.danger-subtle', bg: 'color.background.primary', kind: 'ui' }], t5868).failures.find((f) => f.mode === 'dark')?.ratio;
+    ok(wantInk < 3 && gotInk === wantInk, `eval #5868 (c): a see-through color on top is scored as it shows, ${wantInk}:1 (got ${gotInk})`);
+
+    // (d) Over a picture nobody has named: main text on glass passes whatever is behind it. Main text on a dark veil in light
+    // depends on the picture, so it is neither passed nor failed. On a veil at full strength of the ink's own color it always fails.
+    const glass = scoreContractCompliance([{ fg: 'color.text.primary', bg: 'color.glass.surface' }], t5868);
+    const veil = scoreContractCompliance([{ fg: 'core.palette.white', bg: 'color.veil.dark.subtle' }], t5868);
+    const never = scoreContractCompliance([{ fg: 'core.palette.black', bg: 'color.veil.dark.strong' }], t5868);
+    ok(glass.checked === 4 && glass.pass === 4, `eval #5868 (d): main text on glass passes over any picture (${JSON.stringify(glass.failures)}, ${glass.unresolved.join()})`);
+    ok(veil.checked === 0 && veil.vacuous && veil.failures.length === 0 && veil.unresolved.length === 1 && veil.unresolved[0].startsWith('core.palette.white on color.veil.dark.subtle: see-through'),
+      `eval #5868 (d): white text on a 50% dark veil depends on the picture, so it is listed as unresolved with the reason (${JSON.stringify(veil)})`);
+    ok(never.checked === 4 && never.pass === 0, `eval #5868 (d): black text on a 70% black veil fails over any picture (${JSON.stringify(never)})`);
+  }
+
   // #5163 PR-G: `cli.ts score-consumption <brief> <folder>`, the token check on a consumer's own source. The expectations are
   // typed here from the fixture files written below, not read from the module. BY-NAME MUTATION: have the command ignore
   // `var(…)` (drop that branch of the pattern in `scanSource`) → the "var()" arm and the exit-code arm fail. #5600 MUTATIONS: drop the `endsWith('-')`/`${` skip → the "templated arm" fails; restore the unconditional closing line → the "empty arm" fails.
