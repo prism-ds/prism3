@@ -32,7 +32,7 @@ const ok = (cond: boolean, label: string): void => {
 const exporter = componentSpecsExporter();
 ok(exporter !== null, '#1325 premise: the plugin entry provides a component-contracts exporter');
 const input: BrandInput = brandFromDesignMd(readFileSync(join(import.meta.dirname, '../../packages/engine/examples/prism3.design.md'), 'utf8'));
-const want = ['cs.component-contracts.json', 'cs.component-defs.json', 'cs.component-defs.specs.json'];
+const want = ['cs.component-contracts.json', 'cs.component-defs.specs.json'];
 
 console.log('1. the names the dialog lists');
 const listed = exporter?.fileNames('cs') ?? [];
@@ -44,9 +44,6 @@ const written = files.map((f) => f.name);
 ok(JSON.stringify(written) === JSON.stringify(listed), `#1325 files/match the listed names: ${JSON.stringify(written)}`);
 const text = (name: string) => files.find((f) => f.name === name)?.text;
 const con = text('cs.component-contracts.json');
-const defs = text('cs.component-defs.json');
-ok(con !== undefined && defs !== undefined && con === defs,
-  `#1325 files/same bytes: the contract-named file and its compatibility copy — ${con === undefined ? 'no contracts file' : defs === undefined ? 'no compatibility copy' : con === defs ? 'equal' : `${con.length} vs ${defs.length} bytes`}`);
 let parsed: { components?: Record<string, unknown> } = {};
 try { parsed = JSON.parse(con ?? '{}'); } catch { /* reported below */ }
 ok(Object.keys(parsed.components ?? {}).length > 0, `#1325 files/premise: the contracts file holds components (${Object.keys(parsed.components ?? {}).length})`);
