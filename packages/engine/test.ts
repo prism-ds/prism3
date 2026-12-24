@@ -12944,6 +12944,50 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
   ok(fontStyleName(false, 700, true) === 'Bold Italic' && fontStyleName(false, 400, true) === 'Italic', 'Figma style name: 700→Bold Italic, 400→Italic (not Regular Italic)');
 }
 
+// A WEIGHT BETWEEN TWO HUNDREDS TAKES THE NEAREST NAME IN FIGMA, AND SAYS SO (#6105). Expected names are Figma's, typed here.
+// MUTATIONS, each failing here by name: `?? 'Regular'` back in `fontStyleName` → `figma weight/name`; the note's push
+// dropped → `figma weight/note`; the scripts left out of the note's loop → `figma weight/note`.
+{
+  const base = { id: 'weights', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 } };
+  const NAMES: Array<[number, string]> = [[1, 'Thin'], [149, 'Thin'], [150, 'ExtraLight'], [350, 'Regular'], [450, 'Medium'], [550, 'Semi Bold'], [650, 'Bold'], [640, 'Semi Bold'], [850, 'Black'], [1000, 'Black'], [400, 'Regular'], [700, 'Bold']];
+  const wrong = NAMES.filter(([n, want]) => fontStyleName(false, n) !== want).map(([n]) => `${n}: ${fontStyleName(false, n)}`);
+  ok(wrong.length === 0 && fontStyleName(false, 350, true) === 'Italic' && fontStyleName(false, 650, true) === 'Bold Italic',
+    `figma weight/name: a weight takes the nearest named one's name, a tie the heavier (${wrong.join('; ') || `all ${NAMES.length}`})`);
+  const CASES: Array<[string, object, string | null]> = [
+    ['an unknown face', { typography: { families: { display: 'Acme Grotesk', title: 'Acme Grotesk' }, weightRoles: { strong: 650 } } }, "'strong' (650) uses 700 in Figma"],
+    ['a variable face', { typography: { families: { variable: true }, weightRoles: { strong: 650 } } }, "'strong' (650) uses 700 in Figma"],
+    ['an Arabic weight', { typography: { scripts: { arabic: { font: 'Acme Arabic', weights: { strong: 640 } } } } }, "'strong' (640) uses 600 in Figma"],
+    ['a mode', { typography: { families: { variable: true } }, modeLevers: { dark: { weights: { default: 350 } } } }, "'default' (350) uses 400 in Figma"],
+    ['a known face, moved with its own note', { typography: { weightRoles: { strong: 650 } } }, null],
+    ['hundreds', { typography: { families: { variable: true }, weightRoles: { strong: 800 } } }, null],
+  ];
+  const off = CASES.filter(([, edit, want]) => {
+    const said = brandTheme({ ...base, ...edit } as unknown as BrandInput).notes.filter((n) => /has a name for each hundred/.test(n));
+    return want === null ? said.length !== 0 : said.length !== 1 || !said[0]!.includes(want);
+  }).map(([what]) => what);
+  ok(off.length === 0, `figma weight/note: each weight Figma has no name for is noted once, with the one it uses, and no other is (off: ${off.join(', ') || 'none'})`);
+  const strong = JSON.stringify(buildFigmaFont(brandTheme({ ...base, typography: { families: { variable: true }, weightRoles: { strong: 650 } } } as unknown as BrandInput)));
+  const cuts = [...strong.matchAll(/font\/style\/[a-z]+\/strong","resolvedType":"STRING".*?"value":"([^"]+)"/g)].map((m) => m[1]);
+  ok(cuts.length > 0 && cuts.every((c) => c === 'Bold'), `figma weight/variable: every 'strong' cut at 650 is Bold (got ${JSON.stringify([...new Set(cuts)])}, ${cuts.length} read)`);
+}
+
+// WHAT A COMPONENT CONTRACT SAYS IS THE TOKEN'S VALUE AND THE PROP'S DEFAULT (#6107, #6108).
+// MUTATIONS, each failing here by name: `parseInt` back in `pxOf` → `contract/half px`; `a.values[0]` back as the default
+// configuration → `contract/default`.
+{
+  const spacious = exportComponentDefs(componentDefs, { brand: { ...readExampleBrand('./examples/harbor.design.md'), density: 'spacious' } as BrandInput });
+  const rows = (id: string): Array<{ token: string; px: number }> => [...JSON.stringify(spacious.components[id]).matchAll(/\{"token":"([^"]*label-inset)","px":([\d.]+)\}/g)].map((m) => ({ token: m[1]!, px: Number(m[2]) }));
+  const half = ['checkbox-row', 'radio-row'].map((id) => rows(id).filter((r) => r.token === 'control.size.md.label-inset').map((r) => r.px));
+  ok(half.every((px) => px.length > 0 && px.every((n) => n === 1.5)), `contract/half px: at spacious density both rows' medium label sits 1.5px down, as control.size.md.label-inset says (got ${JSON.stringify(half)})`);
+  const specs = toSpecsComponents(spacious).components as Record<string, any>;
+  const apart = Object.entries(specs).flatMap(([id, c]) => Object.entries((c.default?.configuration ?? {}) as Record<string, string>)
+    .filter(([axis, v]) => c.props?.[axis]?.default != null && String(c.props[axis].default) !== v).map(([axis, v]) => `${id}.${axis}: ${v}, and the prop says ${c.props[axis].default}`));
+  ok(Object.keys(specs).length >= 70 && apart.length === 0, `contract/default: each of ${Object.keys(specs).length} components is described at its props' defaults (${apart.join('; ') || 'none apart'})`);
+  const spin = specs.spinner, size = JSON.stringify(spin?.default?.elements ?? {});
+  ok(spin?.default?.configuration?.size === 'medium' && size.includes('icon.size.md') && !size.includes('icon.size.2xs') && spin.variants.some((v: any) => v.configuration.size === '2x-small'),
+    `contract/spinner: Spinner's default is described at medium, and 2x-small is a variant (got ${JSON.stringify(spin?.default?.configuration)})`);
+}
+
 // ---- font families: typeface PRIMITIVES + family-ROLE semantics (#269) ----
 // Two tiers, mirroring colour: the primitive is named after the face (`typeface.inter`)
 // and carries the fallback stack; the role is named after the job (`family.text`) and
