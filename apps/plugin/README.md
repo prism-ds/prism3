@@ -528,9 +528,12 @@ transports: A, the file mailbox, and B, the local desktop bridge.
   library can't be seen, and the row says so. No executor change. Held by `test-size-removal.ts`, and
   `test-size-removal-table.ts` for what a person can change on a variant: its rows are that table, each run through `main.ts`.
 - ✅ **`panels-clean` of the style-guide tables** (#4994) — `of: 'tables'` counts, then with a confirm removes, the tables
-  nobody has changed (`untouchedTables`), only while Docs › Style guides is None, after a named version. While style guides
+  nobody has changed (`untouchedTables`) and nobody has annotated, linked or locked (`carriesNotes`), only while Docs ›
+  Style guides is None, after a named version. Every `panels-clean` confirm echoes the `previewHash` its count gave in this
+  same window. Tables go only where the person can be asked: not through the mailbox. While style guides
   are kept, the tables Clean up offers are ones a person changed, moved or copied, so an agent is refused and a person
-  decides in the panel. Over the bridge, every `panels-clean` confirm asks the person first (`cleanDocsQuestion`).
+  decides in the panel. Over the bridge, a client that can show a question asks the person
+  before every confirm (`cleanDocsQuestion`), and the yes is good for that window alone (`start`'s `only`).
 - ✅ **`size-usage`** (#5556) — how many instances each size of each component has in the open file, and where
   (`src/size-usage.ts`), so a brand can see which sizes are unused before `componentSizes` turns one off. It never lets a
   size read as unused when a person uses it: slot content, a nested layer changed from its component's, a duplicate of a

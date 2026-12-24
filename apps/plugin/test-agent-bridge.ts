@@ -2299,7 +2299,7 @@ section('elicitation — the person is asked before update-components overwrites
     for (const m of p.texts()) {
       if (m.type !== 'command' || answered.has(m.command.id)) continue;
       answered.add(m.command.id);
-      const data = m.command.cmd === 'prune'
+      const data = m.command.cmd === 'panels-clean' ? { panelsClean: { previewHash: `h-clean-${m.command.args?.of ?? 'panels'}` } } : m.command.cmd === 'prune'
         ? (m.command.args?.confirm === true ? { pruneApplied: { variables: 3 } } : m.command.args?.input?.empty ? PRUNE_EMPTY : m.command.args?.input?.furnitureOnly ? PRUNE_FURNITURE : PRUNE_CHECK)
         : m.command.args?.confirm === true ? { update: { mode: 'apply', applied: true } }
           : m.command.cmd === 'update-file' ? (m.command.args?.input?.unrecorded ? UF_UR_CHECK : m.command.args?.input?.textField ? UF_TF_CHECK : m.command.args?.input?.named ? UF_NAMED_CHECK : UF_CHECK)
@@ -2550,21 +2550,19 @@ section('elicitation — the person is asked before update-components overwrites
   const pTask = await confirm(PRUNE, { action: 'decline' }, true, 'prune');
   ok(pTask.question.length === 1 && pTask.r.result?.task === undefined && pTask.isError && !pTask.reached,
     `prune/task: a task-augmented prune is asked about first, and a decline makes no task (${JSON.stringify(pTask.r.result).slice(0, 160)})`);
-  // #4994: a panels-clean confirm asks too, for each kind it removes. (mutations: not asked → `clean/ask`, `clean/decline`,
-  // `clean/no-count`; one kind's count read for another → `clean/no-count`)
-  const cUnknown = await confirm({ of: 'tables', confirm: true }, { action: 'decline' }, false, 'panels-clean');
-  const cCount = await confirm({ of: 'specs' }, null, false, 'panels-clean');
-  const cOther = await confirm({ of: 'tables', confirm: true }, { action: 'decline' }, false, 'panels-clean');
-  const NOT_COUNTED = "Remove style-guide tables from this Figma file?\npanels-clean will remove the style-guide tables nobody has edited. They weren't counted through this bridge, so it can't say how many. Edited ones stay.\nThe plugin saves a named version first. Decline, and nothing is written.";
-  ok(cCount.question.length === 0 && cUnknown.question[0]?.params?.message === NOT_COUNTED && cOther.question[0]?.params?.message === NOT_COUNTED && !cUnknown.reached && !cOther.reached,
-    `#4994 clean/no-count: a count is not asked about; a confirm no count came before is, and another kind's count is not read for it (${JSON.stringify(cOther.question[0]?.params?.message)})`);
-  await confirm({ of: 'tables' }, null, false, 'panels-clean');
-  const cDeclined = await confirm({ of: 'tables', confirm: true }, { action: 'decline' }, false, 'panels-clean');
-  ok(cDeclined.question.length === 1 && cDeclined.question[0]?.params?.message === 'Remove style-guide tables from this Figma file?\npanels-clean will remove the style-guide tables nobody has edited. Its last count found 3. Edited ones stay.\nThe plugin saves a named version first. Decline, and nothing is written.',
-    `#4994 clean/ask: the confirm sends one question, with the last count (${JSON.stringify(cDeclined.question[0]?.params?.message)})`);
+  // #4994: a panels-clean confirm asks too, for each kind it removes, by the count whose hash it echoes. (mutations: not asked
+  // → `clean/ask`, `clean/decline`, `clean/no-count`; another count read for this one → `clean/no-count`)
+  await confirm({ of: 'specs' }, null, false, 'panels-clean');
+  const cOther = await confirm({ of: 'tables', confirm: true, previewHash: 'h-clean-tables' }, { action: 'decline' }, false, 'panels-clean');
+  ok(cOther.question[0]?.params?.message === "Remove style-guide tables from this Figma file?\npanels-clean will remove the style-guide tables its count listed. That count didn't run through this bridge, so it can't say how many. Edited ones stay.\nThe plugin saves a named version first. Decline, and nothing is written." && !cOther.reached,
+    `#4994 clean/no-count: a confirm whose count this bridge did not run is still asked about, and another count's number is not used (${JSON.stringify(cOther.question[0]?.params?.message)})`);
+  const cCount = await confirm({ of: 'tables' }, null, false, 'panels-clean');
+  const cDeclined = await confirm({ of: 'tables', confirm: true, previewHash: 'h-clean-tables' }, { action: 'decline' }, false, 'panels-clean');
+  ok(cCount.question.length === 0 && cDeclined.question.length === 1 && cDeclined.question[0]?.params?.message === 'Remove style-guide tables from this Figma file?\npanels-clean will remove 3 style-guide tables nobody has edited. Edited ones stay.\nThe plugin saves a named version first. Decline, and nothing is written.',
+    `#4994 clean/ask: a count is not asked about; its confirm sends one question, with the number (${JSON.stringify(cDeclined.question[0]?.params?.message)})`);
   ok(cDeclined.isError && !cDeclined.reached && cDeclined.value?.error === "The person declined, so panels-clean wasn't sent and nothing was written. Don't send it again unless they ask.",
     `#4994 clean/decline: a decline sends the plugin nothing (${JSON.stringify(cDeclined.value)})`);
-  const cAccepted = await confirm({ confirm: true }, { action: 'accept', content: {} }, false, 'panels-clean');
+  const cAccepted = await confirm({ confirm: true, previewHash: 'h-clean-panels' }, { action: 'accept', content: {} }, false, 'panels-clean');
   ok(cAccepted.reached && !cAccepted.isError && /^Remove usage panels from /.test(cAccepted.question[0]?.params?.message ?? ''), `#4994 clean/accept: an accept sends it, once (${JSON.stringify(cAccepted.question[0]?.params?.message)})`);
   // prune/old-revision: prune follows the same per-revision rule as an overwrite. Below 2025-06-18 a client that declares
   // elicitation is not asked, and the confirm is sent as before. Literals, not the bridge's lists.
@@ -2574,6 +2572,12 @@ section('elicitation — the person is asked before update-components overwrites
     ok(old.question.length === 0 && old.reached && !old.isError,
       `prune/old-revision: at ${asked}, a client that declares elicitation is sent the prune confirm unasked, as before (${old.question.length} asked; ${old.reached ? 'sent' : 'not sent'})`);
   }
+  // #4994: where nobody can be asked, the tables' confirm is refused by the bridge; the other two go, as before.
+  await session('2025-11-25', {});
+  const cant = await confirm({ of: 'tables', confirm: true, previewHash: 'h-clean-tables' }, null, false, 'panels-clean');
+  const cantSpecs = await confirm({ of: 'specs', confirm: true, previewHash: 'h-clean-specs' }, null, false, 'panels-clean');
+  ok(cant.isError && !cant.reached && /^panels-clean removes style-guide tables only when the person can be asked first/.test(cant.value?.error ?? '') && cantSpecs.reached && !cantSpecs.isError,
+    `#4994 clean/can't ask: a client that can't show a question never removes tables (${JSON.stringify(cant.value)})`);
   await session('2025-11-25', { elicitation: { form: {} } });
 
   // #4678: a cancelled figma_run drops its open question. The client cancels while the question is up, then answers it with
@@ -2665,6 +2669,28 @@ section('elicitation — the person is asked before update-components overwrites
   ok(m8 === `Overwrite hand edits in this Figma file?${REST}`, `elicit/file-name-null: a null name (a host that threw) still asks the overwrite question, about "this Figma file" (${JSON.stringify(m8?.split('\n')[0])})`);
   p.sendJson({ type: 'state', state: state() });
 
+  // #4994 (the review of #6307): the file changes hands while the question is open. The yes was for the first file, so neither
+  // file is sent anything, whichever confirm it is: a duplicate of a file gives the same hash. Each asks, then another plugin
+  // connects, then the person accepts. (mutation: the bridge not checking the window (`start`'s `only`) → `another file`)
+  for (const [cmd, args] of [['panels-clean', { of: 'tables', confirm: true, previewHash: 'h-clean-tables' }], ['prune', PRUNE], ['update-components', OVERWRITE]] as const) {
+    const first = await openClient(); await first.hello({ state: { ...state(), fileName: 'File A', session: `a-${cmd}` } });
+    await untilAsync(async () => (await call('figma_status')).value?.plugin?.fileName === 'File A');
+    answerServer = () => null;
+    const before = asks().length, id = ++rpcId;
+    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method: 'tools/call', params: { name: 'figma_run', arguments: { cmd, args } } }) + '\n');
+    const up = await until(() => asks().length > before, 5000);
+    const q = asks()[before];
+    const second = await openClient(); await second.hello({ state: { ...state(), fileName: 'File B', session: `b-${cmd}` } });
+    await untilAsync(async () => (await call('figma_status')).value?.plugin?.fileName === 'File B');
+    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: q?.id, result: { action: 'accept', content: {} } }) + '\n');
+    const got = await until(() => second.texts().some((m) => m.type === 'command' && m.command.cmd === cmd) || first.texts().some((m) => m.type === 'command' && m.command.cmd === cmd), 1200);
+    await until(() => replies.has(id), 5000);
+    const said = replies.get(id)?.result?.structuredContent?.error;
+    ok(up && /File A/.test(q?.params?.message ?? '') && !got && said === `The person was asked about the Figma file "File A", and the Figma file "File B" is connected now, so ${cmd} wasn't sent and nothing was written. Run its check again in the file they mean.`,
+      `#4994 another file (${cmd}): a yes for File A is not sent to File B (${JSON.stringify({ up, got, said })})`);
+    first.sock.destroy(); second.sock.destroy();
+    await untilAsync(async () => (await call('figma_status')).value?.connected === false);
+  }
   clearInterval(responder);
   p.sock.destroy();
   await session('2025-11-25', { tasks: {} });

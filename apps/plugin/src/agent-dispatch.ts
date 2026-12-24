@@ -27,7 +27,7 @@
  * is a harness step, not a handler the panel reaches), and this dispatcher routes only to those.
  */
 import { ENGINE_VERSION, type BrandInput } from '@prism3/engine';
-import { AGENT_PROTOCOL_VERSION, READ_COMMANDS, NODE_WRITE_COMMANDS, parseCommand, failedResult } from './agent-protocol';
+import { AGENT_PROTOCOL_VERSION, READ_COMMANDS, NODE_WRITE_COMMANDS, TABLES_NEED_A_PERSON, parseCommand, failedResult } from './agent-protocol';
 import type { CollisionChoices } from './collision-choice';
 import type { ActivityArgs, AgentArgs, NodeWriteCmd, UpdateChoiceArgs } from './agent-protocol';
 import type { AgentResult, AgentTransport, AgentProgress, ValidCommand, AgentCmd, DevCmd } from './agent-protocol';
@@ -100,7 +100,7 @@ export type AgentActions = {
    *  (Documentation › Specs) for the current page. */
   drawSpecs(def: string | undefined, scope: 'file' | 'page' | 'due', sink: ActionSink): Promise<void>;
   /** #3137 Q3137.7 A: Clean up's usage panels: a count (`confirm` false), or the removal of the unedited ones. */
-  panelsClean(confirm: boolean, hold: readonly string[], of: 'specs' | 'tables' | undefined, sink: ActionSink): Promise<void>;
+  panelsClean(confirm: boolean, hold: readonly string[], of: 'specs' | 'tables' | undefined, previewHash: string | null | undefined, sink: ActionSink): Promise<void>;
   /** #3394: color overrides, previewed (`previewHash` null) or written through `applyTheme`, this table's own entry. */
   setOverride(changes: readonly OverrideChange[], previewHash: string | null, sink: ActionSink): Promise<void>;
   /** #5329 (Q5316.1 A): every node write, as ONE operation, "Layer edits". `run` is the command's own write through the
@@ -302,7 +302,7 @@ export const ROUTES: { [C in Exclude<AgentCmd, DevCmd>]: Route } = {
     const args = (c as Extract<ValidCommand, { cmd: 'set-override' }>).args;
     return a.setOverride(args.changes, args.confirm ? args.previewHash : null, sink);
   },
-  'panels-clean': (c, a, sink) => a.panelsClean((c as Extract<ValidCommand, { cmd: 'panels-clean' }>).args.confirm === true, [], (c as Extract<ValidCommand, { cmd: 'panels-clean' }>).args.of, sink),
+  'panels-clean': (c, a, sink) => a.panelsClean((c as Extract<ValidCommand, { cmd: 'panels-clean' }>).args.confirm === true, [], (c as Extract<ValidCommand, { cmd: 'panels-clean' }>).args.of, (c as Extract<ValidCommand, { cmd: 'panels-clean' }>).args.previewHash ?? null, sink),
   // #3300 B: read-only, the main thread's facts plus a capped walk for the protected nodes (`agent-reads.ts`).
   context: async (c, _a, sink, d) => {
     if (!d.contextFacts) throw new Error('this plugin build gives the context command no facts');
@@ -392,6 +392,10 @@ export const createDispatcher = (deps: Deps) => {
       return failedResult({ id: parsed.id ?? '', cmd: parsed.cmd, transport, engineVersion: ENGINE_VERSION, at: startedAt }, parsed.error);
     }
     const c = parsed.command;
+    // #4994: nobody can be asked through the file, so the tables, which take minutes to draw again, are not removed from there.
+    if (transport === 'mailbox' && c.cmd === 'panels-clean' && c.args.of === 'tables' && c.args.confirm) {
+      return failedResult({ id: c.id, cmd: c.cmd, transport, engineVersion: ENGINE_VERSION, at: startedAt }, { code: 'needs-person', message: TABLES_NEED_A_PERSON });
+    }
     const refused = deps.refuse?.(c) ?? null;
     if (refused) {
       try { deps.forward?.(refused.post); } catch { /* a reader; see `forward` */ }

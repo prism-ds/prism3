@@ -109,6 +109,7 @@ const host: Record<string, unknown> = {
   root,
   currentPage: { name: 'Page 1', children: [] },
   loadAllPagesAsync: async () => undefined,
+  getNodeByIdAsync: async (id: string) => (root.children as any[]).flatMap((p) => p.children ?? []).find((n) => n.id === id) ?? null,
   variables: { getLocalVariableCollectionsAsync: async () => cols, getLocalVariablesAsync: async () => vars },
   getLocalTextStylesAsync: async () => [], getLocalEffectStylesAsync: async () => [], getLocalPaintStylesAsync: async () => [], getLocalGridStylesAsync: async () => [],
   listAvailableFontsAsync: async () => [],
@@ -458,7 +459,8 @@ section('panels-clean of tables — an agent removes only tables nobody changed,
     own.data['prism3-style-guide-mark'] = 'P:tokens|T:1';
     const here = (): string[] => page.children.map((t: Table) => t.id);
     await agent('style-guide-select', { choice: 'all' });
-    const kept = await agent('panels-clean', { of: 'tables', confirm: true });
+    const hashOf = async (args: Record<string, unknown>): Promise<string> => (await agent('panels-clean', args))?.result?.data?.panelsClean?.previewHash;
+    const kept = await agent('panels-clean', { of: 'tables', confirm: true, previewHash: await hashOf({ of: 'tables' }) });
     ok(kept?.ok === false && verdictOf(kept)?.error === 'this file keeps style guides. Set Docs › Style guides to None first' && same(here(), ['T:1', 'T:2', 'T:3']) && saved.length === 0,
       `#4994 tables/kept: while the file keeps style guides, none is removed (${verdictOf(kept)?.error})`);
     await agent('style-guide-select', { choice: 'none' });
@@ -472,15 +474,34 @@ section('panels-clean of tables — an agent removes only tables nobody changed,
       `#4994 tables/count: on None, Clean up and the agent list the one table nobody changed, by name, and remove nothing (${JSON.stringify({ offered, drawn: v?.drawn, sets: v?.sets })})`);
     ok(!posted.some((m) => m.type === 'panels-clean-result'), '#4994 tables/panel: the count is not sent to the panel, where it would read as the usage panels\'');
     refuseSave = true;
-    const unsaved = await agent('panels-clean', { of: 'tables', confirm: true });
+    const unsaved = await agent('panels-clean', { of: 'tables', confirm: true, previewHash: count?.result?.data?.panelsClean?.previewHash });
     refuseSave = false;
     ok(unsaved?.ok === false && here().length === 3, `#4994 tables/no version: with the version refused, nothing is removed (${verdictOf(unsaved)?.error})`);
-    const r = await agent('panels-clean', { of: 'tables', confirm: true });
+    // What the count listed is what the confirm takes. A duplicate of the file has the same layers by id, so a hash this
+    // window never gave is refused even when the list is the same (the bridge's `clean/another file`).
+    // (mutations: the hash not compared → `tables/changed`; not asked whether this window gave it → `tables/not given`)
+    const none = await agent('panels-clean', { of: 'tables', confirm: true });
+    const made = await agent('panels-clean', { of: 'tables', confirm: true, previewHash: 'abcdef01' });
+    const panelsHash = await hashOf({});
+    const other = await agent('panels-clean', { of: 'tables', confirm: true, previewHash: panelsHash });
+    ok(none?.error?.code === 'bad-args' && /^nothing was removed: that previewHash isn't one a count in this window has given/.test(verdictOf(made)?.error ?? '') && !!panelsHash && other?.ok === false && here().length === 3 && saved.length === 0,
+      `#4994 tables/not given: no hash, a made-up one and the usage panels' own are each refused, nothing removed or saved (${JSON.stringify([none?.error?.message, verdictOf(made)?.error, verdictOf(other)?.error])})`);
+    const extra = await table('T:4', 'Another', KEYS[1]);
+    const moved = await agent('panels-clean', { of: 'tables', confirm: true, previewHash: count?.result?.data?.panelsClean?.previewHash });
+    ok(/^nothing was removed: what can go has changed since the count/.test(verdictOf(moved)?.error ?? '') && here().length === 4 && saved.length === 0, `#4994 tables/changed: a table drawn since the count refuses the confirm (${verdictOf(moved)?.error})`);
+    extra.remove();
+    // What a person adds that the table's print doesn't read. (mutation: `carriesNotes` always false → `tables/notes`)
+    const noted: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries({ annotations: [{ label: 'ask legal' }], reactions: [{ trigger: { type: 'ON_CLICK' } }], exportSettings: [{ format: 'PNG' }], devStatus: { type: 'READY_FOR_DEV' }, locked: true, rotation: 15 })) {
+      for (const n of k === 'rotation' ? [plain] : [plain, plain.children[0]]) { (n as any)[k] = v; const c = verdictOf(await agent('panels-clean', { of: 'tables' })); if (c?.removable !== 0) noted[`${k} on ${n.type}`] = c?.removable; delete (n as any)[k]; }
+    }
+    ok(same(noted, {}), `#4994 tables/notes: an annotation, a prototype link, an export setting, a dev status, a lock or a turn keeps a table out of an agent's list, on the table or inside it (missed: ${JSON.stringify(noted)})`);
+    const r = await agent('panels-clean', { of: 'tables', confirm: true, previewHash: await hashOf({ of: 'tables' }) });
     const rv = verdictOf(r);
     ok(r?.ok === true && rv?.removed === 1 && rv?.kept === 2 && rv?.removable === 0 && plain.gone && !edited.gone && !own.gone && edited.children[0].characters === 'our own note',
       `#4994 tables/removed: the untouched table goes; the edited one and a designer's copy stay (${JSON.stringify({ removed: rv?.removed, kept: rv?.kept, left: here() })})`);
     ok(same(saved, ['Saved before Prism3 removed style guides']), `#4994 tables/version: a named version is saved first, once (${JSON.stringify(saved)})`);
-    const again = await agent('panels-clean', { of: 'tables', confirm: true });
+    const again = await agent('panels-clean', { of: 'tables', confirm: true, previewHash: await hashOf({ of: 'tables' }) });
     ok(again?.ok === true && verdictOf(again)?.removed === 0 && saved.length === 1 && here().length === 2, `#4994 tables/again: with none left to remove, nothing is saved or removed (${JSON.stringify(verdictOf(again))})`);
     const odd = await agent('panels-clean', { of: 'pages' });
     ok(odd?.error?.code === 'bad-args' && odd?.error?.message === 'panels-clean takes args.of: specs or tables, or none for the usage panels', `#4994 tables/bad: another \`of\` is refused (${odd?.error?.message})`);

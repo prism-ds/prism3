@@ -136,8 +136,8 @@ export type AgentArgs = {
   /** #3309. Writes nothing. The Activity drawer's runs this session, newest first, from the main thread's memory (`activity-log.ts`): each { seq, op, by: panel | agent, cmd, at, verdict: { type, ok }, headline, summary, lines, problems: [{ set, reasons }], causes: [{ kind, subject, what, reasons, step?, why?, stays?, todo? }], publish, steps: [{ title, op, state, words, lines, causes, publish }], built: { commit, build } }; `steps` is set on an Update file run, and empty on every other run. `running` lists what the drawer shows running now, each { op, by, phase, progress: { done, total } | null }. `since` keeps the runs after that seq; `limit` (1 to 50, default all) caps them. `kept` (#5343) is the file's History as it keeps it across sessions and people, newest first, at most 20, whatever `since` and `limit` say (a kept run has no seq): each { op, kind: ok | warn | bad, verdict, at, took, agent, by, summary, lines, causes, steps, publish, failed, engine, brand, rows }, `by` being who ran it. This session's finished runs are in both lists. Result data: { runs, total, latest, running, kept }. */
   activity: { since?: number; limit?: number };
   /** #3137 Q3137.7 A: the usage panels the Updates drawer's Clean up tab offers while Docs has panels off. `confirm: false`
-   *  (or absent) counts them; `of: 'specs'` reads the specs instead, removed only while Docs › Specs is None, and `of: 'tables'` the style-guide tables, removed only while Docs › Style guides is None (#4994); `confirm: true` removes each one that still holds what was drawn, never an edited one, and saves a named version first. A count names each one it would remove in `sets`. */
-  'panels-clean': { confirm?: boolean; of?: 'specs' | 'tables' };
+   *  (or absent) counts them; `of: 'specs'` reads the specs instead, removed only while Docs › Specs is None, and `of: 'tables'` the style-guide tables, removed only while Docs › Style guides is None (#4994). A count names each one it would remove in the verdict's `sets`, and its data `panelsClean` carries a `previewHash`. `confirm: true` must echo it, and is refused when the list has changed since or another window or file gave it; it then removes each one that still holds what was drawn, never an edited one, and saves a named version first. Tables are removed only where the person can be asked first: over the desktop bridge, in a session that can show them a question. */
+  'panels-clean': { confirm?: boolean; previewHash?: string; of?: 'specs' | 'tables' };
   /** #4994: Components' boxes and a row's Remove in the Updates drawer's Queue: put `ids` in the file's add queue (`on: true`) or take them out
    *  (`on: false`), as the panel's write does; it writes no layer. The verdict is the queue as the file now holds it, the
    *  sets the file lacks and the engine builds: { type: add-queue, queued, error? }. */
@@ -288,6 +288,9 @@ export type AgentCommand = { v: number; id: string; cmd: string; args?: unknown;
 /** A command `parseCommand` accepted: a known `cmd`, the current version, and args of that cmd's shape. */
 export type ValidCommand = { [C in AgentCmd]: { v: number; id: string; cmd: C; args: AgentArgs[C]; issuedAt: string } }[AgentCmd];
 
+/** DRAFT (#4994): what an agent is told where nobody can be asked: the plugin's answer through the mailbox, and the bridge's
+ *  to a client that can't show a question. */
+export const TABLES_NEED_A_PERSON = "panels-clean removes style-guide tables only when the person can be asked first, and they can't be asked from here. Nothing was removed. Ask them to use Clean up in the Updates drawer";
 export type AgentErrorCode =
   /** Not an object, or `id`/`issuedAt` missing or unusable. */
   | 'bad-envelope'
@@ -300,6 +303,8 @@ export type AgentErrorCode =
   | 'bad-args'
   /** The command was already queued when the owner switched the link on, so it was not run. */
   | 'stale'
+  /** The command removes something only when the person can be asked first, and this way in can't ask. Nothing ran. */
+  | 'needs-person'
   /** The handler threw past its own catch — a defect in the plugin, reported rather than swallowed. */
   | 'handler-threw'
   /** A bridge command reached the plugin after the owner switched the link off. */
@@ -751,7 +756,8 @@ export const parseCommand = (raw: unknown): ParsedCommand => {
         return fail('bad-args', 'panels-clean takes args.confirm: false (or none) to count, true to remove the unedited panels');
       }
       if (args.of !== undefined && args.of !== 'specs' && args.of !== 'tables') return fail('bad-args', 'panels-clean takes args.of: specs or tables, or none for the usage panels');
-      return { ok: true, command: { ...base, cmd: 'panels-clean', args: { ...(args.confirm === undefined ? {} : { confirm: args.confirm }), ...(args.of ? { of: args.of as 'specs' | 'tables' } : {}) } } };
+      if (args.confirm === true && (typeof args.previewHash !== 'string' || !args.previewHash)) return fail('bad-args', 'panels-clean with confirm: true needs args.previewHash: the previewHash its count returned');
+      return { ok: true, command: { ...base, cmd: 'panels-clean', args: { ...(args.confirm === undefined ? {} : { confirm: args.confirm }), ...(args.confirm === true ? { previewHash: args.previewHash as string } : {}), ...(args.of ? { of: args.of as 'specs' | 'tables' } : {}) } } };
     // #3394: the one Theme write that takes changes rather than a whole brand.
     case 'set-override': {
       const changes = parseChanges(args.changes);
