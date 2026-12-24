@@ -271,7 +271,7 @@ const canaryLeaks = (modes, [name, path, kind]) => ['light', 'dark'].flatMap((mo
  * blue icon (#5135) draws the steps the focus ring (#2144) draws, Prism3's primary 600 and 450, by the owner's R1.
  */
 export const HELD_SELECTED = '.p3-seg-tab:is([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"]):is(:disabled, [aria-disabled="true"]):not([aria-busy="true"])';
-const TOP_TAB = '.p3-nav .p3-tab[aria-selected="true"]';
+const TOP_TAB = ':is(.p3-nav, .p3-pagehead) .p3-tab[aria-selected="true"]';
 /** #5825 (owner decision, 2026-12-22): the progress fills, a bar's in each engine's pseudo-element and the run ring's arc. */
 const PROGRESS_FILLS = [['.p3-op-prog::-webkit-progress-value', 'background'], ['.p3-op-prog::-moz-progress-bar', 'background'], ['.p3-upd-ringfill', 'stroke'],
   // #5867 (approved as drawn, 2026-12-22): the ring on the row an update is writing.
@@ -280,7 +280,7 @@ export const RAIL_SEL_MARK = '.p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-t
 const RAIL_SEL_ICO = `${RAIL_SEL_MARK} > .p3-ico`;
 export const SCOPED_ALLOW = [
   ['tool-accent', { light: 'core.palette.accent.600', dark: 'core.palette.accent.300' }, [[TOP_TAB, 'border-bottom-color'], ...PROGRESS_FILLS],
-    '#4810, the owner\'s option B, 2026-12-03: the top tab row\'s selected underline, and no other tab row; #5825, the owner, 2026-12-22: the progress fills'],
+    '#4810, the owner\'s option B, 2026-12-03: the top tab row\'s selected underline; Q5484.4 A, the owner, 2026-12-23: every page\'s tabs in that row; #5825, the owner, 2026-12-22: the progress fills'],
   ['held-fill', { light: 'core.palette.neutral.150', dark: 'core.palette.neutral.750' }, [[HELD_SELECTED, 'background-color']],
     '#4803, the owner, 2026-12-03, comment 7368325758: the held segmented control\'s selected segment (dark one step lighter with its track, #5792)'],
   ['rail-sel-fill', { light: 'core.palette.primary.050', dark: 'core.palette.primary.950' }, [[RAIL_SEL_MARK, 'background-color']],
