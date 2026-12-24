@@ -36199,7 +36199,7 @@ for (const [host, theme] of [['web', 'light'], ['web', 'dark'], ['figma', 'light
     const none = await page.evaluate(() => [document.querySelector('[data-p3="message-cards"]').hidden, document.querySelector('.p3-levers').getBoundingClientRect().bottom, document.activeElement !== document.body]);
     ok(JSON.stringify(none) === JSON.stringify([true, 420, true]), `${where}: dismissed: the page has its height back, and focus is still on it (${JSON.stringify(none)})`);
     ok(errors.length === 0, `${where}: no console errors (${errors.join(' | ')})`);
-  } catch (e) { ok(false, `${where}: ran to its end (at ${step}: ${e.message.split('\n')[0]})`); }
+  } catch (e) { ok(false, `${where}: ran to its end (at ${step}: ${stopped(e)})`); }
   await ctx.close();
 }
 } // 5484-small
