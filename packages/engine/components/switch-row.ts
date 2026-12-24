@@ -203,7 +203,7 @@ export const switchRow: ComponentDef = {
     // on the two option rows. It stays the cell's fixed HEIGHT here, not a floor: the track is taller than the line
     // in every corpus brand (24/32 against 18/21), and growing the cell to it would take the medium row to 48px
     // (32 + 8 + 8), off the 44px ladder the row floor holds. So the track stays centered on the label's first line and
-    // overhangs the cell into the row's padding, as before (#1439, still open).
+    // overhangs the cell into the row's padding, on purpose (#6200): `test-cell-fit.ts` holds it inside the row at every density.
     'size.small.control-box': 'type.body.xs.line-box',
     'size.medium.control-box': 'type.body.sm.line-box',
 

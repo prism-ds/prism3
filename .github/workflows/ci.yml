@@ -124,7 +124,7 @@ jobs:
       - name: Check out the repository
         id: checkout
         continue-on-error: true
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - name: Clear a failed checkout and wait (#6152)
@@ -137,7 +137,7 @@ jobs:
           sleep 60
       - name: Check out again after a failed checkout (#6152)
         if: ${{ steps.checkout.outcome != 'success' }}
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       # #6152 — a merge group that has left the queue ends here: its branch is gone, so nothing its run finds can merge. Every
@@ -147,7 +147,7 @@ jobs:
       - name: This merge group is still in the queue (#6152)
         run: bash .github/scripts/queue-exit.sh
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: npm
@@ -171,7 +171,7 @@ jobs:
       # stale tree after the next lockfile change.
       - name: Restore the installed workspace (#4115)
         id: node-modules
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             node_modules
@@ -185,7 +185,7 @@ jobs:
           if [ "$RESTORED" = true ]; then echo "node_modules restored for this lockfile and these manifests (#4115): npm ci skipped"; else npm ci; fi
       - name: Save the installed workspace (#4115)
         if: ${{ steps.node-modules.outputs.cache-hit != 'true' }}
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             node_modules
@@ -1223,7 +1223,7 @@ jobs:
       - name: Check out the repository
         id: checkout
         continue-on-error: true
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - name: Clear a failed checkout and wait (#6152)
@@ -1236,20 +1236,20 @@ jobs:
           sleep 60
       - name: Check out again after a failed checkout (#6152)
         if: ${{ steps.checkout.outcome != 'success' }}
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - name: This merge group is still in the queue (#6152)
         run: bash .github/scripts/queue-exit.sh
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: npm
 
       - name: Restore the installed workspace (#4115)
         id: node-modules
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             node_modules
@@ -1263,7 +1263,7 @@ jobs:
           if [ "$RESTORED" = true ]; then echo "node_modules restored for this lockfile and these manifests (#4115): npm ci skipped"; else npm ci; fi
       - name: Save the installed workspace (#4115)
         if: ${{ steps.node-modules.outputs.cache-hit != 'true' }}
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             node_modules
@@ -1343,13 +1343,13 @@ jobs:
           echo "image-version=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
       - name: Cache the Playwright browser (#2323)
         if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       - name: Cache Chromium's system packages (#2951)
         if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/prism3-apt/*.deb
           key: chromium-debs-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}-${{ steps.playwright.outputs.image-version }}
@@ -1463,7 +1463,7 @@ jobs:
       - name: Check out the repository
         id: checkout
         continue-on-error: true
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - name: Clear a failed checkout and wait (#6152)
@@ -1476,20 +1476,20 @@ jobs:
           sleep 60
       - name: Check out again after a failed checkout (#6152)
         if: ${{ steps.checkout.outcome != 'success' }}
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - name: This merge group is still in the queue (#6152)
         run: bash .github/scripts/queue-exit.sh
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: npm
 
       - name: Restore the installed workspace (#4115)
         id: node-modules
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             node_modules
@@ -1503,7 +1503,7 @@ jobs:
           if [ "$RESTORED" = true ]; then echo "node_modules restored for this lockfile and these manifests (#4115): npm ci skipped"; else npm ci; fi
       - name: Save the installed workspace (#4115)
         if: ${{ steps.node-modules.outputs.cache-hit != 'true' }}
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             node_modules
@@ -1588,13 +1588,13 @@ jobs:
           echo "image-version=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
       - name: Cache the Playwright browser (#2323)
         if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       - name: Cache Chromium's system packages (#2951)
         if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/prism3-apt/*.deb
           key: chromium-debs-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}-${{ steps.playwright.outputs.image-version }}
@@ -1751,7 +1751,7 @@ jobs:
       - name: Check out the repository
         id: checkout
         continue-on-error: true
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - name: Clear a failed checkout and wait (#6152)
@@ -1764,20 +1764,20 @@ jobs:
           sleep 60
       - name: Check out again after a failed checkout (#6152)
         if: ${{ steps.checkout.outcome != 'success' }}
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - name: This merge group is still in the queue (#6152)
         run: bash .github/scripts/queue-exit.sh
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: npm
 
       - name: Restore the installed workspace (#4115)
         id: node-modules
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             node_modules
@@ -1791,7 +1791,7 @@ jobs:
           if [ "$RESTORED" = true ]; then echo "node_modules restored for this lockfile and these manifests (#4115): npm ci skipped"; else npm ci; fi
       - name: Save the installed workspace (#4115)
         if: ${{ steps.node-modules.outputs.cache-hit != 'true' }}
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             node_modules
@@ -1817,13 +1817,13 @@ jobs:
           echo "image-version=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
       - name: Cache the Playwright browser (#2323)
         if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       - name: Cache Chromium's system packages (#2951)
         if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/prism3-apt/*.deb
           key: chromium-debs-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}-${{ steps.playwright.outputs.image-version }}
@@ -1862,7 +1862,7 @@ jobs:
       - name: Check out the repository
         id: checkout
         continue-on-error: true
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - name: Clear a failed checkout and wait (#6152)
@@ -1875,20 +1875,20 @@ jobs:
           sleep 60
       - name: Check out again after a failed checkout (#6152)
         if: ${{ steps.checkout.outcome != 'success' }}
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - name: This merge group is still in the queue (#6152)
         run: bash .github/scripts/queue-exit.sh
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: npm
 
       - name: Restore the installed workspace (#4115)
         id: node-modules
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             node_modules
@@ -1902,7 +1902,7 @@ jobs:
           if [ "$RESTORED" = true ]; then echo "node_modules restored for this lockfile and these manifests (#4115): npm ci skipped"; else npm ci; fi
       - name: Save the installed workspace (#4115)
         if: ${{ steps.node-modules.outputs.cache-hit != 'true' }}
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             node_modules
@@ -1936,13 +1936,13 @@ jobs:
           echo "image-version=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
       - name: Cache the Playwright browser (#2323)
         if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       - name: Cache Chromium's system packages (#2951)
         if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/prism3-apt/*.deb
           key: chromium-debs-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}-${{ steps.playwright.outputs.image-version }}
@@ -1978,7 +1978,7 @@ jobs:
         run: npm run -w @prism3/studio test:chrome
       - name: Hand the shard's record to gates (#2898)
         if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: chrome-record-${{ matrix.shard }}
           path: apps/studio/chrome-record/
@@ -1995,7 +1995,7 @@ jobs:
       - name: Check out the repository
         id: checkout
         continue-on-error: true
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - name: Clear a failed checkout and wait (#6152)
@@ -2008,20 +2008,20 @@ jobs:
           sleep 60
       - name: Check out again after a failed checkout (#6152)
         if: ${{ steps.checkout.outcome != 'success' }}
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - name: This merge group is still in the queue (#6152)
         run: bash .github/scripts/queue-exit.sh
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: npm
 
       - name: Restore the installed workspace (#4115)
         id: node-modules
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             node_modules
@@ -2035,7 +2035,7 @@ jobs:
           if [ "$RESTORED" = true ]; then echo "node_modules restored for this lockfile and these manifests (#4115): npm ci skipped"; else npm ci; fi
       - name: Save the installed workspace (#4115)
         if: ${{ steps.node-modules.outputs.cache-hit != 'true' }}
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             node_modules
@@ -2069,13 +2069,13 @@ jobs:
           echo "image-version=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
       - name: Cache the Playwright browser (#2323)
         if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       - name: Cache Chromium's system packages (#2951)
         if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/prism3-apt/*.deb
           key: chromium-debs-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}-${{ steps.playwright.outputs.image-version }}
@@ -2208,7 +2208,7 @@ jobs:
       - name: Check out the repository
         id: checkout
         continue-on-error: true
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - name: Clear a failed checkout and wait (#6152)
@@ -2221,7 +2221,7 @@ jobs:
           sleep 60
       - name: Check out again after a failed checkout (#6152)
         if: ${{ steps.checkout.outcome != 'success' }}
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       # Decided again here, from this job's own checkout, so a browser job that skipped its steps is held to a second answer.
@@ -2238,14 +2238,14 @@ jobs:
           DOCS_ONLY: ${{ steps.docs-only.outputs.docs_only }}
         run: bash .github/scripts/all-gates.sh
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: npm
 
       - name: Restore the installed workspace (#4115)
         id: node-modules
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             node_modules
@@ -2259,7 +2259,7 @@ jobs:
           if [ "$RESTORED" = true ]; then echo "node_modules restored for this lockfile and these manifests (#4115): npm ci skipped"; else npm ci; fi
       - name: Save the installed workspace (#4115)
         if: ${{ steps.node-modules.outputs.cache-hit != 'true' }}
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             node_modules
@@ -2274,7 +2274,7 @@ jobs:
       # (#2238's check boxes on each host and theme, every hook the suite names rendered), run once over what every shard saw.
       - name: Collect every shard's record (#2898)
         if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: chrome-record-*
           path: apps/studio/chrome-record
