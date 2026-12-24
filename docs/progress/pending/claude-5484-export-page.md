@@ -9,3 +9,5 @@
 **The token files' options are open on their row for now,** so nothing is lost between PRs. The next PR closes them (Q-EX6 A). After a restore that failed, the approved line is said once over the cards instead of on each of four rows, with "these files" for "these tokens".
 
 **Export has no foot now.** The toast that says how a run ended stood above the old Download bar; it sits at the page's foot instead, as on any page without a bar. Two sections pressed that bar's button and were missed before the first push, because only the sections named for Export were run: search the whole suite for a hook before dropping it.
+
+**The guide's picture of Export is taken again.** #6391 merged first, and its test looks for each picture's words in the live panel, so it failed on this page by name.

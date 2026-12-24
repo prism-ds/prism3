@@ -35,7 +35,7 @@ import { isNewPage, pageOfTab, type PageKey } from './shell/pages';
 import { gripGlyph } from './shell/dom';
 import { putStart, setStartAdding, startHoldsWork, startHostMessage, startWork, watchStart, type StartLend } from './shell/start-area';
 import { scopeHostMessage, type ScopeLend } from './shell/scan-scope';
-import { remapHostMessage, remapThemed } from './shell/remap';
+import { remapHostMessage, remapShowing, remapThemed } from './shell/remap';
 import { fileBrands } from './state/mode-label';
 import type { StyleGuidesLend } from './shell/style-guides';
 import { activitySteps, kindOf, OP_TITLE, runningRows, type ActivityLend, type ActivityReading, type OpReading, type UpdateReading } from './shell/activity';
@@ -451,7 +451,7 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   // #2075 S2: Start's scan goes to Start; the restore's answer says whether the file holds a Prism3 theme (Q-SR1 A).
   if (m.kind === 'scan-progress' || m.kind === 'scan-result' || m.kind === 'scan-error') startHostMessage(m);
   if (PRISM3_HOST === 'figma' && m.kind === 'scan-scope') scopeHostMessage(m.scope);
-  if (PRISM3_HOST === 'figma' && typeof PRISM3_DEV === 'boolean' && PRISM3_DEV && (m.kind === 'layer-scan-progress' || m.kind === 'layer-scan-result' || m.kind === 'layer-scan-error')) remapHostMessage(m);
+  if (PRISM3_HOST === 'figma' && typeof PRISM3_DEV === 'boolean' && PRISM3_DEV && (m.kind === 'layer-scan-progress' || m.kind === 'layer-scan-result' || m.kind === 'layer-scan-error' || m.kind === 'remap-progress' || m.kind === 'remap-result' || m.kind === 'refused')) remapHostMessage(m);
   // A library file holds no theme of its own (#2879): its variables are the library's, so Start offers the file scan.
   if (m.kind === 'restore-input' || m.kind === 'restore-input-error') fileThemed = true;
   else if (m.kind === 'restore-input-empty' || m.kind === 'restore-input-library') fileThemed = false;
@@ -1118,7 +1118,8 @@ const mountView = (view: RootView): void => {
         report: reportLend,
         collisions: PRISM3_HOST === 'figma' ? collisionsLend : null,
         documentation: PRISM3_HOST === 'figma' ? documentationLend : null,
-        remap: PRISM3_HOST === 'figma' ? { themed: () => fileThemed, scan: (scope) => commit.scanLayers(scope, posted()), stopScan: () => commit.stopScan(), scope: scopeLend, showLayers: (ids) => commit.selectLayers(ids) } : null,
+        remap: PRISM3_HOST === 'figma' ? { themed: () => fileThemed, scan: (scope) => commit.scanLayers(scope, posted()), stopScan: () => commit.stopScan(), scope: scopeLend, showLayers: (ids) => commit.selectLayers(ids),
+          startRun: (run) => { setHost({ remapState: 'pending' }); hostChanged(); commit.applyRemap(run); }, stopRun: () => commit.stopRemap() } : null,
         start: startLend(),
         status: PRISM3_HOST === 'figma' ? statusLend : null,
         // #2637 Q384: the bar's Docs. In the plugin the main thread opens the docs in the browser; on the web it is a link.
@@ -1795,7 +1796,7 @@ const closeOpenDetail = (): void => { if (host.openDetail === null) return; setH
 
 /** The static pending texts, one per write that has one: the page rows' pills and the Activity drawer's
  *  phase line read the same words. */
-const PENDING_TEXT = { apply: 'Writing to Figma…', filesetup: 'Setting up file…', styleguide: 'Drawing the style guide…', specs: 'Drawing specs…' } as const;
+const PENDING_TEXT = { apply: 'Writing to Figma…', filesetup: 'Setting up file…', styleguide: 'Drawing the style guide…', specs: 'Drawing specs…', remap: 'Changing layers…' } as const;
 /** The style guide's live pending text (#1778), for the Activity drawer: the table being drawn, counted from 1. Before
  *  the first reading, and from a host build older than this one, the pre-#1778 string. The reading is the panel's own
  *  run's, or else an agent's (owner decision Q19 b): one text for both. */
@@ -1953,6 +1954,8 @@ const activityReading = (): ActivityReading => {
       override: opReading('override', false, verdictOf(host.overrideState), fixed(null)),
       // #5329 Q5316.1 A: the agent's node writes, one operation, "Layer edits". Only an agent runs them, as Color override.
       layeredits: opReading('layeredits', false, verdictOf(host.layerEditsState), fixed(null)),
+      // #5563: the panel's Remap run; its progress is the page's.
+      remap: opReading('remap', host.remapState === 'pending', ((v) => v && { ...v, ...(typeof PRISM3_DEV === 'boolean' && PRISM3_DEV && remapShowing() ? { quiet: true as const } : {}) })(verdictOf(host.remapState)), fixed(PENDING_TEXT.remap)),
     },
     detail: host.openDetail,
     refused: host.refused,
