@@ -14,6 +14,11 @@
 <script src="../docs.js"></script>
 </head>
 <body>
+<script>
+  // A folder served without its trailing slash (Vercel answers /docs/releases as well as /docs/releases/) would resolve
+  // this page's relative links one level up. The landing page does the same.
+  if (!/\/$|\.html$/.test(location.pathname)) location.replace(location.pathname + '/' + location.search + location.hash);
+</script>
 <header class="dhead">
   <a class="mark" href="../">Prism3 docs</a>
   <span class="crumb">/ {{crumb}}</span>
