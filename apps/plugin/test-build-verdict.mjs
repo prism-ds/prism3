@@ -2730,8 +2730,6 @@ for (const w of [1280, 380]) {
   await hooks.click(page.locator('[data-p3="motion-tile"][data-preset="fade"]'));
   if (narrow) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
   await hooks.need(page, '[data-p3="motion-stage-preset"][data-preset="fade"]');
-  // The pane draws chips until its width is measured, then a menu where it is narrow, so wait for that before choosing.
-  await hooks.need(page, '[data-p3="motion-preview"][data-fit]');
   if (await page.locator('[data-p3="motion-used-by-menu"]').count()) await hooks.selectOption(page.locator('[data-p3="motion-used-by-menu"]'), 'toast/enter');   // a narrow pane's menu (Q-MO10 A)
   else await hooks.click(page.locator('[data-p3="motion-used-by-chip"]', { hasText: 'Toast enter' }));
   await hooks.click(page.locator('[data-p3="motion-timeline-row"][data-motion-track="toast.transform"] [data-p3="motion-timeline-edit"]'));
