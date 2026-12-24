@@ -53,7 +53,7 @@ import { dirname, join, resolve } from 'node:path';
 import { brandTheme, BrandInput, type Theme } from './theme';
 import { buildTree, FAILS_SCHEMA, validateBrandInput, windowsInvalidName } from './emit-dtcg';
 import { refLegacyTheme, REFERENCE_BRAND } from './ref-legacy-fixture';
-import { buildOverlaySet, mediaOverlayFiles } from './emit-dtcg-overlay';
+import { buildOverlaySet, isScriptFile, mediaOverlayFiles } from './emit-dtcg-overlay';
 import { buildAiMetadata } from './ai-metadata';
 import { buildLeverManifest, type Lever } from './levers';
 import { figmaArtifacts } from './emit-figma';
@@ -1030,7 +1030,7 @@ export const callTool = (name: string, args: any, brandSchema?: unknown, io?: Ex
       // #5790: the overlays a media query applies, from the list the CLI writes.
       const media = mediaOverlayFiles(tree, projected.base, id);
       for (const f of media) files.push({ path: f.name, content: json(f.tree) });
-      phone.push(...media.map((f) => f.name).filter((n) => n.startsWith(`${id}.mobile.`)));
+      phone.push(...media.map((f) => f.name).filter((n) => n.startsWith(`${id}.mobile.`) || isScriptFile(n, id)));
       // A mode has its own phone-size file only while its phone values differ from the base's, as in `emitTheme`.
       for (const o of projected.overlays) {
         const name = `${id}.mobile.${o.mode}.media.tokens.json`;
@@ -1089,6 +1089,8 @@ export const callTool = (name: string, args: any, brandSchema?: unknown, io?: Ex
       // caller's, so anything else at that name is theirs: it stays, and the result names it.
       const recordAt = `${outDir}/${exportRecordName(theme.id)}`;
       const record = readRecord(phone.length ? io.readFile?.(recordAt) ?? null : null);
+      // #5510: and a script file an earlier export recorded, once the brand no longer sets that script.
+      stale.push(...Object.keys(record).filter((n) => isScriptFile(n, theme.id) && !stale.includes(n) && !files.some((f) => f.path === n)));
       for (const name of stale) {
         const p = `${outDir}/${name}`, held = io.readFile?.(p) ?? null;
         if (held === null) continue;

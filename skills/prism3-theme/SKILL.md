@@ -146,8 +146,8 @@ Arabic too.
   both scripts. A weight that Latin itself draws heavier than `max` stays level with Latin.
 - Body lines are 1.45 times the size, which keeps a field as tall as its button but lets lines with full vowel marks touch.
   For long Arabic text, set `lineHeights: { body: 1.55 }`; at compact density, medium fields then grow from 36 to 38px.
-- In Figma, a frame set to the `arabic` mode of the `script` collection shows it. The token files and CSS don't carry the
-  Arabic values yet.
+- In Figma, a frame set to the `arabic` mode of the `script` collection shows it. In the token CSS, `lang="ar"` on the page
+  or any part of it does, with no other change. Load the font yourself.
 
 **A second look in the same file** (a campaign, a sub-brand): each added mode is a brand of its own.
 

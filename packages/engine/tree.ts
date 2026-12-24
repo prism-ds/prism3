@@ -486,7 +486,7 @@ const scriptValues = (theme: Theme, scripts: ResolvedScript[], c: Theme['typogra
       const { fontStyle: _slant, ...upright } = own;
       return {
         $value: { ...(code ? own : { ...upright, fontFamily: a(`typeface.${typefaceSlug(s.font)}`), fontWeight: ty.weightsRef.includes(weight) ? a(`weight.${weight}`) : weight }),
-          fontSize: a(`size.${px}`), lineHeight: s.lineHeights[group], letterSpacing: '0px' },
+          fontSize: a(`size.${px}`), lineHeight: s.lineHeights[group], letterSpacing: { value: 0, unit: 'px' } },
         responsive: px === minPx ? { fluid: false, px } : { fluid: true, min: { px: minPx, ref: a(`size.${minPx}`) }, max: { px, ref: a(`size.${px}`) } },
       };
     };

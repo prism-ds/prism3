@@ -24,6 +24,10 @@
  *
  * ORDER. The joined file, then its blocks imported one by one with the themes reversed.
  *
+ * LANGUAGE (#5510, owner decision Q-RC12 A). The house file with Arabic on, and a one-brand file with it: `lang="ar"` takes the
+ * Arabic type, and another language inside it goes back, whatever theme, brand and width is nearest. EXPECTED is typed here,
+ * from the table the owner approved on #5510 (`SPOKEN`), and read as the computed font of a styled element.
+ *
  * PLANTED FILES. `three` holds a recorded brand and two plain modes beside the file's own brand, one started from dark.
  * `no-dark` has Dark off and a mode started from dark, so one brand has a dark and the file's own doesn't.
  *
@@ -33,7 +37,9 @@
  * light default without its brand → `phone: <html data-brand=brand-b> … --pds3-type-display-sm-max`; no brand rule in
  * `buildReduced` → `reduced motion … --prism-motion-duration-normal`; no brand loop in `buildMobile` → `phone …
  * --pds3-type-…`. In `buildBrandScope`: leave the radius leaves out → `--prism-radius-sm`; skip the alias closure →
- * `--prism-motion-preset-fade-duration`.
+ * `--prism-motion-preset-fade-duration`. For LANGUAGE, in `sd.ship.mjs`: no BACK rule → `<html lang=ar> <div lang=en>`; one
+ * `:lang()` in place of three → `<html data-brand=brand-b lang=ar>`; no `scripts.` twin of a mode's overlay → `lang=ar in
+ * data-theme=brand-b-light … weight`; no twin of the phone sizes → `phone …`; `[lang]` left out of ON → `<html> <div lang=ar>`.
  */
 import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
@@ -41,7 +47,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { brandCssInputs } from './brand-css';
+import { brandCssInputs, buildBrandCss } from './brand-css';
+import { EXAMPLE_BRANDS_JSON } from './index';
 import { buildTree } from './tree';
 import { brandTheme, type BrandInput } from './theme';
 import { boundedEvaluate, EVAL_MS } from '@prism3/engine/shadcn-browser';
@@ -236,14 +243,62 @@ const againstFigma = async (page: Page, css: string): Promise<number> => {
   return compared;
 };
 
+/**
+ * LANGUAGE. Each page as `[outer, inner]` attributes and what its text should show: a script, and the brand whose weights and
+ * faces it takes. Two styles tell everything apart: `body.md.default` moves in size, line and face, and `title.lg.max` in
+ * those, its weight (700, or 400 in Brand B), its slant and its phone size too.
+ */
+type Spoken = { size: [string, string]; line: [string, string]; title: Record<string, string> };
+const SPOKEN: Record<'latin' | 'arabic', Spoken> = {
+  latin: { size: ['28px', '24px'], line: ['32.2px', '27.6px'], title: { prism3: '700 normal DM Sans', 'brand-b': '400 italic Instrument Serif' } },
+  arabic: { size: ['32px', '28px'], line: ['46.4px', '40.6px'], title: { prism3: '700 normal Noto Sans Arabic', 'brand-b': '400 normal Noto Sans Arabic' } },
+};
+const BODY = { latin: '16px 24px 400 normal Inter 0px', arabic: '18px 26.1px 400 normal Noto Sans Arabic 0px' };
+const PAGES: Array<[string, string, 'latin' | 'arabic', 'prism3' | 'brand-b', boolean?]> = [
+  ['', '', 'latin', 'prism3', true], ['lang=en', '', 'latin', 'prism3', true], ['lang=ar', '', 'arabic', 'prism3', true], ['lang=ar-EG', '', 'arabic', 'prism3', true], ['lang=fa', '', 'latin', 'prism3', true],
+  ['', 'lang=ar', 'arabic', 'prism3', true], ['lang=ar', 'lang=en', 'latin', 'prism3', true], ['lang=ar', 'data-theme=dark', 'arabic', 'prism3', true], ['data-theme=dark', 'lang=ar', 'arabic', 'prism3', true],
+  ['data-theme=brand-b-light', '', 'latin', 'brand-b'], ['data-theme=brand-b-light', 'lang=ar', 'arabic', 'brand-b'], ['lang=ar', 'data-theme=brand-b-light', 'arabic', 'brand-b'],
+  ['data-theme=brand-b-dark', 'lang=ar data-theme=light', 'arabic', 'prism3'], ['lang=ar data-theme=brand-b-light', 'lang=en', 'latin', 'brand-b'],
+  ['data-brand=brand-b lang=ar', '', 'arabic', 'brand-b'], ['data-brand=brand-b data-theme=dark', 'lang=ar', 'arabic', 'brand-b'], ['data-brand=brand-b lang=ar', 'data-brand=prism3', 'arabic', 'prism3'], ['data-brand=brand-b lang=ar', 'lang=en', 'latin', 'brand-b'],
+];
+const spoken = async (page: Page, css: string, root: string, one: boolean): Promise<number> => {
+  const attrs = (s: string): string => s.split(' ').filter(Boolean).map((a) => ` ${a.replace('=', '="')}"`).join('');
+  let compared = 0;
+  for (const [medium, width, at] of [['desktop', DESKTOP, 0], ['phone', PHONE, 1]] as const) for (const os of ['light', 'dark'] as const) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.emulateMedia({ colorScheme: os, reducedMotion: 'no-preference' });
+    for (const [outer, inner, script, brand, shared] of PAGES) {
+      if (one && !shared) continue;
+      await page.setContent(`<!doctype html><html${attrs(outer)}><head><style>${css}
+        b { font: var(--${root}-type-body-md-default); letter-spacing: calc(var(--${root}-core-font-letter-spacing-role-normal) * 1em); }
+        i { font: var(--${root}-type-title-lg-max); letter-spacing: calc(var(--${root}-core-font-letter-spacing-role-snug) * 1em); }</style></head><body><div${attrs(inner)}><b>x</b><i>x</i></div></body></html>`);
+      const [body, title] = JSON.parse(await boundedEvaluate<string>(page, `JSON.stringify(['b', 'i'].map((s) => { const c = getComputedStyle(document.querySelector(s)), px = (v) => v === 'normal' ? '0px' : v;
+        return [c.fontSize, c.lineHeight, c.fontWeight, c.fontStyle, c.fontFamily.split(',')[0].replace(/"/g, ''), px(c.letterSpacing)].join(' '); }))`, 'the page in a language')) as [string, string];
+      const want = SPOKEN[script], spacing = script === 'arabic' ? '0px' : at ? '-0.24px' : '-0.28px';
+      const where = `${medium}, system ${os}: <html${outer ? ` ${outer}` : ''}>${inner ? ` <div ${inner}>` : ''}`;
+      compared += 2;
+      if (body !== BODY[script]) failures.push(`${where}: body text shows ${body}, expected ${BODY[script]}`);
+      const full = `${want.size[at]} ${want.line[at]} ${want.title[brand]} ${spacing}`;
+      if (title !== full) failures.push(`${where}: a title shows ${title}, expected ${full}`);
+    }
+  }
+  return compared;
+};
+
 const tmp = mkdtempSync(join(realpathSync(tmpdir()), 'prism3-brand-css-gate-'));
 try {
   const { chromium } = await import('playwright');
   // Several browsers, because the pages of one share its renderer thread.
   const browsers = await Promise.all(Array.from({ length: 4 }, () => chromium.launch()));
   let next = 0;
-  let figma = 0;
+  let figma = 0, languages = 0;
+  const house = () => EXAMPLE_BRANDS_JSON.prism3 as unknown as BrandInput & { typography: object };
+  const arabic = (more: object) => { const b = structuredClone(house()); return { ...b, ...more, typography: { ...b.typography, scripts: { arabic: { font: 'Noto Sans Arabic' } } } } as unknown as BrandInput; };
   try {
+    await Promise.all([['two', arabic({}), false], ['one', arabic({ customModes: [], brands: undefined, modeLevers: undefined, modePalettes: undefined, overrides: undefined, surfaces: { light: { base: 'white' } } }), true]].map(async ([, input, one]) => {
+      const page = await browsers[next++ % browsers.length]!.newPage() as unknown as Page;
+      try { const n = await spoken(page, buildBrandCss(buildTree(brandTheme(input as BrandInput)).tree), 'pds3', one as boolean); languages += n; } finally { await page.close(); }
+    }));
     await Promise.all(CASES.map(async (c) => {
       const inDir = join(tmp, c.id, 'in'), out = join(tmp, c.id, 'out');
       mkdirSync(inDir, { recursive: true });
@@ -265,6 +320,7 @@ try {
     // Bounded, as every read is (#4657): a browser that does not close in time is left to the process's exit.
     await Promise.race([Promise.all(browsers.map((b) => b.close())).catch(() => {}), new Promise((r) => { setTimeout(r, EVAL_MS).unref(); })]);
   }
+  if (languages !== 216 && !failures.length) failures.push(`${languages} texts were read in a language, not the 216 the pages hold`);
   if (figma < 1000 && !failures.length) failures.push(`only ${figma} colors were compared with Figma's, so that arm proved nothing`);
   if (failures.length) {
     console.error(`✗ brand CSS: ${failures.length} failure(s) over ${reads} computed values`);
@@ -275,6 +331,6 @@ try {
     process.exitCode = 1;
   } else {
     console.log(`✓ brand CSS — ${reads} computed values over ${CASES.length} files (${CASES.length - 1} planted): every element shows its nearest brand in its nearest mode, ` +
-      `nested up to six deep, in a light and a dark system, with reduced motion and on a phone, in both import orders; and ${figma} house-brand colors are the ones Figma shows.`);
+      `nested up to six deep, in a light and a dark system, with reduced motion and on a phone, in both import orders; and ${figma} house-brand colors are the ones Figma shows. And ${languages} texts take the page's language: Arabic type under lang=ar, and back again inside it.`);
   }
 } finally { rmSync(tmp, { recursive: true, force: true }); }
