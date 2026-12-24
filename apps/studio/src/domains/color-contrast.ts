@@ -355,7 +355,7 @@ export const mountContrastLevers = (host: HTMLElement, cleanups: (() => void)[],
     const other = v.per.find((m) => m.mode !== mode && m.f > 0);
     if (other) {
       const line = h('div', 'p3-cfix-acts');
-      line.append(h('p', 'p3-sub', FIX_COPY.elsewhere(modeLabel(other.mode), other.f)), fixButton(FIX_COPY.show(modeLabel(other.mode)), 'contrast-other-mode', 'p3-btn-ghost', () => setCurrentMode(other.mode as typeof currentMode)));
+      line.append(h('p', 'p3-sub', FIX_COPY.elsewhere(modeLabel(other.mode), other.f)), fixButton(FIX_COPY.show(modeLabel(other.mode)), 'contrast-other-mode', 'p3-btn-ghost p3-deplink', () => setCurrentMode(other.mode as typeof currentMode)));
       sec.append(line);
     }
     const all = resolvedModes(theme).find((m) => m.mode === mode);
@@ -394,7 +394,7 @@ export const mountContrastLevers = (host: HTMLElement, cleanups: (() => void)[],
     const parts: HTMLElement[] = [h('p', 'p3-intro', PAGE.intro)];
     parts.push(failing());
     const how = hook(h('div', 'p3-cfix-how'), 'contrast-how');
-    how.id = 'p3-contrast-how';
+    how.id = 'p3-advb-contrast-how';   // a fold's id, so it opens in a read-only mode too (`STAYS_LIVE`, frame.ts)
     PAGE.sections.forEach((s, i) => { const x = section(s, i); how.append(x.el); items.push(...x.items); });
     const fold = hook(h('button', 'p3-btn p3-btn-ghost p3-cp-optstoggle'), 'contrast-how-toggle');
     fold.type = 'button';

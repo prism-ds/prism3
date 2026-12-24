@@ -18644,6 +18644,8 @@ const RO_EXCEPTIONS = [
   'disabled-colors-link',
   // #5484: Motion's tiles and their "more" choose what the stage shows, and write nothing.
   'motion-tile', 'motion-wall-more',
+  // #5484: Contrast's fold only shows settings; the pairs near the limit and another mode are places to look.
+  'contrast-how-toggle', 'contrast-near-link', 'contrast-other-mode',
   'fills-continue', 'interactive-continue', 'contrast-continue', 'type-continue', 'motion-continue', 'shape-continue', 'layout-continue',
 ];
 /** The studio's boxed note (RX2 A), by its classes. */
