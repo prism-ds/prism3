@@ -11,7 +11,8 @@ import { savedFrom } from './reset-brand';
 export type KeptBrand = { readonly input: BrandInput; readonly origin: Origin; readonly baseline: BrandInput; readonly held: BrandInput | null };
 /** What Start held: a pasted brief not loaded, and a file review with choices in it (`shell/start-area.ts`). */
 export type KeptStart = { readonly paste?: string; readonly review?: unknown };
-/** `from`: the kept work this was brought back from, so the older copy isn't offered beside it. */
+/** `from`: the kept work this was brought back from, each as its key and the time it was read (`stamp`), so that copy isn't
+ *  offered beside it. What its window saved since is newer work of its own. */
 export type KeptWork = { readonly v: 1; readonly at: number; readonly file: string; readonly from?: readonly string[]; readonly brand?: KeptBrand; readonly start?: KeptStart };
 /** One entry as the main thread hands it back. `sure`: made in this file, under this name. */
 export type Offer = KeptWork & { readonly key: string; readonly sure: boolean };
@@ -48,7 +49,7 @@ export type KeptBook = {
   readonly opened: (o: Offer) => void;
   /** The brand on screen was replaced: a brand brought back is on offer again. */
   readonly replaced: () => void;
-  /** The keys the work on screen comes from; `wrote` ends them, once Update file has written that work. */
+  /** What the work on screen comes from, as `stamp` names it; `wrote` ends it, once Update file has written that work. */
   readonly from: () => string[];
   readonly wrote: (from: readonly string[]) => void;
   /** Keep this session's own work that is about to leave the screen as an entry of its own, for the next opening. */
@@ -60,15 +61,17 @@ export type KeptBook = {
 };
 export const createKeptBook = (): KeptBook => {
   let offers: readonly Offer[] = [], mine = '', n = 0, last: { offer: Offer; keys: string[] } | null = null;
+  /** An entry as it was read: a window still open can have saved the same key since. */
+  const stamp = (o: Offer): string => `${o.key}@${o.at}`;
   const later = new Set<string>(), gone = new Set<string>(), open = new Map<string, Offer>(), kept = new Map<string, KeptWork>();
-  const from = (): string[] => [...new Set([...open.values()].flatMap((o) => [o.key, ...(o.from ?? [])]))];
+  const from = (): string[] => [...new Set([...open.values()].flatMap((o) => [stamp(o), ...(o.from ?? [])]))];
   /** The older copies of `o` that are surely this file's too. */
-  const older = (o: Offer): string[] => offers.filter((x) => x.sure && o.from?.includes(x.key)).map((x) => x.key);
+  const older = (o: Offer): string[] => offers.filter((x) => x.sure && o.from?.includes(stamp(x))).map((x) => x.key);
   return {
     hear: (os, session) => { offers = os; mine = session; for (const o of os) if (o.sure) for (const k of older(o)) gone.add(k); },
     next: (fileHolds, onScreen) => offers.find((o) => {
-      if (gone.has(o.key) || later.has(o.key) || open.has(o.key) || from().includes(o.key)) return false;
-      if (offers.some((x) => !gone.has(x.key) && x.from?.includes(o.key))) return false;
+      if (gone.has(o.key) || later.has(o.key) || open.has(o.key) || from().includes(stamp(o))) return false;
+      if (offers.some((x) => !gone.has(x.key) && x.from?.includes(stamp(o)))) return false;
       if (!o.brand || o.start) return true;
       // Work the file holds is finished with only when it is surely this file's: another of the same name still needs its own.
       if (isSaved(o.brand.input, fileHolds)) { if (o.sure) gone.add(o.key); return false; }
@@ -82,7 +85,7 @@ export const createKeptBook = (): KeptBook => {
     opened: (o) => { open.set(o.key, o); },
     replaced: () => { for (const [k, o] of open) if (o.brand) open.delete(k); },
     from,
-    wrote: (keys) => { for (const k of keys) { gone.add(k); open.delete(k); } },
+    wrote: (keys) => { for (const o of offers) if (keys.includes(stamp(o))) { gone.add(o.key); open.delete(o.key); } },
     aside: (w) => { const k = `${mine}-${++n}`; kept.set(k, w); return k; },
     back: (k) => { kept.delete(k); },
     state: (now) => ({

@@ -7,6 +7,7 @@
  * against once they are back. Mutations that fail here BY NAME: work the file already holds still offered → `offer/in the
  * file`; the same let go when it isn't surely this file's → `offer/in another file`; Bring back letting the offer go →
  * `book/brought back`; `replaced` doing nothing → `book/undo load`; `offersOf` taking any `v` → `offer/another form`;
+ * `stamp` leaving the time out → `offer/older copy`;
  * `sure` not read → `words/another file`; the file's brand not compared → `words/changed since`.
  */
 import { EXAMPLE_BRANDS_JSON as exampleBrands, type BrandInput } from '@prism3/engine';
@@ -43,15 +44,20 @@ ok(bookOf([one({ brand: { ...brand, origin: { kind: 'new' }, held: null } })!], 
 }
 ok(offersOf([null, 7, {}, { ...A, v: 2 }, { ...A, brand: { input: 7 } }, { ...A, brand: { shape: 'newer' }, start: { paste: '---' } }]).length === 0, 'offer/another form: work this build can\'t read is not offered, so it is never answered');
 {
-  const newer = { ...B, from: ['a'] };
+  const newer = { ...B, from: [`a@${at}`] };
   ok(bookOf([newer, A]).next() === 'b' && bookOf([newer, A]).gone() === 'a', 'offer/older copy: work brought back and kept again is offered once, and its older copy goes');
+  // The window it was brought back from was still open, and saved again under the same key.
+  const since = bookOf([{ ...A, at: at + 1 }, newer]);
+  const first = since.next();
+  since.b.discard(newer);
+  ok(first === 'a' && since.gone() === 'b', 'offer/saved since: what the other window saved after that is offered as its own, and discarding the copy leaves it');
   const u = bookOf([newer, { ...A, sure: false }]);
   ok(u.next() === 'b' && u.gone() === '', 'offer/older copy: one that may be another file\'s only waits');
 }
 {
   const k = bookOf([A, B]);
   k.b.opened(A);
-  ok(k.gone() === '' && k.b.state({ v: 1, at, file: 'Shop' } as KeptWork).own['me.']!.from!.join() === 'a', 'book/brought back: it stays kept, and the work on screen says where it comes from');
+  ok(k.gone() === '' && k.b.state({ v: 1, at, file: 'Shop' } as KeptWork).own['me.']!.from!.join() === `a@${at}`, 'book/brought back: it stays kept, and the work on screen says where it comes from');
   ok(k.next() === 'b', 'book/brought back: the next offer is the next one');
   k.b.replaced();
   ok(k.next() === 'a' && k.gone() === '', 'book/undo load: another brand on screen puts it back on offer');

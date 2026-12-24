@@ -11,6 +11,8 @@ theme on Undo load, and Discard has its own Undo.
 **One entry a session.** The first version kept one list per file, and every window wrote the whole of it: two windows, or two
 files both named "Untitled", erased each other's work, and one failed read was followed by an empty write over what was there.
 Each opening now writes under a key of its own. Another session's entry changes only when its offer is answered.
+A key names a window, not a moment: work brought back remembers the time it was read as well, since the window it came from
+can still be open and saving.
 
 **Bring back is not an answer.** Kept work goes when it is discarded, when Update file has written it, or when the file it was
 surely made in already holds it. Until then Undo load, another load or closing the plugin finds it again.
