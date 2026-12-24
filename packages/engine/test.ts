@@ -37880,6 +37880,37 @@ arm: {
   ok(faces['noto-sans-arabic']?.$value === 'Noto Sans Arabic' && spelled.typography.scripts?.[0]?.[1].font === 'Noto Sans Arabic', `#5510(d) the script's font is one typeface token, spelled one way (${JSON.stringify([faces['noto-sans-arabic']?.$value, spelled.typography.scripts?.[0]?.[1].font])})`);
   const moded = brandTheme({ ...withScripts({ arabic: { font: 'Noto Sans Arabic' } }), modeLevers: { ...base.modeLevers, dark: { families: { body: 'Georgia' } } } } as BrandInput);
   ok(moded.typography.typefaces.some((t) => t.slug === 'noto-sans-arabic') && moded.typography.typefaces.some((t) => t.slug === 'georgia'), '#5510(d) it stays one where a mode sets its own family');
+  // (h) THE HEAVIEST WEIGHT LIMITS ARABIC TOO (owner decision 2026-12-22, Q-RC5 A). Expected cuts typed. prism3's Brand B
+  // holds `max` at 400; its own brand holds it at 700.
+  // Mutation: `scriptWeightIn` returning `own` → `#5510(h)`, each arm but the one with no limit.
+  {
+    const arabic = (b: BrandInput): { cell: (role: string) => any; core: (mode: string, role: string) => unknown; moved: string[] } => {
+      const out = files(b);
+      const read = (file: string): any[] => (out.has(file) ? JSON.parse(out.get(file)!).variables ?? [] : []);
+      const script = read('script.arabic.json');
+      return {
+        cell: (role) => { const v = script.find((x) => x.name === `pds3/script/font/style/${role}`); return v.alias?.name ?? v.value; },
+        core: (mode, role) => read(`${mode}.json`).find((x) => x.name === `pds3/${role}`)?.value,
+        moved: [...new Set([...out.keys()].flatMap((f) => (f.endsWith('.json') && f !== 'text-styles.json' ? (read(f).map((v: any) => v.name) as string[]).filter((n) => n?.includes('/script-style/')) : [])))].sort(),
+      };
+    };
+    const font = 'Noto Sans Arabic';
+    const two = arabic(withScripts({ arabic: { font } }));
+    const twin = (brand: string): unknown => two.core(`brand.${brand}`, 'brand/core/font/script-style/arabic/display/max');
+    const got = [two.cell('display/max'), twin('prism3'), twin('brand-b'), two.cell('body/strong')];
+    ok(JSON.stringify(got) === JSON.stringify(['pds3/core/font/script-style/arabic/display/max', 'Bold', 'Regular', 'Semi Bold'])
+      && JSON.stringify(two.moved) === JSON.stringify(['pds3/brand/core/font/script-style/arabic/display/max', 'pds3/brand/core/font/script-style/arabic/title/max', 'pds3/core/font/script-style/arabic/display/max', 'pds3/core/font/script-style/arabic/title/max']),
+      `#5510(h) a second brand's heaviest weight limits its Arabic, and only the cuts it moves are added (${JSON.stringify([got, two.moved])})`);
+    // ONE BRAND, an added mode (a brand of its own since #5875), and the brand's own heaviest against an Arabic weight set above it.
+    const one = (arabicWeights: Record<string, number> | undefined, max: number | undefined, promo?: number) => arabic({ ...base, customModes: promo ? [{ name: 'promo', base: 'light' }] : [], modePalettes: {}, overrides: {}, surfaces: { light: { base: 'white' } },
+      modeLevers: promo ? { promo: { weights: { max: promo } } } : {}, typography: { ...base.typography, weightRoles: { emphasis: 500, strong: 600, ...(max ? { max } : {}) }, scripts: { arabic: { font, ...(arabicWeights ? { weights: arabicWeights } : {}) } } } } as unknown as BrandInput);
+    const limited = one({ max: 900, strong: 800 }, 700), free = one({ max: 950 }, undefined), moded = one(undefined, 700, 400);
+    // With no limit the Arabic cuts are written as before, a number with no style name of its own (950, nearest Black, #6105) included.
+    const mine = [limited.cell('display/max'), limited.cell('body/strong'), free.cell('display/max'), moded.cell('display/max'),
+      moded.core('brand.prism3', 'brand/core/font/script-style/arabic/display/max'), moded.core('brand.promo', 'brand/core/font/script-style/arabic/display/max')];
+    ok(JSON.stringify(mine) === JSON.stringify(['Bold', 'Bold', 'Black', 'pds3/core/font/script-style/arabic/display/max', 'Bold', 'Regular']) && !limited.moved.length && !free.moved.length,
+      `#5510(h) the brand's and an added brand's heaviest weight limit Arabic, and a brand with no limit keeps its own numbers (${JSON.stringify(mine)})`);
+  }
   // (e) AN ADDED BRAND uses the file's own Arabic font, and the import says so.
   const harbor = readExampleBrand('./examples/harbor.design.md');
   const added = addBrandAsModes(withScripts({ arabic: { font: 'Noto Sans Arabic' } }), { ...harbor, typography: { ...harbor.typography, scripts: { arabic: { font: 'Cairo' } } } } as BrandInput);
