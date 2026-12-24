@@ -2530,6 +2530,44 @@ console.log('\n12. focus stays on the page after the last row goes and after the
   }
 }
 
+// ── §13 — a component's details show its picture, in the brand's light mode (#5484 round two, PR B) ────────────
+// Typed from the owner's decision (2026-12-24) and from `out/aurora.tokens.json`, never read from the drawing code: Aurora's
+// page is white in light and #171719 in Dark, and its primary button is #007cbb. The tool is in its own dark theme here.
+console.log('\n13. a component\'s details show its picture');
+{
+  const aurora = JSON.parse(readFileSync(resolve(REPO, 'packages/engine/schema/example-brands.json'), 'utf8')).aurora;
+  const seen = (page) => page.evaluate(() => {
+    const el = document.querySelector('[data-p3="component-picture"]');
+    if (!el) return null;
+    const pic = el.firstElementChild, a = el.getBoundingClientRect(), b = pic?.getBoundingClientRect();
+    return { set: el.dataset.set, hidden: el.getAttribute('aria-hidden'), page: getComputedStyle(el).backgroundColor, focusable: el.querySelectorAll('a,button,input,[tabindex]').length,
+      inside: !!b && b.left >= a.left - 1 && b.right <= a.right + 1 && b.top >= a.top - 1 && b.bottom <= a.bottom + 1, w: b?.width ?? 0, h: b?.height ?? 0,
+      line: pic ? (parseFloat(getComputedStyle(pic).zoom) || 1) * parseFloat(getComputedStyle(pic).getPropertyValue('--pv-border-width-hairline')) : 0,
+      fills: [...el.querySelectorAll('span')].map((x) => getComputedStyle(x).backgroundColor), tool: document.documentElement.dataset.theme };
+  });
+  for (const width of [1280, 760, 380]) {
+    const { page, errors } = await openPanel({ width, height: 900 });
+    await post(page, { type: 'restore-input', input: aurora });
+    await post(page, { type: 'theme-pref', pref: 'dark' });
+    await hooks.click(page.locator('[data-p3="rail-components"]'));
+    for (const [name, set] of [['Dialog', 'dialog'], ['Tabs', 'tabs'], ['Radio', 'radio-group'], ['Image', 'image']]) {
+      await hooks.click(page.locator('[data-p3="cp-name"]').filter({ hasText: new RegExp(`^${name}`) }).first());
+      await page.waitForFunction((x) => document.querySelector('[data-p3="component-picture"]')?.dataset.set === x, set, { timeout: 4000 }).catch(() => {});
+      if (width < 820) await hooks.click(page.getByText('Preview', { exact: true }).first());
+      await page.waitForFunction(() => (document.querySelector('[data-p3="component-picture"]')?.firstElementChild?.getBoundingClientRect().width ?? 0) > 0, null, { timeout: 4000 }).catch(() => {});
+      const s = await seen(page);
+      ok(s?.set === set && s.w > 20 && s.h > 20 && s.inside, `picture at ${width}: ${name} shows ${set}, whole, inside its box — ${s && [s.set, Math.round(s.w), Math.round(s.h), s.inside]}`);
+      ok(s?.page === 'rgb(255, 255, 255)' && s.tool === 'dark', `picture at ${width}: ${name} stands on the brand's light page while the tool is dark — ${s && [s.page, s.tool]}`);
+      ok((s?.line ?? 0) >= 0.99, `picture at ${width}: ${name} keeps a 1px line however far it is shrunk — ${s?.line}`);
+      ok(s?.hidden === 'true' && s.focusable === 0, `picture at ${width}: ${name} is left out of the tab order and the accessibility tree`);
+      if (name === 'Dialog') ok(s?.fills.includes('rgb(0, 124, 187)'), `picture at ${width}: Dialog's Save button is the brand's #007cbb`);
+      if (width < 820) await hooks.click(page.getByText('Settings', { exact: true }).first());
+    }
+    ok(errors.length === 0, `picture at ${width}: no console errors (${errors.slice(0, 1).join('') || 'none'})`);
+    await page.close();
+  }
+}
+
 await browser.close();
 server.close();
 await finish();

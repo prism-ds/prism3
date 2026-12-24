@@ -4,8 +4,9 @@
  * WHAT IT SHOWS: the family in focus (call 9 A, note 1: previews sit with their component). The list and the action
  * bar are the levers pane's (`domains/components.ts`); this pane shows what a row holds:
  *   · its head: the family's label, its set count and members, its category and the page a build places it on (idea 12);
- *   · its preview, where the engine draws one: the Button specimen for Buttons, small, medium and large, each at its
- *     minimum width and widened with icons, in the brand's action colors on its page (#2049);
+ *   · its preview: the Button specimen for Buttons, small, medium and large, each at its minimum width and widened with
+ *     icons, in the brand's action colors on its page (#2049); for every other family, in the plugin, a picture of its
+ *     leading set, drawn from that set's layout plan in the brand's light mode (#5484, `preview/picture.ts`);
  *   · its sets: each one's summary, members, what it contains, its spacing at the brand's density and how its last build
  *     in this session went (G9), in the approved set view's own words (`setsView`).
  * With nothing focused, it shows Buttons, the one family with a preview (the wireframe's own default).
@@ -27,7 +28,7 @@ import { brandControlShape } from '../state/shape-input';
 import { buttonLayout } from '../state/button-input';
 import { componentCatalog, type Catalog } from '../state/component-catalog';
 import { componentsPage, watchComponentsPage } from '../state/components-page';
-import { costOf, entryOf, groupsOf, rowOfFocus, GROUPS_COPY, type GroupRow } from '../state/component-groups';
+import { costOf, entryOf, groupsOf, rootsOf, rowOfFocus, GROUPS_COPY, type GroupRow } from '../state/component-groups';
 import { leverManifest, sizeRefPx } from '@prism3/engine';
 import { h, hook } from '../shell/dom';
 import { modeLabel } from '../shell/preview';
@@ -35,6 +36,7 @@ import type { PageLends } from './brand';
 import { buttonLayoutSection, type ButtonLayoutCopy } from './sections/index';
 import { SG_SURFACES, el, ground, oppositeOf, palSection, sgContext, type SgRole } from './sections/kit';
 import { setsView, SETS_COPY } from './sections/component-sets';
+import { mountPictureValues, pictureStage } from './picture';
 
 /** The button specimen's row label (DRAFT, S8.2). */
 export const BUTTON_PREVIEW_COPY: ButtonLayoutCopy = {
@@ -95,11 +97,15 @@ const familyDetail = (row: GroupRow, o: { catalog: Catalog; plugin: boolean; len
   head.append(hook(h('p', 'p3-sub', meta), 'components-detail-meta'));
   if (row.page) head.append(hook(h('p', 'p3-sub p3-cp-where', GROUPS_COPY.page(row.page)), 'components-detail-page'));
   const secs: HTMLElement[] = [];
-  // The preview, where the engine draws one (only Buttons today). Its options are the list's (see the header).
+  // The preview. Its options are the list's (see the header).
   if (row.page === PREVIEW_DEFAULT_PAGE) {
     const button = palSection(DETAIL_COPY.preview, '');
     button.append(buttonLayoutSection(buttonLayout(), theme, c, { shape: brandControlShape(), modes: theme.modes, copy: BUTTON_PREVIEW_COPY }));
     secs.push(button);
+  } else {
+    // The set nothing else in the family nests: Radio group stands for Radio, as Tabs does for Tabs.
+    const lead = rootsOf(o.catalog, row.ids)[0] ?? row.ids[0], pic = PRISM3_HOST === 'figma' && lead ? pictureStage(lead, { now: true }) : null;
+    if (pic) { const seen = palSection(DETAIL_COPY.preview, ''); seen.append(pic); secs.push(seen); }
   }
   // The sets: each one's own lines, from the approved set view (S8.2), so a set says here what it always said.
   const view = setsView(o.catalog, { density: theme.dims.density, spacePx: sizeRefPx(theme.dims.sizes), plugin: o.plugin, lastOf: o.lend.sets.lastOf })
@@ -140,6 +146,7 @@ export const mountComponentsPreview = (hostEl: HTMLElement, cleanups: (() => voi
   const plugin = false;
   const stack = hook(h('div', 'p3-stack p3-preview-stack'), 'components-preview');
   hostEl.replaceChildren(stack);
+  if (PRISM3_HOST === 'figma') mountPictureValues(cleanups);
   let shown: string | null = null;
   const paint = (): void => {
     const catalog = componentCatalog();
