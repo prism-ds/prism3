@@ -1,4 +1,5 @@
 {
+  "$comment": "Add nothing here (#6148). A new suite, or a raised floor, goes in its own file: suites/README.md. A conflict in this file: keep every row from both sides.",
   "shards": 4,
   "suites": [
     { "file": "test-write.ts", "floor": 100, "shard": 2 },
@@ -124,6 +125,7 @@
     { "file": "test-file-records.ts", "floor": 7, "shard": 2 },
     { "file": "test-scan-scope.ts", "floor": 19, "shard": 2 },
     { "file": "test-own-bindings.ts", "floor": 7, "shard": 2 },
+    { "file": "test-match-targets.ts", "floor": 9, "shard": 2 },
     { "file": "test-docs-parts.ts", "floor": 40, "shard": 4 },
     { "file": "test-component-read.ts", "floor": 42, "shard": 1 },
     { "file": "test-component-status.ts", "floor": 41, "shard": 1 }

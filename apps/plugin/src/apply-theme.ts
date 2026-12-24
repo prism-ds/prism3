@@ -27,7 +27,7 @@ import { conflictKey, resolveCollisions, type CollisionChoices, type ChoiceTally
 /** How many times one apply resolves the person's choices before the guarded pre-flight decides (#1909). Each pass needs
  *  a choice for a collision the last pass made, which only a renamed name already taken does; this bounds it. */
 const RESOLVE_PASSES = 8;
-import { preloadFonts, availableStylesByFamily, resolveCutPlan, fillMissingWeights, brandFamilyFaces, brandFacesByBrand, brandFontGaps, modeFamilyFaces, followScripts } from './preload-fonts';
+import { preloadFonts, availableStylesByFamily, resolveCutPlan, fillMissingWeights, brandFamilyFaces, brandFacesByBrand, brandFontGaps, modeFamilyFaces, followScripts, scriptTwinFaces, spellScriptTwins } from './preload-fonts';
 import { retireUnusedWeights } from './retire-weights';
 import { stampBuild } from './build-stamp';
 import { pendingModeRenames, persistInput, restoreInput } from './persist-figma';
@@ -116,7 +116,7 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       for (const c of found) applied[conflictKey(c)] = choices[conflictKey(c)];
     }
   }
-  const { color: colorPlan, float: floatPlan, motion: motionPlan, brand: brandPlan, styles: stylesPlan, grid: gridPlan } = exec;
+  const { color: colorPlan, float: floatPlan, motion: motionPlan, styles: stylesPlan, grid: gridPlan } = exec;
   // A WEIGHT THE FAMILY LACKS (#4474, owner decision A): found here, before the font preload and before any write, and
   // filled by the nearest weight the family has, so the warning can come first and no text style is skipped mid-run.
   // `weightFallbacks` is what the report names. Only the text plan and the cut values the write reads change; the
@@ -136,6 +136,8 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
   // #5510: with `scripts`, through the `script` variables each text style binds, so the same three readers find the `core`
   // family and cut behind Latin, and the script's own font beside them (`followScripts`).
   const faced = followScripts(textPlan, fontPlan);
+  // #5510: a script's cut a brand moves is a `brand` twin, spelled here for the script's font before anything reads it.
+  const brandPlan = spellScriptTwins(exec.brand, scriptTwinFaces(exec.brand, faced), stylesByFamily, weightFallbacks);
   const pf = await preloadFonts(textPlan, fontPreloadApiOf(host), [...brandFamilyFaces(brandPlan, faced), ...modeFamilyFaces(fontPlan, faced)]);
   // EVERY BRAND'S FONTS, CHECKED BEFORE THE WRITE (#5355), with the brand-layer preflight: each brand's families and cuts
   // against this Figma's font list (or, with no list, the preload's own loads). Named in the run log, never refused: a

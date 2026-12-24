@@ -162,6 +162,7 @@ decision recorded there is correct prose forever and is not this file's subject 
 | an extra `core` mode in a file is never removed without a confirm, and the run log names every one; not built when recorded (#5642 Q4 A) | 2026-12-21 | `docs/47-brands-as-modes.md` §4.9 | #5642 |
 | Studio's custom modes list becomes "Brands in this file", one row per brand; Remove takes the whole brand, and Add a brand copies the main brand's Light (Q-AM1 A) | 2026-12-23 | `docs/47-brands-as-modes.md` §4.10 | #4472 |
 | a brand's Arabic type is a mode of one `script` collection, one size step up with taller lines, set by `scripts` (Q1 A, Q3 A) | 2026-12-21 | `docs/10-figma-materialization.md` §3 | #5510 |
+| a brand's heaviest weight limits its Arabic text too, per brand and mode, so both scripts look about equally heavy (Q-RC5 A) | 2026-12-22 | `docs/10-figma-materialization.md` §3 | #5510 |
 | a brand's right-to-left components are sets of their own, `rtl/<component>`, made from the left-to-right ones and listed in `rtlComponents` (Q2 A, Q-RC1 A) | 2026-12-22 | `docs/10-figma-materialization.md` §3 | #5510 |
 | No jargon in labels or descriptions: every line on screen in the Studio and the plugin is plain | 2026-12-02 | `docs/29-tone-of-voice.md` §6 | #618 |
 | A component set's Figma description carries its Use when and Avoid when lines in full, after the one-line summary | 2026-12-03 | `docs/29-tone-of-voice.md` §4.2 | #4886 |

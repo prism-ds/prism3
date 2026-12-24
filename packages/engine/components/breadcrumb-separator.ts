@@ -1,5 +1,5 @@
 /**
- * BreadcrumbSeparator — the mark between two steps of a Breadcrumbs trail: a chevron or a slash (#2666).
+ * Breadcrumb.Separator — the mark between two steps of a Breadcrumbs trail: a chevron or a slash (#2666).
  *
  * KB brief: `components/breadcrumbs.md`
  *
@@ -11,11 +11,11 @@
  * THE COLOR is the primary icon color, `color.icon.primary` (#5519, owner decision A, 2026-12-22, superseding Q382 A's
  * secondary): the same near-black or near-white as the current page's text, in every mode.
  *
- * A `_` BUILDING BLOCK (Q349): used only inside a BreadcrumbItem, never placed on its own and never a slot's preferred
+ * A `_` BUILDING BLOCK (Q349): used only inside a Breadcrumb.Item, never placed on its own and never a slot's preferred
  * item, so the prefix costs nothing here (#2783 is about slot items).
  *
  * HOW THE SETTING REACHES IT. `follow` passes an axis by its own name, and Q382 names this axis `type` and the
- * Breadcrumbs setting `separator`. So Breadcrumbs and BreadcrumbItem both carry a `separator` axis, Breadcrumbs passes
+ * Breadcrumbs setting `separator`. So Breadcrumbs and Breadcrumb.Item both carry a `separator` axis, Breadcrumbs passes
  * it to every item, and the item nests this set twice, the chevron at `separator=chevron` and the slash at
  * `separator=slash` (`presentWhen`). No engine change.
  *
@@ -29,7 +29,7 @@ import { TILE_GLYPHS } from '../tile-glyphs';
 
 export const breadcrumbSeparator: ComponentDef = {
   id: '_breadcrumb-separator',
-  name: 'BreadcrumbSeparator',
+  name: 'Breadcrumb.Separator',
   aliases: ['breadcrumb-divider', 'crumb-separator'],
   category: 'navigation',
   status: 'draft',
@@ -114,7 +114,7 @@ export const breadcrumbSeparator: ComponentDef = {
   },
 
   docs: {
-    usage: 'Part of a BreadcrumbItem. Choose chevron or slash once, on Breadcrumbs; every step shows the same mark.',
+    usage: 'Part of a Breadcrumb.Item. Choose chevron or slash once, on Breadcrumbs; every step shows the same mark.',
     do: [
       'Choose the look once, on Breadcrumbs',
     ],
@@ -127,7 +127,7 @@ export const breadcrumbSeparator: ComponentDef = {
 
   ai: {
     primaryPurpose: 'Mark the break between two steps of a Breadcrumbs trail with a chevron or a slash.',
-    whenToUse: 'Only inside a BreadcrumbItem. Use the BreadcrumbItem, which shows the separator in the look its Breadcrumbs sets.',
+    whenToUse: 'Only inside a Breadcrumb.Item. Use the Breadcrumb.Item, which shows the separator in the look its Breadcrumbs sets.',
     avoidWhen: 'Always on its own. Use Breadcrumbs; for a plain icon, use an Icon.',
     commonPartners: ['breadcrumb-item', 'breadcrumbs'],
     triggerKeywords: ['breadcrumb separator', 'breadcrumb slash', 'breadcrumb chevron'],
@@ -159,6 +159,7 @@ export const breadcrumbSeparator: ComponentDef = {
     evolution: [
       '2026-10-16 (Q382 A): split out of BreadcrumbItem as its own part, with a slash beside the chevron.',
       '2026-10-22 (Q531 A): the slash is drawn for this project and the name stays BreadcrumbSeparator, matching BreadcrumbItem. The owner then made the slash a permanent icon in the set, which the part nests.',
+      '2026-12-22 (#4525, owner decision A): shown as `Breadcrumb.Separator`, the dotted form other child components use. The id is unchanged.',
       '2026-12-22 (#5519, owner decision A): both looks take the primary icon color, color.icon.primary, in place of the secondary one. The separator now matches the current page\'s text and is stronger than the links before it. Size and spacing are unchanged.',
     ],
   },

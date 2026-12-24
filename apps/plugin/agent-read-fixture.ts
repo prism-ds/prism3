@@ -331,7 +331,7 @@ export const contextExpected = (fileName: string, engineVersion: string) => ({
     note: 'Read-only: leave these, and anything inside them, unchanged.',
   },
   commands: {
-    read: ['status', 'readback', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'context', 'size-usage', 'scan-facts'],
+    read: ['status', 'readback', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'context', 'size-usage', 'stop-run', 'scan-facts'],
     write: ['apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'update-components', 'update-file', 'capture-baseline', 'adopt-members', 'draw-specs', 'panels-clean', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'docs-select', 'style-guide-select', 'set-properties', 'swap-instances', 'restyle-text', 'rename-layers', 'set-layout', 'annotate', 'set-text', 'run-code'],
   },
   readFirst: ['prism3://skills/prism3-rebind', 'prism3://skills/prism3-build-ui', 'prism3://commands'],

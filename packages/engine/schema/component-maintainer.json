@@ -671,7 +671,7 @@
         {
           "class": "responsive-layout",
           "disposition": "UNSUPPORTED",
-          "description": "the width — the container fills its column, with a 120px floor. Apple Pay's titled buttons need 140, so a titled Apple Pay button takes the larger floor; Shop Pay's \"Buy with\" button needs 193. PayPal's script holds its own frame at 150 or wider (the SDK's CSS, not a documented rule), so give a PayPal button a slot of 150 or more: under 150 its frame overflows the slot. The design file's floor stays 120 for every provider."
+          "description": "the width — the button hugs by default, and fullWidth makes it fill its column. The component sizes the container and the provider's element fills it (Google Pay's buttonSizeMode is fill), so when it hugs, the container takes the provider's smallest width for the wording and grows if the provider's button is wider. The smallest widths: 120px for Apple Pay plain (Apple allows 100) and 140 for its titled buttons; 240 for Google Pay plain, buy and pay, and 160 for its other wordings; 120 for Shop Pay and 193 for its \"Buy with\" button. PayPal's script holds its own frame at 150 or wider (the SDK's CSS, not a documented rule), so a PayPal button takes 150: under it the frame overflows the slot. fullWidth keeps the same floors. The design file's floor stays 120 for every provider."
         },
         {
           "class": "platform-owned",
@@ -701,11 +701,12 @@
           "Q3175 A (PayPal's width, #3175): PayPal's script holds its frame at 150px or wider, above the component's 120 floor. Built as A: the design file's floor stays 120 for every provider (minWidth is keyed by size only) and the 150 is a code-only provider note in codeOnly, with no per-provider minWidth machinery for one provider. B was a typed minW 150 for PayPal in the gate and a raised PayPal floor in the def."
         ],
         "unverified": [
-          "The provider limits typed in the gate are the proposal's reading of each provider's guidelines on 2026-10-25.",
+          "The provider limits typed in the gate are the proposal's reading of each provider's guidelines on 2026-10-25. The minimum widths were read again on 2026-12-22 (#4556): Apple's HIG, 100pt plain and 140pt titled; Google Pay's ButtonOptions, 240px for buy, pay and plain and 160px otherwise; Shopify's Shop Pay SDK, 120px and 193px for Buy with. PayPal's reference states no minimum, and its style guide page is gone.",
           "Q3174.6 A: Apple's HIG says not to replicate its button (\"Don't create custom Apple Pay button designs or try to replicate the Apple-provided ones\"). The Apple Pay members draw Apple's own artwork, unaltered, as a design-file stand-in, on the reading that this matches the design template Apple itself publishes for designers; the code still mounts Apple's element. The license on that template (Figma Community, behind a sign-in) has not been read.",
           "The style artwork, grounds and edges were captured from each provider's public SDK on 2026-10-30 (the records in marks/provenance.json). An SDK that changes its paint later is not seen until the artwork is captured again."
         ],
         "evolution": [
+          "2026-12-22 (#4556, owner decision B): the button hugs by default and fills its column with `fullWidth`, false by default, the prop and default SignInButton already had. Before, it always filled its column and had no prop. The design file always drew it hugging, so no member changes size.",
           "2026-11-11 (#3554 Q-CC21 A): the wording prop is `wording`, as SignInButton names the same job, not `type`, which is the HTML button type on Button, IconButton and FlushIconButton. It still reaches the provider as its button type.",
           "Proposed on #2343 (2026-10-25, §2) as one of two branded buttons from one factory; the owner chose two components (Q-B4 A), valid provider × style pairs only (Q-B5 A) and the provider's own element in code (Q-B8 A). Built in PR 4 on the owner's logo marks (PR 3).",
           "Q-W1 (the Figma member) was built as A, a layout stand-in with no fill, while the providers' artwork was not in. #3174 took B (Q3174.1–6, all A): a style axis in each SDK's own names, each style drawn from the provider's SDK artwork with its record's ground and edge, and the stand-in kept as the any style, so every member built before is still there at style any.",
@@ -2282,7 +2283,7 @@
         {
           "class": "not-projected",
           "disposition": "LOWERED",
-          "description": "validationMessage — the error text is the code projection's; the Figma member at `status=error` shows FieldMessage's own placeholder text, which a designer overrides on the instance. aria-invalid on the group and the message's place in aria-describedby are DOM wiring the host owns, as on the fields."
+          "description": "validationMessage — the error text is the code projection's; the Figma member at `status=error` shows FieldMessage's own placeholder text, which a designer overrides on the instance. The message's place in the group's aria-describedby is DOM wiring the host owns, as on the fields. The group sets no aria-invalid, which its role does not support."
         },
         {
           "class": "deferred",
@@ -2302,17 +2303,17 @@
         {
           "class": "composition",
           "disposition": "REFUSED",
-          "description": "the disabled dim — a disabled GROUP dims every row and the label, driven by the group's context (the CSS cascade / a data-attribute), not by a prop on each row. It is [HELD] out of the Figma projection (Prism 2 shows no group disabled treatment), so a designer sees the rest configuration and a code consumer gets the dim from the group."
+          "description": "the disabled dim — a disabled GROUP dims every row and the label, driven by the group's context (the CSS cascade / a data-attribute), not by a prop on each row. It is [HELD] out of the Figma projection (Prism 2 shows no group disabled treatment), so a designer sees the rest configuration and a code consumer gets the dim from the group. The description dims with them, to `color.disabled.text`."
         },
         {
           "class": "composition",
           "disposition": "REFUSED",
-          "description": "the id / describedby WIRING and role=\"group\" — the host generates ids, ties the FieldLabel to the group via aria-labelledby, and stitches any group message into aria-describedby. Figma has no accessibility tree and no node-to-node reference, so the nested label sits above the rows and is associated by proximity alone (the ceiling field-label already hits)."
+          "description": "the id / describedby WIRING and role=\"group\" — the host generates ids, ties the FieldLabel to the group via aria-labelledby, and stitches the description and then any group message into aria-describedby. Figma has no accessibility tree and no node-to-node reference, so the nested label sits above the rows and is associated by proximity alone (the ceiling field-label already hits)."
         },
         {
           "class": "right-to-left",
           "disposition": "UNSUPPORTED",
-          "description": "RTL — the group mirrors through logical properties: the label aligns to the reading start and each row mirrors its control to that side (brief §9). Figma members are drawn left to right."
+          "description": "RTL — the group mirrors through logical properties: the label and the description align to the reading start, the right edge, and each row mirrors its control to that side (brief §9). Figma members are drawn left to right."
         },
         {
           "class": "localization",
@@ -2323,17 +2324,18 @@
       "notes": {
         "contested": [
           "THE `size` AXIS IS A GENERALIZATION OF PRISM 2, NOT A REPRODUCTION — Prism 2's group is single-size (a Large label). The family-universal `size` axis is carried so the group is not the one form def frozen at one size, scaling the label and rows together by `follow`. `[HELD]`: the owner may prefer a single-size group; if so, drop the axis and pin the nested label/rows to one rung. Recorded as a fork rather than presented as settled.",
-          "THE GROUP PAINTS NOTHING and so declares no `paintKeys` — the first projecting def whose whole color surface is its nested children's. The alternative (inventing a group fill or border) is exactly the surface Prism 2's transparent container does not have; a stack is structure, and its ink lives one level down in `field-label` and `checkbox-row`.",
-          "`orientation` AND `density` ARE OMITTED. Brief §3 and §15 give the group `orientation` (vertical default, horizontal for a few short options) and `density` (comfortable, compact). Prism 2's group is vertical and single-density, so neither is an axis here; vertical is the built default and horizontal is held (see `codeOnly`). The alternative is declaring both as axes, which multiplies the set for configurations nobody has designed.",
-          "THE GROUP `description` PROP IS DEFERRED (#1698, decision 3). The brief puts a group-level `description` (helper text, describedby-wired) beside `required` and the error message. It would compose the same part the group error does. Q354 (#2751) built that part as a nested FieldMessage present only at `status=error`, so a valid group looks as it did; showing the same part at `default` as helper text is the remaining decision, and it is the owner's."
+          "THE GROUP PAINTS ONLY ITS DESCRIPTION (#5843). The rest of its color surface is its nested children's: the label's ink is `field-label`'s and the options' is `checkbox-row`'s. The alternative (inventing a group fill or border) is exactly the surface Prism 2's transparent container does not have.",
+          "`orientation` AND `density` ARE OMITTED. Brief §3 and §15 give the group `orientation` (vertical default, horizontal for a few short options) and `density` (comfortable, compact). Prism 2's group is vertical and single-density, so neither is an axis here; vertical is the built default and horizontal is held (see `codeOnly`). The alternative is declaring both as axes, which multiplies the set for configurations nobody has designed."
         ],
         "unverified": [
+          "THE DESCRIPTION'S ANNOUNCEMENT ORDER is unverified with a real screen reader (#5843): label, description, error, then the option, from `aria-describedby=\"<description> <error>\"`.",
           "THE GROUP ERROR IS UNVERIFIED ON A REAL HOST (owner Q354, #2751). The group follows `status` two levels down (group → row → control) and gates a nested FieldMessage on it. The shim builds and reads back both; whether a real host keeps a row's followed `status` when a designer has also overridden that row's exposed selection or state is the open question. The symptom: an errored group with one row showing a neutral box.",
           "THE VARIABLE ROW COUNT IS A NATIVE SLOT; SELECT-ALL IS `[HELD]`. The rows sit in the `items` slot, three by default (#2649, owner decision Q307 A), replacing #2344's eight rows behind Figma-only booleans (Prism 2's six-rows-with-booleans, at eight). A select-all parent is expressible (a row at `indeterminate` above the set) and deliberately not added, since Prism 2 has none.",
           "THE NESTING IS UNVERIFIED ON A REAL HOST, the same way `checkbox-row`'s and the other decompositions' are: the group nests `checkbox-row` (which nests `checkbox-control` `nest-exposed`), the deepest chain in the corpus, and whether a doubly-nested instance's inherited sizing and exposed properties cooperate with the group's auto-layout is a real-host question the offline shim cannot answer. `test:roundtrip` builds every projected def and reads it back — the host-truth check #1347 named, and #1503 extends it to assert each row reads back `layoutAlign: STRETCH` — but a three-deep nest is new ground; the symptom to look for is a row instance that does NOT fill the group (the STRETCH dropped on a real host), or an exposed selection that does not surface at the group."
         ],
         "evolution": [
           "NO BLOCK PADDING (owner decision 8 A on #5483, 2026-12-23): the 8px above and below came from Prism 2 and started the label 8px lower than a field's beside it. `radio-group` matches.",
+          "THE GROUP `description` IS BUILT (#5843, owner decision A on 2026-12-22), closing the deferral #1698 recorded. It is a text of the group's own under the label, not a FieldMessage and not a FieldLabel property: a nested label's property cannot be hidden one at a time, so ten other components would have shown the switch.",
           "RESOLVED (#1699): `required` now DEFAULTS TO `false`, the brief's default (§15). It had defaulted `true` only because the nested FieldLabel built its required marker on by default; #1699 moved FieldLabel's own default to `false`, so the group follows the brief and the code default agrees with the Figma default (marker hidden) again.",
           "THE INTER-ROW GAP IS RESOLVED (#1623 sign-off). Each `checkbox-row` carries 12px of block padding and so spaces itself, so the group binds a 0px gap (`space.0`) and adds no stack gap on top. The provisional size-keyed gap this entry used to hold is gone; the group's `size` axis still scales its label and rows through `follow`.",
           "THE WIDTH/FILL MODEL IS RESOLVED (#1503, owner Option B: follow Prism 2). Prism 2's group is a fixed-320 root with rows set to FILL; this def realized that with the container floored at `minWidth: 320` and each row `crossAxisFill` (→ `layoutAlign: STRETCH`), the projection capability #1503 added. Since owner decision Q155 A the group follows its rows (Q152.3) and the fields: it is BUILT at 320 (`placementWidth`) and fills its column down to a 120 floor, so it reads at 320 unplaced and shrinks with a narrower column. `radio-group` mirrors this exactly, so the two groups match by SHARING one resolution (#1475). The inter-row gap was settled separately (0px, #1623 sign-off, the entry above).",
@@ -2569,17 +2571,17 @@
         {
           "class": "composition",
           "disposition": "REFUSED",
-          "description": "the disabled dim — a disabled GROUP dims every row and the label, driven by the group's context (the CSS cascade / a data-attribute), not by a prop on each row. It is [HELD] out of the Figma projection (Prism 2 shows no group disabled treatment), so a designer sees the rest configuration and a code consumer gets the dim from the group."
+          "description": "the disabled dim — a disabled GROUP dims every row and the label, driven by the group's context (the CSS cascade / a data-attribute), not by a prop on each row. It is [HELD] out of the Figma projection (Prism 2 shows no group disabled treatment), so a designer sees the rest configuration and a code consumer gets the dim from the group. The description dims with them, to `color.disabled.text`."
         },
         {
           "class": "composition",
           "disposition": "REFUSED",
-          "description": "the id / describedby WIRING and role=\"radiogroup\" — the host generates ids, ties the FieldLabel to the group via aria-labelledby, and stitches any group message into aria-describedby. Figma has no accessibility tree and no node-to-node reference, so the nested label sits above the rows and is associated by proximity alone (the ceiling field-label already hits)."
+          "description": "the id / describedby WIRING and role=\"radiogroup\" — the host generates ids, ties the FieldLabel to the group via aria-labelledby, and stitches the description and then any group message into aria-describedby. Figma has no accessibility tree and no node-to-node reference, so the nested label sits above the rows and is associated by proximity alone (the ceiling field-label already hits)."
         },
         {
           "class": "right-to-left",
           "disposition": "UNSUPPORTED",
-          "description": "RTL — the group mirrors through logical properties: the label aligns to the reading start and each option mirrors its control to that side. The disc is symmetrical, so nothing inside it needs holding unmirrored (brief §9). Figma members are drawn left to right."
+          "description": "RTL — the group mirrors through logical properties: the label and the description align to the reading start, the right edge, and each option mirrors its control to that side. The disc is symmetrical, so nothing inside it needs holding unmirrored (brief §9). Figma members are drawn left to right."
         },
         {
           "class": "localization",
@@ -2590,17 +2592,18 @@
       "notes": {
         "contested": [
           "THE `size` AXIS IS A GENERALIZATION OF PRISM 2, NOT A REPRODUCTION — Prism 2's group is single-size (a Large label). The family-universal `size` axis is carried so the group is not the one form def frozen at one size, scaling the label and rows together by `follow`. `[HELD]`: the owner may prefer a single-size group; if so, drop the axis and pin the nested label/rows to one rung. Inherited from `checkbox-group` verbatim — the two groups match by sharing this fork's resolution, not by each deciding it.",
-          "THE GROUP PAINTS NOTHING and so declares no `paintKeys` — like `checkbox-group`, its whole color surface is its nested children's. The alternative (inventing a group fill or border) is exactly the surface Prism 2's transparent container does not have; a stack is structure, and its ink lives one level down in `field-label` and `radio-row` (whose control ink is `radio-control`'s).",
+          "THE GROUP PAINTS ONLY ITS DESCRIPTION (#5843). The rest of its color surface is its nested children's: the label's ink is `field-label`'s and the options' is `radio-row`'s. The alternative (inventing a group fill or border) is exactly the surface Prism 2's transparent container does not have.",
           "`orientation` AND `density` ARE OMITTED. Brief §3, §4 and §15 give the group `orientation` (vertical default) and `density` (comfortable, compact; touch targets hold to 44/48 on mobile). Prism 2's group is vertical and single-density, so neither is an axis here; vertical is the built default and horizontal is held (see `codeOnly`). Same as `checkbox-group`.",
-          "THE GROUP `description` PROP IS DEFERRED (#1698, decision 3). The brief puts a group-level `description` beside `isRequired` and the error message. It would compose the same part the group error does. Q354 (#2751) built that part as a nested FieldMessage present only at `status=error`, so a valid group looks as it did; showing the same part at `default` as helper text is the remaining decision, and it is the owner's.",
           "OPTIONS ARRAY VERSUS COMPOSITION (brief §3, §13). The configuration pattern passes `options={[{label, value}]}` (Atlassian, Fluent v8 `ChoiceGroup`) — terse and layout-safe, but a bottleneck once an option needs a thumbnail, tooltip or rich description. The composition pattern renders option children inside the group (Primer, Spectrum, Base Web, and Fluent v9, which deprecated its array `ChoiceGroup` for this reason). The practice defaults to COMPOSITION, bound through context — the checkbox-group model, scalar instead of array — and this def follows it: the stack is `children: RadioRow[]`."
         ],
         "unverified": [
+          "THE DESCRIPTION'S ANNOUNCEMENT ORDER is unverified with a real screen reader (#5843): label, description, error, then the option, from `aria-describedby=\"<description> <error>\"`.",
           "THE GROUP ERROR IS UNVERIFIED ON A REAL HOST (owner Q354, #2751), as on `checkbox-group`: the group follows `status` two levels down (group → option → control) and gates a nested FieldMessage on it. The symptom to look for: an errored group with one option showing a neutral ring.",
           "THE VARIABLE ROW COUNT IS A NATIVE SLOT, matching `checkbox-group` (#2649, owner decision Q307 A). The rows sit in the `items` slot, three by default, replacing #2344's eight rows behind Figma-only booleans, three on by default. Prism 2's radio group had six rows with two on by default; the owner set three for both groups, so the two match.",
           "THE NESTING IS UNVERIFIED ON A REAL HOST, the same way `checkbox-group`'s is: the group nests `radio-row` (which nests `radio-control` `nest-exposed`), the deepest chain in the corpus, and whether a doubly-nested instance's inherited sizing and exposed properties cooperate with the group's auto-layout is a real-host question the offline shim cannot answer. `test:roundtrip` builds every projected def and reads it back; the symptom to look for is a row instance stretched or an exposed selection that does not surface at the group."
         ],
         "evolution": [
+          "THE GROUP `description` IS BUILT (#5843, owner decision A on 2026-12-22), closing the deferral #1698 recorded. It is a text of the group's own under the label, not a FieldMessage and not a FieldLabel property: a nested label's property cannot be hidden one at a time, so ten other components would have shown the switch.",
           "RESOLVED (#1699): `required` now DEFAULTS TO `false`, the brief's default (§15). It had defaulted `true` only because the nested FieldLabel built its required marker on by default; #1699 moved FieldLabel's own default to `false`, so the group follows the brief and the code default agrees with the Figma default (marker hidden) again.",
           "THE WIDTH/FILL MODEL IS `checkbox-group`'S RESOLVED ONE, COPIED DELIBERATELY (#1503, #1475, owner Option B). The audit found every column-stacking form group hugged its width with rows that did NOT fill it, where Prism 2 gives a fixed 320px root with rows set to FILL — because the projection could not emit cross-axis child FILL. #1503 added that capability (`crossAxisFill` → `layoutAlign: STRETCH`) plus a `minWidth` width floor, and landed it on `checkbox-group` FIRST; this def mirrors it verbatim (since owner decision Q155 A, the container BUILT at 320 and filling its column down to a 120 floor; rows `crossAxisFill`), so the two match by sharing ONE resolution rather than each guessing — building `radio-group` to a different width model is the one outcome that guarantees they never match. `test:roundtrip` asserts each row reads back `layoutAlign: STRETCH` on the offline host (a real-host confirmation is the standing nesting caveat in `unverified`).",
           "THE INTER-ROW GAP IS RESOLVED (#1623 sign-off), shared with `checkbox-group`. Each `radio-row` carries 12px of block padding and so spaces itself, so the group binds a 0px gap (`space.0`) and adds no stack gap on top. The provisional size-keyed gap this entry used to hold is gone; the group's `size` axis still scales its label and rows through `follow`.",
@@ -3636,7 +3639,7 @@
         {
           "class": "right-to-left",
           "disposition": "UNSUPPORTED",
-          "description": "RTL — logical properties (padding-inline, gap) mirror the row, so the leading icon moves to the right edge and the check mark and the × slot to the left. No physical directions, and no script."
+          "description": "RTL — logical properties (padding-inline, gap) mirror the row, so the leading icon moves to the right edge and the check mark and the × slot to the left. A leading icon flips only if it points a direction, such as an arrow; any other icon stays as drawn. No physical directions, and no script."
         },
         {
           "class": "localization",
@@ -5478,6 +5481,7 @@
         "evolution": [
           "2026-10-16 (Q382 A): split out of BreadcrumbItem as its own part, with a slash beside the chevron.",
           "2026-10-22 (Q531 A): the slash is drawn for this project and the name stays BreadcrumbSeparator, matching BreadcrumbItem. The owner then made the slash a permanent icon in the set, which the part nests.",
+          "2026-12-22 (#4525, owner decision A): shown as `Breadcrumb.Separator`, the dotted form other child components use. The id is unchanged.",
           "2026-12-22 (#5519, owner decision A): both looks take the primary icon color, color.icon.primary, in place of the secondary one. The separator now matches the current page's text and is stronger than the links before it. Size and spacing are unchanged."
         ],
         "projection": []
@@ -5598,7 +5602,8 @@
           "2026-10-16 (Q382 A, after QA): the separator is its own part, `_breadcrumb-separator`, chevron or slash, chosen once on Breadcrumbs through a `separator` axis the item carries.",
           "2026-11-11 (#3554 Q-CC17 A): the current page's text part is `label`, the main-text name, renamed in place through `COMPONENT_RENAMES`.",
           "2026-12-17 (#3054, owner 2026-11-20): the item's Figma text property is `current page label` (was `label`; name DRAFT), so the panel says it labels the current page only. Renamed in place through `COMPONENT_RENAMES`; the code prop is still `label`.",
-          "2026-12-21 (#1758, owner decision B1): the current page's label wraps and the row grows taller. It was cut off at 240px, with no way to read the rest from the trail."
+          "2026-12-21 (#1758, owner decision B1): the current page's label wraps and the row grows taller. It was cut off at 240px, with no way to read the rest from the trail.",
+          "2026-12-22 (#4525, owner decision A): shown as `Breadcrumb.Item`, the dotted form other child components use. The id is unchanged."
         ],
         "projection": []
       },
@@ -7679,7 +7684,7 @@
       "notes": {
         "contested": [
           "A complete step without href: Figma always draws a complete step's name as the nested Link (the proposal's set shape, 16 members), so a complete step that is not a link has no member of its own; code renders it as text.",
-          "The step name's Figma default reads \"Step name\" on a text step and the nested Link's own \"Link text\" on a complete step: a host cannot yet override a text two nesting levels down (#2781, BreadcrumbItem's case)."
+          "The step name's Figma default reads \"Step name\" on a text step and the nested Link's own \"Link text\" on a complete step: a host cannot yet override a text two nesting levels down (#2781, Breadcrumb.Item's case)."
         ],
         "unverified": [
           "The disc, the number and the step name's contrast are stated as intent; `test.ts` holds the pairs over every committed brand and mode."
