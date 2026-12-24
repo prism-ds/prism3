@@ -916,7 +916,7 @@ export const CONTRACT_VERSION = '19.0.0';
  * 8.2.0 (the contract, MINOR): Provider logo's `name` gains four white social marks, `social/<provider>-white` for
  *   discord, github, pinterest and twitch (#6030, owner decision of 2026-12-23). No name moves.
  */
-export const COMPONENT_SCHEMA_VERSION = '1.10.0';
+export const COMPONENT_SCHEMA_VERSION = '1.11.0';
 export const COMPONENT_CONTRACT_VERSION = '8.2.0';
 
 /** A guaranteed path that was removed, and where its consumers should point instead. */

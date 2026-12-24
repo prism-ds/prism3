@@ -39940,7 +39940,7 @@ arm: {
     && cs.files.get('./cs/component-contracts.json') === cs.files.get('./cs/component-defs.json'),
     `#1325 export_theme: include:[componentSpecs] writes exactly the component contracts, their compatibility copy (the same bytes) and the Specs projection (${[...cs.files.keys()].join(', ')})`);
   const csDoc = JSON.parse(cs.files.get('./cs/component-defs.json') ?? '{}');
-  ok(csDoc.brand?.id === xbrand.id && csDoc.format === 'prism3-component-defs/1.10' && Object.keys(csDoc.components ?? {}).length >= 40,
+  ok(csDoc.brand?.id === xbrand.id && csDoc.format === 'prism3-component-defs/1.11' && Object.keys(csDoc.components ?? {}).length >= 40,
     `export_theme: the component-defs export is the brand's (${csDoc.brand?.id}), in its format, with every component (${Object.keys(csDoc.components ?? {}).length})`);
 
   // A bad brand must fail BEFORE anything is written — a partial export is worse than none.
@@ -53406,6 +53406,35 @@ arm: {
       `#3506: Button's focus ring is offset focus.ring.offset, width focus.ring.width, style focus.ring.style (${JSON.stringify(bs?.focusRing)})`);
     ok(JSON.stringify(specsJson.components?.spinner?.motion) === JSON.stringify({ 'motion.turn': 'motion.duration.spin', 'motion.turn-reduced': 'motion.duration-reduced.spin', 'motion.enter': 'motion.preset.pop.duration', 'motion.enter-reduced': 'motion.preset.pop.duration-reduced', 'motion.enter-easing': 'motion.preset.pop.easing' }),
       `#3506: Spinner's motion is its five tokens, by binding (${JSON.stringify(specsJson.components?.spinner?.motion)})`);
+    // #3917: the two rules a code generator still had to read from the TypeScript. Every def is walked for the rule itself
+    // (a `hit-target` binding, a part with `replaces` or `overlaysWhenAbsent`), and Button and Icon button are pinned by
+    // hand, so a projector that drops one, or names Button alone, fails.
+    for (const [file, specOf] of files) {
+      const miss: string[] = [];
+      let targets = 0, covers = 0;
+      for (const authored of componentDefs.filter((d) => d.figmaProperties)) {
+        const spec = specOf(authored.id);
+        for (const [key, ref] of Object.entries(authored.tokens ?? {}).filter(([k]) => k.endsWith('hit-target'))) {
+          targets++;
+          if (spec?.hitTarget?.[key]?.token !== ref) miss.push(`${authored.id}: hit target '${key}' → ${ref}`);
+        }
+        for (const [name, part] of Object.entries(authored.anatomy?.parts ?? {}).filter(([, p]) => p.replaces || p.overlaysWhenAbsent)) {
+          covers++;
+          const row = (spec?.overlays ?? []).find((o: any) => o.part === name);
+          if (!row || row.replaces.join() !== [part.replaces ?? []].flat().join() || row.overlaysWhenAbsent !== part.overlaysWhenAbsent) miss.push(`${authored.id}: what '${name}' replaces`);
+        }
+      }
+      ok(miss.length === 0 && targets >= 14 && covers >= 6,
+        `#3917 ${file}: every hit-target floor (${targets}) and every part that replaces another (${covers}) is in the emission${miss.length ? ` — ${miss.length} missing: ${miss.slice(0, 4).join('; ')}` : ''}`);
+    }
+    ok(JSON.stringify(bs?.hitTarget) === JSON.stringify({ 'size.small.hit-target': { token: 'space.300' }, 'size.medium.hit-target': { token: 'space.550' }, 'size.large.hit-target': { token: 'space.550' } }),
+      `#3917: Button's press area is 24px at small and 44px at medium and large, by token (${JSON.stringify(bs?.hitTarget)})`);
+    ok(JSON.stringify(bs?.overlays) === JSON.stringify([{ part: 'spinner', when: ['pending'], replaces: ['leadingVisual', 'trailingVisual'], overlaysWhenAbsent: 'label' }])
+      && JSON.stringify(specsJson.components?.['icon-button']?.overlays) === JSON.stringify([{ part: 'spinner', when: ['pending'], replaces: ['icon'] }]),
+      `#3917: while pending, Button's spinner takes the leading icon's place, then the trailing one's, and covers the label when there is neither (${JSON.stringify(bs?.overlays)})`);
+    const branded = exportComponentDefs(componentDefs.filter((d) => d.id === 'button'), { brand: JSON.parse(readFileSync(resolve(HERE, 'schema/example-brands.json'), 'utf8')).harbor });
+    ok(JSON.stringify(Object.values(branded.components.button!.spec!.hitTarget ?? {}).map((v) => ('px' in v ? v.px : null))) === '[24,44,44]',
+      `#3917: a brand's export gives each hit target its px (${JSON.stringify(branded.components.button!.spec!.hitTarget)})`);
   }
 }
 

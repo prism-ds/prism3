@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "prism3-component-defs/1.10",
+  "$id": "prism3-component-defs/1.11",
   "$comment": "AUTHORED, NOT GENERATED, and deliberately not a `regen.ts` artifact: a schema regenerated from the exporter would agree with whatever the exporter wrote (`docs/34`). Gated by `packages/engine/lint-component-docs.ts`, which validates `out/components/component-defs.json`, and a brand export for every example brand, against it with `json-schema-lite.ts`. Every object closes `additionalProperties`, so a field the exporter adds, drops or renames fails until this schema and its `$id` move with it. The `def` and its `$defs` restate `component-docs.schema.json`'s `component`, so this file stands alone.",
   "title": "Prism3 component definitions export (component-defs.json)",
   "description": "Every component definition, exported from the TypeScript source, brand-neutral or for one brand. `def` is the definition's shipped fields and `spec` the model of the design-file component built from it. Mappable to the Specs format: `component-defs.specs.json` is the same export as a Specs components set.",
@@ -17,7 +17,7 @@
   ],
   "properties": {
     "format": {
-      "const": "prism3-component-defs/1.10",
+      "const": "prism3-component-defs/1.11",
       "description": "The shape this file follows. Equal to this schema's `$id`; minor for a field added, major for one removed or renamed."
     },
     "generated": {
@@ -1291,6 +1291,54 @@
           "description": "The def's motion bindings (#3506): each `tokens` key whose token is a `motion.*` one. Absent on a def with none.",
           "additionalProperties": {
             "$ref": "#/$defs/token"
+          }
+        },
+        "hitTarget": {
+          "type": "object",
+          "description": "The smallest area a press reaches (#3917): each `tokens` key that ends in `hit-target`, with its px for a brand. Code draws it outside the visible box. Absent on a def with none.",
+          "additionalProperties": {
+            "$ref": "#/$defs/value"
+          }
+        },
+        "overlays": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Each part that takes another's place in one state (#3917), such as Button's spinner while pending: it replaces the first of `replaces` that is present, or covers `overlaysWhenAbsent` when none is. Absent on a def with none.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "part",
+              "replaces"
+            ],
+            "properties": {
+              "part": {
+                "type": "string",
+                "minLength": 1
+              },
+              "when": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "The states it shows in."
+              },
+              "replaces": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "Parts it can take the place of, in order of preference."
+              },
+              "overlaysWhenAbsent": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The part it covers when none of `replaces` is present. That part keeps its space and is not seen."
+              }
+            }
           }
         }
       }
