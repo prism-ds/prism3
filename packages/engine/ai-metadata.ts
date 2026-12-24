@@ -453,7 +453,9 @@ const describeInteractive = (color: string, slot: string, state: string | undefi
     const onFill = `interactive.${c}.on-fill`, min = ctx.min(onFill);
     const rest = !state || state === 'rest';
     const fails = rest ? [] : ctx.failing(onFill, `interactive.${c}.fill.${state}`, min || 4.5);
-    const note = rest ? '' : ` The label stays ${q(onFill)}, which is gated against ${q(`interactive.${c}.fill.rest`)} only${fails.length ? `; on this fill it drops below ${min || 4.5}:1 in ${modeList(fails)}` : ''}.`;
+    // Page hover and pressed fills carry the label's minimum too (#5792, owner Q5792.9 B); the inverse band's keep the exemption.
+    const held = !inverse && (state === 'hover' || state === 'pressed');
+    const note = rest ? '' : held && !fails.length ? ` The label stays ${q(onFill)}, which clears ${min || 4.5}:1 on this fill too.` : ` The label stays ${q(onFill)}, which is gated against ${q(`interactive.${c}.fill.rest`)} only${fails.length ? `; on this fill it drops below ${min || 4.5}:1 in ${modeList(fails)}` : ''}.`;
     // PAGE `fill.selected` IS THE REST FILL (#1626, owner, 2026-09-29), so the color cannot mark selection on its
     // own; the owner's wording (#1773) says so. Page only: the inverse band's selected fill still steps (#1456),
     // and the shared `STATE_WHEN.selected` keeps serving every other role unchanged.
@@ -787,15 +789,15 @@ const DURATION_USE: Record<string, string> = {
  *  fallback at its use, which `#689 circular` fails by name. */
 const RADIUS_USE: Record<string, string> = {
   none: 'A square corner, for a part that meets an edge, such as a full-bleed banner or a full-screen dialog. An image is square too.',
-  sm: 'The corner of a field, unless the brand\'s control shape changes it, and of a status badge. Buttons start from `radius.md`.',
-  md: 'The corner of a tooltip or a contained banner, and of a button unless the brand\'s control shape changes it. Fields start from `radius.sm`; a popover uses `radius.lg`.',
+  sm: 'The corner of a status badge. Buttons and fields start from `radius.md`.',
+  md: 'The corner of a tooltip or a contained banner, and of a button or a field unless the brand\'s control shape changes it. A popover uses `radius.lg`.',
   lg: 'The corner of a menu or a popover. A tooltip uses `radius.md`; a toast uses `radius.xl`.',
   xl: 'The corner of a toast. A menu or a popover uses `radius.lg`; a dialog uses `radius.2xl`.',
-  '2xl': 'The corner of a dialog. Buttons start from `radius.md` and fields from `radius.sm`; the brand\'s control shape can change both.',
+  '2xl': 'The corner of a dialog. Buttons and fields start from `radius.md`; the brand\'s control shape can change both.',
   '3xl': 'A larger corner than a dialog has, for a large container. No component uses it; a dialog uses `radius.2xl`.',
   round: 'The full round of a small, fixed-size part, such as a radio, a switch track or a count badge. A pill button uses `radius.capsule`.',
   capsule: 'The full round of a part that can be any height: a progress bar, or a button when the brand\'s control shape is pill. A radio or a switch track uses `radius.round`.',
-  hairline: 'The corner of a button, field or checkbox when the brand\'s control shape is hairline. In the default shape, buttons use `radius.md` and fields use `radius.sm`.',
+  hairline: 'The corner of a button, field or checkbox when the brand\'s control shape is hairline. In the default shape, buttons and fields use `radius.md`.',
 };
 const BORDER_WIDTH_USE: Record<string, string> = {
   none: 'No stroke, for a side or a state that draws none, such as the sides of a full-bleed banner.',

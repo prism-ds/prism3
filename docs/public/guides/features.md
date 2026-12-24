@@ -7,7 +7,7 @@ What each Prism3 surface can do. The [ecosystem diagram](../ecosystem/) shows ho
 - Web Studio: Studio in a browser. <!-- src: apps/studio/build-site.mjs@"/**\n * Site build (#104). Produces the directory Vercel publishes.".."* plus the repo's `docs"#b1876ee9 -->
 - Figma plugin: the same studio inside Figma <!-- src: apps/plugin/src/ui/entry.ts@"import './component-catalog".."mountAgentLink();"#45990f10 -->, plus **Update file**, which writes to the file. <!-- src: apps/studio/src/state/update-file.ts@"go: 'Update file'," -->
 - Agent, through the agent link: an AI agent driving the open plugin. See [Use the agent link](agent-link.md). <!-- src: apps/plugin/src/agent-protocol.ts@"export const AGENT_COMMANDS"#dd40c6fe -->
-- Agent, through the Prism3 MCP server: an AI agent using the engine directly, with no Figma file. <!-- src: packages/engine/mcp.ts@"*\n *  `validate_brand` does NOT re-inline the 52KB brand schema. Two copies made `tools/list` 91,528".."// this annotation to"#ede21c95 -->
+- Agent, through the Prism3 MCP server: an AI agent using the engine directly, with no Figma file. <!-- src: packages/engine/mcp.ts@"*\n *  `validate_brand` does NOT re-inline the 52KB brand schema. Two copies made `tools/list` 91,528".."// this annotation to"#1caca266 -->
 
 ✓ means the surface can do it. – means it can't.
 
@@ -30,8 +30,8 @@ What each Prism3 surface can do. The [ecosystem diagram](../ecosystem/) shows ho
 |---|---|---|---|---|
 | [Write the theme](apply-a-theme.md): variables, modes and styles | – | ✓ Updates › Theme | ✓ `apply-theme` | – |
 | [Set up file](file-setup.md): pages and helper components | – | ✓ Updates › Set up file | ✓ `file-setup` | – |
-| [Add component sets](build-components.md) | – (lists the sets) <!-- src: apps/studio/src/preview/sections/component-sets.ts@"web: 'Building sets "#37b05aef --> | ✓ Components, then Updates › Components · added | ✓ `build-components` | – |
-| [Update sets in place](update-a-file-safely.md#update-sets-in-place) | – | ✓ Updates › Components · out of date | ✓ `update-file`, `update-components` | – |
+| [Add component sets](build-components.md) | – (lists the sets) <!-- src: apps/studio/src/preview/sections/component-sets.ts@"web: 'Building sets "#37b05aef --> | ✓ Components, then Updates › Components | ✓ `build-components` | – |
+| [Update sets in place](update-a-file-safely.md#update-sets-in-place) | – | ✓ Updates › Components | ✓ `update-file`, `update-components` | – |
 | [Draw style guides](style-guides.md) | – | ✓ Docs, then Updates › Style guides <!-- src: apps/studio/src/shell/pages.ts@"export const DOC_TABS".."] as const;"#aed5e5ff --> | ✓ `style-guide` | – |
 | [Remove what the brand no longer uses](update-a-file-safely.md#remove-what-the-brand-no-longer-uses), with a preview | – | ✓ Updates › Clean up | ✓ `prune` | – |
 | Draw specs | – | ✓ Docs › Specs <!-- src: apps/studio/src/shell/pages.ts@"export const DOC_TABS".."] as const;"#aed5e5ff --> | ✓ `draw-specs`, `docs-select`, `update-file` | – |

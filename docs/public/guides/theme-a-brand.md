@@ -7,13 +7,13 @@ Everything in this guide works in both places. Writing the brand to a Figma file
 
 ## Start a brand
 
-The first time Studio opens, it opens on Start, which offers three ways in (and, on the web, opening a scan). <!-- src: apps/studio/src/shell/start-area.ts@"const c1 = hook(h('div', 'p3-docs-card'), 'start-source-color')".."out.push(c3)"#615c2509 -->
+The first time Studio opens, it opens on Start, which offers the three ways in below and one more. <!-- src: apps/studio/src/shell/start-area.ts@"const c1 = hook(h('div', 'p3-docs-card'), 'start-source-color')".."out.push(c3)"#615c2509 --> In the plugin, **From this Figma file** comes first: it reads the selection, or the page when nothing is selected, and suggests a brand from it. Nothing in the file changes. On the web, **Open a scan** opens a scan the plugin saved. <!-- src: apps/studio/src/state/start-review.ts@"fromFile: 'From this".."openScanHint:" -->
 
 In Figma, a file that uses a published Prism3 library and has no Prism3 theme of its own can open on the library home instead. It names the library when it can, says what the page uses from it, and has the **Agent link** switch. To give the file its own brand, choose **Set up a brand in this file…**, which opens Start. If the plugin can't confirm the library from the current page, it opens on Start. <!-- src: apps/studio/src/shell/home.ts@"export const HOME_COPY".."unnamed: 'Prism3 library'," -->
 
 | Card | What it does |
 |---|---|
-| **Start from a color** | Takes your primary brand color and fills every other setting with a default you can change. **Start blank** begins from a neutral gray instead. <!-- src: apps/studio/src/shell/start-area.ts@"const c1 = hook(h('div', 'p3-docs-card'), 'start-source-color')".."const blank = btn(" --> |
+| **Start from a color** | Takes your primary brand color and fills every other setting with a default you can change. **Start blank** begins from a neutral gray instead. Either way the brand has Light only: turn on Dark and high contrast in **Brand** › **Modes**. <!-- src: apps/studio/src/state/start-input.ts@"export const BLANK_BRAND".."modes: ['light']," --> <!-- src: apps/studio/src/shell/start-area.ts@"const c1 = hook(h('div', 'p3-docs-card'), 'start-source-color')".."const blank = btn(" --> |
 | **Explore an example** | Opens one of the example brands, fully built. A few words under each example say what it is, such as "Muted teal, calm, square." <!-- src: apps/studio/src/state/start-review.ts@"examples: 'Explore an example'" --> <!-- src: packages/engine/example-registry.ts@"export const EXAMPLES".."] as const satisfies" --> |
 | **Import a design.md** | Loads a whole brand from a `design.md` brief. Paste it into the box and choose **Import**, or choose **Upload…** to pick a file. <!-- src: apps/studio/src/shell/start-area.ts@"const c3 = hook(h('div', 'p3-docs-card'), 'start-source-import')".."const file = hook(h(" --> |
 
@@ -65,7 +65,7 @@ Renaming and removing change nothing in a Figma file until Update file. See [Whe
 
 ## Add Arabic type
 
-Under **Brand** › **Languages**, turn on **Arabic**. Every text style except code then has an Arabic font, size and line height in Figma, once Update file writes the theme. <!-- src: apps/studio/src/domains/languages.ts@"export const LANGUAGES_COPY".."} as const;" -->
+Under **Brand** › **Languages**, turn on **Arabic**. Every text style except code then has an Arabic font, size and line height in Figma, once Update file writes the theme. To show it, set the frame's `script` mode to `arabic` in Figma. <!-- src: packages/engine/emit-figma-script.ts@"export const SCRIPT_COLLECTION = 'script';" --> The token files don't hold Arabic text styles yet. <!-- src: apps/studio/src/domains/languages.ts@"export const LANGUAGES_COPY".."} as const;"#6d1bc674 -->
 Arabic starts with Noto Sans Arabic, and **Arabic font** changes it. A font that isn't installed is saved with a warning. <!-- src: apps/studio/src/domains/languages.ts@"export const LANGUAGES_COPY".."} as const;" -->
 
 Sizes, line heights and weights come from Prism3. To change one, set it under `typography.scripts.arabic` in the brand's `design.md`; Studio keeps it and says how many are set. Turning Arabic off removes its settings, and asks first if any came from `design.md`. <!-- src: apps/studio/src/domains/languages.ts@"export const LANGUAGES_COPY".."} as const;" -->
