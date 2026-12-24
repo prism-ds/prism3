@@ -61,7 +61,7 @@ import { labelColumns, readLabelColumn } from './label-columns';
 import { NS } from './persist-figma';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
 import { withDocBlock } from './doc-block';
-import { DOC_PANEL_KEY, DOC_PANEL_NS, PANEL_GAP, SPEC_GAP, SPEC_WIDTH, docPanelBlockers, docPanelDue, docPanelReaches, ownerSet, type PanelReach, isLivePanel, panelModes, planDocPanel, readPanelTag, type PanelApi, type PNode } from './doc-panel';
+import { DOC_PANEL_KEY, DOC_PANEL_NS, PANEL_GAP, SPEC_GAP, SPEC_WIDTH, docPanelBlockers, docPanelDue, panelSpotTaken, docPanelReaches, ownerSet, type PanelReach, isLivePanel, panelModes, planDocPanel, readPanelTag, type PanelApi, type PNode } from './doc-panel';
 import type { ChangeKinds, CheckedSet } from './messages';
 import type { ApplyProgress } from './update-apply';
 import { BASELINE_KEY, BASELINE_V, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, handEditCauseLine, handEditCauses, markUnproven, nodesByPath, overStyle, plainPaths, readBaseline, readLeft, recordFormat, snapshotMember, upgradeRecord, withLateLinks, writeBaseline, writeUpgrade, type Baseline, type OwnershipRead, type SnapNode } from './member-baseline';
@@ -1798,6 +1798,12 @@ export const handEditsOf = async (host: UpdateHost, t: UpdateTarget, breathe?: (
 
 export type UpdatePreview = {
   sets: SetPreview[]; missing: string[]; refused: { def: string; reason: string }[];
+  /** #6414 — the leads whose panel needs room on a page that holds sets this run wasn't asked about: the apply reads those
+   *  sets' places on the same pages. Absent when none. */
+  roomFor?: string[];
+  /** #6414 — the sets this run wasn't asked about that move along on their page, so a lead's usage panel has room
+   *  (`pageRiders`). Absent when none. */
+  rides?: { set: string; from: { x: number; y: number }; to: { x: number; y: number } }[];
   /** #2568, owner decision Q260 A — the component pages not in alphabetical order, by full page name, which the apply
    *  moves into place (`pagesOutOfOrder`). Absent when none. */
   pages?: string[];
@@ -1830,7 +1836,7 @@ export type UpdatePreview = {
 };
 
 /** How many sets a dry run moves on their pages (#2542). */
-export const setsMoving = (r: UpdatePreview): number => r.sets.filter((p) => !p.blockers.length && p.setMove).length;
+export const setsMoving = (r: UpdatePreview): number => r.sets.filter((p) => !p.blockers.length && p.setMove).length + (r.rides?.length ?? 0);
 
 /** Whether a node is a set Prism3 built (#2464, #2494): at least one of its members is, by the shared member test
  *  (`builtByPrism3`, #2510). So a set whose only stamps are malformed, or copied with their records by a Duplicate,
@@ -1871,6 +1877,18 @@ export const pageSnugSets = (found: readonly PageSet[], reach: PanelReach = 0): 
     for (const f of here) if (ids.has(String(kids.indexOf(f.set as never)))) out.add(f.name);
   }
   return out;
+};
+
+/** #6414 (owner decision A, 2026-12-24): THE OTHER SETS ON A PAGE WHERE A LEAD'S PANEL NEEDS ROOM. Each set Prism3 built
+ *  beside one of `leads` that the run was not asked about, read for its place only: the page can then be laid out, and it
+ *  moves along to make room. Nothing else about it is read or written. One whose updates are off holds the page still, as
+ *  it does when the run names it (#2956). */
+export const pageRiders = (found: readonly PageSet[], leads: ReadonlySet<LiveSet>): PageSet[] => {
+  const read = new Set(found.map((f) => f.set));
+  const pages = new Set(found.filter((f) => leads.has(f.set)).map((f) => f.set.parent as { children?: readonly unknown[] } | null | undefined));
+  return [...pages].flatMap((p) => ((p?.children ?? []) as LiveSet[])
+    .filter((k) => (k as { type?: unknown }).type === 'COMPONENT_SET' && !read.has(k) && setBuiltByPrism3(k as never))
+    .map((set) => ({ name: String((set as { name?: unknown }).name ?? ''), set, blocked: !!readUpdatesOff(set), lead: false })));
 };
 
 /** Each page that takes part in the re-spacing, with its top-level nodes read as `respaceSets` reads them. A page takes
@@ -2136,13 +2154,21 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
   // #2831: what each published set's update breaks for library consumers, once everything above has named its changes.
   for (const p of out.sets) { const b = p.updatesOff ? [] : breakingOf(p); if (b.length) p.breaking = b; }
   // #2542: the sets that move on their pages, read once every set has been.
-  const moves = pageSetMoves(found.map((f) => ({ name: f.preview.set, set: f.set, blocked: f.preview.blockers.length > 0 || !!f.off, lead: f.lead })), undefined, docPanelReaches(withDocBlock(host as unknown as Pick<PanelApi, 'root'>, targets.some((t) => !!t.doc))));
+  const asked: PageSet[] = found.map((f) => ({ name: f.preview.set, set: f.set, blocked: f.preview.blockers.length > 0 || !!f.off, lead: f.lead }));
+  // #6414: and the other sets on a page where a lead's panel is to be drawn and its place is taken. A panel redrawn where
+  // it sits needs no room, so then no set the run wasn't asked about is read or moved.
+  const crowded = new Set([...found.filter((f) => f.preview.furniture?.panels && panelSpotTaken(f.set as unknown as PNode)).map((f) => f.set), ...blockedPanels.map((b) => b.set)]);
+  const riders = pageRiders(asked, crowded);
+  if (riders.length) out.roomFor = found.filter((f) => crowded.has(f.set)).map((f) => f.preview.set);
+  const moves = pageSetMoves([...asked, ...riders], undefined, docPanelReaches(withDocBlock(host as unknown as Pick<PanelApi, 'root'>, targets.some((t) => !!t.doc))));
   for (const f of found) { const m = moves.get(f.preview.set); if (m) f.preview.setMove = m; }
+  const rides = riders.flatMap((x) => { const m = moves.get(x.name); return m ? [{ set: x.name, ...m }] : []; });
+  if (rides.length) out.rides = rides;
   // A BLOCKED PANEL THIS UPDATE CLEARS (#846): every node in its way is, or belongs to, a set this update moves, and the
   // move spaces that set past the panel. Then it is due, and the apply draws it once the sets have moved.
   for (const b of blockedPanels) {
     const kids = ((b.set.parent as { children?: readonly unknown[] } | null)?.children ?? []) as PNode[];
-    if (!b.by.every((n) => { const o = ownerSet(n, kids); return !!o && found.some((f) => f.set === (o as unknown) && f.preview.setMove); })) continue;
+    if (!b.by.every((n) => { const o = ownerSet(n, kids); return !!o && (found.some((f) => f.set === (o as unknown) && f.preview.setMove) || riders.some((x) => x.set === (o as unknown) && moves.has(x.name))); })) continue;
     b.due.panels = 1;
     b.preview.furniture = b.due;
   }
@@ -2783,6 +2809,8 @@ export const previewVerdict = (r: UpdatePreview, whatChanged: (sets: string[]) =
       ...descriptionLines(p), ...sizeLines(p)]),
     // #5556: said before anything is removed: what the check cannot see, and where the removal is asked for.
     ...(r.sets.some((p) => removable(p).length) ? [SIZES_COPY.otherFiles, SIZES_COPY.how] : []),
+    // #6414: a set that moves along to make room, in the words a set the run was asked about uses (Q246 A).
+    ...(r.rides ?? []).map((x) => `${x.set}: the set moves to its place on the page.`),
     // #2831: what the update breaks for library consumers, in its own section.
     ...breakingSection(r.sets, false),
     ...r.refused.map((x) => `${x.def}: can't be checked. ${x.reason}.`),

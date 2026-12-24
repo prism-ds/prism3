@@ -79,6 +79,7 @@ import { fontLoader, tailFinder } from './host-lookups';
 import { LABEL_INK } from './furniture-templates';
 import { fingerprintOf, fnv, type SgNode } from './style-guide';
 import { NS } from './persist-figma';
+import { readUpdatesOff } from './updates-off';
 import { STAMP_KEY } from './write-components';
 import { builtByPrism3, readBaseline } from './member-baseline';
 import { readTag } from './canvas-furniture';
@@ -1133,12 +1134,21 @@ const blockersAt = (kids: readonly PNode[], spot: Box, skip: ReadonlySet<PNode>,
  *  further right (`drawDocPanel`), so it never keeps the usage panel out. */
 const ownSpecPanel = (c: PNode, set: PNode): boolean => { const t = readSpecTag(c); return t?.state === 'live' && t.set === String(set.id ?? '\u0000'); };
 /** Whether Update makes room past these blockers: each one is, or belongs to, a Prism3 set in the set's row and right of
- *  it, which the re-spacing moves `SET_GAP` past the panel (`respaceSets`). The dry run reads the moves themselves. */
-const updateMakesRoom = (set: PNode, hits: readonly PNode[], kids: readonly PNode[]): boolean => hits.every((h) => {
+ *  it, which the re-spacing moves `SET_GAP` past the panel (`respaceSets`). The dry run reads the moves themselves.
+ *  A set whose updates are off holds the page still (#2956), so then no run makes room (#6414). */
+const updateMakesRoom = (set: PNode, hits: readonly PNode[], kids: readonly PNode[]): boolean => !kids.some((k) => k.type === 'COMPONENT_SET' && readUpdatesOff(k) && prism3Set(k)) && hits.every((h) => {
   const o = ownerSet(h, kids);
   return !!o && o !== set && prism3Set(o) && (o.x ?? 0) > (set.x ?? 0)
     && (o.y ?? 0) < (set.y ?? 0) + (set.height ?? 0) && (o.y ?? 0) + (o.height ?? 0) > (set.y ?? 0);
 });
+/** #6414: whether anything but `set`'s own nodes sits where its usage panel goes, at the panel's width and the set's height:
+ *  what the draw would find in its way, read before a first draw has recorded it (`docPanelBlockers`). */
+export const panelSpotTaken = (set: PNode): boolean => {
+  const kids = ((set.parent as PanelParent | null | undefined)?.children ?? []) as readonly PNode[];
+  const own = new Set<PNode>([set, ...kids.filter((k) => readPanelTag(k)?.set === String(set.id ?? ''))]);
+  const at = panelSpot(set);
+  return blockersAt(kids, { x: at.x, y: at.y, width: panelWidthFor(set), height: set.height ?? 0 }, own, set).length > 0;
+};
 type Blocked = Record<string, { h: number; w?: number; plan: string }>;
 const readBlocked = (parent: PanelParent): Blocked => {
   try { return JSON.parse(parent.getSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_BLOCKED) || '{}') as Blocked; } catch { return {}; }
