@@ -168,7 +168,7 @@ const HAND_TYPED: Record<string, string> = {
   ].join('\n'),
   badge: [
     'A static status label, count or dot. Nothing to click; color is not meant to be the only signal.',
-    'Use when: A short state or attribute shown next to what it describes (status), an actionable number over an icon button or tab (count), or presence or unread state over an avatar or nav item (dot). Inline style: a quieter status in a list or table row or a card\'s details, where a filled label would draw too much attention.',
+    'Use when: A short state or attribute shown next to what it describes (status), an actionable number over an icon button or tab (count), or presence or unread state over an avatar or nav item (dot). Inline style: a quieter status in a list or table row or a card\'s details, where a filled label would draw too much attention. Count and dot come only in bold, so set emphasis to bold first, then type.',
     'Avoid when: The user can click, toggle or remove it (use Tag), the message is feedback about an action (use Toast or Banner), or the color would be the only signal.',
   ].join('\n'),
 };

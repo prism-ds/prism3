@@ -20782,21 +20782,6 @@
             }
           }
         },
-        "menu-item": {
-          "keys": [
-            "ring-offset"
-          ],
-          "parts": {
-            "focusRing": {
-              "members": 3,
-              "where": {
-                "state": [
-                  "focus-visible"
-                ]
-              }
-            }
-          }
-        },
         "pagination-item": {
           "keys": [
             "ring-offset"
@@ -20869,21 +20854,6 @@
           "parts": {
             "focusRing": {
               "members": 8,
-              "where": {
-                "state": [
-                  "focus-visible"
-                ]
-              }
-            }
-          }
-        },
-        "tab-item": {
-          "keys": [
-            "ring-offset"
-          ],
-          "parts": {
-            "focusRing": {
-              "members": 6,
               "where": {
                 "state": [
                   "focus-visible"
@@ -20978,6 +20948,21 @@
           ],
           "parts": {}
         },
+        "menu-item": {
+          "keys": [
+            "ring-offset"
+          ],
+          "parts": {
+            "focusRing": {
+              "members": 3,
+              "where": {
+                "state": [
+                  "focus-visible"
+                ]
+              }
+            }
+          }
+        },
         "nav-item": {
           "keys": [
             "ring-offset"
@@ -20985,6 +20970,21 @@
           "parts": {
             "focusRing": {
               "members": 12,
+              "where": {
+                "state": [
+                  "focus-visible"
+                ]
+              }
+            }
+          }
+        },
+        "tab-item": {
+          "keys": [
+            "ring-offset"
+          ],
+          "parts": {
+            "focusRing": {
+              "members": 6,
               "where": {
                 "state": [
                   "focus-visible"
@@ -21265,21 +21265,6 @@
             }
           }
         },
-        "menu-item": {
-          "keys": [
-            "ring-width"
-          ],
-          "parts": {
-            "focusRing": {
-              "members": 3,
-              "where": {
-                "state": [
-                  "focus-visible"
-                ]
-              }
-            }
-          }
-        },
         "pagination-item": {
           "keys": [
             "ring-width"
@@ -21403,21 +21388,6 @@
           "parts": {
             "focusRing": {
               "members": 8,
-              "where": {
-                "state": [
-                  "focus-visible"
-                ]
-              }
-            }
-          }
-        },
-        "tab-item": {
-          "keys": [
-            "ring-width"
-          ],
-          "parts": {
-            "focusRing": {
-              "members": 6,
               "where": {
                 "state": [
                   "focus-visible"
@@ -38271,8 +38241,7 @@
         "color.interactive.neutral.text.pressed",
         "color.interactive.neutral.text.rest",
         "color.text.secondary",
-        "focus.ring.offset",
-        "focus.ring.width",
+        "focus.ring.offset-field",
         "icon.size.sm",
         "icon.size.xs",
         "radius.md",
@@ -39404,8 +39373,7 @@
         "color.interactive.primary.text.hover",
         "color.interactive.primary.text.pressed",
         "color.interactive.primary.text.rest",
-        "focus.ring.offset",
-        "focus.ring.width",
+        "focus.ring.offset-field",
         "icon.size.2xs",
         "icon.size.sm",
         "icon.size.xs",

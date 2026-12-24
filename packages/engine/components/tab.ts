@@ -75,8 +75,9 @@ export const tab: ComponentDef = {
     'indicator-height': 'border-width.thick',
     // The bar's other three sides (#5564): the line is its bottom stroke only, at `indicator-height`.
     'indicator-none': 'border-width.none',
-    'ring-width': 'focus.ring.width',
-    'ring-offset': 'focus.ring.offset',
+    // Drawn INSIDE the edge (owner decision 9 A on #5483), as Accordion's and Nav item's rings are: offset 0, and no stroke
+    // compensation. Outside, it covered part of the next tab, and a list that scrolls cut it off (#6036).
+    'ring-offset': 'focus.ring.offset-field',
 
     // The leading icon is 16 / 18 / 20, as Button's is (#4017, owner Q-FG3 A): small → icon.size.2xs, medium → xs,
     // large → sm. A label already carries the control, so the glyph beside it reads better smaller (owner Q337 A, #2725).
@@ -218,9 +219,9 @@ export const tab: ComponentDef = {
         when: 'focus-visible',
         nests: 'focus-ring',
         inset: 'ring-offset',
-        strokeInset: 'ring-width',
+        drawnInside: true,
         nesting: { kind: 'nest-fixed', variant: { surface: 'default' } },
-        note: 'The shared focus ring, around the whole tab while it has keyboard focus. It can sit on a different tab from the selected one.',
+        note: 'The shared focus ring, drawn inside the whole tab\'s edge while it has keyboard focus, so it never covers the next tab and stays whole when the list scrolls. It can sit on a different tab from the selected one.',
       },
     },
     codeOnly: [
@@ -311,7 +312,7 @@ export const tab: ComponentDef = {
       '2.5.5 Target Size (Enhanced) (44×44, as intent — medium clears 44px at comfortable and spacious density and misses it at compact; small clears it only at spacious)',
     ],
     keyboard: 'Owned by the tab list: arrow keys move between tabs, Home and End go to the first and last, and Tab moves on into the panel.',
-    focus: 'The focus ring marks the focused tab, which can differ from the selected tab when activation is manual.',
+    focus: 'The focus ring is drawn inside the focused tab\'s edge. It marks the focused tab, which can differ from the selected tab when activation is manual.',
     aria: 'aria-selected="true" or "false" on every tab, and aria-controls pointing at its panel. An icon-only tab needs a Tooltip in label mode, which names it. A count is part of the accessible name.',
   },
 

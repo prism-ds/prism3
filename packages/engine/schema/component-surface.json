@@ -645,7 +645,7 @@
     },
     "tab-item": {
       "members": 30,
-      "sha256": "843b595d3f79afdd82d1cdeb450facd55e3766d34dc4fdd16577771074b3a067",
+      "sha256": "27e3fccf126cb0962e242056da94021107ebd39be125d7941a1749d5ac929251",
       "properties": [
         "count:BOOLEAN",
         "label:TEXT",
@@ -1001,7 +1001,7 @@
     },
     "menu-item": {
       "members": 15,
-      "sha256": "5b4e17e62b521af41d6f313b55e403075efd0a175406ae950805ee8f68f7c2aa",
+      "sha256": "ee41af0ea6dead89c70e427d4bf7dbbd19c1215e12048c177ff356b3ce72b991",
       "properties": [
         "description:BOOLEAN",
         "label:TEXT",
@@ -1016,7 +1016,7 @@
     },
     "menu-item@outline-solid-tint": {
       "members": 15,
-      "sha256": "1f522d3b6438bee3ccf01414c15cf6491f47e64d903308e65e5d545db24c0ca0",
+      "sha256": "721373226c9a7e82059f7291cfbc8381d9256aa31a8d6c33f55042c85eb0885f",
       "properties": [
         "description:BOOLEAN",
         "label:TEXT",
@@ -1031,7 +1031,7 @@
     },
     "menu-item@outline-none": {
       "members": 15,
-      "sha256": "bd40b521d23dbb9fb10ecd1c317410588138d2c75001103d3eb999a11e016d6e",
+      "sha256": "df169ee21e9b8a4d2c34c6d0250f3b2d14e21d3443213d1b3ad55e24dbb0a55c",
       "properties": [
         "description:BOOLEAN",
         "label:TEXT",
