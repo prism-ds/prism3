@@ -335,7 +335,7 @@ export const choiceTile: ComponentDef = {
 
   ai: {
     primaryPurpose: 'Present one option of a choice group as a pressable box with a visible radio or checkbox, a label, and an optional icon and description.',
-    whenToUse: 'Only as a child of a ChoiceTile.Group. Generate a ChoiceTile.Group, which places one tile per option and sets which are selected.',
+    whenToUse: 'Only inside a ChoiceTile.Group. Use the ChoiceTile.Group, which adds one tile per option and sets which are selected.',
     avoidWhen: 'The options are plain and need no comparing (Radio.Row or Checkbox.Row), it is one independent opt-in (Checkbox.Row), it filters a list (Tag), it switches a view at once (SegmentedControl), or the box holds its own links or buttons.',
     commonPartners: ['choice-tile-group', 'icon', 'radio-control', 'checkbox-control'],
     triggerKeywords: ['choice tile', 'selectable tile', 'selectable card', 'radio card', 'checkbox card', 'option tile', 'option card'],

@@ -10449,7 +10449,8 @@ arm: {
 
     // The control against the fill the tile paints under it while pressed (question 9 B on #5905): its outline, or a checked
     // checkbox's fill. At `default` alone: in error the tile's own outline carries it. The state is read from the plan, so
-    // a control sent back to its pressed or rest look is measured there.
+    // a control sent back to its pressed or rest look is measured there. 3:1, except a checked checkbox in dark (not high contrast): its fill is
+    // the solid button's hover fill, which the owner let drop to 2:1 there (Q5792.8 B, 2026-12-23).
     for (const lever of ['overlay-neutral', 'solid-tint'] as const) {
       const t = applyOutlineInteraction(tileDef, lever).tokens;
       const low: string[] = [];
@@ -10467,9 +10468,10 @@ arm: {
         const r = contrast(edge, ground);
         cells++;
         min = Math.min(min, r);
-        if (r < 3) low.push(`${brand}/${m.mode} ${at.indicator} ${sel} ${r.toFixed(2)}`);
+        const floor = slot === 'fill' && m.mode.endsWith('dark') && !m.mode.includes('hc-') ? 2 : 3;
+        if (r < floor) low.push(`${brand}/${m.mode} ${at.indicator} ${sel} ${r.toFixed(2)}`);
       }
-      ok(cells === TAG_CELLS * 4 && low.length === 0, `#3102 choice-tile pressed control contrast [${lever}]: the radio or checkbox is at least 3:1 on the pressed tile, checked or not, in ${cells} of ${TAG_CELLS * 4} cells (lowest ${min.toFixed(2)})${low.length ? ` — ${low.slice(0, 6).join('; ')}` : ''}`);
+      ok(cells === TAG_CELLS * 4 && low.length === 0, `#3102 choice-tile pressed control contrast [${lever}]: the radio or checkbox is at least 3:1 on the pressed tile, or 2:1 for a checked checkbox in dark, in ${cells} of ${TAG_CELLS * 4} cells (lowest ${min.toFixed(2)})${low.length ? ` — ${low.slice(0, 6).join('; ')}` : ''}`);
     }
 
     // The icon and the description are in the first version, each a switch that starts off.
