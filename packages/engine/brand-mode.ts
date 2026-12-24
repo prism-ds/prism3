@@ -285,7 +285,9 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
   // brand's palettes doesn't make it the file's: it stays the brand's, recolored in place, and the borrower follows (the
   // fix-delta review). When the person can rename a palette at import (docs/47 §2.14, phase 6), the record has to carry
   // that name too.
-  const ownPalettes = new Set(own.flatMap((c) => Object.keys(file.modePalettes?.[c.name] ?? {})).map((k) => brandPaletteName(brand, k))
+  // A page or inverse section's palette (#5976) is under no swap, so it is read off the mode's `surfaces`, by the same name rule.
+  const named = (sf: SurfaceMode | undefined): string[] => Object.values(sf ?? {}).flatMap((x) => (x && typeof x === 'object' && x.palette.startsWith(brandPaletteName(brand, '')) ? [x.palette] : []));
+  const ownPalettes = new Set([...own.flatMap((c) => Object.keys(file.modePalettes?.[c.name] ?? {})).map((k) => brandPaletteName(brand, k)), ...own.flatMap((c) => named(file.surfaces?.[c.name]))]
     .filter((p) => fileColorNames.has(p)));
   const host: BrandInput = copy(file);
   if (own.length) {

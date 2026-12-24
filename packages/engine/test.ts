@@ -3579,8 +3579,7 @@ it03: {
       // An undeclared palette is rejected — a band names a real palette or nothing.
       ok(/not a declared palette/i.test(threw({ palette: 'nope', step: 500 })),
         `#898: an undeclared palette band is rejected (${threw({ palette: 'nope', step: 500 }).slice(0, 80)})`);
-      // The widening is INVERSE-ONLY: an object `base` (the page ground) is rejected — a brand-colored
-      // page ground is a separate, undesigned capability that no contract validates. Neutral base is fine.
+      // The page takes the same form in light since #5976.
       const threwBase = (b: any): string => {
         try {
           brandTheme({ id: 't-898b', primary: { l: 0.55, c: 0.12, h: 250 }, neutral: { hue: 250, chroma: 0.01 },
@@ -3588,8 +3587,9 @@ it03: {
           return '';
         } catch (e) { return (e as Error).message; }
       };
-      ok(/base does not accept a palette band|neutral-only/i.test(threwBase({ palette: 'navy', step: 900 })),
-        `#898: an object base (palette band) is rejected — page ground is neutral-only (${threwBase({ palette: 'navy', step: 900 }).slice(0, 80)})`);
+      // A light page takes a palette since #5976, on a step light enough for one.
+      ok(/^surfaces\.light\.base: navy\.900 is too dark for a light page/.test(threwBase({ palette: 'navy', step: 900 })) && threwBase({ palette: 'navy', step: 25 }) === '',
+        `#898, #5976: a dark palette step is refused as a light page, and a light one is taken (${threwBase({ palette: 'navy', step: 900 }).slice(0, 80)})`);
       ok(threwBase(100) === '',
         `#898: a neutral step base still resolves (no throw)`);
     }
@@ -6549,9 +6549,9 @@ arm: {
         ok(validateBrandInput(good).length === 0 && goodThrew === '',
           `bg-tiers: validation — well-formed tiers pass the schema and build (errors: ${JSON.stringify(validateBrandInput(good)).slice(0, 120)}; threw: "${goodThrew.slice(0, 120)}")`);
         let pageBand = '';
-        try { brandTheme(withTier(b, 'light', { tertiary: { palette: 'primary', step: 900 } })); } catch (e) { pageBand = (e as Error).message; }
-        ok(pageBand.includes('surfaces.light.tertiary') && pageBand.includes('neutral-only'),
-          `bg-tiers: validation — brandTheme refuses a palette band on surfaces.light.tertiary (got: "${pageBand.slice(0, 100)}")`);
+        try { brandTheme(withTier(b, 'dark', { tertiary: { palette: 'primary', step: 900 } })); } catch (e) { pageBand = (e as Error).message; }
+        ok(pageBand.includes('surfaces.dark.tertiary') && pageBand.includes('a dark page takes'),
+          `bg-tiers: validation — brandTheme refuses a palette on a dark page's tier (#5976) (got: "${pageBand.slice(0, 100)}")`);
         const status = brandTheme(b).palettes.find((p) => p.role === 'danger')!.palette;
         let statusBand = '';
         try { brandTheme(withTier(b, 'dark', { inverseTertiary: { palette: status, step: 300 } })); } catch (e) { statusBand = (e as Error).message; }
@@ -8253,8 +8253,8 @@ arm: {
         `#4472 k1 an inverse band on ${palette} lands on the brand's own ${palette} (${band?.path} ${band?.hex})`);
     }
     // k2. The example brands: what harbor and aurora bring to prism3, and that every floor holds in each added mode.
-    ok(palettesOf(prism3, { input: phIn }) === 'harbor-primary harbor-neutral harbor-success harbor-warning harbor-danger' && palettesOf(prism3, { input: paIn }) === 'aurora-primary aurora-accent aurora-neutral',
-      `#4472 k2 harbor brings its grays and the three status colors its design.md sets, aurora its grays (${palettesOf(prism3, { input: phIn })}; ${palettesOf(prism3, { input: paIn })})`);
+    ok(palettesOf(prism3, { input: phIn }) === 'harbor-primary harbor-sand harbor-neutral harbor-success harbor-warning harbor-danger' && palettesOf(prism3, { input: paIn }) === 'aurora-primary aurora-accent aurora-neutral',
+      `#4472 k2 harbor brings its page's palette, its grays and the three status colors its design.md sets, aurora its grays (${palettesOf(prism3, { input: phIn })}; ${palettesOf(prism3, { input: paIn })})`);
     for (const m of resolveAllModes(brandTheme(addBrandAsModes(phIn, aurora).input)).filter((x) => /^(harbor|aurora)-/.test(x.mode))) {
       const gated = Object.entries(m.roles).filter(([, x]) => x.min > 0 && x.against !== 'self');
       // Measured from the emitted hexes: the grays carry the page, the ink and the lines.
@@ -17120,10 +17120,11 @@ arm: {
     const ex = exampleBrands() as Record<string, BrandInput>, joined = addBrandAsModes(ex.prism3!, ex.harbor!), built = (() => { try { return brandTheme(joined.input); } catch { return undefined; } })(), both = built ?? white, lone = rolesOf(brandTheme(ex.harbor!));
     const band = addBrandAsModes(ex.prism3!, { ...structuredClone(ex.aurora!), brandColors: [...(ex.aurora!.brandColors ?? []), { name: 'ink', oklch: { l: 0.25, c: 0.05, h: 260 } }], surfaces: { light: { inverseBase: { palette: 'ink', step: 900 } } } } as BrandInput).input;
     const custom = of({ base: 'white' }, { ...sand(), customModes: [{ name: 'promo', base: 'light' }], surfaces: { promo: { base: SAND } } });
-    ok(TIERS.every((k) => built && rolesOf(both, 'harbor-light')[k]!.hex === lone[k]!.hex) && rolesOf(both)['background.primary']!.hex === '#ffffff' && !joined.dropped.some((d) => /sand/.test(d.field))
+    const again = addBrandAsModes(joined.input, ex.harbor!).input;
+    ok(TIERS.every((k) => built && rolesOf(both, 'harbor-light')[k]!.hex === lone[k]!.hex) && rolesOf(both)['background.primary']!.hex === '#ffffff' && !joined.dropped.some((d) => /sand/.test(d.field)) && JSON.stringify(again) === JSON.stringify(joined.input)
       && (band.surfaces as Record<string, { inverseBase?: { palette?: string } }>)['aurora-light']?.inverseBase?.palette === 'aurora-ink' && rolesOf(brandTheme(band), 'aurora-light')['inverse.background.primary']!.path.includes('aurora-ink')
       && rolesOf(custom)['background.primary']!.hex === '#ffffff' && rolesOf(custom, 'promo')['background.primary']!.path.endsWith('sand.025'),
-      `#5976 page palette (g): an added brand's page and inverse section keep their color, and a custom mode has a page of its own (${built ? rolesOf(both, 'harbor-light')['background.primary']!.path : 'the joined brand is refused'}, ${rolesOf(custom, 'promo')['background.primary']!.path})`);
+      `#5976 page palette (g): an added brand's page and inverse section keep their color, on a second import too, and a custom mode has a page of its own (${built ? rolesOf(both, 'harbor-light')['background.primary']!.path : 'the joined brand is refused'}, ${rolesOf(custom, 'promo')['background.primary']!.path})`);
 
     const back = parseDesignMd(toDesignMd({ id: 'page5976', primary: { l: 0.46, c: 0.08, h: 195 }, neutral: { hue: 65, chroma: 0.006 }, ...sand(), surfaces: { light: { base: SAND, tertiary: { palette: 'sand', step: 100 } } } } as unknown as BrandInput)).input;
     ok(JSON.stringify(back.surfaces) === JSON.stringify({ light: { base: SAND, tertiary: { palette: 'sand', step: 100 } } }), `#5976 page palette (h): design.md writes the page's palette and step and reads them back (${JSON.stringify(back.surfaces)})`);
@@ -20844,13 +20845,6 @@ arm: {
       }
       if (b && typeof b === 'object') {
         if (!a || typeof a !== 'object' || Array.isArray(a)) { drift.push(path); return; }
-        // A one-member `allOf` beside nothing but a dropped description becomes its member (#5976): the wrapper only let a
-        // `$ref` carry the description. The member is still compared, keyword for keyword.
-        if (!keep && Array.isArray(b.allOf) && b.allOf.length === 1 && Object.keys(b).every((k) => k === 'allOf' || k === 'description')) {
-          if (typeof b.description === 'string') dropped.push({ path: [...segs, 'description'], text: b.description });
-          walk(a, b.allOf[0], `${path}/allOf/0`, [...segs, 'allOf', '0'], keep);
-          return;
-        }
         const dropsHere = !keep && typeof b.description === 'string';
         const want = Object.keys(b).filter((k) => !(dropsHere && k === 'description')).sort().join(',');
         if (Object.keys(a).sort().join(',') !== want) drift.push(`${path} (keys)`);
@@ -21001,8 +20995,8 @@ arm: {
     ok(Object.keys(fileDefs).length > 0 && missingDefs.length === 0,
       `MCP: list_levers describe returns every $defs entry the fields reference, in full (missing or altered: ${missingDefs.join(', ') || 'none'})`);
     const surfaces = (callTool('list_levers', { describe: ['surfaces'] }, brandSchema).structuredContent as any)?.described;
-    ok(Object.keys(surfaces?.$defs ?? {}).join(',') === 'neutralSurfaceSpec,surfaceMode,surfaceSpec',
-      `MCP: describe follows $ref transitively (surfaces → surfaceMode → neutralSurfaceSpec + surfaceSpec; got ${Object.keys(surfaces?.$defs ?? {}).join(',')})`);
+    ok(Object.keys(surfaces?.$defs ?? {}).join(',') === 'surfaceMode,surfaceSpec',
+      `MCP: describe follows $ref transitively (surfaces → surfaceMode → surfaceSpec; got ${Object.keys(surfaces?.$defs ?? {}).join(',')})`);
     const hairline = (callTool('list_levers', { describe: ['radiusHairline'] }, brandSchema).structuredContent as any)?.described?.properties?.radiusHairline?.description ?? '';
     ok(/is always emitted/.test(hairline) && /radiusScale\/baseMd/.test(hairline),
       'MCP: radiusHairline\'s full description (past its first sentence) says the rung is always emitted and how it relates to radiusScale/baseMd (#1760, retired #2053)');
@@ -55866,12 +55860,12 @@ import { resolveHexAnchors } from './hex-anchors';
   ok(bare.startsWith('typography.body-x: the type style is empty') && !bare.includes('Cannot read'), `#4032 an empty type style is refused by its name, with no internal error text (got ${JSON.stringify(bare)})`);
 
   // #4095 — `allOf`, and every other keyword the schema uses.
-  for (const [tier, value, takes] of [['base', 'banana', 'white, black or a neutral step number'], ['base', { palette: 'primary', step: 900 }, 'white, black or a neutral step number'],
-    ['tertiary', '050', 'white, black or a neutral step number'], ['inverseBase', 'banana', 'or an object with palette and step']] as const) {
+  for (const [tier, value, takes] of [['base', 'banana', 'or an object with palette and step'],
+    ['tertiary', '050', 'or an object with palette and step'], ['inverseBase', 'banana', 'or an object with palette and step']] as const) {
     const errs = validateBrandInput(input({ surfaces: { light: { [tier]: value } } }));
     ok(errs.length === 1 && errs[0]!.startsWith(`surfaces.light.${tier} is `) && errs[0]!.includes(takes), `#4095 surfaces.light.${tier}: ${JSON.stringify(value)} fails the schema by its field (got ${JSON.stringify(errs)})`);
   }
-  const good = validateBrandInput(input({ surfaces: { light: { base: 50, secondary: 'white', inverseBase: { palette: 'primary', step: 900 } } } }));
+  const good = validateBrandInput(input({ surfaces: { light: { base: { palette: 'primary', step: 25 }, secondary: 'white', inverseBase: { palette: 'primary', step: 900 } } } }));
   ok(good.length === 0, `#4095 the surfaces the schema describes still pass (got ${JSON.stringify(good)})`);
   ok(validateSchemaNode(0, { type: 'number', exclusiveMinimum: 0 }).length === 1 && validateSchemaNode(0.1, { type: 'number', exclusiveMinimum: 0 }).length === 0, '#4095 the validator reads exclusiveMinimum: 0 fails and 0.1 passes');
   ok(validateSchemaNode('', { type: 'string', minLength: 1 }).length === 1 && validateSchemaNode('a', { type: 'string', minLength: 1 }).length === 0, '#4095 the validator reads minLength: an empty string fails');
