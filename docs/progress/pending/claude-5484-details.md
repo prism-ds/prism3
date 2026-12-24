@@ -1,0 +1,5 @@
+## (2026-12-24) — A component's details show its states, its sets and the brand's modes (#5484, PR C of the Components page)
+
+**What changed.** In the plugin, the picture in a component's details now has its states beside each other (Rest, Hover, Pressed, Focus, Disabled, each where the set has it), a switch for each set in the family, and a small switch for the modes the brand has. All its words are DRAFT.
+
+**Why / what a diff cannot show.** Q-CP10 A, and the owner's decision of 2026-12-24 on modes: a brand with light alone has no switch. Two modes are a pair of segments. More are a select, because four segments don't fit in a 380 panel and take a row of their own at 1280. A family opens on the set it is named for (Button for Buttons, Tag for Tag), else on the one nothing else in it nests (Radio group for Radio). Changing the mode draws nothing again: the markup is the same, and one more set of values joins the sheet. A state is laid out at 160 or wider before it is scaled, so a field's words can still be read in a fifth of the pane. Buttons keeps its size specimen below until the settings move in (PR D).

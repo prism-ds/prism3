@@ -2710,6 +2710,75 @@ console.log('\n13. a component\'s details show its picture');
   }
 }
 
+// ── §13b — a component's states, its family's sets and the brand's modes (#5484 round two, PR C; Q-CP10 A) ───────────
+// The words, the order and which set leads are typed from the approved drawings. The colors are typed from
+// `out/aurora.tokens.json`: the primary button is #007cbb, hovered #006188 in light and #006e99 in Dark.
+console.log('\n13b. a component\'s states, sets and modes');
+{
+  const brands = JSON.parse(readFileSync(resolve(REPO, 'packages/engine/schema/example-brands.json'), 'utf8'));
+  const boot = async (brand, width = 1280) => {
+    const opened = await openPanel({ width, height: 900 });
+    await post(opened.page, { type: 'restore-input', input: brand });
+    await hooks.click(opened.page.locator('[data-p3="rail-components"]'));
+    return opened;
+  };
+  const open = async (page, name) => { await hooks.click(page.locator('[data-p3="cp-name"]').filter({ hasText: new RegExp(`^${name}`) }).first()); await page.waitForTimeout(50); };
+  const seen = (page) => page.evaluate(() => {
+    const el = document.querySelector('[data-p3="component-preview"]');
+    if (!el) return null;
+    const fills = (n) => [...n.querySelectorAll('span')].map((x) => getComputedStyle(x).backgroundColor);
+    const mode = el.querySelector('[data-p3="component-preview-mode"]');
+    return {
+      name: el.getAttribute('aria-label'), set: el.querySelector('[data-p3="component-picture"]')?.dataset.set,
+      sets: [...el.querySelectorAll('[data-p3="component-preview-set"] [role="radio"]')].map((b) => `${b.textContent}${b.getAttribute('aria-checked') === 'true' ? '*' : ''}`),
+      states: [...el.querySelectorAll('[data-p3="component-preview-states"] > li')].map((li) => ({ word: li.textContent.trim().split('\n').pop(), key: li.dataset.state, fills: fills(li) })),
+      words: [...el.querySelectorAll('.p3-pv-word')].map((w) => w.textContent),
+      modes: !mode ? [] : mode.tagName === 'SELECT' ? [...mode.options].map((o) => o.textContent) : [...mode.querySelectorAll('[role="radio"]')].map((b) => b.textContent), modeTag: mode?.tagName ?? null,
+      page: getComputedStyle(el.querySelector('[data-p3="component-picture"]')).backgroundColor,
+      focus: document.activeElement?.closest('[role="radiogroup"]')?.getAttribute('data-p3') ?? document.activeElement?.getAttribute('data-p3') ?? null,
+      over: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    };
+  });
+  const { page, errors } = await boot(brands.aurora);
+  await open(page, 'Button');
+  let s = await seen(page);
+  ok(s?.name === 'Preview of Button' && s.set === 'button' && s.sets[0] === 'Button*' && s.sets.length === 4, `details: Buttons opens on Button, with a switch for its four sets — ${s && [s.name, s.sets.join(', ')]}`);
+  ok(s?.words.join(', ') === 'Rest, Hover, Pressed, Focus, Disabled', `details: Button's states stand side by side, in order — ${s?.words.join(', ')}`);
+  const hover = (x) => x?.states.find((y) => y.key === 'hover')?.fills ?? [];
+  ok(hover(s).includes('rgb(0, 97, 136)'), 'details: the hover picture is Aurora\'s hover color, #006188');
+  ok(s?.modes.join(', ') === 'Light, Dark, HC light, HC dark' && s.modeTag === 'SELECT', `details: a brand with four modes has a select of those four — ${s?.modes.join(', ')}`);
+  await hooks.selectOption(page.locator('[data-p3="component-preview-mode"]'), 'dark');
+  s = await seen(page);
+  ok(s?.page === 'rgb(23, 23, 25)' && hover(s).includes('rgb(0, 110, 153)'), `details: Dark shows the brand's dark page and its dark hover color, #006e99 — ${s?.page}`);
+  await page.locator('[data-p3="component-preview-set"] [role="radio"][aria-checked="true"]').focus();
+  await page.keyboard.press('ArrowRight');
+  s = await seen(page);
+  ok(s?.set === 'button-destructive' && s.name === 'Preview of Button destructive' && s.focus === 'component-preview-set', `details: the arrow key moves to the next set, and focus stays on the switch — ${s && [s.set, s.focus]}`);
+  ok(s?.page === 'rgb(23, 23, 25)', 'details: the mode stays when the set changes');
+  await open(page, 'Radio');
+  s = await seen(page);
+  ok(s?.set === 'radio-group' && s.states.length === 0, `details: Radio opens on the whole group, which has no states to show — ${s && [s.set, s.states.length]}`);
+  await open(page, 'Text field');
+  s = await seen(page);
+  ok(s?.sets.length === 0 && s.words.join(', ') === 'Rest, Hover, Focus, Disabled', `details: Text field, a set on its own, has no set switch and only the states it has — ${s?.words.join(', ')}`);
+  ok(errors.length === 0, `details: no console errors (${errors.slice(0, 1).join('') || 'none'})`);
+  await page.close();
+
+  for (const [modes, want] of [[['light'], ''], [['light', 'dark'], 'Light, Dark']]) {
+    const o = await boot({ ...brands.aurora, modes });
+    await open(o.page, 'Tag');
+    const t = await seen(o.page);
+    ok(t?.modes.join(', ') === want && t.modeTag !== 'SELECT', `details: a brand with ${modes.join(' and ')} ${want ? 'has a switch of the two' : 'has no mode switch'} — ${t?.modes.join(', ') || 'none'}`);
+    await o.page.close();
+  }
+  const n = await boot(brands.aurora, 380);
+  await open(n.page, 'Button');
+  await hooks.click(n.page.getByText('Preview', { exact: true }).first());
+  const small = await seen(n.page);
+  ok(small?.over <= 0 && small.words.length === 5, `details at 380: nothing runs off the side — ${small?.over}px`);
+  await n.page.close();
+}
+
 await browser.close();
 server.close();
 await finish();
