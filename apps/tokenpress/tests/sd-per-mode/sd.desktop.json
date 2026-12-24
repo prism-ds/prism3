@@ -1,0 +1,18 @@
+{
+  "source": [
+    "tokens/shared/**/*.json",
+    "tokens/desktop/**/*.json"
+  ],
+  "platforms": {
+    "css": {
+      "transformGroup": "css",
+      "buildPath": "build/desktop/",
+      "files": [
+        {
+          "destination": "variables.css",
+          "format": "css/variables"
+        }
+      ]
+    }
+  }
+}

@@ -43,7 +43,8 @@ import { DOMAINS, pageOfTab, type PageData } from '../shell/pages';
 import { modeLabel } from '../shell/preview';
 import { glyph, h, hook } from '../shell/dom';
 import { valuePicker, type PickerValue } from '../ui/value-picker';
-import { addRowButton, choice, leverBlock, leverOf, promoteLever, stateLine, subLine, textField, tokenLabel, type LeverBlock, keepFocus, pageEdit, filterLevers } from '../ui/lever-kit';
+import { leverInUse } from '../state/lever-in-use';
+import { addRowButton, choice, leverBlock, leverOf, promoteLever, stateLine, subLine, textField, tokenLabel, type LeverBlock, keepFocus, pageEdit, filterLevers, sayPersonality } from '../ui/lever-kit';
 
 const PAGE = DOMAINS.find((d) => d.id === 'motion') as PageData;
 const section = (title: string) => PAGE.sections.find((s) => s.title === title)!;
@@ -179,8 +180,9 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
     const ov = light() ? undefined : tempoOverride(mode);
     const c = choice(`${DIALS_COPY.speed}, ${modeLabel(mode)}`, 'tempo', tempoOptions(),
       (v) => edit('motionPersonality.tempo', () => setTempo(mode, v)));
-    c.set((light() ? (getPath(brandState, 'motionPersonality.tempo') as string | undefined) : ov) ?? brandV);
+    c.set((light() ? (getPath(brandState, 'motionPersonality.tempo') as string | undefined) : ov) ?? brandV, light() && !!leverInUse('motionPersonality.tempo').word);
     b.ctl.append(c.el);
+    if (light()) sayPersonality(b, 'motionPersonality.tempo');
     if (!light() && !derived()) {
       const pair = autoPair('tempo', () => edit('motionPersonality.tempo', () => setTempo(mode, undefined)));
       pair.auto.textContent = MOTION_COPY.autoLight(tempoName(brandV));
