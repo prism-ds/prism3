@@ -101,8 +101,8 @@ export const renameClashingNames = (b: Loose): NameRename[] => {
   for (let i = 0; i < 32 && mayClash(b); i++) {
     let hit: RegExpExecArray | null = null;
     try { buildTree(brandTheme(b as unknown as BrandInput)); break; } catch (e) { hit = SHARED_NAME.exec((e as Error).message); }
-    const own = hit ? [ownName(b, hit[1]!), ownName(b, hit[2]!)].filter((x) => x !== null) : [];
-    const pick = own.find(([, n]) => css(n) !== n) ?? own.at(-1);
+    const own = hit ? [ownName(b, hit[1]!), ownName(b, hit[2]!)].filter((x): x is [NameKind, string] => x !== null) : [];
+    const pick = own.find(([, n]) => css(n) !== n) ?? own[own.length - 1];
     if (!pick) break;
     const [what, from] = pick, used = new Set(namesOf(b, what).map(css));
     let n = 2;
