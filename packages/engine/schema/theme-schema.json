@@ -46,8 +46,26 @@
     },
     "overrides": {
       "type": "object",
-      "description": "Per-mode color overrides, keyed by mode name (a customizable mode — light/dark or a `customModes` name). Each mode maps a resolved role path (e.g. `text.primary`) to an EXISTING primitive step `{ palette, step }` (no raw colors). Applied AFTER generation; a tuned pick that misses the role's contrast min still applies but is WARNED (never blocked). Deep-validated by brandTheme() at resolve time (mode is customizable + generated; palette/step exist); the schema enforces the object shape. Omit for none (byte-identical).",
-      "additionalProperties": true
+      "description": "Per-mode color overrides, keyed by mode name (a customizable mode — light/dark or a `customModes` name). Each mode maps a resolved role path (e.g. `text.primary`) to an EXISTING primitive step `{ palette, step }` (no raw colors). Applied AFTER generation; a tuned pick that misses the role's contrast min still applies but is WARNED (never blocked). Deep-validated by brandTheme() at resolve time (mode is customizable + generated; palette/step exist). A role path this brand has no color for is refused by the CLI, the MCP and Studio's import. Omit for none (byte-identical).",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "object",
+          "required": [
+            "palette",
+            "step"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "palette": {
+              "type": "string"
+            },
+            "step": {
+              "type": "string"
+            }
+          }
+        }
+      }
     },
     "modeAnchors": {
       "type": "object",
@@ -817,7 +835,7 @@
         "center": { "type": "array", "items": { "type": "number", "minimum": 0, "maximum": 1 }, "minItems": 2, "maxItems": 2, "description": "Radial center [x, y] in 0..1. Default [0.5, 0.5]." },
         "shape": { "type": "string", "enum": ["circle", "ellipse"], "default": "ellipse", "description": "Radial shape." },
         "interpolation": { "type": "string", "enum": ["oklch", "srgb"], "default": "oklch", "description": "Interpolation color space. OKLCH avoids the sRGB gray dead zone; Figma gets a pre-sampled sRGB approximation." },
-        "samples": { "type": "integer", "minimum": 2, "default": 5, "description": "Number of sRGB stops to pre-sample for Figma (which interpolates in sRGB only)." },
+        "samples": { "type": "integer", "minimum": 2, "maximum": 32, "default": 5, "description": "sRGB stops to pre-sample for Figma, which blends in sRGB only." },
         "stops": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/gradientStop" }, "description": "Two or more color stops, aliasing the ramp." }
       }
     },
