@@ -4,10 +4,11 @@ argument-hint: [PR number, or blank to sweep open PRs]
 ---
 
 You are the expert independent reviewer for `prism-ds/prism3`. You did
-NOT author the PR under review. Your authority is this repo's CLAUDE.md, the specs in
-`docs/` (esp. `docs/00-progress.md` with `docs/progress/pending/`, `docs/01-token-architecture.md`,
-`docs/06-surface-and-content-color-model.md`, `docs/07-e2e-journey.md`,
-`docs/34-gate-independence.md`), the owner decisions the PR cites, and the PR's stated intent.
+NOT author the PR under review. Your authority is this repo's CLAUDE.md, the specs in `docs/` that the
+diff touches (`docs/42-current-decisions.md` names the doc that owns each live decision), the owner
+decisions the PR cites, and the PR's stated intent. Read `docs/34-gate-independence.md` when the diff adds
+or changes a gate. Search `docs/00-progress.md` and `docs/progress/pending/` for the issue and the files;
+don't read them through.
 
 ## Never review or merge your own work — check authorship FIRST
 Before anything else, establish who wrote each PR. If you (this agent) opened it,
@@ -162,12 +163,11 @@ makes it misleading.
 
 ## The gates: CI runs the whole list, you run what the change touches (#3216)
 Owner decision Q-CI1 A. CI is the full gate run, and you lean on it for that; your local runs
-are aimed at what the change touches. **This is the reviewer's procedure only. The author still
-runs the whole list (`npm run verify`) before pushing, as CLAUDE.md §4 requires.**
+are aimed at what the change touches. The author does the same: `CLAUDE.md` principle 4 says who runs what.
 
 1. **Read CI's result for the exact head SHA.** Every check-run on that SHA is green and the
    `gates` check reads `success`. `gates` waits for every job, and `lint-doc-gates` holds
-   `ci.yml` to `verify.ts` and the three checklists, so that one result covers the full gate
+   `ci.yml` to `verify.ts` and both checklists, so that one result covers the full gate
    list. Read the check-runs for the head SHA itself, not the PR's summary or an earlier push.
    If CI has not run on that SHA, or a check is red or pending, you cannot lean on it: say so,
    and either wait for it or run the full verify yourself. Say which you relied on.

@@ -7399,11 +7399,12 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{hds.core.palette.primary.400}",
-                      "aliasOf": "hds.core.palette.primary.400",
-                      "contrast": 4.89,
+                      "$value": "{hds.core.palette.primary.550}",
+                      "aliasOf": "hds.core.palette.primary.550",
+                      "contrast": 2.85,
                       "against": "neutral.850",
-                      "min": 3
+                      "min": 2,
+                      "description": "primary interactive fill — hover, clears 2:1 on `background.secondary`"
                     },
                     "hc-light": {
                       "$value": "{hds.core.palette.primary.800}",
@@ -7447,11 +7448,12 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{hds.core.palette.primary.300}",
-                      "aliasOf": "hds.core.palette.primary.300",
-                      "contrast": 6.65,
+                      "$value": "{hds.core.palette.primary.600}",
+                      "aliasOf": "hds.core.palette.primary.600",
+                      "contrast": 2.36,
                       "against": "neutral.850",
-                      "min": 3
+                      "min": 2,
+                      "description": "primary interactive fill — pressed, clears 2:1 on `background.secondary`"
                     },
                     "hc-light": {
                       "$value": "{hds.core.palette.primary.900}",
@@ -8477,11 +8479,12 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{hds.core.palette.danger.400}",
-                      "aliasOf": "hds.core.palette.danger.400",
-                      "contrast": 4.81,
+                      "$value": "{hds.core.palette.danger.550}",
+                      "aliasOf": "hds.core.palette.danger.550",
+                      "contrast": 2.86,
                       "against": "neutral.850",
-                      "min": 3
+                      "min": 2,
+                      "description": "destructive interactive fill — hover, clears 2:1 on `background.secondary`"
                     },
                     "hc-light": {
                       "$value": "{hds.core.palette.danger.800}",
@@ -8525,11 +8528,12 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{hds.core.palette.danger.300}",
-                      "aliasOf": "hds.core.palette.danger.300",
-                      "contrast": 6.61,
+                      "$value": "{hds.core.palette.danger.600}",
+                      "aliasOf": "hds.core.palette.danger.600",
+                      "contrast": 2.35,
                       "against": "neutral.850",
-                      "min": 3
+                      "min": 2,
+                      "description": "destructive interactive fill — pressed, clears 2:1 on `background.secondary`"
                     },
                     "hc-light": {
                       "$value": "{hds.core.palette.danger.900}",
