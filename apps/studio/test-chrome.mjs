@@ -12404,13 +12404,14 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
     ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
-// #4571 PR 4 (§3.3, §3.4): the stage's Reduced motion and Compare switches are view state, so turning them on and off
+// #4571 PR 4 (§3.3, §3.4), #5484: the stage's Reduced motion switch and Compare choice are view state, so moving them
 // writes nothing to the brand. Web: the persisted brand is byte-identical and `prism3:brandInput` was never written while
-// the switches moved, then a tempo edit writes it (the instrument can see a write). Plugin: nothing is posted toward the
+// they moved, then a tempo edit writes it (the instrument can see a write). Plugin: nothing is posted toward the
 // main thread. Independence (docs/34): read from localStorage and the posted messages, never from the stage's state.
 // Mutation this fails by name: the Reduced motion switch writing `motionPersonality.reducedPreview` →
-// `#4571 web: the Reduced motion and Compare switches write nothing to the brand`.
-const STAGE_SWITCHES_4571 = [['motion-stage-reduced-view', 'Reduced motion'], ['motion-stage-compare', 'Compare']];
+// `#4571 web: Reduced motion and Compare write nothing to the brand`.
+/** What Compare offers (Q-MO5 A): off, the brand as it was when Motion opened, then Prism3's default. */
+const COMPARE_5484 = [['off', 'Off'], ['before', 'Before'], ['default', 'Default']];
 if (runs('4571')) for (const host of ['web', 'figma']) {
   const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
   const where = `#4571 ${host}`;
@@ -12425,21 +12426,25 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
       const set = Storage.prototype.setItem;
       Storage.prototype.setItem = function (k, v) { if (k === 'prism3:brandInput') window.__brandWrites++; return set.call(this, k, v); };
     });
-    const sw = await page.evaluate((pairs) => pairs.map(([role]) => { const b = document.querySelector(`[data-p3="${role}"]`);
-      return b ? { role, kind: b.getAttribute('role'), label: b.getAttribute('aria-label'), on: b.getAttribute('aria-checked'), view: b.hasAttribute('data-view-only') } : { role }; }), STAGE_SWITCHES_4571);
-    ok(sw.every((x, i) => x.kind === 'switch' && x.label === STAGE_SWITCHES_4571[i][1] && x.on === 'false' && x.view),
-      `${where}: the stage has a Reduced motion and a Compare switch, both off and view-only (${JSON.stringify(sw)})`);
-    // Each on, then both, then each off; every flip repaints the stage.
-    for (const [role, on] of [[STAGE_SWITCHES_4571[0][0], true], [STAGE_SWITCHES_4571[1][0], true], [STAGE_SWITCHES_4571[0][0], false], [STAGE_SWITCHES_4571[1][0], false]]) {
-      await hooks.click(page.locator(`[data-p3="${role}"]`));
-      await page.waitForFunction(([r, v]) => document.querySelector(`[data-p3="${r}"]`)?.getAttribute('aria-checked') === v, [role, String(on)], { timeout: 5000 });
-      if (role === STAGE_SWITCHES_4571[1][0] && on) await hooks.need(page, '[data-p3="motion-compare"]');
-    }
+    const st = await page.evaluate(() => {
+      const r = document.querySelector('[data-p3="motion-stage-reduced-view"]'), c = document.querySelector('[data-p3="motion-stage-compare"]');
+      return { switch: [r?.getAttribute('role'), r?.getAttribute('aria-label'), r?.getAttribute('aria-checked')], view: !!r?.hasAttribute('data-view-only') && !!c?.hasAttribute('data-view-only'),
+        compare: c?.value, label: c?.labels?.[0]?.firstChild?.textContent.trim(), options: [...(c?.options ?? [])].map((o) => [o.value, o.textContent]) };
+    });
+    ok(JSON.stringify(st.switch) === '["switch","Reduced motion","false"]' && st.view && st.compare === 'off' && st.label === 'Compare' && JSON.stringify(st.options) === JSON.stringify(COMPARE_5484),
+      `${where}: the stage has a Reduced motion switch and a Compare choice of Off, Before and Default, both off and view-only (${JSON.stringify(st)})`);
+    // Reduced motion on, then each comparison, then both back; every one repaints the stage.
+    const flip = async (on) => { await hooks.click(page.locator('[data-p3="motion-stage-reduced-view"]')); await page.waitForFunction((v) => document.querySelector('[data-p3="motion-stage-reduced-view"]')?.getAttribute('aria-checked') === v, String(on), { timeout: 5000 }); };
+    const sides = async (v) => { await hooks.selectOption(page.locator('[data-p3="motion-stage-compare"]'), v); await page.waitForFunction((n) => document.querySelectorAll('[data-p3="motion-side-cap"]').length === n, v === 'off' ? 0 : 2, { timeout: 5000 }); };
+    await flip(true);
+    for (const v of ['before', 'default']) await sides(v);
+    await flip(false);
+    await sides('off');
     const n = await page.evaluate(() => window.__brandWrites);
     const b1 = await persisted(page);
     const px = host === 'figma' ? await settlePosts(page) : [];
     ok(n === 0 && JSON.stringify(b1) === JSON.stringify(b0) && px.length === 0,
-      `${where}: the Reduced motion and Compare switches write nothing to the brand (${n} writes of prism3:brandInput, brand ${JSON.stringify(b1) === JSON.stringify(b0) ? 'unchanged' : 'changed'}, posted ${JSON.stringify(px)})`);
+      `${where}: Reduced motion and Compare write nothing to the brand (${n} writes of prism3:brandInput, brand ${JSON.stringify(b1) === JSON.stringify(b0) ? 'unchanged' : 'changed'}, posted ${JSON.stringify(px)})`);
     if (host === 'web') {
       await hooks.click(page.locator('[data-p3="tempo-relaxed"]'));
       await waitPersisted(page, (b) => b.motionPersonality?.tempo === 'relaxed');
@@ -12813,14 +12818,17 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
 // `transitionstart` events on the scene's scrim, never from the stage's state.
 // Mutations this fails by name: `followPreset` dropped from the levers' `editPreset` → `#5484 … editing pop puts pop on the
 // stage`; Loop's branch dropped from the stage's timer → `#5484 … with Loop on, the stage plays again each time it ends`;
-// the narrow stage's chip row dropped (`chrome.css`) → `#5484 … the scene is whole in view`; the playing chip not brought into
-// view → `#5484 … the pattern playing is in view in its row`; the setting not listened for → `#5484 … turned on while Loop runs`.
+// the narrow stage's chip row dropped (`chrome.css`) → `#5484 … the scene is whole in view`; the narrow
+// stage's menu dropped → `#5484 … "Used by" is one menu …`; the setting not listened for → `#5484 … turned on while Loop runs`.
 const FOLLOW_5484 = [
   // [preset, half, slot, the path picked, the pattern then on the stage]
   ['pop', 'own', 'duration', 'duration.normal', 'popover/open'], ['fade', 'own', 'duration', 'duration.moderate', 'toast/enter'],
   ['fade', 'exit', 'duration', 'duration.instant', 'toast/exit'], ['move', 'own', 'easing', 'easing-role.emphasized', 'switch/toggle'],
 ];
 const stageNow = (page) => page.evaluate(() => ({ preset: document.querySelector('[data-p3="motion-stage-preset"]')?.value ?? null, pattern: document.querySelector('[data-p3="motion-scene"]')?.dataset.pattern ?? null }));
+/** The preview's width class is set by a ResizeObserver, in the frame that first draws the pane, so a read made in between sees
+ *  the wide stage nobody is shown. Wait for the class before measuring a narrow one. */
+const narrowStage = (page) => page.waitForFunction(() => document.querySelector('.p3-preview-stack')?.dataset.fit === 'snug', null, { timeout: 5000 });
 const passes5484 = (page) => page.evaluate(() => window.__passes5484);
 if (runs('4571')) for (const host of ['web', 'figma']) {
   const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
@@ -12899,6 +12907,7 @@ if (runs('4571')) for (const theme of ['light', 'dark']) for (const w of [760, 3
     await openMotion(page);
     if (await page.locator('[data-p3="pane-toggle-preview"]').isVisible()) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
     await hooks.need(page, '[data-p3="motion-scene"]');
+    await narrowStage(page);
     const at = await page.evaluate(() => {
       const r = (q) => document.querySelector(q).getBoundingClientRect(), body = document.querySelector('[data-p3="preview-body"]');
       const b = body.getBoundingClientRect(), row = document.querySelector('[data-p3="motion-transport"]');
@@ -12909,10 +12918,13 @@ if (runs('4571')) for (const theme of ['light', 'dark']) for (const w of [760, 3
     ok(at.scrolled === 0 && at.play >= at.top && at.scene[0] > at.play && at.scene[1] <= at.bottom, `${where}: the scene is whole in view under Play, with nothing scrolled (${JSON.stringify(at)})`);
     ok(JSON.stringify(at.controls) === JSON.stringify(['motion-stage-play', 'motion-stage-loop', 'motion-stage-slowmo', 'motion-stage-compare', 'motion-stage-reduced-view']) && at.right <= at.rowRight + 0.5,
       `${where}: one transport holds Play, Loop, Slow motion, Compare and Reduced motion, inside its row (${JSON.stringify([at.controls, at.right, at.rowRight])})`);
-    // The chips keep one line that scrolls, so the one playing is brought into view (review of #6240): after an edit, made on
-    // the settings with this pane hidden at 380, and after a key press on the last chip, which keeps its focus.
-    const chipNow = () => page.evaluate(() => { const row = document.querySelector('.mo-usedby').getBoundingClientRect(), c = document.querySelector('[data-p3="motion-used-by-chip"][aria-pressed="true"]'), b = c.getBoundingClientRect();
-      return { on: c.dataset.pattern, whole: b.width > 0 && b.left >= row.left - 0.5 && b.right <= row.right + 0.5, focused: document.activeElement === c }; });
+    // "Used by" is one menu that says what is playing and lists every component the preset plays on (Q-MO10 A): after an edit,
+    // made on the settings with this pane hidden at 380, and after a choice by keyboard, which keeps the menu's focus. The names
+    // are typed: `move`'s five. MUTATION: the menu drawn at every width, or chips at none (`motion-stage.ts`) → these, by name.
+    const menuNow = () => page.evaluate(() => { const row = document.querySelector('[data-p3="motion-stage-block"]').getBoundingClientRect(), m = document.querySelector('[data-p3="motion-used-by-menu"]'); if (!m) return null; const b = m.getBoundingClientRect();
+      const textW = (x) => { const c = document.createElement('canvas').getContext('2d'); c.font = getComputedStyle(x).font; return c.measureText(x.selectedOptions[0].textContent).width; };
+      return { on: m.value, says: m.selectedOptions[0].textContent, lists: [...m.options].map((o) => o.textContent), whole: b.width > 0 && b.left >= row.left && b.right <= row.right && textW(m) <= m.clientWidth - parseFloat(getComputedStyle(m).paddingLeft) - parseFloat(getComputedStyle(m).paddingRight) + 0.5, focused: document.activeElement === m,
+        chips: document.querySelectorAll('[data-p3="motion-used-by-chip"]').length, stage: document.querySelector('[data-p3="motion-scene"]').dataset.pattern }; });
     const toSettings = page.locator('[data-p3="pane-toggle-settings"]'), toPreview = page.locator('[data-p3="pane-toggle-preview"]');
     const one = await toSettings.isVisible();
     if (one) await hooks.click(toSettings);
@@ -12922,20 +12934,115 @@ if (runs('4571')) for (const theme of ['light', 'dark']) for (const w of [760, 3
     await page.keyboard.press('Escape');
     if (one) await hooks.click(toPreview);
     await page.waitForTimeout(300);
-    const edited = await chipNow();
-    ok(edited.on === 'switch/toggle' && edited.whole, `${where}: after an edit, the pattern playing is in view in its row (${JSON.stringify(edited)})`);
-    await page.locator('[data-p3="motion-used-by-chip"]').last().focus();
-    const last = await page.evaluate(() => document.activeElement.dataset.pattern);
-    await page.keyboard.press('Enter');
+    const MOVES = ['Accordion expand', 'Accordion collapse', 'Tabs select', 'Switch toggle', 'Segmented control select'];
+    const edited = await menuNow();
+    ok(edited?.on === 'switch/toggle' && edited.stage === 'switch/toggle' && edited.says === 'Switch toggle' && edited.whole && edited.chips === 0 && JSON.stringify(edited.lists) === JSON.stringify(MOVES),
+      `${where}: after an edit, "Used by" is one menu that says what is playing and lists all five (${JSON.stringify(edited)})`);
+    await page.locator('[data-p3="motion-used-by-menu"]').focus();
+    await page.keyboard.press('End');
     await page.waitForTimeout(200);
-    const pressed = await chipNow();
-    ok(pressed.on === last && pressed.whole && pressed.focused, `${where}: a pattern chosen by keyboard stays in view, with its focus (${JSON.stringify(pressed)})`);
+    const pressed = await menuNow();
+    ok(pressed?.on === 'segmented/select' && pressed.stage === 'segmented/select' && pressed.focused, `${where}: a component chosen in the menu by keyboard takes the stage, and the menu keeps its focus (${JSON.stringify(pressed)})`);
+    // Pressing Play the first time turns it into Replay and moves nothing (review of #6240). MUTATION: the button's reserved width
+    // dropped (`chrome.css`) → this check, at 380.
+    if (one) await hooks.click(toSettings);
+    await goPlace(page, 'layout');
+    await openMotion(page);
+    if (one) await hooks.click(toPreview);
+    await hooks.need(page, '[data-p3="motion-stage-play"]');
+    await narrowStage(page);
+    const box = () => page.evaluate(() => { const b = document.querySelector('[data-p3="motion-stage-play"]'); return [b.firstChild.textContent, Math.round(b.getBoundingClientRect().width), Math.round(document.querySelector('[data-p3="motion-scene"]').getBoundingClientRect().top)]; });
+    const before = await box();
+    await hooks.click(page.locator('[data-p3="motion-stage-play"]'));
+    const played = await box();
+    ok(before[0] === 'Play' && played[0] === 'Replay' && before[1] === played[1] && before[2] === played[2], `${where}: Play becomes Replay at the same width, and the scene stays where it was (${JSON.stringify([before, played])})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
 
+/** #5484 (Q-MO5 A): Compare's Before and the "was" marks, on the dialog the stage opens on. The times are typed: surface and fade
+ *  at Standard (300, 200) and at Snappy (240, 160). Mutations this fails by name: the Before side built on Prism3's default →
+ *  `… Before draws the times Motion opened with`; the mark read only while comparing → `… with Compare off, each moved track says
+ *  the time it had`; the opening brand kept across visits → `… a new visit marks nothing`. */
+if (runs('4571')) for (const host of ['web', 'figma']) {
+  const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
+  const rows = () => page.evaluate(() => Object.fromEntries(['base', 'brand'].map((k) => [k, [...document.querySelectorAll(`[data-motion-side="${k}"] .mo-tl-ms`)].map((n) => n.textContent)])));
+  const moved = ['surface · 240ms was 300ms', 'surface · 240ms was 300ms', 'surface · 240ms was 300ms', 'fade · 160ms was 200ms'];
+  try {
+    await openMotion(page);
+    const fresh = await rows();
+    ok(JSON.stringify(fresh.brand) === '["surface · 300ms","surface · 300ms","surface · 300ms","fade · 200ms"]', `#5484 ${host}: Motion opens with nothing marked (${JSON.stringify(fresh.brand)})`);
+    await hooks.click(page.locator('[data-p3="tempo-snappy"]'));
+    await page.waitForFunction(() => document.querySelector('.mo-timeline[data-motion-side="brand"] .mo-tl-ms')?.textContent.includes('240ms'), null, { timeout: 5000 }).catch(() => {});
+    const off = await rows();
+    ok(JSON.stringify(off) === JSON.stringify({ base: [], brand: moved }), `#5484 ${host}: with Compare off, each moved track says the time it had (${JSON.stringify(off)})`);
+    await hooks.selectOption(page.locator('[data-p3="motion-stage-compare"]'), 'before');
+    await hooks.need(page, '[data-p3="motion-compare"]');
+    const two = await rows();
+    ok(JSON.stringify(two) === JSON.stringify({ base: ['surface · 300ms', 'surface · 300ms', 'surface · 300ms', 'fade · 200ms'], brand: moved }), `#5484 ${host}: Before draws the times Motion opened with, beside the ones now (${JSON.stringify(two)})`);
+    await hooks.selectOption(page.locator('[data-p3="motion-stage-compare"]'), 'off');
+    await goPlace(page, 'layout');
+    await openMotion(page);
+    const again = await rows();
+    ok(JSON.stringify(again.brand) === '["surface · 240ms","surface · 240ms","surface · 240ms","fade · 160ms"]', `#5484 ${host}: a new visit marks nothing: Before is the brand it opened on (${JSON.stringify(again.brand)})`);
+    ok(errors.length === 0, `#5484 ${host} Before: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `#5484 ${host} Before: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+/** #5484, from the review of Compare: an edited timeline at 380, the stage's selects, and an edit that moves no time. The stage is
+ *  measured, never read from the stylesheet. Mutations this fails by name: the mark's own line dropped (`chrome.css`) →
+ *  `… every timeline row stays inside the stage after an edit`; `caret` dropped from a select → `… every select on the stage has
+ *  its arrow`; `reachOf` dropped from the row's comparison → `… a distance edit marks its row "changed"`. */
+if (runs('4571')) for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
+  const { ctx, page, errors } = await open({ host, theme, w: 380, h: 800 });
+  const where = `#5484 ${host} ${theme} 380`;
+  try {
+    await openMotion(page);
+    await hooks.click(page.locator('[data-p3="tempo-snappy"]'));
+    await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
+    await narrowStage(page);
+    await page.waitForFunction(() => document.querySelectorAll('[data-p3="motion-timeline-changed"]').length === 4, null, { timeout: 5000 }).catch(() => {});
+    const m = await page.evaluate(() => {
+      const box = document.querySelector('.mo-stage-wrap').getBoundingClientRect();
+      return {
+        marks: [...document.querySelectorAll('[data-p3="motion-timeline-changed"]')].map((e) => [e.textContent, e.getClientRects().length]),
+        rows: document.querySelectorAll('[data-p3="motion-timeline-row"]').length,
+        over: [...document.querySelectorAll('[data-p3="motion-timeline-row"], [data-p3="motion-timeline-row"] *')].filter((e) => { const r = e.getBoundingClientRect(); return r.right > box.right + 0.5 || r.left < box.left - 0.5; }).length,
+        selects: [...document.querySelectorAll('.mo-stage-wrap select')].map((e) => {
+          const r = e.getBoundingClientRect(), i = e.parentElement.querySelector(':scope > svg')?.getBoundingClientRect();
+          return [e.dataset.p3, !!i && i.width > 0 && i.left > r.left && i.right < r.right && i.top > r.top && i.bottom < r.bottom];
+        }),
+      };
+    });
+    ok(m.rows === 4 && m.over === 0, `${where}: every timeline row stays inside the stage after an edit (${m.rows} rows, ${m.over} boxes over the edge)`);
+    ok(JSON.stringify(m.marks) === '[["was 300ms",1],["was 300ms",1],["was 300ms",1],["was 200ms",1]]', `${where}: each mark reads whole, in one piece (${JSON.stringify(m.marks)})`);
+    ok(m.selects.length >= 3 && m.selects.every(([, a]) => a), `${where}: every select on the stage has its arrow (${JSON.stringify(m.selects)})`);
+    ok(errors.length === 0, `${where} edited: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where} edited: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+if (runs('4571')) for (const host of ['web', 'figma']) {
+  const { ctx, page } = await open({ host, theme: 'light', w: 1280, h: 900 });
+  const marks = () => page.evaluate(() => [...document.querySelectorAll('[data-motion-side="brand"] [data-p3="motion-timeline-row"]')].map((r) => [r.dataset.motionTrack, r.querySelector('[data-p3="motion-timeline-changed"]')?.textContent ?? null]));
+  try {
+    await openMotion(page);
+    await hooks.selectOption(page.locator('[data-p3="motion-stage-preset"]'), 'fade');
+    await hooks.click(page.locator('[data-p3="motion-used-by-chip"]', { hasText: 'Toast enter' }));
+    await hooks.click(page.locator('[data-p3="motion-timeline-row"][data-motion-track="toast.transform"] [data-p3="motion-timeline-edit"]'));
+    await hooks.selectOption(page.locator('[data-p3="motion-track-distance"]'), 'space.400');
+    await page.waitForFunction(() => !!document.querySelector('[data-p3="motion-timeline-changed"]'), null, { timeout: 5000 }).catch(() => {});
+    const got = await marks();
+    ok(JSON.stringify(got) === '[["toast.opacity",null],["toast.transform","changed"]]', `#5484 ${host}: a distance edit marks its row "changed", and only its row (${JSON.stringify(got)})`);
+    const arrows = await page.evaluate(() => [...document.querySelectorAll('[data-p3="motion-track-panel"] select')].map((e) => [e.dataset.p3, !!e.parentElement.querySelector(':scope > svg')]));
+    ok(arrows.length === 3 && arrows.every(([, a]) => a), `#5484 ${host}: the track's own selects have their arrow too (${JSON.stringify(arrows)})`);
+  } catch (e) {
+    ok(false, `#5484 ${host} distance: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 // =============================================================================================
 // 4693. Motion: the stage's Loops row and the progress sweep's durations line (#4693, #2790, owner decisions A and A,
 //     2026-12-04). The Loops row is labeled "Loops" and draws the spinner's turn and the progress sweep, each beside its
@@ -34689,7 +34796,7 @@ const KEYS = [
   ['motion', '[data-p3="motion-stage-slowmo"]', 'ArrowDown', 'motion-stage-slowmo'],
   ['motion', '[data-p3="motion-stage-reduced-view"]', 'Space', 'motion-stage-reduced-view'],
   ['motion', '[data-p3="motion-stage-loop"]', 'Space', 'motion-stage-loop'],
-  ['motion', '[data-p3="motion-stage-compare"]', 'Space', 'motion-stage-compare'],
+  ['motion', '[data-p3="motion-stage-compare"]', 'ArrowDown', 'motion-stage-compare'],
   ['brand', '[data-p3="style-guide-ground"]', 'ArrowDown', 'style-guide-ground'],
   ['color-fills', '[data-p3="icons-unpair"]', 'Space', 'icons-pair'],
   ['tokens', '[data-p3="token-tier-semantic"]', 'Space', 'token-tier-semantic'],

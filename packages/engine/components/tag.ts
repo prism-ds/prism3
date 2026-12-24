@@ -405,7 +405,7 @@ export const tag: ComponentDef = {
         // Its slot's own gate, restated on the glyph so the part says where it is drawn (`lint-glyph-geometry.ts`
         // reads a vector's gate from the part itself, and counts one × at each dismissible member).
         presentWhen: { type: ['dismissible'] },
-        note: 'The × of a dismissible tag, a plain glyph centered in the remove slot, in the tag\'s icon ink.',
+        note: 'The × of a dismissible tag, a plain glyph centered in the remove slot, in the tag\'s icon color.',
       },
       focusRing: {
         kind: 'absolute',
@@ -547,7 +547,7 @@ export const tag: ComponentDef = {
     role: 'By type. Select: a `<button>` with `aria-pressed`; in a group of select tags (Tag.Group) it is one of the pressed buttons in a `role="toolbar"`, and any number may be pressed. Dismissible: the remove control is a real button named "Remove" followed by the label; in a group of dismissible tags it sits in a `role="grid"` row.',
     wcag: [
       '1.4.1 Use of Color (a selected tag adds a 2px outline and, by default, a check mark to its tint, never color alone)',
-      '1.4.3 Contrast (the label ink clears 4.5:1 on the tag at rest in every mode, on the page unselected and on the tint selected)',
+      '1.4.3 Contrast (the label text clears 4.5:1 on the tag at rest in every mode, on the page unselected and on the tint selected)',
       '1.4.11 Non-text Contrast (the unselected outline and the selected 2px outline clear 3:1 against the page; the selected outline, or the selected line under Tag style Underline, targets 3:1 on background.primary, background.secondary, background.tertiary, foreground.primary, foreground.secondary, foreground.tertiary and foreground.raised, measured against the selection tint where there is one; the check mark clears 3:1 on the tint and the × clears 3:1 on its ground)',
       '1.4.4 Resize Text / 1.4.10 Reflow (a long label wraps rather than truncating, so the full text stays visible at 200% zoom)',
       '2.1.1 Keyboard (every tag can be toggled or removed from the keyboard)',

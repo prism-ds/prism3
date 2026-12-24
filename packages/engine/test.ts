@@ -21939,19 +21939,19 @@ arm: {
     const childBad: string[] = []; let templated = 0;
     for (const d of componentDefs) {
       const w = d.ai.whenToUse;
-      const only = /^Only as a child of (?:an? |the )?([A-Z][A-Za-z.]*)\. Generate (?:an? |the )?([A-Z][A-Za-z.]*), which \S/.exec(w);
+      const only = /^Only inside (?:an? )?([A-Z][A-Za-z.]*)\. Use (?:the )?([A-Z][A-Za-z.]*), which \S/.exec(w);
       const inside = /^Inside ([A-Z][A-Za-z.]*), the common case\. On its own only \S/.exec(w);
       if (only) {
         templated++;
         const host = byName(only[1]);
-        if (only[1] !== only[2] || !host || !nests(host, d.id)) childBad.push(`${d.id}: "Only as a child of ${only[1]}" names no registered host that nests it`);
+        if (only[1] !== only[2] || !host || !nests(host, d.id)) childBad.push(`${d.id}: "Only inside ${only[1]}" names no registered host that nests it`);
       } else if (inside) {
         templated++;
         const host = byName(inside[1]);
         if (!host || !nests(host, d.id)) childBad.push(`${d.id}: "Inside ${inside[1]}" names no registered host that nests it`);
       } else if (/^(Only|Never|Nested by|Inside)\b/.test(w)) childBad.push(`${d.id}: a child-only whenToUse off the two templates: "${w.slice(0, 60)}"`);
     }
-    ok(childBad.length === 0 && templated >= 7, `#2714 child-only whenToUse: "Only as a child of <Host>. Generate <Host>, which …" or "Inside <Host>, the common case. On its own only …", naming a host that nests the part (${templated} templated)${childBad.length ? ` — ${childBad.join(' | ')}` : ''}`);
+    ok(childBad.length === 0 && templated >= 7, `#2714 child-only whenToUse: "Only inside <Host>. Use <Host>, which …" or "Inside <Host>, the common case. On its own only …", naming a host that nests the part (${templated} templated)${childBad.length ? ` — ${childBad.join(' | ')}` : ''}`);
   }
 
   // (#1134) THE BOUNDED INVERSE SET BINDS ONLY COVERED ROLES — the enforceable half of the gap rule, one
@@ -26736,8 +26736,10 @@ arm: {
     // `color.interactive.<family>` paint and the per-sibling selection fields (the #1697 mask, `sharedPart`).
     const flushFamily = FAMILIES.map((f) => f.def);
     for (const field of ['anatomy', 'props', 'states', 'variants', 'paintKeys', 'figmaProperties', 'accessibility', 'content', 'ai', 'composition', 'docs', 'motion', 'notes'] as const) {
-      const ref = JSON.stringify(sharedPart(flushIconButton, field));
-      const diverged = flushFamily.filter((d) => JSON.stringify(sharedPart(d, field)) !== ref).map((d) => d.id);
+      // #4204 D2: `docs.usage` is per-sibling here too, since its examples are (the C2 arm holds which sibling names them).
+      const part = (d: ComponentDef) => JSON.stringify(field === 'docs' ? { ...d.docs, do: undefined, usage: undefined } : sharedPart(d, field));
+      const ref = part(flushIconButton);
+      const diverged = flushFamily.filter((d) => part(d) !== ref).map((d) => d.id);
       ok(diverged.length === 0, `#2457 the three flush icon-button components share byte-identical '${field}' — only color may differ (diverged: ${diverged.join(', ') || 'none'})`);
     }
     const FIB_FAMILY_RE = /^color\.interactive\.(primary|neutral|destructive)\./;
@@ -27079,8 +27081,8 @@ arm: {
   }
   // #3555 C2: a sibling's whenToUse never recommends it for a case its own avoidWhen sends to another sibling. The examples
   // (a counter's minus and plus, a card's close, a close affordance) are the neutral sibling's, and each icon-only family's
-  // avoidWhen routes them there. The labeled Button family still shares one whenToUse, and its icon-only redirect names
-  // the IconButton of the same color.
+  // avoidWhen routes them there. Each labeled Button says its own case since #4204 D2, and its icon-only redirect names
+  // the IconButton of the same color. The words each must hold are typed here.
   {
     const c2Bad: string[] = [];
     const NEUTRAL_EXAMPLES = /\bcounter\b|\bclose\b/i;
@@ -27088,7 +27090,12 @@ arm: {
       if (NEUTRAL_EXAMPLES.test(d.ai.whenToUse)) c2Bad.push(`${d.id} whenToUse names a neutral-only example: "${d.ai.whenToUse.slice(0, 70)}"`);
     for (const d of [iconButtonNeutral, flushIconButtonNeutral])
       if (!NEUTRAL_EXAMPLES.test(d.ai.whenToUse)) c2Bad.push(`${d.id} whenToUse lost the examples the other siblings send it`);
-    if (new Set([button, buttonDestructive, buttonNeutral].map((d) => d.ai.whenToUse)).size !== 1) c2Bad.push('the Button family no longer shares one whenToUse');
+    for (const d of [iconButton, iconButtonDestructive, flushIconButton, flushIconButtonDestructive])
+      if (NEUTRAL_EXAMPLES.test(d.docs.usage ?? '')) c2Bad.push(`${d.id} usage names a neutral-only example`);
+    for (const fam of [[button, buttonDestructive, buttonNeutral], [iconButton, iconButtonDestructive, iconButtonNeutral], [flushIconButton, flushIconButtonDestructive, flushIconButtonNeutral]]) {
+      if (new Set(fam.map((d) => d.ai.whenToUse)).size !== 3) c2Bad.push(`${fam[0].id} family shares a whenToUse`);
+      for (const d of fam) if (/\bdeletes or removes something\b/.test(d.ai.whenToUse) !== d.id.endsWith('-destructive')) c2Bad.push(`${d.id} whenToUse ${d.id.endsWith('-destructive') ? 'does not say' : 'says'} the action deletes or removes something`);
+    }
     for (const [d, ib] of [[button, 'IconButton'], [buttonDestructive, 'IconButton.Destructive'], [buttonNeutral, 'IconButton.Neutral']] as const)
       if (!new RegExp(`Icon-only with no visible text → use ${ib.replace('.', '\\.')} \\(`).test(d.ai.avoidWhen)) c2Bad.push(`${d.id} does not send icon-only to ${ib}`);
     ok(c2Bad.length === 0, `#3555 C2 sibling whenToUse agrees with its avoidWhen, and Button sends icon-only to its own color's IconButton${c2Bad.length ? ` — ${c2Bad.join(' | ')}` : ''}`);
@@ -28359,7 +28366,7 @@ arm: {
         && prop('collapse')?.default === 'expand' && prop('responsive')?.default === true && prop('label')?.default === 'Breadcrumb'
         && trailDef.name === 'Breadcrumbs' && trailDef.category === 'navigation' && itemDef.name === 'BreadcrumbItem' && itemDef.category === 'navigation'
         && JSON.stringify(trailDef.aliases) === '["breadcrumb","breadcrumb-trail","breadcrumb-list"]'
-        && trailDef.summary === 'The path to the current page as links, with the current page last and not a link. Size applies to the items you haven\'t edited. After editing an item, select the items and set their size.'
+        && trailDef.summary === 'The path to the current page as links, with the current page last and not a link.'
         && itemDef.summary === 'One step in a breadcrumb trail: a link, the current page, or the collapsed steps.'
         && itemDef.accessibility.aria.includes('"Show full path"') && trailDef.accessibility.aria.includes('aria-label="Breadcrumb"') && trailDef.accessibility.aria.includes('aria-current="page"'),
         `#2666 breadcrumbs/code-props: collapse above 5 keeping 1 and 2, expand in place, the small-screen switch on, the nav named "Breadcrumb", the overflow "Show full path", and the approved names and summaries (maxItems ${prop('maxItems')?.default}, before ${prop('itemsBeforeCollapse')?.default}, after ${prop('itemsAfterCollapse')?.default})`);
@@ -50433,7 +50440,7 @@ arm: {
   }
   ok(pagOff.length === 0,
     `#2665 calls 4, 6 and 16, Q414 A pagination contents: numbered is the item's own previous and next cells (unlabeled) around a native items slot (at least one, Pagination.Item preferred and preferred-only, Q394 A) of 1 … 4 [5] 6 … 10, the current page in the row's style; compact the same cells around "Page 5 of 10" in label default and text/primary; simple the labeled previous and next cells, built at 428px; no Neutral button family nested; every nested size follows the row's and prev and next expose their state (${pagOff.length} off — ${pagOff.slice(0, 1).join('; ') || 'none'})`);
-  ok(pagDef.summary === 'Moves between pages of a long list or set of results, and shows which page is open. Size applies to the items you haven\'t edited. After editing an item, select the items and set their size.' && pagDef.category === 'navigation'
+  ok(pagDef.summary === 'Moves between pages of a long list or set of results, and shows which page is open.' && pagDef.category === 'navigation'
     && JSON.stringify(pagDef.aliases) === JSON.stringify(['pager', 'pagination-nav', 'page-controls']) && pagDef.props.find((p) => p.name === 'label')?.default === 'Pagination',
     `#2665 call 16 pagination: the approved summary and the items-size note (#4552), category navigation, aliases pager, pagination-nav and page-controls, and the nav label "Pagination" (got ${pagDef.category}, ${JSON.stringify(pagDef.aliases)})`);
   // Call 9 A and call 12 A, in the code contract: an end keeps previous and next in place with aria-disabled, never
@@ -56692,6 +56699,23 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
     `#4204 Counter's designer-set button state names a value on the nested button's state axis (${offAxis.map((n) => `${n.id}: "${n.word}" not in ${n.values}`).join('; ') || `${nestedStates.length} hold`})`);
 }
 
+// #4204, from the reviews of its two PRs: three lines gave a reason their own component contradicts. No gate can judge a
+// reason, so each is held here against the fact it got wrong. Mutations: Toast's "too briefly" reason back → `toast reason`;
+// Focus ring's "Every component" back → `focus-ring claim`.
+{
+  const at = (id: string) => componentDefs.find((d) => d.id === id)!;
+  // A toast with an action has no timer, so time is never the reason against a second one.
+  const second = at('toast').docs.dont.find((l) => l.startsWith('Add more than one action')) ?? '';
+  const untimed = (at('toast').anatomy!.codeOnly ?? []).some((c) => c.description.startsWith('timing, with an action — no timer.'));
+  ok(untimed && second === 'Add more than one action — a choice between actions belongs in a dialog',
+    `#4204 toast reason: a toast with an action stays until it is used or closed, so its limit of one is not about time (no timer ${untimed}; "${second}")`);
+  // The fields draw their own focus edge, so no line on the ring says every focusable component nests it.
+  const drawsItsOwn = ['text-field', 'textarea', 'select', 'code-input-cell'].filter((id) => !Object.values(at(id).anatomy!.parts).some((p) => (p as { nests?: string }).nests === 'focus-ring'));
+  const ring = at('focus-ring'), claims = [ring.ai.whenToUse, ring.docs.usage ?? ''].filter((t) => /\b(?:every|all|any)\b[^.]*\bfocus/i.test(t));
+  ok(drawsItsOwn.length === 4 && claims.length === 0 && /other than a field/.test(ring.ai.whenToUse),
+    `#4204 focus-ring claim: the fields draw their own edge (${drawsItsOwn.join(', ')}), so the ring's guidance leaves them out (${claims.map((t) => `"${t.slice(0, 60)}"`).join(' | ') || 'none claims all'})`);
+}
+
 // #4193 decision 1 (owner, 2026-11-19): each lever's ⓘ in the UI is one line of at most 90 characters (voice standard
 // §4), its `tip`; the long `description` stays for agents. Read from the EMITTED manifest on disk, so the arm also holds
 // the emission to carrying the tip. The 90 is the standard's number, typed here. Mutations that fail BY NAME: a tip
@@ -58156,7 +58180,10 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
       /on the ellipsis icon and on the chevrons/, /the ellipsis shows the three-dot icon/,
       /Show one page number, the ellipsis, or previous/, /an ellipsis read aloud as/,
       /^The ellipsis gets its own text part/, /the ellipsis becomes the decorative more-horizontal icon/,
-      /marks the current one, places the ellipses, and sets previous/, /^Let Pagination set the current page and the ellipses$/),
+      /marks the current one, adds an ellipsis for each gap, and sets previous/, /^Let Pagination set the current page and each ellipsis$/,
+      // #4204: the cell is called the ellipsis everywhere, where some lines said "the gap marker".
+      /^One pagination cell: a page number, the ellipsis \(…\) for hidden pages, or previous or next/, /a page number, the ellipsis, three dots that stand for two or more hidden pages/,
+      /^The ellipsis is decorative: it does not respond to the pointer/, /^The ellipsis, three dots, decorative and hidden from screen readers/, /which adds the pages, the ellipsis, previous and next/),
     ...admit('tabs', 'the panels of the tabs that are not selected, not text', /^selecting a tab shows its panel in place and hides the rest, without changing the page/),
     ...admit('nav-item', 'a length limit for whoever writes the label: a longer one is rewritten, not cut off', /^A vertical item wraps to two lines at most, then the label is rewritten\.$/, /^vertical labels wrap to two lines at most\.$/),
     ...admit('textarea', 'names the native maxlength attribute that silently cuts pasted input, as the rejected option; not displayed text', /^Never the native hard maxlength, which silently truncates pasted overflow with no signal/, /the native maxlength attribute, which is one line of code and silently truncates pasted overflow/),
@@ -58180,7 +58207,6 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     ...admit('tag', HISTORY, /the earlier guidance, an ellipsis paired with a title or tooltip, left the full text unreachable/),
     ...admit('breadcrumb-item', HISTORY, /^It was cut off at 240px, with no way to read the rest/),
     ...admit('wallet-button', NUMERIC, /^height ÷ 2 under Pill, clamped for Google Pay/, /radius option \(clamped for Google Pay, below\)/, /radius\.capsule, clamped to half the height/),
-    ...admit('checkbox-control', NUMERIC, /the per-rung clamped corner/),
     ...admit('checkbox-row', NUMERIC, /recomputes the clamp from the brand's own `radius\.sm`/),
     ...admit('field-label', NUMERIC, /the next sibling in the row right after the clamped box/),
     ...admit('toast', NUMERIC, /never less than 5000ms \(a shorter value is clamped\)/),
@@ -58374,7 +58400,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const text = (id: string) => JSON.stringify(componentDefs.find((d) => d.id === id) ?? null);
   const CASES: { id: string; why: string; has?: string[]; lacks?: string[] }[] = [
     { id: 'text-field', why: '#4530 text-field marks a combobox, a number field and a date picker as not built yet',
-      has: ['(a date picker, not built yet)', '(a number field, not built yet)', 'or a combobox, not built yet)', '(a combobox, not built yet \u2014 the moment'] },
+      has: ['(a date picker, not built yet)', '(a number field, not built yet)', 'or a combobox, not built yet)', '(a combobox, not built yet \u2014 a suggestion list makes it a combobox'] },
     { id: 'progress', why: '#4530 progress marks a meter as not built yet', has: ['That is a meter, which is not built yet', '(a meter, not built yet)'] },
     { id: 'list-item', why: '#4530 list-item names Select for a choice, not an unbuilt listbox', has: ['a choice the user makes (Select)'], lacks: ['a listbox'] },
     { id: 'textarea', why: '#4530 textarea describes the composer generically', has: ['its own specialization, a message composer'], lacks: ['MessageComposer', 'ChatInput'] },

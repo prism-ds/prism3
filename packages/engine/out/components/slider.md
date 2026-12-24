@@ -29,7 +29,7 @@ Shown on the default member: size `medium`, type `single`, header `value`.
 8. **Track** — The track: one thickness (2, 4 or 6px by size), the full range, across the control. The selected bar runs along it and the thumbs sit on it.
 9. **Space start** — The track before the minimum thumb of a range, outside the selected range. Paints nothing: the track shows through.
 10. **Thumb min** — The minimum thumb of a range. It stays at rest while the maximum thumb shows the state.
-11. **Bar** — The selected part of the track, in ink at the track's own thickness: from the start to the thumb, or between the two thumbs of a range. Round where it begins the track, like the track's own ends, and square where it meets a thumb, so it meets the disc with no gap.
+11. **Bar** — The selected part of the track, in the neutral text color at the track's own thickness: from the start to the thumb, or between the two thumbs of a range. Round where it begins the track, like the track's own ends, and square where it meets a thumb, so it meets the disc with no gap.
 12. **Thumb** — The thumb of a single value, or the maximum thumb of a range. It shows the state.
 13. **Space end** — The track after the thumb, outside the selected value or range. Paints nothing: the track shows through.
 14. **Milestones** (optional) — Labels under the track for the minimum, a value between and the maximum, evenly spaced; off by default, with no tick marks.
@@ -69,9 +69,9 @@ Use a slider for an approximate value, or a range, where seeing the position wit
 ### Don't
 
 - Use a slider for a precise value over a wide range; a 300px track cannot reach every value
-- Leave the thumbs of a range unnamed
+- Leave the thumbs of a range unnamed — a screen reader user could not tell the minimum from the maximum
 - Show the value only in a bubble during a drag; it is gone when the drag ends
-- Animate the thumb while it is dragged
+- Animate the thumb while it is dragged — it would lag behind the pointer
 
 ## Accessibility
 
