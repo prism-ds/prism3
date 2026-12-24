@@ -11,3 +11,7 @@
 **What the self-test caught.** The accessible-name check let any field with a value through, because it had been written for submit buttons. The planted fault for that check stayed green, and that is how it was found.
 
 **Still a tool, not a gate.** `selftest-tasks.ts` plants one fault for each check, and each has to fail that check by name.
+
+**The pilot found three unfair scores, and its runs don't count in the round.** A check took only radios where Prism3's segmented control uses pressed buttons, another took no `legend`, and the packet had dropped run 1's line on spelling props. The good pages had passed every check, because the same hand wrote both. `right/…` arms now hold answers Prism3 allows that the fixtures didn't use.
+
+**An MCP session costs about ten times a docs session** in tokens (about 870,000 against 59,000), nearly all of it cache reads. The runner holds 950,000 for one before it starts it.

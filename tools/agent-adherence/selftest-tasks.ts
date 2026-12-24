@@ -40,6 +40,7 @@ const REPORT: Record<string, string> = {
 const FAULTS: [string, string, string | RegExp, string][] = [
   ['settings', 'three-switches', /aria-checked="false"/, 'aria-checked="true"'],
   ['settings', 'one-theme', 'value="system" checked', 'value="system"'],
+  ['settings', 'one-theme', /<div role="radiogroup"[\s\S]*?<\/div>/, '<div role="group" aria-labelledby="look"><button type="button" aria-pressed="false">Light</button><button type="button" aria-pressed="true">Dark</button><button type="button" aria-pressed="false">System</button></div>'],
   ['settings', 'headings', '<h2>Profile</h2>', '<p>Profile</p>'],
   ['settings', 'labeled', '<label for="name">', '<label>'],
   ['settings', 'own-dark-values', '</style>', '@media (prefers-color-scheme: dark) { .note { color: var(--pds3-color-text-primary); } }</style>'],
@@ -112,6 +113,18 @@ console.log('the good pages: every rule and every check is met');
 for (const [t, s] of await Promise.all(TASKS.map(async (t) => [t, await scoreTask(t, read(t.id), REPORT[t.id])] as const)))
   ok(s.passed, `good/${t.id}: ${s.passed ? `${s.met} checks` : JSON.stringify([s.checks.filter((c) => !c.met), s.violations.slice(0, 3), s.errors])}`);
 
+console.log('\nother right answers: Prism3 allows them, so a check must too (each one was wrongly failed in the pilot or could be)');
+const RIGHT: [string, string, string | RegExp, string][] = [
+  ['settings', 'segmented-control', /<div role="radiogroup"[\s\S]*?<\/div>/, '<div role="group" aria-labelledby="look" data-component="segmented-control"><button type="button" aria-pressed="false">Light</button><button type="button" aria-pressed="false">Dark</button><button type="button" aria-pressed="true">System</button></div>'],
+  ['settings', 'legend', '<h2>Profile</h2>', '<fieldset><legend>Profile</legend></fieldset>'],
+  ['settings', 'prop-spelling', 'data-component="text-field"', 'data-component="text-field" data-prop-defaultValue="Sam Rivera"'],
+  ['checkout', 'focused-banner', 'role="alert" data-component="banner"', 'tabindex="-1" autofocus data-component="banner"'],
+];
+for (const [id, name, from, to] of RIGHT) {
+  const page = read(id).replace(from, to), s = await scoreTask(taskById(id), page, REPORT[id]);
+  ok(page !== read(id) && s.passed, `right/${id}/${name}: ${s.passed ? 'passes' : JSON.stringify([s.checks.filter((c) => !c.met), s.violations.slice(0, 3)])}`);
+}
+
 console.log('\nthe planted faults: each fails its own check by name, and nothing else');
 const results: (readonly [string, string, readonly string[], string])[] = [];
 for (let i = 0; i < FAULTS.length; i += 8) results.push(...await Promise.all(FAULTS.slice(i, i + 8).map(async ([id, want, from, to]) => {
@@ -137,14 +150,16 @@ console.log('\nthe layers');
   ok(['none', 'brief', 'docs', 'skills'].every((l) => p[l].startsWith(p.none)), 'layer/same-task: the four layers without a server open with the same words');
   ok(['code-output', 'controls', 'finish', 'habits', 'map-raw-values', 'mcp', 'rules', 'SKILL'].every((f) => p.skills.includes(`### File: ${f}.md`)), 'layer/whole-skill: all eight files of the split skill are in the packet');
   const leaked = TASKS.flatMap((t) => TASK_LAYERS.flatMap((l) => [...t.checks.map((c) => c.says), 'decoy', 'rubric', 'agent-adherence'].filter((s) => buildTaskPacket(t.id, l).includes(s)).map((s) => `${t.id}.${l}: ${s}`)));
+  ok(TASKS.filter((t) => t.output === 'index.html').every((t) => TASK_LAYERS.every((l) => buildTaskPacket(t.id, l).includes('not `data-prop-is-pending`'))), 'layer/prop-spelling: every packet says how to spell a prop, or R1 counts a spelling it never gave');
   ok(leaked.length === 0, `layer/no-rubric: no packet holds a check, a decoy or the rubric's name${leaked.length ? ` (${leaked[0]})` : ''}`);
 }
 
 console.log('\nthe runner');
 const used = (n: number, tokens: number) => Array(n).fill({ id: 'x', at: '', tokens, costUsd: 0, outcome: 'captured' });
 ok(CAP.sessions === 48 && CAP.tokens === 5_000_000, 'cap/values: 48 sessions and 5,000,000 tokens');
-ok(mayStart(used(47, 1), 0) === null && /48 sessions/.test(mayStart(used(47, 1), 1) ?? ''), 'cap/sessions: a 48th session starts, and a 49th does not, counting one that is running');
-ok(/tokens/.test(mayStart(used(10, 500_000), 0) ?? '') && /tokens/.test(mayStart(used(10, 490_000), 1) ?? ''), 'cap/tokens: none starts at the cap, or when a running one may reach it');
+ok(mayStart(used(47, 1), [], 'docs') === null && /48 sessions/.test(mayStart(used(47, 1), ['docs'], 'docs') ?? ''), 'cap/sessions: a 48th session starts, and a 49th does not, counting one that is running');
+ok(mayStart(used(10, 490_000), [], 'docs') === null && /tokens/.test(mayStart(used(10, 490_000), ['docs'], 'docs') ?? ''), 'cap/tokens: a session starts only when it still fits beside the running ones');
+ok(mayStart(used(10, 410_000), [], 'docs') === null && /tokens/.test(mayStart(used(10, 410_000), [], 'skills-mcp') ?? ''), 'cap/mcp: an MCP session needs more room than the others');
 {
   const init = (o: object) => ({ tools: [], skills: [], cwd: '/box', model: MODEL, ...o });
   ok(checkInit(init({}), 'docs', '/box').length === 0, 'isolation/clean: a session with no tool, no skill and its own directory is clean');

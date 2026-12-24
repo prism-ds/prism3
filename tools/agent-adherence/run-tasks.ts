@@ -14,7 +14,8 @@
  * server. `export_theme` is denied: it writes files, and this session could not read them back.
  *
  * CAPS (#6288): 48 sessions and 5,000,000 tokens, counted in `ledger.json` over every session ever started, crashed and
- * void ones included. At either cap no new session starts. Tokens are input, cache writes, cache reads and output, as in run 1.
+ * void ones included. A session starts only when its
+ * reserve still fits (`RESERVE`). Tokens are input, cache writes, cache reads and output, as in run 1.
  *
  * A session that fails to start, or that the account's limits stop, ends the batch. It is never retried in a loop.
  */
@@ -34,12 +35,13 @@ export const CAP = { sessions: 48, tokens: 5_000_000 };
 const SERVER = 'prism3';
 
 export type LedgerEntry = { id: string; at: string; tokens: number; costUsd: number; outcome: string };
-export const mayStart = (l: LedgerEntry[], running: number): string | null => {
+/** What a session is held at until it ends. The pilot's MCP sessions used 809,399 and 938,920 tokens, the others at most 83,801. */
+export const RESERVE = (layer: string): number => (layer === 'skills-mcp' ? 950_000 : 100_000);
+export const mayStart = (l: LedgerEntry[], running: string[], next: string): string | null => {
   const spent = l.reduce((a, e) => a + e.tokens, 0);
-  // A running session has no count yet, so it is held at the usual ceiling of 150,000.
-  const used = spent + running * 150_000;
-  if (l.length + running >= CAP.sessions) return `the cap of ${CAP.sessions} sessions is reached`;
-  if (used >= CAP.tokens) return `the cap of ${CAP.tokens.toLocaleString('en-US')} tokens is reached (${used.toLocaleString('en-US')})`;
+  const held = [...running, next].reduce((a, layer) => a + RESERVE(layer), 0);
+  if (l.length + running.length >= CAP.sessions) return `the cap of ${CAP.sessions} sessions is reached`;
+  if (spent + held > CAP.tokens) return `another ${next} session could pass the cap of ${CAP.tokens.toLocaleString('en-US')} tokens (${spent.toLocaleString('en-US')} used)`;
   return null;
 };
 
@@ -115,15 +117,15 @@ if (isEntry(import.meta.url)) {
   const only = flag('--only')?.split(',');
   const plan = JSON.parse(readFileSync(resolve(dir, 'plan.json'), 'utf8')) as { runs: RoundRun[] };
   const todo = plan.runs.filter((r) => (!only || only.includes(r.id)) && !existsSync(resolve(dir, r.id, 'record.json')));
-  let running = 0, stop: string | null = null;
+  const running: string[] = []; let stop: string | null = null;
   const worker = async () => {
     while (todo.length && !stop) {
-      const no = mayStart(ledger, running);
+      const no = mayStart(ledger, running, todo[0].layer);
       if (no) { stop = no; break; }
       const r = todo.shift()!;
-      running++;
+      running.push(r.layer);
       const e = await one(dir, r);
-      running--;
+      running.splice(running.indexOf(r.layer), 1);
       ledger.push(e);
       writeFileSync(ledgerFile, JSON.stringify(ledger, null, 1) + '\n');
       console.log(`${e.id}: ${e.outcome}, ${e.tokens.toLocaleString('en-US')} tokens, $${e.costUsd.toFixed(2)}`);

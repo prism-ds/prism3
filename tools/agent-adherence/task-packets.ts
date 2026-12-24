@@ -47,7 +47,8 @@ The values follow \`data-theme\`, which is \`light\`, \`dark\`, \`hc-light\` or 
 can also be set on any element, for that element and what is in it. We open your page in all four.
 
 There is no component library to import. Build each component in plain HTML and CSS. When an element renders a Prism3
-component, mark it with \`data-component="<id>"\` and write each prop you set as \`data-prop-<prop name>="<value>"\`.
+component, mark it with \`data-component="<id>"\` and write each prop you set as \`data-prop-<prop name>="<value>"\`, spelled as Prism3 spells it. For
+example, \`isPending\` is \`data-prop-isPending="true"\`, not \`data-prop-is-pending\`.
 `;
   return `# Task\n\n${t.prompt}\n\n${t.output === 'index.html' ? `${page}\n` : ''}## What to send back
 

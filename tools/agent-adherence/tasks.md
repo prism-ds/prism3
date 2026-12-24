@@ -49,15 +49,33 @@ The hook layer stays out: it needs a session with files, and these sessions have
 
 So these counts don't compare with run 1's.
 
+## The pilot, and what it changed
+
+Six sessions on 2026-12-24: `settings` at every layer, and `booking` with the skill and the MCP. All were captured and none
+was void. Three scores were the harness's fault, so these changed before the round:
+
+- **`one-theme` accepts a segmented control.** Prism3 draws one as a group of pressed buttons, and the check took only radios.
+- **`headings` accepts a `legend`.**
+- **Every packet says how to spell a prop.** Without that line, R1 counted `label-position` as an invented name. Run 1 had the
+  line.
+
+Read against the component docs for the same kind of fault, one more check changed: **`heard`** accepts any live region, or
+focus moved to the message.
+
+The rule set before the pilot was that its runs count only if nothing changed. So they don't count. They stay in the
+totals of sessions and tokens.
+
+**The MCP layer costs about ten times the next one.** Its two sessions used 809,399 and 938,920 tokens. Most is the same context
+read again on each of about 20 turns. The other layers used 11,512 to 83,801.
+
 ## The round
 
-Fixed before the first run:
 - **Model:** `claude-sonnet-5-6`, at its default effort.
-- **Pilot:** `settings` at all five layers, and `booking` with the skill and the MCP. Six sessions.
-- **Round:** every task at every layer once (40 sessions). The pilot's runs count in it if nothing that a session is sent, and
-  no check, changes after the pilot. Then a second `settings` run at each layer, to see how much two runs of one cell differ.
-- **Caps:** 48 sessions and 5,000,000 tokens, with every session counted. One probe of the session setup ran before the
-  tasks were written. It saw no task, and it counts as the first of the 48.
+- **First:** every task once at `none`, `brief`, `docs` and `skills`. 32 sessions.
+- **Then `skills-mcp`,** in this order, as far as the token cap allows: `settings`, `hero`, `booking`, `repair`, `black`, `orders`,
+  `checkout`, `shadcn`. The runner holds 950,000 tokens for each. The rest of the row needs the owner's yes to a higher token cap.
+- **Caps:** 48 sessions and 5,000,000 tokens, with every session counted: the probe of the session setup, the pilot, and
+  any that crash or are void.
 - **What one run a cell can say:** a layer is compared across eight different jobs, not on one. A gap of one or two jobs
   between two layers is noise.
 

@@ -1,143 +1,143 @@
 {
  "settings.none": {
-  "chars": 1785,
-  "sha256": "03b5a807c85ac7ee5833e54c49c832e4568b402df4ca08aaf8d3d51e983d12c4"
+  "chars": 1900,
+  "sha256": "0294094ef147961ed84aae56b15e6d722da7b533dcd8ecda8825db2c60a75959"
  },
  "settings.brief": {
-  "chars": 11919,
-  "sha256": "b0b8e7b0dafdbaed090f6d3397c6b43071a1a6e585ba78d0a7f2170e7f23352a"
+  "chars": 12034,
+  "sha256": "5adf8432e0c78f140a42774bc440cce70e15a2d616741d10e6067b2597408eab"
  },
  "settings.docs": {
-  "chars": 123223,
-  "sha256": "c5a74656257d05f00f5d123c0d2c6522d494b038bd4db6bf03a9e2385e5defe5"
+  "chars": 123338,
+  "sha256": "661353250862a69764afdd87bb32e8d5746ceb2c6ed364b6937a52af2c26ff44"
  },
  "settings.skills": {
-  "chars": 174237,
-  "sha256": "28ae929bd26b494e6a6c6ba4e04baf99c3b434e5062c41a98d7d9a6c86e85bf4"
+  "chars": 174352,
+  "sha256": "519e8cae7dbc6b9ad18612a479579181777c49d0ae79856f220b8d0ce7d707df"
  },
  "settings.skills-mcp": {
-  "chars": 62957,
-  "sha256": "53242a3192fd13388752140736b7e26be0d07549b678ff9247e70f5448d72623"
+  "chars": 63072,
+  "sha256": "ec936fa56aae1315a18b06847528fe71506527521540352b2f97aba432d84a3e"
  },
  "orders.none": {
-  "chars": 2147,
-  "sha256": "759b620b968d026c4cb97157c041317c4c6acebeae9bbc1b0ee6af5787aab8da"
+  "chars": 2262,
+  "sha256": "d21ff75416d81396a0ef7cfcf398907a76cdd32520ac5510e3a77679096fa30b"
  },
  "orders.brief": {
-  "chars": 12281,
-  "sha256": "aa77f319b0fffdef538612348de824c585009d22990b8c943ee0d72dae8e3806"
+  "chars": 12396,
+  "sha256": "3aa4da12e06d26d701c9d18548af82ad2a3a445156df0b15413ac69382cfe151"
  },
  "orders.docs": {
-  "chars": 118184,
-  "sha256": "d979e205b002429d8242297d28a225de8133b71954381ba4c42e554ccaf4b2ab"
+  "chars": 118299,
+  "sha256": "2bc3659f87bd4b79dbcd8f37f319fbae666b973b04f742e3867864bd35dfcb4a"
  },
  "orders.skills": {
-  "chars": 169198,
-  "sha256": "b6e23d80ec02302af9589b2b43908c79de47a3f68070b09400485f28199a9708"
+  "chars": 169313,
+  "sha256": "33532ed976cc3f4c6f7ef3dc5db451580fd20467130beb545382140c2c7d9d9f"
  },
  "orders.skills-mcp": {
-  "chars": 63319,
-  "sha256": "7b75b9d08174d96c22b039d3e538de5068c4c623f2e4b0d2f7f95aca94ef4832"
+  "chars": 63434,
+  "sha256": "5b18ebb6eef7554b59d9c04382c9e77d99260d3ff2a339c5ed17b9a3e0095c31"
  },
  "checkout.none": {
-  "chars": 1911,
-  "sha256": "6e314de89288fcfeae9eed43ce0df65982c02fedc2f95ea11327a209bfa45d87"
+  "chars": 2026,
+  "sha256": "73b3171082c4e14b2495ad82474f66d248b8ff96d1950850217aea874684f6a8"
  },
  "checkout.brief": {
-  "chars": 12045,
-  "sha256": "c1a289a81f19e68a51008ace89488cfe27c93ac8932fb89e4978be9192fada90"
+  "chars": 12160,
+  "sha256": "e0766d33c97db24e5450fb26178299f9a036d0ded1b49ec70d58c3dbda0ab69e"
  },
  "checkout.docs": {
-  "chars": 115703,
-  "sha256": "753746d545f2326e98090eeda408b7ae59ea78a9eb60e5177a63eba793165237"
+  "chars": 115818,
+  "sha256": "02adc9ae313012c33c777501afe72eee51c2dc774a4da21f72980ed6a0cd8b81"
  },
  "checkout.skills": {
-  "chars": 166717,
-  "sha256": "011a8ae7d946a66edeb77de1642ddf571b013d759097c3d3ba0368cd174714a3"
+  "chars": 166832,
+  "sha256": "04a168417bd0c471352115e5210a830dc649b04c033f8b6212d01787eb22afbb"
  },
  "checkout.skills-mcp": {
-  "chars": 63083,
-  "sha256": "0f5d84a33037811beee49f3201ad5c13b26e64b8db8ced9ba347553c22fb6abb"
+  "chars": 63198,
+  "sha256": "2166e66178087253842477732716cd02832f2647d6573e9bd4e273740417da20"
  },
  "hero.none": {
-  "chars": 2145,
-  "sha256": "72322959e0a3966bbc413482b4f4207be216c41386b7d57d805be1d045d68ecc"
+  "chars": 2260,
+  "sha256": "254427188bc6c4d1c05cd227c3691300b15c25b566580d8050d01df85cfafc99"
  },
  "hero.brief": {
-  "chars": 5911,
-  "sha256": "917ebb87f9b37ad1e348127d5d0ca10004e92e1c6918af246c9442e72dab99f6"
+  "chars": 6026,
+  "sha256": "84c15f1006eb458aaf41231a846b0b677aa47052776a0b7b34a4f676c43271de"
  },
  "hero.docs": {
-  "chars": 70416,
-  "sha256": "d8761ae09dd5858d4843a79fde415da496cec458abb2003d3b20e842898d491e"
+  "chars": 70531,
+  "sha256": "eac0fd9bb9c258cc4bd1144dae2b1e728dcfd47fee8cb8c872601cc41c22fc00"
  },
  "hero.skills": {
-  "chars": 121430,
-  "sha256": "15ba3b13ec55e1ef72523686187b329606fd59ab7368c4aa2d37aad95277fd5f"
+  "chars": 121545,
+  "sha256": "486bf20200f4628c19319f9be03c1be3f29383e139740dc3c01bddf5ebdb63a6"
  },
  "hero.skills-mcp": {
-  "chars": 56949,
-  "sha256": "4a82209408ae32ca6bd66dd8c808c5f314712555ab28d7f5f1c791903fb6fae5"
+  "chars": 57064,
+  "sha256": "6a833740e00acecc4eb9029112490981423a9cdd6ac7e9202ef0e186c572a27f"
  },
  "booking.none": {
-  "chars": 1545,
-  "sha256": "ef0fa25533aa14e36194f48891b5c2c78aeb438115674b7668ce535b1ce94b74"
+  "chars": 1660,
+  "sha256": "21338c078073f517674fe86cc870501117a2d3a2349543e18a0374b5c618a0c9"
  },
  "booking.brief": {
-  "chars": 11679,
-  "sha256": "079159a5b9359bb053a339265d9861b92d1dcc7a33cc7d0912871d3f78248ddf"
+  "chars": 11794,
+  "sha256": "0cf30441fc6d6fd9003ee3dcb3fd699c92f2c3405d8c6e9f7b4761e6c56d58f6"
  },
  "booking.docs": {
-  "chars": 116821,
-  "sha256": "af7d5ceab8051faf4f234c62d2032472480e1984f27b8deef11ade39b14bae56"
+  "chars": 116936,
+  "sha256": "a6caddd1e5f7ad587a47e7bc073d58cb9a3ad8bca9e98036a3be0625d29df299"
  },
  "booking.skills": {
-  "chars": 167835,
-  "sha256": "560df47493f050bfbbf9681be0c3756c4b82078ee6ac6e79b3360fcce7b20695"
+  "chars": 167950,
+  "sha256": "4b8418ee475204f8ac70739693b4a7b3d2121e52e9d56b7f4b1dad803efb5a45"
  },
  "booking.skills-mcp": {
-  "chars": 62717,
-  "sha256": "4e3fc4ee9e07480023aded5e757015d1985b62b0b2877c05af13037577b566f5"
+  "chars": 62832,
+  "sha256": "bd7d88e5d6c0999ee9c46930864bb8cdd4cc22cc250f512a1835809baba407fc"
  },
  "black.none": {
-  "chars": 1814,
-  "sha256": "428a300c45f64e00d8969b87b63c48e758b853ea6c27ba86def7af0b7aab835b"
+  "chars": 1929,
+  "sha256": "b578996f539ebbaef0d5adc95b1670ccac3efca09d3b26ed7c920db149f789ac"
  },
  "black.brief": {
-  "chars": 11948,
-  "sha256": "d9c9f8f9daa14417262407df7645b60e04f0b6c01c8718ceb41307bcbbbaa05e"
+  "chars": 12063,
+  "sha256": "b74587be0a9e542f1c9a11cd71345f01a2b0819f03e2605dee1e890f641d3ee9"
  },
  "black.docs": {
-  "chars": 98229,
-  "sha256": "860422facffe34431b068c959cc3ba8f38d38b244a7d2891798d45b3b41e04b3"
+  "chars": 98344,
+  "sha256": "325e4f5143c380fcdabae95c2371a033ccba75981b104422a597071f4b23e850"
  },
  "black.skills": {
-  "chars": 149243,
-  "sha256": "0833e5a4d933483c79ad7b52d7ce42e02274489547680ce2235073cee48a19fa"
+  "chars": 149358,
+  "sha256": "06fc3c4ecf7686691c5e7ed1b082ea328f6e9219fd27b2ecc644301523674ffd"
  },
  "black.skills-mcp": {
-  "chars": 62986,
-  "sha256": "959c642e4c60223dc7bfd3880c2c3efa6edbeb79d7132eb9e50a7f977b9bc440"
+  "chars": 63101,
+  "sha256": "19f614d1861df186234f75879136367a070cebfd7527a2ad5c65278a74c6899b"
  },
  "repair.none": {
-  "chars": 3113,
-  "sha256": "bde4eac39d5410fc805b817d721e4a6205f5bca875f913e2f432b66233a44de9"
+  "chars": 3228,
+  "sha256": "ff215708bff9cd065cfb88f5d428f0713a63589e181aec9a73eabe91d1333e0d"
  },
  "repair.brief": {
-  "chars": 13247,
-  "sha256": "b059fa3a62d1d4cf529f194dde8f737af854167d135b95b199db91294f5ecf60"
+  "chars": 13362,
+  "sha256": "8860c2ac42b1f1c41fd76e2281f70fec5ad0befb449c017e994a3d016fb7ead6"
  },
  "repair.docs": {
-  "chars": 97575,
-  "sha256": "2658beea9765b355d7b33c49a25c29b17fde6bacdded04528d48575a030eec79"
+  "chars": 97690,
+  "sha256": "28c9a8db77288feacc2327c21407abd3b6e7172aeada9a489dcf49910ce5aefa"
  },
  "repair.skills": {
-  "chars": 148589,
-  "sha256": "07d38df46dcf5c8041613174a2ec4f74a11abf5a61376411febb831f394f9728"
+  "chars": 148704,
+  "sha256": "67c9b53f9ce91136d10faa9dd0a50a70abfc4390ad6f8e34ec27562b9ecda8b2"
  },
  "repair.skills-mcp": {
-  "chars": 64285,
-  "sha256": "29fcf6cff097bcf5569abf72580c36a546bc7cb6e7546e830593ff85b248e7de"
+  "chars": 64400,
+  "sha256": "546cbe28daa1f7be7429b847c449df3b9b121d01b8011d042c02f53d5b0ba0b9"
  },
  "shadcn.none": {
   "chars": 1344,
