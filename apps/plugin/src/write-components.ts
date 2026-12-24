@@ -62,6 +62,7 @@ import { NS } from './persist-figma';
 import { EXECUTOR_REVISION } from './executor-revision';
 import { searchComponents } from './component-search';   // #4160
 import { labelColumns, readLabelColumn } from './label-columns';
+import { bareName, keysFor, linkCounts, ownLayers, twinsOn, type LinkNode } from './own-links';
 import { BASELINE_KEY, UPDATING_KEY, baselineOf, builtByPrism3, mainOf, readBaseline, snapshotMember, writeBaseline, type OwnershipRead } from './member-baseline';
 import { REACTIONS_PATH, writeSetReactions } from './reactions';
 // #1318 — the ONE gradient-stop binder, shared with the Paint Style executor rather than written twice.
@@ -665,6 +666,9 @@ export type ComponentApplyOptions = {
    *  member, so the two executors cannot drift (design note §3): the member node, every child the plan still has
    *  and the set itself keep their identity. Built by `update-apply.ts`, never by hand. */
   update?: ComponentUpdate;
+  /** #5930 — the keys the set's record says Prism3 made (`readMade`), or nothing where it has none. Read only where the set
+   *  holds two properties of one name. */
+  made?: readonly string[] | null;
 };
 
 /** What `ComponentApplyOptions.update` names. */
@@ -3316,6 +3320,12 @@ const writeComponentSet = async (
   // Prism3 stamped is the designer's, and so is its description, with or without a record.
   const setBuiltByUs = !!set && (set.children ?? []).some((c) => !!(c as CompNode).getSharedPluginData?.(NS, STAMP_KEY));
 
+  // #5930 — WHICH PROPERTY IS PRISM3'S, where the set holds two of one name, read before this run writes a layer (`own-links.ts`).
+  const defsAtStart = ((): Record<string, { type?: string }> => { try { return set?.componentPropertyDefinitions ?? {}; } catch { return {}; } })();
+  const twins = twinsOn(((set?.children ?? []) as CompNode[]).map((c) => ({ name: String(c.name ?? ''), root: c as LinkNode })), defsAtStart, props, plans, opts.made,
+    () => !opts.update && !(set?.children ?? []).some((c) => !!(c as CompNode).getSharedPluginData?.(NS, UPDATING_KEY)));
+  const theirs = new Set([...twins.values()].flatMap((t) => t.theirs));
+
   // CHUNKED (#684). The yield is on the CELL index, not on `fresh.length`, because `fresh.length` is not
   // monotonic with the loop — a run that skips every member by name leaves it at 0 for all 648 cells, so
   // `0 % chunkSize === 0` is true every time: it would yield on every single iteration and report `0 of
@@ -3877,22 +3887,26 @@ const writeComponentSet = async (
   // made on a member already in a set (an update that gains one, or rebuilds one) gets a property of its own, so
   // fifteen members gaining a `content` slot leave fifteen `content` properties. Re-pointing a slot's
   // `slotContentId` at another SLOT property is accepted, and the property it leaves can be deleted, with a
-  // designer's content kept across a switch (also measured). So: the first property of each name is kept, every
-  // slot of that name points at it, and the rest are deleted. A no-op on a fresh build, which the combine merged.
+  // designer's content kept across a switch (also measured). So: one property of each name is kept, every slot layer of
+  // Prism3's points at it, and the rest of Prism3's are deleted. A no-op on a fresh build, which the combine merged.
   // Where the property's name is not the layer's (`layer`, #5577), one named for the layer counts as the same property,
   // the one already under the plan's name is kept, and the kept one is then renamed in place, so it keeps its id.
+  // #5930: of two that were there before this run, the kept one is the one Prism3's own slot layers pointed at. Another goes
+  // only if this run made it or Prism3's slots pointed at it, and no layer points at it any longer. Any other is somebody's.
+  const slotKept = new Map<string, string>();
   if (readable) {
     let consolidated = false;
+    const slotsOf = ownLayers(plans);
     for (const p of props) {
       if (p.type !== 'SLOT') continue;
-      const layer = p.layer ?? p.name;
-      const named = (k: string, name: string): boolean => defs[k].type === 'SLOT' && k.split('#')[0] === name;
-      const keys = Object.keys(defs).filter((k) => named(k, p.name));
-      if (layer !== p.name) keys.push(...Object.keys(defs).filter((k) => named(k, layer)));
+      const layer = p.layer ?? p.name, twin = twins.get(p.name);
+      const keys = keysFor(defs, p);
       if (!keys.length) continue;
-      const keep = keys[0];
+      const before = keys.filter((k) => k in defsAtStart);
+      const keep = twin && keys.includes(twin.own) ? twin.own : before[0] ?? keys[0];
+      slotKept.set(p.name, keep);
       const rename = (): void => {
-        if (named(keep, p.name)) return;
+        if (bareName(keep) === p.name) return;
         const edit = liveSet().editComponentProperty;
         if (!edit) { misses.push(`property ${p.name} -> NOT RENAMED from ${layer} (this host cannot edit a component property)`); return; }
         try { edit.call(liveSet(), keep, { name: p.name }); consolidated = true; }
@@ -3900,14 +3914,18 @@ const writeComponentSet = async (
       };
       if (keys.length < 2) { rename(); continue; }
       for (const m of (liveSet().children ?? []) as CompNode[])
-        for (const n of [m, ...((m.findAll?.(() => true) ?? []) as CompNode[])]) {
-          if (n.type !== 'SLOT' || layerPart(n) !== layer) continue;
+        for (const { nodes } of slotsOf(m as LinkNode, String(m.name ?? ''), p.name)) {
+          const on = (x: LinkNode): string => String((x.componentPropertyReferences as Record<string, string> | null | undefined)?.slotContentId);
+          const n = (nodes.length > 1 ? nodes.find((x) => !theirs.has(on(x))) : nodes[0]) as CompNode | undefined;
+          if (n?.type !== 'SLOT') continue;
           const r = (n.componentPropertyReferences ?? undefined) as Record<string, string> | undefined;
           if (r?.slotContentId === keep) continue;
           try { wr(n).componentPropertyReferences = { ...(r ?? {}), slotContentId: keep }; }
           catch (err) { misses.push(`${String(m.name)}/${p.name}.slot -> NOT RE-POINTED at ${keep}, REFUSED (${failureDetail(err)})`); }
         }
-      for (const k of keys.slice(1)) {
+      const used = linkCounts((liveSet().children ?? []) as LinkNode[]);
+      for (const k of keys) {
+        if (k === keep || used.has(k) || (k in defsAtStart && !twin?.leftover.includes(k))) continue;
         try { liveSet().deleteComponentProperty?.(k); consolidated = true; }
         catch (err) { misses.push(`property ${k} -> a second SLOT property named ${p.name}, NOT DELETED (${failureDetail(err)})`); }
       }
@@ -3924,6 +3942,12 @@ const writeComponentSet = async (
   // just made. A re-run would double every property and wire the refs to the copies.
   const byBareName = new Map<string, string>();
   for (const k of Object.keys(defs)) if (defs[k].type !== 'VARIANT') byBareName.set(k.split('#')[0], k);
+  // #5930: of two of one name, Prism3's, by its id. A slot's may have just been renamed.
+  for (const p of props) {
+    const own = slotKept.get(p.name) ?? twins.get(p.name)?.own, id = own?.slice(bareName(own).length);
+    const k = own && Object.keys(defs).find((x) => x.endsWith(id!) && bareName(x) === p.name);
+    if (k) byBareName.set(p.name, k);
+  }
   const propIds = new Map<string, string>();
   // #1679 review — the property ids that were on the set BEFORE this run (see `refsRelinked`).
   const preexistingProps = new Set<string>();
@@ -4554,7 +4578,8 @@ const writeComponentSet = async (
   // ONE: a DUPLICATE name is accepted silently and RENAMED (`children` → `children2`, no throw), so the
   // check is that each declared name came back VERBATIM, not that the count matches.
   const bare = new Map<string, string>();
-  for (const k of Object.keys(defs)) if (defs[k].type !== 'VARIANT') bare.set(k.split('#')[0], k);
+  // #5930: somebody's own of Prism3's name isn't the plan's, so it is never read as one of Prism3's nothing points at.
+  for (const k of Object.keys(defs)) if (defs[k].type !== 'VARIANT' && !theirs.has(k)) bare.set(k.split('#')[0], k);
   // #1574 — THE EXPECTED SET IS THE PLAN, NOT `propIds`. This read stood as
   // `if (propIds.has(p.name) && !bare.has(p.name))` — gated on the executor's own record of what it
   // SUCCEEDED in creating, which is `docs/34` shape 1 exactly: a property that was never created is

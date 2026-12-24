@@ -70,7 +70,7 @@ import { fillSlots, type FillOutcome, type MigNode } from './slot-migration';
 import { fillSlotText, type SlotTextOutcome, type TextMigNode } from './slot-text-migration';
 import { keepShown, keptDefaultLine, showing, type KeepNode, type KeptDefault } from './keep-default';
 import { fillNestText, nestLossy, reportOnly, type NestNode, type NestTextOutcome } from './nest-text-carry';
-import { madeKeyOf, propertyKeys, readMade, recordMade } from './made-properties';
+import { madeKeyOf, propertyKeys, readMade, recordMade, twinsOf } from './made-properties';
 import { facesOf, keepCarry, keptCarry, readCarry, savedLine, unkeptLine, type CarryKind, type CarryUnkept } from './slot-carry';
 import { saveVersion } from './version-title';
 import type { Held, Ledger, LedgerEntry } from './as-built-ledger';
@@ -1017,6 +1017,9 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   for (const k of ['keptProperties', 'renamedProperties', 'mergedSlots'] as const) if (p[k]) Object.assign(out, { [k]: p[k] });
   const defs = live.componentPropertyDefinitions ?? {};
   const keyByBare = new Map(Object.keys(defs).filter((k) => defs[k].type !== 'VARIANT').map((k) => [k.replace(/#[^#]*$/, ''), k] as const));
+  // #5930: of two of one name, a default is written on Prism3's.
+  const twins = twinsOf(live, t.plans, madeBefore);
+  for (const [name, { own }] of twins) keyByBare.set(name, own);
   for (const x of [...p.properties.retype, ...p.properties.remove]) {
     const k = madeKeyOf(x.name, defsBefore, madeBefore);
     if (k) live.deleteComponentProperty?.(k);
@@ -1047,7 +1050,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
     if (w.type !== 'INSTANCE_SWAP') continue;
     const k = keyByBare.get(w.name);
     const id = comps.get((w as { swapTarget?: string }).swapTarget ?? '');
-    if (k && id && defs[k]?.type === 'INSTANCE_SWAP' && defs[k].defaultValue !== id && !theirs.has(w.name)) live.editComponentProperty?.(k, { defaultValue: id });
+    if (k && id && defs[k]?.type === 'INSTANCE_SWAP' && defs[k].defaultValue !== id && (twins.has(w.name) || !theirs.has(w.name))) live.editComponentProperty?.(k, { defaultValue: id });
   }
 
   // Read in the same turn as the last write above. From here only the build writes to these variants: it wires the
@@ -1107,6 +1110,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       // A single-component def is built and updated as the build makes it: separate components, no set (#2296).
       ...(t.single ? { emitAsComponents: true } : {}),
       update: { members: work.members, retained: new Set(retained) },
+      made: madeBefore,
     });
     recordMade(live, t.plans, defsBefore);
   } catch (err) {

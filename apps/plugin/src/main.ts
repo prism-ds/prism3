@@ -1208,8 +1208,9 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
       // #5895: the set this build finds, as the build finds it, and what it held before. Read now: after the build, a property
       // it added can't be told from one that was there.
       const prior = (targetPage ?? (figma.currentPage as unknown as CompPageTarget)).findOne((n) => n.type === 'COMPONENT_SET' && n.name === target.id);
-      const before = prior ? propertyKeys(prior) : [], recordable = !prior || !!readMade(prior);
+      const before = prior ? propertyKeys(prior) : [], made = readMade(prior), recordable = !prior || !!made;
       const built = await applyComponentPlan(project(target), once, {
+        made,   // #5930
         // #1554: the resolved section page, or undefined → `currentPage` (unmapped def / pre-#1554 default).
         targetPage,
         // #1012: `icon` materializes as separate `icon/<glyph>` components, not one set. Read off the def

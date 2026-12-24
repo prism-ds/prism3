@@ -26,7 +26,15 @@
  *     `made/default kept, TEXT`, `BOOLEAN` and `INSTANCE_SWAP`; the swap's default written all the same (`theirs`) → the last;
  *   · the build's DRIFTED line left on a kept default → `made/default no failure`;
  *   · a property the ledger renames no longer Prism3's (`ours.add(to)`) → `made/default after a rename`;
- *   · a second property under one of Prism3's names not refused → `made/twin refused`, `made/slot refused`.
+ *   · a second property under one of Prism3's names not refused → `made/twin refused`, `made/slot refused`;
+ *   · #5930: the executor finding a property by its name alone → `own/not taken`, `own/layers`;
+ *   · a layer read by its name alone, not its place (`layersAt` as `first`) → `own/place`;
+ *   · the record not asked first → `own/record`; the apply's default written by name → `own/default`;
+ *   · `recordMade` claiming both of a name → `own/recorded`;
+ *   · every second slot property deleted, as before → `slot/kept`, `slot/unused kept`, `slot/leftovers merged`;
+ *   · none deleted → `slot/leftovers merged`; the record not asked about a leftover → `slot/record`;
+ *   · the first of two slots side by side taken → `slot/kept` on Accordion; the check naming any second slot as merged →
+ *     `slot/kept in the check`, `slot/named`; theirs read as Prism3's in the orphan check → `slot/unused kept`;
  *   · #5928: a variant property the ledger doesn't name taken off (`ownAxes` left empty) → `own axis named` and `own axis
  *     kept`; the ledger's former def names not asked (`ledgerDropsAxis`) → `Prism3's axis removed (former def)`; a dropped
  *     value read as its axis → `a dropped value isn't a dropped axis`; a variant Prism3 didn't build asked too → `a set
@@ -40,7 +48,7 @@ import { materializerFor } from './src/brand-def';
 import { applyComponentPlan } from './src/write-components';
 import { previewUpdate, previewVerdict, setUpToDate, checkedSetOf, type UpdateTarget } from './src/update-plan';
 import { applyUpdate, applyVerdict, previewHashOf, type ApplyHost } from './src/update-apply';
-import { ledgerNames, madeKeyOf, MADE_KEY, readMade, recordMade } from './src/made-properties';
+import { ledgerNames, madeKeyOf, MADE_KEY, readMade, recordMade, twinsOf } from './src/made-properties';
 import { makeShim, type Node, type Page } from './component-shim';
 
 let failed = 0, executed = 0;
@@ -81,6 +89,7 @@ const world = async (record: boolean, plans = PLANS) => {
 };
 const keysOf = (s: Set): string[] => { const d = s.componentPropertyDefinitions as Record<string, { type: string }>; return Object.keys(d).filter((k) => d[k].type !== 'VARIANT'); };
 const namesOf = (s: Set): string[] => keysOf(s).map((k) => k.split('#')[0]);
+const slotsIn = (n: Node): Node[] => (n.type === 'SLOT' ? [n] : n.type === 'INSTANCE' ? [] : ((n.children ?? []) as Node[]).flatMap(slotsIn));
 const run = async (w: Awaited<ReturnType<typeof world>>, next: AnatomyPlan[]) => {
   const target: UpdateTarget = { def: 'tag', plans: next };
   const pre = await previewUpdate(w.host, [target]);
@@ -288,6 +297,13 @@ console.log('The properties an update removes, and the ones it keeps (#5895)');
       const ours = Object.keys(real).find((k) => real[k].type === 'SLOT')!;
       Object.defineProperty(w.set, 'componentPropertyDefinitions', { configurable: true, get: () => ({ ...real, [`${name}#9:9`]: { ...real[ours] } }) });
       const p = (await previewUpdate(w.host, [target])).sets[0];
+      if (!record) {
+        // #5930: no layer of Prism3's points at it, so it isn't a leftover of an unfinished run. With one that does, it is.
+        ok(!p.blockers.length && !p.mergedSlots && JSON.stringify(p.keptProperties) === JSON.stringify([name]), `slot/kept in the check #5930: a second slot named "${name}" that none of Prism3's layers point at is named as kept, not merged (${JSON.stringify(p.keptProperties)}; ${JSON.stringify(p.mergedSlots)})`);
+      }
+      const leftover = slotsIn((w.set.children as Node[])[0])[0];
+      Object.defineProperty(leftover, 'componentPropertyReferences', { configurable: true, value: { ...(leftover.componentPropertyReferences as object), slotContentId: `${name}#9:9` } });
+      const l = (await previewUpdate(w.host, [target])).sets[0];
       if (record) {
         // Left by a build that didn't finish, a member still marked in progress says so: merged and named, as with no record.
         const m = (w.set.children as unknown as Set[])[0];
@@ -297,8 +313,129 @@ console.log('The properties an update removes, and the ones it keeps (#5895)');
         m.setSharedPluginData('prism3', 'memberUpdating', '');
       }
       if (record) ok(p.blockers.some((b) => b.includes(`"${name}"`) && b.includes('Rename yours')), `made/slot refused: a designer's slot property named "${name}" on a recorded set is refused by name, not merged away (${p.blockers[0] ?? 'not refused'})`);
-      else ok(!p.blockers.length && JSON.stringify(p.mergedSlots) === JSON.stringify([name]), `made/slot named: with no record, a second slot named "${name}" that the build merges is named (${JSON.stringify(p.mergedSlots)}; ${p.blockers[0] ?? 'not refused'})`);
+      else ok(!l.blockers.length && JSON.stringify(l.mergedSlots) === JSON.stringify([name]), `made/slot named: with no record, a second slot named "${name}" that the build merges is named (${JSON.stringify(l.mergedSlots)}; ${l.blockers[0] ?? 'not refused'})`);
     }
+  }
+}
+/* ── #5930: two properties of one name on a set, with a record and without. Prism3's is the one its own layers use. ── */
+type Slot = Node & { insertChild(i: number, n: Node): void };
+const refsIn = (n: Node): string[] => [...Object.values((n.componentPropertyReferences ?? {}) as Record<string, string>), ...(n.type === 'INSTANCE' ? [] : ((n.children ?? []) as Node[]).flatMap(refsIn))];
+const usedBy = (s: Set): string[] => [...new Set((s.children as Node[]).flatMap(refsIn))];
+const idOf = (k: string): string => k.slice(k.lastIndexOf('#'));
+const defaultOf = (s: Set, k: string): unknown => (s.componentPropertyDefinitions as Record<string, { defaultValue: unknown }>)[k]?.defaultValue;
+const named = (n: Node, name: string): Node[] => [...(n.name === name ? [n] : []), ...(n.type === 'INSTANCE' ? [] : ((n.children ?? []) as Node[]).flatMap((c) => named(c, name)))];
+{
+  /** Tag with a designer's own `label` beside Prism3's, listed before or after it. */
+  const twin = async (record: boolean, listed: 'after' | 'before') => {
+    const w = await world(record);
+    const ours = keysOf(w.set).find((k) => k.startsWith('label#'))!;
+    const theirs = `label${idOf(w.set.addComponentProperty('Mine', 'TEXT', 'mine'))}`;
+    w.set.editComponentProperty(`Mine${idOf(theirs)}`, { name: 'label' });
+    if (listed === 'before') { w.set.editComponentProperty(ours, { name: 'x' }); w.set.editComponentProperty(`x${idOf(ours)}`, { name: 'label' }); }
+    if (keysOf(w.set).filter((k) => k.startsWith('label#')).join() !== (listed === 'after' ? [ours, theirs] : [theirs, ours]).join()) throw new Error('premise: the two are listed as asked');
+    return { ...w, ours, theirs };
+  };
+  for (const record of [false, true]) for (const listed of ['after', 'before'] as const) {
+    const w = await twin(record, listed);
+    await applyComponentPlan(plans, w.api, { made: readMade(w.set) });
+    const used = usedBy(w.set);
+    ok(used.includes(w.ours) && !used.includes(w.theirs) && defaultOf(w.set, w.theirs) === 'mine', `own/not taken #5930: ${record ? 'with a record' : 'with no record'}, a designer's "label" listed ${listed} Prism3's, a build leaves Prism3's labels on Prism3's property (used ${used.filter((k) => k.startsWith('label')).join(', ')}; theirs ${w.theirs})`);
+  }
+  {
+    // Their property is used more than Prism3's: two layers of that name on every variant, one ahead of Prism3's.
+    for (const ats of [[0, 9], [9, 9]]) {
+      const w = await twin(false, 'after');
+      const members = w.set.children as (Node & { children: Node[] })[];
+      for (const m of members) for (const at of ats) m.children.splice(at, 0, { id: `mine:${String(m.id)}:${at}`, type: 'TEXT', name: 'label', parent: m, characters: 'mine', componentPropertyReferences: { characters: w.theirs } } as unknown as Node);
+      const t = twinsOf(w.set, plans, null).get('label');
+      ok(t?.own === w.ours, `own/place #5930: a designer's own layers named "label", more of them than Prism3's, ${ats[0] ? 'after' : 'ahead of'} it, don't make their property Prism3's (${JSON.stringify(t)})`);
+      if (!ats[0]) continue;
+      await applyComponentPlan(plans, w.api);
+      const left = members.flatMap((m) => named(m, 'label')).filter((n) => refsIn(n).includes(w.theirs)).length;
+      ok(left === 2 * members.length && members.every((m) => refsIn(named(m.children.find((c) => c.name === 'content')!, 'label')[0]).includes(w.ours)), `own/layers #5930: a build leaves those layers on their property, and Prism3's on its own (${left} of ${2 * members.length})`);
+    }
+  }
+  {
+    // The record says which, though every one of Prism3's labels was pointed at theirs.
+    const w = await twin(true, 'after');
+    for (const m of w.set.children as Node[]) for (const n of named(m, 'label')) n.componentPropertyReferences = { characters: w.theirs };
+    const t = twinsOf(w.set, plans, readMade(w.set)).get('label');
+    ok(t?.own === w.ours && t.theirs.join() === w.theirs, `own/record #5930: where the set has a record, it says which is Prism3's (${JSON.stringify(t)})`);
+  }
+  for (const listed of ['after', 'before'] as const) {
+    // An update on the set with no record: Prism3's default moves back, theirs doesn't, and only Prism3's is recorded.
+    const w = await twin(false, listed);
+    (w.set as unknown as { editComponentProperty(k: string, e: { defaultValue: string }): void }).editComponentProperty(w.ours, { defaultValue: 'Older' });
+    const r = await run(w, plans);
+    ok(defaultOf(w.set, w.theirs) === 'mine' && defaultOf(w.set, w.ours) === 'Tag', `own/default #5930: listed ${listed}, an update writes the default of Prism3's "label", never theirs (${String(defaultOf(w.set, w.ours))}, ${String(defaultOf(w.set, w.theirs))})`);
+    const line = '1 property kept, as Prism3 has no record of adding it: "label"';
+    ok(r.lines.some((l) => l.includes(line)) && readMade(w.set)!.includes(w.ours) && !readMade(w.set)!.includes(w.theirs), `own/recorded #5930: listed ${listed}, the result names it as kept, and only Prism3's is recorded as Prism3's (${r.lines[0]}; ${readMade(w.set)!.join(', ')})`);
+  }
+}
+{
+  /** A slot a designer made in the first variant, with its own property, as Figma makes one: `at` 0 is ahead of Prism3's. */
+  const mineIn = (s: Set, name: string, at: number): { slot: Node; key: string } => {
+    const m = (s.children as (Slot & { createSlot(): Node })[])[0], slot = m.createSlot();
+    slot.name = name;
+    m.insertChild(at, slot);
+    return { slot, key: String((slot.componentPropertyReferences as Record<string, string>).slotContentId) };
+  };
+  const slotKeysOf = (s: Set): string[] => { const d = s.componentPropertyDefinitions as Record<string, { type: string }>; return Object.keys(d).filter((k) => d[k].type === 'SLOT'); };
+  const contentOf = (n: Node): string => String((n.componentPropertyReferences as Record<string, string> | null)?.slotContentId);
+  // Accordion's slot property has its layer's name, and Banner's has one of its own.
+  for (const id of ['accordion', 'banner']) {
+    const P = plansOf(id), want = planSetProperties(P).find((p) => p.type === 'SLOT') as { name: string; layer?: string };
+    for (const name of [...new Set([want.name, want.layer ?? want.name])]) for (const at of [0, 9]) for (const how of ['build', 'update'] as const) {
+      const w = await world(false, P);
+      const ours = slotKeysOf(w.set)[0], planned = (w.set.children as Node[]).flatMap(slotsIn);
+      const mine = mineIn(w.set, name, at);
+      let said = '';
+      if (how === 'build') await applyComponentPlan(P, w.api);
+      else {
+        const target: UpdateTarget = { def: id, plans: P };
+        const pre = await previewUpdate(w.host, [target], undefined);
+        const res = await applyUpdate(w.host, w.api, [target], previewHashOf(pre), { choices: { handEdits: 'keep' } });
+        said = applyVerdict(res).lines.join(' | ');
+        ok(pre.sets[0].keptProperties?.includes(name) === true && !pre.sets[0].mergedSlots, `slot/named #5930: ${id}: the check says a designer's slot "${name}" is kept (${JSON.stringify(pre.sets[0].keptProperties)}; ${said.slice(0, 160)})`);
+      }
+      const now = slotKeysOf(w.set);
+      ok(now.length === 2 && now.includes(mine.key) && contentOf(mine.slot) === mine.key && now.some((k) => idOf(k) === idOf(ours)) && planned.every((n) => idOf(contentOf(n)) === idOf(ours)),
+        `slot/kept #5930: ${id}, ${how}: a designer's slot "${name}" ${at ? 'after' : 'ahead of'} Prism3's, on a set with no record, keeps its property and its link, and Prism3's slots keep theirs (${now.join(', ')}; theirs ${mine.key}, on ${contentOf(mine.slot)})`);
+    }
+    {
+      // One nothing uses stays too, and a build doesn't report it as one of Prism3's that nothing points at.
+      const w = await world(false, P);
+      const mine = mineIn(w.set, want.name, 9);
+      mine.slot.componentPropertyReferences = {};
+      const r = await applyComponentPlan(P, w.api);
+      ok(slotKeysOf(w.set).includes(mine.key) && !r.misses.some((m) => m.includes('ORPHAN')), `slot/unused kept #5930: ${id}: a second slot property that no layer uses stays (${slotKeysOf(w.set).join(', ')}; ${r.misses.find((m) => m.includes('ORPHAN')) ?? 'not reported'})`);
+    }
+    {
+      // An unfinished run's: every variant's slot but the first two made again, each on a property of its own. One is left.
+      const w = await world(false, P);
+      const ours = slotKeysOf(w.set)[0], all = (w.set.children as Node[]).flatMap(slotsIn);
+      const mine = mineIn(w.set, want.layer ?? want.name, 9);
+      for (const n of all.slice(2)) {
+        const refs = { ...(n.componentPropertyReferences as object) };
+        n.componentPropertyReferences = {};
+        n.name = want.layer ?? want.name;
+        (w.set as unknown as { _slotProp(n: Node): void })._slotProp(n);
+        n.componentPropertyReferences = { ...refs, slotContentId: contentOf(n) };
+      }
+      const had = slotKeysOf(w.set).length;
+      await applyComponentPlan(P, w.api);
+      const now = slotKeysOf(w.set);
+      ok(all.length > 2 && had === all.length && now.length === 2 && now.includes(mine.key) && all.every((n) => idOf(contentOf(n)) === idOf(ours)), `slot/leftovers merged #5930: ${id}: ${had - 2} slot properties an unfinished run left are still merged into the first, and a designer's stays (${had} before, now ${now.join(', ')})`);
+    }
+  }
+  {
+    // With a record that lacks it and no run unfinished, a property one of Prism3's slots was pointed at is still theirs.
+    const P = plansOf('banner'), w = await world(true, P);
+    const mine = mineIn(w.set, 'body content', 9), slot = (w.set.children as Node[]).flatMap(slotsIn)[0];
+    mine.slot.componentPropertyReferences = {};
+    slot.componentPropertyReferences = { ...(slot.componentPropertyReferences as object), slotContentId: mine.key };
+    await applyComponentPlan(P, w.api, { made: readMade(w.set) });
+    ok(slotKeysOf(w.set).includes(mine.key), `slot/record #5930: on a set whose record lacks it, a designer's slot property isn't deleted, though one of Prism3's slots was on it (${slotKeysOf(w.set).join(', ')})`);
   }
 }
 console.log("\nA variant property someone added (#5928)");
