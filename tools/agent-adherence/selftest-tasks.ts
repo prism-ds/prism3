@@ -9,7 +9,7 @@
  * Every fault names the one check, or rule, that must fail, and the arm fails when any other check fails with it. So a check
  * that can't fail, and one that fails for its neighbor's reason, both show by name.
  */
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -172,7 +172,7 @@ ok(mayStart(used(10, 410_000), [], 'docs') === null && /tokens/.test(mayStart(us
 
 console.log('\nthe plan and the record');
 {
-  const dir = mkdtempSync(resolve(tmpdir(), 'p3-round-')), log = console.log;
+  const dir = mkdtempSync(resolve(realpathSync(tmpdir()), 'p3-round-')), log = console.log;
   try {
     console.log = () => {};
     planRound(dir, 1, 'hero', 'none,skills-mcp'); const runs = planRound(dir, 2, 'hero', 'none,skills-mcp');

@@ -20,7 +20,7 @@
  * A session that fails to start, or that the account's limits stop, ends the batch. It is never retried in a loop.
  */
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { REPO, sha256 } from './oracle';
@@ -70,7 +70,7 @@ const DROP = ['CLAUDECODE', 'CLAUDE_ADDITIONAL_DIRECTORIES', 'CLAUDE_CODE_ADDITI
 const one = (dir: string, r: RoundRun): Promise<LedgerEntry> => new Promise((done) => {
   const packet = readFileSync(resolve(dir, r.id, 'SEND.md'), 'utf8');
   if (sha256(packet) !== r.packetSha256) throw new Error(`${r.id}/SEND.md is not the planned packet`);
-  const box = mkdtempSync(resolve(tmpdir(), 'agent-test-'));
+  const box = mkdtempSync(resolve(realpathSync(tmpdir()), 'agent-test-'));
   const env = { ...process.env }; for (const k of DROP) delete env[k];
   const p = spawn('claude', args(r.layer), { cwd: box, env });
   let out = '', err = '';
