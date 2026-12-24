@@ -2127,7 +2127,8 @@ console.log('\n10. the motion editor: a file\'s motion edits come back, and ever
 // aren't held: they are the owner's (#5484, Q-AX3).
 //
 // MUTATIONS, each failing here by name: `mark(true)` dropped (`domains/motion.ts`) → `#6335 a refused curve name …`; `mark`
-// left on after a name is taken → `#6335 a name that is taken …`; `min-height` dropped (`styles.css`) → `#6334 …`.
+// left on after a name is taken → `#6335 a name that is taken …`; `min-height` dropped (`styles.css`) → `#6334 …`;
+// `.mo-tl-edit`'s `z-index` dropped → `#6423 at 380 …`.
 console.log('\n10a. Motion: the curve name field and the timeline targets (#6335, #6334)');
 {
   const { page, errors } = await openPanel();
@@ -2157,6 +2158,21 @@ console.log('\n10a. Motion: the curve name field and the timeline targets (#6335
   const boxes = await page.evaluate(() => [...document.querySelectorAll('[data-p3="motion-timeline-edit"]')].map((n) => n.getBoundingClientRect()).filter((b) => b.height).map((b) => ({ top: b.top, bottom: b.bottom, h: b.height })));
   const overlap = boxes.some((b, i) => i > 0 && b.top < boxes[i - 1].bottom - 0.5);
   ok(boxes.length >= 2 && boxes.every((b) => b.h >= 24) && !overlap, `#6334 each name on the timeline is a target at least 24px high, and none overlap — ${JSON.stringify(boxes.map((b) => [b.top.toFixed(1), b.h.toFixed(1)]))}`);
+  // #6423: and at the widths where the bar sits under the name, a press can reach the whole of it. What a press hits is asked
+  // of the browser, half a pixel at a time down each name's middle.
+  for (const w of [1280, 860, 760, 380]) {
+    await page.setViewportSize({ width: w, height: 720 });
+    if (w < 821) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
+    const reach = await page.evaluate(() => [...document.querySelectorAll('[data-p3="motion-timeline-edit"]')].filter((n) => n.getClientRects().length).map((n) => {
+      n.scrollIntoView({ block: 'center' });
+      const b = n.getBoundingClientRect();
+      let hit = 0;
+      for (let y = b.top + 0.25; y < b.bottom; y += 0.5) if (n.contains(document.elementFromPoint(b.left + Math.min(20, b.width / 2), y))) hit += 0.5;
+      return [hit, Math.round(b.height * 10) / 10];
+    }));
+    // Less the one pixel two names that touch share: it goes to the lower of them.
+    ok(reach.length >= 2 && reach.every(([hit, h]) => h >= 24 && hit >= h - 1), `#6423 at ${w}, a press reaches the whole of each name on the timeline — ${JSON.stringify(reach)}`);
+  }
   ok(errors.length === 0, `#6335: no console errors (${errors.slice(0, 1).join('') || 'none'})`);
   await page.close();
 }
