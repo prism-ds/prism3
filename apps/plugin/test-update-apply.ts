@@ -7457,6 +7457,65 @@ for (const [ROW, MEMBERS] of [['checkbox-row', 6], ['radio-row', 6]] as const) {
     `${ROW} rows3153/current: the next dry run reads the other ${MEMBERS - 1} current and still reports the one hand edit (${JSON.stringify(post.counts)}, ${JSON.stringify(post.handEdits).slice(0, 200)})`);
 }
 
+/* ── the groups' description (#5843) ─────────────────────────────────────────────────────────────────── */
+section('groups — a set built before #5843 takes the hidden description in place, and nothing already in it moves');
+// THE FILE: each group as main built it before #5843, reconstructed by taking the description out of today's def. THE
+// UPDATE: today's plans. EXPECTED, typed here: 6 members, every node keeping its id (the native `items` slot and its
+// rows among them), every one of those nodes keeping each layout and paint field it had, and one new hidden box between
+// the label and the options. A placed copy shows what its member shows, so that is the most this stand-in can say;
+// whether a real file's placed copies stay put is the live check on the PR. Mutation: the switch on by default →
+// `groups5843/structure`, `groups5843/property`.
+for (const GROUP of ['checkbox-group', 'radio-group'] as const) {
+  const def = componentDefs.find((x) => x.id === GROUP)!;
+  const { descriptionCell: _c, description: _d, ...parts } = def.anatomy!.parts;
+  const { booleans: _b, texts: _t, ...fp } = def.figmaProperties!;
+  const old = {
+    ...def, paintKeys: undefined, tokens: Object.fromEntries(Object.entries(def.tokens).filter(([k]) => !/description|indicator/.test(k))),
+    anatomy: { ...def.anatomy!, parts: { ...parts, container: { ...parts.container, children: ['label', 'items', 'message'] } } }, figmaProperties: fp,
+  } as unknown as ComponentDef;
+  const newPlans = plansOf(GROUP);
+  const w = await world(GROUP, figmaAnatomySet(old, { swapTarget: SWAP_TARGET }), {
+    extraVars: newPlans.flatMap((q) => [...planBoundVars(q.root), ...planPaintVars(q.root)]),
+    extraStyles: newPlans.flatMap((q) => planTextStyles(q.root)),
+  });
+  const kids = (n: Node | undefined): string[] => ((n?.children as Node[] | undefined) ?? []).map((c) => String(c.name));
+  // What a node looks like, by id: every field that places, sizes or paints it.
+  const LOOK = ['type', 'visible', 'layoutMode', 'layoutAlign', 'layoutGrow', 'primaryAxisAlignItems', 'counterAxisAlignItems', 'primaryAxisSizingMode', 'counterAxisSizingMode', 'minWidth', 'boundVariables', 'fills', 'strokes', 'characters', 'textStyleId'];
+  const looks = (): Map<string, string> => {
+    const out = new Map<string, string>();
+    const walk = (n: Node): void => { out.set(String(n.id), JSON.stringify(LOOK.map((k) => (k === 'visible' ? n[k] !== false : n[k])))); ((n.children as Node[] | undefined) ?? []).forEach(walk); };
+    membersOf(w.set()).forEach(walk);
+    return out;
+  };
+  ok(membersOf(w.set()).length === 6 && !membersOf(w.set()).some((m) => kids(m).includes('descriptionCell')), `${GROUP} #5843 groups5843 premise: the file holds 6 members with no description (${kids(membersOf(w.set())[0]).join(', ')})`);
+  const before = identityOf(w.set()), lookBefore = looks();
+  const { pre, res } = await confirm(w, [{ def: GROUP, plans: newPlans }]);
+  const p = pre.sets[0];
+  ok(p.counts.update === 6 && p.counts.add === 0 && p.counts.drop === 0 && p.handEdits.length === 0 && !p.renames.length && !p.blockers.length && !p.replacements.length,
+    `${GROUP} #5843 groups5843/dry run: all 6 members read update, with nothing added, dropped, renamed, replaced or refused (${JSON.stringify(p.counts)}, ${p.blockers.join('; ') || 'no blockers'})`);
+  ok(applyVerdict(res).ok, `${GROUP} #5843 groups5843/verdict: ${applyVerdict(res).headline} (${applyVerdict(res).lines.slice(0, 2).join(' | ').slice(0, 240)})`);
+  const after = identityOf(w.set()), lookAfter = looks();
+  const lost = [...before.members].flatMap(([name, b]) => {
+    const a = after.members.get(name), now = new Set(a?.kids.values() ?? []);
+    return [...(a?.key === b.key && a?.id === b.id ? [] : [`${name} itself`]), ...[...b.kids].filter(([, id]) => !now.has(id)).map(([path]) => `${name}: ${path}`)];
+  });
+  const slots = [...before.members.values()].filter((b) => [...b.kids.keys()].some((path) => /^items#/.test(path))).length;
+  ok(JSON.stringify(after.set) === JSON.stringify(before.set) && after.members.size === 6 && slots === 6 && lost.length === 0,
+    `${GROUP} #5843 groups5843/kept: the set, its 6 members and every node in them keep their ids, the ${slots} items slots among them (${lost.slice(0, 2).join('; ') || 'none lost'})`);
+  const changed = [...lookBefore].filter(([id, look]) => lookAfter.get(id) !== look).map(([id, look]) => `${id}: ${look} -> ${lookAfter.get(id)}`);
+  ok(lookBefore.size > 6 && changed.length === 0, `${GROUP} #5843 groups5843/unmoved: none of the ${lookBefore.size} nodes already there changes a layout, size or paint field (${changed.slice(0, 1).join('').slice(0, 400) || 'none changed'})`);
+  const shape = membersOf(w.set()).filter((m) => {
+    const want = ['label', 'descriptionCell', 'items', ...(/status=error/.test(String(m.name)) ? ['message'] : [])];
+    return !(JSON.stringify(kids(m)) === JSON.stringify(want) && childNamed(m, 'descriptionCell').visible === false && JSON.stringify(kids(childNamed(m, 'descriptionCell'))) === '["description"]');
+  });
+  ok(shape.length === 0, `${GROUP} #5843 groups5843/structure: every member holds the description between the label and the options, hidden (${shape.slice(0, 2).map((m) => `${String(m.name)}: [${kids(m).join(', ')}]`).join('; ') || 'all 6'})`);
+  const props = Object.entries(w.set().componentPropertyDefinitions as Record<string, { type: string; defaultValue?: unknown }>);
+  ok(props.some(([k, d]) => d.type === 'BOOLEAN' && /^description/.test(k) && d.defaultValue === false) && props.some(([k, d]) => d.type === 'TEXT' && /^↳ description text/.test(k)),
+    `${GROUP} #5843 groups5843/property: the set gains the description switch, off, and its text (${JSON.stringify(props.map(([k]) => k))})`);
+  const post = (await previewUpdate(w.host, [{ def: GROUP, plans: newPlans }])).sets[0];
+  ok(post.counts.current === 6 && post.handEdits.length === 0, `${GROUP} #5843 groups5843/current: the next dry run reads all 6 current (${JSON.stringify(post.counts)})`);
+}
+
 /* ── option rows' control-to-label gap (#3173) ──────────────────────────────────────────────────────────── */
 section('option rows — a set built before #3173 (owner Q3173 A) takes the 12px medium gap in place, every member and node kept');
 // THE FILE: each row as main built it before #3173, the medium gap on `space.100` (8px); small and large were already

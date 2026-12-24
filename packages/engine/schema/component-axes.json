@@ -425,7 +425,9 @@
     },
     "members": 6,
     "properties": {
-      "items": "SLOT"
+      "description": "BOOLEAN",
+      "items": "SLOT",
+      "↳ description text": "TEXT"
     }
   },
   "checkbox-row": {
@@ -1363,7 +1365,9 @@
     },
     "members": 6,
     "properties": {
-      "items": "SLOT"
+      "description": "BOOLEAN",
+      "items": "SLOT",
+      "↳ description text": "TEXT"
     }
   },
   "radio-row": {

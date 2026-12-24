@@ -2030,6 +2030,9 @@
         "defaultValue": {
           "type": "string[]"
         },
+        "description": {
+          "type": "node"
+        },
         "disabled": {
           "type": "boolean",
           "default": false
@@ -4982,6 +4985,9 @@
       "props": {
         "defaultValue": {
           "type": "string"
+        },
+        "description": {
+          "type": "node"
         },
         "disabled": {
           "type": "boolean",
