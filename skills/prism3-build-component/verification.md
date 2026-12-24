@@ -128,7 +128,8 @@ published entry. Say "component contract" or "token contract", never a bare "con
 
 `npx tsx packages/engine/component-contract.ts --check` fails when a def moves that surface, and
 names each change with its class: a removed or renamed name is MAJOR, an added one MINOR, a moved
-default PATCH (`docs/30` has the full table). A new def is a MINOR. Raise
-`COMPONENT_CONTRACT_VERSION` by that increment in the same PR, then run
-`npx tsx packages/engine/component-contract.ts --accept`, which refuses until the number is high
-enough. Like `CONTRACT_VERSION`, you raise this number yourself; the fold does not assign it.
+default PATCH (`docs/30` has the full table). A new def is a MINOR. Run
+`npx tsx packages/engine/component-contract.ts --accept` to record it, and add the line it prints to
+your change note, under `engine:`. For a new def that is `component-contract: additive`. Do not raise
+`COMPONENT_CONTRACT_VERSION` or `CONTRACT_VERSION`: the fold assigns both, once per release.
+`npx tsx packages/engine/lint-contract-version.ts` fails a class lower than the change.

@@ -107,7 +107,9 @@ export type LedgerEntry = { readonly def: string; readonly rev: number; readonly
   /** #5879: a hash of the plugin build that wrote the entry (`PRISM3_BUILD`). Between two folds the plans can move with
    *  no version and no def moving, so under another build's entry the plans are printed and compared. Absent on an entry
    *  from before it, read as another build's, and where no build is stamped (a Node test). */
-  readonly build?: string };
+  readonly build?: string;
+  /** #6016: Figma refused this set's canvas labels when it was last written, so it stays due until a run draws them. */
+  readonly undrawn?: true };
 export type Ledger = Readonly<Record<string, LedgerEntry>>;
 
 /** #4154: kept in shared plugin data (`file-record.ts`), so the online and offline builds read one record. */
@@ -333,12 +335,12 @@ export const movedOf = (was: PlanPrint, is: PlanPrint): Moved => {
   };
 };
 
-export type DueReason = 'definition' | 'engine' | 'executor' | 'panel' | 'description' | 'moved';
+export type DueReason = 'definition' | 'engine' | 'executor' | 'panel' | 'description' | 'moved' | 'labels';
 export type SetDue = { readonly state: 'current' | 'unrecorded' }
   /** #3421 (Q39 A): otherwise current, but its last update kept hand edits over changes the plan makes (`held`). Listed
    *  under Kept edits until an update overwrites them or accepts them as the baseline. */
   | { readonly state: 'kept'; readonly held: Held }
-  | { readonly state: 'due'; readonly reason: 'definition' | 'executor' | 'panel' | 'description' | 'moved' }
+  | { readonly state: 'due'; readonly reason: 'definition' | 'executor' | 'panel' | 'description' | 'moved' | 'labels' }
   | { readonly state: 'due'; readonly reason: 'engine'; readonly moved?: Moved }
   /** #2956 (owner decisions 2026-11-17): the set's updates are off (`updates-off.ts`), and who turned them off. Update
    *  file leaves it as it is, so it is never due, and the badge never counts it, whatever its entry says. */
@@ -424,6 +426,8 @@ export const dueOf = (ledger: Ledger, present: readonly string[], now: (def: str
   // (`furnitureDue`, `docPanelDue`) named it. The check then decides what is drawn. Before the panel credit, so a moved
   // set reads `moved`, the reason its row names.
   for (const id of moved) if (present.includes(id) && out[id]?.state === 'current') out[id] = { state: 'due', reason: 'moved' };
+  // LABELS FIGMA REFUSED (#6016): nothing else here sees that the last write left them out.
+  for (const id of present) { if (out[id].state === 'current' && ledger[id]?.undrawn) out[id] = { state: 'due', reason: 'labels' }; }
   // THE FORMAT-DUE CREDIT (#3205): a set otherwise current is due when its usage panel was last checked at another
   // panel format than today's. The panel's drawing moved, not the set's, so nothing else here sees it; without this the
   // set is never in Update file's check, and its panel is never offered or redrawn. A set due for another reason is

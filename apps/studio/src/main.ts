@@ -36,7 +36,8 @@ import { isNewPage, pageOfTab, type PageKey } from './shell/pages';
 import { gripGlyph } from './shell/dom';
 import { menu } from './preview/sections/kit';
 import { setStartAdding, startHoldsWork, startHostMessage, watchStart, type StartLend } from './shell/start-area';
-import { scopeHostMessage } from './shell/scan-scope';
+import { scopeHostMessage, type ScopeLend } from './shell/scan-scope';
+import { remapHostMessage, remapThemed } from './shell/remap';
 import { fileBrands } from './state/mode-label';
 import { activitySteps, kindOf, OP_TITLE, runningRows, type ActivityLend, type ActivityReading, type OpReading, type UpdateReading } from './shell/activity';
 import { openUpdateFile, type AgentRunView, type UpdateFileLend } from './shell/update-file';
@@ -397,13 +398,15 @@ const hostFonts = (): HostFonts => host;
  *  it has. Start offers "From this Figma file" only on a file that holds none. A file this panel applied a theme to holds
  *  one from then on. */
 let fileThemed: boolean | null = null;
+/** The scope control's host (#5563), for Start and Remap. */
+const scopeLend: ScopeLend = { watch: (on) => commit.watchScope(on), select: (id) => commit.selectFrame(id) };
 /** Start's lend (#2075 S2): the scan, Theme, the working brand and the downloads. */
 const startLend = (): StartLend => ({
   host: commit.isFigma ? 'figma' : 'web',
   themed: () => fileThemed,
   scan: (scope) => commit.scanFile(scope),
   stopScan: () => commit.stopScan(),
-  scope: { watch: (on) => commit.watchScope(on), select: (id) => commit.selectFrame(id) },
+  scope: scopeLend,
   openTheme: () => setPage(pageOfTab('brand')),
   // "Use these" (Q-SR11 A): the confirmed draft as the working brand, with Undo load, as any load is; it opens Theme.
   use: (input) => loadReplacing(input, { kind: 'import', label: input.id }),
@@ -440,10 +443,12 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   // #2075 S2: Start's scan goes to Start; the restore's answer says whether the file holds a Prism3 theme (Q-SR1 A).
   if (m.kind === 'scan-progress' || m.kind === 'scan-result' || m.kind === 'scan-error') startHostMessage(m);
   if (PRISM3_HOST === 'figma' && m.kind === 'scan-scope') scopeHostMessage(m.scope);
+  if (PRISM3_HOST === 'figma' && typeof PRISM3_DEV === 'boolean' && PRISM3_DEV && (m.kind === 'layer-scan-progress' || m.kind === 'layer-scan-result' || m.kind === 'layer-scan-error')) remapHostMessage(m);
   // A library file holds no theme of its own (#2879): its variables are the library's, so Start offers the file scan.
   if (m.kind === 'restore-input' || m.kind === 'restore-input-error') fileThemed = true;
   else if (m.kind === 'restore-input-empty' || m.kind === 'restore-input-library') fileThemed = false;
   else if (m.kind === 'apply-result' && m.ok) fileThemed = true;
+  if (PRISM3_HOST === 'figma' && typeof PRISM3_DEV === 'boolean' && PRISM3_DEV) remapThemed();
   // #4808: the file's brand, read for a Reset still waiting: reset to it, or, when the file holds none this build takes,
   // to the last load.
   if (m.kind === 'saved-input' && resetAsked) { resetAsked = false; resetWith(savedFrom(m.input)); }
@@ -1109,6 +1114,7 @@ const mountView = (view: RootView): void => {
         report: reportLend,
         collisions: PRISM3_HOST === 'figma' ? collisionsLend : null,
         documentation: PRISM3_HOST === 'figma' ? documentationLend : null,
+        remap: PRISM3_HOST === 'figma' ? { themed: () => fileThemed, scan: (scope) => commit.scanLayers(scope, posted()), stopScan: () => commit.stopScan(), scope: scopeLend } : null,
         start: startLend(),
         status: PRISM3_HOST === 'figma' ? statusLend : null,
         // #2637 Q384: the bar's Docs. In the plugin the main thread opens the docs in the browser; on the web it is a link.
@@ -1760,7 +1766,7 @@ const closeOpenDetail = (): void => { if (host.openDetail === null) return; setH
 
 /** The static pending texts, one per write that has one: the page rows' pills and the Activity drawer's
  *  phase line read the same words. */
-const PENDING_TEXT = { apply: 'Writing to Figma…', filesetup: 'Setting up file…', styleguide: 'Drawing the style guide…', specs: 'Drawing specs…' } as const;
+const PENDING_TEXT = { apply: 'Writing to Figma…', filesetup: 'Setting up file…', styleguide: 'Drawing style guides…', specs: 'Drawing specs…' } as const;
 /** The style guide's live pending text (#1778), for the Activity drawer: the table being drawn, counted from 1. Before
  *  the first reading, and from a host build older than this one, the pre-#1778 string. The reading is the panel's own
  *  run's, or else an agent's (owner decision Q19 b): one text for both. */
@@ -2203,7 +2209,7 @@ const panelsClean = (confirm: boolean, hold?: readonly string[], specs = false):
   const slot = specs ? 'specsClean' : 'panelsClean';
   if (!commit.isFigma || host[slot].busy) return;
   if (confirm && (updateRun || restoreFailure)) return;
-  setHost({ [slot]: { ...host[slot], busy: confirm ? 'remove' : 'count' } });
+  setHost({ [slot]: { ...host[slot], busy: confirm ? 'remove' : 'count', verdict: null, unread: null } });
   invalidate('host:update');
   commit.postPanelsClean(confirm, hold, specs);
 };
@@ -2331,12 +2337,14 @@ const STEP_OF_OP: Partial<Record<OpKey, StepKey>> = { filesetup: 'setup', apply:
 const advanceUpdate = (m: Parameters<typeof reduce>[1], prev: HostSession): void => {
   const step = updateRun ? stepOf(updateRun) : null;
   if (!step) return;
-  if (step === 'setup' && m.kind === 'file-setup-result') { endStep(m.ok, m.headline, false, true); return; }
+  if (step === 'setup' && m.kind === 'file-setup-result') { endStep(m.ok, m.headline, m.completed === true, true); return; }
   // #4876: a run that drew every spec, some with a note, did all it was asked (`completed`).
   if (step === 'specs' && m.kind === 'component-update-result') { endStep(m.ok, m.headline, m.completed, true); return; }
   if (step === 'theme' && m.kind === 'apply-result') { endStep(m.ok, m.headline, false, true); return; }
   if ((step === 'update' || step === 'cover') && updatePhase === 'recheck' && m.kind === 'update-check') {
     const u = inPlaceOf(step)!;
+    // #6014: Stop pressed while the sets were checked again. The host's own words for a Stop before the first write.
+    if (updateRun!.stopping) { updatePhase = null; endStep(false, '⚠ stopped before writing: nothing updated'); return; }
     // #3421: a set reviewed as blocked only by Theme's variables and styles reads otherwise now that Theme wrote them.
     const same = !m.error && recheckHolds(u.defs, updateReviewed, m.sets);
     if (!same) { updatePhase = null; endStep(false, m.error ?? UPDATE_MOVED); return; }
@@ -2544,7 +2552,7 @@ const updateFileLend: UpdateFileLend = {
   read: () => ({
     fileSets: host.fileSets, liveDue: liveShown() ? host.liveDue : null, counting: counting(), catalog: componentCatalog(), run: updateRun, stopped: updateStopped, off: writeOff(),
     prune: { busy: host.pruneBusy, preview: host.prunePreview, verdict: host.pruneVerdict },
-    retired: host.styleGuideRetired, cleanupBusy: host.styleGuideCleanup === 'pending' || host.styleGuideState === 'pending' || agentRunning('styleguide'),
+    retired: host.styleGuideRetired, cleanupFailed: host.styleGuideCleanup !== null && host.styleGuideCleanup !== 'pending' && !host.styleGuideCleanup.ok ? host.styleGuideCleanup.summary : null, cleanupBusy: host.styleGuideCleanup === 'pending' || host.styleGuideState === 'pending' || agentRunning('styleguide'),
     handEdits: host.handEdits, updateCheck: host.updateCheck, updateProgress: host.updateProgress, queue: host.addQueue, panels: host.docSettings?.panels === true,
     rowState: (id) => rowState(stripRun, id), stopLabel: () => { const v = statusLend.read(); return v.kind === 'running' ? v.stop.label : null; }, runNow: runNowOf,
     panelsOff: host.docSettings?.panels === false, panelsClean: host.panelsClean, specsKept: host.docSettings?.specs ?? null, leads: host.specLeads, specsClean: host.specsClean, updatesOffError: host.updatesOffError,

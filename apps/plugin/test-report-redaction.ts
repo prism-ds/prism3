@@ -322,7 +322,7 @@ const boom = async (): Promise<never> => { throw new TypeError(HOST_SECRET); };
 {
   const src = (await import('node:fs')).readFileSync(new URL('./src/main.ts', import.meta.url), 'utf8');
   for (const phrase of ['No canvas labels for ${defId}: Figma refused the write (', '${notDrawn(set as unknown as PNode, defId)}: Figma refused the write (',
-    'No spec panel for ${def.id}: Figma refused the write (', 'not drawn, Figma refused the write (', 'the named version could not be saved (',
+    'No specs sheet for ${def.id}: Figma refused the write (', 'not drawn, Figma refused the write (', 'the named version could not be saved (',
     'the engine could not plan it (']) {
     const at = src.indexOf(phrase);
     ok(at >= 0 && src.startsWith('${failureDetail(e)})', at + phrase.length),
@@ -466,7 +466,7 @@ const RAW_READS: [file: string, needle: string, cls: 'data' | 'engine' | 'helper
   // The whole file: the MCP paste runtime inside `use_figma`, whose results go to the MCP caller, never the panel.
   ['mcp-steps.ts', '', 'data', 'the MCP paste runtime: results go to the MCP caller, never the panel'],
   ['persist-figma.ts', 'e instanceof UnrecognizedPersistedInputError ? e.message', 'engine', "the bar Reset's read: the engine's refusal sentence, in `saved-input`'s error, which the panel does not show; a host throw posts failureDetail"],
-  ['panel-census.ts', 'removeOwn(node, ', 'data', "Clean up's panel tab, not Activity"],
+  ['panel-census.ts', 'misses.push(', 'data', "Clean up's panel tab, not Activity"],
   ['preload-fonts.ts', "'load failed'", 'data', 'the apply line names the face only'],
   ['prune-figma.ts', 'counts.failed.push', 'data', "prune's failed list: the summary prints its count; the names go to sink.data"],
   ['theme-ports.ts', '/Limited to (\\d+) modes?/i.exec(', 'data', "the mode probe's cap: only the number it parses is kept, posted as the refusal's count and agent data"],

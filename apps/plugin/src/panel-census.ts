@@ -105,9 +105,13 @@ export const removeUneditedPanels = async (api: Pick<PanelApi, 'root'>, hold: Re
   for (const { node, tag } of kind.live(api.root)) {
     if (hold.has(tag.set)) { held++; continue; }
     const key = kind === USAGE ? DOC_PANEL_KEY : SPEC_PANEL_KEY;
+    const miss = (e: unknown): void => { misses.push(`${tag.def}: ${(e as Error)?.message ?? String(e)}`); };
+    // #6015: one that can't be read is a miss of its own, so a throw here never hides the ones already removed.
+    let same = false;
+    try { same = await kind.unedited(api, node); } catch (e) { miss(e); continue; }
     // #5897: a copy of the edited one is named while the two are still side by side, as a redraw names them.
-    if (!(await kind.unedited(api, node))) { kept++; try { nameCopies(node, key); } catch { /* the copy is left as it was */ } continue; }
-    try { removeOwn(node, key); removed++; } catch (e) { misses.push(`${tag.def}: ${(e as Error)?.message ?? String(e)}`); }
+    if (!same) { kept++; try { nameCopies(node, key); } catch { /* the copy is left as it was */ } continue; }
+    try { removeOwn(node, key); removed++; } catch (e) { miss(e); }
   }
   return { removed, kept, held, misses };
 };

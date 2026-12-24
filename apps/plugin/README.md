@@ -617,14 +617,21 @@ are; `test-layer-scan.ts` holds the two counts equal over one file.
   hold Figma, and it can be stopped: it then returns what it has, with `partial: true`. Start's scan pauses the same way.
 
 The messages are `layer-scan` (with a `scope`), answered by `layer-scan-progress` and `layer-scan-result` or
-`layer-scan-error`, and `scan-stop`. No screen sends `layer-scan` yet. It writes nothing.
+`layer-scan-error`, and `scan-stop`. The result's `own` names the variables and styles that are the open brand's
+(`src/own-bindings.ts`), so the page can leave those alone. It writes nothing.
 
 **What a scan reads is chosen first, on screen.** The scope control (`apps/studio/src/shell/scan-scope.ts`) offers
 Selection, This page and Whole file, and the page's frames, where picking one selects it on the canvas. Start's "From this
-Figma file" uses it, and Remap will. Selection stands while something is selected and This page when nothing is; Whole file
+Figma file" uses it, and so does Remap. Selection stands while something is selected and This page when nothing is; Whole file
 never stands unless picked. While a control is on screen the panel sends `scan-scope-watch`, and `src/scan-scope.ts` answers
 with `scan-scope`: names, types and sizes, now and as the selection moves, and never what a frame holds. So nothing is read
 until Scan is pressed, and the control states no layer count. `select-frame` selects a picked frame.
+
+**Remap's page is in the development build only.** `apps/studio/src/shell/remap.ts` is the rail's seventh area, after Docs:
+the scope control, the scan with Stop, and the found list. It can't match or apply yet, so `PRISM3_DEV` guards its rail
+entry (`shell/pages.ts`) and its page (`shell/frame.ts`, `main.ts`), esbuild drops both from the two releases, and
+`lint-release-bundle.ts` fails by name (`dev-remap-tile`, `dev-remap-page`) if either comes back. Shipping it is taking
+those guards out. With seven areas the rail tightens its tiles below 466px (`rail.ts` `fit`), so they all fit at 380 × 420.
 
 ## Scope (#2879 — a file that uses a published Prism3 library)
 

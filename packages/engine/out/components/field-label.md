@@ -56,7 +56,7 @@ Place above every field as its accessible name. A field the user types a form en
 
 - **Screen readers:** none (native `<label>` element)
 
-  Prefer a native \<label for=id>; use aria-label / aria-labelledby only when a visible label genuinely cannot be shown (a search field, counter or slider with a hidden label — and it still exists in the DOM). The required marker is visual; the field carries required / aria-required, or for a slider, "required" in the thumb's accessible name, so the state is not marker-only.
+  Prefer a native \<label for=id>; use aria-label / aria-labelledby only when a visible label genuinely cannot be shown (a search field, counter or slider with a hidden label — and it still exists in the DOM). The required marker is visual, so render it with aria-hidden="true"; the field carries required / aria-required, or for a slider, "required" in the thumb's accessible name, so the state is not marker-only.
 
 ### WCAG
 

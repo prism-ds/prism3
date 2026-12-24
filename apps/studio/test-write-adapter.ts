@@ -76,6 +76,9 @@ accepts('component-result with a malformed completed', { type: 'component-result
   { kind: 'component-result', ok: false, headline: '✗ x', summary: 's', completed: false , lines: null, causes: null });
 accepts('file-setup-result', { type: 'file-setup-result', ok: true, headline: '✓ 9 pages', summary: 'p' },
   { kind: 'file-setup-result', ok: true, headline: '✓ 9 pages', summary: 'p' });
+// #6016 (mutation: `completed` dropped from the adapter's `file-setup-result` → this arm): partly refused, and run to its end.
+accepts('#6016 file-setup-result that completed with a part refused', { type: 'file-setup-result', ok: false, completed: true, headline: '⚠ file partly set up', summary: 'p' },
+  { kind: 'file-setup-result', ok: false, headline: '⚠ file partly set up', summary: 'p', completed: true });
 accepts('file-setup-result without a headline', { type: 'file-setup-result', ok: false, summary: 'p' },
   { kind: 'file-setup-result', ok: false, headline: '✗ setup failed', summary: 'p' });
 accepts('style-guide-result', { type: 'style-guide-result', ok: true, headline: '✓ 4 tables', summary: 't' },

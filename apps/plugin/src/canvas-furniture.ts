@@ -291,6 +291,8 @@ export interface FurnitureOutcome {
   scrims: number;
   /** Instances of this def's earlier furniture removed first: on the set's parent, and this set's on any other. */
   cleared: number;
+  /** #6016: Figma refused the draw, so the set has no labels, or only some; `skipped` says why. */
+  refused?: true;
   /** A part not drawn, as the verdict sentence: a missing variant, a set with no parent, an ungrouped set. */
   skipped: string[];
   /** The templates this set needed and the file does not hold (#2598). Reported once per run (`templatesLine`). */
@@ -816,7 +818,7 @@ export const furnishUpdate = async (
       if (panel) withPanel(f, await panel(sets[0], o.def));
       out.push(f);
     }
-    catch (e) { out.push({ def: o.def, parent: '', columns: 0, rows: 0, backdrops: 0, scrims: 0, cleared: 0, skipped: [`No canvas labels for ${o.def}: Figma refused the write (${failureDetail(e)})`], fontMisses: [] }); }
+    catch (e) { out.push({ def: o.def, parent: '', columns: 0, rows: 0, backdrops: 0, scrims: 0, cleared: 0, skipped: [`No canvas labels for ${o.def}: Figma refused the write (${failureDetail(e)})`], fontMisses: [], refused: true }); }
   }
   return out;
 };
@@ -907,7 +909,7 @@ export const docBlockParts = (outcomes: readonly FurnitureOutcome[], action: 'bu
   if (!outcomes.some((o) => o.missing?.includes(DOC_BLOCK_SET))) return null;
   // #4184: Update file by its whole name, never the short "update".
   const again = action === 'build' ? 'build again' : 'run Update file again';
-  const head = `No usage panels drawn: this file has no ${DOC_BLOCK_SET} component`;
+  const head = `No usage sheets drawn: this file has no ${DOC_BLOCK_SET} component`;
   if (fix && !fix.theme) return [`${head}, and it is built from the theme`, `Run Update file with Theme ticked, then ${again}`];
   if (fix?.lacks.length) return [head, `Build ${fix.lacks.join(', ')}, then run Set up file and ${again}`];
   return [head, `Run Set up file, then ${again}`];
@@ -972,13 +974,16 @@ export const templateCauses = (outcomes: readonly FurnitureOutcome[], action: 'b
  * #3467 (Q2 A): `_Doc-block` is not a warning template. A set built without its usage panel was built correctly, and on a
  * fresh file the template's absence is expected, so it adds the run's note (`docBlockNotes`) and leaves `ok` and the
  * headline as they are. `_Label` and the backdrops keep Q284.3 A's warning.
+ *
+ * #6016: a build whose labels Figma refused is a warning by the same rule. An update counts them itself (#4954).
  */
 export const withTemplateWarning = <V extends { ok: boolean; headline: string; causes?: Cause[] }>(verdict: V, outcomes: readonly FurnitureOutcome[], action: 'build' | 'update', fix: DocBlockFix | null = null): V => {
   // #3467 Q2 A: a missing `_Doc-block` is a note. It rides the verdict as it is, `ok` and headline untouched.
   const notes = docBlockNotes(outcomes, action, fix);
   const noted = notes.length ? { ...verdict, causes: mergeCauses(verdict.causes, notes) } : verdict;
-  return outcomes.some((o) => warnMissingOf(o).length)
+  const refused = action === 'build' ? outcomes.filter((o) => o.refused) : [];
+  return refused.length || outcomes.some((o) => warnMissingOf(o).length)
     ? { ...noted, ok: false, headline: verdict.headline.startsWith('✓') ? `⚠${verdict.headline.slice(1)}` : verdict.headline,
-      causes: mergeCauses(noted.causes, templateCauses(outcomes, action)) }
+      causes: mergeCauses(noted.causes, [...templateCauses(outcomes, action), ...refused.map((o) => cause('warn', o.def, CAUSE_WHAT.built, o.skipped))]) }
     : noted;
 };

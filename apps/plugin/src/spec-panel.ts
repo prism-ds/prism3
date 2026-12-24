@@ -404,7 +404,7 @@ const drawSpec = async (api: SpecApi, set: PNode, def: ComponentDef, opts: SpecD
   const fam = panelFamily(def.id);
   if (fam && fam.lead !== def.id) return out;
   const parent = set.parent as PanelParent | null | undefined;
-  if (!parent || typeof parent.appendChild !== 'function') { out.skipped.push(`No spec panel for ${def.id}: the set has no parent to place it on`); return out; }
+  if (!parent || typeof parent.appendChild !== 'function') { out.skipped.push(`No specs sheet for ${def.id}: the set has no parent to place it on`); return out; }
   const blocks = findDocBlock(api);
   if (!blocks) { out.missing = [DOC_BLOCK_SET]; return out; }
   const variant = (type: DocBlockType, size: DocBlockSize = SIZE): PNode | undefined => (blocks.children ?? []).find((m) => m.name === docBlockVariant(type, size));
@@ -636,7 +636,7 @@ const drawSpec = async (api: SpecApi, set: PNode, def: ComponentDef, opts: SpecD
     panel.remove?.();
     delete out.redlines;
     out.sets = [];
-    out.skipped.push(`No spec panel for ${def.id}: "${hits[0].name ?? 'a layer'}" sits where the panel goes. Move it, then draw specs again`);
+    out.skipped.push(`No specs sheet for ${def.id}: "${hits[0].name ?? 'a layer'}" sits where the sheet goes. Move it, then draw specs again`);
     return out;
   }
 
@@ -817,8 +817,8 @@ const drawRedlines = async (
 export const specItems = (o: SpecOutcome | undefined): string[] => {
   if (!o) return [];
   const parts = [...o.skipped];
-  for (const k of o.kept) parts.push(`The spec panel for ${o.def} was edited by hand, so it is kept as "${k}" below the new one`);
-  if (o.drawn && o.misses.length) parts.push(`Parts of the spec panel for ${o.def} were not written (${o.misses.slice(0, 3).join('; ')}${o.misses.length > 3 ? '; …' : ''})`);
+  for (const k of o.kept) parts.push(`The specs sheet for ${o.def} was edited by hand, so it is kept as "${k}" below the new one`);
+  if (o.drawn && o.misses.length) parts.push(`Parts of the specs sheet for ${o.def} were not written (${o.misses.slice(0, 3).join('; ')}${o.misses.length > 3 ? '; …' : ''})`);
   return parts;
 };
 
@@ -849,11 +849,11 @@ export const specTargets = (api: Pick<PanelApi, 'root'>, onlyDef?: string, page?
     if (!d.figmaProperties || panelFamily(d.id)?.lead !== d.id) continue;
     if (onlyDef !== undefined && panelFamily(onlyDef)?.lead !== d.id && onlyDef !== d.id) continue;
     const hit = sets.filter((s) => s.name === d.id);
-    if (hit.length && !hit.some(here)) { if (onlyDef !== undefined) skipped.push(`No spec panel for ${d.id}: its set is not on this page`); continue; }
+    if (hit.length && !hit.some(here)) { if (onlyDef !== undefined) skipped.push(`No specs sheet for ${d.id}: its set is not on this page`); continue; }
     if (hit.length === 1) targets.push({ def: d, set: hit[0] });
     // Two sets of one name: which one the panel documents is not this command's call, as for Update.
-    else if (hit.length > 1) skipped.push(`No spec panel for ${d.id}: the file has ${hit.length} sets named ${d.id}`);
-    else if (onlyDef !== undefined) skipped.push(`No spec panel for ${d.id}: its set is not in the file`);
+    else if (hit.length > 1) skipped.push(`No specs sheet for ${d.id}: the file has ${hit.length} sets named ${d.id}`);
+    else if (onlyDef !== undefined) skipped.push(`No specs sheet for ${d.id}: its set is not in the file`);
   }
   return { targets, skipped };
 };

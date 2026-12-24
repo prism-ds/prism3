@@ -147,12 +147,12 @@ export const STRIP_COPY = {
     float: 'size and layout variables', color: 'color variables', styles: 'effect and gradient styles', grid: 'grid styles',
     'type-vars': 'type variables', 'text-styles': 'text styles', motion: 'motion variables',
   } as Record<ApplyStageKey, string>,
-  step: { setup: 'Setting up the file', theme: 'Applying the theme', update: 'Updating sets in place', sets: 'Adding sets', guides: 'Drawing the style guides', specs: 'Drawing specs',
+  step: { setup: 'Setting up the file', theme: 'Applying the theme', update: 'Updating components', sets: 'Adding sets', guides: 'Style guides', specs: 'Specs',
     // #3308 (Q3308.4 A), DRAFT.
-    cover: 'Drawing the cover and About this library' } as Record<StepKey, string>,
+    cover: 'Cover' } as Record<StepKey, string>,
   adding: (name: string): string => `Adding ${name}`,
   /** Each step's name after "Stop after", "Stopped after" and "Stopped at". */
-  stopName: { setup: 'Set up file', theme: 'Theme', update: 'the update', sets: 'To add', guides: 'Style guides', specs: 'Specs', cover: 'the cover' } as Record<StepKey, string>,
+  stopName: { setup: 'Set up file', theme: 'Theme', update: 'the update', sets: 'To add', guides: 'Style guides', specs: 'Specs', cover: 'Cover' } as Record<StepKey, string>,
   theCheck: 'the check',
   of: (n: number, of: number): string => `${n} of ${of}`,
   still: (what: string): string => `Still working on ${what}`,
@@ -301,10 +301,14 @@ export const stripVerdict = (x: {
   }
   // #4067: the update's count is its own verdict's sets written to (`wroteTo`), the number its headline gives, never
   // the in-place pass's progress, which counts only the sets whose members it writes (a run of 6 sets so counted wrote to 37).
-  const words = x.results.map((r) => (r.step === 'update' ? (x.icons && !(r.sets ?? u?.done) ? r.headline.replace(/^[✓✗⚠]\s*(.)/u, (_m, c: string) => c.toUpperCase()) : STRIP_COPY.updated(r.sets ?? u?.done ?? 0)) : STRIP_COPY.done[r.step]));
+  // #6016: these two are warned when part or all of what their word names was refused, so their own headline stands for it.
+  const partly = (r: Result): boolean => !!r.warn && (r.step === 'setup' || r.step === 'cover');
+  const said = (h: string): string => h.replace(/^[✓✗⚠]\s*(.)/u, (_m, c: string) => c.toUpperCase());
+  const words = x.results.map((r) => (partly(r) ? said(r.headline) : r.step === 'update' ? (x.icons && !(r.sets ?? u?.done) ? said(r.headline) : STRIP_COPY.updated(r.sets ?? u?.done ?? 0)) : STRIP_COPY.done[r.step]));
   // #3308: each step that had problems says so in its own headline, after the steps; the line is then a warning.
-  const warned = x.results.filter((r) => r.warn).map((r) => `${r.headline.replace(/^[✓✗⚠]\s*/, '')}. `).join('');
-  return { tone: warned ? 'warn' : 'ok', what: words.length === 1 ? words[0] : STRIP_COPY.fileUpdated, n: clock, sub: `${words.length > 1 ? `${words.join(', ')}. ` : ''}${warned}${STRIP_COPY.details}` };
+  const problems = x.results.some((r) => r.warn);
+  const warned = x.results.filter((r) => r.warn && !partly(r)).map((r) => `${r.headline.replace(/^[✓✗⚠]\s*/, '')}. `).join('');
+  return { tone: problems ? 'warn' : 'ok', what: words.length === 1 ? words[0] : STRIP_COPY.fileUpdated, n: clock, sub: `${words.length > 1 ? `${words.join(', ')}. ` : ''}${warned}${STRIP_COPY.details}` };
 };
 
 /** What `main.ts` lends the Updates drawer of the strip (#3170 part 2; #4992 S4): the strip now, from the run and the clock

@@ -381,6 +381,8 @@ export type CoverOutcome = {
   did: 'drawn' | 'redrawn' | 'refreshed' | 'version' | 'none';
   /** Why nothing was done, when it was not. */
   skipped?: string;
+  /** #6016: Figma refused the write, so the run is a warning. */
+  refused?: true;
   /** The version now shown, when it was set. */
   engine?: string;
   /** The brand name now shown, when it was set. */
