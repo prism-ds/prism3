@@ -261,6 +261,10 @@ export const PRODUCT_PAIRS = [
   // icon on its hover wash. Each label sits on the page below its mark, so `text` and `text-2` on `bg-page` hold them.
   ['rail-sel-ink', 'rail-sel-fill', 3, 'the rail\'s current tile\'s icon on its tint (#5135)'],
   ['icon', 'levers-bg', 3, 'a rail tile\'s icon on its hover wash (#5135)'],
+  // #5484 (Q-CT13 A): a picked choice's edge on each ground it sits on, and its check on the blue.
+  ['rail-sel-ink', 'bg-page', 3, 'a picked choice\'s edge on a card (#5484)'],
+  ['rail-sel-ink', 'levers-bg', 3, 'a picked choice\'s edge on the levers panel (#5484)'],
+  ['bg-page', 'rail-sel-ink', 4.5, 'the check on a picked choice\'s mark (#5484)'],
 ];
 export const PRODUCT_FOR = (mode) => PRODUCT_VARS.map(([n, l, d, k]) => [n, mode === 'light' ? l : d, k]);
 

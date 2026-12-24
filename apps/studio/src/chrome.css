@@ -318,11 +318,10 @@
   color: var(--p3-text-2); font-family: var(--p3-font-ui); font-size: var(--p3-fs-14); font-weight: var(--p3-fw-default);
 }
 .p3-tab:where(:not(:disabled, [aria-disabled="true"])):hover { color: var(--p3-text); }
-.p3-tab[aria-selected="true"] { color: var(--p3-text); font-weight: var(--p3-fw-emphasis); border-bottom-color: var(--p3-text); }
-/* #4810 (the owner's option B) and Q5484.4 A: a page's tabs, in the row at its top, underline the selected one in the tool
-   accent, Prism3's own, never the loaded brand. A tab row inside a drawer keeps the text ink. SCOPED_ALLOW
-   (chrome/esbuild-plugin.mjs) types every rule that reads it: this one and, since #5825, the progress fills. */
-:is(.p3-nav, .p3-pagehead) .p3-tab[aria-selected="true"] { border-bottom-color: var(--p3-tool-accent); }
+.p3-tab[aria-selected="true"] { color: var(--p3-text); font-weight: var(--p3-fw-emphasis); border-bottom-color: var(--p3-tool-accent); }
+/* #4810 (the owner's option B), Q5484.4 A and Q-CT15 A: every tab row underlines the selected tab in the tool accent,
+   Prism3's own, never the loaded brand; Updates' row kept the text ink until Q-CT15. SCOPED_ALLOW
+   (chrome/esbuild-plugin.mjs) types every rule that reads it: the one above and, since #5825, the progress fills. */
 .p3-tab:focus-visible { outline: none; }
 .p3-tab:focus-visible::before {
   content: ""; position: absolute; inset: var(--p3-space-150) calc(-1 * var(--p3-space-075)); pointer-events: none;
@@ -1079,7 +1078,11 @@ fieldset.p3-lever > legend.p3-lever-head { padding-block-end: var(--p3-rhythm-la
 .p3-choice[data-stack="true"] > .p3-seg-tab { flex: none; }
 .p3-chips-one[data-stack="true"] > .p3-btn.p3-chip { justify-content: flex-start; }
 .p3-btn.p3-chip { min-height: var(--p3-ctl-h-xs); padding: 0 var(--p3-space-150); gap: var(--p3-space-050); font-weight: var(--p3-fw-default); }
-.p3-btn.p3-chip[aria-pressed="true"] { border-color: var(--p3-ctl-edge); }
+.p3-btn.p3-chip[aria-pressed="true"] { border-color: var(--p3-rail-sel-ink); font-weight: var(--p3-fw-emphasis); }
+/* #5484 (Q-CT13 to Q-CT15 A): the one choice picked among several takes the rail's blue on its edge and a filled check, with
+   its name in bold, so color is never the only sign. A checkbox, a switch and a slider stay in ink. */
+.p3-ico.p3-picked { box-sizing: border-box; padding: var(--p3-space-025); border-radius: var(--p3-radius-pill); background: var(--p3-rail-sel-ink); color: var(--p3-bg-page); }
+:is(.p3-chip, .p3-mo-tile):not([aria-pressed="true"]) .p3-picked { display: none; }
 /* Modes: a check per mode, its name and its note on one line (concept v6). The row is the control and its
    target; the box is the drawn edge (field-edge on the page, B1). Light is a fixed row, not a control: its box is
    dashed, as v6 draws a check that cannot change.
@@ -1273,7 +1276,7 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
   font-family: var(--p3-font-mono); font-size: var(--p3-fs-12);
 }
 .p3-step:where(:not(:disabled, [aria-disabled="true"])):hover { border-color: var(--p3-field-edge-hover); }
-.p3-step[aria-pressed="true"] { border: var(--p3-bw-thick) solid var(--p3-ctl-edge); padding: calc(var(--p3-space-075) - var(--p3-bw-hairline)); font-weight: var(--p3-fw-emphasis); }
+.p3-step[aria-pressed="true"] { border: var(--p3-bw-thick) solid var(--p3-rail-sel-ink); padding: calc(var(--p3-space-075) - var(--p3-bw-hairline)); font-weight: var(--p3-fw-emphasis); }
 .p3-step-chip { display: block; height: var(--p3-space-300); border-radius: var(--p3-radius-md); }
 .p3-step-key, .p3-step-ratio { display: flex; align-items: center; gap: var(--p3-space-050); }
 .p3-step-ratio { color: var(--p3-text-2); }
@@ -1565,7 +1568,8 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 }
 .p3-mo-tile:where(:not(:disabled, [aria-disabled="true"])):hover { border-color: var(--p3-field-edge-hover); }
 .p3-mo-tile:focus-visible { outline: var(--p3-focus-width) solid var(--p3-focus-ring); outline-offset: var(--p3-focus-offset); }
-.p3-mo-tile[aria-pressed="true"] { border-color: var(--p3-text); outline: var(--p3-bw-hairline) solid var(--p3-text); }
+.p3-mo-tile[aria-pressed="true"] { border-color: var(--p3-rail-sel-ink); outline: var(--p3-bw-hairline) solid var(--p3-rail-sel-ink); }
+.p3-mo-tile-name > .p3-picked { display: inline-block; vertical-align: text-bottom; }
 .p3-mo-tile[aria-pressed="true"]:focus-visible { outline: var(--p3-focus-width) solid var(--p3-focus-ring); }
 .p3-mo-tile-scene { display: block; height: calc(var(--p3-gbar-h) * 2); overflow: hidden; border-bottom: var(--p3-bw-hairline) solid var(--p3-line-1); }
 .p3-mo-tile-scene > .mo-scene { width: 200%; height: 200%; border: 0; border-radius: 0; scale: 0.5; transform-origin: 0 0; }
@@ -1634,7 +1638,7 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 }
 .p3-vpick:where(:not(:disabled, [aria-disabled="true"])):hover { border-color: var(--p3-field-edge-hover); }
 .p3-vpick:focus-visible { outline: var(--p3-focus-width) solid var(--p3-focus-ring); outline-offset: var(--p3-focus-offset); }
-.p3-vpick[aria-pressed="true"] { border: var(--p3-bw-thick) solid var(--p3-ctl-edge); padding: calc(var(--p3-space-075) - var(--p3-bw-hairline)) calc(var(--p3-space-100) - var(--p3-bw-hairline)); font-weight: var(--p3-fw-emphasis); }
+.p3-vpick[aria-pressed="true"] { border: var(--p3-bw-thick) solid var(--p3-rail-sel-ink); padding: calc(var(--p3-space-075) - var(--p3-bw-hairline)) calc(var(--p3-space-100) - var(--p3-bw-hairline)); font-weight: var(--p3-fw-emphasis); }
 .p3-vpick-key { display: flex; align-items: center; gap: var(--p3-space-050); font-family: var(--p3-font-mono); }
 .p3-vpick-sample { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--p3-text); line-height: var(--p3-lh-compact); }
 .p3-vpick-sample[data-wrap="true"] { white-space: normal; }
@@ -2131,9 +2135,9 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
   justify-content: flex-start; align-items: flex-start; gap: var(--p3-space-150); width: 100%; min-height: 0; padding: var(--p3-space-100) var(--p3-space-150);
   border-color: var(--p3-field-edge); background-color: var(--p3-bg-page); white-space: normal; text-align: left; font-weight: var(--p3-fw-default);
 }
-.p3-btn.p3-scope-opt[aria-checked="true"] { border: var(--p3-bw-thick) solid var(--p3-ctl-edge); padding: calc(var(--p3-space-100) - var(--p3-bw-hairline)) calc(var(--p3-space-150) - var(--p3-bw-hairline)); }
+.p3-btn.p3-scope-opt[aria-checked="true"] { border: var(--p3-bw-thick) solid var(--p3-rail-sel-ink); padding: calc(var(--p3-space-100) - var(--p3-bw-hairline)) calc(var(--p3-space-150) - var(--p3-bw-hairline)); }
 .p3-scope-dot { flex: none; box-sizing: border-box; width: var(--p3-space-200); height: var(--p3-space-200); margin-top: var(--p3-space-025); border: var(--p3-bw-hairline) solid var(--p3-field-edge); border-radius: var(--p3-radius-pill); }
-.p3-scope-opt[aria-checked="true"] .p3-scope-dot { border: var(--p3-space-050) solid var(--p3-text); }
+.p3-scope-opt[aria-checked="true"] .p3-scope-dot { border: var(--p3-space-050) solid var(--p3-rail-sel-ink); }
 .p3-scope-opt[aria-disabled="true"] .p3-scope-dot { border-color: var(--p3-disabled-edge); }
 .p3-scope-text { display: grid; gap: var(--p3-space-025); min-width: 0; overflow-wrap: anywhere; }
 /* The line under a name stays readable when its choice is off: it is what says why. */
@@ -2279,7 +2283,7 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 /* The chosen option takes the selected look the steps and the value picker draw (`.p3-step`, `.p3-vpick`): the thick
    selected edge, its added width taken out of the padding so the option keeps its size. */
 .p3-review-control .p3-btn { gap: var(--p3-space-075); padding-inline: var(--p3-space-150); }
-.p3-review-control .p3-btn[aria-pressed="true"] { border: var(--p3-bw-thick) solid var(--p3-ctl-edge); padding-inline: calc(var(--p3-space-150) - var(--p3-bw-thick) + var(--p3-bw-hairline)); }
+.p3-review-control .p3-btn[aria-pressed="true"] { font-weight: var(--p3-fw-emphasis); border: var(--p3-bw-thick) solid var(--p3-rail-sel-ink); padding-inline: calc(var(--p3-space-150) - var(--p3-bw-thick) + var(--p3-bw-hairline)); }
 .p3-review-note { color: var(--p3-text-2); font-weight: var(--p3-fw-default); }
 .p3-review-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; }
 .p3-review-foot { display: grid; gap: var(--p3-space-150); padding: var(--p3-space-150) var(--p3-space-300); border-top: var(--p3-bw-hairline) solid var(--p3-line-1); background: var(--p3-bg-page); }
@@ -2758,6 +2762,7 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
   /* A value's sample is brand content for its face, size or radius, never for its ink: on a selected value it inks and edges
      in HighlightText too, or the chrome's own ink would sit on the Highlight fill. */
   :is(.p3-step, .p3-vpick)[aria-pressed="true"] :is(.p3-vpick-sample, .p3-radius-sample) { color: HighlightText; border-color: HighlightText; }
+  .p3-ico.p3-picked { background: transparent; }
   .p3-check:is([aria-checked="true"], [aria-checked="mixed"]) .p3-check-box { background-color: Highlight; border-color: Highlight; }
   .p3-check:is([aria-checked="true"], [aria-checked="mixed"]) .p3-check-box > .p3-ico { color: HighlightText; }
   .p3-switch-knob { background-color: CanvasText; }

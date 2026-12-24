@@ -15,7 +15,7 @@
  */
 import { leverManifest, type Lever } from '@prism3/engine';
 import { leverHook } from '../levers/controls';
-import { glyph, h, hook, switchEl } from '../shell/dom';
+import { glyph, h, hook, pickedMark, switchEl } from '../shell/dom';
 import { leverInUse } from '../state/lever-in-use';
 import { holdPersist, lastError, rebuild, releasePersist, searchQuery, setSearchHits, wentBack } from '../state/store';
 import { noteSectionEdit } from '../preview/follow-edit';
@@ -730,7 +730,7 @@ export const chipChoice = <V extends string>(label: string, role: string, option
     const b = hook(h('button', 'p3-btn p3-btn-page p3-chip'), `${role}-${o.v}`);
     b.type = 'button';
     b.dataset.value = o.v;
-    b.append(h('span', 'p3-btn-label', o.l));
+    b.append(pickedMark(), h('span', 'p3-btn-label', o.l));
     b.onclick = () => { if (b.getAttribute('aria-pressed') !== 'true') onPick(o.v); };
     return b;
   });

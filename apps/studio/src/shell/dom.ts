@@ -187,6 +187,9 @@ export const glyph = (name: Glyph): SVGSVGElement => {
   svg.dataset.icon = GLYPHS[name];
   return svg;
 };
+/** The mark on the one choice picked among several (#5484, Q-CT13 and Q-CT14 A): a filled check in the rail's blue, beside a
+ *  blue edge and a bold name. A checkbox, a switch and a slider keep theirs in ink. */
+export const pickedMark = (): SVGSVGElement => { const g = glyph('check'); g.classList.add('p3-picked'); return g; };
 /**
  * A STATE'S MARK IN A MESSAGE (#5827, owner decision 2026-12-22): in the panel a warning, a success or a failure shows the
  * drawn icon, never the text character. The plugin writes `⚠`, `✓` and `✗` into its messages, and they stay in the data:

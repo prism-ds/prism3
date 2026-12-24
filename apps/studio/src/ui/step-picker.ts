@@ -18,7 +18,7 @@
  * step, Enter or Space chooses, Escape closes. A choice does not move the picker's focus.
  */
 import { contrast, formatRatio, hexToRgb } from '@prism3/engine';
-import { glyph, h, hook } from '../shell/dom';
+import { glyph, h, hook, pickedMark } from '../shell/dom';
 
 export type PickerStep = { readonly key: string; readonly hex: string };
 export type PickerPalette = { readonly palette: string; readonly steps: readonly PickerStep[] };
@@ -114,7 +114,7 @@ export const stepPicker = (o: StepPickerOpts): { el: HTMLElement; focusCurrent: 
       chip.dataset.content = '';
       chip.style.background = s.hex;
       const key = h('span', 'p3-step-key', s.key);
-      if (cur) key.append(glyph('check'));
+      if (cur) key.append(pickedMark());
       const r = h('span', 'p3-step-ratio', ratio !== null ? fmtRatio(ratio) : '');
       if (below) r.append(glyph('x'));
       b.append(chip, key, r);

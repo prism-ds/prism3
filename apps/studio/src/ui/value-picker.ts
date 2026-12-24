@@ -13,7 +13,7 @@
  * calls `onReset()`, and the host writes the brand and repaints by store subscription, as every new control does.
  * Escape and Close call `onClose()`; the host returns focus to the control that opened it.
  */
-import { glyph, h, hook } from '../shell/dom';
+import { glyph, h, hook, pickedMark } from '../shell/dom';
 
 export type PickerValue = {
   /** The value written when it is chosen. */
@@ -87,7 +87,7 @@ export const valuePicker = (o: ValuePickerOpts): { el: HTMLElement; focusCurrent
     b.tabIndex = -1;
     const key = h('span', 'p3-vpick-key', x.label);
     if (x.note) key.append(h('span', 'p3-vpick-note', x.note));
-    if (cur) key.append(glyph('check'));
+    if (cur) key.append(pickedMark());
     const samp = h('span', 'p3-vpick-sample');
     // The sample is drawn in the brand's type, at this value: content, not chrome.
     samp.dataset.content = '';

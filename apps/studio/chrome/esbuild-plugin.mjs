@@ -272,22 +272,29 @@ const canaryLeaks = (modes, [name, path, kind]) => ['light', 'dark'].flatMap((mo
  * blue icon (#5135) draws the steps the focus ring (#2144) draws, Prism3's primary 600 and 450, by the owner's R1.
  */
 export const HELD_SELECTED = '.p3-seg-tab:is([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"]):is(:disabled, [aria-disabled="true"]):not([aria-busy="true"])';
-const TOP_TAB = ':is(.p3-nav, .p3-pagehead) .p3-tab[aria-selected="true"]';
+const TOP_TAB = '.p3-tab[aria-selected="true"]';
 /** #5825 (owner decision, 2026-12-22): the progress fills, a bar's in each engine's pseudo-element and the run ring's arc. */
 const PROGRESS_FILLS = [['.p3-op-prog::-webkit-progress-value', 'background'], ['.p3-op-prog::-moz-progress-bar', 'background'], ['.p3-upd-ringfill', 'stroke'],
   // #5867 (approved as drawn, 2026-12-22): the ring on the row an update is writing.
   ['.p3-upd-lead-mark > .p3-spin::before', 'border-top-color']];
 export const RAIL_SEL_MARK = '.p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-tile[aria-current="page"] > .p3-tile-mark';
 const RAIL_SEL_ICO = `${RAIL_SEL_MARK} > .p3-ico`;
+/** #5484 (Q-CT13 to Q-CT15 A, the owner, 2026-12-24): the blue on the one choice picked among several, its edge and its filled
+ *  check. Not a checkbox, a switch or a slider. */
+const CHOICE_READS = [['.p3-btn.p3-chip[aria-pressed="true"]', 'border-color'], ['.p3-ico.p3-picked', 'background'],
+  ['.p3-step[aria-pressed="true"]', 'border'], ['.p3-vpick[aria-pressed="true"]', 'border'],
+  ['.p3-mo-tile[aria-pressed="true"]', 'border-color'], ['.p3-mo-tile[aria-pressed="true"]', 'outline'],
+  ['.p3-btn.p3-scope-opt[aria-checked="true"]', 'border'], ['.p3-scope-opt[aria-checked="true"] .p3-scope-dot', 'border'],
+  ['.p3-review-control .p3-btn[aria-pressed="true"]', 'border']];
 export const SCOPED_ALLOW = [
   ['tool-accent', { light: 'core.palette.accent.600', dark: 'core.palette.accent.300' }, [[TOP_TAB, 'border-bottom-color'], ...PROGRESS_FILLS],
-    '#4810, the owner\'s option B, 2026-12-03: the top tab row\'s selected underline; Q5484.4 A, the owner, 2026-12-23: every page\'s tabs in that row; #5825, the owner, 2026-12-22: the progress fills'],
+    '#4810, the owner\'s option B, 2026-12-03: the top tab row\'s selected underline; Q5484.4 A, the owner, 2026-12-23: every page\'s tabs in that row; #5484, Q-CT15 A, the owner, 2026-12-24: Updates\' tabs too; #5825, the owner, 2026-12-22: the progress fills'],
   ['held-fill', { light: 'core.palette.neutral.150', dark: 'core.palette.neutral.750' }, [[HELD_SELECTED, 'background-color']],
     '#4803, the owner, 2026-12-03, comment 7368325758: the held segmented control\'s selected segment (dark one step lighter with its track, #5792)'],
   ['rail-sel-fill', { light: 'core.palette.primary.050', dark: 'core.palette.primary.950' }, [[RAIL_SEL_MARK, 'background-color']],
     '#5135, the owner\'s R1, 2026-12-07: the rail\'s current tile\'s tint (dark owner-approved 2026-12-07; light on primary 050, item 8 on #5205, 2026-12-09)'],
-  ['rail-sel-ink', { light: 'color.icon.brand', dark: 'color.icon.brand' }, [[RAIL_SEL_ICO, 'color']],
-    '#5135, the owner\'s R1, 2026-12-07: the rail\'s current tile\'s icon', ['focus-ring']],
+  ['rail-sel-ink', { light: 'color.icon.brand', dark: 'color.icon.brand' }, [[RAIL_SEL_ICO, 'color'], ...CHOICE_READS],
+    '#5135, the owner\'s R1, 2026-12-07: the rail\'s current tile\'s icon; #5484, Q-CT13 to Q-CT15 A, the owner, 2026-12-24: the one choice picked among several', ['focus-ring']],
 ];
 
 /**
@@ -378,14 +385,14 @@ const ACCENT_ROW = '.p3-upd-lead-mark > .p3-spin::before { border-top-color: var
 const ACCENT_ONE = `${TOP_TAB} { border-bottom-color: var(--p3-tool-accent); } ${ACCENT_BARS} ${ACCENT_RING} ${ACCENT_ROW}`;
 const HELD_ONE = `${HELD_SELECTED} { background-color: var(--p3-held-fill); }`;
 const RAIL_FILL_ONE = `${RAIL_SEL_MARK} { background-color: var(--p3-rail-sel-fill); }`;
-const RAIL_INK_ONE = `${RAIL_SEL_ICO} { color: var(--p3-rail-sel-ink); }`;
+const RAIL_INK_ONE = `${RAIL_SEL_ICO} { color: var(--p3-rail-sel-ink); } ${CHOICE_READS.map(([sel, prop]) => `${sel} { ${prop}: var(--p3-rail-sel-ink); }`).join(' ')}`;
 const RAIL_HOVER = '.p3-frame[data-shell="rail"] .p3-rail .p3-btn.p3-tile:hover > .p3-tile-mark';
 export const SCOPED_CANARIES = [
   // #4810's cases, on the tool accent.
   ['the selected tab\'s underline and the progress fills', 'tool-accent', ACCENT_ONE, undefined],
   ['the underline beside unrelated rules and a comment naming the variable', 'tool-accent', `.a { color: var(--p3-text) } /* var(--p3-tool-accent) */ ${ACCENT_ONE}`, undefined],
   ['the accent on a second rule', 'tool-accent', `${ACCENT_ONE} .p3-seg-tab[aria-pressed="true"] { border-color: var(--p3-tool-accent); }`, '.p3-seg-tab[aria-pressed="true"]'],
-  ['every tab row\'s selected underline (the rule unscoped from the top row)', 'tool-accent', '.p3-tab[aria-selected="true"] { border-bottom-color: var(--p3-tool-accent); }', '.p3-tab[aria-selected="true"]'],
+  ['a tab that is not selected taking the underline', 'tool-accent', '.p3-tab { border-bottom-color: var(--p3-tool-accent); }', '.p3-tab'],
   ['the top row and another tab row both reading the accent', 'tool-accent', `${ACCENT_ONE} .p3-docs-tabs .p3-tab[aria-selected="true"] { border-bottom-color: var(--p3-tool-accent); }`, '.p3-docs-tabs .p3-tab[aria-selected="true"]'],
   ['the selected tab reading the accent on a second property', 'tool-accent', `${TOP_TAB} { border-bottom-color: var(--p3-tool-accent); color: var(--p3-tool-accent); }`, TOP_TAB],
   ['a nested rule reading the accent', 'tool-accent', `${ACCENT_ONE} .p3-nav { & .p3-tab { color: var(--p3-tool-accent) } }`, '.p3-nav » & .p3-tab'],
@@ -419,6 +426,8 @@ export const SCOPED_CANARIES = [
   ['the rail icon\'s one rule', 'rail-sel-ink', RAIL_INK_ONE, undefined],
   ['the rail icon\'s blue on the label too', 'rail-sel-ink', `${RAIL_INK_ONE}\n${RAIL_SEL_MARK.replace('.p3-tile-mark', '.p3-tile-label')} { color: var(--p3-rail-sel-ink); }`, RAIL_SEL_MARK.replace('.p3-tile-mark', '.p3-tile-label')],
   ['the rail icon\'s blue on a tab', 'rail-sel-ink', `${RAIL_INK_ONE}\n.p3-nav .p3-tab[aria-selected="true"] { color: var(--p3-rail-sel-ink); }`, '.p3-nav .p3-tab[aria-selected="true"]'],
+  // #5484 (Q-CT14 A): a checkbox, a switch and a slider keep ink.
+  ['the choice\'s blue on a checked box', 'rail-sel-ink', `${RAIL_INK_ONE}\n.p3-check[aria-checked="true"] .p3-check-box { background: var(--p3-rail-sel-ink); }`, '.p3-check[aria-checked="true"] .p3-check-box'],
   ['the rail icon\'s rule dropped', 'rail-sel-ink', `${RAIL_SEL_ICO} { color: var(--p3-icon-2); }`, RAIL_SEL_ICO],
 ];
 /**

@@ -41,7 +41,7 @@ import { SCOPE_COPY, SCOPE_READS, type ScopeRead } from '../state/scan-scope';
 import { scopeControl, stopButton, type ScopeControl, type ScopeLend } from './scan-scope';
 import { keepFocus, onCommitted } from '../ui/lever-kit';
 import { packaged, type Packaged } from '../zip';
-import { glyph, h, hook, pageHead } from './dom';
+import { glyph, h, hook, pageHead, pickedMark } from './dom';
 
 /** What the Start area needs from the app around it. */
 export type StartLend = {
@@ -632,7 +632,7 @@ const option = (role: string, label: string, pressed: boolean, onPick: () => voi
   const b = btn(role, '');
   const words = h('span', undefined, label);
   if (note) words.append(' ', h('span', 'p3-review-note', note));
-  b.append(...(sample ? [sample] : []), words, ...(pressed ? [glyph('check')] : []));
+  b.append(...(sample ? [sample] : []), words, ...(pressed ? [pickedMark()] : []));
   b.setAttribute('aria-pressed', String(pressed));
   b.onclick = onPick;
   return b;

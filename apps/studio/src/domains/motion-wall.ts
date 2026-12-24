@@ -22,7 +22,7 @@ import { presetSlotSet, type PresetHalf } from '../state/motion-input';
 import { choosePreset, homePattern, motionView } from '../state/motion-view';
 import { motionContext, sideOf } from '../preview/motion-context';
 import { tileScene, trackTiming } from '../preview/sections/index';
-import { h, hook } from '../shell/dom';
+import { h, hook, pickedMark } from '../shell/dom';
 import { stateLine, subLine } from '../ui/lever-kit';
 import { PRESET_GROUPS, PRESET_SAYS, WALL_COPY as W } from '../ui/motion-words';
 
@@ -137,7 +137,7 @@ export const motionWall = (o: WallOpts, say: (t: string) => void): { el: HTMLEle
     frame.dataset.content = '';
     frame.append(scene);
     const title = h('span', 'p3-mo-tile-name');
-    title.append(h('b', undefined, name));
+    title.append(h('b', undefined, name), ' ', pickedMark());
     if (presetIsOwn(name)) title.append(' ', hook(h('span', 'p3-mo-custom', W.custom), 'motion-tile-custom'));
     const time = h('span', 'p3-mo-tile-time');
     const bar = h('span', 'p3-mo-tile-bar');
