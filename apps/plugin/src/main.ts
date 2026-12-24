@@ -3565,6 +3565,8 @@ export const ACTIONS: AgentActions = {
  */
 /** #3309: the agent command running now, so the activity log can name what an agent's forwarded verdict answered. */
 let agentCmd: string | null = null;
+/** Whether that command is an update's check: it writes nothing, reads no Stop and runs to its end (#4994). */
+let agentCheck = false;
 /** #2368: the announced agent run, with its start notice, until the link publishes its result. */
 let announced: { id: string; cmd: string; notice: NotificationHandler | null } | null = null;
 /** #4864: the last add's notice (Docs', and Components' since #4940), cancelled by the next add's (`add-notice.ts`); never
@@ -3582,6 +3584,7 @@ const acceptedCommands = (): string[] => (PRISM3_DEV ? [...AGENT_COMMANDS, 'run-
  *  `agentStop` at each set boundary. DRAFT (#4994): the words. */
 const askAgentStop = (id: string, by: 'person' | 'agent'): string | null => {
   if (agentCmd !== null && !STOPPABLE.has(agentCmd) && agentStop.running() === id) return `${agentCmd} has no safe place to stop, so it runs to its end`;
+  if (agentCheck && agentStop.running() === id) return `this ${agentCmd} is a check. It writes nothing, so it runs to its end`;
   if (agentCmd === null || !agentStop.ask(id, new Date().toISOString(), by)) return 'no agent run with that id is going now. A run a person started is stopped from the panel';
   if (agentCmd === 'style-guide') styleGuideStop = true;
   return null;
@@ -3599,6 +3602,7 @@ const dispatch = createDispatcher({
   // notice says it is running and that closing Prism3 stops it; the notice stays up until its result is written.
   onStart: (id, cmd, apply, def, confirm) => {
     agentCmd = cmd;
+    agentCheck = (cmd === 'update-file' || cmd === 'update-components') && confirm !== true;
     agentStop.start(id);
     const busy = announces(cmd, confirm === true);
     postToUi({ type: 'agent-started', id, cmd, ...(apply ? { apply: true as const } : {}), ...(cmd === 'build-components' ? { def: def ?? button.id } : {}),
