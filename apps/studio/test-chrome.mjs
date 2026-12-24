@@ -20044,7 +20044,7 @@ if (runs('39')) {
 const FC_KEYS = ['Canvas', 'CanvasText', 'Highlight', 'HighlightText', 'GrayText'];
 /** Each case, by name; every one must run on every host and theme (Agent and Activity on the plugin only). */
 const FC_CASES = ['oracle', 'segment', 'tab', 'held modes', 'palettes specimens', 'controls opt in', 'chip', 'mode check', 'focus rings',
-  'live modes', 'switch', 'step picker', 'fills specimens', 'held switch', 'disabled field', 'value picker', 'weights check', 'verdict',
+  'live modes', 'switch', 'step picker', 'fills specimens', 'contrast samples', 'held switch', 'disabled field', 'value picker', 'weights check', 'verdict',
   'type value picker', 'layout value picker'];
 /** The plugin only: its Agent toggle, and the font type-ahead, which lists the host's fonts (the web has none to list). */
 // #2909: 'activity dots' went with the plugin's Activity tile. #3083: 'agent dot' went with the Agent tile, for 'agent switch'.
@@ -20055,6 +20055,13 @@ const FC_FONTS = { type: 'font-list', families: ['Inter', 'Roboto', 'Playfair Di
  *  swatch; 121 fill swatches, 4 gradient stops and the previews' grounds on Surfaces & fills), and on how many of them are not
  *  the forced canvas, so the comparison is never one of white against white. */
 const FC_SPEC_FLOOR = { 'color-palettes': [175, 150], 'color-fills': [120, 20] };
+/** #6332: Color › Contrast's samples, by view: each ground, and each sample's ink (its text color, or its block's fill). Its
+ *  specimens carry no `data-p3`, so `FC_SPECIMENS` never read them. A floor on the grounds and inks each view draws. */
+const FC_SAMPLES = () => [...document.querySelectorAll('[data-p3="frame"] :is(.cv-ground, .cv-rowsw, .cv-sw, .cv-blk)')]
+  .filter((n) => n.getClientRects().length > 0 && n.getAttribute('style'))
+  .map((n) => { const c = getComputedStyle(n); return `${n.classList[0]} ${c.backgroundColor}${n.style.color ? ` ${c.color}` : ''}`; });
+const FC_SAMPLE_VIEWS = [['grounds', '[data-p3="contrast-view-grounds"]'], ['pairs', '[data-p3="contrast-view-pairs"]']];
+const FC_SAMPLE_FLOOR = { grounds: 45, pairs: 80 };
 /** A floor on the controls the opt-out sweep reads on each page. */
 const FC_CONTROL_FLOOR = 15;
 /** A selected label's text box, as drawn: the share of its pixels in the fill, and in the ink, each within FC_TOL of a
@@ -20175,6 +20182,9 @@ for (const host of ['web', 'figma']) {
       const specBefore = { 'color-palettes': await page.evaluate(FC_SPECIMENS) };
       await goPlace(page, 'color-fills');
       specBefore['color-fills'] = await page.evaluate(FC_SPECIMENS);
+      await goPlace(page, 'color-contrast');
+      const samplesBefore = {};
+      for (const [v, sel] of FC_SAMPLE_VIEWS) { await hooks.click(page.locator(sel)); samplesBefore[v] = await page.evaluate(FC_SAMPLES); }
       await goPlace(page, 'color-palettes');
       step = 'emulate forced colors';
       cdp = await page.context().newCDPSession(page);
@@ -20298,6 +20308,20 @@ for (const host of ['web', 'figma']) {
       await specimens('color-fills');
       ran.add('fills specimens');
       await controlsOptIn('color-fills');
+      // #6332: Contrast's samples keep their inks and grounds, and its tiles, controls that hold them, still take the system's.
+      // MUTATION: the `.cv-ground, .cv-rowsw, .cv-sw` rule removed (`chrome.css`) → `#6332 …`, both views, by name; its
+      // `.cv-tile` line alone removed → `HC1 B on color-contrast …`.
+      await goPlace(page, 'color-contrast');
+      for (const [v, sel] of [...FC_SAMPLE_VIEWS].reverse()) {
+        await hooks.click(page.locator(sel));
+        const now = await page.evaluate(FC_SAMPLES), was = samplesBefore[v];
+        const off = was.map((x, i) => [x, now[i]]).filter(([x, y]) => x !== y);
+        ok(was.length >= FC_SAMPLE_FLOOR[v] && new Set(was).size >= 10 && now.length === was.length && off.length === 0,
+          `${where}: #6332 Contrast's samples (${v}) keep their inks and grounds under forced colors (${was.length} read, at least ${FC_SAMPLE_FLOOR[v]}; ${off.length} changed, e.g. ${JSON.stringify(off.slice(0, 2))})`);
+      }
+      await controlsOptIn('color-contrast');
+      ran.add('contrast samples');
+      await goPlace(page, 'color-fills');
       const SW = '[data-p3="gradients-switch"]';
       const swRead = () => page.evaluate((s) => { const n = document.querySelector(s); const t = n?.querySelector('.p3-switch-track'), k = n?.querySelector('.p3-switch-knob');
         return n && t && k ? { on: n.getAttribute('aria-checked'), off: n.matches(':disabled') || n.getAttribute('aria-disabled') === 'true', track: getComputedStyle(t).backgroundColor,
