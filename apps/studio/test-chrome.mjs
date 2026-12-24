@@ -12953,6 +12953,57 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
     ok(false, `#5484 ${host} Before: the case stopped at a step that threw — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+/** #5484, from the review of Compare: an edited timeline at 380, the stage's selects, and an edit that moves no time. The stage is
+ *  measured, never read from the stylesheet. Mutations this fails by name: the mark's own line dropped (`chrome.css`) →
+ *  `… every timeline row stays inside the stage after an edit`; `caret` dropped from a select → `… every select on the stage has
+ *  its arrow`; `reachOf` dropped from the row's comparison → `… a distance edit marks its row "changed"`. */
+if (runs('4571')) for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
+  const { ctx, page, errors } = await open({ host, theme, w: 380, h: 800 });
+  const where = `#5484 ${host} ${theme} 380`;
+  try {
+    await openMotion(page);
+    await hooks.click(page.locator('[data-p3="tempo-snappy"]'));
+    await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
+    await narrowStage(page);
+    await page.waitForFunction(() => document.querySelectorAll('[data-p3="motion-timeline-changed"]').length === 4, null, { timeout: 5000 }).catch(() => {});
+    const m = await page.evaluate(() => {
+      const box = document.querySelector('.mo-stage-wrap').getBoundingClientRect();
+      return {
+        marks: [...document.querySelectorAll('[data-p3="motion-timeline-changed"]')].map((e) => [e.textContent, e.getClientRects().length]),
+        rows: document.querySelectorAll('[data-p3="motion-timeline-row"]').length,
+        over: [...document.querySelectorAll('[data-p3="motion-timeline-row"], [data-p3="motion-timeline-row"] *')].filter((e) => { const r = e.getBoundingClientRect(); return r.right > box.right + 0.5 || r.left < box.left - 0.5; }).length,
+        selects: [...document.querySelectorAll('.mo-stage-wrap select')].map((e) => {
+          const r = e.getBoundingClientRect(), i = e.parentElement.querySelector(':scope > svg')?.getBoundingClientRect();
+          return [e.dataset.p3, !!i && i.width > 0 && i.left > r.left && i.right < r.right && i.top > r.top && i.bottom < r.bottom];
+        }),
+      };
+    });
+    ok(m.rows === 4 && m.over === 0, `${where}: every timeline row stays inside the stage after an edit (${m.rows} rows, ${m.over} boxes over the edge)`);
+    ok(JSON.stringify(m.marks) === '[["was 300ms",1],["was 300ms",1],["was 300ms",1],["was 200ms",1]]', `${where}: each mark reads whole, in one piece (${JSON.stringify(m.marks)})`);
+    ok(m.selects.length >= 3 && m.selects.every(([, a]) => a), `${where}: every select on the stage has its arrow (${JSON.stringify(m.selects)})`);
+    ok(errors.length === 0, `${where} edited: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where} edited: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+if (runs('4571')) for (const host of ['web', 'figma']) {
+  const { ctx, page } = await open({ host, theme: 'light', w: 1280, h: 900 });
+  const marks = () => page.evaluate(() => [...document.querySelectorAll('[data-motion-side="brand"] [data-p3="motion-timeline-row"]')].map((r) => [r.dataset.motionTrack, r.querySelector('[data-p3="motion-timeline-changed"]')?.textContent ?? null]));
+  try {
+    await openMotion(page);
+    await hooks.selectOption(page.locator('[data-p3="motion-stage-preset"]'), 'fade');
+    await hooks.click(page.locator('[data-p3="motion-used-by-chip"]', { hasText: 'Toast enter' }));
+    await hooks.click(page.locator('[data-p3="motion-timeline-row"][data-motion-track="toast.transform"] [data-p3="motion-timeline-edit"]'));
+    await hooks.selectOption(page.locator('[data-p3="motion-track-distance"]'), 'space.400');
+    await page.waitForFunction(() => !!document.querySelector('[data-p3="motion-timeline-changed"]'), null, { timeout: 5000 }).catch(() => {});
+    const got = await marks();
+    ok(JSON.stringify(got) === '[["toast.opacity",null],["toast.transform","changed"]]', `#5484 ${host}: a distance edit marks its row "changed", and only its row (${JSON.stringify(got)})`);
+    const arrows = await page.evaluate(() => [...document.querySelectorAll('[data-p3="motion-track-panel"] select')].map((e) => [e.dataset.p3, !!e.parentElement.querySelector(':scope > svg')]));
+    ok(arrows.length === 3 && arrows.every(([, a]) => a), `#5484 ${host}: the track's own selects have their arrow too (${JSON.stringify(arrows)})`);
+  } catch (e) {
+    ok(false, `#5484 ${host} distance: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 // =============================================================================================
 // 4693. Motion: the stage's Loops row and the progress sweep's durations line (#4693, #2790, owner decisions A and A,
 //     2026-12-04). The Loops row is labeled "Loops" and draws the spinner's turn and the progress sweep, each beside its
