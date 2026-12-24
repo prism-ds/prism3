@@ -871,7 +871,7 @@ export type MainToUi =
   /** #3137 Q3137.7 A: the answer to `panels-clean`. A preview (`applied` false) gives `drawn`, the live panels, and
    *  `removable`, those still as drawn; a removal gives `removed` and `kept`, the edited panels left. `error` when the
    *  file could not be read or the host refused a removal, and then `ok` is false. */
-  | { type: 'panels-clean-result'; of?: 'specs'; ok: boolean; applied: boolean; drawn: number; removable: number; removed: number; kept: number; error?: string;
+  | { type: 'panels-clean-result'; of?: 'specs' | 'tables'; ok: boolean; applied: boolean; drawn: number; removable: number; removed: number; kept: number; error?: string;
       /** #6015: how many a removal tried and could not remove. */ failed?: number;
       /** #6015: `drawn` and `removable` are not a reading: the file could not be counted. */ uncounted?: true;
       /** #5198 slice 4: the removable panels by set: the set's id, its name as the file holds it, and how many panels a
