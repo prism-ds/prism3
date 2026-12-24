@@ -72,7 +72,7 @@ const BRAND = o({
   surfaces: every(o({ base: STEP, floorStep: or(N, T), secondary: STEP, tertiary: STEP, inverseBase: STEP, inverseSecondary: STEP, inverseTertiary: STEP })),
   status: o(each('success warning danger info', STATUS)),
   // Settings with a list of choices, each refused by name where it is read.
-  ...each('disabledStrategy iconContrast outlineInteraction outlineHoverFill outlineWash neutralEmphasis raisedSurface scrimStrength secondaryTextGround interactiveGround interactiveBorder glassRoles radioDot statusSubtleInks', ANY),
+  ...each('disabledStrategy rampStrength iconContrast outlineInteraction outlineHoverFill outlineWash neutralEmphasis raisedSurface scrimStrength secondaryTextGround interactiveGround interactiveBorder glassRoles radioDot statusSubtleInks', ANY),
   ...each('density controlShape fieldStyle searchFieldStyle tagStyle dialogTitleSize bannerStyle componentSizes rtlComponents currentIndicator buttonIcons buttonContentSize buttonLabelWeight buttonTextHover buttonBorderWeight personality', ANY),
   disabledMin: { min: 3, max: 4.5 }, strictInteractiveContrast: B, radiusHairline: B,
   interactivePalettes: [o({ name: T, 'palette*': T, anchorStep: N })],
