@@ -328,7 +328,7 @@ export const RTL_CATALOG_DATA: Catalog = [
   },
   {
     "id": "rtl/checkbox-row",
-    "name": "Checkbox Row (right to left)",
+    "name": "Checkbox row (right to left)",
     "category": "form",
     "summary": "Labeled checkbox for a staged on/off choice. The whole row is the hit target.",
     "unit": "variants",
@@ -370,7 +370,7 @@ export const RTL_CATALOG_DATA: Catalog = [
   },
   {
     "id": "rtl/radio-row",
-    "name": "Radio Row (right to left)",
+    "name": "Radio row (right to left)",
     "category": "form",
     "summary": "One labeled option inside a radio group. The whole row is the hit target.",
     "unit": "variants",
@@ -412,7 +412,7 @@ export const RTL_CATALOG_DATA: Catalog = [
   },
   {
     "id": "rtl/checkbox-group",
-    "name": "Checkbox Group (right to left)",
+    "name": "Checkbox group (right to left)",
     "category": "form",
     "summary": "Labeled stack of Checkbox rows. Owns the value array, required and validation.",
     "unit": "variants",
@@ -431,7 +431,7 @@ export const RTL_CATALOG_DATA: Catalog = [
   },
   {
     "id": "rtl/radio-group",
-    "name": "Radio Group (right to left)",
+    "name": "Radio group (right to left)",
     "category": "form",
     "summary": "Labeled stack of Radio rows. Owns the shared name, one value and validation.",
     "unit": "variants",

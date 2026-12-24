@@ -6155,6 +6155,45 @@ for (const [host, theme, w, h] of [['web', 'light', 1280, 900], ['web', 'dark', 
     await ctx.close();
   }
 }
+// #5510 PR 7b: a brand with right-to-left components, in the plugin. The names (L7 A), the waiting line (Q-RC11 A) and what an
+// unlisted set says are typed here. Mutations by name: `componentCatalog` without `withRtl` → `lists`; `waits` left out of the
+// row → `waits`; out of `runQueue` → `leaves it out`; `unlistedOf` returning none → `no longer listed`.
+{
+  const where = '#5510 figma, right-to-left components';
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
+  try {
+    const q = (r) => page.locator(`[data-p3="${r}"]`);
+    await postMsg(page, { type: 'restore-input', input: { ...BOOT_INPUT, typography: { ...BOOT_INPUT.typography, scripts: { arabic: { font: 'Noto Sans Arabic' } } }, rtlComponents: ['text-field', 'checkbox-group'] } });
+    await countUnread(page);
+    await goPlace(page, 'components');
+    const names = await page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] *')].filter((n) => !n.children.length).map((n) => n.textContent.trim()));
+    ok(names.includes('Text field (right to left)') && !names.some((n) => /^_?rtl\//.test(n)) && !names.includes('Select (right to left)'), `${where}: Components lists the ones the brand has, by name (${names.filter((n) => /right to left/.test(n)).join('; ')})`);
+    const read = (more) => postMsg(page, { type: 'file-sets', present: ['button', 'rtl/select', '_rtl/field-label'], setUp: true,
+      due: { button: { state: 'current' }, 'rtl/select': { state: 'off', by: 'list' }, '_rtl/field-label': { state: 'current' } }, queued: ['rtl/text-field', 'badge'], ...more });
+    await updatesOpen(page);
+    await read({ noArabicType: true });
+    const row = (id) => page.evaluate((x) => {
+      const n = document.querySelector(`[data-p3="update-drawer"] .p3-upd-qrow[data-id="${x}"]`), b = n?.querySelector('[role="checkbox"]');
+      return n && { name: n.querySelector('.p3-upd-setname').textContent, line: n.querySelector('.p3-upd-setline')?.textContent ?? null, word: n.querySelector('.p3-upd-word')?.textContent ?? null, on: b?.getAttribute('aria-checked') ?? null, off: b?.disabled ?? null };
+    }, id);
+    await hooks.need(page, '[data-p3="update-drawer"] .p3-upd-qrow[data-id="rtl/text-field"]', WAIT);
+    const waiting = await row('rtl/text-field'), other = await row('badge');
+    ok(JSON.stringify(waiting) === JSON.stringify({ name: 'Text field (right to left)', line: 'Waits for Theme: this file has no Arabic type yet.', word: 'To add', on: 'false', off: true }), `${where}: with Theme left out, the set waits and says why (${JSON.stringify(waiting)})`);
+    ok(other?.on === 'true' && !other.off && / 1 of 1$/.test(await q('update-master-text').locator('..').textContent()), `${where}: the update leaves it out, and the rest is still in it (${JSON.stringify(other)}, ${await q('update-master-text').locator('..').textContent()})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, '5510-rtl-waits.png') });
+    await hooks.click(page.locator('[data-key="updates-off"]'), WAIT);
+    const gone = await row('rtl/select');
+    ok(gone?.name === 'Select (right to left)' && gone.line === 'Not in this brand’s right-to-left list any more, so it isn’t updated.' && await page.locator('[data-key="turn-on=rtl/select"]').count() === 0, `${where}: one no longer listed is kept, and says so (${JSON.stringify(gone)})`);
+    await hooks.click(page.locator('[data-key="add-item=theme"]'), WAIT);
+    await read({ noArabicType: true });
+    await page.waitForFunction(() => document.querySelector('.p3-upd-qrow[data-id="rtl/text-field"] [role="checkbox"]')?.getAttribute('aria-checked') === 'true', null, { timeout: 5000 }).catch(() => {});
+    const with_ = await row('rtl/text-field');
+    ok(with_?.on === 'true' && with_.off === false && !/Waits/.test(with_.line ?? ''), `${where}: with Theme in, it is added in the same update (${JSON.stringify(with_)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at a step that threw, and the rest of it was skipped — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 // The font list can arrive after the page is drawn, and while someone is typing a name.
 for (const typing of [false, true]) {
   const where = `#5510 figma, the font list arriving${typing ? ' while typing' : ''}`;

@@ -45,7 +45,7 @@ const sections = groupsOf(cat);
 const at = (id: string): string => { const s = sections.find((x) => x.rows.some((r) => r.ids.includes(id))); return `${s?.title} ${s?.rows.find((r) => r.ids.includes(id))?.label}`; };
 ok(at('rtl/textarea') === 'Fields Textarea' && at('textarea') === 'Fields Textarea' && at('rtl/checkbox-group') === 'Other components Checkbox' && at('_rtl/field-label') === 'Subcomponents Field label', `C each beside its component (${['rtl/textarea', 'rtl/checkbox-group', '_rtl/field-label'].map(at).join('; ')})`);
 const names = ['rtl/textarea', 'textarea', 'rtl/checkbox-group', 'checkbox-group'].map((id) => displayNameOf(cat, id)).join('; ');
-ok(names === 'Textarea (right to left); Textarea; Checkbox Group (right to left); Checkbox Group', `C the names (${names})`);
+ok(names === 'Textarea (right to left); Textarea; Checkbox group (right to left); Checkbox Group', `C the names (${names})`);
 ok(listNameOf(rtlEntry('rtl/checkbox-group')!.name) === 'Checkbox group (right to left)', `C and in the Components list (${listNameOf(rtlEntry('rtl/checkbox-group')!.name)})`);
 const checkbox = sections.flatMap((s) => s.rows).find((r) => r.ids.includes('rtl/checkbox-group'))!;
 ok(splitsOf(cat, checkbox) && toggleSets(cat, ['rtl/checkbox-group'], new Set(), []).ids.join() === 'rtl/checkbox-group', 'C it has a box of its own, so it can be added without the other');
