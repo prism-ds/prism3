@@ -168,6 +168,17 @@ h1 { font: var(--title); letter-spacing: -0.035em; text-wrap: balance; overflow-
 .tw code { overflow-wrap: normal; }
 .tw td:first-child code { white-space: nowrap; }
 
+/* The home page's three doors: where to start, by what you came to do. */
+.doors { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px; padding: 48px 0; border-bottom: 1px solid var(--line); }
+.doors h2 { font: var(--section); text-wrap: balance; }
+.doors p { margin-top: 8px; font: var(--small); color: var(--quiet); }
+.doors ul { margin-top: 16px; padding: 0; list-style: none; }
+.doors li { border-top: 1px solid var(--line); }
+.doors li a { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; font: var(--small); text-decoration: none; }
+.doors li a:hover { text-decoration: underline; }
+.doors li a::after { content: "→" / ""; color: var(--quiet); }
+.doors small { margin-right: auto; font: var(--note); line-height: 22px; color: var(--quiet); }
+
 /* Rows: a name and its one line. */
 .sec-b .rows { padding: 0; list-style: none; }
 .sec-b .rows li { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 24px; max-width: none; margin: 0; padding: 16px 0; border-bottom: 1px solid var(--line); }
@@ -259,6 +270,7 @@ h1 { font: var(--title); letter-spacing: -0.035em; text-wrap: balance; overflow-
   .top { height: 64px; padding: 0 48px; }
   .skip { height: 64px; }
   main { max-width: none; padding: 0 48px 96px; }
+  .doors { gap: 32px; }
   .sec-h { float: none; width: auto; }
   .sec-h + .sec-b { margin-top: 16px; }
   .sec-b > * { margin-left: 0; }
@@ -289,7 +301,7 @@ h1 { font: var(--title); letter-spacing: -0.035em; text-wrap: balance; overflow-
   .sec { padding: 32px 0; }
   .sec-b pre { margin-left: -16px; margin-right: -16px; padding: 16px; border-radius: 0; }
   .sec-b .rows li, .sec-b .names li { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .do-dont, .side { grid-template-columns: minmax(0, 1fr); }
+  .do-dont, .side, .doors { grid-template-columns: minmax(0, 1fr); }
   .sec-b .ramp { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   /* A table restacks: one block a row, each value beside its header's words. */
   .tw thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
