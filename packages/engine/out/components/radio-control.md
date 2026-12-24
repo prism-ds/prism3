@@ -28,7 +28,7 @@ Shown on the default member: selection `unchecked`, size `medium`, status `defau
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
 | `selection` | `unchecked`, `checked` | at runtime | Set by `checked`. The selected appearance — the inner dot present. Driven by the host row from the group's scalar value — a bare Radio.Control is styled by the coordinate, not wired to state here, and never holds a boolean of its own (selection is group.value === option.value). |
-| `size` | `medium`, `small`, `large` | once, when authored | Scales the control circle (both axes from one key, round by construction) and the inner dot. Both read control.size.*, which moves a rung with brand density; icon.size.* would resolve and measure the wrong thing (the glyph artboard ladder). The host row passes its own size through by follow, so the nested control tracks the row. |
+| `size` | `medium`, `small`, `large` | once, when authored | Scales the control circle (both axes from one key, round by construction) and the inner dot. Both read control.size.*, which moves a step with brand density; icon.size.* would resolve and measure the wrong thing (the icon sizes). The host row passes its own size through by follow, so the nested control tracks the row. |
 | `status` | `default`, `error` | at runtime | Set by `validation`. The validation status, set by the Radio group and never by one radio alone: the group passes it to every option, so error draws the danger ring on all of them at once. default is neutral. |
 
 ### States
@@ -37,7 +37,7 @@ Shown on the default member: selection `unchecked`, size `medium`, status `defau
 
 ## Usage guidelines
 
-Do not place this on its own. It is the circle Radio.Row nests, so a fix to its border weight or its dot geometry reaches the row without being copied. Build it before the row that nests it (the nest resolves by name against the live file). A standalone use is only for a control with an external label and its own aria wiring.
+Do not place this on its own. It is the circle Radio.Row nests, so a fix to its border weight or its dot geometry reaches the row without being copied. A standalone use is only for a control with an external label and its own aria wiring.
 
 **In RTL.** The control does not mirror.
 
@@ -100,7 +100,7 @@ The atom has no copy of its own; all label, description and error text belongs t
 | Name | Type | Default | Required | Description |
 | --- | --- | --- | --- | --- |
 | `checked` | boolean | — | no | The selected appearance — the inner dot present. Driven by the host row from the group's scalar value — a bare Radio.Control is styled by the coordinate, not wired to state here, and never holds a boolean of its own (selection is group.value === option.value). |
-| `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | Scales the control circle (both axes from one key, round by construction) and the inner dot. Both read control.size.*, which moves a rung with brand density; icon.size.* would resolve and measure the wrong thing (the glyph artboard ladder). The host row passes its own size through by follow, so the nested control tracks the row. |
+| `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | Scales the control circle (both axes from one key, round by construction) and the inner dot. Both read control.size.*, which moves a step with brand density; icon.size.* would resolve and measure the wrong thing (the icon sizes). The host row passes its own size through by follow, so the nested control tracks the row. |
 | `disabled` | boolean | `false` | no | The disabled skin — a contrast-exempt border/dot treatment. Set on the host, followed here. |
 | `validation` | enum: 'default' \| 'error' | `default` | no | The validation status, set by the Radio group and never by one radio alone: the group passes it to every option, so error draws the danger ring on all of them at once. default is neutral. |
 | `aria-label` | string | — | no | Required only for a genuinely standalone control with no host row to name it — the Row provides the accessible name, so a nested control must not double-label. |

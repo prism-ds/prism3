@@ -288,7 +288,7 @@ export const listItem: ComponentDef = {
 
   ai: {
     primaryPurpose: 'Hold one item inside a List: a marker in a fixed column, then text that wraps under itself.',
-    whenToUse: 'Only as a child of a List. Generate a List, which places its items and sets their marker type and size.',
+    whenToUse: 'Only inside a List. Use the List, which adds its items and sets their marker type and size.',
     avoidWhen: 'Content a writer edits as normal copy (use a native text list in the text itself), a choice the user makes (Select), a command (a menu), or a navigation link (NavItem).',
     commonPartners: ['list', 'icon'],
     triggerKeywords: ['list item', 'bullet point', 'list entry'],

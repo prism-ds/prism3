@@ -105,6 +105,7 @@ import { fileURLToPath } from 'node:url';
 import type { ComponentDef } from './component-schema';
 import { docSections } from './component-doc-sections';
 import { componentDefs } from './components/index';
+import { componentDescription } from './figma-description';
 import { validate } from './json-schema-lite';
 import { codeOnlyText, DISPOSITION_NAMES } from './code-only-register';
 import { componentDefsFileNames, exportComponentDefs } from './component-defs-export';
@@ -803,10 +804,11 @@ if (PRISM2.test(jsonText)) note('PRISM 2: components.ai.json names Prism 2 — n
 for (const [id, md] of pages) if (PRISM2.test(md)) note(`PRISM 2: out/components/${id}.md names Prism 2 — no shipped artifact may cite it`);
 const keptInRecord = componentDefs.reduce((n, d) => n + [...codeOnlyText(d.anatomy?.codeOnly), ...MAINTAINER_NOTES.flatMap((k) => d.notes?.[k] ?? [])].filter((s) => PRISM2.test(s)).length, 0);
 
-// ---- ARM F: an items-slot host says how its size reaches the items (#2829, owner decision Q438 A) -------------
+// ---- ARM F: an items-slot host says how its size reaches the items, in Figma only (#2829, owner decisions Q438 A and 2026-12-22 on #4204) ----
 // A host whose items sit in a native slot passes `size` to the items a designer has not edited, and no further.
-// The note is the owner's sentence, written HERE rather than imported, so a def that drops it, or a projector
-// that stops carrying the summary, fails by name. The host list is read from the anatomy (a content slot beside a
+// The note is the owner's sentence, written HERE rather than imported, so a composer that drops it fails by name. It is a
+// Figma editing instruction, so it ends line 1 of the set's Figma description and is nowhere else: a def summary, the JSON
+// or a page that carries it fails, for every def and not only the hosts. The host list is read from the anatomy (a content slot beside a
 // `size` axis, whose default children all follow `size`), not from a list in this file, so a new host is held without
 // being added anywhere. It was read from an `items` slot prop, which missed Pagination and CodeInput (#4552).
 const ITEMS_SIZE_NOTE = "Size applies to the items you haven't edited. After editing an item, select the items and set their size.";
@@ -834,9 +836,15 @@ if (directionHosts.length < ITEMS_SIZE_DIRECTION_HOST_FLOOR) note(`ITEMS SIZE NO
 for (const def of itemsSizeHosts) {
   const want = followsDirection(def) ? ITEMS_SIZE_DIRECTION_NOTE : ITEMS_SIZE_NOTE;
   const what = followsDirection(def) ? 'items size-and-orientation note' : 'items size note';
-  if (!def.summary.endsWith(want)) note(`ITEMS SIZE NOTE (def): \`${def.id}\` holds items in a slot and takes a size, but its summary — the Figma description — does not end with the ${what}: "${want}"`);
-  if (!String(entries[def.id]?.summary ?? '').endsWith(want)) note(`ITEMS SIZE NOTE (json): \`${def.id}\` in components.ai.json does not carry the ${what}`);
-  if (!unescape(pages.get(def.id) ?? '').includes(want)) note(`ITEMS SIZE NOTE (page): out/components/${def.id}.md does not carry the ${what}`);
+  if (componentDescription(def).split('\n')[0] !== `${def.summary} ${want}`) note(`ITEMS SIZE NOTE (figma): \`${def.id}\` holds items in a slot and takes a size, but line 1 of its Figma description is not its summary and the ${what}: "${want}"`);
+}
+const ITEMS_NOTE = /\bitems you haven't edited\b/;
+const hostIds = new Set(itemsSizeHosts.map((d) => d.id));
+for (const def of componentDefs) {
+  if (!hostIds.has(def.id) && ITEMS_NOTE.test(componentDescription(def))) note(`ITEMS SIZE NOTE (figma): \`${def.id}\` has no items that follow its size, but its Figma description carries the note`);
+  if (ITEMS_NOTE.test(def.summary)) note(`ITEMS SIZE NOTE (def): \`${def.id}\`'s summary carries the Figma sizing sentence — the composer adds it to the Figma description`);
+  if (ITEMS_NOTE.test(JSON.stringify(entries[def.id] ?? ''))) note(`ITEMS SIZE NOTE (json): \`${def.id}\` in components.ai.json carries the Figma sizing sentence`);
+  if (ITEMS_NOTE.test(unescape(pages.get(def.id) ?? ''))) note(`ITEMS SIZE NOTE (page): out/components/${def.id}.md carries the Figma sizing sentence`);
 }
 
 // ---- ARM G: the component-defs export (#3425, owner decision Q45 A) ------------------------------------------------
@@ -967,6 +975,69 @@ for (const [id, e] of Object.entries<any>(entries)) walkStrings(e, '', (text, pa
   }
 });
 if (alternativesRead < 12) note(`UNBUILT floor: only ${alternativesRead} unbuilt alternative(s) found in components.ai.json — the scan has stopped seeing them`);
+
+// ---- ARM H2: the words a designer reads (#4204, owner decision 2026-12-22) ------------------------------------------
+// The component pages are usage guidance (`docs/voice-standard.md` §4): "introduce, then use", no figurative language (§2),
+// no claim nobody measured. The list is typed HERE from the owner's rows, never read from a def, and names what to say
+// instead. A prop's `type` is code, and so is a backticked span.
+//   MUTATIONS: put "ink" back in field-message's summary → `READER WORD: \`field-message\` summary says "ink"`; put "Build it before
+//   the row that nests it" back in switch-control's usage → `READER WORD … "Build it before"`; drop the reason from dialog's
+//   "Focus a destructive button when the dialog opens" → `DON'T WITH NO REASON: \`dialog\``.
+const READER_WORDS: [RegExp, string][] = [
+  [/\b(?:inks?|inked)\b/i, 'the text color, the icon color or the color'],
+  [/\brungs?\b/i, 'size, step or intensity'],
+  [/\bladders?\b/i, 'sizes'],
+  [/\bBuild (?:it|this component) (?:before|first)\b/, 'nothing: build order is not usage guidance'],
+  [/\blive file\b/i, 'nothing: file assembly is not usage guidance'],
+  [/^Only as a child of|\bGenerate (?:an? |the )?[A-Z]/, '"Only inside <Host>. Use <Host>, which …"'],
+  [/\bmost common\b/i, 'the reason: nobody measured how common it is'],
+  [/\bunlawful\b|\bdark pattern\b/i, 'the reason: a legal claim is not ours to make'],
+  [/\bhabitat\b|\babstracted-up\b|\bterritory\b|\bfor free\b(?!-)/i, 'the plain fact: figurative language'],
+  [/\bgap marker\b/i, 'the ellipsis'],
+];
+let readerStrings = 0;
+for (const [id, e] of Object.entries<any>(entries)) walkStrings(e, '', (text, path) => {
+  if (/^props\[\d+\]\.type$/.test(path)) return;
+  readerStrings++;
+  const prose = text.replace(/`[^`]*`/g, '');
+  for (const [re, say] of READER_WORDS) { const m = re.exec(prose); if (m) note(`READER WORD: \`${id}\` ${path} says "${m[0]}" — say ${say}`); }
+});
+// The page also draws the anatomy captions, which the JSON does not carry. A table row is props, tokens and specs, whose words
+// are in the JSON already or are code.
+let captionLines = 0;
+for (const [id, md] of pages) for (const line of md.split('\n')) {
+  if (line.startsWith('|')) continue;
+  if (/^\d+\. \*\*/.test(line)) captionLines++;
+  const prose = unescape(line).replace(/`[^`]*`/g, '');
+  for (const [re, say] of READER_WORDS) { const m = re.exec(prose); if (m) note(`READER WORD (page): out/components/${id}.md says "${m[0]}" in "${prose.trim().slice(0, 70)}…" — say ${say}`); }
+}
+if (captionLines < 300) note(`READER WORD floor: only ${captionLines} anatomy caption(s) read on the pages — the scan has stopped seeing them`);
+if (readerStrings < 3000) note(`READER WORD floor: only ${readerStrings} string(s) read in components.ai.json — the scan has stopped seeing them`);
+
+// ---- ARM H3: a don't says why (#4204 D1) -----------------------------------------------------------------------------
+// §4 fails usage guidance on "rules with no reason attached". A don't passes when something follows the rule: a dash, a
+// semicolon, a colon, a second sentence, a parenthesis, or a clause that opens with why. It reads the shape, not the sense: a
+// weak reason passes, and review is its guard. The defs below still hold bare don'ts from before the arm (#4204 named
+// seven components, now at none). Each number is a ceiling, never raised: a new bare don't fails, on these defs or any other.
+const BARE_DONTS: Record<string, number> = {
+  'provider-logo': 4, 'wallet-button': 3, 'sign-in-button': 3, 'flush-icon-button': 2,
+  'flush-icon-button-destructive': 2, 'flush-icon-button-neutral': 2, 'toggle-button': 1, 'toggle-icon-button': 2,
+  'field-label': 1, 'text-field': 1, 'checkbox-control': 1, 'radio-row': 1, select: 1, scrim: 1, image: 1, badge: 3,
+  avatar: 2, 'tab-item': 1, accordion: 1, 'list-item': 2, list: 2, 'segmented-control-segment': 2,
+  'segmented-control': 3, 'button-group': 2, 'password-field': 4, '_breadcrumb-separator': 2, 'breadcrumb-item': 2,
+  'pagination-item': 2, pagination: 2, progress: 2, 'search-field': 2, 'card-number-field': 4, banner: 2,
+  'code-input-cell': 2, 'code-input': 2, 'nav-item': 1, 'page-nav': 3, skeleton: 1, popover: 1, 'step-item': 3,
+  steps: 3, 'menu-item': 1, 'menu-group': 1, menu: 2, tooltip: 2,
+};
+const HAS_REASON = / — |; |: |\. \S|\(|\b(?:because|so that)\b|, (?:which|so|since)\b/;
+let dontsRead = 0;
+for (const [id, e] of Object.entries<any>(entries)) {
+  const donts: string[] = e.docs?.dont ?? [];
+  dontsRead += donts.length;
+  const bare = donts.filter((d) => !HAS_REASON.test(d));
+  if (bare.length > (BARE_DONTS[id] ?? 0)) note(`DON'T WITH NO REASON: \`${id}\` has ${bare.length}, ${BARE_DONTS[id] ?? 0} allowed — say why after a dash: ${bare.map((b) => `"${b}"`).join(' · ')}`);
+}
+if (dontsRead < 250) note(`DON'T floor: only ${dontsRead} don't item(s) read in components.ai.json — the scan has stopped seeing them`);
 
 // ---- ARM H2: a `planned` relation names nothing that is built (#4376) ----------------------------------------------------
 // `composition.planned` ships in components.ai.json as work not done yet, so a built component left there tells an agent
