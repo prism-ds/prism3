@@ -17,7 +17,8 @@ and none crashed. What it means, and what one run a cell can't show, is in the r
 
 - `results.*`: the rubric as committed before the round. **This is the result.**
 - `results-revised.*`: the same pages, scored by `tasks-revised.ts`, which was written after they were captured.
-- `<task>.<layer>.1/`: the agent's final message, which holds its page and its report, and the run's record.
+- `<task>.<layer>.1/`: the agent's final message, which holds its page and its report, and the run's record. The message is saved
+  as `.txt`, because the docs gates would read the code in it as Markdown links.
 - `pilot/`: the six sessions before the round. They don't count in it: three scores were unfair, and fixing them changed the
   packets.
 - `ledger.json`: every session started, with its tokens.

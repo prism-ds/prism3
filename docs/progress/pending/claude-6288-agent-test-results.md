@@ -9,3 +9,5 @@
 **Trap: one run a cell.** The pilot and the round ran `settings` twice with one line different in the packet. Raw values went from 12 to 44 with the `design.md` alone and from 9 to 2 with docs. A gap of one or two tasks between layers is noise.
 
 **Trap: a scorer built from one layer's documents penalizes another's.** The revised list of sizes a spec states was typed from the component docs. The MCP's contracts state more of them (120px for a field, 32px for a counter's value), and those still count.
+
+**Trap: a saved page isn't a document.** `lint-layout-claims` read the agents' messages as Markdown and took `[…](input.value)` in their JavaScript for a broken link. Round 2's messages are saved as `.txt`. A record isn't edited to please a gate.
