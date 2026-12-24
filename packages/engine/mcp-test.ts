@@ -195,7 +195,7 @@ await new Promise((r) => setTimeout(r, 3000));
   ok((list.tools ?? []).every((t: any) => t.title && t.annotations), 'conformance: every tool carries a title + annotations');
   // The size ceiling that keeps discovery affordable — the schema must be inlined once, not per tool.
   // 60,000 is our own ceiling, not raised (#1368). Since #1760 it fails 5,000 chars BEFORE that wall,
-  // room for ~20 more levers, and the inline schema carries one-line summaries so a lever's full prose
+  // and the inline schema carries no prose for an optional field (#6203), so a setting's description
   // never counts here. Kept in lockstep with test.ts, which also holds the per-summary cap. At 54,509 and 491
   // under the alarm (2026-11-21) the owner chose to scale again rather than move it: the inline copy now drops
   // the descriptions beneath every optional field (54,897 → 41,731), and test.ts holds where prose stays.
@@ -982,7 +982,7 @@ await new Promise((r) => setTimeout(r, 3000));
   const listed = (await server.reply(server.send('tools/list'))).result?.tools ?? [];
   const inlineBrand = listed.find((t: any) => t.name === 'theme_brand')?.inputSchema?.properties?.brand;
   const familiesFull = (await server.callJson('list_levers', { describe: ['typography'] })).payload.described?.properties?.typography?.properties?.families?.description;
-  ok(typeof inlineBrand?.properties?.typography?.description === 'string'
+  ok(!('description' in (inlineBrand?.properties?.typography ?? { description: '' }))   // #6203: an optional field's own summary is gone too
     && inlineBrand?.properties?.typography?.properties?.families !== undefined
     && !('description' in inlineBrand.properties.typography.properties.families)
     && typeof familiesFull === 'string' && familiesFull.length > 0,
