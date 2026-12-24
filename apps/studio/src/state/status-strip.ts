@@ -147,7 +147,7 @@ export const STRIP_COPY = {
     float: 'size and layout variables', color: 'color variables', styles: 'effect and gradient styles', grid: 'grid styles',
     'type-vars': 'type variables', 'text-styles': 'text styles', motion: 'motion variables',
   } as Record<ApplyStageKey, string>,
-  step: { setup: 'Setting up the file', theme: 'Applying the theme', update: 'Updating components', sets: 'Adding sets', guides: 'Style guides', specs: 'Specs',
+  step: { setup: 'Setting up the file', theme: 'Applying the theme', update: 'Updating components', sets: 'Adding components', guides: 'Style guides', specs: 'Specs',
     // #3308 (Q3308.4 A), DRAFT.
     cover: 'Cover' } as Record<StepKey, string>,
   adding: (name: string): string => `Adding ${name}`,
