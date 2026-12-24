@@ -162,6 +162,8 @@ export type LiveDue = { readonly present: readonly string[]; readonly theme: boo
   /** #5198 slice 2: what Theme would change, from the file's value record against the panel's brand (`theme-record.ts`);
    *  null or absent with no whole record, or with nothing due. */
   readonly themeDetail?: ThemeDetail | null;
+  /** #6017: the font families the last Theme run lacked: still missing, or, with `theme` true, here now and why it is due. */
+  readonly themeFonts?: readonly string[];
   /** #3137: as `FileSets`' own, from the last full read's census. */
   readonly unpaneled?: readonly string[]; readonly panelLeads?: number;
   /** #4876, #5415: as `FileSets`' own. */
@@ -182,7 +184,10 @@ export type BadgeParts = { readonly add: number; readonly due: number; readonly 
 /** #3422 Q44.2 A (the review's recommendation; the owner's to confirm): whether the live recount measured the file and
  *  found it matching the brand. Only then does the Theme row read "Up to date". Before the first answer, when it could
  *  not read the file, or on the demo brand (no recount is shown), nothing was compared, so the row has no tag. */
-export const themeMatchesOf = (live: LiveDue | null): boolean => !!live && !live.error && !live.theme;
+export const themeMatchesOf = (live: LiveDue | null): boolean => !!live && !live.error && !live.theme && !live.themeFonts?.length;
+/** #6017: the Theme row's line about the fonts its last run lacked, or null when it lacked none. */
+export const themeFontsLine = (live: LiveDue | null): string | null =>
+  live && !live.error && live.themeFonts?.length ? (live.theme ? UPDATE_COPY.themeFontsBack : UPDATE_COPY.themeFontsMissing)(live.themeFonts) : null;
 /** `guides`: how many tables the Style guides step would draw (`guidesRunOf`) as the host last listed the file's tables,
  *  null before it has listed them (it lists them as Update file or Docs › Style guides opens, not at load). */
 export const badgeParts = (catalog: Catalog, f: FileSets | null, live: LiveDue | null, queue: readonly string[] | null, guides: number | null = null): BadgeParts => {
@@ -414,6 +419,9 @@ export const UPDATE_COPY = {
   groupTheme: 'Theme',
   themeRow: 'Variables and styles',
   themeChanged: 'Differs from the brand',
+  /** #6017 (DRAFT): the last Theme run left text styles out for a font it couldn't use (not installed, or no weight name Prism3 reads), and, once it is there, that they can be written. */
+  themeFontsMissing: (f: readonly string[]): string => `Some text styles weren’t updated: Prism3 can’t use ${andList([...f])} here. Check that ${f.length === 1 ? 'it’s' : 'they’re'} installed`,
+  themeFontsBack: (f: readonly string[]): string => `${andList([...f])} ${f.length === 1 ? 'is' : 'are'} installed now. Update the theme to use ${f.length === 1 ? 'it' : 'them'}`,
   groupAdded: 'Components · added',
   groupDue: 'Components · out of date',
   groupDocs: 'Docs · added',
