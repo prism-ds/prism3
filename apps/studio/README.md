@@ -121,8 +121,8 @@ Two smaller traps worth inheriting rather than rediscovering:
 - ✅ **Export**, a rail area since #2909, is one list (#5484 Q-EX1 A): a card for each reader and a row for
   each download. **shadcn/ui theme**, **Tailwind theme** and **Token files** are for a developer; then **Brand brief** (the
   `design.md`, which imports back into Studio) and **Component specs** (`src/export-settings.ts`).
-  The last downloads `<brand>.component-contracts.json`, the brand's component contracts (#1325), the same
-  file as `<brand>.component-defs.json` for one release, and the Specs projection. The web Studio builds them from a
+  The last downloads `<brand>.component-contracts.json` (the brand's component contracts, #1325) and the
+  Specs projection. The web Studio builds them from a
   separate chunk, `dist/component-specs.js`, that it loads only when Download is clicked (#3429).
   While a file is being made the button reads "Preparing…", and one that can't be made says so on its row, with
   Try again (`src/state/export-run.ts`, #5913).

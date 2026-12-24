@@ -536,7 +536,7 @@ export const toolDefs = (brandSchema: unknown) => [
   {
     name: 'export_theme',
     title: 'Write the token system to disk',
-    description: 'Generate a brand and WRITE its files to a directory, returning a list of what was written. For one component or a few tokens, use get_component and get_tokens: the DTCG tree alone is roughly ' + PAYLOAD_CHARS.tokens.toLocaleString('en-US') + ' characters for a four-mode brand. "tokens" writes <id>.tokens.json (the full DTCG tree), <id>.base.tokens.json and one <id>.<mode>.overlay.tokens.json per other mode (what a multi-mode build reads), plus the overlays a media query applies: <id>.reduced-motion.media.tokens.json, and <id>.mobile.media.tokens.json with an <id>.mobile.<mode>.media.tokens.json for a mode whose phone sizes differ (an unchanged old one is removed, listed in `removed`; an edited one stays, in `kept`; see `.<id>.export-record.json`); "aiMetadata" writes <id>.ai.json; "figma" writes a figma/ directory of Figma collection files; "componentSpecs" writes <id>.component-contracts.json (every component contract, for this brand), <id>.component-defs.json (its old name) and <id>.component-defs.specs.json (the Specs format); "shadcn" writes shadcn/<id>.css and shadcn/<id>.registry-item.json (the item a shadcn/ui project installs); "tailwind" writes tailwind/<id>.theme.css (a Tailwind v4 theme); "css" writes css/<id>.css (every token as a custom property, per mode). `include` replaces the default. For one release each file is also written under its old unprefixed name. Needs a host that granted filesystem access.',
+    description: 'Generate a brand and WRITE its files to a directory, returning a list of what was written. For one component or a few tokens, use get_component and get_tokens: the DTCG tree alone is roughly ' + PAYLOAD_CHARS.tokens.toLocaleString('en-US') + ' characters for a four-mode brand. "tokens" writes <id>.tokens.json (the full DTCG tree), <id>.base.tokens.json and one <id>.<mode>.overlay.tokens.json per other mode (what a multi-mode build reads), plus the overlays a media query applies: <id>.reduced-motion.media.tokens.json, and <id>.mobile.media.tokens.json with an <id>.mobile.<mode>.media.tokens.json for a mode whose phone sizes differ (an unchanged old one is removed, listed in `removed`; an edited one stays, in `kept`; see `.<id>.export-record.json`); "aiMetadata" writes <id>.ai.json; "figma" writes a figma/ directory of Figma collection files; "componentSpecs" writes <id>.component-contracts.json (every component contract, for this brand) and <id>.component-defs.specs.json (the Specs format); "shadcn" writes shadcn/<id>.css and shadcn/<id>.registry-item.json (the item a shadcn/ui project installs); "tailwind" writes tailwind/<id>.theme.css (a Tailwind v4 theme); "css" writes css/<id>.css (every token as a custom property, per mode). `include` replaces the default. For one release each file is also written under its old unprefixed name. Needs a host that granted filesystem access.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -912,7 +912,7 @@ export const EXPORT_SECTIONS = ['tokens', 'aiMetadata', 'figma', 'componentSpecs
  *  it always wrote. */
 export const DEFAULT_EXPORT_SECTIONS = ['tokens', 'aiMetadata', 'figma'] as const;
 /** #4144: `export_theme` also writes the unprefixed names it used before the CLI's names (`tokens.json`, `ai-metadata.json`,
- *  `component-contracts.json`, `component-defs.json`, `component-defs.specs.json`), for one release. Delete with the
+ *  `component-contracts.json`, `component-defs.specs.json`), for one release. Delete with the
  *  sentence in the tool's description that promises them. */
 export const LEGACY_EXPORT_NAMES = true;
 
@@ -1018,7 +1018,7 @@ export const callTool = (name: string, args: any, brandSchema?: unknown, io?: Ex
     // #4144 (owner decision A, 2026-11-19): the names the CLI writes (`emit-dtcg.ts` `emitTheme`), `<id>.tokens.json`,
     // `<id>.ai.json` and the base + overlay consumer set, so one folder holds either route's output and every doc
     // that says `<brand>.ai.json` is true of both. The unprefixed names this tool wrote before are kept for one
-    // release (`LEGACY_EXPORT_NAMES`), the way `component-defs.json` was kept for #1325.
+    // release (`LEGACY_EXPORT_NAMES`).
     const id = theme.id;
     // #2553 (Q256 A, Q-B A): `consumer: true` is the handoff set, base + overlays only. The single-file tree keeps every
     // non-default mode inside `$extensions` and ships build metadata, so neither it nor its unprefixed copy is written.
@@ -1048,12 +1048,10 @@ export const callTool = (name: string, args: any, brandSchema?: unknown, io?: Ex
     // #3425 — the component-defs export, from the same function `regen` writes the brand-neutral one with.
     if (want.includes('componentSpecs')) {
       const doc = exportComponentDefs(componentDefs, { brand: brand as BrandInput, build: BUILD_IDENTITY });
-      // #1325 (Q-CC1 A): under its contract name, and under its old name for one release. Prefixed with the brand id
-      // as the CLI's names are (#4144), and unprefixed as before, for one release.
+      // Prefixed with the brand id as the CLI's names are (#4144), and unprefixed as before, for one release.
       const text = json(doc), specs = json(toSpecsComponents(doc));
       for (const names of [componentDefsFileNames(id), ...(LEGACY_EXPORT_NAMES ? [componentDefsFileNames(null)] : [])]) {
         files.push({ path: names.contracts, content: text });
-        files.push({ path: names.defs, content: text });
         files.push({ path: names.specs, content: specs });
       }
     }

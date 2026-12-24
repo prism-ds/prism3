@@ -3,7 +3,7 @@
  * component definition, brand-neutral or for one brand, plus its projection onto the Specs format
  * (`@directededges/specs-schema`, `docs/13` §3: conformant-or-mappable).
  *
- *   exportComponentDefs(defs)            → `out/components/component-defs.json` (brand-neutral, token names only)
+ *   exportComponentDefs(defs)            → `out/components/component-contracts.json` (brand-neutral, token names only)
  *   exportComponentDefs(defs, { brand }) → the same for one brand: its component settings resolved, and each
  *                                          geometry token's px in the brand's default mode beside the name
  *   toSpecsComponents(doc)               → `out/components/component-defs.specs.json` — a Specs components set
@@ -406,4 +406,4 @@ export const toSpecsComponents = (doc: ComponentDefsExport): { components: Recor
 // The file names an export is written under, and the two stems they use, live in `component-defs-names.ts`, a module
 // with no imports, so the web studio can list them before it loads the definitions (#3429). Re-exported here for this
 // module's own readers.
-export { COMPONENT_CONTRACTS_STEM, COMPONENT_DEFS_COMPAT_STEM, componentDefsFileNames } from './component-defs-names';
+export { COMPONENT_CONTRACTS_STEM, componentDefsFileNames } from './component-defs-names';

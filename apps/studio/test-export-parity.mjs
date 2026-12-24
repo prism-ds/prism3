@@ -388,13 +388,13 @@ for (const theme of Object.keys(WEB_THEMES)) {
 }
 
 // ── the component specs, and a brand named outside ASCII (#4303) ─────────────────────────────────────────────────
-// The specs' files are not committed, so what is held is rule 1 and rule 1b: the three names, typed here, one ZIP, the
+// The specs' files are not committed, so what is held is rule 1 and rule 1b: the two names, typed here, one ZIP, the
 // same bytes from both hosts (the web's exporter arrives as a chunk, the plugin's is in its bundle). The brand is made
 // up, and pasted, so its names inside the ZIP have to survive an unpacking by a tool that is not ours.
 {
   const id = 'Größe-日本';
   const text = `---\nid: "${id}"\nprimary: { l: 0.55, c: 0.18, h: 265 }\nneutral: { hue: cool, chroma: 0.01 }\n---\n`;
-  const want = { 'component-specs': ['component-contracts', 'component-defs', 'component-defs.specs'].map((k) => `${id}.${k}.json`), shadcn: Object.keys(WEB_THEMES.shadcn.files(id)) };
+  const want = { 'component-specs': ['component-contracts', 'component-defs.specs'].map((k) => `${id}.${k}.json`), shadcn: Object.keys(WEB_THEMES.shadcn.files(id)) };
   for (const kind of Object.keys(want)) {
     let web, figma;
     const run = (host) => exportFrom(host, id, false, kind === 'shadcn' ? kind : null, { text }, kind === 'shadcn' ? null : kind);
