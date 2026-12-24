@@ -13196,6 +13196,21 @@ for (const host of ['web', 'figma']) {
     } finally { await ctx.close(); }
   }
 }
+// #5996, from review: a width the brief wrote as a word is read as its number by Layout's own sliders. EXPECTED is typed
+// here, from the engine's named stops. BY-NAME MUTATION: `Number(…)` in place of `stopNumber(k, …)` in `domains/layout.ts`.
+{
+  const { ctx, page } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  try {
+    await page.evaluate(() => { const b = JSON.parse(localStorage.getItem('prism3:brandInput')); b.input.layout = { ...b.input.layout, containerMax: 'wide', containerNarrow: 'tight' }; localStorage.setItem('prism3:brandInput', JSON.stringify(b)); });
+    await page.reload({ waitUntil: 'networkidle' });
+    await hooks.need(page, '[data-p3="frame"]');
+    await goPlace(page, 'layout');
+    const said = await page.evaluate(() => ['max', 'narrow'].map((k) => { const r = document.querySelector(`[data-p3="container-${k}-range"]`); return [r?.value, r?.getAttribute('aria-valuetext')]; }));
+    ok(JSON.stringify(said) === '[["1680","1680px · wide"],["600","600px · tight"]]', `#5996 Layout: container widths written as words read as their numbers (${JSON.stringify(said)})`);
+  } catch (e) {
+    ok(false, `#5996 Layout: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 // D13 (#2045), the limits, the pickers' writes, a slider, and the reveal (QA-B9): web, read back from the persisted brand.
 {
   const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
