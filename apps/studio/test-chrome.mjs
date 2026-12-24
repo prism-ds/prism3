@@ -35043,6 +35043,60 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
 }
 } // 5484
 
+if (runs('5484-starter')) {
+console.log(`\n#5484 — the starter set, offered in Updates and on Components while the file holds no component\n${'='.repeat(78)}`);
+// Q-FR3 A (the owner, 2026-12-24). EXPECTED is typed here: the twelve sets by id, offered beside Add all in a file that isn't set
+// up, and on a card over the Components list while the file holds none and none is chosen. MUTATIONS, each → its arm, by name:
+// the offer handed every addable set (`offer('update-add-starter', …, addable)`, update-file.ts) → the twelve arm; `starterCard`
+// drawn whatever the queue holds (components.ts) → the card-goes arm; its `nextFocus` dropped → the focus arm.
+const STARTER_5484 = ['button', 'text-field', 'select', 'checkbox-group', 'radio-group', 'switch-row', 'link', 'tag', 'banner', 'dialog', 'tabs', 'toast'];
+for (const [w, theme] of [[1280, 'light'], [760, 'dark'], [380, 'light']]) {
+  const where = `#5484 5484-starter ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: 900 });
+  const sets = (more = {}) => ({ type: 'file-sets', present: [], setUp: true, queued: [], due: {}, ...more });
+  const queuedNow = () => page.evaluate(() => window.__queued5484.at(-1) ?? null);
+  const inside = (sel) => page.evaluate((s) => { const n = document.querySelector(s), box = n.parentElement.parentElement.getBoundingClientRect(); return [...n.parentElement.querySelectorAll('button')].every((b) => { const r = b.getBoundingClientRect(); return r.left >= box.left && r.right <= box.right && b.scrollWidth <= b.clientWidth + 1; }); }, sel);
+  let step = 'Updates';
+  try {
+    await page.evaluate(() => { window.__queued5484 = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'add-queue' && Array.isArray(m.ids)) window.__queued5484.push({ ids: m.ids, on: m.on }); }); });
+    await postMsg(page, sets({ setUp: false }));
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    await postMsg(page, sets({ setUp: false }));
+    await hooks.need(page, '[data-p3="update-add-starter"]', WAIT);
+    ok((await page.locator('[data-p3="update-starter-line"]').textContent()) === 'The starter set is 12 that most screens use: Button, Text field, Select, Checkbox, Radio, Switch, Link, Tag, Banner, Dialog, Tabs and Toast.' && await page.locator('[data-p3="update-add-all"]').count() === 1,
+      `${where}: a file that isn't set up offers the starter set by name, beside Add all`);
+    ok(await inside('[data-p3="update-add-starter"]'), `${where}: both buttons have room`);
+    await hooks.click(page.locator('[data-p3="update-add-starter"]'));
+    await page.waitForFunction(() => window.__queued5484.length > 0, null, WAIT).catch(() => {});
+    const a = await queuedNow();
+    ok(!!a?.on && JSON.stringify([...a.ids].sort()) === JSON.stringify([...STARTER_5484].sort()), `${where}: pressing it chooses the twelve, and nothing else (${JSON.stringify(a)})`);
+    ok(await page.evaluate(() => document.activeElement?.dataset.key) === 'pick-add=button' && await page.locator('[data-p3="update-add-row"]').count() === 12, `${where}: the twelve are listed, with focus on the first`);
+    step = 'Components';
+    await postMsg(page, { type: 'add-queue', queued: [] });
+    await hooks.click(page.locator('[data-p3="update-collapse"]'), WAIT);
+    await postMsg(page, sets());
+    await hooks.click(page.locator('[data-p3="rail-components"]'), WAIT);
+    await hooks.need(page, '[data-p3="cp-starter"]', WAIT);
+    ok((await page.locator('[data-p3="cp-starter"] h2').textContent()) === 'No components in this file yet' && await page.evaluate(() => document.querySelector('[data-p3="cp-starter"]').getBoundingClientRect().bottom < innerHeight), `${where}: with none in the file, a card over the list says so and is in view`);
+    await page.locator('[data-p3="cp-starter-add"]').focus();
+    await page.keyboard.press('Enter');
+    await settle(page);
+    const b = await queuedNow();
+    ok(!!b?.on && JSON.stringify([...b.ids].sort()) === JSON.stringify([...STARTER_5484].sort()), `${where}: the card chooses the same twelve (${JSON.stringify(b)})`);
+    ok(await page.locator('[data-p3="cp-starter"]').count() === 0, `${where}: the card goes once some are chosen`);
+    ok(await page.evaluate(() => document.activeElement?.dataset.key) === 'setbox=button', `${where}: focus goes to the first set it chose (${await page.evaluate(() => document.activeElement?.dataset.key ?? document.activeElement?.tagName)})`);
+    await postMsg(page, { type: 'add-queue', queued: [] });
+    await postMsg(page, sets({ present: ['button'] }));
+    await settle(page);
+    ok(await page.locator('[data-p3="cp-starter"]').count() === 0, `${where}: a file that holds a component shows no card`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5484-starter
+
 if (runs('5484-bar')) {
 console.log(`\n#5484 — the scan's bar: a color for each category, the same in its dot, and visible in forced colors\n${'='.repeat(78)}`);
 // Q5484.8 A. EXPECTED is typed here from the owner's table, by category, light then dark; the card's ground is read off the
@@ -36199,6 +36253,47 @@ console.log(`\n#6065 — Updates never says "Up to date" or "Nothing to write" w
   } finally { await ctx.close(); }
 }
 } // 6065
+
+if (runs('6236')) {
+console.log(`\n#6236 — a color measured on plain black is rated on black, in its row, its picker and its tooltip\n${'='.repeat(78)}`);
+// A brand whose dark second surface is plain black: the engine measures 48 dark roles on it. EXPECTED: ratios worked out here
+// from each step's painted color on #000000. MUTATIONS, each failing by name: `groundHexOf` answering null for `black` →
+// `… Interactive` and `… Fills`; kit.ts's `againstHex` doing the same → `… tooltip`.
+for (const host of ['web', 'figma']) {
+  const where = `6236 ${host} dark 1280`;
+  const { ctx, page, errors } = await open({ host, theme: 'dark', w: 1280, h: 900, query: '?p3-test-hooks' });
+  let step = 'the brand';
+  try {
+    const BLACK_6236 = { ...BOOT_INPUT, id: 'black-second', surfaces: { ...BOOT_INPUT.surfaces, dark: { ...BOOT_INPUT.surfaces?.dark, secondary: 'black' } } };
+    if (host === 'figma') await postMsg(page, { type: 'restore-input', input: BLACK_6236 });
+    else await page.evaluate((s) => window.__prism3TestEdit('surfaces', s), BLACK_6236.surfaces);
+    const steps = async (role, pick) => {
+      await hooks.click(page.locator(`[data-p3="levers-pane"] [data-p3="${pick}"][data-role="${role}"]`));
+      await hooks.need(page, '[data-p3="step-picker-step"]', WAIT);
+      return page.evaluate(() => {
+        const lum = (c) => { const [r, g, b] = c.match(/[\d.]+/g).map(Number).map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+        const all = [...document.querySelectorAll('[data-p3="step-picker-step"]')].map((b) => ({ step: b.dataset.step, said: parseFloat(b.querySelector('.p3-step-ratio').textContent), want: (lum(getComputedStyle(b.querySelector('.p3-step-chip')).backgroundColor) + 0.05) / 0.05 }));
+        return { n: all.length, off: all.filter((s) => Math.abs(s.said - s.want) > 0.02) };
+      });
+    };
+    step = 'Interactive';
+    await goPlace(page, 'color-interactive');
+    await pickMode(page, 'dark');
+    const fill = await steps('interactive.primary.fill.rest', 'int-pick');
+    ok(fill.n > 5 && fill.off.length === 0, `${where}: #6236 Interactive: every step of the primary button's picker is rated on black (${JSON.stringify(fill)})`);
+    step = 'Fills';
+    await goPlace(page, 'color-fills');
+    const good = await steps('foreground.success', 'fill-pick');
+    ok(good.n > 5 && good.off.length === 0, `${where}: #6236 Fills: every step of Success's picker is rated on black (${JSON.stringify(good)})`);
+    step = 'the tooltip';
+    const tips = await page.evaluate(() => [...document.querySelectorAll('[data-p3="ratio-badge"]')].map((b) => b.title).filter((t) => t.includes('against black')));
+    ok(tips.length > 0 && tips.every((t) => t.includes('against black (#000000)')), `${where}: #6236 tooltip: a badge measured on black names its color (${tips.length}; ${JSON.stringify(tips.slice(0, 2))})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #6236 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 6236
 
 if (runs('6313')) {
 console.log(`\n#6313 — a run's spinner keeps turning through its progress messages\n${'='.repeat(78)}`);

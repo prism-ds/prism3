@@ -1147,6 +1147,9 @@ fieldset.p3-lever > legend.p3-lever-head { padding-block-end: var(--p3-rhythm-la
 .p3-cp-tier { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--p3-space-300); min-width: 0; }
 /* #3129 R1: the caption's line, the hairline under it, holds the caption and, right-aligned, its Select all and
    Deselect all; R2 draws the shared settings' tier the same way. */
+/* Q-FR3 A: the starter set, over the list while the file holds no component. */
+.p3-cp-starter { margin-bottom: var(--p3-space-200); }
+.p3-cp-starter > .p3-btn { margin-top: var(--p3-space-075); }
 .p3-cp-tier-head {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--p3-space-100);
   padding-bottom: var(--p3-space-050); border-bottom: var(--p3-bw-hairline) solid var(--p3-line-1);
@@ -2389,7 +2392,7 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-upd-grouphead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--p3-space-100); }
 .p3-upd-addrow { display: flex; align-items: center; gap: var(--p3-space-100); min-height: var(--p3-ctl-h-xs); padding-left: var(--p3-space-100); }
 .p3-upd-where { flex: none; font-size: var(--p3-fs-12); }
-.p3-upd-addall { justify-self: start; margin-left: var(--p3-space-300); }
+.p3-upd-offers { display: flex; flex-wrap: wrap; gap: var(--p3-space-100); }
 /* #3137 Q3137.5 A: the Usage panels group's names past six, under a ghost disclosure whose chevron turns as Components'
    folds do; the list under it is hidden while it is closed. */
 .p3-btn.p3-upd-disclose { justify-self: start; margin-left: var(--p3-space-300); min-height: var(--p3-ctl-h-xs); max-width: 100%; justify-content: flex-start; }
