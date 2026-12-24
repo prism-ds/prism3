@@ -79,8 +79,8 @@ const BRANDS = {
   'ref-legacy': { root: 'refds', color: ['red.500', '#d53d44', 'UIColor(red: 0.835, green: 0.239, blue: 0.267, alpha: 1)'], ms: 200, face: ['inter', 'Inter', 'Inter'], alpha: 0.1 },
   // #5185 slice E: the #026DFD primary (it was #3d68fc). #5384: DM Sans headings (Instrument Serif before, Playfair Display first).
   prism3: { root: 'pds3', color: ['primary.500', '#026dfc', 'UIColor(red: 0.008, green: 0.427, blue: 0.988, alpha: 1)'], ms: 200, face: ['dm-sans', 'DM Sans', "'DM Sans'"], alpha: 0.102 },
-  aurora: { root: 'ads', color: ['primary.500', '#7269ca', 'UIColor(red: 0.447, green: 0.412, blue: 0.792, alpha: 1)'], ms: 160, face: ['clash-display', 'Clash Display', "'Clash Display'"], alpha: 0.102 },
-  harbor: { root: 'hds', color: ['primary.500', '#437f7f', 'UIColor(red: 0.263, green: 0.498, blue: 0.498, alpha: 1)'], ms: 260, face: ['inter', 'Inter', 'Inter'], alpha: 0.102 },
+  aurora: { root: 'ads', color: ['primary.500', '#7463df', 'UIColor(red: 0.455, green: 0.388, blue: 0.875, alpha: 1)'], ms: 160, face: ['clash-display', 'Clash Display', "'Clash Display'"], alpha: 0.102 },
+  harbor: { root: 'hds', color: ['primary.500', '#1d8284', 'UIColor(red: 0.114, green: 0.510, blue: 0.518, alpha: 1)'], ms: 260, face: ['inter', 'Inter', 'Inter'], alpha: 0.102 },
   'ref-standard': { root: 'rsds', color: ['primary.500', '#c8102e', 'UIColor(red: 0.784, green: 0.063, blue: 0.180, alpha: 1)'], ms: 200, face: ['wendysfresh', 'wendysFresh', 'wendysFresh'], alpha: 0.102 },
 };
 

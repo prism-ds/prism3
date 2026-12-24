@@ -47,6 +47,8 @@ The variables the plugin writes match the ones the engine emits for the same bra
 | `✗ N conflicts` | Nothing was written. See below. <!-- src: apps/plugin/src/apply-summary.ts@"export const conflictHeadline".."`✗ ${conflicts} conflict" --> |
 | `✗ write failed` | Figma refused a write partway through. The detail holds Figma's message. <!-- src: apps/plugin/src/apply-summary.ts@"export const APPLY_FAILED_HEADLINE" --> |
 
+![The History tab of the Updates drawer, with Update file marked Done.](img/history-light.png)
+
 ## What makes it refuse
 
 Before the first write, the plugin reads everything it is about to touch. If the file already holds something with the same name that Prism3 did not create, it writes nothing and lists each conflict: <!-- src: apps/plugin/src/preflight.ts@"export const preflightApply".."};"#328537d5 -->
