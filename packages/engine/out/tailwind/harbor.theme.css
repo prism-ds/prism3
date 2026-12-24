@@ -36,8 +36,8 @@
   --sidebar-border: oklch(0.8111 0.003 84.56);
   --sidebar-ring: oklch(0.462 0.0789 194.77);
   --radius: 6px;
-  --text-color-primary-value: oklch(0.462 0.0789 194.77);
-  --text-color-destructive-value: oklch(0.4887 0.1497 27.17);
+  --text-color-primary-value: oklch(0.4168 0.0712 194.77);
+  --text-color-destructive-value: oklch(0.4427 0.1403 27.24);
   --shadow-xs-value: 0px 1px 2px 0px oklch(0.156 0.0054 67.38 / 10.2%), 0px 1px 3px 0px oklch(0.156 0.0054 67.38 / 5.88%);
   --shadow-sm-value: 0px 1px 2px -1px oklch(0.156 0.0054 67.38 / 10.2%), 0px 2px 6px -1px oklch(0.156 0.0054 67.38 / 7.06%);
   --shadow-md-value: 0px 2px 4px -2px oklch(0.156 0.0054 67.38 / 12.16%), 0px 4px 12px -3px oklch(0.156 0.0054 67.38 / 7.84%);

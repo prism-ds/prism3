@@ -109,7 +109,7 @@ export const accordionIndicator: ComponentDef = {
     role: 'none: the glyph is decorative and hidden from assistive technology (aria-hidden="true"); the Accordion header button carries the role and the expanded state',
     wcag: [
       '1.4.1 Use of Color — open and closed differ by glyph, never by color alone',
-      '1.4.11 Non-text Contrast — the glyph clears 3:1 against the page in the header\'s icon ink',
+      '1.4.11 Non-text Contrast — the glyph clears 3:1 against the page in the header\'s icon color',
     ],
     focus: 'None. The Accordion header around the glyph takes focus.',
     aria: 'Hide the glyph from assistive technology with aria-hidden="true". The header button\'s aria-expanded says whether the section is open.',
@@ -133,7 +133,7 @@ export const accordionIndicator: ComponentDef = {
 
   ai: {
     primaryPurpose: 'Show whether an Accordion section is open, with a chevron or a plus and minus inside its header.',
-    whenToUse: 'Only as a child of an Accordion. Generate an Accordion, which places the indicator in each header.',
+    whenToUse: 'Only inside an Accordion. Use the Accordion, which adds the indicator to each header.',
     avoidWhen: 'Always on its own. Use an Accordion; for a plain icon, use an Icon.',
     commonPartners: ['accordion', 'icon'],
     triggerKeywords: ['accordion indicator', 'accordion chevron', 'expand collapse glyph'],

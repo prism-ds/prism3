@@ -101,17 +101,17 @@ export const codeInputCell: ComponentDef = {
   // The brand style settings that reach this def, and where (#3698 R5: `ComponentLevers` in `component-schema.ts`).
   // Control shape (#3765, owner Q-CS1 A): a field, so Boxed and Hairline square its corner at every size, the x-large
   // cell's `radius.lg` with the rest. Pill keeps its own corner, as every field does.
-  levers: { controlShape: { squares: ['radius.sm', 'radius.lg'] }, fieldStyle: { frame: 'container' } },
+  levers: { controlShape: { squares: ['radius.md', 'radius.lg'] }, fieldStyle: { frame: 'container' } },
 
   tokens: {
     // ── GEOMETRY ───────────────────────────────────────────────────────────────────────────────────────────
-    // The x-large cell's corner (as-built wireframe): a 6px corner on the 68×72 display cell, 2px on the others.
-    // Intended, owner decision #3551 A: the three smaller cells follow the control corner
-    // (`control.size.{sm,md,lg}.radius` = `radius.sm`), so they match a same-size text field, and the display cell is
+    // The x-large cell's corner (as-built wireframe): a 6px corner on the 68×72 display cell, 4px on the others.
+    // Intended, owner decision #3551 A: the three smaller cells take the fields'
+    // corner (`radius.md` since owner decision 5 A on #5483), so they match a same-size text field, and the display cell is
     // the deliberate exception at `radius.lg`. `lint-rung-names` admits the repeat by name in RUNG_REPEATS.
-    'size.medium.radius': 'radius.sm',
-    'size.small.radius': 'radius.sm',
-    'size.large.radius': 'radius.sm',
+    'size.medium.radius': 'radius.md',
+    'size.small.radius': 'radius.md',
+    'size.large.radius': 'radius.md',
     'size.x-large.radius': 'radius.lg',
     // Text field's edge weight per state (#3399): the hairline, and the 2px focus edge on the active cell.
     ...fieldEdgeWidths(['rest', 'hover', 'filled', 'focus-visible', 'focus-visible-filled', 'disabled']),
@@ -185,7 +185,7 @@ export const codeInputCell: ComponentDef = {
         height: 'size.{size}.caret-height',
         layout: { direction: 'row', align: 'center', justify: 'start', sizing: { x: 'fixed', y: 'fixed' } },
         presentWhen: { state: ['focus-visible'] },
-        note: 'The insertion point on the active empty cell, in the character ink, as tall as the character.',
+        note: 'The insertion point on the active empty cell, in the character\'s color, as tall as the character.',
       },
       digit: {
         kind: 'text',
@@ -291,7 +291,7 @@ export const codeInputCell: ComponentDef = {
 
   ai: {
     primaryPurpose: 'Show one character of a one-time code inside a code input.',
-    whenToUse: 'Only as a child of CodeInput. Generate CodeInput, which places one cell per character and sets which one is active.',
+    whenToUse: 'Only inside a CodeInput. Use the CodeInput, which adds one cell per character and sets the active one.',
     avoidWhen: 'Anywhere outside a code input: a single character field is a text field, and a code is always one code input.',
     commonPartners: ['code-input'],
     triggerKeywords: ['code cell', 'otp cell', 'verification code box'],
@@ -368,7 +368,7 @@ export const codeInput: ComponentDef = {
   category: 'form',
   status: 'draft',
   tileGlyph: TILE_GLYPHS['code-input'],
-  summary: 'Field for a one-time code: one input, shown as a row of cells, one per character. Size applies to the items you haven\'t edited. After editing an item, select the items and set their size.',
+  summary: 'Field for a one-time code: one input, shown as a row of cells, one per character.',
   description:
     'A field for a short one-time code sent by text message, email or an authenticator app: four to eight characters. It shows the code as a row of cells, so the user sees how long the code is and how far they have got. Underneath is one input holding one string, so pasting the code or filling it from the message fills every cell. A label names it and a message under it says how many characters to enter and where the code was sent. Not for a code of unknown length or one inside a longer form (TextField with one-time-code autocomplete), and not for a password or a PIN the user keeps (PasswordField).',
 

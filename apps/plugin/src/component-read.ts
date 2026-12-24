@@ -59,6 +59,8 @@ export type ReadProperty = { name: string; type: string; default?: string | bool
 export interface ReadSpec {
   id: string; name: string; kind: ComponentFacts['kind']; remote: boolean; whole: boolean; description?: string;
   members: number;
+  /** Each variant read, by its name, with the parts it holds: a row speaks for several variants, and not all hold every part. */
+  variants: { name: string; parts: string[]; /** What this one sets on layers inside its nested components, by part. */ inside?: Record<string, string[]> }[];
   axes: ReadAxis[];
   /** Combinations of the axes' values with no variant. `null` where the list of variants may be cut short. */
   missing: { count: number; some: Record<string, string>[] } | null;
@@ -100,6 +102,7 @@ export const NOT_READ = [
   'A spacing, corner or stroke of 0 with no variable',
   'Whether a stroke sits inside, outside or across the edge',
   'Blend modes, masks, and the shape of a drawing',
+  'How far a layer is turned',
   'Letter spacing, case and paragraph spacing on text with no style',
   'Prototype interactions',
   'Values a nested component has of its own',
@@ -140,6 +143,19 @@ const followed = (nodes: readonly Node[], ref: string): Followed[] => {
   return [...n].map(([property, members]) => ({ property, members }));
 };
 type Node = FactNode & { path: ReadPart['path']; glyph: boolean; hiddenAt: boolean };
+/** One path for one layer: a slash, a backslash or an opening bracket in a name is escaped, so no two names write one id. */
+const segment = (p: ReadPart['path'][number]): string => `${p.name.replace(/[\\/[(]/g, '\\$&').replace(/\\\//g, '\\|')}${p.n > 1 ? ` [${p.n}]` : ''}`;
+/** One variant's parts by path: its layers, but a drawing's outlines are not parts. */
+const partsHeld = (root: FactNode): Map<string, Node> => {
+  const nodes = new Map<string, Node>();
+  const walk = (n: FactNode, path: ReadPart['path'], hidden: boolean): void => {
+    const glyph = isGlyph(n), hiddenAt = hidden || (!!n.hidden && !n.refs?.visible);
+    nodes.set(path.length ? path.map(segment).join('/') : ROOT, { ...n, path, glyph, hiddenAt });
+    if (!glyph) for (const k of n.kids ?? []) walk(k, [...path, { name: k.name, n: k.n ?? 1 }], hiddenAt);
+  };
+  walk(root, [], false);
+  return nodes;
+};
 
 /** The order a definition gives its axes and their values, under their names in Figma. */
 export const definitionOrder = (axes: readonly { figmaName: string; values: readonly string[] }[]): Record<string, readonly string[]> => Object.fromEntries(axes.map((a) => [a.figmaName, a.values]));
@@ -173,7 +189,7 @@ export const specOfFacts = (f: ComponentFacts, order?: Readonly<Record<string, r
   // THE VARIANTS, in that order; one that repeats another's values is named and left out, since both can't be right.
   const held = new Map<string, true>();
   let complete = 0;
-  const members: SpecMember<Node>[] = f.members.map((m, i) => ({ m, coord: coords[i], at: rank(coords[i]) }))
+  const members: (SpecMember<Node> & { name: string })[] = f.members.map((m, i) => ({ m, coord: coords[i], at: rank(coords[i]) }))
     .sort((x, y) => { const k = x.at.findIndex((v, j) => v !== y.at[j]); return k < 0 ? 0 : x.at[k] - y.at[k]; })
     .flatMap(({ m, coord }) => {
       const key = JSON.stringify(all.map((a) => coord[a] ?? null));
@@ -182,18 +198,9 @@ export const specOfFacts = (f: ComponentFacts, order?: Readonly<Record<string, r
       const lost = f.kind === 'set' ? all.filter((a) => coord[a] === undefined) : [];
       if (!lost.length) complete++;
       else unread.push(`"${m.name}" has no value for ${lost.join(', ')}`);
-      const nodes = new Map<string, Node>();
-      /** One path for one layer: a slash, a backslash or an opening bracket in a name is escaped, so no two names write one id. */
-      const seg = (p: ReadPart['path'][number]): string => `${p.name.replace(/[\\/[(]/g, '\\$&').replace(/\\\//g, '\\|')}${p.n > 1 ? ` [${p.n}]` : ''}`;
-      const walk = (n: FactNode, path: ReadPart['path'], hidden: boolean): void => {
-        const glyph = isGlyph(n), hiddenAt = hidden || (!!n.hidden && !n.refs?.visible);
-        const part = path.length ? path.map(seg).join('/') : ROOT;
-        nodes.set(part, { ...n, path, glyph, hiddenAt });
-        for (const u of glyph ? unreadIn(n) : n.unread ?? []) unread.push(`${path.length ? path.map((p) => p.name).join(' / ') : 'root'}, ${u}`);
-        if (!glyph) for (const k of n.kids ?? []) walk(k, [...path, { name: k.name, n: k.n ?? 1 }], hiddenAt);
-      };
-      walk(m.root, [], false);
-      return [{ coord, nodes }];
+      const nodes = partsHeld(m.root);
+      for (const n of nodes.values()) for (const u of n.glyph ? unreadIn(n) : n.unread ?? []) unread.push(`${n.path.length ? n.path.map((p) => p.name).join(' / ') : ROOT}, ${u}`);
+      return [{ coord, nodes, name: m.name }];
     });
 
   // MISSING VARIANTS, only where every variant that exists was reached.
@@ -337,7 +344,7 @@ export const specOfFacts = (f: ComponentFacts, order?: Readonly<Record<string, r
 
   return {
     id: f.id, name: f.name, kind: f.kind, remote: f.remote, whole: f.whole, ...(f.description ? { description: f.description } : {}),
-    members: members.length, axes, missing, anatomy,
+    members: members.length, variants: members.map((m) => { const inside = [...m.nodes].filter(([, n]) => n.inside?.length); return { name: m.name, parts: [...m.nodes.keys()], ...(inside.length ? { inside: Object.fromEntries(inside.map(([p, n]) => [p, n.inside!])) } : {}) }; }), axes, missing, anatomy,
     redlineKey, redlines: rowsOf(members, redlineKey, geometry, (part, m) => ({ part, values: inOrder(m) })),
     typeKey, type: rowsOf(members, typeKey, type, (part, m) => ({ part, type: JSON.parse(m.get('type')!) as ReadValue })),
     colorKey, colors: rowsOf(members, colorKey, colors, (part, m) => ({ part, roles: Object.fromEntries([...m].map(([k, v]) => [k, JSON.parse(v)])) as Partial<Record<ReadRole, ReadPaint[]>> })),

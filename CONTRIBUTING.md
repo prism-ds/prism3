@@ -340,6 +340,11 @@ job reads. `tsx` is an exact root devDependency, so `npm ci` installs the one ve
 names, and every `npx tsx` (CI, `verify.ts`, the workspace scripts) runs it. Moving either is a
 reviewed change to `.node-version`, or to `package.json` and the lockfile.
 
+**Workflow actions are pinned to commit SHAs (#5999).** A step reads `uses: actions/<name>@<sha> # vX.Y.Z`: the
+commit the release tag points at, and the release. Check one with
+`git ls-remote https://github.com/actions/<name> refs/tags/vX.Y.Z`. Dependabot proposes updates once a week, in one
+pull request (`.github/dependabot.yml`). `lint-doc-gates.ts` fails a step that isn't pinned, and one action on two SHAs.
+
 ```bash
 npm run typecheck    -w @prism3/studio      # tsc --noEmit — esbuild does NOT typecheck
 npm run test         -w @prism3/studio      # every suite in suites.json, through run-suites.ts, each
@@ -373,6 +378,7 @@ npx tsx apps/plugin/lint-release-bundle.ts
 npx tsx apps/plugin/lint-network-reach.ts
                                           # EACH PLUGIN BUILD REACHES ONLY WHAT ITS MANIFEST ALLOWS (#3138, the
 npm run test      -w @prism3/tokenpress  # the ported 263 assertions, held file by file to the
+npm run lint      -w @prism3/tokenpress  # TokenPress's own ESLint config over its src: errors fail,
 npm run build     -w @prism3/tokenpress  # not just a build: build.mjs asserts five properties of what it
 npx tsx tools/exporter-comparison/gate.ts # the two DTCG exporters agree where a difference would be a
 npm run test:readback-parity -w @prism3/plugin # #2351 gap 2 (offline): the plugin's Apply Theme,

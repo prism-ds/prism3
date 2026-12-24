@@ -19,7 +19,7 @@ A provider's mark, drawn as the provider supplies it: the glyph a sign-in button
 
 Shown on the default member: name `button/apple-pay-black`.
 
-1. **Glyph** — The mark itself, on its kind's artboard, in the provider's colors. It takes no ink from the component around it. On a payment tile the frame rounds the corners over artwork drawn full-bleed, and draws a 1px edge from the theme when the tile's own fill does not stand apart from a white page.
+1. **Glyph** — The mark itself, on its kind's artboard, in the provider's colors. It takes no color from the component around it. On a payment tile the frame rounds the corners over artwork drawn full-bleed, and draws a 1px edge from the theme when the tile's own fill does not stand apart from a white page.
 
 ## Styles
 
