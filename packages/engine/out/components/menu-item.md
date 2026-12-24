@@ -29,8 +29,9 @@ Shown on the default member: type `action`, intent `default`.
 8. **Description** (optional) — An optional second line under the label, in secondary text.
 9. **Trail cell** (optional) — The shortcut, at the end of the row, beside the label's first line. Off when the item has no shortcut.
 10. **Shortcut** (optional) — The keyboard shortcut, as a hint, in secondary text.
-11. **Chevron glyph** — The arrow that marks a submenu. It points the other way in right-to-left text.
-12. **Focus ring** — The shared focus ring, around the item while it has keyboard focus, beside the highlight.
+11. **Chevron cell** — The submenu arrow's cell, beside the label's first line.
+12. **Chevron glyph** — The arrow that marks a submenu. It points the other way in right-to-left text.
+13. **Focus ring** — The shared focus ring, around the item while it has keyboard focus, beside the highlight.
 
 ## Styles
 
@@ -140,7 +141,8 @@ The token names here are the ones the default brand settings bind. A brand's own
 | `row/trailCell` | frame | every member |
 | `row/trailCell/shortcut` | text | every member |
 | `row/focusRing` | instance | state=focus-visible |
-| `row/chevronGlyph` | instance | type=submenu |
+| `row/chevronCell` | frame | type=submenu |
+| `row/chevronCell/chevronGlyph` | instance | type=submenu |
 
 ### Spacing and size
 
@@ -153,13 +155,14 @@ Keyed by nothing: one row covers every member.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `row` | `space.150` | `space.100` | — | — | — | min height `size.md.min-height`; build width 240px (literal); radius `radius.md` |
-| `row/leadCell` | computed: max(0, one label line − icon.size.sm) ÷ 2 / — / — / — | `space.100` | — | — | — | — |
-| `row/leadCell/indicatorCell` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
-| `row/leadCell/indicatorCell/checkGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
-| `row/leadCell/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `row/leadCell` | computed: max(0, one label line − icon.size.sm) ÷ 2 / — / — / — | `space.100` | — | — | — | min height `icon.size.sm` |
+| `row/leadCell/indicatorCell` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `row/leadCell/indicatorCell/checkGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
+| `row/leadCell/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 | `row/textCell` | computed: max(0, icon.size.sm − one label line) ÷ 2 / — / — / — | — | — | — | — | — |
 | `row/trailCell` | — | — | — | — | — | min height `icon.size.sm` |
-| `row/chevronGlyph` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `row/chevronCell` | — | — | — | — | — | min height `icon.size.sm` |
+| `row/chevronCell/chevronGlyph` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 
 ### Type
 
@@ -290,7 +293,7 @@ Keyed by `type`, `intent`, `state`.
 | `row/textCell/label` | — | — | `color.interactive.neutral.text.rest` | — |
 | `row/textCell/description` | — | — | `color.text.secondary` | — |
 | `row/trailCell/shortcut` | — | — | `color.text.secondary` | — |
-| `row/chevronGlyph` | — | — | — | `color.interactive.neutral.icon.rest` |
+| `row/chevronCell/chevronGlyph` | — | — | — | `color.interactive.neutral.icon.rest` |
 
 **type=submenu, intent=default, state=hover**
 
@@ -302,7 +305,7 @@ Keyed by `type`, `intent`, `state`.
 | `row/textCell/label` | — | — | `color.interactive.neutral.text.hover` | — |
 | `row/textCell/description` | — | — | `color.text.secondary` | — |
 | `row/trailCell/shortcut` | — | — | `color.text.secondary` | — |
-| `row/chevronGlyph` | — | — | — | `color.interactive.neutral.icon.hover` |
+| `row/chevronCell/chevronGlyph` | — | — | — | `color.interactive.neutral.icon.hover` |
 
 **type=submenu, intent=default, state=pressed**
 
@@ -314,7 +317,7 @@ Keyed by `type`, `intent`, `state`.
 | `row/textCell/label` | — | — | `color.interactive.neutral.text.pressed` | — |
 | `row/textCell/description` | — | — | `color.text.secondary` | — |
 | `row/trailCell/shortcut` | — | — | `color.text.secondary` | — |
-| `row/chevronGlyph` | — | — | — | `color.interactive.neutral.icon.pressed` |
+| `row/chevronCell/chevronGlyph` | — | — | — | `color.interactive.neutral.icon.pressed` |
 
 **type=submenu, intent=default, state=focus-visible**
 
@@ -326,7 +329,7 @@ Keyed by `type`, `intent`, `state`.
 | `row/textCell/label` | — | — | `color.interactive.neutral.text.rest` | — |
 | `row/textCell/description` | — | — | `color.text.secondary` | — |
 | `row/trailCell/shortcut` | — | — | `color.text.secondary` | — |
-| `row/chevronGlyph` | — | — | — | `color.interactive.neutral.icon.rest` |
+| `row/chevronCell/chevronGlyph` | — | — | — | `color.interactive.neutral.icon.rest` |
 
 **type=submenu, intent=default, state=disabled**
 
@@ -337,14 +340,14 @@ Keyed by `type`, `intent`, `state`.
 | `row/textCell/label` | — | — | `color.disabled.text` | — |
 | `row/textCell/description` | — | — | `color.disabled.text` | — |
 | `row/trailCell/shortcut` | — | — | `color.disabled.text` | — |
-| `row/chevronGlyph` | — | — | — | `color.disabled.icon` |
+| `row/chevronCell/chevronGlyph` | — | — | — | `color.disabled.icon` |
 
 ### Nesting and properties
 
 - `row/leadCell/indicatorCell/checkGlyph` nests `icon/check`
 - `row/leadCell/leadingVisual` is a swap slot, property `↳ swap leading icon`, shown by `↳ leading icon`
 - `row/focusRing` nests `focus-ring` at `surface=default`
-- `row/chevronGlyph` nests `icon/chevron-right`
+- `row/chevronCell/chevronGlyph` nests `icon/chevron-right`
 
 | Property | Type | Default |
 | --- | --- | --- |

@@ -9597,6 +9597,20 @@ arm: {
     const lineRule = (bannerDef.anatomy?.codeOnly ?? []).filter((c: any) => /^the first line/.test(String(c.description)) && /align-items: baseline/.test(c.description) && /center on the first line of the text/.test(c.description));
     ok(set.length === 10 && lineWrong.length === 0 && lineRule.length === 1,
       `banner #5047 first line: on all 10 members the glyph and the close button center on the text's first line, each over an invisible line of the body type in a row aligned on the baseline, and one code note says so (${lineRule.length})${lineWrong.length ? ` — ${lineWrong.join('; ')}` : ''}`);
+    // #5483 (owner decision 4 A): the title is 16px bold over the 16px body, and starts where the body does with no offset.
+    // The styles are literals; the px are read as each example brand emits them.
+    const titleWrong = set.filter((m) => find(m.root, 'title')?.textStyle !== 'body/md/strong' || find(m.root, 'bodyText')?.textStyle !== 'body/md/default' || find(m.root, 'titleBox')?.bound?.paddingTop !== 'space/0')
+      .map((m) => `${planComponentName(m)} ${find(m.root, 'title')?.textStyle} over ${find(m.root, 'bodyText')?.textStyle}, offset ${find(m.root, 'titleBox')?.bound?.paddingTop}`);
+    const titlePx = (['prism3', 'aurora', 'harbor', 'ref-legacy'] as const).map((b) => {
+      const th = b === 'ref-legacy' ? refLegacyTheme() : exampleTheme(b, () => brandTheme(exampleBrands()[b] as BrandInput));
+      return `${b} ${['body.md.strong', 'body.md.default'].map((path) => th?.typography.composites.find((c) => c.path === path)?.sizePx).join('/')}`;
+    });
+    ok(set.length === 10 && titleWrong.length === 0 && titlePx.every((s) => / 16\/16$/.test(s)),
+      `#5483 banner title: on all 10 members it is body/md/strong over body/md/default with no offset, both 16px in every example brand (${titlePx.join(', ')})${titleWrong.length ? ` — ${titleWrong[0]}` : ''}`);
+    // A brand whose body stops at `emphasis` gets that for its bold title, and the body beside it never moves (#1601).
+    const lightBody = applyWeightIntent(bannerDef, { body: ['default', 'emphasis'] } as never).tokens;
+    ok(lightBody['title-type'] === 'type.body.md.emphasis' && lightBody['body-type'] === 'type.body.md.default',
+      `#5483 banner title weight: with no strong body weight the title takes emphasis and the body stays default (got ${lightBody['title-type']} over ${lightBody['body-type']})`);
     // The validator's side of `strut` and a nested `stackCentered`: each way to author one that would not line up is refused.
     const strutOff = (over: Record<string, Record<string, unknown>>): string => {
       const parts = bannerDef.anatomy!.parts as Record<string, any>;
@@ -24017,6 +24031,38 @@ arm: {
       const mp = mnu.anatomy.parts.panel, pp = pop.anatomy.parts.panel;
       ok(mp.kind === 'box' && pp.kind === 'box' && mp.paintSlots?.join() === pp.paintSlots?.join() && mp.strokeWidth === pp.strokeWidth && mp.elevation === pp.elevation && mp.radius === pp.radius,
         '#4007 OD-X1: the two panels paint, stroke, cast and round from the same keys');
+      // #5483 (owner decision 7 A): the icon, the check and the submenu arrow are 18px, and each cell that holds one is still
+      // 20px tall and centers it, so the row stays 44 (20 between two 12px paddings) and the label is centered on 20. The
+      // variables are literals; their px are read as the default example brand emits them.
+      {
+        type Pn = AnatomyPlan['root'];
+        const named = (n: Pn, name: string): Pn | undefined => n.name === name ? n : n.children.map((k) => named(k, name)).find(Boolean);
+        const plans = figmaAnatomySet(item, {}), off: string[] = [];
+        let arrows = 0;
+        for (const p of plans) {
+          const at = planComponentName(p), sub = p.coord.type === 'submenu';
+          for (const g of ['checkGlyph', 'leadingVisual', ...(sub ? ['chevronGlyph'] : [])]) {
+            const w = named(p.root, g)?.bound;
+            if (w?.width !== 'icon/size/xs' || w?.height !== 'icon/size/xs') off.push(`${at} ${g} ${w?.width}`);
+          }
+          for (const c of ['leadCell', 'trailCell', ...(sub ? ['chevronCell'] : [])]) {
+            const n = named(p.root, c);
+            if (n?.bound.minHeight !== 'icon/size/sm' || n?.counterAxisAlignItems !== 'CENTER') off.push(`${at} ${c} ${n?.bound.minHeight} ${n?.counterAxisAlignItems}`);
+          }
+          if (sub) arrows++; else if (named(p.root, 'chevronCell')) off.push(`${at} has an arrow cell`);
+          if (p.root.firstLine?.glyph !== 'icon/size/sm') off.push(`${at} centers the label on ${p.root.firstLine?.glyph}`);
+        }
+        const th = exampleTheme('prism3', () => brandTheme(exampleBrands()['prism3'] as BrandInput));
+        const built = th ? buildTree(th).tree as any : undefined, root = built?.[Object.keys(built)[0]];
+        const px = (path: string) => path.split('.').reduce((n: any, k) => n?.[k], root)?.$extensions?.prism3?.px;
+        ok(plans.length === 15 && arrows === 5 && off.length === 0 && px('icon.size.xs') === 18 && px('icon.size.sm') === 20,
+          `#5483 menu-item icons: 18px icon, check and submenu arrow, each centered in a 20px cell, on all ${plans.length} members (${arrows} with an arrow; ${px('icon.size.xs')} in ${px('icon.size.sm')})${off.length ? ` — ${off.slice(0, 3).join('; ')}` : ''}`);
+        // The validator admits a smaller glyph only in a cell that is the line's height AND centers it.
+        const lead = item.anatomy.parts.leadCell as Record<string, unknown>;
+        const without = (over: Record<string, unknown>) => validateComponentDef({ ...item, anatomy: { ...item.anatomy, parts: { ...item.anatomy.parts, leadCell: { ...lead, ...over } } } } as ComponentDef).errors.some((e) => /firstLine glyph key 'line' is not the size of 'leadingVisual' in 'leadCell'/.test(e));
+        ok(!without({}) && without({ minHeight: undefined }) && without({ layout: { ...(lead.layout as object), align: 'start' } }),
+          '#5483 firstLine: a glyph smaller than the line is refused unless its cell is the line\'s height and centers it');
+      }
       // K2: the highlight against the panel, recomputed from the emitted trees (never from the def's own claim). It does
       // not clear 3:1 in any committed brand and mode, so K2 is A: a focus-visible item draws the FocusRing as well.
       const OUT = join(HERE, 'out');
@@ -42716,7 +42762,7 @@ const bannerWithHuggingBody = (): ComponentDef => {
   const CENTRE_OK: Record<string, string> = {
     // #4007: the shortcut is one short line that never wraps; centered in the 20px trailing cell, it sits on the chevron's
     // middle, which the top-aligned row keeps on the label's first line.
-    'menu-item.trailCell': 'a one-line shortcut in a cell at least 20px tall, inside a top-aligned row beside a 20px chevron',
+    'menu-item.trailCell': 'a one-line shortcut in a cell at least 20px tall, inside a top-aligned row beside the chevron\'s 20px cell',
     'button.container': buttonCentreReason,
     // #1223 split the semantic intents into sibling components that share Button's exact anatomy, so the
     // same design fact exempts them — a Destructive or Neutral button label is the same short action phrase.
@@ -48543,7 +48589,7 @@ arm: {
   const { title: _bx, ...bannerTexts } = banner.figmaProperties!.texts ?? {};
   const { presentWhen: tones, optional: _go, ...tone } = toneGlyph as unknown as Record<string, unknown>;
   const bannerTrial = {
-    ...banner, tokens: bannerTokens, composition: { ...banner.composition, composesWith: [...banner.composition.composesWith, 'title'] },
+    ...banner, typeWeight: undefined, tokens: bannerTokens, composition: { ...banner.composition, composesWith: [...banner.composition.composesWith, 'title'] },
     figmaProperties: { ...banner.figmaProperties!, texts: bannerTexts, booleans: { ...banner.figmaProperties!.booleans, title: { part: 'titleCell', default: true }, icon: { part: 'glyphCell', default: true } } },
     anatomy: { ...banner.anatomy!, parts: { ...bannerParts, toneGlyph: tone, bodyText: { ...bodyText, wrap: true }, content: { ...column, children: ['titleCell', 'bodyRow', 'body content', 'actions'] }, ...titleRow({
       row: { name: 'container', ...bar } as never,
@@ -50523,14 +50569,14 @@ arm: {
   }).map((p) => `${planComponentName(p)}: ${JSON.stringify({ w: (p.root as TN).placementWidth, fills: (p.root as TN).paints?.fills, fx: (p.root as TN).effectStyle, b: (p.root as TN).bound })}`);
   ok(cardBad.length === 0, `#2668 toast card: 360 wide hugging its height, inverse.background.primary with no border, shadow/lg, radius/xl, padding 8/16/8, 8 to the controls (calls 9 A, 11 A)${cardBad.length ? ` — WRONG: ${cardBad[0]}` : ''}`);
 
-  // THE GLYPH (call 3): success only, a circled check on inverse.icon.success, 20px, 12px from the message; neutral none.
+  // THE GLYPH (call 3; solid since #5483, owner decision 6 A): success only, a circled check on inverse.icon.success, 20px, 12px from the message; neutral none.
   const glyphBad = plans.filter((p) => {
     const r = p.root as TN, icon = find(r, 'successGlyph'), content = find(r, 'content');
     const success = (p.coord as Record<string, string>).intent === 'success';
-    return success ? !(icon && icon.nestTarget === 'icon/status-success' && icon.descendantFills === 'color/inverse/icon/success' && icon.bound?.width === 'icon/size/sm' && content?.bound?.itemSpacing === 'space/150')
+    return success ? !(icon && icon.nestTarget === 'icon/status-success-solid' && icon.descendantFills === 'color/inverse/icon/success' && icon.bound?.width === 'icon/size/sm' && content?.bound?.itemSpacing === 'space/150')
       : !!icon || all(r).some((n) => /^icon\//.test(n.nestTarget ?? ''));
   }).map(planComponentName);
-  ok(glyphBad.length === 0, `#2668 toast glyph: success shows status-success on inverse.icon.success at icon.size.sm, 12px from the message; neutral shows no glyph (call 3 A)${glyphBad.length ? ` — WRONG: ${glyphBad.join(', ')}` : ''}`);
+  ok(glyphBad.length === 0, `#2668 #5483 toast glyph: success shows status-success-solid, Banner's glyph, on inverse.icon.success at icon.size.sm, 12px from the message; neutral shows no glyph (call 3 A)${glyphBad.length ? ` — WRONG: ${glyphBad.join(', ')}` : ''}`);
 
   // THE MESSAGE: inverse.text.primary, wrapping, the "Status message" placeholder. Its size is #3165's arm, below.
   const msgBad = plans.filter((p) => { const m = find(p.root as TN, 'message'); return !(m && m.paints?.fills === 'color/inverse/text/primary' && m.layoutGrow === 1); }).map(planComponentName);
@@ -51357,7 +51403,7 @@ arm: {
     '  content row MAX/MIN',
     '    message "Status message"',
     '    glyphCell row CENTER/CENTER',
-    '      successGlyph -> icon/status-success',
+    '      successGlyph -> icon/status-success-solid',
   ]);
   // The cells line up under their label at the right, and keep their order, because a code reads left to right.
   expectTree('Code input', memberOf(rtlSet(defOf('code-input')), 'status=default', 'size=medium', 'state=rest'), [
@@ -55945,7 +55991,7 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   // usedBy, for the icons a component draws, holds or sets on a nested button: typed from the defs as read.
   const USED_BY: Record<string, string[]> = {
     'status-danger': ['field-message', 'step-item'],
-    'status-info-solid': ['banner'], 'status-success-solid': ['banner'], 'status-warning-solid': ['banner'], 'status-danger-solid': ['banner'],
+    'status-info-solid': ['banner'], 'status-success-solid': ['banner', 'toast'], 'status-warning-solid': ['banner'], 'status-danger-solid': ['banner'],
     clear: ['search-field'],
     close: ['banner', 'dialog', 'popover', 'tag', 'toast'],
     minus: ['_accordion-indicator', 'checkbox-control', 'counter'],
