@@ -244,7 +244,7 @@ export const choiceTileGroup: ComponentDef = {
       'The columns are lines of growing tiles, not a grid. A native grid, where a designer adds a tile and it lands in the next cell, needs the component executor to write Figma\'s grid layout.',
     ],
     contested: [
-      'THE GROUP `description` PROP IS DEFERRED, as on Radio.Group and Checkbox.Group.',
+      'THE GROUP HAS NO `description`. Radio.Group and Checkbox.Group gained one under the label (#5843) after this was built; whether this group takes it is question 12 on #5905.',
     ],
     unverified: [
       'THE SLOT HOLDS A LINE at two, three and four columns, not tiles, which no other set does. Check on a real host that the line survives an update, that a duplicated line keeps its equal widths, and that the group follows size, mode and status into every tile.',
