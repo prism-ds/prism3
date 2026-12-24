@@ -69,6 +69,7 @@
  * `kept/runs`; #5402: a row left out of `groups` in `main.ts`, or `themeRow` read against the file's brand alone, or the
  * guides, the specs or the cover not listed → `#5402 rows/…`; the line that names the rows dropped → `#5402 rows/…: the check names`.
  */
+import { readFileSync } from 'node:fs';
 import { makeShim } from './component-shim';
 import type { Node } from './component-shim';
 import { componentDefs, figmaAnatomySet, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, type AnatomyPlan } from '@prism3/engine/components';
@@ -470,6 +471,12 @@ const rows = async (name: string, input: BrandInput, theme: string | null, want:
   const said = String(r.result?.result?.verdict?.summary ?? '').split('\n').find((x) => x.startsWith('Also in the Queue'))?.replace(/ Built from .*$/, '') ?? null;
   ok(!!g0 && said === line, `#5402 rows/${name}: the check names the rows it doesn't run (${said})`);
 };
+// The reference an agent reads names every row the check answers with. (mutation: a row's name dropped from `update-file`'s
+// description → `rows/documented`)
+const described = String((JSON.parse(readFileSync(new URL('../../docs/public/reference/commands.json', import.meta.url), 'utf8')) as { agentLink: { commands: Array<{ name: string; description: string }> } })
+  .agentLink.commands.find((c) => c.name === 'update-file')?.description).match(/groups \{(.*?)\}/)?.[1] ?? '';
+const undocumented = Object.keys(u?.groups ?? { none: 1 }).filter((k) => !new RegExp(`(^|, )\\s*${k}\\b`).test(described));
+ok(undocumented.length === 0, `#5402 rows/documented: commands.json names every row in groups (missing: ${undocumented.join(', ') || 'none'})`);
 const SETS = { toAdd: ['tag'], due: [], blocked: ['tooltip'], kept: [], off: ['focus-ring'], notChecked: ['icon'] };
 const NOTHING = { panels: [], guides: [], specs: [], cover: null };
 const DOCS = { panels: ['focus-ring', 'skeleton'], guides: TABLES, specs: ['skeleton'], cover: 'missing' };
