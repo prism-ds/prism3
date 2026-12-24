@@ -360,7 +360,7 @@ export const tag: ComponentDef = {
         note: 'The label and, on a selected select tag, the check mark after it, with a gap tighter than the one between the leading icon and the label. On a dismissible tag it is inset 4px at its leading edge, at every density, so the label sits 4px further in from the icon or the tag\'s edge.',
       },
       leadingVisual: {
-        kind: 'slot',
+        kind: 'slot', mirror: 'per-glyph',
         optional: true,
         size: 'size.{size}.icon',
         nesting: { kind: 'swap' },
@@ -477,7 +477,7 @@ export const tag: ComponentDef = {
         class: 'right-to-left',
         disposition: 'unsupported',
         description:
-          'RTL — logical properties (padding-inline, gap) mirror the row, so the leading icon moves to the right edge and the check mark and the × slot to the left. No physical directions, and no script.',
+          'RTL — logical properties (padding-inline, gap) mirror the row, so the leading icon moves to the right edge and the check mark and the × slot to the left. A leading icon flips only if it points a direction, such as an arrow. No physical directions, and no script.',
       },
       {
         class: 'localization',
