@@ -29,6 +29,18 @@ import { resolveAllModes } from './modes';
 import { emittedAlpha } from './color';
 import { at, deref } from './tree';
 import { MOTION_PATTERNS, type MotionPattern } from './motion-patterns';
+import { nearestWord } from './suggest';
+
+/** #5995: up to five ids for an id no def has: a component that lists it as another name (`btn`, `modal`), then one typed
+ *  wrong (`dailog`, by the token check's own typo rule), then any id that holds one of its words. */
+export const nearestComponents = (id: string, defs: readonly ComponentDef[]): string[] => {
+  const flat = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const want = flat(id), ids = defs.map((d) => d.id);
+  const aliased = defs.filter((d) => (d.aliases ?? []).some((a) => flat(a) === want)).map((d) => d.id);
+  const typo = nearestWord(want, ids);
+  const words = want.split('-').filter(Boolean).map((w) => nearestWord(w, ids.flatMap((c) => c.split('-'))) ?? w);
+  return [...new Set([...aliased, ...(typo ? [typo] : []), ...ids.filter((c) => words.some((w) => c.includes(w)))])].slice(0, 5);
+};
 
 /** One row of `list_components`: enough to choose, nothing to build from. */
 export type ComponentListing = { id: string; name: string; summary: string; status: string };
