@@ -5035,6 +5035,8 @@ it03: {
       'pagination-item': 'the padding: a one or two digit label never reaches it, and the cell\'s floor is its height (its chevron gap states no reason, in the issue below)',
       skeleton: 'the inset keeps the bar at about two thirds of the line',
       'segmented-control': 'the label-to-track gap is a field\'s stack gap, which docs/28 §5.4 keeps off density',
+      'checkbox-group': 'the only spacing is the description\'s 4px above and 8px below, fixed steps in the build of #5843',
+      'radio-group': 'the only spacing is the description\'s 4px above and 8px below, fixed steps in the build of #5843',
     };
     const FIXED_UNSTATED = ['field-label', 'field-message', 'avatar', 'pagination', '_slider-thumb', 'slider', 'code-input', 'menu-group', 'menu'];
     const spaces = (d: ComponentDef): boolean => {
