@@ -26,6 +26,7 @@ import { loadReviewView, reviewView } from './start-review-slot';
 import { btn, row } from './start-kit';
 import { EXAMPLE_DESCRIPTIONS } from '@prism3/engine';
 import type { Origin } from '../provenance';
+import type { KeptStart } from '../state/kept-work';
 import { BRANDS, brandState } from '../state/store';
 import {
   BLANK_BRAND, HEX_ERROR, IMPORT_ACCEPT, importErrorText, readDesignMdFile, readHex, seedFromColor, validateDesignMd, validatePaste,
@@ -109,8 +110,30 @@ let wrongColor: Partial<Record<PickKey, string>> = {};
 export const startHoldsWork = (): boolean => (state.phase === 'review' && touched) || !!draft.paste.trim();
 /** Call `f` whenever that may have moved: on each of Start's changes, and as the paste box is typed in, which redraws
  *  nothing. */
-export const watchStart = (f: () => void): void => { listeners.add(f); typed = f; };
-let typed = (): void => {};
+export const watchStart = (f: () => void): void => { listeners.add(f); watching.add(f); };
+const watching = new Set<() => void>();
+const typed = (): void => { for (const f of watching) f(); };
+/** That work, to be kept when the plugin closes (Q5976.4.5), or null. */
+export const startWork = (): KeptStart | null => (startHoldsWork() ? {
+  ...(draft.paste.trim() ? { paste: draft.paste } : {}),
+  ...(state.phase === 'review' && touched ? { review: { source: state.source, partial: state.partial, fileName: state.fileName, report: state.report, picks: state.review } } : {}),
+} : null);
+/** Put kept work back into Start, where it was. False when Start holds work of its own, or the review can't be read. */
+export const putStart = (w: KeptStart): boolean => {
+  if (startHoldsWork()) return false;
+  if (w.review) {
+    const v = w.review as { source: 'scan' | 'import'; partial: boolean; fileName: string | null; report: unknown; picks: Review };
+    const view = reviewView();   // the plugin's, in hand from the start: the web keeps no such work
+    if (!view) return false;
+    const r = view.reviewOfReport(v.report, v.fileName);
+    if ('error' in r || !view.samePicks(r.review, v.picks)) return false;
+    touched = true; askOver = null; wrongColor = {};
+    set({ phase: 'review', source: v.source, partial: v.partial, fileName: v.fileName, report: r.report, review: v.picks, check: null });
+  }
+  draft.paste = w.paste ?? '';
+  redraw();
+  return true;
+};
 const redraw = (): void => { for (const f of listeners) f(); };
 /** The top bar's "Add a brand…" opens Start in its add mode; any other way to Start leaves it. */
 export const setStartAdding = (on: boolean): void => { if (adding !== on) { adding = on; redraw(); } };

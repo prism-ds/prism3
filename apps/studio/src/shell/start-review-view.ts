@@ -22,7 +22,7 @@ import { glyph, h, hook } from './dom';
 
 // What `start-area.ts` asks of the review beyond drawing it, so the review model is reached through this module alone.
 export { acceptAll, canUse, reviewDesignMd, reviewSidecar } from '@prism3/engine';
-export { checkLines, leftToConfirm, pressUse, reviewOfReport, saveScanName } from '../state/start-review';
+export { checkLines, leftToConfirm, pressUse, reviewOfReport, samePicks, saveScanName } from '../state/start-review';
 
 /** What the review needs of the Start area around it. */
 export type ReviewDesk = {
