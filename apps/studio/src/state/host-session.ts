@@ -293,6 +293,8 @@ export interface HostSession {
   readonly liveDue: { readonly seq: number; readonly present: readonly string[]; readonly theme: boolean; readonly error: string | null;
     /** #5198 slice 2: what Theme would change, from the file's value record; null with no record or nothing due. */
     readonly themeDetail?: ThemeDetail | null;
+    /** #6017: the font families the last Theme run lacked (`file-due`). */
+    readonly themeFonts?: readonly string[];
     readonly due: Readonly<Record<string, SetDueView>>;
     /** #3137: as `fileSets`' `unpaneled` and `panelLeads`, from the last full read's census. */
     readonly unpaneled?: readonly string[]; readonly panelLeads?: number; readonly addablePanels?: number } | null;
@@ -524,6 +526,8 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
       return { ...s, styleGuideCatalog: { catalog: m.catalog, error: m.error } };
     // #2075 S2: Start's scan carries no host state; `main.ts` hands each one to the Start area's review (`start-review.ts`).
     case 'scan-progress': case 'scan-result': case 'scan-error': case 'scan-scope':
+    // #5563: Remap's scan goes to its page (`shell/remap.ts`).
+    case 'layer-scan-progress': case 'layer-scan-result': case 'layer-scan-error':
       return s;
     case 'style-guide-tables':
       // The `style-guide-progress` rule: accepted only while the panel's own run is pending.
@@ -576,7 +580,7 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
         addQueue: m.error ? s.addQueue : m.queued };
     case 'file-due':
       // An answer older than the one held was overtaken by a newer request: the newer answer is the brand on screen.
-      return s.liveDue && m.seq < s.liveDue.seq ? s : { ...s, liveDue: { seq: m.seq, present: m.present, theme: m.theme, themeDetail: m.themeDetail, error: m.error, due: m.due, ...(m.unpaneled ? { unpaneled: m.unpaneled, panelLeads: m.panelLeads } : {}), ...(m.addablePanels !== undefined ? { addablePanels: m.addablePanels } : {}), ...(m.specs ? { specs: m.specs } : {}), ...(m.cover ? { cover: m.cover } : {}) }, addQueue: m.error ? s.addQueue : m.queued };
+      return s.liveDue && m.seq < s.liveDue.seq ? s : { ...s, liveDue: { seq: m.seq, present: m.present, theme: m.theme, themeDetail: m.themeDetail, ...(m.themeFonts ? { themeFonts: m.themeFonts } : {}), error: m.error, due: m.due, ...(m.unpaneled ? { unpaneled: m.unpaneled, panelLeads: m.panelLeads } : {}), ...(m.addablePanels !== undefined ? { addablePanels: m.addablePanels } : {}), ...(m.specs ? { specs: m.specs } : {}), ...(m.cover ? { cover: m.cover } : {}) }, addQueue: m.error ? s.addQueue : m.queued };
     case 'add-queue':
       // #3129: the queue after the panel's write, the teammates' writes since included.
       return { ...s, addQueue: m.queued };
@@ -663,6 +667,7 @@ export const topicsFor = (m: HostMessage, prev: HostSession, next: HostSession):
     case 'run-progress': return [];
     case 'style-guide-catalog': return ['host:sgpage'];
     case 'scan-progress': case 'scan-result': case 'scan-error': case 'scan-scope': return [];
+    case 'layer-scan-progress': case 'layer-scan-result': case 'layer-scan-error': return [];
     case 'style-guide-cleanup-result': return ['host:sgpage'];
     case 'style-guide-tables': return next === prev ? [] : ['host:sgpage'];
     case 'style-guide-table': return next === prev ? [] : ['host:sgpage'];

@@ -59,6 +59,9 @@ export const neutralRamp = (n: BrandInput['neutral'], primary: OKLCH, palette = 
   const steps = generateRamp({ hue, chroma, ...(n.anchor ? { anchor: { oklch: n.anchor, stepNum: autoPlaceStep(n.anchor.l) } } : {}), ...(n.pins?.length ? { palette, pins: n.pins } : {}) });
   return { hue, chroma, tintHue: chroma < ACHROMATIC_C ? null : hue, steps };
 };
+/** The most chroma a hero can carry and still count as having no hue (#5976, owner Q-R10.4 B): black, white, gray, and a gray with a
+ *  tint too faint to see on a button. Higher than `ACHROMATIC_C`, which asks whether a color has a hue to MEASURE. */
+export const HUELESS_HERO_C = 0.015;
 /** The highest chroma a gray ramp takes (`neutral.chroma`). */
 export const NEUTRAL_CHROMA_MAX = 0.03;
 /** The lowest disabled-ink contrast this system will emit, on either branch. 3:1 is the
