@@ -1221,11 +1221,12 @@
       "group": "Set the brand",
       "lanes": {
         "figma": {
-          "status": "planned",
-          "via": "The plugin carries the file facts scan, and the engine proposes a brand from its report (#2075). Where the panel offers it is not yet decided",
+          "status": "shipped",
+          "via": "Start, From this Figma file: it reads the selection or the page and suggests a brand to confirm",
           "sources": [
             "apps/plugin/src/file-facts-figma.ts",
-            "packages/engine/file-seed.ts"
+            "packages/engine/file-seed.ts",
+            "apps/studio/src/shell/start-area.ts"
           ],
           "messages": [
             "scan-file",
@@ -1379,17 +1380,17 @@
       "group": "Generate and check",
       "lanes": {
         "web": {
-          "status": "shipped",
-          "via": "Inspect, Decisions log",
+          "status": "partial",
+          "via": "Two of its notes, beside the lever each comes from: a color outside the sRGB gamut, and a danger hue the engine chose",
           "sources": [
-            "apps/studio/src/shell/pages.ts"
+            "apps/studio/src/state/engine-warnings.ts"
           ]
         },
         "figma": {
-          "status": "shipped",
-          "via": "Inspect, Decisions log",
+          "status": "partial",
+          "via": "Two of its notes, beside the lever each comes from: a color outside the sRGB gamut, and a danger hue the engine chose",
           "sources": [
-            "apps/studio/src/shell/pages.ts"
+            "apps/studio/src/state/engine-warnings.ts"
           ]
         },
         "agent": {
@@ -1929,7 +1930,7 @@
         },
         "agent": {
           "status": "shipped",
-          "via": "panels-clean: confirm false counts, true removes the panels that still hold what was drawn",
+          "via": "panels-clean: confirm false counts, true removes the usage panels, specs or style-guide tables that still hold what was drawn",
           "sources": [
             "apps/plugin/src/agent-protocol.ts"
           ],

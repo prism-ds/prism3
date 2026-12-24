@@ -580,6 +580,7 @@ const gated: string[] = [
   // verbatim in that gate's failure messages, so they are contributor-facing prose the same way a
   // shape title is.
   join(repo, 'packages/engine/schema/decisions-index.json'),
+  ...walkRequired(join(repo, 'packages/engine/schema/decisions'), 'the one-file decisions (#6149)'),
   // The payload manifest (#674) and the NB measurement fixture (#807) — authored, out of regen, and
   // prose-carrying: a `why` per rule and a `$comment` in the first, `$source` lines and a
   // `brand.voice` in the second. Named here exactly as lint-us-english.ts names them, and
