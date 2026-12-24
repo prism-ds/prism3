@@ -3,7 +3,8 @@
 Every numbered doc in this folder, one line each, with what to expect from it:
 
 - **Current** describes how Prism3 works or a rule in force. If it disagrees with the code, the doc is wrong: file it.
-- **Proposal** is an option or a plan that isn't built, or is built only in part. The doc says which part.
+  A decided plan that is part built is Current too, and the doc says which part.
+- **Proposal** is an option nobody has decided on, or a plan that isn't built.
 - **Done** is the record of finished work. Read it for the reasons, not for today's behavior.
 
 To find who decided something and when, start at [`42-current-decisions.md`](42-current-decisions.md). It has one row for
