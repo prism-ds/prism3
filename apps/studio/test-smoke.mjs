@@ -6374,7 +6374,7 @@ s5bArm: for (const brand of BRANDS) {
       const r = await readEdgeRow(page, ROLE);
       ok(r !== null, `${where}: the ${ROLE} row is present — the border is authorable (#576)`);
       if (!r) continue;
-      ok(/^Auto · /.test(r.label ?? ''), `${where}: its row starts on Auto ("${r.label}")`);
+      ok(r.label === 'Automatic', `${where}: its row starts on Automatic ("${r.label}")`);
       ok(r.states.length === 2 && r.states[0].name === 'Hover' && r.states[1].name === 'Pressed' && r.states.every((s) => s.pick),
         `${where}: Hover and Pressed each get their own row under it, each with its picker (${r.states.map((s) => `${s.name}:${s.pick}`).join(', ') || 'none'})`);
       const walks = r.states.every((s) => s.swatch !== r.swatch);
