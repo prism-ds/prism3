@@ -1,5 +1,8 @@
 # 22 — Figma plugin build plan (the single-UI plan)
 
+> **Status: done, kept as the record of the plan (2026-12-23).** Every phase in §4 shipped. What the plugin
+> does today is in [`apps/plugin/README.md`](../apps/plugin/README.md).
+
 > `18` is the *capability grounding* (how a plugin executes, what the API can/can't do). This doc is
 > the **build plan** for the actual plugin, decided in a planning session. The organizing goal:
 > **one UI, one engine, three surfaces — no fork.** Backlog is filed as GH issues (#96–#114).
@@ -38,7 +41,7 @@ per-host writer below. Defining it cleanly is what makes single-UI real (issue #
   browser) — no backend. Vercel/Netlify static deploy (#104). Low effort.
 - **MCP** — `mcp.ts` already exposes the engine; local (stdio) is trivial, a hosted/remote MCP is a
   later Node deploy if needed.
-- **No code-library lane here** — the component code library lives in a separate repo.
+- **No code-library lane here** — the component code library is its own lane, in this repo (`35` §9).
 
 ## 3. Reconciling the figma-plugin-dev skill
 
@@ -66,16 +69,16 @@ manifest fields via Context7 / the Figma MCP skill when the build starts.
 | 7 ✅ | #146 | **Done (#148).** Write scope beyond colour — the FLOAT-variable axes (`core/dimension/*` — in the `core` collection since #1097, `core-dimension` when built — plus `space`/`radius`/`size`/`border-width`/`focus`/`opacity`/`layout`) materialise too. Node-free `emit-figma-dims.ts` + pure `buildFloatWritePlan` + `applyFloatPlan` (cross-collection aliases, per-breakpoint layout modes). Typography + shadow/gradient (Figma Styles) remain own issues. |
 | 8 ✅ | shadow/gradient | **Done.** Write scope reaches Figma **Styles** — shadow → Effect Styles (`shadow/*` + `shadow-dark/*`), gradient → Paint Styles (baked resolved stops + angle→`gradientTransform`). Node-free `emit-figma-styles.ts` + pure `buildStylesPlan`/`gradientTransformFor` + `applyStylesPlan` (new `StylesApi` port, the first non-variable write). |
 | 9 ✅ | #237 | **Done.** Typography write — `emit-figma-font.ts` (node-free plan) + `apps/plugin/src/write-text-styles.ts` (`applyTextStylePlan`), wired in `apps/plugin/src/main.ts`. Closes the lane #112/#113 tracked. |
-| 10 ✅ | #487 step 5 | **Done.** Write scope reaches the **component tier** — `apps/plugin/src/write-components.ts` (`applyComponentPlan`) materialises an `AnatomyPlan[]` into a live `COMPONENT_SET`. The first plugin lane driven by a plan the *paste* path also executes, so `test.ts` gates **axis parity** between the two (the axes Figma derived, the properties, the member coordinates, and the misses as sets — never the shared `planSetLayout`). Shaped like the *chunked* paste, not the single-shot one: find-or-create by name, skip by name, append, re-lay-out the union, resize — a plugin has no 45KB ceiling but a designer can press the button twice. **Not wired to a trigger yet** — materialising a set is a designer action of its own, not part of `apply-theme` (#483). |
+| 10 ✅ | #487 step 5 | **Done.** Write scope reaches the **component tier** — `apps/plugin/src/write-components.ts` (`applyComponentPlan`) materialises an `AnatomyPlan[]` into a live `COMPONENT_SET`. The first plugin lane driven by a plan the *paste* path also executes, so `test.ts` gates **axis parity** between the two (the axes Figma derived, the properties, the member coordinates, and the misses as sets — never the shared `planSetLayout`). Shaped like the *chunked* paste, not the single-shot one: find-or-create by name, skip by name, append, re-lay-out the union, resize — a plugin has no 45KB ceiling but a designer can press the button twice. **Wired since** as an action of its own, `build-components`, not part of `apply-theme` (#483). |
 
 Related lanes filed alongside: web functional-foundation + editor work (#96–#104), the engine
 type-model expansion (#105), and the components-as-data → Figma spike (#111).
 
-## 5. Open decisions (owner)
+## 5. Decisions that were open (all closed)
 
-- **#112** — typography category-set reconciliation (Display/Title/Body/Button/Detail vs our 7 roles).
-- **#114** — Gradients + Motion-tempo tab placement.
-- **#113** — font availability + name resolution across surfaces (research).
+- **#112** — typography category-set reconciliation (Display/Title/Body/Button/Detail vs our 7 roles). Closed as completed, 2026-12-07.
+- **#114** — Gradients + Motion-tempo tab placement. Closed as not planned, 2026-11-01.
+- **#113** — font availability + name resolution across surfaces (research). Closed as not planned, 2026-12-22.
 
 ## 6. Sequencing note
 
@@ -84,5 +87,5 @@ foundation improves the *shared* UI, which the plugin inherits for free; it does
 architecture. So they can proceed in parallel. The one hard dependency is #106 (the seam) before the
 plugin can reuse the UI cleanly.
 
-*Cross-refs: `18` (capability grounding), `07` (the E2E journey / portable core), `web/DESIGN-REVIEW.md`
+*Cross-refs: `18` (capability grounding), `07` (the E2E journey / portable core), `apps/studio/DESIGN-REVIEW.md`
 (the UI review + the two reference plugins studied), the engine's `mcp.ts` / `materialise-to-figma.ts`.*
