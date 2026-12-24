@@ -11,7 +11,8 @@
  *   · the scope line while the plugin scans, and the coverage line after, read from the report's own `scope` and
  *     `coverage` (S1's sidecar holds neither, so they come from the report, as S1's PR said they would);
  *   · the pinned preview (Q-SR3 A): a button, a text block and a surface in the draft theme;
- *   · the action palette's three choices, each the draft's button in that palette (Q-SR8 A);
+ *   · the action palette's three choices, each a square of the draft's button fill beside its name, as Q5484.2 A
+ *     draws them (Q-SR8 A had them as the draft's buttons);
  *   · the fonts the scan found, for the families' control (Q-SR9 A);
  *   · "Use these" (Q-SR11 A): the confirmed draft through the normal compile and contrast checks, a failure shown first.
  *
@@ -28,7 +29,8 @@ export const START_COPY = {
   area: 'Start',
   title: 'Start',
   fromFile: 'From this Figma file',
-  fromFileHint: 'Reads the selection, or this page when nothing is selected. Nothing in the file changes.',
+  // #5563, DRAFT: a scan somebody stopped, over the review of what it had read.
+  partial: 'You stopped this scan, so only what it had read is here.',
   openScan: 'Open a scan',
   openScanHint: 'A scan the Prism3 plugin saved, or an agent captured, as a scan file (.json).',
   saveScan: 'Save the scan',
@@ -116,9 +118,10 @@ export const RADIUS_STEPS = [0, 0.5, 1, 1.5, 2] as const;
 
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
-/** DRAFT (Q-SR12 A): the scope line while the plugin scans. */
-export const scopeLine = (p: { from: 'selection' | 'current-page'; frames: number; layers: number }): string =>
-  `${p.from === 'selection' ? 'Reading the selection' : 'Reading this page'}: ${plural(p.frames, 'frame', 'frames')}, ${plural(p.layers, 'layer', 'layers')}`;
+/** DRAFT (Q-SR12 A): the scope line while the plugin scans. A whole file is read a page at a time, so it names the page (#5563). */
+export const scopeLine = (p: { from: 'selection' | 'current-page' | 'whole-file'; frames: number; layers: number; page?: number; pages?: number }): string =>
+  p.from === 'whole-file' ? `Reading the whole file: ${p.pages ? `page ${p.page} of ${p.pages}, ` : ''}${plural(p.layers, 'layer', 'layers')}`
+  : `${p.from === 'selection' ? 'Reading the selection' : 'Reading this page'}: ${plural(p.frames, 'frame', 'frames')}, ${plural(p.layers, 'layer', 'layers')}`;
 
 /** The share of layers bound to a style or a variable, over every usage the report sums (`bindingSummary`), as a whole
  *  percent. Read from the report, never from the seed. */

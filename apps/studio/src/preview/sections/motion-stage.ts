@@ -1,7 +1,8 @@
 /** The motion stage (#4571, the motion editor's PR 3; `docs/superpowers/motion-editor-proposal.md` §3.1, §3.2 and
  *  wireframes A and B): each preset playing on what it moves, and each component pattern in context, with its timeline.
  *
- *  WHAT IT DRAWS. A Preset choice, Play or Replay and the Slow motion choice; "Used by", one chip per pattern that names
+ *  WHAT IT DRAWS. A Preset choice; the transport, one row (#5484): Play or Replay, Loop, Slow motion, Compare and Reduced
+ *  motion; "Used by", one chip per pattern that names
  *  the chosen preset or its exit half (`patternsReachedBy`, from the patterns the engine resolved), a click playing that
  *  one; the stage, the pattern drawn over a small page in the brand's paints; and under it the timeline, one bar per
  *  track (element · property), its length the track's duration and its offset the track's delay, labeled with the
@@ -21,15 +22,20 @@
  *  The Slow motion divisor stretches durations and delays alike, for legibility only; the timeline's labels stay the
  *  real values.
  *
+ *  LOOP (#5484) plays the pattern again each time it ends, after the hold an exit already takes. The loop is the caller's
+ *  view state, and a stage taken off the page stops by itself.
+ *
  *  REDUCED MOTION (#4571 PR 4, §3.3). The Reduced motion switch plays the stage as it plays under
  *  `prefers-reduced-motion`, whatever the viewer's OS says: each track as its reduced kind (`reducedKindOf`) says, on its
  *  preset's `duration-reduced`, with the preset's own easing and delay, as phase 3's "… / reduced" Figma styles bind
  *  them. On the timeline an off track draws no bar and grays out, and a fade track says so.
  *
- *  COMPARE (§3.4, Q-ME5 A). The Compare switch splits the stage in two, this brand and Prism3's default at this brand's
- *  tempo (the caller builds it, `state/motion-default.ts`), both playing from one Play on one time axis. A brand track
- *  that plays otherwise than the default's is marked changed; the Reset that undoes it is the preset row's, on the levers.
- *  Both switches are view state, kept by the caller and never written to the brand.
+ *  COMPARE (§3.4; Q-MO5 A, #5484). The Compare choice splits the stage in two, a baseline then this brand, both playing from
+ *  one Play on one time axis: the brand as it was when Motion opened, or Prism3's default at this brand's tempo (the
+ *  caller builds either, `state/motion-default.ts`). A brand track that plays otherwise than the baseline's is marked:
+ *  with the time it had, where the time moved, else "changed" (another preset, curve, delay, distance or start scale). With Compare off the one timeline is marked against the
+ *  brand as it was, so an edit always says what it changed. All of it is view state, kept by the caller and never written
+ *  to the brand.
  *
  *  LOOPS (#4693, owner decision A, 2026-12-04). Under the timeline, a Loops row: the spinner's turn and the progress
  *  sweep, each beside its reduced-motion substitute (`loopsRow`). They stand still until the stage's own Play or Replay
@@ -37,15 +43,14 @@
  *
  *  Each moving element carries `data-motion-pattern` (the pattern's name, or `specimen:<preset>`) and
  *  `data-motion-element`, each timeline row and bar `data-motion-track`, each bar `data-preset`, a reduced row its kind
- *  in `data-reduced`, and each side's scene and timeline `data-motion-side` (`brand`, `default`): what the gate finds
+ *  in `data-reduced`, and each side's scene and timeline `data-motion-side` (`brand`, `base`): what the gate finds
  *  them by.
  *
- *  WHAT IT IS HANDED. The style-guide context, each side's resolved motion axis and distance resolver (the default's
- *  only while Compare can be offered), the mode in view, the view state and the block's copy. Nothing here reads the
+ *  WHAT IT IS HANDED. The style-guide context, each side's resolved motion axis and distance resolver, the mode in view, the view state and the block's copy. Nothing here reads the
  *  session. */
 import { MOTION_PATTERNS, SPIN_ROLE, SWEEP_ROLE, reducedKindOf, springLinearEasing, trackKey, trackTargets, type MotionPattern, type MotionTrack, type Theme } from '@prism3/engine';
-import { switchEl } from '../../shell/dom';
-import { el, hook, specimen, subHead, viewOnly, type SgCtx } from './kit';
+import { glyph, switchEl } from '../../shell/dom';
+import { el, hook, specimen, viewOnly, type SgCtx } from './kit';
 import { curveOfRole } from './motion-curves';
 import { MOTION_SLOWMO_OPTIONS } from './motion-transitions';
 
@@ -92,7 +97,8 @@ export const CSS_OF: Record<MotionTrack['property'], readonly string[]> = {
 /** The components that arrive over a page, so the stage draws one behind them. */
 const OVERLAYS: readonly string[] = ['dialog', 'toast', 'tooltip', 'popover', 'fade'];
 
-/** How long an exit holds its end before the stage snaps back to its start, in ms. View behavior, not a timing. */
+/** How long an exit holds its end before the stage snaps back to its start, and any pattern before Loop plays it again, in
+ *  ms. View behavior, not a timing. */
 const EXIT_HOLD_MS = 600;
 
 /** A specimen pattern for a preset no pattern names (§3.1 item 2). DRAFT, the owner's: each is the proposal's words. */
@@ -108,12 +114,17 @@ const plainSpecimen = (p: string): MotionPattern => ({ name: `specimen:${p}`, ha
 export const specimenOf = (preset: string): MotionPattern => (SPECIMENS[preset] ?? plainSpecimen)(preset);
 
 export type StageCopy = {
-  readonly title: string; readonly desc: string; readonly preset: string; readonly usedBy: string; readonly specimen: string;
+  readonly preset: string; readonly usedBy: string; readonly specimen: string;
+  /** #5484: the transport row's name, and its Loop switch. */
+  readonly transport: string; readonly loop: string;
   readonly timeline: string; readonly play: string; readonly replay: string; readonly slow: string; readonly off: string; readonly reduced: string;
   readonly ms: (ms: number) => string; readonly delay: (ms: number) => string; readonly pattern: (name: string) => string;
-  /** #4571 PR 4: the two view switches, Compare's two sides, the changed mark, and a reduced track's kind. */
-  readonly reducedView: string; readonly compare: string; readonly brandSide: string; readonly defaultSide: string;
-  readonly changed: string; readonly kind: { readonly fade: string; readonly off: string };
+  /** #4571 PR 4: the Reduced motion switch, the Compare choice and its sides, a changed track's marks, and a reduced
+   *  track's kind. */
+  readonly reducedView: string; readonly compare: string; readonly compareWith: Readonly<Record<CompareWith, string>>;
+  /** Each comparison's two captions, the baseline's first. */
+  readonly side: Readonly<Record<Exclude<CompareWith, 'off'>, readonly [string, string]>>;
+  readonly changed: string; readonly was: (ms: number) => string; readonly kind: { readonly fade: string; readonly off: string };
   /** #4571 PR 5: the track editor (§4.3, wireframe B). DRAFT, the owner's. */
   readonly track: {
     readonly preset: string; readonly distance: string; readonly px: string; readonly scale: string; readonly reduced: string;
@@ -124,6 +135,12 @@ export type StageCopy = {
   /** #4693: the Loops row's label (owner decision A). */
   readonly loops: string;
 };
+
+/** A select with Studio's caret, as the settings' own have: without it, it reads as a text field. */
+const caret = (sel: HTMLSelectElement): HTMLElement => { const w = el('span', 'p3-selwrap'); w.append(sel, glyph('chev')); return w; };
+
+/** What Compare compares the brand with (#5484, Q-MO5 A): nothing, the brand as it was when Motion opened, or Prism3's default. */
+export type CompareWith = 'off' | 'before' | 'default';
 
 /** A track override's fields (Q-PT15 A). */
 export type TrackField = 'preset' | 'distance' | 'scale' | 'reduced';
@@ -139,12 +156,16 @@ export type TrackEdits = {
 };
 
 /** `reduced` is the viewer's own OS setting (D9 A: nothing plays by itself); `reducedView` is the Reduced motion switch
- *  (§3.3: the stage plays as it would under reduced motion), and `compare` the Compare switch (§3.4). All three are view
- *  state, and the two switches are never written to the brand. */
+ *  (§3.3: the stage plays as it would under reduced motion), and `compare` the Compare choice (§3.4). All three are view
+ *  state, never written to the brand. */
 export type StageState = {
-  preset: string; pattern: string | null; slowmo: number; played: boolean; reduced: boolean; reducedView: boolean; compare: boolean;
+  /** Whether the pane is narrow, where "Used by" is a menu. */
+  narrow: boolean;
+  preset: string; pattern: string | null; slowmo: number; played: boolean; reduced: boolean; reducedView: boolean; compare: CompareWith;
   onPick: (preset: string, pattern: string | null) => void; onSlowmo: (v: number) => void; onPlay: () => void;
-  onReducedView: (on: boolean) => void; onCompare: (on: boolean) => void;
+  onReducedView: (on: boolean) => void; onCompare: (w: CompareWith) => void;
+  /** #5484: whether the stage plays again each time it ends. View state; never on under the viewer's reduced motion. */
+  loop: boolean; onLoop: (on: boolean) => void;
   /** #4571 PR 5: the open track (its key), view state; and the writes, or null where tracks are read-only (a mode but
    *  Light, as for the preset rows, §4.1). */
   track: string | null; onTrack: (key: string | null) => void; edits: TrackEdits | null;
@@ -152,7 +173,7 @@ export type StageState = {
   shadow: ShadowOf;
 };
 
-/** One side of the stage: the brand's motion, or Compare's default (Q-ME5 A), and how far its distances reach. */
+/** One side of the stage: the brand's motion, or a baseline's, and how far its distances reach. */
 export type StageSide = { mo: Motion; distancePx: (token: string) => number };
 /** A shadow step (`shadow.lg`) as CSS in the mode in view. */
 export type ShadowOf = (token: string) => string;
@@ -161,16 +182,16 @@ export type ShadowOf = (token: string) => string;
 type Mover = { el: HTMLElement; from: Record<string, string>; to: Record<string, string>; props: string[]; timings: TrackTiming[] };
 
 export const motionStageSection = (
-  c: SgCtx, brand: StageSide, base: StageSide | null, mode: string, s: StageState, copy: StageCopy,
+  c: SgCtx, brand: StageSide, base: StageSide, mode: string, s: StageState, copy: StageCopy,
 ): { node: HTMLElement; play: () => void } => {
   const mo = brand.mo;
   const patterns = mo.patterns ?? [];
   const wrap = hook(el('div', 'dm-block mo-stage-wrap'), 'motion-stage-block');
   wrap.dataset.sgSection = 'motion-stage';
-  wrap.append(subHead(copy.title), el('p', 'dm-desc', copy.desc));
+  wrap.dataset.compare = s.compare;
 
-  // ── the toolbar: the preset, Play, Slow motion, Reduced motion, Compare ───────────────────────
-  const bar = el('div', 'mo-toolbar');
+  // ── what plays: the preset, then the patterns that use it (below) ─────────────────────────────
+  const pick = el('div', 'mo-toolbar p3-mo-pick');
   const presetLabel = el('label', 'mo-slowmo');
   presetLabel.append(document.createTextNode(`${copy.preset} `));
   const presetSel = hook(viewOnly(el('select', 'p3-select p3-mo-preset')), 'motion-stage-preset') as HTMLSelectElement;
@@ -181,34 +202,38 @@ export const motionStageSection = (
     presetSel.append(o);
   }
   presetSel.onchange = () => s.onPick(presetSel.value, null);
-  presetLabel.append(presetSel);
+  presetLabel.append(caret(presetSel));
+  pick.append(presetLabel);
+
+  // ── the transport, one row (#5484): Play, Loop, Slow motion, Compare, Reduced motion ──────────
+  const bar = hook(el('div', 'mo-toolbar p3-mo-transport'), 'motion-transport');
+  bar.setAttribute('role', 'group');
+  bar.setAttribute('aria-label', copy.transport);
   const btn = hook(el('button', 'p3-btn p3-btn-page p3-mo-play', s.played ? copy.replay : copy.play), 'motion-stage-play') as HTMLButtonElement;
   btn.type = 'button';
-  const slowLabel = el('label', 'mo-slowmo');
-  slowLabel.append(document.createTextNode(`${copy.slow} `));
-  const slowSel = hook(viewOnly(el('select', 'p3-select p3-mo-slowmo')), 'motion-stage-slowmo') as HTMLSelectElement;
-  for (const v of MOTION_SLOWMO_OPTIONS) {
-    const o = el('option', undefined, v === 1 ? copy.off : `1/${v}`) as HTMLOptionElement;
-    o.value = String(v);
-    if (v === s.slowmo) o.selected = true;
-    slowSel.append(o);
-  }
-  slowSel.onchange = () => s.onSlowmo(Number(slowSel.value) || 1);
-  slowLabel.append(slowSel);
+  btn.dataset.wide = copy.replay;   // the wider label's room from the start, so the first press moves nothing
+  /** A view choice: its label and select, view state only, never a brand write. */
+  const viewSelect = (role: string, cls: string, label: string, opts: readonly (readonly [string, string])[], cur: string, set: (v: string) => void): HTMLElement => {
+    const l = el('label', 'mo-slowmo');
+    const sel = hook(viewOnly(el('select', `p3-select ${cls}`)), role) as HTMLSelectElement;
+    for (const [v, t] of opts) { const o = el('option', undefined, t) as HTMLOptionElement; o.value = v; o.selected = v === cur; sel.append(o); }
+    sel.onchange = () => set(sel.value);
+    l.append(document.createTextNode(`${label} `), caret(sel));
+    return l;
+  };
   /** A view switch (§3.3, §3.4): the chrome's one switch, view state only, never a brand write. */
-  const viewSwitch = (role: string, label: string, on: boolean, set: (v: boolean) => void): HTMLElement => {
+  const viewSwitch = (role: string, label: string, on: boolean, set: (v: boolean) => void, off = false): HTMLElement => {
     const l = el('label', 'mo-slowmo');
     const sw = switchEl(role, label, set);
     sw.set(on);
+    sw.el.disabled = off;
     l.append(document.createTextNode(`${label} `), viewOnly(sw.el));
     return l;
   };
-  bar.append(presetLabel, btn, slowLabel,
-    viewSwitch('motion-stage-reduced-view', copy.reducedView, s.reducedView, s.onReducedView),
-    ...(base ? [viewSwitch('motion-stage-compare', copy.compare, s.compare, s.onCompare)] : []));
-  wrap.append(bar);
-  if (s.reduced) wrap.append(hook(el('p', 'dm-desc', copy.reduced), 'motion-stage-reduced'));
-
+  bar.append(btn, viewSwitch('motion-stage-loop', copy.loop, s.loop, s.onLoop, s.reduced),
+    viewSelect('motion-stage-slowmo', 'p3-mo-slowmo', copy.slow, MOTION_SLOWMO_OPTIONS.map((v) => [String(v), v === 1 ? copy.off : `1/${v}`] as const), String(s.slowmo), (v) => s.onSlowmo(Number(v) || 1)),
+    viewSelect('motion-stage-compare', 'p3-mo-compare', copy.compare, (['off', 'before', 'default'] as const).map((k) => [k, copy.compareWith[k]] as const), s.compare, (v) => s.onCompare(v as CompareWith)),
+    viewSwitch('motion-stage-reduced-view', copy.reducedView, s.reducedView, s.onReducedView));
   // ── Used by ──────────────────────────────────────────────────────────────────────────────────
   const users = patterns.filter((p) => p.tracks.some((t) => t.preset === s.preset || t.preset === `${s.preset}.exit`));
   const chosen = users.find((p) => p.name === s.pattern) ?? users[0] ?? specimenOf(s.preset);
@@ -217,7 +242,14 @@ export const motionStageSection = (
   used.setAttribute('aria-label', `${copy.usedBy}: ${s.preset}`);
   used.append(el('span', 'mo-usedby-lab', copy.usedBy));
   if (!users.length) used.append(hook(el('span', 'mo-usedby-none', copy.specimen), 'motion-used-by-none'));
-  for (const p of users) {
+  // In a narrow pane, one menu: it says what is playing and lists the rest, in one line (#5484, Q-MO10 A).
+  if (s.narrow && users.length) {
+    const menu = hook(viewOnly(el('select', 'p3-select p3-mo-usedby')), 'motion-used-by-menu') as HTMLSelectElement;
+    menu.setAttribute('aria-label', copy.usedBy);
+    for (const p of users) { const o = el('option', undefined, copy.pattern(p.name)) as HTMLOptionElement; o.value = p.name; o.selected = p === chosen; menu.append(o); }
+    menu.onchange = () => s.onPick(s.preset, menu.value);
+    used.append(caret(menu));
+  } else for (const p of users) {
     const chip = hook(el('button', 'p3-btn p3-btn-page mo-usedby-chip', copy.pattern(p.name)), 'motion-used-by-chip') as HTMLButtonElement;
     chip.type = 'button';
     chip.dataset.pattern = p.name;
@@ -225,25 +257,28 @@ export const motionStageSection = (
     chip.onclick = () => s.onPick(s.preset, p.name);
     used.append(chip);
   }
-  wrap.append(used);
+  pick.append(used);
+  wrap.append(pick, bar);
+  if (s.reduced) wrap.append(hook(el('p', 'dm-desc', copy.reduced), 'motion-stage-reduced'));
 
-  // ── each side: the brand's, and with Compare on, the default's (§3.4), the same pattern on each ─────
+  // ── each side: the baseline's while comparing, then the brand's (§3.4), the same pattern on each ─────
   const rv = s.reducedView;
-  const sides = [{ key: 'brand', side: brand }, ...(s.compare && base ? [{ key: 'default', side: base }] : [])].map(({ key, side }) => {
-    // The same pattern by name on the default side; a brand's track override can point its tracks elsewhere.
+  const both = [{ key: 'base', side: base }, { key: 'brand', side: brand }].map(({ key, side }) => {
+    // The same pattern by name on the baseline; a brand's track override can point its tracks elsewhere.
     const pat = chosen.name.startsWith('specimen:') ? chosen : (side.mo.patterns ?? []).find((p) => p.name === chosen.name) ?? chosen;
     const rows = pat.tracks.map((t) => ({ t, kind: rv ? reducedKindOf(t, pat) : null, tm: trackTiming(side.mo, mode, t.preset, rv) }));
     return { key, side, pat, rows };
   });
+  const sides = s.compare === 'off' ? both.slice(1) : both;
   // One time axis across both sides, so a longer bar reads longer wherever it is. An off track takes no time.
   const total = Math.max(1, ...sides.flatMap((x) => x.rows.filter((r) => r.kind !== 'off').map((r) => r.tm.delayMs + r.tm.ms)));
-  const baseRows = sides[1]?.rows;
+  const baseRows = both[0]!.rows;
   const movers: Mover[] = [];
   const stages: HTMLElement[] = [];
   const halves = sides.map(({ key, side, pat, rows }) => {
     const col = el('div', 'mo-side');
     col.dataset.motionSide = key;
-    if (sides.length > 1) col.append(hook(el('p', 'mo-side-cap', key === 'brand' ? copy.brandSide : copy.defaultSide), 'motion-side-cap'));
+    if (s.compare !== 'off') col.append(hook(el('p', 'mo-side-cap', copy.side[s.compare][key === 'brand' ? 1 : 0]), 'motion-side-cap'));
     const stage = hook(el('div', 'mo-scene'), 'motion-scene');
     stage.dataset.pattern = chosen.name;
     stage.style.background = c.paint(c.cur, 'background.primary');
@@ -299,11 +334,13 @@ export const motionStageSection = (
       const say = kind === 'off' ? `${t.preset} · ${copy.kind.off}`
         : `${t.preset}${kind === 'fade' ? ` · ${copy.kind.fade}` : ''} · ${copy.ms(tm.ms)}${tm.delayMs ? ` · ${copy.delay(tm.delayMs)}` : ''}`;
       const label = el('span', 'mo-tl-ms mono', say);
-      // §3.4: on the brand's side, a track that plays otherwise than the default is marked.
-      const d = key === 'brand' && baseRows ? baseRows.find((x) => trackKey(x.t) === trackKey(t)) : undefined;
-      if (baseRows && key === 'brand' && (!d || d.t.preset !== t.preset || d.kind !== kind || d.tm.ms !== tm.ms || d.tm.delayMs !== tm.delayMs || d.tm.easing !== tm.easing)) {
+      // §3.4: on the brand's side, a track that plays otherwise than the baseline is marked: with the time it had, where
+      // that moved since Motion opened (#5484), else as changed.
+      const d = key === 'brand' ? baseRows.find((x) => trackKey(x.t) === trackKey(t)) : undefined;
+      if (key === 'brand' && (!d || d.t.preset !== t.preset || d.kind !== kind || d.tm.ms !== tm.ms || d.tm.delayMs !== tm.delayMs || d.tm.easing !== tm.easing || (!kind && reachOf(t, side.distancePx) !== reachOf(d.t, base.distancePx)))) {
         row.dataset.changed = 'true';
-        label.append(' ', hook(el('span', 'mo-tl-changed', copy.changed), 'motion-timeline-changed'));
+        const mark = s.compare !== 'default' && d && kind !== 'off' && d.kind !== 'off' && d.tm.ms !== tm.ms ? copy.was(d.tm.ms) : copy.changed;
+        label.append(' ', hook(el('span', 'mo-tl-changed', mark), 'motion-timeline-changed'));
       }
       row.append(lane, label);
       tl.append(row);
@@ -314,24 +351,26 @@ export const motionStageSection = (
     return col;
   });
   if (halves.length > 1) {
-    const both = hook(el('div', 'mo-compare'), 'motion-compare');
-    both.append(...halves);
-    wrap.append(both);
+    const pair = hook(el('div', 'mo-compare'), 'motion-compare');
+    pair.append(...halves);
+    wrap.append(pair);
   } else wrap.append(...halves[0]!.children);
   // Without Compare the one side's elements sit straight in the block, as before; the side still marks its scene.
   if (halves.length === 1) for (const n of wrap.querySelectorAll<HTMLElement>('.mo-scene, .mo-timeline')) n.dataset.motionSide = 'brand';
   const loops = loopsRow(c, mo, mode, copy.loops);
   wrap.append(loops.node);
 
-  let snapBack: ReturnType<typeof setTimeout> | undefined;
+  let after: ReturnType<typeof setTimeout> | undefined;
   const longest = Math.max(0, ...movers.flatMap((m) => m.timings.map((t) => t.delayMs + t.ms))) * s.slowmo;
   /** Play every side once, together: jump to its start with no transition, force a reflow, then move to its end. */
   const play = (): void => {
-    clearTimeout(snapBack);
+    clearTimeout(after);
     for (const m of movers) { m.el.style.transition = 'none'; Object.assign(m.el.style, m.from); }
     void stages[0]?.offsetWidth;
     for (const m of movers) { setTransition(m, s.slowmo); Object.assign(m.el.style, m.to); }
-    if (chosen.half === 'exit') snapBack = setTimeout(() => {
+    if (s.loop || chosen.half === 'exit') after = setTimeout(() => {
+      // A repaint or a page left behind takes this stage off the page, and its loop ends with it.
+      if (s.loop) { if (wrap.isConnected) play(); return; }
       for (const m of movers) { m.el.style.transition = 'none'; Object.assign(m.el.style, m.from); }
       void stages[0]?.offsetWidth;
       for (const m of movers) setTransition(m, s.slowmo);
@@ -403,6 +442,12 @@ const loopsRow = (c: SgCtx, mo: Motion, mode: string, label: string): { node: HT
   return { node: row, play };
 };
 
+/** How far a slide goes, or the scale it starts from, as CSS: what `drawPattern` draws and what an edit is told by. */
+const reachOf = (t: MotionTrack, distancePx: (token: string) => number): string =>
+  t.transform === 'scale' ? `scale(${t.scale ?? 1})`
+    : t.transform !== 'slide' ? ''
+      : !t.distance || 'self' in t.distance ? '100%' : 'px' in t.distance ? `${t.distance.px}px` : `${distancePx(t.distance.token)}px`;
+
 /** The track editor (#4571 PR 5, §4.3, wireframe B): one track's preset, distance (a slide's), start scale (a scale's)
  *  and reduced kind, each offered from the lists the engine checks (`trackTargets`, the resolved presets), the engine's
  *  own value marked as the default. A preset change asks the one question: this element only (a track override) or the
@@ -421,7 +466,7 @@ const trackPanel = (side: StageSide, pat: MotionPattern, t: MotionTrack, edits: 
   if (!edits) box.append(el('p', 'dm-desc', C.brandWide));
   const field = <T extends HTMLElement>(label: string, c: T): T => {
     const l = el('label', 'mo-slowmo');
-    l.append(document.createTextNode(`${label} `), c);
+    l.append(document.createTextNode(`${label} `), c instanceof HTMLSelectElement ? caret(c) : c);
     box.append(l);
     (c as unknown as HTMLInputElement).disabled = !edits;
     return c;
@@ -594,12 +639,12 @@ const drawPattern = (c: SgCtx, mo: Motion, mode: string, p: MotionPattern, stage
     }
     // transform
     if (t.transform === 'scale') {
-      const sc = `scale(${t.scale ?? 1})`;
+      const sc = reachOf(t, distancePx);
       if (comp === 'pressed') return placement === 'release' ? [{ transform: sc }, { transform: 'none' }] : [{ transform: 'none' }, { transform: sc }];
       return inOut({ transform: sc }, { transform: 'none' });
     }
     if (t.transform === 'slide') {
-      const d = !t.distance || 'self' in t.distance ? '100%' : 'px' in t.distance ? `${t.distance.px}px` : `${distancePx(t.distance.token)}px`;
+      const d = reachOf(t, distancePx);
       const off = t.from === 'end' ? `translateX(${d})` : `translateY(${d})`;
       return inOut({ transform: off }, { transform: 'none' });
     }

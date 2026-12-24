@@ -22,7 +22,7 @@ Shown on the default member: intent `neutral`.
 1. **Container** — The toast: the inverse surface, its shadow and its corners. It is never shorter than a medium control, and holds the message on the start side and the action and close button on the end side.
 2. **Content** — The glyph and the message. It takes the width the action and close button do not.
 3. **Glyph cell** — One line of the message tall, centering the glyph on the message's first line.
-4. **Success glyph** — The success glyph, a circled check, hidden from assistive technology: the message carries the meaning. A neutral toast has no glyph.
+4. **Success glyph** — The success glyph, a check in a solid circle, hidden from assistive technology: the message carries the meaning. A neutral toast has no glyph.
 5. **Message** — The message. It wraps onto a second line rather than truncating.
 6. **Controls** — The action and the close button, at the end edge.
 7. **Action** (optional) — The action: a Button, text, small, on the inverse surface, reading "Action" until a designer names it. Off by default.
@@ -51,10 +51,10 @@ Use a Toast to confirm something the user did, when the page already shows the c
 ### Don't
 
 - Show an error or a warning in a toast. Use a banner.
-- Put the only route to an action in a toast
-- Add more than one action
-- Move focus to a toast
-- Set a duration under 5 seconds
+- Put the only route to an action in a toast — the action goes when the toast does
+- Add more than one action — a choice between actions belongs in a dialog
+- Move focus to a toast — it would interrupt what the user is doing
+- Set a duration under 5 seconds — code raises it to 5, so a slow reader has time for the message
 
 ## Accessibility
 
@@ -190,7 +190,7 @@ Keyed by `intent`.
 
 - `container/controls/action` nests `button` at `appearance=text, size=small, surface=inverse, inset=default, state=rest, leading icon=false, trailing icon=false`
 - `container/controls/close` nests `flush-icon-button-neutral` at `shape=flush, size=small, surface=inverse, state=rest`
-- `container/content/glyphCell/successGlyph` nests `icon/status-success`
+- `container/content/glyphCell/successGlyph` nests `icon/status-success-solid`
 
 | Property | Type | Default |
 | --- | --- | --- |

@@ -46,7 +46,7 @@ import type { Cause } from '../../../plugin/src/messages';
 import type { ActivityRunning, ActivityStep } from '../../../plugin/src/activity-log';
 import type { KeptRow, KeptRun } from '../../../plugin/src/history-record';
 import { ENGINE_VERSION, ROW_TILES, type TileGlyph } from '@prism3/engine';
-import { UPDATE_COPY } from '../state/update-file';
+import { ROW_STATE_WORD, ROW_TONE_WORD, TAB_HISTORY, backToWords, receiptSubWords } from '../state/update-file';
 import { armEnter, enterMark, glyph, h, hook, isGlyph, marked, nameMark, tileGlyph, unmarked, type Glyph } from './dom';
 import { dayLabel, runClock, runStamp } from './run-time';
 import { worstEnd } from './run-ended';
@@ -269,9 +269,9 @@ export type ActivityLend = { readonly read: ActivitySource; readonly closeDetail
  *  (the owner, 2026-12-15, Q5198.22–.24 A, accepted as built). */
 export const HISTORY_COPY = {
   // `refused`: a refusal's row word (the owner, 2026-12-15, Q5198.22–.24 A).
-  word: { ok: UPDATE_COPY.rowState.done, warn: UPDATE_COPY.rowTone.warn, bad: UPDATE_COPY.rowTone.bad, run: UPDATE_COPY.rowState.running, refused: 'Refused' },
+  word: { ok: ROW_STATE_WORD.done, warn: ROW_TONE_WORD.warn, bad: ROW_TONE_WORD.bad, run: ROW_STATE_WORD.running, refused: 'Refused' },
   held: 'Held',
-  back: UPDATE_COPY.backTo(UPDATE_COPY.tabHistory),
+  back: backToWords(TAB_HISTORY),
   /** The receipt's head: brand · when it ran · engine version (owner, 2026-12-09), each part only when known. */
   head: (brand: string | null, when: string, engine: string | null): string => [brand, when, engine && `engine ${engine}`].filter(Boolean).join(' · '),
 } as const;
@@ -790,7 +790,7 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
     if (res.rows?.length) {
       const done = res.rows.filter((r) => r.tone === 'ok' || r.tone === 'warn' || r.tone === 'bad').length;
       const ran = res.rows.filter((r) => r.tone !== 'held' && r.tone !== 'blocked').length;
-      top.append(hook(h('p', 'p3-sub', UPDATE_COPY.receiptSub(done, ran, res.took ?? null)), 'history-receipt-sub'));
+      top.append(hook(h('p', 'p3-sub', receiptSubWords(done, ran, res.took ?? null)), 'history-receipt-sub'));
       parts.push(...receiptRowsEl(res.rows));
     }
     top.append(when);
