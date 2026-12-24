@@ -587,7 +587,7 @@ return out;
   executor builds from, never written by hand; a variant's default is the set's first member, its `defaultVariant`.
 - ✅ **Parity** — `test-component-manifest.ts` lays the whole catalog's manifest against the committed component
   contract, and `test-build-completed.ts` proves the real `main.ts` writes it on a build and an update and answers
-  Export manifest (Docs › Spec drawings). How an agent reads it: `skills/prism3-rebind`, section 2.
+  Export manifest (Docs). How an agent reads it: `skills/prism3-rebind`, section 2.
 - Standalone components (the icons, the spinner) have no set, so they are not listed.
 
 ## Run

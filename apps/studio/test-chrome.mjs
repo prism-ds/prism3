@@ -15478,7 +15478,7 @@ const FOCUS_SWEEP_NEEDS = {
 /** The focused controls photographed for review when a screenshot directory is given: [hook, file name part]. */
 const FOCUS_SHOTS = [['palettes-continue', 'continue'], ['density-choice-comfortable', 'chip'], ['brand-name', 'text-field'], ['tab-color', 'tab']];
 /** #4882: Docs' Style guides row, its options open: an option, the choice picked and Options itself are stops. */
-const SG_RING_NEEDS = ['[data-p3="sg-opt-aliases"]', '[data-p3="docs-guides-choice-all"]', '[data-p3="docs-guides-options"]'];
+const SG_RING_NEEDS = ['[data-p3="sg-opt-aliases"]', '[data-p3="docs-guides-choice-none"]', '[data-p3="docs-guides-options"]'];
 let focusSwept = 0;
 for (const host of ['web', 'figma']) {
   let hostTotal = 0;

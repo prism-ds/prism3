@@ -178,7 +178,8 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
       const r = lend.state.read(), cat = catalog();
       const lines = !r ? [{ tone: 'none' as const, text: DOCS_COPY.reading }]
         : !r.state ? [{ tone: 'bad' as const, text: r.error ?? DOCS_COPY.stateError }]
-        : docsLines(o, o === 'guides' && cat ? bySheet(r.state.guides, sheetsBy(cat.tables)) : r.state[o]);
+        // A read that failed keeps the state before it, and says so.
+        : [...docsLines(o, o === 'guides' && cat ? bySheet(r.state.guides, sheetsBy(cat.tables)) : r.state[o]), ...(r.error ? [{ tone: 'bad' as const, text: r.error }] : [])];
       const now = JSON.stringify(lines);
       if (now === said) return;
       said = now;
@@ -227,7 +228,7 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, c
     let drawn = '';
     const paint = (): void => {
       const c = get(), off = lend.off(), all = items();
-      seg.paint(c?.choice ?? null, !c ? '' : off);
+      seg.paint(c?.choice ?? null, off ?? (c ? null : ''));
       say(line, c?.choice === 'all' ? DOCS_COPY.all(one) : c?.choice === 'chosen' ? DOCS_COPY.chosenLine : '');
       picker.hidden = c?.choice !== 'chosen';
       if (c && c.choice !== was) { was = c.choice; if (c.choice !== 'chosen') { open = false; find.value = ''; } }

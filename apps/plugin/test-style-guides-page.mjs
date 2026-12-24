@@ -232,6 +232,10 @@ console.log('\none page, a row for each output (#4882, Q-DX1 A)');
   st = await read(page);
   ok(['guides', 'usage', 'specs', 'cover'].every((k) => canon(st.rows[k].state) === canon(['none: Not drawn'])) && canon(st.rows.guides.choice) === canon(['None*', 'All', 'Chosen']) && canon(st.rows.specs.choice) === canon(['None*', 'All', 'Chosen']) && canon(st.rows.usage.choice) === canon(['None*', 'All', 'Chosen']),
     `Q-DX1 A: a new file: every row says Not drawn, on None (${JSON.stringify(st.rows)})`);
+  // A later read that fails keeps what the rows said, and says why under it.
+  await answer(page, null, { error: 'Prism3 could not read the file' });
+  st = await read(page);
+  ok(canon(st.rows.usage.state) === canon(['none: Not drawn', 'bad: Prism3 could not read the file']), `a later read that fails is said under the state it keeps (${JSON.stringify(st.rows.usage.state)})`);
   // Every form of the state line. Four tables on two sheets are two sheets.
   await answer(page, {
     guides: { choice: 'all', drawn: [ALL_KEYS[0], ALL_KEYS[2], ALL_KEYS[3], ALL_KEYS[4]], toDraw: [ALL_KEYS[5]], stale: [{ id: ALL_KEYS[1], why: ['values'] }] },
