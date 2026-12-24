@@ -18,7 +18,8 @@ import { brandTheme, resolveAllModes, type BrandInput } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import * as store from './src/state/store';
 import * as FB from './src/state/file-brands';
-import { setModeOff, setModeOn } from './src/state/brand-input';
+import { setModeOff, setModeOn, setName, shownName, takeIdFromName } from './src/state/brand-input';
+import { BLANK_BRAND } from './src/state/start-input';
 import { addToFile } from './src/state/start-add';
 import { stillOffered } from './src/state/undo-load';
 import { createSaver } from './src/saving';
@@ -169,6 +170,14 @@ console.log('\n3b. Undo remove after a reload');
 
 console.log('\n4. Names');
 {
+  // #6041 gives an unnamed main brand its id from its name. MUTATION: `takeIdFromName` without the added brands' check →
+  // this arm, by name: the engine refuses the file.
+  for (const [name, id] of [['Summer', 'untitled'], ['Autumn', 'autumn']] as const) {
+    load(BLANK_BRAND());
+    FB.renameBrand(FB.addBrandCopy(shownName())!, 'Summer', shownName());
+    setName(name); takeIdFromName(); store.rebuild();
+    ok(store.lastError === null && store.brandState.id === id && shownName() === name, `#4472 name: an unnamed main brand called ${name}, beside an added Summer, keeps a file the engine takes (id ${store.brandState.id}, ${store.lastError})`);
+  }
   load(ex.prism3);
   const added = addToFile(store.brandState, structuredClone(ex.harbor) as BrandInput);
   if ('refused' in added) throw new Error(added.refused);

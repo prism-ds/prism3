@@ -420,7 +420,7 @@ export const badge: ComponentDef = {
         // Medium and contained only: the count has no small or inline member (#2983, #3199), so its type is not keyed on either.
         type: 'size.medium.contained.type',
         presentWhen: { type: ['count'] },
-        note: 'The number, in the ink paired with the bold tone fill. Capped as the maximum followed by a plus sign, as in "99+".',
+        note: 'The number, in the text color paired with the bold tone fill. Capped as the maximum followed by a plus sign, as in "99+".',
       },
       dot: {
         kind: 'box',
@@ -507,7 +507,7 @@ export const badge: ComponentDef = {
     role: 'none. A status label is plain text and announces itself; a count or dot is `aria-hidden` and its meaning is in the host\'s accessible name.',
     wcag: [
       '1.4.1 Use of Color, as intent (the text carries the meaning, so a tone or a dot is not the only signal)',
-      '1.4.3 Contrast (the label ink clears 4.5:1 on its own fill, measured in every mode of the example brands. The bold neutral label, `color.inverse.text.primary` on `color.inverse.foreground.tertiary`, is also a mode contract at 4.5:1, so the engine checks it for every brand in every mode and names any shortfall. An inline label clears 4.5:1 against the page and card surfaces)',
+      '1.4.3 Contrast (the label text clears 4.5:1 on its own fill, measured in every mode of the example brands. The bold neutral label, `color.inverse.text.primary` on `color.inverse.foreground.tertiary`, is also a mode contract at 4.5:1, so the engine checks it for every brand in every mode and names any shortfall. An inline label clears 4.5:1 against the page and card surfaces)',
       '1.4.11 Non-text Contrast (applies to the dot, which has no text, so the colored circle is the information. The neutral dot\'s fill, `color.inverse.foreground.tertiary`, is a mode contract against the page at the non-text bar, 3:1 and 4.5:1 in high contrast, so the engine checks it for every brand in every mode. The tone dots\' bold fills clear 3:1 against the page as measured in every mode of the example brands; that is a measurement, not a contract. For a status label or count the text carries the meaning, and the separation from the page is design intent rather than a 1.4.11 requirement. The subtle label\'s 1px neutral edge, `color.border.tertiary`, is a mode contract at the same bar on every page and surface tier, and the bold neutral fill is contracted as above. The bold tone fills clear 3:1 against the page in the same measurement, not by contract. The same holds for the inline style\'s dot: its label says the same thing, so 1.4.11 does not require 3:1, and the dot clears 3:1 against the page and card surfaces as design intent)',
       '4.1.2 Name, Role, Value (a count or dot joins its host\'s accessible name, so the host says what it means)',
       '4.1.3 Status Messages (a count that changes after render reaches assistive technology through a polite live region)',
@@ -529,7 +529,7 @@ export const badge: ComponentDef = {
   },
 
   docs: {
-    usage: 'Use a status label to show a state or attribute next to what it describes, such as a lifecycle state beside a title or a keyword on a card. Use a count over a host for an accumulation the user can act on, such as unread messages. Use a dot when the exact number is unknown or does not matter, such as presence on an avatar. A status label is subtle by default; use bold when the state has to stand out from the content around it, such as a failure in a list of passing builds. Use surface for a label on a photo or any busy ground, such as "Selling fast" on a product image. Use small where space is tight, such as on a product card. Keep it static. If it needs to be clicked, toggled or removed, it is a tag. Use the inline style where a status should be quieter than a filled label, such as in a list or table row or the details of a store or product card. It has the same text size as a contained label of the same size, with a dot in place of the fill. Use a contained style when the label has to read as an object of its own: on a card header, a media tile or beside a page title. On a photo or busy ground use the contained surface emphasis, since the inline style has no ground of its own.',
+    usage: 'Use a status label beside what it describes, a count for something the user can act on, and a dot when the number doesn\'t matter. Use inline for a quiet status in a row or table, and contained when the label stands alone. Keep it static — if it\'s clicked or removed, it\'s a Tag.',
     do: [
       'Put the meaning of a count or dot in the host\'s accessible name',
       'Cap a count, as in "99+", and hide it at zero unless zero matters',

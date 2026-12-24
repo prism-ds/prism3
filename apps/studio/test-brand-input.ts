@@ -16,6 +16,7 @@ import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import * as store from './src/state/store';
 import * as B from './src/state/brand-input';
 import { addBrandCopy } from './src/state/file-brands';
+import { BLANK_BRAND, seedFromColor } from './src/state/start-input';
 import { MODE_REFS, paletteRemovalEffects } from './src/state/name-refs';
 
 let executed = 0, failed = 0;
@@ -234,6 +235,23 @@ resetShipped();
 const swapLines = paletteRemovalEffects(structuredClone(store.brandState), 'brand-b-accent').filter((l) => l.includes('swapped'));
 ok(JSON.stringify(swapLines) === JSON.stringify(['In Brand B Light, accent is no longer swapped for brand-b-accent.', 'In Brand B Dark, accent is no longer swapped for brand-b-accent.']),
   `#1729 removing brand-b-accent confirms it for each of Brand B's modes (${JSON.stringify(swapLines)})`);
+
+console.log('\n7. A new brand takes its id from its first name (#6041)');
+// Every exported file is named by the id. The ids are typed here. Mutation: `takeIdFromName` never moving the id →
+// `#6041 a brand started from a color, named Acme Co, is acme-co`; moving any id → `#6041 a brand with an id keeps it`.
+for (const [how, start] of [['a color', () => seedFromColor('#1e6b52')], ['blank', BLANK_BRAND]] as const) {
+  store.initSession(start(), { kind: 'none' });
+  B.setName('Acme Co');
+  ok(store.brandState.id === 'untitled', `#6041 ${how}: a name still being typed leaves the id (${store.brandState.id})`);
+  ok(B.takeIdFromName() && store.brandState.id === 'acme-co' && store.lastGoodInput.id === 'acme-co' && takes(), `#6041 a brand started from ${how}, named Acme Co, is acme-co, in the brand the exports read too (${store.brandState.id}, ${store.lastGoodInput.id})`);
+  B.setName('Bolt');
+  ok(!B.takeIdFromName() && store.brandState.id === 'acme-co', `#6041 ${how}: a later rename leaves the id (${store.brandState.id})`);
+}
+store.initSession(BLANK_BRAND(), { kind: 'none' });
+for (const name of ['', '株式会社']) { B.setName(name); ok(!B.takeIdFromName() && store.brandState.id === 'untitled', `#6041 the name "${name}" has no letter or digit a file name can use, so the id waits`); }
+resetShipped();
+B.setName('Renamed');
+ok(!B.takeIdFromName() && store.brandState.id === 'prism3', `#6041 a brand with an id keeps it (${store.brandState.id})`);
 
 console.log(`\n${executed - failed}/${executed} brand-input assertions passed.`);
 if (failed) process.exit(1);

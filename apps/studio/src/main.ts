@@ -1960,7 +1960,7 @@ const activityReading = (): ActivityReading => {
     },
     detail: host.openDetail,
     refused: host.refused,
-    update: PRISM3_HOST === 'figma' ? runReading() : null,   // no update runs on the web
+    update: PRISM3_HOST === 'figma' ? runReading() : null,   // only the plugin runs an update; the web build drops its words here
   };
 };
 
@@ -1968,14 +1968,14 @@ const activityReading = (): ActivityReading => {
  *  `activity`. Read on the topics the drawer repaints on, through the same reading (`runningRows`). */
 let runningSent = '[]';
 const postRunning = (): void => {
+  if (!commit.isFigma) return;
   const rows = runningRows(activityReading());
   const key = JSON.stringify(rows);
   if (key === runningSent) return;
   runningSent = key;
   commit.noteRunning(rows);
 };
-// Gated on the define, not `commit.isFigma`, so the web page carries neither this nor the Updates drawer's words (#5565).
-if (PRISM3_HOST === 'figma') for (const topic of ['host', 'host:detail', 'host:progress', 'host:update'] as const) subscribe(topic, postRunning);
+for (const topic of ['host', 'host:detail', 'host:progress', 'host:update'] as const) subscribe(topic, postRunning);
 
 // ── the writes the bar's controls and the Figma menu run (S1.4) ─────────────────────────────────────
 // One function per write, called by its control and by its Figma menu item, so the two cannot drift.

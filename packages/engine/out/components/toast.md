@@ -51,10 +51,10 @@ Use a Toast to confirm something the user did, when the page already shows the c
 ### Don't
 
 - Show an error or a warning in a toast. Use a banner.
-- Put the only route to an action in a toast
-- Add more than one action
-- Move focus to a toast
-- Set a duration under 5 seconds
+- Put the only route to an action in a toast — the action goes when the toast does
+- Add more than one action — a choice between actions belongs in a dialog
+- Move focus to a toast — it would interrupt what the user is doing
+- Set a duration under 5 seconds — code raises it to 5, so a slow reader has time for the message
 
 ## Accessibility
 

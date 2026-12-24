@@ -28,7 +28,7 @@
 import { currentMode, lastError, rebuild, rp, searchQuery, setCurrentMode, setPage, setSearchHits, subscribe, theme } from '../state/store';
 import {
   MODE_NAME, MODE_ROWS, PERSONALITY_ORDER_LINE, PERSONALITY_WORDS, ROOT_RE, currentRoot, hcDarkLocked, modesOn, namespaceNote,
-  personality, planModeOff, renameNamespace, setModeOff, setModeOn, setName, setPersonality, shownName, traitLevers,
+  personality, planModeOff, renameNamespace, setModeOff, setModeOn, setName, setPersonality, shownName, takeIdFromName, traitLevers,
 } from '../state/brand-input';
 import { BRANDS_COPY, BRANDS_IN_FIGMA, addBrandCopy, addedBrands, brandRemovalLines, renameBrand } from '../state/file-brands';
 import { customModeLabel } from '../state/mode-label';
@@ -92,7 +92,7 @@ export const mountBrandLevers = (host: HTMLElement, cleanups: (() => void)[], le
   // ── Identity: name and namespace side by side, the notes under both ─────────────────────────────
   const identity = (): Built => {
     const nameB = leverBlock('name', { label: 'Brand name', forId: 'p3-brand-name' });
-    const name = textField('p3-brand-name', 'brand-name', { onInput: (v) => { lastEdited = 'name'; setName(v); } });
+    const name = textField('p3-brand-name', 'brand-name', { onInput: (v) => { lastEdited = 'name'; setName(v); }, onCommit: () => { if (takeIdFromName()) edit('name', () => {}); } });
     nameB.ctl.append(name.el);
     const rootB = leverBlock('root', { label: 'Token namespace', forId: 'p3-brand-namespace', desc: 'The start of every token name. Renaming it renames them all.' });
     const ns = textField('p3-brand-namespace', 'brand-namespace', { mono: true, describedBy: 'p3-namespace-note', onInput: (v) => { rootDraft = v; paintNotes(); } });

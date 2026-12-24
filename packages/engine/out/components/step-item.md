@@ -12,7 +12,7 @@
 One step in a Steps indicator. Its disc shows the step number, filled for the current step and outlined for a step not started yet. A complete step shows a check in a filled disc, and its name can be a link back to that step. A step with an error shows an error glyph in the danger color and keeps its name. A line runs to the next step. Items live inside Steps and are never placed on their own.
 
 - **Purpose:** Show one step of a Steps indicator: its number or a check, its name, and the line to the next step.
-- **Use when:** Only as a child of Steps. Generate Steps, which places each step and sets the orientation and size for all of them.
+- **Use when:** Only inside Steps. Use Steps, which adds each step and sets the orientation and size for all of them.
 - **Avoid when:** You need the whole sequence (use Steps, which holds the items), the progress of a task over time (use Progress) or a path up a site hierarchy (use Breadcrumbs).
 
 ## Anatomy
@@ -86,6 +86,15 @@ Steps make up a Steps indicator and are set inside it: complete steps first, the
 Short noun phrases, sentence case, the same words the step's page heading uses.
 
 - **Labels:** Each step is a short noun phrase in sentence case, such as Shipping or Payment. No numbers in the name, which the disc shows, and no trailing punctuation.
+
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `label` | `text` | — | `wrap`: wraps onto more lines |
+| `href` | `url` | — | — |
 
 ## Related components
 

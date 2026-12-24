@@ -71,7 +71,7 @@ import {
 import { glyph, h, hook } from '../shell/dom';
 import { saidOf, stateLine } from '../ui/lever-kit';
 import { SETS_COPY } from '../preview/sections/component-sets';
-import { UPDATE_COPY, type SetStatus } from '../state/update-file';
+import { SET_STATUS_WORD, type SetStatus } from '../state/update-file';
 import type { PageLends } from '../preview/brand';
 import { modeLabel } from '../shell/preview';
 import { mountButtonOptions, BUTTON_OPTIONS_COPY } from './button-options';
@@ -219,8 +219,7 @@ export const mountComponentsLevers = (hostEl: HTMLElement, cleanups: (() => void
     if (!list.length && !inFile) return null;
     const box = hook(h('span', 'p3-cp-status'), 'cp-status');
     if (inFile) { const t = hook(h('span', 'p3-sg-tag', GROUPS_COPY.inFile), 'cp-status-tag'); t.dataset.status = 'infile'; box.append(t); }
-    // `status` answers only in the plugin (`main.ts`), so the web page leaves the words out (#5565).
-    if (PRISM3_HOST === 'figma') for (const s of list) { const t = hook(h('span', 'p3-sg-tag', UPDATE_COPY.status[s]), 'cp-status-tag'); t.dataset.status = s; box.append(t); }
+    for (const s of list) { const t = hook(h('span', 'p3-sg-tag', SET_STATUS_WORD[s]), 'cp-status-tag'); t.dataset.status = s; box.append(t); }
     return box;
   };
 

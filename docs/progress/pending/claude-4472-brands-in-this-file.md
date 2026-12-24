@@ -18,6 +18,3 @@ read-only dark.
 
 The brand a removal took is stored through the saver from #6055 (`saving.ts`), beside the brand it was taken from. A tab that has
 stopped saving leaves the other tab's copy alone, and writes its own once its brand is written.
-
-This put the web page 2.5 KB over its ceiling, so the trim the owner's rule asks for (Q5565.3 A) is here too. The page carried all of
-the Updates drawer's words, because two shared modules read a few of them at load: 7.0 KB gzip. `test-prod-bundle.ts` holds them out.

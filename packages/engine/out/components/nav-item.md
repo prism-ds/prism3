@@ -25,7 +25,7 @@ Shown on the default member: orientation `horizontal`, selection `unselected`, e
 4. **Label box** — Holds the label at the width of its bold weight, so marking an item current never moves the items beside it.
 5. **Reserve** — A zero-height frame that clips the bold copy of the label: it takes the bold width and shows nothing.
 6. **Label reserve** — A hidden copy of the label in the bold weight, which holds each item at its current width.
-7. **Label** — The destination's name in the neutral ink: regular, or bold on the current item.
+7. **Label** — The destination's name in the neutral text color: regular, or bold on the current item.
 8. **Count** (optional) — An optional count after the label, the shared count badge.
 9. **Collapsed glyph** — The down arrow of a closed item: at the end of the row on a vertical item with a second level, and after the label and count, smaller, on a horizontal item with a menu.
 10. **Expanded glyph** — The up arrow of an open item, in the same place and at the same size as the down arrow.
@@ -97,6 +97,16 @@ Use Nav items for every destination in a navigation that marks the current page:
 Page titles, one to three words, sentence case. Horizontal labels stay on one line; vertical labels wrap to two lines at most.
 
 - **Labels:** One to three words, noun-led, matching the destination's page title, in sentence case: "Orders", "Account settings". Never write "current" or "you are here" into the label.
+
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `label` | `text` | 3 words | `wrap`: wraps onto more lines |
+| `href` | `url` | — | — |
+| `count` | `number` | — | — |
 
 ## Related components
 

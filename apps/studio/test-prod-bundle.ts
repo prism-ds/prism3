@@ -91,13 +91,16 @@ const PLUGIN_ONLY = ['src/shell/update-file.ts', 'src/shell/collisions.ts', 'src
   }
 }
 
-// #4472, #5565: nor do the Updates drawer's words, which two shared modules read a few of. The oracle is a sentence typed
-// here from `UPDATE_COPY`, which must still be in the source. MUTATION this fails by name: `/* @__PURE__ */` removed from
-// `STEP_TITLE` or `HISTORY_COPY` → `carries none of the Updates drawer's words`.
+// #5484: the plugin's checklist words (`UPDATE_COPY`, about 6 KB gzip) ride whole wherever one reference to them stays live, so
+// the web page draws the few it shares from constants of their own. The oracle is a sentence of the checklist typed here, which
+// must still be in the source, and a tag Components draws on both hosts, which must still ship. MUTATION: `main.ts` reading the
+// run without its `PRISM3_HOST` gate → the first check, by name.
 {
-  const LINE = 'Hide updates';
-  ok(readFileSync(join(HERE, 'src/state/update-file.ts'), 'utf8').includes(LINE), `update-file.ts still says "${LINE}" (so its absence from the bundle is not vacuous)`);
-  ok(bundle.length > 0 && !bundle.includes(LINE), "the deployed bundle (build-site.mjs) carries none of the Updates drawer's words");
+  const built = join(HERE, 'public/dist/main.js');
+  const js = existsSync(built) ? readFileSync(built, 'utf8') : '';
+  const words = readFileSync(join(HERE, 'src/state/update-file.ts'), 'utf8');
+  ok(words.includes('Saves a version first.') && js.length > 0 && !js.includes('Saves a version first.'), "the deployed bundle carries none of the plugin's checklist words (\"Saves a version first.\")");
+  ok(js.includes('Hand-edited'), 'the deployed bundle still carries the tags Components draws on both hosts ("Hand-edited")');
 }
 
 // The engine's token rename history (`DEPRECATIONS`, `packages/engine/version.ts`) never reaches the web page, which reads
@@ -110,7 +113,7 @@ const PLUGIN_ONLY = ['src/shell/update-file.ts', 'src/shell/collisions.ts', 'src
   ok(bundle.length > 0 && !bundle.includes(OLD_PATH), 'the deployed bundle (build-site.mjs) carries no token rename history');
 }
 
-const EXPECTED = MARKERS.length + 5 + 3 + PLUGIN_ONLY.length * 2 + 2 + 2; // + the three /docs files (#2637, #2662), + the plugin-only views (#5565), + the drawer's words, + the rename history
+const EXPECTED = MARKERS.length + 5 + 3 + PLUGIN_ONLY.length * 2 + 2 + 2; // + the three /docs files (#2637, #2662), + the plugin-only views (#5565), + the checklist words (#5484), + the rename history
 if (executed !== EXPECTED) { failed++; console.error(`  ✗ ran ${executed} checks, expected ${EXPECTED}`); }
 console.log(failed ? `\n${failed} of ${executed} failed` : `\nprod bundle: ${executed}/${executed} pass`);
 process.exit(failed ? 1 : 0);

@@ -12,9 +12,10 @@
  * A writer here edits `brandState` and calls nothing, except the name, which syncs the identity itself
  * (it never rebuilds). The caller calls `rebuild()`, which re-resolves and tells the `brand` topic.
  */
-import { TRAITS, TRAIT_OPPOSITES, ALL_MODES } from '@prism3/engine';
+import { TRAITS, TRAIT_OPPOSITES, ALL_MODES, brandModeSlug } from '@prism3/engine';
 import { brandState, syncIdentity } from './store';
-import { storeDarks } from './file-brands';
+import { UNNAMED_ID, draftId } from './start-review';
+import { addedBrands, storeDarks } from './file-brands';
 import { commitAtomic, modeRemovalEffects, removeMode } from './name-refs';
 
 // ── identity ────────────────────────────────────────────────────────────────────────────────────
@@ -41,7 +42,7 @@ export const namespaceNote = (draft: string): { kind: 'warn' | 'bad' | 'hint'; t
 };
 
 /** The name, per keystroke: the brand's display name (`BrandInput.name`, #2915), which the library cover and the
- *  bar show. The id stays the export slug: renaming never moves it. Written to the working brand and synced to the
+ *  bar show. The id stays the export slug: renaming never moves one the brand has (`takeIdFromName` gives a new brand its own). Written to the working brand and synced to the
  *  last-good input without a rebuild (#1196), so the field's caret holds and Apply and persist read it at once. An
  *  empty field clears the name, so the cover falls back to the id made readable. */
 export const setName = (v: string): void => {
@@ -49,6 +50,20 @@ export const setName = (v: string): void => {
   if (t) brandState.name = t;
   else delete brandState.name;
   syncIdentity();
+};
+
+/** #6041: a brand started from a color or blank has the placeholder id `untitled`, which every exported file is named by.
+ *  It takes its id from the first name typed, once the field is left, so a half-typed name never becomes one. A brand
+ *  with an id of its own keeps it. A name with no letter or digit in it gives none, nor does an added brand's (#4472): the
+ *  engine refuses a file whose own brand and an added one share a name. True when the id moved: the caller
+ *  rebuilds, since the token files name the brand by it. */
+export const takeIdFromName = (): boolean => {
+  if (brandState.id !== UNNAMED_ID) return false;
+  const id = draftId(brandState.name);
+  if (id === UNNAMED_ID || addedBrands().includes(brandModeSlug(id))) return false;
+  brandState.id = id;
+  syncIdentity();
+  return true;
 };
 
 /** The name the field and the bar show: the display name, else the id as written. */

@@ -16,6 +16,7 @@
 import { leverManifest, type Lever } from '@prism3/engine';
 import { leverHook } from '../levers/controls';
 import { glyph, h, hook, switchEl } from '../shell/dom';
+import { leverInUse } from '../state/lever-in-use';
 import { holdPersist, lastError, rebuild, releasePersist, searchQuery, setSearchHits, wentBack } from '../state/store';
 import { noteSectionEdit } from '../preview/follow-edit';
 import { afterFrame } from './next-task';
@@ -247,6 +248,15 @@ export const stateLine = (text: string, kind: 'hint' | 'warn' = 'hint'): HTMLEle
   p.append(h('span', undefined, text));
   return p;
 };
+/** #6062: under a control whose value a personality word set, the word, in the Auto line's form. DRAFT wording. */
+export const PERSONALITY_SOURCE = (word: string): string => `Auto · set by the personality word “${word}”`;
+/** Where lever `key`'s value comes from while a personality word sets it; null once the brand sets it. */
+export const personalityLine = (key: string): HTMLElement | null => {
+  const { word } = leverInUse(key);
+  return word ? hook(stateLine(PERSONALITY_SOURCE(word)), 'personality-source') : null;
+};
+/** That line in the block's own state line. */
+export const sayPersonality = (b: LeverBlock, key: string): void => b.setState(personalityLine(key));
 export const subLine = (text: string): HTMLElement => h('p', 'p3-sub', text);
 
 /** #5479 (owner, 2026-12-16): a fill row's swatch paint. A value with no fill (`null`: a transparent field fill, the
@@ -523,8 +533,10 @@ const stackWhenWrapped = (el: HTMLElement): void => {
 
 /** A choice of two to four, as concept v6's chips: a radio group of segment buttons, arrow keys between. */
 export const choice = <V extends string>(label: string, role: string, options: readonly { v: V; l: string }[], onPick: (v: V) => void): {
-  el: HTMLElement; set: (v: V) => void;
+  el: HTMLElement; set: (v: V, auto?: boolean) => void;
 } => {
+  /** #6062: the option shown is not the brand's own (a personality word set it), so choosing it stores it. */
+  let unset = false;
   const el = hook(h('div', 'p3-seg p3-choice'), role);
   el.setAttribute('role', 'radiogroup');
   el.setAttribute('aria-label', label);
@@ -535,7 +547,7 @@ export const choice = <V extends string>(label: string, role: string, options: r
     b.dataset.value = o.v;
     b.dataset.label = o.l;   // the bold width every option reserves (#3115)
     b.textContent = o.l;
-    b.onclick = () => { if (b.getAttribute('aria-checked') !== 'true') onPick(o.v); };
+    b.onclick = () => { if (unset || b.getAttribute('aria-checked') !== 'true') onPick(o.v); };
     return b;
   });
   el.append(...btns);
@@ -556,7 +568,7 @@ export const choice = <V extends string>(label: string, role: string, options: r
   stackWhenWrapped(el);
   return {
     el,
-    set: (v) => { for (const b of btns) { const on = b.dataset.value === v; if (b.getAttribute('aria-checked') !== String(on)) { b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; } } },
+    set: (v, auto = false) => { unset = auto; for (const b of btns) { const on = b.dataset.value === v; if (b.getAttribute('aria-checked') !== String(on)) { b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; } } },
   };
 };
 
