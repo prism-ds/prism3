@@ -44,7 +44,7 @@
  * moved and that shows no field difference is listed as re-applied rather than left out.
  */
 import { componentDefs, componentDescription, standaloneComponentDescription, iconArtDuplicates, planBoundVars, planComponentName, planEffectStyles, planPaintVars, planSetLayout, planSetProperties, planTextStyles, isStandaloneComponentOf, standaloneComponentName, type AnatomyPlan, diffAnatomy, type HostNode, type ReadPorts, type ComponentDef } from '@prism3/engine/components';
-import { tailOf } from '@prism3/engine/figma';
+import { floatOf, renameMap, tailOf, type Named } from '@prism3/engine/figma';
 import { planTargets } from './build-deps';
 import { ledgerNames, madeNameOf, madeOn } from './made-properties';
 import { captureSlotMigration, keptLive, migrationLines, standsAt, type MigNode, type SlotMigration } from './slot-migration';
@@ -78,6 +78,7 @@ import { COVER_NAME, coverDue, holdsCover, coverDueLine, coverIsWork, coverPageO
 import { isRunRoot, readRun, withRoot, type Criteria } from './run-read';
 import { readUpdatesOff, UPDATES_OFF_COPY, type UpdatesOff } from './updates-off';
 import { isIconName, offerIcons, RETIRE_COPY, type IconOffer, type Root } from './icon-retire';
+import { withRenamedMains } from './renamed-mains';
 import { SIZES_COPY, bySize, keptSizeLines, notOurs, readSizes, type SizeOff, type SizesLeftOut } from './size-removal';
 
 /** One member of a set as the dry run reads it. */
@@ -707,7 +708,11 @@ export const editsOn = (m: HostMember, now: Baseline, plan: AnatomyPlan | undefi
 
 /** A member's records, with the links Prism3 added after they were written (#5984, `withLateLinks`): a layer's link counts
  *  only where its plan makes that same link, a renamed property read under its new name. */
-const linkedLate = (def: string, m: HostMember, now: Baseline, plan: AnatomyPlan | undefined, layers: ReadonlyMap<string, string>, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): HostMember => {
+const linkedLate = (def: string, stored: HostMember, now: Baseline, plan: AnatomyPlan | undefined, layers: ReadonlyMap<string, string>, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): HostMember => {
+  // #6339: and with each nested component Prism3 has renamed since read under its name now, plan or none.
+  const under = <B extends Baseline | null | undefined>(b: B): B => (b ? withRenamedMains(b, now, stored.snap, ledger) as B : b);
+  const was = under(stored.baseline), left0 = under(stored.left);
+  const m = was === stored.baseline && left0 === stored.left ? stored : { ...stored, baseline: was, ...(left0 ? { left: left0 } : {}) };
   if (!plan || !m.baseline) return m;
   let parts: Map<string, AnatomyPlan['root']> | undefined;
   const linksOf = (p: string, n: SnapNode): { held: string[]; text?: string } => {
@@ -2295,6 +2300,7 @@ const firstFewSets = (xs: readonly string[]): string => {
   const sets = [...new Set(xs.map(setOf))];
   return `${sets.slice(0, 3).flatMap((s) => xs.filter((x) => setOf(x) === s)).join(', ')}${sets.length > 3 ? `, and ${sets.length - 3} more` : ''}`;
 };
+const REUSED = renameMap().variables.filter((r) => r.reused);
 const fileBlockers = async (host: UpdateHost, plans: readonly AnatomyPlan[], set: LiveSet, have: ReadonlySet<string>): Promise<{ lines: string[]; theme: number }> => {
   const out: string[] = [];
   // #3421: how many of `out` are a variable or a text or effect style the plans name: what Apply Theme writes.
@@ -2302,7 +2308,14 @@ const fileBlockers = async (host: UpdateHost, plans: readonly AnatomyPlan[], set
   const absent = absentNests(have, plans);
   if (absent.length) out.push(`Not in this file: ${absent.join(', ')}. Build ${[...new Set(absent.map((a) => a.split('/')[0]))].join(', ')} first, then run Update file again`);
   const roots = plans.map((x) => x.root);
-  const vars = new Set((await host.variables.getLocalVariablesAsync()).map((v) => tailOf(v.name)).filter(Boolean) as string[]);
+  const local = await host.variables.getLocalVariablesAsync();
+  const vars = new Set(local.map((v) => tailOf(v.name)).filter(Boolean) as string[]);
+  // #5903: a name Prism3 gave to another step (`REASSIGNED_PATHS`) is there while the file's still holds the old step's size,
+  // and a layer bound to it would be that size. Theme renames the old one and writes the new, so until then it is missing.
+  for (const { from, to, reused } of REUSED) {
+    const v = local.find((x) => tailOf(x.name) === from), px = v && floatOf(v as Named, local as readonly Named[]);
+    if (typeof px === 'number' && px !== reused!.now && (!vars.has(to) || px === reused!.was)) vars.delete(from);
+  }
   const noVar = [...new Set(roots.flatMap((r) => [...planBoundVars(r), ...planPaintVars(r)]))].filter((v) => !vars.has(v));
   if (noVar.length) theme++;
   if (noVar.length) out.push(`${noVar.length} variable${noVar.length === 1 ? '' : 's'} Prism3 binds ${noVar.length === 1 ? 'is' : 'are'} not in this file (${noVar.slice(0, 3).join(', ')})`);

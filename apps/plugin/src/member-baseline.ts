@@ -54,7 +54,8 @@
  * on every member that nests it. Where both records hold it, `baselineDiff` compares this hash in place of the node's.
  * Beside the node hashes for `reactions`' reason: the node hashes are unchanged, so `v` holds, and a record written
  * before it existed holds no `own` and is compared whole, as it always was. One limit stays: the main is named by name
- * (v3), so a RENAME of the nested component still moves the host's hash.
+ * (v3), so a RENAME of the nested component still moves the host's hash; the check reads it back through the rename ledger
+ * (`renamed-mains.ts`, #6339).
  *
  * AND EACH NODE THAT HOLDS A BOUND PAINT, WITH THAT PAINT'S OPACITY LEFT OUT (#3527), as one hash per node beside the
  * nodes' (`Baseline.tint`). A bound paint's opacity is the host's, not the designer's: the executor stores the
@@ -922,6 +923,23 @@ export const upgradeRecord = (stored: Baseline, snap: SnapNode): { record: Basel
   return { record, upgraded };
 };
 
+/** `out` with path `p` as it is now, where it is PROVEN to be as `stored` has it: one of `forms`, the node as it may have read
+ *  when it was recorded, reproduces the recorded hash. Else `out` itself. */
+export const asRecorded = (stored: Baseline, now: Baseline, out: Baseline, p: string, forms: () => readonly SnapNode[]): Baseline => {
+  if (stored.nodes[p] === undefined || now.nodes[p] === undefined || !hashDiffers(stored, now, p)) return out;
+  const same = forms().some((n) => {
+    const was = baselineOf(n);
+    const at = (k: 'own' | 'tint' | 'inst'): Record<string, string> => (was[k]?.['.'] === undefined ? {} : { [p]: was[k]!['.'] });
+    // The whole hash as well: which fields an instance lists as overridden can move when a link takes one over.
+    return was.nodes['.'] === stored.nodes[p] || !hashDiffers(stored, { v: was.v, nodes: { [p]: was.nodes['.'] }, own: at('own'), tint: at('tint'), inst: at('inst') }, p);
+  });
+  if (!same) return out;
+  const next = { ...out } as Record<string, unknown>;
+  for (const k of ['nodes', 'own', 'tint', 'inst', ...(stored.fv === now.fv ? ['fields' as const] : [])] as const)
+    if (now[k]?.[p] !== undefined) next[k] = { ...(out[k] ?? {}), [p]: now[k]![p] };
+  return next as Baseline;
+};
+
 /**
  * THE RECORD, WITH THE LINKS PRISM3 ADDED AFTER IT (#5984). Figma can refuse a member's property links for longer than a
  * build waits (#1664, #1679), and that build then records the member without them. A later build, or an update of the
@@ -936,27 +954,16 @@ export const upgradeRecord = (stored: Baseline, snap: SnapNode): { record: Basel
  */
 export const withLateLinks = (stored: Baseline, now: Baseline, snap: SnapNode, linksOf: (path: string, n: SnapNode) => { held: string[]; text?: string }): Baseline => {
   let out = stored;
-  for (const [p, n] of nodesByPath(snap)) {
-    if (stored.nodes[p] === undefined || !hashDiffers(stored, now, p)) continue;
+  for (const [p, n] of nodesByPath(snap)) out = asRecorded(stored, now, out, p, () => {
     const { held, text } = linksOf(p, n);
     const refs = n.componentPropertyReferences as Record<string, string> | undefined;
-    const proven = (gone: readonly string[]): boolean => {
+    // Every non-empty choice of the planned links it holds: three fields at most can be linked.
+    return Array.from({ length: 2 ** held.length - 1 }, (_, i) => held.filter((_f, j) => ((i + 1) >> j) & 1)).flatMap((gone) => {
       const left = Object.fromEntries(Object.entries(refs ?? {}).filter(([f]) => !gone.includes(f)));
       // Linked, a text reads its property's default, which may have changed since: the build's own words are tried too.
-      return (gone.includes('characters') ? [n.characters, text] : [n.characters]).some((characters) => {
-        const was = baselineOf({ ...n, characters, componentPropertyReferences: left });
-        const at = (k: 'own' | 'tint' | 'inst'): Record<string, string> => (was[k]?.['.'] === undefined ? {} : { [p]: was[k]!['.'] });
-        // The whole hash as well: which fields an instance lists as overridden can move when a link takes one over.
-        return was.nodes['.'] === stored.nodes[p] || !hashDiffers(stored, { v: was.v, nodes: { [p]: was.nodes['.'] }, own: at('own'), tint: at('tint'), inst: at('inst') }, p);
-      });
-    };
-    // Every non-empty choice of the planned links it holds: three fields at most can be linked.
-    if (!Array.from({ length: 2 ** held.length - 1 }, (_, i) => held.filter((_f, j) => ((i + 1) >> j) & 1)).some(proven)) continue;
-    const next = { ...out } as Record<string, unknown>;
-    for (const k of ['nodes', 'own', 'tint', 'inst', ...(stored.fv === now.fv ? ['fields' as const] : [])] as const)
-      if (now[k]?.[p] !== undefined) next[k] = { ...(out[k] ?? {}), [p]: now[k]![p] };
-    out = next as Baseline;
-  }
+      return (gone.includes('characters') ? [n.characters, text] : [n.characters]).map((characters) => ({ ...n, characters, componentPropertyReferences: left }));
+    });
+  });
   return out;
 };
 

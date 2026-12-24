@@ -23,9 +23,9 @@ export { treeBuilds, withSharedTree } from './tree';
 export type { DeclaredModesInput, ReadValue, ReadbackSnapshot, ReadbackVerdict } from './read-back';
 export {
   COLLECTION_RENAMES, composeVariableRenames, deriveVariableRenames, isRefusal, openMigration, planCollectionRenames,
-  renameCollections, renameMap, renameVariables, sliceGroupOf, validateRenameMap,
+  floatOf, renameCollections, renameMap, renameVariables, sliceGroupOf, validateRenameMap,
 } from './rename-map';
-export type { MaterializationStep, Migration, RenameMap } from './rename-map';
+export type { MaterializationStep, Migration, Named, RenameMap } from './rename-map';
 export { MATERIALIZATION_RENAMES, STYLE_RENAMES, planStyleRenames } from './materialization-renames';
 export type { StyleRenameStep, StyleRule } from './materialization-renames';
 export { axisSource, coreGroupOf, inAxis, ownedCoreGroup, rootOf, tailOf } from './figma-names';
