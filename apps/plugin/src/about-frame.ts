@@ -183,6 +183,8 @@ export type AboutOutcome = {
   drawn: boolean;
   /** Why it was not, when it was not. */
   skipped?: string;
+  /** #6016: Figma refused the write, so the run is a warning. */
+  refused?: true;
   /** The engine the previous frame was drawn for, when there was one. */
   from?: string;
   /** True when an earlier frame was replaced rather than a first one drawn. */

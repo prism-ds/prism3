@@ -29,21 +29,21 @@
  * HOW IT REPAINTS: by store subscription (`brand`, `mode`), never through a legacy tier.
  */
 import { redrawKept } from '../ui/lever-kit';
-import { currentMode, lastGoodInput, rebuild, rp, subscribe, theme } from '../state/store';
+import { lastGoodInput, rebuild, subscribe, theme } from '../state/store';
 import { motionBeforeInput, motionDefaultInput } from '../state/motion-default';
-import { homePattern, motionView } from '../state/motion-view';
+import { homePattern, motionView, onView } from '../state/motion-view';
 import { everywhereReach, presetEverywhere, resetTrack, setTrackField, trackSet } from '../state/track-input';
-import { isDerived, resolvedModes } from '../state/verdict';
+import { isDerived } from '../state/verdict';
 import { h, hook } from '../shell/dom';
+import { PRESET_SAYS } from '../ui/motion-words';
 import { DOMAINS, type PageData } from '../shell/pages';
-import { modeLabel } from '../shell/preview';
 import {
   durationRampSection, motionCurvesSection, motionStageSection, motionTransitionsSection, presetCurveOf, springsSection,
-  type CompareWith, type DurationsCopy, type StageCopy, type StageSide, type TransitionsCopy,
+  type CompareWith, type DurationsCopy, type StageCopy, type TransitionsCopy,
 } from './sections/index';
-import { brandTheme, buildTree, pxOf, subNode, type BrandInput, type Theme } from '@prism3/engine';
-import { SG_SURFACES, ground, oppositeOf, palSection, sgContext, type SgRole } from './sections/kit';
-import { must } from '../must';
+import { brandTheme, type BrandInput, type Theme } from '@prism3/engine';
+import { SG_SURFACES, ground, palSection } from './sections/kit';
+import { motionContext, sideOf } from './motion-context';
 
 const PAGE = DOMAINS.find((d) => d.id === 'motion') as PageData;
 /** A lever section's heading and description, from the page data the levers draw them from (Q23). */
@@ -96,7 +96,6 @@ export const MOTION_PREVIEW_COPY = {
   /** #4571 PR 3: the stage. The owner approved these on #4665 (2026-11-28): the delay suffix B, and the Used by chips in
    *  human labels as in wireframe A. Its own title and description went with #5484: the stage opens the section. */
   stage: {
-    preset: 'Preset',
     usedBy: 'Used by',
     specimen: 'No pattern uses this preset yet, so it plays on a sample.',
     timeline: 'Timeline',
@@ -156,16 +155,6 @@ const baseline = (make: (now: BrandInput) => BrandInput): (() => Theme) => {
 };
 const defaultTheme = baseline(motionDefaultInput);
 
-/** A distance token's px (`distance.nudge`, `space.<step>`), read from the brand's tree once per theme. Drawing only:
- *  where an element travels, never when. */
-const treeOf = new WeakMap<Theme, unknown>();
-const distancePxOf = (t: Theme) => (token: string): number => {
-  let tree = treeOf.get(t);
-  if (!tree) { tree = buildTree(t).tree; treeOf.set(t, tree); }
-  const n = subNode(tree, `${t.root}.motion.${token}`) ?? subNode(tree, `${t.root}.${token}`);
-  return n ? pxOf(tree, n) : 0;
-};
-
 /** #5484: the pane width below which the stage draws compact: both panes of a panel at 760, and the one of a panel at 380. */
 const STACK_SNUG_MAX = 480;
 
@@ -194,6 +183,7 @@ export const mountMotionPreview = (host: HTMLElement, cleanups: (() => void)[]):
   let lastDrawn: string | null = null;
   let lastMode: string | null = null;
   let play: () => void = () => {};
+  let playStage: () => void = () => {};
   /** Whether the stage plays again each time it ends (#5484). Off on every visit, so nothing loops unasked. */
   let loop = false;
   /** The motion this visit opened on, and the brand with it (`lastGoodInput` is replaced by an edit, never changed). */
@@ -202,13 +192,7 @@ export const mountMotionPreview = (host: HTMLElement, cleanups: (() => void)[]):
 
   const paint = (why: 'mount' | 'brand' | 'mode'): void => redrawKept(card, () => draw(why));
   const draw = (why: 'mount' | 'brand' | 'mode'): void => {
-    const all = resolvedModes(theme);
-    const rolesByMode = new Map<string, Record<string, SgRole | undefined>>(all.map((x) => [x.mode as string, x.roles as Record<string, SgRole | undefined>]));
-    const cur: string = rolesByMode.has(currentMode) ? currentMode : must(rp.modes[0], 'the first mode');
-    const c = sgContext({
-      rolesByMode, cur, opp: oppositeOf(cur, rp.modes, (m) => rolesByMode.has(m)), namespace: theme.namespace, modeLabel, badges: false,
-      paletteHex: (p, s) => theme.palettes.find((x) => x.palette === p)?.steps.find((x) => x.key === s)?.hex ?? null,
-    });
+    const { c, cur, shadow } = motionContext();
     const page = SG_SURFACES[0];
     const mo = theme.motion;
     const C = MOTION_PREVIEW_COPY;
@@ -221,12 +205,11 @@ export const mountMotionPreview = (host: HTMLElement, cleanups: (() => void)[]):
       onSlowmo: (v) => { slowmo = v; paint('mode'); },
       onPlay: () => { played = true; },
     }, C.transitions);
-    if (!mo.presets.some((p) => p.preset === motionView.preset)) motionView.preset = mo.presets[0]?.preset ?? '';
-    const side = (t: Theme): StageSide => ({ mo: t.motion, distancePx: distancePxOf(t) });
-    const base = side(compare === 'default' ? defaultTheme() : lastGoodInput === opened ? theme : beforeTheme());
-    const stage = motionStageSection(c, side(theme), base, cur, {
+    const base = sideOf(compare === 'default' ? defaultTheme() : lastGoodInput === opened ? theme : beforeTheme());
+    const stage = motionStageSection(c, sideOf(theme), base, cur, {
         preset: motionView.preset, pattern: motionView.pattern ?? homePattern(mo.patterns ?? [], motionView.preset), slowmo, reduced, played, narrow, reducedView, compare, loop: loop && !reduced,
-        onPick: (preset, pattern) => { motionView.preset = preset; motionView.pattern = pattern; stageTrack = null; paint('mode'); },
+        onPick: (pattern) => { motionView.pattern = pattern; stageTrack = null; paint('mode'); },
+        says: PRESET_SAYS[motionView.preset] ?? '',
         onLoop: (on) => { loop = on; if (on) played = true; paint('mode'); },
         onSlowmo: (v) => { slowmo = v; paint('mode'); },
         onPlay: () => { played = true; },
@@ -234,7 +217,7 @@ export const mountMotionPreview = (host: HTMLElement, cleanups: (() => void)[]):
         onCompare: (on) => { compare = on; paint('mode'); },
         // #4571 PR 5: the track editor's writes, brand-wide, so in Light only (§4.1). Each rebuilds, and the brand
         // repaint plays the edit once (D9 A).
-        shadow: (token) => rp.shadows[token]?.[cur] ?? 'none',
+        shadow,
         track: stageTrack, onTrack: (k) => { stageTrack = k; paint('mode'); },
         edits: cur === 'light' && !isDerived(cur) ? {
           set: trackSet,
@@ -244,6 +227,7 @@ export const mountMotionPreview = (host: HTMLElement, cleanups: (() => void)[]):
           reset: (p, k) => { resetTrack(p, k); rebuild(); },
         } : null,
       }, C.stage);
+    playStage = stage.play;
     play = () => { traces.play(); stage.play(); };
     m.append(stage.node, motionCurvesSection(mo, cur, C.curves), durationRampSection(mo, cur, C.durations), springsSection(mo.spring, C.springs), traces.node);
 
@@ -266,6 +250,17 @@ export const mountMotionPreview = (host: HTMLElement, cleanups: (() => void)[]):
     lastMode = cur;
   };
   cleanups.push(subscribe('brand', () => paint('brand')), subscribe('mode', () => paint('mode')));
+  // #5484: a tile chosen on the settings is a request to see it, so the stage draws it and plays it once (D9 A), never by
+  // itself under reduced motion.
+  cleanups.push(onView(() => {
+    stageTrack = null;
+    paint('mode');
+    if (!loop && !reducedMotion()) {
+      played = true;
+      playStage();
+      card.querySelector<HTMLElement>('[data-p3="motion-stage-play"]')!.textContent = MOTION_PREVIEW_COPY.stage.replay;
+    }
+  }));
   // The viewer's reduced motion turned on while the page is open ends a running loop at once, and leaves it off after (#5484).
   const asked = matchMedia('(prefers-reduced-motion: reduce)');
   const onAsked = (): void => { loop = false; paint('mode'); };

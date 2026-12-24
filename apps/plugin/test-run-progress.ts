@@ -436,6 +436,63 @@ ok(J(SETS.map((id) => membersOf(id).length)) === J([14, 50, 45]), `premise: the 
     `stop/before: Stop during the check writes nothing and saves no version (${v?.headline}; ${(shim._versions as string[]).length - versions} versions)`);
 }
 
+// ── #6014: a Stop sent before the run's first reading ── (mutation: `updateStopAsked = false` back beside `const panel` in
+// `updateComponents` → `#6014 stop/early`). The run's first waits read the sets' defs; the Stop lands in them.
+{
+  outOfDate();
+  const hash = await hashFor();
+  const before = Object.fromEntries(SETS.map((id) => [id, snapshot(id)]));
+  const sent = send({ type: 'update-sets', defs: SETS, previewHash: hash, handEdits: 'keep' }, ['component-update-result']);
+  (shim.ui as { onmessage: (m: unknown) => void }).onmessage({ type: 'update-stop' });
+  const early = !posted.some((m) => m?.type === 'run-progress');
+  const v = await sent;
+  ok(early && v?.headline === '⚠ stopped before writing: nothing updated' && SETS.every((id) => snapshot(id) === before[id]),
+    `#6014 stop/early: a Stop that lands before the run's first reading writes nothing (before it: ${early}; ${v?.headline})`);
+}
+
+/** Badge's page and Tag's change places, so the run has pages to put in order before its first set. */
+const swapPages = (): void => {
+  const [bi, ti] = ['badge', 'tag'].map((id) => pages.findIndex((p) => p.children.includes(setOf(id))));
+  if (bi < 0 || ti < 0 || bi === ti) throw new Error('premise: Badge and Tag have pages of their own');
+  [pages[bi], pages[ti]] = [pages[ti], pages[bi]];
+};
+// ── #6014: a Stop pressed while Figma saves the version ── (mutation: the `opts.stop` read after `saveVersion` in `applyUpdate`
+// dropped → `#6014 stop/version`). The pages would be put in order before the next read heard it.
+{
+  outOfDate();
+  swapPages();
+  const order = pages.map((p) => p.id).join();
+  const hash = await hashFor();
+  const before = Object.fromEntries(SETS.map((id) => [id, snapshot(id)]));
+  const saved = shim._versions as string[];
+  const n = saved.length;
+  saved.push = (...v: string[]) => { delete (saved as { push?: unknown }).push; (shim.ui as { onmessage: (m: unknown) => void }).onmessage({ type: 'update-stop' }); return saved.push(...v); };
+  const v = await send({ type: 'update-sets', defs: SETS, previewHash: hash, handEdits: 'keep' }, ['component-update-result']);
+  ok(saved.length === n + 1 && pages.map((p) => p.id).join() === order && v?.headline === '⚠ stopped before writing: nothing updated' && SETS.every((id) => snapshot(id) === before[id]) && !!v.lines?.some((l: string) => l.startsWith('Saved a version first')),
+    `#6014 stop/version: a Stop pressed while the version is saved writes no set and moves no page, and the verdict names the version (${v?.headline}; ${saved.length - n} versions)`);
+  const next = await send({ type: 'update-sets', defs: SETS, previewHash: await hashFor(), handEdits: 'keep' }, ['component-update-result']);
+  ok(wroteAll(next), `#6014 stop/version, again: the next run writes them all (${next?.headline})`);
+}
+
+// ── #6014: a Stop pressed while the run puts pages in order, after the version and before the first set ── (mutations: the
+// `opts.stop` read before the sets' loop in `applyUpdate` dropped → `#6014 stop/moving`; `moved` dropped → `#6014 stop/moving, said`)
+{
+  outOfDate();
+  swapPages();
+  const hash = await hashFor();
+  const before = Object.fromEntries(SETS.map((id) => [id, snapshot(id)]));
+  const put = root.insertChild as (i: number, c: ShimPage) => void;
+  let moves = 0;
+  root.insertChild = (i: number, c: ShimPage) => { if (!moves++) (shim.ui as { onmessage: (m: unknown) => void }).onmessage({ type: 'update-stop' }); put(i, c); };
+  const v = await send({ type: 'update-sets', defs: SETS, previewHash: hash, handEdits: 'keep' }, ['component-update-result']);
+  root.insertChild = put;
+  ok(moves > 0 && SETS.every((id) => snapshot(id) === before[id]), `#6014 stop/moving: a Stop pressed while the pages are put in order writes no set (${moves} moves; ${v?.headline})`);
+  ok(v?.headline === '⚠ stopped before the first set: no sets updated' && !!v.lines?.some((l: string) => l.startsWith('Stopped before the first set, as asked.')) && !JSON.stringify(v).includes('Nothing was written'),
+    `#6014 stop/moving, said: the pages did move, so the verdict never says nothing was written (${v?.headline}; ${J(v?.lines)})`);
+  const next = await send({ type: 'update-sets', defs: SETS, previewHash: await hashFor(), handEdits: 'keep' }, ['component-update-result']);
+  ok(SETS.every((id) => membersOf(id).every((m) => !stampOf(m).endsWith('|0'))), `#6014 stop/moving, again: the next run writes them all (${next?.headline}; ${pages.length} pages)`);
+}
+
 // ── a Stop with nothing running stops nothing later ──
 {
   (shim.ui as { onmessage: (m: unknown) => void }).onmessage({ type: 'update-stop' });

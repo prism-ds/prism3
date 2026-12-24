@@ -21325,6 +21325,23 @@ arm: {
     ok(veil.checked === 0 && veil.vacuous && veil.failures.length === 0 && veil.unresolved.length === 1 && veil.unresolved[0].startsWith('core.palette.white on color.veil.dark.subtle: see-through'),
       `eval #5868 (d): white text on a 50% dark veil depends on the picture, so it is listed as unresolved with the reason (${JSON.stringify(veil)})`);
     ok(never.checked === 4 && never.pass === 0, `eval #5868 (d): black text on a 70% black veil fails over any picture (${JSON.stringify(never)})`);
+    // A mid gray clears 3:1 on black and on white, and disappears on a gray picture, so the two ends alone can't pass it.
+    // BY-NAME MUTATION: `seenContrast` reads the two ends and not what lies between them → (e).
+    const midGray = scoreContractCompliance([{ fg: 'core.palette.neutral.500', bg: 'color.veil.dark.clear', kind: 'ui' }], t5868);
+    const neutral = (k: string): C3 => px((t5868.palettes as { palette: string; steps: { key: string; hex: string }[] }[]).find((x) => x.palette === 'neutral')!.steps.find((x) => x.key === k)!.hex);
+    const gray = neutral('500');
+    ok(cr(gray, [0, 0, 0]) >= 3 && cr(gray, [255, 255, 255]) >= 3 && midGray.checked === 0 && midGray.unresolved.length === 1,
+      `eval #5868 (e): a mid gray over a clear veil passes on a black and on a white picture, not on a gray one, so it is unresolved (${cr(gray, [0, 0, 0]).toFixed(2)} and ${cr(gray, [255, 255, 255]).toFixed(2)}; ${JSON.stringify(midGray)})`);
+
+    // (f) The inverse band's second tier counts on its own. In Aurora the band's card is the same color, which would hide it,
+    // so here the card takes the band's page color. BY-NAME MUTATION: drop the second tier from `INVERSE_WASH_GROUNDS` → (f).
+    const tCard = brandTheme({ ...readExampleBrand('./examples/aurora.design.md'), overrides: { light: { 'inverse.foreground.primary': { palette: 'neutral', step: '950' } } } } as BrandInput);
+    const band = resolveAllModes(tCard).find((m) => m.mode === 'light')!.roles;
+    const under = BAND.map((g) => cr(neutral('600'), lay(px(band[g].hex), px('#ffffff'), 10)));
+    const wantBand = Math.floor(Math.min(...under) * 100) / 100;
+    const gotBand = scoreContractCompliance([{ fg: 'core.palette.neutral.600', bg: 'color.inverse.interactive.primary.overlay.hover' }], tCard).failures.find((f) => f.mode === 'light')?.ratio;
+    ok(under[1] < under[0] && under[1] < under[2] && gotBand === wantBand,
+      `eval #5868 (f): on the inverse band, the second tier alone gives the lowest ratio, ${wantBand}:1 (got ${gotBand}; per surface ${under.map((x) => x.toFixed(2)).join(', ')})`);
   }
 
   // #5163 PR-G: `cli.ts score-consumption <brief> <folder>`, the token check on a consumer's own source. The expectations are
@@ -59368,6 +59385,78 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   let refused = '';
   try { dark({ surfaces: { dark: { base: 900, floorStep: 950 } } }); } catch (e) { refused = (e as Error).message; }
   ok(/surfaces\.dark\.floorStep: 950 is not a step a dark page ground sits on/.test(refused), `#5792 dark page (e): beside a page the brand declared, a floor off it is still refused by name (${refused.slice(0, 100) || 'accepted'})`);
+}
+
+// ── #5976 — A BLACK DARK PAGE LIFTS ITS MENUS AND DIALOGS (owner Q-BL3.3 A, 2026-12-23) ─────────────────────────────────────
+// Steps and bars are typed here from the decision; ratios are measured from the emitted hexes.
+//   (a) On a black dark page the card is 950 and the panel 900. MUTATION: `raised` in `mk` always undefined → named.
+//   (b) Every other dark page keeps the panel on its card, 950 included (the owner declined it). MUTATION: `=== 1000` to `>= 950`.
+//   (c) Text, icons, edges and fills drawn on the page clear their bars on the panel too. MUTATION: the floor left at `r.floor`
+//       → `red border.danger 2.88 (bar 3)`.
+//   (d) A brand's own colors win: a raised override stays, and a card override still carries the panel with it. Either one
+//       turns the lift off in that mode, or the colors fitted to the 900 panel fail on a lighter one and the brand stops
+//       building. MUTATION: `!own &&` dropped from `mk` → `foreground.raised 850`.
+//   (e) The gray button and the tracks drawn on a panel stay off it, 850 and 800 on 900 (owner Q-BL3.6 A, 2026-12-24).
+//       MUTATION: `fg: { … }` dropped from `mk`'s lifted branch → `foreground.secondary 900`.
+//   (g) A field's or switch's edge, status edges included, reaches 3:1 drawn on those two grays, on any neutral (the same
+//       decision). MUTATIONS: `liftedGrays` always empty → `field.border.rest 2.90 on foreground.secondary`; dropped from
+//       `fieldStatusGrounds` only → `border.danger`.
+{
+  const base = { primary: { l: 0.52, c: 0.17, h: 262 }, neutral: { hue: 262, chroma: 0.008 } };
+  const PRIMARIES: Record<string, object> = { blue: base.primary, yellow: { l: 0.87, c: 0.17, h: 95 }, navy: { l: 0.25, c: 0.08, h: 262 }, red: { l: 0.55, c: 0.15, h: 27 }, green: { l: 0.55, c: 0.15, h: 145 }, gray: { l: 0.45, c: 0, h: 0 } };
+  const rolesOf = (more: object, mode = 'dark') => resolveAllModes(brandTheme({ id: 'lift5976', ...base, ...more } as unknown as BrandInput)).find((m) => m.mode === mode)!.roles;
+  const step = (R: ReturnType<typeof rolesOf>, k: string): string => R[k]!.path.split('.').pop()!;
+  const pair = (R: ReturnType<typeof rolesOf>): string => `${step(R, 'foreground.primary')}/${step(R, 'foreground.raised')}`;
+  const black = { surfaces: { dark: { base: 'black' } } };
+  ok(pair(rolesOf(black)) === '950/900', `#5976 black page (a): the card is neutral 950 and a menu or dialog is 900 (got ${pair(rolesOf(black))})`);
+  const added = pair(rolesOf({ customModes: [{ name: 'two-dark', base: 'dark', brand: 'two' }], surfaces: { 'two-dark': { base: 'black' } } }, 'two-dark'));
+  ok(added === '950/900', `#5976 black page (a): an added brand's own black dark page lifts the same way (got ${added})`);
+  const others = [[{}, '850/850'], [{ surfaces: { dark: { base: 950 } } }, '900/900'], [{ surfaces: { dark: { base: 850 } } }, '800/800']] as const;
+  const moved = others.filter(([more, want]) => pair(rolesOf(more)) !== want).map(([more, want]) => `${JSON.stringify(more)} ${pair(rolesOf(more))} (want ${want})`);
+  ok(moved.length === 0, `#5976 black page (b): the default dark page, and pages at 950 and 850, keep menus on the card's step (moved: ${moved.join('; ') || 'none'})`);
+  const BARS: Array<[RegExp, number]> = [[/^text\.primary$/, 7], [/^text\.(secondary|brand|success|warning|danger|info|link\.default)$/, 4.5], [/^text\.tertiary$/, 3], [/^icon\.(success|warning|danger|info)$/, 3],
+    [/^interactive\.(primary|neutral|destructive)\.text\.(rest|hover|pressed)$/, 4.5], [/^interactive\.(primary|destructive)\.fill\.rest$/, 3], [/^field\.border\.rest$/, 3], [/^(foreground|border)\.(brand|success|warning|danger|info)$/, 3], [/^border\.focus$/, 3]];
+  const under: string[] = []; let read = 0;
+  for (const [name, primary] of Object.entries(PRIMARIES)) {
+    const R = rolesOf({ ...black, primary }), panel = hexToRgb(R['foreground.raised']!.hex);
+    for (const [k, r] of Object.entries(R)) for (const [re, bar] of BARS) if (re.test(k)) { read++; const x = contrast(hexToRgb(r!.hex), panel); if (x < bar) under.push(`${name} ${k} ${x.toFixed(2)} (bar ${bar})`); }
+    // A quiet status background in a dialog: its 20% wash over the panel, under the status's own text.
+    // The status's own text, a link and a text button. MUTATION: `cfg.raised?.rgb ?? card` back to `card` → navy's links.
+    for (const st of ['brand', 'success', 'warning', 'danger', 'info']) for (const k of [`text.${st}`, 'text.link.default', 'interactive.primary.text.rest']) { read++; const x = contrast(hexToRgb(R[k]!.hex), composite(panel, hexToRgb(R[`foreground.${st}`]!.hex), 0.2)); if (x < 4.5) under.push(`${name} ${k} on ${st} ${x.toFixed(2)} (bar 4.5)`); }
+  }
+  ok(read >= 150 && under.length === 0, `#5976 black page (c): text, icons, edges and fills clear their limits on the lifted panel, across ${read} (under: ${under.slice(0, 5).join('; ') || 'none'})`);
+  const own = rolesOf({ ...black, overrides: { dark: { 'foreground.raised': { palette: 'neutral', step: '700' } } } }), card = rolesOf({ ...black, overrides: { dark: { 'foreground.primary': { palette: 'neutral', step: '800' } } } });
+  ok(step(own, 'foreground.raised') === '700' && pair(card) === '800/800', `#5976 black page (d): a brand's own panel color wins, and its own card color carries the panel (got ${step(own, 'foreground.raised')}, ${pair(card)})`);
+  const failing: string[] = []; let built = 0;
+  for (const [name, primary] of Object.entries(PRIMARIES)) for (const k of ['foreground.raised', 'foreground.primary']) for (const at of ['850', '900', '950']) for (const mode of ['dark', 'two-dark']) {
+    const more = mode === 'dark' ? black : { customModes: [{ name: mode, base: 'dark', brand: 'two' }], surfaces: { [mode]: { base: 'black' } } };
+    const input = { id: 'lift5976', ...base, ...more, primary, overrides: { [mode]: { [k]: { palette: 'neutral', step: at } } } } as unknown as BrandInput;
+    const { stats } = buildTree(brandTheme(input)); built++;
+    if (stats.modePass !== stats.modeChecks || stats.modeChecks < 500) failing.push(`${name} ${mode} ${k} ${at}: ${stats.modePass} of ${stats.modeChecks}`);
+  }
+  ok(built === 72 && failing.length === 0, `#5976 black page (d): a brand with its own panel or card on a black page passes every contrast check, across ${built} (failing: ${failing.slice(0, 4).join('; ') || 'none'})`);
+  const ownGrays = step(own, 'foreground.secondary') + '/' + step(own, 'foreground.tertiary');
+  ok(ownGrays === '900/850', `#5976 black page (d): with the brand's own panel the lift is off, so the grays stay 900 and 850 (got ${ownGrays})`);
+  ok(step(rolesOf(black), 'interactive.neutral.fill.rest') === '850', `#5976 black page (e): the gray button is 850, off the 900 dialog (got ${step(rolesOf(black), 'interactive.neutral.fill.rest')})`);
+  const grays = (R: ReturnType<typeof rolesOf>): string => ['foreground.secondary', 'foreground.tertiary'].map((k) => `${k} ${step(R, k)}`).join(', ');
+  ok(grays(rolesOf(black)) === 'foreground.secondary 850, foreground.tertiary 800', `#5976 black page (e): a progress, tab or skeleton track is 850 or 800, off the 900 dialog (got ${grays(rolesOf(black))})`);
+  const EDGES = ['field.border.rest', 'field.border.hover', 'border.danger', 'border.warning', 'border.success'], faint: string[] = [], NEUTRALS = [{ hue: 262, chroma: 0 }, { hue: 262, chroma: 0.008 }, { hue: 60, chroma: 0.02 }, { hue: 145, chroma: 0.03 }];
+  let edges = 0;
+  for (const [name, primary] of Object.entries(PRIMARIES)) for (const neutral of NEUTRALS) {
+    const R = rolesOf({ ...black, primary, neutral });
+    for (const k of EDGES) for (const g of ['foreground.secondary', 'foreground.tertiary']) { edges++; const x = contrast(hexToRgb(R[k]!.hex), hexToRgb(R[g]!.hex)); if (x < 3) faint.push(`${name} ${k} ${x.toFixed(2)} on ${g}`); }
+    if (step(R, 'field.border.hover') === step(R, 'field.border.rest')) faint.push(`${name} hover is rest`);
+  }
+  ok(edges === 240 && faint.length === 0, `#5976 black page (g): a field's or switch's edge reaches 3:1 on the two lifted grays, across ${edges} (under: ${faint.slice(0, 4).join('; ') || 'none'})`);
+  const hov = step(rolesOf(black), 'field.border.hover');
+  ok(hov === '300', `#5976 black page (g): a field's hover edge is four steps from its 500 rest edge, not high contrast's five (got ${hov})`);
+  const edge = [step(rolesOf({}), 'field.border.rest'), step(rolesOf({ surfaces: { dark: { base: 950 } } }), 'field.border.rest')].join('/');
+  ok(edge === '500/550', `#5976 black page (g): the default dark page and a 950 page keep the field edge they had (got ${edge}, want 500/550)`);
+  const ownGray = rolesOf({ ...black, overrides: { dark: { 'foreground.secondary': { palette: 'neutral', step: '700' }, 'field.border.rest': { palette: 'neutral', step: '300' } } } });
+  ok(step(ownGray, 'foreground.secondary') === '700' && step(ownGray, 'field.border.rest') === '300', `#5976 black page (d): a brand's own gray and its own field edge win (got ${step(ownGray, 'foreground.secondary')}, ${step(ownGray, 'field.border.rest')})`);
+  // (f) What the token says of itself. MUTATION: `liftsInDark` always false → named.
+  const says = (more: object): string => { const t = brandTheme({ id: 'lift5976', ...base, ...more } as unknown as BrandInput), tree = buildTree(t).tree as any; return `${tree[t.root].color.foreground.raised.$description} ${(buildAiMetadata(t, tree) as any).color['foreground.raised'].when_to_use}`; };
+  ok((says(black).match(/in dark it is one step lighter than the card surface/g) ?? []).length === 2 && (says({}).match(/in dark it is always the card surface/g) ?? []).length === 2 && !/one step lighter/.test(says({ ...black, overrides: { dark: { 'foreground.raised': { palette: 'neutral', step: '850' } } } })), `#5976 black page (f): the token and its guidance say the panel is lighter than the card on a black page, and the card elsewhere (got ${JSON.stringify(says(black).slice(0, 260))})`);
 }
 
 // ── #5792 — HOVER AND PRESSED ON DARK BUTTONS, AND PRESSED LABELS ON THEIR WASH (owner Q5792.7 B, .8 B, .9 B, .10 A; #4159 A on both) ──
