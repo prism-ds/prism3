@@ -59486,12 +59486,12 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const YELLOW = { l: 0.86, c: 0.19, h: 95 }, CYAN = { l: 0.8, c: 0.14, h: 205 }, DEEP = { l: 0.32, c: 0.18, h: 264 };
   const hard = [made('yellow', YELLOW), made('cyan', CYAN), made('deep-blue', DEEP), made('near-gray', { l: 0.45, c: 0.02, h: 270 }), made('green', { l: 0.75, c: 0.2, h: 145 }),
     made('tinted-gray', { l: 0.55, c: 0.17, h: 30 }, { neutral: { hue: 30, chroma: 0.03 } }), made('yellow-tint', YELLOW, { outlineInteraction: 'solid-tint' }), made('deep-tint', DEEP, { outlineInteraction: 'solid-tint' }), made('hot-pink', { l: 0.62, c: 0.27, h: 350 })];
-  // (e) No made-up brand gains a miss, which would stop the command line. Hot pink's button has a black label in light and
-  //     still gets darker there, so it keeps its exemption (Q5792.13). MUTATION: `towardLabel` to false → `hot-pink light …`.
+  // (e) No made-up brand gains a miss, which would stop the command line. Hot pink's button was the one with a black label in
+  //     light; it takes a white one now (#5976, Q-R10.9 B).
   const stops = hard.flatMap(({ id, theme }) => resolveAllModes(theme).flatMap((m) => (m.warnings ?? []).map((w) => `${id} ${m.mode} ${w.role} ${w.ratio.toFixed(2)}`)));
   const pink = modeOf(hard.find((b) => b.id === 'hot-pink')!.theme, 'light');
-  ok(stops.length === 0 && luminance(hexToRgb(pink['interactive.primary.on-fill'].hex)) < 0.05,
-    `#5792 dark button states (e): no made-up brand misses a minimum in any mode, a black-labeled button in light among them (${stops.slice(0, 4).join('; ') || 'none'})`);
+  ok(stops.length === 0 && pink['interactive.primary.on-fill'].hex === '#ffffff',
+    `#5792 dark button states (e): no made-up brand misses a minimum in any mode, and hot pink's light button has a white label (${stops.slice(0, 4).join('; ') || 'none'})`);
   const faint: string[] = []; let buttons = 0, towardLight = 0;
   for (const { id, theme } of [...named, ...hard]) for (const m of resolveAllModes(theme).filter((x) => x.mode === 'dark' || x.mode === 'brand-b-dark')) for (const c of ['primary', 'destructive']) {
     const at = (k: string) => hexToRgb(m.roles[k].hex), label = at(`interactive.${c}.on-fill`), f = ['rest', 'hover', 'pressed'].map((s) => at(`interactive.${c}.fill.${s}`));
@@ -59874,6 +59874,66 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ];
   const lost = OWN.filter(([, got, want]) => got !== want);
   ok(OWN.length === 10 && lost.length === 0, `#5976 gray hero (d): a color the brand sets itself wins over the default (lost: ${lost.map(([n, g, w]) => `${n} ${g} (want ${w})`).join('; ') || 'none'})`);
+}
+
+// ── #5976 — A LIGHT BUTTON'S LABEL IS WHITE WHERE ONE SHADE DARKER FITS IT, AND NEVER FADES (owner Q-R10.9 B, Q5792.13 A, 2026-12-23) ──
+// A mid green or cyan took a black label beside a white-labeled Delete, and it faded to about 2:1 when pressed. Steps are typed here.
+//   (a) Each button that had a black label rests one step darker with a white one. MUTATION: `whiteLabelStep` returns `rest` →
+//       `green 500,450,400 #000000`.
+//   (b) Over many heroes, a dark label is left only where white misses 4.5:1 one step darker too, and every label clears 4.5:1 at rest, hover and pressed.
+//       MUTATION: the same → named.
+//   (c) A rest step the brand pins under a dark label gets lighter on hover and press, and a pastel, whose label
+//       never fades, keeps its darker states; the label clears 4.5:1 throughout. MUTATION: `lightFillStates` dropped from `iFill` → `green pinned 500,600,700`.
+//   (d) A default never overrides the brand. MUTATIONS: a pinned rest sent through `whiteLabelStep`, and each setting ignored
+//       in turn → that setting is named.
+//   (e) An added brand's light mode takes the rule. MUTATION: `whiteLabelStep` kept to the mode named `light` → `500,…`.
+{
+  const made = (primary: object, extra: object = {}) => brandTheme({ id: 'p5976label', primary, neutral: { hue: 260, chroma: 0.006 }, ...extra } as unknown as BrandInput);
+  const light = (primary: object, extra: object = {}) => resolveAllModes(made(primary, extra)).find((m) => m.mode === 'light')!.roles;
+  type R = ReturnType<typeof light>;
+  const seq = (r: R, c = 'primary') => ['rest', 'hover', 'pressed'].map((st) => r[`interactive.${c}.fill.${st}`]!.path.split('.').pop()).join();
+  const on = (r: R, c = 'primary') => ['rest', 'hover', 'pressed'].map((st) => contrast(hexToRgb(r[`interactive.${c}.on-fill`]!.hex), hexToRgb(r[`interactive.${c}.fill.${st}`]!.hex)));
+  const GREEN = { l: 0.55, c: 0.17, h: 150 }, CYAN = { l: 0.55, c: 0.15, h: 195 }, PINK = { l: 0.62, c: 0.27, h: 350 };
+  const TYPED: Array<[string, object, string]> = [['green', GREEN, '550,650,750'], ['cyan', CYAN, '550,650,750'], ['hot pink', PINK, '500,600,700']];
+  const off = TYPED.map(([id, hero, want]) => { const r = light(hero); return [id, `${seq(r)} ${r['interactive.primary.on-fill']!.hex}`, `${want} #ffffff`]; }).filter(([, got, want]) => got !== want);
+  ok(TYPED.length === 3 && off.length === 0, `#5976 light label (a): a green, a cyan and a hot pink button rest one shade darker with a white label (off: ${off.map(([n, g, w]) => `${n} ${g} (want ${w})`).join('; ') || 'none'})`);
+
+  // An added brand's light mode takes the same rule: its green, beside a blue brand.
+  const two = resolveAllModes(brandTheme(addBrandAsModes({ id: 'one', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 260, chroma: 0.006 }, modes: ['light'] } as unknown as BrandInput,
+    { id: 'two', primary: GREEN, neutral: { hue: 260, chroma: 0.006 }, modes: ['light'] } as unknown as BrandInput).input)).find((m) => m.mode === 'two-light')!.roles;
+  ok(`${seq(two)} ${two['interactive.primary.on-fill']!.hex}` === '550,650,750 #ffffff', `#5976 light label (e): an added brand's green button gets the white label too (got ${seq(two)} ${two['interactive.primary.on-fill']!.hex})`);
+
+  const faint: string[] = []; let buttons = 0, dark = 0;
+  for (let h = 0; h < 360; h += 30) for (const l of [0.3, 0.5, 0.56, 0.62, 0.75, 0.92]) for (const c of [0.05, 0.14, 0.25]) {
+    const t = made({ l, c, h }), r = resolveAllModes(t).find((m) => m.mode === 'light')!.roles;
+    for (const col of ['primary', 'destructive']) {
+      buttons++;
+      const x = on(r, col), [pal, step] = r[`interactive.${col}.fill.rest`]!.path.split('.').slice(-2), ramp = t.palettes.find((p) => p.palette === pal)!.steps;
+      const next = ramp[ramp.findIndex((s) => s.key === step) + 1]!, white = r[`interactive.${col}.on-fill`]!.hex === '#ffffff';
+      if (!white) dark++;
+      if ((!white && contrast(hexToRgb('#ffffff'), next.rgb) >= 4.5) || Math.min(...x) < 4.5) faint.push(`${l}/${c}/${h} ${col} ${r[`interactive.${col}.on-fill`]!.hex} ${x.map((v) => v.toFixed(2)).join('/')}`);
+    }
+  }
+  ok(buttons === 432 && dark < buttons / 20 && faint.length === 0, `#5976 light label (b): an unpinned light button keeps a dark label only where one shade darker does not fit white, and every label clears 4.5:1 in each state, ${buttons} buttons, ${dark} with a dark label (off: ${faint.slice(0, 3).join('; ') || 'none'})`);
+
+  const PINNED: Array<[string, object, object, string]> = [['green pinned', GREEN, { actionAnchorStep: 500 }, '500,450,400'], ['pastel pinned', GREEN, { actionAnchorStep: 50 }, '050,150,250'], ['held to the page', { l: 0.89, c: 0.16, h: 334 }, { interactiveGround: 'page' }, '400,300,250'],
+    ['little room', { l: 0.75, c: 0.05, h: 0 }, { interactiveGround: 'page' }, '400,300,250']];
+  const pins = PINNED.flatMap(([id, hero, extra, want]) => { const r = light(hero, extra), x = on(r); return [...(seq(r) === want ? [] : [`${id} ${seq(r)} (want ${want})`]), ...(Math.min(...x) >= 4.5 && r['interactive.primary.on-fill']!.hex !== '#ffffff' && (id === 'pastel pinned' || r['interactive.primary.fill.pressed']!.ratio >= 2) ? [] : [`${id} label ${x.map((v) => v.toFixed(2)).join('/')}`])]; });
+  ok(PINNED.length === 4 && pins.length === 0, `#5976 light label (c): under a dark label the fill gets lighter on hover and press, and a pastel keeps its darker states, and the label clears 4.5:1 (off: ${pins.join('; ') || 'none'})`);
+
+  const BC = [{ name: 'teal', oklch: { l: 0.55, c: 0.14, h: 190 } }, { name: 'plum', oklch: { l: 0.4, c: 0.14, h: 320 } }];
+  const at = (extra: object, k = 'interactive.primary.fill.rest') => light(GREEN, { brandColors: BC, ...extra })[k]!.path.split('.').slice(-2).join('.');
+  const DEL = 'interactive.destructive.fill.rest';
+  const OWN: Array<[string, string, string]> = [
+    ['actionAnchorStep', at({ actionAnchorStep: 500 }), 'primary.500'], ['modeAnchors', at({ modeAnchors: { light: { primary: 500 } } }), 'primary.500'],
+    ['actionPalette', at({ actionPalette: 'plum' }).split('.')[0]!, 'plum'], ['roleColors.action', at({ roleColors: { action: 'plum' } }).split('.')[0]!, 'plum'],
+    ['roleColors.danger', at({ roleColors: { danger: 'plum' } }, DEL).split('.')[0]!, 'plum'], ['destructiveAnchorStep', at({ status: { danger: { ...GREEN, chroma: 0.17 } }, destructiveAnchorStep: 450 }, DEL), 'danger.450'],
+    ['status.danger', String(Math.round(rgbToOklch(hexToRgb(light(GREEN, { status: { danger: { l: 0.5, c: 0.15, h: 350, chroma: 0.15 } } })[DEL]!.hex)).h!)), '350'],
+    ['an authored rest', at({ overrides: { light: { 'interactive.primary.fill.rest': { palette: 'primary', step: '500' } } } }), 'primary.500'],
+    ['an authored hover', at({ actionAnchorStep: 500, overrides: { light: { 'interactive.primary.fill.hover': { palette: 'primary', step: '700' } } } }, 'interactive.primary.fill.hover'), 'primary.700'],
+  ];
+  const lost = OWN.filter(([, got, want]) => got !== want);
+  ok(OWN.length === 9 && lost.length === 0, `#5976 light label (d): a color the brand sets itself wins over the default (lost: ${lost.map(([n, g, w]) => `${n} ${g} (want ${w})`).join('; ') || 'none'})`);
 }
 
 // ------------------------------------------------------------------- report
