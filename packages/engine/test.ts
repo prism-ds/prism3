@@ -102,7 +102,7 @@ import { fmtRatio as stepPickerRatio } from '../../apps/studio/src/ui/step-picke
 // against the plugin suites' file model, so the two paste paths are judged by one model of Figma, not two. The shim
 // is a HOST that imports no executor (`file-shim.ts`'s header), so this brings no plugin code under test here.
 import { FileShim } from '../../apps/plugin/file-shim';
-import { readStamps, auditStamps, onlyFilledStamps } from './rename-stamp-audit';
+import { PENDING_STAMP, readStamps, auditStamps, onlyFilledStamps } from './rename-stamp-audit';
 import { readReaderSummary } from './reader-summary-audit';
 import { readerSummary } from './release-notes';
 import { fillContractStamps, fillStamps, STAMP_FILES } from '../../fold-stamps';
@@ -8273,6 +8273,16 @@ arm: {
     const alike = addBrandAsModes(statusFile, mk('two', { neutral: { hue: 0, chroma: 0.004, auto: true }, status: { info: status(290) } }));
     ok(palettesOf(statusFile, alike) === 'two-primary' && !alike.dropped.some((d) => /^(neutral|status)/.test(d.field)),
       `#4472 k4 grays and status colors that match the file's add no palette and are not named (${palettesOf(statusFile, alike)})`);
+    // #5819: a surface on a palette the file doesn't have is named, and the mode keeps the engine's default there. Its other
+    // surfaces come in, and one on a palette the file does have keeps it. MUTATION: `ownSurfaces` writing it as before → fails.
+    const band = (surfaces: object) => addBrandAsModes(readExampleBrand('./examples/harbor.design.md'), { ...readExampleBrand('./examples/aurora.design.md'), surfaces } as unknown as BrandInput);
+    const bare = band({ light: { inverseSecondary: 700, inverseTertiary: { palette: 'primary', step: 600 } } });
+    const lost = band({ light: { inverseBase: { palette: 'accent', step: 800 }, inverseSecondary: 700, inverseTertiary: { palette: 'primary', step: 600 } } });
+    const built = (b: BrandInput): string => { try { return JSON.stringify(resolveAllModes(brandTheme(b))); } catch (e) { return `refused: ${(e as Error).message.slice(0, 120)}`; } };
+    const why = lost.dropped.filter((d) => d.field.startsWith('surfaces.'));
+    ok(why.length === 1 && why[0]!.field === 'surfaces.light.inverseBase' && why[0]!.kept.includes('no accent palette') && !bare.dropped.some((d) => d.field.startsWith('surfaces.'))
+      && !built(bare.input).startsWith('refused') && built(lost.input) === built(bare.input) && JSON.stringify(bare.input.surfaces?.['aurora-light']?.inverseTertiary) === '{"palette":"aurora-primary","step":600}',
+      `#5819 a band on a palette the file lacks is named and left at its default, and the brand is added (named: ${JSON.stringify(why)}; ${built(lost.input).slice(0, 140)})`);
     // k5. A brand's shadow is tinted as it is alone: by its own grays when it sets no tint. The file here sets one.
     const tinted = mk('one', { shadow: { tint: { hue: 300, amount: 0.4 } } }), warm = mk('two', { neutral: { hue: 60, chroma: 0.02 } });
     const rgb = (input: BrandInput, m?: string) => { const s = brandTheme(input).shadow; return JSON.stringify(m ? shadowColorIn(s, m) : s.colorRgb); };
@@ -11673,7 +11683,7 @@ arm: {
 // caps display), and the floor/ceiling levers behave.
 const tBrand = (id: string, ty: any) => brandTheme({ id, primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 }, typography: ty });
 // #5224 (owner decision 2026-12-10, option 1, A): A WEIGHT A KNOWN FACE LACKS. `face-weights.ts` holds the one list
-// (Instrument Serif [400], Roboto [100, 300, 400, 500, 700, 900], Helvetica [400, 700]). An EXPLICIT pick the face lacks is refused by
+// (Instrument Serif [400], Lato [100, 300, 400, 700, 900], Helvetica [400, 700]). An EXPLICIT pick the face lacks is refused by
 // name; a DERIVED one (the default set, or a lock) moves to the nearest weight the face has, a tie to the heavier, by
 // re-pointing to the weight role carrying that number, or by writing the number when no role carries it; per mode the
 // same way. Every expectation below is a literal, typed here, never read from the code under test (docs/34).
@@ -11721,11 +11731,12 @@ const tBrand = (id: string, ty: any) => brandTheme({ id, primary: { l: 0.5, c: 0
     && (snap instanceof Error ? null : buildFigmaTextStyles(snap).styles.find((s) => s.name === 'display/md/strong')?.properties.fontWeight.value) === 400,
     `#5224 snap: display's default 'strong' on Instrument Serif aliases 'default', notes it once, and Figma's style reads Regular at 400 (got ${JSON.stringify(fw(snap, ['display', 'md', 'strong']))}, ${JSON.stringify(notesOf(snap))}, cut ${JSON.stringify(cutOf(snap, 'Default', 'font/style/display/strong'))})`);
 
-  // THE TIE: label's locked `emphasis` at 600 on Roboto (no 600): 500 and 700 are both 100 away; heavier wins.
-  const tie = tryBrand('w5224-tie', { families: { label: 'Roboto' }, weightRoles: { emphasis: 600 } });
-  ok(fw(tie, ['label', 'md', 'emphasis']) === '{prism.core.font.weight-role.strong}'
-    && JSON.stringify(notesOf(tie)) === JSON.stringify(["typography: Roboto has no 600 weight, so label 'emphasis' uses 700, the nearest weight it has ('strong' is 700)."]),
-    `#5224 tie: 600 on Roboto goes to 700, the heavier of 500 and 700 (got ${JSON.stringify(fw(tie, ['label', 'md', 'emphasis']))}, ${JSON.stringify(notesOf(tie))})`);
+  // THE TIE: label's locked `emphasis` at 800 on Lato (no 800): 700 and 900 are both 100 away; heavier wins. Lato's list is
+  // Google Fonts' own. The face was DM Sans, then Roboto: each turned out to ship the weight it was picked for lacking.
+  const tie = tryBrand('w5224-tie', { families: { label: 'Lato' }, weightRoles: { emphasis: 800 } });
+  ok(fw(tie, ['label', 'md', 'emphasis']) === '{prism.core.font.weight-role.max}'
+    && JSON.stringify(notesOf(tie)) === JSON.stringify(["typography: Lato has no 800 weight, so label 'emphasis' uses 900, the nearest weight it has ('max' is 900)."]),
+    `#5224 tie: 800 on Lato goes to 900, the heavier of 700 and 900 (got ${JSON.stringify(fw(tie, ['label', 'md', 'emphasis']))}, ${JSON.stringify(notesOf(tie))})`);
   ok(nearestWeight([400, 500, 700], 600) === 700 && nearestWeight([700, 500], 600) === 700 && nearestWeight([400], 900) === 400
     && JSON.stringify(nearestCut([{ weight: 400, italic: false }, { weight: 600, italic: false }], 500, false)) === JSON.stringify({ weight: 600, italic: false }),
     `#5224 tie: nearestWeight and nearestCut take the heavier of two equally near weights`);
@@ -11738,6 +11749,14 @@ const tBrand = (id: string, ty: any) => brandTheme({ id, primary: { l: 0.5, c: 0
   ok(fw(dm, ['display', 'md', 'strong']) === '{prism.core.font.weight-role.strong}' && fw(dm, ['label', 'md', 'emphasis']) === '{prism.core.font.weight-role.emphasis}' && notesOf(dm).length === 0
     && JSON.stringify(dmCuts) === JSON.stringify(['100', '100i', '200', '200i', '300', '300i', '400', '400i', '500', '500i', '600', '600i', '700', '700i', '800', '800i', '900', '900i']),
     `#5514 DM Sans weights: 800 on display and 600 on label are kept, and its cuts are 100 to 900, upright and italic (got ${JSON.stringify([fw(dm, ['display', 'md', 'strong']), fw(dm, ['label', 'md', 'emphasis']), notesOf(dm), dmCuts])})`);
+
+  // #5666: Roboto ships 100 to 900, each upright and italic (Google Fonts' family metadata), so a 200, a 600 and an 800 stay.
+  // Mutation: put Roboto back to [100, 300, 400, 500, 700, 900] → this arm fails.
+  const rb = tryBrand('w5666-roboto', { families: { display: 'Roboto', label: 'Roboto' }, weights: { display: ['subtle', 'strong'] }, weightRoles: { subtle: 200, emphasis: 600, strong: 800 } });
+  const rbCuts = (knownCutsOf('Roboto') ?? []).map((c) => `${c.weight}${c.italic ? 'i' : ''}`);
+  ok(fw(rb, ['display', 'md', 'subtle']) === '{prism.core.font.weight-role.subtle}' && fw(rb, ['display', 'md', 'strong']) === '{prism.core.font.weight-role.strong}' && fw(rb, ['label', 'md', 'emphasis']) === '{prism.core.font.weight-role.emphasis}'
+    && notesOf(rb).length === 0 && JSON.stringify(rbCuts) === JSON.stringify([1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap((n) => [`${n}00`, `${n}00i`])),
+    `#5666 Roboto weights: 200, 600 and 800 are kept, and its cuts are 100 to 900, upright and italic (got ${JSON.stringify([fw(rb, ['display', 'md', 'subtle']), fw(rb, ['display', 'md', 'strong']), fw(rb, ['label', 'md', 'emphasis']), notesOf(rb), rbCuts])})`);
 
   // #5346: a face marked as shipping no italic (`NO_ITALIC`) reports its weights upright only, so an italic asked of
   // it draws the nearest upright cut. Clash Display is marked; Inter, unmarked, keeps an italic at every weight.
@@ -13568,6 +13587,7 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
     const two = at([700, 0], [100, 1]);
     for (const [what, g, says] of [
       ['samples: 2.5', { samples: 2.5, stops: two }, 'gradients[0].samples is 2.5'],
+      ['samples: 33 (#6262)', { samples: 33, stops: two }, 'gradients[0].samples is 33; it takes a whole number from 2 to 32'],
       ['a center of one number', { kind: 'radial', center: [0.5], stops: two }, 'gradients[0].center has 1 item(s)'],
       ['a center of three numbers', { kind: 'radial', center: [0.5, 0.5, 0.5], stops: two }, 'gradients[0].center has 3 item(s)'],
       ['a center outside 0 to 1', { kind: 'radial', center: [1.5, 0], stops: two }, 'gradients[0].center[0] is 1.5'],
@@ -13577,6 +13597,22 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
       ok(errs.length === 1 && errs[0].includes(says), `GR-01 (#6099) the schema refuses ${what}, by field (${JSON.stringify(errs)})`);
     }
     ok(validateBrandInput(input({ kind: 'radial', samples: 3, center: [0, 1], stops: two })).length === 0, 'GR-01: a center on the edge, three samples and two stops are still accepted (control)');
+    // #6262 (owner decision 1 A, 2026-12-24): 32 is the most. A saved brand with more still opens, with 32 written. MUTATIONS:
+    // the schema's `maximum` dropped → the row above; `max` dropped from `brand-shape.ts` → the second; the `Math.min` dropped
+    // from `buildGradient` → the third.
+    ok(validateBrandInput(input({ samples: 32, stops: two })).length === 0, '#6262 the schema takes 32 samples');
+    const settings = (n: number): string => { try { assertBrandSettings(input({ samples: n, stops: two })); return ''; } catch (e) { return (e as Error).message; } };
+    ok(settings(32) === '' && settings(33) === 'gradients[0].samples: 33 is invalid — must be a whole number from 2 to 32', `#6262 the settings check takes 32 samples and refuses 33 in words (${settings(33)})`);
+    const many = brandTheme(input({ samples: 4000, stops: two })).gradient.gradients[0];
+    ok(many.sampled.length === 32 && many.sampled[31].position === 1, `#6262 a saved brand with 4,000 samples opens with 32, the last on the end stop (${many.sampled.length})`);
+    // #6262 (2 A): the agent metadata names the worst point and the whole gradient, never a sample. Typed by hand, one per form.
+    // MUTATION: any of the three sentences in `ai-metadata.ts` back to "sampled point" → its row.
+    const avoids = (stops: object): string => { const t = brandTheme(input({ stops })); return (buildAiMetadata(t, buildTree(t).tree) as any).gradient['gradient.band'].avoid_when as string; };
+    for (const [form, stops, says] of [
+      ['one ink holds', at([700, 0], [600, 1]), / at its worst point, below 4\.5:1\. White text clears [\d.]+:1 everywhere on the gradient; use white ink/],
+      ['neither holds', two, /^Do not set body text directly on it — white text drops to [\d.]+:1 and black text to [\d.]+:1 at its worst point, below 4\.5:1\./],
+      ['both hold', at([500, 0], [500, 1]).map((s) => ({ ...s, palette: 'neutral' })), /^White and black text both clear 4\.5:1 everywhere on the gradient \(/],
+    ] as const) ok(says.test(avoids(stops)) && !/sampled/.test(avoids(stops)), `#6262 the agent metadata, ${form}: "at its worst point" and "everywhere on the gradient" (${avoids(stops)})`);
     // A brand stored before the bound never meets the schema: its end stop is still written.
     const stored = brandTheme(input({ samples: 2.5, stops: two })).gradient.gradients[0];
     ok(stored.sampled.length === 2 && stored.sampled[1].hex === '#f0d3ce' && stored.sampled[1].position === 1, `GR-01 (#6099) a stored samples of 2.5 still ends on the end stop (${JSON.stringify(stored.sampled)})`);
@@ -45912,7 +45948,9 @@ arm: {
     // `STYLE_RENAMES` SHIPS EMPTY, for #1039's reason, and the arm pins it so the first real rule changes this line on
     // purpose. When you add it: pin its id and stamp here, as `EXPECTED_SINCE` does for the variable rules, and add
     // `STYLE_RENAMES` to `rename-stamp-audit.ts`'s tables. The deletions' first entry is #4806's, already in the audit.
-    ok(STYLE_RENAMES.length === 0 && STYLE_DELETIONS.map((d) => `${d.id}@${d.since}`).join(',') === ['code-styles-off-by-default-4806', 'prism3-heading-one-weight-5205', 'prism3-heading-max-5384'].map((id) => `${id}@{{` + 'ENGINE_VERSION}}').join(',') && STYLE_DELETIONS.every((d) => d.why.length > 120),
+    // #6285: the ids are pinned, and each stamp is the placeholder or a version, so the arm holds on a folded tree as well.
+    // Which version, and that it never moves, is `rename-stamp-audit.ts`'s, as for `MATERIALIZATION_DELETIONS`.
+    ok(STYLE_RENAMES.length === 0 && STYLE_DELETIONS.map((d) => d.id).join(',') === 'code-styles-off-by-default-4806,prism3-heading-one-weight-5205,prism3-heading-max-5384' && STYLE_DELETIONS.every((d) => (d.since === PENDING_STAMP || /^\d+\.\d+\.\d+$/.test(d.since)) && d.why.length > 120),
       `#1040/#4806/#5205/#5384: the style register holds no rule and exactly #4806's, #5205's and #5384's deletions, stamped for the fold (rules: ${STYLE_RENAMES.map((r) => r.id).join(', ') || 'none'}; deletions: ${STYLE_DELETIONS.map((d) => `${d.id}@${d.since}`).join(', ') || 'none'})`);
 
     // CHECK 2 for the register: no rule's domain member is still emitted, every image is, and no deletion's name
@@ -47811,6 +47849,47 @@ arm: {
         `#6154: run-suites.ts fails the app and names the suite: "${why}" (exit ${r.status}: ${last(r)})`);
       rmSync(join(app, name));
     }
+
+    // #5620 — a shard that doesn't exist stops the run before any suite. BY-NAME MUTATION: the guard back to `only !== null`.
+    suite('test-other.ts', 5, 0);
+    writeFileSync(join(app, 'suites.json'), JSON.stringify({ shards: 2, suites: [{ file: 'test-good.ts', floor: 5, shard: 1 }, { file: 'test-other.ts', floor: 5, shard: 2 }], elsewhere: {} }));
+    const shardRun = (k: string) => {
+      const r = spawnSync(process.execPath, [...process.execArgv, join(dir, 'run-suites.ts')], { cwd: app, encoding: 'utf8', env: { ...process.env, SUITE_SHARD: k } });
+      return { status: r.status, out: `${r.stdout ?? ''}${r.stderr ?? ''}` };
+    };
+    const ninth = shardRun('9');
+    ok(ninth.status === 1 && ninth.out.includes('SUITE_SHARD=9: not a shard from 1 to 2') && !ninth.out.includes('▶'),
+      `#5620: run-suites.ts refuses SUITE_SHARD=9 of 2 before it runs a suite (exit ${ninth.status}: ${last(ninth)})`);
+    const second = shardRun('2');
+    ok(second.status === 0 && second.out.includes('▶ test-other.ts') && !second.out.includes('▶ test-good.ts'), `#5620: SUITE_SHARD=2 runs shard 2's suite alone (exit ${second.status}: ${last(second)})`);
+
+    // #6178 — a suite's output is out before the next suite starts, and its time is in the table. The first suite prints more
+    // than a pipe holds and the reader starts late, so a runner that leaves the rest queued prints the second suite's
+    // opening line only when that suite has ended, 1.5 s later. The reader stamps each line as it arrives.
+    // BY-NAME MUTATION: `writeAll(1, r.stdout ?? '')` back to `process.stdout.write` → the gap arm.
+    writeFileSync(join(app, 'test-good.ts'), "console.log(('x'.repeat(999) + '\\n').repeat(400)); console.log('ALL PASS — 5 assertions executed');\n");
+    writeFileSync(join(app, 'test-other.ts'), "setTimeout(() => console.log('ALL PASS — 6 assertions executed'), 1500);\n");
+    table('test-good.ts', 'test-other.ts');
+    writeFileSync(join(dir, 'reader.mjs'), `import { readSync } from 'node:fs';
+const wait = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+wait(300);
+const chunk = Buffer.alloc(65536); let text = '', opened = 0, ended = 0;
+for (;;) {
+  let n; try { n = readSync(0, chunk); } catch (e) { if (e.code === 'EAGAIN') { wait(5); continue; } throw e; }
+  if (!n) break;
+  text += chunk.toString('latin1', 0, n);
+  if (!opened && text.includes('test-other.ts')) opened = Date.now();
+  if (!ended && text.includes('6 assertions executed')) ended = Date.now();
+  }
+console.log(JSON.stringify({ gap: ended - opened, table: text.split('=== suites')[1] ?? '' }));
+`);
+    const quoted = [process.execPath, ...process.execArgv, join(dir, 'run-suites.ts')].map((a) => `'${a}'`).join(' ');
+    const piped = spawnSync('sh', ['-c', `${quoted} | '${process.execPath}' '${join(dir, 'reader.mjs')}'`], { cwd: app, encoding: 'utf8' });
+    let read: { gap: number; table: string } = { gap: -1, table: '' };
+    try { read = JSON.parse(piped.stdout); } catch { /* the arms below name it */ }
+    ok(read.gap >= 1000, `#6178: a suite's opening line is out before the suite runs, after a suite that filled the pipe (${read.gap} ms before its end; at least 1,000 wanted)${read.gap < 0 ? ` — ${piped.stderr.slice(0, 200)}` : ''}`);
+    const secs = [...read.table.matchAll(/ (\d+\.\d)s$/gm)].map((m) => Number(m[1]));
+    ok(secs.length === 2 && secs[1]! >= 1.5, `#6178: the closing table has each suite's time (${secs.join(' s, ') || 'none'} s; two wanted, the second at least 1.5)`);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -51443,6 +51522,14 @@ arm: {
   const fired = new Set(rtlDefs.flatMap((d) => [...proseClaims(rtlProse(d))]));
   ok(rtlDefs.length >= 40 && fired.size === 3,
     `#3986: the right-to-left arm reads at least 40 defs and every claim fires on both sides (${rtlDefs.length} defs; prose claims seen: ${[...fired].join(', ')})`);
+  // #6378: EVERY SLOT THAT TAKES ANY ICON SAYS WHAT IT DOES. `unstatedParts` can't see one, because an optional slot holds no
+  // icon until a designer fills it, so four of them said nothing and an arrow placed there kept pointing the left-to-right
+  // way. HELD names the one that needn't: Search field's holds the clear button's symmetric mark.
+  // Mutation: `mirror` off Tab's leading icon → this arm, naming `tab-item.leadingVisual`.
+  const HELD = ['search-field.trailingVisual'];
+  const swapSlots = componentDefs.flatMap((d) => Object.entries(d.anatomy?.parts ?? {}).filter(([, p]) => p.kind === 'slot' && p.nesting?.kind === 'swap').map(([n, p]) => [`${d.id}.${n}`, p.mirror] as const));
+  const silent = swapSlots.filter(([, m]) => !m).map(([n]) => n);
+  ok(swapSlots.length >= 20 && JSON.stringify(silent) === JSON.stringify(HELD), `#6378 every slot that takes any icon says how it mirrors (${swapSlots.length} slots; silent: ${silent.join(', ') || 'none'})`);
   // The arm bites (a self-check, per claim): a def with a field the prose does not state, or prose a field does not back.
   const breadcrumbSep = rtlById.get('_breadcrumb-separator')!;
   const flipped = withMirrors(breadcrumbSep, { slashGlyph: 'mirrors' });
@@ -51518,7 +51605,7 @@ arm: {
     '_breadcrumb-separator': { chevronGlyph: 'mirrors', slashGlyph: 'never' }, breadcrumbs: { backGlyph: 'mirrors' },
     'pagination-item': { previousGlyph: 'mirrors', gapGlyph: 'never', nextGlyph: 'mirrors' },
     'nav-item': { ...LEAD, collapsedGlyph: 'never', expandedGlyph: 'never' },   // #5115
-    'step-item': { checkGlyph: 'never', errorGlyph: 'never' }, 'menu-item': { chevronGlyph: 'mirrors' },
+    'step-item': { checkGlyph: 'never', errorGlyph: 'never' }, 'menu-item': { ...LEAD, chevronGlyph: 'mirrors' }, 'tab-item': LEAD, 'segmented-control-segment': LEAD,   // #6378
     tooltip: { startGlyph: 'mirrors', endGlyph: 'mirrors' },
   };
   const partMirrors = (d: ComponentDef): Record<string, string> => Object.fromEntries(Object.entries(d.anatomy?.parts ?? {}).filter(([, p]) => p.kind !== 'box' && p.mirror).map(([n, p]) => [n, p.mirror!]));
@@ -55761,6 +55848,8 @@ import { resolveHexAnchors } from './hex-anchors';
 //   #4538  drop the `vpMin > 0` refusal                            → `#4538 a minimum viewport of -100 …`
 //   #4542  drop the breakpoint-name refusal, or its note           → `#4542 …`
 //   #4543  drop the blank-name refusal                             → `#4543 …`
+//   #5782  `parseDesignMd`'s closing fence back to `l.trim()`      → `#5782 an indented '---' …`
+//   #5822  drop the blank `fontFamily` refusal                     → `#5822 …`
 //   #4699  key `hostColumns` by the whole entry                    → `#4699 …`
 //   #5537  compare `typography.weights` as written                 → `#5537 …`
 {
@@ -55787,6 +55876,40 @@ import { resolveHexAnchors } from './hex-anchors';
   ok(/frontmatter is empty/.test(said(() => parseStandardDesignMd('---\n---\n'))), `#4031 an empty front matter is reported as empty (got ${JSON.stringify(said(() => parseStandardDesignMd('---\n---\n')))})`);
   const bare = said(() => standardToBrandInput(parseStandardDesignMd(std('typography:\n  body-x:\n'))));
   ok(bare.startsWith('typography.body-x: the type style is empty') && !bare.includes('Cannot read'), `#4032 an empty type style is refused by its name, with no internal error text (got ${JSON.stringify(bare)})`);
+
+  // #5782 — the same fence in the engine's own dialect. The settings after it used to become prose, with nothing said.
+  const own = (body: string): string => `---\nid: x\nprimary: { l: 0.5, c: 0.1, h: 200 }\nneutral:\n  hue: 200\n  chroma: 0.01\n${body}layout:\n  baseColumns: 16\n---\n\nProse.\n`;
+  for (const pad of ['  ', '\t']) {
+    const inset = said(() => parseDesignMd(own(`${pad}---\n`)));
+    ok(inset.includes('line 7') && inset.includes('"---"'), `#5782 an indented '---' (${JSON.stringify(pad)}) in an engine-native design.md is refused by its line, not read as the closing fence (got ${JSON.stringify(inset)})`);
+  }
+  for (const [what, text] of [['nothing odd', own('')], ['Windows line endings', own('').replace(/\n/g, '\r\n')], ['trailing spaces', own('').replace('16\n---\n', '16\n---  \n')]] as const) {
+    let got: unknown;
+    try { const d = parseDesignMd(text); got = [d.input.layout?.baseColumns, d.prose]; } catch (e) { got = (e as Error).message; }
+    ok(JSON.stringify(got) === '[16,"Prose."]', `#5782 a closing '---' with ${what} still ends the settings (got ${JSON.stringify(got)})`);
+  }
+
+  // #5822 — a type style whose font is named and blank, beside one that names none.
+  for (const blank of ['""', '"  "', '']) {
+    const got = said(() => standardToBrandInput(parseStandardDesignMd(std(`typography:\n  body-md:\n    fontFamily: ${blank}\n    fontSize: 16px\n`))));
+    ok(got.startsWith('typography.body-md.fontFamily: the font name is blank.'), `#5822 a standard design.md's fontFamily: ${blank || '(nothing)'} is refused by its style and field (got ${JSON.stringify(got)})`);
+  }
+  for (const [style, body] of [['fontSize: 16px', undefined], ['fontFamily: Georgia', 'Georgia']] as const) {
+    let got: unknown;
+    try { got = standardToBrandInput(parseStandardDesignMd(std(`typography:\n  body-md:\n    ${style}\n`))).input.typography?.families?.body ?? null; } catch (e) { got = (e as Error).message; }
+    ok(JSON.stringify(got).includes('blank') === false && (body === undefined || JSON.stringify(got).includes(body)), `#5822 a type style with only ${style} still loads (body font ${JSON.stringify(got)})`);
+  }
+
+  // #1240 — a surface on a palette the theme doesn't hold. The brand input refuses one first, so the theme is edited here.
+  // BY-NAME MUTATION: back to neutral's steps under the palette's name (`?? neutral`) → this arm.
+  const plain1240 = brandTheme(input({}));
+  const gone = said(() => resolveAllModes({ ...plain1240, surfaces: { light: { inverseBase: { palette: 'gone', step: 900 } } } } as typeof plain1240));
+  ok(gone.includes("palette 'gone'"), `#1240 a surface on a palette the theme doesn't hold throws by its name, not neutral's color under that name (got ${JSON.stringify(gone)})`);
+
+  // #6285 — the fold fills a whole quoted placeholder only, so one written in two pieces is left behind and its arm fails on
+  // the folded tree. One line may split it: `const P`, which must survive a fold.
+  const split = readFileSync(join(HERE, 'test.ts'), 'utf8').split('\n').filter((l) => /\{\{['`] \+ ['`]ENGINE_VERSION/.test(l));
+  ok(split.length === 1 && split[0]!.trim().startsWith('const P = '), `#6285 no expected stamp in this file is written in two pieces, which the fold can't fill (${split.length} split: ${split.map((l) => l.trim().slice(0, 60)).join(' | ')})`);
 
   // #4095 — `allOf`, and every other keyword the schema uses.
   for (const [tier, value, takes] of [['base', 'banana', 'white, black or a neutral step number'], ['base', { palette: 'primary', step: 900 }, 'white, black or a neutral step number'],

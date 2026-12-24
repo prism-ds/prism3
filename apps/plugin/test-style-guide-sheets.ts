@@ -304,6 +304,54 @@ const KEY = (t: string): string => `color|VariableCollectionId:color|hds/color/$
   eq([await due(f), g.frame.removed, named(f.sem, 'Sections').children.map((s: Any) => s.name)], [[], true, ['Style guide — Background', 'Style guide — Text', 'Style guide — Border']], '5: the next run finishes it, once each');
 }
 
+// -- 5b. refused at any write (#5940) --------------------------------------------------------------------------------------
+{
+  // A few roles in two groups, so a heading moves; the parts are there already, as they are after any first run.
+  const small = async (redraw: boolean): Promise<File> => {
+    const f = file();
+    const keep = /\/color\/(background\/primary|foreground\/primary|text\/(primary|secondary)|border\/primary|inverse\/|interactive\/(primary|destructive)\/fill\/(rest|hover))/;
+    f.host.vars.splice(0, f.host.vars.length, ...f.host.vars.filter((v) => !/\/color\//.test(v.name) || keep.test(v.name)));
+    await run(f, { tables: ['Interactive'] });
+    if (!redraw) { for (const n of [...f.sem.children]) n.remove(); return f; }
+    setWord(named(f.sem, 'Style guide — Interactive').children[1].children[0], 'Title', 'Danger actions');
+    f.host.vars.find((v) => v.name.endsWith('/interactive/primary/fill/rest'))!.valuesByMode['color:0'] = { r: 1, g: 0, b: 0, a: 1 };
+    return f;
+  };
+  const look = (n: Any): unknown => [n.id, n.type, n._own, n._data, n.explicitVariableModes, n._kids.map(look)];
+  const canvas = (f: File): string => JSON.stringify(f.sem._kids.map(look));
+  const refuseAt = (f: File, at: number): { count(): number; stop(): void } => {
+    let n = 0, w = f.host.writes;
+    Object.defineProperty(f.host, 'writes', { configurable: true, get: () => w, set: (v: number) => { w = v; if (++n === at) throw new Error('Figma refused'); } });
+    return { count: () => n, stop: () => { Object.defineProperty(f.host, 'writes', { configurable: true, writable: true, value: w }); } };
+  };
+  const blocks = (f: File): Any[] => named(f.sem, 'Style guide — Interactive')?.children ?? [];
+  const whole = (f: File, redraw: boolean): boolean => f.sem.children.length === 1 && blocks(f).length === 2 && blocks(f).every((b) => b.visible !== false && b.children.length === 4)
+    && words(blocks(f)[1].children[0])[0] === (redraw ? 'Danger actions' : 'Interactive, destructive');
+  for (const redraw of [true, false]) {
+    const all = await small(redraw), counted = refuseAt(all, -1);
+    await run(all, { tables: ['Interactive'] });
+    const writes = counted.count();
+    counted.stop();
+    ok(whole(all, redraw), `5b: ${redraw ? 'a redraw' : 'a first draw'}, control: nothing refused, one whole section`);
+    const left: number[] = [], next: number[] = [];
+    let refused = 0;
+    for (let at = 1; at <= writes; at++) {
+      const f = await small(redraw), before = canvas(f), r = refuseAt(f, at), out = await run(f, { tables: ['Interactive'] }).catch(() => null);
+      r.stop();
+      if (!out || out.tables[0]?.status === 'failed') {
+        refused++;
+        // Once the new rows show they are the section, and a refusal after that leaves them.
+        const swapped = blocks(f).some((b) => b.children[2] && b.visible !== false && words(b.children[2])[1] === '#FF0000');
+        if (redraw ? !swapped && canvas(f) !== before : !blocks(f).length && f.sem.children.length > 0) left.push(at);
+      }
+      await run(f, { tables: ['Interactive'] });
+      if (!whole(f, redraw)) next.push(at);
+    }
+    eq([refused > writes / 3, left], [true, []], `5b: ${redraw ? 'a redraw' : 'a first draw'} refused at any of ${writes} writes: ${redraw ? 'the page is as it was, or has the new rows whole' : 'nothing half-made is left on the page'}`);
+    eq(next, [], `5b: ${redraw ? 'a redraw' : 'a first draw'}: and the next run leaves one whole section, a retitled heading with it`);
+  }
+}
+
 // -- 6. chosen ------------------------------------------------------------------------------------------------------------
 {
   const f = file();

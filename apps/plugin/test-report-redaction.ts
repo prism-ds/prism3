@@ -443,6 +443,7 @@ const RAW_READS: [file: string, needle: string, cls: 'data' | 'engine' | 'helper
   ['agent-write-guard.ts', 'const errText', 'data', "the node writes' `refused` and their handler-threw message, agent data only (#5316)"],
   ['agent-writes.ts', 'const errText', 'data', "set-properties' `refused` details, agent data only (#5316)"],
   ['build-deps.ts', 'DependencyBuildError', 'data', 'thrown, and posted by main.ts and update-apply.ts with failureDetail'],
+  ['brand-def.ts', 'try { brandTheme(input)', 'engine', "why a saved brand can't be used (#6076): it goes to the verdict's causes, never its lines"],
   ['canvas-furniture.ts', 'furniture:', 'data', "prune's failed list: the summary prints its count; the names go to sink.data"],
   ['dev-commands.ts', 'run-code:', 'data', 'a dev-only command, answered to the agent'],
   ['host-detail.ts', 'e instanceof Error ? e.message', 'helper', 'failureDetail itself'],

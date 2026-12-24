@@ -84,6 +84,10 @@ const blocksOf = (t: SgTable): Block[] => {
 
 export interface SheetHost {
   createFrame(): SgNode;
+  /** Note an instance as this table's, so one Figma refuses partway takes it back (#5940). */
+  made(n: SgNode): SgNode;
+  /** What this table has made so far is whole, and stays whatever is refused next. */
+  whole(): void;
   parts: DocsPartsResult['parts'];
   /** Load a layer's font; false, with the miss named, where the host won't. */
   ensureFont(f: unknown): Promise<boolean>;
@@ -139,7 +143,7 @@ export const sheetWriter = (h: SheetHost) => {
   const instance = async (part: 'header' | 'section' | 'text', kind: string): Promise<SgNode | null> => {
     const main = h.parts[part] as SgNode | undefined;
     if (!main?.createInstance || !await fontsOf(main)) return null;
-    const i = main.createInstance() as SgNode;
+    const i = h.made(main.createInstance() as SgNode);
     h.record(i, kind);
     return i;
   };
@@ -211,8 +215,9 @@ export const sheetWriter = (h: SheetHost) => {
       return marksAt.get(type)!;
     };
     if (!main || !await fontsOf(main)) throw new Error('the row part has no font this Figma can load');
-    const planned = blocksOf(t), blocks: SgNode[] = [];
-    let n = 0;
+    const planned = blocksOf(t), blocks: SgNode[] = [], moved: { heading: SgNode; from: SgNode; b: number }[] = [];
+    const titles = (b: number): Record<string, string> => ({ Title: planned[b].title, Description: planned[b].line });
+    let n = 0, swapped = false;
     try {
       for (const block of planned) {
         const f = frame(block.title, 'filling');
@@ -224,7 +229,7 @@ export const sheetWriter = (h: SheetHost) => {
         const place = (type: RowType, words: Record<string, string>, name?: string, paint?: (marks: (SgNode | undefined)[]) => void): void => {
           const v = variants.get(`Type=${type}`);
           if (!v?.createInstance) { h.miss(`${String(main.name)} has no Type=${type} variant`); return; }
-          const inst = timed('rows', () => { const i = v.createInstance!() as SgNode; f.appendChild?.(i); if (name) i.name = name; return i; });
+          const inst = timed('rows', () => { const i = h.made(v.createInstance!() as SgNode); f.appendChild?.(i); if (name) i.name = name; return i; });
           if (paint) timed('paint', () => paint(placesOf(type, v).map((at) => at.reduce<SgNode | undefined>((n, i) => (n ? kids(n)[i] : n), inst))));
           timed('words', () => fill(inst, t.modes.length < 2 ? { ...words, Second: false } : words, names ??= Object.keys(inst.componentProperties ?? {})));
         };
@@ -244,16 +249,28 @@ export const sheetWriter = (h: SheetHost) => {
           if (++n % ROWS_PER_YIELD === 0) { const at = Date.now(); await h.yieldTo(); h.spent.wait = (h.spent.wait ?? 0) + Date.now() - at; }
         }
       }
-      // The heading stays from run to run, so its words can tell a designer's: it moves over once every row is in, to the
-      // block of the same group, wherever that now stands.
       for (const [b, f] of blocks.entries()) {
-        const was = old.find((o) => readRecord(o, BLOCK_KEY) === planned[b].key), heading = (was && kids(was).find((k) => h.part(k) === 'header')) ?? await instance('section', 'header');
-        if (heading) { write(heading, { Title: planned[b].title, Description: planned[b].line }); f.insertChild?.(0, heading); }
+        // The heading stays from run to run, so its words can tell a designer's: it moves over once every row is in, to the
+        // block of the same group, wherever that now stands.
+        const headingOf = (o: SgNode): SgNode | undefined => kids(o).find((k) => h.part(k) === 'header');
+        const from = old.find((o) => readRecord(o, BLOCK_KEY) === planned[b].key && headingOf(o)), was = from && headingOf(from);
+        const heading = was ?? await instance('section', 'header');
+        if (heading && !was) write(heading, titles(b));
+        if (heading) { f.insertChild?.(0, heading); if (was) moved.push({ heading, from: from!, b }); }
         lay(f, 'VERTICAL', 0, SECTION_W);
       }
-    } catch (e) { for (const f of blocks) f.remove?.(); throw e; }
-    for (const f of old) f.remove?.();
-    for (const f of blocks) { f.visible = true; h.record(f, 'table'); }
+      for (const f of blocks) { f.visible = true; h.record(f, 'table'); }
+      // THE SWAP: the new rows are whole and showing, so the old ones go. Once one has, the new ones are the section.
+      for (const f of old) { f.remove?.(); swapped = true; h.whole(); }
+      h.whole();
+    } catch (e) {
+      if (swapped) throw e;
+      // Refused: the rows that were there get their headings back, and are all that is left.
+      for (const { heading, from } of moved) try { from.insertChild?.(0, heading); } catch { /* the host's own refusal is the one reported */ }
+      for (const f of blocks) try { f.remove?.(); } catch { /* as above */ }
+      throw e;
+    }
+    for (const { heading, b } of moved) write(heading, titles(b));
   };
   /** A section's own frame, empty. */
   const wrapOf = (): SgNode => { const f = h.createFrame(); f.fills = []; f.clipsContent = false; lay(f, 'VERTICAL', SECTION_GAP, SECTION_W); return f; };
