@@ -64,6 +64,11 @@ other (the progress log's 2026-09-30 entry, "Merge independence"). So:
 Those two READMEs are the one home for the format and the classes. The fold, below, is the one
 writer of the shared lines.
 
+**When `git merge origin/main` stops on a conflict in a generated file** (`component-surface.json`, the token
+usage report, `out/`, `commands.json`), run `node tools/resolve-generated/resolve.mjs` instead of settling it by hand
+(#6151). It generates the file again, refuses a file a person writes, and prints what it did for the PR body
+([its README](tools/resolve-generated/README.md)).
+
 **`npm run verify` on a plain checkout of `main` is red by design.** There, HEAD is its own base, so
 `lint-progress-order.ts` finds no diff to hold an entry in and fails CARRIES AN ENTRY rather than
 printing a pass it did not check. CI's push run on `main` skips that one arm by

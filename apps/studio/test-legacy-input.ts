@@ -27,7 +27,12 @@
  */
 import { brandTheme, buildTree, renameClashingModes, type BrandInput } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
-import { migrateStoredInput, migratedLine, migratedWebLine } from './src/state/legacy-input';
+import { migrateStoredInput } from './src/state/legacy-input';
+import { lineOf, message } from './src/state/messages';
+
+/** The strip's line, as the list words it (#5484). */
+const migratedLine = (notes: readonly string[]): string => lineOf(message('file-brand-updated', [notes]));
+const migratedWebLine = (notes: readonly string[], saved = true): string => lineOf(message('saved-brand-updated', [notes, saved]));
 import { initialHostSession, reduce } from './src/state/host-session';
 import { validateDesignMd } from './src/state/start-input';
 import { savedFrom } from './src/state/reset-brand';
@@ -361,6 +366,26 @@ console.log('\n#6028: a brand saved with a wash text can not be read on opens at
     const b = { ...structuredClone(D), ...keep } as BrandInput;
     ok(migrateStoredInput(b).input === b, `#6028 wash kept: ${JSON.stringify(keep)} is read as it was saved`);
   }
+}
+
+console.log('\nQ6102.1: a brand saved with a name that gives two tokens one CSS name opens with it changed, and says so');
+// Mutation: `renameClashingNames` not called from `repairStoredBrand` → each `Q6102.1 …: opens, and says so` line fails.
+{
+  const D = { id: 'names', primary: { l: 0.52, c: 0.19, h: 262 }, neutral: { hue: 262, chroma: 0.008 }, brandColors: [{ name: 'teal', oklch: { l: 0.6, c: 0.1, h: 190 } }] } as BrandInput;
+  const why = 'because two tokens had the same name in the stylesheet. Update any code that uses the old name.';
+  const teal = D.brandColors![0]!;
+  for (const [id, extra, notes] of [
+    ['a button set', { interactivePalettes: [{ palette: 'teal', name: 'primary-subtle' }] }, [`The button set 'primary-subtle' is now named 'primary-subtle-2', ${why}`]],
+    ['a curve', { motionPersonality: { curves: { 'role-exit': [0.4, 0, 1, 1] } } }, [`The curve 'role-exit' is now named 'role-exit-2', ${why}`]],
+    ['two at once', { brandColors: [teal, { ...teal, name: 'teal-' }], motionPersonality: { curves: { 'role-exit': [0.4, 0, 1, 1] } } }, [`The color 'teal-' is now named 'teal-2', ${why}`, `The curve 'role-exit' is now named 'role-exit-2', ${why}`]],
+  ] as const) {
+    const b = { ...structuredClone(D), ...extra } as unknown as BrandInput, before = JSON.stringify(b);
+    const m = migrateStoredInput(b), again = migrateStoredInput(m.input);
+    ok(engineRefusal(b) !== null && engineRefusal(m.input as BrandInput) === null && JSON.stringify(m.notes) === JSON.stringify(notes), `Q6102.1 ${id}: opens, and says so (${engineRefusal(m.input as BrandInput)}, ${JSON.stringify(m.notes)})`);
+    ok(again.input === m.input && again.notes.length === 0 && JSON.stringify(b) === before, `Q6102.1 ${id}: once only, and the stored blob unchanged`);
+  }
+  const fine = { ...structuredClone(D), interactivePalettes: [{ palette: 'teal', name: 'primary-quiet' }], motionPersonality: { curves: { 'role-play': [0.4, 0, 0.2, 1] } } } as unknown as BrandInput;
+  ok(migrateStoredInput(fine).input === fine, 'Q6102.1 kept: names that only look like a clash are read as they were saved');
 }
 
 console.log('\na saved brand with a value of the wrong type is left as stored, for the engine to refuse by name');

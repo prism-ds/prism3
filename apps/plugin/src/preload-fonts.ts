@@ -281,7 +281,56 @@ export const brandFacesByBrand = (brand: readonly VarCollectionPlan[], text: Tex
       }
     }
   }
+  // #5510: a script's cut a brand moves has a twin, and the script's font, one in every brand, has none.
+  for (const [name, family] of scriptTwinFaces(brand, text)) for (const p of brand) {
+    const row = p.rows.find((r) => r.name === name);
+    row?.valuesByMode.forEach((style, i) => { if (typeof style === 'string') out.push({ family, style, brand: p.modes[i] ?? '' }); });
+  }
   return out;
+};
+
+/** Each `brand` twin of a script's cut (#5510) with the face it is a cut of, read off a text plan `followScripts` has
+ *  been through: the rows bound to a typeface, the script's own font. Empty unless a brand moves a script's cut. */
+export const scriptTwinFaces = (brand: readonly VarCollectionPlan[], text: TextStylePlan): [string, string][] => {
+  const held = new Set(brand.flatMap((p) => p.rows.map((r) => r.name)));
+  const out = new Map<string, string>();
+  for (const r of text) {
+    if (!isTypefaceVar(r.fontFamilyVar)) continue;
+    const twin = r.fontStyleVar.replace('/', '/brand/');
+    if (held.has(twin)) out.set(twin, r.fontFamilyPrimary);
+  }
+  return [...out];
+};
+
+/**
+ * THOSE TWINS' CUTS AS THE SCRIPT'S FONT SPELLS THEM (#5510), before they are written: `resolveCutPlan` and
+ * `fillMissingWeights` for the one kind of cut whose family has no twin. A weight the font lacks takes the nearest it
+ * has, and is listed on `filled`, as a Latin one is (#4474). Returns new plans.
+ */
+export const spellScriptTwins = (
+  brand: readonly VarCollectionPlan[],
+  faces: readonly (readonly [string, string])[],
+  stylesByFamily: ReadonlyMap<string, readonly string[]> | undefined,
+  filled: WeightFallback[],
+): VarCollectionPlan[] => {
+  const faceOf = new Map<string, string>(faces);
+  return brand.map((p) => ({
+    ...p,
+    rows: p.rows.map((row) => {
+      const family = faceOf.get(row.name);
+      const avail = family === undefined ? undefined : stylesByFamily?.get(family);
+      if (!avail) return row;
+      return { ...row, valuesByMode: row.valuesByMode.map((cut) => {
+        if (typeof cut !== 'string') return cut;
+        const real = resolveFontStyle(avail, cut);
+        if (real) return real;
+        const used = nearestWeightStyle(avail, cut);
+        if (!used) return cut;
+        if (!filled.some((f) => f.family === family && f.asked === cut)) filled.push({ family: family!, asked: cut, used, styles: 0 });
+        return used;
+      }) };
+    }),
+  }));
 };
 
 /** One brand's faces this Figma can't load (#5355): the family, and each of its cuts that is missing. */
