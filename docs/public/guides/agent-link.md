@@ -28,8 +28,6 @@ To turn it off, press **Agent on**, or choose **Turn off** on the minimized stri
 
 The **History** tab of the Updates drawer starts with the link's full status while the link is on. <!-- src: apps/studio/src/state/update-file.ts@"TAB_HISTORY = 'History'" -->
 
-*[Screenshot placeholder: the left rail with Agent on, and the link's status at the top of History.]*
-
 ## What an agent can do
 
 No command draws a frame, a text layer or a component instance in your design, or deletes one from it. What Prism3 draws and removes is its own, such as component sets, style guides, usage panels and specs. To build a screen, an agent creates the layers with a script through Figma's own MCP connection, then adjusts and checks them with these commands. <!-- src: apps/plugin/src/agent-protocol.ts@"export const AGENT_COMMANDS"#dd40c6fe -->
