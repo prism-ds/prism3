@@ -154,6 +154,11 @@ console.log('\n6. #5068: typography.links without bare body or caption (written 
     const again = migrateStoredInput(m.input);
     ok(again.input === m.input && again.notes.length === 0, `#5068 ${name}: migrating again changes nothing and adds no note (${JSON.stringify(again.notes)})`);
   }
+  // #6158 A4: both bare names and a sized one, which the engine refuses as listed twice. A list that only looks migrated is
+  // migrated too, so the saved brand opens. BY-NAME MUTATION: `&& !t.links.some(sizedReq)` dropped.
+  const twice = migrateStoredInput(withLinks(['body', 'caption', 'body.md']));
+  ok(JSON.stringify(linksOf(twice.input)) === '["body","caption"]' && restores(twice.input),
+    `#6158 links with body, caption and body.md lose the sized one, and the brand opens (${JSON.stringify(linksOf(twice.input))})`);
   // An unset brand: no typography.links at all.
   const unset = plant({});
   ok(linksOf(unset) === undefined, '#5068 unset premise: the aurora example sets no typography.links');
