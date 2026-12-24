@@ -2095,8 +2095,9 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-review-file { display: none; }
 .p3-review-actions, .p3-review-swatches, .p3-review-pmeta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--p3-space-100); }
 .p3-review-section { display: grid; gap: var(--p3-space-100); }
+/* Q5484.2 A: the finish is a bar at the window's foot, so the page above it scrolls instead of the area. */
+.p3-frame[data-layout="page"] .p3-sgpage:has(> .p3-review-foot:not([hidden])) { display: flex; flex-direction: column; }
 .p3-review-sectitle { margin: 0; font-size: var(--p3-fs-14); font-weight: var(--p3-fw-strong); line-height: var(--p3-lh-compact); }
-details.p3-review-section > summary { cursor: pointer; }
 /* Q-SR3 A: the draft's preview stays pinned at the top of the list while it scrolls. Its colors are the draft theme's,
    set on the node itself, never this stylesheet's. */
 .p3-review-preview {
@@ -2105,23 +2106,48 @@ details.p3-review-section > summary { cursor: pointer; }
 }
 .p3-review-ptext { margin: 0; font-size: var(--p3-fs-14); }
 .p3-review-pbtn { display: inline-flex; align-items: center; min-height: var(--p3-ctl-h-sm); padding: 0 var(--p3-space-150); font-weight: var(--p3-fw-strong); }
-.p3-review-pick[data-state="open"] { border-color: var(--p3-line-2); }
-.p3-review-pname { margin: 0; font-weight: var(--p3-fw-strong); }
+/* Q5484.2 A: the picks are one card's rows: the name, its options, then its band and state. */
+.p3-review-list { gap: var(--p3-space-300); }
+.p3-review-list > .p3-review-section { gap: 0; }
+.p3-review-list .p3-docs-cardtitle { padding-bottom: var(--p3-space-150); }
+.p3-review-list summary { width: fit-content; cursor: pointer; }
+.p3-review-pick {
+  display: grid; grid-template-columns: calc(var(--p3-l-col) * 1.75) minmax(0, 1fr) auto; gap: var(--p3-space-100) var(--p3-space-150);
+  padding-block: var(--p3-space-150); border-top: var(--p3-bw-hairline) solid var(--p3-line-1);
+}
+.p3-review-pname { margin: 0; font-size: inherit; font-weight: var(--p3-fw-strong); }
+.p3-review-pname, .p3-review-pmeta { align-self: start; min-height: var(--p3-ctl-h-sm); align-content: center; }
 .p3-review-pvalue { font-family: var(--p3-font-mono); font-weight: var(--p3-fw-default); color: var(--p3-text-2); }
 .p3-review-band, .p3-review-state { font-size: var(--p3-fs-12); color: var(--p3-text-2); }
-.p3-review-why > summary, .p3-review-more > summary { cursor: pointer; }
-.p3-review-whysum { font-size: var(--p3-fs-12); }
 .p3-review-why, .p3-review-more, .p3-review-control { display: grid; gap: var(--p3-space-075); }
-.p3-review-control > .p3-btn { justify-self: start; }
+.p3-review-asks { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--p3-space-075) var(--p3-space-200); }
+.p3-review-asks > details[open] { flex-basis: 100%; }
+.p3-review-field { width: 100%; }
+.p3-review-more > .p3-review-field { max-width: calc(var(--p3-l-col) * 3); }
+.p3-review-whysum { font-size: var(--p3-fs-12); list-style: none; text-decoration: underline; text-underline-offset: var(--p3-space-025); }
+.p3-review-whysum::-webkit-details-marker { display: none; }
+/* One width for the three fields, side by side where they fit and one column where they don't. */
+.p3-review-fonts { display: grid; grid-template-columns: repeat(auto-fit, minmax(calc(var(--p3-l-col) * 2), 1fr)); gap: var(--p3-space-100) var(--p3-space-150); }
 /* The chosen option takes the selected look the steps and the value picker draw (`.p3-step`, `.p3-vpick`): the thick
    selected edge, its added width taken out of the padding so the option keeps its size. */
-.p3-review-control .p3-btn[aria-pressed="true"] { border: var(--p3-bw-thick) solid var(--p3-ctl-edge); padding-inline: calc(var(--p3-space-200) - var(--p3-bw-thick) + var(--p3-bw-hairline)); }
-.p3-review-control .p3-review-pbtn[aria-pressed="true"] { padding-inline: calc(var(--p3-space-150) - var(--p3-bw-thick) + var(--p3-bw-hairline)); }
-.p3-review-swatch { gap: var(--p3-space-075); }
+.p3-review-control .p3-btn { gap: var(--p3-space-075); padding-inline: var(--p3-space-150); }
+.p3-review-control .p3-btn[aria-pressed="true"] { border: var(--p3-bw-thick) solid var(--p3-ctl-edge); padding-inline: calc(var(--p3-space-150) - var(--p3-bw-thick) + var(--p3-bw-hairline)); }
+.p3-review-note { color: var(--p3-text-2); font-weight: var(--p3-fw-default); }
+.p3-review-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.p3-review-foot { display: grid; gap: var(--p3-space-150); padding: var(--p3-space-150) var(--p3-space-300); border-top: var(--p3-bw-hairline) solid var(--p3-line-1); background: var(--p3-bg-page); }
+.p3-review-foot[hidden] { display: none; }
+.p3-review-finish { display: flex; flex-wrap: wrap; align-items: center; gap: var(--p3-space-100); }
+.p3-review-finish > .p3-review-hint { flex: 1; text-align: end; }
+.p3-frame[data-w="narrow"] .p3-review-finish > .p3-review-hint { text-align: start; }
+.p3-frame[data-w="narrow"] .p3-review-foot { padding-inline: var(--p3-space-150); }
+.p3-frame[data-w="narrow"] .p3-review-pick { grid-template-columns: minmax(0, 1fr) auto; }
+.p3-frame[data-w="narrow"] .p3-review-pick > .p3-review-control { grid-area: 2 / 1 / auto / -1; }
 .p3-review-chip { display: inline-block; width: var(--p3-icon-xs); height: var(--p3-icon-xs); border: var(--p3-bw-hairline) solid var(--p3-line-2); border-radius: var(--p3-radius-md); }
 .p3-review-corner { display: inline-block; width: var(--p3-icon-xs); height: var(--p3-icon-xs); border-top: var(--p3-bw-thick) solid var(--p3-icon-2); border-left: var(--p3-bw-thick) solid var(--p3-icon-2); }
 .p3-review-field[aria-invalid="true"] { border-color: var(--p3-bad-icon); }
 .p3-review-fail { display: grid; gap: var(--p3-space-050); }
+/* In the bar, a long list of failures scrolls inside itself, so it never fills the window. */
+.p3-review-foot > .p3-review-fail { max-height: calc(var(--p3-ctl-h) * 4); overflow-y: auto; }
 .p3-review-fail > .p3-review-line { color: var(--p3-bad-text); }
 /* #5563: the overview. Tiles, one stacked bar, a legend. Segments are steps of the text color so the bar stays recessive; the
    legend's order and its shares carry the meaning, never the shade alone. */
@@ -2130,16 +2156,20 @@ details.p3-review-section > summary { cursor: pointer; }
 .p3-review-tilen { font-size: var(--p3-fs-20); font-weight: var(--p3-fw-strong); line-height: var(--p3-lh-compact); }
 .p3-review-bar { display: flex; gap: var(--p3-bw-hairline); height: var(--p3-space-150); overflow: hidden; border-radius: var(--p3-radius-md); background: var(--p3-line-1); }
 .p3-review-seg { min-width: var(--p3-bw-thick); }
-.p3-review-legend { display: grid; gap: var(--p3-space-050); margin: 0; padding: 0; list-style: none; }
+.p3-review-legend { display: grid; grid-template-columns: 1fr 1fr; gap: var(--p3-space-050) var(--p3-space-500); margin: 0; padding: 0; list-style: none; }
 .p3-review-leg { display: flex; align-items: baseline; gap: var(--p3-space-075); }
 /* At 380 px the meta line wraps inside its own box, so the share stays at the row's end (#5563 review) instead of dropping to its own line. */
 .p3-review-leg > .p3-review-hint { flex: 1 1 0; min-width: 0; }
 .p3-review-leg > .p3-review-legname, .p3-review-leg > .p3-review-pvalue { flex: none; }
 .p3-review-legname { font-weight: var(--p3-fw-strong); }
 .p3-review-leg > .p3-review-pvalue { margin-left: auto; }
-.p3-review-cands { display: grid; gap: var(--p3-space-050); margin-top: var(--p3-space-100); }
-.p3-review-candlist { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.p3-frame[data-w="narrow"] .p3-review-legend { grid-template-columns: minmax(0, 1fr); }
+/* What the file holds for a pick, one line beside "Why": "In the file: …, …". */
+.p3-review-cands, .p3-review-candlist { display: flex; flex-wrap: wrap; column-gap: var(--p3-space-050); margin: 0; padding: 0; list-style: none; }
+.p3-review-cands:has(> ul) > .p3-review-hint::after { content: ":"; }
+.p3-review-candlist > :not(:last-child)::after { content: ","; }
 .p3-review-key { align-self: center; width: var(--p3-space-100); height: var(--p3-space-100); border-radius: var(--p3-radius-md); }
+/* The bar's colors and its legend's, both set here and nowhere else: a design round is choosing them (#5484). */
 .p3-review-seg[data-tone="0"], .p3-review-key[data-tone="0"] { background: color-mix(in srgb, var(--p3-text) 90%, transparent); }
 .p3-review-seg[data-tone="1"], .p3-review-key[data-tone="1"] { background: color-mix(in srgb, var(--p3-text) 75%, transparent); }
 .p3-review-seg[data-tone="2"], .p3-review-key[data-tone="2"] { background: color-mix(in srgb, var(--p3-text) 60%, transparent); }
@@ -2549,8 +2579,6 @@ details.p3-review-section > summary { cursor: pointer; }
   .p3-review-control .p3-btn[aria-pressed="true"] {
     background-color: Highlight; border-color: Highlight; color: HighlightText;
   }
-  /* #5484: the action palette's buttons fill and ink inline with the draft's colors, which the system's selection outranks. */
-  .p3-review-control .p3-review-pbtn[aria-pressed="true"] { background-color: Highlight !important; color: HighlightText !important; }
   /* HC1 B: the selected controls with a label opt out of the backplate; what they hold inks and edges in HighlightText. */
   .p3-btn.p3-chip[aria-pressed="true"],
   .p3-seg-tab:is([aria-selected="true"], [aria-pressed="true"], [aria-checked="true"]),

@@ -33323,6 +33323,8 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     const at61 = await page.evaluate(() => { const a = document.activeElement; const d = document.querySelector('[data-pick="radiusScale"] [data-p3="review-why"]'); return { focus: [a?.closest('[data-pick]')?.getAttribute('data-pick') ?? null, a?.getAttribute('data-p3') ?? a?.tagName, a?.textContent], pressed: a?.getAttribute('aria-pressed'), why: d?.open ?? null }; });
     ok(JSON.stringify(at61) === JSON.stringify({ focus: ['radiusScale', 'review-radius', '0'], pressed: 'true', why: true }), `#6061 ${where}: a choice keeps focus on the control pressed and its Why open (${JSON.stringify(at61)})`);
     const typed61 = page.locator('[data-p3="review-pick"][data-pick="primary"] [data-p3="review-enter-color"]');
+    // Q5484.2 A: the field is under its row's "Enter a color", which stays open while what it holds is refused.
+    await hooks.click(page.locator('[data-p3="review-pick"][data-pick="primary"] [data-p3="review-type-color"] > summary'));
     await hooks.fill(typed61, 'red');
     await typed61.press('Tab');
     await page.waitForFunction(() => !!document.querySelector('[data-p3="review-color-error"]')?.textContent, null, WAIT).catch(() => {});
@@ -33330,16 +33332,24 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     ok(JSON.stringify(bad61) === JSON.stringify(['red', 'true', 'Enter a hex color as #rrggbb.']), `#6061 ${where}: a typed color that isn't one says why, on its field (${JSON.stringify(bad61)})`);
     await hooks.click(row61.locator('[data-p3="review-radius"]').last());
     const still61 = await typed61.evaluate((e) => [e.value, e.getAttribute('aria-invalid'), document.getElementById(e.getAttribute('aria-describedby') ?? '')?.textContent ?? null]);
-    ok(JSON.stringify(still61) === JSON.stringify(bad61), `#6061 ${where}: that color and its reason are still there after another choice (${JSON.stringify(still61)})`);
+    ok(JSON.stringify(still61) === JSON.stringify(bad61) && await typed61.isVisible(), `#6061 ${where}: that color and its reason are still there after another choice (${JSON.stringify(still61)})`);
     const picks61 = JSON.stringify((await readStart(page)).picks);
     await hooks.click(page.locator('[data-p3="review-over"]'));
     await hooks.need(page, '[data-p3="start-guard"]');
     const ask61 = await page.evaluate(() => [document.querySelector('[data-p3="start-guard"] h2')?.textContent, document.activeElement?.getAttribute('data-p3')]);
+    // Q5484.2 A: the question opens in the bar, in view wherever Start over sits. MUTATION: `askOver`'s card drawn in the page → this arm, by name.
+    const seen61 = await page.evaluate(() => { const g = document.querySelector('[data-p3="start-guard"]'), b = g.getBoundingClientRect(); return [!!g.closest('[data-p3="review-foot"]'), b.top >= 0 && b.bottom <= innerHeight]; });
+    ok(JSON.stringify(seen61) === '[true,true]', `#5484 ${where}: the question before Start over opens in the bar, whole and in view (${JSON.stringify(seen61)})`);
     await hooks.click(page.locator('[data-p3="start-guard-cancel"]'));
     const kept61 = await page.evaluate(() => [!document.querySelector('[data-p3="start-guard"]'), document.activeElement?.getAttribute('data-p3')]);
     ok(JSON.stringify([ask61, kept61]) === JSON.stringify([['Start over?', 'start-guard-cancel'], [true, 'review-over']]) && JSON.stringify((await readStart(page)).picks) === picks61,
       `#6061 ${where}: Start over asks once a choice is made, and Cancel keeps every choice (${JSON.stringify([ask61, kept61])})`);
     step = 'accept all';
+    // A choice keeps focus in the bar too, unless it turns its own button off. MUTATION: `keepFocus(into)` back to the page alone → this arm, by name.
+    await page.locator('[data-p3="review-over"]').focus();
+    await page.evaluate(() => document.querySelector('[data-p3="review-density"][aria-pressed="true"]').dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    const bar61 = await page.evaluate(() => document.activeElement?.getAttribute('data-p3') ?? null);
+    ok(bar61 === 'review-over', `#5484 ${where}: focus in the bar stays there through a redraw (${bar61})`);
     await hooks.click(page.locator('[data-p3="review-accept-all"]'));
     const s6 = await readStart(page);
     ok(s6.picks.every(([, st]) => st !== 'open') && s6.use === false, `#2075 ${where}: "Accept all" confirms every open pick, and "Use these" turns on (${JSON.stringify([s6.picks, s6.use])})`);
@@ -33379,6 +33389,8 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     await hooks.click(page.locator('[data-p3="rail-start"]'));
     await hooks.need(page, '[data-p3="review-page"]');
     if (await page.locator('[data-p3="review-over"]').count()) await hooks.click(page.locator('[data-p3="review-over"]'));
+    // MUTATION: `foot.hidden` always false (`mountStart`) → this arm, by name.
+    ok(await page.evaluate(() => { const f = document.querySelector('[data-p3="review-foot"]'); return !!f && f.getClientRects().length === 0; }), `#5484 ${where}: the review's bar is gone after Start over`);
     const src = await page.evaluate(() => ['start-source-color', 'start-source-examples', 'start-source-import'].map((k) => !!document.querySelector(`[data-p3="${k}"]`)));
     ok(src.every(Boolean), `#5345 ${where}: Start offers a color, the examples and a design.md (${JSON.stringify(src)})`);
     // MUTATION: `shell/start-area.ts` dropping the example chip's `pick` call → this arm, by name.
@@ -33576,9 +33588,10 @@ console.log(`\n#5484 — plain defects: Start's file review and Export's Downloa
 // never from the rules that draw it: a chosen option draws a 2px edge and every other a 1px one, at one height; a review
 // field sits on its card's ground in its card's ink, under its label, with the three font fields one column; and Export's
 // Download bar ends where the page and the window end, however little its tab holds.
+// Q5484.2 A's two cards, rows, ticks and finish bar are held below, in 'the two cards'.
 // MUTATIONS, each → its arms, by name: the `[aria-pressed="true"]` rule under `.p3-review-control` dropped (chrome.css)
 // → the chosen-option arms; `p3-text-input` dropped from the review's inputs (start-area.ts) → the field-ground arms;
-// `> label { justify-self: start }` put back under `.p3-review-control` (chrome.css) → the column arm; the review's fields
+// `.p3-review-fonts` back to a wrapping flex row (chrome.css) → the column arm; the review's fields
 // as they were before (start-area.ts) → the field-ground, label and column arms; `.p3-export-page > .p3-bardlg-body`'s flex dropped
 // → the Download bar arms.
 const FIXTURE_5484 = (() => {
@@ -33601,9 +33614,44 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
     await hooks.need(page, '[data-p3="review-section-check"]', WAIT);
     // "No accent" is a pressed option only once it is chosen.
     step = 'no accent';
-    await page.evaluate(() => document.querySelectorAll('[data-p3="review-page"] details').forEach((d) => { if (d.dataset.p3 === 'review-section-default') d.open = true; }));
+    await page.evaluate(() => document.querySelectorAll('[data-p3="review-page"] details').forEach((d) => { if (['review-section-default', 'review-type-color'].includes(d.dataset.p3)) d.open = true; }));
     await hooks.click(page.locator('[data-p3="review-no-accent"]'));
+    // Q5484.2 A: two cards, the picks one row each, the finish in view however far the page is scrolled, and the choice ticked
+    // as well as outlined. EXPECTED is typed here: six picks, and the bar's bottom is the window's.
+    // MUTATIONS, each → its arm, by name: `finish(...)` put back at the page's end (`mountStart`) → the finish arm; the tick
+    // dropped from `option` → the tick arm; `p3-docs-card` back on each pick (`pickRow`) → the two-cards arm; a typed color
+    // left out of the row (`control`) → the typed-color arm.
+    step = 'the two cards';
+    const shape = await page.evaluate(() => {
+      const box = (n) => n.getBoundingClientRect(), all = (q) => [...document.querySelectorAll(q)];
+      const sc = document.querySelector('[data-p3="review-page"]').parentElement;
+      const at = () => ['review-accept-all', 'review-use'].map((k) => { const b = document.querySelector(`[data-p3="${k}"]`), r = box(b); return r.top >= 0 && r.bottom <= innerHeight && b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); });
+      const views = [0, sc.scrollHeight / 2, sc.scrollHeight].map((y) => { sc.scrollTop = y; return at(); });
+      const moved = sc.scrollTop; sc.scrollTop = 0;
+      const rows = all('[data-p3="review-pick"]');
+      return {
+        cards: all('[data-p3="review-page"] .p3-docs-card').map((n) => n.dataset.p3), rows: rows.length, views, moved,
+        inList: rows.every((n) => n.closest('.p3-docs-card')?.dataset.p3 === 'review-list'),
+        sides: new Set(rows.map((n) => `${Math.round(box(n).left)} ${Math.round(box(n).width)}`)).size,
+        foot: Math.round(box(document.querySelector('[data-p3="review-foot"]')).bottom), win: innerHeight,
+      };
+    });
+    ok(JSON.stringify(shape.cards) === JSON.stringify(['review-overview', 'review-list']) && shape.rows === 6 && shape.inList && shape.sides === 1,
+      `${where}: #5484 the review is two cards, with a row for each of the six picks in the second (${JSON.stringify(shape)})`);
+    ok(shape.moved > 0 && shape.foot === shape.win && shape.views.length === 3 && shape.views.flat().every(Boolean),
+      `${where}: #5484 Accept all and Use these stay in view from the top of the review to its end (${JSON.stringify(shape)})`);
+    step = 'a typed color';
+    await page.evaluate(() => document.querySelectorAll('[data-p3="review-type-color"]').forEach((d) => { d.open = true; }));
+    const typedColor = page.locator('[data-pick="primary"] [data-p3="review-enter-color"]');
+    await hooks.fill(typedColor, '#123456');
+    await typedColor.press('Tab');
+    await page.waitForFunction(() => document.querySelector('[data-pick="primary"]')?.dataset.state === 'changed', null, WAIT);
+    const typedRow = await page.evaluate(() => [...document.querySelectorAll('[data-pick="primary"] [data-p3="review-candidate"][aria-pressed="true"]')].map((n) => n.textContent));
+    ok(JSON.stringify(typedRow) === JSON.stringify(['#123456']), `${where}: #5484 a typed color joins its pick's row as the choice (${JSON.stringify(typedRow)})`);
+    await page.evaluate(() => document.querySelectorAll('[data-p3="review-type-color"]').forEach((d) => { d.open = true; }));
     step = 'the chosen options';
+    const ticks = await page.evaluate(() => [...document.querySelectorAll('[data-p3="review-control"] button[aria-pressed]')].filter((b) => b.checkVisibility()).map((b) => [b.dataset.p3, b.getAttribute('aria-pressed') === 'true', !!b.querySelector('[data-glyph="check"]')?.checkVisibility()]));
+    ok(ticks.filter(([, on]) => on).length === 5 && ticks.every(([, on, tick]) => on === tick), `${where}: #5484 each chosen option carries a tick, and no other does (${JSON.stringify(ticks)})`);
     const picks = await page.evaluate(() => [...document.querySelectorAll('[data-p3="review-pick"]')].map((n) => ({
       pick: n.dataset.pick,
       options: [...n.querySelectorAll('[data-p3="review-control"] button[aria-pressed]')].filter((b) => b.checkVisibility()).map((b) => ({
@@ -33618,7 +33666,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
     }
     // Forced colors (#5911 review): the chosen option takes the system's selection, as every other pressed control does.
     // Highlight and HighlightText are read off a probe, never off the rule. MUTATION: the review's selector dropped from
-    // the forced-colors block (chrome.css) → this arm; its `!important` rule dropped → this arm, on actionPalette.
+    // the forced-colors block (chrome.css) → this arm.
     step = 'forced colors';
     const cdp = await ctx.newCDPSession(page);
     await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
@@ -33638,19 +33686,20 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
       `${where}: #5484 under forced colors each chosen option fills Highlight with HighlightText, and no other (${JSON.stringify({ sys: forced.sys, chosen })})`);
     step = 'the fields';
     const fields = await page.evaluate(() => [...document.querySelectorAll('[data-p3="review-pick"] input[type="text"]')].filter((i) => i.checkVisibility()).map((i) => {
-      const card = i.closest('[data-p3="review-pick"]'), label = i.closest('label'), r = i.getBoundingClientRect();
+      const card = i.closest('[data-p3="review-list"]'), label = i.closest('label') ?? i.closest('details').querySelector('summary'), r = i.getBoundingClientRect();
       const words = document.createRange(); words.selectNodeContents(label.firstChild);
       return {
         role: i.dataset.p3, ground: getComputedStyle(i).backgroundColor, ink: getComputedStyle(i).color,
         cardGround: getComputedStyle(card).backgroundColor === 'rgba(0, 0, 0, 0)' ? getComputedStyle(document.querySelector('[data-p3="frame"]')).backgroundColor : getComputedStyle(card).backgroundColor,
-        cardInk: getComputedStyle(card).color, gap: Math.round(r.top - words.getBoundingClientRect().bottom), x: Math.round(r.left), w: Math.round(r.width),
+        cardInk: getComputedStyle(card).color, gap: Math.round(r.top - words.getBoundingClientRect().bottom), x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width),
       };
     }));
     const fonts = fields.filter((f) => f.role.startsWith('review-font-'));
     ok(fonts.length === 3 && fields.some((f) => f.role === 'review-enter-color'), `${where}: #5484 the three font fields and a color field are read (${fields.map((f) => f.role).join(', ')})`);
     ok(fields.every((f) => f.ground === f.cardGround && f.ink === f.cardInk), `${where}: #5484 each review field is Prism3's, on its card's ground in its ink (${JSON.stringify(fields.map((f) => [f.role, f.ground, f.cardGround, f.ink, f.cardInk]))})`);
     ok(fields.every((f) => f.gap >= 2), `${where}: #5484 each review field sits under its label, not touching it (${JSON.stringify(fields.map((f) => [f.role, f.gap]))})`);
-    ok(new Set(fonts.map((f) => `${f.x} ${f.w}`)).size === 1, `${where}: #5484 the three font fields line up, one left edge and one width (${JSON.stringify(fonts.map((f) => [f.role, f.x, f.w]))})`);
+    const same = (k) => new Set(fonts.map((f) => f[k])).size === 1;
+    ok(same('w') && (same('x') || same('y')), `${where}: #5484 the three font fields line up, one width on one row or one left edge (${JSON.stringify(fonts.map((f) => [f.role, f.x, f.y, f.w]))})`);
     step = 'export';
     await hooks.click(page.locator('[data-p3="rail-export"]'));
     await hooks.need(page, '[data-p3="export-page"]');
