@@ -57,7 +57,9 @@ for (const e of index.pages) {
   // A report's ### headings are left out: they are token and component names, which have entries of their own. So are a
   // release note's, which name each change by its branch.
   const want = [...source.matchAll(/^(reports|releases)\//.test(e.p) ? /^## (.+)$/gm : /^#{2,3} (.+)$/gm)].map((m) => plain(m[1])), got = (e.h ?? []).map(([, t]) => t);
-  ok(JSON.stringify(got) === JSON.stringify(want), `${e.p} lists its .md's headings (${want.length})`, `got ${got.length}: ${got.filter((h, i) => h !== want[i]).slice(0, 3).join(' | ')}`);
+  // The release pages add sections of their own around their .md's, so there the .md's must be among them, in order.
+  const theirs = e.p.startsWith('releases/') ? got.filter((t) => want.includes(t)) : got;
+  ok(JSON.stringify(theirs) === JSON.stringify(want), `${e.p} lists its .md's headings (${want.length})`, `got ${got.length}: ${got.filter((h, i) => h !== want[i]).slice(0, 3).join(' | ')}`);
   const html = built.includes(e.p) ? readFileSync(join(SITE, e.p), 'utf8') : '';
   const lost = (e.h ?? []).filter(([id]) => !html.includes(` id="${id}"`));
   ok(lost.length === 0, `every heading ${e.p} lists can be landed on`, lost.map(([id]) => id).slice(0, 5).join(', '));
