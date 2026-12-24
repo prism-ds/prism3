@@ -109,7 +109,7 @@ export const HOVER_COPY = {
   wash: {
     'overlay-neutral': 'Neutral wash. Change it, and its opacity, in Interactive settings.',
     'solid-tint': 'Tinted wash. Change it, and its opacity, in Interactive settings.',
-    /** The neutral set under the tinted wash (#5483, owner 2 A; DRAFT copy). */
+    /** The neutral set under the tinted wash (#5483, owner 2 A). Approved by the owner (2026-12-24). */
     'solid-tint-neutral': 'Neutral wash, at 10% and 20%, so the hover shows on every surface.',
   },
   /** Under No hover fill. It names text buttons only when they take the outline wash, Text button hover set to Fill
