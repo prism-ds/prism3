@@ -12914,7 +12914,7 @@
     },
     "_breadcrumb-separator": {
       "id": "_breadcrumb-separator",
-      "name": "BreadcrumbSeparator",
+      "name": "Breadcrumb.Separator",
       "aliases": [
         "breadcrumb-divider",
         "crumb-separator"
@@ -12958,7 +12958,7 @@
         "labelPattern": "The mark carries no text."
       },
       "docs": {
-        "usage": "Part of a BreadcrumbItem. Choose chevron or slash once, on Breadcrumbs; every step shows the same mark.",
+        "usage": "Part of a Breadcrumb.Item. Choose chevron or slash once, on Breadcrumbs; every step shows the same mark.",
         "do": [
           "Choose the look once, on Breadcrumbs"
         ],
@@ -12971,7 +12971,7 @@
       },
       "ai": {
         "primaryPurpose": "Mark the break between two steps of a Breadcrumbs trail with a chevron or a slash.",
-        "whenToUse": "Only inside a BreadcrumbItem. Use the BreadcrumbItem, which shows the separator in the look its Breadcrumbs sets.",
+        "whenToUse": "Only inside a Breadcrumb.Item. Use the Breadcrumb.Item, which shows the separator in the look its Breadcrumbs sets.",
         "avoidWhen": "Always on its own. Use Breadcrumbs; for a plain icon, use an Icon.",
         "commonPartners": [
           "breadcrumb-item",
@@ -13016,7 +13016,7 @@
     },
     "breadcrumb-item": {
       "id": "breadcrumb-item",
-      "name": "BreadcrumbItem",
+      "name": "Breadcrumb.Item",
       "aliases": [
         "crumb",
         "breadcrumb-step"
