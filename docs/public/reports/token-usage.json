@@ -19482,10 +19482,14 @@
           ],
           "parts": {
             "markerBox": {
-              "members": 3,
+              "members": 2,
               "where": {
                 "size": [
                   "large"
+                ],
+                "type": [
+                  "ordered",
+                  "unordered"
                 ]
               }
             }
@@ -19849,10 +19853,14 @@
           ],
           "parts": {
             "markerBox": {
-              "members": 3,
+              "members": 2,
               "where": {
                 "size": [
                   "medium"
+                ],
+                "type": [
+                  "ordered",
+                  "unordered"
                 ]
               }
             }
@@ -20286,10 +20294,14 @@
           ],
           "parts": {
             "markerBox": {
-              "members": 3,
+              "members": 2,
               "where": {
                 "size": [
                   "small"
+                ],
+                "type": [
+                  "ordered",
+                  "unordered"
                 ]
               }
             }
@@ -33690,10 +33702,14 @@
           ],
           "parts": {
             "markerBox": {
-              "members": 3,
+              "members": 2,
               "where": {
                 "size": [
                   "x-small"
+                ],
+                "type": [
+                  "ordered",
+                  "unordered"
                 ]
               }
             }

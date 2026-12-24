@@ -789,7 +789,8 @@ export type PartFields = {
    *  Refused on any other kind, on a row that is not `align: 'start'`, on cells that are not this row's own `box`
    *  children (or that first child of a column) with a layout and no padding of their own (the executor writes their top
    *  padding), on a column that pads itself or packs its children anywhere but its top, and on a nest whose padding the
-   *  host overrides: each would move the first line off the row's top edge, which the pad is measured from. */
+   *  host overrides: each would move the first line off the row's top edge, which the pad is measured from. A part no
+   *  member draws beside the glyph (`presentWhen`) may share its cell, and a member that draws that part carries no pair (#6200). */
   firstLine?: { glyph: string; text: string; glyphCell: string; textCell: string };
   /** For `box` parts: the box is a NATIVE FIGMA SLOT (#2417), the region a designer fills with their own content
    *  on an instance, in place, with no component to make first. Its children are the slot's DEFAULT content (a
@@ -5864,8 +5865,14 @@ const anatomyErrors = (def: ComponentDef): string[] => {
         e.push(`anatomy part '${n}' firstLine text '${f.text}' is not a 'text' child of '${f.textCell}', nor a 'nest' there — its line height is what the glyph centers on`);
       else if (t.kind === 'nest' && t.nestPaddingBlock !== undefined)
         e.push(`anatomy part '${n}' firstLine text '${f.text}' is a nest whose padding this def overrides ('nestPaddingBlock') — the nested line would start below the cell's top, which the pad is measured from`);
-      for (const g of def.anatomy?.parts[f.glyphCell]?.children ?? [])
-        if (def.anatomy?.parts[g]?.size !== f.glyph)
+      // A part no member draws beside the glyph is not centered by the pair (#6200: List item's bullet and number, in the cell
+      // its icon takes at another `type`): the plan carries no pair where such a part has the cell.
+      const cellKids = def.anatomy?.parts[f.glyphCell]?.children ?? [];
+      const drawn = def.anatomy?.parts[cellKids.find((k) => def.anatomy?.parts[k]?.size === f.glyph) ?? ''];
+      const apart = (g: PartDef | undefined): boolean =>
+        Object.entries(drawn?.presentWhen ?? {}).some(([axis, at]) => g?.presentWhen?.[axis] !== undefined && !g.presentWhen[axis].some((v) => at.includes(v)));
+      for (const g of cellKids)
+        if (def.anatomy?.parts[g]?.size !== f.glyph && !apart(def.anatomy?.parts[g]))
           e.push(`anatomy part '${n}' firstLine glyph key '${f.glyph}' is not the size of '${g}' in '${f.glyphCell}' — the inset would center a glyph of another size`);
     }
     // `inset` is the absolute kind's own geometry and means nothing anywhere else: on a flow part it
