@@ -375,6 +375,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   let liveAtOpen: LiveDue | null = null;
   /** #6065: `liveAtOpen` was counted before the brand's last change, so the next answer replaces it (`takeCount`). */
   let countOut = false;
+  /** #6172: the failed count Check again was pressed over, until another lands: the next one is then taken (`takeCount`). */
+  let failedCount: LiveDue | null = null;
   /** #6065: a checkbox or a hand-edit choice was changed in this opening, so an answer that lands leaves them alone. */
   let touched = false;
   /** A Theme removal or Add asked the file again (#3023): its answer lists the due sets afresh. */
@@ -450,6 +452,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     guidesOwn = false;
     liveAtOpen = r.liveDue;
     countOut = r.counting;
+    failedCount = null;
     touched = false;
     if (!ask) return;
     // #3422 Q44 A: the brand Theme's default picks (#3023 Q701 B); a file not set up writes Theme always.
@@ -775,14 +778,17 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         text.append(h('span', 'p3-upd-setname', x.name));
         if (x.out === 'held') text.append(hook(h('p', 'p3-sub p3-upd-setline p3-upd-heldline', x.line ?? UPDATE_COPY.held), 'update-held-line'));
         else if (x.line) text.append(hook(h('p', 'p3-sub p3-upd-setline', x.line), x.out === 'blocked' ? 'update-blocked-why' : 'update-run-setline'));
-        el.append(lead, tile, text);
+        // #6349: the name and its state share a line, or the state goes under the name, whose words stay whole.
+        const main = h('div', 'p3-upd-runmain');
+        main.append(text);
+        el.append(lead, tile, main);
         if (!x.out) {
           const word = state === 'done' ? (tone !== 'ok' ? UPDATE_COPY.rowTone[tone] : UPDATE_COPY.rowState.done)
             : state === 'running' ? (x.step === 'sets' && now?.fill && now.fill.total > 0 ? UPDATE_COPY.runVariants(Math.min(now.fill.done, now.fill.total), now.fill.total) : UPDATE_COPY.runState.updating)
               : UPDATE_COPY.rowState.waiting;
           const tag = hook(h('span', 'p3-upd-word', word), 'update-run-state');
           tag.dataset.state = state;
-          el.append(tag);
+          main.append(tag);
         }
         list.append(el);
       }
@@ -1537,7 +1543,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       const text = h('div', 'p3-upd-qtext');
       text.append(hook(h('h3', 'p3-upd-runtitle', UPDATE_COPY.lastCheck), 'update-group-title'));
       if (f.present.length) text.append(hook(h('p', 'p3-sub', out ? UPDATE_COPY.setsOutOfDate(out) : UPDATE_COPY.setsUpToDate(f.present.length - unrec.length - offSets.length)), 'update-last-sets'));
-      last.append(statusLead('done', out ? 'warn' : 'ok'), text, btn('p3-btn p3-btn-page p3-upd-again', 'update-check-again', 'check-again', UPDATE_COPY.checkAgain, () => { refocus = 'check-again'; readAfresh(); paint(); }));
+      last.append(statusLead('done', out ? 'warn' : 'ok'), text, btn('p3-btn p3-btn-page p3-upd-again', 'update-check-again', 'check-again', UPDATE_COPY.checkAgain, () => { refocus = 'check-again'; readAfresh(); if (liveAtOpen?.error) failedCount = liveAtOpen; paint(); }));
       body.splice(at < 0 ? body.length : at, 0, none, last);
     }
     // #5198 slice 1: the closed disclosures at the end: the sets with nothing to update, and the sets whose updates are off.
@@ -2007,10 +2013,12 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   let drawn: { readonly parts: BadgeParts; readonly n: number; readonly unseenRun: Kind | null; readonly unseen: Kind | null } | null = null;
   /** #6065: the count of the brand's last change, taken by an open Queue as it lands. Theme's state always follows it. Its
    *  checkbox follows too, and the file is read again against the brand that picks, unless the person has changed a
-   *  checkbox: theirs then stay, and the Theme row says it differs. */
+   *  checkbox: theirs then stay, and the Theme row says it differs. #6172: so is the count after a failed one, once Check
+   *  again asks for it. */
   const takeCount = (r: ReturnType<UpdateFileLend['read']>): void => {
     if (!open || r.run) return;
     if (r.counting) { countOut = true; return; }
+    if (failedCount && r.liveDue && r.liveDue !== failedCount) { countOut = true; failedCount = null; }
     if (!countOut) return;
     const was = themeDueOf(liveAtOpen), now = themeDueOf(r.liveDue);
     countOut = false;

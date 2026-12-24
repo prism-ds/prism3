@@ -66,7 +66,7 @@ import { emptiedLine, emptyFormerPages, formerPageOpenText, formerPagesPruneText
 import { ensureFileComponents } from './file-components';
 import { ensureStyleGuideCells } from './style-guide-cells';
 import type { CellsApi } from './style-guide-cells';
-import { runStyleGuide, removeRetiredTables, carriesNotes, tablesDrawn, untouchedTables, styleGuideSummary, readCatalog, catalogFor, isSetUp } from './style-guide';
+import { runStyleGuide, removeRetiredTables, tablesDrawn, untouchedTables, styleGuideSummary, readCatalog, catalogFor, isSetUp } from './style-guide';
 import type { SgContract } from './style-guide';
 import { TAXONOMY } from './file-taxonomy';
 import { blockHeadersLines, headerFor, pageHeaderItems, placeBlockHeaders } from './page-header';
@@ -126,6 +126,7 @@ import { locateSets, previewUpdate, captureBaselines, previewVerdict, captureVer
 import type { UpdateHost, UpdateTarget } from './update-plan';
 import { scanForPanel } from './panel-scan';
 import { scanLayers } from './layer-scan';
+import { applyRemap, remapVerdict, type RemapHost } from './remap-apply';
 import { scopeWatch } from './scan-scope';
 import { ownBindings } from './own-bindings';
 import { matchTargets, type TargetsHost } from './match-targets';
@@ -3026,6 +3027,20 @@ const layerScan = async (choice: ScopeChoice, input?: BrandInput): Promise<void>
   }
 };
 
+/** #5563: set by `remap-stop`, read by the running Remap between two layers. Cleared when a run starts. */
+let remapStop = false;
+const REMAP_FAILED = '✗ nothing was remapped';
+/** #5563: Remap's matches, written (`remap-apply.ts`). A run that could not start says why, and has written nothing. */
+const remapApply = async (m: Extract<UiToMain, { type: 'remap-apply' }>, sink: ActionSink): Promise<void> => {
+  remapStop = false;
+  try {
+    const r = await applyRemap(figma as unknown as RemapHost, m.edits, m.include, { name: m.name, stopped: () => remapStop, progress: (p) => postToUi({ type: 'remap-progress', ...p }) });
+    sink.post(remapVerdict(r, m.name, m.read));
+  } catch (e) {
+    sink.post({ type: 'remap-result', ok: false, headline: REMAP_FAILED, summary: `write failed: ${failureDetail(e)}`, causes: [], result: null });
+  }
+};
+
 /**
  * WHAT THE BUILD STYLE GUIDES PAGE SHOWS (S11.2): the file's collections, variables and text styles, the tables an
  * unfiltered run would draw, and whether Set up file has run (`catalogFor`, `isSetUp`). Reads only; posts one
@@ -3266,11 +3281,7 @@ const tablesClean = async (confirm: boolean, previewHash: string | null, sink: A
     if (confirm && !guidesNone()) throw new Error('this file keeps style guides. Set Docs › Style guides to None first');
     await loadPagesYielding();
     const pages = figma.root.children as unknown as Parameters<typeof untouchedTables>[0];
-    const count = async () => {
-      const free: { id: string; name: string }[] = [];
-      for (const t of await untouchedTables(pages, handBack())) { const n = await figma.getNodeByIdAsync(t.id); if (n && !carriesNotes(n as unknown as Parameters<typeof carriesNotes>[0])) free.push(t); }
-      return { drawn: tablesDrawn(pages), free };
-    };
+    const count = async () => ({ drawn: tablesDrawn(pages), free: await untouchedTables(pages, handBack()) });
     const c = await count();
     const setsOf = (free: { id: string; name: string }[]) => free.map((t) => ({ set: t.id, name: t.name, n: 1 }));
     const hash = docsHash(of, setsOf(c.free));
@@ -3550,6 +3561,8 @@ export const ACTIONS: AgentActions = {
  */
 /** #3309: the agent command running now, so the activity log can name what an agent's forwarded verdict answered. */
 let agentCmd: string | null = null;
+/** Whether that command is an update's check: it writes nothing, reads no Stop and runs to its end (#4994). */
+let agentCheck = false;
 /** #2368: the announced agent run, with its start notice, until the link publishes its result. */
 let announced: { id: string; cmd: string; notice: NotificationHandler | null } | null = null;
 /** #4864: the last add's notice (Docs', and Components' since #4940), cancelled by the next add's (`add-notice.ts`); never
@@ -3567,6 +3580,7 @@ const acceptedCommands = (): string[] => (PRISM3_DEV ? [...AGENT_COMMANDS, 'run-
  *  `agentStop` at each set boundary. DRAFT (#4994): the words. */
 const askAgentStop = (id: string, by: 'person' | 'agent'): string | null => {
   if (agentCmd !== null && !STOPPABLE.has(agentCmd) && agentStop.running() === id) return `${agentCmd} has no safe place to stop, so it runs to its end`;
+  if (agentCheck && agentStop.running() === id) return `this ${agentCmd} is a check. It writes nothing, so it runs to its end`;
   if (agentCmd === null || !agentStop.ask(id, new Date().toISOString(), by)) return 'no agent run with that id is going now. A run a person started is stopped from the panel';
   if (agentCmd === 'style-guide') styleGuideStop = true;
   return null;
@@ -3584,6 +3598,7 @@ const dispatch = createDispatcher({
   // notice says it is running and that closing Prism3 stops it; the notice stays up until its result is written.
   onStart: (id, cmd, apply, def, confirm) => {
     agentCmd = cmd;
+    agentCheck = (cmd === 'update-file' || cmd === 'update-components') && confirm !== true;
     agentStop.start(id);
     const busy = announces(cmd, confirm === true);
     postToUi({ type: 'agent-started', id, cmd, ...(apply ? { apply: true as const } : {}), ...(cmd === 'build-components' ? { def: def ?? button.id } : {}),
@@ -3911,6 +3926,13 @@ onUiMessage((msg: UiToMain) => {
     case 'layer-scan':
       // #5563 — which layers hold each value. A read: never guarded.
       void layerScan(msg.scope, msg.input);
+      return;
+    case 'remap-apply':
+      // #5563 — Remap's matches, under the file-wide hold. A development build only, as the page that sends it is.
+      if (typeof PRISM3_DEV === 'boolean' && PRISM3_DEV) void guarded('remap', remapApply)(msg, uiSink);
+      return;
+    case 'remap-stop':
+      remapStop = true;
       return;
     case 'scan-stop':
       scanStop = true;

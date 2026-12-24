@@ -65,6 +65,8 @@ layers you list, and refuses FINAL pages, locked layers and `Original · …` co
 | Add, update or remove an annotation | `annotate` |
 | Change text outside an instance | `set-text` |
 
+- **Prism3's own sets are not layers to edit.** To bring them up to date, send `update-file`: a check first, then a confirm
+  with its `previewHash` once the owner has seen what the check lists.
 - **The last four preview first.** Send one without `confirm`, read `planned` and `refused` in the result, then send the
   same args with `confirm: true` and the preview's `previewHash`. A refused confirm wrote nothing: preview again.
 - **`set-layout` takes a variable's full name**, never a number: the brand's root, then the step, such as
