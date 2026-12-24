@@ -38,8 +38,8 @@ export type Catalog = {
   scriptMode: (id: string) => ScriptModeRef | undefined;
 };
 
-/** What a list calls a right-to-left set (owner decision L7 A): "Text field (right to left)", "Checkbox Group (right to left)". */
-const listed = (codeName: string): string => { const part = codeName.split('.')[1]; return `${displayName(codeName)}${part ? ` ${part}` : ''} (right to left)`; };
+/** What a list calls a right-to-left set (owner decision L7 A): "Text field (right to left)", "Checkbox group (right to left)". */
+const listed = (codeName: string): string => { const part = codeName.split('.')[1]; return `${displayName(codeName)}${part ? ` ${part.toLowerCase()}` : ''} (right to left)`; };
 
 /** The right-to-left sets of `ids` as entries, in build order, made from `defs` (`rtlSets`, which refuses by name). */
 export const rtlEntries = (ids: readonly string[], defs: readonly ComponentDef[]): Map<string, { def: ComponentDef; plans: AnatomyPlan[] }> => {

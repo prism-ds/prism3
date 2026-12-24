@@ -36,7 +36,7 @@ const added = two.defs.slice(componentDefs.length);
 ok(two.defs.slice(0, componentDefs.length).every((d, i) => d === componentDefs[i]), 'B every left-to-right component is there, unchanged and first');
 ok(added.map((d) => `${d.id} ${two.project(d).length}`).join(', ') === '_rtl/field-label 24, _rtl/icon 1, _rtl/field-message 4, rtl/textarea 72, rtl/checkbox-row 6, rtl/checkbox-group 6', `B entries: the two, with what they nest first (${added.map((d) => `${d.id} ${two.project(d).length}`).join(', ')})`);
 const names = ['rtl/textarea', 'rtl/checkbox-group', '_rtl/field-label'].map((id) => added.find((d) => d.id === id)?.name).join();
-ok(names === 'Textarea (right to left),Checkbox Group (right to left),Field label (right to left)', `B name: a list calls it what the owner chose (${names})`);
+ok(names === 'Textarea (right to left),Checkbox group (right to left),Field label (right to left)', `B name: a list calls it what the owner chose (${names})`);
 ok(added.map((d) => sourceIdOf(d.id)).join() === 'field-label,icon,field-message,textarea,checkbox-row,checkbox-group' && sourceIdOf('button') === 'button', `B source: each sits with the component it comes from (${added.map((d) => sourceIdOf(d.id)).join()})`);
 const area = two.defs.find((d) => d.id === 'rtl/textarea')!;
 ok(two.project(area).every((p) => p.component === 'rtl/textarea'), 'B plans: an entry gives the right-to-left plans, not its source\'s');
