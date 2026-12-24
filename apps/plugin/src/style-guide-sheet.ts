@@ -140,6 +140,17 @@ export const sheetWriter = (h: SheetHost) => {
     return i;
   };
 
+  /** The narrow column's texts: Prism3's refreshed, each found by the title it was given, and one the column never had added.
+   *  The column records which it had, so a text a designer deleted stays deleted. */
+  const texts = async (column: SgNode, shown: readonly SgMode[] | null): Promise<void> => {
+    const had = readRecord(column, WORDS_KEY).split('|');
+    for (const [Title, Description] of columnOf(shown)) {
+      const mine = kids(column).filter((t) => wroteIn(t).Title === Title), t = mine.length || had.includes(Title) ? null : await instance('text', 'text');
+      for (const k of t ? [t] : mine) write(k, { Title, Description });
+      if (t) { column.appendChild?.(t); had.push(Title); writeRecord(column, WORDS_KEY, had.join('|')); }
+    }
+  };
+
   /** A new sheet's layers: the header, the narrow column and the empty sections. The caller names, marks and places it. */
   const build = async (shown: readonly SgMode[] | null): Promise<{ frame: SgNode; sections: SgNode }> => {
     const f = h.createFrame();
@@ -155,17 +166,14 @@ export const sheetWriter = (h: SheetHost) => {
     lay(sections, 'VERTICAL', SECTION_GAP, SECTION_W);
     body.paddingTop = SHEET_PAD; body.paddingRight = SHEET_PAD; body.paddingBottom = SHEET_PAD; body.paddingLeft = SHEET_PAD;
     lay(body, 'HORIZONTAL', SHEET_PAD, SHEET_W);
-    for (const [Title, Description] of columnOf(shown)) {
-      const t = await instance('text', 'text');
-      if (t) { write(t, { Title, Description }); column.appendChild?.(t); }
-    }
+    await texts(column, shown);
     return { frame: f, sections };
   };
 
-  /** The header's words, and a tab for each sheet beside this one, its own marked. The narrow column's texts are refreshed too, each found by the title Prism3 gave it. */
-  const head = (sheet: SgNode, title: string, id: string, brand: string, tabs: readonly string[], shown: readonly SgMode[] | null): void => {
+  /** The header's words, and a tab for each sheet beside this one, its own marked; and the narrow column's texts. */
+  const head = async (sheet: SgNode, title: string, id: string, brand: string, tabs: readonly string[], shown: readonly SgMode[] | null): Promise<void> => {
     const column = kids(sheet).flatMap(kids).find((n) => h.part(n) === 'column');
-    for (const [Title, Description] of columnOf(shown)) for (const t of column ? kids(column) : []) if (wroteIn(t).Title === Title) write(t, { Title, Description });
+    if (column) await texts(column, shown);
     const header = kids(sheet).find((n) => h.part(n) === 'group-header');
     if (!header) return;
     const names = tabs.slice(0, TAB_SLOTS);

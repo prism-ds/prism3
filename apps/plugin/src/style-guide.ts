@@ -3690,7 +3690,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     }
     // Every sheet's header names the sheets that are there.
     const row = sheetsOn(p), titles = row.map((g) => styleGuideGroup(readRecord(g, GROUP_KEY))!.title);
-    for (const [i, g] of row.entries()) sheet.head(g, titles[i], readRecord(g, GROUP_KEY), run.brand ?? '', titles, shownIn(readRecord(g, GROUP_KEY)));
+    for (const [i, g] of row.entries()) await sheet.head(g, titles[i], readRecord(g, GROUP_KEY), run.brand ?? '', titles, shownIn(readRecord(g, GROUP_KEY)));
   }
   /** The sheets side by side, right of the first: each new one, and each still where Prism3 put it. */
   const layRow = (p: SgPage): void => {

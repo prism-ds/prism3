@@ -884,13 +884,23 @@ export const overrideGroundRgb = (
  * THE QUIET STATUS BACKGROUND IN DARK (#5792, owner Q5792.5 B, 2026-12-22). In a standard dark mode
  * `foreground.<status>-subtle` is the solid status fill, `foreground.<status>`, at `opacity.20`: see-through, so it reads
  * as a wash of the status color on the page and on a card. It was a near-black palette step at full chroma, so red read
- * as maroon. Both sources are existing tokens (the `tint` model, #1614), so nothing is minted. Light, both high contrast
- * modes and the inverse band keep the solid step, and a brand's own dark override of the role is that solid step.
+ * as maroon. Both sources are existing tokens (the `tint` model, #1614), so nothing is minted. Light on a white page, both
+ * high contrast modes and the inverse band keep the solid step, and a brand's own override of the role is that solid step.
  */
 export const QUIET_STATUS_OPACITY = 20;
+/** The same on a LIGHT page the brand moved off white (#5976, owner Q-R10.7 B and Q-BL3.1 A, 2026-12-23): the status fill at
+ *  `opacity.10`, however gray the page is. It climbed the status ramp with the page, so a page at 100 gave vivid 150 fills. A
+ *  white light page keeps its solid 025 step. */
+export const QUIET_STATUS_OPACITY_LIGHT = 10;
+/** Whether a light page takes that wash: a gray step lighter than 400. From 400 down no ink reads both on the wash over the page
+ *  and on the wash over a white dialog, so the pick would fit neither (1.4:1 on a 400 page); those keep the solid step. */
+const lightWashPage = (page: number | undefined): boolean => page !== undefined && page > 0 && page < 400;
 /** The grounds a see-through status background sits on: the page, its second tier (the contrast floor by default), a card
  *  and the raised panel. An ink on the background is held to its bar over every one of them. */
 export const QUIET_STATUS_GROUNDS = ['background.primary', 'background.secondary', 'foreground.primary', 'foreground.raised'] as const;
+/** A blend in whole channel values, as a screen paints it, so a ratio measured from it is the one a designer measures. The ink
+ *  picks and the contrast check both read it: an exact blend in one let an ink clear 4.5:1 there and read 4.4997 in the other. */
+const painted = (c: RGB): RGB => ({ r: Math.round(c.r), g: Math.round(c.g), b: Math.round(c.b) });
 /** The color or colors a surface role shows as: its own when solid, or the blend over each of `QUIET_STATUS_GROUNDS` when
  *  it is a see-through surface, at the alpha that ships. The one place a surface's `hex` may be read as what is seen. */
 export const shownColors = (roles: Readonly<Record<string, { hex: string; alpha?: number; tint?: TintSource; model?: ContrastModel } | undefined>>, key: string, format: Theme['colorFormat'] = 'hex'): RGB[] => {
@@ -899,8 +909,6 @@ export const shownColors = (roles: Readonly<Record<string, { hex: string; alpha?
   const own = hexToRgb(r.hex);
   if (!r.tint || r.alpha === undefined || r.model === 'ink-on-composite') return [own];
   const a = emittedAlpha(r.alpha, format);
-  // Whole channel values, as a screen paints them, so a ratio printed from here is the one a designer measures.
-  const painted = (c: RGB): RGB => ({ r: Math.round(c.r), g: Math.round(c.g), b: Math.round(c.b) });
   return QUIET_STATUS_GROUNDS.flatMap((g) => { const under = roles[g]; return under ? [painted(composite(hexToRgb(under.hex), own, a))] : []; });
 };
 /** An ink's lowest contrast on a surface role, over every color the surface shows as. */
@@ -1372,14 +1380,16 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   const neutralLow = (): Cand => pStep(r2p.neutral, cfg.family === 'light' ? 200 : darkGray(200));
   const tintStep = cfg.tintNum ?? (cfg.family === 'light' ? 100 : 900);   // subtle semantic SURFACE tint (#5185 rule 2)
   const mutedStep = cfg.family === 'light' ? 450 : 350;      // muted semantic INK
+  const quietOpacity = cfg.family === 'light' ? QUIET_STATUS_OPACITY_LIGHT : QUIET_STATUS_OPACITY;
   // The subtle tint SURFACE for a semantic role, resolved once. `foreground.<r>-subtle` paints it and
   // the semantic ink is gated against it (below), so the two must not be able to drift apart.
   const subtleTint = (r: Role): Cand => pStep(palOf(r2p[r]), tintStep);
-  // In a standard dark mode the page's tint is see-through instead (#5792, `QUIET_STATUS_OPACITY`): the solid fill this
+  // In a standard dark mode, and in light on a tinted page (`lightWashPage`, #5976), the page's tint is see-through
+  // instead (#5792, `QUIET_STATUS_OPACITY`): the solid fill this
   // mode ships, a brand's override of that fill included, since the token aliases the fill role. `undefined` where the
   // tint stays the solid step above.
   const quietFill = (r: Role): Cand | undefined => {
-    if (cfg.family !== 'dark' || cfg.kind !== 'standard' || ovRgb.has(`foreground.${r}-subtle`)) return undefined;
+    if (cfg.kind !== 'standard' || (cfg.family === 'light' && !lightWashPage(cfg.baseNum)) || ovRgb.has(`foreground.${r}-subtle`)) return undefined;
     const ov = ovRefs[`foreground.${r}`], solid = paletteRole(r, floorRgb, fillFloorMin);
     return ov ? cand(`${ns}.${ov.palette}.${ov.step}`, ovRgb.get(`foreground.${r}`)!) : solid;
   };
@@ -1388,9 +1398,10 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   const subtleTintShown = (r: Role): RGB[] => {
     const fill = quietFill(r);
     if (!fill) return [asGround(`foreground.${r}-subtle`, subtleTint(r).rgb)];
-    const a = emittedAlpha(QUIET_STATUS_OPACITY / 100, theme.colorFormat);
+    const a = emittedAlpha(quietOpacity / 100, theme.colorFormat);
     const card = asGround('foreground.primary', cfg.fg.primary.rgb);
-    return [pageGroundRgb(), asGround('background.secondary', cfg.bg.secondary.rgb), card, asGround('foreground.raised', card)].map((g) => composite(g, fill.rgb, a));
+    const raised = raisedAs === 'white' ? WHITE : raisedAs === 'page' ? cfg.bg.primary.rgb : card;
+    return [pageGroundRgb(), asGround('background.secondary', cfg.bg.secondary.rgb), card, asGround('foreground.raised', raised)].map((g) => painted(composite(g, fill.rgb, a)));
   };
   // The see-through ones alone, for the walked ink states' guard. Empty in every mode whose tints are solid.
   const quietSeen = SEMANTICS.flatMap((r) => (quietFill(r) ? subtleTintShown(r) : []));
@@ -1658,8 +1669,8 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   for (const r of SEMANTICS) {
     const key = `foreground.${r}-subtle`, fill = quietFill(r);
     if (!fill) { putSurf(key, subtleTint(r), `Subtle ${r} tint surface — banners, badges, selected rows`); continue; }
-    putSurf(key, fill, `Subtle ${r} tint surface — the solid ${r} fill at opacity.${QUIET_STATUS_OPACITY}, see-through, for banners, badges and selected rows`);
-    Object.assign(roleAt(key), { alpha: QUIET_STATUS_OPACITY / 100, tint: { fill: `foreground.${r}`, opacity: QUIET_STATUS_OPACITY } });
+    putSurf(key, fill, `Subtle ${r} tint surface — the solid ${r} fill at opacity.${quietOpacity}, see-through, for banners, badges and selected rows`);
+    Object.assign(roleAt(key), { alpha: quietOpacity / 100, tint: { fill: `foreground.${r}`, opacity: quietOpacity } });
     // What it looks like on the page, never the opaque fill: this map holds colors as seen.
     rgbByRole.set(key, subtleTintShown(r)[0]!);
   }
