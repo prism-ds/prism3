@@ -6,6 +6,7 @@
 - `packages/engine/README.md`: the CLI and MCP server run with nothing installed, but the tests and `regen.ts` need `npm ci`. The tool table has all eight MCP tools. A contrast count that no longer matched is gone.
 - `apps/plugin/README.md`: Run, the two plugins and Releasing come first, then the scope notes. The sections moved whole. "All 23 map" is now "every registered def maps", because the count was 76 and will move again.
 - `docs/22`: marked done, its three open decisions marked closed, its component build marked wired, and two wrong locations fixed.
+- `docs/06` says it was adopted, not that it is a proposal.
 - `docs/09` §5, `docs/14` and `docs/36` carry a one-line status saying what is no longer true. Their text stays as written.
 
 **New: `docs/README.md`.** One row for each numbered doc, marked Current, Proposal or Done. Two arms in `packages/engine/test.ts` hold it: every numbered doc has one row and a status the page defines, and the engine README's tool table matches the tools `mcp.ts` serves. Neither can tell whether a status is right; that is a reader's judgment.
