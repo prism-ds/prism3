@@ -166,7 +166,8 @@ export const PARTS = { color: ['color-palettes', 'color-fills', 'color-contrast'
 
 /** Controls that set nothing: help, the ways around the page, and a picker's own parts. */
 const NOT_SETTINGS = [at('lever-info'), at('palettes-advanced'), at('type-advanced'), '.p3-jump-link', '.p3-next', at('step-picker') + ' *', at('value-picker') + ' *',
-  at('changed-filters') + ' *', at('italic-reset')];   // #5484: the filters only hide rows; Reset only takes a choice back
+  at('changed-filters') + ' *', at('italic-reset'),
+  at('mode-line-back')];   // #5484: the filters only hide rows; Reset only takes a choice back; the mode line's button only changes the mode in view
 const selectorsOf = (s) => [...(s.settings ?? []), ...(s.shades ?? [])].map(([, sel]) => sel.replace(/ option\[.*$/, ''));
 export const LISTED = [...new Set(STAGES.flatMap(selectorsOf)), ...NOT_SETTINGS];
 
