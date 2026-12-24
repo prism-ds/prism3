@@ -162,7 +162,7 @@ Keyed by `ratio`, `status`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `frame` | `color.background.secondary` | — | — | — |
+| `frame` | `color.foreground.tertiary` | — | — | — |
 
 **ratio=4:3, status=loaded**
 
@@ -188,7 +188,7 @@ Keyed by `ratio`, `status`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `frame` | `color.background.secondary` | — | — | — |
+| `frame` | `color.foreground.tertiary` | — | — | — |
 
 **ratio=2:3, status=loaded**
 
@@ -214,7 +214,7 @@ Keyed by `ratio`, `status`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `frame` | `color.background.secondary` | — | — | — |
+| `frame` | `color.foreground.tertiary` | — | — | — |
 
 **ratio=3:4, status=loaded**
 
@@ -240,7 +240,7 @@ Keyed by `ratio`, `status`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `frame` | `color.background.secondary` | — | — | — |
+| `frame` | `color.foreground.tertiary` | — | — | — |
 
 **ratio=4:5, status=loaded**
 
@@ -266,7 +266,7 @@ Keyed by `ratio`, `status`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `frame` | `color.background.secondary` | — | — | — |
+| `frame` | `color.foreground.tertiary` | — | — | — |
 
 **ratio=1:1, status=loaded**
 
@@ -292,7 +292,7 @@ Keyed by `ratio`, `status`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `frame` | `color.background.secondary` | — | — | — |
+| `frame` | `color.foreground.tertiary` | — | — | — |
 
 **ratio=3:2, status=loaded**
 
@@ -318,7 +318,7 @@ Keyed by `ratio`, `status`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `frame` | `color.background.secondary` | — | — | — |
+| `frame` | `color.foreground.tertiary` | — | — | — |
 
 **ratio=16:9, status=loaded**
 
