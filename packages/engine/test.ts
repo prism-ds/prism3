@@ -26310,6 +26310,22 @@ arm: {
       && /150px/.test(paypalContested) && /floor stays 120/.test(paypalContested) && /code-only provider note in codeOnly/.test(paypalContested)
       && plans.filter((p) => p.coord.provider === 'paypal').every((p) => p.root.minWidth === 120),
       `#3175 PAYPAL WIDTH NOTE: PayPal's 150px SDK minimum is a code-only note in codeOnly and contested, and the PayPal members keep the 120 floor (codeOnly '${paypalWidthNote || 'missing'}'; contested '${paypalContested || 'missing'}')`);
+    // #4556 (owner decision B): Wallet button and Sign-in button share one `fullWidth` prop, false by default, and both hug as
+    // drawn. Hugging leans on the providers' smallest widths, so the wallet's width note gives each, typed here from the
+    // providers' own pages (read 2026-12-22): Apple Pay 140 titled, Google Pay 240 and 160, Shop Pay 193 for "Buy with".
+    // Mutation: `fullWidth` default true on either def, or the note back to "fills its column, with a 120px floor" → this arm.
+    {
+      const pair = ['wallet-button', 'sign-in-button'].map((id) => componentDefs.find((d) => d.id === id)!);
+      const says = pair.map((d) => {
+        const p = d.props.filter((x) => x.name === 'fullWidth');
+        const x = (d.anatomy?.parts[d.anatomy.root] as { layout?: { sizing?: { x?: string } } } | undefined)?.layout?.sizing?.x;
+        return `${d.id}: ${p.length} prop, ${p[0]?.type}, default ${String(p[0]?.default)}, drawn ${x}`;
+      });
+      const wantWidths = [/hugs by default, and fullWidth makes it fill its column/, /140 for its titled buttons/, /240 for Google Pay plain, buy and pay, and 160 for its other wordings/, /120 for Shop Pay and 193 for its "Buy with"/, /buttonSizeMode is fill/];
+      const unsaid = wantWidths.filter((r) => !r.test(paypalWidthNote)).map(String);
+      ok(says.every((v) => / 1 prop, boolean, default false, drawn hug$/.test(v)) && unsaid.length === 0,
+        `#4556 HUG BY DEFAULT: Wallet button and Sign-in button share a fullWidth prop, false by default, and Wallet's width note gives each provider's smallest width (${says.join('; ')}; not in the note: ${unsaid.join(', ') || 'none'})`);
+    }
     // Radius: Google Pay's at most half the height, at every density.
     const corners = ['topLeftRadius', 'topRightRadius', 'bottomLeftRadius', 'bottomRightRadius'] as const;
     const overHalf = (bs: typeof builds) => plans.filter((p) => RULES[String(p.coord.provider)]?.halfHeightRadius).flatMap((p) => bs.flatMap((b) => {

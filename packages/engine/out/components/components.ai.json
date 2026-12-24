@@ -1946,6 +1946,13 @@
           "default": "plain",
           "required": false,
           "description": "The provider's wording, from its own list, passed to the provider as its button type: plain shows the logo alone; buy, checkout, donate, order, pay and subscribe add the provider's words, translated by the provider. A value the provider does not offer falls back to plain."
+        },
+        {
+          "name": "fullWidth",
+          "type": "boolean",
+          "default": false,
+          "required": false,
+          "description": "Fill the column instead of hugging the provider's button. The button never drops under the provider's smallest width."
         }
       ],
       "states": [
@@ -2002,7 +2009,7 @@
       "docs": {
         "usage": "Offer the wallets the checkout accepts as a row or stack of buttons, each the same height, above or beside the card form. Pick each provider's style for the ground, and let the provider draw the button.",
         "do": [
-          "Give every wallet button in a group the same size",
+          "Give every wallet button in a group the same size, and set fullWidth on each one in a stack so their edges line up",
           "Pick dark styles on light grounds and light styles on dark grounds",
           "Keep clear space around each button"
         ],
