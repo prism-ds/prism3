@@ -750,7 +750,7 @@ export const parseCommand = (raw: unknown): ParsedCommand => {
       if (args.confirm !== undefined && typeof args.confirm !== 'boolean') {
         return fail('bad-args', 'panels-clean takes args.confirm: false (or none) to count, true to remove the unedited panels');
       }
-      if (args.of !== undefined && args.of !== 'specs') return fail('bad-args', 'panels-clean takes args.of: specs, or none for the usage panels');
+      if (args.of !== undefined && args.of !== 'specs') return fail('bad-args', 'panels-clean takes args.of: specs, or none for the usage sheets');
       return { ok: true, command: { ...base, cmd: 'panels-clean', args: { ...(args.confirm === undefined ? {} : { confirm: args.confirm }), ...(args.of ? { of: 'specs' as const } : {}) } } };
     // #3394: the one Theme write that takes changes rather than a whole brand.
     case 'set-override': {
