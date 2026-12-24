@@ -126,6 +126,7 @@ import { locateSets, previewUpdate, captureBaselines, previewVerdict, captureVer
 import type { UpdateHost, UpdateTarget } from './update-plan';
 import { scanForPanel } from './panel-scan';
 import { scanLayers } from './layer-scan';
+import { applyRemap, remapVerdict, type RemapHost } from './remap-apply';
 import { scopeWatch } from './scan-scope';
 import { ownBindings } from './own-bindings';
 import { matchTargets, type TargetsHost } from './match-targets';
@@ -3026,6 +3027,20 @@ const layerScan = async (choice: ScopeChoice, input?: BrandInput): Promise<void>
   }
 };
 
+/** #5563: set by `remap-stop`, read by the running Remap between two layers. Cleared when a run starts. */
+let remapStop = false;
+const REMAP_FAILED = '✗ nothing was remapped';
+/** #5563: Remap's matches, written (`remap-apply.ts`). A run that could not start says why, and has written nothing. */
+const remapApply = async (m: Extract<UiToMain, { type: 'remap-apply' }>, sink: ActionSink): Promise<void> => {
+  remapStop = false;
+  try {
+    const r = await applyRemap(figma as unknown as RemapHost, m.edits, m.include, { name: m.name, stopped: () => remapStop, progress: (p) => postToUi({ type: 'remap-progress', ...p }) });
+    sink.post(remapVerdict(r, m.name, m.read));
+  } catch (e) {
+    sink.post({ type: 'remap-result', ok: false, headline: REMAP_FAILED, summary: `write failed: ${failureDetail(e)}`, causes: [], result: null });
+  }
+};
+
 /**
  * WHAT THE BUILD STYLE GUIDES PAGE SHOWS (S11.2): the file's collections, variables and text styles, the tables an
  * unfiltered run would draw, and whether Set up file has run (`catalogFor`, `isSetUp`). Reads only; posts one
@@ -3911,6 +3926,13 @@ onUiMessage((msg: UiToMain) => {
     case 'layer-scan':
       // #5563 — which layers hold each value. A read: never guarded.
       void layerScan(msg.scope, msg.input);
+      return;
+    case 'remap-apply':
+      // #5563 — Remap's matches, under the file-wide hold. A development build only, as the page that sends it is.
+      if (typeof PRISM3_DEV === 'boolean' && PRISM3_DEV) void guarded('remap', remapApply)(msg, uiSink);
+      return;
+    case 'remap-stop':
+      remapStop = true;
       return;
     case 'scan-stop':
       scanStop = true;
