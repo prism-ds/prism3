@@ -109,8 +109,6 @@ ready line on stderr naming its tools and skills, then waits for JSON-RPC on std
 | `get_component` | One component's contract: its props, its accessibility rules, and the token each part takes at each size and state. Pass `brand` for that brand's names and values, and `variant` (`{ "size": "large", "state": "hover" }`) for one variant alone, in about a tenth of the length. |
 | `get_tokens` | Looks tokens up by name for a brand. A token returns its value in every mode, its CSS name, when to use it and its contrast. A group (`radius`, `color.text`) returns each token in it. |
 | `score_consumption` | Scores generated output against a brand's tokens: invented tokens, primitive leaks, and contrast for the pairs you give it. |
-| `list_components` | Lists every component with its id, name, one-line summary and status. Call it before composing UI. |
-| `get_component` | Gets one component's contract: its props, variants, states, parts with the tokens they may bind, and guidance. Pass a brand to get token values too. |
 | `export_theme` | Writes the files the CLI writes, under the same names (`<id>.tokens.json`, the `<id>.base.tokens.json` + overlay set, `<id>.ai.json`), and a `figma/` folder, and returns a list of what it wrote. `include: ["componentSpecs"]` writes the component contracts (`<id>.component-contracts.json`). `include` replaces the default, so pass `["tokens", "aiMetadata", "figma", "componentSpecs"]` for everything. For one release it also writes the old unprefixed names (`tokens.json`, `ai-metadata.json`). |
 
 `export_theme` writes relative to the directory the client starts the server in; in Claude Code

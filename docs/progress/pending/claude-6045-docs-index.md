@@ -3,7 +3,7 @@
 **The privacy line first.** Studio's README said it makes no network calls at runtime. It makes one, on purpose (#3138): when a brand names a font the browser can't draw, it asks Google Fonts, which receives the font's name and the viewer's IP address. The README now says so.
 
 **Also corrected, each against the code or the tracker:**
-- `packages/engine/README.md`: the CLI and MCP server run with nothing installed, but the tests and `regen.ts` need `npm ci`. The tool table has all eight MCP tools. A contrast count that no longer matched is gone.
+- `packages/engine/README.md`: the CLI and MCP server run with nothing installed, but the tests and `regen.ts` need `npm ci`. A test now holds the tool table to the tools `mcp.ts` serves. A contrast count that no longer matched is gone.
 - `apps/plugin/README.md`: Run, the two plugins and Releasing come first, then the scope notes. The sections moved whole. "All 23 map" is now "every registered def maps", because the count was 76 and will move again.
 - `docs/22`: marked done, its three open decisions marked closed, its component build marked wired, and two wrong locations fixed.
 - `docs/06` says it was adopted, not that it is a proposal.

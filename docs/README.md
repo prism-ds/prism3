@@ -44,7 +44,7 @@ each live decision, and a doc marked Done can still own one.
 | [16](16-code-review-findings.md) | Findings from the July 2026 code review | Done |
 | [17](17-consumption-eval.md) | Measuring whether an agent uses the tokens correctly | Current |
 | [18](18-plugin-and-host-architecture.md) | What a Figma plugin can and can't do, and how the hosts share code | Current |
-| [19](19-code-library-and-dx.md) | The code component library and how it is delivered | Proposal |
+| [19](19-code-library-and-dx.md) | The code component library and how it is delivered. The definitions are built; most of the code side is not | Current |
 | [20](20-interactive-color-system.md) | The interactive color system | Current |
 | [21](21-semantic-role-rebasing.md) | Pointing any semantic role at another palette | Current |
 | [22](22-plugin-plan.md) | The plugin's build plan | Done |

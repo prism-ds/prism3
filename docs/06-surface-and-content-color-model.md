@@ -1,4 +1,4 @@
-# 06 — Surface & content colour model (proposal)
+# 06 — Surface & content colour model
 
 **Status:** accepted and built; this is the model the engine emits (status updated 2026-12-24). It
 was written as a proposal on 2026-06-29, so it still speaks of the layer it replaced as current.
