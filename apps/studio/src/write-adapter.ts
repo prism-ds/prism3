@@ -39,7 +39,9 @@ export type HostMessage =
   // on a clean apply, on an agent's, from a host that sends none, or on a malformed list.
   // `chosen` (the review of #3518): with `collisions`, the choices that apply already used, posted back with the new ones;
   // `null` when it used none, without `collisions`, or malformed.
-  | { kind: 'apply-result'; ok: boolean; headline: string; summary: string; lines: readonly string[] | null; collisions: readonly CollisionView[] | null; chosen: CollisionChoices | null }
+  | { kind: 'apply-result'; ok: boolean; headline: string; summary: string; lines: readonly string[] | null; collisions: readonly CollisionView[] | null; chosen: CollisionChoices | null;
+      /** #5484: the variables and styles it created; absent when the host did not say. */
+      added?: { readonly variables: number; readonly styles: number } }
   // `causes` (#3326): why the run is not clean, as the writer sent it (`Cause`); `null` from a host that sends none, or a
   // malformed list.
   | { kind: 'component-result'; ok: boolean; headline: string; summary: string; completed: boolean; lines: readonly string[] | null; causes: readonly Cause[] | null;
@@ -60,7 +62,8 @@ export type HostMessage =
   // skeleton get laid" is separately true and separately actionable from a theme or component write,
   // so it needs its own verdict slot and cannot overwrite theirs.
   /** `completed` (#6016): not ok, but the setup ran to its end, so a run goes on. */
-  | { kind: 'file-setup-result'; ok: boolean; headline: string; summary: string; completed?: true }
+  /** `pages` (#5484): how many it made; absent when the host did not say. */
+  | { kind: 'file-setup-result'; ok: boolean; headline: string; summary: string; completed?: true; pages?: number }
   // #3394 — the agent link's color overrides: a preview, or a write, its own row (Q3394.7 A).
   | { kind: 'override-result'; ok: boolean; preview: boolean; applied: boolean; headline: string; summary: string; lines: readonly string[] | null }
   // #5329 — the agent's node writes, one operation, "Layer edits": its run's verdict, the panel's only (Q5316.1 A).
@@ -683,6 +686,11 @@ const catalogOf = (c: unknown): StyleGuideCatalog | null => {
   return { setUp: o.setUp === true, collections, tables, notes };
 };
 
+const isCount = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0;
+const addedOf = (v: unknown): { added?: { variables: number; styles: number } } => {
+  const { variables, styles } = (v ?? {}) as { variables?: unknown; styles?: unknown };
+  return isCount(variables) && isCount(styles) ? { added: { variables, styles } } : {};
+};
 /** One entry per `MainToUi` kind, keyed by the union itself, so a kind added in `messages.ts` is a compile
  *  error here until it is either handled or declared `null`. `null` means the kind is not this adapter's:
  *  it is dropped here, as any unknown `type` is. Every entry is a function or `null`, never a call, so the
@@ -690,7 +698,7 @@ const catalogOf = (c: unknown): StyleGuideCatalog | null => {
 const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   'apply-result': (m) => {
     const collisions = m.ok ? null : collisionsOf(m.collisions);
-    return { ...verdict('apply-result', m, '✓ applied', '✗ apply failed'), lines: linesOf(m.lines), collisions, chosen: collisions ? chosenOf(m.chosen) : null };
+    return { ...verdict('apply-result', m, '✓ applied', '✗ apply failed'), lines: linesOf(m.lines), collisions, chosen: collisions ? chosenOf(m.chosen) : null, ...addedOf(m.added) };
   },
   // The default says "built" without a count, because an older host that sends no headline sends no
   // counts to put in one either.
@@ -701,7 +709,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   'component-update-result': (m) => ({ ...verdict('component-update-result', m, '✓ checked', '✗ check failed'), lines: linesOf(m.lines),   // #2265
     publish: typeof m.publish === 'string' && m.publish ? m.publish : null, causes: causesOf(m.causes), completed: m.completed === true, ...(m.look === true ? { look: true as const } : {}),
     ...(typeof m.sets === 'number' && Number.isInteger(m.sets) && m.sets >= 0 ? { sets: m.sets } : {}) }),   // #2858, #3326, #3711, #4067
-  'file-setup-result': (m) => ({ ...verdict('file-setup-result', m, '✓ file set up', '✗ setup failed'), ...(m.completed === true ? { completed: true as const } : {}) }),   // #1558
+  'file-setup-result': (m) => ({ ...verdict('file-setup-result', m, '✓ file set up', '✗ setup failed'), ...(m.completed === true ? { completed: true as const } : {}), ...(isCount(m.pages) ? { pages: m.pages } : {}) }),   // #1558
   // #3394: the plugin always sends a headline; one that arrives without falls back to the summary's first words.
   'override-result': (m) => {
     const summary = String(m.summary ?? '');

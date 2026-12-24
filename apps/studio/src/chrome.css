@@ -1723,6 +1723,23 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-frame[data-w="narrow"] .p3-start-wayend { margin-left: auto; }
 .p3-start-waytitle { margin: 0; font-size: var(--p3-fs-14); font-weight: var(--p3-fw-strong); line-height: var(--p3-lh-compact); }
 .p3-start-way[data-off="true"] .p3-start-waytitle { color: var(--p3-text-2); font-weight: var(--p3-fw-default); }
+/* #5484 (Q-FR1 A, plugin only): Start's three steps. Each has its number, or its check once done, beside its name. */
+.p3-start-main[hidden] { display: none; }
+.p3-start-steps { display: grid; margin: 0; padding: 0; list-style: none; }
+.p3-start-step { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 var(--p3-space-150); padding-block: var(--p3-space-200); border-top: var(--p3-bw-hairline) solid var(--p3-line-1); }
+.p3-start-step:first-child { border-top: 0; padding-top: 0; }
+.p3-start-step:last-child { padding-bottom: 0; }
+.p3-start-step > :not(.p3-start-stepmark) { grid-column: 2; }
+.p3-start-step > :is(.p3-review-hint, .p3-start-err) { margin: 0; }
+.p3-start-step > .p3-review-actions { margin-top: var(--p3-space-100); }
+.p3-start-step > .p3-review-actions > .p3-btn-ghost:first-child { margin-left: calc(var(--p3-space-200) * -1); }
+.p3-start-step > .p3-op-prog { margin-block: var(--p3-space-075) var(--p3-space-050); }
+.p3-start-step[data-state="running"] > .p3-start-stepmark { align-self: center; }
+.p3-start-step .p3-start-waytitle:focus:not(:focus-visible) { outline: none; }
+.p3-start-step[data-state="later"] .p3-start-waytitle { color: var(--p3-text-2); font-weight: var(--p3-fw-default); }
+.p3-start-stepmark { display: grid; place-items: center; box-sizing: border-box; width: var(--p3-icon-md); height: var(--p3-icon-md); border: var(--p3-bw-hairline) solid var(--p3-text); border-radius: var(--p3-radius-pill); font-size: var(--p3-fs-12); font-weight: var(--p3-fw-strong); }
+.p3-start-step[data-state="later"] > .p3-start-stepmark { border-color: var(--p3-icon-2); color: var(--p3-text-2); font-weight: var(--p3-fw-default); }
+.p3-start-step[data-state="done"] > .p3-start-stepmark { border-color: var(--p3-ok-icon); background: var(--p3-ok-icon); color: var(--p3-bg-page); }
 .p3-start-under { display: grid; gap: var(--p3-space-100); margin-top: var(--p3-space-150); }
 .p3-start-under > .p3-start-paste, .p3-start-under > .p3-start-row { margin-top: 0; }
 .p3-start-chips { display: flex; flex-wrap: wrap; gap: var(--p3-space-100); margin-top: var(--p3-space-100); }

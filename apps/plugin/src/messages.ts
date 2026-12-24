@@ -518,6 +518,9 @@ export type MainToUi =
    *  would make the summary's wording load-bearing, and the next edit to it would silently change what
    *  the pill claims. */
   | { type: 'apply-result'; ok: boolean; headline: string; summary: string;
+    /** #5484 (Q-FR1 A): the variables and styles this apply created, for Start's finished step. The panel's only, and absent
+     *  when nothing was written. */
+    added?: { variables: number; styles: number };
     /** The summary's items, one per line, for the Activity drawer (#2177): the same words as `summary`, split where
      *  the builder joins them (per axis, per note), without the joining separator. Built from the one list `summary`
      *  is joined from (`fromClauses` in `apply-summary.ts`), so the drawer never re-parses the prose. The agent link's
@@ -594,7 +597,8 @@ export type MainToUi =
    *  write, so it needs its own state to be pending in and its own verdict slot. `headline` obeys the same
    *  ≤24-char pill budget; `summary` names the pages created and any font miss on the template assets. */
   /** `completed` (#6016): with `ok: false`, the setup ran to its end and part of it was refused, so a run goes on. */
-  | { type: 'file-setup-result'; ok: boolean; completed?: boolean; headline: string; summary: string }
+  /** `pages` (#5484): how many it made, for Start's finished step. */
+  | { type: 'file-setup-result'; ok: boolean; completed?: boolean; headline: string; summary: string; pages?: number }
   /** Result of a `style-guide` run (#259) — the same `{ok, headline, summary}` shape, its own kind and slot.
    *  `summary` names the tables created and updated, the tokens added, removed or changed, and every skip. */
   | { type: 'style-guide-result'; ok: boolean; headline: string; summary: string;

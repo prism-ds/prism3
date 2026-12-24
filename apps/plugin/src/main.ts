@@ -744,7 +744,11 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
         weightFallbacks, retiredWeights: rw, ...(brandFonts.length ? { brandFonts } : {}),
       },
     });
-    postVerdict({ type: 'apply-result', ok: misses === 0, headline: applyHeadline(misses, ts.skipped.length), summary, lines }, sink);
+    const added = {
+      variables: r.paletteCreated + r.colorCreated + floatCreated + fontVarCreated + motionCreated + (bl?.created ?? 0),
+      styles: ts.created + s.effects.created + s.paints.created + gs.created + as.created,
+    };
+    postVerdict({ type: 'apply-result', ok: misses === 0, headline: applyHeadline(misses, ts.skipped.length), summary, lines, added }, sink);
   } catch (e) {
     // #3697 H4 (D3703.1 B): the class, then the host's message; Report a problem keeps only the class.
     const failure = `write failed: ${failureDetail(e)}`;
@@ -2887,7 +2891,7 @@ const fileSetup = async (sink: ActionSink): Promise<void> => {
     sink.data({ fileSetup: { pagesCreated: scaffold.created, fileComponentsPage: page ? true : false, assets, cover, ...(relocated ? { relocated } : {}) } });
     // #6016: a part Figma refused is a warning, and the setup is still complete, so Update file's run goes on. DRAFT headline.
     const partly = movesRefused || !!cover.refused;
-    sink.post({ type: 'file-setup-result', ok: !partly, ...(partly ? { completed: true } : {}), headline: partly ? '⚠ file partly set up' : '✓ file set up', summary: appendBuildNote(summary, BUILD_LABEL) });
+    sink.post({ type: 'file-setup-result', ok: !partly, ...(partly ? { completed: true } : {}), headline: partly ? '⚠ file partly set up' : '✓ file set up', summary: appendBuildNote(summary, BUILD_LABEL), pages: scaffold.created.length });
   } catch (e) {
     sink.post({ type: 'file-setup-result', ok: false, headline: '✗ setup failed', summary: appendBuildNote(`file setup failed: ${failureDetail(e)}`, BUILD_LABEL) });
   }

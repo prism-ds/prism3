@@ -26,7 +26,7 @@ import {
 } from '@prism3/engine';
 import {
   DENSITY_STEPS, FAMILY_LABEL, PALETTE_LABEL, PICK_LABEL, RADIUS_STEPS, START_COPY, brandPreview, candidatesOf, checkLines, coverageLine, draftInput, fileFonts, leftToConfirm,
-  nameOfScanFile, overviewOf, paletteSwatches, pressUse, previewOf, reviewOfReport, samePicks, saveScanName, scopeLine, scopeOfReport, shareText, type Candidate, type CandidateKey,
+  nameOfScanFile, overviewOf, paletteSwatches, pressUse, previewOf, reviewOfReport, samePicks, saveScanName, scopeLine, scopeOfReport, shareText, type BrandPreview, type Candidate, type CandidateKey,
 } from '../state/start-review';
 import { EXAMPLE_DESCRIPTIONS } from '@prism3/engine';
 import type { Origin } from '../provenance';
@@ -38,6 +38,8 @@ import {
 } from '../state/start-input';
 import { addToFile, droppedLines, type Added } from '../state/start-add';
 import { SCOPE_COPY, SCOPE_READS, canScan, type ScanScope, type ScopeRead } from '../state/scan-scope';
+import { STARTER_COPY } from '../state/starter-set';
+import { STEPS_COPY, startSteps, type StartRead, type StepView } from '../state/start-steps';
 import { scopeControl, stopButton, type ScopeControl, type ScopeLend } from './scan-scope';
 import { keepFocus, onCommitted } from '../ui/lever-kit';
 import { packaged, type Packaged } from '../zip';
@@ -67,6 +69,17 @@ export type StartLend = {
   readonly open: () => boolean;
   /** #5345 step 3: the file's working brand, which an add puts the new brand's modes into. */
   readonly current: () => BrandInput;
+  /** #5484 (Q-FR1 A, plugin only): the file's three steps, and what their buttons do. */
+  readonly steps?: {
+    /** Whether this file is one the steps are for. */
+    readonly shown: () => boolean;
+    readonly read: () => StartRead;
+    readonly setUp: () => void;
+    readonly addStarter: () => void;
+    readonly stop: () => void;
+    readonly openComponents: () => void;
+    readonly openUpdates: () => void;
+  };
   /** #5345 step 3: put a brand in as the working brand, an edit of the file (the add's result). */
   readonly put: (input: BrandInput) => void;
 };
@@ -101,6 +114,13 @@ let paintScan: () => void = () => {};
 let scanOpen = false;
 /** Whether the design.md row's paste box is open. It opens by itself while it holds something, and in the add mode. */
 let pasteOpen = false;
+/** #5484: whether the steps are drawn, how to draw them again in place, and whether the ways to start another brand show. */
+let stepsOn = false;
+let paintSteps: () => void = () => {};
+let anotherOpen = false;
+/** Runs once a second while a run does, for its clock. */
+let stepsClock: ReturnType<typeof setInterval> | null = null;
+const endClock = (): void => { if (stepsClock !== null) clearInterval(stepsClock); stepsClock = null; };
 /** A choice waiting on the overwrite confirm (#5345): the guard's words and what Discard loads. */
 let waiting: { readonly choice: StartChoice; readonly back: Back; readonly run: (adding: boolean) => void; focused: boolean } | null = null;
 /** The control a choice came from, found again after Start redraws (Cancel returns focus to it). */
@@ -143,6 +163,18 @@ export const putStart = (w: KeptStart): boolean => {
   return true;
 };
 const redraw = (): void => { for (const f of listeners) f(); };
+/** Whether Start draws the steps now (Q-FR1 A): in the plugin, with a brand open, in a file that isn't finished. */
+const showsSteps = (lend: StartLend): boolean => PRISM3_HOST === 'figma' && !!lend.steps && !adding && state.phase === 'pick' && lend.steps.shown();
+export const startHasSteps = (): boolean => stepsOn;
+/** The file or a run moved: the steps say so in place, so a color being typed below them stays. */
+export const startFileMoved = (): void => { if (listeners.size) paintSteps(); };
+/** Draw Start afresh, after a choice; with the steps, focus is on the one to do next. */
+export const startChosen = (): boolean => {
+  anotherOpen = false;
+  redraw();
+  if (stepsOn) document.querySelector<HTMLElement>('.p3-start-step[aria-current] h2')?.focus();
+  return stepsOn;
+};
 /** The top bar's "Add a brand…" opens Start in its add mode; any other way to Start leaves it. */
 export const setStartAdding = (on: boolean): void => { if (adding !== on) { adding = on; redraw(); } };
 const set = (next: StartState): void => { state = next; waiting = null; for (const f of listeners) f(); };
@@ -224,7 +256,7 @@ export const mountStart = (into: HTMLElement, lend: StartLend, cl: (() => void)[
   const tier = new MutationObserver(() => { if (!foot.hidden) place(); });
   if (frame) tier.observe(frame, { attributes: true, attributeFilter: ['data-w'] });
   listeners.add(draw);
-  cl.push(() => { tier.disconnect(); listeners.delete(draw); waiting = null; readGen++; adding = false; scopes?.destroy(); scopes = null; scopeNow = null; paintScan = () => {}; scanOpen = pasteOpen = false; });
+  cl.push(() => { tier.disconnect(); listeners.delete(draw); waiting = null; readGen++; adding = false; scopes?.destroy(); scopes = null; scopeNow = null; paintScan = () => {}; scanOpen = pasteOpen = stepsOn = anotherOpen = false; paintSteps = () => {}; endClock(); });
   draw();
 };
 
@@ -291,10 +323,9 @@ const row = (cls: `p3-${string}`, kids: (Node | null)[]): HTMLElement => {
   return r;
 };
 
-/** The ways to start (Q-FR2 A): the brand color, then the others as one quiet list, then what the color makes. "Add a brand to
- *  this file" puts the list first, since a scan and a design.md are what it adds. */
-const sources = (lend: StartLend): Node[] => {
-  const color = colorCard(lend), preview = adding ? null : previewCard();
+/** The ways to start, as cards: the brand color and the list. */
+const waysOf = (lend: StartLend): HTMLElement => {
+  const color = colorCard(lend);
   const list = hook(h('div', 'p3-docs-card'), 'start-others');
   const ways = h('ul', 'p3-start-ways');
   const example = exampleWay(lend), md = importWay(lend), blank = blankWay(lend), read = scanWay(lend);
@@ -302,13 +333,28 @@ const sources = (lend: StartLend): Node[] => {
   list.append(...(adding ? [] : [h('h2', 'p3-docs-cardtitle', START_COPY.others)]), ways);
   const main = h('div', 'p3-start-main');
   main.append(...(adding ? [list, color] : [color, list]));
+  // Q5484.6 A: the question opens under the row of the button that was pressed, not at the top of the page.
+  const back = waiting?.back, asked = waitingCard(lend);
+  if (asked && back) main.querySelector(selectorOf(back))?.closest('.p3-start-chips, .p3-start-row, .p3-start-wayhead')?.after(asked);
+  return main;
+};
+/** The ways to start (Q-FR2 A): the brand color, then the others as one quiet list, then what the color makes. "Add a brand to
+ *  this file" puts the list first, since a scan and a design.md are what it adds. */
+const sources = (lend: StartLend): Node[] => {
+  stepsOn = showsSteps(lend);
+  if (!stepsOn) endClock();
+  // A file read or a run can finish the file, or show that it isn't: Start then draws the other page.
+  paintSteps = () => { if (showsSteps(lend) !== stepsOn) redraw(); };
+  if (PRISM3_HOST === 'figma' && stepsOn) return stepsPage(lend);
+  return waysPage(lend);
+};
+const waysPage = (lend: StartLend): Node[] => {
+  const preview = adding ? null : previewCard(START_COPY.preview, START_COPY.previewOf, colorNow, () => brandPreview(seedFromColor(colorNow())));
+  const main = waysOf(lend);
   const cols = preview ? h('div', 'p3-start-cols') : main;
   if (preview) cols.append(main, preview.el);
   paintPreview = preview?.paint ?? (() => {});
   paintPreview();
-  // Q5484.6 A: the question opens under the row of the button that was pressed, not at the top of the page.
-  const back = waiting?.back, asked = waitingCard(lend);
-  if (asked && back) main.querySelector(selectorOf(back))?.closest('.p3-start-chips, .p3-start-row, .p3-start-wayhead')?.after(asked);
   const out: Node[] = [];
   if (lend.host === 'figma' && lend.themed()) {
     const p = hook(h('p', 'p3-review-line', `${START_COPY.themed} `), 'review-themed');
@@ -319,6 +365,103 @@ const sources = (lend: StartLend): Node[] => {
     out.push(p);
   } else if (!adding && !lend.open()) out.push(hook(h('p', 'p3-review-line p3-start-lead', START_COPY.lead(lend.host)), 'start-lead'));
   return [...out, cols];
+};
+
+/** START'S STEPS (#5484, Q-FR1 A): the three, one with a button at a time, then the ways to start another brand, folded. Drawn
+ *  again in place as the file and its runs move; a finished step says what it added, and focus, when it was in the steps, goes
+ *  to the next one's name (never its button, so a held Enter starts nothing). */
+const stepsPage = (lend: StartLend): Node[] => {
+  const L = lend.steps!;
+  const lead = hook(h('p', 'p3-review-line p3-start-lead'), 'start-lead');
+  const list = hook(h('ol', 'p3-start-steps'), 'start-steps');
+  list.setAttribute('aria-label', STEPS_COPY.list);
+  const card = h('div', 'p3-docs-card');
+  card.append(list);
+  const preview = previewCard(STEPS_COPY.soFar, START_COPY.previewOf, () => JSON.stringify(lend.current()), () => brandPreview(lend.current()));
+  const title = preview.el.querySelector('h2')!;
+  const link = (role: string, label: string, go: () => void): HTMLButtonElement => {
+    const b = btn(role, label, 'p3-btn p3-btn-ghost');
+    b.append(glyph('chevr'));
+    b.onclick = go;
+    return b;
+  };
+  const main = (role: string, label: string, off: string | null, go: () => void): HTMLButtonElement => {
+    const b = btn(role, label, 'p3-btn p3-btn-primary');
+    b.disabled = off !== null;
+    b.onclick = go;
+    return b;
+  };
+  const actionsOf = (v: StepView, r: StartRead): (Node | null)[] => {
+    const over = v.failed ? link('start-updates', STEPS_COPY.updates, L.openUpdates) : null;
+    if (v.key === 'brand') return r.running || r.themed ? [] : [link('start-change', STEPS_COPY.change, lend.openTheme)];
+    if (v.key === 'sets' && v.state === 'done') return [link('start-see', STEPS_COPY.see, L.openComponents)];
+    if (v.state !== 'now') return [];
+    return v.key === 'setup' ? [main('start-setup', v.failed ? STEPS_COPY.again : STEPS_COPY.setUp, r.off, L.setUp), over]
+      : [main('start-add', v.failed ? STEPS_COPY.again : STARTER_COPY.add, r.off, L.addStarter), over ?? link('start-choose', STEPS_COPY.choose, L.openComponents)];
+  };
+  const stepOf = (v: StepView, i: number, r: StartRead): HTMLElement => {
+    const el = hook(h('li', 'p3-start-step'), 'start-step');
+    el.dataset.step = v.key;
+    el.dataset.state = v.state;
+    if (v.state === 'now' || v.state === 'running') el.setAttribute('aria-current', 'step');
+    const mark = h('span', 'p3-start-stepmark');
+    mark.setAttribute('aria-hidden', 'true');
+    mark.append(v.state === 'done' ? glyph('check') : String(i + 1));
+    const name = hook(h('h2', 'p3-start-waytitle', v.title), `start-step-${v.key}`);
+    name.tabIndex = -1;
+    const line = hook(h('p', 'p3-review-hint', v.line), 'start-step-line');
+    el.append(mark);
+    if (r.running && v.state === 'running') {
+      const stop = btn('start-stop', 'Stop');
+      stop.setAttribute('aria-label', r.running.stop);
+      if (r.running.stopping) stop.setAttribute('aria-disabled', 'true');
+      stop.onclick = () => { if (!L.read().running?.stopping) L.stop(); };
+      const bar = hook(h('progress', 'p3-op-prog') as HTMLProgressElement, 'start-step-bar');
+      bar.setAttribute('aria-label', STEPS_COPY.progress);
+      el.append(row('p3-start-wayhead', [name, stop]), bar, line);
+      return el;
+    }
+    const why = v.failed ? hook(h('p', 'p3-start-err', v.failed), 'start-step-failed') : null;
+    const off = v.state === 'now' && r.off ? hook(h('p', 'p3-review-hint', r.off), 'start-step-off') : null;
+    const acts = actionsOf(v, r).filter((n): n is Node => !!n);
+    el.append(...[name, line, why, acts.length ? row('p3-review-actions', acts) : null, off].filter((n): n is HTMLElement => !!n));
+    return el;
+  };
+  let drawn = '';
+  const paint = (): void => {
+    const r = L.read(), v = startSteps(r), run = r.running;
+    // What the run says as it goes changes in place: the clock, the words and the bar.
+    const shape = JSON.stringify([v.steps.map((s) => (s.state === 'running' ? [s.key] : s)), run?.stopping, run?.stop, r.off]);
+    if (shape !== drawn) {
+      drawn = shape;
+      const held = list.contains(document.activeElement);
+      list.replaceChildren(...v.steps.map((s, i) => stepOf(s, i, r)));
+      if (held) (list.querySelector<HTMLElement>('[aria-current] h2') ?? list.querySelector<HTMLElement>('li:last-child h2'))?.focus({ preventScroll: true });
+    }
+    lead.textContent = v.lead;
+    title.textContent = v.steps[1].state === 'done' ? STEPS_COPY.yours : STEPS_COPY.soFar;
+    preview.paint();
+    const bar = list.querySelector<HTMLProgressElement>('progress'), now = v.steps.find((s) => s.state === 'running');
+    if (!bar || !now || !run) { endClock(); return; }
+    stepsClock ??= setInterval(() => paintSteps(), 1000);
+    bar.max = run.of;
+    bar.value = run.at;
+    bar.parentElement!.querySelector('[data-p3="start-step-line"]')!.textContent = now.line;
+  };
+  paint();
+  paintSteps = () => { if (showsSteps(lend)) paint(); else redraw(); };
+  paintPreview = () => {};
+  const ways = waysOf(lend);
+  const show = btn('start-another', '', 'p3-btn p3-btn-ghost');
+  const showWays = (): void => { ways.hidden = !anotherOpen; show.replaceChildren(anotherOpen ? STEPS_COPY.hide : STEPS_COPY.show, h('span', 'p3-sr', STEPS_COPY.ways)); };
+  show.onclick = () => { anotherOpen = !anotherOpen; showWays(); };
+  showWays();
+  const more = h('div', 'p3-docs-card');
+  more.append(row('p3-start-wayhead', [row('p3-start-wayname', [h('h2', 'p3-start-waytitle', STEPS_COPY.another), h('p', 'p3-review-hint', STEPS_COPY.anotherHint)]), show]));
+  const left = h('div', 'p3-start-main'), cols = h('div', 'p3-start-cols');
+  left.append(card, more, ways);
+  cols.append(left, preview.el);
+  return [lead, cols];
 };
 
 /** One way to start: its icon, its name over a line about it, its control at the end, and what opens under it. */
@@ -402,7 +545,7 @@ const colorCard = (lend: StartLend): HTMLElement => {
   hexIn.type = 'text'; hexIn.value = draft.hex ?? openingColor(); hexIn.spellcheck = false; hexIn.autocomplete = 'off';
   hexIn.setAttribute('aria-label', 'Brand color hex');
   field.append(swatch, hexIn);
-  const go = btn('start-go', 'Start from this color', adding ? 'p3-btn' : 'p3-btn p3-btn-primary');
+  const go = btn('start-go', 'Start from this color', adding || stepsOn ? 'p3-btn' : 'p3-btn p3-btn-primary');
   const err = hook(h('p', 'p3-start-err'), 'start-color-error');
   err.id = 'p3-startarea-color-error';
   err.setAttribute('role', 'alert');
@@ -423,22 +566,22 @@ const colorCard = (lend: StartLend): HTMLElement => {
 };
 
 /** What that color makes, in the brand's light mode whatever the panel's theme is. A picture: a screen reader hears its line. */
-const previewCard = (): { readonly el: HTMLElement; readonly paint: () => void } => {
+const previewCard = (title: string, said: string, key: () => string, colors: () => BrandPreview | null): { readonly el: HTMLElement; readonly paint: () => void } => {
   const el = hook(h('section', 'p3-docs-card p3-start-preview'), 'start-preview');
   const art = hook(h('div', 'p3-start-art'), 'start-preview-art');
   art.setAttribute('role', 'img');
-  art.setAttribute('aria-label', START_COPY.previewOf);
+  art.setAttribute('aria-label', said);
   art.setAttribute('data-specimen', '');
   const part = (cls: P3Class, text: string): HTMLElement => h('span', cls, text);
   const go = part('p3-start-pbtn', START_COPY.previewContinue), no = part('p3-start-pbtn', START_COPY.previewCancel), tag = part('p3-start-ptag', START_COPY.previewTag), box = part('p3-start-pfield', START_COPY.previewField);
   const shades = h('span', 'p3-start-shades');
   art.append(go, no, tag, box, shades);
-  el.append(h('h2', 'p3-review-hint', START_COPY.preview), art);
+  el.append(h('h2', 'p3-review-hint', title), art);
   let drawn = '';
   const paint = (): void => {
-    const color = colorNow();
+    const color = key();
     if (color === drawn) return;
-    const c = brandPreview(seedFromColor(color));
+    const c = colors();
     if (!c) return;
     drawn = color;
     art.dataset.color = color;

@@ -922,7 +922,7 @@ export const shippedRules = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '').replac
  *  the scan's choices, Remap, Documentation's page and the Agent link. #5589 left those
  *  views out of the web page, and the web build leaves their rules out too (#5565, Q5565.3 A). `test-shipped-css.mjs`
  *  holds every class dropped here to one the web's own code never names, so a view that starts using one fails there. */
-export const PLUGIN_ONLY = /^p3-(?:upd-(?!body$|sub$)|op-|hist-|pend-|drawer-|scope|remap|resize-|strip|agent-(?!slot$)|home-agent|docs-(?!card)|docs-cardrow|sg-(?!ground$|h1$|note$|tag$|textarea$|warn))/;
+export const PLUGIN_ONLY = /^p3-(?:upd-(?!body$|sub$)|op-|hist-|pend-|drawer-|scope|remap|resize-|strip|agent-(?!slot$)|home-agent|start-step|docs-(?!card)|docs-cardrow|sg-(?!ground$|h1$|note$|tag$|textarea$|warn))/;
 
 /** The class family of what a development build alone draws: Remap, and the rail step its seventh area needs, until it can
  *  match and apply (`REMAP_AREA`, `src/shell/pages.ts`, #5563). A release leaves its rules out, and so does the web. When Remap ships in a release, its

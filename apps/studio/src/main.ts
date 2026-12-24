@@ -33,12 +33,14 @@ import { TOK_ALIAS, tokenText, valueAt } from './state/token-value';
 import { mountFrame, type Frame } from './shell/frame';
 import { isNewPage, pageOfTab, type PageKey } from './shell/pages';
 import { gripGlyph } from './shell/dom';
-import { putStart, setStartAdding, startHoldsWork, startHostMessage, startWork, watchStart, type StartLend } from './shell/start-area';
+import { putStart, setStartAdding, startHoldsWork, startHostMessage, startChosen, startFileMoved, startHasSteps, startWork, watchStart, type StartLend } from './shell/start-area';
 import { scopeHostMessage, type ScopeLend } from './shell/scan-scope';
 import { remapHostMessage, remapThemed } from './shell/remap';
 import { fileBrands } from './state/mode-label';
 import type { StyleGuidesLend } from './shell/style-guides';
 import { activitySteps, kindOf, OP_TITLE, runningRows, type ActivityLend, type ActivityReading, type OpReading, type UpdateReading } from './shell/activity';
+import { startSaid, startEnded, startStepOf, NOTHING_DONE, stepsShown, type StartDone, type StartRead } from './state/start-steps';
+import { starterToAdd } from './state/starter-set';
 import { openUpdateFile, type AgentRunView, type UpdateFileLend } from './shell/update-file';
 import type { ReportLend } from './shell/report';
 import type { CollisionsLend } from './shell/collisions';
@@ -47,7 +49,7 @@ import { migrateStoredInput } from './state/legacy-input';
 import type { StatusLend } from './state/status-strip';
 import { agentHeard, heard, readHeard, startStripRun, stepEnded, stripVerdict, stripView, withReading, withThrottleNote, rowState, elapsed, lastMoved, STRIP_COPY, type StripAgent, type StripRead, type StripRun } from './state/status-strip';
 import type { DocumentationLend } from './shell/documentation';
-import { brandFor, DUE_DEBOUNCE_MS, recheckHolds, startUpdate, statusesOf, STEP_TITLE, stepDone, stepOf, stopUpdate, type RunNow, type StepKey, type UpdateRun } from './state/update-file';
+import { brandFor, DUE_DEBOUNCE_MS, recheckHolds, startUpdate, statusesOf, STEP_TITLE, stepDone, stepOf, stopUpdate, UPDATE_COPY, type RunNow, type StepKey, type UpdateRun } from './state/update-file';
 import { keeps } from '../../plugin/src/output-choice';
 import { guidesDrawOptions, guidesRunOf, readSaved, recordAfter } from './state/style-guides';
 import type { BarActions, BarView, ExportBlock, ExportView } from './shell/bar';
@@ -403,6 +405,24 @@ const hostFonts = (): HostFonts => host;
 let fileThemed: boolean | null = null;
 /** The scope control's host (#5563), for Start and Remap. */
 const scopeLend: ScopeLend = { watch: (on) => commit.watchScope(on), select: (id) => commit.selectFrame(id) };
+/** START'S STEPS (#5484, Q-FR1 A). What this window's runs added to the file while Start's steps were the file's, and the origin
+ *  of the brand Start loaded last: in a file that already holds a theme that brand isn't in the file, so Start stays as it was. */
+let startDone: StartDone = NOTHING_DONE;
+let startLoaded: typeof provenance.origin | null = null;
+const startRead = (): StartRead => {
+  const f = host.fileSets, c = componentCatalog(), k = updateRun ? startStepOf(stepOf(updateRun)) : null, now = k ? runNowOf() : null;
+  const mine = k ? updateRun!.steps.filter((s) => startStepOf(s) === k) : [];
+  const part = now?.fill?.total ? Math.min(now.fill.done / now.fill.total, 1) : 0;
+  return {
+    origin: provenance.origin, name: shownName(brandState), color: hex(oklchToRgb(brandState.primary)), themed: fileThemed === true, present: f && !f.error ? f.present.length : null,
+    total: c?.length ?? 0, done: startDone,
+    running: k && now ? { step: k, line: now.line ?? '', clock: now.clock, stopping: updateRun!.stopping, stop: updateFileLend.read().stopLabel() ?? 'Stop',
+      ...(k === 'sets' ? { at: now.built.length + part, of: Math.max(run?.ids.length ?? 1, 1) } : { at: mine.filter((s) => updateRun!.results.some((r) => r.step === s)).length + part, of: mine.length }) } : null,
+    off: updateRun ? null : writeOff() ?? (host.agentWrite ? UPDATE_COPY.agentWaits : null),
+  };
+};
+/** Whether the file in this window is one Start's steps are for. */
+const startWaits = (): boolean => !firstRun() && !(fileThemed && startLoaded === provenance.origin) && stepsShown({ themed: fileThemed === true, present: host.fileSets && !host.fileSets.error ? host.fileSets.present.length : null, done: startDone });
 /** Start's lend (#2075 S2): the scan, Theme, the working brand and the downloads. */
 const startLend = (): StartLend => ({
   host: commit.isFigma ? 'figma' : 'web',
@@ -421,16 +441,30 @@ const startLend = (): StartLend => ({
   open: () => !firstRun(),
   current: () => brandState,
   put: (input) => { putInput(input); barChanged(); },
+  ...(PRISM3_HOST === 'figma' ? { steps: {
+    shown: startWaits,
+    read: startRead,
+    setUp: () => updateFileLend.run(['setup', 'theme'], [], null),
+    addStarter: () => { const c = componentCatalog(); updateFileLend.run(['sets'], c ? starterToAdd(c, host.fileSets?.present ?? []) : [], null); },
+    stop: () => updateFileLend.stop(),
+    openComponents: () => setPage('components'),
+    openUpdates: openUpdateFile,
+  } } : {}),
   load: (c, adding) => {
     // The first choice on an empty file leaves Start for the page the studio would have opened on (the dialog's close).
     const first = firstRun();
     home = null;
     loadReplacing(c.input, c.origin, adding);
+    startLoaded = provenance.origin;
+    startDone = NOTHING_DONE;
+    // Q-FR1 A (#5484): in the plugin the next step is on Start, so the person stays, their focus on it.
+    if (PRISM3_HOST === 'figma' && startWaits()) { pageBeforeStart = null; setPage('start'); if (startChosen()) return; }
     if (first && pageBeforeStart) { setPage(pageBeforeStart); pageBeforeStart = null; }
     // As the dialog's close did (#4216): focus goes to the brand switcher, which names the brand just loaded.
     frame?.barMain.querySelector<HTMLElement>('[data-p3="brand-switcher"]')?.focus();
   },
 });
+if (PRISM3_HOST === 'figma') for (const t of ['host', 'host:run', 'host:update', 'host:components', 'host:filesetup', 'host:progress', 'brand', 'identity'] as const) subscribe(t, startFileMoved);
 /** #5083: the file's last read asked for. The host can answer two in either order, and each measures against the brand it was
  *  asked with, so an answer to an earlier one is passed over: the last one asked is the one the panel shows. */
 let setsSeq = 0;
@@ -453,9 +487,14 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   if (PRISM3_HOST === 'figma' && m.kind === 'scan-scope') scopeHostMessage(m.scope);
   if (PRISM3_HOST === 'figma' && typeof PRISM3_DEV === 'boolean' && PRISM3_DEV && (m.kind === 'layer-scan-progress' || m.kind === 'layer-scan-result' || m.kind === 'layer-scan-error')) remapHostMessage(m);
   // A library file holds no theme of its own (#2879): its variables are the library's, so Start offers the file scan.
+  // #5484: what a write added, for Start's finished step; read before the theme's own arrival below ends the first of them.
+  if (PRISM3_HOST === 'figma' && startWaits()) {
+    if (m.kind === 'file-setup-result' && m.pages) startDone = { ...startDone, pages: startDone.pages + m.pages };
+    if (m.kind === 'apply-result' && m.added) startDone = { ...startDone, variables: startDone.variables + m.added.variables, styles: startDone.styles + m.added.styles };
+  }
   if (m.kind === 'restore-input' || m.kind === 'restore-input-error') fileThemed = true;
   else if (m.kind === 'restore-input-empty' || m.kind === 'restore-input-library') fileThemed = false;
-  else if (m.kind === 'apply-result' && m.ok) fileThemed = true;
+  else if (m.kind === 'apply-result' && m.ok) { fileThemed = true; startLoaded = null; }
   if (PRISM3_HOST === 'figma' && typeof PRISM3_DEV === 'boolean' && PRISM3_DEV) remapThemed();
   // #4808: the file's brand, read for a Reset still waiting: reset to it, or, when the file holds none this build takes,
   // to the last load.
@@ -2356,13 +2395,19 @@ const endStep = (ok: boolean, headline: string, warn = false, own = false, sets:
     // Activity's bar row and the run's row, and the strip goes when the run ends.
     const ended = Date.now();
     const line = stripRun ? stripVerdict({ results: updateRun.results, steps, stopped: updateRun.stopping, run: stripRun, now: ended, nameOf: setName, icons: !!updateRun.update?.retire?.length }) : null;
+    let said: string | null = null;
+    if (PRISM3_HOST === 'figma' && startWaits()) {
+      const built = steps.includes('sets') ? lastRun?.run.results.filter((x) => x.result !== 'failed').length ?? 0 : 0;
+      startDone = startEnded(startDone, updateRun, stripRun ? elapsed(ended - stripRun.startedAt) : '', built);
+      said = startSaid(startDone, updateRun, built);
+    }
     // #3326 PR 2: the run's row reads the run's verdict, its tone and its words (#3170), or, with no clock, its steps'.
     if (activityRun) {
       const worst = updateRun.results.some((x) => !x.ok && !x.warn) ? 'bad' : updateRun.results.some((x) => x.warn) || activityRun.ended.some((x) => x.reading && kindOf(x.reading.state === 'ok', x.reading.verdict, x.reading.failed) !== 'ok') ? 'warn' : 'ok';
       const kind = line?.tone ?? worst, stopped = !!line?.stopped;
       const look = !!activityRun.look || updateRun.results.some((x) => x.warn);
       activityRun = { ...activityRun, done: true, kind, verdict: line?.what ?? null, took: stripRun ? elapsed(ended - stripRun.startedAt) : null, look, stopped,
-        say: line && (stopped || (kind === 'ok' && !look)) ? line.say : null };
+        say: line && (stopped || (kind === 'ok' && !look)) ? said ?? line.say : null };
     }
     // #3309: Update file's run as the panel words it, and each step's verdict, for the agent link's `activity`.
     // #4875: with the steps as the drawer draws the ended run (`runReading`), each with its lines, causes and publish
@@ -2680,6 +2725,7 @@ const updateFileLend: UpdateFileLend = {
     writesMoved();
     startStep();
   },
+  onStart: () => page === 'start' && startHasSteps(),
   stop: () => {
     if (!updateRun) return;
     updateRun = stopUpdate(updateRun);
