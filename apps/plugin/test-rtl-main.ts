@@ -10,7 +10,7 @@
  *
  * Mutations, each failing by name: the script mode's check dropped → `A`; `prebuildDependencies` given the registry → `B built`; the page
  * taken from the set's own name → `B pages`; `scriptMode` not passed on → `B Arabic`; the header read from the page's component → `B header`;
- * `settleRtl` never moving → `B below` and `C`; a set seated among every other → `C`; `ledgerNow` or `readPresent` reading the
+ * `settleRtl` never moving → `B below` and `C`; the mirrored grip not seated, or built before the icons → `B below`; a set seated among every other → `C`; `ledgerNow` or `readPresent` reading the
  * registry only → `D`; an unlisted set not named → `E`.
  */
 import { makeShim, type Node } from './component-shim';
@@ -148,6 +148,8 @@ console.log('\nB. a right-to-left set first, on pages with nothing else');
   ok(heads.length === 1, `B header: one, tagged as theirs (${heads.length}); test-page-header.ts reads its words`);
   const page = pageNamed('Icons & assets').children, block = page.filter(inBlock), rest = page.filter((n) => !inBlock(n));
   ok(block.length === 2 && edge(block, 'top') >= edge(rest, 'bottom') + 160, `B below: the mirrored grip and its header sit under the icons (${edge(block, 'top')} under ${edge(rest, 'bottom')})`);
+  const left = (ns: Node[]): number => Math.min(...ns.map((n) => Number(n.x)));
+  ok(left(block) === left(rest), `B below: and starts at the page's left edge, with the icons (${left(block)}, ${left(rest)})`);
   ok(!!setOf('rtl/textarea') && pageNamed('Textarea').children.some((n) => /"def":"rtl\/textarea"/.test(data(n, 'furniture'))), 'B labels: the set has its canvas labels');
 }
 

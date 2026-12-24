@@ -368,8 +368,9 @@ console.log('7. the header over a page\'s right-to-left sets');
     { name: 'checkbox-row', x: 40, y: 0, width: 900, height: 600 },
     { name: 'rtl/checkbox-row', x: 40, y: 700, width: 500, height: 200 }, { name: 'rtl/checkbox-group', x: 700, y: 700, width: 1800, height: 200 },
   ]);
-  const own = headerOver('checkbox-row', page.name, componentDefs)!, rtl = headerOver('rtl/checkbox-row', page.name, componentDefs)!;
-  ok(own.key !== rtl.key && rtl.key === headerOver('rtl/checkbox-group', page.name, componentDefs)!.key, '7: one header for all of them, apart from the page\'s');
+  // A set with no header of its own falls back on the page's, so the arms below name it.
+  const own = headerOver('checkbox-row', page.name, componentDefs)!, rtl = headerOver('rtl/checkbox-row', page.name, componentDefs) ?? own;
+  ok(own.key !== rtl.key && rtl.key === headerOver('rtl/checkbox-group', page.name, componentDefs)?.key, '7: one header for all of them, apart from the page\'s');
   const a = await own.label(api, page), b = await rtl.label(api, page);
   const [h1, h2] = await headersOn(page), set = (n: string) => page.children.find((c) => c.name === n)!;
   ok(a.status === 'placed' && a.width === 1000 && textOf(h1!, 'Title') === 'Checkbox' && h1!.y === -200, `7: the page's own header is measured over the left-to-right set alone (${JSON.stringify(a)})`);
