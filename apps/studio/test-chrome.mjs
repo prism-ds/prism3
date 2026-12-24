@@ -23740,7 +23740,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
         ['color', '3 variables Prism3 no longer writes', '3 stale', 'true', null], ['size', '2 variables Prism3 no longer writes', '2 stale', 'true', null],
         ['Button', '2 canvas labels Prism3 no longer draws', STALE, 'true', null],
         ['Checkbox', 'Usage panel · panels are off in Docs', 'Panels off', 'true', null], ['Slider', 'Usage panel · panels are off in Docs', 'Panels off', 'true', null],
-        ['Elevation', 'Edited, moved, copied or too old to check.', null, 'false', null], ['Opacity', 'Edited, moved or copied. Prism3 no longer draws it.', null, 'false', null],
+        ['Elevation', 'Edited, moved, copied or too old to check.', null, 'false', null], ['Opacity', 'Edited, moved, copied or too old to check.', null, 'false', null],
         ['Breakpoints', 'Edited, moved, copied or too old to check.', null, 'false', null]])
       && rows.master === 'true' && rows.masterText === 'Remove 38 of 41' && rows.masterCount === '38 of 41' && canon(rows.why) === canon(['Edited', 'Edited', 'Edited'])
       && canon(rows.consequence) === canon(['Deleting a style or variable unbinds any layer that uses it.']) && rows.last === 'clean-consequence'
