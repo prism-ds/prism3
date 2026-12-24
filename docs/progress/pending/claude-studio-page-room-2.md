@@ -1,6 +1,6 @@
 ## (2026-12-24) — Studio's web page fetches Start's review when a scan is opened, and drops more it can't use, 18 KB gzip (#4869)
 
-**What changed.** Three things left `dist/main.js`, which goes from 430,974 to 413,262 B gzip on `main` at 09ba11f2. Start's review, with the engine's review model, is now `dist/start-review.js`, fetched when "Open a scan" is pressed. The handler for the plugin's host messages is gone, since the web gets none. So are 156 more style rules only the plugin's views can match. The plugin bundles all of it as before.
+**What changed.** Three things left `dist/main.js`, which goes from 430,974 to 413,262 B gzip on `main` at 09ba11f2. Start's review, with the engine's review model, is now `dist/start-review.js`, fetched when "Open a scan" is pressed. The handler for the plugin's host messages is gone, since the web gets none. So are 138 more style rules only the plugin's views can match. The plugin bundles all of it as before.
 
 **Why / what a diff cannot show.** `apps/studio/on-demand.mjs` writes the review's file without a second copy of anything: whatever the review borrows, it imports from the `main.js` already running, so there is one store and one engine. esbuild's own code splitting would have moved the shared code into a third file that `main.js` loads at once, which the size gate doesn't read. The page's exports for the review are worked out from the review's own imports, so no list has to be kept.
 
