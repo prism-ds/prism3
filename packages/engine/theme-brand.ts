@@ -13,7 +13,7 @@ import { assertBrandTypes, withoutBlanks } from './brand-shape';
 import { iconMapErrors } from './icon-map';
 import { componentSizesErrors } from './component-sizes';
 import { rtlComponentsErrors } from './rtl-components';
-import { STAND_IN_RAMPS, type StandInRamp, type BrandInputAuthored, type Theme, type BrandInput, ALL_MODES, VALID_MODES, validOutlineHoverFill, validOutlineWash, outlineWashSteps, OUTLINE_INTERACTION_VALUES, RAISED_SURFACE_VALUES, SCRIM_STRENGTH_VALUES, SECONDARY_TEXT_GROUND_VALUES, INTERACTIVE_GROUND_VALUES, INTERACTIVE_BORDER_VALUES, validGlassRoles, n2, n4, type PaletteBuild, type Role, type InteractivePalette, type InverseSurfaceSpec, type SurfaceStep, CORE_TIER } from './theme-types';
+import { STAND_IN_RAMPS, type StandInRamp, type BrandInputAuthored, type Theme, type BrandInput, ALL_MODES, VALID_MODES, validOutlineHoverFill, validOutlineWash, outlineWashSteps, OUTLINE_INTERACTION_VALUES, RAISED_SURFACE_VALUES, SCRIM_STRENGTH_VALUES, RAMP_STRENGTH_VALUES, holdsStrength, SECONDARY_TEXT_GROUND_VALUES, INTERACTIVE_GROUND_VALUES, INTERACTIVE_BORDER_VALUES, validGlassRoles, n2, n4, type PaletteBuild, type Role, type InteractivePalette, type InverseSurfaceSpec, type SurfaceStep, CORE_TIER } from './theme-types';
 import { PALETTE_NAME_RE, RESERVED_PALETTES, STATUS_DEFAULTS, statusRamp, neutralRamp, NEUTRAL_CHROMA_MAX, HUELESS_HERO_C, inRedTerritory, hueDist, RED_CHROMA_FLOOR, RED_HUE_SPAN, dangerPlaced, dangerCopiesPrimary, normalizeDisabledStrategy, normalizeDisabledMin } from './theme-color';
 import { buildDims } from './theme-dims';
 import { buildMotion, modeEasings, REDUCED_CAP_MS, fileDurationSteps, snapToStep, type MotionAxis } from './theme-motion';
@@ -342,6 +342,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     { path: 'neutralEmphasis', value: input.neutralEmphasis, options: ['subtle', 'strong'] },
     { path: 'raisedSurface', value: input.raisedSurface, options: RAISED_SURFACE_VALUES },
     { path: 'scrimStrength', value: input.scrimStrength, options: SCRIM_STRENGTH_VALUES },
+    { path: 'rampStrength', value: input.rampStrength, options: RAMP_STRENGTH_VALUES },
     { path: 'secondaryTextGround', value: input.secondaryTextGround, options: SECONDARY_TEXT_GROUND_VALUES },
     { path: 'interactiveGround', value: input.interactiveGround, options: INTERACTIVE_GROUND_VALUES },
     { path: 'interactiveBorder', value: input.interactiveBorder, options: INTERACTIVE_BORDER_VALUES },
@@ -445,8 +446,11 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     ? `neutral: the grays follow the primary, which has no hue, so they are gray.`
     : `neutral: the grays follow the primary hue (${Math.round(input.primary.h)}) — change the brand color and the grays follow.`);
 
+  // #5976: the primary's ramp and each added brand color's hold their color's strength unless the brand keeps the
+  // classic ramp. The gray and status ramps never do.
+  const hold = holdsStrength(input);
   const palettes: PaletteBuild[] = [
-    { palette: 'primary', role: 'brand', description: 'Brand primary', steps: generateRamp({ hue: input.primary.h, chroma: input.primary.c, anchor: { oklch: input.primary, stepNum: anchorStep }, ...pinsOf('primary', input.primaryPins) }) },
+    { palette: 'primary', role: 'brand', description: 'Brand primary', steps: generateRamp({ hue: input.primary.h, chroma: input.primary.c, anchor: { oklch: input.primary, stepNum: anchorStep }, hold, ...pinsOf('primary', input.primaryPins) }) },
     { palette: 'neutral', role: 'neutral', description: 'Neutral', steps: neutral.steps },
   ];
 
@@ -473,7 +477,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     const stands = standsInFor(bc.ramp);
     if (stands === 'neutral') palettes.push({ palette: bc.name, role: 'neutral', description: `Brand ${bc.name}`, steps: neutralRamp({ hue: bc.oklch.h, chroma: bc.oklch.c, ...(bc.ramp === 'pinned-neutral' ? { anchor: bc.oklch } : {}), pins: bc.pins }, input.primary, bc.name).steps });
     else if (stands) palettes.push({ palette: bc.name, role: stands, description: `Brand ${bc.name}`, hueSource: 'brand', steps: statusRamp(bc.oklch.h, bc.oklch.c) });
-    else palettes.push({ palette: bc.name, role: 'brand', description: `Brand ${bc.name}`, steps: generateRamp({ hue: bc.oklch.h, chroma: bc.oklch.c, anchor: { oklch: bc.oklch, stepNum: autoPlaceStep(bc.oklch.l) }, ...pinsOf(bc.name, bc.pins) }) });
+    else palettes.push({ palette: bc.name, role: 'brand', description: `Brand ${bc.name}`, steps: generateRamp({ hue: bc.oklch.h, chroma: bc.oklch.c, anchor: { oklch: bc.oklch, stepNum: autoPlaceStep(bc.oklch.l) }, hold, ...pinsOf(bc.name, bc.pins) }) });
     notes.push(`brand color: '${bc.name}' added (${bc.oklch.c < ACHROMATIC_C ? 'no hue' : `hue ${n2(bc.oklch.h)}`}).`);
   }
 

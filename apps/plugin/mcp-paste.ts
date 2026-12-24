@@ -47,7 +47,7 @@ import { recordOf, recordParts } from './src/theme-record';
 import { preflightPlanOf, bindingCollectionsOf, nameHash } from './src/preflight';
 import type { PreflightPlan } from './src/preflight';
 import { pack, packNames } from './src/mcp-steps';
-import { cutPairsOf, brandFacesByBrand, brandFamilyFaces, modeFamilyFaces, followScripts, type WeightFallback } from './src/preload-fonts';
+import { cutPairsOf, brandFacesByBrand, brandFamilyFaces, modeFamilyFaces, followScripts, scriptTwinFaces, type WeightFallback } from './src/preload-fonts';
 import { weightFallbackNote } from './src/apply-summary';
 import { reactionMap } from './src/reactions';
 import type { Ledger, StepReport } from './src/mcp-steps';
@@ -222,6 +222,9 @@ export const themeScripts = (input: BrandInput, opts: ThemeOpts = {}): Script[] 
   const faced = followScripts(p.textPlan, p.fontPlan);   // #5510, as `apply-theme.ts`
   const brandFaces = facesOf(brandFamilyFaces(p.brandPlan, faced));
   const fontFaces = facesOf(modeFamilyFaces(p.fontPlan, faced));
+  // #5510: the script cuts a brand moves, for the brand twins' step to spell. Carried only when there are any.
+  const twins = scriptTwinFaces(p.brandPlan, faced);
+  const scriptTwins = twins.length ? { scriptTwins: twins } : {};
   const ledger = opts.ledger ? { ledger: opts.ledger } : {};
   const out: Script[] = [];
   const add = (s: Omit<Script, 'js'>, exportName: string, data: Record<string, unknown>, jsOf?: (d: Record<string, unknown>) => string) =>
@@ -303,7 +306,7 @@ export const themeScripts = (input: BrandInput, opts: ThemeOpts = {}): Script[] 
   type BItem = { row: VarCollectionPlan['rows'][number] };
   const bPlan = p.brandPlan[0] as VarCollectionPlan | undefined;
   const bItems: BItem[] = bPlan ? bPlan.rows.map((row) => ({ row })) : [];
-  const brandData = (label: string, rows: BItem[], extra: Record<string, unknown>) => ({ ...writeCommon(label, bPlan ? [bPlan.name] : []), fonts, ...brandFaces, plans: bPlan ? [{ ...bPlan, rows: rows.map((i) => i.row) }] : [], bindIn, ...extra });
+  const brandData = (label: string, rows: BItem[], extra: Record<string, unknown>) => ({ ...writeCommon(label, bPlan ? [bPlan.name] : []), fonts, ...brandFaces, ...scriptTwins, plans: bPlan ? [{ ...bPlan, rows: rows.map((i) => i.row) }] : [], bindIn, ...extra });
   if (bItems.length) {
     const bts = slice(bItems, (s) => assemble('runBrand', brandData('brand twins', s, { literal: true })), 'brand twins');
     bts.forEach((s, i) => {

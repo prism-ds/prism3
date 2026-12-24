@@ -33,7 +33,7 @@
  * (`brandHighContrastModes`).
  */
 import type { BrandInput, BrandInputAuthored, ModeLevers, Role, SurfaceMode } from './theme-types';
-import { ALL_MODES } from './theme-types';
+import { ALL_MODES, holdsStrength } from './theme-types';
 import type { TypeGroup, TypographyInput, WeightRoleName } from './theme-type';
 import { TYPE_FAMILY_DEFAULT, TYPE_GROUPS, TYPE_WEIGHTS_DEFAULT, WEIGHT_ROLE_DEFAULT, WEIGHT_ROLE_ORDER, PER_MODE_SIZE_GROUPS, deriveFamilies } from './theme-type';
 import { BUILTIN_CURVES, EASING_ROLE_DEFAULTS, buildMotion, fileDurationSteps, snapToStep, type MotionPersonality } from './theme-motion';
@@ -160,7 +160,7 @@ const FIELD_FATE = {
   surfaces: 'mode', overrides: 'mode', modeAnchors: 'mode', modeLevers: 'dropped', modePalettes: 'dropped',
   status: 'mode', disabledStrategy: 'dropped', disabledMin: 'dropped', iconContrast: 'dropped',
   outlineInteraction: 'dropped', outlineHoverFill: 'dropped', outlineWash: 'dropped', neutralEmphasis: 'dropped',
-  raisedSurface: 'dropped', scrimStrength: 'dropped', secondaryTextGround: 'dropped', interactiveGround: 'dropped', interactiveBorder: 'dropped',
+  raisedSurface: 'dropped', scrimStrength: 'dropped', rampStrength: 'dropped', secondaryTextGround: 'dropped', interactiveGround: 'dropped', interactiveBorder: 'dropped',
   glassRoles: 'dropped', radioDot: 'dropped', strictInteractiveContrast: 'dropped', accentPalette: 'dropped',
   interactivePalettes: 'dropped', actionAnchorStep: 'dropped', destructiveAnchorStep: 'dropped', linkStateRungs: 'dropped',
   motionPersonality: 'mode', typography: 'mode', shadow: 'mode', layout: 'dropped', gradients: 'dropped',
@@ -186,7 +186,7 @@ const MOTION_FATE = {
 // #4472 holds this table to it). A field with no default reads as unset, so any value the other brand sets differs.
 export const UNSET_AS: Partial<Record<keyof BrandInput, unknown>> = {
   root: 'prism', disabledStrategy: 'reduced', disabledMin: 3, iconContrast: 'text', outlineInteraction: 'overlay-neutral',
-  neutralEmphasis: 'subtle', raisedSurface: 'white', scrimStrength: 'standard', secondaryTextGround: 'floor',
+  neutralEmphasis: 'subtle', raisedSurface: 'white', scrimStrength: 'standard', rampStrength: 'held', secondaryTextGround: 'floor',
   interactiveGround: 'floor', interactiveBorder: 'bold', radioDot: 50, strictInteractiveContrast: false, baseMd: 4, controlShape: 'rounded',
   fieldStyle: 'outline', searchFieldStyle: 'follow', tagStyle: 'pill', dialogTitleSize: 'large', bannerStyle: 'tinted',
   currentIndicator: 'full', radiusHairline: false, buttonIcons: 'attached', buttonContentSize: 'match',
@@ -244,7 +244,7 @@ const STATUS_ROLES = ['success', 'warning', 'danger', 'info'] as const satisfies
 const statusSteps = (b: BrandInput, k: (typeof STATUS_ROLES)[number]): Step[] => {
   const s = b.status?.[k];
   if (k === 'danger' && dangerCopiesPrimary(b))
-    return generateRamp({ hue: b.primary.h, chroma: b.primary.c, anchor: { oklch: b.primary, stepNum: autoPlaceStep(b.primary.l) }, ...(b.primaryPins?.length ? { palette: 'primary', pins: b.primaryPins } : {}) });
+    return generateRamp({ hue: b.primary.h, chroma: b.primary.c, anchor: { oklch: b.primary, stepNum: autoPlaceStep(b.primary.l) }, hold: holdsStrength(b), ...(b.primaryPins?.length ? { palette: 'primary', pins: b.primaryPins } : {}) });
   const { h, chroma } = s ?? STATUS_DEFAULTS[k];
   return statusRamp(h, chroma);
 };

@@ -902,7 +902,7 @@
       "slots": []
     },
     "_breadcrumb-separator": {
-      "name": "BreadcrumbSeparator",
+      "name": "Breadcrumb.Separator",
       "status": "draft",
       "props": {
         "type": {
@@ -1304,7 +1304,7 @@
       "slots": []
     },
     "breadcrumb-item": {
-      "name": "BreadcrumbItem",
+      "name": "Breadcrumb.Item",
       "status": "draft",
       "props": {
         "href": {
@@ -2029,6 +2029,9 @@
       "props": {
         "defaultValue": {
           "type": "string[]"
+        },
+        "description": {
+          "type": "node"
         },
         "disabled": {
           "type": "boolean",
@@ -4983,6 +4986,9 @@
         "defaultValue": {
           "type": "string"
         },
+        "description": {
+          "type": "node"
+        },
         "disabled": {
           "type": "boolean",
           "default": false
@@ -6967,6 +6973,10 @@
       "name": "WalletButton",
       "status": "draft",
       "props": {
+        "fullWidth": {
+          "type": "boolean",
+          "default": false
+        },
         "provider": {
           "type": "enum",
           "required": true,
