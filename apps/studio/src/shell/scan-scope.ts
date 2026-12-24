@@ -14,12 +14,15 @@
 import { SCOPES, SCOPE_COPY, SCOPE_READS, scopeDetail, scopeOf, type ScanScope, type Scope, type ScopeRead } from '../state/scan-scope';
 import { glyph, h, hook } from './dom';
 import { stepKey } from './preview';
+import { subscribe } from '../state/store';
 
 export type ScopeLend = {
   /** Follow the canvas (`on`) or stop. */
   readonly watch: (on: boolean) => void;
   /** Select a frame on the canvas. */
   readonly select: (id: string) => void;
+  /** #6212: whether Prism3 is writing to the file now, so the host would refuse a pick. */
+  readonly held: () => boolean;
 };
 export type ScopeControl = {
   /** The three choices, the Scan button and the line beside it. */
@@ -92,6 +95,8 @@ export const scopeControl = (lend: ScopeLend, scanRole: string, scan: (read: Sco
   frames.setAttribute('role', 'group');
   frames.setAttribute('aria-label', SCOPE_COPY.frames);
   const count = hook(h('span', 'p3-review-hint'), 'scan-frames-count');
+  const heldLine = hook(h('p', 'p3-review-hint', SCOPE_COPY.framesHeld), 'scan-frames-held');
+  heldLine.id = `p3-scan-frames-held-${scanRole}`;
   let drawn = '';
   const paintFrames = (at: ScanScope): void => {
     const key = JSON.stringify([at.frames, at.frameCount]);
@@ -103,15 +108,20 @@ export const scopeControl = (lend: ScopeLend, scanRole: string, scan: (read: Sco
         b.type = 'button';
         b.dataset.id = f.id;
         b.append(glyph('frame'), h('span', 'p3-scope-fname', f.name), h('span', 'p3-review-hint', `${f.width} × ${f.height}`));
-        b.onclick = () => { picked = null; paint(); lend.select(f.id); };
+        b.onclick = () => { if (b.getAttribute('aria-disabled') === 'true') return; picked = null; paint(); lend.select(f.id); };
         return b;
       }));
       const more = at.frameCount - at.frames.length;
       if (more > 0) frames.append(hook(h('p', 'p3-review-hint', SCOPE_COPY.framesMore(more)), 'scan-frames-more'));
       if (had) [...frames.children].find((n): n is HTMLElement => (n as HTMLElement).dataset.id === had)?.focus({ preventScroll: true });
     }
+    // #6212: held in place, focus kept, with why over them.
+    const off = lend.held();
+    if (off && !heldLine.isConnected) frames.prepend(heldLine); else if (!off) heldLine.remove();
     const on = new Set(at.selection.ids);
-    for (const b of frames.querySelectorAll<HTMLElement>('[data-id]')) { if (on.has(b.dataset.id!)) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); }
+    for (const b of frames.querySelectorAll<HTMLElement>('[data-id]')) {
+      if (off) { b.setAttribute('aria-disabled', 'true'); b.setAttribute('aria-describedby', heldLine.id); } else { b.removeAttribute('aria-disabled'); b.removeAttribute('aria-describedby'); }
+      if (on.has(b.dataset.id!)) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); }
     count.textContent = at.frameCount.toLocaleString('en-US');
   };
   const paint = (): void => {
@@ -132,8 +142,9 @@ export const scopeControl = (lend: ScopeLend, scanRole: string, scan: (read: Sco
   paint();
   paints.add(paint);
   if (paints.size === 1) lend.watch(true);
+  const subs = (['host', 'host:run', 'host:update', 'host:components', 'host:filesetup', 'host:styleguide'] as const).map((t) => subscribe(t, paint));
   return {
     choices, frames, count,
-    destroy: () => { if (paints.delete(paint) && !paints.size) { now = null; lend.watch(false); } },
+    destroy: () => { for (const f of subs) f(); if (paints.delete(paint) && !paints.size) { now = null; lend.watch(false); } },
   };
 };

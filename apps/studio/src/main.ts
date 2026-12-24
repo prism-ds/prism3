@@ -402,7 +402,8 @@ const hostFonts = (): HostFonts => host;
  *  one from then on. */
 let fileThemed: boolean | null = null;
 /** The scope control's host (#5563), for Start and Remap. */
-const scopeLend: ScopeLend = { watch: (on) => commit.watchScope(on), select: (id) => commit.selectFrame(id) };
+const scopeLend: ScopeLend = { watch: (on) => commit.watchScope(on), select: (id) => commit.selectFrame(id),
+  held: () => PRISM3_HOST === 'figma' && (!!updateRun || !!host.agentWrite || applyBusy() || fileSetupBusy() || !!ownWriteView()) };
 /** Start's lend (#2075 S2): the scan, Theme, the working brand and the downloads. */
 const startLend = (): StartLend => ({
   host: commit.isFigma ? 'figma' : 'web',
@@ -1844,7 +1845,7 @@ const styleGuidePendingText = (): string => {
 };
 /** The phase line while an agent's update check, update, baseline capture or Adopt runs (#2265, #2283). None of
  *  them is a build, so none may read as one. Approved words (Q114 A). */
-const CHECK_TEXT: Readonly<Record<string, string>> = { 'update-components': 'Checking the sets…', 'update-components:confirmed': 'Updating the sets…', 'capture-baseline': 'Saving what was built…', 'adopt-members': 'Updating variants…' };
+const CHECK_TEXT: Readonly<Record<string, string>> = { 'update-components': 'Checking the sets…', 'update-components:confirmed': 'Updating the sets…', 'update-file': 'Checking the sets…', 'update-file:confirmed': 'Updating the sets…', 'capture-baseline': 'Saving what was built…', 'adopt-members': 'Updating variants…' };
 /** The phase line before a build's first boundary reports (#2088). A build the panel started names its set,
  *  by the catalog's display name for the id it posted (`componentDef`); one an agent started is a set the panel
  *  was not told, so the line names none (the owner's wording, 2026-10-05). Before #2088 this said "Button"

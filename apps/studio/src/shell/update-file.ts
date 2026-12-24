@@ -92,7 +92,7 @@
 import { subscribe } from '../state/store';
 import type { Catalog } from '../state/component-catalog';
 import { displayNameOf, groupsOf, GROUPS_COPY, inListOrder, isPrivate, neededOf, sentenceCase } from '../state/component-groups';
-import { sizesKey, sizesOfferFor, offReasonOf, awaitingRead, badgeParts, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, defaultTicks, docBlockAlsoOf, dueSetsOf, guidesTickedOf, listedTicks, specRunOf, themeDueOf, themeFontsLine, themeMatchesOf, newSetsOf, panelsAlsoOf, panelsFirstOf, keptChoicesOf, libraryChangesOf, queuedOf, queueItemsOf, queueListOf, recheckFirst, runOrderOf, setupOfferedOf, stepOf, stepsOf, updateDefsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, byWhy, retireKey, masterOf, statusWordOf, themeDetailShown, themeSummaryOf, type ThemeStyleKind, type CleanItem, type CleanTile, type CollectionKind, type RowRunState, type RunNow, type FileSets, type HandEditChoice, type BadgeParts, type LiveDue, type StepKey, type Ticks, type UpdateRun } from '../state/update-file';
+import { sizesKey, sizesOfferFor, offReasonOf, awaitingRead, badgeParts, badgeSum, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, defaultTicks, docBlockAlsoOf, dueSetsOf, guidesTickedOf, listedTicks, specRunOf, themeDueOf, themeFontsLine, themeMatchesOf, newSetsOf, panelsAlsoOf, panelsFirstOf, keptChoicesOf, libraryChangesOf, queuedOf, queueItemsOf, queueListOf, recheckFirst, runOrderOf, setupOfferedOf, stepOf, stepsOf, updateDefsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, byWhy, retireKey, masterOf, statusWordOf, themeDetailShown, themeSummaryOf, type ThemeStyleKind, type CleanItem, type CleanTile, type CollectionKind, type RowRunState, type RunNow, type FileSets, type HandEditChoice, type BadgeParts, type LiveDue, type StepKey, type Ticks, type UpdateRun } from '../state/update-file';
 import type { CheckedSetView, IconOfferView, SizesOfferView } from '../write-adapter';
 import type { StripView } from '../state/status-strip';
 import { HISTORY_COPY, RUN_COPY, type Activity, type HistoryState, type Kind, type UpdateReading, historyWords } from './activity';
@@ -2076,7 +2076,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     takeCount(r);
     rows = r.run ? runRowsOf(r, r.run, r.runNow()) : null;
     const partsNow = badgeParts(r.catalog, r.fileSets, r.liveDue, r.queue, r.guides);
-    const nNow = partsNow.add + partsNow.due + (partsNow.theme ? 1 : 0) + (partsNow.panels ? 1 : 0) + (partsNow.guides ? 1 : 0);
+    const nNow = badgeSum(partsNow);
     // #4992 S4 (B4, B12): the receipt is seen once the Queue tab shows it in an open drawer; until then the button says so,
     // its word in the count's place, and its name. #5866: a result History holds that nobody has seen, an agent's or a
     // person's, says so too.

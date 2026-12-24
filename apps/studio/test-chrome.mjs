@@ -33798,6 +33798,19 @@ for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [760, 
     await postMsg(page, { type: 'scan-scope', scope: { pages: 2, page: 'Checkout', frames: [{ id: '9:0', name: LONG, width: 1440, height: 900 }], frameCount: 1, selection: { count: 1, frames: true, first: LONG, ids: ['9:0'] } } });
     await hooks.need(page, '[data-p3="scan-frame"][aria-current="true"]', WAIT);
     ok(JSON.stringify(await page.evaluate(() => window.__r)) === '[]', `${where}: nothing is asked of the file until Scan is pressed`);
+    // #6212: while anything writes to the file, the host refuses a pick, so the list is held and says why; the choice stays. The
+    // words are DRAFT, typed here. MUTATION: `held` answering false (main.ts) → this arm.
+    await hooks.click(page.locator('[data-p3="scan-scope-page"]'));
+    const held6212 = async () => { await page.locator('[data-p3="scan-frame"]').focus(); await page.keyboard.press('Enter'); await settle(page); return page.evaluate(() => ({ off: document.querySelector('[data-p3="scan-frame"]').getAttribute('aria-disabled'), why: document.querySelector('[data-p3="scan-frames-held"]')?.textContent ?? null, page: document.querySelector('[data-p3="scan-scope-page"]').getAttribute('aria-checked') })); };
+    await postMsg(page, { type: 'agent-started', id: 'a6212', cmd: 'update-components', apply: true, busy: true });
+    await page.waitForFunction(() => document.querySelector('[data-p3="scan-frames-held"]'), null, { timeout: 5000 }).catch(() => {});
+    const during = await held6212();
+    await postMsg(page, { type: 'agent-finished', id: 'a6212', cmd: 'update-components' });
+    await page.waitForFunction(() => !document.querySelector('[data-p3="scan-frames-held"]'), null, { timeout: 5000 }).catch(() => {});
+    const after = await held6212();
+    await page.evaluate(() => { window.__r.length = 0; });   // that pick is this step's own
+    ok(during.off === 'true' && during.why === 'Prism3 is writing to this file. Pick a frame once it’s done.' && during.page === 'true' && after.off === null && after.why === null && after.page === 'false',
+      `${where}: #6212: while an agent writes, picking a frame is held, says why and leaves the choice; after, it picks (${JSON.stringify([during, after])})`);
     step = 'scan';
     // MUTATION: the page's step focus dropped (`shell/remap.ts` `draw`) → the two focus arms, by name.
     await page.locator('[data-p3="remap-scan"]').focus();
@@ -35836,6 +35849,57 @@ console.log(`\n#6065 — Updates never says "Up to date" or "Nothing to write" w
   } finally { await ctx.close(); }
 }
 } // 6065
+
+if (runs('5950')) {
+console.log(`\n#5950 — the Updates button counts every row the Queue lists, the cover and specs among them\n${'='.repeat(78)}`);
+// EXPECTED, typed: with only a cover due, 1; with the specs of two sets due too, 2, since each group is one item. MUTATION:
+// `badgeSum` without `p.specs` and `p.cover` → both arms.
+{
+  const where = '5950 figma light 1280';
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
+  let step = 'open';
+  try {
+    await postMsg(page, { type: 'doc-settings', settings: { panels: true, cover: true, styleGuide: null } });
+    for (const [name, more, want, words] of [['a cover', { cover: 'missing' }, '1', ['cover']], ['a cover and specs', { cover: 'missing', specs: ['button', 'tag'] }, '2', ['cover', 'specs']]]) {
+      step = name;
+      const file = { type: 'file-sets', present: ['button', 'tag'], setUp: true, queued: [], due: { button: { state: 'current' }, tag: { state: 'current' } }, ...more };
+      await updatesOpen(page);
+      await postMsg(page, file);
+      await page.waitForFunction((w) => document.querySelector('[data-p3="update-badge"]')?.textContent === w, want, { timeout: 5000 }).catch(() => {});
+      const got = await page.evaluate(() => { const q = (k) => document.querySelector(`[data-p3="${k}"]`); return { badge: q('update-badge')?.hidden ? '' : q('update-badge')?.textContent, name: q('update-file')?.getAttribute('aria-label') ?? '', tab: q('update-tab-queue')?.textContent }; });
+      ok(got.badge === want && got.tab === `Queue ${want}` && words.every((x) => got.name.includes(x)), `${where}: #5950 ${name}: the button's circle, its name and the Queue tab agree on ${want} (${JSON.stringify(got)})`);
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => !document.querySelector('[data-p3="update-drawer"]'), null, { timeout: 5000 });
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #5950 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5950
+if (runs('5831')) {
+console.log(`\n#5831 — an agent's Update file reads as a check, then an update, in History, never as a build\n${'='.repeat(78)}`);
+// EXPECTED: the words approved for `update-components` (Q114 A), typed here. MUTATION: either `update-file` entry out of
+// `CHECK_TEXT` (main.ts) → its own arm.
+for (const [id, confirmed, want] of [['c5831', false, 'Checking the sets…'], ['u5831', true, 'Updating the sets…']]) {
+  const where = '5831 figma light 1280';
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
+  let step = 'open';
+  try {
+    await updatesOpen(page);
+    await hooks.click(page.locator('[data-p3="update-tab-history"]'));
+    step = want;
+    await postMsg(page, { type: 'agent-started', id, cmd: 'update-file', apply: confirmed, busy: confirmed });
+    const row = '[data-p3="activity-op"][data-state="running"]';
+    await page.waitForFunction(([q, w]) => document.querySelector(q)?.textContent.includes(w), [row, want], { timeout: 5000 }).catch(() => {});
+    const got = await page.evaluate((q) => document.querySelector(q)?.textContent ?? null, row);
+    ok(got?.includes(want) && !/Building/.test(got), `${where}: #5831 ${confirmed ? 'update' : 'check'}: the History row says "${want}" (${JSON.stringify(got)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #5831 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5831
 
 if (runs('6313')) {
 console.log(`\n#6313 — a run's spinner keeps turning through its progress messages\n${'='.repeat(78)}`);

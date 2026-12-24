@@ -34,6 +34,8 @@ export const SCOPE_COPY = {
   unchanged: 'Nothing in the file changes during a scan.',
   frames: 'Frames on this page',
   framesHint: 'Picking one selects it on the canvas',
+  /** #6212, DRAFT: over the frames while Prism3 writes to the file, when the host refuses a pick (`selectFrame`). */
+  framesHeld: 'Prism3 is writing to this file. Pick a frame once it’s done.',
   framesMore: (n: number): string => `${n.toLocaleString('en-US')} more on this page. Select one on the canvas.`,
   stop: 'Stop',
   stopping: 'Stopping',
