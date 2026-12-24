@@ -25,8 +25,7 @@ import { materializerFor } from './src/brand-def';
 import { componentDefs, diffAnatomy, figmaAnatomySet, planBoundVars, planComponentName, planEffectStyles, planPaintVars, planTextStyles, rtlSets, standaloneComponentName, type AnatomyPlan, type FigmaNodePlan, type HostNode, type ReadPorts, type RtlSet } from '@prism3/engine/components';
 import { planSetChunks, planToPluginJs } from '@prism3/engine/paste';
 import { EXAMPLE_BRANDS_JSON as exampleBrands, brandTheme, type BrandInput } from '@prism3/engine';
-import { figmaLayered } from '@prism3/engine/figma';
-import { buildFigmaScript, buildFigmaTextStyles } from '@prism3/engine/emit-figma-font';
+import { buildFigmaScript, buildFigmaTextStyles, figmaLayered } from '@prism3/engine/figma';
 
 let failed = 0, executed = 0;
 const ok = (cond: boolean, label: string): void => {
