@@ -86,7 +86,7 @@ export const leverManifest: Lever[] = [
   // ---- COLOR ----
   { key: 'primary', group: 'color', kind: 'value', label: 'Primary brand color', control: 'color', required: true,
     tip: 'The brand’s exact color, never shifted. Its shades are built around it.',
-    description: 'The exact brand anchor. Pinned, never shifted; the engine places it on the ramp by its lightness.' },
+    description: 'The brand anchor, pinned. Its lightness and hue never shift; a chroma outside sRGB is toned down. The engine places it on the ramp by its lightness.' },
   // #5534: DRAFT wording (labels, tips, descriptions) until the owner sees it on screen. The decided name is `pins`.
   { key: 'primaryPins', group: 'color', kind: 'value', label: 'Add a color', control: 'list', itemLabel: 'color (OKLCH or hex)',
     tip: 'Up to 3 more colors kept exactly in the primary palette, each at its nearest step.',

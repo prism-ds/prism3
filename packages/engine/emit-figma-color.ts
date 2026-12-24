@@ -339,7 +339,7 @@ const paletteDescription = (theme: Theme, [palette, key]: string[], leaf: any): 
   return figmaPaletteDescription({
     label: p.role === palette ? p.role : `${p.role} (${palette})`,
     key, band: step.band, bandKeys: p.steps.filter((s) => s.band === step.band).map((s) => s.key),
-    anchor: !!ext.anchor, generated: p.generated,
+    anchor: !!ext.anchor, toned: ext.tonedFrom !== undefined, generated: p.generated,
   });
 };
 
