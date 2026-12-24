@@ -91,6 +91,8 @@ import { pendingModeRenames, restoreInput, storedInput, holdsInput, canon, saved
 import { contractAsHeld, recordAsRenamed, withOldNames } from './rename-modes';
 import { readUpdatesOff, writeUpdatesOff, type UpdatesOff } from './updates-off';
 import { pageOf, setNodeOf, showSetNode } from './show-set';
+import { facade } from './host-facade';
+import { fontLoader } from './host-lookups';
 import { planOverride, overrideVerdict, overrideData, wholeRunRefusal, confirmMoved, type OverrideChange, type OverrideRefusal } from './set-override';
 import { declaredModesOf, failedChecks, seedSummary, verifySeed } from './seed-modes';
 import { PACE_MS, pacer, handBack } from './pace';
@@ -123,6 +125,7 @@ import { locateSets, previewUpdate, captureBaselines, previewVerdict, captureVer
 import type { UpdateHost, UpdateTarget } from './update-plan';
 import { scanForPanel } from './panel-scan';
 import { scanLayers } from './layer-scan';
+import { scopeWatch } from './scan-scope';
 import type { ScopeChoice } from './file-facts-figma';
 
 /** This bundle's build label, read once: esbuild writes `PRISM3_BUILD`'s text wherever the name is. The verdicts and the
@@ -1164,6 +1167,9 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
     };
     // #6186: each declared font fallback that landed, one line per set, part and face, as Update file says it (#4068).
     const fontLines: string[] = [];
+    // #6121: the run's own way to ask for a font, handed to the executor in place of the host's: once per face over every set
+    // it builds, where each text of each variant asked again. A face Figma refuses is asked for again, so each text still says so.
+    const once = facade(figma, { loadFontAsync: fontLoader(figma) });
     const buildOne = async (target: ComponentDef, reports: ComponentProgress[], landed: Landed, deferPanel = false) => {
       const page = await resolveComponentPage(figma, target.id);
       let targetPage: CompPageTarget | undefined;
@@ -1190,7 +1196,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
       // it added can't be told from one that was there.
       const prior = (targetPage ?? (figma.currentPage as unknown as CompPageTarget)).findOne((n) => n.type === 'COMPONENT_SET' && n.name === target.id);
       const before = prior ? propertyKeys(prior) : [], recordable = !prior || !!readMade(prior);
-      const built = await applyComponentPlan(project(target), figma, {
+      const built = await applyComponentPlan(project(target), once, {
         // #1554: the resolved section page, or undefined → `currentPage` (unmapped def / pre-#1554 default).
         targetPage,
         // #1012: `icon` materializes as separate `icon/<glyph>` components, not one set. Read off the def
@@ -2938,6 +2944,17 @@ const panelScan = async (choice?: ScopeChoice): Promise<void> => {
     panelScanning = false;
   }
 };
+/** #5563: what the panel's scope control says could be read, kept with the canvas while the control is on screen. */
+const scopeNow = scopeWatch(() => figma, (scope) => postToUi({ type: 'scan-scope', scope }));
+/** #5563: a frame picked in the control's list, selected as a click on the canvas would. The view and the selection move, the
+ *  file does not. Refused quietly while a write holds the file, as `showSet` is. */
+const selectFrame = (id: string): void => {
+  if (guard.held()) return;
+  const node = figma.currentPage.children.find((n) => n.id === id);
+  if (!node) { scopeNow.again(); return; }
+  figma.currentPage.selection = [node];
+  figma.viewport.scrollAndZoomIntoView([node]);
+};
 /** #5563: which layers hold each value (`layer-scan.ts`), for a remap. It only reads. */
 const layerScan = async (choice: ScopeChoice): Promise<void> => {
   if (panelScanning) return;
@@ -3758,7 +3775,7 @@ onUiMessage((msg: UiToMain) => {
       void styleGuideCatalog();
       return;
     case 'scan-file':
-      // #2075 S2 — Start's "From this Figma file": the selection, or the current page. A read: never guarded.
+      // #2075 S2 — Start's "From this Figma file", over the scope control's choice (#5563). A read: never guarded.
       void panelScan(msg.scope);
       return;
     case 'layer-scan':
@@ -3767,6 +3784,13 @@ onUiMessage((msg: UiToMain) => {
       return;
     case 'scan-stop':
       scanStop = true;
+      return;
+    case 'scan-scope-watch':
+      // #5563 — the scope control came on screen, or left it. A read: never guarded.
+      scopeNow.set(msg.on === true);
+      return;
+    case 'select-frame':
+      if (typeof msg.id === 'string') selectFrame(msg.id);
       return;
     case 'style-guide-cleanup':
       // Q412 A — the confirmed cleanup. A write under the file-wide hold (#3697 R7): never while any write runs.

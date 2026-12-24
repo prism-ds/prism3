@@ -83,6 +83,7 @@ export const tab: ComponentDef = {
     // `lint-rung-names.ts` holds each size in px (`ICON_PX_LADDERS`).
     'size.small.height': 'size.sm.height',
     'size.small.padding-x': 'space.150',
+    // 6px, under Button's 8 (#5483): the sides are 12px, tighter than Button's 16.
     'size.small.gap': 'space.075',
     'size.small.icon': 'icon.size.2xs',
     'size.small.type.selected': 'type.label.sm.emphasis',
@@ -95,6 +96,7 @@ export const tab: ComponentDef = {
     'size.medium.type.unselected': 'type.label.md.default',
     'size.large.height': 'size.lg.height',
     'size.large.padding-x': 'space.250',
+    // 8px, under Button's 12 (#5483): the sides are 20px, tighter than Button's 24, and options share a row.
     'size.large.gap': 'space.100',
     'size.large.icon': 'icon.size.sm',
     'size.large.type.selected': 'type.label.lg.emphasis',
@@ -302,7 +304,7 @@ export const tab: ComponentDef = {
     role: 'tab (a <button role="tab">) inside a role="tablist"; aria-selected on every tab and aria-controls naming its panel',
     wcag: [
       '4.1.2 Name, Role, Value (the tab role and its selected state)',
-      '1.4.1 Use of Color (selected is the underline as well as the ink)',
+      '1.4.1 Use of Color (selected is the underline as well as the text color)',
       '1.4.11 Non-text Contrast (targets 3:1 for the underline against the page)',
       '2.4.13 Focus Appearance (the shared focus ring, as intent)',
       '2.5.8 Target Size (Minimum) (24×24 — small is 36px tall, 28px at compact density)',
@@ -333,7 +335,7 @@ export const tab: ComponentDef = {
 
   ai: {
     primaryPurpose: 'Show one panel in place when selected, as one trigger inside Tabs.',
-    whenToUse: 'Only as a child of Tabs. Generate Tabs, which places one tab per panel and sets which one is selected.',
+    whenToUse: 'Only inside Tabs. Use Tabs, which adds one tab per panel and sets the selected one.',
     avoidWhen: 'Changing the page or the address (a NavItem inside PageNav), or switching a value within the current view (SegmentedControl).',
     commonPartners: ['tabs', 'icon', 'badge'],
     triggerKeywords: ['tab', 'tab trigger', 'tab item'],
