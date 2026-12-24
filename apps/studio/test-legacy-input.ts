@@ -363,7 +363,7 @@ console.log('\n#6028: a brand saved with a wash text can not be read on opens at
 }
 
 console.log('\nQ6102.1: a brand saved with a name that gives two tokens one CSS name opens with it changed, and says so');
-// Mutation: `renameClashingNames` not called from `repairStoredBrand` → every `Q6102.1` line but the last fails.
+// Mutation: `renameClashingNames` not called from `repairStoredBrand` → each `Q6102.1 …: opens, and says so` line fails.
 {
   const D = { id: 'names', primary: { l: 0.52, c: 0.19, h: 262 }, neutral: { hue: 262, chroma: 0.008 }, brandColors: [{ name: 'teal', oklch: { l: 0.6, c: 0.1, h: 190 } }] } as BrandInput;
   const why = 'because two tokens had the same name in the stylesheet. Update any code that uses the old name.';
