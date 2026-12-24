@@ -61,7 +61,7 @@ import { labelColumns, readLabelColumn } from './label-columns';
 import { NS } from './persist-figma';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
 import { withDocBlock } from './doc-block';
-import { DOC_PANEL_KEY, DOC_PANEL_NS, PANEL_GAP, SPEC_GAP, SPEC_WIDTH, docPanelBlockers, docPanelDue, panelSpotTaken, docPanelReaches, ownerSet, type PanelReach, isLivePanel, panelModes, planDocPanel, readPanelTag, type PanelApi, type PNode } from './doc-panel';
+import { DOC_PANEL_KEY, DOC_PANEL_NS, PANEL_GAP, SPEC_GAP, SPEC_WIDTH, docPanelBlockers, docPanelDue, panelSpotBlockers, docPanelReaches, ownerSet, type PanelReach, isLivePanel, panelModes, planDocPanel, readPanelTag, type PanelApi, type PNode } from './doc-panel';
 import type { ChangeKinds, CheckedSet } from './messages';
 import type { ApplyProgress } from './update-apply';
 import { BASELINE_KEY, BASELINE_V, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, handEditCauseLine, handEditCauses, markUnproven, nodesByPath, overStyle, plainPaths, readBaseline, readLeft, recordFormat, snapshotMember, upgradeRecord, withLateLinks, writeBaseline, writeUpgrade, type Baseline, type OwnershipRead, type SnapNode } from './member-baseline';
@@ -2157,18 +2157,34 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
   const asked: PageSet[] = found.map((f) => ({ name: f.preview.set, set: f.set, blocked: f.preview.blockers.length > 0 || !!f.off, lead: f.lead }));
   // #6414: and the other sets on a page where a lead's panel is to be drawn and its place is taken. A panel redrawn where
   // it sits needs no room, so then no set the run wasn't asked about is read or moved.
-  const crowded = new Set([...found.filter((f) => f.preview.furniture?.panels && panelSpotTaken(f.set as unknown as PNode)).map((f) => f.set), ...blockedPanels.map((b) => b.set)]);
-  const riders = pageRiders(asked, crowded);
-  if (riders.length) out.roomFor = found.filter((f) => crowded.has(f.set)).map((f) => f.preview.set);
-  const moves = pageSetMoves([...asked, ...riders], undefined, docPanelReaches(withDocBlock(host as unknown as Pick<PanelApi, 'root'>, targets.some((t) => !!t.doc))));
+  const crowd = new Map<LiveSet, readonly PNode[]>(blockedPanels.map((b) => [b.set, b.by] as const));
+  for (const f of found) if (f.preview.furniture?.panels) { const by = panelSpotBlockers(f.set as unknown as PNode); if (by.length) crowd.set(f.set, by); }
+  const reach = docPanelReaches(withDocBlock(host as unknown as Pick<PanelApi, 'root'>, targets.some((t) => !!t.doc)));
+  // Whether every node in the way of a lead's panel is, or belongs to, a set these moves take past it.
+  const clears = (set: LiveSet, by: readonly PNode[], sets: readonly PageSet[], moved: ReadonlyMap<string, unknown>): boolean => {
+    const kids = ((set.parent as { children?: readonly unknown[] } | null)?.children ?? []) as PNode[];
+    return by.every((n) => { const o = ownerSet(n, kids); return !!o && sets.some((x) => x.set === (o as unknown) && moved.has(x.name)); });
+  };
+  // They come along only for a panel that then gets drawn: with something in its way that won't move, a person's own
+  // layer among them, they stay (review of #6485).
+  const riders = (() => {
+    for (;;) {
+      const got = pageRiders(asked, new Set(crowd.keys())), all = [...asked, ...got], moved = pageSetMoves(all, undefined, reach);
+      const stuck = [...crowd].filter(([set, by]) => !clears(set, by, all, moved));
+      if (!stuck.length) return got;
+      for (const [set] of stuck) crowd.delete(set);
+    }
+  })();
+  if (riders.length) out.roomFor = found.filter((f) => crowd.has(f.set)).map((f) => f.preview.set);
+  const placed = [...asked, ...riders];
+  const moves = pageSetMoves(placed, undefined, reach);
   for (const f of found) { const m = moves.get(f.preview.set); if (m) f.preview.setMove = m; }
   const rides = riders.flatMap((x) => { const m = moves.get(x.name); return m ? [{ set: x.name, ...m }] : []; });
   if (rides.length) out.rides = rides;
   // A BLOCKED PANEL THIS UPDATE CLEARS (#846): every node in its way is, or belongs to, a set this update moves, and the
   // move spaces that set past the panel. Then it is due, and the apply draws it once the sets have moved.
   for (const b of blockedPanels) {
-    const kids = ((b.set.parent as { children?: readonly unknown[] } | null)?.children ?? []) as PNode[];
-    if (!b.by.every((n) => { const o = ownerSet(n, kids); return !!o && (found.some((f) => f.set === (o as unknown) && f.preview.setMove) || riders.some((x) => x.set === (o as unknown) && moves.has(x.name))); })) continue;
+    if (!clears(b.set, b.by, placed, moves)) continue;
     b.due.panels = 1;
     b.preview.furniture = b.due;
   }

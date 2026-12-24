@@ -2652,6 +2652,25 @@ const roomPage = async (name: string, also?: (p: N, a: N) => void) => {
   await applyUpdate(uh as never, uh as never, plain, previewHashOf(pre));
   ok(!pre.rides && Number(b.x) === x, `#6414 rides/no panel: with no panel to draw, the set beside it stays at ${x}`);
 }
+for (const drawn of ['refused before', 'never drawn'] as const) {
+  // A person's frame is in the way too, so the panel still can't be drawn, and nothing is moved for it (review of #6485). By
+  // the last draw's record, and by the page alone when no draw was tried. MUTATION: `clears` always true → both.
+  const { p, b, uh, targets } = await roomPage('↳ Room rides mixed', (q, a) => q.appendChild!(mk('FRAME', 'Notes', [], { x: Number(a.width) + 100, y: 0, _w: 100, _h: 40 })));
+  if (drawn === 'never drawn') p.setSharedPluginData!('prism3', 'docPanelBlocked', '');
+  const lead = [targets[0]], x = Number(b.x);
+  const pre = await previewUpdate(uh, lead);
+  await applyUpdate(uh as never, uh as never, lead, previewHashOf(pre));
+  ok(!pre.rides && !pre.roomFor && Number(b.x) === x, `#6414 rides/in the way (${drawn}): "Notes" stays in the way of Badge's panel, so Divider stays at ${x} (${Number(b.x)})`);
+}
+{
+  // The move is in the hash: Divider placed somewhere else since the check refuses the confirm. MUTATION: `rides` left out of
+  // `previewHashOf` → this.
+  const { b, uh, targets } = await roomPage('↳ Room rides hash');
+  const lead = [targets[0]], hash = previewHashOf(await previewUpdate(uh, lead));
+  b.x = Number(b.x) + 30;
+  const x = Number(b.x), res = await applyUpdate(uh as never, uh as never, lead, hash);
+  ok(!!res.refusedAll && Number(b.x) === x, `#6414 rides/hash: a set moved by hand since the check refuses the confirm and stays at ${x} (${res.refusedAll ?? 'not refused'})`);
+}
 {
   // A set whose updates are off holds the page still (#2956), and the draw no longer sends the reader back to Update.
   const { a, b, uh, targets } = await roomPage('↳ Room off');

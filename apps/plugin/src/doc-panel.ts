@@ -1141,13 +1141,14 @@ const updateMakesRoom = (set: PNode, hits: readonly PNode[], kids: readonly PNod
   return !!o && o !== set && prism3Set(o) && (o.x ?? 0) > (set.x ?? 0)
     && (o.y ?? 0) < (set.y ?? 0) + (set.height ?? 0) && (o.y ?? 0) + (o.height ?? 0) > (set.y ?? 0);
 });
-/** #6414: whether anything but `set`'s own nodes sits where its usage panel goes, at the panel's width and the set's height:
- *  what the draw would find in its way, read before a first draw has recorded it (`docPanelBlockers`). */
-export const panelSpotTaken = (set: PNode): boolean => {
+/** #6414: the nodes a first draw of `set`'s usage panel would have to be cleared of, before a draw has recorded them
+ *  (`docPanelBlockers`): none while its place is free at the panel's width and the set's height. The panel can be taller
+ *  than the set and its height isn't known yet, so once the place is taken everything below it in that column counts too. */
+export const panelSpotBlockers = (set: PNode): PNode[] => {
   const kids = ((set.parent as PanelParent | null | undefined)?.children ?? []) as readonly PNode[];
   const own = new Set<PNode>([set, ...kids.filter((k) => readPanelTag(k)?.set === String(set.id ?? ''))]);
-  const at = panelSpot(set);
-  return blockersAt(kids, { x: at.x, y: at.y, width: panelWidthFor(set), height: set.height ?? 0 }, own, set).length > 0;
+  const at = { ...panelSpot(set), width: panelWidthFor(set) };
+  return blockersAt(kids, { ...at, height: set.height ?? 0 }, own, set).length ? blockersAt(kids, { ...at, height: 1e6 }, own, set) : [];
 };
 type Blocked = Record<string, { h: number; w?: number; plan: string }>;
 const readBlocked = (parent: PanelParent): Blocked => {
