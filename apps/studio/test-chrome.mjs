@@ -34476,6 +34476,72 @@ for (const theme of ['light', 'dark']) {
 }
 } // 5262
 
+if (runs('6348')) {
+console.log(`\n#6348 — Components' rows hold together at every width\n${'='.repeat(78)}`);
+// The panel's list with sets in the file, just built, due and hand-edited beside sets that are not, every family open.
+// EXPECTED is typed here, as a reader would check it: no name is cut or broken while its row still shows a count, a page or a
+// state, and no row is taller than two lines (a 28px line of controls and a line of 12px text: 50px).
+// MUTATIONS (chrome.css), each → its arm, by name: `.p3-cp-main` on one line with the name free to shrink → the name arm;
+// `.p3-cp-meta` with no `max-height` → the two-lines arm; its `::before` with an empty `content` → the cut-partway arm.
+const ROW_TWO_LINES = 50;
+for (const theme of ['light', 'dark']) for (const w of [1280, 760, 380]) {
+  const where = `6348 figma ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: 900, scale: SHOTS ? 2 : 1 });
+  let step = 'the list';
+  try {
+    const present = ['button', 'button-destructive', 'icon-button', 'password-field', 'select', 'tag'];
+    const due = Object.fromEntries(present.map((id) => [id, id === 'select' ? { state: 'due', reason: 'definition' } : { state: 'current' }]));
+    await postMsg(page, { type: 'file-sets', present, setUp: true, due });
+    await postMsg(page, { type: 'hand-edits', def: 'select', members: 24, edited: 3 });
+    await postMsg(page, { type: 'hand-edits', done: true });
+    for (const [def, ok] of [['button-destructive', true], ['password-field', false]]) {
+      await postMsg(page, { type: 'agent-started', id: `b-${def}`, cmd: 'build-components', def });
+      await postMsg(page, { type: 'component-result', ok, completed: true, headline: 'built', summary: 'built', lines: ['built'] });
+    }
+    await postMsg(page, { type: 'file-sets', present, setUp: true, due });
+    await goPlace(page, 'components');
+    await hooks.need(page, '[data-p3="cp-fold"]', WAIT);
+    const shut = page.locator('[data-p3="cp-fold"][aria-expanded="false"]');
+    for (let left = await shut.count(); left > 0; left--) await hooks.click(shut.first());
+    await settle(page);
+    const rows = await page.evaluate(() => [...document.querySelectorAll('[data-p3="components-list"] :is([data-p3="cp-row"], [data-p3="cp-member"])')].map((r) => {
+      const label = r.querySelector('[data-p3="cp-name"] .p3-btn-label'), at = document.createRange();
+      at.selectNodeContents(label);
+      return { name: label.textContent, h: Math.round(r.getBoundingClientRect().height), cut: at.getBoundingClientRect().width > label.getBoundingClientRect().width + 0.5 || label.scrollWidth > label.clientWidth,
+        broken: at.getClientRects().length > 1, over: r.scrollWidth > r.clientWidth + 1,
+        part: [...r.querySelector('[data-p3="cp-meta"]').childNodes].filter((n) => n.textContent.trim()).filter((n) => {
+          const t = document.createRange(), m = r.querySelector('[data-p3="cp-meta"]').getBoundingClientRect();
+          t.selectNodeContents(n);
+          const b = t.getBoundingClientRect();
+          return b.width > 0 && b.top < m.bottom - 1 && (b.right > m.right + 0.5 || b.bottom > m.bottom + 1.5);
+        }).map((n) => n.textContent),
+        last: ((n) => { if (!n) return null; const b = n.getBoundingClientRect(), m = n.parentElement.getBoundingClientRect(); return [n.textContent, b.top >= m.top - 0.5 && b.bottom <= m.bottom + 0.5 && b.right <= m.right + 0.5]; })(r.querySelector('[data-p3="cp-last"]')), states: r.querySelectorAll('[data-p3="cp-status-tag"]').length };
+    }));
+    if (SHOTS) {
+      for (const [part, at] of [['buttons', '[data-set="button"]'], ['fields', '[data-set="password-field"]']]) {
+        await page.locator(at).first().evaluate((n) => n.scrollIntoView({ block: 'center' }));
+        await settle(page);
+        await page.screenshot({ path: join(SHOTS, `6348-${part}-${w}-${theme}.png`) });
+      }
+    }
+    ok(rows.length > 60 && rows.some((r) => r.states >= 2) && rows.some((r) => r.states === 1), `${where}: premise: every row is drawn, some in the file and some not (${rows.length} rows)`);
+    const cut = rows.filter((r) => r.cut || r.broken);
+    ok(cut.length === 0, `${where}: every row's name is whole and on one line (${cut.length} cut: ${JSON.stringify(cut.slice(0, 4))})`);
+    const tall = rows.filter((r) => r.h > ROW_TWO_LINES);
+    ok(tall.length === 0, `${where}: no row is taller than two lines (${tall.length} over ${ROW_TWO_LINES}px: ${JSON.stringify(tall.slice(0, 4))})`);
+    const part = rows.filter((r) => r.part.length);
+    ok(part.length === 0, `${where}: a count or page that doesn't fit is left out whole, never cut partway (${JSON.stringify(part.slice(0, 4))})`);
+    const last = rows.flatMap((r) => (r.last ? [r.last] : []));
+    ok(JSON.stringify(last) === JSON.stringify([['Built just now', true], ['Built with problems', true]]), `${where}: how a set's last build went stays in view, whole (${JSON.stringify(last)})`);
+    const over = rows.filter((r) => r.over);
+    ok(over.length === 0, `${where}: no row runs past its own width (${JSON.stringify(over.slice(0, 4))})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 6348
+
 if (runs('6014')) {
 console.log(`\n#6014, #6015, #6016 — a Stop pressed during the second check, a clean-up that failed or was refused, and style guides that couldn't be read\n${'='.repeat(78)}`);
 // The host is played here in the order `main.ts` posts. EXPECTED is typed: the DRAFT words and what the panel may post.
