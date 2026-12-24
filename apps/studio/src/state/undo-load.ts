@@ -10,10 +10,12 @@
  * is somebody's work without them. A load over an untouched example loses nothing, so there is nothing to undo.
  *
  * HOW LONG IT LASTS: until the next edit, read as the loaded brand no longer matching its own baseline (`isDirty`), or
- * until the next load, which replaces or drops it. Kept in memory only, never persisted: one step back, not a slot.
+ * until the next load, which replaces or drops it. One step back, not a slot. Kept in memory only,
+ * except one that began as a removal (below).
  *
  * UNDO REMOVE (#4472, Q-AM1): removing a brand from the file is an edit, not a load, so it is always kept (`stashEdit`) and
- * the offer is measured from the brand as the removal left it (`after`), not from the load's baseline.
+ * the offer is measured from the brand as the removal left it (`after`), not from the load's baseline. On the web the
+ * browser keeps it across a reload, through the saver (`saving.ts`, `keepUndo`).
  *
  * Pure: `main.ts` holds the stash and draws the offer; `store.restoreInput` puts the brand back.
  */
