@@ -50,8 +50,9 @@ const FACE = or(T, [T]);
 const FAMILIES = each('display title body label caption eyebrow', FACE);
 const STEP = or(T, N, o({ 'palette*': T, 'step*': N }));
 
-/** Three fields take a wrong type here because a check past this one names it better: a surface's `floorStep` lists the steps, a
- *  preset's and a pattern's slots list their choices, and a breakpoint names the one before it. */
+/** Four fields take a wrong type here because a check past this one names it better: a surface's `floorStep` lists the steps, a
+ *  preset's and a pattern's slots list their choices, a breakpoint names the one before it, and a curve says it is four numbers,
+ *  in the words Studio's curve editor gives first. */
 const BRAND = o({
   id: T, name: T, root: T,
   modes: [T],
@@ -80,7 +81,7 @@ const BRAND = o({
   interactivePalettes: [o({ name: T, 'palette*': T, anchorStep: N })],
   actionAnchorStep: N, destructiveAnchorStep: N, linkStateRungs: o(each('hover pressed visited', COUNT)),
   motionPersonality: o({
-    tempo: ANY, easingRoles: EASINGS, curves: every([N]), presets: OPEN, patterns: every(every(OPEN)),
+    tempo: ANY, easingRoles: EASINGS, curves: every([ANY]), presets: OPEN, patterns: every(every(OPEN)),
     brandOnly: every(o({ kind: T, damping: UP, stiffness: UP, baseMs: UP, msPerPx: UP, minMs: UP, maxMs: UP, coastTauMs: UP, rubberBand: UNIT, parallax: UP })),
   }),
   typography: o({
