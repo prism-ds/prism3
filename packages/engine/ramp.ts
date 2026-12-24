@@ -125,23 +125,15 @@ const smoothstep = (a: number, b: number, x: number): number => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
-/** OKLCH lightness where the hold starts to fade toward white, and where it is gone. */
-export const HOLD_LIGHT_FADE = [0.60, 0.93] as const;
-/** OKLCH lightness where the hold is gone toward black, and where it is whole. */
-export const HOLD_DARK_FADE = [0.16, 0.32] as const;
-/** The most a held step's chroma can be, as a multiple of the anchor's. */
-export const HOLD_CAP = 3;
-/** A chroma gain under this is no gain: the step stays the unheld step, byte for byte. */
-const HOLD_EPSILON = 1e-4;
-/** How much of the held target applies at lightness `L`: 1 through the middle, 0 at both ends. */
-export const holdWeight = (L: number): number =>
-  Math.min(1 - smoothstep(HOLD_LIGHT_FADE[0], HOLD_LIGHT_FADE[1], L), smoothstep(HOLD_DARK_FADE[0], HOLD_DARK_FADE[1], L));
+/** How much of the held target applies at lightness `L`: 1 through the middle, 0 at both ends. The hold fades out
+ *  toward white between OKLCH L 0.60 and 0.93, and toward black between 0.32 and 0.16. */
+export const holdWeight = (L: number): number => Math.min(1 - smoothstep(0.60, 0.93, L), smoothstep(0.16, 0.32, L));
 /** The held chroma at `L`, before the gamut clamp: the arc's value `arc`, raised toward the held target. */
 const heldChroma = (L: number, hue: number, anchorC: number, anchorL: number, arc: number, ceiling: number): number => {
   const atAnchor = Math.max(1e-6, maxChroma(anchorL, hue, ceiling));
   const lift = Math.sqrt(Math.max(1, maxChroma(L, hue, ceiling) / atAnchor));
-  const target = Math.min(anchorC * lift, anchorC * HOLD_CAP);
-  return arc + holdWeight(L) * (Math.max(target, arc) - arc);
+  // The lift is capped at three times the anchor's chroma.
+  return arc + holdWeight(L) * Math.max(0, anchorC * Math.min(lift, 3) - arc);
 };
 
 /** Solve for the L whose rendered luminance hits `targetY` (Y rises with L). */
@@ -361,17 +353,16 @@ const sameLuminanceStep = (was: Step, L: number, hue: number, cFor: (L: number) 
   const targetY = luminance(hexToRgb(was.hex));
   const at = hexToRgb(hex(oklchToRgb({ l: L, c: cFor(L), h: hue })));
   const ch = (v: number) => Math.min(255, Math.max(0, v));
-  let best: RGB = at, bestErr = Infinity, bestMoved = Infinity;
-  for (const dr of [0, 1, -1]) for (const dg of [0, 1, -1]) for (const db of [0, 1, -1]) {
+  const D = [0, 1, -1];
+  let best: RGB | null = null, bestErr = Infinity;
+  // Candidates run nearest first (0 before ±1 in each channel), so a strict `<` keeps the nearer on a tie.
+  for (const dr of D) for (const dg of D) for (const db of D) {
     const rgb: RGB = { r: ch(at.r + dr), g: ch(at.g + dg), b: ch(at.b + db) };
-    const dy = luminance(rgb) - targetY, moved = Math.abs(dr) + Math.abs(dg) + Math.abs(db);
-    if (dy * side < 0) continue; // the wrong side of the unheld step (the unmoved hex is tried first and can be skipped too)
-    const err = Math.abs(dy);
-    if (err < bestErr - 1e-12 || (Math.abs(err - bestErr) <= 1e-12 && moved < bestMoved)) { best = rgb; bestErr = err; bestMoved = moved; }
+    const dy = luminance(rgb) - targetY;
+    if (dy * side >= 0 && Math.abs(dy) < bestErr - 1e-12) { best = rgb; bestErr = Math.abs(dy); }
   }
   // No neighbor on the safe side (a channel at 0 or 255): the unheld step itself, which is on both sides.
-  if (bestErr === Infinity) return was;
-  return { num: was.num, key: was.key, oklch: storedOklch(rgbToOklch(best)), rgb: best, hex: hex(best), band: was.band };
+  return best ? { ...was, oklch: storedOklch(rgbToOklch(best)), rgb: best, hex: hex(best) } : was;
 };
 
 export const generateRamp = (opts: RampOpts): Step[] => {
@@ -400,8 +391,8 @@ export const generateRamp = (opts: RampOpts): Step[] => {
     } else {
       // A step the hold does not raise is the unheld step itself, not a re-solved copy of it: a color already at the
       // edge of sRGB has no strength left to hold, and solving it again would only move its hex by rounding.
-      const was = unheld ? must(unheld[i], `the unheld step ${i}`) : null;
-      if (was && cFor(was.oklch.l) - was.oklch.c < HOLD_EPSILON) return was;
+      const was = unheld?.[i];
+      if (was && cFor(was.oklch.l) - was.oklch.c < 1e-4) return was;
       if (was) return sameLuminanceStep(was, solveLForLuminance(luminance(was.rgb), hue, cFor, 1, 0), hue, cFor, num < 500 ? 1 : num > 500 ? -1 : 0);
       H = hue; C = cFor(L);
     }
