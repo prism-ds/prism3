@@ -161,8 +161,8 @@ const projectLeaf = (n: Node): Node => {
   const out = { ...n };
   const ext = out.$extensions as Node | undefined;
   const p3 = ext?.prism3 as Node | undefined;
-  if (p3 && 'modes' in p3) {
-    const { modes: _drop, ...rest } = p3;
+  if (p3 && ('modes' in p3 || 'scripts' in p3)) {
+    const { modes: _drop, scripts: _scripts, ...rest } = p3;
     out.$extensions = { ...ext, prism3: rest };
   }
   return out;
@@ -732,11 +732,93 @@ export const brandFiles = (tree: unknown, id: string): Array<{ name: string; tre
 };
 
 /**
- * Every overlay a media query applies, by file name: reduced motion, then the mobile type sizes (#5790). THE ONE LIST:
+ * TYPE IN ANOTHER SCRIPT (#5510 PR 8). A style's value in each of the brand's scripts is in the canonical tree
+ * (`$extensions.prism3.scripts`, `tree.ts`), which the projection drops. Two sets of files carry it out, and a brand with no
+ * `scripts` gets neither.
+ *
+ * `scriptOverlayFiles`, FOR ANY TOOL: every type style at its Arabic value, composed after the base like a theme overlay.
+ *   `<brand>.arabic.script.tokens.json`                 the styles in Arabic
+ *   `<brand>.arabic.<mode>.script.tokens.json`          the ones a theme mode makes different, composed after that
+ *   `<brand>.mobile.arabic[.<mode>].script.tokens.json` the same two at phone size
+ * They're `.script.` and not `.overlay.`, so no reader of theme modes picks one up. No token is added or renamed.
+ *
+ * `scriptWebFiles`, FOR THE CSS BUILD ALONE. A custom property is inherited, so a language and a theme set on different
+ * elements would each undo the other's type, and every pairing of the two would need a rule. Instead each block that sets
+ * the type sets it for both scripts, under names of the build's own (`<root>.script.latin.type.…`, `<root>.script.arabic.type.…`),
+ * and one rule each way points the real names at one of them (`packages/tokens/sd.ship.mjs`). Whatever theme, brand or
+ * screen size is nearest then decides both. Each file is the twin of one the build already reads, named `scripts.` for it.
+ */
+/** Each script's language, which is what turns it on in CSS (owner decision 2026-12-24, Q-RC12 A). */
+const SCRIPT_LANG: Readonly<Record<string, string>> = { arabic: 'ar' };
+type InScript = { $value: Node; responsive: Node; modes?: Record<string, Node> };
+/** The tree's own group, `pds3`: its one key that isn't metadata. */
+const rootKey = (tree: unknown): string => Object.keys(tree as Node).find((k) => !k.startsWith('$'))!;
+/** The type styles alone, each as `pick` gives it. */
+const typeStyles = (tree: unknown, pick: (leaf: Node, path: string[]) => Node): Node => {
+  const walk = (n: unknown, path: string[]): Node | undefined => {
+    if (!n || typeof n !== 'object') return undefined;
+    if (isLeaf(n)) return n.$type === 'typography' ? pick(n, path) : undefined;
+    const kept = Object.entries(n as Node).flatMap(([k, v]) => { const c = k.startsWith('$') ? undefined : walk(v, [...path, k]); return c ? [[k, c] as const] : []; });
+    return kept.length ? Object.fromEntries(kept) : undefined;
+  };
+  return walk(((tree as Node)[rootKey(tree)] as Node).type, []) ?? {};
+};
+const inScripts = (leaf: Node): Record<string, InScript> => (((leaf.$extensions as Node | undefined)?.prism3 as Node | undefined)?.scripts ?? {}) as Record<string, InScript>;
+/** The scripts a tree sets type for. */
+export const treeScripts = (tree: unknown): string[] => {
+  const found = new Set<string>();
+  if (tree && typeof tree === 'object') typeStyles(tree, (leaf) => { for (const s of Object.keys(inScripts(leaf))) found.add(s); return leaf; });
+  return [...found];
+};
+const typeIn = (tree: unknown, script: string): Node => typeStyles(tree, (leaf) => {
+  const { $value, ...rest } = inScripts(leaf)[script]!;
+  return { $type: 'typography', $value, $extensions: { prism3: rest } };
+});
+
+export const scriptOverlayFiles = (tree: unknown, id: string): Array<{ name: string; tree: unknown }> => treeScripts(tree).flatMap((script) => {
+  const own = { [rootKey(tree)]: { type: typeIn(tree, script) } };
+  const set = buildOverlaySet(own), phone = buildMobileMedia(own);
+  return [
+    { name: `${id}.${script}.script.tokens.json`, tree: set.base },
+    ...set.overlays.map((o) => ({ name: `${id}.${script}.${o.mode}.script.tokens.json`, tree: o.tree })),
+    { name: `${id}.mobile.${script}.script.tokens.json`, tree: phone.base },
+    ...phone.modes.map((m) => ({ name: `${id}.mobile.${script}.${m.mode}.script.tokens.json`, tree: m.tree })),
+  ];
+});
+
+export const scriptWebFiles = (tree: unknown, id: string): Array<{ name: string; tree: unknown }> => {
+  const scripts = treeScripts(tree), root = rootKey(tree);
+  if (!scripts.length) return [];
+  const all = ['latin', ...scripts], own = (tree as Node)[root] as Node;
+  const latin = typeStyles(tree, (leaf) => { const { scripts: _s, ...rest } = ((leaf.$extensions as Node).prism3 ?? {}) as Node; return { ...leaf, $extensions: { prism3: rest } }; });
+  // Beside the real tokens, so every alias and every letter spacing resolves as it does for them.
+  const whole = { ...(tree as Node), [root]: { ...own, script: Object.fromEntries(all.map((s) => [s, { type: s === 'latin' ? latin : typeIn(tree, s) }])) } };
+  const only = (t: unknown): unknown => { const s = ((t as Node)[root] as Node | undefined)?.script; return s ? { [root]: { script: s } } : {}; };
+  const web = buildWebBase(whole), overlays = buildOverlaySet(whole).overlays;
+  const file = (name: string, t: unknown): Array<{ name: string; tree: unknown }> => (Object.keys(only(t) as Node).length ? [{ name: `${id}.scripts.${name}`, tree: only(t) }] : []);
+  return [
+    { name: `${id}.scripts.json`, tree: scripts.map((s) => ({ name: s, lang: SCRIPT_LANG[s] })) },
+    ...file('web.base.tokens.json', web),
+    ...overlays.flatMap((o) => file(`${o.mode}.overlay.tokens.json`, o.tree)),
+    ...mobileMediaFiles(whole, '').flatMap((f) => file(f.name.slice(1), f.tree)),
+    ...(treeBrands(tree).length ? file('brand-scope.json', buildBrandScope(web, overlays)) : []),
+    ...all.map((s) => ({ name: `${id}.scripts.${s}.tokens.json`, tree: { [root]: { type: typeStyles(tree, (_leaf, path) => ({ $type: 'typography', $value: `{${[root, 'script', s, 'type', ...path].join('.')}}` })) } } })),
+  ];
+};
+
+/** Is `name` a file the two lists above write for `id`? So one left by an earlier run can be cleared once the brand stops
+ *  setting a script, or a mode stops differing in it. */
+export const isScriptFile = (name: string, id: string): boolean =>
+  name.startsWith(`${id}.`) && (/^(?:mobile\.)?[a-z]+(?:\.[\w-]+)?\.script\.tokens\.json$/.test(name.slice(id.length + 1)) || name.startsWith(`${id}.scripts.`));
+
+/**
+ * Every overlay a media query applies, by file name: reduced motion, then the mobile type sizes (#5790),
+ * then the type in each of the brand's scripts (#5510). THE ONE LIST:
  * the CLI, `export_theme`, the Studio and plugin download and the token CSS build all write it, so an overlay added here
  * reaches each of them. `base` is `buildOverlaySet(tree).base`, which every caller already holds.
  */
 export const mediaOverlayFiles = (tree: unknown, base: unknown, id: string): Array<{ name: string; tree: unknown }> => [
   { name: `${id}.reduced-motion.media.tokens.json`, tree: buildReducedMotionMedia(base) },
   ...mobileMediaFiles(tree, id),
+  ...scriptOverlayFiles(tree, id),
 ];

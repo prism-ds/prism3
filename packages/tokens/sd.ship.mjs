@@ -84,6 +84,16 @@
  *   - A mode's old name (`brand-b-dark`) still picks both on its own element. Below it, `data-brand` takes its appearance.
  *   - A `data-brand` or `data-theme` this file doesn't know is ignored, as today: both names are common on a page.
  *
+ * TYPE IN ANOTHER SCRIPT (#5510 PR 8, owner decision Q-RC12 A of 2026-12-24). A brand with Arabic type takes it from the
+ * page's language: `lang="ar"`, regional forms such as `ar-EG` included. The engine writes a `scripts.` twin of each file read
+ * here, holding the type styles for both scripts under names of this build's own, so every block above sets both. `arabic.css`
+ * then has two rules of aliases, which point the real names at one or the other:
+ *   - ON, on each element that sets a language, a theme or a brand, where the language is Arabic. Those are the elements that
+ *     restate the type; everything under them inherits.
+ *   - BACK, on an element in another language inside an Arabic one. Without it that text would inherit Arabic's type.
+ * They hold aliases, so the nearest theme, brand and screen size decide the values, and none of them needs a rule here. ON
+ * outranks every block that sets the type. With no such brand none of these files exists and nothing here runs.
+ *
  * Joining finished files is file plumbing after Style Dictionary has run, not a format: no client runs it.
  * Modes are discovered from the input folder, so a new overlay ships the day it is emitted;
  * `check-package.mjs` asserts the promised ones by name.
@@ -100,7 +110,7 @@
  * A build clears only its own brand's files from `--out`, never the folder.
  */
 import StyleDictionary from 'style-dictionary';
-import { readdirSync, readFileSync, writeFileSync, appendFileSync, rmSync, mkdtempSync, realpathSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync, appendFileSync, rmSync, mkdtempSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -162,6 +172,11 @@ const brandsOf = ([brand, inDir]) => {
   try { return JSON.parse(readFileSync(resolve(inDir, `${brand}.brands.json`), 'utf8')); }
   catch (e) { if (e.code === 'ENOENT') return []; throw e; }
 };
+/** Each file's own path, then its `scripts.` twin's where the brand has one (#5510). A mode whose phone sizes differ in a script
+ *  alone has only the twin. */
+const withScripts = ([brand, inDir], names) => names.flatMap((n) => [`${brand}.${n}`, `${brand}.scripts.${n}`]).map((n) => resolve(inDir, n)).filter((f) => existsSync(f));
+/** The brand's scripts, `[{ name, lang }]` (#5510). None for a brand with Latin type alone. */
+const scriptsOf = ([brand, inDir]) => { const f = resolve(inDir, `${brand}.scripts.json`); return existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : []; };
 const isTheme = (mode) => `[data-theme="${mode}"]`;
 const isBrand = (b) => `[data-brand="${b.name}"]`;
 /**
@@ -199,11 +214,11 @@ const brandSelectors = (at, mode) => {
 };
 
 /** One stock run of a mode's sources: `css/variables` under `selector`, written to `buildPath/<mode>.css`. */
-const runMode = async ([brand, inDir], mode, buildPath, selector, showFileHeader = true) => {
+const runMode = async (at, mode, buildPath, selector, showFileHeader = true) => {
+  const [brand, inDir] = at;
   const sd = new StyleDictionary({
     source: [
-      resolve(inDir, `${brand}.web.base.tokens.json`),
-      ...(mode === 'base' ? [] : [resolve(inDir, `${brand}.${mode}.overlay.tokens.json`)]),
+      ...withScripts(at, ['web.base.tokens.json', ...(mode === 'base' ? [] : [`${mode}.overlay.tokens.json`])]),
       // The CSS-only source (#3510): each spring's `linear()` curve, which DTCG has no type for, so the
       // conforming projection above omits it. Stock Style Dictionary has no transform for its type and writes the
       // string as it stands. Every mode reads it, so every block defines the names; none of them varies by mode.
@@ -238,10 +253,11 @@ const buildMode = async (at, mode, systemDir) => {
 
 /** One stock run of some overlays alone, each a file's name after the brand, the last to set a name winning. The base
  *  rides as `include` so their aliases resolve (#4146). */
-const runMedia = async ([brand, inDir], overlays, buildPath, selector, showFileHeader, file) => {
+const runMedia = async (at, overlays, buildPath, selector, showFileHeader, file) => {
+  const [brand, inDir] = at;
   const sd = new StyleDictionary({
-    include: [resolve(inDir, `${brand}.web.base.tokens.json`), resolve(inDir, `${brand}.css-only.json`)],
-    source: overlays.map((o) => resolve(inDir, `${brand}.${o}`)),
+    include: [...withScripts(at, ['web.base.tokens.json']), resolve(inDir, `${brand}.css-only.json`)],
+    source: withScripts(at, overlays),
     usesDtcg: true,
     log: { warnings: 'disabled', verbosity: 'silent' },
     platforms: {
@@ -270,7 +286,9 @@ const buildMobile = async (at, partsDir) => {
   const rules = [];
   if (Object.keys(JSON.parse(readFileSync(resolve(inDir, `${brand}.${MOBILE_FILE}.media.tokens.json`), 'utf8'))).length)
     rules.push([MOBILE_FILE, [MOBILE_QUERY, EVERY_BLOCK]]);
-  for (const mode of modesNamed(inDir, `${brand}.${MOBILE_FILE}.`, '.media.tokens.json')) {
+  // A mode has its own phone rule when its values differ in any of the brand's scripts (#5510).
+  const own = [...new Set([brand, `${brand}.scripts`].flatMap((b) => modesNamed(inDir, `${b}.${MOBILE_FILE}.`, '.media.tokens.json')))].sort();
+  for (const mode of own) {
     rules.push([`${MOBILE_FILE}.${mode}`, [MOBILE_QUERY, `[data-theme="${mode}"]`]]);
     const system = SYSTEM_SELECTORS.get(mode);
     if (system) rules.push([`${MOBILE_FILE}.${mode}`, [`${MOBILE_QUERY} and ${system[0].slice('@media '.length)}`, system[1]]]);
@@ -281,7 +299,6 @@ const buildMobile = async (at, partsDir) => {
   const add = async (overlays, selector) => { parts.push(readFileSync(await runMedia(at, overlays, partsDir, selector, !parts.length, MOBILE_FILE), 'utf8')); };
   for (const [overlay, selector] of rules) await add([file(overlay)], selector);
   // The brand rules (#4472): a brand's whole phone set in each of its modes, under the selectors its theme rule takes.
-  const own = modesNamed(inDir, `${brand}.${MOBILE_FILE}.`, '.media.tokens.json');
   for (const mode of discoverModes(at)) for (const [, , selector] of brandSelectors(at, mode)) {
     const [query, ...rest] = selector[0].startsWith('@media ') ? selector : ['', ...selector];
     await add([file(MOBILE_FILE), ...(own.includes(mode) ? [file(`${MOBILE_FILE}.${mode}`)] : [])],
@@ -309,6 +326,20 @@ const buildReduced = async (at, partsDir) => {
   return file;
 };
 
+/** `<script>.css` (#5510): the two rules that pick a script's type by the page's language. See the header. */
+const buildScripts = async (at, partsDir) => {
+  const brands = brandsOf(at).length > 0, files = [];
+  const setters = `:is(${[':root', '[data-theme]', '[lang]', ...(brands ? ['[data-brand]'] : [])].join(', ')})`;
+  for (const { name, lang } of scriptsOf(at)) {
+    // One stronger than any block that sets the type: `:root:not([data-theme])`, or three attributes in a brand's rules.
+    const on = `${setters}${`:lang(${lang})`.repeat(brands ? 3 : 1)}`, back = `:lang(${lang}) [lang]:not(:lang(${lang}))`;
+    const file = await runMedia(at, [`scripts.${name}.tokens.json`], resolve(at[2], at[0]), on, true, mediaFile(at, name));
+    appendFileSync(file, '\n' + readFileSync(await runMedia(at, ['scripts.latin.tokens.json'], partsDir, back, false, name), 'utf8'));
+    files.push(file);
+  }
+  return files;
+};
+
 /** Builds one brand, `[brand, inDir, dist]`, the house brand by default. Returns the joined file's path. */
 export const buildShip = async (at = HOUSE) => {
   const [brand, , dist] = at;
@@ -321,6 +352,7 @@ export const buildShip = async (at = HOUSE) => {
     for (const mode of discoverModes(at)) files.push(await buildMode(at, mode, systemDir));
     // After every theme block, which they tie with on specificity: the phone sizes (#4152), then reduced motion (#4146).
     files.push(...await buildMobile(at, systemDir));
+    files.push(...await buildScripts(at, systemDir));
     files.push(await buildReduced(at, systemDir));
   } finally {
     rmSync(systemDir, { recursive: true, force: true });
