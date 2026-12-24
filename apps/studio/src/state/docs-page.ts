@@ -13,7 +13,7 @@ import { STYLE_GUIDE_GROUPS } from '@prism3/engine/style-guide-groups';
 import { guidesChoiceOf, withChoice, type GuidesChoice, type SavedStyleGuide } from './style-guides';
 import type { StyleGuideCatalog } from '../../../plugin/src/messages';
 import { withPicked, type OutputChoice } from '../../../plugin/src/output-choice';
-import type { DocsOutput, DocsRow, DocsState, DocsWhy } from '../../../plugin/src/messages';
+import type { DocsOutput, DocsRow, DocsWhy } from '../../../plugin/src/messages';
 
 export const DOCS_ROW_COPY = {
   name: { guides: 'Style guides', usage: 'Usage', specs: 'Specs', cover: 'Cover' } as Record<DocsOutput, string>,
