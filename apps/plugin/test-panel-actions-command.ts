@@ -503,6 +503,15 @@ section('panels-clean of tables — an agent removes only tables nobody changed,
     ok(same(saved, ['Saved before Prism3 removed style guides']), `#4994 tables/version: a named version is saved first, once (${JSON.stringify(saved)})`);
     const again = await agent('panels-clean', { of: 'tables', confirm: true, previewHash: await hashOf({ of: 'tables' }) });
     ok(again?.ok === true && verdictOf(again)?.removed === 0 && saved.length === 1 && here().length === 2, `#4994 tables/again: with none left to remove, nothing is saved or removed (${JSON.stringify(verdictOf(again))})`);
+    // #6015: the tables went, then the file could not be read: the answer still says how many went. (mutation: `gone` left at 0
+    // → `tables/uncounted`)
+    const last = await table('T:5', 'Last', KEYS[0]);
+    const lastHash = await hashOf({ of: 'tables' });
+    const real = edited.getPluginData;
+    edited.getPluginData = (k) => { if (last.gone) throw new Error('the page went away'); return real(k); };
+    const cut = verdictOf(await agent('panels-clean', { of: 'tables', confirm: true, previewHash: lastHash }));
+    edited.getPluginData = real;
+    ok(last.gone && cut?.ok === false && cut.removed === 1 && cut.uncounted === true && cut.error === 'the page went away', `#4994 tables/uncounted: a table removed before the file could no longer be read is still counted as removed (${JSON.stringify(cut)})`);
     const odd = await agent('panels-clean', { of: 'pages' });
     ok(odd?.error?.code === 'bad-args' && odd?.error?.message === 'panels-clean takes args.of: specs or tables, or none for the usage panels', `#4994 tables/bad: another \`of\` is refused (${odd?.error?.message})`);
   } finally { root.children.splice(root.children.indexOf(page), 1); host.saveVersionHistoryAsync = wasSave; }

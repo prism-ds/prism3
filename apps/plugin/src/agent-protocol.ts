@@ -103,9 +103,12 @@ export type AgentArgs = {
   'update-components': { def?: string; confirm: false; choices?: UpdateChoiceArgs } | { def?: string; confirm: true; previewHash: string; choices?: UpdateChoiceArgs };
   /** #4994: the Updates drawer's Update file for the sets in the Queue's Components · out of date group, planned by the
    *  panel's own rules: the sets that group lists (plus the Usage panels group), checked as the drawer checks them,
-   *  against the file's stored brand. `confirm: false` (or
-   *  absent) writes nothing; its result data `updateFile` carries { mode: check, previewHash, updates, groups { toAdd, due,
-   *  blocked, kept, off, notChecked, panels, guides (style-guide table keys), specs (component ids), cover (missing or stale once a cover is added, else null) }, due: { <set>: why }, sets: each set as the check reads it, missing,
+   *  against the file's stored brand (Theme alone is compared with the brand on the panel's screen). `confirm: false` (or
+   *  absent) writes nothing; its result data `updateFile` carries { mode: check, previewHash, updates, groups { setup (the Set up file row: missing on a file not set up, incomplete on one that lacks something it builds, else null),
+   *  theme (the Theme row: brand, the file doesn't hold the brand on the panel's screen, which a person may not have saved, so ask
+   *  before `apply-theme` writes the file's own over it; engine, it does, and this Prism3 writes it another way; fonts, a font Theme's last run lacked can be used now; setup, the file isn't
+   *  set up; else null; with no panel brand yet, the file's own is compared), toAdd, due,
+   *  blocked, kept, off, notChecked, panels, guides (style-guide table keys), specs (component ids), cover (missing or stale once a cover is added, else null; on a file not set up, file-setup draws it) }, due: { <set>: why }, sets: each set as the check reads it, missing,
    *  refused }. `confirm: true` must echo that `previewHash`, checks again and refuses when the file moved, then updates
    *  the `updates` sets as the panel's Update file does, then draws the tables `groups.guides` lists with Docs' saved options, then the specs `groups.specs` lists. `choices` are `update-components`' (default: keep hand edits); a Kept edits
    *  set joins the run when `choices.sets` gives it overwrite or accept, as its own choice does in the drawer, so send the

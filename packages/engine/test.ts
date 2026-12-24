@@ -43745,7 +43745,7 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
     // #6035, #6034: the shared build rules (`shared-rules.ts`) reach these pages for the first time.
     'badge', 'menu', 'progress', 'tag-group', 'toast', 'tooltip',
     // #2456: Title's build rules (the element, the text alignment) ship as implementation from the start.
-    // #6038: these pages gain their first build rules.
+    // #6038: these pages gain their first build rules. #6030 adds the two toggles' selected outline, as Tag's is.
     'divider', 'menu-item', 'provider-logo', 'sign-in-button', 'toggle-button', 'toggle-icon-button', 'wallet-button',
     'title'];
   const got = componentDefs.filter((d) => (d.docs.implementation ?? []).length).map((d) => d.id).sort();
@@ -59370,6 +59370,78 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(/surfaces\.dark\.floorStep: 950 is not a step a dark page ground sits on/.test(refused), `#5792 dark page (e): beside a page the brand declared, a floor off it is still refused by name (${refused.slice(0, 100) || 'accepted'})`);
 }
 
+// ── #5976 — A BLACK DARK PAGE LIFTS ITS MENUS AND DIALOGS (owner Q-BL3.3 A, 2026-12-23) ─────────────────────────────────────
+// Steps and bars are typed here from the decision; ratios are measured from the emitted hexes.
+//   (a) On a black dark page the card is 950 and the panel 900. MUTATION: `raised` in `mk` always undefined → named.
+//   (b) Every other dark page keeps the panel on its card, 950 included (the owner declined it). MUTATION: `=== 1000` to `>= 950`.
+//   (c) Text, icons, edges and fills drawn on the page clear their bars on the panel too. MUTATION: the floor left at `r.floor`
+//       → `red border.danger 2.88 (bar 3)`.
+//   (d) A brand's own colors win: a raised override stays, and a card override still carries the panel with it. Either one
+//       turns the lift off in that mode, or the colors fitted to the 900 panel fail on a lighter one and the brand stops
+//       building. MUTATION: `!own &&` dropped from `mk` → `foreground.raised 850`.
+//   (e) The gray button and the tracks drawn on a panel stay off it, 850 and 800 on 900 (owner Q-BL3.6 A, 2026-12-24).
+//       MUTATION: `fg: { … }` dropped from `mk`'s lifted branch → `foreground.secondary 900`.
+//   (g) A field's or switch's edge, status edges included, reaches 3:1 drawn on those two grays, on any neutral (the same
+//       decision). MUTATIONS: `liftedGrays` always empty → `field.border.rest 2.90 on foreground.secondary`; dropped from
+//       `fieldStatusGrounds` only → `border.danger`.
+{
+  const base = { primary: { l: 0.52, c: 0.17, h: 262 }, neutral: { hue: 262, chroma: 0.008 } };
+  const PRIMARIES: Record<string, object> = { blue: base.primary, yellow: { l: 0.87, c: 0.17, h: 95 }, navy: { l: 0.25, c: 0.08, h: 262 }, red: { l: 0.55, c: 0.15, h: 27 }, green: { l: 0.55, c: 0.15, h: 145 }, gray: { l: 0.45, c: 0, h: 0 } };
+  const rolesOf = (more: object, mode = 'dark') => resolveAllModes(brandTheme({ id: 'lift5976', ...base, ...more } as unknown as BrandInput)).find((m) => m.mode === mode)!.roles;
+  const step = (R: ReturnType<typeof rolesOf>, k: string): string => R[k]!.path.split('.').pop()!;
+  const pair = (R: ReturnType<typeof rolesOf>): string => `${step(R, 'foreground.primary')}/${step(R, 'foreground.raised')}`;
+  const black = { surfaces: { dark: { base: 'black' } } };
+  ok(pair(rolesOf(black)) === '950/900', `#5976 black page (a): the card is neutral 950 and a menu or dialog is 900 (got ${pair(rolesOf(black))})`);
+  const added = pair(rolesOf({ customModes: [{ name: 'two-dark', base: 'dark', brand: 'two' }], surfaces: { 'two-dark': { base: 'black' } } }, 'two-dark'));
+  ok(added === '950/900', `#5976 black page (a): an added brand's own black dark page lifts the same way (got ${added})`);
+  const others = [[{}, '850/850'], [{ surfaces: { dark: { base: 950 } } }, '900/900'], [{ surfaces: { dark: { base: 850 } } }, '800/800']] as const;
+  const moved = others.filter(([more, want]) => pair(rolesOf(more)) !== want).map(([more, want]) => `${JSON.stringify(more)} ${pair(rolesOf(more))} (want ${want})`);
+  ok(moved.length === 0, `#5976 black page (b): the default dark page, and pages at 950 and 850, keep menus on the card's step (moved: ${moved.join('; ') || 'none'})`);
+  const BARS: Array<[RegExp, number]> = [[/^text\.primary$/, 7], [/^text\.(secondary|brand|success|warning|danger|info|link\.default)$/, 4.5], [/^text\.tertiary$/, 3], [/^icon\.(success|warning|danger|info)$/, 3],
+    [/^interactive\.(primary|neutral|destructive)\.text\.(rest|hover|pressed)$/, 4.5], [/^interactive\.(primary|destructive)\.fill\.rest$/, 3], [/^field\.border\.rest$/, 3], [/^(foreground|border)\.(brand|success|warning|danger|info)$/, 3], [/^border\.focus$/, 3]];
+  const under: string[] = []; let read = 0;
+  for (const [name, primary] of Object.entries(PRIMARIES)) {
+    const R = rolesOf({ ...black, primary }), panel = hexToRgb(R['foreground.raised']!.hex);
+    for (const [k, r] of Object.entries(R)) for (const [re, bar] of BARS) if (re.test(k)) { read++; const x = contrast(hexToRgb(r!.hex), panel); if (x < bar) under.push(`${name} ${k} ${x.toFixed(2)} (bar ${bar})`); }
+    // A quiet status background in a dialog: its 20% wash over the panel, under the status's own text.
+    // The status's own text, a link and a text button. MUTATION: `cfg.raised?.rgb ?? card` back to `card` → navy's links.
+    for (const st of ['brand', 'success', 'warning', 'danger', 'info']) for (const k of [`text.${st}`, 'text.link.default', 'interactive.primary.text.rest']) { read++; const x = contrast(hexToRgb(R[k]!.hex), composite(panel, hexToRgb(R[`foreground.${st}`]!.hex), 0.2)); if (x < 4.5) under.push(`${name} ${k} on ${st} ${x.toFixed(2)} (bar 4.5)`); }
+  }
+  ok(read >= 150 && under.length === 0, `#5976 black page (c): text, icons, edges and fills clear their limits on the lifted panel, across ${read} (under: ${under.slice(0, 5).join('; ') || 'none'})`);
+  const own = rolesOf({ ...black, overrides: { dark: { 'foreground.raised': { palette: 'neutral', step: '700' } } } }), card = rolesOf({ ...black, overrides: { dark: { 'foreground.primary': { palette: 'neutral', step: '800' } } } });
+  ok(step(own, 'foreground.raised') === '700' && pair(card) === '800/800', `#5976 black page (d): a brand's own panel color wins, and its own card color carries the panel (got ${step(own, 'foreground.raised')}, ${pair(card)})`);
+  const failing: string[] = []; let built = 0;
+  for (const [name, primary] of Object.entries(PRIMARIES)) for (const k of ['foreground.raised', 'foreground.primary']) for (const at of ['850', '900', '950']) for (const mode of ['dark', 'two-dark']) {
+    const more = mode === 'dark' ? black : { customModes: [{ name: mode, base: 'dark', brand: 'two' }], surfaces: { [mode]: { base: 'black' } } };
+    const input = { id: 'lift5976', ...base, ...more, primary, overrides: { [mode]: { [k]: { palette: 'neutral', step: at } } } } as unknown as BrandInput;
+    const { stats } = buildTree(brandTheme(input)); built++;
+    if (stats.modePass !== stats.modeChecks || stats.modeChecks < 500) failing.push(`${name} ${mode} ${k} ${at}: ${stats.modePass} of ${stats.modeChecks}`);
+  }
+  ok(built === 72 && failing.length === 0, `#5976 black page (d): a brand with its own panel or card on a black page passes every contrast check, across ${built} (failing: ${failing.slice(0, 4).join('; ') || 'none'})`);
+  const ownGrays = step(own, 'foreground.secondary') + '/' + step(own, 'foreground.tertiary');
+  ok(ownGrays === '900/850', `#5976 black page (d): with the brand's own panel the lift is off, so the grays stay 900 and 850 (got ${ownGrays})`);
+  ok(step(rolesOf(black), 'interactive.neutral.fill.rest') === '850', `#5976 black page (e): the gray button is 850, off the 900 dialog (got ${step(rolesOf(black), 'interactive.neutral.fill.rest')})`);
+  const grays = (R: ReturnType<typeof rolesOf>): string => ['foreground.secondary', 'foreground.tertiary'].map((k) => `${k} ${step(R, k)}`).join(', ');
+  ok(grays(rolesOf(black)) === 'foreground.secondary 850, foreground.tertiary 800', `#5976 black page (e): a progress, tab or skeleton track is 850 or 800, off the 900 dialog (got ${grays(rolesOf(black))})`);
+  const EDGES = ['field.border.rest', 'field.border.hover', 'border.danger', 'border.warning', 'border.success'], faint: string[] = [], NEUTRALS = [{ hue: 262, chroma: 0 }, { hue: 262, chroma: 0.008 }, { hue: 60, chroma: 0.02 }, { hue: 145, chroma: 0.03 }];
+  let edges = 0;
+  for (const [name, primary] of Object.entries(PRIMARIES)) for (const neutral of NEUTRALS) {
+    const R = rolesOf({ ...black, primary, neutral });
+    for (const k of EDGES) for (const g of ['foreground.secondary', 'foreground.tertiary']) { edges++; const x = contrast(hexToRgb(R[k]!.hex), hexToRgb(R[g]!.hex)); if (x < 3) faint.push(`${name} ${k} ${x.toFixed(2)} on ${g}`); }
+    if (step(R, 'field.border.hover') === step(R, 'field.border.rest')) faint.push(`${name} hover is rest`);
+  }
+  ok(edges === 240 && faint.length === 0, `#5976 black page (g): a field's or switch's edge reaches 3:1 on the two lifted grays, across ${edges} (under: ${faint.slice(0, 4).join('; ') || 'none'})`);
+  const hov = step(rolesOf(black), 'field.border.hover');
+  ok(hov === '300', `#5976 black page (g): a field's hover edge is four steps from its 500 rest edge, not high contrast's five (got ${hov})`);
+  const edge = [step(rolesOf({}), 'field.border.rest'), step(rolesOf({ surfaces: { dark: { base: 950 } } }), 'field.border.rest')].join('/');
+  ok(edge === '500/550', `#5976 black page (g): the default dark page and a 950 page keep the field edge they had (got ${edge}, want 500/550)`);
+  const ownGray = rolesOf({ ...black, overrides: { dark: { 'foreground.secondary': { palette: 'neutral', step: '700' }, 'field.border.rest': { palette: 'neutral', step: '300' } } } });
+  ok(step(ownGray, 'foreground.secondary') === '700' && step(ownGray, 'field.border.rest') === '300', `#5976 black page (d): a brand's own gray and its own field edge win (got ${step(ownGray, 'foreground.secondary')}, ${step(ownGray, 'field.border.rest')})`);
+  // (f) What the token says of itself. MUTATION: `liftsInDark` always false → named.
+  const says = (more: object): string => { const t = brandTheme({ id: 'lift5976', ...base, ...more } as unknown as BrandInput), tree = buildTree(t).tree as any; return `${tree[t.root].color.foreground.raised.$description} ${(buildAiMetadata(t, tree) as any).color['foreground.raised'].when_to_use}`; };
+  ok((says(black).match(/in dark it is one step lighter than the card surface/g) ?? []).length === 2 && (says({}).match(/in dark it is always the card surface/g) ?? []).length === 2 && !/one step lighter/.test(says({ ...black, overrides: { dark: { 'foreground.raised': { palette: 'neutral', step: '850' } } } })), `#5976 black page (f): the token and its guidance say the panel is lighter than the card on a black page, and the card elsewhere (got ${JSON.stringify(says(black).slice(0, 260))})`);
+}
+
 // ── #5792 — HOVER AND PRESSED ON DARK BUTTONS, AND PRESSED LABELS ON THEIR WASH (owner Q5792.7 B, .8 B, .9 B, .10 A; #4159 A on both) ──
 // Hexes are the approved table's, typed here (#5792, comment 7958226200, option B); ratios are measured from emitted hexes.
 //   (a) Each dark main and destructive fill is the table's. MUTATION: `darkFillStates` dropped from `iFill` → named; its
@@ -59539,6 +59611,66 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     `#5792 dark shadows (c): an added mode started from dark keeps the tint set on it, in its high contrast too; a recorded brand's tint, or one set on a mode started from light, leaves dark black (own ${night}, its high contrast ${nightHc}, recorded ${recorded}, from light ${fromLight})`);
   const wash = resolveAllModes(brands.find((b) => b.id === 'prism3')!.theme).map((m) => `${m.roles['interactive.neutral.subtle-fill.hover']?.alpha}/${m.roles['interactive.neutral.subtle-fill.pressed']?.alpha}`);
   ok(new Set(wash).size === 1 && wash[0] === '0.5/0.6', `#5792 raised in high contrast dark (d): prism3's gray wash is still opacity 50 and 60 in every mode (got ${[...new Set(wash)].join(', ')})`);
+}
+
+// ---------------------------------------------------------------- #6030 to #6033: the rest of review 9's notes, part 1
+// The words a developer or an agent reads, from the projected page and `get_component`, against literals typed here. Each
+// rule was built from the note alone in Chromium. MUTATION: put an old sentence back in any one def, and the rule fails naming it.
+{
+  const byId = (id: string) => componentDefs.find((d) => d.id === id)!;
+  const pages = new Map<string, string>();
+  const read = (at: string): string => { // `id` is the page, read without code spans and escapes; `id.prop` is the prop's words on the MCP
+    const [id, prop] = at.split('.');
+    if (prop) return ((getComponent(componentDefs, id)?.props as { name: string; description: string }[]) ?? []).find((p) => p.name === prop)?.description ?? '';
+    if (!pages.has(id)) pages.set(id, renderMarkdown(byId(id)).replace(/[`\\]/g, ''));
+    return pages.get(id)!;
+  };
+  const colors = (b: string) => [b, `${b}-destructive`, `${b}-neutral`];
+  const BUTTONS = colors('button'), ICONS = colors('icon-button'), FLUSH = colors('flush-icon-button'), TOGGLES = ['toggle-button', 'toggle-icon-button'];
+  const FIELDS = ['text-field', 'textarea', 'select', 'password-field', 'search-field', 'card-number-field', 'code-input'];
+  /** [the rule, where it is read, what it must say, what it must not say]. */
+  const RULES: [string, string[], RegExp, RegExp?][] = [
+    ['#6030 the reason a control is inactive is visible text', [...BUTTONS, ...ICONS, ...FLUSH, ...TOGGLES].map((id) => `${id}.isInactive`), /Put the reason in visible text near the button and point aria-describedby at it/, /reason (shows )?on focus/],
+    ['#6030 the busy message is outside the button', [...BUTTONS, ...ICONS, 'sign-in-button.isPending'], /into a role="status" region outside the button that is already on the page and empty/],
+    ['#6030 a long word breaks inside the button', [...BUTTONS, 'toggle-button'], /with overflow-wrap: anywhere and a max-inline-size of 100%/],
+    ['#6030 a filled button is identified by its label', BUTTONS, /a filled button is identified by its label/, /focus ring and boundary at 3:1/],
+    ['#6030 the selected outline leaves outline to the focus ring', [...TOGGLES, 'tag'], /2px border on an ::after with an inset of -1px.*Keep the outline property for the focus ring/],
+    ['#6030 a brand button takes the inverse ring on an inverse band', ['sign-in-button', 'wallet-button'], /On an inverse band, use the inverse focus ring/],
+    ['#6030 the page cannot see focus inside a provider iframe', ['wallet-button'], /can't tell when a button inside a provider's iframe has keyboard focus/],
+    ['#6030 an aria-label on a Link starts with the visible text', ['link'], /an aria-label starts with the visible text, then names the destination/, /an aria-label names the destination/],
+    ['#6031 required: novalidate and a check of every field', [...FIELDS, 'checkbox-row'].map((id) => `${id}.required`), /put novalidate on the form and check every field in the submit handler, required checkboxes included/],
+    ['#6031 required: an untouched control is not reported invalid', ['select.required', 'checkbox-row.required'], /Set aria-invalid="false" until then/],
+    ['#6031 a disabled field is still readable', ['text-field.disabled', 'textarea.disabled'], /still readable by assistive tech/, /silent to assistive tech/],
+    ['#6031 no field claims 2.4.13', [...FIELDS, 'code-input-cell'], /^/, /2\.4\.13 Focus Appearance|1\.4\.11 \/ 2\.4\.13/],
+    ['#6031 the focus edge says what it does not meet, and what underline draws', ['text-field', 'textarea', 'select', 'code-input-cell'], /It doesn't meet 2\.4\.13 \(AAA\)\. With the underline Field style, the line thickens to 2px/],
+    ['#6031 dir=auto only while the field holds a value', ['text-field', 'textarea'], /Set dir="auto".{0,14} while (it|the field) holds a value.*an empty field follows the page/],
+    ['#6031 focus moves to one place on submit', ['text-field'], /move focus to one place: the error summary where the form has one, otherwise the first invalid field/, /with an error summary on a long form/],
+    ['#6031 the counter speaks after a pause, and interrupts once', ['textarea'], /updated after a pause in typing.*assertive once, when the limit is first passed/],
+    ['#6031 the required marker is hidden from the name', ['field-label'], /render it with aria-hidden="true"/],
+    ['#6031 Code input: typing and pasting replace', ['code-input'], /typing replaces that character\. Pasting a whole code replaces the whole value\. After an error the value stays and is selected/, /Paste fills every cell/],
+    ['#6031 Code input: Eastern Arabic digits are converted', ['code-input'], /convert Eastern Arabic digits to 0 to 9/],
+    ['#6032 the switch thumb mirrors', ['switch-control'], /translateX does not mirror, so reverse its sign in right-to-left text/],
+    ['#6032 a waiting switch keeps focus', ['switch-row'], /set aria-disabled="true", which blocks nothing by itself, and cancel the click with event\.preventDefault\(\), or the native checkbox still flips\. Don't use the native disabled attribute/, /lock input on the first interaction/],
+    ['#6032 a locked native checkbox or radio cancels the click', ['switch-row.isPending', 'switch-row.readOnly', 'checkbox-row.readOnly', 'radio-row.readOnly'], /click (canceled )?(with|by) event\.preventDefault\(\)/, /prevent the change|prevented toggle/],
+    ['#6032 no icon-only option', ['segmented-control', 'segmented-control-segment'], /^/, /[Ii]con-only option/],
+    ['#6032 options that do not fit become a Select', ['segmented-control'], /When the options don't fit their column, show a Select instead/],
+    ['#6032 the name is the label text only', ['radio-row', 'switch-row'], /point the input's aria-labelledby at the label text only/],
+    ['#6032 a disabled group disables every input', ['checkbox-group.disabled', 'radio-group.disabled'], /every row's input takes the native disabled/],
+    ['#6032 in a group, a checkbox row only draws the border', ['checkbox-row.validation'], /a row only draws the border/],
+    ['#6032 read-only is on the radio group', ['radio-row.readOnly'], /Set aria-readonly on the group/, /option needs aria-readonly/],
+    ['#6033 stacked thumbs', ['slider.minStepsBetweenThumbs'], /When both share a value, a click below it moves the minimum and a click above it moves the maximum/],
+    ['#6033 a step is counted from min', ['slider.step'], /nearest step counted from min, and never goes past the last step at or below max/, /nearest exact multiple/],
+    ['#6033 typing never rewrites the field', ['slider.showInputs'], /Never rewrite the field while it has focus/],
+    ['#6033 a read-only slider says so', ['slider.readOnly'], /Set aria-readonly="true", ignore keys and pointer in script/],
+    ['#6033 a disabled counter says so', ['counter.disabled'], /the value takes aria-disabled="true"/],
+    ['#6033 a counter in a list names its item', ['counter'], /the value's name, each button's name and the announcement include the item/],
+    ['#6033 the thumb contrast claim holds in the states it names', ['_slider-thumb'], /3:1 against the page in every state, and against the track at rest/, /track at rest, hover and press/],
+    ['#6033 a click is the way to move without dragging', ['slider'], /a click on the rail moves a thumb without dragging/, /the keys or the paired inputs move/],
+  ];
+  for (const [rule, at, must, mustNot] of RULES) {
+    const off = at.filter((a) => { const text = read(a); return !text || !must.test(text) || !!mustNot?.test(text); });
+    ok(at.length > 0 && !off.length, `${rule} (off: ${off.join(', ') || 'none'})`);
+  }
 }
 
 // ---------------------------------------------------------------- #6030 to #6032: the four worst notes, part 1

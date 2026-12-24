@@ -24,7 +24,7 @@ import { ENGINE_VERSION, formerDefIds, serializeBrandInput, resolveAllModes, bra
 import { appendBuildNote, buildNote, parseBuildId } from '../../studio/src/build-identity';
 import { isIssueUrl } from '../../studio/src/state/report';
 // #4994 PR A: Update file's own scope rules (`update-scope.ts`, re-exported by the panel's `state/update-file.ts`), for `update-file`.
-import { blockedDueOf, checkScopeOf, defaultTicks, dueSetsOf, keptSetsOf, offSetsOf, panelSetsOf, panelsWaitOf, recheckFirst, unrecordedOf, updateDefsOf } from '../../studio/src/state/update-scope';
+import { blockedDueOf, checkScopeOf, defaultTicks, panelsWaitOf, queueListOf, recheckFirst, updateDefsOf } from '../../studio/src/state/update-scope';
 // #4994 PR B: Docs › Style guides' own record rules, for the agent's `style-guide-select`.
 import { guidesDrawOptions, guidesRunOf, readSaved, recordAfter, savedOf, selectionOf, addKindOf, withAdded, withChoice, type GuidesChoice, type SavedStyleGuide } from '../../studio/src/state/style-guides';
 import { onUiMessage, postToUi } from './bridge-main';
@@ -1258,6 +1258,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
       // AFTER the set lands and BEFORE the run's headers, so a first build's header measures the labels too.
       const drawn = await furnishSet(target.id, built.id, project(target));
       if (drawn) furniture.push(drawn);
+      if (drawn?.refused) markUndrawn([target.id]);
       // #2723: a set this run created is placed again now its labels are measurable, so the visible gap is the rule's.
       if (drawn && built.placed) await seatSet(built.id, target.id);
       // #846: its usage panel LAST, once the set sits where it stays, so the seating never moves the set past its panel.
@@ -1388,7 +1389,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
       // stale member (those are named once, in the stale note), and a missing canvas template. A set built first counts.
       try {
         // #3467 Q2 A: a set that lacked only `_Doc-block` is not a problem; its note is the run's.
-        const reasons = [...real, ...(r.stale && staleItem ? [staleItem] : []), ...furnitureItems(furniture.filter((o) => o.missing?.some((t) => t !== DOC_BLOCK_SET)), 'build')];
+        const reasons = [...real, ...(r.stale && staleItem ? [staleItem] : []), ...furnitureItems(furniture.filter((o) => o.refused || o.missing?.some((t) => t !== DOC_BLOCK_SET)), 'build')];
         const problems: ActivityProblem[] = [
           ...alsoBuilt.filter((d) => d.misses > 0).map((d) => ({ set: d.id, reasons: [`${d.misses} misses`] })),
           ...(r.set === null || reasons.length ? [{ set: def.id, reasons: r.set === null ? [head[0], ...reasons] : reasons }] : []),
@@ -1508,8 +1509,15 @@ const furnishSet = async (defId: string, setId: string, plans: AnatomyPlan[]): P
     if (!set || set.type !== 'COMPONENT_SET') return null;
     return await drawFurniture(figma as unknown as FurnitureApi, set as unknown as XNode, furnitureLayout(plans), defId);
   } catch (e) {
-    return { def: defId, parent: '', columns: 0, rows: 0, backdrops: 0, scrims: 0, cleared: 0, skipped: [`No canvas labels for ${defId}: Figma refused the write (${failureDetail(e)})`], fontMisses: [] };
+    return { def: defId, parent: '', columns: 0, rows: 0, backdrops: 0, scrims: 0, cleared: 0, skipped: [`No canvas labels for ${defId}: Figma refused the write (${failureDetail(e)})`], fontMisses: [], refused: true };
   }
+};
+/** #6016: sets whose labels Figma refused, marked on their entries so they stay due. CAUGHT, as the ledger's own write is. */
+const markUndrawn = (defs: readonly string[]): void => {
+  try {
+    const was = readLedger(figma.root);
+    recordSets(figma.root, Object.fromEntries(defs.flatMap((id) => (was[id] ? [[id, { ...was[id], undrawn: true as const }]] : []))));
+  } catch { /* bookkeeping */ }
 };
 
 /** A component's display name by id, for the usage panel's Related chips (#846). */
@@ -2221,6 +2229,15 @@ const themeFontsNow = async (input: BrandInput | undefined): Promise<{ due: bool
   const { back, missing } = fontsNow(left, await availableStylesByFamily(figma));
   return { due: back.length > 0, fonts: back.length ? back : missing };
 };
+/** #5402: the Queue's Theme row for an agent, against the brand on the panel's screen as the panel's own row is, or the
+ *  file's when the panel has asked nothing yet: `brand`, the file doesn't hold it; `engine`, it does, and this Prism3 writes
+ *  it another way; `fonts` (#6017), a font its last run lacked can be used now; `setup`, the row a file not set up lists
+ *  whatever it holds. Null while Theme would change nothing. */
+const themeRow = async (setUp: boolean): Promise<'brand' | 'engine' | 'fonts' | 'setup' | null> => {
+  const want = panelInput ?? brandOf(undefined);
+  if (!want || !holdsInput(figma.root, want)) return 'brand';
+  return themeDiffers(want) ? 'engine' : (await themeFontsNow(want))?.due ? 'fonts' : setUp ? null : 'setup';
+};
 const fileDue = async (input: BrandInput | undefined, seq: number): Promise<void> => {
   try {
     const newer = newerFileMessage(figma.root); // #6013: nothing is due from an older build
@@ -2357,8 +2374,8 @@ const checkScoped = async (defs: readonly string[], input: BrandInput | undefine
  * what the checklist reads as it opens (`fileSetsOf`, which `readFileSets` answers the panel from), against the file's stored brand (no Theme step: an agent writes
  * a theme with `apply-theme`); takes the checklist's default ticks (`defaultTicks`: every Due set, the Usage panels group
  * while it lists a set, each Kept edits set left kept) with Theme and Set up file unticked, and `update-components`' choices (each Kept edits set's own among them); scopes the check as the checklist
- * does (`checkScopeOf`) and runs it (`checkScoped`); and lists the sets in the checklist's groups (`dueSetsOf`,
- * `blockedDueOf`, `keptSetsOf`, `offSetsOf`, `unrecordedOf`, `panelSetsOf`), the To add queue as the file holds it. The
+ * does (`checkScopeOf`) and runs it (`checkScoped`); and lists the Queue's rows from the list the drawer draws
+ * them from (`queueListOf`, #5402, with `blockedDueOf`), Theme (`themeRow`) and the To add queue as the file holds it. The
  * apply (a `previewHash`) checks again, refuses if the file no longer hashes as the agent's check did, takes the sets the
  * update step would (`updateDefsOf`), checks those again when they differ from what was checked (`recheckFirst`), and
  * runs `updateComponents`, the action the panel's `update-sets` runs, whose verdict it is. The other steps (Set up file,
@@ -2373,12 +2390,13 @@ const updateFile = async (previewHash: string | null, choices: UpdateChoices | u
     // stays blocked (`updatableOf`), as it would in the panel with Theme unticked.
     // A Kept edits set's own choice (`choices.sets`) is its choice in the checklist (#3421).
     const ticks = { ...defaultTicks(componentDefs, f, queue), setup: false, theme: false, kept: new Map(Object.entries(choices?.sets ?? {}).flatMap(([id, c]) => c.handEdits ? [[id, c.handEdits] as const] : [])) };
-    const due = dueSetsOf(componentDefs, f), kept = keptSetsOf(componentDefs, f), panels = panelSetsOf(componentDefs, f, queue);
+    const listed = queueListOf(componentDefs, f, queue), { due, kept, off, panels } = listed; // #5402: the drawer's own rows
     const scope = checkScopeOf(due, ticks, panels, kept);
     const agent = agentReadings(sink, 'update');
     const { r, check } = await checkScoped(scope, undefined, (p) => agent({ phase: 'check', item: p.next, done: p.done, total: p.total }));
     const blocked = blockedDueOf(due, check, false);
-    // #5415: the cover, once one is added: to draw or behind, by the same plan the confirm runs.
+    // #5415: the cover, once one is added: to draw or behind, by the same plan the confirm runs. On a file not set up it is
+    // listed (`listed.cover`, #5402) and not owed here: Set up file draws it.
     const coverOwed = coverIsWork(r.cover) ? r.cover!.state : null;
     const planned = updateDefsOf(ticks, check, panels, kept);
     // #5006 (owner decision, 2026-12-17): when the update's Usage panels wait on the template (`panelsWaitOf`), the panel
@@ -2399,14 +2417,19 @@ const updateFile = async (previewHash: string | null, choices: UpdateChoices | u
     const noted: ActionSink = note ? { ...sink, post: (m) => sink.post(m.type === 'component-update-result' ? withNoteAhead(m, note) : m) } : sink;
     if (previewHash === null) {
       issued.file.add(check.previewHash);
+      const theme = await themeRow(f.setUp);
+      // DRAFT (#5402): the Queue's rows this command doesn't run, on the check's last line, so "No sets to check" never
+      // reads as nothing to do.
+      const also = [...(listed.setup ? ['Set up file (file-setup)'] : []), ...(theme ? ['Theme (apply-theme)'] : []), ...(listed.cover && !coverOwed ? ['Cover (file-setup)'] : [])];
+      const told: ActionSink = also.length ? { ...noted, post: (m) => noted.post(m.type === 'component-update-result' ? withNoteAhead(m, `Also in the Queue, and not run by this command: ${also.join(', ')}.`) : m) } : noted;
       sink.data({ updateFile: {
         mode: 'check', previewHash: check.previewHash, updates,
-        groups: { toAdd: queue, due: due.filter((id) => !blocked.includes(id)), blocked, kept, off: offSetsOf(componentDefs, f), notChecked: unrecordedOf(componentDefs, f), panels, guides: guides?.keys ?? [], specs, cover: coverOwed },
-        due: Object.fromEntries([...due, ...kept, ...offSetsOf(componentDefs, f)].map((id) => [id, f.due[id]])),
+        groups: { ...listed, theme, toAdd: queue, due: due.filter((id) => !blocked.includes(id)), blocked, guides: guides?.keys ?? [], specs },
+        due: Object.fromEntries([...due, ...kept, ...off].map((id) => [id, f.due[id]])),
         sets: check.sets, missing: check.missing, refused: check.refused, ...(check.retire ? { retire: check.retire } : {}), ...(check.sizes ? { sizes: check.sizes } : {}),
         ...(leftOut ? { panelsLeftOut: leftOut } : {}),
       } });
-      postVerdict({ type: 'component-update-result', ...previewVerdict(r) }, noted);
+      postVerdict({ type: 'component-update-result', ...previewVerdict(r) }, told);
       return;
     }
     if (previewHash !== check.previewHash) return postVerdict({ type: 'component-update-result', ...applyVerdict({ outcomes: [], missing: [], refused: [], refusedAll: staleRefusal(previewHash, (h) => issued.file.has(h)) }) }, sink);
@@ -2508,6 +2531,7 @@ const unknownDef = (defId: string, sink: ActionSink): void => {
 };
 
 const updateComponents = async (defId: string | readonly string[] | undefined, previewHash: string | null, choices: UpdateChoices | undefined, input: BrandInput | undefined, sink: ActionSink): Promise<void> => {
+  if (sink === uiSink) updateStopAsked = false;   // #6014: before the first wait, so a Stop pressed while the sets are read is heard
   try {
     // #4476, #3354: the run's one hand-back, from its first projection to its last write, so throttling read while the
     // plans are projected spaces out the apply too. What it says again first is set once there is a reading (`again`).
@@ -2565,7 +2589,6 @@ const updateComponents = async (defId: string | readonly string[] | undefined, p
     // set boundaries to its own sink (#4656, `agentReadings`), and since #4992 S5 (B9) reads a person's Stop on it from
     // the Updates drawer (`agentStop`) at the same boundaries.
     const panel = sink === uiSink;
-    if (panel) updateStopAsked = false;
     const agent = panel ? null : agentReadings(sink, 'update');
     let last: ApplyProgress | null = null;
     // #4476: the run's one hand-back. Its reads and set boundaries hand back at every pass as before (`every`), and its
@@ -2598,6 +2621,7 @@ const updateComponents = async (defId: string | readonly string[] | undefined, p
     // #4437: a refused record is said, never swallowed: those sets read as due again at the next check, and the run says so.
     let unsaved: string[] = [];
     try { recordSets(figma.root, acted); } catch { unsaved = unsavedSetsOf(r.outcomes, acted); }
+    markUndrawn(furniture.filter((f) => f.refused && acted[f.def]).map((f) => f.def));
     // #4469: every set the apply read and did not refuse, stop or leave off, listed in the file's component manifest from
     // the plans the apply laid. A set left alone is listed too, so a set built before the manifest is listed by its first update.
     await noteManifest(() => r.outcomes.filter((o) => !o.refused && !o.off && !o.stopped && r.ids?.[o.set]).flatMap((o) => {
@@ -2789,12 +2813,12 @@ const fileSetup = async (sink: ActionSink): Promise<void> => {
     // THE SETS ON A FORMER PAGE (#2989, owner decision Q656 A) move to the page the taxonomy names now, after a named
     // version, as Update moves them (`page-moves.ts`). No page is deleted: one left empty is named for the owner.
     let relocated: RelocateOutcome | null = null;
-    let movesNote = '';
+    let movesNote = '', movesRefused = false;
     const due = pageMovesDue(figma.root.children);
     if (due.length) {
       let saved = false;
       try { await saveVersion(figma, { run: 'setup', sets: due.map((m) => ({ set: m.set })) }); saved = true; }
-      catch (e) { movesNote = `\nSets not moved to their pages: the named version could not be saved (${failureDetail(e)}).`; }
+      catch (e) { movesRefused = true; movesNote = `\nSets not moved to their pages: the named version could not be saved (${failureDetail(e)}).`; }
       if (saved) {
         relocated = await relocateSets(figma, TAXONOMY);
         // A moved block's header goes with it (#3172), and the page it leaves is named too.
@@ -2845,13 +2869,15 @@ const fileSetup = async (sink: ActionSink): Promise<void> => {
     const added = docSettingsNow().cover;
     if (!added || held) cover = { did: 'none', skipped: added ? COVER_HELD : COVER_OFF, fontMisses: [] };
     else try { cover = await drawCover(figma as unknown as CoverApi, figma.root as unknown as CoverRoot); }
-    catch (e) { cover = { did: 'none', skipped: `not drawn, Figma refused the write (${failureDetail(e)})`, fontMisses: [] }; }
+    catch (e) { cover = { did: 'none', skipped: `not drawn, Figma refused the write (${failureDetail(e)})`, fontMisses: [], refused: true }; }
     const coverNote = coverLine(cover);
     // #4469: the component manifest, written so a set-up file holds one, its sets that are gone dropped.
     await noteManifest(() => []);
     const summary = `pages: ${scaffold.created.length} created${scaffold.created.length ? ` (${scaffold.created.slice(0, 4).join(', ')}${scaffold.created.length > 4 ? '…' : ''})` : ' (all present)'}${assetNote}${movesNote}${coverNote ? `\n${coverNote}` : ''}`;
     sink.data({ fileSetup: { pagesCreated: scaffold.created, fileComponentsPage: page ? true : false, assets, cover, ...(relocated ? { relocated } : {}) } });
-    sink.post({ type: 'file-setup-result', ok: true, headline: '✓ file set up', summary: appendBuildNote(summary, BUILD_LABEL) });
+    // #6016: a part Figma refused is a warning, and the setup is still complete, so Update file's run goes on. DRAFT headline.
+    const partly = movesRefused || !!cover.refused;
+    sink.post({ type: 'file-setup-result', ok: !partly, ...(partly ? { completed: true } : {}), headline: partly ? '⚠ file partly set up' : '✓ file set up', summary: appendBuildNote(summary, BUILD_LABEL) });
   } catch (e) {
     sink.post({ type: 'file-setup-result', ok: false, headline: '✗ setup failed', summary: appendBuildNote(`file setup failed: ${failureDetail(e)}`, BUILD_LABEL) });
   }
@@ -3211,6 +3237,7 @@ const staleDocs = (sent: string | null, now: string): void => {
  *  removes those: a person does, in the panel. */
 const tablesClean = async (confirm: boolean, previewHash: string | null, sink: ActionSink): Promise<void> => {
   const of = 'tables' as const;
+  let gone = 0, missed = 0;   // #6015: said even when the file can't be counted after
   try {
     if (confirm && !guidesNone()) throw new Error('this file keeps style guides. Set Docs › Style guides to None first');
     await loadPagesYielding();
@@ -3227,18 +3254,20 @@ const tablesClean = async (confirm: boolean, previewHash: string | null, sink: A
     staleDocs(previewHash, hash);
     if (c.free.length) await saveVersion(figma, { run: 'panels', specs: false, tables: true });
     const { removed, left } = await removeRetiredTables(figma, savedContract().contract, c.free.map((t) => t.id), true);
+    gone = removed.length; missed = left.length;
     const after = await count();
     sink.data({ panelsClean: { removed: removed.length, kept: after.drawn, tables: c.free.filter((t) => !left.includes(t.id)).map((t) => t.id) } });
     sink.post({ type: 'panels-clean-result', of, ok: left.length === 0, applied: true, drawn: after.drawn, removable: after.free.length, removed: removed.length, kept: after.drawn, sets: setsOf(after.free),
-      ...(left.length ? { error: `${left.length} not removed: changed or deleted since they were read` } : {}) });
+      ...(left.length ? { error: `${left.length} not removed: changed or deleted since they were read`, failed: left.length } : {}) });
   } catch (e) {
-    sink.post({ type: 'panels-clean-result', of, ok: false, applied: confirm, drawn: 0, removable: 0, removed: 0, kept: 0, error: (e as Error)?.message ?? String(e) });
+    sink.post({ type: 'panels-clean-result', of, ok: false, applied: confirm, drawn: 0, removable: 0, uncounted: true, removed: gone, kept: 0, error: (e as Error)?.message ?? String(e), ...(missed ? { failed: missed } : {}) });
   }
 };
 const panelsClean = async (confirm: boolean, hold: readonly string[], which: 'specs' | 'tables' | undefined, previewHash: string | null | undefined, sink: ActionSink): Promise<void> => {
   if (which === 'tables') return tablesClean(confirm, previewHash ?? null, sink);
   const specs = which === 'specs';
   const kind = specs ? SPECS : undefined, of = specs ? { of: 'specs' as const } : {};
+  let r: Awaited<ReturnType<typeof removeUneditedPanels>> | null = null;
   try {
     if (specs && confirm && (docSettingsNow().specs ?? NONE_KEPT).choice !== 'none') throw new Error('this file keeps specs. Set Docs › Specs to None first');
     // Pages loaded and searched one per turn (#3110, #3170), as the census reads them: never `loadAllPagesAsync` alone,
@@ -3257,12 +3286,12 @@ const panelsClean = async (confirm: boolean, hold: readonly string[], which: 'sp
     if (previewHash !== undefined) staleDocs(previewHash, docsHash(which, now.sets));
     if (now.sets.some((s) => !hold.includes(s.set))) await saveVersion(figma, { run: 'panels', specs });
     // #5198 slice 4: the sets Clean up held keep their panels.
-    const r = await removeUneditedPanels(api, new Set(hold), kind);
+    r = await removeUneditedPanels(api, new Set(hold), kind);
     sink.data({ panelsClean: r });
     const c = await panelsCleanCount(api, kind);
-    sink.post({ type: 'panels-clean-result', ...of, ok: r.misses.length === 0, applied: true, drawn: c.drawn, removable: c.removable, removed: r.removed, kept: r.kept, sets: c.sets, ...(r.misses.length ? { error: r.misses.join('; ') } : {}) });
+    sink.post({ type: 'panels-clean-result', ...of, ok: r.misses.length === 0, applied: true, drawn: c.drawn, removable: c.removable, removed: r.removed, kept: r.kept, sets: c.sets, ...(r.misses.length ? { error: r.misses.join('; '), failed: r.misses.length } : {}) });
   } catch (e) {
-    sink.post({ type: 'panels-clean-result', ...of, ok: false, applied: confirm, drawn: 0, removable: 0, removed: 0, kept: 0, error: (e as Error)?.message ?? String(e) });
+    sink.post({ type: 'panels-clean-result', ...of, ok: false, applied: confirm, drawn: 0, removable: 0, uncounted: true, removed: r?.removed ?? 0, kept: r?.kept ?? 0, error: (e as Error)?.message ?? String(e), ...(r?.misses.length ? { failed: r.misses.length } : {}) });
   }
 };
 
@@ -3580,7 +3609,7 @@ const dispatch = createDispatcher({
     let lastBuilt: string | null = null;
     try {
       const { ledger, present, due } = await ledgerDue();
-      const why = { definition: 'definition moved', engine: 'engine moved', executor: 'executor moved', panel: 'panel format moved', description: 'description moved', moved: 'set moved from its furniture' } as const satisfies Record<DueReason, string>;
+      const why = { definition: 'definition moved', engine: 'engine moved', executor: 'executor moved', panel: 'panel format moved', description: 'description moved', moved: 'set moved from its furniture', labels: 'canvas labels refused' } as const satisfies Record<DueReason, string>;
       sets = {
         present: present.length,
         due: Object.entries(due).flatMap(([set, d]) => d.state === 'due' ? [{ set, why: why[d.reason] }] : []),
@@ -3730,7 +3759,14 @@ onUiMessage((msg: UiToMain) => {
       return;
     case 'updates-off':
       // #2956: Update file's "Turn off updates" / "Turn updates back on". A write of plugin data on the set: guarded.
-      if (typeof msg.def === 'string') void ACTIONS.updatesOff(msg.def, msg.off === true, uiSink);
+      if (typeof msg.def === 'string') {
+        const holder = guard.held();
+        void ACTIONS.updatesOff(msg.def, msg.off === true, uiSink);
+        // #6015: refused behind another write, or in a newer build's file (#6013), it still gets its answer: the Queue is
+        // waiting for one.
+        const why = holder ? busyMessage(holder) : newerFileMessage(figma.root);
+        if (why) uiSink.post({ type: 'updates-off', def: msg.def, off: msg.off === true, ok: false, error: why.replace(/\.$/, '') });
+      }
       return;
     case 'activity-note':
       // #3309: the panel's summary of a run of several writes, for the agent link's `activity`. Writes nothing.
