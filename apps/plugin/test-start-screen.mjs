@@ -2577,6 +2577,19 @@ console.log('\n12. focus stays on the page after the last row goes and after the
     await press(page, 'column-remove', 0);
     const last = await landed(page, 'column-add-open#0');
     ok(sets === 2 && next === 'column-remove#0' && last === 'column-add-open#0', `#6372 the last button set removed: focus goes to Add button set, and before that to the other set's Remove — ${next}, then ${last} (${sets} sets)`);
+    // #6422: the same with the form open. MUTATION: `keepFocus` back to the box's first button → `#6422 …`.
+    await press(page, 'column-add-open');
+    await hooks.need(page, '[data-p3="column-promote"]');
+    await press(page, 'column-promote');
+    await hooks.need(page, '[data-p3="column-remove"]');
+    await press(page, 'column-add-open');
+    await hooks.need(page, '[data-p3="column-promote"]');
+    await press(page, 'column-remove', 0);
+    const open = await landed(page, 'column-promote-select#0');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Escape');
+    const after = await page.locator('[data-p3="column-remove"]').count();
+    ok(open === 'column-promote-select#0' && after === 0, `#6422 the last button set removed with the form open: focus goes to its color menu, and Enter adds nothing — ${open}, ${after} sets`);
     ok(errors.length === 0, `#6372: no console errors (${errors.slice(0, 1).join('') || 'none'})`);
     await page.close();
   }
