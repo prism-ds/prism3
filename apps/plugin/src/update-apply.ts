@@ -804,7 +804,7 @@ const retire = (live: LiveSet, names: readonly string[], coordOf: (name: string)
  * and unused are removed, and the ones in use are marked and kept. `sets` in the run's order, so taken in reverse: a parent
  * goes before what it nests. Each size is read afresh, and nothing is awaited between its last answer and its removal.
  */
-const removeSizes = async (sets: readonly { t: UpdateTarget; p: SetPreview; o: SetOutcome }[], host: ApplyHost, root: Root, liveOf: (t: UpdateTarget, p: SetPreview) => Promise<LiveSet | undefined>, asked: ReadonlySet<string>, breathe?: () => Promise<void>, stop?: () => boolean): Promise<LiveSet[]> => {
+const removeSizes = async (sets: readonly { t: UpdateTarget; p: SetPreview; o: SetOutcome }[], host: ApplyHost, root: Root, liveOf: (t: UpdateTarget, p: SetPreview) => Promise<LiveSet | undefined>, asked: ReadonlySet<string>, breathe?: () => Promise<void>, stop?: () => boolean, ledger?: readonly ComponentRename[]): Promise<LiveSet[]> => {
   const tick = breathe && pacer(breathe), touched: LiveSet[] = [];
   for (const { t, p, o } of [...sets].reverse()) {
     const live = await liveOf(t, p);
@@ -824,7 +824,7 @@ const removeSizes = async (sets: readonly { t: UpdateTarget; p: SetPreview; o: S
       const was = l.map((s) => faceOf(kids.get(s.id)));
       try {
         // A reason the run opened with keeps the size already, so its records are not read again.
-        if (!l.some((s) => s.why)) for (const s of l) { s.why = await recordKeepsNow(kids.get(s.id), s.member) ?? undefined; await tick?.(); }
+        if (!l.some((s) => s.why)) for (const s of l) { s.why = await recordKeepsNow(kids.get(s.id), s.member, t, ledger) ?? undefined; await tick?.(); }
         await readSize(l, kids, root, () => seenIn(root), undefined, true);
       } catch (e) { l[0].why ??= RETIRE_COPY.unread(failureDetail(e)); }
       // Nothing is awaited from here to the last `remove()`.
@@ -1016,7 +1016,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
       const s = off.get(idOf(c));
       if (!s) continue;
       const was = faceOf(c, NONE);
-      if (!await recordKeepsNow(c, s.member)) clean.push({ c, was });
+      if (!await recordKeepsNow(c, s.member, t, opts.ledger)) clean.push({ c, was });
     }
     clean = clean.filter((x) => faceOf(x.c, NONE) === x.was);
   }
@@ -1911,7 +1911,7 @@ export const applyUpdate = async (
   if (!res.halted && !res.outcomes.some((o) => o.stopped)) {
     const sets = ready.flatMap(({ t, p }) => { const o = res.outcomes.find((x) => x.def === t.def); return p.sizesOff && o && !o.refused ? [{ t, p, o }] : []; });
     if (sets.length) {
-      const touched = await removeSizes(sets, host, file.root as unknown as Root, (t, p) => liveFor(host, t, p.set, opts.ledger), new Set(opts.choices?.dropSizes ?? []), opts.breathe, opts.stop);
+      const touched = await removeSizes(sets, host, file.root as unknown as Root, (t, p) => liveFor(host, t, p.set, opts.ledger), new Set(opts.choices?.dropSizes ?? []), opts.breathe, opts.stop, opts.ledger);
       await reread(touched);
     }
   }
@@ -1925,7 +1925,7 @@ export const applyUpdate = async (
   if (retiring) {
     res.icons = noneRetired();
     if (res.halted || res.outcomes.some((o) => o.stopped)) res.icons.skipped = true;
-    else await retireIcons(file.root, opts.choices!.retire!, opts.retireNames ?? new Set(), res.icons, opts.breathe);
+    else await retireIcons(file.root, opts.choices!.retire!, opts.retireNames ?? new Set(), res.icons, opts.breathe, opts.stop);
   }
   await finishAbout(host, api, preview, res, opts.today);
   } catch (err) {

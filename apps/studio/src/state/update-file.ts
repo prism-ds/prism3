@@ -541,8 +541,6 @@ export const UPDATE_COPY = {
   retire: 'Remove unused icons',
   retireLine: (names: readonly string[]): string => `${names.join(', ')} · Prism3 no longer builds ${names.length === 1 ? 'it' : 'them'} for this brand`,
   retireRule: 'After the update, each one is removed only if nothing in this file uses it.',
-  /** Owner decision Q5 A (#5667, 2026-12-22). DRAFT wording. */
-  retireLimit: 'Prism3 can’t tell if a glyph was only moved or rotated.',
   retireKept: (x: { readonly names: readonly string[]; readonly why: string }): string => `Kept ${x.names.join(', ')}: ${x.why}.`,
   /** #5556 (DRAFT, pre-approved): the opt-in removal of the sizes a brand turned off: its row, what it takes, and what the
    *  check cannot see. The host sends a line for each size it keeps. */
@@ -550,8 +548,8 @@ export const UPDATE_COPY = {
   dropSizes: 'Remove sizes turned off',
   dropSizesLine: (name: string, sizes: readonly string[], variants: number): string => `${name}: ${sizes.join(', ')} (${variants} variant${variants === 1 ? '' : 's'}) · removed by the Sizes setting`,
   dropSizesRule: 'Each size is counted again after the update, and removed only if nothing in this file uses it.',
-  /** What a variant's record can't show, as `retireLimit` says for an icon (Q5 A). The guide has the whole list. */
-  dropSizesUnseen: 'Prism3 can’t tell if a layer in one was only moved, resized, rotated, masked or locked, or given a blend mode, an annotation or a dev status. Look through these sizes before you remove them.',
+  /** What a variant's record can't show (Q5 A). The guide has the whole list. DRAFT since #5709, which the check now sees most of. */
+  dropSizesUnseen: 'Prism3 can’t tell if a layer in one was only moved or resized, or if something was changed inside a nested component. Look through these sizes before you remove them.',
   dropSizesLimit: 'Prism3 can’t see other files. Where one uses a removed size from this library, its instances keep their look and stop updating.',
   guides: 'Style guides',
   /** #4876, #5417: the Specs row (owner decision 2026-12-04, item 11: the name is "Specs"). Its count, DRAFT. */

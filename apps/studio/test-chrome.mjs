@@ -30168,9 +30168,8 @@ for (const w of [1280, 380]) {
     ok(o.title === 'Unused icons' && o.name === 'Remove unused icons' && o.boxName === 'Remove unused icons' && o.tile === 'icon' && JSON.stringify(o.lines) === JSON.stringify([
       'icon/plus, icon/minus, icon/check, icon/eye-filled · Prism3 no longer builds them for this brand',
       'After the update, each one is removed only if nothing in this file uses it.',
-      'Prism3 can’t tell if a glyph was only moved or rotated.',
       'Kept icon/close: 2 instances still use it (Card on Cards).', 'Kept icon/menu, icon/edit: edited by hand.']),
-      `${where}: names every icon it would remove, the rule, what Prism3 can't tell, and each one kept with why (${JSON.stringify(o.lines)})`);
+      `${where}: names every icon it would remove, the rule, and each one kept with why (${JSON.stringify(o.lines)})`);
     ok(o.sideways === false, `${where}: the long lines wrap, no sideways scroll (${o.sideways})`);
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `4100-offer-${w}.png`) });
     step = 'tick';
@@ -30283,7 +30282,7 @@ for (const w of [1280, 380]) {
     ok(o.title === 'Sizes turned off' && o.name === 'Remove sizes turned off' && o.boxName === 'Remove sizes turned off' && JSON.stringify(o.lines) === JSON.stringify([
       'Button: large (192 variants) · removed by the Sizes setting', 'Tag: small (15 variants) · removed by the Sizes setting',
       'Each size is counted again after the update, and removed only if nothing in this file uses it.',
-      'Prism3 can’t tell if a layer in one was only moved, resized, rotated, masked or locked, or given a blend mode, an annotation or a dev status. Look through these sizes before you remove them.',
+      'Prism3 can’t tell if a layer in one was only moved or resized, or if something was changed inside a nested component. Look through these sizes before you remove them.',
       'Prism3 can’t see other files. Where one uses a removed size from this library, its instances keep their look and stop updating.', S_KEPT]),
       `${where}: names each set, its sizes and count, the rule, what Prism3 can't see, and what stays with where (${JSON.stringify(o.lines)})`);
     ok(o.sideways === false, `${where}: the long lines wrap, no sideways scroll (${o.sideways})`);
