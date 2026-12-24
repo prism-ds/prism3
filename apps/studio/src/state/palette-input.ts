@@ -83,7 +83,8 @@ export const addBrandColor = (): string => {
   const names = new Set(arr.map((b) => b.name));
   let n = arr.length + 1, nm = `accent${n}`;
   while (names.has(nm)) nm = `accent${++n}`;
-  arr.push({ name: nm, oklch: { l: 0.55, c: 0.15, h: 235 } });
+  // #6408: 0.116 is the most chroma sRGB holds at this lightness and hue, so a fresh color carries no warning.
+  arr.push({ name: nm, oklch: { l: 0.55, c: 0.116, h: 235 } });
   return nm;
 };
 /** #6145, DRAFT: why Studio refuses a brand color's name. The engine's own refusals keep its words. */
