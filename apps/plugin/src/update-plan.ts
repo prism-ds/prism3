@@ -1354,13 +1354,20 @@ const readMember = async (raw: unknown, name: string, nodeName?: string, drawVar
   // #5389: an earlier record is read upgraded where it is proven as recorded. In memory only: the check writes nothing.
   const up = stored ? upgradeRecord(stored, snap) : null;
   return { name, id: String(c.id ?? ''), stamp, baseline: up?.record ?? null, snap, updating, ...(left ? { left } : {}), ...(nodeName ? { nodeName } : {}),
-    ...(drawVars ? { drawn: drawnFaults(c, drawVars) } : {}), ...(fmt !== null && fmt !== BASELINE_V ? { earlierRecord: true } : {}),
+    ...(drawVars ? { drawn: drawnFaults(c, drawVars, undefined, snap) } : {}), ...(fmt !== null && fmt !== BASELINE_V ? { earlierRecord: true } : {}),
     ...(up?.upgraded.length ? { upgraded: up.upgraded } : {}),
     theirs: () => theirsOn(c),
     ...(c.getSharedPluginData?.(NS, UNPROVEN_KEY) || planHalf(stamp) === ADOPTED ? { unproven: true } : {}) };
 };
 
+/** THE MODES A SET STOOD IN AS IT WAS READ (the review of #6238), by the view read from it. Figma reports no change on the set
+ *  when a page or section above it is switched to another mode, yet every bound color and size in it moves, and a kept read
+ *  holds what they were. So a read is used again only while the set stands in the same modes. Taken as the read starts, so
+ *  a switch partway through it is one too. */
+const readIn = new WeakMap<HostSetView, string>();
+const modesOf = (set: LiveSet): string => { try { return JSON.stringify((set as { resolvedVariableModes?: unknown }).resolvedVariableModes ?? null); } catch { return ''; } };
 export const readSetView = async (set: LiveSet, breathe?: () => Promise<void>, drawVars?: ReadonlyMap<string, DrawVar>): Promise<HostSetView> => {
+  const modes = modesOf(set);
   const members: HostMember[] = [];
   const others: string[] = [];
   let n = 0;
@@ -1382,7 +1389,9 @@ export const readSetView = async (set: LiveSet, breathe?: () => Promise<void>, d
   const publish = await publishOf(set);
   const updatesOff = readUpdatesOff(set);
   const made = madeOn(set);
-  return { name: String(set.name ?? ''), id: String(set.id ?? ''), key, page: pageOf(set), members, others, definitions, ...(made ? { made } : {}), ...(labelColumn ? { labelColumn } : {}), ...(publish ? { publish } : {}), ...(updatesOff ? { updatesOff } : {}) };
+  const view: HostSetView = { name: String(set.name ?? ''), id: String(set.id ?? ''), key, page: pageOf(set), members, others, definitions, ...(made ? { made } : {}), ...(labelColumn ? { labelColumn } : {}), ...(publish ? { publish } : {}), ...(updatesOff ? { updatesOff } : {}) };
+  readIn.set(view, modes);
+  return view;
 };
 
 /** The reason a member is left out when its node moved between the read and the write (#2301). DRAFT. */
@@ -1716,7 +1725,7 @@ export const freshView = async (view: HostSetView, set: LiveSet, drawVars?: Read
     if (!drawVars) return m;
     const { earlierRecord, drawn: _drawn, ...head } = m;
     const node = byId.get(m.id);
-    return { ...head, drawn: node ? drawnFaults(node, drawVars) : [], ...(earlierRecord ? { earlierRecord } : {}) };
+    return { ...head, drawn: node ? drawnFaults(node, drawVars, undefined, m.snap) : [], ...(earlierRecord ? { earlierRecord } : {}) };
   });
   const { publish: _publish, ...rest } = view;
   const publish = await publishOf(set);
@@ -1746,7 +1755,7 @@ const locateSpot = async (host: UpdateHost, t: UpdateTarget, breathe?: () => Pro
 const viewOf = async (s: Spot, breathe?: () => Promise<void>, drawVars?: ReadonlyMap<string, DrawVar>, kept?: KeptView): Promise<Viewed> => {
   if (s.kind !== 'found' || s.view) return s as Viewed;
   const before = kept?.(String((s.set as { id?: unknown }).id ?? ''));
-  const view = before ? await freshView(before, s.set, drawVars) : await readSetView(s.set, breathe, drawVars);
+  const view = before && readIn.get(before) === modesOf(s.set) ? await freshView(before, s.set, drawVars) : await readSetView(s.set, breathe, drawVars);
   return { ...s, view };
 };
 const locateView = async (host: UpdateHost, t: UpdateTarget, breathe?: () => Promise<void>, drawVars?: ReadonlyMap<string, DrawVar>, ledger: readonly ComponentRename[] = COMPONENT_RENAMES, kept?: KeptView): Promise<Viewed> =>
