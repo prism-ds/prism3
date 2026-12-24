@@ -303,7 +303,7 @@ export const summarizeDescription = (d: string): string => {
   return end === undefined ? d : d.slice(0, end);
 };
 
-/** The brand schema as `tools/list` inlines it, compacted in two steps. Every keyword but `description`
+/** The brand schema as `tools/list` inlines it, compacted in three steps. Every keyword but `description`
  *  (types, enums, ranges, defaults, `required`, `$defs`, `$ref`, `$id`) is left exactly as the file has it,
  *  so validation is unchanged: only prose moves, and all of it stays one `list_levers` `describe` call away.
  *
@@ -322,7 +322,15 @@ export const summarizeDescription = (d: string): string => {
  *  its whole structure and the enums, ranges and defaults that say what it accepts all stay. `list_levers`
  *  with `describe` returns the field exactly as the file has it, every nested description and the `$defs`
  *  it references included (`test.ts` and `mcp-test.ts` each hold an arm on that). A new optional lever now
- *  costs its structure plus one summary, however much prose its sub-fields carry. */
+ *  costs its structure plus one summary, however much prose its sub-fields carry.
+ *
+ *  STEP 3 (owner decision 2026-12-24, #6203, "compress, not raise" a third time): an optional top-level field
+ *  carries no description inline at all. By 2026-12 the list was 61 characters under the alarm, and one new brand
+ *  setting costs at least 91 before its summary, so none could be added. Inline prose is now the schema's own
+ *  description and the required fields' (`id`, `primary`, `neutral`, and the `$defs` they reach). An optional field
+ *  keeps its name, type, enum, range and default. What it does is in `list_levers`: the catalog describes every
+ *  lever and non-lever field, and `describe` returns a field's full schema text. A new optional setting now costs
+ *  its structure alone. The measured sizes are beside the check in `mcp-test.ts`. */
 export const compactSchema = (schema: unknown): unknown => {
   if (!schema || typeof schema !== 'object' || Array.isArray(schema)) return schema;
   const root = schema as { properties?: Record<string, unknown>; required?: unknown; $defs?: Record<string, unknown> };
@@ -334,18 +342,10 @@ export const compactSchema = (schema: unknown): unknown => {
     if ((k === 'properties' || k === '$defs') && v && typeof v === 'object' && !Array.isArray(v)) {
       const keep = (name: string): boolean => (k === 'properties' ? required.has(name) : keptDefs.has(name));
       return [k, Object.fromEntries(Object.entries(v as Record<string, unknown>).map(([name, field]) =>
-        [name, keep(name) ? prose(field, true) : k === 'properties' ? ownSummaryOnly(field) : prose(field, false)]))];
+        [name, prose(field, keep(name))]))];
     }
     return [k, prose(v, false)];
   }));
-};
-
-/** An optional top-level field: its own description summarized, every description beneath it dropped. */
-const ownSummaryOnly = (field: unknown): unknown => {
-  if (!field || typeof field !== 'object' || Array.isArray(field)) return field;
-  const out = prose(field, false) as Record<string, unknown>;
-  const d = (field as Record<string, unknown>).description;
-  return typeof d === 'string' ? { ...out, description: summarizeDescription(d) } : out;
 };
 
 /** Keywords whose value is a map of NAMES to schemas, and keywords whose value is data, not a schema.
@@ -457,11 +457,11 @@ export const toolDefs = (brandSchema: unknown) => [
   {
     name: 'theme_brand',
     title: 'Generate a design-token system',
-    description: `Generate a full design-token system from a brand input, and verify it. Returns the contrast-contract results (every declared a11y pair, computed on the resolved colors across all modes, each failure as { role, mode, ratio, against, min }), alias integrity, and the decisions log by default. The DTCG token tree and the .ai.json agent metadata are OPT-IN via \`include\` because they are large — for a four-mode brand they measure roughly ${PAYLOAD_CHARS.tokens.toLocaleString('en-US')} and ${PAYLOAD_CHARS.aiMetadata.toLocaleString('en-US')} characters respectively (~250,000 tokens combined). Arguments: { brand, include }; the plugin's agent link takes the same object as \`input\`. Call list_levers to see the controls, or validate_brand to check an input first. Each field description in the \`brand\` schema below is a one-line summary; list_levers with \`describe\` returns the full text.`,
+    description: `Generate a full design-token system from a brand input, and verify it. Returns the contrast-contract results (every declared a11y pair, computed on the resolved colors across all modes, each failure as { role, mode, ratio, against, min }), alias integrity, and the decisions log by default. The DTCG token tree and the .ai.json agent metadata are OPT-IN via \`include\` because they are large — for a four-mode brand they measure roughly ${PAYLOAD_CHARS.tokens.toLocaleString('en-US')} and ${PAYLOAD_CHARS.aiMetadata.toLocaleString('en-US')} characters respectively (~250,000 tokens combined). Arguments: { brand, include }; the plugin's agent link takes the same object as \`input\`. Call list_levers to see the controls, or validate_brand to check an input first. The \`brand\` schema below describes its required fields in one line each, and gives an optional field's type, values and default only. list_levers says what each field does, and list_levers with \`describe\` returns a field's full text.`,
     inputSchema: {
       type: 'object',
       properties: {
-        // Compacted (#1760, then 2026-11-21): summaries for every top-level field and beneath the required ones, every other keyword verbatim.
+        // Compacted (#1760, 2026-11-21, then #6203): summaries for the required fields and beneath them, no prose on an optional field, every other keyword verbatim.
         brand: compactSchema(brandSchema),
         include: {
           type: 'array', description: 'Sections to return, replacing the default ["notes"]. Add "tokens" and/or "aiMetadata" for the large payloads; pass [] for the verification result alone.',

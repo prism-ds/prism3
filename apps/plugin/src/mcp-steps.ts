@@ -38,6 +38,7 @@ import { fillMissingWeights, availableStylesByFamily, preloadFonts, resolveCutPa
 import type { FontPreloadResult } from './preload-fonts';
 import { NS, persistInput } from './persist-figma';
 import { stampEmission } from './theme-emission';
+import { LEFT_OUT_KEY } from './theme-left-out';
 import { clearRecord, recordIndexOf, recordPartKey, RECORD_KEY } from './theme-record';
 import { isEngineDescription } from './prune-figma';
 import type { StyleKind } from './prune-figma';
@@ -461,6 +462,8 @@ export const runPersist = (raw: unknown) => writeStep(raw, 'persist', async (hos
   // #5198 slice 2: the value record's index, last, over the parts the record steps wrote (`runRecord`), as Apply Theme
   // stamps it after the print (`theme-record.ts`).
   if (typeof d.emission === 'string' && typeof d.recordParts === 'number' && r.shared.mode === 'live') host.root.setSharedPluginData(NS, RECORD_KEY, recordIndexOf(d.recordParts, d.emission));
+  // #6017: the fonts an earlier Apply Theme lacked are not this paste's.
+  if (r.shared.mode === 'live') host.root.setSharedPluginData(NS, LEFT_OUT_KEY, '');
 });
 
 /** RECORD (#5198 slice 2) — one part of the value record (`theme-record.ts`), worked out in Node by `mcp-paste.ts`. Each

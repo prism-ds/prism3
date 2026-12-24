@@ -26,6 +26,13 @@ for the size. It is the stock Style Dictionary build `@prism3/tokens` ships for 
 run for yours, so there is no config to write. It needs the repo's dependencies, installed with
 `npm ci`.
 
+**Building CSS from the token files yourself? Add the fallback fonts.** `<brand>.base.tokens.json` names one
+font per family, with no fallbacks, because a native app can't use a web list. The token CSS, the shadcn/ui theme and the
+Tailwind theme already hold the full list. In your own build, write it after the token, ending in the generic family that
+matches the font (`serif` for a serif, `monospace` for code):
+`font-family: var(--<root>-core-font-family-body), system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;`.
+The CLI also writes `<brand>.web.base.tokens.json`, the same base with each list filled in.
+
 **A second brand in the same file: set `data-brand` beside `data-theme`.** `data-brand` picks the brand and
 `data-theme` the color mode (`light`, `dark`, `hc-light` or `hc-dark`). Each goes on any element, and the
 nearest one wins. Prism3's own file carries `prism3` and `brand-b`, so Brand B in dark is

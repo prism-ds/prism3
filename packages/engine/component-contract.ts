@@ -2,7 +2,7 @@
  * Prism3 engine — COMPONENT CONTRACT (the component-API surface, the component schema's shape, and the gate on both).
  *
  *   npx tsx packages/engine/component-contract.ts --check    # fail (exit 1) if either surface moved
- *   npx tsx packages/engine/component-contract.ts --accept   # rewrite the baseline (requires the bump)
+ *   npx tsx packages/engine/component-contract.ts --accept   # rewrite the baseline, and print the class to declare
  *   PRISM3_COMPONENT_CONTRACT_BASELINE=/tmp/x.json npx tsx …  --check   # injected baseline, for tests
  *
  * #1325 Option 3, #1326 decision 3, owner decision Q-CC1 A (2026-11-18). The words follow Nathan Curtis, *Component
@@ -60,8 +60,11 @@
  *
  * A gate allowed to rewrite what it reads has no memory. `regen` rewrites every generated artifact; run that way, a
  * removed prop would rewrite the baseline to agree with the removal and both gates would pass. So
- * `schema/component-contract.json` is written by `--accept` alone, and `--accept` refuses until each version in
- * `version.ts` has moved by at least the increment its diff needs. Both modes also compare the NUMBERS (the #1768
+ * `schema/component-contract.json` is written by `--accept` alone (and its number by the fold). Since #5976 (owner
+ * decision 2026-12-23, choice 2 B) a component-contract change needs no number: `--accept` records it and prints the line
+ * the PR's change note owes, `component-contract: fix | additive | breaking`, which `lint-contract-version.ts` holds to
+ * the change. The component SCHEMA's number is the published `format`, so the PR that changes the shape still raises it,
+ * and `--accept` refuses until it has. Both modes also compare the NUMBERS (the #1768
  * arm `token-contract.ts` carries): a constant BEHIND the baseline, or AHEAD of it with nothing to record, fails.
  *
  * The two sides are independent the way the token contract's are: the live side is derived from the defs and the
@@ -80,7 +83,7 @@ import type { ComponentDef } from './component-schema';
 import { componentDefs } from './components';
 import { COMPONENT_DEFS_FORMAT } from './component-defs-export';
 import { standaloneComponentNames } from './anatomy-figma';
-import { COMPONENT_CONTRACT_VERSION, COMPONENT_SCHEMA_VERSION, contractVersionDrift, LEVELS, satisfiesBump } from './version';
+import { COMPONENT_CONTRACT_VERSION, COMPONENT_SCHEMA_VERSION, CONTRACT_CLASS, contractVersionDrift, LEVELS, satisfiesBump } from './version';
 import type { Level } from './version';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -426,7 +429,7 @@ const main = (): void => {
   if (failed) process.exit(1);
 
   if (accept) {
-    const short = arms.filter((a) => !satisfiesBump(a.was, a.now, a.diff.level));
+    const short = arms.filter((a) => a.constant === 'COMPONENT_SCHEMA_VERSION' && !satisfiesBump(a.was, a.now, a.diff.level));
     if (short.length) {
       for (const a of short) {
         console.error(`\n✗ the ${a.label} change is ${a.diff.level.toUpperCase()} but ${a.constant} is still ${a.now} (baseline ${a.was}):`);
@@ -437,6 +440,7 @@ const main = (): void => {
     }
     writeFileSync(baselinePath, serialize(live));
     console.log(`\n✓ baseline accepted: component contract ${COMPONENT_CONTRACT_VERSION} (${contract.level}), component schema ${COMPONENT_SCHEMA_VERSION} (${schema.level})`);
+    if (contract.level !== 'none') console.log(`  Declare it in your change note, under \`engine:\`: \`component-contract: ${CONTRACT_CLASS[contract.level]}\`. The fold raises the number.`);
     return;
   }
 
@@ -449,7 +453,9 @@ const main = (): void => {
   for (const a of moved) {
     console.error(`\n✗ the ${a.label} moved — a ${a.diff.level.toUpperCase()} change, and the committed baseline does not record it:`);
     report(a.diff.changes);
-    console.error(satisfiesBump(a.was, a.now, a.diff.level)
+    console.error(a.constant === 'COMPONENT_CONTRACT_VERSION'
+      ? `  Run --accept to record it, and declare \`component-contract: ${CONTRACT_CLASS[a.diff.level as keyof typeof CONTRACT_CLASS]}\` in your change note.`
+      : satisfiesBump(a.was, a.now, a.diff.level)
       ? `  ${a.constant} is already ${a.now}, enough for this change: run --accept to record it.`
       : `  Raise ${a.constant} in packages/engine/version.ts by at least a ${a.diff.level} increment over ${a.was}, then run --accept.`);
   }
