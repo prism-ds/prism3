@@ -46,6 +46,7 @@
 import { chromium } from 'playwright';
 import { boundEvaluates } from '../studio/test-bounded.mjs';
 import { launchWithoutWebFonts } from '../studio/test-web-fonts-stub.mjs';
+import { assertBundleFresh, PLUGIN_UI_SOURCE_ROOTS } from '../studio/test-bundle-freshness.mjs';
 import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -70,6 +71,11 @@ const ok = (cond, label) => {
 };
 // #2229: a step that throws fails by name, and the run still reports (`finish`, at the end of the file).
 hooks.net({ ok, finish });
+
+// The panel this suite drives must be at least as new as its sources (#2101): rebuilt for the web alone, `ui.html` is the
+// old panel, measured and reported as this one. The check and its roots: `../studio/test-bundle-freshness.mjs`.
+assertBundleFresh({ repo: REPO, bundle: 'apps/plugin/dist/ui.html', roots: PLUGIN_UI_SOURCE_ROOTS, label: 'ui.html freshness',
+  effect: 'this suite would test the old panel', build: 'npm run -w @prism3/plugin build' });
 
 let html;
 try {

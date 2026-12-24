@@ -226,14 +226,14 @@ type Stem<T extends string> = T extends `${infer A}-${string}` ? A : T;
  *  stylesheet rather than trusting this comment (the #544 lesson, kept). Keep this list at two. */
 const UTILITIES = ['mono', 'faint'] as const;
 /** State and modifier classes — the other half of the shared vocabulary. Every one of these owns NO
- *  top-level rule of its own; each appears only in a compound (`.select.sm`, `.panchor.dia`), which
+ *  top-level rule of its own; each appears only in a compound (`.tpw-mark.yes`), which
  *  is what makes them safe to wear alongside any scope: a compound cannot fire without its anchor.
  *  `installStyles` enforces exactly that, so this list cannot silently grow a name that carries a
  *  declaration. Adding a name here whose rule keys on it alone fails at boot. */
 const STATES = [
-  'active', 'authored', 'bad', 'cap', 'cs-nudge', 'cur', 'dark', 'derived', 'dia', 'disabled',
-  'fill', 'fixed', 'inline', 'is-anchor', 'mtbl-spec', 'no', 'none', 'note', 'ok',
-  'on', 'open', 'pin', 'primary', 'r', 'ro', 'set', 'sg-inv', 'sg-l', 'sg-r', 'sg-t', 'show-hex',
+  'active', 'authored', 'bad', 'cap', 'cs-nudge', 'cur', 'dark', 'derived', 'disabled',
+  'fill', 'fixed', 'inline', 'mtbl-spec', 'no', 'none', 'note', 'ok',
+  'on', 'open', 'pin', 'primary', 'set', 'sg-inv', 'sg-l', 'sg-r', 'sg-t', 'show-hex',
   'slider', 'sm', 'stuck', 'unbound', 'unknown', 'warn', 'yes', 'zero',
 ] as const;
 type Utility = (typeof UTILITIES)[number];
@@ -562,9 +562,9 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
 
 // `palSection` lives in `preview/sections/kit.ts` (UI redesign S4a), shared with the Style guide's sections.
 
-// A labeled control column (Source / Hue / Chroma / Anchor). `right` aligns it to the row's end.
-const pfield = (label: string, control: HTMLElement, right = false): HTMLElement => {
-  const f = el('div', 'pfield' + (right ? ' r' : ''));
+// A labeled control column.
+const pfield = (label: string, control: HTMLElement): HTMLElement => {
+  const f = el('div', 'pfield');
   f.append(el('span', 'pfk', label), control);
   return f;
 };
@@ -816,7 +816,7 @@ const renderPreviewTokens = (host: HTMLElement, repaint: () => void, target: str
         // own target" would be a fresh inaccuracy in place of the old one. What varies is underneath it.
         : `${s.leaves.length} semantics — ${s.modeSource === 'own' ? 'each mode aliases its own target'
           : s.modeSource === 'ref' ? 'one alias set; what those aliases resolve to varies per mode'
-          : 'mode-invariant, one value'}.`);
+          : 'mode-invariant, one value'}.`, 2);
     const rows = s.leaves.map((l) => ({ name: l.path, cells: (s.hasModes ? modes : [baseMode]).map((m) => tokCell(l.node, m, canShort)) }));
     const scroll = el('div', 'pv-tscroll'); scroll.append(tokenTableEl(rows, cols, targetRow)); sec.append(scroll);
     // #6337: each table is named by its group's title, so a list of the page's tables tells them apart.

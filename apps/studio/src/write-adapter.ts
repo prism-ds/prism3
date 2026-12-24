@@ -442,7 +442,23 @@ const withGroups = (v: unknown): { groups?: PruneGroups } => { const g = pruneGr
  *  keys, every value `unknown`. Reading a key the member does not have is a compile error at the read,
  *  while every value is still checked before it is used. */
 type Untrusted<M> = { readonly [K in keyof M]?: unknown };
-type Validator<K extends MainToUi['type']> = (m: Untrusted<OfType<MainToUi, K>>) => HostMessage | null;
+type HostOf<K> = Extract<HostMessage, { kind: K }>;
+/** The two messages whose validator may also answer as another kind; each says why where it is written. */
+type AnswersAs = { 'restore-input-library': 'restore-input-empty'; 'hand-edits': 'hand-edits-done' };
+/** #1915: a validator returns its own message's kind, so building another's is a compile error at its entry. */
+type Validator<K extends MainToUi['type']> = (m: Untrusted<OfType<MainToUi, K>>) => HostOf<K | (K extends keyof AnswersAs ? AnswersAs[K] : never)> | null;
+
+/** #1915: THE FIELDS WHOSE TYPES HAVE COME APART, as `type.field`: one the plugin can send with a value `HostMessage`'s
+ *  field of the same name has no place for. The validator would drop that value in silence. A `null` or an absent field
+ *  is not one: every validator says what it does with those. (A message the panel reads elsewhere has no `HostMessage`.) */
+type SharedField<K extends MainToUi['type']> = [HostOf<K>] extends [never] ? never : keyof OfType<MainToUi, K> & keyof HostOf<K> & string;
+type FieldDrift = { [K in MainToUi['type']]: { [F in SharedField<K>]: NonNullable<OfType<MainToUi, K>[F]> extends NonNullable<HostOf<K>[F]> ? never : `${K}.${F}` }[SharedField<K>] }[MainToUi['type']];
+/** Three are meant: `completed: false` reads as absent; Start never asks for a scan by `ids`, which is the agent's; and a
+ *  tables clean-up is the agent's too, and `main.ts` keeps its answer from the panel. */
+type MeantDrift = 'file-setup-result.completed' | 'scan-progress.from' | 'panels-clean-result.of';
+type None<T extends never> = T;
+/** A compile error here names the field. Give `HostMessage` the plugin's type, and its validator the new value. */
+export type NoFieldDrift = None<Exclude<FieldDrift, MeantDrift>>;
 
 /** A `{ok, headline, summary}` verdict. `headline` falls back to the ok flag, not to the summary: a host
  *  build older than the headline field sends none, and letting the ~150-char summary land in the pill
