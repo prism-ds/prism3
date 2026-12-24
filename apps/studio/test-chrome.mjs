@@ -35286,6 +35286,17 @@ for (const theme of ['light', 'dark']) {
       const lines = await keptIn5262(page);
       ok(canon(lines) === canon(kept), `${where}: ${name}: what stays is named under it (${JSON.stringify(lines)})`);
     }
+    // #6176: usage panels to remove, and no stale styles or variables: the result line isn't drawn over them, whichever answer
+    // lands first. MUTATION: `items.length` out of `cleanBody`'s verdict branch → this arm.
+    await postMsg(page, { type: 'doc-settings', settings: { panels: false, cover: false, styleGuide: null } });
+    for (const kept of [[], [KEPT_5262]]) {
+      await postMsg(page, { type: 'prune-result', ok: true, applied: false, count: 0, summary: 'No stale items.', groups: { ...NO_ROWS_5262, kept } });
+      await postMsg(page, { type: 'panels-clean-result', ok: true, applied: false, drawn: 5, removable: 5, removed: 0, kept: 0, sets: [{ set: 's1', name: 'Checkbox', n: 5 }] });
+      await hooks.need(page, '[data-p3="clean-row-panels"]');
+      const over = await page.evaluate(() => document.querySelector('[data-p3="clean-prune-result"]')?.textContent ?? null), stays = await keptIn5262(page);
+      ok(over === null && canon(stays) === canon(kept), `${where}: #6176 panels to remove: no line above them says there is nothing to remove (read ${JSON.stringify(over)}; kept ${JSON.stringify(stays)})`);
+    }
+    await postMsg(page, { type: 'doc-settings', settings: { panels: true, cover: false, styleGuide: null } });
     // #6010: beside rows to remove, the kept style is a line under them, never a row. MUTATION: the `clean-kept` lines dropped from `cleanBody` → this arm.
     await postMsg(page, { type: 'prune-result', ok: true, applied: false, count: 1, summary: 's', previewHash: 'h', groups: { ...NO_ROWS_5262, styles: [{ kind: 'text', names: ['body/3xl'], renamed: [] }], kept: [KEPT_5262] } });
     await hooks.need(page, '[data-p3="clean-row-styles"]');
