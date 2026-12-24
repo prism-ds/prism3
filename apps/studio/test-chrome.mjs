@@ -35963,7 +35963,8 @@ if (runs('6065')) {
 console.log(`\n#6065 — Updates never says "Up to date" or "Nothing to write" while an edit waits to be counted\n${'='.repeat(78)}`);
 // The plugin's panel, with the host's answers planted as `main.ts` posts them, by the `seq` the panel asked with. Words
 // typed here. Mutations, each failing by name: `counting` always false → `#6065 before the count: …`; `takeCount` not
-// called → `#6065 the count lands: …`; `takeCount` ignoring `touched` → `#6065 a changed checkbox: …`.
+// called → `#6065 the count lands: …`; `takeCount` ignoring `touched` → `#6065 a changed checkbox: …`; `dueCovers = dueSeq`
+// in `main.ts` → `#6172 every recount answered: …`; Check again not noting the failed count (`failedCount`) → `#6172 Check again: …`.
 {
   const where = 'figma light 1280';
   const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
@@ -36030,6 +36031,29 @@ console.log(`\n#6065 — Updates never says "Up to date" or "Nothing to write" w
     await page.waitForTimeout(300);
     const kept = await read();
     ok(held === 'false' && await box() === 'false' && kept.on === theme && kept.word !== 'Up to date' && kept.why !== 'Nothing to write: the queue is empty.', `#6065 a changed checkbox: ${where}: the answer leaves the person's checkboxes, and Theme is never called up to date (${JSON.stringify([held, await box(), theme, kept])})`);
+    await close();
+    await page.waitForTimeout(400);
+
+    // With no recount out, only the edit's own can make the panel wait.
+    step = 'every recount answered';
+    await answer(await asked(1), false, CLEAN);
+    n = await edit('[data-p3="density-choice-spacious"]');
+    await openIt(CLEAN);
+    const alone = await read();
+    ok(alone.word === 'Checking…' && alone.why === 'Checking your last change…' && alone.empty === null, `#6172 every recount answered: ${where}: an edit still waits for its own count (${JSON.stringify(alone)})`);
+
+    step = 'Check again';
+    await postMsg(page, { type: 'file-due', seq: await asked(n + 1), present: [], theme: false, due: {}, queued: [], error: 'the file could not be read' });
+    await hooks.need(page, '[data-p3="update-check-again"]', WAIT);
+    const k = await count();
+    await hooks.click(page.locator('[data-p3="update-check-again"]'));
+    await postMsg(page, F);
+    await answer(await asked(k + 1), true, F);
+    await page.waitForTimeout(100);
+    await postMsg(page, F);
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-theme-state"]'), null, { timeout: 5000 }).catch(() => {});
+    const again = { ...await read(), button: await page.locator('[data-p3="update-file"]').textContent() };
+    ok(again.differs === 'Differs from the brand' && again.on === 'true' && again.empty === null, `#6172 Check again: ${where}: after a failed count, the open drawer takes the next one, as the button does (${JSON.stringify(again)})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: #6065 the case stopped at "${step}" — ${stopped(e)}`);
