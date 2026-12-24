@@ -119,9 +119,8 @@ const PLUMBING = ['ui-ready', 'saved-input-request', 'brand-taken', 'agent-comma
   'agent-stop',
   // #2069: Report a problem's link, opened in the browser like `open-docs`; the report itself is panel chrome.
   'open-issue',
-  // #5563: the scan a remap will read, and a scan's stop. No screen sends either yet: the Remap area's PR moves
-  // `layer-scan` to that feature's figma lane.
-  'layer-scan', 'scan-stop'];
+  // #5563: the scan a remap will read. No screen sends it yet: the Remap area's PR moves it to that feature's figma lane.
+  'layer-scan'];
 
 const LANES = ['web', 'figma', 'agent'] as const;
 type LaneId = (typeof LANES)[number];

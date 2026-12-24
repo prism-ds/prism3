@@ -130,6 +130,25 @@ const panelReads = async (): Promise<void> => {
 const applied = await send({ type: 'apply-theme', input }, ['apply-result']);
 if (applied?.type !== 'apply-result' || !applied.ok) throw new Error(`premise: Apply Theme did not run clean (${JSON.stringify(applied)?.slice(0, 400)})`);
 
+// A file that already holds a brand with a value of the wrong type recovers: opening it hands the brand to the panel as
+// stored, the panel says which field is wrong (`test:verdict`), a write of that brand is refused and stores nothing, and a
+// good Theme write replaces it. Mutation: `assertBrandTypes` not called → `brand types/refused`.
+{
+  const at = ['prism3', 'brandInput'] as const;
+  const good = shared.getSharedPluginData(...at);
+  const blob = JSON.parse(good) as { input: object };
+  const wrong = { ...blob.input, name: 2026, primaryPins: 7, customModes: [7] };
+  const held = JSON.stringify({ ...blob, input: wrong });
+  shared.setSharedPluginData(...at, held);
+  const opened = await send({ type: 'ui-ready' }, ['restore-input', 'restore-input-error', 'restore-input-empty']);
+  ok(opened?.type === 'restore-input' && opened.input?.name === 2026, `brand types/open: the stored brand reaches the panel as stored (${opened?.type})`);
+  const refused = await send({ type: 'apply-theme', input: wrong }, ['apply-result']);
+  ok(refused?.ok === false && String(refused.summary).includes('name: 2026 is invalid') && shared.getSharedPluginData(...at) === held,
+    `brand types/refused: a Theme write of it is refused by name, and stores nothing (${refused?.summary})`);
+  const again = await send({ type: 'apply-theme', input }, ['apply-result']);
+  ok(again?.ok === true && shared.getSharedPluginData(...at) === good, `brand types/recovers: a good Theme write runs clean, and the file holds the good brand (${again?.headline})`);
+}
+
 // #4185 B row 3 (owner decision 2026-11-20 on #4364): every axis line of Apply's summary is a capitalized label, "Word:"
 // and a space, as "Layout:", "Type:" and "Motion:" are. The labels and their order are typed here, not read from main.ts.
 // Mutation: `Palette:` back to `palette` (or any one label) in main.ts → `#4185 main/apply labels`.
