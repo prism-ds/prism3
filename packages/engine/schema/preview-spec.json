@@ -170,7 +170,7 @@
             "border": "color.field.border.rest",
             "text": "color.text.primary",
             "placeholder": "color.field.placeholder",
-            "radius": "radius.sm",
+            "radius": "radius.md",
             "padX": "space.200",
             "padY": "space.150",
             "type": "type.body.md.default"
@@ -203,7 +203,7 @@
             "border": "color.field.border.hover",
             "text": "color.text.primary",
             "placeholder": "color.field.placeholder",
-            "radius": "radius.sm",
+            "radius": "radius.md",
             "padX": "space.200",
             "padY": "space.150",
             "type": "type.body.md.default"
@@ -223,7 +223,7 @@
             "bg": "color.field.fill",
             "border": "color.border.focus",
             "text": "color.text.primary",
-            "radius": "radius.sm",
+            "radius": "radius.md",
             "padX": "space.200",
             "padY": "space.150",
             "type": "type.body.md.default"
@@ -243,7 +243,7 @@
             "bg": "color.disabled.fill",
             "border": "color.disabled.border",
             "text": "color.disabled.on-fill",
-            "radius": "radius.sm",
+            "radius": "radius.md",
             "padX": "space.200",
             "padY": "space.150",
             "type": "type.body.md.default"

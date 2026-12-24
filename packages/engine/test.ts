@@ -4956,7 +4956,8 @@ it03: {
         spacious: 'small 20/16/8/12/20/16/8/12/12/12/6/8 · medium 20/16/12/12/20/16/12/12/12/12/12/8 · large 32/20/12/16/32/20/12/16/12/12/12/8',
       },
       'card-number-field': { compact: 'small 12/2/6 · medium 12/4/6 · large 12/6/6', comfortable: 'small 16/4/8 · medium 16/6/8 · large 16/8/8', spacious: 'small 20/6/12 · medium 20/8/12 · large 20/12/12' },
-      textarea: { compact: 'small 12/4 · medium 12/6 · large 12/6', comfortable: 'small 16/6 · medium 16/8 · large 16/8', spacious: 'small 20/8 · medium 20/12 · large 20/12' },
+      // #5483: a large Textarea's block padding is 12 at comfortable, one step above the other fields'.
+      textarea: { compact: 'small 12/4 · medium 12/6 · large 12/8', comfortable: 'small 16/6 · medium 16/8 · large 16/12', spacious: 'small 20/8 · medium 20/12 · large 20/16' },
       select: { compact: 'small 12/2/6 · medium 12/4/6 · large 12/6/6', comfortable: 'small 16/4/8 · medium 16/6/8 · large 16/8/8', spacious: 'small 20/6/12 · medium 20/8/12 · large 20/12/12' },
       'checkbox-row': ROWS, 'radio-row': ROWS,
       'switch-row': { compact: 'small 4/6 · medium 6/8', comfortable: 'small 6/8 · medium 8/12', spacious: 'small 8/12 · medium 12/16' },
@@ -5035,12 +5036,18 @@ it03: {
       skeleton: 'the inset keeps the bar at about two thirds of the line',
       'segmented-control': 'the label-to-track gap is a field\'s stack gap, which docs/28 §5.4 keeps off density',
     };
-    const FIXED_UNSTATED = ['field-label', 'field-message', 'checkbox-group', 'radio-group', 'avatar', 'pagination', '_slider-thumb', 'slider', 'code-input', 'menu-group', 'menu'];
+    const FIXED_UNSTATED = ['field-label', 'field-message', 'avatar', 'pagination', '_slider-thumb', 'slider', 'code-input', 'menu-group', 'menu'];
     const spaces = (d: ComponentDef): boolean => {
       const keys = Object.values(d.anatomy?.parts ?? {}).flatMap((p) => [p.gap, ...Object.values(p.padding ?? {})]).filter((k): k is string => typeof k === 'string');
       const shapes = keys.map((k) => new RegExp(`^${k.replace(/\./g, '\\.').replace(/\{[^}]+\}/g, '[^.]+')}$`));
       return Object.entries(d.tokens).some(([k, ref]) => String(ref).startsWith('space.') && ref !== 'space.0' && shapes.some((r) => r.test(k)));
     };
+    // #5483 (owner decision 8 A): the two choice groups pad nothing, so their label starts level with a field's.
+    const groupPads = ['checkbox-group', 'radio-group'].map((id) => {
+      const plans = figmaAnatomySet(componentDefs.find((d) => d.id === id)!, {});
+      return `${id} ${[...new Set(plans.flatMap((p) => ['paddingTop', 'paddingBottom', 'paddingLeft', 'paddingRight'].map((k) => p.root.bound?.[k as keyof typeof p.root.bound])))].join(',')}`;
+    }).join(' · ');
+    ok(groupPads === 'checkbox-group space/0 · radio-group space/0', `#5483 choice groups: Checkbox group and Radio group bind space/0 on all four sides at every member (got ${groupPads})`);
     const spacing = componentDefs.filter(spaces);
     const fixedDefs = spacing.filter((d) => !d.densitySpacing?.length).map((d) => d.id);
     const listed = [...Object.keys(FIXED), ...FIXED_UNSTATED];
@@ -9272,7 +9279,7 @@ arm: {
   // missing, or a size key that fell through to the other size, fails here by member name.
   const figVar = (role: string) => `color/${role.replace(/\./g, '/')}`;
   const SIZE_BOX: Record<string, { pad: string; style: string }> = {
-    medium: { pad: 'space/100 space/100 space/150 space/150', style: 'label/sm/emphasis' },
+    medium: { pad: 'space/050 space/050 space/150 space/150', style: 'label/sm/emphasis' },
     small: { pad: 'space/025 space/025 space/100 space/100', style: 'caption/md/strong' },
   };
   const statusPlans = (badgeSet as any[]).filter((m) => /type=status/.test(planComponentName(m)) && /style=contained/.test(planComponentName(m)));
@@ -9292,6 +9299,18 @@ arm: {
   });
   ok(statusPlans.length === 30 && wrongStatus.length === 0,
     `badge contained status members by size: all 30 pad and set text at their size's rungs, and the 10 surface members paint ${figVar(SURFACE_FILL)} under their tone's text ink with no edge (got ${statusPlans.length}${wrongStatus.length ? ` — ${wrongStatus.slice(0, 4).join(' | ')}` : ''})`);
+  // #5483 (owner decision 3 A): a medium contained status badge is 22px tall, 4px above and below its 12px label's line.
+  // The 22 is the owner's figure, typed here; the padding and the line box are read as each example brand emits them.
+  {
+    const tall = (['prism3', 'aurora', 'harbor', 'ref-legacy'] as const).map((b) => {
+      const th = b === 'ref-legacy' ? refLegacyTheme() : exampleTheme(b, () => brandTheme(exampleBrands()[b] as BrandInput));
+      if (!th) return [b, NaN] as [string, number];
+      const built = buildTree(th).tree as any, root = built[Object.keys(built)[0]];
+      const px = (path: string) => path.split('.').reduce((n: any, k) => n?.[k], root)?.$extensions?.prism3?.px as number;
+      return [b, 2 * px(badgeDef.tokens['size.medium.contained.status.pad-y']) + px(badgeDef.tokens['size.medium.dot-cell'])] as [string, number];
+    });
+    ok(tall.every(([, h]) => h === 22), `#5483 badge height: a medium contained status badge is 22px tall in every example brand (got ${tall.map(([b, h]) => `${b} ${h}`).join(', ')})`);
+  }
   // NEUTRAL + BOLD (owner direction, 2026-10-24: "near-black badges = tone=neutral + emphasis=bold"). Measured, it is
   // the page's INVERSE: near-black on the light and hc-light pages, near-white on dark and hc-dark (owner decision
   // Q2983.6 A, 2026-10-24, keeps it). Held per mode from literal luminance bands, so a fill that stopped inverting, or a near-black
@@ -14908,15 +14927,15 @@ arm: {
   type Claim = [phrase: string, def: string, slot: string, token?: string, shape?: 'pill' | 'hairline' | 'small content'];
   const CLAIMS: Record<string, Claim[]> = {
     'radius.none': [['an image', 'image', 'frame-radius'], ['a full-bleed banner', 'banner', 'edge.full-bleed.radius'], ['a full-screen dialog', 'dialog', 'placement.full.radius-top']],
-    'radius.sm': [['The corner of a field', 'text-field', 'radius'], ['a status badge', 'badge', 'contained.status.radius'], ['Buttons start from `radius.md`', 'button', 'radius', 'radius.md']],
-    'radius.md': [['a tooltip', 'tooltip', 'radius'], ['a contained banner', 'banner', 'edge.contained.radius'], ['of a button', 'button', 'radius'], ['Fields start from `radius.sm`', 'text-field', 'radius', 'radius.sm'], ['a popover uses `radius.lg`', 'popover', 'radius', 'radius.lg']],
+    'radius.sm': [['a status badge', 'badge', 'contained.status.radius'], ['Buttons and fields start from `radius.md`', 'button', 'radius', 'radius.md'], ['Buttons and fields start from `radius.md`', 'text-field', 'radius', 'radius.md']],
+    'radius.md': [['a tooltip', 'tooltip', 'radius'], ['a contained banner', 'banner', 'edge.contained.radius'], ['of a button or a field', 'button', 'radius'], ['of a button or a field', 'text-field', 'radius'], ['A popover uses `radius.lg`', 'popover', 'radius', 'radius.lg']],
     'radius.lg': [['The corner of a menu', 'menu', 'radius'], ['a popover', 'popover', 'radius'], ['A tooltip uses `radius.md`', 'tooltip', 'radius', 'radius.md'], ['a toast uses `radius.xl`', 'toast', 'radius', 'radius.xl']],
     'radius.xl': [['The corner of a toast', 'toast', 'radius'], ['A menu or a popover uses `radius.lg`', 'menu', 'radius', 'radius.lg'], ['A menu or a popover uses `radius.lg`', 'popover', 'radius', 'radius.lg'], ['a dialog uses `radius.2xl`', 'dialog', 'placement.center.radius-top', 'radius.2xl']],
-    'radius.2xl': [['The corner of a dialog', 'dialog', 'placement.center.radius-top'], ['Buttons start from `radius.md`', 'button', 'radius', 'radius.md'], ['fields from `radius.sm`', 'text-field', 'radius', 'radius.sm']],
+    'radius.2xl': [['The corner of a dialog', 'dialog', 'placement.center.radius-top'], ['Buttons and fields start from `radius.md`', 'button', 'radius', 'radius.md'], ['Buttons and fields start from `radius.md`', 'text-field', 'radius', 'radius.md']],
     'radius.3xl': [['than a dialog has', 'dialog', 'placement.center.radius-top', 'radius.2xl'], ['a dialog uses `radius.2xl`', 'dialog', 'placement.center.radius-top', 'radius.2xl']],
     'radius.round': [['a radio', 'radio-control', 'radius'], ['a switch track', 'switch-control', 'radius'], ['a count badge', 'badge', 'contained.count.radius'], ['A pill button uses `radius.capsule`', 'button', 'radius', 'radius.capsule', 'pill']],
     'radius.capsule': [['a progress bar', 'progress', 'radius'], ['a button when the brand\'s control shape is pill', 'button', 'radius', undefined, 'pill'], ['A radio or a switch track uses `radius.round`', 'radio-control', 'radius', 'radius.round'], ['A radio or a switch track uses `radius.round`', 'switch-control', 'radius', 'radius.round']],
-    'radius.hairline': [['button, field or checkbox when the brand\'s control shape is hairline', 'button', 'radius', undefined, 'hairline'], ['button, field or checkbox when the brand\'s control shape is hairline', 'text-field', 'radius', undefined, 'hairline'], ['button, field or checkbox when the brand\'s control shape is hairline', 'checkbox-control', 'size.medium.radius', undefined, 'hairline'], ['buttons use `radius.md`', 'button', 'radius', 'radius.md'], ['fields use `radius.sm`', 'text-field', 'radius', 'radius.sm']],
+    'radius.hairline': [['button, field or checkbox when the brand\'s control shape is hairline', 'button', 'radius', undefined, 'hairline'], ['button, field or checkbox when the brand\'s control shape is hairline', 'text-field', 'radius', undefined, 'hairline'], ['button, field or checkbox when the brand\'s control shape is hairline', 'checkbox-control', 'size.medium.radius', undefined, 'hairline'], ['buttons and fields use `radius.md`', 'button', 'radius', 'radius.md'], ['buttons and fields use `radius.md`', 'text-field', 'radius', 'radius.md']],
     'border-width.none': [['the sides of a full-bleed banner', 'banner', 'edge.full-bleed.edge-side']],
     'border-width.hairline': [['a divider', 'divider', 'rule.stroke'], ['a field at rest', 'text-field', 'border-width.rest'], ['a contained banner', 'banner', 'edge.contained.edge-side'], ['A checkbox or a selected tag uses `border-width.thick`', 'checkbox-control', 'border-width', 'border-width.thick'], ['A checkbox or a selected tag uses `border-width.thick`', 'tag', 'selected.border-width', 'border-width.thick']],
     'border-width.thick': [['a checkbox', 'checkbox-control', 'border-width'], ['a radio', 'radio-control', 'border-width'], ['a selected tag', 'tag', 'selected.border-width'], ['the line under the selected tab', 'tab-item', 'indicator-height'], ['A divider uses `border-width.hairline`', 'divider', 'rule.stroke', 'border-width.hairline']],
@@ -22600,7 +22619,7 @@ arm: {
         const got = corners(applyControlShape(def('button'), 'hairline'), size);
         ok(JSON.stringify(got) === '["radius/hairline"]', `#2361 hairline: button@${size} binds radius/hairline (${got.join(', ') || 'none'})`);
       }
-      // Fields: each one by name, and each binds the field rung radius/sm under rounded (the identity).
+      // Fields: each one by name, and each binds the buttons' corner, radius/md, under rounded since #5483 (the identity).
       for (const id of ['text-field', 'select', 'textarea', 'search-field', 'password-field']) {
         // A field projects one size (no `size` axis), so it may declare none: project it once, at `undefined`.
         const sizes: (string | undefined)[] = def(id).variants?.size ?? [undefined];
@@ -22608,11 +22627,11 @@ arm: {
           const hair = corners(applyControlShape(def(id), 'hairline'), size);
           ok(JSON.stringify(hair) === '["radius/hairline"]', `#2361 hairline: ${id}${size ? `@${size}` : ''} binds radius/hairline (${hair.join(', ') || 'none'})`);
           const rounded = corners(applyControlShape(def(id), 'rounded'), size);
-          ok(JSON.stringify(rounded) === '["radius/sm"]', `#2361 rounded: ${id}${size ? `@${size}` : ''} still binds radius/sm (${rounded.join(', ') || 'none'})`);
+          ok(JSON.stringify(rounded) === '["radius/md"]', `#2361 #5483 rounded: ${id}${size ? `@${size}` : ''} binds radius/md (${rounded.join(', ') || 'none'})`);
           // Pill stays buttons-only (a pill field would be wrong). Boxed reaches fields too: its own arm, below.
           for (const other of ['pill'] as const) {
             const o = corners(applyControlShape(def(id), other), size);
-            ok(JSON.stringify(o) === '["radius/sm"]', `#2361 ${other}: ${id}${size ? `@${size}` : ''} is untouched, radius/sm (${o.join(', ') || 'none'})`);
+            ok(JSON.stringify(o) === '["radius/md"]', `#2361 ${other}: ${id}${size ? `@${size}` : ''} is untouched, radius/md (${o.join(', ') || 'none'})`);
           }
         }
       }
@@ -22636,7 +22655,12 @@ arm: {
           ok(got.length > 0 && got.every((v) => v === 'radius/round'), `#2361 hairline: ${id}@${size} stays radius/round (${got.join(', ') || 'none'})`);
         }
       }
-      // Other radii are unchanged: Badge's status corner is also radius.sm, and the field setting must not reach it.
+      // #5483 (owner decision 5 A): the outlined Counter takes the same corner, under every shape (Q-CS4 B).
+      for (const shape of ['rounded', 'pill', 'boxed', 'hairline'] as const) {
+        const got = [...new Set(figmaAnatomySet(applyControlShape(def('counter'), shape), {}).filter((p) => p.coord.appearance === 'outline').map((p) => p.root).flatMap((n) => { const all: string[] = []; const walk = (x: typeof n) => { if (x.paints?.strokes === 'color/field/border/rest') all.push(String(x.bound?.topLeftRadius)); x.children.forEach(walk); }; walk(n); return all; }))].join(',');
+        ok(got === 'radius/md', `#5483 counter ${shape}: the outlined row binds radius/md, the corner of the fields and buttons beside it (got ${got || 'none'})`);
+      }
+      // Other radii are unchanged: Badge's status corner is radius.sm, and the field setting must not reach it.
       const badge = def('badge');
       ok(applyControlShape(badge, 'hairline') === badge, '#2361 hairline: badge is the identity (its status radius.sm is not a field corner)');
 
@@ -23598,9 +23622,10 @@ arm: {
       const HEIGHT: Record<Sz, string> = { small: 'size/sm/height', medium: 'size/md/height', large: 'size/lg/height' };   // the same-size Button's (#4017, #5976)
       const CARET: Record<Sz, string> = { small: 'control/size/sm/line-box', medium: 'control/size/md/line-box', large: 'control/size/lg/line-box' };
       // One side padding at every size: Text field since #5185, Select and Textarea since #4017. Small's block padding is 4px
-      // on the two with a height floor, so one line fits it (#4017), and medium's 6px for the same reason at compact (#5976); Textarea has no floor and keeps 6 and 8.
+      // on the two with a height floor, so one line fits it (#4017), and medium's 6px for the same reason at compact (#5976); Textarea has no floor and keeps 6, 8 and 12.
       const PAD: Record<Sz, string> = { small: 'space/050 space/200', medium: 'space/075 space/200', large: 'space/100 space/200' };
-      const padOf = (def: ComponentDef, size: Sz): string => def === textarea ? (size === 'small' ? 'space/075 space/200' : 'space/100 space/200') : PAD[size];
+      // A large Textarea has 12px above and below (owner decision on #5483), so its first line sits within 2px of a large field's.
+      const padOf = (def: ComponentDef, size: Sz): string => def !== textarea ? PAD[size] : { small: 'space/075 space/200', medium: 'space/100 space/200', large: 'space/150 space/200' }[size];
       const findIn = (n: AnatomyPlan['root'], name: string): AnatomyPlan['root'] | undefined => n.name === name ? n : n.children.map((k) => findIn(k, name)).find(Boolean);
 
       // (1) field-label, re-laddered 12 / 14 / 16: both text parts, both weights, at each size.
@@ -24313,6 +24338,11 @@ arm: {
       ok(ll?.nestTarget === 'skeleton' && JSON.stringify(ll.nestVariant) === JSON.stringify({ shape: 'rect', size: 'medium' }) && ll.layoutGrow === 1 && ll.layoutAlign === 'STRETCH',
         `#4113 OD-I4 A: the loading layer is Skeleton's rect, filling the frame (got ${JSON.stringify({ t: ll?.nestTarget, v: ll?.nestVariant, g: ll?.layoutGrow, a: ll?.layoutAlign })})`);
       ok(JSON.stringify(img.composition.composesWith) === '["skeleton"]', `#4113 Image composes with Skeleton and nothing else (got ${JSON.stringify(img.composition.composesWith)})`);
+      // #5483 (owner decision 10 A): no notch at the loading shape's rounded corners. The frame paints the fill Skeleton
+      // paints at `loading`, and only there. The roles are literals; Skeleton's own fill is held to the same one (#5185).
+      const frameFills = ['empty', 'loading', 'loaded', 'error'].map((st) => `${st} ${at(st).root.paints?.fills}`).join(' · ');
+      ok(frameFills === 'empty color/background/secondary · loading color/foreground/tertiary · loaded color/background/secondary · error color/background/secondary',
+        `#5483 image loading corners: the frame takes Skeleton's fill at loading and keeps its own at every other status (got ${frameFills})`);
       // OD-I9 A: square corners, through `radius.none` on every corner.
       const rb = at('loaded').root.bound;
       ok(['topLeftRadius', 'topRightRadius', 'bottomLeftRadius', 'bottomRightRadius'].every((k) => rb[k as keyof typeof rb] === 'radius/none'),
@@ -43434,7 +43464,11 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
 // Mutation: drop `ESCAPE_INNERMOST` from Tooltip's list → `#6035 escape-innermost: … tooltip` fails by name.
 {
   const RULES: [rule: string, ids: string[], phrase: string][] = [
-    ['#6035 short-window', ['dialog'], 'Keep the focused field in view on a short window. At 400% zoom a 1280×800 screen is 320×200 CSS px'],
+    ['#6035 short-window', ['dialog'], 'When the window is 480px tall or less (@media (max-height: 480px)), let the whole panel scroll, header and footer included'],
+    ['#6035 short-window-body', ['dialog'], 'let the body take its full height with no scroll of its own'],
+    ['#6031 cells-shrink', ['code-input'], 'auto: each cell at its size, shrinking to 32px wide when the row is wider than its container'],
+    ['#6031 cells-shrink-css', ['code-input'], 'give each cell its own inline-size, min-inline-size: 32px and flex: 0 1 auto'],
+    ['#6031 cells-in-figma', ['code-input'], 'on a narrow frame set the field, its cell row and each cell to fill'],
     ['#6035 modal-live-region', ['banner', 'dialog', 'toast'], 'Keep a live region inside the dialog, empty when it opens, and write messages into it'],
     ['#6035 escape-innermost', ['menu', 'search-field', 'text-field', 'tooltip'], 'Escape acts on the innermost thing only. Where it clears a field, hides a tooltip or closes a menu, call preventDefault() on that keydown'],
     ['#6035 escape-already-used', ['dialog', 'popover'], 'ignore a keydown whose defaultPrevented is true'],
@@ -43472,7 +43506,7 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
     ['#6038 tag-type', ['tag'], 'Set type="button" on every button in it'],
   ];
   const GONE: [id: string, phrase: string][] = [
-    ['dialog', 'the only part that scrolls'], ['menu', 'Enter acts, Space toggles'], ['menu-item', 'clear 4.5:1 on the panel and on the highlight'],
+    ['dialog', 'the only part that scrolls'], ['dialog', 'need not stay pinned'], ['code-input', 'auto: each cell at its size. full'], ['menu', 'Enter acts, Space toggles'], ['menu-item', 'clear 4.5:1 on the panel and on the highlight'],
     ['tag', 'fixed height'], ['tag-group', 'the group itself draws none'], ['progress', 'If the work finishes first'], ['skeleton', 'owns one polite status message'],
   ];
   const plain = (t: string) => t.replace(/\\?`/g, '').replace(/\\"/g, '"');
@@ -43511,7 +43545,8 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
 {
   const RULES_NAV: [rule: string, ids: string[], phrase: string][] = [
     ['#6036 menu-closes-on-tab', ['nav-item'], 'Tabbing out of the menu, or a press outside it, closes it too, and focus stays where it went'],
-    ['#6036 narrow-steps', ['steps'], 'keep a way back to the earlier steps, and name any step with an error'],
+    ['#6036 narrow-steps', ['steps'], 'When the row does not fit, show the vertical list in its place, so every step keeps its name, its link and its status'],
+    ['#6036 narrow-steps-one-list', ['steps'], "Change its layout, and don't render a second list"],
     ['#6036 current-with-error', ['steps'], 'Leave the step a person is on as current even when it has an error'],
     ['#6036 current-with-error', ['step-item'], 'leave it current when it has an error'],
     ['#6036 safe-center', ['tabs'], 'Center with justify-content: safe center'],
@@ -43544,7 +43579,7 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
   ];
   const GONE_NAV: [id: string, phrase: string][] = [
     ['avatar', 'so color is never the only signal'], ['avatar', 'the dot color is never the only signal'], ['icon', 'one of the four sizes'],
-    ['tab-item', 'needs an aria-label and a tooltip'],
+    ['tab-item', 'needs an aria-label and a tooltip'], ['steps', 'one line naming the current step'], ['steps', 'one-line form'], ['steps', 'Where one line replaces the row'],
   ];
   const plain = (t: string) => t.replace(/\\?`/g, '').replace(/\\"/g, '"');
   const ai = JSON.parse(readFileSync(resolve(HERE, './out/components/components.ai.json'), 'utf8')) as { components: Record<string, { id: string }> | { id: string }[] };
@@ -52568,7 +52603,7 @@ arm: {
       ['button', { controlShape: { capsules: [] } }, 'levers.controlShape.capsules must be a non-empty list'],
       ['button', { controlShape: { capsules: ['radius md'] } }, "levers.controlShape.capsules names 'radius md', which is not a token ref"],
       ['button', { controlShape: { capsules: ['radius.mdd'] } }, "levers.controlShape.capsules names 'radius.mdd', which no tokens key binds: the def has no such corner"],
-      ['text-field', { controlShape: { capsules: ['radius.md'] } }, "levers.controlShape.capsules names 'radius.md', which no tokens key binds: the def has no such corner"],
+      ['text-field', { controlShape: { capsules: ['radius.sm'] } }, "levers.controlShape.capsules names 'radius.sm', which no tokens key binds: the def has no such corner"],
       ['button', { controlShape: { capsules: ['radius.md'], squares: ['radius.md'] } }, "levers.controlShape names 'radius.md' in both capsules and squares"],
       ['button', { controlShape: {} }, 'levers.controlShape must name capsules, squares or both'],
       ['tag', { tagStyle: { frame: 'container', row: 'content', labelRow: 'labelCheck', slot: 'gone' } }, "levers.tagStyle.slot names 'gone', which is not a declared anatomy part"],
@@ -56128,7 +56163,7 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   // The decided behavior itself, from the def: small, medium and large on the control corner, x-large on radius.lg.
   const cell = componentDefs.find((d) => d.id === 'code-input-cell');
   const ladder = ['small', 'medium', 'large', 'x-large'].map((s) => (cell?.tokens as Record<string, string> | undefined)?.[`size.${s}.radius`]);
-  ok(JSON.stringify(ladder) === JSON.stringify(['radius.sm', 'radius.sm', 'radius.sm', 'radius.lg']), `#3551 the code input cell's corner ladder is sm, sm, sm, lg, as decided (got ${JSON.stringify(ladder)})`);
+  ok(JSON.stringify(ladder) === JSON.stringify(['radius.md', 'radius.md', 'radius.md', 'radius.lg']), `#3551 #5483 the code input cell's corner ladder is md, md, md, lg, as decided (got ${JSON.stringify(ladder)})`);
 }
 
 // #4133 (owner decision A, 2026-11-19) — a hex color is accepted wherever the brand input takes an OKLCH anchor
