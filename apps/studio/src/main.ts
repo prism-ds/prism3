@@ -428,7 +428,12 @@ const startLend = (): StartLend => ({
     frame?.barMain.querySelector<HTMLElement>('[data-p3="brand-switcher"]')?.focus();
   },
 });
+/** #5083: the file's last read asked for. The host can answer two in either order, and each measures against the brand it was
+ *  asked with, so an answer to an earlier one is passed over: the last one asked is the one the panel shows. */
+let setsSeq = 0;
+const askFileSets = (theme: boolean): void => commit.requestFileSets(panelBrand(theme), ++setsSeq);
 export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (raw) => {
+  if (raw.kind === 'file-sets' && raw.seq !== undefined && raw.seq !== setsSeq) return;
   // #4206 (owner A): a brand stored before a validation tightened is migrated to the shape the engine takes now, before
   // `reduce` checks it, and the strip says what changed once it loads. A current brand comes through untouched.
   const mg = raw.kind === 'restore-input' ? migrateStoredInput(raw.input) : null;
@@ -466,7 +471,7 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   if (commit.isFigma && guidesNone() && (m.kind === 'style-guide-cleanup-result' || (m.kind === 'doc-settings' && readSaved(prev.docSettings?.styleGuide)?.choice !== 'none'))) commit.requestStyleGuideCatalog();
   // #2956: "Turn off updates" / "Turn updates back on" answered, written or not: Update file reads the file again, against
   // the brand its Theme tick picked when asked, and its checklist redraws in place from that answer.
-  if (PRISM3_HOST === 'figma' && m.kind === 'updates-off') commit.requestFileSets(panelBrand(updatesOffTheme));
+  if (PRISM3_HOST === 'figma' && m.kind === 'updates-off') askFileSets(updatesOffTheme);
   const effect = brandEffectFor(m, prev, host);
   // #3697 R9: a Theme write that landed stores the panel's brand in the file, so the held one is no longer the file's.
   // #4206: once a Theme write lands, the file holds the migrated brand, so the note has nothing left to ask.
@@ -2317,7 +2322,7 @@ const endStep = (ok: boolean, headline: string, warn = false, own = false, sets:
     // #3129 Q3129.2 A, Q3129.3 A: the run ends with a queue write of no ids, which clears the keys of the sets the file
     // now holds and of the defs the engine no longer builds. A set the run built has had its key cleared already.
     commit.postAddQueue([], false);
-    commit.requestFileSets(panelBrand(runTheme(steps)));
+    askFileSets(runTheme(steps));
     commit.requestHandEdits();
     updateChanged();
     return;
@@ -2594,7 +2599,7 @@ const updateFileLend: UpdateFileLend = {
   setUpdatesOff: (def, off, theme) => { if (!commit.isFigma) return; updatesOffTheme = theme; commit.postUpdatesOff(def, off); },
   panelsClean: (confirm, hold, specs) => panelsClean(confirm, hold, specs),
   queueSets,
-  check: (theme) => commit.requestFileSets(panelBrand(theme)),
+  check: askFileSets,
   checkSets: (defs, theme) => { setHost({ updateCheck: 'pending', updateProgress: null }); updateChanged(); commit.requestUpdateCheck(defs, panelBrand(theme)); },
   run: (steps, sets, update, holdCover) => {
     if (updateRun || restoreFailure) return;

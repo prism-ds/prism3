@@ -30352,7 +30352,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
   const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900 });
   let step = 'the Queue';
   try {
-    await page.evaluate(() => { window.__s2 = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && ['update-sets', 'update-stop', 'build-components', 'file-sets-request', 'apply-theme'].includes(m.type)) window.__s2.push(m.type === 'file-sets-request' && m.input != null ? 'file-sets-request+brand' : m.type === 'build-components' ? `build:${m.def}` : m.type); }); });
+    await page.evaluate(() => { window.__s2 = []; window.__s2seq = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'file-sets-request') window.__s2seq.push(m.seq); if (m && ['update-sets', 'update-stop', 'build-components', 'file-sets-request', 'apply-theme'].includes(m.type)) window.__s2.push(m.type === 'file-sets-request' && m.input != null ? 'file-sets-request+brand' : m.type === 'build-components' ? `build:${m.def}` : m.type); }); });
     const sent = () => page.evaluate(() => window.__s2.splice(0));
     await postMsg(page, S2_FILE);
     await countUnread(page);
@@ -30564,13 +30564,19 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(JSON.stringify(asked2) === '["file-sets-request","file-sets-request+brand"]',
       `${where}: after a run that skipped a due Theme, the Queue is read again against the brand Theme's default picks (${JSON.stringify(asked2)})`);
     await hooks.click(page.locator('[data-p3="update-receipt-done"]'), WAIT);
-    await postMsg(page, S2_FILE);
-    await settle(page);
-    const w3 = await runRead(page);
-    await postMsg(page, S2_FILE);
-    await page.waitForFunction(() => !document.querySelector('[data-p3="update-checking"]'), null, WAIT).catch(() => {});
-    const w4 = await runRead(page);
-    ok(w3.checking && !w4.checking, `${where}: the Queue waits for its own read, not the run's (${JSON.stringify([w3.checking, w4.checking])})`);
+    // #5083: the two reads are told apart by the `seq` each was asked with, so either may land first: the run's does in
+    // light, the Queue's own in dark. The run's lists no set as due and the Queue's own lists them, as they do when
+    // measured against two brands.
+    // MUTATIONS, each failing by name: the panel taking an answer to an earlier read (`handleHostMessage`, `main.ts`), or
+    // `seq` left off the request (`write-adapter.ts`) → the light arms; the drawer passing over the first answer, whichever
+    // it is, as it did before → the dark arm.
+    const [runSeq, ownSeq] = await page.evaluate(() => window.__s2seq.slice(-2));
+    const S2_RUNS = { ...S2_FILE, seq: runSeq, due: Object.fromEntries(S2_FILE.present.map((id) => [id, { state: 'current' }])) };
+    const land = async (m) => { await postMsg(page, m); await settle(page); return page.evaluate(() => (document.querySelector('[data-p3="update-checking"]') ? 'checking' : [...document.querySelectorAll('[data-p3="update-due-row"]')].map((n) => n.dataset.id).sort().join())); };
+    const OWN = { ...S2_FILE, seq: ownSeq }, ownFirst = theme === 'dark';
+    const saw = [await land(ownFirst ? OWN : S2_RUNS), await land(ownFirst ? S2_RUNS : OWN)];
+    ok(JSON.stringify(saw) === JSON.stringify([ownFirst ? 'button,tag' : 'checking', 'button,tag']),
+      `${where}: #5083: the Queue draws its own read, not the run's, with ${ownFirst ? 'its own' : "the run's"} answered first (${JSON.stringify([runSeq, ownSeq, saw])})`);
     // ── owner call 12: a set that failed, and one built with problems ──
     step = 'a third run: added sets that fail';
     const S2_ADD = { type: 'file-sets', present: ['button', 'icon', 'focus-ring'], setUp: true, queued: ['badge', 'divider', 'tag'],
