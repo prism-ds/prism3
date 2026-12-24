@@ -47,10 +47,12 @@ the reader's text spacing (1.4.12) and names no technique. A Figma file may draw
 
 **A size with no token is written as its component states it.** A few sizes have no token, and a component's entry or
 contract gives them as a number: a text field's 120px minimum width, a small Dialog's 400px, or the
-`outline: 1px solid transparent` that keeps an edge in a contrast theme. `get_component` lists such a part's sizes under
-`fixed`. Write the number as given, with a comment that names the component. Don't leave it out, and don't bind a
-primitive or the nearest `size.*` or `space.*` step because its value is close: that ties the size to something it doesn't
-follow. This covers only a number Prism3 states. Any other length is a token, or it is a gap you name.
+`outline: 1px solid transparent` that keeps an edge in a contrast theme. Write the number as given, with a comment that
+names the component. Don't drop it, and don't bind a primitive or the nearest `size.*` or `space.*` step because its value is
+close: that ties the size to something it doesn't follow. This covers only a number Prism3 states. Any other length is a
+token, or it is a gap you name.
+`get_component` lists such a part's sizes under `fixed`. Skip `buildWidth` and `buildHeight` there: they are how large the
+design file draws the component, not a size to write. A Dialog's widths are in its `size` prop's description.
 A Button's minimum width differs by brand, so read `minWidth` for the size in your brand's contract.
 
 **3. Let modes resolve — don't hardcode a mode's value.**
