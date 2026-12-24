@@ -181,8 +181,6 @@ Clean up judges what is stale against the brand the file holds, the one its last
 3. Every row starts checked. Clear a row's checkbox to keep it: it stays in the list, dimmed, and reads "Kept · stays for a later clean-up". The checkbox at the top, **Remove** with its count, keeps every row or puts every row back. <!-- src: apps/studio/src/state/update-file.ts@"cleanHeld: 'Kept" --> A collection is kept or removed as a whole, never one variable at a time. <!-- src: apps/plugin/src/prune-figma.ts@"export const holdPrunePlan".."    styles: p.styles"#46a4d78f -->
 4. Choose **Remove *N* items** to delete every checked row, or **Cancel** to stop. <!-- src: apps/studio/src/state/update-file.ts@"remove: (n: number" --> The foot counts what it removes out of everything listed, "Removing 18 of 20 items", and the tab carries the full count once the check is in. <!-- src: apps/studio/src/state/update-file.ts@"cleanFoot: (k: number" -->
 
-*[Screenshot placeholder: the Clean up tab with its rows and Remove button.]*
-
 What Clean up can delete: <!-- src: apps/plugin/src/prune-figma.ts@"*\n *   • VARIABLES — an `orphansOf` orphan (present in a plan-owned collection, absent from the plan)".."*     kept and named (`keptStyles`)"#dc76dbfb -->
 
 - Variables in a Prism3 collection that the current brand no longer emits, and only ones named under the brand's namespace. A variable you added yourself under another name stays.
