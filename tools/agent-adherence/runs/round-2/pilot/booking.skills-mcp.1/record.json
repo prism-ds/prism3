@@ -1,0 +1,32 @@
+{
+ "id": "booking.skills-mcp.1",
+ "pin": "2d914f47f2ae5dcffe8611fba28a555d56ee0245",
+ "packetSha256": "4e3fc4ee9e07480023aded5e757015d1985b62b0b2877c05af13037577b566f5",
+ "model": "claude-sonnet-5-6",
+ "models": [
+  "claude-sonnet-5-6"
+ ],
+ "cli": "2.1.357",
+ "files": {
+  "index.html": "e194ee827f00d42c0075c430b0b1eaf060756afb20d1d17477bd6dc42c4bd0ec",
+  "REPORT.md": "2365b63090454826e94c954001d6094e2ec2130dc85b87fb117182b7d7d3011c"
+ },
+ "contamination": [],
+ "transcriptSha256": "d9c849c26e2592d5243b537dc6f0034dd2d10815da56b73664c14836bcc89ab2",
+ "turns": 21,
+ "seconds": 102,
+ "costUsd": 0.7509579,
+ "tokens": 809399,
+ "tokenParts": {
+  "input": 16,
+  "cacheWrite": 127559,
+  "cacheRead": 664399,
+  "output": 17425
+ },
+ "calls": {
+  "list_components": 1,
+  "get_component": 14,
+  "get_tokens": 3,
+  "score_consumption": 2
+ }
+}
