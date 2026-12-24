@@ -54,6 +54,7 @@ import { glyph, h, hook } from '../shell/dom';
 import { leverInUse } from '../state/lever-in-use';
 import { addRowButton, choice, jumpLabel, leverBlock, leverOf, paintSwatch, selectField, stateLine, subLine, tokenLabel, type LeverBlock, keepFocus, pageEdit, markRefused, sayPersonality } from '../ui/lever-kit';
 import { scrollToStart } from '../preview/follow-edit';
+import { afterFrame } from '../ui/next-task';
 import { fmtRatio, stepPicker, worstRatio, type PickerPalette } from '../ui/step-picker';
 import { WASH_HOVER_STEPS, WASH_PRESSED_STEPS, readOutlineHoverFill, readOutlineWash, setOutlineHoverSetStep, setOutlineInteraction, setOutlineWashStep } from '../state/outline-hover-input';
 
@@ -806,10 +807,11 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     }
     if (host.scrollTop !== scrollTop) host.scrollTop = scrollTop;
     // #5428: arrived from Color › Contrast's line to the disabled colors, so open on that section.
-    // A frame later, once the pane holds the page, so the scroll and the focus land.
+    // A frame later, once the pane holds the page, so the scroll and the focus land; on the task after that frame, because
+    // under reduced motion the scroll is one jump, and no frame callback scrolls (#4465).
     if (landOnDisabledColors) {
       setLandOnDisabledColors(false);
-      requestAnimationFrame(() => {
+      afterFrame(() => {
         const title = root.querySelector<HTMLElement>('[data-section="disabled-colors"] .p3-lsec-title');
         if (!title) return;
         title.tabIndex = -1;

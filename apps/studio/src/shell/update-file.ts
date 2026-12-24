@@ -1558,7 +1558,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const go = hook(h('button', 'p3-btn p3-btn-primary p3-upd-go'), 'update-go');
     go.type = 'button';
     go.dataset.key = 'go';
-    go.textContent = fresh ? UPDATE_COPY.goFresh : lib.count ? UPDATE_COPY.goLibrary(lib.count) : UPDATE_COPY.go;
+    // #6297: it names the setup only where this run does one, so it follows Set up file's checkbox.
+    go.textContent = fresh && steps.includes('setup') ? UPDATE_COPY.goFresh : lib.count ? UPDATE_COPY.goLibrary(lib.count) : UPDATE_COPY.go;
     // #4992 S5 (board B10): the queue waits behind an agent's write, and nothing starts by itself when it ends (A).
     go.disabled = steps.length === 0 || !!r.off || waiting || rereading || !!r.agent;
     if (r.off) go.title = r.off;
@@ -2220,7 +2221,11 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     tabs.append(...tabBtns);
     // #3150: the Queue lands once the file is read; it fades in where "Checking the file…" stood.
     const reading = body.some((b) => b.dataset.p3 === 'update-checking');
-    if (waited && !reading) armEnter('update-rows');
+    if (waited && !reading) {
+      armEnter('update-rows');
+      // #6323: how that read ended, said once in the words shown: why it failed, what is due, or that nothing is.
+      if (!r.run && !receipt) live.textContent = body.find((b) => b.dataset.p3 === 'update-read-error')?.textContent ?? (n ? UPDATE_COPY.badgeName(parts) : UPDATE_COPY.empty);
+    }
     if (entering('update-rows')) for (const b of body) b.dataset.land = 'true';
     waited = reading;
     const bodyEl = hook(h('div', 'p3-bardlg-col p3-upd-body p3-upd-deck'), 'update-body');

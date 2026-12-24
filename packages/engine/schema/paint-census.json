@@ -268,13 +268,13 @@
     "checkbox-group": {
       "set": {
         "members": 6,
-        "assignments": 0,
-        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        "assignments": 6,
+        "sha256": "235d077654f9649da9634bd90bc4cfe0f18537cfd4f207ea6e3fd8c4cb79ba35"
       },
       "grid": {
         "members": 6,
-        "assignments": 0,
-        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        "assignments": 6,
+        "sha256": "3fb5156ca7d5d06f82d808298f5694c4e0ce647bad5bbeaede0a91b462f56eda"
       }
     },
     "radio-control": {
@@ -304,13 +304,13 @@
     "radio-group": {
       "set": {
         "members": 6,
-        "assignments": 0,
-        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        "assignments": 6,
+        "sha256": "235d077654f9649da9634bd90bc4cfe0f18537cfd4f207ea6e3fd8c4cb79ba35"
       },
       "grid": {
         "members": 6,
-        "assignments": 0,
-        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        "assignments": 6,
+        "sha256": "3fb5156ca7d5d06f82d808298f5694c4e0ce647bad5bbeaede0a91b462f56eda"
       }
     },
     "switch-control": {

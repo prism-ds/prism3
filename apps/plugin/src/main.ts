@@ -107,6 +107,7 @@ import type { DepHost } from './build-deps';
 import { createAgentLink } from './agent-link';
 import { createAgentStop, STOPPABLE } from './agent-stop';
 import { createActivityLog, type ActivityProblem } from './activity-log';
+import { createKeptEdits } from './kept-edits';
 import { HISTORY_KEY, keepRun, readHistory, runnerName, type KeptRun } from './history-record';
 import { runNotice } from './run-notice';
 import { showAddNotice, type AddKind } from './add-notice';
@@ -258,6 +259,14 @@ const fileId = (make: boolean): string | null => {
     return id;
   } catch { return null; }
 };
+const KEPT_SESSION = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+/** Q5976.4.5: the panel's unsaved work, kept on this computer for this file (`kept-edits.ts`). A session that has written
+ *  nothing to the file makes no id for it (#4720), so the work is then kept under the file's name. */
+const keptEdits = createKeptEdits({
+  getAsync: (k) => figma.clientStorage.getAsync(k), setAsync: (k, v) => figma.clientStorage.setAsync(k, v),
+  deleteAsync: (k) => figma.clientStorage.deleteAsync(k), keysAsync: () => figma.clientStorage.keysAsync(),
+}, { id: () => fileId(guard.ran()), name: () => figma.root.name, now: () => Date.now() }, KEPT_SESSION);
+let keptSaid: 'all' | 'no-review' | 'none' = 'all';
 const isPoint = (v: unknown): v is Point =>
   !!v && typeof v === 'object' && Number.isFinite((v as Point).x) && Number.isFinite((v as Point).y);
 let stripSpot: Point | null = null;
@@ -3490,7 +3499,17 @@ const addNoticeOf = (kind: AddKind): void => { addNotice = showAddNotice((m, o) 
  *  (Q-SA11 A). Read at call time, like every `PRISM3_DEV` branch. The link publishes
  *  it too, so the bridge's `figma_status` lists what the connected build accepts. */
 const acceptedCommands = (): string[] => (PRISM3_DEV ? [...AGENT_COMMANDS, 'run-code', 'scan-facts'] : [...AGENT_COMMANDS, 'scan-facts']);
+/** #4992 S5 (B9), #4994: a Stop on the agent's run out now, by its id, from a person in the drawer or an agent's `stop-run`.
+ *  Null when the run was told; else why not. A style guide reads its own flag after each table; an applied update reads
+ *  `agentStop` at each set boundary. DRAFT (#4994): the words. */
+const askAgentStop = (id: string, by: 'person' | 'agent'): string | null => {
+  if (agentCmd !== null && !STOPPABLE.has(agentCmd) && agentStop.running() === id) return `${agentCmd} has no safe place to stop, so it runs to its end`;
+  if (agentCmd === null || !agentStop.ask(id, new Date().toISOString(), by)) return 'no agent run with that id is going now. A run a person started is stopped from the panel';
+  if (agentCmd === 'style-guide') styleGuideStop = true;
+  return null;
+};
 const dispatch = createDispatcher({
+  stopRun: (id) => askAgentStop(id, 'agent'),
   actions: ACTIONS,
   fileName: () => figma.root.name,
   // Streamed to the panel, which forwards them to the desktop bridge for the commands it delivered.
@@ -3645,6 +3664,7 @@ onUiMessage((msg: UiToMain) => {
           }).catch(() => {/* storage unavailable: off */});
       }
       void sendThemePref();
+      void keptEdits.read().then(({ sets, ok }) => { postToUi({ type: 'kept-edits', file: figma.root.name, session: KEPT_SESSION, ok, sets }); });
       sendHistory();
       if (typeof PRISM3_NETWORK !== 'boolean' || PRISM3_NETWORK) void sendBridgeToken();
       postToUi({ type: 'doc-settings', settings: docSettingsNow() });
@@ -3766,6 +3786,10 @@ onUiMessage((msg: UiToMain) => {
       watchPage();
       postSpecPage();
       return;
+    case 'keep-edits':
+      // Q5976.4.5: the panel's unsaved work, as it changes. Kept per person and per computer, never in the file.
+      if (msg.own && typeof msg.own === 'object' && Array.isArray(msg.gone)) void keptEdits.keep(msg.own, msg.gone).then((kept) => { if (kept !== keptSaid) { keptSaid = kept; postToUi({ type: 'edits-kept', kept }); } });
+      return;
     case 'saved-input-request':
       // #4808: Reset, back to the last Apply: the brand the file holds now. A read; never guarded.
       postToUi(savedInputReply(figma.root));
@@ -3846,7 +3870,7 @@ onUiMessage((msg: UiToMain) => {
     case 'agent-stop':
       // #4992 S5 (B9): a person's Stop on the agent's run out now, by its id; only a run with a safe place to stop. A style
       // guide reads its own flag after each table; an applied update reads `agentStop` at each set boundary.
-      if (agentCmd !== null && STOPPABLE.has(agentCmd) && agentStop.ask(msg.id, new Date().toISOString()) && agentCmd === 'style-guide') styleGuideStop = true;
+      askAgentStop(msg.id, 'person');
       return;
     case 'style-guide-cancel':
       // S11.2 (P7) — read by the running style guide after its current table; nothing running, nothing to stop.

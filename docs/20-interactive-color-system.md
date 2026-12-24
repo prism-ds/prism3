@@ -76,6 +76,12 @@ one after; under a dark label both keep stepping lighter. Hover and pressed in `
 and a dialog; `rest`, `focused` and `selected` hold 3:1. On the page, `on-fill` clears 4.5:1 on hover and pressed too, in
 every mode, which replaces the #1456 and #1626 exemption there. The inverse band keeps it. Gray buttons don't change.
 
+#### Decided (2026-12-23, #5976): a light button takes a white label where one shade darker fits it, and its label never fades
+
+Q-R10.9 B and Q5792.13 A. In `light`, where a colored button's rest step takes a dark label and white reaches 4.5:1 one ramp step darker, the button rests on that step with a white label. Hover and pressed get darker from there, so the label only gains.
+
+A dark label is left where one step is not enough, where the brand set the rest step itself, or where it holds its controls to the page alone. There, if the usual darker states would take the label under 4.5:1, hover and pressed are the next two visible lighter steps, and may stand at 2:1 on the page, as in dark. A pastel, whose label never fades, keeps its darker states. This ends the last page exemption from that minimum; the inverse band keeps its own. Both are defaults: a step or a state color the brand sets stays.
+
 #### Decided (2026-12-22, #4159): a pressed label clears its minimum on the wash under it
 
 A on both questions. In dark and high contrast, an outline or text control's pressed label is measured on the neutral or

@@ -149,7 +149,7 @@
  */
 import { brandTheme, BrandInput } from './theme';
 import { resolveAllModes, GROUND_INPUT } from './modes';
-import { contrast, hexToRgb, composite } from './color';
+import { contrast, hexToRgb, composite, luminance } from './color';
 import { corpus, MINIMAL_BRAND } from './token-contract';
 import { buildTree } from './tree';
 import { existsSync, readFileSync } from 'node:fs';
@@ -323,7 +323,10 @@ const judgeFloors = (mode: string, roles: Record<string, FloorRole>, iconAtNonTe
     else if (none.length) {
       if (r.min) out.push(`FLOOR: '${key}' carries a ${r.min}:1 minimum, and NO_FLOOR says it has none (${none[0].why}): move it to FLOORS, so losing the minimum fails here`);
     } else {
-      const want = least(floors[0]);
+      // In light, a colored button with a dark label gets lighter on hover and press, and may stand at 2:1 (Q5792.13 A, #5976).
+      const st = /^(interactive\.(?!neutral\.)\w+)\.fill\.(?:hover|pressed)$/.exec(key), hexAt = (k: string): number => luminance(hexToRgb(roles[k]?.hex ?? '#000000'));
+      const lifted = !!st && mode === 'light' && hexAt(`${st[1]}.on-fill`) < hexAt(`${st[1]}.fill.rest`) && hexAt(key) > hexAt(`${st[1]}.fill.rest`);
+      const want = lifted ? 2 : least(floors[0]);
       if (!((r.min ?? 0) >= want)) out.push(`FLOOR: '${key}' carries a minimum of ${r.min ?? 'nothing'}, and ${floors[0].what} needs ${want}:1: without it no arm checks this role's contrast (#1063)`);
       else if (want > 0 && (!r.against || r.against === 'self' || r.ratio == null)) out.push(`FLOOR: '${key}' has a ${r.min}:1 minimum and ${r.ratio == null ? 'no recorded ratio' : `is measured against ${r.against ? "'self'" : 'nothing'}`}, so arm A skips it: name the ground it sits on (#1063)`);
     }
@@ -331,9 +334,6 @@ const judgeFloors = (mode: string, roles: Record<string, FloorRole>, iconAtNonTe
       const partner = h.partner && key.replace(h.roles, h.partner);
       if (partner && !(partner in roles)) continue;
       used.add(h);
-      // A colored button with a dark label in light still gets darker toward it, and keeps its exemption (Q5792.13).
-      const fill = /^interactive\.(?!neutral\.)\w+\.fill\.(?:hover|pressed)$/.test(key) && mode === 'light' && roles[key.replace(/\w+$/, 'rest')]?.hex, label = partner && roles[partner]?.hex;
-      if (fill && label && contrast(hexToRgb(label), hexToRgb('#ffffff')) > contrast(hexToRgb(fill), hexToRgb('#ffffff'))) continue;
       const got = r.alsoAgainst, want = least(h);
       if (!got || (partner && got.against !== partner) || !(got.min >= want))
         out.push(`FLOOR: '${key}' must also clear ${want}:1 against ${partner ? `'${partner}'` : 'its second ground'}, and carries ${got ? `${got.min}:1 against '${got.against}'` : 'no second pair'}: arm F reads only what the role carries, so this pair would go unchecked (#1063)`);
