@@ -34,6 +34,8 @@ export const mountToast = (role: string, cleanups: (() => void)[]): Toast => {
     const focused = document.activeElement === node;
     foot.append(node);
     if (focused) node.focus({ preventScroll: true });
+    // It moved from under the pointer, whose leaving is then never heard. One still on it holds it again as it moves.
+    hold('pointer', false);
   };
   const moved = new MutationObserver(place);
   const hide = (): void => { moved.disconnect(); stop(); held.clear(); node.hidden = true; if (home && node.parentElement !== home) home.append(node); };
