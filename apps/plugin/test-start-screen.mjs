@@ -2530,6 +2530,21 @@ console.log('\n12. focus stays on the page after the last row goes and after the
     await press(page, 'column-remove', 0);
     const last = await landed(page, 'column-add-open#0');
     ok(sets === 2 && next === 'column-remove#0' && last === 'column-add-open#0', `#6372 the last button set removed: focus goes to Add button set, and before that to the other set's Remove — ${next}, then ${last} (${sets} sets)`);
+    // #6422: the same with the form open. EXPECTED: the color menu, never a button that adds. MUTATION: `keepFocus` looking for
+    // a button alone → `#6422 …`.
+    await press(page, 'column-add-open');
+    await hooks.need(page, '[data-p3="column-promote"]');
+    await press(page, 'column-promote');
+    await hooks.need(page, '[data-p3="column-remove"]');
+    await press(page, 'column-add-open');
+    await hooks.need(page, '[data-p3="column-promote"]');
+    await press(page, 'column-remove', 0);
+    await page.waitForFunction(() => !document.querySelector('[data-p3="column-remove"]'), null, { timeout: 3000 }).catch(() => {});
+    const at = await page.evaluate(() => { const a = document.activeElement; return { tag: a?.tagName, name: a?.getAttribute('aria-label') ?? a?.textContent?.trim().slice(0, 40) ?? null, inForm: !!a?.closest('[data-p3="column-add"]') }; });
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(300);
+    const after = await page.locator('[data-p3="column-remove"]').count();
+    ok(at.tag === 'SELECT' && at.inForm && after === 0, `#6422 the last button set removed with the form open: focus goes to the form's color menu, and Enter adds nothing — ${JSON.stringify({ ...at, setsAfterEnter: after })}`);
     ok(errors.length === 0, `#6372: no console errors (${errors.slice(0, 1).join('') || 'none'})`);
     await page.close();
   }
