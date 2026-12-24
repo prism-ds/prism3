@@ -41,7 +41,7 @@ import { SCOPE_COPY, SCOPE_READS, type ScopeRead } from '../state/scan-scope';
 import { scopeControl, stopButton, type ScopeControl, type ScopeLend } from './scan-scope';
 import { keepFocus, onCommitted } from '../ui/lever-kit';
 import { packaged, type Packaged } from '../zip';
-import { glyph, h, hook } from './dom';
+import { glyph, h, hook, pageHead } from './dom';
 
 /** What the Start area needs from the app around it. */
 export type StartLend = {
@@ -176,7 +176,8 @@ export const mountStart = (into: HTMLElement, lend: StartLend, cl: (() => void)[
   const scroll = h('div', 'p3-review-scroll');
   const foot = hook(h('div', 'p3-review-foot'), 'review-foot');
   scroll.append(page);
-  into.append(scroll, foot);
+  const head = pageHead(h('h1'));
+  into.append(head, scroll, foot);
   // Q5484.2 A: the review's bar holds its finish. Its three quieter buttons join it where they fit, and end the list where
   // the window is narrow.
   const frame = into.closest<HTMLElement>('.p3-frame');
@@ -196,6 +197,9 @@ export const mountStart = (into: HTMLElement, lend: StartLend, cl: (() => void)[
     const within = [...(had?.closest('[data-pick]')?.querySelectorAll(`[data-p3="${had.getAttribute('data-p3')}"]`) ?? [])].indexOf(had!);
     const summary = had?.tagName === 'SUMMARY' ? nameOf(had.parentElement!) : null;
     const caret = had instanceof HTMLTextAreaElement ? ([had.selectionStart, had.selectionEnd] as const) : null;
+    const title = hook(h('h1', 'p3-preview-title', adding ? START_COPY.addTitle : START_COPY.title), 'review-title');
+    title.tabIndex = -1;
+    head.replaceChildren(title);
     page.replaceChildren(...render(lend));
     foot.replaceChildren(...(state.phase === 'review' ? finish(lend, state, more) : []));
     foot.hidden = state.phase !== 'review';
@@ -209,7 +213,7 @@ export const mountStart = (into: HTMLElement, lend: StartLend, cl: (() => void)[
     if (caret && to instanceof HTMLTextAreaElement) to.setSelectionRange(...caret);
     if (!held || into.contains(document.activeElement) || (from !== 'scanning' && shown !== 'scanning') || from === shown) return;
     const next = { scanning: 'review-stop', review: 'review-title', error: 'review-scan-again', pick: 'review-from-file', added: 'review-title' }[shown];
-    page.querySelector<HTMLElement>(`[data-p3="${next}"]`)?.focus();
+    into.querySelector<HTMLElement>(`[data-p3="${next}"]`)?.focus();
   };
   const tier = new MutationObserver(() => { if (!foot.hidden) place(); });
   if (frame) tier.observe(frame, { attributes: true, attributeFilter: ['data-w'] });
@@ -225,9 +229,7 @@ const btn = (role: string, label: string, cls: 'p3-btn' | 'p3-btn p3-btn-primary
 };
 
 const render = (lend: StartLend): Node[] => {
-  const title = hook(h('h1', 'p3-docs-cardtitle', adding ? START_COPY.addTitle : START_COPY.title), 'review-title');
-  title.tabIndex = -1;
-  const out: Node[] = [title];
+  const out: Node[] = [];
   // DRAFT (#5345): the add mode's one line, the owner's A2 wording.
   if (adding && state.phase === 'pick') out.push(hook(h('p', 'p3-review-hint', START_COPY.addHint), 'start-add-hint'));
   if (state.phase === 'pick') out.push(...sources(lend));
@@ -647,11 +649,17 @@ const pickRow = (rv: Review, p: ReviewPick, fonts: readonly string[], cands: Ret
   r.dataset.pick = p.key;
   r.dataset.state = p.state;
   r.dataset.band = p.band;
+  // #6336: the row is a group named by its heading, and its Confirm says of what, as its color field does.
+  const name = h('h3', 'p3-review-pname', PICK_LABEL[p.key]);
+  name.id = `p3-review-pick-${p.key}`;
+  r.setAttribute('role', 'group');
+  r.setAttribute('aria-labelledby', name.id);
   const band = hook(h('span', 'p3-review-band', BAND_LABEL[p.band]), 'review-band');
   band.dataset.band = p.band;
   let stateEl: HTMLElement;
   if (p.state === 'open') {
     const b = btn('review-confirm', START_COPY.confirm);
+    b.setAttribute('aria-label', `${START_COPY.confirm}, ${PICK_LABEL[p.key]}`);
     b.onclick = () => edit(confirmPick(rv, p.key));
     stateEl = b;
   } else stateEl = hook(h('span', 'p3-review-state', p.state === 'changed' ? START_COPY.changed : START_COPY.confirmed), 'review-state');
@@ -661,7 +669,7 @@ const pickRow = (rv: Review, p: ReviewPick, fonts: readonly string[], cands: Ret
   else why.append(hook(h('p', 'p3-review-hint', NO_EVIDENCE), 'review-evidence'));
   const { options, asks } = control(rv, p, fonts);
   options.append(row('p3-review-asks', [why, ...asks, p.key in cands ? candidateList(cands[p.key as CandidateKey]) : null]));
-  r.append(h('h3', 'p3-review-pname', PICK_LABEL[p.key]), options, row('p3-review-pmeta', [band, stateEl]));
+  r.append(name, options, row('p3-review-pmeta', [band, stateEl]));
   return r;
 };
 
