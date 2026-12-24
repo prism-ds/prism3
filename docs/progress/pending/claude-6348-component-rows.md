@@ -8,4 +8,4 @@ The line that drops whole items is a wrapping flex row one line high. Its empty 
 
 In the narrow list beside the preview the tags lead that line, so a count left out leaves no gap before them (the review's finding).
 
-Studio's web page grows by 148 bytes gzipped.
+Studio's web page grows by 110 bytes gzipped.
