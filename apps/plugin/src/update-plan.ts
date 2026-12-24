@@ -2461,12 +2461,28 @@ const upToDate = (p: SetPreview): boolean => noChanges(p) && !p.counts.revisionU
 /** Whether the dry run calls the set up to date, for the apply's verdict to say the same (#2495, owner Q205 A). */
 export const setUpToDate = upToDate;
 
+/** #6351, DRAFT where the dry run's own line (`previewLine`) has no words: what an update that redraws no variant does
+ *  to the set, so its row in Update file can say it rather than "0 of 45". */
+const besideVariants = (p: SetPreview): string[] => {
+  const c = p.counts;
+  return [
+    c.rename ? `${n(c.rename, 'variant')} to rename` : '',
+    c.move ? `${n(c.move, 'variant')} to move` : '',
+    p.restored ? `${n(p.restored.length, 'variant')} no longer deprecated` : '',
+    propChanges(p) ? n(propChanges(p), 'property change') : '',
+    p.description ? (p.description.nodes > 1 ? `${p.description.nodes} descriptions to update` : 'description to update') : '',
+    ...furnitureParts(p.furniture, 'to draw', 'to clear'),
+    p.setMove ? 'the set moves to its place on the page' : '',
+    p.setRename ? `renamed from ${p.setRename.from}` : '',
+  ].filter(Boolean);
+};
 /** One set as Update file's scoped check posts it (#2909): its counts, whether it is blocked (and, #3713, why) or up to date, and, on a
  *  published set, its consumer-breaking line (#2831). `def` is the target's id, which the preview's set name may not
  *  be. */
 export const checkedSetOf = (p: SetPreview, def: string): CheckedSet => ({
   def, hash: p.previewHash, members: p.counts.members, update: p.counts.update, add: p.counts.add, drop: p.counts.drop,
   handEdited: p.counts.handEdited, noBaseline: p.counts.noBaseline, blocked: p.blockers.length > 0, upToDate: upToDate(p),
+  ...(!p.blockers.length && !p.counts.update && besideVariants(p).length ? { beside: besideVariants(p) } : {}),
   ...(p.themeBlocked ? { themeBlocked: true as const } : {}),
   // #3713: the reasons themselves, so the dialog names them rather than pointing elsewhere.
   ...(p.blockers.length ? { reasons: [...p.blockers] } : {}),

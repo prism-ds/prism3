@@ -405,6 +405,14 @@ export const backToWords = (level: string): string => `Back to ${level}`;
 export const TAB_HISTORY = 'History';
 export const receiptSubWords = (done: number, of: number, took: string | null): string => `${done} of ${of} done${took ? ` · took ${took}` : ''}`;
 
+/** What a check found on a set it can update. #6351: "variant" is the word on screen (`docs/voice-standard.md` §7), and an
+ *  update that redraws none says what it does instead (`beside`), never "0 of 45". */
+const checkedLine = (c: CheckedSetView): string => {
+  const what = [c.update ? `${c.update} of ${c.members} variant${c.members === 1 ? ' changes' : 's change'}` : '', c.add ? `${c.add} added` : '', c.drop ? `${c.drop} kept and marked deprecated` : '', ...(c.beside ?? [])].filter(Boolean);
+  const line = [...(what.length ? what : ['No variant changes']), c.handEdited ? `${c.handEdited} edited by hand` : ''].filter(Boolean).join(' · ');
+  return line[0].toUpperCase() + line.slice(1);
+};
+
 /** The checklist's words, DRAFT placeholders until the owner words them (Q2909.10 A). */
 export const UPDATE_COPY = {
   /** #4992 S1 (approved by the owner as built, 2026-12-06): the top bar's button that opens the Updates drawer, the drawer's title,
@@ -489,7 +497,7 @@ export const UPDATE_COPY = {
   afterThemeWhy: (n: number): string => n === 1 ? 'Theme writes the variables and styles this set binds first, so it updates after Theme.'
     : 'Theme writes the variables and styles these sets bind first, so they update after Theme.',
   checked: (c: CheckedSetView, theme = false, nameOf?: (id: string) => string): string => c.blocked ? (theme && c.themeBlocked ? UPDATE_COPY.afterTheme : blockedLine(c.reasons, theme, nameOf))
-    : c.upToDate ? 'No member changes' : [`${c.update} of ${c.members} members change`, c.add ? `${c.add} added` : '', c.drop ? `${c.drop} kept and marked deprecated` : '', c.handEdited ? `${c.handEdited} edited by hand` : ''].filter(Boolean).join(' · '),
+    : c.upToDate ? 'No variant changes' : checkedLine(c),
   /** #3421 (owner decision Q39 A; DRAFT, Q3421.3–.6): the Kept edits section, and each kept set's line. */
   kept: 'Kept edits',
   keptSub: (n: number): string => `${plural(n)} ${n === 1 ? 'holds' : 'hold'} hand edits over changes Prism3 makes. Each stays here until Overwrite or Accept as baseline is chosen for it.`,
@@ -525,8 +533,8 @@ export const UPDATE_COPY = {
     p.cover ? 'cover' : ''].filter(Boolean).join(', '),
   /** #3137 (Q3137.1 A, Q3137.5 A, Q3137.7 A): the Usage panels group and Clean up's panels item. DRAFT, the wireframe's words. */
   panels: 'Usage panels',
-  panelsAll: 'No set in this file has its usage panel yet. Each is drawn beside its set, and sets move apart to make room. No member changes.',
-  panelsSome: (n: number): string => `${n} set${n === 1 ? ' in this file has' : 's in this file have'} no usage panel. Each is drawn beside its set, and sets move apart to make room. No member changes.`,
+  panelsAll: 'No set in this file has its usage panel yet. Each is drawn beside its set, and sets move apart to make room. No variant changes.',
+  panelsSome: (n: number): string => `${n} set${n === 1 ? ' in this file has' : 's in this file have'} no usage panel. Each is drawn beside its set, and sets move apart to make room. No variant changes.`,
   panelsShow: (n: number): string => `Show the ${n} sets`,
   cleanPanels: (n: number): string => `${n} usage panel${n === 1 ? '' : 's'} already in this file.`,
   /** #4809: DRAFT, no switch to turn on again. */

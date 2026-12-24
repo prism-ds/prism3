@@ -286,6 +286,8 @@ export type CheckedSet = {
    *  checked can tell the file moved under one of them since. */
   def: string; hash: string; members: number; update: number; add: number; drop: number; handEdited: number; noBaseline: number;
   blocked: boolean; upToDate: boolean;
+  /** #6351 — what the update does beside its variants (`besideVariants`), when it updates none. Absent when there is none. */
+  beside?: string[];
   /** #3421 — blocked only by variables or styles the brand's Theme writes (`SetPreview.themeBlocked`). */
   themeBlocked?: true;
   /** #3713 — a blocked set's reasons, the dry run's own blocker lines (`SetPreview.blockers`), so Update file can name

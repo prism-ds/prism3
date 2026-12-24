@@ -22231,7 +22231,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
         && second.text === 'Checked 1 of 2 sets' && second.bar?.value === 1 && second.bar.max === 2 && second.bar.label === 'Checked 1 of 2 sets' && second.go === true,
         `${where}: #3302 Q3302.1 A: the foot reads "Checked n of N sets", the bar filled by sets, as each set is checked, and the update waits for the answer (${JSON.stringify({ first: [first.text, first.bar], second: [second.text, second.bar] })})`);
       ok(JSON.stringify(first.rows) === JSON.stringify([['button', 'Checking…', 'checking'], ['select', 'Prism3 update', 'waiting']])
-        && JSON.stringify(second.rows) === JSON.stringify([['button', '12 of 648 members change · 2 edited by hand', 'checked'], ['select', 'Prism3 update · Checking…', 'checking']]),
+        && JSON.stringify(second.rows) === JSON.stringify([['button', '12 of 648 variants change · 2 edited by hand', 'checked'], ['select', 'Prism3 update · Checking…', 'checking']]),
         `${where}: #3302 Q3302.2 A: only the row being checked reads "Checking…", a checked row shows its result as it lands, and a row not reached shows no result (${JSON.stringify({ first: first.rows, second: second.rows })})`);
       await postMsg(page, { type: 'update-check', previewHash: 'H-1', missing: [], refused: [], sets });
       await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, { timeout: 5000 }).catch(() => {});
@@ -22254,7 +22254,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       // Button has hand edits, so it reads as a Kept edits row does, the "Hand-edited" badge after its name, no word.
       ok(JSON.stringify(ck.rows) === JSON.stringify([{ id: 'button', on: 'true', why: null, badge: 'Hand-edited' }, { id: 'select', on: 'true', why: 'Prism3 update', badge: null }]),
         `${where}: Q2909.8 A, #5198 slice 1, #5252: the due sets are listed, checked; Select with its reason at the head of its line (#5867), Button with the "Hand-edited" badge in its place (${JSON.stringify(ck.rows)})`);
-      ok(ck.lines[0] === '12 of 648 members change · 2 edited by hand' && ck.lines[1] === 'Prism3 update · No member changes', `${where}: Q2909.8 A: each due set says what the check found (${JSON.stringify(ck.lines)})`);
+      ok(ck.lines[0] === '12 of 648 variants change · 2 edited by hand' && ck.lines[1] === 'Prism3 update · No variant changes', `${where}: Q2909.8 A: each due set says what the check found (${JSON.stringify(ck.lines)})`);
       ok(JSON.stringify(ck.breaks) === JSON.stringify([['button', '1 change affects files that use this library: 1 layer removed, which breaks those files: overrides on it are lost.']]), `${where}: #2831: a published set's consumer-breaking line sits under its row, and only under it (${JSON.stringify(ck.breaks)})`);
       // #5466 (owner decision C). (mutation: the row's rebuild line dropped → this arm)
       ok(JSON.stringify(ck.rebuilds) === JSON.stringify([['button', 'content/label (2 variants) · Rebuilt with a new id: overrides on placed instances may reset.']]), `${where}: #5466: the layers an update rebuilds with a new id are named under their set's row, and only under it (${JSON.stringify(ck.rebuilds)})`);
@@ -22659,7 +22659,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
       ok(tg.title === 'After Theme 1' && tg.why === 'Theme writes the variables and styles this set binds first, so it updates after Theme.',
         `${where}: #5252 option D: the subgroup is headed "After Theme 1", counting its one set, with the reason once under it (${JSON.stringify([tg.title, tg.why])})`);
       // MUTATION: the held row keeps its line (`line: check`) → this arm, by name.
-      ok(JSON.stringify(tg.subLines) === '["Prism3 update"]' && tg.repeated === 0 && /members change/.test(tg.buttonLine ?? ''),
+      ok(JSON.stringify(tg.subLines) === '["Prism3 update"]' && tg.repeated === 0 && /variants change/.test(tg.buttonLine ?? ''),
         `${where}: #5252 option D: Select's row says only why it is due (#5867), and no row says "Updated after Theme"; Button keeps its check line (${JSON.stringify([tg.subLines, tg.repeated, tg.buttonLine])})`);
       await page.evaluate(() => { window.__ia2.length = 0; });
       await hooks.click(page.locator('[data-p3="update-go"]'));
@@ -23513,7 +23513,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     });
     ok(JSON.stringify(g.subgroups) === '["update-group-docs"]' && JSON.stringify(g.subtitles) === '["Theme","Docs 1"]' && JSON.stringify(g.tick) === '["true","Usage panels | 8 sets | Usage panels | true"]',
       `${where}: Q3137.1 A, #5198 slice 1: Usage panels is one row under Docs, "8 sets", with its checkbox, checked (${JSON.stringify({ subgroups: g.subgroups, subtitles: g.subtitles, tick: g.tick })})`);
-    ok(g.line === 'No set in this file has its usage panel yet. Each is drawn beside its set, and sets move apart to make room. No member changes.' && g.saves && g.go === false,
+    ok(g.line === 'No set in this file has its usage panel yet. Each is drawn beside its set, and sets move apart to make room. No variant changes.' && g.saves && g.go === false,
       `${where}: the all-missing line (DRAFT); the foot's line ends "Saves a version first." (#5867); Update file can run (${JSON.stringify({ line: g.line, saves: g.saves, go: g.go })})`);
     ok(JSON.stringify(g.show) === '["Show the 8 sets","false"]' && !g.listShown && g.targets.every((t) => t >= 24),
       `${where}: Q3137.5 A: past six, the names sit under "Show the 8 sets", closed; the checkbox and the disclosure are targets of at least 24px (${JSON.stringify({ show: g.show, listShown: g.listShown, targets: g.targets })})`);
@@ -23543,7 +23543,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     hooks.absent(ok, { seen: g.show[0] !== null, state: 'the disclosure drawn on the template file' }, !wk.show && JSON.stringify(wk.rows) === '["badge","tag"]',
       `${where}: Q3137.5 A: up to six names show inline, with no disclosure, and the Due set is left out of the group (${JSON.stringify(wk.rows)})`);
     ok(JSON.stringify(wk.subgroups) === '["update-group-components","update-group-docs"]' && wk.tick === '2 sets'
-      && wk.line === '2 sets in this file have no usage panel. Each is drawn beside its set, and sets move apart to make room. No member changes.'
+      && wk.line === '2 sets in this file have no usage panel. Each is drawn beside its set, and sets move apart to make room. No variant changes.'
       && wk.also === 0,
       `${where}: Q3137.1 A: after Due, the group counts its own sets (DRAFT), and a file with _Doc-block has no "Also adds" line (#4809 A) (${JSON.stringify(wk)})`);
     await page.keyboard.press('Escape');
@@ -28920,7 +28920,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     // no ⋯; Components' order (Banner before Badge), Banner's "+ …", Tag's check line. Tag is due on
     // the brand's settings, the usual reason, so its row names none (#5867).
     const wantRows = [['Variables and styles', '', null, 'false', false, false], ['Banner', '+ Link, Flush icon button Neutral', 'Added', 'true', false, true],
-      ['Badge', '', 'Added', 'true', false, true], ['Tag', '4 of 30 members change', null, 'true', false, true]];
+      ['Badge', '', 'Added', 'true', false, true], ['Tag', '4 of 30 variants change', null, 'true', false, true]];
     ok(JSON.stringify(o.rows) === JSON.stringify(wantRows), `${where}: open: each row's name, its line, its status word, its checkbox and its ⋯ (${JSON.stringify(o.rows)})`);
     ok(o.rowH.length === 4 && o.rowH.every((x) => x >= 48), `${where}: open: every row is 48px tall at least (#5867) (${JSON.stringify(o.rowH)})`);
     // #5867 (owner decision Q5867.1 A, as drawn): a row's checkbox, tile, status word and ⋯ center on its text, one line or
@@ -29097,7 +29097,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     // Updates off, closed; Button the one unchanged set.
     ok(JSON.stringify(v1.groups) === JSON.stringify(['Theme', 'Components 1', 'Can’t update 1'])
       && JSON.stringify(v1.rows[2]) === JSON.stringify(['Icon', 'These fonts won’t load: Inter. Install or turn them on in Figma, then open this again.', null, null, false, false])
-      && JSON.stringify(v1.rows[1]) === JSON.stringify(['Tag', 'Description · 2 of 30 members change', null, 'true', false, true])
+      && JSON.stringify(v1.rows[1]) === JSON.stringify(['Tag', 'Description · 2 of 30 variants change', null, 'true', false, true])
       && v1.countLine === 'Updating 1 of 1 changes · 1 can’t update. Saves a version first.'
       && JSON.stringify(v1.ends) === JSON.stringify([['Unchanged (1)', 'false', false], ['Updates off (1)', 'false', false]]),
       `${where}: "Can't update 1" follows the work, Icon with its reason, and the foot counts it; Tag's line opens with "Description"; "Unchanged (1)" and "Updates off (1)" closed at the end (${JSON.stringify([v1.groups, v1.rows, v1.countLine, v1.ends])})`);
@@ -30554,7 +30554,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     // #5207, #5867: the run's rows are the Queue's rows: the status in the checkbox's place, the group's tile, the second line
     // the Queue drew, the state on the right. MUTATION: the lead back to a disabled checkbox → this arm, by name.
     const shape = (id, line, word) => ['update-run-row', id, null, id, line, word, null, null];
-    ok(JSON.stringify(c0.shape) === JSON.stringify([shape('badge', null, 'Waiting'), shape('button', '24 of 576 members change', 'Waiting'), shape('tag', '12 of 45 members change', 'Waiting')])
+    ok(JSON.stringify(c0.shape) === JSON.stringify([shape('badge', null, 'Waiting'), shape('button', '24 of 576 variants change', 'Waiting'), shape('tag', '12 of 45 variants change', 'Waiting')])
       && c0.marks.every((m) => m[2] === 'p3-upd-wait') && !c0.foot && c0.otherBars === 0,
       `${where}: the run draws on the Queue's rows: a dot where each checkbox was, its tile and second line as the Queue drew them, Waiting on the right, no ⋯ and no foot (#5867) (${JSON.stringify([c0.shape, c0.foot, c0.otherBars])})`);
     step = 'Button runs';
@@ -34503,6 +34503,35 @@ for (const theme of ['light', 'dark']) {
 }
 } // 5262
 
+if (runs('6351')) {
+console.log(`\n#6351 — a due set's row says what its update does, in "variant"\n${'='.repeat(78)}`);
+// Three due sets as the plugin's check answers for them: Button redraws variants, Tag only its set (`beside`), Select nothing.
+// EXPECTED is typed here. MUTATION → this arm, by name: `beside` not read by `checkedSet` (write-adapter.ts).
+for (const theme of ['light', 'dark']) for (const w of [1280, 760, 380]) {
+  const where = `6351 figma ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900, scale: SHOTS ? 2 : 1 });
+  try {
+    const due = (reason) => ({ state: 'due', reason });
+    const file = { type: 'file-sets', present: ['button', 'tag', 'select'], setUp: true, queued: [], due: { button: due('definition'), tag: due('description'), select: due('executor') } };
+    const set = (def, more) => ({ def, hash: `h-${def}`, members: 45, update: 0, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false, ...more });
+    await postMsg(page, file);
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    await postMsg(page, file);
+    await postMsg(page, { type: 'update-check', previewHash: 'H-6351', missing: [], refused: [], sets: [set('button', { update: 4 }), set('tag', { beside: ['description to update', '1 usage panel to draw'] }), set('select', { upToDate: true })] });
+    await page.waitForFunction(() => document.querySelectorAll('[data-p3="update-set-check"][data-state="checked"]').length === 3, null, WAIT).catch(() => {});
+    await settle(page);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `6351-${w}-${theme}.png`) });
+    const lines = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-p3="update-due-row"]')].map((r) => [r.dataset.id, r.querySelector('[data-p3="update-set-check"]')?.textContent])));
+    ok(lines.button === '4 of 45 variants change' && lines.tag === 'Description to update · 1 usage panel to draw' && lines.select === 'Prism3 update · No variant changes',
+      `${where}: a due set's line says what its update does, never "0 of 45" (${JSON.stringify(lines)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 6351
+
 if (runs('6014')) {
 console.log(`\n#6014, #6015, #6016 — a Stop pressed during the second check, a clean-up that failed or was refused, and style guides that couldn't be read\n${'='.repeat(78)}`);
 // The host is played here in the order `main.ts` posts. EXPECTED is typed: the DRAFT words and what the panel may post.
@@ -34534,7 +34563,7 @@ const COUNT_6014 = { type: 'panels-clean-result', ok: true, applied: false, draw
     await postMsg(page, CHECK_6014('H-1', PRESENT_6014));
     await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, { timeout: 5000 }).catch(() => {});
     const why = await textOf('[data-p3="update-due-row"][data-id="badge"] .p3-upd-setline');
-    ok(why === 'No labels · 4 of 4 members change', `${where}: #6016 labels: a set whose labels Figma refused says so in the Queue (${JSON.stringify(why)})`);
+    ok(why === 'No labels · 4 of 4 variants change', `${where}: #6016 labels: a set whose labels Figma refused says so in the Queue (${JSON.stringify(why)})`);
     if ((await itemState(page, 'theme')) === 'true') { await hooks.click(itemToggle(page, 'theme')); await until('file-sets-request', 2); await postMsg(page, DUE_6014); await until('update-check-request', 2); await postMsg(page, CHECK_6014('H-1', PRESENT_6014)); }
     await hooks.click(page.locator('[data-p3="update-due-row"][data-id="tag"] > [role="checkbox"]'));
     await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, { timeout: 5000 }).catch(() => {});

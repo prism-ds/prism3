@@ -1669,7 +1669,7 @@ section('retained — a member an earlier update already kept and marked depreca
     const { pre, res } = await confirm(w, t);
     const p = pre.sets[0];
     ok(same(p.drops, GONE) && previewLine(p) === 'wallet-button: 74 variants. 6 to mark deprecated, 42 to move.', `retained/first dry run: the six are listed (${previewLine(p)}; ${JSON.stringify(p.drops)})`);
-    ok(UPDATE_COPY.checked(checkedSetOf(p, WB)) === '0 of 74 members change · 6 kept and marked deprecated', `retained/first row: Update file's row lists them (${UPDATE_COPY.checked(checkedSetOf(p, WB))})`);
+    ok(UPDATE_COPY.checked(checkedSetOf(p, WB)) === '6 kept and marked deprecated · 42 variants to move', `retained/first row: Update file's row lists them (${UPDATE_COPY.checked(checkedSetOf(p, WB))})`);
     ok(same(res.outcomes[0]?.deprecated ?? [], GONE) && GONE.every((g) => prefixed(g) === 1), `retained/first apply: exactly the six listed are marked (${JSON.stringify(res.outcomes[0]?.deprecated)})`);
   }
   const record = (): string => (w.set().getSharedPluginData as (a: string, b: string) => string)(NS, RETAINED_KEY);
@@ -1680,7 +1680,7 @@ section('retained — a member an earlier update already kept and marked depreca
     const { pre, res } = await confirm(w, t);
     const p = pre.sets[0];
     ok(p.drops.length === 0 && previewLine(p) === 'wallet-button: up to date (74 variants).', `retained/again dry run: none of the six is listed again (${previewLine(p)}; ${JSON.stringify(p.drops)})`);
-    ok(UPDATE_COPY.checked(checkedSetOf(p, WB)) === 'No member changes', `retained/again row: Update file's row lists none (${UPDATE_COPY.checked(checkedSetOf(p, WB))})`);
+    ok(UPDATE_COPY.checked(checkedSetOf(p, WB)) === 'No variant changes', `retained/again row: Update file's row lists none (${UPDATE_COPY.checked(checkedSetOf(p, WB))})`);
     ok((res.outcomes[0]?.deprecated.length ?? 0) === 0 && applyVerdict(res).headline === '✓ already up to date' && !res.version,
       `retained/again apply: nothing is marked, no version saved (${applyVerdict(res).headline}; ${JSON.stringify(res.outcomes[0]?.deprecated)})`);
     ok(descs() === was && record() === recorded && GONE.every((g) => prefixed(g) === 1), 'retained/kept: each of the six still carries the prefix once, and the set\'s record is unchanged');

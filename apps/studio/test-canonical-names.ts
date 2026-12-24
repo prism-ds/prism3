@@ -30,6 +30,7 @@ import { OP_TITLE } from './src/shell/activity';
 import { TITLE, busyMessage } from '../plugin/src/run-guard';
 import { AGENT_RUN_WORDS } from '../plugin/src/agent-run-notice';
 import { leverManifest, type BrandInput } from '@prism3/engine';
+import { UPDATE_COPY } from './src/state/update-file';
 import { fieldStyleNote } from '../plugin/src/field-style-note';
 import { tagStyleNote } from '../plugin/src/tag-style-note';
 
@@ -101,6 +102,7 @@ const RETIRED: readonly [pattern: RegExp, name: string][] = [
   [/^By Update\.$/, 'By Update.'],
   [/^Update sets$/, 'Update sets'],
   [/\bknobs\b/, 'knobs'],
+  [/\bmembers? changes?\b/, 'member'],
   [/[Cc]omponent contracts?\b/, 'component contracts'],
   [/accepted as built/, 'accepted as built'],
   [/^ About frame\.$/, 'About frame'],
@@ -144,6 +146,16 @@ const field = fieldStyleNote(null, { fieldStyle: other('fieldStyle', 'outline') 
 const tag = tagStyleNote(null, { tagStyle: other('tagStyle', 'pill') } as unknown as BrandInput);
 ok(/^Field style is now .+\. Run Update file to redraw the field sets\.$/.test(field), `#4184 the field style note names Update file (${field})`);
 ok(/^Tag style is now .+\. Run Update file to redraw the tag set\.$/.test(tag), `#4184 the tag style note names Update file (${tag})`);
+
+// #6351: a check's line says what the update does, in "variant", and never "0 of 45" on a set that is due. The lines are
+// typed here, from the owner's §7 and the dry run's own words. MUTATION: `beside` left out of `checkedLine` → `#6351 a due set`.
+const checked = (c: object): string => UPDATE_COPY.checked({ def: 'tag', hash: 'h', members: 45, update: 0, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false, ...c });
+for (const [name, c, want] of [
+  ['a set with changed variants', { update: 4, handEdited: 2 }, '4 of 45 variants change · 2 edited by hand'],
+  ['a due set with no changed variant', { beside: ['description to update', '1 usage panel to draw'] }, 'Description to update · 1 usage panel to draw'],
+  ['a set that only retires variants', { drop: 6, beside: ['42 variants to move'] }, '6 kept and marked deprecated · 42 variants to move'],
+  ['a set with nothing to change', { upToDate: true }, 'No variant changes'],
+] as const) ok(checked(c) === want, `#6351 ${name} reads "${want}"`, checked(c));
 
 console.log(failed ? `\n${failed} of ${executed} failed` : `\ncanonical names: ${executed} assertions executed`);
 process.exit(failed ? 1 : 0);
