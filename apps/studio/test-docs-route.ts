@@ -328,6 +328,35 @@ try {
     ok(ref.cli.length >= 18 && JSON.stringify(cli) === JSON.stringify(ref.cli.map((c) => [c.file, c.usage.map((u) => u.text).join('\n')])), `commands.html shows each of the ${ref.cli.length} command-line entry points as written (floor 18)`, `got ${cli.length}`);
   }
 
+  // ── Figma conventions (#5983) ────────────────────────────────────────────────────────────────────
+  // The oracle is `figma-conventions.json`, which `emit-figma-conventions.ts --check` holds to the code. Every `rule` in it is
+  // found by walking the file, so a rule in a part the page doesn't know fails too. Mutations: `components.codeOnly` left out →
+  // `states every rule the file holds`; the variant values dropped → `names each of the N components, its page and its variants`.
+  {
+    const ref = JSON.parse(readFileSync(join(REPO, 'docs/public/reference/figma-conventions.json'), 'utf8')) as Record<string, never> & {
+      pages: { sections: { header: string; pages: { name: string }[] }[] }; components: { list: { figmaName: string; page: string; variantProperties: { name: string; values: string[] }[] }[] };
+      icons: { glyphs: string[] }; nativeSlots: { slots: { component: string; property: string }[] }; variables: { collections: { name: string; modes?: string[] }[] };
+    };
+    const r = await get('/docs/reference/figma-conventions.html');
+    const html = r.body.toString('utf8');
+    ok(r.status === 200 && r.type.startsWith('text/html'), 'GET /docs/reference/figma-conventions.html answers 200 text/html', `got ${r.status} ${r.type}`);
+    const said = (s: string): string => s.replace(/`/g, '').replace(/\s+/g, ' ').trim();
+    const main = said(text(html));
+    const rules: string[] = [];
+    const walk = (o: unknown): void => { if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (k === 'rule' && typeof v === 'string') rules.push(v); else walk(v); } };
+    walk(ref);
+    const unsaid = rules.filter((x) => !main.includes(said(x)));
+    ok(rules.length >= 13 && unsaid.length === 0, `figma-conventions.html states every rule the file holds (${rules.length}, floor 13)`, unsaid.map((x) => x.slice(0, 80)).join('; '));
+    /** Each row of one section's table, as text. */
+    const rows = (id: string): string[] => [...(new RegExp(`<section class="sec" aria-labelledby="${id}">[\\s\\S]*?</section>`).exec(html)?.[0] ?? '').matchAll(/<tr><td>([\s\S]*?)<\/tr>/g)].map((m) => said(text(m[1].replace(/<br>/g, ' '))));
+    const same = (id: string, want: string[]): boolean => JSON.stringify(rows(id)) === JSON.stringify(want.map(said));
+    ok(ref.components.list.length >= 76 && same('sets', ref.components.list.map((c) => `${c.figmaName} ${c.page} ${c.variantProperties.map((v) => `${v.name} ${v.values.join(', ')}`).join(' ')}`)), `figma-conventions.html names each of the ${ref.components.list.length} components, its page and its variants (floor 76)`);
+    ok(same('pages', ref.pages.sections.map((s) => `${s.header} ${s.pages.map((p) => p.name).join(' ')}`)), 'figma-conventions.html lists every section and its pages, in order');
+    ok(ref.variables.collections.length >= 16 && same('variables', ref.variables.collections.map((c) => `${c.name} ${(c.modes ?? []).join(', ')}`)), 'figma-conventions.html lists every variable collection and its modes');
+    ok(ref.nativeSlots.slots.length >= 18 && rows('slots').length === ref.nativeSlots.slots.length && ref.nativeSlots.slots.every((s, i) => rows('slots')[i].startsWith(`${s.component} ${s.property}`)), 'figma-conventions.html lists every native slot');
+    ok(ref.icons.glyphs.length >= 63 && ref.icons.glyphs.every((g) => html.includes(`<li><code>icon/${g}</code></li>`)), `figma-conventions.html lists every icon (${ref.icons.glyphs.length}, floor 63)`);
+  }
+
   // A picture is drawn twice, light and dark, each a PNG no heavier than 100 KB, with its description on both.
   for (const n of names) {
     const want = [...readFileSync(join(GUIDES, `${n}.md`), 'utf8').matchAll(/^!\[([^\]]+)\]\((img\/[\w-]+)-light\.png\)$/gm)];
@@ -353,10 +382,10 @@ try {
   const lost404 = await get('/docs/no/such/page');
   ok(lost404.status === 404 && lost404.type.startsWith('text/html'), 'an address nothing is at answers 404 with a page', `got ${lost404.status} ${lost404.type}`);
   /** The rail below its guides, from this file: every link, and the pages each one stands for. */
-  const RAIL = ['reference/commands.html', 'guides/features.html', 'ecosystem/', 'reports/index.html', 'releases/index.html'];
+  const RAIL = ['reference/commands.html', 'reference/figma-conventions.html', 'guides/features.html', 'ecosystem/', 'reports/index.html', 'releases/index.html'];
   const latest = (JSON.parse(readFileSync(join(REPO, 'docs/public/releases/index.json'), 'utf8')) as { releases: { version: string }[] }).releases[0].version;
   const shells: [string, string, string][] = [['index.html', landing, ''], ['404.html', lost404.body.toString('utf8'), '/docs/']];
-  drawnNames.push('reference/commands');
+  drawnNames.push('reference/commands', 'reference/figma-conventions');
   for (const n of drawnNames) shells.push([`${n}.html`, (await get(`/docs/${n}.html`)).body.toString('utf8'), '../']);
   for (const [at, html, root] of shells) {
     const rail = /<nav class="rail"[\s\S]*?<\/nav>/.exec(html)?.[0] ?? '';
