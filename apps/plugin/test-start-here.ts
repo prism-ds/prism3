@@ -2,7 +2,7 @@
  * THE "START HERE" GUIDE, FOLLOWED AS WRITTEN (#5982).
  *
  *   npx tsx apps/plugin/test-start-here.ts            # part of `npm run -w @prism3/plugin test:start`
- *   npx tsx apps/plugin/test-start-here.ts --shot=dark # stops at step 5 and takes its picture again (`light` or `dark`)
+ *   npx tsx apps/plugin/test-start-here.ts --shots=dark # and takes the guides' pictures again (`light` or `dark`)
  *
  * A new person follows `docs/public/guides/start-here.md` with nothing else to go on, so a control the panel no longer
  * draws, or a step that no longer leads to the next one, stops them. This runs the guide's build command, then does steps
@@ -14,16 +14,20 @@
  * for variables and styles and the component shim for the nodes. Steps 2 and 6 are Figma's own controls, so no part of
  * this presses them; what step 6 looks for in the file is read off the host.
  *
+ * THE GUIDES' PICTURES (#5983) are moments of this run, listed in `guide-pictures.ts` with the words each one shows. Every run
+ * looks for those words at that moment, and holds the list to the pictures the guides draw.
+ *
  * INDEPENDENCE (docs/34). The steps are typed below, by someone who followed them. The guide's bold labels must be those,
  * in that order, and each is then found in the panel by the words on screen, never by a hook or a copy object.
  *
  * Mutations this fails by name: the panel's 'Set up and update' renamed (`update-file.ts`) → `step 5: the panel has "Set
  * up and update"`; "Rename every token path" dropped from the guide → `step 3 names the controls it is followed by`;
  * `build:release` misspelled in the guide → `step 1: npm run build:releas … exits 0`; Dark on for a brand started from a
- * color → `step 3: Dark is off until the guide turns it on`.
+ * color → `step 3: Dark is off until the guide turns it on`; 'Clean up' renamed in the panel → `the picture "history" shows
+ * "Clean up"`; a picture in a guide that the list doesn't have → `the guides show the pictures this run takes`.
  */
 import { spawnSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { dirname, join } from 'node:path';
@@ -35,12 +39,13 @@ import { boundEvaluates } from '../studio/test-bounded.mjs';
 import { launchWithoutWebFonts } from '../studio/test-web-fonts-stub.mjs';
 import { makeShim } from './component-shim';
 import { FileShim } from './file-shim';
+import { PICTURES } from './guide-pictures';
 import { SWAP_TARGET } from './src/build-deps';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, '../..');
 const GUIDES = join(REPO, 'docs/public/guides');
-const SHOT = process.argv.find((a) => a.startsWith('--shot='))?.slice(7);
+const SHOT = process.argv.find((a) => a.startsWith('--shots='))?.slice(8);
 const THEME = SHOT === 'dark' ? 'dark' : 'light';
 
 const say = console.log;
@@ -155,7 +160,8 @@ let toPanel: (m: unknown) => void = () => undefined;
 const ui: any = { postMessage: (m: unknown) => toPanel(m), onmessage: null, resize: () => undefined };
 const own: any = {
   variables, ui, showUI: () => undefined, notify: () => ({ cancel: () => undefined }), on: () => undefined, off: () => undefined, editorType: 'figma',
-  clientStorage: { getAsync: async (k: string) => stored.get(k), setAsync: async (k: string, v: unknown) => { stored.set(k, v); } },
+  clientStorage: { getAsync: async (k: string) => stored.get(k), setAsync: async (k: string, v: unknown) => { stored.set(k, v); },
+    deleteAsync: async (k: string) => { stored.delete(k); }, keysAsync: async () => [...stored.keys()] },
   createPage: () => mkPage(false), createPageDivider: () => mkPage(true), setCurrentPageAsync: async () => undefined,
   createComponent: () => nodes.createComponentFromNode(nodes.createFrame()),
   loadFontAsync: async (f: any) => { await file.loadFontAsync(f); await nodes.loadFontAsync(f); }, listAvailableFontsAsync: () => file.listAvailableFontsAsync(),
@@ -211,8 +217,28 @@ const has = async (n: number, words: string, what = panel.getByText(words, { exa
 const button = (name: string) => panel.getByRole('button', { name, exact: true });
 const press = async (n: number, words: string, what = panel.getByText(words, { exact: true }).first()): Promise<void> => { await has(n, words, what); await what.click(); };
 
+/** One of the guides' pictures, at the moment it shows: its words are on screen, and with `--shots` it is taken. */
+const taken = new Set<string>();
+const picture = async (name: string): Promise<void> => {
+  const p = PICTURES.find((x) => x.name === name);
+  if (!p) throw new Error(`guide-pictures.ts has no picture "${name}"`);
+  taken.add(name);
+  await page.setViewportSize({ width: p.size[0], height: p.size[1] });
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(SHOT ? 700 : 100);
+  const frame = p.clip ?? { x: 0, y: 0, width: p.size[0], height: p.size[1] };
+  for (const words of p.shows) {
+    const boxes = await Promise.all((await panel.getByText(words, { exact: true }).filter({ visible: true }).all()).map((l) => l.boundingBox()));
+    const seen = boxes.some((b) => b && b.x >= frame.x && b.y >= frame.y && b.x + b.width <= frame.x + frame.width && b.y + b.height <= frame.y + frame.height);
+    ok(seen, `the picture "${name}" shows "${words}"`, `it is in ${p.guides.map((g) => `${g}.md`).join(' and ')}: take it again with --shots, and check the words around it`);
+  }
+  if (SHOT) writeFileSync(join(GUIDES, `img/${name}-${THEME}.png`), await page.screenshot({ clip: frame }));
+  await page.setViewportSize({ width: 1100, height: 620 });
+};
+
 await has(2, 'Start');
 await has(2, 'Start from a color');
+await picture('start');
 const hex = panel.getByLabel('Brand color hex');
 await hex.fill('#5b3df5');
 await press(3, 'Start from this color', button('Start from this color'));
@@ -240,17 +266,14 @@ await has(4, 'To add');
 const updates = panel.locator('button', { hasText: /^Updates\s*\d+$/ }).first();
 await has(4, 'Updates, with a count', updates);
 
+await picture('components');
+
 await press(5, 'Updates', updates);
 const drawer = panel.getByRole('dialog');
 for (const row of ['Set up file', 'Variables and styles', 'Button', '3 of 3']) await has(5, row, drawer.getByText(row, { exact: true }));
 await has(5, 'Set up and update', button('Set up and update'));
 
-if (SHOT) {
-  await page.mouse.move(5, 5);
-  await page.waitForTimeout(600);
-  writeFileSync(join(GUIDES, `img/start-here-queue-${THEME}.png`), await page.screenshot({ clip: { x: 556, y: 0, width: 544, height: 620 } }));
-  finish();
-}
+await picture('start-here-queue');
 await panel.getByRole('button', { name: 'Set up and update', exact: true }).click();
 const done = await panel.getByText('File updated', { exact: true }).first().waitFor({ timeout: 60_000 }).then(() => true, () => false);
 ok(done, 'step 5: the panel has "File updated"', done ? '' : (await panel.locator('body').innerText()).slice(-400));
@@ -264,6 +287,25 @@ const color = file.collections.find((c: any) => c.name === 'color');
 ok(step6.includes('then `color`, then `dark`') && JSON.stringify(color?.modes.map((m: any) => m.name)) === '["light","dark"]', 'step 6: the collection `color` has the modes `light` and `dark`');
 const ground = file.vars.find((v: any) => v.name === 'acme/color/background/primary');
 ok(step6.includes('`color/background/primary`') && !!ground && new Set(Object.values(ground.valuesByMode).map((v) => JSON.stringify(v))).size === 2, 'step 6: `color/background/primary` starts with the namespace typed in step 3, and differs in dark');
+
+/* ── the guides' other pictures, over the file and the panel this run leaves ────────────────────────────────────────── */
+await panel.getByRole('tab', { name: /^History/ }).click();
+await picture('history');
+await page.keyboard.press('Escape');
+await panel.getByRole('button', { name: 'Export', exact: true }).first().click();
+await picture('export');
+await panel.getByRole('button', { name: 'Docs', exact: true }).first().click();
+await picture('style-guides');
+await panel.getByRole('switch', { name: /Agent/ }).click();
+await panel.getByRole('button', { name: /^Updates/ }).click();
+await panel.getByRole('tab', { name: /^History/ }).click();
+await picture('agent-on');
+
+const inGuides = readdirSync(GUIDES).filter((f) => f.endsWith('.md')).flatMap((f) => [...readFileSync(join(GUIDES, f), 'utf8').matchAll(/^!\[[^\]]+\]\(img\/([\w-]+)-light\.png\)$/gm)].map((m) => `${m[1]} in ${f.slice(0, -3)}`)).sort();
+const listed = PICTURES.flatMap((p) => p.guides.map((g) => `${p.name} in ${g}`)).sort();
+ok(JSON.stringify(inGuides) === JSON.stringify(listed), 'the guides show the pictures this run takes', `guides: ${inGuides.join(', ')}; list: ${listed.join(', ')}`);
+ok(taken.size === PICTURES.length, `every picture's moment was reached (${taken.size} of ${PICTURES.length})`);
+for (const p of PICTURES) ok(['light', 'dark'].every((t) => existsSync(join(GUIDES, `img/${p.name}-${t}.png`))), `the picture "${p.name}" is there in light and dark`);
 
 await browser.close();
 server.close();
