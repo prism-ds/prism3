@@ -128,6 +128,15 @@ const DEV_ONLY: readonly Marker[] = [
     what: "Remap's page (`shell/remap.ts`), held out of a release with its tile (#5563)",
   },
   {
+    // The build leaves the page's rules out too (`DEV_ONLY`, `chrome/esbuild-plugin.mjs`), so no class of it is named at all.
+    name: 'dev-remap-styles',
+    re: /p3-remap/,
+    in: ['ui.html'],
+    positive: '.p3-remap-head{display:flex}',
+    negative: '.p3-review-head{display:flex}',
+    what: "Remap's styles, which nothing in a release can match (#5563)",
+  },
+  {
     name: 'dev-command-name',
     re: /\brun-code\b/,
     in: ['main.js'],

@@ -101,7 +101,7 @@ export const mountRail = (opts: {
   let folded = false;
   const fit = (): void => {
     const was = folded;
-    delete node.dataset.compact;
+    if (PRISM3_HOST === 'figma' && typeof PRISM3_DEV === 'boolean' && PRISM3_DEV) node.classList.remove('p3-remap-tight');
     delete node.dataset.tight;
     delete node.dataset.wordless;
     delete node.dataset.folded;
@@ -109,7 +109,7 @@ export const mountRail = (opts: {
     if (over() && opts.fold) { node.dataset.folded = 'true'; folded = true; }
     if (over() && opts.pinned) node.dataset.wordless = 'true';
     if (over()) node.dataset.tight = 'true';
-    if (over()) node.dataset.compact = 'true';
+    if (PRISM3_HOST === 'figma' && typeof PRISM3_DEV === 'boolean' && PRISM3_DEV && over()) node.classList.add('p3-remap-tight');   // only a seventh area needs it, so a release drops the step
     if (!opts.fold || folded === was) return;
     // A tile that just hid cannot hold focus: it moves to the tile that now stands for it.
     const active = document.activeElement;

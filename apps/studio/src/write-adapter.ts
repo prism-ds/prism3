@@ -714,16 +714,17 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   // #5563: a scope whose parts are not all there is dropped, and the control keeps what it knew.
   'scan-scope': (m) => { const scope = scopeFacts(m.scope); return scope ? { kind: 'scan-scope', scope } : null; },
   // #5563: Remap's scan. A result whose lists are not all lists is dropped, as a malformed report is.
-  'layer-scan-progress': (m) => {
+  // A release has no Remap to read it for: the condition is written out at each, which is how esbuild drops them there.
+  'layer-scan-progress': typeof PRISM3_DEV !== 'boolean' || PRISM3_DEV ? (m) => {
     const [pages, page, layers] = [count(m.pages), count(m.page), count(m.layers)];
     return pages !== null && page !== null && layers !== null ? { kind: 'layer-scan-progress', pages, page, layers } : null;
-  },
-  'layer-scan-result': (m) => {
+  } : null,
+  'layer-scan-result': typeof PRISM3_DEV !== 'boolean' || PRISM3_DEV ? (m) => {
     const s = m.scan as Partial<LayerScan> | null | undefined;
     return s && [s.values, s.layers, s.places, s.unreadable, s.unreadPages, m.own].every(Array.isArray) && s.coverage && s.scope
       ? { kind: 'layer-scan-result', scan: s as LayerScan, own: (m.own as unknown[]).filter(str) } : null;
-  },
-  'layer-scan-error': (m) => ({ kind: 'layer-scan-error', message: str(m.message) && m.message ? m.message : '' }),
+  } : null,
+  'layer-scan-error': typeof PRISM3_DEV !== 'boolean' || PRISM3_DEV ? (m) => ({ kind: 'layer-scan-error', message: str(m.message) && m.message ? m.message : '' }) : null,
   'scan-error': (m) => ({ kind: 'scan-error', message: str(m.message) && m.message ? m.message : '' }),
   // S11.2. A catalog that is not one is dropped: the page keeps asking rather than drawing a tree from nothing.
   'style-guide-catalog': (m) => {

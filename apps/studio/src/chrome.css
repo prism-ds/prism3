@@ -2631,9 +2631,9 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 /* Q2995.2 A (#2909): when the rail would run past the window's bottom edge, its logo hides (`rail.ts` measures it). */
 /* #5563 R6 A (owner, 2026-12-23): when even that is not enough, which takes seven areas and a window under 466px, each area's
    tile goes from 53 to 45px: a 28px mark, a 20px icon and no padding. The labels stay. */
-.p3-frame[data-shell="rail"] .p3-rail[data-compact="true"] .p3-rail-areas .p3-btn.p3-tile { padding: 0; }
-.p3-frame[data-shell="rail"] .p3-rail[data-compact="true"] .p3-rail-areas .p3-tile-mark { width: var(--p3-ctl-h-xs); height: var(--p3-ctl-h-xs); }
-.p3-frame[data-shell="rail"] .p3-rail[data-compact="true"] .p3-rail-areas .p3-tile-mark > .p3-ico { width: calc(var(--p3-icon-md) - var(--p3-space-050)); height: calc(var(--p3-icon-md) - var(--p3-space-050)); }
+.p3-frame[data-shell="rail"] .p3-rail.p3-remap-tight .p3-rail-areas .p3-btn.p3-tile { padding: 0; }
+.p3-frame[data-shell="rail"] .p3-rail.p3-remap-tight .p3-rail-areas .p3-tile-mark { width: var(--p3-ctl-h-xs); height: var(--p3-ctl-h-xs); }
+.p3-frame[data-shell="rail"] .p3-rail.p3-remap-tight .p3-rail-areas .p3-tile-mark > .p3-ico { width: calc(var(--p3-icon-md) - var(--p3-space-050)); height: calc(var(--p3-icon-md) - var(--p3-space-050)); }
 .p3-rail[data-tight="true"] > :is(.p3-rail-mark, .p3-rail-mark + .p3-rail-div) { display: none; }
 @media (forced-colors: active) {
   /* #4872: the floating tip keeps an edge: its fill is forced to the page's, so without one it would sit on the page unseen. */

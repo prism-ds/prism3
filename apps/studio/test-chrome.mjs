@@ -24278,7 +24278,7 @@ for (const host of ['figma', 'web']) {
           await settle(page);
           holds3305(where, await FACE_3305(page), { mono: ROW_MONO_3305, ui: ROW_UI_3305 });
         } else {
-          // The web draws no History, and since #5565 it ships none of its rules. MUTATION: `webSheet` not applied → this arm, by name.
+          // The web draws no History, and since #5565 it ships none of its rules. MUTATION: `PLUGIN_ONLY` not applied → this arm, by name.
           const web = await page.evaluate(() => ({ drawn: document.querySelectorAll('[class*="p3-op-"], .p3-upd-history').length,
             rules: [...document.styleSheets, ...(document.adoptedStyleSheets ?? [])].flatMap((x) => [...x.cssRules]).filter((r) => /^\.p3-(op|hist)-/.test(r.selectorText ?? '')).length }));
           ok(web.drawn === 0 && web.rules === 0, `#3305 ${where}: the web draws no History and ships none of its rules (${JSON.stringify(web)})`);

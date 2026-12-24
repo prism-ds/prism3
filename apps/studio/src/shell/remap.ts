@@ -14,7 +14,7 @@
  * found. It writes nothing to the file.
  */
 import { REMAP_COPY as C, foundIn, leftOutLine, nothingLine, readingLine, unreadLine, type FoundKey, type Include, type LayerScan } from '../state/remap';
-import { SCOPE_COPY, SCOPE_READS, type Scope, type ScopeRead } from '../state/scan-scope';
+import { SCOPE_COPY, SCOPE_READS, scopeName, type Scope, type ScopeRead } from '../state/scan-scope';
 import { checkRow, infoTip } from '../ui/lever-kit';
 import { glyph, h, hook, type P3Class } from './dom';
 import { scopeControl, stopButton, type ScopeLend } from './scan-scope';
@@ -66,7 +66,7 @@ export const mountRemap = (into: HTMLElement, lend: RemapLend, cl: (() => void)[
   const page = hook(h('div', 'p3-docs p3-remap'), 'remap-page');
   into.append(page);
   const start = (asked: Asked): void => { set({ phase: 'scanning', asked, at: null }); lend.scan(SCOPE_READS[asked.scope]); };
-  const control = scopeControl(lend.scope, 'remap-scan', (_, scope, name) => start({ scope, name }));
+  const control = scopeControl(lend.scope, 'remap-scan', (_, scope, now) => start({ scope, name: scopeName(scope, now) }));
   readThemed = lend.themed;
   const short = matchMedia(`(max-height: ${SHORT - 0.02}px)`);
   const says = (): void => { page.dataset.says = state.phase === 'choose' && !short.matches ? 'line' : 'tip'; };

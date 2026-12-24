@@ -11,7 +11,7 @@
  * around the control: a color or a design.md half typed on Start stays, and so does focus. The frame rows are drawn again
  * only when the frames themselves change.
  */
-import { SCOPES, SCOPE_COPY, SCOPE_READS, scopeDetail, scopeName, scopeOf, type ScanScope, type Scope, type ScopeRead } from '../state/scan-scope';
+import { SCOPES, SCOPE_COPY, SCOPE_READS, scopeDetail, scopeOf, type ScanScope, type Scope, type ScopeRead } from '../state/scan-scope';
 import { glyph, h, hook } from './dom';
 import { stepKey } from './preview';
 
@@ -53,7 +53,7 @@ export const stopButton = (role: string, stop: () => void): HTMLButtonElement =>
 };
 
 /** `scanRole` is the Scan button's hook; `scan` runs with what the choice reads. */
-export const scopeControl = (lend: ScopeLend, scanRole: string, scan: (read: ScopeRead, scope: Scope, name: string) => void): ScopeControl => {
+export const scopeControl = (lend: ScopeLend, scanRole: string, scan: (read: ScopeRead, scope: Scope, now: ScanScope | null) => void): ScopeControl => {
   let picked: Scope | null = null;
   const choices = hook(h('div', 'p3-scope'), 'scan-scope');
   const group = h('div', 'p3-scope-list');
@@ -83,7 +83,7 @@ export const scopeControl = (lend: ScopeLend, scanRole: string, scan: (read: Sco
   const go = hook(h('button', 'p3-btn p3-btn-primary'), scanRole);
   go.type = 'button';
   // Before the host has answered, Scan reads what it always did: the selection, or the page when nothing is selected.
-  go.onclick = () => { const s = scopeOf(picked, now); scan(SCOPE_READS[s], s, scopeName(s, now)); };
+  go.onclick = () => { const s = scopeOf(picked, now); scan(SCOPE_READS[s], s, now); };
   const foot = h('div', 'p3-review-actions');
   foot.append(go, h('span', 'p3-review-hint', SCOPE_COPY.unchanged));
   choices.append(group, foot);

@@ -12,4 +12,6 @@
 
 **The found list says only what is true (review of #6184).** The share reads 100% only when every use is on the brand, and 0% only when none is. When every value sits on layers that are left out, the list names why and gives no share. That is asked of the values, not the layers: a plain frame around instances is itself readable, so "every layer is left out" would have missed the common case. A tick counts only the layers it can bring in.
 
+**A release carries none of Remap's styles or messages either.** By the time this merged, `main` was 1,322 B under the panel's ceiling and Remap took 3,065. The build step that leaves the plugin's rules out of the website (#6269) now takes class families for each build: `DEV_ONLY`, Remap's, goes from a release and from the website. The rail's tighter step became a class of that family, because only a seventh area needs it. When Remap ships in a release, those rules come back and the panel needs about 2.4 KB of room.
+
 **Left for the next parts.** The step line, the match and its preview, Apply and History. 
