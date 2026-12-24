@@ -327,8 +327,8 @@ export const choiceTile: ComponentDef = {
     ],
     dont: [
       'Place a tile outside a group; a lone opt-in is a Checkbox.Row',
-      'Put a link, a button or another control inside a tile',
-      'Use the icon alone to say what the option is',
+      'Put a link, a button or another control inside a tile — the whole tile is one press, so a second control in it has nowhere to be pressed',
+      'Use the icon alone to say what the option is — people read icons differently, and a screen reader skips this one',
     ],
     contentGuidelines: 'Labels are short and parallel. The description holds one or two facts, not a paragraph.',
   },

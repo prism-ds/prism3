@@ -178,7 +178,7 @@ export const choiceTileGroup: ComponentDef = {
     ],
     keyboard: 'Single works as Radio.Group: Tab enters the group once, at the checked tile or the first enabled one, and the next Tab leaves. Arrow keys move and select in reading order, wrapping at the ends, and Home and End go to the first and last that are not disabled. Multiple works as Checkbox.Group: every tile is its own tab stop and Space toggles it, with no arrow keys. Never override Enter, which submits the form.',
     focus: 'The group itself is not focusable. After a validation error, focus the checked tile, or the first enabled one.',
-    aria: 'Put `role="radiogroup"` (single) or `role="group"` (multiple) on the container with `aria-labelledby`. The label is mandatory: without it a screen reader announces "radio button, 1 of 3" and never says what is being chosen. At single, native radios sharing a name give exclusivity and the arrow keys for free, and Home and End are added in script. `aria-required` belongs on a radiogroup only; at multiple, say in the label or the message that a choice is needed. `aria-invalid` and the message sit on the group, never on a tile.',
+    aria: 'Put `role="radiogroup"` (single) or `role="group"` (multiple) on the container with `aria-labelledby`. The label is mandatory: without it a screen reader announces "radio button, 1 of 3" and never says what is being chosen. At single, the browser gives native radios that share a name their exclusivity and arrow keys, and Home and End are added in script. `aria-required` belongs on a radiogroup only; at multiple, say in the label or the message that a choice is needed. `aria-invalid` and the message sit on the group, never on a tile.',
   },
 
   content: {
@@ -208,7 +208,7 @@ export const choiceTileGroup: ComponentDef = {
       'Use past about six options; Radio.Group, Checkbox.Group or Select scans better',
       'Use for a choice that changes the view at once; that is a SegmentedControl',
       'Use to filter a list; that is a Tag.Group',
-      'Pre-select a consent option',
+      'Pre-select a consent option — agreeing has to be the person\'s own choice',
     ],
     contentGuidelines: 'The label asks the question and the tiles answer it. Errors say what to choose.',
   },
