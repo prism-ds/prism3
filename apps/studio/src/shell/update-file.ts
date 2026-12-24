@@ -1887,7 +1887,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       sum.append(...marked(p.preview.summary));
       body.push(card(sum));
     }
-    else if (p.verdict && !(failures.length && p.verdict.ok && p.verdict.count === 0 && !p.verdict.applied)) {
+    // #6176: nor over rows it offers to remove, which the check of styles and variables didn't count.
+    else if (p.verdict && !((failures.length || items.length) && p.verdict.ok && p.verdict.count === 0 && !p.verdict.applied)) {
       // #4217: focusable from script only, so Remove's answer can take focus where Remove was.
       // #5262 review F2: "Nothing stale" only for a check that ran and found nothing. A check or a Remove the plugin refused
       // (no brand in the file, one this build can't read, a file that moved, no version saved) says the plugin's reason.
