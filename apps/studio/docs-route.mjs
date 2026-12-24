@@ -21,6 +21,7 @@ import { dirname, extname, join, normalize, relative, resolve, sep } from 'node:
 import { fileURLToPath } from 'node:url';
 import { COMPONENT_PAGES, componentMarkdown } from './docs-components.mjs';
 import { searchIndex } from './docs-data/search.mjs';
+import { UNRELEASED_PAGE } from './docs-unreleased.mjs';
 import { TOKEN_PAGES } from './docs-tokens.mjs';
 import { SECTIONS, renderHome, renderMissing, renderPage } from './docs-markdown.mjs';
 
@@ -52,7 +53,7 @@ export const docsFiles = () => readdirSync(DOCS_DIR, { recursive: true, withFile
 export const missingPage = () => renderMissing(DOCS_DIR);
 
 /** The pages drawn from the engine's output, by address: `(docsDir) => html`. */
-const GENERATED = { ...TOKEN_PAGES, ...COMPONENT_PAGES };
+const GENERATED = { ...TOKEN_PAGES, ...COMPONENT_PAGES, ...UNRELEASED_PAGE };
 
 /** Every drawn page the site build writes, as `{ path, html }`, `path` relative to `docs/public/`: the home page, then one
  *  per `<section>/<name>.md`. */
