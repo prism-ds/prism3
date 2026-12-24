@@ -2496,6 +2496,15 @@ export const untouchedTables = async (pages: readonly SgPage[], tick: () => Prom
   }
   return out;
 };
+/** #4994: whether a table carries something a person adds that its print doesn't read: an annotation, a prototype link, an
+ *  export setting, a dev status, a lock, or a turn of the whole table. An agent leaves such a table to a person. */
+export const carriesNotes = (f: SgNode): boolean => {
+  const some = (v: unknown): boolean => Array.isArray(v) && v.length > 0;
+  const has = (n: SgNode): boolean => { const x = n as unknown as Record<string, unknown>; return some(x.annotations) || some(x.reactions) || some(x.exportSettings) || !!x.devStatus || x.locked === true; };
+  try { return has(f) || !!(f as unknown as { rotation?: unknown }).rotation || !!f.findOne?.((n) => has(n as SgNode)); } catch { return true; }
+};
+/** #4994: how many tables Prism3 drew are in the file, changed since or not. */
+export const tablesDrawn = (pages: readonly SgPage[]): number => pages.reduce((n, p) => n + framesIn(p).filter((f) => !!readRecord(f, TABLE_KEY)).length, 0);
 /** A table that is where the generator puts one: directly on the page, or inside a group Prism3 drew there. */
 const whereDrawn = (f: SgNode, p: SgPage): boolean => {
   if (sitsOn(f, p)) return true;

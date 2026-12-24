@@ -390,9 +390,6 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   /** #5190: the read after open was showing at the last repaint, so its end takes a rail holding it away. */
   let readWas = false;
   let runTheme = false;
-  /** #4992 S2: the next answer to the file's read is the run's own, measured against a brand the Queue's defaults don't
-   *  pick; the Queue waits past it for the read it asked itself. */
-  let skipRead = false;
   let said: string | null = null;
   /** #4992 S2: the polite line, kept beside the drawer (not inside its repaint), so it is announced as it changes. */
   const live = hook(h('p', 'p3-sr'), 'update-run-live');
@@ -425,7 +422,6 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   /** Read the file afresh, as the drawer opening does and as Check again does: the ticks start from their defaults.
    *  #4992 S2: `ask` false as a run ends with the drawer open, since the run's end asks the file itself (`main.ts`). */
   const readAfresh = (ask = true): void => {
-    skipRead = false;
     checkedFor = null;
     rechecking = false;
     shownFile = null;
@@ -2004,9 +2000,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     liveAtOpen = r.liveDue;
     // With Theme not due before or after, the sets are measured against the file's own brand, which hasn't moved.
     if (touched || !(was || now) || r.fileSets?.setUp === false) return;
-    // The read asked before this answer may still be out: it is passed over for the one asked now.
-    if (awaitingRead(r.fileSets, asked)) skipRead = true;
-    else asked = r.fileSets;
+    // The read asked before this answer may still be out: its answer is passed over for the one asked now (#5083).
+    if (!awaitingRead(r.fileSets, asked)) asked = r.fileSets;
     if (ticks) { ticks = { ...ticks, theme: now }; rechecking = true; }
     checkedFor = null;
     seen.clear();
@@ -2037,9 +2032,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         readAfresh(false);
         // The run's read measures against the brand the run left (#3023 Q701 B: the stored one, unless it wrote Theme). The
         // Queue's defaults pick the panel's while Theme is due (#3422 Q44 A), so it asks again with that brand, as an
-        // opening does, and waits past the run's answer. Asked once the run's end has made its own read (this repaint runs
-        // inside it), so the host answers the run's first.
-        if ((themeDueOf(liveAtOpen) || lend.read().fileSets?.setUp === false) && !runTheme) { skipRead = true; queueMicrotask(() => { if (skipRead) lend.check(true); }); }
+        // opening does. Asked once the run's end has made its own read (this repaint runs inside it), so this is the last
+        // one asked, and the run's answer is passed over whichever lands first (#5083).
+        if ((themeDueOf(liveAtOpen) || lend.read().fileSets?.setUp === false) && !runTheme) queueMicrotask(() => lend.check(true));
       }
     }
     runWas = !!r.run;
@@ -2060,11 +2055,6 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     }
     const solo = r.run ? null : ag ?? r.own ?? null;
     if (r.run) { runTheme = r.run.steps.includes('theme'); lastSteps = r.run.steps; lastStopping = r.run.stopping; receipt = null; }
-    // The run's own answer passes; the Queue's read is the next. Consumed here, on every repaint whichever tab is shown, so
-    // both answers landing while Clean up is open still leave the Queue on the second. It takes the first answer as the
-    // run's: the run asks first, and its read is the quicker (it just wrote those sets). The answers carry no tag to tell
-    // them apart (#5083).
-    if (skipRead && asked !== undefined && r.fileSets && r.fileSets !== asked && !r.fileSets.partial) { skipRead = false; asked = r.fileSets; }
     takeCount(r);
     rows = r.run ? runRowsOf(r, r.run, r.runNow()) : null;
     const partsNow = badgeParts(r.catalog, r.fileSets, r.liveDue, r.queue, r.guides);

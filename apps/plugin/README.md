@@ -527,6 +527,13 @@ transports: A, the file mailbox, and B, the local desktop bridge.
   again the next time its set is checked; one turned back on is adopted, not built twice. Files that use the
   library can't be seen, and the row says so. No executor change. Held by `test-size-removal.ts`, and
   `test-size-removal-table.ts` for what a person can change on a variant: its rows are that table, each run through `main.ts`.
+- ✅ **`panels-clean` of the style-guide tables** (#4994) — `of: 'tables'` counts, then with a confirm removes, the tables
+  nobody has changed (`untouchedTables`) and nobody has annotated, linked or locked (`carriesNotes`), only while Docs ›
+  Style guides is None, after a named version. Every `panels-clean` confirm echoes the `previewHash` its count gave in this
+  same window. Tables go only where the person can be asked: not through the mailbox. While style guides
+  are kept, the tables Clean up offers are ones a person changed, moved or copied, so an agent is refused and a person
+  decides in the panel. Over the bridge, a client that can show a question asks the person
+  before every confirm (`cleanDocsQuestion`), and the yes is good for that window alone (`start`'s `only`).
 - ✅ **`stop-run`** (#4994) — an agent's own Stop (`src/agent-stop.ts`), by the run's id, for the runs and at the boundaries a
   person's Stop has: an update after its set, a style guide after its table. The dispatcher and the bridge answer it at once,
   ahead of the command it is about. It reaches only a run an agent started: a person's run has no id here. The stopped run's
