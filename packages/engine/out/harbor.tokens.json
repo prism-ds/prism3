@@ -4934,12 +4934,12 @@
         },
         "secondary": {
           "$type": "color",
-          "$value": "{hds.core.palette.sand.025}",
+          "$value": "{hds.core.palette.sand.100}",
           "$description": "A second surface — a panel / nested container",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "hds.core.palette.sand.025",
+              "aliasOf": "hds.core.palette.sand.100",
               "contrast": 1,
               "against": "self",
               "modes": {

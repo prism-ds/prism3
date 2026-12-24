@@ -498,9 +498,9 @@ const modeConfigs = (ns: string, neutralPalette: string, neutral: Step[], surfac
     const bgInv = bgLadder(invS.pal, invS.num, invDir);
     return {
       tintedPage: !!own, base: bg.primary, floor, floorLabel: `background.${onTier ?? 'secondary'}`,
-      // Above a tinted page the card is white, and a panel inside it sinks back to the page's color. The third surface is the
-      // page's third tier, not its second: it fills a skeleton, which has to show on the page.
-      bg: bgTiers, fg: own ? { primary: white, secondary: own.primary, tertiary: own.tertiary } : fgLadder(baseS.pal, baseS.num, dir),
+      // Above a tinted page the card is white. The second and third surfaces are both the page's third tier: they fill the tracks of
+      // progress, a segmented control and a switch, and a skeleton, which sit on the page as often as on a card and have to show on both.
+      bg: bgTiers, fg: own ? { primary: white, secondary: own.tertiary, tertiary: own.tertiary } : fgLadder(baseS.pal, baseS.num, dir),
       bgInverse: { primary: bgInv.primary, secondary: tier(cfg.inverseSecondary, bgInv.secondary), tertiary: tier(cfg.inverseTertiary, bgInv.tertiary) }, baseNum: baseS.num, pageDeclared: cfg.base != null,
       fgInverse: fgLadder(invS.pal, invS.num, invDir),
       invRgb: surfAtP(invS.pal, invS.num).rgb,
