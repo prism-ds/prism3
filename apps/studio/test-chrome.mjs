@@ -16207,6 +16207,7 @@ for (const host of ['web', 'figma']) {
         ok(!on.rest.off && on.moved, `${where}: control: ${label} (${r.hook}) switched on answers hover, so the probe sees a hover`);
         if (natural) await page.evaluate(SET_OFF, [sel, 'native', true]);
       };
+      await openPaste(hooks, page);
       await one('Import', '[data-p3="start-import"]', true);
       await one('Start from this color', '[data-p3="start-go"]', false);
       // Load the example, make one edit, and reopen the start: Close is drawn, and an example now asks first.
