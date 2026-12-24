@@ -28,7 +28,7 @@ What each Prism3 surface can do. The [ecosystem diagram](../ecosystem/) shows ho
 | Change color overrides <!-- feature: set-override --> | ✓ | ✓ | ✓ `set-override` | – |
 | Export a `design.md` brief <!-- feature: export-design-md --> | ✓ <!-- src: apps/studio/src/main.ts@"const exportDesignMd" --> | ✓ | – | – |
 
-<!-- src: apps/studio/src/shell/start-area.ts@"const c1 = hook(h('div', 'p3-docs-card'), 'start-source-color')".."out.push(c3)" --> <!-- src: packages/engine/mcp.ts@"name: 'list_levers',".."required: ['valid', 'errors'],\n    },\n    annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },\n  }," -->
+<!-- src: apps/studio/src/shell/start-area.ts@"const importWay = (lend: StartLend)".."START_COPY.importMd, START_COPY.importHint" --> <!-- src: packages/engine/mcp.ts@"name: 'list_levers',".."required: ['valid', 'errors'],\n    },\n    annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },\n  }," -->
 
 ## Figma file
 
