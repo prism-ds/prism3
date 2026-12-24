@@ -15,8 +15,6 @@ import type { StyleGuideCatalog } from '../../../plugin/src/messages';
 import { withPicked, type OutputChoice } from '../../../plugin/src/output-choice';
 import type { DocsOutput, DocsRow, DocsState, DocsWhy } from '../../../plugin/src/messages';
 
-export const DOCS_OUTPUTS: readonly DocsOutput[] = ['guides', 'usage', 'specs', 'cover'];
-
 export const DOCS_ROW_COPY = {
   name: { guides: 'Style guides', usage: 'Usage', specs: 'Specs', cover: 'Cover' } as Record<DocsOutput, string>,
   notDrawn: 'Not drawn',
@@ -98,9 +96,6 @@ const whyOf = (stale: DocsRow['stale']): string => {
   return [...n].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([w]) => DOCS_ROW_COPY.why[w]).join(', and ');
 };
 
-/** How many of a row a run would draw. */
-export const owedOf = (r: DocsRow): number => r.toDraw.length + r.stale.length;
-
 /** A row's lines, in the order they matter: what failed, what is due, then what stands. `r` is already in sheets for the style guides. */
 export const docsLines = (o: DocsOutput, r: DocsRow): DocsLine[] => {
   const c = DOCS_ROW_COPY, out: DocsLine[] = [], failed = (r.failed ?? []).filter((f) => f.id !== undefined), run = (r.failed ?? []).find((f) => f.id === undefined);
@@ -118,8 +113,3 @@ export const docsLines = (o: DocsOutput, r: DocsRow): DocsLine[] => {
   if (r.choice === 'none' && r.drawn.length && o !== 'cover') out.push({ tone: 'none', text: c.noneKeeps });
   return out.length ? out : [{ tone: 'none', text: c.notDrawn }];
 };
-
-/** Which rows a run from Docs would draw, in the page's order. */
-export const owedRows = (s: DocsState): DocsOutput[] => DOCS_OUTPUTS.filter((o) => owedOf(s[o]) > 0);
-/** A file Docs has never been asked for anything in: nothing kept and nothing drawn (Q-DX3 A's empty state). */
-export const nothingYet = (s: DocsState): boolean => DOCS_OUTPUTS.every((o) => s[o].choice === 'none' && !s[o].drawn.length);

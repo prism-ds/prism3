@@ -9,7 +9,7 @@
  * part missing`; None saying "up to date" → `none: …`; a failed item said again as due → `failed: said once`; `off` or `unknown`
  * left out → `off`, `unknown`; the empty state read from the choices alone → `empty: …`.
  */
-import { bySheet, docsLines, nothingYet, owedOf, owedRows, sheetChoice, sheetItems, sheetsBy, withOption, withSheetPicked } from './src/state/docs-page';
+import { bySheet, docsLines, sheetChoice, sheetItems, sheetsBy, withOption, withSheetPicked } from './src/state/docs-page';
 import { guidesRunOf, readSaved } from './src/state/style-guides';
 import type { StyleGuideCatalog } from '../plugin/src/messages';
 
@@ -43,12 +43,8 @@ const of = sheetsBy([{ key: 't1', group: 'color' }, { key: 't2', group: 'color' 
 is(bySheet(row({ drawn: ['t1', 't2', 't3', 't4'] }), of).drawn, ['color', 'type', 't4'], 'sheets: four tables are three sheets');
 is(docsLines('guides', bySheet(row({ drawn: ['t1', 't3'], stale: [{ id: 't2', why: ['values'] }] }), of)), [{ tone: 'due', text: '1 sheet out of date: token values changed' }, { tone: 'ok', text: '1 sheet up to date' }], 'sheets: one part out of date is the sheet');
 is(docsLines('guides', bySheet(row({ drawn: ['t1'], toDraw: ['t2', 't3'] }), of)), [{ tone: 'due', text: '1 sheet out of date: tokens were added or removed' }, { tone: 'due', text: '1 sheet to draw' }], 'sheets: a part missing is out of date, a whole one is to draw');
-is(owedOf(bySheet(row({ toDraw: ['t1', 't2'] }), of)), 1, 'sheets: what a run draws is counted in sheets');
-
-const none = row({ choice: 'none' });
-is(owedRows({ guides: row({ toDraw: ['x'] }), usage: row({ drawn: ['a'] }), specs: none, cover: row({ stale: [{ id: 'cover', why: ['name'] }] }) }), ['guides', 'cover'], 'due rows, in the page\'s order');
-is([nothingYet({ guides: none, usage: none, specs: none, cover: none }), nothingYet({ guides: none, usage: none, specs: row({ choice: 'none', drawn: ['a'] }), cover: none }), nothingYet({ guides: none, usage: row(), specs: none, cover: none })],
-  [true, false, false], 'empty: only a file with nothing chosen and nothing drawn');
+is(docsLines('specs', row({ toDraw: ['a'], stale: [{ id: 'b', why: ['component'] }], failed: [{ id: 'a', reason: 'R' }, { id: 'b', reason: 'R' }] })), [{ tone: 'bad', text: 'Couldn’t draw 2 components: R' }], 'failed: said once, not again as due or to draw');
+is(docsLines('cover', row({ choice: 'none', drawn: ['cover'] })), [{ tone: 'none', text: 'Cover drawn' }], 'cover: under None it says nothing of Clean up, which does not offer it yet');
 
 // ── what Chosen picks (#5410), in sheets ──
 const t = (key: string, group: string | undefined, page: string, drawn?: 'current' | 'changed'): any => ({ key, title: `T ${key}`, kind: 'color', page, rows: 1, ...(group ? { group } : {}), ...(drawn ? { drawn } : {}) });
