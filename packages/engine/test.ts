@@ -13587,6 +13587,7 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
     const two = at([700, 0], [100, 1]);
     for (const [what, g, says] of [
       ['samples: 2.5', { samples: 2.5, stops: two }, 'gradients[0].samples is 2.5'],
+      ['samples: 33 (#6262)', { samples: 33, stops: two }, 'gradients[0].samples is 33; it takes a whole number from 2 to 32'],
       ['a center of one number', { kind: 'radial', center: [0.5], stops: two }, 'gradients[0].center has 1 item(s)'],
       ['a center of three numbers', { kind: 'radial', center: [0.5, 0.5, 0.5], stops: two }, 'gradients[0].center has 3 item(s)'],
       ['a center outside 0 to 1', { kind: 'radial', center: [1.5, 0], stops: two }, 'gradients[0].center[0] is 1.5'],
@@ -13596,6 +13597,22 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
       ok(errs.length === 1 && errs[0].includes(says), `GR-01 (#6099) the schema refuses ${what}, by field (${JSON.stringify(errs)})`);
     }
     ok(validateBrandInput(input({ kind: 'radial', samples: 3, center: [0, 1], stops: two })).length === 0, 'GR-01: a center on the edge, three samples and two stops are still accepted (control)');
+    // #6262 (owner decision 1 A, 2026-12-24): 32 is the most. A saved brand with more still opens, with 32 written. MUTATIONS:
+    // the schema's `maximum` dropped → the row above; `max` dropped from `brand-shape.ts` → the second; the `Math.min` dropped
+    // from `buildGradient` → the third.
+    ok(validateBrandInput(input({ samples: 32, stops: two })).length === 0, '#6262 the schema takes 32 samples');
+    const settings = (n: number): string => { try { assertBrandSettings(input({ samples: n, stops: two })); return ''; } catch (e) { return (e as Error).message; } };
+    ok(settings(32) === '' && settings(33) === 'gradients[0].samples: 33 is invalid — must be a whole number from 2 to 32', `#6262 the settings check takes 32 samples and refuses 33 in words (${settings(33)})`);
+    const many = brandTheme(input({ samples: 4000, stops: two })).gradient.gradients[0];
+    ok(many.sampled.length === 32 && many.sampled[31].position === 1, `#6262 a saved brand with 4,000 samples opens with 32, the last on the end stop (${many.sampled.length})`);
+    // #6262 (2 A): the agent metadata names the worst point and the whole gradient, never a sample. Typed by hand, one per form.
+    // MUTATION: any of the three sentences in `ai-metadata.ts` back to "sampled point" → its row.
+    const avoids = (stops: object): string => { const t = brandTheme(input({ stops })); return (buildAiMetadata(t, buildTree(t).tree) as any).gradient['gradient.band'].avoid_when as string; };
+    for (const [form, stops, says] of [
+      ['one ink holds', at([700, 0], [600, 1]), / at its worst point, below 4\.5:1\. White text clears [\d.]+:1 everywhere on the gradient; use white ink/],
+      ['neither holds', two, /^Do not set body text directly on it — white text drops to [\d.]+:1 and black text to [\d.]+:1 at its worst point, below 4\.5:1\./],
+      ['both hold', at([500, 0], [500, 1]).map((s) => ({ ...s, palette: 'neutral' })), /^White and black text both clear 4\.5:1 everywhere on the gradient \(/],
+    ] as const) ok(says.test(avoids(stops)) && !/sampled/.test(avoids(stops)), `#6262 the agent metadata, ${form}: "at its worst point" and "everywhere on the gradient" (${avoids(stops)})`);
     // A brand stored before the bound never meets the schema: its end stop is still written.
     const stored = brandTheme(input({ samples: 2.5, stops: two })).gradient.gradients[0];
     ok(stored.sampled.length === 2 && stored.sampled[1].hex === '#f0d3ce' && stored.sampled[1].position === 1, `GR-01 (#6099) a stored samples of 2.5 still ends on the end stop (${JSON.stringify(stored.sampled)})`);
