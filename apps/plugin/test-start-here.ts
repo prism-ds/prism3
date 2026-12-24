@@ -225,13 +225,19 @@ const picture = async (name: string): Promise<void> => {
   taken.add(name);
   await page.setViewportSize({ width: p.size[0], height: p.size[1] });
   await page.mouse.move(5, 5);
-  await page.waitForTimeout(SHOT ? 700 : 100);
+  if (SHOT) await page.waitForTimeout(700);
   const frame = p.clip ?? { x: 0, y: 0, width: p.size[0], height: p.size[1] };
-  for (const words of p.shows) {
-    const boxes = await Promise.all((await panel.getByText(words, { exact: true }).filter({ visible: true }).all()).map((l) => l.boundingBox()));
-    const seen = boxes.some((b) => b && b.x >= frame.x && b.y >= frame.y && b.x + b.width <= frame.x + frame.width && b.y + b.height <= frame.y + frame.height);
-    ok(seen, `the picture "${name}" shows "${words}"`, `it is in ${p.guides.map((g) => `${g}.md`).join(' and ')}: take it again with --shots, and check the words around it`);
-  }
+  /** Whether the words are wholly inside the frame, read again until they are or five seconds pass: a drawer or a new window
+   *  size moves them for a while, and one reading of a moving word says nothing about where it stops. */
+  const inFrame = async (words: string): Promise<boolean> => {
+    const all = panel.getByText(words, { exact: true }).filter({ visible: true });
+    for (const end = Date.now() + 5000; ; await page.waitForTimeout(100)) {
+      const boxes = await Promise.all((await all.all()).map((l) => l.boundingBox({ timeout: 1000 }).catch(() => null)));
+      if (boxes.some((b) => b && b.x >= frame.x && b.y >= frame.y && b.x + b.width <= frame.x + frame.width && b.y + b.height <= frame.y + frame.height)) return true;
+      if (Date.now() > end) return false;
+    }
+  };
+  for (const words of p.shows) ok(await inFrame(words), `the picture "${name}" shows "${words}"`, `it is in ${p.guides.map((g) => `${g}.md`).join(' and ')}: take it again with --shots, and check the words around it`);
   if (SHOT) writeFileSync(join(GUIDES, `img/${name}-${THEME}.png`), await page.screenshot({ clip: frame }));
   await page.setViewportSize({ width: 1100, height: 620 });
 };

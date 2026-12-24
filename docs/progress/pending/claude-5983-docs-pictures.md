@@ -6,6 +6,7 @@
 
 **What a diff cannot show.**
 - The harness's stand-in for Figma's storage lacked `keysAsync` and `deleteAsync`, so the panel showed "Prism3 couldn't read the work kept on this computer" in every run. Nothing failed on it. The stand-in has both now, and the notice is gone from the pictures.
+- The words are looked for until they are inside the frame, for up to five seconds. A first version read each word's place once, while the drawer was still settling, and failed three or four runs in six with nothing changed.
 - Something added to a screen doesn't fail: its picture is then older than the panel, and still true.
 - Set up a file has no picture. Its caption asked for Figma's own page list, which no script here can draw.
 - The two pictures in Start here were taken again in the same run.
