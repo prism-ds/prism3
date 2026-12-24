@@ -66,7 +66,7 @@ import { emptiedLine, emptyFormerPages, formerPageOpenText, formerPagesPruneText
 import { ensureFileComponents } from './file-components';
 import { ensureStyleGuideCells } from './style-guide-cells';
 import type { CellsApi } from './style-guide-cells';
-import { runStyleGuide, removeRetiredTables, carriesNotes, tablesDrawn, untouchedTables, styleGuideSummary, readCatalog, catalogFor, isSetUp } from './style-guide';
+import { runStyleGuide, removeRetiredTables, tablesDrawn, untouchedTables, styleGuideSummary, readCatalog, catalogFor, isSetUp } from './style-guide';
 import type { SgContract } from './style-guide';
 import { TAXONOMY } from './file-taxonomy';
 import { blockHeadersLines, headerFor, pageHeaderItems, placeBlockHeaders } from './page-header';
@@ -3281,11 +3281,7 @@ const tablesClean = async (confirm: boolean, previewHash: string | null, sink: A
     if (confirm && !guidesNone()) throw new Error('this file keeps style guides. Set Docs › Style guides to None first');
     await loadPagesYielding();
     const pages = figma.root.children as unknown as Parameters<typeof untouchedTables>[0];
-    const count = async () => {
-      const free: { id: string; name: string }[] = [];
-      for (const t of await untouchedTables(pages, handBack())) { const n = await figma.getNodeByIdAsync(t.id); if (n && !carriesNotes(n as unknown as Parameters<typeof carriesNotes>[0])) free.push(t); }
-      return { drawn: tablesDrawn(pages), free };
-    };
+    const count = async () => ({ drawn: tablesDrawn(pages), free: await untouchedTables(pages, handBack()) });
     const c = await count();
     const setsOf = (free: { id: string; name: string }[]) => free.map((t) => ({ set: t.id, name: t.name, n: 1 }));
     const hash = docsHash(of, setsOf(c.free));
