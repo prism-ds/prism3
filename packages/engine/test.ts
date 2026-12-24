@@ -58209,7 +58209,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const offTree = buildTree(brandTheme(house)).tree;
   ok(!scriptOverlayFiles(offTree, 'p').length && !scriptWebFiles(offTree, 'p').length && !JSON.stringify(offTree).includes('"scripts"'), '[#5510] Arabic tokens (a): a brand with no scripts gets no file and an unchanged tree');
   const plain = JSON.stringify([buildOverlaySet(offTree).base, buildOverlaySet(offTree).overlays]);
-  ok(JSON.stringify([buildOverlaySet(tree).base, buildOverlaySet(tree).overlays]).replace(/,"noto-sans-arabic":\{[^}]*\}/, '') === plain && !JSON.stringify(set.base).includes('"scripts"') && ![...files.values(), ...web.map((f) => f.tree)].some((t) => JSON.stringify(t).includes('$extensions')),
+  ok(JSON.stringify([buildOverlaySet(tree).base, buildOverlaySet(tree).overlays]).replace(/,"noto-sans-arabic":\{[^}]*\}/, '') === plain && !JSON.stringify([set.base, buildOverlaySet(tree, { metadata: true }).base]).includes('"scripts"') && ![...files.values(), ...web.map((f) => f.tree)].some((t) => JSON.stringify(t).includes('$extensions')),
     '[#5510] Arabic tokens (b): turning Arabic on adds its typeface to the Latin files and changes nothing else in them, and no file carries build data');
   const at = (t: N | undefined, path: string): N => path.split('.').reduce((n: N, k) => n?.[k], t?.pds3 as N)?.$value ?? {};
   const says = (file: string, path: string): string => { const v = at(files.get(file), path); return [v.fontFamily, v.fontSize, v.lineHeight, v.fontWeight, v.fontStyle ?? 'upright', JSON.stringify(v.letterSpacing)].join(' ').replaceAll('pds3.core.font.', ''); };
