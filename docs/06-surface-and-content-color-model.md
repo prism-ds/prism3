@@ -377,6 +377,35 @@ vivid they were: mint, orange, pink and sky banners on a page at 100.
 - **Every ink keeps its limit** on the blend over the page, its second tier, a card and a dialog, so some step darker.
 - **A brand's own colors win.** An override of the background stays solid, and one of the solid fill carries the wash.
 
+## 6c. Brand ramps hold their color strength (2026-12-23, #5976)
+
+#### Decided (2026-12-23, #5976): a brand ramp holds its brand color's strength, step for step at the same lightness
+
+Review 10 on #5976 found that the step a button needs is dull. A ramp's color strength peaked at the brand color
+and fell away from it, so a pastel rose's light button was gray-mauve and a navy's dark button was slate.
+
+- **The rule (owner Q-R10.1, Q-BL1 C).** The primary ramp and each added brand color's ramp hold the brand color's
+  own chroma through the middle of the ramp, lifted by the square root of how much more chroma sRGB shows at that
+  step than at the brand color's lightness, and capped at three times the brand color's chroma and at the gamut.
+- **The ends stay quiet.** The hold fades out between OKLCH lightness 0.60 and 0.93 toward white, and between 0.32
+  and 0.16 toward black, so the lightest steps, which quiet backgrounds use, are the arc's.
+- **Lightness does not move.** Each unpinned step is solved to the luminance the arc gives it, so every contrast
+  ratio a mode measures holds and the modes pick the steps they picked before. The brand color's step is exact.
+  The emitted hex is then matched to the arc step's hex, within one unit a channel, and what rounding leaves goes
+  the safe way: a step lighter than 500 is never darker than the arc's, and a step darker than 500 never lighter.
+- **One hue per ramp (Q-BL2 A).** A yellow's darker steps stay on the yellow's hue. A color already at the edge of
+  sRGB, such as a neon's darker steps, has no strength left to hold and does not move.
+- **Not held:** the gray ramp, pinned or not, the success, warning and info ramps, and the reference brand's
+  measured ramps. A red brand's danger color is a copy of its own ramp, so it holds with it. An extra
+  pinned color is still checked against the arc, so no pin is newly refused or newly accepted.
+- **Keeping the ramp as it was (Q-BL3 B).** `rampStrength: classic` in the brand input builds the ramps as they
+  were, value for value. `held` is the default. The owner chose the name (2026-12-23).
+  It is not a lever. The reference redesign seed sets `classic`.
+- **Deep brands in dark (Q-R10.3 B)** follow from the rule: the same step, from the richer ramp.
+
+Measured on 214 brands in light, dark and both high contrast modes before the build: no contrast check that
+passed failed, and no floor changed. Pictures and numbers: #5976, "Brand look, part 1".
+
 ## 7. Engine impact
 
 - **`modes.ts`** — the bulk: rewrite the role set (background/foreground/text/icon/

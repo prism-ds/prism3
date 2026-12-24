@@ -213,6 +213,7 @@ decision recorded there is correct prose forever and is not this file's subject 
 | a black dark page lifts its menus and dialogs one step above the card, neutral 900 over a 950 card; its track grays and field edges step up with them; every other dark page keeps them on the card (Q-BL3.3 A, Q-BL3.6 A) | 2026-12-23 | `docs/06-surface-and-content-color-model.md` §6b | #5976 |
 | a light page can use any palette the brand has but a status one, as `{ palette, step }` at 90% lightness or more, with white cards above it; high contrast light stays white, and a dark page stays on the grays | 2026-12-24 | `docs/06-surface-and-content-color-model.md` §6b | #5976 |
 | on a gray light page, quiet status backgrounds are the status color at 10% over it; a white page keeps the solid 025 step (Q-R10.7 B, Q-BL3.1 A) | 2026-12-23 | `docs/06-surface-and-content-color-model.md` §6b | #5976 |
+| a brand ramp holds its brand color's strength through the middle, at the same lightness step for step; one hue per ramp; `rampStrength: classic` keeps the ramp as it was (Q-R10.1, Q-R10.3 B, Q-BL1 C, Q-BL2 A, Q-BL3 B) | 2026-12-23 | `docs/06-surface-and-content-color-model.md` §6c | #5976 |
 
 ## Known gaps, named rather than silent
 

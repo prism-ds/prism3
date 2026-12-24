@@ -782,7 +782,7 @@
         {
           "token": "inverse.background.secondary",
           "min": "3:1",
-          "ratio": 3.19,
+          "ratio": 3.17,
           "requirement": "MUST clear 3:1 against `inverse.background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -2468,7 +2468,7 @@
         {
           "token": "inverse.background.primary",
           "min": "4.5:1",
-          "ratio": 4.99,
+          "ratio": 5,
           "requirement": "MUST clear 4.5:1 against `inverse.background.primary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -2493,7 +2493,7 @@
         {
           "token": "inverse.background.primary",
           "min": "4.5:1",
-          "ratio": 4.99,
+          "ratio": 5,
           "requirement": "MUST clear 4.5:1 against `inverse.background.primary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -2521,7 +2521,7 @@
         {
           "token": "inverse.background.primary",
           "min": "4.5:1",
-          "ratio": 6.9,
+          "ratio": 6.94,
           "requirement": "MUST clear 4.5:1 against `inverse.background.primary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -2549,7 +2549,7 @@
         {
           "token": "inverse.background.primary",
           "min": "4.5:1",
-          "ratio": 6.9,
+          "ratio": 6.94,
           "requirement": "MUST clear 4.5:1 against `inverse.background.primary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -2757,7 +2757,7 @@
         {
           "token": "inverse.background.primary",
           "min": "3:1",
-          "ratio": 4.99,
+          "ratio": 5,
           "requirement": "MUST clear 3:1 against `inverse.background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
@@ -2783,7 +2783,7 @@
         {
           "token": "inverse.background.primary",
           "min": "3:1",
-          "ratio": 6.9,
+          "ratio": 6.94,
           "requirement": "MUST clear 3:1 against `inverse.background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
@@ -2835,7 +2835,7 @@
         {
           "token": "inverse.background.primary",
           "min": "3:1",
-          "ratio": 4.99,
+          "ratio": 5,
           "requirement": "MUST clear 3:1 against `inverse.background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
@@ -2861,7 +2861,7 @@
         {
           "token": "inverse.background.primary",
           "min": "3:1",
-          "ratio": 6.9,
+          "ratio": 6.94,
           "requirement": "MUST clear 3:1 against `inverse.background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
@@ -6155,7 +6155,7 @@
         {
           "token": "inverse.background.secondary",
           "min": "4.5:1",
-          "ratio": 6.36,
+          "ratio": 6.4,
           "requirement": "MUST clear 4.5:1 against `inverse.background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -6183,7 +6183,7 @@
         {
           "token": "inverse.background.secondary",
           "min": "4.5:1",
-          "ratio": 11.36,
+          "ratio": 11.37,
           "requirement": "MUST clear 4.5:1 against `inverse.background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -6541,7 +6541,7 @@
         {
           "token": "inverse.background.secondary",
           "min": "4.5:1",
-          "ratio": 6.36,
+          "ratio": 6.4,
           "requirement": "MUST clear 4.5:1 against `inverse.background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -6569,7 +6569,7 @@
         {
           "token": "inverse.background.secondary",
           "min": "4.5:1",
-          "ratio": 11.36,
+          "ratio": 11.37,
           "requirement": "MUST clear 4.5:1 against `inverse.background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -7040,7 +7040,7 @@
         {
           "token": "inverse.background.primary",
           "min": "3:1",
-          "ratio": 4.99,
+          "ratio": 5,
           "requirement": "MUST clear 3:1 against `inverse.background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
