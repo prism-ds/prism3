@@ -1,0 +1,110 @@
+/**
+ * EVERY MESSAGE THE STRIP CAN SHOW, BY ID (#5484, "Messages, round three", step 1). One type for a message, one list. The
+ * words, the level and the buttons' names are here; `main.ts` picks which message shows and what its buttons do, and the
+ * strip draws it (`shell/notices.ts`, and `entry.ts` for the saved brand the engine refused).
+ *
+ * NOTHING ON SCREEN CHANGED WITH THIS FILE. The words are the ones each message had, still DRAFT where they were. The strip
+ * draws `title` and `body` as one line and draws no level yet: the card (step 4) reads both. The new words come later, one
+ * family a PR.
+ *
+ * Pure: no DOM, no store.
+ */
+import type { BrandInput } from '@prism3/engine';
+import { keptWords, when, type Offer } from './kept-work';
+import { SAVE_FIRST } from './leave-guard';
+
+/** What the message costs the person if they leave it, in the names Prism3's own Banner has for its tones. */
+export type MessageLevel = 'danger' | 'warning' | 'info' | 'success';
+/** `banner`: about the whole brand or file, and it lasts. `confirm`: asked before something is replaced. */
+export type MessageType = 'banner' | 'confirm';
+type Button = { readonly label: string; /** The button's `data-p3`. */ readonly hook: string };
+type Words = { readonly title: string; readonly body?: string; /** Technical text, behind Details. */ readonly detail?: string | null;
+  /** The closing button's name, where it depends on what is said. */ readonly dismiss?: string };
+type Entry = { readonly type: MessageType; readonly level: MessageLevel;
+  readonly say: (...args: any[]) => Words;
+  /** Up to two. */
+  readonly actions?: readonly [Button] | readonly [Button, Button];
+  /** The button that puts it away. Absent, it stays until it is no longer true. */
+  readonly dismiss?: Button };
+const list = <T extends Record<string, Entry>>(all: T): T => all;
+
+const UNTIL_A_BRAND = 'Update file and Clean up are off until a brand loads. Load an example or import a design.md to continue.';
+const NOT_APPLIED = (refusal: string): Words => ({ title: `That change didn't apply: ${refusal.replace(/\.\s*$/, '')} — you are seeing the last theme that resolved.` });
+
+const KEPT_FOR = 'Prism3 keeps work that isn’t in the file for 30 days, on this computer only.';
+const dropOf = (o: Offer): string => (o.sure ? 'Discard' : 'Not now');
+/** The file's brand, and work kept beside the file: the plugin's alone. The web hears no host, so its page carries none of these. A test, which has no
+ *  host, holds them all. */
+const fileMessages = () => list({
+  /** #1989, #4222 (owner A): the engine's refusal is written for whoever edits the design.md, so it sits behind Details. */
+  'file-brand-refused': { type: 'banner', level: 'danger', say: (refusal: string) => ({ title: "This file's saved brand didn't resolve.", body: UNTIL_A_BRAND, detail: refusal }) },
+  /** #1994: the host's own words for a brand it couldn't read stay on the line. */
+  'file-brand-unreadable': { type: 'banner', level: 'danger', say: (why: string) => ({ title: `This file's saved brand couldn't be read: ${why}`, body: UNTIL_A_BRAND }) },
+  /** #3697 R9: the file's brand, held because it arrived after the designer acted. */
+  'file-brand-held': { type: 'banner', level: 'info', say: () => ({ title: 'This file holds a saved brand.', body: 'Your choice came first, so it stays on screen.' }),
+    actions: [{ label: "Load the file's brand", hook: 'error-fix' }] },
+  /** #4206 (approved by the owner, 2026-12-07, #5087): a stored brand migrated as it loaded. */
+  'file-brand-updated': { type: 'banner', level: 'info', say: (notes: readonly string[]) => ({ title: `This file's saved brand was updated to load in this version: ${notes.join(' ')}`, body: 'Update file saves the change to the file.' }),
+    dismiss: { label: 'Close', hook: 'restore-migrated-close' } },
+  /** Q5976.4.5: this computer isn't keeping the unsaved work, or not the file review. DRAFT, as every one of these. */
+  'work-not-kept': { type: 'banner', level: 'warning', say: () => ({ title: 'This computer isn’t keeping your unsaved work.', body: 'Update the file, or download design.md, before you close Prism3.' }),
+    actions: [{ label: SAVE_FIRST.brief, hook: 'kept-download' }] },
+  'review-not-kept': { type: 'banner', level: 'warning', say: () => ({ title: 'This file review is too large to keep on this computer.', body: 'Finish it, or export the draft, before you close Prism3.' }) },
+  /** Work an earlier session kept for this file. */
+  'kept-work': { type: 'banner', level: 'info', say: (o: Offer, fileHolds: BrandInput | null, fileName: string) => ({ ...keptWords(o, fileHolds, fileName), detail: KEPT_FOR, dismiss: dropOf(o) }),
+    actions: [{ label: 'Bring back', hook: 'kept-open' }], dismiss: { label: 'Discard', hook: 'kept-drop' } },
+  'kept-work-cant-open': { type: 'banner', level: 'warning', say: (o: Offer) => ({ title: `This version of Prism3 can’t open the theme edits kept from ${when(o.at)}.`, body: 'Download them as design.md.', detail: KEPT_FOR, dismiss: dropOf(o) }),
+    actions: [{ label: SAVE_FIRST.brief, hook: 'kept-download' }], dismiss: { label: 'Discard', hook: 'kept-drop' } },
+  'kept-work-discarded': { type: 'banner', level: 'info', say: (o: Offer) => ({ title: `Discarded what was kept from ${when(o.at)}.` }),
+    actions: [{ label: 'Undo', hook: 'kept-undo' }], dismiss: { label: 'Close', hook: 'kept-close' } },
+  'kept-work-unread': { type: 'banner', level: 'warning', say: () => ({ title: 'Prism3 couldn’t read the work kept on this computer.', body: 'It is still there: close Prism3 and open it again.' }),
+    dismiss: { label: 'Close', hook: 'kept-close' } },
+});
+const FILE = typeof PRISM3_HOST === 'undefined' || PRISM3_HOST === 'figma' ? fileMessages() : {} as ReturnType<typeof fileMessages>;
+
+export const MESSAGES = { ...FILE, ...list({
+  /** #1997, #6060: the web's saved brand, refused or damaged. `why` is a line of its own. */
+  'saved-brand-refused': { type: 'banner', level: 'danger', say: (why: string | null) => ({
+    title: "The saved brand didn't open, so Studio started without it.",
+    detail: why ?? 'It’s damaged, or another version of Studio saved it.',
+    body: `Choosing a brand replaces the saved one. Export it first to keep a copy${why === null ? '' : ' as design.md'}.` }),
+  actions: [{ label: 'Export saved brand', hook: 'refused-brand-export' }, { label: 'Clear saved brand', hook: 'refused-brand-clear' }] },
+  /** #6055. A refusal made meanwhile keeps its reason, behind Details. */
+  'other-tab-saved': { type: 'banner', level: 'warning', say: (refusal: string | null) => ({ title: 'Another tab has saved a newer brand, so this tab has stopped saving.', detail: refusal }),
+    actions: [{ label: 'Open the newer brand', hook: 'saving-open-other' }, { label: 'Keep this one', hook: 'saving-keep-this' }] },
+  /** #388, #772. The refusal's closing period goes, so the dash joins the two (#2258, owner Q77 A). */
+  'change-refused': { type: 'banner', level: 'warning', say: NOT_APPLIED },
+  /** Owner Q189 A (#2146): a brand that arrives starting above 0px gets a one-click fix. */
+  'first-breakpoint-refused': { type: 'banner', level: 'warning', say: NOT_APPLIED, actions: [{ label: 'Add a 0px breakpoint', hook: 'error-fix' }] },
+  /** #6060: site data blocked, or no space left. */
+  'not-saving': { type: 'banner', level: 'warning', say: () => ({ title: 'This browser isn’t saving your edits.', body: 'Download design.md to keep them.' }),
+    actions: [{ label: SAVE_FIRST.brief, hook: 'saving-download' }] },
+  /** #160, #722, #1033: one sentence for every load that replaces a brand. `edits`: what the edits at risk are to, or null
+   *  with none; `undo`: the brand Undo load brings back, or null when it offers none (#5979, #1037). */
+  'replace-brand': { type: 'confirm', level: 'warning', say: (by: string, edits: string | null, undo: string | null) => ({ title: `Replace the current brand with ${by}?`,
+    ...(edits !== null ? { body: `Your edits to ${edits} are not saved anywhere else.` } : undo !== null ? { body: `Undo load brings ${undo} back until your next edit.` } : {}) }),
+  actions: [{ label: 'Replace brand', hook: 'overwrite-replace' }], dismiss: { label: 'Cancel', hook: 'overwrite-cancel' } },
+  /** #5068 (approved the same day): the web saves the migrated brand back at once, so it names no save step, but where
+   *  nothing was written back (`saved` false, #5729, DRAFT). */
+  'saved-brand-updated': { type: 'banner', level: 'info', say: (notes: readonly string[], saved = true) => ({ title: `The saved brand was updated to load in this version: ${notes.join(' ')}`,
+    ...(saved ? {} : { body: 'Your next edit saves the change in this browser.' }) }),
+  dismiss: { label: 'Close', hook: 'restore-migrated-close' } },
+}) };
+export type MessageId = keyof typeof MESSAGES;
+type Args<K extends MessageId> = Parameters<(typeof MESSAGES)[K]['say']>;
+
+export type MessageAction = Button & { readonly run: () => void };
+export type Message = { readonly id: MessageId; readonly type: MessageType; readonly level: MessageLevel; readonly title: string; readonly body: string | null;
+  readonly detail: string | null; readonly actions: readonly MessageAction[]; readonly dismiss: MessageAction | null };
+
+/** The message `id`, with what its words name and, in the list's order, what its buttons do, the dismissing one last. A
+ *  button given nothing to do is not drawn. */
+export const message = <K extends MessageId>(id: K, args: Args<K>, ...runs: readonly ((() => void) | undefined)[]): Message => {
+  const e: Entry = MESSAGES[id];
+  const w = e.say(...args);
+  const act = (b: Button, i: number, label = b.label): MessageAction[] => { const run = runs[i]; return run ? [{ ...b, label, run }] : []; };
+  const all = e.actions ?? [];
+  return { id, type: e.type, level: e.level, title: w.title, body: w.body ?? null, detail: w.detail ?? null, actions: all.flatMap((b, i) => act(b, i)), dismiss: (e.dismiss && act(e.dismiss, all.length, w.dismiss)[0]) ?? null };
+};
+/** The message as the one line today's strip draws. */
+export const lineOf = (m: Pick<Message, 'title' | 'body'>): string => (m.body === null ? m.title : `${m.title} ${m.body}`);

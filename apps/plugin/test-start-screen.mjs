@@ -50,6 +50,7 @@ import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
+import { spawnSync } from 'node:child_process';
 import { firstLineAndWhy, hookGuard } from '../studio/test-hooks.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -1000,6 +1001,56 @@ console.log('\n5b. a late file read loads nothing once its window has closed (A1
   // design.md; its own upload read is the A14 arms above). Their subject, `importGen` and the box's open state, is gone.
 }
 
+// ── §5c — a change to the contrast count is heard (#6331) ───────────────────────────────────────────────────────
+//
+// The tile beside a page's title went from "All … at or above floor" to "2 of … below floor" and nothing said so. EXPECTED
+// is the tile's own line as drawn, and how often: once for a break, nothing for an edit that breaks nothing. ACTUAL is every
+// change of the polite region in the built panel. One source draws the tile on both hosts, so the panel answers for the web.
+//
+// MUTATIONS, each failing here by name: `say(v.fail)` dropped → `#6331 three edits …`; `if (n !== fails)`
+// dropped → `#6331 an edit that breaks nothing …`; the wait dropped (said on every paint) → `#6331 three edits …`.
+console.log('\n5c. a change to the contrast count is heard (#6331)');
+{
+  const { page, errors } = await openPanel();
+  await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
+  await waitStart(page, false);
+  await page.evaluate(() => {
+    window.__said = [];
+    const r = document.querySelector('[data-p3="verdict-live"]');
+    if (r) new MutationObserver(() => window.__said.push(r.textContent)).observe(r, { childList: true, characterData: true, subtree: true });
+  });
+  const heard = async (ms = 1200) => { await page.waitForTimeout(ms); return page.evaluate(() => window.__said.splice(0)); };
+  const line = () => page.evaluate(() => document.querySelector('[data-p3="verdict"]').dataset.line);
+  await hooks.click(page.locator('[data-p3="tab-shape"]'));
+  await hooks.click(page.locator('[data-p3="density-choice-compact"]'));
+  const quiet = await heard();
+  ok(quiet.length === 0 && /^All /.test(await line()), `#6331 an edit that breaks nothing says nothing — ${JSON.stringify(quiet)}, ${JSON.stringify(await line())}`);
+  await hooks.click(page.locator('[data-p3="tab-color"]'));
+  await hooks.click(page.locator('[data-p3="color-sub-fills"]'));
+  const row = page.locator('[data-p3="fill-pick"][aria-label^="Danger: "]').first();
+  await hooks.click(row);
+  await hooks.need(page, '[data-p3="step-picker-step"]');
+  // Break, back to Auto, break: three counts inside the wait, as a drag moves them. The page's clock stands still between the
+  // presses, so a slow runner can't spread them past it.
+  await page.clock.install();
+  await page.clock.pauseAt(Date.now() + 60000);
+  const state = () => page.evaluate(() => document.querySelector('[data-p3="verdict"]').dataset.state);
+  const counts = [];
+  for (const b of [page.locator('[data-p3="step-picker-step"]').nth(0), page.locator('[data-p3="step-picker-auto"]'), page.locator('[data-p3="step-picker-step"]').nth(1)]) {
+    await hooks.click(b);
+    await page.clock.runFor(20);
+    counts.push(await state());
+  }
+  await page.clock.runFor(2000);
+  const broke = await heard(0), now = await line();
+  ok(JSON.stringify(counts) === '["fail","ok","fail"]' && broke.length === 1 && /below floor/.test(now) && broke[0] === now,
+    `#6331 three edits in a row that end in a break are said once, as the tile then reads — ${JSON.stringify(counts)}, ${JSON.stringify(broke)}, tile ${JSON.stringify(now)}`);
+  const placed = await page.evaluate(() => { const r = document.querySelector('[data-p3="verdict-live"]'); return !!r && r.getAttribute('role') === 'status' && !r.closest('[data-p3="frame"]'); });
+  ok(placed, `#6331 the line sits outside the frame, where an open drawer can't silence it — ${placed}`);
+  ok(errors.length === 0, `#6331: no console errors (${errors.slice(0, 1).join('') || 'none'})`);
+  await page.close();
+}
+
 // ── §6 — the screen holds at plugin dimensions ─────────────────────────────────────────────────
 // The web start screen was laid out for a browser viewport; the plugin iframe is smaller and its floor
 // is 380×420 (`MIN_SIZE` in apps/plugin/src/main.ts). Asserted rather than eyeballed, at the floor and
@@ -1672,6 +1723,56 @@ console.log('\n8. the built panel is legible in both schemes and both Figma them
   console.log(`  Unparsed colors: ${unparsedTotal} (every one fails by name).`);
 }
 
+// ── §8b — names a screen reader can tell apart: the file review's rows and the Tokens tables (#6336, #6337) ──────
+//
+// The review drew four buttons named "Confirm", and Tokens up to 15 tables with no name. EXPECTED is typed here (the picks'
+// words) or read off the visible heading above each table; ACTUAL is Chromium's own accessibility tree, never the markup's
+// attributes. One source draws Tokens on both hosts, so the panel answers for the web too.
+//
+// MUTATIONS, each failing here by name: the row's `role` and `aria-labelledby` dropped → `#6336 each row …`; the button's
+// `aria-label` dropped → `#6336 every Confirm …`; the table's `aria-labelledby` dropped → `#6337 …`.
+console.log('\n8b. the file review and the Tokens tables have names (#6336, #6337)');
+{
+  const made = spawnSync('npx', ['tsx', 'start-fixture.ts'], { cwd: resolve(HERE, '../studio'), encoding: 'utf8', maxBuffer: 1 << 26 });
+  const tree = async (page) => {
+    const cdp = await page.context().newCDPSession(page);
+    const { nodes } = await cdp.send('Accessibility.getFullAXTree');
+    await cdp.detach();
+    return nodes.filter((n) => !n.ignored).map((n) => ({ role: n.role?.value, name: n.name?.value ?? '' }));
+  };
+  {
+    const { page, errors } = await openPanel();
+    await post(page, { type: 'restore-input-empty' });
+    await waitStart(page, true);
+    await hooks.click(page.locator('[data-p3="scan-scope-file"]'));
+    await hooks.click(page.locator('[data-p3="review-from-file"]'));
+    await post(page, { type: 'scan-result', report: JSON.parse(made.stdout || '{}'), fileName: 'Checkout' });
+    await hooks.need(page, '[data-p3="review-confirm"]');
+    const ax = await tree(page);
+    const PICKS = ['Primary brand color', 'Accent color', 'Action palette', 'Density'];
+    const groups = ax.filter((n) => n.role === 'group').map((n) => n.name);
+    const confirms = ax.filter((n) => n.role === 'button' && /^Confirm/.test(n.name)).map((n) => n.name);
+    ok(PICKS.every((k) => groups.filter((g) => g === k).length === 1), `#6336 each row to check is a group named by its heading — ${JSON.stringify(groups.filter(Boolean))}`);
+    ok(JSON.stringify(confirms) === JSON.stringify(PICKS.map((k) => `Confirm, ${k}`)), `#6336 every Confirm says what it confirms — ${JSON.stringify(confirms)}`);
+    ok(errors.length === 0, `#6336: no console errors (${errors.slice(0, 1).join('') || 'none'})`);
+    await page.close();
+  }
+  {
+    const { page } = await openPanel();
+    await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
+    await waitStart(page, false);
+    await hooks.click(page.locator('[data-p3="rail-tokens"]'));
+    for (const tier of ['[data-p3="token-tier-primitive"]', '[data-p3="token-tier-semantic"]']) {
+      await hooks.click(page.locator(tier));
+      const titles = await page.evaluate(() => [...document.querySelectorAll('table.toktable')].map((t) => t.closest('.psec').querySelector('[data-p3="section-title"]').textContent));
+      const names = (await tree(page)).filter((n) => n.role === 'table').map((n) => n.name);
+      ok(titles.length >= 3 && new Set(titles).size === titles.length && JSON.stringify(names).toLowerCase() === JSON.stringify(titles).toLowerCase(),   // the stylesheet sets the titles in capitals
+        `#6337 each Tokens table is named by the title above it (${tier.includes('primitive') ? 'Primitives' : 'Semantics'}) — ${JSON.stringify(names)}`);
+    }
+    await page.close();
+  }
+}
+
 // ── §9 — a library file opens to the library home; one X on the start window (#2879) ─────────────────
 // The owner's Q485 C and Q613 A. EXPECTED is what a designer sees, typed here: a home or the start window, the editor or
 // none of it. Outgoing messages are read off the bus (the UI's `parent.postMessage` lands on this top-level window), so
@@ -1948,10 +2049,12 @@ console.log('\n10. the motion editor: a file\'s motion edits come back, and ever
     const picks = await pickerWhole(page);
     ok(picks.length >= 40 && picks.every((p) => !p.cut), `${at}: every preset and easing picker shows its token and value whole (${picks.length} pickers; cut: ${JSON.stringify(picks.filter((p) => p.cut).map((p) => p.text))})`);
     ok((await hOverflow(page)) <= 0, `${at}: the levers scroll no page sideways (${await hOverflow(page)}px)`);
-    // The preview: the stage on toast enter, whose transform the file plays on pop.
+    // The preview, its own pane up to an 820px window (Q5484.7 A): the stage on toast enter, whose transform the file plays on pop.
     await hooks.click(page.locator('[data-p3="motion-tile"][data-preset="pop"]'));
-    if (narrow) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
+    if (vp.width <= 820) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
     await hooks.need(page, '[data-p3="motion-stage-preset"][data-preset="pop"]');
+    // The pane draws chips until its width is measured, then a menu where it is narrow, so wait for that before choosing.
+    await hooks.need(page, '[data-p3="motion-preview"][data-fit]');
     if (await page.locator('[data-p3="motion-used-by-menu"]').count()) await hooks.selectOption(page.locator('[data-p3="motion-used-by-menu"]'), 'toast/enter');   // a narrow pane's menu (Q-MO10 A)
     else await hooks.click(page.locator('[data-p3="motion-used-by-chip"]', { hasText: 'Toast enter' }));
     await page.waitForFunction(() => !!document.querySelector('[data-p3="motion-timeline-row"][data-motion-track="toast.transform"]'), null, { timeout: 5000 }).catch(() => {});
@@ -1997,6 +2100,67 @@ console.log('\n10. the motion editor: a file\'s motion edits come back, and ever
     ok(errors.length === 0, `${at}: no console errors (${errors.slice(0, 1).join('') || 'none'})`);
     await page.close();
   }
+}
+
+// ── §10b — the brand menu by keyboard: its question is heard, Cancel keeps focus, Tab closes it (#6325, #6326) ─────
+//
+// EXPECTED is typed here: the question's words, the item that asks it, and that nothing lies over the control with focus.
+// ACTUAL is the built panel after real key presses: the polite regions that changed while drawn and not inert, and were in
+// the page before; `document.activeElement`; and the element the browser paints at its center. One source draws the menu on
+// both hosts (`shell/bar.ts`, no host branch), so the panel answers for the web too.
+//
+// MUTATIONS, each failing here by name:
+//   · `asked` left empty → `#6325 New project… over edits …`.
+//   · focus after a gone control only when the menu is closed, as before → `#6325 Cancel …`.
+//   · the `focusin` listener dropped → `#6326 Tab past …`.
+console.log('\n10b. the brand menu by keyboard (#6325, #6326)');
+{
+  const { page, errors } = await openPanel();
+  await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
+  await waitStart(page, false);
+  const focusHook = () => page.evaluate(() => document.activeElement?.getAttribute('data-p3') ?? 'body');
+  const press = async (hook) => { await page.locator(`[data-p3="${hook}"]`).first().focus({ timeout: 4000 }); await page.keyboard.press('Enter'); };
+  const menuOpen = () => page.evaluate(() => document.querySelector('[data-p3="brand-switcher"]')?.getAttribute('aria-expanded'));
+
+  await hooks.click(page.locator('[data-p3="tab-shape"]'));
+  await press('density-choice-compact');   // an edit, so New project… has something to ask about
+  await press('brand-switcher');
+  await hooks.need(page, '[data-p3="brand-menu-new-project"]');
+  await page.evaluate(() => {
+    const known = new Set(document.querySelectorAll('[role="status"], [role="alert"], [aria-live]'));
+    window.__heard = [];
+    new MutationObserver((ms) => { for (const m of ms) {
+      const r = (m.target.nodeType === 1 ? m.target : m.target.parentElement)?.closest('[role="status"], [role="alert"], [aria-live]');
+      if (r && known.has(r) && r.isConnected && !r.closest('[inert]') && r.checkVisibility() && r.textContent.trim()) window.__heard.push(r.textContent.trim());
+    } }).observe(document.body, { childList: true, characterData: true, subtree: true });
+  });
+  await press('brand-menu-new-project');
+  await hooks.need(page, '[data-p3="overwrite-confirm"]');
+  await page.waitForFunction(() => window.__heard.length > 0, null, { timeout: 3000 }).catch(() => {});
+  const heard = await page.evaluate(() => window.__heard);
+  ok(heard.length === 1 && /^Replace the current brand with a new brand\? Your edits to .+ are not saved anywhere else\.$/.test(heard[0]),
+    `#6325 New project… over edits: the question it asks is announced, once — ${JSON.stringify(heard)}`);
+  await press('overwrite-cancel');
+  await page.waitForFunction(() => !document.querySelector('[data-p3="overwrite-confirm"]'), null, { timeout: 3000 }).catch(() => {});
+  const back = await focusHook(), still = await menuOpen();
+  ok(back === 'brand-menu-new-project' && still === 'true', `#6325 Cancel puts focus back on New project…, in the open menu — ${back}, open ${still}`);
+
+  let past = 0;
+  while (past < 12 && await page.evaluate(() => !!document.activeElement?.closest('[data-p3="brand-menu"]'))) { await page.keyboard.press('Tab'); past++; }
+  await page.waitForFunction(() => !document.querySelector('[data-p3="brand-menu"]'), null, { timeout: 3000 }).catch(() => {});
+  const seen = [];
+  for (let i = 0; i < 6; i++) {
+    seen.push(await page.evaluate(() => {
+      const e = document.activeElement, r = e.getBoundingClientRect(), t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      return [e.getAttribute('data-p3'), !!t && e.contains(t)];
+    }));
+    await page.keyboard.press('Tab');
+  }
+  const closed = await menuOpen();
+  ok(closed === 'false' && seen.some(([k]) => /^tab-/.test(k ?? '')) && seen.every(([, clear]) => clear),
+    `#6326 Tab past the brand menu's last item closes it, and nothing covers the controls that then take focus — open ${closed}, ${JSON.stringify(seen)}`);
+  ok(errors.length === 0, `#6325: no console errors (${errors.slice(0, 1).join('') || 'none'})`);
+  await page.close();
 }
 
 // ── §11 — the top bar names this file's brands (#5345 step 2) ─────────────────────────────────────
