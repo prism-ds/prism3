@@ -565,7 +565,7 @@ for (const [name, theme] of [['light', light], ['dark', darkToggle && light ? { 
 const DOCS_PAIRS: [string, string][] = [
   ['--ink', '--page'], ['--ink', '--stage'], ['--ink', '--raised'],
   ['--quiet', '--page'], ['--quiet', '--stage'], ['--quiet', '--raised'],
-  ['--page', '--ink'], ['--on-ok', '--ok'], ['--on-bad', '--bad'],
+  ['--page', '--ink'], ['--on-ok', '--ok'], ['--on-bad', '--bad'], ['--on-inverse', '--inverse'],
 ];
 const DOCS_BARE = ['--scrim', '--ink'];
 const docsCss = read(DOCS_CSS).replace(/\/\*[\s\S]*?\*\//g, '');

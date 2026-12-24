@@ -14,7 +14,7 @@
  * Mutations this fails by name: the Avoid when line not drawn → `button's page says all the engine says`; the Do list cut
  * at the first item → the same; a section moved → `button's page has the approved sections, in order`; a building block
  * given an address → the module stops; a category left out of
- * CATEGORIES → the module stops; no break points in a table → `button's specs tables can break a long token name`; a component filtered out of the pages → `<id> has a page and a specs page, titled with its name`; `|` split inside a cell → `button's tables are whole`.
+ * CATEGORIES → the module stops; an axis left out of the examples → `button is drawn at every value it has`; no break points in a table → `button's specs tables can break a long token name`; a component filtered out of the pages → `<id> has a page and a specs page, titled with its name`; `|` split inside a cell → `button's tables are whole`.
  */
 import { readFileSync } from 'node:fs';
 import { createServer, get } from 'node:http';
@@ -25,11 +25,19 @@ import { componentDefs } from '@prism3/engine/components';
 import { serveDocs } from './docs-route.mjs';
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '../../packages/engine/out/components');
-const SECTIONS = ['When to use', 'Anatomy', 'Styles', 'Usage', 'Content', 'Accessibility', 'Props', 'Related', 'Specs'];
+const SECTIONS = ['Examples', 'When to use', 'Anatomy', 'Styles', 'Usage', 'Content', 'Accessibility', 'Props', 'Related', 'Specs'];
 /** A component with nothing to vary has no Styles section. */
 const NO_STYLES = ['scrim'];
 const GROUPS: [string, string][] = [['form', 'Forms and actions'], ['navigation', 'Navigation'], ['overlay', 'Overlays'], ['feedback', 'Feedback'], ['foundations', 'Media and building blocks'], ['data', 'Lists'], ['layout', 'Layout']];
 const BLOCKS: Record<string, string> = { '_accordion-indicator': 'AccordionIndicator', '_breadcrumb-separator': 'BreadcrumbSeparator', '_slider-thumb': 'SliderThumb' };
+/** What the engine lists and the Figma set has no axis for, so there is no member to draw: a width set by hand on the instance,
+ *  a color inherited from the parent, a style with one value, and a row's state, which its control shows. The surface has a
+ *  ground of its own, checked apart. */
+const FIELD_STYLE = ['text-field', 'textarea', 'select', 'password-field', 'search-field', 'card-number-field', 'code-input-cell'];
+const NOT_PICTURED: Record<string, string[]> = {
+  '*': ['surface'], icon: ['tone'], 'focus-ring': ['offset'], button: ['width'], 'button-destructive': ['width'], 'button-neutral': ['width'],
+  'checkbox-row': ['state'], 'radio-row': ['state'], 'switch-row': ['state'], ...Object.fromEntries(FIELD_STYLE.map((f) => [f, ['style']])),
+};
 /** Shown nowhere on the page, on purpose: the purpose line says again what the line under the title says. */
 const NOT_DRAWN = ['ai.primaryPurpose'];
 
@@ -97,6 +105,16 @@ try {
     const names = [...new Set([...(c.composition.composesWith ?? []), ...(c.composition.alternativeTo ?? []), ...((c.ai.commonPartners as string[] | undefined) ?? []), ...(c.inherits ? [c.inherits] : [])])];
     const unlinked = names.filter((n) => (n in BLOCKS ? links.has(n) || !words(page).includes(BLOCKS[n]) : links.get(n) !== nameOf.get(n)));
     ok(unlinked.length === 0, `${c.id} links the components it names, and names a building block without a link`, unlinked.join(', '));
+
+    // The pictures (Q-DS2): every value the engine lists for the component, and every state its Figma set has, is drawn with
+    // that value under it, and no picture is empty.
+    const stages = [...page.matchAll(/<ul class="stage([^"]*)"[^>]*>([\s\S]*?)<\/ul>/g)].map((x) => ({ inverse: x[1].includes('inverse'), cells: [...x[2].matchAll(/<li><span class="pic" aria-hidden="true">([\s\S]*?)<\/span><span>([^<]*)<\/span><\/li>/g)].map((y) => ({ html: y[1], value: y[2] })) }));
+    const cells = stages.flatMap((x) => x.cells), values = new Set(cells.map((x) => x.value.split(' / ').pop()));
+    const codeOnly = new Set([...(/^Code-only states, with no design-file member: (.*)$/m.exec(readFileSync(join(OUT, `${c.id}.md`), 'utf8'))?.[1] ?? '').matchAll(/`([^`]+)`/g)].map((x) => x[1]));
+    const listed = [...Object.entries(c.variants).filter(([k]) => !(NOT_PICTURED[c.id] ?? []).includes(k) && !NOT_PICTURED['*'].includes(k)).flatMap(([k, v]) => v.values.map((x) => [k, x])), ...(c.states.length > 1 && !(NOT_PICTURED[c.id] ?? []).includes('state') ? c.states.filter((x) => !codeOnly.has(x)).map((x) => ['state', x]) : [])];
+    const undrawn = listed.filter(([, x]) => !values.has(String(x).split('/').pop() ?? '') && !(x === 'true' && values.has('with')) && !(x === 'false' && values.has('without')));
+    ok(cells.length > 0 && cells.every((x) => /style="/.test(x.html)) && undrawn.length === 0, `${c.id} is drawn at every value it has (${cells.length} pictures)`, `not drawn: ${undrawn.map((x) => x.join('=')).slice(0, 8).join(', ')}`);
+    ok((c.variants.surface?.values.includes('inverse') ?? false) === stages.some((x) => x.inverse && x.cells.every((y) => / inverse$|, inverse$/.test(y.value))) && page.includes("It isn't a coded component."), `${c.id} is shown on the inverse ground if it has one, and says it is a drawing`);
 
     ok(ragged(page) === 0 && ragged(main(s.body)) === 0, `${c.id}'s tables are whole`, `${ragged(page)} and ${ragged(main(s.body))} with rows of different lengths`);
     const source = readFileSync(join(OUT, `${c.id}.md`), 'utf8');

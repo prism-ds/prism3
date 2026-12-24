@@ -19,7 +19,7 @@
 import { createReadStream, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, extname, join, normalize, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { COMPONENT_PAGES, componentMarkdown } from './docs-components.mjs';
+import { COMPONENT_PAGES, componentMarkdown, componentPictures } from './docs-components.mjs';
 import { searchIndex } from './docs-data/search.mjs';
 import { UNRELEASED_PAGE } from './docs-unreleased.mjs';
 import { TOKEN_PAGES } from './docs-tokens.mjs';
@@ -68,6 +68,9 @@ export const drawnPages = () => [{ path: 'index.html', html: renderHome(DOCS_DIR
 
 /** The engine's markdown for each component, served beside its page: `{ path, file }`, `path` relative to `docs/public/`. */
 export const engineDocs = componentMarkdown;
+
+/** The component pictures' values, as `/docs/components/pictures.css` holds them. */
+export { componentPictures };
 
 /** The two faces the docs are set in (#5983, Q-DS11 A), and their licenses: Studio's own files, served at `/docs/fonts/`. */
 const FONTS = join(root, 'chrome/fonts');
@@ -162,6 +165,7 @@ export const serveDocs = (req, res) => {
   const moved = docsRedirect(req.url);
   if (moved) { res.writeHead(301, { location: moved }); res.end(); return true; }
   if (path === `${DOCS_ROUTE}search.json`) { res.writeHead(200, { 'content-type': TYPES['.json'], 'cache-control': 'no-store' }); res.end(searchFile()); return true; }
+  if (path === `${DOCS_ROUTE}components/pictures.css`) { res.writeHead(200, { 'content-type': TYPES['.css'], 'cache-control': 'no-store' }); res.end(componentPictures()); return true; }
   const page = drawnPage(req.url);
   if (page !== null) { res.writeHead(200, { 'content-type': TYPES['.html'], 'cache-control': 'no-store' }); res.end(page); return true; }
   const file = docsPath(req.url) ?? [...engineDocs(), ...docsFonts()].find((e) => path === `${DOCS_ROUTE}${e.path}`)?.file;
