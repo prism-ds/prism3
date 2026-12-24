@@ -47,7 +47,7 @@ What each Prism3 surface can do. The [ecosystem diagram](../ecosystem/) shows ho
 | Draw specs <!-- feature: draw-specs --> | – | ✓ Docs › Specs <!-- src: apps/studio/src/shell/pages.ts@"export const DOC_TABS".."] as const;"#aed5e5ff --> | ✓ `draw-specs`, `docs-select`, `update-file` | – |
 | Choose what Docs keeps: usage panels, specs and style-guide tables <!-- feature: docs-settings --> | – | ✓ Docs | ✓ `panels-add`, `docs-select`, `style-guide-select` | – |
 | Remove usage panels once Docs has none added <!-- feature: panels-clean --> | – | ✓ Updates › Clean up | ✓ `panels-clean` | – |
-| Keep a list of the built components in the file, for agents <!-- feature: component-manifest --> | – | ✓ on every build and update; Docs › Spec drawings › Export manifest | – | – |
+| Keep a list of the built components in the file, for agents <!-- feature: component-manifest --> | – | ✓ on every build and update; Docs › Specs › Export manifest | – | – |
 | [Let an agent drive the plugin](agent-link.md) <!-- feature: agent-link-switch --> | – | ✓ the switch at the left rail's foot | – | – |
 | Read the file back <!-- feature: read-file --> | – | ✓ when the plugin opens | ✓ `readback`, `status` | – |
 | Read what the open file is: its brand, its sets and what is read-only <!-- feature: read-context --> | – | – | ✓ `context` | – |
