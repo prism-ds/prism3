@@ -15,6 +15,7 @@ import { type BrandInput, brandTheme, isReservedPalette, ACHROMATIC_C, hex, oklc
 import { brandState, keptGradients, lastGoodInput, provenance, theme } from './store';
 import { commitAtomic, paletteRemovalEffects, removePalette, renamePalette } from './name-refs';
 import { resolvedModes } from './verdict';
+import { stopNumber } from './named-stop';
 import { must } from '../must';
 
 export const STATUS_ROLES = ['success', 'warning', 'danger', 'info'] as const;
@@ -199,6 +200,9 @@ export const setNeutralFollow = (follow: boolean): void => {
     delete n.auto;
   }
 };
+/** The neutral's own hue and chroma as numbers: a brief may write either as a word, `warm` or `subtle` (#5996). */
+export const neutralHue = (): number => stopNumber('neutral.hue', brandState.neutral.hue);
+export const neutralChroma = (): number => stopNumber('neutral.chroma', brandState.neutral.chroma);
 export const setNeutralHue = (v: number): void => { brandState.neutral.hue = v; };
 export const setNeutralChroma = (v: number): void => { brandState.neutral.chroma = v; };
 /** Pin an exact neutral (on), seeded mid-ramp at the hue in effect, or go back to the derived ramp (off). Following a
@@ -207,8 +211,8 @@ export const setNeutralPinned = (on: boolean): void => {
   const n = brandState.neutral;
   if (!on) { delete n.anchor; return; }
   const gray = !!n.auto && brandState.primary.c < ACHROMATIC_C;
-  const hue = gray ? 0 : n.auto ? brandState.primary.h : n.hue;
-  n.anchor = { l: 0.5, c: gray ? 0 : Math.min(n.chroma, 0.02), h: hue };
+  const hue = gray ? 0 : n.auto ? brandState.primary.h : neutralHue();
+  n.anchor = { l: 0.5, c: gray ? 0 : Math.min(neutralChroma(), 0.02), h: hue };
 };
 
 /** What the neutral's hue reads when the neutral has no hue (#2241, owner Q88 A): the shadow slider's approved word. */
@@ -221,7 +225,7 @@ export const neutralHueReadout = (fmt: (h: number) => string): string => {
   const n = brandState.neutral;
   if (n.anchor) return n.anchor.c < ACHROMATIC_C ? NO_HUE : fmt(n.anchor.h);
   if (n.auto) return brandState.primary.c < ACHROMATIC_C ? NO_HUE : `${Math.round(brandState.primary.h)}° · follows primary`;
-  return n.chroma < ACHROMATIC_C ? NO_HUE : fmt(n.hue);
+  return neutralChroma() < ACHROMATIC_C ? NO_HUE : fmt(neutralHue());
 };
 
 /** The Palettes preview's line about the neutral ramp, from its step at index 10. A gray ramp has no hue to name, so it

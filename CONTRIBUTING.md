@@ -87,9 +87,20 @@ A PR that was already folded reverts like any other PR, with its own fragment an
 
 ### How to fold
 
-Run this after landing a batch of PRs. `.github/workflows/fold.yml` runs these steps and opens the fold PR
-when a person starts it from the Actions tab. It has no schedule, and it refuses to run without the
-`FOLD_TOKEN` secret. The steps below are the same fold by hand. A fold is one small PR that conflicts with no ordinary PR, because no ordinary PR writes any line it writes.
+A bot does it once a day (`.github/workflows/fold.yml`, 08:37 UTC): it opens the fold PR when anything is
+pending, and merges nothing. Its PR is then reviewed and merged like any other, with the checks at the end of
+this section. A scheduled run opens no PR while a fold is open, while nothing is pending, or while the
+`FOLD_TOKEN` secret isn't set. It says which and ends green, so look at the run when a day has no fold PR.
+
+**Merge a fold PR before anything else.** Once another PR with a progress entry merges, the open fold can't pass:
+`lint-progress-order.ts` says LEAVES NOTHING PENDING. The daily run won't replace it, because one is open. Close it,
+start the workflow by hand, and merge the new one first.
+
+The secret is a fine-grained token for this repository with two permissions, Contents and Pull requests, each
+Read and write. A pull request opened with the default workflow token starts no CI.
+
+To fold sooner, start the workflow by hand (Actions, fold, Run workflow), or run the steps below. A fold is
+one small PR that conflicts with no ordinary PR, because no ordinary PR writes any line it writes.
 Keep one fold open at a time.
 
 ```bash

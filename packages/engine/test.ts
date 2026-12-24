@@ -13330,6 +13330,31 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
     ok(keys(withMono).includes('font-mono') && /--font-mono: "JetBrains Mono"/.test(tw(withMono)),
       '#4806: a brand that names a code face carries font-mono in both exports');
   }
+  // #5998: a font row falls back as the token CSS does. The oracle is typed here: the list the token CSS writes for a
+  // sans face (`packages/tokens/README.md`), a serif and a mono one. Before, each theme wrote one generic name.
+  // BY-NAME MUTATION: read `h.base` in `fontValue` (web-themes.ts) → this arm fails, naming the row.
+  {
+    const { webThemeHandoff, shadcnThemeVars, tailwindThemeCss } = await import('./web-themes');
+    const SANS = 'system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+    const off: string[] = [];
+    const rows: [string, Record<string, unknown>, string, RegExp][] = [
+      ['font-sans', { body: 'Source Sans 3', code: 'JetBrains Mono' }, `"Source Sans 3", ${SANS}`, /--font-sans: (.*);/],
+      ['font-sans', { body: 'Source Serif 4' }, '"Source Serif 4", ui-serif, ', /--font-sans: (.*);/],
+      ['font-mono', { body: 'Inter', code: 'JetBrains Mono' }, '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace', /--font-mono: (.*);/],
+      ['font-sans', { body: ['Lora', 'Helvetica', 'serif'] }, 'Lora, Helvetica, serif', /--font-sans: (.*);/],
+      // the title row (#5990) takes the same list, and a serif title keeps the serif one
+      ['font-heading', { title: 'Playfair Display', body: 'Inter' }, '"Playfair Display", ui-serif, ', /--font-heading: (.*);/],
+      ['font-heading', { title: 'DM Sans', body: 'Inter' }, `"DM Sans", ${SANS}`, /--font-heading: (.*);/],
+      // the web base writes this name already quoted (#6116); quoted again, no browser would find the font
+      ['font-sans', { body: 'Jost*' }, `"Jost*", ${SANS}`, /--font-sans: (.*);/],
+    ];
+    for (const [i, [key, families, want, re]] of rows.entries()) {
+      const h = webThemeHandoff(buildTree(tBrand(`font-list-${i}`, { families })).tree, `font-list-${i}`);
+      const got = [Object.fromEntries(shadcnThemeVars(h))[key] ?? '', re.exec(tailwindThemeCss(h))?.[1] ?? ''];
+      for (const [k, g] of got.entries()) if (want.endsWith(', ') ? !(g.startsWith(want) && g.endsWith(' serif')) : g !== want) off.push(`${k ? 'tailwind' : 'shadcn'} ${key} for ${JSON.stringify(families)}: ${g}`);
+    }
+    ok(off.length === 0, `#5998: the shadcn/ui and Tailwind font rows carry the token CSS's full fallback list, for a sans, a serif, a mono and an authored list (off: ${off.join('; ') || 'none'})`);
+  }
   ok(withCode.typography.composites.some((c: any) => c.group === 'code'), 'a brand with a code face ships the code category');
   ok(!noCode.typography.composites.some((c: any) => c.group === 'code'), 'a brand without one ships NO code category');
   ok(!noCode.typography.typefaces.some((t: any) => t.slug === 'jetbrains-mono'), 'no code binding ⇒ no orphan mono typeface primitive');
@@ -20756,9 +20781,14 @@ arm: {
   // The owner chose to scale again, not to move the alarm, so the ceiling and the margin are unchanged and
   // the inline copy dropped the descriptions beneath every OPTIONAL field (the required fields and the
   // `$defs` they reach keep theirs), which took the list from 54,897 to 41,731. The arms below hold where prose stays.
+  //
+  // It came closer (2026-12-23, #6203): 54,939, 61 under the alarm, where no brand setting could be added, since one
+  // costs at least 91 characters before its summary. The owner chose to scale again (Q-BL4 A, 2026-12-24): an optional
+  // top-level field now carries no description inline, which took the list from 54,880 to 48,770. A new optional
+  // setting costs its structure alone, about 60 to 120 characters, so the room is for some 50 more.
   const listChars = JSON.stringify(tools).length;
   ok(listChars <= 55_000,
-    `MCP: tools/list keeps 5,000 chars of headroom under its 60,000 ceiling, room for ~20 more levers (${listChars.toLocaleString()} chars; fails above 55,000)`);
+    `MCP: tools/list keeps 5,000 chars of headroom under its 60,000 ceiling (${listChars.toLocaleString()} chars; fails above 55,000)`);
 
   // #1760: the compacted inline schema. Walked against the FILE, in parallel, by this test's own walker
   // (not mcp.ts's compaction): every keyword except `description` must match exactly, and every
@@ -20833,20 +20863,15 @@ arm: {
           } else if (DATA.has(k)) {
             if (!isDeepStrictEqual(a[k], b[k])) drift.push(`${path}/${k}`);
           } else if (segs.length === 0 && (k === 'properties' || k === '$defs') && b[k] && typeof b[k] === 'object') {
-            // The two places the rule changes: a top-level field keeps its own summary and, if required,
-            // everything beneath; a $defs entry keeps its prose if a required field reaches it.
+            // The two places the rule changes: a REQUIRED top-level field keeps its summary and everything beneath,
+            // and an optional one keeps no prose at all (#6203, owner Q-BL4 A, 2026-12-24); a $defs entry keeps its
+            // prose if a required field reaches it.
             const am = a[k] ?? {};
             if (Object.keys(am).sort().join(',') !== Object.keys(b[k]).sort().join(',')) drift.push(`${path}/${k} (keys)`);
             for (const name of Object.keys(b[k])) {
               const fieldKeep = k === 'properties' ? fileRequired.has(name) : reachedDefs.has(name);
               const fa = am[name], fb = b[k][name];
-              if (k === 'properties' && fb && typeof fb === 'object' && typeof fb.description === 'string' && !fieldKeep) {
-                // Its own summary stays; walk the rest with prose dropped.
-                const { description: fdA, ...restA } = fa ?? {};
-                const { description: fdB, ...restB } = fb;
-                walk({ description: fdA }, { description: fdB }, `${path}/${k}/${name}`, [k, name], true);
-                walk(restA, restB, `${path}/${k}/${name}`, [k, name], false);
-              } else walk(fa, fb, `${path}/${k}/${name}`, [k, name], fieldKeep);
+              walk(fa, fb, `${path}/${k}/${name}`, [k, name], fieldKeep);
             }
           } else walk(a[k], b[k], `${path}/${k}`, [...segs, k], keep);
         }
@@ -20871,8 +20896,42 @@ arm: {
     ok(tooLong.length === 0, `MCP: every inline schema description summary is at most 200 chars — split a longer first sentence (over: ${tooLong.join(', ') || 'none'})`);
     // Literal summaries: a summary is the first sentence, and `e.g.` / `mobile?` are not sentence ends.
     // strictInteractiveContrast opened with a tag-only sentence until #5340 removed the last status tags.
-    ok(inline?.properties?.strictInteractiveContrast?.description === "Off keeps primary's vivid brand ink on the inverse filled button (AA at rest; transient hover/pressed an accepted exemption).",
-      `MCP: strictInteractiveContrast's inline summary is its first sentence (got: ${inline?.properties?.strictInteractiveContrast?.description})`);
+    // strictInteractiveContrast is optional, so since #6203 it has no inline description; the splitter is held on the function.
+    const strictSummary = summarizeDescription((brandSchema as any).properties?.strictInteractiveContrast?.description ?? '');
+    ok(strictSummary === "Off keeps primary's vivid brand ink on the inverse filled button (AA at rest; transient hover/pressed an accepted exemption).",
+      `MCP: strictInteractiveContrast's summary is its first sentence (got: ${strictSummary})`);
+    // #6203 (owner Q-BL4 A, 2026-12-24): an optional top-level field carries no description inline; a required one
+    // does. Counted against the schema file, and the three required names are typed. MUTATION: `compactSchema` gives an
+    // optional field its summary back → the first arm names every one of them.
+    {
+      const fileProps = (brandSchema as any).properties as Record<string, any>;
+      const req = ['id', 'neutral', 'primary'];
+      ok(JSON.stringify([...((brandSchema as any).required ?? [])].sort()) === JSON.stringify(req), `#6203 premise: the brand schema requires id, neutral and primary (got ${JSON.stringify((brandSchema as any).required)})`);
+      const optional = Object.keys(fileProps).filter((k) => !req.includes(k));
+      const stillDescribed = optional.filter((k) => 'description' in (inline?.properties?.[k] ?? {}));
+      ok(optional.length >= 60 && stillDescribed.length === 0, `#6203 no optional top-level field carries a description in tools/list (${optional.length} optional; still described: ${stillDescribed.slice(0, 5).join(', ') || 'none'})`);
+      const undescribed = req.filter((k) => typeof inline?.properties?.[k]?.description !== 'string' || !inline.properties[k].description);
+      ok(undescribed.length === 0, `#6203 each required field keeps its summary in tools/list (missing: ${undescribed.join(', ') || 'none'})`);
+      // What a field keeps: its type, enum, default and range, read on one typed case of each.
+      ok(JSON.stringify(inline?.properties?.scrimStrength) === '{"type":"string","enum":["standard","strong"],"default":"standard"}',
+        `#6203 an optional enum keeps its type, values and default: scrimStrength (got ${JSON.stringify(inline?.properties?.scrimStrength)})`);
+      ok(JSON.stringify(inline?.properties?.radiusScale?.oneOf?.[0]) === '{"type":"number","minimum":0,"maximum":2,"default":1}',
+        `#6203 an optional number keeps its range and default: radiusScale 0 to 2, default 1 (got ${JSON.stringify(inline?.properties?.radiusScale)})`);
+      // An agent that does not know a setting's name finds it in list_levers: the catalog describes every optional
+      // field, as a lever or as a non-lever field, in words. MUTATION: `nonLeverFields` drops its descriptions → named.
+      const cat = callTool('list_levers', {}, brandSchema).structuredContent as any;
+      const leverText = new Map<string, string>((cat?.levers?.levers ?? []).map((l: any) => [String(l.key).split('.')[0], String(l.description ?? l.tip ?? '')]));
+      const fieldText = new Map<string, string>((cat?.nonLeverFields ?? []).map((f: any) => [f.key, String(f.description ?? '')]));
+      const unfindable = optional.filter((k) => !(leverText.get(k) || fieldText.get(k)));
+      ok(unfindable.length === 0, `#6203 list_levers says in words what every optional field does, so a setting can be found without its name (${optional.length} fields; none found for: ${unfindable.slice(0, 6).join(', ') || 'none'})`);
+      // A name the schema does not have: the answer names the field it is near, or points to list_levers.
+      const near = callTool('validate_brand', { brand: { id: 'x', primary: { l: 0.5, c: 0.1, h: 200 }, neutral: { hue: 200, chroma: 0.01 }, scrimStrenght: 'strong' } }, brandSchema).structuredContent as any;
+      const far = callTool('validate_brand', { brand: { id: 'x', primary: { l: 0.5, c: 0.1, h: 200 }, neutral: { hue: 200, chroma: 0.01 }, zzqq: 1 } }, brandSchema).structuredContent as any;
+      ok(near?.errors?.[0] === 'scrimStrenght is not a field of the brand input; did you mean scrimStrength?' && /list_levers/.test(far?.errors?.[0] ?? ''),
+        `#6203 an unknown setting is answered with the field it is near, or with list_levers (got ${JSON.stringify(near?.errors?.[0])}; ${JSON.stringify(String(far?.errors?.[0]).slice(-80))})`);
+      const unknownDescribe = callTool('list_levers', { describe: ['zzqq'] }, brandSchema);
+      ok(unknownDescribe.isError === true && /scrimStrength/.test(unknownDescribe.content?.[0]?.text ?? ''), '#6203 describe on an unknown name answers with every field name');
+    }
     ok(inline?.properties?.id?.description === "Brand identifier (e.g. 'aurora').",
       `MCP: an \`e.g.\` does not end a summary (got: ${inline?.properties?.id?.description})`);
     // sizeOverrides sits under optional `typography`, so since 2026-11-21 its description is no longer inline;
@@ -48133,6 +48192,20 @@ arm: {
   const studioLine = gatesRef.slice(gatesRef.indexOf('npm run test         -w @prism3/studio'), gatesRef.indexOf('npm run build        -w @prism3/studio'));
   ok(JSON.parse(R('apps/studio/package.json')).scripts.test.includes('run-suites') && studioLine.includes('suites.json') && !/the provenance model \(#722\)/.test(studioLine),
     '#4203 the gate reference: studio `npm run test` is described as the suites.json run, not the provenance test file');
+  // #6045: the docs index has one row, with a status it defines, for every numbered doc, and none for a doc that is gone.
+  const docFiles = readdirSync(resolve(HERE, '../../docs')).filter((f) => /^\d\d-.*\.md$/.test(f)).sort();
+  const indexRows = [...R('docs/README.md').matchAll(/^\| \[(\d\d)\]\((\S+?)\) \|.*\| (.+?) \|$/gm)].map(([, n, file, status]) => ({ n, file, status }));
+  const rowFiles = indexRows.map((r) => r.file);
+  const indexGaps = [
+    ...docFiles.filter((f) => rowFiles.filter((r) => r === f).length !== 1).map((f) => `${f} has ${rowFiles.filter((r) => r === f).length} rows`),
+    ...indexRows.filter((r) => !docFiles.includes(r.file) || !r.file.startsWith(r.n)).map((r) => `row ${r.n} points at ${r.file}`),
+    ...indexRows.filter((r) => !['Current', 'Proposal', 'Done'].includes(r.status)).map((r) => `${r.file} is marked "${r.status}"`),
+  ];
+  ok(docFiles.length >= 40 && indexGaps.length === 0, `#6045 docs/README.md: every numbered doc has one row and a known status (${docFiles.length} docs; ${indexGaps.join('; ') || 'none missing'})`);
+  // #6045: the engine README's tool table is the list `mcp.ts` serves.
+  const served = [...R('packages/engine/mcp.ts').matchAll(/^ {4}name: '([a-z_]+)',$/gm)].map((m) => m[1]).sort();
+  const tabled = [...engineReadme.slice(engineReadme.indexOf('| Tool | What it does |')).split('\n\n')[0].matchAll(/^\| `([a-z_]+)` \|/gm)].map((m) => m[1]).sort();
+  ok(served.length >= 8 && tabled.join() === served.join(), `#6045 engine README: the MCP tool table lists the tools mcp.ts serves (served: ${served.join(', ')}; listed: ${tabled.join(', ')})`);
   // #6042: the lane card's table of gates by kind of change names only gates `verify.ts` runs, and it is not empty.
   const card = R('docs/lane-quick-reference.md'), tableAt = card.indexOf('| You changed | Gate ids |');
   const cardIds = [...card.slice(tableAt, card.indexOf('\n\n', tableAt)).matchAll(/`([a-z][a-z0-9-]+)`/g)].map((m) => m[1]);
@@ -54110,7 +54183,7 @@ arm: {
         { color: translucent, offsetX: dim(0, 'px'), offsetY: dim(1, 'px'), blur: dim(2, 'px'), spread: dim(-1, 'px') },
         { color: '{q.z.veil}', offsetX: dim(0, 'px'), offsetY: dim(4, 'px'), blur: dim(6, 'px'), spread: dim(0, 'px'), inset: true },
       ] });
-    return { brand: 'q', root: 'q', base, overlays: { dark: {} }, cssOnly: {} } as any;
+    return { brand: 'q', root: 'q', base, overlays: { dark: {} }, cssOnly: {}, webBase: base } as any;
   };
   const obj = handoff(true), str = handoff(false);
   const shadowRole = Object.values(TAILWIND_SHADOWS)[0]!;
