@@ -295,7 +295,8 @@ const buildUiHtml = async (id) => {
     // the shell's variables, fonts and rules as TEXT, so the UI stays one self-contained file. Without
     // it this build stops at `Could not resolve "p3:chrome-css"`.
     // #5787: the panel never draws a provider mark, so their outlines stay out (`drop-mark-outlines.mjs`).
-    plugins: [maintainerProsePlugin, chromeCss(), dropMarkOutlinesPlugin],
+    // #4869: a release packs the definitions' text here as it does in the main thread (`pack-def-text.mjs`).
+    plugins: [release ? packDefTextPlugin : maintainerProsePlugin, chromeCss(), dropMarkOutlinesPlugin],
     write: false,
     logLevel: 'silent',
   });
