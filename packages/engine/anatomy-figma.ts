@@ -1797,8 +1797,11 @@ export const figmaAnatomyPlan = (
     return !p?.optional;
   };
 
-  /* #6200: is the first-line pair's glyph cell drawn around another part here, and not the glyph? */
+  /* #6200: is the first-line pair's glyph cell drawn around another part here, and not the glyph? A cell as
+   * tall as the line, which centers what it holds, keeps its pair (#5483, Menu item: 18px icons in a 20px cell). */
   const glyphCellTaken = (f: { glyph: string; glyphCell: string }): boolean => {
+    const cell = a.parts[f.glyphCell];
+    if (cell?.minHeight === f.glyph && cell.layout?.align === 'center') return false;
     const drawn = (a.parts[f.glyphCell]?.children ?? []).filter(present);
     return drawn.length > 0 && !drawn.some((k) => a.parts[k]?.size === f.glyph);
   };

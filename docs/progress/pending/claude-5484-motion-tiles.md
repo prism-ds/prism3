@@ -19,5 +19,10 @@ A step that lands on the preset's default is written as a reset: shorter then lo
 At an end of the scale the button is `aria-disabled` rather than `disabled`, so a keyboard keeps its place. The stepper speaks
 through one live region that no redraw replaces.
 
+**Forced colors** (from the review of #6281). A tile's scene is the brand's, so it keeps its colors with the other specimens. Its time
+bar is the chrome's, drawn in fills alone, so it takes the system's: outlined, with the time filled. The stage's own controls sit on
+the brand's page, which keeps its colors, so they are set back to follow the system. Before that, a menu's caret and a switch's
+knob were the system's ink on the page's white.
+
 **For the next lane.** `.mo-toolbar .p3-mo-preset` and its `:has()` rule in `styles.css` are no longer drawn. They go at the next
 `lint-live-css.mjs --accept`. Every string is in `ui/motion-words.ts` and is DRAFT.

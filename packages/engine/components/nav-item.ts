@@ -205,7 +205,7 @@ export const navItem: ComponentDef = {
       label: {
         kind: 'text',
         type: 'type.{selection}',
-        note: 'The destination\'s name in the neutral ink: regular, or bold on the current item.',
+        note: 'The destination\'s name in the neutral text color: regular, or bold on the current item.',
       },
       count: {
         kind: 'nest',
@@ -359,6 +359,14 @@ export const navItem: ComponentDef = {
 
   content: {
     labelPattern: 'One to three words, noun-led, matching the destination\'s page title, in sentence case: "Orders", "Account settings". Never write "current" or "you are here" into the label.',
+  },
+
+  // #5072 (batch 5; names approved 2026-12-07 on #5078). The 3-word budget is the label's own "one to three words". It wraps: a
+  // vertical item to two lines at most, a horizontal one only when it is still wider than its row (codeOnly: text expansion).
+  contentModel: {
+    label: { kind: 'text', budget: { unit: 'words', target: 3 }, overflow: 'wrap' },
+    href: { kind: 'url' },
+    count: { kind: 'number' },
   },
 
   docs: {

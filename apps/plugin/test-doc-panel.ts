@@ -3533,7 +3533,7 @@ section('code/… — a code span is written without its backticks and drawn in 
 {
   // A panel line with a code span, typed from Button's def: its inverse-surface Do item. (Its first Do item with code
   // spans, the `buttonIcons` line, moved to `docs.implementation` with #2778, and the panel leaves that section out.)
-  const want = 'Set surface=inverse for a button on a band filled with inverse.background.primary, so its fill, ink, border and disabled treatment bind the inverse counterparts instead of losing contrast against the flipped ground';
+  const want = 'Set surface=inverse for a button on a band filled with inverse.background.primary, so its fill, label, border and disabled treatment bind the inverse counterparts instead of losing contrast against the flipped ground';
   const drawButton = async (o: { codeStyle?: boolean } = {}) => {
     const p = page(`↳ code ${o.codeStyle === false ? 'none' : 'style'}`);
     const r = await drawDocPanel(host([p], o), fakeSet(p, 'button'), componentDefs.find((d) => d.id === 'button')!, { names });
@@ -3827,7 +3827,7 @@ section('specs/min height — every def that binds a minimum height shows it, la
     toast: [...marks('root', { '—': 'size/md/height' }), ...rows('Glyph cell', { '—': 'type/body/sm/line-box' })],
     'nav-item': marks('root', { '—': 'size/md/min-height' }),
     'pagination-item': marks('root', HEIGHTS),
-    'menu-item': [...marks('root', { '—': 'size/md/min-height' }), ...rows('Trail cell', { '—': 'icon/size/sm' })],
+    'menu-item': [...marks('root', { '—': 'size/md/min-height' }), ...marks('leadCell', { '—': 'icon/size/sm' }), ...rows('Trail cell', { '—': 'icon/size/sm' }), ...rows('Chevron cell', { '—': 'icon/size/sm' })],
     'field-message': marks('root', { '—': 'icon/size/2xs' }),
     progress: rows('Header', { medium: 'icon/size/md' }),
   };

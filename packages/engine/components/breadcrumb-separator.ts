@@ -127,7 +127,7 @@ export const breadcrumbSeparator: ComponentDef = {
 
   ai: {
     primaryPurpose: 'Mark the break between two steps of a Breadcrumbs trail with a chevron or a slash.',
-    whenToUse: 'Only as a child of BreadcrumbItem. Generate BreadcrumbItem, which shows the separator in the look its Breadcrumbs sets.',
+    whenToUse: 'Only inside a BreadcrumbItem. Use the BreadcrumbItem, which shows the separator in the look its Breadcrumbs sets.',
     avoidWhen: 'Always on its own. Use Breadcrumbs; for a plain icon, use an Icon.',
     commonPartners: ['breadcrumb-item', 'breadcrumbs'],
     triggerKeywords: ['breadcrumb separator', 'breadcrumb slash', 'breadcrumb chevron'],
