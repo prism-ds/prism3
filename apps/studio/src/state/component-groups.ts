@@ -184,6 +184,10 @@ const words = (name: string): string => sentenceCase(name.replace(/\./g, ' ').re
  *  first: "CodeInput.Cell" → "Code input cell", "PageNav" → "Page nav". The code name stays on the detail pane. */
 export const listNameOf = (name: string): string => words(name);
 
+/** The component a set is listed with (#5510): a right-to-left set's own (`rtl/text-field` → `text-field`), so it sits in
+ *  that component's section; any other id itself. */
+export const ltrIdOf = (id: string): string => id.replace(/^_?rtl\//, '');
+
 /** The sections, in order: those with settings (`SETTING_SECTIONS`), Other components, Subcomponents. Rows alphabetical
  *  in each, sets alphabetical in each family. A section with no rows is dropped. */
 export const groupsOf = (catalog: Catalog): GroupSection[] => {
@@ -203,7 +207,7 @@ export const groupsOf = (catalog: Catalog): GroupSection[] => {
     return { key, label, page: g.page, kind: g.kind, ids, family: ids.length > 1 };
   });
   const sectionOf = (r: GroupRow): SectionKind =>
-    (r.kind === 'components' && SETTING_SECTIONS.find((s) => (r.page !== null && s.pages.includes(r.page)) || (s.ids.length > 0 && r.ids.every((id) => s.ids.includes(id))))?.kind) || r.kind;
+    (r.kind === 'components' && SETTING_SECTIONS.find((s) => (r.page !== null && s.pages.includes(r.page)) || (s.ids.length > 0 && r.ids.every((id) => s.ids.includes(ltrIdOf(id)))))?.kind) || r.kind;
   const sorted = (k: SectionKind) => rows.filter((r) => sectionOf(r) === k).sort((a, b) => a.label.localeCompare(b.label, 'en'));
   return ([...SETTING_SECTIONS.map((s) => s.kind), 'components', 'subcomponents'] as const)
     .map((kind) => ({ kind, title: GROUPS_COPY.sections[kind], rows: sorted(kind), flat: kind !== 'components' && kind !== 'subcomponents' }))

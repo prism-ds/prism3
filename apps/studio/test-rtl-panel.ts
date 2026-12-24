@@ -1,0 +1,68 @@
+/**
+ * A BRAND'S RIGHT-TO-LEFT SETS IN THE PANEL (#5510 PR 7b): the generated list, which of it a brand has, where each is
+ * listed, and the Queue's two rules for one.
+ *
+ *   npx tsx apps/studio/test-rtl-panel.ts
+ *
+ * EXPECTED is typed: the names (owner decision L7 A), the sections, what each needs, and the owner's waiting line (Q-RC11 A).
+ * The generated copy is held to a fresh computation, as `test-component-catalog.ts` holds the web's.
+ *
+ * Mutations, each by its arm: a committed entry edited → `A`; `withRtl` copying the catalog for a brand with none, or not
+ * following what a set nests → `B`; `ltrIdOf` returning the id → `C`; `waitsForTheme` ignoring Theme, the file or the kind → `D`;
+ * `unlistedOf` naming a part, or reading any set that is off → `E`.
+ */
+import '../plugin/src/ui/component-catalog';
+import { computeRtlCatalog } from './gen-component-catalog';
+import { RTL_CATALOG_DATA } from './src/state/rtl-catalog-data';
+import { providedCatalog, rtlEntry, withRtl } from './src/state/component-catalog';
+import { boxOfSets, displayNameOf, groupsOf, listNameOf, neededOf, splitsOf, toggleSets } from './src/state/component-groups';
+import { offReasonOf, queuedOf, unlistedOf, UPDATE_COPY, waitsForTheme, type FileSets } from './src/state/update-file';
+
+let failed = 0, executed = 0;
+const ok = (cond: boolean, label: string): void => {
+  executed++;
+  if (cond) console.log(`  ✓ ${label}`);
+  else { failed++; console.error(`  ✗ ${label}`); }
+};
+
+console.log('A. the generated list');
+const live = computeRtlCatalog();
+const stale = live.filter((e) => JSON.stringify(e) !== JSON.stringify(RTL_CATALOG_DATA.find((x) => x.id === e.id))).map((e) => e.id);
+ok(!stale.length && live.length === RTL_CATALOG_DATA.length, `A it matches the engine's sets${stale.length ? ` — stale: ${stale.join(', ')}; run npx tsx apps/studio/gen-component-catalog.ts --write` : ''}`);
+ok(RTL_CATALOG_DATA.length === 12 && RTL_CATALOG_DATA.reduce((n, e) => n + (e.members ?? 0), 0) === 269 && RTL_CATALOG_DATA.every((e) => e.buildable), `A twelve sets, 269 variants (${RTL_CATALOG_DATA.length}, ${RTL_CATALOG_DATA.reduce((n, e) => n + (e.members ?? 0), 0)})`);
+ok(rtlEntry('rtl/textarea')?.glyph === providedCatalog()!.find((e) => e.id === 'textarea')!.glyph && !!rtlEntry('rtl/textarea')?.glyph, 'A each wears its component\'s tile');
+
+console.log('\nB. what a brand lists');
+const base = providedCatalog()!;
+ok(withRtl(base, []) === base, 'B a brand with none has the catalog it had, the same list');
+const cat = withRtl(base, ['textarea', 'checkbox-group']);
+const added = cat.slice(base.length).map((e) => e.id);
+ok(added.join() === '_rtl/field-label,_rtl/field-message,_rtl/icon,rtl/textarea,rtl/checkbox-row,rtl/checkbox-group' && cat.slice(0, base.length).every((e, i) => e === base[i]), `B one with two has them and what they nest, after the rest (${added.join()})`);
+ok(withRtl(base, ['textarea', 'checkbox-group']) === cat, 'B asked again, the same list');
+
+console.log('\nC. where they are listed, and by what name');
+const sections = groupsOf(cat);
+const at = (id: string): string => { const s = sections.find((x) => x.rows.some((r) => r.ids.includes(id))); return `${s?.title} ${s?.rows.find((r) => r.ids.includes(id))?.label}`; };
+ok(at('rtl/textarea') === 'Fields Textarea' && at('textarea') === 'Fields Textarea' && at('rtl/checkbox-group') === 'Other components Checkbox' && at('_rtl/field-label') === 'Subcomponents Field label', `C each beside its component (${['rtl/textarea', 'rtl/checkbox-group', '_rtl/field-label'].map(at).join('; ')})`);
+const names = ['rtl/textarea', 'textarea', 'rtl/checkbox-group', 'checkbox-group'].map((id) => displayNameOf(cat, id)).join('; ');
+ok(names === 'Textarea (right to left); Textarea; Checkbox Group (right to left); Checkbox Group', `C the names (${names})`);
+ok(listNameOf(rtlEntry('rtl/checkbox-group')!.name) === 'Checkbox group (right to left)', `C and in the Components list (${listNameOf(rtlEntry('rtl/checkbox-group')!.name)})`);
+const checkbox = sections.flatMap((s) => s.rows).find((r) => r.ids.includes('rtl/checkbox-group'))!;
+ok(splitsOf(cat, checkbox) && toggleSets(cat, ['rtl/checkbox-group'], new Set(), []).ids.join() === 'rtl/checkbox-group', 'C it has a box of its own, so it can be added without the other');
+const needs = [...neededOf(cat, ['rtl/checkbox-group'], ['checkbox-control', 'icon', 'focus-ring']).keys()].sort().join();
+ok(needs === '_rtl/field-label,_rtl/field-message,rtl/checkbox-row' && boxOfSets(cat, ['rtl/checkbox-row'], new Set(['rtl/checkbox-group']), []) === 'on', `C ticking the group brings what it nests (${needs})`);
+
+console.log('\nD. a set that waits for Theme');
+const file = (o: Partial<FileSets>): FileSets => ({ present: [], setUp: true, error: null, due: {}, ...o }) as FileSets;
+ok(waitsForTheme(file({ noArabicType: true }), 'rtl/textarea', false), 'D no Arabic type in the file and Theme left out: it waits');
+ok(!waitsForTheme(file({ noArabicType: true }), 'rtl/textarea', true) && !waitsForTheme(file({}), 'rtl/textarea', false) && !waitsForTheme(file({ noArabicType: true }), 'textarea', false), 'D not with Theme in, nor once the file has it, nor a left-to-right set');
+ok(UPDATE_COPY.waitsForTheme === 'Waits for Theme: this file has no Arabic type yet.', 'D the owner\'s words');
+ok(queuedOf(cat, file({}), ['rtl/textarea', 'rtl/select']).join() === 'rtl/textarea', 'D the queue shows the ones this brand lists');
+
+console.log('\nE. one taken off the list');
+const kept = file({ present: ['rtl/select', '_rtl/field-label', 'button', 'tag'], due: { 'rtl/select': { state: 'off', by: 'list' }, '_rtl/field-label': { state: 'off', by: 'list' }, button: { state: 'off', by: 'designer' }, tag: { state: 'current' } } });
+ok(unlistedOf(kept).join() === 'rtl/select', `E it is named, and its parts aren't (${unlistedOf(kept).join()})`);
+ok(offReasonOf(kept.due['rtl/select']) === UPDATE_COPY.offUnlisted && offReasonOf(kept.due.button) === null, 'E it says why, and a set somebody turned off doesn\'t');
+
+console.log(failed ? `\nright-to-left panel: ${failed} FAILED — ${executed} assertions executed` : `\nright-to-left panel: ALL PASS — ${executed} assertions executed`);
+process.exit(failed ? 1 : 0);

@@ -122,6 +122,26 @@ let provided: Catalog | null = null;
 export const provideCatalog = (c: Catalog): void => { provided = c; };
 /** The catalog the plugin provided, or `null` when none was (the web, or a plugin entry that forgot). */
 export const providedCatalog = (): Catalog | null => provided;
-/** The catalog this host lists (UI redesign S8.2, moved from `main.ts`): the one the plugin provided, or the web's
- *  generated copy. `PRISM3_HOST` is a build-time define, so each bundle keeps one branch. */
-export const componentCatalog = (): Catalog => (PRISM3_HOST === 'figma' ? provided ?? [] : COMPONENT_CATALOG_DATA);
+/** #5510: every right-to-left set a brand may have, which the plugin provides beside its catalog, and how to ask which
+ *  components the brand on screen lists. The web provides neither. */
+let rtlAll: Catalog = [];
+let rtlListed: () => readonly string[] = () => [];
+export const provideRtlCatalog = (c: Catalog): void => { rtlAll = c; };
+export const readRtlListedFrom = (f: () => readonly string[]): void => { rtlListed = f; };
+/** A right-to-left set's entry, listed by the brand or not: for a set the file holds that the brand has taken off its list. */
+export const rtlEntry = (id: string): CatalogEntry | undefined => rtlAll.find((e) => e.id === id);
+/** The catalog with the sets `listed` asks for and what they nest, in build order; the catalog itself when it asks for none,
+ *  so nothing that lists it can differ for such a brand. Kept for the last list asked, since each paint asks. */
+let last: { base: Catalog; key: string; out: Catalog } | null = null;
+export const withRtl = (base: Catalog, listed: readonly string[]): Catalog => {
+  if (!listed.length) return base;
+  const key = listed.join();
+  if (last?.base === base && last.key === key) return last.out;
+  const want = new Set(listed.map((id) => `rtl/${id}`));
+  for (const id of want) for (const n of rtlEntry(id)?.nests ?? []) if (rtlEntry(n)) want.add(n);
+  last = { base, key, out: [...base, ...rtlAll.filter((e) => want.has(e.id))] };
+  return last.out;
+};
+/** The catalog this host lists (UI redesign S8.2, moved from `main.ts`): the one the plugin provided, with the brand's
+ *  right-to-left sets, or the web's generated copy. `PRISM3_HOST` is a build-time define, so each bundle keeps one branch. */
+export const componentCatalog = (): Catalog => (PRISM3_HOST === 'figma' ? withRtl(provided ?? [], rtlListed()) : COMPONENT_CATALOG_DATA);

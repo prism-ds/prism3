@@ -40,7 +40,7 @@
  * `ok`), or after the step running when Stop is asked for. `main.ts` starts each step and reports its verdict here.
  */
 import type { Catalog } from './component-catalog';
-import { displayNameOf, inListOrder, isPrivate, neededOf } from './component-groups';
+import { displayNameOf, inListOrder, isPrivate, ltrIdOf, neededOf } from './component-groups';
 import type { ChangeKinds, CheckedSetView, FacetView, MovedView, SetDueView } from '../write-adapter';
 import type { PruneGroups, PruneHold } from '../../../plugin/src/messages';
 import type { ThemeDetail } from '../../../plugin/src/theme-detail';
@@ -71,6 +71,8 @@ export type FileSets = { readonly present: readonly string[]; readonly setUp: bo
   readonly atOpen?: boolean;
   /** #3308 (Q3308.3 A): the file has no `_Doc-block`, and these are the sets it is built from that the file lacks. */
   readonly docBlockLacks?: readonly string[];
+  /** #5510: the brand has right-to-left sets and the file no Arabic type yet (`waitsForTheme`). */
+  readonly noArabicType?: true;
   /** #3467 (Q3 A, Q4 A): what Set up file would build on this file now, by name (the host's `setup-incomplete.ts`). Beside
    *  `setUp`, which is unchanged; while it lists anything, the checklist offers Set up file (`setupOfferedOf`). */
   readonly setupIncomplete?: readonly string[];
@@ -143,7 +145,13 @@ export const panelsFirstOf = (catalog: Catalog, f: Pick<FileSets, 'docBlockLacks
 export const panelsAlsoOf = (catalog: Catalog, first: readonly string[] | null, queued: readonly string[]): string[] =>
   first && !queued.length ? inListOrder(catalog, first.filter((id) => !isPrivate(id))).map((id) => displayNameOf(catalog, id)) : [];
 /** #2956: the quiet reason line under an Updates off set: only when it turned off by itself (`auto`), else null. */
-export const offReasonOf = (d: SetDueView | undefined): string | null => (d?.state === 'off' && d.by === 'auto' ? UPDATE_COPY.offReason : null);
+export const offReasonOf = (d: SetDueView | undefined): string | null => (d?.state !== 'off' ? null : d.by === 'auto' ? UPDATE_COPY.offReason : d.by === 'list' ? UPDATE_COPY.offUnlisted : null);
+/** #5510 (owner decision L8 A): the right-to-left sets the file holds that the brand no longer lists. They are in no catalog
+ *  of its, so the Queue names them from here, among the sets whose updates are off. Their parts go unnamed. */
+export const unlistedOf = (f: Pick<FileSets, 'present' | 'due'>): string[] => f.present.filter((id) => { const d = f.due[id]; return d?.state === 'off' && d.by === 'list' && !isPrivate(id); });
+/** #5510 (owner decision Q-RC11 A): whether a queued set waits for a later update: a right-to-left one, in a file with no
+ *  Arabic type yet, while Theme, which writes it, isn't in this one. */
+export const waitsForTheme = (f: Pick<FileSets, 'noArabicType'>, id: string, theme: boolean): boolean => !theme && !!f.noArabicType && ltrIdOf(id) !== id;
 /** #3421: the per-set choices the update step carries (`UpdateChoices.sets`): one for each Kept edits set it runs. */
 export const keptChoicesOf = (t: Pick<Ticks, 'kept'>, defs: readonly string[]): Record<string, HandEditChoice> =>
   Object.fromEntries([...t.kept].filter(([id, c]) => c !== 'keep' && defs.includes(id)));
@@ -500,6 +508,10 @@ export const UPDATE_COPY = {
    *  the update turned it off by itself. The group's line and the actions' accessible names are DRAFT. */
   off: 'Updates off',
   offReason: 'Turned off when an update couldn’t apply around your edits.',
+  /** DRAFT (#5510): a right-to-left set the brand no longer lists. */
+  offUnlisted: 'Not in this brand’s right-to-left list any more, so it isn’t updated.',
+  /** The owner's words (Q-RC11 A). */
+  waitsForTheme: 'Waits for Theme: this file has no Arabic type yet.',
   turnOff: 'Turn off updates',
   turnOn: 'Turn updates back on',
   /** DRAFT: the line under the Updates off group's title. */

@@ -41,20 +41,24 @@ export type Catalog = {
 /** What a list calls a right-to-left set (owner decision L7 A): "Text field (right to left)", "Checkbox Group (right to left)". */
 const listed = (codeName: string): string => { const part = codeName.split('.')[1]; return `${displayName(codeName)}${part ? ` ${part}` : ''} (right to left)`; };
 
+/** The right-to-left sets of `ids` as entries, in build order, made from `defs` (`rtlSets`, which refuses by name). */
+export const rtlEntries = (ids: readonly string[], defs: readonly ComponentDef[]): Map<string, { def: ComponentDef; plans: AnatomyPlan[] }> => {
+  const out = new Map<string, { def: ComponentDef; plans: AnatomyPlan[] }>();
+  for (const s of rtlSets(ids, defs, { swapTarget: SWAP_TARGET })) {
+    const from = defs.find((d) => d.id === s.source)!, plans = s.plans as AnatomyPlan[];
+    // The set's name is its plans' `component`, but for the mirrored icon, whose one component is `<component>/<glyph>`.
+    const id = plans[0]!.component;
+    out.set(id, { def: { ...from, id, name: listed(from.name) }, plans: [...(out.get(id)?.plans ?? []), ...plans] });
+  }
+  return out;
+};
+
 export const catalogFor = (input: BrandInput | null, registry: readonly ComponentDef[] = componentDefs): Catalog => {
   let applied: ReturnType<typeof materializerFor> | undefined;
   const base = (def: ComponentDef): ComponentDef => (applied ??= materializerFor(input))(def);
-  const own = new Map<string, { def: ComponentDef; plans: AnatomyPlan[] }>();
+  let own: ReturnType<typeof rtlEntries> = new Map();
   if (input?.rtlComponents?.length) {
-    try {
-      const brand = registry.map(base);
-      for (const s of rtlSets(input.rtlComponents, brand, { swapTarget: SWAP_TARGET })) {
-        const from = brand.find((d) => d.id === s.source)!, plans = s.plans as AnatomyPlan[];
-        // The set's name is its plans' `component`, but for the mirrored icon, whose one component is `<component>/<glyph>`.
-        const id = plans[0]!.component;
-        own.set(id, { def: { ...from, id, name: listed(from.name) }, plans: [...(own.get(id)?.plans ?? []), ...plans] });
-      }
-    } catch { own.clear(); }
+    try { own = rtlEntries(input.rtlComponents, registry.map(base)); } catch { /* the registry alone */ }
   }
   // Every script the engine takes reads right to left (`rtl-components.ts`), so the brand's first will do.
   const script = Object.keys(input?.typography?.scripts ?? {})[0];
