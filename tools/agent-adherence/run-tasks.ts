@@ -98,7 +98,7 @@ const one = (dir: string, r: RoundRun): Promise<LedgerEntry> => new Promise((don
     const files = extractFiles(end.result), shas: Record<string, string> = {};
     mkdirSync(resolve(at, 'out'), { recursive: true });
     for (const f of [taskById(r.task).output, 'REPORT.md']) if (files[f] !== undefined) { writeFileSync(resolve(at, 'out', f), files[f]); shas[f] = sha256(files[f]); }
-    writeFileSync(resolve(at, 'final-message.md'), end.result);
+    writeFileSync(resolve(at, 'final-message.txt'), end.result);
     const contamination = [...checkInit(init, r.layer, box), ...probeContamination(transcript, packet)];
     const calls = events.flatMap((e) => (e.type === 'assistant' ? e.message?.content ?? [] : [])).filter((c: any) => c.type === 'tool_use').map((c: any) => c.name.replace(`mcp__${SERVER}__`, ''));
     writeFileSync(resolve(at, 'record.json'), JSON.stringify({ id: r.id, pin: loadRoundPin().commit, packetSha256: r.packetSha256, model: init.model, models: Object.keys(end.modelUsage ?? {}), cli: init.claude_code_version, files: shas, contamination, transcriptSha256: sha256(transcript), turns: end.num_turns, seconds: Math.round((end.duration_ms ?? 0) / 1000), costUsd: end.total_cost_usd, tokens, tokenParts: parts, calls: Object.fromEntries([...new Set(calls as string[])].map((n) => [n, calls.filter((c: string) => c === n).length])) }, null, 1) + '\n');
