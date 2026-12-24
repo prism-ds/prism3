@@ -990,6 +990,17 @@ console.log('\n4d, on Start. An agent sets up the file while Start shows (#6009,
     await page.waitForFunction(() => window.__p6310.length > 1, null, { timeout: 4000 }).catch(() => {});
     const c = await look(page);
     ok(c.brand === 'agent-second' && c.strip === null, `#6310 a second brand from Components: it is on screen, with nothing reopened (${JSON.stringify([c.brand, c.strip])})`);
+    for (const [where, id, sent, set] of [
+      ['from Theme', 'agent-third', 3, () => hooks.click(page.locator('[data-p3="rail-theme"]'))],
+      ['minimized', 'agent-fourth', 4, () => post(page, { type: 'ui-minimized', minimized: true })],
+    ]) {
+      await set();
+      await post(page, AGENT(id, sent));
+      await page.waitForFunction((n) => window.__p6310.length >= n, sent, { timeout: 4000 }).catch(() => {});
+      if (where === 'minimized') await post(page, { type: 'ui-minimized', minimized: false });
+      const d = await look(page);
+      ok(d.brand === id && d.taken.at(-1) === sent, `#6310 another brand ${where}: it is on screen, with nothing reopened (${JSON.stringify([d.brand, d.taken])})`);
+    }
     await done(p, 'Start untouched');
   }
   for (const [name, act] of [
