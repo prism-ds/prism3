@@ -98,6 +98,8 @@ The accessible name is a short verb or noun naming the action or mode, constant 
 
 ## Building it in code
 
+- A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under @media (forced-colors: active), set its text, icon and edge to GrayText
+
 ### Props
 
 | Name | Type | Default | Required | Description |

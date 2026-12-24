@@ -63,6 +63,12 @@
  *                 bouncy spring's ~9.5%, and whose every stop, evenly spaced over the compiled `duration-press`, is
  *                 within `SPRING_STOP_TOLERANCE` of x(t) there.
  *
+ *   [DARK]        #5991: a `dark:` class compiles to a rule on the `.dark` class, the switch the theme's colors use, and
+ *                 not to the system setting. It does with the theme alone, and with shadcn's own
+ *                 `@custom-variant dark (&:is(.dark *))` before or after it, where Tailwind keeps the later one.
+ *
+ * MUTATION (#5991): drop `TAILWIND_DARK_VARIANT` from the emitter → `[DARK] <brand>: dark:hidden, the theme alone, follows
+ * the system setting, not the .dark class`.
  * MUTATION: drop `--color-ring` from the emitter's `@theme` and this fails `outline-ring utility unresolved` by name.
  * MUTATIONS (#4628): drop a preset from `TAILWIND_MOTION_PRESETS` → `[MOTION] <brand>: … --transition-duration-<p> is
  * missing` and `[MOTION-UTILITY] <brand>: duration-<p> utility unresolved`; point a preset's easing row at another
@@ -99,6 +105,10 @@ const FIXTURE = [
   ['bg-primary', 'background-color', { var: 'primary' }],
   ['text-muted-foreground', 'color', { var: 'muted-foreground' }],
   ['outline-ring', 'outline-color', { var: 'ring' }],
+  // #5876, #5992: text in a fill's color reads its own variable, while the fill keeps `--primary` and `--destructive`.
+  ['text-primary', 'color', { var: 'text-color-primary-value' }],
+  ['text-destructive', 'color', { var: 'text-color-destructive-value' }],
+  ['bg-destructive', 'background-color', { var: 'destructive' }],
   // Every shadow rung's utility reads its own per-mode variable (#4588): a swapped `@theme inline` indirection
   // (`--shadow-lg: var(--shadow-md-value)`) draws the wrong rung, and the browser-side arm reads only the variables.
   ['shadow-xs', '--tw-shadow', { var: 'shadow-xs-value' }],
@@ -110,6 +120,7 @@ const FIXTURE = [
   ['rounded-lg', 'border-radius', { role: 'radius.lg' }],
   ['p-2', 'padding', { role: 'space.100' }],
   ['font-sans', 'font-family', { font: 'core.font.family.body' }],
+  ['font-heading', 'font-family', { font: 'core.font.family.title' }], // #5990
 ];
 
 /** #4752: the variable a duration key must read, typed from the owner decision of 2026-12-03 (`--motion-duration-<preset>`,
@@ -408,6 +419,28 @@ for (const [brand, themeFile, treeFile, itemFile] of samples) {
   }
 }
 
+// [DARK] #5991 — every brand's file with the theme alone, and the first also beside shadcn's own line, on either side.
+const compileDark = (themeFile, brand, order) => {
+  const line = '@custom-variant dark (&:is(.dark *));\n';
+  const own = join(tmp, 'shadcn-dark.css'), input = join(tmp, `${brand}.dark.in.css`), output = join(tmp, `${brand}.dark.out.css`);
+  writeFileSync(own, line);
+  writeFileSync(input, `@import "${twIndex}" source(none);\n${order === 'before' ? `@import "${own}";\n` : ''}@import "${themeFile}";\n${order === 'after' ? line : ''}@source inline("dark:hidden");\n`);
+  const bin = JSON.parse(readFileSync(join(cli, 'package.json'), 'utf8')).bin;
+  const r = spawnSync(process.execPath, [join(cli, typeof bin === 'string' ? bin : bin.tailwindcss), '-i', input, '-o', output], { cwd: here, encoding: 'utf8' });
+  return r.status === 0 ? readFileSync(output, 'utf8') : '';
+};
+let darkHeld = 0;
+for (const [i, [brand, themeFile]] of samples.entries()) {
+  for (const [order, what] of i ? [['', 'the theme alone']] : [['', 'the theme alone'], ['before', 'after shadcn\'s own line'], ['after', 'before shadcn\'s own line']]) {
+    const css = compileDark(themeFile, brand, order);
+    const at = css.indexOf('.dark\\:hidden');
+    const rule = at < 0 ? '' : css.slice(at, css.indexOf('display', at));
+    if (at < 0) fail(`[DARK] ${brand}: dark:hidden, ${what}, did not compile`);
+    else if (/prefers-color-scheme/.test(css) || !/:(?:is|where)\([^)]*\.dark/.test(rule)) fail(`[DARK] ${brand}: dark:hidden, ${what}, follows the system setting, not the .dark class`);
+    else darkHeld++;
+  }
+}
+
 if (!springHeld) fail(`[MOTION-UTILITY] ${SPRING_SAMPLE.brand}: no spring-eased preset was compiled, so a broken linear() easing could pass`);
 
 if (failures.length) {
@@ -416,7 +449,7 @@ if (failures.length) {
   process.exit(1);
 }
 console.log(`✓ check:shadcn — ${samples.length} brand themes (${files.length} committed, 1 synthetic) compiled by stock Tailwind ${pinned.tailwindcss}; ${held} utilities ` +
-  `(${FIXTURE.length} each) compiled; dimensions and fonts at the brand's value, every color and shadow variable set in :root and .dark; ` +
+  `(${FIXTURE.length} each) compiled; dimensions and fonts at the brand's value, ${darkHeld} dark: compiles on the .dark class, every color and shadow variable set in :root and .dark; ` +
   `no per-mode name among the shipped token CSS's ${shipped.size}; ${motionHeld} motion presets, each at the brand's duration and ` +
   `curve in the theme, the registry item and the compiled duration-* and ease-* utilities, each duration one var(--motion-duration-*) hop away; ${exitHeld} exit halves ` +
   `(${EXIT_PRESETS.length} each: ${EXIT_PRESETS.join(', ')}), each at its own duration and curve in the same three places; ` +

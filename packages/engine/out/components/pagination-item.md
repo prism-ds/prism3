@@ -70,7 +70,7 @@ Use inside Pagination only. Pagination works out which pages to show, marks the 
 - **Focus:** A focus ring around the cell on :focus-visible, the current page included.
 - **Screen readers:** a link (\<a href>) when the page has an address, or a button for a page changed in place, for a page, previous and next; the ellipsis is a decorative icon hidden from assistive technology
 
-  aria-current="page" on the current page. A visually hidden "Page " before each number, so it reads "Page 4". aria-hidden="true" on the ellipsis icon and on the chevrons. Previous and next named "Previous page" and "Next page", and aria-disabled="true" at an end.
+  aria-current="page" on the current page. A visually hidden "Page " before each number, so it reads "Page 4". aria-hidden="true" on the ellipsis icon and on the chevrons. Previous and next named "Previous page" and "Next page", and aria-disabled="true" at an end. A link there has no href (`<a role="link" aria-disabled="true" tabindex="0">`): with one, Enter or a middle-click still opens it. A button there keeps its focus and never calls onPageChange: aria-disabled blocks nothing by itself, so return before the call.
 
 ### WCAG
 
@@ -107,6 +107,8 @@ Numbers only on a page. The accessible name adds "Page". Previous and next read 
 ## Building it in code
 
 - Let Pagination set the current page and the ellipses
+- A contrast theme hides the current page's mark. Under @media (forced-colors: active), draw its bar, underline or border in CanvasText, and any transparent border on the other items in Canvas
+- A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under @media (forced-colors: active), set its text, icon and edge to GrayText
 
 ### Props
 

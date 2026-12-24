@@ -37,7 +37,7 @@ import './fast-yield';   // first: the reader's arms below pay for themselves ou
 import { readFileSync } from 'node:fs';
 import { applyIconMap, applyOutlineInteraction, applyButtonLayout, applyCurrentIndicator, DEFAULT_BUTTON_LAYOUT, figmaAnatomySet, planComponentName, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, type AnatomyPlan, componentDefs, diffAnatomy, unclassifiedFields, fieldCoverage, type Divergence, type HostNode, type ReadPorts, componentSpec, specMaterialize, type ComponentSpec, figmaVarName, figmaTextStyleName, brandMaterializer, type ComponentDef, validateComponentDef } from '@prism3/engine/components';
 import { buildFigmaColor, buildFigmaTextStyles, tailOf } from '@prism3/engine/figma';
-import { refLegacyTheme } from '@prism3/engine/harness';
+import { refLegacyTheme, uncelled } from '@prism3/engine/harness';
 import { sizeRefPx, type BrandInput } from '@prism3/engine';
 import { applyComponentPlan, STAMP_KEY } from './src/write-components';
 import { makeShim, varValue } from './component-shim';
@@ -2490,7 +2490,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
   ];
   // Real px for what sets a row's height (#4017). Text measures no height in this shim, so a caret one line of it tall is held
   // under the icon beside it: a taller one would center the focused row where the filled row does not, which no host does.
-  const FOCUS_PX = { 'size/sm/height': 36, 'size/md/min-height': 44, 'size/lg/height': 56, 'icon/size/2xs': 16, 'icon/size/xs': 18, 'icon/size/sm': 20, 'icon/size/md': 24, 'control/size/sm/line-box': 8, 'control/size/md/line-box': 8, 'control/size/lg/line-box': 8 };
+  const FOCUS_PX = { 'size/sm/height': 36, 'size/md/height': 44, 'size/md/min-height': 44, 'size/lg/height': 56, 'icon/size/2xs': 16, 'icon/size/xs': 18, 'icon/size/sm': 20, 'icon/size/md': 24, 'control/size/sm/line-box': 8, 'control/size/md/line-box': 8, 'control/size/lg/line-box': 8 };
   const focusOf = async (mutate?: (p: AnatomyPlan) => void): Promise<{ n: number; off: string[] }> => {
     const off: string[] = [];
     let n = 0;
@@ -2553,7 +2553,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
   // #1758: the four fields hug above a bound minimum, so the shim is given the minimum's and the caret's real px: its
   // hashed stand-ins draw a caret taller than the minimum. Theirs re-measured with those px on main at fbcf9290, where
   // the height was still fixed.
-  const CARET_PX = { 'icon/size/2xs': 16, 'icon/size/xs': 18, 'icon/size/sm': 20, 'space/100': 8, 'size/sm/height': 36, 'size/md/min-height': 44, 'size/lg/height': 56, 'control/size/sm/line-box': 21, 'control/size/md/line-box': 24, 'control/size/lg/line-box': 27 };
+  const CARET_PX = { 'icon/size/2xs': 16, 'icon/size/xs': 18, 'icon/size/sm': 20, 'space/100': 8, 'size/sm/height': 36, 'size/md/height': 44, 'size/md/min-height': 44, 'size/lg/height': 56, 'control/size/sm/line-box': 21, 'control/size/md/line-box': 24, 'control/size/lg/line-box': 27 };
   const TF_CARET: Record<string, string> = { small: '49,7.5', medium: '51,10', large: '53,14.5' };
   const CARET_ON_MAIN: Record<string, Record<string, string>> = {
     'card-number-field': TF_CARET, 'password-field': TF_CARET, 'search-field': TF_CARET, 'text-field': TF_CARET,
@@ -3688,12 +3688,13 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
 
   // (2) The base's banner: the body a native slot holding one text, `placeholder`, with the literal copy.
   const P = banner.anatomy!.parts;
-  const { bodyRow: _r, bodyText: _t, link: _l, 'body content': _s, textColumn: _c, ...keep } = P;
+  const bare = uncelled(banner);
+  const { bodyRow: _r, bodyText: _t, link: _l, 'body content': _s, textColumn: _c, ...keep } = bare.anatomy!.parts;
   const OLD_COPY = 'Body text. Say what happened and what to do next.';
   const old: ComponentDef = {
-    ...banner,
+    ...bare,
     props: banner.props.filter((x) => x.name !== 'link'),
-    anatomy: { ...banner.anatomy!, parts: {
+    anatomy: { ...bare.anatomy!, parts: {
       ...keep,
       content: { kind: 'box', role: 'presentation', layout: { direction: 'column', align: 'start', justify: 'start', sizing: { x: 'hug', y: 'hug' } }, grow: true, gap: 'content-gap', children: ['titleBox', 'body', 'actions'] },
       actions: { ...P.actions, paddingTop: 'actions-gap' },
@@ -3701,7 +3702,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
       placeholder: { kind: 'text', type: 'body-type', paintSlot: 'body', wrap: true, characters: OLD_COPY },
     } },
     composition: { ...banner.composition!, composesWith: ['button', 'flush-icon-button-neutral'] },
-    figmaProperties: { ...banner.figmaProperties!, texts: { title: banner.figmaProperties!.texts!.title }, booleans: { title: { part: 'titleBox', default: true }, icon: banner.figmaProperties!.booleans!.icon, actions: { part: 'actions', default: false }, dismissible: { part: 'close', default: false, figmaName: 'close' } } },
+    figmaProperties: { ...banner.figmaProperties!, texts: { title: banner.figmaProperties!.texts!.title }, booleans: { title: { part: 'titleBox', default: true }, icon: bare.figmaProperties!.booleans!.icon, actions: { part: 'actions', default: false }, dismissible: { part: 'close', default: false, figmaName: 'close' } } },
   };
   const before = await build(old);
   const oldMembers = ((before.set?.children ?? []) as Node[]);

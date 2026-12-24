@@ -8,7 +8,7 @@
  * WHAT DECIDED EACH ROW. The owner's decisions on #2997 (2026-11-19): Q2997.1 B (`card` is `background.primary`, the
  * page white, edged by `border`), and every other question as recommended — 3 A (`accent`),
  * 4 A (`muted`), 9 A (`destructive-foreground` is emitted), 10 A (`chart-*`), 11 A (`sidebar`), 12 B (each
- * `--radius-*` rung set from our scale), 16 A (`--font-sans` and `--font-mono` only). The proposal's §2 table gives the
+ * `--radius-*` rung set from our scale), 16 A (`--font-sans` and `--font-mono`; #5990 adds `--font-heading`). The proposal's §2 table gives the
  * reasons row by row; this file does not restate them. `popover` follows #5812 (owner decision 2026-12-22), which
  * replaced Q2997.2 A's card color.
  *
@@ -49,8 +49,8 @@ export const SHADCN_COLOR_VARS: Readonly<Record<string, string>> = {
   // Q2997.3 A: shadcn's `accent` is a hover surface, not the brand's accent palette.
   'accent': 'color.interactive.neutral.fill.hover',
   'accent-foreground': 'color.interactive.neutral.on-fill',
-  // Q2997.8 A: shadcn also uses `destructive` as text; those pairs are recorded as known failures, and the engine
-  // question is its own issue.
+  // Q2997.8 A: the fill. shadcn also uses `destructive` and `primary` as text; both themes give that text Prism3's own
+  // text roles instead (`TAILWIND_TEXT_COLORS`, #5876).
   'destructive': 'color.interactive.destructive.fill.rest',
   // Q2997.9 A: dropped from shadcn's theming page, still mapped by its manual-install `@theme inline`.
   'destructive-foreground': 'color.interactive.destructive.on-fill',
@@ -90,8 +90,10 @@ export const SHADCN_EXTRAS: Readonly<Record<string, string>> = {
 };
 
 /** The registry item's `cssVars.theme`, Tailwind v4 `@theme` keys. Q2997.12 B: every radius rung our scale has
- *  (shadcn's `radius-4xl` has no rung, so it keeps shadcn's derived value). Q2997.16 A: the sans and mono families
- *  only; the display and title families have no stock home. #4628: the motion presets, the Tailwind theme's own rows
+ *  (shadcn's `radius-4xl` has no rung, so it keeps shadcn's derived value). Q2997.16 A: the sans and mono families.
+ *  #5990 adds `font-heading`, shadcn's own name since its nova style: the CLI writes `--font-heading: var(--font-sans)` into a
+ *  new project, and its Dialog, Sheet, Drawer and Card titles wear the `font-heading` class, so the row is the title
+ *  family. A `new-york-v4` project has no such class, and the row does nothing there. #4628: the motion presets, the Tailwind theme's own rows
  *  (`TAILWIND_MOTION`), so the two files carry the same keys. */
 export const SHADCN_THEME_VARS: Readonly<Record<string, string>> = {
   'radius-sm': 'radius.sm',
@@ -101,14 +103,16 @@ export const SHADCN_THEME_VARS: Readonly<Record<string, string>> = {
   'radius-2xl': 'radius.2xl',
   'radius-3xl': 'radius.3xl',
   'font-sans': 'core.font.family.body',
+  'font-heading': 'core.font.family.title',
   'font-mono': 'core.font.family.code',
   ...TAILWIND_MOTION,
 };
 
 /** The CSS generic family appended after each mapped typeface, so a page without the brand font still gets the
- *  right kind of face. */
+ *  right kind of face. `fontValue` swaps `sans-serif` for `serif` when `font-class.ts` knows the face as one (#5990). */
 export const SHADCN_FONT_FALLBACK: Readonly<Record<string, string>> = {
   'font-sans': 'sans-serif',
+  'font-heading': 'sans-serif',
   'font-mono': 'monospace',
 };
 

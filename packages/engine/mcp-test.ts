@@ -356,14 +356,14 @@ await new Promise((r) => setTimeout(r, 3000));
   const pal = (await server.callJson('validate_brand', { ...B, overrides: { light: { 'foreground.brand': { palette: 'nope', step: '500' } } } })).payload;
   ok(pal.valid === false && pal.errors.length === 1 && pal.errors[0] === "overrides[light]: unknown palette 'nope' (role 'foreground.brand')",
     `#2159 validate_brand reports an override naming an unknown palette, a refusal only buildTree reaches (got ${JSON.stringify(pal)})`);
-  // #2198: more than seven breakpoints, refused in the build path, so validate_brand reports the sentence.
+  // #2198: more than seven breakpoints. The schema says so since #6024, as it does for fewer than two.
   const eight = (await server.callJson('validate_brand', { ...B, layout: { breakpoints: [0, 360, 480, 768, 1024, 1440, 1920, 2560] } })).payload;
-  ok(eight.valid === false && eight.errors.length === 1 && eight.errors[0] === 'The brand can have at most seven breakpoints. This brand has 8.',
+  ok(eight.valid === false && eight.errors.length === 1 && eight.errors[0] === 'layout.breakpoints has 8 item(s); it takes at most 7',
     `#2198 validate_brand reports the more-than-seven refusal (got ${JSON.stringify(eight)})`);
   // …and so does a generating tool, through #2200's guarded build (isError, the sentence in `errors`).
   const eightTheme = await server.reply(server.send('tools/call', { name: 'theme_brand', arguments: { brand: { ...B, layout: { breakpoints: [0, 360, 480, 768, 1024, 1440, 1920, 2560] } } } }));
   const eightPayload = eightTheme.result ? JSON.parse(eightTheme.result.content[0].text) : null;
-  ok(!eightTheme.error && eightTheme.result?.isError === true && eightPayload?.errors?.[0] === 'The brand can have at most seven breakpoints. This brand has 8.',
+  ok(!eightTheme.error && eightTheme.result?.isError === true && eightPayload?.errors?.[0] === 'layout.breakpoints has 8 item(s); it takes at most 7',
     `#2198 theme_brand refuses an eighth breakpoint as an isError result carrying the sentence (got ${eightTheme.error ? 'RPC error ' + eightTheme.error.code : JSON.stringify(eightPayload)})`);
   const good = (await server.callJson('validate_brand', B)).payload;
   ok(good.valid === true && good.errors.length === 0, `#2146 a brand the engine builds is still valid, with no errors (got ${JSON.stringify(good)})`);
@@ -495,7 +495,7 @@ await new Promise((r) => setTimeout(r, 3000));
 
 // ---------------------------------- #2553: export_theme `consumer: true` writes the handoff set
 // Q256 A, Q-B A (option name DRAFT). Default: the single-file tree beside the base + overlay set, as before. With
-// `consumer: true`: base + overlays only (no `<id>.tokens.json`, no unprefixed `tokens.json` or `ai-metadata.json`),
+// `consumer: true`: base, overlays and media overlays only (no `<id>.tokens.json`, no unprefixed `tokens.json` or `ai-metadata.json`),
 // and the sidecar names the base file as its companion. A non-boolean is refused by name.
 // BY-NAME MUTATION: ignore `consumer` in mcp.ts export_theme → "consumer writes base + overlays" fails.
 {
@@ -523,6 +523,63 @@ await new Promise((r) => setTimeout(r, 3000));
   ok(bad.isError === true && String(bad.payload?.error ?? '').includes('consumer must be true or false') && names().length === 0,
     `#2553 a non-boolean consumer is refused by name before any write (got ${JSON.stringify(bad.payload).slice(0, 160)})`);
   rmSync(dir, { recursive: true, force: true });
+  // #5790: export_theme writes the same DTCG set as every other route. The expected side is the committed emission the
+  // CLI path wrote, listed off disk; Studio's and the plugin's downloads are held to the same files by
+  // `test-export-settings.ts` and `test:export-parity`. The media names are typed here too, so losing one from the shared
+  // list (and so from `out/` as well) still fails by name.
+  // BY-NAME MUTATIONS: drop the `mediaOverlayFiles` line in mcp.ts → "writes the committed set" names each missing file;
+  // drop reduced motion from `mediaOverlayFiles` → "writes <id>.reduced-motion.media.tokens.json" fails.
+  const OUT = resolve(HERE, 'out');
+  const inSet = (id: string) => (f: string): boolean => f === `${id}.base.tokens.json` || (f.startsWith(`${id}.`) && /\.(overlay|media)\.tokens\.json$/.test(f));
+  const routed = Object.values(JSON.parse(readFileSync(resolve(HERE, 'schema/example-brands.json'), 'utf8')) as Record<string, { id: string }>);
+  ok(routed.length >= 3, `#5790 at least three example brands are held (${routed.map((b) => b.id).join(', ')})`);
+  for (const b of routed) for (const consumer of [false, true]) {
+    const r = await server.callJson('export_theme', { brand: b, outDir: rel, include: ['tokens'], consumer });
+    const got = names().filter(inSet(b.id)), want = readdirSync(OUT).filter(inSet(b.id)).sort();
+    const missing = want.filter((f) => !got.includes(f)), extra = got.filter((f) => !want.includes(f));
+    const differ = got.filter((f) => want.includes(f) && readFileSync(join(dir, f), 'utf8') !== readFileSync(join(OUT, f), 'utf8'));
+    const tag = `#5790 ${b.id}${consumer ? ', consumer' : ''}: export_theme`;
+    ok(r.isError !== true && want.length >= 4 && !missing.length && !extra.length && !differ.length,
+      `${tag} writes the committed set byte for byte (${got.length} of ${want.length} files${missing.length ? `; missing ${missing.join(', ')}` : ''}${extra.length ? `; extra ${extra.join(', ')}` : ''}${differ.length ? `; differs ${differ.join(', ')}` : ''})`);
+    for (const m of ['reduced-motion', 'mobile']) ok(got.includes(`${b.id}.${m}.media.tokens.json`), `${tag} writes ${b.id}.${m}.media.tokens.json`);
+    rmSync(dir, { recursive: true, force: true });
+  }
+  // #5790: exporting again to one folder clears the phone-size files that no longer apply, as the CLI does (#4152), and
+  // only the ones an export wrote. The four names are typed; the second brand's own type settings are what give it them.
+  // BY-NAME MUTATIONS: drop the `removeFile` call → "#5790 a second export to one folder" fails; remove by name alone
+  // (skip the `record[name]` comparison) → "#5790 an edited phone-size file is kept" and "… no export wrote" fail.
+  {
+    const two = routed.find((b) => b.id === 'prism3') as Record<string, unknown> & { id: string };
+    const phone = (): string[] => names().filter((f) => f.startsWith('prism3.mobile.')).sort();
+    const own = ['brand-b-dark', 'brand-b-hc-dark', 'brand-b-hc-light', 'brand-b-light'].map((m) => `prism3.mobile.${m}.media.tokens.json`);
+    for (const consumer of [false, true]) {
+      const tag = consumer ? ', consumer' : '';
+      const export_ = (brand: unknown) => server.callJson('export_theme', { brand, outDir: rel, include: ['tokens'], consumer });
+      await export_(two);
+      ok(own.every((f) => phone().includes(f)), `#5790 the two-brand export writes each Brand B phone-size file${tag} (${phone().join(', ')})`);
+      // Mine, not an export's: at a mode that has no file, and at one that is about to lose its own.
+      const hand = '{\n  "pds3": {\n    "type": {}\n  }\n}\n';
+      writeFileSync(join(dir, 'prism3.mobile.dark.media.tokens.json'), hand);
+      writeFileSync(join(dir, own[0]), '{ "mine": true }\n');
+      // An export's own file, then edited: one line height pointed elsewhere, in the form Prism3 writes.
+      const edited = readFileSync(join(dir, own[1]), 'utf8').replace(/core\.font\.line-height-role\.\w+/, 'core.font.line-height-role.loose');
+      ok(edited !== readFileSync(join(dir, own[1]), 'utf8'), `#5790 the edit changes a line height${tag}`);
+      writeFileSync(join(dir, own[1]), edited);
+      const r = await export_({ ...two, modeLevers: {} });
+      const listed = (key: string): string => JSON.stringify((r.payload?.[key] as string[] ?? []).map((p) => p.split('/').pop()).sort());
+      ok(r.isError !== true && JSON.stringify(phone()) === JSON.stringify([own[0], own[1], 'prism3.mobile.dark.media.tokens.json', 'prism3.mobile.media.tokens.json']),
+        `#5790 a second export to one folder removes the phone-size files that no longer apply${tag} (left ${phone().join(', ')})`);
+      const held = (f: string): string | null => (existsSync(join(dir, f)) ? readFileSync(join(dir, f), 'utf8') : null);
+      ok(held(own[0]) === '{ "mine": true }\n' && held('prism3.mobile.dark.media.tokens.json') === hand,
+        `#5790 a file at a phone-size name that no export wrote is kept${tag}`);
+      ok(held(own[1]) === edited, `#5790 an edited phone-size file is kept, edits and all${tag}`);
+      ok(listed('removed') === JSON.stringify(own.slice(2)),
+        `#5790 the result lists what it removed${tag} (${JSON.stringify(r.payload?.removed)})`);
+      ok(listed('kept') === JSON.stringify([own[0], own[1], 'prism3.mobile.dark.media.tokens.json']),
+        `#5790 the result names what it kept${tag} (${JSON.stringify(r.payload?.kept)})`);
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
   // The boolean check covers every tool with a boolean property, not only `consumer`: the text is typed here.
   const ll = await server.callJson('list_levers', { summary: 'true' });
   ok(ll.isError === true && String(ll.payload?.error ?? '').includes('summary must be true or false (got string)'),
@@ -797,10 +854,10 @@ await new Promise((r) => setTimeout(r, 3000));
 // A consumer's CSS names tokens as `--pds3-…` (the shipped build) or `--<root>-…`, usually inside `var()`. Before #4129
 // every one of them scored as invented, and an invented ref came back with no nearest name. EXPECTED is typed by hand
 // from the token names, never read from eval.ts or the tree. The brand sets no `root`, so its root is `prism`.
-// The #4129 review: a suggestion is given only within a bound (a far one would swap one wrong name for another), and its
+// The #4129 review: a far name gets no suggestion (it would swap one wrong name for another; by meaning since #5995), and its
 // cost is bounded, because the server is single-threaded.
 // BY-NAME MUTATIONS: the CSS lookup dropped in eval.ts (every ref through `normalizeRef`) → CSS NAMES; `suggestions` left
-// empty → SUGGESTIONS; the bound dropped (always the nearest name) → NO FAR SUGGESTION.
+// empty → SUGGESTIONS; an unread word ignored in suggest.ts (`only` always answering) → NO FAR SUGGESTION.
 {
   const B = { id: 'x', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 } };
   const c = (await server.callJson('score_consumption', { brand: B, refs: [
@@ -816,9 +873,9 @@ await new Promise((r) => setTimeout(r, 3000));
   ok(JSON.stringify(c?.invented) === JSON.stringify(['--pds3-color-text-primray', 'color.text.primray'])
     && JSON.stringify(c.suggestions) === JSON.stringify({ '--pds3-color-text-primray': '--pds3-color-text-primary', 'color.text.primray': 'color.text.primary' }),
     `#4129 SUGGESTIONS: a one-letter typo of a property and of a path each score as invented, with the real name in the spelling written (got ${seen})`);
-  const far = (await server.callJson('score_consumption', { brand: B, refs: ['banana', '--pds3-banana', 'type.title.md'] })).payload?.consumption;
-  ok(JSON.stringify(far?.invented) === JSON.stringify(['--pds3-banana', 'banana', 'type.title.md']) && JSON.stringify(far.suggestions) === '{}',
-    `#4129 NO FAR SUGGESTION: banana, --pds3-banana and type.title.md score as invented with no suggestion, since no real name is close (got ${JSON.stringify(far).slice(0, 400)})`);
+  const far = (await server.callJson('score_consumption', { brand: B, refs: ['banana', '--pds3-banana', 'color.avatar.purple'] })).payload?.consumption;
+  ok(JSON.stringify(far?.invented) === JSON.stringify(['--pds3-banana', 'banana', 'color.avatar.purple']) && JSON.stringify(far.suggestions) === '{}' && JSON.stringify(far.alternatives) === '{}',
+    `#4129 NO FAR SUGGESTION: banana, --pds3-banana and color.avatar.purple score as invented with no suggestion and no alternatives, since no real token means that (got ${JSON.stringify(far).slice(0, 400)})`);
   // #5091: a `spring` leaf is in the tree but in no CSS build (#642: no CSS property holds damping and stiffness), so a
   // CSS ref to one is invented, and its nearest-name answer is never itself. The dotted path stays real (the tree has it),
   // and the spring's `linear()` curve, which the shipped CSS does write (#3510), stays real as CSS. EXPECTED is typed by
@@ -1151,6 +1208,14 @@ await new Promise((r) => setTimeout(r, 3000));
   const unknown = await server.callJson('get_component', { id: 'carousel' });
   ok(unknown.isError && /no component has the id "carousel"/.test(unknown.payload?.error ?? ''),
     `#4467: an unknown component id is refused by name (${JSON.stringify(unknown.payload?.error)})`);
+  // #5995: the description promises the nearest ids. A typo and another name for the component each find it; typed here.
+  // BY-NAME MUTATION: drop the `typo` entry in `nearestComponents` → this arm fails, naming TextField.
+  const near: string[] = [];
+  for (const [id, want] of [['dailog', 'dialog'], ['tootlip', 'tooltip'], ['modal', 'dialog'], ['btn', 'button'], ['TextField', 'text-field']] as const) {
+    const got = (await server.callJson('get_component', { id })).payload?.nearest?.[0];
+    if (got !== want) near.push(`${id}: ${got}, not ${want}`);
+  }
+  ok(near.length === 0, `#5995: get_component answers a mistyped id and another system's name with the component first (off: ${near.join('; ') || 'none'})`);
   const notABrand = await server.callJson('get_component', { id: 'button', brand: 'acme' });
   const schemaBrand = await server.callJson('get_component', { id: 'button', brand: { id: 'acme' } });
   ok(notABrand.isError && /get_component requires `brand`: a BrandInput object/.test(notABrand.payload?.error ?? '')

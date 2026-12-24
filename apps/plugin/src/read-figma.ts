@@ -65,7 +65,16 @@ export const readFigmaVariables = async (vars: VariablesApi, styles?: StylesRead
   // unfiltered fetch serves both the colour collections and the FLOAT ones. `nameById` (alias-target
   // resolution) also needs FLOAT names now that FLOAT vars alias each other (space→dimension, etc.).
   const allVars = await vars.getLocalVariablesAsync();
-  const nameById = new Map(allVars.map((v) => [v.id, v.name] as const));
+  // Each variable's name, and the collection that holds it, read off the host once and grouped (#6130): each axis below
+  // filtered the whole list for itself, about sixteen passes with the panel waiting on all of them.
+  const nameById = new Map<string, string>();
+  const heldBy = new Map<string, { v: (typeof allVars)[number]; name: string }[]>();
+  for (const v of allVars) {
+    const name = v.name, id = v.variableCollectionId;
+    nameById.set(v.id, name);
+    heldBy.set(id, heldBy.get(id) ?? []).get(id)!.push({ v, name });
+  }
+  const held = (c: { id: string }) => heldBy.get(c.id) ?? [];
 
   const PALETTE_AXIS = 'core/palette';
   const palCol = collections.find((c) => c.name === axisSource(PALETTE_AXIS).collection);
@@ -73,20 +82,20 @@ export const readFigmaVariables = async (vars: VariablesApi, styles?: StylesRead
 
   const inPalette = inAxis(PALETTE_AXIS);
   const palette = palCol
-    ? allVars
-        .filter((v) => v.variableCollectionId === palCol.id && inPalette(v.name))
-        .map((v) => ({ name: v.name, scopes: v.scopes, hidden: v.hiddenFromPublishing }))
+    ? held(palCol)
+        .filter(({ name }) => inPalette(name))
+        .map(({ v, name }) => ({ name, scopes: v.scopes, hidden: v.hiddenFromPublishing }))
     : [];
 
   // modeId → mode name, so the snapshot is keyed by human mode names (light/dark/…), not Figma ids.
   const modeName = new Map((colCol?.modes ?? []).map((m) => [m.modeId, m.name] as const));
   const color = colCol
-    ? allVars
-        .filter((v) => v.variableCollectionId === colCol.id)
-        .map((v) => {
+    ? held(colCol)
+        .map(({ v, name: varName }) => {
+          const raws = v.valuesByMode;
           const valuesByMode: Record<string, ReadValue> = {};
           for (const [modeId, name] of modeName) {
-            const raw = v.valuesByMode[modeId];
+            const raw = raws[modeId];
             if (raw === undefined) continue; // mode carries no value for this var
             if (isAlias(raw)) valuesByMode[name] = { alias: nameById.get(raw.id) ?? null };
             else if (isAliasWithOpacity(raw)) valuesByMode[name] = {
@@ -97,7 +106,7 @@ export const readFigmaVariables = async (vars: VariablesApi, styles?: StylesRead
             else if (isRgb(raw)) valuesByMode[name] = { r: raw.r, g: raw.g, b: raw.b, a: raw.a ?? 1 };
             // non-colour literals (string/number/boolean) can't occur on a COLOR var — skip defensively
           }
-          return { name: v.name, scopes: v.scopes, valuesByMode };
+          return { name: varName, scopes: v.scopes, valuesByMode };
         })
     : [];
 
@@ -111,18 +120,19 @@ export const readFigmaVariables = async (vars: VariablesApi, styles?: StylesRead
     if (!coll) continue;
     const owns = inAxis(key);
     const modeNameF = new Map(coll.modes.map((m) => [m.modeId, m.name] as const));
-    float[key] = allVars
-      .filter((v) => v.variableCollectionId === coll.id && owns(v.name))
-      .map((v) => {
+    float[key] = held(coll)
+      .filter(({ name }) => owns(name))
+      .map(({ v, name }) => {
+        const raws = v.valuesByMode;
         const valuesByMode: Record<string, ReadValue> = {};
         for (const [modeId, mName] of modeNameF) {
-          const raw = v.valuesByMode[modeId];
+          const raw = raws[modeId];
           if (raw === undefined) continue;
           if (isAlias(raw)) valuesByMode[mName] = { alias: nameById.get(raw.id) ?? null };
           else if (typeof raw === 'number') valuesByMode[mName] = raw;
           // a FLOAT var can't hold RGB/string/boolean — skip defensively
         }
-        return { name: v.name, scopes: v.scopes, hidden: v.hiddenFromPublishing, valuesByMode };
+        return { name, scopes: v.scopes, hidden: v.hiddenFromPublishing, valuesByMode };
       });
   }
 
@@ -135,19 +145,20 @@ export const readFigmaVariables = async (vars: VariablesApi, styles?: StylesRead
     if (!coll) continue;
     const owns = inAxis(key);
     const modeNameF = new Map(coll.modes.map((m) => [m.modeId, m.name] as const));
-    font[key] = allVars
-      .filter((v) => v.variableCollectionId === coll.id && owns(v.name))
-      .map((v) => {
+    font[key] = held(coll)
+      .filter(({ name }) => owns(name))
+      .map(({ v, name }) => {
+        const raws = v.valuesByMode;
         const valuesByMode: Record<string, ReadValue> = {};
         for (const [modeId, mName] of modeNameF) {
-          const raw = v.valuesByMode[modeId];
+          const raw = raws[modeId];
           if (raw === undefined) continue;
           if (isAlias(raw)) valuesByMode[mName] = { alias: nameById.get(raw.id) ?? null };
           else if (typeof raw === 'number') valuesByMode[mName] = raw;
           // STRING family values (`typeof raw === 'string'`) aren't surfaced in ReadValue — the
           // name-level verify only needs presence + the weight-role alias graph. Skip defensively.
         }
-        return { name: v.name, scopes: v.scopes, hidden: v.hiddenFromPublishing, valuesByMode };
+        return { name, scopes: v.scopes, hidden: v.hiddenFromPublishing, valuesByMode };
       });
   }
 
@@ -155,23 +166,24 @@ export const readFigmaVariables = async (vars: VariablesApi, styles?: StylesRead
   const brandCol = collections.find((c) => c.name === BRAND_COLLECTION);
   const brand = brandCol ? (() => {
     const modeNameB = new Map(brandCol.modes.map((m) => [m.modeId, m.name] as const));
-    return allVars.filter((v) => v.variableCollectionId === brandCol.id).map((v) => {
+    return held(brandCol).map(({ v, name }) => {
+      const raws = v.valuesByMode;
       const valuesByMode: Record<string, ReadValue> = {};
       for (const [modeId, mName] of modeNameB) {
-        const raw = v.valuesByMode[modeId];
+        const raw = raws[modeId];
         if (raw === undefined) continue;
         if (isAlias(raw)) valuesByMode[mName] = { alias: nameById.get(raw.id) ?? null };
         else if (isRgb(raw)) valuesByMode[mName] = { r: raw.r, g: raw.g, b: raw.b, a: raw.a ?? 1 };
         else if (typeof raw === 'number') valuesByMode[mName] = raw;
       }
-      return { name: v.name, scopes: v.scopes, hidden: v.hiddenFromPublishing, valuesByMode };
+      return { name, scopes: v.scopes, hidden: v.hiddenFromPublishing, valuesByMode };
     });
   })() : undefined;
 
   // MOTION (#5736): the `motion` collection's links. Only the name and the values are read, since nothing checks its
   // scopes or publishing, so the axis costs two reads a row and the one pass that finds them.
   const motionCol = collections.find((c) => c.name === 'motion');
-  const motion = motionCol && allVars.filter((v) => v.variableCollectionId === motionCol.id).map((v) => {
+  const motion = motionCol && held(motionCol).map(({ v, name }) => {
     const raws = v.valuesByMode;
     const valuesByMode: Record<string, ReadValue> = {};
     for (const m of motionCol.modes) {
@@ -181,7 +193,7 @@ export const readFigmaVariables = async (vars: VariablesApi, styles?: StylesRead
       else if (typeof raw === 'number') valuesByMode[m.name] = raw;
       // An EASING curve is an object `ReadValue` has no shape for, and no check reads one: left out.
     }
-    return { name: v.name, valuesByMode };
+    return { name, valuesByMode };
   });
 
   // STYLE + TEXT-STYLE NAMES — local Effect + Paint + Text style NAMES. Name-level for effects and
