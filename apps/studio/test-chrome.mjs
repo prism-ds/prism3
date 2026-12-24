@@ -13205,7 +13205,7 @@ for (const host of ['web', 'figma']) {
     await page.reload({ waitUntil: 'networkidle' });
     await hooks.need(page, '[data-p3="frame"]');
     await goPlace(page, 'layout');
-    const said = await page.evaluate(() => ['max', 'narrow'].map((k) => { const r = document.querySelector(`[data-p3="container-${k}-range"]`); return [r?.value, r?.getAttribute('aria-valuetext')]; }));
+    const said = await page.evaluate(() => ['[data-p3="container-max-range"]', '[data-p3="container-narrow-range"]'].map((sel) => { const r = document.querySelector(sel); return [r?.value, r?.getAttribute('aria-valuetext')]; }));
     ok(JSON.stringify(said) === '[["1680","1680px · wide"],["600","600px · tight"]]', `#5996 Layout: container widths written as words read as their numbers (${JSON.stringify(said)})`);
   } catch (e) {
     ok(false, `#5996 Layout: the case stopped at a step that threw — ${stopped(e)}`);
