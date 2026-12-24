@@ -34,7 +34,7 @@ import type { Point, WindowAt } from './window-place';
 import type { MainToUi, UiToMain, StyleGuideOptions, RunProgressKind, PruneGroups, PruneHold } from './messages';
 import { createRunGuard, guardFor, writes, busyMessage } from './run-guard';
 import { announces, agentDoneNotice } from './agent-run-notice';
-import { DEV_NOTICES, NOTICES, tell, type Notice } from './notices';
+import { tellFigma, tellFigmaDev, type NoticeId } from './notices';
 import type { WriteCmd } from './run-guard';
 import { strandedCollections, ownedModeIds } from './write-figma';
 import { classifyFile, libraryFileOf, outcomeOf, probeFile, type FileKindApi } from './file-kind';
@@ -127,6 +127,7 @@ import { locateSets, previewUpdate, captureBaselines, previewVerdict, captureVer
 import type { UpdateHost, UpdateTarget } from './update-plan';
 import { scanForPanel } from './panel-scan';
 import { scanLayers } from './layer-scan';
+import { applyRemap, remapVerdict, type RemapHost } from './remap-apply';
 import { scopeWatch } from './scan-scope';
 import { ownBindings } from './own-bindings';
 import { matchTargets, type TargetsHost } from './match-targets';
@@ -1925,7 +1926,8 @@ const queueRoot = (): QueueRoot => figma.root as unknown as QueueRoot;
 const queueable = (id: string): boolean => componentDefs.some((d) => d.id === id && !!d.figmaProperties);
 const queuedFor = (present: readonly string[]): string[] => visibleOf(readQueue(queueRoot()), queueable, present);
 /** Say a line in Figma's own toast, from the list (`notices.ts`, #5484). */
-const say = <A extends unknown[]>(n: Notice<A>, args: A, action?: () => void): { cancel: () => void } | null => tell((m, o) => figma.notify(m, o), n, args, action);
+const hostToast: Parameters<typeof tellFigma>[0] = (m, o) => figma.notify(m, o);
+const sayNotice = <K extends NoticeId>(id: K, args: Parameters<typeof tellFigma<K>>[2], action?: () => void): { cancel: () => void } | null => tellFigma(hostToast, id, args, action);
 /** #4541 (owner decision 2026-12-17: refuse): Documentation's save and the add queue write the file root, so while a run
  *  holds the file (`guard`, any write, the panel's or an agent's) they are refused and write nothing. The words are the
  *  busy refusal's (`busyMessage`), naming the run that holds the file. The panel hears them as a host notice, since its
@@ -1935,7 +1937,7 @@ const refusedWhileHeld = (sink: ActionSink): string | null => {
   const held = guard.held();
   const message = held ? busyMessage(held) : newerFileMessage(figma.root); // #6013
   if (!message) return null;
-  if (sink === uiSink) { if (held) say(NOTICES['file-held'], [held]); else say(NOTICES['file-newer-save'], [message]); }
+  if (sink === uiSink) { if (held) sayNotice('file-held', [held]); else sayNotice('file-newer-save', [message]); }
   return message;
 };
 /** The panel's queue write: set or clear `ids`' keys, then clear the keys a read leaves out (the sets the file holds,
@@ -2115,7 +2117,7 @@ let newerSaid = false;
 const asNewer = (m: Extract<MainToUi, { type: 'file-sets' }>): Extract<MainToUi, { type: 'file-sets' }> => {
   const error = newerFileMessage(figma.root);
   if (!error) return m;
-  if (!newerSaid) { newerSaid = true; say(NOTICES['file-newer'], [error]); }
+  if (!newerSaid) { newerSaid = true; sayNotice('file-newer', [error]); }
   return { type: 'file-sets', present: m.present, setUp: m.setUp, due: {}, queued: [], error, newer: true, ...(m.partial ? { partial: true as const } : {}), ...(m.atOpen ? { atOpen: true as const } : {}) };
 };
 /** `atOpen`: the read after open (#3110), as against an answer to the panel's own `file-sets-request`. It now yields, so
@@ -3029,6 +3031,20 @@ const layerScan = async (choice: ScopeChoice, input?: BrandInput): Promise<void>
   }
 };
 
+/** #5563: set by `remap-stop`, read by the running Remap between two layers. Cleared when a run starts. */
+let remapStop = false;
+const REMAP_FAILED = '✗ nothing was remapped';
+/** #5563: Remap's matches, written (`remap-apply.ts`). A run that could not start says why, and has written nothing. */
+const remapApply = async (m: Extract<UiToMain, { type: 'remap-apply' }>, sink: ActionSink): Promise<void> => {
+  remapStop = false;
+  try {
+    const r = await applyRemap(figma as unknown as RemapHost, m.edits, m.include, { name: m.name, stopped: () => remapStop, progress: (p) => postToUi({ type: 'remap-progress', ...p }) });
+    sink.post(remapVerdict(r, m.name, m.read));
+  } catch (e) {
+    sink.post({ type: 'remap-result', ok: false, headline: REMAP_FAILED, summary: `write failed: ${failureDetail(e)}`, causes: [], result: null });
+  }
+};
+
 /**
  * WHAT THE BUILD STYLE GUIDES PAGE SHOWS (S11.2): the file's collections, variables and text styles, the tables an
  * unfiltered run would draw, and whether Set up file has run (`catalogFor`, `isSetUp`). Reads only; posts one
@@ -3208,7 +3224,7 @@ const refusal = (cmd: WriteCmd, agent: boolean, held: WriteCmd): MainToUi => ({ 
  *  every page that can ask shows the refusal. */
 const newerRefusal = (cmd: WriteCmd, agent: boolean): (MainToUi & { type: 'refused' }) | null => {
   const message = cmd === 'set-properties' ? null : newerFileMessage(figma.root);
-  if (message && !agent) say(NOTICES['file-newer'], [message]);
+  if (message && !agent) sayNotice('file-newer', [message]);
   return message ? { type: 'refused', code: 'newer-file', cmd, agent, message, held: cmd } : null;
 };
 /** #4158: close the undo step the plugin's earlier actions are in. A host without it (a Node shim) has nothing to close. */
@@ -3559,7 +3575,7 @@ let announced: { id: string; cmd: string; notice: { cancel: () => void } | null 
  *  an agent's or a run's. */
 let addNotice: { cancel: () => void } | null = null;
 /** Show a kept add's notice, one at a time; View updates opens Update file. */
-const addNoticeOf = (kind: AddKind): void => { try { addNotice?.cancel(); } catch { /* already gone */ } addNotice = say(NOTICES[kind === 'again' ? 'add-again' : 'add-kept'], [], () => { setMinimized(false); postToUi({ type: 'open-update-file' }); }); };
+const addNoticeOf = (kind: AddKind): void => { try { addNotice?.cancel(); } catch { /* already gone */ } addNotice = sayNotice(kind === 'again' ? 'add-again' : 'add-kept', [], () => { setMinimized(false); postToUi({ type: 'open-update-file' }); }); };
 /** #4690: every command this build answers, in `status`'s order. A dev build answers its dev commands after the stable
  *  ones (#2530); a release build's list has `scan-facts` only, which ships in both released plugins since #2075 S2
  *  (Q-SA11 A). Read at call time, like every `PRISM3_DEV` branch. The link publishes
@@ -3593,7 +3609,7 @@ const dispatch = createDispatcher({
       ...(busy ? { busy: true as const } : {}) });
     if (busy) {
       try { announced?.notice?.cancel(); } catch { /* a notice; never fails the command */ }
-      announced = { id, cmd, notice: say(NOTICES['agent-running'], [cmd]) };
+      announced = { id, cmd, notice: sayNotice('agent-running', [cmd]) };
     }
   },
   onFinish: (id, cmd) => { agentCmd = null; agentStop.finish(id); postToUi({ type: 'agent-finished', id, cmd }); },
@@ -3704,7 +3720,7 @@ export const agentLink = createAgentLink({
     if (!done || !announced) return;
     try { announced.notice?.cancel(); } catch { /* a notice; never fails the command */ }
     announced = null;
-    say(NOTICES[state.lastCommand?.ok ? 'agent-finished' : 'agent-unfinished'], [done]);
+    sayNotice(state.lastCommand?.ok ? 'agent-finished' : 'agent-unfinished', [done]);
   },
 });
 // Closing the plugin ends the session, so the link record goes (#4735) — an agent reading no `link` then knows
@@ -3726,7 +3742,7 @@ onUiMessage((msg: UiToMain) => {
           .then((v: unknown) => {
             if (v !== true || agentLinkSwitched) return;
             agentLink.setOn(true);
-            say(DEV_NOTICES['agent-link-kept'], []);
+            tellFigmaDev(hostToast, 'agent-link-kept');
           }).catch(() => {/* storage unavailable: off */});
       }
       void sendThemePref();
@@ -3821,7 +3837,7 @@ onUiMessage((msg: UiToMain) => {
     case 'run-ended': {
       // #533 (Q110 A): a short completion notice, only while minimized to the strip; the detail stays in Activity.
       const n = runNotice(msg.line, beforeStrip !== null);
-      if (n) say(NOTICES['run-ended'], [n], () => { setMinimized(false); });
+      if (n) sayNotice('run-ended', [n], () => { setMinimized(false); });
       return;
     }
     case 'hand-edits-request':
@@ -3912,6 +3928,13 @@ onUiMessage((msg: UiToMain) => {
     case 'layer-scan':
       // #5563 — which layers hold each value. A read: never guarded.
       void layerScan(msg.scope, msg.input);
+      return;
+    case 'remap-apply':
+      // #5563 — Remap's matches, under the file-wide hold. A development build only, as the page that sends it is.
+      if (typeof PRISM3_DEV === 'boolean' && PRISM3_DEV) void guarded('remap', remapApply)(msg, uiSink);
+      return;
+    case 'remap-stop':
+      remapStop = true;
       return;
     case 'scan-stop':
       scanStop = true;

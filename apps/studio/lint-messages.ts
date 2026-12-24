@@ -4,19 +4,21 @@
  *   npx tsx apps/studio/lint-messages.ts
  *
  * The strip under the top bar, the panel's toast and Figma's own toast say what the two lists hold, by id:
- * `src/state/messages.ts` (the panel) and `apps/plugin/src/notices.ts` (the main thread). Five rules, each failing by name:
- *   · [listed]   code draws one of the three around its list: a `figma.notify` outside `notices.ts`' one caller, a strip
- *                shown something other than `message(…)`, a toast or a strip built somewhere new, words handed to a toast raw.
+ * `src/state/messages.ts` (the panel) and `apps/plugin/src/notices.ts` (the main thread). Six rules, each failing by name:
+ *   · [listed]   code draws one of the three around its list: a second `notify`, however it is reached, a line in Figma's
+ *                toast said by anything but its id, a strip that can be shown something other than `message(…)`, in any branch
+ *                of a choice, a toast or a strip built somewhere new, words handed to a toast raw.
  *   · [action]   a danger or a warning that lasts gives nothing to do.
  *   · [plain]    a title or a sentence holds an error class, an arrow, a token path or "the engine". Those go in Details.
+ *   · [raw]      the same, once a caller's text is let into it.
  *   · [toast]    a toast is a danger or a warning.
  *   · [sample]   a message has no sample here, so none of the rules above has read it.
- * A sixth, [stale], fails an exception below that nothing needs any more, so TODAY only shrinks.
+ * A seventh, [stale], fails an exception below that nothing needs any more, so TODAY only shrinks.
  *
  * HOW IT COMPARES TWO INDEPENDENT THINGS (docs/34). The subject is what each entry says when it is called, and the source
  * text. The patterns, the samples and the exceptions are typed here and read from neither list. Each sample is given
  * twice: with plain words, and with every string in it replaced by RAW, so an entry that puts a caller's text in its
- * sentence is caught whatever that text is today. `selfCheck` runs each pattern on a line that has it and one that doesn't.
+ * sentence is caught whatever that text is today ([raw]). An exception to that leaves the message's own words held. `selfCheck` runs each pattern on a line that has it and one that doesn't.
  *
  * TODAY holds what the lists still say that a rule forbids, as they said it before this gate, each with why and what ends
  * it. The words are the owner's, and change with the card (#5484, step 7). Add to it only with a reason a reviewer can check.
@@ -24,7 +26,10 @@
  * WHAT IT DOES NOT READ: messages beside a field or a row (about 100), and History's lines. They join the list family by
  * family, and this gate holds each as it comes.
  *
- * MUTATIONS, each proven red by name, then restored: `figma.notify('x')` added to `main.ts` → [listed] figma.notify;
+ * MUTATIONS, each proven red by name, then restored: `figma.notify('x')`, `figma?.notify('x')` or `const { notify } = figma` in `main.ts`
+ * → [listed] notify; `sayNotice({ … } as never, [])`, and `tellFigma` or `hostToast` called again → [listed]; one branch of
+ * `globalErr.show(x ? message(…) : { … })` a literal → [listed] show; "The engine" before the words of `change-refused`, which
+ * [raw] excuses → [plain];
  * `globalErr.show({ … })` in `main.ts` → [listed] show; `toast.say('x')` → [listed] toast.say; `actions` dropped from
  * `not-saving` → [action]; "→" or "the engine" in a sentence → [plain]; `run-finished` made a warning → [toast]; an entry
  * added to a list alone → [sample]; an exception for `not-saving` added to TODAY → [stale].
@@ -70,7 +75,8 @@ const TODAY: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'change-refused': `Undo is in the page, and the message names no button: ${CARD}`, 'review-not-kept': `Start's own buttons finish or export the review: ${CARD}`,
     'kept-work-unread': `closing Prism3 is the way out, and no button can do it: ${CARD}`,
   },
-  plain: {
+  // Read with raw text only: its own words are held to [plain] like any other's.
+  raw: {
     'file-brand-unreadable': `the host's reason is in the title: ${CARD}`, 'change-refused': `the refusal is in the title: ${CARD}`, 'first-breakpoint-refused': `the same: ${CARD}`,
     'file-brand-updated': `each repair's own line is in the title: ${CARD}`, 'saved-brand-updated': `the same: ${CARD}`,
     'file-newer-save': 'the caller\'s sentence, written once for the notice and the refusal (`build-stamp.ts`)', 'file-newer': 'the same',
@@ -83,7 +89,11 @@ const TODAY: Readonly<Record<string, Readonly<Record<string, string>>>> = {
 };
 /** Where one of the three is built or called, with how many times: typed here, so a new one is seen. */
 const CALLS: readonly (readonly [what: string, re: RegExp, at: Readonly<Record<string, number>>, instead: string])[] = [
-  ['figma.notify', /\bfigma\s*\.\s*notify\s*\(/g, { 'apps/plugin/src/main.ts': 1 }, 'say it with `say(NOTICES[…], …)`'],
+  // By the name, however it is reached: `figma?.notify`, or taken out of `figma` first.
+  ['notify', /\bnotify\b/g, { 'apps/plugin/src/main.ts': 1 }, 'put it in NOTICES and say it with `sayNotice(id, …)`'],
+  ['tellFigma(', /\btellFigma\(/g, { 'apps/plugin/src/main.ts': 1 }, 'say it with `sayNotice(id, …)`'],
+  ['tellFigmaDev(', /\btellFigmaDev\(/g, { 'apps/plugin/src/main.ts': 1 }, 'a development build has one line of its own'],
+  ['hostToast', /\bhostToast\b/g, { 'apps/plugin/src/main.ts': 3 }, 'it takes any words: say it with `sayNotice(id, …)`'],
   ['errorStrip(', /\berrorStrip\(\)/g, { 'apps/studio/src/main.ts': 1 }, 'the panel has one strip: show a listed message in it'],
   ['mountToast(', /\bmountToast\((?!role)/g, { 'apps/studio/src/shell/update-file.ts': 1 }, 'the panel has one toast'],
   ['toast.say(', /\btoast\.say\(/g, { 'apps/studio/src/shell/update-file.ts': 1 }, 'a run\'s words come through `onEnd`, from the list'],
@@ -109,7 +119,7 @@ export const problemsOf = (m: Read, sample: readonly unknown[], fixed: boolean):
   for (const [how, args] of [['', sample], ...(fixed ? [] : [[', given raw text by its caller', sample.map(raw)] as const])] as const) {
     const said = m.say(args);
     const hit = PLAIN.find(([, re]) => re.test(said.title) || re.test(said.body ?? ''));
-    if (hit) { out.push(['plain', `says ${hit[0]}${how}: "${said.title}${said.body ? ` ${said.body}` : ''}"`]); break; }
+    if (hit) out.push([how ? 'raw' : 'plain', `says ${hit[0]}${how}: "${said.title}${said.body ? ` ${said.body}` : ''}"`]);
   }
   return out;
 };
@@ -118,7 +128,7 @@ const selfCheck = (): void => {
   for (const [name, re, has, hasNot] of PLAIN) if (!re.test(has) || re.test(hasNot)) fail('self-check', `the pattern for ${name} no longer tells "${has}" from "${hasNot}"`);
   const bad: Read = { id: 'x', type: 'banner', level: 'warning', acts: 0, say: (a) => ({ title: String(a[0]) }) };
   const rules = (m: Read, fixed = false): string => problemsOf(m, ['Plain words.'], fixed).map(([r]) => r).join();
-  if (rules(bad) !== 'action,plain' || rules({ ...bad, type: 'toast' }, true) !== 'toast' || rules({ ...bad, acts: 1 }, true) !== '') fail('self-check', 'the rules no longer find a planted fault, or find one in a clean message');
+  if (rules(bad) !== 'action,raw' || rules({ ...bad, acts: 1, say: () => ({ title: 'The engine refused it' }) }) !== 'plain,raw' || rules({ ...bad, type: 'toast' }, true) !== 'toast' || rules({ ...bad, acts: 1 }, true) !== '') fail('self-check', 'the rules no longer find a planted fault, or find one in a clean message');
 };
 selfCheck();
 
@@ -143,13 +153,47 @@ for (const [what, re, at, instead] of CALLS) for (const [f, s] of sources) {
   if (n > want) fail('listed', `${what} is in ${f} ${n} time(s), ${want} expected: ${instead}`);
   if (n < want) fail('stale', `${what} is expected ${want} time(s) in ${f}, and is there ${n}: update CALLS`);
 }
-const SHOWN = /\bglobalErr\??\.show\(/g, LISTED = /^(?:[\w ?.!='-]*\? *)?(?:message\(|overwriteConfirm\(|migratedNote\)|null\))/;
-let shown = 0;
-for (const [f, s] of sources) for (const m of s.matchAll(SHOWN)) {
-  shown++;
-  const rest = s.slice(m.index + m[0].length);
-  if (!LISTED.test(rest)) fail('listed', `${f}:${s.slice(0, m.index).split('\n').length} shows the strip something other than a listed message: ${rest.slice(0, 50).replace(/\s+/g, ' ')}`);
+/** Where the bracket opened at `i` closes, past strings, or -1. */
+const closes = (s: string, i: number): number => {
+  let depth = 0;
+  for (let k = i; k < s.length; k++) {
+    const c = s[k];
+    if (c === "'" || c === '"' || c === '`') { for (k++; k < s.length && s[k] !== c; k++) if (s[k] === '\\') k++; }
+    else if ('([{'.includes(c)) depth++;
+    else if (')]}'.includes(c) && --depth === 0) return k;
+  }
+  return -1;
+};
+/** What an expression can come to: itself, or every branch of the choices it makes. */
+const branches = (x: string): string[] => {
+  let asked = -1, open = 0;
+  for (let k = 0; k < x.length; k++) {
+    const c = x[k];
+    if ('([{'.includes(c)) { const e = closes(x, k); if (e < 0) return [x]; k = e; }
+    else if (c === "'" || c === '"' || c === '`') { for (k++; k < x.length && x[k] !== c; k++) if (x[k] === '\\') k++; }
+    else if (c === '?' && (x[k + 1] === '.' || x[k + 1] === '?')) k++;
+    else if (c === '?') { if (asked < 0) asked = k; open++; }
+    else if (c === ':' && asked >= 0 && --open === 0) return [...branches(x.slice(asked + 1, k)), ...branches(x.slice(k + 1))];
+  }
+  return [x.trim()];
+};
+/** A listed message, whole: nothing may stand beside the call (`message(…) ?? { … }`). */
+const isListed = (x: string): boolean => /^(?:null|migratedNote)$/.test(x) || (/^(?:message|overwriteConfirm)\(/.test(x) && closes(x, x.indexOf('(')) === x.length - 1);
+const isNoticeId = (x: string): boolean => /^'[a-z-]+'$/.test(x);
+if (branches("a ? message('x', [b ? 1 : 2]) : c?.d ? null : { title: 'e' }").join('|') !== "message('x', [b ? 1 : 2])|null|{ title: 'e' }" || isListed("message('x', []) ?? y")) fail('self-check', 'a choice is no longer read to its last branch');
+let shown = 0, noticed = 0;
+for (const [f, s] of sources) for (const m of s.matchAll(/\b(globalErr\??\.show|sayNotice)\(/g)) {
+  const from = m.index + m[0].length, strip = m[1] !== 'sayNotice';
+  const all = s.slice(from, closes(s, from - 1));
+  // `sayNotice`'s id is its first argument.
+  let cut = all.length;
+  if (!strip) for (let k = 0; k < all.length; k++) { if ('([{'.includes(all[k])) k = closes(all, k); else if (all[k] === ',') { cut = k; break; } }
+  if (strip) shown++; else noticed++;
+  for (const b of branches(all.slice(0, cut))) if (!(strip ? isListed(b) : isNoticeId(b))) {
+    fail('listed', `${f}:${s.slice(0, m.index).split('\n').length} ${strip ? 'shows the strip something other than a listed message' : "says something in Figma's toast that isn't an id of NOTICES"}: ${b.slice(0, 60).replace(/\s+/g, ' ')}`);
+  }
 }
+if (noticed < 6) fail('self-check', `only ${noticed} calls of sayNotice were found`);
 if (shown < 10) fail('self-check', `only ${shown} calls that show the strip were found`);
 
 for (const f of failures) console.error(`  ✗ ${f}`);

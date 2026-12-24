@@ -86,3 +86,10 @@ export const ledgerNames = (def: string, name: string, ledger: readonly Componen
   const ids = [def, ...formerDefIds(def, ledger)];
   return ledger.some((r) => ids.includes(r.def) && ((r.kind === 'property' && r.property === name) || (r.kind === 'property-rename' && r.from === name) || (r.kind === 'slot' && r.booleans.includes(name))));
 };
+
+/** #5928: whether the ledger says Prism3 took the variant property `axis` off this def. `lint-component-renames.ts` holds the
+ *  ledger to an entry for each one that goes, so any other a set has beyond its plan is someone's own. */
+export const ledgerDropsAxis = (def: string, axis: string, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): boolean => {
+  const ids = [def, ...formerDefIds(def, ledger)];
+  return ledger.some((r) => ids.includes(r.def) && ((r.kind === 'merge' && r.axis === axis) || (r.kind === 'drop' && r.axis === axis && r.value === undefined)));
+};

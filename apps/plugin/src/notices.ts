@@ -1,10 +1,10 @@
 /**
  * EVERY LINE THE MAIN THREAD SAYS IN FIGMA'S OWN TOAST, BY ID (#5484, "Messages, round three", step 2). The panel's messages
  * are in `apps/studio/src/state/messages.ts`; these are the ones said over the canvas, where the panel may be minimized or
- * not the place looked at. `tell` is the one caller of `figma.notify`, which `apps/studio/lint-messages.ts` holds.
+ * not the place looked at. `tellFigma` is the one way to `figma.notify`, which `apps/studio/lint-messages.ts` holds.
  *
  * Nothing on screen changed with this file: each line, its time and its button are the ones it had, and its words stay with
- * the module that tests them. `level` is what the message is; Figma's toast draws none of it yet (Q-MS8).
+ * the module that tests them. A line is said by its id, never handed over, so one that isn't here doesn't compile. `level` is what the message is; Figma's toast draws none of it yet (Q-MS8).
  *
  * Pure: no `figma`. `main.ts` passes `figma.notify`.
  */
@@ -16,7 +16,7 @@ import { RUN_NOTICE_ACTION, RUN_NOTICE_MS } from './run-notice';
 /** What a message costs the person if they leave it, in the names Prism3's own Banner has for its tones. Here, and not beside
  *  the panel's list, because the main thread compiles without the page's types. */
 export type MessageLevel = 'danger' | 'warning' | 'info' | 'success';
-export type Notice<A extends unknown[] = never[]> = { readonly level: MessageLevel; readonly say: (...args: A) => string; /** In ms; Figma's own when absent. */ readonly ms?: number; readonly action?: string };
+type Notice<A extends unknown[] = never[]> = { readonly level: MessageLevel; readonly say: (...args: A) => string; /** In ms; Figma's own when absent. */ readonly ms?: number; readonly action?: string };
 const line = (s: string): string => s;
 const same = (s: string) => (): string => s;
 
@@ -45,9 +45,14 @@ export const DEV_NOTICES = {
 type Handle = { cancel: () => void };
 type Host = (message: string, options?: { timeout?: number; button?: { text: string; action: () => void } }) => Handle;
 
-/** Say `n`; its handle, or null when the host refused it. A notice never fails what it is about. */
-export const tell = <A extends unknown[]>(host: Host, n: Notice<A>, args: A, action?: () => void): Handle | null => {
+const show = <A extends unknown[]>(host: Host, n: Notice<A>, args: A, action?: () => void): Handle | null => {
   const button = n.action !== undefined && action ? { text: n.action, action } : null;
   const o = { ...(n.ms !== undefined ? { timeout: n.ms } : {}), ...(button ? { button } : {}) };
   try { return Object.keys(o).length ? host(n.say(...args), o) : host(n.say(...args)); } catch { return null; }
 };
+export type NoticeId = keyof typeof NOTICES;
+type Args<K extends NoticeId> = Parameters<(typeof NOTICES)[K]['say']>;
+/** Say the notice `id`; its handle, or null when the host refused it. A notice never fails what it is about. */
+export const tellFigma = <K extends NoticeId>(host: Host, id: K, args: Args<K>, action?: () => void): Handle | null => show(host, NOTICES[id] as unknown as Notice<unknown[]>, args, action);
+/** The same for a development build's, on its own so a release drops it with its one caller. */
+export const tellFigmaDev = (host: Host, id: keyof typeof DEV_NOTICES): Handle | null => show(host, DEV_NOTICES[id], []);
