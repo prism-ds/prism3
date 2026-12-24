@@ -838,6 +838,9 @@ export type MainToUi =
       /** #5198 slice 2: what Theme would change, from the value record Apply Theme last stamped (`theme-record.ts`); null
        *  while `theme` is false and for a file with no whole record. */
       themeDetail?: ThemeDetail | null;
+      /** #6017: the fonts the last Theme run lacked, when nothing else makes Theme due. With `theme` false, still
+       *  missing here; with it true, here now, and the reason Theme is due. */
+      themeFonts?: string[];
       /** #5415: as `file-sets`' `cover`. */
       cover?: 'missing' | 'stale';
       /** #3137: as `file-sets`' `unpaneled`, from the census the last full read made (no page load), and absent while
