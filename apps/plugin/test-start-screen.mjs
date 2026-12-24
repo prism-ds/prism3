@@ -51,7 +51,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
 import { spawnSync } from 'node:child_process';
-import { firstLineAndWhy, hookGuard } from '../studio/test-hooks.mjs';
+import { firstLineAndWhy, hookGuard, openScan } from '../studio/test-hooks.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 // Every element below is LOCATED by its `data-p3` hook (F1), never by a class name or a page title. The
@@ -1746,6 +1746,7 @@ console.log('\n8b. the file review and the Tokens tables have names (#6336, #633
     const { page, errors } = await openPanel();
     await post(page, { type: 'restore-input-empty' });
     await waitStart(page, true);
+    await openScan(hooks, page);
     await hooks.click(page.locator('[data-p3="scan-scope-file"]'));
     await hooks.click(page.locator('[data-p3="review-from-file"]'));
     await post(page, { type: 'scan-result', report: JSON.parse(made.stdout || '{}'), fileName: 'Checkout' });
