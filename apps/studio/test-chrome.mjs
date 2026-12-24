@@ -32387,7 +32387,7 @@ for (const theme of ['light', 'dark']) {
     const bar = () => p25Read(page, '[data-p3="update-reading-bar"]', (c) => [[c.width * 0.25, c.height / 2], [c.width * 0.75, c.height / 2], [c.width * 0.25, 1]]);
     // The ring's circle is 36 units wide with r 15: a point on the right is filled at half, one on the left is track; the
     // corner is the panel. The fill is read off the circle's own line, where forced colors draw the hairline track under it.
-    const ring = () => p25Read(page, '[data-p3="update-rail-ring"]', (c) => [[c.width * (34.3 / 36), c.height / 2], [c.width * (3 / 36), c.height / 2], [1, 1]]);
+    const ring = () => p25Read(page, '[data-p3="update-rail-ring"] > svg', (c) => [[c.width * (34.3 / 36), c.height / 2], [c.width * (3 / 36), c.height / 2], [1, 1]]);
     for (const [what, read] of [['bar', bar], ['ring', ring]]) {
       step = `the ${what}`;
       if (what === 'ring') { await hooks.click(page.locator('[data-p3="update-collapse"]'), WAIT); await hooks.need(page, '[data-p3="update-rail-ring"]', WAIT); await settle(page); }
@@ -35073,8 +35073,8 @@ for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [760, 
   const { ctx, page, errors } = await open({ host: 'figma', theme, w, h, scale: SHOTS ? 2 : 1 });
   let step = 'the run';
   try {
-    await r23Start(page, 'c1', 'update-file', { apply: true });
-    const at = async (done, total) => { await r23Progress(page, 'c1', 'update', done, total, 'button'); await r23Shown(page); await page.waitForFunction((t) => document.querySelector('[data-p3="update-rail-count"]')?.textContent === t, `${done}/${total}`, WAIT); await settle(page); return count6425(page); };
+    await postMsg(page, { type: 'agent-started', id: 'c1', cmd: 'update-file', apply: true, busy: true });
+    const at = async (done, total) => { await postMsg(page, { type: 'agent-progress', id: 'c1', progress: { at: '2026-12-24T00:00:00.000Z', phase: 'update', done, total, chunkMs: 0 }, item: 'button' }); await hooks.need(page, '[data-p3="update-rail"]', WAIT); await page.waitForFunction((t) => document.querySelector('[data-p3="update-rail-count"]')?.textContent === t, `${done}/${total}`, WAIT); await settle(page); return count6425(page); };
     const under = (m) => m.inside && m.gap >= 1 && Math.abs(m.off) <= 1 && m.stop;
     step = '576 of 576';
     const a = await at(576, 576);
