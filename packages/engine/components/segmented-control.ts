@@ -35,8 +35,9 @@
  *
  * THE SELECTED LOOK (owner decisions Q336 A and Q342 A, 2026-10-15, #2724; they supersede Q269.3's tint and 2px
  * outline and the track outline Q278 kept): a flat PILL on a neutral track. The selected indicator fills with the
- * first surface step, `color.foreground.primary`, with no border and no shadow; the track under it (the control's)
- * fills with the next, `color.foreground.secondary`, with no outline. Both were page steps (`background.primary` and
+ * `color.foreground.selected`, one step lighter than the track in light and dark (#5483, owner 1 A), with no shadow, and
+ * with an edge in high contrast only, `color.border.selected`, where every surface is one color (#6032 row 3 A); the track under it (the control's)
+ * fills with `color.foreground.secondary`, with no outline. Both were page steps (`background.primary` and
  * `.secondary`) until the owner moved component fills off the page ladder (2026-12-08, #5185). The label in the EMPHASIS weight is
  * the state cue, with a clipped bold reserve so the label box is as wide in both states; the pill against the track
  * has no contrast floor, because it is not the only cue. No brand color anywhere in the control. The label and
@@ -66,7 +67,7 @@ export const segmentedControlSegment: ComponentDef = {
   tileGlyph: TILE_GLYPHS['segmented-control'],
   summary: 'One option of a segmented control. Selected, it shows a flat pill and an emphasis-weight label.',
   description:
-    'One option in a segmented control: a cell as tall as a button, holding the option label and an optional leading icon. A selected option shows a flat pill in the first surface color inside the cell, and its label is set in the emphasis weight. Every option keeps the width of its bold label, so selecting one never moves the others. At hover, an unselected option shows a light neutral wash on the track. SegmentedControl places the options and owns the selection.',
+    'One option in a segmented control: a cell as tall as a button, holding the option label and an optional leading icon. A selected option shows a flat pill inside the cell, one step lighter than the track in light and dark and outlined in high contrast, and its label is set in the emphasis weight. Every option keeps the width of its bold label, so selecting one never moves the others. At hover, an unselected option shows a light neutral wash on the track. SegmentedControl places the options and owns the selection.',
 
   props: [
     { name: 'label', type: 'string', required: true, description: 'The option name: a short noun or noun phrase, one line.' },
@@ -95,6 +96,8 @@ export const segmentedControlSegment: ComponentDef = {
     // THE BOLD RESERVE (Q269.3, Tab's Q226 A construction): a zero-height, clipping frame holding the label in the
     // selected weight, so the label box is always as wide as the bold label.
     'reserve-height': 'space.0',
+    // The selected pill's edge, seen in high contrast only (#6032 row 3 A).
+    'border-width': 'border-width.hairline',
     'ring-width': 'focus.ring.width',
     'ring-offset': 'focus.ring.offset',
 
@@ -132,17 +135,23 @@ export const segmentedControlSegment: ComponentDef = {
     'unselected.icon.hover': 'color.interactive.neutral.icon.hover',
     'unselected.icon.pressed': 'color.interactive.neutral.icon.pressed',
 
-    // SELECTED — the flat pill (Q336 A, Q342 A): the first surface step (#5185), no border, no shadow, unchanged at hover and
+    // SELECTED — the flat pill (Q336 A, Q342 A): a step lighter than the track in every mode with steps (#5483), an edge that
+    // is transparent but in high contrast (#6032), no shadow, unchanged at hover and
     // pressed, so the state-qualified keys fall through to these. The ink is the neutral rest ink.
-    'selected.fill': 'color.foreground.primary',
+    'selected.fill': 'color.foreground.selected',
+    'selected.border': 'color.border.selected',
     'selected.label': 'color.interactive.neutral.text.rest',
     'selected.icon': 'color.interactive.neutral.icon.rest',
 
     // DISABLED — a disabled selected option keeps its pill, so a disabled control still shows its value; the
     // disabled branch applies `disabled.fill` only where the selection has a fill at rest, so an unselected option
-    // stays clear. The ink is the disabled ink, whose own contract is set on the page; the pill's surface step is the
-    // page color or one step off it.
-    'disabled.fill': 'color.foreground.primary',
+    // stays clear. The edge stays too, or high contrast would lose the value. The ink is the disabled
+    // ink, whose own contract is set on the page.
+    'disabled.fill': 'color.foreground.selected',
+    'disabled.border': 'color.border.selected',
+    // On the pill, the disabled ink made for a fill: the pill is a step lighter in dark, where `disabled.text` is 2.55:1.
+    'disabled.label.on-fill': 'color.disabled.on-fill',
+    'disabled.icon.on-fill': 'color.disabled.on-fill',
     'disabled.label': 'color.disabled.text',
     'disabled.icon': 'color.disabled.icon',
   },
@@ -165,13 +174,14 @@ export const segmentedControlSegment: ComponentDef = {
       indicator: {
         kind: 'box',
         role: 'presentation',
-        paintSlots: ['fill', 'overlay'],
+        paintSlots: ['fill', 'overlay', 'border'],
+        strokeWidth: 'border-width',
         children: ['content', 'focusRing'],
         layout: { direction: 'row', align: 'center', justify: 'center', sizing: { x: 'hug', y: 'hug' } },
         grow: true,
         crossAxisFill: true,
         radius: 'indicator-radius',
-        note: 'The indicator, inset 4px inside the cell and as wide as the cell allows. Selected, it is a flat pill in the first surface color, with no border or shadow, and it does not change at hover or press; unselected, it is clear at rest and takes a light neutral wash over the track at hover and press.',
+        note: 'The indicator, inset 4px inside the cell and as wide as the cell allows. Selected, it is a flat pill one step lighter than the track, with no shadow, outlined in the high contrast modes, and it does not change at hover or press; unselected, it is clear at rest and takes a light neutral wash over the track at hover and press.',
       },
       content: {
         kind: 'box', mirror: 'reverses',
@@ -351,14 +361,14 @@ export const segmentedControlSegment: ComponentDef = {
   notes: {
     contested: [],
     unverified: [
-      'In the high-contrast modes the surface steps are one color, so the track and the pill both read as the page and the bold label is the only selection cue there. Allowed by Q336 (the pill has no floor); not yet seen by the owner on a rendered high-contrast file.',
-      'In the dark modes the first surface step is darker than the second, so the pill reads as set into the track rather than raised from it. The same roles in every mode, by design; not yet seen by the owner on a rendered dark file.',
+      'The two role names, color.foreground.selected and color.border.selected, are a draft for the owner (#5483).',
     ],
     evolution: [
       '2026-10-13 (#2418): owner decisions Q269 1–8 A: view behavior by default, a value control not contained tabs, bold when selected with the width held plus tint and 2px outline, the neutral hover wash (provisional), track radius.md and indicator radius.sm (provisional), grow on a nested instance for equal widths, the names and its own page after Tabs, 2–5 segments with 3 shown.',
       '2026-10-13 (#2418): owner decisions Q278 1–6 A, on the built option: the hover wash kept (Q269.4 no longer provisional); the shape kept as built, track radius.md and indicator radius.sm 4px inside, corners non-concentric with no derived radius token; the default label "Option"; a standalone option built at 120 so the indicator has a width to fill, while inside the control it takes its equal share.',
       '2026-10-15 (#2724): owner decisions Q336 A and Q342 A supersede Q269.3\'s tint and 2px outline: the selected option is a flat pill in color.background.primary with no border and no shadow, the emphasis-weight label is the state cue, and the pill holds at hover and press. The hover wash, the shape and the bold reserve are unchanged.',
       '2026-12-08 (#5185, owner): the pill and the disabled pill fill with color.foreground.primary and the track with color.foreground.secondary, surface steps, off the page ladder. Measured over 5 brands × 4 modes: the label clears 4.5:1 on both (lowest 4.61:1) and the focus ring 3:1 against the track (lowest 3.30:1). The pill against the track is 1.14:1 in prism3 light (it was 1.21:1) and has no floor.',
+      '2026-12-23 (#5483, owner 1 A; #6032 row 3 A): the pill fills with color.foreground.selected, one step lighter than the track in light and dark, where it was darker than the track in dark. In high contrast, where the track and the pill are the page color, it draws a 1px edge, color.border.selected.',
     ],
   },
 };

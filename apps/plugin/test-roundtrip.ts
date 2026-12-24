@@ -2432,8 +2432,9 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
   // 35 bordered auto-layout parts, 3 of which paint one weight at every member (radio-control, popover, menu): 32 vary.
   // NavItem's container joins with #4981 (its vertical current item's 2px start edge). StepItem's two lines join with
   // #5564, one-sided strokes that exist at one orientation each.
-  ok(allParts.size === 32 && pairs > 1000 && allOff.length === 0 && anchor === '',
-    `#4599 footprint: every member of each of the ${allParts.size} of 32 bordered parts whose stroke varies reads the same insets, and the same outer size on each hugging axis, along that axis — ${pairs} pairs compared, ${designPairs} left out as two designs, a different padding or rest border on that axis (${[...allParts].map(([k, v]) => `${k}:${v.join('+')}`).join(', ')}); and the medium filled button's first child sits at padding + 1${anchor ? ` — anchor off: ${anchor}` : ''}${allOff.length ? ` — ${allOff.length} off: ${allOff.slice(0, 3).join(' | ')}` : ''}`);
+  // SegmentedControl.Segment's indicator joins with #6032: the selected edge is drawn in high contrast alone.
+  ok(allParts.size === 33 && pairs > 1000 && allOff.length === 0 && anchor === '',
+    `#4599 footprint: every member of each of the ${allParts.size} of 33 bordered parts whose stroke varies reads the same insets, and the same outer size on each hugging axis, along that axis — ${pairs} pairs compared, ${designPairs} left out as two designs, a different padding or rest border on that axis (${[...allParts].map(([k, v]) => `${k}:${v.join('+')}`).join(', ')}); and the medium filled button's first child sits at padding + 1${anchor ? ` — anchor off: ${anchor}` : ''}${allOff.length ? ` — ${allOff.length} off: ${allOff.slice(0, 3).join(' | ')}` : ''}`);
   // #5637 (owner option B, 2026-12-22): THE TRANSPARENT EDGE IS A NAMED VARIABLE. Every stroke at opacity 0 in the catalog, read
   // off the built nodes, is one paint bound to `color/border/transparent`; the sets that draw one, and how many of their
   // members do, are typed here from the build before the change, when all 2,171 were an unbound black at 0%.
@@ -2443,12 +2444,16 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
     'flush-icon-button': 30, 'flush-icon-button-destructive': 30, 'flush-icon-button-neutral': 30,
     'toggle-button': 30, 'toggle-icon-button': 15, 'checkbox-control': 36, 'switch-control': 12, counter: 9,
     'pagination-item': 81, '_slider-thumb': 12, 'nav-item': 36, 'step-item': 12,
+    'segmented-control-segment': 15,   // the unselected segments (#6032)
   };
+  // The one other edge that is clear in light and dark: the selected segment's, drawn in high contrast (#6032).
+  let selectedEdges = 0;
   const edgesOf = (nodesBySet: Map<string, N[]>): { counts: Record<string, number>; off: string[] } => {
     const counts: Record<string, number> = {}, off: string[] = [];
     for (const [id, ms] of nodesBySet) for (const m of ms) for (const n of walkN(m)) {
       const ps = (n.strokes ?? []) as { opacity?: number; boundVariables?: { color?: { id?: string } } }[];
       const bound = ps.some((p) => p.boundVariables?.color?.id === 'V:color/border/transparent');
+      if (ps.length === 1 && ps[0]!.boundVariables?.color?.id === 'V:color/border/selected' && ps[0]!.opacity === 0 && id === 'segmented-control-segment') { selectedEdges++; continue; }
       if (!bound && !ps.some((p) => p.opacity === 0)) continue;
       counts[id] = (counts[id] ?? 0) + 1;
       if (ps.length !== 1 || !bound || ps[0].opacity !== 0) off.push(`${id} ${String(m.name)}/${String(n.name)}: ${JSON.stringify(ps)}`);
@@ -2457,8 +2462,8 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
   };
   const sorted = (o: Record<string, number>): string => JSON.stringify(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1)));
   const edges = edgesOf(builtNodes);
-  ok(sorted(edges.counts) === sorted(CLEAR_EDGES) && edges.off.length === 0,
-    `#5637 transparent edge: the ${Object.keys(edges.counts).length} of 20 sets that draw one bind it to color/border/transparent at 0% on ${Object.values(edges.counts).reduce((a, b) => a + b, 0)} of 2171 members, and no other stroke is at 0%${edges.off.length ? ` — ${edges.off.length} off: ${edges.off.slice(0, 2).join(' | ')}` : ''}${sorted(edges.counts) !== sorted(CLEAR_EDGES) ? ` — counts ${sorted(edges.counts)}` : ''}`);
+  ok(sorted(edges.counts) === sorted(CLEAR_EDGES) && edges.off.length === 0 && selectedEdges === 15,
+    `#5637 transparent edge: the ${Object.keys(edges.counts).length} of 21 sets that draw one bind it to color/border/transparent at 0% on ${Object.values(edges.counts).reduce((a, b) => a + b, 0)} of 2186 members, and no other stroke is at 0% but the ${selectedEdges} of 15 selected segments'${edges.off.length ? ` — ${edges.off.length} off: ${edges.off.slice(0, 2).join(' | ')}` : ''}${sorted(edges.counts) !== sorted(CLEAR_EDGES) ? ` — counts ${sorted(edges.counts)}` : ''}`);
   // MUTATION: one filled button's edge left as it was, a black at 0% bound to nothing. The check names that member.
   {
     const plans = built.get('button')!.map((p) => structuredClone(p));

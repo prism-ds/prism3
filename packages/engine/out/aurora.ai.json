@@ -363,6 +363,24 @@
         "foreground.primary"
       ]
     },
+    "foreground.selected": {
+      "$description": "Selected fill — the selected option on a recessed track, one step lighter than the track in light and dark",
+      "meaning": "Which option is selected on a track",
+      "when_to_use": "The selected option on a recessed track in `foreground.secondary`, such as a segmented control. It is one step lighter than the track in light and dark, so it reads as raised. In high contrast it is the track's own color, so draw `border.selected` around it.",
+      "avoid_when": "Do not use for a card (use `foreground.primary`), a dialog or menu (use `foreground.raised`), or a selected row or tag (use `interactive.primary.subtle-fill.selected`).",
+      "mode_overrides": {
+        "light": "{ads.core.palette.neutral.025}",
+        "dark": "{ads.core.palette.neutral.750}",
+        "hc-light": "{ads.core.palette.white}",
+        "hc-dark": "{ads.core.palette.black}"
+      },
+      "carries": [
+        "text.primary"
+      ],
+      "tracks": [
+        "border.selected"
+      ]
+    },
     "inverse.foreground.primary": {
       "$description": "Inverse / bold surface — the opposite-polarity fill (dark on a light page, light on a dark page)",
       "meaning": "Surface for cards, panels and other containers (inverse band)",
@@ -4688,6 +4706,7 @@
         "foreground.secondary",
         "foreground.tertiary",
         "foreground.raised",
+        "foreground.selected",
         "interactive.primary.overlay.hover",
         "interactive.primary.overlay.pressed",
         "interactive.primary.overlay.selected",
@@ -6723,6 +6742,21 @@
         "hc-light": "{ads.core.palette.transparent}",
         "hc-dark": "{ads.core.palette.transparent}"
       }
+    },
+    "border.selected": {
+      "$description": "Selected edge — transparent here, where the selected fill tells the option apart; in high contrast it is drawn",
+      "meaning": "Separation / structure",
+      "when_to_use": "The 1px edge of the selected option on a track, around `foreground.selected`. It is drawn in the high contrast modes, in `border.tertiary`'s color, and is transparent in light and dark.",
+      "avoid_when": "Do not use where an edge has to show in every mode (use `border.tertiary`) or as the outline of a selected card or tag (use `interactive.primary.indicator.rest`).",
+      "mode_overrides": {
+        "light": "{ads.core.palette.transparent}",
+        "dark": "{ads.core.palette.transparent}",
+        "hc-light": "{ads.core.palette.neutral.950}",
+        "hc-dark": "{ads.core.palette.neutral.025}"
+      },
+      "tracks": [
+        "foreground.selected"
+      ]
     },
     "border.brand": {
       "$description": "brand border — SC 1.4.11 non-text contrast, 3:1",
@@ -10211,6 +10245,7 @@
         "color.foreground.primary",
         "color.foreground.raised",
         "color.foreground.secondary",
+        "color.foreground.selected",
         "color.foreground.tertiary",
         "color.icon.on-brand",
         "color.icon.on-danger",
@@ -10265,6 +10300,7 @@
         "color.field.caret",
         "color.foreground.primary",
         "color.foreground.secondary",
+        "color.foreground.selected",
         "color.foreground.tertiary",
         "color.icon.on-brand",
         "color.icon.on-danger",
@@ -10312,6 +10348,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.border.selected",
         "color.border.transparent",
         "color.field.fill",
         "color.inverse.field.fill",
@@ -10785,6 +10822,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.foreground.selected",
         "color.foreground.tertiary",
         "color.interactive.neutral.border.pressed",
         "color.interactive.neutral.icon.pressed",
@@ -10866,6 +10904,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.border.selected",
         "color.border.tertiary",
         "color.field.caret",
         "color.icon.primary",
@@ -10894,8 +10933,10 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.border.selected",
         "color.border.tertiary",
         "color.foreground.primary",
+        "color.foreground.selected",
         "color.interactive.neutral.on-fill",
         "color.inverse.background.primary",
         "color.inverse.border.tertiary",

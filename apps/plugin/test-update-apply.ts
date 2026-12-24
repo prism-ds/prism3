@@ -8367,8 +8367,9 @@ section('segmented control — sets built with the tinted, outlined look (#2418)
   // primary outline stepping per state, a disabled outline, and the control's track a 1px neutral outline with no
   // fill. Reconstructed from today's defs by putting those facts back, so the subject is the real defs' projection on
   // both sides (as `image` and `accordion` above do). Every expectation below is read off the shim's
-  // nodes by the test. Mutations: the executor's in-place stroke clear skipped → `seg/border removed`,
-  // `seg/track outline removed`.
+  // nodes by the test. Since #5483 and #6032 the pill has its own color and a 1px edge that shows in high contrast only.
+  // Mutations: the executor's in-place stroke clear skipped → `seg/track outline removed`; the def's `selected.border`
+  // dropped → `seg/edge`.
   const SEG = 'segmented-control-segment', CTL = 'segmented-control';
   const segNow = componentDefs.find((x) => x.id === SEG)!;
   const ctlNow = componentDefs.find((x) => x.id === CTL)!;
@@ -8396,11 +8397,12 @@ section('segmented control — sets built with the tinted, outlined look (#2418)
     anatomy: { ...ctlNow.anatomy, parts: { ...ctlNow.anatomy.parts, track: { ...ctlNow.anatomy.parts.track, paintSlots: ['border'], strokeWidth: 'border-width' } } },
   } as typeof ctlNow;
   const stroked = (n: Node | undefined): boolean => ((n?.strokes as { visible?: boolean }[] | undefined) ?? []).some((p) => p.visible !== false);
-  const filledWith = async (w: World, n: Node | undefined): Promise<string> => {
-    const id = ((n?.fills as { boundVariables?: { color?: { id: string } } }[] | undefined) ?? [])[0]?.boundVariables?.color?.id;
+  const paintedWith = (key: 'fills' | 'strokes') => async (w: World, n: Node | undefined): Promise<string> => {
+    const id = ((n?.[key] as { boundVariables?: { color?: { id: string } } }[] | undefined) ?? [])[0]?.boundVariables?.color?.id;
     const v = id && (await w.api.variables.getLocalVariablesAsync()).find((x: { id: string }) => x.id === id);
     return v ? String(v.name).replace(/^[^/]+\//, '') : 'none';
   };
+  const filledWith = paintedWith('fills'), edgedWith = paintedWith('strokes');
 
   // THE OPTION SET.
   const segOld = figmaAnatomySet(seg2418, { swapTarget: SWAP_TARGET });
@@ -8413,12 +8415,15 @@ section('segmented control — sets built with the tinted, outlined look (#2418)
   const segBefore = identityOf(ws.set());
   const sres = await confirm(ws, [{ def: SEG, plans: segNew }]);
   ok(sres.pre.sets[0].counts.update === 30 && applyVerdict(sres.res).ok, `seg/updated: all 30 options read out of date and are updated in place (${JSON.stringify(sres.pre.sets[0].counts)}; ${applyVerdict(sres.res).headline})`);
-  const stillEdged = membersOf(ws.set()).filter((m) => stroked(ind(m))).map((m) => String(m.name));
-  ok(stillEdged.length === 0, `seg/border removed: no option's indicator keeps a stroke (${stillEdged.length} still outlined${stillEdged.length ? `, e.g. ${stillEdged[0]}` : ''})`);
-  // Typed here: the pill is the page surface at every selected state, disabled included.
+  const segVars = new Map((await ws.api.variables.getLocalVariablesAsync()).map((x: { id: string; name: string }) => [x.id, x.name.replace(/^[^/]+\//, '')] as const));
+  const weightOf = (m: Node): string => { const b = (ind(m).boundVariables ?? {}) as Record<string, { id?: string } | undefined>; return [...new Set(['strokeTopWeight', 'strokeRightWeight', 'strokeBottomWeight', 'strokeLeftWeight'].map((k) => segVars.get(String(b[k]?.id)) ?? 'none'))].join(); };
+  const edges = await Promise.all(membersOf(ws.set()).map(async (m) => ({ m, edge: await edgedWith(ws, ind(m)) })));
+  const offEdge = edges.filter(({ m, edge }) => edge !== (selected(m) ? 'color/border/selected' : 'color/border/transparent') || weightOf(m) !== 'border-width/hairline').map(({ m, edge }) => `${String(m.name)} → ${edge} at ${weightOf(m)}`);
+  ok(edges.length === 30 && offEdge.length === 0, `seg/edge: every selected option trades its 2px outline for the 1px color/border/selected, and every other holds color/border/transparent (${offEdge.length} off${offEdge.length ? `, e.g. ${offEdge[0]}` : ''})`);
+  // Typed here: the pill is its own role at every selected state, disabled included.
   const pills = await Promise.all(membersOf(ws.set()).filter(selected).map(async (m) => [String(m.name), await filledWith(ws, ind(m))] as const));
-  const offPill = pills.filter(([, v]) => v !== 'color/foreground/primary');
-  ok(pills.length === 15 && offPill.length === 0, `seg/pill: every selected option's indicator is filled with color/foreground/primary (#5185) (${offPill.length} off${offPill.length ? `, e.g. ${offPill[0].join(' → ')}` : ''})`);
+  const offPill = pills.filter(([, v]) => v !== 'color/foreground/selected');
+  ok(pills.length === 15 && offPill.length === 0, `seg/pill: every selected option's indicator is filled with color/foreground/selected (#5483) (${offPill.length} off${offPill.length ? `, e.g. ${offPill[0].join(' → ')}` : ''})`);
   const segAfter = identityOf(ws.set());
   const segMoved = [...segBefore.members].filter(([name, b]) => segAfter.members.get(name)?.key !== b.key || segAfter.members.get(name)?.kids.get('indicator#0') !== b.kids.get('indicator#0')).map(([n]) => n);
   ok(segMoved.length === 0, `seg/kept: every option keeps its key and its indicator's node id (${segMoved.slice(0, 2).join(', ') || 'none moved'})`);

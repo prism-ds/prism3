@@ -58,10 +58,10 @@ const OPEN_SEGMENTS = new Set(['interactive.0', 'glass.0']);
 const SEGMENT_ORDER: Record<string, string[][]> = {
   background: [INK_ROLES],
   // #3049: the raised surface, the panel over the scrim, follows the three surface tiers it is chosen from.
-  foreground: [['primary', 'secondary', 'tertiary', 'raised', ...INK_ROLES.slice(3)]],
+  foreground: [['primary', 'secondary', 'tertiary', 'raised', 'selected', ...INK_ROLES.slice(3)]],
   text: [INK_ROLES, LINK_STATES],
   icon: [INK_ROLES, LINK_STATES],
-  border: [[...INK_ROLES, 'transparent']],   // #5637: the edge that is never seen, after every edge that is
+  border: [[...INK_ROLES, 'selected', 'transparent']],   // #5637: the edge that is never seen, after every edge that is
   // `halo` (#5185): the slider thumb's halo, `indicator.halo.{hover,pressed}`, after the indicator's own states.
   interactive: [['primary', 'destructive', 'neutral'], INTERACTIVE_PARTS, [...INTERACTIVE_STATES, 'halo'], ['hover', 'pressed']],
   disabled: [['fill', 'on-fill', 'text', 'icon', 'border']],

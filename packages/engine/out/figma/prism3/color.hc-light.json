@@ -157,6 +157,28 @@
       }
     },
     {
+      "name": "pds3/color/foreground/selected",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Selected option on a recessed track — one step lighter than foreground/secondary",
+      "value": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/brand/hc-light/color/foreground/selected"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-foreground-selected)"
+      }
+    },
+    {
       "name": "pds3/color/foreground/brand",
       "resolvedType": "COLOR",
       "scopes": [
@@ -941,6 +963,27 @@
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-border-focus)"
+      }
+    },
+    {
+      "name": "pds3/color/border/selected",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "STROKE_COLOR"
+      ],
+      "description": "Selected border — ",
+      "value": {
+        "r": 0.05098039284348488,
+        "g": 0.05098039284348488,
+        "b": 0.054901961237192154,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/brand/hc-light/color/border/selected"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-border-selected)"
       }
     },
     {
@@ -2750,6 +2793,72 @@
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-interactive-neutral-indicator-halo-pressed)"
+      }
+    },
+    {
+      "name": "pds3/color/interactive/neutral/overlay/hover",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Neutral hover wash — 10% neutral over the page (inverse surfaces use the inverse wash)",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.10196078568696976
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/brand/hc-light/color/interactive/neutral/overlay/hover"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-neutral-overlay-hover)"
+      }
+    },
+    {
+      "name": "pds3/color/interactive/neutral/overlay/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Neutral pressed wash — 20% neutral over the page (inverse surfaces use the inverse wash)",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.20000000298023224
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/brand/hc-light/color/interactive/neutral/overlay/pressed"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-neutral-overlay-pressed)"
+      }
+    },
+    {
+      "name": "pds3/color/interactive/neutral/overlay/selected",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Neutral selected wash — 20% neutral over the page (inverse surfaces use the inverse wash)",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.20000000298023224
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/brand/hc-light/color/interactive/neutral/overlay/selected"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-interactive-neutral-overlay-selected)"
       }
     },
     {
@@ -5724,6 +5833,72 @@
       },
       "codeSyntax": {
         "WEB": "var(--pds3-color-inverse-interactive-neutral-indicator-pressed)"
+      }
+    },
+    {
+      "name": "pds3/color/inverse/interactive/neutral/overlay/hover",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Neutral hover wash on inverse — 10%, opposite polarity to the page wash",
+      "value": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 0.10196078568696976
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/brand/hc-light/color/inverse/interactive/neutral/overlay/hover"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-neutral-overlay-hover)"
+      }
+    },
+    {
+      "name": "pds3/color/inverse/interactive/neutral/overlay/pressed",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Neutral pressed wash on inverse — 20%, opposite polarity to the page wash",
+      "value": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 0.20000000298023224
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/brand/hc-light/color/inverse/interactive/neutral/overlay/pressed"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-neutral-overlay-pressed)"
+      }
+    },
+    {
+      "name": "pds3/color/inverse/interactive/neutral/overlay/selected",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Neutral selected wash on inverse — 20%, opposite polarity to the page wash",
+      "value": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 0.20000000298023224
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "pds3/brand/hc-light/color/inverse/interactive/neutral/overlay/selected"
+      },
+      "codeSyntax": {
+        "WEB": "var(--pds3-color-inverse-interactive-neutral-overlay-selected)"
       }
     },
     {

@@ -9,7 +9,7 @@
 
 ## Overview
 
-One option in a segmented control: a cell as tall as a button, holding the option label and an optional leading icon. A selected option shows a flat pill in the first surface color inside the cell, and its label is set in the emphasis weight. Every option keeps the width of its bold label, so selecting one never moves the others. At hover, an unselected option shows a light neutral wash on the track. SegmentedControl places the options and owns the selection.
+One option in a segmented control: a cell as tall as a button, holding the option label and an optional leading icon. A selected option shows a flat pill inside the cell, one step lighter than the track in light and dark and outlined in high contrast, and its label is set in the emphasis weight. Every option keeps the width of its bold label, so selecting one never moves the others. At hover, an unselected option shows a light neutral wash on the track. SegmentedControl places the options and owns the selection.
 
 - **Purpose:** Offer one option inside a segmented control.
 - **Use when:** Only inside a SegmentedControl. Use the SegmentedControl, which adds its options and sets the selected one.
@@ -20,7 +20,7 @@ One option in a segmented control: a cell as tall as a button, holding the optio
 Shown on the default member: selection `unselected`, size `medium`.
 
 1. **Container** — The option cell, as tall as a button and the whole of the pointer target. It paints nothing: the indicator inside it carries the selection. Inside a segmented control it takes an equal share of the track.
-2. **Indicator** — The indicator, inset 4px inside the cell and as wide as the cell allows. Selected, it is a flat pill in the first surface color, with no border or shadow, and it does not change at hover or press; unselected, it is clear at rest and takes a light neutral wash over the track at hover and press.
+2. **Indicator** — The indicator, inset 4px inside the cell and as wide as the cell allows. Selected, it is a flat pill one step lighter than the track, with no shadow, outlined in the high contrast modes, and it does not change at hover or press; unselected, it is clear at rest and takes a light neutral wash over the track at hover and press.
 3. **Content** — The optional leading icon and the label, centered in the indicator.
 4. **Leading visual** (optional) — An optional icon before the label. Every option in one control shows an icon, or none does.
 5. **Label box** — Holds the label at the width of its selected weight: as wide as the wider of the bold reserve and the label, with the label centered.
@@ -146,7 +146,7 @@ Keyed by `size`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.050` | — | — | — | — | min height `size.md.height`; build width 120px (literal) |
-| `container/indicator` | — | — | — | — | — | radius `radius.sm` |
+| `container/indicator` | — | — | — | — | — | radius `radius.sm`; stroke `border-width.hairline` |
 | `container/indicator/content` | `space.0` / `space.200` / `space.0` / `space.200` | `space.100` | — | — | — | — |
 | `container/indicator/content/leadingVisual` | — | — | `icon.size.xs` | `icon.size.xs` | — | — |
 | `container/indicator/content/labelBox/reserve` | — | — | `space.0` | — | — | — |
@@ -156,7 +156,7 @@ Keyed by `size`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.050` | — | — | — | — | min height `size.sm.height`; build width 120px (literal) |
-| `container/indicator` | — | — | — | — | — | radius `radius.sm` |
+| `container/indicator` | — | — | — | — | — | radius `radius.sm`; stroke `border-width.hairline` |
 | `container/indicator/content` | `space.0` / `space.150` / `space.0` / `space.150` | `space.075` | — | — | — | — |
 | `container/indicator/content/leadingVisual` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
 | `container/indicator/content/labelBox/reserve` | — | — | `space.0` | — | — | — |
@@ -166,7 +166,7 @@ Keyed by `size`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `container` | `space.050` | — | — | — | — | min height `size.lg.height`; build width 120px (literal) |
-| `container/indicator` | — | — | — | — | — | radius `radius.sm` |
+| `container/indicator` | — | — | — | — | — | radius `radius.sm`; stroke `border-width.hairline` |
 | `container/indicator/content` | `space.0` / `space.250` / `space.0` / `space.250` | `space.100` | — | — | — | — |
 | `container/indicator/content/leadingVisual` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 | `container/indicator/content/labelBox/reserve` | — | — | `space.0` | — | — | — |
@@ -198,6 +198,7 @@ Keyed by `selection`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container/indicator` | — | `color.border.transparent` | — | — |
 | `container/indicator/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
 | `container/indicator/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/indicator/content/labelBox/label` | — | — | `color.interactive.neutral.text.rest` | — |
@@ -206,7 +207,7 @@ Keyed by `selection`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container/indicator` | `color.interactive.neutral.overlay.hover` | — | — | — |
+| `container/indicator` | `color.interactive.neutral.overlay.hover` | `color.border.transparent` | — | — |
 | `container/indicator/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.hover` |
 | `container/indicator/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.hover` | — |
 | `container/indicator/content/labelBox/label` | — | — | `color.interactive.neutral.text.hover` | — |
@@ -215,7 +216,7 @@ Keyed by `selection`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container/indicator` | `color.interactive.neutral.overlay.pressed` | — | — | — |
+| `container/indicator` | `color.interactive.neutral.overlay.pressed` | `color.border.transparent` | — | — |
 | `container/indicator/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.pressed` |
 | `container/indicator/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.pressed` | — |
 | `container/indicator/content/labelBox/label` | — | — | `color.interactive.neutral.text.pressed` | — |
@@ -224,6 +225,7 @@ Keyed by `selection`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container/indicator` | — | `color.border.transparent` | — | — |
 | `container/indicator/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
 | `container/indicator/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/indicator/content/labelBox/label` | — | — | `color.interactive.neutral.text.rest` | — |
@@ -232,6 +234,7 @@ Keyed by `selection`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
+| `container/indicator` | — | `color.border.transparent` | — | — |
 | `container/indicator/content/leadingVisual` | — | — | — | `color.disabled.icon` |
 | `container/indicator/content/labelBox/reserve/labelReserve` | — | — | `color.disabled.text` | — |
 | `container/indicator/content/labelBox/label` | — | — | `color.disabled.text` | — |
@@ -240,7 +243,7 @@ Keyed by `selection`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container/indicator` | `color.foreground.primary` | — | — | — |
+| `container/indicator` | `color.foreground.selected` | `color.border.selected` | — | — |
 | `container/indicator/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
 | `container/indicator/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/indicator/content/labelBox/label` | — | — | `color.interactive.neutral.text.rest` | — |
@@ -249,7 +252,7 @@ Keyed by `selection`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container/indicator` | `color.foreground.primary` | — | — | — |
+| `container/indicator` | `color.foreground.selected` | `color.border.selected` | — | — |
 | `container/indicator/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
 | `container/indicator/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/indicator/content/labelBox/label` | — | — | `color.interactive.neutral.text.rest` | — |
@@ -258,7 +261,7 @@ Keyed by `selection`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container/indicator` | `color.foreground.primary` | — | — | — |
+| `container/indicator` | `color.foreground.selected` | `color.border.selected` | — | — |
 | `container/indicator/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
 | `container/indicator/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/indicator/content/labelBox/label` | — | — | `color.interactive.neutral.text.rest` | — |
@@ -267,7 +270,7 @@ Keyed by `selection`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container/indicator` | `color.foreground.primary` | — | — | — |
+| `container/indicator` | `color.foreground.selected` | `color.border.selected` | — | — |
 | `container/indicator/content/leadingVisual` | — | — | — | `color.interactive.neutral.icon.rest` |
 | `container/indicator/content/labelBox/reserve/labelReserve` | — | — | `color.interactive.neutral.text.rest` | — |
 | `container/indicator/content/labelBox/label` | — | — | `color.interactive.neutral.text.rest` | — |
@@ -276,10 +279,10 @@ Keyed by `selection`, `state`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `container/indicator` | `color.foreground.primary` | — | — | — |
-| `container/indicator/content/leadingVisual` | — | — | — | `color.disabled.icon` |
-| `container/indicator/content/labelBox/reserve/labelReserve` | — | — | `color.disabled.text` | — |
-| `container/indicator/content/labelBox/label` | — | — | `color.disabled.text` | — |
+| `container/indicator` | `color.foreground.selected` | `color.border.selected` | — | — |
+| `container/indicator/content/leadingVisual` | — | — | — | `color.disabled.on-fill` |
+| `container/indicator/content/labelBox/reserve/labelReserve` | — | — | `color.disabled.on-fill` | — |
+| `container/indicator/content/labelBox/label` | — | — | `color.disabled.on-fill` | — |
 
 ### Nesting and properties
 

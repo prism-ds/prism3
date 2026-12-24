@@ -96,6 +96,7 @@ const genMeaning = (group: string, variant: string): string => {
   if (group === 'background') return 'Page background';
   // #6002: the panel over the scrim is not a card, and its own `avoid_when` says so.
   if (group === 'foreground' && variant === 'raised') return 'Surface for a dialog, menu or other panel that opens over the page';
+  if (group === 'foreground' && variant === 'selected') return 'Which option is selected on a track';
   if (group === 'foreground') return 'Surface for cards, panels and other containers';
   if (group === 'text' || group === 'icon') return 'Content hierarchy / reading emphasis';
   if (group === 'border') return 'Separation / structure';
@@ -296,6 +297,8 @@ const describe = (group: string, variant: string, state: string | undefined, ctx
   if (group === 'foreground') {
     // #3049 (owner Q721 A, Q3049.1 C): the panel over the scrim, its own role so a brand can lift it off the card.
     if (variant === 'raised') return { when_to_use: 'The panel of a dialog, bottom sheet, full-screen panel, end drawer, popover or menu. It is white in light modes unless the brand sets it to the card surface or to the page; in dark it is always the card surface, so the panel keeps its lift, and in high contrast dark it is a gray lighter than the black card.', avoid_when: 'Do not use for a card or a panel that sits in the page (use `foreground.primary`), for the page itself (use `background.*`) or for ink (use `text.*` or `icon.*`).', carries: ['text.primary'], tracks: ['scrim.default', 'foreground.primary'] };
+    // #5483 (owner 1 A): the pill on a recessed track.
+    if (variant === 'selected') return { when_to_use: 'The selected option on a recessed track in `foreground.secondary`, such as a segmented control. It is one step lighter than the track in light and dark, so it reads as raised. In high contrast it is the track\'s own color, so draw `border.selected` around it.', avoid_when: 'Do not use for a card (use `foreground.primary`), a dialog or menu (use `foreground.raised`), or a selected row or tag (use `interactive.primary.subtle-fill.selected`).', carries: ['text.primary'], tracks: ['border.selected'] };
     if (TIER_N[variant]) return { when_to_use: variant === 'primary' ? 'Cards — the default surface placed on the page.' : variant === 'secondary' ? 'Panels / nested containers.' : 'A deeper surface, such as a skeleton or an avatar with no image; text on it needs `text.primary`.', avoid_when: 'Do not use for the page itself (use `background.*`) or for ink (use `text.*` or `icon.*`).', carries: ['text.primary'], tracks: ['border.primary'] };
     if (variant.endsWith('-subtle')) { const i = variant.replace('-subtle', ''); return { when_to_use: i === 'brand' ? 'Tint for a quiet brand banner or a selected row.' : `Tint for a quiet ${i} banner or badge.`, avoid_when: `Do not use as a solid ${i} fill (use ${q(`foreground.${i}`)}) or for ${i} ink (use ${q(`text.${i}`)}).`, page_note: backdropNote(ctx, `foreground.${variant}`, `text.${i}`), carries: [`text.${i}`, `icon.${i}`] }; }
     if (intent) return { when_to_use: `Solid fill for a high-emphasis ${variant} badge or banner.`, avoid_when: `Do not use for ${variant} ink (use ${q(`text.${variant}`)}) or as a subtle tint (use ${q(`foreground.${variant}-subtle`)}).`, carries: [`text.on-${variant}`, `icon.on-${variant}`] };
@@ -358,6 +361,8 @@ const describe = (group: string, variant: string, state: string | undefined, ctx
     // `inverse.border.primary` and `inverse.border.focus` — so they take the branches below and the
     // inverse decoration, and `default` is gone entirely: it was byte-identical to `primary`.
     if (variant === 'tertiary') return { when_to_use: `The first accessible border — a meaningful divider, a badge or table outline, any boundary that has to be perceived. ${surfaceClause(ctx, 'border.tertiary', 3).text}`, avoid_when: `Do not use as a hairline (use ${q('border.primary')}) or as a focus ring (use ${q('border.focus')}) — the ring has its own hue so focus reads apart from every resting border.` };
+    // #5483, #6032: the high contrast edge of the selected fill.
+    if (variant === 'selected') return { when_to_use: 'The 1px edge of the selected option on a track, around `foreground.selected`. It is drawn in the high contrast modes, in `border.tertiary`\'s color, and is transparent in light and dark.', avoid_when: 'Do not use where an edge has to show in every mode (use `border.tertiary`) or as the outline of a selected card or tag (use `interactive.primary.indicator.rest`).', tracks: ['foreground.selected'] };
     // #5637: the edge that holds a width and is never seen. Its advice is mostly a limit, so nobody reads it as "no border".
     if (variant === 'transparent') return { when_to_use: 'The border of a box that draws none in this variant or state, while another variant or state of the same box draws one. It holds that border\'s width, so the box keeps one size.', avoid_when: `Do not use as a general invisible border: where no variant or state draws a border, set no border. Do not use to add space (use \`space.*\`) or to hide a boundary that has to be perceived (use ${q('border.tertiary')}).`, page_note: 'Fully transparent in every mode, on the page and on an inverse band alike.' };
     if (variant === 'focus') {
@@ -505,6 +510,9 @@ const describeInteractive = (color: string, slot: string, state: string | undefi
   // relations are `tracks`, not `sits_on` / `carries`: those two are legibility pairs gated opaque-on-opaque,
   // and a wash is neither ink nor an opaque ground. It follows its fill, and its state label is measured on it.
   if (slot === 'subtle-fill') {
+    // #5483 (owner 2 A): neutral controls take the plain neutral wash on a solid-tint brand too, so nothing Prism3 draws binds
+    // the neutral tint, and its entry points at the wash.
+    if (c === 'neutral') return { when_to_use: `The neutral fill at a set opacity, laid over ${q('background.primary')}. Neutral controls use ${q('interactive.neutral.overlay.*')} instead, which shows on every surface.`, avoid_when: `Do not use for hover, pressed or selected on a neutral control (use ${q('interactive.neutral.overlay.*')}) or as an opaque fill (use ${q('interactive.neutral.fill.*')}).`, ...(ctx.has(`inverse.interactive.neutral.subtle-fill.${state}`) ? { page_note: `On an inverse band, use ${q('inverse.interactive.neutral.overlay.*')}.` } : {}), tracks: ['interactive.neutral.fill.rest'] };
     const ink = `interactive.${c}.text.${state === 'selected' ? 'pressed' : state ?? 'hover'}`;
     // SELECTED is the one state with two users (2026-09-29): an outline or text control on a solid-tint brand, and a
     // control the user selects in place (a select tag) on every brand that has an outline fill. Each keeps its own

@@ -59,7 +59,7 @@
 import { LARGE_TEXT_ONLY, BODY_TEXT_FLOOR } from './figma-description';
 import { RGB, contrast, floorRatio, hex, hexToRgb, composite, deltaE2000, emittedAlpha, luminance, rgbToOklch } from './color';
 import { Step } from './ramp';
-import { Theme, SurfaceSpec, InverseSurfaceSpec, SurfacesConfig, Role, RaisedSurface, RAISED_SURFACE_DEFAULT, ScrimStrength, outlineWashSteps, OUTLINE_WASH_STEPS } from './theme';
+import { Theme, SurfaceSpec, InverseSurfaceSpec, SurfacesConfig, Role, RaisedSurface, RAISED_SURFACE_DEFAULT, ScrimStrength, outlineWashSteps, OUTLINE_WASH_STEPS, OUTLINE_WASH_DEFAULTS } from './theme';
 
 // The five built-in appearance modes — the closed set the engine ships with autocomplete.
 export type BuiltinModeName = 'light' | 'dark' | 'hc-light' | 'hc-dark' | 'wireframe';
@@ -321,7 +321,8 @@ export const HOVER_FILL_STATES = ['hover', 'pressed'] as const;
 
 /** The role key holding `color`'s outline hover fill for `state`, or null when the method emits none for it. */
 export const outlineFillRole = (method: Theme['outlineInteraction'], color: string, state: string): string | null => {
-  const { family } = outlineFillFamily(method);
+  // #5483 (owner 2 A): under the tinted wash, a neutral control takes the plain neutral wash.
+  const family = method === 'solid-tint' && color === 'neutral' ? 'overlay' : outlineFillFamily(method).family;
   if (family === 'hover-fill' && !(HOVER_FILL_STATES as readonly string[]).includes(state)) return null;
   return family ? `interactive.${color}.${family}.${state}` : null;
 };
@@ -815,6 +816,18 @@ export const scrimStep = (family: 'light' | 'dark', hc: boolean, lever: ScrimStr
 export function withRaisedTwin(ov: ModeOverrides | undefined, followsCard: boolean): ModeOverrides | undefined {
   if (!ov || !followsCard || !('foreground.primary' in ov) || 'foreground.raised' in ov) return ov;
   return { ...ov, 'foreground.raised': ov['foreground.primary'] };
+}
+
+/** The surface step `foreground.selected` holds (#5483): one step lighter than `foreground.secondary`, the track. */
+export const selectedFillFrom = (family: 'light' | 'dark', hc: boolean): 'foreground.primary' | 'foreground.tertiary' =>
+  family === 'dark' && !hc ? 'foreground.tertiary' : 'foreground.primary';
+
+/** THE SELECTED FILL AND EDGE FOLLOW THEIR SOURCES' OVERRIDES (#5483), as the raised surface follows the card: an override
+ *  on the source is carried, unless the selected role carries its own. */
+export function withSelectedTwins(ov: ModeOverrides | undefined, family: 'light' | 'dark', hc: boolean): ModeOverrides | undefined {
+  if (!ov) return ov;
+  const fill = ov[selectedFillFrom(family, hc)], edge = hc ? ov['border.tertiary'] : undefined;
+  return { ...(fill ? { 'foreground.selected': fill } : {}), ...(edge ? { 'border.selected': edge } : {}), ...ov };
 }
 
 /**
@@ -1646,6 +1659,11 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   putSurf('foreground.raised', raisedAs === 'page' ? cfg.bg.primary : raisedAs === 'white' ? cand(`${ns}.white`, WHITE) : cfg.raised ?? cfg.fg.primary,
     cfg.raised ? 'Raised surface — the panel a dialog, menu or popover draws. In high contrast dark it is a gray lighter than the black page and cards, so it has an edge'
       : 'Raised surface — the panel of a dialog, sheet, popover or menu. White unless the brand sets it to the card surface (foreground.primary) or to the page; in dark it is always the card surface');
+  // THE SELECTED FILL (#5483, owner 1 A, 2026-12-23): a selected segment's pill, over a track in `foreground.secondary`. In
+  // light the card is a step lighter than the track; in dark the card is darker, so the pill takes the step past the track
+  // and reads as raised there too. High contrast has one surface color, so the pill takes `border.selected` as its edge.
+  const selectedAs = selectedFillFrom(cfg.family, cfg.kind === 'hc');
+  putSurf('foreground.selected', { path: roleAt(selectedAs).path, rgb: rgbByRole.get(selectedAs)! }, 'Selected fill — the selected option on a recessed track, one step lighter than the track in light and dark');
   putSurf('inverse.foreground.primary', cfg.fgInverse.primary, 'Inverse / bold surface — the opposite-polarity fill (dark on a light page, light on a dark page)');
   putSurf('inverse.foreground.secondary', cfg.fgInverse.secondary, 'Inverse surface, second tier');
   // THE BOLD NEUTRAL FILL (#1745). Badge paints its bold neutral member with this surface under
@@ -1799,7 +1817,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     { action: hueless ? r2p.info : r2p.action, danger: r2p.danger, info: r2p.info, neutral: r2p.neutral },
     (pal) => rgbToOklch(pStep(pal, pal === r2p.danger ? theme.destructiveAnchorStep ?? theme.roleAnchorStep.danger : focusAnchor).rgb),
   );
-  const focusRing = (ground: RGB): Rated => chromatic(ringPalette, focusAnchor, ground, cfg.actionMin);
+  const focusRing = (ground: RGB, keep: RGB[] = []): Rated => chromatic(ringPalette, focusAnchor, ground, cfg.actionMin, false, keep, [], cfg.nonTextMin);
   // #4604 review S1: A MOVED RING NEVER TAKES A RESTING BORDER'S COLOR. Moved onto the info palette, the ring at the
   // action anchor can land on the very step `border.info` takes (500, where info 500 clears the bar), and then focus
   // reads as an info boundary, against the `border.tertiary` promise that "the ring has its own hue so focus reads apart
@@ -2362,15 +2380,19 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // checked at all. Keep them separate, and let (10h) be the thing that binds them.
   // #3071: `opaque-fill` keeps the wash too. Its opaque fill replaces it on Button, Icon button and Flush icon button
   // only; Tag, Segmented control and Pagination keep the neutral wash (owner, Q3071.4 A).
-  if (theme.outlineInteraction === 'overlay-neutral' || theme.outlineInteraction === 'opaque-fill') {
+  // #5483 (owner 2 A, 2026-12-23): under `solid-tint` the NEUTRAL column keeps this wash at its default 10% and 20%. Its own
+  // fill at an opacity step is a gray on a gray, and in dark it hid the hover (1.00:1 on a segment's track). The brand's
+  // `outlineWash` is the tint's there, so it doesn't reach this. `none` is a brand's choice of no hover fill, and stays.
+  if (theme.outlineInteraction !== 'none') {
+    const tinted = theme.outlineInteraction === 'solid-tint';
     const overlayPal = cfg.family === 'light' ? 'black-alpha' : 'white-alpha';
     const overlayBase = cfg.family === 'light' ? BLACK : WHITE;
     // #3335 (Q3335.3 A): the wash's opacity is the brand's `outlineWash`, else 10 hover and 20 pressed; selected follows
     // pressed, as it always has. Unset, the steps are the constants this held before, so the bytes do not move.
-    const wash = outlineWashSteps(theme.outlineInteraction, theme.outlineWash)!;
+    const wash = tinted ? OUTLINE_WASH_DEFAULTS.neutral : outlineWashSteps(theme.outlineInteraction, theme.outlineWash)!;
     const OVERLAY_ALPHA: [string, number][] = [['hover', wash.hover], ['pressed', wash.pressed], ['selected', wash.pressed]];
     const contentRgb = asGround('text.primary', mainInk().rgb);   // text.primary — the page's main ink
-    const overlayColors = ['primary', 'neutral', 'destructive', ...theme.interactivePalettes.map((p) => p.name)];
+    const overlayColors = tinted ? ['neutral'] : ['primary', 'neutral', 'destructive', ...theme.interactivePalettes.map((p) => p.name)];
     for (const color of overlayColors) {
       for (const [st, step] of OVERLAY_ALPHA) {
         // At the alpha that ships (#3555 F4): the hex dialect emits 10% as 26/255, so the nominal 0.10 overstated the ratio.
@@ -2877,6 +2899,11 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // aliases the alpha-0 primitive `field.fill` does. No inverse twin (`inverse-coverage.ts`), and no override: every
   // palette step is opaque, so an override would draw a border on each box this token leaves without one.
   putSurf('border.transparent', cand(`${ns}.transparent`, BLACK), 'Transparent border — holds the width of a border on a box that draws none in this variant or state, so its size does not change when a border appears. Never visible, in any mode');
+  // THE SELECTED EDGE (#5483, from #6032 row 3 A): in high contrast every surface is one color, so a selected segment is
+  // told by this edge, `border.tertiary`'s color. Light and dark tell it by its fill, so there it is fully transparent and
+  // the segment's size is the same in every mode.
+  if (cfg.kind === 'hc') put('border.selected', borderTertiary, `Selected edge — outlines the selected option, whose fill is the page's own color in high contrast; clears ${cfg.nonTextMin}:1`, 'background.primary', cfg.nonTextMin);
+  else putSurf('border.selected', cand(`${ns}.transparent`, BLACK), 'Selected edge — transparent here, where the selected fill tells the option apart; in high contrast it is drawn');
   // #1782 — THE THREE FIELD STATUS BORDERS ALSO CLEAR THE FIELD'S OWN GROUND. `text-field`, `textarea` and
   // `select` swap their border to `border.danger` / `border.warning` / `border.success` for a non-default
   // status, so the border is drawn against `background.secondary` (the darkest permissible field ground,
@@ -2908,7 +2935,11 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // the value `border.focus` will carry (`asGround`, so a brand override of the ring is honoured).
   // `test.ts` (`a11y(#1782) status ≠ focus`) gates the resolved hexes, not this list.
   // In HC the ring is `actionRest`, unless #4604 moved it off the action palette: then it is that ring at HC's bar.
-  const actionRing = hc ? rated(actionRest, baseRgb) : focusRing(baseRgb);
+  // A menu item draws its ring inside its own highlight (#5483): the raised panel under the 10% hover wash. The ring clears
+  // 3:1 there too, a ground no surface role names. Left out where the brand has no hover fill, and so no highlight.
+  const highlight = theme.outlineInteraction === 'none' ? []
+    : [composite(asGround('foreground.raised', rgbByRole.get('foreground.raised')!), cfg.family === 'light' ? BLACK : WHITE, emittedAlpha(OUTLINE_WASH_DEFAULTS.neutral.hover / 100, theme.colorFormat))];
+  const actionRing = hc ? rated(actionRest, baseRgb) : focusRing(baseRgb, highlight);
   const focusBorder = ringPalette === r2p.action ? actionRing : movedRing(baseRgb, FOCUS_RING_GROUNDS.flatMap((g) => {
     // #4604 review S2: the moved ring keeps every ground the action-palette ring cleared at the non-text floor, so moving
     // the hue never costs a ground the ring sat on before (the `sits_on` the sidecar publishes).
@@ -3015,7 +3046,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // because a ref naming a role absent in this mode is skipped, so the input and what applied are not
   // the same set.
   const overridden = new Set<string>();
-  const ov = withCaretTwin(withFillStateTwins(withIndicatorTwins(withIconTwins(withRaisedTwin(theme.overrides?.[mode], raisedAs === 'card'), roles, theme.iconContrast), roles, subtleEdge)));
+  const ov = withCaretTwin(withFillStateTwins(withIndicatorTwins(withIconTwins(withSelectedTwins(withRaisedTwin(theme.overrides?.[mode], raisedAs === 'card'), cfg.family, cfg.kind === 'hc'), roles, theme.iconContrast), roles, subtleEdge)));
   // A brand glass role (#3073) is put after this layer, from its source's final color, so an override aimed at one
   // would be skipped as "absent in this mode" without a word. Refused instead, pointing at the source.
   for (const key of Object.keys(ov ?? {})) {

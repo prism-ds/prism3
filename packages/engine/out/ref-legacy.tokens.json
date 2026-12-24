@@ -4308,6 +4308,48 @@
             }
           }
         },
+        "selected": {
+          "$type": "color",
+          "$value": "{refds.core.palette.neutral.025}",
+          "$description": "Selected fill — the selected option on a recessed track, one step lighter than the track in light and dark",
+          "$extensions": {
+            "prism3": {
+              "role": "semantic",
+              "aliasOf": "refds.core.palette.neutral.025",
+              "contrast": 1,
+              "against": "self",
+              "modes": {
+                "dark": {
+                  "$value": "{refds.core.palette.neutral.750}",
+                  "aliasOf": "refds.core.palette.neutral.750",
+                  "contrast": 1,
+                  "against": "self"
+                },
+                "hc-light": {
+                  "$value": "{refds.core.palette.white}",
+                  "aliasOf": "refds.core.palette.white",
+                  "contrast": 1,
+                  "against": "self"
+                },
+                "hc-dark": {
+                  "$value": "{refds.core.palette.black}",
+                  "aliasOf": "refds.core.palette.black",
+                  "contrast": 1,
+                  "against": "self"
+                }
+              },
+              "figma": {
+                "collection": "color",
+                "modes": [
+                  "light",
+                  "dark",
+                  "hc-light",
+                  "hc-dark"
+                ]
+              }
+            }
+          }
+        },
         "brand": {
           "$type": "color",
           "$value": "{refds.core.palette.red.550}",
@@ -6288,6 +6330,52 @@
                   "against": "background.primary",
                   "min": 4.5,
                   "description": "Focus ring color (keyboard focus) — SC 1.4.11 non-text contrast, 4.5:1 on `background.primary`"
+                }
+              },
+              "figma": {
+                "collection": "color",
+                "modes": [
+                  "light",
+                  "dark",
+                  "hc-light",
+                  "hc-dark"
+                ]
+              }
+            }
+          }
+        },
+        "selected": {
+          "$type": "color",
+          "$value": "{refds.core.palette.transparent}",
+          "$description": "Selected edge — transparent here, where the selected fill tells the option apart; in high contrast it is drawn",
+          "$extensions": {
+            "prism3": {
+              "role": "semantic",
+              "aliasOf": "refds.core.palette.transparent",
+              "contrast": 1,
+              "against": "self",
+              "modes": {
+                "dark": {
+                  "$value": "{refds.core.palette.transparent}",
+                  "aliasOf": "refds.core.palette.transparent",
+                  "contrast": 1,
+                  "against": "self"
+                },
+                "hc-light": {
+                  "$value": "{refds.core.palette.neutral.950}",
+                  "aliasOf": "refds.core.palette.neutral.950",
+                  "contrast": 19.44,
+                  "against": "background.primary",
+                  "min": 4.5,
+                  "description": "Selected edge — outlines the selected option, whose fill is the page's own color in high contrast; clears 4.5:1"
+                },
+                "hc-dark": {
+                  "$value": "{refds.core.palette.neutral.025}",
+                  "aliasOf": "refds.core.palette.neutral.025",
+                  "contrast": 19.56,
+                  "against": "background.primary",
+                  "min": 4.5,
+                  "description": "Selected edge — outlines the selected option, whose fill is the page's own color in high contrast; clears 4.5:1"
                 }
               },
               "figma": {

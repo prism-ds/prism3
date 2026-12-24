@@ -278,12 +278,14 @@ const FLOORS: readonly Floor[] = [
   { what: 'field edges', roles: /^(inverse\.)?field\.border\.\w+$/, standard: 3, hc: 4.5 },
   { what: 'placeholder text', roles: /^(inverse\.)?field\.placeholder$/, standard: 4.5, hc: 7 },
   { what: 'a meaningful edge', roles: /^(border\.tertiary|(inverse\.)?border\.(brand|success|warning|danger|info|focus))$/, standard: 3, hc: 4.5 },
+  // Drawn in high contrast alone (#6032): transparent in light and dark, where the fill tells the option apart.
+  { what: 'the selected segment\'s edge', roles: /^border\.selected$/, standard: 0, hc: 4.5 },
   { what: 'the raised inverse surface', roles: /^inverse\.foreground\.tertiary$/, standard: 3, hc: 4.5 },
   { what: 'the track under a value mark', roles: /^track\.fill$/, standard: 3, hc: 3 },
 ];
 /** ARM H: the roles that carry no minimum of their own, and why. One that gains a minimum moves to `FLOORS`. */
 const NO_FLOOR: ReadonlyArray<{ roles: RegExp; why: string }> = [
-  { roles: /^(inverse\.)?background\.\w+$|^foreground\.(primary|secondary|tertiary|raised)$|^inverse\.foreground\.(primary|secondary)$/, why: 'a surface: the inks on it carry the minimum' },
+  { roles: /^(inverse\.)?background\.\w+$|^foreground\.(primary|secondary|tertiary|raised|selected)$|^inverse\.foreground\.(primary|secondary)$/, why: 'a surface: the inks on it carry the minimum' },
   { roles: /^(inverse\.)?(foreground\.\w+-subtle|disabled\.fill|field\.fill)$/, why: 'a quiet fill: the ink or the edge on it carries the minimum' },
   { roles: /^interactive\.neutral\.fill\.\w+$/, why: 'the quiet neutral fill: `interactive.neutral.on-fill` carries the minimum' },
   { roles: /^(inverse\.)?interactive\.\w+\.hover-fill\.\w+$/, why: 'a quiet fill: the ink on it carries the pair, held by HELD_PAIRS' },
@@ -323,7 +325,7 @@ const judgeFloors = (mode: string, roles: Record<string, FloorRole>, iconAtNonTe
     } else {
       const want = least(floors[0]);
       if (!((r.min ?? 0) >= want)) out.push(`FLOOR: '${key}' carries a minimum of ${r.min ?? 'nothing'}, and ${floors[0].what} needs ${want}:1: without it no arm checks this role's contrast (#1063)`);
-      else if (!r.against || r.against === 'self' || r.ratio == null) out.push(`FLOOR: '${key}' has a ${r.min}:1 minimum and ${r.ratio == null ? 'no recorded ratio' : `is measured against ${r.against ? "'self'" : 'nothing'}`}, so arm A skips it: name the ground it sits on (#1063)`);
+      else if (want > 0 && (!r.against || r.against === 'self' || r.ratio == null)) out.push(`FLOOR: '${key}' has a ${r.min}:1 minimum and ${r.ratio == null ? 'no recorded ratio' : `is measured against ${r.against ? "'self'" : 'nothing'}`}, so arm A skips it: name the ground it sits on (#1063)`);
     }
     for (const h of HELD_PAIRS) if (h.roles.test(key)) {
       const partner = h.partner && key.replace(h.roles, h.partner);
@@ -434,7 +436,9 @@ const sweep = (label: string, theme: ReturnType<typeof brandTheme>, ctx?: Overri
       const at = /^(inverse\.)?(interactive\.[\w-]+)\.(text|icon)\.pressed$/.exec(key);
       if (!at) continue;
       const column = `${at[1] ?? ''}${at[2]}`, page = roles[`${at[1] ?? ''}background.primary`];
-      for (const washKey of [`${column}.overlay.pressed`, `${column}.subtle-fill.pressed`]) {
+      // Where the neutral column has the plain wash, its own tint is drawn under no label (#5483, owner 2 A).
+      const tintUnused = /(^|\.)interactive\.neutral$/.test(column) && roles[`${column}.overlay.pressed`] !== undefined;
+      for (const washKey of [`${column}.overlay.pressed`, ...(tintUnused ? [] : [`${column}.subtle-fill.pressed`])]) {
         const wash = roles[washKey];
         if (!wash) continue;
         pressedOnWash++;

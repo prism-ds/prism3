@@ -39,6 +39,11 @@
           "$value": "{pds3.core.palette.neutral.850}",
           "$description": "Raised surface — the panel a dialog, menu or popover draws. In high contrast dark it is a gray lighter than the black page and cards, so it has an edge"
         },
+        "selected": {
+          "$type": "color",
+          "$value": "{pds3.core.palette.black}",
+          "$description": "Selected fill — the selected option on a recessed track, one step lighter than the track in light and dark"
+        },
         "brand": {
           "$type": "color",
           "$value": "{pds3.core.palette.primary.250}",
@@ -229,6 +234,11 @@
           "$type": "color",
           "$value": "{pds3.core.palette.primary.250}",
           "$description": "Focus ring color (keyboard focus) — SC 1.4.11 non-text contrast, 4.5:1 on `background.primary`"
+        },
+        "selected": {
+          "$type": "color",
+          "$value": "{pds3.core.palette.neutral.025}",
+          "$description": "Selected edge — outlines the selected option, whose fill is the page's own color in high contrast; clears 4.5:1"
         }
       },
       "icon": {
@@ -747,6 +757,23 @@
                 },
                 "$description": "neutral interactive indicator halo — pressed (the disc's ink, `interactive.neutral.indicator.rest`, at `opacity.20`; translucent, the 8px halo around a slider thumb while it is pressed. Feedback only, with no contrast floor: the disc carries the contrast)"
               }
+            }
+          },
+          "overlay": {
+            "hover": {
+              "$type": "color",
+              "$value": "{pds3.core.palette.white-alpha.10}",
+              "$description": "neutral interactive overlay — hover (10% neutral wash for the page; the inverse-band twin is `inverse.interactive.neutral.overlay.hover`)"
+            },
+            "pressed": {
+              "$type": "color",
+              "$value": "{pds3.core.palette.white-alpha.20}",
+              "$description": "neutral interactive overlay — pressed (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.neutral.overlay.pressed`)"
+            },
+            "selected": {
+              "$type": "color",
+              "$value": "{pds3.core.palette.white-alpha.20}",
+              "$description": "neutral interactive overlay — selected (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.neutral.overlay.selected`)"
             }
           },
           "subtle-fill": {
@@ -1522,6 +1549,23 @@
                 "$type": "color",
                 "$value": "{pds3.core.palette.neutral.750}",
                 "$description": "neutral interactive indicator on an inverse surface — pressed (the selection mark; matches the label)"
+              }
+            },
+            "overlay": {
+              "hover": {
+                "$type": "color",
+                "$value": "{pds3.core.palette.black-alpha.10}",
+                "$description": "neutral interactive overlay on an inverse surface — hover (10% wash, the opposite polarity to the page wash)"
+              },
+              "pressed": {
+                "$type": "color",
+                "$value": "{pds3.core.palette.black-alpha.20}",
+                "$description": "neutral interactive overlay on an inverse surface — pressed (20% wash, the opposite polarity to the page wash)"
+              },
+              "selected": {
+                "$type": "color",
+                "$value": "{pds3.core.palette.black-alpha.20}",
+                "$description": "neutral interactive overlay on an inverse surface — selected (20% wash, the opposite polarity to the page wash)"
               }
             },
             "subtle-fill": {

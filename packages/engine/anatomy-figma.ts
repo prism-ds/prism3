@@ -3581,7 +3581,8 @@ const OUTLINE_SUBTLE_REF = /^color\.interactive\.([^.]+)\.subtle-fill\.([^.]+)$/
  * not carry a third copy of the method → family table:
  *
  *   · `overlay-neutral` → IDENTITY. Returns the same object, so every default plan is byte-identical.
- *   · `solid-tint`      → the ref is repointed to the tinted-wash variable (below). The
+ *   · `solid-tint`      → the ref is repointed to the tinted-wash variable (below), except a neutral one, which keeps the
+ *                         neutral wash at every setting but `none` (#5483, owner 2 A). The
  *                         slot precedence (`paintSlots: ['overlay', 'fill', …]`) is unchanged, so the
  *                         tinted wash lands exactly where the neutral wash did.
  *   · `opaque-fill`     → on a def with `levers.outlineInteraction.opaqueFill` only, the wash ref is repointed to the opaque fill,

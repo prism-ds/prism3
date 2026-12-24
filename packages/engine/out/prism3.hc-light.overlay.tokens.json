@@ -29,6 +29,11 @@
           "$value": "{pds3.core.palette.white}",
           "$description": "A third surface step"
         },
+        "selected": {
+          "$type": "color",
+          "$value": "{pds3.core.palette.white}",
+          "$description": "Selected fill — the selected option on a recessed track, one step lighter than the track in light and dark"
+        },
         "brand": {
           "$type": "color",
           "$value": "{pds3.core.palette.primary.700}",
@@ -169,6 +174,11 @@
           "$type": "color",
           "$value": "{pds3.core.palette.primary.700}",
           "$description": "Focus ring color (keyboard focus) — SC 1.4.11 non-text contrast, 4.5:1 on `background.primary`"
+        },
+        "selected": {
+          "$type": "color",
+          "$value": "{pds3.core.palette.neutral.950}",
+          "$description": "Selected edge — outlines the selected option, whose fill is the page's own color in high contrast; clears 4.5:1"
         }
       },
       "icon": {

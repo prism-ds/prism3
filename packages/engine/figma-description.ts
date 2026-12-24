@@ -116,6 +116,8 @@ export const figmaColorDescription = (f: ColorFacts): string => {
       if (k === 'tertiary') return inv ? 'Inverse surface, third tier' : 'Third surface step';
       // #3049: the raised panel. It has no inverse twin: a dialog never renders inside an inverse band.
       if (k === 'raised' && !inv) return 'Raised panel — dialogs, sheets, popovers and menus. A card uses foreground/primary';
+      // #5483: the selected segment's pill. No inverse twin: a segmented control has no inverse variant.
+      if (k === 'selected' && !inv) return 'Selected option on a recessed track — one step lighter than foreground/secondary';
       if (k.endsWith('-subtle')) return `Subtle ${k.slice(0, -'-subtle'.length)} tint — banners, badges, selected rows`;
       return `Bold ${k} fill — ${claim}`;
     }

@@ -1456,7 +1456,7 @@ const main = async (): Promise<void> => {
     const prim = plan.tables.filter((t) => t.kind === 'primitive');
     ok(JSON.stringify(prim.map((t) => t.title)) === JSON.stringify(['Core — base', 'Primary', 'Neutral', 'Accent', 'Success', 'Warning', 'Info', 'Danger', 'Black alpha', 'White alpha', 'Legacy']), '3: primitive tables per palette');
     ok(prim.every((t) => t.page === PRIM), '3: primitive tables go on ↳ Primitive tokens');
-    ok(sem.reduce((n, t) => n + t.rows.length, 0) === 273 && prim.filter((t) => t.title !== 'Legacy').reduce((n, t) => n + t.rows.length, 0) === 164, `3: every color variable is a row (${sem.reduce((n, t) => n + t.rows.length, 0)} + ${prim.filter((t) => t.title !== 'Legacy').reduce((n, t) => n + t.rows.length, 0)}) (273 + 164; #5637 added the transparent border, #5564 added the caret and its inverse twin, #5196 added the control track, #3049 added foreground.raised, #3346 the 18 selection marks, #4604 Hover fill None dropped the 19 wash variables, #5185 slice E's solid-tint wash added 18 subtle fills, #5185 added the 2 slider halos, #5185 slice B made the 20 subtle inks opt-in)`);
+    ok(sem.reduce((n, t) => n + t.rows.length, 0) === 281 && prim.filter((t) => t.title !== 'Legacy').reduce((n, t) => n + t.rows.length, 0) === 164, `3: every color variable is a row (${sem.reduce((n, t) => n + t.rows.length, 0)} + ${prim.filter((t) => t.title !== 'Legacy').reduce((n, t) => n + t.rows.length, 0)}) (281 + 164; #5483 added the selected segment's fill and edge and the neutral column's 6 washes, #5637 added the transparent border, #5564 added the caret and its inverse twin, #5196 added the control track, #3049 added foreground.raised, #3346 the 18 selection marks, #4604 Hover fill None dropped the 19 wash variables, #5185 slice E's solid-tint wash added 18 subtle fills, #5185 added the 2 slider halos, #5185 slice B made the 20 subtle inks opt-in)`);
     const text = byTitle('semantic', 'Text')!;
     ok(JSON.stringify(text.columns) === JSON.stringify(['Token', 'light', 'Value', 'Contrast', 'dark', 'Value', 'Contrast', 'hc-light', 'Value', 'Contrast', 'hc-dark', 'Value', 'Contrast', 'Description']), '3: a specimen, value and contrast column per mode');
     ok(JSON.stringify(byTitle('primitive', 'Neutral')!.columns) === JSON.stringify(['Token', 'Default', 'Value', 'Description']), '3: a primitive table has no contrast column');
@@ -1874,7 +1874,7 @@ const main = async (): Promise<void> => {
     ok(byTitle('primitive', 'Legacy')!.description === '4 primitive colors in legacy', '8: Legacy header: nothing references it, so it does not say so');
     ok(byTitle('primitive', 'Primary')!.description === '20 primitive colors in core, each referenced by a semantic role', '8: Primary header counts its referenced steps');
     ok(byTitle('primitive', 'Accent')!.description === '20 primitive colors in core', '8: Accent header: no role references it, so it does not say so');
-    ok(byTitle('semantic', 'Foreground')!.description === '14 foreground roles in color, per mode, 5 measured against the ground they are contracted for', '8: Foreground header counts its measured roles');
+    ok(byTitle('semantic', 'Foreground')!.description === '15 foreground roles in color, per mode, 5 measured against the ground they are contracted for', '8: Foreground header counts its measured roles');
 
     const hc = { ...catalog, collections: catalog.collections.map((c) => c.name === 'color' ? { ...c, modes: [...c.modes, { modeId: 'color:9', name: 'L (HC)' }] } : c) };
     ok(planStyleGuide(hc, contract).notes.includes('The L (HC) mode in color matches no mode the brand contracts (light, dark, hc-light, hc-dark), so its contrast reads "—"'), '8: a file mode the engine does not contract is named');
@@ -1978,7 +1978,8 @@ const main = async (): Promise<void> => {
     // slice E: the solid-tint wash's 18 subtle fills, in four modes. 452 since #5185 slice C: the slider halo's 2
     // variables add a plain swatch in each of the 4 modes. 456 since #5196: the control track's 1, in 4 modes.
     // 464 since #5564: the caret and its inverse twin, in 4 modes.
-    ok(plainBound.length === 464, `9: a plain swatch with no layer that takes a fill still binds: the instance paints the color itself (#2336) (${plainBound.length} of 464)`);
+    // 468 since #5483: the selected segment's fill, in 4 modes.
+    ok(plainBound.length === 468, `9: a plain swatch with no layer that takes a fill still binds: the instance paints the color itself (#2336) (${plainBound.length} of 468)`);
     // 204 since #5185 slice B: the ten text subtle inks, page and inverse, left the four modes' Text tables (244 − 40).
     ok(u.unbound === 204 && !us.ok && us.headline === '⚠ 204 swatches unbound', `9: unbound swatches are not a pass — headline "${us.headline}"`);
     ok(us.summary.includes('204 swatches in type=Text have no layer that takes a fill'), `9: the summary counts them per variant (${us.summary.slice(0, 120)})`);
@@ -2439,9 +2440,9 @@ const main = async (): Promise<void> => {
     // 64 rows since #3346 (55 before), 54 since #4604 (Hover fill None dropped the nine overlay rows and the selected
     // subtle fill), 62 since #5185 slice E (the solid-tint wash's subtle fills), 64 since
     // #5185 slice C (the slider halo's 2): the last yield inside the table falls
-    // after row 64, and the one after the table reads the next table.
-    ok(rowsAt.length >= 12 && rowsAt[rowsAt.length - 1] === 64 && Math.max(...gaps) <= 10,
-      `14: the 64-row Interactive table yields while its rows are placed, never more than 10 rows apart (${rowsAt.length} yields, the last after row ${rowsAt[rowsAt.length - 1]}, largest gap ${Math.max(0, ...gaps)} rows)`);
+    // after row 64 (68 since #5483 added the neutral washes), and the one after the table reads the next table.
+    ok(rowsAt.length >= 12 && rowsAt[rowsAt.length - 1] === 68 && Math.max(...gaps) <= 10,
+      `14: the 68-row Interactive table yields while its rows are placed, never more than 10 rows apart (${rowsAt.length} yields, the last after row ${rowsAt[rowsAt.length - 1]}, largest gap ${Math.max(0, ...gaps)} rows)`);
   }
 
   console.log('15. one run at a time, through the run guard (#1785, #1957)');
@@ -3224,7 +3225,7 @@ const main = async (): Promise<void> => {
     ok(JSON.stringify(cat.tables.map((t) => t.title)) === JSON.stringify(PRISM3_TITLES) && cat.tables.every((t) => t.kind === 'color')
       && cat.tables.filter((t) => t.page === 'Semantic tokens').length === 20 && cat.tables.filter((t) => t.page === 'Primitive tokens').length === 11,
       `26: the page is offered the 31 tables in draw order, all color, 20 semantic and 11 primitive, named without "↳" (${cat.tables.slice(0, 3).map((t) => `${t.title}@${t.page}`).join(', ')}…)`);
-    ok(JSON.stringify(cat.collections.map((c) => `${c.name}:${c.modes.join('/')}:${c.items.length}`)) === JSON.stringify(['core:Default:164', 'color:light/dark/hc-light/hc-dark:273', 'legacy:Value:4']),   // 269 since #4604 (Hover fill None: 19 wash variables gone), 287 since #5185 slice E (solid-tint: 18 subtle fills), 289 with the 2 slider halos; 269 since #5185 slice B (the 20 subtle inks are opt-in); 270 since #5196 (the control track)
+    ok(JSON.stringify(cat.collections.map((c) => `${c.name}:${c.modes.join('/')}:${c.items.length}`)) === JSON.stringify(['core:Default:164', 'color:light/dark/hc-light/hc-dark:281', 'legacy:Value:4']),   // 269 since #4604 (Hover fill None: 19 wash variables gone), 287 since #5185 slice E (solid-tint: 18 subtle fills), 289 with the 2 slider halos; 269 since #5185 slice B (the 20 subtle inks are opt-in); 270 since #5196 (the control track)
       `26: every collection, its modes and every variable in it (${cat.collections.map((c) => `${c.name} ${c.items.length}`).join(', ')})`);
     const item = (n: string) => cat.collections.flatMap((c) => c.items).find((i) => i.name === n);
     ok(cat.tables[item('pds3/color/text/primary')!.table]?.title === 'Text' && cat.tables[item('pds3/core/palette/primary/500')!.table]?.title === 'Primary'

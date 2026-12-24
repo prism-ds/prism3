@@ -157,6 +157,28 @@
       }
     },
     {
+      "name": "ads/color/foreground/selected",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL"
+      ],
+      "description": "Selected option on a recessed track — one step lighter than foreground/secondary",
+      "value": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "ads/core/palette/white"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-color-foreground-selected)"
+      }
+    },
+    {
       "name": "ads/color/foreground/brand",
       "resolvedType": "COLOR",
       "scopes": [
@@ -941,6 +963,27 @@
       },
       "codeSyntax": {
         "WEB": "var(--ads-color-border-focus)"
+      }
+    },
+    {
+      "name": "ads/color/border/selected",
+      "resolvedType": "COLOR",
+      "scopes": [
+        "STROKE_COLOR"
+      ],
+      "description": "Selected border — ",
+      "value": {
+        "r": 0.05098039284348488,
+        "g": 0.05098039284348488,
+        "b": 0.054901961237192154,
+        "a": 1
+      },
+      "alias": {
+        "type": "VARIABLE_ALIAS",
+        "name": "ads/core/palette/neutral/950"
+      },
+      "codeSyntax": {
+        "WEB": "var(--ads-color-border-selected)"
       }
     },
     {

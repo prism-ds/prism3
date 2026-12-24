@@ -444,6 +444,28 @@
         "foreground.primary"
       ]
     },
+    "foreground.selected": {
+      "$description": "Selected fill — the selected option on a recessed track, one step lighter than the track in light and dark",
+      "meaning": "Which option is selected on a track",
+      "when_to_use": "The selected option on a recessed track in `foreground.secondary`, such as a segmented control. It is one step lighter than the track in light and dark, so it reads as raised. In high contrast it is the track's own color, so draw `border.selected` around it.",
+      "avoid_when": "Do not use for a card (use `foreground.primary`), a dialog or menu (use `foreground.raised`), or a selected row or tag (use `interactive.primary.subtle-fill.selected`).",
+      "mode_overrides": {
+        "light": "{pds3.core.palette.neutral.025}",
+        "dark": "{pds3.core.palette.neutral.750}",
+        "hc-light": "{pds3.core.palette.white}",
+        "hc-dark": "{pds3.core.palette.black}",
+        "brand-b-light": "{pds3.core.palette.neutral.025}",
+        "brand-b-dark": "{pds3.core.palette.neutral.750}",
+        "brand-b-hc-light": "{pds3.core.palette.white}",
+        "brand-b-hc-dark": "{pds3.core.palette.black}"
+      },
+      "carries": [
+        "text.primary"
+      ],
+      "tracks": [
+        "border.selected"
+      ]
+    },
     "inverse.foreground.primary": {
       "$description": "Inverse / bold surface — the opposite-polarity fill (dark on a light page, light on a dark page)",
       "meaning": "Surface for cards, panels and other containers (inverse band)",
@@ -4393,6 +4415,174 @@
         }
       ]
     },
+    "interactive.neutral.overlay.hover": {
+      "$description": "neutral interactive overlay — hover (10% neutral wash for the page; the inverse-band twin is `inverse.interactive.neutral.overlay.hover`)",
+      "meaning": "Interactivity / actions",
+      "when_to_use": "A translucent neutral hover wash for outline and text controls in the neutral color, and for rows, menu items and cards in the same state.",
+      "avoid_when": "Do not use as an opaque fill (use `interactive.neutral.fill.*`), as a modal backdrop (use `scrim.default`), or on a form field, which hovers by its border alone (`field.border.hover`). On an inverse band, use `inverse.interactive.neutral.overlay.*` — the page wash takes the page's polarity.",
+      "mode_overrides": {
+        "light": "{pds3.core.palette.black-alpha.10}",
+        "dark": "{pds3.core.palette.white-alpha.10}",
+        "hc-light": "{pds3.core.palette.black-alpha.10}",
+        "hc-dark": "{pds3.core.palette.white-alpha.10}",
+        "brand-b-light": "{pds3.core.palette.black-alpha.10}",
+        "brand-b-dark": "{pds3.core.palette.white-alpha.10}",
+        "brand-b-hc-light": "{pds3.core.palette.black-alpha.10}",
+        "brand-b-hc-dark": "{pds3.core.palette.white-alpha.10}"
+      },
+      "carries": [
+        "text.primary"
+      ],
+      "contrast_with": [
+        {
+          "token": "text.primary",
+          "min": "4.5:1",
+          "ratio": 15.42,
+          "composited_over": "background.primary",
+          "requirement": "MUST keep `text.primary` at 4.5:1 or more on `interactive.neutral.overlay.hover` composited over `background.primary` in light, dark, brand-b-light and brand-b-dark modes, and at 7:1 or more in hc-light, hc-dark, brand-b-hc-light and brand-b-hc-dark modes."
+        }
+      ]
+    },
+    "interactive.neutral.overlay.pressed": {
+      "$description": "neutral interactive overlay — pressed (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.neutral.overlay.pressed`)",
+      "meaning": "Interactivity / actions",
+      "when_to_use": "A translucent neutral pressed wash for outline and text controls in the neutral color, and for rows, menu items and cards in the same state.",
+      "avoid_when": "Do not use as an opaque fill (use `interactive.neutral.fill.*`), as a modal backdrop (use `scrim.default`), or on a form field, which hovers by its border alone (`field.border.hover`). On an inverse band, use `inverse.interactive.neutral.overlay.*` — the page wash takes the page's polarity.",
+      "mode_overrides": {
+        "light": "{pds3.core.palette.black-alpha.20}",
+        "dark": "{pds3.core.palette.white-alpha.20}",
+        "hc-light": "{pds3.core.palette.black-alpha.20}",
+        "hc-dark": "{pds3.core.palette.white-alpha.20}",
+        "brand-b-light": "{pds3.core.palette.black-alpha.20}",
+        "brand-b-dark": "{pds3.core.palette.white-alpha.20}",
+        "brand-b-hc-light": "{pds3.core.palette.black-alpha.20}",
+        "brand-b-hc-dark": "{pds3.core.palette.white-alpha.20}"
+      },
+      "carries": [
+        "text.primary"
+      ],
+      "contrast_with": [
+        {
+          "token": "text.primary",
+          "min": "4.5:1",
+          "ratio": 12.09,
+          "composited_over": "background.primary",
+          "requirement": "MUST keep `text.primary` at 4.5:1 or more on `interactive.neutral.overlay.pressed` composited over `background.primary` in light, dark, brand-b-light and brand-b-dark modes, and at 7:1 or more in hc-light, hc-dark, brand-b-hc-light and brand-b-hc-dark modes."
+        }
+      ]
+    },
+    "interactive.neutral.overlay.selected": {
+      "$description": "neutral interactive overlay — selected (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.neutral.overlay.selected`)",
+      "meaning": "Interactivity / actions",
+      "when_to_use": "A translucent neutral selected wash for outline and text controls in the neutral color, and for rows, menu items and cards in the same state.",
+      "avoid_when": "Do not use as an opaque fill (use `interactive.neutral.fill.*`), as a modal backdrop (use `scrim.default`), or on a form field, which hovers by its border alone (`field.border.hover`). On an inverse band, use `inverse.interactive.neutral.overlay.*` — the page wash takes the page's polarity.",
+      "mode_overrides": {
+        "light": "{pds3.core.palette.black-alpha.20}",
+        "dark": "{pds3.core.palette.white-alpha.20}",
+        "hc-light": "{pds3.core.palette.black-alpha.20}",
+        "hc-dark": "{pds3.core.palette.white-alpha.20}",
+        "brand-b-light": "{pds3.core.palette.black-alpha.20}",
+        "brand-b-dark": "{pds3.core.palette.white-alpha.20}",
+        "brand-b-hc-light": "{pds3.core.palette.black-alpha.20}",
+        "brand-b-hc-dark": "{pds3.core.palette.white-alpha.20}"
+      },
+      "carries": [
+        "text.primary"
+      ],
+      "contrast_with": [
+        {
+          "token": "text.primary",
+          "min": "4.5:1",
+          "ratio": 12.09,
+          "composited_over": "background.primary",
+          "requirement": "MUST keep `text.primary` at 4.5:1 or more on `interactive.neutral.overlay.selected` composited over `background.primary` in light, dark, brand-b-light and brand-b-dark modes, and at 7:1 or more in hc-light, hc-dark, brand-b-hc-light and brand-b-hc-dark modes."
+        }
+      ]
+    },
+    "inverse.interactive.neutral.overlay.hover": {
+      "$description": "neutral interactive overlay on an inverse surface — hover (10% wash, the opposite polarity to the page wash)",
+      "meaning": "Interactivity / actions (inverse band)",
+      "when_to_use": "A translucent neutral hover wash for outline and text controls in the neutral color, and for rows, menu items and cards in the same state. Only on an inverse band (an `inverse.*` surface): a dark band on a light page, or the reverse. Its polarity is the opposite of the page wash, because the band is the opposite lightness — a light wash on a light page is invisible, and this is that failure in reverse.",
+      "avoid_when": "Do not use on the page; that is `interactive.neutral.overlay.hover`. Do not use as an opaque fill (use `interactive.neutral.fill.*`), as a modal backdrop (use `scrim.default`), or on a form field, which hovers by its border alone (`inverse.field.border.hover`).",
+      "mode_overrides": {
+        "light": "{pds3.core.palette.white-alpha.10}",
+        "dark": "{pds3.core.palette.black-alpha.10}",
+        "hc-light": "{pds3.core.palette.white-alpha.10}",
+        "hc-dark": "{pds3.core.palette.black-alpha.10}",
+        "brand-b-light": "{pds3.core.palette.white-alpha.10}",
+        "brand-b-dark": "{pds3.core.palette.black-alpha.10}",
+        "brand-b-hc-light": "{pds3.core.palette.white-alpha.10}",
+        "brand-b-hc-dark": "{pds3.core.palette.black-alpha.10}"
+      },
+      "carries": [
+        "inverse.text.primary"
+      ],
+      "contrast_with": [
+        {
+          "token": "inverse.text.primary",
+          "min": "4.5:1",
+          "ratio": 14.17,
+          "composited_over": "inverse.background.primary",
+          "requirement": "MUST keep `inverse.text.primary` at 4.5:1 or more on `inverse.interactive.neutral.overlay.hover` composited over `inverse.background.primary` in light, dark, brand-b-light and brand-b-dark modes, and at 7:1 or more in hc-light, hc-dark, brand-b-hc-light and brand-b-hc-dark modes."
+        }
+      ]
+    },
+    "inverse.interactive.neutral.overlay.pressed": {
+      "$description": "neutral interactive overlay on an inverse surface — pressed (20% wash, the opposite polarity to the page wash)",
+      "meaning": "Interactivity / actions (inverse band)",
+      "when_to_use": "A translucent neutral pressed wash for outline and text controls in the neutral color, and for rows, menu items and cards in the same state. Only on an inverse band (an `inverse.*` surface): a dark band on a light page, or the reverse. Its polarity is the opposite of the page wash, because the band is the opposite lightness — a light wash on a light page is invisible, and this is that failure in reverse.",
+      "avoid_when": "Do not use on the page; that is `interactive.neutral.overlay.pressed`. Do not use as an opaque fill (use `interactive.neutral.fill.*`), as a modal backdrop (use `scrim.default`), or on a form field, which hovers by its border alone (`inverse.field.border.hover`).",
+      "mode_overrides": {
+        "light": "{pds3.core.palette.white-alpha.20}",
+        "dark": "{pds3.core.palette.black-alpha.20}",
+        "hc-light": "{pds3.core.palette.white-alpha.20}",
+        "hc-dark": "{pds3.core.palette.black-alpha.20}",
+        "brand-b-light": "{pds3.core.palette.white-alpha.20}",
+        "brand-b-dark": "{pds3.core.palette.black-alpha.20}",
+        "brand-b-hc-light": "{pds3.core.palette.white-alpha.20}",
+        "brand-b-hc-dark": "{pds3.core.palette.black-alpha.20}"
+      },
+      "carries": [
+        "inverse.text.primary"
+      ],
+      "contrast_with": [
+        {
+          "token": "inverse.text.primary",
+          "min": "4.5:1",
+          "ratio": 10.06,
+          "composited_over": "inverse.background.primary",
+          "requirement": "MUST keep `inverse.text.primary` at 4.5:1 or more on `inverse.interactive.neutral.overlay.pressed` composited over `inverse.background.primary` in light, dark, brand-b-light and brand-b-dark modes, and at 7:1 or more in hc-light, hc-dark, brand-b-hc-light and brand-b-hc-dark modes."
+        }
+      ]
+    },
+    "inverse.interactive.neutral.overlay.selected": {
+      "$description": "neutral interactive overlay on an inverse surface — selected (20% wash, the opposite polarity to the page wash)",
+      "meaning": "Interactivity / actions (inverse band)",
+      "when_to_use": "A translucent neutral selected wash for outline and text controls in the neutral color, and for rows, menu items and cards in the same state. Only on an inverse band (an `inverse.*` surface): a dark band on a light page, or the reverse. Its polarity is the opposite of the page wash, because the band is the opposite lightness — a light wash on a light page is invisible, and this is that failure in reverse.",
+      "avoid_when": "Do not use on the page; that is `interactive.neutral.overlay.selected`. Do not use as an opaque fill (use `interactive.neutral.fill.*`), as a modal backdrop (use `scrim.default`), or on a form field, which hovers by its border alone (`inverse.field.border.hover`).",
+      "mode_overrides": {
+        "light": "{pds3.core.palette.white-alpha.20}",
+        "dark": "{pds3.core.palette.black-alpha.20}",
+        "hc-light": "{pds3.core.palette.white-alpha.20}",
+        "hc-dark": "{pds3.core.palette.black-alpha.20}",
+        "brand-b-light": "{pds3.core.palette.white-alpha.20}",
+        "brand-b-dark": "{pds3.core.palette.black-alpha.20}",
+        "brand-b-hc-light": "{pds3.core.palette.white-alpha.20}",
+        "brand-b-hc-dark": "{pds3.core.palette.black-alpha.20}"
+      },
+      "carries": [
+        "inverse.text.primary"
+      ],
+      "contrast_with": [
+        {
+          "token": "inverse.text.primary",
+          "min": "4.5:1",
+          "ratio": 10.06,
+          "composited_over": "inverse.background.primary",
+          "requirement": "MUST keep `inverse.text.primary` at 4.5:1 or more on `inverse.interactive.neutral.overlay.selected` composited over `inverse.background.primary` in light, dark, brand-b-light and brand-b-dark modes, and at 7:1 or more in hc-light, hc-dark, brand-b-hc-light and brand-b-hc-dark modes."
+        }
+      ]
+    },
     "disabled.fill": {
       "$description": "Disabled control fill — one muted neutral, any intent",
       "meaning": "Disabled or inactive state",
@@ -4959,7 +5149,11 @@
         "foreground.primary",
         "foreground.secondary",
         "foreground.tertiary",
-        "foreground.raised"
+        "foreground.raised",
+        "foreground.selected",
+        "interactive.neutral.overlay.hover",
+        "interactive.neutral.overlay.pressed",
+        "interactive.neutral.overlay.selected"
       ],
       "contrast_with": [
         {
@@ -6208,7 +6402,10 @@
         "inverse.background.tertiary",
         "inverse.foreground.primary",
         "inverse.foreground.secondary",
-        "inverse.foreground.tertiary"
+        "inverse.foreground.tertiary",
+        "inverse.interactive.neutral.overlay.hover",
+        "inverse.interactive.neutral.overlay.pressed",
+        "inverse.interactive.neutral.overlay.selected"
       ],
       "contrast_with": [
         {
@@ -7218,6 +7415,25 @@
         "brand-b-hc-dark": "{pds3.core.palette.transparent}"
       }
     },
+    "border.selected": {
+      "$description": "Selected edge — transparent here, where the selected fill tells the option apart; in high contrast it is drawn",
+      "meaning": "Separation / structure",
+      "when_to_use": "The 1px edge of the selected option on a track, around `foreground.selected`. It is drawn in the high contrast modes, in `border.tertiary`'s color, and is transparent in light and dark.",
+      "avoid_when": "Do not use where an edge has to show in every mode (use `border.tertiary`) or as the outline of a selected card or tag (use `interactive.primary.indicator.rest`).",
+      "mode_overrides": {
+        "light": "{pds3.core.palette.transparent}",
+        "dark": "{pds3.core.palette.transparent}",
+        "hc-light": "{pds3.core.palette.neutral.950}",
+        "hc-dark": "{pds3.core.palette.neutral.025}",
+        "brand-b-light": "{pds3.core.palette.transparent}",
+        "brand-b-dark": "{pds3.core.palette.transparent}",
+        "brand-b-hc-light": "{pds3.core.palette.neutral.950}",
+        "brand-b-hc-dark": "{pds3.core.palette.neutral.025}"
+      },
+      "tracks": [
+        "foreground.selected"
+      ]
+    },
     "border.brand": {
       "$description": "brand border — SC 1.4.11 non-text contrast, 3:1",
       "meaning": "Brand identity",
@@ -7349,7 +7565,7 @@
         "hc-light": "{pds3.core.palette.primary.700}",
         "hc-dark": "{pds3.core.palette.primary.250}",
         "brand-b-light": "{pds3.core.palette.brand-b-primary.550}",
-        "brand-b-dark": "{pds3.core.palette.brand-b-primary.450}",
+        "brand-b-dark": "{pds3.core.palette.brand-b-primary.400}",
         "brand-b-hc-light": "{pds3.core.palette.brand-b-primary.650}",
         "brand-b-hc-dark": "{pds3.core.palette.brand-b-primary.250}"
       },
@@ -7715,8 +7931,8 @@
     "interactive.neutral.subtle-fill.hover": {
       "$description": "neutral interactive subtle fill — hover (the neutral fill at `opacity.50`, stepped up from `opacity.10` so the hover is visible on the page; translucent, the outline/text control's hover background)",
       "meaning": "Interactivity / actions",
-      "when_to_use": "The tinted hover wash behind an outline or text neutral control: the neutral fill at a set opacity, laid over `background.primary`. The label on it is `interactive.neutral.text.hover`.",
-      "avoid_when": "Do not use as an opaque fill (use `interactive.neutral.fill.*`) or for another intent (use `interactive.primary.*` or `interactive.destructive.*`). On an inverse band, use `inverse.interactive.neutral.subtle-fill.*`, which is measured on the band.",
+      "when_to_use": "The neutral fill at a set opacity, laid over `background.primary`. Neutral controls use `interactive.neutral.overlay.*` instead, which shows on every surface.",
+      "avoid_when": "Do not use for hover, pressed or selected on a neutral control (use `interactive.neutral.overlay.*`) or as an opaque fill (use `interactive.neutral.fill.*`). On an inverse band, use `inverse.interactive.neutral.overlay.*`.",
       "mode_overrides": {
         "light": {
           "color": "{pds3.color.interactive.neutral.fill.rest}",
@@ -7752,8 +7968,7 @@
         }
       },
       "tracks": [
-        "interactive.neutral.fill.rest",
-        "interactive.neutral.text.hover"
+        "interactive.neutral.fill.rest"
       ],
       "contrast_with": [
         {
@@ -7768,8 +7983,8 @@
     "interactive.neutral.subtle-fill.pressed": {
       "$description": "neutral interactive subtle fill — pressed (the neutral fill at `opacity.60`, stepped up from `opacity.20` so the pressed is visible on the page; translucent, the outline/text control's pressed background)",
       "meaning": "Interactivity / actions",
-      "when_to_use": "The tinted pressed wash behind an outline or text neutral control: the neutral fill at a set opacity, laid over `background.primary`. The label on it is `interactive.neutral.text.pressed`.",
-      "avoid_when": "Do not use as an opaque fill (use `interactive.neutral.fill.*`) or for another intent (use `interactive.primary.*` or `interactive.destructive.*`). On an inverse band, use `inverse.interactive.neutral.subtle-fill.*`, which is measured on the band.",
+      "when_to_use": "The neutral fill at a set opacity, laid over `background.primary`. Neutral controls use `interactive.neutral.overlay.*` instead, which shows on every surface.",
+      "avoid_when": "Do not use for hover, pressed or selected on a neutral control (use `interactive.neutral.overlay.*`) or as an opaque fill (use `interactive.neutral.fill.*`). On an inverse band, use `inverse.interactive.neutral.overlay.*`.",
       "mode_overrides": {
         "light": {
           "color": "{pds3.color.interactive.neutral.fill.rest}",
@@ -7805,15 +8020,14 @@
         }
       },
       "tracks": [
-        "interactive.neutral.fill.rest",
-        "interactive.neutral.text.pressed"
+        "interactive.neutral.fill.rest"
       ]
     },
     "interactive.neutral.subtle-fill.selected": {
       "$description": "neutral interactive subtle fill — selected (the neutral fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)",
       "meaning": "Interactivity / actions",
-      "when_to_use": "The neutral selected tint: the neutral fill at a set opacity, laid over `background.primary`, behind an outline or text neutral control in its selected state. The label keeps the control's own ink; the recorded ratio is `interactive.neutral.text.pressed` on the tint.",
-      "avoid_when": "Do not use as an opaque fill (use `interactive.neutral.fill.*`) or for another intent (use `interactive.primary.*` or `interactive.destructive.*`). On an inverse band, use `inverse.interactive.neutral.subtle-fill.*`, which is measured on the band.",
+      "when_to_use": "The neutral fill at a set opacity, laid over `background.primary`. Neutral controls use `interactive.neutral.overlay.*` instead, which shows on every surface.",
+      "avoid_when": "Do not use for hover, pressed or selected on a neutral control (use `interactive.neutral.overlay.*`) or as an opaque fill (use `interactive.neutral.fill.*`). On an inverse band, use `inverse.interactive.neutral.overlay.*`.",
       "mode_overrides": {
         "light": {
           "color": "{pds3.color.interactive.neutral.fill.rest}",
@@ -7849,8 +8063,7 @@
         }
       },
       "tracks": [
-        "interactive.neutral.fill.rest",
-        "interactive.neutral.text.pressed"
+        "interactive.neutral.fill.rest"
       ]
     },
     "interactive.destructive.subtle-fill.hover": {
@@ -8138,8 +8351,8 @@
     "inverse.interactive.neutral.subtle-fill.hover": {
       "$description": "neutral interactive subtle fill on a dark / inverse surface — hover (the neutral fill at `opacity.10`; translucent, the outline/text control's hover background)",
       "meaning": "Interactivity / actions (inverse band)",
-      "when_to_use": "The tinted hover wash behind an outline or text neutral control: the neutral fill at a set opacity, laid over `inverse.background.primary`. The label on it is `inverse.interactive.neutral.text.hover`. Only on an inverse band (an `inverse.*` surface): a dark band on a light page, or the reverse.",
-      "avoid_when": "Do not use on the page; that is `interactive.neutral.subtle-fill.hover`. Do not use as an opaque fill (use `interactive.neutral.fill.*`) or for another intent (use `interactive.primary.*` or `interactive.destructive.*`).",
+      "when_to_use": "The neutral fill at a set opacity, laid over `inverse.background.primary`. Neutral controls use `interactive.neutral.overlay.*` instead, which shows on every surface. Only on an inverse band (an `inverse.*` surface): a dark band on a light page, or the reverse.",
+      "avoid_when": "Do not use on the page; that is `interactive.neutral.subtle-fill.hover`. Do not use for hover, pressed or selected on a neutral control (use `interactive.neutral.overlay.*`) or as an opaque fill (use `interactive.neutral.fill.*`).",
       "mode_overrides": {
         "light": {
           "color": "{pds3.color.inverse.interactive.neutral.fill.rest}",
@@ -8175,8 +8388,7 @@
         }
       },
       "tracks": [
-        "inverse.interactive.neutral.fill.rest",
-        "inverse.interactive.neutral.text.hover"
+        "inverse.interactive.neutral.fill.rest"
       ],
       "contrast_with": [
         {
@@ -8191,8 +8403,8 @@
     "inverse.interactive.neutral.subtle-fill.pressed": {
       "$description": "neutral interactive subtle fill on a dark / inverse surface — pressed (the neutral fill at `opacity.20`; translucent, the outline/text control's pressed background)",
       "meaning": "Interactivity / actions (inverse band)",
-      "when_to_use": "The tinted pressed wash behind an outline or text neutral control: the neutral fill at a set opacity, laid over `inverse.background.primary`. The label on it is `inverse.interactive.neutral.text.pressed`. Only on an inverse band (an `inverse.*` surface): a dark band on a light page, or the reverse.",
-      "avoid_when": "Do not use on the page; that is `interactive.neutral.subtle-fill.pressed`. Do not use as an opaque fill (use `interactive.neutral.fill.*`) or for another intent (use `interactive.primary.*` or `interactive.destructive.*`).",
+      "when_to_use": "The neutral fill at a set opacity, laid over `inverse.background.primary`. Neutral controls use `interactive.neutral.overlay.*` instead, which shows on every surface. Only on an inverse band (an `inverse.*` surface): a dark band on a light page, or the reverse.",
+      "avoid_when": "Do not use on the page; that is `interactive.neutral.subtle-fill.pressed`. Do not use for hover, pressed or selected on a neutral control (use `interactive.neutral.overlay.*`) or as an opaque fill (use `interactive.neutral.fill.*`).",
       "mode_overrides": {
         "light": {
           "color": "{pds3.color.inverse.interactive.neutral.fill.rest}",
@@ -8228,15 +8440,14 @@
         }
       },
       "tracks": [
-        "inverse.interactive.neutral.fill.rest",
-        "inverse.interactive.neutral.text.pressed"
+        "inverse.interactive.neutral.fill.rest"
       ]
     },
     "inverse.interactive.neutral.subtle-fill.selected": {
       "$description": "neutral interactive subtle fill on a dark / inverse surface — selected (the neutral fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)",
       "meaning": "Interactivity / actions (inverse band)",
-      "when_to_use": "The neutral selected tint: the neutral fill at a set opacity, laid over `inverse.background.primary`, behind an outline or text neutral control in its selected state. The label keeps the control's own ink; the recorded ratio is `inverse.interactive.neutral.text.pressed` on the tint. Only on an inverse band (an `inverse.*` surface): a dark band on a light page, or the reverse.",
-      "avoid_when": "Do not use on the page; that is `interactive.neutral.subtle-fill.selected`. Do not use as an opaque fill (use `interactive.neutral.fill.*`) or for another intent (use `interactive.primary.*` or `interactive.destructive.*`).",
+      "when_to_use": "The neutral fill at a set opacity, laid over `inverse.background.primary`. Neutral controls use `interactive.neutral.overlay.*` instead, which shows on every surface. Only on an inverse band (an `inverse.*` surface): a dark band on a light page, or the reverse.",
+      "avoid_when": "Do not use on the page; that is `interactive.neutral.subtle-fill.selected`. Do not use for hover, pressed or selected on a neutral control (use `interactive.neutral.overlay.*`) or as an opaque fill (use `interactive.neutral.fill.*`).",
       "mode_overrides": {
         "light": {
           "color": "{pds3.color.inverse.interactive.neutral.fill.rest}",
@@ -8272,8 +8483,7 @@
         }
       },
       "tracks": [
-        "inverse.interactive.neutral.fill.rest",
-        "inverse.interactive.neutral.text.pressed"
+        "inverse.interactive.neutral.fill.rest"
       ]
     },
     "inverse.interactive.destructive.subtle-fill.hover": {
@@ -11968,6 +12178,7 @@
         "color.foreground.primary",
         "color.foreground.raised",
         "color.foreground.secondary",
+        "color.foreground.selected",
         "color.foreground.tertiary",
         "color.icon.on-brand",
         "color.icon.on-danger",
@@ -12022,6 +12233,7 @@
         "color.field.caret",
         "color.foreground.primary",
         "color.foreground.secondary",
+        "color.foreground.selected",
         "color.foreground.tertiary",
         "color.icon.on-brand",
         "color.icon.on-danger",
@@ -12069,6 +12281,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.border.selected",
         "color.border.transparent",
         "color.field.fill",
         "color.inverse.field.fill",
@@ -12755,6 +12968,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.foreground.selected",
         "color.foreground.tertiary",
         "color.interactive.neutral.border.pressed",
         "color.interactive.neutral.icon.pressed",
@@ -12836,6 +13050,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.border.selected",
         "color.border.tertiary",
         "color.field.caret",
         "color.icon.primary",
@@ -12864,8 +13079,10 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.border.selected",
         "color.border.tertiary",
         "color.foreground.primary",
+        "color.foreground.selected",
         "color.interactive.neutral.on-fill",
         "color.inverse.background.primary",
         "color.inverse.border.tertiary",
@@ -13189,7 +13406,8 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.border.brand"
+        "color.border.brand",
+        "color.border.focus"
       ]
     },
     "core.palette.brand-b-primary.450": {
@@ -13199,7 +13417,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.border.focus",
         "color.inverse.border.focus",
         "color.inverse.icon.brand",
         "color.inverse.icon.link.default",
@@ -14542,14 +14759,24 @@
       "meaning": "Black at 10% alpha (composites over any surface)",
       "intent": "Overlay / scrim / shadow compositing (alpha — composites over any surface)",
       "tier": "primitive",
-      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
+      "aliased_by": [
+        "color.interactive.neutral.overlay.hover",
+        "color.inverse.interactive.neutral.overlay.hover"
+      ]
     },
     "core.palette.black-alpha.20": {
       "$description": "Black alpha 20% — alpha, composites over any surface",
       "meaning": "Black at 20% alpha (composites over any surface)",
       "intent": "Overlay / scrim / shadow compositing (alpha — composites over any surface)",
       "tier": "primitive",
-      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
+      "aliased_by": [
+        "color.interactive.neutral.overlay.pressed",
+        "color.interactive.neutral.overlay.selected",
+        "color.inverse.interactive.neutral.overlay.pressed",
+        "color.inverse.interactive.neutral.overlay.selected"
+      ]
     },
     "core.palette.black-alpha.30": {
       "$description": "Black alpha 30% — alpha, composites over any surface",
@@ -14640,14 +14867,24 @@
       "meaning": "White at 10% alpha (composites over any surface)",
       "intent": "Overlay / scrim / shadow compositing (alpha — composites over any surface)",
       "tier": "primitive",
-      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
+      "aliased_by": [
+        "color.interactive.neutral.overlay.hover",
+        "color.inverse.interactive.neutral.overlay.hover"
+      ]
     },
     "core.palette.white-alpha.20": {
       "$description": "White alpha 20% — alpha, composites over any surface",
       "meaning": "White at 20% alpha (composites over any surface)",
       "intent": "Overlay / scrim / shadow compositing (alpha — composites over any surface)",
       "tier": "primitive",
-      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
+      "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
+      "aliased_by": [
+        "color.interactive.neutral.overlay.pressed",
+        "color.interactive.neutral.overlay.selected",
+        "color.inverse.interactive.neutral.overlay.pressed",
+        "color.inverse.interactive.neutral.overlay.selected"
+      ]
     },
     "core.palette.white-alpha.30": {
       "$description": "White alpha 30% — alpha, composites over any surface",

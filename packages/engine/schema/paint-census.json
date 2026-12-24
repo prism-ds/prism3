@@ -532,13 +532,13 @@
     "segmented-control-segment": {
       "set": {
         "members": 30,
-        "assignments": 111,
-        "sha256": "412ceb96dcef6aac11c5fdf72b872da826bc12555c23438489d48bc88d87e847"
+        "assignments": 141,
+        "sha256": "38e06c514b3935426a586389e275d98428761d2cb7bdb264c157e3af1fd0d6c2"
       },
       "grid": {
         "members": 30,
-        "assignments": 111,
-        "sha256": "1301c9fd7352f89563cf3fae31f1d9f5d9e88e9b902e72eafdc7a7672aa10e1c"
+        "assignments": 141,
+        "sha256": "cc61e97c6c5b30e6597f62292ed8ddd6b9c17466d3badaf22815ffc186c86e32"
       }
     },
     "segmented-control": {

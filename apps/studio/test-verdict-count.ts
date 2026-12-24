@@ -63,8 +63,10 @@ const ok = (cond: boolean, label: string): void => {
 // fills on the third page tier: 20 + 1 + 1 + 1 + 2 = 25, so 212 + 25 = 237 per mode, 8 × 237 = 1896.
 // 1944 since #5792 (Q5792.9 B): the hover and pressed fills of the three button colors are each also held under their
 // label, 3 × 2 = 6 more a mode: 243 per mode, 8 × 243 = 1944.
-const PRISM3_TOTAL = 1944;
-const PRISM3_PER_MODE = 243;
+// 1996 since #5483: the neutral column's six washes join every mode (249), and the selected segment's edge is one more in
+// the four high contrast modes (250): 4 × 249 + 4 × 250 = 1996.
+const PRISM3_TOTAL = 1996;
+const PRISM3_PER_MODE = (mode: string): number => (mode.includes('hc') ? 250 : 249);
 const PRISM3_MODES = ['light', 'dark', 'hc-light', 'hc-dark', 'brand-b-light', 'brand-b-dark', 'brand-b-hc-light', 'brand-b-hc-dark'];
 
 const input = (examples as Record<string, BrandInput>).prism3;
@@ -73,12 +75,12 @@ const modes = resolvePreview(theme).modes;
 ok(JSON.stringify(modes) === JSON.stringify(PRISM3_MODES), `prism3 ships ${PRISM3_MODES.join(', ')} (read ${modes.join(', ')})`);
 const v = verdictOf(theme, modes);
 ok(v.total === PRISM3_TOTAL, `prism3 gates ${PRISM3_TOTAL} pairs across its modes (the v4 review's rule, #6057) — counted ${v.total}`);
-for (const m of v.per) ok(m.n === PRISM3_PER_MODE, `prism3 gates ${PRISM3_PER_MODE} pairs in ${m.mode} — counted ${m.n}`);
+for (const m of v.per) ok(m.n === PRISM3_PER_MODE(m.mode), `prism3 gates ${PRISM3_PER_MODE(m.mode)} pairs in ${m.mode} — counted ${m.n}`);
 ok(v.fail === 0 && v.modesFailing === 0, `prism3 has no role below its floor (fail ${v.fail}, modes failing ${v.modesFailing})`);
 ok(verdictOf(theme, modes) === v, 'the verdict is cached per theme (one resolve per edit)');
 
 // The copy, verbatim from concept v6.
-ok(verdictLine(v) === 'All 1944 pairs at or above floor', `the bar reads "All 1944 pairs at or above floor" — read "${verdictLine(v)}"`);
+ok(verdictLine(v) === 'All 1996 pairs at or above floor', `the bar reads "All 1996 pairs at or above floor" — read "${verdictLine(v)}"`);
 
 // A failing role is counted. The default theme's own override seam: point a text role at a pale step.
 const bad = structuredClone(input) as BrandInput;
@@ -89,7 +91,7 @@ if (badTheme) {
   const bv = verdictOf(badTheme, resolvePreview(badTheme).modes);
   const light = bv.per.find((m) => m.mode === 'light')!;
   ok(light.f >= 1 && bv.fail >= 1 && bv.modesFailing >= 1, `an override below its floor is counted as a failure (light fails ${light.f}, total fail ${bv.fail})`);
-  ok(/^\d+ of 1944 below floor, \d+ modes?$/.test(verdictLine(bv)), `the failing bar line reads "<n> of 1944 below floor, <m> mode(s)" — read "${verdictLine(bv)}"`);
+  ok(/^\d+ of 1996 below floor, \d+ modes?$/.test(verdictLine(bv)), `the failing bar line reads "<n> of 1996 below floor, <m> mode(s)" — read "${verdictLine(bv)}"`);
 }
 
 // A failing count, exactly (orchestrator review of #1923: `>= 1` let a loosened threshold, a capped
@@ -102,10 +104,10 @@ if (badTheme) {
 // 4.54:1, neutral.300 in Dark at 6.62:1 since #5792, read once off the engine's resolved record), so it passes as it does
 // with no override, and the explicit icon override wins over the carry.
 // High contrast light and dark are resolved on their own and carry no override. So: 2 failures, 1 in Light
-// and 1 in Dark, 2 modes failing, out of the same 1944.
-const TWO_MODES_LINE = '2 of 1944 below floor, 2 modes';
+// and 1 in Dark, 2 modes failing, out of the same 1996.
+const TWO_MODES_LINE = '2 of 1996 below floor, 2 modes';
 // Per mode, [mode, failing, gated]: the count Health's per-mode lines read until #5095 S2 removed Health.
-const TWO_MODES_PER = [['light', 1, 243], ['dark', 1, 243], ['hc-light', 0, 243], ['hc-dark', 0, 243], ['brand-b-light', 0, 243], ['brand-b-dark', 0, 243], ['brand-b-hc-light', 0, 243], ['brand-b-hc-dark', 0, 243]];
+const TWO_MODES_PER = [['light', 1, 249], ['dark', 1, 249], ['hc-light', 0, 250], ['hc-dark', 0, 250], ['brand-b-light', 0, 249], ['brand-b-dark', 0, 249], ['brand-b-hc-light', 0, 250], ['brand-b-hc-dark', 0, 250]];
 const two = structuredClone(input) as BrandInput;
 two.overrides = {
   light: { 'text.secondary': { palette: 'neutral', step: '100' }, 'icon.secondary': { palette: 'neutral', step: '550' } },
@@ -125,7 +127,7 @@ if (twoTheme) {
 // below from the engine's own resolved record, never from the verdict module). Nothing else is measured
 // against `text.tertiary`, and no other mode carries an override. Its icon twin is pinned at its own derived step,
 // neutral.450 (3.18:1), for the same reason as above (#1968). So: 1 failure, in Light, 1 mode.
-const NEAR_LINE = '1 of 1944 below floor, 1 mode';
+const NEAR_LINE = '1 of 1996 below floor, 1 mode';
 const near = structuredClone(input) as BrandInput;
 near.overrides = { light: { 'text.tertiary': { palette: 'neutral', step: '400' }, 'icon.tertiary': { palette: 'neutral', step: '450' } } } as BrandInput['overrides'];
 let nearTheme;
@@ -151,8 +153,8 @@ if (nearTheme) {
   const lum = (c: number[]): number => { const [r, g, b] = c.map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!; };
   const wcag = (a: number[], b: number[]): number => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x! + 0.05) / (y! + 0.05); };
   const CASES = [
-    { mode: 'light', set: 'interactive.neutral.text.rest', ref: { palette: 'neutral', step: '500' }, ink: 'track.fill', on: 'interactive.neutral.indicator.rest', wash: null, want: 1.00, line: '1 of 1944 below floor, 1 mode' },
-    { mode: 'dark', set: 'text.success', ref: { palette: 'success', step: '400' }, ink: 'text.success', on: 'foreground.success-subtle', wash: 0.2, want: 3.99, line: '2 of 1944 below floor, 1 mode' },
+    { mode: 'light', set: 'interactive.neutral.text.rest', ref: { palette: 'neutral', step: '500' }, ink: 'track.fill', on: 'interactive.neutral.indicator.rest', wash: null, want: 1.00, line: '1 of 1996 below floor, 1 mode' },
+    { mode: 'dark', set: 'text.success', ref: { palette: 'success', step: '400' }, ink: 'text.success', on: 'foreground.success-subtle', wash: 0.2, want: 3.99, line: '2 of 1996 below floor, 1 mode' },
   ] as const;
   for (const c of CASES) {
     const b = structuredClone(input) as BrandInput;
