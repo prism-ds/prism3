@@ -183,7 +183,7 @@ export const mountPalettesLevers = (host: HTMLElement, cleanups: (() => void)[])
         const steps = theme.palettes.find((p) => p.palette === 'primary')?.steps.length ?? 0;
         const a = anchorStepFor('primary');
         setText(sub, a !== null ? `Pinned at step ${pad(a)} of the primary ramp. The other ${steps - 1} steps are derived.` : '');
-        b.setState(warnLines([gamutWarning(theme.notes, 'primary')]));
+        b.setState(warnLines([gamutWarning(theme.notes, 'primary', hexOf(brandState.primary))]));
       } }, { block: pb, keys: ['primaryPins'], sync: pl.sync }];
     },
 
@@ -266,7 +266,7 @@ export const mountPalettesLevers = (host: HTMLElement, cleanups: (() => void)[])
       b.ctl.append(list);
       return [{ block: b, keys: ['brandColors'], sync: () => {
         syncs.forEach((f) => f());
-        b.setState(warnLines((brandState.brandColors ?? []).map((c) => gamutWarning(theme.notes, c.name))));
+        b.setState(warnLines((brandState.brandColors ?? []).map((c) => gamutWarning(theme.notes, c.name, hexOf(c.oklch)))));
       } }];
     },
 
@@ -336,7 +336,7 @@ export const mountPalettesLevers = (host: HTMLElement, cleanups: (() => void)[])
         ...(p && cf ? [{ block: p, keys: ['neutral.anchor'], sync: () => {
           const anc = brandState.neutral.anchor;
           if (anc) cf.set(hexOf(anc), oklchMeta(anc));
-          p.setState(warnLines([gamutWarning(theme.notes, 'neutral')]));
+          p.setState(warnLines([anc ? gamutWarning(theme.notes, 'neutral', hexOf(anc)) : null]));
         } }] : []),
         { block: b, keys: ['neutral.chroma'], sync: () => {
           // Following a gray primary, the ramp is built at chroma 0 (owner Q87 A), so that is what the readout shows.

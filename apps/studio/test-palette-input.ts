@@ -145,7 +145,7 @@ console.log('\nA lever the brief wrote as a word reads as its number (#5996)');
 console.log('\nA refused brand color name says why (#6145)');
 {
   store.initSession({ ...structuredClone(brands.harbor), brandColors: [{ name: 'sky', oklch: { l: 0.55, c: 0.15, h: 235 } }, { name: 'rose', oklch: { l: 0.55, c: 0.15, h: 10 } }],
-    interactivePalettes: [{ palette: 'sky' }, { name: 'promo', palette: 'rose' }], overrides: undefined, modeAnchors: undefined, gradients: undefined, roleColors: undefined } as unknown as BrandInput, { kind: 'example', id: 'harbor' });
+    interactivePalettes: [{ palette: 'sky' }, { name: 'promo', palette: 'rose' }], surfaces: undefined, overrides: undefined, modeAnchors: undefined, gradients: undefined, roleColors: undefined } as unknown as BrandInput, { kind: 'example', id: 'harbor' });
   store.rebuild();
   const was = JSON.stringify(store.brandState);
   const said = (to: string): string | null => P.renameBrandColor(0, to);
