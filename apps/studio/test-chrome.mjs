@@ -36102,7 +36102,20 @@ for (const [host, w, h] of [['web', 1280, 800], ['figma', 1280, 800], ['web', 76
         await updatesOpen(page);
         const under = await page.evaluate(() => { const c = [...document.querySelectorAll('[data-p3="message-card"]')].at(-1).getBoundingClientRect(), z = (n) => Number(getComputedStyle(n).zIndex); return [!!document.querySelector('[data-p3="message-cards"]').closest('[inert]'), z(document.querySelector('[data-p3="message-cards"]')) < z(document.querySelector('.p3-upd-scrim')), c.width > 0]; });
         ok(under.every(Boolean), `${where}: #5484 the Updates drawer lies over the card and holds it with the page (${JSON.stringify(under)})`);
+        // A run under way with the drawer shut keeps a rail of its own at the right edge (#5823).
+        const files = { type: 'file-sets', present: ['button'], setUp: true, queued: [], due: { button: { state: 'due', reason: 'definition' } } };
+        const checked = { type: 'update-check', previewHash: 'H-5484', missing: [], refused: [], sets: [{ def: 'button', hash: 'button', members: 576, update: 24, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false }] };
+        for (const m of [files, checked]) await postMsg(page, m);
+        await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT);
+        await hooks.click(page.locator('[data-p3="update-go"]'));
+        await hooks.need(page, '[data-p3="update-run-head"]', WAIT);
+        for (const m of [checked, { type: 'run-progress', run: 'update', phase: 'work', item: 'button', done: 0, total: 1 }]) await postMsg(page, m);
+        await settle(page);
         await updatesClosed(page);
+        await hooks.need(page, '[data-p3="update-rail"]', WAIT);
+        await settle(page);
+        const beside = await page.evaluate(() => [document.querySelector('[data-p3="update-rail"]').getBoundingClientRect().left, [...document.querySelectorAll('[data-p3="message-card"]')].at(-1).getBoundingClientRect().right]);
+        ok(beside[0] === w - 60 && beside[1] === w - 76, `${where}: #5484 the run's rail: the card stands 16 in from it (${JSON.stringify(beside)})`);
       }
     }
     ok(errors.length === 0, `${where}: no console errors (${errors.join(' | ')})`);

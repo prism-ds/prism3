@@ -2441,6 +2441,8 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
   font-family: var(--p3-font-ui); font-size: var(--p3-fs-14); line-height: var(--p3-lh-cozy); color: var(--p3-text);
 }
 .p3-cards[hidden] { display: none; }
+/* Beside the run's rail while it stands at the right edge (#5823). */
+.p3-frame:has(> .p3-upd-layer > .p3-upd-rail) > .p3-cards { right: var(--p3-rail-w); }
 .p3-cards-dock {
   box-sizing: border-box; display: flex; flex-direction: column; gap: var(--p3-space-100); width: calc(var(--p3-l-col) * 5 + 2 * var(--p3-space-200)); max-width: 100%;
   min-height: 0; max-height: min(100dvh - 2 * var(--p3-bar-h), max(50dvh, var(--p3-dlg-unit) * 2.5 + 2 * var(--p3-space-200))); padding: var(--p3-space-200); overflow: hidden auto;
