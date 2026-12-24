@@ -133,6 +133,8 @@ a:hover .g-name { text-decoration: underline; }
 .tbl th, .tbl td { padding: 9px 12px; text-align: left; vertical-align: top; }
 .tbl th { border-bottom: 1px solid var(--border); background: var(--bg); font-weight: 600; }
 .tbl tr + tr td { border-top: 1px solid var(--border); }
+/* A name in a cell stays whole; the table scrolls instead. */
+.tbl code { overflow-wrap: normal; }
 .tbl td:first-child code { white-space: nowrap; }
 .uimsg { margin: 0 0 16px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
 .uimsg figcaption { font: 600 11px/1.4 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }

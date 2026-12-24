@@ -26310,6 +26310,22 @@ arm: {
       && /150px/.test(paypalContested) && /floor stays 120/.test(paypalContested) && /code-only provider note in codeOnly/.test(paypalContested)
       && plans.filter((p) => p.coord.provider === 'paypal').every((p) => p.root.minWidth === 120),
       `#3175 PAYPAL WIDTH NOTE: PayPal's 150px SDK minimum is a code-only note in codeOnly and contested, and the PayPal members keep the 120 floor (codeOnly '${paypalWidthNote || 'missing'}'; contested '${paypalContested || 'missing'}')`);
+    // #4556 (owner decision B): Wallet button and Sign-in button share one `fullWidth` prop, false by default, and both hug as
+    // drawn. Hugging leans on the providers' smallest widths, so the wallet's width note gives each, typed here from the
+    // providers' own pages (read 2026-12-22): Apple Pay 140 titled, Google Pay 240 and 160, Shop Pay 193 for "Buy with".
+    // Mutation: `fullWidth` default true on either def, or the note back to "fills its column, with a 120px floor" → this arm.
+    {
+      const pair = ['wallet-button', 'sign-in-button'].map((id) => componentDefs.find((d) => d.id === id)!);
+      const says = pair.map((d) => {
+        const p = d.props.filter((x) => x.name === 'fullWidth');
+        const x = (d.anatomy?.parts[d.anatomy.root] as { layout?: { sizing?: { x?: string } } } | undefined)?.layout?.sizing?.x;
+        return `${d.id}: ${p.length} prop, ${p[0]?.type}, default ${String(p[0]?.default)}, drawn ${x}`;
+      });
+      const wantWidths = [/hugs by default, and fullWidth makes it fill its column/, /140 for its titled buttons/, /240 for Google Pay plain, buy and pay, and 160 for its other wordings/, /120 for Shop Pay and 193 for its "Buy with"/, /buttonSizeMode is fill/];
+      const unsaid = wantWidths.filter((r) => !r.test(paypalWidthNote)).map(String);
+      ok(says.every((v) => / 1 prop, boolean, default false, drawn hug$/.test(v)) && unsaid.length === 0,
+        `#4556 HUG BY DEFAULT: Wallet button and Sign-in button share a fullWidth prop, false by default, and Wallet's width note gives each provider's smallest width (${says.join('; ')}; not in the note: ${unsaid.join(', ') || 'none'})`);
+    }
     // Radius: Google Pay's at most half the height, at every density.
     const corners = ['topLeftRadius', 'topRightRadius', 'bottomLeftRadius', 'bottomRightRadius'] as const;
     const overHalf = (bs: typeof builds) => plans.filter((p) => RULES[String(p.coord.provider)]?.halfHeightRadius).flatMap((p) => bs.flatMap((b) => {
@@ -28165,6 +28181,31 @@ arm: {
         && aria.includes(nameClause) && aria.includes(noAriaRequired)
         && !/aria-required (is|are) set/.test(aria) && aria.split('aria-required').length === 2,
         `Q-FL2.1 slider's required prop carries "required" in each thumb's accessible name and sets no aria-required, in its prop description and accessibility.aria (got ${r ? `${r.type} ${String(r.default)}: ${r.description}` : 'none'} / aria: ${aria})`);
+    }
+    // #5865: ARIA 1.2 lists the roles that support aria-required and aria-invalid, and `group` is on neither list
+    // (`radiogroup` and `checkbox` are on both). So every place Checkbox.Group speaks of either says it is NOT set, and
+    // says what carries the state instead. Read off the rendered page as well as the def, so a line that reaches a
+    // developer by another field is seen too. Radio.Group keeps both, and is the control that this reads the role.
+    {
+      const claims = (text: string): string[] => text.split(/(?<=[.;:])\s+/).filter((s) => /aria-(required|invalid)/.test(s) && !/does not support/.test(s));
+      const cg = renderMarkdown(checkboxGroup);
+      ok(claims(cg).length === 0,
+        `#5865 Checkbox.Group's page asks for no aria-required or aria-invalid, which role="group" does not support (still asks: ${claims(cg).join(' | ')})`);
+      ok(claims(checkboxGroup.anatomy!.codeOnly.map((c) => c.description).join(' ')).length === 0,
+        '#5865 Checkbox.Group\'s code-only notes ask for no aria-required or aria-invalid');
+      const req = checkboxGroup.props.find((p) => p.name === 'required')?.description ?? '';
+      const nameClause = 'adds "required" to';
+      ok(req.includes(nameClause) && checkboxGroup.accessibility.aria.includes(nameClause)
+        && /"required" in the group's accessible name/.test(checkboxGroup.docs.implementation?.join(' ') ?? ''),
+        `#5865 Checkbox.Group carries "required" in its accessible name, in its prop, its accessibility note and its implementation rule (prop: ${req})`);
+      ok(/error message joins its aria-describedby/.test(checkboxGroup.accessibility.aria),
+        '#5865 Checkbox.Group carries its error in aria-describedby');
+      ok(claims(renderMarkdown(radioGroup)).length > 0,
+        '#5865 control: Radio.Group still asks for both, which role="radiogroup" supports');
+      const fl = componentDefs.find((d) => d.id === 'field-label');
+      const groupCase = 'or for a checkbox group, in the group\'s accessible name';
+      const said = [fl?.props.find((p) => p.name === 'required')?.description ?? '', fl?.accessibility.aria ?? '', (fl?.docs?.do ?? []).find((s) => s.includes('back the marker')) ?? ''];
+      ok(said.every((s) => s.includes(groupCase)), `#5865 FieldLabel names the checkbox group's case in all three places (missing in ${said.filter((s) => !s.includes(groupCase)).length})`);
     }
     // D3699.1 B / D3699.2 (#3699 follow-up): the two descriptions of a thumb's name carry the ", required" rule, and
     // it applies to custom thumbLabels too (the clause follows "when not set", not inside it). Literals: the owner's
