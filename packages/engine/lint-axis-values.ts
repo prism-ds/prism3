@@ -866,7 +866,7 @@ const AXIS_VALUE_SETS: readonly AxisValueSet[] = [
     defs: ['button', 'button-destructive', 'button-neutral', 'icon-button', 'icon-button-destructive', 'icon-button-neutral', 'flush-icon-button', 'flush-icon-button-destructive', 'flush-icon-button-neutral', 'focus-ring', 'link', 'title'],
     relation: 'sole',
     reason:
-      'The ground a control sits on (#1134): `default` the page, `inverse` a dark or brand-filled band. THE '
+      'The ground a control sits on (#1134): `default` the page, `inverse` an inverse band (`inverse.background.primary`). THE '
       + 'ONE name the bounded inverse set uses (docs/20 §9.11), so a host and a component it nests share it '
       + 'by name and can pass it through — `button` carries `surface` and its nested `focus-ring` carries '
       + '`surface`, which is what lets `button`\'s `follow: [\'surface\']` drive the ring\'s coordinate. The '

@@ -854,10 +854,10 @@ await new Promise((r) => setTimeout(r, 3000));
 // A consumer's CSS names tokens as `--pds3-…` (the shipped build) or `--<root>-…`, usually inside `var()`. Before #4129
 // every one of them scored as invented, and an invented ref came back with no nearest name. EXPECTED is typed by hand
 // from the token names, never read from eval.ts or the tree. The brand sets no `root`, so its root is `prism`.
-// The #4129 review: a suggestion is given only within a bound (a far one would swap one wrong name for another), and its
+// The #4129 review: a far name gets no suggestion (it would swap one wrong name for another; by meaning since #5995), and its
 // cost is bounded, because the server is single-threaded.
 // BY-NAME MUTATIONS: the CSS lookup dropped in eval.ts (every ref through `normalizeRef`) → CSS NAMES; `suggestions` left
-// empty → SUGGESTIONS; the bound dropped (always the nearest name) → NO FAR SUGGESTION.
+// empty → SUGGESTIONS; an unread word ignored in suggest.ts (`only` always answering) → NO FAR SUGGESTION.
 {
   const B = { id: 'x', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 } };
   const c = (await server.callJson('score_consumption', { brand: B, refs: [
@@ -873,9 +873,9 @@ await new Promise((r) => setTimeout(r, 3000));
   ok(JSON.stringify(c?.invented) === JSON.stringify(['--pds3-color-text-primray', 'color.text.primray'])
     && JSON.stringify(c.suggestions) === JSON.stringify({ '--pds3-color-text-primray': '--pds3-color-text-primary', 'color.text.primray': 'color.text.primary' }),
     `#4129 SUGGESTIONS: a one-letter typo of a property and of a path each score as invented, with the real name in the spelling written (got ${seen})`);
-  const far = (await server.callJson('score_consumption', { brand: B, refs: ['banana', '--pds3-banana', 'type.title.md'] })).payload?.consumption;
-  ok(JSON.stringify(far?.invented) === JSON.stringify(['--pds3-banana', 'banana', 'type.title.md']) && JSON.stringify(far.suggestions) === '{}',
-    `#4129 NO FAR SUGGESTION: banana, --pds3-banana and type.title.md score as invented with no suggestion, since no real name is close (got ${JSON.stringify(far).slice(0, 400)})`);
+  const far = (await server.callJson('score_consumption', { brand: B, refs: ['banana', '--pds3-banana', 'color.avatar.purple'] })).payload?.consumption;
+  ok(JSON.stringify(far?.invented) === JSON.stringify(['--pds3-banana', 'banana', 'color.avatar.purple']) && JSON.stringify(far.suggestions) === '{}' && JSON.stringify(far.alternatives) === '{}',
+    `#4129 NO FAR SUGGESTION: banana, --pds3-banana and color.avatar.purple score as invented with no suggestion and no alternatives, since no real token means that (got ${JSON.stringify(far).slice(0, 400)})`);
   // #5091: a `spring` leaf is in the tree but in no CSS build (#642: no CSS property holds damping and stiffness), so a
   // CSS ref to one is invented, and its nearest-name answer is never itself. The dotted path stays real (the tree has it),
   // and the spring's `linear()` curve, which the shipped CSS does write (#3510), stays real as CSS. EXPECTED is typed by
@@ -1208,6 +1208,14 @@ await new Promise((r) => setTimeout(r, 3000));
   const unknown = await server.callJson('get_component', { id: 'carousel' });
   ok(unknown.isError && /no component has the id "carousel"/.test(unknown.payload?.error ?? ''),
     `#4467: an unknown component id is refused by name (${JSON.stringify(unknown.payload?.error)})`);
+  // #5995: the description promises the nearest ids. A typo and another name for the component each find it; typed here.
+  // BY-NAME MUTATION: drop the `typo` entry in `nearestComponents` → this arm fails, naming TextField.
+  const near: string[] = [];
+  for (const [id, want] of [['dailog', 'dialog'], ['tootlip', 'tooltip'], ['modal', 'dialog'], ['btn', 'button'], ['TextField', 'text-field']] as const) {
+    const got = (await server.callJson('get_component', { id })).payload?.nearest?.[0];
+    if (got !== want) near.push(`${id}: ${got}, not ${want}`);
+  }
+  ok(near.length === 0, `#5995: get_component answers a mistyped id and another system's name with the component first (off: ${near.join('; ') || 'none'})`);
   const notABrand = await server.callJson('get_component', { id: 'button', brand: 'acme' });
   const schemaBrand = await server.callJson('get_component', { id: 'button', brand: { id: 'acme' } });
   ok(notABrand.isError && /get_component requires `brand`: a BrandInput object/.test(notABrand.payload?.error ?? '')

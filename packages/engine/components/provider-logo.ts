@@ -177,6 +177,9 @@ export const providerLogo: ComponentDef = {
       'Keep the mark\'s proportion: set the height, and let the width follow',
       'Hide a mark from assistive tech when the text beside it names the provider',
     ],
+    implementation: [
+      'Give each copy of a mark with a gradient its own id for that gradient. Copies that share one lose their color when the first copy is hidden',
+    ],
     dont: [
       'Recolor a mark to match the brand palette or the theme',
       'Make a one-color mark by filling the full-color one with a single color',
