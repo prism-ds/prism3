@@ -11,7 +11,7 @@ import type { MainToUi, UiToMain } from '../messages';
 /** The plan for one read. Exported for its test. */
 export const planFor = (m: Extract<MainToUi, { type: 'sheet-facts' }>): SheetPlan => {
   const { read, records, spec } = m, ours = !!records.def && records.stamped > 0;
-  return planSheet(read, m.key, { status: statusOf(records, spec && compareToDefinition(spec, read)), spec: ours ? spec : null, ours, written: m.written, ...(m.leaveOut ? { leaveOut: true } : {}), ...(m.brand && !read.remote ? { brand: m.brand } : {}) });
+  return planSheet(read, m.key, { status: statusOf(records, spec && compareToDefinition(spec, read, records.retained)), spec: ours ? spec : null, ours, written: m.written, ...(m.leaveOut ? { leaveOut: true } : {}), ...(m.brand && !read.remote ? { brand: m.brand } : {}) });
 };
 
 if (typeof window !== 'undefined') window.addEventListener('message', (e: MessageEvent) => {

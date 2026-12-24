@@ -79,6 +79,7 @@ import { coverDue, coverIsWork, coverLine, drawCover, holdsCover, type CoverApi,
 import { readFacts, targetOf, type FactsHost } from './component-facts';
 import { coordinate } from './component-facts-model';
 import { definitionOrder, specOfFacts } from './component-read';
+import { varsById } from './drawn';
 import { readRecords, specFor } from './component-records';
 import { drawSheet, writtenFor, type SheetApi } from './component-sheet';
 import { clearOrphanSpecPanels, drawSpecPanel, ownSpec, planSpecPanel, specItems, specPanelStale, specPanelUnedited, specTargets, type SpecApi, type SpecOutcome } from './spec-panel';
@@ -2748,7 +2749,7 @@ const drawSelectedSheet = async (outer: ActionSink): Promise<void> => {
     let brand: BrandInput | null | undefined;
     try { brand = restoreInput(figma.root); } catch { brand = undefined; }
     const materialize = brand === undefined ? null : materializerFor(brand);
-    const records = await readRecords(target.target, (id) => (materialize ? figmaAnatomySet(materialize(componentDefs.find((d) => d.id === id)!), { swapTarget: SWAP_TARGET }) : null), pause);
+    const records = await readRecords(target.target, (id) => (materialize ? figmaAnatomySet(materialize(componentDefs.find((d) => d.id === id)!), { swapTarget: SWAP_TARGET }) : null), { pause, vars: await varsById(figma) });
     const written = await writtenFor(page as never, { id: facts.id, name: facts.name, ...(facts.key ? { key: facts.key } : {}) });
     // Put in order here and planned in the panel: neither bundle has the room for both (`size-budget.json`).
     const spec = specFor(records, materialize), read = specOfFacts(facts, spec ? definitionOrder(spec.axes) : undefined);

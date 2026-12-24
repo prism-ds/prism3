@@ -26,9 +26,9 @@ import { ROOT, type ReadPaint, type ReadSpec, type ReadValue } from './component
 
 /** One value that isn't the definition's. `got` is empty where the file has nothing there. */
 export interface Difference { part: string; what: string; want: string; got: string; members: number }
-export type UnknownReason = 'library' | 'unnamed' | 'renamed' | 'unrecorded' | 'partWay' | 'absent' | 'differs' | 'notCompared';
+export type UnknownReason = 'library' | 'unnamed' | 'renamed' | 'unrecorded' | 'nameOnly' | 'damaged' | 'partWay' | 'absent' | 'differs' | 'notCompared';
 export type Status =
-  | { is: 'matches' } | { is: 'none' }
+  | { is: 'matches'; retained?: number } | { is: 'none' }
   | { is: 'edited'; members: number; parts: { part: string; members: number }[]; byHand: string[]; values: Difference[] }
   | { is: 'older'; members: number; values: Difference[] }
   | { is: 'unknown'; why: UnknownReason; count: number; values: Difference[] };
@@ -50,11 +50,20 @@ export const STATUS_WORDS = {
     unnamed: 'It comes from a library and carries no Prism3 record here.',
     renamed: 'Prism3 built it, and no definition has this name.',
     unrecorded: 'No full record of how Prism3 built it.',
+    nameOnly: "It has a Prism3 component's name, and no record of who built it.",
+    damaged: 'Some variants draw differently from what they are set to, or link to one that is gone. An update repairs them.',
     partWay: 'An update stopped before it finished.',
     absent: 'Variants in the definition are missing here.',
     differs: "Values differ, and no record says why.",
     notCompared: "This file's brand settings can't be read.",
   } satisfies Record<UnknownReason, string>,
+  /** DRAFT. The line under a status. A component built with another brand's settings reads as older too, and nothing in it tells
+   *  the two apart (asked of the owner on #4365). */
+  under: {
+    matches: "What a read leaves out isn't checked, such as a layer's rotation or blend mode.",
+    older: 'Built before the definition changed, or with other brand settings.',
+    retained: (n: number): string => `${n} variant${n === 1 ? '' : 's'} the definition no longer has ${n === 1 ? 'is' : 'are'} kept and marked deprecated.`,
+  },
 } as const;
 
 const same = (file: string, token: string): boolean => file === token || file.endsWith(`/${token}`);
@@ -69,10 +78,10 @@ const below = (path: string): string => path.split('/').slice(1).join('/') || RO
  * Every value that isn't the definition's, one line for each part, property and pair of values, with how many variants.
  * `spec` is the definition's for the file's brand. Only what the definition states is compared: a value the file holds and
  * the definition is silent on is no difference here (a focus ring's baked corner is one), and the record is what catches
- * one a person added. A rule's number is compared; a number Prism3 works out in the file is not, since the definition
+ * one a person added. `skip`: variants the definition no longer has, which it says nothing of. A rule's number is compared; a number Prism3 works out in the file is not, since the definition
  * holds only its rule.
  */
-export const compareToDefinition = (spec: ComponentSpec, read: ReadSpec): Difference[] => {
+export const compareToDefinition = (spec: ComponentSpec, read: ReadSpec, skip: readonly string[] = []): Difference[] => {
   const out = new Map<string, Difference>();
   const add = (part: string, what: string, want: string, got: string): void => {
     const k = JSON.stringify([part, what, want, got]), was = out.get(k);
@@ -83,17 +92,19 @@ export const compareToDefinition = (spec: ComponentSpec, read: ReadSpec): Differ
   const known = new Set(spec.anatomy.map((p) => below(p.part)));
   const lone = spec.axes[0]?.name, value = read.name.split('/').slice(1).join('/');
   for (const m of read.variants) {
+    if (skip.includes(m.name)) continue;
     const file = read.kind === 'set' ? coordinate(m.name) : {};
     const def: Record<string, string> = read.kind === 'set' ? Object.fromEntries(Object.entries(file).map(([k, v]) => [code.get(k) ?? k, v])) : lone ? { [lone]: value } : {};
-    const has = new Set(m.parts), got = new Map<string, ReadValue | ReadPaint | undefined>();
-    for (const r of read.redlines) if (covers(r.where, file)) for (const p of r.parts) for (const [k, v] of Object.entries(p.values)) got.set(`${p.part}|${k}`, v);
-    for (const r of read.type) if (covers(r.where, file)) for (const p of r.parts) got.set(`${p.part}|type`, p.type);
-    for (const r of read.colors) if (covers(r.where, file)) for (const p of r.parts) for (const [k, v] of Object.entries(p.roles)) got.set(`${p.part}|${k}`, v[0]);
+    const has = new Set(m.parts), got = new Map<string, readonly (ReadValue | ReadPaint)[]>();
+    for (const r of read.redlines) if (covers(r.where, file)) for (const p of r.parts) for (const [k, v] of Object.entries(p.values)) got.set(`${p.part}|${k}`, [v]);
+    for (const r of read.type) if (covers(r.where, file)) for (const p of r.parts) got.set(`${p.part}|type`, [p.type]);
+    for (const r of read.colors) if (covers(r.where, file)) for (const p of r.parts) for (const [k, v] of Object.entries(p.roles)) got.set(`${p.part}|${k}`, v);
     const ask = (path: string, what: string, want: string, ok: (v: ReadValue | ReadPaint) => boolean, key = what): void => {
       const part = below(path);
       if (!has.has(part)) return;
-      const v = got.get(`${part}|${key}`);
-      if (!v || !ok(v)) add(part, what, want, valueText(v));
+      // Every paint a role has, since a drawing's outlines each have one and any of them can differ.
+      const v = got.get(`${part}|${key}`), off = v?.find((x) => !ok(x));
+      if (!v?.length || off) add(part, what, want, valueText(off));
     };
     const token = (path: string, what: string, t: string): void => ask(path, what, figmaVarName(t), (v) => 'variable' in v && v.opacity === undefined && same(v.variable, figmaVarName(t)));
     for (const r of spec.redlines) if (covers(r.where, def)) for (const p of r.parts) for (const [k, v] of Object.entries(p.values)) {
@@ -108,6 +119,7 @@ export const compareToDefinition = (spec: ComponentSpec, read: ReadSpec): Differ
     }
     for (const p of spec.anatomy) if (p.members === spec.members && !has.has(below(p.part))) add(below(p.part), 'part', 'present', '');
     for (const p of has) if (!known.has(p)) add(p, 'part', 'not there', 'present');
+    for (const [part, set] of Object.entries(m.inside ?? {})) for (const x of set) add(part, 'inside it', 'as its own component has it', x);
   }
   for (const n of spec.nesting) {
     const got = read.nesting.find((x) => x.part === below(n.part));
@@ -121,6 +133,7 @@ export const compareToDefinition = (spec: ComponentSpec, read: ReadSpec): Differ
     else if (got.type !== p.type) add(ROOT, `property ${p.name}`, p.type.toLowerCase().replace('_', ' '), got.type.toLowerCase().replace('_', ' '));
     else if ((p.type === 'TEXT' || p.type === 'BOOLEAN') && got.default !== p.default) add(ROOT, `property ${p.name}, default`, String(p.default), String(got.default));
   }
+  for (const p of read.properties) if (!spec.properties.some((x) => x.name === p.name)) add(ROOT, `property ${p.name}`, 'not there', p.type.toLowerCase().replace('_', ' '));
   return [...out.values()];
 };
 
@@ -143,21 +156,24 @@ export const statusOf = (r: RecordFacts, differences: Difference[] | null): Stat
   else if (r.remote) cannot(r.stamped ? 'library' : 'unnamed', r.members);
   else {
     if (r.partWay) cannot('partWay', r.partWay);
+    if (r.damaged) cannot('damaged', r.damaged);
     const short = r.stamped - Math.min(r.recorded, r.stamped) + r.unproven;
-    if (!r.stamped || short) cannot('unrecorded', r.stamped ? short : r.members, older ? [] : values.filter((d) => !theirs(d)));
+    if (!r.stamped || short) cannot(r.stamped ? 'unrecorded' : 'nameOnly', r.stamped ? short : r.members, older ? [] : values.filter((d) => !theirs(d)));
     else if (!older && values.some((d) => !theirs(d))) cannot('differs', values.filter((d) => !theirs(d)).length, values.filter((d) => !theirs(d)));
     if (r.plan?.absent.length && !older) cannot('absent', r.plan.absent.length);
     if (!r.plan || !differences) cannot('notCompared', r.members);
   }
-  return out.length ? out : [{ is: 'matches' }];
+  return out.length ? out : [{ is: 'matches', ...(r.retained.length ? { retained: r.retained.length } : {}) }];
 };
 
 /** A status as the lines a sheet shows: the words, then what they are about. */
 export const statusLines = (s: Status, of: number): string[] => {
   const count = (n: number): string => `${n} of ${of} variant${of === 1 ? '' : 's'}`;
   const changed = (d: Difference): string => `${d.part === ROOT ? '' : `${d.part} `}${d.what}: ${d.want} → ${d.got || 'nothing'}`;
-  if (s.is === 'matches' || s.is === 'none') return [STATUS_WORDS[s.is]];
-  if (s.is === 'older') return [STATUS_WORDS.older, count(s.members), ...s.values.map(changed)];
+  const { under } = STATUS_WORDS;
+  if (s.is === 'none') return [STATUS_WORDS.none];
+  if (s.is === 'matches') return [STATUS_WORDS.matches, under.matches, ...(s.retained ? [under.retained(s.retained)] : [])];
+  if (s.is === 'older') return [STATUS_WORDS.older, under.older, count(s.members), ...s.values.map(changed)];
   if (s.is === 'unknown') return [STATUS_WORDS.unknown, STATUS_WORDS.why[s.why], ...s.values.map(changed)];
   return [STATUS_WORDS.edited, ...s.parts.map((p) => `${p.part}, ${count(p.members)}`), ...s.byHand.map((n) => `${n}, added by hand`), ...s.values.map(changed)];
 };
@@ -180,7 +196,8 @@ const hash = (s: string): string => {
 const print = (v: unknown): string => hash(JSON.stringify(v, (k, x: unknown) => (k === 'id' || k === 'remote' ? undefined : x)));
 
 export const fingerprintOf = (r: ReadSpec): Fingerprint => ({
-  properties: print([r.name, r.axes, r.properties]), anatomy: print([r.members, r.anatomy]),
+  // A swap's default is a component a file looks up, and one that isn't here has no name to compare.
+  properties: print([r.name, r.axes, r.properties.map((p) => (p.type === 'INSTANCE_SWAP' ? { ...p, default: undefined, unread: undefined } : p))]), anatomy: print([r.members, r.anatomy]),
   spacing: print([r.redlineKey, r.redlines]), type: print([r.typeKey, r.type]), color: print([r.colorKey, r.colors]),
   effects: print([r.effectKey, r.effects]), nesting: print(r.nesting),
 });

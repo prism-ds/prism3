@@ -62,7 +62,7 @@ is([authors(off), section(off, 'absent')?.line, section(off, 'absent')?.tables],
 const someOff = planFor({ type: 'sheet-facts', id: 1, ...readOf(facts), records, spec: null, written: ['use', 'writing', 'purpose'], leaveOut: true });
 is([someOff.sections.filter((s) => s.author).map((s) => s.author!.id), section(someOff, 'absent')?.line], [['purpose', 'use', 'writing'], '1 section nobody has written is left out.'], 'option/one somebody wrote stays on the sheet with the option off, and is not counted');
 is(rows(theirs, 'unread').map((r) => r[1]), ['label [2], fills: more than one in one text', '1 variable has no name Figma will give'], 'plan/nothing left out: each thing that couldn\'t be read is listed');
-ok(rows(theirs, 'limits').length === 11, `plan/what a file can't show is on the sheet (${rows(theirs, 'limits').length} lines)`);
+ok(rows(theirs, 'limits').length === 12, `plan/what a file can't show is on the sheet (${rows(theirs, 'limits').length} lines)`);
 is(outOfDate(theirs.print, fingerprintOf(specOfFacts(facts))), [], 'plan/the sheet keeps the print it was drawn from');
 const library = planFor({ type: 'sheet-facts', id: 1, ...readOf({ ...facts, remote: true, whole: false }), records: { ...records, remote: true }, spec: null, written: [] });
 ok(!section(library, 'missing') && rows(library, 'unread').some((r) => r[1].startsWith('Which variants are missing')) && library.column.some((c) => c.title === 'Where it was read') && library.column[0].text.startsWith(STATUS_WORDS.unknown), 'plan/from a library: missing variants are not claimed, and it says why');
@@ -86,7 +86,7 @@ console.log('\none of ours, under its brand\n');
 const AURORA = (EXAMPLE_BRANDS_JSON as unknown as Record<string, BrandInput>).aurora;
 const btn = await buildSet('button', AURORA), bf = await readFacts(btn.set, await hostOf(btn.shim)), br = await readRecords(btn.set, (d) => plansFor(d, AURORA));
 const ours = planFor({ type: 'sheet-facts', id: 1, ...readOf(bf, specFor(br, materializerFor(AURORA))), records: br, spec: specFor(br, materializerFor(AURORA)), brand: AURORA.name, written: [] });
-is([ours.title, ours.path, ours.column[0].text, ours.column[2].title], ['Button', 'Aurora / Components /', STATUS_WORDS.matches, 'Names'], 'plan/Button, its brand, that it matches, and the root its names leave off');
+is([ours.title, ours.path, ours.column[0].text, ours.column[2].title], ['Button', 'Aurora / Components /', `${STATUS_WORDS.matches}\n${STATUS_WORDS.under.matches}`, 'Names'], 'plan/Button, its brand, that it matches, and the root its names leave off');
 is(row(ours, 'spacing', 'Whole component, min width'), ['104 · derived', '88 · derived', '128 · derived'], 'plan/a number Prism3 calculates says derived, not raw');
 const spacing = section(ours, 'spacing')!.tables;
 is([spacing[0].rows.length > 8, spacing[1].title, spacing[1].rows.map((r) => r.name)], [true, 'Inset default, leading icon true, trailing icon false', ['Whole component, padding left', 'leadingVisual, height', 'leadingVisual, width']], 'plan/a later table lists only the rows that differ from the first');
@@ -100,7 +100,7 @@ ok(rows(ours, 'definition').some((r) => r[0] === 'States in code only' && r[1] =
   const big = planFor({ type: 'sheet-facts', id: 1, ...readOf(f), records, spec: null, written: [] });
   const all = big.sections.flatMap((s) => s.tables), cells = all.reduce((n, t) => n + t.rows.length * Math.max(1, t.head.length), 0);
   const cut = all.flatMap((t) => t.rows).filter((r) => r.name === 'Not drawn').map((r) => r.cells[0].text);
-  ok(cells <= CELL_LIMIT + 100 && cut.length > 0 && /^\d+ more rows not drawn/.test(cut[0]) && rows(big, 'limits').length === 11, `plan/the limit: a sheet stops at about ${CELL_LIMIT} cells and counts what it left (${cells} cells; ${cut[0]})`);
+  ok(cells <= CELL_LIMIT + 100 && cut.length > 0 && /^\d+ more rows not drawn/.test(cut[0]) && rows(big, 'limits').length === 12, `plan/the limit: a sheet stops at about ${CELL_LIMIT} cells and counts what it left (${cells} cells; ${cut[0]})`);
 }
 is(breakName('color/inverse/interactive/primary/fill/rest', 177), 'color/inverse/\ninteractive/primary/\nfill/rest', 'draw/a long name breaks after a slash');
 
