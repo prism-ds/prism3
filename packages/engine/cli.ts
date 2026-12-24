@@ -142,12 +142,12 @@ const failedContracts = (modes: ModeResult[]): string[] => {
     `${mode}: ${role} is ${Math.floor(ratio * 100) / 100}:1 against ${against}, below its ${min}:1 floor`;
   const out: string[] = [];
   for (const mr of modes) {
-    for (const [k, r] of Object.entries(mr.roles)) if (r.min > 0 && r.ratio < r.min) out.push(line(mr.mode, k, r.ratio, r.against, r.min));
-    for (const c of mr.tierChecks ?? []) if (c.ratio < c.min) out.push(line(mr.mode, c.role, c.ratio, c.against, c.min));
+    for (const [k, r] of Object.entries(mr.roles)) if (r.min > 0 && !(r.ratio >= r.min)) out.push(line(mr.mode, k, r.ratio, r.against, r.min));
+    for (const c of mr.tierChecks ?? []) if (!(c.ratio >= c.min)) out.push(line(mr.mode, c.role, c.ratio, c.against, c.min));
     for (const [k, r] of Object.entries(mr.roles)) if (r.alsoAgainst) {
       const partner = mr.roles[r.alsoAgainst.against];
       const ratio = partner ? contrastOnSurface(hexToRgb(r.hex), mr.roles, r.alsoAgainst.against) : 0;
-      if (!partner || ratio < r.alsoAgainst.min) out.push(line(mr.mode, k, ratio, r.alsoAgainst.against, r.alsoAgainst.min));
+      if (!partner || !(ratio >= r.alsoAgainst.min)) out.push(line(mr.mode, k, ratio, r.alsoAgainst.against, r.alsoAgainst.min));
     }
   }
   return out;
