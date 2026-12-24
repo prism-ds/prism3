@@ -1000,6 +1000,56 @@ console.log('\n5b. a late file read loads nothing once its window has closed (A1
   // design.md; its own upload read is the A14 arms above). Their subject, `importGen` and the box's open state, is gone.
 }
 
+// ── §5c — a change to the contrast count is heard (#6331) ───────────────────────────────────────────────────────
+//
+// The tile beside a page's title went from "All … at or above floor" to "2 of … below floor" and nothing said so. EXPECTED
+// is the tile's own line as drawn, and how often: once for a break, nothing for an edit that breaks nothing. ACTUAL is every
+// change of the polite region in the built panel. One source draws the tile on both hosts, so the panel answers for the web.
+//
+// MUTATIONS, each failing here by name: `say(v.fail)` dropped → `#6331 three edits …`; `if (n !== fails)`
+// dropped → `#6331 an edit that breaks nothing …`; the wait dropped (said on every paint) → `#6331 three edits …`.
+console.log('\n5c. a change to the contrast count is heard (#6331)');
+{
+  const { page, errors } = await openPanel();
+  await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
+  await waitStart(page, false);
+  await page.evaluate(() => {
+    window.__said = [];
+    const r = document.querySelector('[data-p3="verdict-live"]');
+    if (r) new MutationObserver(() => window.__said.push(r.textContent)).observe(r, { childList: true, characterData: true, subtree: true });
+  });
+  const heard = async (ms = 1200) => { await page.waitForTimeout(ms); return page.evaluate(() => window.__said.splice(0)); };
+  const line = () => page.evaluate(() => document.querySelector('[data-p3="verdict"]').dataset.line);
+  await hooks.click(page.locator('[data-p3="tab-shape"]'));
+  await hooks.click(page.locator('[data-p3="density-choice-compact"]'));
+  const quiet = await heard();
+  ok(quiet.length === 0 && /^All /.test(await line()), `#6331 an edit that breaks nothing says nothing — ${JSON.stringify(quiet)}, ${JSON.stringify(await line())}`);
+  await hooks.click(page.locator('[data-p3="tab-color"]'));
+  await hooks.click(page.locator('[data-p3="color-sub-fills"]'));
+  const row = page.locator('[data-p3="fill-pick"][aria-label^="Danger: "]').first();
+  await hooks.click(row);
+  await hooks.need(page, '[data-p3="step-picker-step"]');
+  // Break, back to Auto, break: three counts inside the wait, as a drag moves them. The page's clock stands still between the
+  // presses, so a slow runner can't spread them past it.
+  await page.clock.install();
+  await page.clock.pauseAt(Date.now() + 60000);
+  const state = () => page.evaluate(() => document.querySelector('[data-p3="verdict"]').dataset.state);
+  const counts = [];
+  for (const b of [page.locator('[data-p3="step-picker-step"]').nth(0), page.locator('[data-p3="step-picker-auto"]'), page.locator('[data-p3="step-picker-step"]').nth(1)]) {
+    await hooks.click(b);
+    await page.clock.runFor(20);
+    counts.push(await state());
+  }
+  await page.clock.runFor(2000);
+  const broke = await heard(0), now = await line();
+  ok(JSON.stringify(counts) === '["fail","ok","fail"]' && broke.length === 1 && /below floor/.test(now) && broke[0] === now,
+    `#6331 three edits in a row that end in a break are said once, as the tile then reads — ${JSON.stringify(counts)}, ${JSON.stringify(broke)}, tile ${JSON.stringify(now)}`);
+  const placed = await page.evaluate(() => { const r = document.querySelector('[data-p3="verdict-live"]'); return !!r && r.getAttribute('role') === 'status' && !r.closest('[data-p3="frame"]'); });
+  ok(placed, `#6331 the line sits outside the frame, where an open drawer can't silence it — ${placed}`);
+  ok(errors.length === 0, `#6331: no console errors (${errors.slice(0, 1).join('') || 'none'})`);
+  await page.close();
+}
+
 // ── §6 — the screen holds at plugin dimensions ─────────────────────────────────────────────────
 // The web start screen was laid out for a browser viewport; the plugin iframe is smaller and its floor
 // is 380×420 (`MIN_SIZE` in apps/plugin/src/main.ts). Asserted rather than eyeballed, at the floor and
@@ -1948,9 +1998,9 @@ console.log('\n10. the motion editor: a file\'s motion edits come back, and ever
     const picks = await pickerWhole(page);
     ok(picks.length >= 40 && picks.every((p) => !p.cut), `${at}: every preset and easing picker shows its token and value whole (${picks.length} pickers; cut: ${JSON.stringify(picks.filter((p) => p.cut).map((p) => p.text))})`);
     ok((await hOverflow(page)) <= 0, `${at}: the levers scroll no page sideways (${await hOverflow(page)}px)`);
-    // The preview: the stage on toast enter, whose transform the file plays on pop.
+    // The preview, its own pane up to an 820px window (Q5484.7 A): the stage on toast enter, whose transform the file plays on pop.
     await hooks.click(page.locator('[data-p3="motion-tile"][data-preset="pop"]'));
-    if (narrow) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
+    if (vp.width <= 820) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
     await hooks.need(page, '[data-p3="motion-stage-preset"][data-preset="pop"]');
     if (await page.locator('[data-p3="motion-used-by-menu"]').count()) await hooks.selectOption(page.locator('[data-p3="motion-used-by-menu"]'), 'toast/enter');   // a narrow pane's menu (Q-MO10 A)
     else await hooks.click(page.locator('[data-p3="motion-used-by-chip"]', { hasText: 'Toast enter' }));

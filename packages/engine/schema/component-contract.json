@@ -902,7 +902,7 @@
       "slots": []
     },
     "_breadcrumb-separator": {
-      "name": "BreadcrumbSeparator",
+      "name": "Breadcrumb.Separator",
       "status": "draft",
       "props": {
         "type": {
@@ -1304,7 +1304,7 @@
       "slots": []
     },
     "breadcrumb-item": {
-      "name": "BreadcrumbItem",
+      "name": "Breadcrumb.Item",
       "status": "draft",
       "props": {
         "href": {
