@@ -76,7 +76,7 @@ try {
       const others = BRANDS.filter((b) => b !== brand).every((b) => new RegExp(`<li class="brands">Brand .*<a href="${address(name, b)}">${b}</a>`, 'i').test(main));
       ok(others && new RegExp(`<li class="brands">Brand .*<b aria-current="true">${brand}</b>`, 'i').test(main), `${brand}'s ${title} page says which brand it shows, and switches brand`);
       ok(new RegExp(`<a href="\\.\\./foundations/${name}\\.html" aria-current="${brand === 'prism3' ? 'page' : 'true'}">`).test(body), `${brand}'s ${title} page is the current one in the rail`);
-      for (const [, row] of main.matchAll(/<tr><td>([\s\S]*?)<\/tr>/g)) { const path = /^<code>([^<]+)<\/code>/.exec(row)?.[1] ?? '?'; drawn.set(path, [...(drawn.get(path) ?? []), row]); }
+      for (const [, row] of main.matchAll(/<tr id="[^"]+"><td>([\s\S]*?)<\/tr>/g)) { const path = /^<code>([^<]+)<\/code>/.exec(row)?.[1] ?? '?'; drawn.set(path, [...(drawn.get(path) ?? []), row]); }
       for (const [, name_, list] of main.matchAll(/<h3>([^<]+)<\/h3><ul class="ramp">([\s\S]*?)<\/ul>/g)) for (const [, step, hex] of list.matchAll(/<\/span>([\w-]+)<small>(#[0-9a-f]+)<\/small>/g)) {
         const path = `core.palette.${name_ === 'Single colors' ? '' : `${name_.toLowerCase().replace(' ', '-')}.`}${step}`;
         drawn.set(path, [...(drawn.get(path) ?? []), '']);
