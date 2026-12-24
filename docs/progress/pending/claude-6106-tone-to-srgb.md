@@ -10,6 +10,10 @@
 
 **Measured.** 14,400 random anchors, from in gamut to four times the largest sRGB chroma, classic and held: none out of order.
 
+**Studio shows what ships.** Its color field, brand swatches and Start read a brand color's hex through `fitSrgb` too. `test-palette-input.ts` caught that they still showed the cut color.
+
+**The button label tests took new colors.** The green, cyan and hot pink in `#5976 light label` were too strong for sRGB. That hot pink now keeps a dark label, by the owner's two rules (Q-R10.9 B, Q5792.13 A), and is a row of its own.
+
 **Not changed.** An extra pin sRGB can't show is still refused (#5534).
 
 **A lint read a hex as an issue number.** The note names the shipped hex, and `#006566` is all digits. `lint-voice.ts` now takes one to five digits as an issue number, with a sample for each side.
