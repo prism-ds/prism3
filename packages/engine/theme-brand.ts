@@ -1188,7 +1188,9 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
       const family = offWhiteFamily(brand);
       if (palettes.some((p) => p.palette === family)) throw new Error(`surfaces.${mode}.base: 'off-white' ships its colors as '${family}', which is also a brand color's name. Rename the brand color.`);
       const own = input.modePalettes?.[mode]?.neutral;
-      const page = offWhitePage(brand, (own !== undefined ? graysOf.get(own) : undefined) ?? neutral, sf.tint);
+      const grays = (own !== undefined ? graysOf.get(own) : undefined) ?? neutral;
+      if (!Number.isFinite(grays.hue)) throw new Error(`neutral.hue: missing — must be a number. The off-white page takes its hue from the grays.`);
+      const page = offWhitePage(brand, grays, sf.tint);
       offWhite[mode] = page;
       notes.push(`surfaces: the ${mode} page is off-white, tinted ${sf.tint === undefined ? 'by the grays' : 'by its own number'} (${page.chroma < ACHROMATIC_C ? 'no hue' : `hue ${n2(page.hue)}`}, strength ${n4(page.chroma)}), with white cards above it${sf.secondary !== undefined || sf.floorStep !== undefined ? '' : ' — the contrast floor is its second tier'}. High contrast light stays white.`);
     } else if (sf?.tint !== undefined) notes.push(`surfaces: ${mode}'s tint is unused — it sets an off-white page's strength, and the page is not off-white.`);

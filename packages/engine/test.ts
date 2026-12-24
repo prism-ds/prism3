@@ -17066,11 +17066,12 @@ arm: {
       [said({ dark: OFF }), /^surfaces\.dark\.base: 'off-white' is a light page/], [said({ dusk: OFF }, { customModes: [{ name: 'dusk', base: 'dark' }] }), /^surfaces\.dusk\.base: 'off-white' is a light page/],
       [said({ light: { ...OFF, tint: 0.021 } }), /^surfaces\.light\.tint: 0\.021 is out of range/], [said({ light: { ...OFF, tint: -0.001 } }), /^surfaces\.light\.tint/],
       [said({ light: OFF }, { brandColors: [{ name: 'off-white', oklch: { l: 0.9, c: 0.02, h: 90 } }] }), /Rename the brand color/],
+      [said({ light: OFF }, { neutral: { chroma: 0.006 } }), /^neutral\.hue: missing/], [said({ light: OFF }, { neutral: { hue: null, chroma: 0.006 } }), /^neutral\.hue/],
       [said({ light: { base: 'offwhite' } }), /Use 'white', 'off-white', 'black'/], [said({ light: { secondary: 'off-white' } }), /^surfaces\.light\.secondary/]];
     const let_ = REFUSED.filter(([m, re]) => !re.test(m)).map(([m]) => m);
     const schema = (light: object) => validateBrandInput({ id: 'page5976', primary: { l: 0.46, c: 0.08, h: 195 }, neutral: { hue: 65, chroma: 0.006 }, surfaces: { light } }).length;
     ok(let_.length === 0 && schema({ ...OFF, tint: 0.02 }) === 0 && schema({ ...OFF, tint: 0.021 }) > 0 && schema({ base: 'offwhite' }) > 0 && schema({ secondary: 'off-white' }) > 0,
-      `#5976 off-white page (e): a dark mode, a tint past 0.02, a brand color of the same name and a misspelling are refused by name, and the schema agrees (let through: ${let_.join('; ') || 'none'})`);
+      `#5976 off-white page (e): a dark mode, a tint past 0.02, a brand color of the same name, a gray with no hue and a misspelling are refused by name, and the schema agrees (let through: ${let_.join('; ') || 'none'})`);
 
     const names = (t: Theme) => { const p = (buildTree(t).tree as any)[t.root].core.palette; return Object.keys(p).filter((k) => k.endsWith('off-white')).flatMap((k) => Object.keys(p[k]).sort().map((s) => `${k}.${s}`)).join(); };
     const two = of(OFF, { customModes: [{ name: 'two-light', base: 'light', brand: 'two' }], surfaces: { light: OFF, 'two-light': { ...OFF, tint: 0 } } });
