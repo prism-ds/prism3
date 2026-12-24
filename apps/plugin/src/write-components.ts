@@ -55,7 +55,7 @@
  * assertion instead, because with no caller the port could have drifted out of satisfaction with the
  * whole suite green; the trigger retired it rather than leaving two mechanisms for one guarantee.
  */
-import { planSetLayout, layerPart, nestMissAdvice, nestVariantMatch, nestVariantMissAdvice, resolveNestMember, applyNestOverrides, applyNestItemPrefers, swapMissAdvice, SWAP_PLACEHOLDER, SWAP_NO_PROPERTY, ICON_PLACEHOLDER, planComponentName, planStamp, glyphLayerOpacities, isStandaloneComponentOf, standaloneComponentName, type AnatomyPlan, type FigmaNodePlan, type SwapFound } from '@prism3/engine/components';
+import { planSetLayout, layerPart, nestMissAdvice, nestVariantMatch, nestVariantMissAdvice, resolveNestMember, applyNestOverrides, applyNestItemPrefers, scriptModeMiss, swapMissAdvice, SWAP_PLACEHOLDER, SWAP_NO_PROPERTY, ICON_PLACEHOLDER, planComponentName, planStamp, glyphLayerOpacities, isStandaloneComponentOf, standaloneComponentName, type AnatomyPlan, type FigmaNodePlan, type ScriptModeRef, type SwapFound } from '@prism3/engine/components';
 import { ENGINE_VERSION, coordKey } from '@prism3/engine';
 import { tailOf } from '@prism3/engine/figma';
 import { NS } from './persist-figma';
@@ -256,6 +256,11 @@ export interface CompNode {
    *  writes it and READS IT BACK, and a read-back cannot compare `unknown` to a string. */
   textAlignVertical?: 'TOP' | 'CENTER' | 'BOTTOM';
   textAlignHorizontal?: unknown;
+  /** The variable modes set on this node itself, by collection id, and the two calls that write them (#5510). Read and
+   *  called only where the caller names a script mode, so no other build touches them. */
+  readonly explicitVariableModes?: Record<string, string>;
+  setExplicitVariableModeForCollection?(collection: unknown, modeId: string): void;
+  clearExplicitVariableModeForCollection?(collection: unknown): void;
   textAutoResize?: unknown;
   textTruncation?: unknown;
   paragraphSpacing?: unknown;
@@ -339,6 +344,8 @@ export type SlotPreferredValue = { type: 'COMPONENT' | 'COMPONENT_SET'; key: str
 export interface ComponentsApi {
   variables: {
     getLocalVariablesAsync(type?: string): Promise<CompVariable[]>;
+    /** Read only where the caller names a script mode (#5510, `ComponentApplyOptions.scriptMode`). */
+    getLocalVariableCollectionsAsync?(): Promise<readonly { id: string; name: string; modes: readonly { modeId: string; name: string }[] }[]>;
     /** Returns a NEW paint rather than mutating the node, so the result has to be assigned back into a
      *  `fills`/`strokes` array — forgetting that assignment is a no-op that throws nothing.
      *
@@ -640,6 +647,11 @@ export type ComponentApplyOptions = {
    *  COMPONENT_SET (#1012). The plugin reads `def.figmaProperties.emitAsComponents` and passes it here —
    *  it is a write-time BEHAVIOR, not plan data, so it stays off the plan and out of `planStamp`. */
   emitAsComponents?: boolean;
+  /** THE SCRIPT A RIGHT-TO-LEFT SET IS MEASURED AND SHOWN IN (#5510). The reserved lines and the first-line pair read a
+   *  text's line height once and freeze it, and Arabic's lines are taller, so each is measured with its box in this mode,
+   *  which then gives back what it had. The finished set is left in it, so it looks right on the canvas; an instance
+   *  carries none and takes its type from the page around it. The caller says so, never the set's name. */
+  scriptMode?: ScriptModeRef;
   /** THE FIGMA DESCRIPTION (#1623 sign-off, #4886) — the def's one-line `summary`, then its `Use when:` / `Avoid when:`
    *  lines (`componentDescription`), which the plugin composes from the def and passes here. Written on a set this run creates (or on each component, in
    *  `emitAsComponents` mode), and on a set the file already had only while that set's description is
@@ -1699,7 +1711,8 @@ const claimDefaults = (node: Wr, n: FigmaNodePlan | null, misses: string[], mode
     // unguarded it wrote `'TOP'` over every claim, AFTER the plan-driven write, and the parity gate is
     // what caught it: the paste path had no neutralizer and still read CENTER.
     if (!n?.textAlignVertical) set('textAlignVertical', 'TOP');
-    set('textAlignHorizontal', 'LEFT');
+    // The plan's side in a right-to-left set (#5510), `LEFT` everywhere else, as it has always been.
+    set('textAlignHorizontal', n?.textAlignHorizontal ?? 'LEFT');
     // DRIVEN BY THE PLAN (#1424), still an unconditional `set` so the #865 claim holds: a wrapping label
     // asks for `'HEIGHT'` (fixed width, auto height); every other TEXT node keeps `'WIDTH_AND_HEIGHT'`.
     set('textAutoResize', n?.textAutoResize ?? 'WIDTH_AND_HEIGHT');
@@ -1898,6 +1911,13 @@ export const applyComponentPlan = async (
   }
 };
 
+/** The file's variable collection and mode by name (#5510), or `undefined` when it has no such mode. */
+const scriptModeOf = async (api: ComponentsApi, at: ScriptModeRef): Promise<{ collection: { id: string }; modeId: string } | undefined> => {
+  const collection = (await api.variables.getLocalVariableCollectionsAsync?.())?.find((c) => c.name === at.collection);
+  const mode = collection?.modes.find((m) => m.name === at.mode);
+  return collection && mode && { collection, modeId: mode.modeId };
+};
+
 /**
  * `swapMissAdvice`, `SWAP_PLACEHOLDER` and `SWAP_NO_PROPERTY` were WRITTEN HERE by #1280 PR-C and MOVED to
  * `anatomy-figma.ts` by #1288, beside `nestMissAdvice`. Nothing about the two consumers below changed in
@@ -2020,6 +2040,18 @@ const writeComponentSet = async (
   for (const [t, names] of tailOwners)
     if (names.length > 1)
       misses.push(`AMBIGUOUS variable tail ${t} — the file carries it under ${names.length} brand roots (${names.join(', ')}), so a plan binding it cannot say which; remove or relink one of the sets`);
+  // #5510: the script mode this set is measured in, found by name. Absent from the file is one miss, and everything is
+  // then measured as it is. `inScript` puts the BOX a value is measured on in the mode and returns the way back to what it
+  // had. The box and not the member: a member's tree is built detached, from the inside, so a row is measured before
+  // anything above it exists. Lockstep with the paste executor (`payloadScriptMode`).
+  const script = opts.scriptMode && await scriptModeOf(api, opts.scriptMode);
+  if (opts.scriptMode && !script) misses.push(scriptModeMiss(opts.scriptMode));
+  const inScript = (box: Wr): (() => void) => {
+    if (!script) return () => {};
+    const had = box.explicitVariableModes?.[script.collection.id];
+    box.setExplicitVariableModeForCollection?.(script.collection, script.modeId);
+    return () => (had === undefined ? box.clearExplicitVariableModeForCollection?.(script.collection) : box.setExplicitVariableModeForCollection?.(script.collection, had));
+  };
   const styleByName = new Map((await api.getLocalTextStylesAsync()).map((s) => [s.name, s] as const));
   const effectByName = new Map((await api.getLocalEffectStylesAsync()).map((s) => [s.name, s] as const));
   await api.loadAllPagesAsync();
@@ -2905,6 +2937,7 @@ const writeComponentSet = async (
       // paste like the ring inset: `minHeight` takes a number, not a variable. Lockstep with the paste
       // executor (`planToPluginJs`).
       if (c.minLines) {
+        const back = inScript(node);
         const lh = kid.lineHeight;
         const fs = kid.fontSize;
         const line = lh && typeof lh === 'object'
@@ -2919,6 +2952,7 @@ const writeComponentSet = async (
           // (79.19999885559082 reads back 79.19999694824219), so `!==` reported every kept floor as discarded.
           if (!(typeof kid.minHeight === 'number' && Math.abs(kid.minHeight - want) <= MIN_HEIGHT_TOLERANCE)) misses.push(`${c.name}.minHeight -> DISCARDED (set ${want} for ${c.minLines} lines, reads ${String(kid.minHeight)})`);
         }
+        back();
       }
     }
     // IN PLACE, a child the plan no longer has is removed: the member then holds what the plan says, and the
@@ -2980,9 +3014,10 @@ const writeComponentSet = async (
         continue;
       }
       kid.layoutPositioning = 'ABSOLUTE';
-      kid.x = (node.width ?? 0) - (kid.width ?? 0) - at;
+      // …or the bottom LEFT corner, in a right-to-left set (#5510): the inset itself, and `MIN` across.
+      kid.x = c.cornerEdge === 'MIN' ? at : (node.width ?? 0) - (kid.width ?? 0) - at;
       kid.y = (node.height ?? 0) - (kid.height ?? 0) - at;
-      kid.constraints = { horizontal: 'MAX', vertical: 'MAX' };
+      kid.constraints = { horizontal: c.cornerEdge ?? 'MAX', vertical: 'MAX' };
       // READ BACK: a pinned glyph that quietly stayed in the flow takes a cell, and the value text's row
       // loses its width to it — the one thing the pin exists to prevent.
       if (kid.layoutPositioning !== 'ABSOLUTE')
@@ -2996,6 +3031,7 @@ const writeComponentSet = async (
     // #2456: a text cell that is no child of the row is the first child of one of its columns, and a text that is an
     // INSTANCE gives the line of the one text layer inside it.
     if (n.firstLine) {
+      const back = inScript(node);
       const f = n.firstLine, v = byName.get(f.glyph), gc = byPart.get(f.glyphCell);
       const named = (p: Wr | undefined, k: string): Wr | undefined => ((p?.children ?? []) as Wr[]).find((x) => x.name === k);
       const col = n.children.find((c) => c.children[0]?.name === f.textCell);
@@ -3017,6 +3053,7 @@ const writeComponentSet = async (
         cell.paddingTop = pad;
         if (!(Math.abs((cell.paddingTop as number) - pad) <= 0.01)) misses.push(`${cell.name}.paddingTop -> DISCARDED (set ${pad} for the first line, reads ${cell.paddingTop})`);
       }
+      back();
     }
     // THE FOOT PIN (#2872, Link's current-page bar) — a box lifted out of the flow across this parent's bottom edge. In
     // two halves, for the ring's reason below: LIFTED here, before the ring's pass, so the ring is sized off a parent
@@ -3688,6 +3725,8 @@ const writeComponentSet = async (
     trail.loose.delete(c);
     trail.intoExistingSet++;
   }
+  // #5510: left in the script's mode, before the grid is measured, so the pitch is the drawn one.
+  if (script && wr(set).explicitVariableModes?.[script.collection.id] !== script.modeId) wr(set).setExplicitVariableModeForCollection?.(script.collection, script.modeId);
   const members = [...(set.children ?? [])];
 
   // #1579 — THE PROVISIONAL REPORT, down before anything that can throw between here and the return.

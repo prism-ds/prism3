@@ -18,11 +18,11 @@
  *
  * PURE, like the plan builder: strings in, strings out, no disk and no Figma I/O.
  */
-import type { AnatomyPlan, FigmaNodePlan, FigmaPropertyPlan } from './anatomy-figma';
+import type { AnatomyPlan, FigmaNodePlan, FigmaPropertyPlan, ScriptModeRef } from './anatomy-figma';
 import {
   AMBIGUOUS_COMPONENT, ICON_PLACEHOLDER, NEST_TARGET_SLOT, SWAP_NO_PROPERTY, SWAP_PLACEHOLDER, SWAP_TARGET_SLOT,
   applyNestItemPrefersSrc, applyNestOverridesSrc, must, nestMissAdvice, nestVariantMatchSrc, nestVariantMissAdviceSrc,
-  planComponentName, planPaintVars, planPartNames, planSetLayout, resolveNestMemberSrc, swapMissAdvice,
+  planComponentName, planPaintVars, planPartNames, planSetLayout, resolveNestMemberSrc, scriptModeMiss, swapMissAdvice,
   TRANSPARENT_EDGE,
 } from './anatomy-figma';
 
@@ -317,6 +317,37 @@ const hasCorner = (n: FigmaNodePlan): boolean => n.cornerInset !== undefined || 
  * gives the line of the one text layer inside it.
  * Lockstep with the plugin executor (`write-components.ts`).
  */
+/** The corner pin with `cornerEdge` read (#5510): for a payload with a child in the LEFT corner, and no other. */
+const PAYLOAD_CORNER_EDGE = PAYLOAD_CORNER
+  .replace('kid.x=node.width-kid.width-at;', "const L=c.cornerEdge==='MIN';kid.x=L?at:node.width-kid.width-at;")
+  .replace("{horizontal:'MAX',", "{horizontal:L?'MIN':'MAX',");
+const hasCornerEdge = (n: FigmaNodePlan): boolean => n.cornerEdge !== undefined || n.children.some(hasCornerEdge);
+/** RIGHT-ALIGNED TEXT (#5510), in the neutralizer's own write: the plan's side for a payload that carries one, else `LEFT`
+ *  as every payload has said. */
+const TEXT_ALIGN_SLOT = '/*__TEXT_ALIGN__*/';
+const hasTextAlign = (n: FigmaNodePlan): boolean => n.textAlignHorizontal !== undefined || n.children.some(hasTextAlign);
+/**
+ * MEASURED IN A SCRIPT'S MODE (#5510), ONLY for a payload asked to (`planSetChunks`' `scriptMode`). The reserved lines and
+ * the first-line pair read a text's line height once and freeze it, and a right-to-left set is read in Arabic, whose
+ * lines are taller. So the box each is measured on takes the mode, and gives back what it had straight after. The BOX and
+ * not the member: a member's tree is built detached, from the inside, so a row is measured before anything above it exists.
+ * `__scriptSet` leaves the finished SET in the mode, so it looks right on the canvas; an instance takes its type from the
+ * page around it. A file without the mode is a miss, once, and everything is measured as it is.
+ * Lockstep with the plugin executor (`scriptModeOf` in `write-components.ts`).
+ */
+const SCRIPT_MODE_SLOT = '/*__SCRIPT_MODE__*/';
+const payloadScriptMode = (at: ScriptModeRef): string => `const __sm=await(async()=>{
+  const c=(await figma.variables.getLocalVariableCollectionsAsync()).find(x=>x.name===${JSON.stringify(at.collection)}),m=c&&c.modes.find(x=>x.name===${JSON.stringify(at.mode)});
+  if(!m)misses.push(${JSON.stringify(scriptModeMiss(at))});
+  return m&&{c,id:m.modeId};
+})();
+let __had;
+const __on=(n)=>{if(!__sm)return;__had=(n.explicitVariableModes||{})[__sm.c.id];n.setExplicitVariableModeForCollection(__sm.c,__sm.id);};
+const __off=(n)=>{if(!__sm)return;if(__had===undefined)n.clearExplicitVariableModeForCollection(__sm.c);else n.setExplicitVariableModeForCollection(__sm.c,__had);};
+const __scriptSet=(s)=>{if(__sm&&(s.explicitVariableModes||{})[__sm.c.id]!==__sm.id)s.setExplicitVariableModeForCollection(__sm.c,__sm.id);};`;
+/** A splice that measures, between the two calls when the payload has a script mode. `when` is the splice's own test. */
+const measured = (js: string, when: string, node: string, mode: ScriptModeRef | undefined): string =>
+  (mode ? `if(${when})__on(${node});\n${js}\nif(${when})__off(${node});\n` : js);
 const FIRST_LINE_SLOT = '__FIRST_LINE__';
 const PAYLOAD_FIRST_LINE = `  if(n.firstLine){
     const f=n.firstLine,v=byName.get(f.glyph),gc=boxes.get(f.glyphCell),named=(p,k)=>p&&(p.children||[]).find(x=>x.name===k);
@@ -537,16 +568,18 @@ const hasEffect = (n: FigmaNodePlan): boolean => !!n.effectStyle || n.children.s
 const hasAbsoluteInset = (n: FigmaNodePlan): boolean => !!n.absoluteInset || n.children.some(hasAbsoluteInset);
 /** The preamble for a payload: \`swapAdvice\` only when an INSTANCE_SWAP node or property can read it. */
 const payloadPreambleFor = (keepSwapAdvice: boolean): string => cutPayloadRegion(PAYLOAD_PREAMBLE, 'SWAP_ADVICE', keepSwapAdvice);
-const payloadBuildFor = (roots: FigmaNodePlan[]): string =>
+const payloadBuildFor = (roots: FigmaNodePlan[], mode?: ScriptModeRef): string =>
   [['SWAP_NODE', hasSwapNode], ['NEST_TEXTS', hasNestTexts], ['GLYPH', hasGlyph], ['GLYPH_CLAIM', hasGlyph], ['CENTER_ON', hasCenterOn], ['CENTERED', hasCentered], ['ASPECT', hasAspect], ['EFFECT', hasEffect], ['ABSOLUTES', hasAbsoluteInset]]
     .reduce((src, [tag, has]) => cutPayloadRegion(src, tag as string, roots.some(has as (n: FigmaNodePlan) => boolean)), PAYLOAD_BUILD)
-    .replace('/*__SLOTS__*/', roots.some(hasContentSlot) ? PAYLOAD_SLOTS : PAYLOAD_NO_SLOTS).replace(MIN_LINES_SLOT, roots.some(hasMinLines) ? PAYLOAD_MIN_LINES : '')
+    .replace('/*__SLOTS__*/', roots.some(hasContentSlot) ? PAYLOAD_SLOTS : PAYLOAD_NO_SLOTS).replace(MIN_LINES_SLOT, roots.some(hasMinLines) ? measured(PAYLOAD_MIN_LINES, 'c.minLines', 'node', mode) : '')
     .replace(PIN_LIFT_SLOT, roots.some(hasPin) ? PAYLOAD_PIN_LIFT : '')
     .replace(PIN_SLOT, roots.some(hasPin) ? PAYLOAD_PIN : '')
     .replace(NEXT_LIFT_SLOT, roots.some(hasNext) ? PAYLOAD_NEXT_LIFT : '')
     .replace(NEXT_SLOT, roots.some(hasNext) ? PAYLOAD_NEXT : '')
-    .replace(CORNER_SLOT, roots.some(hasCorner) ? PAYLOAD_CORNER : '')
-    .replace(FIRST_LINE_SLOT, roots.some(hasFirstLine) ? PAYLOAD_FIRST_LINE : '')
+    .replace(CORNER_SLOT, roots.some(hasCornerEdge) ? PAYLOAD_CORNER_EDGE : roots.some(hasCorner) ? PAYLOAD_CORNER : '')
+    .replace(TEXT_ALIGN_SLOT, roots.some(hasTextAlign) ? 'm.textAlignHorizontal||' : '')
+    .replace(SCRIPT_MODE_SLOT, () => (mode ? payloadScriptMode(mode) : ''))
+    .replace(FIRST_LINE_SLOT, roots.some(hasFirstLine) ? measured(PAYLOAD_FIRST_LINE, 'n.firstLine', 'node', mode) : '')
     .replace(FOOT_SLOT, roots.some(hasFoot) ? PAYLOAD_FOOT : '')
     .replace(FOOT_PLACE_SLOT, roots.some(hasFoot) ? PAYLOAD_FOOT_PLACE : '')
     .replace(INSET_SLOT, roots.some(hasInset) ? PAYLOAD_INSET : '')
@@ -572,6 +605,7 @@ const payloadBuildFor = (roots: FigmaNodePlan[]): string =>
     .replace(NEST_ITEM_PREFER_SLOT, () => (roots.some(hasNestItemPrefer) ? PAYLOAD_NEST_ITEM_PREFER : ''));
 
 const PAYLOAD_BUILD = `const __expose=[];
+${SCRIPT_MODE_SLOT}
 /*__NEST_OVERRIDES_DEF__*/
 /*__NEST_ITEM_PREFER_DEF__*/
 // #2417 — NATIVE SLOTS, queued during the build like the exposures and made by \`__slotsNow\` after each conversion.
@@ -642,7 +676,7 @@ const claimDefaults=(node,n,mode,layerOp)=>{
     if(m.layoutMode){for(const k of ['itemSpacing','paddingLeft','paddingRight','paddingTop','paddingBottom'])if(!(k in B||k in(m.paddingPx||B)))set(k,0);set('strokesIncludedInLayout',${IN_LAYOUT_CLAIM_SLOT});}
   }
   // The last two DETACH an applied text style on the host (#1567) — \`build\` re-applies it right after.
-  if(t==='TEXT'){if(!m.textAlignVertical)set('textAlignVertical','TOP');set('textAlignHorizontal','LEFT');set('textAutoResize',m.textAutoResize||'WIDTH_AND_HEIGHT');set('textTruncation','DISABLED');set('paragraphSpacing',0);set('leadingTrim','NONE');}
+  if(t==='TEXT'){if(!m.textAlignVertical)set('textAlignVertical','TOP');set('textAlignHorizontal',${TEXT_ALIGN_SLOT}'LEFT');set('textAutoResize',m.textAutoResize||'WIDTH_AND_HEIGHT');set('textTruncation','DISABLED');set('paragraphSpacing',0);set('leadingTrim','NONE');}
 };
 const build=async(n)=>{
   let node;
@@ -1844,6 +1878,8 @@ export const SET_CHUNK_BYTES = 42_000;
 export const planSetChunks = (
   plans: AnatomyPlan[],
   budgetBytes: number = SET_CHUNK_BYTES,
+  /** A right-to-left set's script mode (#5510): what it's measured and left in. The caller says so, never the set's name. */
+  scriptMode?: ScriptModeRef,
 ): { index: number; total: number; variants: string[]; js: string; bytes: number }[] => {
   // The FULL plan list, so the ordering every chunk derives its cells from is the whole set's. Calling
   // `setLayout` per slice instead would compute `rowLabels`/`colVals` from a fifth of the members, so a
@@ -1881,9 +1917,9 @@ const PROPS_ALL=${JSON.stringify(last ? props : [])};
 const REFS_ALL=${JSON.stringify(last ? refs : [])};
 const REF_OVERRIDES_ALL=${JSON.stringify(last ? refOverrides : [])};
 ${payloadPreambleFor((slice.length ? slice : specs).some((x) => hasSwapNode(x.root)) || (last && props.some((p) => p.type === 'INSTANCE_SWAP')))}
-${payloadBuildFor((slice.length ? slice : specs).map((x) => x.root))}
+${payloadBuildFor((slice.length ? slice : specs).map((x) => x.root), scriptMode)}
 ${index === 0 ? PAYLOAD_PLACE_FIRST : PAYLOAD_PLACE_LATER}
-${PAYLOAD_CHUNK_BODY.replace('__NOT_FOUND__', () => (index === 0 ? '' : PAYLOAD_NOT_FOUND)).replace('__COMBINE__', () => (index === 0 ? PAYLOAD_COMBINE : PAYLOAD_APPEND))}
+${PAYLOAD_CHUNK_BODY.replace('__NOT_FOUND__', () => (index === 0 ? '' : PAYLOAD_NOT_FOUND)).replace('__COMBINE__', () => (index === 0 ? PAYLOAD_COMBINE : PAYLOAD_APPEND) + (scriptMode ? '\n__scriptSet(set);' : ''))}
 ${last ? declarePropsFor(props) : PAYLOAD_PROPS_IDLE}
 ${last && hasSlotConstraints(props) ? PAYLOAD_SLOT_SETTINGS + '\n' : ''}${last && hasIconSwaps(props) ? PAYLOAD_ICON_SWAPS + '\n' : ''}${last ? wireRefsFor(props) : ''}
 // RE-READ the definitions, because the read above happened BEFORE the properties existed.
