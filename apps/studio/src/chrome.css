@@ -902,7 +902,7 @@ html[data-strip="true"] body > :not(.p3-strip, .p3-sr) { display: none; }
 .p3-levers[data-fit="snug"] .p3-bprow > :nth-child(n + 4) { grid-column: 2 / -1; }
 /* The way on to the next page keeps to the pane as well: in a snug pane its words wrap rather than run past the edge
    (#2909: the plugin's 640 window is 580px beside the rail, so its levers column is 243px). */
-.p3-levers[data-fit="snug"] .p3-btn.p3-next { flex: 0 1 auto; max-width: 100%; white-space: normal; text-align: left; padding-block: var(--p3-space-075); }
+.p3-levers[data-fit="snug"] .p3-btn:is(.p3-next, .p3-mo-more) { flex: 0 1 auto; max-width: 100%; white-space: normal; text-align: left; padding-block: var(--p3-space-075); }
 .p3-lsec-head { display: grid; gap: var(--p3-space-050); }
 .p3-lsec-title { margin: 0; font-size: var(--p3-fs-16); font-weight: var(--p3-fw-strong); letter-spacing: var(--p3-ls-tighter); line-height: var(--p3-lh-compact); }
 .p3-lsec-desc { margin: 0; color: var(--p3-text-2); line-height: var(--p3-lh-cozy); }
@@ -1566,8 +1566,8 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 /* #5484: Motion's wall. Each tile is the stage's own scene, drawn at twice the tile's width and halved, so its parts keep the
    proportions they have on the stage. The scene is the brand's; everything around it is the chrome's. */
 .p3-mo-dials { display: grid; gap: var(--p3-rhythm-row) var(--p3-space-200); }
-.p3-mo-wall { display: grid; gap: var(--p3-space-250); }
-.p3-mo-group { display: grid; gap: var(--p3-space-150); }
+.p3-mo-wall { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--p3-space-250); }
+.p3-mo-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--p3-space-150); }
 .p3-mo-group > .p3-rows-sub { margin: 0; }
 .p3-mo-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--p3-step-w) * 1.5), 1fr)); gap: var(--p3-space-100); }
 .p3-mo-tile {
