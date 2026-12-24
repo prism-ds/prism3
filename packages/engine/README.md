@@ -249,7 +249,7 @@ card. Passing the floor implies passing the base surface, so colors hold across
 the elevation range.
 
 The base surface is configurable: a brand can declare a non-white/black page via
-`surfaces` (e.g. `{ light: { base: 50 } }`), and the floor moves with it — a
+`surfaces` (e.g. `{ light: { base: 50 } }`, or a palette of the brand's own: `{ light: { base: { palette: sand, step: 25 } } }`), and the floor moves with it — a
 tinted base floors one step further toward mid, and the engine flags the choice
 in notes for confirmation. Aurora exercises this: its light page is `neutral.50`,
 so the floor is `neutral.100` and `interactive.primary.fill.rest` resolves to

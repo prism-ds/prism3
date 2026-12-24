@@ -1,0 +1,4 @@
+---
+engine: minor
+---
+A light page can use any palette the brand has (#5976). `surfaces.light.base` takes `{ palette, step }`, as the inverse section already does, on any palette but a status one and any step 90% light or more. Its two quieter tiers are the next steps down that palette that look different, cards, dialogs and menus on it are white, and every color drawn on it is measured against it. High contrast light stays white. A dark page still takes a gray step, and a darker step or another palette there is refused in words. `secondary` and `tertiary` take the same form. An added brand now brings the palette its page or inverse section is on, which was refused before when the file had no color by that name. Among the examples only Harbor changes: it gains a warm gray palette, `sand`, and its light page goes from `#e9e9e8` to `#fbf7f4`, with white cards.
