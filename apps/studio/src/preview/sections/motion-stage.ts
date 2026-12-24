@@ -1,7 +1,7 @@
 /** The motion stage (#4571, the motion editor's PR 3; `docs/superpowers/motion-editor-proposal.md` §3.1, §3.2 and
  *  wireframes A and B): each preset playing on what it moves, and each component pattern in context, with its timeline.
  *
- *  WHAT IT DRAWS. A Preset choice; the transport, one row (#5484): Play or Replay, Loop, Slow motion, Compare and Reduced
+ *  WHAT IT DRAWS. The preset the settings' wall chose (#5484), named with what it moves; the transport, one row (#5484): Play or Replay, Loop, Slow motion, Compare and Reduced
  *  motion; "Used by", one chip per pattern that names
  *  the chosen preset or its exit half (`patternsReachedBy`, from the patterns the engine resolved), a click playing that
  *  one; the stage, the pattern drawn over a small page in the brand's paints; and under it the timeline, one bar per
@@ -114,7 +114,7 @@ const plainSpecimen = (p: string): MotionPattern => ({ name: `specimen:${p}`, ha
 export const specimenOf = (preset: string): MotionPattern => (SPECIMENS[preset] ?? plainSpecimen)(preset);
 
 export type StageCopy = {
-  readonly preset: string; readonly usedBy: string; readonly specimen: string;
+  readonly usedBy: string; readonly specimen: string;
   /** #5484: the transport row's name, and its Loop switch. */
   readonly transport: string; readonly loop: string;
   readonly timeline: string; readonly play: string; readonly replay: string; readonly slow: string; readonly off: string; readonly reduced: string;
@@ -162,7 +162,10 @@ export type StageState = {
   /** Whether the pane is narrow, where "Used by" is a menu. */
   narrow: boolean;
   preset: string; pattern: string | null; slowmo: number; played: boolean; reduced: boolean; reducedView: boolean; compare: CompareWith;
-  onPick: (preset: string, pattern: string | null) => void; onSlowmo: (v: number) => void; onPlay: () => void;
+  /** What the preset moves, in words, beside its name. */
+  says: string;
+  /** Another pattern of the same preset. The preset itself is chosen on the settings' wall (#5484). */
+  onPick: (pattern: string) => void; onSlowmo: (v: number) => void; onPlay: () => void;
   onReducedView: (on: boolean) => void; onCompare: (w: CompareWith) => void;
   /** #5484: whether the stage plays again each time it ends. View state; never on under the viewer's reduced motion. */
   loop: boolean; onLoop: (on: boolean) => void;
@@ -190,20 +193,13 @@ export const motionStageSection = (
   wrap.dataset.sgSection = 'motion-stage';
   wrap.dataset.compare = s.compare;
 
-  // ── what plays: the preset, then the patterns that use it (below) ─────────────────────────────
+  // ── what plays: the preset the settings chose and what it moves, then the patterns that use it (below) ──
   const pick = el('div', 'mo-toolbar p3-mo-pick');
-  const presetLabel = el('label', 'mo-slowmo');
-  presetLabel.append(document.createTextNode(`${copy.preset} `));
-  const presetSel = hook(viewOnly(el('select', 'p3-select p3-mo-preset')), 'motion-stage-preset') as HTMLSelectElement;
-  for (const p of mo.presets) {
-    const o = el('option', undefined, p.preset) as HTMLOptionElement;
-    o.value = p.preset;
-    if (p.preset === s.preset) o.selected = true;
-    presetSel.append(o);
-  }
-  presetSel.onchange = () => s.onPick(presetSel.value, null);
-  presetLabel.append(caret(presetSel));
-  pick.append(presetLabel);
+  // On the brand's page, so in the brand's ink (`.dm-desc`), never the chrome's.
+  const name = hook(el('p', 'dm-desc p3-mo-now'), 'motion-stage-preset');
+  name.dataset.preset = s.preset;
+  name.append(el('b', undefined, s.preset), document.createTextNode(` ${s.says}`));
+  pick.append(name);
 
   // ── the transport, one row (#5484): Play, Loop, Slow motion, Compare, Reduced motion ──────────
   const bar = hook(el('div', 'mo-toolbar p3-mo-transport'), 'motion-transport');
@@ -247,14 +243,14 @@ export const motionStageSection = (
     const menu = hook(viewOnly(el('select', 'p3-select p3-mo-usedby')), 'motion-used-by-menu') as HTMLSelectElement;
     menu.setAttribute('aria-label', copy.usedBy);
     for (const p of users) { const o = el('option', undefined, copy.pattern(p.name)) as HTMLOptionElement; o.value = p.name; o.selected = p === chosen; menu.append(o); }
-    menu.onchange = () => s.onPick(s.preset, menu.value);
+    menu.onchange = () => s.onPick(menu.value);
     used.append(caret(menu));
   } else for (const p of users) {
     const chip = hook(el('button', 'p3-btn p3-btn-page mo-usedby-chip', copy.pattern(p.name)), 'motion-used-by-chip') as HTMLButtonElement;
     chip.type = 'button';
     chip.dataset.pattern = p.name;
     chip.setAttribute('aria-pressed', String(p === chosen));
-    chip.onclick = () => s.onPick(s.preset, p.name);
+    chip.onclick = () => s.onPick(p.name);
     used.append(chip);
   }
   pick.append(used);
@@ -279,18 +275,9 @@ export const motionStageSection = (
     const col = el('div', 'mo-side');
     col.dataset.motionSide = key;
     if (s.compare !== 'off') col.append(hook(el('p', 'mo-side-cap', copy.side[s.compare][key === 'brand' ? 1 : 0]), 'motion-side-cap'));
-    const stage = hook(el('div', 'mo-scene'), 'motion-scene');
-    stage.dataset.pattern = chosen.name;
-    stage.style.background = c.paint(c.cur, 'background.primary');
-    // The page behind: a few faint lines, so a scrim and an end panel read at their scale.
-    // Only behind what arrives over a page (a dialog, a toast, a tooltip, a popover, the generic fade); an in-place
-    // pattern plays on the page alone.
-    if (OVERLAYS.includes(chosen.name.split('/')[0]!)) {
-      const page = el('div', 'mo-scene-page');
-      for (let i = 0; i < 4; i++) { const l = el('div', 'mo-scene-line'); l.style.background = c.paint(c.cur, 'border.secondary'); page.append(l); }
-      stage.append(page);
-    }
-    movers.push(...drawPattern(c, side.mo, mode, pat, stage, side.distancePx, s.shadow, s.slowmo, rv));
+    const drawn = drawScene(c, side, mode, pat, s.shadow, s.slowmo, rv);
+    const stage = hook(drawn.scene, 'motion-scene');
+    movers.push(...drawn.movers);
     stages.push(stage);
     // A specimen's caption is its preset's name (owner, #4665); a pattern's is its chip label and its placement (#4676).
     const cap = chosen.name.startsWith('specimen:') ? s.preset : `${copy.pattern(chosen.name)}${chosen.label ? ` · ${chosen.label}` : ''}`;
@@ -365,20 +352,51 @@ export const motionStageSection = (
   /** Play every side once, together: jump to its start with no transition, force a reflow, then move to its end. */
   const play = (): void => {
     clearTimeout(after);
-    for (const m of movers) { m.el.style.transition = 'none'; Object.assign(m.el.style, m.from); }
-    void stages[0]?.offsetWidth;
-    for (const m of movers) { setTransition(m, s.slowmo); Object.assign(m.el.style, m.to); }
+    playMovers(movers, s.slowmo);
     if (s.loop || chosen.half === 'exit') after = setTimeout(() => {
       // A repaint or a page left behind takes this stage off the page, and its loop ends with it.
       if (s.loop) { if (wrap.isConnected) play(); return; }
-      for (const m of movers) { m.el.style.transition = 'none'; Object.assign(m.el.style, m.from); }
-      void stages[0]?.offsetWidth;
-      for (const m of movers) setTransition(m, s.slowmo);
+      restMovers(movers, s.slowmo);
     }, longest + EXIT_HOLD_MS);
   };
   // The loops start here, on the button alone: `play` is also what a Motion edit calls (D9 A), and a loop must not.
   btn.onclick = () => { s.onPlay(); play(); loops.play(s.slowmo); btn.textContent = copy.replay; };
   return { node: wrap, play };
+};
+
+/** A pattern on its page: the brand's page, and, behind what arrives over one (a dialog, a toast, a tooltip, a popover, the
+ *  generic fade), a few faint lines, so a scrim and an end panel read at their scale. An in-place pattern plays on the
+ *  page alone. */
+const drawScene = (c: SgCtx, side: StageSide, mode: string, pat: MotionPattern, shadow: ShadowOf, slowmo: number, reduced: boolean): { scene: HTMLElement; movers: Mover[] } => {
+  const scene = el('div', 'mo-scene');
+  scene.dataset.pattern = pat.name;
+  scene.style.background = c.paint(c.cur, 'background.primary');
+  if (OVERLAYS.includes(pat.name.split('/')[0]!)) {
+    const page = el('div', 'mo-scene-page');
+    for (let i = 0; i < 4; i++) { const l = el('div', 'mo-scene-line'); l.style.background = c.paint(c.cur, 'border.secondary'); page.append(l); }
+    scene.append(page);
+  }
+  return { scene, movers: drawPattern(c, side.mo, mode, pat, scene, side.distancePx, shadow, slowmo, reduced) };
+};
+/** Every mover to its start, with no transition, and its transition set again. Reads one layout to make the jump stick. */
+const restMovers = (movers: readonly Mover[], slowmo: number): void => {
+  for (const m of movers) { m.el.style.transition = 'none'; Object.assign(m.el.style, m.from); }
+  void movers[0]?.el.offsetWidth;
+  for (const m of movers) setTransition(m, slowmo);
+};
+const playMovers = (movers: readonly Mover[], slowmo: number): void => {
+  restMovers(movers, slowmo);
+  for (const m of movers) Object.assign(m.el.style, m.to);
+};
+
+/** #5484: the stage's own scene for one tile of the settings' wall, the preset at `pattern` (its home) or on its specimen, at
+ *  real speed. Drawn at rest; `play` runs it once, and when to is the caller's. A tile is never an exit, so it ends
+ *  where it rests. */
+export const tileScene = (c: SgCtx, side: StageSide, mode: string, preset: string, pattern: string | null, shadow: ShadowOf): { scene: HTMLElement; play: () => void } => {
+  const pat = (side.mo.patterns ?? []).find((p) => p.name === pattern) ?? specimenOf(preset);
+  const { scene, movers } = drawScene(c, side, mode, pat, shadow, 1, false);
+  scene.dataset.motionSide = 'tile';
+  return { scene, play: () => playMovers(movers, 1) };
 };
 
 /** The loops (#4693): each role with the curve its component names (the spinner's turn linear, the progress sweep calm,

@@ -24,7 +24,9 @@
  *   · the larger-of-two rule dropped → `near/14 px …`;
  *   · `deltaE2000` replaced by distance in RGB → `near/…` or `score/…`;
  *   · `exactOnly` never true → `near/an inverse role …`, `score/a color from an older product …`;
- *   · a color stored with its own opacity not read → `modes/a role stored as a color and an opacity …`.
+ *   · a color stored with its own opacity not read → `modes/a role stored as a color and an opacity …`;
+ *   · `MARK` not asked of a frame → `real/…: a black band …`, `real/…: a frame is never offered …`; asked of a shape too →
+ *     `real/a shape …`.
  */
 import { EXAMPLE_BRANDS_JSON as brandsJson, MATCH_SETTINGS, matchPlaces, matchValue, type BrandInput, type FoundValue, type Match, type MatchSettings, type MatchTargets, type Modes } from '@prism3/engine';
 import { FileShim } from './file-shim';
@@ -155,19 +157,31 @@ for (const f of files) {
   ok(half[0] === 'border-width/hairline' && square[0] === 'radius/none' && ![...half, ...square].some((n) => n.startsWith('motion/')), `real/${f.name}: a 0.5 px border is the hairline, and no length is offered a motion timing`, [half.slice(0, 3), square.slice(0, 4)]);
   const icon = names(m(color('#ffffff', 'icon')));
   ok(icon[0] === 'color/icon/on-brand', `real/${f.name}: a white icon is offered icon/on-brand before a page's or a card's ground`, icon.slice(0, 3));
-  ok(names(m(color('#000000', 'frame')))[0] !== 'color/interactive/neutral/on-fill', `real/${f.name}: a black frame is not first offered a button label's color`, names(m(color('#000000', 'frame'))).slice(0, 3));
+  // The owner's answer for a black band (#5563, 2026-12-23): it stays on Skip, or gets a dark page role if one is close.
+  const band = m(color('#000000', 'frame'));
+  ok(band.state === 'none' && band.pick === null, `real/${f.name}: a black band on a light page has no suggestion, so it stays on Skip`, names(band).slice(0, 5));
+  const dark = names(matchValue(color('#111111', 'frame'), f.modes({ color: 'dark', brand: 'prism3' }), f.targets));
+  ok(dark[0] === 'color/background/primary', `real/${f.name}: the same band on a dark page is offered the page's own background`, dark.slice(0, 3));
+  // Every role that draws on a surface, by the names a person reads; each is asked for by its own exact value.
+  const marks = f.targets.variables.map((v) => f.tail(v.id)).filter((n) => /^color\/(inverse\/)?(icon\/|interactive\/[a-z]+\/(icon|indicator|on-fill)|disabled\/(icon|on-fill)$|field\/caret$)/.test(n));
+  const slipped = marks.flatMap((n) => names(m(color(String(valueOf(f, f.id(n), modes)), 'frame'))).filter((x) => marks.includes(x)));
+  ok(marks.length >= 60 && !slipped.length, `real/${f.name}: a frame is never offered an icon's, a selection mark's, a caret's or a button label's color, even its exact one (${marks.length} roles)`, [...new Set(slipped)].slice(0, 5));
   const style = f.targets.textStyles!.find((s) => s.name === 'body/md/default')!;
   const family = typeof style.family === 'string' ? style.family : valueOf(f, style.family.id, modes) as string;
   const text = names(m({ category: 'text', use: 'type', value: { family, style: 'Regular', size: 16, lineHeight: 'AUTO', letterSpacing: '0%' } }));
   ok(text[0] === 'body/md/default', `real/${f.name}: Regular 16 px with an automatic line height is body text, not a heading`, text.slice(0, 3));
 }
 {
+  const dot = matchValue(color(valueOf(harbor, harbor.id('color/interactive/neutral/indicator/rest'), LIGHT) as string, 'shape'), LIGHT, harbor.targets);
+  ok(dot.candidates.some((c) => c.exact && harbor.tail(c.id) === 'color/interactive/neutral/indicator/rest'), 'real/a shape, which a selection mark is drawn with, is still offered the mark\'s color', dot.candidates.slice(0, 3));
+}
+{
   const solid = matchValue(color('#FFFFFFFF', 'frame'), LIGHT, harbor.targets), short = matchValue(color('#ffffff', 'frame'), LIGHT, harbor.targets);
   ok(solid.candidates[0]?.exact && JSON.stringify(solid) === JSON.stringify(short), 'real/a solid color written with its opacity is the same color', solid.candidates[0]);
   const odd = ((): string => { try { return matchValue(color('GRADIENT', 'frame'), LIGHT, harbor.targets).state; } catch (e) { return `threw ${(e as Error).message}`; } })();
   ok(odd === 'none', 'real/a value that is not a color has no match, and does not throw', odd);
-  // The high-contrast light ink: inverse roles and page roles both hold it.
-  const both = files.map((f) => { const modes = f.modes({ color: 'hc-light', brand: 'prism3' }); return matchValue(color(valueOf(f, f.id('color/text/primary'), modes) as string, 'frame'), modes, f.targets).candidates.filter((c) => c.exact).map((c) => f.tail(c.id)); });
+  // The high-contrast light ink: inverse roles and page roles both hold it. On a shape, because the page's are marks' and icons'.
+  const both = files.map((f) => { const modes = f.modes({ color: 'hc-light', brand: 'prism3' }); return matchValue(color(valueOf(f, f.id('color/text/primary'), modes) as string, 'shape'), modes, f.targets).candidates.filter((c) => c.exact).map((c) => f.tail(c.id)); });
   const mixed = both.filter((n) => n.some((x) => /^color\/inverse\//.test(x)) && n.some((x) => !/^color\/inverse\//.test(x)));
   ok(mixed.length > 0 && mixed.every((n) => { const i = n.findIndex((x) => /^color\/inverse\//.test(x)); return n.slice(i).every((x) => /^color\/inverse\//.test(x)); }), `shared/inverse roles come after every other role with the same value (${mixed.length} brands hold both)`, both.map((n) => n.slice(0, 12)));
 }

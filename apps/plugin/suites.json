@@ -71,7 +71,7 @@
     { "file": "test-slot-constraints.ts", "floor": 30, "shard": 4 },
     { "file": "test-style-guide.ts", "floor": 598, "shard": 1 },
     { "file": "test-style-guide-reads.ts", "floor": 12, "shard": 1 },
-    { "file": "test-remap-match.ts", "floor": 58, "shard": 1 },
+    { "file": "test-remap-match.ts", "floor": 65, "shard": 1 },
     { "file": "test-style-guide-page.ts", "floor": 15, "shard": 3 },
     { "file": "test-throttle.ts", "floor": 14, "shard": 4 },
     { "file": "test-mcp-paste.ts", "floor": 164, "shard": 2 },
