@@ -21,7 +21,7 @@
  * Its decisions and every word it shows are `state/start-review.ts`'s, and every word is a DRAFT (Q-SR12 A).
  */
 import {
-  BAND_LABEL, NO_EVIDENCE, PICK_ORDER, acceptAll, canUse, changePick, confirmPick, hex, hexToRgb, layersLabel, oklchToRgb, reviewDesignMd, reviewSidecar, rgbToOklch, storedOklch,
+  BAND_LABEL, NO_EVIDENCE, PICK_ORDER, acceptAll, canUse, changePick, confirmPick, fitSrgb, hex, hexToRgb, layersLabel, oklchToRgb, reviewDesignMd, reviewSidecar, rgbToOklch, storedOklch,
   type BrandInput, type DraftCheck, type FileFactsReport, type PickKey, type Review, type ReviewPick, type Section,
 } from '@prism3/engine';
 import {
@@ -162,7 +162,7 @@ const review = (raw: unknown, source: 'scan' | 'import', fileName: string | null
 const edit = (rv: Review): void => { if (state.phase === 'review') { touched = true; askOver = null; set({ ...state, review: rv, check: null, refused: undefined }); } };
 const startOver = (): void => { touched = false; askOver = null; set({ phase: 'pick' }); };
 
-const hexOf = (o: { l: number; c: number; h: number } | null): string | null => (o ? hex(oklchToRgb(o)) : null);
+const hexOf = (o: { l: number; c: number; h: number } | null): string | null => (o ? hex(oklchToRgb(fitSrgb(o))) : null);
 const oklchOfHex = (s: string): { l: number; c: number; h: number } | null => {
   const t = s.trim();
   if (!/^#[0-9a-f]{6}$/i.test(t)) return null;
@@ -345,7 +345,7 @@ const choiceSources = (lend: StartLend): Node[] => {
   c1.append(h('h2', 'p3-review-sectitle', START_COPY.fromColor));
   const row1 = h('div', 'p3-start-row');
   const field = h('div', 'p3-colorfield');
-  const start = hex(oklchToRgb(brandState.primary));
+  const start = hex(oklchToRgb(fitSrgb(brandState.primary)));
   const swatch = hook(h('input', 'p3-color-input'), 'start-color');
   swatch.type = 'color'; swatch.value = (draft.hex !== null && readHex(draft.hex)?.toLowerCase()) || start;
   swatch.setAttribute('aria-label', 'Brand color');
@@ -388,7 +388,7 @@ const choiceSources = (lend: StartLend): Node[] => {
     chip.dataset.example = name;
     const dot = h('span', 'p3-start-dot');
     dot.setAttribute('data-content', '');
-    dot.style.background = hex(oklchToRgb(BRANDS[name].primary));
+    dot.style.background = hex(oklchToRgb(fitSrgb(BRANDS[name].primary)));
     chip.append(dot, h('span', undefined, BRANDS[name].name ?? name));
     chip.onclick = () => pick(lend, { input: BRANDS[name], origin: { kind: 'example', id: name } }, { role: 'start-example', example: name });
     const desc = hook(h('span', 'p3-review-hint', EXAMPLE_DESCRIPTIONS[name] ?? ''), 'start-example-desc');
