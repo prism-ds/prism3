@@ -85,7 +85,8 @@ console.log('\n1. #6020: a brand the file can\'t store is refused before anythin
   const icons = (n: number, chars: number): BrandInput['icons'] => ({ glyphs: Object.fromEntries(Array.from({ length: n }, (_, i) => [`mine-${i}`, { path: `M2 2h20v20H2z${'M4 4h2v2H4z'.repeat(Math.round((chars - 13) / 11))}` }])) }) as BrandInput['icons'];
   const large = { ...aurora, icons: icons(150, 1000) } as BrandInput, fits = { ...aurora, icons: icons(50, 1000) } as BrandInput;
   file.faces = facesOf(aurora);
-  const held = () => J([file.collections.length, file.vars.length, file.styles.text.length, file.rootRecord()]);
+  // But for the claim a run keeps in the file while it works, and for a second after (#5894).
+  const held = () => J([file.collections.length, file.vars.length, file.styles.text.length, Object.entries(file.rootRecord()).filter(([k]) => k !== 'prism3/writeClaim')]);
   const empty = held();
   const r = await apply(large);
   const LINE = 'This brand is 156 kB, and Figma stores at most 100 kB for it in a file. Its icons take 154 kB. Nothing was written. Use fewer or simpler icons, then apply again.';
