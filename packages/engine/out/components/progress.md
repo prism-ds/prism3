@@ -101,6 +101,16 @@ Label: what is happening, with an active verb ("Uploading photo.jpg"), one label
 - **Labels:** Name the work with an active verb, in sentence case: "Uploading photo.jpg", "Saving your changes". Keep one label for the whole task rather than cycling through technical steps ("Resolving…", "Connecting…"), which flickers on screen and floods a screen reader.
 - **Errors:** Name what failed and the next step: "Upload failed. The connection dropped. Try again." Not a bare "Error".
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `value` | `number` | — | — |
+| `label` | `text` | — | `wrap`: wraps onto more lines |
+| `valueText` | `text` | — | `wrap`: wraps onto more lines |
+
 ## Related components
 
 - **Built from:** `field-message`
@@ -113,6 +123,7 @@ Label: what is happening, with an active verb ("Uploading photo.jpg"), one label
 ## Building it in code
 
 - Set `overflow-wrap: anywhere` on the text, so a file name or an email address breaks instead of running out of its box or widening the page
+- Let a long value wrap, as the label does, such as "45 MB of 100 MB, about 3 minutes left". Kept on one line, it runs past the edge of a narrow bar
 - A contrast theme removes fills, and the bar with them. Under @media (forced-colors: active), draw the filled part and any thumb in CanvasText, or GrayText when disabled, and outline the track with 1px of CanvasText
 
 ### Props

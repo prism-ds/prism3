@@ -92,6 +92,17 @@ Labels are short, start with a verb for an action, and use sentence case. A desc
 
 - **Labels:** Start with a verb for an action ("Rename", "Move to folder"); name the option for a checkbox or radio item ("Show grid"). Sentence case, no ending punctuation. Add an ellipsis only when the action opens something that asks for more ("Rename…").
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `label` | `text` | — | `wrap`: wraps onto more lines |
+| `description` | `text` | — | `wrap`: wraps onto more lines |
+| `shortcut` | `text` | — | `grow`: stays on one line, and the component widens |
+| `href` | `url` | — | — |
+
 ## Related components
 
 - **Built from:** `focus-ring`
@@ -101,6 +112,7 @@ Labels are short, start with a verb for an action, and use sentence case. A desc
 
 ## Building it in code
 
+- Keep a shortcut on one line and let the label wrap beside it, so a key combination stays in one piece
 - A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under @media (forced-colors: active), set its text, icon and edge to GrayText
 
 ### Props
