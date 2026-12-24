@@ -113,6 +113,18 @@ in a file that uses the library. A brand with no `scripts` gets none of this, an
 - **Every brand in a file uses the file's own Arabic font.** Adding a brand that sets another names it as not kept.
 - **The token files and CSS don't carry the Arabic values yet.** That is a later PR of the same plan.
 
+#### Decided (2026-12-22, #5510): a brand's heaviest weight limits its Arabic too
+
+- **Q-RC5 A.** Both scripts look about equally heavy. The heaviest weight is the `max` weight role, per brand;
+  at 900, the engine's default, it limits nothing. It also limits a number set in `scripts.arabic.weights`.
+- **Never under Latin.** A role the brand sets heavier than its `max` keeps that weight in Arabic as in Latin. Prism3's
+  Brand B is one: `max` 400 for headings, `strong` 600 for body text.
+- **It limits, and does nothing else.** A brand that moves another weight number doesn't move Arabic.
+- **How it switches.** Where a brand changes an Arabic cut, that cut is a hidden
+  `<root>/core/font/script-style/<script>/<category>/<role>` variable. `script`'s `arabic` mode aliases it, and the
+  brand layer gives it a twin. Other files get no such variable.
+- **A cut the Arabic font lacks** takes the nearest it has when the theme is applied, as a Latin one does (#4474).
+
 #### Decided (2026-12-22, #5510): right-to-left components are sets of their own, made from the left-to-right ones
 
 - **A brand lists them in `rtlComponents`** (Q3 A), and needs `scripts` first. Nine can be listed (Q2 A, Q-RC3 A):
