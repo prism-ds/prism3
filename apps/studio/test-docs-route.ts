@@ -274,9 +274,34 @@ try {
       ok(JSON.stringify(pager) === JSON.stringify([turns[i - 1] ?? null, turns[i + 1] ?? null]), `${at}.html's Previous and Next follow ${section}/index.md's table`, `got ${pager.join(', ')}`);
       const count = (re: RegExp, s: string) => (s.match(re) ?? []).length;
       const want = { items: count(/^(?:-|\d+\.) /gm, md), rows: count(/^\|/gm, md) - count(/^\|[\s|:-]+\|$/gm, md), folds: count(/^<details>$/gm, md), headings: count(/^#{2,3} /gm, md) };
+      // What a release page adds to its markdown, held by the release arm below: a facts row, and a label over how to read it,
+      // which the index repeats under a label of its own.
+      const added = section !== 'releases' ? { items: 0, headings: 0 } : n === 'index' ? { items: 3, headings: 2 } : { items: 5, headings: 1 };
+      want.items += added.items;
+      want.headings += added.headings;
       const drew = { items: count(/<li>/g, main), rows: count(/<tr>/g, main), folds: count(/<details><\/details>|<details>/g, main), headings: count(/<h[23] id=/g, main) };
       ok(JSON.stringify(drew) === JSON.stringify(want), `${at}.html draws every list item, table row, fold and heading`, `drew ${JSON.stringify(drew)}, the .md has ${JSON.stringify(want)}`);
     }
+  }
+
+  // Each release page, against the record its fold wrote: the date, the version before and the three counts, and every item's
+  // sentence under the class it is. Mutations: two counts swapped in `_page.html` → `states its own date, version before and
+  // counts`; `sections` cut to the first → `says each of its N changes under its own class`; the lede taken from the date line →
+  // `opens with where its notes come from`.
+  const records = readdirSync(join(REPO, 'docs/public/releases')).filter((f) => /^\d+\.\d+\.\d+\.json$/.test(f));
+  ok(records.length >= 7, `docs/public/releases holds ${records.length} release records (floor 7)`);
+  const flat = (html: string): string => text(html).replace(/\s+/g, ' ').trim();
+  for (const f of records) {
+    const r = JSON.parse(readFileSync(join(REPO, 'docs/public/releases', f), 'utf8')) as { version: string; from: string; date: string; items: { class: string; text: string }[] };
+    const html = (await get(`/docs/releases/${r.version}.html`)).body.toString('utf8');
+    const n = (c: string): number => r.items.filter((i) => i.class === c).length;
+    const facts = flat(/<ul class="facts">[\s\S]*?<\/ul>/.exec(html)?.[0] ?? '');
+    ok(facts === `Date ${r.date} From ${r.from} Breaking ${n('breaking')} New ${n('new')} Fixes ${n('fix')}`, `releases/${r.version}.html states its own date, version before and counts`, `got "${facts}"`);
+    ok(flat(/<p class="lede">[\s\S]*?<\/p>/.exec(html)?.[0] ?? '').startsWith(`These notes are generated from the engine's own records at ${r.from} and at ${r.version}`), `releases/${r.version}.html opens with where its notes come from`);
+    const under = (id: string): string => flat(new RegExp(`<section class="sec" aria-labelledby="${id}">[\\s\\S]*?</section>`).exec(html)?.[0] ?? '');
+    const at: Record<string, string> = { breaking: under('breaking-changes'), new: under('new'), fix: under('fixes') };
+    const gone = r.items.filter((i) => !at[i.class]?.includes(i.text.replace(/`/g, '').replace(/\s+/g, ' ').trim()));
+    ok(gone.length === 0, `releases/${r.version}.html says each of its ${r.items.length} changes under its own class`, gone.slice(0, 3).map((i) => `${i.class}: ${i.text}`).join('; '));
   }
 
   // A picture is drawn twice, light and dark, each a PNG no heavier than 100 KB, with its description on both.
