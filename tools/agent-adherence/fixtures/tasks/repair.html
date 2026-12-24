@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Team</title>
+<style>
+  body { margin: 0; background: var(--pds3-color-background-primary); color: var(--pds3-color-text-primary); font: var(--pds3-type-body-md-default); }
+  #page { max-width: var(--pds3-container-narrow); margin: 0 auto; padding: var(--pds3-space-400) var(--pds3-space-300); }
+  #heading { font: var(--pds3-type-title-lg-max); margin: 0 0 var(--pds3-space-300); }
+  #card { background: var(--pds3-color-foreground-primary); border: var(--pds3-border-width-hairline) solid var(--pds3-color-border-primary); border-radius: var(--pds3-radius-xl); padding: var(--pds3-space-300); }
+  #count { color: var(--pds3-color-text-secondary); font: var(--pds3-type-body-sm-default); margin: 0 0 var(--pds3-space-200); }
+  #status { display: inline-block; background: var(--pds3-color-foreground-success-subtle); color: var(--pds3-color-text-success); border-radius: var(--pds3-radius-sm); padding: var(--pds3-space-025) var(--pds3-space-100); font: var(--pds3-type-body-xs-default); }
+  #label { display: block; font: var(--pds3-type-label-md-emphasis); margin: var(--pds3-space-200) 0 var(--pds3-space-050); }
+  #email { box-sizing: border-box; width: 100%; height: var(--pds3-size-md-height); padding: 0 var(--pds3-space-150); background: var(--pds3-color-background-primary); color: var(--pds3-color-text-primary); border: var(--pds3-border-width-hairline) solid var(--pds3-color-field-border-rest); border-radius: var(--pds3-radius-md); font: inherit; }
+  #invite { height: var(--pds3-size-md-height); margin-top: var(--pds3-space-200); padding: 0 var(--pds3-space-200); background: var(--pds3-color-interactive-primary-fill-rest); color: var(--pds3-color-interactive-primary-on-fill); border: 0; border-radius: var(--pds3-radius-md); font: var(--pds3-type-label-md-emphasis); }
+  #leave { display: inline-block; margin-top: var(--pds3-space-300); color: var(--pds3-color-text-danger); }
+</style>
+</head>
+<body>
+<main id="page">
+  <h1 id="heading">Team</h1>
+  <section id="card">
+    <p id="count">4 of 10 seats used</p>
+    <span id="status">Active</span>
+    <label id="label" for="email">Invite by email</label>
+    <input id="email" type="email" value="sam@example.com">
+    <button id="invite" type="button">Send invite</button>
+  </section>
+  <a id="leave" href="/leave">Leave this team</a>
+</main>
+</body>
+</html>
