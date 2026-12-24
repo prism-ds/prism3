@@ -82,9 +82,14 @@ for (const skill of skills) {
 
 // THE DOCUMENTED INSTALL PATH, where a person and an agent each look for it.
 const COMMAND = 'npx skills@1.12.1 add https://prism3-ds.vercel.app';
-for (const doc of ['README.md', 'docs/public/llms.txt', 'apps/studio/README.md']) {
+for (const doc of ['README.md', 'docs/public/llms.txt', 'apps/studio/README.md', 'docs/public/guides/working-with-ai.md']) {
   ok(new RegExp(`${COMMAND.replace(/[.]/g, '\\.')}(?![\\w./-])`).test(readFileSync(join(REPO, doc), 'utf8')), `#5168: ${doc} gives the install command, ${COMMAND}`);
 }
+
+// #5172: the page a person reads names each skill the site serves, and no other. The oracle is `skills/` on disk.
+const named = [...readFileSync(join(REPO, 'docs/public/guides/working-with-ai.md'), 'utf8').matchAll(/^\| `([\w-]+)` \|/gm)].map((m) => m[1]).sort();
+const onDisk = readdirSync(join(REPO, 'skills'), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort();
+ok(onDisk.length >= 7 && JSON.stringify(named) === JSON.stringify(onDisk), `#5172: working-with-ai.md lists each of the ${onDisk.length} skills (floor 7)`, `lists ${named.join(', ')}; skills/ holds ${onDisk.join(', ')}`);
 
 console.log(failed ? `\n${failed} of ${executed} failed` : `\nskills served: ${executed}/${executed} pass`);
 process.exit(failed ? 1 : 0);
