@@ -106,6 +106,7 @@ const retired = manifest.levers.filter((l) => !!l.deprecated).map((l) => l.key);
 ok(retired.includes('radiusHairline'), `the manifest marks radiusHairline retired (#2053), so the retired-lever arm reads something (${retired.join(', ') || 'none'})`);
 /** Live levers with no Studio control yet, each with why. A literal, so a new lever with no home still fails. */
 const NOT_SURFACED: Record<string, string> = {
+  exactBrandColor: 'its switch, on the Primary set\'s card, is the next PR (#5976, owner Q-P4.3 A)',
   componentSizes: 'the Sizes control is parked (#5556, owner Q7 C): the engine and plugin changes ship first',
   rtlComponents: 'its control is the component list in the Languages section on the Brand page (#5510 PR 11b), which waits for the plugin to build the sets',
 };

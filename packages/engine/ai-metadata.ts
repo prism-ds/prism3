@@ -466,6 +466,10 @@ const describeInteractive = (color: string, slot: string, state: string | undefi
       : `The fill of a filled ${c} interactive element — buttons, controls, selectable rows${sc(state)}.`;
     return { when_to_use: `${lead}${note}`, avoid_when: `Do not use for ${other}, or for outline/text appearances (use ${q(`interactive.${c}.text.*`)} or ${q(`interactive.${c}.border.*`)}).`, ...(rest ? { carries: [onFill] } : {}) };
   }
+  // The exact brand color's own roles (#5976): only a brand whose light fill keeps its color as entered has them.
+  if (slot === 'fill-edge') return { when_to_use: `The edge of a filled ${c} button. In light the fill keeps the brand color as entered, which can be too bright to see on the page, so this edge marks its shape. It is transparent where the fill stands out on its own.`, avoid_when: `Do not leave it off a filled ${c} button, and do not use it on an outline control (use ${q(`interactive.${c}.border.*`)}).` };
+  if (slot === 'selected-fill') return { when_to_use: `The fill of a selected ${c} control — a checked box, a radio dot, a switch that is on${sc(state)}. At rest it is ${q(`interactive.${c}.fill.selected`)}.`, avoid_when: `Do not use on a button — use ${q(`interactive.${c}.fill.*`)}.` };
+  if (slot === 'on-selected-fill') return { when_to_use: `The mark on a selected ${c} control — a check, a dash or a switch's thumb.`, avoid_when: `Do not use on a filled button — use ${q(`interactive.${c}.on-fill`)}.`, sits_on: [`interactive.${c}.fill.selected`] };
   if (slot === 'on-fill') return { when_to_use: `The label, icon or mark placed on a filled ${c} interactive element.`, avoid_when: `Do not use on the page or on outline controls — use ${q(`interactive.${c}.text.*`)}.`, sits_on: [`interactive.${c}.fill.rest`] };
   // text and icon (AI/A-15: the icon slot had no branch and fell through to the generic fallback) —
   // the ink of an outline or text control, with its surface list computed like every other ink's.
@@ -740,6 +744,8 @@ const floorGroups = (floors: [string, number][]): { min: number; modes: string[]
 };
 const contrastRequirement = (role: string, token: string, floors: [string, number][], compositedOver?: string | string[], wash = !!compositedOver): string => {
   const groups = floorGroups(floors.filter(([, min]) => min > 0));
+  // A mode where the role holds no minimum (#5976: a fill whose edge holds it) is not one the sentence can claim.
+  const every = floors.every(([, min]) => min > 0);
   const first = groups[0];
   const rest = groups.slice(1);
   // "…, and 4.5:1 in hc-light and hc-dark" — the last group takes the "and"; any between take a comma.
@@ -749,10 +755,10 @@ const contrastRequirement = (role: string, token: string, floors: [string, numbe
   const behind = compositedOver ? ` composited over ${listOr([compositedOver].flat())}` : '';
   if (compositedOver && wash) {
     const head = `MUST keep \`${token}\` at ${minText(first.min)} or more on \`${role}\`${behind}`;
-    return rest.length ? `${head} in ${modeList(first.modes)}${tail((n) => `at ${minText(n)} or more`)}.` : `${head}, in every mode.`;
+    return rest.length ? `${head} in ${modeList(first.modes)}${tail((n) => `at ${minText(n)} or more`)}.` : every ? `${head}, in every mode.` : `${head}, in ${modeList(first.modes)}.`;
   }
   const head = `MUST clear ${minText(first.min)} against \`${token}\`${behind}`;
-  return rest.length ? `${head} in ${modeList(first.modes)}${tail(minText)}.` : `${head} in every mode.`;
+  return rest.length ? `${head} in ${modeList(first.modes)}${tail(minText)}.` : every ? `${head} in every mode.` : `${head} in ${modeList(first.modes)}.`;
 };
 
 /** A thin-tier entry (AI/D-1): identity, purpose and resolution, and the per-mode values when a mode
