@@ -24,7 +24,7 @@ import { ENGINE_VERSION, formerDefIds, serializeBrandInput, resolveAllModes, bra
 import { appendBuildNote, buildNote, parseBuildId } from '../../studio/src/build-identity';
 import { isIssueUrl } from '../../studio/src/state/report';
 // #4994 PR A: Update file's own scope rules (`update-scope.ts`, re-exported by the panel's `state/update-file.ts`), for `update-file`.
-import { blockedDueOf, checkScopeOf, defaultTicks, dueSetsOf, keptSetsOf, offSetsOf, panelSetsOf, panelsWaitOf, recheckFirst, unrecordedOf, updateDefsOf } from '../../studio/src/state/update-scope';
+import { blockedDueOf, checkScopeOf, defaultTicks, panelsWaitOf, queueListOf, recheckFirst, updateDefsOf } from '../../studio/src/state/update-scope';
 // #4994 PR B: Docs › Style guides' own record rules, for the agent's `style-guide-select`.
 import { guidesDrawOptions, guidesRunOf, readSaved, recordAfter, savedOf, selectionOf, addKindOf, withAdded, withChoice, type GuidesChoice, type SavedStyleGuide } from '../../studio/src/state/style-guides';
 import { onUiMessage, postToUi } from './bridge-main';
@@ -2229,6 +2229,15 @@ const themeFontsNow = async (input: BrandInput | undefined): Promise<{ due: bool
   const { back, missing } = fontsNow(left, await availableStylesByFamily(figma));
   return { due: back.length > 0, fonts: back.length ? back : missing };
 };
+/** #5402: the Queue's Theme row for an agent, against the brand on the panel's screen as the panel's own row is, or the
+ *  file's when the panel has asked nothing yet: `brand`, the file doesn't hold it; `engine`, it does, and this Prism3 writes
+ *  it another way; `fonts` (#6017), a font its last run lacked can be used now; `setup`, the row a file not set up lists
+ *  whatever it holds. Null while Theme would change nothing. */
+const themeRow = async (setUp: boolean): Promise<'brand' | 'engine' | 'fonts' | 'setup' | null> => {
+  const want = panelInput ?? brandOf(undefined);
+  if (!want || !holdsInput(figma.root, want)) return 'brand';
+  return themeDiffers(want) ? 'engine' : (await themeFontsNow(want))?.due ? 'fonts' : setUp ? null : 'setup';
+};
 const fileDue = async (input: BrandInput | undefined, seq: number): Promise<void> => {
   try {
     const newer = newerFileMessage(figma.root); // #6013: nothing is due from an older build
@@ -2365,8 +2374,8 @@ const checkScoped = async (defs: readonly string[], input: BrandInput | undefine
  * what the checklist reads as it opens (`fileSetsOf`, which `readFileSets` answers the panel from), against the file's stored brand (no Theme step: an agent writes
  * a theme with `apply-theme`); takes the checklist's default ticks (`defaultTicks`: every Due set, the Usage panels group
  * while it lists a set, each Kept edits set left kept) with Theme and Set up file unticked, and `update-components`' choices (each Kept edits set's own among them); scopes the check as the checklist
- * does (`checkScopeOf`) and runs it (`checkScoped`); and lists the sets in the checklist's groups (`dueSetsOf`,
- * `blockedDueOf`, `keptSetsOf`, `offSetsOf`, `unrecordedOf`, `panelSetsOf`), the To add queue as the file holds it. The
+ * does (`checkScopeOf`) and runs it (`checkScoped`); and lists the Queue's rows from the list the drawer draws
+ * them from (`queueListOf`, #5402, with `blockedDueOf`), Theme (`themeRow`) and the To add queue as the file holds it. The
  * apply (a `previewHash`) checks again, refuses if the file no longer hashes as the agent's check did, takes the sets the
  * update step would (`updateDefsOf`), checks those again when they differ from what was checked (`recheckFirst`), and
  * runs `updateComponents`, the action the panel's `update-sets` runs, whose verdict it is. The other steps (Set up file,
@@ -2381,12 +2390,13 @@ const updateFile = async (previewHash: string | null, choices: UpdateChoices | u
     // stays blocked (`updatableOf`), as it would in the panel with Theme unticked.
     // A Kept edits set's own choice (`choices.sets`) is its choice in the checklist (#3421).
     const ticks = { ...defaultTicks(componentDefs, f, queue), setup: false, theme: false, kept: new Map(Object.entries(choices?.sets ?? {}).flatMap(([id, c]) => c.handEdits ? [[id, c.handEdits] as const] : [])) };
-    const due = dueSetsOf(componentDefs, f), kept = keptSetsOf(componentDefs, f), panels = panelSetsOf(componentDefs, f, queue);
+    const listed = queueListOf(componentDefs, f, queue), { due, kept, off, panels } = listed; // #5402: the drawer's own rows
     const scope = checkScopeOf(due, ticks, panels, kept);
     const agent = agentReadings(sink, 'update');
     const { r, check } = await checkScoped(scope, undefined, (p) => agent({ phase: 'check', item: p.next, done: p.done, total: p.total }));
     const blocked = blockedDueOf(due, check, false);
-    // #5415: the cover, once one is added: to draw or behind, by the same plan the confirm runs.
+    // #5415: the cover, once one is added: to draw or behind, by the same plan the confirm runs. On a file not set up it is
+    // listed (`listed.cover`, #5402) and not owed here: Set up file draws it.
     const coverOwed = coverIsWork(r.cover) ? r.cover!.state : null;
     const planned = updateDefsOf(ticks, check, panels, kept);
     // #5006 (owner decision, 2026-12-17): when the update's Usage panels wait on the template (`panelsWaitOf`), the panel
@@ -2407,14 +2417,19 @@ const updateFile = async (previewHash: string | null, choices: UpdateChoices | u
     const noted: ActionSink = note ? { ...sink, post: (m) => sink.post(m.type === 'component-update-result' ? withNoteAhead(m, note) : m) } : sink;
     if (previewHash === null) {
       issued.file.add(check.previewHash);
+      const theme = await themeRow(f.setUp);
+      // DRAFT (#5402): the Queue's rows this command doesn't run, on the check's last line, so "No sets to check" never
+      // reads as nothing to do.
+      const also = [...(listed.setup ? ['Set up file (file-setup)'] : []), ...(theme ? ['Theme (apply-theme)'] : []), ...(listed.cover && !coverOwed ? ['Cover (file-setup)'] : [])];
+      const told: ActionSink = also.length ? { ...noted, post: (m) => noted.post(m.type === 'component-update-result' ? withNoteAhead(m, `Also in the Queue, and not run by this command: ${also.join(', ')}.`) : m) } : noted;
       sink.data({ updateFile: {
         mode: 'check', previewHash: check.previewHash, updates,
-        groups: { toAdd: queue, due: due.filter((id) => !blocked.includes(id)), blocked, kept, off: offSetsOf(componentDefs, f), notChecked: unrecordedOf(componentDefs, f), panels, guides: guides?.keys ?? [], specs, cover: coverOwed },
-        due: Object.fromEntries([...due, ...kept, ...offSetsOf(componentDefs, f)].map((id) => [id, f.due[id]])),
+        groups: { ...listed, theme, toAdd: queue, due: due.filter((id) => !blocked.includes(id)), blocked, guides: guides?.keys ?? [], specs },
+        due: Object.fromEntries([...due, ...kept, ...off].map((id) => [id, f.due[id]])),
         sets: check.sets, missing: check.missing, refused: check.refused, ...(check.retire ? { retire: check.retire } : {}), ...(check.sizes ? { sizes: check.sizes } : {}),
         ...(leftOut ? { panelsLeftOut: leftOut } : {}),
       } });
-      postVerdict({ type: 'component-update-result', ...previewVerdict(r) }, noted);
+      postVerdict({ type: 'component-update-result', ...previewVerdict(r) }, told);
       return;
     }
     if (previewHash !== check.previewHash) return postVerdict({ type: 'component-update-result', ...applyVerdict({ outcomes: [], missing: [], refused: [], refusedAll: staleRefusal(previewHash, (h) => issued.file.has(h)) }) }, sink);
