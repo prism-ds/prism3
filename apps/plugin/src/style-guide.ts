@@ -760,6 +760,8 @@ const spacingRem = (ls: SgTextStyle['letterSpacing']): string =>
  * height that changes with it, and draw no table. Whether the guide should show Arabic is the owner's call, in the PR.
  */
 const isScriptFluid = (v: { name: string }): boolean => /^[^/]+\/script-fluid\//.test(v.name);
+/** A script's cut that a brand or mode moves, and its `brand` twin (#5510): Arabic's, so the guide leaves it out too. */
+const isScriptCut = (v: { name: string }): boolean => /^[^/]+\/(brand\/)?core\/font\/script-style\//.test(v.name);
 const latinOf = (catalog: SgCatalog): SgCatalog => {
   const col = catalog.collections.find((c) => c.name === SCRIPT_COLLECTION);
   const layer = new Map(catalog.variables.filter((v) => v.variableCollectionId === col?.id && /^[^/]+\/script\/font\//.test(v.name)).map((v) => [v.id, v] as const));
@@ -768,7 +770,7 @@ const latinOf = (catalog: SgCatalog): SgCatalog => {
   return {
     ...catalog,
     collections: catalog.collections.filter((c) => c !== col),
-    variables: catalog.variables.filter((v) => v.variableCollectionId !== col.id),
+    variables: catalog.variables.filter((v) => v.variableCollectionId !== col.id && !isScriptCut(v)),
     textStyles: catalog.textStyles?.map((s) => ({ ...s, boundVariables: Object.fromEntries(Object.entries(s.boundVariables ?? {}).flatMap(([field, b]) => {
       const v = b?.id ? layer.get(b.id) : undefined;
       if (!v) return [[field, b]];

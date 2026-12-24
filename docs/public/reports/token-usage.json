@@ -18523,6 +18523,17 @@
             }
           }
         },
+        "checkbox-group": {
+          "keys": [
+            "indicator"
+          ],
+          "parts": {
+            "description": {
+              "members": 6,
+              "where": {}
+            }
+          }
+        },
         "checkbox-row": {
           "keys": [
             "indicator"
@@ -18744,6 +18755,17 @@
                   "determinate"
                 ]
               }
+            }
+          }
+        },
+        "radio-group": {
+          "keys": [
+            "indicator"
+          ],
+          "parts": {
+            "description": {
+              "members": 6,
+              "where": {}
             }
           }
         },
@@ -27837,6 +27859,10 @@
               "members": 6,
               "where": {}
             },
+            "descriptionCell": {
+              "members": 6,
+              "where": {}
+            },
             "items": {
               "members": 6,
               "where": {}
@@ -28077,6 +28103,10 @@
           ],
           "parts": {
             "container": {
+              "members": 6,
+              "where": {}
+            },
+            "descriptionCell": {
               "members": 6,
               "where": {}
             },
@@ -28432,6 +28462,17 @@
             }
           }
         },
+        "checkbox-group": {
+          "keys": [
+            "description-gap"
+          ],
+          "parts": {
+            "descriptionCell": {
+              "members": 6,
+              "where": {}
+            }
+          }
+        },
         "checkbox-row": {
           "keys": [
             "description-gap"
@@ -28600,6 +28641,17 @@
                   "rest"
                 ]
               }
+            }
+          }
+        },
+        "radio-group": {
+          "keys": [
+            "description-gap"
+          ],
+          "parts": {
+            "descriptionCell": {
+              "members": 6,
+              "where": {}
             }
           }
         },
@@ -29446,6 +29498,17 @@
             }
           }
         },
+        "checkbox-group": {
+          "keys": [
+            "description-end"
+          ],
+          "parts": {
+            "descriptionCell": {
+              "members": 6,
+              "where": {}
+            }
+          }
+        },
         "checkbox-row": {
           "keys": [
             "size.medium.pad-y",
@@ -29682,6 +29745,17 @@
                   "circular"
                 ]
               }
+            }
+          }
+        },
+        "radio-group": {
+          "keys": [
+            "description-end"
+          ],
+          "parts": {
+            "descriptionCell": {
+              "members": 6,
+              "where": {}
             }
           }
         },
@@ -32703,6 +32777,21 @@
             }
           }
         },
+        "checkbox-group": {
+          "keys": [
+            "description.large.text"
+          ],
+          "parts": {
+            "description": {
+              "members": 2,
+              "where": {
+                "size": [
+                  "large"
+                ]
+              }
+            }
+          }
+        },
         "checkbox-row": {
           "keys": [
             "description.large.text",
@@ -32947,6 +33036,21 @@
                 ],
                 "type": [
                   "determinate"
+                ]
+              }
+            }
+          }
+        },
+        "radio-group": {
+          "keys": [
+            "description.large.text"
+          ],
+          "parts": {
+            "description": {
+              "members": 2,
+              "where": {
+                "size": [
+                  "large"
                 ]
               }
             }
@@ -33474,6 +33578,23 @@
     "type.body.xs.default": {
       "type": "typography",
       "components": {
+        "checkbox-group": {
+          "keys": [
+            "description.medium.text",
+            "description.small.text"
+          ],
+          "parts": {
+            "description": {
+              "members": 4,
+              "where": {
+                "size": [
+                  "medium",
+                  "small"
+                ]
+              }
+            }
+          }
+        },
         "checkbox-row": {
           "keys": [
             "description.medium.text",
@@ -33574,6 +33695,23 @@
                 ],
                 "type": [
                   "ordered"
+                ]
+              }
+            }
+          }
+        },
+        "radio-group": {
+          "keys": [
+            "description.medium.text",
+            "description.small.text"
+          ],
+          "parts": {
+            "description": {
+              "members": 4,
+              "where": {
+                "size": [
+                  "medium",
+                  "small"
                 ]
               }
             }
@@ -36842,7 +36980,12 @@
         ]
       },
       "tokens": [
-        "space.0"
+        "color.text.secondary",
+        "space.0",
+        "space.050",
+        "space.100",
+        "type.body.sm.default",
+        "type.body.xs.default"
       ],
       "declaredNotDrawn": [],
       "drawnNotDeclared": []
@@ -38581,7 +38724,12 @@
         ]
       },
       "tokens": [
-        "space.0"
+        "color.text.secondary",
+        "space.0",
+        "space.050",
+        "space.100",
+        "type.body.sm.default",
+        "type.body.xs.default"
       ],
       "declaredNotDrawn": [],
       "drawnNotDeclared": []

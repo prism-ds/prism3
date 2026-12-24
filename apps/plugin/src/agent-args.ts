@@ -42,6 +42,7 @@ export const ARG_KEYS: { [C in Exclude<AgentCmd, 'run-code'>]: ArgKeys<C> } = {
   annotate: { ...PREVIEWED, add: 1, update: 1, remove: 1 },
   'set-text': { ...PREVIEWED, edits: 1 },
   'size-usage': { defs: 1 },
+  'stop-run': { id: 1 },
   'scan-facts': { op: 1, scope: 1, budgetMs: 1, sliceBytes: 1, run: 1, k: 1 },
 };
 

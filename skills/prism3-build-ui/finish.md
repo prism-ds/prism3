@@ -18,10 +18,9 @@ Only pair colors where a real contrast contract applies — a **decorative** bor
 system has a role that passes there (that's what the generation-time contracts guarantee). Below
 the floor there is no promise: move the content to a shallower surface, or move the brand's floor.
 On the page, `interactive.<intent>.on-fill` clears 4.5:1 on the hover and pressed fills as well as on
-`interactive.<intent>.fill.rest` (#5792), so score those pairs like any other. The other exceptions
-are a filled control on the inverse band, and in light a bright button that takes a black label: by
-current policy their hover and pressed labels may fall below 4.5:1. Don't score those pairs as failures,
-and don't swap the ink.
+`interactive.<intent>.fill.rest` (#5792), so score those pairs like any other. The other exception
+is a filled control on the inverse band: by current policy its hover and pressed labels may fall below
+4.5:1. Don't score those pairs as failures, and don't swap the ink.
 
 **A task is not complete until the token check passes.** Run
 `npx tsx packages/engine/cli.ts score-consumption <design.md> <folder>` on your source folder

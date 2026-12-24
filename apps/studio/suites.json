@@ -63,6 +63,7 @@
     { "file": "test-voice-copy.ts", "floor": 35 },
     { "file": "test-canonical-names.ts", "floor": 28 },
     { "file": "test-legacy-input.ts", "floor": 23 },
+    { "file": "test-kept-work.ts", "floor": 26 },
     { "file": "test-error-lines.ts", "floor": 60 }
   ],
   "elsewhere": {
