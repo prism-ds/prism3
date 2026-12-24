@@ -4401,7 +4401,7 @@
         {
           "class": "live-geometry",
           "disposition": "LOWERED",
-          "description": "The marker on line one — the marker box is one line-height tall (block-size: 1lh, or the line box of the text style) and centers its content; the item aligns to the start. Centering the whole item floats the marker to the middle of a wrapped paragraph."
+          "description": "The marker on line one — the marker box is one line-height tall (block-size: 1lh, or the line box of the text style) and centers its content; the item aligns to the start. An icon taller than the line makes its box as tall as the icon, and the text starts max(0px, (icon − 1lh) / 2) down. Centering the whole item floats the marker to the middle of a wrapped paragraph."
         },
         {
           "class": "static-placeholder",
