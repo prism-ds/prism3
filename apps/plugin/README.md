@@ -527,6 +527,10 @@ transports: A, the file mailbox, and B, the local desktop bridge.
   again the next time its set is checked; one turned back on is adopted, not built twice. Files that use the
   library can't be seen, and the row says so. No executor change. Held by `test-size-removal.ts`, and
   `test-size-removal-table.ts` for what a person can change on a variant: its rows are that table, each run through `main.ts`.
+- ✅ **`stop-run`** (#4994) — an agent's own Stop (`src/agent-stop.ts`), by the run's id, for the runs and at the boundaries a
+  person's Stop has: an update after its set, a style guide after its table. The dispatcher and the bridge answer it at once,
+  ahead of the command it is about. It reaches only a run an agent started: a person's run has no id here. The stopped run's
+  result says `stopped: { by: 'agent', at }`. The mailbox takes one command at a time, so there it arrives after the run.
 - ✅ **`size-usage`** (#5556) — how many instances each size of each component has in the open file, and where
   (`src/size-usage.ts`), so a brand can see which sizes are unused before `componentSizes` turns one off. It never lets a
   size read as unused when a person uses it: slot content, a nested layer changed from its component's, a duplicate of a
@@ -590,6 +594,10 @@ transports: A, the file mailbox, and B, the local desktop bridge.
   (`src/bridge-auth.ts`). The server also refuses an upgrade whose `Origin` is not `null`, as defense in depth:
   a web page's sandboxed iframe sends `null` too. Gates: `test-agent-bridge.ts` (`origin/refused`, `pair/*`),
   `lint-release-bundle.ts` and `lint-network-reach.ts`.
+- **Work that isn't in the file** (Q5976.4.5) is kept in `figma.clientStorage` as the person works (`src/kept-edits.ts`), for
+  30 days and up to 1 MB a session, one entry for each opening, because Figma's close event can't wait or ask. The next open offers it. A session that has
+  written nothing to a file makes no id for it (#4720), so its work is kept under the file's name, and the offer says another
+  file can have that name. The two builds have two plugin ids, so each keeps its own.
 - ⏭ **No `cleanup` command** — no panel action removes components, and the link routes only to those.
 
 The iframe entry is now `src/ui/entry.ts`: it imports the studio entry `apps/studio/src/entry.ts` (which mounts `apps/studio/src/main.ts`) whole and unchanged (one UI,

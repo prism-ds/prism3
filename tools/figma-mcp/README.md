@@ -233,6 +233,10 @@ Rules:
   verdict: `result.verdict` is `null` and the facts are in `result.data`. A layer that cannot be read is listed in
   `unreadable`, and a capped walk says `truncated: true`. `snapshot`'s PNG is this session's render (`local: true`),
   not the server's: confirm slot and swap work with a server read-back. A snapshot of a big frame is chunked.
+- **`stop-run` stops a run an agent started** (#4994), over the desktop bridge: `figma_run {"cmd": "stop-run", "args": {"id": "<run id>"}}`,
+  with the id `figma_status` lists under `running` or a timed-out `figma_run` names. An update stops after its set and a
+  style guide after its table; nothing is undone. The run's own result then carries `stopped: { by: "agent", at }`. A run
+  a person started is never stopped. Through the mailbox it waits behind the run, so it answers that none is going.
 - **`size-usage` writes nothing either** (#5556). For each component with sizes it counts the instances of each size in
   the open file: `placed` by a person (with where; slot content and a changed nested layer included), `inPrism3` (in
   components Prism3 built and the panels it drew) and `inInstances` (layers that show what their instance's own component

@@ -18,7 +18,8 @@ lines up with the content edge. At medium and large sizes, the hit area doesn't 
 the box: extend it to `size.md.min-height`, which is never under 44px, with a transparent
 `::before` inset outward and centered on the label. Extend it the same way to
 at least 24×24px at small; no size role names that number, so write it as `24px`. Figma has
-no hit areas, so the design file shows only the label-width box.
+no hit areas, so the design file shows only the label-width box. Password field's Show button is the exception:
+end its hit area at the bottom edge of the label row, not centered, so it doesn't reach into the input box.
 
 ```css
 .flush-button { position: relative; --flush-hit: var(--<root>-size-md-min-height); }

@@ -67,11 +67,11 @@ Use for an immediate action in the current context — submit/save/reset a form,
 - **Focus:** A `:focus-visible` ring (`color.border.focus`) with an `outline-offset` so a sliver of background separates ring from border — it does not blend into the button's own fill (WCAG 1.4.11, target 3:1). Never suppressed. Focus is retained through pending and inactive (`aria-disabled`, not native disabled).
 - **Screen readers:** button (native `<button>`; never `div[role=button]` — it inherits Space/Enter activation, focus, and high-contrast support)
 
-  State attributes are distinct, not interchangeable: aria-pressed only for a toggle-button; aria-expanded (+ aria-haspopup) for a menu/disclosure trigger; aria-checked is never set on a button. Do not conflate them. Busy: while isPending, set aria-busy and announce via a polite live region ("Saving…"), and set aria-hidden="true" on the embedded spinner, which otherwise announces its own "Loading" status (a double announcement); keep the control focusable so the busy state is discoverable. isInactive/isPending use aria-disabled (not native disabled) so focus and the explanatory name/description stay reachable. Localization: the label wraps rather than truncating and has no fixed English width, the row mirrors under RTL through logical properties, and only directional glyphs flip.
+  State attributes are distinct, not interchangeable: aria-pressed only for a toggle-button; aria-expanded (+ aria-haspopup) for a menu/disclosure trigger; aria-checked is never set on a button. Do not conflate them. Busy: while isPending, set aria-busy, write "Saving…" into a role="status" region outside the button that is already on the page and empty, and set aria-hidden="true" on the embedded spinner, which otherwise announces its own "Loading" status (a double announcement); keep the control focusable so the busy state is discoverable. isInactive/isPending use aria-disabled (not native disabled) so focus and the explanatory name/description stay reachable. Localization: the label wraps rather than truncating, with `overflow-wrap: anywhere` and a `max-inline-size` of 100%, and has no fixed English width; the row mirrors under RTL through logical properties, and only directional glyphs flip.
 
 ### WCAG
 
-- 1.4.11 Non-text Contrast (the focus ring and boundary at 3:1)
+- 1.4.11 Non-text Contrast (the focus ring, and the outline border, at 3:1; a filled button is identified by its label)
 - 2.4.7 Focus Visible (a :focus-visible ring on every member, never suppressed, kept through pending and inactive)
 - 2.4.13 Focus Appearance (AAA, intent — the ring is offset from the edge, so a sliver of background separates it from the fill)
 - 2.5.3 Label in Name (an aria-label starts with the visible label text)
@@ -138,7 +138,7 @@ Write to the length given; past it, the last column says what the component does
 | `fullWidth` | boolean | `false` | no | Stretch to container. Aliases: block / isFullWidth. |
 | `type` | enum: 'button' \| 'submit' \| 'reset' | `button` | no | Opinionated default 'button' to neutralize the platform's submit-on-enter-in-form trap; require 'submit' explicitly. |
 | `isPending` | boolean | `false` | no | Delays the spinner, preserves width, keeps focus (aria-disabled, not native disabled), suppresses re-fire, announces busy. Preferred over a loading prop. |
-| `isInactive` | boolean | `false` | no | For a control the user can still unblock, such as Submit on an unfinished form; it stays focusable and says why. Visually muted, kept in the tab order, and the reason shows on focus. |
+| `isInactive` | boolean | `false` | no | For a control the user can still unblock, such as Submit on an unfinished form; it stays focusable and says why. Visually muted and kept in the tab order. Put the reason in visible text near the button and point aria-describedby at it; a tooltip may repeat it. |
 | `disabled` | boolean | `false` | no | Native disabled, only when the control doesn't apply right now; removes it from the tab order. Use isInactive for a control the user can still unblock. |
 | `leadingVisual` | slot | — | no | Icon / avatar / counter / spinner before the label. |
 | `trailingVisual` | slot | — | no | Icon / caret / indicator after the label. |
