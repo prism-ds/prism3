@@ -165,6 +165,7 @@ export const WRITES: Record<string, string> = {
   inspect: 'Nothing. Reads the listed nodes and their descendants; pages are loaded, never switched to.',
   'component-keys': 'Nothing. Reads every local component set and component, page by page.',
   'audit-frames': 'Nothing. Reads the listed frames and the layers in them.',
+  'stop-run': 'Nothing. An agent\'s update or style guide stops at its next safe place, and what it wrote before that stays.',
   'size-usage': 'Nothing. Reads every component set\'s sizes and lists their instances, page by page; pages are loaded, never switched to.',
   snapshot: 'Nothing. Renders one node to PNG in this session.',
   activity: 'Nothing. Reads this session\'s runs and the History the file keeps.',

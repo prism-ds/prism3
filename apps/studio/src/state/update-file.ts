@@ -45,10 +45,10 @@ import type { ChangeKinds, CheckedSetView, FacetView, MovedView, SetDueView } fr
 import type { PruneGroups, PruneHold } from '../../../plugin/src/messages';
 import type { ThemeDetail } from '../../../plugin/src/theme-detail';
 import { keeps, type OutputChoice } from '../../../plugin/src/output-choice';
-import { andList, byWhy, dueSetsOf, keptSetsOf, offSetsOf, keptRunOf, unrecordedOf, panelSetsOf, themeDueOf, guidesTickedOf, defaultTicks, blockedDueOf, updatableOf, recheckFirst, updateDefsOf, checkScopeOf, panelsWaitOf } from './update-scope';
+import { andList, byWhy, dueSetsOf, keptSetsOf, offSetsOf, keptRunOf, unrecordedOf, panelSetsOf, themeDueOf, guidesTickedOf, defaultTicks, blockedDueOf, updatableOf, recheckFirst, updateDefsOf, checkScopeOf, panelsWaitOf, queueListOf, setupRowOf } from './update-scope';
 
 /** #4994 PR A: the update step's scope rules live in `update-scope.ts`, shared with the plugin's main thread. */
-export { byWhy, dueSetsOf, keptSetsOf, offSetsOf, keptRunOf, unrecordedOf, panelSetsOf, themeDueOf, guidesTickedOf, defaultTicks, blockedDueOf, updatableOf, recheckFirst, updateDefsOf, checkScopeOf, panelsWaitOf };
+export { byWhy, dueSetsOf, keptSetsOf, offSetsOf, keptRunOf, unrecordedOf, panelSetsOf, themeDueOf, guidesTickedOf, defaultTicks, blockedDueOf, updatableOf, recheckFirst, updateDefsOf, checkScopeOf, panelsWaitOf, queueListOf, setupRowOf };
 export type { CatalogOrder } from './update-scope';
 
 /** `update` is the in-place update of the due sets (Q2909.8 A); `sets` builds the add queue (#3129); `cover` draws the
@@ -208,7 +208,7 @@ export const listedTicks = (t: Ticks, guides: number | null): Ticks => (t.guides
 
 /** #3467 (Q3 A): whether the checklist offers Set up file: on a file that is not set up (Q668 A), ticked by default, and
  *  on a set-up file while the host's read lists something setup owns that the file lacks (`setupIncomplete`), unticked. */
-export const setupOfferedOf = (f: Pick<FileSets, 'setUp' | 'setupIncomplete'>): boolean => !f.setUp || !!f.setupIncomplete?.length;
+export const setupOfferedOf = (f: Pick<FileSets, 'setUp' | 'setupIncomplete'>): boolean => setupRowOf(f) !== null;
 
 /** The steps a set of ticks runs, in order. Set up file is a step only while it is offered (`setupOfferedOf`); `sets`
  *  only while it has a set to build (the add queue, `queuedOf`, or the panels' prerequisites, `panelsFirstOf`); `cover`
@@ -363,14 +363,14 @@ export const goWhyOf = (o: { readonly off: string | null; readonly waiting: bool
 /** #5198 slice 1: the plain status word on a Queue row's right (owner, 2026-12-09): a setting it follows, a Prism3 update
  *  to how it is drawn, its description, hand edits on it, or a set the check blocks. */
 /** #5012 (Q5012.2 A): `moved`, a set moved away from its labels, backdrop or usage panel. */
-export type StatusWord = 'settings' | 'engine' | 'description' | 'moved' | 'hand' | 'blocked';
+export type StatusWord = 'settings' | 'engine' | 'description' | 'moved' | 'labels' | 'hand' | 'blocked';
 /** #5198 slice 1: a due set's status word. Hand edits name it first (the update keeps them, by default); else why it is
  *  due: an engine, executor or usage-panel change is a Prism3 update, a description its own word, every other reason the
  *  brand's settings. */
 export const statusWordOf = (d: SetDueView | undefined, handEdited: number): StatusWord | null => {
   if (handEdited > 0) return 'hand';
   if (d?.state !== 'due') return null;
-  return d.reason === 'engine' || d.reason === 'executor' || d.reason === 'panel' ? 'engine' : d.reason === 'description' ? 'description' : d.reason === 'moved' ? 'moved' : 'settings';
+  return d.reason === 'engine' || d.reason === 'executor' || d.reason === 'panel' ? 'engine' : d.reason === 'description' ? 'description' : d.reason === 'moved' || d.reason === 'labels' ? d.reason : 'settings';
 };
 /** #5198 slice 1: the master checkbox's state over the rows that carry changes: on when every one is in this update,
  *  off when none is, mixed between. No row: off. */
@@ -468,6 +468,8 @@ export const UPDATE_COPY = {
     : d.reason === 'description' ? 'Due · its description changed'
     // #5012 (Q5012.2 A, DRAFT wording approved by the owner, 2026-12-17): the set was moved away from its labels,
     // backdrop or usage panel, which the update redraws beside it.
+    // #6016, DRAFT: Figma refused the set's canvas labels when it was last written.
+    : d.reason === 'labels' ? 'Due · its canvas labels weren’t drawn'
     : d.reason === 'moved' ? 'Due · the set moved' : 'Due · its settings changed'),
   /** #3090 finding 1: an engine update over a set recorded before Prism3 kept a print of its drawing, so nothing can be
    *  named; the next update records the print. DRAFT (Q2909.10 A). */
@@ -633,7 +635,7 @@ export const UPDATE_COPY = {
   groupCount: (label: string, n: number): string => `${label} (${n})`,
   cantUpdate: 'Can’t update',
   unchanged: 'Unchanged',
-  word: { settings: 'Brand settings', engine: 'Prism3 update', description: 'Description', moved: 'Moved', hand: 'Hand-edited', blocked: 'Can’t update' } as Record<StatusWord, string>,
+  word: { settings: 'Brand settings', engine: 'Prism3 update', description: 'Description', moved: 'Moved', labels: 'No labels', hand: 'Hand-edited', blocked: 'Can’t update' } as Record<StatusWord, string>,
   /** #5198 slice 2 (the Theme slide-over; the strings drawn on the q4-theme-slide board, approved as drawn, 2026-12-09, and
    *  the words the owner's answers of 2026-12-10 name). Every string marked DRAFT is not on the board, and is the owner's. */
   themeNote: 'Theme is in or out as a whole. Hold it on the list with its checkbox.',
@@ -669,6 +671,15 @@ export const UPDATE_COPY = {
   cleanLead: 'Things Prism3 wrote earlier and no longer writes. Update file doesn’t remove them.',
   cleanChecking: 'Checking for stale items…',
   cleanNone: 'Nothing stale in this file.',
+  /** #6015 (the issue's recommendation A), DRAFT: why a removal of usage panels, specs or tables failed, or how far it got. */
+  cleanFailed: (what: string, v: { removed: number; failed: number; error: string }): string => {
+    const why = v.error.replace(/\.$/, '');
+    if (v.failed && v.removed) return `${v.removed} of ${v.removed + v.failed} ${what} removed. The rest couldn’t be: ${why}.`;
+    if (v.removed) return `${v.removed} ${what} removed, then the file couldn’t be read: ${why}.`;
+    return `Couldn’t remove these ${what}: ${why}. Nothing was changed.`;
+  },
+  cleanUncounted: (what: string, why: string): string => `Couldn’t read the ${what} in this file: ${why.replace(/\.$/, '')}.`,
+  cleanWhat: { panels: 'usage panels', specs: 'specs', tables: 'style-guide tables' },
   /** #6010, DRAFT: nothing to remove, with what stays named under it. */
   cleanNothing: 'Nothing to remove.',
   /** #5198 slice 4 (the q5-cleanup and q5-cleanup-drill boards, approved as drawn by the owner, 2026-12-09): Clean up's

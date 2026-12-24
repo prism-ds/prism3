@@ -605,9 +605,9 @@ const DEFAULT_FIRST: Record<string, string> = {
 };
 
 const SIZE_BY_FOLLOW_ONLY: Record<string, string> = {
-  'checkbox-group': 'its inter-row gap is 0px (`space.0`, the rows self-space — #1623 sign-off), so the size axis binds nothing of its own and reaches the nested field-label and checkbox rows by `follow`',
+  'checkbox-group': 'its inter-row gap is 0px (`space.0`, the rows self-space — #1623 sign-off), so the size axis binds no `size.*` key of its own and reaches the nested field-label and checkbox rows by `follow`; its description\'s type is `description.*`, one step under the label (#5843)',
   'tag-group': 'its one gap is `space.100` at every size (Tag\'s group gap, held at no less than 8px), so the size axis binds nothing of its own and reaches the nested tags by `follow` (#1739)',
-  'radio-group': 'mirrors checkbox-group — a 0px inter-row gap (`space.0`, #1623 sign-off), so the size axis reaches the nested field-label and radio rows by `follow` only',
+  'radio-group': 'mirrors checkbox-group — a 0px inter-row gap (`space.0`, #1623 sign-off), so the size axis binds no `size.*` key and reaches the nested field-label and radio rows by `follow`; its description\'s type is `description.*` (#5843)',
   'tabs': 'the tab list binds no size.* key of its own — its gap is 0px (`space.0`, each tab carries its own padding) and the baseline is a fixed 1px hairline — so the size axis reaches the six nested tabs by `follow` only (#2416)',
   'code-input': 'the field binds no size.* key of its own — its gaps are fixed `space.100` steps — so the size axis reaches the six nested cells by `follow` only; the label keeps one size (#2428)',
   'segmented-control': 'the control binds no size.* key of its own — its label gap is a fixed `space.100`, the track a 1px hairline with no padding, and each option carries its own height and padding — so the size axis reaches the nested label and the five options by `follow` only (#2418)',

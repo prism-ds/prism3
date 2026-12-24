@@ -48,6 +48,7 @@
     { "file": "test-prod-bundle.ts", "floor": 16 },
     { "file": "test-chrome-motion.ts", "floor": 10 },
     { "file": "test-docs-route.ts", "floor": 214 },
+    { "file": "test-docs-components.ts", "floor": 290 },
     { "file": "test-shadcn-registry.ts", "floor": 15 },
     { "file": "test-skills-served.ts", "floor": 49 },
     { "file": "test-status-order.ts", "floor": 43 },
@@ -57,12 +58,14 @@
     { "file": "test-report.ts", "floor": 122 },
     { "file": "test-run-ended.ts", "floor": 7 },
     { "file": "test-scan-scope.ts", "floor": 13 },
-    { "file": "test-remap-found.ts", "floor": 12 },
+    { "file": "test-remap-found.ts", "floor": 19 },
+    { "file": "test-remap-rows.ts", "floor": 19 },
     { "file": "test-collisions.ts", "floor": 22 },
     { "file": "test-name-refs.ts", "floor": 460 },
     { "file": "test-voice-copy.ts", "floor": 35 },
     { "file": "test-canonical-names.ts", "floor": 28 },
     { "file": "test-legacy-input.ts", "floor": 23 },
+    { "file": "test-kept-work.ts", "floor": 26 },
     { "file": "test-error-lines.ts", "floor": 60 }
   ],
   "elsewhere": {

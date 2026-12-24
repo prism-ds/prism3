@@ -196,6 +196,16 @@ export const cssOf = (tree, [name, path, kind]) => {
 /** `  --p3-name: value;` lines for one mode. */
 export const themeBlock = (tree, vars) => vars.map((v) => `  --p3-${v[0]}: ${cssOf(tree, v).css};`).join('\n');
 
+/** The colors of a scan's categories, light then dark (Q5484.8 A, owner, 2026-12-23): the bar and its dots on Start and in
+ *  Remap. Data, not chrome: fixed values, on no token path, so neither the default theme nor the open brand moves them. Each
+ *  is 3:1 or more on the card it sits on (`bg-page`), which the build's [scan] check holds. Remap adds the last two. */
+export const SCAN_COLORS = {
+  colors: ['#724f78', '#c399c6'], spacing: ['#7d73c1', '#8e84db'], radius: ['#228284', '#1fa89b'],
+  family: ['#004a84', '#60b9fa'], weight: ['#35689b', '#477496'], size: ['#6a92bb', '#a1d5fe'], leading: ['#0f385d', '#5688ae'],
+  stroke: ['#499b9b', '#1e7777'], effect: ['#2d2e30', '#bcbec0'],
+};
+export const scanBlock = (mode) => Object.entries(SCAN_COLORS).map(([k, v]) => `  --p3-scan-${k}: ${v[mode === 'light' ? 0 : 1]};`).join('\n');
+
 // ── no brand in the chrome ─────────────────────────────────────────────────────────────────────
 export const BRAND_RE = /(core\.palette\.(primary|accent))|\.brand\b|\.brand-|\.link\.|border\.focus/;
 /**
@@ -260,12 +270,13 @@ export function brandLeaks(modes, vars) {
 //   codes    the previous file's cmap, plus each code point the check names. #1924 added U+2192, U+2197,
 //            U+21B3, U+2248, U+2264, U+26A0, U+2713 and U+2717. The subsetter also keeps U+2265, which
 //            its layout closure retains. #1993 added U+25CB and U+25CF, the Type preview's availability marks.
+//            #5563 added U+0394, the Δ of Remap's "ΔE 2.4" (owner decision S2 C, 2026-12-23).
 //   run      export SOURCE_DATE_EPOCH=1790812800
 //            fonttools varLib.instancer 'Inter[opsz,wght].ttf' opsz=14 -o inter-wght.ttf
 //            pyftsubset inter-wght.ttf --unicodes-file=codes.txt --name-IDs=0,1,2,3,4,5,6,14 \
 //              --layout-features=calt,ccmp,dnom,frac,locl,numr,pnum,tnum,kern,mark,mkmk \
 //              --flavor=woff2 --output-file=inter-latin-wght-normal.woff2
-//   result   47,996 B, sha256 65adc23c5728f9e50476b9ce2beeeb824d2f7e733906464cde8aac160418c46c, 241 code points.
+//   result   48,056 B, sha256 165dbed9a2446b5615c92523b32adafe99b1697eb90221a929d569a9aa0c2065, 242 code points.
 //            (#1924's file, 47,924 B and sha256 1e27343f…8322, reproduces byte for byte from its 239 codes.)
 // Pinning opsz at 14, its default, and keeping those features and name IDs matches the fontsource file it
 // replaced. Shaped with HarfBuzz, every code point of the old file draws the same outlines at the same
@@ -279,7 +290,7 @@ export function brandLeaks(modes, vars) {
 //     font['gvar'].variations.update(upper)      # the tool rounds these; the old ones draw exactly as before
 //     for tag in ('OS/2', 'hhea', 'head', 'maxp'): font[tag] = old[tag]      # an <input>'s width is read from OS/2
 //     font.save(out)
-//   result   Inter 37,272 B, sha256 8ca73735f7a7954c5682c24173b60c4d57ad6c219b0bfdb58f9768f0237dce9d
+//   result   Inter 37,188 B, sha256 088507c7f260279edfd32db076dbb613ff21e33cedd89c215922b7237030e161
 //            JetBrains Mono 31,528 B, sha256 dcc661494f3a40afb0aaffe41bdefc9943ad38928aa411a5607a8f770b8dc401
 // Every glyph's outline is equal at 14 weights from 400 to 900, and at five of them so is the shaping of every pair of
 // ASCII characters.

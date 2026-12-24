@@ -22,7 +22,7 @@
  * not part of applying a theme (#652). Since #804 that action names which def to build; absent still
  * means Button.
  */
-import type { BrandInput } from '@prism3/engine';
+import type { BrandInput, MatchTargets } from '@prism3/engine';
 import type { AgentLinkState, AgentResult, AgentProgress, AgentCmd, ScanFactsArgs } from './agent-protocol';
 import type { WriteCmd } from './run-guard';
 /** #5563: what a scan reads: the agent link's own `scan-facts` scope, or the current page whatever is selected. */
@@ -130,6 +130,9 @@ export type UiToMain =
   /** #5563: a frame picked in the control's list: selected on the canvas and brought into view, as a click there would.
    *  Dropped while a write holds the file. A frame that has gone is answered with a fresh `scan-scope`. */
   | { type: 'select-frame'; id: string }
+  /** #5563: the layers that hold one of a remap's values, selected on the canvas and brought into view. On one page: the one in
+   *  view if it has any of them. Dropped while a write holds the file. */
+  | { type: 'select-layers'; ids: string[] }
   /** Stop the running style guide AFTER THE TABLE IT IS DRAWING (owner decision P7, 2026-10-05). The tables already
    *  drawn stay. Nothing to cancel is not an error: the message is dropped. Only the panel posts it; an agent's run
    *  can be stopped this way too, since the owner's panel is the one place a person watches the file. */
@@ -205,6 +208,10 @@ export type UiToMain =
    *  brand the file holds, as the last Apply Theme stored it (`persist-figma.ts`), read now rather than at boot: an Apply
    *  since then moved it. Never refused by the run guard; answered with one `saved-input`. */
   | { type: 'saved-input-request' }
+  /** Q5976.4.5 (owner decision A, 2026-12-23): the panel's unsaved work, sent as the person works, to keep on this computer
+   *  for this file: this session's own, by key, and the keys of the offers that have been answered (`kept-edits.ts`). Nothing in the file is written.
+   *  Never refused by the run guard. Answered with `edits-kept` when what was kept changes. */
+  | { type: 'keep-edits'; own: Readonly<Record<string, unknown>>; gone: readonly string[] }
   /** Update file's checklist opening (#2909): which sets the file holds, whether it is set up, and which are due by the
    *  as-built ledger (Q2909.8 A). Answered with one `file-sets`. A read; never refused by the run guard. Sent after load
    *  too, so the panel knows what is due at rest. `input` is the brand the panel holds, which the due read measures
@@ -583,7 +590,8 @@ export type MainToUi =
    *  the page skeleton get laid" is separately true and separately actionable from a theme or component
    *  write, so it needs its own state to be pending in and its own verdict slot. `headline` obeys the same
    *  ≤24-char pill budget; `summary` names the pages created and any font miss on the template assets. */
-  | { type: 'file-setup-result'; ok: boolean; headline: string; summary: string }
+  /** `completed` (#6016): with `ok: false`, the setup ran to its end and part of it was refused, so a run goes on. */
+  | { type: 'file-setup-result'; ok: boolean; completed?: boolean; headline: string; summary: string }
   /** Result of a `style-guide` run (#259) — the same `{ok, headline, summary}` shape, its own kind and slot.
    *  `summary` names the tables created and updated, the tokens added, removed or changed, and every skip. */
   | { type: 'style-guide-result'; ok: boolean; headline: string; summary: string;
@@ -612,8 +620,9 @@ export type MainToUi =
   /** #5563: how far `layer-scan` has got: the page being read, of how many, and the layers read so far. Non-terminal. */
   | { type: 'layer-scan-progress'; pages: number; page: number; layers: number }
   /** #5563: the finished or stopped layer scan, a `LayerScan` (`layer-scan.ts`); its own `partial` says which. `own` is the
-   *  variables and styles in it that are the asked brand's (`own-bindings.ts`), by id. */
-  | { type: 'layer-scan-result'; scan: LayerScan; own: string[] }
+   *  variables and styles in it that are the asked brand's (`own-bindings.ts`), by id; `targets` is what a value can be
+   *  matched to (`match-targets.ts`), or null when no brand was named. */
+  | { type: 'layer-scan-result'; scan: LayerScan; own: string[]; targets: MatchTargets | null }
   | { type: 'layer-scan-error'; message: string }
   /** #5563: what a scan could read now, while the panel's scope control is on screen (`scan-scope-watch`). */
   | { type: 'scan-scope'; scope: ScanScope }
@@ -794,6 +803,12 @@ export type MainToUi =
   /** #4808: the answer to `saved-input-request`: the brand the file holds, or `null` when it holds none, with `error`
    *  when the stored blob could not be read (this build does not recognize it). */
   | { type: 'saved-input'; input: BrandInput | null; error?: string }
+  /** Q5976.4.5: the work an earlier session kept on this computer for this file, newest first, sent once on `ui-ready`
+   *  after the restore's answer. `ok` is false when some of it could not be read. `file` is this
+   *  file's name, and `session` begins the keys this session keeps its own work under. */
+  | { type: 'kept-edits'; file: string; session: string; ok: boolean; sets: readonly unknown[] }
+  /** Q5976.4.5: what the last `keep-edits` kept: everything, all but the file review's scan, or nothing. */
+  | { type: 'edits-kept'; kept: 'all' | 'no-review' | 'none' }
   /** The answer to `file-sets-request` (#2909): the def ids whose set the file holds, and whether Set up file has run.
    *  `error` when the file could not be read; then `present` is empty and `setUp` false. */
   /** #6013: `newer`: a newer Prism3 wrote the file, so nothing is due or offered, and `error` says why, in the words to show. */
@@ -854,6 +869,8 @@ export type MainToUi =
    *  `removable`, those still as drawn; a removal gives `removed` and `kept`, the edited panels left. `error` when the
    *  file could not be read or the host refused a removal, and then `ok` is false. */
   | { type: 'panels-clean-result'; of?: 'specs'; ok: boolean; applied: boolean; drawn: number; removable: number; removed: number; kept: number; error?: string;
+      /** #6015: how many a removal tried and could not remove. */ failed?: number;
+      /** #6015: `drawn` and `removable` are not a reading: the file could not be counted. */ uncounted?: true;
       /** #5198 slice 4: the removable panels by set: the set's id, its name as the file holds it, and how many panels a
        *  removal takes for it, so Clean up draws one Usage panels row per set. */
       sets?: PanelSet[] }

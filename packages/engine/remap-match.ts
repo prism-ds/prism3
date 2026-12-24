@@ -64,8 +64,9 @@ export type FoundValue = {
 };
 /** Collection id to mode id, for the collections a layer has a mode of. */
 export type Modes = { readonly [collectionId: string]: string };
-/** `difference` is 0 for an exact match: ΔE for a color, px for a length, and for text and effects the largest of theirs. */
-export type Candidate = { id: string; name: string; difference: number; exact: boolean };
+/** `difference` is 0 for an exact match: ΔE for a color, px for a length, and for text and effects the largest of theirs.
+ *  `value` is what the role is on that layer, a color or a length in the layer's own modes; null for a style. */
+export type Candidate = { id: string; name: string; difference: number; exact: boolean; value: string | number | null };
 export type Match = {
   /** `bound`: it is on one of these roles already. `exact`: one role has the value. `choose`: several do. `near`: none
    *  does, and some are within the limit. `none`: nothing is. */
@@ -229,7 +230,7 @@ const wordsOf = (name: string): Set<string> =>
   new Set(name.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).map((w) => SAME[w] ?? w));
 const wordsShared = (old: Set<string>, name: string): number => { let n = 0; for (const w of wordsOf(name)) if (old.has(w)) n++; return n; };
 
-type Ranked = Candidate & { sum: number; tier: number; words: number; larger: number; order: number };
+type Ranked = Omit<Candidate, 'value'> & { sum: number; tier: number; words: number; larger: number; order: number };
 export const matchValue = (v: FoundValue, modes: Modes, targets: MatchTargets, settings: MatchSettings = MATCH_SETTINGS): Match => {
   const ix = indexOf(targets);
   if (v.was && ix.ids.has(v.was.id)) return { state: 'bound', pick: null, candidates: [] };
@@ -268,7 +269,7 @@ export const matchValue = (v: FoundValue, modes: Modes, targets: MatchTargets, s
   const near = (a: number, b: number): number => (Math.abs(a - b) < 1e-6 ? 0 : a - b);
   ranked.sort((a, b) => Number(b.exact) - Number(a.exact) || near(far(a), far(b)) || near(a.sum, b.sum) || a.tier - b.tier
     || (settings.shared === 'first' ? 0 : b.words - a.words) || b.larger - a.larger || a.order - b.order);
-  const candidates = ranked.map(({ id, name, difference, exact }) => ({ id, name, difference, exact }));
+  const candidates = ranked.map(({ id, name, difference, exact }) => ({ id, name, difference, exact, value: ix.vars.has(id) ? resolve(ix, id, modes) : null }));
   const best = ranked[0];
   if (!best) return { state: 'none', pick: null, candidates };
   // The roles that can't be told apart from the best one by value and tier.
