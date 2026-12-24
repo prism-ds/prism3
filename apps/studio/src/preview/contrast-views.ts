@@ -19,13 +19,13 @@
  * (`aria-controls`, `aria-expanded`). Ratios and token paths are isolated left to right (`dir="ltr"`) so a right-to-left
  * page keeps "4.62 / 4.5" and `text.primary` readable; everything else follows the page's direction (logical CSS).
  */
-import { contrastOnSurface, hexToRgb } from '@prism3/engine';
+import type { Theme } from '@prism3/engine';
 import { el, fmtRatio, hook, scrollBox, specimen } from './sections/kit';
 import { glyph } from '../shell/dom';
 import { chipChoice } from '../ui/lever-kit';
 import {
   CONTRAST_VIEW_COPY as C, NEAR_FLOOR_MARGIN, alsoOf, bandsOf, byMargin, contractRows, contractState, homeOfRole, tallyOf,
-  type Cell, type ContractRow, type GroundHex, type HomePage, type PairMode, type RolePair, type Verdict3,
+  type Cell, type ContractRow, type HomePage, type PairMode, type RolePair, type Verdict3,
 } from '../state/contrast-pairs';
 import type { Verdict } from '../state/verdict';
 
@@ -44,7 +44,7 @@ export type ViewData = {
   readonly modes: readonly string[];
   readonly cur: string;
   readonly pairs: readonly RolePair[];
-  readonly hexOf: GroundHex;
+  readonly format: Theme['colorFormat'];
   readonly verdict: Verdict;
   readonly contracts: Parameters<typeof contractRows>[0];
   readonly modeLabel: (m: string) => string;
@@ -73,8 +73,6 @@ const mark = (s: Verdict3): HTMLElement => {
   return m;
 };
 const ratioText = (c: { ratio: number; min: number }): string => C.ratio(fmt(c.ratio), fmt(c.min));
-/** An ink on a ground role in `m`, its lowest where the ground is see-through (#5792). */
-const ratioOn = (m: PairMode) => (ink: string, ground: string): number | null => (/^#[0-9a-f]{6}$/i.test(ink) && m.roles[ground] ? contrastOnSurface(hexToRgb(ink), m.roles, ground) : null);
 const rgba = (hx: string, a: number): string => { const n = parseInt(hx.slice(1), 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; };
 
 /** The ink as drawn on its ground: "Aa" for text, a block for anything else; a wash draws over the ground with the ink it
@@ -137,11 +135,11 @@ const roleDetail = (p: RolePair, d: ViewData, nav: ContrastNav, id: string): HTM
     if (!d.modes.includes(pm.mode)) continue;
     const name = d.modeLabel(pm.mode);
     for (const w of pm.warnings ?? []) {
-      if (w.role !== p.role) continue;
+      if (!p.own || w.role !== p.role) continue;
       if (w.unresolved) say(C.whyUnresolved(name, w.unresolved));
       else if (!w.against) say(C.whyWarning(name));
     }
-    for (const a of alsoOf(p.role, pm, ratioOn(pm))) say(C.whyAlso(name, a.against, a.ratio === null ? '—' : fmt(a.ratio), fmt(a.min)));
+    if (p.own) for (const a of alsoOf(p.role, pm, d.format)) say(C.whyAlso(name, a.against, fmt(a.ratio), fmt(a.min)));
   }
   if (cur.model === 'ink-on-composite') say(C.whyWash(cur.against, cur.legibleFor ?? ''));
   box.append(why);
@@ -205,7 +203,7 @@ export const paintGrounds = (host: HTMLElement, d: ViewData, nav: ContrastNav, r
   const mode = d.all.find((m) => m.mode === d.cur);
   if (!mode) { host.replaceChildren(root); return; }
   let any = false;
-  for (const band of bandsOf(d.pairs, mode, d.hexOf)) {
+  for (const band of bandsOf(d.pairs, mode)) {
     const shown = band.pairs.filter((p) => passes(p, d.cur));
     if (!shown.length) continue;
     any = true;
@@ -228,24 +226,25 @@ export const paintGrounds = (host: HTMLElement, d: ViewData, nav: ContrastNav, r
       const b = hook(el('button', 'cv-tile'), 'contrast-tile') as HTMLButtonElement;
       b.type = 'button';
       b.dataset.role = p.role;
+      b.dataset.key = p.key;
       b.dataset.state = c.state;
       b.dataset.kind = p.kind;
       // A disclosure, as All pairs' row heads are: it says it opened something, and which (#5120 review S1).
-      b.setAttribute('aria-expanded', String(picked === p.role));
-      if (picked === p.role) b.setAttribute('aria-controls', 'cv-detail-p1');
-      b.setAttribute('aria-label', `${p.role}, ${fmt(c.ratio)} of ${fmt(c.min)}, ${C.state[c.state]}`);
+      b.setAttribute('aria-expanded', String(picked === p.key));
+      if (picked === p.key) b.setAttribute('aria-controls', 'cv-detail-p1');
+      b.setAttribute('aria-label', `${p.own ? p.role : C.tileOn(p.role, c.against)}, ${fmt(c.ratio)} of ${fmt(c.min)}, ${C.state[c.state]}`);
       const meta = el('span', 'cv-meta');
       meta.append(ltr(el('span', 'cv-role mono', p.role)));
       const r = el('span', 'cv-pill');
       r.append(ltr(el('span', 'cv-ratio mono', ratioText(c))), mark(c.state));
       meta.append(r);
       b.append(swatch(p, c, mode), meta);
-      b.onclick = () => { picked = picked === p.role ? null : p.role; repaint(); focusBack(host, 'contrast-tile', p.role); };
+      b.onclick = () => { picked = picked === p.key ? null : p.key; repaint(); focusBack(host, 'contrast-tile', p.key); };
       grid.append(b);
     }
     ground.append(grid);
     sec.append(bh, ground);
-    const sel = picked ? shown.find((p) => p.role === picked) : undefined;
+    const sel = picked ? shown.find((p) => p.key === picked) : undefined;
     if (sel) {
       const det = roleDetail(sel, d, nav, 'cv-detail-p1');
       const x = hook(el('button', 'cv-link cv-close'), 'contrast-detail-close') as HTMLButtonElement;
@@ -263,10 +262,10 @@ export const paintGrounds = (host: HTMLElement, d: ViewData, nav: ContrastNav, r
   host.replaceChildren(root);
 };
 
-/** After a repaint, focus the control with `role`'s hook and `key`, so a keyboard stays where it was. */
+/** After a repaint, focus the control with this hook and `key`, so a keyboard stays where it was. */
 const focusBack = (host: HTMLElement, hk: string, key: string | null): void => {
   if (!key) return;
-  const n = [...host.querySelectorAll<HTMLElement>(`[data-p3="${hk}"]`)].find((x) => (x.dataset.role ?? x.dataset.key) === key);
+  const n = [...host.querySelectorAll<HTMLElement>(`[data-p3="${hk}"]`)].find((x) => x.dataset.key === key);
   n?.focus({ preventScroll: true });
 };
 
@@ -364,17 +363,18 @@ const rolesTable = (d: ViewData, nav: ContrastNav, repaint: () => void, host: HT
   const scroll = scrollBox(C.tabs.roles);
   const { table: tb, body } = table(C.rolesCaption, C.colPair, d);
   const mode = d.all.find((m) => m.mode === d.cur);
-  for (const p of byMargin(d.pairs, (x) => x.role)) {
+  for (const p of byMargin(d.pairs, (x) => x.key)) {
     const tr = hook(el('tr', 'cv-tr'), 'contrast-role-row');
     tr.dataset.role = p.role;
+    tr.dataset.key = p.key;
     const c0 = p.byMode[d.cur] ?? d.modes.map((m) => p.byMode[m]).find(Boolean)!;
-    const open = openRow === p.role;
+    const open = openRow === p.key;
     const sw = el('span', 'cv-rowsw');
     if (c0.groundHex) sw.style.background = c0.groundHex;
     if (mode) sw.append(swatch(p, c0, mode));
     const name = el('span', 'cv-rowname');
     name.append(ltr(el('span', 'mono', p.role)), ltr(el('span', 'cv-on mono', c0.against)));
-    tr.append(rowButton(p.role, [sw, name], open, 'cv-detail-p2', () => { openRow = open ? null : p.role; repaint(); focusBack(host, 'contrast-row', p.role); }));
+    tr.append(rowButton(p.key, [sw, name], open, 'cv-detail-p2', () => { openRow = open ? null : p.key; repaint(); focusBack(host, 'contrast-row', p.key); }));
     const mins = [...new Set(d.modes.map((m) => p.byMode[m]?.min).filter((x): x is number => x !== undefined))];
     tr.append(ltr(el('td', 'cv-td-f mono', mins.map(fmt).join(' / '))));
     for (const m of d.modes) { const c = p.byMode[m]; tr.append(c ? cellTd(c.state, c.ratio, c.min) : cellTd(null, null, 0)); }

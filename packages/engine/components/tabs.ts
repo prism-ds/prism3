@@ -28,7 +28,7 @@ export const tabs: ComponentDef = {
   category: 'navigation',
   status: 'draft',
   tileGlyph: TILE_GLYPHS['tabs'],
-  summary: 'A row of tabs that switches between panels of related content in place. Size applies to the items you haven\'t edited. After editing an item, select the items and set their size.',
+  summary: 'A row of tabs that switches between panels of related content in place.',
   description:
     'A row of tabs above a baseline. Each tab names one panel of related content; selecting a tab shows its panel in place and hides the rest, without changing the page or the address. One tab is always selected. Arrow keys move between tabs, and Tab moves on into the panel.',
 
@@ -224,9 +224,9 @@ export const tabs: ComponentDef = {
       'Set inert on the outgoing panel as soon as it starts to fade, so Tab never lands in it',
     ],
     dont: [
-      'Use tabs to change the page or the address',
-      'Use tabs to filter or re-sort the current view',
-      'Nest tabs more than two levels deep',
+      'Use tabs to change the page or the address — that is navigation; use PageNav',
+      'Use tabs to filter or re-sort the current view — the content is the same, so use SegmentedControl or Select',
+      'Nest tabs more than two levels deep — the user can no longer tell which row controls the panel',
       'Wrap tabs onto a second line; let the list scroll',
     ],
     contentGuidelines: 'One or two words per tab, nouns, sentence case.',

@@ -65,10 +65,10 @@ export const spinner: ComponentDef = {
   // The owner approved this wording on 2026-11-18 (#2092 A), replacing "on the icon ladder": visible copy says sizes, not ladder.
   summary: 'Indeterminate loading indicator in the icon sizes. Announces "Loading" unless its host hides it.',
   description:
-    'A rotating arc over a faint full ring, showing that work is in progress with no known end. Sized on the icon ladder (16 / 18 / 20 / 24 / 32) and inked from the surrounding text or icon color, so it drops into any icon slot — a button\'s leading visual, a field\'s trailing slot. On its own it announces a polite "Loading", or a more specific label, through a status region that is already on the page; inside a host that announces its own busy state, the host hides it with aria-hidden. It has no value, so it never stands in for a determinate progress bar.',
+    'A rotating arc over a faint full ring, showing that work is in progress with no known end. It comes at the icon sizes 16, 18, 20, 24 and 32px and takes the surrounding text or icon color, so it drops into any icon slot — a button\'s leading visual, a field\'s trailing slot. On its own it announces a polite "Loading", or a more specific label, through a status region that is already on the page; inside a host that announces its own busy state, the host hides it with aria-hidden. It has no value, so it never stands in for a determinate progress bar.',
 
   props: [
-    { name: 'size', type: "enum: '2x-small' | 'x-small' | 'small' | 'medium' | 'large'", values: ['2x-small', 'x-small', 'small', 'medium', 'large'], default: 'medium', required: false, description: 'The icon ladder: 16 / 18 / 20 / 24 / 32. The band scales with it (2px at 24). Inside a host slot, take the slot\'s own icon size.' },
+    { name: 'size', type: "enum: '2x-small' | 'x-small' | 'small' | 'medium' | 'large'", values: ['2x-small', 'x-small', 'small', 'medium', 'large'], default: 'medium', required: false, description: 'The icon sizes: 16, 18, 20, 24 or 32px. The band scales with it (2px at 24). Inside a host slot, take the slot\'s own icon size.' },
     { name: 'label', type: 'string', default: 'Loading', required: false, description: 'The text announced when the spinner shows, written into a polite role="status" region that is present and empty before it shows, and visually hidden. "Loading" by default; name the work when it is known ("Loading results"). A host that already announces its own busy state (a Button or IconButton isPending, which set aria-busy and carry their own live region) puts aria-hidden="true" on the spinner instead, so the state is announced once.' },
   ],
 
@@ -124,7 +124,7 @@ export const spinner: ComponentDef = {
         kind: 'vector', mirror: 'never',
         glyph: 'spinner',
         size: 'size.{size}',
-        note: 'The composed drawing: the track (a full ring at 20% layer opacity) under the head arc (33% of the circle, round caps), both filled outlines inked with the one icon color. Drawn at the rest position — the arc starting at twelve o\'clock and running clockwise.',
+        note: 'The composed drawing: the track (a full ring at 20% layer opacity) under the head arc (33% of the circle, round caps), both filled outlines in the one icon color. Drawn at the rest position — the arc starting at twelve o\'clock and running clockwise.',
       },
     },
     // No entry LEADS with `size` or a state name: `admits()` reads a leading name as license to leave that axis
@@ -194,7 +194,7 @@ export const spinner: ComponentDef = {
     // No 2.2.2 or 2.3.3 (owner, 2026-09-26) — see `notes.contested`.
     wcag: [
       '1.1.1 Non-text Content (the drawing is aria-hidden; the status text carries the meaning)',
-      '1.4.11 Non-text Contrast (the arc takes its host\'s icon ink, meant to clear 3:1; the track is decorative and exempt)',
+      '1.4.11 Non-text Contrast (the arc takes its host\'s icon color, meant to clear 3:1; the track is decorative and exempt)',
       '4.1.3 Status Messages (the polite "Loading" status when it stands alone; the host\'s own announcement when the host hides it)',
     ],
     focus: 'None. The spinner takes no focus. A pending host control keeps its own: it takes aria-disabled="true", not native disabled, which takes the control out of the focus order and sends focus to the page body (USWDS), and it suppresses the repeat click in script — see Button\'s isPending.',
@@ -207,7 +207,7 @@ export const spinner: ComponentDef = {
   },
 
   docs: {
-    usage: 'Use a spinner for a short wait with no known end — about 200ms to 5s — inside the thing that is waiting: a button that is saving, a field checking its value, a region reloading. Size it to the icon slot it sits in, and let it take the ink around it. The host decides when it shows (after a short delay, so a fast operation does not flash). On its own the spinner announces a polite "Loading", or a more specific label, through a status region that exists, empty, before it shows; inside a host that announces its own busy state, such as a Button\'s isPending, the host sets aria-hidden="true" on it.',
+    usage: 'Use a spinner for a short wait with no known end — about 200ms to 5s — inside the thing that is waiting: a button that is saving, a field checking its value, a region reloading. Size it to the icon slot it sits in, and let it take the color around it. The host decides when it shows (after a short delay, so a fast operation does not flash). On its own the spinner announces a polite "Loading", or a more specific label, through a status region that exists, empty, before it shows; inside a host that announces its own busy state, such as a Button\'s isPending, the host sets aria-hidden="true" on it.',
     do: [
       'Put the spinner in the host\'s own icon slot at that slot\'s icon size, so nothing around it moves',
       'Give a standalone spinner a specific label ("Loading results") when the work is known',

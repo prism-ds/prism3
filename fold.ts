@@ -31,7 +31,8 @@
  *      MARKER in `packages/engine/CHANGELOG.md` (newest fold first; each note under it, newest merge
  *      first). The changelog lived in a comment above the constant until Q319.3 moved it out verbatim.
  *   6. Prepends the fragments to `docs/00-progress.md` below its intro, newest merge first (older entries are
- *      archived under `docs/progress/archive/` by a pure move, #2583; the fold never writes there). Each
+ *      archived under `docs/progress/archive/` by a pure move, #2583; the fold never writes there, and says
+ *      when a move is due, #6046). Each
  *      entry's heading date becomes the UTC date its fragment LANDED on `main`, so the log reads in
  *      merge order and its dates stay non-increasing (the #1104 / #1170 same-day order, settled by a
  *      real oracle rather than by whoever resolved the conflict).
@@ -364,6 +365,14 @@ if (release) {
 if (fragments.length) {
   console.log(`\n  ${LOG_FILE}: ${fragments.length} entr${fragments.length === 1 ? 'y' : 'ies'} on top, newest merge first`);
   for (const f of fragments) console.log(`    (${landing.get(f.path)!.day}) — ${f.title.length > 90 ? `${f.title.slice(0, 89)}…` : f.title}`);
+}
+
+// #6046: the prompt to archive. The move is its own PR (the README there says how), so the fold only says it is due: when
+// the log holds an entry from before last month. Nothing said so before, and the log reached 6.2 MB.
+{
+  const lastMonth = new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 2, 1)).toISOString().slice(0, 7);
+  const old = [...new Set(newLogSrc.split('\n').map((l) => HEADING_RE.exec(l)?.[1].slice(0, 7) ?? '').filter((m) => m && m < lastMonth))].sort();
+  if (old.length) console.log(`\n  ARCHIVE DUE: ${LOG_FILE} still holds ${old.join(', ')}. Once this fold has merged, move those months out in a PR of their own: ${ARCHIVE_DIR}/README.md`);
 }
 
 if (dryRun) {

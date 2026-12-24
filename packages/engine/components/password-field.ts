@@ -31,7 +31,7 @@ import { TILE_GLYPHS } from '../tile-glyphs';
 export const passwordField: ComponentDef = withMirrors(makeTextField({
   id: 'password-field',
   tileGlyph: TILE_GLYPHS['password-field'],
-  levers: { controlShape: { squares: ['radius.sm'] }, fieldStyle: { frame: 'control' } },
+  levers: { controlShape: { squares: ['radius.md'] }, fieldStyle: { frame: 'control' } },
   name: 'PasswordField',
   aliases: ['password-input', 'password'],
   summary: 'Password field: a text field with a Show button on its label row that reveals the characters.',
@@ -54,7 +54,7 @@ export const passwordField: ComponentDef = withMirrors(makeTextField({
     { name: 'autoComplete', type: "enum: 'current-password' | 'new-password'", values: ['current-password', 'new-password'], required: true, description: 'Required (SC 1.3.5): current-password on a sign-in form, new-password where the user sets one, so a password manager fills or offers to generate it. Never off.' },
     { name: 'leadingIcon', type: 'slot', required: false, description: 'An optional leading glyph before the value, aria-hidden and never the accessible name. Hidden by default; the file nominates the swap target.' },
     { name: 'isPending', type: 'boolean', default: false, required: false, description: 'Async validation in progress; sets aria-busy; does not block typing.' },
-    { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'TextField\'s three tiers: the input type and the nested label scale with it. The Show/Hide button is small at every size, so the label row stays one label line tall. Medium and large keep the 44px target. Small is as tall as a small Button (36px at the default density) and does not grow on touch screens, so medium is the size to use for touch. The button\'s hit area is 44×44 at medium and large and 24×24 at small, in code.' },
+    { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'TextField\'s three tiers: the input type and the nested label scale with it. The Show/Hide button is small at every size, so the label row stays one label line tall. Medium is as tall as a medium Button, and medium and large keep a 44px tap area: at compact density, where a medium one is drawn 36px, code extends it 4px above and below. Small is as tall as a small Button (36px at the default density) and does not grow on touch screens, so medium is the size to use for touch. The button\'s hit area is 44×44 at medium and large and 24×24 at small, in code.' },
     { name: 'id', type: 'string', required: false, description: 'Wiring + form submission; auto-generated with useId if omitted. The Show/Hide button\'s aria-controls names it.' },
     { name: 'name', type: 'string', required: false, description: 'A real <input name>, so the field works in a native <form> and a password manager recognizes it.' },
   ],
@@ -63,6 +63,12 @@ export const passwordField: ComponentDef = withMirrors(makeTextField({
   // DRAFT (Q301.6): the masked value the hidden default member shows. Eight bullets, the input's own mask glyph.
   valueDefault: '••••••••',
   codeOnly: [
+    {
+      class: 'hit-target',
+      disposition: 'unsupported',
+      description:
+        'the MEDIUM Field\'s TAP AREA (#5976, owner decision Q-BL3.2 A, 2026-12-23) — a medium field is drawn as tall as a medium Button, so 36px at compact density, and in code its tap area is at least 44px tall at every density (`size.md.min-height`). The input is that tall, transparent and centered on the box, and takes no extra room (a negative block margin), so at compact it reaches 4px past the box\'s top and bottom, inside the 8px gaps to the label and the message. Where the label is hidden, keep 4px clear above the box. The box keeps its drawn height, its fill, its border and its focus ring. At comfortable and spacious density the box is already 44 or 56px and nothing extends. A small field does not extend (#4017). Figma has no tap areas, so the member shows the drawn box.',
+    },
     {
       class: 'responsive-layout',
       disposition: 'carried',
@@ -190,6 +196,7 @@ export const passwordField: ComponentDef = withMirrors(makeTextField({
       'State the rules for a new password before the user types',
     ],
     implementation: [
+      'Keep a medium field\'s tap area at least 44px tall at every density (`size.md.min-height`): where the box is drawn shorter, make the input that tall, transparent and centered on the box',
       'Set `autoComplete` to `current-password` or `new-password` on every password field',
       'Let the user paste, so a password manager can fill the field',
       'Return the field to hidden when its form submits',

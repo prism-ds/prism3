@@ -1076,6 +1076,12 @@ export const GATES: Gate[] = [
     cmd: ws('@prism3/tokenpress', 'test'),
   },
   {
+    // #6047 — an ESLint error fails; its warnings don't.
+    id: 'tokenpress-lint',
+    ciStep: 'Lint TokenPress',
+    cmd: ws('@prism3/tokenpress', 'lint'),
+  },
+  {
     id: 'tokenpress-build',
     ciStep: 'Build TokenPress',
     cmd: ws('@prism3/tokenpress', 'build'),
@@ -2135,10 +2141,11 @@ const isMain = isEntry(import.meta.url);
 
 if (isMain) {
   const argv = process.argv.slice(2);
+  // #6044: before the refusals, so a mistyped flag beside `--help` still gets the usage that names the right one.
+  if (argv.includes('--help') || argv.includes('-h')) { console.log(USAGE); process.exit(0); }
   // #6154: before anything runs. A mistyped id or flag asked for something this file can't do, so it does nothing.
   const { only, selected, refusals } = selectGates(argv, GATES);
   if (refusals.length) { for (const r of refusals) console.error(r); process.exit(1); }
-  if (argv.includes('--help') || argv.includes('-h')) { console.log(USAGE); process.exit(0); }
   // #3698 R3: the one authored artifact number, for `ci.yml`'s coverage step to read rather than restate. Prints it
   // and exits before anything runs.
   if (argv.includes('--artifact-floor')) { console.log(String(ARTIFACT_FLOOR)); process.exit(0); }

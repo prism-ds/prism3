@@ -309,15 +309,15 @@ const LINK_ICON_RUNG = RUNG_ORDER[RUNG_ORDER.indexOf(DEFAULT_RUNG) - 3];
 /**
  * THE OWNER-PINNED PIXEL LADDER (#2428, owner decision Q330 A, 2026-10-15). Code input's cell takes its sizes from the
  * owner's table, in px, not from the tier: the medium cell's character is 20px (`title.sm`) and its caret as tall
- * (`icon.size.sm`), and its corner is the fields' 2px (`radius.sm`). So each named family defaults one rung below `md`,
+ * (`icon.size.sm`), and its corner was the fields' 2px until #5483 made it the fields' `radius.md`. So each named family defaults one rung below `md`,
  * by decision. Same guarantees as ICON_OFFSET_DEFS: the expectation is the RULE (`md` minus one), so a revert to `md`
  * and a slip to any other rung both fail BY NAME, every other family on the def still defaults to `md`, and the
  * admission is checked both directions below.
  */
 const PINNED_LADDER_DEFS: Record<string, { families: string[]; why: string }> = {
   'code-input-cell': {
-    families: ['type.title.*.strong', 'icon.size.*', 'radius.*'],
-    why: 'Q330 A sets the medium cell\'s character at 20px, one title step below md, with a caret as tall and the fields\' 2px corner',
+    families: ['type.title.*.strong', 'icon.size.*'],
+    why: 'Q330 A sets the medium cell\'s character at 20px, one title step below md, with a caret as tall',
   },
   // #2983: the status label's text has been 12px (`label.sm`) since Badge shipped (owner decisions 2026-09-27/28). The
   // size axis keeps it as medium, today's label, and adds the 11px small below it, so medium stays one rung below md.
@@ -421,7 +421,7 @@ const RUNG_REPEATS: Record<string, { families: string[]; why: string }> = {
   'flush-icon-button-neutral': { families: ['icon.size.*'], why: 'Q283.13 A, as Flush icon button' },
   link: { families: ['icon.size.*'], why: 'Q297.2 and D-A5 A: a 16px icon with 12, 14 and 16px text and 20px with 18px, so three sizes share icon.size.2xs and none takes the 18px step (#4017)' },
   'card-number-field': { families: ['icon.size.*:mark-height'], why: 'the mark tile is the icon rung, 20 at small and medium and 24 at large (#2429 §2)' },
-  'code-input-cell': { families: ['radius.*'], why: '#3551 A: small, medium and large follow the control corner (control.size.{sm,md,lg}.radius = radius.sm), as a same-size text field does; the x-large display cell is the deliberate exception at radius.lg' },
+  'code-input-cell': { families: ['radius.*'], why: '#3551 A: small, medium and large take the fields\' corner (radius.md since #5483), as a same-size text field does; the x-large display cell is the deliberate exception at radius.lg' },
 };
 
 /**
@@ -464,7 +464,7 @@ const NO_SIZE_AXIS: Record<string, string> = {
   'toast': 'one size: the brief names none and the owner approved one (#2668 call 11 A). It is built 360 wide as a literal (`placementWidth`), its type is one role (`type.body.sm.default`, #3165), its floor one rung (`size.md.height`, Q3165.1 A), its glyph one rung (`icon.size.sm`), and its nested Button and IconButton.Neutral are fixed at small; there is no size ladder to compare against the tier',
   'menu': 'one size: the panel takes its items\' one size (#4007, Q-FL2 on OD-M3 A); built 240 wide as a literal (`placementWidth`), with no size ladder to compare against the tier',
   'menu-group': 'one size: a heading over the items, one type role (`type.label.sm.emphasis`), with no size ladder (#4007)',
-  'menu-item': 'one size (#4007, Q-FL2 on OD-M3 A: Compact density gives the dense menu): its floor is one rung (`size.md.min-height`), its glyphs one rung (`icon.size.sm`), its label and secondary text one role each',
+  'menu-item': 'one size (#4007, Q-FL2 on OD-M3 A: Compact density gives the dense menu): its floor is one rung (`size.md.min-height`), its glyphs one rung (`icon.size.xs`), its label and secondary text one role each',
   'popover': 'one size: the proposal names none and the owner approved one member (#4008, Q-FL2 on OD-P2 A). It is built 320 wide as a literal (`placementWidth`), its title and body are one role each, and its nested close button is fixed at small; there is no size ladder to compare against the tier',
   'tooltip': 'one size: the brief names none and the owner approved one set of numbers (#4009 OD-T6). Its type is one role (`type.body.sm.default`), its padding two space steps, its arrow a literal 8px (`glyphPx`), and its max width a code-side literal, so no binding is keyed by size.',
   'button-group': 'a layout of Buttons has no size RUNG of its own — its axis is `layout`, its gaps are `space.*` steps, and each nested Button is medium and measured under its own name; a size axis for smaller actions is held for the owner (#2661)',
