@@ -1406,7 +1406,7 @@ const buildTreeOnce = (theme: Theme, modes: ModeResult[] = resolveAllModes(theme
   // Curated rem size ladder (brand-invariant, not ratio-derived); numeric weight
   // reference tier + function-named weight roles aliasing into it (the white-
   // label-safe weight model); unitless line-height multipliers; em letter-spacing.
-  const ty = theme.typography;
+  const ty = theme.typography, scripts = scriptsOf(theme);
   // Typography is MODE-VARYING on two PRIMITIVE leaves (Phase D — same seam as radius): a customizable
   // mode may override the font FAMILY (family.<category>) and/or the font WEIGHT (weight-role.<role>). Light
   // stays the canonical `$value`; a mode whose re-derived value DIFFERS from light attaches a
@@ -1531,6 +1531,8 @@ const buildTreeOnce = (theme: Theme, modes: ModeResult[] = resolveAllModes(theme
       if (to !== undefined) modes[m] = { $value: `{${root}.${CORE_TIER}.font.letter-spacing.${letterSpacingStepKey(to)}}`, description: says(to).description };   // #6026
     }
     if (Object.keys(modes).length) (leaf.$extensions as any).prism3.modes = modes;
+    // #5510: CSS sets a style's letter spacing from its role, and any spacing breaks a joined script, so it is 0 there.
+    if (scripts.length) (leaf.$extensions as any).prism3.scripts = Object.fromEntries(scripts.map((s) => [s.name, { $value: 0 }]));
     letterSpacingRole[ls.key] = leaf;
   }
   // #2942 — only the fields a brand sets, so an auto brand's `font` node is byte-identical.
@@ -1547,7 +1549,7 @@ const buildTreeOnce = (theme: Theme, modes: ModeResult[] = resolveAllModes(theme
   // weight, resolved via the composite, not the size. The shared ladder stays
   // single-source; font.size.* aliased_by then shows the overlap explicitly.
   const faceOf: Record<string, string> = Object.fromEntries(ty.families.map((f) => [f.group, must(f.stack[0], `${f.group}'s first family`)]));
-  const typeGroup: Record<string, any> = {}, scripts = scriptsOf(theme);
+  const typeGroup: Record<string, any> = {};
   for (const c of ty.composites) {
     const leaf = typographyLeaf(root, c, must(faceOf[c.group], `the '${c.group}' family`), (mode) => familiesByMode[mode]?.find((f) => f.group === c.group)?.stack[0] ?? faceOf[c.group]!, ty.minViewport, ty.maxViewport, ty.underline);
     const inScripts = scriptValues(theme, scripts, c, leaf);
