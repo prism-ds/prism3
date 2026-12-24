@@ -129,8 +129,6 @@ export const summaryText = (c: SgCounts): { lead: string; rest: string } | null 
       c.effectStyles && plural(c.effectStyles, 'effect style', 'effect styles'), c.gradientStyles && plural(c.gradientStyles, 'gradient style', 'gradient styles'),
       c.gridStyles && plural(c.gridStyles, 'grid style', 'grid styles'), c.patterns && plural(c.patterns, 'pattern', 'patterns')].filter(Boolean).join(', '),
   };
-/** Draw's label (approved copy, P12): "Draw 32 tables", or "Draw" with nothing selected. */
-export const drawLabel = (n: number): string => (n ? `Draw ${plural(n, 'table', 'tables')}` : 'Draw');
 
 /** The kinds a selection holds, which decide the option groups shown (the owner's H1: no text options for color). */
 export const kindsOf = (cat: StyleGuideCatalog, sel: ReadonlySet<number>): Set<StyleGuideKind> => new Set([...sel].map((t) => cat.tables[t]?.kind).filter(Boolean) as StyleGuideKind[]);

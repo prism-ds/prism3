@@ -1,27 +1,22 @@
 /**
- * The Build style guides page (UI redesign S11.2, plugin only), opened from the Figma menu's "Build style guides…".
- * Built to the approved mockup (`sg-mockup`, owner decisions P1–P12 and H4–H11, 2026-10-05): what to draw on the left,
- * the run and the options on the right at full width; at 380 one column, the run's table list first and Draw pinned
- * to the bottom.
+ * Documentation › Style guides (plugin only): which tables the file keeps, and how each is drawn. Update file draws them,
+ * Activity shows the run, and Updates › Clean up removes a table Prism3 no longer draws, so this page starts no run and
+ * lists none (Q2909.23 A; the page's own run UI, built for UI redesign S11.2, went with #4497).
  *
- * WHAT IT READS AND WRITES, and how. The page's model (the tree, the selection, what Draw sends) is
- * `state/style-guides.ts`, pure. What the host said (the catalog, the panel's run table by table, the run's verdict) is
- * the host session, read through `lend.read`; every write goes through the lend too: ask for the catalog, draw, cancel,
- * Set up file, close, show the result in Activity. So this file names no legacy repaint tier (`test-shell-imports.ts`).
- * It subscribes to the host topics it reads, on mount, and drops them on unmount.
- *
- * PROGRESS (P1, variant 1): the panel's run is shown here, table by table, and recorded in Activity. While this page
- * is open, Activity does not open by itself for the style guide (the frame tells the drawer so); its row, the bar
- * row and the dot still say what happened.
+ * WHAT IT READS AND WRITES, and how. The page's model (the tree, the selection, what the add queues) is
+ * `state/style-guides.ts`, pure. What the host said (the catalog, a run's verdict) is the host session, read through
+ * `lend.read`; every write goes through the lend too: ask for the catalog, save the settings, show the result in Activity.
+ * So this file names no legacy repaint tier (`test-shell-imports.ts`). It subscribes to the host topics it reads, on
+ * mount, and drops them on unmount.
  *
  * Copy: every string here is the mockup's, approved by the owner (P12, H4–H10), or shipped. Shipped UI text: US
  * English and `docs/voice-standard.md`. Classes take the `p3-` scope; state is in ARIA attributes.
  */
 import { subscribe } from '../state/store';
 import type { ActionState, SgRunTable } from '../state/host-session';
-import type { StyleGuideCatalog, StyleGuideKind, StyleGuideOptions } from '../../../plugin/src/messages';
+import type { StyleGuideCatalog, StyleGuideKind } from '../../../plugin/src/messages';
 import {
-  treesOf, defaultOpen, boxOf, countsOf, summaryText, drawLabel, kindsOf, hasLengths, drawOptions, DEFAULT_OPTIONS,
+  treesOf, defaultOpen, boxOf, countsOf, summaryText, kindsOf, hasLengths, DEFAULT_OPTIONS,
   keepSelection, savedOf, readSaved, selectionOf, drawnOf, withAdded, withChoice, addKindOf, changedOf, guidesChoiceOf, type GuidesChoice, type SavedStyleGuide, type SgNode, type PageOptions,
 } from '../state/style-guides';
 import { glyph, h, hook, marked, switchEl, type P3Class } from './dom';
@@ -34,44 +29,29 @@ export type StyleGuidesLend = {
     readonly run: { readonly tables: readonly SgRunTable[]; readonly stopped: { done: number; total: number } | null } | null;
     /** The panel's own style-guide slot: pending while its run is out, else its last verdict. */
     readonly state: ActionState;
-    /** A style guide is running, the panel's or an agent's: Draw waits (owner decision #4 on #1956). */
+    /** A style guide is running, the panel's or an agent's: the choices wait (owner decision #4 on #1956). */
     readonly busy: boolean;
     /** The panel's run's reading, "done of total", while it runs. */
     readonly progress: { readonly done: number; readonly total: number } | null;
-    /** Set up file is running. */
-    readonly setupBusy: boolean;
     /** #3170 Q3170.3 A: why the page's writes are off now (Update file's run is out, or the brand did not restore), or
      *  null. Its settings save to the file, so they wait too. */
     readonly off: string | null;
     /** The writes that change what the catalog holds (Apply Theme's and Set up file's slots): when one lands, the page
      *  asks for the catalog again. */
     readonly writes: readonly unknown[];
-    /** The cleanup offer (Q412 A, #2816): the tables Prism3 no longer draws that the last run left in place. */
-    readonly retired: readonly { readonly id: string; readonly name: string }[];
-    /** The confirmed cleanup: `pending` while the host removes, then its sentence. */
-    readonly cleanup: 'pending' | { readonly ok: boolean; readonly summary: string } | null;
   };
   readonly request: () => void;
-  readonly draw: (o: StyleGuideOptions) => void;
-  readonly cancel: () => void;
-  /** Remove the tables the designer confirmed from the offer, by node id (Q412 A). */
-  readonly cleanUp: (ids: readonly string[]) => void;
-  readonly setUp: () => void;
-  readonly close: () => void;
   /** Open Activity on the style guide's result (the verdict pill). */
   readonly showResult: () => void;
-  /** #2909 (Q2909.23 A): Documentation › Style guides. Present, the page holds settings only: no Draw, no run list, no
-   *  cleanup offer (Clean up has it), no Close; its choices are kept in the file and Update file draws with them.
-   *  `saved` is the file's record as the host last said it, `undefined` until the host has answered. `sent` is what a save
-   *  sends when it is not all of `rec`: the file keeps its own for the rest (#5817). */
-  readonly settings?: { readonly saved: () => unknown; readonly save: (rec: unknown, add?: 'new' | 'again', sent?: unknown) => void };
+};
+/** What Documentation adds: the choices are kept in the file, and Update file draws with them. `saved` is the file's record
+ *  as the host last said it, `undefined` until the host has answered. `sent` is what a save sends when it is not all of
+ *  `rec`: the file keeps its own for the rest (#5817). */
+export type StyleGuidesPageLend = StyleGuidesLend & {
+  readonly settings: { readonly saved: () => unknown; readonly save: (rec: unknown, add?: 'new' | 'again', sent?: unknown) => void };
 };
 
 // ── the approved words (P12, H4–H10) ──────────────────────────────────────────────────────────────
-const HEADING = 'Build style guides';
-const INTRO = 'Draws a table for each group of tokens in this file. A rerun updates each table in place.';
-const NOTE = 'Needs the pages Set up file adds.';
-const SET_UP = 'Set up file';
 /** #2909, Documentation › Style guides (Q2909.10 A). #4762 (owner decision on the re-review, finding 1 a): Update file
  *  draws the tables the add queued, not every table, so the first sentence names the add (approved, comment 7357523305). */
 const DOCS_INTRO = 'Update file draws the tables you add here, with these settings. A rerun updates each table in place.';
@@ -92,8 +72,6 @@ const CHOICES: readonly (readonly [GuidesChoice, string, string])[] = [
 const READ_ERROR = "Couldn't read this file's variables. Close the page and open it again.";
 const KIND_LABEL: Record<StyleGuideKind, string> = { color: 'Color', dimension: 'Spacing and size', font: 'Font variables', text: 'Text styles', effect: 'Effect styles', gradient: 'Gradient styles', grid: 'Grid styles', animation: 'Animation styles' };
 const KINDS: readonly StyleGuideKind[] = ['color', 'dimension', 'font', 'text', 'effect', 'gradient', 'grid', 'animation'];
-const STATUS: Record<SgRunTable['status'] | 'stopped', string> = { waiting: 'Waiting', drawing: 'Drawing', done: 'Done', failed: 'Not drawn', stopped: 'Not drawn' };
-
 /** The page's own state, kept for the session (not persisted): the selection survives leaving and coming back. */
 const S = {
   /** The catalog the selection was made against, so a new one maps it across by table key. */
@@ -102,10 +80,6 @@ const S = {
   view: null as string | null,
   open: new Set<string>(),
   opt: { ...DEFAULT_OPTIONS } as PageOptions,
-  /** How many tables the page's own run asked for, until the main thread lists them (0 when none is running). */
-  pending: 0,
-  /** The cleanup's list is open for the designer to confirm (Q412 A). */
-  confirmCleanup: false,
   /** #2909: the file's saved record has been read into the page (Documentation), so a change from here on is saved. */
   restored: false,
   /** #2909: the record last saved, as JSON, so a repaint that changes nothing saves nothing. */
@@ -115,16 +89,16 @@ const S = {
 const runLine = (at: number, n: number): string => `Drawing table ${at} of ${n}…`;
 
 /** Mount the page into `root`. Returns nothing; its subscriptions go into `cleanups`. */
-export const mountStyleGuides = (root: HTMLElement, lend: StyleGuidesLend, narrow: () => boolean, cleanups: (() => void)[]): void => {
+export const mountStyleGuides = (root: HTMLElement, lend: StyleGuidesPageLend, narrow: () => boolean, cleanups: (() => void)[]): void => {
   const page = hook(h('div', 'p3-sg'), 'style-guides');
 
-  const settings = lend.settings ?? null;
+  const settings = lend.settings;
   /** Adopt the host's catalog: the first one selects every table; a later one keeps the selection by key. */
   const adopt = (): StyleGuideCatalog | null => {
     const c = lend.read().catalog?.catalog ?? null;
     // #2909: in Documentation the file's record decides the first selection, once the host has said what it holds.
-    const raw = settings?.saved();
-    if (settings && c && !S.restored && raw !== undefined) {
+    const raw = settings.saved();
+    if (c && !S.restored && raw !== undefined) {
       const rec = readSaved(raw);
       S.sel = selectionOf(c, rec);
       S.view = rec?.view && c.collections.some((x) => x.id === rec.view) ? rec.view : null;
@@ -144,19 +118,19 @@ export const mountStyleGuides = (root: HTMLElement, lend: StyleGuidesLend, narro
   };
 
   /** #5410: the file's record with the page's own selection and options over it. */
-  const own = (cat: StyleGuideCatalog): SavedStyleGuide => savedOf(cat, S.sel, S.view, S.opt, readSaved(settings!.saved()));
+  const own = (cat: StyleGuideCatalog): SavedStyleGuide => savedOf(cat, S.sel, S.view, S.opt, readSaved(settings.saved()));
   /** Keep the record `next` makes of it: the add's or a choice's, with the notice either shows (#4864). */
   const keep = (cat: StyleGuideCatalog, next: SavedStyleGuide, add: boolean): void => {
     S.savedJson = JSON.stringify(savedOf(cat, S.sel, S.view, S.opt));
-    settings!.save(next, addKindOf(cat, readSaved(settings!.saved()), next, add), changedOf(readSaved(settings!.saved()), next));
+    settings.save(next, addKindOf(cat, readSaved(settings.saved()), next, add), changedOf(readSaved(settings.saved()), next));
   };
-  /** #5410: the file's choice as the page shows it; null outside Docs, and until the host has said what the file holds. */
+  /** #5410: the file's choice as the page shows it; null until the host has said what the file holds. */
   const choiceNow = (cat: StyleGuideCatalog | null): GuidesChoice | null =>
-    settings && cat && settings.saved() !== undefined ? guidesChoiceOf(cat, readSaved(settings.saved())).choice : null;
+    cat && settings.saved() !== undefined ? guidesChoiceOf(cat, readSaved(settings.saved())).choice : null;
   /** The tables the page's add queues: every one under All, else the selected ones in view. */
   const shown = (cat: StyleGuideCatalog): Set<number> => (choiceNow(cat) === 'all' ? new Set(cat.tables.map((_, i) => i)) : drawnOf(cat, S.sel, S.view));
 
-  // Ask again when a write that changes the file lands, and when this page's own run ends.
+  // Ask again when a write that changes the file lands, and when a run ends.
   let seen = lend.read();
   const refresh = (): void => {
     const r = lend.read();
@@ -169,13 +143,6 @@ export const mountStyleGuides = (root: HTMLElement, lend: StyleGuidesLend, narro
   // nothing else. Empty between runs.
   const live = hook(h('p', 'p3-sr'), 'sg-live');
   live.setAttribute('aria-live', 'polite');
-  /** Where focus goes after the next paint: Cancel, once a run this page started is drawn (review of #2171). */
-  let focusCancel = false;
-  const start = (o: StyleGuideOptions, tables: number): void => {
-    S.pending = tables;
-    focusCancel = true;
-    lend.draw(o);
-  };
   const paint = (): void => {
     refresh();
     const cat = adopt();
@@ -185,29 +152,17 @@ export const mountStyleGuides = (root: HTMLElement, lend: StyleGuidesLend, narro
     page.replaceChildren(...compose(cat));
     // #2909: Documentation keeps every change in the file, once the file's own record has been read in.
     // #4762: a settings change keeps Update file's queue as the file holds it (`added`): only the add action writes it.
-    if (settings && cat && S.restored) {
+    if (cat && S.restored) {
       const json = JSON.stringify(savedOf(cat, S.sel, S.view, S.opt));
       if (json !== S.savedJson) {
         S.savedJson = json;
         settings.save(own(cat), undefined, changedOf(readSaved(settings.saved()), own(cat)));
       }
     }
-    const line = r.state === 'pending' && (r.run || S.pending) ? runLine(r.progress ? Math.min(r.progress.done + 1, r.progress.total) : 1, r.run?.tables.length || S.pending) : '';
+    const line = r.state === 'pending' && r.run ? runLine(r.progress ? Math.min(r.progress.done + 1, r.progress.total) : 1, r.run.tables.length) : '';
     if (live.textContent !== line) live.textContent = line;
-    if (r.state !== 'pending') S.pending = 0;
-    const cancel = page.querySelector<HTMLElement>('[data-key="cancel"]');
-    if (focusCancel && cancel) { focusCancel = false; cancel.focus({ preventScroll: true }); return; }
-    if (r.state !== 'pending') focusCancel = false;
-    if (f) {
-      const back = page.querySelector<HTMLElement>(f);
-      if (back && !(back as HTMLButtonElement).disabled) {
-        back.focus({ preventScroll: true });
-        return;
-      }
-      // What had focus is gone (Cancel, once the run ends; a Draw it again that redrew): to Draw, or the run line.
-      const draw = page.querySelector<HTMLButtonElement>('[data-key="draw"]');
-      (draw && !draw.disabled ? draw : page.querySelector<HTMLElement>('[data-key="run-line"]') ?? draw)?.focus({ preventScroll: true });
-    }
+    const back = f ? page.querySelector<HTMLElement>(f) : null;
+    if (back && !(back as HTMLButtonElement).disabled) back.focus({ preventScroll: true });
   };
 
   // ── pieces ──────────────────────────────────────────────────────────────────────────────────
@@ -291,43 +246,9 @@ export const mountStyleGuides = (root: HTMLElement, lend: StyleGuidesLend, narro
   };
 
   // ── the header ──────────────────────────────────────────────────────────────────────────────
-  const header = (setUp: boolean): HTMLElement => {
-    if (settings) return docsHeader(setUp);
-    const head = hook(h('header', 'p3-sg-head'), 'sg-head');
-    const row = h('div', 'p3-sg-hrow');
-    const h1 = hook(h('h1', 'p3-sg-title', HEADING), 'sg-heading');
-    const close = hook(h('button', 'p3-btn p3-btn-ghost p3-sg-close'), 'sg-close');
-    close.type = 'button';
-    close.dataset.key = 'close';
-    close.append(glyph('x'), h('span', 'p3-btn-label', 'Close'));
-    close.onclick = lend.close;
-    row.append(h1, close);
-    head.append(row, h('p', 'p3-sg-intro', INTRO));
-    if (setUp) {
-      const n = hook(h('p', 'p3-sg-note'), 'sg-note');
-      n.append(glyph('info'), h('span', undefined, NOTE));
-      head.append(n);
-    } else {
-      // P8: the note becomes a warning with a Set up file button, and Draw is off.
-      const n = hook(h('div', 'p3-sg-note p3-sg-warn'), 'sg-setup-warning');
-      n.id = 'p3-sg-setup-note';
-      const busy = lend.read().setupBusy;
-      const b = btn('p3-btn p3-btn-page p3-sg-setup', 'sg-setup', SET_UP, () => { if (!lend.read().setupBusy && !lend.read().off) lend.setUp(); });
-      b.dataset.key = 'setup';
-      if (busy) { b.setAttribute('aria-disabled', 'true'); b.setAttribute('aria-busy', 'true'); }
-      const off = lend.read().off;
-      if (off) { b.setAttribute('aria-disabled', 'true'); b.title = off; }
-      n.append(glyph('warn'), h('span', 'p3-sg-warn-text', NOTE), b);
-      head.append(n);
-    }
-    // The host could not read the file (owner decision SG4, 2026-10-05): the approved words, never the host's message.
-    if (lend.read().catalog?.error) head.append(hook(h('p', 'p3-sub p3-sg-error', READ_ERROR), 'sg-read-error'));
-    return head;
-  };
-
   /** #2909: Documentation's header for the tab: no heading (the tab names it), no Close and no Set up file button. DRAFT
    *  wording (Q2909.10 A). */
-  const docsHeader = (setUp: boolean): HTMLElement => {
+  const header = (setUp: boolean): HTMLElement => {
     const head = hook(h('header', 'p3-sg-head'), 'sg-head');
     head.append(h('p', 'p3-sg-intro', DOCS_INTRO));
     if (!setUp) {
@@ -474,11 +395,11 @@ export const mountStyleGuides = (root: HTMLElement, lend: StyleGuidesLend, narro
     return li;
   };
 
-  // ── the run: summary, Draw, the table list ─────────────────────────────────────────────────
-  const runbar = (cat: StyleGuideCatalog | null, setUp: boolean): HTMLElement => {
+  // ── the summary and the add ─────────────────────────────────────────────────────────────────
+  const runbar = (cat: StyleGuideCatalog | null): HTMLElement => {
     const r = lend.read();
     const bar = hook(h('div', 'p3-sg-runbar'), 'sg-runbar');
-    // #4480 (Q1 A): what you see is drawn. The summary counts, and Draw sends, the selected tables in the collection in view.
+    // #4480 (Q1 A): what you see is drawn. The summary counts, and the add queues, the selected tables in the collection in view.
     const drawn = cat ? shown(cat) : new Set<number>();
     const c = cat ? countsOf(cat, drawn) : { tables: 0, variables: 0, textStyles: 0, effectStyles: 0, gradientStyles: 0, gridStyles: 0, patterns: 0 };
     const verdict = r.state && r.state !== 'pending' && r.run ? r.state : null;
@@ -499,102 +420,22 @@ export const mountStyleGuides = (root: HTMLElement, lend: StyleGuidesLend, narro
       else s.textContent = 'Pick a collection or a kind to see the tables you can add to Update file.';
       bar.append(s);
     }
-    if (settings) {
-      // #4762 (owner decision, 2026-12-02): the add action queues what the page draws for Update file, which lists the
-      // queued tables ticked. A saved setting alone queues nothing.
-      const a = hook(h('button', 'p3-btn p3-btn-primary p3-sg-draw'), 'sg-add');
-      a.type = 'button';
-      a.dataset.key = 'add';
-      a.textContent = addLabel(c.tables);
-      a.disabled = c.tables === 0 || !cat || r.off !== null;
-      if (r.off) a.title = r.off;
-      a.onclick = () => {
-        if (!cat || a.disabled) return;
-        // #4762 (finding 2 a): the add replaces the queue with exactly the tables in view, and (#5410) keeps them.
-        // #4864 (the owner's decisions on #4926): a re-add, the queue already holding exactly these tables, says so.
-        keep(cat, withAdded(cat, own(cat), S.sel, S.view), true);
-      };
-      bar.append(a);
-      return bar;
-    }
-    const d = hook(h('button', 'p3-btn p3-btn-primary p3-sg-draw'), 'sg-draw');
-    d.type = 'button';
-    d.dataset.key = 'draw';
-    d.textContent = drawLabel(c.tables);
-    d.disabled = c.tables === 0 || !setUp || r.busy || !cat || r.off !== null;
-    if (r.off) d.title = r.off;
-    if (!setUp) d.setAttribute('aria-describedby', 'p3-sg-setup-note');
-    d.onclick = () => {
-      if (!cat || d.disabled) return;
-      start(drawOptions(cat, drawn, S.opt), drawn.size);
+    // #4762 (owner decision, 2026-12-02): the add action queues what the page draws for Update file, which lists the
+    // queued tables ticked. A saved setting alone queues nothing.
+    const a = hook(h('button', 'p3-btn p3-btn-primary p3-sg-draw'), 'sg-add');
+    a.type = 'button';
+    a.dataset.key = 'add';
+    a.textContent = addLabel(c.tables);
+    a.disabled = c.tables === 0 || !cat || r.off !== null;
+    if (r.off) a.title = r.off;
+    a.onclick = () => {
+      if (!cat || a.disabled) return;
+      // #4762 (finding 2 a): the add replaces the queue with exactly the tables in view, and (#5410) keeps them.
+      // #4864 (the owner's decisions on #4926): a re-add, the queue already holding exactly these tables, says so.
+      keep(cat, withAdded(cat, own(cat), S.sel, S.view), true);
     };
-    bar.append(d);
+    bar.append(a);
     return bar;
-  };
-
-  const progress = (): HTMLElement | null => {
-    const r = lend.read();
-    const drawing = r.state === 'pending';
-    // Before the main thread lists the run's tables, the page's own run is already under way: its line and Cancel.
-    const run = r.run ?? (drawing && S.pending ? { tables: [], stopped: null } : null);
-    if (!run) return null;
-    const wrap = hook(h('div', 'p3-sg-prog'), 'sg-progress');
-    const n = run.tables.length || S.pending;
-    const state = (t: SgRunTable): SgRunTable['status'] | 'stopped' => (!drawing && run.stopped && t.status === 'waiting' ? 'stopped' : t.status);
-    if (drawing) {
-      const at = r.progress ? Math.min(r.progress.done + 1, r.progress.total) : 1;
-      const head = h('div', 'p3-sg-runhead');
-      const t = hook(h('span', 'p3-sg-runline', runLine(at, n)), 'sg-run-line');
-      t.tabIndex = -1;
-      t.dataset.key = 'run-line';
-      head.append(t, btn('p3-btn p3-btn-page p3-sg-cancel', 'sg-cancel', 'Cancel', lend.cancel));
-      head.lastElementChild!.setAttribute('data-key', 'cancel');
-      const bar = h('progress', 'p3-op-prog') as HTMLProgressElement;
-      bar.max = n; bar.value = r.progress?.done ?? 0;
-      bar.setAttribute('aria-hidden', 'true');
-      wrap.append(head, bar, h('p', 'p3-sub', 'You can leave this page. The run goes on, and Activity keeps the result.'));
-    } else if (run.stopped) {
-      wrap.append(hook(h('p', 'p3-sg-summary', `Stopped after table ${run.stopped.done} of ${run.stopped.total}. The tables already drawn stay`), 'sg-stopped'));
-    } else if (r.state && typeof r.state === 'object') {
-      wrap.append(hook(h('p', 'p3-sg-summary', r.state.summary), 'sg-run-summary'));
-    }
-    // Once the run is over, a table that was not drawn comes first, so it is in view (the mockup's call 14).
-    const order = run.tables.map((t, i) => ({ t, i }));
-    if (!drawing) order.sort((a, b) => Number(state(b.t) === 'failed') - Number(state(a.t) === 'failed'));
-    const ul = hook(h('ul', 'p3-sg-tlist'), 'sg-tables');
-    ul.setAttribute('aria-label', 'Tables');
-    for (const { t, i } of order) {
-      const s = state(t);
-      const li = hook(h('li', 'p3-sg-trow'), 'sg-table');
-      li.dataset.status = s;
-      li.dataset.index = String(i);
-      const icon = s === 'done' ? glyph('check') : s === 'failed' ? glyph('error') : s === 'drawing' ? h('span', 'p3-spin', '…') : h('span', 'p3-sg-wait');
-      icon.setAttribute('aria-hidden', 'true');
-      const nm = h('span', 'p3-sg-tname');
-      nm.append(h('b', undefined, t.title), ` · ${t.page}`);
-      li.append(icon, nm, hook(h('span', 'p3-sg-tstatus', STATUS[s]), 'sg-table-status'));
-      if (s === 'failed') {
-        const why = h('span', 'p3-sg-why');
-        why.append(hook(h('span', 'p3-sg-reason', t.reason ?? ''), 'sg-table-reason'));
-        const again = btn('p3-btn p3-btn-page p3-sg-again', 'sg-again', 'Draw it again', () => {
-          const cat = S.catalog;
-          const ix = cat ? cat.tables.findIndex((x) => x.key === t.key) : -1;
-          if (!cat || ix < 0 || lend.read().busy) return;
-          // The mockup's retry: the selection becomes that table, so the tree shows what is drawn (P6).
-          S.sel = new Set([ix]);
-          // #4480 (Q1 A): a table outside the collection in view would not be drawn, so the view opens to every collection.
-          if (drawnOf(cat, S.sel, S.view).size === 0) S.view = null;
-          start(drawOptions(cat, S.sel, S.opt), 1);
-        });
-        again.dataset.key = `again=${t.key}`;
-        if (lend.read().busy) again.disabled = true;
-        why.append(again);
-        li.append(why);
-      }
-      ul.append(li);
-    }
-    wrap.append(ul);
-    return wrap;
   };
 
   // ── the options (H4–H9), grouped by kind and shown only for the kinds selected ────────────────
@@ -642,65 +483,22 @@ export const mountStyleGuides = (root: HTMLElement, lend: StyleGuidesLend, narro
     return sec;
   };
 
-  /** THE CLEANUP OFFER (Q412 A, #2816), the Prune stale pattern: the run's list of tables the generator no longer draws,
-   *  opened for review, then removed only on Remove. Nothing is removed without it; the host's sentence follows. */
-  const cleanup = (): HTMLElement | null => {
-    const r = lend.read();
-    const said = r.cleanup && r.cleanup !== 'pending' ? r.cleanup : null;
-    if (r.state === 'pending' || (!r.retired.length && !said)) return null;
-    const wrap = hook(h('div', 'p3-sg-cleanup'), 'sg-cleanup');
-    if (said) wrap.append(hook(h('p', said.ok ? 'p3-sg-note' : 'p3-sg-note p3-sg-error', said.summary), 'sg-cleanup-result'));
-    const n = r.retired.length;
-    if (!n) return wrap;
-    const tables = `${n} table${n === 1 ? '' : 's'}`;
-    wrap.append(h('p', 'p3-sg-note', `${tables} Prism3 no longer draws ${n === 1 ? 'was' : 'were'} left in place.`));
-    const off = r.busy || r.cleanup === 'pending' || r.off !== null;
-    if (!S.confirmCleanup) {
-      const review = btn('p3-btn p3-btn-page', 'sg-cleanup-review', 'Review and remove…', () => { S.confirmCleanup = true; paint(); });
-      review.dataset.key = 'cleanup-review';
-      review.disabled = off;
-      if (r.off) review.title = r.off;
-      wrap.append(review);
-      return wrap;
-    }
-    const list = hook(h('ul', 'p3-sg-cleanup-list'), 'sg-cleanup-list');
-    for (const t of r.retired) list.append(h('li', undefined, t.name));
-    const foot = h('div', 'p3-sg-cleanup-foot');
-    const cancel = btn('p3-btn p3-btn-page', 'sg-cleanup-cancel', 'Cancel', () => { S.confirmCleanup = false; paint(); });
-    cancel.dataset.key = 'cleanup-cancel';
-    const remove = btn('p3-btn p3-btn-primary', 'sg-cleanup-confirm', `Remove ${tables}`, () => { S.confirmCleanup = false; lend.cleanUp(r.retired.map((t) => t.id)); });
-    remove.dataset.key = 'cleanup-confirm';
-    remove.disabled = off;
-    if (r.off) remove.title = r.off;
-    foot.append(cancel, remove);
-    wrap.append(list, foot);
-    return wrap;
-  };
-
   const compose = (cat: StyleGuideCatalog | null): HTMLElement[] => {
     const r = lend.read();
     const setUp = cat?.setUp ?? true;
     const busy = r.busy || r.off !== null;
-    // #2909: Documentation shows no run and no offer: Update file draws, Activity shows the run, Clean up holds the offer.
-    const prog = settings ? null : progress();
-    const offer = settings ? null : cleanup();
     if (narrow()) {
-      const parts: HTMLElement[] = [header(setUp)];
-      if (prog || offer) { const s = hook(h('section', 'p3-sg-sec p3-sg-progsec'), 'sg-run'); s.setAttribute('aria-label', 'Progress'); if (prog) s.append(prog); if (offer) s.append(offer); parts.push(s); }
       const cols = h('div', 'p3-sg-cols');
       cols.append(selection(cat, busy), options(cat, busy));
       const act = hook(h('div', 'p3-sg-actbar'), 'sg-actbar');
-      act.append(runbar(cat, setUp));
-      parts.push(cols, act);
-      return parts;
+      act.append(runbar(cat));
+      return [header(setUp), cols, act];
     }
     const cols = h('div', 'p3-sg-cols');
     const right = h('div', 'p3-sg-right');
     const run = hook(h('section', 'p3-sg-sec p3-sg-runsec'), 'sg-run');
     run.setAttribute('aria-label', 'Draw');
-    run.append(runbar(cat, setUp));
-    if (prog) run.append(prog);
-    if (offer) run.append(offer);
+    run.append(runbar(cat));
     right.append(run, options(cat, busy));
     cols.append(selection(cat, busy), right);
     return [header(setUp), cols];
@@ -711,7 +509,7 @@ export const mountStyleGuides = (root: HTMLElement, lend: StyleGuidesLend, narro
   paint();
   for (const t of ['host', 'host:styleguide', 'host:sgpage', 'host:progress', 'host:filesetup'] as const) cleanups.push(subscribe(t, paint));
   // #2909: in Documentation, the file's record can arrive after the page mounts; the next paint reads it in.
-  if (settings) cleanups.push(subscribe('host:docs', paint));
+  cleanups.push(subscribe('host:docs', paint));
   // A repaint follows the width tier: the two layouts differ in structure, not only in style.
   const ro = new ResizeObserver(() => { const n = narrow(); if (n !== (page.dataset.narrow === 'true')) { page.dataset.narrow = String(n); paint(); } });
   ro.observe(root);
