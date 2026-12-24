@@ -1,7 +1,7 @@
 /**
  * The token pages' data (#5983): one row per token a hosted brand ships, with its value and measured contrast in each of
  * the brand's modes. Read from the engine's committed output, `<brand>.tokens.json` for values and ratios and
- * `<brand>.ai.json` for the words, never typed here. Data only: nothing is drawn or served from it yet.
+ * `<brand>.ai.json` for the words, never typed here. `docs-tokens.mjs` draws the pages.
  *
  * Ratios are printed as the engine recorded them and never measured again here; `test-docs-tokens.ts` does that. A file
  * can hold a second brand (Prism3's holds an example one): its modes and its own palettes are left out, so a page shows
