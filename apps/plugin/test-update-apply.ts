@@ -312,6 +312,7 @@
  *
  * Run: `npx tsx apps/plugin/test-update-apply.ts`
  */
+import './fast-yield';
 import { applyIconMap, figmaAnatomySet, planBoundVars, planSetProperties, planPaintVars, planTextStyles, planEffectStyles, planComponentName, planStamp, type AnatomyPlan, componentDefs, type ComponentDef } from '@prism3/engine/components';
 import { ENGINE_VERSION, coordKey, parseDesignMd, type BrandInput } from '@prism3/engine';
 import { createHash } from 'node:crypto';
@@ -327,7 +328,7 @@ import { figmaInstances, fixHostMethods, makeShim, STYLE_FONT, type Node, type P
 import { setUpToDate, adoptMembers, causeSink, breakingClause, breakingLine, breakingOf, breaksConsumers, consumerLines, breakingSection, breakingSummary, captureBaselines, checkedSetOf, dryRunSet, hostPorts, previewLine, previewUpdate, previewVerdict, readSetView, readSingleView, type Breaking, type UpdateHost, type UpdateTarget } from './src/update-plan';
 import { drawnFaults, faultLine, varsById } from './src/drawn';
 import { BASELINE_V, baselineOf, resetStyleNames, snapshotMember } from './src/member-baseline';
-import { READBACK_FIELDS as FIELDS } from '@prism3/engine/harness';
+import { READBACK_FIELDS as FIELDS, uncelled } from '@prism3/engine/harness';
 import { applyUpdate, applyVerdict as applyVerdictOf, fallbackLine, fontMissHead, heldLine, heldOf, ledgerAfter, otherMisses, unsavedSetsOf, previewHashOf, namesMember, DEPRECATED_MARK, RETAINED_KEY, nestedFirst, changedSets, type ApplyHost } from './src/update-apply';
 import { headerFor } from './src/page-header';
 import { nestTextLines, type NestTextCapture } from './src/nest-text-carry';
@@ -427,9 +428,9 @@ const moveGap = (plans: AnatomyPlan[]): AnatomyPlan[] => plans.map((p) => {
   (planChild(q.root, 'content').bound as Record<string, string>).itemSpacing = 'space/999';
   return q;
 });
-const confirm = async (w: World, targets: UpdateTarget[]) => {
+const confirm = async (w: World, targets: UpdateTarget[], opts: Parameters<typeof applyUpdate>[4] = {}) => {
   const pre = await previewUpdate(w.host, targets);
-  return { pre, res: await applyUpdate(w.host, w.api as any, targets, previewHashOf(pre)) };
+  return { pre, res: await applyUpdate(w.host, w.api as any, targets, previewHashOf(pre), opts) };
 };
 const pdOfMember = (n: Node, k: string): string => (n.getSharedPluginData as (a: string, b: string) => string)(NS, k);
 const varIdOf = async (w: World, name: string): Promise<string> =>
@@ -4218,8 +4219,9 @@ section('field and Counter height — a set built at a fixed height hugs above a
   // one. A designer set one member's side padding to space/0 and typed into a placed instance. Mutation: `height` back in
   // the def → `premise` and `/written`.
   const FIELD: Record<string, string> = { small: 'size/md/min-height', medium: 'size/md/min-height', large: 'size/lg/height' };
-  // Small since #4017: the update also moves the minimum to the small Button's height.
-  const FIELD_NOW: Record<string, string> = { ...FIELD, small: 'size/sm/height' };
+  // Small since #4017, medium since #5976 (owner Q-BL3.2 A): the update also moves the minimum to the same-size Button's height,
+  // and medium's block padding from space/100 to space/075. Mutation: medium's `height` back to `size.md.min-height` → `/written`.
+  const FIELD_NOW: Record<string, string> = { ...FIELD, small: 'size/sm/height', medium: 'size/md/height' };
   const COUNTER: Record<string, string> = { small: 'size/sm/height', medium: 'size/md/height', large: 'size/lg/height' };
   const SIDES = ['strokeTopWeight', 'strokeRightWeight', 'strokeBottomWeight', 'strokeLeftWeight'];
   for (const [DEF, count, WANT, prop, typed] of [
@@ -4234,6 +4236,7 @@ section('field and Counter height — a set built at a fixed height hugs above a
       delete b.minHeight;
       b.height = WANT[q.size!];
       c.counterAxisSizingMode = 'FIXED';
+      if (WANT === FIELD && q.size === 'medium') for (const k of ['paddingTop', 'paddingBottom']) if (b[k] === 'space/075') b[k] = 'space/100';
       if (DEF === 'counter') {
         const focus = (q.coord as Record<string, string>).state === 'focus-visible';
         for (const k of SIDES) delete b[k];
@@ -6655,8 +6658,9 @@ section('image — a file\'s 7-member Image placeholder set is renamed Image in 
   } as typeof now;
   const oldPlans = figmaAnatomySet(before4113, { swapTarget: SWAP_TARGET });
   const newPlans = plansOf(NEW);
-  // The file holds what today's plans bind and nest that the old set did not: the corner variable and Skeleton.
-  const w = await world(NEW, oldPlans, { extraComps: ['skeleton'], extraVars: ['radius/none'] });
+  // The file holds what today's plans bind and nest that the old set did not: the corner variable, Skeleton and, since
+  // #5483, Skeleton's own fill, which the frame takes while it loads.
+  const w = await world(NEW, oldPlans, { extraComps: ['skeleton'], extraVars: ['radius/none', 'color/foreground/tertiary'] });
   const RATIOS = ['4:3', '2:3', '3:4', '4:5', '1:1', '3:2', '16:9'];
   ok(String(w.set().name) === OLD && JSON.stringify(membersOf(w.set()).map((m) => String(m.name))) === JSON.stringify(RATIOS.map((r) => `ratio=${r}`)),
     `premise: the file holds the set as '${OLD}', its seven ratio members (${String(w.set().name)}: ${membersOf(w.set()).map((m) => m.name).join(', ')})`);
@@ -6693,6 +6697,91 @@ section('image — a file\'s 7-member Image placeholder set is renamed Image in 
 }
 
 /* ── switch: the thumb glyphs and the state icon switch removed (#5564) ──────────────────────────────── */
+section('banner placement — a Banner built before #5047 moves its action and fills its body text in place, its typed text and its slot kept');
+// THE FILE: Banner as main built it before #5047, its parts typed here: one column holding the title, a body row that wraps
+// on the baseline around a text hugging up to a frozen max width, the slot, and the action's row with its own space above.
+// EXPECTED, from the owner's decisions: the same 10 members; every layer keeps its id, the title, the body row and the slot
+// now inside a new `textColumn`, in the plan's order; the row wraps with a 200px text column; the body text's old max width is
+// gone; a placed banner keeps its typed title and body and its switches. The slot also keeps its property and its link to `rich
+// body`, which with its layer's id is what a placed banner's content hangs from (the trace on #5789). The stand-in holds no
+// per-instance slot content, so that the content itself survives is a live reading.
+// Mutations, each on a `wip:` commit: the executor's clearing of a max width the plan dropped (`MIN_MAX_SIZE`) skipped →
+// `#5047 update/body text`; its move of a kept child into a frame the plan inserts (`adoptions`, #2595) skipped, or a slot
+// matched by its layer's name (`layerPart`, #5839) → `#5047 update/ids kept`.
+{
+  const DEF = 'banner', def = uncelled(componentDefs.find((x) => x.id === DEF)!), P = def.anatomy!.parts;
+  const { textColumn: _column, ...keep } = P;
+  const box = (direction: 'row' | 'column', more: object) => ({ kind: 'box', role: 'presentation', ...more, layout: { direction, align: 'start', justify: 'start', sizing: { x: 'fill', y: 'hug' }, ...((more as { layout?: object }).layout ?? {}) } });
+  const old = { ...def, anatomy: { ...def.anatomy!, parts: {
+    ...keep,
+    content: box('column', { grow: true, gap: 'content-gap', children: ['titleBox', 'bodyRow', 'body content', 'actions'], layout: { sizing: { x: 'hug', y: 'hug' } }, note: 'The content column.' }),
+    bodyRow: box('row', { optional: true, crossAxisFill: true, gap: 'link-gap', children: ['bodyText', 'link'], layout: { align: 'baseline', wrap: true }, note: 'The body row.' }),
+    bodyText: { ...P.bodyText, wrap: 'hug' },
+    actions: { ...P.actions, paddingTop: 'actions-gap' },
+  } } } as unknown as typeof def;
+  const planned = plansOf(DEF), oldPlans = figmaAnatomySet(old, { swapTarget: SWAP_TARGET });
+  // The nested Link, Button and close declare the properties the plans override on them, as a real file's do, so the build
+  // and the update must land every one.
+  const label = { 'label#1:0': { type: 'TEXT', defaultValue: 'Label' } };
+  const opts = { extraVars: planned.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]),
+    componentProps: { link: label, 'button-neutral': label, button: label, 'flush-icon-button-neutral': { 'swap icon#9:1': { type: 'INSTANCE_SWAP', defaultValue: 'icon/close' } } } };
+  const w = await world(DEF, oldPlans, opts);
+  // Figma names the slot's layer for its property, `↳ body content` (#5839); these arms spell it as the part.
+  const spelled = (n: Node): string => (n.type === 'SLOT' ? String(n.name).replace('↳ ', '') : String(n.name));
+  const under = (n: Node, name: string): Node | undefined => (spelled(n) === name ? n : n.type === 'INSTANCE' ? undefined : ((n.children as Node[] | undefined) ?? []).map((c) => under(c, name)).find(Boolean));
+  const nodesOf = (n: Node): Node[] => [n, ...(n.type === 'INSTANCE' ? [] : ((n.children as Node[] | undefined) ?? []).flatMap(nodesOf))];
+  const idName = (): Map<string, string>[] => membersOf(w.set()).map((m) => new Map(nodesOf(m).map((n) => [String(n.id), spelled(n)])));
+  const before = identityOf(w.set()), layers0 = idName();
+  const count0 = layers0.reduce((n, m) => n + m.size, 0);
+  ok(membersOf(w.set()).length === 10 && membersOf(w.set()).every((m) => !under(m, 'textColumn') && under(m, 'bodyRow')?.layoutWrap === 'WRAP' && typeof under(m, 'bodyText')?.maxWidth === 'number'),
+    `premise: #5047 update: the file holds the 10 members as built before, no text column, the body row wrapping around a text with a max width (${membersOf(w.set()).map((m) => String(under(m, 'bodyText')?.maxWidth)).join(', ')})`);
+  // The designer's placed banner: a typed title and body, the action, the close and the rich body slot on.
+  const defsOf = (): Record<string, { type: string }> => w.set().componentPropertyDefinitions as Record<string, { type: string }>;
+  const keyOf = (name: string): string => Object.keys(defsOf()).find((k) => k.split('#')[0] === name) ?? '';
+  const inst = (w.api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as { name: string; createInstance: () => Node }[]).find((c) => c.name === String(membersOf(w.set())[0].name))!.createInstance();
+  const typed: Record<string, string | boolean> = { '↳ title text': 'Payment failed', '↳ body text': 'Update your card to keep your plan.', actions: true, close: true, 'rich body': true };
+  (inst.setProperties as (p: Record<string, unknown>) => void)(Object.fromEntries(Object.entries(typed).map(([k, v]) => [keyOf(k), v])));
+  const values = (): Record<string, unknown> => Object.fromEntries(Object.entries(inst.componentProperties as Record<string, { value: unknown }>).map(([k, v]) => [k.split('#')[0], v.value]));
+  const keptValues = (): string[] => Object.entries(typed).filter(([k, v]) => values()[k] !== v).map(([k]) => k);
+  /** The ids of the SLOT property and the switch a member's slot points at (`103:4 103:9`), the part a rename leaves alone. */
+  const slotProp = (m: Node): string => { const x = (under(m, 'body content')?.componentPropertyReferences ?? {}) as Record<string, string>; return x.slotContentId && x.visible ? `${x.slotContentId.split('#')[1]} ${x.visible.split('#')[1]}` : 'none'; };
+  const slots0 = membersOf(w.set()).map(slotProp), keys0 = Object.keys(defsOf()).join();
+  ok(keptValues().length === 0 && !slots0.includes('none') && new Set(slots0).size === 1, `premise: #5047 update: the placed banner holds its typed values, and all 10 slots point at one property (${keptValues().join(', ') || 'all held'})`);
+
+  const { pre, res } = await confirm(w, [{ def: DEF, plans: planned }]);
+  const p0 = pre.sets[0];
+  ok(p0.counts.update === 10 && p0.counts.add === 0 && p0.counts.drop === 0 && p0.counts.handEdited === 0 && !p0.replacements.length && !p0.blockers.length && !p0.properties.add.length && !p0.properties.remove.length && !p0.properties.rename.length && !p0.properties.retype.length,
+    `#5047 update/dry run: 10 members updated in place, no layer replaced, no property moved, nothing refused or read as a hand edit (${JSON.stringify(p0.counts)}, ${p0.replacements.length} replacements, ${p0.blockers.join('; ') || 'no blockers'})`);
+  ok(applyVerdict(res).ok, `#5047 update/verdict: ${applyVerdict(res).headline} (${applyVerdict(res).lines.slice(0, 2).join(' | ').slice(0, 240)})`);
+  const after = identityOf(w.set()), layers1 = idName();
+  const lost = layers0.flatMap((m, i) => [...m].filter(([id, name]) => layers1[i]?.get(id) !== name).map(([, name]) => `member ${i + 1}: ${name}`));
+  const added = layers1.flatMap((m, i) => [...m].filter(([id]) => !layers0[i]?.has(id)).map(([, name]) => name));
+  ok(count0 === 118 && lost.length === 0 && [...new Set(added)].sort().map((n) => `${n} ${added.filter((x) => x === n).length}`).join() === 'closeCell 10,closeLine 10,iconCell 8,iconLine 8,textColumn 10' && after.set.join() === before.set.join() && [...before.members].every(([n, b]) => after.members.get(n)?.id === b.id && after.members.get(n)?.key === b.key),
+    `#5047 update/ids kept: the set, its members and all ${count0} of its layers keep their ids, the 10 slots included, and the new layers are the text column and the two cells with their lines (lost: ${lost.slice(0, 3).join('; ') || 'none'}; added: ${[...new Set(added)].join(', ')} ×${added.length})`);
+  const kids = (n: Node | undefined): string => ((n?.children as Node[] | undefined) ?? []).map(spelled).join('+');
+  const order = (m: Node): string => `${kids(m)} / ${kids(under(m, 'bodyRow'))}`;
+  const misplaced = membersOf(w.set()).filter((m) => { const c = under(m, 'content'), t = under(m, 'textColumn'); return !(kids(c) === 'textColumn+actions' && c?.layoutMode === 'HORIZONTAL' && c.layoutWrap === 'WRAP' && c.counterAxisAlignItems === 'CENTER' && t?.minWidth === 200 && t.layoutGrow === 1 && kids(t) === 'titleBox+bodyRow+body content' && !(under(m, 'actions')?.boundVariables as Record<string, unknown> | undefined)?.paddingTop && !under(m, 'actions')?.paddingTop); });
+  ok(misplaced.length === 0, `#5047 update/placement: on all 10 members the row wraps, the text column keeps 200px and holds the title, the body and the slot in that order, before the action, and the action's old space above is gone (${misplaced.map((m) => String(m.name)).slice(0, 2).join('; ') || 'none off'})`);
+  const orders = [...new Set(membersOf(w.set()).map(order))].sort().join(' | ');
+  ok(orders === 'content+closeCell / bodyText+link | iconCell+content+closeCell / bodyText+link', `#5047 update/layer order: glyph, content, close, and the link after the body text, in every member (${orders})`);
+  // ONE-LINE CENTERING on a file built before it: the kept glyph and close move into their cells, over the invisible line, and the
+  // cell takes the switch each of them has, so a hidden icon or close leaves no gap. The layer keeps its own link to the same
+  // switch and agrees with the cell: on a real host, writing a linked layer against its switch may move the switch itself.
+  const ref = (n: Node | undefined): string => String(((n?.componentPropertyReferences ?? {}) as Record<string, string>).visible ?? '-').split('#')[0]!;
+  const uncentered = membersOf(w.set()).filter((m) => {
+    const cell = (c: string, line: string, glyph: string, prop: string): boolean => { const x = under(m, c), l = under(m, line), g = under(m, glyph); return kids(x) === `${line}+${glyph}` && ref(x) === prop && ref(g) === prop && x?.visible === g?.visible && g?.layoutPositioning === 'ABSOLUTE' && l?.opacity === 0 && l?.characters === 'x'; };
+    return m.counterAxisAlignItems !== 'BASELINE' || !cell('closeCell', 'closeLine', 'close', 'close') || (!/tone=neutral/.test(String(m.name)) && !cell('iconCell', 'iconLine', 'toneGlyph', 'icon'));
+  });
+  ok(uncentered.length === 0, `#5047 update/first line: on all 10 members the row aligns on the baseline, and the glyph and the close button sit in cells on the same switches (${uncentered.map((m) => String(m.name)).slice(0, 3).join('; ') || 'none off'})`);
+  const narrow = membersOf(w.set()).filter((m) => { const t = under(m, 'bodyText'), r = under(m, 'bodyRow'); return typeof t?.maxWidth === 'number' || t?.textAutoResize !== 'HEIGHT' || t?.layoutAlign !== 'STRETCH' || r?.layoutMode !== 'VERTICAL' || r?.layoutWrap === 'WRAP'; });
+  ok(narrow.length === 0, `#5047 update/body text: on all 10 members the body text lost its old max width and fills the column, in a row that no longer wraps (${narrow.map((m) => `${String(m.name)}: ${String(under(m, 'bodyText')?.maxWidth)}`).slice(0, 2).join('; ') || 'none off'})`);
+  ok(keptValues().length === 0 && Object.keys(defsOf()).join() === keys0, `#5047 update/overrides kept: the placed banner keeps its typed title and body, and its action, close and rich body stay on (moved: ${keptValues().join(', ') || 'none'})`);
+  const slots1 = membersOf(w.set()).map(slotProp);
+  ok(slots1.join() === slots0.join(), `#5047 update/slot property kept: every member's slot still points at the SLOT property and the switch it had, by id (${slots1.filter((s, i) => s !== slots0[i]).length} moved)`);
+  const post = (await previewUpdate(w.host, [{ def: DEF, plans: planned }])).sets[0];
+  ok(post.counts.current === 10 && post.counts.members === 10, `#5047 update/settled: a second dry run reads all 10 current (${JSON.stringify(post.counts)})`);
+}
+
 section('kept slots — an Update that moves a native slot, or a part holding one, keeps the slot (#5047)');
 // THE FILE: Banner as built, ten members, each with the native slot `body content`. Each case below re-parents that slot, or
 // the column it sits in, by hand-written plan edits, so the answers are known here and not read from a def.
@@ -6909,7 +6998,10 @@ section('slot names — Figma names a slot\'s layer for its property, and an Upd
     const slot = slotsUnder(membersOf(w.set())[3])[0];
     let kept: Record<string, string> = refsOf(slot);
     Object.defineProperty(slot, 'componentPropertyReferences', { configurable: true, get: () => kept, set: (v: Record<string, string>) => { const { visible: _dropped, ...rest } = v; kept = rest; } });
-    const { res } = await confirm(w, [{ def: DEF, plans: moveGap(planned) }]);
+    // This host never takes the write, so the update tries all six of its waits (`REF_BACKOFF_MS`, 67.5 s in all) before it
+    // says so. Each is answered at once here (#6153): time is not what this arm asks about, and `test-write-components.ts`
+    // holds the schedule itself on a virtual clock (#1664).
+    const { res } = await confirm(w, [{ def: DEF, plans: moveGap(planned) }], { yieldTo: () => new Promise<void>((next) => { setImmediate(next); }) });
     const said = res.outcomes[0].misses.concat(res.outcomes[0].editedMisses ?? []).filter((x) => x.includes('body content.visible'));
     ok(said.length === 1 && said[0].includes(String(membersOf(w.set())[3].name)), `#5789 slot named/link missing: a slot whose switch link the host drops is named, once, on its member (${said.join(' | ') || 'nothing said'})`);
   }
@@ -7361,6 +7453,65 @@ for (const [ROW, MEMBERS] of [['checkbox-row', 6], ['radio-row', 6]] as const) {
   const post = (await previewUpdate(w.host, [{ def: ROW, plans: newPlans }])).sets[0];
   ok(post.counts.current === MEMBERS - 1 && post.handEdits.length === 1 && post.handEdits[0].member === edited.name,
     `${ROW} rows3153/current: the next dry run reads the other ${MEMBERS - 1} current and still reports the one hand edit (${JSON.stringify(post.counts)}, ${JSON.stringify(post.handEdits).slice(0, 200)})`);
+}
+
+/* ── the groups' description (#5843) ─────────────────────────────────────────────────────────────────── */
+section('groups — a set built before #5843 takes the hidden description in place, and nothing already in it moves');
+// THE FILE: each group as main built it before #5843, reconstructed by taking the description out of today's def. THE
+// UPDATE: today's plans. EXPECTED, typed here: 6 members, every node keeping its id (the native `items` slot and its
+// rows among them), every one of those nodes keeping each layout and paint field it had, and one new hidden box between
+// the label and the options. A placed copy shows what its member shows, so that is the most this stand-in can say;
+// whether a real file's placed copies stay put is the live check on the PR. Mutation: the switch on by default →
+// `groups5843/structure`, `groups5843/property`.
+for (const GROUP of ['checkbox-group', 'radio-group'] as const) {
+  const def = componentDefs.find((x) => x.id === GROUP)!;
+  const { descriptionCell: _c, description: _d, ...parts } = def.anatomy!.parts;
+  const { booleans: _b, texts: _t, ...fp } = def.figmaProperties!;
+  const old = {
+    ...def, paintKeys: undefined, tokens: Object.fromEntries(Object.entries(def.tokens).filter(([k]) => !/description|indicator/.test(k))),
+    anatomy: { ...def.anatomy!, parts: { ...parts, container: { ...parts.container, children: ['label', 'items', 'message'] } } }, figmaProperties: fp,
+  } as unknown as ComponentDef;
+  const newPlans = plansOf(GROUP);
+  const w = await world(GROUP, figmaAnatomySet(old, { swapTarget: SWAP_TARGET }), {
+    extraVars: newPlans.flatMap((q) => [...planBoundVars(q.root), ...planPaintVars(q.root)]),
+    extraStyles: newPlans.flatMap((q) => planTextStyles(q.root)),
+  });
+  const kids = (n: Node | undefined): string[] => ((n?.children as Node[] | undefined) ?? []).map((c) => String(c.name));
+  // What a node looks like, by id: every field that places, sizes or paints it.
+  const LOOK = ['type', 'visible', 'layoutMode', 'layoutAlign', 'layoutGrow', 'primaryAxisAlignItems', 'counterAxisAlignItems', 'primaryAxisSizingMode', 'counterAxisSizingMode', 'minWidth', 'boundVariables', 'fills', 'strokes', 'characters', 'textStyleId'];
+  const looks = (): Map<string, string> => {
+    const out = new Map<string, string>();
+    const walk = (n: Node): void => { out.set(String(n.id), JSON.stringify(LOOK.map((k) => (k === 'visible' ? n[k] !== false : n[k])))); ((n.children as Node[] | undefined) ?? []).forEach(walk); };
+    membersOf(w.set()).forEach(walk);
+    return out;
+  };
+  ok(membersOf(w.set()).length === 6 && !membersOf(w.set()).some((m) => kids(m).includes('descriptionCell')), `${GROUP} #5843 groups5843 premise: the file holds 6 members with no description (${kids(membersOf(w.set())[0]).join(', ')})`);
+  const before = identityOf(w.set()), lookBefore = looks();
+  const { pre, res } = await confirm(w, [{ def: GROUP, plans: newPlans }]);
+  const p = pre.sets[0];
+  ok(p.counts.update === 6 && p.counts.add === 0 && p.counts.drop === 0 && p.handEdits.length === 0 && !p.renames.length && !p.blockers.length && !p.replacements.length,
+    `${GROUP} #5843 groups5843/dry run: all 6 members read update, with nothing added, dropped, renamed, replaced or refused (${JSON.stringify(p.counts)}, ${p.blockers.join('; ') || 'no blockers'})`);
+  ok(applyVerdict(res).ok, `${GROUP} #5843 groups5843/verdict: ${applyVerdict(res).headline} (${applyVerdict(res).lines.slice(0, 2).join(' | ').slice(0, 240)})`);
+  const after = identityOf(w.set()), lookAfter = looks();
+  const lost = [...before.members].flatMap(([name, b]) => {
+    const a = after.members.get(name), now = new Set(a?.kids.values() ?? []);
+    return [...(a?.key === b.key && a?.id === b.id ? [] : [`${name} itself`]), ...[...b.kids].filter(([, id]) => !now.has(id)).map(([path]) => `${name}: ${path}`)];
+  });
+  const slots = [...before.members.values()].filter((b) => [...b.kids.keys()].some((path) => /^items#/.test(path))).length;
+  ok(JSON.stringify(after.set) === JSON.stringify(before.set) && after.members.size === 6 && slots === 6 && lost.length === 0,
+    `${GROUP} #5843 groups5843/kept: the set, its 6 members and every node in them keep their ids, the ${slots} items slots among them (${lost.slice(0, 2).join('; ') || 'none lost'})`);
+  const changed = [...lookBefore].filter(([id, look]) => lookAfter.get(id) !== look).map(([id, look]) => `${id}: ${look} -> ${lookAfter.get(id)}`);
+  ok(lookBefore.size > 6 && changed.length === 0, `${GROUP} #5843 groups5843/unmoved: none of the ${lookBefore.size} nodes already there changes a layout, size or paint field (${changed.slice(0, 1).join('').slice(0, 400) || 'none changed'})`);
+  const shape = membersOf(w.set()).filter((m) => {
+    const want = ['label', 'descriptionCell', 'items', ...(/status=error/.test(String(m.name)) ? ['message'] : [])];
+    return !(JSON.stringify(kids(m)) === JSON.stringify(want) && childNamed(m, 'descriptionCell').visible === false && JSON.stringify(kids(childNamed(m, 'descriptionCell'))) === '["description"]');
+  });
+  ok(shape.length === 0, `${GROUP} #5843 groups5843/structure: every member holds the description between the label and the options, hidden (${shape.slice(0, 2).map((m) => `${String(m.name)}: [${kids(m).join(', ')}]`).join('; ') || 'all 6'})`);
+  const props = Object.entries(w.set().componentPropertyDefinitions as Record<string, { type: string; defaultValue?: unknown }>);
+  ok(props.some(([k, d]) => d.type === 'BOOLEAN' && /^description/.test(k) && d.defaultValue === false) && props.some(([k, d]) => d.type === 'TEXT' && /^↳ description text/.test(k)),
+    `${GROUP} #5843 groups5843/property: the set gains the description switch, off, and its text (${JSON.stringify(props.map(([k]) => k))})`);
+  const post = (await previewUpdate(w.host, [{ def: GROUP, plans: newPlans }])).sets[0];
+  ok(post.counts.current === 6 && post.handEdits.length === 0, `${GROUP} #5843 groups5843/current: the next dry run reads all 6 current (${JSON.stringify(post.counts)})`);
 }
 
 /* ── option rows' control-to-label gap (#3173) ──────────────────────────────────────────────────────────── */
@@ -10606,6 +10757,100 @@ for (const id of ['checkbox-row', 'radio-row'] as const) {
   const def = componentDefs.find((d) => d.id === id)!;
   const stale = dueOf({ [id]: entryFor(def, next, 94) }, [id], () => entryFor(def), () => printOf(next))[id] as { state: string; reason?: string };
   ok(`${stale.state} ${stale.reason}` === 'due executor', `live rule/${id} repair: a set already updated under revision 94 reads due executor (${JSON.stringify(stale)})`);
+}
+
+section('Menu item — a set built around an empty trailing cell updates in place, and its shortcut switch hides the cell too (#6198)');
+{
+  // THE FILE as `main` built it, typed here: the cell always shown, holding the shortcut and, on a submenu item, the arrow.
+  // MUTATIONS: `trailCell` out of the def's `shortcut` switch → `/premise`; the row losing the arrow's cell → `/arrow`.
+  const DEF = 'menu-item', next = plansOf(DEF);
+  const cellRef = (p: AnatomyPlan) => (planChild(p.root, 'trailCell') as { visible?: boolean });
+  const old = next.map((p) => {
+    const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan;
+    const cell = planChild(q.root, 'trailCell') as PlanNode & { visible?: boolean; visibleProp?: unknown };
+    delete cell.visible; delete cell.visibleProp;
+    // Since #5483 the arrow sits in a cell of its own in the row; the old file has it in the trailing cell.
+    const own = q.root.children.find((c) => c.name === 'chevronCell');
+    if (own) { q.root.children = q.root.children.filter((c) => c !== own); cell.children = [...cell.children, ...own.children]; }
+    return q;
+  });
+  const w = await world(DEF, old);
+  const arrows = (m: Node): string[] => [...((m.children ?? []) as Node[]).filter((k) => k.name === 'chevronCell').flatMap((k) => (k.children ?? []) as Node[]).filter((k) => k.name === 'chevronGlyph').map(() => 'own'), ...((childNamed(m, 'trailCell').children ?? []) as Node[]).filter((k) => k.name === 'chevronGlyph').map(() => 'cell')];
+  const linked = (n: Node): string | undefined => (n.componentPropertyReferences as { visible?: string } | null)?.visible;
+  const sub = (m: Node): boolean => /type=submenu/.test(String(m.name));
+  const built = membersOf(w.set());
+  ok(built.length === 15 && next.every((p) => cellRef(p).visible === false) && built.every((m) => childNamed(m, 'trailCell').visible !== false && !linked(childNamed(m, 'trailCell')) && arrows(m).join() === (sub(m) ? 'cell' : '')),
+    `menu item/premise: 15 members with the cell always shown and a submenu's arrow inside it; the plans hide the cell with its shortcut`);
+  const comps = w.api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as unknown as { name: string; createInstance: () => Node }[];
+  const inst = comps.find((c) => c.name === String(built[0].name))!.createInstance();
+  const keyOf = (type: string) => Object.entries(w.set().componentPropertyDefinitions as Record<string, { type: string }>).find(([k, d]) => /shortcut/.test(k) && d.type === type)![0];
+  const [text, on] = [keyOf('TEXT'), keyOf('BOOLEAN')];
+  (inst.setProperties as (p: Record<string, unknown>) => void)({ [text]: 'Ctrl+S', [on]: true });
+  // A designer's own fill on one member's cell, and one on another member's row.
+  const RED = [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: 1, g: 0, b: 0 } }];
+  const [cellEdit, rowEdit, subEdit] = [built.filter((m) => !sub(m))[1], built.filter((m) => !sub(m))[2], built.filter(sub)[1]];
+  const editedNodes: Node[] = [childNamed(cellEdit, 'trailCell'), rowEdit, childNamed(subEdit, 'trailCell')];
+  for (const n of editedNodes) n.fills = JSON.parse(JSON.stringify(RED));
+  const before = identityOf(w.set());
+  const { pre, res } = await confirm(w, [{ def: DEF, plans: next }]);
+  const o = res.outcomes[0];
+  const after = identityOf(w.set());
+  const lost = [...before.members].flatMap(([n, b]) => { const now = new Set(after.members.get(n)?.kids.values()); return [...b.kids].filter(([, id]) => !now.has(id)).map(([path]) => `${n}/${path}`); });
+  // The arrow is the one layer drawn again: it leaves a frame the plan keeps, and the executor lifts layers only out of one
+  // it removes. Every other layer keeps its id.
+  const drawn = lost.filter((l) => !/^type=submenu.*\/chevronGlyph#1$/.test(l));
+  ok(pre.sets[0].counts.add === 0 && pre.sets[0].counts.drop === 0 && after.set.join() === before.set.join() && [...before.members].every(([n, b]) => after.members.get(n)?.id === b.id && after.members.get(n)?.key === b.key)
+    && drawn.length === 0 && lost.length === 4 && !o.misses.length && !o.content.length,
+    `menu item/in place: the set, every member and every layer but a submenu's arrow keeps its id (${lost.length} arrows drawn again, ${drawn.length} other layers lost: ${drawn.slice(0, 2).join('; ')})`);
+  const free = membersOf(w.set()).filter((m) => m !== cellEdit && m !== subEdit);
+  const shut = free.filter((m) => { const c = childNamed(m, 'trailCell'); return c.visible !== false || !linked(c) || linked(c) !== linked(childNamed(c, 'shortcut')); });
+  ok(free.length === 13 && shut.length === 0, `menu item/cell hidden: on the 13 members whose cell no one edited, it is hidden and linked to the shortcut's own switch (${shut.length} off)`);
+  const misplaced = free.filter((m) => arrows(m).join() !== (sub(m) ? 'own' : ''));
+  ok(misplaced.length === 0, `menu item/arrow: a submenu's arrow sits in its own cell, once (${misplaced.length} off)`);
+  const values = inst.componentProperties as Record<string, { value: unknown }>;
+  ok(values[text]?.value === 'Ctrl+S' && values[on]?.value === true, `menu item/instance kept: the placed item keeps its shortcut on, and its text (${String(values[text]?.value)}, ${String(values[on]?.value)})`);
+  // HAND EDITS. A cell edited on an action member keeps its fill and stays shown, so that member stays 124 tall in Figma
+  // until its edit is overwritten. A submenu member with an edited cell is left whole, since its arrow would have to leave
+  // that cell. A row edited keeps its fill and its cell updates.
+  ok(editedNodes.every((n) => JSON.stringify(n.fills) === JSON.stringify(RED)) && childNamed(cellEdit, 'trailCell').visible === true && arrows(subEdit).join() === 'cell'
+    && o.kept.map((k) => `${k.member}|${k.path}`).sort().join() === [`${String(cellEdit.name)}|trailCell`, `${String(rowEdit.name)}|.`].sort().join() && o.skipped.map((k) => k.member).join() === String(subEdit.name),
+    `menu item/hand edits: an edited cell and an edited row keep their fill, and a submenu item with an edited cell is left as it is (${o.kept.length} kept, ${o.skipped.length} left)`);
+}
+
+section('List item — a set built with its text straight in the row takes the text cell in place (#6200)');
+{
+  // THE FILE as `main` built it, typed here: the label in the row, the marker column one line tall at every type.
+  // MUTATION: `textCell` out of the def → `/premise`.
+  const DEF = 'list-item', next = plansOf(DEF);
+  const LINE: Record<string, string> = { 'x-small': 'type/body/xs/line-box', small: 'control/size/sm/line-box', medium: 'control/size/md/line-box', large: 'control/size/lg/line-box' };
+  const old = next.map((p) => {
+    const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan;
+    delete (q.root as { firstLine?: unknown }).firstLine;
+    q.root.children = q.root.children.map((c) => (c.name === 'textCell' ? c.children[0] : c));
+    const box = planChild(q.root, 'markerBox');
+    (box.bound as Record<string, string>).height = LINE[q.size ?? (q.coord as Record<string, string>).size];
+    box.counterAxisSizingMode = 'FIXED';
+    return q;
+  });
+  ok(next.length === 12 && next.every((p) => p.root.children.some((c) => c.name === 'textCell')) && old.every((p) => p.root.children.map((c) => c.name).join() === 'markerBox,label'),
+    'list item/premise: the 12 plans hold the text in a cell, and the file is built from plans that do not');
+  const w = await world(DEF, old, { extraVars: [...new Set(next.flatMap((p) => planBoundVars(p.root)))] });
+  const comps = w.api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as unknown as { name: string; createInstance: () => Node }[];
+  const inst = comps.find((c) => c.name === String(membersOf(w.set())[0].name))!.createInstance();
+  const key = Object.keys(w.set().componentPropertyDefinitions as Record<string, unknown>).find((k) => k.split('#')[0] === 'label')!;
+  (inst.setProperties as (p: Record<string, string>) => void)({ [key]: 'Typed by hand' });
+  const RED = [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: 1, g: 0, b: 0 } }];
+  const edited = childNamed(membersOf(w.set())[1], 'label');
+  edited.fills = JSON.parse(JSON.stringify(RED));
+  const before = identityOf(w.set());
+  const { pre, res } = await confirm(w, [{ def: DEF, plans: next }]);
+  const o = res.outcomes[0], after = identityOf(w.set());
+  const lost = [...before.members].flatMap(([n, b]) => { const now = new Set(after.members.get(n)?.kids.values()); return [...b.kids].filter(([, id]) => !now.has(id)).map(([path]) => `${n}/${path}`); });
+  ok(pre.sets[0].counts.add === 0 && pre.sets[0].counts.drop === 0 && after.set.join() === before.set.join() && lost.length === 0 && !o.misses.length && !o.content.length,
+    `list item/in place: every layer keeps its id, the text among them (${lost.length} lost: ${lost.slice(0, 2).join('; ')}; ${[...o.misses, ...o.content][0] ?? 'clean'})`);
+  ok((inst.componentProperties as Record<string, { value: unknown }>)[key]?.value === 'Typed by hand', 'list item/instance kept: the placed item keeps its text');
+  ok(JSON.stringify(edited.fills) === JSON.stringify(RED) && o.skipped.length === 1 && o.skipped[0].member === String(membersOf(w.set())[1].name),
+    `list item/hand edit: a variant whose text layer was edited by hand is left as it is, and named (${JSON.stringify(o.skipped)}; ${o.kept.length} kept)`);
 }
 
 void STYLE_FONT; void BASELINE_KEY;

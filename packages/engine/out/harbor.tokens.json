@@ -31,7 +31,7 @@
         "transparent": {
           "$type": "color",
           "$value": "#00000000",
-          "$description": "Transparent — alpha 0, no paint. `field.fill` aliases it, so a field is framed by its border on any ground",
+          "$description": "Transparent — alpha 0, no paint. `field.fill` aliases it, so a field is framed by its border on any page or surface",
           "$extensions": {
             "prism3": {
               "generated": true,
@@ -4363,7 +4363,7 @@
         "primary": {
           "$type": "color",
           "$value": "{hds.core.palette.neutral.050}",
-          "$description": "Page surface — the canvas / base",
+          "$description": "Page surface — the base page, behind everything placed on it",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -4899,12 +4899,15 @@
         },
         "brand-subtle": {
           "$type": "color",
-          "$value": "{hds.core.palette.primary.100}",
-          "$description": "Subtle brand tint surface — banners, badges, selected rows",
+          "$value": "#0066661a",
+          "$description": "Subtle brand tint surface — the solid brand fill at `opacity.10`, see-through, for banners, badges and selected rows",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "hds.core.palette.primary.100",
+              "tint": {
+                "color": "{hds.color.foreground.brand}",
+                "opacity": "{hds.opacity.10}"
+              },
               "contrast": 1,
               "against": "self",
               "modes": {
@@ -4919,16 +4922,18 @@
                   "description": "Subtle brand tint surface — the solid brand fill at `opacity.20`, see-through, for banners, badges and selected rows"
                 },
                 "hc-light": {
-                  "$value": "{hds.core.palette.primary.100}",
-                  "aliasOf": "hds.core.palette.primary.100",
+                  "$value": "{hds.core.palette.primary.025}",
+                  "aliasOf": "hds.core.palette.primary.025",
                   "contrast": 1,
-                  "against": "self"
+                  "against": "self",
+                  "description": "Subtle brand tint surface — banners, badges, selected rows"
                 },
                 "hc-dark": {
                   "$value": "{hds.core.palette.primary.850}",
                   "aliasOf": "hds.core.palette.primary.850",
                   "contrast": 1,
-                  "against": "self"
+                  "against": "self",
+                  "description": "Subtle brand tint surface — banners, badges, selected rows"
                 }
               },
               "figma": {
@@ -4945,12 +4950,15 @@
         },
         "success-subtle": {
           "$type": "color",
-          "$value": "{hds.core.palette.success.100}",
-          "$description": "Subtle success tint surface — banners, badges, selected rows",
+          "$value": "#4482531a",
+          "$description": "Subtle success tint surface — the solid success fill at `opacity.10`, see-through, for banners, badges and selected rows",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "hds.core.palette.success.100",
+              "tint": {
+                "color": "{hds.color.foreground.success}",
+                "opacity": "{hds.opacity.10}"
+              },
               "contrast": 1,
               "against": "self",
               "modes": {
@@ -4965,16 +4973,18 @@
                   "description": "Subtle success tint surface — the solid success fill at `opacity.20`, see-through, for banners, badges and selected rows"
                 },
                 "hc-light": {
-                  "$value": "{hds.core.palette.success.100}",
-                  "aliasOf": "hds.core.palette.success.100",
+                  "$value": "{hds.core.palette.success.025}",
+                  "aliasOf": "hds.core.palette.success.025",
                   "contrast": 1,
-                  "against": "self"
+                  "against": "self",
+                  "description": "Subtle success tint surface — banners, badges, selected rows"
                 },
                 "hc-dark": {
                   "$value": "{hds.core.palette.success.850}",
                   "aliasOf": "hds.core.palette.success.850",
                   "contrast": 1,
-                  "against": "self"
+                  "against": "self",
+                  "description": "Subtle success tint surface — banners, badges, selected rows"
                 }
               },
               "figma": {
@@ -4991,12 +5001,15 @@
         },
         "warning-subtle": {
           "$type": "color",
-          "$value": "{hds.core.palette.warning.100}",
-          "$description": "Subtle warning tint surface — banners, badges, selected rows",
+          "$value": "#a468081a",
+          "$description": "Subtle warning tint surface — the solid warning fill at `opacity.10`, see-through, for banners, badges and selected rows",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "hds.core.palette.warning.100",
+              "tint": {
+                "color": "{hds.color.foreground.warning}",
+                "opacity": "{hds.opacity.10}"
+              },
               "contrast": 1,
               "against": "self",
               "modes": {
@@ -5011,16 +5024,18 @@
                   "description": "Subtle warning tint surface — the solid warning fill at `opacity.20`, see-through, for banners, badges and selected rows"
                 },
                 "hc-light": {
-                  "$value": "{hds.core.palette.warning.100}",
-                  "aliasOf": "hds.core.palette.warning.100",
+                  "$value": "{hds.core.palette.warning.025}",
+                  "aliasOf": "hds.core.palette.warning.025",
                   "contrast": 1,
-                  "against": "self"
+                  "against": "self",
+                  "description": "Subtle warning tint surface — banners, badges, selected rows"
                 },
                 "hc-dark": {
                   "$value": "{hds.core.palette.warning.850}",
                   "aliasOf": "hds.core.palette.warning.850",
                   "contrast": 1,
-                  "against": "self"
+                  "against": "self",
+                  "description": "Subtle warning tint surface — banners, badges, selected rows"
                 }
               },
               "figma": {
@@ -5037,12 +5052,15 @@
         },
         "danger-subtle": {
           "$type": "color",
-          "$value": "{hds.core.palette.danger.100}",
-          "$description": "Subtle danger tint surface — banners, badges, selected rows",
+          "$value": "#cd48401a",
+          "$description": "Subtle danger tint surface — the solid danger fill at `opacity.10`, see-through, for banners, badges and selected rows",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "hds.core.palette.danger.100",
+              "tint": {
+                "color": "{hds.color.foreground.danger}",
+                "opacity": "{hds.opacity.10}"
+              },
               "contrast": 1,
               "against": "self",
               "modes": {
@@ -5057,16 +5075,18 @@
                   "description": "Subtle danger tint surface — the solid danger fill at `opacity.20`, see-through, for banners, badges and selected rows"
                 },
                 "hc-light": {
-                  "$value": "{hds.core.palette.danger.100}",
-                  "aliasOf": "hds.core.palette.danger.100",
+                  "$value": "{hds.core.palette.danger.025}",
+                  "aliasOf": "hds.core.palette.danger.025",
                   "contrast": 1,
-                  "against": "self"
+                  "against": "self",
+                  "description": "Subtle danger tint surface — banners, badges, selected rows"
                 },
                 "hc-dark": {
                   "$value": "{hds.core.palette.danger.850}",
                   "aliasOf": "hds.core.palette.danger.850",
                   "contrast": 1,
-                  "against": "self"
+                  "against": "self",
+                  "description": "Subtle danger tint surface — banners, badges, selected rows"
                 }
               },
               "figma": {
@@ -5083,12 +5103,15 @@
         },
         "info-subtle": {
           "$type": "color",
-          "$value": "{hds.core.palette.info.100}",
-          "$description": "Subtle info tint surface — banners, badges, selected rows",
+          "$value": "#317bb21a",
+          "$description": "Subtle info tint surface — the solid info fill at `opacity.10`, see-through, for banners, badges and selected rows",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "hds.core.palette.info.100",
+              "tint": {
+                "color": "{hds.color.foreground.info}",
+                "opacity": "{hds.opacity.10}"
+              },
               "contrast": 1,
               "against": "self",
               "modes": {
@@ -5103,16 +5126,18 @@
                   "description": "Subtle info tint surface — the solid info fill at `opacity.20`, see-through, for banners, badges and selected rows"
                 },
                 "hc-light": {
-                  "$value": "{hds.core.palette.info.100}",
-                  "aliasOf": "hds.core.palette.info.100",
+                  "$value": "{hds.core.palette.info.025}",
+                  "aliasOf": "hds.core.palette.info.025",
                   "contrast": 1,
-                  "against": "self"
+                  "against": "self",
+                  "description": "Subtle info tint surface — banners, badges, selected rows"
                 },
                 "hc-dark": {
                   "$value": "{hds.core.palette.info.850}",
                   "aliasOf": "hds.core.palette.info.850",
                   "contrast": 1,
-                  "against": "self"
+                  "against": "self",
+                  "description": "Subtle info tint surface — banners, badges, selected rows"
                 }
               },
               "figma": {
@@ -5273,13 +5298,13 @@
         },
         "brand": {
           "$type": "color",
-          "$value": "{hds.core.palette.primary.600}",
+          "$value": "{hds.core.palette.primary.650}",
           "$description": "brand text — 4.5:1 on `background.secondary` and on its own tint",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "hds.core.palette.primary.600",
-              "contrast": 4.91,
+              "aliasOf": "hds.core.palette.primary.650",
+              "contrast": 5.99,
               "against": "neutral.100",
               "min": 4.5,
               "modes": {
@@ -5321,13 +5346,13 @@
         },
         "success": {
           "$type": "color",
-          "$value": "{hds.core.palette.success.600}",
+          "$value": "{hds.core.palette.success.650}",
           "$description": "success text — 4.5:1 on `background.secondary` and on its own tint",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "hds.core.palette.success.600",
-              "contrast": 4.84,
+              "aliasOf": "hds.core.palette.success.650",
+              "contrast": 5.85,
               "against": "neutral.100",
               "min": 4.5,
               "modes": {
@@ -5369,13 +5394,13 @@
         },
         "warning": {
           "$type": "color",
-          "$value": "{hds.core.palette.warning.600}",
+          "$value": "{hds.core.palette.warning.650}",
           "$description": "warning text — 4.5:1 on `background.secondary` and on its own tint",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "hds.core.palette.warning.600",
-              "contrast": 4.86,
+              "aliasOf": "hds.core.palette.warning.650",
+              "contrast": 5.89,
               "against": "neutral.100",
               "min": 4.5,
               "modes": {
@@ -5417,13 +5442,13 @@
         },
         "danger": {
           "$type": "color",
-          "$value": "{hds.core.palette.danger.600}",
+          "$value": "{hds.core.palette.danger.650}",
           "$description": "danger text — 4.5:1 on `background.secondary` and on its own tint",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "hds.core.palette.danger.600",
-              "contrast": 4.91,
+              "aliasOf": "hds.core.palette.danger.650",
+              "contrast": 5.96,
               "against": "neutral.100",
               "min": 4.5,
               "modes": {
@@ -5465,13 +5490,13 @@
         },
         "info": {
           "$type": "color",
-          "$value": "{hds.core.palette.info.600}",
+          "$value": "{hds.core.palette.info.650}",
           "$description": "info text — 4.5:1 on `background.secondary` and on its own tint",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "hds.core.palette.info.600",
-              "contrast": 4.84,
+              "aliasOf": "hds.core.palette.info.650",
+              "contrast": 5.89,
               "against": "neutral.100",
               "min": 4.5,
               "modes": {
@@ -5744,13 +5769,13 @@
         "link": {
           "default": {
             "$type": "color",
-            "$value": "{hds.core.palette.primary.600}",
+            "$value": "{hds.core.palette.primary.650}",
             "$description": "Link text — default, 4.5:1 on `background.secondary`",
             "$extensions": {
               "prism3": {
                 "role": "semantic",
-                "aliasOf": "hds.core.palette.primary.600",
-                "contrast": 4.91,
+                "aliasOf": "hds.core.palette.primary.650",
+                "contrast": 5.99,
                 "against": "neutral.100",
                 "min": 4.5,
                 "modes": {
@@ -5792,13 +5817,13 @@
           },
           "hover": {
             "$type": "color",
-            "$value": "{hds.core.palette.primary.700}",
+            "$value": "{hds.core.palette.primary.750}",
             "$description": "Link text — hover, 4.5:1 on `background.secondary`",
             "$extensions": {
               "prism3": {
                 "role": "semantic",
-                "aliasOf": "hds.core.palette.primary.700",
-                "contrast": 7.2,
+                "aliasOf": "hds.core.palette.primary.750",
+                "contrast": 8.52,
                 "against": "neutral.100",
                 "min": 4.5,
                 "modes": {
@@ -5840,13 +5865,13 @@
           },
           "visited": {
             "$type": "color",
-            "$value": "{hds.core.palette.primary.900}",
+            "$value": "{hds.core.palette.primary.950}",
             "$description": "Link text — visited, 4.5:1 on `background.secondary`",
             "$extensions": {
               "prism3": {
                 "role": "semantic",
-                "aliasOf": "hds.core.palette.primary.900",
-                "contrast": 12.95,
+                "aliasOf": "hds.core.palette.primary.950",
+                "contrast": 13.96,
                 "against": "neutral.100",
                 "min": 4.5,
                 "modes": {
@@ -5888,13 +5913,13 @@
           },
           "focused": {
             "$type": "color",
-            "$value": "{hds.core.palette.primary.600}",
+            "$value": "{hds.core.palette.primary.650}",
             "$description": "Link text — focused, 4.5:1 on `background.secondary`",
             "$extensions": {
               "prism3": {
                 "role": "semantic",
-                "aliasOf": "hds.core.palette.primary.600",
-                "contrast": 4.91,
+                "aliasOf": "hds.core.palette.primary.650",
+                "contrast": 5.99,
                 "against": "neutral.100",
                 "min": 4.5,
                 "modes": {
@@ -5936,13 +5961,13 @@
           },
           "pressed": {
             "$type": "color",
-            "$value": "{hds.core.palette.primary.800}",
+            "$value": "{hds.core.palette.primary.850}",
             "$description": "Link text — pressed, 4.5:1 on `background.secondary`",
             "$extensions": {
               "prism3": {
                 "role": "semantic",
-                "aliasOf": "hds.core.palette.primary.800",
-                "contrast": 10.1,
+                "aliasOf": "hds.core.palette.primary.850",
+                "contrast": 11.51,
                 "against": "neutral.100",
                 "min": 4.5,
                 "modes": {
@@ -6599,13 +6624,13 @@
         },
         "brand": {
           "$type": "color",
-          "$value": "{hds.core.palette.primary.600}",
+          "$value": "{hds.core.palette.primary.650}",
           "$description": "brand icon — 4.5:1 on `background.secondary` and on its own tint",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "hds.core.palette.primary.600",
-              "contrast": 4.91,
+              "aliasOf": "hds.core.palette.primary.650",
+              "contrast": 5.99,
               "against": "neutral.100",
               "min": 4.5,
               "modes": {
@@ -6647,13 +6672,13 @@
         },
         "success": {
           "$type": "color",
-          "$value": "{hds.core.palette.success.600}",
+          "$value": "{hds.core.palette.success.650}",
           "$description": "success icon — 4.5:1 on `background.secondary` and on its own tint",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "hds.core.palette.success.600",
-              "contrast": 4.84,
+              "aliasOf": "hds.core.palette.success.650",
+              "contrast": 5.85,
               "against": "neutral.100",
               "min": 4.5,
               "modes": {
@@ -6695,13 +6720,13 @@
         },
         "warning": {
           "$type": "color",
-          "$value": "{hds.core.palette.warning.600}",
+          "$value": "{hds.core.palette.warning.650}",
           "$description": "warning icon — 4.5:1 on `background.secondary` and on its own tint",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "hds.core.palette.warning.600",
-              "contrast": 4.86,
+              "aliasOf": "hds.core.palette.warning.650",
+              "contrast": 5.89,
               "against": "neutral.100",
               "min": 4.5,
               "modes": {
@@ -6743,13 +6768,13 @@
         },
         "danger": {
           "$type": "color",
-          "$value": "{hds.core.palette.danger.600}",
+          "$value": "{hds.core.palette.danger.650}",
           "$description": "danger icon — 4.5:1 on `background.secondary` and on its own tint",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "hds.core.palette.danger.600",
-              "contrast": 4.91,
+              "aliasOf": "hds.core.palette.danger.650",
+              "contrast": 5.96,
               "against": "neutral.100",
               "min": 4.5,
               "modes": {
@@ -6791,13 +6816,13 @@
         },
         "info": {
           "$type": "color",
-          "$value": "{hds.core.palette.info.600}",
+          "$value": "{hds.core.palette.info.650}",
           "$description": "info icon — 4.5:1 on `background.secondary` and on its own tint",
           "$extensions": {
             "prism3": {
               "role": "semantic",
-              "aliasOf": "hds.core.palette.info.600",
-              "contrast": 4.84,
+              "aliasOf": "hds.core.palette.info.650",
+              "contrast": 5.89,
               "against": "neutral.100",
               "min": 4.5,
               "modes": {
@@ -7070,13 +7095,13 @@
         "link": {
           "default": {
             "$type": "color",
-            "$value": "{hds.core.palette.primary.600}",
+            "$value": "{hds.core.palette.primary.650}",
             "$description": "Link icon — default, 4.5:1 on `background.secondary`",
             "$extensions": {
               "prism3": {
                 "role": "semantic",
-                "aliasOf": "hds.core.palette.primary.600",
-                "contrast": 4.91,
+                "aliasOf": "hds.core.palette.primary.650",
+                "contrast": 5.99,
                 "against": "neutral.100",
                 "min": 4.5,
                 "modes": {
@@ -7118,13 +7143,13 @@
           },
           "hover": {
             "$type": "color",
-            "$value": "{hds.core.palette.primary.700}",
+            "$value": "{hds.core.palette.primary.750}",
             "$description": "Link icon — hover, 4.5:1 on `background.secondary`",
             "$extensions": {
               "prism3": {
                 "role": "semantic",
-                "aliasOf": "hds.core.palette.primary.700",
-                "contrast": 7.2,
+                "aliasOf": "hds.core.palette.primary.750",
+                "contrast": 8.52,
                 "against": "neutral.100",
                 "min": 4.5,
                 "modes": {
@@ -7166,13 +7191,13 @@
           },
           "visited": {
             "$type": "color",
-            "$value": "{hds.core.palette.primary.900}",
+            "$value": "{hds.core.palette.primary.950}",
             "$description": "Link icon — visited, 4.5:1 on `background.secondary`",
             "$extensions": {
               "prism3": {
                 "role": "semantic",
-                "aliasOf": "hds.core.palette.primary.900",
-                "contrast": 12.95,
+                "aliasOf": "hds.core.palette.primary.950",
+                "contrast": 13.96,
                 "against": "neutral.100",
                 "min": 4.5,
                 "modes": {
@@ -7214,13 +7239,13 @@
           },
           "focused": {
             "$type": "color",
-            "$value": "{hds.core.palette.primary.600}",
+            "$value": "{hds.core.palette.primary.650}",
             "$description": "Link icon — focused, 4.5:1 on `background.secondary`",
             "$extensions": {
               "prism3": {
                 "role": "semantic",
-                "aliasOf": "hds.core.palette.primary.600",
-                "contrast": 4.91,
+                "aliasOf": "hds.core.palette.primary.650",
+                "contrast": 5.99,
                 "against": "neutral.100",
                 "min": 4.5,
                 "modes": {
@@ -7262,13 +7287,13 @@
           },
           "pressed": {
             "$type": "color",
-            "$value": "{hds.core.palette.primary.800}",
+            "$value": "{hds.core.palette.primary.850}",
             "$description": "Link icon — pressed, 4.5:1 on `background.secondary`",
             "$extensions": {
               "prism3": {
                 "role": "semantic",
-                "aliasOf": "hds.core.palette.primary.800",
-                "contrast": 10.1,
+                "aliasOf": "hds.core.palette.primary.850",
+                "contrast": 11.51,
                 "against": "neutral.100",
                 "min": 4.5,
                 "modes": {
@@ -7374,11 +7399,12 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{hds.core.palette.primary.400}",
-                      "aliasOf": "hds.core.palette.primary.400",
-                      "contrast": 4.89,
+                      "$value": "{hds.core.palette.primary.550}",
+                      "aliasOf": "hds.core.palette.primary.550",
+                      "contrast": 2.85,
                       "against": "neutral.850",
-                      "min": 3
+                      "min": 2,
+                      "description": "primary interactive fill — hover, clears 2:1 on `background.secondary`"
                     },
                     "hc-light": {
                       "$value": "{hds.core.palette.primary.800}",
@@ -7422,11 +7448,12 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{hds.core.palette.primary.300}",
-                      "aliasOf": "hds.core.palette.primary.300",
-                      "contrast": 6.65,
+                      "$value": "{hds.core.palette.primary.600}",
+                      "aliasOf": "hds.core.palette.primary.600",
+                      "contrast": 2.36,
                       "against": "neutral.850",
-                      "min": 3
+                      "min": 2,
+                      "description": "primary interactive fill — pressed, clears 2:1 on `background.secondary`"
                     },
                     "hc-light": {
                       "$value": "{hds.core.palette.primary.900}",
@@ -7603,13 +7630,13 @@
           "text": {
             "rest": {
               "$type": "color",
-              "$value": "{hds.core.palette.primary.600}",
+              "$value": "{hds.core.palette.primary.650}",
               "$description": "primary interactive ink — rest (outline / text appearance)",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
-                  "aliasOf": "hds.core.palette.primary.600",
-                  "contrast": 5.58,
+                  "aliasOf": "hds.core.palette.primary.650",
+                  "contrast": 6.81,
                   "against": "background.primary",
                   "min": 4.5,
                   "modes": {
@@ -7649,13 +7676,13 @@
             },
             "hover": {
               "$type": "color",
-              "$value": "{hds.core.palette.primary.700}",
+              "$value": "{hds.core.palette.primary.750}",
               "$description": "primary interactive ink — hover (outline / text appearance)",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
-                  "aliasOf": "hds.core.palette.primary.700",
-                  "contrast": 8.19,
+                  "aliasOf": "hds.core.palette.primary.750",
+                  "contrast": 9.69,
                   "against": "background.primary",
                   "min": 4.5,
                   "modes": {
@@ -7695,13 +7722,13 @@
             },
             "pressed": {
               "$type": "color",
-              "$value": "{hds.core.palette.primary.800}",
+              "$value": "{hds.core.palette.primary.850}",
               "$description": "primary interactive ink — pressed (outline / text appearance)",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
-                  "aliasOf": "hds.core.palette.primary.800",
-                  "contrast": 11.49,
+                  "aliasOf": "hds.core.palette.primary.850",
+                  "contrast": 13.1,
                   "against": "background.primary",
                   "min": 4.5,
                   "modes": {
@@ -7743,13 +7770,13 @@
           "icon": {
             "rest": {
               "$type": "color",
-              "$value": "{hds.core.palette.primary.600}",
+              "$value": "{hds.core.palette.primary.650}",
               "$description": "primary interactive icon ink — rest (the glyph in an outline / ghost / text control)",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
-                  "aliasOf": "hds.core.palette.primary.600",
-                  "contrast": 5.58,
+                  "aliasOf": "hds.core.palette.primary.650",
+                  "contrast": 6.81,
                   "against": "background.primary",
                   "min": 4.5,
                   "modes": {
@@ -7789,13 +7816,13 @@
             },
             "hover": {
               "$type": "color",
-              "$value": "{hds.core.palette.primary.700}",
+              "$value": "{hds.core.palette.primary.750}",
               "$description": "primary interactive icon ink — hover (the glyph in an outline / ghost / text control)",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
-                  "aliasOf": "hds.core.palette.primary.700",
-                  "contrast": 8.19,
+                  "aliasOf": "hds.core.palette.primary.750",
+                  "contrast": 9.69,
                   "against": "background.primary",
                   "min": 4.5,
                   "modes": {
@@ -7835,13 +7862,13 @@
             },
             "pressed": {
               "$type": "color",
-              "$value": "{hds.core.palette.primary.800}",
+              "$value": "{hds.core.palette.primary.850}",
               "$description": "primary interactive icon ink — pressed (the glyph in an outline / ghost / text control)",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
-                  "aliasOf": "hds.core.palette.primary.800",
-                  "contrast": 11.49,
+                  "aliasOf": "hds.core.palette.primary.850",
+                  "contrast": 13.1,
                   "against": "background.primary",
                   "min": 4.5,
                   "modes": {
@@ -7883,13 +7910,13 @@
           "border": {
             "rest": {
               "$type": "color",
-              "$value": "{hds.core.palette.primary.600}",
+              "$value": "{hds.core.palette.primary.650}",
               "$description": "primary interactive border — rest (the outline edge; follows the ink)",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
-                  "aliasOf": "hds.core.palette.primary.600",
-                  "contrast": 5.58,
+                  "aliasOf": "hds.core.palette.primary.650",
+                  "contrast": 6.81,
                   "against": "background.primary",
                   "min": 3,
                   "modes": {
@@ -7929,13 +7956,13 @@
             },
             "hover": {
               "$type": "color",
-              "$value": "{hds.core.palette.primary.700}",
+              "$value": "{hds.core.palette.primary.750}",
               "$description": "primary interactive border — hover (the outline edge; follows the ink)",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
-                  "aliasOf": "hds.core.palette.primary.700",
-                  "contrast": 8.19,
+                  "aliasOf": "hds.core.palette.primary.750",
+                  "contrast": 9.69,
                   "against": "background.primary",
                   "min": 3,
                   "modes": {
@@ -7975,13 +8002,13 @@
             },
             "pressed": {
               "$type": "color",
-              "$value": "{hds.core.palette.primary.800}",
+              "$value": "{hds.core.palette.primary.850}",
               "$description": "primary interactive border — pressed (the outline edge; follows the ink)",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
-                  "aliasOf": "hds.core.palette.primary.800",
-                  "contrast": 11.49,
+                  "aliasOf": "hds.core.palette.primary.850",
+                  "contrast": 13.1,
                   "against": "background.primary",
                   "min": 3,
                   "modes": {
@@ -8023,13 +8050,13 @@
           "indicator": {
             "rest": {
               "$type": "color",
-              "$value": "{hds.core.palette.primary.600}",
+              "$value": "{hds.core.palette.primary.650}",
               "$description": "primary interactive indicator — rest (the selection mark; matches the label)",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
-                  "aliasOf": "hds.core.palette.primary.600",
-                  "contrast": 5.58,
+                  "aliasOf": "hds.core.palette.primary.650",
+                  "contrast": 6.81,
                   "against": "background.primary",
                   "min": 3,
                   "modes": {
@@ -8069,13 +8096,13 @@
             },
             "hover": {
               "$type": "color",
-              "$value": "{hds.core.palette.primary.700}",
+              "$value": "{hds.core.palette.primary.750}",
               "$description": "primary interactive indicator — hover (the selection mark; matches the label)",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
-                  "aliasOf": "hds.core.palette.primary.700",
-                  "contrast": 8.19,
+                  "aliasOf": "hds.core.palette.primary.750",
+                  "contrast": 9.69,
                   "against": "background.primary",
                   "min": 3,
                   "modes": {
@@ -8115,13 +8142,13 @@
             },
             "pressed": {
               "$type": "color",
-              "$value": "{hds.core.palette.primary.800}",
+              "$value": "{hds.core.palette.primary.850}",
               "$description": "primary interactive indicator — pressed (the selection mark; matches the label)",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
-                  "aliasOf": "hds.core.palette.primary.800",
-                  "contrast": 11.49,
+                  "aliasOf": "hds.core.palette.primary.850",
+                  "contrast": 13.1,
                   "against": "background.primary",
                   "min": 3,
                   "modes": {
@@ -8164,7 +8191,7 @@
             "hover": {
               "$type": "color",
               "$value": "{hds.core.palette.black-alpha.10}",
-              "$description": "primary interactive overlay — hover (10% neutral wash for the page ground; the dark-band twin is `inverse.interactive.primary.overlay.hover`)",
+              "$description": "primary interactive overlay — hover (10% neutral wash for the page; the inverse-band twin is `inverse.interactive.primary.overlay.hover`)",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
@@ -8218,7 +8245,7 @@
             "pressed": {
               "$type": "color",
               "$value": "{hds.core.palette.black-alpha.20}",
-              "$description": "primary interactive overlay — pressed (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.primary.overlay.pressed`)",
+              "$description": "primary interactive overlay — pressed (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.primary.overlay.pressed`)",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
@@ -8272,7 +8299,7 @@
             "selected": {
               "$type": "color",
               "$value": "{hds.core.palette.black-alpha.20}",
-              "$description": "primary interactive overlay — selected (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.primary.overlay.selected`)",
+              "$description": "primary interactive overlay — selected (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.primary.overlay.selected`)",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
@@ -8336,7 +8363,7 @@
                     "color": "{hds.color.interactive.primary.fill.rest}",
                     "opacity": "{hds.opacity.10}"
                   },
-                  "contrast": 9.93,
+                  "contrast": 11.32,
                   "against": "background.primary",
                   "contrastModel": "ink-on-composite",
                   "legibleFor": "interactive.primary.text.pressed",
@@ -8452,11 +8479,12 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{hds.core.palette.danger.400}",
-                      "aliasOf": "hds.core.palette.danger.400",
-                      "contrast": 4.81,
+                      "$value": "{hds.core.palette.danger.550}",
+                      "aliasOf": "hds.core.palette.danger.550",
+                      "contrast": 2.86,
                       "against": "neutral.850",
-                      "min": 3
+                      "min": 2,
+                      "description": "destructive interactive fill — hover, clears 2:1 on `background.secondary`"
                     },
                     "hc-light": {
                       "$value": "{hds.core.palette.danger.800}",
@@ -8500,11 +8528,12 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{hds.core.palette.danger.300}",
-                      "aliasOf": "hds.core.palette.danger.300",
-                      "contrast": 6.61,
+                      "$value": "{hds.core.palette.danger.600}",
+                      "aliasOf": "hds.core.palette.danger.600",
+                      "contrast": 2.35,
                       "against": "neutral.850",
-                      "min": 3
+                      "min": 2,
+                      "description": "destructive interactive fill — pressed, clears 2:1 on `background.secondary`"
                     },
                     "hc-light": {
                       "$value": "{hds.core.palette.danger.900}",
@@ -9242,7 +9271,7 @@
             "hover": {
               "$type": "color",
               "$value": "{hds.core.palette.black-alpha.10}",
-              "$description": "destructive interactive overlay — hover (10% neutral wash for the page ground; the dark-band twin is `inverse.interactive.destructive.overlay.hover`)",
+              "$description": "destructive interactive overlay — hover (10% neutral wash for the page; the inverse-band twin is `inverse.interactive.destructive.overlay.hover`)",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
@@ -9296,7 +9325,7 @@
             "pressed": {
               "$type": "color",
               "$value": "{hds.core.palette.black-alpha.20}",
-              "$description": "destructive interactive overlay — pressed (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.destructive.overlay.pressed`)",
+              "$description": "destructive interactive overlay — pressed (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.destructive.overlay.pressed`)",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
@@ -9350,7 +9379,7 @@
             "selected": {
               "$type": "color",
               "$value": "{hds.core.palette.black-alpha.20}",
-              "$description": "destructive interactive overlay — selected (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.destructive.overlay.selected`)",
+              "$description": "destructive interactive overlay — selected (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.destructive.overlay.selected`)",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
@@ -10352,7 +10381,7 @@
             "hover": {
               "$type": "color",
               "$value": "{hds.core.palette.black-alpha.10}",
-              "$description": "neutral interactive overlay — hover (10% neutral wash for the page ground; the dark-band twin is `inverse.interactive.neutral.overlay.hover`)",
+              "$description": "neutral interactive overlay — hover (10% neutral wash for the page; the inverse-band twin is `inverse.interactive.neutral.overlay.hover`)",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
@@ -10406,7 +10435,7 @@
             "pressed": {
               "$type": "color",
               "$value": "{hds.core.palette.black-alpha.20}",
-              "$description": "neutral interactive overlay — pressed (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.neutral.overlay.pressed`)",
+              "$description": "neutral interactive overlay — pressed (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.neutral.overlay.pressed`)",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
@@ -10460,7 +10489,7 @@
             "selected": {
               "$type": "color",
               "$value": "{hds.core.palette.black-alpha.20}",
-              "$description": "neutral interactive overlay — selected (20% neutral wash for the page ground; the dark-band twin is `inverse.interactive.neutral.overlay.selected`)",
+              "$description": "neutral interactive overlay — selected (20% neutral wash for the page; the inverse-band twin is `inverse.interactive.neutral.overlay.selected`)",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
@@ -11190,7 +11219,7 @@
         "fill": {
           "$type": "color",
           "$value": "{hds.core.palette.transparent}",
-          "$description": "Form field fill — transparent by default (no paint): the border is the field boundary, so the fill sits correctly on any ground. Kept themable — point it at a surface step for a filled field. Hover adds a translucent wash; the fill itself does not change",
+          "$description": "Form field fill — transparent by default (no paint): the border is the field boundary, so the field reads the same on any page or surface. Kept themable — point it at a surface step for a filled field. Hover strengthens the border and leaves the fill as it is",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -11233,7 +11262,7 @@
           "rest": {
             "$type": "color",
             "$value": "{hds.core.palette.neutral.500}",
-            "$description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 3:1 against `background.secondary`, the ground it is gated on, not the page alone",
+            "$description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 3:1 against `background.secondary`, the page tier it is measured on, not the base page alone",
             "$extensions": {
               "prism3": {
                 "role": "semantic",
@@ -11255,7 +11284,7 @@
                     "contrast": 4.59,
                     "against": "background.secondary",
                     "min": 4.5,
-                    "description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 4.5:1 against `background.secondary`, the ground it is gated on, not the page alone"
+                    "description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 4.5:1 against `background.secondary`, the page tier it is measured on, not the base page alone"
                   },
                   "hc-dark": {
                     "$value": "{hds.core.palette.neutral.400}",
@@ -11263,7 +11292,7 @@
                     "contrast": 6.36,
                     "against": "background.secondary",
                     "min": 4.5,
-                    "description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 4.5:1 against `background.secondary`, the ground it is gated on, not the page alone"
+                    "description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 4.5:1 against `background.secondary`, the page tier it is measured on, not the base page alone"
                   }
                 },
                 "figma": {
@@ -12900,7 +12929,7 @@
           "tertiary": {
             "$type": "color",
             "$value": "{hds.core.palette.neutral.350}",
-            "$description": "Strongest border / divider on an inverse surface — the third rung of the inverse edge ladder",
+            "$description": "Strongest border / divider on an inverse surface — stronger than `inverse.border.secondary`",
             "$extensions": {
               "prism3": {
                 "role": "semantic",
@@ -17151,7 +17180,7 @@
             "rest": {
               "$type": "color",
               "$value": "{hds.core.palette.neutral.550}",
-              "$description": "Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at 3:1 against `inverse.background.secondary`, the ground it is gated on",
+              "$description": "Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at 3:1 against `inverse.background.secondary`, the inverse band it is measured on",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
@@ -17173,7 +17202,7 @@
                       "contrast": 4.57,
                       "against": "inverse.background.secondary",
                       "min": 4.5,
-                      "description": "Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at 4.5:1 against `inverse.background.secondary`, the ground it is gated on"
+                      "description": "Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at 4.5:1 against `inverse.background.secondary`, the inverse band it is measured on"
                     },
                     "hc-dark": {
                       "$value": "{hds.core.palette.neutral.500}",
@@ -17181,7 +17210,7 @@
                       "contrast": 4.59,
                       "against": "inverse.background.secondary",
                       "min": 4.5,
-                      "description": "Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at 4.5:1 against `inverse.background.secondary`, the ground it is gated on"
+                      "description": "Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at 4.5:1 against `inverse.background.secondary`, the inverse band it is measured on"
                     }
                   },
                   "figma": {
@@ -22163,7 +22192,7 @@
         "2xs": {
           "$type": "dimension",
           "$value": "{hds.core.dimension.16}",
-          "$description": "`icon.size.2xs` — 16px artboard (fixed grid; the icon in a small control)",
+          "$description": "`icon.size.2xs` — 16px artboard (fixed grid; the icon in a small button or text field)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -22175,7 +22204,7 @@
         "xs": {
           "$type": "dimension",
           "$value": "{hds.core.dimension.18}",
-          "$description": "`icon.size.xs` — 18px artboard (fixed grid; between 2xs and sm)",
+          "$description": "`icon.size.xs` — 18px artboard (fixed grid; the icon in a medium text field, and in a medium button by default)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -22187,7 +22216,7 @@
         "sm": {
           "$type": "dimension",
           "$value": "{hds.core.dimension.20}",
-          "$description": "`icon.size.sm` — 20px artboard (fixed grid; pairs with `size.sm`)",
+          "$description": "`icon.size.sm` — 20px artboard (fixed grid; the icon in a large button or text field, and in a small icon button)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -22199,7 +22228,7 @@
         "md": {
           "$type": "dimension",
           "$value": "{hds.core.dimension.24}",
-          "$description": "`icon.size.md` — 24px artboard (fixed grid; pairs with `size.md`)",
+          "$description": "`icon.size.md` — 24px artboard (fixed grid; the icon in a medium icon button)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -22211,7 +22240,7 @@
         "lg": {
           "$type": "dimension",
           "$value": "{hds.core.dimension.32}",
-          "$description": "`icon.size.lg` — 32px artboard (fixed grid; pairs with `size.lg`)",
+          "$description": "`icon.size.lg` — 32px artboard (fixed grid; the icon in a large icon button)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -22223,7 +22252,7 @@
         "xl": {
           "$type": "dimension",
           "$value": "{hds.core.dimension.40}",
-          "$description": "`icon.size.xl` — 40px artboard (fixed grid; pairs with `size.xl`)",
+          "$description": "`icon.size.xl` — 40px artboard (fixed grid; the box of a large avatar)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -22235,7 +22264,7 @@
         "2xl": {
           "$type": "dimension",
           "$value": "{hds.core.dimension.64}",
-          "$description": "`icon.size.2xl` — 64px artboard (fixed grid; past the control ladder, an x-large avatar)",
+          "$description": "`icon.size.2xl` — 64px artboard (fixed grid; the box of an x-large avatar)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -23065,7 +23094,7 @@
         "offset-field": {
           "$type": "dimension",
           "$value": "{hds.core.dimension.0}",
-          "$description": "focus ring offset, form fields — 0px (the ring sits on the field edge, so it does not collide with adjacent fields)",
+          "$description": "focus ring offset, on the edge — 0px (the ring sits on the element's own edge, as on an accordion header, a menu item, a navigation item or a tab, so nothing around it clips it)",
           "$extensions": {
             "prism3": {
               "role": "semantic",

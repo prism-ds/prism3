@@ -3,8 +3,9 @@
  *
  *   npx tsx apps/studio/test-verdict-count.ts
  *
- * The owner decided what the verdict counts (v4 review Q2): every role with a floor, in every mode, which
- * is 1045 for prism3 (1145 before #5185 slice B made the subtle inks opt-in, 1115 before #5185 slice E, 1205 before #4604), 209 per mode. This holds `state/verdict.ts` to those numbers. (It was 884 and 221
+ * The owner decided what the verdict counts (v4 review Q2): every role with a floor, in every mode, and since #6057 every
+ * other ground a role is held on as a pair of its own, 1944 for prism3. Before #5185 slice B's change it
+ * was 1045 for prism3 (1145 before #5185 slice B made the subtle inks opt-in, 1115 before #5185 slice E, 1205 before #4604), 209 per mode. This holds `state/verdict.ts` to those numbers. (It was 884 and 221
  * until #3346 added 18 gated selection-mark roles per mode: the rule is the owner's, the count follows it.)
  *
  * WHY IT IS INDEPENDENT OF WHAT IT CHECKS (docs/34). The oracle is the decision's literal numbers, typed
@@ -24,7 +25,8 @@
  * that compares leniently (`r.ratio < r.min - 0.5`) still counts them. A third fixture puts one role a
  * fraction under its floor, and must be counted.
  *
- * Mutations this fails by name: count roles with no floor (drop the `r.min > 0` clause) →
+ * Mutations this fails by name: count each role's own ground alone (`contrastChecks` without `second`) → `#6057 text.success at
+ * 400: the bar reads "2 of 1944 below floor, 1 mode"`; count roles with no floor (drop the `r.min > 0` clause) →
  * `prism3 gates 964 roles across its modes (the v4 review's rule) — counted 1008`; the threshold
  * TIGHTENED by 0.5, `modesFailing` capped at 1, or failures counted in Light only →
  * `two-mode fixture: the bar reads "2 of 964 below floor, 2 modes" — read "…"`; the threshold LOOSENED by
@@ -55,8 +57,14 @@ const ok = (cond: boolean, label: string): void => {
 // role in every mode, 210 per mode, 6 × 210 = 1260.
 // 1272 since #5564: the text caret and its inverse twin, 212 per mode, 6 × 212 = 1272.
 // 1696 since #4472 phase 3: Brand B has its own generated HC light and HC dark, so eight modes, 8 × 212 = 1696.
-const PRISM3_TOTAL = 1696;
-const PRISM3_PER_MODE = 212;
+// 1896 since #6057: each other ground a role is also held on is a pair of its own. Per mode, by hand: 20 status and brand
+// inks on their tints (text and icon, five families, page and inverse), the control track under its indicator, the
+// inverse neutral badge fill under its label, the tertiary border on its second ground, and the primary and destructive
+// fills on the third page tier: 20 + 1 + 1 + 1 + 2 = 25, so 212 + 25 = 237 per mode, 8 × 237 = 1896.
+// 1944 since #5792 (Q5792.9 B): the hover and pressed fills of the three button colors are each also held under their
+// label, 3 × 2 = 6 more a mode: 243 per mode, 8 × 243 = 1944.
+const PRISM3_TOTAL = 1944;
+const PRISM3_PER_MODE = 243;
 const PRISM3_MODES = ['light', 'dark', 'hc-light', 'hc-dark', 'brand-b-light', 'brand-b-dark', 'brand-b-hc-light', 'brand-b-hc-dark'];
 
 const input = (examples as Record<string, BrandInput>).prism3;
@@ -64,13 +72,13 @@ const theme = brandTheme(structuredClone(input));
 const modes = resolvePreview(theme).modes;
 ok(JSON.stringify(modes) === JSON.stringify(PRISM3_MODES), `prism3 ships ${PRISM3_MODES.join(', ')} (read ${modes.join(', ')})`);
 const v = verdictOf(theme, modes);
-ok(v.total === PRISM3_TOTAL, `prism3 gates ${PRISM3_TOTAL} roles across its modes (the v4 review's rule) — counted ${v.total}`);
-for (const m of v.per) ok(m.n === PRISM3_PER_MODE, `prism3 gates ${PRISM3_PER_MODE} roles in ${m.mode} — counted ${m.n}`);
+ok(v.total === PRISM3_TOTAL, `prism3 gates ${PRISM3_TOTAL} pairs across its modes (the v4 review's rule, #6057) — counted ${v.total}`);
+for (const m of v.per) ok(m.n === PRISM3_PER_MODE, `prism3 gates ${PRISM3_PER_MODE} pairs in ${m.mode} — counted ${m.n}`);
 ok(v.fail === 0 && v.modesFailing === 0, `prism3 has no role below its floor (fail ${v.fail}, modes failing ${v.modesFailing})`);
 ok(verdictOf(theme, modes) === v, 'the verdict is cached per theme (one resolve per edit)');
 
 // The copy, verbatim from concept v6.
-ok(verdictLine(v) === 'All 1696 pairs at or above floor', `the bar reads "All 1696 pairs at or above floor" — read "${verdictLine(v)}"`);
+ok(verdictLine(v) === 'All 1944 pairs at or above floor', `the bar reads "All 1944 pairs at or above floor" — read "${verdictLine(v)}"`);
 
 // A failing role is counted. The default theme's own override seam: point a text role at a pale step.
 const bad = structuredClone(input) as BrandInput;
@@ -81,7 +89,7 @@ if (badTheme) {
   const bv = verdictOf(badTheme, resolvePreview(badTheme).modes);
   const light = bv.per.find((m) => m.mode === 'light')!;
   ok(light.f >= 1 && bv.fail >= 1 && bv.modesFailing >= 1, `an override below its floor is counted as a failure (light fails ${light.f}, total fail ${bv.fail})`);
-  ok(/^\d+ of 1696 below floor, \d+ modes?$/.test(verdictLine(bv)), `the failing bar line reads "<n> of 1696 below floor, <m> mode(s)" — read "${verdictLine(bv)}"`);
+  ok(/^\d+ of 1944 below floor, \d+ modes?$/.test(verdictLine(bv)), `the failing bar line reads "<n> of 1944 below floor, <m> mode(s)" — read "${verdictLine(bv)}"`);
 }
 
 // A failing count, exactly (orchestrator review of #1923: `>= 1` let a loosened threshold, a capped
@@ -94,10 +102,10 @@ if (badTheme) {
 // 4.54:1, neutral.300 in Dark at 6.62:1 since #5792, read once off the engine's resolved record), so it passes as it does
 // with no override, and the explicit icon override wins over the carry.
 // High contrast light and dark are resolved on their own and carry no override. So: 2 failures, 1 in Light
-// and 1 in Dark, 2 modes failing, out of the same 1696.
-const TWO_MODES_LINE = '2 of 1696 below floor, 2 modes';
+// and 1 in Dark, 2 modes failing, out of the same 1944.
+const TWO_MODES_LINE = '2 of 1944 below floor, 2 modes';
 // Per mode, [mode, failing, gated]: the count Health's per-mode lines read until #5095 S2 removed Health.
-const TWO_MODES_PER = [['light', 1, 212], ['dark', 1, 212], ['hc-light', 0, 212], ['hc-dark', 0, 212], ['brand-b-light', 0, 212], ['brand-b-dark', 0, 212], ['brand-b-hc-light', 0, 212], ['brand-b-hc-dark', 0, 212]];
+const TWO_MODES_PER = [['light', 1, 243], ['dark', 1, 243], ['hc-light', 0, 243], ['hc-dark', 0, 243], ['brand-b-light', 0, 243], ['brand-b-dark', 0, 243], ['brand-b-hc-light', 0, 243], ['brand-b-hc-dark', 0, 243]];
 const two = structuredClone(input) as BrandInput;
 two.overrides = {
   light: { 'text.secondary': { palette: 'neutral', step: '100' }, 'icon.secondary': { palette: 'neutral', step: '550' } },
@@ -117,7 +125,7 @@ if (twoTheme) {
 // below from the engine's own resolved record, never from the verdict module). Nothing else is measured
 // against `text.tertiary`, and no other mode carries an override. Its icon twin is pinned at its own derived step,
 // neutral.450 (3.18:1), for the same reason as above (#1968). So: 1 failure, in Light, 1 mode.
-const NEAR_LINE = '1 of 1696 below floor, 1 mode';
+const NEAR_LINE = '1 of 1944 below floor, 1 mode';
 const near = structuredClone(input) as BrandInput;
 near.overrides = { light: { 'text.tertiary': { palette: 'neutral', step: '400' }, 'icon.tertiary': { palette: 'neutral', step: '450' } } } as BrandInput['overrides'];
 let nearTheme;
@@ -129,6 +137,35 @@ if (nearTheme) {
     `near-floor fixture: text.tertiary sits under its floor by less than 0.5 (ratio ${role?.ratio.toFixed(3)}, floor ${role?.min})`);
   const nv = verdictOf(nearTheme, resolvePreview(nearTheme).modes);
   ok(verdictLine(nv) === NEAR_LINE, `near-floor fixture: the bar reads "${NEAR_LINE}" — read "${verdictLine(nv)}"`);
+}
+
+// #6057: a pair on a role's OTHER ground is counted. Each fixture moves one ink by hand, passes on the ink's own ground and
+// fails on another, so a verdict that reads each role's own ratio alone says "All … pairs". The ratio is worked out here
+// from the two colors with this file's own WCAG formula, never read off the module.
+// Neutral text at step 500 in Light: the slider's bar (`indicator.rest`, which follows the text) lands on its track's
+// color, #747678 on #747678, 1.00:1 where 3:1 is needed. One pair.
+// Success ink at step 400 in Dark: 3.99:1 on its own tint where 4.5:1 is needed, for the text and for the icon that
+// matches it. Two pairs. The tint is see-through (the solid fill at 20%), so its worst ground is composited here.
+{
+  const ch = (hex: string): number[] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const lum = (c: number[]): number => { const [r, g, b] = c.map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!; };
+  const wcag = (a: number[], b: number[]): number => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x! + 0.05) / (y! + 0.05); };
+  const CASES = [
+    { mode: 'light', set: 'interactive.neutral.text.rest', ref: { palette: 'neutral', step: '500' }, ink: 'track.fill', on: 'interactive.neutral.indicator.rest', wash: null, want: 1.00, line: '1 of 1944 below floor, 1 mode' },
+    { mode: 'dark', set: 'text.success', ref: { palette: 'success', step: '400' }, ink: 'text.success', on: 'foreground.success-subtle', wash: 0.2, want: 3.99, line: '2 of 1944 below floor, 1 mode' },
+  ] as const;
+  for (const c of CASES) {
+    const b = structuredClone(input) as BrandInput;
+    b.overrides = { ...b.overrides, [c.mode]: { ...b.overrides?.[c.mode as 'light'], [c.set]: c.ref } } as BrandInput['overrides'];
+    const t = brandTheme(b), roles = resolveAllModes(t).find((m) => m.mode === c.mode)!.roles;
+    const ink = ch(roles[c.ink]!.hex), top = ch(roles[c.on]!.hex);
+    const grounds = c.wash === null ? [top] : ['background.primary', 'background.secondary', 'foreground.primary', 'foreground.raised'].map((g) => ch(roles[g]!.hex).map((u, i) => Math.round(u + (top[i]! - u) * c.wash!)));
+    const hand = Math.floor(Math.min(...grounds.map((g) => wcag(ink, g))) * 100) / 100;
+    ok(hand === c.want && roles[c.ink]!.ratio >= roles[c.ink]!.min, `#6057 ${c.set} at ${c.ref.step}: ${c.ink} passes on its own ground and reads ${c.want}:1 on ${c.on}, by hand (${hand})`);
+    const got = verdictOf(t, resolvePreview(t).modes);
+    ok(verdictLine(got) === c.line, `#6057 ${c.set} at ${c.ref.step}: the bar reads "${c.line}" — read "${verdictLine(got)}"`);
+    ok(got.per.find((m) => m.mode === c.mode)!.f > 0 && got.modesFailing === 1, `#6057 ${c.set} at ${c.ref.step}: ${c.mode}, and no other mode, reads as failing`);
+  }
 }
 
 // Derived modes: the owner's mode model (Q1, model B) hatches the generated ones.

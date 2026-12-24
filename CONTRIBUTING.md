@@ -14,8 +14,10 @@ working principles apply to humans as much as to agents.
 | Read | For |
 |---|---|
 | [`CLAUDE.md`](CLAUDE.md) | Repo conventions + the working principles. Non-optional — agents load this automatically, so you should know what it told them. |
-| [`docs/00-progress.md`](docs/00-progress.md) | The durable state log — status, decisions and why, most recent first. **Read the latest entries before starting anything**; the arc moves fast and your question may already be answered. Entries merged since the last fold are still in [`docs/progress/pending/`](docs/progress/pending/), so read that directory first. |
-| The lane doc for your work | `07-e2e-journey` (the pipeline + portable-core architecture), `18`/`22` (plugin), `11` (multi-brand north star), `23`–`26` (dashboard IA + UI conventions). Index in [`docs/`](docs/). |
+| [`docs/lane-quick-reference.md`](docs/lane-quick-reference.md) | The short card for one piece of work: worktree, gates, progress entry, comments. |
+| [`docs/42-current-decisions.md`](docs/42-current-decisions.md) | One row for each live decision, with the doc section that owns it. |
+| [`docs/00-progress.md`](docs/00-progress.md) | What shipped and why, newest first. **Search it and [`docs/progress/pending/`](docs/progress/pending/) (entries merged since the last fold) for your issue number, file or component.** Your question may already be answered there. The two are too long to read through. |
+| The lane doc for your work | `07-e2e-journey` (the pipeline + portable-core architecture), `18`/`22` (plugin), `11` (multi-brand north star), `23`–`26` (dashboard IA + UI conventions). |
 
 The one architectural idea to hold: **the engine core is pure and dependency-free, and
 every surface — web, plugin, CLI, MCP — is a thin adapter over it.** No `node:*`, no file
@@ -53,9 +55,11 @@ other (the progress log's 2026-09-30 entry, "Merge independence"). So:
 - **A rename rule's `since`** (#1816) takes the quoted `{{ENGINE_VERSION}}` placeholder and a change
   note in the same diff, and **an existing stamp never changes**. The full rule:
   [`packages/engine/changes/README.md`](packages/engine/changes/README.md), "Rename stamps".
-- **`CONTRACT_VERSION` is unchanged by this.** A PR that moves the guaranteed token-name surface still
-  bumps it itself and runs `token-contract.ts --accept`. Contract bumps are rare and carry real
-  baseline content, so two of them *should* meet.
+- **The two contract numbers work the same way (#5976).** A PR that moves the token contract or the component
+  contract runs that gate's `--accept` and declares the class in its note, `token-contract:` or
+  `component-contract:` with `fix`, `additive` or `breaking`. **Do not raise `CONTRACT_VERSION` or
+  `COMPONENT_CONTRACT_VERSION`.** `lint-contract-version.ts` fails a class that is lower than the change.
+  `COMPONENT_SCHEMA_VERSION` is the published `format`, so a PR that changes that shape still raises it.
 
 Those two READMEs are the one home for the format and the classes. The fold, below, is the one
 writer of the shared lines.
@@ -88,7 +92,19 @@ A PR that was already folded reverts like any other PR, with its own fragment an
 
 ### How to fold
 
-Run this after landing a batch of PRs. Today it is run by hand, with no bot and no token. A fold is
+A bot does it once a day (`.github/workflows/fold.yml`, 08:37 UTC): it opens the fold PR when anything is
+pending, and merges nothing. Its PR is then reviewed and merged like any other, with the checks at the end of
+this section. A scheduled run opens no PR while a fold is open, while nothing is pending, or while the
+`FOLD_TOKEN` secret isn't set. It says which and ends green, so look at the run when a day has no fold PR.
+
+**Merge a fold PR before anything else.** Once another PR with a progress entry merges, the open fold can't pass:
+`lint-progress-order.ts` says LEAVES NOTHING PENDING. The daily run won't replace it, because one is open. Close it,
+start the workflow by hand, and merge the new one first.
+
+The secret is a fine-grained token for this repository with two permissions, Contents and Pull requests, each
+Read and write. A pull request opened with the default workflow token starts no CI.
+
+To fold sooner, start the workflow by hand (Actions, fold, Run workflow), or run the steps below. A fold is
 one small PR that conflicts with no ordinary PR, because no ordinary PR writes any line it writes.
 Keep one fold open at a time.
 
@@ -108,7 +124,8 @@ Then push and open the PR. What the fold does, in order:
 3. It orders every pending file by the first-parent commit on `main` that added it, which is merge
    order.
 4. It assigns **one version per fold**: the current `ENGINE_VERSION` bumped once, by the highest class
-   any note declares. With no notes the version does not move.
+   any note declares. With no notes the version does not move. `CONTRACT_VERSION` and `COMPONENT_CONTRACT_VERSION`
+   each move once too, by the highest class declared for them, in `version.ts` and in the baseline.
 5. It writes the constant in `version.ts` and a changelog section under the FOLD MARKER in
    `packages/engine/CHANGELOG.md`, newest merge first. Then it puts the fragments at the top of the log, newest merge first, each dated with the UTC
    day it landed. It fills in `{{ENGINE_VERSION}}` in both, and in every pending rename stamp (#1816).
@@ -127,11 +144,11 @@ or two accepted baselines interact. The fold PR's run is the first run of every 
 the whole batch, so fix such a break **in the fold PR**, before the version and the log move on.
 `main`'s own push CI also runs on every merge, so a red `main` shows up there first.
 
-**The merge queue closes that gap before the merge (#3698 R3).** `ci.yml` also runs on `merge_group`. With
-GitHub's merge queue turned on for `main` (a repository setting only the owner can change), a PR leaves the queue
+**The merge queue closes that gap before the merge (#3698 R3).** `ci.yml` also runs on `merge_group`, and
+GitHub's merge queue is on for `main` (a repository setting only the owner can change). A PR leaves the queue
 only after the whole workflow, `regen --check` included, has passed on `main` plus that PR plus any PR queued ahead
 of it. Two clean merges that would leave `out/` stale, or two notes that collide, then fail in the queue rather than
-on `main`. Until the setting is on, the trigger never fires and the fold PR stays the net described above.
+on `main`.
 `lint-doc-gates.ts` fails if the trigger is dropped.
 
 **In the queue, each git-history gate reads the group's parent as its base (#4106).** That parent is `main` with the
@@ -144,8 +161,8 @@ a PR needs one green `gates` run before it joins the queue, and the queue's run 
 What to check before you push the fold:
 
 - **`token-contract.ts --check` needs nothing from a fold.** The contract baseline records no engine
-  version (#1817), so moving `ENGINE_VERSION` leaves it clean. Run `--accept` only if a folded PR
-  really moved the contract, which that PR should already have done.
+  version (#1817), and the fold writes the contract number in both places itself (#5976).
+  `lint-contract-version.ts` holds it to exactly the next one, and to everything that moved since the last fold.
 - **Rename stamps need nothing by hand.** A PR that added a rename rule stamped it with the quoted
   placeholder, and the fold fills it (#1816). The dry run lists each file and count under "rename
   stamps". The fold refuses a pending stamp when no note is pending, since the version would not move.
@@ -193,8 +210,9 @@ named for its command below and in this order, with the incidents behind it. It 
 properties (exit status, buffering, ordering, SKIP, time limits), its shards and its environment check. A gate's
 own header is the fuller statement where it has one.
 
-No build, no `npm install` for the engine — it's self-contained TypeScript run via `tsx`
-(Node ≥ 20). To run them individually, from the repo root:
+The engine has no build: it is TypeScript run with `tsx`, on the Node version in `.node-version`. Its CLI runs
+in a clone with nothing installed; its tests and `regen.ts` need `npm ci` first. To run the gates
+individually, from the repo root:
 
 ```bash
 npx tsx packages/engine/test.ts                     # unit tests — report the N/N
@@ -204,7 +222,7 @@ npx tsx packages/engine/emit-dtcg.ts                # every alias resolves + eve
 npx tsx packages/engine/emit-figma.ts               # the Figma import artifact
 npx tsx packages/engine/regen.ts --check            # no committed artifact has drifted (#281) — the only gate reading the committed tree
 npx tsx packages/engine/token-contract.ts --check   # the token-NAME contract hasn't broken (#464)
-npx tsx packages/engine/lint-contract-version.ts    # each published version against the MERGE BASE's (#2334, #3978):
+npx tsx packages/engine/lint-contract-version.ts    # a contract change is declared at its class, against the MERGE BASE (#2334, #5976):
 npx tsx packages/engine/component-contract.ts --check
                                                     # the component contract and the component
 npx tsx packages/engine/emit-agent-reference.ts --check
@@ -302,17 +320,18 @@ npx tsx packages/engine/lint-spec-supplement.ts     # the spec supplement lines 
 ```
 
 CI (`.github/workflows/ci.yml`) also runs the web and plugin gates below **on every PR but one
-kind** — there is no "I only touched the engine" exemption, so don't skip them locally just because
-your diff looks engine-only. (Two PRs shipped with a gate silently broken because their Gates table
-stopped before reaching it — see `00-progress.md`.)
+kind**, whichever files changed. Locally, run the ones your change touches (`CLAUDE.md` principle 4). An engine
+change often reaches a surface that bundles it, so "I only touched the engine" doesn't rule them out.
 
 **The one exemption: a docs-only pull request skips the browser jobs (#3698 R4, owner decision
-2026-11-12).** When every file a PR changes is docs, CI skips `studio`, `plugin`, `chrome`,
-`chrome-shards` and `surfaces`. The `engine` job, with every engine and doc gate, still runs. It is a
-**named** exemption, never a bare skip: the `changes` job decides it (`.github/scripts/docs-only.sh`),
-and `gates` passes a skipped browser job only when `changes` succeeded and said so. It then prints the
-job as `EXEMPT` and records `DOCS-ONLY EXEMPTION (#3698 R4)` in the run summary (`all-gates.sh`).
-Any other skip still fails `gates`.
+2026-11-12).** When every file a PR changes is docs, CI skips the steps of `studio`, `plugin`,
+`plugin-shim`, `chrome` and `surfaces`, and the shard check in `gates` that reads what `chrome` ran. The
+`engine` job, with every engine and doc gate, still runs. It is a **named** exemption, never a bare skip:
+each of those jobs decides it for itself (`.github/scripts/docs-only.sh`, #4108) and outputs the answer,
+and `gates` decides again and fails a job that skipped its steps where the two don't agree. It then prints
+the job as `EXEMPT` and records `DOCS-ONLY EXEMPTION (#3698 R4)` in the run summary (`all-gates.sh`).
+A job that is skipped whole always fails `gates`. **A new step in one of those jobs carries the
+exemption's `if:`**, and `lint-doc-gates.ts` names it if it doesn't.
 
 - **What counts as docs:** a file under `docs/` other than `docs/public/`, or a `.md` file outside
   `apps/`, `packages/`, `skills/` and `docs/public/` other than the root `README.md`. One other file
@@ -323,16 +342,25 @@ Any other skip still fails `gates`.
   of the rule. **No file a prose gate scans counts as docs**, so a PR that touches one still runs the prose
   gates: the test reads each prose gate's own `--files` list and fails by name (`scope/<gate>`) on any file
   the classifier calls docs.
-- **Only a pull request qualifies.** A push to `main` runs every job. Every doubt resolves to running
+- **Only a pull request qualifies.** A push to `main` never does. Every doubt resolves to running
   everything: an empty diff, a failed diff, or a missing SHA.
-- **The test** is `bash .github/scripts/test-docs-only.sh` (below). `lint-doc-gates.ts` holds the jobs that
-  carry the exemption's `if:` to `EXEMPT_JOBS` in `all-gates.sh`, in both directions, each a browser job.
+- **The test** is `bash .github/scripts/test-docs-only.sh` (below). `lint-doc-gates.ts` holds the jobs whose
+  steps carry the exemption's `if:` to `EXEMPT_JOBS` in `all-gates.sh`, in both directions, each a browser job.
 - **Locally nothing changes:** `npm run verify` runs every gate whatever you changed.
+
+**A push to `main` relies on the merge queue's run (#6147).** The queue moves `main` to the commit it tested, so
+`.github/workflows/main-push.yml` looks for a green `merge_group` run of exactly that commit over exactly
+that parent, and its `gates` job names the run. In every other case it runs all of `ci.yml`.
 
 **Node and tsx are pinned exactly (#3698 R4).** Node is the version in `.node-version`, which every CI
 job reads. `tsx` is an exact root devDependency, so `npm ci` installs the one version the lockfile
 names, and every `npx tsx` (CI, `verify.ts`, the workspace scripts) runs it. Moving either is a
 reviewed change to `.node-version`, or to `package.json` and the lockfile.
+
+**Workflow actions are pinned to commit SHAs (#5999).** A step reads `uses: actions/<name>@<sha> # vX.Y.Z`: the
+commit the release tag points at, and the release. Check one with
+`git ls-remote https://github.com/actions/<name> refs/tags/vX.Y.Z`. Dependabot proposes updates once a week, in one
+pull request (`.github/dependabot.yml`). `lint-doc-gates.ts` fails a step that isn't pinned, and one action on two SHAs.
 
 ```bash
 npm run typecheck    -w @prism3/studio      # tsc --noEmit — esbuild does NOT typecheck
@@ -367,7 +395,8 @@ npx tsx apps/plugin/lint-release-bundle.ts
 npx tsx apps/plugin/lint-network-reach.ts
                                           # EACH PLUGIN BUILD REACHES ONLY WHAT ITS MANIFEST ALLOWS (#3138, the
 npm run test      -w @prism3/tokenpress  # the ported 263 assertions, held file by file to the
-npm run build     -w @prism3/tokenpress  # not just a build: build.mjs asserts four properties of what it
+npm run lint      -w @prism3/tokenpress  # TokenPress's own ESLint config over its src: errors fail,
+npm run build     -w @prism3/tokenpress  # not just a build: build.mjs asserts five properties of what it
 npx tsx tools/exporter-comparison/gate.ts # the two DTCG exporters agree where a difference would be a
 npm run test:readback-parity -w @prism3/plugin # #2351 gap 2 (offline): the plugin's Apply Theme,
 npm run check:consumability -w @prism3/tokens  # a STOCK Style Dictionary over EVERY emitted brand —
@@ -380,6 +409,8 @@ npx tsx packages/engine/lint-voice.ts      # voice-standard.md §2 banned-phrase
 sh tools/claude-md-freshness/mutations.sh  # the mutation battery for the CLAUDE.md-freshness
 bash .github/scripts/test-docs-only.sh   # the docs-only exemption (#3698 R4): the classifier and
 bash .github/scripts/test-all-gates.sh  # the base cases of all-gates.sh, the `gates` step the merge
+bash .github/scripts/test-queue-exit.sh  # queue-exit.sh, which ends the jobs of a merge group that has left the queue (#6152)
+bash .github/scripts/test-push-relies.sh  # push-relies.sh, which lets a push to main rely on its merge-queue run (#6147)
 npx tsx .github/scripts/test-deploy-freshness.ts # the test for deploy-freshness.mjs, the daily
 npx tsx .github/scripts/test-registry-served.ts # the test for registry-served.mjs, the daily
 bash .github/scripts/test-install-chromium.sh # the test for install-chromium.sh, which all four
@@ -440,7 +471,8 @@ That is chosen on purpose: the invisible alternative is what made #775's evidenc
 Today that job cannot sit in `ci.yml`: `lint-doc-gates.ts` holds every `ci.yml` job to `gates`' `needs`
 (Q503 A), so a job there is required whether you mean it to be or not.
 
-**A required gate step never carries `continue-on-error`, or a step-level `if:` that skips it.** With
+**A required gate step never carries `continue-on-error`, or a step-level `if:` that skips it** (the docs-only
+exemption's exact `if:` is the one exception). With
 `continue-on-error: true`, GitHub reports the step's own conclusion as `success` when its command exits
 non-zero, not only the job's. Measured on #775, not assumed. So the step leaves no evidence in any
 status check or API read, only an `##[error]` inside its log, which is the opposite of what a probation
@@ -473,8 +505,8 @@ regression. If a committed fixture's byte-repro target moved, say so and justify
 The repo is built to be agent-operable — use that, but hold the line in three places.
 
 **Point it at the durable state, not at your memory of it.** Start with "read
-`CLAUDE.md` and the latest entries in `docs/00-progress.md`, then the doc for
-this lane." An agent that skips the progress log will happily re-derive a decision you
+`CLAUDE.md`, search `docs/00-progress.md` and `docs/progress/pending/` for this issue and these files,
+then read the doc for this lane." An agent that skips the search will re-derive a decision you
 already made and settled months ago.
 
 **The issue is the brief.** Our issue convention (What / Do / Watch-outs / Verify /
@@ -541,8 +573,8 @@ Figma or Style Dictionary APIs. This repo's precedent is to re-verify API surfac
 against current docs before building on them (Context7 or the live docs), because they
 drift.
 
-The packaged skills are the five directories under `skills/` (listed in
-[`CLAUDE.md`](CLAUDE.md)'s layer table); `.claude/commands/review-pr.md` runs an independent PR review.
+The packaged skills are the directories under `skills/`, described in the root
+[`README.md`](README.md); `.claude/commands/review-pr.md` runs an independent PR review.
 
 ---
 
@@ -612,22 +644,17 @@ someone new to the repo) and **`help wanted`** (needs attention beyond the usual
 `good first issue` as you file — much harder to spot retroactively than at the moment of
 writing.
 
-**`priority:now`** — the one label that answers "what's helpful to pick up first," which
-`lane:`/`type:` deliberately don't (they answer *what kind*, not *what order*). Applied to
-issues with **no stated blocker** — read literally: no `**Depends on:**` line in the body,
-and (for a `type:decision`) nothing waiting on an owner call first. It is *not* a ranking
-within that set — just the readiness filter. Computed once (2026-07-28) from the
-`Depends on:` chains written into issue bodies across the custom-mode-arc and
-code-library backlog passes; nobody's maintaining it as issues open and close, so treat it
-as a snapshot to re-derive, not a live feed. Only `priority:now` exists — no
-`priority:next`/`priority:later`; an unused tier is worse than no tier (see `lane:emitter`'s
-fate, under History below). Add those only once there's something real to put in them.
+**What to pick up first is [#2382](https://github.com/prism-ds/prism3/issues/2382)**, the ranked backlog. Its latest
+"Owner priority" comment holds the current order. The labels that go with it:
 
-These 16 are the whole set (15 until Q-HY3 A added `type:bug`). GitHub's stock labels were removed
-deliberately: `bug`, `documentation`, and `question` collided with `type:bug` / `lane:docs` /
-`type:research`, and `duplicate` / `invalid` / `wontfix` are better served by the native
-`state_reason` on close. If you find yourself wanting a new label, check it isn't a
-sub-area that belongs in the title first (see below).
+- **`priority:P0`** to **`priority:P3`**: P0 is urgent, P3 is the default.
+- **`needs-decision`**: the work can't start until the owner answers.
+- **`held`**: parked behind something the issue names.
+
+`priority:now` came before these and nobody keeps it up.
+
+GitHub's list also holds labels that name no lane or type above, some of them older names. Before you add a
+new label, check it isn't a sub-area that belongs in the title (see below).
 
 ### Three boundaries that get misread
 
@@ -696,8 +723,8 @@ same reason — no write access to native dependencies from here.
 
 **Projects for prioritisation — still the right long-term tool, not yet built.** Labels
 answer *what kind*; a project board answers *what's next*, with visual ordering and status
-a label can't carry. `priority:now` (§6) is the interim, lower-cost stand-in — computed
-once, not a live view — because this GitHub MCP setup has no Projects-write access, only
+a label can't carry. The ranking in #2382 and the `priority:P0` to `P3` labels (§6)
+stand in for it, because this GitHub MCP setup has no Projects-write access, only
 `gh`/the web UI does. Build the board there if the curation overhead is worth it for the
 team; keep sequencing off doc prose either way, which goes stale (the 07-18 progress entry
 still lists three issues as open that have since been closed).

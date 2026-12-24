@@ -12,7 +12,7 @@
 One item in a List: a marker in a fixed-width column, then short text that wraps under itself rather than under the marker. The marker is a bullet, a number or an icon, and it sits on the first line of the text however many lines the item runs to. The marker column has one width for each type, so the text of every item in a list starts at one edge. Used inside a List; the List sets the type and size of every item it holds.
 
 - **Purpose:** Hold one item inside a List: a marker in a fixed column, then text that wraps under itself.
-- **Use when:** Only as a child of a List. Generate a List, which places its items and sets their marker type and size.
+- **Use when:** Only inside a List. Use the List, which adds its items and sets their marker type and size.
 - **Avoid when:** Content a writer edits as normal copy (use a native text list in the text itself), a choice the user makes (Select), a command (a menu), or a navigation link (NavItem).
 
 ## Anatomy
@@ -20,11 +20,12 @@ One item in a List: a marker in a fixed-width column, then short text that wraps
 Shown on the default member: type `unordered`, size `medium`.
 
 1. **Row** — The item: the marker column, then the text. Top-aligned, so a wrapping item keeps its marker on the first line.
-2. **Marker box** — The marker column: one width per type and one text line tall, so the marker sits on the first line and the text of every item in the list starts at one edge.
+2. **Marker box** — The marker column: one width per type, and one text line tall or as tall as its icon, so the marker sits on the first line and the text of every item in the list starts at one edge.
 3. **Bullet** — The bullet: a round dot, in the icon color.
 4. **Number** — The item's number, in the item's text style and color; the list counts it.
 5. **Icon** — The icon marker, a check by default and swappable, in the icon color. Decorative: the text carries the meaning.
-6. **Label** — The item text. It fills the rest of the row and wraps under itself, never under the marker.
+6. **Text cell** — Holds the text. Beside an icon taller than one line, the text starts lower so the icon stays centered on the first line.
+7. **Label** — The item text. It fills the rest of the row and wraps under itself, never under the marker.
 
 ## Styles
 
@@ -94,6 +95,9 @@ Write to the length given; past it, the last column says what the component does
 
 ## Building it in code
 
+- Size the marker column in rem, wide enough for the list's longest number, so "10." never runs into the text when text is at 200%
+- Draw the bullet with a border, not a background, which a contrast theme removes
+
 ### Props
 
 | Name | Type | Default | Required | Description |
@@ -108,6 +112,8 @@ Write to the length given; past it, the last column says what the component does
 
 Generated from the plan that builds the design-file component: 12 members. Values are token names; a px value appears only where the build writes a number.
 
+The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
+
 ### Anatomy
 
 | Part | Kind | In |
@@ -115,7 +121,8 @@ Generated from the plan that builds the design-file component: 12 members. Value
 | `row` | frame | every member |
 | `row/markerBox` | frame | every member |
 | `row/markerBox/bullet` | frame | type=unordered |
-| `row/label` | text | every member |
+| `row/textCell` | frame | every member |
+| `row/textCell/label` | text | every member |
 | `row/markerBox/number` | text | type=ordered |
 | `row/markerBox/icon` | swap | type=icon |
 
@@ -130,92 +137,104 @@ Keyed by `size`, `type`.
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `row` | — | `space.0` | — | — | 120px (literal) | build width 320px (literal) |
-| `row/markerBox` | — | — | `control.size.md.line-box` | `space.300` | — | — |
+| `row/markerBox` | computed: max(0, one label line − icon.size.lg) ÷ 2 / — / — / — | — | `control.size.md.line-box` | `space.300` | — | — |
 | `row/markerBox/bullet` | — | — | `space.100` | `space.100` | — | radius `radius.round` |
+| `row/textCell` | computed: max(0, icon.size.lg − one label line) ÷ 2 / — / — / — | — | — | — | — | — |
 
 **size=x-small, type=unordered**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `row` | — | `space.0` | — | — | 120px (literal) | build width 320px (literal) |
-| `row/markerBox` | — | — | `type.body.xs.line-box` | `space.200` | — | — |
+| `row/markerBox` | computed: max(0, one label line − icon.size.lg) ÷ 2 / — / — / — | — | `type.body.xs.line-box` | `space.200` | — | — |
 | `row/markerBox/bullet` | — | — | `space.075` | `space.075` | — | radius `radius.round` |
+| `row/textCell` | computed: max(0, icon.size.lg − one label line) ÷ 2 / — / — / — | — | — | — | — | — |
 
 **size=small, type=unordered**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `row` | — | `space.0` | — | — | 120px (literal) | build width 320px (literal) |
-| `row/markerBox` | — | — | `control.size.sm.line-box` | `space.250` | — | — |
+| `row/markerBox` | computed: max(0, one label line − icon.size.lg) ÷ 2 / — / — / — | — | `control.size.sm.line-box` | `space.250` | — | — |
 | `row/markerBox/bullet` | — | — | `space.075` | `space.075` | — | radius `radius.round` |
+| `row/textCell` | computed: max(0, icon.size.lg − one label line) ÷ 2 / — / — / — | — | — | — | — | — |
 
 **size=large, type=unordered**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `row` | — | `space.0` | — | — | 120px (literal) | build width 320px (literal) |
-| `row/markerBox` | — | — | `control.size.lg.line-box` | `space.400` | — | — |
+| `row/markerBox` | computed: max(0, one label line − icon.size.lg) ÷ 2 / — / — / — | — | `control.size.lg.line-box` | `space.400` | — | — |
 | `row/markerBox/bullet` | — | — | `space.100` | `space.100` | — | radius `radius.round` |
+| `row/textCell` | computed: max(0, icon.size.lg − one label line) ÷ 2 / — / — / — | — | — | — | — | — |
 
 **size=medium, type=ordered**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `row` | — | `space.0` | — | — | 120px (literal) | build width 320px (literal) |
-| `row/markerBox` | — | — | `control.size.md.line-box` | `space.300` | — | — |
+| `row/markerBox` | computed: max(0, one label line − icon.size.lg) ÷ 2 / — / — / — | — | `control.size.md.line-box` | `space.300` | — | — |
+| `row/textCell` | computed: max(0, icon.size.lg − one label line) ÷ 2 / — / — / — | — | — | — | — | — |
 
 **size=x-small, type=ordered**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `row` | — | `space.0` | — | — | 120px (literal) | build width 320px (literal) |
-| `row/markerBox` | — | — | `type.body.xs.line-box` | `space.200` | — | — |
+| `row/markerBox` | computed: max(0, one label line − icon.size.lg) ÷ 2 / — / — / — | — | `type.body.xs.line-box` | `space.200` | — | — |
+| `row/textCell` | computed: max(0, icon.size.lg − one label line) ÷ 2 / — / — / — | — | — | — | — | — |
 
 **size=small, type=ordered**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `row` | — | `space.0` | — | — | 120px (literal) | build width 320px (literal) |
-| `row/markerBox` | — | — | `control.size.sm.line-box` | `space.250` | — | — |
+| `row/markerBox` | computed: max(0, one label line − icon.size.lg) ÷ 2 / — / — / — | — | `control.size.sm.line-box` | `space.250` | — | — |
+| `row/textCell` | computed: max(0, icon.size.lg − one label line) ÷ 2 / — / — / — | — | — | — | — | — |
 
 **size=large, type=ordered**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `row` | — | `space.0` | — | — | 120px (literal) | build width 320px (literal) |
-| `row/markerBox` | — | — | `control.size.lg.line-box` | `space.400` | — | — |
+| `row/markerBox` | computed: max(0, one label line − icon.size.lg) ÷ 2 / — / — / — | — | `control.size.lg.line-box` | `space.400` | — | — |
+| `row/textCell` | computed: max(0, icon.size.lg − one label line) ÷ 2 / — / — / — | — | — | — | — | — |
 
 **size=medium, type=icon**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `row` | — | `space.0` | — | — | 120px (literal) | build width 320px (literal) |
-| `row/markerBox` | — | — | `control.size.md.line-box` | `space.500` | — | — |
+| `row/markerBox` | computed: max(0, one label line − icon.size.lg) ÷ 2 / — / — / — | — | — | `space.500` | — | — |
 | `row/markerBox/icon` | — | — | `icon.size.md` | `icon.size.md` | — | — |
+| `row/textCell` | computed: max(0, icon.size.lg − one label line) ÷ 2 / — / — / — | — | — | — | — | — |
 
 **size=x-small, type=icon**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `row` | — | `space.0` | — | — | 120px (literal) | build width 320px (literal) |
-| `row/markerBox` | — | — | `type.body.xs.line-box` | `space.300` | — | — |
+| `row/markerBox` | computed: max(0, one label line − icon.size.lg) ÷ 2 / — / — / — | — | — | `space.300` | — | — |
 | `row/markerBox/icon` | — | — | `icon.size.2xs` | `icon.size.2xs` | — | — |
+| `row/textCell` | computed: max(0, icon.size.lg − one label line) ÷ 2 / — / — / — | — | — | — | — | — |
 
 **size=small, type=icon**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `row` | — | `space.0` | — | — | 120px (literal) | build width 320px (literal) |
-| `row/markerBox` | — | — | `control.size.sm.line-box` | `space.400` | — | — |
+| `row/markerBox` | computed: max(0, one label line − icon.size.lg) ÷ 2 / — / — / — | — | — | `space.400` | — | — |
 | `row/markerBox/icon` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
+| `row/textCell` | computed: max(0, icon.size.lg − one label line) ÷ 2 / — / — / — | — | — | — | — | — |
 
 **size=large, type=icon**
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
 | `row` | — | `space.0` | — | — | 120px (literal) | build width 320px (literal) |
-| `row/markerBox` | — | — | `control.size.lg.line-box` | `space.600` | — | — |
+| `row/markerBox` | computed: max(0, one label line − icon.size.lg) ÷ 2 / — / — / — | — | — | `space.600` | — | — |
 | `row/markerBox/icon` | — | — | `icon.size.lg` | `icon.size.lg` | — | — |
+| `row/textCell` | computed: max(0, icon.size.lg − one label line) ÷ 2 / — / — / — | — | — | — | — | — |
 
 ### Type
 
@@ -223,13 +242,13 @@ Keyed by `size`.
 
 | Members | Part | Text style |
 | --- | --- | --- |
-| size=medium | `row/label` | `type.body.md.default` |
+| size=medium | `row/textCell/label` | `type.body.md.default` |
 | size=medium | `row/markerBox/number` | `type.body.md.default` |
-| size=x-small | `row/label` | `type.body.xs.default` |
+| size=x-small | `row/textCell/label` | `type.body.xs.default` |
 | size=x-small | `row/markerBox/number` | `type.body.xs.default` |
-| size=small | `row/label` | `type.body.sm.default` |
+| size=small | `row/textCell/label` | `type.body.sm.default` |
 | size=small | `row/markerBox/number` | `type.body.sm.default` |
-| size=large | `row/label` | `type.body.lg.default` |
+| size=large | `row/textCell/label` | `type.body.lg.default` |
 | size=large | `row/markerBox/number` | `type.body.lg.default` |
 
 ### Color
@@ -241,21 +260,21 @@ Keyed by `type`.
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `row/markerBox/bullet` | `color.icon.primary` | — | — | — |
-| `row/label` | — | — | `color.text.primary` | — |
+| `row/textCell/label` | — | — | `color.text.primary` | — |
 
 **type=ordered**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `row/markerBox/number` | — | — | `color.text.primary` | — |
-| `row/label` | — | — | `color.text.primary` | — |
+| `row/textCell/label` | — | — | `color.text.primary` | — |
 
 **type=icon**
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
 | `row/markerBox/icon` | — | — | — | `color.icon.primary` |
-| `row/label` | — | — | `color.text.primary` | — |
+| `row/textCell/label` | — | — | `color.text.primary` | — |
 
 ### Nesting and properties
 

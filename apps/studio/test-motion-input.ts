@@ -26,7 +26,7 @@ import { brandTheme, type BrandInput } from '@prism3/engine';
 import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import * as store from './src/state/store';
 import * as M from './src/state/motion-input';
-import { motionDefaultInput } from './src/state/motion-default';
+import { motionBeforeInput, motionDefaultInput } from './src/state/motion-default';
 import * as T from './src/state/track-input';
 import * as C from './src/state/curve-input';
 import { readFileSync } from 'node:fs';
@@ -108,6 +108,24 @@ console.log("\n#4571 4. Compare's default: every motion lever dropped but tempo 
     "#4571 Compare's default resolves to the motion of a brand that set only its tempo");
 }
 
+console.log("\n#5484 4b. Compare's Before: the brand as it is, with the motion it opened with (Q-MO5 A)");
+{
+  // Typed by hand: each side's motion, and a shadow and a mode lever that are not motion and must stay as they are now.
+  const opened = { name: 'Before fixture', shadow: { softness: 0.4 }, motionPersonality: { tempo: 'relaxed', presets: { pop: { delay: 'delay.show' } } },
+    modeLevers: { dark: { tempo: 'snappy', easings: { enter: 'calm' }, shadow: { softness: 0.1 } }, contrast: { tempo: 'relaxed' } } } as unknown as BrandInput;
+  const now = { name: 'Before fixture', shadow: { softness: 0.9 }, motionPersonality: { tempo: 'snappy', easingRoles: { enter: 'expressive' } },
+    modeLevers: { dark: { easings: { enter: 'standard', exit: 'calm' }, shadow: { softness: 0.2 } }, dim: { tempo: 'snappy' } } } as unknown as BrandInput;
+  const was = JSON.stringify([opened, now]);
+  const b = motionBeforeInput(now, opened);
+  ok(canon(b) === canon({ name: 'Before fixture', shadow: { softness: 0.9 }, motionPersonality: { tempo: 'relaxed', presets: { pop: { delay: 'delay.show' } } },
+    modeLevers: { dark: { tempo: 'snappy', easings: { enter: 'calm' }, shadow: { softness: 0.2 } }, contrast: { tempo: 'relaxed' } } }),
+    `#5484 Before takes the tempo, roles, presets and each mode's tempo and easings the brand opened with, and nothing else (${JSON.stringify(b)})`);
+  ok(JSON.stringify([opened, now]) === was, '#5484 Before never changes either brand it is given');
+  const plain = motionBeforeInput(now, { name: 'Before fixture' } as unknown as BrandInput);
+  ok(!('motionPersonality' in plain) && JSON.stringify(plain.modeLevers) === '{"dark":{"shadow":{"softness":0.2}}}',
+    `#5484 a brand that opened with no motion levers has a Before with none (${JSON.stringify(plain)})`);
+}
+
 console.log('\n#4571 5. Track overrides, one element of one pattern (PR 5, §4.3)');
 {
   load('harbor');
@@ -139,12 +157,13 @@ console.log('\n#4571 5. Track overrides, one element of one pattern (PR 5, §4.3
     '#4571 the imported brand plays the same motion as the edited one');
 
   // R7: the engine refuses a pattern whose every track goes off; Studio keeps the last good brand and says why.
+  store.rebuild();
   T.setTrackField('fade/in', 'element.opacity', 'reduced', 'off');
   store.rebuild();
   ok(!!store.lastError && store.lastError.includes('R7') && store.lastError.includes("fade/in"), `#4571 every track of a pattern off is refused in the engine's words (${store.lastError})`);
-  T.setTrackField('fade/in', 'element.opacity', 'reduced', undefined);
+  ok(!JSON.stringify(tracks()).includes('fade/in'), '#6053 the refused kind goes back by itself');
   store.rebuild();
-  ok(store.lastError === null, '#4571 putting the reduced kind back clears the refusal');
+  ok(store.lastError === null, '#4571 the next edit clears the refusal');
 
   T.resetTrack('toast/enter', 'toast.transform');
   ok(JSON.stringify(tracks()) === '{"dialog/enter":{"panel.transform":{"scale":0.9}}}', `#4571 a track reset removes its key and its emptied pattern (${JSON.stringify(tracks())})`);

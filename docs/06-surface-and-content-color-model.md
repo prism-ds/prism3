@@ -1,7 +1,7 @@
-# 06 — Surface & content colour model (proposal)
+# 06 — Surface & content colour model
 
-**Status:** proposal, for red-line. Supersedes parts of the current semantic
-layer once accepted. Date: 2026-06-29.
+**Status:** accepted and built; this is the model the engine emits (status updated 2026-12-24). It
+was written as a proposal on 2026-06-29, so it still speaks of the layer it replaced as current.
 
 > This rewrites the *semantic colour vocabulary* — the background / foreground /
 > text / icon / action / border roles — not the primitive ramps or the generation
@@ -86,7 +86,7 @@ a marker inside each family, so the inverse form of any role is `inverse.` + its
 | `foreground.tertiary` | ~neutral.100 | neutral.750 | a third surface step |
 | `inverse.foreground.primary…tertiary` | neutral.900…700 | … | dark surfaces in light mode (the strong/bold neutral fill; ex-`foreground.primary=950` lands here) |
 | `foreground.{brand,success,warning,danger,info}` | semantic.600 | … | **bold** solid semantic fills (filled badge / banner / button) |
-| `foreground.{…}-subtle` | semantic.50 | the solid fill at `opacity.20` (#5792) | **subtle** semantic tints (light-red banner surface, etc.) |
+| `foreground.{…}-subtle` | semantic.025 on a white page; the solid fill at `opacity.10` on a gray one lighter than 400 (#5976) | the solid fill at `opacity.20` (#5792) | **subtle** semantic tints (light-red banner surface, etc.) |
 
 Tonal **in both modes** — surfaces step in tone; **shadow is additive** for things
 that genuinely float (a dialog = a foreground surface + `shadow.lg`), not the sole
@@ -178,7 +178,8 @@ Owner decision, amending Q3049.4 on #3049, which made the card the default.
   their panel with it, so all three turn white. High contrast light was already white in every example brand.
   The shadcn/ui and Tailwind themes' `popover` binds it too since #5812 (owner decision, 2026-12-22), so it follows
   the same setting.
-- **What it leaves.** Dark and high contrast dark, where the panel holds the card surface whatever the setting says.
+- **What it leaves.** Dark, where the panel holds the card surface whatever the setting says, or one step past it on a
+  black page (#5976, below), and high contrast dark, which has its own step (#5792, below).
   Their values are decided on #5792.
 - **No border on dialogs** (owner, 2026-12-22, #3103). The panel separates from the page by its surface, its shadow
   and the scrim. Popover and Menu keep the hairline edge they have.
@@ -322,6 +323,37 @@ Owner decision Q5792.6 B and F. Dialogs have no border (#3103), so the surface a
   limit on it too. The gray button, the disabled fill and the quiet status tints step from it, to 800, 700 and 850.
 - **The shadow.** In every dark mode each layer is black at 2.5 times light's alpha, the inset too. It was reduced and
   tinted. A dark mode that sets its own `shadow.tint` keeps its color; the strength is not a setting.
+
+#### Decided (2026-12-23, #5976): a black dark page lifts its menus and dialogs one step above the card
+
+Owner decision Q-BL3.3 A. A brand that sets `surfaces.dark.base: black` had its second tier, card, menu and dialog on one
+step, 950, where no shadow shows on the page.
+
+- **The panel.** `foreground.raised` is the step past the card there: 900 over a 950 card.
+- **Every color clears its limit there.** The panel is that mode's contrast floor, as in high contrast dark. In practice
+  the success text and icon go one step lighter, and a red brand's danger border. A deep brand color's links and text
+  buttons do too, to stay readable on a status background inside a dialog. Button fills don't move.
+- **The tracks step up too** (owner decision Q-BL3.6 A, 2026-12-24). `foreground.secondary` is 850 and `foreground.tertiary`
+  800, or a progress or tab track would be the dialog's own color. A field's or switch's edge must still reach 3:1 drawn
+  on either, so `field.border.*` steps lighter, and so do the danger, warning and success borders a field takes in those
+  states. The status borders are shared, so banners and badges on that page get them as well.
+- **Only a black page.** At 950 the card and menu already stand off the page, and the owner declined to move them. Every
+  other dark page keeps its panel on the card.
+- **A brand's own colors win.** An override of `foreground.raised` stays, and one of the card still carries the panel.
+  Either one turns the lift off in that mode, grays and edges included, so the brand keeps every color it had.
+
+#### Decided (2026-12-23, #5976): on a gray light page, quiet status backgrounds are the status color at 10%
+
+Owner decisions Q-R10.7 B and Q-BL3.1 A. They took the first ramp step past the page, so the darker the page, the more
+vivid they were: mint, orange, pink and sky banners on a page at 100.
+
+- **The wash.** `foreground.{brand,success,warning,danger,info}-subtle` is that mode's solid fill at `opacity.10`, as dark's
+  is at `opacity.20`. It stands off the page about as far as before, 1.12:1, without the vivid color.
+- **Where.** Light, and an added brand's light, when the page is a gray step lighter than 400. From 400 down the solid step
+  stays: dialogs are white there, and no text color reads on the wash over both. A white page keeps its solid 025 step, and
+  high contrast light, whose page is white, does too (#6023).
+- **Every ink keeps its limit** on the blend over the page, its second tier, a card and a dialog, so some step darker.
+- **A brand's own colors win.** An override of the background stays solid, and one of the solid fill carries the wash.
 
 ## 7. Engine impact
 

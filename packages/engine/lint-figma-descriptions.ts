@@ -30,7 +30,7 @@
  * items-slot host's trailing size note (#2829, owner decision Q438 A) is its own sentence and is not measured. The
  * guidance lines take whatever length the def's text has. Every other rule above holds the whole description. And three more:
  *
- *   SUMMARY    line 1 is the def's `summary`, as authored.
+ *   SUMMARY    line 1 is the def's `summary`, as authored, plus the sizing note on an items-slot host.
  *   USE-WHEN   line 2 is labeled `Use when:` and the rest equals the def's `ai.whenToUse`, backticks dropped.
  *   AVOID-WHEN line 3 is labeled `Avoid when:` and the rest equals the def's `ai.avoidWhen`, backticks dropped.
  *   (a fourth line, or a missing one, is a LINES failure.)
@@ -168,13 +168,14 @@ const HAND_TYPED: Record<string, string> = {
   ].join('\n'),
   badge: [
     'A static status label, count or dot. Nothing to click; color is not meant to be the only signal.',
-    'Use when: A short state or attribute shown next to what it describes (status), an actionable number over an icon button or tab (count), or presence or unread state over an avatar or nav item (dot). Inline style: a quieter status in a list or table row or a card\'s details, where a filled label would draw too much attention.',
+    'Use when: A short state or attribute shown next to what it describes (status), an actionable number over an icon button or tab (count), or presence or unread state over an avatar or nav item (dot). Inline style: a quieter status in a list or table row or a card\'s details, where a filled label would draw too much attention. Count and dot come only in bold, so set emphasis to bold first, then type.',
     'Avoid when: The user can click, toggle or remove it (use Tag), the message is feedback about an action (use Toast or Banner), or the color would be the only signal.',
   ].join('\n'),
 };
 const noTicks = (s: string): string => s.split('`').join('');
 const SUMMARY_RULES = FIGMA_RULES.filter((r) => r.name === 'EMPTY' || r.name === 'LENGTH');
-/** The items-size note an items-slot host's summary ends with (Q438 A), in its two wordings, typed here. */
+/** The items-size note an items-slot host's line 1 ends with (Q438 A), after the def's summary and in Figma only (#4204), in its two
+ *  wordings, typed here. Which defs carry it is `lint-component-docs.ts`'s to hold. */
 const ITEMS_SIZE_NOTE = / (?:Size applies|Size and orientation apply) to the items you haven't edited\. After editing an item, select the items and set their size(?: and orientation)?\.$/;
 const WHOLE_RULES = FIGMA_RULES.filter((r) => r.name !== 'LENGTH');
 let componentsChecked = 0;
@@ -187,7 +188,7 @@ for (const def of componentDefs) {
   if (lines.length !== 3) failures.push(`LINES  ${where} — ${lines.length} line(s), not 3 (the summary, Use when, Avoid when)\n      "${d}"`);
   const [summary = '', use = '', avoid = ''] = lines;
   for (const r of SUMMARY_RULES) { const why = r.test(summary.replace(ITEMS_SIZE_NOTE, '')); if (why) failures.push(`${r.name}  ${where} (summary line) — ${why}\n      "${summary}"`); }
-  if (summary !== def.summary) failures.push(`SUMMARY  ${where} — line 1 is not the def's summary\n      got  "${summary}"\n      want "${def.summary}"`);
+  if (summary.replace(ITEMS_SIZE_NOTE, '') !== def.summary) failures.push(`SUMMARY  ${where} — line 1 is not the def's summary\n      got  "${summary}"\n      want "${def.summary}"`);
   const guided: Array<[string, string, string, string]> = [['USE-WHEN', 'Use when: ', use, def.ai.whenToUse], ['AVOID-WHEN', 'Avoid when: ', avoid, def.ai.avoidWhen]];
   for (const [rule, label, line, field] of guided) {
     if (!line.startsWith(label)) failures.push(`${rule}  ${where} — the line is not labeled "${label.trim()}"\n      "${line}"`);

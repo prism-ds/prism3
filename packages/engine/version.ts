@@ -817,6 +817,13 @@ export const CONTRACT_VERSION = '19.0.0';
  * component SCHEMA is the model a contract is written in, and the two are versioned apart from each other and from
  * the token contract above.
  *
+ * WHO WRITES BOTH NUMBERS (#5976, owner decision 2026-12-23, choice 2 B): `CONTRACT_VERSION` and
+ * `COMPONENT_CONTRACT_VERSION` move once per release, written by the fold, by the highest class the folded notes declare
+ * (`token-contract:` and `component-contract:`, each fix, additive or breaking). A PR edits neither, and adds no entry to
+ * the histories here: the reason goes in its change note, and the changelog names the number. `COMPONENT_SCHEMA_VERSION`
+ * is the published format, so the PR that changes the shape still raises it. This stands here, away from the constants,
+ * so it can't conflict with a PR that took a number before.
+ *
  *  - `COMPONENT_SCHEMA_VERSION`   — "can my reader still parse a component contract?" The model: the published shape of
  *                                   one component's entry, as `schema/component-defs.schema.json` states it. Its
  *                                   MAJOR.MINOR is that schema's `$id` and the export's `format`
@@ -902,9 +909,15 @@ export const CONTRACT_VERSION = '19.0.0';
  *   2026-12-22). `2x-small` is added at 16px, and `x-small`, which was 16px, is 18px. The gate reads an added value, a
  *   MINOR; it is raised as a MAJOR because `x-small` still resolves and draws larger. The migration is `x-small` →
  *   `2x-small`. In Figma `spinner/x-small` is renamed `spinner/2x-small` in place. Other components' `x-small` don't move.
+
+ * 8.1.0 (the contract, MINOR): Select and Code input gain `hideLabel`, off by default (#5577, owner decision of
+ *   2026-12-22). Search field's and Slider's `hideLabel` default moves from false to true (a PATCH on its own), so their
+ *   labels are hidden by default, and Slider's `header` axis leads with `value`. No name moves.
+ * 8.2.0 (the contract, MINOR): Provider logo's `name` gains four white social marks, `social/<provider>-white` for
+ *   discord, github, pinterest and twitch (#6030, owner decision of 2026-12-23). No name moves.
  */
 export const COMPONENT_SCHEMA_VERSION = '1.10.0';
-export const COMPONENT_CONTRACT_VERSION = '8.0.0';
+export const COMPONENT_CONTRACT_VERSION = '8.2.0';
 
 /** A guaranteed path that was removed, and where its consumers should point instead. */
 export type Deprecation = {
@@ -912,9 +925,12 @@ export type Deprecation = {
   path: string;
   /** The path that replaces it. Must exist in the CURRENT guaranteed set — gated, see `classify`. */
   replacedBy: string;
-  /** The `CONTRACT_VERSION` that retired it. */
+  /** The `CONTRACT_VERSION` that retired it. A new entry writes `PENDING_CONTRACT`, and the fold fills it (#5976). */
   since: string;
 };
+
+/** The `since` of an entry no fold has numbered yet: the next `CONTRACT_VERSION`, which only the fold knows. */
+export const PENDING_CONTRACT = '{{CONTRACT_VERSION}}';
 
 /**
  * A guaranteed path whose NAME was given to another step, while what it named moved to `replacedBy` (#4017).
@@ -1015,7 +1031,9 @@ const VEIL_RUNG_RENAMES: ReadonlyArray<readonly [string, string, string]> = [
   ['light', 'large', 'subtle'], ['light', 'body', 'medium'], ['light', 'enhanced', 'strong'],
 ];
 
-export const DEPRECATIONS: Deprecation[] = [
+// Built in a function marked pure, so a bundle that never reads the history leaves it out: the web Studio reads none of
+// it, and the calls that build it (`flatMap`, `map`) made a bundler keep all of it, 2.4 KB of the page's gzip.
+export const DEPRECATIONS: Deprecation[] = /* @__PURE__ */ (() => [
   { path: 'motion.easing.enter', replacedBy: 'motion.easing.decelerate', since: '2.0.0' },
   { path: 'motion.easing.exit', replacedBy: 'motion.easing.accelerate', since: '2.0.0' },
   { path: 'motion.easing.emphasized', replacedBy: 'motion.easing.expressive', since: '2.0.0' },
@@ -1364,11 +1382,13 @@ export const DEPRECATIONS: Deprecation[] = [
     replacedBy: `color.veil.${pol}.${newR}`,
     since: '10.0.0',
   })),
-];
+])();
 
 /** Semver levels, ordered — `LEVELS.indexOf` is the comparison. */
 export const LEVELS = ['none', 'patch', 'minor', 'major'] as const;
 export type Level = typeof LEVELS[number];
+/** The word a change note declares for each level of contract change (#5976). `none` has no line. */
+export const CONTRACT_CLASS = { patch: 'fix', minor: 'additive', major: 'breaking' } as const;
 
 /** The committed baseline's shape (`schema/token-contract.json`). */
 export type Contract = {

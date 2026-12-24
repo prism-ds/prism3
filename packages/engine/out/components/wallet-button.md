@@ -56,7 +56,7 @@ Offer the wallets the checkout accepts as a row or stack of buttons, each the sa
 ## Accessibility
 
 - **Keyboard:** Tab reaches the button; Enter or Space starts the provider's payment sheet. The provider's element handles the keys.
-- **Focus:** The focus ring around the provider's button at keyboard focus.
+- **Focus:** The focus ring around the provider's button at keyboard focus. On an inverse band, use the inverse focus ring. The page can't tell when a button inside a provider's iframe has keyboard focus, so there the provider's own indicator is the one people see: check it with the keyboard for each provider.
 - **Screen readers:** button, drawn and named by the provider's element
 
   The provider's element supplies the role and the accessible name, translated by the provider. Add no label of your own, which would announce the provider twice.
@@ -90,6 +90,8 @@ The provider's wording, in the provider's language handling. Nothing to write.
 
 ## Building it in code
 
+- Give PayPal's own script a slot of at least 150px: its button overflows a narrower one
+
 ### Props
 
 | Name | Type | Default | Required | Description |
@@ -102,6 +104,8 @@ The provider's wording, in the provider's language handling. Nothing to write.
 ## Specs
 
 Generated from the plan that builds the design-file component: 68 members. Values are token names; a px value appears only where the build writes a number.
+
+The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

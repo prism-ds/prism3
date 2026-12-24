@@ -79,7 +79,7 @@ export const WRITE_CMDS = new Set(['apply-theme', 'build-components', 'file-setu
   'swap-instances', 'restyle-text']);
 /** #5085: the agent-link commands that never write, whatever their args. Literal, like the write lists; `isWrite` needs no
  *  entry for them, and the list exists so `selftest-figma.ts` can hold every plugin command to exactly one class. */
-export const READ_CMDS = new Set(['status', 'readback', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'context', 'size-usage']);
+export const READ_CMDS = new Set(['status', 'readback', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'context', 'size-usage', 'stop-run']);
 export const CONFIRMED_WRITE_CMDS = new Set(['prune', 'update-components', 'update-file', 'panels-clean', 'set-override',
   // #5317: the Phase 2c layer writes. A preview writes nothing; a confirm saves its own named version (args.version) first.
   'rename-layers', 'set-layout', 'annotate', 'set-text']);

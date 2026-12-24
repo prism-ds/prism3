@@ -9,7 +9,7 @@
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Page surface — the base canvas",
+      "description": "Page surface — the base page",
       "value": {
         "r": 0.0941176488995552,
         "g": 0.09019608050584793,
@@ -1409,16 +1409,16 @@
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Primary fill, hover — 3:1 on background/secondary",
+      "description": "Primary fill, hover — 2:1 on background/secondary",
       "value": {
-        "r": 0.4156862795352936,
-        "g": 0.5882353186607361,
-        "b": 0.5843137502670288,
+        "r": 0.16078431904315948,
+        "g": 0.4470588266849518,
+        "b": 0.4470588266849518,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/primary/400"
+        "name": "hds/core/palette/primary/550"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-interactive-primary-fill-hover)"
@@ -1431,16 +1431,16 @@
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Primary fill, pressed — 3:1 on background/secondary",
+      "description": "Primary fill, pressed — 2:1 on background/secondary",
       "value": {
-        "r": 0.5568627715110779,
-        "g": 0.6784313917160034,
-        "b": 0.6745098233222961,
+        "r": 0,
+        "g": 0.4000000059604645,
+        "b": 0.4000000059604645,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/primary/300"
+        "name": "hds/core/palette/primary/600"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-interactive-primary-fill-pressed)"
@@ -1895,16 +1895,16 @@
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Destructive fill, hover — 3:1 on background/secondary",
+      "description": "Destructive fill, hover — 2:1 on background/secondary",
       "value": {
-        "r": 0.8941176533699036,
-        "g": 0.3960784375667572,
-        "b": 0.35686275362968445,
+        "r": 0.7215686440467834,
+        "g": 0.239215686917305,
+        "b": 0.21176470816135406,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/danger/400"
+        "name": "hds/core/palette/danger/550"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-interactive-destructive-fill-hover)"
@@ -1917,16 +1917,16 @@
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Destructive fill, pressed — 3:1 on background/secondary",
+      "description": "Destructive fill, pressed — 2:1 on background/secondary",
       "value": {
-        "r": 0.9137254953384399,
-        "g": 0.5568627715110779,
-        "b": 0.5176470875740051,
+        "r": 0.6431372761726379,
+        "g": 0.20000000298023224,
+        "b": 0.1764705926179886,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/danger/300"
+        "name": "hds/core/palette/danger/600"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-interactive-destructive-fill-pressed)"

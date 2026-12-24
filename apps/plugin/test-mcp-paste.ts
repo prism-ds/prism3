@@ -70,6 +70,7 @@ import { EXAMPLE_BRANDS_JSON as exampleBrands } from '@prism3/engine';
 import { runApplyTheme, themePlans } from './src/apply-theme';
 import { pack, unpack, componentFigma, runComponentEmit } from './src/mcp-steps';
 import { themeDue, emissionOf, EMISSION_KEY } from './src/theme-emission';
+import { LEFT_OUT_KEY } from './src/theme-left-out';
 import { readRecord, recordOf } from './src/theme-record';
 import { NS } from './src/persist-figma';
 import { renameMap, CORE_COLLECTION } from '@prism3/engine/figma';
@@ -138,7 +139,9 @@ const snapshot = (f: FileShim) => {
     const { id: _id, boundVariables, ...rest } = s;
     return { ...deep(rest), boundVariables: bound(boundVariables) };
   }).sort((a: any, b: any) => (a.name < b.name ? -1 : 1))]));
-  return { collections, variables, styles, root: f.rootRecord() };
+  // #6077: the paste doesn't record what its scripts left out (#6017), so that one key is Apply Theme's alone.
+  const { [`${NS}/${LEFT_OUT_KEY}`]: _leftOut, ...root } = f.rootRecord();
+  return { collections, variables, styles, root };
 };
 type Snap = ReturnType<typeof snapshot>;
 const J = (x: unknown) => JSON.stringify(x);
@@ -1127,7 +1130,7 @@ await section('set description', async () => {
   // → `/unrecorded`; the record never written → `/refreshed`; `out.set` unread → `/refused set`.
   const BADGE = [
     'A static status label, count or dot. Nothing to click; color is not meant to be the only signal.',
-    "Use when: A short state or attribute shown next to what it describes (status), an actionable number over an icon button or tab (count), or presence or unread state over an avatar or nav item (dot). Inline style: a quieter status in a list or table row or a card's details, where a filled label would draw too much attention.",
+    "Use when: A short state or attribute shown next to what it describes (status), an actionable number over an icon button or tab (count), or presence or unread state over an avatar or nav item (dot). Inline style: a quieter status in a list or table row or a card's details, where a filled label would draw too much attention. Count and dot come only in bold, so set emphasis to bold first, then type.",
     'Avoid when: The user can click, toggle or remove it (use Tag), the message is feedback about an action (use Toast or Banner), or the color would be the only signal.',
   ].join('\n');
   const badge = componentDefs.find((d) => d.id === 'badge')!;

@@ -889,7 +889,8 @@
           "score_consumption",
           "export_theme",
           "list_components",
-          "get_component"
+          "get_component",
+          "get_tokens"
         ]
       }
     },
@@ -952,7 +953,8 @@
           "rename-layers",
           "set-layout",
           "annotate",
-          "set-text"
+          "set-text",
+          "stop-run"
         ]
       }
     },
@@ -960,7 +962,7 @@
       "id": "desktop-bridge",
       "label": "Desktop bridge",
       "status": "partial",
-      "purpose": "A local MCP server that relays agent link commands to the open plugin over a localhost WebSocket and streams progress back. Only the development build of the plugin may open that socket; the release build has no network access.",
+      "purpose": "A local MCP server that relays agent link commands to the open plugin over a localhost WebSocket and streams progress back. The plugin opens that socket while Agent link is on, in a development build and in the released Prism3 Studio. Prism3 Studio Offline makes no network calls, so it never opens it.",
       "sources": [
         "tools/figma-bridge/server.ts",
         "apps/plugin/src/agent-bridge-relay.ts"
@@ -1226,7 +1228,10 @@
             "packages/engine/file-seed.ts"
           ],
           "messages": [
-            "scan-file"
+            "scan-file",
+            "scan-stop",
+            "scan-scope-watch",
+            "select-frame"
           ]
         },
         "agent": {
@@ -1451,13 +1456,34 @@
       }
     },
     {
+      "id": "look-up-tokens",
+      "label": "Look up tokens",
+      "group": "Generate and check",
+      "lanes": {
+        "agent": {
+          "status": "shipped",
+          "via": "get_tokens: one token's value, use and contrast, or every token in a group, for a brand",
+          "sources": [
+            "packages/engine/mcp.ts",
+            "packages/engine/mcp-tokens.ts"
+          ],
+          "mcpTools": [
+            "get_tokens"
+          ],
+          "connections": [
+            "mcp"
+          ]
+        }
+      }
+    },
+    {
       "id": "read-component-contract",
       "label": "Read one component's contract",
       "group": "Generate and check",
       "lanes": {
         "agent": {
           "status": "shipped",
-          "via": "list_components, then get_component: its props, parts and the tokens each may bind, brand-neutral or for a brand",
+          "via": "list_components, then get_component: its props, its accessibility rules, and the token each part takes at each size and state, brand-neutral or for a brand",
           "sources": [
             "packages/engine/mcp.ts",
             "packages/engine/mcp-components.ts"
@@ -1606,7 +1632,7 @@
       "lanes": {
         "agent": {
           "status": "shipped",
-          "via": "update-components: check first, then confirm, with hand edits kept, overwritten or accepted per set; update-file: the sets Update file lists as due, planned and updated by the panel's own rules",
+          "via": "update-components: check first, then confirm, with hand edits kept, overwritten or accepted per set; update-file: the sets Update file lists as due, planned and updated by the panel's own rules; stop-run: stops an agent's own update at its next set",
           "sources": [
             "apps/plugin/src/update-apply.ts",
             "apps/plugin/src/update-plan.ts",
@@ -1614,7 +1640,8 @@
           ],
           "agentCommands": [
             "update-components",
-            "update-file"
+            "update-file",
+            "stop-run"
           ],
           "connections": [
             "agent-link",
