@@ -6,6 +6,7 @@
 - **Tailwind inlines.** Under `@theme inline`, `rounded-md` holds the radius itself, so no later rule can change it. Rows that differ between brands read `--<key>-value`, the shape #4309 chose for shadows. Rows that don't differ stay literals, so Prism3's `@theme` block didn't move at all.
 - **Checked with the real tools before building:** `shadcn add` (4.23.0) merges nested `@scope` rules into a project's CSS, and the Tailwind CLI passes them through, minified too.
 - **The proof is one page with all three files.** `lint-brand-css.ts` [THEME] compiles both themes in stock Tailwind, nests brand and dark, and compares each utility with the token CSS's own name for the role. The two builds share no code.
-- **Brand B's shadcn contrast was never measured.** It is now. It misses the same five pairs every other brand does, recorded under the same decisions (Q2997.8 A, #4387).
+- **Brand B's shadcn contrast was never measured.** It is now, with every check #6079 added, and it passes them.
+- **Links, errors and the delete button's hover are per brand.** #6079 gave them values of their own, which this work didn't know at first: Brand B's links came out Prism3's blue. In a file with more than one brand the hover reads `--destructive-hover-value`. With one it stays the literal.
 - **`contracts.failures` was declared as strings** and has been objects since #4200. A client that checks `outputSchema` would have refused any result with a failure. The declaration is fixed here because these objects gain two fields.
 - **From #5964's review:** the joined token CSS puts its brand rules together at the end, so gzip sees that each is nearly the last one again: 185 to 179 KB.
