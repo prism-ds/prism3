@@ -2198,17 +2198,83 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
    tall, it is the ⓘ beside the title. */
 .p3-remap-title { display: flex; align-items: center; gap: var(--p3-space-100); }
 .p3-pagehead[data-says="line"] .p3-remap-info, .p3-remap[data-says="tip"] > .p3-remap-about { display: none; }
-.p3-remap-at { display: flex; flex: 1 1 0; align-items: center; justify-content: flex-end; gap: var(--p3-space-100); min-width: 0; }
+/* What was read has room for a short name beside the steps, or it takes the next line. */
+.p3-pagehead:has(> .p3-remap-at) { flex-wrap: wrap; row-gap: 0; }
+.p3-remap-at { display: flex; flex: 1 1 calc(var(--p3-ctl-h) * 4); align-items: center; justify-content: flex-end; gap: var(--p3-space-100); min-width: 0; }
 .p3-remap-what { display: flex; align-items: center; gap: var(--p3-space-100); min-width: 0; }
 .p3-remap-what > .p3-ico { flex: none; color: var(--p3-icon-2); }
 .p3-remap-choose { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); gap: var(--p3-space-200); align-items: start; }
 .p3-frame[data-w="narrow"] .p3-remap-choose { grid-template-columns: minmax(0, 1fr); }
 .p3-remap-choose .p3-scope-frames { max-height: calc(var(--p3-ctl-h) * 10); }
-.p3-remap-found { gap: var(--p3-space-150); }
-.p3-remap-found > .p3-review-tiles > .p3-review-tile { flex: 1 1 0; align-content: start; }
+.p3-remap-body { display: grid; gap: var(--p3-space-150); padding: var(--p3-space-200); }
+.p3-remap-body > .p3-review-tiles > .p3-review-tile { flex: 1 1 0; align-content: start; }
 .p3-remap-rows { display: grid; gap: var(--p3-space-025); }
 .p3-remap-rows > .p3-btn.p3-check { padding-inline: 0; }
 .p3-remap-rows .p3-check-text { flex: 1 1 0; justify-content: space-between; }
+/* The step line. Side by side (960px and up, `shell/remap.ts`) every step has its word; under that only the step in hand, and in
+   the narrow tier it stands alone, with "step 3 of 5" after it. */
+.p3-remap-steps { display: flex; align-items: center; margin-left: var(--p3-space-100); }
+.p3-remap-step { display: flex; align-items: center; gap: var(--p3-space-075); color: var(--p3-text-2); }
+.p3-remap-step:not(:first-child)::before { content: ""; width: var(--p3-space-250); margin-inline: var(--p3-space-075) var(--p3-space-025); border-top: var(--p3-bw-hairline) solid var(--p3-field-edge); }
+.p3-remap-stepnum { display: grid; place-items: center; flex: none; box-sizing: border-box; width: var(--p3-space-250); height: var(--p3-space-250); border: var(--p3-bw-hairline) solid var(--p3-field-edge); border-radius: var(--p3-radius-pill); font-size: var(--p3-fs-12); line-height: 1; }
+.p3-remap-stepnum > .p3-ico { width: var(--p3-icon-xs); height: var(--p3-icon-xs); }
+.p3-remap-step[data-at="now"] { color: var(--p3-text); font-weight: var(--p3-fw-strong); }
+.p3-remap-step[data-at="now"] > .p3-remap-stepnum { border-color: var(--p3-text); background: var(--p3-text); color: var(--p3-bg-page); }
+.p3-remap-stepof { display: none; margin-left: var(--p3-space-075); color: var(--p3-text-2); }
+.p3-pagehead[data-cols="one"] .p3-remap-step:not([data-at="now"]) > .p3-remap-stepname, .p3-pagehead[data-cols="one"] .p3-remap-count { display: none; }
+.p3-frame[data-w="narrow"] .p3-remap-step:not([data-at="now"]), .p3-frame[data-w="narrow"] .p3-remap-step::before { display: none; }
+.p3-frame[data-w="narrow"] .p3-remap-stepof { display: inline; }
+.p3-pagehead[data-cols="one"] { gap: var(--p3-space-150); }
+.p3-pagehead[data-cols="one"] .p3-remap-step:not(:first-child)::before { width: var(--p3-space-100); }
+.p3-frame[data-w="narrow"] .p3-pagehead:has(> .p3-remap-at) { padding-block: var(--p3-space-050); }
+.p3-frame[data-w="narrow"] .p3-remap-at { justify-content: space-between; }
+/* Found, Match and Preview fill the window over the bar at its foot, and each scrolls in itself. */
+.p3-remap[data-phase="found"] { box-sizing: border-box; flex: 1 1 auto; grid-template-rows: minmax(0, 1fr); align-content: stretch; width: 100%; max-width: none; min-height: 0; padding-block-end: var(--p3-space-200); }
+.p3-remap-cols { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 11fr) minmax(0, 6fr); gap: var(--p3-space-200); min-height: 0; }
+.p3-remap-panel { grid-template-rows: auto minmax(0, 1fr); gap: 0; min-height: 0; padding: 0; overflow: hidden; }
+.p3-remap-top { display: grid; gap: var(--p3-space-100); padding: var(--p3-space-150) var(--p3-space-200); border-bottom: var(--p3-bw-hairline) solid var(--p3-line-1); }
+.p3-remap-toprow { display: flex; align-items: center; justify-content: space-between; gap: var(--p3-space-100); }
+.p3-remap-toptitle { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--p3-space-025) var(--p3-space-100); }
+.p3-remap-scroll { min-height: 0; overflow: auto; }
+.p3-remap-gtitle { position: sticky; top: 0; z-index: 1; margin: 0; font: inherit; }
+.p3-btn.p3-remap-ghead { justify-content: flex-start; gap: var(--p3-space-150); width: 100%; padding-inline: var(--p3-space-200); border-width: 0 0 var(--p3-bw-hairline); border-color: var(--p3-line-1); border-radius: 0; background-color: var(--p3-levers-bg); text-align: left; }
+.p3-btn.p3-remap-ghead:focus-visible { outline-offset: calc(-1 * var(--p3-focus-width)); }
+.p3-remap-gname { flex: 1 1 0; }
+.p3-remap-empty { padding: var(--p3-space-150) var(--p3-space-200) var(--p3-space-150) calc(var(--p3-space-500) + var(--p3-space-050)); }
+.p3-remap-group > :is(.p3-remap-will, .p3-remap-empty):last-child { border-bottom: var(--p3-bw-hairline) solid var(--p3-line-1); }
+.p3-remap-row { display: grid; grid-template-columns: minmax(0, 5fr) auto minmax(0, 9fr) minmax(0, 6fr); align-items: center; gap: var(--p3-space-150); padding: var(--p3-space-100) var(--p3-space-200); border-bottom: var(--p3-bw-hairline) solid var(--p3-line-1); }
+.p3-remap-from { display: flex; align-items: center; gap: var(--p3-space-100); min-width: 0; }
+.p3-remap-words { display: grid; min-width: 0; }
+.p3-remap-name { overflow: hidden; font-family: var(--p3-font-mono); font-size: var(--p3-fs-12); text-overflow: ellipsis; white-space: nowrap; }
+.p3-remap-arrow { color: var(--p3-icon-2); }
+.p3-remap-chip { flex: none; box-sizing: border-box; width: var(--p3-space-250); height: var(--p3-space-250); border: var(--p3-bw-hairline) solid var(--p3-line-2); border-radius: var(--p3-radius-md); }
+.p3-remap-aa { display: grid; place-items: center; border-style: dashed; border-color: var(--p3-field-edge); color: var(--p3-text-2); font-size: var(--p3-fs-11); }
+.p3-remap-to { min-width: 0; }
+.p3-btn.p3-remap-pick { justify-content: flex-start; gap: var(--p3-space-100); width: 100%; padding-inline: var(--p3-space-100); border: var(--p3-bw-hairline) dashed var(--p3-field-edge); background-color: var(--p3-bg-page); font-weight: var(--p3-fw-default); }
+.p3-btn.p3-remap-pick[data-on="true"] { border-style: solid; }
+.p3-remap-pick[data-on="false"] > .p3-remap-name, .p3-remap-skip { color: var(--p3-text-2); }
+.p3-remap-pick > .p3-ico { flex: none; margin-left: auto; }
+.p3-menu.p3-remap-menu { position: fixed; right: auto; box-sizing: border-box; overflow-y: auto; }
+.p3-remap-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--p3-space-050) var(--p3-space-100); min-width: 0; }
+.p3-remap-close { text-align: end; }
+.p3-remap-close[data-tone="same"] { display: inline-flex; align-items: center; gap: var(--p3-space-050); padding: var(--p3-space-025) var(--p3-space-075); border-radius: var(--p3-radius-md); background: var(--p3-fill-1); color: var(--p3-text); }
+.p3-remap-close[data-tone="same"] > .p3-ico { width: var(--p3-icon-xs); height: var(--p3-icon-xs); color: var(--p3-ok-icon); }
+.p3-remap-close[data-tone="ask"] { color: var(--p3-warn-icon); }
+.p3-btn.p3-remap-use { min-height: var(--p3-ctl-h-xs); padding-inline: var(--p3-space-100); border-color: var(--p3-ctl-edge); }
+.p3-remap-will { display: flex; align-items: center; gap: var(--p3-space-100); padding: var(--p3-space-075) var(--p3-space-200); }
+.p3-remap-pair { display: flex; flex: none; }
+.p3-remap-pair > .p3-remap-chip + .p3-remap-chip { margin-left: calc(-1 * var(--p3-space-050)); }
+.p3-remap-finish { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--p3-space-100); }
+.p3-remap-says { flex: 1 1 0; }
+/* The narrow tier: a role under its value, and the bar's buttons across it. */
+.p3-frame[data-w="narrow"] .p3-remap[data-phase="found"] { gap: var(--p3-space-100); padding-block: var(--p3-space-100); }
+.p3-frame[data-w="narrow"] .p3-remap-top { padding: var(--p3-space-100) var(--p3-space-150); }
+.p3-frame[data-w="narrow"] .p3-remap-body { padding: var(--p3-space-150); }
+.p3-frame[data-w="narrow"] .p3-remap-row { grid-template-columns: minmax(0, 1fr) auto; gap: var(--p3-space-100); padding: var(--p3-space-150); }
+.p3-frame[data-w="narrow"] .p3-remap-arrow { display: none; }
+.p3-frame[data-w="narrow"] .p3-remap-to { grid-area: 2 / 1 / auto / -1; }
+.p3-frame[data-w="narrow"] .p3-remap-finish > .p3-btn-primary { flex: 1 1 auto; }
+.p3-frame[data-w="narrow"] .p3-remap-says { display: none; }
 
 /* ── Start (#2075 S2, Q-SR1 to Q-SR12 A): the sources and the file-scan review, one list in both hosts. Its classes are
    `p3-review-*`, apart from the opening screen's `p3-start-*`, which share the word and not the rules. ── */
@@ -2274,12 +2340,12 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 /* In the bar, a long list of failures scrolls inside itself, so it never fills the window. */
 .p3-review-foot > .p3-review-fail { max-height: calc(var(--p3-ctl-h) * 4); overflow-y: auto; }
 .p3-review-fail > .p3-review-line { color: var(--p3-bad-text); }
-/* #5563: the overview. Tiles, one stacked bar, a legend. Segments are steps of the text color so the bar stays recessive; the
-   legend's order and its shares carry the meaning, never the shade alone. */
+/* #5563: the overview. Tiles, one stacked bar, a legend. The colors are quiet so the bar
+   stays recessive; the legend's names and shares carry the meaning, never a color alone. */
 .p3-review-tiles { display: flex; flex-wrap: wrap; gap: var(--p3-space-100); }
 .p3-review-tile { display: grid; gap: var(--p3-space-025); min-width: var(--p3-space-500); padding: var(--p3-space-100) var(--p3-space-150); border: var(--p3-bw-hairline) solid var(--p3-line-1); border-radius: var(--p3-radius-lg); }
 .p3-review-tilen { font-size: var(--p3-fs-20); font-weight: var(--p3-fw-strong); line-height: var(--p3-lh-compact); }
-.p3-review-bar { display: flex; gap: var(--p3-bw-hairline); height: var(--p3-space-150); overflow: hidden; border-radius: var(--p3-radius-md); background: var(--p3-line-1); }
+.p3-review-bar { display: flex; gap: var(--p3-bw-thick); height: var(--p3-space-150); overflow: hidden; border-radius: var(--p3-radius-md); }
 .p3-review-seg { min-width: var(--p3-bw-thick); }
 .p3-review-legend { display: grid; grid-template-columns: 1fr 1fr; gap: var(--p3-space-050) var(--p3-space-500); margin: 0; padding: 0; list-style: none; }
 .p3-review-leg { display: flex; align-items: baseline; gap: var(--p3-space-075); }
@@ -2293,15 +2359,18 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-review-cands, .p3-review-candlist { display: flex; flex-wrap: wrap; column-gap: var(--p3-space-050); margin: 0; padding: 0; list-style: none; }
 .p3-review-cands:has(> ul) > .p3-review-hint::after { content: ":"; }
 .p3-review-candlist > :not(:last-child)::after { content: ","; }
-.p3-review-key { align-self: center; width: var(--p3-space-100); height: var(--p3-space-100); border-radius: var(--p3-radius-md); }
-/* The bar's colors and its legend's, both set here and nowhere else: a design round is choosing them (#5484). */
-.p3-review-seg[data-tone="0"], .p3-review-key[data-tone="0"] { background: color-mix(in srgb, var(--p3-text) 90%, transparent); }
-.p3-review-seg[data-tone="1"], .p3-review-key[data-tone="1"] { background: color-mix(in srgb, var(--p3-text) 75%, transparent); }
-.p3-review-seg[data-tone="2"], .p3-review-key[data-tone="2"] { background: color-mix(in srgb, var(--p3-text) 60%, transparent); }
-.p3-review-seg[data-tone="3"], .p3-review-key[data-tone="3"] { background: color-mix(in srgb, var(--p3-text) 48%, transparent); }
-.p3-review-seg[data-tone="4"], .p3-review-key[data-tone="4"] { background: color-mix(in srgb, var(--p3-text) 38%, transparent); }
-.p3-review-seg[data-tone="5"], .p3-review-key[data-tone="5"] { background: color-mix(in srgb, var(--p3-text) 28%, transparent); }
-.p3-review-seg[data-tone="6"], .p3-review-key[data-tone="6"] { background: color-mix(in srgb, var(--p3-text) 20%, transparent); }
+.p3-review-key { box-sizing: border-box; flex: none; align-self: center; width: var(--p3-space-150); height: var(--p3-space-150); border-radius: var(--p3-radius-pill); }
+/* Q5484.8 A: a color for each category, the same in the bar and in its dot, whichever categories a file has. The values are
+   SCAN_COLORS (`chrome/tokens.mjs`), fixed and never the open brand's. Start's categories, then Remap's by their own names. */
+:is(.p3-review-seg, .p3-review-key):is([data-group="colors"], [data-group="color"]) { background: var(--p3-scan-colors); }
+:is(.p3-review-seg, .p3-review-key):is([data-group="spacing"], [data-group="space"]) { background: var(--p3-scan-spacing); }
+:is(.p3-review-seg, .p3-review-key)[data-group="radius"] { background: var(--p3-scan-radius); }
+:is(.p3-review-seg, .p3-review-key):is([data-group="family"], [data-group="text"]) { background: var(--p3-scan-family); }
+:is(.p3-review-seg, .p3-review-key)[data-group="weight"] { background: var(--p3-scan-weight); }
+:is(.p3-review-seg, .p3-review-key)[data-group="size"] { background: var(--p3-scan-size); }
+:is(.p3-review-seg, .p3-review-key)[data-group="leading"] { background: var(--p3-scan-leading); }
+:is(.p3-review-seg, .p3-review-key)[data-group="stroke-width"] { background: var(--p3-scan-stroke); }
+:is(.p3-review-seg, .p3-review-key)[data-group="effect"] { background: var(--p3-scan-effect); }
 
 /* ── Export as an area (#2909): the export dialog's parts as a page, never modal ─────────────────────── */
 .p3-export-host { display: contents; }
@@ -2462,7 +2531,7 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 :is([data-tone="skip"], [data-tone="held"]) > .p3-upd-lead-mark > .p3-ico { color: var(--p3-icon-2); }
 /* The ring's arc is the progress fills' accent (#5825), over a track. */
 .p3-upd-lead-mark > .p3-spin::before { border-color: var(--p3-line-1); border-top-color: var(--p3-tool-accent); }
-/* It shows at once: each progress message redraws the row, so a ring that waited to show would never be seen. */
+/* It shows at once, with no wait. */
 .p3-upd-lead-mark > .p3-spin { animation: none; }
 .p3-upd-lead-mark > .p3-spin::before { opacity: 1; animation: p3-spin var(--p3-dur-spin) linear infinite; }
 @media (prefers-reduced-motion: reduce) { .p3-upd-lead-mark > .p3-spin::before { animation-duration: var(--p3-dur-spin-reduced); } }
@@ -2698,6 +2767,16 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
   /* A glyph takes the forced ink, not the chrome color it names: `HighlightText` on a selected control and `GrayText` on a
      disabled one, below. */
   .p3-ico { forced-color-adjust: auto; }
+  /* Q5484.8 A: the scan's bar and dots lose their colors, so each category gets a pattern, the same in both. */
+  :is(.p3-review-seg, .p3-review-key)[data-group] { forced-color-adjust: none; box-sizing: border-box; border: var(--p3-bw-hairline) solid CanvasText; background: CanvasText; }
+  :is(.p3-review-seg, .p3-review-key):is([data-group="spacing"], [data-group="space"]) { background: repeating-linear-gradient(90deg, CanvasText 0 var(--p3-space-025), Canvas 0 var(--p3-space-050)); }
+  :is(.p3-review-seg, .p3-review-key)[data-group="radius"] { background: repeating-linear-gradient(0deg, CanvasText 0 var(--p3-space-025), Canvas 0 var(--p3-space-050)); }
+  :is(.p3-review-seg, .p3-review-key):is([data-group="family"], [data-group="text"]) { background: repeating-linear-gradient(45deg, CanvasText 0 var(--p3-space-025), Canvas 0 var(--p3-space-050)); }
+  :is(.p3-review-seg, .p3-review-key)[data-group="weight"] { background: repeating-linear-gradient(135deg, CanvasText 0 var(--p3-bw-hairline), Canvas 0 var(--p3-space-050)); }
+  :is(.p3-review-seg, .p3-review-key)[data-group="size"] { background: repeating-linear-gradient(90deg, CanvasText 0 var(--p3-bw-hairline), transparent 0 var(--p3-space-050)), repeating-linear-gradient(0deg, CanvasText 0 var(--p3-bw-hairline), Canvas 0 var(--p3-space-050)); }
+  :is(.p3-review-seg, .p3-review-key)[data-group="leading"] { background: Canvas; }
+  :is(.p3-review-seg, .p3-review-key)[data-group="stroke-width"] { background: repeating-linear-gradient(0deg, CanvasText 0 var(--p3-bw-hairline), Canvas 0 var(--p3-space-050)); }
+  :is(.p3-review-seg, .p3-review-key)[data-group="effect"] { background: linear-gradient(CanvasText 50%, Canvas 0); }
   /* Selected, pressed and checked: the system's selection. The weights matrix's check draws a glyph and no text, so it
      needs no opt-out. */
   .p3-btn.p3-chip[aria-pressed="true"],

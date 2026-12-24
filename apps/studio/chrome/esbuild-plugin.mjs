@@ -41,6 +41,7 @@
  *               palette step in its theme (the step its typed path resolves to), by the same path or through an alias,
  *               but a variable the entry names as sharing it; or a
  *               SCOPED_CANARIES or SCOPED_PATH_CANARIES case the check no longer reads.
+ *   [scan]      a SCAN_COLORS value (`tokens.mjs`, Q5484.8 A) is under 3:1 on the card it sits on, in either theme.
  *   [offline]   the output would make a network request: a remote `url()`, an `@import`, or an
  *               `@font-face` that is not a `data:` URI (v6 check 10).
  *   [pairs]     a PAIRS entry (`spec.mjs`) whose two variables are both mapped measures under its
@@ -76,7 +77,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import {
   ROOT, FONTS_DIR, CHROME_FONTS, CHROME_MIN_WEIGHT, C, P, loadModes, resolve, fontFaceCss, fontVarsCss, themeBlock, brandLeaks, BRAND_ALLOW,
-  scanRawStrict, ratio, fmtRatio,
+  scanRawStrict, ratio, fmtRatio, SCAN_COLORS, scanBlock,
 } from './tokens.mjs';
 import { chromeTexts, glyphGaps, glyphWatchFiles, woff2MinWeight } from './glyphs.mjs';
 import { minifyCss, minifyCssKeepingComments } from './minify-css.mjs';
@@ -783,7 +784,7 @@ export function buildChromeCss({ names = SHELL_VARS, chromeCssFile = CHROME_CSS_
   // [variables] used against defined, both ways. A runtime variable (RUNTIME_VARS) counts as defined: the shell sets
   // it, so the map must not define it too, and like every other it must be read.
   for (const n of RUNTIME_VARS) if (names.includes(n)) fail('variables', `--p3-${n} is a runtime variable (RUNTIME_VARS, esbuild-plugin.mjs) and a mapped one (SHELL_VARS); it is one or the other`);
-  const defined = new Set([...names, ...CHROME_FONTS.map(([n]) => n), ...RUNTIME_VARS]);
+  const defined = new Set([...names, ...CHROME_FONTS.map(([n]) => n), ...RUNTIME_VARS, ...Object.keys(SCAN_COLORS).map((k) => `scan-${k}`)]);
   const used = new Set([...code.matchAll(/var\(\s*--p3-([a-z0-9-]+)/g)].map((m) => m[1]));
   for (const u of used) if (!defined.has(u)) fail('variables', `${where}: undefined variable --p3-${u}`);
   for (const d of defined) if (!used.has(d)) fail('variables', `mapped but unused variable --p3-${d} (${where} never reads it)`);
@@ -822,6 +823,11 @@ export function buildChromeCss({ names = SHELL_VARS, chromeCssFile = CHROME_CSS_
       else if (!(r >= floor)) fail('pairs', `${fg} on ${bg} in ${mode}: ${fmtRatio(r)} < ${floor}:1 (${what})`);
     }
   }
+  // [scan] a category's color is a graphic (WCAG 1.4.11), on the card it sits on, in both themes.
+  for (const [k, both] of Object.entries(SCAN_COLORS)) for (const [i, mode] of ['light', 'dark'].entries()) {
+    const on = ratio(both[i], colorOf(mode, 'bg-page'));
+    if (!(on >= 3)) fail('scan', `--p3-scan-${k} on --p3-bg-page in ${mode}: ${fmtRatio(on)} < 3:1 (SCAN_COLORS, tokens.mjs)`);
+  }
   // Represented, not counted: every mapped color variable takes part in an evaluated pair, or is
   // listed in DECORATIVE (spec.mjs) as carrying no contrast duty.
   for (const r of rows.light) {
@@ -844,15 +850,18 @@ ${iconNotice.replace(/\*\//g, '* /').split('\n').map((l) => `   ${l}`.trimEnd())
 :root, [data-theme="light"] {
   color-scheme: light;
 ${themeBlock(modes.light, rows.light)}
+${scanBlock('light')}
 }
 [data-theme="dark"] {
   color-scheme: dark;
 ${themeBlock(modes.dark, rows.dark)}
+${scanBlock('dark')}
 }
 @media (prefers-color-scheme: dark) {
   [data-theme="system"] {
     color-scheme: dark;
-${themeBlock(modes.dark, rows.dark).replace(/^/gm, '  ')}
+${`${themeBlock(modes.dark, rows.dark)}
+${scanBlock('dark')}`.replace(/^/gm, '  ')}
   }
 }
 ${shippedRules(src)}`;
