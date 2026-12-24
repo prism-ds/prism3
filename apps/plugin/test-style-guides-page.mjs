@@ -180,7 +180,7 @@ const openPage = async (width = 1280, height = 820, record = RECORD) => {
       const m = e.data && e.data.pluginMessage;
       if (m && /^(style-guide|file-setup|doc-settings-save|file-sets|apply-theme|build-components|draw-specs|panels-clean)/.test(m.type)) window.__sent.push(m);
       if (!m || m.type !== 'doc-settings-save') return;
-      const { guidesDrawn, ...sent } = m.settings, was = window.__file, own = was.styleGuide, sg = sent.styleGuide;
+      const { guidesDrawn, guidesOver, ...sent } = m.settings, was = window.__file, own = was.styleGuide, sg = sent.styleGuide;
       const styleGuide = guidesDrawn ? { ...sg, ...own, added: ((own ?? sg).added ?? []).filter((k) => !guidesDrawn.includes(k)) } : sg ? { ...own, ...sg, ...(own?.opt && sg.opt ? { opt: { ...own.opt, ...sg.opt } } : {}) } : own;
       window.__file = { ...was, ...sent, cover: sent.cover ?? was.cover, styleGuide };
     });
@@ -1003,6 +1003,29 @@ console.log('\nthe file\'s choice: None, All tables, Chosen tables (#5410, #5411
   await until(page, 'the Style guides row back', () => !!document.querySelector('[data-p3="update-row-guides"]'));
   ok(canon(await kept()) === canon({ choice: 'chosen', list: LIST, added: [] }) && await row() === '1 table' && (await choice()).tree,
     `#5413 panel: back on Chosen, the table that is gone is listed to be drawn again (${await row()}, ${JSON.stringify(await kept())})`);
+  ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
+  await page.close();
+}
+{
+  // #5948: this panel opened knowing Primary chosen; another panel has added Text since. The add says what this one knew, the
+  // answer brings Text, and Text is ticked here, so the next add keeps it. The answer is typed, as `saveDocSettings` lays it.
+  // (mutations: `guidesOver` not sent → `#5948 panel: an add`; the news not ticked → `#5948 panel: the next add`)
+  const KNEW = { ...SAVED, tables: [ALL_KEYS[1]], choice: 'chosen', list: [ALL_KEYS[1]], added: [] };
+  const { page, errors } = await openPage(1280, 820, { panels: true, cover: true, styleGuide: KNEW });
+  await post(page, { type: 'style-guide-catalog', catalog: CAT });
+  await treeDrawn(page);
+  const add = async (n) => { await hooks.click(page.locator('[data-p3="sg-add"]')); await posted(page, 'doc-settings-save', n); return lastSave(await read(page)); };
+  const first = await add(1);
+  ok(canon(first?.guidesOver) === canon({ added: [], list: [ALL_KEYS[1]] }) && canon(first?.styleGuide) === canon({ choice: 'chosen', added: [ALL_KEYS[1]], list: [ALL_KEYS[1]] }),
+    `#5948 panel: an add sends its tables, and the queue and list this panel knew (${JSON.stringify(first)})`);
+  const both = [ALL_KEYS[3], ALL_KEYS[1]];
+  const answer = { ...KNEW, tables: both, added: both, list: both };
+  await page.evaluate((g) => { window.__file = { ...window.__file, styleGuide: g }; }, answer);
+  await post(page, { type: 'doc-settings', settings: await page.evaluate(() => window.__file) });
+  await until(page, 'both tables counted', () => (document.querySelector('[data-p3="sg-add"]')?.textContent ?? '').startsWith('Add 2 tables'));
+  const second = await add(2);
+  ok(canon(second?.styleGuide?.added?.slice().sort()) === canon(both.slice().sort()) && canon(second?.styleGuide?.list?.slice().sort()) === canon(both.slice().sort()) && sentOf(await read(page), 'doc-settings-save').length === 2,
+    `#5948 panel: the next add keeps the table another panel added, and hearing of it saves nothing (${JSON.stringify(second?.styleGuide)})`);
   ok(errors.length === 0, `no console errors (${errors.slice(0, 2).join(' · ')})`);
   await page.close();
 }
