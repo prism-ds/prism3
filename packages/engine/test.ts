@@ -13980,9 +13980,10 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
     `standard/two cases: a color this format reads, given twice in two cases, is refused, and an unused one is not (got ${JSON.stringify([refusal('  Primary: "#ff0000"\n'), refusal('  accent: "#ff0000"\n  Accent: "#00ff00"\n')])})`);
 }
 // AN ACCENTED NAME KEEPS ITS LETTERS IN THE FILE NAMES (#6210). The ids are typed here.
-// MUTATIONS, each failing here by name: `normalize('NFD')` dropped → `brand id/accents`; `LETTERS` not applied → the same.
+// MUTATIONS, each failing here by name: `normalize('NFD')` dropped → `brand id/accents`; `LETTERS` not applied, or any one letter
+// taken out of it → the same, naming the brand.
 {
-  const IDS: Array<[string, string]> = [['Église', 'eglise'], ['Ünï Cödé', 'uni-code'], ['E\u0301glise', 'eglise'], ['Ångström & Søn', 'angstrom-son'], ['Łódź', 'lodz'], ['Weiß Æther Œuvre', 'weiss-aether-oeuvre'], ['İzmir Işık', 'izmir-isik'],
+  const IDS: Array<[string, string]> = [['Église', 'eglise'], ['Ünï Cödé', 'uni-code'], ['E\u0301glise', 'eglise'], ['Ångström & Søn', 'angstrom-son'], ['Łódź', 'lodz'], ['Weiß Æther Œuvre', 'weiss-aether-oeuvre'], ['İzmir Işık', 'izmir-isik'], ['Þór Ðorđe', 'thor-dorde'], ['Ħal Ŋala', 'hal-nala'],
     ["Joe's Diner", 'joes-diner'], ['Acme Corp', 'acme-corp'], ['  -Acme--2-  ', 'acme-2'], ['日本', 'brand'], ['', 'brand']];
   const off = IDS.filter(([name, id]) => idFromName(name) !== id).map(([name, id]) => `${name}: ${idFromName(name)}, not ${id}`);
   ok(off.length === 0, `brand id/accents: a name's accented letters keep their letter, and a plain name's id is what it was (${off.join('; ') || `all ${IDS.length}`})`);
