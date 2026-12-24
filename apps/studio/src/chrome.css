@@ -2414,6 +2414,11 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-upd-tile { flex: none; display: inline-flex; align-items: center; justify-content: center; width: var(--p3-space-300); height: var(--p3-space-300);
   border-radius: var(--p3-radius-md); background: var(--p3-fill-2); color: var(--p3-icon-2); }
 .p3-upd-pick > .p3-upd-qtext { gap: 0; padding-top: 0; }
+/* #6349: a run row's name and state. The name asks for its longest word and takes what is left; a state that doesn't fit
+   beside that goes under it, from the name's start. */
+.p3-upd-runmain { display: flex; flex: 1; flex-wrap: wrap; align-items: center; column-gap: var(--p3-space-100); min-width: 0; }
+.p3-upd-runmain > .p3-upd-qtext { flex: 1 1 min-content; gap: 0; padding-top: 0; }
+.p3-upd-runmain > .p3-upd-qtext > .p3-upd-setname { min-width: auto; overflow-wrap: break-word; }
 .p3-upd-pick[data-tall="true"] { align-items: flex-start; }
 .p3-upd-pick[data-tall="true"] > :is(.p3-upd-boxgap, .p3-upd-tile) { margin-block-start: var(--p3-space-075); }
 .p3-upd-pick[data-tall="true"] > :is(.p3-upd-box, .p3-upd-more, .p3-upd-keptsel) { margin-block-start: var(--p3-space-050); }
