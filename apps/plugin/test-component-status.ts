@@ -171,6 +171,14 @@ const values = (r: Read): string[][] => r.status.flatMap((s) => ('values' in s ?
   is([kinds(r), values(r)], [['unknown differs'], [['root', 'property Show ribbon', 'not there', 'boolean', '1']]], 'differs/a property somebody added is no match');
 }
 {
+  // Every outline of a drawing, not the first alone: the slash of Image's error icon was the one color a fade missed.
+  const b = await build('image', plain), outlines = (n: Node): Node[] => (n.type === 'VECTOR' ? [n] : ((n.children ?? []) as Node[]).flatMap(outlines));
+  const drawn = (b.set.children as Node[]).map(outlines).find((v) => v.length > 1)!, last = drawn.at(-1)!;
+  last.fills = [{ ...(last.fills as object[])[0], opacity: 0.4 }];
+  const r = await say(b, plain);
+  ok(kinds(r).join() === 'unknown differs' && values(r).length === 1 && values(r)[0][3].endsWith(' at 40%'), `differs/a second outline that fades is no match (${kinds(r)}; ${JSON.stringify(values(r))})`);
+}
+{
   // One hover variant deleted: its neighbor's link leads nowhere. That's damage, and nobody edited the neighbor.
   const page: Page = { children: [] }, b = await build('button', plain, page), hover = NAME.replace('state=rest', 'state=hover');
   const kids = b.set.children as Node[]; kids.splice(kids.findIndex((c) => c.name === hover), 1);
