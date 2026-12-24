@@ -1333,6 +1333,12 @@ jobs:
         if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
         run: npm run -w @prism3/studio lint:contrast
 
+      # #5484: what the strip, the panel's toast and Figma's own toast say comes from two lists, by id. No error class,
+      # arrow or token path in a sentence, and something to do for each warning that lasts. Reads source; builds nothing.
+      - name: Every message is in the list, in plain words, with something to do (#5484)
+        if: ${{ steps.docs-only.outputs.docs_only != 'true' }}
+        run: npx tsx apps/studio/lint-messages.ts
+
       # Chromium, as in the `plugin` job, whose comment holds the reasons (#2323, #2348).
       - name: Resolve the Playwright version (#2323)
         if: ${{ steps.docs-only.outputs.docs_only != 'true' }}

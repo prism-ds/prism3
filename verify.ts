@@ -876,6 +876,12 @@ export const GATES: Gate[] = [
     cmd: ws('@prism3/studio', 'lint:contrast'),
   },
   {
+    // #5484: the strip, the panel's toast and Figma's own say what the two lists hold, in words a person can use.
+    id: 'lint-messages',
+    ciStep: 'Every message is in the list, in plain words, with something to do (#5484)',
+    cmd: [...TSX, 'apps/studio/lint-messages.ts'],
+  },
+  {
     id: 'typecheck-plugin',
     ciStep: 'Typecheck plugin',
     cmd: ws('@prism3/plugin', 'typecheck'),
