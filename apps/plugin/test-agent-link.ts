@@ -377,9 +377,42 @@ section('status');
   ok(r.result?.verdict === null, 'status has no UI verdict — it has no UI twin');
   // #4690: the link state carries the same list, which the bridge's figma_status reports. Per build, against lists typed
   // here (never AGENT_COMMANDS): the file's link record, the panel's state and `status` all name them.
-  const release = ['status', 'apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'readback', 'update-components', 'update-file',
-    'capture-baseline', 'adopt-members', 'draw-specs', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'panels-clean',
-    'context', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'docs-select', 'style-guide-select', 'set-properties', 'swap-instances', 'restyle-text', 'size-usage', 'rename-layers', 'set-layout', 'annotate', 'set-text', 'stop-run'];
+  const release = [
+    'activity',
+    'add-queue',
+    'adopt-members',
+    'annotate',
+    'apply-theme',
+    'audit-frames',
+    'build-components',
+    'capture-baseline',
+    'component-keys',
+    'context',
+    'docs-select',
+    'draw-specs',
+    'file-setup',
+    'inspect',
+    'panels-add',
+    'panels-clean',
+    'prune',
+    'readback',
+    'rename-layers',
+    'restyle-text',
+    'set-layout',
+    'set-override',
+    'set-properties',
+    'set-text',
+    'size-usage',
+    'snapshot',
+    'status',
+    'stop-run',
+    'style-guide',
+    'style-guide-select',
+    'swap-instances',
+    'update-components',
+    'update-file',
+    'updates-off',
+  ];
   for (const [build, dev, want] of [['dev', true, [...release, 'run-code', 'scan-facts']], ['release', false, [...release, 'scan-facts']]] as const) {
     g.PRISM3_DEV = dev;
     const { id: sid } = await send('status', {}, `cmds-${build}`);
