@@ -341,9 +341,27 @@
       "hue": 65,
       "chroma": 0.006
     },
+    "brandColors": [
+      {
+        "name": "sand",
+        "oklch": {
+          "l": 0.6,
+          "c": 0.012,
+          "h": 65
+        },
+        "pins": [
+          "#fbf7f4",
+          "#f3f0ec",
+          "#ece8e5"
+        ]
+      }
+    ],
     "surfaces": {
       "light": {
-        "base": 50
+        "base": {
+          "palette": "sand",
+          "step": 25
+        }
       }
     },
     "status": {

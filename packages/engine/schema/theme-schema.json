@@ -857,14 +857,6 @@
         "chroma": { "type": "number", "minimum": 0, "description": "Peak ramp chroma for this status hue." }
       }
     },
-    "neutralSurfaceSpec": {
-      "title": "white, black or a neutral step number, such as 50",
-      "oneOf": [
-        { "type": "string", "enum": ["white", "black"] },
-        { "type": "number", "description": "A neutral ramp step number (e.g. 50 / 950)." }
-      ],
-      "description": "A NEUTRAL-ONLY surface anchor: white / black / a neutral ramp step. The page ground (`base`) uses this — a brand-colored page ground is a separate, undesigned capability, so `base` never accepts a palette band."
-    },
     "surfaceSpec": {
       "title": "white, black, a neutral step number, such as 900, or an object with palette and step",
       "oneOf": [
@@ -878,7 +870,7 @@
             "palette": { "type": "string", "description": "A declared, NON-status palette — neutral, the brand (primary), or a custom brandColor. Status palettes (success/warning/danger/info) are rejected." },
             "step": { "type": "number", "description": "A ramp step on that palette (e.g. 900)." }
           },
-          "description": "A non-neutral surface band: a palette + step, e.g. { palette: 'primary', step: 900 } for a brand-navy dark hero."
+          "description": "A surface on a palette: its name and a step, e.g. { palette: 'primary', step: 900 } for a brand-navy dark hero, or { palette: 'sand', step: 25 } for a warm page."
         }
       ]
     },
@@ -887,17 +879,17 @@
       "additionalProperties": false,
       "properties": {
         "base": {
-          "allOf": [{ "$ref": "#/$defs/neutralSurfaceSpec" }],
-          "description": "The page surface for this mode. NEUTRAL-ONLY: a bare number / white / black. It does NOT accept a palette band — only the inverse band may."
+          "allOf": [{ "$ref": "#/$defs/surfaceSpec" }],
+          "description": "The page. A bare number is a neutral step, or `white` or `black`. A light page also takes `{ palette, step }`: a step at 90% lightness or more, on any palette that isn't a status one. Cards, dialogs and menus on it are white, and high contrast light stays white. A dark page is neutral only."
         },
         "floorStep": { "type": "number", "description": "The neutral step used as the contrast floor. Defaults to `secondary` when that is set, otherwise to one step past `base`." },
         "secondary": {
-          "allOf": [{ "$ref": "#/$defs/neutralSurfaceSpec" }],
-          "description": "The page's second tier (`background.secondary`). NEUTRAL-ONLY, like `base`. Defaults to one step past `base`. The contrast floor moves with it unless `floorStep` is set, so the roles measured against this tier are re-derived against it. Set it here, not through `overrides`, which cannot re-derive those roles. High-contrast modes keep a flat page."
+          "allOf": [{ "$ref": "#/$defs/surfaceSpec" }],
+          "description": "The page's second tier (`background.secondary`). Takes the same forms as `base`. Defaults to one step past `base`, on its palette. The contrast floor moves with it unless `floorStep` is set, so the roles measured against this tier are re-derived against it. Set it here, not through `overrides`, which cannot re-derive those roles. High-contrast modes keep a flat page."
         },
         "tertiary": {
-          "allOf": [{ "$ref": "#/$defs/neutralSurfaceSpec" }],
-          "description": "The page's third tier (`background.tertiary`). NEUTRAL-ONLY, like `base`. Defaults to two steps past `base`. The roles measured against this tier are re-derived against it. Set it here, not through `overrides`. High-contrast modes keep a flat page."
+          "allOf": [{ "$ref": "#/$defs/surfaceSpec" }],
+          "description": "The page's third tier (`background.tertiary`). Takes the same forms as `base`. Defaults to two steps past `base`, on its palette. The roles measured against this tier are re-derived against it. Set it here, not through `overrides`. High-contrast modes keep a flat page."
         },
         "inverseBase": {
           "allOf": [{ "$ref": "#/$defs/surfaceSpec" }],

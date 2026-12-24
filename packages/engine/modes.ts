@@ -59,7 +59,7 @@
 import { LARGE_TEXT_ONLY, BODY_TEXT_FLOOR } from './figma-description';
 import { RGB, contrast, floorRatio, hex, hexToRgb, composite, deltaE2000, emittedAlpha, luminance, rgbToOklch } from './color';
 import { Step } from './ramp';
-import { Theme, SurfaceSpec, InverseSurfaceSpec, SurfacesConfig, Role, RaisedSurface, RAISED_SURFACE_DEFAULT, ScrimStrength, outlineWashSteps, OUTLINE_WASH_STEPS } from './theme';
+import { Theme, InverseSurfaceSpec, SurfacesConfig, Role, RaisedSurface, RAISED_SURFACE_DEFAULT, ScrimStrength, outlineWashSteps, OUTLINE_WASH_STEPS } from './theme';
 
 // The five built-in appearance modes — the closed set the engine ships with autocomplete.
 export type BuiltinModeName = 'light' | 'dark' | 'hc-light' | 'hc-dark' | 'wireframe';
@@ -184,7 +184,7 @@ export type ModeCfg = {
   // light's page is white, so its step is 025 (#6023); high contrast dark takes its family's, or its panel's. Optional only so a hand-built cfg keeps the old 100 / 900.
   tintNum?: number;
   // The page's own step number (0 white, 1000 black), which dark's gray button and disabled fills follow (#5792).
-  baseNum?: number; pageDeclared?: boolean;
+  baseNum?: number; pageDeclared?: boolean; tintedPage?: boolean;
   // The panel over the page, where it is a step of its own rather than the card (high contrast dark, #5792).
   raised?: Cand;
 };
@@ -388,9 +388,7 @@ const modeConfigs = (ns: string, neutralPalette: string, neutral: Step[], surfac
     return cand(`${ns}.${paletteName}.${s.key}`, s.rgb);
   };
   // A surface anchor → (palette, step number). Neutral for `white`/`black`/`number` (byte-identical to
-  // before); the named palette + step for the #898 object form (inverse band only). Typed
-  // `InverseSurfaceSpec` because only the inverse band widens to the object form; a neutral `base`
-  // (`SurfaceSpec`) is a subset and resolves through the same neutral path.
+  // before); the named palette + step for the #898 object form.
   const specToSurf = (spec: InverseSurfaceSpec): { pal: string; num: number } =>
     (typeof spec === 'object') ? { pal: spec.palette, num: spec.step }
       : { pal: neutralPalette, num: spec === 'white' ? 0 : spec === 'black' ? 1000 : spec };
@@ -410,12 +408,30 @@ const modeConfigs = (ns: string, neutralPalette: string, neutral: Step[], surfac
       : { primary: surfAtP(pal, baseNum + dir * 50), secondary: surfAtP(pal, baseNum + dir * 100), tertiary: surfAtP(pal, baseNum + dir * 150) };
   };
 
+  // A LIGHT PAGE ON A PALETTE OF THE BRAND'S (#5976, owner 2026-12-24). The page is the step it names. Its two quieter tiers are the
+  // next steps down that palette a person can tell apart: a brand's pinned grays can sit close together, and a tier the
+  // color of the page would be no tier. A ramp has no such step past its end, so the last one repeats there.
+  const PAGE_TIER_DE = 1.5;
+  /** The neutral step nearest a color's lightness, or a number between white's and the first step's for one lighter than both. */
+  const grayLike = (rgb: RGB): number => {
+    const off = (s: Step): number => Math.abs(luminance(s.rgb) - luminance(rgb));
+    return luminance(rgb) > luminance(neutral[0]!.rgb) ? 12 : neutral.reduce((a, b) => (off(b) < off(a) ? b : a)).num;
+  };
+  const pageLadder = (pal: string, num: number): SurfSet => {
+    const steps = must(stepsByPalette.get(pal), `palette '${pal}'`), page = nearestIn(steps, num);
+    const next = (from: Step): Step => steps.filter((s) => s.num > from.num).sort((a, b) => a.num - b.num).find((s) => deltaE2000(s.rgb, from.rgb) >= PAGE_TIER_DE && luminance(s.rgb) < luminance(from.rgb)) ?? from;
+    const second = next(page), at = (s: Step): Cand => cand(`${ns}.${pal}.${s.key}`, s.rgb);
+    return { primary: at(page), secondary: at(second), tertiary: at(next(second)) };
+  };
   // `mode` names whose `surfaces.<mode>` entry is read: the family's own for light and dark, the custom
   // mode's own for a custom mode (#1946 — a custom mode is a snapshot, so it never reads its base's surfaces).
-  const resolve = (family: 'light' | 'dark', defBase: SurfaceSpec, mode: string = family): { base: Cand; floor: Cand; floorLabel: string; bg: SurfSet; fg: SurfSet; bgInverse: SurfSet; fgInverse: SurfSet; invRgb: RGB; tintNum: number; baseNum: number; pageDeclared: boolean } => {
+  const resolve = (family: 'light' | 'dark', defBase: InverseSurfaceSpec, mode: string = family): { tintedPage: boolean; base: Cand; floor: Cand; floorLabel: string; bg: SurfSet; fg: SurfSet; bgInverse: SurfSet; fgInverse: SurfSet; invRgb: RGB; tintNum: number; baseNum: number; pageDeclared: boolean } => {
     const cfg = surfaces[mode] ?? {};
     const baseSpec = cfg.base ?? defBase;
-    const baseS = specToSurf(baseSpec);
+    // The neutral palette by name is the plain step number. Any other palette is a tinted page, read below as the gray nearest
+    // its lightness wherever a step NUMBER is compared.
+    const own = typeof baseSpec === 'object' && baseSpec.palette !== neutralPalette ? pageLadder(baseSpec.palette, baseSpec.step) : undefined;
+    const baseS = own ? { pal: neutralPalette, num: grayLike(own.primary.rgb) } : specToSurf(baseSpec);
     // The contrast FLOOR is always a neutral step. For a numeric/object base it sits one step past the
     // base num; for white/black it is the near-extreme neutral (50 / 950), as before.
     const defFloor = baseSpec === 'white' ? 50 : baseSpec === 'black' ? 950
@@ -433,14 +449,14 @@ const modeConfigs = (ns: string, neutralPalette: string, neutral: Step[], surfac
       const s = specToSurf(spec);
       return surfAtP(s.pal, s.num);
     };
-    const bg = bgLadder(baseS.pal, baseS.num, dir);
+    const bg = own ?? bgLadder(baseS.pal, baseS.num, dir);
     const bgTiers: SurfSet = { primary: bg.primary, secondary: tier(cfg.secondary, bg.secondary), tertiary: tier(cfg.tertiary, bg.tertiary) };
     // The floor FOLLOWS a declared `secondary` (#1972, owner, option A). 46 roles per mode are gated on the
     // floor and describe themselves as clearing their bar "on background.secondary". With nothing declared
     // the two are the same step, so that was true by coincidence; with `secondary` declared and the floor
     // left behind, every one of those claims would name a surface the tree no longer has. An explicit
     // `floorStep` still wins: it is a declaration too, and may differ from the tier, as it may today.
-    const floor = cfg.floorStep == null && cfg.secondary != null ? bgTiers.secondary : n(floorStep);
+    const floor = cfg.floorStep == null && (own || cfg.secondary != null) ? bgTiers.secondary : n(floorStep);
     // The floor must BE a page ground (#2227, owner Q57 A): every floor-gated role names, in its
     // description, the ground it clears its bar on, and a floor no ground sits on makes that a claim about
     // a surface the page does not have (#2239 measured fills at 1.2:1 on the real page claiming 3:1). Where
@@ -481,8 +497,10 @@ const modeConfigs = (ns: string, neutralPalette: string, neutral: Step[], surfac
     // in `resolveMode`), so a declared `inverseSecondary` moves every role gated on it by construction.
     const bgInv = bgLadder(invS.pal, invS.num, invDir);
     return {
-      base: surfAtP(baseS.pal, baseS.num), floor, floorLabel: `background.${onTier ?? 'secondary'}`,
-      bg: bgTiers, fg: fgLadder(baseS.pal, baseS.num, dir),
+      tintedPage: !!own, base: bg.primary, floor, floorLabel: `background.${onTier ?? 'secondary'}`,
+      // Above a tinted page the card is white, and a panel inside it sinks back to the page's color. The third surface is the
+      // page's third tier, not its second: it fills a skeleton, which has to show on the page.
+      bg: bgTiers, fg: own ? { primary: white, secondary: own.primary, tertiary: own.tertiary } : fgLadder(baseS.pal, baseS.num, dir),
       bgInverse: { primary: bgInv.primary, secondary: tier(cfg.inverseSecondary, bgInv.secondary), tertiary: tier(cfg.inverseTertiary, bgInv.tertiary) }, baseNum: baseS.num, pageDeclared: cfg.base != null,
       fgInverse: fgLadder(invS.pal, invS.num, invDir),
       invRgb: surfAtP(invS.pal, invS.num).rgb,
@@ -503,7 +521,7 @@ const modeConfigs = (ns: string, neutralPalette: string, neutral: Step[], surfac
     const raised = !own && family === 'dark' && kind === 'standard' && r.baseNum === 1000 ? r.fg.secondary : undefined;
     const lifts = raised && luminance(raised.rgb) > luminance(r.floor.rgb);
     const floor = lifts ? raised : r.floor;
-    return { surface: r.base, floor, floorName: short(floor), floorLabel: lifts ? 'foreground.raised' : r.floorLabel, ...(raised ? { raised } : {}), bg: r.bg, bgInverse: r.bgInverse, fg: r.fg, fgInverse: r.fgInverse, inverseSurface: r.invRgb, family, kind, tintNum: r.tintNum, baseNum: r.baseNum, pageDeclared: r.pageDeclared,
+    return { surface: r.base, floor, floorName: short(floor), floorLabel: lifts ? 'foreground.raised' : r.floorLabel, ...(raised ? { raised } : {}), bg: r.bg, bgInverse: r.bgInverse, fg: r.fg, fgInverse: r.fgInverse, inverseSurface: r.invRgb, family, kind, tintNum: r.tintNum, baseNum: r.baseNum, pageDeclared: r.pageDeclared, ...(r.tintedPage ? { tintedPage: true } : {}),
       // The gray button and disabled fill step from the panel too, or a gray button in a dialog would be the dialog's color.
       ...(raised ? { baseNum: r.baseNum - 50, fg: { primary: r.fg.primary, secondary: r.fg.tertiary, tertiary: surfAt(r.baseNum - 200) } } : {}), ...mins };
   };
@@ -532,7 +550,8 @@ const modeConfigs = (ns: string, neutralPalette: string, neutral: Step[], surfac
     out[d.name] = hc
       // High contrast light's page is white whatever the brand's light page is, so its quiet status fills step from white
       // (#6023). From the brand's own page they sat on a step meant for a darker one, vivid on white.
-      ? hcMk(d.family === 'light' ? white : black, d.family === 'light' ? black : white, r.floor, r.floorLabel, d.family, d.mins, d.family === 'light' ? stepsPast(neutralPalette, 0, 1)[0] ?? r.tintNum : r.tintNum)
+      // Its floor is the white page's too under a tinted page (#5976), whose tiers are lighter than that one and would hold its colors to less.
+      ? hcMk(d.family === 'light' ? white : black, d.family === 'light' ? black : white, r.tintedPage ? n(50) : r.floor, r.tintedPage ? 'background.secondary' : r.floorLabel, d.family, d.mins, d.family === 'light' ? stepsPast(neutralPalette, 0, 1)[0] ?? r.tintNum : r.tintNum)
       : mk(r, d.kind, d.family, d.mins, ownsPanel(d.name));
   }
   return out;
@@ -2916,7 +2935,8 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // Neutral (primary/secondary/tertiary), semantic, and the focus ring; the inverse
   // set is `inverse.border.*` below. In HC the border targets escalate — borders
   // carry structure when surfaces flatten.
-  put('border.primary', pickClosest(ramp, baseRgb, cfg.borderTarget), `Default border — decorative, ~${cfg.borderTarget}:1`, 'background.primary', 0);
+  // On a tinted page (#5976) never under the target: a cyan tint's nearest step was 1.31:1, too faint beside a white card.
+  put('border.primary', pickClosest(ramp, baseRgb, cfg.borderTarget, cfg.tintedPage ? cfg.borderTarget : 0), `Default border — decorative, ~${cfg.borderTarget}:1`, 'background.primary', 0);
   // THE LADDER IS TWO DECORATIVE RUNGS, THEN THE FIRST ACCESSIBLE ONE (#2569, owner decision Q259 C).
   //
   // `secondary` is decorative and UNFLOORED: ~2:1 against the page in light and ~2.4:1 in dark, around step 300 on
