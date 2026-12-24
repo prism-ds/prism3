@@ -267,14 +267,14 @@ export type ActivityLend = { readonly read: ActivitySource; readonly closeDetail
 /** #5198 slice 5: History's words. The verdict words a row ends on are the Queue's own (`UPDATE_COPY`: Done, Running,
  *  With problems, Failed) and the refusal's (#1957). `held` is the receipt's word for a row the run held
  *  (the owner, 2026-12-15, Q5198.22–.24 A, accepted as built). */
-export const HISTORY_COPY = {
+export const HISTORY_COPY = /* @__PURE__ */ (() => ({
   // `refused`: a refusal's row word (the owner, 2026-12-15, Q5198.22–.24 A).
   word: { ok: UPDATE_COPY.rowState.done, warn: UPDATE_COPY.rowTone.warn, bad: UPDATE_COPY.rowTone.bad, run: UPDATE_COPY.rowState.running, refused: 'Refused' },
   held: 'Held',
   back: UPDATE_COPY.backTo(UPDATE_COPY.tabHistory),
   /** The receipt's head: brand · when it ran · engine version (owner, 2026-12-09), each part only when known. */
   head: (brand: string | null, when: string, engine: string | null): string => [brand, when, engine && `engine ${engine}`].filter(Boolean).join(' · '),
-} as const;
+} as const))();
 
 /** Q3113.4 A: a bad result's next step that runs it again, by operation (DRAFT wording). The boot read-back has none:
  *  nothing in the panel asks for it. */
