@@ -162,6 +162,8 @@ export type LiveDue = { readonly present: readonly string[]; readonly theme: boo
   /** #5198 slice 2: what Theme would change, from the file's value record against the panel's brand (`theme-record.ts`);
    *  null or absent with no whole record, or with nothing due. */
   readonly themeDetail?: ThemeDetail | null;
+  /** #6017: the font families the last Theme run lacked: still missing, or, with `theme` true, here now and why it is due. */
+  readonly themeFonts?: readonly string[];
   /** #3137: as `FileSets`' own, from the last full read's census. */
   readonly unpaneled?: readonly string[]; readonly panelLeads?: number;
   /** #4876, #5415: as `FileSets`' own. */
@@ -182,7 +184,10 @@ export type BadgeParts = { readonly add: number; readonly due: number; readonly 
 /** #3422 Q44.2 A (the review's recommendation; the owner's to confirm): whether the live recount measured the file and
  *  found it matching the brand. Only then does the Theme row read "Up to date". Before the first answer, when it could
  *  not read the file, or on the demo brand (no recount is shown), nothing was compared, so the row has no tag. */
-export const themeMatchesOf = (live: LiveDue | null): boolean => !!live && !live.error && !live.theme;
+export const themeMatchesOf = (live: LiveDue | null): boolean => !!live && !live.error && !live.theme && !live.themeFonts?.length;
+/** #6017: the Theme row's line about the fonts its last run lacked, or null when it lacked none. */
+export const themeFontsLine = (live: LiveDue | null): string | null =>
+  live && !live.error && live.themeFonts?.length ? (live.theme ? UPDATE_COPY.themeFontsBack : UPDATE_COPY.themeFontsMissing)(live.themeFonts) : null;
 /** `guides`: how many tables the Style guides step would draw (`guidesRunOf`) as the host last listed the file's tables,
  *  null before it has listed them (it lists them as Update file or Docs › Style guides opens, not at load). */
 export const badgeParts = (catalog: Catalog, f: FileSets | null, live: LiveDue | null, queue: readonly string[] | null, guides: number | null = null): BadgeParts => {
@@ -358,14 +363,14 @@ export const goWhyOf = (o: { readonly off: string | null; readonly waiting: bool
 /** #5198 slice 1: the plain status word on a Queue row's right (owner, 2026-12-09): a setting it follows, a Prism3 update
  *  to how it is drawn, its description, hand edits on it, or a set the check blocks. */
 /** #5012 (Q5012.2 A): `moved`, a set moved away from its labels, backdrop or usage panel. */
-export type StatusWord = 'settings' | 'engine' | 'description' | 'moved' | 'hand' | 'blocked';
+export type StatusWord = 'settings' | 'engine' | 'description' | 'moved' | 'labels' | 'hand' | 'blocked';
 /** #5198 slice 1: a due set's status word. Hand edits name it first (the update keeps them, by default); else why it is
  *  due: an engine, executor or usage-panel change is a Prism3 update, a description its own word, every other reason the
  *  brand's settings. */
 export const statusWordOf = (d: SetDueView | undefined, handEdited: number): StatusWord | null => {
   if (handEdited > 0) return 'hand';
   if (d?.state !== 'due') return null;
-  return d.reason === 'engine' || d.reason === 'executor' || d.reason === 'panel' ? 'engine' : d.reason === 'description' ? 'description' : d.reason === 'moved' ? 'moved' : 'settings';
+  return d.reason === 'engine' || d.reason === 'executor' || d.reason === 'panel' ? 'engine' : d.reason === 'description' ? 'description' : d.reason === 'moved' || d.reason === 'labels' ? d.reason : 'settings';
 };
 /** #5198 slice 1: the master checkbox's state over the rows that carry changes: on when every one is in this update,
  *  off when none is, mixed between. No row: off. */
@@ -414,6 +419,9 @@ export const UPDATE_COPY = {
   groupTheme: 'Theme',
   themeRow: 'Variables and styles',
   themeChanged: 'Differs from the brand',
+  /** #6017 (DRAFT): the last Theme run left text styles out for a font it couldn't use (not installed, or no weight name Prism3 reads), and, once it is there, that they can be written. */
+  themeFontsMissing: (f: readonly string[]): string => `Some text styles weren’t updated: Prism3 can’t use ${andList([...f])} here. Check that ${f.length === 1 ? 'it’s' : 'they’re'} installed`,
+  themeFontsBack: (f: readonly string[]): string => `${andList([...f])} ${f.length === 1 ? 'is' : 'are'} installed now. Update the theme to use ${f.length === 1 ? 'it' : 'them'}`,
   groupAdded: 'Components · added',
   groupDue: 'Components · out of date',
   groupDocs: 'Docs · added',
@@ -460,6 +468,8 @@ export const UPDATE_COPY = {
     : d.reason === 'description' ? 'Due · its description changed'
     // #5012 (Q5012.2 A, DRAFT wording approved by the owner, 2026-12-17): the set was moved away from its labels,
     // backdrop or usage panel, which the update redraws beside it.
+    // #6016, DRAFT: Figma refused the set's canvas labels when it was last written.
+    : d.reason === 'labels' ? 'Due · its canvas labels weren’t drawn'
     : d.reason === 'moved' ? 'Due · the set moved' : 'Due · its settings changed'),
   /** #3090 finding 1: an engine update over a set recorded before Prism3 kept a print of its drawing, so nothing can be
    *  named; the next update records the print. DRAFT (Q2909.10 A). */
@@ -625,7 +635,7 @@ export const UPDATE_COPY = {
   groupCount: (label: string, n: number): string => `${label} (${n})`,
   cantUpdate: 'Can’t update',
   unchanged: 'Unchanged',
-  word: { settings: 'Brand settings', engine: 'Prism3 update', description: 'Description', moved: 'Moved', hand: 'Hand-edited', blocked: 'Can’t update' } as Record<StatusWord, string>,
+  word: { settings: 'Brand settings', engine: 'Prism3 update', description: 'Description', moved: 'Moved', labels: 'No labels', hand: 'Hand-edited', blocked: 'Can’t update' } as Record<StatusWord, string>,
   /** #5198 slice 2 (the Theme slide-over; the strings drawn on the q4-theme-slide board, approved as drawn, 2026-12-09, and
    *  the words the owner's answers of 2026-12-10 name). Every string marked DRAFT is not on the board, and is the owner's. */
   themeNote: 'Theme is in or out as a whole. Hold it on the list with its checkbox.',
@@ -661,6 +671,15 @@ export const UPDATE_COPY = {
   cleanLead: 'Things Prism3 wrote earlier and no longer writes. Update file doesn’t remove them.',
   cleanChecking: 'Checking for stale items…',
   cleanNone: 'Nothing stale in this file.',
+  /** #6015 (the issue's recommendation A), DRAFT: why a removal of usage panels, specs or tables failed, or how far it got. */
+  cleanFailed: (what: string, v: { removed: number; failed: number; error: string }): string => {
+    const why = v.error.replace(/\.$/, '');
+    if (v.failed && v.removed) return `${v.removed} of ${v.removed + v.failed} ${what} removed. The rest couldn’t be: ${why}.`;
+    if (v.removed) return `${v.removed} ${what} removed, then the file couldn’t be read: ${why}.`;
+    return `Couldn’t remove these ${what}: ${why}. Nothing was changed.`;
+  },
+  cleanUncounted: (what: string, why: string): string => `Couldn’t read the ${what} in this file: ${why.replace(/\.$/, '')}.`,
+  cleanWhat: { panels: 'usage panels', specs: 'specs', tables: 'style-guide tables' },
   /** #6010, DRAFT: nothing to remove, with what stays named under it. */
   cleanNothing: 'Nothing to remove.',
   /** #5198 slice 4 (the q5-cleanup and q5-cleanup-drill boards, approved as drawn by the owner, 2026-12-09): Clean up's

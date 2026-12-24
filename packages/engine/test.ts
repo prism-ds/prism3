@@ -35,7 +35,7 @@ import { migrateIconNames, applyIconMap, iconCoverage, mappedIcon, type BrandIco
 import { componentDescription, standaloneComponentDescription } from './figma-description';
 import { componentGlyph } from './component-glyphs';
 import { iconArtDuplicates } from './icon-art';
-import { parseStandardDesignMd, standardToBrandInput, applyXPrism3, isStandardDesignMd, xPrism3Warnings } from './standard-design-md';
+import { idFromName, parseStandardDesignMd, standardToBrandInput, applyXPrism3, isStandardDesignMd, xPrism3Warnings } from './standard-design-md';
 import { classifyColors } from './classify-colors';
 import { SLIDER_STOPS, TRAITS, TRAIT_OPPOSITES, resolveVocabulary } from './vocabulary';
 import { leverManifest, leverGroups, buildLeverManifest, identityFields } from './levers';
@@ -61,7 +61,7 @@ import { buildAiMetadata } from './ai-metadata';
 import { validate as validateJsonSchema } from './json-schema-lite';
 import { handleRpc, callTool, toolDefs, manifestRootKeys, summarizeDescription, LATEST_PROTOCOL_VERSION, SERVER_INFO } from './mcp';
 import { ENGINE_VERSION, CONTRACT_VERSION, COMPONENT_CONTRACT_VERSION, COMPONENT_SCHEMA_VERSION, classify, contractVersionDrift, satisfiesBump, DEPRECATIONS, REASSIGNED_PATHS } from './version';
-import { renameMap, validateRenameMap, planVariableRenames, planCollectionRenames, composeVariableRenames, projectionsOf, PROJECTED_ROOTS, isRefusal, COLLECTION_RENAMES, type RenameMap } from './rename-map';
+import { deriveVariableRenames, renameMap, validateRenameMap, planVariableRenames, planCollectionRenames, composeVariableRenames, projectionsOf, PROJECTED_ROOTS, isRefusal, COLLECTION_RENAMES, type RenameMap } from './rename-map';
 import {
   MATERIALIZATION_RENAMES, MATERIALIZATION_DELETIONS, accountFor, accountForDiffDriven, isTotal, keysFromEmittedFile, parseVarKey, varKey,
   recollect, recollectAll, ACCOUNTING_COLLECTION_MOVES,
@@ -104,7 +104,7 @@ import { FileShim } from '../../apps/plugin/file-shim';
 import { readStamps, auditStamps, onlyFilledStamps } from './rename-stamp-audit';
 import { readReaderSummary } from './reader-summary-audit';
 import { readerSummary } from './release-notes';
-import { fillStamps, STAMP_FILES } from '../../fold-stamps';
+import { fillContractStamps, fillStamps, STAMP_FILES } from '../../fold-stamps';
 import type { AnatomyPlan, ButtonLayout } from './anatomy-figma';
 import { planToPluginJs, planSetToPluginJs, planSetChunks, settleChunks, stripPayloadComments, SET_CHUNK_BYTES } from './anatomy-paste';
 // The component registry (#742, `docs/38` Arc 3). `componentDefs` is the set — the per-def loop below
@@ -13974,6 +13974,14 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
   ok(refusal('  Primary: "#ff0000"\n') === "colors: 'primary' and 'Primary' are the same color name, so only one can be used. Remove or rename one." && refusal('  accent: "#ff0000"\n  Accent: "#00ff00"\n') === '',
     `standard/two cases: a color this format reads, given twice in two cases, is refused, and an unused one is not (got ${JSON.stringify([refusal('  Primary: "#ff0000"\n'), refusal('  accent: "#ff0000"\n  Accent: "#00ff00"\n')])})`);
 }
+// AN ACCENTED NAME KEEPS ITS LETTERS IN THE FILE NAMES (#6210). The ids are typed here.
+// MUTATIONS, each failing here by name: `normalize('NFD')` dropped → `brand id/accents`; `LETTERS` not applied → the same.
+{
+  const IDS: Array<[string, string]> = [['Église', 'eglise'], ['Ünï Cödé', 'uni-code'], ['E\u0301glise', 'eglise'], ['Ångström & Søn', 'angstrom-son'], ['Łódź', 'lodz'], ['Weiß Æther Œuvre', 'weiss-aether-oeuvre'], ['İzmir Işık', 'izmir-isik'],
+    ["Joe's Diner", 'joes-diner'], ['Acme Corp', 'acme-corp'], ['  -Acme--2-  ', 'acme-2'], ['日本', 'brand'], ['', 'brand']];
+  const off = IDS.filter(([name, id]) => idFromName(name) !== id).map(([name, id]) => `${name}: ${idFromName(name)}, not ${id}`);
+  ok(off.length === 0, `brand id/accents: a name's accented letters keep their letter, and a plain name's id is what it was (${off.join('; ') || `all ${IDS.length}`})`);
+}
 // #5325: the validator reads `anyOf`; an outlineHoverFill mode with neither hover nor sets is refused at the schema step.
 {
   const base = readExampleBrand('./examples/harbor.design.md');
@@ -14593,7 +14601,7 @@ arm: {
   // #5951: a spacing variable given as an example is one a file holds. `prism3-rebind` has its own check in `lint-skills`.
   const held = new Set<string>();
   for (const b of ['aurora', 'harbor', 'prism3', 'ref-legacy', 'ref-standard']) for (const v of JSON.parse(text(`packages/engine/out/figma/${b}/space.json`)).variables) held.add(v.name);
-  const SAYS_NAMES = ['apps/plugin/src/agent-protocol.ts', 'docs/public/reference/commands.json', 'docs/public/guides/agent-link.md', 'tools/figma-mcp/README.md', 'skills/prism3-build-screens/SKILL.md'];
+  const SAYS_NAMES = ['apps/plugin/src/agent-protocol.ts', 'docs/public/reference/commands.json', 'docs/public/guides/agent-link.md', 'tools/figma-mcp/README.md', 'skills/prism3-build-screens/SKILL.md', 'skills/prism3-build-screens/theme.md', 'skills/prism3-build-screens/compose.md'];
   const found = SAYS_NAMES.flatMap((f) => [...text(f).matchAll(/(?<![\w/-])((?:[a-z0-9]+\/)?space\/\d+)\b/g)].map((m) => ({ f, n: m[1] })));
   const dead = found.filter((x) => !held.has(x.n));
   ok(dead.length === 0 && ['apps/plugin/src/agent-protocol.ts', 'docs/public/reference/commands.json', 'tools/figma-mcp/README.md'].every((f) => found.some((x) => x.f === f)),
@@ -14601,7 +14609,7 @@ arm: {
 
   // #6004: the two skills that say what to do about a card agree on both targets while the catalog has none.
   const hasCard = componentDefs.some((d) => d.id === 'card');
-  const finish = flat(text('skills/prism3-build-ui/finish.md')), screens = flat(text('skills/prism3-build-screens/SKILL.md'));
+  const finish = flat(text('skills/prism3-build-ui/finish.md')), screens = flat(wholeSkill('prism3-build-screens'));
   const cardBad = [
     ...(/worked ledger: a sign-in form, in code\b/.test(finish) ? [] : ['finish.md does not say its worked ledger is for code']),
     ...([['finish.md', finish], ['prism3-build-screens', screens]].filter(([, t]) => !/"GAP \/ Card"/.test(t)).map(([f]) => `${f} does not name the canvas frame "GAP / Card"`)),
@@ -21252,6 +21260,71 @@ arm: {
     const want = Math.floor(Math.min(...onGround) * 100) / 100;
     const got = scoreContractCompliance([{ fg: 'color.foreground.danger', bg: 'color.foreground.danger-subtle' }], theme).failures.find((f) => f.mode === 'dark');
     ok(want > 1.5 && want < 4.5 && got?.ratio === want, `eval #5792 (b): in dark, solid danger on its 20% background is scored at the lowest ratio it shows, ${want}:1 (got ${got?.ratio}; per ground ${onGround.map((x) => x.toFixed(2)).join(', ')})`);
+  }
+
+  // #5868: a hover, pressed or selected wash is scored as the color it shows, over each surface it sits on. The washes, their
+  // opacities and the surfaces are typed here, and the blend and the WCAG arithmetic are worked out here from solid role hexes.
+  // BY-NAME MUTATIONS: give `shownColors` back its `ink-on-composite` exit → (a) and (b); measure over the page alone → (b);
+  // drop the inverse surfaces → (b) names an `inverse.` pair; drop the see-through ink → (c); score a veil by its own hex → (d);
+  // report every picture-dependent pair as a failure → (d).
+  {
+    const t5868 = brandTheme(readExampleBrand('./examples/aurora.design.md'));
+    const byMode = new Map(resolveAllModes(t5868).map((m) => [m.mode as string, m.roles]));
+    type C3 = [number, number, number];
+    const px = (hex: string): C3 => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as C3;
+    const lum = (c: C3): number => { const [x, y, z] = c.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)); return 0.2126 * x + 0.7152 * y + 0.0722 * z; };
+    const cr = (a: C3, b: C3): number => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+    // 10% ships as 1a (26/255) and 20% as 33 (51/255) in eight-digit hex.
+    const OPACITY = { 10: 26 / 255, 20: 51 / 255 } as const;
+    const lay = (under: C3, over: C3, pct: 10 | 20): C3 => under.map((u, i) => Math.round(OPACITY[pct] * over[i] + (1 - OPACITY[pct]) * u)) as C3;
+    const PAGE = ['background.primary', 'background.secondary', 'foreground.primary', 'foreground.raised'];
+    const BAND = ['inverse.background.primary', 'inverse.background.secondary', 'inverse.foreground.primary'];
+    // [ink, wash, its color in light, its color in dark, percent, the surfaces]. A name is a solid role; `#…` is the color itself.
+    const WASHES: [string, string, string, string, 10 | 20, string[]][] = [
+      ['text.primary', 'interactive.primary.overlay.hover', '#000000', '#ffffff', 10, PAGE],
+      ['text.primary', 'interactive.neutral.overlay.pressed', '#000000', '#ffffff', 20, PAGE],
+      ['text.primary', 'interactive.primary.overlay.selected', '#000000', '#ffffff', 20, PAGE],
+      ['text.primary', 'interactive.destructive.overlay.hover', '#000000', '#ffffff', 10, PAGE],
+      ['text.primary', 'interactive.primary.subtle-fill.selected', 'interactive.primary.fill.rest', 'interactive.primary.fill.rest', 10, PAGE],
+      ['text.primary', 'interactive.neutral.indicator.halo.hover', 'interactive.neutral.indicator.rest', 'interactive.neutral.indicator.rest', 10, PAGE],
+      ['inverse.text.primary', 'inverse.interactive.primary.overlay.hover', '#ffffff', '#000000', 10, BAND],
+      ['inverse.text.primary', 'inverse.interactive.neutral.overlay.selected', '#ffffff', '#000000', 20, BAND],
+    ];
+    const failing: string[] = [], off: string[] = [];
+    let passed = 0, compared = 0;
+    for (const [ink, wash, inLight, inDark, pct, surfaces] of WASHES) {
+      const main = scoreContractCompliance([{ fg: `color.${ink}`, bg: `color.${wash}` }], t5868);
+      passed += main.pass;
+      failing.push(...main.failures.map((f) => `${f.mode} ${f.pair} ${f.ratio}`), ...main.unresolved);
+      // A solid ink that does fail, so the tool prints its ratio: the surface tier nearest the wash, held to the text floor.
+      const weak = ink.startsWith('inverse.') ? 'inverse.background.tertiary' : 'background.tertiary';
+      const got = scoreContractCompliance([{ fg: `color.${weak}`, bg: `color.${wash}` }], t5868);
+      for (const [mode, base] of [['light', inLight], ['dark', inDark]] as const) {
+        const roles = byMode.get(mode)!, over = px(base.startsWith('#') ? base : roles[base].hex);
+        const want = Math.floor(Math.min(...surfaces.map((g) => cr(px(roles[weak].hex), lay(px(roles[g].hex), over, pct)))) * 100) / 100;
+        const seen = got.failures.find((f) => f.mode === mode)?.ratio;
+        compared++;
+        if (seen !== want) off.push(`${mode} ${weak} on ${wash}: ${seen}, want ${want}`);
+      }
+    }
+    ok(passed === WASHES.length * 4 && failing.length === 0, `eval #5868 (a): main text on a hover, pressed or selected fill passes in every mode, ${passed} of ${WASHES.length * 4} (wrong: ${failing.slice(0, 4).join('; ') || 'none'})`);
+    ok(compared === 16 && off.length === 0, `eval #5868 (b): a pair on such a fill reports the lowest ratio it shows over the surfaces it sits on, ${compared} compared (off: ${off.slice(0, 4).join('; ') || 'none'})`);
+
+    // (c) The see-through color is the ink: a 20% danger tint on the dark page is judged as the blend, not as solid danger.
+    const dark = byMode.get('dark')!, page = px(dark['background.primary'].hex);
+    const wantInk = Math.floor(cr(lay(page, px(dark['foreground.danger'].hex), 20), page) * 100) / 100;
+    const gotInk = scoreContractCompliance([{ fg: 'color.foreground.danger-subtle', bg: 'color.background.primary', kind: 'ui' }], t5868).failures.find((f) => f.mode === 'dark')?.ratio;
+    ok(wantInk < 3 && gotInk === wantInk, `eval #5868 (c): a see-through color on top is scored as it shows, ${wantInk}:1 (got ${gotInk})`);
+
+    // (d) Over a picture nobody has named: main text on glass passes whatever is behind it. Main text on a dark veil in light
+    // depends on the picture, so it is neither passed nor failed. On a veil at full strength of the ink's own color it always fails.
+    const glass = scoreContractCompliance([{ fg: 'color.text.primary', bg: 'color.glass.surface' }], t5868);
+    const veil = scoreContractCompliance([{ fg: 'core.palette.white', bg: 'color.veil.dark.subtle' }], t5868);
+    const never = scoreContractCompliance([{ fg: 'core.palette.black', bg: 'color.veil.dark.strong' }], t5868);
+    ok(glass.checked === 4 && glass.pass === 4, `eval #5868 (d): main text on glass passes over any picture (${JSON.stringify(glass.failures)}, ${glass.unresolved.join()})`);
+    ok(veil.checked === 0 && veil.vacuous && veil.failures.length === 0 && veil.unresolved.length === 1 && veil.unresolved[0].startsWith('core.palette.white on color.veil.dark.subtle: see-through'),
+      `eval #5868 (d): white text on a 50% dark veil depends on the picture, so it is listed as unresolved with the reason (${JSON.stringify(veil)})`);
+    ok(never.checked === 4 && never.pass === 0, `eval #5868 (d): black text on a 70% black veil fails over any picture (${JSON.stringify(never)})`);
   }
 
   // #5163 PR-G: `cli.ts score-consumption <brief> <folder>`, the token check on a consumer's own source. The expectations are
@@ -38793,16 +38866,17 @@ arm: {
       ok(!!healed && healed.status === 0 && written === 'contractVersion,note,corpus,guaranteed,brandDependent,deprecations,reassigned',
         `#1807 contract CLI: --accept writes the baseline WITHOUT engineVersion (${healed ? `exit ${healed.status}, keys ${written}` : 'not run: the injection did not hold'})`);
       // The repair must not become a bypass (review of #1817): a baseline carrying the retired field AND
-      // a guaranteed path the engine no longer emits is a MAJOR change at an unraised CONTRACT_VERSION.
-      // `--accept` must refuse it exactly as it would without the field, and leave the file untouched;
+      // a guaranteed path the engine no longer emits is a MAJOR change. Since #5976 `--accept` records it at the same
+      // number and says which class the change note owes, exactly as it would without the field;
       // `--check` must report both the field and the MAJOR change in one run. `aaa.retired-1807` is a
       // literal path no brand emits, so from the live side it reads as a removal.
       const both = { engineVersion: '0.213.0', guaranteed: { 'aaa.retired-1807': 'color', ...live.guaranteed } };
       const bypass = injectionHeld ? runCli('--accept', CONTRACT_VERSION, both) : undefined;
-      ok(!!bypass && bypass.status === 1 && bypass.untouched
-        && bypass.out.includes(`✗ this change is MAJOR but CONTRACT_VERSION is still ${CONTRACT_VERSION} (baseline ${CONTRACT_VERSION}).`)
-        && bypass.out.includes('REMOVED  aaa.retired-1807'),
-        `#1807 contract CLI: --accept on a baseline with engineVersion AND a removed guaranteed path refuses with the MAJOR message and leaves the file byte-identical (${bypass ? `exit ${bypass.status}, untouched ${bypass.untouched}` : 'not run: the injection did not hold'})`);
+      ok(!!bypass && bypass.status === 0 && !bypass.untouched
+        && bypass.out.includes('Declare it in your change note, under `engine:`: `token-contract: breaking`.')
+        && bypass.out.includes('REMOVED  aaa.retired-1807')
+        && JSON.parse(readFileSync(fixture, 'utf8')).contractVersion === CONTRACT_VERSION,
+        `#5976 contract CLI: --accept over a removed guaranteed path records it at the same number, names the path and prints the class to declare, breaking (${bypass ? `exit ${bypass.status}, untouched ${bypass.untouched}` : 'not run: the injection did not hold'})`);
       const bothCheck = runCli('--check', CONTRACT_VERSION, both);
       ok(bothCheck.status === 1
         && bothCheck.out.includes('✗ the baseline carries a retired `engineVersion` field (#1807).')
@@ -43671,7 +43745,7 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
     // #6035, #6034: the shared build rules (`shared-rules.ts`) reach these pages for the first time.
     'badge', 'menu', 'progress', 'tag-group', 'toast', 'tooltip',
     // #2456: Title's build rules (the element, the text alignment) ship as implementation from the start.
-    // #6038: these pages gain their first build rules.
+    // #6038: these pages gain their first build rules. #6030 adds the two toggles' selected outline, as Tag's is.
     'divider', 'menu-item', 'provider-logo', 'sign-in-button', 'toggle-button', 'toggle-icon-button', 'wallet-button',
     'title'];
   const got = componentDefs.filter((d) => (d.docs.implementation ?? []).length).map((d) => d.id).sort();
@@ -46878,6 +46952,19 @@ arm: {
       && folded.renames.includes("since: '0.27.0'") && foldAudit.length === 0,
     `#1816 fold: fillStamps fills each quoted placeholder with the fold's version, leaves every concrete stamp, and the audit accepts the result (counts ${filled.renames.count}/${filled.collections.count}/${filled.tests.count}; audit: ${foldAudit.join(' | ') || 'clean'})`);
 
+  // #5976: a token deprecation's `since` is the contract number, filled in both spellings, and nothing else is. Typed.
+  {
+    const P = '{{CONTRACT' + '_VERSION}}';
+    const src = `// the ${P} placeholder\nexport const PENDING = '${P}';\n{ path: 'a', since: '${P}' }, { path: 'b', since: '4.0.0' }\n  "since": "${P}"\n`;
+    const got = fillContractStamps(src, '20.0.0');
+    ok(got.count === 2 && got.out === `// the ${P} placeholder\nexport const PENDING = '${P}';\n{ path: 'a', since: '20.0.0' }, { path: 'b', since: '4.0.0' }\n  "since": "20.0.0"\n`,
+      `#5976 fold: a pending contract since is filled in version.ts and in the baseline, and the constant and prose that name the placeholder stay (${got.count} filled)`);
+    // A build made between two releases carries an entry no fold has numbered. It is read as the newest, in either order.
+    const row = (since: string) => ({ path: 'color.text.retired-5976', replacedBy: 'color.text.primary', since });
+    const reads = (...rows: string[]) => { try { return deriveVariableRenames(rows.map(row)).map((r) => r.since).join(); } catch (e) { return (e as Error).message; } };
+    ok(reads('8.0.0', P) === P && reads(P, '8.0.0') === P && reads(P) === P && reads('8.0.0', '19.0.0') === '19.0.0',
+      `#5976 rename-map: a rename made since the last release is read, and as newer than every numbered one (${reads('8.0.0', P)} / ${reads(P, '8.0.0')} / ${reads('8.0.0', '19.0.0')})`);
+  }
   // fillStamps replaces the QUOTED placeholder only, every occurrence, and never the bare one in prose.
   const prose = `// write ${P} as the since\nconst a = { since: ${QP} };\nconst b = { since: ${QP} };`;
   const fp = fillStamps(prose, '1.2.3');
@@ -47285,6 +47372,24 @@ arm: {
       put(p, `${JSON.stringify(surface, null, 2)}\n`);
       put('packages/engine/changes/replay-main-reader.md', `---\nengine: minor\n---\nThe #2875 replay's note.\n\nReader summary:\n- \`badge\`, \`divider\`: ${READER}\n`);
     }
+    // #5976: two notes declare contract changes, one of each class for the component contract, and a deprecation waits for
+    // its number. The numbers before are set here, so the ones after are typed, not derived.
+    const PENDING_SINCE = '{{CONTRACT' + '_VERSION}}';
+    {
+      const swap = (p: string, pairs: [RegExp, string][]) => {
+        let t = readFileSync(join(clone, p), 'utf8');
+        for (const [re, to] of pairs) { if (!re.test(t)) throw new Error(`#5976 replay: ${p} has nothing matching ${re}`); t = t.replace(re, to); }
+        writeFileSync(join(clone, p), t);
+      };
+      swap('packages/engine/version.ts', [[/^export const CONTRACT_VERSION = '[^']+';/m, "export const CONTRACT_VERSION = '40.2.0';"],
+        [/^export const COMPONENT_CONTRACT_VERSION = '[^']+';/m, "export const COMPONENT_CONTRACT_VERSION = '30.4.1';"],
+        [/(path: 'icon\.size\.xs', replacedBy: 'icon\.size\.2xs', since: ')[^']+/, `$1${PENDING_SINCE}`]]);
+      swap('packages/engine/schema/token-contract.json', [[/^  "contractVersion": "[^"]+"/m, '  "contractVersion": "40.2.0"'],
+        [/("path": "icon\.size\.xs",\s+"replacedBy": "icon\.size\.2xs",\s+"since": ")[^"]+/, `$1${PENDING_SINCE}`]]);
+      swap('packages/engine/schema/component-contract.json', [[/^  "componentContractVersion": "[^"]+"/m, '  "componentContractVersion": "30.4.1"']]);
+      put('packages/engine/changes/replay-main-breaking.md', '---\nengine: minor\ntoken-contract: breaking\ncomponent-contract: additive\n---\nThe #5976 replay\'s breaking note.\n');
+      put('packages/engine/changes/replay-main-fix.md', '---\nengine: patch\ncomponent-contract: fix\n---\nThe #5976 replay\'s fix.\n');
+    }
     note('replay-main-minor', 'minor'); fragment('replay-main-minor'); const m0 = commit('m0: a pending minor note');
     git(['checkout', '-q', '-b', 'poc', m0]); fragment('replay-poc-own'); const p0 = commit('p0: the branch\'s own entry');
     git(['update-ref', 'refs/remotes/origin/poc', p0]);
@@ -47295,6 +47400,20 @@ arm: {
     ok(regenRan.length === KEPT_STEPS.length && regenRan.every((r, i) => r.startsWith(`${KEPT_STEPS[i]} ok (`)),
       `#4236 the replay's fold runs regen over the stamped token and Figma trees only, and each step writes (ran: ${JSON.stringify(regenRan)})`);
     commit('m1: the fold');
+    {
+      const at = (p: string) => readFileSync(join(clone, p), 'utf8');
+      const v = at('packages/engine/version.ts'), tokens = JSON.parse(at('packages/engine/schema/token-contract.json')) as { contractVersion: string; reassigned: { since: string }[] };
+      const parts = JSON.parse(at('packages/engine/schema/component-contract.json')) as { componentContractVersion: string };
+      ok(v.includes("\nexport const CONTRACT_VERSION = '41.0.0';\n") && v.includes("\nexport const COMPONENT_CONTRACT_VERSION = '30.5.0';\n")
+          && tokens.contractVersion === '41.0.0' && parts.componentContractVersion === '30.5.0',
+        `#5976 fold: one number per release for each contract, by the highest class the notes declare: 40.2.0 at breaking is 41.0.0, 30.4.1 at additive over fix is 30.5.0 (${tokens.contractVersion}, ${parts.componentContractVersion})`);
+      ok(v.includes("replacedBy: 'icon.size.2xs', since: '41.0.0'") && tokens.reassigned.some((r) => r.since === '41.0.0') && v.includes(`export const PENDING_CONTRACT = '${PENDING_SINCE}';`),
+        '#5976 fold: the pending deprecation takes the number the fold assigns, in version.ts and in the baseline');
+      ok(at('packages/engine/CHANGELOG.md').includes('\nToken contract 40.2.0 → 41.0.0 (breaking).\nComponent contract 30.4.1 → 30.5.0 (additive).\n'),
+        '#5976 fold: the changelog names both numbers and what moved them');
+      const gate = tsx('packages/engine/lint-contract-version.ts', {});
+      ok(gate.status === 0 && gate.out.includes('the fold\'s number, exactly'), `#5976 contract gate: the fold's own output passes on main's push run (exit ${gate.status}: ${said(gate, /FOLD NUMBER|RELEASE|STAMP|✓ the fold|❌/)})`);
+    }
     note('replay-main-patch', 'patch'); fragment('replay-main-patch'); const m2 = commit('m2: a patch note');
     git(['update-ref', 'refs/remotes/origin/main', m2]);
     git(['checkout', '-q', '-b', 'refresh', p0]); git(['merge', '-q', '--no-ff', '-m', 'refresh from main', m2]);
@@ -54237,7 +54356,7 @@ arm: {
   // emitted sidecar. Mutations: the panel row back to the old transitions, or a recipe naming a preset prism3 doesn't
   // emit, fail this arm by name.
   {
-    const motionSkill = readFileSync(resolve(HERE, '../../skills/prism3-motion/SKILL.md'), 'utf8');
+    const motionSkill = wholeSkill('prism3-motion');
     const accordion = /\n### Accordion\n([\s\S]*?)(?=\n### )/.exec(motionSkill)?.[1] ?? '';
     const panelRow = accordion.split('\n').find((l) => l.startsWith('| Panel height')) ?? '';
     const cells = panelRow.split('|').slice(2, 4).map((c) => c.trim());
@@ -59420,6 +59539,66 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     `#5792 dark shadows (c): an added mode started from dark keeps the tint set on it, in its high contrast too; a recorded brand's tint, or one set on a mode started from light, leaves dark black (own ${night}, its high contrast ${nightHc}, recorded ${recorded}, from light ${fromLight})`);
   const wash = resolveAllModes(brands.find((b) => b.id === 'prism3')!.theme).map((m) => `${m.roles['interactive.neutral.subtle-fill.hover']?.alpha}/${m.roles['interactive.neutral.subtle-fill.pressed']?.alpha}`);
   ok(new Set(wash).size === 1 && wash[0] === '0.5/0.6', `#5792 raised in high contrast dark (d): prism3's gray wash is still opacity 50 and 60 in every mode (got ${[...new Set(wash)].join(', ')})`);
+}
+
+// ---------------------------------------------------------------- #6030 to #6033: the rest of review 9's notes, part 1
+// The words a developer or an agent reads, from the projected page and `get_component`, against literals typed here. Each
+// rule was built from the note alone in Chromium. MUTATION: put an old sentence back in any one def, and the rule fails naming it.
+{
+  const byId = (id: string) => componentDefs.find((d) => d.id === id)!;
+  const pages = new Map<string, string>();
+  const read = (at: string): string => { // `id` is the page, read without code spans and escapes; `id.prop` is the prop's words on the MCP
+    const [id, prop] = at.split('.');
+    if (prop) return ((getComponent(componentDefs, id)?.props as { name: string; description: string }[]) ?? []).find((p) => p.name === prop)?.description ?? '';
+    if (!pages.has(id)) pages.set(id, renderMarkdown(byId(id)).replace(/[`\\]/g, ''));
+    return pages.get(id)!;
+  };
+  const colors = (b: string) => [b, `${b}-destructive`, `${b}-neutral`];
+  const BUTTONS = colors('button'), ICONS = colors('icon-button'), FLUSH = colors('flush-icon-button'), TOGGLES = ['toggle-button', 'toggle-icon-button'];
+  const FIELDS = ['text-field', 'textarea', 'select', 'password-field', 'search-field', 'card-number-field', 'code-input'];
+  /** [the rule, where it is read, what it must say, what it must not say]. */
+  const RULES: [string, string[], RegExp, RegExp?][] = [
+    ['#6030 the reason a control is inactive is visible text', [...BUTTONS, ...ICONS, ...FLUSH, ...TOGGLES].map((id) => `${id}.isInactive`), /Put the reason in visible text near the button and point aria-describedby at it/, /reason (shows )?on focus/],
+    ['#6030 the busy message is outside the button', [...BUTTONS, ...ICONS, 'sign-in-button.isPending'], /into a role="status" region outside the button that is already on the page and empty/],
+    ['#6030 a long word breaks inside the button', [...BUTTONS, 'toggle-button'], /with overflow-wrap: anywhere and a max-inline-size of 100%/],
+    ['#6030 a filled button is identified by its label', BUTTONS, /a filled button is identified by its label/, /focus ring and boundary at 3:1/],
+    ['#6030 the selected outline leaves outline to the focus ring', [...TOGGLES, 'tag'], /2px border on an ::after with an inset of -1px.*Keep the outline property for the focus ring/],
+    ['#6030 a brand button takes the inverse ring on an inverse band', ['sign-in-button', 'wallet-button'], /On an inverse band, use the inverse focus ring/],
+    ['#6030 the page cannot see focus inside a provider iframe', ['wallet-button'], /can't tell when a button inside a provider's iframe has keyboard focus/],
+    ['#6030 an aria-label on a Link starts with the visible text', ['link'], /an aria-label starts with the visible text, then names the destination/, /an aria-label names the destination/],
+    ['#6031 required: novalidate and a check of every field', [...FIELDS, 'checkbox-row'].map((id) => `${id}.required`), /put novalidate on the form and check every field in the submit handler, required checkboxes included/],
+    ['#6031 required: an untouched control is not reported invalid', ['select.required', 'checkbox-row.required'], /Set aria-invalid="false" until then/],
+    ['#6031 a disabled field is still readable', ['text-field.disabled', 'textarea.disabled'], /still readable by assistive tech/, /silent to assistive tech/],
+    ['#6031 no field claims 2.4.13', [...FIELDS, 'code-input-cell'], /^/, /2\.4\.13 Focus Appearance|1\.4\.11 \/ 2\.4\.13/],
+    ['#6031 the focus edge says what it does not meet, and what underline draws', ['text-field', 'textarea', 'select', 'code-input-cell'], /It doesn't meet 2\.4\.13 \(AAA\)\. With the underline Field style, the line thickens to 2px/],
+    ['#6031 dir=auto only while the field holds a value', ['text-field', 'textarea'], /Set dir="auto".{0,14} while (it|the field) holds a value.*an empty field follows the page/],
+    ['#6031 focus moves to one place on submit', ['text-field'], /move focus to one place: the error summary where the form has one, otherwise the first invalid field/, /with an error summary on a long form/],
+    ['#6031 the counter speaks after a pause, and interrupts once', ['textarea'], /updated after a pause in typing.*assertive once, when the limit is first passed/],
+    ['#6031 the required marker is hidden from the name', ['field-label'], /render it with aria-hidden="true"/],
+    ['#6031 Code input: typing and pasting replace', ['code-input'], /typing replaces that character\. Pasting a whole code replaces the whole value\. After an error the value stays and is selected/, /Paste fills every cell/],
+    ['#6031 Code input: Eastern Arabic digits are converted', ['code-input'], /convert Eastern Arabic digits to 0 to 9/],
+    ['#6032 the switch thumb mirrors', ['switch-control'], /translateX does not mirror, so reverse its sign in right-to-left text/],
+    ['#6032 a waiting switch keeps focus', ['switch-row'], /set aria-disabled="true", which blocks nothing by itself, and cancel the click with event\.preventDefault\(\), or the native checkbox still flips\. Don't use the native disabled attribute/, /lock input on the first interaction/],
+    ['#6032 a locked native checkbox or radio cancels the click', ['switch-row.isPending', 'switch-row.readOnly', 'checkbox-row.readOnly', 'radio-row.readOnly'], /click (canceled )?(with|by) event\.preventDefault\(\)/, /prevent the change|prevented toggle/],
+    ['#6032 no icon-only option', ['segmented-control', 'segmented-control-segment'], /^/, /[Ii]con-only option/],
+    ['#6032 options that do not fit become a Select', ['segmented-control'], /When the options don't fit their column, show a Select instead/],
+    ['#6032 the name is the label text only', ['radio-row', 'switch-row'], /point the input's aria-labelledby at the label text only/],
+    ['#6032 a disabled group disables every input', ['checkbox-group.disabled', 'radio-group.disabled'], /every row's input takes the native disabled/],
+    ['#6032 in a group, a checkbox row only draws the border', ['checkbox-row.validation'], /a row only draws the border/],
+    ['#6032 read-only is on the radio group', ['radio-row.readOnly'], /Set aria-readonly on the group/, /option needs aria-readonly/],
+    ['#6033 stacked thumbs', ['slider.minStepsBetweenThumbs'], /When both share a value, a click below it moves the minimum and a click above it moves the maximum/],
+    ['#6033 a step is counted from min', ['slider.step'], /nearest step counted from min, and never goes past the last step at or below max/, /nearest exact multiple/],
+    ['#6033 typing never rewrites the field', ['slider.showInputs'], /Never rewrite the field while it has focus/],
+    ['#6033 a read-only slider says so', ['slider.readOnly'], /Set aria-readonly="true", ignore keys and pointer in script/],
+    ['#6033 a disabled counter says so', ['counter.disabled'], /the value takes aria-disabled="true"/],
+    ['#6033 a counter in a list names its item', ['counter'], /the value's name, each button's name and the announcement include the item/],
+    ['#6033 the thumb contrast claim holds in the states it names', ['_slider-thumb'], /3:1 against the page in every state, and against the track at rest/, /track at rest, hover and press/],
+    ['#6033 a click is the way to move without dragging', ['slider'], /a click on the rail moves a thumb without dragging/, /the keys or the paired inputs move/],
+  ];
+  for (const [rule, at, must, mustNot] of RULES) {
+    const off = at.filter((a) => { const text = read(a); return !text || !must.test(text) || !!mustNot?.test(text); });
+    ok(at.length > 0 && !off.length, `${rule} (off: ${off.join(', ') || 'none'})`);
+  }
 }
 
 // ---------------------------------------------------------------- #6030 to #6032: the four worst notes, part 1

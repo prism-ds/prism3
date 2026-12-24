@@ -32,9 +32,10 @@ const took = (): string => said.splice(0).join(' | ');
   const slow = (): Promise<boolean> => { made++; return new Promise((res) => { land = res; }); };
   const first = run('component-specs', slow);
   ok(exportState('component-specs') === 'busy' && took() === 'busy', 'it says busy, and the page is told');
-  await run('component-specs', slow);
+  // Not awaited: with the guard gone this one never settles, and waiting on it would end the file before the check.
+  const second = run('component-specs', slow);
   ok(made === 1 && took() === '', 'a second press while busy makes nothing');
-  land(true); await first;
+  land(true); await Promise.all([first, second]);
   ok(exportState('component-specs') === null && took() === 'null', 'landed, it says nothing');
 
   console.log('\n3. #5913: each way a file can fail says failed');

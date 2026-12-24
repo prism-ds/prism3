@@ -213,7 +213,7 @@
                 },
                 "contracts": {
                   "type": "object",
-                  "description": "Every declared contrast pair across every mode: how many were checked, how many pass, and each failure.",
+                  "description": "Every contrast check in every mode: how many ran, how many pass, and each failure.",
                   "properties": {
                     "checks": {
                       "type": "number"
@@ -224,7 +224,7 @@
                     "failures": {
                       "type": "array",
                       "items": {
-                        "type": "string"
+                        "type": "object"
                       }
                     }
                   },
@@ -421,7 +421,7 @@
                 },
                 "contracts": {
                   "type": "object",
-                  "description": "Every declared contrast pair across every mode: how many were checked, how many pass, and each failure.",
+                  "description": "Every contrast check in every mode: how many ran, how many pass, and each failure.",
                   "properties": {
                     "checks": {
                       "type": "number"
@@ -432,7 +432,7 @@
                     "failures": {
                       "type": "array",
                       "items": {
-                        "type": "string"
+                        "type": "object"
                       }
                     }
                   },
@@ -589,6 +589,9 @@
                   "items": {
                     "type": "string"
                   }
+                },
+                "contracts": {
+                  "type": "object"
                 },
                 "note": {
                   "type": "string",
@@ -1965,7 +1968,7 @@
           "source": "packages/engine/token-contract.ts#header"
         },
         {
-          "text": "npx tsx packages/engine/token-contract.ts --accept   # rewrite the baseline (requires the bump)",
+          "text": "npx tsx packages/engine/token-contract.ts --accept   # rewrite the baseline, and print the class to declare",
           "source": "packages/engine/token-contract.ts#header"
         }
       ],
@@ -1989,7 +1992,7 @@
           "source": "packages/engine/component-contract.ts#header"
         },
         {
-          "text": "npx tsx packages/engine/component-contract.ts --accept   # rewrite the baseline (requires the bump)",
+          "text": "npx tsx packages/engine/component-contract.ts --accept   # rewrite the baseline, and print the class to declare",
           "source": "packages/engine/component-contract.ts#header"
         }
       ],
