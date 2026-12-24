@@ -578,6 +578,9 @@ export type Theme = {
   // when set, the rest fill anchors at this palette step instead of the role's resolved default.
   actionAnchorStep?: number;
   destructiveAnchorStep?: number;
+  /** The hero and brand palettes with no hue (`HUELESS_HERO_C`), where the brand set no action palette or step. A mode whose
+   *  action color is one takes the strong end of gray. */
+  huelessPalettes?: string[];
   // Optional per-state link override (#1510) — pin how many rungs each engaged link state steps from the
   // resting link, floor-clamped; unset states keep the perceptual walk (#1486). See `LinkStateRungs`.
   linkStateRungs?: LinkStateRungs;

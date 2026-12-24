@@ -898,18 +898,27 @@ const lightWashPage = (page: number | undefined): boolean => page !== undefined 
 /** The grounds a see-through status background sits on: the page, its second tier (the contrast floor by default), a card
  *  and the raised panel. An ink on the background is held to its bar over every one of them. */
 export const QUIET_STATUS_GROUNDS = ['background.primary', 'background.secondary', 'foreground.primary', 'foreground.raised'] as const;
+/** The same three tiers of the inverse band, which has no raised panel: what an `inverse.*` wash is laid over. */
+export const INVERSE_WASH_GROUNDS = ['inverse.background.primary', 'inverse.background.secondary', 'inverse.foreground.primary'] as const;
 /** A blend in whole channel values, as a screen paints it, so a ratio measured from it is the one a designer measures. The ink
  *  picks and the contrast check both read it: an exact blend in one let an ink clear 4.5:1 there and read 4.4997 in the other. */
 const painted = (c: RGB): RGB => ({ r: Math.round(c.r), g: Math.round(c.g), b: Math.round(c.b) });
-/** The color or colors a surface role shows as: its own when solid, or the blend over each of `QUIET_STATUS_GROUNDS` when
- *  it is a see-through surface, at the alpha that ships. The one place a surface's `hex` may be read as what is seen. */
+/** A see-through color laid over a solid one, at the opacity that ships, as a screen paints it. */
+export const paintedOver = (under: RGB, over: RGB, alpha: number, format: Theme['colorFormat'] = 'hex'): RGB =>
+  painted(composite(under, over, emittedAlpha(alpha, format)));
+/** The color or colors a surface role shows as: its own when solid, or the blend over each ground it sits on when it is
+ *  see-through, at the alpha that ships. A quiet status background and a hover, pressed or selected wash sit on
+ *  `QUIET_STATUS_GROUNDS`, or on `INVERSE_WASH_GROUNDS` when the role is the inverse band's (#5868). A scrim, veil or glass
+ *  is laid over a picture or a whole screen, so it has no ground here and keeps its own color: `scoreContractCompliance`
+ *  measures those another way. The one place a surface's `hex` may be read as what is seen. */
 export const shownColors = (roles: Readonly<Record<string, { hex: string; alpha?: number; tint?: TintSource; model?: ContrastModel } | undefined>>, key: string, format: Theme['colorFormat'] = 'hex'): RGB[] => {
   const r = roles[key];
   if (!r) return [];
   const own = hexToRgb(r.hex);
-  if (!r.tint || r.alpha === undefined || r.model === 'ink-on-composite') return [own];
-  const a = emittedAlpha(r.alpha, format);
-  return QUIET_STATUS_GROUNDS.flatMap((g) => { const under = roles[g]; return under ? [painted(composite(hexToRgb(under.hex), own, a))] : []; });
+  const { alpha } = r;
+  if (alpha === undefined || (!r.tint && r.model !== 'ink-on-composite')) return [own];
+  const grounds: readonly string[] = key.startsWith('inverse.') ? INVERSE_WASH_GROUNDS : QUIET_STATUS_GROUNDS;
+  return grounds.flatMap((g) => { const under = roles[g]; return under ? [paintedOver(hexToRgb(under.hex), own, alpha, format)] : []; });
 };
 /** An ink's lowest contrast on a surface role, over every color the surface shows as. */
 export const contrastOnSurface = (ink: RGB, roles: Parameters<typeof shownColors>[0], key: string, format: Theme['colorFormat'] = 'hex'): number =>
@@ -1736,6 +1745,16 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // absent → the global anchor, so an unset map is byte-identical. Columns: 'primary'/'destructive'/accent.
   const modeAnchor = (col: string): number | undefined => theme.modeAnchors?.[mode]?.[col];
   const paAnchor = modeAnchor('primary') ?? theme.actionAnchorStep;
+  // A HERO WITH NO HUE TAKES THE STRONG END OF GRAY (#5976, owner Q-R10.4 B). Its main button at the usual middle step was one of three
+  // gray boxes beside the gray and the disabled button. So the action color rests near-black in light and near-white in dark,
+  // or on the hero itself where that is further out (a black hero in light, a white one in dark), and its words follow.
+  // The inverse band takes the other end. The focus ring takes the info palette (`ringPalette`, below). 900 and 050 are one step
+  // past the bold gray button's 800 and 150 (`neutralEmphasis: strong`), so a brand with both still shows two buttons.
+  // A palette the brand itself swaps in for one mode is its choice and stays. An added brand's mode swaps its whole hero in, so it isn't one.
+  const ownSwap = !!theme.modePalettes?.[mode]?.swaps.primary && !theme.customModes?.find((c) => c.name === mode)?.brand;
+  const hueless = paAnchor === undefined && !ownSwap && !!theme.huelessPalettes?.includes(r2p.action);
+  const strongEnd = (d: number, own = theme.roleAnchorStep.action): number => (!hueless ? own : d > 0 ? Math.max(own, 900) : Math.min(own, 50));
+  const actionStep = strongEnd(dir);
   // THE PAGE FILL CLEARS THE DARKEST TIER TOO (#1773, owner, 2026-09-29 — the #1352 pattern). A page
   // interactive fill is gated at `fillFloorMin` against the floor (`background.secondary`), and since #1626
   // `fill.focused` / `fill.selected` ARE the rest step, so the radio's checked dot, the checkbox's checked box
@@ -1759,7 +1778,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // Authored pin → `exact` (#331): applied as picked, floor miss reported not corrected.
   const actionRest = paAnchor !== undefined
     ? restFill('primary', r2p.action, paAnchor, true)
-    : restFill('primary', r2p.action, theme.roleAnchorStep.action, false);
+    : restFill('primary', r2p.action, actionStep, false);
 
   // THE FOCUS RING, DERIVED AGAINST ITS OWN GROUND (#1336). The keyboard-focus ring is the action
   // colour, but unlike a fill it is DRAWN on a ground whose lightness flips per mode (the page in the
@@ -1779,14 +1798,14 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // page and cannot answer a ground of the opposite lightness. The declared contract stays `nonTextMin`
   // at the `put` sites (the pick exceeds it), and the reported `ratio` is measured against the ground the
   // role's `against` names, so `lint-ratio-truth` verifies each ring on the surface it is painted on.
-  const focusAnchor = paAnchor ?? theme.roleAnchorStep.action;
+  const focusAnchor = hueless ? 500 : paAnchor ?? theme.roleAnchorStep.action;
   // #4604 DECISION A (owner, 2026-11-26): A RING THAT WOULD READ AS DESTRUCTIVE TAKES ANOTHER HUE. Where the action
   // color sits within `FOCUS_HUE_GAP` of the destructive one (`focusRingTooClose`, a red primary beside a red
   // destructive), an action-colored ring on the safe Cancel under a red Delete reads as a second warning. The ring then
   // takes the first palette in `focusRingPalette`'s order that clears the gap, at the same anchor and the same bar,
   // so only its hue moves. Measured on the two anchors in this mode's palettes, so a `modePalettes` swap is honored.
   const ringPalette = focusRingPalette(
-    { action: r2p.action, danger: r2p.danger, info: r2p.info, neutral: r2p.neutral },
+    { action: hueless ? r2p.info : r2p.action, danger: r2p.danger, info: r2p.info, neutral: r2p.neutral },
     (pal) => rgbToOklch(pStep(pal, pal === r2p.danger ? theme.destructiveAnchorStep ?? theme.roleAnchorStep.danger : focusAnchor).rgb),
   );
   const focusRing = (ground: RGB): Rated => chromatic(ringPalette, focusAnchor, ground, cfg.actionMin);
@@ -2045,7 +2064,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
 
   // primary — the action palette, contrast-verified.
   iFill('primary', actionRest, r2p.action, fillFloorMin);
-  const primaryInk = chromatic(r2p.action, theme.roleAnchorStep.action, baseRgb, cfg.secondaryMin, false, inkSurfaceRgbs(), [], inkSurfaceMin(cfg.secondaryMin));
+  const primaryInk = chromatic(r2p.action, actionStep, baseRgb, cfg.secondaryMin, false, inkSurfaceRgbs(), [], inkSurfaceMin(cfg.secondaryMin));
   iBorder('primary', iText('primary', primaryInk, r2p.action, true), baseRgb, '', 'background.primary', '', r2p.action);
 
   // destructive — the danger palette (its own interactive column, no scavenging).
@@ -2220,7 +2239,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     // owner decision) to the neutral extreme, so the setting protects every inverse label that can dip.
     // neutral and the declared interactive palettes already carry `onColor` (inkPalette null), so the rule is
     // by category — "a brand-ink label gives way to the neutral extreme" — and moves nothing else.
-    const useBrandInk = inkPalette !== null && !theme.strictInteractiveContrast;
+    const useBrandInk = inkPalette !== null && !theme.strictInteractiveContrast && !(hueless && name === 'primary');
     const extremeAnchor = cfg.family === 'light' ? 0 : 1000;   // white ≈ rung 0, black ≈ rung 1000
     const stateFill = (st: typeof FILL_STATES[number]): Cand =>
       st === 'default' ? fillRestAbs : walk(r2p.neutral, extremeAnchor, stateRungs(st), dir);
@@ -2320,7 +2339,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     // against `invRgb`, stricter than the border's `nonTextMin`.
     iBorder(name, invInk, textGround, 'inverse.', textAgainst, ' on an inverse surface');
   };
-  invColumn('primary', r2p.action, modeAnchor('primary') ?? theme.actionAnchorStep ?? theme.roleAnchorStep.action);
+  invColumn('primary', r2p.action, paAnchor ?? strongEnd(-dir));
   // Destructive inverse ink: gate against the worst-case inverse tier — `inverse.background.tertiary`,
   // the LIGHTEST inverse surface (least contrast for a light ink) — mirroring the page fix (#1352). The
   // light red (~danger 450, e.g. #d9554c) cleared 4.95 on the darkest band but only ~4.1 on the lighter
@@ -2719,7 +2738,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     // rates the link ink up to its contract regardless of palette (the a11y floor always holds).
     const linkPal = theme.linkPalette;
     const linkFollowsAction = linkPal === r2p.action;
-    const linkAnchor = linkFollowsAction ? (paAnchor ?? theme.roleAnchorStep.action) : theme.linkAnchorStep;
+    const linkAnchor = linkFollowsAction ? (paAnchor ?? strongEnd(g.dir)) : theme.linkAnchorStep;
     // The page link also clears every surface it is placed on (#2817, `INK_SURFACES` above).
     const linkBase = g.page
       ? chromatic(linkPal, linkAnchor, g.floor, p.semanticMin, false, inkSurfaceRgbs(), [], inkSurfaceMin(p.semanticMin))

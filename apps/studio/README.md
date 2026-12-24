@@ -141,8 +141,12 @@ Two smaller traps worth inheriting rather than rediscovering:
 
 **Production: <https://prism3-ds.vercel.app/>**
 
-The dashboard is a **static site** — the engine runs client-side, there is no backend, and
-`main.ts` makes no network calls at runtime. It deploys to Vercel from this monorepo.
+The dashboard is a **static site**: the engine runs client-side and there is no backend. It deploys to
+Vercel from this monorepo.
+
+**One request leaves the site, on purpose (#3138).** When a brand names a font the browser can't draw,
+`src/ui/web-fonts.ts` asks Google Fonts for it, so the preview shows the brand's real font. Google receives the
+font's name and the viewer's IP address. Studio sends nothing else about the brand.
 
 **Which build is live is answerable from the page itself.** The Appearance menu at the rail's foot (More's
 menu, when a short window folds the foot) ends with
