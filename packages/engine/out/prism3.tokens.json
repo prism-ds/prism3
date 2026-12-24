@@ -10593,11 +10593,12 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{pds3.core.palette.primary.350}",
-                      "aliasOf": "pds3.core.palette.primary.350",
-                      "contrast": 5.13,
+                      "$value": "{pds3.core.palette.primary.550}",
+                      "aliasOf": "pds3.core.palette.primary.550",
+                      "contrast": 2.86,
                       "against": "neutral.850",
-                      "min": 3
+                      "min": 2,
+                      "description": "primary interactive fill — hover, clears 2:1 on `background.secondary`"
                     },
                     "hc-light": {
                       "$value": "{pds3.core.palette.primary.800}",
@@ -10623,11 +10624,12 @@
                       "min": 3
                     },
                     "brand-b-dark": {
-                      "$value": "{pds3.core.palette.brand-b-primary.400}",
-                      "aliasOf": "pds3.core.palette.brand-b-primary.400",
-                      "contrast": 4.87,
+                      "$value": "{pds3.core.palette.brand-b-primary.550}",
+                      "aliasOf": "pds3.core.palette.brand-b-primary.550",
+                      "contrast": 2.48,
                       "against": "neutral.850",
-                      "min": 3
+                      "min": 2,
+                      "description": "primary interactive fill — hover, clears 2:1 on `background.secondary`"
                     },
                     "brand-b-hc-light": {
                       "$value": "{pds3.core.palette.brand-b-primary.750}",
@@ -10671,11 +10673,12 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{pds3.core.palette.primary.250}",
-                      "aliasOf": "pds3.core.palette.primary.250",
-                      "contrast": 7.23,
+                      "$value": "{pds3.core.palette.primary.600}",
+                      "aliasOf": "pds3.core.palette.primary.600",
+                      "contrast": 2.35,
                       "against": "neutral.850",
-                      "min": 3
+                      "min": 2,
+                      "description": "primary interactive fill — pressed, clears 2:1 on `background.secondary`"
                     },
                     "hc-light": {
                       "$value": "{pds3.core.palette.primary.900}",
@@ -10701,11 +10704,12 @@
                       "min": 3
                     },
                     "brand-b-dark": {
-                      "$value": "{pds3.core.palette.brand-b-primary.300}",
-                      "aliasOf": "pds3.core.palette.brand-b-primary.300",
-                      "contrast": 6.63,
+                      "$value": "{pds3.core.palette.brand-b-primary.600}",
+                      "aliasOf": "pds3.core.palette.brand-b-primary.600",
+                      "contrast": 2.07,
                       "against": "neutral.850",
-                      "min": 3
+                      "min": 2,
+                      "description": "primary interactive fill — pressed, clears 2:1 on `background.secondary`"
                     },
                     "brand-b-hc-light": {
                       "$value": "{pds3.core.palette.brand-b-primary.850}",
@@ -12285,11 +12289,12 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{pds3.core.palette.danger.400}",
-                      "aliasOf": "pds3.core.palette.danger.400",
-                      "contrast": 4.82,
+                      "$value": "{pds3.core.palette.danger.550}",
+                      "aliasOf": "pds3.core.palette.danger.550",
+                      "contrast": 2.87,
                       "against": "neutral.850",
-                      "min": 3
+                      "min": 2,
+                      "description": "destructive interactive fill — hover, clears 2:1 on `background.secondary`"
                     },
                     "hc-light": {
                       "$value": "{pds3.core.palette.danger.800}",
@@ -12315,11 +12320,12 @@
                       "min": 3
                     },
                     "brand-b-dark": {
-                      "$value": "{pds3.core.palette.danger.400}",
-                      "aliasOf": "pds3.core.palette.danger.400",
-                      "contrast": 4.82,
+                      "$value": "{pds3.core.palette.danger.550}",
+                      "aliasOf": "pds3.core.palette.danger.550",
+                      "contrast": 2.87,
                       "against": "neutral.850",
-                      "min": 3
+                      "min": 2,
+                      "description": "destructive interactive fill — hover, clears 2:1 on `background.secondary`"
                     },
                     "brand-b-hc-light": {
                       "$value": "{pds3.core.palette.danger.800}",
@@ -12363,11 +12369,12 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{pds3.core.palette.danger.300}",
-                      "aliasOf": "pds3.core.palette.danger.300",
-                      "contrast": 6.6,
+                      "$value": "{pds3.core.palette.danger.600}",
+                      "aliasOf": "pds3.core.palette.danger.600",
+                      "contrast": 2.35,
                       "against": "neutral.850",
-                      "min": 3
+                      "min": 2,
+                      "description": "destructive interactive fill — pressed, clears 2:1 on `background.secondary`"
                     },
                     "hc-light": {
                       "$value": "{pds3.core.palette.danger.900}",
@@ -12393,11 +12400,12 @@
                       "min": 3
                     },
                     "brand-b-dark": {
-                      "$value": "{pds3.core.palette.danger.300}",
-                      "aliasOf": "pds3.core.palette.danger.300",
-                      "contrast": 6.6,
+                      "$value": "{pds3.core.palette.danger.600}",
+                      "aliasOf": "pds3.core.palette.danger.600",
+                      "contrast": 2.35,
                       "against": "neutral.850",
-                      "min": 3
+                      "min": 2,
+                      "description": "destructive interactive fill — pressed, clears 2:1 on `background.secondary`"
                     },
                     "brand-b-hc-light": {
                       "$value": "{pds3.core.palette.danger.900}",
@@ -28839,7 +28847,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.snug}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tight}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "display sm max — 36→48px fluid Instrument Serif, snug line-height, max weight, italic, tight tracking"
                   },
                   "brand-b-dark": {
                     "$value": {
@@ -28849,7 +28858,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.snug}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tight}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "display sm max — 36→48px fluid Instrument Serif, snug line-height, max weight, italic, tight tracking"
                   },
                   "brand-b-hc-light": {
                     "$value": {
@@ -28859,7 +28869,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.snug}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tight}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "display sm max — 36→48px fluid Instrument Serif, snug line-height, max weight, italic, tight tracking"
                   },
                   "brand-b-hc-dark": {
                     "$value": {
@@ -28869,7 +28880,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.snug}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tight}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "display sm max — 36→48px fluid Instrument Serif, snug line-height, max weight, italic, tight tracking"
                   }
                 },
                 "group": "display",
@@ -28938,7 +28950,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tight}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "display md max — 40→64px fluid Instrument Serif, tight line-height, max weight, italic, tight tracking"
                   },
                   "brand-b-dark": {
                     "$value": {
@@ -28948,7 +28961,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tight}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "display md max — 40→64px fluid Instrument Serif, tight line-height, max weight, italic, tight tracking"
                   },
                   "brand-b-hc-light": {
                     "$value": {
@@ -28958,7 +28972,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tight}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "display md max — 40→64px fluid Instrument Serif, tight line-height, max weight, italic, tight tracking"
                   },
                   "brand-b-hc-dark": {
                     "$value": {
@@ -28968,7 +28983,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tight}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "display md max — 40→64px fluid Instrument Serif, tight line-height, max weight, italic, tight tracking"
                   }
                 },
                 "group": "display",
@@ -29037,7 +29053,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tight}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "display lg max — 40→80px fluid Instrument Serif, tight line-height, max weight, italic, tight tracking"
                   },
                   "brand-b-dark": {
                     "$value": {
@@ -29047,7 +29064,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tight}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "display lg max — 40→80px fluid Instrument Serif, tight line-height, max weight, italic, tight tracking"
                   },
                   "brand-b-hc-light": {
                     "$value": {
@@ -29057,7 +29075,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tight}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "display lg max — 40→80px fluid Instrument Serif, tight line-height, max weight, italic, tight tracking"
                   },
                   "brand-b-hc-dark": {
                     "$value": {
@@ -29067,7 +29086,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tight}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "display lg max — 40→80px fluid Instrument Serif, tight line-height, max weight, italic, tight tracking"
                   }
                 },
                 "group": "display",
@@ -29136,7 +29156,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tighter}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "display xl max — 48→96px fluid Instrument Serif, tight line-height, max weight, italic, tighter tracking"
                   },
                   "brand-b-dark": {
                     "$value": {
@@ -29146,7 +29167,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tighter}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "display xl max — 48→96px fluid Instrument Serif, tight line-height, max weight, italic, tighter tracking"
                   },
                   "brand-b-hc-light": {
                     "$value": {
@@ -29156,7 +29178,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tighter}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "display xl max — 48→96px fluid Instrument Serif, tight line-height, max weight, italic, tighter tracking"
                   },
                   "brand-b-hc-dark": {
                     "$value": {
@@ -29166,7 +29189,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tighter}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "display xl max — 48→96px fluid Instrument Serif, tight line-height, max weight, italic, tighter tracking"
                   }
                 },
                 "group": "display",
@@ -29235,7 +29259,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tighter}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "display 2xl max — 48→128px fluid Instrument Serif, tight line-height, max weight, italic, tighter tracking"
                   },
                   "brand-b-dark": {
                     "$value": {
@@ -29245,7 +29270,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tighter}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "display 2xl max — 48→128px fluid Instrument Serif, tight line-height, max weight, italic, tighter tracking"
                   },
                   "brand-b-hc-light": {
                     "$value": {
@@ -29255,7 +29281,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tighter}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "display 2xl max — 48→128px fluid Instrument Serif, tight line-height, max weight, italic, tighter tracking"
                   },
                   "brand-b-hc-dark": {
                     "$value": {
@@ -29265,7 +29292,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tighter}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "display 2xl max — 48→128px fluid Instrument Serif, tight line-height, max weight, italic, tighter tracking"
                   }
                 },
                 "group": "display",
@@ -29334,7 +29362,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tighter}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "display 3xl max — 48→160px fluid Instrument Serif, tight line-height, max weight, italic, tighter tracking"
                   },
                   "brand-b-dark": {
                     "$value": {
@@ -29344,7 +29373,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tighter}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "display 3xl max — 48→160px fluid Instrument Serif, tight line-height, max weight, italic, tighter tracking"
                   },
                   "brand-b-hc-light": {
                     "$value": {
@@ -29354,7 +29384,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tighter}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "display 3xl max — 48→160px fluid Instrument Serif, tight line-height, max weight, italic, tighter tracking"
                   },
                   "brand-b-hc-dark": {
                     "$value": {
@@ -29364,7 +29395,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tighter}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "display 3xl max — 48→160px fluid Instrument Serif, tight line-height, max weight, italic, tighter tracking"
                   }
                 },
                 "group": "display",
@@ -29435,7 +29467,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.compact}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "title xs max — 18px Instrument Serif, compact line-height, max weight, italic, snug tracking"
                   },
                   "brand-b-dark": {
                     "$value": {
@@ -29445,7 +29478,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.compact}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "title xs max — 18px Instrument Serif, compact line-height, max weight, italic, snug tracking"
                   },
                   "brand-b-hc-light": {
                     "$value": {
@@ -29455,7 +29489,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.compact}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "title xs max — 18px Instrument Serif, compact line-height, max weight, italic, snug tracking"
                   },
                   "brand-b-hc-dark": {
                     "$value": {
@@ -29465,7 +29500,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.compact}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "title xs max — 18px Instrument Serif, compact line-height, max weight, italic, snug tracking"
                   }
                 },
                 "group": "title",
@@ -29516,7 +29552,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.compact}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "title sm max — 20px Instrument Serif, compact line-height, max weight, italic, snug tracking"
                   },
                   "brand-b-dark": {
                     "$value": {
@@ -29526,7 +29563,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.compact}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "title sm max — 20px Instrument Serif, compact line-height, max weight, italic, snug tracking"
                   },
                   "brand-b-hc-light": {
                     "$value": {
@@ -29536,7 +29574,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.compact}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "title sm max — 20px Instrument Serif, compact line-height, max weight, italic, snug tracking"
                   },
                   "brand-b-hc-dark": {
                     "$value": {
@@ -29546,7 +29585,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.compact}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "title sm max — 20px Instrument Serif, compact line-height, max weight, italic, snug tracking"
                   }
                 },
                 "group": "title",
@@ -29597,7 +29637,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.compact}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "title md max — 20→24px fluid Instrument Serif, compact line-height, max weight, italic, snug tracking"
                   },
                   "brand-b-dark": {
                     "$value": {
@@ -29607,7 +29648,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.compact}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "title md max — 20→24px fluid Instrument Serif, compact line-height, max weight, italic, snug tracking"
                   },
                   "brand-b-hc-light": {
                     "$value": {
@@ -29617,7 +29659,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.compact}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "title md max — 20→24px fluid Instrument Serif, compact line-height, max weight, italic, snug tracking"
                   },
                   "brand-b-hc-dark": {
                     "$value": {
@@ -29627,7 +29670,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.compact}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "title md max — 20→24px fluid Instrument Serif, compact line-height, max weight, italic, snug tracking"
                   }
                 },
                 "group": "title",
@@ -29696,7 +29740,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.snug}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "title lg max — 24→28px fluid Instrument Serif, snug line-height, max weight, italic, snug tracking"
                   },
                   "brand-b-dark": {
                     "$value": {
@@ -29706,7 +29751,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.snug}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "title lg max — 24→28px fluid Instrument Serif, snug line-height, max weight, italic, snug tracking"
                   },
                   "brand-b-hc-light": {
                     "$value": {
@@ -29716,7 +29762,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.snug}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "title lg max — 24→28px fluid Instrument Serif, snug line-height, max weight, italic, snug tracking"
                   },
                   "brand-b-hc-dark": {
                     "$value": {
@@ -29726,7 +29773,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.snug}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "title lg max — 24→28px fluid Instrument Serif, snug line-height, max weight, italic, snug tracking"
                   }
                 },
                 "group": "title",
@@ -29795,7 +29843,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.snug}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "title xl max — 28→32px fluid Instrument Serif, snug line-height, max weight, italic, snug tracking"
                   },
                   "brand-b-dark": {
                     "$value": {
@@ -29805,7 +29854,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.snug}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "title xl max — 28→32px fluid Instrument Serif, snug line-height, max weight, italic, snug tracking"
                   },
                   "brand-b-hc-light": {
                     "$value": {
@@ -29815,7 +29865,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.snug}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "title xl max — 28→32px fluid Instrument Serif, snug line-height, max weight, italic, snug tracking"
                   },
                   "brand-b-hc-dark": {
                     "$value": {
@@ -29825,7 +29876,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.snug}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "title xl max — 28→32px fluid Instrument Serif, snug line-height, max weight, italic, snug tracking"
                   }
                 },
                 "group": "title",
@@ -29894,7 +29946,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.snug}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "title 2xl max — 36→40px fluid Instrument Serif, snug line-height, max weight, italic, snug tracking"
                   },
                   "brand-b-dark": {
                     "$value": {
@@ -29904,7 +29957,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.snug}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "title 2xl max — 36→40px fluid Instrument Serif, snug line-height, max weight, italic, snug tracking"
                   },
                   "brand-b-hc-light": {
                     "$value": {
@@ -29914,7 +29968,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.snug}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "title 2xl max — 36→40px fluid Instrument Serif, snug line-height, max weight, italic, snug tracking"
                   },
                   "brand-b-hc-dark": {
                     "$value": {
@@ -29924,7 +29979,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.snug}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "title 2xl max — 36→40px fluid Instrument Serif, snug line-height, max weight, italic, snug tracking"
                   }
                 },
                 "group": "title",
@@ -34826,6 +34882,7 @@
         "info: default hue 245 — status.info is not set.",
         "action: the primary palette, by default — actionPalette is not set.",
         "danger: the primary (hue 259.73) is not red, so danger gets its own red at hue 27.",
+        "info: the brand color looks the same as the info color, so a main button can be taken for a status. Both colors are kept. Pair each status with an icon and words, or set status.info to another hue.",
         "dimensions: 4px grid, 8px spacing rhythm, 'comfortable' density (sets component sizes), radius scale 1 (base radius 4px).",
         "motion: 'standard' tempo sets the durations; each reduced-motion twin is a short fade of at most 100ms.",
         "shadow: 6 steps (xs–2xl) of two layers each, plus a one-layer inset, softness 1; tinted to hue 260 at 0.35. In dark they are black at 2.5 times light's strength, unless a dark mode sets its own tint.",

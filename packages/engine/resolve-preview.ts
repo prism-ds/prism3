@@ -159,7 +159,7 @@ export const resolvePreview = (theme: Theme, authored: PreviewSpec = previewSpec
   // `colors` (per mode); dimensions and typography don't shift by mode, so they're
   // single values. Only radius/space (→ px) and type (→ composite) bindings are
   // resolved here; shadow/motion aren't rendered by the current preview.
-  const { tree } = buildTree(theme);
+  const { tree } = buildTree(theme, modes);
   const data = tree[Object.keys(tree)[0]]; // the brand-namespace root (refds / prism)
   const dimRefs = new Set<string>(), typeRefs = new Set<string>(), shadowRefs = new Set<string>();
   for (const c of spec.components) for (const v of c.variants) for (const t of Object.values(v.bindings)) {

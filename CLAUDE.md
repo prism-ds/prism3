@@ -22,7 +22,8 @@ An npm-workspace monorepo for the Prism3 design-token engine and its surfaces:
 ## Where to start
 
 - Any lane: `docs/lane-quick-reference.md`.
-- Engine work: `docs/progress/pending/`, then `docs/00-progress.md`, `docs/42-current-decisions.md` (each live decision and its owning doc) and `packages/engine/README.md`.
+- Engine work: `docs/42-current-decisions.md` (each live decision and its owning doc) and `packages/engine/README.md`.
+- History: search `docs/progress/pending/` and `docs/00-progress.md` for your issue number, file or component. Don't read them through.
 - Surfaces: `apps/studio/README.md` and `apps/plugin/README.md`; plugin work also reads `docs/18-plugin-and-host-architecture.md` and `docs/22-plugin-plan.md`.
 
 ## Hard limits

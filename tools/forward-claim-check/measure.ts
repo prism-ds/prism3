@@ -94,7 +94,7 @@
  *     on 2026-08-04, and rewriting it when #252 closes would be falsifying the log. Excluding the file
  *     by **genre** removes well over half the noise and removes none of the signal.
  *  2. **Vendored guest sub-projects.** `apps/tokenpress/` was ported in whole, with its history, and
- *     `CLAUDE.md` says to treat it as a guest; its changelog cites **its own** tracker. The general
+ *     `CLAUDE.md` says not to align it with the engine; its changelog cites **its own** tracker. The general
  *     form, which is why this is a genre and not a special case: **a corpus spanning more than one
  *     issue namespace must resolve namespace before state.** A vendored sub-project is that case by
  *     construction — its `#N` belongs to its own tracker, and resolving it against ours produces a
@@ -294,11 +294,13 @@ const PATTERNS: { name: string; re: RegExp; sample: string }[] = [
 // ── exclusion 1: document GENRE ─────────────────────────────────────────────────────────────────
 
 /** Declared append-only dated journals. A forward claim in a dated entry is scoped to its date. */
-const JOURNALS = new Set(['docs/00-progress.md', 'docs/progress/archive/2026-07-08.md']);
+const JOURNALS = new Set(['docs/00-progress.md', 'docs/progress/archive/2026-10.md', 'docs/progress/archive/2026-09.md', 'docs/progress/archive/2026-07-08.md']);
 /** The journal SHAPE, used both to verify each declaration and to surface undeclared candidates. */
 const JOURNAL_MIN_DATED = 20;
 const JOURNAL_MIN_RATIO = 0.5;
-const HEADING = /^#{1,4} /;
+/** An entry's heading (`## (date) — title`) and a file's title. Subsections inside an entry carry no date and say nothing
+ *  about genre: counting them put the log at 47% dated once its entries grew subsections (#6046). */
+const HEADING = /^#{1,2} /;
 const DATED = /20\d{2}-\d{2}-\d{2}/;
 
 /**
@@ -319,7 +321,7 @@ const isGuest = (f: string) => GUESTS.some((g) => f.startsWith(g.prefix));
  *  statement rather than against itself. */
 const GUEST_DECLARED_IN = 'CLAUDE.md';
 /** Directory prefixes that `GUEST_DECLARED_IN` calls a guest — a backticked path on a line using the
- *  DECLARATION IDIOM ("treat it as a guest"), kept only if it actually prefixes a scanned file. Both
+ *  DECLARATION IDIOM ("don't align it with the engine"), kept only if it actually prefixes a scanned file. Both
  *  filters earn their place: the idiom is narrow on purpose, because a line that merely *mentions*
  *  guests would nominate every backticked directory sharing it, and the corpus filter is what drops
  *  the generic `src/` that sits on the real declaration's own line. Used in both directions — to
@@ -329,7 +331,7 @@ const declaredGuests = (src: string, corpus: string[]): Set<string> =>
   new Set(
     src
       .split('\n')
-      .filter((l) => /\bas a guest\b/i.test(l))
+      .filter((l) => /\bdon't align it with the engine\b/i.test(l))
       .flatMap((l) => [...l.matchAll(/`([^`\s]+\/)`/g)].map((m) => m[1]))
       .filter((p) => corpus.some((f) => f.startsWith(p))),
   );
@@ -424,21 +426,10 @@ const NON_CHECKABLE: Register[] = [
     why: "same trap, same function's call site: 'What #908 removed is the designer waiting for it' (two lines below the fingerprint) states outright that the wait is gone. 'waiting-on' has no tense/role guard, so a comment correctly narrating a fix reads identically to one asserting a live block.",
   },
   {
-    // Found the same way as the #908 pair above, one issue-states.json refresh later: this issue landed
-    // and closed (3c3852c) between this file's first pass and an independent reviewer's re-check of it,
-    // and recording that state turned this citation STALE for the first time.
-    //
     // NOTE FOR THE NEXT EDITOR OF THIS ENTRY: keep the issue's digits out of `why`, adjacent to a trigger
-    // stem ("depends"/"waiting"/"blocked") — this file scans itself, and an earlier draft of this exact
-    // pair of entries wrote "blocked on #1033" and "waiting on issue #160" in their own `why` text and
-    // tripped the patterns they were describing. Same shape as the header's #252 lesson, one tier down:
-    // documenting a citation is indistinguishable from asserting one.
-    file: 'apps/studio/src/main.ts',
-    fingerprint: 'a confirm depends on it',
-    issue: 1033,
-    why: "'depends-on' matched a design-rationale sentence, not a live-dependency claim: the source line explains WHY a dirty-tracking fix matters (the confirm prompt this issue added needs accurate data), not that anything is presently unresolved. True regardless of this issue's open/closed state — reporting it STALE would be confidently wrong about a sentence that never made a state claim at all.",
-  },
-  {
+    // stem ("depends"/"waiting"/"blocked"). This file scans itself, and an earlier draft wrote the number
+    // there and tripped the pattern it was describing: documenting a citation is indistinguishable from
+    // asserting one. (The entry that sat above this one left when its sentence left `main.ts`, #6046.)
     file: 'apps/studio/src/main.ts',
     fingerprint: 'A load waiting on confirm-overwrite',
     issue: 160,

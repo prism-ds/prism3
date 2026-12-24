@@ -113,11 +113,6 @@
           "section": "related",
           "field": "composition.supersededBy",
           "reason": "empty"
-        },
-        {
-          "section": "code",
-          "field": "docs.implementation",
-          "reason": "empty"
         }
       ]
     },
@@ -161,7 +156,8 @@
           "Payment tiles (Q720 A, 2026-10-26): the tile files are full-bleed, square corners and no border, and the component draws the corner radius and the edge from tokens, so every tile has the same edge at every size and mode. The placeholders were re-exported full-bleed before the provider files arrive.",
           "The owner's artwork (PR 3 of #2343, 2026-10-27) replaced the placeholders, with four kinds: payment (32 by 20 tiles, renamed from card, Q780 A), logo (24 high, hugging the artwork, renamed from wallet, Q783 A), social (the full set, each with a one-color form, Q782) and provider (the sign-in glyphs). payment/generic is the owner's own card, a silhouette with no ground, so its record says it is not full-bleed.",
           "Edges and glyph colors (#3134, 2026-10-28): a payment tile draws its edge only when its own fill is under 3:1 against a white page, so Amex, Shop Pay, Venmo and the generic card lose it. provider/apple and provider/facebook are drawn black, where they were white and vanished on the canvas.",
-          "Whether to keep marks with no recorded permission from their owners: they stay, as standard UI-kit artwork, by owner decision on 2026-12-21 (#5153, Q-PM1 E), which replaces the condition on Q-B1 B. Prism3 claims no rights in them and grants none. This doesn't cover payment/generic, which is Prism3's own card. Anyone who uses a mark must follow its owner's own terms. Recorded in marks/NOTICE.md and marks/provenance.json."
+          "Whether to keep marks with no recorded permission from their owners: they stay, as standard UI-kit artwork, by owner decision on 2026-12-21 (#5153, Q-PM1 E), which replaces the condition on Q-B1 B. Prism3 claims no rights in them and grants none. This doesn't cover payment/generic, which is Prism3's own card. Anyone who uses a mark must follow its owner's own terms. Recorded in marks/NOTICE.md and marks/provenance.json.",
+          "White social marks (#6030, owner decision 2026-12-23 on #5976): a dark page gets social/<provider>-white where the provider's own brand page publishes a white mark, with nothing to accept first and rules a small link can follow. Each record cites its page. marks/NOTICE.md lists the providers left out and why."
         ],
         "projection": [
           "In Figma each mark is a standalone provider-logo/<kind>/<name> component, built from its SVG document by the importer, with every fill literal: no variable, no style and no host ink. A payment tile's frame is the one exception, and it is the frame, not the artwork: its corner radii and stroke weight are bound variables, its stroke the border color, and it clips the artwork to its corners."
@@ -216,11 +212,6 @@
         {
           "section": "related",
           "field": "composition.supersededBy",
-          "reason": "empty"
-        },
-        {
-          "section": "code",
-          "field": "docs.implementation",
           "reason": "empty"
         }
       ]
@@ -766,11 +757,6 @@
           "section": "related",
           "field": "composition.supersededBy",
           "reason": "empty"
-        },
-        {
-          "section": "code",
-          "field": "docs.implementation",
-          "reason": "empty"
         }
       ]
     },
@@ -905,11 +891,6 @@
         {
           "section": "related",
           "field": "composition.supersededBy",
-          "reason": "empty"
-        },
-        {
-          "section": "code",
-          "field": "docs.implementation",
           "reason": "empty"
         }
       ]
@@ -1576,11 +1557,6 @@
           "section": "related",
           "field": "composition.supersededBy",
           "reason": "empty"
-        },
-        {
-          "section": "code",
-          "field": "docs.implementation",
-          "reason": "empty"
         }
       ]
     },
@@ -1681,11 +1657,6 @@
         {
           "section": "related",
           "field": "composition.supersededBy",
-          "reason": "empty"
-        },
-        {
-          "section": "code",
-          "field": "docs.implementation",
           "reason": "empty"
         }
       ]
@@ -1900,6 +1871,11 @@
     "text-field": {
       "codeOnly": [
         {
+          "class": "hit-target",
+          "disposition": "UNSUPPORTED",
+          "description": "the MEDIUM Field's TAP AREA (#5976, owner decision Q-BL3.2 A, 2026-12-23) — a medium field is drawn as tall as a medium Button, so 36px at compact density, and in code its tap area is at least 44px tall at every density (`size.md.min-height`). The input is that tall, transparent and centered on the box, and takes no extra room (a negative block margin), so at compact it reaches 4px past the box's top and bottom, inside the 8px gaps to the label and the message. Where the label is hidden, keep 4px clear above the box. The box keeps its drawn height, its fill, its border and its focus ring. At comfortable and spacious density the box is already 44 or 56px and nothing extends. A small field does not extend (#4017). Figma has no tap areas, so the member shows the drawn box."
+        },
+        {
           "class": "right-to-left",
           "disposition": "UNSUPPORTED",
           "description": "RTL — logical properties mirror the row: the leading icon sits at the inline start (the right) and the trailing icon at the inline end (the left), and the pending spinner takes the inline end. An icon in either slot flips only if it points a direction, such as an arrow. The entered text follows `dir=\"auto\"`, which the field does not mirror. Figma members are drawn left to right."
@@ -1969,6 +1945,7 @@
           "The leading and trailing glyphs are node-visibility BOOLEANS (#1331/#1494): each node is built hidden and shown by its switch. In Figma auto-layout a `visible:false` child is excluded from the flow, so a hidden glyph should add no gap — but whether a real host reflows `content` / the control when a switch toggles is a host question no Node gate answers. Symptom on a real host: a persistent gap where a hidden glyph sits, or the trailing affix not pinning tight when off."
         ],
         "evolution": [
+          "THE CORNER IS `radius.md`, BUTTON'S (owner decision 5 A on #5483, 2026-12-23), in place of `radius.sm`, for every field. Checkbox keeps its own corner.",
           "The focus edge on a field with a status (#3399, owner decision Q22.1 A): while focused, an error, warning or success field draws its 2px focus edge in the status color, not the focus color, so the status stays visible while the user types (Material and Primer do the same). The alternative, the focus color over every status, hides the status while the field has focus. The decided trade-off: this meets WCAG AA (2.4.7, 2.4.11, 1.4.11), and under strict AAA 2.4.13 the indicator relies on the inner 1px band, which changes from the field's fill to the status color; the outer 1px keeps the status color it had at rest. A default field is under the same trade-off (see the note on the default focus edge).",
           "The focus edge on a default field (#3399, owner decision Q3399.1 A): while focused, the field's border becomes a 2px edge in the focus color. The inner 1px changes from the field's fill to the focus color, at 3:1 or more in every brand and mode. The outer 1px changes from the rest border to the focus color, and both are mid-luminance roles, so that change can fall below 3:1, as it does in every brand the engine ships. The decided trade-off, the same as on a status field: this meets WCAG AA (2.4.7, 2.4.11, 1.4.11), and under strict AAA 2.4.13 the indicator relies on the inner 1px band. The alternatives were a darker focus color for fields (a token-tier change) and a wider edge, which brings back the ring's look.",
           "Bundled props vs composed slots — ship both: props for the 90% vertical-form case, composed FieldLabel/FieldMessage slots for the 10% custom layout (brief §3).",
@@ -2356,6 +2333,7 @@
           "THE NESTING IS UNVERIFIED ON A REAL HOST, the same way `checkbox-row`'s and the other decompositions' are: the group nests `checkbox-row` (which nests `checkbox-control` `nest-exposed`), the deepest chain in the corpus, and whether a doubly-nested instance's inherited sizing and exposed properties cooperate with the group's auto-layout is a real-host question the offline shim cannot answer. `test:roundtrip` builds every projected def and reads it back — the host-truth check #1347 named, and #1503 extends it to assert each row reads back `layoutAlign: STRETCH` — but a three-deep nest is new ground; the symptom to look for is a row instance that does NOT fill the group (the STRETCH dropped on a real host), or an exposed selection that does not surface at the group."
         ],
         "evolution": [
+          "NO BLOCK PADDING (owner decision 8 A on #5483, 2026-12-23): the 8px above and below came from Prism 2 and started the label 8px lower than a field's beside it. `radio-group` matches.",
           "RESOLVED (#1699): `required` now DEFAULTS TO `false`, the brief's default (§15). It had defaulted `true` only because the nested FieldLabel built its required marker on by default; #1699 moved FieldLabel's own default to `false`, so the group follows the brief and the code default agrees with the Figma default (marker hidden) again.",
           "THE INTER-ROW GAP IS RESOLVED (#1623 sign-off). Each `checkbox-row` carries 12px of block padding and so spaces itself, so the group binds a 0px gap (`space.0`) and adds no stack gap on top. The provisional size-keyed gap this entry used to hold is gone; the group's `size` axis still scales its label and rows through `follow`.",
           "THE WIDTH/FILL MODEL IS RESOLVED (#1503, owner Option B: follow Prism 2). Prism 2's group is a fixed-320 root with rows set to FILL; this def realized that with the container floored at `minWidth: 320` and each row `crossAxisFill` (→ `layoutAlign: STRETCH`), the projection capability #1503 added. Since owner decision Q155 A the group follows its rows (Q152.3) and the fields: it is BUILT at 320 (`placementWidth`) and fills its column down to a 120 floor, so it reads at 320 unplaced and shrinks with a narrower column. `radio-group` mirrors this exactly, so the two groups match by SHARING one resolution (#1475). The inter-row gap was settled separately (0px, #1623 sign-off, the entry above).",
@@ -2827,6 +2805,11 @@
     "select": {
       "codeOnly": [
         {
+          "class": "hit-target",
+          "disposition": "UNSUPPORTED",
+          "description": "the MEDIUM Select's TAP AREA (#5976, owner decision Q-BL3.2 A, 2026-12-23) — a medium select is drawn as tall as a medium Button, so 36px at compact density, and in code its tap area is at least 44px tall at every density (`size.md.min-height`). The control that opens it, native or custom, is that tall, transparent and centered on the box, and takes no extra room (a negative block margin), so at compact it reaches 4px past the box's top and bottom, inside the 8px gaps to the label and the message. Where the label is hidden, keep 4px clear above the box. The box keeps its drawn height, its fill, its border and its focus ring. At comfortable and spacious density the box is already 44 or 56px and nothing extends. A small select does not extend (#4017). Figma has no tap areas, so the member shows the drawn box."
+        },
+        {
           "class": "right-to-left",
           "disposition": "UNSUPPORTED",
           "description": "RTL — logical properties mirror the row: the leading icon sits at the inline start (the right) and the chevron at the inline end (the left). The chevron points down, so it does not flip. An icon in the leading slot flips only if it points a direction, such as an arrow. Figma members are drawn left to right."
@@ -3167,6 +3150,11 @@
           "description": "the reveal — on load the photo fades in over the skeleton on `var(--motion-duration-fast)` with `var(--motion-easing-role-enter)` (`var(--motion-duration-reduced-fast)` under reduced motion: an opacity fade is not vestibular, so it stays). No scale, zoom or parallax on load. Blur-up is the delivery layer's, not Image's. The skeleton's pulse is Skeleton's own, and stops under reduced motion. Figma holds the still frame."
         },
         {
+          "class": "static-placeholder",
+          "disposition": "LOWERED",
+          "description": "square corners on the skeleton — in code the skeleton takes the frame's own radius (`border-radius: 0`), and the frame behind it keeps `var(--color-background-secondary)`, so the pulse still shows. Figma can't change the corners of a nested skeleton, so its frame takes the skeleton's color while the image loads, and the corners read as square."
+        },
+        {
           "class": "semantics",
           "disposition": "REFUSED",
           "description": "the alt contract — `alt` is a required string that may be empty (OD-I5 A), stricter than HTML on purpose: an omitted alt can make a screen reader read the file name, and an empty one declares the image decorative. On error an informative image keeps its name on the fallback (`role=\"img\"` with `aria-label` set to the alt); a decorative one stays hidden. Both markers and the skeleton are `aria-hidden`. The alt text is never drawn as visible text in the frame."
@@ -3194,8 +3182,7 @@
       ],
       "notes": {
         "contested": [
-          "THE FILL SLOT IS `fill`, bound to `color.background.secondary`, a call rather than the only option. An empty media frame could read as the page (no fill), as a recessed well (`background.tertiary`), or as a distinct filled surface. The middle reads as a deliberate placeholder while staying quiet. Skeleton binds `background.tertiary` (OD-S4 A), so the loading member shows a recessed rect on the secondary frame: the two are distinct on purpose, so loading reads as different from empty.",
-          "THE SKELETON'S OWN CORNERS. The nested rect keeps Skeleton's `radius.md` inside a frame bound to `radius.none` (OD-I9 A), so the frame's fill shows in the four corners at `loading`. The proposal asked for the rect \"filling the frame\" and said nothing of its corners; matching them is an owner call (flagged in the PR).",
+          "THE FILL SLOT IS `fill`, bound to `color.background.secondary`, a call rather than the only option. An empty media frame could read as the page (no fill), as a recessed well (`background.tertiary`), or as a distinct filled surface. The middle reads as a deliberate placeholder while staying quiet. Skeleton binds `background.tertiary` (OD-S4 A), and since #5483 the frame takes that color at `loading`, so loading still reads as different from empty.",
           "THE SINGLE NOMINAL DIMENSION IS `width`, not `height`, the natural axis for a media frame as wide as its column. A portrait-first layout would bind `height`; the aspect-lock capability accepts either (the validator refuses only binding BOTH)."
         ],
         "unverified": [
@@ -3205,6 +3192,7 @@
           "THE KB BRIEF WAS READ AS THE PROPOSAL (#4113) QUOTES IT. This lane had no checkout of the knowledge base, so a brief point the proposal did not carry is not in this component."
         ],
         "evolution": [
+          "THE SKELETON'S CORNERS READ AS SQUARE (owner decision 10 A on #5483). The nested rect keeps Skeleton's `radius.md` and the frame binds `radius.none` (OD-I9 A), so the frame's fill showed as notches in the four corners at `loading`. The frame now takes Skeleton's own fill there. No instance override for a nested corner exists, and adding one would change the component executor.",
           "Built as `image-placeholder` (#1316): the empty-state frame alone, with a Figma-only `marker` boolean (#2345). Renamed `image` and given the `status` axis, the alt contract and the error glyph by #4113 (owner decisions OD-I1 to OD-I9 all A, 2026-11-19); the boolean retired with the rename.",
           "THE LOADING LAYER WAS PROPOSED AS AN `absolute` PART. Built as an in-flow `nest` gated on `status`, because the schema gates an absolute on an interaction state and Image has none; at `loading` the nest is the frame's only in-flow child, so it fills the frame as a zero-inset absolute would."
         ],
@@ -3437,6 +3425,7 @@
           "The count member's circle at one digit is an approximation: `space.075` inline padding around one digit against `space.025` block padding around the label line. It is about 1px off square in the example brands' fonts by arithmetic, and has not been measured on a live Figma host."
         ],
         "evolution": [
+          "Medium is 22px tall (owner decision 3 A on #5483, 2026-12-23): 4px above and below the 12px label, in place of 8px and 30px, so it fits a line of text.",
           "Owner decision A (2026-12-22, #4015): the padding stays fixed at every density, while Tag's follows it. A badge pins to another component's corner or sits in a line of text, so its size should not move with density, and at compact a small label would have no space above or below its text.",
           "The `genre` variant axis (owner-approved, 2026-09-27): the count and dot project to Figma beside the status label, fifteen members at the time. Before it, the count and dot existed in code only.",
           "The axis is renamed `genre` → `type` (owner, 2026-09-28), so Badge and Tag use one name for which kind of the component a member is. The values (`status | count | dot`) are unchanged; the prop, the paint keys, the padding and corner keys and the Figma variant property move with it.",
@@ -3492,11 +3481,6 @@
         {
           "section": "related",
           "field": "composition.supersededBy",
-          "reason": "empty"
-        },
-        {
-          "section": "code",
-          "field": "docs.implementation",
           "reason": "empty"
         }
       ]
@@ -3868,11 +3852,6 @@
           "section": "related",
           "field": "composition.supersededBy",
           "reason": "empty"
-        },
-        {
-          "section": "code",
-          "field": "docs.implementation",
-          "reason": "empty"
         }
       ]
     },
@@ -4076,11 +4055,6 @@
           "section": "related",
           "field": "composition.supersededBy",
           "reason": "empty"
-        },
-        {
-          "section": "code",
-          "field": "docs.implementation",
-          "reason": "empty"
         }
       ]
     },
@@ -4217,11 +4191,6 @@
         {
           "section": "related",
           "field": "composition.supersededBy",
-          "reason": "empty"
-        },
-        {
-          "section": "code",
-          "field": "docs.implementation",
           "reason": "empty"
         }
       ]
@@ -4440,7 +4409,7 @@
         {
           "class": "live-geometry",
           "disposition": "LOWERED",
-          "description": "The marker on line one — the marker box is one line-height tall (block-size: 1lh, or the line box of the text style) and centers its content; the item aligns to the start. Centering the whole item floats the marker to the middle of a wrapped paragraph."
+          "description": "The marker on line one — the marker box is one line-height tall (block-size: 1lh, or the line box of the text style) and centers its content; the item aligns to the start. An icon taller than the line makes its box as tall as the icon, and the text starts max(0px, (icon − 1lh) / 2) down. Centering the whole item floats the marker to the middle of a wrapped paragraph."
         },
         {
           "class": "static-placeholder",
@@ -4520,11 +4489,6 @@
         {
           "section": "related",
           "field": "composition.supersededBy",
-          "reason": "empty"
-        },
-        {
-          "section": "code",
-          "field": "docs.implementation",
           "reason": "empty"
         }
       ]
@@ -4626,11 +4590,6 @@
         {
           "section": "related",
           "field": "composition.supersededBy",
-          "reason": "empty"
-        },
-        {
-          "section": "code",
-          "field": "docs.implementation",
           "reason": "empty"
         }
       ]
@@ -5223,6 +5182,11 @@
     "password-field": {
       "codeOnly": [
         {
+          "class": "hit-target",
+          "disposition": "UNSUPPORTED",
+          "description": "the MEDIUM Field's TAP AREA (#5976, owner decision Q-BL3.2 A, 2026-12-23) — a medium field is drawn as tall as a medium Button, so 36px at compact density, and in code its tap area is at least 44px tall at every density (`size.md.min-height`). The input is that tall, transparent and centered on the box, and takes no extra room (a negative block margin), so at compact it reaches 4px past the box's top and bottom, inside the 8px gaps to the label and the message. Where the label is hidden, keep 4px clear above the box. The box keeps its drawn height, its fill, its border and its focus ring. At comfortable and spacious density the box is already 44 or 56px and nothing extends. A small field does not extend (#4017). Figma has no tap areas, so the member shows the drawn box."
+        },
+        {
           "class": "responsive-layout",
           "disposition": "CARRIED",
           "description": "the HEIGHT — in code the input box's height is a floor (`min-block-size`), never a fixed `height`: larger text or wider text spacing makes the box taller, and the value is not clipped at its top or bottom (WCAG 1.4.4, 1.4.12). The value stays on one line. Figma binds the same height as the frame's minimum."
@@ -5481,11 +5445,6 @@
         {
           "section": "related",
           "field": "composition.supersededBy",
-          "reason": "empty"
-        },
-        {
-          "section": "code",
-          "field": "docs.implementation",
           "reason": "empty"
         }
       ]
@@ -5891,6 +5850,7 @@
           "The outline edge clears 3:1 through `color.field.border.rest`, gated for the field family, not re-measured here."
         ],
         "evolution": [
+          "2026-12-23 #5483, owner decision 5 A: the outline's corner is `radius.md` (4px in most brands), the buttons' and fields'. It still doesn't follow Control shape (Q-CS4 B).",
           "The focus edge on a default field (#3399, owner decision Q3399.1 A): while focused, the field's border becomes a 2px edge in the focus color. The inner 1px changes from the field's fill to the focus color, at 3:1 or more in every brand and mode. The outer 1px changes from the rest border to the focus color, and both are mid-luminance roles, so that change can fall below 3:1, as it does in every brand the engine ships. The decided trade-off, the same as on a status field: this meets WCAG AA (2.4.7, 2.4.11, 1.4.11), and under strict AAA 2.4.13 the indicator relies on the inner 1px band. The alternatives were a darker focus color for fields (a token-tier change) and a wider edge, which brings back the ring's look.",
           "2026-10-09: proposal as QuantityStepper, owning its edges (shape A, 54 members).",
           "2026-10-12: refreshed proposal: shape B, nesting a flush icon button (18 members).",
@@ -6320,16 +6280,16 @@
           "section": "related",
           "field": "composition.supersededBy",
           "reason": "empty"
-        },
-        {
-          "section": "code",
-          "field": "docs.implementation",
-          "reason": "empty"
         }
       ]
     },
     "search-field": {
       "codeOnly": [
+        {
+          "class": "hit-target",
+          "disposition": "UNSUPPORTED",
+          "description": "the MEDIUM Field's TAP AREA (#5976, owner decision Q-BL3.2 A, 2026-12-23) — a medium field is drawn as tall as a medium Button, so 36px at compact density, and in code its tap area is at least 44px tall at every density (`size.md.min-height`). The input is that tall, transparent and centered on the box, and takes no extra room (a negative block margin), so at compact it reaches 4px past the box's top and bottom, inside the 8px gaps to the label and the message. Where the label is hidden, keep 4px clear above the box. The box keeps its drawn height, its fill, its border and its focus ring. At comfortable and spacious density the box is already 44 or 56px and nothing extends. A small field does not extend (#4017). Figma has no tap areas, so the member shows the drawn box."
+        },
         {
           "class": "responsive-layout",
           "disposition": "CARRIED",
@@ -6443,6 +6403,11 @@
     },
     "card-number-field": {
       "codeOnly": [
+        {
+          "class": "hit-target",
+          "disposition": "UNSUPPORTED",
+          "description": "the MEDIUM Field's TAP AREA (#5976, owner decision Q-BL3.2 A, 2026-12-23) — a medium field is drawn as tall as a medium Button, so 36px at compact density, and in code its tap area is at least 44px tall at every density (`size.md.min-height`). The input is that tall, transparent and centered on the box, and takes no extra room (a negative block margin), so at compact it reaches 4px past the box's top and bottom, inside the 8px gaps to the label and the message. Where the label is hidden, keep 4px clear above the box. The box keeps its drawn height, its fill, its border and its focus ring. At comfortable and spacious density the box is already 44 or 56px and nothing extends. A small field does not extend (#4017). Figma has no tap areas, so the member shows the drawn box."
+        },
         {
           "class": "responsive-layout",
           "disposition": "CARRIED",
@@ -6597,12 +6562,17 @@
         {
           "class": "hit-target",
           "disposition": "UNSUPPORTED",
-          "description": "the action's hit area — the nested small text Button is extended in code to at least 44×44px where the banner leaves room, through a transparent `::before`, as Password field's Show button is (owner decision C1, #5047). It reaches into space that holds no other target. Toward a neighboring target it stops at the midpoint of the gap between them, so the two areas touch and never overlap. At the end of the row that neighbor is the close button, and the area stops 6px past the button's end edge at comfortable, 4 at compact and 8 at spacious, with the banner's padding above and below. Under the text it has the gap above it and the banner's padding below. So it is 44px tall in both places at every density, never less than 24. Figma is unchanged: the hit area is code-side only, so the visible size and alignment match code."
+          "description": "the action's hit area — the nested small text Button is extended in code to at least 44×44px where the banner leaves room, through a transparent `::before`, as Password field's Show button is (owner decision C1, #5047). The button is flush, so its box is only as wide as its label, and a short label needs more width as well as more height. The area reaches into space that holds no other target. Toward a neighboring target it stops at the midpoint of the gap between them, so the two areas touch and never overlap. At the end of the row that neighbor is the close button, and the area stops 6px past the button's end edge at comfortable, 4 at compact and 8 at spacious, with the banner's padding above and below; the rest of its width goes toward the text. Under the text it is centered on the label, with the gap above it and the banner's padding below. So it is 44px tall in both places at every density, never less than 24. Figma is unchanged: the hit area is code-side only, so the visible size and alignment match code."
         },
         {
           "class": "responsive-layout",
           "disposition": "LOWERED",
-          "description": "where the action sits — one rule on the banner's own width, with no breakpoint and no prop: at the end of the row, centered on the text block, while the text keeps 200px, and under the text otherwise. The content is `display: flex; flex-wrap: wrap; align-items: center`, the text column `flex: 1 1 200px; min-inline-size: 0; overflow-wrap: anywhere`, so a word longer than the column breaks inside it instead of running over the action, and the action `flex: none; max-inline-size: 100%`. The column gap is the gap between the glyph and the content; the row gap is the action's own. A longer or translated label moves the action under the text instead of squeezing it. The order in the document is the text, the action, the close button in both places, so the tab order never changes."
+          "description": "where the action sits — one rule on the banner's own width, with no breakpoint and no prop: at the end of the row, centered on the text block, while the text keeps 200px, and under the text otherwise. The content is `display: flex; flex-wrap: wrap; align-items: center`, the text column `flex: 1 1 200px; min-inline-size: 0; overflow-wrap: anywhere`, so a word longer than the column breaks inside it instead of running over the action, and the action `flex: none; max-inline-size: 100%`. The action is a flush Button (`inset=\"flush\"`), so under the text its label starts where the text does. The column gap is the gap between the glyph and the content; the row gap is the action's own. A longer or translated label moves the action under the text instead of squeezing it. The order in the document is the text, the action, the close button in both places, so the tab order never changes."
+        },
+        {
+          "class": "responsive-layout",
+          "disposition": "LOWERED",
+          "description": "the first line — the glyph and the close button center on the first line of the text, at every width: on a one-line banner that is the center of all three, and on a longer one they stay beside the first line. The container is `align-items: baseline`. A glyph has no baseline, so each sits in its own cell, an `inline-flex` box the size of the glyph (24px, and 20px for the close button) that centers a `::before` holding a zero-width space in the body type, with the glyph positioned absolutely over it. No breakpoint, and nothing to measure in script. Figma does the same with an invisible letter in each cell, which code leaves out."
         },
         {
           "class": "responsive-layout",
@@ -6669,12 +6639,15 @@
           "HELD FOR THE OWNER (#3225, DRAFT): the link gap is space.050, about one word space, and since #5047 the space between the body text and the link's own line in Figma; the link text is the nested Link's own label, set on the instance as the action's \"Action\" is, because a host property cannot reach a nested instance's layer."
         ],
         "unverified": [
-          "The exact width at which the action moves under the text (#5047). Measured on a live file with \"Retry\" 65px wide there: with the close on it was at the end at 398 and under the text at 375, so the change works out at about 379; with the close off, at the end at 370 and under at 343, about 347. These widths depend on the label and the font. The shim reads the wrap, the line gap and the 200 back; it does not lay out a second line.",
+          "One-line centering in the built component (#5047). The Figma test that settled it used plain frames: a cell hugging its line, where the built cells are 24 and 20px squares. Right to left was not in it, and there the action comes first in its row, so Figma may line the glyph up with the action's label instead of the text (Q-RC8 on #5510).",
+          "The exact width at which the action moves under the text (#5047). Measured on a live file with \"Retry\" 65px wide there: with the close on it was at the end at 398 and under the text at 375, so the change works out at about 379; with the close off, at the end at 370 and under at 343, about 347. These widths depend on the label and the font. The action has been flush since (Q-BN5 A), 32px narrower at the default density, so the change works out at about 347 with the close on; with it off, \"Retry\" stays beside the text down to the 320 minimum. Those two are worked out, not measured. The shim reads the wrap, the line gap and the 200 back; it does not lay out a second line.",
           "That Update's property rename carries the SLOT property from richBody to ↳ body content in place (#3225, #5577). Measured on a live file (the trace on #5789): the slot's layer takes its property's name, so it reads ↳ body content too.",
           "That the native slot keeps a designer's body content across a tone or edge switch, as it does across the accordion's expansion switch.",
           "Whether the nested buttons' Rest, Hover and Pressed prototype reactions fire inside a nested instance (the open nesting item on #2466)."
         ],
         "evolution": [
+          "#5047 (owner answer A, 2026-12-22): one-line centering. The glyph and the close button line up with the first line of the text through Figma's baseline alignment, tested on a live file on one line, on three, and with the action under the text. The cost is an invisible letter in the glyph's cell and one in the close button's. Declined: a one-line variant, which doubles the set and has to be switched by hand, and code only. Before it, a one-line banner with an action set its text 2, 6 or 10px below the glyph's center by density.",
+          "Q-BN5 A (owner decision 2026-12-23, #5047): the action nests the flush Button, so its label lines up with the text when it wraps under it, in Figma and in code. On a live file the padded button put the label about 17px in from the text. Declined: leaving it, and lining it up in code only, because Figma cannot tell that a row has wrapped. A flush button never fills on hover, so a brand with a filled text hover does not see one here.",
           "#5047 (owner decisions 2026-12-21 and 2026-12-22): the action moved from under the body to the end of the row, centered on the text block, while the text keeps 200px, and under the text otherwise; one rule in Figma and code, no axis, still 10 members. 320 was decided first and measured on a live file: Figma holds a minimum width in a row narrower than it, so 75px of the text ran past the edge of the banner at 343. The body text fills its column in place of hugging to a max width frozen at build, which ran up to 196px under an action beside it; the cost is that the inline link sits on its own line in Figma, where code keeps it after the last word (supersedes the Figma half of Q-BN4.1 A).",
           "#3554 Q-CC26 A (owner decision 2026-11-11): the close button's part and Figma property are `close`, as on Toast and Dialog, renamed in place through `COMPONENT_RENAMES`; the code prop stays `dismissible`. Accessible names stay per component: Banner names the message it dismisses (\"Dismiss error message\"), because several banners can share a page, while a Toast is one at a time (\"Dismiss\") and a Dialog closes (\"Close\").",
           "#3225 (owner decisions 2026-11-01: Q-BN2.1–.3 A, Q-BN2.4 B, Q-BN3.1–.4 A, Q-BN4.1–.3 A), from the reference brand's rebuild: a body text property beside the slot, which stays for rich content behind rich body (an Update carries edited bodies across); a neutral tone, last on the axis, background.secondary with border.tertiary and no glyph (8 to 10 members); an inline link after the body's last word, in a wrapping, baseline-aligned row, never with the action.",
@@ -6706,11 +6679,6 @@
         {
           "section": "content",
           "field": "content.metaphorRules",
-          "reason": "empty"
-        },
-        {
-          "section": "content",
-          "field": "contentModel",
           "reason": "empty"
         },
         {
@@ -7416,11 +7384,6 @@
           "reason": "empty"
         },
         {
-          "section": "content",
-          "field": "contentModel",
-          "reason": "empty"
-        },
-        {
           "section": "related",
           "field": "ai.commonPartners",
           "reason": "listed earlier"
@@ -7678,11 +7641,6 @@
           "reason": "empty"
         },
         {
-          "section": "content",
-          "field": "contentModel",
-          "reason": "empty"
-        },
-        {
           "section": "related",
           "field": "composition.supersedes",
           "reason": "empty"
@@ -7797,11 +7755,6 @@
           "section": "related",
           "field": "composition.supersededBy",
           "reason": "empty"
-        },
-        {
-          "section": "code",
-          "field": "docs.implementation",
-          "reason": "empty"
         }
       ]
     },
@@ -7847,7 +7800,8 @@
         "contested": [],
         "unverified": [],
         "evolution": [
-          "2026-11-19 (#3055): built from the approved proposal, all nine owner decisions as recommended, on Breadcrumbs' items-slot shape. No KB brief exists (decision 9)."
+          "2026-11-19 (#3055): built from the approved proposal, all nine owner decisions as recommended, on Breadcrumbs' items-slot shape. No KB brief exists (decision 9).",
+          "Owner decision (2026-12-23, #6036): where the row does not fit, the vertical list replaces it. This replaces decision 6 on #3055, one line naming the current step, which lost the links to earlier steps and the error on a failed one."
         ],
         "projection": []
       },
@@ -7890,11 +7844,6 @@
         {
           "section": "related",
           "field": "composition.supersededBy",
-          "reason": "empty"
-        },
-        {
-          "section": "code",
-          "field": "docs.implementation",
           "reason": "empty"
         }
       ]
@@ -8010,11 +7959,6 @@
         {
           "section": "related",
           "field": "composition.supersededBy",
-          "reason": "empty"
-        },
-        {
-          "section": "code",
-          "field": "docs.implementation",
           "reason": "empty"
         }
       ]
@@ -8221,11 +8165,6 @@
           "section": "related",
           "field": "composition.supersededBy",
           "reason": "empty"
-        },
-        {
-          "section": "code",
-          "field": "docs.implementation",
-          "reason": "empty"
         }
       ]
     },
@@ -8426,11 +8365,6 @@
         {
           "section": "related",
           "field": "composition.supersededBy",
-          "reason": "empty"
-        },
-        {
-          "section": "code",
-          "field": "docs.implementation",
           "reason": "empty"
         }
       ]

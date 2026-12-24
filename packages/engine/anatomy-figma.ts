@@ -1797,6 +1797,12 @@ export const figmaAnatomyPlan = (
     return !p?.optional;
   };
 
+  /* #6200: is the first-line pair's glyph cell drawn around another part here, and not the glyph? */
+  const glyphCellTaken = (f: { glyph: string; glyphCell: string }): boolean => {
+    const drawn = (a.parts[f.glyphCell]?.children ?? []).filter(present);
+    return drawn.length > 0 && !drawn.some((k) => a.parts[k]?.size === f.glyph);
+  };
+
   /* #3058: is this part BUILT HIDDEN at this coordinate? A `hiddenWhenAbsent` box whose VARIANT gate fails here, read
    * by `presentWhen`'s own rule (AND across axes, an unsupplied axis reads as absent). `present()` keeps it in the tree;
    * this hides it, and the layout reads it as absent (`shown`), as Figma's auto layout does a hidden child. */
@@ -2539,7 +2545,8 @@ export const figmaAnatomyPlan = (
       // other box's plan is byte-identical. `anatomyErrors` asserts the parent bounds its main axis.
       ...((p.kind === 'box' || p.kind === 'nest') && p.grow ? { layoutGrow: 1 } : {}),
       // THE FIRST-LINE PAIR (#3360): carried ONLY on a row declaring it, the glyph key resolved to its variable NAME.
-      ...(p.kind === 'box' && p.firstLine
+      // Not where another part has the glyph's cell (#6200): List item's bullet and number, one line tall, need no pad.
+      ...(p.kind === 'box' && p.firstLine && !glyphCellTaken(p.firstLine)
         ? { firstLine: { glyph: varOf(p.firstLine.glyph), text: p.firstLine.text, glyphCell: p.firstLine.glyphCell, textCell: p.firstLine.textCell } }
         : {}),
       // THE RESERVED LINES (textarea's `rows`), carried ONLY on a `text` part declaring `lines`, as the
@@ -2608,15 +2615,15 @@ export const figmaAnatomyPlan = (
       // other plan is byte-identical.
       ...(p.kind === 'vector' && p.scaleWithParent ? { absoluteCenter: true, absoluteScale: true } : {}),
       // A GLYPH DRAWN OVER ITS PARENT'S IN-FLOW CHILD (#2670, `PartDef.stackCentered`): lifted and centered by the same
-      // path, its constraints CENTER/CENTER. Only on such a vector, so every other plan is byte-identical.
-      ...(p.kind === 'vector' && p.stackCentered ? { absoluteCenter: true } : {}),
+      // path, its constraints CENTER/CENTER. Only on such a glyph (a vector, or a nested icon button, #5047), so every other plan is byte-identical.
+      ...((p.kind === 'vector' || p.kind === 'nest') && p.stackCentered ? { absoluteCenter: true } : {}),
       // The out-of-flow half of the #612 fix, on the two nodes it concerns: the overlay is centered
       // absolutely, and the part it covers holds its cell at zero opacity. Both are keyed off
       // `overlaidPart`, so when the overlay lands on a real cell (`replaces` present) neither appears
       // and the projection is byte-identical to before — which is what keeps this change to the 108
       // rows that were actually wrong.
       ...(overlaidPart && name === activeOverlay?.[0] ? { absoluteCenter: true, absoluteCenterOn: overlaidPart } : {}),
-      ...(overlaidPart && name === overlaidPart ? { zeroOpacity: true } : {}),
+      ...((overlaidPart && name === overlaidPart) || p.strut ? { zeroOpacity: true } : {}),
       ...(chars !== undefined ? { characters: chars } : {}),
       ...(textDef !== undefined && textDef !== chars ? { textDefault: textDef } : {}),
       ...(propertyRef ? { propertyRef } : {}),

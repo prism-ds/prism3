@@ -99,12 +99,15 @@ export const image: ComponentDef = {
   // `ratio` moves the box (the lock); `status` never does: every status member at one ratio is the same box.
   axisKinds: { ratio: 'authoring', status: 'runtime' },
 
-  // ONE template answering both primary slots by name: the frame's `fill` and the glyphs' `icon` ink. Constant per
-  // slot: neither axis repaints the frame (the loading layer's paint is Skeleton's own).
-  paintKeys: ['{slot}'],
+  // The frame's `fill` and the glyphs' `icon` ink. Constant per slot, except the frame at `loading`, which takes
+  // Skeleton's color so the loading shape reads with square corners (owner decision 10 A on #5483).
+  paintKeys: ['{status}.{slot}', '{slot}'],
 
   tokens: {
     fill: 'color.background.secondary',
+    // Skeleton's own fill, behind its rounded rect: the corners show no notch, so the shape is square as the frame is
+    // (owner decision 10 A on #5483). A square corner on the nested instance itself would need a new instance override.
+    'loading.fill': 'color.foreground.tertiary',
     icon: 'color.icon.tertiary',
     // THE SINGLE NOMINAL DIMENSION (the veil idiom, #1030/#1280): width alone; the aspect lock derives the height.
     'nominal-side': 'container.narrow',
@@ -203,6 +206,12 @@ export const image: ComponentDef = {
           'the reveal — on load the photo fades in over the skeleton on `var(--motion-duration-fast)` with `var(--motion-easing-role-enter)` (`var(--motion-duration-reduced-fast)` under reduced motion: an opacity fade is not vestibular, so it stays). No scale, zoom or parallax on load. Blur-up is the delivery layer\'s, not Image\'s. The skeleton\'s pulse is Skeleton\'s own, and stops under reduced motion. Figma holds the still frame.',
       },
       {
+        class: 'static-placeholder',
+        disposition: 'lowered',
+        description:
+          'square corners on the skeleton — in code the skeleton takes the frame\'s own radius (`border-radius: 0`), and the frame behind it keeps `var(--color-background-secondary)`, so the pulse still shows. Figma can\'t change the corners of a nested skeleton, so its frame takes the skeleton\'s color while the image loads, and the corners read as square.',
+      },
+      {
         class: 'semantics',
         disposition: 'refused',
         description:
@@ -255,7 +264,7 @@ export const image: ComponentDef = {
       '1.4.11 Non-text Contrast (only where the frame edge is a meaningful boundary)',
     ],
     focus: 'None of its own. An image that is a link takes the link\'s focus.',
-    aria: 'Informative: an `<img>` whose alt describes the function, not the picture; inside a link, the alt names the destination. Never start it with "image of". Decorative: `alt=""`, which also hides the broken-image icon if it fails. On error, an informative image keeps its name on the fallback (`role="img"` with `aria-label` set to the alt); a decorative one stays hidden. Set `aria-hidden="true"` on both markers and on the loading skeleton. One image loading announces nothing; a region of many images loading carries its own status message. A chart or a diagram needs a long description beside it, not a longer alt. The alt is translatable text.',
+    aria: 'Informative: an `<img>` whose alt describes the function, not the picture; inside a link, the alt names the destination. Never start it with "image of". Decorative: `alt=""`, which also hides the broken-image icon if it fails. With no source, or on error, an informative image keeps its name on the frame (`role="img"` with `aria-label` set to the alt), so a link around it keeps its name too; a decorative one stays hidden. Set `aria-hidden="true"` on both markers and on the loading skeleton. One image loading announces nothing; a region of many images loading carries its own status message. A chart or a diagram needs a long description beside it, not a longer alt. The alt is translatable text.',
   },
 
   content: {
@@ -284,7 +293,7 @@ export const image: ComponentDef = {
       'Render an `<img>` inside a frame that sets `aspect-ratio` to the ratio and clips what overflows it, and set `object-fit` from the fit prop; pass the intrinsic width and height through when they are known',
       'Make `alt` a required string prop that may be empty; never fall back to the file name',
       'Derive the status from the source and the load and error events; it is not a prop',
-      'On error, keep an informative image\'s name with `role="img"` and `aria-label` on the fallback, and keep a decorative one hidden',
+      'With no source, or on error, keep an informative image\'s name with `role="img"` and `aria-label` on the frame, and keep a decorative one hidden',
       'Set `aria-hidden="true"` on both markers and on the loading skeleton',
       'Fade the image in over the skeleton on `motion.duration.fast`, with opacity only',
       'Leave delivery (candidate files, sizes, `<picture>`, formats) to the framework\'s image component, which Image wraps',
@@ -328,8 +337,7 @@ export const image: ComponentDef = {
       'The four statuses project as a variant axis because Figma cannot watch a load; in code they are derived (OD-I2 A, Q163.4b A).',
     ],
     contested: [
-      'THE FILL SLOT IS `fill`, bound to `color.background.secondary`, a call rather than the only option. An empty media frame could read as the page (no fill), as a recessed well (`background.tertiary`), or as a distinct filled surface. The middle reads as a deliberate placeholder while staying quiet. Skeleton binds `background.tertiary` (OD-S4 A), so the loading member shows a recessed rect on the secondary frame: the two are distinct on purpose, so loading reads as different from empty.',
-      'THE SKELETON\'S OWN CORNERS. The nested rect keeps Skeleton\'s `radius.md` inside a frame bound to `radius.none` (OD-I9 A), so the frame\'s fill shows in the four corners at `loading`. The proposal asked for the rect "filling the frame" and said nothing of its corners; matching them is an owner call (flagged in the PR).',
+      'THE FILL SLOT IS `fill`, bound to `color.background.secondary`, a call rather than the only option. An empty media frame could read as the page (no fill), as a recessed well (`background.tertiary`), or as a distinct filled surface. The middle reads as a deliberate placeholder while staying quiet. Skeleton binds `background.tertiary` (OD-S4 A), and since #5483 the frame takes that color at `loading`, so loading still reads as different from empty.',
       'THE SINGLE NOMINAL DIMENSION IS `width`, not `height`, the natural axis for a media frame as wide as its column. A portrait-first layout would bind `height`; the aspect-lock capability accepts either (the validator refuses only binding BOTH).',
     ],
     unverified: [
@@ -339,6 +347,7 @@ export const image: ComponentDef = {
       'THE KB BRIEF WAS READ AS THE PROPOSAL (#4113) QUOTES IT. This lane had no checkout of the knowledge base, so a brief point the proposal did not carry is not in this component.',
     ],
     evolution: [
+      'THE SKELETON\'S CORNERS READ AS SQUARE (owner decision 10 A on #5483). The nested rect keeps Skeleton\'s `radius.md` and the frame binds `radius.none` (OD-I9 A), so the frame\'s fill showed as notches in the four corners at `loading`. The frame now takes Skeleton\'s own fill there. No instance override for a nested corner exists, and adding one would change the component executor.',
       'Built as `image-placeholder` (#1316): the empty-state frame alone, with a Figma-only `marker` boolean (#2345). Renamed `image` and given the `status` axis, the alt contract and the error glyph by #4113 (owner decisions OD-I1 to OD-I9 all A, 2026-11-19); the boolean retired with the rename.',
       'THE LOADING LAYER WAS PROPOSED AS AN `absolute` PART. Built as an in-flow `nest` gated on `status`, because the schema gates an absolute on an interaction state and Image has none; at `loading` the nest is the frame\'s only in-flow child, so it fills the frame as a zero-inset absolute would.',
     ],

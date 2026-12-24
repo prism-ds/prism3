@@ -11,7 +11,8 @@
  *   · the scope line while the plugin scans, and the coverage line after, read from the report's own `scope` and
  *     `coverage` (S1's sidecar holds neither, so they come from the report, as S1's PR said they would);
  *   · the pinned preview (Q-SR3 A): a button, a text block and a surface in the draft theme;
- *   · the action palette's three choices, each the draft's button in that palette (Q-SR8 A);
+ *   · the action palette's three choices, each a square of the draft's button fill beside its name, as Q5484.2 A
+ *     draws them (Q-SR8 A had them as the draft's buttons);
  *   · the fonts the scan found, for the families' control (Q-SR9 A);
  *   · "Use these" (Q-SR11 A): the confirmed draft through the normal compile and contrast checks, a failure shown first.
  *
@@ -37,7 +38,10 @@ export const START_COPY = {
   // examples' line are the owner's DRAFT list (comment 7795302498); the design.md card keeps the dialog's title.
   fromColor: 'Start from a color',
   examples: 'Explore an example',
-  examplesHint: 'Opens in a new project. This file is not changed.',
+  // Q5484.6 A: what choosing one does today. Each sentence is said only where it is true: with no brand open there is none to
+  // replace, and the web has no Figma file.
+  examplesHint: (host: 'figma' | 'web', open: boolean): string =>
+    [open ? 'Replaces the brand open here.' : '', host === 'figma' ? 'The Figma file changes only when you update it.' : ''].filter(Boolean).join(' '),
   // #5979, DRAFT: in the add mode, under the ways in that open a new project rather than add a brand.
   replacesHint: 'Opens in a new project, in place of the open brand.',
   importMd: 'Import a design.md',
