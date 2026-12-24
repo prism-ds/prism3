@@ -12,3 +12,6 @@ Opening search from the preview goes back to the settings it filters.
 
 **For the next lane.** `pageHead` and `tabMenu` in `shell/dom.ts` draw the row; a new page starts with them. `ONE_PANE_MAX`
 is the frame's width, the window less the 60px rail.
+
+**Remap's row** also holds its steps, what was read and Change. It is the one row that may take a second line, where the frame's
+name would have no room to read.
