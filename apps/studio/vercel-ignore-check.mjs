@@ -40,7 +40,7 @@ import { build } from 'esbuild';
 import { chromeCss } from './chrome/esbuild-plugin.mjs';
 import { webEntryPoints, specsChunkExternal, maintainerProsePlugin, SPECS_CHUNK_FILE } from './component-specs-build.mjs';
 import { SOURCE_ROOTS as GLYPH_SOURCE_ROOTS } from './chrome/glyphs.mjs';
-import { DOCS_DIR } from './docs-route.mjs';
+import { DOCS_DIR, engineDocs } from './docs-route.mjs';
 import { HOSTED, registrySource } from './registry-hosted.mjs';
 import { skillFiles } from './skills-hosted.mjs';
 import { readFileSync, readdirSync, mkdtempSync, mkdirSync, writeFileSync, rmSync, copyFileSync, realpathSync } from 'node:fs';
@@ -305,7 +305,7 @@ const siteCode = await build({
 const buildCode = Object.keys(siteCode.metafile.inputs).map((p) => repoRel(resolve(root, p)));
 const docsTree = readdirSync(DOCS_DIR, { recursive: true, withFileTypes: true })
   .filter((e) => e.isFile()).map((e) => repoRel(join(e.parentPath, e.name)));
-const copied = ['apps/studio/index.html', ...docsTree, ...HOSTED.map(registrySource), ...skillFiles().map((f) => `skills/${f}`)];
+const copied = ['apps/studio/index.html', ...docsTree, ...HOSTED.map(registrySource), ...skillFiles().map((f) => `skills/${f}`), ...engineDocs().map((e) => repoRel(e.file)), 'packages/engine/out/components/components.ai.json'];
 // WHAT CONFIGURES THE BUILD WITHOUT BEING IMPORTED (#4925 review). No metafile lists these, yet each can change the
 // site: the command Vercel runs, the workspace and dependency resolution, and the compiler options esbuild applies.
 // Two independent sources, neither read from the skip list (docs/34). CONFIG is typed by hand from what the build
@@ -350,6 +350,7 @@ const siteRepresented = [
   ['the page the site build copies (apps/studio/index.html)', siteInputs.includes('apps/studio/index.html')],
   ['a docs/public/ file the site build copies', siteInputs.some((f) => f.startsWith('docs/public/'))],
   ['a hosted registry item the site build copies', siteInputs.some((f) => f.startsWith('packages/engine/out/shadcn/'))],
+  ['a component page the site build draws from the engine (#5983)', siteInputs.some((f) => f.startsWith('packages/engine/out/components/') && f.endsWith('.md'))],
   ['a skills/ file the site build copies', siteInputs.some((f) => f.startsWith('skills/'))],
   // Each hand-typed config is checked by name, and must exist: a renamed manifest fails here rather than walking less.
   ...CONFIG.map((c) => [`the build config ${c}`, siteInputs.includes(c) && tracked.has(c)]),
