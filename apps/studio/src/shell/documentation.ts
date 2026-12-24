@@ -29,7 +29,7 @@
 import { subscribe } from '../state/store';
 import type { ActionState, DocSettingsView } from '../state/host-session';
 import { DOC_TABS, type DocTabId } from './pages';
-import { glyph, h, hook, marked, pendingLabel, setBusy, switchEl } from './dom';
+import { glyph, h, hook, marked, pageHead, pendingLabel, setBusy, switchEl, tabMenu } from './dom';
 import { mountStyleGuides, type StyleGuidesLend } from './style-guides';
 import { keeps, usageOf, withPicked, type OutputChoice } from '../../../plugin/src/output-choice';
 
@@ -131,8 +131,6 @@ let current: DocTabId = 'guides';
 /** Mount the area into `root`. Its subscriptions and the style-guides page's go into `cleanups`. */
 export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, narrow: () => boolean, cleanups: (() => void)[]): void => {
   const page = hook(h('div', 'p3-docs'), 'documentation');
-  const head = hook(h('header', 'p3-docs-head'), 'docs-head');
-  head.append(hook(h('h1', 'p3-sg-title', DOCS_COPY.heading), 'docs-heading'));
   const tabList = hook(h('div', 'p3-tabs p3-docs-tabs'), 'docs-tabs');
   tabList.setAttribute('role', 'tablist');
   tabList.setAttribute('aria-label', DOCS_COPY.heading);
@@ -154,22 +152,17 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, n
     e.preventDefault();
     show(DOC_TABS[to].id, true);
   });
-  const selWrap = h('div', 'p3-selwrap p3-docs-select');
-  const sel = hook(h('select', 'p3-select'), 'docs-select');
-  sel.setAttribute('aria-label', DOCS_COPY.heading);
-  for (const t of DOC_TABS) { const o = h('option', undefined, t.label); o.value = t.id; sel.append(o); }
-  sel.onchange = () => show(sel.value as DocTabId, false);
-  selWrap.append(sel, glyph('chev'));
-  head.append(tabList, selWrap);
+  const menu = tabMenu('docs-select', DOCS_COPY.heading, DOC_TABS, (id) => show(id as DocTabId, false));
+  const head = pageHead(hook(h('h1', undefined, DOCS_COPY.heading), 'docs-heading'), tabList, menu.el);
   const body = hook(h('div', 'p3-docs-body'), 'docs-body');
   body.id = 'p3-docs-body';
   body.setAttribute('role', 'tabpanel');
-  page.append(head, body);
-  root.append(page);
+  page.append(body);
+  root.append(head, page);
 
   let tabCleanups: (() => void)[] = [];
   const release = (): void => { for (const c of tabCleanups) c(); tabCleanups = []; body.replaceChildren(); };
-  cleanups.push(release, () => page.remove());
+  cleanups.push(release, () => { head.remove(); page.remove(); });
 
   /** The last record this page saved, while the host has yet to answer every save (#2995, nit 6). Each save is
    *  answered once (`doc-settings`); until the last answer lands, the record is built and painted from this, not the
@@ -409,7 +402,7 @@ export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, n
       b.setAttribute('aria-selected', String(on));
       b.tabIndex = on ? 0 : -1;
     });
-    sel.value = id;
+    menu.set(id);
     body.setAttribute('aria-labelledby', `p3-docs-tab-${id}`);
     mountTab(id);
     if (focus) tabs[DOC_TABS.findIndex((t) => t.id === id)].focus();
