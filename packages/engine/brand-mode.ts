@@ -509,12 +509,16 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
     if (TYPOGRAPHY_FATE[k] === 'dropped' && !same(ordered(k, yI[k] ?? TYPOGRAPHY_UNSET_AS[k]), ordered(k, yH[k] ?? TYPOGRAPHY_UNSET_AS[k]))) drop(`typography.${k}`, keptOf(yH[k]));
 
   // Surfaces: each mode takes the second brand's surfaces for its appearance (`{}` is the defaults). A band that names a
-  // palette (#898) names the brand's own copy of it.
-  const ownSurfaces = (sf: SurfaceMode): SurfaceMode => Object.fromEntries(Object.entries(copy(sf)).map(([k, x]) =>
-    [k, x && typeof x === 'object' && 'palette' in x ? { ...x, palette: onSurface[x.palette] ?? swapped(x.palette) } : x]));
+  // palette (#898, #5976) names the brand's own copy of it, which came in above. One on a palette neither brand has is named, and the
+  // mode keeps the default there: written, it would refuse the whole file (#5819).
   const surfacesI = (incoming.surfaces ?? {}) as Record<string, SurfaceMode | undefined>;
   for (const key of Object.keys(surfacesI))
     if (!(appearances as readonly string[]).includes(key)) drop(`surfaces.${key}`, `nothing: ${incoming.id} gets no ${key} mode in the file`);
+  const ownSurfaces = (appearance: string): SurfaceMode => Object.fromEntries(Object.entries(copy(surfacesI[appearance] ?? {})).flatMap(([k, x]): Array<[string, typeof x]> => {
+    if (!x || typeof x !== 'object' || !('palette' in x)) return [[k, x]];
+    if (onSurface[x.palette] === undefined && swap[x.palette] === undefined && !heldPalettes.has(x.palette)) { drop(`surfaces.${appearance}.${k}`, `the engine's default: the file has no ${x.palette} palette for the surface to point at`); return []; }
+    return [[k, { ...x, palette: onSurface[x.palette] ?? swapped(x.palette) }]];
+  }));
 
   // Overrides and anchors: each new mode takes the second brand's own for its appearance. An override's palette is
   // swapped as the mode swaps it; one naming a color the file doesn't hold has nothing to point at, so it is named.
@@ -532,8 +536,8 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
     const m = modes.find((x) => x.appearance === key);
     if (!m) { drop(`overrides.${key}`, `nothing: ${incoming.id} gets no ${key} mode in the file`); continue; }
     for (const [role, ref] of Object.entries(overridesI[key] ?? {})) {
-      const p = swap[ref.palette] ?? ref.palette;
-      if (swap[ref.palette] === undefined && !heldPalettes.has(p)) { drop(`overrides.${key}.${role}`, `the engine's step: the file has no ${ref.palette} palette for the override to point at`); continue; }
+      const own = swap[ref.palette] ?? onSurface[ref.palette], p = own ?? ref.palette;
+      if (own === undefined && !heldPalettes.has(p)) { drop(`overrides.${key}.${role}`, `the engine's step: the file has no ${ref.palette} palette for the override to point at`); continue; }
       // A color of a button set the file doesn't have would be written and never read (#6376).
       const column = /^(?:inverse\.)?interactive\.([^.]+)\./.exec(role)?.[1];
       if (column !== undefined && column !== 'neutral' && !hostColumns.has(column)) { drop(`overrides.${key}.${role}`, `nothing: the file has no ${column} interactive column`); continue; }
@@ -578,7 +582,7 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
   if (Object.keys(anchorsOut).length) input.modeAnchors = { ...(input.modeAnchors ?? {}), ...copy(anchorsOut) } as BrandInput['modeAnchors'];
   for (const m of modes) {
     input.modePalettes[m.name] = { ...swap };
-    input.surfaces[m.name] = ownSurfaces(surfacesI[m.appearance] ?? {});
+    input.surfaces[m.name] = ownSurfaces(m.appearance);
     if (input.modeLevers && Object.keys(levers).length) input.modeLevers[m.name] = copy(levers);
   }
   return { input, modes, updated: modes.map((m) => m.name).filter((n) => ownNames.has(n)), stalePalettes, dropped, snapped, notAdded, notes };
