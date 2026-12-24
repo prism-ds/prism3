@@ -537,7 +537,7 @@ export type Theme = {
   // fill; 'strong': a bold near-black (light) / near-white (dark) neutral fill.
   neutralEmphasis: 'subtle' | 'strong';
   // The raised surface (#3049, owner Q721 A, Q3049.1 C–Q3049.4): what `color.foreground.raised`, Dialog's panel,
-  // holds in the light-family modes. Unset reads as `white` (#3103). The dark family always holds the card, whatever this says.
+  // holds in the light-family modes. Unset reads as `white` (#3103). The dark family holds the card whatever this says, or the step past it on a black dark page (#5976).
   raisedSurface?: RaisedSurface;
   // The scrim's strength (#3050, owner Q825 B): which `black-alpha` step `color.scrim.default` aliases in each mode.
   // Unset reads as `standard`, today's steps; `scrimStep` in `modes.ts` holds the table.
