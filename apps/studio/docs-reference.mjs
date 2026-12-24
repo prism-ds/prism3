@@ -4,6 +4,7 @@
  * shown as the file has it; a page's own words are in `_page.html`.
  *
  *   · `commands`: every command an agent can call. A tool's input schema stays in the JSON, which the page links.
+ *   · `figma-conventions`: how a Prism3 Figma file is laid out and named.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -47,5 +48,23 @@ const commands = page('commands', ({ mcp, agentLink, cli }, word, heads) => {
   };
 });
 
+const conventions = page('figma-conventions', ({ pages, components, icons, nativeSlots, variables, canvasFurniture }, word, heads) => {
+  const names = (list) => list.map(code).join(', ');
+  const rules = (...of) => of.map((x) => para(prose(x.rule)));
+  /** A slot's settings, one to a line, as the file names them. */
+  const settings = (s) => Object.entries(s ?? {}).map(([k, v]) => code(`${k}: ${v}`)).join('<br>');
+  return {
+    facts: { sets: components.list.length, glyphs: icons.glyphs.length, collections: variables.collections.length },
+    sections: [
+      ['pages', [...rules(pages), table(heads(['section', 'pages']), pages.sections.map((s) => [prose(s.header), s.pages.map((p) => prose(p.name)).join('<br>')]))]],
+      ['sets', [...rules(components, components.privatePrefix, components.placement, components.codeOnly), table(heads(['set', 'page', 'variants']), components.list.map((c) => [code(c.figmaName), prose(c.page), c.variantProperties.map((v) => `${code(v.name)} ${prose(v.values.join(', '))}`).join('<br>')]))]],
+      ['icons', [...rules(icons), `<ul class="cols">${icons.glyphs.map((g) => `<li>${code(`${icons.namespace}/${g}`)}</li>`).join('')}</ul>`]],
+      ['slots', [...rules(nativeSlots), table(heads(['set', 'property', 'settings', 'preferred']), nativeSlots.slots.map((s) => [code(s.component), code(s.property), settings(s.settings), names(s.preferred ?? [])]))]],
+      ['variables', [...rules(variables), table(heads(['collection', 'modes']), variables.collections.map((c) => [code(c.name), names(c.modes ?? [])]))]],
+      ['furniture', rules(canvasFurniture, canvasFurniture.aboutFrame, canvasFurniture.coverFrame, canvasFurniture.usagePanel, canvasFurniture.fileTemplates)],
+    ],
+  };
+});
+
 /** Every reference page, by its address below `/docs/`. */
-export const REFERENCE_PAGES = { 'reference/commands.html': commands };
+export const REFERENCE_PAGES = { 'reference/commands.html': commands, 'reference/figma-conventions.html': conventions };
