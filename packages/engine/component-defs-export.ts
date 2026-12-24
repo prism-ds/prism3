@@ -121,7 +121,7 @@ const leversOf = (input: BrandInput | null, given?: Theme): Levers => {
       density: theme ? theme.dims.density : 'comfortable',
       outlineInteraction: theme ? theme.outlineInteraction : 'overlay-neutral',
       weightAvailability: theme ? weightAvailability(theme.typography) : DEFAULT_WEIGHT_AVAILABILITY,
-      ...(Object.keys(fillEdges(theme)).length ? { fillEdges: fillEdges(theme) } : {}),
+      ...edgeSetting(theme),
       button: {
         icons: input?.buttonIcons ?? DEFAULT_BUTTON_LAYOUT.icons,
         content: input?.buttonContentSize ?? DEFAULT_BUTTON_LAYOUT.content,
@@ -135,6 +135,11 @@ const leversOf = (input: BrandInput | null, given?: Theme): Levers => {
       ...(input?.icons && (Object.keys(input.icons.map ?? {}).length || Object.keys(input.icons.glyphs ?? {}).length) ? { icons: input.icons } : {}),
     },
   };
+};
+
+/** The buttons that draw an edge (#5976), or nothing: for a brand that has none, and for one the engine refuses by name elsewhere. */
+const edgeSetting = (theme: Theme | null): { fillEdges?: ReturnType<typeof fillEdges> } => {
+  try { const e = fillEdges(theme); return Object.keys(e).length ? { fillEdges: e } : {}; } catch { return {}; }
 };
 
 /** The Sizes setting (#5556) resolved over the catalog, or `null` (every size). An invalid setting falls back to every

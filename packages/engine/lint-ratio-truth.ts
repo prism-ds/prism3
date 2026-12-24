@@ -336,8 +336,8 @@ const judgeFloors = (mode: string, roles: Record<string, FloorRole>, iconAtNonTe
       if (r.min) out.push(`FLOOR: '${key}' carries a ${r.min}:1 minimum, and NO_FLOOR says it has none (${none[0].why}): move it to FLOORS, so losing the minimum fails here`);
     } else {
       // In light, a colored button with a dark label gets lighter on hover and press, and may stand at 2:1 (Q5792.13 A, #5976).
-      const st = /^(interactive\.(?!neutral\.)\w+)\.fill\.(?:hover|pressed)$/.exec(key), hexAt = (k: string): number => luminance(hexToRgb(roles[k]?.hex ?? '#000000'));
-      const lifted = !!st && mode === 'light' && hexAt(`${st[1]}.on-fill`) < hexAt(`${st[1]}.fill.rest`) && hexAt(key) > hexAt(`${st[1]}.fill.rest`);
+      const st = /^(interactive\.(?!neutral\.)\w+)\.(selected-)?fill\.(?:hover|pressed)$/.exec(key), restAt = `${st?.[1]}.fill.${st?.[2] ? 'selected' : 'rest'}`, hexAt = (k: string): number => luminance(hexToRgb(roles[k]?.hex ?? '#000000'));
+      const lifted = !!st && mode === 'light' && hexAt(`${st[1]}.on-${st[2] ?? ''}fill`) < hexAt(restAt) && hexAt(key) > hexAt(restAt);
       const want = lifted ? 2 : least(floors[0]);
       if (!((r.min ?? 0) >= want)) out.push(`FLOOR: '${key}' carries a minimum of ${r.min ?? 'nothing'}, and ${floors[0].what} needs ${want}:1: without it no arm checks this role's contrast (#1063)`);
       else if (!r.against || r.against === 'self' || r.ratio == null) out.push(`FLOOR: '${key}' has a ${r.min}:1 minimum and ${r.ratio == null ? 'no recorded ratio' : `is measured against ${r.against ? "'self'" : 'nothing'}`}, so arm A skips it: name the ground it sits on (#1063)`);
