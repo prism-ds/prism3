@@ -2192,11 +2192,12 @@ const agrees = async (w: World, targets: UpdateTarget[], ledger?: Parameters<typ
   return { pre, refused, unlisted, untouched: dumpSet(w.set()) === before && w.api._versions.length === 0 };
 };
 {
-  // The live case: an Accordion built while its icon axis was `position`, against a ledger with no entry for it. The
-  // axis reads as removed and `icon position` as added, so half the members collapse.
+  // The live case: an Accordion built while its icon axis was `position`, against a ledger that says the axis is gone, not
+  // renamed. It reads as removed and `icon position` as added, so half the members collapse. (With no entry at all it is
+  // someone's own, `test-made-properties.ts` #5928.)
   const w = await world('accordion');
   for (const m of membersOf(w.set())) m.name = String(m.name).replace('icon position=', 'position=');
-  const r = await agrees(w, [{ def: 'accordion', plans: w.plans }], []);
+  const r = await agrees(w, [{ def: 'accordion', plans: w.plans }], [{ def: 'accordion', kind: 'drop', axis: 'position', issue: 1 }]);
   ok(r.refused.length === 1 && r.unlisted.length === 0 && r.untouched && /collapse/.test(r.pre.sets[0]?.blockers.join() ?? ''),
     `agree/collapse: the apply refuses the set, and the dry run listed that reason as its blocker (${r.refused.length} refused; unlisted ${JSON.stringify(r.unlisted).slice(0, 160)}; ${r.pre.sets[0] ? previewLine(r.pre.sets[0]).slice(0, 120) : 'no set'})`);
 }
