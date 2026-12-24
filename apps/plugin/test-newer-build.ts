@@ -130,6 +130,12 @@ for (const [name, msg, kinds] of WRITES) {
   ok(x?.type === 'refused' && x.code === 'newer-file' && x.agent === false && WORDS.test(x.message) && dataWrites.length === 0 && values() === before,
     `#6013 older/${name}: refused with the reason, and the host saw no write (${j(x)}; ${dataWrites.join() || 'none'})`);
 }
+// #6015 (mutation: `newerFileMessage` dropped from the `updates-off` case → this arm): the Queue waits for the answer as well.
+{
+  const x = await ask({ type: 'updates-off', def: 'divider', off: true }, ['updates-off']);
+  const own = posted.find((m: any) => m?.type === 'updates-off') as any;
+  ok(x?.type === 'refused' && own?.ok === false && own.def === 'divider' && /won't change it/.test(own.error), `#6015 updates off, newer file: refused, and answered with why (${j(own)})`);
+}
 for (const [name, msg, kind] of [
   ['doc-settings-save', { type: 'doc-settings-save', settings: { panels: true, cover: true, styleGuide: null } }, 'doc-settings'],
   ['add-queue', { type: 'add-queue', ids: ['divider'], on: true, add: true }, 'add-queue'],

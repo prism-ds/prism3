@@ -208,6 +208,7 @@ decision recorded there is correct prose forever and is not this file's subject 
 | in dark, a solid button's hover and pressed fills move away from its label, one visible step each, and may drop to 2:1 on the page or a dialog; the label's 4.5:1 covers them too on the page (Q5792.7 B, .8 B, .9 B, .10 A; replaces the #1456 and #1626 exemption there) | 2026-12-22 | `docs/20-interactive-color-system.md` | #5792 |
 | in dark and high contrast, a pressed outline or text label clears its minimum on the wash under it, one background per mode, by moving the label (A on both) | 2026-12-22 | `docs/20-interactive-color-system.md` | #4159 |
 | a field the user types into always shows its label; the other value controls can hide it | 2026-12-22 | `docs/28-component-anatomy-schema.md` §5.7.38 | #5577 |
+| a black dark page lifts its menus and dialogs one step above the card, neutral 900 over a 950 card; its track grays and field edges step up with them; every other dark page keeps them on the card (Q-BL3.3 A, Q-BL3.6 A) | 2026-12-23 | `docs/06-surface-and-content-color-model.md` §6b | #5976 |
 | on a gray light page, quiet status backgrounds are the status color at 10% over it; a white page keeps the solid 025 step (Q-R10.7 B, Q-BL3.1 A) | 2026-12-23 | `docs/06-surface-and-content-color-model.md` §6b | #5976 |
 
 ## Known gaps, named rather than silent
