@@ -251,6 +251,11 @@ surface.
 In light, set `data-theme="light"` (or remove both), so the token CSS doesn't follow a dark system.
 A page that sets neither gets dark tokens and light components on a dark system.
 
+**A brand with no Dark mode** gets a theme with light colors only, and a comment in the file says so. With `.dark` on, a project
+shows whatever dark colors it already has. In a project with shadcn/ui's own, one pair is weak: `text-destructive-foreground` on
+`bg-destructive` is 2.88:1, because shadcn/ui's dark colors don't set `--destructive-foreground` and the brand's light one shows.
+Prism3 writes no dark color for such a brand. Set that text color in your own `.dark` block, or turn on Dark in the brand.
+
 The Tailwind theme points Tailwind's own `dark:` classes at the same `.dark` class, as a shadcn/ui project's stylesheet does, so the
 theme's colors and your `dark:` classes switch together. Without it Tailwind follows the system setting. To follow the
 system, set the class from `prefers-color-scheme` before the page paints.

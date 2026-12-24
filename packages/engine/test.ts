@@ -39248,6 +39248,13 @@ arm: {
   const item = JSON.parse(mem.get(paths[1]!) ?? '{}') as { cssVars?: Record<string, unknown>; css?: Record<string, unknown>; docs?: string };
   ok(!!item.css && !JSON.stringify(item.css).includes('.dark .bg-destructive'), '#5978 light only: the registry item has no dark hover rule');
   ok(JSON.stringify(item.cssVars?.dark) === JSON.stringify(POINTERS) && /Light only: this brand has no Dark mode/.test(item.docs ?? ''), `#5978 light only: the registry item sets no dark color of its own, and its docs say why (${JSON.stringify(item.cssVars?.dark)})`);
+  // #6161: the README says what such a theme does in the dark, with the ratio read here off shadcn/ui's own dark destructive
+  // (its `new-york-v4` theme, typed) under the light label. MUTATION: that README paragraph taken out → fails.
+  const labelIn = (css: string) => /--destructive-foreground: oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)/.exec(css)!.slice(1).map(Number) as [number, number, number];
+  const oklch = ([l, c, h]: [number, number, number]) => oklchToRgb({ l, c, h });
+  const weak = floorRatio(contrast(oklch(labelIn(mem.get(paths[0]!)!)), oklch([0.704, 0.191, 22.216])));
+  const readme = readFileSync(resolve(HERE, '../../apps/studio/README.md'), 'utf8').split('**A brand with no Dark mode**')[1]?.split('\n\n')[0]?.replace(/\s+/g, ' ') ?? '';
+  ok(readme.includes('light colors only') && readme.includes(`\`text-destructive-foreground\` on \`bg-destructive\` is ${weak}:1`), `#6161 light only: the README says so, with the one weak pair in a project that keeps shadcn/ui's dark colors, ${weak}:1`);
   const wrote = new Map<string, string>();
   const res = callTool('export_theme', { brand: lit, outDir: './lo', include: ['shadcn', 'tailwind'] }, undefined, { mkdir: () => {}, writeFile: (q: string, c: string) => { wrote.set(q.replace(/^\.\/lo\//, ''), c); } });
   const note = (res.structuredContent as { note?: string } | undefined)?.note ?? '';
