@@ -415,6 +415,8 @@ ok(editedAt !== '' && JSON.stringify(mine.strokes).includes('"r":0.8') && (mine.
   `#5890 main/kept: an edit made as the run began writing (${editedAt}) outlives it, the red stroke and the added layer both (${(mine.children as Node[]).map((c) => c.name).join(', ')})`);
 const midLine = (uMid?.lines ?? []).find((l: string) => l.startsWith('tag: ') && l.includes('changed while the update was running')) ?? '';
 ok(midLine.includes(String(mine.name)) && midLine.includes('1 variant left') && uMid?.ok === false, `#5890 main/named: the result names the variant left, and isn't a plain ✓ (${uMid?.headline}; ${midLine})`);
+const midSet = uMid?.results?.find((x: any) => x.def === 'tag');
+ok(midSet?.did === 'check', `#5890, #6419 main/results: the set's own result says it has something left to look at, as the run does (${JSON.stringify(midSet)})`);
 const cMid = await send({ type: 'update-check-request', defs: ['tag'] }, ['update-check']);
 const fMid = await send({ type: 'file-sets-request' }, ['file-sets']);
 ok(cMid?.sets?.[0]?.handEdited === editedBefore + 1 && stateOf(fMid).tag === 'due', `#5890 main/next: the next check counts it as edited by hand, and tag is still offered (${editedBefore} → ${cMid?.sets?.[0]?.handEdited}; ${stateOf(fMid).tag})`);

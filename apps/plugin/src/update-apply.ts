@@ -2077,7 +2077,7 @@ const isIdle = (o: SetOutcome): boolean => !o.refused && !o.stopped && o.skipped
 /** #6419, #6418: a set left whole because every variant with something to write holds a person's edits the update could not
  *  apply around. That is Keep doing what it says, so it is neither a failure nor a set the run stopped at. A set left for any
  *  other reason (no as-built record, #2364) is still not updated; a variant somebody made themselves is never Prism3's to write. */
-const keptWhole = (o: SetOutcome): boolean => isIdle(o) && !!o.aroundEdits?.length && o.skipped.every((x) => x.reason === NOT_OURS || o.aroundEdits!.includes(x.member));
+const keptWhole = (o: SetOutcome): boolean => isIdle(o) && !isDue(o.meanwhile) && !!o.aroundEdits?.length && o.skipped.every((x) => x.reason === NOT_OURS || o.aroundEdits!.includes(x.member));
 /** #6419: how many of a person's edits are still in the set: its layers' and the properties they added. */
 const editsLeftIn = (o: SetOutcome): number => (o.edits ?? 0) + (o.keptProperties?.length ?? 0);
 /** #6419: HOW EACH SET WENT, as data, so the panel's receipt never has to guess it from the step's own verdict. A set the run
@@ -2085,7 +2085,7 @@ const editsLeftIn = (o: SetOutcome): number => (o.edits ?? 0) + (o.keptPropertie
 export const setResults = (r: ApplyResult): SetResult[] => r.refusedAll ? [] : [
   ...r.outcomes.map((o): SetResult => ({ def: o.def,
     did: o.refused || o.stopped ? 'failed' : o.off ? 'off' : keptWhole(o) ? 'left' : isIdle(o) ? 'failed'
-      : o.identity.length || o.content.length || o.misses.length || o.carriedNest?.lost.length || o.sizesRefused || furnitureDueCount(o.undrawn) ? 'check'
+      : o.identity.length || o.content.length || o.misses.length || o.carriedNest?.lost.length || o.sizesRefused || isDue(o.meanwhile) || furnitureDueCount(o.undrawn) ? 'check'
       : o.asPreviewed && !furnitureDueCount(o.furniture) ? 'current' : 'updated',
     ...(editsLeftIn(o) ? { edits: editsLeftIn(o) } : {}), ...(o.turnedOff ? { turnedOff: true as const } : {}) })),
   ...r.refused.map((x): SetResult => ({ def: x.def, did: 'failed' })),
