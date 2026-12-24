@@ -8,7 +8,7 @@
 
 **Only the base's step moves.** The ramp's own chroma stays as written, so every other step keeps its value.
 
-**Measured.** 14,400 random anchors, from in gamut to four times the largest sRGB chroma, classic and held: none out of order.
+**Measured.** 7,200 random anchors, from in gamut to four times the largest sRGB chroma, classic and held: none out of order.
 
 **Studio shows what ships.** Its color field, brand swatches and Start read a brand color's hex through `fitSrgb` too. `test-palette-input.ts` caught that they still showed the cut color.
 
