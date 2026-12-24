@@ -1,5 +1,5 @@
 {
-  "$comment": "AUTHORED BASELINE for docs/42-current-decisions.md (#886). Not a regen artifact: regenerated from a scan of the docs, it would classify its own membership and report that as a pass, the same argument that keeps payload-manifest.json and token-contract.json out of regen.ts. A 'Decided (date, #issue): title' heading anywhere in docs/ that has no row here fails lint-decisions-index.ts's converse arm. Append with `npx tsx packages/engine/lint-decisions-index.ts --accept`, which appends only and refuses to rewrite an existing row — a superseding decision is a hand edit, same posture as lint-shape-index.ts.",
+  "$comment": "AUTHORED BASELINE for docs/42-current-decisions.md (#886). Not a regen artifact: regenerated from a scan of the docs, it would classify its own membership and report that as a pass, the same argument that keeps payload-manifest.json and token-contract.json out of regen.ts. A 'Decided (date, #issue): title' heading anywhere in docs/ that has no row here fails lint-decisions-index.ts's converse arm. Add nothing here (#6149): `npx tsx packages/engine/lint-decisions-index.ts --accept` writes a new decision to its own file in decisions/, and refuses to rewrite an existing row. A conflict in this file: keep both sides' rows — a superseding decision is a hand edit, same posture as lint-shape-index.ts.",
   "policy": "append-only",
   "document": "docs/42-current-decisions.md",
   "decisions": [
@@ -994,6 +994,13 @@
       "section": "5.7.38"
     },
     {
+      "date": "2026-12-22",
+      "issue": 5510,
+      "title": "a brand's heaviest weight limits its Arabic too",
+      "doc": "docs/10-figma-materialization.md",
+      "section": null
+    },
+    {
       "date": "2026-12-23",
       "issue": 5976,
       "title": "hover and pressed go the same way when a ramp runs out",
@@ -1012,6 +1019,13 @@
       "issue": 5976,
       "title": "on a gray light page, quiet status backgrounds are the status color at 10%",
       "doc": "docs/06-surface-and-content-color-model.md",
+      "section": null
+    },
+    {
+      "date": "2026-12-23",
+      "issue": 5976,
+      "title": "a light button takes a white label where one shade darker fits it, and its label never fades",
+      "doc": "docs/20-interactive-color-system.md",
       "section": null
     },
     {

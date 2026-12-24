@@ -56,6 +56,7 @@ import { readDocSettings } from './src/doc-settings';
 import { readQueue } from './src/add-queue';
 import { ADD_NOTICE, ADD_NOTICE_AGAIN, ADD_NOTICE_ACTION } from './src/add-notice';
 import { guidesRunOf, readSaved } from '../studio/src/state/style-guides';
+import { fingerprintOf } from './src/style-guide';
 import { FileShim } from './file-shim';
 import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
 
@@ -108,6 +109,7 @@ const host: Record<string, unknown> = {
   root,
   currentPage: { name: 'Page 1', children: [] },
   loadAllPagesAsync: async () => undefined,
+  getNodeByIdAsync: async (id: string) => (root.children as any[]).flatMap((p) => p.children ?? []).find((n) => n.id === id) ?? null,
   variables: { getLocalVariableCollectionsAsync: async () => cols, getLocalVariablesAsync: async () => vars },
   getLocalTextStylesAsync: async () => [], getLocalEffectStylesAsync: async () => [], getLocalPaintStylesAsync: async () => [], getLocalGridStylesAsync: async () => [],
   listAvailableFontsAsync: async () => [],
@@ -423,6 +425,96 @@ section('apply-theme — collisions, keyed by the refusal\'s own data, through t
   } finally {
     for (const k of Object.keys(swap)) host[k] = keep[k];
   }
+}
+
+/* ── Clean up's style-guide tables, for an agent ────────────────────────────────────────────────────────── */
+section('panels-clean of tables — an agent removes only tables nobody changed, and only with style guides on None (#4994)');
+{
+  // The panel's side is the list its Clean up tab draws (`style-guide-catalog`'s `removable`). Tables are typed here and
+  // signed with the plugin's own print, as a run leaves them. (mutations, each failing by name: the None check dropped →
+  // `tables/kept`; every drawn table taken for an untouched one → `tables/count`, `tables/removed`; the save dropped →
+  // `tables/version`; a refused save ignored → `tables/no version`; a table's result sent to the panel as the usage panels' → `tables/panel`)
+  type Table = { id: string; name: string; type: 'FRAME'; x: number; y: number; width: number; height: number; children: any[]; parent: any; data: Record<string, string>; gone: boolean;
+    getPluginData(k: string): string; setPluginData(k: string, v: string): void; findOne(p: (n: any) => boolean): any; findAll(p: (n: any) => boolean): any[]; remove(): void };
+  const page: any = { id: 'P:tokens', name: 'Page 1', type: 'PAGE', children: [] as Table[], loadAsync: async () => undefined, getPluginData: () => '',
+    findAllWithCriteria: (c: { types?: string[] }) => (c.types?.includes('FRAME') ? page.children.filter((n: Table) => !n.gone) : []) };
+  const table = async (id: string, name: string, key: string): Promise<Table> => {
+    const text = { id: `${id}:t`, type: 'TEXT', name: 'Value', characters: name, children: [], parent: null as unknown, getPluginData: () => '' };
+    const t: Table = { id, name: `Style guide — ${name}`, type: 'FRAME', x: 10, y: 20, width: 100, height: 50, children: [text], parent: page, data: {}, gone: false,
+      getPluginData: (k) => t.data[k] ?? '', setPluginData: (k, v) => { t.data[k] = v; }, findOne: (p) => (p(text) ? text : null), findAll: (p) => (p(text) ? [text] : []),
+      remove: () => { t.gone = true; page.children.splice(page.children.indexOf(t), 1); } };
+    text.parent = t;
+    Object.assign(t.data, { 'prism3-style-guide': key, 'prism3-style-guide-mark': `P:tokens|${id}`, 'prism3-style-guide-at': '10,20', 'prism3-style-guide-print': await fingerprintOf(t as never) });
+    page.children.push(t);
+    return t;
+  };
+  const saved: string[] = [];
+  let refuseSave = false;
+  root.children.push(page);
+  const wasSave = host.saveVersionHistoryAsync;
+  host.saveVersionHistoryAsync = async (title: string) => { if (refuseSave) throw new Error('the version was refused'); saved.push(title); return { id: 'v' }; };
+  try {
+    const plain = await table('T:1', 'Ramp', KEYS[0]), edited = await table('T:2', 'Alt text', KEYS[1]), own = await table('T:3', 'Copy', KEYS[0]);
+    edited.children[0].characters = 'our own note';
+    own.data['prism3-style-guide-mark'] = 'P:tokens|T:1';
+    const here = (): string[] => page.children.map((t: Table) => t.id);
+    await agent('style-guide-select', { choice: 'all' });
+    const hashOf = async (args: Record<string, unknown>): Promise<string> => (await agent('panels-clean', args))?.result?.data?.panelsClean?.previewHash;
+    const kept = await agent('panels-clean', { of: 'tables', confirm: true, previewHash: await hashOf({ of: 'tables' }) });
+    ok(kept?.ok === false && verdictOf(kept)?.error === 'this file keeps style guides. Set Docs › Style guides to None first' && same(here(), ['T:1', 'T:2', 'T:3']) && saved.length === 0,
+      `#4994 tables/kept: while the file keeps style guides, none is removed (${verdictOf(kept)?.error})`);
+    await agent('style-guide-select', { choice: 'none' });
+    posted.length = 0;
+    await toMain({ type: 'style-guide-catalog-request' });
+    await until(() => posted.some((m) => m.type === 'style-guide-catalog'));
+    const offered = posted.find((m) => m.type === 'style-guide-catalog')?.catalog?.removable;
+    const count = await agent('panels-clean', { of: 'tables' });
+    const v = verdictOf(count);
+    ok(same(offered, [{ id: 'T:1', name: 'Style guide — Ramp' }]) && v?.drawn === 3 && v?.removable === 1 && same(v?.sets, [{ set: 'T:1', name: 'Style guide — Ramp', n: 1 }]) && here().length === 3,
+      `#4994 tables/count: on None, Clean up and the agent list the one table nobody changed, by name, and remove nothing (${JSON.stringify({ offered, drawn: v?.drawn, sets: v?.sets })})`);
+    ok(!posted.some((m) => m.type === 'panels-clean-result'), '#4994 tables/panel: the count is not sent to the panel, where it would read as the usage panels\'');
+    refuseSave = true;
+    const unsaved = await agent('panels-clean', { of: 'tables', confirm: true, previewHash: count?.result?.data?.panelsClean?.previewHash });
+    refuseSave = false;
+    ok(unsaved?.ok === false && here().length === 3, `#4994 tables/no version: with the version refused, nothing is removed (${verdictOf(unsaved)?.error})`);
+    // What the count listed is what the confirm takes. A duplicate of the file has the same layers by id, so a hash this
+    // window never gave is refused even when the list is the same (the bridge's `clean/another file`).
+    // (mutations: the hash not compared → `tables/changed`; not asked whether this window gave it → `tables/not given`)
+    const none = await agent('panels-clean', { of: 'tables', confirm: true });
+    const made = await agent('panels-clean', { of: 'tables', confirm: true, previewHash: 'abcdef01' });
+    const panelsHash = await hashOf({});
+    const other = await agent('panels-clean', { of: 'tables', confirm: true, previewHash: panelsHash });
+    ok(none?.error?.code === 'bad-args' && /^nothing was removed: that previewHash isn't one a count in this window has given/.test(verdictOf(made)?.error ?? '') && !!panelsHash && other?.ok === false && here().length === 3 && saved.length === 0,
+      `#4994 tables/not given: no hash, a made-up one and the usage panels' own are each refused, nothing removed or saved (${JSON.stringify([none?.error?.message, verdictOf(made)?.error, verdictOf(other)?.error])})`);
+    const extra = await table('T:4', 'Another', KEYS[1]);
+    const moved = await agent('panels-clean', { of: 'tables', confirm: true, previewHash: count?.result?.data?.panelsClean?.previewHash });
+    ok(/^nothing was removed: what can go has changed since the count/.test(verdictOf(moved)?.error ?? '') && here().length === 4 && saved.length === 0, `#4994 tables/changed: a table drawn since the count refuses the confirm (${verdictOf(moved)?.error})`);
+    extra.remove();
+    // What a person adds that the table's print doesn't read. (mutation: `carriesNotes` always false → `tables/notes`)
+    const noted: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries({ annotations: [{ label: 'ask legal' }], reactions: [{ trigger: { type: 'ON_CLICK' } }], exportSettings: [{ format: 'PNG' }], devStatus: { type: 'READY_FOR_DEV' }, locked: true, rotation: 15 })) {
+      for (const n of k === 'rotation' ? [plain] : [plain, plain.children[0]]) { (n as any)[k] = v; const c = verdictOf(await agent('panels-clean', { of: 'tables' })); if (c?.removable !== 0) noted[`${k} on ${n.type}`] = c?.removable; delete (n as any)[k]; }
+    }
+    ok(same(noted, {}), `#4994 tables/notes: an annotation, a prototype link, an export setting, a dev status, a lock or a turn keeps a table out of an agent's list, on the table or inside it (missed: ${JSON.stringify(noted)})`);
+    const r = await agent('panels-clean', { of: 'tables', confirm: true, previewHash: await hashOf({ of: 'tables' }) });
+    const rv = verdictOf(r);
+    ok(r?.ok === true && rv?.removed === 1 && rv?.kept === 2 && rv?.removable === 0 && plain.gone && !edited.gone && !own.gone && edited.children[0].characters === 'our own note',
+      `#4994 tables/removed: the untouched table goes; the edited one and a designer's copy stay (${JSON.stringify({ removed: rv?.removed, kept: rv?.kept, left: here() })})`);
+    ok(same(saved, ['Saved before Prism3 removed style guides']), `#4994 tables/version: a named version is saved first, once (${JSON.stringify(saved)})`);
+    const again = await agent('panels-clean', { of: 'tables', confirm: true, previewHash: await hashOf({ of: 'tables' }) });
+    ok(again?.ok === true && verdictOf(again)?.removed === 0 && saved.length === 1 && here().length === 2, `#4994 tables/again: with none left to remove, nothing is saved or removed (${JSON.stringify(verdictOf(again))})`);
+    // #6015: the tables went, then the file could not be read: the answer still says how many went. (mutation: `gone` left at 0
+    // → `tables/uncounted`)
+    const last = await table('T:5', 'Last', KEYS[0]);
+    const lastHash = await hashOf({ of: 'tables' });
+    const real = edited.getPluginData;
+    edited.getPluginData = (k) => { if (last.gone) throw new Error('the page went away'); return real(k); };
+    const cut = verdictOf(await agent('panels-clean', { of: 'tables', confirm: true, previewHash: lastHash }));
+    edited.getPluginData = real;
+    ok(last.gone && cut?.ok === false && cut.removed === 1 && cut.uncounted === true && cut.error === 'the page went away', `#4994 tables/uncounted: a table removed before the file could no longer be read is still counted as removed (${JSON.stringify(cut)})`);
+    const odd = await agent('panels-clean', { of: 'pages' });
+    ok(odd?.error?.code === 'bad-args' && odd?.error?.message === 'panels-clean takes args.of: specs or tables, or none for the usage panels', `#4994 tables/bad: another \`of\` is refused (${odd?.error?.message})`);
+  } finally { root.children.splice(root.children.indexOf(page), 1); host.saveVersionHistoryAsync = wasSave; }
 }
 
 console.log(`\n${failed === 0 ? '✅ ALL PASS' : `❌ ${failed} FAILED`} — ${executed} assertions executed`);

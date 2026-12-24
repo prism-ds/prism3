@@ -377,7 +377,8 @@ for (const [name, cmd, args, writes] of [
   ['update-file-confirm-hashed', 'update-file', { confirm: true, previewHash: 'abcdef01' }, true],
   ['update-file-confirm-no-hash', 'update-file', { confirm: true }, false],
   ['update-file-check', 'update-file', {}, false],
-  ['panels-clean-confirm', 'panels-clean', { confirm: true }, true],
+  ['panels-clean-confirm-hashed', 'panels-clean', { confirm: true, previewHash: 'abcdef01' }, true],
+  ['panels-clean-confirm-no-hash', 'panels-clean', { confirm: true }, false],
   // #3692: a confirmed set-override writes the theme's role overrides; its preview and an unhashed confirm do not.
   ['set-override-confirm-hashed', 'set-override', { changes: [{ mode: 'light', role: 'text.primary', palette: 'neutral', step: '900' }], confirm: true, previewHash: 'abcdef01' }, true],
   ['set-override-confirm-no-hash', 'set-override', { changes: [{ mode: 'light', role: 'text.primary', palette: 'neutral', step: '900' }], confirm: true }, false],
