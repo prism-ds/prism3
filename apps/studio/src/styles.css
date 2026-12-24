@@ -399,10 +399,9 @@ input[type=color]::-moz-color-swatch{border:none;border-radius:inherit}
 @keyframes mo-loop-turn{to{transform:rotate(1turn)}}
 @keyframes mo-loop-sweep{from{transform:translateX(-100%)}to{transform:translateX(333.33%)}}
 /* #4571 PR 5 (§4.3): a track's name and bar open its editor, under the timeline. */
-/* #6334: a 24px target in the row's own 18px, so the rows stay as close as they were and no two targets overlap. */
-.mo-tl-edit{background:none;border:0;padding:0;min-height:24px;margin-block:-3px;font:inherit;text-align:left;cursor:pointer;text-decoration:underline dotted}
-/* #6423: where the bar sits under the name (a stage up to 260 wide), the target's last 3px lie over the bar, not under it. */
-.mo-tl-edit{position:relative;z-index:1}
+/* #6334: a 24px target in the row's own 18px, so the rows stay as close as they were and no two targets overlap.
+   #6423: where the bar sits under the name (a stage up to 260 wide), the target's last 3px lie over the bar, not under it. */
+.mo-tl-edit{position:relative;z-index:1;background:none;border:0;padding:0;min-height:24px;margin-block:-3px;font:inherit;text-align:left;cursor:pointer;text-decoration:underline dotted}
 .mo-tl-edit:focus-visible{outline:var(--p3-focus-width) solid var(--p3-focus-ring);outline-offset:var(--p3-focus-offset)}
 .mo-tl-edit[aria-expanded=true]{color:var(--ink);text-decoration-style:solid}
 .mo-tl-bar{cursor:pointer}
