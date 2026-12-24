@@ -4,7 +4,7 @@
  * is stale.
  *
  * The component catalog as data, so the web bundle never imports the definitions themselves (UI redesign S8.1, T1;
- * the generator's header says why). The plugin computes the same catalog live.
+ * the generator's header says why). The plugin reads it too, and adds the Queue tiles.
  */
 import type { Catalog } from './component-catalog';
 
@@ -680,7 +680,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
       },
       {
         "key": "size.large.pad-y",
-        "ref": "space.100"
+        "ref": "space.150"
       }
     ],
     "page": "Textarea",

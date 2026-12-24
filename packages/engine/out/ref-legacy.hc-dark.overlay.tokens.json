@@ -700,7 +700,7 @@
             },
             "pressed": {
               "$type": "color",
-              "$value": "{refds.core.palette.neutral.200}",
+              "$value": "{refds.core.palette.neutral.150}",
               "$description": "neutral interactive ink — pressed (outline / text appearance)"
             }
           },
@@ -717,7 +717,7 @@
             },
             "pressed": {
               "$type": "color",
-              "$value": "{refds.core.palette.neutral.200}",
+              "$value": "{refds.core.palette.neutral.150}",
               "$description": "neutral interactive icon ink — pressed (the glyph in an outline / ghost / text control)"
             }
           },
@@ -734,7 +734,7 @@
             },
             "pressed": {
               "$type": "color",
-              "$value": "{refds.core.palette.neutral.200}",
+              "$value": "{refds.core.palette.neutral.150}",
               "$description": "neutral interactive border — pressed (the outline edge; follows the ink)"
             }
           },
@@ -751,7 +751,7 @@
             },
             "pressed": {
               "$type": "color",
-              "$value": "{refds.core.palette.neutral.200}",
+              "$value": "{refds.core.palette.neutral.150}",
               "$description": "neutral interactive indicator — pressed (the selection mark; matches the label)"
             },
             "halo": {

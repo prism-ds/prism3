@@ -1,8 +1,8 @@
 # Prism3 shared-export-core — evaluation from the Token Press side
 
 Review of the "12 — Token Press → monorepo: shared-export-core evaluation" doc, executed against actual source in both repos:
-- Token Press: `/Users/aforrester/.../PRISM/Prism 2.0/Token Forge` (this repo), v2.3.1
-- Prism3: `/Users/aforrester/.../PRISM/Prism3/Prism3`
+- Token Press: `Token Forge` (this repo), v2.3.1
+- Prism3: `Prism3`
 
 The doc explicitly asks (§7): "assume the handoff brief is accurate. **Confirm or refute each.**" Below is the go/no-go the doc requested, with verdicts against real source.
 

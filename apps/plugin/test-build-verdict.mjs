@@ -2640,7 +2640,8 @@ for (const w of [1280, 380]) {
   if (narrow) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
   await hooks.need(page, '[data-p3="motion-stage-preset"]');
   await hooks.selectOption(page.locator('[data-p3="motion-stage-preset"]'), 'fade');
-  await hooks.click(page.locator('[data-p3="motion-used-by-chip"]', { hasText: 'Toast enter' }));
+  if (await page.locator('[data-p3="motion-used-by-menu"]').count()) await hooks.selectOption(page.locator('[data-p3="motion-used-by-menu"]'), 'toast/enter');   // a narrow pane's menu (Q-MO10 A)
+  else await hooks.click(page.locator('[data-p3="motion-used-by-chip"]', { hasText: 'Toast enter' }));
   await hooks.click(page.locator('[data-p3="motion-timeline-row"][data-motion-track="toast.transform"] [data-p3="motion-timeline-edit"]'));
   await hooks.need(page, '[data-p3="motion-track-distance"]');
   await hooks.selectOption(page.locator('[data-p3="motion-track-distance"]'), 'space.400');

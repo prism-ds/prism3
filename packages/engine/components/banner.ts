@@ -527,6 +527,14 @@ export const banner: ComponentDef = {
     errorPattern: 'Say what went wrong, whether anything was lost, and how to fix it. Use danger only for an error that blocks the user.',
   },
 
+  // #5072 (batch 4; names approved 2026-12-07 on #5078). Both texts wrap. The 2-sentence budget is the body's own "one or two
+  // sentences". The body can hold a link or a short list, so `richText`; the `body content` slot box holds that same prop's
+  // rich form, off by default. "A short heading" is not a number, so the title has no budget.
+  contentModel: {
+    title: { kind: 'text', overflow: 'wrap' },
+    children: { kind: 'richText', budget: { unit: 'sentences', target: 2 }, overflow: 'wrap' },
+  },
+
   docs: {
     usage: 'Use a Banner for an important message the user should see and may need to act on, and that has to stay until it is resolved: a page-level error, a service notice, or the result of a process. Use the neutral tone for a message with no status, such as an announcement or a membership offer. Contain it inside the section it is about, or run it full width at the top of the page for a message about the whole app. Show one banner at a time in a region, the most serious one. Give it one action at most: an inline link at the end of a one-line message that goes somewhere, or a text button for a longer message, or one that does something ("Retry"). The brand\'s Banner style sets the surface for every banner: Tinted fills it with the tone\'s tint, Outlined with the page color, and both keep the edge in the tone. It is a brand setting, not a prop.',
     do: [

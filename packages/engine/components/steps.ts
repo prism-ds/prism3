@@ -12,8 +12,9 @@
  *   - 1 — `Steps` / `steps`, aliases `stepper`, `step-indicator` and `progress-steps` (not `progress-indicator`,
  *     which Progress's brief entry uses). The item is `step-item`.
  *   - 5 — in a horizontal row each label sits beside its marker.
- *   - 6 — narrow widths collapse in code only: a container query turns the row into one line, "Step 2 of 3:
- *     Payment" (DRAFT copy). No viewport axis (#3383 Q3 A).
+ *   - 6 — narrow widths change the layout in code only. First decided as one line, "Step 2 of 3: Payment"; the owner
+ *     replaced it with the vertical list on 2026-12-23 (#6036, #5976), because one line lost the links back and the
+ *     error on a failed step. No viewport axis (#3383 Q3 A).
  *   - 7 — the connector is a line.
  *   - 8 — the hidden status words are DRAFT (on StepItem).
  *
@@ -47,14 +48,14 @@ export const steps: ComponentDef = {
   tileGlyph: TILE_GLYPHS['steps'],
   summary: 'A person\'s place in a fixed sequence of steps.',
   description:
-    'Shows where a person is in a fixed sequence of steps, such as a checkout. Each step has a numbered disc and a name, joined to the next by a line. Complete steps show a check and can link back; the current step is filled; steps not started yet are outlined and never links, so they do not read as reachable. A step can also show an error. The row runs across or down, and on a narrow screen collapses to one line naming the current step.',
+    'Shows where a person is in a fixed sequence of steps, such as a checkout. Each step has a numbered disc and a name, joined to the next by a line. Complete steps show a check and can link back; the current step is filled; steps not started yet are outlined and never links, so they do not read as reachable. A step can also show an error. The row runs across or down, and where the row does not fit it becomes the vertical list.',
 
   props: [
     { name: 'items', type: 'slot', anyOf: ['step-item'], minItems: 2, required: true, description: 'The steps, in order, each with a name and a status. Exactly one is current. At least two.' },
     { name: 'orientation', type: "enum: 'horizontal' | 'vertical'", values: ['horizontal', 'vertical'], default: 'horizontal', required: false, description: 'horizontal: the steps in a row, sharing its width. vertical: the steps in a column, each line running down to the next. Passed to every step.' },
     { name: 'size', type: "enum: 'small' | 'medium'", values: ['small', 'medium'], default: 'medium', required: false, description: 'The disc and the body type size, 24px beside 16px text or 20px beside 14px text, passed to every step.' },
     { name: 'label', type: 'string', required: true, description: 'The accessible name of the navigation landmark, translated, such as Checkout steps. Assistive technology adds "navigation" itself.' },
-    { name: 'responsive', type: 'boolean', default: true, required: false, description: 'When the row does not fit, show one line naming the current step and the count in place of the row. Turn it off where the full row always fits.' },
+    { name: 'responsive', type: 'boolean', default: true, required: false, description: 'When the row does not fit, show the vertical list in its place, so every step keeps its name, its link and its status. Turn it off where the full row always fits.' },
   ],
 
   // `[]` — the indicator is not interactive itself; a linked complete step's Link carries its own states.
@@ -129,6 +130,9 @@ export const steps: ComponentDef = {
           'Sharing the width — across a row each step grows to share the width and its line fills the space to the next step. Down a column each line runs to the next step\'s disc. In Figma the lines have a fixed nominal length.',
       },
       {
+        // Superseded (#6036, owner decision 2026-12-23): the row becomes the vertical list, as `docs.implementation` says. A
+        // comment, not an edit: this text is in the plan digest, so changing it would mark the built set out of date with
+        // nothing drawn changed. Correct it with the next change that rebuilds the set.
         class: 'responsive-layout',
         disposition: 'unsupported',
         description:
@@ -160,17 +164,23 @@ export const steps: ComponentDef = {
       '1.3.1 Info and Relationships (an ordered list inside a named navigation landmark)',
       '2.4.8 Location (shows where the person is in the sequence)',
       '1.4.1 Use of Color (each status shows a glyph or a number and a hidden status word, not color alone)',
-      '1.4.10 Reflow (targets one line naming the current step when the row does not fit)',
+      '1.4.10 Reflow (targets the vertical list when the row does not fit, with every step still there)',
       '2.4.7 Focus Visible',
       '4.1.2 Name, Role, Value',
     ],
     keyboard: 'Tab moves through the linked complete steps in order; Enter follows a link. No other step takes focus, and there is no arrow-key navigation.',
     focus: 'Each linked complete step shows its link\'s focus ring.',
-    aria: 'A <nav> with aria-label set to the label prop, translated. aria-current="step" on the current step only. Each step ends with a visually hidden status word: "Completed", "Current step", "Not started" or "Error". The narrow one-line form reads "Step 2 of 3: Payment", translated. In right-to-left text the row mirrors.',
+    aria: 'A <nav> with aria-label set to the label prop, translated. aria-current="step" on the current step only. Each step ends with a visually hidden status word: "Completed", "Current step", "Not started" or "Error". In right-to-left text the row mirrors.',
   },
 
   content: {
     labelPattern: 'Each step is a short noun phrase in sentence case, such as Shipping, Payment, Review. The landmark label names the flow, such as Checkout steps.',
+  },
+
+  // #5072 (batch 5; names approved 2026-12-07 on #5078). Where the row does not fit, the vertical list replaces it
+  // (the `responsive` prop; owner decision 2026-12-23, #6036), which is `stack`.
+  contentModel: {
+    items: { kind: 'items', overflow: 'stack' },
   },
 
   docs: {
@@ -183,7 +193,7 @@ export const steps: ComponentDef = {
       'Leave the step a person is on as current even when it has an error, and show the error on the page',
     ],
     implementation: [
-      'Where one line replaces the row, keep a way back to the earlier steps, and name any step with an error. Otherwise both are lost on a small screen and at 400% zoom',
+      'Where the row does not fit, lay the same `<ol>` out as the vertical list; don\'t shorten it to the current step, which loses the links back and any error on a small screen and at 400% zoom. Change its layout, and don\'t render a second list, which a screen reader would read twice. Measure the row against its container, not the window: translated names and larger text need more room',
     ],
     dont: [
       'Link steps the person has not reached',
@@ -221,6 +231,7 @@ export const steps: ComponentDef = {
     unverified: [],
     evolution: [
       '2026-11-19 (#3055): built from the approved proposal, all nine owner decisions as recommended, on Breadcrumbs\' items-slot shape. No KB brief exists (decision 9).',
+      'Owner decision (2026-12-23, #6036): where the row does not fit, the vertical list replaces it. This replaces decision 6 on #3055, one line naming the current step, which lost the links to earlier steps and the error on a failed one.',
     ],
   },
 };

@@ -31,7 +31,7 @@ jobs:
     outputs:
       run: ${{ steps.lookup.outputs.run }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 2
       - name: Find the merge-queue run that passed on this commit (#6147)
@@ -51,7 +51,7 @@ jobs:
     if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: This commit passed every gate (#6147)
         env:
           NEEDS: ${{ toJSON(needs) }}

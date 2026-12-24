@@ -955,8 +955,8 @@ Pagination's current page joins Tab and the segment as the exceptions to a const
 
 #### 5.7.32 Decided (2026-11-15, #3765): Counter doesn't follow Control shape (Q-CS4 B)
 
-The outline Counter was proposed as a field for the setting and declined: it keeps `radius.sm` under every
-shape.
+The outline Counter was proposed as a field for the setting and declined: it keeps its own corner under every
+shape (`radius.md` since #5483, with the fields).
 
 #### 5.7.33 Decided (2026-12-06, #4981): a navigation item's current page takes the indicator role Tabs uses, with a bold label whose width is reserved (Q1, Q4)
 

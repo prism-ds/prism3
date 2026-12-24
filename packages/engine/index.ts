@@ -50,8 +50,8 @@ export type { RGB } from './color';
 export { addBrandAsModes, brandHighContrastModes } from './brand-mode';
 export type { BrandModes, DroppedField } from './brand-mode';
 export { shadowColorIn } from './theme-shadow';
-export { BUILTIN_MODES, GROUND_INPUT, contrastOnSurface, shownColors, outlineFillRole, resolveAllModes, withIconTwins } from './modes';
-export type { ModeResult, PrimitiveRef } from './modes';
+export { BUILTIN_MODES, GROUND_INPUT, contrastChecks, contrastOnSurface, shownColors, outlineFillRole, resolveAllModes, withIconTwins } from './modes';
+export type { ContrastCheck, ModeResult, PrimitiveRef } from './modes';
 export { buildTree, deref, familyOf, numOf, pxOf, remPxOf, subNode } from './tree';
 export type { TreeNode } from './tree';
 export {
@@ -96,7 +96,7 @@ export { resolvePreview } from './resolve-preview';
 export type { ResolvedPreview } from './resolve-preview';
 export { autoPlaceStep } from './ramp';
 export { isInverseRole } from './inverse-roles';
-export { TRAITS, TRAIT_OPPOSITES } from './vocabulary';
+export { TRAITS, TRAIT_OPPOSITES, resolveVocabulary } from './vocabulary';
 export { colorVariablesOutOfOrder } from './color-order';
 export { buildBase, buildOverlaySet, mediaOverlayFiles, stripExtensions } from './emit-dtcg-overlay';
 // The shadcn/ui and Tailwind themes for a brand in view: one pure projector, the one regen runs too (`web-themes.ts`).

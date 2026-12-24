@@ -307,15 +307,15 @@ const LINK_ICON_RUNG = RUNG_ORDER[RUNG_ORDER.indexOf(DEFAULT_RUNG) - 3];
 /**
  * THE OWNER-PINNED PIXEL LADDER (#2428, owner decision Q330 A, 2026-10-15). Code input's cell takes its sizes from the
  * owner's table, in px, not from the tier: the medium cell's character is 20px (`title.sm`) and its caret as tall
- * (`icon.size.sm`), and its corner is the fields' 2px (`radius.sm`). So each named family defaults one rung below `md`,
+ * (`icon.size.sm`), and its corner was the fields' 2px until #5483 made it the fields' `radius.md`. So each named family defaults one rung below `md`,
  * by decision. Same guarantees as ICON_OFFSET_DEFS: the expectation is the RULE (`md` minus one), so a revert to `md`
  * and a slip to any other rung both fail BY NAME, every other family on the def still defaults to `md`, and the
  * admission is checked both directions below.
  */
 const PINNED_LADDER_DEFS: Record<string, { families: string[]; why: string }> = {
   'code-input-cell': {
-    families: ['type.title.*.strong', 'icon.size.*', 'radius.*'],
-    why: 'Q330 A sets the medium cell\'s character at 20px, one title step below md, with a caret as tall and the fields\' 2px corner',
+    families: ['type.title.*.strong', 'icon.size.*'],
+    why: 'Q330 A sets the medium cell\'s character at 20px, one title step below md, with a caret as tall',
   },
   // #2983: the status label's text has been 12px (`label.sm`) since Badge shipped (owner decisions 2026-09-27/28). The
   // size axis keeps it as medium, today's label, and adds the 11px small below it, so medium stays one rung below md.
@@ -417,7 +417,7 @@ const RUNG_REPEATS: Record<string, { families: string[]; why: string }> = {
   'flush-icon-button': { families: ['icon.size.*'], why: 'Q283.13 A, "glyphs 20/20/24": small and medium on icon.size.sm' },
   link: { families: ['icon.size.*'], why: 'Q297.2 and D-A5 A: a 16px icon with 12, 14 and 16px text and 20px with 18px, so three sizes share icon.size.2xs and none takes the 18px step (#4017)' },
   'card-number-field': { families: ['icon.size.*:mark-height'], why: 'the mark tile is the icon rung, 20 at small and medium and 24 at large (#2429 §2)' },
-  'code-input-cell': { families: ['radius.*'], why: '#3551 A: small, medium and large follow the control corner (control.size.{sm,md,lg}.radius = radius.sm), as a same-size text field does; the x-large display cell is the deliberate exception at radius.lg' },
+  'code-input-cell': { families: ['radius.*'], why: '#3551 A: small, medium and large take the fields\' corner (radius.md since #5483), as a same-size text field does; the x-large display cell is the deliberate exception at radius.lg' },
 };
 
 /**

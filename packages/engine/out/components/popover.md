@@ -87,6 +87,16 @@ Titles are short and in sentence case. Body text says what the user needs and no
 
 - **Labels:** A title, when there is one, names what the popover holds in a few words ("Shipping details"), in sentence case. The trigger says what it opens.
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `title` | `text` | — | `wrap`: wraps onto more lines |
+| `children` | `region`, in the `body` part | — | `scroll`: the region scrolls |
+| `footer` | `items`: `button` or `button-neutral` or `button-destructive`, 1 to 2 | — | — |
+
 ## Related components
 
 - **Built from:** `flush-icon-button`, `button-group`
