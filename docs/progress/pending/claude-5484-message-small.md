@@ -7,3 +7,4 @@
 - **The page left is measured, not worked out from the window's height:** what stands over and under it differs by page. The dock is laid out, the page's scroller read, and the line drawn before anything paints.
 - **A fourth sanctioned shadow,** upward, only while the card is open over the page. Docked, it casts none.
 - "Show" and "3 messages" are DRAFT.
+- **From the review of the card (#6430):** Details opened on the last card of an open stack scrolls into sight, and a button's name longer than the card wraps in it.
