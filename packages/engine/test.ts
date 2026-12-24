@@ -51727,7 +51727,7 @@ arm: {
     '_breadcrumb-separator': { chevronGlyph: 'mirrors', slashGlyph: 'never' }, breadcrumbs: { backGlyph: 'mirrors' },
     'pagination-item': { previousGlyph: 'mirrors', gapGlyph: 'never', nextGlyph: 'mirrors' },
     'nav-item': { ...LEAD, collapsedGlyph: 'never', expandedGlyph: 'never' },   // #5115
-    'step-item': { checkGlyph: 'never', errorGlyph: 'never' }, 'menu-item': { ...LEAD, chevronGlyph: 'mirrors' }, 'tab-item': LEAD, 'segmented-control-segment': LEAD,   // #6378
+    'step-item': { checkGlyph: 'never', errorGlyph: 'never' }, 'menu-item': { ...LEAD, chevronGlyph: 'mirrors' }, 'tab-item': LEAD, 'segmented-control-segment': LEAD, 'choice-tile': { visual: 'per-glyph' },   // #6378, #3102
     tooltip: { startGlyph: 'mirrors', endGlyph: 'mirrors' },
   };
   const partMirrors = (d: ComponentDef): Record<string, string> => Object.fromEntries(Object.entries(d.anatomy?.parts ?? {}).filter(([, p]) => p.kind !== 'box' && p.mirror).map(([n, p]) => [n, p.mirror!]));
