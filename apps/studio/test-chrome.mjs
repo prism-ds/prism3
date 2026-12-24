@@ -36119,7 +36119,7 @@ for (const [host, w, h] of [['web', 1280, 800], ['figma', 1280, 800], ['web', 76
       }
     }
     ok(errors.length === 0, `${where}: no console errors (${errors.join(' | ')})`);
-  } catch (e) { ok(false, `${where}: ran to its end (at ${step}: ${e.message.split('\n')[0]})`); }
+  } catch (e) { ok(false, `${where}: ran to its end (at ${step}: ${stopped(e)})`); }
   await ctx.close();
 }
 } // 5484-card
