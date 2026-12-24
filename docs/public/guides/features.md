@@ -84,5 +84,5 @@ An agent can also load Prism3's skills, each a set of instructions for one kind 
 ## Limits worth knowing
 
 - Writing to Figma needs the plugin open. The MCP server does not touch Figma files. <!-- src: packages/engine/README.md@"- It doesn't write to"#782d7cd2 -->
-- The agent link is off at every launch, and only the panel can turn it on. <!-- src: apps/plugin/src/agent-link.ts@"* OFF BY DEFAULT, NOT".."* someone with that "#e3a1fc8c -->
+- In a released plugin, the agent link is off at every launch. Only the panel can turn it on. <!-- src: apps/plugin/src/agent-link.ts@"* OFF BY DEFAULT, NOT".."* someone with that "#e3a1fc8c -->
 - Exports start from the brand you set, not from the file's variables. To export what a file holds, use TokenPress. <!-- src: apps/studio/src/export-settings.ts@"export type ExportSource".."\u007c 'file-variables';"#64340234 --> <!-- src: apps/studio/src/export-settings.ts@"export const AVAILABLE_SOURCES"#30e8b1e2 -->

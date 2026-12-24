@@ -23,6 +23,8 @@
  *                edited one is kept, "(edited)", and only its version text moves.
  *   edited/…     a cover edited by hand keeps every edit, and only its tagged version text moves (Q?4 B); with that
  *                text deleted nothing is written and the result says so.
+ *   whole/…      a draw Figma refuses at any write leaves the page as it was, and so does closing the plugin at any wait
+ *                (#5815); the next run draws one cover.
  *   page/…       no Cover page, no brand: nothing drawn, and why.
  *   contrast/…   the cover's inks hold 4.5:1 on its ground, measured here, for every example brand and mode.
  *   setup/…      Set up file draws the cover on the Cover page it scaffolds.
@@ -81,17 +83,20 @@ const host = (o: { vars?: Var[]; refuseFonts?: string[]; thumb?: N | null; thumb
   const loaded = new Set<string>();
   let nid = 0;
   const vars = o.vars ?? [];
+  // Every write to a layer comes through here, so a test can refuse any one of them.
+  const live = { write: (_what: string): void => undefined };
   const node = (type: string): N => {
     const data = new Map<string, string>();
     const n: N = {
       id: `${type}:${++nid}`, type, name: type, visible: true, x: 0, y: 0, fills: [], strokes: [], boundVariables: {}, children: [], parent: null,
       _w: 100, _h: 100,
-      resize(w: number, h: number) { n._w = w; n._h = h; },
-      appendChild(c: N) { if (c.parent) c.parent.children.splice(c.parent.children.indexOf(c), 1); c.parent = n; n.children.push(c); },
-      remove() { if (n.parent) n.parent.children.splice(n.parent.children.indexOf(n), 1); n.parent = null; n.removed = true; },
+      resize(w: number, h: number) { live.write('resize'); n._w = w; n._h = h; },
+      appendChild(c: N) { live.write('appendChild'); if (c.parent) c.parent.children.splice(c.parent.children.indexOf(c), 1); c.parent = self; n.children.push(c); },
+      remove() { live.write('remove'); if (n.parent) n.parent.children.splice(n.parent.children.indexOf(self), 1); n.parent = null; n.removed = true; },
       getSharedPluginData: (ns: string, k: string) => data.get(`${ns}/${k}`) ?? '',
-      setSharedPluginData: (ns: string, k: string, v: string) => { if (v) data.set(`${ns}/${k}`, v); else data.delete(`${ns}/${k}`); },
+      setSharedPluginData: (ns: string, k: string, v: string) => { live.write(`setSharedPluginData ${k}`); if (v) data.set(`${ns}/${k}`, v); else data.delete(`${ns}/${k}`); },
       setBoundVariable(field: string, v: Var | null) {
+        live.write(`setBoundVariable ${field}`);
         if (v === null) { delete n.boundVariables[field]; return; }
         // A bound font field resolves to the variable's value, which must be loaded, as Figma requires.
         if (field === 'fontFamily' || field === 'fontStyle') {
@@ -116,7 +121,8 @@ const host = (o: { vars?: Var[]; refuseFonts?: string[]; thumb?: N | null; thumb
     // A hugging text measures its characters at its size; a fixed or wrapping one keeps the width it was given.
     Object.defineProperty(n, 'width', { get: () => (type === 'TEXT' && n.textAutoResize === 'WIDTH_AND_HEIGHT' ? Math.round(n._chars.length * n.fontSize * 0.55) : n._w), enumerable: true });
     Object.defineProperty(n, 'height', { get: () => (type === 'TEXT' && n.textAutoResize !== 'NONE' ? Math.round(n.fontSize * (n.textAutoResize === 'HEIGHT' ? Math.ceil(n._chars.length * n.fontSize * 0.55 / n._w) : 1)) : n._h), enumerable: true });
-    return n;
+    const self: N = new Proxy(n, { set(t, k, v) { if (!/^_|^parent$|^removed$/.test(String(k))) live.write(`set ${String(k)}`); return Reflect.set(t, k, v); } });
+    return self;
   };
   const api: CoverApi & N = {
     createFrame: () => node('FRAME') as never,
@@ -135,7 +141,7 @@ const host = (o: { vars?: Var[]; refuseFonts?: string[]; thumb?: N | null; thumb
   }
   const page = (name: string): N => ({ name, children: [] as N[], appendChild(c: N) { if (c.parent) c.parent.children.splice(c.parent.children.indexOf(c), 1); c.parent = this; this.children.push(c); } });
   const cover = page('Cover');
-  return { api, node, cover, root: { children: [cover, page('Components')] } };
+  return { api, node, cover, live, root: { children: [cover, page('Components')] } };
 };
 
 /** A brand's variables as the emission names them, under a root of its own. */
@@ -518,6 +524,69 @@ section('edited — a hand-edited cover keeps the edit; only the version text mo
   ok(eq(d, { state: 'no-version', edited: true }) && !coverIsWork(d), `edited/no version text, unedited print: not work (${JSON.stringify(d)})`);
   const r = await drawCover(f.api, f.root, { brand: 'Aurora', engine: '0.237.0' });
   ok(r.did === 'none' && f.cover.children.length === 1 && tagged(f.cover).length === 1, `edited/no version text, unedited print: no second cover (${f.cover.children.length} on the page)`);
+}
+
+/* ── whole ───────────────────────────────────────────────────────────────────────────────────────────── */
+section('whole — a cover is drawn whole or not at all (#5815)');
+{
+  // As Figma does: a new layer sits on the page that is open, here Components, until it is moved.
+  const open = (f: ReturnType<typeof host>): N => {
+    const page = f.root.children[1] as N;
+    for (const k of ['createFrame', 'createText'] as const) { const make = f.api[k] as () => N; f.api[k] = (() => { f.live.write(k); const n = make(); n.parent = page; page.children.push(n); return n; }) as never; }
+    return page;
+  };
+  // What a layer holds, read here and not through `coverPrint`: every field the module writes, and its plugin data.
+  const look = (n: N): unknown => [n.id, n.name, n.type, n.x, n.y, n.width, n.height, n.characters, n.fontName, n.fontSize, n.fills, n.boundVariables, n.getSharedPluginData('prism3', 'cover'), n.getSharedPluginData('prism3', 'cover-part'), n.children.map(look)];
+  const pages = (f: ReturnType<typeof host>): string => JSON.stringify(f.root.children.map((p) => (p as N).children.map(look)));
+  type Case = { name: string; from: (f: ReturnType<typeof host>) => Promise<unknown>; covers: number };
+  const cases: Case[] = [
+    { name: 'a first draw beside a note', from: async (f) => { const note = f.node('FRAME'); note.name = 'A note'; f.cover.appendChild(note); }, covers: 1 },
+    { name: 'a first-design cover redrawn', from: (f) => firstDesign(f, { engine: '0.236.0' }), covers: 1 },
+  ];
+  for (const c of cases) {
+    // Counted on one run, then each write refused in turn on a file of its own.
+    const start = async (): Promise<ReturnType<typeof host>> => { const f = host({ vars: themeVars() }); await c.from(f); open(f); return f; };
+    const draw = (f: ReturnType<typeof host>) => drawCover(f.api, f.root, { brand: 'Harbor', engine: '0.237.0' });
+    const whole = (f: ReturnType<typeof host>): boolean => tagged(f.cover).length === 1 && eq(chars(tagged(f.cover)[0]), ['Harbor', 'Design system', 'v0.237.0']) && !!slotOf(tagged(f.cover)[0]);
+    const count = await start();
+    let writes = 0; count.live.write = () => { writes++; };
+    await draw(count);
+    const left: string[] = [], second: string[] = [];
+    let refusals = 0;
+    for (let at = 1; at <= writes; at++) {
+      const f = await start();
+      const before = pages(f);
+      let n = 0, what = '';
+      // Refused once: what the draw does next, taking its layers back, is allowed, as it is in Figma.
+      f.live.write = (w) => { if (++n === at) { what = w; throw new Error(`refused: ${w}`); } };
+      let threw = false;
+      try { await draw(f); } catch { threw = true; refusals++; }
+      f.live.write = () => undefined;
+      // Refused and handed on: the page is as it was. Caught inside (a font bind, a layer already replaced): a cover is there.
+      if (threw ? pages(f) !== before : tagged(f.cover).length !== 1) left.push(`${at} ${what}`);
+      if (threw) { await draw(f); if (!whole(f) || (f.root.children[1] as N).children.length) second.push(`${at} ${what}`); }
+    }
+    ok(refusals > 40 && !left.length, `whole/${c.name}: refused at any of ${writes} writes, the pages are as they were (${refusals} refused; left something: ${left.slice(0, 4).join(', ') || 'none'})`);
+    ok(refusals > 40 && !second.length, `whole/${c.name}: the next run draws one whole cover (not: ${second.slice(0, 4).join(', ') || 'none'})`);
+    // Closing the plugin ends the code at a wait. So at each wait the pages hold what they did, or the whole cover.
+    const f = await start();
+    const before = pages(f);
+    const cut: string[] = []; let waits = 0;
+    const at = (what: string): void => { waits++; if (pages(f) !== before && !(whole(f) && !(f.root.children[1] as N).children.length)) cut.push(what); };
+    for (const k of ['loadFontAsync', 'getFileThumbnailNodeAsync', 'setFileThumbnailNodeAsync']) {
+      const was = f.api[k] as (x: unknown) => Promise<unknown>;
+      f.api[k] = async (x: unknown) => { await Promise.resolve(); at(k); return was(x); };
+    }
+    await draw(f);
+    ok(waits > 4 && !cut.length, `whole/${c.name}: closing the plugin at any of ${waits} waits leaves no part of a cover (${cut.join(', ') || 'none'})`);
+  }
+  // Someone edits the first-design cover while its fonts load: it's kept.
+  const f = host({ vars: themeVars() });
+  const fr = await firstDesign(f, { engine: '0.236.0' });
+  const load = f.api.loadFontAsync;
+  f.api.loadFontAsync = async (x) => { if (part(fr, 'brand')!.y !== 700) part(fr, 'brand')!.y = 700; return load(x); };
+  const o = await drawCover(f.api, f.root, { brand: 'Harbor', engine: '0.237.0' });
+  ok(o.did === 'version' && part(fr, 'brand')!.y === 700 && !slotOf(fr), `whole/an edit made while the fonts load is kept (${o.did})`);
 }
 
 /* ── page ────────────────────────────────────────────────────────────────────────────────────────────── */
