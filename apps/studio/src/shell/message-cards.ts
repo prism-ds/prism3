@@ -12,6 +12,10 @@
  * AN INFO CARD GOES BY ITSELF after ten seconds on screen, and no other level does. It waits while the pointer or focus is on
  * the cards, and while the Updates drawer or a dialog lies over them.
  *
+ * IN A SMALL WINDOW (Q-MS17 A, under 480px) a card doesn't float. It docks under the page, which gets that much shorter. Where that
+ * would leave under 120px of page, it arrives as one line, and pressing it opens the card over the page, as a menu opens: Esc,
+ * a press outside or focus moving on closes it to the line again.
+ *
  * SEVERAL AT ONCE (Q-MS3 A): the worst shows, the newest of its level first, and "2 more" opens the rest above it.
  *
  * READ ONCE EACH. The words go to two lines of their own on the body, an alert for Critical and a status for the rest, when a
@@ -32,16 +36,21 @@ export const LEVELS: Readonly<Record<Level, { readonly rank: number; readonly na
   success: { rank: 3, name: 'Success', d: 'M12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12C22 17.5228 17.5228 22 12 22ZM11.0026 16L18.0737 8.92893L16.6595 7.51472L11.0026 13.1716L8.17421 10.3431L6.75999 11.7574L11.0026 16Z' },
 };
 /** DRAFT, every one. */
-export const CARD_COPY = { region: 'Messages', dismiss: 'Dismiss', details: 'Details', copy: 'Copy', copied: 'Copied', notCopied: 'Select the text to copy', more: (n: number) => `${n} more`, less: 'Show less' } as const;
+export const CARD_COPY = { region: 'Messages', dismiss: 'Dismiss', details: 'Details', copy: 'Copy', copied: 'Copied', notCopied: 'Select the text to copy', more: (n: number) => `${n} more`, less: 'Show less', show: 'Show', several: (n: number) => `${n} messages` } as const;
 
 export type MessageCards = { readonly node: HTMLElement; /** The two spoken lines, for the body. */ readonly lines: readonly HTMLElement[];
   readonly put: (m: Message) => void; readonly drop: (id: MessageId) => void;
+  /** Settle how the cards sit, after the window or the page under them changed. */ readonly fit: () => void;
   /** Bring back a message that is still true and was dismissed. */ readonly recall: (id: MessageId) => void };
 
 /** `away`: dismissed, or gone by itself, and still true. `left`: what an Info card has left on screen, in ms. */
 type Held = { m: Message; at: number; readonly el: HTMLElement; away: boolean; left: number };
 export const INFO_MS = 10000;
 const TICK_MS = 250;
+/** Under this width the cards dock (Q-MS17 A), and under this much page left they arrive as one line. */
+const DOCK_UNDER = 480, PAGE_LEAST = 120;
+/** What scrolls on the page that shows, the innermost first: the first drawn is the page a person has left. */
+const PAGES = ['.p3-review-scroll', '.p3-export-body', '.p3-home', '.p3-sgpage', '.p3-levers', '.p3-preview-body'];
 /** The room left between a focused control and the card it was scrolled clear of: its focus ring, and a little. */
 const CLEAR = 8;
 
@@ -54,18 +63,21 @@ export const messageCards = (cleanups: (() => void)[], grip: boolean): MessageCa
   const dock = hook(h('div', 'p3-cards-dock'), 'message-dock');
   dock.setAttribute('role', 'region');
   dock.setAttribute('aria-label', CARD_COPY.region);
-  node.append(dock);
+  const line = hook(h('button', 'p3-cards-line'), 'message-line');
+  line.type = 'button';
+  line.setAttribute('aria-expanded', 'false');
+  node.append(line, dock);
   node.hidden = true;
   if (grip) node.dataset.grip = '';
-  const line = (role: 'alert' | 'status'): HTMLElement => { const l = hook(h('div', 'p3-sr'), `message-${role}`); l.setAttribute('role', role); return l; };
-  const alert = line('alert'), status = line('status');
+  const spoken = (role: 'alert' | 'status'): HTMLElement => { const l = hook(h('div', 'p3-sr'), `message-${role}`); l.setAttribute('role', role); return l; };
+  const alert = spoken('alert'), status = spoken('status');
 
   const held = new Map<MessageId, Held>();
   let count = 0;
   let open = false;
   /** Where focus was before it came into the cards, for when the button that holds it goes. */
   let from: HTMLElement | null = null;
-  dock.addEventListener('focusin', (e) => { const was = e.relatedTarget; if (!(was instanceof Node && dock.contains(was))) from = was instanceof HTMLElement ? was : null; });
+  node.addEventListener('focusin', (e) => { const was = e.relatedTarget; if (!(was instanceof Node && node.contains(was))) from = was instanceof HTMLElement ? was : null; });
 
   const more = hook(h('button', 'p3-btn p3-cards-more'), 'message-more');
   more.type = 'button';
@@ -108,11 +120,16 @@ export const messageCards = (cleanups: (() => void)[], grip: boolean): MessageCa
   const draw = (): void => {
     const [first, ...rest] = inOrder();
     if (!rest.length) open = false;
+    if (!first) over = false;
     node.hidden = !first;
     if (rest.length) {
       more.replaceChildren(solidGlyph(LEVELS[rest[0].m.level].d, null), h('span', undefined, open ? CARD_COPY.less : CARD_COPY.more(rest.length)));
       more.dataset.level = rest[0].m.level;
       more.setAttribute('aria-expanded', String(open));
+    }
+    if (first) {
+      line.dataset.level = first.m.level;
+      line.replaceChildren(solidGlyph(LEVELS[first.m.level].d, LEVELS[first.m.level].name), h('span', 'p3-cards-line-text', rest.length ? CARD_COPY.several(rest.length + 1) : first.m.title), h('span', 'p3-cards-line-show', CARD_COPY.show));
     }
     const want = first ? [...(open ? rest.map((r) => r.el) : []), ...(rest.length ? [more] : []), first.el] : [];
     // Only what moved is touched, so a button that has focus keeps it.
@@ -121,23 +138,45 @@ export const messageCards = (cleanups: (() => void)[], grip: boolean): MessageCa
     const counts = [...held.values()].some((x) => x.m.level === 'info' && !x.away);
     if (counts && timer === null) { ticked = Date.now(); timer = setInterval(tick, TICK_MS); }
     if (!counts && timer !== null) { clearInterval(timer); timer = null; }
+    fit();
     clear(document.activeElement);
   };
+  /** Opened over the page, from the line or because what was opened in a docked card left too little page. */
+  let over = false;
+  const fit = (): void => {
+    if (node.hidden || innerWidth >= DOCK_UNDER) { over = false; delete node.dataset.dock; return; }
+    const page = PAGES.map((q) => document.querySelector<HTMLElement>(q)).find((n) => n?.checkVisibility());
+    node.dataset.dock = 'card';
+    if (!page || page.clientHeight >= PAGE_LEAST) { over = false; return; }
+    if (open || dock.querySelector('details[open]')) over = true;
+    node.dataset.dock = over ? 'over' : 'line';
+  };
+  const foldTo = (focus: boolean): void => {
+    over = false; open = false;
+    for (const d of dock.querySelectorAll('details')) d.open = false;
+    draw();
+    if (focus) line.focus({ preventScroll: true });
+  };
+  line.onclick = () => { over = true; fit(); dock.scrollTop = dock.scrollHeight; (dock.lastElementChild?.querySelector<HTMLElement>('button, summary') ?? more).focus({ preventScroll: true }); };
+  dock.addEventListener('toggle', fit, true);
+  node.addEventListener('keydown', (e) => { if (e.key === 'Escape' && over) { e.stopPropagation(); foldTo(true); } });
+  const onPress = (e: PointerEvent): void => { if (over && !node.contains(e.target as Node)) foldTo(false); };
+  document.addEventListener('pointerdown', onPress);
   let timer: ReturnType<typeof setInterval> | null = null, ticked = 0, pointed = false;
   // A move, not an enter: a card that comes up under a pointer at rest is not being pointed at.
-  dock.addEventListener('pointermove', () => { pointed = true; });
+  node.addEventListener('pointermove', () => { pointed = true; });
   const tick = (): void => {
     const now = Date.now(), gone = now - ticked;
     ticked = now;
     // Asked, not heard: a card that goes from under the pointer never hears it leave.
-    if (pointed && !dock.matches(':hover')) pointed = false;
-    if (pointed || dock.contains(document.activeElement) || dock.closest('[inert]') || !dock.checkVisibility()) return;
+    if (pointed && !node.matches(':hover')) pointed = false;
+    if (pointed || node.contains(document.activeElement) || node.closest('[inert]') || !node.checkVisibility()) return;
     for (const [id, x] of held) if (x.m.level === 'info' && !x.away && x.el.isConnected && (x.left -= gone) <= 0) putAway(id);
   };
 
   /** Keyboard focus never stays under a card: the page scrolls it out, by just as much as it is under. */
   const clear = (n: Element | null): void => {
-    if (node.hidden || !n || dock.contains(n) || !n.matches(':focus-visible')) return;
+    if (node.hidden || node.dataset.dock || !n || dock.contains(n) || !n.matches(':focus-visible')) return;
     const r = n.getBoundingClientRect(), d = dock.getBoundingClientRect();
     // Clear of the whole stack over it, not of the one it is under: past the card, it could come to rest under "2 more".
     const beside = [...dock.children].map((c) => c.getBoundingClientRect()).filter((c) => r.left < c.right && r.right > c.left);
@@ -146,21 +185,21 @@ export const messageCards = (cleanups: (() => void)[], grip: boolean): MessageCa
     for (let s = n.parentElement; s; s = s.parentElement) if (/auto|scroll/.test(getComputedStyle(s).overflowY) && s.scrollHeight > s.clientHeight) { s.scrollBy({ top: by, behavior: 'instant' }); return; }
   };
   // On the next frame: the browser's own scroll to what took focus comes first.
-  const onFocus = (e: FocusEvent): void => { const n = e.target; requestAnimationFrame(() => { if (n === document.activeElement) clear(n as Element); }); };
+  const onFocus = (e: FocusEvent): void => { const n = e.target; if (over && !node.contains(n as Node)) foldTo(false); requestAnimationFrame(() => { if (n === document.activeElement) clear(n as Element); }); };
   document.addEventListener('focusin', onFocus);
 
   /** After a change, focus that was in the cards and has nowhere to be: back where it came from, or to what is still here. */
   const settle = (had: boolean, name: string | undefined, card: HTMLElement | undefined): void => {
-    if (!had || dock.contains(document.activeElement)) return;
+    if (!had || node.contains(document.activeElement)) return;
     const same = name && card?.isConnected ? card.querySelector<HTMLElement>(`[data-p3="${name}"]`) : null;
     const before = from;
     const back = from?.isConnected && from !== document.body && from.checkVisibility() && !from.closest('[inert]') ? from : null;
-    (same ?? back ?? dock.querySelector<HTMLElement>('button') ?? document.querySelector<HTMLElement>('.p3-rail [aria-current]'))?.focus({ preventScroll: true });
-    if (dock.contains(document.activeElement)) from = before;
+    (same ?? back ?? (line.checkVisibility() ? line : dock.querySelector<HTMLElement>('button')) ?? document.querySelector<HTMLElement>('.p3-rail [aria-current]'))?.focus({ preventScroll: true });
+    if (node.contains(document.activeElement)) from = before;
   };
   const change = (id: MessageId, act: () => void): void => {
     const at = document.activeElement;
-    const had = dock.contains(at), name = at instanceof HTMLElement ? at.dataset.p3 : undefined;
+    const had = node.contains(at), name = at instanceof HTMLElement ? at.dataset.p3 : undefined;
     act();
     draw();
     settle(had, name, held.get(id)?.el);
@@ -174,9 +213,9 @@ export const messageCards = (cleanups: (() => void)[], grip: boolean): MessageCa
   });
   const putAway = (id: MessageId): void => { const x = held.get(id); if (x) change(id, () => { x.away = true; }); };
 
-  cleanups.push(() => { document.removeEventListener('focusin', onFocus); if (timer !== null) clearInterval(timer); held.clear(); node.remove(); alert.remove(); status.remove(); });
+  cleanups.push(() => { document.removeEventListener('focusin', onFocus); document.removeEventListener('pointerdown', onPress); if (timer !== null) clearInterval(timer); held.clear(); node.remove(); alert.remove(); status.remove(); });
   return {
-    node, lines: [alert, status],
+    node, lines: [alert, status], fit,
     put: (m) => {
       const was = held.get(m.id);
       if (was && drawnOf(was.m) === drawnOf(m)) { was.m = m; return; }

@@ -35951,7 +35951,7 @@ for (const [host, w, h] of [['web', 1280, 800], ['figma', 1280, 800], ['web', 76
   const { ctx, page, errors } = await open({ host, theme, w, h, query: '?p3-test-hooks', scale: SHOTS ? 2 : 1 });
   let step = 'levels';
   try {
-    const up = host === 'figma' ? 24 : 16, wide = Math.min(360, w - 60 - 32);
+    const small = w < 480, side = small ? 8 : 16, up = small ? (host === 'figma' ? 20 : 8) : host === 'figma' ? 24 : 16, wide = small ? w - 60 - 16 : 360;
     for (const level of ['danger', 'warning', 'info', 'success']) {
       const m = CARDS[level];
       await cardPut(page, m);
@@ -35959,7 +35959,7 @@ for (const [host, w, h] of [['web', 1280, 800], ['figma', 1280, 800], ['web', 76
       if (!c) { ok(false, `${where}: #5484 ${level}: a card shows`); continue; }
       const says = m.detail ? 3 : 2, near = (a, b) => Math.abs(a - b) <= 0.6;
       ok(near(c.card.b - c.end, 17) && near(c.title.t - c.card.t, 17) && c.card.h < h / 2, `${where}: #5484 ${level}: the card is as tall as its content, never stretched (${c.card.h} tall; ${c.card.b - c.end} under the last line)`);
-      ok(near(c.card.w, wide) && near(w - c.card.r, 16) && near(h - c.card.b, up), `${where}: #5484 ${level}: ${wide} wide at the bottom right, 16 in and ${up} up (${JSON.stringify([c.card.w, w - c.card.r, h - c.card.b])})`);
+      ok(near(c.card.w, wide) && near(w - c.card.r, side) && near(h - c.card.b, up) && (c.shadow === 'none') === small, `${where}: #5484 ${level}: ${wide} wide at the bottom right, ${side} in and ${up} up (${JSON.stringify([c.card.w, w - c.card.r, h - c.card.b])})`);
       ok(c.bar.w === 4 && near(c.bar.h, c.card.h) && c.bar.radius === '0px' && c.corner === '0px 8px', `${where}: #5484 ${level}: the bar is the card's whole left edge, 4 wide with straight ends, and only the right corners are round (${JSON.stringify([c.bar, c.card.h, c.corner])})`);
       ok(near(c.icon.w, 18) && near(c.text.l - c.icon.r, 12) && near(c.icon.l - c.card.l, 20) && c.gaps[0] === 4 && (says === 2 || c.gaps[1] === 8) && c.gaps.at(-1) === 12, `${where}: #5484 ${level}: spaced 12, 4, 8 and 12 (${JSON.stringify([c.icon.w, c.text.l - c.icon.r, c.gaps])})`);
       ok(c.path === CARD_ICON[level] && c.iconName === CARD_SPOKEN[level][1].slice(0, -2), `${where}: #5484 ${level}: the icon is the Banner's own, named "${c.iconName}"`);
@@ -35998,7 +35998,7 @@ for (const [host, w, h] of [['web', 1280, 800], ['figma', 1280, 800], ['web', 76
     await settle(page);
     const opened = await stack(), dock = await page.evaluate(() => { const d = document.querySelector('[data-p3="message-dock"]'), r = d.getBoundingClientRect(); return { top: r.top, h: r.height, end: d.scrollHeight - d.scrollTop - d.clientHeight, tall: [...d.children].every((n) => n.scrollHeight <= n.clientHeight + 1), bar: document.querySelector('.p3-bar').getBoundingClientRect().bottom }; });
     ok(JSON.stringify(opened) === JSON.stringify(['other-tab-saved', 'kept-work', 'saved-brand-updated', 'Show less', 'not-saving']), `${where}: #5484 "3 more" opens the rest above it, worst first (${JSON.stringify(opened)})`);
-    ok(dock.top >= dock.bar && dock.h <= Math.max(h / 2, 352) + 0.6 && dock.end <= 1 && dock.tall && (await cardOver(page)).over.length === 0, `${where}: #5484 the open stack stops at half the window, scrolls, and starts at the worst (${JSON.stringify(dock)})`);
+    ok(dock.top >= dock.bar && dock.h <= (small ? h : Math.max(h / 2, 352)) + 0.6 && dock.end <= 1 && dock.tall && (await cardOver(page)).over.filter((x) => !small || ['rail', 'resize-grip', 'p3-bar'].some((n) => x.includes(n))).length === 0, `${where}: #5484 the open stack stops at half the window (in a small one, opened over the page as a menu is, under the top bar), scrolls, and starts at the worst (${JSON.stringify(dock)})`);
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `5484-card-${host}-${w}-${theme}-more.png`) });
     await hooks.click(page.locator('[data-p3="message-more"]'));
     ok(JSON.stringify(await stack()) === JSON.stringify(['3 more', 'not-saving']), `${where}: #5484 Show less folds them again`);
@@ -36123,6 +36123,86 @@ for (const [host, w, h] of [['web', 1280, 800], ['figma', 1280, 800], ['web', 76
   await ctx.close();
 }
 } // 5484-card
+
+if (runs('5484-small')) {
+console.log(`\n#5484 — the message card in a small window, on the built Studio and panel\n${'='.repeat(78)}`);
+// Owner decision Q-MS17 A (2026-12-24). EXPECTED, typed: under 480 the card docks and the page is shorter by as much; where that
+// leaves under 120 of page, one line of 40 stands in its place and opens the card over the page. The page is whatever scrolls:
+// its height is read here from what is drawn between the last fixed control and the dock, not from the list the code keeps.
+// Mutations, each failing here by name: `DOCK_UNDER` 480 → 400 → `479 docks`; `PAGE_LEAST` 120 → 0 → `line`; `grid-area: drawer`
+// dropped → `docked`; the line's `over = true` dropped → `opens`; the Escape listener dropped → `Esc`; `foldTo` never called on a
+// press → `outside`; `cards.fit()` dropped from the frame's `render` → `each page`.
+const SMALL = { ...{ id: 'other-tab-saved', type: 'banner', level: 'warning', title: 'This brand is open in another tab', body: 'The other tab has newer changes, so this tab has stopped saving.', detail: 'storage event: the saved brand was changed by another tab' },
+  actions: [{ label: 'Open the newer brand', hook: 'card-act' }, { label: 'Keep this one', hook: 'card-act-2' }], dismiss: { label: 'Dismiss', hook: 'card-dismiss' } };
+const SMALL_INFO = { ...SMALL, id: 'kept-work', level: 'info', title: 'You have work from December 20', detail: null, actions: [] };
+const smallPut = async (page, ...ms) => { await page.evaluate((all) => { for (const m of all) window.__prism3Messages.put(m); }, ms); await settle(page); };
+const smallRead = (page) => page.evaluate(() => {
+  const at = (n) => { if (!n || !n.checkVisibility({ visibilityProperty: true })) return null; const r = n.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; };
+  const root = document.querySelector('[data-p3="message-cards"]'), card = [...document.querySelectorAll('[data-p3="message-card"]')].at(-1), box = root.getBoundingClientRect();
+  // Everything the page draws, and how low its boxes that scroll or stand at the foot reach.
+  const low = [...document.querySelectorAll('.p3-levers, .p3-preview-body, .p3-sgpage, .p3-home')].filter((n) => n.checkVisibility()).map((n) => { const r = n.getBoundingClientRect(); return [r.top, r.bottom]; });
+  const dock = document.querySelector('[data-p3="message-dock"]').getBoundingClientRect();
+  return { card: at(card), line: at(document.querySelector('[data-p3="message-line"]')), text: document.querySelector('[data-p3="message-line"]').innerText.replace(/\s+/g, ' ').trim(), root: { t: box.top, b: box.bottom, l: box.left, r: box.right }, dockTop: dock.top, page: low,
+    bar: document.querySelector('.p3-bar').getBoundingClientRect().bottom, focus: document.activeElement?.dataset.p3 ?? null, stretched: card ? card.scrollHeight > card.clientHeight + 1 : false };
+});
+for (const [host, theme] of [['web', 'light'], ['web', 'dark'], ['figma', 'light'], ['figma', 'dark']]) {
+  const where = `5484-small ${host} ${theme}`, foot = host === 'figma' ? 20 : 8;
+  const { ctx, page, errors } = await open({ host, theme, w: 380, h: 640, query: '?p3-test-hooks', scale: SHOTS ? 2 : 1 });
+  let step = 'docked';
+  try {
+    await smallPut(page, SMALL);
+    const d = await smallRead(page);
+    ok(d.card && !d.line && d.root.l === 60 && d.root.r === 380 && Math.abs(d.root.b - 640) <= 0.5 && Math.abs(640 - d.card.b - foot) <= 0.6 && d.page.every(([, b]) => Math.abs(b - d.root.t) <= 0.6), `${where}: docked: from the rail to the right edge, and the page ends where it starts (${JSON.stringify([d.root, d.page])})`);
+    step = 'each page';
+    for (const area of await page.$$eval('.p3-rail-areas button', (all) => all.filter((n) => n.dataset.p3 && !n.disabled).map((n) => n.dataset.p3))) {
+      await hooks.click(page.locator(`[data-p3="${area}"]`));
+      await settle(page);
+      const a = await smallRead(page), over = await page.evaluate(() => { const r = document.querySelector('[data-p3="message-cards"]').getBoundingClientRect(); return [...document.querySelectorAll('.p3-frame button, .p3-frame select, .p3-frame input')].filter((n) => !n.closest('[data-p3="message-cards"]') && !n.closest('[data-p3="rail"]') && n.checkVisibility()).filter((n) => { const q = n.getBoundingClientRect(), hit = document.elementFromPoint(q.left + q.width / 2, Math.min(q.bottom - 2, innerHeight - 1)); return q.width && q.top < r.top - 1 && q.bottom > r.top + 1 && hit === n; }).length; });
+      ok(!!a.card !== !!a.line && a.page.every(([, b]) => b <= a.root.t + 0.6) && over === 0, `${where}: each page: ${area} ends above the ${a.line ? 'line' : 'card'}, with nothing of it on the card (${JSON.stringify([a.page, a.root.t, over])})`);
+    }
+    await hooks.click(page.locator('[data-p3="rail-theme"]'));
+    step = 'edge';
+    await page.setViewportSize({ width: 480, height: 640 }); await settle(page);
+    const floats = await smallRead(page);
+    await page.setViewportSize({ width: 479, height: 640 }); await settle(page);
+    const docks = await smallRead(page);
+    ok(floats.card.r === 464 && floats.page.some(([, b]) => b === 640) && docks.root.l === 60 && docks.root.r === 479 && docks.page.every(([, b]) => b < 640), `${where}: 480 floats and 479 docks (${JSON.stringify([floats.card, docks.root])})`);
+    step = 'line';
+    await page.setViewportSize({ width: 380, height: 420 }); await settle(page);
+    const l = await smallRead(page);
+    ok(!l.card && l.line && l.line.b - l.line.t === 40 && l.line.l === 68 && l.line.r === 372 && Math.abs(420 - l.line.b - foot) <= 0.6 && l.text === 'This brand is open in another tab Show' && l.page.every(([t, b]) => b - t >= 120), `${where}: line: too short for the card, one line of 40 stands in its place (${JSON.stringify([l.line, l.text, l.page])})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5484-small-${host}-${theme}-line.png`) });
+    step = 'opens';
+    await page.locator('[data-p3="rail-theme"]').focus();
+    await page.locator('[data-p3="message-line"]').focus();
+    await page.keyboard.press('Enter'); await settle(page);
+    const o = await smallRead(page);
+    ok(o.card && !o.line && o.dockTop >= o.bar && Math.abs(420 - o.card.b - foot) <= 0.6 && JSON.stringify(o.page) === JSON.stringify(l.page) && !o.stretched && !!(await page.evaluate(() => document.activeElement.closest('[data-p3="message-card"]'))), `${where}: opens: the card lies over the page, which doesn't move, under the top bar, and focus goes into it (${JSON.stringify([o.card, o.bar, o.focus])})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5484-small-${host}-${theme}-over.png`) });
+    await page.keyboard.press('Escape'); await settle(page);
+    const esc = await smallRead(page);
+    ok(!esc.card && esc.line && esc.focus === 'message-line', `${where}: Esc closes it to the line, with focus there (${JSON.stringify([!!esc.line, esc.focus])})`);
+    await hooks.click(page.locator('[data-p3="message-line"]')); await settle(page);
+    await page.mouse.move(200, 10); await page.mouse.down(); await page.mouse.up(); await settle(page);
+    const out = await smallRead(page);
+    ok(!out.card && out.line, `${where}: outside: a press off the card closes it to the line`);
+    step = 'several';
+    await smallPut(page, SMALL_INFO);
+    ok((await smallRead(page)).text === '2 messages Show', `${where}: several: the line counts them`);
+    await hooks.click(page.locator('[data-p3="message-line"]')); await settle(page);
+    await hooks.click(page.locator('[data-p3="message-more"]')); await settle(page);
+    const m = await smallRead(page);
+    ok(m.card && m.dockTop >= m.bar && !m.stretched, `${where}: several: "1 more" opens in place, and never over the top bar (${JSON.stringify([m.dockTop, m.bar])})`);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5484-small-${host}-${theme}-more.png`) });
+    step = 'dismissed';
+    for (let i = 0; i < 2; i += 1) { await page.locator('[data-p3="card-dismiss"]').last().focus(); await page.keyboard.press('Enter'); await settle(page); }
+    const none = await page.evaluate(() => [document.querySelector('[data-p3="message-cards"]').hidden, document.querySelector('.p3-levers').getBoundingClientRect().bottom, document.activeElement !== document.body]);
+    ok(JSON.stringify(none) === JSON.stringify([true, 420, true]), `${where}: dismissed: the page has its height back, and focus is still on it (${JSON.stringify(none)})`);
+    ok(errors.length === 0, `${where}: no console errors (${errors.join(' | ')})`);
+  } catch (e) { ok(false, `${where}: ran to its end (at ${step}: ${e.message.split('\n')[0]})`); }
+  await ctx.close();
+}
+} // 5484-small
 
 if (runs('5866-ends')) {
 console.log(`\n#5866 — a run that ends is said by a toast, and the Updates button only counts\n${'='.repeat(78)}`);
