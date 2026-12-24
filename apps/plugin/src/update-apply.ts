@@ -65,7 +65,7 @@ import { withDocBlock } from './doc-block';
 import { docPanelReaches, readPanelTag, rerecordDocPanels, type PanelApi, type PNode } from './doc-panel';
 import { rereadAfter, withRoot } from './run-read';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
-import { recordLateLinks, RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, ownDescription, isPublished, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, previewLine, previewUpdate, readSetView, readSingleView, recordKeepsNow, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget, keptPropertiesLine, mergedSlotsLine, removedPropertiesLine, renamedPropertiesLine } from './update-plan';
+import { recordLateLinks, RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, ownDescription, isPublished, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, setsBeside, previewLine, previewUpdate, readSetView, readSingleView, recordKeepsNow, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget, keptPropertiesLine, mergedSlotsLine, removedPropertiesLine, renamedPropertiesLine } from './update-plan';
 import { fillSlots, type FillOutcome, type MigNode } from './slot-migration';
 import { fillSlotText, type SlotTextOutcome, type TextMigNode } from './slot-text-migration';
 import { keepShown, keptDefaultLine, showing, type KeepNode, type KeptDefault } from './keep-default';
@@ -103,6 +103,8 @@ export const previewHashOf = (r: UpdatePreview): string =>
   // A set's move (#2542), the page list (#2568) and the set's blockers are in the hash, so a set or a page someone moves,
   // or a font or variable that comes or goes (#2601), between the check and the confirm refuses the apply.
   fnv(JSON.stringify([r.sets.map((s) => [s.set, s.previewHash, ...(s.setMove ? [s.setMove] : []), ...(s.blockers.length ? [s.blockers] : []), ...(s.furniture ? [s.furniture] : [])]), r.missing, r.refused, ...(r.pages ? [r.pages] : []),
+    // #6414: the sets that move to make room, the same way.
+    ...(r.along ? [{ along: r.along }] : []),
     // #2989: the sets to move to their pages, only when there are any, so a file with none hashes as it did before.
     ...(r.pageMoves ? [{ pageMoves: r.pageMoves }] : []),
     // #3171: the style-guide tables to move, the same way.
@@ -320,6 +322,9 @@ export type ApplyResult = {
   ids?: Record<string, string>;
   /** #2568 — the component pages the apply put in alphabetical order, by full page name. Absent when none. */
   reordered?: string[];
+  /** #6414 — the sets this run didn't update that it moved on their pages, to make room for a usage panel it drew
+   *  (`setsBeside`), by name. Absent when none. */
+  movedAlong?: string[];
   /** #2989 — the sets moved to the page the taxonomy names now, and the pages that left empty (never deleted). Absent
    *  when none. */
   relocated?: PageMove[];
@@ -1269,20 +1274,29 @@ type Reread = (nodes: readonly unknown[], all?: boolean) => Promise<void>;
  *  host (#3177): its lookups are answered from the run's one read of the file. */
 export type Furnish = (def: string, set: { id?: unknown }, file: ApplyHost) => Promise<readonly FurnitureOutcome[]>;
 
-/** #4954: the set's furniture as its draw drew it, from what `got` (the draw's outcomes) holds for this set alone. */
+/** #4954: the set's furniture as its draw drew it, from what `got` (the draw's outcomes) holds for this set alone.
+ *  #6414: a panel refused for a set that has none is left to draw too, though the check didn't list it (`docPanelBlockers`:
+ *  its spot was taken), so the run never reads as clean over it. A set that keeps an earlier panel (`owed`) is `dueOf`'s. */
 const creditDrawn = (o: SetOutcome, got: readonly FurnitureOutcome[]): void => {
-  if (!o.furniture) return;
-  const { drawn, left } = drawnOfDue(o.furniture, got, o.def);
-  o.furniture = drawn;
-  if (furnitureDueCount(left)) o.undrawn = left;
+  if (o.furniture) {
+    const { drawn, left } = drawnOfDue(o.furniture, got, o.def);
+    o.furniture = drawn;
+    if (furnitureDueCount(left)) o.undrawn = left;
+  }
+  if (!o.undrawn?.panels && got.some((f) => f.def === o.def && f.panel?.refused && !f.panel.owed)) {
+    o.undrawn = { ...(o.undrawn ?? { labels: 0, backdrops: 0, clear: 0 }), panels: 1 };
+  }
 };
 
 /**
  * THE PAGE'S SETS, RE-SPACED FROM WHAT IS ON IT NOW (#2542, #2723). The sets this update reads, each blocked when the
  * dry run named a blocker or the apply refused it, laid out by `pageSetMoves`. A set moves by `x` and `y` only, and
  * its own furniture (tagged with its id, `canvas-furniture.ts`) moves with it by the same amount, so labels already
- * drawn keep their place against the members. Returns the names of the sets it moved.
+ * drawn keep their place against the members. The sets beside a lead whose panel this run draws come along for their
+ * place only (#6414, `setsBeside`). Returns the names of the sets it moved.
  */
+const reachOf = (host: ApplyHost, targets: readonly UpdateTarget[]): ReturnType<typeof docPanelReaches> =>
+  docPanelReaches(withDocBlock(host as unknown as Pick<PanelApi, 'root'>, targets.some((t) => !!t.doc)));
 const liveSets = async (host: ApplyHost, targets: readonly UpdateTarget[], preview: UpdatePreview, res: ApplyResult, opts: { ledger?: readonly ComponentRename[] } = {}): Promise<{ name: string; set: LiveSet; blocked: boolean; lead: boolean }[]> => {
   const live: { name: string; set: LiveSet; blocked: boolean; lead: boolean }[] = [];
   for (const t of targets) {
@@ -1293,11 +1307,12 @@ const liveSets = async (host: ApplyHost, targets: readonly UpdateTarget[], previ
     // #2956: a set whose updates are off holds its place, as a blocked one does.
     live.push({ name: p.set, set, blocked: p.blockers.length > 0 || !!p.updatesOff || res.outcomes.some((o) => o.set === p.set && !!o.refused), lead: !!t.doc });
   }
-  return live;
+  const draws = live.filter((l) => preview.sets.some((p) => p.set === l.name && p.furniture?.panels)).map((l) => l.set);
+  return [...live, ...setsBeside(live as never, draws as never, reachOf(host, targets)) as unknown as typeof live];
 };
 const respaceLive = async (host: ApplyHost, targets: readonly UpdateTarget[], preview: UpdatePreview, res: ApplyResult, opts: { choices?: UpdateChoices; ledger?: readonly ComponentRename[] }, before?: (names: string[]) => Promise<boolean>, snug?: ReadonlySet<string>): Promise<string[]> => {
   const live = await liveSets(host, targets, preview, res, opts);
-  const moves = pageSetMoves(live as never, snug, docPanelReaches(withDocBlock(host as unknown as Pick<PanelApi, 'root'>, targets.some((t) => !!t.doc))));
+  const moves = pageSetMoves(live as never, snug, reachOf(host, targets));
   if (!moves.size || (before && !await before([...moves.keys()]))) return [];
   const moved: string[] = [];
   for (const { name, set } of live) {
@@ -1313,7 +1328,8 @@ const respaceLive = async (host: ApplyHost, targets: readonly UpdateTarget[], pr
     node.y = m.to.y;
     for (const f of own) { f.x = Number(f.x ?? 0) + dx; f.y = Number(f.y ?? 0) + dy; }
     moved.push(name);
-    const t = targets.find((x) => (x.plans[0]?.component ?? x.def) === name)!;
+    const t = targets.find((x) => (x.plans[0]?.component ?? x.def) === name);
+    if (!t) { res.movedAlong = [...new Set([...(res.movedAlong ?? []), name])]; continue; }
     let o = res.outcomes.find((x) => x.set === name);
     if (!o) { o = { def: t.def, set: name, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: choiceFor(opts.choices, name), identity: [], content: [], misses: [] }; res.outcomes.push(o); }
     o.setMoved = true;
@@ -1343,7 +1359,7 @@ const settle = async (host: ApplyHost, targets: readonly UpdateTarget[], preview
   // #4954: with no draw, nothing due is drawn.
   if (!opts.furnish) { for (const o of res.outcomes) creditDrawn(o, []); return; }
   // #2734: which sets sit at exactly `SET_GAP` now, before a redraw can narrow the labels beside them.
-  const snug = pageSnugSets(await liveSets(host, targets, preview, res, opts) as never, docPanelReaches(withDocBlock(host as unknown as Pick<PanelApi, 'root'>, targets.some((t) => !!t.doc))));
+  const snug = pageSnugSets(await liveSets(host, targets, preview, res, opts) as never, reachOf(host, targets));
   for (const o of res.outcomes) {
     const t = targets.find((x) => x.def === o.def);
     // A set this run leaves as it is, its updates off or refused, gets no labels or panel either: the run may have saved no
@@ -1909,7 +1925,7 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
   const sizes = r.outcomes.reduce((k, o) => k + (o.sizesRemoved ?? 0), 0);
   const renamed = r.outcomes.reduce((k, o) => k + o.renamed, 0);
   const moved = r.outcomes.reduce((k, o) => k + (o.moved ?? 0), 0);
-  const setsMoved = r.outcomes.filter((o) => o.setMoved).length;
+  const setsMoved = r.outcomes.filter((o) => o.setMoved).length + (r.movedAlong?.length ?? 0);
   const furnished = r.outcomes.filter((o) => !o.refused && !o.stopped && furnitureDueCount(o.furniture)).length;
   // #4954: the sets whose draw left part of what was due undrawn (`settle`, `drawnOfDue`).
   const toDraw = r.outcomes.filter((o) => !o.refused && !o.stopped && furnitureDueCount(o.undrawn)).length;
@@ -2033,6 +2049,8 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
   const notPlaced = unplacedMiss(r.unplacedTables ?? []);
   if (notPlaced) { lines.push(`${notPlaced}.`); causes.push(cause('warn', null, CAUSE_WHAT.updated, [`${notPlaced}.`])); }
   lines.push(...blockHeadersLines(r.headers, true));
+  // #6414: a set moved to make room, in the words a set the run updated has for the same move (Q246 A).
+  for (const s of r.movedAlong ?? []) lines.push(`${s}: the set moved to its place on the page.`);
   if (r.emptied?.length) lines.push(emptiedLine(r.emptied));
   // #4100 (DRAFT wording for the owner): the icons removed, and each one ticked that stayed, with why.
   const icons = r.icons;

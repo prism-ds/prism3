@@ -805,6 +805,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       if (x.step === 'sets') { const b = x.ids.map((id) => end?.built(id) ?? null); return b.includes('bad') ? 'bad' : b.includes('warn') ? 'warn' : b.length && b.every((v) => v === 'ok') ? 'ok' : 'skip'; }
       const st = stepOfRow(x);
       if (x.step !== 'update') return st;
+      // #6414: the Usage panels row reached every set it lists, but a set the update says something about got no panel.
+      if (x.key === 'panels' && st === 'warn' && end!.reading.steps[lastSteps.indexOf(x.step)].causes.some((c) => c.kind !== 'note' && !!c.subject && x.ids.includes(c.subject))) return 'warn';
       // The update writes set by set: a set it finished is updated whatever came after; a stop leaves the rest unreached.
       if (was === 'done' || st === 'ok') return 'ok';
       if (st === 'warn' && !lastStopping) return 'warn';

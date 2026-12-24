@@ -276,7 +276,7 @@ import { readSpecTag } from './src/spec-tag';
 import { fingerprintOf } from './src/style-guide';
 import { docBlockNote, ensureDocBlock, TOOL_MONO, type DocBlockApi } from './src/doc-block';
 import { docBlockLine, drawFurniture, furnishUpdate, furnitureItems, furnitureLayout, seatNewSet, templatesLine, withPanel, type FurnitureApi, type XNode } from './src/canvas-furniture';
-import { pageSetMoves, previewUpdate, type UpdateHost, type UpdateTarget } from './src/update-plan';
+import { pageSetMoves, previewUpdate, previewVerdict, type UpdateHost, type UpdateTarget } from './src/update-plan';
 import { applyUpdate, applyVerdict, previewHashOf } from './src/update-apply';
 import { writeUpdatesOff } from './src/updates-off';
 import { livePanels, paneledOf, panelsCleanCount, removeUneditedPanels, unpaneledOf } from './src/panel-census';
@@ -2620,6 +2620,48 @@ const roomPage = async (name: string, also?: (p: N, a: N) => void) => {
   const pa = pre.sets.find((x) => x.set === 'badge'), pb = pre.sets.find((x) => x.set === 'divider');
   ok(rb.drawn && !ra.drawn && !!pb?.setMove && !pa?.furniture?.panels,
     `due/update leaves a blocker: Divider moves to ${pb?.setMove?.to.x}, but "Notes" stays in the way, so Badge's panel is not due (${JSON.stringify(pa?.furniture)})`);
+}
+
+/* #6414: an update that reads only the lead, its neighbor up to date and unread, as the Usage panels row sends it. */
+{
+  // The issue's own page: Badge has no panel, Divider beside it keeps it out, and the run is asked for Badge alone.
+  const run = async (name: string, edit?: (r: Awaited<ReturnType<typeof roomPage>>) => void, also?: (p: N, a: N) => void) => {
+    const r = await roomPage(name, also);
+    edit?.(r);
+    const alone = r.targets.filter((t) => t.def === 'badge');
+    const furnish = async (def: string) => furnishUpdate(r.uh, { outcomes: [{ def }] }, alone, (set, id) => drawDocPanel(r.uh, set as unknown as PNode, componentDefs.find((d) => d.id === id)!, { names }));
+    const members = JSON.stringify(r.b.children.map((m) => [m.id, m.name, m.x, m.y])), was = Number(r.b.x);
+    const pre = await previewUpdate(r.uh, alone);
+    const res = await applyUpdate(r.uh as never, r.uh as never, alone, previewHashOf(pre), { furnish });
+    return { ...r, alone, pre, res, said: applyVerdict(res), was, same: members === JSON.stringify(r.b.children.map((m) => [m.id, m.name, m.x, m.y])), panel: r.livePanel(r.a), furnish };
+  };
+  const m = await run('\u21b3 Room beside');
+  const spec = Number(m.a.x) + Number(m.a.width) + 40 + Number(m.panel?.width) + 40 + 880;
+  ok(!m.ra.drawn && !!m.panel && Number(m.panel.x) === Number(m.a.x) + Number(m.a.width) + 40 && Number(m.b.x) > m.was && Number(m.b.x) >= spec + 160
+    && Number(m.livePanel(m.b)?.x) === Number(m.b.x) + Number(m.b.width) + 40,
+    `#6414 room: an update asked for Badge alone draws its panel, and Divider beside it moves clear with its own panel (${m.was} → ${m.b.x})`, `panel ${m.panel?.name}; ${m.said.lines.join(' / ')}`);
+  ok(m.same && !m.res.outcomes.some((o) => o.def === 'divider') && JSON.stringify(m.res.movedAlong) === '["divider"]' && m.said.ok && m.said.lines.includes('divider: the set moved to its place on the page.'),
+    '#6414 place only: Divider\'s variants are untouched, it is not counted as updated, and the result says it moved', `${JSON.stringify(m.res.movedAlong)}; ${m.said.headline}; ${m.said.lines.join(' / ')}`);
+  ok(m.pre.along?.length === 1 && m.pre.along[0].set === 'divider' && previewVerdict(m.pre).lines.includes('divider: the set moves to its place on the page.')
+    && previewHashOf(m.pre) !== previewHashOf({ ...m.pre, along: undefined }), '#6414 check: the check says Divider will move, and a confirm holds it to that');
+  const next = await previewUpdate(m.uh, m.alone);
+  ok(!next.along && !next.sets[0].furniture, `#6414 settled: the next check moves nothing and draws nothing (${JSON.stringify([next.along ?? null, next.sets[0].furniture ?? null])})`);
+  // Q245.2 A stands where no panel is drawn: Badge's panel is there already, so Divider, put back too close, stays.
+  m.b.x = Number(m.b.x) - 60;
+  const near = Number(m.b.x), still = await previewUpdate(m.uh, m.alone);
+  await applyUpdate(m.uh as never, m.uh as never, m.alone, previewHashOf(still), { furnish: m.furnish });
+  ok(!still.along && Number(m.b.x) === near, `#6414 no panel due: Divider isn't read or moved (${near} → ${m.b.x})`);
+  // A neighbor whose updates are off holds the page (#2956), and the run says the panel is still to draw, twice running.
+  const off = await run('\u21b3 Room off', (r) => writeUpdatesOff(r.b, 'designer'));
+  const twice = await previewUpdate(off.uh, off.alone);
+  const again = applyVerdict(await applyUpdate(off.uh as never, off.uh as never, off.alone, previewHashOf(twice), { furnish: off.furnish }));
+  const refusal = panelItems(await drawDocPanel(off.uh, off.a, componentDefs.find((d) => d.id === 'badge')!, { names })).join(' ');
+  ok(!off.panel && Number(off.b.x) === off.was && !off.said.ok && !again.ok && again.headline === '\u26a0 1 to draw' && again.completed && again.causes.some((c) => c.subject === 'badge'),
+    `#6414 not drawn: a neighbor with updates off stays, and a run that drew no panel says so each time ("${again.headline}")`, again.lines.join(' / '));
+  ok(/ Move it, then build again or run Update file$/.test(refusal), `#6414 promise: the refusal says to move it, not that Update file will ("${refusal}")`);
+  // Something else in the way, which nothing here moves: the neighbor is not moved for a panel that won't be drawn.
+  const note = await run('\u21b3 Room note', undefined, (p, a) => p.appendChild!(mk('FRAME', 'Notes', [], { x: Number(a.width) + 100, y: 0, _w: 100, _h: 40 })));
+  ok(!note.pre.along && !note.panel && Number(note.b.x) === note.was, `#6414 blocked: with someone's own frame in the way, Divider stays (${note.was} → ${note.b.x})`);
 }
 
 // #3205 item 4: Update redraws a collapsed usage panel in place.

@@ -32023,6 +32023,41 @@ for (const w of [1280, 380]) {
 }
 }
 
+if (runs('6414')) {
+console.log(`\n#6414 — a run that drew no usage panel never says "Drawn"\n${'='.repeat(78)}`);
+// Two sets with no panel, nothing out of date, so the run is the Usage panels row alone. The update's answer names Button,
+// which got none, or names nothing. Mutation: the row's own check dropped (`x.key === 'panels'` in `receiptOf`) → `#6414 receipt`.
+const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
+try {
+  const FILE = { type: 'file-sets', present: ['button', 'badge'], setUp: true, queued: [], due: { button: { state: 'current' }, badge: { state: 'current' } }, unpaneled: ['button', 'badge'], panelLeads: 5 };
+  const CHECK = { type: 'update-check', previewHash: 'H-6414', missing: [], refused: [], sets: ['button', 'badge'].map((def) => ({ def, hash: def, members: 8, update: 0, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: true })) };
+  const run = async (verdict) => {
+    await postMsg(page, { type: 'doc-settings', settings: { panels: true, cover: true, styleGuide: null } });
+    if (!(await page.locator('[data-p3="update-drawer"]').count())) await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await postMsg(page, FILE);
+    await postMsg(page, CHECK);
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT).catch(() => {});
+    await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+    await settle(page);
+    await postMsg(page, CHECK);
+    for (const [phase, item, done] of [['work', 'button', 0], ['work', 'badge', 1], ['finish', null, 2]]) await postMsg(page, { type: 'run-progress', run: 'update', phase, item, done, total: 2 });
+    await postMsg(page, { type: 'component-update-result', summary: verdict.lines.join('\n'), causes: [], sets: 0, ...verdict });
+    await page.waitForFunction(() => !!document.querySelector('[data-p3="update-receipt"]'), null, WAIT).catch(() => {});
+    await settle(page);
+    const rows = await page.evaluate(() => [...document.querySelectorAll('[data-p3="update-receipt-row"]')].map((r) => [r.querySelector('.p3-upd-setname')?.textContent, r.querySelector('[data-p3="update-receipt-word"]')?.textContent]));
+    await hooks.click(page.locator('[data-p3="update-receipt-done"]'), WAIT);
+    return JSON.stringify(rows);
+  };
+  const drew = await run({ ok: true, completed: true, headline: '✓ labels and panels drawn for 2 sets', lines: ['button: 1 usage panel drawn.', 'badge: 1 usage panel drawn.'] });
+  ok(drew === '[["Usage panels","Drawn"]]', `#6414 receipt, control: every panel drawn, the row reads Drawn (${drew})`);
+  const not = await run({ ok: false, completed: true, headline: '⚠ 1 to draw', lines: ['button: 1 usage panel to draw.'], causes: [{ kind: 'warn', subject: 'button', what: 'updated with problems', reasons: ['1 usage panel to draw.'] }] });
+  ok(not === '[["Usage panels","With problems"]]', `#6414 receipt: a panel not drawn, the row says With problems, never Drawn (${not})`);
+  ok(errors.length === 0, `#6414: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+} catch (e) {
+  ok(false, `#6414: the case stopped — ${stopped(e)}`);
+} finally { await ctx.close(); }
+}
+
 if (runs('4992-S4')) {
 console.log(`\n#4992 S4 — the Done receipt, History, and no bar at the foot\n${'='.repeat(78)}`);
 const S4_DOCS = { type: 'doc-settings', settings: { panels: true, cover: true, styleGuide: null } };

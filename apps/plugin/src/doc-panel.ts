@@ -82,6 +82,7 @@ import { NS } from './persist-figma';
 import { STAMP_KEY } from './write-components';
 import { builtByPrism3, readBaseline } from './member-baseline';
 import { readTag } from './canvas-furniture';
+import { readUpdatesOff } from './updates-off';
 import { readSpecTag, nameCopies, removeOwn, surelyOwn, tagIsOwn } from './spec-tag';
 import { lastChangedIn, lastChangedLines, type ReleaseIndex } from './library-about';
 import { BLOCK_COLORS, CAPTION, CHIP_SLOTS, CODE_STYLE, TOOL_MONO, DOC_BLOCK_SET, DO_ROWS, LABEL_CELL, SPECIMEN, STAGE_PAD, TOP_PADDING, docBlockVariant, firstLinePad, lineBox, repairDocBlock, variantValues, type DNode, type DocBlockSize, type DocBlockType } from './doc-block';
@@ -643,6 +644,8 @@ export interface PanelOutcome {
   template?: string[];
   /** The draw did not land and the set keeps the panel it had, so it is still to draw (#5898, `panelFor`). */
   owed?: boolean;
+  /** #6414: the set has a place for a panel and got none: a layer sits there, or Figma refused the draw. */
+  refused?: true;
 }
 
 const byTail = <T extends { name: string }>(all: readonly T[], tail: string): T | undefined =>
@@ -1133,8 +1136,9 @@ const blockersAt = (kids: readonly PNode[], spot: Box, skip: ReadonlySet<PNode>,
  *  further right (`drawDocPanel`), so it never keeps the usage panel out. */
 const ownSpecPanel = (c: PNode, set: PNode): boolean => { const t = readSpecTag(c); return t?.state === 'live' && t.set === String(set.id ?? '\u0000'); };
 /** Whether Update makes room past these blockers: each one is, or belongs to, a Prism3 set in the set's row and right of
- *  it, which the re-spacing moves `SET_GAP` past the panel (`respaceSets`). The dry run reads the moves themselves. */
-const updateMakesRoom = (set: PNode, hits: readonly PNode[], kids: readonly PNode[]): boolean => hits.every((h) => {
+ *  it, which the re-spacing moves `SET_GAP` past the panel (`respaceSets`), and no set on the page has its updates off, which
+ *  holds the page as it is (#2956, #6414). The dry run reads the moves themselves. */
+const updateMakesRoom = (set: PNode, hits: readonly PNode[], kids: readonly PNode[]): boolean => !kids.some((k) => prism3Set(k) && !!readUpdatesOff(k)) && hits.every((h) => {
   const o = ownerSet(h, kids);
   return !!o && o !== set && prism3Set(o) && (o.x ?? 0) > (set.x ?? 0)
     && (o.y ?? 0) < (set.y ?? 0) + (set.height ?? 0) && (o.y ?? 0) + (o.height ?? 0) > (set.y ?? 0);
@@ -1996,6 +2000,7 @@ const drawPanel = async (api: PanelApi, set: PNode, def: ComponentDef, opts: Pan
     out.sections = [];
     delete out.marked;
     const hit = hits[0];
+    out.refused = true;
     out.skipped.push(updateMakesRoom(set, hits, kids)
       ? `${notDrawn(set, def.id)}: "${hit.name ?? 'a layer'}" sits right of the set, where the panel goes. Run Update file to make room, then the panel is drawn`
       : `${notDrawn(set, def.id)}: "${hit.name ?? 'a layer'}" sits right of the set, where the panel goes. Move it, then build again or run Update file`);

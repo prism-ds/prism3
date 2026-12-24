@@ -1827,10 +1827,13 @@ export type UpdatePreview = {
   /** #4100 — the icons an opted-in delete would act on after the update, and the ones it would leave (`offerIcons`). Not
    *  in the hash: the apply reads each one again and decides then. Absent when the file holds none to retire. */
   retire?: IconOffer;
+  /** #6414: the sets this update doesn't read that move on their pages to make room for a usage panel it draws
+   *  (`setsBeside`), by name. Only their place changes. Absent when none. */
+  along?: { set: string; move: NonNullable<SetPreview['setMove']> }[];
 };
 
 /** How many sets a dry run moves on their pages (#2542). */
-export const setsMoving = (r: UpdatePreview): number => r.sets.filter((p) => !p.blockers.length && p.setMove).length;
+export const setsMoving = (r: UpdatePreview): number => r.sets.filter((p) => !p.blockers.length && p.setMove).length + (r.along?.length ?? 0);
 
 /** Whether a node is a set Prism3 built (#2464, #2494): at least one of its members is, by the shared member test
  *  (`builtByPrism3`, #2510). So a set whose only stamps are malformed, or copied with their records by a Duplicate,
@@ -1847,7 +1850,7 @@ export type PageSet = { name: string; set: LiveSet; blocked: boolean; lead?: boo
 /**
  * THE SET MOVES ON EACH PAGE (#2542, owner decision Q245.2 A), by set name. A page takes part only when EVERY set
  * Prism3 built on it is one this update reads and none is blocked: an update scoped to one def never moves a set it
- * wasn't asked about. Read from the page's top-level nodes as they sit (`respaceSets`), so the dry run lists the moves
+ * wasn't asked about, but to make room for a usage panel it draws (`setsBeside`, #6414). Read from the page's top-level nodes as they sit (`respaceSets`), so the dry run lists the moves
  * the file shows now, and the apply, called again after its sets land, moves them by their new sizes.
  */
 export const pageSetMoves = (found: readonly PageSet[], snug: ReadonlySet<string> = new Set(), reach: PanelReach = 0): Map<string, { from: { x: number; y: number }; to: { x: number; y: number } }> => {
@@ -1857,6 +1860,37 @@ export const pageSetMoves = (found: readonly PageSet[], snug: ReadonlySet<string
     for (const m of respaceSets(boxes, ids)) {
       const f = here.find((x) => x.set === (kids[Number(m.id)] as LiveSet));
       if (f) out.set(f.name, { from: m.from, to: m.to });
+    }
+  }
+  return out;
+};
+
+/**
+ * THE SETS BESIDE A LEAD WHOSE PANEL THIS UPDATE DRAWS (#6414, owner decision A, 2026-12-24): the Prism3 sets on its page
+ * that the update doesn't read. They take part for their place only, so the page is laid out whole and the panel has room.
+ * `draws` are the sets whose panel is due. A page adds nobody where no unread set, or its labels or panel, sits where one of
+ * those panels goes, so a panel redrawn in place moves no set it wasn't asked about (Q245.2 A). One whose updates are off
+ * holds its place, as a read one does, and so does one that shares a read set's name, since moves are kept by name.
+ */
+export const setsBeside = (found: readonly PageSet[], draws: readonly LiveSet[], reach: PanelReach): PageSet[] => {
+  const out: PageSet[] = [], read = new Set(found.map((f) => f.set)), names = new Set(found.map((f) => f.name));
+  type At = { x?: number; y?: number; width?: number; height?: number };
+  const unread = (k: unknown): boolean => (k as { type?: unknown }).type === 'COMPONENT_SET' && !read.has(k as LiveSet) && setBuiltByPrism3(k as never);
+  const inTheWay = (set: LiveSet): boolean => {
+    const kids = ((set.parent as { children?: readonly unknown[] } | null | undefined)?.children ?? []) as PNode[];
+    const { x = 0, y = 0, width = 0, height = 0 } = set as At;
+    const right = x + width + (typeof reach === 'number' ? reach : reach(set as never)) - SPEC_GAP - SPEC_WIDTH;
+    return kids.some((k) => {
+      const o = ownerSet(k, kids) as (PNode & At) | undefined;
+      return !!o && unread(o) && (o.x ?? 0) > x && (k.x ?? 0) < right && (o.y ?? 0) < y + height && (o.y ?? 0) + (o.height ?? 0) > y;
+    });
+  };
+  for (const page of new Set(draws.filter(inTheWay).map((s) => s.parent as { children?: readonly unknown[] } | null | undefined))) {
+    for (const k of (page?.children ?? []) as (LiveSet & { name?: unknown })[]) {
+      if (!unread(k)) continue;
+      const name = String(k.name ?? '');
+      out.push({ name, set: k, blocked: !!readUpdatesOff(k) || names.has(name), lead: false });
+      names.add(name);
     }
   }
   return out;
@@ -2136,13 +2170,26 @@ export const previewUpdate = async (file: UpdateHost, targets: readonly UpdateTa
   // #2831: what each published set's update breaks for library consumers, once everything above has named its changes.
   for (const p of out.sets) { const b = p.updatesOff ? [] : breakingOf(p); if (b.length) p.breaking = b; }
   // #2542: the sets that move on their pages, read once every set has been.
-  const moves = pageSetMoves(found.map((f) => ({ name: f.preview.set, set: f.set, blocked: f.preview.blockers.length > 0 || !!f.off, lead: f.lead })), undefined, docPanelReaches(withDocBlock(host as unknown as Pick<PanelApi, 'root'>, targets.some((t) => !!t.doc))));
+  const here = found.map((f): PageSet => ({ name: f.preview.set, set: f.set, blocked: f.preview.blockers.length > 0 || !!f.off, lead: f.lead }));
+  const reach = docPanelReaches(withDocBlock(host as unknown as Pick<PanelApi, 'root'>, targets.some((t) => !!t.doc)));
+  const layOut = (draws: readonly LiveSet[]): { moves: ReturnType<typeof pageSetMoves>; beside: PageSet[]; clears: (b: typeof blockedPanels[number]) => boolean } => {
+    const beside = setsBeside(here, draws, reach), all = [...here, ...beside], moves = pageSetMoves(all, undefined, reach);
+    return { moves, beside, clears: (b) => {
+      const kids = ((b.set.parent as { children?: readonly unknown[] } | null)?.children ?? []) as PNode[];
+      return b.by.every((n) => { const o = ownerSet(n, kids); return !!o && all.some((f) => f.set === (o as unknown) && moves.has(f.name)); });
+    } };
+  };
+  // #6414: the sets beside a lead make room only for a panel this update draws, so not where something else keeps it out.
+  const due = found.filter((f) => f.preview.furniture?.panels).map((f) => f.set);
+  const tried = layOut([...due, ...blockedPanels.map((b) => b.set)]);
+  const cleared = blockedPanels.filter(tried.clears);
+  const { moves, beside } = cleared.length === blockedPanels.length ? tried : layOut([...due, ...cleared.map((b) => b.set)]);
   for (const f of found) { const m = moves.get(f.preview.set); if (m) f.preview.setMove = m; }
+  const along = beside.flatMap((b) => { const move = moves.get(b.name); return move ? [{ set: b.name, move }] : []; });
+  if (along.length) out.along = along;
   // A BLOCKED PANEL THIS UPDATE CLEARS (#846): every node in its way is, or belongs to, a set this update moves, and the
   // move spaces that set past the panel. Then it is due, and the apply draws it once the sets have moved.
-  for (const b of blockedPanels) {
-    const kids = ((b.set.parent as { children?: readonly unknown[] } | null)?.children ?? []) as PNode[];
-    if (!b.by.every((n) => { const o = ownerSet(n, kids); return !!o && found.some((f) => f.set === (o as unknown) && f.preview.setMove); })) continue;
+  for (const b of cleared) {
     b.due.panels = 1;
     b.preview.furniture = b.due;
   }
@@ -2796,6 +2843,8 @@ export const previewVerdict = (r: UpdatePreview, whatChanged: (sets: string[]) =
     iconDuplicatesLine(r.iconDuplicates),
     r.missing.length ? `Not in this file: ${r.missing.join(', ')}. Build them first, then run Update file again.` : '',
     earlier ? `${earlier} built by an earlier plugin. Update ${earlier === 1 ? 'it to bring it' : 'them to bring them'} current.` : '',
+    // #6414: each set that moves to make room, in the words a set the update reads has (Q246 A).
+    ...(r.along ?? []).map((a) => `${a.set}: the set moves to its place on the page.`),
     // Wording approved, Q246 A (#2542, Q245.2 A).
     setsMoving(r) ? `${n(setsMoving(r), 'set')} to move, so the sets on each page sit as a new build spaces them.` : '',
     // #2650: the version's breaking and new Figma items for the sets this check would change. A set is named by its
