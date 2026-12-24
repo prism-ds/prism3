@@ -89,8 +89,9 @@ export const menuItem: ComponentDef = {
     'line': 'icon.size.sm',
     'label-type': 'type.label.md.default',
     'secondary-type': 'type.body.sm.default',
-    'ring-width': 'focus.ring.width',
-    'ring-offset': 'focus.ring.offset',
+    // Drawn INSIDE the edge (owner decision 9 A on #5483), as Accordion's and Nav item's rings are: offset 0, and no stroke
+    // compensation. Outside, it covered 4px of the items above and below.
+    'ring-offset': 'focus.ring.offset-field',
 
     // ── THE HIGHLIGHT (OD-M6 A, K2 A): the neutral wash at hover, pressed and focus-visible, on both intents.
     'default.overlay.hover': 'color.interactive.neutral.overlay.hover',
@@ -235,9 +236,9 @@ export const menuItem: ComponentDef = {
         when: 'focus-visible',
         nests: 'focus-ring',
         inset: 'ring-offset',
-        strokeInset: 'ring-width',
+        drawnInside: true,
         nesting: { kind: 'nest-fixed', variant: { surface: 'default' } },
-        note: 'The shared focus ring, around the item while it has keyboard focus, beside the highlight.',
+        note: 'The shared focus ring, drawn inside the item\'s edge while it has keyboard focus, on top of the highlight, so it never covers the item above or below.',
       },
     },
     codeOnly: [
@@ -398,7 +399,6 @@ export const menuItem: ComponentDef = {
   notes: {
     contested: [
       'HELD FOR THE OWNER: the chevron takes the item\'s icon ink (neutral, or destructive), not `color.icon.secondary` as the proposal\'s table drew it. The paint grammar gives an item one icon ink, which the check and the leading icon also take.',
-      'HELD FOR THE OWNER: the focus ring sits outside the row at the corpus offset (2px out, 2px wide). It fits inside the panel\'s 4px padding, and overlaps a neighbor by 4px. The proposal said inset; the engine has no inset ring.',
       'HELD FOR THE OWNER: the item\'s built width, 240px; the shortcut placeholder, ⌘K; the panel names "description text" and "shortcut text".',
     ],
     unverified: [
@@ -406,6 +406,7 @@ export const menuItem: ComponentDef = {
       'That the trailing cell centers on the first line in every brand: it does where the label\'s line is 20px, as in the corpus\'s `type.label.md`; elsewhere Figma top-aligns it and code offsets it.',
     ],
     evolution: [
+      'The focus ring is drawn inside the item (owner decision 9 A on #5483, 2026-12-23). It sat 2px outside and covered 4px of each neighbor.',
       'The icon, the check and the submenu arrow are 18px (owner decision 7 A on #5483, 2026-12-23), a medium Button\'s icon, in place of 20px. The cells that hold them stay 20px, so the row stays 44px and the label stays centered.',
       'Owner decision Q-FL2 (2026-11-19, on #4007): every OD at its recommendation, with K1 B (menubar kept as an alias), K2 measured and so A (the highlight plus the focus ring), K3 B (checkable items never close the menu). Owner direction (2026-11-18): two-line items align to the first line.',
     ],

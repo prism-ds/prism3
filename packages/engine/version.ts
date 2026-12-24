@@ -817,6 +817,13 @@ export const CONTRACT_VERSION = '19.0.0';
  * component SCHEMA is the model a contract is written in, and the two are versioned apart from each other and from
  * the token contract above.
  *
+ * WHO WRITES BOTH NUMBERS (#5976, owner decision 2026-12-23, choice 2 B): `CONTRACT_VERSION` and
+ * `COMPONENT_CONTRACT_VERSION` move once per release, written by the fold, by the highest class the folded notes declare
+ * (`token-contract:` and `component-contract:`, each fix, additive or breaking). A PR edits neither, and adds no entry to
+ * the histories here: the reason goes in its change note, and the changelog names the number. `COMPONENT_SCHEMA_VERSION`
+ * is the published format, so the PR that changes the shape still raises it. This stands here, away from the constants,
+ * so it can't conflict with a PR that took a number before.
+ *
  *  - `COMPONENT_SCHEMA_VERSION`   — "can my reader still parse a component contract?" The model: the published shape of
  *                                   one component's entry, as `schema/component-defs.schema.json` states it. Its
  *                                   MAJOR.MINOR is that schema's `$id` and the export's `format`
@@ -918,9 +925,12 @@ export type Deprecation = {
   path: string;
   /** The path that replaces it. Must exist in the CURRENT guaranteed set — gated, see `classify`. */
   replacedBy: string;
-  /** The `CONTRACT_VERSION` that retired it. */
+  /** The `CONTRACT_VERSION` that retired it. A new entry writes `PENDING_CONTRACT`, and the fold fills it (#5976). */
   since: string;
 };
+
+/** The `since` of an entry no fold has numbered yet: the next `CONTRACT_VERSION`, which only the fold knows. */
+export const PENDING_CONTRACT = '{{CONTRACT_VERSION}}';
 
 /**
  * A guaranteed path whose NAME was given to another step, while what it named moved to `replacedBy` (#4017).
@@ -1377,6 +1387,8 @@ export const DEPRECATIONS: Deprecation[] = /* @__PURE__ */ (() => [
 /** Semver levels, ordered — `LEVELS.indexOf` is the comparison. */
 export const LEVELS = ['none', 'patch', 'minor', 'major'] as const;
 export type Level = typeof LEVELS[number];
+/** The word a change note declares for each level of contract change (#5976). `none` has no line. */
+export const CONTRACT_CLASS = { patch: 'fix', minor: 'additive', major: 'breaking' } as const;
 
 /** The committed baseline's shape (`schema/token-contract.json`). */
 export type Contract = {
