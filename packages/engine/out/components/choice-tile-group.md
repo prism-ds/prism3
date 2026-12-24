@@ -167,7 +167,7 @@ Keyed by `size`.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | `space.100` / `space.0` / `space.100` / `space.0` | `space.100` | — | — | 120px (literal) | build width 800px (literal) |
+| `container` | `space.0` | `space.100` | — | — | 120px (literal) | build width 800px (literal) |
 | `container/items` | — | `space.150` | — | — | — | — |
 | `container/items/line` | — | `space.150` | — | — | — | — |
 
@@ -175,7 +175,7 @@ Keyed by `size`.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | `space.100` / `space.0` / `space.100` / `space.0` | `space.100` | — | — | 120px (literal) | build width 800px (literal) |
+| `container` | `space.0` | `space.100` | — | — | 120px (literal) | build width 800px (literal) |
 | `container/items` | — | `space.150` | — | — | — | — |
 | `container/items/line` | — | `space.150` | — | — | — | — |
 
@@ -183,7 +183,7 @@ Keyed by `size`.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `container` | `space.100` / `space.0` / `space.100` / `space.0` | `space.100` | — | — | 120px (literal) | build width 800px (literal) |
+| `container` | `space.0` | `space.100` | — | — | 120px (literal) | build width 800px (literal) |
 | `container/items` | — | `space.150` | — | — | — | — |
 | `container/items/line` | — | `space.150` | — | — | — | — |
 

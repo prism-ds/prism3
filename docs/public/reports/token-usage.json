@@ -28547,7 +28547,8 @@
         },
         "choice-tile-group": {
           "keys": [
-            "pad-x"
+            "pad-x",
+            "pad-y"
           ],
           "parts": {
             "container": {
@@ -30260,8 +30261,7 @@
         },
         "choice-tile-group": {
           "keys": [
-            "gap",
-            "pad-y"
+            "gap"
           ],
           "parts": {
             "container": {

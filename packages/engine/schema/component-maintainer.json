@@ -2799,7 +2799,7 @@
       ],
       "notes": {
         "contested": [
-          "THE GROUP HAS NO `description`. Radio.Group and Checkbox.Group gained one under the label (#5843) after this was built; whether this group takes it is question 12 on #5905."
+          "THE GROUP HAS NO `description`. Radio.Group and Checkbox.Group gained one under the label (#5843) after this was built. This group takes the same one in a follow-up (12 A on #5905): #6509."
         ],
         "unverified": [
           "THE SLOT HOLDS A LINE at two, three and four columns, not tiles, which no other set does. Check on a real host that the line survives an update, that a duplicated line keeps its equal widths, and that the group follows size, mode and status into every tile.",
