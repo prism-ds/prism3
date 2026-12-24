@@ -321,28 +321,53 @@ const swapLines = paletteRemovalEffects(structuredClone(store.brandState), 'bran
 ok(JSON.stringify(swapLines) === JSON.stringify(['In Brand B Light, accent is no longer swapped for brand-b-accent.', 'In Brand B Dark, accent is no longer swapped for brand-b-accent.']),
   `#1729 removing brand-b-accent confirms it for each of Brand B's modes (${JSON.stringify(swapLines)})`);
 
-// #5828: a renamed mode's earlier names, which Update file finds its Figma mode by. Never in the brand itself.
-// Mutations: `modeRenamed` keeping only the last name → `#5828 names`; `modeForgotten` dropped from Remove → `#5828 removed`;
-// kept in one place for every brand → `#5828 loads`.
+// #5828: the names each custom mode can have in the file, which Update file finds its Figma mode by. Never in the brand itself.
+// Mutations: `modeAdded` dropped from Add → `#5828 added` and `#5828 replaced`; an entry not moved with its mode → `#5828 renamed`;
+// a stopped run read as refused → `#5828 stopped`; as written → the same; kept in one place for every brand → `#5828 loads`.
 {
   const names = (): string => JSON.stringify(store.earlierModeNames() ?? null);
   const last = (): number => B.customModes().length - 1;
+  const rename = (...to: string[]): void => { for (const t of to) if (!B.renameCustomMode(last(), t)) throw new Error(`premise: ${t} refused`); };
   resetShipped();
   B.addCustomMode();
-  const added = names(), first = B.customModes()[last()]!.name;
-  B.renameCustomMode(last(), 'promo'); B.renameCustomMode(last(), 'sale');
-  ok(added === 'null' && names() === JSON.stringify({ sale: ['promo', first] }) && !JSON.stringify(store.brandState).includes('promo'),
-    `#5828 names: each earlier name of a renamed mode is kept, newest first, and the brand holds only its name now (${names()})`);
-  ok(!B.renameCustomMode(last(), 'dark') && names() === JSON.stringify({ sale: ['promo', first] }), '#5828 names: a refused rename adds none');
+  const first = B.customModes()[last()]!.name, added = names();
+  rename('promo', 'sale');
+  ok(added === `{"${first}":[]}` && names() === '{"sale":[]}', `#5828 added: a mode added here has no Figma mode, whatever it is called since (${added}, ${names()})`);
+  store.modesPosted()('written');
+  const written = names();
+  rename('deal', 'offer');
+  ok(written === 'null' && names() === '{"offer":["sale"]}' && !JSON.stringify(store.brandState).includes('sale'),
+    `#5828 renamed: once written, a mode renamed twice is looked for under the name the file has, which the brand doesn't hold (${written}, ${names()})`);
+  ok(!B.renameCustomMode(last(), 'dark') && names() === '{"offer":["sale"]}', '#5828 renamed: a refused rename changes nothing');
+  rename('sale');
+  const back = names();
+  rename('offer');
+  ok(back === 'null', `#5828 renamed: renamed back, there is nothing to do (${back})`);
+  // Refused, nothing was written; stopped part-way, the mode may have the name that run gave it.
+  store.modesPosted()(null);
+  const refused = names();
+  const stopped = store.modesPosted(); rename('summer'); stopped('part');
+  ok(refused === '{"offer":["sale"]}' && names() === '{"summer":["offer","sale"]}', `#5828 stopped: a run that stopped part-way may have renamed it, one that was refused did not (${refused}, ${names()})`);
   const mine = store.brandState, prov = store.provenance;
   resetShipped();
   const other = names();
   store.restoreInput(mine, prov, mine);
-  ok(other === 'null' && names() === JSON.stringify({ sale: ['promo', first] }), `#5828 loads: another brand has none of them, and Undo load brings them back (${other}, ${names()})`);
-  B.removeCustomMode(last());
-  const gone = names();
-  B.addCustomMode(); B.renameCustomMode(last(), 'sale');
-  ok(gone === 'null' && names() === JSON.stringify({ sale: [first] }), `#5828 removed: another mode added under a removed one's name is not taken for it (${gone}, ${names()})`);
+  ok(other === 'null' && names() === '{"summer":["offer","sale"]}', `#5828 loads: another brand has none of it, and Undo load brings it back (${other}, ${names()})`);
+  // The review's case: a mode the file holds under its first name, removed, and another added, which is given the same one.
+  resetShipped();
+  B.addCustomMode(); store.modesPosted()('written');
+  const free = B.customModes()[last()]!.name;
+  B.removeCustomMode(last()); B.addCustomMode();
+  const again = [B.customModes()[last()]!.name, names()];
+  rename('sale');
+  ok(again[0] === free && again[1] === `{"${free}":[]}` && names() === '{"sale":[]}', `#5828 replaced: another mode given a removed one's name is never taken for it (${again.join(' ')}, ${names()})`);
+  // Two swap names through a third.
+  resetShipped();
+  B.addCustomMode(); rename('promo'); B.addCustomMode(); rename('sale'); store.modesPosted()('written');
+  B.renameCustomMode(last() - 1, 'spare'); rename('promo'); B.renameCustomMode(last() - 1, 'sale');
+  ok(names() === '{"sale":["promo"],"promo":["sale"]}', `#5828 swapped: two modes that swap names are each followed (${names()})`);
+  store.bringModeNames({ sale: ['promo'], promo: ['sale'] });
+  ok(names() === '{"sale":["promo"],"promo":["sale"]}', '#5828 kept: work brought back says the same');
 }
 
 console.log('\n7. A new brand takes its id from its first name (#6041)');

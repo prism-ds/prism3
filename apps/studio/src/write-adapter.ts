@@ -39,7 +39,9 @@ export type HostMessage =
   // on a clean apply, on an agent's, from a host that sends none, or on a malformed list.
   // `chosen` (the review of #3518): with `collisions`, the choices that apply already used, posted back with the new ones;
   // `null` when it used none, without `collisions`, or malformed.
-  | { kind: 'apply-result'; ok: boolean; headline: string; summary: string; lines: readonly string[] | null; collisions: readonly CollisionView[] | null; chosen: CollisionChoices | null }
+  | { kind: 'apply-result'; ok: boolean; headline: string; summary: string; lines: readonly string[] | null; collisions: readonly CollisionView[] | null; chosen: CollisionChoices | null;
+      /** #5828: what became of the modes the post named (`messages.ts`); absent when nothing was written, or the host didn't say. */
+      modes?: 'written' | 'part' }
   // `causes` (#3326): why the run is not clean, as the writer sent it (`Cause`); `null` from a host that sends none, or a
   // malformed list.
   | { kind: 'component-result'; ok: boolean; headline: string; summary: string; completed: boolean; lines: readonly string[] | null; causes: readonly Cause[] | null;
@@ -397,7 +399,7 @@ export interface HostCommit {
  *  message is written as a literal of its own member type, so a field dropped or renamed on either side
  *  is a compile error here. (A new optional field on the plugin side is not: the UI simply does not send it.) */
 type ApplyTheme = Extract<UiToMain, { type: 'apply-theme' }>;
-/** #5828: the earlier names of the custom modes renamed here (`earlierModeNames`), sent only when there are some. */
+/** #5828: the names each renamed or added custom mode can have in the file (`earlierModeNames`), sent only when there are some. */
 export type ModesWere = ApplyTheme['modesWere'];
 /** The style guide's Customize fields (#259): `messages.ts` `StyleGuideOptions`, under the name the UI uses. */
 export type StyleGuideOptionsMsg = StyleGuideOptions;
@@ -698,7 +700,7 @@ const catalogOf = (c: unknown): StyleGuideCatalog | null => {
 const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   'apply-result': (m) => {
     const collisions = m.ok ? null : collisionsOf(m.collisions);
-    return { ...verdict('apply-result', m, '✓ applied', '✗ apply failed'), lines: linesOf(m.lines), collisions, chosen: collisions ? chosenOf(m.chosen) : null };
+    return { ...verdict('apply-result', m, '✓ applied', '✗ apply failed'), lines: linesOf(m.lines), collisions, chosen: collisions ? chosenOf(m.chosen) : null, ...(m.modes === 'written' || m.modes === 'part' ? { modes: m.modes } : {}) };
   },
   // The default says "built" without a count, because an older host that sends no headline sends no
   // counts to put in one either.

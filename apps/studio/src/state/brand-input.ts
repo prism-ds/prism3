@@ -13,7 +13,7 @@
  * (it never rebuilds). The caller calls `rebuild()`, which re-resolves and tells the `brand` topic.
  */
 import { TRAITS, TRAIT_OPPOSITES, ALL_MODES, brandHighContrastModes } from '@prism3/engine';
-import { brandState, modeForgotten, modeRenamed, syncIdentity } from './store';
+import { brandState, modeAdded, modeForgotten, modeRenamed, syncIdentity } from './store';
 import { UNNAMED_ID, draftId } from './start-review';
 import { commitAtomic, copyMode, modeRemovalEffects, removeMode, renameMode } from './name-refs';
 
@@ -183,7 +183,7 @@ export const addCustomMode = (from: 'light' | 'dark' = 'light'): string | null =
   while (taken.has(`custom-${n}`)) n++;
   const name = `custom-${n}`;
   copyMode(brandState, from, name);
-  modeForgotten(name);
+  modeAdded(name);   // #5828: the file has no mode for it, whatever had this name before
   brandState.customModes = [...customModes(), { name, base: from }];
   return name;
 };

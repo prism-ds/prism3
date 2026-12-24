@@ -88,7 +88,7 @@ import { chunkLine, summaryLines, measureSettle, verdictBeforeSettle } from './b
 import { readFigmaVariables } from './read-figma';
 import { listFamilyStyleNames } from './list-fonts';
 import { pendingModeRenames, restoreInput, storedInput, holdsInput, canon, savedInputReply } from './persist-figma';
-import { contractAsHeld, modeRenamesOf, recordAsRenamed, withOldNames } from './rename-modes';
+import { contractAsHeld, modeNamesOf, modesAsideNote, recordAsRenamed, withOldNames } from './rename-modes';
 import { readUpdatesOff, writeUpdatesOff, type UpdatesOff } from './updates-off';
 import { pageOf, setNodeOf, showSetNode } from './show-set';
 import { facade } from './host-facade';
@@ -523,11 +523,12 @@ const plannedVariableNamesOf = (p: Pick<ThemePlans, 'colorPlan' | 'floatPlan' | 
  * the theme changed (#110). Idempotent find-by-name; colour axis (`core` + `color`).
  */
 const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefined, sink: ActionSink, modesWere?: unknown): Promise<void> => {
+  let began = false;   // #5828: whether the write had started when it threw, so a mode may have its new name
   try {
     // The write sequence — fonts first, pre-flight, then the guarded executor calls — lives in
     // `apply-theme.ts` since #111, so the MCP paste harness can prove parity against this exact path. The
     // global `figma` is the host; everything below this line (the report) is unchanged.
-    const { plans, pf, guarded, before, chose, exec, names, applied, weightFallbacks, brandFonts } = await runApplyTheme(input, figma, () => saveVersion(figma, { run: 'apply-theme' }).then(() => undefined), themePace(sink), choices, modesWere);
+    const { plans, pf, guarded, before, chose, exec, names, applied, weightFallbacks, brandFonts } = await runApplyTheme(input, figma, () => saveVersion(figma, { run: 'apply-theme' }).then(() => { began = true; }), themePace(sink), choices, modesWere);
     const { colorFiles, floatPlan, fontPlan, motionPlan } = plans;
     // #6020: the brand is too large for the file to store, refused before the first write, as the two caps below are.
     if (!guarded.ok && guarded.brandSize) { sink.data({ brandSize: guarded.brandSize }); const line = brandSizeLine(guarded.brandSize); postVerdict({ type: 'apply-result', ok: false, headline: '✗ not applied', summary: line, lines: [line] }, sink); return; }
@@ -551,7 +552,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
       postVerdict({ type: 'apply-result', ok: false, headline: conflictHeadline(guarded.conflicts.length), summary: conflicts, lines: [conflicts], ...collisions }, sink);
       return;
     }
-    const { mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, lm, styleRenames } = guarded.result;
+    const { mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, lm, styleRenames, modeMoves } = guarded.result;
     // `motion` (#2412) — TIMING + EASING through the mixed-type executor; its refusals count with the font ones.
     const motionTotal = mv.collections.reduce((n, c) => n + c.total, 0);
     const motionCreated = mv.collections.reduce((n, c) => n + c.created, 0);
@@ -659,6 +660,7 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
       mig.refusals.length ? `⚠ rename map invalid, no migrations attempted (${mig.refusals[0]})` : '',
       // #1040 (owner decision A): a style the engine renamed, moved in place by `rename-styles.ts`. Copy DRAFT.
       styleRenamedNote(styleRenames),
+      modesAsideNote(modeMoves),   // #5828
     ];
     // #499: styles whose emitted name was corrected (e.g. `Semi Bold` → `SemiBold`). Worth surfacing
     // rather than silently succeeding — it is the difference between "the guess was right" and "the
@@ -745,11 +747,11 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
         weightFallbacks, retiredWeights: rw, ...(brandFonts.length ? { brandFonts } : {}),
       },
     });
-    postVerdict({ type: 'apply-result', ok: misses === 0, headline: applyHeadline(misses, ts.skipped.length), summary, lines }, sink);
+    postVerdict({ type: 'apply-result', ok: misses === 0, headline: applyHeadline(misses, ts.skipped.length), summary, lines, ...(sink === uiSink ? { modes: 'written' as const } : {}) }, sink);
   } catch (e) {
     // #3697 H4 (D3703.1 B): the class, then the host's message; Report a problem keeps only the class.
     const failure = `write failed: ${failureDetail(e)}`;
-    postVerdict({ type: 'apply-result', ok: false, headline: APPLY_FAILED_HEADLINE, summary: failure, lines: [failure] }, sink);
+    postVerdict({ type: 'apply-result', ok: false, headline: APPLY_FAILED_HEADLINE, summary: failure, lines: [failure], ...(began && sink === uiSink ? { modes: 'part' as const } : {}) }, sink);
   }
 };
 
@@ -2226,7 +2228,7 @@ const themeDetailOf = (input: BrandInput | undefined, due: boolean, modesWere?: 
   if (!input || !due) return null;
   try {
     const was = readValueRecord(figma.root);
-    return was ? detailOf(recordAsRenamed(was, modeRenamesOf(figma.root, input, modesWere)), emissionMemoOf(input).record) : null;
+    return was ? detailOf(recordAsRenamed(was, modeNamesOf(figma.root, input, modesWere), (input.customModes ?? []).map((c) => c.name)), emissionMemoOf(input).record) : null;
   } catch { return null; }
 };
 /** #3081 Q810 A, #3422 Q44.1 A: whether Theme would change the file: it does not hold the panel's brand, or the brand's

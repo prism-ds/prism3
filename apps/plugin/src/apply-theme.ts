@@ -30,8 +30,8 @@ const RESOLVE_PASSES = 8;
 import { preloadFonts, availableStylesByFamily, resolveCutPlan, fillMissingWeights, brandFamilyFaces, brandFacesByBrand, brandFontGaps, modeFamilyFaces, followScripts, scriptTwinFaces, spellScriptTwins } from './preload-fonts';
 import { retireUnusedWeights } from './retire-weights';
 import { stampBuild } from './build-stamp';
-import { persistInput, restoreInput } from './persist-figma';
-import { beforeMoves, modeMovesOf, modeRenamesOf, modeStyleRules } from './rename-modes';
+import { pendingModeRenames, persistInput, restoreInput } from './persist-figma';
+import { beforeMoves, modeMovesOf, modeNamesOf, modeStyleRules, renameModes } from './rename-modes';
 import { emissionOf, stampEmission } from './theme-emission';
 import { clearRecord, recordOf, stampRecord } from './theme-record';
 import { brandTooLarge } from './brand-size';
@@ -153,9 +153,10 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
   try { before = restoreInput(host.root); } catch { /* untrusted/absent → none */ }
   // A CUSTOM MODE RENAMED AT LOAD (Q-HC2), or by the person (#5828): the file's own mode takes the new name in place, below, before any writer
   // looks for it. Found here because the capacity check counts it as the mode the file already has.
-  const renames = modeRenamesOf(host.root, input, modesWere);
+  const modeNames = modeNamesOf(host.root, input, modesWere);
   const plan = preflightPlanOf(exec, names);
-  const moves = renames.length ? modeMovesOf(await host.variables.getLocalVariableCollectionsAsync(), plan.modes ?? [], renames) : [];
+  const moves = modeNames.size ? modeMovesOf(await host.variables.getLocalVariableCollectionsAsync(), plan.modes ?? [], modeNames) : [];
+  const renames = [...pendingModeRenames(host.root), ...moves.filter((m) => !m.aside)];
   // THE PRE-FLIGHT (#506): read everything the write below will touch, BEFORE the first write, and on
   // any conflict — a same-named collection or style Prism3 did not create, or a variable of another
   // type — write NOTHING and report every conflict. The rename pre-pass is inside the guarded write
@@ -188,7 +189,7 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       // `beginMigration` is independent of how many entries the map holds, and a future entry can
       // reintroduce a chain without a change on this line.
       const mig = await beginMigration(host.variables);
-      for (const m of moves) m.collection.renameMode(m.modeId, m.to);
+      renameModes(moves);
       // THE BINDING TARGETS' COLLECTIONS (#1904): the ones the pre-flight checked, so every style, text-style and wash
       // binding below resolves where it looked. After the rename pre-pass, so each carries the name the writers find.
       const bindIn = bindingCollectionsOf(preflightPlanOf(exec, names));
@@ -279,7 +280,7 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       // #5198 slice 2 (Q5198.4 A): and each value it wrote, per collection, so the Updates drawer's Theme slide-over can say
       // what a later Theme would change (`theme-record.ts`). Taken from the plans as built, as the print is.
       if (print) stampRecord(host.root, recordOf(plans), print);
-      return { mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, lm, styleRenames: [...sr, ...tr] };
+      return { mig, r, f, s, gs, tv, ts, mv, as, uc, rw, bl, ob, lm, styleRenames: [...sr, ...tr], modeMoves: moves };
     },
   );
   return { plans, pf, guarded, before, chose, exec, names, applied, weightFallbacks, brandFonts };

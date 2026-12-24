@@ -50,8 +50,8 @@ export type UiToMain =
     /** #1909 (Q112 A): the person's Skip or Rename for each collision the last refusal named, keyed as that refusal's
      *  `collisions` keyed them. Absent, or missing one, and an apply that collides is refused as before. Never stored. */
     collisions?: Record<string, 'skip' | 'rename'>;
-    /** #5828: each custom mode renamed in the panel, its earlier names, newest first, so Theme renames the Figma mode that
-     *  has one (`renamedByHand`). Absent when none was. Never stored. */
+    /** #5828: for each custom mode renamed or added in the panel, the names its Figma mode can have, newest first, so Theme
+     *  renames that one (`resolveModes`): none for a mode added since. Absent when every mode has its own. Never stored. */
     modesWere?: Readonly<Record<string, readonly string[]>> }
   /** Materialise a COMPONENT SET into this file (#483) — the component tier's own action.
    *
@@ -535,6 +535,9 @@ export type MainToUi =
     /** #1909: a refused apply's collisions, one per conflict, so the panel can ask Skip or Rename for each. The panel's
      *  refusal only; absent on a clean apply and on an agent's result. `key` is what a choice is posted back under. */
     collisions?: { key: string; kind: string; name: string; detail: string }[];
+    /** #5828: `written` once the file holds the brand, `part` when the write stopped after it began, so a renamed mode may
+     *  already have its new name. Absent for a refusal, which writes nothing, and on an agent's result. */
+    modes?: 'written' | 'part';
     /** #1909, the review of #3518: with `collisions`, the choices this apply already used, when a choice (a Rename onto a
      *  name someone else holds) made the collisions listed. The panel posts them back with the new choices, so it never
      *  asks the earlier list again. Absent when the apply used none. */

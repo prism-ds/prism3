@@ -7,71 +7,95 @@
  * So Apply Theme renames them in place first, each under its own id, and what reads the file before that write reads the
  * old name as the renamed mode's.
  *
- * AND ONE A PERSON RENAMED (#5828, owner decision A, 2026-12-24): the panel sends each renamed mode's earlier names, and the
- * brand the file holds says which of them its Figma modes have (`renamedByHand`). The same renames then run.
- *
- * `renames` is `modeRenamesOf`, empty for every file with no such mode.
+ * AND ONE A PERSON RENAMED (#5828, owner decision A, 2026-12-24). The panel follows each custom mode from the name the file
+ * last held, and sends the names its Figma mode can have, newest first: none for a mode added since. `resolveModes` holds
+ * them against the modes a collection has. A removed mode whose name another now has steps aside as `promo-2`, its layers
+ * and values unchanged, so it is never taken over; Clean up offers it.
  *
  * Compiled under `tsconfig.main.json`.
  */
-import type { BrandInput, ModeRename as LoadRename } from '@prism3/engine';
+import type { BrandInput } from '@prism3/engine';
 import type { StyleRule } from '@prism3/engine/figma';
-import { pendingModeRenames, storedInput, type SharedDataPort } from './persist-figma';
+import { pendingModeRenames, type SharedDataPort } from './persist-figma';
 import type { PreflightPlan } from './preflight';
 import type { SgContract } from './style-guide';
 import type { ThemeRecord } from './theme-record';
 import type { VarCollection } from './write-figma';
 
-/** A custom mode's name in the file and its name now. `brand` is set for one moved at load, by the added brand it made way for. */
-export type ModeRename = Pick<LoadRename, 'from' | 'to'> & Partial<Pick<LoadRename, 'brand'>>;
+/** The names each custom mode's Figma mode can have, newest first, as the panel sends them (`modesWere`, `messages.ts`), with
+ *  a mode moved at load found under its old name too. A mode with no entry is matched by its own name. */
+export type ModeNames = ReadonlyMap<string, readonly string[]>;
+export const modeNamesOf = (root: SharedDataPort, input: BrandInput, were?: unknown): ModeNames => {
+  const said = were && typeof were === 'object' ? were as Record<string, unknown> : {}, load = pendingModeRenames(root);
+  return new Map((Array.isArray(input.customModes) ? input.customModes : []).flatMap(({ name }): [string, string[]][] => {
+    const own = Object.prototype.hasOwnProperty.call(said, name) && Array.isArray(said[name]) ? (said[name] as unknown[]).filter((n): n is string => typeof n === 'string') : null;
+    if (!own && !load.some((l) => l.to === name)) return [];
+    return [[name, (own ?? [name]).flatMap((n) => [n, ...load.filter((l) => l.to === n).map((l) => l.from)])]];
+  }));
+};
+
+/** A mode to rename. `aside`: one nobody has now, out of the way of a mode that took its name. */
+export type ModeRename = { readonly from: string; readonly to: string; readonly aside?: true };
 
 /**
- * THE MODES A PERSON RENAMED since the file's last Theme write (#5828). `were` is the panel's record: each mode's earlier
- * names, newest first. The newest one the file's brand holds is the name its Figma mode has, so a mode renamed twice, or
- * renamed again after a write, is found. Not a rename: a mode whose own name the file already holds (one was removed, and
- * this one took its name), or a second mode claiming the same earlier name. Those are written by name, as before.
+ * WHICH OF THE MODES `held` BECOMES WHICH OF `now` (#5828). A mode with no entry in `names` keeps the one under its own
+ * name; then each with one takes the first of its names that is there and nobody has. A held mode left over whose name is in
+ * `planned` steps aside, under the first free `-2`, so the mode that has the name now is made anew.
  */
-export const renamedByHand = (held: BrandInput | null, input: BrandInput, were: unknown): ModeRename[] => {
-  if (!held || !were || typeof were !== 'object') return [];
-  const names = (b: BrandInput): string[] => (Array.isArray(b.customModes) ? b.customModes.map((c) => c.name) : []);
-  const had = names(held), taken = new Set<string>();
-  return names(input).flatMap((to) => {
-    const was = Object.prototype.hasOwnProperty.call(were, to) ? (were as Record<string, unknown>)[to] : null;
-    const from = had.includes(to) || !Array.isArray(was) ? undefined : was.find((n): n is string => typeof n === 'string' && had.includes(n));
-    if (from === undefined || taken.has(from)) return [];
-    taken.add(from);
-    return [{ from, to }];
+export const resolveModes = (held: readonly string[], now: readonly string[], names: ModeNames, planned: readonly string[] = now): ModeRename[] => {
+  const has = new Map<string, string>();
+  for (const to of now) if (!names.has(to) && held.includes(to)) has.set(to, to);
+  for (const to of now) { const from = names.get(to)?.find((n) => held.includes(n) && !has.has(n)); if (from !== undefined) has.set(from, to); }
+  const used = new Set([...held, ...now, ...planned]);
+  const free = (name: string): string => { let n = 2; while (used.has(`${name}-${n}`)) n++; used.add(`${name}-${n}`); return `${name}-${n}`; };
+  return [
+    ...held.filter((h) => !has.has(h) && planned.includes(h)).map((h) => ({ from: h, to: free(h), aside: true as const })),
+    ...[...has].filter(([from, to]) => from !== to).map(([from, to]) => ({ from, to })),
+  ];
+};
+
+/** One Figma mode to rename, `from` the name it has before any of them. */
+export type ModeMove = ModeRename & { readonly collection: VarCollection; readonly modeId: string };
+
+/** The modes to rename in each collection Theme writes. The new name is planned on `brand` since every added mode is a brand
+ *  (#5642), so elsewhere a renamed mode is kept beside it, as any old brand mode is, and none steps aside. */
+export const modeMovesOf = (collections: readonly VarCollection[], planned: NonNullable<PreflightPlan['modes']>, names: ModeNames): ModeMove[] =>
+  !names.size ? [] : collections.flatMap((collection) => {
+    const here = planned.filter((p) => p.collection === collection.name).flatMap((p) => p.names);
+    if (!here.length) return [];
+    const now = [...new Set([...here, ...[...names.keys()].filter((n) => planned.some((p) => p.names.includes(n)))])];
+    return resolveModes(collection.modes.map((m) => m.name), now, names, here)
+      .map((r) => ({ ...r, collection, modeId: collection.modes.find((m) => m.name === r.from)!.modeId }));
   });
+
+/** Rename them. Figma refuses a name another mode in the collection has, so one waits for its name to come free, and two
+ *  that swap go through a spare name. */
+export const renameModes = (moves: readonly ModeMove[]): void => {
+  let left = [...moves];
+  while (left.length) {
+    const next = left.find((m) => !m.collection.modes.some((x) => x.name === m.to && x.modeId !== m.modeId));
+    if (next) { next.collection.renameMode(next.modeId, next.to); left = left.filter((m) => m !== next); continue; }
+    const { collection, modeId, from } = left[0]!;
+    let n = 1;
+    while (collection.modes.some((x) => x.name === `${from}-moving-${n}`)) n++;
+    collection.renameMode(modeId, `${from}-moving-${n}`);
+  }
 };
 
-/** Every mode to rename in the file: the ones moved at load, then the ones the person renamed. */
-export const modeRenamesOf = (root: SharedDataPort, input: BrandInput, were?: unknown): ModeRename[] => {
-  let held: BrandInput | null = null;
-  try { held = storedInput(root); } catch { /* a brand this build can't read names no mode */ }
-  const load = pendingModeRenames(root);
-  return [...load, ...renamedByHand(held, input, were).filter((r) => !load.some((l) => l.from === r.from))];
-};
-
-/** One Figma mode to rename. */
-export type ModeMove = { readonly collection: VarCollection; readonly modeId: string; readonly from: string; readonly to: string };
-
-/** The modes to rename: in each collection Theme writes, the mode under the old name. The new name is planned on `brand`
- *  since every added mode is a brand (#5642), so the renamed mode is kept beside it, as any old brand mode is. None where
- *  the collection already holds the new name (a write that stopped part-way), or, for a mode moved at load, still plans the
- *  old one. For one a person renamed, a mode planned under the old name is another they added since: it is made anew. */
-export const modeMovesOf = (collections: readonly VarCollection[], planned: NonNullable<PreflightPlan['modes']>, renames: readonly ModeRename[]): ModeMove[] =>
-  renames.flatMap(({ from, to, brand }) => collections.flatMap((collection) => {
-    const names = planned.filter((p) => p.collection === collection.name).flatMap((p) => p.names);
-    const mode = collection.modes.find((m) => m.name === from);
-    return mode && names.length && planned.some((p) => p.names.includes(to)) && (brand === undefined || !names.includes(from)) && !collection.modes.some((m) => m.name === to)
-      ? [{ collection, modeId: mode.modeId, from, to }] : [];
-  }));
-
-/** The pre-flight's plan with each mode to be renamed under the name the file holds, so the capacity check counts it once.
- *  Where the old name is planned too, for a mode added under it, the plan already counts one held and one new. */
+/** The pre-flight's plan as the file reads before the renames, so the capacity check counts each renamed mode once: under the
+ *  name it has now, and a mode made anew under a name the file has for another, as one the file lacks. */
 export const beforeMoves = (plan: PreflightPlan, moves: readonly ModeMove[]): PreflightPlan => !moves.length ? plan : {
   ...plan,
-  modes: plan.modes?.map((p) => ({ ...p, names: p.names.map((n) => moves.find((m) => m.collection.name === p.collection && m.to === n && !p.names.includes(m.from))?.from ?? n) })),
+  modes: plan.modes?.map((p) => {
+    const here = moves.filter((m) => m.collection.name === p.collection);
+    return { ...p, names: p.names.map((n) => here.find((m) => m.to === n)?.from ?? (here.some((m) => m.from === n) ? `${n} (new)` : n)) };
+  }),
+};
+
+/** The run log's line for the modes that stepped aside. DRAFT copy. */
+export const modesAsideNote = (moves: readonly ModeMove[]): string => {
+  const names = [...new Map(moves.filter((m) => m.aside).map((m) => [m.from, m.to]))];
+  return names.length ? `${names.length} removed ${names.length === 1 ? 'mode' : 'modes'} renamed, since a new one has the name (${names.map(([from, to]) => `${from}→${to}`).join(', ')}). Layers set to ${names.length === 1 ? 'it keep' : 'them keep'} their look` : '';
 };
 
 /** The style rename pass's rules for the renamed modes' own shadow styles, `shadow-<mode>/<step>`. */
@@ -93,8 +117,9 @@ export const contractAsHeld = (contract: SgContract, renames: readonly ModeRenam
   : contract.filter((m) => !renames.some((r) => r.from === m.mode)).map((m) => ({ ...m, mode: renames.find((r) => r.to === m.mode)?.from ?? m.mode }));
 
 /** The record of what Theme last wrote, its modes and shadow styles under their new names, so a rename lists nothing as
- *  added. A style's print covers its name, so the renamed shadow styles list as changed. */
-export const recordAsRenamed = (rec: ThemeRecord, renames: readonly ModeRename[]): ThemeRecord => {
+ *  added. A style's print covers its name, so the renamed shadow styles list as changed. `now` is the brand's custom modes. */
+export const recordAsRenamed = (rec: ThemeRecord, names: ModeNames, now: readonly string[]): ThemeRecord => {
+  const renames = names.size ? resolveModes([...new Set(rec.c.flatMap(([, c]) => c.m.flat()))], now, names) : [];
   if (!renames.length) return rec;
   const rules = modeStyleRules(renames);
   return {

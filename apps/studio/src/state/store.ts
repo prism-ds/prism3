@@ -372,23 +372,38 @@ export const restoreInput = (input: BrandInput, prov: Provenance, lastGood: Bran
 export const keptGradients = new WeakMap<Provenance, { readonly taken: GradientInput[]; readonly now: GradientInput[] }>();
 
 /**
- * WHAT A RENAMED CUSTOM MODE WAS CALLED (#5828, owner decision A, 2026-12-24): each one's earlier names, newest first, so
- * Update file can find its Figma mode and rename it in place (`renamedByHand`, `apps/plugin/src/rename-modes.ts`). It is
- * no part of the brand, so nothing stores or exports it but work kept for the next opening (`kept-work.ts`), and it is kept
- * by the load the brand came from, as `keptGradients` is. A mode removed forgets its names, so another added under one of
- * them is never taken for it.
+ * THE NAME THE FILE LAST HELD FOR EACH CUSTOM MODE (#5828, owner decision A, 2026-12-24), so Update file can find its Figma
+ * mode and rename it in place (`resolveModes`, `apps/plugin/src/rename-modes.ts`). A mode with no entry has its own name
+ * there. `held` is null for one added since; `tried` are the names a run posted and may have written before it stopped,
+ * newest first. An entry moves with its mode through every rename, so a mode removed and another added under its name are
+ * two. It is no part of the brand: nothing stores or exports it but work kept for the next opening (`kept-work.ts`), and it
+ * is kept by the load the brand came from, as `keptGradients` is.
  */
+type ModeEntry = { held: string | null; tried: string[] };
+const modeEntries = new WeakMap<Provenance, Map<string, ModeEntry>>();
+const entriesNow = (): Map<string, ModeEntry> => { const m = modeEntries.get(provenance) ?? new Map<string, ModeEntry>(); modeEntries.set(provenance, m); return m; };
+const entryOf = (name: string): ModeEntry => { const m = entriesNow(), e = m.get(name) ?? { held: name, tried: [] }; m.set(name, e); return e; };
+export const modeRenamed = (from: string, to: string): void => { const e = entryOf(from), m = entriesNow(); m.delete(from); m.set(to, e); };
+export const modeAdded = (name: string): void => { entriesNow().set(name, { held: null, tried: [] }); };
+export const modeForgotten = (name: string): void => { entriesNow().delete(name); };
+/** For each custom mode whose Figma mode may not have its name, the names it can have, newest first (`modesWere`,
+ *  `apps/plugin/src/messages.ts`); absent when every one has its own. */
 export type ModesWere = Readonly<Record<string, readonly string[]>>;
-const modesWere = new WeakMap<Provenance, ModesWere>();
-export const modeRenamed = (from: string, to: string): void => {
-  const { [from]: was = [], ...rest } = modesWere.get(provenance) ?? {};
-  modesWere.set(provenance, { ...rest, [to]: [from, ...was] });
+export const earlierModeNames = (): ModesWere | undefined => {
+  const m = entriesNow(), out = (brandState.customModes ?? []).flatMap(({ name }) => {
+    const e = m.get(name), names = e ? [...new Set([...e.tried, ...(e.held === null ? [] : [e.held])])] : [name];
+    return names[0] === name && names.length === 1 ? [] : [[name, names] as const];
+  });
+  return out.length ? Object.fromEntries(out) : undefined;
 };
-export const modeForgotten = (name: string): void => { const { [name]: _, ...rest } = modesWere.get(provenance) ?? {}; modesWere.set(provenance, rest); };
-/** The earlier names of the working brand's modes, as Theme, the due read and kept work take them; absent with none. */
-export const earlierModeNames = (): ModesWere | undefined => { const now = modesWere.get(provenance); return now && Object.keys(now).length ? now : undefined; };
-/** Work kept from an earlier session, on screen again: its modes' earlier names with it. */
-export const bringModeNames = (were: ModesWere | undefined): void => { if (were) modesWere.set(provenance, were); };
+/** Theme is posted: each mode's name rides with it. What came of it is said with `modes` on its result: the file holds those
+ *  names, or the write stopped part-way and may have, or (absent) nothing was written. */
+export const modesPosted = (): ((modes: 'written' | 'part' | null) => void) => {
+  const sent = (brandState.customModes ?? []).map(({ name }) => [entryOf(name), name] as const);
+  return (modes) => { for (const [e, name] of sent) { if (modes === 'written') { e.held = name; e.tried = []; } else if (modes === 'part') e.tried = [name, ...e.tried.filter((n) => n !== name)]; } };
+};
+/** Work kept from an earlier session, on screen again: its modes' names in the file with it. */
+export const bringModeNames = (were: ModesWere | undefined): void => { for (const [name, names] of Object.entries(were ?? {})) entriesNow().set(name, { held: null, tried: [...names] }); };
 
 /** RESET TO LAST SAVE (#4808, `state/reset-brand.ts`): the levers back to `saved`, the brand the file holds (the plugin's
  *  last Apply), or, with `saved` null, to the baseline of the last load or import. Through `restoreInput`, so it resolves,

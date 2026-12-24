@@ -181,7 +181,7 @@ console.log('\n3. #6018: a family whose normal weight is called Book or Roman');
 }
 console.log('\n#5828: a custom mode renamed in the panel, through main.ts');
 {
-  // Mutations: `modesWere` not handed on by main's apply → `#5828 main: applied`; by its due read → `#5828 main: listed`.
+  // `modes` says what became of the names. Mutations: it is dropped from the verdict → `#5828 main: said`; `modesWere` not handed on by main's apply → `#5828 main: applied`; by its due read → `#5828 main: listed`.
   const withMode = (name: string): BrandInput => ({ ...harbor, customModes: [...(harbor.customModes ?? []), { name, base: 'light' }], surfaces: { ...harbor.surfaces, [name]: { base: 100 } } }) as BrandInput;
   file.faces = facesOf(harbor);
   const ids = (n: string): string[] => file.collections.flatMap((c: any) => c.modes.filter((m: any) => m.name === n).map((m: any) => `${c.name} ${m.modeId}`));
@@ -191,6 +191,15 @@ console.log('\n#5828: a custom mode renamed in the panel, through main.ts');
   ok(first?.ok === true && held.length > 0 && due?.theme === true && J(due.themeDetail?.collections) === '[]', `#5828 main: listed: a rename alone is due, and lists no variable (${J(due?.themeDetail?.collections?.map((c: any) => c.name))})`);
   const r = await send({ type: 'apply-theme', input: withMode('sale'), modesWere }, 'apply-result');
   ok(r?.ok === true && J(ids('sale')) === J(held) && !ids('promo').length, `#5828 main: applied: the Figma mode is renamed in place (${J([held, ids('sale'), ids('promo')])})`);
+  // What the panel keeps of it: the file holds the names, a refusal wrote nothing, and a run that stopped may have renamed one.
+  const none = await send({ type: 'apply-theme', input: { ...withMode('sale'), icons: { glyphs: { big: { path: 'M2 2h20v20H2z'.repeat(12_000) } } } } }, 'apply-result');
+  const vars = file.getLocalVariablesAsync.bind(file);
+  let calls = 0;
+  file.getLocalVariablesAsync = async (...a: any[]) => { if (++calls > 3) throw new Error('the host stopped'); return (vars as any)(...a); };
+  const part = await send({ type: 'apply-theme', input: withMode('deal'), modesWere: { deal: ['sale'] } }, 'apply-result');
+  file.getLocalVariablesAsync = vars;
+  ok(r?.modes === 'written' && none?.ok === false && !('modes' in none) && part?.ok === false && part.modes === 'part', `#5828 main: said: written, nothing for a refusal, and part-way for a run that stopped (${J([r?.modes, none?.headline, none?.modes, part?.headline, part?.modes])})`);
+  await send({ type: 'apply-theme', input: withMode('sale'), modesWere: { sale: ['deal', 'sale'] } }, 'apply-result');
   // Asked for while Theme runs, a build is refused with the words for it: the guard finds where to answer by its shape, since
   // the build's options come last. Mutation: the guard's sink read as the last argument again → `#5828 main: refused`.
   const onmessage = (file as unknown as { ui: { onmessage: (m: unknown) => void } }).ui.onmessage;
