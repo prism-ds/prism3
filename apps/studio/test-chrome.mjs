@@ -34538,7 +34538,7 @@ console.log(`\n#5913 — Export says when a file is being made, and when it coul
 // A download's three outcomes, on both hosts: the busy button, the failure line with Try again, and nothing said when the
 // file arrived. The words, the counts and the file names are typed here. The failures are made outside the product: the
 // component data's request refused (web), the browser refusing the file (`URL.createObjectURL` throwing, both hosts), and
-// the theme writer's read of a spring's easing throwing (#6059).
+// the theme writer's read of a duration throwing (#6059).
 // MUTATIONS, each → its arms by name: the failed load swallowed again (`return false` → `return true` in
 // component-specs-export.ts) → `the line says nothing was downloaded`; the loader asking at one address again
 // (web-component-specs.ts) → `Try again asks for the data again`; the busy guard dropped (export-run.ts) → `one download`;
@@ -34687,7 +34687,7 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['web', 'dark', 380], ['
 }
 // #6059: a shadow tint whose hue is a word. The engine used to take it, and no theme could be written from it. It is refused
 // by name now, as any value of the wrong type is, and no brand is known that the engine takes and the writer can't write. So
-// the writer is made to fail here, in the page: its pattern for a spring's `linear()` easing throws, typed as web-themes.ts has it.
+// the writer is made to fail here, in the page: its pattern for a duration throws, typed as web-themes.ts has it.
 // MUTATION: `assertBrandTypes` not called (theme-brand.ts) → `the brief is refused`.
 for (const host of ['web', 'figma']) {
   const where = `5913 ${host} light 1280, a brand no theme can be made from`;
@@ -34707,7 +34707,7 @@ for (const host of ['web', 'figma']) {
     const pick = (word) => hooks.click(page.locator('.p3-export-oseg[data-key="exportFormat"] [data-p3="export-setting"]').filter({ hasText: word }));
     await page.evaluate(() => {
       const exec = RegExp.prototype.exec;
-      RegExp.prototype.exec = function (s) { if (this.source === '^linear\\([^()]*\\)$') throw new Error('refused by the test'); return exec.call(this, s); };
+      RegExp.prototype.exec = function (s) { if (this.source === '^\\d+(\\.\\d+)?(ms|s)$') throw new Error('refused by the test'); return exec.call(this, s); };
     });
     await pick('Tailwind theme');
     await settle(page);
