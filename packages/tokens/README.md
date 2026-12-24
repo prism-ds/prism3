@@ -129,7 +129,8 @@ no Arabic, so this is for a file you build for your own brand with `cli.ts --css
 - **Letter spacing becomes 0,** because any spacing breaks Arabic's joined letters. It follows by itself when you set it from
   its role, as [below](#what-a-typography-styles-font-shorthand-leaves-out-3507).
 - **Persian and Urdu** don't take it. They're other languages, so `lang="fa"` shows the brand's own type.
-- **Your own override of a type style** doesn't reach Arabic text. Give it a second rule: `:root:lang(ar)`, on the page.
+- **Your own override of a type style** doesn't reach Arabic text. Give it a second rule: `:root:lang(ar)`, on the page, after
+  the import. A page that sets `data-brand` takes that brand's type over an override on `:root`, in either language.
 - **Load the font.** The CSS names it and doesn't fetch it.
 - **`<root>-script-…` names are the build's own.** Don't use them: they can change without notice.
 

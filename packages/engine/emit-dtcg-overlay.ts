@@ -809,9 +809,10 @@ export const scriptWebFiles = (tree: unknown, id: string): Array<{ name: string;
 };
 
 /** Is `name` a file the two lists above write for `id`? So one left by an earlier run can be cleared once the brand stops
- *  setting a script, or a mode stops differing in it. */
-export const isScriptFile = (name: string, id: string): boolean =>
-  name.startsWith(`${id}.`) && (/^(?:mobile\.)?[a-z]+(?:\.[\w-]+)?\.script\.tokens\.json$/.test(name.slice(id.length + 1)) || name.startsWith(`${id}.scripts.`));
+ *  setting a script, or a mode stops differing in it. Only the names they can write: a mode may itself be called `scripts`
+ *  (`<id>.scripts.overlay.tokens.json`, one part short of the twin of a mode's overlay), and a folder holds other files. */
+export const isScriptFile = (name: string, id: string): boolean => name.startsWith(`${id}.`) && SCRIPT_FILE.test(name.slice(id.length + 1));
+const SCRIPT_FILE = ((s: string, mode: string) => new RegExp(`^(?:(?:mobile\\.)?(?:${s})(?:\\.${mode})?\\.script\\.tokens\\.json|scripts\\.(?:json|brand-scope\\.json|web\\.base\\.tokens\\.json|(?:latin|${s})\\.tokens\\.json|${mode}\\.overlay\\.tokens\\.json|mobile(?:\\.${mode})?\\.media\\.tokens\\.json))$`))(Object.keys(SCRIPT_LANG).join('|'), '[\\w-]+');
 
 /**
  * Every overlay a media query applies, by file name: reduced motion, then the mobile type sizes (#5790),
