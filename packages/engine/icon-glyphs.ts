@@ -92,5 +92,6 @@ export const ICON_FILL_RULES: Partial<Record<IconName, 'evenodd'>> = {
 /** The artboard every glyph is drawn on. */
 export const ICON_VIEWBOX = '0 0 24 24';
 
-/** Every glyph name, sorted — the one thing a projection should iterate. */
-export const ICON_NAMES: readonly IconName[] = Object.keys(ICON_PATHS) as IconName[];
+/** Every glyph name, sorted — the one thing a projection should iterate. Written out, not read from `ICON_PATHS`, so a
+ *  bundle that needs only the names leaves the drawings out (Studio's web page does, #4869). */
+export const ICON_NAMES: readonly IconName[] = ['arrow-down', 'arrow-down-left', 'arrow-down-right', 'arrow-left', 'arrow-right', 'arrow-up', 'arrow-up-left', 'arrow-up-right', 'bag', 'calendar', 'cart', 'check', 'chevron-double-left', 'chevron-double-right', 'chevron-down', 'chevron-left', 'chevron-right', 'chevron-up', 'clear', 'close', 'copy', 'delete', 'download', 'drag-handle', 'edit', 'external-link', 'favorite', 'filter', 'help', 'hide', 'home', 'image', 'link', 'location', 'mail', 'menu', 'minus', 'more-horizontal', 'more-vertical', 'notification', 'organization', 'pause', 'person', 'placeholder', 'play', 'plus', 'rating', 'resize-grip', 'search', 'settings', 'share', 'show', 'slash', 'sort', 'status-danger', 'status-danger-solid', 'status-info', 'status-info-solid', 'status-success', 'status-success-solid', 'status-warning', 'status-warning-solid', 'upload'];

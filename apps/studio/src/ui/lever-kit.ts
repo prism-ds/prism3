@@ -346,8 +346,10 @@ export const perFrame = <T>(el: HTMLElement, run: (v: T) => void): ((v: T) => vo
   let quiet = 0;
   let pressed = false;
   const flush = (): void => { if (pending) { pending(); pending = null; run(next); } };
-  // A held arrow key fires `input` and `change` on every repeat (#6131), so while one is down a `change` is not the release:
+  // A held arrow key fires `input` and `change` on every repeat (#6131), so while one repeats a `change` is not the release:
   // the value waits for its frame, as a drag's does, and letting go of the key (or leaving the control) stores the last one.
+  // The first press is not a repeat: its `change` is the release, so one tap is written in the edit itself however long the
+  // key stays down (#6295). When it waited too, a frame drawn before the key came up moved a tap's reveal into that frame.
   let keyed = false;
   const release = (): void => {
     pressed = keyed = false;
@@ -356,7 +358,7 @@ export const perFrame = <T>(el: HTMLElement, run: (v: T) => void): ((v: T) => vo
     flush();
     if (held) { held = false; releasePersist(); }
   };
-  el.addEventListener('keydown', (e) => { if (STEP_KEY.test(e.key)) keyed = true; });
+  el.addEventListener('keydown', (e) => { if (STEP_KEY.test(e.key)) keyed = e.repeat; });
   el.addEventListener('change', () => { if (!keyed) release(); });
   for (const t of ['keyup', 'pointerup', 'pointercancel', 'blur']) el.addEventListener(t, release);
   el.addEventListener('pointerdown', () => { pressed = true; });
@@ -411,6 +413,10 @@ export const filterLevers = (root: HTMLElement, items: readonly { readonly el: H
  * `again()` is the element with the same `data-p3` hook at the same index, else the first with that hook; a page may
  * hand `again` its own pick among those (`same`), and the first is still the fallback. Undefined when focus was not
  * in `root` or nothing with that hook was drawn.
+ *
+ * A row's Remove (`<x>-remove`) goes with its row, so its focus stays in that row's own list (#6327): the Remove now in its
+ * place, else the last one left, else the list's Add (`<x>-add`, drawn after the list's rows). A page can hold several such
+ * lists (one per palette), and a Remove in another list is never the answer: the next Enter would delete from it.
  */
 export const keepFocus = (root: HTMLElement): {
   readonly had: HTMLElement | null; readonly key: string | null;
@@ -419,10 +425,25 @@ export const keepFocus = (root: HTMLElement): {
   const had = document.activeElement as HTMLElement | null;
   const key = had && root.contains(had) ? had.getAttribute('data-p3') : null;
   const index = key ? [...root.querySelectorAll(`[data-p3="${key}"]`)].indexOf(had!) : -1;
+  const addKey = key?.endsWith('-remove') ? key.replace(/remove$/, 'add') : null;
+  /** Each list's Removes, in page order, and the Add that ends it. */
+  const lists = (): { readonly removes: HTMLElement[]; readonly add: HTMLElement }[] => {
+    let removes: HTMLElement[] = [];
+    return [...root.querySelectorAll<HTMLElement>(`[data-p3="${key}"], [data-p3="${addKey}"]`)].flatMap((n) => {
+      if (n.getAttribute('data-p3') === key) { removes.push(n); return []; }
+      const list = { removes, add: n };
+      removes = [];
+      return [list];
+    });
+  };
+  const at = addKey ? lists().findIndex((l) => l.removes.includes(had!)) : -1;
+  const row = at < 0 ? -1 : lists()[at].removes.indexOf(had!);
   return {
     had, key,
     again: (pick) => {
       if (!key) return undefined;
+      const list = at < 0 ? undefined : lists()[at];
+      if (list) return list.removes[row] ?? list.removes[list.removes.length - 1] ?? list.add;
       const same = [...root.querySelectorAll<HTMLElement>(`[data-p3="${key}"]`)];
       return (pick ? pick(same) : same[Math.max(0, index)]) ?? same[0];
     },

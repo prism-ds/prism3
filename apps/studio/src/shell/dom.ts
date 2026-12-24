@@ -164,6 +164,8 @@ const GLYPHS = {
   letter: 'letter-t',
   // #5563 (owner decisions, 2026-12-23): a frame in the scope control's list.
   frame: 'frame',
+  // #5563 R2 A: the rail's Remap tile, two squares trading places.
+  remap: 'replace',
 } as const satisfies Record<string, TablerIcon>;
 export type Glyph = keyof typeof GLYPHS;
 /** Whether `name` is a glyph the chrome draws (#5198 slice 5: a kept receipt row names its stand-in by a string the file
@@ -310,6 +312,27 @@ export const pendingLabel = (idle: string, busy: string): HTMLElement => {
 export const setBusy = (b: HTMLElement, busy: boolean): void => {
   if (busy) { b.setAttribute('aria-disabled', 'true'); b.setAttribute('aria-busy', 'true'); }
   else { b.removeAttribute('aria-disabled'); b.removeAttribute('aria-busy'); }
+};
+
+/** #6313: run `draw`, which rebuilds or moves what is in `root`, and leave its spinners turning. An element put into the
+ *  page starts its animations over, so a spinner redrawn at each progress message stuttered. One drawn again under the
+ *  same `data-spin` is the element that was there, and each spinner still there goes on from where its turn was. */
+export const keepSpins = (root: HTMLElement, draw: () => void): void => {
+  const spins = (): HTMLElement[] => [...root.querySelectorAll<HTMLElement>('.p3-spin')];
+  const turning = (el: HTMLElement): CSSAnimation[] => el.getAnimations({ subtree: true }) as CSSAnimation[];
+  // Read before the draw: an animation whose element leaves the page loses its start.
+  const was = spins().map((el) => ({ el, from: new Map(turning(el).map((a) => [a.animationName, a.startTime])) }));
+  draw();
+  if (!was.length) return;
+  for (const el of spins()) {
+    const w = was.find((x) => x.el === el) ?? was.find((x) => x.el.dataset.spin !== undefined && x.el.dataset.spin === el.dataset.spin);
+    if (!w) continue;
+    if (w.el !== el) el.replaceWith(w.el);
+    for (const a of turning(w.el)) {
+      const at = w.from.get(a.animationName) ?? null;
+      if (at !== null && a.startTime !== at) a.startTime = at;
+    }
+  }
 };
 
 /**

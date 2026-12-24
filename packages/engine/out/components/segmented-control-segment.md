@@ -64,7 +64,7 @@ Use inside SegmentedControl only. An option names one value; selecting it change
 - **Focus:** A focus ring around the indicator on :focus-visible. It can sit on a different option from the selected one.
 - **Screen readers:** a \<button> with aria-pressed in the view behavior, or a native radio with its label in the form behavior; the control sets which
 
-  A leading icon is aria-hidden when a label is shown. An icon-only option needs an aria-label and a tooltip.
+  A leading icon is aria-hidden when a label is shown.
 
 ### WCAG
 
@@ -85,7 +85,7 @@ Use inside SegmentedControl only. An option names one value; selecting it change
 
 One or two words, a noun, sentence case.
 
-- **Labels:** A short noun or noun phrase, one line, parallel with the other options ("List", "Grid"). Not a verb phrase.
+- **Labels:** A short noun or noun phrase, one line, parallel with the other options ("List", "Grid"). Not a verb phrase. A label too long for its option means the design needs a select instead.
 
 ### What it holds
 

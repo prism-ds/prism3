@@ -119,7 +119,18 @@ ok(eq((p1.selection as N[]).map((n) => n.id), ['1:5']) && of('scan-scope').lengt
   await settle(40);
   send({ type: 'select-frame', id: '1:1' });
   ok(eq((p1.selection as N[]).map((n) => n.id), ['1:5']), '#5563 pick/nothing moves while a write holds the file', (p1.selection as N[]).map((n) => n.id));
+  const at = viewed.length;
+  send({ type: 'select-layers', ids: ['1:1'] });
+  await settle(20);
+  ok(eq((p1.selection as N[]).map((n) => n.id), ['1:5']) && viewed.length === at, '#5563 show/nor do a value\'s layers', (p1.selection as N[]).map((n) => n.id));
   holdVars = null; free([]); await run;
+}
+{
+  viewed.length = 0;
+  send({ type: 'select-layers', ids: ['1:1', '9:9', '1:5'] });
+  await settle(20);
+  ok(eq((p1.selection as N[]).map((n) => n.id), ['1:1', '1:5']) && eq(viewed, [['1:1', '1:5']]), '#5563 show/a value\'s layers are selected together and brought into view, without the ones that have gone', [(p1.selection as N[]).map((n) => n.id), viewed]);
+  send({ type: 'select-frame', id: '1:5' });
 }
 send({ type: 'scan-scope-watch', on: false });
 ok(!listeners.some(([t]) => t === 'selectionchange'), '#5563 panel/the control gone, nothing follows the selection');
@@ -131,6 +142,10 @@ const facts = async (from: string): Promise<any> => { posted.length = 0; send({ 
   // Parts is selected (2 layers); the page has 6; the file 8.
   const got = { sel: await layers('selection'), page: await layers('current-page'), file: await layers('whole-file') };
   ok(eq([got.sel, got.page, got.file].map((s) => [s?.scope.from, s?.coverage.layers]), [['selection', 2], ['current-page', 6], ['whole-file', 8]]), '#5563 scope/this page is read whole while a frame on it is selected: the layer scan', [got.sel, got.page, got.file].map((s) => [s?.scope.from, s?.coverage.layers]));
+  posted.length = 0;
+  send({ type: 'layer-scan', scope: { from: 'whole-file' } }); send({ type: 'layer-scan', scope: { from: 'whole-file' } });
+  await answer('layer-scan-result');
+  ok(eq(of('layer-scan-error').map((m) => m.message), ['another scan is still running']) && of('layer-scan-result').length === 1, '#5563 scope/a second scan is refused in words, never dropped', of('layer-scan-error'));
   const rep = { sel: await facts('selection'), page: await facts('current-page'), file: await facts('whole-file') };
   ok(eq([rep.sel, rep.page, rep.file].map((r) => [r?.scope.from, r?.coverage.layers]), [['selection', 2], ['current-page', 6], ['whole-file', 8]]), '#5563 scope/this page is read whole while a frame on it is selected: Start\'s scan', [rep.sel, rep.page, rep.file].map((r) => [r?.scope.from, r?.coverage.layers]));
   const last = of('scan-progress').at(-1);

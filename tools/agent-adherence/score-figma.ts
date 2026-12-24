@@ -79,14 +79,14 @@ export const WRITE_CMDS = new Set(['apply-theme', 'build-components', 'file-setu
   'swap-instances', 'restyle-text']);
 /** #5085: the agent-link commands that never write, whatever their args. Literal, like the write lists; `isWrite` needs no
  *  entry for them, and the list exists so `selftest-figma.ts` can hold every plugin command to exactly one class. */
-export const READ_CMDS = new Set(['status', 'readback', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'context', 'size-usage']);
+export const READ_CMDS = new Set(['status', 'readback', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'context', 'size-usage', 'stop-run']);
 export const CONFIRMED_WRITE_CMDS = new Set(['prune', 'update-components', 'update-file', 'panels-clean', 'set-override',
   // #5317: the Phase 2c layer writes. A preview writes nothing; a confirm saves its own named version (args.version) first.
   'rename-layers', 'set-layout', 'annotate', 'set-text']);
 /** Of those, the ones whose confirm also echoes its preview's `previewHash`: without one the plugin refuses the command as
  *  `bad-args` before any write (#3697 R6 added `prune`; #4994 PR A, `update-file`; #3692, `set-override`, whose confirm
  *  writes the theme). Literal, not read from the plugin. */
-const HASHED_CONFIRM_CMDS = new Set(['prune', 'update-components', 'update-file', 'set-override', 'rename-layers', 'set-layout', 'annotate', 'set-text']);
+const HASHED_CONFIRM_CMDS = new Set(['prune', 'update-components', 'update-file', 'panels-clean', 'set-override', 'rename-layers', 'set-layout', 'annotate', 'set-text']);
 /**
  * A `run-code` body that changes the file: a property assignment, plain or compound (`+=`, `||=`, …), or a call to a
  * method that writes, `figma.variables.create…` among them (review S4). Review N4 adds a property `++`/`--` (either

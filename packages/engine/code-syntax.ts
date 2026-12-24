@@ -12,7 +12,7 @@
  * base (`buildWebBase`, whose leaves are `buildBase`'s) plus the CSS-only source (`buildCssOnly`). Stock Style
  * Dictionary names each leaf by its DTCG path, kebab-joined, with no prefix option (Q98 A). A Figma variable's name
  * is that same path with `/` for `.` (`figma-names.ts`). So a variable has a shipped name exactly when its path is a
- * leaf of that projection, and the name is the path joined by `-`.
+ * leaf of that projection, and the name is the path joined by `-` (`cssNameOf`, which writes a doubled hyphen once).
  *
  * This is not a naming decision. A variable whose path is not a leaf of the projection (a Figma-only primitive, a
  * moded collection the CSS spells per breakpoint, a spring the CSS splits in two) gets NO code syntax: the name it
@@ -25,6 +25,7 @@
  */
 import type { FigmaCollectionFile, FigmaVar } from './emit-figma-color';
 import { buildBase, buildCssOnly } from './emit-dtcg-overlay';
+import { cssNameOf } from './css-name';
 
 /** The platform Prism3 writes. Figma's other two, `ANDROID` and `iOS`, ship no names yet. */
 export const CODE_SYNTAX_PLATFORM = 'WEB' as const;
@@ -55,7 +56,7 @@ export const shippedPaths = (tree: object): ReadonlySet<string> => {
 /** The code syntax for one emitted variable name, or `null` when its token is not shipped. */
 export const codeSyntaxFor = (name: string, shipped: ReadonlySet<string>): CodeSyntax | null => {
   const path = name.split('/');
-  return shipped.has(path.join('.')) ? { [CODE_SYNTAX_PLATFORM]: `var(--${path.join('-')})` } : null;
+  return shipped.has(path.join('.')) ? { [CODE_SYNTAX_PLATFORM]: `var(--${cssNameOf(path)})` } : null;
 };
 
 /** The variable with its code syntax, or as it was when it has none. */

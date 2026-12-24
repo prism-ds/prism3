@@ -111,7 +111,9 @@ export const readHeard = (m: { readonly phase: 'check' | 'work' | 'finish'; read
   (m.phase === 'finish' ? null : { done: m.done, total: m.total });
 
 /** The run's result once it ends (#3170; since #4859 drawn by Activity's bar row and the run's row, never by the strip). */
-export type StripVerdict = { readonly tone: 'ok' | 'warn' | 'bad'; readonly what: string; readonly n: string; readonly sub: string };
+export type StripVerdict = { readonly tone: 'ok' | 'warn' | 'bad'; readonly what: string; readonly n: string; readonly sub: string;
+  /** #5866: the words a toast says for the run, and whether the person stopped it. */
+  readonly say: string; readonly stopped: boolean };
 
 /** What the strip draws. `fill` is 0–1, or null for an indeterminate bar. */
 export type StripView =
@@ -166,6 +168,9 @@ export const STRIP_COPY = {
   updated: (n: number): string => `${sets(n)} updated`,
   fileUpdated: 'File updated',
   stoppedAfter: (what: string): string => `Stopped after ${what}`,
+  /** #5866 (Q5866.10 A), DRAFT: a finished run and a stopped one, in the panel's toast. */
+  toastDone: (what: string, n: number, clock: string): string => `${what}${n ? ` · ${sets(n)}` : ''} · ${clock}`,
+  toastStopped: (after: string, count: string): string => `Stopped after ${after}, as you asked · ${count}`,
   stoppedAt: (what: string): string => `Stopped at ${what}`,
   updatedOf: (n: number, of: number): string => `${n} of ${of} updated`,
   kept: (n: number, rest: number): string => `${n === 1 ? 'The 1 set updated keeps its changes' : `The ${n} sets updated keep their changes`}; the other ${rest} ${rest === 1 ? 'is' : 'are'} unchanged.`,
@@ -291,20 +296,29 @@ export const stripVerdict = (x: {
     // Inside the update when it stopped short of its last set; else after the step that ran last.
     const inside = u && last?.step === 'update' && halted;
     const after = inside ? (u.done ? x.nameOf(x.run.seen[u.done - 1]) : STRIP_COPY.theCheck) : last ? stepName(last.step) : STRIP_COPY.theCheck;
-    return { tone: 'warn', what: STRIP_COPY.stoppedAfter(after), n: u ? STRIP_COPY.updatedOf(u.done, u.total) : clock, sub: `${inside ? kept(u.done, u.total) : ''}${STRIP_COPY.details}` };
+    const count = u ? STRIP_COPY.updatedOf(u.done, u.total) : clock;
+    return { tone: 'warn', what: STRIP_COPY.stoppedAfter(after), n: count, say: STRIP_COPY.toastStopped(after, count), stopped: true, sub: `${inside ? kept(u.done, u.total) : ''}${STRIP_COPY.details}` };
   }
   if (failed) {
+    // #6014: a stop heard before anything was written ends the step, and is the person's stop, never a failure of the run.
+    const early = x.stopped && /^⚠\s*stopped\b/iu.test(failed.headline);
     // Where it stopped: the set the update was writing, else the step.
     const at = failed.step === 'update' && u && x.run.seen[u.done] ? x.nameOf(x.run.seen[u.done]) : stepName(failed.step);
-    return { tone: 'bad', what: STRIP_COPY.stoppedAt(at), n: u ? STRIP_COPY.updatedOf(u.done, u.total) : clock,
+    return { tone: 'bad', what: STRIP_COPY.stoppedAt(at), n: u ? STRIP_COPY.updatedOf(u.done, u.total) : clock, say: early ? STRIP_COPY.toastStopped(STRIP_COPY.theCheck, clock) : '', stopped: early,
       sub: `${failed.headline.replace(/^[✓✗⚠]\s*/, '')}. ${u ? kept(u.done, u.total) : ''}${STRIP_COPY.details}` };
   }
   // #4067: the update's count is its own verdict's sets written to (`wroteTo`), the number its headline gives, never
   // the in-place pass's progress, which counts only the sets whose members it writes (a run of 6 sets so counted wrote to 37).
-  const words = x.results.map((r) => (r.step === 'update' ? (x.icons && !(r.sets ?? u?.done) ? r.headline.replace(/^[✓✗⚠]\s*(.)/u, (_m, c: string) => c.toUpperCase()) : STRIP_COPY.updated(r.sets ?? u?.done ?? 0)) : STRIP_COPY.done[r.step]));
+  // #6016: these two are warned when part or all of what their word names was refused, so their own headline stands for it.
+  const partly = (r: Result): boolean => !!r.warn && (r.step === 'setup' || r.step === 'cover');
+  const said = (h: string): string => h.replace(/^[✓✗⚠]\s*(.)/u, (_m, c: string) => c.toUpperCase());
+  const words = x.results.map((r) => (partly(r) ? said(r.headline) : r.step === 'update' ? (x.icons && !(r.sets ?? u?.done) ? said(r.headline) : STRIP_COPY.updated(r.sets ?? u?.done ?? 0)) : STRIP_COPY.done[r.step]));
   // #3308: each step that had problems says so in its own headline, after the steps; the line is then a warning.
-  const warned = x.results.filter((r) => r.warn).map((r) => `${r.headline.replace(/^[✓✗⚠]\s*/, '')}. `).join('');
-  return { tone: warned ? 'warn' : 'ok', what: words.length === 1 ? words[0] : STRIP_COPY.fileUpdated, n: clock, sub: `${words.length > 1 ? `${words.join(', ')}. ` : ''}${warned}${STRIP_COPY.details}` };
+  const problems = x.results.some((r) => r.warn);
+  const warned = x.results.filter((r) => r.warn && !partly(r)).map((r) => `${r.headline.replace(/^[✓✗⚠]\s*/, '')}. `).join('');
+  const what = words.length === 1 ? words[0] : STRIP_COPY.fileUpdated;
+  const wrote = x.results.reduce((k, r) => k + (r.step === 'update' ? r.sets ?? u?.done ?? 0 : 0), 0);
+  return { tone: problems ? 'warn' : 'ok', what, say: STRIP_COPY.toastDone(wrote ? STRIP_COPY.fileUpdated : what, wrote, clock), stopped: false, n: clock, sub: `${words.length > 1 ? `${words.join(', ')}. ` : ''}${warned}${STRIP_COPY.details}` };
 };
 
 /** What `main.ts` lends the Updates drawer of the strip (#3170 part 2; #4992 S4): the strip now, from the run and the clock

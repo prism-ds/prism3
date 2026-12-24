@@ -228,7 +228,7 @@
     },
     "wallet-button": {
       "members": 68,
-      "sha256": "71792063c19489a8cfad4de0d5628569bb6abf979fc6d363a07337b511407cf8",
+      "sha256": "99802db3bc1085966cc4d310dfaec66f47b6b7c04473b52e16498be5914b2bb6",
       "properties": []
     },
     "sign-in-button": {
@@ -482,9 +482,11 @@
     },
     "checkbox-group": {
       "members": 6,
-      "sha256": "4215a6320952bde654cbd24fc957b4864c09c389444d1e75b43cc6336713dca0",
+      "sha256": "6ec58bb02ca1a042f9d340cf5db42bb38b809b22e5ce9a8d24ed8ddd73038098",
       "properties": [
-        "items:SLOT"
+        "description:BOOLEAN",
+        "items:SLOT",
+        "↳ description text:TEXT"
       ]
     },
     "radio-control": {
@@ -503,9 +505,11 @@
     },
     "radio-group": {
       "members": 6,
-      "sha256": "045b130bef0aeec567e7d479189727619d6af81b865d6ff7d253cbb197adc42e",
+      "sha256": "14b0d7ca2038a0c375cf9b01bc1e2790c5021ca5f73754ead6ff42bb73662146",
       "properties": [
-        "items:SLOT"
+        "description:BOOLEAN",
+        "items:SLOT",
+        "↳ description text:TEXT"
       ]
     },
     "switch-control": {
@@ -641,7 +645,7 @@
     },
     "tab-item": {
       "members": 30,
-      "sha256": "843b595d3f79afdd82d1cdeb450facd55e3766d34dc4fdd16577771074b3a067",
+      "sha256": "27e3fccf126cb0962e242056da94021107ebd39be125d7941a1749d5ac929251",
       "properties": [
         "count:BOOLEAN",
         "label:TEXT",
@@ -997,7 +1001,7 @@
     },
     "menu-item": {
       "members": 15,
-      "sha256": "5b4e17e62b521af41d6f313b55e403075efd0a175406ae950805ee8f68f7c2aa",
+      "sha256": "ee41af0ea6dead89c70e427d4bf7dbbd19c1215e12048c177ff356b3ce72b991",
       "properties": [
         "description:BOOLEAN",
         "label:TEXT",
@@ -1012,7 +1016,7 @@
     },
     "menu-item@outline-solid-tint": {
       "members": 15,
-      "sha256": "1f522d3b6438bee3ccf01414c15cf6491f47e64d903308e65e5d545db24c0ca0",
+      "sha256": "721373226c9a7e82059f7291cfbc8381d9256aa31a8d6c33f55042c85eb0885f",
       "properties": [
         "description:BOOLEAN",
         "label:TEXT",
@@ -1027,7 +1031,7 @@
     },
     "menu-item@outline-none": {
       "members": 15,
-      "sha256": "bd40b521d23dbb9fb10ecd1c317410588138d2c75001103d3eb999a11e016d6e",
+      "sha256": "df169ee21e9b8a4d2c34c6d0250f3b2d14e21d3443213d1b3ad55e24dbb0a55c",
       "properties": [
         "description:BOOLEAN",
         "label:TEXT",

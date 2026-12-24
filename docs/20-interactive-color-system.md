@@ -76,6 +76,12 @@ one after; under a dark label both keep stepping lighter. Hover and pressed in `
 and a dialog; `rest`, `focused` and `selected` hold 3:1. On the page, `on-fill` clears 4.5:1 on hover and pressed too, in
 every mode, which replaces the #1456 and #1626 exemption there. The inverse band keeps it. Gray buttons don't change.
 
+#### Decided (2026-12-23, #5976): a light button takes a white label where one shade darker fits it, and its label never fades
+
+Q-R10.9 B and Q5792.13 A. In `light`, where a colored button's rest step takes a dark label and white reaches 4.5:1 one ramp step darker, the button rests on that step with a white label. Hover and pressed get darker from there, so the label only gains.
+
+A dark label is left where one step is not enough, where the brand set the rest step itself, or where it holds its controls to the page alone. There, if the usual darker states would take the label under 4.5:1, hover and pressed are the next two visible lighter steps, and may stand at 2:1 on the page, as in dark. A pastel, whose label never fades, keeps its darker states. This ends the last page exemption from that minimum; the inverse band keeps its own. Both are defaults: a step or a state color the brand sets stays.
+
 #### Decided (2026-12-22, #4159): a pressed label clears its minimum on the wash under it
 
 A on both questions. In dark and high contrast, an outline or text control's pressed label is measured on the neutral or
@@ -151,6 +157,12 @@ Gate note, because the cheap-looking gate here does not hold: `lint-overlay-comp
 **Values are unchanged, and that is the whole point of the change being cheap.** The three floors stay in `VEIL_RUNGS` as the **default-picker** — each rung still derives to the least alpha step clearing its floor — so the emitted alphas are byte-identical (`dark 50/60/70, light 40/50/60`); only the six token *names* and their `$description` prose move. `subtle`←`large`, `medium`←`body`, `strong`←`enhanced`, preserving weakest→darkest order.
 
 It is a contract rename (`CONTRACT_VERSION` MAJOR 9.4.0 → 10.0.0, the class `token-contract.ts --check` demanded), recorded in `DEPRECATIONS` so a consumer or codemod can follow it; the Figma variable rename derives from those entries and needs no `MATERIALIZATION_RENAMES` rule, because a rung rename moves the *role* and so projects to a real variable rename (a materialization rule would double-claim it). `ENGINE_VERSION` bumps to 0.59.0 for the name/emission change. `modes.ts`'s veil design note carries the same reasoning beside the code.
+
+#### Decided (2026-12-23, #5976): a hero with no hue takes the strong end of gray for the main button
+
+Q-R10.4 B, Q-BL2.4 A and Q-BL2.5 A. A black, white or gray hero gave a mid-gray main button beside a gray one and a disabled one. A hero counts as having no hue at chroma 0.015 or less (`HUELESS_HERO_C`). Its main button then rests at step 900 in light and 050 in dark, or on the hero itself where that is further out: a black hero keeps its black in light, a white one its white in dark. The outline and text labels, links and selection marks follow, the inverse band takes the other end, and the focus ring takes the info palette. High contrast does the same.
+
+It is a default. A brand that sets `actionPalette`, `roleColors.action`, `actionAnchorStep`, a mode's own primary anchor or a mode's own primary palette (`modePalettes`) keeps exactly what it had. An added brand's gray hero takes the default in its own modes.
 
 #### Decided (2026-12-23, #5976): hover and pressed go the same way when a ramp runs out
 
