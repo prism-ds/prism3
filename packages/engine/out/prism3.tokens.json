@@ -1810,21 +1810,21 @@
           },
           "500": {
             "$type": "color",
-            "$value": "#007cbb",
-            "$description": "Brand brand-b-accent 500 — Mid-Tone band (mid tones, steps 400–600) — mid-tone AA pivot (≥4.5:1 on white & black)",
+            "$value": "#007bac",
+            "$description": "Brand brand-b-accent 500 — Mid-Tone band (mid tones, steps 400–600) — 4.74:1 on white, 4.42:1 on black",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
                   "l": 0.55,
-                  "c": 0.15,
+                  "c": 0.1179,
                   "h": 235
                 },
-                "hex": "#007cbb",
+                "hex": "#007bac",
                 "band": "Mid",
                 "anchor": false,
-                "contrastOnWhite": 4.56
+                "contrastOnWhite": 4.74
               }
             }
           },
@@ -33263,9 +33263,9 @@
                     "position": 1
                   }
                 ],
-                "css": "linear-gradient(135deg in oklch, #543eb5 0%, #007cbb 100%)",
+                "css": "linear-gradient(135deg in oklch, #543eb5 0%, #007bac 100%)",
                 "a11y": {
-                  "worstOnWhite": 4.56,
+                  "worstOnWhite": 4.74,
                   "worstOnBlack": 2.73,
                   "floor": 4.5,
                   "clears": {
@@ -33285,9 +33285,9 @@
                     "position": 1
                   }
                 ],
-                "css": "linear-gradient(135deg in oklch, #543eb5 0%, #007cbb 100%)",
+                "css": "linear-gradient(135deg in oklch, #543eb5 0%, #007bac 100%)",
                 "a11y": {
-                  "worstOnWhite": 4.56,
+                  "worstOnWhite": 4.74,
                   "worstOnBlack": 2.73,
                   "floor": 4.5,
                   "clears": {
@@ -33307,9 +33307,9 @@
                     "position": 1
                   }
                 ],
-                "css": "linear-gradient(135deg in oklch, #543eb5 0%, #007cbb 100%)",
+                "css": "linear-gradient(135deg in oklch, #543eb5 0%, #007bac 100%)",
                 "a11y": {
-                  "worstOnWhite": 4.56,
+                  "worstOnWhite": 4.74,
                   "worstOnBlack": 2.73,
                   "floor": 4.5,
                   "clears": {
@@ -33329,9 +33329,9 @@
                     "position": 1
                   }
                 ],
-                "css": "linear-gradient(135deg in oklch, #543eb5 0%, #007cbb 100%)",
+                "css": "linear-gradient(135deg in oklch, #543eb5 0%, #007bac 100%)",
                 "a11y": {
-                  "worstOnWhite": 4.56,
+                  "worstOnWhite": 4.74,
                   "worstOnBlack": 2.73,
                   "floor": 4.5,
                   "clears": {
@@ -34873,7 +34873,7 @@
         "modeLevers: global levers overridden in brand-b-light, brand-b-dark (radius, font family, weight, line height, letter spacing, motion tempo, shadow, density) — rebuilt the same way as the base; the token set is unchanged.",
         "namespace: tokens emit under 'pds3.*' instead of the default 'prism.*'.",
         "primary: the brand color is pinned at step 450 (hue 259.73) — the ramp is built around it.",
-        "anchor 'brand-b-accent' (oklch 0.55 0.15 235) is outside the sRGB gamut — sRGB shows at most 0.117 chroma (±0.0005) at this lightness and hue, so it ships clamped and its lightness and hue can shift. A chroma at least 0.0005 below 0.117 ships exactly.",
+        "anchor 'brand-b-accent' (oklch 0.55 0.15 235) is outside the sRGB gamut, so it is toned down to fit: its chroma goes from 0.15 to 0.1179, and its lightness and hue are kept. It ships as #007bac.",
         "brand color: 'accent' added (hue 231.97).",
         "brand color: 'brand-b-primary' added (hue 285).",
         "brand color: 'brand-b-accent' added (hue 235).",

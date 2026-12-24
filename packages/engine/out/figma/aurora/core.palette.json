@@ -910,8 +910,8 @@
       "description": "Brand (accent) 500 — Mid-Tone band (mid tones, steps 400–600)",
       "value": {
         "r": 0,
-        "g": 0.48627451062202454,
-        "b": 0.7333333492279053,
+        "g": 0.48235294222831726,
+        "b": 0.6745098233222961,
         "a": 1
       },
       "alias": null,

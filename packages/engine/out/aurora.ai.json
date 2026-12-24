@@ -1033,7 +1033,7 @@
       "avoid_when": "Do not use for another intent (use `interactive.neutral.*` or `interactive.destructive.*`), or for outline/text appearances (use `interactive.primary.text.*` or `interactive.primary.border.*`).",
       "mode_overrides": {
         "light": "{ads.core.palette.accent.500}",
-        "dark": "{ads.core.palette.accent.500}",
+        "dark": "{ads.core.palette.accent.450}",
         "hc-light": "{ads.core.palette.accent.700}",
         "hc-dark": "{ads.core.palette.accent.250}"
       },
@@ -1044,7 +1044,7 @@
         {
           "token": "background.secondary",
           "min": "3:1",
-          "ratio": 3.76,
+          "ratio": 3.9,
           "requirement": "MUST clear 3:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -1056,7 +1056,7 @@
       "avoid_when": "Do not use for another intent (use `interactive.neutral.*` or `interactive.destructive.*`), or for outline/text appearances (use `interactive.primary.text.*` or `interactive.primary.border.*`).",
       "mode_overrides": {
         "light": "{ads.core.palette.accent.600}",
-        "dark": "{ads.core.palette.accent.550}",
+        "dark": "{ads.core.palette.accent.350}",
         "hc-light": "{ads.core.palette.accent.800}",
         "hc-dark": "{ads.core.palette.accent.150}"
       },
@@ -1065,7 +1065,7 @@
           "token": "background.secondary",
           "min": "3:1",
           "ratio": 5.64,
-          "requirement": "MUST clear 3:1 against `background.secondary` in light mode, 2:1 in dark mode, and 7:1 in hc-light and hc-dark modes."
+          "requirement": "MUST clear 3:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         },
         {
           "token": "interactive.primary.on-fill",
@@ -1082,7 +1082,7 @@
       "avoid_when": "Do not use for another intent (use `interactive.neutral.*` or `interactive.destructive.*`), or for outline/text appearances (use `interactive.primary.text.*` or `interactive.primary.border.*`).",
       "mode_overrides": {
         "light": "{ads.core.palette.accent.700}",
-        "dark": "{ads.core.palette.accent.600}",
+        "dark": "{ads.core.palette.accent.250}",
         "hc-light": "{ads.core.palette.accent.900}",
         "hc-dark": "{ads.core.palette.accent.050}"
       },
@@ -1091,7 +1091,7 @@
           "token": "background.secondary",
           "min": "3:1",
           "ratio": 8.26,
-          "requirement": "MUST clear 3:1 against `background.secondary` in light mode, 2:1 in dark mode, and 7:1 in hc-light and hc-dark modes."
+          "requirement": "MUST clear 3:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         },
         {
           "token": "interactive.primary.on-fill",
@@ -1108,7 +1108,7 @@
       "avoid_when": "Do not use for another intent (use `interactive.neutral.*` or `interactive.destructive.*`), or for outline/text appearances (use `interactive.primary.text.*` or `interactive.primary.border.*`).",
       "mode_overrides": {
         "light": "{ads.core.palette.accent.500}",
-        "dark": "{ads.core.palette.accent.500}",
+        "dark": "{ads.core.palette.accent.450}",
         "hc-light": "{ads.core.palette.accent.700}",
         "hc-dark": "{ads.core.palette.accent.250}"
       },
@@ -1116,7 +1116,7 @@
         {
           "token": "background.secondary",
           "min": "3:1",
-          "ratio": 3.76,
+          "ratio": 3.9,
           "requirement": "MUST clear 3:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -1128,7 +1128,7 @@
       "avoid_when": "Do not use for another intent (use `interactive.neutral.*` or `interactive.destructive.*`), or for outline/text appearances (use `interactive.primary.text.*` or `interactive.primary.border.*`).",
       "mode_overrides": {
         "light": "{ads.core.palette.accent.500}",
-        "dark": "{ads.core.palette.accent.500}",
+        "dark": "{ads.core.palette.accent.450}",
         "hc-light": "{ads.core.palette.accent.700}",
         "hc-dark": "{ads.core.palette.accent.250}"
       },
@@ -1136,7 +1136,7 @@
         {
           "token": "background.secondary",
           "min": "3:1",
-          "ratio": 3.76,
+          "ratio": 3.9,
           "requirement": "MUST clear 3:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -1148,7 +1148,7 @@
       "avoid_when": "Do not use on the page or on outline controls — use `interactive.primary.text.*`.",
       "mode_overrides": {
         "light": "{ads.core.palette.white}",
-        "dark": "{ads.core.palette.white}",
+        "dark": "{ads.core.palette.neutral.950}",
         "hc-light": "{ads.core.palette.white}",
         "hc-dark": "{ads.core.palette.black}"
       },
@@ -1159,7 +1159,7 @@
         {
           "token": "interactive.primary.fill.rest",
           "min": "4.5:1",
-          "ratio": 4.56,
+          "ratio": 4.74,
           "requirement": "MUST clear 4.5:1 against `interactive.primary.fill.rest` in every mode."
         },
         {
@@ -5677,7 +5677,7 @@
         {
           "token": "background.secondary",
           "min": "3:1",
-          "ratio": 3.76,
+          "ratio": 3.9,
           "requirement": "MUST clear 3:1 against `background.secondary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
@@ -5763,7 +5763,7 @@
         {
           "token": "background.secondary",
           "min": "3:1",
-          "ratio": 3.76,
+          "ratio": 3.9,
           "requirement": "MUST clear 3:1 against `background.secondary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
@@ -6469,7 +6469,7 @@
       "mode_overrides": {
         "light": "{ads.core.palette.accent.500}",
         "dark": "{ads.core.palette.accent.500}",
-        "hc-light": "{ads.core.palette.accent.500}",
+        "hc-light": "{ads.core.palette.accent.450}",
         "hc-dark": "{ads.core.palette.accent.500}"
       },
       "sits_on": [
@@ -6483,7 +6483,7 @@
         {
           "token": "inverse.background.secondary",
           "min": "3:1",
-          "ratio": 3.92,
+          "ratio": 3.77,
           "requirement": "MUST clear 3:1 against `inverse.background.secondary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
@@ -6496,7 +6496,7 @@
       "mode_overrides": {
         "light": "{ads.core.palette.accent.400}",
         "dark": "{ads.core.palette.accent.600}",
-        "hc-light": "{ads.core.palette.accent.400}",
+        "hc-light": "{ads.core.palette.accent.350}",
         "hc-dark": "{ads.core.palette.accent.600}"
       },
       "sits_on": [
@@ -6524,7 +6524,7 @@
       "mode_overrides": {
         "light": "{ads.core.palette.accent.200}",
         "dark": "{ads.core.palette.accent.800}",
-        "hc-light": "{ads.core.palette.accent.200}",
+        "hc-light": "{ads.core.palette.accent.150}",
         "hc-dark": "{ads.core.palette.accent.800}"
       },
       "sits_on": [
@@ -6552,7 +6552,7 @@
       "mode_overrides": {
         "light": "{ads.core.palette.accent.500}",
         "dark": "{ads.core.palette.accent.500}",
-        "hc-light": "{ads.core.palette.accent.500}",
+        "hc-light": "{ads.core.palette.accent.450}",
         "hc-dark": "{ads.core.palette.accent.500}"
       },
       "sits_on": [
@@ -6566,7 +6566,7 @@
         {
           "token": "inverse.background.secondary",
           "min": "3:1",
-          "ratio": 3.92,
+          "ratio": 3.77,
           "requirement": "MUST clear 3:1 against `inverse.background.secondary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
@@ -6579,7 +6579,7 @@
       "mode_overrides": {
         "light": "{ads.core.palette.accent.300}",
         "dark": "{ads.core.palette.accent.700}",
-        "hc-light": "{ads.core.palette.accent.300}",
+        "hc-light": "{ads.core.palette.accent.250}",
         "hc-dark": "{ads.core.palette.accent.700}"
       },
       "sits_on": [
@@ -6848,7 +6848,7 @@
         {
           "token": "background.primary",
           "min": "3:1",
-          "ratio": 4.56,
+          "ratio": 4.74,
           "requirement": "MUST clear 3:1 against `background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
@@ -10171,13 +10171,13 @@
       "$description": "gradient brand — linear 135°, 2 stops, oklch interpolation — brand gradient (opt-in)",
       "meaning": "Decorative linear gradient (opt-in); stop colors alias the ramp, oklch interpolation.",
       "when_to_use": "Brand / marketing surfaces, hero backgrounds, decorative fills.",
-      "avoid_when": "Do not set black body text directly on it — it drops to 2.73:1 at the worst sampled point, below 4.5:1. White text clears 4.56:1 at every sampled point; use white ink, or a scrim or solid container for black.",
+      "avoid_when": "Do not set black body text directly on it — it drops to 2.73:1 at the worst sampled point, below 4.5:1. White text clears 4.74:1 at every sampled point; use white ink, or a scrim or solid container for black.",
       "resolves_to": [
         "{ads.core.palette.primary.600}",
         "{ads.core.palette.accent.500}"
       ],
       "a11y": {
-        "worst_on_white": 4.56,
+        "worst_on_white": 4.74,
         "worst_on_black": 2.73
       }
     },
@@ -10874,6 +10874,7 @@
         "color.interactive.neutral.indicator.rest",
         "color.interactive.neutral.on-fill",
         "color.interactive.neutral.text.rest",
+        "color.interactive.primary.on-fill",
         "color.inverse.background.primary",
         "color.inverse.border.tertiary",
         "color.inverse.field.caret",
@@ -10957,6 +10958,7 @@
         "color.interactive.primary.indicator.pressed",
         "color.interactive.primary.text.hover",
         "color.interactive.primary.text.pressed",
+        "color.inverse.icon.link.visited",
         "color.inverse.interactive.primary.border.pressed",
         "color.inverse.interactive.primary.icon.pressed",
         "color.inverse.interactive.primary.indicator.pressed",
@@ -10990,6 +10992,7 @@
         "color.interactive.primary.border.hover",
         "color.interactive.primary.border.rest",
         "color.interactive.primary.fill.focused",
+        "color.interactive.primary.fill.pressed",
         "color.interactive.primary.fill.rest",
         "color.interactive.primary.fill.selected",
         "color.interactive.primary.icon.hover",
@@ -10998,6 +11001,7 @@
         "color.interactive.primary.indicator.rest",
         "color.interactive.primary.text.hover",
         "color.interactive.primary.text.rest",
+        "color.inverse.icon.link.pressed",
         "color.inverse.interactive.primary.border.hover",
         "color.inverse.interactive.primary.border.pressed",
         "color.inverse.interactive.primary.icon.hover",
@@ -11033,10 +11037,12 @@
       "aliased_by": [
         "color.icon.link.hover",
         "color.interactive.primary.border.rest",
+        "color.interactive.primary.fill.hover",
         "color.interactive.primary.icon.rest",
         "color.interactive.primary.indicator.rest",
         "color.interactive.primary.text.rest",
         "color.inverse.border.focus",
+        "color.inverse.icon.link.hover",
         "color.inverse.interactive.primary.border.hover",
         "color.inverse.interactive.primary.border.rest",
         "color.inverse.interactive.primary.icon.hover",
@@ -11077,7 +11083,12 @@
       "aliased_by": [
         "color.icon.link.default",
         "color.icon.link.focused",
+        "color.interactive.primary.fill.focused",
+        "color.interactive.primary.fill.rest",
+        "color.interactive.primary.fill.selected",
         "color.inverse.border.focus",
+        "color.inverse.icon.link.default",
+        "color.inverse.icon.link.focused",
         "color.inverse.interactive.primary.border.rest",
         "color.inverse.interactive.primary.icon.rest",
         "color.inverse.interactive.primary.indicator.rest",
@@ -11085,9 +11096,9 @@
       ]
     },
     "core.palette.accent.500": {
-      "$description": "Brand accent 500 — Mid-Tone band (mid tones, steps 400–600) — mid-tone AA pivot (≥4.5:1 on white & black)",
+      "$description": "Brand accent 500 — Mid-Tone band (mid tones, steps 400–600) — 4.74:1 on white, 4.42:1 on black",
       "meaning": "accent ramp — raw step 500",
-      "intent": "Solid fills & UI-element backgrounds — the one mid step that reads as text or icons over both light and dark fills",
+      "intent": "Solid fills & UI-element backgrounds",
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
@@ -11112,7 +11123,6 @@
         "color.icon.link.default",
         "color.icon.link.focused",
         "color.interactive.primary.border.rest",
-        "color.interactive.primary.fill.hover",
         "color.interactive.primary.icon.rest",
         "color.interactive.primary.indicator.rest",
         "color.interactive.primary.text.rest",
@@ -11136,7 +11146,6 @@
       "aliased_by": [
         "color.icon.link.hover",
         "color.interactive.primary.fill.hover",
-        "color.interactive.primary.fill.pressed",
         "color.inverse.icon.link.hover"
       ]
     },

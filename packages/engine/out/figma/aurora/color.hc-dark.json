@@ -1389,7 +1389,7 @@
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Primary fill, hover — 2:1 on background/secondary",
+      "description": "Primary fill, hover — 3:1 on background/secondary",
       "value": {
         "r": 0.6666666865348816,
         "g": 0.8313725590705872,
@@ -1411,7 +1411,7 @@
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Primary fill, pressed — 2:1 on background/secondary",
+      "description": "Primary fill, pressed — 3:1 on background/secondary",
       "value": {
         "r": 0.8784313797950745,
         "g": 0.9215686321258545,
@@ -4278,8 +4278,8 @@
       "description": "Link icon, default — 3:1 on inverse/background/secondary",
       "value": {
         "r": 0,
-        "g": 0.48627451062202454,
-        "b": 0.7333333492279053,
+        "g": 0.48235294222831726,
+        "b": 0.6745098233222961,
         "a": 1
       },
       "alias": {
@@ -4344,8 +4344,8 @@
       "description": "Link icon, focused — 3:1 on inverse/background/secondary",
       "value": {
         "r": 0,
-        "g": 0.48627451062202454,
-        "b": 0.7333333492279053,
+        "g": 0.48235294222831726,
+        "b": 0.6745098233222961,
         "a": 1
       },
       "alias": {

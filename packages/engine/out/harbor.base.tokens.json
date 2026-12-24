@@ -179,12 +179,12 @@
               "colorSpace": "srgb",
               "components": [
                 0,
-                0.4,
+                0.3961,
                 0.4
               ],
-              "hex": "#006666"
+              "hex": "#006566"
             },
-            "$description": "Brand primary 600 — Mid-Tone band (mid tones, steps 400–600) — brand anchor (exact, pinned)"
+            "$description": "Brand primary 600 — Mid-Tone band (mid tones, steps 400–600) — brand anchor (pinned, toned down to fit sRGB: chroma 0.08 to 0.0794)"
           },
           "650": {
             "$type": "color",
@@ -2763,11 +2763,11 @@
             "colorSpace": "srgb",
             "components": [
               0,
-              0.4,
+              0.3961,
               0.4
             ],
             "alpha": 0.102,
-            "hex": "#006666"
+            "hex": "#006566"
           },
           "$description": "Subtle brand tint surface — the solid brand fill at `opacity.10`, see-through, for banners, badges and selected rows"
         },
@@ -3194,11 +3194,11 @@
                 "colorSpace": "srgb",
                 "components": [
                   0,
-                  0.4,
+                  0.3961,
                   0.4
                 ],
                 "alpha": 0.102,
-                "hex": "#006666"
+                "hex": "#006566"
               },
               "$description": "primary interactive subtle fill — selected (the primary fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)"
             }

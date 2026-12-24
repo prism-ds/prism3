@@ -261,10 +261,10 @@
       "name": "hds/core/palette/primary/600",
       "resolvedType": "COLOR",
       "scopes": [],
-      "description": "Brand (primary) 600 — the brand color, exact",
+      "description": "Brand (primary) 600 — the brand color, toned down to fit sRGB",
       "value": {
         "r": 0,
-        "g": 0.4000000059604645,
+        "g": 0.3960784375667572,
         "b": 0.4000000059604645,
         "a": 1
       },

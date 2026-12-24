@@ -1318,7 +1318,7 @@ Component sizes — t-shirt, density `comfortable` (control heights; each compon
 - modeLevers: global levers overridden in brand-b-light, brand-b-dark (radius, font family, weight, line height, letter spacing, motion tempo, shadow, density) — rebuilt the same way as the base; the token set is unchanged.
 - namespace: tokens emit under 'pds3.*' instead of the default 'prism.*'.
 - primary: the brand color is pinned at step 450 (hue 259.73) — the ramp is built around it.
-- anchor 'brand-b-accent' (oklch 0.55 0.15 235) is outside the sRGB gamut — sRGB shows at most 0.117 chroma (±0.0005) at this lightness and hue, so it ships clamped and its lightness and hue can shift. A chroma at least 0.0005 below 0.117 ships exactly.
+- anchor 'brand-b-accent' (oklch 0.55 0.15 235) is outside the sRGB gamut, so it is toned down to fit: its chroma goes from 0.15 to 0.1179, and its lightness and hue are kept. It ships as #007bac.
 - brand color: 'accent' added (hue 231.97).
 - brand color: 'brand-b-primary' added (hue 285).
 - brand color: 'brand-b-accent' added (hue 235).
@@ -3625,7 +3625,7 @@ Component sizes — t-shirt, density `comfortable` (control heights; each compon
 
 - namespace: tokens emit under 'ads.*' instead of the default 'prism.*'.
 - primary: the brand color is pinned at step 550 (hue 285) — the ramp is built around it.
-- anchor 'accent' (oklch 0.55 0.15 235) is outside the sRGB gamut — sRGB shows at most 0.117 chroma (±0.0005) at this lightness and hue, so it ships clamped and its lightness and hue can shift. A chroma at least 0.0005 below 0.117 ships exactly.
+- anchor 'accent' (oklch 0.55 0.15 235) is outside the sRGB gamut, so it is toned down to fit: its chroma goes from 0.15 to 0.1179, and its lightness and hue are kept. It ships as #007bac.
 - brand color: 'accent' added (hue 235).
 - success: default hue 145 — status.success is not set.
 - warning: default hue 75 — status.warning is not set.
@@ -3695,12 +3695,12 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | inverse.foreground.danger-subtle | danger.900 | — | — | · |
 | inverse.foreground.info-subtle | info.900 | — | — | · |
 | foreground.danger | danger.500 | 3.76 | 3 | ✅ |
-| interactive.primary.fill.rest | accent.500 | 3.76 | 3 | ✅ |
+| interactive.primary.fill.rest | accent.500 | 3.90 | 3 | ✅ |
 | interactive.primary.fill.hover | accent.600 | 5.64 | 3 | ✅ |
 | interactive.primary.fill.pressed | accent.700 | 8.26 | 3 | ✅ |
-| interactive.primary.fill.focused | accent.500 | 3.76 | 3 | ✅ |
-| interactive.primary.fill.selected | accent.500 | 3.76 | 3 | ✅ |
-| interactive.primary.on-fill | white | 4.56 | 4.5 | ✅ |
+| interactive.primary.fill.focused | accent.500 | 3.90 | 3 | ✅ |
+| interactive.primary.fill.selected | accent.500 | 3.90 | 3 | ✅ |
+| interactive.primary.on-fill | white | 4.74 | 4.5 | ✅ |
 | interactive.primary.text.rest | accent.550 | 5.69 | 4.5 | ✅ |
 | interactive.primary.icon.rest | accent.550 | 5.69 | 4.5 | ✅ |
 | interactive.primary.text.hover | accent.650 | 8.30 | 4.5 | ✅ |
@@ -3871,10 +3871,10 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | icon.on-warning | white | 4.58 | 4.5 | ✅ |
 | icon.on-danger | white | 4.56 | 4.5 | ✅ |
 | icon.on-info | white | 4.55 | 4.5 | ✅ |
-| icon.link.default | accent.500 | 3.76 | 3 | ✅ |
+| icon.link.default | accent.500 | 3.90 | 3 | ✅ |
 | icon.link.hover | accent.600 | 5.64 | 3 | ✅ |
 | icon.link.visited | accent.800 | 11.47 | 3 | ✅ |
-| icon.link.focused | accent.500 | 3.76 | 3 | ✅ |
+| icon.link.focused | accent.500 | 3.90 | 3 | ✅ |
 | icon.link.pressed | accent.700 | 8.26 | 3 | ✅ |
 | inverse.text.primary | neutral.025 | 18.13 | 7 | ✅ |
 | inverse.text.secondary | neutral.450 | 4.66 | 4.5 | ✅ |
@@ -3897,10 +3897,10 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | inverse.icon.warning | warning.500 | 3.90 | 3 | ✅ |
 | inverse.icon.danger | danger.500 | 3.92 | 3 | ✅ |
 | inverse.icon.info | info.500 | 3.92 | 3 | ✅ |
-| inverse.icon.link.default | accent.500 | 3.92 | 3 | ✅ |
+| inverse.icon.link.default | accent.500 | 3.77 | 3 | ✅ |
 | inverse.icon.link.hover | accent.400 | 5.34 | 3 | ✅ |
 | inverse.icon.link.visited | accent.200 | 9.81 | 3 | ✅ |
-| inverse.icon.link.focused | accent.500 | 3.92 | 3 | ✅ |
+| inverse.icon.link.focused | accent.500 | 3.77 | 3 | ✅ |
 | inverse.icon.link.pressed | accent.300 | 7.33 | 3 | ✅ |
 | field.caret | neutral.950 | 16.01 | 7 | ✅ |
 | inverse.field.caret | neutral.025 | 16.71 | 7 | ✅ |
@@ -3913,7 +3913,7 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | border.warning | warning.450 | 3.20 | 3 | ✅ |
 | border.danger | danger.450 | 3.23 | 3 | ✅ |
 | border.info | info.450 | 3.18 | 3 | ✅ |
-| border.focus | accent.500 | 4.56 | 3 | ✅ |
+| border.focus | accent.500 | 4.74 | 3 | ✅ |
 | inverse.border.primary | neutral.800 | — | — | · |
 | inverse.border.secondary | neutral.600 | — | — | · |
 | inverse.border.tertiary | neutral.350 | — | — | · |
@@ -3974,12 +3974,12 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | inverse.foreground.danger-subtle | danger.100 | — | — | · |
 | inverse.foreground.info-subtle | info.100 | — | — | · |
 | foreground.danger | danger.500 | 3.51 | 3 | ✅ |
-| interactive.primary.fill.rest | accent.500 | 3.51 | 3 | ✅ |
-| interactive.primary.fill.hover | accent.550 | 2.82 | 2 | ✅ |
-| interactive.primary.fill.pressed | accent.600 | 2.34 | 2 | ✅ |
-| interactive.primary.fill.focused | accent.500 | 3.51 | 3 | ✅ |
-| interactive.primary.fill.selected | accent.500 | 3.51 | 3 | ✅ |
-| interactive.primary.on-fill | white | 4.56 | 4.5 | ✅ |
+| interactive.primary.fill.rest | accent.450 | 4.02 | 3 | ✅ |
+| interactive.primary.fill.hover | accent.350 | 5.65 | 3 | ✅ |
+| interactive.primary.fill.pressed | accent.250 | 7.63 | 3 | ✅ |
+| interactive.primary.fill.focused | accent.450 | 4.02 | 3 | ✅ |
+| interactive.primary.fill.selected | accent.450 | 4.02 | 3 | ✅ |
+| interactive.primary.on-fill | neutral.950 | 4.87 | 4.5 | ✅ |
 | interactive.primary.text.rest | accent.350 | 6.30 | 4.5 | ✅ |
 | interactive.primary.icon.rest | accent.350 | 6.30 | 4.5 | ✅ |
 | interactive.primary.text.hover | accent.250 | 8.51 | 4.5 | ✅ |
@@ -4176,10 +4176,10 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | inverse.icon.warning | warning.500 | 3.78 | 3 | ✅ |
 | inverse.icon.danger | danger.500 | 3.76 | 3 | ✅ |
 | inverse.icon.info | info.500 | 3.75 | 3 | ✅ |
-| inverse.icon.link.default | accent.500 | 3.76 | 3 | ✅ |
+| inverse.icon.link.default | accent.500 | 3.90 | 3 | ✅ |
 | inverse.icon.link.hover | accent.600 | 5.64 | 3 | ✅ |
 | inverse.icon.link.visited | accent.800 | 11.47 | 3 | ✅ |
-| inverse.icon.link.focused | accent.500 | 3.76 | 3 | ✅ |
+| inverse.icon.link.focused | accent.500 | 3.90 | 3 | ✅ |
 | inverse.icon.link.pressed | accent.700 | 8.26 | 3 | ✅ |
 | field.caret | neutral.050 | 13.23 | 7 | ✅ |
 | inverse.field.caret | neutral.950 | 16.01 | 7 | ✅ |
@@ -4202,7 +4202,7 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | inverse.border.danger | danger.500 | 4.26 | 3 | ✅ |
 | inverse.border.info | info.500 | 4.25 | 3 | ✅ |
 | inverse.border.focus | accent.550 | 5.31 | 3 | ✅ |
-| interactive.primary.subtle-fill.selected | accent.500 | — | — | · |
+| interactive.primary.subtle-fill.selected | accent.450 | — | — | · |
 | interactive.neutral.indicator.halo.hover | neutral.050 | — | — | · |
 | interactive.neutral.indicator.halo.pressed | neutral.050 | — | — | · |
 
@@ -4455,11 +4455,11 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | inverse.icon.warning | warning.450 | 5.39 | 4.5 | ✅ |
 | inverse.icon.danger | danger.450 | 5.35 | 4.5 | ✅ |
 | inverse.icon.info | info.450 | 5.43 | 4.5 | ✅ |
-| inverse.icon.link.default | accent.500 | 4.60 | 4.5 | ✅ |
-| inverse.icon.link.hover | accent.400 | 6.27 | 4.5 | ✅ |
-| inverse.icon.link.visited | accent.200 | 11.51 | 4.5 | ✅ |
-| inverse.icon.link.focused | accent.500 | 4.60 | 4.5 | ✅ |
-| inverse.icon.link.pressed | accent.300 | 8.60 | 4.5 | ✅ |
+| inverse.icon.link.default | accent.450 | 5.26 | 4.5 | ✅ |
+| inverse.icon.link.hover | accent.350 | 7.39 | 4.5 | ✅ |
+| inverse.icon.link.visited | accent.150 | 13.32 | 4.5 | ✅ |
+| inverse.icon.link.focused | accent.450 | 5.26 | 4.5 | ✅ |
+| inverse.icon.link.pressed | accent.250 | 9.98 | 4.5 | ✅ |
 | field.caret | black | 21.00 | 15 | ✅ |
 | inverse.field.caret | white | 21.00 | 15 | ✅ |
 | border.primary | neutral.500 | — | — | · |
@@ -4734,10 +4734,10 @@ Palettes: primary, neutral, accent, success, warning, info, danger. Danger draws
 | inverse.icon.warning | warning.600 | 6.72 | 4.5 | ✅ |
 | inverse.icon.danger | danger.600 | 6.76 | 4.5 | ✅ |
 | inverse.icon.info | info.600 | 6.70 | 4.5 | ✅ |
-| inverse.icon.link.default | accent.500 | 4.56 | 4.5 | ✅ |
+| inverse.icon.link.default | accent.500 | 4.74 | 4.5 | ✅ |
 | inverse.icon.link.hover | accent.600 | 6.85 | 4.5 | ✅ |
 | inverse.icon.link.visited | accent.800 | 13.91 | 4.5 | ✅ |
-| inverse.icon.link.focused | accent.500 | 4.56 | 4.5 | ✅ |
+| inverse.icon.link.focused | accent.500 | 4.74 | 4.5 | ✅ |
 | inverse.icon.link.pressed | accent.700 | 10.03 | 4.5 | ✅ |
 | field.caret | white | 21.00 | 15 | ✅ |
 | inverse.field.caret | black | 21.00 | 15 | ✅ |
@@ -4821,7 +4821,7 @@ Component sizes — t-shirt, density `comfortable` (control heights; each compon
 
 - namespace: tokens emit under 'hds.*' instead of the default 'prism.*'.
 - primary: the brand color is pinned at step 600 (hue 195) — the ramp is built around it.
-- anchor 'primary' (oklch 0.46 0.08 195) is outside the sRGB gamut — sRGB shows at most 0.079 chroma (±0.0005) at this lightness and hue, so it ships clamped and its lightness and hue can shift. A chroma at least 0.0005 below 0.079 ships exactly.
+- anchor 'primary' (oklch 0.46 0.08 195) is outside the sRGB gamut, so it is toned down to fit: its chroma goes from 0.08 to 0.0794, and its lightness and hue are kept. It ships as #006566.
 - success: the brand's hue 150 — the ramp is built from its hue and chroma, not pinned at its lightness, so the exact swatch may not appear.
 - warning: the brand's hue 70 — the ramp is built from its hue and chroma, not pinned at its lightness, so the exact swatch may not appear.
 - info: default hue 245 — status.info is not set.
@@ -4869,7 +4869,7 @@ Palettes: primary, neutral, success, warning, info, danger. Danger draws from `d
 | inverse.foreground.primary | neutral.900 | — | — | · |
 | inverse.foreground.secondary | neutral.850 | — | — | · |
 | inverse.foreground.tertiary | neutral.800 | 11.43 | 3 | ✅ |
-| foreground.brand | primary.600 | 4.91 | 3 | ✅ |
+| foreground.brand | primary.600 | 4.97 | 3 | ✅ |
 | foreground.success | success.500 | 3.33 | 3 | ✅ |
 | foreground.warning | warning.500 | 3.33 | 3 | ✅ |
 | foreground.info | info.500 | 3.29 | 3 | ✅ |
@@ -4889,12 +4889,12 @@ Palettes: primary, neutral, success, warning, info, danger. Danger draws from `d
 | inverse.foreground.danger-subtle | danger.900 | — | — | · |
 | inverse.foreground.info-subtle | info.900 | — | — | · |
 | foreground.danger | danger.500 | 3.30 | 3 | ✅ |
-| interactive.primary.fill.rest | primary.600 | 4.91 | 3 | ✅ |
+| interactive.primary.fill.rest | primary.600 | 4.97 | 3 | ✅ |
 | interactive.primary.fill.hover | primary.700 | 7.20 | 3 | ✅ |
 | interactive.primary.fill.pressed | primary.800 | 10.10 | 3 | ✅ |
-| interactive.primary.fill.focused | primary.600 | 4.91 | 3 | ✅ |
-| interactive.primary.fill.selected | primary.600 | 4.91 | 3 | ✅ |
-| interactive.primary.on-fill | white | 6.79 | 4.5 | ✅ |
+| interactive.primary.fill.focused | primary.600 | 4.97 | 3 | ✅ |
+| interactive.primary.fill.selected | primary.600 | 4.97 | 3 | ✅ |
+| interactive.primary.on-fill | white | 6.87 | 4.5 | ✅ |
 | interactive.primary.text.rest | primary.650 | 6.81 | 4.5 | ✅ |
 | interactive.primary.icon.rest | primary.650 | 6.81 | 4.5 | ✅ |
 | interactive.primary.text.hover | primary.750 | 9.69 | 4.5 | ✅ |
@@ -5042,7 +5042,7 @@ Palettes: primary, neutral, success, warning, info, danger. Danger draws from `d
 | text.warning | warning.650 | 5.89 | 4.5 | ✅ |
 | text.danger | danger.650 | 5.96 | 4.5 | ✅ |
 | text.info | info.650 | 5.89 | 4.5 | ✅ |
-| text.on-brand | white | 6.79 | 4.5 | ✅ |
+| text.on-brand | white | 6.87 | 4.5 | ✅ |
 | text.on-success | white | 4.60 | 4.5 | ✅ |
 | text.on-warning | white | 4.60 | 4.5 | ✅ |
 | text.on-danger | white | 4.56 | 4.5 | ✅ |
@@ -5060,7 +5060,7 @@ Palettes: primary, neutral, success, warning, info, danger. Danger draws from `d
 | icon.warning | warning.650 | 5.89 | 4.5 | ✅ |
 | icon.danger | danger.650 | 5.96 | 4.5 | ✅ |
 | icon.info | info.650 | 5.89 | 4.5 | ✅ |
-| icon.on-brand | white | 6.79 | 4.5 | ✅ |
+| icon.on-brand | white | 6.87 | 4.5 | ✅ |
 | icon.on-success | white | 4.60 | 4.5 | ✅ |
 | icon.on-warning | white | 4.60 | 4.5 | ✅ |
 | icon.on-danger | white | 4.56 | 4.5 | ✅ |
@@ -5107,7 +5107,7 @@ Palettes: primary, neutral, success, warning, info, danger. Danger draws from `d
 | border.warning | warning.500 | 3.33 | 3 | ✅ |
 | border.danger | danger.500 | 3.30 | 3 | ✅ |
 | border.info | info.500 | 3.29 | 3 | ✅ |
-| border.focus | primary.600 | 5.58 | 3 | ✅ |
+| border.focus | primary.600 | 5.66 | 3 | ✅ |
 | inverse.border.primary | neutral.800 | — | — | · |
 | inverse.border.secondary | neutral.600 | — | — | · |
 | inverse.border.tertiary | neutral.350 | — | — | · |
@@ -5157,7 +5157,7 @@ Palettes: primary, neutral, success, warning, info, danger. Danger draws from `d
 | foreground.warning-subtle | warning.500 | — | — | · |
 | foreground.danger-subtle | danger.500 | — | — | · |
 | foreground.info-subtle | info.500 | — | — | · |
-| inverse.foreground.brand | primary.600 | 5.58 | 3 | ✅ |
+| inverse.foreground.brand | primary.600 | 5.66 | 3 | ✅ |
 | inverse.foreground.success | success.500 | 3.78 | 3 | ✅ |
 | inverse.foreground.warning | warning.500 | 3.78 | 3 | ✅ |
 | inverse.foreground.danger | danger.500 | 3.76 | 3 | ✅ |
@@ -5170,7 +5170,7 @@ Palettes: primary, neutral, success, warning, info, danger. Danger draws from `d
 | foreground.danger | danger.500 | 3.50 | 3 | ✅ |
 | interactive.primary.fill.rest | primary.500 | 3.49 | 3 | ✅ |
 | interactive.primary.fill.hover | primary.550 | 2.84 | 2 | ✅ |
-| interactive.primary.fill.pressed | primary.600 | 2.36 | 2 | ✅ |
+| interactive.primary.fill.pressed | primary.600 | 2.33 | 2 | ✅ |
 | interactive.primary.fill.focused | primary.500 | 3.49 | 3 | ✅ |
 | interactive.primary.fill.selected | primary.500 | 3.49 | 3 | ✅ |
 | interactive.primary.on-fill | white | 4.58 | 4.5 | ✅ |
@@ -5222,8 +5222,8 @@ Palettes: primary, neutral, success, warning, info, danger. Danger draws from `d
 | interactive.neutral.indicator.rest | neutral.050 | 14.73 | 3 | ✅ |
 | interactive.neutral.indicator.hover | neutral.100 | 12.95 | 3 | ✅ |
 | interactive.neutral.indicator.pressed | neutral.150 | 11.39 | 3 | ✅ |
-| inverse.interactive.primary.text.rest | primary.600 | 6.33 | 4.5 | ✅ |
-| inverse.interactive.primary.icon.rest | primary.600 | 6.33 | 4.5 | ✅ |
+| inverse.interactive.primary.text.rest | primary.600 | 6.41 | 4.5 | ✅ |
+| inverse.interactive.primary.icon.rest | primary.600 | 6.41 | 4.5 | ✅ |
 | inverse.interactive.primary.text.hover | primary.700 | 9.29 | 4.5 | ✅ |
 | inverse.interactive.primary.icon.hover | primary.700 | 9.29 | 4.5 | ✅ |
 | inverse.interactive.primary.text.pressed | primary.800 | 13.02 | 4.5 | ✅ |
@@ -5234,10 +5234,10 @@ Palettes: primary, neutral, success, warning, info, danger. Danger draws from `d
 | inverse.interactive.primary.fill.focused | neutral.900 | 16.70 | 3 | ✅ |
 | inverse.interactive.primary.fill.selected | neutral.800 | 12.96 | 3 | ✅ |
 | inverse.interactive.primary.on-fill | primary.350 | 7.50 | 4.5 | ✅ |
-| inverse.interactive.primary.border.rest | primary.600 | 6.33 | 3 | ✅ |
+| inverse.interactive.primary.border.rest | primary.600 | 6.41 | 3 | ✅ |
 | inverse.interactive.primary.border.hover | primary.700 | 9.29 | 3 | ✅ |
 | inverse.interactive.primary.border.pressed | primary.800 | 13.02 | 3 | ✅ |
-| inverse.interactive.primary.indicator.rest | primary.600 | 6.33 | 3 | ✅ |
+| inverse.interactive.primary.indicator.rest | primary.600 | 6.41 | 3 | ✅ |
 | inverse.interactive.primary.indicator.hover | primary.700 | 9.29 | 3 | ✅ |
 | inverse.interactive.primary.indicator.pressed | primary.800 | 13.02 | 3 | ✅ |
 | inverse.interactive.destructive.text.rest | danger.600 | 4.91 | 4.5 | ✅ |
@@ -5352,28 +5352,28 @@ Palettes: primary, neutral, success, warning, info, danger. Danger draws from `d
 | inverse.text.primary | neutral.950 | 18.11 | 7 | ✅ |
 | inverse.text.secondary | neutral.550 | 4.55 | 4.5 | ✅ |
 | inverse.text.tertiary | neutral.450 | 3.19 | 3 | ✅ |
-| inverse.text.brand | primary.600 | 5.58 | 4.5 | ✅ |
+| inverse.text.brand | primary.600 | 5.66 | 4.5 | ✅ |
 | inverse.text.success | success.600 | 5.51 | 4.5 | ✅ |
 | inverse.text.warning | warning.600 | 5.52 | 4.5 | ✅ |
 | inverse.text.danger | danger.600 | 5.59 | 4.5 | ✅ |
 | inverse.text.info | info.600 | 5.51 | 4.5 | ✅ |
-| inverse.text.link.default | primary.600 | 5.58 | 4.5 | ✅ |
+| inverse.text.link.default | primary.600 | 5.66 | 4.5 | ✅ |
 | inverse.text.link.hover | primary.700 | 8.19 | 4.5 | ✅ |
 | inverse.text.link.visited | primary.900 | 14.72 | 4.5 | ✅ |
-| inverse.text.link.focused | primary.600 | 5.58 | 4.5 | ✅ |
+| inverse.text.link.focused | primary.600 | 5.66 | 4.5 | ✅ |
 | inverse.text.link.pressed | primary.800 | 11.49 | 4.5 | ✅ |
 | inverse.icon.primary | neutral.950 | 18.11 | 7 | ✅ |
 | inverse.icon.secondary | neutral.550 | 4.55 | 4.5 | ✅ |
 | inverse.icon.tertiary | neutral.450 | 3.19 | 3 | ✅ |
-| inverse.icon.brand | primary.600 | 5.58 | 4.5 | ✅ |
+| inverse.icon.brand | primary.600 | 5.66 | 4.5 | ✅ |
 | inverse.icon.success | success.600 | 5.51 | 4.5 | ✅ |
 | inverse.icon.warning | warning.600 | 5.52 | 4.5 | ✅ |
 | inverse.icon.danger | danger.600 | 5.59 | 4.5 | ✅ |
 | inverse.icon.info | info.600 | 5.51 | 4.5 | ✅ |
-| inverse.icon.link.default | primary.600 | 5.58 | 4.5 | ✅ |
+| inverse.icon.link.default | primary.600 | 5.66 | 4.5 | ✅ |
 | inverse.icon.link.hover | primary.700 | 8.19 | 4.5 | ✅ |
 | inverse.icon.link.visited | primary.900 | 14.72 | 4.5 | ✅ |
-| inverse.icon.link.focused | primary.600 | 5.58 | 4.5 | ✅ |
+| inverse.icon.link.focused | primary.600 | 5.66 | 4.5 | ✅ |
 | inverse.icon.link.pressed | primary.800 | 11.49 | 4.5 | ✅ |
 | field.caret | neutral.050 | 13.19 | 7 | ✅ |
 | inverse.field.caret | neutral.950 | 15.98 | 7 | ✅ |
@@ -5395,7 +5395,7 @@ Palettes: primary, neutral, success, warning, info, danger. Danger draws from `d
 | inverse.border.warning | warning.500 | 4.29 | 3 | ✅ |
 | inverse.border.danger | danger.500 | 4.26 | 3 | ✅ |
 | inverse.border.info | info.500 | 4.25 | 3 | ✅ |
-| inverse.border.focus | primary.600 | 6.33 | 3 | ✅ |
+| inverse.border.focus | primary.600 | 6.41 | 3 | ✅ |
 | interactive.primary.subtle-fill.selected | primary.500 | — | — | · |
 | interactive.neutral.indicator.halo.hover | neutral.050 | — | — | · |
 | interactive.neutral.indicator.halo.pressed | neutral.050 | — | — | · |

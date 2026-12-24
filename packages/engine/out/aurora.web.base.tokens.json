@@ -677,12 +677,12 @@
               "colorSpace": "srgb",
               "components": [
                 0,
-                0.4863,
-                0.7333
+                0.4824,
+                0.6745
               ],
-              "hex": "#007cbb"
+              "hex": "#007bac"
             },
-            "$description": "Brand accent 500 — Mid-Tone band (mid tones, steps 400–600) — mid-tone AA pivot (≥4.5:1 on white & black)"
+            "$description": "Brand accent 500 — Mid-Tone band (mid tones, steps 400–600) — 4.74:1 on white, 4.42:1 on black"
           },
           "550": {
             "$type": "color",
@@ -3452,11 +3452,11 @@
                 "colorSpace": "srgb",
                 "components": [
                   0,
-                  0.4863,
-                  0.7333
+                  0.4824,
+                  0.6745
                 ],
                 "alpha": 0.102,
-                "hex": "#007cbb"
+                "hex": "#007bac"
               },
               "$description": "primary interactive subtle fill — selected (the primary fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)"
             }

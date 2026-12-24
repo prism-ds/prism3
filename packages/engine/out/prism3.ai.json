@@ -13523,9 +13523,9 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step."
     },
     "core.palette.brand-b-accent.500": {
-      "$description": "Brand brand-b-accent 500 — Mid-Tone band (mid tones, steps 400–600) — mid-tone AA pivot (≥4.5:1 on white & black)",
+      "$description": "Brand brand-b-accent 500 — Mid-Tone band (mid tones, steps 400–600) — 4.74:1 on white, 4.42:1 on black",
       "meaning": "brand-b-accent ramp — raw step 500",
-      "intent": "Solid fills & UI-element backgrounds — the one mid step that reads as text or icons over both light and dark fills",
+      "intent": "Solid fills & UI-element backgrounds",
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
