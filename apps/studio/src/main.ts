@@ -84,6 +84,7 @@ import { briefFile, savedFile, type Saver } from './saving';
 import { leaveGuard, type LeaveGuard } from './state/leave-guard';
 import { lineOf, message, type Message } from './state/messages';
 import { canReset, savedFrom } from './state/reset-brand';
+import { keepModeNames, modeNamesOf, modesPosted, type ModeNames } from './state/mode-names';
 import { createKeptBook, offersOf, openable, type KeptWork, type Offer } from './state/kept-work';
 // The Elevation and Motion writes moved to `state/depth-motion-input.ts` (UI redesign S9.1), and every Elevation and
 // Motion control to `domains/depth.ts` (S9.2); the Type writes to `state/type-input.ts` and every Type control to
@@ -481,6 +482,7 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   const effect = brandEffectFor(m, prev, host);
   // #3697 R9: a Theme write that landed stores the panel's brand in the file, so the held one is no longer the file's.
   // #4206: once a Theme write lands, the file holds the migrated brand, so the note has nothing left to ask.
+  if (PRISM3_HOST === 'figma' && m.kind === 'apply-result' && applyPosted) { namesTaken?.(m.ok); namesTaken = null; }
   if (m.kind === 'apply-result') { if (m.ok && applyPosted) { lastApplied = applyPosted; if (PRISM3_HOST === 'figma') book.wrote(applyFrom); barChanged(); } applyPosted = null; }
   if (migratedNote && m.kind === 'apply-result' && m.ok) { migratedNote = null; syncErrorBar(); }
   if (heldRestore && m.kind === 'apply-result' && m.ok) {
@@ -1246,6 +1248,13 @@ let resetAsked = false;
  *  (the web, or no brand this build takes) means the last load. */
 let lastApplied: BrandInput | null = null;
 let applyPosted: BrandInput | null = null;
+/** #5828: the names the file last held for this brand's custom modes, sent with an Apply, and what settles them when it ends. */
+let namesTaken: ((took: boolean) => void) | null = null;
+const namesPosted = (): ModeNames | undefined => {
+  if (PRISM3_HOST !== 'figma') return undefined;
+  namesTaken = modesPosted(provenance);
+  return modeNamesOf(provenance);
+};
 /** True while `loadBrand` is inside `loadInput` — see there. */
 let loading = false;
 
@@ -1380,7 +1389,7 @@ const unsavedWork = (): KeptWork | null => {
   const brand = !firstRun() && !restoreFailure && replaceAsks(brandState, provenance, lastApplied) && !isSaved(lastGoodInput, lastApplied);
   const start = startWork();
   return brand || start ? { v: 1, at: Date.now(), file: keptRead?.file ?? '',
-    ...(brand ? { brand: { input: lastGoodInput, origin: provenance.origin, baseline: provenance.baseline, held: lastApplied } } : {}), ...(start ? { start } : {}) } : null;
+    ...(brand ? { brand: { input: lastGoodInput, origin: provenance.origin, baseline: provenance.baseline, held: lastApplied, modes: modeNamesOf(provenance) } } : {}), ...(start ? { start } : {}) } : null;
 };
 let keepTimer: ReturnType<typeof setTimeout> | null = null;
 let keptText: string | null = null;   // what was last sent; the first keep of a session is always sent
@@ -1413,7 +1422,7 @@ const showOffer = (o: Offer): void => {
       // kept as well, since Undo load ends with the next edit.
       const mine = standingUndo() ?? stashForLoad(shownName(brandState), replaceAsks(brandState, provenance, lastApplied));
       home = null;
-      replaceWorking(() => restoreInput(opens.input, opens.provenance, opens.input));
+      replaceWorking(() => { keepModeNames(opens.provenance, o.brand?.modes); restoreInput(opens.input, opens.provenance, opens.input); });
       undoLoad = mine;
       undoBy = 'load';
       if (here?.brand) undoAside = book.aside({ v: 1, at: here.at, file: here.file, from: hereFrom, brand: here.brand });
@@ -2118,7 +2127,7 @@ const RESTORE_OFF_HINT = "Off until a brand loads. This file's saved brand didn'
  *  the state. */
 const runApply = (): void => {
   if (applyBusy()) return;
-  setHost({ applyState: 'pending', openDetail: null, collisions: null, collisionsChosen: null }); hostChanged(); applyPosted = structuredClone(lastGoodInput); if (PRISM3_HOST === 'figma') applyFrom = book.from(); commit.postTheme(posted());
+  setHost({ applyState: 'pending', openDetail: null, collisions: null, collisionsChosen: null }); hostChanged(); applyPosted = structuredClone(lastGoodInput); if (PRISM3_HOST === 'figma') applyFrom = book.from(); const modes = namesPosted(); commit.postTheme(posted(), undefined, modes);
 };
 /** #1909 (Q112 A): the collision choice. Apply runs Apply Theme again with a choice for every collision the refusal
  *  named; Cancel closes the list and the refusal stands. Nothing is kept: the choices ride this one post. */
@@ -2128,7 +2137,7 @@ const collisionsLend: CollisionsLend = {
     if (applyBusy()) return;
     // The review of #3518: with the choices this attempt already used, so a renamed name someone else holds asks only once.
     const all = withEarlier(host.collisionsChosen, choices);
-    setHost({ applyState: 'pending', openDetail: null, collisions: null, collisionsChosen: null }); hostChanged(); applyPosted = structuredClone(lastGoodInput); if (PRISM3_HOST === 'figma') applyFrom = book.from(); commit.postTheme(posted(), all);
+    setHost({ applyState: 'pending', openDetail: null, collisions: null, collisionsChosen: null }); hostChanged(); applyPosted = structuredClone(lastGoodInput); if (PRISM3_HOST === 'figma') applyFrom = book.from(); const modes = namesPosted(); commit.postTheme(posted(), all, modes);
   },
   cancel: () => { setHost({ collisions: null, collisionsChosen: null }); hostChanged(); },
 };
@@ -2504,7 +2513,7 @@ const recountDue = (): void => {
   dueTimer = setTimeout(() => {
     dueTimer = null;
     if (!liveShown()) return;
-    commit.requestDue(posted(), ++dueSeq);
+    commit.requestDue(posted(), ++dueSeq, PRISM3_HOST === 'figma' ? modeNamesOf(provenance) : undefined);
   }, DUE_DEBOUNCE_MS);
 };
 /** #6065: the count that will cover the brand's last change. Until its answer lands, the one held is about the brand before

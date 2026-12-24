@@ -35837,6 +35837,53 @@ console.log(`\n#6065 — Updates never says "Up to date" or "Nothing to write" w
 }
 } // 6065
 
+if (runs('5828')) {
+console.log(`\n#5828 — Update file is told the name the file last held for a renamed custom mode\n${'='.repeat(78)}`);
+// The panel's half: what it posts, by the names typed here. What the file does with it is `apps/plugin/test-mode-renames.ts`.
+// MUTATIONS, each failing by name: `modeRenamed` out of `renameCustomMode` → `renamed`; `namesTaken` never called → `taken`.
+{
+  const where = '5828 figma light 1280';
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
+  let step = 'open';
+  try {
+    await postMsg(page, { type: 'restore-input', input: { ...BOOT_INPUT, id: 'mode-names', customModes: [...BOOT_INPUT.customModes, { name: 'promo', base: 'light' }] } });
+    await goPlace(page, 'brand');
+    const nameOf = async (from, to) => {
+      await page.waitForFunction((x) => [...document.querySelectorAll('[data-p3="custom-mode-name"]')].some((n) => n.value === x), from, { timeout: 5000 });
+      const i = await page.evaluate((x) => [...document.querySelectorAll('[data-p3="custom-mode-name"]')].findIndex((n) => n.value === x), from);
+      const f = page.locator('[data-p3="custom-mode-name"]').nth(i);
+      await hooks.fill(f, to);
+      await f.press('Tab');
+      await page.waitForFunction((x) => [...document.querySelectorAll('[data-p3="custom-mode-name"]')].some((n) => n.value === x), to, { timeout: 5000 });
+    };
+    await page.evaluate(() => { window.__due5828 = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'due-request') window.__due5828.push(m.modeNames ?? null); }); });
+    const lastDue = async () => { await page.waitForTimeout(500); return page.evaluate(() => window.__due5828.at(-1)); };
+    await recordPosts(page);
+    step = 'renamed';
+    await nameOf('promo', 'sale');
+    const due = await lastDue();
+    await updatesOpen(page);
+    await postMsg(page, { type: 'file-sets', present: [], setUp: true });
+    await tickTheme(page, { present: [], setUp: true });
+    await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+    const sent = (await takeWrites(page, 1, 'apply-theme')).filter((m) => m.type === 'apply-theme');
+    ok(sent.length === 1 && canon(sent[0].modeNames) === canon({ sale: 'promo' }) && canon(due) === canon({ sale: 'promo' }), `${where}: #5828 renamed: Apply Theme and the count both say sale was promo (${JSON.stringify([sent.map((m) => m.modeNames), due])})`);
+    step = 'taken';
+    await postMsg(page, { type: 'apply-result', ok: true, headline: 'Applied', summary: 'Applied' });
+    await settle(page);
+    const after = await lastDue();
+    await updatesClosed(page);
+    await goPlace(page, 'brand');
+    await nameOf('sale', 'summer');
+    const next = await lastDue();
+    ok(after === null && canon(next) === canon({ summer: 'sale' }), `${where}: #5828 taken: once the file has the name, nothing differs, and the next rename is from it (${JSON.stringify([after, next])})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #5828 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5828
+
 if (runs('6313')) {
 console.log(`\n#6313 — a run's spinner keeps turning through its progress messages\n${'='.repeat(78)}`);
 // The plugin's panel with its motion live. A ring that starts over at each message is drawn, shown and turning at every

@@ -49,7 +49,10 @@ export type UiToMain =
   | { type: 'apply-theme'; input: BrandInput;
     /** #1909 (Q112 A): the person's Skip or Rename for each collision the last refusal named, keyed as that refusal's
      *  `collisions` keyed them. Absent, or missing one, and an apply that collides is refused as before. Never stored. */
-    collisions?: Record<string, 'skip' | 'rename'> }
+    collisions?: Record<string, 'skip' | 'rename'>;
+    /** #5828: the custom modes renamed or added since the file last held this brand, each by its name now: the name the
+     *  file held, or null for a new mode (`rename-modes.ts`). Absent: every mode is found by its name. */
+    modeNames?: Record<string, string | null> }
   /** Materialise a COMPONENT SET into this file (#483) — the component tier's own action.
    *
    *  A SEPARATE ACTION FROM `apply-theme`, NOT a flag on it, and that is the decision rather than a
@@ -222,7 +225,7 @@ export type UiToMain =
   /** #3081 Q810 A: Update file's badge, recounted live: what is due against `input`, the brand the panel holds, and
    *  whether the file holds that brand. Answered with one `file-due` carrying the same `seq`. A read; never refused by the
    *  run guard. The panel sends it debounced, after a setting changes and after a write's verdict. */
-  | { type: 'due-request'; input?: BrandInput; seq: number }
+  | { type: 'due-request'; input?: BrandInput; seq: number; modeNames?: Record<string, string | null> }
   /** #3129 Q833 A: Components' boxes, select-alls, and Update file's Remove, Remove all and Add all: queue `ids` in the
    *  file (`on`) or take them out of its add queue (`add-queue.ts`). Writes no layer, so it saves no version and is
    *  never refused by the run guard. It also clears the keys of sets the file holds and of sets the engine no longer

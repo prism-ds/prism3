@@ -30,8 +30,8 @@ const RESOLVE_PASSES = 8;
 import { preloadFonts, availableStylesByFamily, resolveCutPlan, fillMissingWeights, brandFamilyFaces, brandFacesByBrand, brandFontGaps, modeFamilyFaces, followScripts, scriptTwinFaces, spellScriptTwins } from './preload-fonts';
 import { retireUnusedWeights } from './retire-weights';
 import { stampBuild } from './build-stamp';
-import { pendingModeRenames, persistInput, restoreInput } from './persist-figma';
-import { beforeMoves, modeMovesOf, modeStyleRules } from './rename-modes';
+import { persistInput, restoreInput } from './persist-figma';
+import { beforeMoves, clearMoved, modeMovesOf, modeNameMoves, modeStyleRules, renameAtOnce, stampMoved } from './rename-modes';
 import { emissionOf, stampEmission } from './theme-emission';
 import { clearRecord, recordOf, stampRecord } from './theme-record';
 import { brandTooLarge } from './brand-size';
@@ -39,7 +39,7 @@ import { leftOutOf, stampLeftOut } from './theme-left-out';
 import { fontPreloadApiOf, preflightApiOf, textApiOf } from './theme-ports';
 import type { ThemeHost } from './theme-ports';
 import { buildWritePlan, buildFloatWritePlan, buildStylesPlan, buildGridStylePlan, buildFontVarPlan, buildMotionVarPlan, buildBrandVarPlan, buildTextStylePlan, buildAnimationStylesPlan, figmaLayered, withSharedTree, STYLE_RENAMES } from '@prism3/engine/figma';
-import { writeBrandTwins, bindBrandTwins } from './write-brand';
+import { writeBrandTwins, bindBrandTwins, fillKeptModes, keptModesOf } from './write-brand';
 import { oldModeNamesOf, staleModesOf, supersededBrandMode, supersededBrandModes, unmovedModesOf } from './prune-figma';
 import { brandTheme, type BrandInput, type Theme } from '@prism3/engine';
 
@@ -91,7 +91,7 @@ export type ThemePace = { check: () => void; stage: (stage: ApplyStage, done: nu
  * Returns the plans alongside so the caller's report reads the same objects that were written. `beforeWrite` runs once
  * between the two, which is where the plugin saves its named version.
  */
-export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWrite?: () => Promise<void>, pace?: ThemePace, choices?: CollisionChoices) => {
+export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWrite?: () => Promise<void>, pace?: ThemePace, choices?: CollisionChoices, modeNames?: Readonly<Record<string, string | null>>) => {
   pace?.check();
   const plans = themePlans(input);
   // THE COLLISION CHOICE (#1909, Q112 A): with the person's Skip or Rename for every collision, the plans below are the
@@ -151,9 +151,9 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
   // field style moved (`field-style-note.ts`). An unreadable store reads as none, as every other restore here does.
   let before: BrandInput | null = null;
   try { before = restoreInput(host.root); } catch { /* untrusted/absent → none */ }
-  // A CUSTOM MODE RENAMED AT LOAD (Q-HC2): the file's own mode takes the new name in place, below, before any writer
+  // A CUSTOM MODE RENAMED, at load (Q-HC2) or by hand (#5828): the file's own mode takes the new name in place, below, before any writer
   // looks for it. Found here because the capacity check counts it as the mode the file already has.
-  const renames = pendingModeRenames(host.root);
+  const renames = modeNameMoves(host.root, input, modeNames);
   const plan = preflightPlanOf(exec, names);
   const moves = renames.length ? modeMovesOf(await host.variables.getLocalVariableCollectionsAsync(), plan.modes ?? [], renames) : [];
   // THE PRE-FLIGHT (#506): read everything the write below will touch, BEFORE the first write, and on
@@ -188,7 +188,8 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       // `beginMigration` is independent of how many entries the map holds, and a future entry can
       // reintroduce a chain without a change on this line.
       const mig = await beginMigration(host.variables);
-      for (const m of moves) m.collection.renameMode(m.modeId, m.to);
+      for (const c of new Set(moves.map((m) => m.collection))) renameAtOnce(moves.filter((m) => m.collection === c), c.modes.map((m) => m.name), (m, name) => c.renameMode(m.modeId, name));
+      stampMoved(host.root, renames);
       // THE BINDING TARGETS' COLLECTIONS (#1904): the ones the pre-flight checked, so every style, text-style and wash
       // binding below resolves where it looked. After the rename pre-pass, so each carries the name the writers find.
       const bindIn = bindingCollectionsOf(preflightPlanOf(exec, names));
@@ -199,6 +200,7 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       await pace?.stage('float', 0);
       // THE BRAND LAYER'S TWINS (#4472, `write-brand.ts`): first of every variable, literal values only, so every row
       // below that aliases a twin finds it. Their own aliases bind at the end of the motion stage. A one-brand file: no-op.
+      const keptModes = await keptModesOf(brandPlan, host.variables);
       const bt = await writeBrandTwins(brandPlan, host.variables, mig, pace?.tick, bindIn);
       const f = await applyFloatPlan(floatPlan, host.variables, mig, pace?.tick, bindIn);
       // Colour axis (#108): the `core` palette slice + the one `color` collection, per-mode alias-bound.
@@ -237,6 +239,7 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       const mv = await applyVarCollectionPlan(motionPlan, host.variables, mig, pace?.tick, bindIn);
       // The twins' own aliases, now that every primitive exists, then each twin no row reads any more removed (#5281 item 2).
       const bl = await bindBrandTwins(brandPlan, bt, host.variables, mig, pace?.tick, bindIn, host);
+      await fillKeptModes(keptModes, brandPlan, host.variables);
       const cols = await host.variables.getLocalVariableCollectionsAsync();
       // THE OLD BRAND MODES (#5356, owner decision A): a mode on another collection that a brand in `brand` replaced (the
       // old `brand-b` on `color` and `core`). Kept, never removed here (docs/47 §2.12); the run log names them and offers
@@ -263,6 +266,7 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       // Persist the exact knobs alongside the variables (#131) — so re-opening this file rehydrates
       // the UI to THIS brand, not the default. Only after a real materialisation (inside the try).
       persistInput(host.root, input);
+      clearMoved(host.root);
       // #3422 Q44.1 A: and the print of what was written, so the recount can tell an engine update apart (`theme-emission.ts`).
       // #6017: a run that was refused a value or missed a target stamps none, so Theme stays due; a font it lacked is kept
       // with the print, so Theme is due again once the font is there (`theme-left-out.ts`).

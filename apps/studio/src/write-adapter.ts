@@ -234,7 +234,7 @@ export interface HostCommit {
    *  payload is the `BrandInput` — the main thread rebuilds the write plan + runs the executor,
    *  reusing #108 verbatim. Typed loosely (`unknown`) here to avoid a web→engine type import in
    *  the DOM layer; the plugin bridge + main thread carry the real `BrandInput` type. */
-  postTheme(input: unknown, collisions?: CollisionChoices): void;
+  postTheme(input: unknown, collisions?: CollisionChoices, modeNames?: Readonly<Record<string, string | null>>): void;
   /** Ask the host to materialise one component set onto the canvas (#483; Figma only, no-op on web,
    *  which has no canvas to build onto).
    *
@@ -319,7 +319,7 @@ export interface HostCommit {
   requestFileSets(input: unknown, seq: number): void;
   /** #3081 Q810 A: the badge's live recount against `input`, the brand the panel holds (`due-request`), answered with
    *  the same `seq`. Figma only; inert on the web. */
-  requestDue(input: unknown, seq: number): void;
+  requestDue(input: unknown, seq: number, modeNames?: Readonly<Record<string, string | null>>): void;
   /** #3129 Q833 A: queue `ids` in the file's add queue (`on`), or take them out (`add-queue`). Figma only; inert on the
    *  web. `add`: Components' own add (a box turned on, Select all), which the host confirms with the add notice (#4940). */
   postAddQueue(ids: readonly string[], on: boolean, add?: boolean): void;
@@ -955,10 +955,11 @@ export const toHostMessage = (data: unknown): HostMessage | null => {
  *  main thread via `parent.postMessage` and listens for the main thread's replies. */
 const figmaCommit = (): HostCommit => ({
   isFigma: true,
-  postTheme(input, collisions) {
+  postTheme(input, collisions, modeNames) {
     // `input` is `unknown` at this seam (see `postTheme`), so it is cast to the wire's `BrandInput` here. The choices
     // (#1909) ride only when there are some, so a plain Apply posts exactly what it did before.
     const msg: ApplyTheme = collisions && Object.keys(collisions).length ? { type: 'apply-theme', input: input as ApplyTheme['input'], collisions: { ...collisions } } : { type: 'apply-theme', input: input as ApplyTheme['input'] };
+    if (modeNames) msg.modeNames = { ...modeNames };
     post(msg);
   },
   postComponents(def, docBlock) {
@@ -1020,8 +1021,8 @@ const figmaCommit = (): HostCommit => ({
   requestFileSets(input, seq) {
     post({ type: 'file-sets-request', input: input as ApplyTheme['input'], seq });
   },
-  requestDue(input, seq) {
-    post({ type: 'due-request', input: input as ApplyTheme['input'], seq });
+  requestDue(input, seq, modeNames) {
+    post({ type: 'due-request', input: input as ApplyTheme['input'], seq, ...(modeNames ? { modeNames: { ...modeNames } } : {}) });
   },
   requestHandEdits() {
     post({ type: 'hand-edits-request' });
