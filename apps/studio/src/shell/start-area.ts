@@ -13,7 +13,7 @@
  *   · Two cards (Q5484.2 A, 2026-12-23): what the scan found, then every pick as a row of one list, its chosen option
  *     outlined and ticked. The finish is a bar at the foot of the window, always in view.
  *   · The finish (Q-SR11 A): "Use these" opens the confirmed draft in Theme after the checks, a failure shown first;
- *     "Export the draft" saves the `design.md` and its sidecar. Applying the theme to the file stays Apply.
+ *     "Export the draft" saves the `design.md` and its sidecar, in one ZIP. Applying the theme to the file stays Apply.
  *
  * WHAT IT NEVER DOES: write to the file, call the network, rebind a layer or place a component (the build plan's Not in
  * scope). The plugin's scan only reads (`apps/plugin/src/panel-scan.ts`).
@@ -39,6 +39,7 @@ import { addToFile, droppedLines, type Added } from '../state/start-add';
 import { SCOPE_COPY, SCOPE_READS, type ScopeRead } from '../state/scan-scope';
 import { scopeControl, stopButton, type ScopeControl, type ScopeLend } from './scan-scope';
 import { keepFocus, onCommitted } from '../ui/lever-kit';
+import { packaged, type Packaged } from '../zip';
 import { glyph, h, hook } from './dom';
 
 /** What the Start area needs from the app around it. */
@@ -55,7 +56,7 @@ export type StartLend = {
   readonly openTheme: () => void;
   /** Make the confirmed draft the working brand (and open Theme). */
   readonly use: (input: BrandInput) => void;
-  readonly download: (name: string, text: string, mime: string) => void;
+  readonly download: (name: string, body: Packaged['body'], mime: string) => void;
   /** #5345: the guard's words when loading `choice` would replace somebody's work, or null to load at once. `adding`: on
    *  "Add a brand to this file", where any replacement asks (#5979). */
   readonly guardFor: (choice: StartChoice, adding: boolean) => GuardText | null;
@@ -120,7 +121,7 @@ export const setStartAdding = (on: boolean): void => { if (adding !== on) { addi
 const set = (next: StartState): void => { state = next; waiting = null; for (const f of listeners) f(); };
 
 /** File names for what Start saves. DRAFT. The scan's is named for the scanned file (`saveScanName`). */
-export const START_FILES = { draft: 'draft.design.md', sidecar: 'draft.inference.json' } as const;
+export const START_FILES = { draft: 'draft.design.md', sidecar: 'draft.inference.json', zip: 'draft.zip' } as const;
 
 /** `main.ts` hands Start each scan message the host sends. */
 export const startHostMessage = (m: ({ kind: 'scan-progress' } & Reading) | { kind: 'scan-result'; report: unknown; fileName: string | null; partial: boolean } | { kind: 'scan-error'; message: string }): void => {
@@ -531,8 +532,9 @@ const finish = (lend: StartLend, s: Extract<StartState, { phase: 'review' }>, mo
   };
   const exp = btn('review-export', START_COPY.exportDraft, 'p3-btn p3-btn-ghost');
   exp.onclick = () => {
-    lend.download(START_FILES.draft, reviewDesignMd(rv), 'text/markdown');
-    lend.download(START_FILES.sidecar, `${JSON.stringify(reviewSidecar(rv), null, 2)}\n`, 'application/json');
+    // #5913 Q2 (owner decision Q-EX8 A): one download, as every export of more than one file is (#2425 A).
+    const d = packaged([{ name: START_FILES.draft, text: reviewDesignMd(rv) }, { name: START_FILES.sidecar, text: `${JSON.stringify(reviewSidecar(rv), null, 2)}\n` }], START_FILES.zip);
+    lend.download(d.name, d.body, d.mime);
     touched = false; askOver = null; redraw();
   };
   // A stopped scan is not offered as a file: the report format has no way to say it is part of one (#5563).
