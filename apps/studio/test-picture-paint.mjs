@@ -4,6 +4,9 @@
  *
  *   npx tsx test-picture-paint.mjs      (the tail of `npm run test:smoke`, whose CI job has the browser)
  *
+ * A machine without Inter draws a wider fallback, so a width that follows its words is never typed: the button's is its
+ * minimum.
+ *
  * WHAT IT ASSERTS, each failure starting with the name a mutation must produce:
  *   SHOWS     every one of the 76 sets, at rest and in each state, in each hosted brand, paints something a person can
  *             see on the brand's own page: words, an outline, or a box in another color.
@@ -14,12 +17,13 @@
  */
 import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
+import { boundEvaluates } from './test-bounded.mjs';
 import { brandTheme, buildTree, drawPicture, pictureVars } from '@prism3/engine';
 import { brandMaterializer, componentDefs, pictureSource } from '@prism3/engine/components';
 
 const brands = JSON.parse(readFileSync(new URL('../../packages/engine/schema/example-brands.json', import.meta.url), 'utf8'));
-let executed = 0, failed = 0;
-const ok = (pass, name) => { executed++; if (!pass) { failed++; console.error(`✗ ${name}`); } };
+let executed = 0, failed = 0, lastCheck = '';
+const ok = (pass, name) => { executed++; lastCheck = name; if (!pass) { failed++; console.error(`✗ ${name}`); } };
 
 const TYPED = {
   prism3: { fill: 'rgb(2, 109, 253)', focus: 'rgb(2, 109, 253)', tab: 'rgb(0, 96, 226)', rule: 'rgb(179, 180, 181)', field: 'rgb(128, 130, 132)', image: 'rgb(233, 233, 233)', radius: 4, least: 80, weight: '500' },
@@ -39,7 +43,7 @@ const readAll = () => Object.fromEntries([...document.querySelectorAll('.cell')]
   const boxes = [...cell.querySelectorAll('span,path')].map((el) => {
     const r = el.getBoundingClientRect(), s = getComputedStyle(el);
     const words = el.tagName === 'SPAN' && el.childElementCount === 0 ? el.textContent : '';
-    return { tag: el.tagName, x: r.x - at.x - 40, y: r.y - at.y - 40, w: r.width, h: r.height, bg: s.backgroundColor, img: s.backgroundImage, shadow: s.boxShadow, radius: s.borderTopLeftRadius, color: s.color, fill: s.fill, font: s.fontSize, weight: s.fontWeight, family: s.fontFamily, words };
+    return { tag: el.tagName, x: r.x - at.x - 40, y: r.y - at.y - 40, w: r.width, h: r.height, least: s.minWidth, bg: s.backgroundColor, img: s.backgroundImage, shadow: s.boxShadow, radius: s.borderTopLeftRadius, color: s.color, fill: s.fill, font: s.fontSize, weight: s.fontWeight, family: s.fontFamily, words };
   });
   const clear = /rgba\(.*, 0\)$/;
   const seen = boxes.filter((b) => b.w > 0 && b.h > 0 && (
@@ -50,6 +54,8 @@ const readAll = () => Object.fromEntries([...document.querySelectorAll('.cell')]
 
 const near = (a, b) => Math.abs(a - b) <= 0.51;
 const browser = await chromium.launch();
+// #4647: every evaluate is bounded, so a busy page fails by name in 60 s, not at the job timeout.
+await boundEvaluates(browser, { ms: 60000, where: () => (lastCheck ? `after "${lastCheck.slice(0, 80)}"` : 'before the first check') });
 try {
   for (const [id, want] of Object.entries(TYPED)) {
     const input = brands[id], theme = brandTheme(input);
@@ -80,7 +86,7 @@ try {
     const root = (k) => got[k].boxes[0];
     const inset = (b, w, c) => b.shadow === `${c} 0px 0px 0px ${w}px inset`;
     const btn = root('button'), label = got.button.boxes.find((b) => b.words === 'Button');
-    ok(btn.h === 44 && near(btn.w, want.least) && btn.bg === want.fill && btn.radius === `${want.radius}px`, `BUTTON: ${id} is ${want.least} by 44, ${want.fill}, corners ${want.radius} (${btn.w} by ${btn.h}, ${btn.bg}, ${btn.radius})`);
+    ok(btn.h === 44 && btn.least === `${want.least}px` && btn.w >= want.least && btn.bg === want.fill && btn.radius === `${want.radius}px`, `BUTTON: ${id} is at least ${want.least} by 44, ${want.fill}, corners ${want.radius} (${btn.w} by ${btn.h}, ${btn.bg}, ${btn.radius})`);
     ok(label.color === 'rgb(255, 255, 255)' && label.font === '14px' && label.weight === want.weight && /^Inter,/.test(label.family), `BUTTON: ${id} labels it in white, 14px Inter at ${want.weight} (${label.color}, ${label.font}, ${label.weight}, ${label.family})`);
     ok(near(label.x + label.w / 2, btn.w / 2) && near(label.y + label.h / 2, 22), `BUTTON: ${id} centers its label`);
 
