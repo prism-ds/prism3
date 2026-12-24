@@ -35175,7 +35175,7 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
         const st = await page.evaluate(read4186, '[data-p3="preview-body"]');
         ok(st.framed.length > 0, `${at}: #5484 Motion's preview keeps its frames (${st.cards} grounds)`);
         ok(st.past.length === 0 && st.past5286.length === 0, `${at}: #5286 the stage's controls stay inside their ground (${[...st.past, ...st.past5286].slice(0, 4).join('; ') || 'none'})`);
-        if (w <= 560) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]'));
+        if (onePane(w)) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]'));
         await openDetails(page);
         await settle(page);
       }
