@@ -70,8 +70,8 @@ const labelsOf = (n: number): { press: string[]; check: string[] } => {
 };
 /** What following each step presses and then looks for. */
 const FOLLOWED: Record<number, { press: string[]; check: string[] }> = {
-  2: { press: [], check: ['Start', 'Start from a color'] },
-  3: { press: ['Start from a color', 'Start from this color', 'Theme', 'Brand', 'Brand name', 'Token namespace', 'Rename namespace', 'Rename every token path', 'Modes', 'Dark'], check: ['Light', 'Dark'] },
+  2: { press: [], check: ['Start', 'Start from your brand color'] },
+  3: { press: ['Start from your brand color', 'Start from this color', 'Theme', 'Brand', 'Brand name', 'Token namespace', 'Rename namespace', 'Rename every token path', 'Modes', 'Dark'], check: ['Light', 'Dark'] },
   4: { press: ['Components', 'Button'], check: ['To add', 'Updates'] },
   5: { press: ['Updates', 'Set up file', 'Variables and styles', 'Button', 'Set up and update'], check: ['File updated'] },
 };
@@ -212,7 +212,7 @@ const button = (name: string) => panel.getByRole('button', { name, exact: true }
 const press = async (n: number, words: string, what = panel.getByText(words, { exact: true }).first()): Promise<void> => { await has(n, words, what); await what.click(); };
 
 await has(2, 'Start');
-await has(2, 'Start from a color');
+await has(2, 'Start from your brand color');
 const hex = panel.getByLabel('Brand color hex');
 await hex.fill('#5b3df5');
 await press(3, 'Start from this color', button('Start from this color'));
