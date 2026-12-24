@@ -514,6 +514,15 @@
 .p3-frame[data-layout="panes"][data-panes="one"][data-pane="settings"] :is(.p3-preview-head, .p3-preview-body),
 .p3-frame[data-layout="panes"][data-panes="one"][data-pane="preview"] :is(.p3-levers, .p3-subnav) { display: none; }
 .p3-frame[data-layout="panes"] .p3-subnav { grid-area: subnav; min-width: 0; border-bottom: 0; }
+/* #6328 (Q-AX1 A): a very short window, 400% zoom or a small panel (`SHORT_BELOW`, `shell/frame.ts`). The bar stays and
+   everything under it scrolls together. The bar's area is the whole grid, since a sticky box stops at the end of its own;
+   `syncSticky` sizes the first row to it, and keeps what a key reaches out from under it. */
+.p3-frame[data-layout="panes"][data-panes="one"][data-short="true"] {
+  align-content: start; overflow: hidden auto;
+  --p3-scroll-dur: var(--p3-transition-dur); --p3-scroll-ease: var(--p3-transition-ease);
+}
+.p3-frame[data-layout="panes"][data-panes="one"][data-short="true"] .p3-bar { grid-area: 1 / 1 / -1 / -1; align-self: start; position: sticky; top: 0; z-index: 30; }
+.p3-frame[data-layout="panes"][data-short="true"] .p3-levers { overflow: visible; }
 /* #1975: in the 42% column at 640 and 800 the three sub-pages do not fit one row. The row keeps to its column (it ran
    under the preview, where a pointer could not reach Interactive) and a segment that does not fit wraps to a second line. */
 .p3-frame[data-layout="panes"] .p3-subnav .p3-seg { display: flex; flex-wrap: wrap; width: 100%; }
