@@ -879,80 +879,6 @@ const hexOfRgb = (s) => {
 const EXEMPTIONS = [];
 const WIDTHS = [{ w: 1280, h: 900 }, { w: 640, h: 900 }, { w: 380, h: 420 }];
 
-/** #2214's ORACLE (the owner's BL1 A+B, BL2 A, BL3 A, 2026-10-06): which fit step the bar should be on, measured here and
- *  never read from the frame's `data-bar-fit` or its arithmetic. Each candidate row is FORCED with this file's own
- *  stylesheet (no wrap, no shrink, no spacer, the bar's controls box sized to its content) and read as laid out
- *  (`scrollWidth`); the room is the controls box's width before anything is forced. The frame derives every step from
- *  one measurement of the full row by subtraction; this lays each candidate out for real, so the two are partners and
- *  neither is the other (docs/34, shape 2). Within 1px of the room the answer is ambiguous, and both neighbors are
- *  accepted (`also`). At the narrow tier (#2262, the owner's A) the bar's rows are its own, labels and product name
- *  already dropped: the one candidate is its designed first row (`rows` with a file row, `logo` without), and past it
- *  the brand switcher's name is cut. */
-const FIT_ORACLE = () => {
-  const bm = document.querySelector('[data-p3="bar-main"]');
-  const narrow = document.querySelector('[data-p3="frame"]')?.dataset.w === 'narrow';
-  const room = bm.getBoundingClientRect().width;
-  const st = document.createElement('style');
-  document.head.append(st);
-  const FORCE = '.p3-bar-main{flex:none!important;width:max-content!important;flex-wrap:nowrap!important}.p3-bar-main>*{flex-shrink:0!important}'
-    + '.p3-bar-main>.p3-spacer{flex:0 0 0!important}.p3-bar-break,.p3-bar-spacer2{display:none!important}';
-  const need = (css) => { st.textContent = FORCE + css; return bm.scrollWidth; };
-  const full = need('.p3-tile-label{display:block!important}.p3-mark-name{display:inline!important}');
-  const glyphs = need('.p3-tile-label{display:none!important}.p3-mark-name{display:inline!important}');
-  const logo = need('.p3-tile-label{display:none!important}.p3-mark-name{display:none!important}');
-  const fileRow = !!bm.querySelector('.p3-bar-break');
-  // The two rows' first row: the controls before the plugin's row break, the rest taken out of the row.
-  const rows = fileRow ? need('.p3-tile-label{display:none!important}.p3-mark-name{display:none!important}.p3-bar-break~*{display:none!important}') : null;
-  st.remove();
-  const steps = narrow ? [fileRow ? ['rows', rows] : ['logo', logo]]
-    : [['full', full], ['glyphs', glyphs], ['logo', logo], ...(fileRow ? [['rows', rows]] : [])];
-  // Past the last row that fits as it is, the brand switcher's name is cut short (Q83 A).
-  const pick = (slack) => steps.find(([, x]) => x <= room + slack)?.[0] ?? 'trim';
-  const step = pick(0), lo = pick(-1), hi = pick(1);
-  return { narrow, room: Math.round(room * 10) / 10, full, glyphs, logo, rows, fileRow, step, also: [...new Set([lo, step, hi])] };
-};
-/** The bar as DRAWN, classified from the render alone: which labels and which name show, whether the brand switcher's
- *  name is cut short, and how its controls fall into rows. CUT is the name's box narrower than its text, the text
- *  measured by a canvas in the name's own computed font (so in whatever size the tier sets), by more than 1/16px. A
- *  fraction of a pixel: whole-pixel `scrollWidth` and `clientWidth` round it away, so the 0.27px cut at 590, ellipsis
- *  drawn, used to read as whole (#2272). Measured, canvas and layout agree to 0.013px at 14px and 12px. The frame reads
- *  its cut another way (its text's Range against its box), so the two are partners (docs/34, shape 2). `full`, `glyphs` and `logo`
- *  are one row (every tile at one top, the controls box one control tall), the name whole; `rows` is the narrow tier's
- *  two (Pages, Figma and Apply Theme on the second, Apply Theme at its right edge), the name whole; `trim` is the same
- *  rows (one row where there is no file row) with the name cut. Anything else is reported as `other`. */
-const FIT_SEEN = () => {
-  const bm = document.querySelector('[data-p3="bar-main"]');
-  const drawn = (n) => !!n && n.getClientRects().length > 0 && n.getBoundingClientRect().width > 0 && getComputedStyle(n).display !== 'none';
-  // The labels of the tiles drawn: a tile not drawn at all (Minimize while the link is off, #2949) has no label to show.
-  const labels = [...bm.querySelectorAll('.p3-tile-label')].filter((l) => drawn(l.closest('.p3-tile'))).map(drawn);
-  const name = drawn(bm.querySelector('.p3-mark-name'));
-  const bn = bm.querySelector('[data-p3="brand-switcher"] .p3-brand-name');
-  const textW = (n) => {
-    const cs = getComputedStyle(n), g = document.createElement('canvas').getContext('2d');
-    g.font = cs.font;
-    g.letterSpacing = cs.letterSpacing;
-    return g.measureText(n.textContent).width;
-  };
-  const cut = drawn(bn) && bn.getBoundingClientRect().width < textW(bn) - 1 / 16;
-  const HOOKS = ['product-mark', 'brand-switcher', 'verdict', 'theme-toggle', 'agent-toggle', 'activity-open', 'export-open', 'figma-open', 'apply-to-figma'];
-  const ctl = (k) => { const n = bm.querySelector(`[data-p3="${k}"]`); return k === 'product-mark' ? n : n?.closest('button') ?? n; };
-  const boxes = HOOKS.map((k) => [k, ctl(k)]).filter(([, n]) => drawn(n)).map(([k, n]) => { const r = n.getBoundingClientRect(); return { k, top: r.top, bottom: r.bottom, right: r.right, mid: (r.top + r.bottom) / 2 }; });
-  const rows = [];
-  for (const b of boxes) { const row = rows.find((r) => Math.abs(r[0].mid - b.mid) < 8); if (row) row.push(b); else rows.push([b]); }
-  const tileTops = [...bm.querySelectorAll('.p3-tile')].filter(drawn).map((t) => t.getBoundingClientRect().top);
-  const tall = Math.max(...boxes.map((b) => b.bottom - b.top));
-  const box = bm.getBoundingClientRect();
-  const oneRow = rows.length === 1 && Math.max(...tileTops) - Math.min(...tileTops) <= 1 && box.height <= tall + 1;
-  const row2 = rows[1]?.map((b) => b.k) ?? [];
-  const applyBox = boxes.find((b) => b.k === 'apply-to-figma');
-  const twoRows = rows.length === 2 && JSON.stringify(row2) === JSON.stringify(['figma-open', 'apply-to-figma']) && !!applyBox && Math.abs(applyBox.right - box.right) <= 1;
-  const all = labels.length > 0 && labels.every(Boolean), none = labels.every((x) => !x);
-  const fileRow = !!bm.querySelector('.p3-bar-break');
-  const step = cut ? (none && !name && (fileRow ? twoRows : oneRow) ? 'trim' : 'other')
-    : all && name && oneRow ? 'full' : none && name && oneRow ? 'glyphs' : none && !name && oneRow ? 'logo' : none && !name && twoRows ? 'rows' : 'other';
-  return { step, cut, labels: labels.filter(Boolean).length, of: labels.length, name, rows: rows.map((r) => r.map((b) => b.k).join(' ')), height: Math.round(box.height), tall: Math.round(tall) };
-};
-
 /** The places a slice has moved into the two panes (S2: Color › Palettes; S3: Brand; S4a: Color › Surfaces & fills;
  *  S5.2: Color › Interactive; S6.2: Type; S7: Shape; S9.2: Depth & motion; S10: Layout; S8.2: Components, the last tab).
  *  Every place, since the legacy frame went in H12 (#2289): a place not here fails by name. */
@@ -3339,6 +3265,14 @@ for (const host of ['web', 'figma']) {
         const stillOn = await page.evaluate(() => !!document.querySelector('[data-p3="menu-page"] [data-p3="token-list"]'));
         ok(stillOn && !!sem && (sem[1] ?? '').includes(TOK_SEMANTIC_ALIAS) && !(await tokRow(TOK_PRIMITIVE.path)),
           `${where}: the page's Semantics tab redraws the list in place, on the Tokens page (Semantics: ${TOK_SEMANTIC.path} → ${TOK_SEMANTIC_ALIAS}; row ${JSON.stringify(sem)}, page ${stillOn ? 'kept' : 'left'})`);
+        // #6406: the groups sit under the page's title, so their titles are h2. Read on both tabs, each group named by its title.
+        // MUTATION: the level dropped from the Tokens page's `palSection` call → this arm, by name, on both tabs.
+        for (const [tab, sel] of [['Primitives', '[data-p3="token-tier-primitive"]'], ['Semantics', '[data-p3="token-tier-semantic"]']]) {
+          await hooks.click(page.locator(sel).first());
+          const heads = await page.evaluate(() => [...document.querySelectorAll('[data-p3="menu-page"] :is(h1, h2, h3, h4, h5, h6)')].filter((n) => n.getClientRects().length > 0).map((n) => `${n.tagName.toLowerCase()} ${n.textContent}`));
+          const levels = heads.map((x) => Number(x[1])), skips = heads.filter((_, i) => i > 0 && levels[i] > levels[i - 1] + 1);
+          ok(heads[0] === `h1 ${TOKENS_TITLE}` && heads.length >= 3 && skips.length === 0, `#6406 ${where}: on ${tab}, Tokens' headings go down one level at a time (${skips.length ? `skipped to ${skips.slice(0, 3).join(', ')}` : `${heads.length} headings, ${heads.slice(0, 3).join(' | ')}`})`);
+        }
         const mt = await measure(page, `${where} / Tokens`, host, w);
         // A full-width area, as Export is: the rail and the bar, no tab row; the list itself is a lent legacy view
         // (`INSPECT_LEGACY`), measured by its own arms above, so the chrome here is the rail, the bar and the heading.
@@ -15446,17 +15380,12 @@ for (const { w, h } of WIDTHS) {
         for (const x of bp.white) ok(x.bg && x.edge && x.chev, `${where}: bar menus: ${x.k} is a white button with an edge and ▾ (white ${x.bg}, edge ${x.edge}, ▾ ${x.chev})`);
         ok(bp.white.length === 1, `${where}: bar menus: the brand switcher measured (${bp.white.map((x) => x.k).join(', ')})`);
         ok(bp.tiles.length === 0, `${where}: bar tiles: none on the ${host} bar; ${host === 'web' ? 'its tiles moved to the rail (Q2909.9 A)' : 'its tiles moved to the rail (#2909), Agent, the last, with them (#5866)'} (${bp.tiles.map((x) => x.k).join(', ')})`);
-        // #2214 (BL1 A+B, BL3 A): above the narrow tier every label drops together when the full bar would not fit on
-        // one row, which `FIT_ORACLE` measures; an ambiguous width (within 1px) accepts either.
-        const fit29 = narrow ? null : await page.evaluate(FIT_ORACLE);
-        const dropped = narrow || fit29.also.every((x) => x !== 'full');
-        const either = !narrow && !dropped && fit29.also.some((x) => x !== 'full');
         for (const t of bp.tiles) {
           const want = TILE_LABEL[t.k];
           const nameOk = t.k === 'export-open' ? t.name === 'Export' : t.k === 'activity-open' ? /^Activity(, |$)/.test(t.name ?? '') : t.k === 'theme-toggle' ? /^Theme: /.test(t.name ?? '') : t.k === 'agent-minimize' ? t.name === 'Minimize' : /^Verdict: .+\. Open Inspect, Contrast$/.test(t.name ?? '');
           const tipOk = t.k === 'verdict' ? t.name === `Verdict: ${t.tip}. Open Contrast` : t.tip === t.name;
-          ok(t.borderless && t.clear && t.glyph && (either ? t.label === null || t.label === want : dropped ? t.label === null : t.label === want) && t.labelHidden && nameOk && tipOk && t.tipHidden,
-            `${where}: bar tiles: ${t.k} is borderless (${t.borderless && t.clear}) with its glyph (${t.glyph}), ${narrow ? 'its label dropped' : dropped ? 'its label dropped, as the full bar would not fit on one row (#2214)' : `labelled "${want}"`} ("${t.label}"), named "${t.name}", its tooltip "${t.tip}"${fit29 ? ` (fit ${fit29.step}: need ${fit29.full} in ${fit29.room})` : ''}`);
+          ok(t.borderless && t.clear && t.glyph && (narrow ? t.label === null : t.label === want) && t.labelHidden && nameOk && tipOk && t.tipHidden,
+            `${where}: bar tiles: ${t.k} is borderless (${t.borderless && t.clear}) with its glyph (${t.glyph}), ${narrow ? 'its label dropped' : `labelled "${want}"`} ("${t.label}"), named "${t.name}", its tooltip "${t.tip}"${fit29 ? ` (fit ${fit29.step}: need ${fit29.full} in ${fit29.room})` : ''}`);
         }
         // #5866 (owner decision, 2026-12-22, replacing #4992 S1's white Updates button): the plugin's bar has one filled
         // control, Updates; the web's has none.
@@ -16667,66 +16596,23 @@ for (const host of ['web', 'figma']) {
 
 // =============================================================================================
 // 29d. #2214, the bar's fit (the owner's BL1 A+B, BL2 A, BL3 A and Q83 A, 2026-10-06), both hosts, both themes, swept
-//      across 380–1280: the long brand name every 10px, "prism3" every 30px plus 640, 800, 1000 and 1280 (a coarser
-//      grid for the short name keeps the section near two minutes). Above the narrow tier the bar is one row whenever
-//      it fits; when the full bar would not, every tile label drops together, then the product name beside the logo,
-//      then (the plugin, which has a file row) the narrow tier's two rows, then the brand switcher's name is cut short
-//      with an ellipsis (Q83 A). Never any other wrap: the drawn rows never exceed the step's (1 for full, glyphs and
-//      logo; 2 for rows and, on the plugin, trim; 1 for trim on the web).
-//   · THE EXPECTED STEP is `FIT_ORACLE`'s: each candidate row laid out for real under this file's own forcing
-//     stylesheet and read by `scrollWidth`, against the controls box's width. Never a number written here, and never
-//     the frame's `data-bar-fit`.
-//   · THE DRAWN STEP is `FIT_SEEN`'s, classified from the render alone (labels, name, a cut brand name, rows, tops).
-//   · ACCESSIBLE NAMES are the browser's computed names (CDP `Accessibility.getPartialAXTree`) of every bar control and
-//     the mark, identical at every width, the narrow tier included, to the same brand's at 1280, where the full bar
-//     shows (asserted). While the brand switcher's name is cut, its computed name and its tooltip are the full name.
-//   · A LONG NAME GIVES WAY SOONER: at some width its step is further along than "prism3"'s, and never behind it.
-//   · THE NARROW TIER (560 and below) keeps its own rows (section 29): the labels and the product name dropped, and on
-//     the plugin the file row below. Since #2262 (the owner's A, 2026-10-09) it takes Q83 A's step too: when its first
-//     row would not fit, the switcher's name is cut, and the bar still draws no more rows than its narrow layout allows
-//     (the plugin 2, the web 1). The long name is swept here every 10px from 560 down to 380 like every other width,
-//     held to the oracle's step, the rows, the computed name and the tooltip, and each host must reach the cut name at
-//     this tier. Down to 380 and back up, the switcher carries a `title` only while its name is cut, so a tooltip set at
-//     `trim` cannot linger.
-// Mutations, each failing here by name: (a) no label drop, (b) the product name never drops, (c) straight to the two
-// rows, (d) the frame's measurement ignores the brand switcher's width, (e) the web excluded, (f) no truncation; and
-// for #2262, (g) the narrow tier's early return put back, (h) no tooltip while the name is cut at the narrow tier. See
-// the progress entries.
+//      across 380–1280 with a long brand name, every 30px plus 640, 800, 1000 and 1280. The bar is one row; when it would
+//      not fit, the brand switcher's name is cut short with an ellipsis (Q83 A), and only then does it carry a tooltip.
+//      The cut is read from the render alone, never from the frame's `data-bar-fit`. (The steps that dropped the tiles'
+//      labels, the product name and a second row left the frame with #3010; the bar had held none of them since #2909.)
+// Mutations, each failing here by name: `fitBar` never cutting (`trim` always false) → `#2214 29d figma light: the bar is one
+// row, …`; `measureFit` leaving the switcher out → the same arm.
 // =============================================================================================
 if (runs('29d')) {
-console.log('\n29d. #2214: the bar gives way in order, by a measured fit');
+console.log('\n29d. #2214: the bar cuts the brand name, by a measured fit');
 {
   const LONG_NAME = 'northwind-outdoor-supply-co';
   const LONG_BRAND = { root: 'nw', modes: ['light'], primary: { l: 0.55, c: 0.15, h: 262 }, neutral: { hue: 262, chroma: 0.006, auto: true }, id: LONG_NAME };
   const sweep = (step) => { const out = []; for (let w = 1280; w >= 380; w -= step) out.push(w); return out; };
-  const FIT_WIDTHS = {
-    long: sweep(10),
-    short: [...new Set([...sweep(30), 1000, 800, 640])].sort((x, y) => y - x),
-  };
-  const ORDER = ['full', 'glyphs', 'logo', 'rows', 'trim'];
-  const MAX_ROWS = { full: 1, glyphs: 1, logo: 1, rows: 2 };
-  const AX_HOOKS = ['product-mark', 'brand-switcher', 'verdict', 'theme-toggle', 'agent-toggle', 'activity-open', 'export-open', 'figma-open', 'apply-to-figma'];
-  /** The computed accessible name of each bar control present, by hook. */
-  const axBar = async (cdp) => {
-    const { root } = await cdp.send('DOM.getDocument', { depth: 0 });
-    const out = {};
-    for (const k of AX_HOOKS) {
-      const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: `[data-p3="top-bar"] [data-p3="${k}"]` });
-      if (!nodeId) continue;
-      const { nodes } = await cdp.send('Accessibility.getPartialAXTree', { nodeId, fetchRelatives: false });
-      out[k] = nodes.find((n) => !n.ignored)?.name?.value ?? null;
-    }
-    return out;
-  };
+  const FIT_WIDTHS = [...new Set([...sweep(30), 1000, 800, 640])].sort((x, y) => y - x);
   const settle = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-  let states = 0;
-  const trimmedOn = { web: 0, figma: 0 };
-  const narrowTrim = { web: 0, figma: 0 };
-  // #2909: neither host's bar holds tiles or a product mark now (the rail does: the plugin's since phase 1, the web's since
-  // Q2909.9 A), so the stepped fit (labels, then the name, then two rows) has nothing left to give way. What is left of
-  // #2214 and Q83 A is held below on both hosts: one row, and the cut name's tooltip. (`axBar`, `ORDER`, `MAX_ROWS` and the
-  // web's stepped sweep went with the steps.)
-  void states; void trimmedOn; void narrowTrim; void axBar; void ORDER; void MAX_ROWS;
+  // #2909, #3010: neither host's bar holds tile labels, a product mark or a file row, so the steps that dropped them are
+  // gone from `fitBar`. What is left of #2214 and Q83 A is held below on both hosts: one row, and the cut name's tooltip.
   // #2909, the bar (round 4; the web's since Q2909.9 A): the brand switcher, then, in the plugin, Update file, on ONE row at
   // every width from 1280 down to 380, the long name included; Update file always drawn whole on that row; and while the
   // switcher's name is cut its computed name and its tooltip are the full name (Q83 A), and only then. Classified from the
@@ -16739,7 +16625,7 @@ console.log('\n29d. #2214: the bar gives way in order, by a measured fit');
       await page.waitForFunction((n) => document.querySelector('[data-p3="brand-switcher"] .p3-brand-name')?.textContent === n, LONG_NAME, { timeout: 5000 }).catch(() => {});
       const wrong = [];
       let cuts = 0;
-      for (const w of [...new Set([...FIT_WIDTHS.short, 380])]) {
+      for (const w of [...new Set([...FIT_WIDTHS, 380])]) {
         await page.setViewportSize({ width: w, height: 900 });
         await settle(page);
         const b = await page.evaluate(() => {
@@ -16757,7 +16643,7 @@ console.log('\n29d. #2214: the bar gives way in order, by a measured fit');
         if (!b.oneRow || !b.inside || (b.tip !== null) !== b.cut || (b.tip !== null && b.tip !== LONG_NAME)) wrong.push(`${w}: ${JSON.stringify(b)}`);
       }
       // The plugin's long name meets Update file and is cut; the web's has the bar to itself, so a cut is not required there.
-      ok(wrong.length === 0 && (host === 'web' || cuts > 0), `29d ${host} ${theme}: the bar is one row, ${host === 'web' ? 'the brand alone' : 'the brand then Update file'}, at every width; the long name is cut at ${cuts} width(s), its tooltip the full name only then (#2909) (${wrong.join(' | ') || 'every width'})`);
+      ok(wrong.length === 0 && (host === 'web' || cuts > 0), `#2214 29d ${host} ${theme}: the bar is one row, ${host === 'web' ? 'the brand alone' : 'the brand then Update file'}, at every width; the long name is cut at ${cuts} width(s), its tooltip the full name only then (#2909) (${wrong.join(' | ') || 'every width'})`);
       ok(errors.length === 0, `29d ${host} ${theme}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
     } catch (e) {
       ok(false, `29d ${host} ${theme}: the case stopped at a step that threw — ${stopped(e)}`);
@@ -18623,10 +18509,10 @@ for (const [form, pin] of [['stored hue 0', { l: 0.3211, c: 1.2e-8, h: 0 }], ['l
 //     than the bar now draws; the tooltip used to follow the step there. (§29d's 590 is not that case: there the row
 //     is 0.27px too wide and the name really is cut, with its ellipsis; FIT_SEEN used to read that cut as whole.)
 //     This builds the case on every machine. At a width 2px wider than the plugin's first row
-//     needs (FIT_ORACLE's own reading), one first-row control is made 4px wider and the frame re-measures (a font load,
+//     needs (its oracle's own reading), one first-row control is made 4px wider and the frame re-measures (a font load,
 //     one of its own re-measure signals); then the extra width is taken off with nothing the frame re-measures on (an
 //     inline style), and the window resized. The frame's sum is now 4px too wide, so it stays on `trim`, and the name
-//     fits its box: the bar must draw two rows (FIT_SEEN), the name whole, and no tooltip. Two controls hold the
+//     fits its box: the bar must draw two rows, the name whole, and no tooltip. Two controls hold the
 //     fixture to what it claims: before the inflation the bar draws `rows`, and with it the name is really cut and the
 //     tooltip is the name.
 // Mutation, failing here by name in every environment: `fitBar`'s tooltip from the step alone, not the cut.
