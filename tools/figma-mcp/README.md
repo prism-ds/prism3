@@ -185,7 +185,7 @@ The loop:
    place; run `done` once you have read what you need.
 4. Check `ok`. On `ok: false`, `error` says why the command was not run (`unknown-command`,
    `bad-version`, `bad-args`, `stale`, `busy` while another write runs, `newer-file` when a newer release wrote the file,
-   `handler-threw`); otherwise `result.verdict` is the panel's
+   `needs-person` when `panels-clean` would remove style-guide tables, which the mailbox can't ask about, `handler-threw`); otherwise `result.verdict` is the panel's
    own verdict and `result.data` holds the detail.
 
 On a fresh file, send `file-setup` again after `apply-theme`: setup draws the Cover only from the brand the file

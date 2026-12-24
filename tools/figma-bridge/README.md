@@ -335,7 +335,13 @@ list them. A confirm whose check found neither, and no hand edits to overwrite, 
 are asked, and decline, cancel, a failed question and a timeout write nothing. The wording, and asking when there is
 no check to read, are owner-approved 2026-12-07 (#5110). The suite's `unrecorded/…` arms hold this.
 
-`panels-clean` and any other write that removes nodes aren't asked about yet.
+**So is every `panels-clean` confirm** (#4994). The question says how many usage panels, specs or style-guide tables the
+count listed, and a count that found none isn't asked about. Tables take minutes to draw again, so a session that can't be asked is refused, and nothing is sent. For
+the other two, that session's confirm is sent as before.
+
+**A yes is good for one window.** Every question here names a file, and its confirm goes to the window that was connected
+when the person was asked. If another window has connected since, nothing is sent and nothing is written: run the check
+again in the file they mean. A confirm sent without a question isn't held to a window.
 
 ## What an agent reads on connecting (#3300)
 
