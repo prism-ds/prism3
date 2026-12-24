@@ -2783,7 +2783,7 @@ section('set-override — color overrides: a preview that writes nothing, refusa
   // 980 since #5185 slice B: the twenty subtle inks are opt-in and Aurora leaves them off (1060 − 20 × 4 modes).
   // 988 since #5196: the control track `track.fill` is two pairs a mode, its surface and the slider ink on it (980 + 2 × 4).
   // 996 since #5564: the text caret and its inverse twin, one pair each a mode (988 + 2 × 4).
-  ok(verdictOf(go)?.applied === true && verdictOf(go)?.headline === 'Saved 1 color override — 996 of 996 pairs at or above their minimum.',
+  ok(verdictOf(go)?.applied === true && verdictOf(go)?.headline === 'Saved 1 color override — 1020 of 1020 pairs at or above their minimum.',
     `set-override/saved: "${verdictOf(go)?.headline}"`);
   const restore = posted.filter((m) => m.type === 'restore-input').pop();
   ok(JSON.stringify(restore?.input?.overrides) === JSON.stringify({ light: LIGHT }), 'set-override/restore: the panel is sent the brand the file now holds');

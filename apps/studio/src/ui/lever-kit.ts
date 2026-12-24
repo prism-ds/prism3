@@ -316,7 +316,7 @@ export const onCommitted = (el: HTMLInputElement, commit: (value: string) => voi
  * A drag's writes, once per frame (#2487 B1). An `input` that fires on every pointer move ran the page's whole edit, a
  * full re-resolve and a `localStorage` write, per tick. `perFrame` hands `run` the latest value once per animation
  * frame, and holds the store's persist from the first `input` until the control is released, so a drag stores once.
- * The release (`change`, `pointerup`, `pointercancel`, `blur`, or `QUIET_MS` with no `input`) runs a value still waiting first. The control's own
+ * The release (`change`, `keyup`, `pointerup`, `pointercancel`, `blur`, the page closing, or `QUIET_MS` with no `input`) runs a value still waiting first. The control's own
  * readout (`aria-valuetext`) stays the caller's to write at once.
  * While a pointer is pressed on the control, `QUIET_MS` does not release it (#2641): a drag that pauses, or one frame
  * that runs long under load, released the hold mid-gesture, and the pointer's release then wrote a second time. The
@@ -324,6 +324,8 @@ export const onCommitted = (el: HTMLInputElement, commit: (value: string) => voi
  */
 /** How long a held control may sit with no `input` before its value is stored anyway (not while a pointer is pressed). */
 const QUIET_MS = 400;
+/** The keys that step a range input. */
+const STEP_KEY = /^(?:Arrow(?:Left|Right|Up|Down)|Page(?:Up|Down)|Home|End)$/;
 export const perFrame = <T>(el: HTMLElement, run: (v: T) => void): ((v: T) => void) => {
   // The pending write's cancel. #4465: it runs on the task after the frame, not in the frame callback, because the
   // write can scroll: under reduced motion its preview reveal is one instant scroll, made in the edit. A script scroll
@@ -334,8 +336,19 @@ export const perFrame = <T>(el: HTMLElement, run: (v: T) => void): ((v: T) => vo
   let quiet = 0;
   let pressed = false;
   const flush = (): void => { if (pending) { pending(); pending = null; run(next); } };
-  const release = (): void => { pressed = false; clearTimeout(quiet); flush(); if (held) { held = false; releasePersist(); } };
-  for (const t of ['change', 'pointerup', 'pointercancel', 'blur']) el.addEventListener(t, release);
+  // A held arrow key fires `input` and `change` on every repeat (#6131), so while one is down a `change` is not the release:
+  // the value waits for its frame, as a drag's does, and letting go of the key (or leaving the control) stores the last one.
+  let keyed = false;
+  const release = (): void => {
+    pressed = keyed = false;
+    clearTimeout(quiet);
+    window.removeEventListener('pagehide', release);
+    flush();
+    if (held) { held = false; releasePersist(); }
+  };
+  el.addEventListener('keydown', (e) => { if (STEP_KEY.test(e.key)) keyed = true; });
+  el.addEventListener('change', () => { if (!keyed) release(); });
+  for (const t of ['keyup', 'pointerup', 'pointercancel', 'blur']) el.addEventListener(t, release);
   el.addEventListener('pointerdown', () => { pressed = true; });
   return (v) => {
     next = v;
@@ -344,6 +357,8 @@ export const perFrame = <T>(el: HTMLElement, run: (v: T) => void): ((v: T) => vo
       holdPersist();
       // A control a repaint replaced mid-drag gets no release of its own; the pointer's, anywhere, is the drag's end.
       for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, release, { once: true, capture: true });
+      // The page can close before the key or the pointer is let go: what is on screen is stored on the way out.
+      window.addEventListener('pagehide', release);
     }
     if (!pending) pending = afterFrame(() => { pending = null; run(next); if (!el.isConnected) release(); });
     // And a value set with no release at all (an `input` and nothing after it) is stored once things go quiet.

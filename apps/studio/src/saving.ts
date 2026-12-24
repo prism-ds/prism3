@@ -13,23 +13,28 @@ import { brandTheme, resolvePreview, serializeBrandInput, toDesignMd, type Brand
 import { BRAND_KEY, clearInput, persistInput, restoreSession, type LocalStore } from './persist-local';
 import type { Origin, Provenance } from './provenance';
 import { migrateStoredInput } from './state/legacy-input';
+import { resolvedModes } from './state/verdict';
 
 /** The browser's storage, or null when it is blocked: reading the property itself throws then. */
 export const openStore = (): LocalStore | null => { try { return window.localStorage; } catch { return null; } };
 
+/** A brand's theme, and what the pages draw from it. */
+export type Made = { readonly theme: ReturnType<typeof brandTheme>; readonly rp: ReturnType<typeof resolvePreview> };
+
 /** What the browser holds. `text` is the stored entry as it is, for a brand this build can't open. */
 export type Saved =
   | { readonly kind: 'none' }
-  | { readonly kind: 'brand'; readonly input: BrandInput; readonly origin: Origin; readonly baseline: BrandInput; readonly notes: readonly string[]; readonly icons: boolean }
+  | { readonly kind: 'brand'; readonly input: BrandInput; readonly origin: Origin; readonly baseline: BrandInput; readonly notes: readonly string[]; readonly icons: boolean;
+    /** `input` as the check worked it out, so opening it doesn't work it out again (#6132). */
+    readonly made: Made }
   /** The engine refuses it (#1989). */
   | { readonly kind: 'refused'; readonly input: BrandInput; readonly message: string }
   /** Not a brand this build can read: damaged, or stored by another version (#6060). */
   | { readonly kind: 'unreadable'; readonly text: string };
 
-const refusal = (b: BrandInput): string | null => {
-  // Resolved, the two calls `initSession` makes: `brandTheme` alone lets through a brand `resolvePreview` refuses (#1989).
-  try { resolvePreview(brandTheme(b)); return null; } catch (e) { return (e as Error).message; }
-};
+/** Resolved, the two calls `initSession` makes: `brandTheme` alone lets through a brand `resolvePreview` refuses (#1989).
+ *  Throws what the engine refuses it with. */
+const make = (b: BrandInput): Made => { const theme = brandTheme(b); return { theme, rp: resolvePreview(theme, undefined, resolvedModes(theme)) }; };
 
 /** The saved brand, ready to open.
  *
@@ -49,12 +54,13 @@ export const readSaved = (store: LocalStore | null): Saved => {
   if ('text' in stored) return { kind: 'unreadable', ...stored };
   const mg = migrateStoredInput(stored.input);
   const input = mg.input as BrandInput;
-  const message = refusal(input);
-  if (message !== null) return { kind: 'refused', input: stored.input, message };
   const own = stored.baseline === stored.input;
   const baseline = own ? input : migrateStoredInput(stored.baseline).input as BrandInput;
-  const kept = own || refusal(baseline) === null;
-  return { kind: 'brand', input, origin: kept ? stored.origin : { kind: 'file' }, baseline: kept ? baseline : input, notes: mg.notes, icons: !!mg.icons };
+  let kept = own, made: Made;
+  // The baseline first: `resolvedModes` holds one theme, and the one opened is the one read next.
+  if (!own) try { make(baseline); kept = true; } catch { /* refused: not kept */ }
+  try { made = make(input); } catch (e) { return { kind: 'refused', input: stored.input, message: (e as Error).message }; }
+  return { kind: 'brand', made, input, origin: kept ? stored.origin : { kind: 'file' }, baseline: kept ? baseline : input, notes: mg.notes, icons: !!mg.icons };
 };
 
 /** A saved brand Studio couldn't open, as a file: a refused one as design.md, the format Import reads back, and one this

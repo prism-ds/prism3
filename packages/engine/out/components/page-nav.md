@@ -83,6 +83,14 @@ Page titles in sentence case, matching each page heading.
 
 - **Labels:** Each item is its page's own title, short and in sentence case: "Log in", "Create account", "Orders". The landmark's label names the area, such as "Account".
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `items` | `items`: `nav-item`, 2 to 6 | — | `wrap`: the items wrap onto more rows |
+
 ## Related components
 
 - **Built from:** `nav-item`
