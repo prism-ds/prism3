@@ -906,7 +906,7 @@ console.log("\n4d. The file's brand changed under the panel: load it or replace 
   const loaded = await reads('teammate-brand');
   const took = await posts('brand-taken');
   ok(took.length === 1 && took[0].sent === 7, `#6009 panel: once the file's brand is on screen, the host is told so (${JSON.stringify(took.map((m) => m.sent))})`);
-  const undo = page.locator('[data-p3="bar-main"] [data-p3="undo-load"]');
+  const undo = page.locator('[data-p3="undo-reset"]');   // Load goes through Reset, so its Undo is Reset's (#5866)
   await undo.waitFor({ timeout: 4000 }).catch(() => {});
   const offered = await undo.count();
   if (offered) await hooks.click(undo);
