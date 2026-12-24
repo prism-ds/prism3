@@ -1076,6 +1076,8 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
       rec.t = now();
       rec.at = ++stamp;
       rec.result = resultOf(n, rec.t ?? now());
+      // #6352: the plugin's own clean read as it opens is not a result to look at: nobody ran it. A failed one is.
+      if (k === 'readback' && n.state !== 'bad') { unseenBy.delete(k); continue; }
       landed.set(k, n.state === 'bad' ? kindOf(false, n.verdict, n.failed) : 'ok');
     }
     // #3326 PR 2 (Q3326.4 A): Update file's run, one row. It starts when a new run is lent (the last result becomes history,
