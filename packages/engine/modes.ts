@@ -930,6 +930,23 @@ export const shownColors = (roles: Readonly<Record<string, { hex: string; alpha?
 export const contrastOnSurface = (ink: RGB, roles: Parameters<typeof shownColors>[0], key: string, format: Theme['colorFormat'] = 'hex'): number =>
   Math.min(...shownColors(roles, key, format).map((g) => contrast(ink, g)));
 
+/** One contrast check a role is held to in a mode: its ratio on `against`, and the floor it must reach. `pair` says which of
+ *  the role's checks it is: `own`, the ground the role is placed on; `second`, its `alsoAgainst`; `tier`, a `tierChecks`. */
+export type ContrastCheck = { readonly role: string; readonly pair: 'own' | 'second' | 'tier'; readonly against: string; readonly ratio: number; readonly min: number };
+/**
+ * EVERY CONTRAST CHECK OF A MODE (#6057), the one list of what a mode is held to. `tree.ts` counts it into `modeChecks`
+ * and `modePass`, and Studio's verdict and Contrast page draw it, so a screen cannot count fewer checks than the engine.
+ * A second pair has no stored ratio (`AlsoAgainst`), so it is measured here from the final colors, as the sweep that ends
+ * `resolveMode` does; a partner missing from the mode reads 0, a failure rather than a skip. `format` is the brand's, for
+ * a see-through partner (#5792).
+ */
+export const contrastChecks = (m: Pick<ModeResult, 'roles' | 'tierChecks'>, format: Theme['colorFormat'] = 'hex'): ContrastCheck[] => [
+  ...Object.entries(m.roles).filter(([, r]) => r.min > 0).map(([role, r]) => ({ role, pair: 'own' as const, against: r.against, ratio: r.ratio, min: r.min })),
+  ...Object.entries(m.roles).flatMap(([role, r]) => (r.alsoAgainst ? [{ role, pair: 'second' as const, against: r.alsoAgainst.against,
+    ratio: m.roles[r.alsoAgainst.against] ? contrastOnSurface(hexToRgb(r.hex), m.roles, r.alsoAgainst.against, format) : 0, min: r.alsoAgainst.min }] : [])),
+  ...(m.tierChecks ?? []).map((c) => ({ role: c.role, pair: 'tier' as const, against: c.against, ratio: c.ratio, min: c.min })),
+];
+
 const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<string, Step[]>): ModeResult => {
   const ns = theme.namespace;
   const r2p = theme.roleToPalette;

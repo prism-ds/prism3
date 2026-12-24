@@ -36,7 +36,7 @@ import { FOREGROUND_FILLS_DESC, pageOf, placeOfPage } from '../shell/pages';
 import { modeLabel } from '../shell/preview';
 import type { PageLends } from './brand';
 import { choice, redrawKept } from '../ui/lever-kit';
-import { CONTRAST_VIEW_COPY, floorSteps, groundHexer, rolePairs, type PairMode } from '../state/contrast-pairs';
+import { CONTRAST_VIEW_COPY, floorSteps, groundHexer, rolePairs } from '../state/contrast-pairs';
 import { paintGrounds, paintPairs, showRoles, type ContrastNav } from './contrast-views';
 import { disabledSection, foregroundSection, interactiveSection } from './sections/index';
 import { SG_SURFACES, el, ground, groupCards, oppositeOf, sgContext, type SgRole } from './sections/kit';
@@ -108,12 +108,12 @@ export const mountContrastPreview = (host: HTMLElement, cleanups: (() => void)[]
   /** By ground or All pairs (#5095 S1), from the same resolve the verdict reads (one per edit, #4234). */
   const paintView = (): void => redrawKept(body, drawView);
   const drawView = (): void => {
-    const all = resolvedModes(theme) as unknown as readonly PairMode[];
+    const all = resolvedModes(theme);
     const modes = rp.modes.filter((m) => all.some((x) => x.mode === m));
     const cur: string = modes.includes(currentMode) ? currentMode : modes[0];
     const hexOf = groundHexer((p, st) => theme.palettes.find((x) => x.palette === p)?.steps.find((x) => x.key === st)?.hex ?? null);
     const floors = floorSteps(all, modes).map(([m, f]) => [modeLabel(m), f] as const);
-    const d = { all, modes, cur, pairs: rolePairs(all, modes, hexOf), hexOf, verdict: verdictOf(theme, rp.modes), contracts: rp.contracts, modeLabel, floors };
+    const d = { all, modes, cur, pairs: rolePairs(all, modes, hexOf, theme.colorFormat), format: theme.colorFormat, verdict: verdictOf(theme, rp.modes), contracts: rp.contracts, modeLabel, floors };
     (view === 'grounds' ? paintGrounds : paintPairs)(body, d, nav, paintView);
   };
   cleanups.push(subscribe('brand', paint), subscribe('mode', paint));
