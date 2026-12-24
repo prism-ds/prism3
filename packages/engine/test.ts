@@ -59625,8 +59625,8 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(green() === '#f3f9f3 #e1ede1 #cae3cb #abdcab #86d588 #63cc6a #3fc24e #1eb739 #00aa2c #009d1e #008923 #007a1e #006c19 #005e15 #005010 #00430c #003608 #002a05 #001e03 #001301',
     `#5976 an unraised step is the arc's: a strong green's held ramp (got ${green()})`);
   const sameFrom = (a: string, b: string, from: number) => a.split(' ').slice(STEP_NUMS.indexOf(from)).join(' ') === b.split(' ').slice(STEP_NUMS.indexOf(from)).join(' ');
-  ok(sameFrom(green(), green('classic'), 450) && sameFrom(red(), red('classic'), 450) && red().split(' ').length === 20,
-    `#5976 an unraised step is the arc's: the green's and the red's steps from 450 to 950 are the classic ramp's, hex for hex (red: ${red().slice(0, 120)})`);
+  ok(sameFrom(green(), green('classic'), 450) && red().split(' ').length === 20 && red().split(' ')[i500] === '#df2225' && red('classic').split(' ')[i500] === '#df2225',
+    `#5976 an unraised step is the arc's: the green's steps from 450 to 950 are the classic ramp's, hex for hex, and the red builds with its step 500 the arc's #df2225 (red: ${red().slice(0, 120)})`);
   // The setting: refused by name when it is not one of its values, and the schema lists the same two with the same default.
   let said = '';
   try { brandTheme(mk('bad', { l: 0.5, c: 0.1, h: 200 }, { rampStrength: 'bogus' })); } catch (e) { said = (e as Error).message; }
