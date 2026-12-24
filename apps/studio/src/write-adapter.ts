@@ -21,6 +21,7 @@ import type { UiToMain, MainToUi, OfType, Cause, StyleGuideOptions, StyleGuideCa
 import type { ActivityStep, ActivityRunning } from '../../plugin/src/activity-log';
 import type { ScanScope, ScopeRead } from './state/scan-scope';
 import type { LayerScan } from '../../plugin/src/layer-scan-types';
+import type { MatchTargets } from '@prism3/engine';
 import type { ThemeDetail, DetailRow, DetailStyle, StyleKind } from '../../plugin/src/theme-detail';
 
 /** One collision a refused apply names (#1909): what it is, its name, what differs, and its key. */
@@ -78,7 +79,7 @@ export type HostMessage =
   | { kind: 'scan-scope'; scope: ScanScope }
   // #5563: Remap's scan: how far it has got, what it found with the brand's own bindings by id, or why it could not finish.
   | { kind: 'layer-scan-progress'; pages: number; page: number; layers: number }
-  | { kind: 'layer-scan-result'; scan: LayerScan; own: readonly string[] }
+  | { kind: 'layer-scan-result'; scan: LayerScan; own: readonly string[]; targets: MatchTargets | null }
   | { kind: 'layer-scan-error'; message: string }
   | { kind: 'style-guide-tables'; tables: { key: string; title: string; page: string }[] }
   | { kind: 'style-guide-table'; index: number; status: 'drawing' | 'done' | 'failed'; reason: string | null }
@@ -264,6 +265,8 @@ export interface HostCommit {
   scanFile(scope: ScopeRead): void;
   /** #5563: read which layers hold which values, for Remap; `input` is the open brand (Figma only). Answered by
    *  `layer-scan-progress`, then `layer-scan-result` or `layer-scan-error`. */
+  /** #5563: select the layers that hold one of Remap's values, on the canvas (Figma only). */
+  selectLayers(ids: readonly string[]): void;
   scanLayers(scope: ScopeRead, input: Extract<UiToMain, { type: 'layer-scan' }>['input']): void;
   /** #5563: stop the running scan; its result is what was read by then (Figma only). */
   stopScan(): void;
@@ -612,6 +615,11 @@ const kindsOf = (x: unknown, total: number): { kinds?: ChangeKinds } => {
   const [breaks, retired, leaves] = [count(c.breaks), count(c.retired), count(c.leaves)];
   return breaks !== null && retired !== null && leaves !== null && breaks + retired + leaves === total ? { kinds: { breaks, retired, leaves } } : {};
 };
+/** #5563: what a value can be matched to, or null when it is not all there: the page then lists the values and offers no role. */
+const targetsOf = (v: unknown): MatchTargets | null => {
+  const t = v as Partial<MatchTargets> | null | undefined;
+  return t && typeof t.root === 'string' && [t.variables, t.collections, t.textStyles, t.effectStyles].every(Array.isArray) ? t as MatchTargets : null;
+};
 /** #5563: what a scan could read now, checked whole: a scope with a part missing or of the wrong type is `null`. A frame
  *  that is not one is dropped from the list. */
 const scopeFacts = (v: unknown): ScanScope | null => {
@@ -722,7 +730,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   'layer-scan-result': typeof PRISM3_DEV !== 'boolean' || PRISM3_DEV ? (m) => {
     const s = m.scan as Partial<LayerScan> | null | undefined;
     return s && [s.values, s.layers, s.places, s.unreadable, s.unreadPages, m.own].every(Array.isArray) && s.coverage && s.scope
-      ? { kind: 'layer-scan-result', scan: s as LayerScan, own: (m.own as unknown[]).filter(str) } : null;
+      ? { kind: 'layer-scan-result', scan: s as LayerScan, own: (m.own as unknown[]).filter(str), targets: targetsOf(m.targets) } : null;
   } : null,
   'layer-scan-error': typeof PRISM3_DEV !== 'boolean' || PRISM3_DEV ? (m) => ({ kind: 'layer-scan-error', message: str(m.message) && m.message ? m.message : '' }) : null,
   'scan-error': (m) => ({ kind: 'scan-error', message: str(m.message) && m.message ? m.message : '' }),
@@ -970,6 +978,9 @@ const figmaCommit = (): HostCommit => ({
   scanLayers(scope, input) {
     post({ type: 'layer-scan', scope, input });
   },
+  selectLayers(ids) {
+    post({ type: 'select-layers', ids: [...ids] });
+  },
   stopScan() {
     post({ type: 'scan-stop' });
   },
@@ -1074,6 +1085,7 @@ const webCommit = (): HostCommit => ({
   requestStyleGuideCatalog() {/* no file on web (S11.2) */},
   scanFile() {/* no file on web: Start imports a report there (#2075 S2, Q-SR2 A) */},
   scanLayers() {/* no file on web (#5563) */},
+  selectLayers() {/* no canvas on web (#5563) */},
   stopScan() {/* no file on web (#5563) */},
   watchScope() {/* no file on web (#5563) */},
   selectFrame() {/* no canvas on web (#5563) */},

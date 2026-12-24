@@ -22,7 +22,7 @@
  * not part of applying a theme (#652). Since #804 that action names which def to build; absent still
  * means Button.
  */
-import type { BrandInput } from '@prism3/engine';
+import type { BrandInput, MatchTargets } from '@prism3/engine';
 import type { AgentLinkState, AgentResult, AgentProgress, AgentCmd, ScanFactsArgs } from './agent-protocol';
 import type { WriteCmd } from './run-guard';
 /** #5563: what a scan reads: the agent link's own `scan-facts` scope, or the current page whatever is selected. */
@@ -130,6 +130,9 @@ export type UiToMain =
   /** #5563: a frame picked in the control's list: selected on the canvas and brought into view, as a click there would.
    *  Dropped while a write holds the file. A frame that has gone is answered with a fresh `scan-scope`. */
   | { type: 'select-frame'; id: string }
+  /** #5563: the layers that hold one of a remap's values, selected on the canvas and brought into view. On one page: the one in
+   *  view if it has any of them. Dropped while a write holds the file. */
+  | { type: 'select-layers'; ids: string[] }
   /** Stop the running style guide AFTER THE TABLE IT IS DRAWING (owner decision P7, 2026-10-05). The tables already
    *  drawn stay. Nothing to cancel is not an error: the message is dropped. Only the panel posts it; an agent's run
    *  can be stopped this way too, since the owner's panel is the one place a person watches the file. */
@@ -612,8 +615,9 @@ export type MainToUi =
   /** #5563: how far `layer-scan` has got: the page being read, of how many, and the layers read so far. Non-terminal. */
   | { type: 'layer-scan-progress'; pages: number; page: number; layers: number }
   /** #5563: the finished or stopped layer scan, a `LayerScan` (`layer-scan.ts`); its own `partial` says which. `own` is the
-   *  variables and styles in it that are the asked brand's (`own-bindings.ts`), by id. */
-  | { type: 'layer-scan-result'; scan: LayerScan; own: string[] }
+   *  variables and styles in it that are the asked brand's (`own-bindings.ts`), by id; `targets` is what a value can be
+   *  matched to (`match-targets.ts`), or null when no brand was named. */
+  | { type: 'layer-scan-result'; scan: LayerScan; own: string[]; targets: MatchTargets | null }
   | { type: 'layer-scan-error'; message: string }
   /** #5563: what a scan could read now, while the panel's scope control is on screen (`scan-scope-watch`). */
   | { type: 'scan-scope'; scope: ScanScope }
