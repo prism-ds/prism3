@@ -48,6 +48,7 @@
     { "file": "test-prod-bundle.ts", "floor": 16 },
     { "file": "test-chrome-motion.ts", "floor": 10 },
     { "file": "test-docs-route.ts", "floor": 214 },
+    { "file": "test-docs-look.ts", "floor": 55 },
     { "file": "test-shadcn-registry.ts", "floor": 15 },
     { "file": "test-skills-served.ts", "floor": 49 },
     { "file": "test-status-order.ts", "floor": 43 },
