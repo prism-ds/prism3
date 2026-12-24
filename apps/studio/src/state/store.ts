@@ -412,8 +412,10 @@ export const setPage = (k: PageKey): void => { page = k; invalidate('page'); };
 export let searchQuery = '';
 /** How many settings the query matched on the page in view, or null when nothing has been searched. */
 export let searchHits: number | null = null;
+/** #6350: how many component sets it matched, on Components, whose list is sets; null on every other page. */
+export let searchSets: number | null = null;
 export const setSearch = (q: string): void => { searchQuery = q; invalidate('search'); };
-export const setSearchHits = (n: number | null): void => { searchHits = n; invalidate('search:hits'); };
+export const setSearchHits = (n: number | null, sets: number | null = null): void => { searchHits = n; searchSets = sets; invalidate('search:hits'); };
 
 // ---- paths into the input --------------------------------------------------------------------------
 
