@@ -38,9 +38,12 @@ export const BRANDS_COPY = {
   colors: (names: readonly string[]): string => `${names.length === 1 ? 'Color' : 'Colors'}: ${names.join(', ')}`,
   colorsStay: (names: readonly string[]): string => `${names.join(', ')} stay${names.length === 1 ? 's' : ''}, because something else uses ${names.length === 1 ? 'it' : 'them'}.`,
   back: (name: string): string => `Undo remove brings ${name} back until your next edit.`,
-  inFile: (name: string): string => `Nothing changes in the Figma file until Update file, which says what happens to frames set to ${name}.`,
   undo: 'Undo remove',
   undoHint: (name: string): string => `Bring ${name} back`,
+} as const;
+/** The lines that name the Figma file, apart so the web page doesn't carry them. DRAFT, as above. */
+export const BRANDS_IN_FIGMA = {
+  inFile: (name: string): string => `Nothing changes in the Figma file until Update file, which says what happens to frames set to ${name}.`,
   /** The Theme row in Update file. `rest`: whether another added brand stays, so the file keeps its `brand` modes. */
   adds: (names: readonly string[]): string => `Adds ${names.join(', ')}.`,
   drops: (name: string, main: string, rest: boolean): string => (rest
@@ -183,5 +186,5 @@ export const renameBrand = (slug: string, typed: string, shownMain: string): { s
 export const brandChangeLines = (held: readonly string[] | null, main: string, now: readonly string[] = addedBrands()): string[] => {
   if (!held) return [];
   const added = now.filter((s) => !held.includes(s)), gone = held.filter((s) => !now.includes(s));
-  return [...(added.length ? [BRANDS_COPY.adds(added.map(customModeLabel))] : []), ...gone.map((s) => BRANDS_COPY.drops(customModeLabel(s), main, now.length > 0))];
+  return [...(added.length ? [BRANDS_IN_FIGMA.adds(added.map(customModeLabel))] : []), ...gone.map((s) => BRANDS_IN_FIGMA.drops(customModeLabel(s), main, now.length > 0))];
 };

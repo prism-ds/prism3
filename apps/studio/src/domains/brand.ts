@@ -30,7 +30,7 @@ import {
   MODE_NAME, MODE_ROWS, PERSONALITY_ORDER_LINE, PERSONALITY_WORDS, ROOT_RE, currentRoot, hcDarkLocked, modesOn, namespaceNote,
   personality, planModeOff, renameNamespace, setModeOff, setModeOn, setName, setPersonality, shownName, traitLevers,
 } from '../state/brand-input';
-import { BRANDS_COPY, addBrandCopy, addedBrands, brandRemovalLines, renameBrand } from '../state/file-brands';
+import { BRANDS_COPY, BRANDS_IN_FIGMA, addBrandCopy, addedBrands, brandRemovalLines, renameBrand } from '../state/file-brands';
 import { customModeLabel } from '../state/mode-label';
 import { baseOf, isDerived, verdictOf } from '../state/verdict';
 import { arabic, landOnLanguages, setLandOnLanguages } from '../state/languages-input';
@@ -317,7 +317,7 @@ export const mountBrandLevers = (host: HTMLElement, cleanups: (() => void)[], le
     let gone = false;
     return inlineConfirm('file-brand-confirm', {
       title: BRANDS_COPY.removeTitle(name),
-      body: [ul, BRANDS_COPY.back(name), ...(lend.fileHolds(slug) ? [BRANDS_COPY.inFile(name)] : [])],
+      body: [ul, BRANDS_COPY.back(name), ...(PRISM3_HOST === 'figma' && lend.fileHolds(slug) ? [BRANDS_IN_FIGMA.inFile(name)] : [])],
       action: `${BRANDS_COPY.remove} ${name}`,
       onConfirm: () => {
         confirm = null;
