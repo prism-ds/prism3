@@ -4784,8 +4784,8 @@ section('grid — a set laid out in another axis order reads its members as move
     const name = String(w.set().name), total = membersOf(w.set()).length;
     const pre = await previewUpdate(w.host, [{ def: id, plans }]);
     const c = pre.sets[0].counts;
-    // `positions` is capped at LIST_CAP like every list a dry run carries (`truncated` says by how many); the count is whole.
-    ok(c.move === n && (pre.sets[0].positions?.length ?? 0) + (pre.sets[0].truncated?.positions ?? 0) === n && c.update + c.add + c.drop + c.rename + c.handEdited + c.noBaseline === 0 && previewLine(pre.sets[0]) === `${name}: ${total} variants. ${n} to move.`,
+    // #6462: a check's own list is whole. Only the copy an agent is sent is cut.
+    ok(c.move === n && pre.sets[0].positions?.length === n && c.update + c.add + c.drop + c.rename + c.handEdited + c.noBaseline === 0 && previewLine(pre.sets[0]) === `${name}: ${total} variants. ${n} to move.`,
       `grid/${id} moves: laid out in another order, ${n} members at another ${axis} read as moves, and nothing else (${previewLine(pre.sets[0])}; ${JSON.stringify(c)})`);
     const before = identityOf(w.set());
     const res = await applyUpdate(w.host, w.api as any, [{ def: id, plans }], previewHashOf(pre));
@@ -4803,9 +4803,9 @@ section('grid — a set laid out in another axis order reads its members as move
     const was = at(w2.set());
     const res2 = await applyUpdate(w2.host, w2.api as any, [{ def: id, plans: next2 }], previewHashOf(pre2));
     const changed = [...at(w2.set())].filter(([k, xy]) => was.get(k) !== xy).map(([k]) => k);
-    // Each member that changed place is one the dry run listed: by name where the list is whole, by count past its cap.
+    // Each member that changed place is one the dry run listed, by name.
     const listed = new Set(pre2.sets[0].positions ?? []);
-    const silent = pre2.sets[0].truncated?.positions ? changed.length - (pre2.sets[0].counts.move ?? 0) : changed.filter((k) => !listed.has(k)).length;
+    const silent = changed.filter((k) => !listed.has(k)).length;
     ok(pre2.sets[0].counts.update === total && pre2.sets[0].counts.move === n && changed.length === n && silent === 0 && res2.outcomes[0]?.moved === n,
       `grid/${id} unrelated: an update for another reason moves the ${n} the dry run listed, counts them, and moves nothing silently (${changed.length} moved, ${silent} not listed, counted ${res2.outcomes[0]?.moved}; ${previewLine(pre2.sets[0])})`);
   }
@@ -8992,8 +8992,8 @@ section('published — on a set in a team library, what breaks consumer files is
     const next = flip(w.plans);
     const p = (await previewUpdate(w.host, [{ def: TF, plans: next }])).sets[0];
     const reps = (p.breaking ?? []).filter((x) => x.kind === 'replace');
-    ok(w.plans.length === 84 && flipped.length > 500 && p.replacements.length === 500 && reps.length === flipped.length,
-      `published/replace uncapped: every replacement is listed, past the 500 the dry run's list keeps (${reps.length} listed; ${flipped.length} layers changed over the 84 members; ${p.replacements.length} in the capped list)`);
+    ok(w.plans.length === 84 && flipped.length > 500 && p.replacements.length === flipped.length && reps.length === flipped.length,
+      `published/replace uncapped: every replacement is listed, past 500 (${reps.length} listed; ${flipped.length} layers changed over the 84 members; ${p.replacements.length} in the check's own list, #6462)`);
   }
 
   // A SET RENAMED TO A PRIVATE NAME, through the ledger as an update would meet it: the set is found under its old name

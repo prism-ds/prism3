@@ -378,7 +378,7 @@ export type SetPreview = {
   /** Of `blockers`, those Adopt clears by claiming the members they name (`setRefusal`), so it is not refused for
    *  them. Absent when none. */
   adoptClears?: string[];
-  /** Entries left out of a list past `LIST_CAP`, per list. Absent when nothing was. */
+  /** Entries left out of a list past `LIST_CAP`, per list, in the copy an agent is sent (`sentOf`). Absent from a check's own. */
   truncated?: Record<string, number>;
   /** #2649 — the set still holds its rows behind booleans, and the plan holds them in a native slot: every placed
    *  instance's visible rows, in order, as they move into the slot, and what can't carry over (`slot-migration.ts`).
@@ -409,8 +409,18 @@ export const memberReactions = (planned: ReadonlyMap<string, PlannedReaction[]>,
   return { planned: want.map((r) => plannedRead(name, r)), read: m.snap.reactions };
 };
 
-/** Each list is capped so a whole-library preview stays a few mailbox chunks (§6). */
+/** Each list an agent is sent is capped, so a whole-library preview stays a few mailbox chunks (§6). */
 export const LIST_CAP = 500;
+/** A set's preview as an agent is sent it (#6462): its long lists cut, `truncated` saying by how many. ONLY FOR SENDING. The
+ *  update decides from the whole lists which edits it keeps, so a cut one there is work it writes over. */
+export const sentOf = (p: SetPreview): SetPreview => {
+  const truncated: Record<string, number> = {}, out: Record<string, unknown> = { ...p };
+  for (const k of ['changes', 'replacements', 'adds', 'drops', 'unstamped', 'renames', 'possibleRenames', 'handEdits', 'positions'] as const) {
+    const l = p[k];
+    if (l && l.length > LIST_CAP) { truncated[k] = l.length - LIST_CAP; out[k] = l.slice(0, LIST_CAP); }
+  }
+  return (Object.keys(truncated).length ? { ...out, truncated } : p) as SetPreview;
+};
 
 const fnv = (s: string): string => {
   let h = 0x811c9dc5;
@@ -1253,14 +1263,8 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   const positions = blockers.length || host.single ? [] : gridMoves(plans, host.members, host.labelColumn);
   if (positions.length) counts.move = positions.length;
 
-  const truncated: Record<string, number> = {};
   const replacedSelf = new Set(replacements.filter((r) => r.path === '.').map((r) => r.member));
   const acted = replacedLayers.filter((r) => r.path !== '.' && !replacedSelf.has(r.member));
-  const cap = <T>(name: string, list: T[]): T[] => {
-    if (list.length <= LIST_CAP) return list;
-    truncated[name] = list.length - LIST_CAP;
-    return list.slice(0, LIST_CAP);
-  };
   const body = {
     set: host.name,
     page: host.page,
@@ -1274,22 +1278,22 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     ...(keptProperties.length ? { keptProperties } : {}),
     ...(renamedProperties.length ? { renamedProperties } : {}),
     ...(mergedSlots.length ? { mergedSlots } : {}),
-    changes: cap('changes', [...changes.values()]),
-    replacements: cap('replacements', replacements),
-    adds: cap('adds', adds),
-    drops: cap('drops', [...drops, ...collapse]),
+    changes: [...changes.values()],
+    replacements: replacements,
+    adds: adds,
+    drops: [...drops, ...collapse],
     ...(sizesOff.length ? { sizesOff } : {}),
     ...(restored.length ? { restored } : {}),
     ...(merges.length ? { merges } : {}),
-    unstamped: cap('unstamped', unstamped),
+    unstamped: unstamped,
     adoptable,
     held,
-    renames: cap('renames', renames),
+    renames: renames,
     moves,
-    possibleRenames: cap('possibleRenames', possibleRenames),
-    handEdits: cap('handEdits', handEdits),
+    possibleRenames: possibleRenames,
+    handEdits: handEdits,
     states,
-    ...(positions.length ? { positions: cap('positions', positions) } : {}),
+    ...(positions.length ? { positions: positions } : {}),
     ...(removedLayers.size ? { removedLayers: [...removedLayers].map(([path, members]) => ({ path, members })) } : {}),
     // A member that would need replacing itself is refused whole, so none of its layers is replaced either.
     ...(acted.length ? { replacedLayers: acted } : {}),
@@ -1299,7 +1303,6 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     ...(lateLinks ? { lateLinks: true as const } : {}),
     needsChoice,
     ...(adoptClears.length ? { adoptClears } : {}),
-    ...(Object.keys(truncated).length ? { truncated } : {}),
   };
   // THE PREVIEW HASH covers what the preview says AND the file state it was read from — each member's id,
   // stamp and current node hashes — so a confirm (PR 2) can refuse an apply over a file that moved after
