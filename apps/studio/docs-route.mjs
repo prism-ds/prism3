@@ -20,6 +20,7 @@ import { createReadStream, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, extname, join, normalize, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { COMPONENT_PAGES, componentMarkdown } from './docs-components.mjs';
+import { TOKEN_PAGES } from './docs-tokens.mjs';
 import { SECTIONS, renderHome, renderMissing, renderPage } from './docs-markdown.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
@@ -49,6 +50,9 @@ export const docsFiles = () => readdirSync(DOCS_DIR, { recursive: true, withFile
 /** The site's 404 page. Vercel serves the root's `404.html` for any address nothing is at. */
 export const missingPage = () => renderMissing(DOCS_DIR);
 
+/** The pages drawn from the engine's output, by address: `(docsDir) => html`. */
+const GENERATED = { ...TOKEN_PAGES, ...COMPONENT_PAGES };
+
 /** Every drawn page the site build writes, as `{ path, html }`, `path` relative to `docs/public/`: the home page, then one
  *  per `<section>/<name>.md`. */
 export const drawnPages = () => [{ path: 'index.html', html: renderHome(DOCS_DIR) }, ...SECTIONS.flatMap((section) => readdirSync(join(DOCS_DIR, section))
@@ -56,7 +60,7 @@ export const drawnPages = () => [{ path: 'index.html', html: renderHome(DOCS_DIR
   .map((f) => f.slice(0, -3))
   .sort()
   .map((name) => ({ path: `${section}/${name}.html`, html: renderPage(DOCS_DIR, section, name) }))),
-...Object.entries(COMPONENT_PAGES).map(([path, draw]) => ({ path, html: draw(DOCS_DIR) }))];
+...Object.entries(GENERATED).map(([path, draw]) => ({ path, html: draw(DOCS_DIR) }))];
 
 /** The engine's markdown for each component, served beside its page: `{ path, file }`, `path` relative to `docs/public/`. */
 export const engineDocs = componentMarkdown;
@@ -91,7 +95,7 @@ export const agentEntryPoints = () => {
 const drawnPage = (urlPath) => {
   if (/^\/docs\/(index\.html)?$/.test(urlPath.split('?')[0])) return renderHome(DOCS_DIR);
   const m = /^\/docs\/([\w-]+)\/(?:([\w.-]+)\.html)?$/.exec(decodeURIComponent(urlPath.split('?')[0]));
-  return m ? COMPONENT_PAGES[`${m[1]}/${m[2] ?? 'index'}.html`]?.(DOCS_DIR) ?? renderPage(DOCS_DIR, m[1], m[2] ?? 'index') : null;
+  return m ? GENERATED[`${m[1]}/${m[2] ?? 'index'}.html`]?.(DOCS_DIR) ?? renderPage(DOCS_DIR, m[1], m[2] ?? 'index') : null;
 };
 
 /** What a request path names under `docs/public/`, or null when it is outside the route or outside the directory. */
