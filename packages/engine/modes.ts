@@ -1899,7 +1899,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
       if (kept.alsoAgainst) kept.alsoAgainst = { against: `${at}.on-selected-fill`, min: onMin };
       roleAt(`${at}.fill.${st}`).alsoAgainst = { against: `${at}.on-fill`, min: onMin };
     }
-    put(`${at}.on-fill`, onColor(asGround(`${at}.fill.rest`, rest.rgb)), roleAt(`${at}.on-fill`).description, `${at}.fill.rest`, onMin);
+    put(`${at}.on-fill`, onColor(asGround(`${at}.fill.rest`, rest.rgb)), `Label, icon or mark on the ${name} interactive fill`, `${at}.fill.rest`, onMin);
   };
   const exactFill = (name: string, palette: string, anchor: number, walked: RatedNum, pinned: boolean): void => {
     if (!theme.exactBrandColor || pinned || ovRefs[`interactive.${name}.fill.rest`] || cfg.kind !== 'standard' || cfg.family !== 'light') return;

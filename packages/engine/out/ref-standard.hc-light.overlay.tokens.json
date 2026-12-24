@@ -722,7 +722,7 @@
             },
             "visited": {
               "$type": "color",
-              "$value": "{rsds.core.palette.primary.025}",
+              "$value": "{rsds.core.palette.primary.050}",
               "$description": "Link text on an inverse surface — visited, 7:1 on `inverse.background.secondary`"
             },
             "focused": {
@@ -838,7 +838,7 @@
             },
             "visited": {
               "$type": "color",
-              "$value": "{rsds.core.palette.primary.025}",
+              "$value": "{rsds.core.palette.primary.050}",
               "$description": "Link icon on an inverse surface — visited, 7:1 on `inverse.background.secondary`"
             },
             "focused": {

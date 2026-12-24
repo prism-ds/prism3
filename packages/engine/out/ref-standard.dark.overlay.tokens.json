@@ -49,12 +49,12 @@
           "$value": {
             "colorSpace": "srgb",
             "components": [
-              0.8078,
-              0.2392,
-              0.2667
+              0.8667,
+              0.1373,
+              0.2275
             ],
             "alpha": 0.2,
-            "hex": "#ce3d44"
+            "hex": "#dd233a"
           },
           "$description": "Subtle brand tint surface — the solid brand fill at `opacity.20`, see-through, for banners, badges and selected rows"
         },
@@ -169,7 +169,7 @@
           },
           "visited": {
             "$type": "color",
-            "$value": "{rsds.core.palette.primary.025}",
+            "$value": "{rsds.core.palette.primary.050}",
             "$description": "Link text — visited, 4.5:1 on `background.secondary`"
           },
           "focused": {
@@ -280,7 +280,7 @@
           },
           "visited": {
             "$type": "color",
-            "$value": "{rsds.core.palette.primary.025}",
+            "$value": "{rsds.core.palette.primary.050}",
             "$description": "Link icon — visited, 4.5:1 on `background.secondary`"
           },
           "focused": {
@@ -437,12 +437,12 @@
               "$value": {
                 "colorSpace": "srgb",
                 "components": [
-                  0.8314,
-                  0.3451,
-                  0.349
+                  0.949,
+                  0.2039,
+                  0.2667
                 ],
                 "alpha": 0.102,
-                "hex": "#d45859"
+                "hex": "#f23444"
               },
               "$description": "primary interactive subtle fill — selected (the primary fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)"
             }
