@@ -34869,6 +34869,99 @@ console.log(`\n#6065 — Updates never says "Up to date" or "Nothing to write" w
   } finally { await ctx.close(); }
 }
 } // 6065
+
+if (runs('6313')) {
+console.log(`\n#6313 — a run's spinner keeps turning through its progress messages\n${'='.repeat(78)}`);
+// The plugin's panel with its motion live. A ring that starts over at each message is drawn, shown and turning at every
+// reading, so what is read is the element and where its turn started on the page's clock. EXPECTED, typed: one element, one
+// start, a turn further on at each reading, six messages 60 ms apart. Mutations, each failing
+// by name: `paint` calling `repaint` alone → all three arms; `keepSpins` without its `replaceWith` → `… the running row …`;
+// without the write to `startTime` → all three.
+const HISTORY = '[data-p3="activity-op"][data-state="running"] .p3-op-mark';
+/** The one ring `sel` finds on screen: whether it is the element read before, its start, and how far it has turned. */
+const ring = (page, sel) => page.evaluate((q) => {
+  const all = [...document.querySelectorAll(q)].filter((n) => n.checkVisibility());
+  const n = all[0], turn = n?.getAnimations({ subtree: true }).find((a) => a.animationName === 'p3-spin');
+  const same = n === window.__ring;
+  window.__ring = n;
+  return { rings: all.length, same, start: turn ? Math.round(turn.startTime ?? -1) : null, at: turn ? turn.currentTime : null };
+}, sel);
+/** Six progress messages 60 ms apart, the ring read after each: [every one steady, what was read]. */
+const steady = async (page, sel, post) => {
+  await hooks.need(page, sel, WAIT);
+  await page.waitForTimeout(200);
+  let was = await ring(page, sel);
+  const reads = [was];
+  let ok6 = was.rings === 1 && was.start > 0;
+  for (let i = 1; i <= 6; i++) {
+    await post(i);
+    await page.waitForTimeout(60);
+    const now = await ring(page, sel);
+    ok6 &&= now.rings === 1 && now.same && Math.abs(now.start - was.start) <= 1 && now.at > was.at;
+    reads.push(was = now);
+  }
+  return [ok6, JSON.stringify(reads.map((x) => [x.rings, x.same, x.start, Math.round(x.at)]))];
+};
+{
+  const where = '6313 figma light 1280';
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900, liveMotion: true });
+  let step = 'open';
+  try {
+    const DUE = { state: 'due', reason: 'definition' };
+    const file = { type: 'file-sets', present: ['button', 'tag'], setUp: true, queued: [], due: { button: DUE, tag: DUE } };
+    const set = (def, members, update) => ({ def, hash: def, members, update, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false });
+    const check = { type: 'update-check', previewHash: 'H-6313', missing: [], refused: [], sets: [set('button', 576, 24), set('tag', 45, 12)] };
+    const RUNNING = '[data-p3="update-run-row"][data-state="running"] .p3-spin';
+    const onRow = (i) => postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: 'button', done: 0, total: 2, fill: { done: i, total: 24 } });
+    step = 'the run';
+    await postMsg(page, file);
+    await updatesOpen(page);
+    await postMsg(page, file);
+    await postMsg(page, check);
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT);
+    await hooks.click(page.locator('[data-p3="update-go"]'));
+    await hooks.need(page, '[data-p3="update-run-head"]', WAIT);
+    await postMsg(page, check);
+    await onRow(0);
+    const [row, rowSaid] = await steady(page, RUNNING, onRow);
+    ok(row, `${where}: #6313: the running row in Update file keeps one ring, mid-turn, through six progress messages ([rings, same element, start, turned]: ${rowSaid})`);
+    ok(await page.evaluate(() => !document.querySelector('[data-p3="update-file"] .p3-spin, [data-p3="update-run-head"] .p3-spin')), `${where}: #6313: the Updates button and the run's card draw no ring, so none restarts there`);
+    step = 'the next row';
+    await postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: 'tag', done: 1, total: 2 });
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-run-row"][data-state="running"]')?.dataset.id === 'tag', null, WAIT);
+    const next = await ring(page, RUNNING);
+    ok(next.rings === 1 && !next.same, `${where}: #6313: the next row's ring is its own, not the last row's moved to it (${JSON.stringify(next)})`);
+    step = 'History';
+    await hooks.click(page.locator('[data-p3="update-tab-history"]'));
+    const [hist, histSaid] = await steady(page, HISTORY, (i) => postMsg(page, { type: 'run-progress', run: 'update', phase: 'work', item: 'tag', done: 1, total: 2, fill: { done: i, total: 12 } }));
+    ok(hist, `${where}: #6313: the run's row in History keeps one ring, mid-turn, through six progress messages (${histSaid})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #6313 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+  // An agent's run: its card draws the agent's icon, and its row in History the ring.
+  const agent = await open({ host: 'figma', theme: 'dark', w: 1280, h: 900, liveMotion: true });
+  try {
+    const p = agent.page;
+    const say = (i) => postMsg(p, { type: 'agent-progress', id: 'ag-1', progress: { at: '2026-12-24T00:00:00.000Z', phase: 'update', done: i, total: 12, chunkMs: 40 } });
+    await postMsg(p, { type: 'agent-link-state', state: AGENT_ON });
+    await postMsg(p, { type: 'file-sets', present: ['button'], setUp: true, queued: [], due: { button: { state: 'current' } } });
+    await updatesOpen(p);
+    await postMsg(p, { type: 'agent-started', id: 'ag-1', cmd: 'update-file', apply: true, busy: true });
+    await hooks.need(p, '[data-p3="update-agent-row"]', WAIT);
+    ok(await p.evaluate(() => !document.querySelector('[data-p3="update-agent-row"] .p3-spin')), `6313 figma dark 1280: #6313: the agent's card draws no ring`);
+    await hooks.click(p.locator('[data-p3="update-tab-history"]'));
+    const [kept, said] = await steady(p, HISTORY, say);
+    ok(kept, `6313 figma dark 1280: #6313: the agent's row in History keeps one ring, mid-turn, through six progress messages (${said})`);
+    await hooks.click(p.locator('[data-p3="update-tab-queue"]'));
+    await hooks.need(p, '[data-p3="update-agent-bar"]', WAIT);
+    const bar = await p.evaluate(() => { const n = document.querySelector('[data-p3="update-agent-bar"]'); return [n.value, n.max]; });
+    ok(JSON.stringify(bar) === '[6,12]', `6313 figma dark 1280: #6313: the six messages reached the agent's run, 6 of 12 (${JSON.stringify(bar)})`);
+  } catch (e) {
+    ok(false, `6313 figma dark 1280: #6313 the agent's run stopped — ${stopped(e)}`);
+  } finally { await agent.ctx.close(); }
+}
+} // 6313
 if (runs('6064')) {
 console.log(`\n#6064, #6063 — a preview or Tokens control keeps focus when it is used, and Tokens prints every value\n${'='.repeat(78)}`);
 // Real key presses on each control the issue lists, on both hosts: after its key, focus is on the same control, never on

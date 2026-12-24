@@ -2404,7 +2404,7 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 :is([data-tone="skip"], [data-tone="held"]) > .p3-upd-lead-mark > .p3-ico { color: var(--p3-icon-2); }
 /* The ring's arc is the progress fills' accent (#5825), over a track. */
 .p3-upd-lead-mark > .p3-spin::before { border-color: var(--p3-line-1); border-top-color: var(--p3-tool-accent); }
-/* It shows at once: each progress message redraws the row, so a ring that waited to show would never be seen. */
+/* It shows at once, with no wait. */
 .p3-upd-lead-mark > .p3-spin { animation: none; }
 .p3-upd-lead-mark > .p3-spin::before { opacity: 1; animation: p3-spin var(--p3-dur-spin) linear infinite; }
 @media (prefers-reduced-motion: reduce) { .p3-upd-lead-mark > .p3-spin::before { animation-duration: var(--p3-dur-spin-reduced); } }
