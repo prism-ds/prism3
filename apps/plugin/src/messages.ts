@@ -612,7 +612,7 @@ export type MainToUi =
     lines: string[];
     /** The cleanup offer (Q412 A, #2816): tables the generator no longer draws that the run left in place, by node id
      *  and name. The page offers them for removal and removes nothing until the designer confirms. Absent when none. */
-    retired?: { id: string; name: string }[] }
+    retired?: { id: string; name: string; /** #6140: from before Prism3 kept a print of it, so it can't be checked. */ unrecorded?: true }[] }
   /** The answer to `style-guide-cleanup` (Q412 A): the tables removed, by node id, and the sentence that says so. */
   | { type: 'style-guide-cleanup-result'; ok: boolean; removed: string[]; summary: string }
   /** The answer to `style-guide-catalog-request` (S11.2). `error` is set, and the catalog empty, when the file could

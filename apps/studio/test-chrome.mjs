@@ -23740,8 +23740,8 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
         ['color', '3 variables Prism3 no longer writes', '3 stale', 'true', null], ['size', '2 variables Prism3 no longer writes', '2 stale', 'true', null],
         ['Button', '2 canvas labels Prism3 no longer draws', STALE, 'true', null],
         ['Checkbox', 'Usage panel · panels are off in Docs', 'Panels off', 'true', null], ['Slider', 'Usage panel · panels are off in Docs', 'Panels off', 'true', null],
-        ['Elevation', 'Edited, moved, copied or too old to check.', null, 'false', null], ['Opacity', 'Edited, moved, copied or too old to check.', null, 'false', null],
-        ['Breakpoints', 'Edited, moved, copied or too old to check.', null, 'false', null]])
+        ['Elevation', 'Edited, moved or copied since Prism3 drew it.', null, 'false', null], ['Opacity', 'Edited, moved or copied since Prism3 drew it.', null, 'false', null],
+        ['Breakpoints', 'Edited, moved or copied since Prism3 drew it.', null, 'false', null]])
       && rows.master === 'true' && rows.masterText === 'Remove 38 of 41' && rows.masterCount === '38 of 41' && canon(rows.why) === canon(['Edited', 'Edited', 'Edited'])
       && canon(rows.consequence) === canon(['Deleting a style or variable unbinds any layer that uses it.']) && rows.last === 'clean-consequence'
       && rows.line === 'Removing 38 of 41 items. Saves a version first.' && canon(rows.foot) === canon(['clean-cancel', 'clean-prune-confirm']) && rows.label === 'Remove 38 items'
@@ -23757,7 +23757,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     const dim = await page.evaluate(() => { const row = document.querySelector('.p3-upd-qrow[data-held="true"]'); return row ? Number(getComputedStyle(row.querySelector('.p3-upd-qtext')).opacity) : null; });
     ok(held.master === 'mixed' && held.masterText === 'Remove 28 of 41' && held.line === 'Removing 28 of 41 items. Saves a version first.' && held.label === 'Remove 28 items' && held.tab === 'Clean up 41'
       && ['size', 'Slider'].every((n) => heldRow(n)?.[1] === 'Kept · stays for a later clean-up' && heldRow(n)?.[3] === 'false' && heldRow(n)?.[4] === 'true')
-      && heldRow('size')?.[2] === '2 stale' && heldRow('Slider')?.[2] === 'Panels off' && canon(heldRow('Opacity')) === canon(['Opacity', 'Edited, moved, copied or too old to check.', null, 'false', null]) && dim === 1,
+      && heldRow('size')?.[2] === '2 stale' && heldRow('Slider')?.[2] === 'Panels off' && canon(heldRow('Opacity')) === canon(['Opacity', 'Edited, moved or copied since Prism3 drew it.', null, 'false', null]) && dim === 1,
       `${where}: #5198 s4 Clean up holds: an unchecked row stays in place, nothing faded (#5770), "Kept · stays for a later clean-up", its status word kept; the master mixed; the foot counts 28 of 41 (${JSON.stringify({ master: held.master, text: held.masterText, line: held.line, dim, rows: held.rows.filter((x) => x[4]) })})`);
     // The slide-over: color's chevron, then Escape back to the list, focus on the chevron that opened it.
     await page.locator('[data-key="clean-open=color"]').focus();

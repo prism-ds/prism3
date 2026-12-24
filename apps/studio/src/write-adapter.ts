@@ -68,7 +68,7 @@ export type HostMessage =
   // #259 — the outcome of a `style-guide` run, its own slot.
   | { kind: 'style-guide-result'; ok: boolean; headline: string; summary: string; stopped?: { done: number; total: number }; lines: readonly string[] | null;
     /** The cleanup offer (Q412 A, #2816): the tables the generator no longer draws that the run left, empty when none. */
-    retired: readonly { id: string; name: string }[] }
+    retired: readonly { id: string; name: string; unrecorded?: true }[] }
   // Q412 A — the confirmed cleanup's outcome: the tables removed, by node id.
   | { kind: 'style-guide-cleanup-result'; ok: boolean; removed: readonly string[]; summary: string }
   // UI redesign S11.2 — the Build style guides page: what the file holds and which tables a run would draw (`error`
@@ -649,9 +649,9 @@ const scopeFacts = (v: unknown): ScanScope | null => {
 };
 const KINDS: readonly StyleGuideKind[] = ['color', 'dimension', 'font', 'text', 'effect', 'gradient', 'grid', 'animation'];
 /** Tables offered for removal: an entry that is not an id and a name is dropped; a malformed list offers nothing. */
-const offered = (v: unknown): { id: string; name: string }[] => (Array.isArray(v) ? (v as unknown[]).flatMap((x) => {
+const offered = (v: unknown): { id: string; name: string; unrecorded?: true }[] => (Array.isArray(v) ? (v as unknown[]).flatMap((x) => {
   const t = (x ?? {}) as Record<string, unknown>;
-  return str(t.id) && str(t.name) && t.id ? [{ id: t.id, name: t.name }] : [];
+  return str(t.id) && str(t.name) && t.id ? [{ id: t.id, name: t.name, ...(t.unrecorded === true ? { unrecorded: true as const } : {}) }] : [];
 }) : []);
 /** The style guide's catalog (S11.2), checked entry by entry: an entry with a field of the wrong type is dropped, and
  *  an item whose table index points at no table reads as one no phase draws (-1), so the page never offers a table

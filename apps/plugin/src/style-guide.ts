@@ -1696,7 +1696,7 @@ export interface StyleGuideResult {
    *  each by node id and name. Never removed by the run: the panel lists them and `removeRetiredTables` removes the
    *  ones the designer confirms. Only `edited`, `moved`, `copied` and `unrecorded` are offered; a table kept by the
    *  run's own guards (`no-collection`, `nothing-drawn`) or one the host refused to remove is not. */
-  retired?: { id: string; name: string }[];
+  retired?: { id: string; name: string; unrecorded?: true }[];
   /** #3171: the tables this run moved to the page they are drawn on now (`relocateTables`), before it drew. */
   relocated?: TableMove[];
   /** Set when `StyleGuideRun.stop` ended the run early (S11.2, owner decision P7): `done` of `total` tables were
@@ -3544,7 +3544,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   const replaced: string[] = [];
   const deleted: string[] = [];
   const kept: { name: string; reason: KeepReason }[] = [];
-  const retired: { id: string; name: string }[] = [];
+  const retired: { id: string; name: string; unrecorded?: true }[] = [];
   const freed = new Map<SgPage, { x: number; y: number }[]>();
   // Deleted only when every check passes, in this order. The run's own guards first: the table's collection is
   // still in this file, and this run drew something — a file whose variables moved to a library reads an empty
@@ -3596,7 +3596,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     } else {
       const reason: KeepReason = v === 'unedited' ? 'not-removable' : v;
       kept.push({ name: String(f.name), reason });
-      if (OFFERED.has(reason) && f.id !== undefined) retired.push({ id: String(f.id), name: String(f.name) });
+      if (OFFERED.has(reason) && f.id !== undefined) retired.push({ id: String(f.id), name: String(f.name), ...(reason === 'unrecorded' ? { unrecorded: true as const } : {}) });
     }
   }
 

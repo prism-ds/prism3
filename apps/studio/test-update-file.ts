@@ -609,7 +609,7 @@ ok(goWhyOf({ off: null, waiting: false, steps: 1, blocked: ['Icon'] }) === null 
     `#5198 s4 rows: a set's canvas labels, counted, its own glyph for its tile (${at('furn=button')?.line})`);
   ok(at('panel=1:2')?.name === 'Checkbox' && at('panel=1:9')?.name === 'Slider' && at('panel=1:2')?.line === 'Usage panel · panels are off in Docs' && at('panel=1:2')?.word === 'Panels off',
     `#5198 s4 rows: a usage panel row per set, named as the file names the set (${JSON.stringify(items.filter((x) => x.group === 'panels').map((x) => x.name))})`);
-  ok(at('table=9:1')?.line === 'Edited, moved, copied or too old to check.' && at('table=9:1')?.why === 'edited',
+  ok(at('table=9:1')?.line === 'Edited, moved or copied since Prism3 drew it.' && at('table=9:1')?.why === 'edited',
     `#6140 rows: a retired table still listed is one somebody changed, so it starts unticked (${at('table=9:1')?.line})`);
   ok(cleanItemsOf({ groups: null, panels: { removable: 4 }, tables: [], setName: String }).length === 0
     && cleanItemsOf({ groups: null, panels: { removable: 0, sets: [] }, tables: [], setName: String }).length === 0,
@@ -671,6 +671,10 @@ ok(goWhyOf({ off: null, waiting: false, steps: 1, blocked: ['Icon'] }) === null 
       `#6140 rows: each row with a reason says why (${JSON.stringify([line('style=text/Display/XL'), line('col=color'), line('mode=color/wireframe')])})`);
     ok(same(cleanRemovalOf(rows, new Set(['style=text/Display/XL', 'mode=color/wireframe'])).prune?.also, ['col=color']), '#6140 ticked: the prune is told which of them a person ticked, and only those');
     ok(same(pruneGroupsOf({ ...groups, why })?.why, why) && pruneGroupsOf({ ...groups, why: { x: 1 } })?.why?.x.w === 'unchecked', '#6140 boundary: the reasons kept, and one that doesn’t read is still a reason');
+  }
+  { // MUTATION: `unrecorded` not read → this arm.
+    const old = cleanItemsOf({ groups: null, panels: null, tables: [{ id: '1:1', name: 'Old', unrecorded: true }, { id: '1:2', name: 'New' }], setName: String });
+    ok(same(old.map((x) => [x.why, x.line]), [['unchecked', 'Too old for Prism3 to tell whether it was edited.'], ['edited', 'Edited, moved or copied since Prism3 drew it.']]), `#6140 rows: a table with no print is not checked, never called edited (${JSON.stringify(old.map((x) => [x.why, x.line]))})`);
   }
   // #4927 (owner decision (b), 2026-12-04): the consequence line only with a Styles or a Variables row.
   // MUTATION: `cleanConsequenceOf` always true → `#4927 consequence: usage panels and style-guide tables only …`.

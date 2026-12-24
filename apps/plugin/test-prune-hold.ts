@@ -159,13 +159,37 @@ const plant = (tag: string): Record<string, () => boolean> => {
   const pv = await send({ type: 'prune', input: THREE, confirm: false }, ['prune-result']);
   const why = pv?.groups?.why ?? {};
   const name = (k: string): string => (at[k] as unknown as () => string)();
-  ok(!!why['style=grid/xl'] && [`col=${name('colorName')}`, `col=${name('strandedAName')}`, 'mode=layout/xl'].every((k) => why[k]?.w === 'unchecked'), `#6140 asks/said: the preview gives a reason for each (${JSON.stringify(why).slice(0, 300)})`);
+  ok(['style=grid/xl', `col=${name('colorName')}`, `col=${name('strandedAName')}`, 'mode=layout/xl'].every((k) => why[k]?.w === 'unchecked'), `#6140 asks/said: the preview says each is not checked, a dropped grid style too, never that somebody renamed it (${JSON.stringify(why).slice(0, 300)})`);
   const r = await send({ type: 'prune', input: THREE, confirm: true, previewHash: pv?.previewHash, hold: { also: [] } }, ['prune-result']);
   const alive2 = { styleXl: at.styleXl(), colorVars: at.colorVars(), otherVars: at.otherVars(), strandedA: at.strandedA(), strandedB: at.strandedB(), modeXl: at.modeXl() };
   ok(r?.applied === true && Object.values(alive2).every(Boolean) && !at.furnButton() && !at.furnTag(), `#6140 asks/kept: a confirm that ticks none removes only what is Prism3's for sure (${JSON.stringify({ alive2, furn: [at.furnButton(), at.furnTag()], summary: r?.summary })})`);
   const pv2 = await send({ type: 'prune', input: THREE, confirm: false }, ['prune-result']);
   await send({ type: 'prune', input: THREE, confirm: true, previewHash: pv2?.previewHash, hold: { also: ['style=grid/xl'] } }, ['prune-result']);
   ok(!at.styleXl() && at.modeXl() && at.colorVars(), '#6140 asks/ticked: ticking one removes that one, and nothing else that may be somebody\'s');
+}
+
+// ── The review of #6479, finding 1: A MODE SOMEBODY RENAMED. Theme makes `dark` again beside `Night`, and Clean up offers `Night`,
+// whose recorded id is Prism3's. An agent's confirm deleted it, with every value in it. And an item published after the check is
+// one nobody saw as published, so that confirm is refused. Mutations: a recorded mode given no reason → `#6140 renamed mode`;
+// the reasons left out of the hash → `#6140 published since`.
+{
+  const color = file.collections.find((c: any) => c.name === 'color');
+  const dark = color.modes.find((m: any) => m.name === 'dark');
+  color.renameMode(dark.modeId, 'Night');
+  await send({ type: 'apply-theme', input: THREE }, ['apply-result']);
+  const pv = await send({ type: 'prune', input: THREE, confirm: false }, ['prune-result']);
+  const offered = (pv?.groups?.modes ?? []).some((g: any) => g.collection === 'color' && g.names.includes('Night'));
+  await send({ type: 'prune', input: THREE, confirm: true, previewHash: pv?.previewHash, hold: { also: [] } }, ['prune-result']);
+  const names2 = color.modes.map((m: any) => m.name);
+  ok(offered && pv.groups.why['mode=color/Night']?.w === 'unchecked' && names2.includes('Night') && names2.includes('dark'), `#6140 renamed mode: it's listed as not checked, and a confirm that ticks nothing leaves it (${JSON.stringify({ offered, why: pv?.groups?.why?.['mode=color/Night'], names2 })})`);
+  const p2 = await send({ type: 'prune', input: THREE, confirm: false }, ['prune-result']);
+  color.getPublishStatusAsync = async () => 'CURRENT';
+  const r2 = await send({ type: 'prune', input: THREE, confirm: true, previewHash: p2?.previewHash, hold: { also: ['mode=color/Night'] } }, ['prune-result']);
+  ok(r2?.ok === false && r2.applied === false && color.modes.some((m: any) => m.name === 'Night') && String(r2.summary).includes('the file changed after the check'), `#6140 published since: a library published after the check is refused, not removed (${JSON.stringify(r2?.summary)})`);
+  delete color.getPublishStatusAsync;
+  const p3 = await send({ type: 'prune', input: THREE, confirm: false }, ['prune-result']);
+  await send({ type: 'prune', input: THREE, confirm: true, previewHash: p3?.previewHash, hold: { also: ['mode=color/Night'] } }, ['prune-result']);
+  ok(!color.modes.some((m: any) => m.name === 'Night'), '#6140 ticked mode: a person who ticks it removes it');
 }
 
 // ── Nothing held and everything ticked: a delete removes everything the preview listed. ──

@@ -626,36 +626,31 @@ export const holdPrunePlan = (p: PrunePlan, hold: { styles?: readonly { kind: st
 /** What says whether other files may use an item: its publish status, or null where Figma could not say. */
 export type StatusOf = (of: 'style' | 'collection', name: string, kind?: string) => Promise<string | null>;
 /**
- * #6140, #6415 (owner decision Q-HE7 A, 2026-12-24): THE STALE ITEMS THAT MAY BE SOMEBODY'S, by row, each with why. They are
- * listed, start unticked, and stay unless a person ticks them.
- *   · edited: a style renamed since Prism3 made it, or a copy of one. A copy carries the description, and may carry the mark,
- *     of the style it was made from, so neither says whose it is; Prism3 writes each description once.
+ * #6140, #6415 (owner decisions Q-HE5 A and Q-HE7 A, 2026-12-24): WHY EACH STALE STYLE, COLLECTION AND MODE STARTS UNTICKED, by
+ * row. Every one has a reason, and stays unless a person ticks it, until Theme records what it writes (#678): nothing says yet
+ * whether its values are Prism3's.
+ *   · edited: a text style whose words name another (a copy, `of` it, or a rename), or any style whose description somebody
+ *     rewrote. A copy may carry Prism3's mark, so the mark can't tell. A copy of a shadow, a gradient or a grid shares the
+ *     words of one the brand writes. Two stale ones that share them can't be told apart, so neither is called the copy.
  *   · published: other files may use it, and Figma counts only this file's layers.
- *   · unchecked: a variable, or a mode of a collection with no mode record. Its name alone says nothing: a designer names a new
- *     token like its neighbors.
+ *   · unchecked: the rest. A variable's name is no proof, since a designer names a new token like its neighbors. Nor is a
+ *     mode's recorded id: it survives a rename, so a renamed mode reads as a dropped one.
  */
-export const pruneWhy = async (plan: PrunePlan, styles: FileStyles, cols: readonly FileCollection[], statusOf: StatusOf): Promise<Record<string, PruneWhy>> => {
+export const pruneWhy = async (plan: PrunePlan, styles: FileStyles, planned: StyleNames, statusOf: StatusOf): Promise<Record<string, PruneWhy>> => {
   const out: Record<string, PruneWhy> = {};
-  const shared = (s: string | null): boolean => s !== 'UNPUBLISHED';
+  const seen = (status: string | null): PruneWhy => ({ w: status === null || status === 'UNPUBLISHED' ? 'unchecked' : 'published' });
   for (const g of plan.styles) {
     const live = styles[g.kind].map(asFileStyle);
     for (const name of g.names) {
       const mine = live.filter((s) => s.name === name);
-      const twin = live.find((s) => s.name !== name && !!s.description && mine.some((m) => m.description === s.description));
-      const status = await statusOf('style', name, g.kind);
-      if (twin || g.byProvenance.includes(name) || (g.kind === 'text' && !mine.every((s) => describesOwnName('text', s)))) out[`style=${g.kind}/${name}`] = { w: 'edited', ...(twin ? { of: twin.name } : {}) };
-      else if (shared(status)) out[`style=${g.kind}/${name}`] = { w: status === null ? 'unchecked' : 'published' };
+      const own = g.kind === 'text' && mine.every((s) => describesOwnName('text', s));
+      const twin = own ? undefined : live.find((s) => s.name !== name && !!s.description && mine.some((m) => m.description === s.description) && (g.kind === 'text' ? describesOwnName('text', s) : planned[g.kind].includes(s.name)));
+      const theirs = !own && (g.kind === 'text' || !mine.every((s) => isEngineDescription(g.kind, s.description ?? '', planned[g.kind])));
+      out[`style=${g.kind}/${name}`] = twin ? { w: 'edited', of: twin.name } : theirs ? { w: 'edited' } : seen(await statusOf('style', name, g.kind));
     }
   }
-  for (const c of [...plan.variables.map((g) => g.collection), ...plan.collections]) {
-    const status = await statusOf('collection', c);
-    out[`col=${c}`] = { w: status !== null && shared(status) ? 'published' : 'unchecked' };
-  }
-  for (const g of plan.modes) {
-    const status = await statusOf('collection', g.collection);
-    const stamped = !!cols.find((c) => c.name === g.collection)?.ownedModeIds?.length;
-    if (!stamped || shared(status)) for (const m of g.modes) out[`mode=${g.collection}/${m.name}`] = { w: stamped && status !== null ? 'published' : 'unchecked' };
-  }
+  for (const c of [...plan.variables.map((g) => g.collection), ...plan.collections]) out[`col=${c}`] = seen(await statusOf('collection', c));
+  for (const g of plan.modes) { const why = seen(await statusOf('collection', g.collection)); for (const m of g.modes) out[`mode=${g.collection}/${m.name}`] = why; }
   return out;
 };
 /** The hold a delete runs with: what the person held, and each item with a `why` nobody ticked (`also`). */

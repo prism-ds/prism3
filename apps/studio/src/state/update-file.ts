@@ -672,11 +672,12 @@ export const UPDATE_COPY = {
   duePanel: '+ usage panel',
   stopped: (step: string, headline: string): string => `The last update stopped at ${step}: ${headline}`,
   /** #6140 (Q-HE7 A; DRAFT words): the lead, the word after a name, and the line that says why a row starts unticked. */
-  cleanLead: 'Things Prism3 wrote earlier and no longer writes. Anything edited, not checked, or that other files may use, starts unticked.',
+  cleanLead: 'Things Prism3 wrote earlier and no longer writes. Anything that may be yours, or that other files may use, starts unticked.',
   cleanWhy: { edited: 'Edited', published: 'Published', unchecked: 'Not checked' },
   cleanWhyLine: (y: PruneWhy, vars: number | null): string => (vars ? `${vars} variable${vars === 1 ? '' : 's'} the brand doesn’t write · ` : '') + (y.w === 'published' ? 'Other files may use it. Prism3 can’t see them.'
-    : y.w === 'unchecked' ? `Prism3 can’t tell who made ${(vars ?? 1) === 1 ? 'it' : 'them'}` : y.of ? `A copy of ${y.of}. Kept unless you tick it.` : 'Renamed since Prism3 made it. Kept unless you tick it.'),
-  cleanTableEdited: 'Edited, moved, copied or too old to check.',
+    : y.w === 'unchecked' ? (vars ? `Prism3 can’t tell who made ${vars === 1 ? 'it' : 'them'}` : 'Prism3 can’t tell whether it was edited. Kept unless you tick it.') : y.of ? `A copy of ${y.of}. Kept unless you tick it.` : 'Its name or description was changed. Kept unless you tick it.'),
+  cleanTableEdited: 'Edited, moved or copied since Prism3 drew it.',
+  cleanTableOld: 'Too old for Prism3 to tell whether it was edited.',
   cleanChecking: 'Checking for stale items…',
   cleanNone: 'Nothing stale in this file.',
   /** #6015 (the issue's recommendation A), DRAFT: why a removal of usage panels, specs or tables failed, or how far it got. */
@@ -894,7 +895,7 @@ export const cleanItemsOf = (o: {
   readonly panels: { readonly removable: number; readonly sets?: readonly { readonly set: string; readonly name: string; readonly n: number }[] } | null;
   /** #5411: the specs, counted as the usage panels are, while Docs › Specs is None. */
   readonly specs?: { readonly removable: number; readonly sets?: readonly { readonly set: string; readonly name: string; readonly n: number }[] } | null;
-  readonly tables: readonly { readonly id: string; readonly name: string }[];
+  readonly tables: readonly { readonly id: string; readonly name: string; readonly unrecorded?: true }[];
   /** #5411: with Docs' style guides on None, the drawn tables nobody has changed. */
   readonly offTables?: readonly { readonly id: string; readonly name: string }[];
   readonly setName: (id: string) => string;
@@ -929,11 +930,11 @@ export const cleanItemsOf = (o: {
   }
   for (const s of o.specs?.sets ?? []) out.push({ key: `spec=${s.set}`, group: 'specs', name: s.name, n: s.n, word: W.specs,
     line: UPDATE_COPY.cleanSpecLine, tile: { row: 'usage-panels' }, hold: { kind: 'spec', set: s.set } });
-  const off = (o.offTables ?? []).filter((t) => !o.tables.some((x) => x.id === t.id));
+  const off: readonly (typeof o.tables)[number][] = (o.offTables ?? []).filter((t) => !o.tables.some((x) => x.id === t.id));
   for (const t of [...o.tables, ...off]) out.push({ key: `table=${t.id}`, group: 'tables', name: t.name, n: 1, word: off.includes(t) ? W.guides : W.retired,
-    line: off.includes(t) ? UPDATE_COPY.cleanTableOffLine : UPDATE_COPY.cleanTableEdited, tile: { row: 'style-guides' }, hold: { kind: 'table', id: t.id },
-    // A run removes the tables nobody changed by itself, so one still listed here was edited, moved or copied.
-    ...(off.includes(t) ? {} : { why: 'edited' as const }) });
+    line: off.includes(t) ? UPDATE_COPY.cleanTableOffLine : t.unrecorded ? UPDATE_COPY.cleanTableOld : UPDATE_COPY.cleanTableEdited, tile: { row: 'style-guides' }, hold: { kind: 'table', id: t.id },
+    // A run removes the tables nobody changed by itself, so one still listed was edited, moved or copied, or can't be checked.
+    ...(off.includes(t) ? {} : { why: t.unrecorded ? 'unchecked' as const : 'edited' as const }) });
   // #5392: an empty former page per row, named as the Pages panel names it (no "↳ "), held by its full name.
   for (const page of g?.pages ?? []) out.push({ key: `page=${page}`, group: 'pages', name: page.replace(/^↳ /, ''), n: 1, word: W.empty,
     line: UPDATE_COPY.cleanPageLine, tile: { row: 'setup' }, hold: { kind: 'page', name: page } });

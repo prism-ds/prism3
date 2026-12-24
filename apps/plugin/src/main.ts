@@ -910,14 +910,16 @@ const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHo
 
     // #6140, #6415: what may be somebody's, read again for the delete, so an item published or copied since is kept too.
     const liveStyles: Record<string, () => Promise<BaseStyle[]>> = { text: () => figma.getLocalTextStylesAsync(), effect: () => figma.getLocalEffectStylesAsync(), paint: () => figma.getLocalPaintStylesAsync(), grid: () => figma.getLocalGridStylesAsync() };
-    const why = await pruneWhy(plan, styles, snapshot.collections, async (of, name, kind) => {
+    const why = await pruneWhy(plan, styles, plannedStyles, async (of, name, kind) => {
       try {
         const l: readonly { getPublishStatusAsync(): Promise<string> }[] = of === 'style' ? (await liveStyles[kind!]()).filter((s) => s.name === name) : cols.filter((c) => c.name === name);
         const got = await Promise.all(l.map((x) => x.getPublishStatusAsync()));
         return got.find((s) => s !== 'UNPUBLISHED') ?? got[0] ?? null;
       } catch { return null; }
     });
-    const hash = prunePreviewHashOf(plan, [...staleFurn.map((f) => f.node.id), ...emptyPages.map((p) => `page:${p}`)]);
+    const hash = prunePreviewHashOf(plan, [...staleFurn.map((f) => f.node.id), ...emptyPages.map((p) => `page:${p}`),
+      // A reason that changed since the check, such as an item published after it, is one the person never saw.
+      ...Object.entries(why).map(([k, y]) => `why:${k}:${y.w}`)]);
     sink.data({ prunePlan: plan, staleFurniture: staleFurn.map((f) => ({ id: f.node.id, ...f.tag })), emptyPages, previewHash: hash });
     if (!confirm) {
       const n = prunePlanCount(plan);
@@ -946,7 +948,8 @@ const prune = async (confirm: boolean, previewHash: string | null, hold: PruneHo
     }
     const refusal = pruneConfirmRefusal({ previewHash: previewHash ?? '', currentHash: hash });
     if (refusal) { sink.post({ type: 'prune-result', ok: false, applied: false, count: 0, summary: refusal }); return; }
-    // An agent's confirm sends no hold, and so ticks none of them: a person does, in the panel.
+    // An agent's confirm sends no hold, and so ticks none of them: a person does, in the panel, which is why only the agent's
+    // result names what stayed.
     const asked = holdWith(hold, plan, why);
     const keptNow = asked.kept.length ? ` ${PRUNE_COPY.keptAsks(asked.kept)}` : '';
     try { await saveVersion(figma, { run: 'prune' }); }

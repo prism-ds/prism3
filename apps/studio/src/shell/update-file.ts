@@ -127,7 +127,7 @@ export type UpdateFileLend = {
       readonly verdict: { readonly ok: boolean; readonly applied: boolean; readonly count: number; readonly summary: string; readonly kept?: readonly string[] } | null;
     };
     /** The style guide's retired tables (Q412 A), and whether their removal is out. */
-    readonly retired: readonly { readonly id: string; readonly name: string }[];
+    readonly retired: readonly { readonly id: string; readonly name: string; readonly unrecorded?: true }[];
     /** #5411: with Docs' style guides on None, the drawn tables nobody has changed. */
     readonly guidesOff?: readonly { readonly id: string; readonly name: string }[];
     readonly cleanupBusy: boolean;
@@ -1890,8 +1890,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       sum.append(...marked(p.preview.summary));
       body.push(card(sum));
     }
-    // #6176: "Nothing stale" speaks of the whole file, so it stays out while anything is listed.
-    else if (p.verdict && !(p.verdict.ok && !p.verdict.applied && p.verdict.count === 0 && items.length) && !(failures.length && p.verdict.ok && p.verdict.count === 0 && !p.verdict.applied)) {
+    else if (p.verdict && !(failures.length && p.verdict.ok && p.verdict.count === 0 && !p.verdict.applied)) {
       // #4217: focusable from script only, so Remove's answer can take focus where Remove was.
       // #5262 review F2: "Nothing stale" only for a check that ran and found nothing. A check or a Remove the plugin refused
       // (no brand in the file, one this build can't read, a file that moved, no version saved) says the plugin's reason.
