@@ -909,10 +909,11 @@ ${shippedRules(src)}`;
  *  `chrome.css` carries no string or `url()` holding a slash-star, so the plain pattern is exact for it. */
 export const shippedRules = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/[ \t]+$/gm, '').replace(/\n{3,}/g, '\n\n');
 
-/** The class families only the plugin draws: the Updates drawer, its runs and pending list, and History. #5589 left those
+/** The class families only the plugin draws: the Updates drawer, its runs and pending list, History, the style guide builder and
+ *  the scan's choices. #5589 left those
  *  views out of the web page, and the web build leaves their rules out too (#5565, Q5565.3 A). `test-shipped-css.mjs`
  *  holds every class dropped here to one the web's own code never names, so a view that starts using one fails there. */
-export const PLUGIN_ONLY = /^p3-(?:upd-(?!body$|sub$)|op-|hist-|pend-|drawer-)/;
+export const PLUGIN_ONLY = /^p3-(?:upd-(?!body$|sub$)|op-|hist-|pend-|drawer-|scope|sg-(?!ground$|h1$|note$|tag$|textarea$|warn))/;
 
 /** The shipped sheet without the rules only the plugin can match: a top-level rule goes when every selector in its list
  *  needs a PLUGIN_ONLY class outside a `:not()` or `:is()`. A rule inside an at-rule stays. */
