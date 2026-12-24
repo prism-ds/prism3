@@ -102,6 +102,8 @@ export const OP_TITLE: Readonly<Record<OpKey, string>> = {
   override: 'Color override',
   // #5329 Q5316.1 A (approved title): the agent's node writes (`set-properties`, later `swap-instances` and `restyle-text`), one row.
   layeredits: 'Layer edits',
+  // #5563 R2 A: the rail area's name.
+  remap: 'Remap',
 };
 /** #3326 PR 2 (Q3326.4 A): each row's title, Update file's run among them (the approved renders' words). */
 export const ROW_TITLE: Readonly<Record<RowKey, string>> = { ...OP_TITLE, update: 'Update file' };
@@ -161,7 +163,7 @@ export type OpReading = {
   /** How many of the things the run was asked to make failed, when the write reports it as data (the style guide's
    *  tables, S11.2). Above 0, a result is a failure whatever its headline's mark (D-RED A, decision (a)). */
   readonly failed?: number;
-  /** #5866: the result only read the file (a Clean up check), so no toast says it. */
+  /** #5866: the result only read the file (a Clean up check), or the page on screen shows it (Remap's, #5563), so no toast says it. */
   readonly quiet?: true;
 };
 /**
@@ -375,8 +377,9 @@ export const noticeLine = (k: RowKey, kind: Kind): string =>
 
 /** #5866 (Q5866.10 A), DRAFT: a run other than Update file's that the person stopped, in the toast. */
 export const stoppedLine = (k: RowKey): string => `${ROW_TITLE[k]} stopped, as you asked.`;
-/** Whether a verdict says the run was stopped as asked: the writers head it "⚠ stopped …". */
-const isStop = (o: Pick<OpReading, 'state' | 'verdict'>): boolean => o.state === 'bad' && /^⚠\s*stopped\b/iu.test(o.verdict ?? '');
+/** Whether a verdict says the run was stopped as asked: the writers head it "⚠ stopped …", and Remap, whose stopped run is a
+ *  result like any other, "Stopped · …" (#5563). */
+const isStop = (o: Pick<OpReading, 'state' | 'verdict'>): boolean => (o.state === 'bad' && /^⚠\s*stopped\b/iu.test(o.verdict ?? '')) || (o.state === 'ok' && (o.verdict ?? '').startsWith('Stopped · '));
 
 /** One result, as the drawer recorded it. `refused` marks a declined request (#1957), which is only ever
  *  history: it is not the operation's result, so a run that ends with no verdict skips it. */
@@ -1080,7 +1083,8 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
         rec.result = resultOf(n, rec.t ?? now());
         keep(k, rec.result);
         // #5198 slice 5: a result opens nothing, a failure neither (History is a read-only list; its row says it).
-        landed.set(k, n.state === 'bad' ? kindOf(false, n.verdict, n.failed) : 'ok');
+        // #5563: Remap's page shows its own result, so the Updates button says nothing of it.
+        if (k !== 'remap') landed.set(k, n.state === 'bad' ? kindOf(false, n.verdict, n.failed) : 'ok');
         // #5866: a stop is not a warning: it did what was asked.
         const halted = isStop(n), say = n.agent || n.quiet ? null : halted ? stoppedLine(k) : n.state === 'ok' ? noticeLine(k, 'ok') : null;
         said.push(say ?? finishLine(k, n));
@@ -1207,7 +1211,7 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
   seed();
   return {
     history: body, live,
-    state: () => ({ running: runningNow(last), unseen: unseenNow(), word: wordNow() }),
+    state: () => ({ running: runningNow(last) - (last.ops.remap.state === 'running' ? 1 : 0), unseen: unseenNow(), word: wordNow() }),
     onEnd: (fn) => { ended = fn; cleanups.push(() => { if (ended === fn) ended = null; }); },
     watch: (fn) => { watchers.add(fn); cleanups.push(() => watchers.delete(fn)); },
     // A row opened by its toggle keeps its enter mark until its next repaint; History shown again draws it as it was, so
