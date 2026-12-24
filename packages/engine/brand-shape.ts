@@ -56,7 +56,7 @@ const BRAND = o({
   id: T, name: T, root: T,
   modes: [T],
   customModes: [o({ 'name*': T, 'base*': T, brand: T })],
-  overrides: every(every(o({ palette: T, '*': ANY }))),
+  overrides: every(every(o({ palette: T, step: T }))),
   modeAnchors: every(every(N)),
   modePalettes: every(every(T)),
   modeLevers: every(o({

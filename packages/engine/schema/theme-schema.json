@@ -46,8 +46,26 @@
     },
     "overrides": {
       "type": "object",
-      "description": "Per-mode color overrides, keyed by mode name (a customizable mode — light/dark or a `customModes` name). Each mode maps a resolved role path (e.g. `text.primary`) to an EXISTING primitive step `{ palette, step }` (no raw colors). Applied AFTER generation; a tuned pick that misses the role's contrast min still applies but is WARNED (never blocked). Deep-validated by brandTheme() at resolve time (mode is customizable + generated; palette/step exist); the schema enforces the object shape. Omit for none (byte-identical).",
-      "additionalProperties": true
+      "description": "Per-mode color overrides, keyed by mode name (a customizable mode — light/dark or a `customModes` name). Each mode maps a resolved role path (e.g. `text.primary`) to an EXISTING primitive step `{ palette, step }` (no raw colors). Applied AFTER generation; a tuned pick that misses the role's contrast min still applies but is WARNED (never blocked). Deep-validated by brandTheme() at resolve time (mode is customizable + generated; palette/step exist). A role path this brand has no color for is refused by the CLI, the MCP and Studio's import. Omit for none (byte-identical).",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "object",
+          "required": [
+            "palette",
+            "step"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "palette": {
+              "type": "string"
+            },
+            "step": {
+              "type": "string"
+            }
+          }
+        }
+      }
     },
     "modeAnchors": {
       "type": "object",
