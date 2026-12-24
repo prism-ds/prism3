@@ -3265,13 +3265,8 @@ it03: {
     // destructive, neutral, and a declared interactive palette (an ref-legacy variant carrying `accent`, so the
     // declared-palette category is represented, not assumed). Ratios recomputed from emitted hexes.
     //
-    // The PAGE ground is measured too, in every mode but `dark`: there the page HOVER / PRESSED fills step
-    // LIGHTER under an already-neutral near-white label (primary and destructive, lever ON or OFF, down to
-    // ~2.4:1). The lever's mechanism — swap a brand ink for the neutral extreme — cannot reach it, because the
-    // page ink already IS the neutral extreme. #1626 (owner, 2026-09-29) settled the persistent states by
-    // putting focused / selected on the rest step, and kept hover / pressed exempt; the `(4c) #1626` arm holds
-    // every page focused/selected pair in `dark` too. Excluding that one mode here is named and asserted as
-    // represented below, not silent.
+    // The PAGE ground is measured too, in every mode. `dark` joined with #5792 (owner Q5792.7 B): its hover and pressed
+    // fills used to step lighter under a white label, down to ~2.4:1, and now get darker.
     const strictDips: string[] = [];
     const strictSeen = new Set<string>();
     let strictCells = 0;
@@ -3285,7 +3280,6 @@ it03: {
       const fams = ['primary', 'destructive', 'neutral', ...((base as any).interactivePalettes ?? []).map((p: any) => p.name as string)];
       for (const mode of MODES)
         for (const ground of ['inverse.', ''] as const) {
-          if (ground === '' && mode === 'dark') continue; // #1626 — see above
           for (const fam of fams) {
             const inkHex = hexAt(tree, `color.${ground}interactive.${fam}.on-fill`, mode);
             for (const st of STATES) {
@@ -3299,8 +3293,8 @@ it03: {
         }
     }
     const strictWant = ['inverse.', 'page.'].flatMap((g) => ['primary', 'destructive', 'neutral', 'accent'].map((f) => g + f));
-    ok(strictWant.every((k) => strictSeen.has(k)) && strictCells >= 5 * STATES.length * (4 * 3 + 3 * 3),
-      `strict lever (every category) represented: inverse in 4 modes and page in 3 (dark held by #1626), across primary/destructive/neutral/accent and 5 brands (${strictCells} cells; seen ${[...strictSeen].sort().join(', ')})`);
+    ok(strictWant.every((k) => strictSeen.has(k)) && strictCells >= 5 * STATES.length * (4 * 3 + 4 * 3),
+      `strict lever (every category) represented: inverse and page in 4 modes, across primary/destructive/neutral/accent and 5 brands (${strictCells} cells; seen ${[...strictSeen].sort().join(', ')})`);
     ok(strictDips.length === 0,
       `strict lever (every category): with strictInteractiveContrast ON, every destructive (and primary, neutral, declared-palette) state fill keeps its on-fill label at ${FLOOR}:1 or more in every mode — a lever that swaps primary's ink but not destructive's fails HERE`
       + (strictDips.length ? ` — DIPS: ${strictDips.slice(0, 6).join('; ')}${strictDips.length > 6 ? ` (+${strictDips.length - 6})` : ''}` : ''));
@@ -14161,7 +14155,12 @@ arm: {
         const behind: string[] = [cw.composited_over ?? []].flat();
         if (!isRole(cw.token) || behind.some((p) => !isRole(p))) continue;   // arm 1 reports it
         cwChecked++;
-        const f = behind.length && !QUIET.test(cw.token) ? failingModes(cw.token, k, minOf(cw.min), behind[0]) : failingModes(k, cw.token, minOf(cw.min));
+        // `min` is light's. In dark a hovered or pressed page fill is held to 2:1 on its ground (#5792, Q5792.8 B), and the
+        // entry's own sentence has to say so.
+        const darkState = /^interactive\.(?!neutral)[a-z-]+\.fill\.(hover|pressed)$/.test(k) && !/\.on-fill$/.test(cw.token) && /\b2:1 in dark\b/.test(cw.requirement);
+        const atTwo = darkState ? failingModes(k, cw.token, 2) : [];
+        const f = (behind.length && !QUIET.test(cw.token) ? failingModes(cw.token, k, minOf(cw.min), behind[0]) : failingModes(k, cw.token, minOf(cw.min)))
+          .filter((m) => !darkState || !/^(?!.*hc).*dark$/.test(m) || atTwo.includes(m));
         if (f.length) pairBad.push(`${b} ${k} contrast_with ${cw.token}${cw.composited_over ? ` over ${cw.composited_over}` : ''} < ${cw.min} in ${f.join(', ')}`);
       }
       // AI/D-3: `sits_on` (ink → ground) and `carries` (ground → ink) are legibility claims, so each
@@ -15755,9 +15754,10 @@ arm: {
   ok(badContracts.length === 0, 'preview spec: every contract has a sane min (0|3|4.5) and distinct fg/bg' + (badContracts.length ? ` — BAD: ${badContracts.join(', ')}` : ''));
   ok(unfloored.length === 0,
     `#1281 every UNGATED preview contract is a pressed/selected state — the exemption is categorical, so an unfloored rest/hover/focus contract is a floor deleted by accident, which passes forever${unfloored.length ? ` — UNFLOORED: ${unfloored.join(', ')}` : ''}`);
-  // FLOOR (`docs/34` shape 9): the implication above is vacuously true over zero ungated contracts,
-  // so a spec that stopped declaring any would report clean while the rule went untested.
-  ok(ungatedSeen > 0, '#1281 the preview spec declares at least one ungated contract — the arm above is an implication and passes vacuously over none');
+  // The one ungated contract was the filled button's pressed label. The owner floored it on the page (#5792, Q5792.9 B), so
+  // none is left, and the three states a person sees it in are held to the text bar, typed here.
+  const labelMins = previewSpec.components.find((c) => c.id === 'button')!.variants.filter((v) => v.name !== 'disabled').map((v) => `${v.name} ${v.contracts?.[0]?.min}`).join(', ');
+  ok(ungatedSeen === 0 && labelMins === 'rest 4.5, hover 4.5, pressed 4.5', `#5792 the preview spec holds the filled button's label to 4.5:1 at rest, hover and pressed (got ${labelMins}; ungated ${ungatedSeen})`);
 
   // A declared contract must not CLAIM MORE than the engine guarantees. For any pair
   // whose (fg role, bg) equals an engine role's (path key, `against`), require
@@ -20892,7 +20892,6 @@ arm: {
     const LOOK = ['', 'subtle', 'muted', 'container', 'soft', 'light', 'solid', 'strong', 'bold', 'secondary', 'selected', 'active', 'inverse', 'variant'];
     // What may stay under the floor, each for a stated reason. Compared with the answers, never with the names.
     const ALLOWED: [RegExp, RegExp, string][] = [
-      [/\.fill\.pressed$/, /\.on-fill$/, 'a pressed fill may fall under its label by policy (#1626)'],
       [/(^|\.)background\.primary$/, /interactive\.primary\.on-fill$/, 'with a word for a background, "primary" is the page; alone, it is the action'],
       [/(^|\.)background\.tertiary$/, /(^|\.)text\.tertiary$/, 'the third text color promises no contrast on the third page color'],
       [/(^|\.)foreground\.secondary$/, /(^|\.)text\.secondary$/, 'quieter text on a quieter surface: Material\'s own pair, 4.29 on one brand; the metadata says to use text.primary there'],
@@ -44164,8 +44163,8 @@ arm: {
   //
   // What each state is held to:
   //   rest               — the floor.
-  //   hover / pressed    — MEASURED, EXEMPT: transient states, exempt from the ink contract by the owner
-  //                        (#1456 on the inverse band; #1626 on the page). Counted in the represented line.
+  //   hover / pressed    — the floor on the page (#5792, owner Q5792.9 B). MEASURED, EXEMPT on the inverse band:
+  //                        transient states, exempt by the owner (#1456). Counted in the represented line.
   //   focused / selected — the floor, no exemption: these persist (a checked checkbox, an on switch).
   //
   // Before the owner's 2026-09-29 decision ("rest fill + deeper inverse ink") 113 focused/selected pairs
@@ -44209,14 +44208,14 @@ arm: {
             const r = ratio(ink.hex, fill.hex);
             if (r >= ONFILL_FLOOR) continue;
             if (st === 'rest') restUnder.push(`${id} ${m.mode} ${k} rest ${r}:1`);
-            else if (TRANSIENT.has(st)) transientUnder++;
+            else if (TRANSIENT.has(st) && k.startsWith('inverse.')) transientUnder++;
             else persistentUnder.push(`${id} ${m.mode} ${k} ${st} ${r}:1`);
           }
         }
       }
     ok(onRows >= 40 && grounds.size === 2 && ['primary', 'destructive', 'neutral'].every((f) => families.has(f))
       && ONFILL_STATES.every((st) => (perState[st] ?? 0) === onRoles),
-      `#1626 on-fill × fill-state represented: ${onRoles} on-fill roles across ${onRows} brand×mode rows, page and inverse ground (${[...grounds].sort().join('/')}), families ${[...families].sort().join('/')}, every state measured once per role (${ONFILL_STATES.map((s) => `${s}=${perState[s] ?? 0}`).join(', ')}); ${transientUnder} hover/pressed pairs under ${ONFILL_FLOOR}:1, exempt`);
+      `#1626 on-fill × fill-state represented: ${onRoles} on-fill roles across ${onRows} brand×mode rows, page and inverse ground (${[...grounds].sort().join('/')}), families ${[...families].sort().join('/')}, every state measured once per role (${ONFILL_STATES.map((s) => `${s}=${perState[s] ?? 0}`).join(', ')}); ${transientUnder} inverse hover/pressed pairs under ${ONFILL_FLOOR}:1, exempt`);
     ok(unmeasured.length === 0,
       `#1626 every fill state the engine emits under an on-fill's family is measured against that on-fill — unmeasured: ${unmeasured.slice(0, 6).join('; ') || 'none'}${unmeasured.length > 6 ? ` (+${unmeasured.length - 6})` : ''}`);
     ok(minDrift.length === 0,
@@ -44224,7 +44223,7 @@ arm: {
     ok(restUnder.length === 0,
       `#1626 every on-fill clears ${ONFILL_FLOOR}:1 on its rest fill — under: ${restUnder.slice(0, 6).join('; ') || 'none'}`);
     ok(persistentUnder.length === 0,
-      `#1626 no on-fill falls under ${ONFILL_FLOOR}:1 on a focused or selected fill, in any brand or mode — under: ${persistentUnder.slice(0, 6).join('; ') || 'none'}${persistentUnder.length > 6 ? ` (+${persistentUnder.length - 6})` : ''}`);
+      `#1626 no on-fill falls under ${ONFILL_FLOOR}:1 on a focused or selected fill, or on a hovered or pressed page fill (#5792), in any brand or mode — under: ${persistentUnder.slice(0, 6).join('; ') || 'none'}${persistentUnder.length > 6 ? ` (+${persistentUnder.length - 6})` : ''}`);
 
     // A `fill.rest` OVERRIDE CARRIES TO ITS FOCUSED / SELECTED TWINS (review of #1773). The override layer
     // rewrites one role, and `on-fill` re-picks against the overridden rest, so a rest override that left
@@ -53150,10 +53149,10 @@ arm: {
   // The whole build-component skill: its entry and every pack beside it (#4442), so a section that moves between
   // packs is still read. §7 sits in `verification.md`, the "Before you finish" list in the entry.
   const bc = wholeSkill('prism3-build-component');
-  // #4178: the on-fill ink is promised on the rest fill only, so the self-check must not call hover and pressed failures.
-  // Every `[inverse.]interactive.<intent>.on-fill` in the sidecar, not primary alone (review S1): each sits on its rest
-  // fill only. Then the intents whose hover or pressed label actually fails under it, scored by the engine over every
-  // example brand and mode: the self-check must name each one, so a new failing intent fails here by name.
+  // #4178: the on-fill ink sits on the rest fill. Since #5792 (Q5792.9 B) it clears the page's hover and pressed fills too,
+  // and the self-check says to score them; on the inverse band it is promised on rest alone, and the self-check says not to
+  // call those failures. The intents whose page label actually fails, scored by the engine over every example brand and
+  // mode, must be none, or the self-check would send an agent after a color it can't fix.
   const ai = JSON.parse(readFileSync(resolve(HERE, 'out/prism3.ai.json'), 'utf8'));
   const onFills = Object.entries(ai?.color ?? {}).filter(([k]) => /^(inverse\.)?interactive\.[a-z-]+\.on-fill$/.test(k)) as [string, any][];
   const offRest = onFills.filter(([k, v]) => { const so: string[] = v?.sits_on ?? []; return !so.includes(k.replace(/on-fill$/, 'fill.rest')) || so.some((x) => /fill\.(hover|pressed)$/.test(x)); });
@@ -53166,13 +53165,12 @@ arm: {
     const pairs = onFills.flatMap(([k]) => (['hover', 'pressed'] as const).map((st) => ({ fg: k, bg: k.replace(/on-fill$/, `fill.${st}`), kind: 'text' as const })));
     const r = scoreContractCompliance(pairs, brandTheme(exampleBrands()[id] as BrandInput));
     if (r.checked > 0 && r.unresolved.length === 0) scored++;
-    for (const f of r.failures) { const m = f.pair.match(/interactive\.([a-z-]+)\.on-fill on /); if (m) failing.add(m[1]); }
+    for (const f of r.failures) { const m = f.pair.match(/^(?!inverse)[^ ]*interactive\.([a-z-]+)\.on-fill on /); if (m) failing.add(m[1]); }
   }
   const selfCheck = ui.slice(ui.indexOf('## The self-check'), ui.indexOf('Then reread the brief against what you built.'));
-  const unnamedIntents = [...failing].filter((i) => !selfCheck.includes(`\`${i}\``));
-  ok(intents.length >= 3 && scored === EXAMPLE_IDS.length && failing.size >= 1 && unnamedIntents.length === 0
-    && /`interactive\.<intent>\.on-fill`\s+is promised only on `interactive\.<intent>\.fill\.rest`/.test(selfCheck) && /#1626/.test(selfCheck),
-    `#4178 prism3-build-ui: the self-check says each on-fill is promised only on fill.rest, names every intent whose hover or pressed label fails over ${scored}/${EXAMPLE_IDS.length} brands (${[...failing].join(', ') || 'none'}; unnamed: ${unnamedIntents.join(', ') || 'none'}), and cites #1626`);
+  ok(intents.length >= 3 && scored === EXAMPLE_IDS.length && failing.size === 0
+    && /`interactive\.<intent>\.on-fill` clears 4\.5:1 on the hover and pressed fills/.test(selfCheck) && /#5792/.test(selfCheck) && /inverse band/.test(selfCheck),
+    `#4178 prism3-build-ui: the self-check says each page on-fill clears its hover and pressed fills, which holds for every intent over ${scored}/${EXAMPLE_IDS.length} brands (failing: ${[...failing].join(', ') || 'none'}), and leaves the inverse band out, citing #5792`);
   // #4179: the skill names where a brand's resolved component bindings come from, and both routes exist.
   const cli = readFileSync(resolve(HERE, 'cli.ts'), 'utf8');
   ok(cli.includes("a === '--component-specs'") && ui.includes('--component-specs'),
@@ -58749,6 +58747,71 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   let refused = '';
   try { dark({ surfaces: { dark: { base: 900, floorStep: 950 } } }); } catch (e) { refused = (e as Error).message; }
   ok(/surfaces\.dark\.floorStep: 950 is not a step a dark page ground sits on/.test(refused), `#5792 dark page (e): beside a page the brand declared, a floor off it is still refused by name (${refused.slice(0, 100) || 'accepted'})`);
+}
+
+// ── #5792 — HOVER AND PRESSED ON DARK BUTTONS, AND PRESSED LABELS ON THEIR WASH (owner Q5792.7 B, .8 B, .9 B, .10 A; #4159 A on both) ──
+// Hexes are the approved table's, typed here (#5792, comment 7958226200, option B); ratios are measured from emitted hexes.
+//   (a) Each dark main and destructive fill is the table's. MUTATION: `darkFillStates` dropped from `iFill` → named; its
+//       `FILL_STATE_DE` to 0 → prism3 hover #026dfc, a blue no one can tell from rest.
+//   (b) Any dark brand: the label clears 4.5:1 in every state and never loses contrast from rest; hover and pressed can be
+//       told apart; both hold 2:1 on the page and a dialog. MUTATION: the direction flipped → named.
+//   (c) A brand's own dark rest color and label set the direction and the start. MUTATION: `own` always undefined → named.
+//   (d) A pressed label clears its minimum on the wash. MUTATION: `settlePressedLabels` not called → ref-legacy hc-dark 6.99.
+{
+  const p3In = readExampleBrand('./examples/prism3.design.md');
+  const named = [...corpus().map((b) => ({ id: b.id.split(' ')[0], theme: b.theme })), { id: 'prism3', theme: exampleTheme('#5792 states prism3', () => brandTheme(p3In)) }].filter((b) => b.theme) as Array<{ id: string; theme: Theme }>;
+  const TABLE: Array<[string, string, string, string, string, string]> = [
+    ['prism3', 'dark', 'primary', '#026dfd', '#0060e2', '#0054c8'], ['prism3', 'dark', 'destructive', '#c94c44', '#b5413a', '#a13731'],
+    ['prism3', 'brand-b-dark', 'primary', '#7269ca', '#5e4bc3', '#5241af'], ['prism3', 'brand-b-dark', 'destructive', '#c94c44', '#b5413a', '#a13731'],
+    ['aurora', 'dark', 'primary', '#007cbb', '#006e99', '#006188'], ['aurora', 'dark', 'destructive', '#c94c44', '#b5413a', '#a13731'],
+    ['harbor', 'dark', 'primary', '#437f7f', '#297272', '#006666'], ['harbor', 'dark', 'destructive', '#cd4840', '#b83d36', '#a4332d'],
+    ['ref-legacy', 'dark', 'primary', '#d53d44', '#cf0b2c', '#b80024'], ['ref-legacy', 'dark', 'destructive', '#d53d44', '#cf0b2c', '#b80024'],
+    ['ref-standard', 'dark', 'primary', '#d45859', '#de8481', '#e7aca8'], ['ref-standard', 'dark', 'destructive', '#ca494d', '#b63f43', '#a23539'],
+  ];
+  const modeOf = (t: Theme, mode: string) => resolveAllModes(t).find((m) => m.mode === mode)!.roles;
+  const off = TABLE.flatMap(([id, mode, c, ...want]) => { const t = named.find((b) => b.id === id)?.theme; if (!t) return [`${id} did not load`]; const R = modeOf(t, mode); const got = ['rest', 'hover', 'pressed'].map((s) => R[`interactive.${c}.fill.${s}`].hex); return got.join() === want.join() ? [] : [`${id} ${mode} ${c} ${got.join(' ')} (want ${want.join(' ')})`]; });
+  ok(TABLE.length === 12 && off.length === 0, `#5792 dark button states (a): every main and destructive fill is the approved table's, ${TABLE.length} buttons (off: ${off.slice(0, 4).join('; ') || 'none'})`);
+
+  const made = (id: string, primary: object, extra: object = {}) => ({ id, theme: brandTheme({ id: `p5792s${id}`, primary, neutral: { hue: 250, chroma: 0.01 }, ...extra } as unknown as BrandInput) });
+  const YELLOW = { l: 0.86, c: 0.19, h: 95 }, CYAN = { l: 0.8, c: 0.14, h: 205 }, DEEP = { l: 0.32, c: 0.18, h: 264 };
+  const hard = [made('yellow', YELLOW), made('cyan', CYAN), made('deep-blue', DEEP), made('near-gray', { l: 0.45, c: 0.01, h: 270 }), made('green', { l: 0.75, c: 0.2, h: 145 }),
+    made('tinted-gray', { l: 0.55, c: 0.17, h: 30 }, { neutral: { hue: 30, chroma: 0.03 } }), made('yellow-tint', YELLOW, { outlineInteraction: 'solid-tint' }), made('deep-tint', DEEP, { outlineInteraction: 'solid-tint' }), made('hot-pink', { l: 0.62, c: 0.27, h: 350 })];
+  // (e) No made-up brand gains a miss, which would stop the command line. Hot pink's button has a black label in light and
+  //     still gets darker there, so it keeps its exemption (Q5792.13). MUTATION: `towardLabel` to false → `hot-pink light …`.
+  const stops = hard.flatMap(({ id, theme }) => resolveAllModes(theme).flatMap((m) => (m.warnings ?? []).map((w) => `${id} ${m.mode} ${w.role} ${w.ratio.toFixed(2)}`)));
+  const pink = modeOf(hard.find((b) => b.id === 'hot-pink')!.theme, 'light');
+  ok(stops.length === 0 && luminance(hexToRgb(pink['interactive.primary.on-fill'].hex)) < 0.05,
+    `#5792 dark button states (e): no made-up brand misses a minimum in any mode, a black-labeled button in light among them (${stops.slice(0, 4).join('; ') || 'none'})`);
+  const faint: string[] = []; let buttons = 0, towardLight = 0;
+  for (const { id, theme } of [...named, ...hard]) for (const m of resolveAllModes(theme).filter((x) => x.mode === 'dark' || x.mode === 'brand-b-dark')) for (const c of ['primary', 'destructive']) {
+    const at = (k: string) => hexToRgb(m.roles[k].hex), label = at(`interactive.${c}.on-fill`), f = ['rest', 'hover', 'pressed'].map((s) => at(`interactive.${c}.fill.${s}`));
+    buttons++; if (contrast(f[1], at('background.primary')) > contrast(f[0], at('background.primary'))) towardLight++;
+    const on = f.map((x) => contrast(label, x)), name = `${id} ${m.mode} ${c}`;
+    if (!(on[0] >= 4.5 && on[1] > on[0] && on[2] > on[1])) faint.push(`${name} label ${on.map((x) => x.toFixed(2)).join('/')}`);
+    if (deltaE2000(f[0], f[1]) < 4 || deltaE2000(f[1], f[2]) < 4) faint.push(`${name} steps ${deltaE2000(f[0], f[1]).toFixed(1)}/${deltaE2000(f[1], f[2]).toFixed(1)}`);
+    for (const g of ['background.primary', 'foreground.raised']) for (const x of f.slice(1)) if (contrast(x, at(g)) < 2) faint.push(`${name} ${contrast(x, at(g)).toFixed(2)} on ${g}`);
+  }
+  ok(buttons >= 30 && towardLight >= 1 && towardLight < buttons / 2 && faint.length === 0,
+    `#5792 dark button states (b): the label gains contrast at each state and clears 4.5:1, each state is a visible step, and both hold 2:1 on the page and a dialog, ${buttons} buttons, ${towardLight} with a dark label (off: ${faint.slice(0, 5).join('; ') || 'none'})`);
+
+  const auroraIn = readExampleBrand('./examples/aurora.design.md');
+  const own = (over: Record<string, object>) => { const R = modeOf(brandTheme({ ...auroraIn, overrides: { ...auroraIn.overrides, dark: { ...(auroraIn.overrides?.dark ?? {}), ...over } } } as BrandInput), 'dark');
+    return ['rest', 'hover', 'pressed'].map((s) => ({ s, step: R[`interactive.primary.fill.${s}`].path.split('.').pop(), on: contrast(hexToRgb(R['interactive.primary.on-fill'].hex), hexToRgb(R[`interactive.primary.fill.${s}`].hex)) })); };
+  const lit = own({ 'interactive.primary.fill.rest': { palette: 'primary', step: '300' } }), kept = own({ 'interactive.primary.fill.hover': { palette: 'primary', step: '700' } });
+  ok(lit.map((x) => x.step).join() === '300,200,100' && lit.every((x) => x.on >= 4.5) && kept[1].step === '700',
+    `#5792 dark button states (c): a light dark-mode rest color a brand sets steps lighter from there under its dark label, and a hover color it sets stays (got ${lit.map((x) => `${x.step} ${x.on.toFixed(2)}`).join(', ')}; own hover ${kept[1].step})`);
+
+  const low: string[] = []; let labels = 0;
+  for (const { id, theme } of [...named, ...hard]) for (const m of resolveAllModes(theme).filter((x) => !/(^|-)light$/.test(x.mode) || x.mode.includes('hc'))) for (const pre of ['', 'inverse.']) for (const c of ['primary', 'neutral', 'destructive']) for (const part of ['text', 'icon']) {
+    const R = m.roles, wash = R[`${pre}interactive.${c}.overlay.pressed`] ?? R[`${pre}interactive.${c}.subtle-fill.pressed`], ink = R[`${pre}interactive.${c}.${part}.pressed`];
+    if (!wash) continue;
+    labels++;
+    const quiet = part === 'icon' && theme.iconContrast === '3:1', hc = m.mode.includes('hc'), bar = quiet ? (hc ? 4.5 : 3) : hc ? 7 : 4.5;
+    const got = contrast(hexToRgb(ink.hex), composite(hexToRgb(R[`${pre}background.primary`].hex), hexToRgb(wash.hex), Math.round(wash.alpha! * 255) / 255));
+    if (got < bar) low.push(`${id} ${m.mode} ${pre}${c}.${part} ${got.toFixed(2)} (bar ${bar})`);
+    if (part === 'text' && theme.interactiveBorder !== 'subtle' && R[`${pre}interactive.${c}.indicator.pressed`].hex !== ink.hex) low.push(`${id} ${m.mode} ${pre}${c}.indicator is not the label's color`);
+  }
+  ok(labels >= 400 && low.length === 0, `#4159 (d): a pressed outline or text label clears its minimum on the neutral or tinted wash under it, in dark and high contrast, across ${labels} (under: ${low.slice(0, 5).join('; ') || 'none'})`);
 }
 
 // ── #6026 — A MODE'S DESCRIPTION SAYS THE MODE'S OWN VALUE ───────────────────────────────────────────────────
