@@ -586,7 +586,8 @@ for (const def of [...PROJECTED, ...TINTED, ...BUTTON_LAID, ...PARTIAL, ...ICON_
   const line = (f: Compared['wrong'][number], def: string): string => `${def} · ${f.member} · ${f.part} ${f.what}: want ${f.want}, read ${f.got || 'nothing'}`;
   const wrong = readChecks.flatMap((c) => c.values.wrong.map((f) => line(f, c.def)));
   const total = (k: 'matched' | 'rule'): number => mine.reduce((n, c) => n + c.values[k], 0);
-  ok(mine.length === PROJECTED.length && mine.length >= 76, `#4365 reader/every component: ${mine.length} of ${PROJECTED.length} components read back with no definition`);
+  // The floor is 74 since #5629: the two flush icon button components it removed were among the 76.
+  ok(mine.length === PROJECTED.length && mine.length >= 74, `#4365 reader/every component: ${mine.length} of ${PROJECTED.length} components read back with no definition`);
   ok(wrong.length === 0, `#4365 reader/no wrong value: every value read is the definition's own (${wrong.length} wrong${wrong.length ? `; ${wrong.slice(0, 4).join('; ')}` : ''})`);
   ok(total('matched') > 60000, `#4365 reader/values: ${total('matched')} values matched, over a floor of 60,000`);
   // LOST, by hand. A number the build calculates to 0 leaves nothing in the file: an unbound 0 is no padding.
