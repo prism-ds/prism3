@@ -161,6 +161,7 @@ npx tsx apps/plugin/lint-bundle-prose.ts --web
 npx tsx apps/plugin/lint-release-bundle.ts
 npx tsx apps/plugin/lint-network-reach.ts
 npm run -w @prism3/tokenpress test
+npm run -w @prism3/tokenpress lint
 npm run -w @prism3/tokenpress build
 npx tsx tools/exporter-comparison/gate.ts
 npm run -w @prism3/plugin test:readback-parity
