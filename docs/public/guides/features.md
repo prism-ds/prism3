@@ -43,9 +43,9 @@ What each Prism3 surface can do. The [ecosystem diagram](../ecosystem/) shows ho
 
 | Feature | Web studio | Figma plugin | Agent link | MCP server |
 |---|---|---|---|---|
-| [Download DTCG token files](export-tokens.md): a base file, one overlay per mode, and the phone-size and reduced-motion overlays | ✓ <!-- src: apps/studio/src/export-settings.ts@"export const ARTIFACTS".."},"#c42fb506 --> | ✓ | – | ✓ `export_theme` writes them to a folder |
+| [Download DTCG token files](export-tokens.md): a base file, one overlay per mode, and the phone-size and reduced-motion overlays | ✓ <!-- src: apps/studio/src/export-settings.ts@"label: 'Token files'"#3f98d95c --> | ✓ | – | ✓ `export_theme` writes them to a folder |
 | Write the token files, the agent metadata and the Figma variable files to a folder | – | – | – | ✓ `export_theme` <!-- src: packages/engine/README.md@"\u007c `export_theme` \u007c Writes" --> |
-| Download the shadcn/ui theme and the Tailwind theme (Design tokens › Format) | ✓ <!-- src: apps/studio/src/export-settings.ts@"export const FORMAT_OPTION".."def: 'dtcg',"#91f3ff25 --> | ✓ | – | ✓ `export_theme`, the `shadcn` and `tailwind` sections |
+| Download the shadcn/ui theme and the Tailwind theme from Export | ✓ <!-- src: apps/studio/src/export-settings.ts@"label: 'shadcn/ui theme'".."label: 'Tailwind theme'"#cd32c1b4 --> | ✓ | – | ✓ `export_theme`, the `shadcn` and `tailwind` sections |
 | Score how generated UI used the tokens | – | – | – | ✓ `score_consumption` |
 
 <!-- src: packages/engine/mcp.ts@"name: 'export_theme'".."annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: false },\n  }," --> <!-- src: packages/engine/mcp.ts@"name: 'score_consumption".."annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },\n  }," -->

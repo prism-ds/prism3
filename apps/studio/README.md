@@ -118,14 +118,15 @@ Two smaller traps worth inheriting rather than rediscovering:
   (`src/domains/brand.ts`). Light is always generated. Dark, High contrast light, High contrast
   dark and Wireframe are each a checkbox, and the brand can add custom modes. The checked modes
   set the preview's mode selector (`MODE_ROWS`, `src/state/brand-input.ts`).
-- ✅ **Export**, a rail area since #2909, offers **Design tokens**, **Brand brief** (the
+- ✅ **Export**, a rail area since #2909, is one list (#5484 Q-EX1 A): a card for each reader and a row for
+  each download. **shadcn/ui theme**, **Tailwind theme** and **Token files** are for a developer; then **Brand brief** (the
   `design.md`, which imports back into Studio) and **Component specs** (`src/export-settings.ts`).
   The last downloads `<brand>.component-contracts.json`, the brand's component contracts (#1325), the same
   file as `<brand>.component-defs.json` for one release, and the Specs projection. The web Studio builds them from a
   separate chunk, `dist/component-specs.js`, that it loads only when Download is clicked (#3429).
-  While a file is being made the button reads "Preparing…", and one that can't be made says so in the page's foot, with
+  While a file is being made the button reads "Preparing…", and one that can't be made says so on its row, with
   Try again (`src/state/export-run.ts`, #5913).
-  Design tokens are the consumer set, since #2552: `<brand>.base.tokens.json` plus one
+  Token files are the consumer set, since #2552: `<brand>.base.tokens.json` plus one
   `<brand>.<mode>.overlay.tokens.json` per mode, with no `$extensions`, and since #5790 the
   overlays a media query applies: `<brand>.reduced-motion.media.tokens.json` and
   `<brand>.mobile.media.tokens.json`, with one per mode whose phone sizes differ. *Include build metadata*,
@@ -231,7 +232,7 @@ Install a brand's theme into a shadcn/ui project:
 npx shadcn add https://prism3-ds.vercel.app/r/<brand>.json
 ```
 
-That URL serves the hosted brands. For a brand of your own, choose Export, then Design tokens, and set **Format** to
+That URL serves the hosted brands. For a brand of your own, choose Export, then Download on
 **shadcn/ui theme**: it downloads the same two files the registry and `out/shadcn/` hold, `<brand>.shadcn.css` and
 `<brand>.shadcn.registry-item.json`, in `<brand>.shadcn.zip`. **Tailwind theme** downloads `<brand>.tailwind.theme.css`. Unpack the ZIP and install the registry item with `npx shadcn add ./<brand>.shadcn.registry-item.json`.
 The command line writes them with `cli.ts <brief> --out <dir> --shadcn --tailwind`, and the MCP's `export_theme` with

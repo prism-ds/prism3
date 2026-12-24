@@ -8,7 +8,7 @@ The engine checks text and fill pairings against a contrast floor, such as 4.5:1
 Hover and pressed labels on inverse buttons are held to it only with **Strict interactive contrast** on. <!-- src: packages/engine/levers.ts@"{ key: 'strictInteractiveContrast'" -->
 Secondary, status and link text is checked on the page and on the secondary background, and on every background nearer the page. Text on a deeper background isn't checked unless the brand moves its contrast floor there; then each of those colors is picked again to clear it. <!-- src: packages/engine/modes.ts@"const bg = bgLadder(".."base: surfAtP(baseS."#979c5e3f --> <!-- src: packages/engine/test.ts@"// the steps that built".."const m = new RegExp"#fd07d44a -->
 In Figma, **Update file** writes the result as variables, modes and styles, then builds component sets and style-guide tables that use them. <!-- src: apps/studio/src/state/update-file.ts@"guides: 'Style guides".."go: 'Update file'," -->
-The same brand exports as DTCG token files or as a brand brief, so developers and agents read the same values you set. <!-- src: apps/studio/src/export-settings.ts@"label: 'Design tokens".."label: 'Brand brief'"#ddc84ac1 -->
+The same brand exports as DTCG token files or as a brand brief, so developers and agents read the same values you set. <!-- src: apps/studio/src/export-settings.ts@"label: 'Token files'".."label: 'Brand brief'"#cbfa7cf4 -->
 
 ## Guides
 

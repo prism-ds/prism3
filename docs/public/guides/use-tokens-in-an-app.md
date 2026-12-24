@@ -4,7 +4,7 @@
 
 You have a brand in Studio, or a ZIP a designer sent you. This page takes you to a button in that brand's color, in light and dark. Pick one route and follow it.
 
-| Your app uses | Choose in Export | Go to |
+| Your app uses | Download in Export | Go to |
 |---|---|---|
 | shadcn/ui | **shadcn/ui theme** | [shadcn/ui](#shadcnui) |
 | Tailwind CSS v4 | **Tailwind theme** | [Tailwind](#tailwind) |
@@ -16,13 +16,13 @@ You have a brand in Studio, or a ZIP a designer sent you. This page takes you to
 - Set the **Token namespace** under **Theme** › **Brand**: type it, choose **Rename namespace**, then **Rename every token path**. Until you do both, the files keep the old name. It starts every token name, so changing it later renames them all. <!-- src: apps/studio/src/domains/brand.ts@"action: 'Rename every token path',".."'Rename namespace'" -->
 - Turn on **Dark** under **Modes**, on the same tab. A brand started from a color has only Light, and then there is no dark theme to switch to.
 
-In **Export**, choose **Design tokens**, then the **Format** from the table, then download. **Brand brief** is a choice of its own, beside **Design tokens**. <!-- src: apps/studio/src/export-settings.ts@"label: 'Design tokens".."label: 'Brand brief'" -->
+In **Export**, find the row from the table and choose its **Download**. <!-- src: apps/studio/src/shell/bar.ts@"const h1 = h('h1', undefined, 'Export')".."const word = r.busy ?" -->
 
 This page's examples use `untitled` for file names and `acme` for token names. Use your own. A brand started from a color exports as `untitled`, whatever you name it.
 
 ## What's in the download
 
-| Format | File | What it holds |
+| Row in Export | File | What it holds |
 |---|---|---|
 | **Token files** | `untitled.base.tokens.json` | Every token, at its light value. |
 | | `untitled.dark.overlay.tokens.json` | Only the tokens that change in dark. There is one such file for each extra mode. |
