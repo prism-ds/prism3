@@ -2348,6 +2348,25 @@ console.log('\n12. focus stays on the page after the last row goes and after the
     ok(errors.length === 0, `#6327: no console errors (${errors.slice(0, 1).join('') || 'none'})`);
     await page.close();
   }
+  {
+    // #6372: Interactive's button sets, whose `column-add` hook is on the box around the button. A brand with two colors to
+    // make sets of. MUTATION: `keepFocus` answering `list.add` itself → `#6372 the last button set …`.
+    const { page, errors } = await openPanel();
+    await post(page, { type: 'restore-input', input: { ...REF_LEGACY_BRAND, brandColors: [{ name: 'moss', oklch: { l: 0.5, c: 0.12, h: 145 } }, { name: 'plum', oklch: { l: 0.45, c: 0.14, h: 320 } }] } });
+    await waitStart(page, false);
+    await hooks.click(page.locator('[data-p3="tab-color"]'));
+    await hooks.click(page.locator('[data-p3="color-sub-interactive"]'));
+    for (let i = 0; i < 2; i++) { await press(page, 'column-add-open'); await hooks.need(page, '[data-p3="column-promote"]'); await press(page, 'column-promote'); }
+    await page.waitForFunction(() => document.querySelectorAll('[data-p3="column-remove"]').length === 2, null, { timeout: 3000 }).catch(() => {});
+    const sets = await page.locator('[data-p3="column-remove"]').count();
+    await press(page, 'column-remove', 1);
+    const next = await landed(page, 'column-remove#0');
+    await press(page, 'column-remove', 0);
+    const last = await landed(page, 'column-add-open#0');
+    ok(sets === 2 && next === 'column-remove#0' && last === 'column-add-open#0', `#6372 the last button set removed: focus goes to Add button set, and before that to the other set's Remove — ${next}, then ${last} (${sets} sets)`);
+    ok(errors.length === 0, `#6372: no console errors (${errors.slice(0, 1).join('') || 'none'})`);
+    await page.close();
+  }
   const CLASH = { type: 'apply-result', ok: false, headline: '✗ 1 conflict', summary: 'Nothing was written.', lines: ['Nothing was written.'],
     collisions: [{ key: 'collection:color', kind: 'collection', name: 'color', detail: 'already in this file, not created by Prism3' }] };
   for (const [how, shut] of [['Escape', (page) => page.keyboard.press('Escape')], ['Cancel', (page) => press(page, 'collisions-cancel')], ['Close', (page) => press(page, 'collisions-x')]]) {
