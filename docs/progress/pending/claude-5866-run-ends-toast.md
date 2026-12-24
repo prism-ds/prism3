@@ -8,6 +8,7 @@
 - **A stop is told from a warning,** by the run itself for Update file, and by the host's "⚠ stopped" for the rest. A stopped run that also left something to look at says both: the toast, and "Stopped" on the button. No drawing covers that pair.
 - **An agent's clean or stopped run gets no toast in the panel.** Figma's own already says it at every window size (#2368).
 - **The toast waits on a pointer that moves, not one it appears under.** At 380 the pointer that pressed Update file rests where the toast comes up, and an "enter" held it there for good.
-- **At the narrow tier it is centered over the page, not the window,** so it stays clear of the left rail, which the owner asked of the message card the same day.
+- **It is centered over the page, not the window,** so it stays clear of the left rail, which the owner asked of the message card the same day ("Messages, round three", #5484).
+- A stop heard before anything is written (#6014) still heads its receipt "Stopped at the update", as a failure does. It was asked for, so the toast says it, and the button does not read "Failed".
 - The page's drawing has a shadow. The panel allows none without the owner's word (T5), so it is left out.
 - The button and Reset do move while the narrow panel is up, and for the second it stays after a run (#5823). That is the bar giving up the panel's width, as before. The toast moves neither.

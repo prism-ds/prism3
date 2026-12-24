@@ -220,5 +220,15 @@ r = withReading(r, { run: 'update', phase: 'work', item: 'checkbox', done: 4, to
   ok(f === null && stripView({ read: f, run: null, step: null, now: 0, nameOf: (id) => id }).kind === 'idle', `read/finish: the scan's finish ends the read (${J(f)})`);
 }
 
+// #6016: a step that was refused never reads as the thing it didn't do. Literals typed here. MUTATION: `partly` always false → both.
+{
+  const say = (step: 'setup' | 'cover', headline: string, more: Parameters<typeof stripVerdict>[0]['results'] = []) => stripVerdict({ results: [{ step, ok: false, headline, warn: true }, ...more],
+    steps: [step, ...more.map((r) => r.step)], stopped: false, run: startStripRun(0), now: 0, nameOf: (id) => id });
+  const one = [say('cover', '⚠ Cover not drawn'), say('setup', '⚠ file partly set up')];
+  ok(J(one.map((v) => [v.tone, v.what])) === J([['warn', 'Cover not drawn'], ['warn', 'File partly set up']]), `#6016 one step: the line is the step's own headline (${J(one.map((v) => v.what))})`);
+  const two = say('setup', '⚠ file partly set up', [{ step: 'theme', ok: true, headline: '✓ applied' }]);
+  ok(two.tone === 'warn' && two.sub === 'File partly set up, Theme applied. Details in History.', `#6016 two steps: it is said once, beside what did happen (${J(two)})`);
+}
+
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);
 process.exit(failed ? 1 : 0);
