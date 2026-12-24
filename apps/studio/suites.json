@@ -10,6 +10,7 @@
     { "file": "test-export-settings.ts", "floor": 230 },
     { "file": "test-zip.ts", "floor": 9 },
     { "file": "test-error-bar-line.ts", "floor": 6 },
+    { "file": "test-messages.ts", "floor": 26 },
     { "file": "test-component-specs-download.ts", "floor": 10 },
     { "file": "test-export-run.ts", "floor": 11 },
     { "file": "test-build-identity.ts", "floor": 152 },
