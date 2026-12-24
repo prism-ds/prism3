@@ -36,9 +36,10 @@ export const NOTICES = {
   /** #533: a run's end while the panel is minimized, in the panel's own words. */
   'run-ended': { level: 'info', say: line, ms: RUN_NOTICE_MS, action: RUN_NOTICE_ACTION },
 } as const satisfies Record<string, Notice>;
-/** A development build's alone, so a release carries none of it (`lint-release-bundle.ts`). */
+/** A development build's alone, so a release carries none of it (`lint-release-bundle.ts`): `say` is written out here, since a call
+ *  to make it (`same`) would keep the list, and its words, in a bundle that never reads it. */
 export const DEV_NOTICES = {
-  'agent-link-kept': { level: 'info', say: same(AGENT_KEPT_ON_LINE), ms: AGENT_DONE_MS },
+  'agent-link-kept': { level: 'info', say: () => AGENT_KEPT_ON_LINE, ms: AGENT_DONE_MS },
 } as const satisfies Record<string, Notice>;
 
 type Handle = { cancel: () => void };
