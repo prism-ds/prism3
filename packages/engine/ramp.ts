@@ -114,28 +114,6 @@ const chromaForL = (
   return Math.min(plateau * shape, maxChroma(L, hue, ceiling));
 };
 
-// ---- held color strength (#5976, owner Q-BL1 C, 2026-12-23) ----
-// The arc above peaks at the anchor and falls away from it, so the step a button needs is dull: a pastel's dark
-// step is gray, a navy's mid step is slate. A held ramp keeps the anchor's chroma through the middle of the ramp and
-// lifts it halfway (the square root) toward the share of the sRGB range the anchor uses at its own lightness. The
-// target is blended in by lightness, so the lightest and darkest steps stay the arc's, and it is never below the arc.
-
-/** Smoothstep from 0 at `a` to 1 at `b`. */
-const smoothstep = (a: number, b: number, x: number): number => {
-  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
-/** How much of the held target applies at lightness `L`: 1 through the middle, 0 at both ends. The hold fades out
- *  toward white between OKLCH L 0.60 and 0.93, and toward black between 0.32 and 0.16. */
-export const holdWeight = (L: number): number => Math.min(1 - smoothstep(0.60, 0.93, L), smoothstep(0.16, 0.32, L));
-/** The held chroma at `L`, before the gamut clamp: the arc's value `arc`, raised toward the held target. */
-const heldChroma = (L: number, hue: number, anchorC: number, anchorL: number, arc: number, ceiling: number): number => {
-  const atAnchor = Math.max(1e-6, maxChroma(anchorL, hue, ceiling));
-  const lift = Math.sqrt(Math.max(1, maxChroma(L, hue, ceiling) / atAnchor));
-  // The lift is capped at three times the anchor's chroma.
-  return arc + holdWeight(L) * Math.max(0, anchorC * Math.min(lift, 3) - arc);
-};
-
 /** Solve for the L whose rendered luminance hits `targetY` (Y rises with L). */
 const solveLForLuminance = (
   targetY: number, hue: number,
@@ -187,10 +165,24 @@ const shapeOf = (opts: RampOpts) => {
   const { hue, chroma, chromaCeiling = 0.4, lMax = 0.975, lMin = 0.16, anchor } = opts;
   const arc = !!anchor || opts.peakL != null; // arc for brand/status, bell for neutral
   const peakL = anchor ? anchor.oklch.l : (opts.peakL ?? 0.5);
+  // ---- held color strength (#5976, owner Q-BL1 C, 2026-12-23) ----
+  // The arc above peaks at the anchor and falls away from it, so the step a button needs is dull: a pastel's dark
+  // step is gray, a navy's mid step is slate. A held ramp keeps the anchor's chroma through the middle of the ramp and
+  // lifts it halfway (the square root) toward the share of the sRGB range the anchor uses at its own lightness. The
+  // target is blended in by lightness, so the lightest and darkest steps stay the arc's, and it is never below the arc.
   const held = !!(opts.hold && anchor);
+  /** Smoothstep from 0 at `a` to 1 at `b`. */
+  const fade = (a: number, b: number, x: number): number => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const atAnchor = held ? Math.max(1e-6, maxChroma(peakL, hue, chromaCeiling)) : 1;
   const cFor = (L: number) => {
     const c = chromaForL(L, hue, chroma, peakL, arc, lMax, lMin, chromaCeiling);
-    return held ? Math.min(heldChroma(L, hue, chroma, peakL, c, chromaCeiling), maxChroma(L, hue, chromaCeiling)) : c;
+    if (!held) return c;
+    const most = maxChroma(L, hue, chromaCeiling);
+    // How much of the held target applies at L: 1 through the middle, fading out toward white between OKLCH L 0.60
+    // and 0.93 and toward black between 0.32 and 0.16. The lift is capped at three times the anchor's chroma.
+    const weight = Math.min(1 - fade(0.60, 0.93, L), fade(0.16, 0.32, L));
+    const target = chroma * Math.min(Math.sqrt(Math.max(1, most / atAnchor)), 3);
+    return Math.min(c + weight * Math.max(0, target - c), most);
   };
   return { hue, lMax, lMin, cFor, held };
 };
