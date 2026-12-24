@@ -78,7 +78,7 @@ const BRAND = o({
   interactivePalettes: [o({ name: T, 'palette*': T, anchorStep: N })],
   actionAnchorStep: N, destructiveAnchorStep: N, linkStateRungs: o(each('hover pressed visited', COUNT)),
   motionPersonality: o({
-    tempo: ANY, easingRoles: EASINGS, curves: every([N]), presets: every(OPEN), patterns: every(every(OPEN)),
+    tempo: ANY, easingRoles: EASINGS, curves: every([N]), presets: OPEN, patterns: every(every(OPEN)),
     brandOnly: every(o({ kind: T, damping: UP, stiffness: UP, baseMs: UP, msPerPx: UP, minMs: UP, maxMs: UP, coastTauMs: UP, rubberBand: UNIT, parallax: UP })),
   }),
   typography: o({
