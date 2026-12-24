@@ -35395,7 +35395,7 @@ const ENDS_CHECK = { type: 'update-check', previewHash: 'H-5866', missing: [], r
 const endsRead = (page) => page.evaluate(() => {
   const t = document.querySelector('[data-p3="run-toast"]'), b = document.querySelector('[data-p3="update-file"]'), r = b.querySelector('[data-p3="update-unseen"]');
   const box = (n) => { const x = n.getBoundingClientRect(); return [x.left, x.width, x.top, x.height].map((v) => Math.round(v * 10) / 10); };
-  const reset = document.querySelector('[data-p3="reset-changes"]') ?? b.previousElementSibling;
+  const reset = document.querySelector('[data-p3="bar-reset"]');
   return { toast: t && !t.hidden && t.checkVisibility() ? t.textContent : null, live: document.querySelector('[data-p3="activity-status"]')?.textContent ?? null,
     button: [...b.children].filter((x) => x.checkVisibility()).map((x) => x.textContent).join(' '), mark: r.hidden ? null : r.querySelector('svg')?.dataset.glyph ?? null,
     name: b.getAttribute('aria-label'), at: box(b), reset: reset ? box(reset) : null, focusIn: !!t?.contains(document.activeElement) };
@@ -35451,7 +35451,7 @@ for (const [theme, w, h] of [['light', 1280, 900], ['dark', 380, 420]]) {
     await railGone(page);
     await settle(page);
     const g = await endsRead(page);
-    ok(g.toast !== null && g.button === rest.button && JSON.stringify([g.at, g.reset]) === JSON.stringify([rest.at, rest.reset]), `${where}: #5866 finished: with the toast up, the button keeps its width and place, and Reset its place (${JSON.stringify([rest.at, g.at, rest.reset, g.reset])})`);
+    ok(g.toast !== null && !!g.reset && g.button === rest.button && JSON.stringify([g.at, g.reset]) === JSON.stringify([rest.at, rest.reset]), `${where}: #5866 finished: with the toast up, the button keeps its width and place, and Reset its place (${JSON.stringify([rest.at, g.at, rest.reset, g.reset])})`);
     await page.waitForTimeout(Math.max(0, 5000 - (Date.now() - t0)));
     const late = (await endsRead(page)).toast !== null;
     const gone = await toastGone(page, 3000), stayed = Date.now() - t0;
