@@ -88,7 +88,9 @@ import { listFamilyStyleNames } from './list-fonts';
 import { pendingModeRenames, restoreInput, storedInput, holdsInput, canon, savedInputReply } from './persist-figma';
 import { contractAsHeld, recordAsRenamed, withOldNames } from './rename-modes';
 import { readUpdatesOff, writeUpdatesOff, type UpdatesOff } from './updates-off';
-import { setNodeOf, showSetNode } from './show-set';
+import { pageOf, setNodeOf, showSetNode } from './show-set';
+import { facade } from './host-facade';
+import { fontLoader } from './host-lookups';
 import { planOverride, overrideVerdict, overrideData, wholeRunRefusal, confirmMoved, type OverrideChange, type OverrideRefusal } from './set-override';
 import { declaredModesOf, failedChecks, seedSummary, verifySeed } from './seed-modes';
 import { PACE_MS, pacer, handBack } from './pace';
@@ -122,6 +124,8 @@ import { locateSets, previewUpdate, captureBaselines, previewVerdict, captureVer
 import type { UpdateHost, UpdateTarget } from './update-plan';
 import { scanForPanel } from './panel-scan';
 import { scanLayers } from './layer-scan';
+import { scopeWatch } from './scan-scope';
+import { ownBindings } from './own-bindings';
 import type { ScopeChoice } from './file-facts-figma';
 
 /** This bundle's build label, read once: esbuild writes `PRISM3_BUILD`'s text wherever the name is. The verdicts and the
@@ -253,12 +257,13 @@ const fileId = (make: boolean): string | null => {
     return id;
   } catch { return null; }
 };
+const KEPT_SESSION = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 /** Q5976.4.5: the panel's unsaved work, kept on this computer for this file (`kept-edits.ts`). A session that has written
  *  nothing to the file makes no id for it (#4720), so the work is then kept under the file's name. */
 const keptEdits = createKeptEdits({
   getAsync: (k) => figma.clientStorage.getAsync(k), setAsync: (k, v) => figma.clientStorage.setAsync(k, v),
   deleteAsync: (k) => figma.clientStorage.deleteAsync(k), keysAsync: () => figma.clientStorage.keysAsync(),
-}, { id: () => fileId(guard.ran()), name: () => figma.root.name, now: () => Date.now() });
+}, { id: () => fileId(guard.ran()), name: () => figma.root.name, now: () => Date.now() }, KEPT_SESSION);
 let keptSaid: 'all' | 'no-review' | 'none' = 'all';
 const isPoint = (v: unknown): v is Point =>
   !!v && typeof v === 'object' && Number.isFinite((v as Point).x) && Number.isFinite((v as Point).y);
@@ -1170,6 +1175,9 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
     };
     // #6186: each declared font fallback that landed, one line per set, part and face, as Update file says it (#4068).
     const fontLines: string[] = [];
+    // #6121: the run's own way to ask for a font, handed to the executor in place of the host's: once per face over every set
+    // it builds, where each text of each variant asked again. A face Figma refuses is asked for again, so each text still says so.
+    const once = facade(figma, { loadFontAsync: fontLoader(figma) });
     const buildOne = async (target: ComponentDef, reports: ComponentProgress[], landed: Landed, deferPanel = false) => {
       const page = await resolveComponentPage(figma, target.id);
       let targetPage: CompPageTarget | undefined;
@@ -1196,7 +1204,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
       // it added can't be told from one that was there.
       const prior = (targetPage ?? (figma.currentPage as unknown as CompPageTarget)).findOne((n) => n.type === 'COMPONENT_SET' && n.name === target.id);
       const before = prior ? propertyKeys(prior) : [], recordable = !prior || !!readMade(prior);
-      const built = await applyComponentPlan(project(target), figma, {
+      const built = await applyComponentPlan(project(target), once, {
         // #1554: the resolved section page, or undefined → `currentPage` (unmapped def / pre-#1554 default).
         targetPage,
         // #1012: `icon` materializes as separate `icon/<glyph>` components, not one set. Read off the def
@@ -1230,6 +1238,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
           sink.post({ type: 'component-progress', phase: p.phase, done: p.done, total: p.total, chunkMs: p.chunkMs, ...(hand.throttled ? { throttled: true as const } : {}) });
         },
       }).catch((err: unknown) => { if (prior && recordable) recordMade(prior, project(target), before); throw err; });
+      if (built.id) builtNodes.set(target.id, built.id);
       // #6186: a face that isn't installed is not a failed binding once the component's own fallback landed: its line says so.
       const fb = splitFontFallbacks(built.misses, project(target));
       built.misses = fb.misses;
@@ -1274,7 +1283,10 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
     // is built before it, deepest first (`build-deps.ts`). One that is already in the file is left alone:
     // rebuilding it would orphan its placed instances, so it keeps its STALE reading exactly as before. A
     // dependency that fails stops here, so the parent is never built against a missing nest.
-    await loadPagesYielding(undefined, hand.every);
+    // #6128: a page loaded before this build costs nothing now, so the thread goes back by the run's pace, not once a page:
+    // over Add all each build waited once for every page of the file. A first load takes longer than the pace, so it still
+    // hands back.
+    await loadPagesYielding(undefined, hand);
     // A NAMED VERSION BEFORE THE FIRST WRITE (#2828), for the def and the sets it adds first. A host that refuses
     // lands in the catch below with nothing written.
     await saveBeforeBuild(figma as unknown as Parameters<typeof saveBeforeBuild>[0], def, { defs: componentDefs, project });
@@ -2046,11 +2058,22 @@ const findSetNode = async (defId: string): Promise<unknown | null> => {
   if (!d?.figmaProperties) return null;
   return setNodeOf(await searchPagesYielding(['COMPONENT', 'COMPONENT_SET']), d.id, !!d.figmaProperties.emitAsComponents, formerDefIds(d.id));
 };
+/** #6128: the node each set was last built on, by def, until the panel is told of it. */
+const builtNodes = new Map<string, string>();
+/** Whether the set just built for `defId` is in the file, asked of that one node as it is now, so a build that landed needs
+ *  no search of every page. False when it is gone or renamed, or none was built: the search then answers. */
+const justBuilt = async (defId: string): Promise<boolean> => {
+  const id = builtNodes.get(defId);
+  builtNodes.clear();
+  if (!id) return false;
+  const n = await figma.getNodeByIdAsync(id).catch(() => null);
+  return !!n && !n.removed && n.type === 'COMPONENT_SET' && n.name === defId && pageOf(n) !== null;
+};
 /** #3119: tell the panel whether the file holds `defId`'s set (`set-in-file`). A search that throws says it does not, so
  *  the drawer offers nothing it cannot show. */
 const tellSetInFile = async (defId: string): Promise<void> => {
   let inFile = false;
-  try { inFile = (await findSetNode(defId)) !== null; } catch { /* unreadable → not offered */ }
+  try { inFile = (await justBuilt(defId)) || (await findSetNode(defId)) !== null; } catch { /* unreadable → not offered */ }
   postToUi({ type: 'set-in-file', def: defId, inFile });
 };
 /** #3119: a Build set (the panel's or an agent's, the same entry), then `set-in-file` for the set it built, so a bad
@@ -2922,13 +2945,26 @@ const panelScan = async (choice?: ScopeChoice): Promise<void> => {
     panelScanning = false;
   }
 };
+/** #5563: what the panel's scope control says could be read, kept with the canvas while the control is on screen. */
+const scopeNow = scopeWatch(() => figma, (scope) => postToUi({ type: 'scan-scope', scope }));
+/** #5563: a frame picked in the control's list, selected as a click on the canvas would. The view and the selection move, the
+ *  file does not. Refused quietly while a write holds the file, as `showSet` is. */
+const selectFrame = (id: string): void => {
+  if (guard.held()) return;
+  const node = figma.currentPage.children.find((n) => n.id === id);
+  if (!node) { scopeNow.again(); return; }
+  figma.currentPage.selection = [node];
+  figma.viewport.scrollAndZoomIntoView([node]);
+};
 /** #5563: which layers hold each value (`layer-scan.ts`), for a remap. It only reads. */
-const layerScan = async (choice: ScopeChoice): Promise<void> => {
-  if (panelScanning) return;
+const layerScan = async (choice: ScopeChoice, input?: BrandInput): Promise<void> => {
+  // Said, not dropped: the page that asked would wait for an answer that never comes.
+  if (panelScanning) { postToUi({ type: 'layer-scan-error', message: 'another scan is still running' }); return; }
   panelScanning = true;
   scanStop = false;
   try {
-    postToUi({ type: 'layer-scan-result', scan: await scanLayers(figma, choice, { stopped: () => scanStop, progress: (p) => postToUi({ type: 'layer-scan-progress', ...p }) }) });
+    const scan = await scanLayers(figma, choice, { stopped: () => scanStop, progress: (p) => postToUi({ type: 'layer-scan-progress', ...p }) });
+    postToUi({ type: 'layer-scan-result', scan, own: input ? ownBindings(scan, brandTheme(input)) : [] });
   } catch (e) {
     postToUi({ type: 'layer-scan-error', message: (e as Error)?.message ?? String(e) });
   } finally {
@@ -3578,7 +3614,7 @@ onUiMessage((msg: UiToMain) => {
           }).catch(() => {/* storage unavailable: off */});
       }
       void sendThemePref();
-      void keptEdits.read().then(({ sets, ok }) => { postToUi({ type: 'kept-edits', file: figma.root.name, sets: ok ? sets : null }); });
+      void keptEdits.read().then(({ sets, ok }) => { postToUi({ type: 'kept-edits', file: figma.root.name, session: KEPT_SESSION, ok, sets }); });
       sendHistory();
       if (typeof PRISM3_NETWORK !== 'boolean' || PRISM3_NETWORK) void sendBridgeToken();
       postToUi({ type: 'doc-settings', settings: docSettingsNow() });
@@ -3695,7 +3731,7 @@ onUiMessage((msg: UiToMain) => {
       return;
     case 'keep-edits':
       // Q5976.4.5: the panel's unsaved work, as it changes. Kept per person and per computer, never in the file.
-      if (Array.isArray(msg.sets)) void keptEdits.keep(msg.sets).then((kept) => { if (kept !== keptSaid) { keptSaid = kept; postToUi({ type: 'edits-kept', kept }); } });
+      if (msg.own && typeof msg.own === 'object' && Array.isArray(msg.gone)) void keptEdits.keep(msg.own, msg.gone).then((kept) => { if (kept !== keptSaid) { keptSaid = kept; postToUi({ type: 'edits-kept', kept }); } });
       return;
     case 'saved-input-request':
       // #4808: Reset, back to the last Apply: the brand the file holds now. A read; never guarded.
@@ -3747,15 +3783,22 @@ onUiMessage((msg: UiToMain) => {
       void styleGuideCatalog();
       return;
     case 'scan-file':
-      // #2075 S2 — Start's "From this Figma file": the selection, or the current page. A read: never guarded.
+      // #2075 S2 — Start's "From this Figma file", over the scope control's choice (#5563). A read: never guarded.
       void panelScan(msg.scope);
       return;
     case 'layer-scan':
       // #5563 — which layers hold each value. A read: never guarded.
-      void layerScan(msg.scope);
+      void layerScan(msg.scope, msg.input);
       return;
     case 'scan-stop':
       scanStop = true;
+      return;
+    case 'scan-scope-watch':
+      // #5563 — the scope control came on screen, or left it. A read: never guarded.
+      scopeNow.set(msg.on === true);
+      return;
+    case 'select-frame':
+      if (typeof msg.id === 'string') selectFrame(msg.id);
       return;
     case 'style-guide-cleanup':
       // Q412 A — the confirmed cleanup. A write under the file-wide hold (#3697 R7): never while any write runs.

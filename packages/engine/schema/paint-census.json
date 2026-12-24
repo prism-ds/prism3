@@ -377,12 +377,12 @@
       "set": {
         "members": 28,
         "assignments": 42,
-        "sha256": "eecbc3ab037b75c04cafa11feeb36b26ded6c5ec433c65573f949eb6461c0230"
+        "sha256": "cbbebf142dd2559d746b7bed224d1610ef89e6cc8fa3bc38d08968286c78ca9c"
       },
       "grid": {
         "members": 28,
         "assignments": 42,
-        "sha256": "3ed8e328eaf3b372968e314ba2eb3e6fa2a8f72fbc9a25dd0c77912a781dc233"
+        "sha256": "d90afdcfb0c130c218410bbc6e160c1f0338514cc61aae105fad743935a2ae64"
       }
     },
     "spinner": {
@@ -509,12 +509,12 @@
       "set": {
         "members": 12,
         "assignments": 24,
-        "sha256": "013e37e856260b81e55000083677cdd75622e1411755b83737234675a861fc91"
+        "sha256": "78637131615ab98d729799dd85e529cd45e759e4c4e6597fb6eecb41dc00e2bf"
       },
       "grid": {
         "members": 12,
         "assignments": 24,
-        "sha256": "57b34105df5787a65b0b026256b2d31906ae8742e681129ebafac4459a363be9"
+        "sha256": "84803b9bd9fa811397e662f691184379d469e61bdda866050b0fd2c25555d84b"
       }
     },
     "list": {
@@ -857,12 +857,12 @@
       "set": {
         "members": 15,
         "assignments": 89,
-        "sha256": "84c26b408e66de9a425449ab5b4716a00057ccec70c69a0aa65b69d3baf5900b"
+        "sha256": "a7a77f975d309e75fcb90646ab74da3a1ad2671ca4032f86406bdf3f5e75e8de"
       },
       "grid": {
         "members": 15,
         "assignments": 89,
-        "sha256": "99f9dd1e6c371c84bf984c775df1e4579714a3fed5cf629753194f2a8b6e32ca"
+        "sha256": "f7f22290ffb3ffed040a75c0e8c8e5b1678d77a09c5d51bd2834a7568aed3fef"
       }
     },
     "menu-group": {

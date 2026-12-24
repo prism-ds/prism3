@@ -54,7 +54,7 @@ export const tab: ComponentDef = {
     { name: 'leadingIcon', type: 'slot', required: false, description: 'An icon before the label. Decorative when a label is present.' },
     { name: 'count', type: 'number', required: false, description: 'A count after the label, drawn as a count badge and read as part of the tab name, such as "Reviews, 12".' },
     { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'Tab height, padding and label type. Medium clears 44px on comfortable and spacious density.' },
-    { name: 'disabled', type: 'boolean', default: false, required: false, description: 'Dims the tab and skips it during arrow-key movement.' },
+    { name: 'disabled', type: 'boolean', default: false, required: false, description: 'Dims the tab and skips it during arrow-key movement. A click on it selects nothing, with aria-disabled too, which blocks nothing by itself.' },
   ],
 
   states: ['rest', 'hover', 'pressed', 'focus-visible', 'disabled'],
@@ -83,6 +83,7 @@ export const tab: ComponentDef = {
     // `lint-rung-names.ts` holds each size in px (`ICON_PX_LADDERS`).
     'size.small.height': 'size.sm.height',
     'size.small.padding-x': 'space.150',
+    // 6px, under Button's 8 (#5483): the sides are 12px, tighter than Button's 16.
     'size.small.gap': 'space.075',
     'size.small.icon': 'icon.size.2xs',
     'size.small.type.selected': 'type.label.sm.emphasis',
@@ -95,6 +96,7 @@ export const tab: ComponentDef = {
     'size.medium.type.unselected': 'type.label.md.default',
     'size.large.height': 'size.lg.height',
     'size.large.padding-x': 'space.250',
+    // 8px, under Button's 12 (#5483): the sides are 20px, tighter than Button's 24, and options share a row.
     'size.large.gap': 'space.100',
     'size.large.icon': 'icon.size.sm',
     'size.large.type.selected': 'type.label.lg.emphasis',
@@ -302,7 +304,7 @@ export const tab: ComponentDef = {
     role: 'tab (a <button role="tab">) inside a role="tablist"; aria-selected on every tab and aria-controls naming its panel',
     wcag: [
       '4.1.2 Name, Role, Value (the tab role and its selected state)',
-      '1.4.1 Use of Color (selected is the underline as well as the ink)',
+      '1.4.1 Use of Color (selected is the underline as well as the text color)',
       '1.4.11 Non-text Contrast (targets 3:1 for the underline against the page)',
       '2.4.13 Focus Appearance (the shared focus ring, as intent)',
       '2.5.8 Target Size (Minimum) (24×24 — small is 36px tall, 28px at compact density)',
@@ -310,7 +312,7 @@ export const tab: ComponentDef = {
     ],
     keyboard: 'Owned by the tab list: arrow keys move between tabs, Home and End go to the first and last, and Tab moves on into the panel.',
     focus: 'The focus ring marks the focused tab, which can differ from the selected tab when activation is manual.',
-    aria: 'aria-selected="true" or "false" on every tab, and aria-controls pointing at its panel. An icon-only tab needs an aria-label and a tooltip. A count is part of the accessible name.',
+    aria: 'aria-selected="true" or "false" on every tab, and aria-controls pointing at its panel. An icon-only tab needs a Tooltip in label mode, which names it. A count is part of the accessible name.',
   },
 
   content: {
@@ -326,14 +328,14 @@ export const tab: ComponentDef = {
   docs: {
     usage: 'Use inside Tabs only. A tab names one panel of related content; selecting it shows that panel in place.',
     do: ['Keep labels short, parallel nouns', 'Use nouns, not verbs ("Activity", not "View activity")'],
-    implementation: ['Let the tab list set selected from its value'],
+    implementation: ['Let the tab list set selected from its value', 'Set the height as a minimum, so a label that wraps is not cut off'],
     dont: ['Use a tab to go to another page; that is a link in PageNav', 'Set selected on a tab inside a list by hand', 'Wrap a label onto a second line to make room; shorten it, or reconsider how many tabs the list needs'],
     contentGuidelines: 'One or two words, a noun, sentence case.',
   },
 
   ai: {
     primaryPurpose: 'Show one panel in place when selected, as one trigger inside Tabs.',
-    whenToUse: 'Only as a child of Tabs. Generate Tabs, which places one tab per panel and sets which one is selected.',
+    whenToUse: 'Only inside Tabs. Use Tabs, which adds one tab per panel and sets the selected one.',
     avoidWhen: 'Changing the page or the address (a NavItem inside PageNav), or switching a value within the current view (SegmentedControl).',
     commonPartners: ['tabs', 'icon', 'badge'],
     triggerKeywords: ['tab', 'tab trigger', 'tab item'],

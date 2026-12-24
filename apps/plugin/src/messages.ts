@@ -25,9 +25,11 @@
 import type { BrandInput } from '@prism3/engine';
 import type { AgentLinkState, AgentResult, AgentProgress, AgentCmd, ScanFactsArgs } from './agent-protocol';
 import type { WriteCmd } from './run-guard';
-/** #5563: what a scan reads, the agent link's own `scan-facts` scope. */
-type ScopeChoice = Extract<ScanFactsArgs, { op: 'start' }>['scope'];
+/** #5563: what a scan reads: the agent link's own `scan-facts` scope, or the current page whatever is selected. */
+type ScopeChoice = Extract<ScanFactsArgs, { op: 'start' }>['scope'] | { from: 'current-page' };
 import type { LibraryFile } from './file-kind';
+import type { ScanScope } from './scan-scope';
+import type { LayerScan } from './layer-scan-types';
 import type { DocSettings } from './doc-settings';
 import type { SetDue } from './as-built-ledger';
 import type { ThemeDetail } from './theme-detail';
@@ -111,15 +113,23 @@ export type UiToMain =
    *  nothing is selected, for its file facts report (`panel-scan.ts`). A READ: it loads the current page and reads, never
    *  writes, so it is never refused by the run guard. Answered with `scan-progress` readings, then one `scan-result` or
    *  `scan-error`. A second `scan-file` while one runs is dropped.
-   *  #5563: `scope` names what to read instead (chosen layers or pages, or the whole file); absent, the selection as before. */
+   *  #5563: `scope` names what to read instead (the current page, the whole file, or chosen layers or pages); absent, the
+   *  selection as before. */
   | { type: 'scan-file'; scope?: ScopeChoice }
   /** #5563: which layers hold each value, for a remap (`layer-scan.ts`), over the same scopes. A READ, never refused by the
    *  run guard. Answered with `layer-scan-progress` readings, then one `layer-scan-result` or `layer-scan-error`. One scan
-   *  runs at a time: asked for while this or `scan-file` runs, it is dropped. No screen sends it yet. */
-  | { type: 'layer-scan'; scope: ScopeChoice }
+   *  runs at a time: asked for while this or `scan-file` runs, it is answered with an error. `input` is the open brand, so the
+   *  answer can say which bindings are its own. */
+  | { type: 'layer-scan'; scope: ScopeChoice; input?: BrandInput }
   /** #5563: stop the running scan, either kind. Its result carries what was read by then, `partial`. Nothing running, nothing
-   *  to stop. No screen sends it yet. */
+   *  to stop. */
   | { type: 'scan-stop' }
+  /** #5563: the scope control came on screen (`on`) or left it. While it is on, `scan-scope` says what could be read, now and
+   *  each time the selection moves. A READ of names and sizes (`scan-scope.ts`), never of what a frame holds. */
+  | { type: 'scan-scope-watch'; on: boolean }
+  /** #5563: a frame picked in the control's list: selected on the canvas and brought into view, as a click there would.
+   *  Dropped while a write holds the file. A frame that has gone is answered with a fresh `scan-scope`. */
+  | { type: 'select-frame'; id: string }
   /** Stop the running style guide AFTER THE TABLE IT IS DRAWING (owner decision P7, 2026-10-05). The tables already
    *  drawn stay. Nothing to cancel is not an error: the message is dropped. Only the panel posts it; an agent's run
    *  can be stopped this way too, since the owner's panel is the one place a person watches the file. */
@@ -196,9 +206,9 @@ export type UiToMain =
    *  since then moved it. Never refused by the run guard; answered with one `saved-input`. */
   | { type: 'saved-input-request' }
   /** Q5976.4.5 (owner decision A, 2026-12-23): the panel's unsaved work, sent as the person works, to keep on this computer
-   *  for this file: exactly these sets, newest first, and none clears it (`kept-edits.ts`). Nothing in the file is written.
+   *  for this file: this session's own, by key, and the keys of the offers that have been answered (`kept-edits.ts`). Nothing in the file is written.
    *  Never refused by the run guard. Answered with `edits-kept` when what was kept changes. */
-  | { type: 'keep-edits'; sets: readonly unknown[] }
+  | { type: 'keep-edits'; own: Readonly<Record<string, unknown>>; gone: readonly string[] }
   /** Update file's checklist opening (#2909): which sets the file holds, whether it is set up, and which are due by the
    *  as-built ledger (Q2909.8 A). Answered with one `file-sets`. A read; never refused by the run guard. Sent after load
    *  too, so the panel knows what is due at rest. `input` is the brand the panel holds, which the due read measures
@@ -595,8 +605,8 @@ export type MainToUi =
   | { type: 'style-guide-catalog'; catalog: StyleGuideCatalog; error?: string }
   /** #2075 S2: how far `scan-file` has got, for Start's scope line (Q-SR12 A). `from` is what it reads: the selection, or
    *  the current page when nothing was selected. `frames` counts the scope's top-level layers, `layers` the layers read
-   *  so far. Non-terminal: never a verdict. */
-  | { type: 'scan-progress'; from: ScopeChoice['from'] | 'current-page'; frames: number; layers: number }
+   *  so far. `page` of `pages` when it reads more than one (#5563). Non-terminal: never a verdict. */
+  | { type: 'scan-progress'; from: ScopeChoice['from']; frames: number; layers: number; page?: number; pages?: number }
   /** #2075 S2: the finished scan, a `prism3-file-facts/0.2` report (`assembleFacts`), for the review screen, and the
    *  scanned file's name (`figma.root.name`), the source of the draft's id (owner answer, 2026-12-11); null when unread.
    *  #5563: `partial` when `scan-stop` ended it early. */
@@ -605,9 +615,12 @@ export type MainToUi =
   | { type: 'scan-error'; message: string }
   /** #5563: how far `layer-scan` has got: the page being read, of how many, and the layers read so far. Non-terminal. */
   | { type: 'layer-scan-progress'; pages: number; page: number; layers: number }
-  /** #5563: the finished or stopped layer scan, a `LayerScan` (`layer-scan.ts`); its own `partial` says which. */
-  | { type: 'layer-scan-result'; scan: unknown }
+  /** #5563: the finished or stopped layer scan, a `LayerScan` (`layer-scan.ts`); its own `partial` says which. `own` is the
+   *  variables and styles in it that are the asked brand's (`own-bindings.ts`), by id. */
+  | { type: 'layer-scan-result'; scan: LayerScan; own: string[] }
   | { type: 'layer-scan-error'; message: string }
+  /** #5563: what a scan could read now, while the panel's scope control is on screen (`scan-scope-watch`). */
+  | { type: 'scan-scope'; scope: ScanScope }
   /** A PANEL's style-guide run is starting (S11.2): the tables it will draw, in order, every one `waiting`. Posted once,
    *  before the first `style-guide-table`. Not posted for an agent's run: the agent link's sink would count each
    *  of these as a verdict, and Activity already shows an agent's run by its `agent-progress` count (owner decision
@@ -786,8 +799,9 @@ export type MainToUi =
    *  when the stored blob could not be read (this build does not recognize it). */
   | { type: 'saved-input'; input: BrandInput | null; error?: string }
   /** Q5976.4.5: the work an earlier session kept on this computer for this file, newest first, sent once on `ui-ready`
-   *  after the restore's answer. `sets` is null when the storage could not be read. `file` is this file's name. */
-  | { type: 'kept-edits'; file: string; sets: readonly unknown[] | null }
+   *  after the restore's answer. `ok` is false when some of it could not be read. `file` is this
+   *  file's name, and `session` begins the keys this session keeps its own work under. */
+  | { type: 'kept-edits'; file: string; session: string; ok: boolean; sets: readonly unknown[] }
   /** Q5976.4.5: what the last `keep-edits` kept: everything, all but the file review's scan, or nothing. */
   | { type: 'edits-kept'; kept: 'all' | 'no-review' | 'none' }
   /** The answer to `file-sets-request` (#2909): the def ids whose set the file holds, and whether Set up file has run.

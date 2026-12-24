@@ -1,6 +1,6 @@
 # Tabs
 
-> A row of tabs that switches between panels of related content in place. Size applies to the items you haven't edited. After editing an item, select the items and set their size.
+> A row of tabs that switches between panels of related content in place.
 
 - **ID:** `tabs`
 - **Category:** navigation
@@ -31,7 +31,7 @@ Shown on the default member: size `medium`, alignment `start`.
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
 | `size` | `medium`, `small`, `large` | once, when authored | Passed to every tab. |
-| `alignment` | `start`, `center` | once, when authored | start: the tabs sit at the start of the bar. center: the tabs sit centered in the bar, which spans its container; the baseline spans the full width either way. |
+| `alignment` | `start`, `center` | once, when authored | start: the tabs sit at the start of the bar. center: the tabs sit centered in the bar, which spans its container; the baseline spans the full width either way. Tabs that don't fit start at the inline start and scroll. |
 
 ## Usage guidelines
 
@@ -48,9 +48,9 @@ Use tabs to switch between peer sections of related content in one place, one at
 
 ### Don't
 
-- Use tabs to change the page or the address
-- Use tabs to filter or re-sort the current view
-- Nest tabs more than two levels deep
+- Use tabs to change the page or the address — that is navigation; use PageNav
+- Use tabs to filter or re-sort the current view — the content is the same, so use SegmentedControl or Select
+- Nest tabs more than two levels deep — the user can no longer tell which row controls the panel
 - Wrap tabs onto a second line; let the list scroll
 
 ## Accessibility
@@ -102,6 +102,14 @@ Write to the length given; past it, the last column says what the component does
 
 ## Building it in code
 
+- Center with justify-content: safe center. With plain center, tabs that overflow at the start can never be scrolled to
+- On load, selection and focus, scroll the list until the whole tab shows. Set the list's own `scrollLeft`, because `scrollIntoView` can move the page too, and call `preventDefault()` on the arrow keys that move focus, and on Home and End, which otherwise scroll the list or the page away from the tab
+- Keep the whole focus ring visible: a list that scrolls hides anything drawn outside it
+- Where one underline moves between tabs, place it again, with no motion, whenever the list or a tab changes size
+- Pass the list's Tab stop to the next tab that works when the selected one is disabled, or the keyboard can't reach the list
+- Keep a panel that holds a form in the page while it is hidden, so what a person typed is still there when they come back
+- Set inert on the outgoing panel as soon as it starts to fade, so Tab never lands in it
+
 ### Props
 
 | Name | Type | Default | Required | Description |
@@ -113,7 +121,7 @@ Write to the length given; past it, the last column says what the component does
 | `activation` | enum: 'automatic' \| 'manual' | `automatic` | no | automatic: moving focus with the arrow keys selects the tab. manual: arrows move focus only, and Enter or Space selects. Use manual when showing a panel is slow. |
 | `label` | string | — | no | The accessible name of the tab list, when nothing on the page already names it. |
 | `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | Passed to every tab. |
-| `alignment` | enum: 'start' \| 'center' | `start` | no | start: the tabs sit at the start of the bar. center: the tabs sit centered in the bar, which spans its container; the baseline spans the full width either way. |
+| `alignment` | enum: 'start' \| 'center' | `start` | no | start: the tabs sit at the start of the bar. center: the tabs sit centered in the bar, which spans its container; the baseline spans the full width either way. Tabs that don't fit start at the inline start and scroll. |
 
 ## Specs
 

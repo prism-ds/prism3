@@ -116,6 +116,9 @@ const ADDED: Record<string, number> = {
   // prism3 #4121 — the manifest asks for no `currentuser` permission, and no source reads `figma.currentUser`,
   // which throws once the permission is gone.
   'tests/unit/manifest-permissions.test.ts': 3,
+  // prism3 #5780 — the per-mode Style Dictionary harness reads the modes the committed export has, and its references
+  // resolve there.
+  'tests/unit/sd-per-mode-harness.test.ts': 4,
   // prism3 #2365 × #4166 — a tinted wash over a team-library variable resolves, through the library collection's
   // default mode, and a wash over an id nothing resolves is a broken alias, as a bare alias is.
   'tests/unit/tinted-wash-library.test.ts': 5,
@@ -164,6 +167,10 @@ const ADDED: Record<string, number> = {
   // prism3 #5938 — a text variable is an easing curve only when its name says so and its value is one:
   // "ease" inside `release` or `increase` replaced the text with a straight line.
   'tests/unit/easing-text-by-name.test.ts': 9,
+  // prism3 #6155 — fourteen plausible faults passed every test. What the exporter, the CSS file and the cycle check
+  // write is held here; the messages between the panel and the sandbox below; the bundle's syntax in `build.mjs`.
+  'tests/unit/exporter-output.test.ts': 10,
+  'tests/unit/message-handlers.test.ts': 6,
 };
 
 // ---- the harness checks itself first -------------------------------------------------------

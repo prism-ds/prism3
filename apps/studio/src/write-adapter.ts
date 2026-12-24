@@ -19,6 +19,8 @@
 import { outputChoiceOf, type OutputChoice } from '../../plugin/src/output-choice';
 import type { UiToMain, MainToUi, OfType, Cause, StyleGuideOptions, StyleGuideCatalog, StyleGuideCatalogCollection, StyleGuideCatalogTable, StyleGuideKind, PruneGroups, PruneHold } from '../../plugin/src/messages';
 import type { ActivityStep, ActivityRunning } from '../../plugin/src/activity-log';
+import type { ScanScope, ScopeRead } from './state/scan-scope';
+import type { LayerScan } from '../../plugin/src/layer-scan-types';
 import type { ThemeDetail, DetailRow, DetailStyle, StyleKind } from '../../plugin/src/theme-detail';
 
 /** One collision a refused apply names (#1909): what it is, its name, what differs, and its key. */
@@ -69,9 +71,15 @@ export type HostMessage =
   | { kind: 'style-guide-catalog'; catalog: StyleGuideCatalog; error: string | null }
   // #2075 S2 — Start's file scan: how far it has got, the report it ended with, or why it could not finish. The report
   // is checked here only for its format (`requireFactsFormat` reads it again in the review); `null` when it is not one.
-  | { kind: 'scan-progress'; from: 'selection' | 'current-page'; frames: number; layers: number }
-  | { kind: 'scan-result'; report: unknown; fileName: string | null }
+  | { kind: 'scan-progress'; from: 'selection' | 'current-page' | 'whole-file'; frames: number; layers: number; page?: number; pages?: number }
+  | { kind: 'scan-result'; report: unknown; fileName: string | null; partial: boolean }
   | { kind: 'scan-error'; message: string }
+  // #5563: what a scan could read now, for the scope control.
+  | { kind: 'scan-scope'; scope: ScanScope }
+  // #5563: Remap's scan: how far it has got, what it found with the brand's own bindings by id, or why it could not finish.
+  | { kind: 'layer-scan-progress'; pages: number; page: number; layers: number }
+  | { kind: 'layer-scan-result'; scan: LayerScan; own: readonly string[] }
+  | { kind: 'layer-scan-error'; message: string }
   | { kind: 'style-guide-tables'; tables: { key: string; title: string; page: string }[] }
   | { kind: 'style-guide-table'; index: number; status: 'drawing' | 'done' | 'failed'; reason: string | null }
   | { kind: 'component-progress'; phase: 'build' | 'wire' | 'retry'; done: number; total: number; chunkMs: number; throttled: boolean }
@@ -126,8 +134,8 @@ export type HostMessage =
   // #4808 — Reset's read of the brand the file holds now (`saved-input-request`): `null` when it holds none or this build
   // cannot read it (`error`). Typed `unknown`, as `restore-input`'s is: the panel validates it before it loads.
   | { kind: 'saved-input'; input: unknown; error: string | null }
-  // Q5976.4.5 — the work kept on this computer for this file (`null` when it could not be read), and what the last keep kept.
-  | { kind: 'kept-edits'; file: string; sets: readonly unknown[] | null }
+  // Q5976.4.5 — the work kept on this computer for this file (`ok` false when some could not be read), and what the last keep kept.
+  | { kind: 'kept-edits'; file: string; session: string; ok: boolean; sets: readonly unknown[] }
   | { kind: 'edits-kept'; kept: 'all' | 'no-review' | 'none' }
   // #2909 — Update file's checklist: the def ids whose set the file holds, whether Set up file has run, and (Q2909.8 A)
   // what the as-built ledger says each present set is: current, due and why, or not recorded.
@@ -254,9 +262,18 @@ export interface HostCommit {
   /** Ask the host for what the Build style guides page shows (S11.2; Figma only, no-op on web). Answered with a
    *  `style-guide-catalog` host message. */
   requestStyleGuideCatalog(): void;
-  /** #2075 S2: Start's "From this Figma file": scan the selection, or the current page (Figma only; no-op on web, which
+  /** #2075 S2: Start's "From this Figma file": scan what the scope control says (#5563; Figma only; no-op on web, which
    *  imports a report instead, Q-SR2 A). Answered by `scan-progress`, then `scan-result` or `scan-error`. */
-  scanFile(): void;
+  scanFile(scope: ScopeRead): void;
+  /** #5563: read which layers hold which values, for Remap; `input` is the open brand (Figma only). Answered by
+   *  `layer-scan-progress`, then `layer-scan-result` or `layer-scan-error`. */
+  scanLayers(scope: ScopeRead, input: Extract<UiToMain, { type: 'layer-scan' }>['input']): void;
+  /** #5563: stop the running scan; its result is what was read by then (Figma only). */
+  stopScan(): void;
+  /** #5563: follow the selection for the scope control, answered by `scan-scope`, or stop (Figma only). */
+  watchScope(on: boolean): void;
+  /** #5563: select a frame of the page in view (Figma only). */
+  selectFrame(id: string): void;
   /** Ask the host to stop the running style guide after its current table (S11.2, owner decision P7; Figma only). */
   cancelStyleGuide(): void;
   /** Remove the tables the designer confirmed from a style-guide run's offer (Q412 A, #2816; Figma only, no-op on web),
@@ -281,9 +298,9 @@ export interface HostCommit {
   /** #4808: the bar's Reset, a read of the brand the file holds now (`saved-input-request`), answered with
    *  `saved-input`. Figma only; inert on the web, whose Reset needs no host (it returns to the last load or import). */
   requestSavedInput(): void;
-  /** Q5976.4.5: keep exactly this unsaved work on this computer for this file, newest first; none clears it. Inert on the
+  /** Q5976.4.5: keep this session's unsaved work on this computer for this file, and let the answered offers go. Inert on the
    *  web, which keeps the brand in the browser (`saving.ts`). */
-  keepEdits(sets: readonly unknown[]): void;
+  keepEdits(own: Readonly<Record<string, unknown>>, gone: readonly string[]): void;
   /** #2909: keep Documentation's settings in the file (`doc-settings-save`). Figma only; inert on the web. #4864: `add`
    *  marks a Docs add, `new` or a re-add (`again`), which the plugin confirms with its add notice. */
   saveDocSettings(settings: unknown, add?: 'new' | 'again'): void;
@@ -601,6 +618,19 @@ const kindsOf = (x: unknown, total: number): { kinds?: ChangeKinds } => {
   const [breaks, retired, leaves] = [count(c.breaks), count(c.retired), count(c.leaves)];
   return breaks !== null && retired !== null && leaves !== null && breaks + retired + leaves === total ? { kinds: { breaks, retired, leaves } } : {};
 };
+/** #5563: what a scan could read now, checked whole: a scope with a part missing or of the wrong type is `null`. A frame
+ *  that is not one is dropped from the list. */
+const scopeFacts = (v: unknown): ScanScope | null => {
+  const o = (v ?? {}) as Record<string, unknown>;
+  const s = (o.selection ?? {}) as Record<string, unknown>;
+  const pages = count(o.pages), frameCount = count(o.frameCount), selected = count(s.count);
+  if (pages === null || frameCount === null || selected === null || !str(o.page) || !Array.isArray(o.frames) || !Array.isArray(s.ids)) return null;
+  const frames = (o.frames as unknown[]).flatMap((x) => {
+    const f = (x ?? {}) as Record<string, unknown>;
+    return str(f.id) && str(f.name) && typeof f.width === 'number' && typeof f.height === 'number' ? [{ id: f.id, name: f.name, width: f.width, height: f.height }] : [];
+  });
+  return { pages, page: o.page, frames, frameCount, selection: { count: selected, frames: s.frames === true, first: str(s.first) ? s.first : null, ids: (s.ids as unknown[]).filter(str) } };
+};
 const KINDS: readonly StyleGuideKind[] = ['color', 'dimension', 'font', 'text', 'effect', 'gradient', 'grid', 'animation'];
 /** Tables offered for removal: an entry that is not an id and a name is dropped; a malformed list offers nothing. */
 const offered = (v: unknown): { id: string; name: string }[] => (Array.isArray(v) ? (v as unknown[]).flatMap((x) => {
@@ -683,11 +713,24 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   // is dropped (the screen keeps "Reading …" rather than reviewing nothing), and its format is checked where it is read.
   'scan-progress': (m) => {
     const n = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0;
-    return (m.from === 'selection' || m.from === 'current-page') && n(m.frames) && n(m.layers) ? { kind: 'scan-progress', from: m.from, frames: m.frames, layers: m.layers } : null;
+    return (m.from === 'selection' || m.from === 'current-page' || m.from === 'whole-file') && n(m.frames) && n(m.layers)
+      ? { kind: 'scan-progress', from: m.from, frames: m.frames, layers: m.layers, ...(n(m.page) && n(m.pages) ? { page: m.page, pages: m.pages } : {}) } : null;
   },
-  'scan-result': (m) => (m.report && typeof m.report === 'object' && !Array.isArray(m.report) ? { kind: 'scan-result', report: m.report, fileName: typeof m.fileName === 'string' ? m.fileName : null } : null),
-  // #5563: the layer scan has no screen yet, so nothing here reads it.
-  'layer-scan-progress': null, 'layer-scan-result': null, 'layer-scan-error': null,
+  'scan-result': (m) => (m.report && typeof m.report === 'object' && !Array.isArray(m.report) ? { kind: 'scan-result', report: m.report, fileName: typeof m.fileName === 'string' ? m.fileName : null, partial: m.partial === true } : null),
+  // #5563: a scope whose parts are not all there is dropped, and the control keeps what it knew.
+  'scan-scope': (m) => { const scope = scopeFacts(m.scope); return scope ? { kind: 'scan-scope', scope } : null; },
+  // #5563: Remap's scan. A result whose lists are not all lists is dropped, as a malformed report is.
+  // A release has no Remap to read it for: the condition is written out at each, which is how esbuild drops them there.
+  'layer-scan-progress': typeof PRISM3_DEV !== 'boolean' || PRISM3_DEV ? (m) => {
+    const [pages, page, layers] = [count(m.pages), count(m.page), count(m.layers)];
+    return pages !== null && page !== null && layers !== null ? { kind: 'layer-scan-progress', pages, page, layers } : null;
+  } : null,
+  'layer-scan-result': typeof PRISM3_DEV !== 'boolean' || PRISM3_DEV ? (m) => {
+    const s = m.scan as Partial<LayerScan> | null | undefined;
+    return s && [s.values, s.layers, s.places, s.unreadable, s.unreadPages, m.own].every(Array.isArray) && s.coverage && s.scope
+      ? { kind: 'layer-scan-result', scan: s as LayerScan, own: (m.own as unknown[]).filter(str) } : null;
+  } : null,
+  'layer-scan-error': typeof PRISM3_DEV !== 'boolean' || PRISM3_DEV ? (m) => ({ kind: 'layer-scan-error', message: str(m.message) && m.message ? m.message : '' }) : null,
   'scan-error': (m) => ({ kind: 'scan-error', message: str(m.message) && m.message ? m.message : '' }),
   // S11.2. A catalog that is not one is dropped: the page keeps asking rather than drawing a tree from nothing.
   'style-guide-catalog': (m) => {
@@ -821,7 +864,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   // #4808. Anything but an object reads as no brand; the panel validates an object before it loads it.
   'saved-input': (m) => ({ kind: 'saved-input', input: m.input && typeof m.input === 'object' ? m.input : null, error: str(m.error) && m.error ? m.error : null }),
   // Q5976.4.5. The panel checks each set before it offers it (`state/kept-work.ts`).
-  'kept-edits': (m) => ({ kind: 'kept-edits', file: str(m.file) ? m.file : '', sets: Array.isArray(m.sets) ? m.sets : null }),
+  'kept-edits': (m) => ({ kind: 'kept-edits', file: str(m.file) ? m.file : '', session: str(m.session) ? m.session : '', ok: m.ok === true, sets: Array.isArray(m.sets) ? m.sets : [] }),
   'edits-kept': (m) => ({ kind: 'edits-kept', kept: m.kept === 'all' || m.kept === 'no-review' ? m.kept : 'none' }),
   // #2909. Ids that are not strings are dropped; a malformed `setUp` reads as not set up, the claim that asks for more.
   'file-sets': (m) => ({ kind: 'file-sets', ...(m.newer === true ? { newer: true } : {}), present: Array.isArray(m.present) ? (m.present as unknown[]).filter(str) : [], setUp: m.setUp === true,
@@ -930,8 +973,20 @@ const figmaCommit = (): HostCommit => ({
   requestStyleGuideCatalog() {
     post({ type: 'style-guide-catalog-request' });
   },
-  scanFile() {
-    post({ type: 'scan-file' });
+  scanFile(scope) {
+    post({ type: 'scan-file', scope });
+  },
+  scanLayers(scope, input) {
+    post({ type: 'layer-scan', scope, input });
+  },
+  stopScan() {
+    post({ type: 'scan-stop' });
+  },
+  watchScope(on) {
+    post({ type: 'scan-scope-watch', on });
+  },
+  selectFrame(id) {
+    post({ type: 'select-frame', id });
   },
   cancelStyleGuide() {
     post({ type: 'style-guide-cancel' });
@@ -1002,8 +1057,8 @@ const figmaCommit = (): HostCommit => ({
   requestSavedInput() {
     post({ type: 'saved-input-request' });
   },
-  keepEdits(sets) {
-    post({ type: 'keep-edits', sets });
+  keepEdits(own, gone) {
+    post({ type: 'keep-edits', own, gone });
   },
   onHostMessage(cb) {
     window.addEventListener('message', (e: MessageEvent) => {
@@ -1030,6 +1085,10 @@ const webCommit = (): HostCommit => ({
   postStyleGuide() {/* no canvas on web — the style guide is drawn in Figma (#259) */},
   requestStyleGuideCatalog() {/* no file on web (S11.2) */},
   scanFile() {/* no file on web: Start imports a report there (#2075 S2, Q-SR2 A) */},
+  scanLayers() {/* no file on web (#5563) */},
+  stopScan() {/* no file on web (#5563) */},
+  watchScope() {/* no file on web (#5563) */},
+  selectFrame() {/* no canvas on web (#5563) */},
   cancelStyleGuide() {/* no style guide runs on web (S11.2) */},
   cleanUpStyleGuide() {/* no style guide runs on web (Q412 A) */},
   postPrune() {/* no figma.variables on web — CSS custom properties have no stale-item problem (#1521) */},

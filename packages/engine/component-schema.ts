@@ -789,7 +789,8 @@ export type PartFields = {
    *  Refused on any other kind, on a row that is not `align: 'start'`, on cells that are not this row's own `box`
    *  children (or that first child of a column) with a layout and no padding of their own (the executor writes their top
    *  padding), on a column that pads itself or packs its children anywhere but its top, and on a nest whose padding the
-   *  host overrides: each would move the first line off the row's top edge, which the pad is measured from. */
+   *  host overrides: each would move the first line off the row's top edge, which the pad is measured from. A part no
+   *  member draws beside the glyph (`presentWhen`) may share its cell, and a member that draws that part carries no pair (#6200). */
   firstLine?: { glyph: string; text: string; glyphCell: string; textCell: string };
   /** For `box` parts: the box is a NATIVE FIGMA SLOT (#2417), the region a designer fills with their own content
    *  on an instance, in place, with no component to make first. Its children are the slot's DEFAULT content (a
@@ -2635,10 +2636,6 @@ export type ComponentDef = {
 /** The ceiling on `ComponentDef.summary`. The plugin register is about 90 characters; 100 leaves room
  *  for a precise sentence without admitting a second one. */
 export const SUMMARY_MAX = 100;
-/** An items-slot host with a `size` carries one more sentence in its summary (#2829, owner decision Q438 A): how the
- *  host's size reaches its items. The cap grows by that sentence, so the host's own line keeps the room every
- *  other summary has. `lint-component-docs.ts` holds the sentence itself, as its own literal. */
-export const ITEMS_SIZE_NOTE_LENGTH = " Size applies to the items you haven't edited. After editing an item, select the items and set their size.".length;
 /** #1716 — the verbs a decided `notes` entry opens a sentence with, matched in any case. `contested` refuses
  *  all of them; `unverified` refuses `resolved` alone (#1700). */
 export const DECIDED_VERBS = ['settled', 'resolved', 'closed', 'decided', 'chosen'] as const;
@@ -2672,14 +2669,13 @@ export const decisionMarker = (entry: string): string | null =>
 
 /** Whether a def passes its `size` to the items in a native slot (#4552): a content slot beside a `size` axis, whose
  *  default children all nest a component that follows `size`. Read from the anatomy, because a host's code prop for
- *  the items may have another name or none (Pagination builds them from `count`). */
+ *  the items may have another name or none (Pagination builds them from `count`). `componentDescription` reads it to add
+ *  the sizing sentence to such a host's Figma description (#4204). */
 export const itemsFollowSize = (def: Pick<ComponentDef, 'variants' | 'anatomy'>): boolean => {
   const parts = (def.anatomy?.parts ?? {}) as Record<string, any>;
   return !!def.variants?.size && Object.values(parts).some((p) => p.contentSlot && p.children?.length > 0
     && p.children.every((c: string) => !!parts[c]?.nests && parts[c].nesting?.follow?.includes('size')));
 };
-export const summaryMaxOf = (def: Pick<ComponentDef, 'variants' | 'anatomy'>): number =>
-  itemsFollowSize(def) ? SUMMARY_MAX + ITEMS_SIZE_NOTE_LENGTH : SUMMARY_MAX;
 
 export const statesOf = (def: ComponentDef): readonly string[] => def.states ?? [];
 /** The states a part's `when` names, one or a list (#2318): empty when it names none. */
@@ -2738,7 +2734,7 @@ export const validateComponentDef = (
   req(!!def.description, 'description is required');
   req(typeof def.summary === 'string' && def.summary.length > 0, 'summary is required — the one-line Figma description');
   if (typeof def.summary === 'string' && def.summary.length > 0) {
-    if (def.summary.length > summaryMaxOf(def)) errors.push(`summary is ${def.summary.length} characters — at most ${summaryMaxOf(def)} (the plugin register is one line of about 90)`);
+    if (def.summary.length > SUMMARY_MAX) errors.push(`summary is ${def.summary.length} characters — at most ${SUMMARY_MAX} (the plugin register is one line of about 90)`);
     if (/\n/.test(def.summary)) errors.push('summary must be one line');
     if (!/\.$/.test(def.summary)) errors.push('summary must end with a period');
   }
@@ -5864,8 +5860,16 @@ const anatomyErrors = (def: ComponentDef): string[] => {
         e.push(`anatomy part '${n}' firstLine text '${f.text}' is not a 'text' child of '${f.textCell}', nor a 'nest' there — its line height is what the glyph centers on`);
       else if (t.kind === 'nest' && t.nestPaddingBlock !== undefined)
         e.push(`anatomy part '${n}' firstLine text '${f.text}' is a nest whose padding this def overrides ('nestPaddingBlock') — the nested line would start below the cell's top, which the pad is measured from`);
-      for (const g of def.anatomy?.parts[f.glyphCell]?.children ?? [])
-        if (def.anatomy?.parts[g]?.size !== f.glyph)
+      // Or the cell itself is that tall and centers what it holds (#5483, Menu item: 18px icons in a 20px cell).
+      const gc = def.anatomy?.parts[f.glyphCell], cellIsLine = gc?.minHeight === f.glyph && gc?.layout?.align === 'center';
+      // A part no member draws beside the glyph is not centered by the pair (#6200: List item's bullet and number, in the cell
+      // its icon takes at another `type`): the plan carries no pair where such a part has the cell.
+      const cellKids = gc?.children ?? [];
+      const drawn = def.anatomy?.parts[cellKids.find((k) => def.anatomy?.parts[k]?.size === f.glyph) ?? ''];
+      const apart = (g: PartDef | undefined): boolean =>
+        Object.entries(drawn?.presentWhen ?? {}).some(([axis, at]) => g?.presentWhen?.[axis] !== undefined && !g.presentWhen[axis].some((v) => at.includes(v)));
+      for (const g of cellIsLine ? [] : cellKids)
+        if (def.anatomy?.parts[g]?.size !== f.glyph && !apart(def.anatomy?.parts[g]))
           e.push(`anatomy part '${n}' firstLine glyph key '${f.glyph}' is not the size of '${g}' in '${f.glyphCell}' — the inset would center a glyph of another size`);
     }
     // `inset` is the absolute kind's own geometry and means nothing anywhere else: on a flow part it

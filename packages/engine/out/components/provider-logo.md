@@ -19,7 +19,7 @@ A provider's mark, drawn as the provider supplies it: the glyph a sign-in button
 
 Shown on the default member: name `button/apple-pay-black`.
 
-1. **Glyph** — The mark itself, on its kind's artboard, in the provider's colors. It takes no ink from the component around it. On a payment tile the frame rounds the corners over artwork drawn full-bleed, and draws a 1px edge from the theme when the tile's own fill does not stand apart from a white page.
+1. **Glyph** — The mark itself, on its kind's artboard, in the provider's colors. It takes no color from the component around it. On a payment tile the frame rounds the corners over artwork drawn full-bleed, and draws a 1px edge from the theme when the tile's own fill does not stand apart from a white page.
 
 ## Styles
 
@@ -78,6 +78,8 @@ Name an informative mark with the provider's own name, spelled the way the provi
   - a provider logo recolored to match the palette
 
 ## Building it in code
+
+- Give each copy of a mark with a gradient its own id for that gradient. Copies that share one lose their color when the first copy is hidden
 
 ### Props
 

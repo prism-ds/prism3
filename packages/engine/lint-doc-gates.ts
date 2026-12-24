@@ -186,8 +186,10 @@
  * failed is otherwise SKIPPED, and a required check reading `skipped` passes), and runs the script that
  * turns any result but `success` into a failure.
  */
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GATES, SHARD_MAPS, orphanGateFiles, shardMapProblems, trackedGateFiles } from '../../verify.ts';
 
@@ -576,8 +578,11 @@ export const aggregatorGaps = (tree: YamlValue): string[] => {
  *     default token starts no CI, so the fold PR would never get `gates`;
  *   · it fails by name when that secret is unset, instead of opening such a PR;
  *   · it refuses while a `fold/` PR is open (one fold at a time);
+ *   · it starts on its schedule and by hand, and on nothing else: a fork can start neither, so neither can reach the token;
+ *   · only the steps that need the token get it, never the checkout or a step that runs an install script;
+ *   · it runs once a day, off the hour and at night in US Central time (#5986, owner decision 2026-12-23);
  *   · it merges nothing: no `gh pr merge`, no auto-merge.
- *  Empty when sound. */
+ *  Empty when sound. What its steps DO is `foldBotRuns`, below. */
 export const FOLD_WORKFLOW = '.github/workflows/fold.yml';
 export const foldWorkflowGaps = (text: string): string[] => {
   const problems: string[] = [];
@@ -585,13 +590,102 @@ export const foldWorkflowGaps = (text: string): string[] => {
   if (!/\bfold\.ts --dry-run\b/.test(code)) problems.push('it never runs `fold.ts --dry-run`, the plan the PR body carries');
   if (!/\bfold\.ts\s*$/m.test(code)) problems.push('it never runs `fold.ts` itself');
   if (/GITHUB_TOKEN|github\.token/.test(code)) problems.push('it names GITHUB_TOKEN/github.token; a PR opened with the default token starts no CI, so use secrets.FOLD_TOKEN only');
-  if ((code.match(/secrets\.FOLD_TOKEN/g) ?? []).length < 3) problems.push('it does not use secrets.FOLD_TOKEN for the token check, the checkout and the PR');
+  if ((code.match(/secrets\.FOLD_TOKEN/g) ?? []).length !== 3) problems.push('secrets.FOLD_TOKEN is not used exactly three times, for the token check, the open-fold check and the push');
   // Each refusal must exit 1 inside ITS OWN step: the match stops at the next `- name:`/`- uses:`, so a refusal turned to
   // `exit 0` cannot borrow a later step's `exit 1` (review of #3749).
   if (!/if \[ -z "\$FOLD_TOKEN" \]; then(?:(?!\n\s*- (?:name|uses):)[\s\S])*?\bexit 1\b/.test(code)) problems.push('it does not fail by name when FOLD_TOKEN is unset');
   if (!/startswith\("fold\/"\)(?:(?!\n\s*- (?:name|uses):)[\s\S])*?\bexit 1\b/.test(code)) problems.push('it does not refuse while a fold/ PR is already open');
   if (/gh pr merge|--auto\b|enable-auto-merge/.test(code)) problems.push('it merges or enables auto-merge; the fold PR must pass review and gates like any other');
+  // Every `gh` command it may run, so a merge through `gh api` is refused too (review of #6277).
+  const gh = [...code.matchAll(/\bgh ([a-z][\w-]*(?: [a-z][\w-]*)?)/g)].map((m) => m[1]).filter((c) => !['pr list', 'pr create', 'auth setup-git'].includes(c));
+  if (gh.length) problems.push(`it runs \`gh ${gh.join('`, `gh ')}\`; the bot lists, pushes and opens, and nothing else`);
   if (!/^\s*workflow_dispatch:/m.test(code)) problems.push('it cannot be run by hand (no workflow_dispatch)');
+  const wf = parseYamlSubset(text) as any;
+  const triggers = Object.keys(wf.on ?? {}).sort().join(', ');
+  if (triggers !== 'schedule, workflow_dispatch') problems.push(`it is started by ${triggers || 'nothing'}, not by schedule and workflow_dispatch alone`);
+  const steps = (wf.jobs?.fold?.steps ?? []) as { name?: string; uses?: string; with?: Record<string, unknown> }[];
+  const holds = steps.filter((s) => JSON.stringify(s).includes('secrets.')).map((s) => s.name ?? s.uses ?? '?');
+  if (holds.join(', ') !== 'The fold token is set, No fold PR is already open, Push and open the PR') problems.push(`the token reaches ${holds.join(', ') || 'no step'}, not only the three steps that need it`);
+  if (String(steps.find((s) => s.uses?.startsWith('actions/checkout@'))?.with?.['persist-credentials']) !== 'false') problems.push('the checkout leaves its credentials on disk (no `persist-credentials: false`), where an install script can read them');
+  // Daily: one cron, every day of every month. 06:00 to 09:59 UTC is midnight to 5am in US Central time all year.
+  const crons = [...code.matchAll(/^\s*- cron:\s*'([^']*)'/gm)].map((m) => m[1]);
+  const at = /^(\d+) (\d+) \* \* \*$/.exec(crons[0] ?? '');
+  if (crons.length !== 1 || !at) problems.push(`it does not run once a day (cron: ${crons.join(' and ') || 'none'})`);
+  else if (Number(at[1]) % 30 === 0 || Number(at[2]) < 6 || Number(at[2]) > 9) problems.push(`its daily run is on the hour or half hour, or outside the night in US Central time (cron: ${crons[0]})`);
+  return problems;
+};
+
+/** #5986 — WHAT THE FOLD BOT DOES WHEN IT HAS NOTHING TO OPEN, by running it. The shape above reads text, and a text can
+ *  hold a refusal in the wrong branch. So each shell step a run can end in is run as Actions runs it (`bash -e`), with a
+ *  stand-in `gh`, and what it exits with, says and hands the next step is compared with what is typed here. The promise: a
+ *  scheduled run with no token or with a fold open says so once and is green, a run by hand is red, and the PR body fits
+ *  in GitHub's 65,536 characters (the plan of 2026-12-23 was 100,751 bytes, so a push would have had no PR). */
+export const foldBotRuns = (text: string): string[] => {
+  const problems: string[] = [];
+  if (spawnSync('jq', ['--version']).status !== 0) return ['`jq` is not installed, so the open-fold filter cannot be run — this check CANNOT RUN'];
+  const steps = (((parseYamlSubset(text) as any).jobs?.fold?.steps ?? []) as { name?: string; if?: string; run?: string }[]);
+  const dir = mkdtempSync(join(realpathSync(tmpdir()), 'p3-fold-bot-'));
+  const drive = (name: string, env: Record<string, string>): { status: number | null; out: string; handed: string } => {
+    const run = steps.find((s) => s.name === name)?.run;
+    if (!run) return { status: null, out: `there is no step named "${name}"`, handed: '' };
+    const handed = join(dir, 'output');
+    writeFileSync(handed, '');
+    const r = spawnSync('bash', ['-e', '-c', run], { encoding: 'utf8', env: { PATH: `${dir}:${process.env.PATH}`, RUNNER_TEMP: dir, GITHUB_OUTPUT: handed, ...env } });
+    return { status: r.status, out: `${r.stdout}${r.stderr}`, handed: readFileSync(handed, 'utf8').trim() };
+  };
+  try {
+    // `gh pr list` as `gh` answers it: the asked-for fields of each PR and no others, through the step's own filter. Every
+    // other command, and every `git` command, is written down in the order it ran.
+    writeFileSync(join(dir, 'gh'), `#!/bin/bash
+if [ "$1 $2" != "pr list" ]; then echo "gh $*" >> "$RUNNER_TEMP/ran"; exit 0; fi
+[ "$FAKE_OPEN" = broken ] && exit 4
+while [ $# -gt 0 ]; do case "$1" in --json) fields="$2" ;; --jq) filter="$2" ;; esac; shift; done
+printf '%s' "$FAKE_OPEN" | jq --arg f "$fields" '[.[] | with_entries(select(.key as $k | $f | split(",") | index($k)))]' | jq "$filter"
+`, { mode: 0o755 });
+    writeFileSync(join(dir, 'git'), '#!/bin/bash\necho "git $*" >> "$RUNNER_TEMP/ran"\n', { mode: 0o755 });
+    const pr = (headRefName: string, isCrossRepository: boolean) => ({ headRefName, isCrossRepository, number: 1 });
+    const OURS = JSON.stringify([pr('claude/x', false), pr('fold/2026-12-24-1', false)]);
+    const NONE = JSON.stringify([pr('claude/x', false), pr('manifold/x', false)]);
+    const FORK = JSON.stringify([pr('fold/anything', true)]);
+    const TOKEN = 'The fold token is set', OPEN = 'No fold PR is already open', BODY = 'Write the PR body';
+    // [what, step, env, exit code, what it hands on, a phrase it says once ('' for silence)]
+    const CASES: [string, string, Record<string, string>, number, string, string][] = [
+      ['a scheduled run with no FOLD_TOKEN', TOKEN, { GITHUB_EVENT_NAME: 'schedule', FOLD_TOKEN: '' }, 0, 'ready=false', "::notice title=No release PR today::The FOLD_TOKEN secret isn't set"],
+      ['a run by hand with no FOLD_TOKEN', TOKEN, { GITHUB_EVENT_NAME: 'workflow_dispatch', FOLD_TOKEN: '' }, 1, '', '::error::FOLD_TOKEN is not set'],
+      ['a scheduled run with FOLD_TOKEN', TOKEN, { GITHUB_EVENT_NAME: 'schedule', FOLD_TOKEN: 'x' }, 0, 'ready=true', ''],
+      ['a scheduled run with a fold PR open', OPEN, { GITHUB_EVENT_NAME: 'schedule', FAKE_OPEN: OURS }, 0, 'clear=false', '::notice title=No release PR today::A fold PR is already open'],
+      ['a run by hand with a fold PR open', OPEN, { GITHUB_EVENT_NAME: 'workflow_dispatch', FAKE_OPEN: OURS }, 1, '', '::error::A fold PR is already open'],
+      ['a scheduled run with no fold PR open', OPEN, { GITHUB_EVENT_NAME: 'schedule', FAKE_OPEN: NONE }, 0, 'clear=true', ''],
+      ['a scheduled run while a fork has a branch named fold/', OPEN, { GITHUB_EVENT_NAME: 'schedule', FAKE_OPEN: FORK }, 0, 'clear=true', ''],
+      ['a scheduled run that cannot list the PRs', OPEN, { GITHUB_EVENT_NAME: 'schedule', FAKE_OPEN: 'broken' }, 4, '', ''],
+    ];
+    for (const [what, step, env, status, handed, says] of CASES) {
+      const r = drive(step, env);
+      const lines = r.out.split('\n').filter((l) => l.trim());
+      const said = says ? lines.length === 1 && lines[0].startsWith(says) : lines.length === 0;
+      if (r.status !== status || r.handed !== handed || !said)
+        problems.push(`${what}: exit ${r.status}, hands on "${r.handed}", says "${r.out.trim().slice(0, 160)}"; wanted exit ${status}, "${handed}", ${says ? `one line starting "${says}"` : 'nothing said'}`);
+    }
+    // Nothing after a step that ended the run early may run: each later step waits on the word handed on.
+    const waits: [string, string][] = [[OPEN, "steps.token.outputs.ready == 'true'"], ['Plan the fold', "steps.open.outputs.clear == 'true'"], [BODY, "steps.plan.outputs.pending == 'true'"], ['Fold and commit', "steps.plan.outputs.pending == 'true'"], ['Push and open the PR', "steps.plan.outputs.pending == 'true'"]];
+    for (const [name, cond] of waits) {
+      const s = steps.find((x) => x.name === name);
+      if (s?.if !== cond) problems.push(`the step "${name}" runs if \`${s?.if ?? '(always)'}\`, not \`${cond}\``);
+    }
+    // The push: the token's helper, then the branch, then the PR, and no other command.
+    const pushed = drive('Push and open the PR', { BRANCH: 'fold/b', VERSION: '9.8.7' });
+    const ran = existsSync(join(dir, 'ran')) ? readFileSync(join(dir, 'ran'), 'utf8').trim() : '';
+    const WANT = `gh auth setup-git\ngit push -u origin fold/b\ngh pr create --base main --head fold/b --title Fold: ENGINE_VERSION 9.8.7 --body-file ${dir}/fold-body.md`;
+    if (pushed.status !== 0 || ran !== WANT) problems.push(`the push ran ${JSON.stringify(ran)} (exit ${pushed.status}), not ${JSON.stringify(WANT)}`);
+    // The body, over a plan longer than a PR body holds and over a short one.
+    for (const [what, plan, cut] of [['a plan of 120,000 bytes', '— one entry, as the plan prints it\n'.repeat(3300), true], ['a short plan', 'one entry\n', false]] as const) {
+      writeFileSync(join(dir, 'fold-plan.txt'), plan);
+      const r = drive(BODY, {});
+      const body = existsSync(join(dir, 'fold-body.md')) ? readFileSync(join(dir, 'fold-body.md'), 'utf8') : '';
+      if (r.status !== 0 || !body.includes('one entry') || !body.trimEnd().endsWith('```') || body.length > 65536 || body.includes('cut here to fit') !== cut)
+        problems.push(`the PR body for ${what}: exit ${r.status}, ${body.length} characters${body.includes('cut here to fit') ? ', says it was cut' : ''}. GitHub takes 65,536, and a cut is said`);
+    }
+  } finally { rmSync(dir, { recursive: true, force: true }); }
   return problems;
 };
 
@@ -703,6 +797,33 @@ export const pinGaps = (tree: YamlValue, pkgJson: string, nodeVersion: string): 
   }
   if (!setups) problems.push('no `actions/setup-node` step found in ci.yml, so the Node pin reaches no job');
   return problems;
+};
+
+/** #5999 — THE ACTION PINS. Every `uses:` in a workflow names an action by a full commit SHA, which can't be moved as a tag
+ *  can, with the release it is in a comment on the same line (`# v7.0.1`), which is what a person and Dependabot read.
+ *  One action has one SHA across every workflow, so an update can't reach some jobs and miss others. `files` is each
+ *  workflow's name and text; the `uses:` values come from the parsed file and the comments from its lines. An action in
+ *  this repository (`./…`) has no version to pin. Empty when sound. */
+export const actionPinGaps = (files: readonly { name: string; text: string }[]): string[] => {
+  const problems: string[] = [];
+  const shas = new Map<string, { ref: string; at: string }>();
+  const usesIn = (n: YamlValue): string[] => Array.isArray(n) ? n.flatMap(usesIn) : n && typeof n === 'object'
+    ? Object.entries(n as Record<string, YamlValue>).flatMap(([k, v]) => (k === 'uses' && typeof v === 'string' ? [v] : usesIn(v))) : [];
+  for (const { name, text } of files) {
+    for (const value of usesIn(parseYamlSubset(text)).filter((u) => !u.startsWith('./'))) {
+      const at = value.indexOf('@'), action = at < 0 ? value : value.slice(0, at), ref = at < 0 ? '' : value.slice(at + 1);
+      if (!/^[0-9a-f]{40}$/.test(ref)) { problems.push(`${name}: \`${value}\` is not pinned to a 40-character commit SHA`); continue; }
+      const lines = text.split('\n').filter((l) => /^\s*(?:- )?uses:/.test(l) && l.includes(value));
+      if (!lines.length || lines.some((l) => !/ # v\d+\.\d+\.\d+$/.test(l))) problems.push(`${name}: \`${value}\` has no \`# vX.Y.Z\` comment naming its release`);
+      const repoOf = action.split('/').slice(0, 2).join('/'), seen = shas.get(repoOf);
+      if (seen && seen.ref !== ref) problems.push(`${name}: ${repoOf} is pinned to ${ref.slice(0, 12)}, and to ${seen.ref.slice(0, 12)} in ${seen.at}`);
+      if (!seen) shas.set(repoOf, { ref, at: name });
+    }
+  }
+  return [...new Set(problems)];
+};
+/** Workflows whose `uses:` are not pinned, each with why. The owner's own list: an entry leaves when its file is pinned. */
+export const UNPINNED_WORKFLOWS: Readonly<Record<string, string>> = {
 };
 
 /** #3698 R3 — THE TRIGGERS. `gates` is the check the merge rule reads, so the workflow must run on a pull request, when
@@ -904,13 +1025,13 @@ export const pluginShardGaps = (tree: YamlValue, declared: unknown): string[] =>
  *  The key is copied into each job, so one job could drop an input (the lockfile, say), save its own entry, and after
  *  the next lockfile change restore a stale tree with every check green. The definition is typed here, not read from
  *  ci.yml (docs/34): each installing job is compared with it field by field, and `INSTALL_KEY_INPUTS` holds the key
- *  itself to everything `npm ci` reads, so the definition cannot lose the lockfile either without this list saying so.
+ *  itself to everything `npm ci` reads (an action is compared by name: its version is `actionPinGaps`' to hold), so the definition cannot lose the lockfile either without this list saying so.
  *  WHAT IT CANNOT SEE: an input `npm ci` starts to read that nobody adds to `INSTALL_KEY_INPUTS` (an `.npmrc`, say). */
 export const INSTALL_KEY_INPUTS: readonly string[] = ['.node-version', 'package-lock.json', 'package.json', 'apps/*/package.json', 'packages/*/package.json'];
 const INSTALL_PATHS = 'node_modules\napps/*/node_modules\npackages/*/node_modules';
 export const INSTALL_STEPS: readonly Readonly<Record<string, string>>[] = [
   {
-    name: 'Restore the installed workspace (#4115)', id: 'node-modules', uses: 'actions/cache/restore@v6', 'with.path': INSTALL_PATHS,
+    name: 'Restore the installed workspace (#4115)', id: 'node-modules', uses: 'actions/cache/restore', 'with.path': INSTALL_PATHS,
     'with.key': "node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.node-version', 'package-lock.json', 'package.json', 'apps/*/package.json', 'packages/*/package.json') }}",
   },
   {
@@ -918,7 +1039,7 @@ export const INSTALL_STEPS: readonly Readonly<Record<string, string>>[] = [
     run: 'if [ "$RESTORED" = true ]; then echo "node_modules restored for this lockfile and these manifests (#4115): npm ci skipped"; else npm ci; fi',
   },
   {
-    name: 'Save the installed workspace (#4115)', if: "${{ steps.node-modules.outputs.cache-hit != 'true' }}", uses: 'actions/cache/save@v6',
+    name: 'Save the installed workspace (#4115)', if: "${{ steps.node-modules.outputs.cache-hit != 'true' }}", uses: 'actions/cache/save',
     'with.path': INSTALL_PATHS, 'with.key': '${{ steps.node-modules.outputs.cache-primary-key }}',
   },
 ];
@@ -951,8 +1072,9 @@ export const installGaps = (tree: YamlValue, def: readonly Readonly<Record<strin
       if (!st || st.name !== d.name) { problems.push(`job \`${k}\`: step ${i + 1} of the install is ${st ? `"${String(st.name)}"` : 'missing'}, not "${d.name}"`); return; }
       for (const [f, want] of Object.entries(d)) {
         if (f === 'name') continue;
+        const named = (v: string): string => (f === 'uses' ? v.replace(/@.*$/, '') : v);
         const got = field(st, f);
-        if (got !== want.trim()) problems.push(`job \`${k}\`, "${d.name}": \`${f}\` is ${got === undefined ? 'missing' : JSON.stringify(got)}, not the one install definition's ${JSON.stringify(want)}`);
+        if (got === undefined || named(got) !== named(want.trim())) problems.push(`job \`${k}\`, "${d.name}": \`${f}\` is ${got === undefined ? 'missing' : JSON.stringify(got)}, not the one install definition's ${JSON.stringify(want)}`);
       }
       const extra = Object.keys(st).filter((f) => !(f in d) && !Object.keys(d).some((g) => g.startsWith(`${f}.`)));
       if (extra.length) problems.push(`job \`${k}\`, "${d.name}": carries ${extra.map((f) => `\`${f}\``).join(', ')}, which the one install definition does not`);
@@ -1743,6 +1865,19 @@ ${IF}        run: npm run sample-shards
   if (!gaps(W.replace(`node-version-file: ${NODE_VERSION_FILE}`, `node-version-file: ${NODE_VERSION_FILE}\n          node-version: 22`)).some((p) => p.includes('names its own'))) selfFails.push('the pin check misses a setup-node step that also names node-version');
 }
 
+// 6d2. THE ACTION PINS (#5999), through the shipped `actionPinGaps` over hand-made workflows.
+{
+  const SHA = 'a'.repeat(40);
+  const W = `jobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@${SHA} # v7.0.1\n      - name: c\n        uses: actions/cache/save@${SHA} # v6.1.0\n      - uses: ./.github/actions/own\n`;
+  const gaps = (text: string, more: { name: string; text: string }[] = []): string[] => actionPinGaps([{ name: 'w.yml', text }, ...more]);
+  if (gaps(W).length) selfFails.push(`the action-pin check flags sound pins: ${gaps(W).join('; ')}`);
+  for (const bad of ['v7', 'main', SHA.slice(0, 12), 'A'.repeat(40)]) if (!gaps(W.replace(`checkout@${SHA} # v7.0.1`, `checkout@${bad}`)).some((p) => p.includes(`actions/checkout@${bad}\` is not pinned`))) selfFails.push(`the action-pin check takes \`@${bad}\` as a pin`);
+  if (!gaps(W.replace(`checkout@${SHA} # v7.0.1`, 'checkout')).some((p) => p.includes('is not pinned'))) selfFails.push('the action-pin check misses an action with no version');
+  if (!gaps(W.replace(' # v6.1.0', '')).some((p) => p.includes('cache/save') && p.includes('comment naming its release'))) selfFails.push('the action-pin check misses a pin with no release comment');
+  if (!gaps(W + `      - uses: actions/checkout@${SHA}\n`).some((p) => p.includes('checkout') && p.includes('comment naming its release'))) selfFails.push('the action-pin check misses a pin with no release comment beside one that has it');
+  if (!gaps(W, [{ name: 'x.yml', text: W.replace(`checkout@${SHA}`, `checkout@${'b'.repeat(40)}`) }]).some((p) => p.startsWith('x.yml: actions/checkout is pinned to bbbbbbbbbbbb'))) selfFails.push('the action-pin check misses one action pinned to two commits');
+}
+
 // 6e. THE TRIGGERS (#3698 R3), through the shipped `triggerGaps` over hand-made `on:` maps.
 {
   const ON = `on:
@@ -1827,6 +1962,27 @@ jobs:
   const openExit0 = real.replace(/(startswith\("fold\/"\)[^]*?)exit 1/, '$1exit 0');
   if (openExit0 === real || !gaps(openExit0).some((p) => p.includes('already open'))) selfFails.push('the fold-bot check misses an open-fold refusal that exits 0');
   if (!gaps(`${real}\n          gh pr merge --squash\n`).some((p) => p.includes('merges'))) selfFails.push('the fold-bot check misses a bot that merges');
+  // #5986: the cadence, and what a run with nothing to open does.
+  const swap = (from: string, to: string): string => { const t = real.replace(from, to); if (t === real) selfFails.push(`the fold-bot drill found nothing to change: ${from}`); return t; };
+  if (!gaps(swap("  schedule:\n    - cron: '37 8 * * *'\n", '')).some((p) => p.includes('once a day (cron: none)'))) selfFails.push('the fold-bot check misses a dropped schedule');
+  if (!gaps(swap("'37 8 * * *'", "'37 8 * * 1'")).some((p) => p.includes('once a day'))) selfFails.push('the fold-bot check misses a weekly schedule');
+  if (!gaps(swap("'37 8 * * *'", "'37 18 * * *'")).some((p) => p.includes('US Central'))) selfFails.push('the fold-bot check misses a daytime schedule');
+  if (foldBotRuns(real).length) selfFails.push(`the fold-bot run flags the real workflow: ${foldBotRuns(real).join('; ')}`);
+  const NO_TOKEN = 'a scheduled run with no FOLD_TOKEN', ONE_OPEN = 'a scheduled run with a fold PR open';
+  const quiet = 'if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then';
+  if (!foldBotRuns(swap(quiet, 'if false; then')).some((p) => p.startsWith(NO_TOKEN))) selfFails.push('the fold-bot run misses a red scheduled run with no token');
+  if (!foldBotRuns(real.split(quiet).join('if false; then')).some((p) => p.startsWith(ONE_OPEN))) selfFails.push('the fold-bot run misses a red scheduled run with a fold open');
+  if (!foldBotRuns(real.split(quiet).join('if true; then')).some((p) => p.startsWith('a run by hand with no FOLD_TOKEN'))) selfFails.push('the fold-bot run misses a green run by hand with no token');
+  if (!foldBotRuns(swap("        if: steps.open.outputs.clear == 'true'\n        run: |", '        run: |')).some((p) => p.includes('"Plan the fold"'))) selfFails.push('the fold-bot run misses a second fold opened while one is open');
+  // #6277's review: a fork's branch, a third trigger, the token on disk or in a step that installs, a merge through the API.
+  if (!foldBotRuns(swap('(.isCrossRepository | not) and ', '')).some((p) => p.startsWith('a scheduled run while a fork'))) selfFails.push('the fold-bot run misses a fork that stops the fold');
+  if (!foldBotRuns(swap('--json headRefName,isCrossRepository', '--json headRefName')).some((p) => p.startsWith('a scheduled run while a fork'))) selfFails.push('the fold-bot run misses a field the filter reads and the list does not ask for');
+  if (!foldBotRuns(swap('          gh auth setup-git\n', '')).some((p) => p.startsWith('the push ran'))) selfFails.push('the fold-bot run misses a push with no credentials');
+  if (!gaps(swap('  workflow_dispatch:\n', '  workflow_dispatch:\n  pull_request_target:\n')).some((p) => p.includes('pull_request_target'))) selfFails.push('the fold-bot check misses a trigger a fork can start');
+  if (!gaps(swap('          persist-credentials: false\n', '')).some((p) => p.includes('persist-credentials'))) selfFails.push('the fold-bot check misses credentials left on disk');
+  if (!gaps(swap('        run: npm ci\n', '        env:\n          T: ${{ secrets.FOLD_TOKEN }}\n        run: npm ci\n')).some((p) => p.includes('the token reaches'))) selfFails.push('the fold-bot check misses the token in the install step');
+  if (!gaps(`${real}\n          gh api -X PUT repos/o/r/pulls/1/merge\n`).some((p) => p.includes('gh api'))) selfFails.push('the fold-bot check misses a merge through the API');
+  if (!foldBotRuns(swap('n > 60000', 'n > 600000')).some((p) => p.includes('120,000 bytes'))) selfFails.push('the fold-bot run misses a PR body too long for GitHub');
 }
 
 // 6b. ARM 9 — a step with its limit is clean; the limit dropped, zero, or the step renamed is named.
@@ -2118,8 +2274,9 @@ const realSteps = parseSteps(readFileSync(CI_PATH, 'utf8'));
 }
 // THE FOLD BOT (#3698 R1), on the real file.
 {
-  const problems = foldWorkflowGaps(readFileSync(resolve(repo, FOLD_WORKFLOW), 'utf8'));
-  console.log(`    fold bot: ${FOLD_WORKFLOW} checked for its token, its refusals and the fold sequence`);
+  const text = readFileSync(resolve(repo, FOLD_WORKFLOW), 'utf8');
+  const problems = [...foldWorkflowGaps(text), ...foldBotRuns(text)];
+  console.log(`    fold bot: ${FOLD_WORKFLOW} checked for its token, its refusals, its daily run and the fold sequence`);
   if (problems.length) {
     console.error(`\n❌ ${FOLD_WORKFLOW} is out of shape (#3698 R1):\n`);
     for (const p of problems) console.error(`    ${p}`);
@@ -2145,6 +2302,28 @@ const realSteps = parseSteps(readFileSync(CI_PATH, 'utf8'));
   if (problems.length) {
     console.error('\n❌ the Node and tsx pins (#3698 R4) are not exact:\n');
     for (const p of problems) console.error(`    ${p}`);
+    process.exit(1);
+  }
+}
+// THE ACTION PINS (#5999), on every real workflow.
+{
+  const dir = resolve(repo, '.github/workflows');
+  const files = readdirSync(dir).filter((f) => /\.ya?ml$/.test(f)).sort().map((name) => ({ name, text: readFileSync(resolve(dir, name), 'utf8') }));
+  const held = files.filter((f) => !(f.name in UNPINNED_WORKFLOWS));
+  const uses = held.reduce((n, f) => n + (f.text.match(/^\s*(?:- )?uses:/gm)?.length ?? 0), 0);
+  const problems = actionPinGaps(held);
+  for (const [f, why] of Object.entries(UNPINNED_WORKFLOWS)) {
+    const own = files.find((x) => x.name === f);
+    if (!own) problems.push(`UNPINNED_WORKFLOWS names ${f}, which does not exist`);
+    else if (!actionPinGaps([own]).length) problems.push(`${f} is pinned now, so drop it from UNPINNED_WORKFLOWS (${why})`);
+  }
+  // SCOPE FLOOR: ci.yml alone has dozens, so fewer means the files or their `uses:` lines stopped being read.
+  if (!held.some((f) => f.name === 'ci.yml') || uses < 30) problems.push(`only ${uses} \`uses:\` line(s) read, below the floor of 30`);
+  console.log(`    action pins: ${uses} \`uses:\` in ${held.length} workflow(s) checked for a commit SHA and its release (#5999); not checked: ${Object.keys(UNPINNED_WORKFLOWS).join(', ') || 'none'}`);
+  if (problems.length) {
+    console.error('\n❌ a workflow names an action that can change under it (#5999):\n');
+    for (const p of problems) console.error(`    ${p}`);
+    console.error('\n  Pin it as `actions/<name>@<40-character sha> # vX.Y.Z`, the commit the release tag points at.');
     process.exit(1);
   }
 }
