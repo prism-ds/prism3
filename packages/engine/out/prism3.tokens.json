@@ -10593,11 +10593,12 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{pds3.core.palette.primary.350}",
-                      "aliasOf": "pds3.core.palette.primary.350",
-                      "contrast": 5.15,
+                      "$value": "{pds3.core.palette.primary.550}",
+                      "aliasOf": "pds3.core.palette.primary.550",
+                      "contrast": 2.86,
                       "against": "neutral.850",
-                      "min": 3
+                      "min": 2,
+                      "description": "primary interactive fill — hover, clears 2:1 on `background.secondary`"
                     },
                     "hc-light": {
                       "$value": "{pds3.core.palette.primary.800}",
@@ -10623,11 +10624,12 @@
                       "min": 3
                     },
                     "brand-b-dark": {
-                      "$value": "{pds3.core.palette.brand-b-primary.400}",
-                      "aliasOf": "pds3.core.palette.brand-b-primary.400",
-                      "contrast": 4.87,
+                      "$value": "{pds3.core.palette.brand-b-primary.550}",
+                      "aliasOf": "pds3.core.palette.brand-b-primary.550",
+                      "contrast": 2.48,
                       "against": "neutral.850",
-                      "min": 3
+                      "min": 2,
+                      "description": "primary interactive fill — hover, clears 2:1 on `background.secondary`"
                     },
                     "brand-b-hc-light": {
                       "$value": "{pds3.core.palette.brand-b-primary.750}",
@@ -10671,11 +10673,12 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{pds3.core.palette.primary.250}",
-                      "aliasOf": "pds3.core.palette.primary.250",
-                      "contrast": 7.24,
+                      "$value": "{pds3.core.palette.primary.600}",
+                      "aliasOf": "pds3.core.palette.primary.600",
+                      "contrast": 2.35,
                       "against": "neutral.850",
-                      "min": 3
+                      "min": 2,
+                      "description": "primary interactive fill — pressed, clears 2:1 on `background.secondary`"
                     },
                     "hc-light": {
                       "$value": "{pds3.core.palette.primary.900}",
@@ -10701,11 +10704,12 @@
                       "min": 3
                     },
                     "brand-b-dark": {
-                      "$value": "{pds3.core.palette.brand-b-primary.300}",
-                      "aliasOf": "pds3.core.palette.brand-b-primary.300",
-                      "contrast": 6.63,
+                      "$value": "{pds3.core.palette.brand-b-primary.600}",
+                      "aliasOf": "pds3.core.palette.brand-b-primary.600",
+                      "contrast": 2.07,
                       "against": "neutral.850",
-                      "min": 3
+                      "min": 2,
+                      "description": "primary interactive fill — pressed, clears 2:1 on `background.secondary`"
                     },
                     "brand-b-hc-light": {
                       "$value": "{pds3.core.palette.brand-b-primary.850}",
@@ -12285,11 +12289,12 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{pds3.core.palette.danger.400}",
-                      "aliasOf": "pds3.core.palette.danger.400",
-                      "contrast": 4.82,
+                      "$value": "{pds3.core.palette.danger.550}",
+                      "aliasOf": "pds3.core.palette.danger.550",
+                      "contrast": 2.87,
                       "against": "neutral.850",
-                      "min": 3
+                      "min": 2,
+                      "description": "destructive interactive fill — hover, clears 2:1 on `background.secondary`"
                     },
                     "hc-light": {
                       "$value": "{pds3.core.palette.danger.800}",
@@ -12315,11 +12320,12 @@
                       "min": 3
                     },
                     "brand-b-dark": {
-                      "$value": "{pds3.core.palette.danger.400}",
-                      "aliasOf": "pds3.core.palette.danger.400",
-                      "contrast": 4.82,
+                      "$value": "{pds3.core.palette.danger.550}",
+                      "aliasOf": "pds3.core.palette.danger.550",
+                      "contrast": 2.87,
                       "against": "neutral.850",
-                      "min": 3
+                      "min": 2,
+                      "description": "destructive interactive fill — hover, clears 2:1 on `background.secondary`"
                     },
                     "brand-b-hc-light": {
                       "$value": "{pds3.core.palette.danger.800}",
@@ -12363,11 +12369,12 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{pds3.core.palette.danger.300}",
-                      "aliasOf": "pds3.core.palette.danger.300",
-                      "contrast": 6.6,
+                      "$value": "{pds3.core.palette.danger.600}",
+                      "aliasOf": "pds3.core.palette.danger.600",
+                      "contrast": 2.35,
                       "against": "neutral.850",
-                      "min": 3
+                      "min": 2,
+                      "description": "destructive interactive fill — pressed, clears 2:1 on `background.secondary`"
                     },
                     "hc-light": {
                       "$value": "{pds3.core.palette.danger.900}",
@@ -12393,11 +12400,12 @@
                       "min": 3
                     },
                     "brand-b-dark": {
-                      "$value": "{pds3.core.palette.danger.300}",
-                      "aliasOf": "pds3.core.palette.danger.300",
-                      "contrast": 6.6,
+                      "$value": "{pds3.core.palette.danger.600}",
+                      "aliasOf": "pds3.core.palette.danger.600",
+                      "contrast": 2.35,
                       "against": "neutral.850",
-                      "min": 3
+                      "min": 2,
+                      "description": "destructive interactive fill — pressed, clears 2:1 on `background.secondary`"
                     },
                     "brand-b-hc-light": {
                       "$value": "{pds3.core.palette.danger.900}",

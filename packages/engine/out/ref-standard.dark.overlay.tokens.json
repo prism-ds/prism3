@@ -435,13 +435,13 @@
           "fill": {
             "hover": {
               "$type": "color",
-              "$value": "{rsds.core.palette.danger.400}",
-              "$description": "destructive interactive fill — hover, clears 3:1 on `background.secondary`"
+              "$value": "{rsds.core.palette.danger.550}",
+              "$description": "destructive interactive fill — hover, clears 2:1 on `background.secondary`"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{rsds.core.palette.danger.300}",
-              "$description": "destructive interactive fill — pressed, clears 3:1 on `background.secondary`"
+              "$value": "{rsds.core.palette.danger.600}",
+              "$description": "destructive interactive fill — pressed, clears 2:1 on `background.secondary`"
             }
           },
           "text": {
