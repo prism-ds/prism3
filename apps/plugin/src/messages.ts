@@ -583,7 +583,8 @@ export type MainToUi =
    *  the page skeleton get laid" is separately true and separately actionable from a theme or component
    *  write, so it needs its own state to be pending in and its own verdict slot. `headline` obeys the same
    *  ≤24-char pill budget; `summary` names the pages created and any font miss on the template assets. */
-  | { type: 'file-setup-result'; ok: boolean; headline: string; summary: string }
+  /** `completed` (#6016): with `ok: false`, the setup ran to its end and part of it was refused, so a run goes on. */
+  | { type: 'file-setup-result'; ok: boolean; completed?: boolean; headline: string; summary: string }
   /** Result of a `style-guide` run (#259) — the same `{ok, headline, summary}` shape, its own kind and slot.
    *  `summary` names the tables created and updated, the tokens added, removed or changed, and every skip. */
   | { type: 'style-guide-result'; ok: boolean; headline: string; summary: string;
@@ -838,6 +839,9 @@ export type MainToUi =
       /** #5198 slice 2: what Theme would change, from the value record Apply Theme last stamped (`theme-record.ts`); null
        *  while `theme` is false and for a file with no whole record. */
       themeDetail?: ThemeDetail | null;
+      /** #6017: the fonts the last Theme run lacked, when nothing else makes Theme due. With `theme` false, still
+       *  missing here; with it true, here now, and the reason Theme is due. */
+      themeFonts?: string[];
       /** #5415: as `file-sets`' `cover`. */
       cover?: 'missing' | 'stale';
       /** #3137: as `file-sets`' `unpaneled`, from the census the last full read made (no page load), and absent while
@@ -851,6 +855,8 @@ export type MainToUi =
    *  `removable`, those still as drawn; a removal gives `removed` and `kept`, the edited panels left. `error` when the
    *  file could not be read or the host refused a removal, and then `ok` is false. */
   | { type: 'panels-clean-result'; of?: 'specs'; ok: boolean; applied: boolean; drawn: number; removable: number; removed: number; kept: number; error?: string;
+      /** #6015: how many a removal tried and could not remove. */ failed?: number;
+      /** #6015: `drawn` and `removable` are not a reading: the file could not be counted. */ uncounted?: true;
       /** #5198 slice 4: the removable panels by set: the set's id, its name as the file holds it, and how many panels a
        *  removal takes for it, so Clean up draws one Usage panels row per set. */
       sets?: PanelSet[] }

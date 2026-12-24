@@ -75,7 +75,6 @@ Use for a payment card's number in a checkout or a saved-card form. The field ne
 - 3.3.1 Error Identification / 3.3.2 Labels or Instructions / 3.3.3 Error Suggestion
 - 1.4.11 Non-text Contrast (TextField's field boundary)
 - 2.5.8 Target Size (Minimum) (the field)
-- 2.4.13 Focus Appearance (intent)
 
 ### Motion
 
@@ -133,7 +132,7 @@ Write to the length given; past it, the last column says what the component does
 | `validation` | enum: 'default' \| 'error' \| 'warning' \| 'success' | `default` | no | The validation state, as on TextField: each non-default status swaps the input border and sets the nested message to the matching status; error also sets aria-invalid. A number that fails the checksum is a warning, not an error, because some valid cards fail it. The tile never takes the status color. |
 | `validationMessage` | string \| node | — | no | The validation text shown at error / warning / success, added to aria-describedby. Say what is wrong and how to fix it, such as "Enter the card number." |
 | `showMessage` | boolean | `false` | no | Whether the composed FieldMessage is shown. Off by default; turn it on to render the helper or validation message. Never hides a message the field needs. |
-| `required` | boolean | `false` | no | Sets required / aria-required, and turns on the FieldLabel's required marker. |
+| `required` | boolean | `false` | no | Sets required / aria-required, and turns on the FieldLabel's required marker. Where the form shows its own messages, put novalidate on the form and check every field in the submit handler, required checkboxes included. |
 | `disabled` | boolean | `false` | no | Native disabled. A disabled field also disables a hosted input. The tile keeps its own colors. |
 | `readOnly` | boolean | `false` | no | Focusable, copyable and submitted, and passes contrast, as on TextField. For a saved card, show the last four digits in a read-only display instead of this field. |
 | `brand` | enum: 'generic' \| 'amex' \| 'diners-club' \| 'discover' \| 'maestro' \| 'mastercard' \| 'visa' | `generic` | no | The card network the field shows: generic until the leading digits tell the network, then that network's tile. Set it from the card-type detection, or from the payment provider's card-brand event when the provider hosts the input. Card networks only: a wallet or pay-later tile is never a value, because no card number names one. |

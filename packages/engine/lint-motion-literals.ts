@@ -737,7 +737,7 @@ export const shippedStringFields = (entry: unknown): Set<string> => {
 type Allowance = { file: string; text: string; reason: string };
 const ALLOWED: Allowance[] = [
   {
-    file: `${SKILL_DIR}/SKILL.md`,
+    file: `${SKILL_DIR}/rules.md`,
     text: 'five seconds',
     reason: 'WCAG 2.2.2 (Pause, Stop, Hide): the threshold past which moving content needs a pause control. R8 cites the criterion; it is a limit a reader checks, not a timing to bind.',
   },
@@ -921,6 +921,9 @@ const walk = (dir: string): void => {
 if (existsSync(join(repo, SKILL_DIR))) walk(join(repo, SKILL_DIR));
 if (!files.includes(`${SKILL_DIR}/SKILL.md`)) failures.push(`REPRESENTED: ${SKILL_DIR}/SKILL.md is missing, so the skill the gate exists for is not scanned`);
 
+/** The whole skill, entry first: its rules and recipes sit in reference files beside `SKILL.md` (#5164). */
+const skillText = files.filter((f) => f.endsWith('.md')).sort((a, b) => Number(b.endsWith('/SKILL.md')) - Number(a.endsWith('/SKILL.md'))).map((f) => readFileSync(join(repo, f), 'utf8')).join('\n');
+
 const brandFiles = existsSync(OUT) ? readdirSync(OUT).filter((f) => /^[a-z0-9-]+\.tokens\.json$/.test(f) && !f.includes('.base.') && !f.includes('.overlay.')) : [];
 const brands = new Map(brandFiles.map((f) => [f.replace('.tokens.json', ''), pathsOf(JSON.parse(readFileSync(join(OUT, f), 'utf8')))]));
 if (!brands.size) failures.push('REPRESENTED: no out/<brand>.tokens.json was found, so no path can resolve');
@@ -946,9 +949,8 @@ for (const f of files) {
 // Half 4: each def's reduced prose against its recipe.
 let defsRead = 0;
 {
-  const skillPath = join(repo, SKILL_DIR, 'SKILL.md');
-  const recipes = existsSync(skillPath) ? recipeReduced(readFileSync(skillPath, 'utf8')) : new Map<string, string>();
-  const sections = existsSync(skillPath) ? recipeSections(readFileSync(skillPath, 'utf8')) : new Map<string, string>();
+  const recipes = recipeReduced(skillText);
+  const sections = recipeSections(skillText);
   for (const [recipe, ids] of Object.entries(RECIPE_DEFS)) {
     const para = recipes.get(recipe);
     if (!para) { failures.push(`REPRESENTED: the skill has no "### ${recipe}" recipe with a **Reduced:** form, and RECIPE_DEFS maps defs to it`); continue; }
@@ -968,8 +970,7 @@ let defsRead = 0;
 // counts when every brand emits its `.exit`.
 let recipeExitRowsRead = 0, recipeDelaysRead = 0;
 {
-  const skillPath = join(repo, SKILL_DIR, 'SKILL.md');
-  const skill = existsSync(skillPath) ? readFileSync(skillPath, 'utf8') : '';
+  const skill = skillText;
   const presets = new Set([...brands.values()].flatMap((set) => [...set].map((n) => /^motion\.preset\.([a-z0-9-]+)\.exit$/.exec(n)?.[1]).filter((x): x is string => !!x)));
   const withExit = new Set([...presets].filter((p) => [...brands.values()].every((set) => set.has(`motion.preset.${p}.exit`))));
   if (brands.size && !withExit.size) failures.push('REPRESENTED: no brand emits a motion.preset.<name>.exit half, so the recipes cannot be read against R3');
@@ -987,8 +988,7 @@ let recipeExitRowsRead = 0, recipeDelaysRead = 0;
 // Halves 4b and 4c: a still recipe's defs (#4528), and a row against its nested control (#3665).
 let stillRead = 0, nestedRead = 0;
 {
-  const skillPath = join(repo, SKILL_DIR, 'SKILL.md');
-  const sections = existsSync(skillPath) ? recipeSections(readFileSync(skillPath, 'utf8')) : new Map<string, string>();
+  const sections = recipeSections(skillText);
   for (const [recipe, ids] of Object.entries(STILL_DEFS)) {
     if (!sections.has(recipe)) { failures.push(`REPRESENTED: the skill has no "### ${recipe}" recipe, and STILL_DEFS maps defs to it`); continue; }
     for (const id of ids) {
@@ -1017,8 +1017,7 @@ for (const [id, want] of Object.entries(DECIDED_DEFS)) {
 // Half 6: the loops that stop under reduced motion, in the defs and in R7 (#4328).
 let loopsRead = 0;
 {
-  const skillPath = join(repo, SKILL_DIR, 'SKILL.md');
-  const r7 = existsSync(skillPath) ? ruleR7(readFileSync(skillPath, 'utf8')) : undefined;
+  const r7 = ruleR7(skillText);
   if (!r7) failures.push('REPRESENTED: the skill has no **R7.** rule ahead of **R8.**, and STOPPED_LOOPS needs it to name each loop that stops');
   else for (const id of STOPPED_LOOPS) {
     const def = componentDefs.find((d) => d.id === id);

@@ -105,6 +105,7 @@ Write to the length given; past it, the last column says what the component does
 ## Building it in code
 
 - Use the form behavior when the value is submitted with a form
+- When the options don't fit their column, show a Select instead; check at 320 CSS px and with text at 200%
 
 ### Props
 
