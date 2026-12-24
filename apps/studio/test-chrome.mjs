@@ -35892,10 +35892,13 @@ for (const [host, w, h] of [['web', 1280, 800], ['figma', 1280, 800], ['web', 76
     step = 'pages';
     await cardPut(page, CARDS.warning);
     for (const area of await page.$$eval('.p3-rail-areas button', (all) => all.filter((n) => n.dataset.p3 && !n.disabled).map((n) => n.dataset.p3))) {
-      await hooks.click(page.locator(`[data-p3="${area}"]`));
-      // From the top: the page before may have left it at its end, the one place a card that misses the scroll still lands right.
+      // The page left at its top and the card arriving on it: one laid out while the page is at its end lands right even when it
+      // misses the scroll, which is how a card off the window once passed here.
+      await cardDrop(page, CARDS.warning.id);
       await page.evaluate(() => { for (const n of document.querySelectorAll('.p3-frame *')) if (n.scrollTop && !n.closest('[data-p3="message-cards"]')) n.scrollTop = 0; });
+      await hooks.click(page.locator(`[data-p3="${area}"]`));
       await settle(page);
+      await cardPut(page, CARDS.warning);
       const o = await cardOver(page);
       ok(o.n === 1 && o.out === 0 && o.over.length === 0, `${where}: #5484 clear of the rail, the top bar, the grip and every control that doesn't scroll, on ${area} (${JSON.stringify(o)})`);
       const stuck = await cardStuck(page), after = await cardOver(page);
