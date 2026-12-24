@@ -14,8 +14,7 @@
  * the whole suite. CI, and `npm run verify` by default since #3216, run it as parallel shards, each running the
  * sections `chrome-shards.mjs` gives it and leaving the end-of-run checks, which read the whole sweep, to
  * `test:chrome-shards`, which also holds every section to exactly one shard.
- * A new section needs a new id in its guards and a place in `chrome-shards.mjs`; `test:chrome-shards` fails by name
- * until it has one. A declaration a later section reads stays outside every guard and must stay free of side effects,
+ * A new section needs a new id in its guards and nothing else: `chrome-shards.mjs` gives it a lane from the id (#6148). A declaration a later section reads stays outside every guard and must stay free of side effects,
  * so a section skipped leaves the others as they were; state that crosses sections (the check-box counts, the hooks
  * seen, the exemptions, the lowest readings) is the record's to carry to the merge.
  *
@@ -513,7 +512,7 @@ import { assertBundleFresh, PLUGIN_UI_SOURCE_ROOTS, STUDIO_SOURCE_ROOTS } from '
 import { runLanes } from './chrome-lanes.mjs';
 import { filesIn } from './test-unpack.mjs';
 import { KEPT as MARKS_KEPT, watchMarks } from './panel-marks.mjs';
-import { LANES, SHARDS } from './chrome-shards.mjs';
+import { LANES, laneOf } from './chrome-shards.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, '../..');
@@ -540,8 +539,8 @@ let executed = 0;
 // `chrome-record/` (`all.json`, or `shard-<n>.json`; `--merge` writes `merge.json`).
 const MODE = process.argv.includes('--list') ? 'list' : process.argv.includes('--merge') ? 'merge' : 'run';
 const SHARD = MODE === 'run' ? (process.env.CHROME_SHARD ?? '') : '';
-if (SHARD && !Object.hasOwn(SHARDS, SHARD)) {
-  console.error(`✗ CHROME_SHARD=${SHARD} names no shard in chrome-shards.mjs (it has ${Object.keys(SHARDS).join(', ')}).`);
+if (SHARD && !Object.hasOwn(LANES, SHARD)) {
+  console.error(`✗ CHROME_SHARD=${SHARD} names no shard in chrome-shards.mjs (it has ${Object.keys(LANES).join(', ')}).`);
   process.exit(1);
 }
 // #4520: `CHROME_LANE=a` or `b`, with `CHROME_SHARD`, runs that half of the shard's sections and writes a record of its
@@ -565,8 +564,8 @@ if (SHARD && PICKED.length) {
   console.error('✗ CHROME_SHARD and CHROME_SECTIONS both set: name a shard or a list of sections, not both.');
   process.exit(1);
 }
-/** The sections this run is limited to: the shard's, the picked ones, or null for the whole suite. */
-const ONLY = LANE ? LANES[SHARD][LANE] : SHARD ? SHARDS[SHARD] : PICKED.length ? PICKED : null;
+/** Whether section `id` is one this run is limited to: the shard's or lane's, or the picked ones. Null for the whole suite. */
+const ONLY = SHARD ? (id) => laneOf(id).startsWith(SHARD + LANE) : PICKED.length ? (id) => PICKED.includes(id) : null;
 const RECORD_DIR = join(HERE, 'chrome-record');
 const REACHED = [];
 const SECTION = new Map();
@@ -619,7 +618,7 @@ const enter = (id) => {
 /** Whether this run runs section `id`. Every guard of a section asks, so the section's time is the time between. */
 const runs = (id) => {
   if (!REACHED.includes(id)) REACHED.push(id);
-  const go = MODE === 'run' && (!ONLY || ONLY.includes(id));
+  const go = MODE === 'run' && (!ONLY || ONLY(id));
   enter(go ? id : null);
   return go;
 };
@@ -36216,14 +36215,14 @@ enter(null);
 // #4342: the margin `EVAL_MS` keeps, read each run: the slowest evaluate that settled inside its bound.
 if (evalBounds) console.log(`bounded evaluates (#4342): ${evalBounds.calls} settled; the slowest took ${(evalBounds.slowestMs / 1000).toFixed(1)}s of the ${EVAL_MS / 1000}s bound — ${evalBounds.slowestSite}`);
 if (evalBounds && process.env.P3_BOUND_SITES) for (const [k, v] of [...evalBounds.bySite].sort((a, b) => b[1] - a[1]).slice(0, 25)) console.log(`  ${(v / 1000).toFixed(1)}s ${k}`);
-console.log(`${executed - failed}/${executed} chrome assertions passed${SHARD ? ` in shard ${SHARD}${LANE} (sections ${ONLY.join(', ')})` : PICKED.length ? ` in sections ${PICKED.join(', ')}` : ''}.`);
+console.log(`${executed - failed}/${executed} chrome assertions passed${SHARD ? ` in shard ${SHARD}${LANE} (sections ${REACHED.filter(ONLY).join(', ')})` : PICKED.length ? ` in sections ${PICKED.join(', ')}` : ''}.`);
 if (MODE === 'merge') {
   const all = shardRecords.reduce((a, r) => a + r.executed, executed);
   const bad = shardRecords.reduce((a, r) => a + r.failed, failed);
   console.log(`${all - bad}/${all} chrome assertions passed across the ${shardRecords.length} shard(s) and the end-of-run checks.`);
 }
 // A shard map that names a section the suite does not have would run nothing for it and say nothing.
-const unknown = ONLY ? ONLY.filter((id) => !REACHED.includes(id)) : [];
+const unknown = (SHARD ? Object.entries(LANES[SHARD]).flatMap(([lane, ids]) => (!LANE || lane === LANE ? ids : [])) : PICKED).filter((id) => !REACHED.includes(id));
 for (const id of unknown) console.error(SHARD ? `✗ chrome-shards.mjs gives shard ${SHARD}${LANE} section "${id}", which this suite does not have.` : `✗ CHROME_SECTIONS names section "${id}", which this suite does not have.`);
 // THE RECORD (#2898): every assertion this run made, under its section, and what the end-of-run checks read.
 const record = {
