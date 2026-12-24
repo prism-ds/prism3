@@ -1099,7 +1099,7 @@ const expectFor = (column, place, state = 'page', one = column.endsWith('narrow'
   return [...base, ...levers, ...PREVIEW_HEAD];
 };
 /** What a page of Motion's All details must have drawn: the page's own controls, with the details' in place of the first view's. */
-const motionDetailsWant = (column) => [...expectFor(column, 'motion').filter((x) => !MOTION_LEVERS_CONTROLS.includes(x)), ...MOTION_DETAILS_CONTROLS];
+const motionDetailsWant = (host, w) => [...expectFor(columnOf(host, w), 'motion', 'page', onePane(w)).filter((x) => !MOTION_LEVERS_CONTROLS.includes(x)), ...MOTION_DETAILS_CONTROLS];
 /** Per column, the least each measurement must have seen on the opening page, so an empty read fails
  *  naming itself. Set below the measured values (printed per state), above what a chrome that rendered
  *  nothing would give. `PLACE_FLOOR` is the same for every other place, where the sub-pages are gone. */
@@ -12337,7 +12337,7 @@ for (const host of ['web', 'figma']) {
         await hooks.click(page.locator('[data-p3="easing-pick"][data-role="default"]'));
         await hooks.need(page, '[data-p3="value-picker"]');
         const wm = `${host} ${theme} ${w} / motion (a picker open)`;
-        check(await measure(page, wm, host, w), wm, columnOf(host, w), PLACE_FLOOR, { only: motionDetailsWant(columnOf(host, w)) });
+        check(await measure(page, wm, host, w), wm, columnOf(host, w), PLACE_FLOOR, { only: motionDetailsWant(host, w) });
         if (SHOTS) await page.screenshot({ path: join(SHOTS, `s92-${host}-${theme}-${w}-motion.png`) });
       } catch (e) {
         ok(false, `S9.2 chrome ${host} ${theme} ${w}: the case stopped at a step that threw — ${stopped(e)}`);
@@ -12888,7 +12888,7 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
         await hooks.click(page.locator(presetPick('fade', 'own', 'easing')));
         await hooks.need(page, '[data-p3="value-picker"]');
         const where = `${host} ${theme} ${w} / motion (a preset picker open)`;
-        check(await measure(page, where, host, w), where, columnOf(host, w), PLACE_FLOOR, { only: motionDetailsWant(columnOf(host, w)) });
+        check(await measure(page, where, host, w), where, columnOf(host, w), PLACE_FLOOR, { only: motionDetailsWant(host, w) });
         if (SHOTS) await page.screenshot({ path: join(SHOTS, `s4571-${host}-${theme}-${w}-presets.png`) });
       } catch (e) {
         ok(false, `#4571 chrome ${host} ${theme} ${w}: the case stopped at a step that threw — ${stopped(e)}`);
@@ -13454,6 +13454,7 @@ if (runs('4693')) for (const host of ['web', 'figma']) {
       ok(P.cells.length === 4 && P.cells.every((c) => c.moving > 0), `#4693 ${where}: after Play, every loop and every substitute moves (${JSON.stringify(P.cells.map((c) => `${c.role}/${c.kind}:${c.moving}`))})`);
 
       // #2790: the sweep's line, after the spin's, in All details' tables since #5484.
+      if (onePane(w)) await hooks.click(page.locator('[data-p3="pane-toggle-settings"]'));
       await openDetails(page);
       const S = await page.evaluate(() => {
         const r = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
