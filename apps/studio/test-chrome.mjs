@@ -33550,6 +33550,78 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
       await hooks.setInputFiles(page.locator('[data-p3="review-scan-file"]'), { name: 'checkout-redesign.file-facts.json', mimeType: 'application/json', buffer: Buffer.from(FIXTURE_2075 ?? '{}') });
     } else {
       ok(s1.fromFile && !s1.themed && !s1.openScan, `#2075 ${where}: an unthemed file is offered "From this Figma file" (Q-SR1 A) (${JSON.stringify(s1)})`);
+      // #5563: the scope control. The scopes, names and counts are typed here, and the host's side is `test-scan-scope.ts`'s.
+      // MUTATIONS: `scopeOf` returning 'file' with nothing picked → the default arms; `lend.watch(true)` dropped → the watch
+      // arm; the frame row's `lend.select` dropped → the frame arm; progress drawn through `set` again → the Stop arm.
+      step = 'the scope control';
+      await page.evaluate(() => { window.__5563 = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && /^(scan-file|scan-stop|select-frame|layer-scan)$/.test(m.type)) window.__5563.push(m); }); });
+      const LONG_5563 = 'Checkout / Review and confirm, with a saved address and two gift cards, signed in';
+      const FRAMES_5563 = ['Cart', 'Payment', LONG_5563].map((name, i) => ({ id: `9:${i}`, name, width: 1440, height: 900 + i }));
+      const scopeMsg = (ids) => ({ type: 'scan-scope', scope: { pages: 6, page: 'Checkout', frames: FRAMES_5563, frameCount: 3, selection: { count: ids.length, frames: ids.length > 0, first: ids.length ? 'Cart' : null, ids } } });
+      const readScope = () => page.evaluate(() => {
+        const q = (k) => document.querySelector(`[data-p3="${k}"]`);
+        const opts = ['selection', 'page', 'file'].map((s) => q(`scan-scope-${s}`));
+        return {
+          on: opts.map((o) => o?.getAttribute('aria-checked') === 'true'), off: opts.map((o) => o?.getAttribute('aria-disabled') === 'true'),
+          says: opts.map((o) => o?.querySelector('[data-p3="scan-scope-detail"]')?.textContent), go: q('review-from-file')?.textContent,
+          why: getComputedStyle(opts[0].querySelector('[data-p3="scan-scope-detail"]')).color === getComputedStyle(opts[1].querySelector('[data-p3="scan-scope-detail"]')).color,
+          frames: [...document.querySelectorAll('[data-p3="scan-frame"]')].map((n) => [n.textContent, n.getAttribute('aria-current')]), typed: q('start-hex')?.value,
+        };
+      });
+      const said = async (ids, want) => { await postMsg(page, scopeMsg(ids)); await page.waitForFunction((t) => document.querySelector('[data-p3="scan-scope-selection"]')?.textContent?.includes(t), want, WAIT).catch(() => {}); return readScope(); };
+      // The post is a message, so it lands a task after Start is drawn: wait for it, then count.
+      await page.waitForFunction(() => window.__2075.includes('scan-scope-watch'), null, WAIT).catch(() => {});
+      const watches = await page.evaluate(() => window.__2075.filter((t) => t === 'scan-scope-watch').length);
+      ok(watches === 1, `#5563 ${where}: the plugin is asked to follow the selection, once, when Start shows the control (${watches})`);
+      const hexWas = await page.locator('[data-p3="start-hex"]').inputValue();
+      await hooks.fill(page.locator('[data-p3="start-hex"]'), '#12');
+      const c1 = await said(['9:0'], 'Cart');
+      ok(JSON.stringify([c1.on, c1.off, c1.go]) === JSON.stringify([[true, false, false], [false, false, false], 'Scan selection']) && JSON.stringify(c1.says) === JSON.stringify(['Cart · 1 frame', 'Checkout · 3 top-level frames', '6 pages, read one at a time. It can be stopped.']),
+        `#5563 ${where}: with a frame selected, Selection is chosen, names it, and the button repeats it (${JSON.stringify(c1)})`);
+      const c2 = await said([], 'Nothing is selected');
+      ok(JSON.stringify([c2.on, c2.off, c2.go]) === JSON.stringify([[false, true, false], [true, false, false], 'Scan this page']) && c2.why, `#5563 ${where}: with nothing selected, This page is chosen, never Whole file, and Selection says why it is off in readable text (${JSON.stringify(c2)})`);
+      ok(c2.typed === '#12', `#5563 ${where}: a move on the canvas leaves what is being typed on Start alone (${c2.typed})`);
+      await hooks.fill(page.locator('[data-p3="start-hex"]'), hexWas);   // Start keeps it for the session (#6061), and later steps press its button
+      await hooks.click(page.locator('[data-p3="scan-frames-fold"] summary'));
+      await hooks.click(page.locator('[data-p3="scan-scope-file"]'));
+      const c3 = await readScope();
+      await hooks.click(page.locator('[data-p3="scan-frame"]').nth(1));
+      const c4 = await said(['9:1'], 'Cart');
+      ok(c3.on[2] && c3.go === 'Scan whole file' && c4.on[0] && JSON.stringify(c4.frames) === JSON.stringify([['Cart1440 × 900', null], ['Payment1440 × 901', 'true'], [`${LONG_5563}1440 × 902`, null]]),
+        `#5563 ${where}: a frame picked in the list turns the choice back to Selection and is marked once the canvas has it (${JSON.stringify([c3.on, c4.on, c4.frames])})`);
+      ok(JSON.stringify(await page.evaluate(() => window.__5563)) === JSON.stringify([{ type: 'select-frame', id: '9:1' }]), `#5563 ${where}: nothing is scanned until Scan is pressed, and the pick asks for that frame (${JSON.stringify(await page.evaluate(() => window.__5563))})`);
+      // MUTATION: the list's `minmax(0, 1fr)` column dropped (`chrome.css`) → this arm, by name, at 380.
+      const wide = await page.evaluate(() => { const l = document.querySelector('[data-p3="scan-frames"]'), n = l.lastElementChild.querySelector('.p3-scope-fname'); return { list: l.scrollWidth - l.clientWidth, cut: n.scrollWidth > n.clientWidth }; });
+      ok(wide.list <= 0 && (w !== 380 || wide.cut), `#5563 ${where}: a long frame name shortens inside the list, never widening it (${JSON.stringify(wide)})`);
+      if (SHOTS) await page.screenshot({ path: join(SHOTS, `5563-scope-${w}.png`), fullPage: true });
+      step = 'a whole file, stopped';
+      await hooks.click(page.locator('[data-p3="scan-scope-file"]'));
+      // MUTATION: the focus step dropped from Start's `draw` (`start-area.ts`) → both focus arms, by name.
+      const focused = () => page.evaluate(() => document.activeElement?.getAttribute('data-p3') ?? null);
+      await page.locator('[data-p3="review-from-file"]').focus();
+      // Held, as somebody who presses slowly does: the repeats land on Stop, which must wait for a new press. MUTATION: the
+      // repeat guard dropped from `stopButton` (`scan-scope.ts`) → the held-key arm, by name.
+      await page.keyboard.down('Enter');
+      await hooks.need(page, '[data-p3="review-stop"]', WAIT);
+      for (let i = 0; i < 3; i++) await page.keyboard.down('Enter');
+      await page.keyboard.up('Enter');
+      const heldStop = await page.evaluate(() => document.querySelector('[data-p3="review-stop"]')?.textContent ?? null);
+      ok(heldStop === 'Stop', `#5563 ${where}: Enter held on Scan starts the scan and doesn't stop it (${heldStop})`);
+      ok(await focused() === 'review-stop', `#5563 ${where}: Scan pressed from the keyboard hands focus to Stop (${await focused()})`);
+      await page.evaluate(() => { document.querySelector('[data-p3="review-stop"]').dataset.kept = 'yes'; });
+      await postMsg(page, { type: 'scan-progress', from: 'whole-file', frames: 4, layers: 1200, page: 2, pages: 6 });
+      await page.waitForFunction(() => /page 2/.test(document.querySelector('[data-p3="review-scope"]')?.textContent ?? ''), null, WAIT).catch(() => {});
+      const c5 = await page.evaluate(() => ({ line: document.querySelector('[data-p3="review-scope"]')?.textContent, kept: document.querySelector('[data-p3="review-stop"]')?.dataset.kept ?? null }));
+      ok(c5.line === 'Reading the whole file: page 2 of 6, 1200 layers' && c5.kept === 'yes', `#5563 ${where}: a reading names the page, and leaves Stop in place under the pointer (${JSON.stringify(c5)})`);
+      await page.keyboard.press('Enter');
+      await postMsg(page, { type: 'scan-result', report: JSON.parse(FIXTURE_2075 ?? '{}'), fileName: 'Checkout Redesign', partial: true });
+      await hooks.need(page, '[data-p3="review-partial"]', WAIT);
+      ok(await focused() === 'review-title', `#5563 ${where}: the review a scan ends in takes focus from Stop, at its title (${await focused()})`);
+      const c6 = await readStart(page);
+      ok(c6.save === false && JSON.stringify(await page.evaluate(() => window.__5563.slice(1))) === JSON.stringify([{ type: 'scan-file', scope: { from: 'whole-file' } }, { type: 'scan-stop' }]),
+        `#5563 ${where}: Scan asks for the whole file, Stop stops it, and the review says it is part of a scan and does not save it (${JSON.stringify([c6.save, await page.evaluate(() => window.__5563)])})`);
+      await hooks.click(page.locator('[data-p3="review-over"]'));
+      await page.evaluate(() => { window.__2075.length = 0; });
       step = 'the scan';
       await hooks.click(page.locator('[data-p3="review-from-file"]'));
       await page.waitForFunction(() => window.__2075.includes('scan-file'), null, WAIT).catch(() => {});
@@ -33720,7 +33792,8 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     ok((await startFocus()) === 'start-guard-cancel', `#5345 ${where}: the confirm takes focus on Cancel`);
     // Q5484.6 A: the words are true of today's behavior, and the question opens under the button pressed, in view. EXPECTED is
     // typed here. MUTATIONS, each → its arm, by name: the question put back above the sources (`choiceSources`) → the place
-    // arms; `examplesHint` as it was (`start-review.ts`) → the words arm.
+    // arms; `examplesHint` as it was (`start-review.ts`) → the words arm; the
+    // card's `scrollIntoView` dropped (`guardCard`) → the plugin's place arm at 380.
     const said = await page.evaluate(() => document.querySelector('[data-p3="start-examples-hint"]')?.textContent ?? null);
     ok(said === (host === 'figma' ? 'Replaces the brand open here. The Figma file changes only when you update it.' : 'Replaces the brand open here.'),
       `#5484 ${where}: Explore an example says it replaces the open brand (${JSON.stringify(said)})`);
@@ -33728,6 +33801,13 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     const near = (u) => u.gap >= 0 && u.gap <= 96 && u.inView && u.cards === 1;
     const at1 = await under('[data-p3="start-example"][data-example="harbor"]');
     ok(near(at1), `#5484 ${where}: an example's question opens under that example, in view (${JSON.stringify(at1)})`);
+    // Every one of them: which example lands on the window's foot moves with the height of what is above the list.
+    const all1 = {};
+    for (const ex of await page.locator('[data-p3="start-example"]').evaluateAll((ns) => ns.map((n) => n.dataset.example))) {
+      await hooks.click(page.locator(`[data-p3="start-example"][data-example="${ex}"]`));
+      all1[ex] = await under(`[data-p3="start-example"][data-example="${ex}"]`);
+    }
+    ok(Object.keys(all1).length > 1 && Object.values(all1).every(near), `#5484 ${where}: so does every example's (${JSON.stringify(all1)})`);
     await hooks.click(page.locator('[data-p3="start-go"]'));
     const at2 = await under('[data-p3="start-go"]');
     ok(near(at2), `#5484 ${where}: a color's question opens under its button, in view (${JSON.stringify(at2)})`);
@@ -34888,7 +34968,7 @@ console.log(`\n#5913 — Export says when a file is being made, and when it coul
 // A download's three outcomes, on both hosts: the busy button, the failure line with Try again, and nothing said when the
 // file arrived. The words, the counts and the file names are typed here. The failures are made outside the product: the
 // component data's request refused (web), the browser refusing the file (`URL.createObjectURL` throwing, both hosts), and
-// #6059's brief, which the engine takes and no theme can be written from.
+// the theme writer's read of a duration throwing (#6059).
 // MUTATIONS, each → its arms by name: the failed load swallowed again (`return false` → `return true` in
 // component-specs-export.ts) → `the line says nothing was downloaded`; the loader asking at one address again
 // (web-component-specs.ts) → `Try again asks for the data again`; the busy guard dropped (export-run.ts) → `one download`;
@@ -35035,7 +35115,10 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['web', 'dark', 380], ['
     ok(false, `${where}: the case stopped — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
-// #6059: a shadow tint whose hue is a word. The engine takes it, and no theme can be written from it.
+// #6059: a shadow tint whose hue is a word. The engine used to take it, and no theme could be written from it. It is refused
+// by name now, as any value of the wrong type is, and no brand is known that the engine takes and the writer can't write. So
+// the writer is made to fail here, in the page: its pattern for a duration throws, typed as web-themes.ts has it.
+// MUTATION: `assertBrandTypes` not called (theme-brand.ts) → `the brief is refused`.
 for (const host of ['web', 'figma']) {
   const where = `5913 ${host} light 1280, a brand no theme can be made from`;
   const brief = '---\nid: "tinted"\nprimary: { l: 0.55, c: 0.18, h: 265 }\nneutral: { hue: cool, chroma: 0.01 }\nshadow: { tint: { hue: cool, chroma: 0.02 } }\n---\n';
@@ -35045,9 +35128,17 @@ for (const host of ['web', 'figma']) {
     await hooks.need(page, '[data-p3="start-paste"]');
     await hooks.fill(page.locator('[data-p3="start-paste"]'), brief);
     await hooks.click(page.locator('[data-p3="start-import"]'));
+    const said = await page.locator('[data-p3="start-import-error"]').textContent();
+    ok(said.includes('shadow.tint.hue: "cool" is invalid — must be a number'), `${where}: #6059 the brief is refused, and Start names the field (${JSON.stringify(said)})`);
+    await hooks.fill(page.locator('[data-p3="start-paste"]'), brief.replace('tint: { hue: cool', 'tint: { hue: 262'));
+    await hooks.click(page.locator('[data-p3="start-import"]'));
     await page.waitForFunction(() => /tinted/i.test(document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? ''), null, { timeout: 15000 });
     await hooks.click(page.locator('[data-p3="rail-export"]'));
     const pick = (word) => hooks.click(page.locator('.p3-export-oseg[data-key="exportFormat"] [data-p3="export-setting"]').filter({ hasText: word }));
+    await page.evaluate(() => {
+      const exec = RegExp.prototype.exec;
+      RegExp.prototype.exec = function (s) { if (this.source === '^\\d+(\\.\\d+)?(ms|s)$') throw new Error('refused by the test'); return exec.call(this, s); };
+    });
     await pick('Tailwind theme');
     await settle(page);
     const r = await page.evaluate(() => document.querySelector('.p3-export-oseg[data-key="exportFormat"] [aria-checked="true"]')?.textContent ?? null);

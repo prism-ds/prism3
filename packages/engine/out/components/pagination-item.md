@@ -1,6 +1,6 @@
 # Pagination.Item
 
-> A pagination cell: a page, the gap marker, previous or next. The current page is marked.
+> One pagination cell: a page number, the ellipsis (…) for hidden pages, or previous or next.
 
 - **ID:** `pagination-item`
 - **Category:** navigation
@@ -9,10 +9,10 @@
 
 ## Overview
 
-One cell in a pagination row: a page number, the gap marker, three dots, that stands for two or more hidden pages, or the previous or next cell, a chevron that opens the page before or after. A cell is as tall as an icon button and at least as wide as it is tall, so a row of pages between previous and next lines up as equal squares; a page number past two digits, or the word "Previous" or "Next" beside a chevron, widens it. The current page is marked, not filled: its number in the emphasis weight, with a light gray border around the cell, or a 2px underline under the number in the number's ink. It keeps its width, so the row does not move. At hover and press, another page and an unlabeled previous or next show a light neutral wash; a labeled previous or next shows no fill and its word and chevron darken, as a text link does. At the first or last page, previous or next stays in place and does nothing, drawn in the disabled ink. The gap marker is decorative: it does not respond to the pointer, takes no focus and is hidden from assistive technology. Pagination places the cells and decides which page is current.
+One cell in a pagination row: a page number, the ellipsis, three dots that stand for two or more hidden pages, or the previous or next cell, a chevron that opens the page before or after. A cell is as tall as an icon button and at least as wide as it is tall, so a row of pages between previous and next lines up as equal squares; a page number past two digits, or the word "Previous" or "Next" beside a chevron, widens it. The current page is marked, not filled: its number in the emphasis weight, with a light gray border around the cell, or a 2px underline under the number in the number's color. It keeps its width, so the row does not move. At hover and press, another page and an unlabeled previous or next show a light neutral wash; a labeled previous or next shows no fill and its word and chevron darken, as a text link does. At the first or last page, previous or next stays in place and does nothing, drawn in the disabled color. The ellipsis is decorative: it does not respond to the pointer, takes no focus and is hidden from assistive technology. Pagination places the cells and decides which page is current.
 
 - **Purpose:** Show one page number, the ellipsis, or previous or next, inside a pagination row.
-- **Use when:** Only as a child of Pagination. Generate Pagination, which places the pages, the gap marker, previous and next, and sets which page is current.
+- **Use when:** Only inside Pagination. Use Pagination, which adds the pages, the ellipsis, previous and next, and sets the current page.
 - **Avoid when:** Anywhere outside Pagination: a single action is a Button, and a choice between a few views is a segmented control or tabs.
 
 ## Anatomy
@@ -27,10 +27,10 @@ Shown on the default member: type `page`, selection `unselected`, style `border`
 6. **Reserve** — A zero-height frame that clips a copy of the number in the emphasis weight: it takes that width and shows nothing.
 7. **Label reserve** — The number again, in the emphasis weight, never seen: it holds the cell at that width.
 8. **Label** — The page number. Regular, and in the emphasis weight on the current page.
-9. **Underline** — The 2px line under the current page's number, in the underline style: as wide as the number, not the cell, in the number's ink (the neutral selection mark), at 3:1 or more against the page.
+9. **Underline** — The 2px line under the current page's number, in the underline style: as wide as the number, not the cell, in the number's color (the neutral selection mark), at 3:1 or more against the page.
 10. **Underline reserve** — A zero-height frame that clips a copy of the number, so the underline takes the number's width and shows only its own color.
 11. **Underline label** — The number again, in the emphasis weight, never seen: it sets the underline's width.
-12. **Gap glyph** — The gap marker, three dots, decorative and hidden from screen readers; it is not a control.
+12. **Gap glyph** — The ellipsis, three dots, decorative and hidden from screen readers; it is not a control.
 13. **Next text** — The word "Next" before the chevron, on a labeled cell only (Pagination's simple type).
 14. **Next glyph** — The next cell's right chevron.
 15. **Focus ring** — The shared focus ring, around the cell while it has keyboard focus.
@@ -51,7 +51,7 @@ Shown on the default member: type `page`, selection `unselected`, style `border`
 
 ## Usage guidelines
 
-Use inside Pagination only. Pagination works out which pages to show, marks the current one, places the ellipses, and sets previous and next inactive at an end.
+Use inside Pagination only. Pagination works out which pages to show, marks the current one, adds an ellipsis for each gap, and sets previous and next inactive at an end.
 
 **In RTL.** The layout mirrors: the start edge is on the right. The previous and next glyphs flip to point the other way. The gap glyph does not mirror.
 
@@ -96,6 +96,18 @@ Numbers only on a page. The accessible name adds "Page". Previous and next read 
 
 - **Labels:** The page number, in the locale's numerals. Nothing else is shown in a page cell; the ellipsis shows the three-dot icon and no text. A labeled previous or next shows "Previous" or "Next", never "Prev", "Back" or "Forward".
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `label` | `text` | — | `grow`: stays on one line, and the component widens |
+| `page` | `number` | — | — |
+| `href` | `url` | — | — |
+| `previousLabel` | `text` | — | `grow`: stays on one line, and the component widens |
+| `nextLabel` | `text` | — | `grow`: stays on one line, and the component widens |
+
 ## Related components
 
 - **Built from:** `focus-ring`
@@ -106,7 +118,7 @@ Numbers only on a page. The accessible name adds "Page". Previous and next read 
 
 ## Building it in code
 
-- Let Pagination set the current page and the ellipses
+- Let Pagination set the current page and each ellipsis
 - A contrast theme hides the current page's mark. Under @media (forced-colors: active), draw its bar, underline or border in CanvasText, and any transparent border on the other items in Canvas
 - A contrast theme draws an `aria-disabled` control exactly like an enabled one. Under @media (forced-colors: active), set its text, icon and edge to GrayText
 

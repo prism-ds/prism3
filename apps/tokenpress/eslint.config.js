@@ -85,6 +85,8 @@ export default tseslint.config(
       'node_modules/**',
       'test-examples/**',
       'tests/**',
+      'test.ts',
+      'test-harness.ts',
       'src/legacy/**',
       '*.js',
       '**/*.js',
