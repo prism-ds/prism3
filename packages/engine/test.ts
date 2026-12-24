@@ -57761,7 +57761,7 @@ import { resolveHexAnchors } from './hex-anchors';
   try { withFeel(undefined, 'zippy'); } catch (e) { said = (e as Error).message; }
   ok(said === "motion: unknown feel 'zippy' (have: calm, balanced, lively)", `#5484 an unknown feel is refused by name (${said})`);
   // The skill says the same three sets, as a brief writes them.
-  const skill = readFileSync(join(HERE, '..', '..', 'skills', 'prism3-theme', 'SKILL.md'), 'utf8');
+  const skill = wholeSkill('prism3-theme');
   const unsaid = MOTION_FEELS.filter((f) => {
     const p = withFeel(undefined, f.feel);
     const roles = p?.easingRoles ? `**${f.feel}:** \`easingRoles: { ${Object.entries(p.easingRoles).map(([r, c]) => `${r}: ${c}`).join(', ')} }\`` : `**${f.feel}:** the engine defaults`;
