@@ -6157,7 +6157,7 @@ for (const [host, theme, w, h] of [['web', 'light', 1280, 900], ['web', 'dark', 
 }
 // #5510 PR 7b: a brand with right-to-left components, in the plugin. The names (L7 A), the waiting line (Q-RC11 A) and what an
 // unlisted set says are typed here. Mutations by name: `componentCatalog` without `withRtl` → `lists`; `waits` left out of the
-// row → `waits`; out of `runQueue` → `leaves it out`; `unlistedOf` returning none → `no longer listed`.
+// row → `waits`; out of `runQueue` → `leaves it out`; `unlistedOf` unread → `no longer listed`.
 {
   const where = '#5510 figma, right-to-left components';
   const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
@@ -6181,7 +6181,7 @@ for (const [host, theme, w, h] of [['web', 'light', 1280, 900], ['web', 'dark', 
     ok(JSON.stringify(waiting) === JSON.stringify({ name: 'Text field (right to left)', line: 'Waits for Theme: this file has no Arabic type yet.', word: 'To add', on: 'false', off: true }), `${where}: with Theme left out, the set waits and says why (${JSON.stringify(waiting)})`);
     ok(other?.on === 'true' && !other.off && / 1 of 1$/.test(await q('update-master-text').locator('..').textContent()), `${where}: the update leaves it out, and the rest is still in it (${JSON.stringify(other)}, ${await q('update-master-text').locator('..').textContent()})`);
     if (SHOTS) await page.screenshot({ path: join(SHOTS, '5510-rtl-waits.png') });
-    await hooks.click(page.locator('[data-key="updates-off"]'), WAIT);
+    if (await page.locator('[data-key="updates-off"]').count()) await hooks.click(page.locator('[data-key="updates-off"]'), WAIT);
     const gone = await row('rtl/select');
     ok(gone?.name === 'Select (right to left)' && gone.line === 'Not in this brand’s right-to-left list any more, so it isn’t updated.' && await page.locator('[data-key="turn-on=rtl/select"]').count() === 0, `${where}: one no longer listed is kept, and says so (${JSON.stringify(gone)})`);
     await hooks.click(page.locator('[data-key="add-item=theme"]'), WAIT);

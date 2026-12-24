@@ -8,7 +8,7 @@
  * nodes, never a build's report. The pages, the header's words (owner decision Q-RC9 A) and the waiting line (Q-RC11 A)
  * are typed here.
  *
- * Mutations, each failing by name: the script mode's check dropped → `A`; `prebuildDependencies` given the registry → `B built`; the page
+ * Mutations, each failing by name: the script mode's check dropped, or `noArabicType` never sent → `A`; `prebuildDependencies` given the registry → `B built`; the page
  * taken from the set's own name → `B pages`; `scriptMode` not passed on → `B Arabic`; the header read from the page's component → `B header`;
  * `settleRtl` never moving → `B below` and `C`; `seatLoose` returning at once → `B below`; a set seated among every other → `C`; `ledgerNow` or `readPresent` reading the
  * registry only → `D`; an unlisted set not named → `E`.
@@ -133,7 +133,11 @@ console.log('\nA. a file Theme has written no Arabic type to');
   const r = await build('rtl/text-field');
   ok(r?.ok === false && r.completed === false && r.summary.startsWith('Waits for Theme: this file has no Arabic type yet.'), `A the set waits and says why (${said(r)})`);
   ok(pages.reduce((n, p) => n + p.children.length, 0) === nodes, 'A nothing was written');
+  const asked = async (): Promise<unknown> => (await send({ type: 'file-sets-request' }, ['file-sets']))?.noArabicType;
+  const without = await asked();
   at.modes = modes;
+  const withIt = await asked();
+  ok(without === true && withIt === undefined, `A the panel is told while the file has none, and not once it has (${without}, ${withIt})`);
 }
 
 console.log('\nB. a right-to-left set first, on pages with nothing else');
