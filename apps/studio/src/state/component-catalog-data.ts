@@ -4,7 +4,7 @@
  * is stale.
  *
  * The component catalog as data, so the web bundle never imports the definitions themselves (UI redesign S8.1, T1;
- * the generator's header says why). The plugin computes the same catalog live.
+ * the generator's header says why). The plugin reads it too, and adds the Queue tiles.
  */
 import type { Catalog } from './component-catalog';
 
@@ -36,7 +36,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "glyph": null,
     "buildable": true,
     "reason": null,
-    "members": 86,
+    "members": 90,
     "nests": []
   },
   {
@@ -664,7 +664,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
       },
       {
         "key": "size.medium.pad-y",
-        "ref": "space.100"
+        "ref": "space.075"
       },
       {
         "key": "size.small.pad-y",
@@ -972,7 +972,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
       },
       {
         "key": "size.medium.pad-y",
-        "ref": "space.100"
+        "ref": "space.075"
       },
       {
         "key": "size.small.pad-y",
@@ -1615,7 +1615,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
       },
       {
         "key": "size.medium.pad-y",
-        "ref": "space.100"
+        "ref": "space.075"
       },
       {
         "key": "size.small.pad-y",
@@ -1863,7 +1863,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
       },
       {
         "key": "size.medium.pad-y",
-        "ref": "space.100"
+        "ref": "space.075"
       },
       {
         "key": "size.small.pad-y",
@@ -1919,7 +1919,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
       },
       {
         "key": "size.medium.pad-y",
-        "ref": "space.100"
+        "ref": "space.075"
       },
       {
         "key": "size.small.pad-y",

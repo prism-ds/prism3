@@ -15,12 +15,12 @@
     },
     "provider-logo": {
       "set": {
-        "members": 86,
+        "members": 90,
         "assignments": 11,
         "sha256": "0e7da302ee0302a8fb9e71c67608dc38e12c9677bef98fde1bea7d2d070af914"
       },
       "grid": {
-        "members": 86,
+        "members": 90,
         "assignments": 11,
         "sha256": "8877f40573d1a86982d3d37435bad179d1e03e013c8514d05320091085e76159"
       }
@@ -509,12 +509,12 @@
       "set": {
         "members": 12,
         "assignments": 24,
-        "sha256": "013e37e856260b81e55000083677cdd75622e1411755b83737234675a861fc91"
+        "sha256": "78637131615ab98d729799dd85e529cd45e759e4c4e6597fb6eecb41dc00e2bf"
       },
       "grid": {
         "members": 12,
         "assignments": 24,
-        "sha256": "57b34105df5787a65b0b026256b2d31906ae8742e681129ebafac4459a363be9"
+        "sha256": "84803b9bd9fa811397e662f691184379d469e61bdda866050b0fd2c25555d84b"
       }
     },
     "list": {

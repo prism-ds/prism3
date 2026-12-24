@@ -130,6 +130,8 @@ Two smaller traps worth inheriting rather than rediscovering:
   off by default, keeps the `$extensions`. Studio never offers the single-file tree, because it holds the
   other modes in `$extensions`. The files are built by pure engine functions, and the browser
   downloads them as Blobs.
+- ✅ **Saving** (`src/saving.ts`, #6055, #6060): the one place that opens the browser's storage. It knows whether the last
+  write was kept, and stops when another tab has saved since, until someone picks a brand. The error strip says both.
 - ⏭ **Next:** a browser-safe schema validator. Import validation still relies on `brandTheme`
   refusing, because the full validator runs only under Node (`src/state/start-input.ts`).
 
@@ -242,19 +244,35 @@ surface.
 In light, set `data-theme="light"` (or remove both), so the token CSS doesn't follow a dark system.
 A page that sets neither gets dark tokens and light components on a dark system.
 
+The Tailwind theme points Tailwind's own `dark:` classes at the same `.dark` class, as a shadcn/ui project's stylesheet does, so the
+theme's colors and your `dark:` classes switch together. Without it Tailwind follows the system setting. To follow the
+system, set the class from `prefers-color-scheme` before the page paints.
+
+**Which shadcn/ui style.** A project's style is the `style` in its `components.json`, set when the project is made. A new
+project from `npx shadcn init` gets **nova** (`base-nova` or `radix-nova`, by component library). An older one has
+`new-york` (`new-york-v4` in shadcn's registry). The colors and the rules below work in both, and each number says which
+style it was measured in: shadcn CLI 4.24.1, Tailwind 4.3.5, 2026-12-23. `packages/engine/schema/shadcn-classes.json` holds
+the classes of both, and `lint-shadcn-contrast` measures them on every run.
+
 **Sizes.** The theme carries color, radius and font. Stock shadcn/ui components keep their own sizes, which differ
 from the Prism3 spec. Measured at a 16px root, against the hosted brands' medium size:
 
-| Component | Stock shadcn/ui | Prism3 spec |
-|---|---|---|
-| Button, default size | 36px high (`h-9`) — Prism3's small | 44px high (`size.md.height`) |
-| Switch, default size | 32 × 18.4px track, 16px thumb (`w-8`, `h-[1.15rem]`, `size-4`) | Track width from `control.size.md.width`, track height from `control.size.md.track`, thumb from `control.size.md.thumb` |
+| Component | nova, a new project | `new-york-v4` | Prism3 spec |
+|---|---|---|---|
+| Button height, default size | 32px (`h-8`) | 36px (`h-9`), Prism3's small | 44px (`size.md.height`) |
+| Button height, `sm` and `lg` | 28px (`h-7`) and 36px (`h-9`) | 32px (`h-8`) and 40px (`h-10`) | 36px and 56px (`size.sm.height`, `size.lg.height`) |
+| Button and Input corner | `rounded-lg`, the brand's `radius.lg` | `rounded-md`, the brand's `radius.md` | `radius.md` |
+| Input height | 32px (`h-8`) | 36px (`h-9`) | 44px (`size.md.height`) |
+| Switch, default size | 32 × 18.4px | 32 × 18.4px | Track width from `control.size.md.width`, track height from `control.size.md.track`, thumb from `control.size.md.thumb` |
 
-A brand's density moves the Prism3 values; its `<brand>.tokens.json` holds them. To match the spec, edit the size
-classes in your copy of the component.
+A brand's density moves the Prism3 values, and its radius scale moves the corners; its `<brand>.tokens.json` holds them.
+To match the spec, edit the classes in your copy of the component. For nova's Button at its default size that is `h-8`
+to `h-11` and, in the base classes, `rounded-lg` to `rounded-md`. nova's `xs` and `sm` Buttons already use `radius.md`.
 
-**Fonts.** The registry item and the Tailwind theme name the brand's sans font in `--font-sans`, and its mono font in
-`--font-mono` when the brand names a code face, but don't load them. A brand without a code face leaves `--font-mono`
+**Fonts.** The registry item and the Tailwind theme name the brand's body font in `--font-sans`, its title font in
+`--font-heading`, and its mono font in `--font-mono` when the brand names a code face, but don't load them. nova's Dialog,
+Sheet, Drawer and Card titles use the `font-heading` class, so they come out in the title font. `new-york-v4` has no such
+class: add `font-heading` to its titles. A brand without a code face leaves `--font-mono`
 out, so your project's default monospace applies. Load each face yourself, with `@font-face` or from a font service,
 under the exact family name the variable starts with. Until a face loads, text falls back to the generic family at the
 end of the value.
@@ -272,25 +290,42 @@ user asks for reduced motion, each `duration-` utility holds the preset's reduce
 `--motion-duration-<preset>` and `--motion-duration-<preset>-exit` on `:root`, and a
 `@media (prefers-reduced-motion: reduce)` rule sets them to the reduced values. Neither pair carries the preset's delay.
 
-The registry item carries two rules beyond the theme variables, both for focus. Stock shadcn/ui draws the focus outline
-(`outline-ring/50`) and every component's focus ring (`ring-ring/50`) at 50%, which is 2.0–2.8:1 against the page. The
-ring takes several forms: `focus-visible:` (Button, Input, Select, Checkbox, Switch, Badge, Tabs, Textarea and others),
-the Slider thumb, the Calendar and its focused day, the Input OTP slot, `focus-within:` (Combobox, Attachment), Input
-Group and Bubble. The rules draw all of them at the full `--ring`, 3.7:1 or more on the three hosted brands. A ring on an
-invalid field keeps its stock `destructive` color. In dark mode the destructive Button and Badge focus in the brand's
-`--ring`, about 5:1, not their stock red at 40%, about 1.6:1. Where a brand's primary sits within 30 degrees of hue of
-its destructive color, `--ring` comes from its info palette instead (#4604), so a focused Cancel under a red Delete never
-reads as a second warning. The plain `out/shadcn/<brand>.css` carries neither rule. The item's `docs` field points here.
+The registry item carries rules beyond shadcn's own variables, for focus, the destructive Button and text in the brand's
+colors. The plain `out/shadcn/<brand>.css` carries none of them. The item's `docs` field points here.
 
-Three stock classes still draw text under 4.5:1. The theme leaves them as shadcn ships them, and `lint-shadcn-contrast`
-measures each one on every run (#4387, #4388, #4411). One class edit in the component raises each. The ratios are the
-three hosted brands' floors in that gate's `KNOWN`:
+*Focus.* Stock shadcn/ui draws the focus outline (`outline-ring/50`) and every component's focus ring (`ring-ring/50`) at
+50%, which is about 2:1 against the page on most brands. The destructive Button and Badge are fainter still: their ring is
+`destructive` at 20%, or 40% in dark, about 1.3:1 and 1.6:1. The rules draw all of them at the full `--ring`, 4.5:1 or more
+on the hosted brands. The ring takes several forms: `focus-visible:` (Button, Input, Select, Checkbox, Switch, Badge, Tabs,
+Textarea and others), the Slider thumb, the Calendar and its focused day, the Input OTP slot, `focus-within:` (Combobox,
+Attachment), Input Group and Bubble, and in nova also a Field drawn as a card, Code Block, Questionnaire and Trace. A ring on
+an invalid field keeps its stock `destructive` color. Where a brand's primary sits within 30 degrees of hue of its
+destructive color, `--ring` comes from its info palette instead (#4604), so a focused Cancel under a red Delete never reads
+as a second warning.
 
-| Component | Stock class | Measured | Edit | After the edit |
-|---|---|---|---|---|
-| Alert, `destructive` description | `text-destructive/90` | 3.91–3.97:1 light, 3.62–3.63:1 dark | `text-destructive` | 4.56:1 or more in light. Dark stays at 4.25:1: `--destructive` is a fill under white text, and no one value clears both. |
-| Input and Select, placeholder in dark | `dark:bg-input/30` | 3.78–3.83:1 | remove it | 4.99:1 or more: the placeholder sits on the page color. |
-| Button, `link` variant in dark | `text-primary` | 4.23–4.25:1 | add `dark:text-foreground` | 18:1. The link loses the brand hue in dark; a project that wants a hue sets its own `text-*` class. |
+*Destructive Button.* nova draws it as red text on a pale tint of the same red, 4.0:1 in light and 3.2:1 in dark. The rules
+draw it solid, with `--destructive-foreground` on `--destructive`, as Prism3's own destructive button is: 4.56:1 or more on the hosted
+brands. It hovers in the brand's own hover fill, or keeps its fill where the label would drop under 4.5:1. To keep nova's tint on one button, give it its own classes, such as
+`className="bg-destructive/15 text-foreground"`: the rule reaches only the stock ones. The `new-york-v4` Button is already
+solid, so only its focus ring changes.
+
+*Links and errors.* `--primary` and `--destructive` are fills under a label, and as text on the page they are too faint:
+3.9:1 in dark on the hosted brands, and under 4.5:1 in light too with a vivid primary. Both themes give `text-primary` and
+`text-destructive` Prism3's own text colors instead, `color.text.link.default` and `color.text.danger`, while `bg-*`,
+`border-*` and `ring-*` keep the fill. So a link button, a form error, an Alert, a menu's Delete item and nova's destructive
+Badge read at 4.6:1 or more in light and 5.4:1 or more in dark, with no edit to a component. The exception is a surface that
+inverts the button's colors, such as `bg-primary-foreground text-primary`: there, set the text with `text-(--primary)`.
+A theme for a brand with no Dark mode leaves the project's own dark mode alone: with `.dark` on, links, errors and the
+destructive Button are drawn in the project's colors.
+
+One kind of stock class still draws text under 4.5:1: a solid Button fades its fill when hovered, and the label fades with
+it. Measured on the three hosted brands, in light:
+
+| Component | Style | Stock class | Measured | Edit | After the edit |
+|---|---|---|---|---|---|
+| Button, default variant, hovered | nova | `hover:bg-primary/80` | 3.30–4.59:1 | remove it | 4.55:1 or more |
+| Button, default variant, hovered | `new-york-v4` | `hover:bg-primary/90` | 3.89–5.62:1 | remove it | 4.55:1 or more |
+| Button, `destructive` variant, hovered | `new-york-v4` | `hover:bg-destructive/90` | 3.91–4.83:1 | remove it | 4.56:1 or more |
 
 Only some of the engine's `.ts` files are actually imported by that bundle, so the script names the
 others as exclusions rather than naming the imported ones as inclusions. That direction is the point: a new

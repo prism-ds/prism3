@@ -453,7 +453,9 @@ const describeInteractive = (color: string, slot: string, state: string | undefi
     const onFill = `interactive.${c}.on-fill`, min = ctx.min(onFill);
     const rest = !state || state === 'rest';
     const fails = rest ? [] : ctx.failing(onFill, `interactive.${c}.fill.${state}`, min || 4.5);
-    const note = rest ? '' : ` The label stays ${q(onFill)}, which is gated against ${q(`interactive.${c}.fill.rest`)} only${fails.length ? `; on this fill it drops below ${min || 4.5}:1 in ${modeList(fails)}` : ''}.`;
+    // Page hover and pressed fills carry the label's minimum too (#5792, owner Q5792.9 B); the inverse band's keep the exemption.
+    const held = !inverse && (state === 'hover' || state === 'pressed');
+    const note = rest ? '' : held && !fails.length ? ` The label stays ${q(onFill)}, which clears ${min || 4.5}:1 on this fill too.` : ` The label stays ${q(onFill)}, which is gated against ${q(`interactive.${c}.fill.rest`)} only${fails.length ? `; on this fill it drops below ${min || 4.5}:1 in ${modeList(fails)}` : ''}.`;
     // PAGE `fill.selected` IS THE REST FILL (#1626, owner, 2026-09-29), so the color cannot mark selection on its
     // own; the owner's wording (#1773) says so. Page only: the inverse band's selected fill still steps (#1456),
     // and the shared `STATE_WHEN.selected` keeps serving every other role unchanged.
@@ -831,7 +833,7 @@ const iconWhen = (step: string): string => `${cap(iconSizeUse(step))}.${ICON_SIZ
 /** #5837: a control height, by who takes it. The two end steps have no control: `xs` nothing, `xl` a labeled vertical divider. */
 const sizeWhen = (step: string, prop: string): string => {
   const use = prop === 'height' ? sizeHeightUse(step) : undefined;
-  if (use) return `The height of ${use}.${step === 'md' ? ' A medium text field takes `size.md.min-height`, so it stays 44px or more at every density.' : ''}`;
+  if (use) return `The height of ${use}.${step === 'md' ? ' In code a medium text field keeps a tap area of `size.md.min-height`, 44px or more at every density.' : ''}`;
   if (prop === 'height' && step === 'xs') return 'A height below a small button\'s. No component uses it; a small button uses `size.sm.height`.';
   if (prop === 'height' && step === 'xl') return 'A height above a large button\'s. No control uses it: only a vertical divider with a label is this tall.';
   return `The ${prop} of the ${step} control size.`;
@@ -859,8 +861,8 @@ const thinRole = (path: string): { tier: 'layout' | 'motion' | 'typography'; mea
   if (s[0] === 'blur') return { tier: 'layout', meaning: `Background-blur radius — ${last}`, when: 'The background blur behind a glass band over a photograph (`backdrop-filter: blur()` in code). Its fill is `color.glass.surface`.' };
   if (s[0] === 'border-width') return { tier: 'layout', meaning: `Border-width role — ${last}`, when: BORDER_WIDTH_USE[last] ?? `The ${last} border width.` };
   if (s[0] === 'focus' && s[1] === 'ring') return { tier: 'layout', meaning: `Focus-ring geometry — ${tail(2)}`, when: FOCUS_RING_USE[tail(2)] ?? `The ${tail(2)} of the focus ring.` };
-  // #689, #5742: `min-height` is the touch-target floor, not a step's own height, and controls of several sizes bind it.
-  if (s[0] === 'size' && last === 'min-height') return { tier: 'layout', meaning: `Control size step ${s[1]} — ${s[2]}`, when: 'The smallest height of a touch target, 44px or more at every density. A medium field, a menu item, a navigation item and a slider take it, so each keeps a full-size target. A button and a small field take the height of their own step, such as `size.sm.height`.' };
+  // #689, #5742: `min-height` is the touch-target floor, not a step's own height. Fields draw at their own step since #5976.
+  if (s[0] === 'size' && last === 'min-height') return { tier: 'layout', meaning: `Control size step ${s[1]} — ${s[2]}`, when: 'The smallest height of a touch target, 44px or more at every density. A menu item, a navigation item and a slider take it, so each keeps a full-size target. A button and a field take the height of their own step, such as `size.md.height`, and in code a medium field keeps a tap area this tall.' };
   if (s[0] === 'size' && s.length === 3) return { tier: 'layout', meaning: `Control size step ${s[1]} — ${s[2]}`, when: sizeWhen(s[1], s[2]) };
   if (s[0] === 'control' && s[1] === 'size') return { tier: 'layout', meaning: `Selection-control geometry, ${s[2]} step — ${tail(3)}`, when: `${CONTROL_PART[tail(3)] ?? `The ${tail(3)} of a selection control`} at the ${s[2]} step.` };
   // #2586 (Q282 A): the one non-composite leaf under `type.*`, a baked line box beside the composites it measures.
