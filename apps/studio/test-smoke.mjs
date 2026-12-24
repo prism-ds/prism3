@@ -3731,10 +3731,9 @@ for (const brand of BRANDS) {
     await hooks.selectOption(page.locator('[data-p3="motion-stage-preset"]'), 'surface', { timeout: 15000 });
     await hooks.click(page.locator('[data-p3="motion-used-by-chip"][data-pattern="dialog/enter"]'));
     await page.waitForFunction(() => document.querySelector('[data-p3="motion-scene"]')?.getAttribute('data-pattern') === 'dialog/enter', null, { timeout: 5000 });
-    for (const role of ['motion-stage-reduced-view', 'motion-stage-compare']) {
-      await hooks.click(page.locator(`[data-p3="${role}"]`));
-      await page.waitForFunction((r) => document.querySelector(`[data-p3="${r}"]`)?.getAttribute('aria-checked') === 'true', role, { timeout: 5000 });
-    }
+    await hooks.click(page.locator('[data-p3="motion-stage-reduced-view"]'));
+    await page.waitForFunction(() => document.querySelector('[data-p3="motion-stage-reduced-view"]')?.getAttribute('aria-checked') === 'true', null, { timeout: 5000 });
+    await hooks.selectOption(page.locator('[data-p3="motion-stage-compare"]'), 'default');
     await hooks.need(page, '[data-p3="motion-compare"]');
     await settle(page, where);
     const off = await page.evaluate(() => [...document.querySelectorAll('.mo-tl-off .mo-tl-ms')]
