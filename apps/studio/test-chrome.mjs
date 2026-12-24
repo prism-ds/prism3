@@ -32029,6 +32029,53 @@ for (const w of [1280, 380]) {
 }
 }
 
+if (runs('5828')) {
+console.log(`\n#5828 — the names a custom mode can have in the file go to the plugin with the theme\n${'='.repeat(78)}`);
+// Mutations: `earlierModeNames()` dropped from Apply's post → `#5828 applied`; from the recount's → `#5828 counted`; from
+// the kept work's → `#5828 kept`.
+const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
+try {
+  await page.evaluate(() => { window.__m = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && ['apply-theme', 'due-request', 'keep-edits'].includes(m.type)) window.__m.push(m);
+    // Each recount answered as the plugin does: the file differs from the panel's brand, so Theme opens ticked.
+    if (m?.type === 'due-request') window.postMessage({ pluginMessage: { type: 'file-due', seq: m.seq, present: ['button'], theme: true, themeDetail: null, due: { button: { state: 'current' } } } }, '*'); }); });
+  await postMsg(page, { type: 'kept-edits', file: 'Shop', session: 's1', ok: true, sets: [] });
+  await postMsg(page, { type: 'restore-input', input: { ...BOOT_INPUT, customModes: [...(BOOT_INPUT.customModes ?? []), { name: 'promo', base: 'light' }] } });
+  await settle(page);
+  await postMsg(page, { type: 'file-sets', present: ['button'], setUp: true, queued: [], due: { button: { state: 'current' } }, unpaneled: [], panelLeads: 1 });
+  await goPlace(page, 'brand');
+  const field = page.locator('[data-p3="custom-mode-name"]').last();
+  ok(await field.inputValue() === 'promo', '#5828 premise: the file\'s promo is the last custom mode');
+  for (const name of ['offer', 'sale']) { await hooks.fill(field, name); await field.press('Enter'); await settle(page); }
+  const want = JSON.stringify({ sale: ['promo'] });
+  await page.waitForFunction((w) => window.__m.some((m) => m.type === 'due-request' && JSON.stringify(m.modesWere) === w), want, WAIT).catch(() => {});
+  const counted = await page.evaluate(() => JSON.stringify(window.__m.filter((m) => m.type === 'due-request').at(-1)?.modesWere ?? null));
+  ok(counted === want, `#5828 counted: the badge's recount carries the name the file has for the renamed mode (${counted})`);
+  await page.waitForFunction((w) => window.__m.some((m) => m.type === 'keep-edits' && Object.values(m.own).some((o) => JSON.stringify(o.brand?.modesWere) === w)), want, WAIT).catch(() => {});
+  const kept = await page.evaluate(() => JSON.stringify(Object.values(window.__m.filter((m) => m.type === 'keep-edits').at(-1)?.own ?? {}).map((o) => o.brand?.modesWere ?? null)));
+  ok(kept === `[${want}]`, `#5828 kept: work kept for the next opening carries it (${kept})`);
+  await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+  await postMsg(page, { type: 'file-sets', present: ['button'], setUp: true, queued: [], due: { button: { state: 'current' } }, unpaneled: [], panelLeads: 1 });
+  await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, WAIT).catch(() => {});
+  await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+  await page.waitForFunction(() => window.__m.some((m) => m.type === 'apply-theme'), null, WAIT).catch(() => {});
+  const applied = await page.evaluate(() => { const m = window.__m.find((x) => x.type === 'apply-theme'); return m ? [JSON.stringify(m.modesWere ?? null), (m.input.customModes ?? []).at(-1)?.name, JSON.stringify(m.input).includes('promo')] : null; });
+  ok(applied?.[0] === want && applied[1] === 'sale' && applied[2] === false, `#5828 applied: Theme carries it too, and the brand itself doesn't (${JSON.stringify(applied)})`);
+  // Once the plugin says the file holds the brand, the mode has its own name there. Mutation: `modesLanded` not called → this arm.
+  await page.evaluate(() => { window.__m = []; });
+  await postMsg(page, { type: 'apply-result', ok: true, headline: '✓ applied', summary: 'done', lines: ['done'], modes: 'written' });
+  await settle(page);
+  await updatesClosed(page);
+  await goPlace(page, 'brand');
+  await hooks.fill(field, 'deal'); await field.press('Enter'); await settle(page);
+  await page.waitForFunction(() => window.__m.some((m) => m.type === 'due-request' && m.modesWere?.deal), null, WAIT).catch(() => {});
+  const after = await page.evaluate(() => JSON.stringify(window.__m.filter((m) => m.type === 'due-request').at(-1)?.modesWere ?? null));
+  ok(after === '{"deal":["sale"]}', `#5828 written: after the run, a second rename is from the name that run wrote (${after})`);
+  ok(errors.length === 0, `#5828: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+} catch (e) {
+  ok(false, `#5828: the case stopped — ${stopped(e)}`);
+} finally { await ctx.close(); }
+}
+
 if (runs('4992-S4')) {
 console.log(`\n#4992 S4 — the Done receipt, History, and no bar at the foot\n${'='.repeat(78)}`);
 const S4_DOCS = { type: 'doc-settings', settings: { panels: true, cover: true, styleGuide: null } };

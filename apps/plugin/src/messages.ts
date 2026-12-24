@@ -49,7 +49,10 @@ export type UiToMain =
   | { type: 'apply-theme'; input: BrandInput;
     /** #1909 (Q112 A): the person's Skip or Rename for each collision the last refusal named, keyed as that refusal's
      *  `collisions` keyed them. Absent, or missing one, and an apply that collides is refused as before. Never stored. */
-    collisions?: Record<string, 'skip' | 'rename'> }
+    collisions?: Record<string, 'skip' | 'rename'>;
+    /** #5828: for each custom mode renamed or added in the panel, the names its Figma mode can have, newest first, so Theme
+     *  renames that one (`resolveModes`): none for a mode added since. Absent when every mode has its own. Never stored. */
+    modesWere?: Readonly<Record<string, readonly string[]>> }
   /** Materialise a COMPONENT SET into this file (#483) — the component tier's own action.
    *
    *  A SEPARATE ACTION FROM `apply-theme`, NOT a flag on it, and that is the decision rather than a
@@ -229,7 +232,7 @@ export type UiToMain =
   /** #3081 Q810 A: Update file's badge, recounted live: what is due against `input`, the brand the panel holds, and
    *  whether the file holds that brand. Answered with one `file-due` carrying the same `seq`. A read; never refused by the
    *  run guard. The panel sends it debounced, after a setting changes and after a write's verdict. */
-  | { type: 'due-request'; input?: BrandInput; seq: number }
+  | { type: 'due-request'; input?: BrandInput; seq: number; /** #5828: as `apply-theme` carries it. */ modesWere?: Readonly<Record<string, readonly string[]>> }
   /** #3129 Q833 A: Components' boxes, select-alls, and Update file's Remove, Remove all and Add all: queue `ids` in the
    *  file (`on`) or take them out of its add queue (`add-queue.ts`). Writes no layer, so it saves no version and is
    *  never refused by the run guard. It also clears the keys of sets the file holds and of sets the engine no longer
@@ -541,6 +544,9 @@ export type MainToUi =
     /** #1909: a refused apply's collisions, one per conflict, so the panel can ask Skip or Rename for each. The panel's
      *  refusal only; absent on a clean apply and on an agent's result. `key` is what a choice is posted back under. */
     collisions?: { key: string; kind: string; name: string; detail: string }[];
+    /** #5828: `written` once the file holds the brand, `part` when the write stopped after it began, so a renamed mode may
+     *  already have its new name. Absent for a refusal, which writes nothing, and on an agent's result. */
+    modes?: 'written' | 'part';
     /** #1909, the review of #3518: with `collisions`, the choices this apply already used, when a choice (a Rename onto a
      *  name someone else holds) made the collisions listed. The panel posts them back with the new choices, so it never
      *  asks the earlier list again. Absent when the apply used none. */

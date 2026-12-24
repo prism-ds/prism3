@@ -39,7 +39,9 @@ export type HostMessage =
   // on a clean apply, on an agent's, from a host that sends none, or on a malformed list.
   // `chosen` (the review of #3518): with `collisions`, the choices that apply already used, posted back with the new ones;
   // `null` when it used none, without `collisions`, or malformed.
-  | { kind: 'apply-result'; ok: boolean; headline: string; summary: string; lines: readonly string[] | null; collisions: readonly CollisionView[] | null; chosen: CollisionChoices | null }
+  | { kind: 'apply-result'; ok: boolean; headline: string; summary: string; lines: readonly string[] | null; collisions: readonly CollisionView[] | null; chosen: CollisionChoices | null;
+      /** #5828: what became of the modes the post named (`messages.ts`); absent when nothing was written, or the host didn't say. */
+      modes?: 'written' | 'part' }
   // `causes` (#3326): why the run is not clean, as the writer sent it (`Cause`); `null` from a host that sends none, or a
   // malformed list.
   | { kind: 'component-result'; ok: boolean; headline: string; summary: string; completed: boolean; lines: readonly string[] | null; causes: readonly Cause[] | null;
@@ -236,7 +238,7 @@ export interface HostCommit {
    *  payload is the `BrandInput` — the main thread rebuilds the write plan + runs the executor,
    *  reusing #108 verbatim. Typed loosely (`unknown`) here to avoid a web→engine type import in
    *  the DOM layer; the plugin bridge + main thread carry the real `BrandInput` type. */
-  postTheme(input: unknown, collisions?: CollisionChoices): void;
+  postTheme(input: unknown, collisions?: CollisionChoices, modesWere?: ModesWere): void;
   /** Ask the host to materialise one component set onto the canvas (#483; Figma only, no-op on web,
    *  which has no canvas to build onto).
    *
@@ -325,7 +327,7 @@ export interface HostCommit {
   requestFileSets(input: unknown, seq: number): void;
   /** #3081 Q810 A: the badge's live recount against `input`, the brand the panel holds (`due-request`), answered with
    *  the same `seq`. Figma only; inert on the web. */
-  requestDue(input: unknown, seq: number): void;
+  requestDue(input: unknown, seq: number, modesWere?: ModesWere): void;
   /** #3129 Q833 A: queue `ids` in the file's add queue (`on`), or take them out (`add-queue`). Figma only; inert on the
    *  web. `add`: Components' own add (a box turned on, Select all), which the host confirms with the add notice (#4940). */
   postAddQueue(ids: readonly string[], on: boolean, add?: boolean): void;
@@ -397,6 +399,8 @@ export interface HostCommit {
  *  message is written as a literal of its own member type, so a field dropped or renamed on either side
  *  is a compile error here. (A new optional field on the plugin side is not: the UI simply does not send it.) */
 type ApplyTheme = Extract<UiToMain, { type: 'apply-theme' }>;
+/** #5828: the names each renamed or added custom mode can have in the file (`earlierModeNames`), sent only when there are some. */
+export type ModesWere = ApplyTheme['modesWere'];
 /** The style guide's Customize fields (#259): `messages.ts` `StyleGuideOptions`, under the name the UI uses. */
 export type StyleGuideOptionsMsg = StyleGuideOptions;
 /** Post one message to the main thread; the bridge unwraps `{ pluginMessage }`. */
@@ -714,7 +718,7 @@ const catalogOf = (c: unknown): StyleGuideCatalog | null => {
 const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   'apply-result': (m) => {
     const collisions = m.ok ? null : collisionsOf(m.collisions);
-    return { ...verdict('apply-result', m, '✓ applied', '✗ apply failed'), lines: linesOf(m.lines), collisions, chosen: collisions ? chosenOf(m.chosen) : null };
+    return { ...verdict('apply-result', m, '✓ applied', '✗ apply failed'), lines: linesOf(m.lines), collisions, chosen: collisions ? chosenOf(m.chosen) : null, ...(m.modes === 'written' || m.modes === 'part' ? { modes: m.modes } : {}) };
   },
   // The default says "built" without a count, because an older host that sends no headline sends no
   // counts to put in one either.
@@ -989,10 +993,11 @@ export const toHostMessage = (data: unknown): HostMessage | null => {
  *  main thread via `parent.postMessage` and listens for the main thread's replies. */
 const figmaCommit = (): HostCommit => ({
   isFigma: true,
-  postTheme(input, collisions) {
+  postTheme(input, collisions, modesWere) {
     // `input` is `unknown` at this seam (see `postTheme`), so it is cast to the wire's `BrandInput` here. The choices
     // (#1909) ride only when there are some, so a plain Apply posts exactly what it did before.
     const msg: ApplyTheme = collisions && Object.keys(collisions).length ? { type: 'apply-theme', input: input as ApplyTheme['input'], collisions: { ...collisions } } : { type: 'apply-theme', input: input as ApplyTheme['input'] };
+    if (modesWere) msg.modesWere = modesWere;
     post(msg);
   },
   postComponents(def, docBlock) {
@@ -1060,8 +1065,8 @@ const figmaCommit = (): HostCommit => ({
   requestFileSets(input, seq) {
     post({ type: 'file-sets-request', input: input as ApplyTheme['input'], seq });
   },
-  requestDue(input, seq) {
-    post({ type: 'due-request', input: input as ApplyTheme['input'], seq });
+  requestDue(input, seq, modesWere) {
+    post({ type: 'due-request', input: input as ApplyTheme['input'], seq, ...(modesWere ? { modesWere } : {}) });
   },
   requestHandEdits() {
     post({ type: 'hand-edits-request' });
