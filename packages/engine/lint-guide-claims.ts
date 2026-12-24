@@ -973,12 +973,12 @@ for (const doc of READER_DOCS) {
 // LLMS (#4537) — `docs/public/llms.txt` is the index an agent reads first, so it links everything the docs offer: every
 // page `docs/public/index.html` links, and every data file under `docs/public/reference/`. ORACLES: the page's own hrefs
 // and git's file list. SUBJECT: llms.txt's links. A drawn page's `.html`
-// address (a guide, a release note, a report) is its `.md` file, and a folder is its index.
+// address (a guide, a release note, a report) is its `.md` file, a reference page's its `.json`, and a folder is its index.
 const llmsText = readFileSync(join(ROOT, 'docs/public/llms.txt'), 'utf8');
 const llmsLinks = new Set([...llmsText.matchAll(/\]\(([^)#\s]+)(?:#[^)]*)?\)/g)].map((m) => m[1]));
 const indexPages = [...new Set([...readFileSync(join(ROOT, 'docs/public/index.html'), 'utf8').matchAll(/href="([^"#]+)(?:#[^"]*)?"/g)].map((m) => m[1]))]
   .filter((h) => !/^[a-z]+:/i.test(h) && !/\.css$/.test(h) && h !== './' && h !== 'llms.txt')
-  .map((h) => (h.endsWith('/') ? `${h}index.html` : h.replace(/^((?:guides|releases|reports)\/.+)\.html$/, '$1.md')));
+  .map((h) => (h.endsWith('/') ? `${h}index.html` : h.replace(/^((?:guides|releases|reports)\/.+)\.html$/, '$1.md').replace(/^(reference\/.+)\.html$/, '$1.json')));
 const referenceFiles = [...tracked].filter((f) => f.startsWith('docs/public/reference/')).map((f) => f.slice('docs/public/'.length));
 if (indexPages.length < 10 || referenceFiles.length < 2) fail('LLMS', `read ${indexPages.length} page link(s) from docs/public/index.html and ${referenceFiles.length} reference file(s), expected 10 and 2 or more, so this arm checked almost nothing`);
 for (const p of indexPages) if (!llmsLinks.has(p)) fail('LLMS', `docs/public/index.html links ${p}, and docs/public/llms.txt does not. An agent starts there and never finds the page: add it.`);

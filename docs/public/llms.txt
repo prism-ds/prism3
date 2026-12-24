@@ -49,6 +49,7 @@ Task guides for designers, in task order. Every write to a Figma file goes throu
 - [Export tokens](guides/export-tokens.md): from the studio, from the plugin, and from any Figma file with TokenPress.
 - [Use the tokens in an app](guides/use-tokens-in-an-app.md): for developers, from the download to a themed button in shadcn/ui, Tailwind, plain CSS or a Style Dictionary build.
 - [Use the agent link](guides/agent-link.md): let an AI agent drive the open plugin, its commands, and how it stays off by default.
+- [Working with AI](guides/working-with-ai.md): for a person setting an agent up: the skills, the MCP server, the files to read, and how to check what it built.
 - [Feature reference](guides/features.md): what each surface can do, side by side.
 
 ## Releases and reports
