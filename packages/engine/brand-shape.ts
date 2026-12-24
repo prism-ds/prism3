@@ -74,7 +74,7 @@ const BRAND = o({
   // Settings with a list of choices, each refused by name where it is read.
   ...each('disabledStrategy iconContrast outlineInteraction outlineHoverFill outlineWash neutralEmphasis raisedSurface scrimStrength secondaryTextGround interactiveGround interactiveBorder glassRoles radioDot statusSubtleInks', ANY),
   ...each('density controlShape fieldStyle searchFieldStyle tagStyle dialogTitleSize bannerStyle componentSizes rtlComponents currentIndicator buttonIcons buttonContentSize buttonLabelWeight buttonTextHover buttonBorderWeight personality', ANY),
-  disabledMin: { min: 3, max: 4.5 }, strictInteractiveContrast: B, radiusHairline: B,
+  disabledMin: { min: 3, max: 4.5 }, strictInteractiveContrast: B, exactBrandColor: B, radiusHairline: B,
   interactivePalettes: [o({ name: T, 'palette*': T, anchorStep: N })],
   actionAnchorStep: N, destructiveAnchorStep: N, linkStateRungs: o(each('hover pressed visited', COUNT)),
   motionPersonality: o({

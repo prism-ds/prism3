@@ -347,8 +347,6 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     { path: 'interactiveBorder', value: input.interactiveBorder, options: INTERACTIVE_BORDER_VALUES },
     { path: 'radioDot', value: input.radioDot, options: RADIO_DOT_SHARES },
   ];
-  if (input.exactBrandColor !== undefined && typeof input.exactBrandColor !== 'boolean')
-    throw new Error(`exactBrandColor: ${JSON.stringify(input.exactBrandColor)} is invalid — must be true or false`);
   if (input.statusSubtleInks !== undefined && typeof input.statusSubtleInks !== 'boolean')
     throw new Error(`statusSubtleInks: ${JSON.stringify(input.statusSubtleInks)} is invalid — must be true or false`);
   for (const { path, value, options } of enumLevers) {
