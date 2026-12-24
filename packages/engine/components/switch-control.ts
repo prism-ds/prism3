@@ -432,7 +432,7 @@ export const switchControl: ComponentDef = {
   // KB switch brief §8. The keys are the schema's (`enter` / `exit` / `reduceMotion`); the thumb slide is a
   // state transition, so it is carried in `reduceMotion` beside its reduced form, button's precedent.
   // #2857 phase 2 (Q-PT2 A): the motion field names its patterns, and its prose is generated from them.
-  motion: motionOf(['switch/toggle'], { enter: 'The thumb travel is the receipt that the immediate change registered. Translate the thumb (`transform`), never animate width or layout, and do not spring it.', reduceMotion: 'On an async toggle the thumb snaps to the new position and a spinner cross-fades onto it; if the change fails, the thumb slides back.' }),
+  motion: motionOf(['switch/toggle'], { enter: 'The thumb travel is the receipt that the immediate change registered. Translate the thumb (`transform`) toward the inline end: `translateX` does not mirror, so reverse its sign in right-to-left text. Never animate width or layout, and do not spring it.', reduceMotion: 'On an async toggle the thumb snaps to the new position and a spinner cross-fades onto it; if the change fails, the thumb slides back.' }),
 
   notes: {
     contested: [

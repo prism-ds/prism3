@@ -43770,7 +43770,7 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
     // #6035, #6034: the shared build rules (`shared-rules.ts`) reach these pages for the first time.
     'badge', 'menu', 'progress', 'tag-group', 'toast', 'tooltip',
     // #2456: Title's build rules (the element, the text alignment) ship as implementation from the start.
-    // #6038: these pages gain their first build rules.
+    // #6038: these pages gain their first build rules. #6030 adds the two toggles' selected outline, as Tag's is.
     'divider', 'menu-item', 'provider-logo', 'sign-in-button', 'toggle-button', 'toggle-icon-button', 'wallet-button',
     'title'];
   const got = componentDefs.filter((d) => (d.docs.implementation ?? []).length).map((d) => d.id).sort();
@@ -59564,6 +59564,66 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     `#5792 dark shadows (c): an added mode started from dark keeps the tint set on it, in its high contrast too; a recorded brand's tint, or one set on a mode started from light, leaves dark black (own ${night}, its high contrast ${nightHc}, recorded ${recorded}, from light ${fromLight})`);
   const wash = resolveAllModes(brands.find((b) => b.id === 'prism3')!.theme).map((m) => `${m.roles['interactive.neutral.subtle-fill.hover']?.alpha}/${m.roles['interactive.neutral.subtle-fill.pressed']?.alpha}`);
   ok(new Set(wash).size === 1 && wash[0] === '0.5/0.6', `#5792 raised in high contrast dark (d): prism3's gray wash is still opacity 50 and 60 in every mode (got ${[...new Set(wash)].join(', ')})`);
+}
+
+// ---------------------------------------------------------------- #6030 to #6033: the rest of review 9's notes, part 1
+// The words a developer or an agent reads, from the projected page and `get_component`, against literals typed here. Each
+// rule was built from the note alone in Chromium. MUTATION: put an old sentence back in any one def, and the rule fails naming it.
+{
+  const byId = (id: string) => componentDefs.find((d) => d.id === id)!;
+  const pages = new Map<string, string>();
+  const read = (at: string): string => { // `id` is the page, read without code spans and escapes; `id.prop` is the prop's words on the MCP
+    const [id, prop] = at.split('.');
+    if (prop) return ((getComponent(componentDefs, id)?.props as { name: string; description: string }[]) ?? []).find((p) => p.name === prop)?.description ?? '';
+    if (!pages.has(id)) pages.set(id, renderMarkdown(byId(id)).replace(/[`\\]/g, ''));
+    return pages.get(id)!;
+  };
+  const colors = (b: string) => [b, `${b}-destructive`, `${b}-neutral`];
+  const BUTTONS = colors('button'), ICONS = colors('icon-button'), FLUSH = colors('flush-icon-button'), TOGGLES = ['toggle-button', 'toggle-icon-button'];
+  const FIELDS = ['text-field', 'textarea', 'select', 'password-field', 'search-field', 'card-number-field', 'code-input'];
+  /** [the rule, where it is read, what it must say, what it must not say]. */
+  const RULES: [string, string[], RegExp, RegExp?][] = [
+    ['#6030 the reason a control is inactive is visible text', [...BUTTONS, ...ICONS, ...FLUSH, ...TOGGLES].map((id) => `${id}.isInactive`), /Put the reason in visible text near the button and point aria-describedby at it/, /reason (shows )?on focus/],
+    ['#6030 the busy message is outside the button', [...BUTTONS, ...ICONS, 'sign-in-button.isPending'], /into a role="status" region outside the button that is already on the page and empty/],
+    ['#6030 a long word breaks inside the button', [...BUTTONS, 'toggle-button'], /with overflow-wrap: anywhere and a max-inline-size of 100%/],
+    ['#6030 a filled button is identified by its label', BUTTONS, /a filled button is identified by its label/, /focus ring and boundary at 3:1/],
+    ['#6030 the selected outline leaves outline to the focus ring', [...TOGGLES, 'tag'], /2px border on an ::after with an inset of -1px.*Keep the outline property for the focus ring/],
+    ['#6030 a brand button takes the inverse ring on an inverse band', ['sign-in-button', 'wallet-button'], /On an inverse band, use the inverse focus ring/],
+    ['#6030 the page cannot see focus inside a provider iframe', ['wallet-button'], /can't tell when a button inside a provider's iframe has keyboard focus/],
+    ['#6030 an aria-label on a Link starts with the visible text', ['link'], /an aria-label starts with the visible text, then names the destination/, /an aria-label names the destination/],
+    ['#6031 required: novalidate and a check of every field', [...FIELDS, 'checkbox-row'].map((id) => `${id}.required`), /put novalidate on the form and check every field in the submit handler, required checkboxes included/],
+    ['#6031 required: an untouched control is not reported invalid', ['select.required', 'checkbox-row.required'], /Set aria-invalid="false" until then/],
+    ['#6031 a disabled field is still readable', ['text-field.disabled', 'textarea.disabled'], /still readable by assistive tech/, /silent to assistive tech/],
+    ['#6031 no field claims 2.4.13', [...FIELDS, 'code-input-cell'], /^/, /2\.4\.13 Focus Appearance|1\.4\.11 \/ 2\.4\.13/],
+    ['#6031 the focus edge says what it does not meet, and what underline draws', ['text-field', 'textarea', 'select', 'code-input-cell'], /It doesn't meet 2\.4\.13 \(AAA\)\. With the underline Field style, the line thickens to 2px/],
+    ['#6031 dir=auto only while the field holds a value', ['text-field', 'textarea'], /Set dir="auto".{0,14} while (it|the field) holds a value.*an empty field follows the page/],
+    ['#6031 focus moves to one place on submit', ['text-field'], /move focus to one place: the error summary where the form has one, otherwise the first invalid field/, /with an error summary on a long form/],
+    ['#6031 the counter speaks after a pause, and interrupts once', ['textarea'], /updated after a pause in typing.*assertive once, when the limit is first passed/],
+    ['#6031 the required marker is hidden from the name', ['field-label'], /render it with aria-hidden="true"/],
+    ['#6031 Code input: typing and pasting replace', ['code-input'], /typing replaces that character\. Pasting a whole code replaces the whole value\. After an error the value stays and is selected/, /Paste fills every cell/],
+    ['#6031 Code input: Eastern Arabic digits are converted', ['code-input'], /convert Eastern Arabic digits to 0 to 9/],
+    ['#6032 the switch thumb mirrors', ['switch-control'], /translateX does not mirror, so reverse its sign in right-to-left text/],
+    ['#6032 a waiting switch keeps focus', ['switch-row'], /set aria-disabled="true", which blocks nothing by itself, and cancel the click with event\.preventDefault\(\), or the native checkbox still flips\. Don't use the native disabled attribute/, /lock input on the first interaction/],
+    ['#6032 a locked native checkbox or radio cancels the click', ['switch-row.isPending', 'switch-row.readOnly', 'checkbox-row.readOnly', 'radio-row.readOnly'], /click (canceled )?(with|by) event\.preventDefault\(\)/, /prevent the change|prevented toggle/],
+    ['#6032 no icon-only option', ['segmented-control', 'segmented-control-segment'], /^/, /[Ii]con-only option/],
+    ['#6032 options that do not fit become a Select', ['segmented-control'], /When the options don't fit their column, show a Select instead/],
+    ['#6032 the name is the label text only', ['radio-row', 'switch-row'], /point the input's aria-labelledby at the label text only/],
+    ['#6032 a disabled group disables every input', ['checkbox-group.disabled', 'radio-group.disabled'], /every row's input takes the native disabled/],
+    ['#6032 in a group, a checkbox row only draws the border', ['checkbox-row.validation'], /a row only draws the border/],
+    ['#6032 read-only is on the radio group', ['radio-row.readOnly'], /Set aria-readonly on the group/, /option needs aria-readonly/],
+    ['#6033 stacked thumbs', ['slider.minStepsBetweenThumbs'], /When both share a value, a click below it moves the minimum and a click above it moves the maximum/],
+    ['#6033 a step is counted from min', ['slider.step'], /nearest step counted from min, and never goes past the last step at or below max/, /nearest exact multiple/],
+    ['#6033 typing never rewrites the field', ['slider.showInputs'], /Never rewrite the field while it has focus/],
+    ['#6033 a read-only slider says so', ['slider.readOnly'], /Set aria-readonly="true", ignore keys and pointer in script/],
+    ['#6033 a disabled counter says so', ['counter.disabled'], /the value takes aria-disabled="true"/],
+    ['#6033 a counter in a list names its item', ['counter'], /the value's name, each button's name and the announcement include the item/],
+    ['#6033 the thumb contrast claim holds in the states it names', ['_slider-thumb'], /3:1 against the page in every state, and against the track at rest/, /track at rest, hover and press/],
+    ['#6033 a click is the way to move without dragging', ['slider'], /a click on the rail moves a thumb without dragging/, /the keys or the paired inputs move/],
+  ];
+  for (const [rule, at, must, mustNot] of RULES) {
+    const off = at.filter((a) => { const text = read(a); return !text || !must.test(text) || !!mustNot?.test(text); });
+    ok(at.length > 0 && !off.length, `${rule} (off: ${off.join(', ') || 'none'})`);
+  }
 }
 
 // ---------------------------------------------------------------- #6030 to #6032: the four worst notes, part 1

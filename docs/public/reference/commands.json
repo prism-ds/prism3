@@ -213,7 +213,7 @@
                 },
                 "contracts": {
                   "type": "object",
-                  "description": "Every declared contrast pair across every mode: how many were checked, how many pass, and each failure.",
+                  "description": "Every contrast check in every mode: how many ran, how many pass, and each failure.",
                   "properties": {
                     "checks": {
                       "type": "number"
@@ -224,7 +224,7 @@
                     "failures": {
                       "type": "array",
                       "items": {
-                        "type": "string"
+                        "type": "object"
                       }
                     }
                   },
@@ -421,7 +421,7 @@
                 },
                 "contracts": {
                   "type": "object",
-                  "description": "Every declared contrast pair across every mode: how many were checked, how many pass, and each failure.",
+                  "description": "Every contrast check in every mode: how many ran, how many pass, and each failure.",
                   "properties": {
                     "checks": {
                       "type": "number"
@@ -432,7 +432,7 @@
                     "failures": {
                       "type": "array",
                       "items": {
-                        "type": "string"
+                        "type": "object"
                       }
                     }
                   },
@@ -589,6 +589,9 @@
                   "items": {
                     "type": "string"
                   }
+                },
+                "contracts": {
+                  "type": "object"
                 },
                 "note": {
                   "type": "string",

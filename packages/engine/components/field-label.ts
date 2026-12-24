@@ -470,7 +470,7 @@ export const fieldLabel: ComponentDef = {
       '3.3.2 Labels or Instructions (every field has a programmatic label, and a field the user types into always shows it)',
       '1.4.3 Contrast (both emphasis colors, text.primary and text.secondary, are gated at 4.5:1; the disabled color is contrast-exempt and held at 3:1)',
     ],
-    aria: 'Prefer a native <label for=id>; use aria-label / aria-labelledby only when a visible label genuinely cannot be shown (a search field, counter or slider with a hidden label — and it still exists in the DOM). The required marker is visual; the field carries required / aria-required, or for a slider, "required" in the thumb\'s accessible name, or for a checkbox group, in the group\'s accessible name, so the state is not marker-only.',
+    aria: 'Prefer a native <label for=id>; use aria-label / aria-labelledby only when a visible label genuinely cannot be shown (a search field, counter or slider with a hidden label — and it still exists in the DOM). The required marker is visual, so render it with aria-hidden="true"; the field carries required / aria-required, or for a slider, "required" in the thumb\'s accessible name, or for a checkbox group, in the group\'s accessible name, so the state is not marker-only.',
   },
 
   // #5072 (batch 1, fields; wording approved 2026-12-07 on #5078). The label states ≤3 words in its own prop, so it carries that budget; it wraps beside the marker (hug, #1762). The required marker's `*` is a glyph keyed on a boolean, not content: an admission in the completeness arm.

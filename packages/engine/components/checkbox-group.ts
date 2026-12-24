@@ -91,7 +91,7 @@ export const checkboxGroup: ComponentDef = {
     // THE FIELDS' VALIDATION API (owner Q354, #2751), over its first two values: the GROUP owns validation.
     { name: 'validation', type: "enum: 'default' | 'error'", values: ['default', 'error'], default: 'default', required: false, description: 'The group\'s validation status. error passes to every row, which draws the danger border on each box, and shows validationMessage under the options. Sets no aria-invalid, which the group role does not support: the message in the group\'s aria-describedby says the error. default is neutral. Set it here, never on one row.' },
     { name: 'validationMessage', type: 'string | node', required: false, description: 'The error text shown under the options at error, added to the group\'s aria-describedby. Say what is wrong and how to fix it (SC 3.3.3): "Select at least one option", never "Invalid".' },
-    { name: 'disabled', type: 'boolean', default: false, required: false, description: 'Disables the whole set — every row and the label dim, driven by the group\'s context (the field\'s native disabled is the source of truth). The group has no disabled treatment of its own.' },
+    { name: 'disabled', type: 'boolean', default: false, required: false, description: 'Disables the whole set — every row\'s input takes the native disabled, and the rows and the label dim. The group has no disabled treatment of its own.' },
   ],
 
   // No interactive state of the group's OWN — Prism 2's group is a single configuration. The rows and the
