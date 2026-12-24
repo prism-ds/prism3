@@ -2953,6 +2953,65 @@ section('#4513 … — a bold a panel inherits from a component is not a hand ed
   ok(labels > 0 && m.old.removed === true && m.all.length === 1 && m.kept === 0, `#4513 specimen: ${labels} bold labels in the example components are the set's, and leave no copy`, `kept ${m.kept}`);
 }
 
+section('#6396 … — what a person adds to a panel that its print can\'t read (a note, a lock, a link) is a hand edit, and one the panel inherits is not');
+{
+  // Tag's panel, its blocks following their mains, read as drawn, with one thing added, and with it taken off again.
+  // Mutations: `noted` out of `panelUnedited` → `#6396 no form`; out of `printMatches` → `#6396 recorded again`; the main not
+  // read → `#6396 inherited`; a specimen's prototype links read → `#6396 specimen`; a link to a layer counted → `#6396 as drawn`.
+  liveInstances = styledTexts = true; blockMains = new Map();
+  try {
+    const p = page('\u21b3 #6396'), set = fakeSet(p, 'tag'), api = host([p]), d = componentDefs.find((x) => x.id === 'tag')!;
+    await drawDocPanel(api, set, d, { names });
+    const old = panelsOn(p)[0];
+    const unedited = () => panelUnedited(api, old);
+    const put = async (n: N, k: string, v: unknown): Promise<boolean> => { const own = Object.getOwnPropertyDescriptor(n, k); n[k] = v; const r = await unedited(); if (own) Object.defineProperty(n, k, own); else delete n[k]; return r; };
+    const drawnLinks = walk(old).filter((q) => q.type === 'TEXT' && q._linked);
+    for (const t of drawnLinks) t.hyperlink = { type: 'NODE', value: '1:2' };
+    ok(drawnLinks.length > 0 && await unedited(), `#6396 as drawn: a panel nobody touched, ${drawnLinks.length} of its texts linked to a layer, reads unedited`);
+    const spec = walk(old).find((c) => c.name === 'specimen')!, block = walk(old).find((c) => c.type === 'INSTANCE' && c.name !== 'specimen')!;
+    const line = walk(block).find((c) => c.type === 'TEXT')!, inSpec = walk(spec)[1];
+    const NOTE = [{ label: 'Legal checked this' }], EXPORT = [{ format: 'PNG' }], LINK = { type: 'URL', value: 'https://example.com' }, GO = [{ trigger: { type: 'ON_CLICK' }, actions: [] }];
+    const adds: [string, N, string, unknown][] = [
+      ...([['the panel', old], ['a block', block], ['a line', line]] as [string, N][]).flatMap(([w, n]) => ([['annotations', NOTE], ['locked', true], ['exportSettings', EXPORT], ['reactions', GO], ['devStatus', { type: 'READY_FOR_DEV' }], ['dashPattern', [4, 4]], ['isMask', true]] as [string, unknown][]).map(([k, v]) => [w, n, k, v] as [string, N, string, unknown])),
+      ['a line', line, 'hyperlink', LINK], ['a line', line, 'textDecoration', 'STRIKETHROUGH'],
+      ['part of a line', line, 'getStyledTextSegments', () => [{ start: 0, end: 3, hyperlink: null, textDecoration: 'NONE' }, { start: 3, end: 6, hyperlink: LINK, textDecoration: 'UNDERLINE' }]],
+      ['an example', inSpec, 'annotations', NOTE], ['an example', inSpec, 'locked', true], ['an example', inSpec, 'exportSettings', EXPORT],
+    ];
+    const missed: string[] = [];
+    for (const [w, n, k, v] of adds) if (await put(n, k, v)) missed.push(`${k} on ${w}`);
+    ok(adds.length === 27 && !missed.length && await unedited(), `#6396 own: each of ${adds.length} things a person can add reads as a hand edit, and the panel without it as drawn`, `not seen: ${missed.join(', ')}`);
+    // A prototype link in an example is the documented set's own, and so are its strikethroughs.
+    ok(await put(inSpec, 'reactions', GO) && await put(inSpec, 'textDecoration', 'STRIKETHROUGH'), '#6396 specimen: a prototype link in an example is the set\'s own, not a hand edit');
+    // The same thing on the main component's own layer shows on the panel and is nobody's edit; a different one is.
+    const m = blockMains!.get([...blockMains!.keys()].find((k) => walk(blockMains!.get(k)!).some((q) => line.id === `I${block.id};${String(q.id).replace(/^I/, '')}`))!)!;
+    const twin = walk(m).find((q) => line.id === `I${block.id};${String(q.id).replace(/^I/, '')}`)!;
+    const inherited: string[] = [];
+    for (const [k, v] of [['annotations', NOTE], ['locked', true], ['hyperlink', LINK]] as [string, unknown][]) { twin[k] = v; if (!await put(line, k, v)) inherited.push(k); if (k !== 'hyperlink') { m[k] = v; if (!await put(block, k, v)) inherited.push(`${k} on the block`); delete m[k]; } delete twin[k]; }
+    twin.annotations = NOTE;
+    const over = await put(line, 'annotations', [{ label: 'Mine' }]);
+    delete twin.annotations;
+    ok(!inherited.length && !over, '#6396 inherited: a note, a lock and a web link the main component has are not edits, and a note of one\'s own over the main\'s is', `read as edits: ${inherited.join(', ')}; own over inherited unedited ${over}`);
+    // A panel recorded in an older form isn't recorded again as Prism3's own, and a spec panel is read by the same rule.
+    const now = old.getSharedPluginData!('prism3', 'docPanelPrint');
+    old.annotations = NOTE;
+    old.setSharedPluginData!('prism3', 'docPanelPrint', await printV3(old));
+    old.setSharedPluginData!('prism3', SPEC_PANEL_PRINT, await panelPrint(old));
+    const wrote = await rerecordDocPanels(set as never), specNoted = await specPanelUnedited(old as never);
+    delete old.annotations;
+    ok(wrote === 0 && !specNoted && await specPanelUnedited(old as never), `#6396 recorded again: an annotated panel in an older form is not recorded as Prism3's own (${wrote} written), and an annotated spec panel reads as edited`);
+    // The oldest record has no form (#2968) and is read by its words, so the note rests on `panelUnedited` asking for itself.
+    old.setSharedPluginData!('prism3', 'docPanelPrint', await fingerprintOf(old as never));
+    const plain = await unedited();
+    ok(plain && !(await put(old, 'annotations', NOTE)), `#6396 no form: a panel recorded before prints had a form reads as edited with a note on it, and as drawn without (${plain})`);
+    old.setSharedPluginData!('prism3', 'docPanelPrint', now);
+    // Redrawn: the panel with the note is kept aside once, the note still on it.
+    old.annotations = NOTE;
+    let kept = 0;
+    for (let k = 0; k < 2; k++) kept += (await drawDocPanel(api, set, d, { names })).kept.length;
+    ok(kept === 1 && !old.removed && old.annotations === NOTE && tagOf(old).state === 'kept' && panelsOn(p).length === 2, `#6396 redrawn: an annotated panel is kept aside once, as "${old.name}", its note still on it`, `kept ${kept}; panels ${panelsOn(p).map((n) => n.name).join(' | ')}`);
+  } finally { styledTexts = false; liveInstances = false; blockMains = undefined; }
+}
+
 /* ── format due: a panel behind PANEL_FORMAT on a set otherwise current (#3205) ───────────────────────────── */
 section('format due/… — Update file offers and redraws a panel drawn by an older format, its set current (#3205)');
 {

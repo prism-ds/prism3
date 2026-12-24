@@ -936,6 +936,15 @@ const emphasisOf = (n: PNode, at?: boolean): string[] => {
   return (Array.isArray(runs) ? runs as { start: number; end: number; textStyleOverrides?: { type: string }[] }[] : [])
     .flatMap((r) => (r.textStyleOverrides ?? []).filter((o) => o.type.startsWith('SEMANTIC')).map((o) => (at ? `${o.type} ${r.start}-${r.end}` : o.type)));
 };
+/** The layer `n` came from, in the main component of `block`, the outermost instance on the panel that holds it. */
+const twinOf = async (n: PNode, block: PNode | undefined): Promise<PNode | null | undefined> => {
+  try {
+    const main = await (block as unknown as { getMainComponentAsync(): Promise<(PNode & { findOne(p: (n: PNode) => boolean): PNode | null }) | null> }).getMainComponentAsync();
+    if (n === block) return main;
+    const layer = String(n.id).slice(`I${block?.id};`.length), id = layer.includes(';') ? `I${layer}` : layer;
+    return main?.findOne((x) => x.id === id);
+  } catch { return undefined; /* nothing to inherit from */ }
+};
 /**
  * A BOLD OR ITALIC A PERSON SET ON THE PANEL (#4513). Cmd+B or Cmd+I over a whole styled line can keep the line's text style
  * and list the change as an override of it (`textStyleOverrides`), so the fifth form, which reads a styled text as its
@@ -959,13 +968,48 @@ const emphasized = async (panel: PNode): Promise<boolean> => {
   };
   walk(panel);
   for (const { t, block } of found) {
-    const layer = String(t.id).slice(`I${block?.id};`.length), id = layer.includes(';') ? `I${layer}` : layer;
-    let twin: PNode | null | undefined;
-    try { twin = (await (block as unknown as { getMainComponentAsync(): Promise<{ findOne(p: (n: PNode) => boolean): PNode | null } | null> }).getMainComponentAsync())?.findOne((n) => n.id === id); } catch { /* nothing to inherit from */ }
+    const twin = await twinOf(t, block);
     const at = twin?.characters === t.characters, theirs = twin ? emphasisOf(twin, at) : [];
     if (emphasisOf(t, at).some((e) => !theirs.includes(e))) return true;
   }
   return false;
+};
+/**
+ * WHAT A PERSON ADDS THAT NO PRINT READS (#6396): an annotation, a prototype link, an export setting, a dev status, a lock, a
+ * dashed stroke, a mask, a link to a web page or a strikethrough. Neither draw writes one, so finding one is proof enough, in
+ * whatever form the print is, on a panel already in a file too. (Both draws link words to a layer in the file, with an
+ * underline, so those say nothing.) ONE THE PANEL INHERITS IS NOT ONE, by the rule `emphasized` has: it is read against the
+ * same layer in the main component. In a specimen only an annotation, a lock and an export setting are looked for: its
+ * prototype links are the documented set's own.
+ */
+const NOTES = ['annotations', 'locked', 'exportSettings', 'reactions', 'devStatus', 'dashPattern', 'isMask'] as const;
+const IN_SPECIMEN: readonly string[] = ['annotations', 'locked', 'exportSettings'];
+const noted = async (panel: PNode): Promise<boolean> => {
+  const at = (n: PNode | null | undefined, k: string): string => {
+    let v: unknown;
+    try { v = (n as unknown as Record<string, unknown> | null | undefined)?.[k]; } catch { return ''; }
+    return !v || (Array.isArray(v) && !v.length) ? '' : JSON.stringify(v) ?? String(v);
+  };
+  const words = (n: PNode | null | undefined): string => {
+    const q = n as unknown as (Record<string, unknown> & { getStyledTextSegments?(f: string[]): readonly object[] }) | null | undefined, out: string[] = [];
+    const take = (r: { hyperlink?: unknown; textDecoration?: unknown }): void => {
+      const l = r.hyperlink as { type?: unknown; value?: unknown } | null | undefined;
+      if (l && typeof l === 'object' && l.type === 'URL') out.push(String(l.value));
+      if (r.textDecoration === 'STRIKETHROUGH') out.push('struck');
+    };
+    try { take({ hyperlink: q?.hyperlink, textDecoration: q?.textDecoration }); } catch { /* read by its runs */ }
+    try { for (const r of q?.getStyledTextSegments?.(['hyperlink', 'textDecoration']) ?? []) take(r); } catch { /* as above */ }
+    return [...new Set(out)].sort().join();
+  };
+  const theirs = async (n: PNode, block: PNode | undefined, read: (x: PNode | null | undefined) => string): Promise<boolean> => !!read(n) && read(n) !== (block ? read(await twinOf(n, block)) : '');
+  const walk = async (n: PNode, block?: PNode, shown = false): Promise<boolean> => {
+    const b = block ?? (n.type === 'INSTANCE' ? n : undefined), s = shown || (n.type === 'INSTANCE' && n.name === 'specimen');
+    for (const k of NOTES) if ((!s || IN_SPECIMEN.includes(k)) && await theirs(n, b, (x) => at(x, k))) return true;
+    if (!s && n.type === 'TEXT' && await theirs(n, b, words)) return true;
+    for (const c of n.children ?? []) if (await walk(c, b, s)) return true;
+    return false;
+  };
+  return walk(panel);
 };
 /**
  * Whether `n` still prints as `print`, read in the form it was recorded in. A print in the fourth form (#4070) is compared
@@ -976,7 +1020,7 @@ const emphasized = async (panel: PNode): Promise<boolean> => {
  * rebuild from a hand edit, so nothing a designer did is drawn over. Once redrawn, a panel carries this form.
  */
 export const printMatches = async (n: PNode, print: string): Promise<boolean> =>
-  !!print && !(await emphasized(n)) && (print.startsWith(PRINT_V5) ? (await panelPrint(n)) === print : print.startsWith(PRINT_V4) ? (await printV4(n)) === print : print.startsWith(PRINT_V3) ? (await printV3(n)) === print : print.startsWith(PRINT_V2) ? (await printV2(n)) === print : false);
+  !!print && !(await emphasized(n)) && !(await noted(n)) && (print.startsWith(PRINT_V5) ? (await panelPrint(n)) === print : print.startsWith(PRINT_V4) ? (await printV4(n)) === print : print.startsWith(PRINT_V3) ? (await printV3(n)) === print : print.startsWith(PRINT_V2) ? (await printV2(n)) === print : false);
 /**
  * A PANEL THAT READS UNEDITED, RECORDED AGAIN IN THE CURRENT FORM (#4097, owner decision Q4097 A). A print written in
  * the second, third or fourth form is compared in that form (`printMatches`), so a panel drawn before #4470 reads as
@@ -1080,7 +1124,7 @@ const legacyUnedited = async (api: Pick<PanelApi, 'root'>, n: PNode, print: stri
  *  print recorded before `printView` is read as `legacyUnedited` reads it. */
 export const panelUnedited = async (api: Pick<PanelApi, 'root'>, n: PNode): Promise<boolean> => {
   const print = n.getSharedPluginData?.(DOC_PANEL_NS, DOC_PANEL_PRINT) ?? '';
-  if (!print || await emphasized(n)) return false;
+  if (!print || await emphasized(n) || await noted(n)) return false;
   return print.startsWith(PRINT_V5) || print.startsWith(PRINT_V4) || print.startsWith(PRINT_V3) || print.startsWith(PRINT_V2) ? printMatches(n, print) : legacyUnedited(api, n, print);
 };
 
