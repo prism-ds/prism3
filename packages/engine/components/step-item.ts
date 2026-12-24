@@ -13,7 +13,7 @@
  *   - 3 — a complete step can be a link, through `href`; current and upcoming steps never are.
  *   - 4 — an `error` status is in v1: the status-danger glyph in the danger icon role, the label still shown.
  *   - 5 — in a horizontal row the label sits beside the marker, not under it.
- *   - 6 — narrow widths collapse in code only (on Steps).
+ *   - 6 — the row becomes the vertical list where it does not fit, in code only (on Steps).
  *   - 7 — the connector is a line, not a chevron.
  *   - 8 — the hidden status words are DRAFT: "Completed", "Current step", "Not started", "Error".
  *
@@ -298,9 +298,12 @@ export const stepItem: ComponentDef = {
   docs: {
     usage: 'Steps make up a Steps indicator and are set inside it: complete steps first, then the current step, then the steps not started yet. Change a step\'s status in the indicator; never place a step on its own. Turn the line off on the last step.',
     do: [
-      'Mark exactly one step as current',
+      'Mark exactly one step as current, and leave it current when it has an error; show that error on the page',
       'Link a complete step only when going back to it keeps the person\'s work',
       'Keep the name visible on a step with an error',
+    ],
+    implementation: [
+      'Under @media (forced-colors: active), give a filled disc background: CanvasText, color: Canvas, border-color: CanvasText and `forced-color-adjust: none`, and give its number and check color: Canvas and `forced-color-adjust: none` too, or their own color hides them. A contrast theme removes the fill, so the current step looks like one not started',
     ],
     dont: [
       'Place a step outside Steps',

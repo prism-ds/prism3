@@ -121,6 +121,9 @@
  *                  ships, the lowest taken. The grounds are typed here (`SEEN_OVER`), not read from the engine's list, and
  *                  the blend is this file's own arithmetic, so an engine that measured the opaque fill, or left out the
  *                  card, disagrees by name. It also holds the surface to the fill role and opacity it names.
+ *   J. PRESSED LABEL — an outline or text control's pressed label and icon clear their minimum on the neutral or tinted
+ *                  wash pressed paints, over the mode's page or inverse band (#4159, owner A on both), or a warning
+ *                  names that wash. Dark and high contrast; light keeps the owner's exemption (#1387), pinned in test.ts.
  *
  * ── `against: 'self'` COVERS TWO CASES, AND THIS GATE CHECKS NEITHER (#1045) ────────────────────
  *
@@ -189,6 +192,14 @@ const CASES: Array<{ label: string; input: BrandInput }> = [
   ]),
   { label: 'surfaces.dark.inverseBase=25', input: { ...MINIMAL_BRAND, surfaces: { dark: { inverseBase: 25 } } } as BrandInput },
   { label: 'surfaces.light.inverseBase=black', input: { ...MINIMAL_BRAND, surfaces: { light: { inverseBase: 'black' } } } as BrandInput },
+  // AN INK WRITTEN BEFORE ITS FILL (#6098), a pair short of its minimum in each: the engine rated the ink on the fill the
+  // override was about to replace, and called it a pass. The override sweep below moves one role a case, so it can't see order.
+  { label: 'overrides.light[disabled.on-fill, disabled.fill], ink first', input: { ...MINIMAL_BRAND, overrides: { light: { 'disabled.on-fill': { palette: 'neutral', step: '600' }, 'disabled.fill': { palette: 'neutral', step: '500' } } } } as BrandInput },
+  { label: 'overrides.light[inverse.interactive.primary.on-fill, .fill.rest], ink first', input: { ...MINIMAL_BRAND, overrides: { light: { 'inverse.interactive.primary.on-fill': { palette: 'primary', step: '600' }, 'inverse.interactive.primary.fill.rest': { palette: 'primary', step: '500' } } } } as BrandInput },
+  // A PLAIN WHITE OR BLACK SECOND TIER (#6104): the floor is then named `white` or `black`, a ground no other case has, and
+  // the override layer measured the pick on the page instead.
+  { label: 'surfaces.light.secondary=white, overrides.light[text.tertiary]', input: { ...MINIMAL_BRAND, surfaces: { light: { base: 100, secondary: 'white' } }, overrides: { light: { 'text.tertiary': { palette: 'neutral', step: '400' } } } } as BrandInput },
+  { label: 'surfaces.dark.secondary=black, overrides.dark[text.secondary]', input: { ...MINIMAL_BRAND, surfaces: { dark: { base: 900, secondary: 'black' } }, overrides: { dark: { 'text.secondary': { palette: 'neutral', step: '100' } } } } as BrandInput },
   // A second-pair shortfall reached through `surfaces`, the route a client brand takes (#1745): a band where
   // `inverse.text.primary` still clears its OWN 7:1 on the band (7.56) but only 4.25 on the band's third
   // step, `inverse.foreground.tertiary`. None of the steps above lands there — 700 clears the second pair
@@ -198,6 +209,8 @@ const CASES: Array<{ label: string; input: BrandInput }> = [
   // Arm I's shortfalls (#5792): in dark, `danger.400` clears 4.5:1 on the floor and on the see-through danger background over
   // the page (4.9), and misses it over a card (4.4), so only a check that sees through the background, and looks past the
   // page, asks for the warning. The second case sets a lighter card, so the card alone is what `danger.350` misses on.
+  // A black label on the button in light, where no corpus brand has one.
+  { label: 'a hot pink primary', input: { ...MINIMAL_BRAND, primary: { l: 0.62, c: 0.27, h: 350 } } as BrandInput },
   { label: 'overrides.dark[text.danger]=danger.400', input: { ...MINIMAL_BRAND, overrides: { dark: { 'text.danger': { palette: 'danger', step: '400' } } } } as BrandInput },
   { label: 'overrides.dark[foreground.primary]=neutral.750, [text.danger]=danger.350', input: { ...MINIMAL_BRAND, overrides: { dark: { 'foreground.primary': { palette: 'neutral', step: '750' }, 'text.danger': { palette: 'danger', step: '350' } } } } as BrandInput },
 ];
@@ -244,7 +257,8 @@ const OVERRIDE_CASES = (): Array<{ label: string; ground: string; input: BrandIn
  * `icon: true` marks the icons that follow their text unless the brand declares `iconContrast: '3:1'`, WCAG 1.4.11's bar
  * for non-text. That is the brand's input, not something the derivation writes on the role.
  */
-type Floor = { what: string; roles: RegExp; standard: number; hc: number; icon?: true };
+/** `dark` is dark's own number where the owner set one below `standard`. */
+type Floor = { what: string; roles: RegExp; standard: number; hc: number; icon?: true; dark?: number };
 const FLOORS: readonly Floor[] = [
   { what: 'the strongest ink', roles: /^(inverse\.)?((text|icon)\.primary|field\.caret)$/, standard: 7, hc: 15 },
   { what: 'body text', roles: /^(inverse\.)?text\.(secondary|brand|success|warning|danger|info|link\.\w+)$/, standard: 4.5, hc: 7 },
@@ -255,7 +269,9 @@ const FLOORS: readonly Floor[] = [
   { what: 'control text and icons', roles: /^(inverse\.)?interactive\.\w+\.(text|icon)\.\w+$/, standard: 4.5, hc: 7 },
   { what: 'ink over a control wash', roles: /^(inverse\.)?interactive\.\w+\.(overlay\.\w+|subtle-fill\.hover)$/, standard: 4.5, hc: 7 },
   { what: 'control edges and marks', roles: /^(inverse\.)?interactive\.\w+\.(border|indicator)\.\w+$/, standard: 3, hc: 4.5 },
-  { what: 'a solid control fill on the page', roles: /^interactive\.(primary|destructive)\.fill\.\w+$/, standard: 3, hc: 7 },
+  { what: 'a solid control fill on the page', roles: /^interactive\.(primary|destructive)\.fill\.(rest|focused|selected)$/, standard: 3, hc: 7 },
+  // 2:1 in dark alone (#5792, owner Q5792.8 B): the fill gets darker under a white label, and the label carries the control.
+  { what: 'a hovered or pressed solid control fill on the page', roles: /^interactive\.(primary|destructive)\.fill\.(hover|pressed)$/, standard: 3, dark: 2, hc: 7 },
   { what: 'a solid control fill on the inverse surface', roles: /^inverse\.interactive\.\w+\.fill\.\w+$/, standard: 3, hc: 4.5 },
   { what: 'a solid status fill', roles: /^(inverse\.)?foreground\.(brand|success|warning|danger|info)$/, standard: 3, hc: 7 },
   { what: 'disabled ink and edges', roles: /^(inverse\.)?disabled\.(on-fill|text|icon|border)$/, standard: 3, hc: 4.5 },
@@ -283,18 +299,20 @@ const HELD_PAIRS: ReadonlyArray<{ roles: RegExp; partner?: string; standard: num
   { roles: /^(inverse\.)?icon\.(brand|success|warning|danger|info)$/, partner: '$1foreground.$2-subtle', standard: 4.5, hc: 7, icon: true },
   { roles: /^((?:inverse\.)?interactive\.\w+)\.(?:text|icon)\.(hover|pressed)$/, partner: '$1.hover-fill.$2', standard: 4.5, hc: 7 },
   { roles: /^inverse\.foreground\.tertiary$/, partner: 'inverse.text.primary', standard: 4.5, hc: 4.5 },
+  // The label's minimum covers hover and pressed on the page (#5792, owner Q5792.9 B).
+  { roles: /^(interactive\.\w+)\.fill\.(?:hover|pressed)$/, partner: '$1.on-fill', standard: 4.5, hc: 4.5 },
   { roles: /^track\.fill$/, partner: 'interactive.neutral.indicator.rest', standard: 3, hc: 3 },
   // No partner named: the engine picks the lowest of five grounds, and which one that is moves with the brand.
   { roles: /^border\.tertiary$/, standard: 3, hc: 4.5 },
 ];
-type FloorRole = { against?: string; ratio?: number; min?: number; alsoAgainst?: { against: string; min: number } };
+type FloorRole = { hex?: string; against?: string; ratio?: number; min?: number; alsoAgainst?: { against: string; min: number } };
 const STANDARD_MODES = ['light', 'dark'], HC_MODES = ['hc-light', 'hc-dark'];
 /** ARM H's judgment, over roles it is handed, so the self-check below drives the code the sweep does. `used` collects
  *  each table row that classified a role, so a row nothing matches is reported as stale. */
 const judgeFloors = (mode: string, roles: Record<string, FloorRole>, iconAtNonText: boolean, used: Set<object>): string[] => {
   const hc = HC_MODES.includes(mode);
   if (!hc && !STANDARD_MODES.includes(mode)) return [`FLOOR: mode '${mode}' is neither a standard nor a high contrast mode this arm knows, so no minimum was checked in it`];
-  const least = (f: { standard: number; hc: number; icon?: true }): number => f.icon && iconAtNonText ? (hc ? 4.5 : 3) : hc ? f.hc : f.standard;
+  const least = (f: { standard: number; hc: number; icon?: true; dark?: number }): number => f.icon && iconAtNonText ? (hc ? 4.5 : 3) : hc ? f.hc : mode === 'dark' && f.dark !== undefined ? f.dark : f.standard;
   const out: string[] = [];
   for (const [key, r] of Object.entries(roles)) {
     const floors = FLOORS.filter((f) => f.roles.test(key)), none = NO_FLOOR.filter((f) => f.roles.test(key));
@@ -311,6 +329,9 @@ const judgeFloors = (mode: string, roles: Record<string, FloorRole>, iconAtNonTe
       const partner = h.partner && key.replace(h.roles, h.partner);
       if (partner && !(partner in roles)) continue;
       used.add(h);
+      // A colored button with a dark label in light still gets darker toward it, and keeps its exemption (Q5792.13).
+      const fill = /^interactive\.(?!neutral\.)\w+\.fill\.(?:hover|pressed)$/.test(key) && mode === 'light' && roles[key.replace(/\w+$/, 'rest')]?.hex, label = partner && roles[partner]?.hex;
+      if (fill && label && contrast(hexToRgb(label), hexToRgb('#ffffff')) > contrast(hexToRgb(fill), hexToRgb('#ffffff'))) continue;
       const got = r.alsoAgainst, want = least(h);
       if (!got || (partner && got.against !== partner) || !(got.min >= want))
         out.push(`FLOOR: '${key}' must also clear ${want}:1 against ${partner ? `'${partner}'` : 'its second ground'}, and carries ${got ? `${got.min}:1 against '${got.against}'` : 'no second pair'}: arm F reads only what the role carries, so this pair would go unchecked (#1063)`);
@@ -321,6 +342,9 @@ const judgeFloors = (mode: string, roles: Record<string, FloorRole>, iconAtNonTe
 /** ARM I — the grounds a see-through status background sits on, typed here from the decision (#5792): the page, its second
  *  tier (the contrast floor), a card and the raised panel. */
 const SEEN_OVER = ['background.primary', 'background.secondary', 'foreground.primary', 'foreground.raised'];
+/** ARM J's minimums, typed from the decision: 4.5:1 in dark, 7:1 in high contrast, an icon at its brand's own bar. */
+const PRESSED = { standard: 4.5, hc: 7 } as const;
+let pressedOnWash = 0;
 let seenThrough = 0, shortPastPage = 0, shortOnCard = 0;
 
 const failures: string[] = [];
@@ -354,8 +378,9 @@ let checkedOnStep = 0, corpusOnStep = 0;
 let committedOnStep = 0;
 const committedRead = new Set<string>();
 
-/** A ground that is a palette STEP (`neutral.050`) rather than a role — a real, intentional form. */
-const isPaletteStep = (s: string): boolean => /^[a-z][a-z0-9-]*\.\d+$/.test(s);
+/** A ground that is a palette STEP (`neutral.050`), or plain `white` / `black` (#6104), rather than a role — a real,
+ *  intentional form. */
+const isPaletteStep = (s: string): boolean => s === 'white' || s === 'black' || /^[a-z][a-z0-9-]*\.\d+$/.test(s);
 
 /**
  * For an OVERRIDE case: the ground that was overridden, and the roles as they stood WITHOUT it.
@@ -389,6 +414,7 @@ const sweep = (label: string, theme: ReturnType<typeof brandTheme>, ctx?: Overri
     if (v) stepHex.set(`${p.palette}.${s.key}`, v);
     else failures.push(`${label}: the ${committed ? `committed out/${committed}.tokens.json` : 'emitted tree'} has no readable color at ${theme.root}.core.palette.${p.palette}.${s.key} (got ${JSON.stringify(emittedPalette?.[p.palette]?.[s.key]?.$value)}), so ratios on that step cannot be checked against what ships.`);
   }
+  for (const x of ['white', 'black']) { const v = emittedHex(emittedPalette?.[x]?.$value); if (v) stepHex.set(x, v); }
   if (committed && stepHex.size) committedRead.add(committed);
   for (const m of resolveAllModes(theme)) {
     const roles = m.roles as Record<string, { hex: string; against?: string; ratio?: number; min?: number; alpha?: number; model: string; legibleFor?: string; alsoAgainst?: { against: string; min: number }; tint?: { fill: string; opacity: number } }>;
@@ -403,6 +429,24 @@ const sweep = (label: string, theme: ReturnType<typeof brandTheme>, ctx?: Overri
     for (const f of judgeFloors(m.mode, roles, theme.iconContrast === '3:1', floorRowsUsed)) failures.push(`${label}/${m.mode}: ${f}`);
     const warned = new Set((m.warnings ?? []).filter((w) => w.against == null).map((w) => w.role));
     const warnedAlso = new Set((m.warnings ?? []).filter((w) => w.against != null).map((w) => `${w.role} @ ${w.against}`));
+    // ARM J — see the header. The blend is written out here, at the alpha that ships.
+    if (m.mode !== 'light') for (const [key, r] of Object.entries(roles)) {
+      const at = /^(inverse\.)?(interactive\.[\w-]+)\.(text|icon)\.pressed$/.exec(key);
+      if (!at) continue;
+      const column = `${at[1] ?? ''}${at[2]}`, page = roles[`${at[1] ?? ''}background.primary`];
+      for (const washKey of [`${column}.overlay.pressed`, `${column}.subtle-fill.pressed`]) {
+        const wash = roles[washKey];
+        if (!wash) continue;
+        pressedOnWash++;
+        const a = theme.colorFormat === 'hex' ? Math.round(wash.alpha! * 255) / 255 : Math.round(wash.alpha! * 100) / 100;
+        const u = hexToRgb(page.hex), t = hexToRgb(wash.hex);
+        const got = contrast(hexToRgb(r.hex), { r: u.r + (t.r - u.r) * a, g: u.g + (t.g - u.g) * a, b: u.b + (t.b - u.b) * a });
+        const hc = m.mode.includes('hc'), quietIcon = at[3] === 'icon' && theme.iconContrast === '3:1';
+        const want = quietIcon ? (hc ? 4.5 : 3) : hc ? PRESSED.hc : PRESSED.standard;
+        if (got < want && !warnedAlso.has(`${key} @ ${washKey}`))
+          failures.push(`${label}/${m.mode}: PRESSED: '${key}' measures ${got.toFixed(2)} on '${washKey}', below ${want}:1, and no warning names that wash (#4159)`);
+      }
+    }
     for (const [key, r] of Object.entries(roles)) {
       // ARM F — a role's SECOND contracted pair (`alsoAgainst`, #1745): the partner resolves, and a pair
       // below its bar is confessed by a warning naming that partner. Measured from the two emitted hex
@@ -664,6 +708,9 @@ if (committedOnStep === 0)
 // agree with this arm. Five statuses, text and icon, in every corpus brand's dark mode.
 if (seenThrough < 10 * corpus().length || !shortPastPage || !shortOnCard)
   failures.push(`SEE-THROUGH: arm I measured ${seenThrough} pair(s) on a see-through background (at least ${10 * corpus().length} are expected), ${shortPastPage} short though they clear over the page (at least one is) and ${shortOnCard} short on the card alone (at least one is) — either the dark status backgrounds stopped being see-through, or a CASES row that comes up short stopped doing so: pick its step again.`);
+
+// FLOOR 8 — arm J must see both kinds of wash: three columns, label and icon, page and band, in dark and both high contrasts.
+if (pressedOnWash < 36 * 8) failures.push(`PRESSED: arm J measured only ${pressedOnWash} label(s) on a pressed wash (at least ${36 * 8} are expected), so the washes moved or were renamed`);
 
 if (confessions === 0)
   failures.push(`arm B never fired: no case produced a role below its minimum, so "complies or confesses" was never tested. CASES needs a ground the ramp genuinely cannot serve (a mid-grey base is the reliable one).`);

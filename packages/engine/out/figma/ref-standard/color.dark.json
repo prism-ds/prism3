@@ -9,7 +9,7 @@
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Page surface — the base canvas",
+      "description": "Page surface — the base page",
       "value": {
         "r": 0.09019608050584793,
         "g": 0.09019608050584793,
@@ -1895,16 +1895,16 @@
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Destructive fill, hover — 3:1 on background/secondary",
+      "description": "Destructive fill, hover — 2:1 on background/secondary",
       "value": {
-        "r": 0.8823529481887817,
-        "g": 0.40392157435417175,
-        "b": 0.40392157435417175,
+        "r": 0.7137255072593689,
+        "g": 0.24705882370471954,
+        "b": 0.26274511218070984,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/danger/400"
+        "name": "rsds/core/palette/danger/550"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-interactive-destructive-fill-hover)"
@@ -1917,16 +1917,16 @@
         "FRAME_FILL",
         "SHAPE_FILL"
       ],
-      "description": "Destructive fill, pressed — 3:1 on background/secondary",
+      "description": "Destructive fill, pressed — 2:1 on background/secondary",
       "value": {
-        "r": 0.9058823585510254,
-        "g": 0.5607843399047852,
-        "b": 0.5490196347236633,
+        "r": 0.6352941393852234,
+        "g": 0.2078431397676468,
+        "b": 0.2235294133424759,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "rsds/core/palette/danger/300"
+        "name": "rsds/core/palette/danger/600"
       },
       "codeSyntax": {
         "WEB": "var(--rsds-color-interactive-destructive-fill-pressed)"

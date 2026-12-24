@@ -387,7 +387,7 @@ export const codeInput: ComponentDef = {
     { name: 'validationMessage', type: 'string | node', required: false, description: 'The error text: too few characters, a wrong code or an expired code, each said plainly.' },
     { name: 'showMessage', type: 'boolean', default: false, required: false, description: 'Whether the composed FieldMessage is shown. Off by default; turn it on to show the helper or validation message below the cells. Never hides a message the field needs: turn it on wherever there is helper or validation text.' },
     { name: 'size', type: "enum: 'small' | 'medium' | 'large' | 'x-large'", values: ['small', 'medium', 'large', 'x-large'], default: 'medium', required: false, description: 'The cell size: small 44×44 with a 16px character, medium 48×56 with 20px, large 56×64 with 24px, x-large 68×72 with 40px, meant for four-character codes.' },
-    { name: 'width', type: "enum: 'auto' | 'full'", values: ['auto', 'full'], default: 'auto', required: false, description: 'auto: each cell at its size. full: the row spans its container and the cells share it, shrinking to 32px wide when they must.' },
+    { name: 'width', type: "enum: 'auto' | 'full'", values: ['auto', 'full'], default: 'auto', required: false, description: 'auto: each cell at its size, shrinking to 32px wide when the row is wider than its container. full: the row spans its container and the cells share it, with the same 32px limit.' },
     // Q-CC8 A (#3554): the nested FieldLabel shows a required marker, so the field takes the field family's `required`.
     { name: 'required', type: 'boolean', default: false, required: false, description: 'Sets required / aria-required, and turns on the FieldLabel\'s required marker.' },
     { name: 'disabled', type: 'boolean', default: false, required: false, description: 'Native disabled.' },
@@ -590,13 +590,16 @@ export const codeInput: ComponentDef = {
   },
 
   docs: {
-    usage: 'Use for a short, fixed-length code sent by text message, email or an authenticator app. Say in the helper text how many characters the code has and where it was sent. Keep the label visible; hide it only where the step\'s heading already says what the code is, and it still names the field. For a code of variable length, use TextField with `one-time-code` `autocomplete`.',
+    usage: 'Use for a short, fixed-length code sent by text message, email or an authenticator app. Say in the helper text how many characters the code has and where it was sent. Keep the label visible; hide it only where the step\'s heading already says what the code is, and it still names the field. In code, cells shrink where the row does not fit. In a design file they keep their size, so on a narrow frame set the field, its cell row and each cell to fill. For a code of variable length, use TextField with `one-time-code` `autocomplete`.',
     do: [
       'Say which error it is: too few digits, wrong code or expired code',
       'Keep the resend link and any expiry time next to the field',
     ],
     implementation: [
       'Accept a pasted or autofilled code in full, ignoring spaces and hyphens',
+      'With width auto, keep the row inside its container (max-inline-size: 100%) and give each cell its own inline-size, min-inline-size: 32px and flex: 0 1 auto. Don\'t put the width in the flex basis: a row that hugs its cells then draws them all at 32px. Six medium cells need 328px, and a 320px page with 16px margins has 288px, so without this the last digit runs off the screen. The height and the gap stay. Eight cells at 32px need 312px',
+      'Leave out the native maxlength: it cuts a pasted "123-456" to "123-45" before the hyphen is dropped. Keep the length in script',
+      'Hide the input\'s own characters with color: transparent and `forced-color-adjust: none`, or a contrast theme shows them over the first cell',
     ],
     dont: [
       'Build one input per cell: paste and autofill then fill one cell',

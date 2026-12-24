@@ -922,6 +922,44 @@ export const upgradeRecord = (stored: Baseline, snap: SnapNode): { record: Basel
   return { record, upgraded };
 };
 
+/**
+ * THE RECORD, WITH THE LINKS PRISM3 ADDED AFTER IT (#5984). Figma can refuse a member's property links for longer than a
+ * build waits (#1664, #1679), and that build then records the member without them. A later build, or an update of the
+ * set's other members, adds each link it finds missing, on members whose record it doesn't write again. So the links read as a hand edit: a
+ * linked layer's hash holds its links, and a text's holds its words only while no property owns them.
+ *
+ * Each path that differs takes the hashes it has now where it is PROVEN that only planned links were added: with one or
+ * more of them left out, the layer reproduces its record. `linksOf` answers which planned links a layer
+ * holds now, and the text a build writes there. Any
+ * other difference at the path (a color, a style, a link the plan doesn't make, a planned link removed) reproduces nothing,
+ * so it stays an edit. Pure; `stored` itself where nothing is proven.
+ */
+export const withLateLinks = (stored: Baseline, now: Baseline, snap: SnapNode, linksOf: (path: string, n: SnapNode) => { held: string[]; text?: string }): Baseline => {
+  let out = stored;
+  for (const [p, n] of nodesByPath(snap)) {
+    if (stored.nodes[p] === undefined || !hashDiffers(stored, now, p)) continue;
+    const { held, text } = linksOf(p, n);
+    const refs = n.componentPropertyReferences as Record<string, string> | undefined;
+    const proven = (gone: readonly string[]): boolean => {
+      const left = Object.fromEntries(Object.entries(refs ?? {}).filter(([f]) => !gone.includes(f)));
+      // Linked, a text reads its property's default, which may have changed since: the build's own words are tried too.
+      return (gone.includes('characters') ? [n.characters, text] : [n.characters]).some((characters) => {
+        const was = baselineOf({ ...n, characters, componentPropertyReferences: left });
+        const at = (k: 'own' | 'tint' | 'inst'): Record<string, string> => (was[k]?.['.'] === undefined ? {} : { [p]: was[k]!['.'] });
+        // The whole hash as well: which fields an instance lists as overridden can move when a link takes one over.
+        return was.nodes['.'] === stored.nodes[p] || !hashDiffers(stored, { v: was.v, nodes: { [p]: was.nodes['.'] }, own: at('own'), tint: at('tint'), inst: at('inst') }, p);
+      });
+    };
+    // Every non-empty choice of the planned links it holds: three fields at most can be linked.
+    if (!Array.from({ length: 2 ** held.length - 1 }, (_, i) => held.filter((_f, j) => ((i + 1) >> j) & 1)).some(proven)) continue;
+    const next = { ...out } as Record<string, unknown>;
+    for (const k of ['nodes', 'own', 'tint', 'inst', ...(stored.fv === now.fv ? ['fields' as const] : [])] as const)
+      if (now[k]?.[p] !== undefined) next[k] = { ...(out[k] ?? {}), [p]: now[k]![p] };
+    out = next as Baseline;
+  }
+  return out;
+};
+
 /** Store a member's record upgraded (#5389), on a write path only. Returns the paths upgraded; none, nothing is written. */
 export const writeUpgrade = async (node: unknown): Promise<string[]> => {
   const stored = readBaseline(node);

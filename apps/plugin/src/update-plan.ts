@@ -64,7 +64,7 @@ import { withDocBlock } from './doc-block';
 import { DOC_PANEL_KEY, DOC_PANEL_NS, PANEL_GAP, SPEC_GAP, SPEC_WIDTH, docPanelBlockers, docPanelDue, docPanelReaches, ownerSet, type PanelReach, isLivePanel, panelModes, planDocPanel, readPanelTag, type PanelApi, type PNode } from './doc-panel';
 import type { ChangeKinds, CheckedSet } from './messages';
 import type { ApplyProgress } from './update-apply';
-import { BASELINE_V, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, handEditCauseLine, handEditCauses, markUnproven, nodesByPath, overStyle, plainPaths, readBaseline, readLeft, recordFormat, snapshotMember, upgradeRecord, writeBaseline, writeUpgrade, type Baseline, type OwnershipRead, type SnapNode } from './member-baseline';
+import { BASELINE_KEY, BASELINE_V, UNPROVEN_KEY, UPDATING_KEY, baselineDiff, baselineOf, builtByPrism3, handEditCauseLine, handEditCauses, markUnproven, nodesByPath, overStyle, plainPaths, readBaseline, readLeft, recordFormat, snapshotMember, upgradeRecord, withLateLinks, writeBaseline, writeUpgrade, type Baseline, type OwnershipRead, type SnapNode } from './member-baseline';
 import { drawnFaults, faultLine, type DrawnFault, type DrawVar } from './drawn';
 import { REACTIONS_PATH, plannedRead, reactionMap, reactionVerdict, reactionsText, type PlannedReaction, type ReadReaction } from './reactions';
 import { pagesOutOfOrder, stripNestPrefix, type PageLike } from './file-setup';
@@ -281,6 +281,8 @@ export type SetPreview = {
   rebuiltLayers?: { path: string; members: number; ifOverwritten?: number }[];
   /** #5891 — the members an update that didn't finish was part-way through (`editsOn`). Absent when none. */
   partWay?: string[];
+  /** #5984 — a record here misses links Prism3 added after it, so an update records them first. Absent when none does. */
+  lateLinks?: true;
   blockers: string[];
   /** #3421 — every blocker is a variable or a text or effect style the plans name that the file lacks: what the brand's
    *  Theme writes. Update file runs Theme first, so it checks such a set again after Theme and updates it in the same run.
@@ -703,6 +705,46 @@ export const editsOn = (m: HostMember, now: Baseline, plan: AnatomyPlan | undefi
   return { changed, added: edit.added.filter((p) => !known.has(p)), removed: [] };
 };
 
+/** A member's records, with the links Prism3 added after they were written (#5984, `withLateLinks`): a layer's link counts
+ *  only where its plan makes that same link, a renamed property read under its new name. */
+const linkedLate = (def: string, m: HostMember, now: Baseline, plan: AnatomyPlan | undefined, layers: ReadonlyMap<string, string>, ledger: readonly ComponentRename[] = COMPONENT_RENAMES): HostMember => {
+  if (!plan || !m.baseline) return m;
+  let parts: Map<string, AnatomyPlan['root']> | undefined;
+  const linksOf = (p: string, n: SnapNode): { held: string[]; text?: string } => {
+    parts ??= nodesByPath(plan.root as unknown as SnapNode) as unknown as Map<string, AnatomyPlan['root']>;
+    const part = parts.get(p.split('/').map((x) => layers.get(x) ?? x).join('/'));
+    if (!part) return { held: [] };
+    const want: Record<string, string | undefined> = { visible: part.visibleProp, ...(part.propertyRef ? { [part.propertyRef.field]: part.propertyRef.prop } : {}) };
+    const held = Object.entries((n.componentPropertyReferences ?? {}) as Record<string, string>).filter(([f, id]) => {
+      const name = id.slice(0, id.lastIndexOf('#'));
+      return want[f] !== undefined && (name === want[f] || renameProperty(def, name, ledger) === want[f]);
+    }).map(([f]) => f);
+    return { held, ...(part.characters !== undefined ? { text: part.characters } : {}) };
+  };
+  const baseline = withLateLinks(m.baseline, now, m.snap, linksOf);
+  const left = m.left && withLateLinks(m.left, now, m.snap, linksOf);
+  return baseline === m.baseline && left === m.left ? m : { ...m, baseline, ...(left ? { left } : {}) };
+};
+
+/** STORED, WHERE THE LINKS ARE ADDED (#5984): each member of `set` whose own record misses links Prism3 has added since
+ *  gets them recorded. Every other member, and every path not proven, keeps its record. NEVER THROWS: a member left as it
+ *  was is read the same way by the next check. */
+export const recordLateLinks = async (def: string, set: unknown, plans: readonly AnatomyPlan[], ledger: readonly ComponentRename[] = COMPONENT_RENAMES): Promise<void> => {
+  const planOf = new Map(plans.map((p) => [coordKey(planComponentName(p)), p] as const));
+  try {
+    const layers = partRenames(def, ledger);
+    for (const c of (set as LiveSet).children ?? []) {
+      const plan = planOf.get(coordKey(String((c as { name?: unknown }).name ?? '')));
+      const rec = plan && readBaseline(c);
+      // A copy carries the record of the member it was copied from (#2300).
+      if (!rec || (rec.id && rec.id !== String((c as { id?: unknown }).id ?? ''))) continue;
+      const m = await readMember(c, ''), stored = { ...m, baseline: rec };
+      const to = linkedLate(def, stored, baselineOf(m.snap), plan, layers, ledger).baseline;
+      if (to !== rec) (c as { setSharedPluginData?(ns: string, k: string, v: string): void }).setSharedPluginData?.(NS, BASELINE_KEY, JSON.stringify(to));
+    }
+  } catch { /* read as it was, by the next check */ }
+};
+
 /**
  * WHY A MEMBER READ AS HAND-EDITED, IN THE RUN LOG (#5266). Each time the check flags a member, one line per flagged path
  * names the fields that differ from its as-built record (`handEditCauses`), so the next false flag names its own cause.
@@ -877,11 +919,13 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
   const rebuiltLayers = new Map<string, { members: number; ifOverwritten: number }>();
   const plannedRx = reactionMap(plans.map((p) => planComponentName(p)), plans[0]?.pressState);
   const partWay: string[] = [];
+  let lateLinks = false;
   for (const l of matched) {
     const plan = planned.get(l.target)!;
-    const { m } = l;
-    if (!m.stamp) { states.push({ member: m.name, state: 'unstamped' }); continue; }
-    const now = baselineOf(m.snap);
+    if (!l.m.stamp) { states.push({ member: l.m.name, state: 'unstamped' }); continue; }
+    const now = baselineOf(l.m.snap);
+    const m = linkedLate(defId, l.m, now, plan, layerMap, ledger);
+    if (m !== l.m) lateLinks = true;
     let edit = editsOn(m, now, plan, layerMap);
     // One with a layer added by hand is left as it is, so nothing on it is redrawn.
     if (edit && m.updating && !m.left && !edit.added.length) partWay.push(m.name);
@@ -1242,6 +1286,7 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     // Updates off, the apply writes nothing to the set (#2956), so nothing on it is rebuilt.
     ...(rebuiltLayers.size && !read.updatesOff ? { rebuiltLayers: [...rebuiltLayers].map(([path, r]) => ({ path, members: r.members, ...(r.ifOverwritten ? { ifOverwritten: r.ifOverwritten } : {}) })) } : {}),
     ...(partWay.length ? { partWay } : {}),
+    ...(lateLinks ? { lateLinks: true as const } : {}),
     needsChoice,
     ...(adoptClears.length ? { adoptClears } : {}),
     ...(Object.keys(truncated).length ? { truncated } : {}),
@@ -1309,13 +1354,20 @@ export const readMember = async (raw: unknown, name: string, nodeName?: string, 
   // #5389: an earlier record is read upgraded where it is proven as recorded. In memory only: the check writes nothing.
   const up = stored ? upgradeRecord(stored, snap) : null;
   return { name, id: String(c.id ?? ''), stamp, baseline: up?.record ?? null, snap, updating, ...(left ? { left } : {}), ...(nodeName ? { nodeName } : {}),
-    ...(drawVars ? { drawn: drawnFaults(c, drawVars) } : {}), ...(fmt !== null && fmt !== BASELINE_V ? { earlierRecord: true } : {}),
+    ...(drawVars ? { drawn: drawnFaults(c, drawVars, undefined, snap) } : {}), ...(fmt !== null && fmt !== BASELINE_V ? { earlierRecord: true } : {}),
     ...(up?.upgraded.length ? { upgraded: up.upgraded } : {}),
     theirs: () => theirsOn(c),
     ...(c.getSharedPluginData?.(NS, UNPROVEN_KEY) || planHalf(stamp) === ADOPTED ? { unproven: true } : {}) };
 };
 
+/** THE MODES A SET STOOD IN AS IT WAS READ (the review of #6238), by the view read from it. Figma reports no change on the set
+ *  when a page or section above it is switched to another mode, yet every bound color and size in it moves, and a kept read
+ *  holds what they were. So a read is used again only while the set stands in the same modes. Taken as the read starts, so
+ *  a switch partway through it is one too. */
+const readIn = new WeakMap<HostSetView, string>();
+const modesOf = (set: LiveSet): string => { try { return JSON.stringify((set as { resolvedVariableModes?: unknown }).resolvedVariableModes ?? null); } catch { return ''; } };
 export const readSetView = async (set: LiveSet, breathe?: () => Promise<void>, drawVars?: ReadonlyMap<string, DrawVar>): Promise<HostSetView> => {
+  const modes = modesOf(set);
   const members: HostMember[] = [];
   const others: string[] = [];
   let n = 0;
@@ -1337,7 +1389,9 @@ export const readSetView = async (set: LiveSet, breathe?: () => Promise<void>, d
   const publish = await publishOf(set);
   const updatesOff = readUpdatesOff(set);
   const made = madeOn(set);
-  return { name: String(set.name ?? ''), id: String(set.id ?? ''), key, page: pageOf(set), members, others, definitions, ...(made ? { made } : {}), ...(labelColumn ? { labelColumn } : {}), ...(publish ? { publish } : {}), ...(updatesOff ? { updatesOff } : {}) };
+  const view: HostSetView = { name: String(set.name ?? ''), id: String(set.id ?? ''), key, page: pageOf(set), members, others, definitions, ...(made ? { made } : {}), ...(labelColumn ? { labelColumn } : {}), ...(publish ? { publish } : {}), ...(updatesOff ? { updatesOff } : {}) };
+  readIn.set(view, modes);
+  return view;
 };
 
 /** The reason a member is left out when its node moved between the read and the write (#2301). DRAFT. */
@@ -1671,7 +1725,7 @@ export const freshView = async (view: HostSetView, set: LiveSet, drawVars?: Read
     if (!drawVars) return m;
     const { earlierRecord, drawn: _drawn, ...head } = m;
     const node = byId.get(m.id);
-    return { ...head, drawn: node ? drawnFaults(node, drawVars) : [], ...(earlierRecord ? { earlierRecord } : {}) };
+    return { ...head, drawn: node ? drawnFaults(node, drawVars, undefined, m.snap) : [], ...(earlierRecord ? { earlierRecord } : {}) };
   });
   const { publish: _publish, ...rest } = view;
   const publish = await publishOf(set);
@@ -1701,7 +1755,7 @@ const locateSpot = async (host: UpdateHost, t: UpdateTarget, breathe?: () => Pro
 const viewOf = async (s: Spot, breathe?: () => Promise<void>, drawVars?: ReadonlyMap<string, DrawVar>, kept?: KeptView): Promise<Viewed> => {
   if (s.kind !== 'found' || s.view) return s as Viewed;
   const before = kept?.(String((s.set as { id?: unknown }).id ?? ''));
-  const view = before ? await freshView(before, s.set, drawVars) : await readSetView(s.set, breathe, drawVars);
+  const view = before && readIn.get(before) === modesOf(s.set) ? await freshView(before, s.set, drawVars) : await readSetView(s.set, breathe, drawVars);
   return { ...s, view };
 };
 const locateView = async (host: UpdateHost, t: UpdateTarget, breathe?: () => Promise<void>, drawVars?: ReadonlyMap<string, DrawVar>, ledger: readonly ComponentRename[] = COMPONENT_RENAMES, kept?: KeptView): Promise<Viewed> =>
@@ -1722,11 +1776,12 @@ export const handEditsOf = async (host: UpdateHost, t: UpdateTarget, breathe?: (
   let edited = 0;
   const layers = partRenames(t.def);
   const planOf = new Map(t.plans.map((p) => { const name = planComponentName(p); return [coordKey(name) ?? name, p] as const; }));
-  for (const m of v.view.members) {
-    if (!m.stamp || !m.baseline) continue;
-    const now = baselineOf(m.snap);
-    const d = editsOn(m, now, planOf.get(coordKey(m.name) ?? m.name), layers)!;
-    if (d.changed.length + d.added.length + d.removed.length > 0) { edited++; logCauses(t.def, m.name, m.baseline, now, new Set([...d.changed, ...d.added, ...d.removed])); }
+  for (const x of v.view.members) {
+    if (!x.stamp || !x.baseline) continue;
+    const now = baselineOf(x.snap), plan = planOf.get(coordKey(x.name) ?? x.name);
+    const m = linkedLate(t.def, x, now, plan, layers);
+    const d = editsOn(m, now, plan, layers)!;
+    if (d.changed.length + d.added.length + d.removed.length > 0) { edited++; logCauses(t.def, m.name, m.baseline!, now, new Set([...d.changed, ...d.added, ...d.removed])); }
   }
   return { members: v.view.members.length, edited };
 };

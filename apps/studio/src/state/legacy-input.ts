@@ -43,6 +43,8 @@ const notesOf = (r: StoredRepair): string[] => {
       const label = r.mode !== undefined ? `The ${r.mode} anchor for '${r.column}'` : r.builtIn ? `The ${r.column} anchor` : `The anchor for '${r.column}'`;
       return [`${label} moved from ${String(r.from)} to ${r.to}, the nearest step on its ramp.`];
     }
+    // DRAFT wording for the owner (#6028).
+    case 'wash': return [`The ${r.state} wash moved from ${String(r.from)}% to ${r.to}%, because text was too faint on it.`];
   }
 };
 

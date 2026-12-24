@@ -164,6 +164,10 @@ const ADDED: Record<string, number> = {
   // prism3 #5938 — a text variable is an easing curve only when its name says so and its value is one:
   // "ease" inside `release` or `increase` replaced the text with a straight line.
   'tests/unit/easing-text-by-name.test.ts': 9,
+  // prism3 #6155 — fourteen plausible faults passed every test. What the exporter, the CSS file and the cycle check
+  // write is held here; the messages between the panel and the sandbox below; the bundle's syntax in `build.mjs`.
+  'tests/unit/exporter-output.test.ts': 10,
+  'tests/unit/message-handlers.test.ts': 6,
 };
 
 // ---- the harness checks itself first -------------------------------------------------------
