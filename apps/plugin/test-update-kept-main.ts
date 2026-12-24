@@ -236,6 +236,8 @@ const c1b = await send({ type: 'update-check-request', defs: [...IDS] }, ['updat
 const u = await send({ type: 'update-sets', defs: [...IDS], previewHash: c1b?.previewHash, handEdits: 'keep' }, ['component-update-result']);
 ok(u?.type === 'component-update-result' && u.ok === true && String(u.headline).includes('1 set kept edits over changes'),
   `main/update: the update answers ok, and its headline names the set that kept edits (${JSON.stringify(u?.headline)})`);
+// #5866: and the panel hears it as data, through every step that adds to the verdict before it is posted.
+ok(u?.look === true, `#5866 main/look: the update's answer says there is something to look at (${JSON.stringify(u?.look)})`);
 
 // #5895. Mutation: `properties.remove` taking every property the plan lacks (`ours` not asked) → `#5895 main/kept`.
 const KEPT_WORDS = '2 properties kept, as Prism3 has no record of adding them: "Show my badge", "My note"';
