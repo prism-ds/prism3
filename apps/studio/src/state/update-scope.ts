@@ -33,7 +33,7 @@ export const byWhy = (kept: readonly { readonly name: string; readonly why: stri
 export type CatalogOrder = readonly { readonly id: string }[];
 /** The file's reading as these rules read it, structurally: `update-file.ts`'s `FileSets` is one, and so is the plugin's
  *  `file-sets` answer. Written here, not imported, so the main thread's typecheck never reaches the panel's DOM files. */
-type ScopeFile = { readonly present: readonly string[]; readonly setUp: boolean; readonly due: Readonly<Record<string, { readonly state: string }>>; readonly unpaneled?: readonly string[]; readonly cover?: 'missing' | 'stale' };
+type ScopeFile = { readonly present: readonly string[]; readonly setUp: boolean; readonly due: Readonly<Record<string, { readonly state: string }>>; readonly unpaneled?: readonly string[]; readonly cover?: 'missing' | 'stale'; readonly setupIncomplete?: readonly string[] };
 /** A set as the scoped check reads it, structurally (`CheckedSetView`, the plugin's `CheckedSet`). */
 type ScopeCheck = { readonly sets: readonly { readonly def: string; readonly blocked: boolean; readonly themeBlocked?: true }[] };
 /** The live recount, as `themeDueOf` reads it (`LiveDue`). */
@@ -80,6 +80,20 @@ export const panelSetsOf = (catalog: CatalogOrder, f: (Pick<ScopeFile, 'present'
   const due = new Set(Object.entries(f.due ?? {}).filter(([, d]) => d.state === 'due').map(([id]) => id));
   return catalog.filter((e) => f.unpaneled!.includes(e.id) && f.present.includes(e.id) && !due.has(e.id) && !queue?.includes(e.id)).map((e) => e.id);
 };
+
+/** #3467 (Q3 A): the Set up file row, while it is listed: `missing` on a file that is not set up (Q668 A), `incomplete` on
+ *  a set-up one that lacks something setup owns. */
+export const setupRowOf = (f: Pick<ScopeFile, 'setUp' | 'setupIncomplete'>): 'missing' | 'incomplete' | null =>
+  !f.setUp ? 'missing' : f.setupIncomplete?.length ? 'incomplete' : null;
+
+/** #5402: THE QUEUE'S ROWS THAT COME FROM THE FILE'S READ, LISTED IN ONE PLACE. The drawer draws its groups from this and
+ *  the agent's `update-file` answers its `groups` from it, so a row added here reaches both. Beside it, each also lists the
+ *  add queue as the file holds it, Theme (`themeDue`), and the style guides (`guidesRunOf`). `due` still holds the sets the
+ *  check then reads as blocked (`blockedDueOf`). */
+export const queueListOf = (catalog: CatalogOrder, f: ScopeFile, queue: readonly string[] | null) => ({
+  setup: setupRowOf(f), due: dueSetsOf(catalog, f), kept: keptSetsOf(catalog, f), off: offSetsOf(catalog, f),
+  notChecked: unrecordedOf(catalog, f), panels: panelSetsOf(catalog, f, queue), cover: f.cover ?? null,
+});
 
 /** #3422 Q44 A: whether the file's variables differ from the brand the panel holds, as the live recount last said. False
  *  before its first answer and when it could not read the file. The badge counts Theme on it, and Theme opens ticked on it,
