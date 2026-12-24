@@ -32,6 +32,7 @@
  * opacity, and both executors write each imported layer's opacity from the document (`glyphLayerOpacities`).
  */
 import { ICON_FILL_RULES, ICON_PATHS } from './icon-glyphs';
+import { isComponentGlyph, type ComponentGlyphName } from './component-glyph-names';
 
 /** THE OWNER'S NUMBERS (2026-09-26, picked on a live comparison page). The artboard and radius are the
  *  comparison page's own geometry: a 24-unit viewBox with the ring's centerline at radius 10 (a 2-unit inset). */
@@ -175,7 +176,7 @@ export const imageEmptyLayers = (): GlyphLayer[] => [
 ];
 
 /** The registry `anatomy-figma.ts` resolves a `vector` part's `glyph` against before the icon set. */
-export const COMPONENT_GLYPHS: Record<string, readonly GlyphLayer[]> = {
+export const COMPONENT_GLYPHS: Record<ComponentGlyphName, readonly GlyphLayer[]> = {
   spinner: spinnerLayers(),
   'progress-arc-determinate-small': progressLayers(PROGRESS_GEOMETRY.band.small, false),
   'progress-arc-determinate-medium': progressLayers(PROGRESS_GEOMETRY.band.medium, false),
@@ -192,7 +193,6 @@ export const COMPONENT_GLYPHS: Record<string, readonly GlyphLayer[]> = {
   'tooltip-arrow-end': tooltipArrowLayers('end'),
 };
 
-/** A component-owned glyph by name, or undefined. An own-key lookup: a brand glyph or map target may be named
- *  `constructor`, which `COMPONENT_GLYPHS[name]` would find on `Object.prototype` (#4727). */
+/** A component-owned glyph by name, or undefined. */
 export const componentGlyph = (name: string): readonly GlyphLayer[] | undefined =>
-  Object.prototype.hasOwnProperty.call(COMPONENT_GLYPHS, name) ? COMPONENT_GLYPHS[name] : undefined;
+  isComponentGlyph(name) ? COMPONENT_GLYPHS[name] : undefined;

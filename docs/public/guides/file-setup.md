@@ -31,8 +31,6 @@ Component pages are not created here. Each component page, such as `↳ Buttons`
 A new file has no cover until you add one: open **Docs**, then **Cover**, and choose **Add cover to file**. Setup and Update file then draw it on the `Cover` page, with the brand's name and the Prism3 version. A file that already has a cover keeps it. <!-- src: apps/studio/src/shell/documentation.ts@"cover: 'Cover',".."coverAdd: 'Add cover" -->
 A file with no brand yet gets its cover once the theme is written. <!-- src: apps/plugin/src/cover-frame.ts@"if (brand === null) "#963de7ae -->
 
-*[Screenshot placeholder: the Figma page list after setup.]*
-
 ## The helper components
 
 `↳ File Components` holds the components the plugin draws with. Setup builds the ones every file uses: `_Section-header`, `_Headings`, `_Label` and `_inverse-backdrop`. The parts only Docs uses are built the first time something in Docs is drawn, so a file that never asks for a usage panel, a spec or a style guide never gets them. <!-- src: apps/plugin/src/file-taxonomy.ts@"{ page: 'File Components" -->
