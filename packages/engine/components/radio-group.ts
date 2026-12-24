@@ -20,13 +20,13 @@
  *
  * The auto-layout audit (#1475) measured `checkbox-group` back off the offline host and found Prism 2's
  * `radio-button-group.json` is BYTE-FOR-BYTE the same auto-layout as `checkbox-group.json` — same VERTICAL
- * root, same `label` container, same `padding {top: 8, bottom: 8, start: 0, end: 0}`, rows `FILL`. Prism 2
+ * root, same `label` container, same `padding {top: 8, bottom: 8, start: 0, end: 0}` (0 above and below here since #5483), rows `FILL`. Prism 2
  * already treats them as one shape. So this def reproduces `checkbox-group`'s structure part-for-part, and
  * the audit's instruction is explicit: match `checkbox-group` AS IT STANDS TODAY rather than invent a
  * different width/fill model (see the systemic `[HELD]` below). Mirrored verbatim:
  *   · root `container`, VERTICAL, `sizing: { x: 'fill', y: 'hug' }`, `align/justify: start`;
  *   · `gap: 'gap'` = `space.0` — the rows self-space with their own block padding (#1623 sign-off);
- *   · block padding `pad-y` = `space.100` (Prism 2's 8px), inline padding `pad-x` = `space.0` (its 0px);
+ *   · block padding `pad-y` = `space.0` (decision 8 A on #5483; it was Prism 2's 8px), inline padding `pad-x` = `space.0` (its 0px);
  *   · a nested `field-label` starting primary · bold (#3200; Prism 2's group `formLabel` is secondary · bold), emphasis and weight exposed per Q348 A; the required marker follows the group's `required`),
  *     size-followed; then a stack of size-followed `nest-fixed` rows.
  *
@@ -145,15 +145,12 @@ export const radioGroup: ComponentDef = {
     // lives on the row, and the group's `size` axis reaches its rows through `follow`, not through a gap.
     // Replaces the provisional, held `size.*.gap` rung this def carried before the decision.
     'gap': 'space.0',
-    // ── THE GROUP'S BLOCK PADDING — Prism 2's `radio-button-group.json` container `padding {top: 8, bottom:
-    // 8}` exactly (`space.100` = 8px on ref-legacy), the same 8/8 as `checkbox-group` (the audit found them
-    // byte-for-byte identical here).
-    'pad-y': 'space.100',
+    // ── NO BLOCK PADDING (owner decision 8 A on #5483): the label starts level with the label of a field beside it.
+    // It was Prism 2's 8px above and below.
+    'pad-y': 'space.0',
     // ── THE INLINE PADDING IS ZERO — Prism 2's container `padding {start: 0, end: 0}`, so the rows FILL the
     // group's full width. `PaddingDef.inlineLabel` is REQUIRED, so this binds `space.0` (0px, emitted in
-    // every brand tier) EXPLICITLY rather than reusing `pad-y`: binding `pad-y` here would ship an 8px inline
-    // inset that contradicts both Prism 2 and the rows-fill-width intent. A literal-zero slot, exactly as
-    // `checkbox-group` binds its own.
+    // every brand tier) EXPLICITLY. A literal-zero slot, exactly as `checkbox-group` binds its own.
     'pad-x': 'space.0',
     // ── THE DESCRIPTION (#5843, owner decision A on both questions): one type step under the label, floored at 12, so
     // 12 under 12, 12 under 14, 14 under 16, in the secondary ink, as on the rows (#3153). Keyed `description.{size}.*`
@@ -179,8 +176,8 @@ export const radioGroup: ComponentDef = {
     parts: {
       // THE GROUP CONTAINER and the a11y target (role="radiogroup"). Structure only — no `paintSlots`; it
       // keys no fill or border and draws nothing. A column that carries a comfortable WIDTH FLOOR
-      // (`minWidth`, below) so the rows have a real width to span; hugs its height. `pad-y` is Prism 2's 8px
-      // block padding; `pad-x` is `space.0` (0px), so the inline sides are truly zero and the rows fill the
+      // (`minWidth`, below) so the rows have a real width to span; hugs its height. `pad-y` is `space.0`
+      // (decision 8 A on #5483); `pad-x` is `space.0` (0px), so the inline sides are truly zero and the rows fill the
       // group's full width — Prism 2's `{start: 0, end: 0}`.
       //
       // THE WIDTH FLOOR + ROW FILL (#1503, owner Option B: follow Prism 2) — INHERITED FROM `checkbox-group`

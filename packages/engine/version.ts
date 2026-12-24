@@ -1023,7 +1023,9 @@ const VEIL_RUNG_RENAMES: ReadonlyArray<readonly [string, string, string]> = [
   ['light', 'large', 'subtle'], ['light', 'body', 'medium'], ['light', 'enhanced', 'strong'],
 ];
 
-export const DEPRECATIONS: Deprecation[] = [
+// Built in a function marked pure, so a bundle that never reads the history leaves it out: the web Studio reads none of
+// it, and the calls that build it (`flatMap`, `map`) made a bundler keep all of it, 2.4 KB of the page's gzip.
+export const DEPRECATIONS: Deprecation[] = /* @__PURE__ */ (() => [
   { path: 'motion.easing.enter', replacedBy: 'motion.easing.decelerate', since: '2.0.0' },
   { path: 'motion.easing.exit', replacedBy: 'motion.easing.accelerate', since: '2.0.0' },
   { path: 'motion.easing.emphasized', replacedBy: 'motion.easing.expressive', since: '2.0.0' },
@@ -1372,7 +1374,7 @@ export const DEPRECATIONS: Deprecation[] = [
     replacedBy: `color.veil.${pol}.${newR}`,
     since: '10.0.0',
   })),
-];
+])();
 
 /** Semver levels, ordered — `LEVELS.indexOf` is the comparison. */
 export const LEVELS = ['none', 'patch', 'minor', 'major'] as const;

@@ -9,7 +9,7 @@
 
 ## Overview
 
-Shows where a person is in a fixed sequence of steps, such as a checkout. Each step has a numbered disc and a name, joined to the next by a line. Complete steps show a check and can link back; the current step is filled; steps not started yet are outlined and never links, so they do not read as reachable. A step can also show an error. The row runs across or down, and on a narrow screen collapses to one line naming the current step.
+Shows where a person is in a fixed sequence of steps, such as a checkout. Each step has a numbered disc and a name, joined to the next by a line. Complete steps show a check and can link back; the current step is filled; steps not started yet are outlined and never links, so they do not read as reachable. A step can also show an error. The row runs across or down, and where the row does not fit it becomes the vertical list.
 
 - **Purpose:** Show a person's place in a fixed, ordered sequence of steps: which are complete, which is current and which are still to come.
 - **Use when:** A flow of a few steps taken in order, such as a checkout, a sign-up or a setup wizard, where people need to see where they are and how much is left.
@@ -58,14 +58,14 @@ Use Steps for a fixed sequence a person moves through in order, such as a checko
 - **Focus:** Each linked complete step shows its link's focus ring.
 - **Screen readers:** navigation landmark, named by its label, holding an ordered list of steps
 
-  A \<nav> with aria-label set to the label prop, translated. aria-current="step" on the current step only. Each step ends with a visually hidden status word: "Completed", "Current step", "Not started" or "Error". The narrow one-line form reads "Step 2 of 3: Payment", translated. In right-to-left text the row mirrors.
+  A \<nav> with aria-label set to the label prop, translated. aria-current="step" on the current step only. Each step ends with a visually hidden status word: "Completed", "Current step", "Not started" or "Error". In right-to-left text the row mirrors.
 
 ### WCAG
 
 - 1.3.1 Info and Relationships (an ordered list inside a named navigation landmark)
 - 2.4.8 Location (shows where the person is in the sequence)
 - 1.4.1 Use of Color (each status shows a glyph or a number and a hidden status word, not color alone)
-- 1.4.10 Reflow (targets one line naming the current step when the row does not fit)
+- 1.4.10 Reflow (targets the vertical list when the row does not fit, with every step still there)
 - 2.4.7 Focus Visible
 - 4.1.2 Name, Role, Value
 
@@ -93,7 +93,7 @@ Step names are short noun phrases in sentence case, matching each step's page he
 
 ## Building it in code
 
-- Where one line replaces the row, keep a way back to the earlier steps, and name any step with an error. Otherwise both are lost on a small screen and at 400% zoom
+- Where the row does not fit, lay the same `<ol>` out as the vertical list; don't shorten it to the current step, which loses the links back and any error on a small screen and at 400% zoom. Change its layout, and don't render a second list, which a screen reader would read twice. Measure the row against its container, not the window: translated names and larger text need more room
 
 ### Props
 
@@ -103,7 +103,7 @@ Step names are short noun phrases in sentence case, matching each step's page he
 | `orientation` | enum: 'horizontal' \| 'vertical' | `horizontal` | no | horizontal: the steps in a row, sharing its width. vertical: the steps in a column, each line running down to the next. Passed to every step. |
 | `size` | enum: 'small' \| 'medium' | `medium` | no | The disc and the body type size, 24px beside 16px text or 20px beside 14px text, passed to every step. |
 | `label` | string | — | yes | The accessible name of the navigation landmark, translated, such as Checkout steps. Assistive technology adds "navigation" itself. |
-| `responsive` | boolean | `true` | no | When the row does not fit, show one line naming the current step and the count in place of the row. Turn it off where the full row always fits. |
+| `responsive` | boolean | `true` | no | When the row does not fit, show the vertical list in its place, so every step keeps its name, its link and its status. Turn it off where the full row always fits. |
 
 ## Specs
 
