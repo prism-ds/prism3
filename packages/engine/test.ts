@@ -12,6 +12,7 @@
  * Exits non-zero on any failure.
  */
 import { fontNameError } from './font-name';
+import { scanSource } from './score-consumption';
 import { rgbToOklch, oklchToRgb, hex, hexToRgb, contrast, luminance, maxChroma, inGamut, deltaE2000, dualContrastWindow, composite, RGB, storedOklch, formatRatio, floorRatio, lstar } from './color';
 import { generateRamp, autoPlaceStep, STEP_NUMS, placePins, snapStep, PinRefusalError } from './ramp';
 import { radiusScale, ICON_SIZES, ICON_PAIRED, sizeRefPx, componentSizes, controlSizes, dimensionGrid, spaceScale, densitySpace, SPACE_BASE, GRID_BASE, MIN_TARGET_PX, AAA_TARGET_PX, STROKE_WEIGHT_PX } from './scale';
@@ -59723,6 +59724,45 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const radioOff = ['radio-group', 'radio-row'].filter((id) => { const p = page(id);
     return !/Use native radios that share a name and add no tabindex/.test(p) || !/the first one that is not disabled when nothing is checked or the checked option is disabled/.test(p) || /first if none/.test(p); });
   ok(!radioOff.length, `#6032 radio group: native radios with no tabindex, and a custom radio's Tab stop skips disabled options (off: ${radioOff.join(', ') || 'none'})`);
+}
+
+// ONE CSS NAME FOR EACH TOKEN (#6102). A custom property is its token's path joined with hyphens, as stock Style Dictionary
+// writes it, and a brand's names may hold hyphens. Every name below is typed here.
+// MUTATIONS, each failing here by name: `refuseSharedNames` not called → `one css name/refused`; `cssNameOf` a plain
+// `join('-')` → `one css name/figma` and `one css name/refused` (the `a--b` row); the plain root in `scanSource`
+// or `scoreConsumption` → `one css name/token check`.
+{
+  const at = (h: number) => ({ l: 0.6, c: 0.2, h });
+  const base = { id: 'names', primary: { l: 0.5, c: 0.18, h: 285 }, neutral: { hue: 285, chroma: 0.008 }, brandColors: [{ name: 'accent', oklch: at(30) }, { name: 'accent-subtle', oklch: at(130) }] };
+  const build = (edit: object) => buildTree(brandTheme({ ...base, ...edit } as unknown as BrandInput)).tree;
+  const said = (edit: object): string | null => { try { build(edit); return null; } catch (e) { return (e as Error).message; } };
+  const CLASH: Array<[string, object, string, string, string]> = [
+    ['a column beside a built-in', { interactivePalettes: [{ palette: 'accent', name: 'primary-subtle' }] },
+      '--prism-color-interactive-primary-subtle-fill-selected', 'prism.color.interactive.primary.subtle-fill.selected', 'prism.color.interactive.primary-subtle.fill.selected'],
+    ['a color promoted under its own name', { brandColors: [{ name: 'primary-subtle', oklch: at(30) }], interactivePalettes: [{ palette: 'primary-subtle' }] },
+      '--prism-color-interactive-primary-subtle-fill-selected', 'prism.color.interactive.primary.subtle-fill.selected', 'prism.color.interactive.primary-subtle.fill.selected'],
+    ['a curve beside an easing role', { motionPersonality: { curves: { 'role-enter': [0, 0, 0.2, 1] } } },
+      '--prism-motion-easing-role-enter', 'prism.motion.easing.role-enter', 'prism.motion.easing-role.enter'],
+    ['two colors a doubled hyphen apart', { brandColors: [{ name: 'a-b', oklch: at(30) }, { name: 'a--b', oklch: at(130) }] },
+      '--prism-core-palette-a-b-', 'prism.core.palette.a-b.', 'prism.core.palette.a--b.'],
+  ];
+  const missed = CLASH.filter(([, edit, ...names]) => { const m = said(edit) ?? ''; return !m.startsWith('two tokens would share one CSS name') || names.some((n) => !m.includes(n)); }).map(([what, edit]) => `${what}: ${said(edit)}`);
+  ok(missed.length === 0, `one css name/refused: a brand whose names give two tokens one custom property is refused, naming the property and both tokens (${missed.join('; ') || `all ${CLASH.length}`})`);
+  const fine = [{}, { interactivePalettes: [{ palette: 'accent' }, { palette: 'accent-subtle' }] }, { root: 'my--ds' }, { root: 'acme-' }, { brandColors: [{ name: 'a--b', oklch: at(30) }] },
+    { motionPersonality: { curves: { 'a-': [0.4, 0, 0.2, 1] }, brandOnly: { 'swipe--fast': { kind: 'gesture' } } } }].filter((e) => said(e) !== null);
+  ok(fine.length === 0, `one css name/taken: hyphens that make no clash still build, a doubled or a last one included (refused: ${fine.map((e) => said(e)).join('; ') || 'none'})`);
+  // Figma's code syntax spells such a name as the stylesheet does.
+  const odd = { root: 'my--ds', brandColors: [{ name: 'a-', oklch: at(30) }] };
+  const built = buildFigmaColor(brandTheme({ ...base, ...odd } as unknown as BrandInput));
+  const web = new Map([built.palette, ...built.color].flatMap((f) => f.variables).map((v) => [v.name, (v as any).codeSyntax?.WEB]));
+  const syntax = [web.get('my--ds/core/palette/a-/500'), web.get('my--ds/color/text/primary')];
+  ok(syntax.join(' ') === 'var(--my-ds-core-palette-a-500) var(--my-ds-color-text-primary)', `one css name/figma: a doubled hyphen is written once in Figma's code syntax, as the stylesheet has it (got ${JSON.stringify(syntax)})`);
+  // The token check reads and answers in the stylesheet's spelling, from the files a consumer has.
+  const src = scanSource('a { color: var(--my-ds-color-text-primary); fill: var(--my-ds-color-text-primry); }', 'a.css', 'my--ds').map((r) => r.ref);
+  const score = scoreConsumption(src, build(odd), 'my--ds');
+  const bare = scoreConsumption(['--color-text-primry'], build(odd), 'my--ds').suggestions['--color-text-primry'];
+  ok(src.length === 2 && score.invented.join(' ') === '--my-ds-color-text-primry' && score.suggestions['--my-ds-color-text-primry'] === '--my-ds-color-text-primary' && bare === '--my-ds-color-text-primary',
+    `one css name/token check: for such a brand the stylesheet's own name is a real token, and a misspelled one is answered in it (got ${JSON.stringify([src, score.invented, score.suggestions, bare])})`);
 }
 
 // WHAT CAN BE A FONT NAME, and what a gradient and a description can put in an export (`font-name.ts`, `theme-gradient.ts`,
