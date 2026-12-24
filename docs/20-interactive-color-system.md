@@ -152,6 +152,12 @@ Gate note, because the cheap-looking gate here does not hold: `lint-overlay-comp
 
 It is a contract rename (`CONTRACT_VERSION` MAJOR 9.4.0 → 10.0.0, the class `token-contract.ts --check` demanded), recorded in `DEPRECATIONS` so a consumer or codemod can follow it; the Figma variable rename derives from those entries and needs no `MATERIALIZATION_RENAMES` rule, because a rung rename moves the *role* and so projects to a real variable rename (a materialization rule would double-claim it). `ENGINE_VERSION` bumps to 0.59.0 for the name/emission change. `modes.ts`'s veil design note carries the same reasoning beside the code.
 
+#### Decided (2026-12-23, #5976): a hero with no hue takes the strong end of gray for the main button
+
+Q-R10.4 B, Q-BL2.4 A and Q-BL2.5 A. A black, white or gray hero gave a mid-gray main button beside a gray one and a disabled one. A hero counts as having no hue at chroma 0.015 or less (`HUELESS_HERO_C`). Its main button then rests at step 900 in light and 050 in dark, or on the hero itself where that is further out: a black hero keeps its black in light, a white one its white in dark. The outline and text labels, links and selection marks follow, the inverse band takes the other end, and the focus ring takes the info palette. High contrast does the same.
+
+It is a default. A brand that sets `actionPalette`, `roleColors.action`, `actionAnchorStep` or a mode's own primary anchor keeps exactly what it had.
+
 #### Decided (2026-12-23, #5976): hover and pressed go the same way when a ramp runs out
 
 Each state used to turn round on its own at the end of a ramp (L-01), so a near-black button got darker on hover and then much lighter when pressed. Owner decision Q-R10.11 B: where there is no room for both states one way, both go the other. It covers the solid fill and the outline and text label of every button column, with the icon, border and selection mark that follow the label, on the page and the inverse band. `modes.ts` `statePair` holds it. Where neither side has the full two steps per state, both take the side with two different colors, away from the page first.
