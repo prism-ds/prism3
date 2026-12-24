@@ -100,7 +100,7 @@ import type { HostSession, UpdateProgress } from '../state/host-session';
 import type { OutputChoice } from '../../../plugin/src/output-choice';
 import type { PruneGroups, PruneHold } from '../../../plugin/src/messages';
 import type { ThemeDetail, ValueKind } from '../../../plugin/src/theme-detail';
-import { armEnter, entering, glyph, h, holdInert, hook, marked, tileGlyph, trapTab, unmarked, type Glyph } from './dom';
+import { armEnter, entering, glyph, h, holdInert, hook, keepSpins, marked, tileGlyph, trapTab, unmarked, type Glyph } from './dom';
 import { ROW_TILES, type RowTileName } from '@prism3/engine';
 
 export type UpdateFileLend = {
@@ -713,10 +713,12 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   };
   /** #5867: a row's status in the checkbox's place: the check, the warning or the error once done, the spinner while it
    *  runs, a dot while it waits, a dash where the run never got to it. Its word at the row's end says it, so it is hidden. */
-  const statusLead = (state: RowRunState | 'skip', tone: RowTone): HTMLElement => {
+  const statusLead = (state: RowRunState | 'skip', tone: RowTone, key = ''): HTMLElement => {
     const lead = h('span', 'p3-upd-boxgap p3-upd-lead-mark');
     lead.setAttribute('aria-hidden', 'true');
-    lead.append(state === 'done' ? glyph(KIND_MARK[tone]) : state === 'skip' ? glyph('dash') : h('span', state === 'running' ? 'p3-spin p3-upd-runmark' : 'p3-upd-wait'));
+    const ring = h('span', state === 'running' ? 'p3-spin p3-upd-runmark' : 'p3-upd-wait');
+    if (state === 'running') ring.dataset.spin = key;
+    lead.append(state === 'done' ? glyph(KIND_MARK[tone]) : state === 'skip' ? glyph('dash') : ring);
     return lead;
   };
   /** #4992 S2 (board B2): the Queue while a run goes: its card (`runCard`), then each group's rows, done, running or waiting. */
@@ -755,7 +757,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         el.dataset.id = x.ids.length === 1 ? x.ids[0] : x.key;
         if (x.out === 'held') el.dataset.held = 'true';
         if (!x.out) { el.dataset.state = state; el.dataset.tone = tone; }
-        const lead = x.out ? h('span', 'p3-upd-boxgap') : statusLead(state, tone);
+        const lead = x.out ? h('span', 'p3-upd-boxgap') : statusLead(state, tone, x.key);
         if (x.out === 'blocked') lead.append(hook(glyph('warn'), 'update-blocked-mark'));
         const tile = tileOf(r.catalog, x.tile);
         const text = h('div', 'p3-upd-qtext');
@@ -2010,7 +2012,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     seen.clear();
     lend.check(now);
   };
-  const paint = (): void => {
+  /** #6313: a repaint rebuilds the drawer and moves History's rows into the new one; the spinners in both go on turning. */
+  const paint = (): void => keepSpins(layer, repaint);
+  const repaint = (): void => {
     if (removing.length) advance();
     const r = lend.read();
     // #4992 S5 (B8), #5866: an agent's write is in the button's name, and never opens the drawer.
