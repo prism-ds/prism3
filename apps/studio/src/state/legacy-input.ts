@@ -55,16 +55,3 @@ export const migrateStoredInput = (raw: unknown): Migrated => {
   const { input, repairs } = repairStoredBrand(raw);
   return { input, notes: repairs.flatMap(notesOf), ...(repairs.some((r) => r.kind === 'icons') ? { icons: true as const } : {}) };
 };
-
-/** The strip's line for a migrated restore (#4206). Approved by the owner on 2026-12-07 (#5087). */
-export const migratedLine = (notes: readonly string[]): string =>
-  `This file's saved brand was updated to load in this version: ${notes.join(' ')} Update file saves the change to the file.`;
-
-/** #5729: added to the web's line when the migrated brand is not saved back at boot. DRAFT wording for the owner. */
-const WEB_UNSAVED = ' Your next edit saves the change in this browser.';
-
-/** #5068: the web's line for a brand migrated from the browser's storage. The web saves the migrated brand back at once
- *  (`entry.ts`), so it names no save step, and the next reload loads it with no note. Approved by the owner on 2026-12-07 (#5087).
- *  `saved` false (#5729, an icon name moved): nothing was written, so the line says what saves it. */
-export const migratedWebLine = (notes: readonly string[], saved = true): string =>
-  `The saved brand was updated to load in this version: ${notes.join(' ')}${saved ? '' : WEB_UNSAVED}`;

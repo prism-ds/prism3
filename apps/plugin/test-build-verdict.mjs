@@ -1183,7 +1183,7 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
     }).observe(document.body, { childList: true, characterData: true, subtree: true });
   });
   const heard = async (page, words) => {
-    await page.waitForFunction((w) => window.__heard.includes(w), words, { timeout: 5000 }).catch(() => {});
+    await page.waitForFunction((w) => window.__heard.some((x) => x.startsWith(w)), words, { timeout: 5000 }).catch(() => {});
     return page.evaluate(() => window.__heard.splice(0));
   };
   const FILE = { type: 'file-sets', present: ['button', 'tag'], setUp: true, queued: [], due: { button: { state: 'due', reason: 'definition' }, tag: { state: 'due', reason: 'definition' } } };
@@ -1197,7 +1197,7 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
 
   const RUNS = [
     ['a failed run', { ok: false, headline: '✗ Update failed', summary: 'Figma refused the write.', lines: ['Figma refused the write.'] }, 'Update file failed: Figma refused the write.'],
-    ['a finished run', { ok: true, headline: '✓ 2 sets updated', summary: '2 sets updated.', lines: ['2 sets updated.'] }, 'Update file finished.'],
+    ['a finished run', { ok: true, headline: '✓ 2 sets updated', summary: '2 sets updated.', lines: ['2 sets updated.'], sets: 2 }, 'File updated · 2 sets · '],   // #5866: the toast's words, up to the clock
   ];
   for (const [what, result, words] of RUNS) {
     const { page, errors } = await openPanel();
@@ -1213,7 +1213,7 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
     await page.evaluate(() => { window.__heard.length = 0; });
     await post(page, { type: 'component-update-result', ...result });
     const said = await heard(page, words);
-    ok(said.includes(words) && await page.locator('[data-p3="update-drawer"]').count() === 1,
+    ok(said.some((x) => x.startsWith(words)) && await page.locator('[data-p3="update-drawer"]').count() === 1,
       `#6323 ${what} is heard with the Updates drawer still open: heard ${JSON.stringify(said)}, wanted ${JSON.stringify(words)}`);
     ok(errors.length === 0, `#6323 ${what}: no console errors (${errors.slice(0, 2).join(' · ')})`);
     await page.close();
@@ -2730,6 +2730,8 @@ for (const w of [1280, 380]) {
   await hooks.click(page.locator('[data-p3="motion-tile"][data-preset="fade"]'));
   if (narrow) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
   await hooks.need(page, '[data-p3="motion-stage-preset"][data-preset="fade"]');
+  // The pane draws chips until its width is measured, then a menu where it is narrow, so wait for that before choosing.
+  await hooks.need(page, '[data-p3="motion-preview"][data-fit]');
   if (await page.locator('[data-p3="motion-used-by-menu"]').count()) await hooks.selectOption(page.locator('[data-p3="motion-used-by-menu"]'), 'toast/enter');   // a narrow pane's menu (Q-MO10 A)
   else await hooks.click(page.locator('[data-p3="motion-used-by-chip"]', { hasText: 'Toast enter' }));
   await hooks.click(page.locator('[data-p3="motion-timeline-row"][data-motion-track="toast.transform"] [data-p3="motion-timeline-edit"]'));

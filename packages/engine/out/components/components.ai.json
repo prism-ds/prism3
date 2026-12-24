@@ -1064,7 +1064,7 @@
         "implementation": [
           "Place the icons the way the brand's `buttonIcons` setting says; `attached` (Attached to label, the default) keeps them beside the label with the group centered",
           "Under `buttonIcons: edges` (Locked to edges), position each icon absolutely at the visual padding from its edge, pad that side by the padding + the icon + the gap, and center the label in the space left — a button with only a trailing icon has its label slightly left of center, and a long label still widens the button",
-          "Give every size a minimum width of its height × the brand's `buttonMinWidthMultiplier` (2.25 by default), rounded up to a multiple of 8px — 88, 104 and 128px at heights of 36, 44 and 56px — in both icon placements, so a short label never makes a stubby button",
+          "Give every size a minimum width of its height × the brand's `buttonMinWidthMultiplier`, rounded up to a multiple of 8px, in both icon placements, so a short label never makes a stubby button. The number is different in each brand: read `minWidth` for each size in the brand's own component contract",
           "On a brand whose `buttonContentSize` is `smaller` (Small), give a medium button the small size's label style and icon size (`type.label.sm.emphasis`, `icon.size.2xs`) at the medium height and padding; small and large buttons keep their own",
           "On a brand whose `buttonLabelWeight` is `default` (Default), set every size's label in the `default` weight of its label style (`type.label.sm.default`, `type.label.md.default`, `type.label.lg.default`) instead of `emphasis`; with Small, a medium button takes `type.label.sm.default`",
           "Underline the label of a button at appearance=text, at rest and in every state, disabled included, with its underlined label style (`type.label.sm.emphasis-link`, `type.label.md.emphasis-link`, `type.label.lg.emphasis-link`); the underline is fixed, not a brand setting",
@@ -1420,7 +1420,7 @@
         "implementation": [
           "Place the icons the way the brand's `buttonIcons` setting says; `attached` (Attached to label, the default) keeps them beside the label with the group centered",
           "Under `buttonIcons: edges` (Locked to edges), position each icon absolutely at the visual padding from its edge, pad that side by the padding + the icon + the gap, and center the label in the space left — a button with only a trailing icon has its label slightly left of center, and a long label still widens the button",
-          "Give every size a minimum width of its height × the brand's `buttonMinWidthMultiplier` (2.25 by default), rounded up to a multiple of 8px — 88, 104 and 128px at heights of 36, 44 and 56px — in both icon placements, so a short label never makes a stubby button",
+          "Give every size a minimum width of its height × the brand's `buttonMinWidthMultiplier`, rounded up to a multiple of 8px, in both icon placements, so a short label never makes a stubby button. The number is different in each brand: read `minWidth` for each size in the brand's own component contract",
           "On a brand whose `buttonContentSize` is `smaller` (Small), give a medium button the small size's label style and icon size (`type.label.sm.emphasis`, `icon.size.2xs`) at the medium height and padding; small and large buttons keep their own",
           "On a brand whose `buttonLabelWeight` is `default` (Default), set every size's label in the `default` weight of its label style (`type.label.sm.default`, `type.label.md.default`, `type.label.lg.default`) instead of `emphasis`; with Small, a medium button takes `type.label.sm.default`",
           "Underline the label of a button at appearance=text, at rest and in every state, disabled included, with its underlined label style (`type.label.sm.emphasis-link`, `type.label.md.emphasis-link`, `type.label.lg.emphasis-link`); the underline is fixed, not a brand setting",
@@ -1773,7 +1773,7 @@
         "implementation": [
           "Place the icons the way the brand's `buttonIcons` setting says; `attached` (Attached to label, the default) keeps them beside the label with the group centered",
           "Under `buttonIcons: edges` (Locked to edges), position each icon absolutely at the visual padding from its edge, pad that side by the padding + the icon + the gap, and center the label in the space left — a button with only a trailing icon has its label slightly left of center, and a long label still widens the button",
-          "Give every size a minimum width of its height × the brand's `buttonMinWidthMultiplier` (2.25 by default), rounded up to a multiple of 8px — 88, 104 and 128px at heights of 36, 44 and 56px — in both icon placements, so a short label never makes a stubby button",
+          "Give every size a minimum width of its height × the brand's `buttonMinWidthMultiplier`, rounded up to a multiple of 8px, in both icon placements, so a short label never makes a stubby button. The number is different in each brand: read `minWidth` for each size in the brand's own component contract",
           "On a brand whose `buttonContentSize` is `smaller` (Small), give a medium button the small size's label style and icon size (`type.label.sm.emphasis`, `icon.size.2xs`) at the medium height and padding; small and large buttons keep their own",
           "On a brand whose `buttonLabelWeight` is `default` (Default), set every size's label in the `default` weight of its label style (`type.label.sm.default`, `type.label.md.default`, `type.label.lg.default`) instead of `emphasis`; with Small, a medium button takes `type.label.sm.default`",
           "Underline the label of a button at appearance=text, at rest and in every state, disabled included, with its underlined label style (`type.label.sm.emphasis-link`, `type.label.md.emphasis-link`, `type.label.lg.emphasis-link`); the underline is fixed, not a brand setting",
@@ -1946,6 +1946,13 @@
           "default": "plain",
           "required": false,
           "description": "The provider's wording, from its own list, passed to the provider as its button type: plain shows the logo alone; buy, checkout, donate, order, pay and subscribe add the provider's words, translated by the provider. A value the provider does not offer falls back to plain."
+        },
+        {
+          "name": "fullWidth",
+          "type": "boolean",
+          "default": false,
+          "required": false,
+          "description": "Fill the column instead of hugging the provider's button. The button never drops under the provider's smallest width."
         }
       ],
       "states": [
@@ -2002,7 +2009,7 @@
       "docs": {
         "usage": "Offer the wallets the checkout accepts as a row or stack of buttons, each the same height, above or beside the card form. Pick each provider's style for the ground, and let the provider draw the button.",
         "do": [
-          "Give every wallet button in a group the same size",
+          "Give every wallet button in a group the same size, and set fullWidth on each one in a stack so their edges line up",
           "Pick dark styles on light grounds and light styles on dark grounds",
           "Keep clear space around each button"
         ],
@@ -4411,7 +4418,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Whether the field is required. On shows the marker beside the label; off, the default, hides it, and the host's own required prop defaults off too. Never the sole signal: the field also carries required / aria-required, or for a slider, \"required\" in the thumb's accessible name, so the state is not marker-only."
+          "description": "Whether the field is required. On shows the marker beside the label; off, the default, hides it, and the host's own required prop defaults off too. Never the sole signal: the field also carries required / aria-required, or for a slider, \"required\" in the thumb's accessible name, or for a checkbox group, in the group's accessible name, so the state is not marker-only."
         },
         {
           "name": "size",
@@ -4483,7 +4490,7 @@
           "3.3.2 Labels or Instructions (every field has a programmatic label, and a field the user types into always shows it)",
           "1.4.3 Contrast (both emphasis colors, text.primary and text.secondary, are gated at 4.5:1; the disabled color is contrast-exempt and held at 3:1)"
         ],
-        "aria": "Prefer a native <label for=id>; use aria-label / aria-labelledby only when a visible label genuinely cannot be shown (a search field, counter or slider with a hidden label — and it still exists in the DOM). The required marker is visual, so render it with aria-hidden=\"true\"; the field carries required / aria-required, or for a slider, \"required\" in the thumb's accessible name, so the state is not marker-only."
+        "aria": "Prefer a native <label for=id>; use aria-label / aria-labelledby only when a visible label genuinely cannot be shown (a search field, counter or slider with a hidden label — and it still exists in the DOM). The required marker is visual, so render it with aria-hidden=\"true\"; the field carries required / aria-required, or for a slider, \"required\" in the thumb's accessible name, or for a checkbox group, in the group's accessible name, so the state is not marker-only."
       },
       "content": {
         "labelPattern": "Noun or noun phrase, sentence case, concise, ≤3 words, no trailing colon. Not an instruction — that belongs in helper text."
@@ -4505,7 +4512,7 @@
         "do": [
           "Always render a label, and always show it on a field the user types a form entry into",
           "Keep it a short noun phrase in sentence case, no trailing colon",
-          "Set required consistently across a form, and back the marker with required / `aria-required`, or for a slider, \"required\" in the thumb's accessible name — never the marker alone"
+          "Set required consistently across a form, and back the marker with required / `aria-required`, or for a slider, \"required\" in the thumb's accessible name, or for a checkbox group, in the group's accessible name — never the marker alone"
         ],
         "dont": [
           "Use the placeholder as the label (it vanishes on input — fails SC 3.3.2)",
@@ -5675,7 +5682,7 @@
         ],
         "keyboard": "None of its own — the atom is not a tab stop. Focus, Space-to-toggle and the tab order belong to the host input; the ring here renders the host's :focus-visible state.",
         "focus": "The nested focus ring surrounds the square on :focus-visible, offset so an unbroken sliver of background separates the ring from the control's own border (WCAG 1.4.11). Keyboard traversal only, never mouse or touch.",
-        "aria": "When nested in a host row, the host provides the accessible name through aria-labelledby — never double-label. Relying on the visual dash glyph alone to convey indeterminate is a failure; the native indeterminate property carries it, and the host sets it. The danger border at status=error is never the only signal: the host sets aria-invalid (on the row for a standalone choice, on the group for a set) and its message names the error."
+        "aria": "When nested in a host row, the host provides the accessible name through aria-labelledby — never double-label. Relying on the visual dash glyph alone to convey indeterminate is a failure; the native indeterminate property carries it, and the host sets it. The danger border at status=error is never the only signal: a message names the error. For a standalone choice the host also sets aria-invalid on the input; for a set the message joins the group's aria-describedby, because the group role does not support aria-invalid."
       },
       "content": {
         "labelPattern": "None — the atom carries no label. The consent line and its rules live on Checkbox.Row (checkbox-row).",
@@ -6097,7 +6104,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Whether at least one option must be chosen. Off by default. Drives the nested FieldLabel's required marker and aria-required on the group. Group-level: a row inside a group never sets its own required. A form that marks the optional minority instead sets this false."
+          "description": "Whether at least one option must be chosen. Off by default. Turns on the FieldLabel's required marker and adds \"required\" to the group's accessible name, such as \"Notification preferences, required\". Sets no aria-required, which the group role does not support. Group-level: a row inside a group never sets its own required. A form that marks the optional minority instead sets this false."
         },
         {
           "name": "size",
@@ -6126,7 +6133,7 @@
             "default",
             "error"
           ],
-          "description": "The group's validation status. error passes to every row, which draws the danger border on each box, shows validationMessage under the options, and sets aria-invalid on the group. default is neutral. Set it here, never on one row."
+          "description": "The group's validation status. error passes to every row, which draws the danger border on each box, and shows validationMessage under the options. Sets no aria-invalid, which the group role does not support: the message in the group's aria-describedby says the error. default is neutral. Set it here, never on one row."
         },
         {
           "name": "validationMessage",
@@ -6173,7 +6180,7 @@
         ],
         "keyboard": "Each checkbox row is its own Tab stop and Space toggles it — the same model as a standalone Checkbox.Row, and the key difference from Radio.Group (one Tab stop, arrows within). The group adds no roving tabindex and no arrow navigation; it is a labeled container, not a single composite widget. Never override Enter (it submits the enclosing form).",
         "focus": "Focus lands on each row's control in turn; the group container is not itself focusable. On a validation error, move focus to the first invalid group (its label / first row) and announce the group-level message.",
-        "aria": "Prefer role=\"group\" on a div plus aria-labelledby over <fieldset>/<legend>: both are valid, but fieldset has flexbox/grid quirks that make it hard to style, and role=\"group\" keeps the layout freedom while preserving the shared-label announcement. The group owns required and error — aria-required and aria-invalid associate to the group and announce once, and the group's aria-describedby lists the description first, then the message, so a screen reader says the label, the description, the error, then the option; an individual row never owns its own required or error. The group passes its status to every row, so the rows show the error without each claiming it. Do not double-label: the rows carry their short labels, the group carries the decision."
+        "aria": "Prefer role=\"group\" on a div plus aria-labelledby over <fieldset>/<legend>: both are valid, but fieldset has flexbox/grid quirks that make it hard to style, and role=\"group\" keeps the layout freedom while preserving the shared-label announcement. The group owns required and error, and each is announced once, for the group. A required group adds \"required\" to its accessible name, such as \"Notification preferences, required\", and an error message joins its aria-describedby. The group's aria-describedby lists the description first, then the message, so a screen reader says the label, the description, the error, then the option. It sets no aria-required and no aria-invalid, which the group role does not support. An individual row never owns its own required or error. The group passes its status to every row, so the rows show the error without each claiming it. Do not double-label: the rows carry their short labels, the group carries the decision."
       },
       "content": {
         "labelPattern": "The group label names the decision or asks the question (\"Notification preferences\", \"Which contact methods?\"), abstracting the shared word up so its rows read the short remainder (\"Email\", \"SMS\", \"Push\"). Sentence case, no trailing colon — FieldLabel's rules.",
@@ -6210,7 +6217,7 @@
         "implementation": [
           "Let the group own the value array, required and validation — a row inside a group never manages its own",
           "Derive each row's checked state from the group's value array; never wire checked on a row in a group",
-          "Keep required and error at the group level, announced once (aria-required / aria-invalid on the group)",
+          "Keep required and error at the group level, announced once: \"required\" in the group's accessible name, and the error message in its aria-describedby",
           "Prefer role=\"group\" + aria-labelledby over fieldset/legend for the layout freedom"
         ],
         "contentGuidelines": "The group label names the decision; the rows carry the short options. Group errors read \"Select at least one option\" rather than \"Invalid\"."
@@ -11125,7 +11132,7 @@
         "aria": "A leading icon is aria-hidden when a label is shown."
       },
       "content": {
-        "labelPattern": "A short noun or noun phrase, one line, parallel with the other options (\"List\", \"Grid\"). Not a verb phrase."
+        "labelPattern": "A short noun or noun phrase, one line, parallel with the other options (\"List\", \"Grid\"). Not a verb phrase. A label too long for its option means the design needs a select instead."
       },
       "contentModel": {
         "label": {
@@ -12907,7 +12914,7 @@
     },
     "_breadcrumb-separator": {
       "id": "_breadcrumb-separator",
-      "name": "BreadcrumbSeparator",
+      "name": "Breadcrumb.Separator",
       "aliases": [
         "breadcrumb-divider",
         "crumb-separator"
@@ -12951,7 +12958,7 @@
         "labelPattern": "The mark carries no text."
       },
       "docs": {
-        "usage": "Part of a BreadcrumbItem. Choose chevron or slash once, on Breadcrumbs; every step shows the same mark.",
+        "usage": "Part of a Breadcrumb.Item. Choose chevron or slash once, on Breadcrumbs; every step shows the same mark.",
         "do": [
           "Choose the look once, on Breadcrumbs"
         ],
@@ -12964,7 +12971,7 @@
       },
       "ai": {
         "primaryPurpose": "Mark the break between two steps of a Breadcrumbs trail with a chevron or a slash.",
-        "whenToUse": "Only inside a BreadcrumbItem. Use the BreadcrumbItem, which shows the separator in the look its Breadcrumbs sets.",
+        "whenToUse": "Only inside a Breadcrumb.Item. Use the Breadcrumb.Item, which shows the separator in the look its Breadcrumbs sets.",
         "avoidWhen": "Always on its own. Use Breadcrumbs; for a plain icon, use an Icon.",
         "commonPartners": [
           "breadcrumb-item",
@@ -13009,7 +13016,7 @@
     },
     "breadcrumb-item": {
       "id": "breadcrumb-item",
-      "name": "BreadcrumbItem",
+      "name": "Breadcrumb.Item",
       "aliases": [
         "crumb",
         "breadcrumb-step"

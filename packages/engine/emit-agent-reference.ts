@@ -46,7 +46,7 @@ import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from 
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { toolDefs, PROTOCOL_VERSIONS, SERVER_INFO, CAPABILITIES as ENGINE_CAPABILITIES, ENGINE_SKILLS, SKILL_BASE as ENGINE_SKILL_BASE } from './mcp';
-import { TOOLS as BRIDGE_TOOLS, SERVER_INFO as BRIDGE_INFO, BRIDGE_PROTOCOL_VERSIONS, CAPABILITIES as BRIDGE_CAPABILITIES, TASKS_SINCE as BRIDGE_TASKS_SINCE, ELICITATION_SINCE as BRIDGE_ELICITATION_SINCE, BRIDGE_SKILLS, SKILL_BASE } from '../../tools/figma-bridge/server';
+import { argsDescription, TOOLS as BRIDGE_TOOLS, SERVER_INFO as BRIDGE_INFO, BRIDGE_PROTOCOL_VERSIONS, CAPABILITIES as BRIDGE_CAPABILITIES, TASKS_SINCE as BRIDGE_TASKS_SINCE, ELICITATION_SINCE as BRIDGE_ELICITATION_SINCE, BRIDGE_SKILLS, SKILL_BASE } from '../../tools/figma-bridge/server';
 import { AGENT_COMMANDS, AGENT_PROTOCOL_VERSION, MAILBOX, SCAN_FACTS } from '../../apps/plugin/src/agent-protocol';
 import { RUN_CODE } from '../../apps/plugin/src/dev-commands';
 import { BRIDGE_PORT } from '../../apps/plugin/src/agent-bridge-relay';
@@ -102,6 +102,20 @@ const bridgeSdk = (): string => {
   return `${BRIDGE_SDK}@${pin}, installed by npm ci at the repository root`;
 };
 
+/** `figma_run` as this file prints it (#6150). On the wire its description names every command and its `args` description every
+ *  command's args, each as one long line. This file lists both below, a command at a time, so here the two point there, and
+ *  two PRs that each change a command meet in no line. Refuses if the bridge stops writing them this way. */
+const listedOnce = (t: Tool): Tool => {
+  if (t.name !== 'figma_run') return t;
+  const text = JSON.stringify(t);
+  const swaps = [[AGENT_COMMANDS.join(', '), 'every one in agentLink.commands below'], [argsDescription(AGENT_COMMANDS), 'The args type of the command, in agentLink.commands below.']];
+  return JSON.parse(swaps.reduce((s, [from, to]) => {
+    const quoted = JSON.stringify(from).slice(1, -1);
+    if (s.split(quoted).length !== 2) throw new Error(`emit-agent-reference: figma_run no longer says "${from.slice(0, 60)}…" once, so the reference cannot point to agentLink.commands instead`);
+    return s.replace(quoted, () => to);
+  }, text)) as Tool;
+};
+
 const mcp = () => [
   {
     server: SERVER_INFO.name,
@@ -132,7 +146,7 @@ const mcp = () => [
     // #4646 step 2: the skills served over MCP, each with the checkout file it is read from.
     skills: BRIDGE_SKILLS.map((name) => ({ uri: `${SKILL_BASE}${name}/SKILL.md`, source: `skills/${name}/SKILL.md` })),
     source: at('tools/figma-bridge/server.ts', /^const isMain/, 'isMain'),
-    tools: (BRIDGE_TOOLS as Tool[]).map((t) => mcpTool('tools/figma-bridge/server.ts', t)),
+    tools: (BRIDGE_TOOLS as Tool[]).map((t) => mcpTool('tools/figma-bridge/server.ts', listedOnce(t))),
   },
 ];
 
@@ -169,7 +183,7 @@ export const WRITES: Record<string, string> = {
   'size-usage': 'Nothing. Reads every component set\'s sizes and lists their instances, page by page; pages are loaded, never switched to.',
   snapshot: 'Nothing. Renders one node to PNG in this session.',
   activity: 'Nothing. Reads this session\'s runs and the History the file keeps.',
-  'panels-clean': 'With confirm: false (or none), nothing: a count of the live usage panels and how many still hold what was drawn. With confirm: true, removes each of those, re-read now; a panel edited by hand is never removed.',
+  'panels-clean': 'With confirm: false (or none), nothing: a count of the live usage panels and how many still hold what was drawn. With confirm: true, removes each of those, re-read now; a panel edited by hand is never removed. With of: specs or tables, the same for the specs or the style-guide tables, only while Docs has that output set to None.',
   context: 'Nothing. Reads the stored brand, the variable collections, the as-built ledger and every page for its protected nodes; pages are loaded, never switched to.',
   // DRAFT (OWNER DECISION on #4038): "the changes sent are not the ones previewed", the changes-moved refusal (#3693).
   'set-override': 'With confirm: false, nothing: a preview whose result carries a previewHash, each change before and after, and every pair that moved. With confirm: true and that previewHash, the Theme write: the variables, the stored brand and a saved version, through the same handler as apply-theme; refused when a pair would drop below its minimum, the changes sent are not the ones previewed, the file\'s brand moved after the preview, or Theme has unapplied edits.',
