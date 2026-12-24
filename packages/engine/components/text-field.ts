@@ -225,7 +225,8 @@ export const makeTextField = (spec: FieldSpec): ComponentDef => {
 
   tokens: {
     // ── GEOMETRY (the size-independent keys; the per-size rungs are at the end of this block) ─────────
-    'radius': 'radius.sm',
+    // Button's corner (owner decision 5 A on #5483): a field and the button beside it match.
+    'radius': 'radius.md',
     // The control's internal spacing is per size since #2266 (`size.{size}.gap`, 8px at every size), beside
     // the padding it is ordered under (#325).
     // The stack spacing between label, control and message.
@@ -344,12 +345,15 @@ export const makeTextField = (spec: FieldSpec): ComponentDef => {
 
     // ── THE SIZE RUNGS (#2266) — projected since the field sizing system; the code API picks the same rung.
     // HEIGHT (#4017, owner decision 2026-12-22, replacing Q6 for small only): small is the small Button's height,
-    // `size.sm.height` (36 at the default density), and does not grow on touch screens. Medium keeps #1437's 44px floor,
-    // `size.md.min-height` = max(size.md.height, 44), and is the size for touch. Large binds its own taller rung.
+    // `size.sm.height` (36 at the default density), and does not grow on touch screens. Medium is the medium Button's
+    // (#5976, owner decision Q-BL3.2 A, 2026-12-23): 44 and 56 at comfortable and spacious, as before, and 36 at compact,
+    // where it stood on #1437's 44px floor beside a 36px button. The 44 stays as a tap area in code, and medium is still
+    // the size for touch. Large binds its own taller rung.
     // ICONS (#4017): 16 / 18 / 20, both slots. A Select's caret is a step larger and centers on the same line.
     // SMALL'S BLOCK PADDING is 4px, not 6: one line of 16px text (what small draws on touch) or of Arabic is 23 to 24px
     // tall, and with the 1px edges only 4px above and below keeps it inside 36. A field that shows one line looks the
-    // same either way, because the height is the minimum.
+    // same either way, because the height is the minimum. MEDIUM'S IS 6px for the same reason (#5976): at compact it is 4,
+    // so one line of 16px text or of Arabic (26px), with the edges, fits in 36.
     // TYPE: the input scales with the field (Q5, answering #862) — small 14, medium 16, large 18 — and the
     // nested label sits one body step below it (field-label's own ladder, 12 / 14 / 16). The caret is one line
     // of that type tall.
@@ -360,10 +364,10 @@ export const makeTextField = (spec: FieldSpec): ComponentDef => {
     'size.small.gap': 'space.100',
     'size.small.type': 'type.body.sm.default',
     'size.small.caret-height': 'control.size.sm.line-box',
-    'size.medium.height': 'size.md.min-height',
+    'size.medium.height': 'size.md.height',
     'size.medium.icon': 'icon.size.xs',
     'size.medium.pad-x': 'space.200',
-    'size.medium.pad-y': 'space.100',
+    'size.medium.pad-y': 'space.075',
     'size.medium.gap': 'space.100',
     'size.medium.type': 'type.body.md.default',
     'size.medium.caret-height': 'control.size.md.line-box',
@@ -507,8 +511,8 @@ export const makeTextField = (spec: FieldSpec): ComponentDef => {
       } satisfies Record<string, PartDef> : {}),
       // THE CONTROL — the bordered, interactive input box. The single target: it owns the hit area, the focus
       // ring and the stateful border. Paints its fill and border (`paintSlots`; no hover wash since #2926);
-      // fills the field's width (down to its 120 floor) and hugs its height above a minimum: at least 44px
-      // (#1437) at medium and large, the small Button's height at small (#4017), as Select's does (#1758, owner decision A1): one line measures the minimum, and larger
+      // fills the field's width (down to its 120 floor) and hugs its height above a minimum: the same-size
+      // Button's height at every size (#4017, #5976), as Select's does (#1758, owner decision A1): one line measures the minimum, and larger
       // text grows the box. `test.ts` holds both by name ("#1758 one-line field height"). `content` grows across it (#1751), so the trailing affix
       // sits at the trailing edge at every value length.
       control: {
@@ -739,7 +743,7 @@ export const makeTextField = (spec: FieldSpec): ComponentDef => {
 export const textField: ComponentDef = withMirrors(makeTextField({
   id: 'text-field',
   tileGlyph: TILE_GLYPHS['text-field'],
-  levers: { controlShape: { squares: ['radius.sm'] }, fieldStyle: { frame: 'control' } },
+  levers: { controlShape: { squares: ['radius.md'] }, fieldStyle: { frame: 'control' } },
   name: 'TextField',
   aliases: ['text-input', 'input', 'textbox', 'formfield'],
   summary: 'Single-line text field: label, input, and helper or validation message.',
@@ -794,13 +798,19 @@ export const textField: ComponentDef = withMirrors(makeTextField({
     // measured, `props` reach no emitted artifact and no Figma property, so nothing downstream carries
     // this name. Renaming only the state would have left one def spelling one concept two ways.
     { name: 'isPending', type: 'boolean', default: false, required: false, description: 'Async validation/value — a spinner replaces an adornment without reflow; sets aria-busy; does not block typing unless intended.' },
-    { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'Three tiers that scale the input type with the field (small 14px, medium 16px, large 18px, from type.body.sm, md and lg), the nested label one step below it (12 / 14 / 16), and the padding. Medium and large keep the 44px target. Small is as tall as a small Button (36px at the default density) and does not grow on touch screens, so medium is the size to use for touch. Where small is used on touch anyway, on a coarse pointer (@media (pointer: coarse)) the code sets the small input to 16px, because iOS Safari zooms the page when it focuses an input under 16px. The field\'s edge, outline or underline, is the brand\'s Field style setting, not a prop.' },
+    { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'Three tiers that scale the input type with the field (small 14px, medium 16px, large 18px, from type.body.sm, md and lg), the nested label one step below it (12 / 14 / 16), and the padding. Medium is as tall as a medium Button, and medium and large keep a 44px tap area: at compact density, where a medium one is drawn 36px, code extends it 4px above and below. Small is as tall as a small Button (36px at the default density) and does not grow on touch screens, so medium is the size to use for touch. Where small is used on touch anyway, on a coarse pointer (@media (pointer: coarse)) the code sets the small input to 16px, because iOS Safari zooms the page when it focuses an input under 16px. The field\'s edge, outline or underline, is the brand\'s Field style setting, not a prop.' },
     { name: 'id', type: 'string', required: false, description: 'Wiring + form submission; auto-generated with useId if omitted, tying label→input and the aria-describedby chain.' },
     { name: 'name', type: 'string', required: false, description: 'A real <input name> so the field works uncontrolled, in a native <form>, with useFormStatus / Server Actions, and the Constraint Validation API.' },
   ],
   edge: 'trailing-glyph',
   valueDefault: 'Entered text',
   codeOnly: [
+    {
+      class: 'hit-target',
+      disposition: 'unsupported',
+      description:
+        'the MEDIUM Field\'s TAP AREA (#5976, owner decision Q-BL3.2 A, 2026-12-23) — a medium field is drawn as tall as a medium Button, so 36px at compact density, and in code its tap area is at least 44px tall at every density (`size.md.min-height`). The input is that tall, transparent and centered on the box, and takes no extra room (a negative block margin), so at compact it reaches 4px past the box\'s top and bottom, inside the 8px gaps to the label and the message. Where the label is hidden, keep 4px clear above the box. The box keeps its drawn height, its fill, its border and its focus ring. At comfortable and spacious density the box is already 44 or 56px and nothing extends. A small field does not extend (#4017). Figma has no tap areas, so the member shows the drawn box.',
+    },
     {
       class: 'right-to-left',
       disposition: 'unsupported',
@@ -905,6 +915,7 @@ export const textField: ComponentDef = withMirrors(makeTextField({
       'Separate a decorative glyph (`aria-hidden`) from an interactive trailing action (a labeled button)',
     ],
     implementation: [
+      'Keep a medium field\'s tap area at least 44px tall at every density (`size.md.min-height`): where the box is drawn shorter, make the input that tall, transparent and centered on the box',
       'Emit a real `<input name>` so it works uncontrolled, in a native form, with Server Actions',
       'Follow the error-timing contract: validate on blur, re-validate on input after the first error, move focus to the first invalid field on submit, and show an error summary on a long form (the form library runs it; the field renders it)',
       ESCAPE_INNERMOST,
@@ -962,6 +973,7 @@ export const textField: ComponentDef = withMirrors(makeTextField({
     ],
     // KB text-field brief §13.
     evolution: [
+      'THE CORNER IS `radius.md`, BUTTON\'S (owner decision 5 A on #5483, 2026-12-23), in place of `radius.sm`, for every field. Checkbox keeps its own corner.',
       // Moved from `contested` (#4390): decided, so it is evolution.
       FOCUS_EDGE_STATUS_NOTE,
       FOCUS_EDGE_DEFAULT_NOTE,

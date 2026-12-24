@@ -27,10 +27,18 @@ export const USED_BY = {
         "IconButton",
         "ToggleButton",
         "ToggleIconButton",
+        "TextField",
+        "Textarea",
+        "Select",
         "Avatar",
         "SegmentedControl",
+        "PasswordField",
+        "Counter",
         "Pagination",
+        "SearchField",
+        "CardNumberField",
         "Banner",
+        "CodeInput",
         "Skeleton",
         "Menu",
         "Tooltip"
@@ -58,17 +66,9 @@ export const USED_BY = {
       ],
       "radius.sm": [
         "ProviderLogo",
-        "TextField",
-        "Textarea",
-        "Select",
         "Badge",
         "Avatar",
         "SegmentedControl",
-        "PasswordField",
-        "Counter",
-        "SearchField",
-        "CardNumberField",
-        "CodeInput",
         "Skeleton"
       ],
       "radius.xl": [
@@ -94,10 +94,18 @@ export const USED_BY = {
         "Menu"
       ],
       "radius.md": [
+        "TextField",
+        "Textarea",
+        "Select",
         "Avatar",
         "SegmentedControl",
+        "PasswordField",
+        "Counter",
         "Pagination",
+        "SearchField",
+        "CardNumberField",
         "Banner",
+        "CodeInput",
         "Skeleton",
         "Menu",
         "Tooltip"
@@ -125,17 +133,9 @@ export const USED_BY = {
       ],
       "radius.sm": [
         "ProviderLogo",
-        "TextField",
-        "Textarea",
-        "Select",
         "Badge",
         "Avatar",
         "SegmentedControl",
-        "PasswordField",
-        "Counter",
-        "SearchField",
-        "CardNumberField",
-        "CodeInput",
         "Skeleton"
       ],
       "radius.xl": [
@@ -156,6 +156,7 @@ export const USED_BY = {
       "radius.md": [
         "Avatar",
         "SegmentedControl",
+        "Counter",
         "Pagination",
         "Banner",
         "Skeleton",
@@ -202,7 +203,6 @@ export const USED_BY = {
         "Badge",
         "Avatar",
         "SegmentedControl",
-        "Counter",
         "Skeleton"
       ],
       "radius.xl": [
@@ -239,6 +239,7 @@ export const USED_BY = {
       "radius.md": [
         "Avatar",
         "SegmentedControl",
+        "Counter",
         "Pagination",
         "Banner",
         "Skeleton",
@@ -271,7 +272,6 @@ export const USED_BY = {
         "Badge",
         "Avatar",
         "SegmentedControl",
-        "Counter",
         "Skeleton"
       ],
       "radius.xl": [
@@ -311,16 +311,21 @@ export const USED_BY = {
       "FlushIconButton",
       "ToggleButton",
       "ToggleIconButton",
+      "TextField",
       "Checkbox.Row",
       "Radio.Row",
       "Switch.Row",
+      "Select",
       "Tag",
       "Tab.Item",
       "Divider",
       "SegmentedControl",
+      "PasswordField",
       "Toast",
       "Counter",
-      "Pagination"
+      "Pagination",
+      "SearchField",
+      "CardNumberField"
     ],
     "size.sm.height": [
       "Button",

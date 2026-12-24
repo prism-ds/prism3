@@ -629,10 +629,11 @@ export const withSharedTree = <T>(f: () => T): T => {
   shared ??= new WeakMap();
   try { return f(); } finally { shared = was; }
 };
-export const buildTree = (theme: Theme): BuiltTree => {
-  if (!shared) return buildTreeOnce(theme);
+/** `modes` defaults to resolving `theme`. A caller that already holds them passes them, so they are resolved once (#6132). */
+export const buildTree = (theme: Theme, modes?: ModeResult[]): BuiltTree => {
+  if (!shared) return buildTreeOnce(theme, modes);
   let t = shared.get(theme);
-  if (!t) shared.set(theme, t = buildTreeOnce(theme));
+  if (!t) shared.set(theme, t = buildTreeOnce(theme, modes));
   return t;
 };
 
@@ -651,14 +652,18 @@ const closeNoComment = (n: unknown): void => {
  *  or a color `my--ds` or `a-` (#6102). */
 export const cssNameOf = (path: readonly string[]): string => path.join('-').replace(/-+/g, '-').replace(/-$/, '');
 
-/** #6102: no two tokens share a CSS custom property (`cssNameOf`). A brand's own names may hold hyphens, so an interactive column `primary-subtle` and the built-in `interactive.primary.subtle-fill`
- *  both wrote `--…-interactive-primary-subtle-fill-selected`, and the stylesheet kept the later value. Read over the whole
- *  tree, so it holds for any name a brand can set, and for two built-in ones. DRAFT wording. */
+/** #6102: no two tokens share a CSS custom property (`cssNameOf`). A brand's own names may hold hyphens, so an interactive
+ *  column `primary-subtle` and the built-in `interactive.primary.subtle-fill` both wrote
+ *  `--…-interactive-primary-subtle-fill-selected`, and the stylesheet kept the later value. Read over the whole tree, so
+ *  it holds for any name a brand can set, and for two built-in ones. A brand-only motion value never reaches the
+ *  stylesheet, so its name can't clash there. DRAFT wording. `name-clash.ts` reads the two token paths back out of this
+ *  sentence (`SHARED_NAME`), to repair a stored brand. */
+export const SHARED_NAME = /^two tokens would share one CSS name, --\S+, so one would show the other's value: (\S+) and (\S+)\. /;
 const refuseSharedNames = (tree: unknown): void => {
   const by = new Map<string, string>();
   const walk = (n: unknown, path: string[]): void => {
     if (!n || typeof n !== 'object') return;
-    if ('$value' in n) {
+    if ('$value' in n && !(n as TreeNode).$extensions?.prism3?.brandOnly) {
       const name = cssNameOf(path), dotted = path.join('.'), other = by.get(name);
       if (other !== undefined) throw new Error(`two tokens would share one CSS name, --${name}, so one would show the other's value: ${other} and ${dotted}. Rename the brand's color, interactive palette, gradient or curve that makes one of them.`);
       by.set(name, dotted);
@@ -668,7 +673,7 @@ const refuseSharedNames = (tree: unknown): void => {
   walk(tree, []);
 };
 
-const buildTreeOnce = (theme: Theme): BuiltTree => {
+const buildTreeOnce = (theme: Theme, modes: ModeResult[] = resolveAllModes(theme)): BuiltTree => {
   builds++;
   const root = theme.root;
 
@@ -727,7 +732,6 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
   // job was to give a designer a short name to bind, and it did that by restating 130 of these roles at
   // a second path; the rename gives every role the short name directly, including the 113 inverse ones
   // that never got a pointer at all (`docs/20` §9.9).
-  const modes = resolveAllModes(theme);
   // BRAND GLASS ROLES (#3073) — the alpha step each mode's `glass.<name>` aliases, minted the way the white/black
   // alpha steps are (`alphaLeaf`), and only the steps some mode reads: a full alpha ramp per palette color would be
   // dozens of primitives nobody binds. A role on white or black reads the existing `white-alpha` / `black-alpha`.
@@ -935,7 +939,7 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
   // density runs the control below 44. Bound by `select` (#1426), whose control IS the tap target: the plain
   // `size.md.height` it used before rendered 36px on a compact brand — clearing SC 2.5.8 (24) but not the
   // 2.5.5 enhanced target. Small buttons stay a knowing exception below the floor (owner, 2026-09-15); a
-  // field control is not, so it binds this. Placed INSIDE the `md` rung group (not a new top-level `size.*`
+  // field control bound it too until #5976 (owner Q-BL3.2 A), when it took the button's height and kept 44 as a tap area in code. Placed INSIDE the `md` rung group (not a new top-level `size.*`
   // key) so the rung-iterating gates see the existing shape unchanged. Scoped to `md` — the field-control
   // rung — rather than minted for every rung, per the minimum-code rule (#1437 tracks the family rollout).
   const mdStep = theme.dims.sizes.find((z) => z.name === 'md')!;
@@ -1665,7 +1669,7 @@ export const pxOf = (tree: TreeNode, node: TreeNode): number => {
   // on '1.5rem' silently yields 1(px). Geometry tokens are authored in px today,
   // so this is defensive, but it keeps pxOf honest if a rem leaf ever reaches it. (L-05)
   if (v.endsWith('rem')) return parseFloat(v) * 16 || 0;
-  return parseInt(v.replace('px', ''), 10) || 0;
+  return parseFloat(v) || 0;   // a half px is a real value: `label-inset` is 1.5px at spacious density (#6107)
 };
 /** The node a composite's part names. A part that is a number rather than an alias (since #5224, a derived weight
  *  whose face has no role at its nearest weight) is its own node, so `numOf` reads it as written. */

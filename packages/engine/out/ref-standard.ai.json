@@ -1052,7 +1052,7 @@
     "interactive.primary.fill.hover": {
       "$description": "primary interactive fill — hover, clears 3:1 on `background.secondary`",
       "meaning": "Interactivity / actions",
-      "when_to_use": "The fill of a filled primary interactive element — buttons, controls, selectable rows on pointer hover. The label stays `interactive.primary.on-fill`, which is gated against `interactive.primary.fill.rest` only.",
+      "when_to_use": "The fill of a filled primary interactive element — buttons, controls, selectable rows on pointer hover. The label stays `interactive.primary.on-fill`, which clears 4.5:1 on this fill too.",
       "avoid_when": "Do not use for another intent (use `interactive.neutral.*` or `interactive.destructive.*`), or for outline/text appearances (use `interactive.primary.text.*` or `interactive.primary.border.*`).",
       "mode_overrides": {
         "light": "{rsds.core.palette.primary.600}",
@@ -1066,13 +1066,19 @@
           "min": "3:1",
           "ratio": 6.81,
           "requirement": "MUST clear 3:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "interactive.primary.on-fill",
+          "min": "4.5:1",
+          "ratio": 8.27,
+          "requirement": "MUST clear 4.5:1 against `interactive.primary.on-fill` in every mode."
         }
       ]
     },
     "interactive.primary.fill.pressed": {
       "$description": "primary interactive fill — pressed, clears 3:1 on `background.secondary`",
       "meaning": "Interactivity / actions",
-      "when_to_use": "The fill of a filled primary interactive element — buttons, controls, selectable rows while pressed. The label stays `interactive.primary.on-fill`, which is gated against `interactive.primary.fill.rest` only.",
+      "when_to_use": "The fill of a filled primary interactive element — buttons, controls, selectable rows while pressed. The label stays `interactive.primary.on-fill`, which clears 4.5:1 on this fill too.",
       "avoid_when": "Do not use for another intent (use `interactive.neutral.*` or `interactive.destructive.*`), or for outline/text appearances (use `interactive.primary.text.*` or `interactive.primary.border.*`).",
       "mode_overrides": {
         "light": "{rsds.core.palette.primary.700}",
@@ -1086,6 +1092,12 @@
           "min": "3:1",
           "ratio": 9.4,
           "requirement": "MUST clear 3:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "interactive.primary.on-fill",
+          "min": "4.5:1",
+          "ratio": 11.41,
+          "requirement": "MUST clear 4.5:1 against `interactive.primary.on-fill` in every mode."
         }
       ]
     },
@@ -1149,6 +1161,18 @@
           "min": "4.5:1",
           "ratio": 5.88,
           "requirement": "MUST clear 4.5:1 against `interactive.primary.fill.rest` in every mode."
+        },
+        {
+          "token": "interactive.primary.fill.hover",
+          "min": "4.5:1",
+          "ratio": 8.27,
+          "requirement": "MUST clear 4.5:1 against `interactive.primary.fill.hover` in every mode."
+        },
+        {
+          "token": "interactive.primary.fill.pressed",
+          "min": "4.5:1",
+          "ratio": 11.41,
+          "requirement": "MUST clear 4.5:1 against `interactive.primary.fill.pressed` in every mode."
         }
       ]
     },
@@ -1504,11 +1528,11 @@
     "interactive.destructive.fill.hover": {
       "$description": "destructive interactive fill — hover, clears 3:1 on `background.secondary`",
       "meaning": "Interactivity / actions",
-      "when_to_use": "The fill of a filled destructive interactive element — buttons, controls, selectable rows on pointer hover. The label stays `interactive.destructive.on-fill`, which is gated against `interactive.destructive.fill.rest` only; on this fill it drops below 4.5:1 in dark mode.",
+      "when_to_use": "The fill of a filled destructive interactive element — buttons, controls, selectable rows on pointer hover. The label stays `interactive.destructive.on-fill`, which clears 4.5:1 on this fill too.",
       "avoid_when": "Do not use for a non-destructive intent (use `interactive.primary.*` or `interactive.neutral.*`), or for outline/text appearances (use `interactive.destructive.text.*` or `interactive.destructive.border.*`).",
       "mode_overrides": {
         "light": "{rsds.core.palette.danger.600}",
-        "dark": "{rsds.core.palette.danger.400}",
+        "dark": "{rsds.core.palette.danger.550}",
         "hc-light": "{rsds.core.palette.danger.800}",
         "hc-dark": "{rsds.core.palette.danger.150}"
       },
@@ -1517,18 +1541,24 @@
           "token": "background.secondary",
           "min": "3:1",
           "ratio": 5.57,
-          "requirement": "MUST clear 3:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
+          "requirement": "MUST clear 3:1 against `background.secondary` in light mode, 2:1 in dark mode, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "interactive.destructive.on-fill",
+          "min": "4.5:1",
+          "ratio": 6.76,
+          "requirement": "MUST clear 4.5:1 against `interactive.destructive.on-fill` in every mode."
         }
       ]
     },
     "interactive.destructive.fill.pressed": {
       "$description": "destructive interactive fill — pressed, clears 3:1 on `background.secondary`",
       "meaning": "Interactivity / actions",
-      "when_to_use": "The fill of a filled destructive interactive element — buttons, controls, selectable rows while pressed. The label stays `interactive.destructive.on-fill`, which is gated against `interactive.destructive.fill.rest` only; on this fill it drops below 4.5:1 in dark mode.",
+      "when_to_use": "The fill of a filled destructive interactive element — buttons, controls, selectable rows while pressed. The label stays `interactive.destructive.on-fill`, which clears 4.5:1 on this fill too.",
       "avoid_when": "Do not use for a non-destructive intent (use `interactive.primary.*` or `interactive.neutral.*`), or for outline/text appearances (use `interactive.destructive.text.*` or `interactive.destructive.border.*`).",
       "mode_overrides": {
         "light": "{rsds.core.palette.danger.700}",
-        "dark": "{rsds.core.palette.danger.300}",
+        "dark": "{rsds.core.palette.danger.600}",
         "hc-light": "{rsds.core.palette.danger.900}",
         "hc-dark": "{rsds.core.palette.danger.050}"
       },
@@ -1537,7 +1567,13 @@
           "token": "background.secondary",
           "min": "3:1",
           "ratio": 8.22,
-          "requirement": "MUST clear 3:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
+          "requirement": "MUST clear 3:1 against `background.secondary` in light mode, 2:1 in dark mode, and 7:1 in hc-light and hc-dark modes."
+        },
+        {
+          "token": "interactive.destructive.on-fill",
+          "min": "4.5:1",
+          "ratio": 9.98,
+          "requirement": "MUST clear 4.5:1 against `interactive.destructive.on-fill` in every mode."
         }
       ]
     },
@@ -1601,6 +1637,18 @@
           "min": "4.5:1",
           "ratio": 4.59,
           "requirement": "MUST clear 4.5:1 against `interactive.destructive.fill.rest` in every mode."
+        },
+        {
+          "token": "interactive.destructive.fill.hover",
+          "min": "4.5:1",
+          "ratio": 6.76,
+          "requirement": "MUST clear 4.5:1 against `interactive.destructive.fill.hover` in every mode."
+        },
+        {
+          "token": "interactive.destructive.fill.pressed",
+          "min": "4.5:1",
+          "ratio": 9.98,
+          "requirement": "MUST clear 4.5:1 against `interactive.destructive.fill.pressed` in every mode."
         }
       ]
     },
@@ -1950,26 +1998,42 @@
     "interactive.neutral.fill.hover": {
       "$description": "neutral interactive fill — hover, clears 0:1 on `background.secondary`",
       "meaning": "Interactivity / actions",
-      "when_to_use": "The fill of a filled neutral interactive element — buttons, controls, selectable rows on pointer hover. The label stays `interactive.neutral.on-fill`, which is gated against `interactive.neutral.fill.rest` only.",
+      "when_to_use": "The fill of a filled neutral interactive element — buttons, controls, selectable rows on pointer hover. The label stays `interactive.neutral.on-fill`, which clears 4.5:1 on this fill too.",
       "avoid_when": "Do not use for another intent (use `interactive.primary.*` or `interactive.destructive.*`), or for outline/text appearances (use `interactive.neutral.text.*` or `interactive.neutral.border.*`).",
       "mode_overrides": {
         "light": "{rsds.core.palette.neutral.250}",
         "dark": "{rsds.core.palette.neutral.700}",
         "hc-light": "{rsds.core.palette.neutral.250}",
         "hc-dark": "{rsds.core.palette.neutral.700}"
-      }
+      },
+      "contrast_with": [
+        {
+          "token": "interactive.neutral.on-fill",
+          "min": "4.5:1",
+          "ratio": 9.35,
+          "requirement": "MUST clear 4.5:1 against `interactive.neutral.on-fill` in every mode."
+        }
+      ]
     },
     "interactive.neutral.fill.pressed": {
       "$description": "neutral interactive fill — pressed, clears 0:1 on `background.secondary`",
       "meaning": "Interactivity / actions",
-      "when_to_use": "The fill of a filled neutral interactive element — buttons, controls, selectable rows while pressed. The label stays `interactive.neutral.on-fill`, which is gated against `interactive.neutral.fill.rest` only.",
+      "when_to_use": "The fill of a filled neutral interactive element — buttons, controls, selectable rows while pressed. The label stays `interactive.neutral.on-fill`, which clears 4.5:1 on this fill too.",
       "avoid_when": "Do not use for another intent (use `interactive.primary.*` or `interactive.destructive.*`), or for outline/text appearances (use `interactive.neutral.text.*` or `interactive.neutral.border.*`).",
       "mode_overrides": {
         "light": "{rsds.core.palette.neutral.350}",
         "dark": "{rsds.core.palette.neutral.600}",
         "hc-light": "{rsds.core.palette.neutral.350}",
         "hc-dark": "{rsds.core.palette.neutral.600}"
-      }
+      },
+      "contrast_with": [
+        {
+          "token": "interactive.neutral.on-fill",
+          "min": "4.5:1",
+          "ratio": 6.89,
+          "requirement": "MUST clear 4.5:1 against `interactive.neutral.on-fill` in every mode."
+        }
+      ]
     },
     "interactive.neutral.fill.focused": {
       "$description": "neutral interactive fill — focused, clears 0:1 on `background.secondary`",
@@ -2015,6 +2079,18 @@
           "min": "4.5:1",
           "ratio": 12.35,
           "requirement": "MUST clear 4.5:1 against `interactive.neutral.fill.rest` in every mode."
+        },
+        {
+          "token": "interactive.neutral.fill.hover",
+          "min": "4.5:1",
+          "ratio": 9.35,
+          "requirement": "MUST clear 4.5:1 against `interactive.neutral.fill.hover` in every mode."
+        },
+        {
+          "token": "interactive.neutral.fill.pressed",
+          "min": "4.5:1",
+          "ratio": 6.89,
+          "requirement": "MUST clear 4.5:1 against `interactive.neutral.fill.pressed` in every mode."
         }
       ]
     },
@@ -8322,13 +8398,13 @@
     "radius.sm": {
       "$description": "radius sm — 2px",
       "meaning": "Corner-radius role — sm",
-      "when_to_use": "The corner of a field, unless the brand's control shape changes it, and of a status badge. Buttons start from `radius.md`.",
+      "when_to_use": "The corner of a status badge. Buttons and fields start from `radius.md`.",
       "resolves_to": "{rsds.core.dimension.2}"
     },
     "radius.md": {
       "$description": "radius md — 4px",
       "meaning": "Corner-radius role — md",
-      "when_to_use": "The corner of a tooltip or a contained banner, and of a button unless the brand's control shape changes it. Fields start from `radius.sm`; a popover uses `radius.lg`.",
+      "when_to_use": "The corner of a tooltip or a contained banner, and of a button or a field unless the brand's control shape changes it. A popover uses `radius.lg`.",
       "resolves_to": "{rsds.core.dimension.4}"
     },
     "radius.lg": {
@@ -8346,7 +8422,7 @@
     "radius.2xl": {
       "$description": "radius 2xl — 12px",
       "meaning": "Corner-radius role — 2xl",
-      "when_to_use": "The corner of a dialog. Buttons start from `radius.md` and fields from `radius.sm`; the brand's control shape can change both.",
+      "when_to_use": "The corner of a dialog. Buttons and fields start from `radius.md`; the brand's control shape can change both.",
       "resolves_to": "{rsds.core.dimension.12}"
     },
     "radius.3xl": {
@@ -8370,7 +8446,7 @@
     "radius.hairline": {
       "$description": "radius hairline — 1px",
       "meaning": "Corner-radius role — hairline",
-      "when_to_use": "The corner of a button, field or checkbox when the brand's control shape is hairline. In the default shape, buttons use `radius.md` and fields use `radius.sm`.",
+      "when_to_use": "The corner of a button, field or checkbox when the brand's control shape is hairline. In the default shape, buttons and fields use `radius.md`.",
       "resolves_to": "{rsds.core.dimension.1}"
     },
     "border-width.none": {
@@ -8442,13 +8518,13 @@
     "size.md.height": {
       "$description": "`size.md` control height — 44px (density: comfortable)",
       "meaning": "Control size step md — height",
-      "when_to_use": "The height of a medium button, tag or tab. A medium text field takes `size.md.min-height`, so it stays 44px or more at every density.",
+      "when_to_use": "The height of a medium button, text field, tag or tab. In code a medium text field keeps a tap area of `size.md.min-height`, 44px or more at every density.",
       "resolves_to": "{rsds.core.dimension.44}"
     },
     "size.md.min-height": {
       "$description": "`size.md.min-height` — interactive target-size floor (WCAG 2.2 SC 2.5.5): max(`size.md.height` 44, 44) = 44px",
       "meaning": "Control size step md — min-height",
-      "when_to_use": "The smallest height of a touch target, 44px or more at every density. A medium field, a menu item, a navigation item and a slider take it, so each keeps a full-size target. A button and a small field take the height of their own step, such as `size.sm.height`.",
+      "when_to_use": "The smallest height of a touch target, 44px or more at every density. A menu item, a navigation item and a slider take it, so each keeps a full-size target. A button and a field take the height of their own step, such as `size.md.height`, and in code a medium field keeps a tap area this tall.",
       "resolves_to": "{rsds.core.dimension.44}"
     },
     "size.lg.height": {
@@ -11942,7 +12018,6 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.icon.danger",
-        "color.interactive.destructive.fill.pressed",
         "color.inverse.icon.danger",
         "color.inverse.interactive.destructive.border.hover",
         "color.inverse.interactive.destructive.icon.hover",
@@ -11979,7 +12054,6 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.border.danger",
-        "color.interactive.destructive.fill.hover",
         "color.inverse.interactive.destructive.border.rest",
         "color.inverse.interactive.destructive.icon.rest",
         "color.inverse.interactive.destructive.indicator.rest",
@@ -12023,6 +12097,7 @@
       "aliased_by": [
         "color.border.danger",
         "color.icon.danger",
+        "color.interactive.destructive.fill.hover",
         "color.text.danger"
       ]
     },
@@ -12035,6 +12110,7 @@
       "aliased_by": [
         "color.interactive.destructive.border.rest",
         "color.interactive.destructive.fill.hover",
+        "color.interactive.destructive.fill.pressed",
         "color.interactive.destructive.icon.rest",
         "color.interactive.destructive.indicator.rest",
         "color.interactive.destructive.text.rest",
