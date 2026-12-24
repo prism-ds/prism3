@@ -38,6 +38,8 @@ At the end, **Unchanged** lists the sets with nothing to update, and **Updates o
 A file that isn't set up opens with "This file isn't set up for Prism3 yet. This first update sets it up." <!-- src: apps/studio/src/state/update-file.ts@"leadFresh: 'This file" -->
 When nothing is queued, the tab says **Nothing queued**, "Sets chosen on Components, and usage panels, style guides or a cover added in Docs, are listed here.", then the **Last check**: the theme's state and how many sets are up to date or out of date, with **Check again**, which reads the file afresh. <!-- src: apps/studio/src/state/update-file.ts@"empty: 'Nothing queued',".."checkAgain: 'Check again'," --> The foot counts what this update writes, such as "Updating 12 of 15 changes · 1 can’t update. Saves a version first." <!-- src: apps/studio/src/state/update-file.ts@"updatingOf: (k: number" -->
 
+![The Queue tab of the Updates drawer, with Set up file, Variables and styles, and Button ticked, above the Set up and update button.](img/start-here-queue-light.png)
+
 ## Run it
 
 1. Choose **Updates** in the top bar.

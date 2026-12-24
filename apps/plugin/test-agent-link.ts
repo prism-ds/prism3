@@ -1157,7 +1157,7 @@ section('busy/sink, busy/titles — a refusal reaching the agent\'s sink fails t
   // Each table read from its own file; the key pairing written out here.
   const PAIRS: [keyof typeof TITLE, keyof typeof OP_TITLE][] = [
     ['apply-theme', 'apply'], ['build-components', 'components'], ['file-setup', 'filesetup'], ['style-guide', 'styleguide'], ['prune', 'prune'],
-    ['set-properties', 'layeredits'],
+    ['set-properties', 'layeredits'], ['remap', 'remap'],
   ];
   ok(PAIRS.length === Object.keys(TITLE).length && PAIRS.every(([w, o]) => TITLE[w] === OP_TITLE[o]),
     `busy/titles: run-guard.ts's TITLE matches the drawer's OP_TITLE for every write (${PAIRS.filter(([w, o]) => TITLE[w] !== OP_TITLE[o]).map(([w]) => w).join(', ') || 'all equal'})`);

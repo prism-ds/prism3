@@ -661,7 +661,8 @@ export const holdWith = (hold: PruneHold, plan: PrunePlan, why: Readonly<Record<
   const collections = [...plan.variables.map((g) => g.collection), ...plan.collections].filter((c) => left(`col=${c}`));
   const modes = plan.modes.flatMap((g) => g.modes.filter((m) => left(`mode=${g.collection}/${m.name}`)).map((m) => ({ collection: g.collection, mode: m.name })));
   return { hold: { ...hold, styles: [...(hold.styles ?? []), ...styles], collections: [...(hold.collections ?? []), ...collections], modes: [...(hold.modes ?? []), ...modes] },
-    kept: [...styles.map((s) => s.name), ...collections, ...modes.map((m) => m.mode)] };
+    // Each with its kind, as a style, a collection and a mode can share a name.
+    kept: [...styles.map((s) => `${s.kind} style ${s.name}`), ...collections.map((c) => plan.collections.includes(c) ? `collection ${c}` : `variables in ${c}`), ...modes.map((m) => `${m.collection} mode ${m.mode}`)] };
 };
 
 /** Total items a prune plan would remove — the count shown to the designer before they confirm. */
@@ -905,9 +906,9 @@ const varNote = (p: PrunePlan): string => {
 
 /**
  * The styles admitted only by their description's signature (#1577), NAMED — the ones whose group the plan
- * no longer emits, so the designer cannot infer them from the plan in front of them. A rename is how a
- * style gets here, which means the name shown is the designer's own, not the engine's; saying where the
- * recognition came from is what makes that reviewable rather than surprising.
+ * no longer emits, so the designer cannot infer them from the plan in front of them. A rename gets a style here,
+ * and so does a brand that stops writing it (a dropped breakpoint), so the note says where the recognition came from
+ * and never that somebody renamed it (#6140).
  */
 const styleNote = (p: PrunePlan): string => {
   const named = p.styles.filter((g) => g.byProvenance.length);
@@ -915,7 +916,7 @@ const styleNote = (p: PrunePlan): string => {
   const list = named.map((g) => `${g.kind} → ${g.byProvenance.join(', ')}`).join('; ');
   const one = named.reduce((n, g) => n + g.byProvenance.length, 0) === 1;
   return ` ${list} ${one ? 'is' : 'are'} outside the groups this theme emits, and ${one ? 'is' : 'are'} ` +
-    `included because ${one ? 'its' : 'their'} description is one the engine wrote — a renamed style.`;
+    `included because ${one ? 'its' : 'their'} description is one the engine wrote.`;
 };
 
 /** `color and core`, `color, core and text-spacing`. */
@@ -1011,7 +1012,7 @@ export const pruneAppliedSummary = (r: PruneResult): string => {
  */
 export const PRUNE_COPY = {
   /** #6140, DRAFT: what a confirm kept because it may be somebody's. */
-  keptAsks: (names: readonly string[]): string => `Kept, as Prism3 can't be sure ${names.length === 1 ? 'it is' : 'they are'} only its own: ${names.slice(0, 5).join(', ')}${names.length > 5 ? ` and ${names.length - 5} more` : ''}. Tick ${names.length === 1 ? 'it' : 'them'} in Update file › Clean up to remove ${names.length === 1 ? 'it' : 'them'}.`,
+  keptAsks: (names: readonly string[]): string => `Kept, as Prism3 can't be sure of these: ${names.slice(0, 8).join(', ')}${names.length > 8 ? ` and ${names.length - 8} more` : ''}. To remove any, tick them in Update file › Clean up.`,
   /** #5262 (owner decision (b), 2026-12-11): Clean up judges against the brand the file holds, and this file holds none,
    *  so there is nothing to judge against. Approved by the owner (2026-12-11). */
   noBrand: 'Nothing removed — this file holds no Prism3 brand to check against. Run Update file with Theme ticked first.',

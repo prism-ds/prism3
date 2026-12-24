@@ -67,7 +67,7 @@ Object.assign(file, {
 });
 
 const g = globalThis as Record<string, unknown>;
-g.figma = file; g.__html__ = ''; g.PRISM3_BUILD = '2026-12-14T00:00:00Z tree-test0000';
+g.figma = file; g.__html__ = ''; g.PRISM3_BUILD = '2026-12-14T00:00:00Z tree-test0000'; g.PRISM3_DEV = false;
 const log = console.log;
 console.log = (...a: unknown[]) => { if (typeof a[0] === 'string' && a[0].startsWith('[prism3')) return; log(...a); };
 
@@ -148,6 +148,26 @@ const plant = (tag: string): Record<string, () => boolean> => {
     `#5198 s4 hold/held survive: the held grid style, collection's stale variables, stranded collection, mode and set's labels are all still in the file (${JSON.stringify({ applied: r?.applied, ok: r?.ok, kept })})`);
   ok(r?.applied === true && Object.values(gone).every(Boolean),
     `#5198 s4 hold/the rest goes: the grid style, the other collection's stale variables, the stranded collection, the mode and the set's labels not held are removed (${JSON.stringify({ gone, summary: String(r?.summary ?? '').slice(0, 200) })})`);
+}
+
+// ── #6140, the second review of #6479: WHAT AN AGENT IS TOLD, over its own link. Its check lists items, and a confirm that keeps
+// them all says only that: never that the file held nothing stale. Each is named with its kind, since a style and a mode share
+// `xl` here, and nobody renamed the style. EXPECTED is typed. Mutations: `quiet` without `keptNow` → `#6140 agent/confirm`; the
+// kinds left off `holdWith`'s names → `#6140 agent/kinds`; `a renamed style` put back → `#6140 agent/check`.
+{
+  const at = plant('g');
+  furniture = [];
+  const other = (at.otherName as unknown as () => string)();
+  await send({ type: 'agent-link', on: true }, ['agent-link-state']);
+  const run = async (id: string, args: unknown): Promise<any> => (await send({ type: 'agent-command', command: { v: 1, id, cmd: 'prune', args, issuedAt: '2026-12-24T00:00:00Z' } }, ['agent-result']))?.result;
+  const check = await run('g1', { input: THREE, confirm: false });
+  const said = JSON.stringify(check?.result ?? check);
+  ok(check?.ok === true && /grid → xl is outside/.test(said) && !/renamed/.test(said.replace(/"renamed":/g, '')), `#6140 agent/check: the check names the dropped grid style, and never says somebody renamed it (${said.slice(0, 700)})`);
+  const done = await run('g2', { input: THREE, confirm: true, previewHash: check?.result?.data?.prunePlan ? check.result.data.previewHash : '' });
+  const summary = String(done?.result?.verdict?.summary ?? '');
+  ok(done?.ok === true && /^Kept, as Prism3 can't be sure of these: /.test(summary) && !/no stale items|Nothing removed/.test(summary) && at.styleXl() && at.modeXl() && at.otherVars(), `#6140 agent/confirm: a confirm that kept everything says only that it was kept ("${summary}")`);
+  ok(['grid style xl', 'layout mode xl', `variables in ${other}`, `collection ${(at.strandedAName as unknown as () => string)()}`].every((x) => summary.includes(x)), `#6140 agent/kinds: each kept item is named with its kind ("${summary}")`);
+  await send({ type: 'agent-link', on: false }, ['agent-link-state']);
 }
 
 // ── #6140, #6415 (Q-HE7 A): NOBODY TICKED ANYTHING, which is what an agent's confirm says. Whatever may be somebody's stays:
