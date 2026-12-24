@@ -28,7 +28,7 @@ export const ARG_KEYS: { [C in Exclude<AgentCmd, 'run-code'>]: ArgKeys<C> } = {
   'audit-frames': { ids: 1, legacy: 1, nameRule: 1 },
   snapshot: { id: 1, scale: 1 },
   activity: { since: 1, limit: 1 },
-  'panels-clean': { confirm: 1, of: 1 },
+  'panels-clean': { confirm: 1, previewHash: 1, of: 1 },
   'add-queue': { ids: 1, on: 1 },
   'updates-off': { def: 1, off: 1 },
   'docs-select': { output: 1, choice: 1, add: 1, remove: 1 },
@@ -42,6 +42,7 @@ export const ARG_KEYS: { [C in Exclude<AgentCmd, 'run-code'>]: ArgKeys<C> } = {
   annotate: { ...PREVIEWED, add: 1, update: 1, remove: 1 },
   'set-text': { ...PREVIEWED, edits: 1 },
   'size-usage': { defs: 1 },
+  'stop-run': { id: 1 },
   'scan-facts': { op: 1, scope: 1, budgetMs: 1, sliceBytes: 1, run: 1, k: 1 },
 };
 

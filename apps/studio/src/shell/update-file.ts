@@ -7,7 +7,8 @@
  * THE BUTTON (#5866, owner decisions, 2026-12-22). The bar's one black button: "Updates", then N in a solid circle while N
  * items are counted (the badge's live recount, below). It opens and closes the drawer, and says so (`aria-expanded`). It
  * says what waits for the person and nothing else: a run, theirs or an agent's, changes nothing it draws (the rail shows
- * the run); only its name follows the run. "Done" or "Failed", with its mark, takes the count's place until it is seen.
+ * the run); only its name follows the run. A run that finished, or that the person stopped, is said by a toast
+ * (Q5866.10 A, 2026-12-24). A failure, or a run that left something to look at, takes the count's place until it is seen.
  *
  * THE DRAWER (#5198 slice 1, owner 2026-12-09: reverses S1's "beside the page"). An overlay about 540 wide on the window's
  * right edge, over a scrim that dims the page; the page is no longer pushed. Below 604px it is the window less the left
@@ -76,9 +77,9 @@
  * shows the Queue, read afresh. Closing the drawer after the receipt was seen takes it away too.
  *
  * UNSEEN (#4992 S4, board B12; #5866): a run that ends while the receipt is not in view (the drawer closed, in the rail, or
- * on another tab) leaves the top bar's button saying so, "Done" or "Failed" in the count's place, until the drawer is opened
- * on it. A result History holds that nobody has seen (an agent's, Draw specs) says the same (`Activity.state`), until History
- * shows it; of two, the worse is drawn. It also marks the History tab (#5824, owner decision, 2026-12-22, which replaced
+ * on another tab) is said by a toast (`toast.ts`), or, when it failed or left something to look at, by the top bar's
+ * button, in the count's place, until the drawer is opened on it. A result History holds that nobody has seen (an agent's,
+ * Draw specs) does the same (`Activity.state`), until History shows it; of two, the worse is drawn. It also marks the History tab (#5824, owner decision, 2026-12-22, which replaced
  * S4's opening on History: every opening shows the Queue).
  *
  * HISTORY (#4992 S4): Activity, as the drawer's third tab (`activity.ts` draws its rows). The full-width bar at the
@@ -95,12 +96,13 @@ import { sizesKey, sizesOfferFor, offReasonOf, awaitingRead, badgeParts, blocked
 import type { CheckedSetView, IconOfferView, SizesOfferView } from '../write-adapter';
 import type { StripView } from '../state/status-strip';
 import { HISTORY_COPY, RUN_COPY, type Activity, type HistoryState, type Kind, type UpdateReading, historyWords } from './activity';
+import { mountToast } from './toast';
 import type { KeptRow } from '../../../plugin/src/history-record';
 import type { HostSession, UpdateProgress } from '../state/host-session';
 import type { OutputChoice } from '../../../plugin/src/output-choice';
 import type { PruneGroups, PruneHold } from '../../../plugin/src/messages';
 import type { ThemeDetail, ValueKind } from '../../../plugin/src/theme-detail';
-import { armEnter, entering, glyph, h, holdInert, hook, marked, tileGlyph, trapTab, unmarked, type Glyph } from './dom';
+import { armEnter, entering, glyph, h, holdInert, hook, keepSpins, marked, tileGlyph, trapTab, unmarked, type Glyph } from './dom';
 import { ROW_TILES, type RowTileName } from '@prism3/engine';
 
 export type UpdateFileLend = {
@@ -226,7 +228,9 @@ export const watchUpdateRun = (fn: (line: string | null) => void): (() => void) 
 export type AgentRunView = { readonly id: string; readonly title: string; readonly progress: { readonly done: number; readonly total: number } | null;
   readonly stopsAfter: 'set' | 'table' | null;
   /** #5823: the set it is on, by name, when it says; how long it has run; and a person's own write, never an agent's. */
-  readonly item: string | null; readonly clock: string; readonly own?: true };
+  readonly item: string | null; readonly clock: string; readonly own?: true;
+  /** #5621: how long ago it last moved, once it has counted some work and then said nothing for a minute. */
+  readonly moved?: string | null };
 
 /** #4992 S4: the last run as it ended: its reading (History's), and how each set the build queue added went. */
 export type RunEnd = { readonly reading: UpdateReading; readonly built: (id: string) => 'ok' | 'warn' | 'bad' | null };
@@ -260,7 +264,9 @@ type RunRows = { readonly groups: readonly { readonly title: string; readonly ro
 /** #4992 S4 (board B4): the Done receipt: the rows the run checked out, each with how it went (`skip`: never reached),
  *  the run's tone, its verdict's words and how long it took. `seen` once the Queue tab showed it in an open drawer. */
 type Receipt = { readonly groups: readonly { readonly title: string; readonly rows: readonly { readonly row: PlanRow; readonly tone: RowTone | 'skip'; readonly word: string }[] }[];
-  readonly kind: Kind; readonly verdict: string; readonly took: string | null; readonly done: number; readonly total: number; seen: boolean };
+  readonly kind: Kind; readonly verdict: string; readonly took: string | null; readonly done: number; readonly total: number; seen: boolean;
+  /** #5866 (Q5866.10 A): a toast says this run's end, so the button is left alone; and whether the person stopped it. */
+  readonly toast: boolean; readonly stopped: boolean };
 /** #5867: whether a group says how many rows it holds; Theme, File and Unused icons are always one row. A function, not a
  *  set: a module-level call would keep this plugin-only view in the web bundle (`test-prod-bundle.ts`). */
 const isCounted = (title: string): boolean => title === UPDATE_COPY.components || title === UPDATE_COPY.groupDocsOnly || title === UPDATE_COPY.cantUpdate;
@@ -280,7 +286,7 @@ const RAIL_LINGER_MS = 1000;
 /** Mount the button and the drawer. The bar places `button`; the frame places `layer`, whose drawer is fixed to the
  *  window's right edge and takes its width from the frame while open (`chrome.css`). */
 export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], activity: Activity | null = null, strip: (() => StripView) | null = null):
-  { readonly button: HTMLButtonElement; readonly layer: HTMLElement; readonly status: HTMLElement } => {
+  { readonly button: HTMLButtonElement; readonly layer: HTMLElement; readonly status: HTMLElement; readonly toast: HTMLElement } => {
   const button = hook(h('button', 'p3-btn p3-btn-primary p3-upd-btn'), 'update-file');
   button.type = 'button';
   button.setAttribute('aria-expanded', 'false');
@@ -289,7 +295,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   // its words ride the button's name, so the name says the same count.
   const badge = hook(h('span', 'p3-upd-badge'), 'update-badge');
   badge.setAttribute('aria-hidden', 'true');
-  // #4992 S4 (B12), #5866: a result not yet seen, its mark and "Done" or "Failed", in the count's place.
+  // #4992 S4 (B12), #5866: a failure, or a run that left something to look at, not yet seen: its mark and word, in the
+  // count's place, until the message card (#5484) says them. Every other end is the toast's (Q5866.10 A).
   const result = hook(h('span', 'p3-upd-result'), 'update-unseen');
   result.setAttribute('aria-hidden', 'true');
   button.append(hook(h('span', 'p3-btn-label', UPDATE_COPY.button), 'update-label'), badge, result);
@@ -298,6 +305,13 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   // "Still working on …" during a run, and the read after open), beside the top bar where the frame places it.
   const status = hook(h('span', 'p3-sr p3-live'), 'status-live');
   status.setAttribute('role', 'status');
+  // #5866 (Q5866.10 A): a finished or stopped run, said at the window's foot. Not over the Queue, whose receipt says it, nor
+  // over History or a Clean up that show it, nor in the strip, where Figma's own notice says it (#533).
+  const toast = mountToast('run-toast', cleanups);
+  activity?.onEnd((k, words) => {
+    if (open && (tab === 'history' || (k === 'update' ? tab === 'queue' : k === 'prune' && tab === 'clean'))) return;
+    if (!document.documentElement.hasAttribute('data-strip')) toast.say(words);
+  });
   // #4992 S4: History's rows wait in the layer, hidden, while their tab is not shown, so they stay in the document.
   const history = activity?.history ?? null;
   const park = (): void => { if (history && history.parentElement !== layer) { activity!.shown(false); layer.append(history); } };
@@ -390,9 +404,6 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   /** #5190: the read after open was showing at the last repaint, so its end takes a rail holding it away. */
   let readWas = false;
   let runTheme = false;
-  /** #4992 S2: the next answer to the file's read is the run's own, measured against a brand the Queue's defaults don't
-   *  pick; the Queue waits past it for the read it asked itself. */
-  let skipRead = false;
   let said: string | null = null;
   /** #4992 S2: the polite line, kept beside the drawer (not inside its repaint), so it is announced as it changes. */
   const live = hook(h('p', 'p3-sr'), 'update-run-live');
@@ -425,7 +436,6 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   /** Read the file afresh, as the drawer opening does and as Check again does: the ticks start from their defaults.
    *  #4992 S2: `ask` false as a run ends with the drawer open, since the run's end asks the file itself (`main.ts`). */
   const readAfresh = (ask = true): void => {
-    skipRead = false;
     checkedFor = null;
     rechecking = false;
     shownFile = null;
@@ -470,6 +480,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     if (open) { tab = 'queue'; paint(); focusTab(); return; }
     railed = false;
     endLinger();
+    toast.hide();
     open = true;
     tab = 'queue';
     pruneAsked = false;
@@ -713,10 +724,12 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   };
   /** #5867: a row's status in the checkbox's place: the check, the warning or the error once done, the spinner while it
    *  runs, a dot while it waits, a dash where the run never got to it. Its word at the row's end says it, so it is hidden. */
-  const statusLead = (state: RowRunState | 'skip', tone: RowTone): HTMLElement => {
+  const statusLead = (state: RowRunState | 'skip', tone: RowTone, key = ''): HTMLElement => {
     const lead = h('span', 'p3-upd-boxgap p3-upd-lead-mark');
     lead.setAttribute('aria-hidden', 'true');
-    lead.append(state === 'done' ? glyph(KIND_MARK[tone]) : state === 'skip' ? glyph('dash') : h('span', state === 'running' ? 'p3-spin p3-upd-runmark' : 'p3-upd-wait'));
+    const ring = h('span', state === 'running' ? 'p3-spin p3-upd-runmark' : 'p3-upd-wait');
+    if (state === 'running') ring.dataset.spin = key;
+    lead.append(state === 'done' ? glyph(KIND_MARK[tone]) : state === 'skip' ? glyph('dash') : ring);
     return lead;
   };
   /** #4992 S2 (board B2): the Queue while a run goes: its card (`runCard`), then each group's rows, done, running or waiting. */
@@ -755,7 +768,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         el.dataset.id = x.ids.length === 1 ? x.ids[0] : x.key;
         if (x.out === 'held') el.dataset.held = 'true';
         if (!x.out) { el.dataset.state = state; el.dataset.tone = tone; }
-        const lead = x.out ? h('span', 'p3-upd-boxgap') : statusLead(state, tone);
+        const lead = x.out ? h('span', 'p3-upd-boxgap') : statusLead(state, tone, x.key);
         if (x.out === 'blocked') lead.append(hook(glyph('warn'), 'update-blocked-mark'));
         const tile = tileOf(r.catalog, x.tile);
         const text = h('div', 'p3-upd-qtext');
@@ -815,7 +828,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const worst: Kind = all.some((x) => x.tone === 'bad') ? 'bad' : all.some((x) => x.tone === 'warn' || x.tone === 'skip') ? 'warn' : 'ok';
     const u = end?.reading;
     return { groups, kind: u?.kind ?? worst, verdict: u?.verdict ?? UPDATE_COPY.go, took: u?.took ?? null,
-      done: all.filter((x) => x.tone !== 'skip').length, total: all.length, seen: false };
+      done: all.filter((x) => x.tone !== 'skip').length, total: all.length, seen: false,
+      // A stopped run that also left something to look at is said twice: by the toast, and by the button.
+      toast: !!u?.say && !(u.stopped && u.look), stopped: !!u?.stopped };
   };
   /** #5198 slice 5 (owner, 2026-12-09: "Held and Can't update are new results on it"): the run's rows for its receipt in
    *  History, in the Queue's groups as the run drew them, each with how it went as the Done receipt reads it, a row this
@@ -921,7 +936,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const mark = glyph('agent');
     mark.setAttribute('aria-hidden', 'true');
     const card = runCard({ role: 'update-agent-row', title: h('h3', 'p3-upd-runtitle', a.own ? a.title : UPDATE_COPY.agentRun(a.title)), bar, stop, ...(a.own ? {} : { mark }),
-      lines: [count, ...(say ? [hook(h('p', 'p3-sub p3-upd-runtext', say), 'update-agent-line')] : [])] });
+      lines: [count, ...(a.moved ? [hook(h('p', 'p3-sub p3-upd-runtext', a.moved), 'update-agent-moved')] : []), ...(say ? [hook(h('p', 'p3-sub p3-upd-runtext', say), 'update-agent-line')] : [])] });
     card.dataset.id = a.id;
     return card;
   };
@@ -1558,7 +1573,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const go = hook(h('button', 'p3-btn p3-btn-primary p3-upd-go'), 'update-go');
     go.type = 'button';
     go.dataset.key = 'go';
-    go.textContent = fresh ? UPDATE_COPY.goFresh : lib.count ? UPDATE_COPY.goLibrary(lib.count) : UPDATE_COPY.go;
+    // #6297: it names the setup only where this run does one, so it follows Set up file's checkbox.
+    go.textContent = fresh && steps.includes('setup') ? UPDATE_COPY.goFresh : lib.count ? UPDATE_COPY.goLibrary(lib.count) : UPDATE_COPY.go;
     // #4992 S5 (board B10): the queue waits behind an agent's write, and nothing starts by itself when it ends (A).
     go.disabled = steps.length === 0 || !!r.off || waiting || rereading || !!r.agent;
     if (r.off) go.title = r.off;
@@ -2001,15 +2017,16 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     liveAtOpen = r.liveDue;
     // With Theme not due before or after, the sets are measured against the file's own brand, which hasn't moved.
     if (touched || !(was || now) || r.fileSets?.setUp === false) return;
-    // The read asked before this answer may still be out: it is passed over for the one asked now.
-    if (awaitingRead(r.fileSets, asked)) skipRead = true;
-    else asked = r.fileSets;
+    // The read asked before this answer may still be out: its answer is passed over for the one asked now (#5083).
+    if (!awaitingRead(r.fileSets, asked)) asked = r.fileSets;
     if (ticks) { ticks = { ...ticks, theme: now }; rechecking = true; }
     checkedFor = null;
     seen.clear();
     lend.check(now);
   };
-  const paint = (): void => {
+  /** #6313: a repaint rebuilds the drawer and moves History's rows into the new one; the spinners in both go on turning. */
+  const paint = (): void => keepSpins(layer, repaint);
+  const repaint = (): void => {
     if (removing.length) advance();
     const r = lend.read();
     // #4992 S5 (B8), #5866: an agent's write is in the button's name, and never opens the drawer.
@@ -2032,9 +2049,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         readAfresh(false);
         // The run's read measures against the brand the run left (#3023 Q701 B: the stored one, unless it wrote Theme). The
         // Queue's defaults pick the panel's while Theme is due (#3422 Q44 A), so it asks again with that brand, as an
-        // opening does, and waits past the run's answer. Asked once the run's end has made its own read (this repaint runs
-        // inside it), so the host answers the run's first.
-        if ((themeDueOf(liveAtOpen) || lend.read().fileSets?.setUp === false) && !runTheme) { skipRead = true; queueMicrotask(() => { if (skipRead) lend.check(true); }); }
+        // opening does. Asked once the run's end has made its own read (this repaint runs inside it), so this is the last
+        // one asked, and the run's answer is passed over whichever lands first (#5083).
+        if ((themeDueOf(liveAtOpen) || lend.read().fileSets?.setUp === false) && !runTheme) queueMicrotask(() => lend.check(true));
       }
     }
     runWas = !!r.run;
@@ -2046,6 +2063,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // own first row said afresh, or, with the drawer closed and no rail, waits and brings it.
     const job = jobOf(r);
     if (job !== jobWas) {
+      if (job !== null) toast.hide();
       endWait();
       endLinger();
       if (railed) railSaid = null;
@@ -2055,11 +2073,6 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     }
     const solo = r.run ? null : ag ?? r.own ?? null;
     if (r.run) { runTheme = r.run.steps.includes('theme'); lastSteps = r.run.steps; lastStopping = r.run.stopping; receipt = null; }
-    // The run's own answer passes; the Queue's read is the next. Consumed here, on every repaint whichever tab is shown, so
-    // both answers landing while Clean up is open still leave the Queue on the second. It takes the first answer as the
-    // run's: the run asks first, and its read is the quicker (it just wrote those sets). The answers carry no tag to tell
-    // them apart (#5083).
-    if (skipRead && asked !== undefined && r.fileSets && r.fileSets !== asked && !r.fileSets.partial) { skipRead = false; asked = r.fileSets; }
     takeCount(r);
     rows = r.run ? runRowsOf(r, r.run, r.runNow()) : null;
     const partsNow = badgeParts(r.catalog, r.fileSets, r.liveDue, r.queue, r.guides);
@@ -2068,28 +2081,33 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // its word in the count's place, and its name. #5866: a result History holds that nobody has seen, an agent's or a
     // person's, says so too.
     if (receipt && open && tab === 'queue') receipt.seen = true;
-    const unseenRunNow = receipt && !receipt.seen ? receipt.kind : null;
+    const unseenRunNow = receipt && !receipt.seen && !receipt.toast ? receipt.kind : null;
     const hs: HistoryState = activity?.state() ?? { running: 0, unseen: null, word: null };
+    // #5866: the button's name says of History only what the button shows; the History tab marks the rest.
+    const inName: HistoryState = { ...hs, unseen: hs.word };
     if (!drawn || jobOf(r) === null) drawn = { parts: partsNow, n: nNow, unseenRun: unseenRunNow, unseen: worseOf(unseenRunNow, hs.word) };
     const { parts, n, unseenRun, unseen } = drawn;
-    result.replaceChildren(...(unseen ? [glyph(KIND_MARK[unseen]), UPDATE_COPY.unseen[unseen]] : []));
+    // #5866: a run the person stopped never reads "Done".
+    const halted = !!unseenRun && !hs.word && !!receipt?.stopped;
+    const word = unseen && (halted ? UPDATE_COPY.unseenStopped : UPDATE_COPY.unseen[unseen]);
+    result.replaceChildren(...(unseen ? [glyph(KIND_MARK[unseen]), word!] : []));
     result.dataset.kind = unseen ?? '';
     result.hidden = !unseen;
     badge.textContent = n && !unseen ? String(n) : '';
     badge.hidden = !n || !!unseen;
-    const name = [unseenRun ? UPDATE_COPY.unseenName(unseenRun) : n ? UPDATE_COPY.badgeName(parts) : '', historyWords(hs)].filter(Boolean);
+    const name = [unseenRun ? (halted ? UPDATE_COPY.unseenStoppedName : UPDATE_COPY.unseenName(unseenRun)) : n ? UPDATE_COPY.badgeName(parts) : '', historyWords(inName)].filter(Boolean);
     const named = !name.length ? '' : name[0].startsWith(UPDATE_COPY.button) ? name.join(', ') : [UPDATE_COPY.button, ...name].join(', ');
     // The name opens with the words the button shows, "Updates Failed" (WCAG 2.5.3).
-    if (named) button.setAttribute('aria-label', unseen ? named.replace(UPDATE_COPY.button, `${UPDATE_COPY.button} ${UPDATE_COPY.unseen[unseen]}`) : named); else button.removeAttribute('aria-label');
+    if (named) button.setAttribute('aria-label', unseen ? named.replace(UPDATE_COPY.button, `${UPDATE_COPY.button} ${word}`) : named); else button.removeAttribute('aria-label');
     // #4219, #4992 S4: the strip's polite line, which the strip at the foot said until S4: "Still working on …" during a
     // run, and the read after open.
     const v = strip?.() ?? null;
     const say = v?.kind === 'running' ? v.still ?? '' : v?.kind === 'reading' ? v.what : '';
     if (status.textContent !== say) status.textContent = say;
     // #5866: while a run goes only the button's name says so, on every page: the rail draws it.
-    if (rows) button.setAttribute('aria-label', [UPDATE_COPY.runName(rows.done, rows.total), historyWords(hs)].filter(Boolean).join(', '));
+    if (rows) button.setAttribute('aria-label', [UPDATE_COPY.runName(rows.done, rows.total), historyWords(inName)].filter(Boolean).join(', '));
     // #4992 S5 (B8): an agent's write: named for the run; History's own count of it is not said twice.
-    if (ag) button.setAttribute('aria-label', [UPDATE_COPY.agentName(ag.title), historyWords({ ...hs, running: 0 })].filter(Boolean).join(', '));
+    if (ag) button.setAttribute('aria-label', [UPDATE_COPY.agentName(ag.title), historyWords({ ...inName, running: 0 })].filter(Boolean).join(', '));
     // #4992 S3 (board B11): the minimized strip says how many rows are done, and the row running now.
     // #5190: the read after open too, in the words and count the drawer's head gives it.
     const stripLine = rows ? UPDATE_COPY.stripRun(rows.done, rows.total, rows.running?.name ?? null) : rv && !ag ? (rv.n ? `${rv.what} · ${rv.n}` : rv.what) : null;
@@ -2220,7 +2238,11 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     tabs.append(...tabBtns);
     // #3150: the Queue lands once the file is read; it fades in where "Checking the file…" stood.
     const reading = body.some((b) => b.dataset.p3 === 'update-checking');
-    if (waited && !reading) armEnter('update-rows');
+    if (waited && !reading) {
+      armEnter('update-rows');
+      // #6323: how that read ended, said once in the words shown: why it failed, what is due, or that nothing is.
+      if (!r.run && !receipt) live.textContent = body.find((b) => b.dataset.p3 === 'update-read-error')?.textContent ?? (n ? UPDATE_COPY.badgeName(parts) : UPDATE_COPY.empty);
+    }
     if (entering('update-rows')) for (const b of body) b.dataset.land = 'true';
     waited = reading;
     const bodyEl = hook(h('div', 'p3-bardlg-col p3-upd-body p3-upd-deck'), 'update-body');
@@ -2276,8 +2298,12 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const ae = layer.querySelector('[data-p3="update-agent-clock"]');
     const solo = lend.read().agent ?? lend.read().own;
     if (ae && solo) ae.textContent = solo.clock;
-    const shown = layer.querySelector('[data-p3="update-run-still"]') !== null;
-    if (!!n?.still !== shown) paint();
+    // #5621: the line's minutes change in place, so a paused run never repaints the drawer. Each line is its run card's, so on
+    // a tab that doesn't draw the card (History, Clean up) neither is wanted, and nothing there is repainted for it.
+    const lines = [['update-run-still', el ? n?.still : null], ['update-agent-moved', ae ? solo?.moved : null]] as const;
+    const at2 = lines.map(([k]) => layer.querySelector(`[data-p3="${k}"]`));
+    if (lines.some(([, t], i) => !!t !== !!at2[i])) { paint(); return; }
+    lines.forEach(([, t], i) => { if (t && at2[i]!.textContent !== t) at2[i]!.textContent = t; });
   };
   /** #4992 S3 (boards B3, B11): the run in the right rail. Expand at its top; a ring filled by the rows done, the count in
    *  it; the row running now (else what the step is doing) and the clock, down the rail; Stop at its foot. Rebuilt on each
@@ -2377,5 +2403,5 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   activity?.watch(paint);
   cleanups.push(() => layer.replaceChildren());
   paint();
-  return { button, layer, status };
+  return { button, layer, status, toast: toast.node };
 };

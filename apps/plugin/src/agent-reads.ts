@@ -415,7 +415,7 @@ export const context = async (host: ReadHost, facts: ContextFacts) => {
   // The commands that write nothing to the file: `status`, `readback` and the read commands (`commands.json` says
   // "Nothing" for each; `test-agent-bridge.ts` `context/commands` holds this list to it).
   // `scan-facts` (#2853) writes nothing too. Every build answers it since #2075 S2 (owner decision Q-SA11 A).
-  const reads = new Set<string>(['status', 'readback', ...READ_COMMANDS, SCAN_FACTS]);
+  const reads = new Set<string>(['status', 'readback', ...READ_COMMANDS, SCAN_FACTS, 'stop-run']);
   return {
     file: { ...facts.file, pages: host.root.children.length },
     prism3: facts.prism3,
