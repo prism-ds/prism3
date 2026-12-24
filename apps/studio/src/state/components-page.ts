@@ -35,6 +35,3 @@ export const setComponentsPage = (patch: Partial<ComponentsPageState>): void => 
 
 /** Be told when the state moves. Returns the release. */
 export const watchComponentsPage = (f: () => void): (() => void) => { watchers.add(f); return () => watchers.delete(f); };
-
-/** Back to the page's opening state (tests). */
-export const resetComponentsPage = (): void => { state = { open: new Set(), optsOpen: new Set(), focus: null }; };

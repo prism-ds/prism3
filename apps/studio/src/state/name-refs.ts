@@ -389,7 +389,6 @@ export const MODE_REFS: readonly ModeRef[] = [
     : [`Outline hover fill ${k}: ${String(v)}`])),
 ];
 
-export const NAME_REFS: readonly NameRef[] = [...PALETTE_REFS, ...COLUMN_REFS, ...MODE_REFS];
 
 // ── the cascades every writer runs ──────────────────────────────────────────────────────────────
 
