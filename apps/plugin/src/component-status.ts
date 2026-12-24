@@ -1,6 +1,5 @@
 /**
- * WHETHER A COMPONENT MATCHES ITS DEFINITION, AND WHETHER A SHEET OF IT IS OUT OF DATE (#4365 PR 2). Pure, and run in the
- * panel. Two questions with two answers:
+ * WHETHER A COMPONENT MATCHES ITS DEFINITION, AND WHETHER A SHEET OF IT IS OUT OF DATE (#4365 PR 2). Pure. Two questions with two answers:
  *
  * THE STATUS lays what was read (`component-read.ts`) against the definition resolved for the file's own brand
  * (`componentSpec` of the materialized definition), and lays that against what Prism3's records say

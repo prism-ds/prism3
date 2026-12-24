@@ -17,7 +17,7 @@ import type { ComponentSpec } from '@prism3/engine/components';
 import { CANNOT_KNOW, MISSING_NAMED, NOT_READ, ROOT, layerPath, type Followed, type ReadAxis, type ReadPaint, type ReadRow, type ReadSpec } from './component-read';
 import type { RedlineMark, SheetCell, SheetPlan, SheetSection, SheetTable } from './component-sheet-model';
 import { trimNum } from './format-px';
-import { fingerprintOf, printText, seeThrough, statusLines, type Status } from './component-status';
+import { seeThrough, statusLines, type Status } from './component-status';
 
 /** The most columns a table has room for, and the most cells a sheet draws; rows past that are counted on it. */
 export const COLUMNS = 6;
@@ -114,6 +114,8 @@ const tables = <P>(r: ReadSpec, rows: ReadRow<P>[], key: string[], across: (a: R
 
 export interface SheetContext {
   status: Status[];
+  /** What it is drawn from (`printText`). */
+  print: string;
   /** The component's definition for this file's brand, where it has one: what a file can't hold, and a number's rule. */
   spec?: ComponentSpec | null;
   /** Prism3 built it: its guidance is written, though maybe not in this file. */
@@ -239,7 +241,7 @@ export const planSheet = (r: ReadSpec, key: string | undefined, ctx: SheetContex
       ...(root ? [{ title: 'Names', text: SHEET_WORDS.names(root) }] : []),
       ...(r.remote ? [{ title: 'Where it was read', text: 'From a library, through a copy placed in another file.' }] : []),
     ],
-    sections, print: printText(fingerprintOf(r)),
+    sections, print: ctx.print,
   };
 };
 

@@ -78,9 +78,9 @@ import { builtDocBlockItem, docBlockListed, ensureDocBlock, docBlockNote, docBlo
 import { coverDue, coverIsWork, coverLine, drawCover, holdsCover, type CoverApi, type CoverOutcome, type CoverRoot } from './cover-frame';
 import { readFacts, targetOf, type FactsHost } from './component-facts';
 import { coordinate } from './component-facts-model';
-import { definitionOrder, specOfFacts } from './component-read';
+import { sheetRead } from './component-sheet-read';
 import { varsById } from './drawn';
-import { readRecords, specFor } from './component-records';
+import { readRecords } from './component-records';
 import { drawSheet, writtenFor, type SheetApi } from './component-sheet';
 import { clearOrphanSpecPanels, drawSpecPanel, ownSpec, planSpecPanel, specItems, specPanelStale, specPanelUnedited, specTargets, type SpecApi, type SpecOutcome } from './spec-panel';
 import { COVER_HELD, COVER_OFF, readDocSettings, readStoredCover, readStoredPanels, saveDocSettings, writeDocSettings } from './doc-settings'; import { NONE_KEPT, keeps, outputChoiceOf, usageOf, withDrawn, withPicked, type OutputChoice } from './output-choice'; import { SPEC_PANEL_KEY, readSpecTag } from './spec-tag'; import { readRecord, writeRecord } from './file-record';
@@ -2751,13 +2751,12 @@ const drawSelectedSheet = async (outer: ActionSink): Promise<void> => {
     const materialize = brand === undefined ? null : materializerFor(brand);
     const records = await readRecords(target.target, (id) => (materialize ? figmaAnatomySet(materialize(componentDefs.find((d) => d.id === id)!), { swapTarget: SWAP_TARGET }) : null), { pause, vars: await varsById(figma) });
     const written = await writtenFor(page as never, { id: facts.id, name: facts.name, ...(facts.key ? { key: facts.key } : {}) });
-    // Put in order here and planned in the panel: neither bundle has the room for both (`size-budget.json`).
-    const spec = specFor(records, materialize), read = specOfFacts(facts, spec ? definitionOrder(spec.axes) : undefined);
+    const ready = sheetRead(facts, records, materialize);
     const id = ++sheetReads;
     const answer = await new Promise<Extract<UiToMain, { type: 'sheet-plan' }> | null>((resolve) => {
       sheetPlans.set(id, resolve);
       setTimeout(() => resolve(null), SHEET_PLAN_MS);
-      postToUi({ type: 'sheet-facts', id, read, ...(facts.key ? { key: facts.key } : {}), records, spec, written, ...(readDocSettings(figma.root).sheetLeaveOut ? { leaveOut: true } : {}), ...(brand?.name ? { brand: brand.name } : {}) });
+      postToUi({ type: 'sheet-facts', id, ...ready, written, ...(readDocSettings(figma.root).sheetLeaveOut ? { leaveOut: true } : {}), ...(brand?.name && !facts.remote ? { brand: brand.name } : {}) });
     });
     sheetPlans.delete(id);
     if (!answer?.plan) return no('The panel could not lay the sheet out.');

@@ -23,10 +23,7 @@
  * means Button.
  */
 import type { BrandInput } from '@prism3/engine';
-import type { ComponentSpec } from '@prism3/engine/components';
-import type { ReadSpec } from './component-read';
-import type { RecordFacts } from './component-records-model';
-import type { SheetPlan } from './component-sheet-model';
+import type { SheetPlan, SheetRead } from './component-sheet-model';
 import type { AgentLinkState, AgentResult, AgentProgress, AgentCmd, ScanFactsArgs } from './agent-protocol';
 import type { WriteCmd } from './run-guard';
 /** #5563: what a scan reads, the agent link's own `scan-facts` scope. */
@@ -498,10 +495,10 @@ export type Cause = {
 
 /** Messages the main thread sends TO the UI iframe. */
 export type MainToUi =
-  /** #4365 PR 3: what was read of the selected component, for the panel to plan its sheet from. `spec` is
-   *  its definition's for the file's brand, null where it has none or the brand can't be read; `brand`, the brand's name. `written`: the sections somebody has written in on this page's
+  /** #4365 PR 3: what was read of the selected component, for the panel to plan its sheet from. `brand`:
+   *  the file's brand's name. `written`: the sections somebody has written in on this page's
    *  sheets of it. `leaveOut`: the file leaves the ones nobody has written off (Q4365.4 A). */
-  | { type: 'sheet-facts'; id: number; read: ReadSpec; key?: string; records: RecordFacts; spec: ComponentSpec | null; brand?: string; written: string[]; leaveOut?: boolean }
+  | { type: 'sheet-facts'; id: number; brand?: string; written: string[]; leaveOut?: boolean } & SheetRead
   /** Result of an `apply-theme` write: ok + a human summary (counts / any misses) for the UI.
    *
    *  `headline` is a ≤24-char verdict for the status pill; `summary` is the full detail behind it. Two

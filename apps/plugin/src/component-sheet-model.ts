@@ -1,5 +1,9 @@
 /** A component's sheet as the panel plans it and the main thread draws it (#4365 PR 3). Every word and every value is
  *  decided in the plan (`component-sheet-plan.ts`); the drawing (`component-sheet.ts`) adds none. Plain data. */
+import type { ComponentSpec } from '@prism3/engine/components';
+import type { ReadSpec } from './component-read';
+import type { Status } from './component-status';
+
 /** One redline: the part it measures (its path below the specimen's root), what it measures, and its label before
  *  the px (`space/200`, `min height size/md/height`, or `min width 104 · derived`). `px` is set when the label carries
  *  its own number. */
@@ -28,4 +32,13 @@ export interface SheetPlan {
   sections: SheetSection[];
   /** What it was drawn from (`printText`), so a later read can say which blocks are out of date. */
   print: string;
+}
+/** What a plan is made from, as the main thread sends it (`component-sheet-read.ts`). */
+export interface SheetRead {
+  read: ReadSpec; key?: string; status: Status[]; print: string;
+  /** Prism3 built it: its guidance is written, though maybe not in this file. */
+  ours: boolean;
+  /** Its definition's, for the file's brand: what a file can't hold, and a number's rule. Null where it isn't ours, comes from a
+   *  library, or the brand can't be read. */
+  spec: ComponentSpec | null;
 }
