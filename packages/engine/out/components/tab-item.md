@@ -28,7 +28,7 @@ Shown on the default member: selection `unselected`, size `medium`.
 7. **Label** — The tab text, one line: regular when unselected, in the emphasis weight when selected.
 8. **Count** (optional) — An optional count after the label, the shared count badge.
 9. **Indicator** — The 2px bar along the tab's bottom edge. It is always there, so the label sits in the same place in both states. A selected tab paints it in its label's color; an unselected tab paints it in a neutral border color at hover and pressed only, a lighter preview of where the selected bar would go.
-10. **Focus ring** — The shared focus ring, around the whole tab while it has keyboard focus. It can sit on a different tab from the selected one.
+10. **Focus ring** — The shared focus ring, drawn inside the whole tab's edge while it has keyboard focus, so it never covers the next tab and stays whole when the list scrolls. It can sit on a different tab from the selected one.
 
 ## Styles
 
@@ -61,7 +61,7 @@ Use inside Tabs only. A tab names one panel of related content; selecting it sho
 ## Accessibility
 
 - **Keyboard:** Owned by the tab list: arrow keys move between tabs, Home and End go to the first and last, and Tab moves on into the panel.
-- **Focus:** The focus ring marks the focused tab, which can differ from the selected tab when activation is manual.
+- **Focus:** The focus ring is drawn inside the focused tab's edge. It marks the focused tab, which can differ from the selected tab when activation is manual.
 - **Screen readers:** tab (a \<button role="tab">) inside a role="tablist"; aria-selected on every tab and aria-controls naming its panel
 
   aria-selected="true" or "false" on every tab, and aria-controls pointing at its panel. An icon-only tab needs a Tooltip in label mode, which names it. A count is part of the accessible name.

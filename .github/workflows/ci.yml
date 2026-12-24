@@ -306,25 +306,25 @@ jobs:
       # The token-NAME contract (#464). Deliberately NOT part of `regen`: regen rewrites every
       # generated artifact, so if the baseline were regenerated a deleted token would rewrite the
       # baseline to agree with the deletion and both gates would go green. The baseline is only
-      # rewritten by an explicit `--accept`, which itself refuses unless CONTRACT_VERSION has
-      # already been raised by the increment the diff requires.
+      # rewritten by an explicit `--accept`. The change note declares the class, and the fold raises the number.
       - name: Token name contract (breaking-change gate)
         run: npx tsx packages/engine/token-contract.ts --check
 
       # The step above holds the constant to the baseline's recorded number, and both are in the tree, so
       # writing the old number back into both after an --accept passed it (#2334). This reads the baseline
-      # and CONTRACT_VERSION at the merge base (the first parent on main's push run) and requires a MAJOR
-      # increment for a removed or retyped guaranteed path, at least a MINOR for an added one, and the
-      # base's own number when nothing moved. Needs history: the job-level `fetch-depth: 0` above.
-      # The component contract and component schema numbers are held the same way (#3978, #5520), and every
-      # format-history row the base records must be unchanged (#4512).
+      # and CONTRACT_VERSION at the merge base (the first parent on main's push run) and requires the PR's
+      # change note to declare the change at its class (#5976): breaking for a removed or retyped path, additive
+      # for an added one. A PR raises no contract number; the fold raises each once, by the highest class.
+      # Needs history: the job-level `fetch-depth: 0` above. The component contract is held the same way
+      # (#3978, #5520), the component schema by the number its own PR raises, and every format-history row
+      # the base records must be unchanged (#4512).
       - name: "CONTRACT_VERSION moved by the increment the surface needs, against the base (#2334)"
         run: npx tsx packages/engine/lint-contract-version.ts
 
       # #1325 (owner decision Q-CC1 A): the component contract and the component schema, the token contract's
       # pattern one layer over. COMPONENT_CONTRACT_VERSION answers for each def's names, props, values, states,
       # variants and slots; COMPONENT_SCHEMA_VERSION for the shape of one published entry. The baseline,
-      # schema/component-contract.json, is not a regen artifact: only --accept writes it, after the bump.
+      # schema/component-contract.json, is not a regen artifact: only --accept writes it.
       - name: "Component contract and component schema (breaking-change gate, #1325)"
         run: npx tsx packages/engine/component-contract.ts --check
       # #2637 — the agent reference, docs/public/reference/commands.json, still matches the code: every MCP
