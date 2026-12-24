@@ -50,6 +50,7 @@
     { "file": "test-docs-route.ts", "floor": 214 },
     { "file": "test-docs-components.ts", "floor": 290 },
     { "file": "test-shadcn-registry.ts", "floor": 15 },
+    { "file": "test-docs-tokens.ts", "floor": 29 },
     { "file": "test-skills-served.ts", "floor": 49 },
     { "file": "test-docs-releases.ts", "floor": 19 },
     { "file": "test-status-order.ts", "floor": 43 },
