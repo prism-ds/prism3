@@ -1339,6 +1339,21 @@ await new Promise((r) => setTimeout(r, 3000));
   ];
   const off = rows.flatMap(([what, b, more, want]) => { const got = holds(b, at(more)); return got.length === (want ? 1 : 0) && got[0] === want ? [] : [`${what}: ${got.join(' and ') || 'nothing'}, not ${want ?? 'nothing'}`]; });
   ok(off.length === 0, `#5993 WHICH SIZE: get_component says which size, state and icon side each of the button's tokens is for, and its minimum width (off: ${off.join('; ') || 'none'})`);
+  // #6301: an agent built the house brand's button at 104px, the default setting's number, because the implementation
+  // rule printed 88, 104 and 128. The widths below are typed from the two briefs (prism3 sets the multiplier to 1.75,
+  // harbor leaves it), so the answer is checked against the brief and not against the projector.
+  {
+    const said = ['button', 'button-neutral', 'button-destructive'].map((id) => ({ id, line: readFileSync(resolve(HERE, `out/components/${id}.md`), 'utf8').split('\n').find((l) => /minimum width of its height/.test(l)) ?? '' }));
+    const named = said.filter(({ line }) => (line.match(/\d+(\.\d+)?/g) ?? []).some((n) => n !== '8') || !/brand's own component contract/.test(line));
+    ok(named.length === 0, `#6301 BRAND'S OWN WIDTH: each button's minimum-width rule gives no brand's numbers and says where the brand's own are (off: ${named.map((x) => `${x.id}: ${x.line}`).join('; ') || 'none'})`);
+    const brands = JSON.parse(readFileSync(resolve(HERE, 'schema/example-brands.json'), 'utf8')) as Record<string, any>;
+    for (const [id, want] of [['prism3', ['64px', '80px', '104px']], ['harbor', ['88px', '104px', '128px']]] as const) {
+      const own = (await server.call('get_component', { id: 'button', brand: brands[id] })).structuredContent ?? {};
+      const width = own.parts?.find((p: { part: string }) => p.part === 'container')?.fixed?.minWidth;
+      const got = ['small', 'medium', 'large'].map((size) => holds(width, at({ size })).join());
+      ok(got.join() === want.join(), `#6301 get_component with ${id}'s brand gives its own minimum widths, ${want.join(', ')} (got ${got.join(', ')})`);
+    }
+  }
   ok(/aria-disabled/.test(c.accessibility?.aria ?? '') && /Enter/.test(c.accessibility?.keyboard ?? ''), '#5993: get_component carries the accessibility rules (button: keyboard and ARIA)');
   const toast = (await server.call('get_component', { id: 'toast' })).structuredContent ?? {};
   ok(/role="status"/.test(toast.accessibility?.role ?? ''), `#5993: the toast's answer names its live region (${String(toast.accessibility?.role).slice(0, 60)})`);
