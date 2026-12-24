@@ -1062,8 +1062,14 @@ ok(arm.offenders.length === 0, `no file under ${NEW_DIRS.join(', ')} imports src
   ok(seen.has(MAIN) && seen.has(LOADER), `#3429 the web entry's static graph reaches src/main.ts and the loader (${seen.size} modules)`);
   ok(defHits.length === 0, `#3429 the web entry's static graph imports no component definition or projector${defHits.length ? ` — ${defHits.join(', ')} (main.js would carry it)` : ''}`);
   ok(!seen.has(CHUNK), '#3429 the web entry\'s static graph does not reach src/component-specs-chunk.ts: it is loaded at run time, never bundled into main.js');
-  ok(dynamicEdges.length === 1 && dynamicEdges[0]!.startsWith('src/web-component-specs.ts:') && dynamicEdges[0]!.endsWith(` ${CHUNK_SPEC}`),
-    `#3429 the one run-time import in the web's static graph is src/web-component-specs.ts loading ${CHUNK_SPEC} (got ${JSON.stringify(dynamicEdges)})`);
+  // #5913: a browser may keep a failed import for the page's life, so a load after a failure asks for the same chunk at a
+  // new address, which only run time knows. That one computed import is allowed, in the loader, and its address is typed
+  // here. MUTATION: point `again` at another file, or add a third `import()` → this arm.
+  const [first, again, ...more] = dynamicEdges.map((e) => e.replace(/:\d+ /, ' ')).sort();
+  const loaderSrc = readFileSync(LOADER, 'utf8');
+  ok(first === `src/web-component-specs.ts ${CHUNK_SPEC}` && again === 'src/web-component-specs.ts <computed>' && more.length === 0
+    && loaderSrc.includes('await import(again)') && loaderSrc.split('const again = `./component-specs.js?again=${failed}`;').length === 2,
+    `#3429 the web's static graph has one run-time import, src/web-component-specs.ts loading ${CHUNK_SPEC}, and the same chunk again after a failure (got ${JSON.stringify(dynamicEdges)})`);
   const chunkSrc = readFileSync(CHUNK, 'utf8');
   ok(imports(chunkSrc, 'component-specs-chunk.ts').some((i) => i.spec === '@prism3/engine/components'),
     '#3429 src/component-specs-chunk.ts is the carrier: it imports the definitions from @prism3/engine/components');

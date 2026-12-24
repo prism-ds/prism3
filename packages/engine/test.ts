@@ -4956,7 +4956,8 @@ it03: {
         spacious: 'small 20/16/8/12/20/16/8/12/12/12/6/8 · medium 20/16/12/12/20/16/12/12/12/12/12/8 · large 32/20/12/16/32/20/12/16/12/12/12/8',
       },
       'card-number-field': { compact: 'small 12/2/6 · medium 12/4/6 · large 12/6/6', comfortable: 'small 16/4/8 · medium 16/6/8 · large 16/8/8', spacious: 'small 20/6/12 · medium 20/8/12 · large 20/12/12' },
-      textarea: { compact: 'small 12/4 · medium 12/6 · large 12/6', comfortable: 'small 16/6 · medium 16/8 · large 16/8', spacious: 'small 20/8 · medium 20/12 · large 20/12' },
+      // #5483: a large Textarea's block padding is 12 at comfortable, one step above the other fields'.
+      textarea: { compact: 'small 12/4 · medium 12/6 · large 12/8', comfortable: 'small 16/6 · medium 16/8 · large 16/12', spacious: 'small 20/8 · medium 20/12 · large 20/16' },
       select: { compact: 'small 12/2/6 · medium 12/4/6 · large 12/6/6', comfortable: 'small 16/4/8 · medium 16/6/8 · large 16/8/8', spacious: 'small 20/6/12 · medium 20/8/12 · large 20/12/12' },
       'checkbox-row': ROWS, 'radio-row': ROWS,
       'switch-row': { compact: 'small 4/6 · medium 6/8', comfortable: 'small 6/8 · medium 8/12', spacious: 'small 8/12 · medium 12/16' },
@@ -5035,12 +5036,18 @@ it03: {
       skeleton: 'the inset keeps the bar at about two thirds of the line',
       'segmented-control': 'the label-to-track gap is a field\'s stack gap, which docs/28 §5.4 keeps off density',
     };
-    const FIXED_UNSTATED = ['field-label', 'field-message', 'checkbox-group', 'radio-group', 'avatar', 'pagination', '_slider-thumb', 'slider', 'code-input', 'menu-group', 'menu'];
+    const FIXED_UNSTATED = ['field-label', 'field-message', 'avatar', 'pagination', '_slider-thumb', 'slider', 'code-input', 'menu-group', 'menu'];
     const spaces = (d: ComponentDef): boolean => {
       const keys = Object.values(d.anatomy?.parts ?? {}).flatMap((p) => [p.gap, ...Object.values(p.padding ?? {})]).filter((k): k is string => typeof k === 'string');
       const shapes = keys.map((k) => new RegExp(`^${k.replace(/\./g, '\\.').replace(/\{[^}]+\}/g, '[^.]+')}$`));
       return Object.entries(d.tokens).some(([k, ref]) => String(ref).startsWith('space.') && ref !== 'space.0' && shapes.some((r) => r.test(k)));
     };
+    // #5483 (owner decision 8 A): the two choice groups pad nothing, so their label starts level with a field's.
+    const groupPads = ['checkbox-group', 'radio-group'].map((id) => {
+      const plans = figmaAnatomySet(componentDefs.find((d) => d.id === id)!, {});
+      return `${id} ${[...new Set(plans.flatMap((p) => ['paddingTop', 'paddingBottom', 'paddingLeft', 'paddingRight'].map((k) => p.root.bound?.[k as keyof typeof p.root.bound])))].join(',')}`;
+    }).join(' · ');
+    ok(groupPads === 'checkbox-group space/0 · radio-group space/0', `#5483 choice groups: Checkbox group and Radio group bind space/0 on all four sides at every member (got ${groupPads})`);
     const spacing = componentDefs.filter(spaces);
     const fixedDefs = spacing.filter((d) => !d.densitySpacing?.length).map((d) => d.id);
     const listed = [...Object.keys(FIXED), ...FIXED_UNSTATED];
@@ -9272,7 +9279,7 @@ arm: {
   // missing, or a size key that fell through to the other size, fails here by member name.
   const figVar = (role: string) => `color/${role.replace(/\./g, '/')}`;
   const SIZE_BOX: Record<string, { pad: string; style: string }> = {
-    medium: { pad: 'space/100 space/100 space/150 space/150', style: 'label/sm/emphasis' },
+    medium: { pad: 'space/050 space/050 space/150 space/150', style: 'label/sm/emphasis' },
     small: { pad: 'space/025 space/025 space/100 space/100', style: 'caption/md/strong' },
   };
   const statusPlans = (badgeSet as any[]).filter((m) => /type=status/.test(planComponentName(m)) && /style=contained/.test(planComponentName(m)));
@@ -9292,6 +9299,18 @@ arm: {
   });
   ok(statusPlans.length === 30 && wrongStatus.length === 0,
     `badge contained status members by size: all 30 pad and set text at their size's rungs, and the 10 surface members paint ${figVar(SURFACE_FILL)} under their tone's text ink with no edge (got ${statusPlans.length}${wrongStatus.length ? ` — ${wrongStatus.slice(0, 4).join(' | ')}` : ''})`);
+  // #5483 (owner decision 3 A): a medium contained status badge is 22px tall, 4px above and below its 12px label's line.
+  // The 22 is the owner's figure, typed here; the padding and the line box are read as each example brand emits them.
+  {
+    const tall = (['prism3', 'aurora', 'harbor', 'ref-legacy'] as const).map((b) => {
+      const th = b === 'ref-legacy' ? refLegacyTheme() : exampleTheme(b, () => brandTheme(exampleBrands()[b] as BrandInput));
+      if (!th) return [b, NaN] as [string, number];
+      const built = buildTree(th).tree as any, root = built[Object.keys(built)[0]];
+      const px = (path: string) => path.split('.').reduce((n: any, k) => n?.[k], root)?.$extensions?.prism3?.px as number;
+      return [b, 2 * px(badgeDef.tokens['size.medium.contained.status.pad-y']) + px(badgeDef.tokens['size.medium.dot-cell'])] as [string, number];
+    });
+    ok(tall.every(([, h]) => h === 22), `#5483 badge height: a medium contained status badge is 22px tall in every example brand (got ${tall.map(([b, h]) => `${b} ${h}`).join(', ')})`);
+  }
   // NEUTRAL + BOLD (owner direction, 2026-10-24: "near-black badges = tone=neutral + emphasis=bold"). Measured, it is
   // the page's INVERSE: near-black on the light and hc-light pages, near-white on dark and hc-dark (owner decision
   // Q2983.6 A, 2026-10-24, keeps it). Held per mode from literal luminance bands, so a fill that stopped inverting, or a near-black
@@ -12925,6 +12944,50 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
   ok(fontStyleName(false, 700, true) === 'Bold Italic' && fontStyleName(false, 400, true) === 'Italic', 'Figma style name: 700→Bold Italic, 400→Italic (not Regular Italic)');
 }
 
+// A WEIGHT BETWEEN TWO HUNDREDS TAKES THE NEAREST NAME IN FIGMA, AND SAYS SO (#6105). Expected names are Figma's, typed here.
+// MUTATIONS, each failing here by name: `?? 'Regular'` back in `fontStyleName` → `figma weight/name`; the note's push
+// dropped → `figma weight/note`; the scripts left out of the note's loop → `figma weight/note`.
+{
+  const base = { id: 'weights', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 } };
+  const NAMES: Array<[number, string]> = [[1, 'Thin'], [149, 'Thin'], [150, 'ExtraLight'], [350, 'Regular'], [450, 'Medium'], [550, 'Semi Bold'], [650, 'Bold'], [640, 'Semi Bold'], [850, 'Black'], [1000, 'Black'], [400, 'Regular'], [700, 'Bold']];
+  const wrong = NAMES.filter(([n, want]) => fontStyleName(false, n) !== want).map(([n]) => `${n}: ${fontStyleName(false, n)}`);
+  ok(wrong.length === 0 && fontStyleName(false, 350, true) === 'Italic' && fontStyleName(false, 650, true) === 'Bold Italic',
+    `figma weight/name: a weight takes the nearest named one's name, a tie the heavier (${wrong.join('; ') || `all ${NAMES.length}`})`);
+  const CASES: Array<[string, object, string | null]> = [
+    ['an unknown face', { typography: { families: { display: 'Acme Grotesk', title: 'Acme Grotesk' }, weightRoles: { strong: 650 } } }, "'strong' (650) uses 700 in Figma"],
+    ['a variable face', { typography: { families: { variable: true }, weightRoles: { strong: 650 } } }, "'strong' (650) uses 700 in Figma"],
+    ['an Arabic weight', { typography: { scripts: { arabic: { font: 'Acme Arabic', weights: { strong: 640 } } } } }, "'strong' (640) uses 600 in Figma"],
+    ['a mode', { typography: { families: { variable: true } }, modeLevers: { dark: { weights: { default: 350 } } } }, "'default' (350) uses 400 in Figma"],
+    ['a known face, moved with its own note', { typography: { weightRoles: { strong: 650 } } }, null],
+    ['hundreds', { typography: { families: { variable: true }, weightRoles: { strong: 800 } } }, null],
+  ];
+  const off = CASES.filter(([, edit, want]) => {
+    const said = brandTheme({ ...base, ...edit } as unknown as BrandInput).notes.filter((n) => /has a name for each hundred/.test(n));
+    return want === null ? said.length !== 0 : said.length !== 1 || !said[0]!.includes(want);
+  }).map(([what]) => what);
+  ok(off.length === 0, `figma weight/note: each weight Figma has no name for is noted once, with the one it uses, and no other is (off: ${off.join(', ') || 'none'})`);
+  const strong = JSON.stringify(buildFigmaFont(brandTheme({ ...base, typography: { families: { variable: true }, weightRoles: { strong: 650 } } } as unknown as BrandInput)));
+  const cuts = [...strong.matchAll(/font\/style\/[a-z]+\/strong","resolvedType":"STRING".*?"value":"([^"]+)"/g)].map((m) => m[1]);
+  ok(cuts.length > 0 && cuts.every((c) => c === 'Bold'), `figma weight/variable: every 'strong' cut at 650 is Bold (got ${JSON.stringify([...new Set(cuts)])}, ${cuts.length} read)`);
+}
+
+// WHAT A COMPONENT CONTRACT SAYS IS THE TOKEN'S VALUE AND THE PROP'S DEFAULT (#6107, #6108).
+// MUTATIONS, each failing here by name: `parseInt` back in `pxOf` → `contract/half px`; `a.values[0]` back as the default
+// configuration → `contract/default`.
+{
+  const spacious = exportComponentDefs(componentDefs, { brand: { ...readExampleBrand('./examples/harbor.design.md'), density: 'spacious' } as BrandInput });
+  const rows = (id: string): Array<{ token: string; px: number }> => [...JSON.stringify(spacious.components[id]).matchAll(/\{"token":"([^"]*label-inset)","px":([\d.]+)\}/g)].map((m) => ({ token: m[1]!, px: Number(m[2]) }));
+  const half = ['checkbox-row', 'radio-row'].map((id) => rows(id).filter((r) => r.token === 'control.size.md.label-inset').map((r) => r.px));
+  ok(half.every((px) => px.length > 0 && px.every((n) => n === 1.5)), `contract/half px: at spacious density both rows' medium label sits 1.5px down, as control.size.md.label-inset says (got ${JSON.stringify(half)})`);
+  const specs = toSpecsComponents(spacious).components as Record<string, any>;
+  const apart = Object.entries(specs).flatMap(([id, c]) => Object.entries((c.default?.configuration ?? {}) as Record<string, string>)
+    .filter(([axis, v]) => c.props?.[axis]?.default != null && String(c.props[axis].default) !== v).map(([axis, v]) => `${id}.${axis}: ${v}, and the prop says ${c.props[axis].default}`));
+  ok(Object.keys(specs).length >= 70 && apart.length === 0, `contract/default: each of ${Object.keys(specs).length} components is described at its props' defaults (${apart.join('; ') || 'none apart'})`);
+  const spin = specs.spinner, size = JSON.stringify(spin?.default?.elements ?? {});
+  ok(spin?.default?.configuration?.size === 'medium' && size.includes('icon.size.md') && !size.includes('icon.size.2xs') && spin.variants.some((v: any) => v.configuration.size === '2x-small'),
+    `contract/spinner: Spinner's default is described at medium, and 2x-small is a variant (got ${JSON.stringify(spin?.default?.configuration)})`);
+}
+
 // ---- font families: typeface PRIMITIVES + family-ROLE semantics (#269) ----
 // Two tiers, mirroring colour: the primitive is named after the face (`typeface.inter`)
 // and carries the fallback stack; the role is named after the job (`family.text`) and
@@ -14908,15 +14971,15 @@ arm: {
   type Claim = [phrase: string, def: string, slot: string, token?: string, shape?: 'pill' | 'hairline' | 'small content'];
   const CLAIMS: Record<string, Claim[]> = {
     'radius.none': [['an image', 'image', 'frame-radius'], ['a full-bleed banner', 'banner', 'edge.full-bleed.radius'], ['a full-screen dialog', 'dialog', 'placement.full.radius-top']],
-    'radius.sm': [['The corner of a field', 'text-field', 'radius'], ['a status badge', 'badge', 'contained.status.radius'], ['Buttons start from `radius.md`', 'button', 'radius', 'radius.md']],
-    'radius.md': [['a tooltip', 'tooltip', 'radius'], ['a contained banner', 'banner', 'edge.contained.radius'], ['of a button', 'button', 'radius'], ['Fields start from `radius.sm`', 'text-field', 'radius', 'radius.sm'], ['a popover uses `radius.lg`', 'popover', 'radius', 'radius.lg']],
+    'radius.sm': [['a status badge', 'badge', 'contained.status.radius'], ['Buttons and fields start from `radius.md`', 'button', 'radius', 'radius.md'], ['Buttons and fields start from `radius.md`', 'text-field', 'radius', 'radius.md']],
+    'radius.md': [['a tooltip', 'tooltip', 'radius'], ['a contained banner', 'banner', 'edge.contained.radius'], ['of a button or a field', 'button', 'radius'], ['of a button or a field', 'text-field', 'radius'], ['A popover uses `radius.lg`', 'popover', 'radius', 'radius.lg']],
     'radius.lg': [['The corner of a menu', 'menu', 'radius'], ['a popover', 'popover', 'radius'], ['A tooltip uses `radius.md`', 'tooltip', 'radius', 'radius.md'], ['a toast uses `radius.xl`', 'toast', 'radius', 'radius.xl']],
     'radius.xl': [['The corner of a toast', 'toast', 'radius'], ['A menu or a popover uses `radius.lg`', 'menu', 'radius', 'radius.lg'], ['A menu or a popover uses `radius.lg`', 'popover', 'radius', 'radius.lg'], ['a dialog uses `radius.2xl`', 'dialog', 'placement.center.radius-top', 'radius.2xl']],
-    'radius.2xl': [['The corner of a dialog', 'dialog', 'placement.center.radius-top'], ['Buttons start from `radius.md`', 'button', 'radius', 'radius.md'], ['fields from `radius.sm`', 'text-field', 'radius', 'radius.sm']],
+    'radius.2xl': [['The corner of a dialog', 'dialog', 'placement.center.radius-top'], ['Buttons and fields start from `radius.md`', 'button', 'radius', 'radius.md'], ['Buttons and fields start from `radius.md`', 'text-field', 'radius', 'radius.md']],
     'radius.3xl': [['than a dialog has', 'dialog', 'placement.center.radius-top', 'radius.2xl'], ['a dialog uses `radius.2xl`', 'dialog', 'placement.center.radius-top', 'radius.2xl']],
     'radius.round': [['a radio', 'radio-control', 'radius'], ['a switch track', 'switch-control', 'radius'], ['a count badge', 'badge', 'contained.count.radius'], ['A pill button uses `radius.capsule`', 'button', 'radius', 'radius.capsule', 'pill']],
     'radius.capsule': [['a progress bar', 'progress', 'radius'], ['a button when the brand\'s control shape is pill', 'button', 'radius', undefined, 'pill'], ['A radio or a switch track uses `radius.round`', 'radio-control', 'radius', 'radius.round'], ['A radio or a switch track uses `radius.round`', 'switch-control', 'radius', 'radius.round']],
-    'radius.hairline': [['button, field or checkbox when the brand\'s control shape is hairline', 'button', 'radius', undefined, 'hairline'], ['button, field or checkbox when the brand\'s control shape is hairline', 'text-field', 'radius', undefined, 'hairline'], ['button, field or checkbox when the brand\'s control shape is hairline', 'checkbox-control', 'size.medium.radius', undefined, 'hairline'], ['buttons use `radius.md`', 'button', 'radius', 'radius.md'], ['fields use `radius.sm`', 'text-field', 'radius', 'radius.sm']],
+    'radius.hairline': [['button, field or checkbox when the brand\'s control shape is hairline', 'button', 'radius', undefined, 'hairline'], ['button, field or checkbox when the brand\'s control shape is hairline', 'text-field', 'radius', undefined, 'hairline'], ['button, field or checkbox when the brand\'s control shape is hairline', 'checkbox-control', 'size.medium.radius', undefined, 'hairline'], ['buttons and fields use `radius.md`', 'button', 'radius', 'radius.md'], ['buttons and fields use `radius.md`', 'text-field', 'radius', 'radius.md']],
     'border-width.none': [['the sides of a full-bleed banner', 'banner', 'edge.full-bleed.edge-side']],
     'border-width.hairline': [['a divider', 'divider', 'rule.stroke'], ['a field at rest', 'text-field', 'border-width.rest'], ['a contained banner', 'banner', 'edge.contained.edge-side'], ['A checkbox or a selected tag uses `border-width.thick`', 'checkbox-control', 'border-width', 'border-width.thick'], ['A checkbox or a selected tag uses `border-width.thick`', 'tag', 'selected.border-width', 'border-width.thick']],
     'border-width.thick': [['a checkbox', 'checkbox-control', 'border-width'], ['a radio', 'radio-control', 'border-width'], ['a selected tag', 'tag', 'selected.border-width'], ['the line under the selected tab', 'tab-item', 'indicator-height'], ['A divider uses `border-width.hairline`', 'divider', 'rule.stroke', 'border-width.hairline']],
@@ -20489,10 +20552,10 @@ arm: {
   // Version negotiation arrives per-REQUEST now. A version we speak passes; one we do not is rejected
   // with the renumbered code, and an ABSENT version is allowed (older clients never send one).
   const verOk = handleRpc({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: { _meta: { 'io.modelcontextprotocol/protocolVersion': LATEST_PROTOCOL_VERSION } } }, brandSchema);
-  ok((verOk?.result as any)?.tools?.length === 8, 'MCP: a request carrying a supported protocolVersion in _meta is served');
+  ok((verOk?.result as any)?.tools?.length === 9, 'MCP: a request carrying a supported protocolVersion in _meta is served');
   const verBad = handleRpc({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: { _meta: { 'io.modelcontextprotocol/protocolVersion': '1999-01-01' } } }, brandSchema);
   ok((verBad as any)?.error?.code === -32022 && Array.isArray((verBad as any)?.error?.data?.supported), 'MCP: an unsupported protocolVersion → -32022 (the reserved range) with the supported list attached');
-  ok((rpc('tools/list')?.result as any)?.tools?.length === 8, 'MCP: a request with NO protocolVersion is still served (older clients never send one)');
+  ok((rpc('tools/list')?.result as any)?.tools?.length === 9, 'MCP: a request with NO protocolVersion is still served (older clients never send one)');
 
   // ---- 2024-11-05 dual support: the old handshake still answers ------------------------------
   const init = rpc('initialize')?.result as any;
@@ -20509,9 +20572,9 @@ arm: {
 
   // tool catalogue
   const tools = (rpc('tools/list')?.result as any)?.tools as any[];
-  ok(Array.isArray(tools) && tools.map((t) => t.name).sort().join(',') === 'export_theme,get_component,list_components,list_levers,score_consumption,theme_brand,theme_from_brief,validate_brand', 'MCP: tools/list advertises all eight tools');
+  ok(Array.isArray(tools) && tools.map((t) => t.name).sort().join(',') === 'export_theme,get_component,get_tokens,list_components,list_levers,score_consumption,theme_brand,theme_from_brief,validate_brand', 'MCP: tools/list advertises all nine tools');
   ok(tools.find((t) => t.name === 'theme_brand')?.inputSchema?.properties?.brand?.$id === (brandSchema as any).$id, 'MCP: theme_brand takes { brand, include } with the BrandInput schema (its own $id) under `brand`');
-  ok(toolDefs(brandSchema).length === 8, 'MCP: toolDefs is a pure function of the brand schema');
+  ok(toolDefs(brandSchema).length === 9, 'MCP: toolDefs is a pure function of the brand schema');
   // Current MCP tool UX: a display title and behaviour annotations on every tool. Every tool is
   // idempotent + closed-world; all but one are pure reads.
   ok(tools.every((t) => typeof t.title === 'string' && t.annotations?.idempotentHint === true && t.annotations?.openWorldHint === false),
@@ -22600,7 +22663,7 @@ arm: {
         const got = corners(applyControlShape(def('button'), 'hairline'), size);
         ok(JSON.stringify(got) === '["radius/hairline"]', `#2361 hairline: button@${size} binds radius/hairline (${got.join(', ') || 'none'})`);
       }
-      // Fields: each one by name, and each binds the field rung radius/sm under rounded (the identity).
+      // Fields: each one by name, and each binds the buttons' corner, radius/md, under rounded since #5483 (the identity).
       for (const id of ['text-field', 'select', 'textarea', 'search-field', 'password-field']) {
         // A field projects one size (no `size` axis), so it may declare none: project it once, at `undefined`.
         const sizes: (string | undefined)[] = def(id).variants?.size ?? [undefined];
@@ -22608,11 +22671,11 @@ arm: {
           const hair = corners(applyControlShape(def(id), 'hairline'), size);
           ok(JSON.stringify(hair) === '["radius/hairline"]', `#2361 hairline: ${id}${size ? `@${size}` : ''} binds radius/hairline (${hair.join(', ') || 'none'})`);
           const rounded = corners(applyControlShape(def(id), 'rounded'), size);
-          ok(JSON.stringify(rounded) === '["radius/sm"]', `#2361 rounded: ${id}${size ? `@${size}` : ''} still binds radius/sm (${rounded.join(', ') || 'none'})`);
+          ok(JSON.stringify(rounded) === '["radius/md"]', `#2361 #5483 rounded: ${id}${size ? `@${size}` : ''} binds radius/md (${rounded.join(', ') || 'none'})`);
           // Pill stays buttons-only (a pill field would be wrong). Boxed reaches fields too: its own arm, below.
           for (const other of ['pill'] as const) {
             const o = corners(applyControlShape(def(id), other), size);
-            ok(JSON.stringify(o) === '["radius/sm"]', `#2361 ${other}: ${id}${size ? `@${size}` : ''} is untouched, radius/sm (${o.join(', ') || 'none'})`);
+            ok(JSON.stringify(o) === '["radius/md"]', `#2361 ${other}: ${id}${size ? `@${size}` : ''} is untouched, radius/md (${o.join(', ') || 'none'})`);
           }
         }
       }
@@ -22636,7 +22699,12 @@ arm: {
           ok(got.length > 0 && got.every((v) => v === 'radius/round'), `#2361 hairline: ${id}@${size} stays radius/round (${got.join(', ') || 'none'})`);
         }
       }
-      // Other radii are unchanged: Badge's status corner is also radius.sm, and the field setting must not reach it.
+      // #5483 (owner decision 5 A): the outlined Counter takes the same corner, under every shape (Q-CS4 B).
+      for (const shape of ['rounded', 'pill', 'boxed', 'hairline'] as const) {
+        const got = [...new Set(figmaAnatomySet(applyControlShape(def('counter'), shape), {}).filter((p) => p.coord.appearance === 'outline').map((p) => p.root).flatMap((n) => { const all: string[] = []; const walk = (x: typeof n) => { if (x.paints?.strokes === 'color/field/border/rest') all.push(String(x.bound?.topLeftRadius)); x.children.forEach(walk); }; walk(n); return all; }))].join(',');
+        ok(got === 'radius/md', `#5483 counter ${shape}: the outlined row binds radius/md, the corner of the fields and buttons beside it (got ${got || 'none'})`);
+      }
+      // Other radii are unchanged: Badge's status corner is radius.sm, and the field setting must not reach it.
       const badge = def('badge');
       ok(applyControlShape(badge, 'hairline') === badge, '#2361 hairline: badge is the identity (its status radius.sm is not a field corner)');
 
@@ -23598,9 +23666,10 @@ arm: {
       const HEIGHT: Record<Sz, string> = { small: 'size/sm/height', medium: 'size/md/height', large: 'size/lg/height' };   // the same-size Button's (#4017, #5976)
       const CARET: Record<Sz, string> = { small: 'control/size/sm/line-box', medium: 'control/size/md/line-box', large: 'control/size/lg/line-box' };
       // One side padding at every size: Text field since #5185, Select and Textarea since #4017. Small's block padding is 4px
-      // on the two with a height floor, so one line fits it (#4017), and medium's 6px for the same reason at compact (#5976); Textarea has no floor and keeps 6 and 8.
+      // on the two with a height floor, so one line fits it (#4017), and medium's 6px for the same reason at compact (#5976); Textarea has no floor and keeps 6, 8 and 12.
       const PAD: Record<Sz, string> = { small: 'space/050 space/200', medium: 'space/075 space/200', large: 'space/100 space/200' };
-      const padOf = (def: ComponentDef, size: Sz): string => def === textarea ? (size === 'small' ? 'space/075 space/200' : 'space/100 space/200') : PAD[size];
+      // A large Textarea has 12px above and below (owner decision on #5483), so its first line sits within 2px of a large field's.
+      const padOf = (def: ComponentDef, size: Sz): string => def !== textarea ? PAD[size] : { small: 'space/075 space/200', medium: 'space/100 space/200', large: 'space/150 space/200' }[size];
       const findIn = (n: AnatomyPlan['root'], name: string): AnatomyPlan['root'] | undefined => n.name === name ? n : n.children.map((k) => findIn(k, name)).find(Boolean);
 
       // (1) field-label, re-laddered 12 / 14 / 16: both text parts, both weights, at each size.
@@ -24313,6 +24382,11 @@ arm: {
       ok(ll?.nestTarget === 'skeleton' && JSON.stringify(ll.nestVariant) === JSON.stringify({ shape: 'rect', size: 'medium' }) && ll.layoutGrow === 1 && ll.layoutAlign === 'STRETCH',
         `#4113 OD-I4 A: the loading layer is Skeleton's rect, filling the frame (got ${JSON.stringify({ t: ll?.nestTarget, v: ll?.nestVariant, g: ll?.layoutGrow, a: ll?.layoutAlign })})`);
       ok(JSON.stringify(img.composition.composesWith) === '["skeleton"]', `#4113 Image composes with Skeleton and nothing else (got ${JSON.stringify(img.composition.composesWith)})`);
+      // #5483 (owner decision 10 A): no notch at the loading shape's rounded corners. The frame paints the fill Skeleton
+      // paints at `loading`, and only there. The roles are literals; Skeleton's own fill is held to the same one (#5185).
+      const frameFills = ['empty', 'loading', 'loaded', 'error'].map((st) => `${st} ${at(st).root.paints?.fills}`).join(' · ');
+      ok(frameFills === 'empty color/background/secondary · loading color/foreground/tertiary · loaded color/background/secondary · error color/background/secondary',
+        `#5483 image loading corners: the frame takes Skeleton's fill at loading and keeps its own at every other status (got ${frameFills})`);
       // OD-I9 A: square corners, through `radius.none` on every corner.
       const rb = at('loaded').root.bound;
       ok(['topLeftRadius', 'topRightRadius', 'bottomLeftRadius', 'bottomRightRadius'].every((k) => rb[k as keyof typeof rb] === 'radius/none'),
@@ -43434,7 +43508,11 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
 // Mutation: drop `ESCAPE_INNERMOST` from Tooltip's list → `#6035 escape-innermost: … tooltip` fails by name.
 {
   const RULES: [rule: string, ids: string[], phrase: string][] = [
-    ['#6035 short-window', ['dialog'], 'Keep the focused field in view on a short window. At 400% zoom a 1280×800 screen is 320×200 CSS px'],
+    ['#6035 short-window', ['dialog'], 'When the window is 480px tall or less (@media (max-height: 480px)), let the whole panel scroll, header and footer included'],
+    ['#6035 short-window-body', ['dialog'], 'let the body take its full height with no scroll of its own'],
+    ['#6031 cells-shrink', ['code-input'], 'auto: each cell at its size, shrinking to 32px wide when the row is wider than its container'],
+    ['#6031 cells-shrink-css', ['code-input'], 'give each cell its own inline-size, min-inline-size: 32px and flex: 0 1 auto'],
+    ['#6031 cells-in-figma', ['code-input'], 'on a narrow frame set the field, its cell row and each cell to fill'],
     ['#6035 modal-live-region', ['banner', 'dialog', 'toast'], 'Keep a live region inside the dialog, empty when it opens, and write messages into it'],
     ['#6035 escape-innermost', ['menu', 'search-field', 'text-field', 'tooltip'], 'Escape acts on the innermost thing only. Where it clears a field, hides a tooltip or closes a menu, call preventDefault() on that keydown'],
     ['#6035 escape-already-used', ['dialog', 'popover'], 'ignore a keydown whose defaultPrevented is true'],
@@ -43472,7 +43550,7 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
     ['#6038 tag-type', ['tag'], 'Set type="button" on every button in it'],
   ];
   const GONE: [id: string, phrase: string][] = [
-    ['dialog', 'the only part that scrolls'], ['menu', 'Enter acts, Space toggles'], ['menu-item', 'clear 4.5:1 on the panel and on the highlight'],
+    ['dialog', 'the only part that scrolls'], ['dialog', 'need not stay pinned'], ['code-input', 'auto: each cell at its size. full'], ['menu', 'Enter acts, Space toggles'], ['menu-item', 'clear 4.5:1 on the panel and on the highlight'],
     ['tag', 'fixed height'], ['tag-group', 'the group itself draws none'], ['progress', 'If the work finishes first'], ['skeleton', 'owns one polite status message'],
   ];
   const plain = (t: string) => t.replace(/\\?`/g, '').replace(/\\"/g, '"');
@@ -43511,7 +43589,8 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
 {
   const RULES_NAV: [rule: string, ids: string[], phrase: string][] = [
     ['#6036 menu-closes-on-tab', ['nav-item'], 'Tabbing out of the menu, or a press outside it, closes it too, and focus stays where it went'],
-    ['#6036 narrow-steps', ['steps'], 'keep a way back to the earlier steps, and name any step with an error'],
+    ['#6036 narrow-steps', ['steps'], 'When the row does not fit, show the vertical list in its place, so every step keeps its name, its link and its status'],
+    ['#6036 narrow-steps-one-list', ['steps'], "Change its layout, and don't render a second list"],
     ['#6036 current-with-error', ['steps'], 'Leave the step a person is on as current even when it has an error'],
     ['#6036 current-with-error', ['step-item'], 'leave it current when it has an error'],
     ['#6036 safe-center', ['tabs'], 'Center with justify-content: safe center'],
@@ -43544,7 +43623,7 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
   ];
   const GONE_NAV: [id: string, phrase: string][] = [
     ['avatar', 'so color is never the only signal'], ['avatar', 'the dot color is never the only signal'], ['icon', 'one of the four sizes'],
-    ['tab-item', 'needs an aria-label and a tooltip'],
+    ['tab-item', 'needs an aria-label and a tooltip'], ['steps', 'one line naming the current step'], ['steps', 'one-line form'], ['steps', 'Where one line replaces the row'],
   ];
   const plain = (t: string) => t.replace(/\\?`/g, '').replace(/\\"/g, '"');
   const ai = JSON.parse(readFileSync(resolve(HERE, './out/components/components.ai.json'), 'utf8')) as { components: Record<string, { id: string }> | { id: string }[] };
@@ -52568,7 +52647,7 @@ arm: {
       ['button', { controlShape: { capsules: [] } }, 'levers.controlShape.capsules must be a non-empty list'],
       ['button', { controlShape: { capsules: ['radius md'] } }, "levers.controlShape.capsules names 'radius md', which is not a token ref"],
       ['button', { controlShape: { capsules: ['radius.mdd'] } }, "levers.controlShape.capsules names 'radius.mdd', which no tokens key binds: the def has no such corner"],
-      ['text-field', { controlShape: { capsules: ['radius.md'] } }, "levers.controlShape.capsules names 'radius.md', which no tokens key binds: the def has no such corner"],
+      ['text-field', { controlShape: { capsules: ['radius.sm'] } }, "levers.controlShape.capsules names 'radius.sm', which no tokens key binds: the def has no such corner"],
       ['button', { controlShape: { capsules: ['radius.md'], squares: ['radius.md'] } }, "levers.controlShape names 'radius.md' in both capsules and squares"],
       ['button', { controlShape: {} }, 'levers.controlShape must name capsules, squares or both'],
       ['tag', { tagStyle: { frame: 'container', row: 'content', labelRow: 'labelCheck', slot: 'gone' } }, "levers.tagStyle.slot names 'gone', which is not a declared anatomy part"],
@@ -56128,7 +56207,7 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   // The decided behavior itself, from the def: small, medium and large on the control corner, x-large on radius.lg.
   const cell = componentDefs.find((d) => d.id === 'code-input-cell');
   const ladder = ['small', 'medium', 'large', 'x-large'].map((s) => (cell?.tokens as Record<string, string> | undefined)?.[`size.${s}.radius`]);
-  ok(JSON.stringify(ladder) === JSON.stringify(['radius.sm', 'radius.sm', 'radius.sm', 'radius.lg']), `#3551 the code input cell's corner ladder is sm, sm, sm, lg, as decided (got ${JSON.stringify(ladder)})`);
+  ok(JSON.stringify(ladder) === JSON.stringify(['radius.md', 'radius.md', 'radius.md', 'radius.lg']), `#3551 #5483 the code input cell's corner ladder is md, md, md, lg, as decided (got ${JSON.stringify(ladder)})`);
 }
 
 // #4133 (owner decision A, 2026-11-19) — a hex color is accepted wherever the brand input takes an OKLCH anchor
@@ -57750,17 +57829,22 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   // items of an `items` entry (its `preferred` meets the prop's `anyOf`). The defs not modeled yet are listed here: a
   // listed def that now has a model fails, as does one that needs none, and the list may not grow past its ceiling.
   const NOT_YET_MODELED = [
-    'pagination-item', 'pagination', 'progress', 'banner', 'slider', 'code-input', 'nav-item', 'page-nav', 'popover',
-    'step-item', 'steps', 'menu-item', 'tooltip',
+    'pagination-item', 'pagination', 'progress', 'slider', 'code-input', 'nav-item', 'step-item', 'steps', 'menu-item', 'tooltip',
   ];
   /** Lower it with the list; it never rises. Raising it means a def was added without a model. */
-  const NOT_YET_MODELED_CEILING = 13;
+  const NOT_YET_MODELED_CEILING = 10;
   /** TEXT properties keyed on a boolean prop: the glyph a toggle draws, not content a person writes, and no kind fits a
    *  boolean. Literal, each with its reason; one that stops being a boolean-backed text fails as stale. */
   const MARKER_TEXTS: Record<string, string> = {
     'field-label.required': 'the required marker "*", drawn when the boolean `required` is on',
   };
   const markerUsed = new Set<string>();
+  /** Native slot boxes no region or items entry can name, each with its reason. Literal; one that an entry now names, or
+   *  that is gone, fails as stale. */
+  const BOXES_WITHOUT_ENTRY: Record<string, string> = {
+    'banner.body content': 'the rich form of `children`, off by default; a prop takes one entry, and its text form carries the length',
+  };
+  const boxAdmitted = new Set<string>();
   const incomplete: string[] = [];
   let neededChecked = 0;
   for (const d of componentDefs) {
@@ -57787,6 +57871,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
       neededChecked++;
       const byRegion = Object.values(cm).some((f) => f.kind === 'region' && f.part === box);
       const byItems = slots.some((s) => cm[s.name]?.kind === 'items' && (p.preferred ?? []).some((x) => s.anyOf!.includes(x)));
+      if (!byRegion && !byItems && BOXES_WITHOUT_ENTRY[`${d.id}.${box}`]) { boxAdmitted.add(`${d.id}.${box}`); continue; }
       if (!byRegion && !byItems) incomplete.push(`${d.id}: the native slot box '${box}' is named by no region entry and holds no items entry's items`);
     }
   }
@@ -57794,6 +57879,8 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(neededChecked >= 10 && incomplete.length === 0 && unknownListed.length === 0 && NOT_YET_MODELED.length <= NOT_YET_MODELED_CEILING && NOT_YET_MODELED.length === new Set(NOT_YET_MODELED).size
     && Object.keys(MARKER_TEXTS).every((k) => markerUsed.has(k)),
     `#822 content model: every def with content props is modeled or listed, and the list only shrinks (${neededChecked} entries checked, ${NOT_YET_MODELED.length} defs listed, ceiling ${NOT_YET_MODELED_CEILING}; off: ${[...incomplete, ...unknownListed.map((id) => `${id} is listed and not registered`), ...Object.keys(MARKER_TEXTS).filter((k) => !markerUsed.has(k)).map((k) => `${k} is an admitted marker text that is no longer a boolean-backed TEXT property`)].join('; ') || 'none'})`);
+  const staleBoxes = Object.keys(BOXES_WITHOUT_ENTRY).filter((k) => !boxAdmitted.has(k));
+  ok(staleBoxes.length === 0, `#5072 every slot box admitted with no entry still needs its admission (stale: ${staleBoxes.join(', ') || 'none'})`);
   ok(NOT_YET_MODELED.length === NOT_YET_MODELED_CEILING,
     `#822 content model: the not-modeled ceiling follows the list down (${NOT_YET_MODELED.length} listed, ceiling ${NOT_YET_MODELED_CEILING}: lower the ceiling to the list's length)`);
 
@@ -57839,6 +57926,20 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     return [...new Set([...Object.keys(want), ...Object.keys(got)])].filter((k) => JSON.stringify(got[k]) !== JSON.stringify(want[k])).map((k) => `${id}.${k}: ${JSON.stringify(got[k])}`);
   });
   ok(batch3Off.length === 0, `#5072 batch 3, the selection, link and status defs state what their props hold (${Object.keys(BATCH3).length} defs; off: ${batch3Off.join('; ') || 'none'})`);
+
+  // ---- #5072 batch 4. As batch 3, typed here from the defs' prose: PageNav wraps whole items, Banner's body is one or two
+  // sentences, and only Popover's body scrolls.
+  // Mutation: any one of these entries changed -> its own `def.prop` is named.
+  const BATCH4: Record<string, Record<string, unknown>> = {
+    'page-nav': { items: { kind: 'items', overflow: 'wrap' } },
+    banner: { title: { kind: 'text', overflow: 'wrap' }, children: { kind: 'richText', budget: { unit: 'sentences', target: 2 }, overflow: 'wrap' } },
+    popover: { title: { kind: 'text', overflow: 'wrap' }, children: { kind: 'region', part: 'body', overflow: 'scroll' }, footer: { kind: 'items' } },
+  };
+  const batch4Off = Object.entries(BATCH4).flatMap(([id, want]) => {
+    const got = cmOf(byId(id)) ?? {};
+    return [...new Set([...Object.keys(want), ...Object.keys(got)])].filter((k) => JSON.stringify(got[k]) !== JSON.stringify(want[k])).map((k) => `${id}.${k}: ${JSON.stringify(got[k])}`);
+  });
+  ok(batch4Off.length === 0, `#5072 batch 4, the navigation, message and panel defs state what their props hold (${Object.keys(BATCH4).length} defs; off: ${batch4Off.join('; ') || 'none'})`);
 
   // ---- The join: the emitted model completes each entry from the def's own fields. Literals from the defs' prose:
   // Tabs holds one to six Tab items; Dialog's title is required; Breadcrumbs holds at least two items, with no ceiling.

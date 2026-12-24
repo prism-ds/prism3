@@ -340,6 +340,11 @@ job reads. `tsx` is an exact root devDependency, so `npm ci` installs the one ve
 names, and every `npx tsx` (CI, `verify.ts`, the workspace scripts) runs it. Moving either is a
 reviewed change to `.node-version`, or to `package.json` and the lockfile.
 
+**Workflow actions are pinned to commit SHAs (#5999).** A step reads `uses: actions/<name>@<sha> # vX.Y.Z`: the
+commit the release tag points at, and the release. Check one with
+`git ls-remote https://github.com/actions/<name> refs/tags/vX.Y.Z`. Dependabot proposes updates once a week, in one
+pull request (`.github/dependabot.yml`). `lint-doc-gates.ts` fails a step that isn't pinned, and one action on two SHAs.
+
 ```bash
 npm run typecheck    -w @prism3/studio      # tsc --noEmit — esbuild does NOT typecheck
 npm run test         -w @prism3/studio      # every suite in suites.json, through run-suites.ts, each

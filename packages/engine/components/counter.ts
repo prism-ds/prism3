@@ -42,7 +42,7 @@
  *   control (row, the Counter's height: size.sm/md/lg.height, 36 / 44 / 56)
  *     → decrement (nests FlushIconButton.Neutral) · entry (the value, at least 32 wide) · increment · focusRing
  *
- * Outline: the field's fill and edge (`color.field.fill`, `color.field.border.rest`, `radius.sm`), insets 12 / 12 /
+ * Outline: the field's fill and edge (`color.field.fill`, `color.field.border.rest`, `radius.md`), insets 12 / 12 /
  * 16, so a 20px glyph sits 12px in and its 44×44 code-side hit area reaches the edge exactly at medium (12 + 20 +
  * 12). Ghost: no box paint and no inset; the round buttons are the ends of the row. The disabled outline keeps Text
  * field's disabled fill and edge (`color.disabled.fill`, `color.disabled.border`; Q-CC10 A, #3554), with the value and
@@ -147,7 +147,8 @@ export const counter: ComponentDef = {
     'size.large.value-pad': 'space.100',
     // The stack spacing between label, row and message, the field family's.
     'root-gap': 'space.100',
-    'radius': 'radius.sm',
+    // Button's corner (owner decision 5 A on #5483): a field and the button beside it match.
+    'radius': 'radius.md',
     // THE FOCUS EDGE (#3399, Q22 A): outline's edge becomes Text field's 2px focus edge while the value has focus, in
     // place of the border.
     ...Object.fromEntries(Object.entries(fieldEdgeWidths(['rest', 'focus-visible', 'disabled'])).flatMap(([k, v]) => [[`outline.block.${k}`, v], [`outline.inline.${k}`, v]])),
@@ -437,6 +438,7 @@ export const counter: ComponentDef = {
       'The outline edge clears 3:1 through `color.field.border.rest`, gated for the field family, not re-measured here.',
     ],
     evolution: [
+      '2026-12-23 #5483, owner decision 5 A: the outline\'s corner is `radius.md` (4px in most brands), the buttons\' and fields\'. It still doesn\'t follow Control shape (Q-CS4 B).',
       // Moved from `contested` (#4390): decided, so it is evolution.
       FOCUS_EDGE_DEFAULT_NOTE,
       '2026-10-09: proposal as QuantityStepper, owning its edges (shape A, 54 members).',

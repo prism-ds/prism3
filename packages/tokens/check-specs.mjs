@@ -20,7 +20,7 @@
  *                  failure names the component and the path.
  *   [REPRESENTED]  the projection carries every component of the export; per component, every code prop and every
  *                  variant axis as a Specs prop (an axis as an enum of its values), one anatomy element per part,
- *                  the default configuration at each axis's first value, and exactly the token names the export's
+ *                  the default configuration at each prop's default (an axis with none, at its first value), and exactly the token names the export's
  *                  spec binds (gradients aside: Specs has no home for a gradient's token list, and the mapping table
  *                  says so).
  *   [PLACED]       every binding lands where the mapping table names it: each export binding (a color role, a text
@@ -90,6 +90,12 @@ for (const id of exportIds) if (!specs.components[id]) fail('[REPRESENTED]', `${
 for (const id of specIds) if (!prism.components[id]) fail('[REPRESENTED]', `${id}: in the Specs projection, not in component-defs.json`);
 
 /** Every `$token` under a node, as written. */
+/** The value the default member has on axis `a`: the code prop's own default, read from the export's definition and never
+ *  from the projection, or the axis's first value when the prop has none (#6108). */
+const startOf = (e, a) => {
+  const own = String(e.def.props.find((p) => p.name === a.name)?.default);
+  return a.values.includes(own) ? own : a.values[0];
+};
 const specsTokens = (node, out = new Set()) => {
   if (Array.isArray(node)) node.forEach((x) => specsTokens(x, out));
   else if (node && typeof node === 'object') for (const [k, v] of Object.entries(node)) (k === '$token' ? out.add(v) : specsTokens(v, out));
@@ -119,7 +125,7 @@ for (const id of exportIds) {
     if (!p) { fail('[REPRESENTED]', `${id}: axis \`${a.name}\` has no Specs prop`); continue; }
     if (p.enum && JSON.stringify([...p.enum].sort()) !== JSON.stringify([...a.values].sort()) && !e.def.props.some((q) => q.name === a.name))
       fail('[REPRESENTED]', `${id}: axis \`${a.name}\`'s enum ${JSON.stringify(p.enum)} is not its values ${JSON.stringify(a.values)}`);
-    if (s.default?.configuration?.[a.name] !== a.values[0]) fail('[REPRESENTED]', `${id}: the default configures \`${a.name}\` as ${JSON.stringify(s.default?.configuration?.[a.name])}, not its first value "${a.values[0]}"`);
+    if (s.default?.configuration?.[a.name] !== startOf(e, a)) fail('[REPRESENTED]', `${id}: the default configures \`${a.name}\` as ${JSON.stringify(s.default?.configuration?.[a.name])}, not the prop's default "${startOf(e, a)}"`);
   }
   const parts = e.spec.anatomy.length;
   const elements = Object.keys(s.anatomy).length;
@@ -157,7 +163,7 @@ for (const id of exportIds) {
   const s = specs.components[id];
   if (!s || !e.spec) continue;
   const root = prism.brand ? `${prism.brand.root}.` : '';
-  const first = Object.fromEntries(e.spec.axes.map((a) => [a.name, a.values[0]]));
+  const first = Object.fromEntries(e.spec.axes.map((a) => [a.name, startOf(e, a)]));
   const seen = [];
   for (const v of s.variants ?? []) {
     if (seen.some((c) => sameCoord(c, v.configuration ?? {}))) fail('[PLACED]', `${id}: two variants are configured ${JSON.stringify(v.configuration)} — a coordinate is one variant, or a reader keeps one and loses the other's styles`);
