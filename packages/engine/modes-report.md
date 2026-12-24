@@ -4819,9 +4819,6 @@ Component sizes — t-shirt, density `comfortable` (control heights; each compon
 
 # Theme: harbor (hds.* / hex)
 
-- brandColors 'sand' pins[0]: the hex #fbf7f4, converted to OKLCH { l: 0.9784, c: 0.0059, h: 59.65 }.
-- brandColors 'sand' pins[1]: the hex #f3f0ec, converted to OKLCH { l: 0.9563, c: 0.0062, h: 75.41 }.
-- brandColors 'sand' pins[2]: the hex #ece8e5, converted to OKLCH { l: 0.9333, c: 0.0059, h: 59.65 }.
 - namespace: tokens emit under 'hds.*' instead of the default 'prism.*'.
 - primary: the brand color is pinned at step 600 (hue 195) — the ramp is built around it.
 - anchor 'primary' (oklch 0.46 0.08 195) is outside the sRGB gamut — sRGB shows at most 0.079 chroma (±0.0005) at this lightness and hue, so it ships clamped and its lightness and hue can shift. A chroma at least 0.0005 below 0.079 ships exactly.

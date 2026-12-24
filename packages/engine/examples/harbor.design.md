@@ -25,7 +25,12 @@ neutral: { hue: 65, chroma: 0.006 }
 # A warm gray for the page: its three lightest steps are pinned, so the page and its two
 # quieter tiers are exact. It only ever sits behind things: no role draws with it.
 brandColors:
-  - { name: sand, oklch: { l: 0.6, c: 0.012, h: 65 }, pins: ["#fbf7f4", "#f3f0ec", "#ece8e5"] }
+  - name: sand
+    oklch: { l: 0.6, c: 0.012, h: 65 }
+    pins: # #fbf7f4, #f3f0ec, #ece8e5
+      - { l: 0.978, c: 0.0059, h: 60 }
+      - { l: 0.956, c: 0.0062, h: 75 }
+      - { l: 0.933, c: 0.0059, h: 60 }
 
 # action = primary (the DEFAULT — no actionPalette). The engine flags the default
 # in notes so it stays a confirmed choice. (Aurora decouples action to an accent;

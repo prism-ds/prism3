@@ -853,9 +853,9 @@
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.9333,
+                  "l": 0.933,
                   "c": 0.0059,
-                  "h": 59.65
+                  "h": 60
                 },
                 "hex": "#ece8e5",
                 "band": "Quarter",
@@ -866,41 +866,41 @@
           },
           "150": {
             "$type": "color",
-            "$value": "#dad9d8",
+            "$value": "#dad9d7",
             "$description": "Brand sand 150 — Quarter-Tone band (light tints, steps 100–350)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.8857,
+                  "l": 0.8854,
                   "c": 0.0024,
                   "h": 65
                 },
-                "hex": "#dad9d8",
+                "hex": "#dad9d7",
                 "band": "Quarter",
                 "anchor": false,
-                "contrastOnWhite": 1.4
+                "contrastOnWhite": 1.41
               }
             }
           },
           "200": {
             "$type": "color",
-            "$value": "#ccc9c7",
+            "$value": "#cbc9c7",
             "$description": "Brand sand 200 — Quarter-Tone band (light tints, steps 100–350)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.838,
+                  "l": 0.8379,
                   "c": 0.0037,
                   "h": 65
                 },
-                "hex": "#ccc9c7",
+                "hex": "#cbc9c7",
                 "band": "Quarter",
                 "anchor": false,
-                "contrastOnWhite": 1.64
+                "contrastOnWhite": 1.65
               }
             }
           },
@@ -913,7 +913,7 @@
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.7904,
+                  "l": 0.7903,
                   "c": 0.0051,
                   "h": 65
                 },
@@ -933,7 +933,7 @@
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.7428,
+                  "l": 0.7427,
                   "c": 0.0067,
                   "h": 65
                 },
@@ -953,7 +953,7 @@
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.6952,
+                  "l": 0.6951,
                   "c": 0.0084,
                   "h": 65
                 },
@@ -1213,9 +1213,9 @@
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.9784,
+                  "l": 0.978,
                   "c": 0.0059,
-                  "h": 59.65
+                  "h": 60
                 },
                 "hex": "#fbf7f4",
                 "band": "Highlights",
@@ -1233,9 +1233,9 @@
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
-                  "l": 0.9563,
+                  "l": 0.956,
                   "c": 0.0062,
-                  "h": 75.41
+                  "h": 75
                 },
                 "hex": "#f3f0ec",
                 "band": "Highlights",
@@ -23970,9 +23970,6 @@
       "root": "hds",
       "colorFormat": "hex",
       "decisions": [
-        "brandColors 'sand' pins[0]: the hex #fbf7f4, converted to OKLCH { l: 0.9784, c: 0.0059, h: 59.65 }.",
-        "brandColors 'sand' pins[1]: the hex #f3f0ec, converted to OKLCH { l: 0.9563, c: 0.0062, h: 75.41 }.",
-        "brandColors 'sand' pins[2]: the hex #ece8e5, converted to OKLCH { l: 0.9333, c: 0.0059, h: 59.65 }.",
         "namespace: tokens emit under 'hds.*' instead of the default 'prism.*'.",
         "primary: the brand color is pinned at step 600 (hue 195) — the ramp is built around it.",
         "anchor 'primary' (oklch 0.46 0.08 195) is outside the sRGB gamut — sRGB shows at most 0.079 chroma (±0.0005) at this lightness and hue, so it ships clamped and its lightness and hue can shift. A chroma at least 0.0005 below 0.079 ships exactly.",

@@ -587,9 +587,9 @@
               "components": [
                 0.8549,
                 0.851,
-                0.8471
+                0.8431
               ],
-              "hex": "#dad9d8"
+              "hex": "#dad9d7"
             },
             "$description": "Brand sand 150 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -598,11 +598,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.8,
+                0.7961,
                 0.7882,
                 0.7804
               ],
-              "hex": "#ccc9c7"
+              "hex": "#cbc9c7"
             },
             "$description": "Brand sand 200 — Quarter-Tone band (light tints, steps 100–350)"
           },

@@ -234,7 +234,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     const baseKey = cur?.base != null ? pageKeyOf(cur.base) : stepOfPath(roles[SURFACE_TOKENS.base]?.path)?.step ?? (family === 'dark' ? 'black' : 'white');
     def.append(surfRow({
       key: 'surface:base', id: 'p3-surf-base', hk: 'surface-base-pick', label: 'Primary', token: SURFACE_TOKENS.base, rowRole: SURFACE_TOKENS.base,
-      hex: roles[SURFACE_TOKENS.base]?.hex ?? '#ffffff', now: baseKey === 'white' ? 'White' : baseKey === 'black' ? 'Black' : `${nPal} ${baseKey}`,
+      hex: roles[SURFACE_TOKENS.base]?.hex ?? '#ffffff', now: baseKey === 'white' ? 'White' : baseKey === 'black' ? 'Black' : typeof cur?.base === 'object' ? baseKey : `${nPal} ${baseKey}`,
       picker: {
         palettes: [{ palette: nPal, steps: pageSteps() }], current: { palette: nPal, step: baseKey },
         against: null, overridden: false, auto: false,
