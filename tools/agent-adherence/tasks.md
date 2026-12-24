@@ -54,8 +54,8 @@ A check changes only between rounds. **To score a finished round again, use the 
 refuses a plan made at another pin.
 
 **Round 2** (2026-12-24, 40 runs) added the tasks, the layers and this scorer to run 1's rules. Colors are read with nothing in
-motion, and the stylesheet carries every mode under `data-theme`. Its harness, its two scorings and its records are at
-`e825b1ec`.
+motion, and the stylesheet carries every mode under `data-theme`. Its harness and its two scorings are at the
+commit that merged #6403.
 
 **For round 3** (#6304 and the review of #6290), committed before any of its sessions:
 
@@ -81,6 +81,10 @@ motion, and the stylesheet carries every mode under `data-theme`. Its harness, i
 3. **Budget it.** A round of eight tasks at five layers used about 6 million tokens and $11. The MCP layer was 80% of the
    tokens. The caps are in `run-tasks.ts`, and raising one needs the owner's yes.
 4. **Say what a gap means.** With one run a cell, a gap of one or two jobs between two layers is noise.
+
+## Round 2's result
+
+`runs/round-2/` holds it. Start with its `README.md`. **Never edit a recorded file there.**
 
 ## Running it
 

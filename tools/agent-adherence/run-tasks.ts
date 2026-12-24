@@ -13,7 +13,7 @@
  * that opens a file or a URL. `checkInit` reads the session's own first event and voids a run that has any other tool, skill or
  * server. `export_theme` is denied: it writes files, and this session could not read them back.
  *
- * CAPS (#6288): 48 sessions and 5,000,000 tokens, counted in `ledger.json` over every session ever started, crashed and
+ * CAPS (#6288): 48 sessions and 11,000,000 tokens (5,000,000 until the owner raised it on 2026-12-24), counted in `ledger.json` over every session ever started, crashed and
  * void ones included. A session starts only when its
  * reserve still fits (`RESERVE`). Tokens are input, cache writes, cache reads and output, as in run 1.
  *
@@ -31,7 +31,7 @@ import type { RoundRun } from './score-tasks';
 import { isEntry } from '../../packages/engine/entry-point';
 
 export const MODEL = 'claude-sonnet-5-6';
-export const CAP = { sessions: 48, tokens: 5_000_000 };
+export const CAP = { sessions: 48, tokens: 11_000_000 };
 const SERVER = 'prism3';
 
 export type LedgerEntry = { id: string; at: string; tokens: number; costUsd: number; outcome: string };

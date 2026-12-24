@@ -183,10 +183,10 @@ console.log('\nthe layers');
 
 console.log('\nthe runner');
 const used = (n: number, tokens: number) => Array(n).fill({ id: 'x', at: '', tokens, costUsd: 0, outcome: 'captured' });
-ok(CAP.sessions === 48 && CAP.tokens === 5_000_000, 'cap/values: 48 sessions and 5,000,000 tokens');
+ok(CAP.sessions === 48 && CAP.tokens === 11_000_000, 'cap/values: 48 sessions and 11,000,000 tokens');
 ok(mayStart(used(47, 1), [], 'docs') === null && /48 sessions/.test(mayStart(used(47, 1), ['docs'], 'docs') ?? ''), 'cap/sessions: a 48th session starts, and a 49th does not, counting one that is running');
-ok(mayStart(used(10, 490_000), [], 'docs') === null && /tokens/.test(mayStart(used(10, 490_000), ['docs'], 'docs') ?? ''), 'cap/tokens: a session starts only when it still fits beside the running ones');
-ok(mayStart(used(10, 410_000), [], 'docs') === null && /tokens/.test(mayStart(used(10, 405_000), [], 'skills-mcp') ?? ''), 'cap/mcp: an MCP session needs more room than the others');
+ok(mayStart(used(10, 1_090_000), [], 'docs') === null && /tokens/.test(mayStart(used(10, 1_090_000), ['docs'], 'docs') ?? ''), 'cap/tokens: a session starts only when it still fits beside the running ones');
+ok(mayStart(used(10, 410_000), [], 'docs') === null && /tokens/.test(mayStart(used(10, 1_005_000), [], 'skills-mcp') ?? ''), 'cap/mcp: an MCP session needs more room than the others');
 {
   const init = (o: object) => ({ tools: [], skills: [], cwd: '/box', model: MODEL, ...o });
   ok(checkInit(init({}), 'docs', '/box').length === 0, 'isolation/clean: a session with no tool, no skill and its own directory is clean');
