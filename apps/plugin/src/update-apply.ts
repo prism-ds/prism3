@@ -972,7 +972,7 @@ const applySet = async (host: ApplyHost, api: ComponentsApi, t: UpdateTarget, pr
   const facesNow = (): string[] => merging.map((x) => faceOf(x.gone));
   let faces = facesNow();
   const ownIfChanged = (): void => merging.forEach((x, i) => { if (faceOf(x.gone) !== faces[i]) x.own = true; });
-  for (const x of merging) x.own = x.mg.own ? opts.handEdits !== 'overwrite' || faceMark(x.gone) !== x.mg.face : await ownWorkNow(x.gone, x.mg.member, x.into, x.mg.into, x.mg.linked === undefined ? undefined : { def: t.def, plan: t.plans.find((q) => planComponentName(q) === x.mg.linked), ledger: opts.ledger });
+  for (const x of merging) x.own = x.mg.own ? opts.handEdits !== 'overwrite' || faceMark(x.gone) !== x.mg.face : await ownWorkNow(x.gone, x.mg.member, x.into, x.mg.into, x.mg.other, x.mg.linked === undefined ? undefined : { def: t.def, plan: t.plans.find((q) => planComponentName(q) === x.mg.linked), ledger: opts.ledger });
   ownIfChanged();
 
   // ── LAYERS RENAMED IN PLACE (#2759), first, in every member this update configures: the dry run read them under

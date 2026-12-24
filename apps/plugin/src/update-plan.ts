@@ -323,8 +323,9 @@ export type SetPreview = {
    *  placed instances onto that member at the width they had, then removes it. Absent when there are none. `own`
    *  (#5896): it holds a person's work, so unless hand edits are overwritten the update moves it out of the set as its own
    *  component instead. `unsure`, beside it: nothing can show whether it does, so the set is left as it is (`unsureMerges`). `face`: how it looked at this read, so Overwrite takes only the
-   *  edits this read listed. `linked`: the plan whose links its record misses (#5984), where it misses some. */
-  merges?: { member: string; into: string; own?: true; unsure?: true; face?: string; linked?: string }[];
+   *  edits this read listed. `linked`: the plan whose links its record misses (#5984), where it misses some. `other`: the nested
+   *  parts edited on the variant that stays. */
+  merges?: { member: string; into: string; own?: true; unsure?: true; face?: string; linked?: string; other?: string[] }[];
   /** Every coordinate member with no stamp, by name: skipped by the update, never a drop (#2283). */
   unstamped: string[];
   /** The unstamped members Adopt may claim: each is the match for a planned coordinate (renames and axis changes
@@ -792,24 +793,55 @@ const sameNested = (a: SnapNode | undefined, b: SnapNode | undefined): boolean =
   };
   return a?.type === 'INSTANCE' && b?.type === 'INSTANCE' && sig(a) === sig(b);
 };
+/** #5896: the paths where a variant differs from its own record, or null when it has none. */
+const editedOn = (m: HostMember): Set<string> | null => {
+  if (!m.baseline) return null;
+  const e = baselineDiff(m.baseline, baselineOf(m.snap));
+  return new Set([...e.changed, ...e.added, ...e.removed]);
+};
+/** #5896: whether a layer inside one of its nested components holds something the other variant's doesn't. Prism3 sets a color
+ *  there itself, on every variant and always a variable, so one that is no variable is a person's: this one's, or the other's.
+ *  With two different variables, no one can say whose (`doubt`). */
+const insideOnly = (m: HostMember, into: HostMember): 'edit' | 'doubt' | null => {
+  const mine = m.inside?.(), others = into.inside?.(), drawn = (v: string): boolean => (JSON.parse(v || '[]') as unknown[][]).every((p) => String(p?.[2]).startsWith('@'));
+  const says = [...mine ?? []].map(([k, v]) => {
+    const w = others?.get(k);
+    return w === v ? null : w === undefined || !/\|(fills|strokes)$/.test(k) || !drawn(v) ? 'edit' : drawn(w) ? 'doubt' : null;
+  });
+  return says.includes('edit') ? 'edit' : says.includes('doubt') ? 'doubt' : null;
+};
 /** #5896: a person's work on a variant an update would merge into `into` and remove, or null when it reads as built. `unsure`:
  *  nothing on it reads as a person's, but nothing can show that either: no record, a record that may hold an edit as built
  *  (`cantTell`), or differences a build that stopped part-way through it may have left.
  *
  *  A NESTED COMPONENT THAT READS THE SAME IN BOTH IS NO EDIT, whatever the record says. The record holds which component is
  *  nested by its name, and an update writes nested sets first: by the time Link is read again, the run itself has renamed the
- *  icon in every one of its variants. Merging loses nothing where the variant that stays holds the same. */
-const ownWork = (m: HostMember, into: HostMember): { paths: string[]; structural: boolean; unsure?: true } | null => {
+ *  icon in every one of its variants. Merging loses nothing where the variant that stays holds the same.
+ *
+ *  AN EDIT ON THE VARIANT THAT STAYS IS ITS OWN. It makes the two look unlike, and stays where it is, so it is no reason to keep
+ *  this one out. `other`: the nested parts the check found edited there. Where both nested parts moved and differ, no one can say
+ *  which holds the edit, so that is a doubt. */
+const ownWork = (m: HostMember, into: HostMember, other: readonly string[] = []): { paths: string[]; structural: boolean; unsure?: true } | null => {
   const paths: string[] = [], a = nodesByPath(m.snap), b = nodesByPath(into.snap);
   const e = m.baseline && baselineDiff(m.baseline, baselineOf(m.snap));
-  if (e) paths.push(...e.changed.filter((p) => !sameNested(a.get(p), b.get(p))), ...e.added, ...e.removed);
-  const inside = m.inside?.(), others = into.inside?.(), alike = onlySize(m.name, into.name);
-  const seen = [...unlikeTwin(m, into), ...(m.theirs?.() || m.attached || [...inside ?? []].some(([k, v]) => !others?.has(k) || (alike && others.get(k) !== v)) ? ['.'] : [])];
+  const there = editedOn(into), nested = (p: string): boolean => a.get(p)?.type === 'INSTANCE';
+  const inside = insideOnly(m, into);
+  let doubt = inside === 'doubt';
+  for (const p of e?.changed ?? []) {
+    if (sameNested(a.get(p), b.get(p)) || (nested(p) && other.includes(p))) continue;
+    if (nested(p) && there?.has(p)) doubt = true; else paths.push(p);
+  }
+  if (e) paths.push(...e.added, ...e.removed);
+  const seen = m.theirs?.() || m.attached || inside === 'edit' ? ['.'] : [];
+  for (const p of unlikeTwin(m, into)) {
+    if (e && !e.changed.includes(p) && there?.has(p)) continue;
+    if (e && !there) doubt = true; else seen.push(p);
+  }
   const structural = !!e && e.added.length + e.removed.length > 0;
   if (seen.length || (paths.length && !m.updating)) return { paths: [...new Set([...paths, ...seen])], structural };
   // A part the record couldn't prove when it was upgraded is no doubt either, where the variant that stays has it the same.
   const same = (p: string): boolean => sameNested(a.get(p), b.get(p)) || (a.has(p) && b.has(p) && nodeSignature(a.get(p)!) === nodeSignature(b.get(p)!) && artworkSignature(a.get(p)!) === artworkSignature(b.get(p)!));
-  return !m.baseline || paths.length || cantTell(m, { ...m.baseline, unproven: m.baseline.unproven?.filter((p) => !same(p)) }) ? { paths: ['.'], structural: false, unsure: true } : null;
+  return doubt || !m.baseline || paths.length || cantTell(m, { ...m.baseline, unproven: m.baseline.unproven?.filter((p) => !same(p)) }) ? { paths: ['.'], structural: false, unsure: true } : null;
 };
 /** #5896: the paths where a merging variant looks unlike the one it merges into, where only their size differs. The plans
  *  paint and layer every size of a variant alike, and differ only in measures and in which nested variant they hold, so a
@@ -826,9 +858,9 @@ const unlikeTwin = (gone: HostMember, into: HostMember): string[] => {
 };
 /** `ownWork`, read afresh off the live variants, before the update's first write to their set. `late`: the plan whose links
  *  the check found missing from its record (#5984), so they are not read as an edit here either. */
-export const ownWorkNow = async (c: unknown, name: string, into: unknown, intoName: string, late?: { def: string; plan: AnatomyPlan | undefined; ledger?: readonly ComponentRename[] }): Promise<boolean> => {
-  const m = await readMember(c, name);
-  return !!ownWork(late ? linkedLate(late.def, m, baselineOf(m.snap), late.plan, partRenames(late.def, late.ledger), late.ledger) : m, await readMember(into, intoName));
+export const ownWorkNow = async (c: unknown, name: string, into: unknown, intoName: string, other?: readonly string[], late?: { def: string; plan: AnatomyPlan | undefined; ledger?: readonly ComponentRename[] }): Promise<boolean> => {
+  const at = async (x: unknown, as: string): Promise<HostMember> => { const m = await readMember(x, as); return late ? linkedLate(late.def, m, baselineOf(m.snap), late.plan, partRenames(late.def, late.ledger), late.ledger) : m; };
+  return !!ownWork(await at(c, name), await at(into, intoName), other);
 };
 
 /**
@@ -966,8 +998,9 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
       if ((l.merged || keep.reused) && keep.m.stamp) {
         // Its own plan is gone, and the variant it merges into has the same links.
         const plan = planned.get(target), seen = linkedLate(defId, l.m, baselineOf(l.m.snap), plan, layerMap, ledger);
-        const own = ownWork(seen, keep.m);
-        merges.push({ member: l.m.name, into: keep.m.name, ...(own ? { own: true as const, ...(own.unsure ? { unsure: true as const } : {}), ...(l.m.face ? { face: l.m.face() } : {}) } : {}), ...(seen !== l.m ? { linked: planComponentName(plan!) } : {}) });
+        const stays = linkedLate(defId, keep.m, baselineOf(keep.m.snap), plan, layerMap, ledger), own = ownWork(seen, stays);
+        const parts = nodesByPath(keep.m.snap), other = [...editedOn(stays) ?? []].filter((p) => parts.get(p)?.type === 'INSTANCE');
+        merges.push({ member: l.m.name, into: keep.m.name, ...(own ? { own: true as const, ...(own.unsure ? { unsure: true as const } : {}), ...(l.m.face ? { face: l.m.face() } : {}) } : {}), ...(seen !== l.m ? { linked: planComponentName(plan!) } : {}), ...(other.length ? { other } : {}) });
         for (const path of own?.paths ?? []) mergedEdits.push({ member: l.m.name, path, conflict: true, structural: own!.structural });
       } else collapse.push(l.m.name);
     }

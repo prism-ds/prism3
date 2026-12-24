@@ -46,6 +46,11 @@ it merges, as before.
   that reads the same in the variant it merges into is now no edit: merging loses nothing where the one that stays holds the
   same. `test-merged-edits` runs icon, focus ring, Link and nav item in one run, and in three. This isn't #6142's fault, which is
   where Figma puts a pinned layer.
+- **An edit on the variant that stays is its own.** Comparing two variants shows that they differ, not which one was edited. The
+  record of the one that stays says whether it was, so a red medium no longer moves the untouched small one out. A nested part
+  that an earlier run redrew in both can't be told apart, so there the set is left as it is.
+- **A color inside a nested component is a person's when it is no variable.** Prism3 always binds the ones it sets there. With
+  two different variables, no one can say which variant was edited, and the set is left.
 - **Edits inside a nested component are read** off the host's own list of overrides (`setInside`), type and look only, against the
   variant it merges into. An older nav item's label is its Link's, so a bold label was one of these.
 - **A kept variant gets its properties back** (`keepProperties`). They belong to its set. An instance that stays on it is also out

@@ -30,6 +30,8 @@
  *   · `sameNested` always false → `whole run/link`, `whole run/nav item`, `split run/nav item`;
  *   · a part an upgraded record couldn't prove always a doubt (`same` dropped) → `upgraded/merged`;
  *   · `setInside` always empty → `inside/bold`, `inside/color`; its values not compared → `inside/color`;
+ *   · an edit on the variant that stays read as this one's (`there`) → `stays edited/merged`; `other` not read → `stays edited/nested`;
+ *   · a color with no variable not told from one with (`drawn`) → `inside/recolored`;
  *   · an unsure variant not holding its set → `held/…`;
  *   · an instance that stays still carried (`keptOn` not read) → `kept/label line`;
  *   · `keepProperties` not run → `kept/properties`.
@@ -492,6 +494,21 @@ for (const [row, runs] of [['whole run', [CHAIN]], ['split run', [['icon'], ['fo
   ok(here(small) && current.removed === true, `inside/color: a color inside the nested Link that only one size has keeps it, and one both have does not (${loose().join(' | ')})`);
 }
 {
+  // Prism3 colors the arrow inside every Link by a variable, so both variants list a color there.
+  const VAR = (id: string) => ({ ...RED, boundVariables: { color: { id } } });
+  const icon = (m: any, paint: unknown): void => below(m).filter((n) => n.name === 'trailingVisual').forEach((n: any) => n.editInside('Vector', { fills: [paint] }));
+  const says: string[] = [];
+  for (const [mine, twins] of [[VAR('V:1'), VAR('V:1')], [RED, VAR('V:1')], [VAR('V:1'), RED], [VAR('V:2'), VAR('V:1')]]) {
+    const { links } = await chain();
+    const [cur] = links, stays = cur.parent.children.find((m: any) => m.name === String(cur.name).replace('selection=selected', 'selection=unselected'));
+    icon(cur, mine); icon(stays, twins);
+    const { check, lines } = await runOf(CHAIN);
+    const named = String(check?.sets?.find((x: any) => x.def === 'link')?.rebuilds).includes(String(cur.name).replace(' (edited)', '').replace('link ', ''));
+    says.push(cur.removed ? 'merged' : here(cur) ? `moved${named ? ', named' : ''}` : `held${named && lines.some((l) => l.startsWith('link: not updated')) ? ', named' : ''}`);
+  }
+  ok(says.join('; ') === 'merged; moved, named; merged; held, named', `inside/recolored: a current-page Link's arrow in the same variable merges; in a color of its own it is kept; where the one that stays was recolored it merges; in another variable no one can say, and the set is left (${says.join('; ')})`);
+}
+{
   // A page's instance, its name typed over the nested Link's label, on the variant that is kept.
   const { nav } = await chain();
   const small = nav(SMALL); red(small);
@@ -500,6 +517,32 @@ for (const [row, runs] of [['whole run', [CHAIN]], ['split run', [['icon'], ['fo
   inst.children = [{ name: 'link', type: 'INSTANCE', parent: inst, componentProperties: { ...nested.componentProperties, [key]: { type: 'TEXT', value: 'Typed by me' } }, getMainComponentAsync: async () => nested.mainComponent }];
   const { lines } = await runOf(CHAIN);
   ok(here(small) && inst.mainComponent === small && inst.children[0].componentProperties[key].value === 'Typed by me' && !lines.some((l) => l.includes('has no "label" property')), `kept/label line: an instance that stays on the kept variant keeps its text, and no line says the update failed to move it (${lines.filter((l) => l.includes('label')).join(' | ')})`);
+}
+
+console.log('an edit on the variant that stays');
+{
+  const EDITS: [string, (m: any) => void][] = [['a red fill', red], ['a layer', (m) => { const f = shim.createFrame(); f.name = 'my note'; m.appendChild(f); }], ['half opacity', (m) => { m.opacity = 0.5; }], ['red text', (m) => red(below(m).find((n) => n.type === 'TEXT'))]];
+  const wrong: string[] = [];
+  for (const [name, edit] of EDITS) for (const both of [false, true]) {
+    const { member } = await fresh();
+    const small = member(SMALL), med = member(MED); edit(med); if (both) red(small);
+    const { check } = await run('keep');
+    const line = String(check?.sets?.[0]?.rebuilds);
+    if (both ? !here(small) || !line.includes(SMALL) : small.removed !== true || line.includes('size=small') || loose().length) wrong.push(`${name}${both ? ', and the small one red' : ''}`);
+  }
+  ok(!wrong.length, `stays edited/merged: each of 4 edits on the medium one leaves the untouched small one to merge, and a small one red as well is kept (wrong: ${wrong.join('; ') || 'none'})`);
+}
+{
+  // The nested Link of the medium one switched by hand, in a run that redraws every Link first, and in the run after one that did.
+  const out: string[] = [];
+  for (const runs of [[CHAIN], [['icon'], ['focus-ring', 'link'], ['nav-item']]]) {
+    const { nav } = await chain();
+    const small = nav(SMALL), link = below(nav(MED)).find((n) => n.name === 'link') as any;
+    link.setProperties({ [Object.keys(link.componentProperties).find((k) => k.startsWith('trailing icon'))!]: true });
+    for (const defs of runs) await runOf(defs);
+    out.push(small.removed ? 'merged' : setOf().children.includes(small) ? 'left in the set' : 'moved out');
+  }
+  ok(out.join('; ') === 'merged; left in the set', `stays edited/nested: an edit in the medium one's nested Link never moves the untouched small one out: it merges, or, once an earlier run has redrawn both, the set is left (${out.join('; ')})`);
 }
 
 console.log('a variant nothing can check');
