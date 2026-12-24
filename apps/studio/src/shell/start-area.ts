@@ -77,6 +77,7 @@ export type StartLend = {
     readonly setUp: () => void;
     readonly addStarter: () => void;
     readonly stop: () => void;
+    readonly openColor: () => void;
     readonly openComponents: () => void;
     readonly openUpdates: () => void;
   };
@@ -394,7 +395,7 @@ const stepsPage = (lend: StartLend): Node[] => {
   };
   const actionsOf = (v: StepView, r: StartRead): (Node | null)[] => {
     const over = v.failed ? link('start-updates', STEPS_COPY.updates, L.openUpdates) : null;
-    if (v.key === 'brand') return r.running || r.themed ? [] : [link('start-change', STEPS_COPY.change, lend.openTheme)];
+    if (v.key === 'brand') return r.running || r.themed ? [] : [link('start-change', STEPS_COPY.change, L.openColor)];
     if (v.key === 'sets' && v.state === 'done') return [link('start-see', STEPS_COPY.see, L.openComponents)];
     if (v.state !== 'now') return [];
     return v.key === 'setup' ? [main('start-setup', v.failed ? STEPS_COPY.again : STEPS_COPY.setUp, r.off, L.setUp), over]

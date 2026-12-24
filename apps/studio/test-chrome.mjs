@@ -34805,6 +34805,13 @@ for (const [w, theme, how] of [[1280, 'light', 'through'], [380, 'dark', 'throug
       `${where}: a chosen brand stays on Start, its step done and the file's next (${JSON.stringify([a.lead, a.titles, a.lines])})`);
     ok(JSON.stringify(a.filled) === '["start-setup"]' && a.focus === 'start-step-setup' && !a.ways, `${where}: one filled button, focus on the next step's name, the ways to start folded (${JSON.stringify([a.filled, a.focus, a.ways])})`);
     ok(a.out.length === 0, `${where}: every step has room for its words (${JSON.stringify(a.out)})`);
+    if (how === 'fails') {
+      step = 'the color';
+      await hooks.click(page.locator('[data-p3="start-change"]'), WAIT);
+      ok(await page.waitForFunction(() => !!document.querySelector('[data-p3="palettes-levers"]')?.checkVisibility(), null, WAIT).then(() => true, () => false), `${where}: Change it in Theme opens the color`);
+      await hooks.click(page.locator('[data-p3="rail-start"]'), WAIT);
+      await hooks.need(page, '[data-p3="start-setup"]', WAIT);
+    }
     step = 'setting up';
     await page.locator('[data-p3="start-setup"]').focus();
     await page.keyboard.press('Enter');

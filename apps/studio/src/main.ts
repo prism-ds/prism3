@@ -447,6 +447,7 @@ const startLend = (): StartLend => ({
     setUp: () => updateFileLend.run(['setup', 'theme'], [], null),
     addStarter: () => { const c = componentCatalog(); updateFileLend.run(['sets'], c ? starterToAdd(c, host.fileSets?.present ?? []) : [], null); },
     stop: () => updateFileLend.stop(),
+    openColor: () => setPage(pageOfTab('color')),
     openComponents: () => setPage('components'),
     openUpdates: openUpdateFile,
   } } : {}),
