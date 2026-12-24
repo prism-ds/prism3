@@ -13802,6 +13802,72 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
   const bad = errOf(() => parseDesignMd('---\nid: x\nneutral:\n  hue: 200\n   chroma: 0.01\n---\n'));
   ok(bad?.frontmatterLine === 5 && /^design\.md: line 5:/.test(bad.message), `#5358 a misindented line names the file's line 5 (got ${bad?.message})`);
 }
+// A SLIP INSIDE `{ }` IS REFUSED BY LINE, AND AN APOSTROPHE IS A LETTER (#6101). The expected readings are typed here, as a
+// stock YAML reader gives them.
+// MUTATIONS, each failing here by name: `start &&` dropped from `walkLine`'s quote test → `brief/apostrophe`; the check
+// after `value()` dropped → `brief/slips`; the end of the line not asked before an item → `brief/slips`; `seen.has` dropped from the flow map → `brief/slips`.
+{
+  const read = (line: string): string => { try { return JSON.stringify(parseYamlSubset(line)); } catch (e) { return e instanceof DesignMdError ? `line ${e.frontmatterLine}: ${e.unlocated}` : `not a refusal by line: ${(e as Error).message}`; } };
+  const READS: Array<[string, unknown]> = [
+    ["families: { display: Tom's Serif, body: Georgia }", { families: { display: "Tom's Serif", body: 'Georgia' } }],
+    ["display: Tom's Serif # licensed 2026", { display: "Tom's Serif" }],
+    ["name: Tide's Edge # working title", { name: "Tide's Edge" }],
+    ["fonts: [D'Nealian, \"L'Engle, Sans\", 'a: b'] # three", { fonts: ["D'Nealian", "L'Engle, Sans", 'a: b'] }],
+    ["list:\n  - Tom's Serif # one\n  - 'two # 2'", { list: ["Tom's Serif", 'two # 2'] }],
+    ['a: { b: { c: 1 }, d: [1, 2], } ', { a: { b: { c: 1 }, d: [1, 2] } }],
+    ['a: {}\nb: []', { a: {}, b: [] }],
+  ];
+  const off = READS.filter(([line, want]) => read(line) !== JSON.stringify(want)).map(([line]) => `${line} → ${read(line)}`);
+  ok(off.length === 0, `brief/apostrophe: an apostrophe inside a value is a letter, and a quote where a value starts still quotes (${off.join('; ') || `all ${READS.length}`})`);
+  const SLIPS: Array<[string, RegExp]> = [
+    ['a: { b: { c: 1 } }, d: { c: 2 } }', /", d: \{ c: 2 \} \}" comes after the value has closed/],
+    ['a: { l: 0.46, h: 195, h: 20 }', /duplicate key 'h'/],
+    ['a: { b: { c: 1, c: 2 } }', /duplicate key 'c'/],
+    ['a: { a: 1 } x', /"x" comes after the value has closed/],
+    ['a: [1, 2', /the \[ is never closed\. Add the missing \]/],
+    ['a: { a: 1', /the \{ is never closed\. Add the missing \}/],
+    ['a: { a: 1 }}', /"\}" comes after the value has closed/],
+    ['a: { b: "unterminated, c: 1 }', /the quote that opens "unterminated.* is never closed/],
+    ['a: { b: 1 c: 2 }', /where a comma or \} belongs/],
+    ['a: [1, 2}', /where a comma or \] belongs/],
+    ['a: { b, c: 1 }', /'b' has no value/],
+    ['a: {', /the \{ is never closed\. Add the missing \}, and keep the whole value on one line/],
+    ['a: { b: { c: 1 },', /the \{ is never closed\. Add the missing \}, and keep the whole value on one line/],
+    ['a: [1,', /the \[ is never closed\. Add the missing \]/],
+    ['a: { b: 1,, c: 2 }', /", c: 2 \}" starts with a comma that has nothing before it\. Remove the extra comma/],
+    ['a: [1,, 2]', /starts with a comma that has nothing before it/],
+  ];
+  const past = SLIPS.filter(([line, why]) => { const r = read(`id: x\n${line}`); return !r.startsWith('line 2: ') || !why.test(r); }).map(([line]) => `${line} → ${read(`id: x\n${line}`)}`);
+  ok(past.length === 0, `brief/slips: each slip inside { } or [ ] is refused, by line and in words (${past.join('; ') || `all ${SLIPS.length}`})`);
+}
+
+// WHAT A STANDARD BRIEF CARRIES AND NOTHING READS IS SAID (#6109). The lines are typed here.
+// MUTATIONS, each failing here by name: `topLevelWarnings` left out of `xWarnings` → `standard/top level`; the same for
+// `unusedColorWarnings` in cli.ts → `standard/cli`; the repeated-name check dropped → `standard/two cases`.
+{
+  const brief = (colors: string, more = ''): string => `---\nname: Left Out\ncolors:\n  primary: "#1B4DDB"\n${colors}${more}---\n`;
+  const UNUSED = ["colors: 'danger' isn't used; this format calls it 'error', so rename it to set the danger color",
+    "colors: 'primary-dark' isn't used; Prism3 makes every shade of primary itself", "colors: 'white' isn't used; Prism3 makes its own white",
+    "colors: 'brand-blue' isn't used; it isn't a color name this format reads"];
+  const TOP = ["ignored 'density' at the top level; put it inside x-prism3, as x-prism3: { density: … }", "ignored 'x-prism'; did you mean x-prism3?", "ignored 'components'; this format doesn't read it"];
+  const text = brief('  neutral-500: "#777777"\n  danger: "#9E0D24"\n  primary-dark: "#0F2E85"\n  white: "#FFFFFF"\n  brand-blue: "#0000FF"\n', 'density: compact\nx-prism:\n  density: compact\ncomponents: none\n');
+  const conv = standardToBrandInput(parseStandardDesignMd(text));
+  ok(JSON.stringify(conv.xWarnings) === JSON.stringify(TOP), `standard/top level: each top-level key nothing reads is named, with where it goes (got ${JSON.stringify(conv.xWarnings)})`);
+  const all = standardToBrandInput(parseStandardDesignMd('---\nversion: 1\nname: A\ncolors: { primary: "#1B4DDB" }\ntypography: {}\nrounded: {}\nspacing: {}\nelevation: {}\nx-prism3: { density: compact }\n---\n'));
+  ok(all.xWarnings.length === 0, `standard/read keys: none of the eight keys the format reads is named (got ${JSON.stringify(all.xWarnings)})`);
+  const dir = mkdtempSync(join(realpathSync(tmpdir()), 'p3-6109-'));
+  try {
+    const file = join(dir, 'left-out.design.md');
+    writeFileSync(file, text);
+    const r = spawnSync('npx', ['tsx', resolve(HERE, 'cli.ts'), file, '--out', join(dir, 'out')], { cwd: HERE, encoding: 'utf8' });
+    const said = (r.stdout ?? '').split('\n').filter((l) => l.startsWith('  ⚠ ')).map((l) => l.slice(4));
+    ok(r.status === 0 && JSON.stringify(said) === JSON.stringify([...TOP, ...UNUSED]) && r.stdout.includes('6 colors, 2 used'),
+      `standard/cli: the CLI counts the colors it used and names each one it didn't (exit ${r.status}; ${JSON.stringify(said)}; ${JSON.stringify((r.stdout ?? '').split('\n')[0])})`);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+  const refusal = (colors: string): string => { try { standardToBrandInput(parseStandardDesignMd(brief(colors))); return ''; } catch (e) { return (e as Error).message; } };
+  ok(refusal('  Primary: "#ff0000"\n') === "colors: 'primary' and 'Primary' are the same color name, so only one can be used. Remove or rename one." && refusal('  accent: "#ff0000"\n  Accent: "#00ff00"\n') === '',
+    `standard/two cases: a color this format reads, given twice in two cases, is refused, and an unused one is not (got ${JSON.stringify([refusal('  Primary: "#ff0000"\n'), refusal('  accent: "#ff0000"\n  Accent: "#00ff00"\n')])})`);
+}
 // #5325: the validator reads `anyOf`; an outlineHoverFill mode with neither hover nor sets is refused at the schema step.
 {
   const base = readExampleBrand('./examples/harbor.design.md');
@@ -57635,17 +57701,22 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   // items of an `items` entry (its `preferred` meets the prop's `anyOf`). The defs not modeled yet are listed here: a
   // listed def that now has a model fails, as does one that needs none, and the list may not grow past its ceiling.
   const NOT_YET_MODELED = [
-    'pagination-item', 'pagination', 'progress', 'banner', 'slider', 'code-input', 'nav-item', 'page-nav', 'popover',
-    'step-item', 'steps', 'menu-item', 'tooltip',
+    'pagination-item', 'pagination', 'progress', 'slider', 'code-input', 'nav-item', 'step-item', 'steps', 'menu-item', 'tooltip',
   ];
   /** Lower it with the list; it never rises. Raising it means a def was added without a model. */
-  const NOT_YET_MODELED_CEILING = 13;
+  const NOT_YET_MODELED_CEILING = 10;
   /** TEXT properties keyed on a boolean prop: the glyph a toggle draws, not content a person writes, and no kind fits a
    *  boolean. Literal, each with its reason; one that stops being a boolean-backed text fails as stale. */
   const MARKER_TEXTS: Record<string, string> = {
     'field-label.required': 'the required marker "*", drawn when the boolean `required` is on',
   };
   const markerUsed = new Set<string>();
+  /** Native slot boxes no region or items entry can name, each with its reason. Literal; one that an entry now names, or
+   *  that is gone, fails as stale. */
+  const BOXES_WITHOUT_ENTRY: Record<string, string> = {
+    'banner.body content': 'the rich form of `children`, off by default; a prop takes one entry, and its text form carries the length',
+  };
+  const boxAdmitted = new Set<string>();
   const incomplete: string[] = [];
   let neededChecked = 0;
   for (const d of componentDefs) {
@@ -57672,6 +57743,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
       neededChecked++;
       const byRegion = Object.values(cm).some((f) => f.kind === 'region' && f.part === box);
       const byItems = slots.some((s) => cm[s.name]?.kind === 'items' && (p.preferred ?? []).some((x) => s.anyOf!.includes(x)));
+      if (!byRegion && !byItems && BOXES_WITHOUT_ENTRY[`${d.id}.${box}`]) { boxAdmitted.add(`${d.id}.${box}`); continue; }
       if (!byRegion && !byItems) incomplete.push(`${d.id}: the native slot box '${box}' is named by no region entry and holds no items entry's items`);
     }
   }
@@ -57679,6 +57751,8 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(neededChecked >= 10 && incomplete.length === 0 && unknownListed.length === 0 && NOT_YET_MODELED.length <= NOT_YET_MODELED_CEILING && NOT_YET_MODELED.length === new Set(NOT_YET_MODELED).size
     && Object.keys(MARKER_TEXTS).every((k) => markerUsed.has(k)),
     `#822 content model: every def with content props is modeled or listed, and the list only shrinks (${neededChecked} entries checked, ${NOT_YET_MODELED.length} defs listed, ceiling ${NOT_YET_MODELED_CEILING}; off: ${[...incomplete, ...unknownListed.map((id) => `${id} is listed and not registered`), ...Object.keys(MARKER_TEXTS).filter((k) => !markerUsed.has(k)).map((k) => `${k} is an admitted marker text that is no longer a boolean-backed TEXT property`)].join('; ') || 'none'})`);
+  const staleBoxes = Object.keys(BOXES_WITHOUT_ENTRY).filter((k) => !boxAdmitted.has(k));
+  ok(staleBoxes.length === 0, `#5072 every slot box admitted with no entry still needs its admission (stale: ${staleBoxes.join(', ') || 'none'})`);
   ok(NOT_YET_MODELED.length === NOT_YET_MODELED_CEILING,
     `#822 content model: the not-modeled ceiling follows the list down (${NOT_YET_MODELED.length} listed, ceiling ${NOT_YET_MODELED_CEILING}: lower the ceiling to the list's length)`);
 
@@ -57724,6 +57798,20 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     return [...new Set([...Object.keys(want), ...Object.keys(got)])].filter((k) => JSON.stringify(got[k]) !== JSON.stringify(want[k])).map((k) => `${id}.${k}: ${JSON.stringify(got[k])}`);
   });
   ok(batch3Off.length === 0, `#5072 batch 3, the selection, link and status defs state what their props hold (${Object.keys(BATCH3).length} defs; off: ${batch3Off.join('; ') || 'none'})`);
+
+  // ---- #5072 batch 4. As batch 3, typed here from the defs' prose: PageNav wraps whole items, Banner's body is one or two
+  // sentences, and only Popover's body scrolls.
+  // Mutation: any one of these entries changed -> its own `def.prop` is named.
+  const BATCH4: Record<string, Record<string, unknown>> = {
+    'page-nav': { items: { kind: 'items', overflow: 'wrap' } },
+    banner: { title: { kind: 'text', overflow: 'wrap' }, children: { kind: 'richText', budget: { unit: 'sentences', target: 2 }, overflow: 'wrap' } },
+    popover: { title: { kind: 'text', overflow: 'wrap' }, children: { kind: 'region', part: 'body', overflow: 'scroll' }, footer: { kind: 'items' } },
+  };
+  const batch4Off = Object.entries(BATCH4).flatMap(([id, want]) => {
+    const got = cmOf(byId(id)) ?? {};
+    return [...new Set([...Object.keys(want), ...Object.keys(got)])].filter((k) => JSON.stringify(got[k]) !== JSON.stringify(want[k])).map((k) => `${id}.${k}: ${JSON.stringify(got[k])}`);
+  });
+  ok(batch4Off.length === 0, `#5072 batch 4, the navigation, message and panel defs state what their props hold (${Object.keys(BATCH4).length} defs; off: ${batch4Off.join('; ') || 'none'})`);
 
   // ---- The join: the emitted model completes each entry from the def's own fields. Literals from the defs' prose:
   // Tabs holds one to six Tab items; Dialog's title is required; Breadcrumbs holds at least two items, with no ceiling.
