@@ -32057,7 +32057,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(JSON.stringify(ran.filter((x) => x.startsWith('keep:'))) === '["keep:update:ok"]',
       `${where}: #5176 the finished Update file run is sent to be kept in the file, once, its steps under it (${JSON.stringify(ran.filter((x) => x.startsWith('keep:')))})`);
     // MUTATION: a run a toast says kept on the button too (`!receipt.toast` dropped) → this arm, by name.
-    ok(!u0.open && u0.unseen === null && u0.idle === 'Updates 4' && u0.btnName === 'Updates, 1 to add, 2 due, usage panels',
+    ok(!u0.open && u0.unseen === null && u0.idle === 'Updates 4' && u0.btnName === 'Updates, 1 to add, 2 due, usage',
       `${where}: B12, #5866: the run ended while the drawer was closed, and a toast said so, so the button only counts what waits (${JSON.stringify([u0.open, u0.unseen, u0.idle, u0.btnName])})`);
     step = 'the agent link in the name';
     const switchName = () => page.evaluate(() => document.querySelector('[data-p3="agent-toggle"]')?.getAttribute('aria-label') ?? null);
@@ -32071,9 +32071,9 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     const sw1 = await switchName();
     // MUTATIONS: "agent link on" back on the Updates button's name (`historyWords` leading with it while the link is on)
     // → this arm, by name; the toggle's name kept at "Agent off" while on → this arm, by name.
-    ok(l0.btnName === 'Updates, 1 to add, 2 due, usage panels' && l1.btnName === 'Updates, 1 to add, 2 due, usage panels'
+    ok(l0.btnName === 'Updates, 1 to add, 2 due, usage' && l1.btnName === 'Updates, 1 to add, 2 due, usage'
       && sw0 === 'Agent on' && sw1 === 'Agent off',
-      `${where}: #5149 (the owner, 2026-12-07): with the agent link on, the Agent toggle is named "Agent on" and off "Agent off" (#5866); the button that opens History is named "Updates, 1 to add, 2 due, usage panels" either way (${JSON.stringify([l0.btnName, l1.btnName, sw0, sw1])})`);
+      `${where}: #5149 (the owner, 2026-12-07): with the agent link on, the Agent toggle is named "Agent on" and off "Agent off" (#5866); the button that opens History is named "Updates, 1 to add, 2 due, usage" either way (${JSON.stringify([l0.btnName, l1.btnName, sw0, sw1])})`);
     step = 'the receipt';
     await page.locator('[data-p3="update-file"]').focus();
     await page.keyboard.press('Enter');
@@ -32199,7 +32199,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     await page.keyboard.press('Escape');
     await settle(page);
     const e1 = await s4Read(page);
-    ok(!e1.open && e1.unseen === null && e1.idle === 'Updates 3' && e1.btnName === 'Updates, 2 due, usage panels',
+    ok(!e1.open && e1.unseen === null && e1.idle === 'Updates 3' && e1.btnName === 'Updates, 2 due, usage',
       `${where}: owner call 3: closed before its receipt was seen, the button only counts what waits (#5866) (${JSON.stringify([e1.open, e1.unseen, e1.idle, e1.btnName])})`);
     await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
     await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
