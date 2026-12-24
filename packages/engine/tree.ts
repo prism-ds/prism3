@@ -23,6 +23,7 @@ import { SizeStep, ControlSizeStep, controlRadius, AAA_TARGET_PX, iconSizeUse } 
 import { resolveAllModes, ModeResult, OPACITY_STEPS, contrastChecks } from './modes';
 import { orderedRoleKeys } from './color-order';
 import { ENGINE_VERSION } from './version';
+import { cssNameOf } from './css-name';
 import { springSettleMs, springLinearEasing } from './spring';
 import { brandInternalModes, codeBrandsOf } from './emit-figma-brand';
 
@@ -645,6 +646,27 @@ const closeNoComment = (n: unknown): void => {
     if ((k === '$description' || k === 'description') && typeof v === 'string') { if (v.includes('*/')) (n as Record<string, unknown>)[k] = v.replace(/\*\//g, '* /'); }
     else closeNoComment(v);
   }
+};
+
+/** #6102: no two tokens share a CSS custom property (`cssNameOf`). A brand's own names may hold hyphens, so an interactive
+ *  column `primary-subtle` and the built-in `interactive.primary.subtle-fill` both wrote
+ *  `--…-interactive-primary-subtle-fill-selected`, and the stylesheet kept the later value. Read over the whole tree, so
+ *  it holds for any name a brand can set, and for two built-in ones. A brand-only motion value never reaches the
+ *  stylesheet, so its name can't clash there. DRAFT wording. `name-clash.ts` reads the two token paths back out of this
+ *  sentence (`SHARED_NAME`), to repair a stored brand. */
+export const SHARED_NAME = /^two tokens would share one CSS name, --\S+, so one would show the other's value: (\S+) and (\S+)\. /;
+const refuseSharedNames = (tree: unknown): void => {
+  const by = new Map<string, string>();
+  const walk = (n: unknown, path: string[]): void => {
+    if (!n || typeof n !== 'object') return;
+    if ('$value' in n && !(n as TreeNode).$extensions?.prism3?.brandOnly) {
+      const name = cssNameOf(path), dotted = path.join('.'), other = by.get(name);
+      if (other !== undefined) throw new Error(`two tokens would share one CSS name, --${name}, so one would show the other's value: ${other} and ${dotted}. Rename the brand's color, interactive palette, gradient or curve that makes one of them.`);
+      by.set(name, dotted);
+    }
+    for (const [k, v] of Object.entries(n)) if (!k.startsWith('$')) walk(v, [...path, k]);
+  };
+  walk(tree, []);
 };
 
 const buildTreeOnce = (theme: Theme, modes: ModeResult[] = resolveAllModes(theme)): BuiltTree => {
@@ -1607,6 +1629,7 @@ const buildTreeOnce = (theme: Theme, modes: ModeResult[] = resolveAllModes(theme
   // 3 base swatches: white, black, and the alpha-0 `transparent` primitive (#1341).
   // `+ glassAlphaLeaves` — the brand glass roles' alpha steps (#3073), one per distinct color and alpha the modes read.
   const colorLeaves = 3 + theme.palettes.reduce((n, p) => n + p.steps.length, 0) + alphaLeaves + glassAlphaLeaves;
+  refuseSharedNames(tree);
   quoteDescriptionPaths(tree);
   closeNoComment(tree);
   return { tree, modes, stats: { colorLeaves, dimLeaves: theme.dims.grid.length, spaceTokens: theme.dims.space.length, radiusTokens: theme.dims.radius.length, sizeSteps: theme.dims.sizes.length, fontSizes: theme.typography.sizesPx.length, fontWeights: theme.typography.weightsRef.length, typeComposites: theme.typography.composites.length, aliases: aliases.length, resolved: aliases.length - broken.length, broken, modeChecks, modePass } };

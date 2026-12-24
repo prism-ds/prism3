@@ -125,7 +125,7 @@
       "destructive-foreground": "oklch(1 0 0)",
       "border": "oklch(0.383 0.0052 271.28)",
       "input": "oklch(0.5648 0.0039 247.89)",
-      "ring": "oklch(0.62 0.1987 259.64)",
+      "ring": "oklch(0.621 0.2035 259.39)",
       "chart-1": "oklch(0.5753 0.2302 259.73)",
       "chart-2": "oklch(0.5625 0.112 244.37)",
       "chart-3": "oklch(0.5517 0.1123 145.13)",
@@ -138,8 +138,8 @@
       "sidebar-accent": "oklch(0.383 0.0052 271.28)",
       "sidebar-accent-foreground": "oklch(0.9761 0 0)",
       "sidebar-border": "oklch(0.383 0.0052 271.28)",
-      "sidebar-ring": "oklch(0.62 0.1987 259.64)",
-      "text-color-primary-value": "oklch(0.7093 0.1404 259.55)",
+      "sidebar-ring": "oklch(0.621 0.2035 259.39)",
+      "text-color-primary-value": "oklch(0.7101 0.1501 259.16)",
       "text-color-destructive-value": "oklch(0.7394 0.1063 27.09)"
     }
   },

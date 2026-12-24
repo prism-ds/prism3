@@ -27,7 +27,7 @@ import {
 import { nsName, coreName, CORE_COLLECTION, PRIMITIVE_SCOPES } from './emit-figma-color';
 import { NAMED_WEIGHTS, nearestWeight } from './face-weights';
 import type { FigmaResolvedType, FigmaVar, FigmaCollectionFile } from './emit-figma-color';
-import { SCRIPT_COLLECTION, scriptLayerOf, type ScriptLayer } from './emit-figma-script';
+import { SCRIPT_COLLECTION, scriptCutVars, scriptLayerOf, type ScriptLayer } from './emit-figma-script';
 
 // Named-instance derivation for fontStyle (fix #5). Numeric weight → the family's
 // preferred style-name GUESS; the plugin write lane (#499/#530) resolves this against
@@ -328,6 +328,8 @@ export const buildFigmaFont = (theme: Theme): FigmaCollectionFile[] => {
         hiddenFromPublishing: true,
       });
     }
+    // #5510 — a brand with `scripts` only: each script cut a mode moves (`scriptCutVars`).
+    variables.push(...scriptCutVars(theme, root, cutSlots, mode, fontModes, (w) => fontStyleName(false, w)));
     return variables;
   };
 

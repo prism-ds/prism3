@@ -164,12 +164,12 @@
           },
           "hover": {
             "$type": "color",
-            "$value": "{rsds.core.palette.primary.150}",
+            "$value": "{rsds.core.palette.primary.100}",
             "$description": "Link text — hover, 7:1 on `background.secondary`"
           },
           "visited": {
             "$type": "color",
-            "$value": "{rsds.core.palette.primary.050}",
+            "$value": "{rsds.core.palette.primary.025}",
             "$description": "Link text — visited, 7:1 on `background.secondary`"
           },
           "focused": {
@@ -179,7 +179,7 @@
           },
           "pressed": {
             "$type": "color",
-            "$value": "{rsds.core.palette.primary.100}",
+            "$value": "{rsds.core.palette.primary.050}",
             "$description": "Link text — pressed, 7:1 on `background.secondary`"
           }
         }
@@ -305,12 +305,12 @@
           },
           "hover": {
             "$type": "color",
-            "$value": "{rsds.core.palette.primary.150}",
+            "$value": "{rsds.core.palette.primary.100}",
             "$description": "Link icon — hover, 7:1 on `background.secondary`"
           },
           "visited": {
             "$type": "color",
-            "$value": "{rsds.core.palette.primary.050}",
+            "$value": "{rsds.core.palette.primary.025}",
             "$description": "Link icon — visited, 7:1 on `background.secondary`"
           },
           "focused": {
@@ -320,7 +320,7 @@
           },
           "pressed": {
             "$type": "color",
-            "$value": "{rsds.core.palette.primary.100}",
+            "$value": "{rsds.core.palette.primary.050}",
             "$description": "Link icon — pressed, 7:1 on `background.secondary`"
           }
         }
@@ -450,12 +450,12 @@
               "$value": {
                 "colorSpace": "srgb",
                 "components": [
-                  0.9059,
-                  0.6745,
-                  0.6588
+                  0.9961,
+                  0.6353,
+                  0.6157
                 ],
                 "alpha": 0.102,
-                "hex": "#e7aca8"
+                "hex": "#fea29d"
               },
               "$description": "primary interactive subtle fill — selected (the primary fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)"
             }
