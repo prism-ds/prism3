@@ -52,6 +52,7 @@ import type { Node, Page, ShimOpts } from './component-shim';
 import { readFacts } from './src/component-facts';
 import { coordinate } from './src/component-facts-model';
 import { definitionOrder, specOfFacts } from './src/component-read';
+import { compareToDefinition, type Difference } from './src/component-status';
 import { compareShape, compareSpec, hostOf, partsHeld, type Compared } from './read-compare';
 
 const INVENTORY = process.argv.includes('--inventory');
@@ -494,7 +495,7 @@ console.log(`\n  NOT round-tripped (no figmaProperties — the projection is opt
 console.log(`\nround-tripping ${PROJECTED.length} projected defs…\n`);
 const inventory: { def: string; divergences: Divergence[]; members: number; plans: number }[] = [];
 /** #4365: each component read back with no definition, laid against its own. */
-const readChecks: { def: string; values: Compared; shape: string[]; keys: string[]; unread: string[]; moved: boolean }[] = [];
+const readChecks: { def: string; values: Compared; shape: string[]; keys: string[]; unread: string[]; moved: boolean; differs: Difference[] }[] = [];
 const snapChecks: { def: string; live: Divergence[]; snap: Divergence[] }[] = [];
 /** Every page a def was built on, read after the corpus for a spec panel the build must never draw (Q2830.3 A). */
 const builtPages: Page[] = [];
@@ -569,7 +570,7 @@ for (const def of [...PROJECTED, ...TINTED, ...BUTTON_LAID, ...PARTIAL, ...ICON_
       });
       // The same component with its variants dragged into the opposite order, and its values listed so.
       const dragged = { ...facts, members: [...facts.members].reverse(), properties: facts.properties.map((p) => (p.options ? { ...p, options: [...p.options].reverse() } : p)) };
-      readChecks.push({ def: def.id, values: compareSpec(spec, read, at), shape: compareShape(spec, read), keys, unread: read.unread,
+      readChecks.push({ def: def.id, values: compareSpec(spec, read, at), shape: compareShape(spec, read), keys, unread: read.unread, differs: compareToDefinition(spec, read),
         moved: JSON.stringify(specOfFacts(dragged, definitionOrder(spec.axes))) !== JSON.stringify(read) });
     }
   } catch (e) {
@@ -611,6 +612,10 @@ for (const def of [...PROJECTED, ...TINTED, ...BUTTON_LAID, ...PARTIAL, ...ICON_
   ok(JSON.stringify(keys) === JSON.stringify(KEYS), `#4365 reader/tables group as ours: three tables differ, listed here (${keys.join('; ')})`);
   const moved = readChecks.filter((c) => c.moved).map((c) => c.def);
   ok(moved.length === 0, `#4365 reader/one order: variants dragged into the opposite order read the same, byte for byte${moved.length ? ` — not ${moved.slice(0, 6).join(', ')}` : ''}`);
+  // #4365 PR 2 — the comparison a sheet's status makes, over the same builds: none of our own differs from its definition.
+  // Mutation: compare a border's token to the fill → `status/no false difference`.
+  const differs = readChecks.flatMap((c) => c.differs.slice(0, 2).map((d) => `${c.def} · ${d.part} ${d.what}: want ${d.want}, got ${d.got || 'nothing'}`));
+  ok(differs.length === 0, `#4365 status/no false difference: every component as built compares equal to its definition (${differs.length} don't${differs.length ? `; ${differs.slice(0, 4).join('; ')}` : ''})`);
   const unread = readChecks.filter((c) => c.unread.length).map((c) => `${c.def}: ${c.unread[0]}`);
   ok(unread.length === 0, `#4365 reader/all read: nothing in our own components is unreadable${unread.length ? ` — ${unread.slice(0, 4).join('; ')}` : ''}`);
 }
