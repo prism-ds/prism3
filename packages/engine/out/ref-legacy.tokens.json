@@ -8770,7 +8770,7 @@
                     "hc-dark": {
                       "$value": "rgba(232, 163, 159, 0.1)",
                       "tint": {
-                        "color": "{refds.color.interactive.primary.fill.selected}",
+                        "color": "{refds.color.interactive.primary.fill-edge}",
                         "opacity": "{refds.opacity.10}"
                       },
                       "contrast": 15.42,

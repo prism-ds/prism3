@@ -8573,7 +8573,7 @@
                     "hc-dark": {
                       "$value": "#7fbfbf1a",
                       "tint": {
-                        "color": "{hds.color.interactive.primary.fill.selected}",
+                        "color": "{hds.color.interactive.primary.fill-edge}",
                         "opacity": "{hds.opacity.10}"
                       },
                       "contrast": 15.36,

@@ -8330,7 +8330,7 @@
           "opacity": "{refds.opacity.10}"
         },
         "hc-dark": {
-          "color": "{refds.color.interactive.primary.fill.selected}",
+          "color": "{refds.color.interactive.primary.fill-edge}",
           "opacity": "{refds.opacity.10}"
         }
       },

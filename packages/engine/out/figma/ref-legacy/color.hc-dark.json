@@ -2182,7 +2182,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "refds/color/interactive/primary/fill/selected"
+        "name": "refds/color/interactive/primary/fill-edge"
       },
       "aliasOpacity": {
         "value": 10,

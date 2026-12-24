@@ -7036,7 +7036,7 @@
           "opacity": "{ads.opacity.10}"
         },
         "hc-dark": {
-          "color": "{ads.color.interactive.primary.fill.selected}",
+          "color": "{ads.color.interactive.primary.fill-edge}",
           "opacity": "{ads.opacity.10}"
         }
       },

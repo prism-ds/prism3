@@ -1923,7 +1923,7 @@
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "ads/color/interactive/primary/fill/selected"
+        "name": "ads/color/interactive/primary/fill-edge"
       },
       "aliasOpacity": {
         "value": 10,

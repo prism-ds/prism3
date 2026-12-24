@@ -9015,7 +9015,7 @@
                     "hc-dark": {
                       "$value": "#5abdf11a",
                       "tint": {
-                        "color": "{ads.color.interactive.primary.fill.selected}",
+                        "color": "{ads.color.interactive.primary.fill-edge}",
                         "opacity": "{ads.opacity.10}"
                       },
                       "contrast": 15.45,

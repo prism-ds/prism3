@@ -12198,7 +12198,7 @@
                     "hc-dark": {
                       "$value": "#7eb0ff1a",
                       "tint": {
-                        "color": "{pds3.color.interactive.primary.fill.selected}",
+                        "color": "{pds3.color.interactive.primary.fill-edge}",
                         "opacity": "{pds3.opacity.10}"
                       },
                       "contrast": 11.61,
@@ -12246,7 +12246,7 @@
                     "brand-b-hc-dark": {
                       "$value": "#afacfd1a",
                       "tint": {
-                        "color": "{pds3.color.interactive.primary.fill.selected}",
+                        "color": "{pds3.color.interactive.primary.fill-edge}",
                         "opacity": "{pds3.opacity.10}"
                       },
                       "contrast": 11.9,
@@ -12309,7 +12309,7 @@
                     "hc-dark": {
                       "$value": "#7eb0ff33",
                       "tint": {
-                        "color": "{pds3.color.interactive.primary.fill.selected}",
+                        "color": "{pds3.color.interactive.primary.fill-edge}",
                         "opacity": "{pds3.opacity.20}"
                       },
                       "contrast": 12.87,
@@ -12353,7 +12353,7 @@
                     "brand-b-hc-dark": {
                       "$value": "#afacfd33",
                       "tint": {
-                        "color": "{pds3.color.interactive.primary.fill.selected}",
+                        "color": "{pds3.color.interactive.primary.fill-edge}",
                         "opacity": "{pds3.opacity.20}"
                       },
                       "contrast": 12.78,
@@ -12415,7 +12415,7 @@
                     "hc-dark": {
                       "$value": "#7eb0ff1a",
                       "tint": {
-                        "color": "{pds3.color.interactive.primary.fill.selected}",
+                        "color": "{pds3.color.interactive.primary.fill-edge}",
                         "opacity": "{pds3.opacity.10}"
                       },
                       "contrast": 15.35,
@@ -12459,7 +12459,7 @@
                     "brand-b-hc-dark": {
                       "$value": "#afacfd1a",
                       "tint": {
-                        "color": "{pds3.color.interactive.primary.fill.selected}",
+                        "color": "{pds3.color.interactive.primary.fill-edge}",
                         "opacity": "{pds3.opacity.10}"
                       },
                       "contrast": 15.37,
@@ -14180,7 +14180,7 @@
                     "hc-dark": {
                       "$value": "#e9a2991a",
                       "tint": {
-                        "color": "{pds3.color.interactive.destructive.fill.selected}",
+                        "color": "{pds3.color.interactive.destructive.fill-edge}",
                         "opacity": "{pds3.opacity.10}"
                       },
                       "contrast": 11.91,
@@ -14228,7 +14228,7 @@
                     "brand-b-hc-dark": {
                       "$value": "#e9a2991a",
                       "tint": {
-                        "color": "{pds3.color.interactive.destructive.fill.selected}",
+                        "color": "{pds3.color.interactive.destructive.fill-edge}",
                         "opacity": "{pds3.opacity.10}"
                       },
                       "contrast": 11.91,
@@ -14291,7 +14291,7 @@
                     "hc-dark": {
                       "$value": "#e9a29933",
                       "tint": {
-                        "color": "{pds3.color.interactive.destructive.fill.selected}",
+                        "color": "{pds3.color.interactive.destructive.fill-edge}",
                         "opacity": "{pds3.opacity.20}"
                       },
                       "contrast": 12.85,
@@ -14335,7 +14335,7 @@
                     "brand-b-hc-dark": {
                       "$value": "#e9a29933",
                       "tint": {
-                        "color": "{pds3.color.interactive.destructive.fill.selected}",
+                        "color": "{pds3.color.interactive.destructive.fill-edge}",
                         "opacity": "{pds3.opacity.20}"
                       },
                       "contrast": 12.85,
@@ -14397,7 +14397,7 @@
                     "hc-dark": {
                       "$value": "#e9a2991a",
                       "tint": {
-                        "color": "{pds3.color.interactive.destructive.fill.selected}",
+                        "color": "{pds3.color.interactive.destructive.fill-edge}",
                         "opacity": "{pds3.opacity.10}"
                       },
                       "contrast": 15.45,
@@ -14441,7 +14441,7 @@
                     "brand-b-hc-dark": {
                       "$value": "#e9a2991a",
                       "tint": {
-                        "color": "{pds3.color.interactive.destructive.fill.selected}",
+                        "color": "{pds3.color.interactive.destructive.fill-edge}",
                         "opacity": "{pds3.opacity.10}"
                       },
                       "contrast": 15.45,

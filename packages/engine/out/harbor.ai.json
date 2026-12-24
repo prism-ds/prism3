@@ -7043,7 +7043,7 @@
           "opacity": "{hds.opacity.10}"
         },
         "hc-dark": {
-          "color": "{hds.color.interactive.primary.fill.selected}",
+          "color": "{hds.color.interactive.primary.fill-edge}",
           "opacity": "{hds.opacity.10}"
         }
       },
