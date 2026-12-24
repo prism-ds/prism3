@@ -2695,11 +2695,18 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
   .p3-switch:is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]) .p3-switch-knob { background-color: GrayText; }
   /* The brand's color specimens keep their colors: the brand switcher's swatch, Palettes' squares, heroes and role
      dots, each fill row's swatch (the scrim's checkerboard with it), the step picker's chips, the start window's
-     example dots, Build style guides' swatches, Layout's samples, and the previews' specimen grounds. */
+     example dots, Build style guides' swatches, Layout's samples, Motion's tile scenes, and the previews' specimen grounds. */
   .p3-swatch > span, .p3-sg-swatch > span, .p3-hero, .p3-rolechip-dot, .p3-sqs, .p3-fill-sw, .p3-floor-sw, .p3-step-chip, .p3-start-dot,
-  .p3-lsamp-bar, .p3-lsamp-gap, .p3-legacy-card .sg-ground {
+  .p3-lsamp-bar, .p3-lsamp-gap, .p3-mo-tile-scene, .p3-legacy-card .sg-ground {
     forced-color-adjust: none;
   }
+  /* #5484: a tile's time bar is the chrome's, drawn in fills alone, so it takes the system's colors: its length outlined, its time filled. */
+  .p3-mo-tile-bar { background-color: Canvas; outline: var(--p3-bw-hairline) solid CanvasText; forced-color-adjust: none; }
+  .p3-mo-tile-bar > i { background-color: CanvasText; }
+  /* The stage's own controls sit on the brand's page, which keeps its colors, and are the chrome's, so they take the system's as every
+     other control does. Left with the page, a menu's caret and a switch's knob were the system's ink on the page's white. */
+  .mo-stage-wrap :is(.p3-btn, .p3-select, .p3-switch, .p3-selwrap > .p3-ico) { forced-color-adjust: auto; }
+  .mo-stage-wrap .p3-btn[aria-pressed="true"] { background-color: Highlight; border-color: Highlight; color: HighlightText; forced-color-adjust: none; }
 }
 
 /* ── chrome motion (#3150, the owner's Q3150.1–11 A, 2026-10-31) ─────────────────────────────────────────────────── */
