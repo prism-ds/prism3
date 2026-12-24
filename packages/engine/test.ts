@@ -49978,6 +49978,10 @@ arm: {
       && JSON.stringify(r.firstLine) === JSON.stringify({ glyph: `icon/size/${c.size === 'x-small' ? '2xs' : RUNG[c.size]}`, text: 'label', glyphCell: 'markerBox', textCell: 'textCell' }));
   });
   ok(pairBad.length === 0, `#6200 list-item icon column: as tall as its icon, with the icon and the text's first line centered on each other, on icon items only (${pairBad.length ? `WRONG: ${pairBad.map(planComponentName).join(', ')}` : 'all 12 members'})`);
+  // #6199 (owner answer to Q6199.2, 2026-12-24): Segment's label stays on one line, and its page says what a longer one means.
+  const seg = componentDefs.find((d) => d.id === 'segmented-control-segment')!;
+  ok(/A label too long for its option means the design needs a select/.test(seg.content?.labelPattern ?? ''), '#6199 segment: the page says a label too long for its option means the design needs a select');
+
 
   // THE MARKERS (Q273.3, Q273.8): exactly one per member, the one its type names, each on its own role. The bullet is
   // 6/8/8px (space/075, 100, 100; #3155: medium 8 the owner's, small and large Q3155.1 A), typed here in px and as the
