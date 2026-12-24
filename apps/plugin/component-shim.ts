@@ -1999,7 +1999,7 @@ export const makeShim = (opts: ShimOpts = {}) => {
             if (main && !(ownerNode && ownerNode.type === 'COMPONENT_SET')) defsOn(mainNow, main);
             Object.defineProperty(inst, 'mainComponent', { configurable: true, enumerable: false, writable: true, value: mainNow });
             // …and the call the host offers for it under `documentAccess: dynamic-page`, which the paste reads (#5510).
-            Object.defineProperty(inst, 'getMainComponentAsync', { configurable: true, enumerable: false, value: async () => inst.mainComponent });
+            Object.defineProperty(inst, 'getMainComponentAsync', { configurable: true, enumerable: false, writable: true, value: async () => inst.mainComponent });
             // An instance measures what its MAIN measures (`layoutModel`, a member this run built).
             // A FILLED instance (#1751) measures the width its parent gives it, and is as tall as its main
             // laid out at that width — so a message that wraps in a narrower field reads taller here too.

@@ -25,7 +25,8 @@ export type Catalog = {
   defs: readonly ComponentDef[];
   /** The entry an id names, or `undefined` for one this brand doesn't have. */
   find: (id: string) => ComponentDef | undefined;
-  /** An entry with the brand's settings applied: what its record is taken from. */
+  /** An entry with the brand's settings applied: what its record is taken from. Every other call here takes the entry as
+   *  `find` gives it: one already materialized would have the settings applied twice. */
   materialize: (def: ComponentDef) => ComponentDef;
   /** What an entry is built from, with the brand's settings applied. */
   project: (def: ComponentDef) => AnatomyPlan[];

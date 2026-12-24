@@ -178,10 +178,13 @@ const mainSrc = readFileSync(new URL('./src/main.ts', import.meta.url), 'utf8');
 // two facts that make it "what the plugin does" are PARSED out of `main.ts`: that it imports this constant
 // from `./build-deps`, and that it hands it to the projector. Either one drifting empties `SWAP`, which the
 // input pin below turns into a named failure rather than a suite run against `''`.
-const mainImportsIt = /import \{[^}]*\bSWAP_TARGET\b[^}]*\} from '\.\/build-deps';/.test(mainSrc);
-// CODE lines only: `main.ts`'s header quotes this very call in prose, and a match there would pin nothing.
-const mainCode = mainSrc.split('\n').filter((l) => !/^\s*(\*|\/\/|\/\*)/.test(l)).join('\n');
-const mainProjectsWithIt = /figmaAnatomySet\([^;]*\{ swapTarget: SWAP_TARGET \}\)/.test(mainCode);
+const catalogSrc = readFileSync(new URL('./src/catalog.ts', import.meta.url), 'utf8');
+const mainImportsIt = /import \{[^}]*\bSWAP_TARGET\b[^}]*\} from '\.\/build-deps';/.test(catalogSrc) && /cat\.project\(target\)/.test(mainSrc);
+// Since #5510 the projection sits in `catalog.ts`, which `main.ts` builds from (`cat.project`). CODE lines only: a header may
+// quote this very call in prose, and a match there would pin nothing.
+const codeOf = (src: string): string => src.split('\n').filter((l) => !/^\s*(\*|\/\/|\/\*)/.test(l)).join('\n');
+const mainCode = codeOf(mainSrc);
+const mainProjectsWithIt = /figmaAnatomySet\(base\(def\), \{ swapTarget: SWAP_TARGET \}\)/.test(codeOf(catalogSrc));
 const SWAP = mainImportsIt && mainProjectsWithIt ? PLUGIN_SWAP_TARGET : '';
 
 /** A plan and everything under it, refusing every write from here on. */
@@ -3539,8 +3542,8 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
 
   // (d) `main.ts` IS WIRED TO IT — source text only, the `(5)` limit above: this sees the call, the arms
   // above see what the call does.
-  ok(/figmaAnatomySet\(materializeForBrand\(\w+, brandInput\)/.test(mainSrc) && /brandInput = restoreInput\(figma\.root\)/.test(mainSrc),
-    '#1605 main.ts projects `materializeForBrand(def, brandInput)`, off its one `restoreInput` read');
+  ok(/const cat = setsOf\(brandInput\);/.test(mainCode) && /cat\.project\(target\)/.test(mainCode) && /materializerFor\(input\)/.test(codeOf(catalogSrc)) && /brandInput = restoreInput\(figma\.root\)/.test(mainSrc),
+    '#1605 main.ts projects each def with the brand\'s settings applied (`catalog.ts`), off its one `restoreInput` read');
 }
 
 // =============================================================================================

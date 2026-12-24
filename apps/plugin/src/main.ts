@@ -2012,22 +2012,22 @@ const addQueue = async (ids: readonly string[], on: boolean, add = false, sink: 
  *  (`printMemo`), so the reads after open and the badge's recounts project a stale set once, not once each. */
 const printNow = (input?: BrandInput): Printer => {
   const cat = setsOf(brandOf(input));
-  const defs = new Map<string, { m: ComponentDef; key: string } | null>();
-  const defOf = (id: string): { m: ComponentDef; key: string } | null => {
+  const defs = new Map<string, { d: ComponentDef; key: string } | null>();
+  const defOf = (id: string): { d: ComponentDef; key: string } | null => {
     if (defs.has(id)) return defs.get(id)!;
     const d = cat.find(id);
-    let v: { m: ComponentDef; key: string } | null = null;
-    try { if (d) { const m = cat.materialize(d); v = { m, key: JSON.stringify(m) }; } } catch { v = null; }
+    let v: { d: ComponentDef; key: string } | null = null;
+    try { if (d) v = { d, key: JSON.stringify(cat.materialize(d)) }; } catch { v = null; }
     defs.set(id, v);
     return v;
   };
-  // #3301: one plan projected, then one printed, a step at a time (`figmaAnatomyMembers`, `printSteps`), so a caller can
+  // #3301: one plan projected, then one printed, a step at a time (`Catalog.members`, `printSteps`), so a caller can
   // hand the thread back between them. Drained in one go it is `printOf(figmaAnatomySet(m))`, the print a build records.
-  const steps = function* (m: ComponentDef): Generator<void, PlanPrint | null> {
+  const steps = function* (d: ComponentDef): Generator<void, PlanPrint | null> {
     try {
       const plans: AnatomyPlan[] = [];
-      for (const p of cat.members(m)) { plans.push(p); yield; }
-      cat.whole(m, plans);
+      for (const p of cat.members(d)) { plans.push(p); yield; }
+      cat.whole(d, plans);
       return yield* printSteps(plans);
     } catch { return null; }
   };
@@ -2044,7 +2044,7 @@ const printNow = (input?: BrandInput): Printer => {
     if (!v) return null;
     if (printMemo.has(v.key)) return printMemo.get(v.key)!;
     const t0 = Date.now();
-    const it = steps(v.m);
+    const it = steps(v.d);
     let r = it.next();
     while (!r.done) r = it.next();
     return keep(id, v.key, r.value, t0);
@@ -2054,7 +2054,7 @@ const printNow = (input?: BrandInput): Printer => {
     if (!v) return null;
     if (printMemo.has(v.key)) return printMemo.get(v.key)!;
     const t0 = Date.now();
-    const it = steps(v.m);
+    const it = steps(v.d);
     let r = it.next();
     while (!r.done) { await tick(); r = it.next(); }
     return keep(id, v.key, r.value, t0);
