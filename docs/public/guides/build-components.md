@@ -11,7 +11,7 @@ Building needs the Figma plugin. On the web, the Components area lists the same 
 ## Choose the sets to add
 
 1. Open **Components** in the rail. The list reads "Tick a set or a family to add it to this file; sets it needs come with it. Update file adds them." <!-- src: apps/studio/src/state/component-groups.ts@"introPlugin: 'Every component set, by family. Tick" -->
-2. Tick each family or set you want. A tier's caption has **Select all**, or **Deselect all** once anything in it is ticked. <!-- src: apps/studio/src/state/component-groups.ts@"/** #3129 R1: a tier's two text".."selectAll: 'Select all" -->
+2. Tick each family or set you want. In a file that has no components yet, **Add the starter set** ticks 12 that most screens use, Button and Text field among them. <!-- src: apps/studio/src/state/starter-set.ts@"export const STARTER_SET".."add: 'Add the starter set'" --> A tier's caption has **Select all**, or **Deselect all** once anything in it is ticked. <!-- src: apps/studio/src/state/component-groups.ts@"/** #3129 R1: a tier's two text".."selectAll: 'Select all" -->
 3. Choose **Updates** in the top bar. The ticked sets are listed under **Components**, each marked "Added". <!-- src: apps/studio/src/state/update-file.ts@"button: 'Updates'," --> <!-- src: apps/studio/src/state/update-file.ts@"  components: 'Components'," --> <!-- src: apps/studio/src/state/update-file.ts@"  added: 'Added'," -->
 4. Choose **Update file** at the drawer's foot to build them. <!-- src: apps/studio/src/state/update-file.ts@"go: 'Update file'," -->
 
@@ -37,6 +37,8 @@ For each set, the plugin: <!-- src: apps/plugin/src/main.ts@"try { headers.push(
 A new set's description in Figma is its one-line summary from the engine, then a "Use when:" line and an "Avoid when:" line from the same definition. <!-- src: packages/engine/figma-description.ts@"export const USE_WHEN_LABEL".."export const AVOID_WHEN_LABEL" -->
 Each icon is its own component, and its description says what the icon is for, then a "Keywords:" line, so searching the assets panel for a word such as "trash" finds the delete icon. <!-- src: packages/engine/icon-slots.ts@"export const KEYWORDS_LABEL" --> <!-- src: packages/engine/icon-slots.ts@"  delete: { brief" -->
 When that text changes, Update file rewrites a description Prism3 wrote, and keeps one you changed. On a set Prism3 built before it recorded its descriptions, Update file can't tell the two apart and rewrites it. <!-- src: apps/plugin/src/write-components.ts@"/** A COMPONENT / COMPONENT_SET".."*  on an existing set"#5dbe8574 -->
+
+![The Components area, with Button ticked and marked To add, and the other sets in its family not in the file.](img/components-light.png)
 
 ## Read the result
 
