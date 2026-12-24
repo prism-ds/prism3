@@ -206,7 +206,7 @@ A style layers still use stays, and the tab names it, with how many layers use i
 The delete works out the list again from a fresh read of the file before it deletes anything. <!-- src: apps/plugin/src/main.ts@"* `confirm: false` PREVIEWS".."* `confirm: true` DELETES"#88108fd2 -->
 If a removal of usage panels or specs fails, the tab says why and keeps the rows that stayed. When some went, it counts them. <!-- src: apps/studio/src/state/update-file.ts@"cleanFailed: (what: string"#8fea5821 --> While anything else writes to the file, **Remove *N* items** is off.
 
-If the file changed after the tab's check, it deletes nothing and says so: "Nothing removed — the file changed after the check. Check again." <!-- src: apps/plugin/src/prune-figma.ts@"moved: 'Nothing removed — the file changed" --> Otherwise it saves a named version, then deletes. <!-- src: apps/plugin/src/main.ts@"const refusal = pruneConfirmRefusal".."catch (e) { sink.post"#a53da1a9 -->
+If the file changed after the tab's check, it deletes nothing and says so: "Nothing removed — the file changed after the check. Check again." <!-- src: apps/plugin/src/prune-figma.ts@"moved: 'Nothing removed — the file changed" --> Otherwise it saves a named version, then deletes. <!-- src: apps/plugin/src/main.ts@"const refusal = pruneConfirmRefusal".."catch (e) { sink.post"#0c05d78e -->
 
 After a style-guide run that found tables Prism3 no longer draws, **Clean up** lists them too, under **Style-guide tables**, as it does the tables nobody has changed once Docs › Style guides is set to None, and **Remove *N* items** deletes them with the rest. <!-- src: apps/studio/src/state/update-file.ts@"panels: 'Usage panels', specs: 'Specs', tables: 'Style-guide tables'" -->
 
