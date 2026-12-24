@@ -149,6 +149,7 @@ h1 { font: var(--title); letter-spacing: -0.035em; text-wrap: balance; overflow-
 .tw .num { text-align: right; font-variant-numeric: tabular-nums; }
 .tw code { overflow-wrap: normal; }
 .tw td:first-child code { white-space: nowrap; }
+.tw small { display: block; margin-top: 2px; font: var(--note); color: var(--quiet); }
 
 /* Rows: a name and its one line. */
 .sec-b .rows { padding: 0; list-style: none; }

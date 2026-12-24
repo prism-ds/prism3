@@ -18,6 +18,7 @@
 import { createReadStream, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, extname, join, normalize, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { COMMANDS_PAGE, renderCommands } from './docs-commands.mjs';
 import { SECTIONS, renderHome, renderMissing, renderPage } from './docs-markdown.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
@@ -47,9 +48,9 @@ export const docsFiles = () => readdirSync(DOCS_DIR, { recursive: true, withFile
 /** The site's 404 page. Vercel serves the root's `404.html` for any address nothing is at. */
 export const missingPage = () => renderMissing(DOCS_DIR);
 
-/** Every drawn page the site build writes, as `{ path, html }`, `path` relative to `docs/public/`: the home page, then one
- *  per `<section>/<name>.md`. */
-export const drawnPages = () => [{ path: 'index.html', html: renderHome(DOCS_DIR) }, ...SECTIONS.flatMap((section) => readdirSync(join(DOCS_DIR, section))
+/** Every drawn page the site build writes, as `{ path, html }`, `path` relative to `docs/public/`: the home page, the
+ *  commands, then one per `<section>/<name>.md`. */
+export const drawnPages = () => [{ path: 'index.html', html: renderHome(DOCS_DIR) }, { path: COMMANDS_PAGE, html: renderCommands(DOCS_DIR) }, ...SECTIONS.flatMap((section) => readdirSync(join(DOCS_DIR, section))
   .filter((f) => f.endsWith('.md') && !f.startsWith('_'))
   .map((f) => f.slice(0, -3))
   .sort()
@@ -83,6 +84,7 @@ export const agentEntryPoints = () => {
 
 /** The drawn page a request path names, as HTML, or null. A section's folder answers with its index, as the deploy does. */
 const drawnPage = (urlPath) => {
+  if (urlPath.split('?')[0] === `${DOCS_ROUTE}${COMMANDS_PAGE}`) return renderCommands(DOCS_DIR);
   if (/^\/docs\/(index\.html)?$/.test(urlPath.split('?')[0])) return renderHome(DOCS_DIR);
   const m = /^\/docs\/([\w-]+)\/(?:([\w.-]+)\.html)?$/.exec(decodeURIComponent(urlPath.split('?')[0]));
   return m ? renderPage(DOCS_DIR, m[1], m[2] ?? 'index') : null;
