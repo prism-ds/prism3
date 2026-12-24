@@ -34775,7 +34775,7 @@ console.log(`\n#5484 — Start's three steps in the plugin: one button at a time
 // MUTATIONS, each → its arm, by name: the results' counts not read (`handleHostMessage`, main.ts) → the added arm; focus not
 // moved as a step finishes (`paint`, start-area.ts) → the focus arms; `onStart` dropped (main.ts) → the rail and toast arms;
 // `said` dropped (`endStep`, main.ts) → the heard arm; the clock's interval dropped → the clock arm; a failed run's reason not
-// drawn → the failed arm; the web given the steps → the web arm.
+// drawn → the failed arm; `addStarter` handed every set → the starter arms.
 const steps = (page) => page.evaluate(() => {
   const q = (k) => document.querySelector(`[data-p3="${k}"]`), drawn = (n) => !!n && n.checkVisibility(), root = q('review-page');
   return {
