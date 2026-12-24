@@ -28184,6 +28184,18 @@ arm: {
         && !/aria-required (is|are) set/.test(aria) && aria.split('aria-required').length === 2,
         `Q-FL2.1 slider's required prop carries "required" in each thumb's accessible name and sets no aria-required, in its prop description and accessibility.aria (got ${r ? `${r.type} ${String(r.default)}: ${r.description}` : 'none'} / aria: ${aria})`);
     }
+    // #5746: Radio.Row and Radio.Group sent an optional choice to "a clearable Select", and Select has no way to clear.
+    // A definition may say it again once Select declares one. #5776: Select and Radio.Group both start with nothing
+    // chosen, so both pages say so.
+    {
+      const clears = select.props.some((p) => /^(is)?(clear|dismiss)/i.test(p.name));
+      const sends = componentDefs.filter((d) => /clearable select/i.test(renderMarkdown(d))).map((d) => d.id);
+      ok(clears || sends.length === 0, `#5746 no page points to a clearable Select, which Select isn't (${sends.join(', ') || 'none'})`);
+      ok([radioGroup, componentDefs.find((d) => d.id === 'radio-row')!].every((d) => /an optional group must (therefore )?carry an explicit "None" or "N\/A" option/.test(d.content.emptyPattern ?? '') && /save it as no answer/.test(d.content.emptyPattern ?? '')),
+        '#5746 both radio pages still give the "None" option, and say what to save when the data has no value for it');
+      ok(/No option is pre-selected unless a safe default exists/.test(renderMarkdown(select)) && /no option carries a pre-selected state/.test(renderMarkdown(radioGroup)),
+        '#5776 Select, like Radio.Group, says that no option is pre-selected unless a safe default exists');
+    }
     // #5687: a code-only note that says which keys are "bound in `tokens`" names keys the definition has. Button's ring
     // note kept `focus-ring` after #4553 removed it.
     {
@@ -28209,6 +28221,8 @@ arm: {
       ok(req.includes(nameClause) && checkboxGroup.accessibility.aria.includes(nameClause)
         && /"required" in the group's accessible name/.test(checkboxGroup.docs.implementation?.join(' ') ?? ''),
         `#5865 Checkbox.Group carries "required" in its accessible name, in its prop, its accessibility note and its implementation rule (prop: ${req})`);
+      ok(/put ", required" in the label as visually hidden text/.test(cg),
+        '#5865 Checkbox.Group\'s page says how "required" gets into the name: hidden text in the label the name comes from');
       ok(/error message joins its aria-describedby/.test(checkboxGroup.accessibility.aria),
         '#5865 Checkbox.Group carries its error in aria-describedby');
       ok(claims(renderMarkdown(radioGroup)).length > 0,

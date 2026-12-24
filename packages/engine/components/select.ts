@@ -734,8 +734,8 @@ export const select: ComponentDef = {
   content: {
     labelPattern: 'Noun phrase, sentence case, ≤3 words, no trailing colon; never the placeholder (see field-label).',
     errorPattern: 'What is wrong and how to fix it (SC 3.3.3); icon + text, not color-only (carried by the nested field-message).',
-    // DRAFT wording (#4018): only what the `placeholder` prop and `contentGuidelines` already state.
-    emptyPattern: 'The label plus an optional placeholder that names the thing to choose ("Country"), never an instruction.',
+    // DRAFT wording (#4018): only what the `placeholder` prop and `contentGuidelines` already state. #5776 adds Radio.Group's rule.
+    emptyPattern: 'The label plus an optional placeholder that names the thing to choose ("Country"), never an instruction. No option is pre-selected unless a safe default exists.',
   },
 
   docs: {
