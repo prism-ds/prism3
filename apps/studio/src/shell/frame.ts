@@ -526,7 +526,7 @@ export const mountFrame = (app: HTMLElement, opts: {
   root.prepend(rail.node);
   root.dataset.shell = 'rail';
   previewHead.insertBefore(verdict, previewHead.children[1] ?? null);
-  if (update) root.append(update.layer);
+  if (update) root.append(update.layer, update.toast);
   // #6323, #6329: the writes' polite lines sit on the body, as the levers' do (`choice-live-holder`): the open Updates drawer
   // holds the frame before it inert, and the minimized strip hides the frame whole, and either would silence a line inside.
   for (const line of [activity?.live, update?.status]) if (line) { document.body.append(line); cleanups.push(() => line.remove()); }

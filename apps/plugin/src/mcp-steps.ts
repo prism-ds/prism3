@@ -34,7 +34,7 @@ import { applyTextStylePlan } from './write-text-styles';
 import { renameStylesForPlan, renameTextStylesForPlan } from './rename-styles';
 import { preflightApply, capacityOf, nameHash } from './preflight';
 import type { PreflightPlan } from './preflight';
-import { fillMissingWeights, availableStylesByFamily, preloadFonts, resolveCutPairs, brandFontGaps, type BrandFace, type WeightFallback } from './preload-fonts';
+import { fillMissingWeights, availableStylesByFamily, preloadFonts, resolveCutPairs, spellScriptTwins, brandFontGaps, type BrandFace, type WeightFallback } from './preload-fonts';
 import type { FontPreloadResult } from './preload-fonts';
 import { NS, persistInput } from './persist-figma';
 import { stampEmission } from './theme-emission';
@@ -437,7 +437,12 @@ export const runMotion = (raw: unknown) => writeStep(raw, 'motion', async (host,
  */
 export const runBrand = (raw: unknown) => writeStep(raw, 'brand', async (host, d, r) => {
   const mig = await beginMigration(host.variables);
-  const plans = d.plans as VarCollectionPlan[];
+  let plans = d.plans as VarCollectionPlan[];
+  if (d.scriptTwins) {   // #5510, as `apply-theme.ts`
+    const fallbacks: WeightFallback[] = [];
+    plans = spellScriptTwins(plans, d.scriptTwins as [string, string][], await availableStylesByFamily(fontPreloadApiOf(host)), fallbacks);
+    await standIn(host, r, fallbacks);
+  }
   const res = await applyVarCollectionPlan(d.literal ? literalOnly(plans) : plans, host.variables, mig, undefined, d.bindIn as string[] | undefined);
   Object.assign(r, { migration: migrationOf(mig), created: res.collections.reduce((n, c) => n + c.created, 0), total: res.collections.reduce((n, c) => n + c.total, 0), bound: res.bound, misses: res.misses, refused: res.refused });
   if (d.cleanup && plans[0]?.rows[0]) Object.assign(r, await removeOrphanTwins(host.variables, plans[0].name, plans[0].rows[0].name.split('/')[0]!, null, undefined, host));

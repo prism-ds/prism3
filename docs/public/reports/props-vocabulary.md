@@ -101,7 +101,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 | `fit` | image | enum: 'cover' \| 'contain' | [contain, cover] in image |
 | `footer` | dialog, popover | enum: 'inline' \| 'stacked' \| 'fill' \| 'none'; slot | [fill, inline, none, stacked] in dialog |
 | `formatOptions` | slider | Intl.NumberFormatOptions | — |
-| `fullWidth` | button, button-destructive, button-neutral, sign-in-button | boolean | — |
+| `fullWidth` | button, button-destructive, button-neutral, sign-in-button, wallet-button | boolean | — |
 | `getHref` | pagination | function | — |
 | `getInitials` | avatar | function | — |
 | `getStatusText` | pagination | function | — |

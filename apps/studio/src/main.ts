@@ -439,7 +439,12 @@ const startLend = (): StartLend => ({
     frame?.barMain.querySelector<HTMLElement>('[data-p3="brand-switcher"]')?.focus();
   },
 });
+/** #5083: the file's last read asked for. The host can answer two in either order, and each measures against the brand it was
+ *  asked with, so an answer to an earlier one is passed over: the last one asked is the one the panel shows. */
+let setsSeq = 0;
+const askFileSets = (theme: boolean): void => commit.requestFileSets(panelBrand(theme), ++setsSeq);
 export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (raw) => {
+  if (raw.kind === 'file-sets' && raw.seq !== undefined && raw.seq !== setsSeq) return;
   // #4206 (owner A): a brand stored before a validation tightened is migrated to the shape the engine takes now, before
   // `reduce` checks it, and the strip says what changed once it loads. A current brand comes through untouched.
   const mg = raw.kind === 'restore-input' ? migrateStoredInput(raw.input) : null;
@@ -480,7 +485,7 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   if (commit.isFigma && guidesNone() && (m.kind === 'style-guide-cleanup-result' || (m.kind === 'doc-settings' && readSaved(prev.docSettings?.styleGuide)?.choice !== 'none'))) commit.requestStyleGuideCatalog();
   // #2956: "Turn off updates" / "Turn updates back on" answered, written or not: Update file reads the file again, against
   // the brand its Theme tick picked when asked, and its checklist redraws in place from that answer.
-  if (PRISM3_HOST === 'figma' && m.kind === 'updates-off') commit.requestFileSets(panelBrand(updatesOffTheme));
+  if (PRISM3_HOST === 'figma' && m.kind === 'updates-off') askFileSets(updatesOffTheme);
   const effect = brandEffectFor(m, prev, host);
   // #3697 R9: a Theme write that landed stores the panel's brand in the file, so the held one is no longer the file's.
   // #4206: once a Theme write lands, the file holds the migrated brand, so the note has nothing left to ask.
@@ -1126,7 +1131,7 @@ const mountView = (view: RootView): void => {
         report: reportLend,
         collisions: PRISM3_HOST === 'figma' ? collisionsLend : null,
         documentation: PRISM3_HOST === 'figma' ? documentationLend : null,
-        remap: PRISM3_HOST === 'figma' ? { themed: () => fileThemed, scan: (scope) => commit.scanLayers(scope, posted()), stopScan: () => commit.stopScan(), scope: scopeLend } : null,
+        remap: PRISM3_HOST === 'figma' ? { themed: () => fileThemed, scan: (scope) => commit.scanLayers(scope, posted()), stopScan: () => commit.stopScan(), scope: scopeLend, showLayers: (ids) => commit.selectLayers(ids) } : null,
         start: startLend(),
         status: PRISM3_HOST === 'figma' ? statusLend : null,
         // #2637 Q384: the bar's Docs. In the plugin the main thread opens the docs in the browser; on the web it is a link.
@@ -1938,7 +1943,9 @@ const pruneShort = (v: { ok: boolean; applied: boolean; count: number }): string
 let activityRun: { readonly n: number; readonly steps: readonly StepKey[]; readonly ended: readonly { readonly ok: boolean; readonly warn: boolean; readonly headline: string; readonly reading: OpReading | null }[];
   readonly done: boolean; readonly kind: 'ok' | 'warn' | 'bad' | null; readonly verdict: string | null;
   /** #4859: the run's elapsed time, m:ss, once it ended (the panel's own clock). Activity's bar row draws it. */
-  readonly took?: string | null } | null = null;
+  readonly took?: string | null;
+  /** #5866: the toast's words for it, whether the person stopped it, and whether it left something to look at. */
+  readonly say?: string | null; readonly stopped?: boolean; readonly look?: boolean } | null = null;
 let activityRuns = 0;
 /** The operation each step runs, whose verdict ends it. */
 const OP_OF_STEP: Readonly<Record<StepKey, OpKey>> = { setup: 'filesetup', theme: 'apply', update: 'components', sets: 'components', guides: 'styleguide', specs: 'specs', cover: 'components' };
@@ -1946,7 +1953,7 @@ const runReading = (): UpdateReading | null => {
   const r = activityRun;
   if (!r) return null;
   return {
-    n: r.n, done: r.done, kind: r.kind, verdict: r.verdict, took: r.took ?? null,
+    n: r.n, done: r.done, kind: r.kind, verdict: r.verdict, took: r.took ?? null, say: r.say ?? null, stopped: !!r.stopped, look: !!r.look,
     steps: r.steps.map((step, i) => {
       const title = STEP_TITLE[step];
       const op = OP_OF_STEP[step];
@@ -1995,7 +2002,7 @@ const activityReading = (): ActivityReading => {
         opReading('styleguide', host.styleGuideState === 'pending', verdictOf(host.styleGuideState), () => ({ phase: styleGuidePendingText(), progress: null, strip: host.styleGuideState === 'pending' ? host.styleGuideProgress : agentReading('styleguide') }))),
       prune: opReading('prune', !!host.pruneBusy,
         pv ? { state: pv.ok ? 'ok' : 'bad', ref: pv, verdict: pruneShort(pv), summary: pv.summary }
-          : pp ? { state: 'ok', ref: pp, verdict: pruneShort({ ok: true, applied: false, count: pp.count }), summary: pp.summary } : null,
+          : pp ? { state: 'ok', quiet: true, ref: pp, verdict: pruneShort({ ok: true, applied: false, count: pp.count }), summary: pp.summary } : null,
         fixed(host.pruneBusy === 'delete' ? 'Removing…' : host.pruneBusy === 'preview' ? 'Checking…' : null)),
       readback: opReading('readback', false, readbackOf(), fixed(null)),
       // #2830 Q713 A: Documentation › Specs' Draw specs has a row of its own, like Style guides: "Drawing specs…" while
@@ -2384,7 +2391,10 @@ const endStep = (ok: boolean, headline: string, warn = false, own = false, sets:
     // #3326 PR 2: the run's row reads the run's verdict, its tone and its words (#3170), or, with no clock, its steps'.
     if (activityRun) {
       const worst = updateRun.results.some((x) => !x.ok && !x.warn) ? 'bad' : updateRun.results.some((x) => x.warn) || activityRun.ended.some((x) => x.reading && kindOf(x.reading.state === 'ok', x.reading.verdict, x.reading.failed) !== 'ok') ? 'warn' : 'ok';
-      activityRun = { ...activityRun, done: true, kind: line?.tone ?? worst, verdict: line?.what ?? null, took: stripRun ? elapsed(ended - stripRun.startedAt) : null };
+      const kind = line?.tone ?? worst, stopped = !!line?.stopped;
+      const look = !!activityRun.look || updateRun.results.some((x) => x.warn);
+      activityRun = { ...activityRun, done: true, kind, verdict: line?.what ?? null, took: stripRun ? elapsed(ended - stripRun.startedAt) : null, look, stopped,
+        say: line && (stopped || (kind === 'ok' && !look)) ? line.say : null };
     }
     // #3309: Update file's run as the panel words it, and each step's verdict, for the agent link's `activity`.
     // #4875: with the steps as the drawer draws the ended run (`runReading`), each with its lines, causes and publish
@@ -2403,7 +2413,7 @@ const endStep = (ok: boolean, headline: string, warn = false, own = false, sets:
     // #3129 Q3129.2 A, Q3129.3 A: the run ends with a queue write of no ids, which clears the keys of the sets the file
     // now holds and of the defs the engine no longer builds. A set the run built has had its key cleared already.
     commit.postAddQueue([], false);
-    commit.requestFileSets(panelBrand(runTheme(steps)));
+    askFileSets(runTheme(steps));
     commit.requestHandEdits();
     updateChanged();
     return;
@@ -2467,7 +2477,7 @@ const advanceUpdate = (m: Parameters<typeof reduce>[1], prev: HostSession): void
   }
   // #3711 (Q-UF3 A): an update that wrote every set, some left to check, did all it was asked: the run goes on (`warn`),
   // as past a To add step with problems (#3308). A set that stopped or was refused, or a stop asked for, still ends it.
-  if ((step === 'update' || step === 'cover') && updatePhase === 'apply' && m.kind === 'component-update-result') { updatePhase = null; endStep(m.ok, m.headline, m.completed, true, m.sets ?? null); return; }
+  if ((step === 'update' || step === 'cover') && updatePhase === 'apply' && m.kind === 'component-update-result') { updatePhase = null; if (m.look && activityRun) activityRun = { ...activityRun, look: true }; endStep(m.ok, m.headline, m.completed, true, m.sets ?? null); return; }
   // The build queue posts its sets one after another (`runAfterResult`); the step ends with the queue.
   // #3308: a queue that built every set, some with problems, did all it was asked: the run goes on (`warn`). A set that
   // failed, or a stop that left sets unbuilt, still ends it.
@@ -2682,7 +2692,7 @@ const updateFileLend: UpdateFileLend = {
   setUpdatesOff: (def, off, theme) => { if (!commit.isFigma) return; updatesOffTheme = theme; commit.postUpdatesOff(def, off); },
   panelsClean: (confirm, hold, specs) => panelsClean(confirm, hold, specs),
   queueSets,
-  check: (theme) => commit.requestFileSets(panelBrand(theme)),
+  check: askFileSets,
   checkSets: (defs, theme) => { setHost({ updateCheck: 'pending', updateProgress: null }); updateChanged(); commit.requestUpdateCheck(defs, panelBrand(theme)); },
   run: (steps, sets, update, holdCover) => {
     if (updateRun || restoreFailure) return;
