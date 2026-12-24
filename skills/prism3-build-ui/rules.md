@@ -20,8 +20,8 @@ makes its declaration quietly stop applying, so the page looks wrong with no err
 Use `color.interactive.primary.fill.rest`, not `core.palette.primary.600`. Use `space.400`, not `core.dimension.16`.
 The semantic token aliases the primitive *and* carries the mode behavior and the contract.
 Binding a raw primitive throws all of that away and is the #1 source of drift.
-*Exception:* `opacity.*`, `shadow.*`, the easing shapes (`motion.easing.*`) and the springs
-(`motion.spring.*`) are consumable directly — their semantic layer is thin (the `.ai.json` marks
+*Exception:* `opacity.*`, `shadow.*`, `breakpoint.*`, `container.*`, the easing shapes (`motion.easing.*`) and the
+springs (`motion.spring.*`) are consumable directly — their semantic layer is thin or absent (the `.ai.json` marks
 them `consume: "Consumable …"`). Reach for a shape or a spring only where no motion role fits: the
 motion presets (`motion.preset.*`) and roles (`motion.duration.*`, `motion.easing-role.*`) are the
 semantic layer; `prism3-motion` says which to bind. A duration step (`motion.duration-ms.*`) is not consumable: bind a `motion.duration.*` role,
@@ -30,8 +30,9 @@ For how things move (which duration, easing role, spring or transition each chan
 reduced motion substitutes), read `prism3-motion`.
 
 **Size is for size, space is for space.** `size.*` holds control heights only
-(`size.md.height`, and `size.md.min-height` for the 44px target floor). Small buttons and small fields share
-`size.sm.height` (36px), under that floor on purpose, so use medium for touch. Every padding and gap
+(`size.md.height`, and `size.md.min-height` for the 44px target floor). Buttons and fields of one size share a
+height. At compact a medium one is drawn 36px, so in code keep a medium field's tap area `size.md.min-height`
+tall, centered on the box. Small ones (`size.sm.height`, 36px) are under that floor on purpose, so use medium for touch. Every padding and gap
 is a `space.*` step, and each component's spec states which one per size: a medium Button is
 `space.200` on the label side, `space.150` on the icon side and `space.100` between icon and
 label at comfortable density. There is no per-component spacing token and no `size.*` padding.

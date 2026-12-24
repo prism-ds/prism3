@@ -116,6 +116,8 @@ const GLYPHS = {
   newSection: 'new-section',
   // #4808 (owner decision, 2026-12-03): the bar's Reset to last save draws Tabler's Restore.
   reset: 'restore',
+  // #5866 (owner decision, 2026-12-22): Undo reset, in Reset's place, in a small window.
+  undo: 'arrow-back-up',
   // #3553 Q-UI8 A: the actions that drew "↑" and "↓" as text (Import, Upload, Brand brief, Download) draw Tabler's.
   upload: 'upload',
   download: 'download',
@@ -160,6 +162,8 @@ const GLYPHS = {
   palette: 'palette',
   hash: 'hash',
   letter: 'letter-t',
+  // #5563 (owner decisions, 2026-12-23): a frame in the scope control's list.
+  frame: 'frame',
 } as const satisfies Record<string, TablerIcon>;
 export type Glyph = keyof typeof GLYPHS;
 /** Whether `name` is a glyph the chrome draws (#5198 slice 5: a kept receipt row names its stand-in by a string the file

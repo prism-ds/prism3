@@ -4,11 +4,12 @@
  *  Split out of `theme.ts` (#3698 R5), which re-exports its public names unchanged.
  */
 import { generateRamp, autoPlaceStep, type Step } from './ramp';
-import { radiusScale, componentSizes, type RadiusStep, type SizeStep, controlSizes, type ControlSizeStep, RADIO_DOT_SHARES, RADIO_DOT_DEFAULT, type RadioDotShare, SPACE_BASE, GRID_BASE } from './scale';
+import { radiusScale, componentSizes, type RadiusStep, type SizeStep, controlSizes, type ControlSizeStep, type Density, RADIO_DOT_SHARES, RADIO_DOT_DEFAULT, type RadioDotShare, SPACE_BASE, GRID_BASE } from './scale';
 import { inGamut, maxChroma, deltaE2000, ACHROMATIC_C, type OKLCH } from './color';
 import type { ModeName } from './modes';
 import { resolveVocabulary } from './vocabulary';
 import { resolveHexAnchors } from './hex-anchors';
+import { assertBrandTypes, withoutBlanks } from './brand-shape';
 import { iconMapErrors } from './icon-map';
 import { componentSizesErrors } from './component-sizes';
 import { rtlComponentsErrors } from './rtl-components';
@@ -18,7 +19,7 @@ import { buildDims } from './theme-dims';
 import { buildMotion, modeEasings, REDUCED_CAP_MS, fileDurationSteps, snapToStep, type MotionAxis } from './theme-motion';
 import { resolvePatterns } from './motion-patterns';
 import { fontNameError } from './font-name';
-import { faceLacks, knownWeightsOf, nearestWeight } from './face-weights';
+import { faceLacks, knownWeightsOf, NAMED_WEIGHTS, nearestWeight } from './face-weights';
 import { LINE_HEIGHT_KEYS, LETTER_SPACING_KEYS, DISPLAY_VARIANTS, oneSpellingPerFont, buildTypography, withLabelDefault, WEIGHT_ROLE_DEFAULT, type FontFamilyBinding, type WeightRole, type WeightRoleName, type WeightTarget, REQUIRED_WEIGHT_ROLES, BUTTON_LABEL_DEFAULT_ROLE, deriveFamilies, WEIGHT_ROLE_ORDER, type TypeGroup, deriveTypefaces, stagedFonts, PER_MODE_SIZE_GROUPS, type PerModeSizeGroup, HEADING_SIZE_FLOOR, mobileEndpoint, TYPE_GROUPS } from './theme-type';
 import { buildShadow, darkShadowSeed, DARK_SHADOW_RGB, type ShadowAxis, type ShadowStep, type ShadowLayer } from './theme-shadow';
 import { buildLayout, gridGapNotes } from './theme-layout';
@@ -55,8 +56,10 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   // choice made FOR the author is as visible as one they made themselves.
   // #4133 (owner decision A, 2026-11-19): a hex anchor becomes OKLCH first, with a note naming the converted value,
   // so nothing past this line sees a string where an anchor goes.
-  const hexed = resolveHexAnchors(brandInput);
+  const hexed = resolveHexAnchors(withoutBlanks(brandInput));   // a blank setting is one not set
   notes.push(...hexed.notes);
+  // Every field's type, before anything reads one (`brand-shape.ts`). Below this line a value is the kind the field takes.
+  assertBrandTypes(hexed.input);
   const resolved = resolveVocabulary(hexed.input);
   // #5642: one font spelled two ways, by case or spacing, is one name past this line.
   const input = oneSpellingPerFont(resolved.input as BrandInput);
@@ -578,6 +581,23 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
       notes.push(`roleColors: '${pal}' (hue ${Math.round(got)}°) is ${Math.round(hueDist(got, want))}° from the usual ${r} hue (${want}°) — contrast holds, but the color may not read as ${r}.`);
   }
 
+  // ---- a brand color that equals a status color (Q-R10.12, owner 2026-12-23: keep the color, say so) ----
+  // Judged at step 500 of both ramps, where a main button and a solid status fill land in light or dark. Under 10 ΔE00 two
+  // fills read as one color. Danger on a red primary has its own note above, and a role the brand itself points at this
+  // palette has `roleColors`'s. Wording approved by the owner (Q-BL3.4 A, 2026-12-23).
+  const at500 = (pal: string) => {
+    const steps = must(palettes.find((p) => p.palette === pal), `palette '${pal}'`).steps;
+    return must(steps.find((s) => s.num === 500) ?? steps[Math.floor(steps.length / 2)], `a middle step of '${pal}'`).rgb;
+  };
+  for (const pal of new Set(['primary', roleToPalette.action].filter((p) => p !== 'neutral'))) {
+    for (const r of ['success', 'warning', 'danger', 'info'] as const) {
+      const status = roleToPalette[r];
+      if (status === pal || (r === 'danger' && pal === 'primary' && status === 'danger' && !input.status?.danger && inRedTerritory(input.primary.h, input.primary.c))) continue;
+      if (deltaE2000(at500(pal), at500(status)) < 10)
+        notes.push(`${r}: the ${pal === 'primary' ? 'brand color' : `action color '${pal}'`} looks the same as the ${r} color, so a main button can be taken for a status. Both colors are kept. Pair each status with an icon and words, or set status.${r} to another hue.`);
+    }
+  }
+
   // ---- interactive palettes (docs/20 §3): N opt-in `interactive.<name>.*` columns ----
   // Generalises the single `accentPalette` lever into an array of promoted palettes. Each entry
   // becomes a full interactive column (fill+states / on-fill / text / border / inverse / overlay,
@@ -672,10 +692,12 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   // -size tier via the SAME componentSizes(density, spaceBase) buildDims uses. Only a mode whose density
   // DIFFERS from the baseline gets an entry (no-diff suppression) → byte-identical when unused.
   const sizesByMode: Record<string, SizeStep[]> = {};
+  const densityByMode: Record<string, Density> = {};
   const controlsByMode: Record<string, ControlSizeStep[]> = {};
   for (const [m, lev] of Object.entries(modeLevers)) {
     if (lev?.density && lev.density !== density) {
       sizesByMode[m] = componentSizes(lev.density, spaceBase);
+      densityByMode[m] = lev.density;
       // The control ladder rides the same lever (#900). Same no-diff suppression by construction:
       // `controlSizes` is a pure function of the density, so a mode at the baseline density is
       // filtered out by the condition above rather than by a JSON compare.
@@ -939,6 +961,18 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
         }
       }
     }
+    // #6105: Figma sets a cut by name, and has one for each hundred. A weight between two is only reached by a face the
+    // engine has no list for, a variable face or another script's, and its Figma text style takes the nearest name. One
+    // note per weight. DRAFT wording.
+    const between = new Map<number, Set<string>>();
+    const add = (n: number, r: WeightRoleName): void => { if (!NAMED_WEIGHTS.includes(n)) between.set(n, (between.get(n) ?? new Set()).add(`'${r}'`)); };
+    for (const c of typography.composites) {
+      if (c.facePin) continue;
+      for (const cx of ctxs) if (!knownFor(cx, c.group)) add(numOfRole(cx, c.weightRole), c.weightRole);
+      if (c.group !== 'code') for (const s of Object.values(input.typography?.scripts ?? {})) if (s) add(s.weights?.[c.weightRole] ?? numOfRole(ctxs[0]!, c.weightRole), c.weightRole);
+    }
+    for (const [n, roles] of between)
+      notes.push(`typography: Figma picks a font weight by name and has a name for each hundred, so ${[...roles].join(' and ')} (${n}) uses ${nearestWeight(NAMED_WEIGHTS, n)} in Figma, the nearest. The exported tokens keep ${n}.`);
   }
   // Per-mode LINE HEIGHT / LETTER SPACING (Phase D): a mode may re-anchor any named leading/tracking
   // step. Merge the mode's per-step overrides over the base ramp and emit the FULL ramp for that mode
@@ -1055,6 +1089,23 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   // source); the line-height ratio and its Figma px materialization are format facts, not decisions,
   // so the note leaves them out.
   notes.push(`typography: ${typography.sizesPx.length}-step size ladder (${n2(must(typography.sizesPx[0], 'the first type size'))}–${n2(must(typography.sizesPx[typography.sizesPx.length - 1], 'the last type size'))}px), a fixed set rather than a ratio; weights ${typography.weightRoles.map((w) => w.role).join('/')} → ${typography.weightRoles.map((w) => w.value).join('/')}; families ${typography.families.map((f) => `${f.group} ${f.stack[0]}`).join(', ')}${varFams.length ? ` (variable: ${varFams.join('/')})` : ''}; '${typography.typeScale}' type scale. ${typography.composites.length} text styles: title and display sizes follow the type scale, display tops out at '${reqCeiling}' (${n2(effCap)}px), title.2xs is ${(input.typography?.titleFloor ?? 18) === 16 ? 'included' : 'left out'}${(input.typography?.captionFloor ?? 11) === 10 || (input.typography?.sizeFloor ?? 10) === 8 ? `, caption adds ${[(input.typography?.sizeFloor ?? 10) === 8 ? 'caption.xs (8px)' : '', (input.typography?.captionFloor ?? 11) === 10 ? 'caption.sm (10px)' : ''].filter(Boolean).join(' and ')}` : ''}${capNote}. ${typography.fluid ? `${typography.composites.filter((c) => c.sizeMinPx !== c.sizePx).length} styles shrink on mobile — body stays fixed, titles drop about one step, display settles near 40–48px — through clamp() from ${n2(typography.minViewport)} to ${n2(typography.maxViewport)}px and in desktop and mobile modes.` : 'Sizes are fixed at every viewport.'}`);
+  // Q-R10.12 (owner, 2026-12-23): weights the engine takes and a reader can't. Out of order, or text people read set under
+  // 300, where strokes nearly vanish at 11 to 16px. The brand's weights ship as set. A mode's own weights are read too.
+  // Wording approved by the owner (Q-BL3.4 A, 2026-12-23).
+  // `max` is left out of the order: it is the headings' own role, and a heading face often has one weight (400). A line that
+  // holds in several modes is said once.
+  const weightLines = new Map<string, string[]>();
+  for (const [mode, all] of [['', typography.weightRoles], ...Object.entries(typography.weightRolesByMode ?? {})] as [string, WeightRole[]][]) {
+    const roles = all.filter((w) => w.role !== 'max');
+    const drop = roles.findIndex((w, i) => i > 0 && w.value < roles[i - 1]!.value);
+    const said: string[] = [];
+    if (drop > 0) said.push(`typography: the weights are out of order@: ${roles[drop]!.role} (${roles[drop]!.value}) is lighter than ${roles[drop - 1]!.role} (${roles[drop - 1]!.value}), so text meant to stand out can recede. They ship as set.`);
+    const body = must(roles.find((w) => w.role === 'default'), 'the default weight').value;
+    if (body < 300) said.push(`typography: body text is weight ${body}@, under 300. Strokes this thin are hard to read at body and caption sizes, and high contrast does not thicken them. It ships as set.`);
+    for (const line of said) weightLines.set(line, [...(weightLines.get(line) ?? []), mode]);
+  }
+  // The brand's own weights reach every mode that sets none, so a line that holds for them names no mode.
+  for (const [line, modes] of weightLines) notes.push(line.replace('@', modes.includes('') ? '' : ` in ${modes.join(', ')}`));
   // #3077 — the two opt-in levers say what they set, so a reader of the notes knows the caption and tracking
   // values are the brand's choice rather than the derived ones.
   const capSizes = Object.entries(input.typography?.sizes?.caption ?? {});
@@ -1340,7 +1391,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     ...(radioDot !== RADIO_DOT_DEFAULT ? { radioDot } : {}),
     actionAnchorStep: input.actionAnchorStep, destructiveAnchorStep: input.destructiveAnchorStep,
     linkStateRungs: input.linkStateRungs,
-    dims: { ...buildDims(baseUnit, spaceBase, density, rScale, baseMd, [], radioDot), ...(Object.keys(radiusByMode).length ? { radiusByMode } : {}), ...(Object.keys(sizesByMode).length ? { sizesByMode, controlsByMode } : {}) },
+    dims: { ...buildDims(baseUnit, spaceBase, density, rScale, baseMd, [], radioDot), ...(Object.keys(radiusByMode).length ? { radiusByMode } : {}), ...(Object.keys(sizesByMode).length ? { sizesByMode, controlsByMode, densityByMode } : {}) },
     motion,
     typography,
     shadow,

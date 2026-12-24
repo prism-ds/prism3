@@ -30,8 +30,8 @@
  * THE WEB THEMES (`[THEME]`, #4472 PR 7). The Tailwind theme and the shadcn/ui registry item of `prism3` and `three` are
  * compiled by the pinned stock Tailwind, as a project would have them, and put on one page with the token CSS. Elements
  * nest `data-brand` with dark up to six deep, dark set both ways (`class="dark" data-theme="dark"`), and inside each sit
- * two boxes: one drawn by utilities (`bg-primary`, `rounded-md`, `font-sans`, `shadow-md`, `duration-fade`, `ease-fade`),
- * one by the token CSS's own names for the same roles, typed here. The two must compute the same. The token CSS is proved by the walk above
+ * pairs of boxes: one drawn by a utility (`bg-primary`, `text-primary`, `rounded-md`, `font-heading`, `duration-fade` and more),
+ * one by the token CSS's own name for the same role, typed here. The two must compute the same. The token CSS is proved by the walk above
  * and shares no code with the projector. Light inside dark is not nested: shadcn has no way back to light.
  *
  * MUTATIONS, each failing by name. In `sd.ship.mjs`: drop the first selector of `brandSelectors` → `<data-brand=night> …
@@ -42,7 +42,9 @@
  * --pds3-type-…`. In `buildBrandScope`: leave the radius leaves out → `--prism-radius-sm`; skip the alias closure →
  * `--prism-motion-preset-fade-duration`. In `web-themes.ts`: `:scope:is(.dark, .dark *), .dark` without its last
  * selector → `[THEME] … <dark> … bg-primary`; `brandThemeKeys` returning none → `[THEME] three … rounded-md`; no brand
- * rule under reduced motion → `[THEME] three … reduced motion … duration-fade`.
+ * rule under reduced motion → `[THEME] three … reduced motion … duration-fade`; the file's own hover color for every brand →
+ * `[THEME] three shadcn: … <data-brand=harbor> bg-[var(--destructive-hover-value)]`; no `textColorVars` in the mode rows →
+ * `[THEME] prism3 … <data-brand=brand-b> text-primary`.
  */
 import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
@@ -71,14 +73,14 @@ type Case = { id: string; tree: () => unknown; pairs: Pairs };
 const seed = { primary: { l: 0.55, c: 0.18, h: 285 }, neutral: { hue: 285, chroma: 0.01 } };
 const color = (h: number) => ({ l: 0.5, c: 0.12, h });
 const planted = (input: unknown) => () => JSON.parse(JSON.stringify(buildTree(brandTheme(input as BrandInput)).tree)) as unknown;
-const HARBOR = { tempo: 'relaxed', radius: 2, density: 'spacious', shadow: { softness: 2 }, families: { display: 'Playfair Display', body: 'Lora' }, easings: { enter: 'expressive' } };
+const HARBOR = { tempo: 'relaxed', radius: 2, density: 'spacious', shadow: { softness: 2 }, families: { display: 'Playfair Display', title: 'Playfair Display', body: 'Lora' }, easings: { enter: 'expressive' } };
 const CASES: Case[] = [
   { id: 'prism3', tree: () => JSON.parse(readFileSync(join(here, 'out/prism3.tokens.json'), 'utf8')) as unknown, pairs: { prism3: all(''), 'brand-b': all('brand-b-') } },
   { id: 'three', pairs: { three: all(''), harbor: all('harbor-'), promo: { ...all('promo-'), light: 'promo' }, night: { ...all('night-'), dark: 'night' } },
     tree: planted({ id: 'three', ...seed, modes: ['light', 'dark', 'hc-light', 'hc-dark'],
-      brandColors: [{ name: 'harbor-primary', oklch: color(190) }, { name: 'promo-primary', oklch: color(25) }, { name: 'night-primary', oklch: color(130) }],
+      brandColors: [{ name: 'harbor-primary', oklch: color(190) }, { name: 'harbor-danger', oklch: color(350), ramp: 'danger' }, { name: 'promo-primary', oklch: color(25) }, { name: 'night-primary', oklch: color(130) }],
       customModes: [{ name: 'harbor-light', base: 'light', brand: 'harbor' }, { name: 'harbor-dark', base: 'dark', brand: 'harbor' }, { name: 'promo', base: 'light' }, { name: 'night', base: 'dark' }],
-      modePalettes: Object.fromEntries([['harbor-light', 'harbor'], ['harbor-dark', 'harbor'], ['promo', 'promo'], ['night', 'night']].map(([m, b]) => [m, { primary: `${b}-primary` }])),
+      modePalettes: Object.fromEntries([['harbor-light', 'harbor'], ['harbor-dark', 'harbor'], ['promo', 'promo'], ['night', 'night']].map(([m, b]) => [m, { primary: `${b}-primary`, ...(b === 'harbor' ? { danger: 'harbor-danger' } : {}) }])),
       modeLevers: { 'harbor-light': HARBOR, 'harbor-dark': HARBOR, promo: { italicDefault: ['display'], tempo: 'snappy' } } }) },
   { id: 'no-dark', pairs: { 'no-dark': { light: 'light' }, night: { light: 'night-light', dark: 'night' } },
     tree: planted({ id: 'no-dark', ...seed, modes: ['light'], brandColors: [{ name: 'night-primary', oklch: color(130) }],
@@ -250,9 +252,15 @@ const againstFigma = async (page: Page, css: string): Promise<number> => {
 
 /** One utility per kind of value the themes switch, with the token CSS's name for the same role, typed from the role map's
  *  decisions (#2997) and never imported from it. */
-const TWINS: Array<[string, string, string]> = [
+const TWINS: Array<[cls: string, prop: string, token: string, or?: string]> = [
   ['bg-primary', 'backgroundColor', 'background-color:var(--R-color-interactive-primary-fill-rest)'],
   ['text-foreground', 'color', 'color:var(--R-color-text-primary)'],
+  // #5876 and #5990: text in a fill's color, which has a readable color of its own, and shadcn's name for the heading face.
+  ['text-primary', 'color', 'color:var(--R-color-text-link-default)'],
+  ['text-destructive', 'color', 'color:var(--R-color-text-danger)'],
+  ['font-heading', 'fontFamily', 'font-family:var(--R-core-font-family-title)'],
+  // The registry item's delete button, hovered: the role's hover fill, or its rest fill where the label would not read on it.
+  ['bg-[var(--destructive-hover-value)]', 'backgroundColor', 'background-color:var(--R-color-interactive-destructive-fill-hover)', 'background-color:var(--R-color-interactive-destructive-fill-rest)'],
   ['border-ring', 'borderTopColor', 'border-color:var(--R-color-border-focus)'],
   ['outline-sidebar', 'outlineColor', 'outline-color:var(--R-color-background-secondary)'],
   ['rounded-md', 'borderTopLeftRadius', 'border-radius:var(--R-radius-md)'],
@@ -283,9 +291,10 @@ const againstThemes = async (withPage: (go: (p: Page) => Promise<void>) => Promi
       const states: State[] = [null, ...Object.keys(pairs), 'unknown'].flatMap((brand) => [null, 'dark'].map((theme) => ({ brand, theme })));
       const deep = (d: number): El => ({ state: pick(states), children: d > 1 ? [deep(d - 1)] : [] });
       const els: El[] = [...states.flatMap((a) => states.map((b) => ({ state: a, children: [{ state: b, children: [] }] }))), ...Array.from({ length: 80 }, () => deep(3 + n % 4))];
-      const twin = TWINS.map(([, , s]) => s.replaceAll('--R-', `--${root}-`)).join(';');
+      // Three boxes for each row, the utility's and the token's two answers, since two rows can set one property.
+      const boxes = TWINS.map(([cls, , s, or = s]) => `<b class="${cls}"></b>${[s, or].map((x) => `<u style="${x.replaceAll('--R-', `--${root}-`)}"></u>`).join('')}`).join('');
       const dark = (s: State): string => (s.theme === 'dark' ? ' class="dark" data-theme="dark"' : '');
-      const draw = (e: El): string => `<i${e.state.brand === null ? '' : ` data-brand="${e.state.brand}"`}${dark(e.state)}><b class="${CLASSES}"></b><u style="${twin}"></u>${e.children.map(draw).join('')}</i>`;
+      const draw = (e: El): string => `<i${e.state.brand === null ? '' : ` data-brand="${e.state.brand}"`}${dark(e.state)}>${boxes}${e.children.map(draw).join('')}</i>`;
       // The token CSS in a layer of its own, before Tailwind's: it only sets properties, so order can't decide a value.
       await page.setContent(`<!doctype html><html><head><style>${tokenCss}</style><style>${css}</style></head><body>${els.map(draw).join('')}</body></html>`);
       const all = chains(els, []);
@@ -294,20 +303,23 @@ const againstThemes = async (withPage: (go: (p: Page) => Promise<void>) => Promi
         const got = JSON.parse(await boundedEvaluate<string>(page, `(() => {
           const g = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true }), seen = new Map();
           const paint = (c) => { if (!seen.has(c)) { g.clearRect(0, 0, 1, 1); g.fillStyle = c; g.fillRect(0, 0, 1, 1); seen.set(c, [...g.getImageData(0, 0, 1, 1).data].join(' ')); } return 'rgba:' + seen.get(c); };
-          const read = (e) => { const s = getComputedStyle(e); return ${JSON.stringify(TWINS.map(([, p]) => p))}.map((p) => s[p].replace(/[a-z]+\\([^()]*\\)/g, (f) => (/^(rgb|oklch|color|oklab)/.test(f) ? paint(f) : f))); };
-          return JSON.stringify([...document.querySelectorAll('i')].map((i) => [read(i.children[0]), read(i.children[1])])); })()`, `${id} ${kind} theme`)) as string[][][];
+          const props = ${JSON.stringify(TWINS.map(([, p]) => p))};
+          const read = (i, at) => props.map((p, k) => getComputedStyle(i.children[3 * k + at])[p].replace(/[a-z]+\\([^()]*\\)/g, (f) => (/^(rgb|oklch|color|oklab)/.test(f) ? paint(f) : f)));
+          return JSON.stringify([...document.querySelectorAll('i')].map((i) => [read(i, 0), read(i, 1), read(i, 2)])); })()`, `${id} ${kind} theme`)) as string[][][];
         if (got.length !== all.length) { failures.push(`[THEME] ${id} ${kind}: read ${got.length} elements, expected ${all.length}`); return; }
         const kinds = TWINS.map(() => new Set<string>());
-        got.forEach(([mine, theirs], i) => TWINS.forEach(([cls], k) => {
+        got.forEach(([mine, theirs, others], i) => TWINS.forEach(([cls], k) => {
           // The registry item sets no shadows, for any brand: stock shadcn draws Tailwind's own.
           if (kind === 'shadcn' && cls === 'shadow-md') return;
+          // The Tailwind file has no delete-button rule, so no hover color either.
+          if (kind === 'tailwind' && cls.includes('hover')) return;
           reads++;
           const a = clean(mine![k]!, k), b = clean(theirs![k]!, k);
           kinds[k]!.add(b);
-          if (!alike(a, b)) failures.push(`[THEME] ${id} ${kind}${reduced ? ' reduced motion' : ''}: ${all[i]!.map((s) => `<${label({ brand: s.brand, theme: null }).replace('plain', '')}${s.theme ? ' dark' : ''}>`).join(' > ')} ${cls} computes ${a.slice(0, 90)}, the token CSS ${b.slice(0, 90)}`);
+          if (!alike(a, b) && !alike(a, clean(others![k]!, k))) failures.push(`[THEME] ${id} ${kind}${reduced ? ' reduced motion' : ''}: ${all[i]!.map((s) => `<${label({ brand: s.brand, theme: null }).replace('plain', '')}${s.theme ? ' dark' : ''}>`).join(' > ')} ${cls} computes ${a.slice(0, 90)}, the token CSS ${b.slice(0, 90)}`);
         }));
         // In `three` every kind differs between brands, so a theme that switched nothing could not pass.
-        if (id === 'three' && !reduced) kinds.forEach((s, k) => { if (s.size < 2 && !(kind === 'shadcn' && TWINS[k]![0] === 'shadow-md')) failures.push(`[THEME] premise: ${id}: ${TWINS[k]![0]} is the same on every element`); });
+        if (id === 'three' && !reduced) kinds.forEach((s, k) => { if (s.size < 2 && !(kind === 'shadcn' && TWINS[k]![0] === 'shadow-md') && !(kind === 'tailwind' && TWINS[k]![0].includes('hover'))) failures.push(`[THEME] premise: ${id}: ${TWINS[k]![0]} is the same on every element`); });
       }
     });
   }));

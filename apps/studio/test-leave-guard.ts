@@ -68,7 +68,8 @@ ok(!real.armed(), '#3982 loading over the edit, the untouched brand disarms it')
 
 // ── the wiring and the draft copy, read from the source ─────────────────────────────────────────────
 const main = readFileSync(new URL('./src/main.ts', import.meta.url), 'utf8');
-ok(/leaveGuard\(window\)\)\.sync\(needsOverwriteConfirm\(brandState, provenance\)\)/.test(main), '#3982 main.ts syncs the prompt on the replace confirm\'s own rule');
+ok(/leaveGuard\(window\)\)\.sync\(needsOverwriteConfirm\(brandState, provenance\) \|\| startHoldsWork\(\)[^;]*\|\| \(!!saving && saving\.state\(\) !== 'on' && replaceAsks\(brandState, provenance\)\)/.test(main), '#3982 main.ts syncs the prompt on the replace confirm\'s own rule, on what Start holds (#6061), and on the wider rule while this tab is not saving (#6055)');
+ok(main.includes('watchStart(syncLeaving)'), '#6061 main.ts re-syncs the prompt when what Start holds moves');
 const subs = ['brand', 'identity', 'origin'].filter((t) => main.includes(`subscribe('${t}', syncLeaving)`));
 ok(subs.length === 3, `#3982 main.ts re-syncs the prompt on every topic that moves the brand or its origin (${JSON.stringify(subs)})`);
 ok(/if \(!commit\.isFigma\) \(leaving \?\?= leaveGuard\(window\)\)/.test(main), '#3982 the prompt is the web\'s only');

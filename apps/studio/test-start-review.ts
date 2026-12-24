@@ -40,6 +40,7 @@ ok(scopeLine({ from: 'current-page', frames: 1, layers: 1 }) === 'Reading this p
 
 ok(scopeLine({ from: 'selection', frames: 1, layers: 1 }) === 'Reading the selection: 1 frame, 1 layer', '#2075 scope: the selection, one of each', scopeLine({ from: 'selection', frames: 1, layers: 1 }));
 ok(scopeLine({ from: 'current-page', frames: 2, layers: 2 }) === 'Reading this page: 2 frames, 2 layers', '#2075 scope: the page, two of each', scopeLine({ from: 'current-page', frames: 2, layers: 2 }));
+ok(scopeLine({ from: 'whole-file', frames: 3, layers: 1, page: 2, pages: 6 }) === 'Reading the whole file: page 2 of 6, 1 layer', '#5563 scope: a whole file names the page', scopeLine({ from: 'whole-file', frames: 3, layers: 1, page: 2, pages: 6 }));
 ok(START_COPY.openLeft(1) === '1 pick to confirm' && START_COPY.openLeft(2) === '2 picks to confirm', '#2075 count: one pick, two picks, never "pick(s)"', [START_COPY.openLeft(1), START_COPY.openLeft(2)]);
 const aliasLine = (n: number): string[] => checkLines({ refused: null, brokenAliases: n, failures: [] } as unknown as Parameters<typeof checkLines>[0]);
 ok(aliasLine(1)[0] === '1 alias does not resolve' && aliasLine(2)[0] === '2 aliases do not resolve', '#2075 checks: one alias does, two aliases do, never "alias(es)"', [aliasLine(1), aliasLine(2)]);
@@ -189,6 +190,19 @@ ok(Object.values(empty).every((c) => c.length === 0), '#5563 candidates: a file 
 const realCand = candidatesOf(report, rv);
 ok(realCand.families.map((c) => c.label).join() === 'Inter,Noto Sans JP', '#5563 candidates: over a real scan, the families match the file\'s', realCand.families);
 
+// #6061: a scan with the right format that lacks a part, or holds a row in the wrong form, is refused before the screen
+// draws it. MUTATION: the `PARTS` check dropped → the first arm, by name; the readings after it dropped → the second.
+const without = structuredClone(report) as unknown as { coverage?: unknown; usage: { radii?: unknown; spacing: unknown[] } };
+delete without.coverage; delete without.usage.radii;
+const lacking = reviewOfReport(without);
+ok('error' in lacking && lacking.error === 'it has no coverage or usage.radii', '#6061 an incomplete scan is refused, naming what it lacks', lacking);
+const counts = reviewOfReport({ ...structuredClone(report), coverage: {} });
+ok('error' in counts && counts.error === 'it has no coverage.layers or coverage.pages', '#6061 a coverage with no counts in it is refused by name', counts);
+const odd = structuredClone(report) as unknown as { usage: { spacing: unknown[] } };
+odd.usage.spacing.push(null);
+const oddly = reviewOfReport(odd);
+ok('error' in oddly && !/undefined|null|TypeError/.test(oddly.error), '#6061 a scan with a malformed row is refused in plain words', oddly);
+
 console.log(`\n${executed - failed}/${executed} passed`);
-if (executed !== 50) { console.error(`expected 50 arms, ran ${executed}`); process.exit(1); }
+if (executed !== 54) { console.error(`expected 54 arms, ran ${executed}`); process.exit(1); }
 if (failed) process.exit(1);

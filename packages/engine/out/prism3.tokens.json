@@ -31,7 +31,7 @@
         "transparent": {
           "$type": "color",
           "$value": "#00000000",
-          "$description": "Transparent — alpha 0, no paint. `field.fill` aliases it, so a field is framed by its border on any ground",
+          "$description": "Transparent — alpha 0, no paint. `field.fill` aliases it, so a field is framed by its border on any page or surface",
           "$extensions": {
             "prism3": {
               "generated": true,
@@ -5749,7 +5749,7 @@
         "primary": {
           "$type": "color",
           "$value": "{pds3.core.palette.white}",
-          "$description": "Page surface — the canvas / base",
+          "$description": "Page surface — the base page, behind everything placed on it",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -10593,11 +10593,12 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{pds3.core.palette.primary.350}",
-                      "aliasOf": "pds3.core.palette.primary.350",
-                      "contrast": 5.13,
+                      "$value": "{pds3.core.palette.primary.550}",
+                      "aliasOf": "pds3.core.palette.primary.550",
+                      "contrast": 2.86,
                       "against": "neutral.850",
-                      "min": 3
+                      "min": 2,
+                      "description": "primary interactive fill — hover, clears 2:1 on `background.secondary`"
                     },
                     "hc-light": {
                       "$value": "{pds3.core.palette.primary.800}",
@@ -10623,11 +10624,12 @@
                       "min": 3
                     },
                     "brand-b-dark": {
-                      "$value": "{pds3.core.palette.brand-b-primary.400}",
-                      "aliasOf": "pds3.core.palette.brand-b-primary.400",
-                      "contrast": 4.87,
+                      "$value": "{pds3.core.palette.brand-b-primary.550}",
+                      "aliasOf": "pds3.core.palette.brand-b-primary.550",
+                      "contrast": 2.48,
                       "against": "neutral.850",
-                      "min": 3
+                      "min": 2,
+                      "description": "primary interactive fill — hover, clears 2:1 on `background.secondary`"
                     },
                     "brand-b-hc-light": {
                       "$value": "{pds3.core.palette.brand-b-primary.750}",
@@ -10671,11 +10673,12 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{pds3.core.palette.primary.250}",
-                      "aliasOf": "pds3.core.palette.primary.250",
-                      "contrast": 7.23,
+                      "$value": "{pds3.core.palette.primary.600}",
+                      "aliasOf": "pds3.core.palette.primary.600",
+                      "contrast": 2.35,
                       "against": "neutral.850",
-                      "min": 3
+                      "min": 2,
+                      "description": "primary interactive fill — pressed, clears 2:1 on `background.secondary`"
                     },
                     "hc-light": {
                       "$value": "{pds3.core.palette.primary.900}",
@@ -10701,11 +10704,12 @@
                       "min": 3
                     },
                     "brand-b-dark": {
-                      "$value": "{pds3.core.palette.brand-b-primary.300}",
-                      "aliasOf": "pds3.core.palette.brand-b-primary.300",
-                      "contrast": 6.63,
+                      "$value": "{pds3.core.palette.brand-b-primary.600}",
+                      "aliasOf": "pds3.core.palette.brand-b-primary.600",
+                      "contrast": 2.07,
                       "against": "neutral.850",
-                      "min": 3
+                      "min": 2,
+                      "description": "primary interactive fill — pressed, clears 2:1 on `background.secondary`"
                     },
                     "brand-b-hc-light": {
                       "$value": "{pds3.core.palette.brand-b-primary.850}",
@@ -12285,11 +12289,12 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{pds3.core.palette.danger.400}",
-                      "aliasOf": "pds3.core.palette.danger.400",
-                      "contrast": 4.82,
+                      "$value": "{pds3.core.palette.danger.550}",
+                      "aliasOf": "pds3.core.palette.danger.550",
+                      "contrast": 2.87,
                       "against": "neutral.850",
-                      "min": 3
+                      "min": 2,
+                      "description": "destructive interactive fill — hover, clears 2:1 on `background.secondary`"
                     },
                     "hc-light": {
                       "$value": "{pds3.core.palette.danger.800}",
@@ -12315,11 +12320,12 @@
                       "min": 3
                     },
                     "brand-b-dark": {
-                      "$value": "{pds3.core.palette.danger.400}",
-                      "aliasOf": "pds3.core.palette.danger.400",
-                      "contrast": 4.82,
+                      "$value": "{pds3.core.palette.danger.550}",
+                      "aliasOf": "pds3.core.palette.danger.550",
+                      "contrast": 2.87,
                       "against": "neutral.850",
-                      "min": 3
+                      "min": 2,
+                      "description": "destructive interactive fill — hover, clears 2:1 on `background.secondary`"
                     },
                     "brand-b-hc-light": {
                       "$value": "{pds3.core.palette.danger.800}",
@@ -12363,11 +12369,12 @@
                   "min": 3,
                   "modes": {
                     "dark": {
-                      "$value": "{pds3.core.palette.danger.300}",
-                      "aliasOf": "pds3.core.palette.danger.300",
-                      "contrast": 6.6,
+                      "$value": "{pds3.core.palette.danger.600}",
+                      "aliasOf": "pds3.core.palette.danger.600",
+                      "contrast": 2.35,
                       "against": "neutral.850",
-                      "min": 3
+                      "min": 2,
+                      "description": "destructive interactive fill — pressed, clears 2:1 on `background.secondary`"
                     },
                     "hc-light": {
                       "$value": "{pds3.core.palette.danger.900}",
@@ -12393,11 +12400,12 @@
                       "min": 3
                     },
                     "brand-b-dark": {
-                      "$value": "{pds3.core.palette.danger.300}",
-                      "aliasOf": "pds3.core.palette.danger.300",
-                      "contrast": 6.6,
+                      "$value": "{pds3.core.palette.danger.600}",
+                      "aliasOf": "pds3.core.palette.danger.600",
+                      "contrast": 2.35,
                       "against": "neutral.850",
-                      "min": 3
+                      "min": 2,
+                      "description": "destructive interactive fill — pressed, clears 2:1 on `background.secondary`"
                     },
                     "brand-b-hc-light": {
                       "$value": "{pds3.core.palette.danger.900}",
@@ -16797,7 +16805,7 @@
         "fill": {
           "$type": "color",
           "$value": "{pds3.core.palette.transparent}",
-          "$description": "Form field fill — transparent by default (no paint): the border is the field boundary, so the fill sits correctly on any ground. Kept themable — point it at a surface step for a filled field. Hover adds a translucent wash; the fill itself does not change",
+          "$description": "Form field fill — transparent by default (no paint): the border is the field boundary, so the field reads the same on any page or surface. Kept themable — point it at a surface step for a filled field. Hover strengthens the border and leaves the fill as it is",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -16864,7 +16872,7 @@
           "rest": {
             "$type": "color",
             "$value": "{pds3.core.palette.neutral.450}",
-            "$description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 3:1 against `background.secondary`, the ground it is gated on, not the page alone",
+            "$description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 3:1 against `background.secondary`, the page tier it is measured on, not the base page alone",
             "$extensions": {
               "prism3": {
                 "role": "semantic",
@@ -16886,7 +16894,7 @@
                     "contrast": 4.56,
                     "against": "background.secondary",
                     "min": 4.5,
-                    "description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 4.5:1 against `background.secondary`, the ground it is gated on, not the page alone"
+                    "description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 4.5:1 against `background.secondary`, the page tier it is measured on, not the base page alone"
                   },
                   "hc-dark": {
                     "$value": "{pds3.core.palette.neutral.400}",
@@ -16894,7 +16902,7 @@
                     "contrast": 6.4,
                     "against": "background.secondary",
                     "min": 4.5,
-                    "description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 4.5:1 against `background.secondary`, the ground it is gated on, not the page alone"
+                    "description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 4.5:1 against `background.secondary`, the page tier it is measured on, not the base page alone"
                   },
                   "brand-b-light": {
                     "$value": "{pds3.core.palette.neutral.450}",
@@ -16916,7 +16924,7 @@
                     "contrast": 4.56,
                     "against": "background.secondary",
                     "min": 4.5,
-                    "description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 4.5:1 against `background.secondary`, the ground it is gated on, not the page alone"
+                    "description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 4.5:1 against `background.secondary`, the page tier it is measured on, not the base page alone"
                   },
                   "brand-b-hc-dark": {
                     "$value": "{pds3.core.palette.neutral.400}",
@@ -16924,7 +16932,7 @@
                     "contrast": 6.4,
                     "against": "background.secondary",
                     "min": 4.5,
-                    "description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 4.5:1 against `background.secondary`, the ground it is gated on, not the page alone"
+                    "description": "Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at 4.5:1 against `background.secondary`, the page tier it is measured on, not the base page alone"
                   }
                 },
                 "figma": {
@@ -19536,7 +19544,7 @@
           "tertiary": {
             "$type": "color",
             "$value": "{pds3.core.palette.neutral.350}",
-            "$description": "Strongest border / divider on an inverse surface — the third rung of the inverse edge ladder",
+            "$description": "Strongest border / divider on an inverse surface — stronger than `inverse.border.secondary`",
             "$extensions": {
               "prism3": {
                 "role": "semantic",
@@ -26551,7 +26559,7 @@
             "rest": {
               "$type": "color",
               "$value": "{pds3.core.palette.neutral.550}",
-              "$description": "Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at 3:1 against `inverse.background.secondary`, the ground it is gated on",
+              "$description": "Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at 3:1 against `inverse.background.secondary`, the inverse band it is measured on",
               "$extensions": {
                 "prism3": {
                   "role": "semantic",
@@ -26573,7 +26581,7 @@
                       "contrast": 4.6,
                       "against": "inverse.background.secondary",
                       "min": 4.5,
-                      "description": "Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at 4.5:1 against `inverse.background.secondary`, the ground it is gated on"
+                      "description": "Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at 4.5:1 against `inverse.background.secondary`, the inverse band it is measured on"
                     },
                     "hc-dark": {
                       "$value": "{pds3.core.palette.neutral.500}",
@@ -26581,7 +26589,7 @@
                       "contrast": 4.56,
                       "against": "inverse.background.secondary",
                       "min": 4.5,
-                      "description": "Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at 4.5:1 against `inverse.background.secondary`, the ground it is gated on"
+                      "description": "Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at 4.5:1 against `inverse.background.secondary`, the inverse band it is measured on"
                     },
                     "brand-b-light": {
                       "$value": "{pds3.core.palette.neutral.550}",
@@ -26603,7 +26611,7 @@
                       "contrast": 4.6,
                       "against": "inverse.background.secondary",
                       "min": 4.5,
-                      "description": "Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at 4.5:1 against `inverse.background.secondary`, the ground it is gated on"
+                      "description": "Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at 4.5:1 against `inverse.background.secondary`, the inverse band it is measured on"
                     },
                     "brand-b-hc-dark": {
                       "$value": "{pds3.core.palette.neutral.500}",
@@ -26611,7 +26619,7 @@
                       "contrast": 4.56,
                       "against": "inverse.background.secondary",
                       "min": 4.5,
-                      "description": "Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at 4.5:1 against `inverse.background.secondary`, the ground it is gated on"
+                      "description": "Form field resting border on an inverse surface — the boundary of a transparent-fill field, a perceivable boundary (SC 1.4.11) at 4.5:1 against `inverse.background.secondary`, the inverse band it is measured on"
                     }
                   },
                   "figma": {
@@ -28839,7 +28847,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.snug}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tight}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "display sm max — 36→48px fluid Instrument Serif, snug line-height, max weight, italic, tight tracking"
                   },
                   "brand-b-dark": {
                     "$value": {
@@ -28849,7 +28858,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.snug}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tight}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "display sm max — 36→48px fluid Instrument Serif, snug line-height, max weight, italic, tight tracking"
                   },
                   "brand-b-hc-light": {
                     "$value": {
@@ -28859,7 +28869,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.snug}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tight}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "display sm max — 36→48px fluid Instrument Serif, snug line-height, max weight, italic, tight tracking"
                   },
                   "brand-b-hc-dark": {
                     "$value": {
@@ -28869,7 +28880,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.snug}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tight}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "display sm max — 36→48px fluid Instrument Serif, snug line-height, max weight, italic, tight tracking"
                   }
                 },
                 "group": "display",
@@ -28938,7 +28950,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tight}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "display md max — 40→64px fluid Instrument Serif, tight line-height, max weight, italic, tight tracking"
                   },
                   "brand-b-dark": {
                     "$value": {
@@ -28948,7 +28961,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tight}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "display md max — 40→64px fluid Instrument Serif, tight line-height, max weight, italic, tight tracking"
                   },
                   "brand-b-hc-light": {
                     "$value": {
@@ -28958,7 +28972,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tight}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "display md max — 40→64px fluid Instrument Serif, tight line-height, max weight, italic, tight tracking"
                   },
                   "brand-b-hc-dark": {
                     "$value": {
@@ -28968,7 +28983,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tight}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "display md max — 40→64px fluid Instrument Serif, tight line-height, max weight, italic, tight tracking"
                   }
                 },
                 "group": "display",
@@ -29037,7 +29053,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tight}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "display lg max — 40→80px fluid Instrument Serif, tight line-height, max weight, italic, tight tracking"
                   },
                   "brand-b-dark": {
                     "$value": {
@@ -29047,7 +29064,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tight}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "display lg max — 40→80px fluid Instrument Serif, tight line-height, max weight, italic, tight tracking"
                   },
                   "brand-b-hc-light": {
                     "$value": {
@@ -29057,7 +29075,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tight}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "display lg max — 40→80px fluid Instrument Serif, tight line-height, max weight, italic, tight tracking"
                   },
                   "brand-b-hc-dark": {
                     "$value": {
@@ -29067,7 +29086,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tight}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "display lg max — 40→80px fluid Instrument Serif, tight line-height, max weight, italic, tight tracking"
                   }
                 },
                 "group": "display",
@@ -29136,7 +29156,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tighter}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "display xl max — 48→96px fluid Instrument Serif, tight line-height, max weight, italic, tighter tracking"
                   },
                   "brand-b-dark": {
                     "$value": {
@@ -29146,7 +29167,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tighter}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "display xl max — 48→96px fluid Instrument Serif, tight line-height, max weight, italic, tighter tracking"
                   },
                   "brand-b-hc-light": {
                     "$value": {
@@ -29156,7 +29178,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tighter}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "display xl max — 48→96px fluid Instrument Serif, tight line-height, max weight, italic, tighter tracking"
                   },
                   "brand-b-hc-dark": {
                     "$value": {
@@ -29166,7 +29189,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tighter}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "display xl max — 48→96px fluid Instrument Serif, tight line-height, max weight, italic, tighter tracking"
                   }
                 },
                 "group": "display",
@@ -29235,7 +29259,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tighter}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "display 2xl max — 48→128px fluid Instrument Serif, tight line-height, max weight, italic, tighter tracking"
                   },
                   "brand-b-dark": {
                     "$value": {
@@ -29245,7 +29270,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tighter}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "display 2xl max — 48→128px fluid Instrument Serif, tight line-height, max weight, italic, tighter tracking"
                   },
                   "brand-b-hc-light": {
                     "$value": {
@@ -29255,7 +29281,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tighter}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "display 2xl max — 48→128px fluid Instrument Serif, tight line-height, max weight, italic, tighter tracking"
                   },
                   "brand-b-hc-dark": {
                     "$value": {
@@ -29265,7 +29292,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tighter}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "display 2xl max — 48→128px fluid Instrument Serif, tight line-height, max weight, italic, tighter tracking"
                   }
                 },
                 "group": "display",
@@ -29334,7 +29362,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tighter}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "display 3xl max — 48→160px fluid Instrument Serif, tight line-height, max weight, italic, tighter tracking"
                   },
                   "brand-b-dark": {
                     "$value": {
@@ -29344,7 +29373,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tighter}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "display 3xl max — 48→160px fluid Instrument Serif, tight line-height, max weight, italic, tighter tracking"
                   },
                   "brand-b-hc-light": {
                     "$value": {
@@ -29354,7 +29384,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tighter}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "display 3xl max — 48→160px fluid Instrument Serif, tight line-height, max weight, italic, tighter tracking"
                   },
                   "brand-b-hc-dark": {
                     "$value": {
@@ -29364,7 +29395,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.tight}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.tighter}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "display 3xl max — 48→160px fluid Instrument Serif, tight line-height, max weight, italic, tighter tracking"
                   }
                 },
                 "group": "display",
@@ -29435,7 +29467,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.compact}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "title xs max — 18px Instrument Serif, compact line-height, max weight, italic, snug tracking"
                   },
                   "brand-b-dark": {
                     "$value": {
@@ -29445,7 +29478,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.compact}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "title xs max — 18px Instrument Serif, compact line-height, max weight, italic, snug tracking"
                   },
                   "brand-b-hc-light": {
                     "$value": {
@@ -29455,7 +29489,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.compact}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "title xs max — 18px Instrument Serif, compact line-height, max weight, italic, snug tracking"
                   },
                   "brand-b-hc-dark": {
                     "$value": {
@@ -29465,7 +29500,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.compact}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "title xs max — 18px Instrument Serif, compact line-height, max weight, italic, snug tracking"
                   }
                 },
                 "group": "title",
@@ -29516,7 +29552,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.compact}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "title sm max — 20px Instrument Serif, compact line-height, max weight, italic, snug tracking"
                   },
                   "brand-b-dark": {
                     "$value": {
@@ -29526,7 +29563,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.compact}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "title sm max — 20px Instrument Serif, compact line-height, max weight, italic, snug tracking"
                   },
                   "brand-b-hc-light": {
                     "$value": {
@@ -29536,7 +29574,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.compact}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "title sm max — 20px Instrument Serif, compact line-height, max weight, italic, snug tracking"
                   },
                   "brand-b-hc-dark": {
                     "$value": {
@@ -29546,7 +29585,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.compact}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "title sm max — 20px Instrument Serif, compact line-height, max weight, italic, snug tracking"
                   }
                 },
                 "group": "title",
@@ -29597,7 +29637,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.compact}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "title md max — 20→24px fluid Instrument Serif, compact line-height, max weight, italic, snug tracking"
                   },
                   "brand-b-dark": {
                     "$value": {
@@ -29607,7 +29648,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.compact}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "title md max — 20→24px fluid Instrument Serif, compact line-height, max weight, italic, snug tracking"
                   },
                   "brand-b-hc-light": {
                     "$value": {
@@ -29617,7 +29659,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.compact}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "title md max — 20→24px fluid Instrument Serif, compact line-height, max weight, italic, snug tracking"
                   },
                   "brand-b-hc-dark": {
                     "$value": {
@@ -29627,7 +29670,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.compact}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "title md max — 20→24px fluid Instrument Serif, compact line-height, max weight, italic, snug tracking"
                   }
                 },
                 "group": "title",
@@ -29696,7 +29740,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.snug}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "title lg max — 24→28px fluid Instrument Serif, snug line-height, max weight, italic, snug tracking"
                   },
                   "brand-b-dark": {
                     "$value": {
@@ -29706,7 +29751,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.snug}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "title lg max — 24→28px fluid Instrument Serif, snug line-height, max weight, italic, snug tracking"
                   },
                   "brand-b-hc-light": {
                     "$value": {
@@ -29716,7 +29762,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.snug}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "title lg max — 24→28px fluid Instrument Serif, snug line-height, max weight, italic, snug tracking"
                   },
                   "brand-b-hc-dark": {
                     "$value": {
@@ -29726,7 +29773,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.snug}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "title lg max — 24→28px fluid Instrument Serif, snug line-height, max weight, italic, snug tracking"
                   }
                 },
                 "group": "title",
@@ -29795,7 +29843,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.snug}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "title xl max — 28→32px fluid Instrument Serif, snug line-height, max weight, italic, snug tracking"
                   },
                   "brand-b-dark": {
                     "$value": {
@@ -29805,7 +29854,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.snug}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "title xl max — 28→32px fluid Instrument Serif, snug line-height, max weight, italic, snug tracking"
                   },
                   "brand-b-hc-light": {
                     "$value": {
@@ -29815,7 +29865,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.snug}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "title xl max — 28→32px fluid Instrument Serif, snug line-height, max weight, italic, snug tracking"
                   },
                   "brand-b-hc-dark": {
                     "$value": {
@@ -29825,7 +29876,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.snug}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "title xl max — 28→32px fluid Instrument Serif, snug line-height, max weight, italic, snug tracking"
                   }
                 },
                 "group": "title",
@@ -29894,7 +29946,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.snug}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "title 2xl max — 36→40px fluid Instrument Serif, snug line-height, max weight, italic, snug tracking"
                   },
                   "brand-b-dark": {
                     "$value": {
@@ -29904,7 +29957,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.snug}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "title 2xl max — 36→40px fluid Instrument Serif, snug line-height, max weight, italic, snug tracking"
                   },
                   "brand-b-hc-light": {
                     "$value": {
@@ -29914,7 +29968,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.snug}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "title 2xl max — 36→40px fluid Instrument Serif, snug line-height, max weight, italic, snug tracking"
                   },
                   "brand-b-hc-dark": {
                     "$value": {
@@ -29924,7 +29979,8 @@
                       "lineHeight": "{pds3.core.font.line-height-role.snug}",
                       "letterSpacing": "{pds3.core.font.letter-spacing-role.snug}",
                       "fontStyle": "italic"
-                    }
+                    },
+                    "description": "title 2xl max — 36→40px fluid Instrument Serif, snug line-height, max weight, italic, snug tracking"
                   }
                 },
                 "group": "title",
@@ -33090,7 +33146,7 @@
         "2xs": {
           "$type": "dimension",
           "$value": "{pds3.core.dimension.16}",
-          "$description": "`icon.size.2xs` — 16px artboard (fixed grid; the icon in a small control)",
+          "$description": "`icon.size.2xs` — 16px artboard (fixed grid; the icon in a small button or text field)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -33102,7 +33158,7 @@
         "xs": {
           "$type": "dimension",
           "$value": "{pds3.core.dimension.18}",
-          "$description": "`icon.size.xs` — 18px artboard (fixed grid; between 2xs and sm)",
+          "$description": "`icon.size.xs` — 18px artboard (fixed grid; the icon in a medium text field, and in a medium button by default)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -33114,7 +33170,7 @@
         "sm": {
           "$type": "dimension",
           "$value": "{pds3.core.dimension.20}",
-          "$description": "`icon.size.sm` — 20px artboard (fixed grid; pairs with `size.sm`)",
+          "$description": "`icon.size.sm` — 20px artboard (fixed grid; the icon in a large button or text field, and in a small icon button)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -33126,7 +33182,7 @@
         "md": {
           "$type": "dimension",
           "$value": "{pds3.core.dimension.24}",
-          "$description": "`icon.size.md` — 24px artboard (fixed grid; pairs with `size.md`)",
+          "$description": "`icon.size.md` — 24px artboard (fixed grid; the icon in a medium icon button)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -33138,7 +33194,7 @@
         "lg": {
           "$type": "dimension",
           "$value": "{pds3.core.dimension.32}",
-          "$description": "`icon.size.lg` — 32px artboard (fixed grid; pairs with `size.lg`)",
+          "$description": "`icon.size.lg` — 32px artboard (fixed grid; the icon in a large icon button)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -33150,7 +33206,7 @@
         "xl": {
           "$type": "dimension",
           "$value": "{pds3.core.dimension.40}",
-          "$description": "`icon.size.xl` — 40px artboard (fixed grid; pairs with `size.xl`)",
+          "$description": "`icon.size.xl` — 40px artboard (fixed grid; the box of a large avatar)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -33162,7 +33218,7 @@
         "2xl": {
           "$type": "dimension",
           "$value": "{pds3.core.dimension.64}",
-          "$description": "`icon.size.2xl` — 64px artboard (fixed grid; past the control ladder, an x-large avatar)",
+          "$description": "`icon.size.2xl` — 64px artboard (fixed grid; the box of an x-large avatar)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -34318,7 +34374,7 @@
         "offset-field": {
           "$type": "dimension",
           "$value": "{pds3.core.dimension.0}",
-          "$description": "focus ring offset, form fields — 0px (the ring sits on the field edge, so it does not collide with adjacent fields)",
+          "$description": "focus ring offset, on the edge — 0px (the ring sits on the element's own edge, as on an accordion header or a navigation item, so nothing around it clips it)",
           "$extensions": {
             "prism3": {
               "role": "semantic",
@@ -34826,6 +34882,7 @@
         "info: default hue 245 — status.info is not set.",
         "action: the primary palette, by default — actionPalette is not set.",
         "danger: the primary (hue 259.73) is not red, so danger gets its own red at hue 27.",
+        "info: the brand color looks the same as the info color, so a main button can be taken for a status. Both colors are kept. Pair each status with an icon and words, or set status.info to another hue.",
         "dimensions: 4px grid, 8px spacing rhythm, 'comfortable' density (sets component sizes), radius scale 1 (base radius 4px).",
         "motion: 'standard' tempo sets the durations; each reduced-motion twin is a short fade of at most 100ms.",
         "shadow: 6 steps (xs–2xl) of two layers each, plus a one-layer inset, softness 1; tinted to hue 260 at 0.35. In dark they are black at 2.5 times light's strength, unless a dark mode sets its own tint.",

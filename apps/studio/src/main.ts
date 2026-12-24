@@ -23,16 +23,19 @@ import { brandTheme, type BrandInput, hex, oklchToRgb, resolveAllModes, toDesign
 import { packaged, type NamedText } from './zip';
 import { refusalLine } from './error-bar-line';
 import { componentSpecsFileNames, downloadComponentSpecs } from './state/component-specs-export';
+import { exportState, forgetFailed, runExport } from './state/export-run';
 import { hostCommit, type CheckedSetView, type HostCommit } from './write-adapter';
 import { AGENT_OP, initialHostSession, reduce, topicsFor, brandEffectFor, type HostSession, type OpKey } from './state/host-session';
 import type { PruneHold } from '../../plugin/src/messages';
 import type { HostFonts } from './ui/fonts';
 import { choice, selectField } from './ui/lever-kit';
+import { afterFrame } from './ui/next-task';
 import { TOK_ALIAS, tokenText, valueAt } from './state/token-value';
 import { mountFrame, type Frame } from './shell/frame';
 import { isNewPage, pageOfTab, type PageKey } from './shell/pages';
 import { gripGlyph } from './shell/dom';
-import { setStartAdding, startHostMessage, type StartLend } from './shell/start-area';
+import { setStartAdding, startHoldsWork, startHostMessage, watchStart, type StartLend } from './shell/start-area';
+import { scopeHostMessage } from './shell/scan-scope';
 import { fileBrands } from './state/mode-label';
 import type { StyleGuidesLend } from './shell/style-guides';
 import { activitySteps, kindOf, OP_TITLE, runningRows, type ActivityLend, type ActivityReading, type OpReading, type UpdateReading } from './shell/activity';
@@ -77,13 +80,14 @@ import { displayNameOf, entryOf } from './state/component-groups';
 import { brandControlShape } from './state/shape-input';
 import { shownName } from './state/brand-input';
 import { stillOffered, undoHint, type UndoLoad } from './state/undo-load';
-import { leaveGuard, type LeaveGuard } from './state/leave-guard';
+import { briefFile, savedFile, type Saver } from './saving';
+import { leaveGuard, SAVE_FIRST, type LeaveGuard } from './state/leave-guard';
 import { canReset, savedFrom } from './state/reset-brand';
 // The Elevation and Motion writes moved to `state/depth-motion-input.ts` (UI redesign S9.1), and every Elevation and
 // Motion control to `domains/depth.ts` (S9.2); the Type writes to `state/type-input.ts` and every Type control to
 // `domains/type.ts` (S6.1 to S6.3). Nothing here writes either any more.
 import {
-  needsOverwriteConfirm, replaceAsks, isSaved, isUnrecoverable, editCount, isDirty,
+  needsOverwriteConfirm, replaceAsks, isSaved, isUnrecoverable, editCount, isDirty, provenanceOf,
   type Origin,
 } from './provenance';
 import {
@@ -137,8 +141,15 @@ const syncErrorBar = (): void => {
   // and the refusal sits behind Details; the host's own words for an unreadable blob stay on the line.
   if (restoreFailure) globalErr.show(RESTORE_BAR[restoreFailure.kind](restoreFailure.reason), null, restoreFailure.kind === 'unreadable' ? null : restoreFailure.reason);
   // Owner Q189 A (#2146): a brand that arrives starting above 0px gets a one-click fix beside the line.
+  // #6055: another tab saved since, so this one has stopped saving, and says so before anything else about the brand.
+  else if (saving?.state() === 'other-tab') globalErr.show(SAVING_COPY.otherTab, [
+    { label: SAVING_COPY.open, run: openOtherTabs, hook: 'saving-open-other' },
+    { label: SAVING_COPY.keep, run: keepThisTabs, hook: 'saving-keep-this' },
+  ], lastError);   // a refusal made meanwhile keeps its reason, behind Details
   else if (lastError) globalErr.show(refusalLine(lastError),
     firstBreakpointFix(lastError));
+  // #6060: the last write was not kept (site data blocked, or no space left).
+  else if (saving?.state() === 'off') globalErr.show(SAVING_COPY.off, { label: SAVE_FIRST.brief, run: exportDesignMd, hook: 'saving-download' });
   // #3697 Q-R9.1 A: the offer taken over unsaved edits stages the load, and the usual replace confirm takes the offer's
   // place: the same sentence and the same two buttons the brand menu draws, under the same hooks.
   else if (heldRestore && pendingLoad?.origin.kind === 'file') globalErr.show(overwriteText(pendingLoad), [
@@ -390,7 +401,9 @@ let fileThemed: boolean | null = null;
 const startLend = (): StartLend => ({
   host: commit.isFigma ? 'figma' : 'web',
   themed: () => fileThemed,
-  scan: () => commit.scanFile(),
+  scan: (scope) => commit.scanFile(scope),
+  stopScan: () => commit.stopScan(),
+  scope: { watch: (on) => commit.watchScope(on), select: (id) => commit.selectFrame(id) },
   openTheme: () => setPage(pageOfTab('brand')),
   // "Use these" (Q-SR11 A): the confirmed draft as the working brand, with Undo load, as any load is; it opens Theme.
   use: (input) => loadReplacing(input, { kind: 'import', label: input.id }),
@@ -399,6 +412,7 @@ const startLend = (): StartLend => ({
   guardFor: (c, adding) => (replaceAsks(brandState, provenance, lastApplied, adding)
     ? guardText(shownName(brandState), originLabel(c.origin, 'arriving'), editCount(brandState, provenance.baseline), isSaved(brandState, lastApplied), standingUndo()?.name)
     : null),
+  open: () => !firstRun(),
   current: () => brandState,
   put: (input) => { putInput(input); barChanged(); },
   load: (c, adding) => {
@@ -425,6 +439,7 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   if (m.kind === 'component-manifest' && m.text) download(MANIFEST_FILE, m.text, 'application/json');
   // #2075 S2: Start's scan goes to Start; the restore's answer says whether the file holds a Prism3 theme (Q-SR1 A).
   if (m.kind === 'scan-progress' || m.kind === 'scan-result' || m.kind === 'scan-error') startHostMessage(m);
+  if (PRISM3_HOST === 'figma' && m.kind === 'scan-scope') scopeHostMessage(m.scope);
   // A library file holds no theme of its own (#2879): its variables are the library's, so Start offers the file scan.
   if (m.kind === 'restore-input' || m.kind === 'restore-input-error') fileThemed = true;
   else if (m.kind === 'restore-input-empty' || m.kind === 'restore-input-library') fileThemed = false;
@@ -1183,6 +1198,8 @@ let exportSettings: SettingsState = defaultSettings();
 // #2552: "Include build metadata", internal use, OFF by default — and not persisted, for the reason above.
 let exportFormat: ExportFormat = FORMAT_OPTION.def;   // the lane after #2997: design tokens, or a web theme
 const themeOn = (): 'shadcn' | 'tailwind' | null => (exportArtifact === FORMAT_OPTION.artifact && exportFormat !== 'dtcg' ? exportFormat : null);
+/** The download the page is on, as `export-run.ts` keys it: a web theme by its format, everything else by its artifact. */
+const exportKey = (): string => themeOn() ?? exportArtifact;
 let exportMetadata = false;   // METADATA_OPTION.def is 'off' by type; test-export-settings holds the two together
 // The only source that exists (#584 unbuilt). Not derived from PRISM3_HOST — see `export-settings.ts`.
 const exportSource: ExportSource = 'generated';
@@ -1224,6 +1241,11 @@ let loading = false;
 // load, and re-renders the legacy frame (the P2 pattern: one permanent subscription whose painter asks
 // whether its surface is live). The tab row subscribes separately, for its own selection.
 subscribe('page', () => { if (frame && !loading && !firstRun()) build(); });
+
+// #5913: a failed download's line goes with what it was about, the brand as it was or the page once left (`export-run.ts`).
+let onExport = false;
+subscribe('page', () => { if (onExport) forgetFailed(); onExport = page === 'export'; });
+subscribe('brand', () => forgetFailed());
 
 // AN EDIT ON A MOVED PAGE REPAINTS THE LEGACY CHROME THROUGH THE STORE (UI redesign S2). A moved page's
 // controls call `rebuild()` and nothing else; the `brand` topic repaints its levers, its preview and the
@@ -1289,6 +1311,48 @@ const loadReplacing = (input: BrandInput, origin: Origin, adding = false): void 
   barChanged();
 };
 
+/** Whether this browser is keeping the brand (`saving.ts`), lent by the web's entry; null in the plugin, whose brand is
+ *  written to the file. */
+let saving: Saver | null = null;
+export const lendSaving = (s: Saver): void => { saving = s; };
+export const savingChanged = (): void => { syncErrorBar(); syncLeaving(); };
+/** The strip's words when it isn't (#6055, #6060). DRAFT for the owner. */
+const SAVING_COPY = {
+  otherTab: 'Another tab has saved a newer brand, so this tab has stopped saving.',
+  open: 'Open the newer brand',
+  keep: 'Keep this one',
+  off: 'This browser isn’t saving your edits. Download design.md to keep them.',
+} as const;
+/** #6055, both answers leave a way back: Undo load holds the brand that was not picked, and one this tab can't open is
+ *  downloaded before it is replaced. The offer already standing can be this tab's own unsaved work: opening the newer
+ *  brand again keeps it on offer while nobody has edited the brand on screen since, and an offer that has to make way is
+ *  downloaded first, unless it holds the other tab's brand. */
+let openedOver: UndoLoad | null = null;   // the offer made by opening the newer brand: this tab's work
+let theirs: UndoLoad | null = null;       // the offer made by keeping this one: the other tab's brand
+const spareOffer = (next: UndoLoad | null): void => { if (undoLoad && undoLoad !== next && undoLoad !== theirs) download(...briefFile(undoLoad.input)); };
+const openOtherTabs = (): void => {
+  const s = saving!.takeOther();
+  // A brand this tab can't open: a reload says why, on the saved-brand notice, and the leave prompt guards the work here.
+  if (s.kind !== 'brand') { spareOffer(null); location.reload(); return; }
+  const mine = standingUndo() ?? (undoLoad === openedOver ? undoLoad : null) ?? (firstRun() ? null : stashForLoad(shownName(brandState), true));
+  spareOffer(mine);
+  home = null;
+  replaceWorking(() => restoreInput(s.input, provenanceOf(s.origin, s.baseline), s.input));
+  undoLoad = openedOver = mine;
+  undoBy = 'load';
+  barChanged();
+};
+const keepThisTabs = (): void => {
+  const s = saving!.takeOther();
+  if (s.kind === 'refused' || s.kind === 'unreadable') download(...savedFile(s));
+  saving!.keepMine(lastGoodInput, provenance);
+  if (s.kind !== 'brand') return;
+  spareOffer(null);
+  undoLoad = theirs = { input: s.input, provenance: provenanceOf(s.origin, s.baseline), lastGood: s.input, name: shownName(s.input) };
+  undoBy = 'load';
+  barChanged();
+};
+
 /** RESET TO LAST SAVE (#4808, `state/reset-brand.ts`; owner decision 2026-12-02): at once, no confirm, with one Undo.
  *  The web returns to the last load or import, which it holds. The plugin asks the host for the brand the file holds now
  *  (the last Apply) and resets when it answers (`handleHostMessage`, `saved-input`). */
@@ -1342,11 +1406,14 @@ let leaving: LeaveGuard | null = null;
  *  `provenance` is not set until `initSession` runs. The guard is made on the first call, not at load, so this module
  *  still imports with no `window` (#896, #5013). */
 export const syncLeaving = (): void => {
-  if (!commit.isFigma) (leaving ??= leaveGuard(window)).sync(needsOverwriteConfirm(brandState, provenance));
+  if (!commit.isFigma) (leaving ??= leaveGuard(window)).sync(needsOverwriteConfirm(brandState, provenance) || startHoldsWork()
+    // #6055: while this tab isn't saving, a brand with no edits can be lost too: an import, or a file's own.
+    || (!!saving && saving.state() !== 'on' && replaceAsks(brandState, provenance)));
 };
 subscribe('brand', syncLeaving);
 subscribe('identity', syncLeaving);
 subscribe('origin', syncLeaving);
+watchStart(syncLeaving);   // #6061: a scan's review with choices in it, and a pasted brief, ask before leaving too
 
 /** #4469: Export manifest's download. DRAFT, for owner approval. It names no brand and no file: the manifest holds this
  *  file's ids, and the name stays free of a file's or a client's name wherever the copy goes. */
@@ -1408,8 +1475,8 @@ const exportTokens = (): void => {
  *  exporter the host provides (`state/component-specs-export.ts`): the plugin's at once, the web's from its chunk,
  *  loaded on this click (#3429). Off the last-good input, like the tokens, so a failing edit cannot reach it, and that
  *  input and the slug are read at the click, so an edit made while the chunk loads does not change what downloads.
- *  One ZIP, as the token set (three files since #1325). A chunk that fails to load downloads nothing and is
- *  logged; the dialog has no words for it yet (#3429, held for the owner). */
+ *  One ZIP, as the token set (three files since #1325). It is the one slow export, so it starts after a frame has drawn
+ *  the button busy: in the plugin the files are made in one go, which would hold that frame back. */
 /** The shadcn/ui or Tailwind theme for the brand on screen (the lane after #2997): `web-themes.ts`, the projector regen
  *  writes `out/shadcn/**` and `out/tailwind/**` with, over the same consumer set the token download writes
  *  (`buildOverlaySet`, no metadata). So a committed brand downloads exactly its committed files, which
@@ -1424,7 +1491,11 @@ const exportWebTheme = (which: 'shadcn' | 'tailwind'): void => {
   downloadSet(webThemeFilesOf(which), slug(), which);
 };
 
-const exportComponentSpecs = (): Promise<void> => downloadComponentSpecs(lastGoodInput, slug(), (files, name) => downloadSet(files, name, 'component-specs'));
+const exportComponentSpecs = async (): Promise<boolean> => {
+  const input = lastGoodInput, name = slug();
+  await new Promise<void>((drawn) => { afterFrame(drawn); });
+  return downloadComponentSpecs(input, name, (files, n) => downloadSet(files, n, 'component-specs'));
+};
 
 // design.md import (#160): the check, the file reader and the picker's types live in `state/start-input.ts` (S12), so
 // the brand menu's paste and the start window's paste are held by one check.
@@ -1525,15 +1596,9 @@ const barRead = (): BarView => ({
   canReset: !resetAsked && canReset(brandState, provenance, lastApplied),
 });
 
-/** The export dialog's content (#723, implementing #720), from `export-settings.ts`, which is pure and tested under
- *  tsx (`test-export-settings.ts`). Two levels, artifact then settings: that is what let `design.md` have no settings
- *  as a legible answer. The preview is the REAL `projectDtcg` (through `exportPreview`) over a six-token sample of the base file, never a second renderer. */
-const exportView = (): ExportView => {
-  const artifact = ARTIFACTS.find((a) => a.id === exportArtifact)!;
-  // `visibleSettings` filters the ONE list by artifact and source (#720). Never a per-source list.
-  const settings = visibleSettings(exportArtifact, exportSource);
+/** What the download on screen holds: its files, and a sample of the tokens. */
+const exportRight = (themeFmt: 'shadcn' | 'tailwind' | null): ExportBlock[] => {
   const right: ExportBlock[] = [];
-  const themeFmt = themeOn();
   if (themeFmt) {
     const names = webThemeFilesOf(themeFmt).map((f) => f.name);
     right.push({ kind: 'cap', text: filesCap(names.length) });
@@ -1568,6 +1633,21 @@ const exportView = (): ExportView => {
     // #1994: say whose brand this is when it is not the one on screen, or why there is none to export.
     if (restoreFailure) right.push({ kind: 'note', text: restoreFailure.brand ? BRIEF_IS_FAILED : BRIEF_NONE, hook: 'export-restore-note' });
   }
+  return right;
+};
+
+/** The export dialog's content (#723, implementing #720), from `export-settings.ts`, which is pure and tested under
+ *  tsx (`test-export-settings.ts`). Two levels, artifact then settings: that is what let `design.md` have no settings
+ *  as a legible answer. The preview is the REAL `projectDtcg` (through `exportPreview`) over a six-token sample of the base file, never a second renderer. */
+const exportView = (): ExportView => {
+  const artifact = ARTIFACTS.find((a) => a.id === exportArtifact)!;
+  // `visibleSettings` filters the ONE list by artifact and source (#720). Never a per-source list.
+  const settings = visibleSettings(exportArtifact, exportSource);
+  const themeFmt = themeOn();
+  // #6059: listing a file makes it, so a brand the engine takes but can't write (a shadow tint with no hue) throws here
+  // too. Uncaught, the page never drew the choice; caught, it lists nothing and says the file can't be made.
+  let right: ExportBlock[] = [], broken = false;
+  try { right = exportRight(themeFmt); } catch { broken = true; }
   // Owner (#2007): after a failed restore the tokens on hand are the DEMO's, so that download is off too.
   const off = exportArtifact === 'design-md' && !briefInput() ? BRIEF_NONE : themeFmt && restoreFailure ? THEME_NONE : exportArtifact === 'dtcg' && restoreFailure ? TOKENS_NONE
     : exportArtifact === 'component-specs' && !componentSpecsFileNames(slug()) ? SPECS_WEB_OFF
@@ -1589,7 +1669,8 @@ const exportView = (): ExportView => {
     none: settings.length ? null : exportArtifact === 'component-specs' ? SPECS_NO_SETTINGS : 'Nothing to set — the brief is written one way.',
     right,
     // #3553 Q-UI8 A: the word alone; the bar draws the vendored download icon before it.
-    go: { text: exportArtifact === 'design-md' ? 'Download brief' : exportArtifact === 'component-specs' ? 'Download component specs' : (themeFmt && WEB_THEME_GO[themeFmt]) || 'Download tokens', off },
+    go: { text: exportArtifact === 'design-md' ? 'Download brief' : exportArtifact === 'component-specs' ? 'Download component specs' : (themeFmt && WEB_THEME_GO[themeFmt]) || 'Download tokens', off,
+      busy: exportState(exportKey()) === 'busy', failed: !off && (broken || exportState(exportKey()) === 'failed') },
   };
 };
 
@@ -1623,6 +1704,7 @@ const barActions: BarActions = {
   closeExport: () => { exportMenuOpen = false; barChanged(); },
   artifact: (id) => { exportArtifact = id as ArtifactId; barChanged(); },
   setting: (key, value) => {
+    forgetFailed(exportKey());
     if (key === FORMAT_OPTION.key) exportFormat = value as ExportFormat;
     else if (key === METADATA_OPTION.key) exportMetadata = value === 'on';
     else exportSettings = { ...exportSettings, [key]: value };
@@ -1631,8 +1713,9 @@ const barActions: BarActions = {
   download: () => {
     // The Export area stays drawn (`exportOpen` in `barRead`, #2909).
     exportMenuOpen = false; barChanged();
-    if (exportArtifact === 'design-md') exportDesignMd(); else if (exportArtifact === 'component-specs') void exportComponentSpecs();
-    else if (themeOn()) exportWebTheme(themeOn()!); else exportTokens();
+    const theme = themeOn();
+    void runExport(exportKey(), exportArtifact === 'design-md' ? exportDesignMd : exportArtifact === 'component-specs' ? exportComponentSpecs
+      : theme ? () => exportWebTheme(theme) : exportTokens, barChanged);
   },
 };
 
@@ -1833,7 +1916,7 @@ const activityReading = (): ActivityReading => {
     },
     detail: host.openDetail,
     refused: host.refused,
-    update: runReading(),
+    update: PRISM3_HOST === 'figma' ? runReading() : null,   // only the plugin runs an update; the web build drops its words here
   };
 };
 

@@ -909,6 +909,21 @@ ${shippedRules(src)}`;
  *  `chrome.css` carries no string or `url()` holding a slash-star, so the plain pattern is exact for it. */
 export const shippedRules = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/[ \t]+$/gm, '').replace(/\n{3,}/g, '\n\n');
 
+/** The class families only the plugin draws: the Updates drawer, its runs and pending list, and History. #5589 left those
+ *  views out of the web page, and the web build leaves their rules out too (#5565, Q5565.3 A). `test-shipped-css.mjs`
+ *  holds every class dropped here to one the web's own code never names, so a view that starts using one fails there. */
+export const PLUGIN_ONLY = /^p3-(?:upd-(?!body$|sub$)|op-|hist-|pend-|drawer-)/;
+
+/** The shipped sheet without the rules only the plugin can match: a top-level rule goes when every selector in its list
+ *  needs a PLUGIN_ONLY class outside a `:not()` or `:is()`. A rule inside an at-rule stays. */
+export const webSheet = (css) => css.split('\n').filter((line) => {
+  const at = line.indexOf('{');
+  if (at < 1 || !/^[.:]/.test(line) || !line.endsWith('}') || line.indexOf('{', at + 1) >= 0) return true;
+  let bare = line.slice(0, at);
+  for (let was = ''; was !== bare;) { was = bare; bare = bare.replace(/:[\w-]+\([^()]*\)/g, ''); }
+  return !bare.split(',').every((sel) => [...sel.matchAll(/\.([\w-]+)/g)].some(([, c]) => PLUGIN_ONLY.test(c)));
+}).join('\n');
+
 /** `styles.css`, the one stylesheet `src/entry.ts` imports as text beside the chrome's (#769). */
 export const STYLES_CSS_FILE = join(ROOT, 'apps', 'studio', 'src', 'styles.css');
 
@@ -928,7 +943,8 @@ export const chromeCss = () => ({
     build.onLoad({ filter: /.*/, namespace: NAMESPACE }, () => {
       const { css, errors } = buildChromeCss();
       if (errors.length) return { errors: errors.map((text) => ({ text: `${CHROME_CSS_MODULE} ${text}` })), watchFiles: watchFiles() };
-      return { contents: css, loader: 'text', watchFiles: watchFiles() };
+      const web = build.initialOptions.define?.PRISM3_HOST === "'web'";
+      return { contents: web ? webSheet(css) : css, loader: 'text', watchFiles: watchFiles() };
     });
   },
 });

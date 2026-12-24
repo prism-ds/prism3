@@ -11,7 +11,8 @@
  *   · the scope line while the plugin scans, and the coverage line after, read from the report's own `scope` and
  *     `coverage` (S1's sidecar holds neither, so they come from the report, as S1's PR said they would);
  *   · the pinned preview (Q-SR3 A): a button, a text block and a surface in the draft theme;
- *   · the action palette's three choices, each the draft's button in that palette (Q-SR8 A);
+ *   · the action palette's three choices, each a square of the draft's button fill beside its name, as Q5484.2 A
+ *     draws them (Q-SR8 A had them as the draft's buttons);
  *   · the fonts the scan found, for the families' control (Q-SR9 A);
  *   · "Use these" (Q-SR11 A): the confirmed draft through the normal compile and contrast checks, a failure shown first.
  *
@@ -28,7 +29,8 @@ export const START_COPY = {
   area: 'Start',
   title: 'Start',
   fromFile: 'From this Figma file',
-  fromFileHint: 'Reads the selection, or this page when nothing is selected. Nothing in the file changes.',
+  // #5563, DRAFT: a scan somebody stopped, over the review of what it had read.
+  partial: 'You stopped this scan, so only what it had read is here.',
   openScan: 'Open a scan',
   openScanHint: 'A scan the Prism3 plugin saved, or an agent captured, as a scan file (.json).',
   saveScan: 'Save the scan',
@@ -36,7 +38,10 @@ export const START_COPY = {
   // examples' line are the owner's DRAFT list (comment 7795302498); the design.md card keeps the dialog's title.
   fromColor: 'Start from a color',
   examples: 'Explore an example',
-  examplesHint: 'Opens in a new project. This file is not changed.',
+  // Q5484.6 A: what choosing one does today. Each sentence is said only where it is true: with no brand open there is none to
+  // replace, and the web has no Figma file.
+  examplesHint: (host: 'figma' | 'web', open: boolean): string =>
+    [open ? 'Replaces the brand open here.' : '', host === 'figma' ? 'The Figma file changes only when you update it.' : ''].filter(Boolean).join(' '),
   // #5979, DRAFT: in the add mode, under the ways in that open a new project rather than add a brand.
   replacesHint: 'Opens in a new project, in place of the open brand.',
   importMd: 'Import a design.md',
@@ -76,6 +81,12 @@ export const START_COPY = {
   notAReport: (why: string): string => `This file is not a scan Prism3 can read: ${why}`,
   scanAgain: 'Scan again',
   startOver: 'Start over',
+  // #6061: DRAFT for the owner.
+  overTitle: 'Start over?',
+  overBody: 'Your choices in this review are not saved anywhere else. Export the draft first to keep them.',
+  overGo: 'Discard choices',
+  lacks: (parts: readonly string[]): string => `it has no ${parts.length > 1 ? `${parts.slice(0, -1).join(', ')} or ` : ''}${parts[parts.length - 1]}`,
+  misshapen: 'part of it is not in the form a scan has',
   // #5563 Track 1, part 1: the overview of what the scan found. Every string is DRAFT (#5563), pre-approved by the owner.
   overviewTitle: 'What the scan found',
   overviewRaw: 'Raw values',
@@ -107,9 +118,10 @@ export const RADIUS_STEPS = [0, 0.5, 1, 1.5, 2] as const;
 
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
-/** DRAFT (Q-SR12 A): the scope line while the plugin scans. */
-export const scopeLine = (p: { from: 'selection' | 'current-page'; frames: number; layers: number }): string =>
-  `${p.from === 'selection' ? 'Reading the selection' : 'Reading this page'}: ${plural(p.frames, 'frame', 'frames')}, ${plural(p.layers, 'layer', 'layers')}`;
+/** DRAFT (Q-SR12 A): the scope line while the plugin scans. A whole file is read a page at a time, so it names the page (#5563). */
+export const scopeLine = (p: { from: 'selection' | 'current-page' | 'whole-file'; frames: number; layers: number; page?: number; pages?: number }): string =>
+  p.from === 'whole-file' ? `Reading the whole file: ${p.pages ? `page ${p.page} of ${p.pages}, ` : ''}${plural(p.layers, 'layer', 'layers')}`
+  : `${p.from === 'selection' ? 'Reading the selection' : 'Reading this page'}: ${plural(p.frames, 'frame', 'frames')}, ${plural(p.layers, 'layer', 'layers')}`;
 
 /** The share of layers bound to a style or a variable, over every usage the report sums (`bindingSummary`), as a whole
  *  percent. Read from the report, never from the seed. */
@@ -181,14 +193,30 @@ export const saveScanName = (fileName: string | null | undefined): string => {
   return id === UNNAMED_ID ? 'file-facts.json' : `${id}.file-facts.json`;
 };
 
-/** A report read for review: refused, in the engine's words, when its format is not one this engine reads. Its id is
- *  the scanned file's name (`draftId`). */
+/** The parts of a scan the review reads. A report with the right format can still lack one (#6061): an agent wrote it. */
+const PARTS = ['coverage', 'bindingSummary', 'scope.pages', 'styles.text', 'usage.paints', 'usage.spacing', 'usage.radii',
+  'usage.typography.fontFamilies', 'usage.typography.fontWeights', 'usage.typography.fontSizes', 'usage.typography.lineHeights'] as const;
+const partOf = (r: unknown, path: string): unknown => path.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown> | null | undefined)?.[k], r);
+
+/** A report read for review: refused, in the engine's words, when its format is not one this engine reads, and by name
+ *  when it lacks a part the review draws. Its id is the scanned file's name (`draftId`). */
 export const reviewOfReport = (report: unknown, fileName: string | null = null): { report: FileFactsReport; review: Review } | { error: string } => {
   try {
     const r = report as FileFactsReport;
     if (!r || typeof r !== 'object') throw new Error('it holds no JSON object');
     requireFactsFormat(r.format);
-    return { report: r, review: reviewFromSeed(seedFromFacts(r, draftId(fileName))) };
+    const lacks: string[] = PARTS.filter((p) => { const v = partOf(r, p); return p === 'coverage' || p === 'bindingSummary' ? !v || typeof v !== 'object' : !Array.isArray(v); });
+    // A `coverage` that is there and holds no counts would read "undefined layers".
+    if (!lacks.includes('coverage')) for (const n of ['layers', 'pages'] as const) if (typeof r.coverage[n] !== 'number') lacks.push(`coverage.${n}`);
+    if (lacks.length) throw new Error(START_COPY.lacks(lacks));
+    // The seed and every reading the screen draws, taken here once: a row in the wrong form is refused now, not by a blank
+    // page later.
+    try {
+      const review = reviewFromSeed(seedFromFacts(r, draftId(fileName)));
+      if (!Number.isFinite(boundShare(r))) throw new Error();
+      coverageLine(r); scopeOfReport(r); overviewOf(r); fileFonts(r); candidatesOf(r, review);
+      return { report: r, review };
+    } catch { throw new Error(START_COPY.misshapen); }
   } catch (e) {
     return { error: (e as Error).message };
   }

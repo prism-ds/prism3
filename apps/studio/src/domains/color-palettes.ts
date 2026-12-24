@@ -25,7 +25,7 @@ import { ACHROMATIC_C } from '@prism3/engine';
 import { brandState, lastError, rebuild, searchQuery, setPage, setSearchHits, subscribe, theme } from '../state/store';
 import {
   NO_HUE, PIN_CAP, STATUS_ROLES, addBrandColor, addPin, pinRefusal, pinStepFor, pinsOf, removePin, setPin, takesPins, anchorStepFor, autoStatus, hexOf, hueName, removeBrandColor, renameBrandColor, setBrandColor,
-  neutralHueReadout, setNeutralAnchor, setNeutralChroma, setNeutralFollow, setNeutralHue, setNeutralPinned, setPrimary, setStatusColor,
+  neutralChroma, neutralHue, neutralHueReadout, setNeutralAnchor, setNeutralChroma, setNeutralFollow, setNeutralHue, setNeutralPinned, setPrimary, setStatusColor,
   removalEffects, setStatusSource, statusSeedHex, statusSource, type StatusRole, type StatusSource,
 } from '../state/palette-input';
 import { DOMAINS, type PageData, type Section } from '../shell/pages';
@@ -123,16 +123,21 @@ export const mountPalettesLevers = (host: HTMLElement, cleanups: (() => void)[])
    *  below, and the engine's refusal in its own words when it refuses the list. `key` is the lever the edit marks.
    *  Every user-facing string here is DRAFT (#5534) until the owner sees it on screen: "Add a color" (the manifest's
    *  label), "Step <n>" and the aria-labels. The refusal is the engine's text, unchanged. */
-  const pinList = (palette: string, key: string): { el: HTMLElement; sync: () => void } => {
+  const pinList = (palette: string, key: string, block?: LeverBlock): { el: HTMLElement; sync: () => void } => {
     const el = hook(h('div', 'p3-list'), 'pin-list');
     const refusal = hook(h('div'), 'pin-refusal');
     const rowsEl = h('div', 'p3-list');
     const label = leverOf('primaryPins')!.label;   // DRAFT (#5534): "Add a color"
-    const add = hook(h('button', 'p3-btn p3-addrow'), 'pin-add');
+    const add = hook(h('button', 'p3-btn p3-btn-ghost p3-addquiet'), 'pin-add');
     add.type = 'button';
     add.append(glyph('plus'), h('span', 'p3-btn-label', label));
     add.onclick = () => edit(key, () => { addPin(palette); }, palette);
-    el.append(rowsEl, add, refusal);
+    // Q5484.5 A: the button names the control, so a lever's own block drops its heading of the same words and keeps the ⓘ here.
+    const head = block?.el.querySelector('.p3-lever-head'), info = head?.querySelector('button');
+    head?.remove();
+    const line = h('div', 'p3-addline');
+    line.append(add, ...(info ? [info] : []));
+    el.append(rowsEl, line, refusal);
     const syncs: (() => void)[] = [];
     pinsOf(palette).forEach((_, i) => {
       const row = hook(h('div', 'p3-list-row'), 'pin-row');
@@ -169,7 +174,7 @@ export const mountPalettesLevers = (host: HTMLElement, cleanups: (() => void)[])
       b.ctl.append(cf.el, sub);
       // #5534: the primary's extra pins, in their own "Add a color" block under it.
       const pb = leverBlock('primaryPins');
-      const pl = pinList('primary', 'primaryPins');
+      const pl = pinList('primary', 'primaryPins', pb);
       pb.ctl.append(pl.el);
       return [{ block: b, keys: ['primary'], sync: () => {
         cf.set(hexOf(brandState.primary), oklchMeta(brandState.primary));
@@ -292,18 +297,18 @@ export const mountPalettesLevers = (host: HTMLElement, cleanups: (() => void)[])
       if (pinned) for (const s of [hue.el, ch.el]) s.setAttribute('aria-describedby', PINNED_STATE_ID);
       // #5534: the neutral's extra pins, in their own "Add a color" block (one neutral palette: owner decision 5).
       const npb = leverBlock('neutral.pins');
-      const npl = pinList('neutral', 'neutral.pins');
+      const npl = pinList('neutral', 'neutral.pins', npb);
       npb.ctl.append(npl.el);
       return [
         { block: a, keys: ['neutral.hue'], sync: () => {
           const n = brandState.neutral;
           const f = !!n.auto;
           src.set(n.anchor ? 'pinned' : f ? 'follow' : 'custom');
-          const eff = f ? brandState.primary.h : n.hue;
+          const eff = f ? brandState.primary.h : neutralHue();
           // A gray primary has no hue to follow (#2241, owner Q88 A): its stored hue 0 never reads as a hue.
           const followsNone = f && brandState.primary.c < ACHROMATIC_C;
           setText(followLine, `Hue follows primary: ${followsNone ? NO_HUE : `${Math.round(eff * 10) / 10}°`}.`);
-          const h0 = n.anchor ? n.anchor.h : n.hue;
+          const h0 = n.anchor ? n.anchor.h : neutralHue();
           // A gray neutral reads None, on the readout and to a screen reader alike, whatever its source (#2241, Q102 A).
           const readout = neutralHueReadout((h) => sliderReadout(hueL, h));
           hue.set(h0);
@@ -321,7 +326,7 @@ export const mountPalettesLevers = (host: HTMLElement, cleanups: (() => void)[])
         { block: b, keys: ['neutral.chroma'], sync: () => {
           // Following a gray primary, the ramp is built at chroma 0 (owner Q87 A), so that is what the readout shows.
           const c0 = brandState.neutral.anchor ? brandState.neutral.anchor.c
-            : brandState.neutral.auto && brandState.primary.c < ACHROMATIC_C ? 0 : brandState.neutral.chroma;
+            : brandState.neutral.auto && brandState.primary.c < ACHROMATIC_C ? 0 : neutralChroma();
           ch.set(c0); b.setReadout(sliderReadout(chL, c0));
         } },
         { block: npb, keys: ['neutral.pins'], sync: npl.sync },

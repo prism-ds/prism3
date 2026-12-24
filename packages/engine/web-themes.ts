@@ -25,17 +25,18 @@
  * #2997 PR 2) proves that through Chromium's own parser, which shares no code with this file. A value with alpha
  * keeps it in the `oklch(L C H / NN%)` form shadcn uses for its dark `border`.
  */
+import { contrast, hexToRgb, rgbToOklch } from './color';
+import { genericClassOf } from './font-class';
 import { cssFontName } from './font-name';
-import { hexToRgb, rgbToOklch } from './color';
 import { ENGINE_VERSION } from './version';
 import {
   SHADCN_COLOR_VARS, SHADCN_DIMENSION_VARS, SHADCN_FONT_FALLBACK, SHADCN_MAP_VERSION, SHADCN_THEME_VARS,
 } from './projections/shadcn';
 import {
   motionDurationVar, shadowModeVar, TAILWIND_DIMENSIONS, TAILWIND_FONTS, TAILWIND_MAP_VERSION, TAILWIND_MOTION,
-  TAILWIND_MOTION_DURATION_VARS, TAILWIND_REDUCED_MOTION_MEDIA, TAILWIND_SHADOWS,
+  TAILWIND_MOTION_DURATION_VARS, TAILWIND_REDUCED_MOTION_MEDIA, TAILWIND_SHADOWS, TAILWIND_TEXT_COLORS,
 } from './projections/tailwind';
-import { buildCssOnly, buildOverlaySet, treeBrands, type CodeBrand } from './emit-dtcg-overlay';
+import { buildCssOnly, buildOverlaySet, buildWebBase, treeBrands, type CodeBrand } from './emit-dtcg-overlay';
 
 type Tree = Record<string, unknown>;
 type Token = { $type?: string; $value?: unknown };
@@ -46,9 +47,11 @@ export type ShadcnMode = keyof typeof SHADCN_MODES;
 
 /** `cssOnly` is the brand's CSS-only source (`<brand>.css-only.json`, `buildCssOnly`): the leaves whose `$type` DTCG
  *  has no form for, which the base and overlays leave out. A spring-eased preset's `linearEasing` curve lives there
- *  (#4628); it never varies by mode (`buildCssOnly` refuses one that does). `light` is an added brand's light, which the
- *  base doesn't hold; `brands` is each brand of a file with an added one, the file's own first, as a handoff of its own. */
-export type Handoff = { brand: string; root: string; base: Tree; light?: Tree; overlays: Partial<Record<string, Tree>>; cssOnly: Tree; brands: Array<{ name: string; handoff: Handoff }> };
+ *  (#4628); it never varies by mode (`buildCssOnly` refuses one that does). `webBase` is the brand's web base
+ *  (`<brand>.web.base.tokens.json`, `buildWebBase`): the base with each typeface's full fallback list, the one the token
+ *  CSS is built from, so a font row falls back exactly as that CSS does (#5998). `light` is an added brand's light, which
+ *  the base doesn't hold; `brands` is each brand of a file with an added one, the file's own first, as a handoff of its own. */
+export type Handoff = { brand: string; root: string; base: Tree; light?: Tree; overlays: Partial<Record<string, Tree>>; cssOnly: Tree; webBase: Tree; brands: Array<{ name: string; handoff: Handoff }> };
 
 /**
  * THE BRAND'S NAME IN ITS THEME FILES (#4609 review): the one rule every surface names a brand by, in the file names,
@@ -66,7 +69,7 @@ export const brandSlug = (id: unknown): string => String(id || 'brand').trim().r
  * alone (#5978). A reader of files on disk checks for a missing overlay itself (`emit-shadcn.ts` `readHandoff`).
  */
 export const handoffOf = (
-  brand: string, base: unknown, overlays: ReadonlyArray<{ mode: string; tree: unknown }>, cssOnly: unknown = {}, brands: readonly CodeBrand[] = [],
+  brand: string, base: unknown, overlays: ReadonlyArray<{ mode: string; tree: unknown }>, cssOnly: unknown, webBase: unknown, brands: readonly CodeBrand[] = [],
 ): Handoff => {
   const baseFile = (base ?? {}) as Tree;
   const roots = Object.keys(baseFile);
@@ -82,14 +85,17 @@ export const handoffOf = (
   const css = (cssOnly ?? {}) as Tree;
   const cssRoots = Object.keys(css);
   if (cssRoots.some((r) => r !== root)) throw new Error(`${brand}.css-only.json: expected the root ${root}, found ${cssRoots.join(', ')}`);
-  const own: Handoff = { brand: brandSlug(brand), root, base: baseFile[root] as Tree, overlays: out, cssOnly: (css[root] ?? {}) as Tree, brands: [] };
+  const web = (webBase ?? {}) as Tree;
+  if (!web[root]) throw new Error(`${brand}: no ${brand}.web.base.tokens.json with the root ${root} in the handoff`);
+  const own: Handoff = { brand: brandSlug(brand), root, base: baseFile[root] as Tree, overlays: out, cssOnly: (css[root] ?? {}) as Tree, webBase: web[root] as Tree, brands: [] };
   const treeOf = (mode: string): Tree => {
     const t = byMode.get(mode);
     if (!t) throw new Error(`${brand}: no ${brand}.${mode}.overlay.tokens.json in the handoff`);
     return (t[root] ?? {}) as Tree;
   };
   // A brand always has a light, and a dark wherever the file has one (docs/47 §2.3). With Dark off the file's themes carry
-  // light alone (#5978), and so does each brand, a mode started from dark included.
+  // light alone (#5978), and so does each brand, a mode started from dark included. A brand's typefaces are the base's, so
+  // its fonts take their fallback lists from the web base too (#5998).
   return { ...own, brands: brands.map((b, i) => ({ name: b.name, handoff: i === 0 ? own : { ...own, light: treeOf(b.modes.light!), overlays: b.modes.dark && SHADCN_MODES.dark in out ? { dark: treeOf(b.modes.dark) } : {} } })) };
 };
 
@@ -105,7 +111,7 @@ export const lightOnlyNote = (h: Handoff): string | null => (hasDark(h) ? null :
  *  `buildOverlaySet` and `buildCssOnly`, no metadata: the same files the token export downloads and regen commits. */
 export const webThemeHandoff = (tree: unknown, brand: string): Handoff => {
   const set = buildOverlaySet(tree);
-  return handoffOf(brand, set.base, set.overlays, buildCssOnly(tree), treeBrands(tree));
+  return handoffOf(brand, set.base, set.overlays, buildCssOnly(tree), buildWebBase(tree), treeBrands(tree));
 };
 
 const at = (tree: Tree | undefined, path: string): Token | undefined => {
@@ -199,12 +205,17 @@ export const dimensionValue = (h: Handoff, role: string): string => {
   return dimensionCss(value);
 };
 
+/** A font row: the brand's face, then the web base's own fallback list, as the token CSS writes it (#5998). A face the web
+ *  base gives no list for takes the row's generic family. */
 export const fontValue = (h: Handoff, key: string, role: string): string => {
-  const { type, value } = resolveRole(h, role, 'light');
+  const { type, value } = resolveRole({ ...h, base: h.webBase }, role, 'light');
   const families = (Array.isArray(value) ? value : [value]).map(String);
   if (type !== 'fontFamily' || !families.length) throw new Error(`${h.brand}: ${role} is not a font family (${type})`);
-  const fallback = SHADCN_FONT_FALLBACK[key];
-  return [...families.map(cssFontName), ...(fallback ? [fallback] : [])].join(', ');
+  // The web base already writes a name CSS can't read bare as a quoted string (`webFontName`): quoted again, it loads nothing.
+  const quoted = (f: string): boolean => /^".*"$/.test(f);
+  const stock = families.length === 1 ? SHADCN_FONT_FALLBACK[key] : undefined;
+  const fallback = stock === 'sans-serif' ? genericClassOf(families[0]!) ?? stock : stock;
+  return [...families.map((f) => (quoted(f) ? f : cssFontName(f))), ...(fallback ? [fallback] : [])].join(', ');
 };
 
 /** An emitted duration as a CSS time: the string the handoff writes (`"160ms"`, `"0.2s"`), passed through, or a DTCG
@@ -320,6 +331,15 @@ export const shadcnThemeVars = (h: Handoff): Array<[string, string]> =>
 const literalThemeValue = (h: Handoff, k: string, role: string): string =>
   (k.startsWith('font-') ? fontValue(h, k, role) : k in TAILWIND_MOTION ? motionThemeValue(h, k, role) : dimensionValue(h, role));
 
+/** #5876: the readable text colors' per-mode variables, and the `@theme` rows that read them. Both web themes write these. */
+const textColorVars = (h: Handoff, mode: ShadcnMode): Array<[string, string]> =>
+  Object.entries(TAILWIND_TEXT_COLORS).map(([k, role]) => [shadowModeVar(k), colorValue(h, role, mode)]);
+/** A light-only theme leaves a project its own dark colors (`LIGHT_ONLY_THEME`), so under `.dark` its readable text colors
+ *  step aside: the classes read the project's `--primary` and `--destructive` there, as stock shadcn does. */
+const LIGHT_ONLY_DARK: ReadonlyArray<[string, string]> =
+  Object.keys(TAILWIND_TEXT_COLORS).map((k) => [shadowModeVar(k), `var(--${k.replace('text-color-', '')})`]);
+const TEXT_COLOR_ROWS: ReadonlyArray<[string, string]> = Object.keys(TAILWIND_TEXT_COLORS).map((k) => [k, `var(--${shadowModeVar(k)})`]);
+
 const stamp = (brand: string): string =>
   `${brand} — a shadcn/ui theme generated by the Prism3 engine ${ENGINE_VERSION}, shadcn map ${SHADCN_MAP_VERSION}.`;
 
@@ -339,12 +359,17 @@ export const shadcnCss = (h: Handoff): string => {
   ].join('\n');
 };
 
-/** The stock selectors that fade the box-shadow focus ring to 50%, as stock Tailwind 4.3.3 compiles each `ring-ring/50`
- *  form shadcn/ui uses: `focus-visible:` (Button, Input, Select, Checkbox, Switch, Badge, Tabs, Textarea and more),
- *  the Slider thumb's unconditional class, the Calendar's `has-focus:` and its focused day, the Input OTP's active slot,
- *  `focus-within:` (Combobox, Attachment), the Input Group's control and Bubble's `[button,a]:` (#4386, owner decision
- *  2026-11-24 A on #4575: every shadcn focus ring at full strength). Each mirrors the stock rule's own selector, so the
- *  override applies exactly where stock fades the ring. */
+/** The stock selectors that fade the box-shadow focus ring, as stock Tailwind 4.3 compiles each form shadcn/ui uses. Each
+ *  mirrors the stock rule's own selector, so the override applies exactly where stock fades the ring (#4386, owner
+ *  decision 2026-11-24 A on #4575: every shadcn focus ring at full strength).
+ *
+ *  `ring-ring/50`, in every style: `focus-visible:` (Button, Input, Select, Checkbox, Switch, Badge, Tabs, Textarea and
+ *  more), the Slider thumb's unconditional class, the Calendar's `has-focus:` and its focused day, the Input OTP's active
+ *  slot, `focus-within:` (Combobox, Attachment), the Input Group's control and Bubble's `[button,a]:`.
+ *  The forms the nova styles added (#5989): a Field drawn as a choice card, the Input Group's longer condition, Code
+ *  Block, Questionnaire and Trace.
+ *  `ring-destructive/20` on focus (#5988): the destructive Button and Badge, in every style, which carry a `dark:` `/40`
+ *  beside it that this form outranks too. `cn` drops the base `ring-ring/50` for them, so no form above reaches them. */
 export const SHADCN_RING_FORMS: readonly string[] = [
   '.focus-visible\\:ring-ring\\/50:focus-visible',
   '.ring-ring\\/50',
@@ -354,38 +379,91 @@ export const SHADCN_RING_FORMS: readonly string[] = [
   '.focus-within\\:ring-ring\\/50:focus-within',
   '.has-\\[\\[data-slot\\=input-group-control\\]\\:focus-visible\\]\\:ring-ring\\/50:has(:is([data-slot=input-group-control]:focus-visible))',
   '.\\[button\\,a\\]\\:focus-visible\\:ring-ring\\/50:is(button, a):focus-visible',
+  '.has-\\[\\>\\[data-slot\\=field\\]\\]\\:has-\\[\\:focus-visible\\]\\:ring-ring\\/50:has(> [data-slot=field]):has(:focus-visible)',
+  '.has-\\[\\[data-slot\\=input-group-control\\]\\:focus-visible\\]\\:\\[\\&\\:not\\(\\:has\\(\\[popover\\]_\\[data-slot\\=input-group-control\\]\\:focus-visible\\)\\)\\]\\:ring-ring\\/50:has([data-slot=input-group-control]:focus-visible):not(:has([popover] [data-slot=input-group-control]:focus-visible))',
+  '.has-\\[\\>\\[data-slot\\=code-block-content\\]\\:focus-visible\\]\\:ring-ring\\/50:has(> [data-slot=code-block-content]:focus-visible)',
+  '.has-\\[\\>input\\:focus-visible\\]\\:ring-ring\\/50:has(> input:focus-visible)',
+  '.\\*\\:has-\\[\\>\\[data-slot\\=trace-line\\]\\]\\:focus-visible\\:ring-ring\\/50 > :has(> [data-slot=trace-line]):focus-visible',
+  '.focus-visible\\:ring-destructive\\/20:focus-visible',
 ];
-/** The one selector the ring rule carries: every form, minus an invalid field. Stock shadcn draws that ring in
- *  `destructive`, flagged on the element itself (`aria-invalid:ring-destructive/20`) or on a field inside it
- *  (`has-aria-invalid:`, the Combobox), and the rule leaves both alone. */
-export const SHADCN_RING_SELECTOR = `:is(${SHADCN_RING_FORMS.join(', ')}):not([aria-invalid="true"], :has([aria-invalid="true"]))`;
+/** An invalid field, flagged on the element itself (`aria-invalid:ring-destructive/20`) or on a field inside it
+ *  (`has-aria-invalid:`, the Combobox): stock shadcn draws that ring in `destructive`, and no rule here touches it. */
+const NOT_INVALID = ':not([aria-invalid="true"], :has([aria-invalid="true"]))';
+/** The one selector the ring rule carries: every form, minus an invalid field. */
+export const SHADCN_RING_SELECTOR = `:is(${SHADCN_RING_FORMS.join(', ')})${NOT_INVALID}`;
+
+/** #5988: the destructive Button of every style since nova: `destructive` text on a 10% tint of itself (20% in dark),
+ *  about 4.0:1 in light and 3.2:1 in dark, and less on hover. The three classes together name that Button alone: the
+ *  older `new-york-v4` Button is already solid, nova's destructive Badge has no `hover:bg-destructive/20`, and a Button whose
+ *  own `className` replaces the fill or the text loses the class, so the rule leaves it alone. */
+export const SHADCN_TINTED_DESTRUCTIVE = '.bg-destructive\\/10.text-destructive.hover\\:bg-destructive\\/20';
+
+/** #5876: `new-york-v4` puts `text-primary` on its radio, where it is no text: it strokes the edge of the dot, whose inside is
+ *  `fill-primary`. The readable link color would ring the dot in a second color, so the radio keeps the fill. */
+export const SHADCN_RADIO = '.text-primary[role="radio"]';
+
+/** The destructive Button's hover fill in one mode: the role's own, or the rest fill where the label would drop under 4.5:1
+ *  on it. In dark the hover fill lightens toward a white label until Q5792.7 B is built (#6021), and a brand can set its
+ *  own hover color, which nothing holds to the label. */
+const destructiveHover = (h: Handoff, mode: ShadcnMode): string => {
+  const [fill, label] = ['fill.hover', 'on-fill'].map((r) => parseEmittedColor(resolveRole(h, `color.interactive.destructive.${r}`, mode).value));
+  return colorValue(h, `color.interactive.destructive.fill.${contrast(fill!, label!) >= 4.5 ? 'hover' : 'rest'}`, mode);
+};
+
+/** #4472: that fill as a variable, in a file with an added brand, where one value can't serve every brand. The name follows
+ *  the other `-value` ones (#4309). With one brand there is none, and the rule holds the value. */
+const DESTRUCTIVE_HOVER = shadowModeVar('destructive-hover');
+const hoverRows = (h: Handoff, of: Handoff, mode: ShadcnMode): Rows => (h.brands.length ? [[DESTRUCTIVE_HOVER, destructiveHover(of, mode)]] : []);
 
 /** Q2997.17 B: stock shadcn's scaffold fades the focus outline to 50% (`outline-ring/50`), below 3:1 on the page. The
  *  registry item restores the full-strength outline the theme's own `ring` was measured at.
  *
- *  #4386 (owner decision 2026-11-24, A for the ring): shadcn's components focus with a box-shadow ring instead, drawn
- *  in `ring-ring/50` through one of the forms in `SHADCN_RING_FORMS`, which the outline rule never reaches. The second
- *  rule sets that ring's color back to the full `--ring`. It is the one non-stock rule here: `!important` because the
- *  stock classes live in the later `utilities` layer, and an important declaration in an earlier layer outranks them.
- *  It is tied to shadcn's class names, so a renamed class orphans it; `lint-shadcn-contrast` measures every form at 50%
- *  with this rule applied, and fails by name if it stops reaching one. The plain `<brand>.css` carries neither rule. */
-export const SHADCN_BASE_CSS = {
-  '@layer base': {
-    '*': { '@apply outline-ring': {} },
-    [SHADCN_RING_SELECTOR]: { '--tw-ring-color': 'var(--ring) !important' },
-  },
-} as const;
+ *  #4386 (owner decision 2026-11-24, A for the ring): shadcn's components focus with a box-shadow ring instead, faded
+ *  through one of the forms in `SHADCN_RING_FORMS`, which the outline rule never reaches. The second rule sets that
+ *  ring's color back to the full `--ring`; the third does the same for the destructive Button's faded focus border.
+ *
+ *  `SHADCN_RADIO` keeps the older style's radio dot in one color (#5876).
+ *
+ *  #5988: the last three rules draw nova's destructive Button as Prism3's own destructive button is drawn, a solid fill
+ *  under its `on-fill` ink, with the role's own hover fill. That fill is written as a value per mode, because shadcn has
+ *  no variable for it and a new one would be a public name. Where that fill can't carry the label at 4.5:1, the Button keeps
+ *  its rest fill instead (`destructiveHover`).
+ *
+ *  All are `!important` because the stock classes live in the later `utilities` layer, and an important declaration in an
+ *  earlier layer outranks them. They are tied to shadcn's class names, so a renamed class orphans them;
+ *  `lint-shadcn-contrast` draws every form from the classes pinned per style in `schema/shadcn-classes.json`, with these
+ *  rules applied, and fails by name when one stops reaching its component. The plain `<brand>.css` carries none of them. */
+export const shadcnBaseCss = (h: Handoff): Record<string, unknown> => {
+  const hover = (mode: ShadcnMode): Record<string, string> =>
+    ({ 'background-color': `${h.brands.length ? `var(--${DESTRUCTIVE_HOVER})` : destructiveHover(h, mode)} !important` });
+  // A light-only theme leaves the Button to the project under `.dark`, as it leaves the colors.
+  const tinted = hasDark(h) ? SHADCN_TINTED_DESTRUCTIVE : `${SHADCN_TINTED_DESTRUCTIVE}:not(:where(.dark, .dark *))`;
+  return {
+    '@layer base': {
+      '*': { '@apply outline-ring': {} },
+      [SHADCN_RING_SELECTOR]: { '--tw-ring-color': 'var(--ring) !important' },
+      [`.focus-visible\\:border-destructive\\/40:focus-visible${NOT_INVALID}`]: { 'border-color': 'var(--ring) !important' },
+      [SHADCN_RADIO]: { 'color': 'var(--primary) !important' },
+      [tinted]: { 'background-color': 'var(--destructive) !important', 'color': 'var(--destructive-foreground) !important' },
+      '@media (hover: hover)': {
+        [`${tinted}:hover`]: hover('light'),
+        ...(hasDark(h) ? { [`.dark ${SHADCN_TINTED_DESTRUCTIVE}:hover`]: hover('dark') } : {}),
+      },
+    },
+  };
+};
 
 /** The registry item's `docs` line (owner decision 2026-11-24 A on #4575, wording approved; the font sentence is #4636,
  *  approved by the owner 2026-11-28; "sans and mono fonts" → "fonts" is a DRAFT for the owner, #4806, since a brand
- *  without a code face names no mono font): a pointer to the full consumer note, the `### The shadcn/ui theme` section of `apps/studio/README.md`. */
-export const SHADCN_DOCS = 'Focus rings draw at full strength. The theme names the brand\'s fonts but doesn\'t load them. Three stock classes still draw text under 4.5:1; the one-class edit for each is in the Prism3 README: https://github.com/prism-ds/prism3/blob/main/apps/studio/README.md#the-shadcnui-theme';
+ *  without a code face names no mono font; "Three stock classes" → "Some stock classes" and "the one-class edit" → "the class
+ *  edit" are DRAFT too, #5989, since the number depends on the shadcn style): a pointer to the full consumer note, the `### The shadcn/ui theme` section of `apps/studio/README.md`. */
+export const SHADCN_DOCS = 'Focus rings draw at full strength. The theme names the brand\'s fonts but doesn\'t load them. Some stock classes still draw text under 4.5:1; the class edit for each is in the Prism3 README: https://github.com/prism-ds/prism3/blob/main/apps/studio/README.md#the-shadcnui-theme';
 
 /** The `registry:theme` item `npx shadcn add <url>` installs. #4752: `cssVars.light` also carries the motion duration
  *  variables (shadcn writes it to `:root`), and `css` the reduced-motion rule, which shadcn 4.23.0 writes into the
  *  consumer's stylesheet as an unlayered `@media` block after `:root`, so it wins there. */
 export const shadcnRegistryItem = (h: Handoff): Record<string, unknown> => {
-  const { [TAILWIND_REDUCED_MOTION_MEDIA]: slow, ...brands } = brandRules(h, colorRows, (of) => [...radiusRows(of), ...motionDurationVars(of, false), ...brandThemeVars(h, of)], true);
+  const { [TAILWIND_REDUCED_MOTION_MEDIA]: slow, ...brands } = brandRules(h, (of, mode) => [...colorRows(of, mode), ...textColorVars(of, mode), ...hoverRows(h, of, mode)], (of) => [...radiusRows(of), ...motionDurationVars(of, false), ...brandThemeVars(h, of)], true);
   return {
   $schema: 'https://ui.shadcn.com/schema/registry-item.json',
   name: h.brand,
@@ -394,12 +472,12 @@ export const shadcnRegistryItem = (h: Handoff): Record<string, unknown> => {
   // DRAFT copy (#2997): the owner settles the wording.
   description: `Generated by the Prism3 engine ${ENGINE_VERSION}, shadcn map ${SHADCN_MAP_VERSION}.`,
   cssVars: {
-    theme: Object.fromEntries(shadcnThemeVars(h)),
-    light: Object.fromEntries([...shadcnModeVars(h, 'light'), ...motionDurationVars(h, false), ...brandThemeVars(h, h)]),
-    ...(hasDark(h) ? { dark: Object.fromEntries(shadcnModeVars(h, 'dark')) } : {}),
+    theme: Object.fromEntries([...shadcnThemeVars(h), ...TEXT_COLOR_ROWS]),
+    light: Object.fromEntries([...shadcnModeVars(h, 'light'), ...textColorVars(h, 'light'), ...hoverRows(h, h, 'light'), ...motionDurationVars(h, false), ...brandThemeVars(h, h)]),
+    dark: Object.fromEntries(hasDark(h) ? [...shadcnModeVars(h, 'dark'), ...textColorVars(h, 'dark'), ...hoverRows(h, h, 'dark')] : LIGHT_ONLY_DARK),
   },
   css: {
-    ...SHADCN_BASE_CSS,
+    ...shadcnBaseCss(h),
     ...brands,
     [TAILWIND_REDUCED_MOTION_MEDIA]: { ':root': Object.fromEntries(motionDurationVars(h, true).map(([k, v]) => [`--${k}`, v])), ...(slow as CssTree | undefined) },
   },
@@ -424,6 +502,12 @@ export const shadowCss = (h: Handoff, role: string, mode: ShadcnMode): string =>
 
 const shadowRows = (h: Handoff, mode: ShadcnMode): Rows => Object.entries(TAILWIND_SHADOWS).map(([k, role]): [string, string] => [shadowModeVar(k), shadowCss(h, role, mode)]);
 
+/** #5991: the theme's colors switch on the `.dark` class, and Tailwind's own `dark:` classes follow the system setting
+ *  until the variant is overridden. This is the override Tailwind's dark mode page gives for a `.dark` class. It covers
+ *  the element that wears the class too, where the theme's dark colors already apply. shadcn's own scaffold carries
+ *  `(&:is(.dark *))`; Tailwind keeps the later of two definitions, and either one follows the class. */
+export const TAILWIND_DARK_VARIANT = '@custom-variant dark (&:where(.dark, .dark *));';
+
 export const tailwindThemeCss = (h: Handoff): string => {
   const block = (sel: string, vars: Array<[string, string]>): string =>
     `${sel} {\n${vars.map(([k, v]) => `  --${k}: ${v};`).join('\n')}\n}\n`;
@@ -431,6 +515,7 @@ export const tailwindThemeCss = (h: Handoff): string => {
     shadowRows(h, mode);
   const theme: Array<[string, string]> = [
     ...Object.keys(SHADCN_COLOR_VARS).map((k): [string, string] => [`color-${k}`, `var(--${k})`]),
+    ...TEXT_COLOR_ROWS,
     ...Object.entries(TAILWIND_DIMENSIONS).map(([k, role]): [string, string] => [k, k in SHADCN_THEME_VARS ? themeValue(h, k, role) : dimensionValue(h, role)]),
     ...Object.entries(TAILWIND_FONTS).filter((e) => present(h, e)).map(([k, role]): [string, string] => [k, themeValue(h, k, role)]),
     ...Object.keys(TAILWIND_SHADOWS).map((k): [string, string] => [k, `var(--${shadowModeVar(k)})`]),
@@ -440,11 +525,12 @@ export const tailwindThemeCss = (h: Handoff): string => {
   return [
     `/* ${h.brand} — a Tailwind v4 theme generated by the Prism3 engine ${ENGINE_VERSION}, tailwind map ${TAILWIND_MAP_VERSION}. Do not edit: regenerate. */\n`,
     ...(hasDark(h) ? [] : [`/* ${LIGHT_ONLY_THEME} */\n`]),
-    block(':root', [...shadcnModeVars(h, 'light'), ...shadows('light'), ...motionDurationVars(h, false), ...brandThemeVars(h, h)]),
-    ...(hasDark(h) ? [block('.dark', [...shadcnModeVars(h, 'dark'), ...shadows('dark')])] : []),
+    `${TAILWIND_DARK_VARIANT}\n`,
+    block(':root', [...shadcnModeVars(h, 'light'), ...textColorVars(h, 'light'), ...shadows('light'), ...motionDurationVars(h, false), ...brandThemeVars(h, h)]),
+    block('.dark', hasDark(h) ? [...shadcnModeVars(h, 'dark'), ...textColorVars(h, 'dark'), ...shadows('dark')] : [...LIGHT_ONLY_DARK]),
     reduced,
     block('@theme inline', theme),
-    ...brandCss(brandRules(h, (of, mode) => [...colorRows(of, mode), ...shadowRows(of, mode)],
+    ...brandCss(brandRules(h, (of, mode) => [...colorRows(of, mode), ...textColorVars(of, mode), ...shadowRows(of, mode)],
       (of) => [...radiusRows(of), ...motionDurationVars(of, false), ...brandThemeVars(h, of)], true)),
   ].join('\n');
 };
@@ -454,8 +540,8 @@ export const tailwindThemeCss = (h: Handoff): string => {
  *  browser download is called (no directories there), and `text` is its bytes. */
 export type WebThemeFile = { path: string; name: string; text: string };
 
-/** The shadcn/ui theme: the plain `:root`/`.dark` CSS, and the registry item (which alone carries the focus-ring rule
- *  and the `docs` pointer, `SHADCN_BASE_CSS`). The one serialization every surface writes. */
+/** The shadcn/ui theme: the plain `:root`/`.dark` CSS, and the registry item (which alone carries the component
+ *  rules and the `docs` pointer, `shadcnBaseCss`). The one serialization every surface writes. */
 export const shadcnFiles = (h: Handoff): WebThemeFile[] => [
   { path: `shadcn/${h.brand}.css`, name: `${h.brand}.shadcn.css`, text: shadcnCss(h) },
   { path: `shadcn/${h.brand}.registry-item.json`, name: `${h.brand}.shadcn.registry-item.json`, text: `${JSON.stringify(shadcnRegistryItem(h), null, 2)}\n` },

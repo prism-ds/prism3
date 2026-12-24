@@ -906,9 +906,11 @@ export const CONTRACT_VERSION = '19.0.0';
  * 8.1.0 (the contract, MINOR): Select and Code input gain `hideLabel`, off by default (#5577, owner decision of
  *   2026-12-22). Search field's and Slider's `hideLabel` default moves from false to true (a PATCH on its own), so their
  *   labels are hidden by default, and Slider's `header` axis leads with `value`. No name moves.
+ * 8.2.0 (the contract, MINOR): Provider logo's `name` gains four white social marks, `social/<provider>-white` for
+ *   discord, github, pinterest and twitch (#6030, owner decision of 2026-12-23). No name moves.
  */
 export const COMPONENT_SCHEMA_VERSION = '1.10.0';
-export const COMPONENT_CONTRACT_VERSION = '8.1.0';
+export const COMPONENT_CONTRACT_VERSION = '8.2.0';
 
 /** A guaranteed path that was removed, and where its consumers should point instead. */
 export type Deprecation = {
@@ -1019,7 +1021,9 @@ const VEIL_RUNG_RENAMES: ReadonlyArray<readonly [string, string, string]> = [
   ['light', 'large', 'subtle'], ['light', 'body', 'medium'], ['light', 'enhanced', 'strong'],
 ];
 
-export const DEPRECATIONS: Deprecation[] = [
+// Built in a function marked pure, so a bundle that never reads the history leaves it out: the web Studio reads none of
+// it, and the calls that build it (`flatMap`, `map`) made a bundler keep all of it, 2.4 KB of the page's gzip.
+export const DEPRECATIONS: Deprecation[] = /* @__PURE__ */ (() => [
   { path: 'motion.easing.enter', replacedBy: 'motion.easing.decelerate', since: '2.0.0' },
   { path: 'motion.easing.exit', replacedBy: 'motion.easing.accelerate', since: '2.0.0' },
   { path: 'motion.easing.emphasized', replacedBy: 'motion.easing.expressive', since: '2.0.0' },
@@ -1368,7 +1372,7 @@ export const DEPRECATIONS: Deprecation[] = [
     replacedBy: `color.veil.${pol}.${newR}`,
     since: '10.0.0',
   })),
-];
+])();
 
 /** Semver levels, ordered — `LEVELS.indexOf` is the comparison. */
 export const LEVELS = ['none', 'patch', 'minor', 'major'] as const;

@@ -31,11 +31,12 @@ Shown on the default member: value `dark`, intensity `medium`, direction `full`.
 
 ## Usage guidelines
 
-Place a veil between a photograph (or video) and the text set over it, so the text stays legible. Pick the polarity from the image and the text on it — a dark wash under light text, a light wash under dark text — then the intensity for how much the image needs muting: subtle keeps the photo most present, strong mutes it most. Then the direction: full for text anywhere on the image, or a from-top, from-bottom, from-left or from-right fade when the text sits along one edge — the wash is at full intensity on that edge, fading to clear at the opposite edge. The veil is full-bleed, sized to its media container, with the text and any controls as siblings on top rather than children of the wash. Treat the intensity as a starting point and verify the text's contrast against your own image — the wash cannot guarantee a ratio over an unknown photo. For the mode-varying backdrop behind a modal, use scrim.default instead; the veil is for media.
+Place a veil between a photograph or video and the text over it, so the text stays legible. Use a dark veil under light text and a light veil under dark text, then pick the intensity: subtle keeps the photo most present, strong mutes it most. Use full for text anywhere on the image, or a fade from the edge the text sits along. Check the text against your own image, because the veil can't promise a contrast ratio over an unknown photo. Behind a modal, use scrim.default instead.
 
 ### Do
 
 - Pick the polarity from the image — a dark wash under light text, a light wash under dark text
+- Choose the veil and the text color for each mode, and check each on the photo: the veil is the same in light and dark, but text colors flip
 - Use a directional wash from the edge the text sits on — from-bottom for a caption along the bottom
 - Verify the text's contrast against the actual photo; the intensity is a magnitude, not a guaranteed ratio
 - Size the veil to its media container and keep the text and controls as siblings on top of it
@@ -64,7 +65,7 @@ Place a veil between a photograph (or video) and the text set over it, so the te
 
 The veil holds no copy. Where its variants surface in a UI, name the polarity and magnitude ("Dark, strong") rather than a contrast floor.
 
-- **Labels:** A veil carries no text of its own — it is a wash behind other content. Where its variants are named in a UI, name the polarity and the magnitude plainly: "Dark, medium" rather than a WCAG floor, because the rung is a magnitude and not a contrast promise.
+- **Labels:** A veil carries no text of its own — it is a wash behind other content. Where its variants are named in a UI, name the polarity and the magnitude plainly: "Dark, medium" rather than a WCAG floor, because the intensity is a strength, not a contrast promise.
 
 ## Related components
 

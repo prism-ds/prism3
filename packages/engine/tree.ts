@@ -13,14 +13,14 @@
  * sandbox bundle. `emit-dtcg.ts` re-exports `buildTree` for existing importers.
  */
 import { bandPhrase } from './figma-description';
-import { RGB, contrast, floorRatio, hex, hexToRgb, emittedAlpha } from './color';
+import { RGB, contrast, floorRatio, hex, emittedAlpha } from './color';
 import { Step } from './ramp';
 import { Theme, ShadowStep, ShadowLayer, ResolvedGradient, FacePin, ResolvedUnderline, typefaceSlug, lineHeightStepKey, letterSpacingStepKey, CORE_TIER, SPIN_ROLE, SWEEP_ROLE, BODY_XS_DESCRIPTION, gridGapLink, type MotionBrandOnly } from './theme';
 import { DARK_SHADOW_RGB } from './theme-shadow';
 import type { MotionPresetHalf } from './theme-motion';
 import type { WeightTarget } from './theme-type';
-import { SizeStep, ControlSizeStep, controlRadius, AAA_TARGET_PX, ICON_PAIRED, ICON_UNPAIRED_NOTE } from './scale';
-import { resolveAllModes, ModeResult, OPACITY_STEPS, contrastOnSurface } from './modes';
+import { SizeStep, ControlSizeStep, controlRadius, AAA_TARGET_PX, iconSizeUse } from './scale';
+import { resolveAllModes, ModeResult, OPACITY_STEPS, contrastChecks } from './modes';
 import { orderedRoleKeys } from './color-order';
 import { ENGINE_VERSION } from './version';
 import { springSettleMs, springLinearEasing } from './spring';
@@ -374,7 +374,10 @@ const underlineLeaf = (key: keyof typeof UNDERLINE_FIELD, pct: number): Token =>
     : `Link underline offset, below the baseline: ${pct}% of the font size (${pct / 100}em in CSS). Every underlined text style draws it.`,
   $extensions: { prism3: { generated: true, unitless: true, figma: { kind: 'style-part', field: UNDERLINE_FIELD[key], unit: 'PERCENT', percent: pct } } },
 });
-const typographyLeaf = (root: string, c: { group: string; variant: string; sizePx: number; sizeMinPx: number; weightRole: string; lineHeight: string; tracking: string; textCase: string; link: boolean; italic: boolean; italicDefault?: true; facePin?: FacePin; lineHeightByMode?: Record<string, string>; trackingByMode?: Record<string, string>; sizeByMode?: Record<string, number>; sizeMinByMode?: Record<string, number>; weightTarget?: WeightTarget; weightTargetByMode?: Record<string, WeightTarget>; italicDefaultByMode?: Record<string, boolean> }, face: string, minVW: number, maxVW: number, underline: ResolvedUnderline): Token => {
+/** A token's description as a helper returns it: under this name, so the plugin's main script leaves it out (#5783,
+ *  `drop-token-prose.mjs` empties a property named `description`). A helper that returned the bare string would ship it. */
+type Prose = { description: string };
+const typographyLeaf = (root: string, c: { group: string; variant: string; sizePx: number; sizeMinPx: number; weightRole: string; lineHeight: string; tracking: string; textCase: string; link: boolean; italic: boolean; italicDefault?: true; facePin?: FacePin; lineHeightByMode?: Record<string, string>; trackingByMode?: Record<string, string>; sizeByMode?: Record<string, number>; sizeMinByMode?: Record<string, number>; weightTarget?: WeightTarget; weightTargetByMode?: Record<string, WeightTarget>; italicDefaultByMode?: Record<string, boolean> }, face: string, faceIn: (mode: string) => string, minVW: number, maxVW: number, underline: ResolvedUnderline): Token => {
   const a = (seg: string) => `{${root}.${CORE_TIER}.font.${seg}}`;
   // #5224 — a derived weight the face lacks points at the weight role carrying the nearest weight it has, or is that
   // number, when no role carries it (`theme-brand.ts`). Every other composite aliases its own weight role.
@@ -430,9 +433,12 @@ const typographyLeaf = (root: string, c: { group: string; variant: string; sizeP
   // `font.family.<category>` semantic instead, and every composite in the category inherits it — the
   // seam #377 established for leading and tracking. The #390 per-composite variant existed only
   // because two categories shared one role and had no other way to diverge.
+  // One sentence for the brand and for a mode that re-values the style, each from its own size, face and slant (#6026).
+  const says = (minPx: number, px: number, inFace: string, isItalic: boolean): Prose => ({ description: c.group === 'body' && c.variant === 'xs' ? `${BODY_XS_DESCRIPTION}${c.link ? ' Underlined (link — pair with text.link.* color).' : ''}` : `${c.group}${c.variant ? ' ' + c.variant : ''} ${c.weightRole}${c.italic ? ' italic' : ''}${c.link ? ' link' : ''} — ${minPx !== px ? `${minPx}→${px}px fluid` : `${px}px`} ${inFace}, ${c.lineHeight} line-height, ${c.weightRole} weight${isItalic ? ', italic' : ''}, ${c.tracking} tracking${c.textCase !== 'none' ? `, ${c.textCase}` : ''}${c.link ? (c.group === 'label' ? ", underlined (a text button's label)" : ', underlined (link — pair with text.link.* color)') : ''}` });
   const modeVariants = Object.keys(rungModes).length
     ? { modes: Object.fromEntries(Object.entries(rungModes).map(([m, parts]) => [m, {
         $value: uprightIn.has(m) ? (({ fontStyle: _upright, ...rest }) => rest)({ ...value, ...parts }) : { ...value, ...parts },
+        description: says(c.sizeMinByMode?.[m] ?? c.sizeMinPx, c.sizeByMode?.[m] ?? c.sizePx, faceIn(m), parts.fontStyle === 'italic' || (slanted && !uprightIn.has(m))).description,
         // A re-sized rung carries its OWN fluid pair — the brand-level one was derived from the size
         // this mode replaced, so reusing it would pair a smaller desktop value with a larger mobile
         // floor. Absent when the mode only re-points leading/tracking, which don't affect size.
@@ -451,7 +457,7 @@ const typographyLeaf = (root: string, c: { group: string; variant: string; sizeP
     $type: 'typography', $value: value,
     // body/xs carries the owner's words instead (#2266, Q101 A): its use is not its group's. Its link variants keep
     // the link guidance every other link variant carries, beside those words (owner Q117 A).
-    $description: c.group === 'body' && c.variant === 'xs' ? `${BODY_XS_DESCRIPTION}${c.link ? ' Underlined (link — pair with text.link.* color).' : ''}` : `${c.group}${c.variant ? ' ' + c.variant : ''} ${c.weightRole}${c.italic ? ' italic' : ''}${c.link ? ' link' : ''} — ${isFluid ? `${c.sizeMinPx}→${c.sizePx}px fluid` : `${c.sizePx}px`} ${face}, ${c.lineHeight} line-height, ${c.weightRole} weight${slanted ? ', italic' : ''}, ${c.tracking} tracking${c.textCase !== 'none' ? `, ${c.textCase}` : ''}${c.link ? (c.group === 'label' ? ", underlined (a text button's label)" : ', underlined (link — pair with text.link.* color)') : ''}`,
+    $description: says(c.sizeMinPx, c.sizePx, face, slanted).description,
     $extensions: { prism3: { role: 'composite', ...modeVariants, group: c.group, variant: c.variant, weightRole: c.weightRole, sizePx: c.sizePx, ...(c.italic ? { italic: true } : {}), ...(c.link ? { link: true } : {}), ...(c.textCase !== 'none' ? { textCase: c.textCase } : {}), ...(c.facePin ? { facePin: c.facePin } : {}), responsive, figma: { kind: 'text-style', styleType: 'TEXT', binds: ['fontFamily', 'fontSize', 'fontStyle'], baked: ['lineHeight', 'letterSpacing', ...(c.textCase !== 'none' ? ['textCase'] : []), ...(c.link ? ['textDecoration', ...(['thickness', 'offset'] as const).filter((k) => underline[k] !== 'auto').map((k) => UNDERLINE_FIELD[k])] : [])] } } },
   };
 };
@@ -623,10 +629,11 @@ export const withSharedTree = <T>(f: () => T): T => {
   shared ??= new WeakMap();
   try { return f(); } finally { shared = was; }
 };
-export const buildTree = (theme: Theme): BuiltTree => {
-  if (!shared) return buildTreeOnce(theme);
+/** `modes` defaults to resolving `theme`. A caller that already holds them passes them, so they are resolved once (#6132). */
+export const buildTree = (theme: Theme, modes?: ModeResult[]): BuiltTree => {
+  if (!shared) return buildTreeOnce(theme, modes);
   let t = shared.get(theme);
-  if (!t) shared.set(theme, t = buildTreeOnce(theme));
+  if (!t) shared.set(theme, t = buildTreeOnce(theme, modes));
   return t;
 };
 
@@ -640,7 +647,7 @@ const closeNoComment = (n: unknown): void => {
   }
 };
 
-const buildTreeOnce = (theme: Theme): BuiltTree => {
+const buildTreeOnce = (theme: Theme, modes: ModeResult[] = resolveAllModes(theme)): BuiltTree => {
   builds++;
   const root = theme.root;
 
@@ -654,7 +661,7 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
     // ground it sits rather than carrying an off-register surface (#1341/#1342). Built through the same
     // `alphaLeaf` mechanism the ramps use so a sibling can add opaque white/black fill sources the same
     // way (#1384), scoped here to `transparent` only.
-    transparent: alphaLeaf(theme, BLACK, 0, 'Transparent — alpha 0, no paint. field.fill aliases it, so a field is framed by its border on any ground'),
+    transparent: alphaLeaf(theme, BLACK, 0, 'Transparent — alpha 0, no paint. field.fill aliases it, so a field is framed by its border on any page or surface'),
   };
   const brandPalette = theme.roleToPalette.brand;
   const brandAnchorStep = theme.roleAnchorStep.brand;
@@ -699,7 +706,6 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
   // job was to give a designer a short name to bind, and it did that by restating 130 of these roles at
   // a second path; the rename gives every role the short name directly, including the 113 inverse ones
   // that never got a pointer at all (`docs/20` §9.9).
-  const modes = resolveAllModes(theme);
   // BRAND GLASS ROLES (#3073) — the alpha step each mode's `glass.<name>` aliases, minted the way the white/black
   // alpha steps are (`alphaLeaf`), and only the steps some mode reads: a full alpha ramp per palette color would be
   // dozens of primitives nobody binds. A role on white or black reads the existing `white-alpha` / `black-alpha`.
@@ -826,8 +832,11 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
   // A per-mode dimension override leaf: alias the dimension grid step when the px is on-grid (mirrors the
   // light rung), else a literal px. Shared by the per-mode RADIUS rungs and the per-mode size HEIGHT
   // sub-leaf — both re-anchor a grid-aligned dimension per mode.
-  const gridStepOverride = (px: number): Record<string, unknown> =>
-    gridSet.has(px) ? { $value: `{${root}.${CORE_TIER}.dimension.${px}}`, px } : { $value: `${px}px`, px };
+  // THE MODE'S OWN PROSE GOES WITH ITS VALUE (#6026): each of these leaves says its px, and many the density, so a mode
+  // that re-values one and carried no `description` was read with the file's own numbers beside its value.
+  const gridStepOverride = (px: number, description: string): Record<string, unknown> =>
+    gridSet.has(px) ? { $value: `{${root}.${CORE_TIER}.dimension.${px}}`, description, px } : { $value: `${px}px`, description, px };
+  const densityIn = (mode: string): string => theme.dims.densityByMode?.[mode] ?? theme.dims.density;
   // reference: fine grid primitives
   const dimension: Record<string, Token> = {};
   for (const px of theme.dims.grid) dimension[String(px)] = dimLeaf(px);
@@ -851,16 +860,17 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
   };
   for (const r of theme.dims.radius) {
     const use = PILL_USE[r.name] ?? '';
+    const says = (px: number, pill = r.pill): Prose => ({ description: `radius ${r.name} — ${px}px${gridSet.has(px) ? (pill ? ` (pill${use})` : '') : ` (off-grid literal${use})`}` });
     const leaf = gridSet.has(r.px)
-      ? dimAlias(`${root}.${CORE_TIER}.dimension.${r.px}`, `radius ${r.name} — ${r.px}px${r.pill ? ` (pill${use})` : ''}`, { px: r.px, radiusScale: theme.dims.radiusScaleValue })
-      : dimLeaf(r.px, `radius ${r.name} — ${r.px}px (off-grid literal${use})`);
+      ? dimAlias(`${root}.${CORE_TIER}.dimension.${r.px}`, says(r.px).description, { px: r.px, radiusScale: theme.dims.radiusScaleValue })
+      : dimLeaf(r.px, says(r.px).description);
     const modeOverrides: Record<string, unknown> = {};
     if (wireframe && r.px !== 0)
-      modeOverrides.wireframe = { $value: `{${root}.${CORE_TIER}.dimension.0}`, px: 0 };
+      modeOverrides.wireframe = gridStepOverride(0, says(0, false).description);
     for (const [mode, steps] of Object.entries(radiusByMode)) {
       const rr = steps.find((s) => s.name === r.name);
       if (!rr || rr.px === r.px) continue;   // px equal → no diff → no override
-      modeOverrides[mode] = gridStepOverride(rr.px);
+      modeOverrides[mode] = gridStepOverride(rr.px, says(rr.px).description);
     }
     if (Object.keys(modeOverrides).length) leaf.$extensions.prism3.modes = modeOverrides;
     radius[r.name] = leaf;
@@ -875,21 +885,22 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
   // mirroring its light branch. Absent maps ⇒ byte-identical.
   const sizesByMode = theme.dims.sizesByMode ?? {};
   // Build the per-mode override map for one size sub-leaf (a rung whose per-mode px differs from light).
-  const sizeModes = (sizeName: string, field: string, ownPx: number, pick: (z: SizeStep) => number, ov: (px: number) => Record<string, unknown>): Record<string, unknown> | undefined => {
+  const sizeModes = (sizeName: string, field: string, ownPx: number, pick: (z: SizeStep) => number, ov: (px: number, mode: string) => Record<string, unknown>): Record<string, unknown> | undefined => {
     const modeOverrides: Record<string, unknown> = {};
     for (const [mode, steps] of Object.entries(sizesByMode)) {
       const mz = steps.find((s) => s.name === sizeName);
       if (!mz || pick(mz) === ownPx) continue;   // same px → no diff → no override
-      modeOverrides[mode] = ov(pick(mz));
+      modeOverrides[mode] = ov(pick(mz), mode);
     }
     return Object.keys(modeOverrides).length ? modeOverrides : undefined;
   };
   const size: Record<string, any> = {};
   for (const z of theme.dims.sizes) {
+    const says = (px: number, density: string): Prose => ({ description: `size.${z.name} control height — ${px}px${gridSet.has(px) ? ` (density: ${density})` : ''}` });
     const heightLeaf = gridSet.has(z.height)
-      ? dimAlias(`${root}.${CORE_TIER}.dimension.${z.height}`, `size.${z.name} control height — ${z.height}px (density: ${theme.dims.density})`, { px: z.height, density: theme.dims.density })
-      : dimLeaf(z.height, `size.${z.name} control height — ${z.height}px`);
-    const hMods = sizeModes(z.name, 'height', z.height, (s) => s.height, gridStepOverride);
+      ? dimAlias(`${root}.${CORE_TIER}.dimension.${z.height}`, says(z.height, theme.dims.density).description, { px: z.height, density: theme.dims.density })
+      : dimLeaf(z.height, says(z.height, theme.dims.density).description);
+    const hMods = sizeModes(z.name, 'height', z.height, (s) => s.height, (px, mode) => gridStepOverride(px, says(px, densityIn(mode)).description));
     if (hMods) heightLeaf.$extensions.prism3.modes = hMods;
     size[z.name] = { height: heightLeaf };
   }
@@ -902,14 +913,15 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
   // density runs the control below 44. Bound by `select` (#1426), whose control IS the tap target: the plain
   // `size.md.height` it used before rendered 36px on a compact brand — clearing SC 2.5.8 (24) but not the
   // 2.5.5 enhanced target. Small buttons stay a knowing exception below the floor (owner, 2026-09-15); a
-  // field control is not, so it binds this. Placed INSIDE the `md` rung group (not a new top-level `size.*`
+  // field control bound it too until #5976 (owner Q-BL3.2 A), when it took the button's height and kept 44 as a tap area in code. Placed INSIDE the `md` rung group (not a new top-level `size.*`
   // key) so the rung-iterating gates see the existing shape unchanged. Scoped to `md` — the field-control
   // rung — rather than minted for every rung, per the minimum-code rule (#1437 tracks the family rollout).
   const mdStep = theme.dims.sizes.find((z) => z.name === 'md')!;
   const targetPx = Math.max(mdStep.height, AAA_TARGET_PX);
+  const floorSays = (px: number, mdPx: number): Prose => ({ description: `size.md.min-height — interactive target-size floor (WCAG 2.2 SC 2.5.5): ${gridSet.has(px) ? `max(size.md.height ${mdPx}, ${AAA_TARGET_PX}) = ` : ''}${px}px` });
   const minHeightLeaf = gridSet.has(targetPx)
-    ? dimAlias(`${root}.${CORE_TIER}.dimension.${targetPx}`, `size.md.min-height — interactive target-size floor (WCAG 2.2 SC 2.5.5): max(size.md.height ${mdStep.height}, ${AAA_TARGET_PX}) = ${targetPx}px`, { px: targetPx })
-    : dimLeaf(targetPx, `size.md.min-height — interactive target-size floor (WCAG 2.2 SC 2.5.5): ${targetPx}px`);
+    ? dimAlias(`${root}.${CORE_TIER}.dimension.${targetPx}`, floorSays(targetPx, mdStep.height).description, { px: targetPx })
+    : dimLeaf(targetPx, floorSays(targetPx, mdStep.height).description);
   // Per-mode density seam, mirroring the height leaves: a customizable mode at a different density
   // re-derives `md`, so the floor moves with it — `max(mode md, AAA_TARGET_PX)`. Absent maps ⇒ no override
   // ⇒ byte-identical for a single-density brand.
@@ -919,7 +931,7 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
     if (!mz) continue;
     const px = Math.max(mz.height, AAA_TARGET_PX);
     if (px === targetPx) continue;
-    minHeightMods[mode] = gridStepOverride(px);
+    minHeightMods[mode] = gridStepOverride(px, floorSays(px, mz.height).description);
   }
   if (Object.keys(minHeightMods).length) minHeightLeaf.$extensions.prism3.modes = minHeightMods;
   (size.md as Record<string, unknown>)['min-height'] = minHeightLeaf;
@@ -935,10 +947,10 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
   const iconSize: Record<string, Token> = {};
   for (const ic of theme.dims.icons) {
     iconSize[ic.name] = gridSet.has(ic.px)
-      ? dimAlias(`${root}.${CORE_TIER}.dimension.${ic.px}`, `icon.size.${ic.name} — ${ic.px}px artboard (fixed grid; ${ICON_PAIRED.includes(ic.name) ? `pairs with size.${ic.name}` : ICON_UNPAIRED_NOTE[ic.name]})`, { px: ic.px })
+      ? dimAlias(`${root}.${CORE_TIER}.dimension.${ic.px}`, `icon.size.${ic.name} — ${ic.px}px artboard (fixed grid; ${iconSizeUse(ic.name)})`, { px: ic.px })
       // Unreachable while buildDims feeds icon px into the grid; kept so a future grid change
       // degrades to a literal rather than emitting a dangling alias.
-      : dimLeaf(ic.px, `icon.size.${ic.name} — ${ic.px}px artboard (fixed grid)`);
+      : dimLeaf(ic.px, `icon.size.${ic.name} — ${ic.px}px artboard (fixed grid; ${iconSizeUse(ic.name)})`);
   }
   const icon = { size: iconSize };
 
@@ -959,12 +971,23 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
   // grid; `buildDims` feeds the control px into the grid extras so that resolves at any baseUnit.
   const controlSize: Record<string, any> = {};
   const controlsByMode = theme.dims.controlsByMode ?? {};
-  const controlModes = (name: string, field: string, ownPx: number, pick: (c: ControlSizeStep) => number): Record<string, unknown> | undefined => {
+  /** One rung's descriptions, from that rung's own numbers: the brand's, or a mode's at another density (#6026). */
+  type ControlProse = Record<'height' | 'width' | 'dot' | 'track' | 'thumb' | 'inset', Prose>;
+  const dotShare = theme.radioDot;
+  const controlSays = (c: ControlSizeStep, density: string): ControlProse => ({
+    height: { description: `control.size.${c.name} — ${c.height}px box edge for a square control's own dimension: a checkbox square or a radio circle (density: ${density}). A square control reads this on both axes. A switch's track is not square and reads \`track\`/\`width\` instead.` },
+    width: { description: `control.size.${c.name} width — ${c.width}px track width for a two-position control, i.e. a switch (2x the ${c.track}px \`track\` height, the common 2:1 track ratio). A square control uses \`height\` on both axes and does not read this.` },
+    dot: { description: `control.size.${c.name} dot — ${c.dot}px inner mark for a radio's dot (${dotShare ? `${dotShare / 100} × the ${c.height}px box edge by the brand's radio dot setting, snapped to 2px and inside the 2px ring` : `half the ${c.height}px box edge`}, leaving a ${(c.height - c.dot) / 2}px gap to the boundary${dotShare && !gridSet.has(c.dot) ? `; a plain px, as no dimension step holds ${c.dot}px` : ''}). A control whose mark is a glyph draws it full-bleed at \`height\`; a switch's traveling thumb reads \`thumb\` instead.` },
+    track: { description: `control.size.${c.name} track — ${c.track}px track height for a switch (density: ${density}). The switch's own cross-axis edge, larger than the ${c.height}px square-control \`height\` because a track holds a traveling thumb. A checkbox/radio does not read it.` },
+    thumb: { description: `control.size.${c.name} thumb — ${c.thumb}px traveling thumb for a switch (the ${c.track}px \`track\` less the ${c.inset}px \`inset\` on each side). Larger than a radio's \`dot\` because the switch's mark is the moving element the eye tracks. A checkbox/radio does not read it.` },
+    inset: { description: `control.size.${c.name} inset — ${c.inset}px gap between the thumb and the track's boundary, on every side (the thumb is the ${c.track}px track less this gap twice). Read as a track's uniform padding by a control whose mark travels, i.e. a switch's thumb, so the thumb clears the track's ends at both extremes instead of sitting flush. A control whose mark is centered and static does not read it.` },
+  });
+  const controlModes = (name: string, field: keyof ControlProse, ownPx: number, pick: (c: ControlSizeStep) => number): Record<string, unknown> | undefined => {
     const modeOverrides: Record<string, unknown> = {};
     for (const [mode, steps] of Object.entries(controlsByMode)) {
       const mc = steps.find((c) => c.name === name);
       if (!mc || pick(mc) === ownPx) continue;   // same px → no diff → no override
-      modeOverrides[mode] = gridStepOverride(pick(mc));
+      modeOverrides[mode] = gridStepOverride(pick(mc), controlSays(mc, densityIn(mode))[field].description);
     }
     return Object.keys(modeOverrides).length ? modeOverrides : undefined;
   };
@@ -1000,10 +1023,13 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
   // so its literal branch is genuinely reachable on a brand whose grid happens to exclude it. Every
   // corpus brand lands on 2 or 0 and both are on the grid today.
   const radiusSmPx = theme.dims.radius.find((r) => r.name === 'sm')?.px ?? 0;
+  const cornerSays = (px: number, rung: string, edge: number, smPx: number): Prose => ({ description: gridSet.has(px)
+    ? `control.size.${rung} radius — ${px}px corner on the ${edge}px box edge (min of radius.sm ${smPx}px and one eighth of the box, ${edge}px ÷ 8, snapped to the 2px radius sub-grid). Clamped to the box rather than taken from the radius ramp: a fixed-size control does not scale its corner the way a card does.`
+    : `control.size.${rung} radius — ${px}px corner on the ${edge}px box edge (off-grid literal; min of radius.sm ${smPx}px and one eighth of the box, ${edge}px ÷ 8)` });
   const controlRadiusLeaf = (px: number, rung: string, edge: number): Token =>
     gridSet.has(px)
-      ? dimAlias(`${root}.${CORE_TIER}.dimension.${px}`, `control.size.${rung} radius — ${px}px corner on the ${edge}px box edge (min of radius.sm ${radiusSmPx}px and one eighth of the box, ${edge}px ÷ 8, snapped to the 2px radius sub-grid). Clamped to the box rather than taken from the radius ramp: a fixed-size control does not scale its corner the way a card does.`, { px, radiusScale: theme.dims.radiusScaleValue, clampedFrom: radiusSmPx })
-      : dimLeaf(px, `control.size.${rung} radius — ${px}px corner on the ${edge}px box edge (off-grid literal; min of radius.sm ${radiusSmPx}px and one eighth of the box, ${edge}px ÷ 8)`);
+      ? dimAlias(`${root}.${CORE_TIER}.dimension.${px}`, cornerSays(px, rung, edge, radiusSmPx).description, { px, radiusScale: theme.dims.radiusScaleValue, clampedFrom: radiusSmPx })
+      : dimLeaf(px, cornerSays(px, rung, edge, radiusSmPx).description);
   // THE MODE SEAM, and both of its inputs move on it — which is why this is not a single baked value the
   // way `line-box` is. `radius.sm` is re-derived by a `modeLevers.radius` mode and ZEROED by wireframe;
   // the box edge is re-derived by a mode at another density. A corner that kept the light value while
@@ -1026,7 +1052,7 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
       const edgePx = controlsByMode[mode]?.find((c) => c.name === rung)?.height ?? edge;
       const px = controlRadius(edgePx, smPx);
       if (px === ownPx) continue;   // same px → no diff → no override
-      modeOverrides[mode] = gridStepOverride(px);
+      modeOverrides[mode] = gridStepOverride(px, cornerSays(px, rung, edgePx, smPx).description);
     }
     return Object.keys(modeOverrides).length ? modeOverrides : undefined;
   };
@@ -1078,8 +1104,9 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
   const labelLineBox = lineBoxOf('label');
   const captionLineBox = lineBoxOf('caption');
   for (const c of theme.dims.controls) {
-    const heightLeaf = controlLeaf(c.height, `control.size.${c.name} — ${c.height}px box edge for a square control's own dimension: a checkbox square or a radio circle (density: ${theme.dims.density}). A square control reads this on both axes. A switch's track is not square and reads \`track\`/\`width\` instead.`);
-    const widthLeaf = controlLeaf(c.width, `control.size.${c.name} width — ${c.width}px track width for a two-position control, i.e. a switch (2x the ${c.track}px \`track\` height, the common 2:1 track ratio). A square control uses \`height\` on both axes and does not read this.`);
+    const says = controlSays(c, theme.dims.density);
+    const heightLeaf = controlLeaf(c.height, says.height.description);
+    const widthLeaf = controlLeaf(c.width, says.width.description);
     // The INNER mark, half the box edge (#910). Read by RADIO — its dot. A checkbox does not read it: its
     // mark is a `vector` whose optical inset is already inside the glyph artboard, so it draws full
     // bleed at `height` and a second dimension would inset it twice. A switch's traveling mark is
@@ -1087,17 +1114,16 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
     // The radio dot setting (#3086, owner Q816 A) moves this leaf's VALUE only. At the default the prose is the #910
     // line to the byte; off it, the line names the brand's share, and `share` rides the extension so the Figma line
     // (`figmaControlDescription`) can say the same without re-deriving it from a snapped px.
-    const dotShare = theme.radioDot;
-    const dotLeaf = controlLeaf(c.dot, `control.size.${c.name} dot — ${c.dot}px inner mark for a radio's dot (${dotShare ? `${dotShare / 100} × the ${c.height}px box edge by the brand's radio dot setting, snapped to 2px and inside the 2px ring` : `half the ${c.height}px box edge`}, leaving a ${(c.height - c.dot) / 2}px gap to the boundary${dotShare && !gridSet.has(c.dot) ? `; a plain px, as no dimension step holds ${c.dot}px` : ''}). A control whose mark is a glyph draws it full-bleed at \`height\`; a switch's traveling thumb reads \`thumb\` instead.`);
+    const dotLeaf = controlLeaf(c.dot, says.dot.description);
     // An off-grid dot is a literal (`controlLeaf`), flagged `offScale` as an off-scale grid gap is (#3052).
     if (dotShare) Object.assign(dotLeaf.$extensions.prism3, { share: dotShare, ...(gridSet.has(c.dot) ? {} : { offScale: true }) });
     // THE SWITCH TRACK HEIGHT (#1425) — the switch's own cross-axis edge, DISTINCT from the square box
     // `height` above. Grounded on Prism 2's `toggle-switch.json` (a 32px track at the default `md`), so a
     // track that holds a traveling thumb is sized as a track rather than borrowed from a checkbox square.
-    const trackLeaf = controlLeaf(c.track, `control.size.${c.name} track — ${c.track}px track height for a switch (density: ${theme.dims.density}). The switch's own cross-axis edge, larger than the ${c.height}px square-control \`height\` because a track holds a traveling thumb. A checkbox/radio does not read it.`);
+    const trackLeaf = controlLeaf(c.track, says.track.description);
     // THE SWITCH THUMB (#1425, #5185) — the traveling mark, what the track leaves inside the owner's inset
     // (`track − 2 × inset`, `switchThumb` in `scale.ts`), separate from radio's `dot` (0.5).
-    const thumbLeaf = controlLeaf(c.thumb, `control.size.${c.name} thumb — ${c.thumb}px traveling thumb for a switch (the ${c.track}px \`track\` less the ${c.inset}px \`inset\` on each side). Larger than a radio's \`dot\` because the switch's mark is the moving element the eye tracks. A checkbox/radio does not read it.`);
+    const thumbLeaf = controlLeaf(c.thumb, says.thumb.description);
     // The GAP between the thumb and the track's boundary (#997), and the field that stops a switch's
     // thumb sitting FLUSH at both ends of its track. The thumb is a flow child of a fixed-size track
     // positioned by `positionWhen` onto the track's main-axis distribution, so MIN and MAX put its edge
@@ -1108,7 +1134,7 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
     // A square control does not read it: a checkbox's mark is a `vector` whose optical inset already
     // lives inside the glyph artboard, and radio's dot is centered by its parent rather than padded away
     // from it. This is the field a control needs when its mark TRAVELS.
-    const insetLeaf = controlLeaf(c.inset, `control.size.${c.name} inset — ${c.inset}px gap between the thumb and the track's boundary, on every side (the thumb is the ${c.track}px track less this gap twice). Read as a track's uniform padding by a control whose mark travels, i.e. a switch's thumb, so the thumb clears the track's ends at both extremes instead of sitting flush. A control whose mark is centered and static does not read it.`);
+    const insetLeaf = controlLeaf(c.inset, says.inset.description);
     const hMods = controlModes(c.name, 'height', c.height, (x) => x.height);
     const wMods = controlModes(c.name, 'width', c.width, (x) => x.width);
     const dMods = controlModes(c.name, 'dot', c.dot, (x) => x.dot);
@@ -1171,14 +1197,14 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
   };
   // ---- focus ring — WCAG 2.2 SC 2.4.13 (AAA) / 2.4.11 (AA) ----
   // width ≥2px floor (bump to 3 for clarity); offset separates the ring from the
-  // element edge (0 for form fields, per Primer); style solid. Ring COLOUR is the
+  // element edge (0 where the ring sits on the element's own edge); style solid. Ring COLOUR is the
   // `color.border.focus` role (surface-aware; resolved per mode in $extensions). For an
   // any-background 3:1 guarantee, pair with a ≥9:1-contrasting outer band (W3C C40).
   const focus = {
     ring: {
       width: bwAlias(2, 'focus ring width — 2px (WCAG 2.4.13, AAA focus appearance, as intent)'),
       offset: bwAlias(2, 'focus ring offset — 2px (separates ring from the element edge)'),
-      'offset-field': bwAlias(0, 'focus ring offset, form fields — 0px (the ring sits on the field edge, so it does not collide with adjacent fields)'),
+      'offset-field': bwAlias(0, 'focus ring offset, on the edge — 0px (the ring sits on the element\'s own edge, as on an accordion header or a navigation item, so nothing around it clips it)'),
       style: strokeStyleLeaf('solid', 'focus ring style — solid (dashed/dotted fail at small sizes)'),
     },
   };
@@ -1229,25 +1255,25 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
     motion['duration-ms'][String(v)] = durLeaf(v, `duration primitive — ${v}ms (literal; the semantic tier names the use)`);
 
   // A semantic duration: aliases the ms primitive, and a per-mode tempo swaps WHICH primitive.
-  const durSemantic = (baseMs: number, description: string, pick: (mm: any) => number | undefined): Token => {
+  const durSemantic = (baseMs: number, says: (ms: number, tempo: string) => Prose, pick: (mm: any) => number | undefined): Token => {
     const leaf: Token = {
-      $type: 'duration', $value: `{${msPath(baseMs)}}`, $description: description,
+      $type: 'duration', $value: `{${msPath(baseMs)}}`, $description: says(baseMs, m.tempo).description,
       $extensions: { prism3: { role: 'semantic', aliasOf: msPath(baseMs), ms: baseMs } },
     };
     const modeOverrides: Record<string, unknown> = {};
     for (const [mode, mm] of Object.entries(motionByMode)) {
       const v = pick(mm);
       if (v === undefined || v === baseMs) continue;          // same ms → no diff → no override
-      modeOverrides[mode] = { $value: `{${msPath(v)}}`, aliasOf: msPath(v), ms: v };
+      modeOverrides[mode] = { $value: `{${msPath(v)}}`, description: says(v, mm.tempo).description, aliasOf: msPath(v), ms: v };   // #6026
     }
     if (Object.keys(modeOverrides).length) (leaf.$extensions.prism3 as Record<string, unknown>).modes = modeOverrides;
     return leaf;
   };
 
-  for (const [k, v] of Object.entries(m.duration)) motion.duration[k] = durSemantic(v as number, k === SPIN_ROLE ? `motion duration spin — ${v}ms per full turn of a spinner, linear, the same at every tempo` : k === SWEEP_ROLE ? `motion duration sweep — ${v}ms per pass of an indeterminate progress bar's segment across its track, the same at every tempo` : `motion duration ${k} — ${v}ms (tempo: ${m.tempo})`, (mm) => mm.duration[k]);
-  for (const [k, v] of Object.entries(m.durationReduced)) motion['duration-reduced'][k] = durSemantic(v as number, k === SPIN_ROLE ? `reduce-motion spin — ${v}ms per full turn: a slow turn, kept rather than removed, because the spinner is how a sighted user sees work continuing` : k === SWEEP_ROLE ? `reduce-motion sweep — ${v}ms per pass: a slow sweep, kept rather than removed, because the moving segment is how a sighted user sees the work continuing` : `reduce-motion ${k} — ${v}ms${v === 0 ? ' (eliminated — substitute a cross-fade)' : ''}`, (mm) => mm.durationReduced[k]);
+  for (const [k, v] of Object.entries(m.duration)) motion.duration[k] = durSemantic(v as number, (ms, tempo) => ({ description: k === SPIN_ROLE ? `motion duration spin — ${ms}ms per full turn of a spinner, linear, the same at every tempo` : k === SWEEP_ROLE ? `motion duration sweep — ${ms}ms per pass of an indeterminate progress bar's segment across its track, the same at every tempo` : `motion duration ${k} — ${ms}ms (tempo: ${tempo})` }), (mm) => mm.duration[k]);
+  for (const [k, v] of Object.entries(m.durationReduced)) motion['duration-reduced'][k] = durSemantic(v as number, (ms) => ({ description: k === SPIN_ROLE ? `reduce-motion spin — ${ms}ms per full turn: a slow turn, kept rather than removed, because the spinner is how a sighted user sees work continuing` : k === SWEEP_ROLE ? `reduce-motion sweep — ${ms}ms per pass: a slow sweep, kept rather than removed, because the moving segment is how a sighted user sees the work continuing` : `reduce-motion ${k} — ${ms}ms${ms === 0 ? ' (eliminated — substitute a cross-fade)' : ''}` }), (mm) => mm.durationReduced[k]);
   // The delays (G6 B): each aliases its ms primitive and is the same at every tempo, so no mode re-points it.
-  for (const [k, v] of Object.entries(m.delay)) motion.delay[k] = durSemantic(v, k === 'show' ? `delay show — ${v}ms before a tooltip or a busy indicator shows, so a fast result shows nothing; the same at every tempo` : k === 'min-show' ? `delay min-show — ${v}ms, the least time a shown busy indicator stays, so it does not flash; the same at every tempo` : k === 'hide' ? `delay hide — ${v}ms a tooltip stays after the pointer leaves, so the pointer can move onto it; the same at every tempo` : k === 'skip' ? `delay skip — ${v}ms after one tooltip closes in which the next shows at once, with no delay or animation; the same at every tempo` : `delay ${k} — ${v}ms`, () => undefined);
+  for (const [k, v] of Object.entries(m.delay)) motion.delay[k] = durSemantic(v, () => ({ description: k === 'show' ? `delay show — ${v}ms before a tooltip or a busy indicator shows, so a fast result shows nothing; the same at every tempo` : k === 'min-show' ? `delay min-show — ${v}ms, the least time a shown busy indicator stays, so it does not flash; the same at every tempo` : k === 'hide' ? `delay hide — ${v}ms a tooltip stays after the pointer leaves, so the pointer can move onto it; the same at every tempo` : k === 'skip' ? `delay skip — ${v}ms after one tooltip closes in which the next shows at once, with no delay or animation; the same at every tempo` : `delay ${k} — ${v}ms` }), () => undefined);
   for (const [k, v] of Object.entries(m.easing))
     motion.easing[k] = m.brandCurves.includes(k)
       ? { ...bezierLeaf(v, `easing ${k} — the brand's own curve, a primitive a role or a preset may use`), $extensions: { prism3: { generated: true, brandCurve: true } } }
@@ -1263,21 +1289,22 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
   // `font.weight-role.*` lets a mode move `strong` without touching `font.weight.700`. Every per-mode
   // override in the system sits on a semantic or composite; the curve primitives stay mode-invariant.
   for (const r of m.easingRoles) {
+    const says = (curve: string): Prose => ({ description: `easing role '${r.role}' → ${curve} — the intent a transition names, so a mode can substitute a curve without redefining one` });
     const leaf: Token = {
       $type: 'cubicBezier', $value: `{${root}.motion.easing.${r.curve}}`,
-      $description: `easing role '${r.role}' → ${r.curve} — the intent a transition names, so a mode can substitute a curve without redefining one`,
+      $description: says(r.curve).description,
       $extensions: { prism3: { role: 'semantic', aliasOf: `${root}.motion.easing.${r.curve}` } },
     };
     const modeOverrides: Record<string, unknown> = {};
     for (const [mode, map] of Object.entries(m.easingRolesByMode ?? {})) {
       const curve = map[r.role];
       if (!curve || curve === r.curve) continue;          // same curve → no diff → no override
-      modeOverrides[mode] = { $value: `{${root}.motion.easing.${curve}}`, aliasOf: `${root}.motion.easing.${curve}` };
+      modeOverrides[mode] = { $value: `{${root}.motion.easing.${curve}}`, description: says(curve).description, aliasOf: `${root}.motion.easing.${curve}` };
     }
     if (Object.keys(modeOverrides).length) (leaf.$extensions.prism3 as Record<string, unknown>).modes = modeOverrides;
     motion['easing-role'][r.role] = leaf;
   }
-  motion.stagger = durSemantic(m.stagger, `stagger standard — ${m.stagger}ms between siblings`, (mm) => mm.stagger);
+  motion.stagger = durSemantic(m.stagger, (ms) => ({ description: `stagger standard — ${ms}ms between siblings` }), (mm) => mm.stagger);
   // A small offset an element travels as it enters or leaves (Q-MP6 A): 8px, on the space ramp, so it follows the
   // dimension grid. A pattern sets any other distance on its own track.
   motion.distance = {
@@ -1428,24 +1455,24 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
   // composite that referenced the rung, which is the whole point of the tier existing.
   const lineHeightRole: Record<string, Token> = {};
   for (const lh of ty.lineHeights) {
-    const leaf = rungRoleAlias(`${root}.${CORE_TIER}.font.line-height.${lineHeightStepKey(lh.value)}`, lh.value,
-      `line-height role '${lh.key}' → ${lh.value}× — a relative-emphasis name a mode may re-point; the step itself never changes`);
+    const says = (x: number): Prose => ({ description: `line-height role '${lh.key}' → ${x}× — a relative-emphasis name a mode may re-point; the step itself never changes` });
+    const leaf = rungRoleAlias(`${root}.${CORE_TIER}.font.line-height.${lineHeightStepKey(lh.value)}`, lh.value, says(lh.value).description);
     const modes: Record<string, any> = {};
     for (const [m, byRole] of Object.entries(ty.lineHeightRoleByMode ?? {})) {
       const to = byRole[lh.key];
-      if (to !== undefined) modes[m] = { $value: `{${root}.${CORE_TIER}.font.line-height.${lineHeightStepKey(to)}}` };
+      if (to !== undefined) modes[m] = { $value: `{${root}.${CORE_TIER}.font.line-height.${lineHeightStepKey(to)}}`, description: says(to).description };   // #6026
     }
     if (Object.keys(modes).length) (leaf.$extensions as any).prism3.modes = modes;
     lineHeightRole[lh.key] = leaf;
   }
   const letterSpacingRole: Record<string, Token> = {};
   for (const ls of ty.letterSpacings) {
-    const leaf = rungRoleAlias(`${root}.${CORE_TIER}.font.letter-spacing.${letterSpacingStepKey(ls.em)}`, ls.em,
-      `letter-spacing role '${ls.key}' → ${ls.em} × the font size — a relative-emphasis name a mode may re-point; the step itself never changes`);
+    const says = (em: number): Prose => ({ description: `letter-spacing role '${ls.key}' → ${em} × the font size — a relative-emphasis name a mode may re-point; the step itself never changes` });
+    const leaf = rungRoleAlias(`${root}.${CORE_TIER}.font.letter-spacing.${letterSpacingStepKey(ls.em)}`, ls.em, says(ls.em).description);
     const modes: Record<string, any> = {};
     for (const [m, byRole] of Object.entries(ty.letterSpacingRoleByMode ?? {})) {
       const to = byRole[ls.key];
-      if (to !== undefined) modes[m] = { $value: `{${root}.${CORE_TIER}.font.letter-spacing.${letterSpacingStepKey(to)}}` };
+      if (to !== undefined) modes[m] = { $value: `{${root}.${CORE_TIER}.font.letter-spacing.${letterSpacingStepKey(to)}}`, description: says(to).description };   // #6026
     }
     if (Object.keys(modes).length) (leaf.$extensions as any).prism3.modes = modes;
     letterSpacingRole[ls.key] = leaf;
@@ -1466,7 +1493,7 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
   const faceOf: Record<string, string> = Object.fromEntries(ty.families.map((f) => [f.group, must(f.stack[0], `${f.group}'s first family`)]));
   const typeGroup: Record<string, any> = {};
   for (const c of ty.composites) {
-    const leaf = typographyLeaf(root, c, must(faceOf[c.group], `the '${c.group}' family`), ty.minViewport, ty.maxViewport, ty.underline);
+    const leaf = typographyLeaf(root, c, must(faceOf[c.group], `the '${c.group}' family`), (mode) => familiesByMode[mode]?.find((f) => f.group === c.group)?.stack[0] ?? faceOf[c.group]!, ty.minViewport, ty.maxViewport, ty.underline);
     // Nest by the full composite path (group / size? / weight / link?).
     const parts = c.path.split('.');
     let node: Record<string, any> = typeGroup;
@@ -1570,20 +1597,10 @@ const buildTreeOnce = (theme: Theme): BuiltTree => {
   // ---- validate aliases + count ---- (`aliasFaults`, #3698 finding 7b: dangling refs, cycles, chains past the readers' cap)
   const { aliases, faults: broken } = aliasFaults({ [root]: brand });
 
-  let modeChecks = 0, modePass = 0;
-  for (const mr of modes) for (const r of Object.values(mr.roles)) if (r.min > 0) { modeChecks++; if (r.ratio >= r.min) modePass++; }
-  // A role's second ground (#1773): the page interactive fill against `background.tertiary`. Counted like a
-  // role, so a pinned anchor that misses the tier fails the mode contract the way a missed override does.
-  for (const mr of modes) for (const c of mr.tierChecks ?? []) { modeChecks++; if (c.ratio >= c.min) modePass++; }
-  // A role's SECOND pair (`alsoAgainst`, #1745) is a contract too, so it counts here — this count is what
-  // `cli.ts` and `emit-dtcg.ts` exit on and what the fidelity report prints. Measured from the two final hex
-  // values: the engine stores no ratio for the pair, and its warning lives only in `ModeResult.warnings`,
-  // which neither exit path reads. A partner missing from the mode counts as a failure, not a skip.
-  for (const mr of modes) for (const r of Object.values(mr.roles)) if (r.alsoAgainst) {
-    modeChecks++;
-    // A see-through partner (#5792) is measured as the colors it shows as, never as its opaque fill.
-    if (mr.roles[r.alsoAgainst.against] && contrastOnSurface(hexToRgb(r.hex), mr.roles, r.alsoAgainst.against, theme.colorFormat) >= r.alsoAgainst.min) modePass++;
-  }
+  // Every check of every mode (`contrastChecks`): each role on its ground, on its second pair (`alsoAgainst`, #1745) and on
+  // its second tier (#1773). This count is what `cli.ts` and `emit-dtcg.ts` exit on and what the fidelity report prints.
+  const checks = modes.flatMap((mr) => contrastChecks(mr, theme.colorFormat));
+  const modeChecks = checks.length, modePass = checks.filter((c) => c.ratio >= c.min).length;
 
   // `+ 1` for `white-alpha.0` (#1318) — the one alpha leaf outside the 5–90 ramp steps.
   const alphaLeaves = 2 * ALPHA_STEPS.filter((s) => s > 0 && s < 100).length + 1;
@@ -1615,7 +1632,7 @@ export const pxOf = (tree: TreeNode, node: TreeNode): number => {
   // on '1.5rem' silently yields 1(px). Geometry tokens are authored in px today,
   // so this is defensive, but it keeps pxOf honest if a rem leaf ever reaches it. (L-05)
   if (v.endsWith('rem')) return parseFloat(v) * 16 || 0;
-  return parseInt(v.replace('px', ''), 10) || 0;
+  return parseFloat(v) || 0;   // a half px is a real value: `label-inset` is 1.5px at spacious density (#6107)
 };
 /** The node a composite's part names. A part that is a number rather than an alias (since #5224, a derived weight
  *  whose face has no role at its nearest weight) is its own node, so `numOf` reads it as written. */
