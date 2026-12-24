@@ -38,7 +38,7 @@
  * legacy repaint tier and never imports `main.ts` (`test-shell-imports.ts`).
  */
 import { contrast, hexToRgb } from '@prism3/engine';
-import { brandState, currentMode, getPath, inMode, searchQuery, setPage, setSearchHits, subscribe, theme } from '../state/store';
+import { brandState, currentMode, getPath, inMode, rp, searchQuery, setPage, setSearchHits, subscribe, theme } from '../state/store';
 import { isDerived, resolvedModes } from '../state/verdict';
 import { rolesIn, stepHex, stepOfPath, stepsOf } from '../state/fills-input';
 import {
@@ -49,8 +49,10 @@ import {
 import { paletteRefOptions } from '../levers/controls';
 import { DISABLED_COLORS_COPY, DOMAINS, type PageData, type Section } from '../shell/pages';
 import { modeLabel } from '../shell/preview';
+import { holdsBrands } from '../state/mode-label';
 import { glyph, h, hook } from '../shell/dom';
-import { addRowButton, choice, jumpLabel, leverBlock, leverOf, paintSwatch, selectField, stateLine, subLine, tokenLabel, type LeverBlock, keepFocus, pageEdit, markRefused } from '../ui/lever-kit';
+import { leverInUse } from '../state/lever-in-use';
+import { addRowButton, choice, jumpLabel, leverBlock, leverOf, paintSwatch, selectField, stateLine, subLine, tokenLabel, type LeverBlock, keepFocus, pageEdit, markRefused, sayPersonality } from '../ui/lever-kit';
 import { scrollToStart } from '../preview/follow-edit';
 import { fmtRatio, stepPicker, worstRatio, type PickerPalette } from '../ui/step-picker';
 import { WASH_HOVER_STEPS, WASH_PRESSED_STEPS, readOutlineHoverFill, readOutlineWash, setOutlineHoverSetStep, setOutlineInteraction, setOutlineWashStep } from '../state/outline-hover-input';
@@ -59,6 +61,9 @@ import { WASH_HOVER_STEPS, WASH_PRESSED_STEPS, readOutlineHoverFill, readOutline
  *  the Solid fill group's title, and the Wash opacity lever. */
 export const SET_CARD_TITLE = (name: string): string => `${name} interactive colors`;   // #4190 V1 A: sentence case
 export const PRIMARY_ACTION_PALETTE = 'Primary action palette';
+/** Q5976.4.6 A (owner, 2026-12-23): the palette is one value for the whole file, so with more than one brand its line says
+ *  so, whichever brand is picked. The words are the owner's; the period is DRAFT. */
+export const EVERY_BRAND = 'Every brand in this file.';
 /** The hover group's key (`data-group`), stable whatever its title says. */
 export const HOVER_FILL_GROUP = 'Outline & text hover';
 /** #5480 (owner decision, option 1): the group's title follows Text button hover, the control now on this page, so it
@@ -184,8 +189,10 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     const b = leverBlock(key, { group: true });
     const role = `${b.el.getAttribute('data-p3')!.slice('lever-'.length)}-chips`;
     const c = choice(L.label, role, (L.options ?? []).map((o) => ({ v: String(o.value), l: o.label })), (v) => edit(key, () => setLever(key, v)));
-    c.set(String(getPath(brandState, key) ?? L.default));
+    const { value, word } = leverInUse(key);
+    c.set(String(value), !!word);
     b.ctl.append(c.el);
+    sayPersonality(b, key);
     return { el: b.el, said: b.said, key, block: b };
   };
 
@@ -310,6 +317,12 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     const s = selectField('p3-action-palette', L.label, 'action-palette-select', (v) => edit('actionPalette', () => setLever('actionPalette', v)));
     s.set(paletteRefOptions('actionPalette', (brandState.brandColors ?? []).map((x) => x.name)).map((p) => ({ v: p, l: capWord(p) })), String(brandState.actionPalette ?? 'primary'));
     b.ctl.append(s.el);
+    if (holdsBrands(rp.modes, theme.customModes)) {
+      const line = hook(stateLine(EVERY_BRAND), 'action-palette-every-brand');
+      line.id = 'p3-action-palette-every-brand';
+      s.select.setAttribute('aria-describedby', line.id);   // read with the select, as a taken color's reason is (#3608)
+      b.setState(line);
+    }
     return { el: b.el, said: b.said, key: 'actionPalette', block: b };
   };
   const linkPalette = (): Item => {

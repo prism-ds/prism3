@@ -302,7 +302,7 @@ export const tab: ComponentDef = {
     role: 'tab (a <button role="tab">) inside a role="tablist"; aria-selected on every tab and aria-controls naming its panel',
     wcag: [
       '4.1.2 Name, Role, Value (the tab role and its selected state)',
-      '1.4.1 Use of Color (selected is the underline as well as the ink)',
+      '1.4.1 Use of Color (selected is the underline as well as the text color)',
       '1.4.11 Non-text Contrast (targets 3:1 for the underline against the page)',
       '2.4.13 Focus Appearance (the shared focus ring, as intent)',
       '2.5.8 Target Size (Minimum) (24×24 — small is 36px tall, 28px at compact density)',
@@ -333,7 +333,7 @@ export const tab: ComponentDef = {
 
   ai: {
     primaryPurpose: 'Show one panel in place when selected, as one trigger inside Tabs.',
-    whenToUse: 'Only as a child of Tabs. Generate Tabs, which places one tab per panel and sets which one is selected.',
+    whenToUse: 'Only inside Tabs. Use Tabs, which adds one tab per panel and sets the selected one.',
     avoidWhen: 'Changing the page or the address (a NavItem inside PageNav), or switching a value within the current view (SegmentedControl).',
     commonPartners: ['tabs', 'icon', 'badge'],
     triggerKeywords: ['tab', 'tab trigger', 'tab item'],
