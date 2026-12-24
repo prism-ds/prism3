@@ -808,8 +808,8 @@ const BORDER_WIDTH_USE: Record<string, string> = {
 };
 const FOCUS_RING_USE: Record<string, string> = {
   width: 'The thickness of the focus ring, and of a field\'s border while the field has focus. Its color is `color.border.focus`.',
-  offset: 'The gap between a control and its focus ring, such as a button, a checkbox or a link. An accordion header or a navigation item uses `focus.ring.offset-field`.',
-  'offset-field': 'The gap where the ring sits on the element\'s own edge, so nothing around it clips it: an accordion header or a navigation item. A button uses `focus.ring.offset`.',
+  offset: 'The gap between a control and its focus ring, such as a button, a checkbox or a link. An accordion header, a menu item, a navigation item or a tab uses `focus.ring.offset-field`.',
+  'offset-field': 'The gap where the ring sits on the element\'s own edge, so nothing around it clips it: an accordion header, a menu item, a navigation item or a tab. A button uses `focus.ring.offset`.',
   style: 'The line style of the focus ring. Keep it solid: dashed and dotted lines break up at small sizes.',
 };
 const EASING_USE: Record<string, string> = {

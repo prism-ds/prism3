@@ -29259,6 +29259,20 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(u0.themeRow && u0.themeWord === 'Up to date' && u0.chevron === null,
       `${where}: #5198 Theme up to date: its row reads "Up to date" with no chevron, a detail beside it or not (Q5198.7 A) (${JSON.stringify([u0.themeWord, u0.chevron])})`);
     await closeDrawer();
+    // #6017: the last Theme run lacked a font. While it is missing the row says so in place of "Up to date"; once it is here
+    // Theme is ticked, and the row says why. The lines are typed here (DRAFT copy).
+    // Mutations: `themeFontsLine` answering null, or `themeMatchesOf` blind to `themeFonts` → `… a font still missing: …`.
+    const fontRow = () => page.evaluate(() => { const r = document.querySelector('.p3-upd-pick[data-id="theme"]'); return [r?.querySelector('[data-p3="update-theme-current"]')?.textContent ?? null, r?.querySelector('[data-p3="update-theme-state"]')?.textContent ?? null, r?.querySelector('[role="checkbox"]')?.getAttribute('aria-checked') ?? null, r ? r.scrollWidth - r.clientWidth : null]; });
+    for (const [state, m, want] of [['a font still missing', { theme: false, themeFonts: ['Clash Display'] }, [null, 'Some text styles weren’t updated: Prism3 can’t use Clash Display here. Check that it’s installed', 'false', 0]],
+      ['the font is here', { theme: true, themeFonts: ['Clash Display'] }, [null, 'Clash Display is installed now. Update the theme to use it', 'true', 0]]]) {
+      step = state;
+      await due(m);
+      await openDrawer();
+      const got = await fontRow();
+      if (SHOTS) await page.screenshot({ path: join(SHOTS, `6017-${m.theme ? 'back' : 'missing'}-${theme}-${w}.png`) });
+      ok(JSON.stringify(got) === JSON.stringify(want), `${where}: #6017 ${state}: the Theme row's word, line and tick (${JSON.stringify(got)})`);
+      await closeDrawer();
+    }
     step = 'with a record';
     await due({ theme: true, themeDetail: S2_DETAIL });
     await openDrawer();

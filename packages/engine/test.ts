@@ -35,7 +35,7 @@ import { migrateIconNames, applyIconMap, iconCoverage, mappedIcon, type BrandIco
 import { componentDescription, standaloneComponentDescription } from './figma-description';
 import { componentGlyph } from './component-glyphs';
 import { iconArtDuplicates } from './icon-art';
-import { parseStandardDesignMd, standardToBrandInput, applyXPrism3, isStandardDesignMd, xPrism3Warnings } from './standard-design-md';
+import { idFromName, parseStandardDesignMd, standardToBrandInput, applyXPrism3, isStandardDesignMd, xPrism3Warnings } from './standard-design-md';
 import { classifyColors } from './classify-colors';
 import { SLIDER_STOPS, TRAITS, TRAIT_OPPOSITES, resolveVocabulary } from './vocabulary';
 import { leverManifest, leverGroups, buildLeverManifest, identityFields } from './levers';
@@ -61,7 +61,7 @@ import { buildAiMetadata } from './ai-metadata';
 import { validate as validateJsonSchema } from './json-schema-lite';
 import { handleRpc, callTool, toolDefs, manifestRootKeys, summarizeDescription, LATEST_PROTOCOL_VERSION, SERVER_INFO } from './mcp';
 import { ENGINE_VERSION, CONTRACT_VERSION, COMPONENT_CONTRACT_VERSION, COMPONENT_SCHEMA_VERSION, classify, contractVersionDrift, satisfiesBump, DEPRECATIONS, REASSIGNED_PATHS } from './version';
-import { renameMap, validateRenameMap, planVariableRenames, planCollectionRenames, composeVariableRenames, projectionsOf, PROJECTED_ROOTS, isRefusal, COLLECTION_RENAMES, type RenameMap } from './rename-map';
+import { deriveVariableRenames, renameMap, validateRenameMap, planVariableRenames, planCollectionRenames, composeVariableRenames, projectionsOf, PROJECTED_ROOTS, isRefusal, COLLECTION_RENAMES, type RenameMap } from './rename-map';
 import {
   MATERIALIZATION_RENAMES, MATERIALIZATION_DELETIONS, accountFor, accountForDiffDriven, isTotal, keysFromEmittedFile, parseVarKey, varKey,
   recollect, recollectAll, ACCOUNTING_COLLECTION_MOVES,
@@ -104,7 +104,7 @@ import { FileShim } from '../../apps/plugin/file-shim';
 import { readStamps, auditStamps, onlyFilledStamps } from './rename-stamp-audit';
 import { readReaderSummary } from './reader-summary-audit';
 import { readerSummary } from './release-notes';
-import { fillStamps, STAMP_FILES } from '../../fold-stamps';
+import { fillContractStamps, fillStamps, STAMP_FILES } from '../../fold-stamps';
 import type { AnatomyPlan, ButtonLayout } from './anatomy-figma';
 import { planToPluginJs, planSetToPluginJs, planSetChunks, settleChunks, stripPayloadComments, SET_CHUNK_BYTES } from './anatomy-paste';
 // The component registry (#742, `docs/38` Arc 3). `componentDefs` is the set — the per-def loop below
@@ -13976,6 +13976,14 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
   ok(refusal('  Primary: "#ff0000"\n') === "colors: 'primary' and 'Primary' are the same color name, so only one can be used. Remove or rename one." && refusal('  accent: "#ff0000"\n  Accent: "#00ff00"\n') === '',
     `standard/two cases: a color this format reads, given twice in two cases, is refused, and an unused one is not (got ${JSON.stringify([refusal('  Primary: "#ff0000"\n'), refusal('  accent: "#ff0000"\n  Accent: "#00ff00"\n')])})`);
 }
+// AN ACCENTED NAME KEEPS ITS LETTERS IN THE FILE NAMES (#6210). The ids are typed here.
+// MUTATIONS, each failing here by name: `normalize('NFD')` dropped → `brand id/accents`; `LETTERS` not applied → the same.
+{
+  const IDS: Array<[string, string]> = [['Église', 'eglise'], ['Ünï Cödé', 'uni-code'], ['E\u0301glise', 'eglise'], ['Ångström & Søn', 'angstrom-son'], ['Łódź', 'lodz'], ['Weiß Æther Œuvre', 'weiss-aether-oeuvre'], ['İzmir Işık', 'izmir-isik'],
+    ["Joe's Diner", 'joes-diner'], ['Acme Corp', 'acme-corp'], ['  -Acme--2-  ', 'acme-2'], ['日本', 'brand'], ['', 'brand']];
+  const off = IDS.filter(([name, id]) => idFromName(name) !== id).map(([name, id]) => `${name}: ${idFromName(name)}, not ${id}`);
+  ok(off.length === 0, `brand id/accents: a name's accented letters keep their letter, and a plain name's id is what it was (${off.join('; ') || `all ${IDS.length}`})`);
+}
 // #5325: the validator reads `anyOf`; an outlineHoverFill mode with neither hover nor sets is refused at the schema step.
 {
   const base = readExampleBrand('./examples/harbor.design.md');
@@ -15031,8 +15039,8 @@ arm: {
     'border-width.heavy': [['a progress track', 'progress', 'track-height'], ['a medium slider\'s track', 'slider', 'size.medium.thickness']],
     'border-width.x-heavy': [['a large slider\'s track', 'slider', 'size.large.thickness'], ['A medium slider\'s track uses `border-width.heavy`', 'slider', 'size.medium.thickness', 'border-width.heavy']],
     'focus.ring.width': [['the thickness of the focus ring', 'focus-ring', 'width'], ['a field\'s border while the field has focus', 'text-field', 'border-width.focus-visible']],
-    'focus.ring.offset': [['a button', 'button', 'ring-offset'], ['a checkbox', 'checkbox-control', 'ring-offset'], ['a link', 'link', 'ring-offset'], ['An accordion header or a navigation item uses `focus.ring.offset-field`', 'accordion', 'ring-offset', 'focus.ring.offset-field'], ['An accordion header or a navigation item uses `focus.ring.offset-field`', 'nav-item', 'ring-offset', 'focus.ring.offset-field']],
-    'focus.ring.offset-field': [['an accordion header', 'accordion', 'ring-offset'], ['a navigation item', 'nav-item', 'ring-offset'], ['A button uses `focus.ring.offset`', 'button', 'ring-offset', 'focus.ring.offset']],
+    'focus.ring.offset': [['a button', 'button', 'ring-offset'], ['a checkbox', 'checkbox-control', 'ring-offset'], ['a link', 'link', 'ring-offset'], ['An accordion header, a menu item, a navigation item or a tab uses `focus.ring.offset-field`', 'accordion', 'ring-offset', 'focus.ring.offset-field'], ['An accordion header, a menu item, a navigation item or a tab uses `focus.ring.offset-field`', 'menu-item', 'ring-offset', 'focus.ring.offset-field'], ['An accordion header, a menu item, a navigation item or a tab uses `focus.ring.offset-field`', 'nav-item', 'ring-offset', 'focus.ring.offset-field'], ['An accordion header, a menu item, a navigation item or a tab uses `focus.ring.offset-field`', 'tab-item', 'ring-offset', 'focus.ring.offset-field']],
+    'focus.ring.offset-field': [['an accordion header', 'accordion', 'ring-offset'], ['a menu item', 'menu-item', 'ring-offset'], ['a navigation item', 'nav-item', 'ring-offset'], ['a tab', 'tab-item', 'ring-offset'], ['A button uses `focus.ring.offset`', 'button', 'ring-offset', 'focus.ring.offset']],
     'focus.ring.style': [['The line style of the focus ring', 'focus-ring', 'style']],
     'size.md.min-height': [['A menu item', 'menu-item', 'min-height'], ['a navigation item', 'nav-item', 'min-height'], ['a slider', 'slider', 'control-height'], ['A button and a field take the height of their own step, such as `size.md.height`', 'button', 'size.medium.height', 'size.md.height'], ['A button and a field take the height of their own step, such as `size.md.height`', 'text-field', 'size.medium.height', 'size.md.height'], ['a medium field keeps a tap area this tall', 'text-field', 'size.medium.height', 'size.md.height']],
     // #5837: who takes each height. `xs` and `xl` are the two ends no control takes.
@@ -15112,7 +15120,7 @@ arm: {
       for (const [where, t] of [['$description', e.$description], ['Figma', icons[k] ?? '']]) if (!t.toLowerCase().includes(use)) oneFact5741.push(`${b} ${k}: the sidecar says "${use}", and its ${where} says "${t}"`);
     }
     for (const [where, t] of [['when_to_use', ai.layout['focus.ring.offset-field'].when_to_use], ['$description', ai.layout['focus.ring.offset-field'].$description], ['Figma', focus['focus.ring.offset-field'] ?? '']])
-      if (!/accordion header or (?:a )?navigation item/.test(t) || !/own edge/.test(t) || /\bfields?\b/.test(t.replace(/`[^`]*`/g, ''))) oneFact5837.push(`${b} ${where}: "${t}"`);
+      if (!/accordion header, (?:a )?menu item, (?:a )?navigation item or (?:a )?tab\b/.test(t) || !/own edge/.test(t) || /\bfields?\b/.test(t.replace(/`[^`]*`/g, ''))) oneFact5837.push(`${b} ${where}: "${t}"`);
     for (const [k, rows] of Object.entries(MOVES)) for (const [phrase, pattern, element] of rows) {
       claims++;
       const preset = ai.motion_patterns[pattern]?.tracks.find((x: any) => x.element === element)?.preset.replace('motion.preset.', '') ?? '';
@@ -15135,9 +15143,9 @@ arm: {
   ok(examples.length === 0 && claims > 250, `#689 examples: a component is named only for a token it binds (${claims} claims)${say(examples)}`);
   ok(unused.length === 0, `#689 unused: an entry says no component uses it exactly when none does${say(unused)}`);
   ok(oneFact5741.length === 0 && iconSteps === BRANDS.length * 7, `#5741 one fact: each icon.size step says what takes it in the same words in DTCG, Figma and the sidecar (${iconSteps} steps)${say(oneFact5741)}`);
-  // The hosts of the edge offset, read off the defs: no field is one, and the two the sentence names are all of them.
+  // The hosts of the edge offset, read off the defs: no field is one, and the four the sentence names are all of them (#5483).
   const edgeHosts = componentDefs.filter((d) => (d.tokens as Record<string, string>)['ring-offset'] === 'focus.ring.offset-field').map((d) => d.id).sort().join();
-  ok(oneFact5837.length === 0 && edgeHosts === 'accordion,nav-item', `#5837 focus.ring.offset-field names its hosts, an accordion header and a navigation item, and no field, in DTCG, Figma and the sidecar (hosts: ${edgeHosts})${say(oneFact5837)}`);
+  ok(oneFact5837.length === 0 && edgeHosts === 'accordion,menu-item,nav-item,tab-item', `#5837 #5483 focus.ring.offset-field names its hosts, an accordion header, a menu item, a navigation item and a tab, and no field, in DTCG, Figma and the sidecar (hosts: ${edgeHosts})${say(oneFact5837)}`);
   // The two detectors on the sentences the audit found, so neither can go quiet.
   const put = (re: RegExp, f: (k: string) => string) => Object.fromEntries(Object.entries(sample).map(([k, e]) => [k, re.test(k) ? { ...e, text: f(k) } : e]));
   const old = genericIn(put(/^radius\./, () => 'Corner rounding of surfaces and controls.')), swapped = genericIn(put(/^radius\./, (k) => `The corner of a part that uses \`${k}\`, the ${k.split('.')[1]} step.`));
@@ -24179,6 +24187,14 @@ arm: {
         ok(!without({}) && without({ minHeight: undefined }) && without({ layout: { ...(lead.layout as object), align: 'start' } }),
           '#5483 firstLine: a glyph smaller than the line is refused unless its cell is the line\'s height and centers it');
       }
+      // #5483 (owner decision 9 A), #6036: Menu item's and Tab item's rings are drawn inside the edge, on every focused member,
+      // so one never covers its neighbor and a scrolling tab list never cuts it off. The variable is a literal.
+      for (const [id, want] of [['menu-item', 3], ['tab-item', 6]] as const) {
+        const focused = figmaAnatomySet(componentDefs.find((x) => x.id === id)!, {}).filter((p) => p.coord.state === 'focus-visible');
+        const got = focused.map((p) => p.root.children.find((k) => k.name === 'focusRing')).map((r) => `${r?.absoluteInset} + ${r?.absoluteStrokeInset ?? 'no stroke'}`);
+        ok(focused.length === want && got.every((g) => g === 'focus/ring/offset-field + no stroke'),
+          `#5483 ${id} focus ring: drawn inside the item's edge on all ${focused.length} focused members (got ${[...new Set(got)].join(', ')})`);
+      }
       // K2: the highlight against the panel, recomputed from the emitted trees (never from the def's own claim). It does
       // not clear 3:1 in any committed brand and mode, so K2 is A: a focus-visible item draws the FocusRing as well.
       const OUT = join(HERE, 'out');
@@ -24198,7 +24214,7 @@ arm: {
         return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).concat(h.length === 8 ? parseInt(h.slice(6, 8), 16) / 255 : 1);
       };
       const lum = (c: number[]) => [0, 1, 2].map((i) => (c[i] <= 0.04045 ? c[i] / 12.92 : ((c[i] + 0.055) / 1.055) ** 2.4)).reduce((a, x, i) => a + x * [0.2126, 0.7152, 0.0722][i], 0);
-      let best = 0, cells = 0;
+      let best = 0, cells = 0, ringLow = Infinity, ringAt = '';
       const noWash: string[] = [];
       for (const f of readdirSync(OUT).filter((n) => n.endsWith('.base.tokens.json'))) {
         const brand = f.split('.')[0];
@@ -24217,15 +24233,19 @@ arm: {
           const comp = [0, 1, 2].map((i) => wash[i] * wash[3] + panel[i] * (1 - wash[3]));
           const a = lum(comp), b = lum(panel);
           best = Math.max(best, (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)); cells++;
+          // #5483: the ring is inside the item, so its inner side meets the highlight, not the panel.
+          const r = lum(rgb(res('color.border.focus'))), onWash = (Math.max(r, a) + 0.05) / (Math.min(r, a) + 0.05);
+          if (onWash < ringLow) { ringLow = onWash; ringAt = `${brand}/${m}`; }
         }
       }
       // #4123: the reader is held on the handoff's object form, typed here, and on the committed handoff actually reaching
-      // it (two object reads per cell), so a reader that only parses strings fails here by name.
+      // it (three object reads per cell), so a reader that only parses strings fails here by name.
       const committedObjectReads = objectReads;
       const typed = (() => { try { return rgb({ colorSpace: 'srgb', components: [0.2, 0.4, 0.6], alpha: 0.5 }); } catch { return null; } })();
-      ok(JSON.stringify(typed) === JSON.stringify([0.2, 0.4, 0.6, 0.5]) && cells > 0 && committedObjectReads === 2 * cells,
-        `#4123 K2 reader: the #4007 K2 arm reads a DTCG 2025.10 color object (srgb components + alpha), and every committed panel and wash it read was one (got ${JSON.stringify(typed)}; ${committedObjectReads} object reads over ${cells} cells)`);
+      ok(JSON.stringify(typed) === JSON.stringify([0.2, 0.4, 0.6, 0.5]) && cells > 0 && committedObjectReads === 3 * cells,
+        `#4123 K2 reader: the #4007 K2 arm reads a DTCG 2025.10 color object (srgb components + alpha), and every committed panel, wash and ring it read was one (got ${JSON.stringify(typed)}; ${committedObjectReads} object reads over ${cells} cells)`);
       ok(cells >= 20 && best < 3, `#4007 K2: the item highlight (neutral hover wash over the raised panel) stays under 3:1 against the panel in every brand and mode, so the ring is drawn (best ${best.toFixed(2)}:1 over ${cells} cells; no wash to measure: ${noWash.join(', ') || 'none'})`);
+      ok(cells >= 20 && ringLow >= 3, `#5483 menu-item ring on the highlight: the focus ring is at least 3:1 on the item's own highlight in every brand and mode (lowest ${ringLow.toFixed(2)}:1, ${ringAt})`);
       const ring = item.anatomy.parts.focusRing;
       ok(ring?.kind === 'absolute' && ring.nests === 'focus-ring' && ring.when === 'focus-visible' && item.tokens['default.overlay.focus-visible'] === 'color.interactive.neutral.overlay.hover',
         '#4007 K2 A: a focus-visible item shows the highlight and the shared focus ring');
@@ -38783,16 +38803,17 @@ arm: {
       ok(!!healed && healed.status === 0 && written === 'contractVersion,note,corpus,guaranteed,brandDependent,deprecations,reassigned',
         `#1807 contract CLI: --accept writes the baseline WITHOUT engineVersion (${healed ? `exit ${healed.status}, keys ${written}` : 'not run: the injection did not hold'})`);
       // The repair must not become a bypass (review of #1817): a baseline carrying the retired field AND
-      // a guaranteed path the engine no longer emits is a MAJOR change at an unraised CONTRACT_VERSION.
-      // `--accept` must refuse it exactly as it would without the field, and leave the file untouched;
+      // a guaranteed path the engine no longer emits is a MAJOR change. Since #5976 `--accept` records it at the same
+      // number and says which class the change note owes, exactly as it would without the field;
       // `--check` must report both the field and the MAJOR change in one run. `aaa.retired-1807` is a
       // literal path no brand emits, so from the live side it reads as a removal.
       const both = { engineVersion: '0.213.0', guaranteed: { 'aaa.retired-1807': 'color', ...live.guaranteed } };
       const bypass = injectionHeld ? runCli('--accept', CONTRACT_VERSION, both) : undefined;
-      ok(!!bypass && bypass.status === 1 && bypass.untouched
-        && bypass.out.includes(`✗ this change is MAJOR but CONTRACT_VERSION is still ${CONTRACT_VERSION} (baseline ${CONTRACT_VERSION}).`)
-        && bypass.out.includes('REMOVED  aaa.retired-1807'),
-        `#1807 contract CLI: --accept on a baseline with engineVersion AND a removed guaranteed path refuses with the MAJOR message and leaves the file byte-identical (${bypass ? `exit ${bypass.status}, untouched ${bypass.untouched}` : 'not run: the injection did not hold'})`);
+      ok(!!bypass && bypass.status === 0 && !bypass.untouched
+        && bypass.out.includes('Declare it in your change note, under `engine:`: `token-contract: breaking`.')
+        && bypass.out.includes('REMOVED  aaa.retired-1807')
+        && JSON.parse(readFileSync(fixture, 'utf8')).contractVersion === CONTRACT_VERSION,
+        `#5976 contract CLI: --accept over a removed guaranteed path records it at the same number, names the path and prints the class to declare, breaking (${bypass ? `exit ${bypass.status}, untouched ${bypass.untouched}` : 'not run: the injection did not hold'})`);
       const bothCheck = runCli('--check', CONTRACT_VERSION, both);
       ok(bothCheck.status === 1
         && bothCheck.out.includes('✗ the baseline carries a retired `engineVersion` field (#1807).')
@@ -46868,6 +46889,19 @@ arm: {
       && folded.renames.includes("since: '0.27.0'") && foldAudit.length === 0,
     `#1816 fold: fillStamps fills each quoted placeholder with the fold's version, leaves every concrete stamp, and the audit accepts the result (counts ${filled.renames.count}/${filled.collections.count}/${filled.tests.count}; audit: ${foldAudit.join(' | ') || 'clean'})`);
 
+  // #5976: a token deprecation's `since` is the contract number, filled in both spellings, and nothing else is. Typed.
+  {
+    const P = '{{CONTRACT' + '_VERSION}}';
+    const src = `// the ${P} placeholder\nexport const PENDING = '${P}';\n{ path: 'a', since: '${P}' }, { path: 'b', since: '4.0.0' }\n  "since": "${P}"\n`;
+    const got = fillContractStamps(src, '20.0.0');
+    ok(got.count === 2 && got.out === `// the ${P} placeholder\nexport const PENDING = '${P}';\n{ path: 'a', since: '20.0.0' }, { path: 'b', since: '4.0.0' }\n  "since": "20.0.0"\n`,
+      `#5976 fold: a pending contract since is filled in version.ts and in the baseline, and the constant and prose that name the placeholder stay (${got.count} filled)`);
+    // A build made between two releases carries an entry no fold has numbered. It is read as the newest, in either order.
+    const row = (since: string) => ({ path: 'color.text.retired-5976', replacedBy: 'color.text.primary', since });
+    const reads = (...rows: string[]) => { try { return deriveVariableRenames(rows.map(row)).map((r) => r.since).join(); } catch (e) { return (e as Error).message; } };
+    ok(reads('8.0.0', P) === P && reads(P, '8.0.0') === P && reads(P) === P && reads('8.0.0', '19.0.0') === '19.0.0',
+      `#5976 rename-map: a rename made since the last release is read, and as newer than every numbered one (${reads('8.0.0', P)} / ${reads(P, '8.0.0')} / ${reads('8.0.0', '19.0.0')})`);
+  }
   // fillStamps replaces the QUOTED placeholder only, every occurrence, and never the bare one in prose.
   const prose = `// write ${P} as the since\nconst a = { since: ${QP} };\nconst b = { since: ${QP} };`;
   const fp = fillStamps(prose, '1.2.3');
@@ -47275,6 +47309,24 @@ arm: {
       put(p, `${JSON.stringify(surface, null, 2)}\n`);
       put('packages/engine/changes/replay-main-reader.md', `---\nengine: minor\n---\nThe #2875 replay's note.\n\nReader summary:\n- \`badge\`, \`divider\`: ${READER}\n`);
     }
+    // #5976: two notes declare contract changes, one of each class for the component contract, and a deprecation waits for
+    // its number. The numbers before are set here, so the ones after are typed, not derived.
+    const PENDING_SINCE = '{{CONTRACT' + '_VERSION}}';
+    {
+      const swap = (p: string, pairs: [RegExp, string][]) => {
+        let t = readFileSync(join(clone, p), 'utf8');
+        for (const [re, to] of pairs) { if (!re.test(t)) throw new Error(`#5976 replay: ${p} has nothing matching ${re}`); t = t.replace(re, to); }
+        writeFileSync(join(clone, p), t);
+      };
+      swap('packages/engine/version.ts', [[/^export const CONTRACT_VERSION = '[^']+';/m, "export const CONTRACT_VERSION = '40.2.0';"],
+        [/^export const COMPONENT_CONTRACT_VERSION = '[^']+';/m, "export const COMPONENT_CONTRACT_VERSION = '30.4.1';"],
+        [/(path: 'icon\.size\.xs', replacedBy: 'icon\.size\.2xs', since: ')[^']+/, `$1${PENDING_SINCE}`]]);
+      swap('packages/engine/schema/token-contract.json', [[/^  "contractVersion": "[^"]+"/m, '  "contractVersion": "40.2.0"'],
+        [/("path": "icon\.size\.xs",\s+"replacedBy": "icon\.size\.2xs",\s+"since": ")[^"]+/, `$1${PENDING_SINCE}`]]);
+      swap('packages/engine/schema/component-contract.json', [[/^  "componentContractVersion": "[^"]+"/m, '  "componentContractVersion": "30.4.1"']]);
+      put('packages/engine/changes/replay-main-breaking.md', '---\nengine: minor\ntoken-contract: breaking\ncomponent-contract: additive\n---\nThe #5976 replay\'s breaking note.\n');
+      put('packages/engine/changes/replay-main-fix.md', '---\nengine: patch\ncomponent-contract: fix\n---\nThe #5976 replay\'s fix.\n');
+    }
     note('replay-main-minor', 'minor'); fragment('replay-main-minor'); const m0 = commit('m0: a pending minor note');
     git(['checkout', '-q', '-b', 'poc', m0]); fragment('replay-poc-own'); const p0 = commit('p0: the branch\'s own entry');
     git(['update-ref', 'refs/remotes/origin/poc', p0]);
@@ -47285,6 +47337,20 @@ arm: {
     ok(regenRan.length === KEPT_STEPS.length && regenRan.every((r, i) => r.startsWith(`${KEPT_STEPS[i]} ok (`)),
       `#4236 the replay's fold runs regen over the stamped token and Figma trees only, and each step writes (ran: ${JSON.stringify(regenRan)})`);
     commit('m1: the fold');
+    {
+      const at = (p: string) => readFileSync(join(clone, p), 'utf8');
+      const v = at('packages/engine/version.ts'), tokens = JSON.parse(at('packages/engine/schema/token-contract.json')) as { contractVersion: string; reassigned: { since: string }[] };
+      const parts = JSON.parse(at('packages/engine/schema/component-contract.json')) as { componentContractVersion: string };
+      ok(v.includes("\nexport const CONTRACT_VERSION = '41.0.0';\n") && v.includes("\nexport const COMPONENT_CONTRACT_VERSION = '30.5.0';\n")
+          && tokens.contractVersion === '41.0.0' && parts.componentContractVersion === '30.5.0',
+        `#5976 fold: one number per release for each contract, by the highest class the notes declare: 40.2.0 at breaking is 41.0.0, 30.4.1 at additive over fix is 30.5.0 (${tokens.contractVersion}, ${parts.componentContractVersion})`);
+      ok(v.includes("replacedBy: 'icon.size.2xs', since: '41.0.0'") && tokens.reassigned.some((r) => r.since === '41.0.0') && v.includes(`export const PENDING_CONTRACT = '${PENDING_SINCE}';`),
+        '#5976 fold: the pending deprecation takes the number the fold assigns, in version.ts and in the baseline');
+      ok(at('packages/engine/CHANGELOG.md').includes('\nToken contract 40.2.0 → 41.0.0 (breaking).\nComponent contract 30.4.1 → 30.5.0 (additive).\n'),
+        '#5976 fold: the changelog names both numbers and what moved them');
+      const gate = tsx('packages/engine/lint-contract-version.ts', {});
+      ok(gate.status === 0 && gate.out.includes('the fold\'s number, exactly'), `#5976 contract gate: the fold's own output passes on main's push run (exit ${gate.status}: ${said(gate, /FOLD NUMBER|RELEASE|STAMP|✓ the fold|❌/)})`);
+    }
     note('replay-main-patch', 'patch'); fragment('replay-main-patch'); const m2 = commit('m2: a patch note');
     git(['update-ref', 'refs/remotes/origin/main', m2]);
     git(['checkout', '-q', '-b', 'refresh', p0]); git(['merge', '-q', '--no-ff', '-m', 'refresh from main', m2]);
