@@ -714,7 +714,7 @@ const RAIL_R1 = {
     // `foreground.brand-subtle` (primary 025, #f2f7ff) read 1.08:1 off the page, fainter than R1's boards.
     sel: { fill: '#dfe9f9', icon: '#0060e2', label: '#0d0d0e', weight: '600' }, line: '#e9e9e9' },
   dark: { rest: { fill: null, icon: '#a6a7a9', label: '#a6a7a9', weight: '400' }, hover: { fill: '#212223', icon: '#e9e9e9', label: '#e9e9e9', weight: '400' },
-    sel: { fill: '#000a29', icon: '#6ba1f8', label: '#e9e9e9', weight: '600' }, line: '#424346' },   // primary 950 and 300 on #026DFD (#5185 slice E, #5792)
+    sel: { fill: '#000a29', icon: '#66a1fe', label: '#e9e9e9', weight: '600' }, line: '#424346' },   // primary 950 and 300 on #026DFD (#5185 slice E, #5792; 300 was #6ba1f8 before #5976)
 };
 /** #4803's ORACLE for a held segmented control's selected segment (the owner, 2026-12-02, comment 7357992777; on the
  *  review, 2026-12-03, comment 7366664118): it keeps the live ink, its edge dims, and its interior stays GRAY, not the
@@ -11989,7 +11989,7 @@ const DEPTH_COPY = {
 /** Each lever, by hook, drawn once (represented, not counted); since #4812 Shadow tint's too, with no Show advanced. */
 const DEPTH_LEVERS = ['lever-shadow-softness'];
 /** #4571: Motion's levers, each drawn once. */
-const MOTION_LEVERS = ['lever-motion-personality-tempo', 'lever-motion-personality-easing-roles', 'lever-motion-personality-presets'];
+const MOTION_LEVERS = ['lever-motion-personality-tempo', 'lever-motion-personality-feel', 'lever-motion-personality-easing-roles', 'lever-motion-personality-presets'];
 const EASING_ROLES = ['default', 'enter', 'exit', 'emphasized'];
 const CURVES = ['linear', 'standard', 'decelerate', 'accelerate', 'expressive', 'calm'];
 /** #4812: Depth's levers and preview are on Shape & depth's page. */
@@ -13102,6 +13102,54 @@ if (runs('4571')) for (const host of ['web', 'figma']) for (const reduced of [fa
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where} wall: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+/** #5484 (Q-MO2 A): Speed and Feel. What each feel writes is a literal typed here, as the owner approved it, read back from the
+ *  persisted brand (web) or the posts (figma holds none until a press). Mutations this fails by name: Custom always offered →
+ *  `#5484 <host>: Feel offers three sets …`; the mix not kept → `#5484 web: Custom puts the brand's own mix back …`; Feel live
+ *  in Dark → `#5484 <host>: previewing Dark, Feel is held …`. */
+const FEELS_5484 = { lively: { easingRoles: { default: 'expressive' }, presets: { move: { easing: 'spring.bouncy' } } }, calm: { easingRoles: { default: 'calm', emphasized: 'standard' } } };
+const feelNow5484 = (page) => page.evaluate(() => { const g = document.querySelector('[data-p3="feel"]'); return { label: g.getAttribute('aria-label'), offers: [...g.querySelectorAll('[role="radio"]')].map((b) => b.textContent), on: g.querySelector('[aria-checked="true"]')?.textContent ?? null, live: g.querySelectorAll('[role="radio"]:not(:disabled)').length }; });
+if (runs('4571')) for (const host of ['web', 'figma']) {
+  const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
+  try {
+    await openMotion(page);
+    const at = await feelNow5484(page);
+    ok(JSON.stringify(at) === JSON.stringify({ label: 'Feel', offers: ['Calm', 'Balanced', 'Lively'], on: 'Balanced', live: 3 }), `#5484 ${host}: Feel offers three sets, on Balanced, with no Custom for a brand with no mix (${JSON.stringify(at)})`);
+    const speed = await page.evaluate(() => { const l = document.querySelector('[data-p3="lever-motion-personality-tempo"]'); return [l.querySelector('[role="radiogroup"]').getAttribute('aria-label'), [...l.querySelectorAll('[role="radio"]')].map((b) => b.textContent)]; });
+    ok(JSON.stringify(speed) === '["Speed, Light",["Snappy","Standard","Relaxed"]]', `#5484 ${host}: Speed keeps its three stops (${JSON.stringify(speed)})`);
+    if (host === 'web') {
+      const motion = async () => (await persisted(page))?.motionPersonality ?? null;
+      const b0 = await persisted(page);
+      const pick = async (role, want) => { await hooks.click(page.locator(`[data-p3="${role}"]`)); await waitPersisted(page, want); };
+      await pick('feel-lively', (b) => b.motionPersonality?.presets?.move?.easing === 'spring.bouncy');
+      const { tempo: _t, ...lively } = await motion();
+      const tile = await page.evaluate(() => ({ marks: document.querySelectorAll('[data-p3="motion-tile-custom"]').length, own: document.querySelectorAll('[data-p3="motion-own-values"]').length, focus: document.activeElement?.dataset.p3 }));
+      ok(JSON.stringify(lively) === JSON.stringify(FEELS_5484.lively) && JSON.stringify(tile) === '{"marks":0,"own":0,"focus":"feel-lively"}',
+        `#5484 web: Lively writes its set, marks no tile Custom and keeps focus (${JSON.stringify([lively, tile])})`);
+      await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowLeft');
+      await waitPersisted(page, (b) => b.motionPersonality?.easingRoles?.default === 'calm');
+      const { tempo: _u, ...calm } = await motion();
+      ok(JSON.stringify(calm) === JSON.stringify(FEELS_5484.calm), `#5484 web: two presses of the left arrow take it to Calm, which leaves nothing of Lively's (${JSON.stringify(calm)})`);
+      await pick('feel-balanced', (b) => !b.motionPersonality?.easingRoles);
+      ok(JSON.stringify(await persisted(page)) === JSON.stringify(b0), '#5484 web: back on Balanced the brand is the one loaded');
+      // A mix: one role taken off its set by hand.
+      await hooks.click(page.locator('[data-p3="easing-pick"][data-role="exit"]'));
+      await hooks.click(page.locator('[data-p3="value-picker-value"]:has([data-curve="calm"])'));
+      await waitPersisted(page, (b) => b.motionPersonality?.easingRoles?.exit === 'calm');
+      const mixed = await feelNow5484(page), mixLine = await page.locator('[data-p3="feel-mix"]').count(), b1 = await persisted(page);
+      ok(JSON.stringify([mixed.on, mixed.offers.at(-1), mixLine]) === '["Custom","Custom",1]', `#5484 web: a role moved by hand reads as Custom, and says so (${JSON.stringify([mixed, mixLine])})`);
+      await pick('feel-lively', (b) => b.motionPersonality?.easingRoles?.exit === undefined && b.motionPersonality?.easingRoles?.default === 'expressive');
+      ok((await feelNow5484(page)).offers.at(-1) === 'Custom', '#5484 web: a feel over a mix keeps Custom one press away');
+      await pick('feel-custom', (b) => b.motionPersonality?.easingRoles?.exit === 'calm');
+      ok(JSON.stringify(await persisted(page)) === JSON.stringify(b1), `#5484 web: Custom puts the brand's own mix back, byte for byte (${JSON.stringify(await motion())})`);
+    }
+    await chooseMode(page, 'dark');
+    const held = await feelNow5484(page), line = await page.locator('[data-p3="feel-brand-wide"]').count();
+    ok(held.live === 0 && held.on !== null && line === 1, `#5484 ${host}: previewing Dark, Feel is held, shows the brand's and says why (${JSON.stringify([held, line])})`);
+    ok(errors.length === 0, `#5484 ${host} Feel: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `#5484 ${host} Feel: the case stopped at a step that threw — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
 
@@ -16896,7 +16944,7 @@ const EXPECT_HEADINGS = {
     L1: ['Motion', 'Presets'],
     // Each preset's name heads its row at L2, as a Type card's name does; its slot rows are name-and-token rows.
     // The owner's 2026-11-27 fix: the presets' lever is promoted into the Presets title (BG1 A), so "Motion presets" is no L2 here.
-    L2: ['Motion tempo', 'Easing per motion role', 'state', 'fade', 'crossfade', 'move', 'reveal', 'draw', 'surface', 'expand', 'step', 'settle', 'pop', 'press'],
+    L2: ['Speed', 'Feel', 'Easing per motion role', 'state', 'fade', 'crossfade', 'move', 'reveal', 'draw', 'surface', 'expand', 'step', 'settle', 'pop', 'press'],
   },
   layout: {
     L1: ['Breakpoints', 'Grid', 'Containers'],
@@ -27969,7 +28017,7 @@ if (runs('3977')) {
 //     → `#4810 … Update file's selected tab keeps its underline in its text ink, not the tool accent …`, and the rule's own arm by name.
 // The values follow Prism3's accent (owner decision 7, 2026-12-09, #5205): violet #6028d0 / #a495f9 until #5185 slice E
 // moved the accent to sky; teal since, typed from the owner's accepted values.
-const TOOL_ACCENT = { light: 'rgb(0, 99, 135)', dark: 'rgb(62, 181, 234)' };   // #006387, #3eb5ea
+const TOOL_ACCENT = { light: 'rgb(0, 99, 135)', dark: 'rgb(51, 182, 236)' };   // #006387, #33b6ec (#3eb5ea until accent 300 held its strength, #5976)
 const rgbOfHex = (h) => `rgb(${parseInt(h.slice(1, 3), 16)}, ${parseInt(h.slice(3, 5), 16)}, ${parseInt(h.slice(5, 7), 16)})`;
 // The tab's rule, then #5825's progress fills (owner decision, 2026-12-22). A bar's `background` shorthand holds a `var()`, and
 // Chromium drops the rule for the pseudo-element it does not know (Firefox's), so three are read. #5867: and the ring on the row an update is writing.
@@ -36298,7 +36346,6 @@ for (const [theme, w, h] of [['light', 1280, 900], ['dark', 380, 420]]) {
       return { mid: Math.abs(b.left + b.width / 2 - (innerWidth + rail) / 2) <= 1, clear: b.left - rail >= 15.5, foot: Math.round(innerHeight - b.bottom), inside: b.left >= 0 && b.right <= innerWidth && t.scrollWidth <= t.clientWidth, top: t.contains(m) }; });
     ok(place.mid && place.clear && place.foot === 16 && place.inside && place.top, `${where}: #5866 the toast sits at the middle of the foot, whole, over the page and clear of the left rail (${JSON.stringify(place)})`);
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `5866-ends-finished-${theme}-${w}.png`) });
-    check(await measure(page, `${where} / toast`, 'figma', w), `${where} / toast`, columnOf('figma', w), w === 380 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR);
     // The rail leaves a second after a run (#5823), and gives the bar its width back.
     await railGone(page);
     await settle(page);
@@ -36327,6 +36374,9 @@ for (const [theme, w, h] of [['light', 1280, 900], ['dark', 380, 420]]) {
     await page.mouse.move(2, 2);
     await page.waitForTimeout(6300);
     const focused = (await endsRead(page)).toast !== null;
+    // Measured while focus holds it: the measuring can take longer than the six seconds it stays (review of #6354).
+    check(await measure(page, `${where} / toast`, 'figma', w), `${where} / toast`, columnOf('figma', w), w === 380 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR);
+    ok((await endsRead(page)).toast !== null, `${where}: #5866 the toast was up for the whole of its measuring`);
     await page.evaluate(() => document.activeElement.blur());
     const left = await toastGone(page, 7000);
     ok(pointed && focused && left, `${where}: #5866 held: the toast waits while it is pointed at and while it has focus, then goes (${JSON.stringify([pointed, focused, left])})`);
@@ -36387,12 +36437,21 @@ for (const [theme, w, h] of [['light', 1280, 900], ['dark', 380, 420]]) {
     const ex = await overFoot(['dialog-confirm']);
     ok(footed(ex), `${where}: #5866 Export's foot: the toast sits just above it, and Download can be pressed (${JSON.stringify(ex)})`);
     if (SHOTS) await page.screenshot({ path: join(SHOTS, `5866-ends-export-${theme}-${w}.png`) });
-    // The page it stands on goes: it stays up, at the foot of the next.
-    await hooks.click(page.locator('[data-p3="rail-theme"]'));
+    // The page it stands on goes, by the keyboard, with the pointer at rest on the toast: it stays up, at the foot of the next.
+    const on = await page.locator('[data-p3="run-toast"]').boundingBox();
+    await page.mouse.move(on.x + 8, on.y + 8);
+    // Chromium can fail to say the pointer left a node that was moved from under it: a bare page shows it every time, this
+    // panel only sometimes (review of #6354). It is withheld here, so the arm below does not turn on that.
+    await page.evaluate(() => { window.__deaf = new AbortController(); addEventListener('pointerleave', (e) => e.stopImmediatePropagation(), { capture: true, signal: window.__deaf.signal }); });
+    await page.locator('[data-p3="rail-theme"]').focus();
+    await page.keyboard.press('Enter');
     await settle(page);
     const next = await page.evaluate(() => { const t = document.querySelector('[data-p3="run-toast"]'); return [!!t && t.checkVisibility(), t && Math.round(innerHeight - t.getBoundingClientRect().bottom)]; });
     // MUTATION: `moved.observe(…)` dropped (toast.ts) → this arm, by name.
     ok(next[0] && next[1] === 16, `${where}: #5866 the page changes under the toast: it stays up, at the next page's foot (${JSON.stringify(next)})`);
+    // MUTATION: `hold('pointer', false)` dropped from `place` (toast.ts) → this arm, by name.
+    ok(await toastGone(page, 7500), `${where}: #5866 the toast left from under the pointer: it still goes by itself`);
+    await page.evaluate(() => window.__deaf.abort());
     step = "Start's foot";
     const scan = spawnSync('npx', ['tsx', 'start-fixture.ts'], { cwd: STUDIO, encoding: 'utf8', maxBuffer: 1 << 26 });
     await hooks.click(page.locator('[data-p3="rail-start"]'));
