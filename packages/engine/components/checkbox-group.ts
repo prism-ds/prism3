@@ -87,11 +87,11 @@ export const checkboxGroup: ComponentDef = {
     { name: 'value', type: 'string[]', required: false, description: 'The controlled array of checked option values. The group owns it; each row\'s checked appearance is derived (checked = value.includes(row.value)), never wired on the row. Pair with onChange; use defaultValue for the uncontrolled form.' },
     { name: 'defaultValue', type: 'string[]', required: false, description: 'Uncontrolled initial selection. Never pre-check a consent option: consent has to be the user\'s own action.' },
     { name: 'onChange', type: '(value: string[], event) => void', required: false, description: 'Fires with the new value array when any row toggles. The group dispatches it; a row never owns its own onChange inside a group.' },
-    { name: 'required', type: 'boolean', default: false, required: false, description: 'Whether at least one option must be chosen. Off by default. Drives the nested FieldLabel\'s required marker and aria-required on the group. Group-level: a row inside a group never sets its own required. A form that marks the optional minority instead sets this false.' },
+    { name: 'required', type: 'boolean', default: false, required: false, description: 'Whether at least one option must be chosen. Off by default. Turns on the FieldLabel\'s required marker and adds "required" to the group\'s accessible name, such as "Notification preferences, required". Sets no aria-required, which the group role does not support. Group-level: a row inside a group never sets its own required. A form that marks the optional minority instead sets this false.' },
     { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'Scales the group — the label\'s type and every row (control square, label ramp, gap) together, passed into the nested FieldLabel and rows by follow, so the group scales with the rest of the form.' },
     { name: 'name', type: 'string', required: false, description: 'A shared control name so the set submits as one field and works uncontrolled in a native form.' },
     // THE FIELDS' VALIDATION API (owner Q354, #2751), over its first two values: the GROUP owns validation.
-    { name: 'validation', type: "enum: 'default' | 'error'", values: ['default', 'error'], default: 'default', required: false, description: 'The group\'s validation status. error passes to every row, which draws the danger border on each box, shows validationMessage under the options, and sets aria-invalid on the group. default is neutral. Set it here, never on one row.' },
+    { name: 'validation', type: "enum: 'default' | 'error'", values: ['default', 'error'], default: 'default', required: false, description: 'The group\'s validation status. error passes to every row, which draws the danger border on each box, and shows validationMessage under the options. Sets no aria-invalid, which the group role does not support: the message in the group\'s aria-describedby says the error. default is neutral. Set it here, never on one row.' },
     { name: 'validationMessage', type: 'string | node', required: false, description: 'The error text shown under the options at error, added to the group\'s aria-describedby after the description. Say what is wrong and how to fix it (SC 3.3.3): "Select at least one option", never "Invalid".' },
     { name: 'disabled', type: 'boolean', default: false, required: false, description: 'Disables the whole set — every row\'s input takes the native disabled, and the rows and the label dim. The group has no disabled treatment of its own.' },
   ],
@@ -307,7 +307,7 @@ export const checkboxGroup: ComponentDef = {
         class: 'not-projected',
         disposition: 'lowered',
         description:
-          'validationMessage — the error text is the code projection\'s; the Figma member at `status=error` shows FieldMessage\'s own placeholder text, which a designer overrides on the instance. aria-invalid on the group and the message\'s place in aria-describedby are DOM wiring the host owns, as on the fields.',
+          'validationMessage — the error text is the code projection\'s; the Figma member at `status=error` shows FieldMessage\'s own placeholder text, which a designer overrides on the instance. The message\'s place in the group\'s aria-describedby is DOM wiring the host owns, as on the fields. The group sets no aria-invalid, which its role does not support.',
       },
       {
         class: 'deferred',
@@ -386,7 +386,7 @@ export const checkboxGroup: ComponentDef = {
     ],
     keyboard: 'Each checkbox row is its own Tab stop and Space toggles it — the same model as a standalone Checkbox.Row, and the key difference from Radio.Group (one Tab stop, arrows within). The group adds no roving tabindex and no arrow navigation; it is a labeled container, not a single composite widget. Never override Enter (it submits the enclosing form).',
     focus: 'Focus lands on each row\'s control in turn; the group container is not itself focusable. On a validation error, move focus to the first invalid group (its label / first row) and announce the group-level message.',
-    aria: 'Prefer role="group" on a div plus aria-labelledby over <fieldset>/<legend>: both are valid, but fieldset has flexbox/grid quirks that make it hard to style, and role="group" keeps the layout freedom while preserving the shared-label announcement. The group owns required and error — aria-required and aria-invalid associate to the group and announce once, and the group\'s aria-describedby lists the description first, then the message, so a screen reader says the label, the description, the error, then the option; an individual row never owns its own required or error. The group passes its status to every row, so the rows show the error without each claiming it. Do not double-label: the rows carry their short labels, the group carries the decision.',
+    aria: 'Prefer role="group" on a div plus aria-labelledby over <fieldset>/<legend>: both are valid, but fieldset has flexbox/grid quirks that make it hard to style, and role="group" keeps the layout freedom while preserving the shared-label announcement. The group owns required and error, and each is announced once, for the group. A required group adds "required" to its accessible name, such as "Notification preferences, required", and an error message joins its aria-describedby. The group\'s aria-describedby lists the description first, then the message, so a screen reader says the label, the description, the error, then the option. It sets no aria-required and no aria-invalid, which the group role does not support. An individual row never owns its own required or error. The group passes its status to every row, so the rows show the error without each claiming it. Do not double-label: the rows carry their short labels, the group carries the decision.',
   },
 
   content: {
@@ -408,7 +408,7 @@ export const checkboxGroup: ComponentDef = {
     implementation: [
       'Let the group own the value array, required and validation — a row inside a group never manages its own',
       'Derive each row\'s checked state from the group\'s value array; never wire checked on a row in a group',
-      'Keep required and error at the group level, announced once (aria-required / aria-invalid on the group)',
+      'Keep required and error at the group level, announced once: "required" in the group\'s accessible name, and the error message in its aria-describedby',
       'Prefer role="group" + aria-labelledby over fieldset/legend for the layout freedom',
     ],
     dont: [
