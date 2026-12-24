@@ -1,7 +1,7 @@
 /**
  * RESET TO LAST SAVE (#4808; owner decision 2026-12-02).
  *
- * The bar's Reset (an icon tile beside the brand switcher, owner decision B 2026-12-03) returns the levers to the last save, at once, with one Undo and no confirm:
+ * The bar's Reset (a boxed button, by Updates in the plugin and by the brand switcher on the web, #5866) returns the levers to the last save, at once, with one Undo and no confirm:
  *   - in the plugin, the last Apply Theme: the brand the file holds (`apps/plugin/src/persist-figma.ts`), read when Reset
  *     is chosen (`saved-input-request`), not the copy read at boot, which an Apply since then has replaced;
  *   - on the web, the last load or import: the baseline the provenance holds (`provenance.ts`).
@@ -20,8 +20,8 @@ import { assertEngineTakes } from './engine-takes';
 import { migrateStoredInput } from './legacy-input';
 import { storedInput } from './start-input';
 
-/** APPROVED copy (#4808, owner decision 2026-12-03, https://github.com/prism-ds/prism3/pull/4836#issuecomment-7368632907): the bar tile's accessible name and tooltip, and
- *  the Undo it leaves beside the switcher. */
+/** APPROVED copy (#4808, owner decision 2026-12-03, https://github.com/prism-ds/prism3/pull/4836#issuecomment-7368632907): the bar button's accessible name and tooltip, and
+ *  the Undo it becomes. */
 export const RESET_COPY = {
   item: 'Reset to last save',
   undo: 'Undo reset',

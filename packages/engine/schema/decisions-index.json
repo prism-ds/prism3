@@ -974,10 +974,31 @@
     },
     {
       "date": "2026-12-22",
+      "issue": 5792,
+      "title": "in dark, a solid button's hover and pressed fills move away from its label",
+      "doc": "docs/20-interactive-color-system.md",
+      "section": null
+    },
+    {
+      "date": "2026-12-22",
+      "issue": 4159,
+      "title": "a pressed label clears its minimum on the wash under it",
+      "doc": "docs/20-interactive-color-system.md",
+      "section": null
+    },
+    {
+      "date": "2026-12-22",
       "issue": 5577,
       "title": "a field the user types into always shows its label; the other value controls can hide it",
       "doc": "docs/28-component-anatomy-schema.md",
       "section": "5.7.38"
+    },
+    {
+      "date": "2026-12-23",
+      "issue": 5976,
+      "title": "hover and pressed go the same way when a ramp runs out",
+      "doc": "docs/20-interactive-color-system.md",
+      "section": null
     }
   ]
 }

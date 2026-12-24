@@ -39,7 +39,7 @@ import { choice, redrawKept } from '../ui/lever-kit';
 import { CONTRAST_VIEW_COPY, floorSteps, groundHexer, rolePairs } from '../state/contrast-pairs';
 import { paintGrounds, paintPairs, showRoles, type ContrastNav } from './contrast-views';
 import { disabledSection, foregroundSection, interactiveSection } from './sections/index';
-import { SG_SURFACES, el, ground, oppositeOf, sgContext, type SgRole } from './sections/kit';
+import { SG_SURFACES, el, ground, groupCards, oppositeOf, sgContext, type SgRole } from './sections/kit';
 import { themeBadgeMarks } from './badge-marks';
 import { previewColumns } from './interactive';
 import { FLOOR_GROUND_LABEL } from './surfaces';
@@ -79,7 +79,7 @@ export const mountContrastPreview = (host: HTMLElement, cleanups: (() => void)[]
   const paint = (): void => {
     sw.set(view);
     body.dataset.view = view;
-    if (view !== 'sections') { paintView(); return; }
+    if (view !== 'sections') { groupCards(card, false); paintView(); return; }
     const all = resolvedModes(theme);
     const rolesByMode = new Map<string, Record<string, SgRole | undefined>>(all.map((x) => [x.mode as string, x.roles as Record<string, SgRole | undefined>]));
     const cur: string = rolesByMode.has(currentMode) ? currentMode : rp.modes[0];
@@ -100,9 +100,8 @@ export const mountContrastPreview = (host: HTMLElement, cleanups: (() => void)[]
       ground(c, interactiveSection(c, { method: theme.outlineInteraction, underline: theme.typography.underline, textHover: brandState.buttonTextHover ?? 'text', surface: page.key, columns }), page),
       ground(c, disabledSection(c), page),
     ];
-    // Q24: each section container on the levers panel's gray.
-    for (const s of out) s.classList.add('p3-sgsec');
     body.replaceChildren(...out);
+    groupCards(card);
     // QA-I2: the marks read the composited ground under them, so they are themed once the card is drawn in place.
     themeBadgeMarks(card);
   };

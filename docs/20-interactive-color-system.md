@@ -69,6 +69,19 @@ destructiveAnchorStep?: number;  // optional fill-step override for the built-in
 
 *Forward note (2026-09-29, #1626 / #1763): `fill.focused` and `fill.selected` resolve to the `fill.rest` step in every mode; only `hover` and `pressed` walk. On the inverse band, the brand `on-fill` is picked to clear 4.5:1 on all five state fills, not on rest alone. See `docs/00-progress.md`.*
 
+#### Decided (2026-12-22, #5792): in dark, a solid button's hover and pressed fills move away from its label
+
+Q5792.7 B, .8 B, .9 B and .10 A. Under a white label, hover is the next darker step a person can see (ΔE00 4) and pressed the
+one after; under a dark label both keep stepping lighter. Hover and pressed in `dark` hold 2:1 on the page, the control floor
+and a dialog; `rest`, `focused` and `selected` hold 3:1. On the page, `on-fill` clears 4.5:1 on hover and pressed too, in
+every mode, which replaces the #1456 and #1626 exemption there. The inverse band keeps it. Gray buttons don't change.
+
+#### Decided (2026-12-22, #4159): a pressed label clears its minimum on the wash under it
+
+A on both questions. In dark and high contrast, an outline or text control's pressed label is measured on the neutral or
+tinted wash over one background per mode, the page's or the inverse band's. A miss moves the label along its own ramp, never
+the wash. Light keeps the owner's earlier exemption (#1387).
+
 **Naming.** `name` (or the palette name it defaults to) must be a single lowercase slug and must be **unique** and **must not collide** with a built-in column (`primary`/`neutral`/`destructive`) — the engine throws a clear error otherwise, mirroring the `actionPalette`/`brandColors` validation. The `palette` must be a **defined palette** (validated like `actionPalette`); an undefined palette throws.
 
 **Placement.** By default a column's rest fill anchors at the palette's pinned step (a `brandColors` accent → its own lightness step; `primary` → the primary anchor; an unanchored neutral/status palette → the 500 mid pivot), then the engine nudges to clear the fill's contrast floor. `anchorStep` overrides that placement per column. The built-in primary/destructive columns take the same override via `actionAnchorStep` / `destructiveAnchorStep`.
@@ -138,6 +151,12 @@ Gate note, because the cheap-looking gate here does not hold: `lint-overlay-comp
 **Values are unchanged, and that is the whole point of the change being cheap.** The three floors stay in `VEIL_RUNGS` as the **default-picker** — each rung still derives to the least alpha step clearing its floor — so the emitted alphas are byte-identical (`dark 50/60/70, light 40/50/60`); only the six token *names* and their `$description` prose move. `subtle`←`large`, `medium`←`body`, `strong`←`enhanced`, preserving weakest→darkest order.
 
 It is a contract rename (`CONTRACT_VERSION` MAJOR 9.4.0 → 10.0.0, the class `token-contract.ts --check` demanded), recorded in `DEPRECATIONS` so a consumer or codemod can follow it; the Figma variable rename derives from those entries and needs no `MATERIALIZATION_RENAMES` rule, because a rung rename moves the *role* and so projects to a real variable rename (a materialization rule would double-claim it). `ENGINE_VERSION` bumps to 0.59.0 for the name/emission change. `modes.ts`'s veil design note carries the same reasoning beside the code.
+
+#### Decided (2026-12-23, #5976): hover and pressed go the same way when a ramp runs out
+
+Each state used to turn round on its own at the end of a ramp (L-01), so a near-black button got darker on hover and then much lighter when pressed. Owner decision Q-R10.11 B: where there is no room for both states one way, both go the other. It covers the solid fill and the outline and text label of every button column, with the icon, border and selection mark that follow the label, on the page and the inverse band. `modes.ts` `statePair` holds it. Where neither side has the full two steps per state, both take the side with two different colors, away from the page first.
+
+It is a default. A color the brand sets for a state stays, and the rest color comes from the same settings as before. Links keep their own spacing (#1486); the owner chose to give them the same rule as a follow-up (Q-BL2.6 A).
 
 ### 8.3 Decided (2026-11-18, #1043): the scrim's steps are declared taste, not a derivation
 

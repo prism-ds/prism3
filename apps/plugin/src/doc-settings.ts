@@ -46,6 +46,7 @@
  * Pure: the root is passed in, so a Node test drives it on a fake.
  */
 import { readRecord, writeRecord, type RecordNode } from './file-record';
+import { stampBuild } from './build-stamp';
 import { outputChoiceOf, type OutputChoice } from './output-choice';
 
 /** The root plugin-data key. */
@@ -130,11 +131,19 @@ const keepChoices = (root: DataRoot, s: DocSettings, drawn: readonly unknown[] |
   return { ...s, styleGuide, ...(specs ? { specs } : {}), ...(usage ? { usage } : {}) };
 };
 
+/** #6013: the record's fields this build doesn't know, which a newer one wrote, kept as found by every write. */
+const KNOWN = ['panels', 'panelsAdded', 'cover', 'coverAdded', 'styleGuide', 'specs', 'usage'];
+const unknownFields = (root: DataRoot): Record<string, unknown> => { const was = rawOf(root); return isPlain(was) ? Object.fromEntries(Object.entries(was).filter(([k]) => !KNOWN.includes(k))) : {}; };
+const keep = (root: DataRoot, record: Record<string, unknown>): void => {
+  writeRecord(root, DOC_SETTINGS_KEY, JSON.stringify({ ...unknownFields(root), ...record }));
+  stampBuild(root, ['docs']);
+};
+
 /** Keep `next` (the panel's shape: `panels` is the added state) in the file, normalized. Returns what was kept. A refused
  *  write throws, for the caller to report. */
 export const writeDocSettings = (root: DataRoot, next: unknown): DocSettings => {
   const s = keepChoices(root, docSettingsOf(next));
-  writeRecord(root, DOC_SETTINGS_KEY, JSON.stringify({ ...s, ...coverFields(root, s.cover), panelsAdded: s.panels }));
+  keep(root, { ...s, ...coverFields(root, s.cover), panelsAdded: s.panels });
   return s;
 };
 /** What a write keeps of the cover: the answer, or, with none (null), what the record says already, legacy as legacy. */
@@ -156,7 +165,7 @@ export const saveDocSettings = (root: DataRoot, next: unknown, hasPanels = false
   const s = keepChoices(root, sent);
   const stored = readStoredPanels(root);
   if (stored === 'legacy' && !s.panels) {
-    writeRecord(root, DOC_SETTINGS_KEY, JSON.stringify({ ...s, ...coverFields(root, s.cover), panels: true }));
+    keep(root, { ...s, ...coverFields(root, s.cover), panels: true });
     // #5411: panels set to None come back only by a save that names them, never by another panel's stale "added".
   } else writeDocSettings(root, { ...s, panels: stored === true || (s.panels && s.usage?.choice !== 'none') });
   return readDocSettings(root, hasPanels, hasCover);

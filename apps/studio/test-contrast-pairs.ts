@@ -137,7 +137,9 @@ ok(NEAR_FLOOR_MARGIN === 0.25, `#5095 the near band is 0.25 above the floor, the
   // and link inks step lighter, clear of their floors.
   // 227 of 1696: on #5792's lighter dark page, where supporting text aims past its floor.
   // 221 of 1696: with high contrast dark's colors held to its raised surface.
-  // 261 of 1896 since #6057: the 200 pairs on a role's other ground are counted, 40 of them in the band.
+  // 222 of 1696: in Brand B's dark, the pressed button's fill sits near its 2:1 on the floor (#5792, Q5792.8 B).
+  // 262 of 1944 since #6057: the 248 pairs on a role's other ground are counted, 40 of them in the band. 48 of the 248 are
+  // #5792's button labels on hover and pressed, none in the band.
   const { all, modes, pairs, theme } = build(base);
   let near = 0;
   const band = (ratio: number, min: number): void => { if (ratio + 1e-9 >= min && ratio - min < 0.25) near++; };
@@ -149,7 +151,7 @@ ok(NEAR_FLOOR_MARGIN === 0.25, `#5095 the near band is 0.25 above the floor, the
     for (const c of m.tierChecks ?? []) band(c.ratio, c.min);
   }
   const t = tallyOf(pairs, modes);
-  ok(near === 261 && t.near === 261 && t.total === 1896, `#5095 near floor on the default theme is 261 of 1896, counted by hand (${near}; tiles ${t.near} of ${t.total})`);
+  ok(near === 262 && t.near === 262 && t.total === 1944, `#5095 near floor on the default theme is 262 of 1944, counted by hand (${near}; tiles ${t.near} of ${t.total})`);
 }
 // Where a pair is set, and its kind.
 for (const [role, isRole, page] of [['text.primary', true, 'fills'], ['inverse.interactive.primary.fill.rest', true, 'interactive'], ['text.link.default', true, 'interactive'],
