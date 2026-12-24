@@ -1416,6 +1416,7 @@
     "tag.leadingVisual": {
       "component": "tag",
       "part": "leadingVisual",
+      "mirror": "per-glyph",
       "kind": "slot",
       "default": "placeholder"
     },
