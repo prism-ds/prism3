@@ -106,7 +106,7 @@ export type AgentArgs = {
    *  against the file's stored brand (Theme alone is compared with the brand on the panel's screen). `confirm: false` (or
    *  absent) writes nothing; its result data `updateFile` carries { mode: check, previewHash, updates, groups { setup (the Set up file row: missing on a file not set up, incomplete on one that lacks something it builds, else null),
    *  theme (the Theme row: brand, the file doesn't hold the brand on the panel's screen, which a person may not have saved, so ask
-   *  before `apply-theme` writes the file's own over it; engine, it does, and this Prism3 writes it another way; setup, the file isn't
+   *  before `apply-theme` writes the file's own over it; engine, it does, and this Prism3 writes it another way; fonts, a font Theme's last run lacked can be used now; setup, the file isn't
    *  set up; else null; with no panel brand yet, the file's own is compared), toAdd, due,
    *  blocked, kept, off, notChecked, panels, guides (style-guide table keys), specs (component ids), cover (missing or stale once a cover is added, else null; on a file not set up, file-setup draws it) }, due: { <set>: why }, sets: each set as the check reads it, missing,
    *  refused }. `confirm: true` must echo that `previewHash`, checks again and refuses when the file moved, then updates

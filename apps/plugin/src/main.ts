@@ -43,7 +43,9 @@ import type { FileStyle, PruneInput, PruneApi, PrunePlan, FileStyles, StyleKind 
 import { darkHasOwnType, isRefusal, rootOf } from '@prism3/engine/figma';
 import { conflictSummary, modeLimitLine, variableLimitLine } from './preflight';
 import { brandLayerItem, brandLayerChangeNotes } from './write-brand';
-import { brandFontGapLines } from './preload-fonts';
+import { availableStylesByFamily, brandFontGapLines } from './preload-fonts';
+import { brandSizeLine } from './brand-size';
+import { fontsNow, readLeftOut } from './theme-left-out';
 import { conflictKey, choiceNote, isChoices, type CollisionChoices } from './collision-choice';
 import { APPLY_STAGES, runApplyTheme, themePlans, type ApplyStage, type ThemePace, type ThemePlans } from './apply-theme';
 import { emissionOf, themeDue } from './theme-emission';
@@ -123,6 +125,8 @@ import { locateSets, previewUpdate, captureBaselines, previewVerdict, captureVer
 import type { UpdateHost, UpdateTarget } from './update-plan';
 import { scanForPanel } from './panel-scan';
 import { scanLayers } from './layer-scan';
+import { scopeWatch } from './scan-scope';
+import { ownBindings } from './own-bindings';
 import type { ScopeChoice } from './file-facts-figma';
 
 /** This bundle's build label, read once: esbuild writes `PRISM3_BUILD`'s text wherever the name is. The verdicts and the
@@ -514,6 +518,8 @@ const applyTheme = async (input: BrandInput, choices: CollisionChoices | undefin
     // global `figma` is the host; everything below this line (the report) is unchanged.
     const { plans, pf, guarded, before, chose, exec, names, applied, weightFallbacks, brandFonts } = await runApplyTheme(input, figma, () => saveVersion(figma, { run: 'apply-theme' }).then(() => undefined), themePace(sink), choices);
     const { colorFiles, floatPlan, fontPlan, motionPlan } = plans;
+    // #6020: the brand is too large for the file to store, refused before the first write, as the two caps below are.
+    if (!guarded.ok && guarded.brandSize) { sink.data({ brandSize: guarded.brandSize }); const line = brandSizeLine(guarded.brandSize); postVerdict({ type: 'apply-result', ok: false, headline: '✗ not applied', summary: line, lines: [line] }, sink); return; }
     // #4157 (owner A): the file's plan allows fewer modes than the apply adds. Refused whole, before any write, in one line.
     // #4472: Figma's variable cap, refused before the first write, as the mode cap below is.
     if (!guarded.ok && guarded.variableLimit) { sink.data({ variableLimit: guarded.variableLimit }); const line = variableLimitLine(guarded.variableLimit); postVerdict({ type: 'apply-result', ok: false, headline: '✗ not applied', summary: line, lines: [line] }, sink); return; }
@@ -2207,12 +2213,22 @@ const themeDetailOf = (input: BrandInput | undefined, due: boolean): ThemeDetail
 /** #3081 Q810 A, #3422 Q44.1 A: whether Theme would change the file: it does not hold the panel's brand, or the brand's
  *  variables and styles were written by another emission than this plugin's (an engine update under the same brand). */
 const themeDiffers = (input: BrandInput | undefined): boolean => !!input && themeDue(figma.root, input, () => emissionNow(input));
+/** #6017: with nothing else for Theme to change, the fonts its last run lacked: Theme is due when one can be used now, and
+ *  the row names them either way. The host's font list is read only for a file whose run lacked one. */
+const themeFontsNow = async (input: BrandInput | undefined): Promise<{ due: boolean; fonts: string[] } | null> => {
+  const left = input ? readLeftOut(figma.root) : [];
+  if (!left.length) return null;
+  const { back, missing } = fontsNow(left, await availableStylesByFamily(figma));
+  return { due: back.length > 0, fonts: back.length ? back : missing };
+};
 /** #5402: the Queue's Theme row for an agent, against the brand on the panel's screen as the panel's own row is, or the
  *  file's when the panel has asked nothing yet: `brand`, the file doesn't hold it; `engine`, it does, and this Prism3 writes
- *  it another way; `setup`, the row a file not set up lists whatever it holds. Null while Theme would change nothing. */
-const themeRow = (setUp: boolean): 'brand' | 'engine' | 'setup' | null => {
+ *  it another way; `fonts` (#6017), a font its last run lacked can be used now; `setup`, the row a file not set up lists
+ *  whatever it holds. Null while Theme would change nothing. */
+const themeRow = async (setUp: boolean): Promise<'brand' | 'engine' | 'fonts' | 'setup' | null> => {
   const want = panelInput ?? brandOf(undefined);
-  return !want || !holdsInput(figma.root, want) ? 'brand' : themeDiffers(want) ? 'engine' : setUp ? null : 'setup';
+  if (!want || !holdsInput(figma.root, want)) return 'brand';
+  return themeDiffers(want) ? 'engine' : (await themeFontsNow(want))?.due ? 'fonts' : setUp ? null : 'setup';
 };
 const fileDue = async (input: BrandInput | undefined, seq: number): Promise<void> => {
   try {
@@ -2234,8 +2250,9 @@ const fileDue = async (input: BrandInput | undefined, seq: number): Promise<void
     const print = printNow(input);
     await nowYielding(now, present);
     await printYielding(print, needsPrint(ledger, present, now));
-    const theme = themeDiffers(input);
-    postToUi({ type: 'file-due', seq, present, theme, themeDetail: themeDetailOf(input, theme), due: dueOf(ledger, present, now, print, off, 'unpaneled' in unpaneled ? unpaneled.unpaneled : [], moved), queued: queuedFor(present), ...unpaneled, ...specsRow(), ...await coverRowNow(lastSetUp) });
+    const differs = themeDiffers(input), waiting = differs ? null : await themeFontsNow(input);
+    const theme = differs || !!waiting?.due;
+    postToUi({ type: 'file-due', seq, present, theme, themeDetail: themeDetailOf(input, theme), ...(waiting?.fonts.length ? { themeFonts: waiting.fonts } : {}), due: dueOf(ledger, present, now, print, off, 'unpaneled' in unpaneled ? unpaneled.unpaneled : [], moved), queued: queuedFor(present), ...unpaneled, ...specsRow(), ...await coverRowNow(lastSetUp) });
   } catch (e) {
     postToUi({ type: 'file-due', seq, present: [], theme: false, due: {}, queued: [], error: (e as Error)?.message ?? String(e) });
   }
@@ -2392,7 +2409,7 @@ const updateFile = async (previewHash: string | null, choices: UpdateChoices | u
     const noted: ActionSink = note ? { ...sink, post: (m) => sink.post(m.type === 'component-update-result' ? withNoteAhead(m, note) : m) } : sink;
     if (previewHash === null) {
       issued.file.add(check.previewHash);
-      const theme = themeRow(f.setUp);
+      const theme = await themeRow(f.setUp);
       // DRAFT (#5402): the Queue's rows this command doesn't run, on the check's last line, so "No sets to check" never
       // reads as nothing to do.
       const also = [...(listed.setup ? ['Set up file (file-setup)'] : []), ...(theme ? ['Theme (apply-theme)'] : []), ...(listed.cover && !coverOwed ? ['Cover (file-setup)'] : [])];
@@ -2947,13 +2964,26 @@ const panelScan = async (choice?: ScopeChoice): Promise<void> => {
     panelScanning = false;
   }
 };
+/** #5563: what the panel's scope control says could be read, kept with the canvas while the control is on screen. */
+const scopeNow = scopeWatch(() => figma, (scope) => postToUi({ type: 'scan-scope', scope }));
+/** #5563: a frame picked in the control's list, selected as a click on the canvas would. The view and the selection move, the
+ *  file does not. Refused quietly while a write holds the file, as `showSet` is. */
+const selectFrame = (id: string): void => {
+  if (guard.held()) return;
+  const node = figma.currentPage.children.find((n) => n.id === id);
+  if (!node) { scopeNow.again(); return; }
+  figma.currentPage.selection = [node];
+  figma.viewport.scrollAndZoomIntoView([node]);
+};
 /** #5563: which layers hold each value (`layer-scan.ts`), for a remap. It only reads. */
-const layerScan = async (choice: ScopeChoice): Promise<void> => {
-  if (panelScanning) return;
+const layerScan = async (choice: ScopeChoice, input?: BrandInput): Promise<void> => {
+  // Said, not dropped: the page that asked would wait for an answer that never comes.
+  if (panelScanning) { postToUi({ type: 'layer-scan-error', message: 'another scan is still running' }); return; }
   panelScanning = true;
   scanStop = false;
   try {
-    postToUi({ type: 'layer-scan-result', scan: await scanLayers(figma, choice, { stopped: () => scanStop, progress: (p) => postToUi({ type: 'layer-scan-progress', ...p }) }) });
+    const scan = await scanLayers(figma, choice, { stopped: () => scanStop, progress: (p) => postToUi({ type: 'layer-scan-progress', ...p }) });
+    postToUi({ type: 'layer-scan-result', scan, own: input ? ownBindings(scan, brandTheme(input)) : [] });
   } catch (e) {
     postToUi({ type: 'layer-scan-error', message: (e as Error)?.message ?? String(e) });
   } finally {
@@ -3767,15 +3797,22 @@ onUiMessage((msg: UiToMain) => {
       void styleGuideCatalog();
       return;
     case 'scan-file':
-      // #2075 S2 — Start's "From this Figma file": the selection, or the current page. A read: never guarded.
+      // #2075 S2 — Start's "From this Figma file", over the scope control's choice (#5563). A read: never guarded.
       void panelScan(msg.scope);
       return;
     case 'layer-scan':
       // #5563 — which layers hold each value. A read: never guarded.
-      void layerScan(msg.scope);
+      void layerScan(msg.scope, msg.input);
       return;
     case 'scan-stop':
       scanStop = true;
+      return;
+    case 'scan-scope-watch':
+      // #5563 — the scope control came on screen, or left it. A read: never guarded.
+      scopeNow.set(msg.on === true);
+      return;
+    case 'select-frame':
+      if (typeof msg.id === 'string') selectFrame(msg.id);
       return;
     case 'style-guide-cleanup':
       // Q412 A — the confirmed cleanup. A write under the file-wide hold (#3697 R7): never while any write runs.

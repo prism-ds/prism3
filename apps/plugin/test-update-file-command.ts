@@ -83,6 +83,7 @@ import { readDocSettings, writeDocSettings } from './src/doc-settings';
 import { persistInput } from './src/persist-figma';
 import { emissionOf, stampEmission } from './src/theme-emission';
 import { themePlans } from './src/apply-theme';
+import { stampLeftOut } from './src/theme-left-out';
 import { PRIMITIVE_PAGE, SEMANTIC_PAGE } from './src/style-guide';
 import { guidesRunOf, readSaved } from '../studio/src/state/style-guides';
 import { EXAMPLE_BRANDS_JSON as exampleBrands, type BrandInput } from '@prism3/engine';
@@ -494,6 +495,12 @@ template.name = 'a=b';
 deps.appendChild(template);
 shim.combineAsVariants([template], deps).name = '_Headings';
 await rows('set up', BRAND, null, { setup: 'incomplete', ...SETS, ...NOTHING }, 'Also in the Queue, and not run by this command: Set up file (file-setup).');
+// #6017: a font the last Theme run lacked, first still missing, then on this computer: the row is listed only then.
+// (mutation: `themeRow` not asking `themeFontsNow` → `rows/a font is back`)
+stampLeftOut(root as never, emissionOf(themePlans(BRAND)), [{ family: 'Rare Sans', style: 'Bold' }], new Map([['Inter', ['Regular']]]));
+await rows('a font still missing', BRAND, null, { setup: 'incomplete', ...SETS, ...NOTHING }, 'Also in the Queue, and not run by this command: Set up file (file-setup).');
+shim.listAvailableFontsAsync = async () => [{ fontName: { family: 'Rare Sans', style: 'Bold' } }];
+await rows('a font is back', BRAND, 'fonts', { setup: 'incomplete', ...SETS, ...NOTHING }, 'Also in the Queue, and not run by this command: Set up file (file-setup), Theme (apply-theme).');
 await rows('another brand on screen', OTHER, 'brand', { setup: 'incomplete', ...SETS, ...NOTHING }, 'Also in the Queue, and not run by this command: Set up file (file-setup), Theme (apply-theme).');
 
 console.log = log;

@@ -56,6 +56,8 @@
     { "file": "test-main-import.ts", "floor": 6 },
     { "file": "test-report.ts", "floor": 122 },
     { "file": "test-run-ended.ts", "floor": 7 },
+    { "file": "test-scan-scope.ts", "floor": 13 },
+    { "file": "test-remap-found.ts", "floor": 12 },
     { "file": "test-collisions.ts", "floor": 22 },
     { "file": "test-name-refs.ts", "floor": 460 },
     { "file": "test-voice-copy.ts", "floor": 35 },
