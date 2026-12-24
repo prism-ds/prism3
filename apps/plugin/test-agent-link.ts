@@ -850,6 +850,20 @@ for (const r of results) {
   ok(r.ok === (r.result?.verdict as { ok?: boolean } | null)?.ok, `envelope/${r.cmd}: ok is the verdict's own ok (${r.ok})`);
 }
 
+/* ── a brand with a value of the wrong type ─── */
+section('brand types — a wrong-typed brand is refused, and the file keeps its own');
+{
+  const at = k('prism3', 'brandInput');
+  const bad = { ...(brand as object), name: 2026 };
+  const had = store.get(at);
+  const good = serializeBrandInput(brand as BrandInput);
+  store.set(at, good);
+  const refused = (await read((await send('apply-theme', { input: bad }).then(async (s) => { await tick(); return s; })).id)) as AgentResult;
+  const text = JSON.stringify(refused);
+  ok(refused.ok === false && text.includes('name: 2026 is invalid') && store.get(at) === good, `brand types/refused: apply-theme says which field is wrong, and the file keeps its brand (${text.slice(0, 220)})`);
+  if (had === undefined) store.delete(at); else store.set(at, had);
+}
+
 /* ── foreign file ───────────────────────────────────────────────────────────────────────────────────── */
 section('foreign — apply-theme refuses the whole write on content Prism3 did not make, from either caller (#1884)');
 {

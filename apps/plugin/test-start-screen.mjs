@@ -1952,18 +1952,19 @@ console.log('\n10. the motion editor: a file\'s motion edits come back, and ever
     if (narrow) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
     await hooks.need(page, '[data-p3="motion-stage-preset"]');
     await hooks.selectOption(page.locator('[data-p3="motion-stage-preset"]'), 'pop');
-    await hooks.click(page.locator('[data-p3="motion-used-by-chip"]', { hasText: 'Toast enter' }));
+    if (await page.locator('[data-p3="motion-used-by-menu"]').count()) await hooks.selectOption(page.locator('[data-p3="motion-used-by-menu"]'), 'toast/enter');   // a narrow pane's menu (Q-MO10 A)
+    else await hooks.click(page.locator('[data-p3="motion-used-by-chip"]', { hasText: 'Toast enter' }));
     await page.waitForFunction(() => !!document.querySelector('[data-p3="motion-timeline-row"][data-motion-track="toast.transform"]'), null, { timeout: 5000 }).catch(() => {});
     const said = await page.evaluate(() => document.querySelector('[data-p3="motion-timeline-row"][data-motion-track="toast.transform"] .mo-tl-ms')?.textContent ?? null);
     ok(said === 'pop · 100ms', `${at}: the file's track override plays: toast · transform on pop — read ${JSON.stringify(said)}`);
     const rows = await outside(page, '[data-p3="motion-timeline-row"], [data-p3="motion-timeline-row"] > *', '[data-p3="motion-stage-block"]');
     ok(Array.isArray(rows) && rows.length === 0, `${at}: every timeline row sits inside the stage (${JSON.stringify(rows)})`);
-    await hooks.click(page.locator('[data-p3="motion-stage-compare"]'));
+    await hooks.selectOption(page.locator('[data-p3="motion-stage-compare"]'), 'before');
     await hooks.need(page, '[data-p3="motion-compare"]');
     const sides = await outside(page, '[data-p3="motion-compare"] > *, [data-p3="motion-scene"], [data-p3="motion-timeline-row"]', '[data-p3="motion-stage-block"]');
     const nSides = await page.locator('[data-p3="motion-side-cap"]').count();
     ok(nSides === 2 && Array.isArray(sides) && sides.length === 0, `${at}: with Compare on, both sides sit inside the stage (${nSides} sides; ${JSON.stringify(sides)})`);
-    await hooks.click(page.locator('[data-p3="motion-stage-compare"]'));
+    await hooks.selectOption(page.locator('[data-p3="motion-stage-compare"]'), 'off');
     // The track panel, and its question.
     await hooks.click(page.locator('[data-p3="motion-timeline-row"][data-motion-track="toast.opacity"] [data-p3="motion-timeline-edit"]'));
     await hooks.need(page, '[data-p3="motion-track-panel"]');
