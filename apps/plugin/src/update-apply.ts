@@ -66,7 +66,7 @@ import { withDocBlock } from './doc-block';
 import { docPanelReaches, readPanelTag, rerecordDocPanels, type PanelApi, type PNode } from './doc-panel';
 import { rereadAfter, withRoot } from './run-read';
 import { isLiveSpecPanel, readSpecTag } from './spec-tag';
-import { asideMembers, markedOnce, combineParts, oldSetsOf, pageOldSets, recordLateLinks, RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, ownDescription, isPublished, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, previewLine, previewUpdate, readSetView, readSingleView, recordKeepsNow, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget, keptPropertiesLine, mergedSlotsLine, removedPropertiesLine, renamedPropertiesLine, type HostSetView } from './update-plan';
+import { asideMembers, markedOnce, combineParts, oldSetsOf, pageOldSets, recordLateLinks, RETAINED_KEY, REACTIONS, MOVES, deprecatedDescription, ownDescription, isPublished, nestedFirst, breakingClause, breaksConsumers, nestedMemberFaults, nestFaultLine, breakingSection, furnitureParts, withSetSlots, hostPorts, locateSets, pageSetMoves, pageSnugSets, previewLine, previewUpdate, readSetView, readSingleView, recordKeepsNow, renamedComponent, runHost, setUpToDate, carryDue, nestTextCarryFor, slotMigrationFor, slotTextMigrationFor, type Breaking, type SetPreview, type UpdateHost, type UpdatePreview, type UpdateTarget, keptPropertiesLine, mergedSlotsLine, removedPropertiesLine, renamedPropertiesLine, type HostSetView, pageRiders } from './update-plan';
 import { moveInstances, saidInstance, type OldMember, type PlacedNode } from './set-combine';
 import { fillSlots, type FillOutcome, type MigNode } from './slot-migration';
 import { fillSlotText, type SlotTextOutcome, type TextMigNode } from './slot-text-migration';
@@ -105,6 +105,8 @@ export const previewHashOf = (r: UpdatePreview): string =>
   // A set's move (#2542), the page list (#2568) and the set's blockers are in the hash, so a set or a page someone moves,
   // or a font or variable that comes or goes (#2601), between the check and the confirm refuses the apply.
   fnv(JSON.stringify([r.sets.map((s) => [s.set, s.previewHash, ...(s.setMove ? [s.setMove] : []), ...(s.blockers.length ? [s.blockers] : []), ...(s.furniture ? [s.furniture] : [])]), r.missing, r.refused, ...(r.pages ? [r.pages] : []),
+    // #6414: the sets that move along with a panel, the same way.
+    ...(r.rides ? [{ rides: r.rides }] : []),
     // #2989: the sets to move to their pages, only when there are any, so a file with none hashes as it did before.
     ...(r.pageMoves ? [{ pageMoves: r.pageMoves }] : []),
     // #3171: the style-guide tables to move, the same way.
@@ -326,6 +328,8 @@ export type ApplyResult = {
   /** #4469 — each set the apply read, by set name, with its node id, for the component manifest (`component-manifest.ts`).
    *  Absent when the apply read no set. */
   ids?: Record<string, string>;
+  /** #6414 — the sets the run wasn't asked about that it moved on their page to make room for a lead's panel. Absent when none. */
+  rode?: string[];
   /** #2568 — the component pages the apply put in alphabetical order, by full page name. Absent when none. */
   reordered?: string[];
   /** #2989 — the sets moved to the page the taxonomy names now, and the pages that left empty (never deleted). Absent
@@ -1454,12 +1458,15 @@ const liveSets = async (host: ApplyHost, targets: readonly UpdateTarget[], previ
     live.push({ name: p.set, set, blocked: p.blockers.length > 0 || !!p.updatesOff || res.outcomes.some((o) => o.set === p.set && !!o.refused), lead: !!t.doc });
   }
   live.push(...(pageOldSets(host, targets, live.map((x) => x.set) as never, opts.ledger) as never as typeof live));
-  return live;
+  // #6414: the other sets on a page where the check found a lead's panel needs room, for their place only.
+  const draws = new Set(preview.roomFor ?? []);
+  return [...live, ...pageRiders(live, new Set(live.filter((l) => draws.has(l.name)).map((l) => l.set))) as typeof live];
 };
 const respaceLive = async (host: ApplyHost, targets: readonly UpdateTarget[], preview: UpdatePreview, res: ApplyResult, opts: { choices?: UpdateChoices; ledger?: readonly ComponentRename[] }, before?: (names: string[]) => Promise<boolean>, snug?: ReadonlySet<string>): Promise<string[]> => {
   const live = await liveSets(host, targets, preview, res, opts);
   const moves = pageSetMoves(live as never, snug, docPanelReaches(withDocBlock(host as unknown as Pick<PanelApi, 'root'>, targets.some((t) => !!t.doc))));
   if (!moves.size || (before && !await before([...moves.keys()]))) return [];
+  const old = new Set(pageOldSets(host, targets, [], opts.ledger).map((x) => x.name));
   const moved: string[] = [];
   for (const { name, set } of live) {
     const m = moves.get(name);
@@ -1474,8 +1481,9 @@ const respaceLive = async (host: ApplyHost, targets: readonly UpdateTarget[], pr
     node.y = m.to.y;
     for (const f of own) { f.x = Number(f.x ?? 0) + dx; f.y = Number(f.y ?? 0) + dy; }
     const t = targets.find((x) => (x.plans[0]?.component ?? x.def) === name);
-    if (!t) continue;   // #5629: an old set, which no target writes
+    if (!t && old.has(name)) continue;   // #5629: an old set, which no target writes
     moved.push(name);
+    if (!t) { res.rode = [...new Set([...(res.rode ?? []), name])]; continue; }
     let o = res.outcomes.find((x) => x.set === name);
     if (!o) { o = { def: t.def, set: name, updated: [], added: 0, renamed: 0, deprecated: [], skipped: [], kept: [], unrecorded: [], handEdits: choiceFor(opts.choices, name), identity: [], content: [], misses: [] }; res.outcomes.push(o); }
     o.setMoved = true;
@@ -2132,7 +2140,7 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
   const sizes = r.outcomes.reduce((k, o) => k + (o.sizesRemoved ?? 0), 0);
   const renamed = r.outcomes.reduce((k, o) => k + o.renamed, 0);
   const moved = r.outcomes.reduce((k, o) => k + (o.moved ?? 0), 0);
-  const setsMoved = r.outcomes.filter((o) => o.setMoved).length;
+  const setsMoved = r.outcomes.filter((o) => o.setMoved).length + (r.rode?.length ?? 0);
   const furnished = r.outcomes.filter((o) => !o.refused && !o.stopped && furnitureDueCount(o.furniture)).length;
   // #4954: the sets whose draw left part of what was due undrawn (`settle`, `drawnOfDue`).
   const toDraw = r.outcomes.filter((o) => !o.refused && !o.stopped && furnitureDueCount(o.undrawn)).length;
@@ -2253,6 +2261,8 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
       causes.push(cause('warn', o.def, CAUSE_WHAT.notVerified, lines.slice(at).map((l) => l.slice(`${o.set}: `.length))));
     }
   }
+  // #6414: a set moved along to make room, in the words a set the run was asked about uses (Q246 A).
+  for (const set of r.rode ?? []) lines.push(`${set}: the set moved to its place on the page.`);
   // #2831: what the update broke for library consumers, in its own section, as the dry run's.
   lines.push(...breakingSection(r.outcomes, true));
   for (const x of r.refused) { lines.push(`${x.def}: not updated. ${x.reason}.`); causes.push(cause('bad', x.def, CAUSE_WHAT.notUpdated, [`${x.reason}.`])); }

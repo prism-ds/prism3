@@ -32454,7 +32454,7 @@ for (const theme of ['light', 'dark']) {
     const bar = () => p25Read(page, '[data-p3="update-reading-bar"]', (c) => [[c.width * 0.25, c.height / 2], [c.width * 0.75, c.height / 2], [c.width * 0.25, 1]]);
     // The ring's circle is 36 units wide with r 15: a point on the right is filled at half, one on the left is track; the
     // corner is the panel. The fill is read off the circle's own line, where forced colors draw the hairline track under it.
-    const ring = () => p25Read(page, '[data-p3="update-rail-ring"]', (c) => [[c.width * (34.3 / 36), c.height / 2], [c.width * (3 / 36), c.height / 2], [1, 1]]);
+    const ring = () => p25Read(page, '[data-p3="update-rail-ring"] > svg', (c) => [[c.width * (34.3 / 36), c.height / 2], [c.width * (3 / 36), c.height / 2], [1, 1]]);
     for (const [what, read] of [['bar', bar], ['ring', ring]]) {
       step = `the ${what}`;
       if (what === 'ring') { await hooks.click(page.locator('[data-p3="update-collapse"]'), WAIT); await hooks.need(page, '[data-p3="update-rail-ring"]', WAIT); await settle(page); }
@@ -34915,6 +34915,60 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
 }
 } // 5484
 
+if (runs('5484-starter')) {
+console.log(`\n#5484 — the starter set, offered in Updates and on Components while the file holds no component\n${'='.repeat(78)}`);
+// Q-FR3 A (the owner, 2026-12-24). EXPECTED is typed here: the twelve sets by id, offered beside Add all in a file that isn't set
+// up, and on a card over the Components list while the file holds none and none is chosen. MUTATIONS, each → its arm, by name:
+// the offer handed every addable set (`offer('update-add-starter', …, addable)`, update-file.ts) → the twelve arm; `starterCard`
+// drawn whatever the queue holds (components.ts) → the card-goes arm; its `nextFocus` dropped → the focus arm.
+const STARTER_5484 = ['button', 'text-field', 'select', 'checkbox-group', 'radio-group', 'switch-row', 'link', 'tag', 'banner', 'dialog', 'tabs', 'toast'];
+for (const [w, theme] of [[1280, 'light'], [760, 'dark'], [380, 'light']]) {
+  const where = `#5484 5484-starter ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: 900 });
+  const sets = (more = {}) => ({ type: 'file-sets', present: [], setUp: true, queued: [], due: {}, ...more });
+  const queuedNow = () => page.evaluate(() => window.__queued5484.at(-1) ?? null);
+  const inside = (sel) => page.evaluate((s) => { const n = document.querySelector(s), box = n.parentElement.parentElement.getBoundingClientRect(); return [...n.parentElement.querySelectorAll('button')].every((b) => { const r = b.getBoundingClientRect(); return r.left >= box.left && r.right <= box.right && b.scrollWidth <= b.clientWidth + 1; }); }, sel);
+  let step = 'Updates';
+  try {
+    await page.evaluate(() => { window.__queued5484 = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'add-queue' && Array.isArray(m.ids)) window.__queued5484.push({ ids: m.ids, on: m.on }); }); });
+    await postMsg(page, sets({ setUp: false }));
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    await postMsg(page, sets({ setUp: false }));
+    await hooks.need(page, '[data-p3="update-add-starter"]', WAIT);
+    ok((await page.locator('[data-p3="update-starter-line"]').textContent()) === 'The starter set is 12 that most screens use: Button, Text field, Select, Checkbox, Radio, Switch, Link, Tag, Banner, Dialog, Tabs and Toast.' && await page.locator('[data-p3="update-add-all"]').count() === 1,
+      `${where}: a file that isn't set up offers the starter set by name, beside Add all`);
+    ok(await inside('[data-p3="update-add-starter"]'), `${where}: both buttons have room`);
+    await hooks.click(page.locator('[data-p3="update-add-starter"]'));
+    await page.waitForFunction(() => window.__queued5484.length > 0, null, WAIT).catch(() => {});
+    const a = await queuedNow();
+    ok(!!a?.on && JSON.stringify([...a.ids].sort()) === JSON.stringify([...STARTER_5484].sort()), `${where}: pressing it chooses the twelve, and nothing else (${JSON.stringify(a)})`);
+    ok(await page.evaluate(() => document.activeElement?.dataset.key) === 'pick-add=button' && await page.locator('[data-p3="update-add-row"]').count() === 12, `${where}: the twelve are listed, with focus on the first`);
+    step = 'Components';
+    await postMsg(page, { type: 'add-queue', queued: [] });
+    await hooks.click(page.locator('[data-p3="update-collapse"]'), WAIT);
+    await postMsg(page, sets());
+    await hooks.click(page.locator('[data-p3="rail-components"]'), WAIT);
+    await hooks.need(page, '[data-p3="cp-starter"]', WAIT);
+    ok((await page.locator('[data-p3="cp-starter"] h2').textContent()) === 'No components in this file yet' && await page.evaluate(() => document.querySelector('[data-p3="cp-starter"]').getBoundingClientRect().bottom < innerHeight), `${where}: with none in the file, a card over the list says so and is in view`);
+    await page.locator('[data-p3="cp-starter-add"]').focus();
+    await page.keyboard.press('Enter');
+    await settle(page);
+    const b = await queuedNow();
+    ok(!!b?.on && JSON.stringify([...b.ids].sort()) === JSON.stringify([...STARTER_5484].sort()), `${where}: the card chooses the same twelve (${JSON.stringify(b)})`);
+    ok(await page.locator('[data-p3="cp-starter"]').count() === 0, `${where}: the card goes once some are chosen`);
+    ok(await page.evaluate(() => document.activeElement?.dataset.key) === 'setbox=button', `${where}: focus goes to the first set it chose (${await page.evaluate(() => document.activeElement?.dataset.key ?? document.activeElement?.tagName)})`);
+    await postMsg(page, { type: 'add-queue', queued: [] });
+    await postMsg(page, sets({ present: ['button'] }));
+    await settle(page);
+    ok(await page.locator('[data-p3="cp-starter"]').count() === 0, `${where}: a file that holds a component shows no card`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5484-starter
+
 if (runs('5484-bar')) {
 console.log(`\n#5484 — the scan's bar: a color for each category, the same in its dot, and visible in forced colors\n${'='.repeat(78)}`);
 // Q5484.8 A. EXPECTED is typed here from the owner's table, by category, light then dark; the card's ground is read off the
@@ -35322,6 +35376,68 @@ for (const theme of ['light', 'dark']) for (const w of [1280, 830, 760, 380]) {
   } finally { await ctx.close(); }
 }
 } // 6348
+
+if (runs('6425')) {
+console.log(`\n#6425 — the closed Updates panel: a run's count sits under its ring\n${'='.repeat(78)}`);
+// A run in the closed panel, at Button's 576 variants and at four digits: 1280, 760 and 380 × 420, light and dark; then twice
+// the text size, forced colors, and the panel zoomed to 200%. EXPECTED is typed here, and measured from the count's drawn text.
+// MUTATIONS, each → its arm, by name: `.p3-upd-ringcount` back over the ring (`position: absolute; inset: 0`, chrome.css) →
+// the under-the-ring arm; the `wbr` dropped (shell/update-file.ts) → the slash arm; the count outside the ring's image →
+// the once arm.
+const count6425 = (page) => page.evaluate(() => {
+  const rail = document.querySelector('[data-p3="update-rail"]'), ring = rail.querySelector('[data-p3="update-rail-ring"]'), n = ring.querySelector('[data-p3="update-rail-count"]') ?? rail.querySelector('[data-p3="update-rail-count"]');
+  const t = document.createRange(); t.selectNodeContents(n);
+  const r = rail.getBoundingClientRect(), c = t.getBoundingClientRect(), svg = ring.querySelector('svg').getBoundingClientRect(), stop = rail.querySelector('[data-p3="update-rail-stop"]')?.getBoundingClientRect();
+  const tops = [...t.getClientRects()].filter((b) => b.width > 0).map((b) => Math.round(b.top));
+  return { text: n.textContent, inside: c.left >= r.left && c.right <= r.right && c.top >= r.top && c.bottom <= r.bottom, gap: +(c.top - svg.bottom).toFixed(1), off: +((c.left + c.right) / 2 - (svg.left + svg.right) / 2).toFixed(1),
+    lines: new Set(tops).size, first: n.firstChild?.textContent ?? null, size: getComputedStyle(n).fontSize, panel: getComputedStyle(rail).fontSize,
+    name: ring.getAttribute('aria-label'), once: ring.getAttribute('role') === 'img' && ring.contains(n), live: !!n.closest('[aria-live], [role="status"]'), stop: !stop || (stop.top >= c.bottom && stop.bottom <= innerHeight) };
+});
+for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [760, 760], [380, 420]]) {
+  const where = `6425 figma ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h, scale: SHOTS ? 2 : 1 });
+  let step = 'the run';
+  try {
+    await postMsg(page, { type: 'agent-started', id: 'c1', cmd: 'update-file', apply: true, busy: true });
+    const at = async (done, total) => { await postMsg(page, { type: 'agent-progress', id: 'c1', progress: { at: '2026-12-24T00:00:00.000Z', phase: 'update', done, total, chunkMs: 0 }, item: 'button' }); await hooks.need(page, '[data-p3="update-rail"]', WAIT); await page.waitForFunction((t) => document.querySelector('[data-p3="update-rail-count"]')?.textContent === t, `${done}/${total}`, WAIT); await settle(page); return count6425(page); };
+    const under = (m) => m.inside && m.gap >= 1 && Math.abs(m.off) <= 1 && m.stop;
+    step = '576 of 576';
+    const a = await at(576, 576);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `6425-${w}-${theme}.png`) });
+    ok(under(a) && a.lines === 1, `${where}: 576/576 sits under the ring on one line, centered, inside the panel and clear of Stop (${JSON.stringify(a)})`);
+    ok(a.size === a.panel && a.size === '12px', `${where}: the count takes the panel's own text size (${a.size}, ${a.panel})`);
+    ok(a.name === '576 of 576 done' && a.once && !a.live, `${where}: the count is said once, in the ring's name, and in no live region (${JSON.stringify([a.name, a.once, a.live])})`);
+    step = 'four digits';
+    const b = await at(1234, 1234);
+    ok(under(b) && b.lines === 2 && b.first === '1234/', `${where}: four digits break after the slash, still under the ring and inside the panel (${JSON.stringify(b)})`);
+    await at(576, 576);
+    if (w === 380) {
+      step = 'twice the text size';
+      await page.evaluate(() => document.querySelector('[data-p3="frame"]').style.setProperty('--p3-fs-12', '24px'));
+      const big = await count6425(page);
+      if (SHOTS) await page.screenshot({ path: join(SHOTS, `6425-text200-${theme}.png`) });
+      ok(big.size === '24px' && big.inside && big.gap >= 1, `${where}: at twice the text size the count stays under the ring and inside the panel (${JSON.stringify(big)})`);
+      await page.evaluate(() => document.querySelector('[data-p3="frame"]').style.removeProperty('--p3-fs-12'));
+      step = 'forced colors';
+      await page.emulateMedia({ forcedColors: 'active' });
+      await settle(page);
+      const f = await count6425(page);
+      if (SHOTS) await page.screenshot({ path: join(SHOTS, `6425-forced-${theme}.png`) });
+      ok(under(f), `${where}: in forced colors the count sits the same (${JSON.stringify(f)})`);
+      await page.emulateMedia({ forcedColors: 'none' });
+      step = 'zoomed to 200%';
+      await page.setViewportSize({ width: 190, height: 210 });
+      await settle(page);
+      const z = await count6425(page);
+      if (SHOTS) await page.screenshot({ path: join(SHOTS, `6425-zoom200-${theme}.png`) });
+      ok(under(z), `${where}: zoomed to 200% the count sits the same, and Stop is still in view (${JSON.stringify(z)})`);
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 6425
 
 if (runs('6014')) {
 console.log(`\n#6014, #6015, #6016 — a Stop pressed during the second check, a clean-up that failed or was refused, and style guides that couldn't be read\n${'='.repeat(78)}`);
@@ -36071,6 +36187,47 @@ console.log(`\n#6065 — Updates never says "Up to date" or "Nothing to write" w
   } finally { await ctx.close(); }
 }
 } // 6065
+
+if (runs('6236')) {
+console.log(`\n#6236 — a color measured on plain black is rated on black, in its row, its picker and its tooltip\n${'='.repeat(78)}`);
+// A brand whose dark second surface is plain black: the engine measures 48 dark roles on it. EXPECTED: ratios worked out here
+// from each step's painted color on #000000. MUTATIONS, each failing by name: `groundHexOf` answering null for `black` →
+// `… Interactive` and `… Fills`; kit.ts's `againstHex` doing the same → `… tooltip`.
+for (const host of ['web', 'figma']) {
+  const where = `6236 ${host} dark 1280`;
+  const { ctx, page, errors } = await open({ host, theme: 'dark', w: 1280, h: 900, query: '?p3-test-hooks' });
+  let step = 'the brand';
+  try {
+    const BLACK_6236 = { ...BOOT_INPUT, id: 'black-second', surfaces: { ...BOOT_INPUT.surfaces, dark: { ...BOOT_INPUT.surfaces?.dark, secondary: 'black' } } };
+    if (host === 'figma') await postMsg(page, { type: 'restore-input', input: BLACK_6236 });
+    else await page.evaluate((s) => window.__prism3TestEdit('surfaces', s), BLACK_6236.surfaces);
+    const steps = async (role, pick) => {
+      await hooks.click(page.locator(`[data-p3="levers-pane"] [data-p3="${pick}"][data-role="${role}"]`));
+      await hooks.need(page, '[data-p3="step-picker-step"]', WAIT);
+      return page.evaluate(() => {
+        const lum = (c) => { const [r, g, b] = c.match(/[\d.]+/g).map(Number).map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+        const all = [...document.querySelectorAll('[data-p3="step-picker-step"]')].map((b) => ({ step: b.dataset.step, said: parseFloat(b.querySelector('.p3-step-ratio').textContent), want: (lum(getComputedStyle(b.querySelector('.p3-step-chip')).backgroundColor) + 0.05) / 0.05 }));
+        return { n: all.length, off: all.filter((s) => Math.abs(s.said - s.want) > 0.02) };
+      });
+    };
+    step = 'Interactive';
+    await goPlace(page, 'color-interactive');
+    await pickMode(page, 'dark');
+    const fill = await steps('interactive.primary.fill.rest', 'int-pick');
+    ok(fill.n > 5 && fill.off.length === 0, `${where}: #6236 Interactive: every step of the primary button's picker is rated on black (${JSON.stringify(fill)})`);
+    step = 'Fills';
+    await goPlace(page, 'color-fills');
+    const good = await steps('foreground.success', 'fill-pick');
+    ok(good.n > 5 && good.off.length === 0, `${where}: #6236 Fills: every step of Success's picker is rated on black (${JSON.stringify(good)})`);
+    step = 'the tooltip';
+    const tips = await page.evaluate(() => [...document.querySelectorAll('[data-p3="ratio-badge"]')].map((b) => b.title).filter((t) => t.includes('against black')));
+    ok(tips.length > 0 && tips.every((t) => t.includes('against black (#000000)')), `${where}: #6236 tooltip: a badge measured on black names its color (${tips.length}; ${JSON.stringify(tips.slice(0, 2))})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: #6236 the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 6236
 
 if (runs('6313')) {
 console.log(`\n#6313 — a run's spinner keeps turning through its progress messages\n${'='.repeat(78)}`);

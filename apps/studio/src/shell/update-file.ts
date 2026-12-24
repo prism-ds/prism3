@@ -93,6 +93,7 @@ import { subscribe } from '../state/store';
 import type { Catalog } from '../state/component-catalog';
 import { displayNameOf, groupsOf, GROUPS_COPY, inListOrder, isPrivate, neededOf, sentenceCase } from '../state/component-groups';
 import { sizesKey, sizesOfferFor, offReasonOf, awaitingRead, badgeParts, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, defaultTicks, docBlockAlsoOf, dueSetsOf, guidesTickedOf, listedTicks, specRunOf, themeDueOf, themeFontsLine, themeMatchesOf, newSetsOf, panelsAlsoOf, panelsFirstOf, keptChoicesOf, libraryChangesOf, queuedOf, queueItemsOf, queueListOf, recheckFirst, runOrderOf, setupOfferedOf, stepOf, stepsOf, updateDefsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, byWhy, retireKey, masterOf, statusWordOf, themeDetailShown, themeSummaryOf, type ThemeStyleKind, type CleanItem, type CleanTile, type CollectionKind, type RowRunState, type RunNow, type FileSets, type HandEditChoice, type BadgeParts, type LiveDue, type StepKey, type Ticks, type UpdateRun } from '../state/update-file';
+import { STARTER_COPY, starterToAdd } from '../state/starter-set';
 import type { CheckedSetView, IconOfferView, SizesOfferView } from '../write-adapter';
 import type { StripView } from '../state/status-strip';
 import { HISTORY_COPY, RUN_COPY, type Activity, type HistoryState, type Kind, type UpdateReading, historyWords } from './activity';
@@ -1273,7 +1274,13 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       // Q3129.9 A, Q3129.10 A: a file that is not set up starts with nothing queued; Add all writes every set it lacks
       // into the queue, as Components' Select all does.
       comps.grp.append(hook(h('p', 'p3-sub p3-upd-sub', UPDATE_COPY.queueFresh(addable.length)), 'update-add-line'),
-        btn('p3-btn p3-btn-page p3-upd-addall', 'update-add-all', 'add-all', UPDATE_COPY.addAll(addable.length), () => { refocus = `pick-add=${addable[0]}`; lend.queueSets(addable, true); }));
+        hook(h('p', 'p3-sub p3-upd-sub', STARTER_COPY.holds), 'update-starter-line'));
+      // Q-FR3 A: the starter set, or all of them.
+      const starter = starterToAdd(r.catalog, f.present), offers = h('div', 'p3-upd-offers');
+      const offer = (role: string, key: string, label: string, ids: readonly string[]): HTMLButtonElement =>
+        btn('p3-btn p3-btn-page', role, key, label, () => { refocus = `pick-add=${inListOrder(r.catalog, [...ids])[0]}`; lend.queueSets(ids, true); });
+      offers.append(offer('update-add-starter', 'add-starter', STARTER_COPY.add, starter), offer('update-add-all', 'add-all', UPDATE_COPY.addAll(addable.length), addable));
+      comps.grp.append(offers);
     }
     const pending = new Set<string>();
     // #5252 (the owner, 2026-12-11, option D): the due sets Theme unblocks, those the check found held only by variables
@@ -2322,10 +2329,10 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     if (lines.some(([, t], i) => !!t !== !!at2[i])) { paint(); return; }
     lines.forEach(([, t], i) => { if (t && at2[i]!.textContent !== t) at2[i]!.textContent = t; });
   };
-  /** #4992 S3 (boards B3, B11): the run in the right rail. Expand at its top; a ring filled by the rows done, the count in
+  /** #4992 S3 (boards B3, B11): the run in the right rail. Expand at its top; a ring filled by the rows done, the count under
    *  it; the row running now (else what the step is doing) and the clock, down the rail; Stop at its foot. Rebuilt on each
    *  repaint, keeping focus on the same control; its polite line stays beside it, so a change to it is announced. */
-  /** #5190: the read after open in the rail (`rd`, with no run): the ring filled by the pages read, its count in it, and
+  /** #5190: the read after open in the rail (`rd`, with no run): the ring filled by the pages read, its count under it, and
    *  "Reading this file…" down the rail; no clock, and no Stop, since the read is not stopped. While the read gives no
    *  page count (before its first page, and through the hand-edit pass) the ring is a track alone. */
   const paintRail = (r: ReturnType<UpdateFileLend['read']>, rr: RunRows | null, rd: Extract<StripView, { kind: 'reading' }> | null = null, solo: AgentRunView | null = null): void => {
@@ -2348,7 +2355,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     };
     const ex = iconBtn('update-expand', 'expand', UPDATE_COPY.expand, 'expand', expand);
     ex.setAttribute('aria-expanded', 'false');
-    // The ring: a track and an arc filled by the rows done, from the top, clockwise; the count inside it. One image to a
+    // The ring: a track and an arc filled by the rows done, from the top, clockwise; the count under it. One image to a
     // screen reader, named as the drawer's head names it ("4 of 7 done").
     const ring = hook(h('div', 'p3-upd-ring'), 'update-rail-ring');
     ring.setAttribute('role', 'img');
@@ -2366,7 +2373,10 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
       c.setAttribute('stroke-dasharray', `${part} 100`);
       svg.append(c);
     }
-    ring.append(svg, hook(h('span', 'p3-upd-ringcount', ringOf ? UPDATE_COPY.railCount(ringOf.done, ringOf.total) : ''), 'update-rail-count'));
+    // #6425: under the ring, and in its image, so its name says the count once. It may break after the slash, nowhere else first.
+    const count = hook(h('span', 'p3-upd-ringcount'), 'update-rail-count');
+    if (ringOf) { const [done, of] = UPDATE_COPY.railCount(ringOf.done, ringOf.total).split('/'); count.append(`${done}/`, h('wbr'), of); }
+    ring.append(svg, count);
     const what = rr ? rr.running?.name ?? now?.line ?? '' : solo ? solo.item ?? solo.title : rd?.what ?? '';
     const line = hook(h('p', 'p3-upd-railnow', UPDATE_COPY.railNow(what, now?.clock ?? solo?.clock ?? '')), 'update-rail-now');
     line.dataset.what = what;

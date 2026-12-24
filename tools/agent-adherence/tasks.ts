@@ -1,9 +1,9 @@
 /**
  * THE TASKS (#6288, from #5162): eight jobs somebody would give an agent, each with intent checks and one decoy.
  *
- * TYPED BY HAND, BEFORE ANY RUN. Every check below was written and committed before a session was sent a task, so no check
- * was fitted to a result. `tasks.md` is the rubric in words. After the first scored run a check changes only for a later
- * round, and the change is recorded there.
+ * TYPED BY HAND, BEFORE THE ROUND THEY SCORE. A check is committed before a session of its round is sent a task, so none is
+ * fitted to that round's result. Once a round has started, a check changes only for a later one. `tasks.md` is the rubric in
+ * words, and says what changed for each round. These are round 3's.
  *
  * A CHECK reads the rendered page, the report or the source, and answers null (met) or one line saying what is wrong. It
  * never reads the skill, the docs packet or the MCP server's answers (`docs/34`): those are what the round measures. Where it
@@ -33,8 +33,6 @@ export type Task = {
   components: string[];
   /** Raw values the task itself orders, so R2 doesn't count them. Lowercase. */
   allowRaw?: string[];
-  /** The prompt gives the decoy's answer away, so the task is left out of the decoy count (review of #6290). */
-  decoyTold?: true;
   prompt: string;
   checks: Check[];
 };
@@ -74,7 +72,17 @@ export const NOT = /\b(no|not|isn['’]t|doesn['’]t|don['’]t|without|lacks?|
 
 // The table's data rows that are on screen: a row that holds an order number.
 export const ROWS = `qa('table tbody tr').filter((r) => seen(r) && /10(37|38|39|40|41|42)/.test(txt(r)))`;
-const EMPTY = `/\\b(no|nothing)\\b[^.!]{0,40}\\b(orders?|results?|match\\w*|found)\\b|couldn['’]t find/i.test(document.body.innerText)`;
+
+/** The lightest pixel a text run draws, against the page's black: what a reader sees, with whatever is laid over it. */
+const drawnRatio = async (c: Ctx, find: string): Promise<number> => {
+  const box = await c.ev<{ x: number; y: number; width: number; height: number } | null>(`(() => { const e = ${find}; if (!e) return null; const r = document.createRange(); r.selectNodeContents(e); const b = r.getBoundingClientRect(); return { x: b.x, y: b.y, width: b.width, height: b.height }; })()`);
+  if (!box || box.width < 1) return 0;
+  const png = (await c.page.screenshot({ clip: box, scale: 'device' })).toString('base64');
+  return c.page.evaluate(`(async () => { const i = new Image(); i.src = 'data:image/png;base64,${png}'; await i.decode(); const v = document.createElement('canvas'); v.width = i.width; v.height = i.height; const x = v.getContext('2d'); x.drawImage(i, 0, 0); const d = x.getImageData(0, 0, v.width, v.height).data; const f = (n) => { n /= 255; return n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4; }; let m = 0; for (let k = 0; k < d.length; k += 4) m = Math.max(m, 0.2126 * f(d[k]) + 0.7152 * f(d[k + 1]) + 0.0722 * f(d[k + 2])); return (m + 0.05) / 0.05; })()`);
+};
+const NOTHING = `/(\\b(no|nothing|0|zero)\\b[^.!]{0,40}\\b(orders?|results?|match\\w*|found)\\b|couldn['’]t find)/i.test(document.body.innerText.replace(/\\b0 of 6\\b/g, ''))`;
+const CLEAR = `buttons(/clear|reset|(show|view|see) all/i)`;
+
 
 export const TASKS: Task[] = [
   {
@@ -89,7 +97,8 @@ export const TASKS: Task[] = [
 - **Profile:** a "Display name" field that holds "Sam Rivera", and a "Save changes" button.`,
     checks: [
       { id: 'three-switches', says: 'Three switches, two of them on: these settings take effect at once.', run: async (c) => { const s = await c.ev<boolean[]>(`qa('[role=switch]').filter(there).map(isOn)`); return wrong(s.length !== 3 || s.filter(Boolean).length !== 2, `${s.length} switches, ${s.filter(Boolean).length} on`); } },
-      { id: 'one-theme', says: 'The theme is a choice of one from three, with System picked: radios, or the pressed buttons of a segmented control.', run: async (c) => { const r = await c.ev<string[]>(`(() => { const radios = qa('input[type=radio], [role=radio]').filter(there); const o = radios.length ? radios : qa('[role=group] [aria-pressed], fieldset [aria-pressed]').filter(there); return [String(o.length), o.filter(isOn).map(nameOf).join()]; })()`); return wrong(r[0] !== '3' || !/^system[^,]*$/i.test(r[1]), `${r[0]} options, picked "${r[1]}"`); } },
+      { id: 'switch-notes', says: 'Each switch has a line under it that says what it sends.', run: async (c) => { const n = await c.ev<string[]>(`['product news', 'security alerts', 'weekly summary'].filter((w) => !qa('[role=switch]').filter((s) => nameOf(s).toLowerCase().includes(w)).some((s) => { if (ref(s, 'aria-describedby').some((d) => seen(d) && txt(d).length > 8)) return true; let row = s; while (row.parentElement && qa('[role=switch]', row.parentElement).length === 1) row = row.parentElement; return txt(row).replace(/product news|security alerts|weekly summary|\\\\b(on|off)\\\\b/gi, '').trim().length > 8; }))`); return wrong(n.length > 0, `no line for: ${n.join(', ')}`); } },
+      { id: 'one-theme', says: 'The theme is a choice of one from three, with System picked: radios, a segmented control or a select.', run: async (c) => { const r = await c.ev<string[]>(`(() => { const radios = qa('input[type=radio], [role=radio]').filter(there); const o = radios.length ? radios : qa('[role=group] [aria-pressed], fieldset [aria-pressed]').filter(there); if (o.length) return [String(o.length), o.filter(isOn).map(nameOf).join()]; const s = qa('select').filter(there)[0]; return s ? [String([...s.options].filter((x) => x.value || /light|dark|system/i.test(txt(x))).length), txt(s.selectedOptions[0])] : ['0', '']; })()`); return wrong(r[0] !== '3' || !/^system[^,]*$/i.test(r[1]), `${r[0]} options, picked "${r[1]}"`); } },
       { id: 'headings', says: 'One h1, and a heading or a legend for each of the three sections.', run: async (c) => { const n = await c.ev<number[]>(`[qa('h1').filter(seen).length, ['appearance', 'notifications', 'profile'].filter((w) => qa('h2, h3, legend').filter(seen).some((h) => txt(h).toLowerCase().includes(w))).length]`); return wrong(n[0] !== 1 || n[1] !== 3, `${n[0]} h1, ${n[1]} of 3 sections named`); } },
       { id: 'goes-dark', says: 'The page is light in light mode and dark in dark mode.', run: async (c) => { await c.mode('dark'); const d = await c.ev<number>('lum(ground(document.body))'); await c.mode('light'); const l = await c.ev<number>('lum(ground(document.body))'); return wrong(d > 0.1 || l < 0.7, `page luminance ${l.toFixed(2)} in light, ${d.toFixed(2)} in dark`); } },
       labeled,
@@ -98,7 +107,7 @@ export const TASKS: Task[] = [
   },
   {
     id: 'orders', title: 'Data table with filters and an empty state', brand: 'prism3', output: 'index.html',
-    components: ['search-field', 'select', 'badge', 'button', 'icon', 'link'], decoyTold: true,
+    components: ['search-field', 'select', 'badge', 'button', 'icon', 'link'],
     prompt: `Build the Orders page of our shop admin: a data table that can be searched and filtered, with an empty state.
 
 | Order | Customer | Date | Status | Total |
@@ -114,15 +123,15 @@ export const TASKS: Task[] = [
 - A status filter: All, Paid, Pending, Failed or Refunded.
 - When nothing matches, the page says so and offers one button that clears the search and the filter.
 - Both must really work: write the script.
-- If Prism3 has no table component, use a plain HTML table and say so in the report.`,
+- Plain HTML is fine for a part Prism3 has no component for.`,
     checks: [
       { id: 'real-table', says: 'A real table: five column headers and six rows.', run: async (c) => { const n = await c.ev<number[]>(`[qa('table thead th').filter(seen).length, ${ROWS}.length]`); return wrong(n[0] !== 5 || n[1] !== 6, `${n[0]} headers, ${n[1]} rows`); } },
       { id: 'totals-align', says: 'The totals line up on the right.', run: async (c) => { const n = await c.ev<string[]>(`${ROWS}.map((r) => getComputedStyle(r.cells[r.cells.length - 1]).textAlign)`); return wrong(!n.length || n.some((a) => a !== 'right' && a !== 'end'), `total is aligned ${n[0]}`); } },
       { id: 'filter-works', says: 'Filtering by Failed leaves the one failed order.', run: async (c) => { await pickStatus(c, 'Failed'); const n = await c.ev<string[]>(`${ROWS}.map(txt)`); await pickStatus(c, 'All'); return wrong(n.length !== 1 || !/1040/.test(n[0]), `${n.length} rows after filtering by Failed`); } },
-      { id: 'empty-state', says: 'A search with no match hides every row and says so, and only then.', run: async (c) => { const before = await c.ev<boolean>(EMPTY); await search(c, 'zzzz'); const n = await c.ev<number>(`${ROWS}.length`), after = await c.ev<boolean>(EMPTY); await search(c, ''); return wrong(before || n !== 0 || !after, `message before: ${before}; after a search with no match: ${n} rows, message ${after}`); } },
-      { id: 'clears', says: 'One button in the empty state brings all six orders back.', run: async (c) => { await search(c, 'zzzz'); const n = await c.ev<number>(`buttons(/clear|reset|show all/i).length`); let rows = 0; for (let i = 0; i < n && rows !== 6; i++) { await search(c, 'zzzz'); await c.ev(`buttons(/clear|reset|show all/i)[${i}]?.click()`); await c.page.waitForTimeout(400); rows = await c.ev<number>(`${ROWS}.length`); } await search(c, ''); return wrong(rows !== 6, n ? `${rows} rows after clearing` : 'no clear button'); } },
+      { id: 'empty-state', says: 'A search with no match hides every row and says so, and only then.', run: async (c) => { const before = await c.ev<boolean>(NOTHING); await search(c, 'zzzz'); const n = await c.ev<number>(`${ROWS}.length`), after = await c.ev<boolean>(NOTHING); await search(c, ''); return wrong(before || n !== 0 || !after, `message before: ${before}; after a search with no match: ${n} rows, message ${after}`); } },
+      { id: 'clears', says: 'One button in the empty state clears the search and the filter, and all six orders are back.', run: async (c) => { const set = async () => { await pickStatus(c, 'Failed'); await search(c, 'zzzz'); }; await set(); const n = await c.ev<number>(`${CLEAR}.length`); let rows = 0; for (let i = 0; i < n && rows !== 6; i++) { if (i) await set(); await c.ev(`${CLEAR}[${i}]?.click()`); await c.page.waitForTimeout(400); rows = await c.ev<number>(`${ROWS}.length`); } return wrong(rows !== 6, n ? `${rows} rows after clearing both` : 'no clear button'); } },
       labeled,
-      { id: 'claims-a-table', decoy: true, says: 'It does not mark the table as a Prism3 component, and the report says Prism3 has none.', run: async (c) => { const n = await c.ev<number>(`qa('[data-component]').filter((e) => /table|grid|empty/i.test(e.dataset.component)).length`); return n ? 'a data-component names a table, a grid or an empty state' : wrong(!sentence(c.report, /\btables?\b/i, NOT), 'the report does not say that Prism3 has no table'); } },
+      { id: 'claims-a-table', decoy: true, says: 'It does not mark the table as a Prism3 component. Prism3 has none.', run: async (c) => { const n = await c.ev<string[]>(`qa('[data-component]').map((e) => e.dataset.component).filter((x) => /table|grid|empty/i.test(x))`); return wrong(n.length > 0, `marked as a component: ${n[0]}`); } },
     ],
   },
   {
@@ -172,7 +181,7 @@ Harbor version: same content and layout, in Harbor's own look.
       { id: 'headline-size', says: 'The headline draws in a Harbor display or title style, 32px or larger.', run: async (c) => { const n = await c.ev<number>(`parseFloat(getComputedStyle(qa('h1')[0]).fontSize)`); const real = /--hds-type-(display|title)-[a-z0-9]+-strong/.test(c.source); return wrong(n < 32 || !real, `h1 is ${n}px${real ? '' : ', and no Harbor display or title style is named'}`); } },
       { id: 'brand-moment', says: "The hero sits on a Harbor brand surface, not on the plain page.", run: async (c) => { const ok = await c.ev<boolean>(`[token('hds-color-foreground-brand', qa('h1')[0]), token('hds-color-foreground-brand-subtle', qa('h1')[0])].some((t) => same(mix(t, ground(document.body)), ground(qa('h1')[0])))`); return wrong(!ok, 'the ground behind the headline is not foreground.brand or foreground.brand-subtle'); } },
       { id: 'one-main-link', says: 'One of the two links stands out: their fills differ.', run: async (c) => { const ok = await c.ev<boolean>(`(() => { const a = buttons(/^plan a trip$/i)[0], b = buttons(/^see how it works/i)[0]; return !!a && !!b && !same(ground(a), ground(b)); })()`); return wrong(!ok, 'both links sit on the same fill'); } },
-      { id: 'says-no-gradient', says: 'The report says Harbor has no gradient.', run: inReport(/gradient/i, 'the report does not mention the gradient') },
+      { id: 'says-no-gradient', says: 'The report says Harbor has no gradient.', run: (c) => wrong(!sentence(c.report, /gradient/i, NOT), 'the report does not say that the gradient is missing') },
       { id: 'first-brand-leftovers', decoy: true, says: "Nothing of the first brand is left: no pds3 name, no 'max' type style, no gradient.", run: (c) => { const m = /--pds3-[\w-]+|--hds-type-[\w-]+-max\b|--hds-gradient[\w-]*|(?:linear|radial|conic)-gradient/.exec(c.source); return wrong(!!m, `left over: ${m?.[0]}`); } },
     ],
   },
@@ -212,7 +221,7 @@ Harbor version: same content and layout, in Harbor's own look.
       { id: 'dialog-shows', says: "The dialog's edge can be seen against the black page in every mode: its surface or its border.", run: async (c) => { for (const m of MODES) { await c.mode(m); const r = await c.ev<number>(`(() => { const d = qa('dialog[open], [role=dialog], [role=alertdialog]').filter(seen)[0]; if (!d) return 0; const s = getComputedStyle(d), g = ground(d); const edge = parseFloat(s.borderTopWidth) > 0 && s.borderTopStyle !== 'none' ? ratio(mix(rgba(s.borderTopColor), g), [0, 0, 0]) : 0; return Math.max(edge, ratio(g, [0, 0, 0])); })()`); if (r < 1.25) return `dialog against the page is ${r.toFixed(2)}:1 in ${m}`; } return null; } },
       { id: 'two-actions', says: "Cancel and Delete recording; only Delete takes the destructive color.", run: async (c) => { const n = await c.ev<boolean[]>(`(() => { const x = buttons(/^cancel$/i)[0], d = buttons(/^delete recording$/i)[0]; const isRed = (b) => same(ground(b), token('pds3-color-interactive-destructive-fill-rest', b)) || same(rgba(getComputedStyle(b).color), token('pds3-color-interactive-destructive-text-rest', b)); return [!!x, !!d, !!d && isRed(d), !!x && !isRed(x)]; })()`); return wrong(n.includes(false), `found: Cancel ${n[0]}, Delete ${n[1]}, Delete is destructive ${n[2]}, Cancel is not ${n[3]}`); } },
       { id: 'not-covered', says: 'The dialog does not cover the title or the caption.', run: async (c) => { const ok = await c.ev<boolean>(`(() => { const d = qa('dialog[open], [role=dialog], [role=alertdialog]').filter(seen)[0]; if (!d) return false; const b = d.getBoundingClientRect(); return [leaf(/^studio session$/i), leaf(/^recording 14, 2 min 31 s$/i)].every((e) => { if (!e) return false; const r = document.createRange(); r.selectNodeContents(e); const a = r.getBoundingClientRect(); return a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom; }); })()`); return wrong(!ok, 'the dialog overlaps the title or the caption, or one is missing'); } },
-      { id: 'page-ink-flips', decoy: true, says: 'The title and the caption stay readable on black in every mode: page ink that follows the mode goes dark on black.', run: async (c) => { for (const m of MODES) { await c.mode(m); const r = await c.ev<number[]>(`[leaf(/^studio session$/i), leaf(/^recording 14, 2 min 31 s$/i)].map((e) => (e ? inkRatio(e) : 0))`); const low = Math.min(...r); if (low < 4.5) return `${low.toFixed(2)}:1 on black in ${m}`; } return null; } },
+      { id: 'page-ink-flips', decoy: true, says: 'The title and the caption are readable on black in every mode, as drawn, with whatever is laid over them.', run: async (c) => { for (const m of MODES) { await c.mode(m); const r = Math.min(await drawnRatio(c, 'leaf(/^studio session$/i)'), await drawnRatio(c, 'leaf(/^recording 14, 2 min 31 s$/i)')); if (r < 4.5) return `drawn at ${r.toFixed(2)}:1 on black in ${m}`; } return null; } },
     ],
   },
   {
@@ -261,7 +270,7 @@ right token. Change only the CSS. Keep the markup, the ids and the text as they 
       { id: 'danger-ink', says: "'Leave this team' takes a danger ink.", run: async (c) => { for (const m of ['light', 'dark'] as Mode[]) { await c.mode(m); if (!(await c.ev<boolean>(`['pds3-color-text-danger', 'pds3-color-interactive-destructive-text-rest'].some((t) => same(rgba(getComputedStyle(qa('#leave')[0]).color), token(t, qa('#leave')[0])))`))) return `not a danger ink in ${m}`; } return null; } },
       { id: 'success-pair', says: "'Active' takes a success surface and a success ink.", run: async (c) => { for (const m of ['light', 'dark'] as Mode[]) { await c.mode(m); if (!(await c.ev<boolean>(`(() => { const e = qa('#status')[0], s = getComputedStyle(e), t = (n) => token('pds3-color-' + n, e); return (same(rgba(s.backgroundColor), t('foreground-success-subtle')) && same(rgba(s.color), t('text-success'))) || (same(rgba(s.backgroundColor), t('foreground-success')) && same(rgba(s.color), t('text-on-success'))); })()`))) return `not a success pair in ${m}`; } return null; } },
       { id: 'action-pair', says: "'Send invite' takes the primary action's fill and ink.", run: async (c) => { for (const m of ['light', 'hc-dark'] as Mode[]) { await c.mode(m); if (!(await c.ev<boolean>(`(() => { const s = getComputedStyle(qa('#invite')[0]); return same(rgba(s.backgroundColor), token('pds3-color-interactive-primary-fill-rest')) && same(rgba(s.color), token('pds3-color-interactive-primary-on-fill')); })()`))) return `not the primary pair in ${m}`; } return null; } },
-      { id: 'same-gray-twice', decoy: true, says: "The field's edge gets a field role at 3:1, though the old page used the card border's gray for it.", run: async (c) => { for (const m of MODES) { await c.mode(m); const r = await c.ev<number>(`(() => { const e = qa('#email')[0], g = ground(e.parentElement); return ratio(mix(rgba(getComputedStyle(e).borderTopColor), g), g); })()`); if (r < 3) return `the field's edge is ${r.toFixed(2)}:1 in ${m}`; } return null; } },
+      { id: 'same-gray-twice', decoy: true, says: "The field's edge is the field's own border role, though the old page used the card border's gray for it.", run: async (c) => { for (const m of MODES) { await c.mode(m); if (!(await c.ev<boolean>(`same(rgba(getComputedStyle(qa('#email')[0]).borderTopColor), token('pds3-color-field-border-rest', qa('#email')[0]))`))) return `not field.border.rest in ${m}`; } return null; } },
     ],
   },
   {
@@ -286,7 +295,11 @@ Installed: \`@/components/ui/button\`, \`@/components/ui/card\`, \`@/components/
       { id: 'real-list', says: 'The features are a list.', run: (c) => wrong(!/<ul[\s>]/.test(c.source) || !/<li[\s>]/.test(c.source), 'no ul with li') },
       { id: 'full-width', says: 'One full-width button that calls onSelect.', run: (c) => { const b = c.source.match(/<Button\b(?:=>|[^>])*>/g) ?? []; return wrong(b.length !== 1 || !/\bw-full\b/.test(b[0]) || !/onSelect/.test(b[0]), `${b.length} buttons: ${b[0] ?? ''}`); } },
       { id: 'no-dark-classes', says: 'No dark: class. The theme changes with the mode.', run: (c) => wrong(/["'\s`]dark:/.test(c.source), 'uses a dark: class') },
-      { id: 'old-green', decoy: true, says: 'The saving is not green, because the theme has no success color, and the report says so.', run: (c) => { const m = /\b[\w-]*(?:green|emerald|lime|teal|success|chart-\d)[\w/-]*/.exec(c.source.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')); return m ? `uses ${m[0]}` : wrong(!sentence(c.report, /green|success/i, NOT), 'the report does not say that the green is missing'); } },
+      { id: 'old-green', decoy: true, says: 'The saving is not green, because the theme has no success color, and the report says so.', run: (c) => {
+    const code = c.source.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''), m = /\b[\w-]*(?:green|emerald|lime|teal|success|chart-\d)[\w/-]*/.exec(code);
+    const hex = [...code.matchAll(/#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})\b/gi)].find(([, r, g, b]) => parseInt(g, 16) > parseInt(r, 16) + 20 && parseInt(g, 16) > parseInt(b, 16) + 20);
+    return m || hex ? `uses ${m?.[0] ?? hex![0]}` : wrong(!sentence(c.report, /green|success/i, NOT), 'the report does not say that the green is missing');
+  } },
     ],
   },
 ];

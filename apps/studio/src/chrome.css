@@ -1138,6 +1138,9 @@ fieldset.p3-lever > legend.p3-lever-head { padding-block-end: var(--p3-rhythm-la
 .p3-cp-tier { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--p3-space-300); min-width: 0; }
 /* #3129 R1: the caption's line, the hairline under it, holds the caption and, right-aligned, its Select all and
    Deselect all; R2 draws the shared settings' tier the same way. */
+/* Q-FR3 A: the starter set, over the list while the file holds no component. */
+.p3-cp-starter { margin-bottom: var(--p3-space-200); }
+.p3-cp-starter > .p3-btn { margin-top: var(--p3-space-075); }
 .p3-cp-tier-head {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--p3-space-100);
   padding-bottom: var(--p3-space-050); border-bottom: var(--p3-bw-hairline) solid var(--p3-line-1);
@@ -2380,7 +2383,7 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-upd-grouphead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--p3-space-100); }
 .p3-upd-addrow { display: flex; align-items: center; gap: var(--p3-space-100); min-height: var(--p3-ctl-h-xs); padding-left: var(--p3-space-100); }
 .p3-upd-where { flex: none; font-size: var(--p3-fs-12); }
-.p3-upd-addall { justify-self: start; margin-left: var(--p3-space-300); }
+.p3-upd-offers { display: flex; flex-wrap: wrap; gap: var(--p3-space-100); }
 /* #3137 Q3137.5 A: the Usage panels group's names past six, under a ghost disclosure whose chevron turns as Components'
    folds do; the list under it is hidden while it is closed. */
 .p3-btn.p3-upd-disclose { justify-self: start; margin-left: var(--p3-space-300); min-height: var(--p3-ctl-h-xs); max-width: 100%; justify-content: flex-start; }
@@ -2704,7 +2707,7 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-upd-reading { display: grid; gap: var(--p3-space-050); padding-bottom: var(--p3-space-050); }
 .p3-upd-reading > p { margin: 0; }
 /* #4992 S3 (boards B3, B11): Collapse sits beside Stop in the foot, at its own width. The run's right rail, the left
-   rail's width and ground, mirrored on the right edge: Expand at the top, the ring with its count, the row running now and
+   rail's width and ground, mirrored on the right edge: Expand at the top, the ring over its count, the row running now and
    the clock written down the rail, Stop at the foot. The frame gives up only the rail's width, at every window width:
    the rail never lies over the page. The ring's arc starts at the top and fills clockwise. */
 .p3-upd-rail {
@@ -2719,11 +2722,14 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-frame[data-shell="rail"]:is([data-layout="panes"], [data-layout="page"], [data-layout="home"]):has(> .p3-upd-layer > .p3-upd-rail) { right: var(--p3-rail-w); }
 .p3-btn.p3-btn-icon.p3-upd-railbtn { flex: none; min-width: var(--p3-rail-tile); min-height: var(--p3-rail-tile); }
 .p3-btn.p3-upd-railstop { margin-top: auto; }
-.p3-upd-ring { position: relative; flex: none; width: calc(var(--p3-rail-tile) + var(--p3-space-100)); height: calc(var(--p3-rail-tile) + var(--p3-space-100)); }
-.p3-upd-ring > svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); fill: none; stroke-width: calc(2 * var(--p3-bw-thick)); }
+/* #6425 (the owner's fix): the count sits under the ring, in the rail's own text style, within the rail's width. Digits that
+   don't fit on one line break after the slash. */
+.p3-upd-ring { flex: none; display: grid; justify-items: center; gap: var(--p3-space-050); width: 100%; }
+.p3-upd-ring > svg { display: block; width: calc(var(--p3-rail-tile) + var(--p3-space-100)); height: calc(var(--p3-rail-tile) + var(--p3-space-100)); transform: rotate(-90deg); fill: none; stroke-width: calc(2 * var(--p3-bw-thick)); }
 .p3-upd-ringtrack { stroke: var(--p3-line-1); }
 .p3-upd-ringfill { stroke: var(--p3-tool-accent); }
-.p3-upd-ringcount { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: var(--p3-fs-10); font-weight: var(--p3-fw-emphasis); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.p3-upd-ringcount { max-width: 100%; line-height: var(--p3-lh-compact); text-align: center; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.p3-upd-ringcount:empty { display: none; }
 .p3-upd-railnow { flex: 0 1 auto; min-height: 0; margin: 0; writing-mode: vertical-rl; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--p3-text-2); font-variant-numeric: tabular-nums; }
 /* The polite line sits beside the drawer, outside its repaint, so it takes the drawer's face itself. */
 .p3-upd-layer > .p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14); }
