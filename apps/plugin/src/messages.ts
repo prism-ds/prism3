@@ -192,7 +192,8 @@ export type UiToMain =
    *  answers `doc-settings` with what it kept. #4864: `add` marks a Docs add (Style guides' tables, Usage panels), which
    *  the main thread confirms with the add notice once the save is kept (`add-notice.ts`): `new` when the add changes
    *  the queue, `again` when the queue already holds it. #5817: a `styleGuide` of null, and any field it leaves out, keeps
-   *  the file's own; `guidesDrawn` beside it, the tables a run drew, takes only those off the file's queue. */
+   *  the file's own; `guidesDrawn` beside it, the tables a run drew, takes only those off the file's queue. #5948:
+   *  `guidesOver` beside it, on an add, is the queue and the list the panel last knew, so the add is laid over the file's own. */
   | { type: 'doc-settings-save'; settings: unknown; add?: 'new' | 'again' }
   /** #2830 Q2830.3 A: Documentation › Specs' Draw specs: the spec panels for the sets on the current page. A write under
    *  the build's guard, as the agent's `draw-specs`; answered with one `component-update-result`. */
