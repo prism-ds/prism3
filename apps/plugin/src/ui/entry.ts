@@ -10,7 +10,7 @@
 import './component-catalog';
 // #3425 — Export component specs, computed from the same bundled definitions and provided the same way.
 import './component-specs-export';
-// #4869 — Start's review, which the web fetches as a file of its own.
+// #4869 — Start's review, which the web loads on demand.
 import './start-review';
 import '../../../studio/src/entry';
 import { mountAgentLink } from '../agent-link-ui';
