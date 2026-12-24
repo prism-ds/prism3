@@ -23991,8 +23991,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
 // 12px. Read as computed, on both hosts, light and dark, at 1280 and 380:
 //   · the plugin, whose History draws (#4992 S4: the Activity drawer's rows, in the Updates drawer's History tab): an
 //     agent's Update result with a cause, two console lines and a publish description, each node read as drawn;
-//   · the studio, which runs no write and so draws no History (section 10): the same classes mounted in its frame, read
-//     through the studio bundle's own stylesheet. A probe of the stylesheet, not of a drawn drawer, and labeled so.
+//   · the studio, which runs no write and so draws no History (section 10): it ships none of History's rules (#5565).
 // INDEPENDENCE (docs/34): the sizes are the issue's literals, typed here; nothing is read from `tokens.mjs`, `spec.mjs`,
 // `chrome.css` or the emission. MUTATION: `.p3-op-summary`'s `font-size: var(--p3-fs-10)` removed from `chrome.css` (the
 // lines inherit the drawer's 12px again) → `#3305 … a run's console lines (.p3-op-summary) are 10px`, by name.
@@ -24023,7 +24022,7 @@ for (const host of ['figma', 'web']) {
     for (const w of [1280, 380]) {
       const where = `${host} ${theme} ${w}`;
       const { ctx, page, errors } = await open({ host, theme, w, h: w === 380 ? 760 : 900 });
-      let step = host === 'figma' ? "an agent's Update result" : 'the studio stylesheet';
+      let step = host === 'figma' ? "an agent's Update result" : 'no History';
       try {
         if (host === 'figma') {
           await postMsg(page, { type: 'agent-started', id: 'm3305', cmd: 'update-components' });
@@ -24040,28 +24039,10 @@ for (const host of ['figma', 'web']) {
           await settle(page);
           holds3305(where, await FACE_3305(page), { mono: ROW_MONO_3305, ui: ROW_UI_3305 });
         } else {
-          // The studio draws no drawer, so its stylesheet is probed through the drawer's own classes, mounted in its frame:
-          // classes only, no hook and no inline value.
-          await page.evaluate(() => {
-            const el = (tag, cls, text) => { const n = document.createElement(tag); n.className = cls; if (text) n.textContent = text; return n; };
-            const d = el('div', 'p3-upd-history');
-            const op = el('div', 'p3-op'), head = el('button', 'p3-op-head'), body = el('div', 'p3-op-body');
-            head.append(el('b', '', 'Build set'));
-            const ul = el('ul', 'p3-op-summary'); ul.append(el('li', 'p3-op-line', 'button: 24 variants checked'));
-            // #3326: a cause as the drawer draws it, open: its summary (the set in emphasis) and its reasons.
-            const causes = el('ul', 'p3-op-causes'), li = el('li'), cause = el('details', 'p3-op-cause'), sum = el('summary'), cb = el('div', 'p3-op-cause-body');
-            cause.open = true;
-            sum.append(el('span', 'p3-op-cause-subj', 'Button:'), el('span', 'p3-op-cause-what', 'not updated'));
-            const rs = el('ul', 'p3-op-cause-reasons'); rs.append(el('li', '', 'Button was hand-edited.'));
-            cb.append(rs); cause.append(sum, cb); li.append(cause); causes.append(li);
-            body.append(causes, ul, el('pre', 'p3-op-publish-text', 'Button: 24 variants updated.'));
-            op.append(head, body);
-            d.append(op);
-            document.querySelector('[data-p3="frame"]').append(d);
-          });
-          await settle(page);
-          const f = await FACE_3305(page);
-          holds3305(`${where} (the studio stylesheet, a mounted probe)`, f, { mono: ROW_MONO_3305, ui: ROW_UI_3305 });
+          // The web draws no History, and since #5565 it ships none of its rules. MUTATION: `webSheet` not applied → this arm, by name.
+          const web = await page.evaluate(() => ({ drawn: document.querySelectorAll('[class*="p3-op-"], .p3-upd-history').length,
+            rules: [...document.styleSheets, ...(document.adoptedStyleSheets ?? [])].flatMap((x) => [...x.cssRules]).filter((r) => /^\.p3-(op|hist)-/.test(r.selectorText ?? '')).length }));
+          ok(web.drawn === 0 && web.rules === 0, `#3305 ${where}: the web draws no History and ships none of its rules (${JSON.stringify(web)})`);
         }
         ok(errors.length === 0, `#3305 ${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
       } catch (e) {
@@ -27566,8 +27547,10 @@ if (runs('4810')) {
         for (const s of [...document.styleSheets, ...(document.adoptedStyleSheets ?? [])]) { try { walk(s.cssRules, []); } catch { out.push({ at: 'an unreadable stylesheet', prop: null }); } }
         return out;
       });
-      ok(JSON.stringify(reads.map((r) => [r.at, r.prop]).sort()) === JSON.stringify([...TOOL_ACCENT_RULES].sort()),
-        `${where}: no other chrome rule reads the tool accent: the selected tab's underline and the progress fills, ${JSON.stringify(TOOL_ACCENT_RULES)} (${JSON.stringify(reads)})`);
+      // The web draws no Updates drawer and ships none of its rules (#5565).
+      const accentRules = host === 'web' ? TOOL_ACCENT_RULES.slice(0, 1) : TOOL_ACCENT_RULES;
+      ok(JSON.stringify(reads.map((r) => [r.at, r.prop]).sort()) === JSON.stringify([...accentRules].sort()),
+        `${where}: no other chrome rule reads the tool accent: the selected tab's underline and, in the plugin, the progress fills, ${JSON.stringify(accentRules)} (${JSON.stringify(reads)})`);
       step = 'every chrome element that draws the accent';
       const drawn = await page.evaluate((want) => {
         const PROPS = ['color', 'backgroundColor', 'borderTopColor', 'borderRightColor', 'borderBottomColor', 'borderLeftColor', 'outlineColor', 'fill', 'stroke', 'textDecorationColor', 'caretColor'];
