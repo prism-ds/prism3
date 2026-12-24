@@ -59112,10 +59112,10 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
 //
 // MUTATIONS, each run against this arm, each failing it BY NAME:
 //   · `generateRamp` skips the luminance match (`if (was) return sameLuminanceStep…`) → "keeps its lightness"
-//   · `holdWeight` returns 1 (no fade at the ends)                               → "ends stay quiet"
+//   · `shapeOf`'s `weight` is 1 (no fade at the ends)                            → "ends stay quiet"
 //   · `neutralRamp` passes `hold: true`                                          → "gray ramp"
 //   · `brandTheme` passes `hold: true` whatever the setting                      → "classic is main's ramp"
-//   · `heldChroma` drops the square-root lift (`lift = 1`)                       → "held is the ramp the owner saw"
+//   · `shapeOf`'s `target` is `chroma` alone (no square-root lift)               → "held is the ramp the owner saw"
 //   · `sameLuminanceStep` is called with side 0 for every step                   → "leftover rounding goes the safe way"
 {
   const mk = (id: string, primary: { l: number; c: number; h: number }, extra: object = {}): BrandInput =>
