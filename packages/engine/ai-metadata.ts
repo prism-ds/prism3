@@ -19,7 +19,7 @@
 import { brandIconNames, iconCoverage, withIconFallbacks } from './icon-map';
 import { reducedKindOf } from './motion-patterns';
 import { Theme, CORE_TIER, BODY_XS_DESCRIPTION } from './theme';
-import { resolveAllModes, ResolvedRole, QUIET_STATUS_GROUNDS, liftsInDark } from './modes';
+import { contrastOnSurface, resolveAllModes, ResolvedRole, QUIET_STATUS_GROUNDS, liftsInDark } from './modes';
 import { composite, contrast, emittedAlpha, floorRatio, hexToRgb } from './color';
 import { ICON_SIZE_USE, iconSizeUse, sizeHeightUse } from './scale';
 
@@ -926,6 +926,7 @@ export const buildAiMetadata = (theme: Theme, tree: any, opts: AiMetadataOptions
   for (const m of modes) for (const [k, r] of Object.entries(m.roles)) (byRole[k] ??= {})[m.mode] = r;
   const known = (r: string) => r in byRole;
   const modeNames = modes.map((m) => m.mode);
+  const lightRoles = modes.find((m) => m.mode === 'light')?.roles ?? {};
   // #6001: a surface role laid down as a tint (`foreground.<status>-subtle` in dark). A wash that states its own pair
   // (`ink-on-composite`) already names its ground, so it is not one of these.
   const seeThroughModes = (role: string): string[] => modeNames.filter((m) => {
@@ -1064,8 +1065,12 @@ export const buildAiMetadata = (theme: Theme, tree: any, opts: AiMetadataOptions
     }
     for (const c of second) {
       const min = `${c.min}:1`;
-      const ratio = floorRatio(contrast(hexToRgb(light.hex), hexToRgb(c.partnerHex)));
       const wash = seeThroughModes(roleKey).length > 0;
+      // #6413: a see-through tint is measured as it shows: the worst of the surfaces it is held over, never its own full color.
+      const tint = seeThroughModes(roleKey).includes('light') ? roleKey : seeThroughModes(c.token).includes('light') ? c.token : undefined;
+      const ratio = floorRatio(tint
+        ? contrastOnSurface(hexToRgb(tint === roleKey ? c.partnerHex : light.hex), lightRoles, tint, theme.colorFormat)
+        : contrast(hexToRgb(light.hex), hexToRgb(c.partnerHex)));
       const over = wash || seeThroughModes(c.token).length ? [...QUIET_STATUS_GROUNDS] : undefined;
       (ai.contrast_with ??= []).push({ token: c.token, min, ratio, ...(over ? { composited_over: over } : {}), requirement: contrastRequirement(roleKey, c.token, c.floors, over, wash) });
     }

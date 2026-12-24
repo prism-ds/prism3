@@ -377,9 +377,42 @@ section('status');
   ok(r.result?.verdict === null, 'status has no UI verdict — it has no UI twin');
   // #4690: the link state carries the same list, which the bridge's figma_status reports. Per build, against lists typed
   // here (never AGENT_COMMANDS): the file's link record, the panel's state and `status` all name them.
-  const release = ['status', 'apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'readback', 'update-components', 'update-file',
-    'capture-baseline', 'adopt-members', 'draw-specs', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'panels-clean',
-    'context', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'docs-select', 'style-guide-select', 'set-properties', 'swap-instances', 'restyle-text', 'size-usage', 'rename-layers', 'set-layout', 'annotate', 'set-text', 'stop-run'];
+  const release = [
+    'activity',
+    'add-queue',
+    'adopt-members',
+    'annotate',
+    'apply-theme',
+    'audit-frames',
+    'build-components',
+    'capture-baseline',
+    'component-keys',
+    'context',
+    'docs-select',
+    'draw-specs',
+    'file-setup',
+    'inspect',
+    'panels-add',
+    'panels-clean',
+    'prune',
+    'readback',
+    'rename-layers',
+    'restyle-text',
+    'set-layout',
+    'set-override',
+    'set-properties',
+    'set-text',
+    'size-usage',
+    'snapshot',
+    'status',
+    'stop-run',
+    'style-guide',
+    'style-guide-select',
+    'swap-instances',
+    'update-components',
+    'update-file',
+    'updates-off',
+  ];
   for (const [build, dev, want] of [['dev', true, [...release, 'run-code', 'scan-facts']], ['release', false, [...release, 'scan-facts']]] as const) {
     g.PRISM3_DEV = dev;
     const { id: sid } = await send('status', {}, `cmds-${build}`);
@@ -1124,7 +1157,7 @@ section('busy/sink, busy/titles — a refusal reaching the agent\'s sink fails t
   // Each table read from its own file; the key pairing written out here.
   const PAIRS: [keyof typeof TITLE, keyof typeof OP_TITLE][] = [
     ['apply-theme', 'apply'], ['build-components', 'components'], ['file-setup', 'filesetup'], ['style-guide', 'styleguide'], ['prune', 'prune'],
-    ['set-properties', 'layeredits'],
+    ['set-properties', 'layeredits'], ['remap', 'remap'],
   ];
   ok(PAIRS.length === Object.keys(TITLE).length && PAIRS.every(([w, o]) => TITLE[w] === OP_TITLE[o]),
     `busy/titles: run-guard.ts's TITLE matches the drawer's OP_TITLE for every write (${PAIRS.filter(([w, o]) => TITLE[w] !== OP_TITLE[o]).map(([w]) => w).join(', ') || 'all equal'})`);
@@ -2896,7 +2929,7 @@ section('stop — a person stops an agent\'s run from the Updates drawer, and it
   // `STOPPABLE` → `stop/no boundary`; the run's id not compared (`agentStop.ask`) → `stop/no such run`, `#4932 B9 stop/other-run`)
   const command = (cmd: string, args: unknown, id: string) => ({ type: 'agent-command', command: { v: 1, id, cmd, args, issuedAt: new Date().toISOString() } });
   const answer = (id: string): any => posted.find((m) => m.type === 'agent-result' && m.result?.id === id)?.result;
-  const held = async (entry: 'updateFile' | 'buildComponents', cmd: string, args: unknown, id: string, stopId: string) => {
+  const held = async (entry: 'updateFile' | 'updateComponents' | 'buildComponents', cmd: string, args: unknown, id: string, stopId: string, person: 'before' | 'after' | null = null) => {
     const real = (actions as any)[entry];
     let open!: () => void;
     const wait = new Promise<void>((r) => { open = r; });
@@ -2910,8 +2943,10 @@ section('stop — a person stops an agent\'s run from the Updates drawer, and it
     try {
       await toUi(command(cmd, args, id));
       for (let i = 0; i < 60 && !posted.some((m) => m.type === 'agent-started' && m.id === id); i++) await settle();
+      if (person === 'before') await toUi({ type: 'agent-stop', id });
       await toUi(command('stop-run', { id: stopId }, `${id}-stop`));
       for (let i = 0; i < 60; i++) await settle();
+      if (person === 'after') await toUi({ type: 'agent-stop', id });
       const first = answer(`${id}-stop`), early = !!first && !answer(id);
       open();
       for (let i = 0; i < 2000 && !answer(id); i++) await settle();
@@ -2929,6 +2964,17 @@ section('stop — a person stops an agent\'s run from the Updates drawer, and it
   const whole = await held('buildComponents', 'build-components', { def: 'tag' }, 'agent-builds', 'agent-builds');
   ok(whole.stop?.ok === false && whole.stop?.result?.data?.stopRun?.why === 'build-components has no safe place to stop, so it runs to its end' && !('stopped' in (whole.run ?? { stopped: 1 })),
     `#4994 stop/no boundary: a command with no safe place to stop is not told to (${JSON.stringify({ stop: whole.stop?.result?.data, run: whole.run?.ok })})`);
+  // Both of the commands that check, since each names itself in the answer. (mutations: a check told to stop →
+  // `stop/check`, for each; the last to ask kept instead of the first → `stop/first asker`, both ways round)
+  for (const [entry, cmd, only] of [['updateFile', 'update-file', {}], ['updateComponents', 'update-components', { def: 'tag' }]] as const) {
+    const check = await held(entry, cmd, { ...only, confirm: false }, `agent-checks-${cmd}`, `agent-checks-${cmd}`);
+    ok(check.stop?.ok === false && check.stop?.result?.data?.stopRun?.stopping === false && check.stop?.result?.data?.stopRun?.why === `this ${cmd} is a check. It writes nothing, so it runs to its end` && check.run?.ok === true && !('stopped' in check.run),
+      `#4994 stop/check: ${cmd} with no confirm is not told to stop, and says it runs to its end (${JSON.stringify({ stop: check.stop?.result?.data, run: check.run?.ok })})`);
+  }
+  const personFirst = await held('updateFile', 'update-file', APPLY, 'person-first', 'person-first', 'before');
+  const agentFirst = await held('updateFile', 'update-file', APPLY, 'agent-first', 'agent-first', 'after');
+  ok(personFirst.stop?.ok === true && personFirst.run?.stopped?.by === 'person' && agentFirst.stop?.ok === true && agentFirst.run?.stopped?.by === 'agent',
+    `#4994 stop/first asker: when a person and an agent both stop a run, its result names the first to ask (${JSON.stringify([personFirst.run?.stopped?.by, agentFirst.run?.stopped?.by])})`);
   posted.length = 0;
   await toUi(command('stop-run', {}, 'stop-bad'));
   for (let i = 0; i < 60; i++) await settle();

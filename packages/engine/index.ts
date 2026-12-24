@@ -54,6 +54,8 @@ export { BUILTIN_MODES, GROUND_INPUT, contrastChecks, contrastOnSurface, shownCo
 export type { ContrastCheck, ModeResult, PrimitiveRef } from './modes';
 export { buildTree, deref, familyOf, numOf, pxOf, remPxOf, subNode } from './tree';
 export type { TreeNode } from './tree';
+export { drawPicture, pictureVarNames, pictureVars } from './picture-draw';
+export type { PictureNode } from './picture-draw';
 export {
   DEFAULT_MIN_WIDTH_MULTIPLIER, ICON_SIZES, SPACE_BASE, buttonMinWidth, componentSizes, controlRadius,
   densitySpacingStep, sizeRefPx,
@@ -76,6 +78,8 @@ export { MOTION_PATTERNS, reducedKindOf, trackKey } from './motion-patterns';
 export { trackTargets } from './motion-editor';
 // The curve editor (#4571 PR 6): the engine's motion checks, run before a write.
 export { motionRefusal } from './motion-editor';
+// Motion's named feels (#5484): the one table of them, the one a brand matches, and a brand with one applied.
+export { MOTION_FEELS, feelOf, feelOwnsMove, withFeel } from './motion-editor';
 // The "everywhere" write (#4571 PR 5): each preset half's default slots, so a lever change writes only what moves.
 export { MOTION_PRESET_DEFAULTS, exitStepOf } from './theme-motion';
 export type { MotionPattern, MotionTrack } from './motion-patterns';
@@ -90,6 +94,7 @@ export { parseDesignMd, toDesignMd } from './design-md';
 export { idFromName, isStandardDesignMd, parseStandardDesignMd, standardToBrandInput } from './standard-design-md';
 export { resolveHexAnchors } from './hex-anchors';
 export { assertBrandSettings, withoutBlanks } from './brand-shape';
+export { assertOverrideNames } from './override-names';
 export {
   PERSIST_VERSION, UnrecognizedPersistedInputError, deserializeBrandInput, serializeBrandInput,
 } from './persist-input';

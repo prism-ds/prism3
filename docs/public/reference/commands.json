@@ -974,7 +974,7 @@
         },
         {
           "name": "figma_run",
-          "description": "Run one agent-link command in the connected plugin and return its result envelope (v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, fileName, result {verdict, data, logs} | error, progress). fileName is the Figma file it ran in: check it is the one you mean. Commands: status, apply-theme, build-components, file-setup, style-guide, prune, readback, update-components, update-file, capture-baseline, adopt-members, draw-specs, inspect, component-keys, audit-frames, snapshot, activity, panels-clean, context, set-override, add-queue, updates-off, panels-add, docs-select, style-guide-select, set-properties, swap-instances, restyle-text, size-usage, rename-layers, set-layout, annotate, set-text, stop-run. The plugin runs it through the same handler the panel's button reaches. 'prune' with confirm: true deletes — preview with confirm: false first, and echo its previewHash. apply-theme and prune take the brand as args.input, the object the engine's MCP tools call `brand`. A call that times out leaves the command running in the plugin: don't send it again. Its error names the run's id, and figma_result returns the result once it lands. The run ends, timed out, if the plugin sends nothing for it for timeoutMs plus the bridge's grace. A client with tasks can run this as a task instead, and read the result from it.",
+          "description": "Run one agent-link command in the connected plugin and return its result envelope (v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, fileName, result {verdict, data, logs} | error, progress). fileName is the Figma file it ran in: check it is the one you mean. Commands: every one in agentLink.commands below. The plugin runs it through the same handler the panel's button reaches. 'prune' with confirm: true deletes — preview with confirm: false first, and echo its previewHash. apply-theme and prune take the brand as args.input, the object the engine's MCP tools call `brand`. A call that times out leaves the command running in the plugin: don't send it again. Its error names the run's id, and figma_result returns the result once it lands. The run ends, timed out, if the plugin sends nothing for it for timeoutMs plus the bridge's grace. A client with tasks can run this as a task instead, and read the result from it.",
           "execution": {
             "taskSupport": "optional"
           },
@@ -984,40 +984,40 @@
               "cmd": {
                 "type": "string",
                 "enum": [
-                  "status",
+                  "activity",
+                  "add-queue",
+                  "adopt-members",
+                  "annotate",
                   "apply-theme",
+                  "audit-frames",
                   "build-components",
+                  "capture-baseline",
+                  "component-keys",
+                  "context",
+                  "docs-select",
+                  "draw-specs",
                   "file-setup",
-                  "style-guide",
+                  "inspect",
+                  "panels-add",
+                  "panels-clean",
                   "prune",
                   "readback",
+                  "rename-layers",
+                  "restyle-text",
+                  "set-layout",
+                  "set-override",
+                  "set-properties",
+                  "set-text",
+                  "size-usage",
+                  "snapshot",
+                  "status",
+                  "stop-run",
+                  "style-guide",
+                  "style-guide-select",
+                  "swap-instances",
                   "update-components",
                   "update-file",
-                  "capture-baseline",
-                  "adopt-members",
-                  "draw-specs",
-                  "inspect",
-                  "component-keys",
-                  "audit-frames",
-                  "snapshot",
-                  "activity",
-                  "panels-clean",
-                  "context",
-                  "set-override",
-                  "add-queue",
                   "updates-off",
-                  "panels-add",
-                  "docs-select",
-                  "style-guide-select",
-                  "set-properties",
-                  "swap-instances",
-                  "restyle-text",
-                  "size-usage",
-                  "rename-layers",
-                  "set-layout",
-                  "annotate",
-                  "set-text",
-                  "stop-run",
                   "run-code",
                   "scan-facts"
                 ],
@@ -1025,7 +1025,7 @@
               },
               "args": {
                 "type": "object",
-                "description": "status: Record<string, never>; apply-theme: { input: BrandInput; collisions?: Record<string, 'skip' | 'rename'> }; build-components: { def?: string }; file-setup: Record<string, never>; style-guide: StyleGuideOptions; prune: { input: BrandInput; confirm: false } | { input: BrandInput; confirm: true; previewHash: string }; readback: Record<string, never>; update-components: { def?: string; confirm: false; choices?: UpdateChoiceArgs } | { def?: string; confirm: true; previewHash: string; choices?: UpdateChoiceArgs }; update-file: { confirm: boolean; previewHash?: string; choices?: UpdateChoiceArgs }; capture-baseline: { def?: string }; adopt-members: { def?: string }; draw-specs: { def?: string }; inspect: { ids: string[]; depth?: number; fields?: Array<'props' | 'bindings' | 'styles' | 'layout' | 'text'>; maxNodes?: number }; component-keys: { names?: string[]; sets?: boolean }; audit-frames: { ids: string[]; legacy?: { textStyles?: string[]; components?: string[]; variablePrefixes?: string[] }; nameRule?: string }; snapshot: { id: string; scale?: number }; activity: { since?: number; limit?: number }; panels-clean: { confirm?: boolean; previewHash?: string; of?: 'specs' | 'tables' }; context: Record<string, never>; set-override: { changes: OverrideChange[]; confirm: false } | { changes: OverrideChange[]; confirm: true; previewHash: string }; add-queue: { ids: string[]; on: boolean }; updates-off: { def: string; off: boolean }; panels-add: Record<string, never>; docs-select: { output: 'usage-panels' | 'specs'; choice?: 'none' | 'all' | 'chosen'; add?: string[]; remove?: string[] }; style-guide-select: { tables?: string[] | null; view?: string | null; add?: boolean; choice?: 'none' | 'all' | 'chosen' }; set-properties: { version: string; edits: Array<{ id: string; props: Record<string, string | boolean | { key: string }> }>; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }; swap-instances: { version: string; swaps: Array<{ id: string; to: { key: string } | { localId: string } }>; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }; restyle-text: { version: string; ids: string[]; mode: 'instance-counterpart' | 'match-style'; styleKeys?: string[]; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }; size-usage: { defs?: string[] }; rename-layers: { version: string; renames: Array<{ id: string; name: string }>; confirm?: boolean; previewHash?: string; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number } | { version: string; ids: string[]; rule: 'component-name'; confirm?: boolean; previewHash?: string; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }; set-layout: { version: string; edits: Array<{ id: string; itemSpacing?: string; padding?: { top?: string; right?: string; bottom?: string; left?: string }; sizing?: { h?: 'FILL' | 'HUG' | 'FIXED'; v?: 'FILL' | 'HUG' | 'FIXED' } }>; confirm?: boolean; previewHash?: string; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }; annotate: { version: string; add?: Array<{ id: string; label: string }>; update?: Array<{ id: string; index: number; label: string }>; remove?: Array<{ id: string; index: number }>; confirm?: boolean; previewHash?: string; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }; set-text: { version: string; edits: Array<{ id: string; characters: string }>; confirm?: boolean; previewHash?: string; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }; stop-run: { id: string }. Record<string, never> means send {}. Each field's meaning: docs/public/reference/commands.json."
+                "description": "The args type of the command, in agentLink.commands below."
               },
               "timeoutMs": {
                 "type": "number",
@@ -1197,11 +1197,61 @@
     ],
     "commands": [
       {
-        "name": "status",
-        "args": "Record<string, never>",
-        "description": "Engine version, plugin build, the file's themed state, and which transports are listening.",
-        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.status",
-        "writes": "Nothing. Reads the link state, the plugin build and the file's themed state.",
+        "name": "activity",
+        "args": "{ since?: number; limit?: number }",
+        "description": "Writes nothing. The Activity drawer's runs this session, newest first, from the main thread's memory (`activity-log.ts`): each { seq, op, by: panel | agent, cmd, at, verdict: { type, ok }, headline, summary, lines, problems: [{ set, reasons }], causes: [{ kind, subject, what, reasons, step?, why?, stays?, todo? }], publish, steps: [{ title, op, state, words, lines, causes, publish }], built: { commit, build } }; `steps` is set on an Update file run, and empty on every other run. `running` lists what the drawer shows running now, each { op, by, phase, progress: { done, total } | null }. `since` keeps the runs after that seq; `limit` (1 to 50, default all) caps them. `kept` (#5343) is the file's History as it keeps it across sessions and people, newest first, at most 20, whatever `since` and `limit` say (a kept run has no seq): each { op, kind: ok | warn | bad, verdict, at, took, agent, by, summary, lines, causes, steps, publish, failed, engine, brand, rows }, `by` being who ran it. This session's finished runs are in both lists. Result data: { runs, total, latest, running, kept }.",
+        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.activity",
+        "writes": "Nothing. Reads this session's runs and the History the file keeps.",
+        "refuses": [
+          {
+            "message": "activity takes args.since: a run seq, a whole number from 0",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.activity"
+          },
+          {
+            "message": "activity takes args.limit: a whole number from 1 to 50",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.activity"
+          }
+        ],
+        "devOnly": false
+      },
+      {
+        "name": "add-queue",
+        "args": "{ ids: string[]; on: boolean }",
+        "description": "Components' boxes and a row's Remove in the Updates drawer's Queue: put `ids` in the file's add queue (`on: true`) or take them out (`on: false`), as the panel's write does; it writes no layer. The verdict is the queue as the file now holds it, the sets the file lacks and the engine builds: { type: add-queue, queued, error? }.",
+        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.add-queue",
+        "writes": "The file's add queue only (shared plugin data): no layer, no named version.",
+        "refuses": [
+          {
+            "message": "add-queue needs args.ids: one or more component def ids",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.add-queue"
+          },
+          {
+            "message": "add-queue needs args.on: true to add, false to remove",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.add-queue"
+          }
+        ],
+        "devOnly": false
+      },
+      {
+        "name": "adopt-members",
+        "args": "{ def?: string }",
+        "description": "The one-time Adopt (§10 Q4). Records and stamps members Prism3 did not build, so an update can bring them to the plan in place. No `def` means every set.",
+        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.adopt-members",
+        "writes": "Plugin data only: records and stamps members Prism3 did not build, so an update can bring them to the plan.",
+        "refuses": [
+          {
+            "message": "adopt-members takes args.def: a component def id, or no def for every set",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.adopt-members"
+          }
+        ],
+        "devOnly": false
+      },
+      {
+        "name": "annotate",
+        "args": "{ version: string; add?: Array<{ id: string; label: string }>; update?: Array<{ id: string; index: number; label: string }>; remove?: Array<{ id: string; index: number }>; confirm?: boolean; previewHash?: string; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }",
+        "description": "Adds, updates and removes annotations on the listed layers, and leaves every other annotation as it is. An update changes the text and keeps the category and pinned properties. `index` is the annotation's place on its layer, from 0, as `annotations` lists it in the result; every index is read before anything changes. With no `confirm` it is a preview: it writes nothing, saves no version, and its result carries `planned` and a `previewHash`. `confirm: true` must echo that hash, and is refused `bad-args` with nothing written when the edits differ from the preview's or a listed layer has changed since. `version` is required and saved before the first write, and the same layers are never written as for set-properties: FINAL pages, locked layers, `Original · …` copies, anything inside one, and whatever `protect` adds. Result data: { preview, previewHash, version, versionId, planned: [{ id, prop, before, after }], changed: [{ id, prop, before, after }], added: [{ id, index, label }], updated: [{ id, index, before, after }], removed: [{ id, index, label }], annotations: [{ id, labels }], refused: [{ id, reason: not-found | unreadable | protected | bad-value | changed, rule?, at?, prop?, detail? }], already, partial, notRun }. A confirmed run reads each layer again once the version is saved: one deleted, protected or edited since is refused alone (`unreadable`, `protected` or `changed`) and the others are written. `already` lists the layers that were as asked. A confirmed run holds the file as one operation, Layer edits, as set-properties does. `annotations` is each listed layer's annotations before the run. In `planned`, each entry also has its `kind` and `index`.",
+        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.annotate",
+        "writes": "With no confirm, nothing: a preview whose result carries a previewHash. With confirm: true and that previewHash, the annotations the args add, update and remove, after saving a named version titled by args.version. Every other annotation is kept; the same protected layers as set-properties are refused and left unchanged. A run that changes nothing saves no version.",
         "refuses": [],
         "devOnly": false
       },
@@ -1224,6 +1274,28 @@
         "devOnly": false
       },
       {
+        "name": "audit-frames",
+        "args": "{ ids: string[]; legacy?: { textStyles?: string[]; components?: string[]; variablePrefixes?: string[] }; nameRule?: string }",
+        "description": "The done check. Writes nothing. Per frame { id, counts: { legacyInstances, unstyledText, rawFills, standInDividers, badName }, layers: { <count>: ids } }; `legacy` lists the brand's old text styles, components and variable-name prefixes, `nameRule` is a regular expression frame names must match. Result data: { frames, unreadable, truncated }.",
+        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.audit-frames",
+        "writes": "Nothing. Reads the listed frames and the layers in them.",
+        "refuses": [
+          {
+            "message": "audit-frames needs args.ids: a non-empty array of frame ids",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.audit-frames"
+          },
+          {
+            "message": "audit-frames takes args.legacy as { textStyles?, components?, variablePrefixes? }, each an array of names",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.audit-frames"
+          },
+          {
+            "message": "audit-frames takes args.nameRule: a regular expression, as a string, that frame names must match",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.audit-frames"
+          }
+        ],
+        "devOnly": false
+      },
+      {
         "name": "build-components",
         "args": "{ def?: string }",
         "description": "A `componentDefs` id; absent means Button, as for the UI message.",
@@ -1238,12 +1310,321 @@
         "devOnly": false
       },
       {
+        "name": "capture-baseline",
+        "args": "{ def?: string }",
+        "description": "Record the as-built baseline on members built before it existed. No `def` means every set.",
+        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.capture-baseline",
+        "writes": "Plugin data only: the as-built record on members built before it existed.",
+        "refuses": [
+          {
+            "message": "capture-baseline takes args.def: a component def id, or no def for every set",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.capture-baseline"
+          }
+        ],
+        "devOnly": false
+      },
+      {
+        "name": "component-keys",
+        "args": "{ names?: string[]; sets?: boolean }",
+        "description": "Writes nothing. Every local component set and standalone component, page by page: [{ name, key, kind: set | component, published, variantProperties, members? }]; `names` keeps only those names, `sets: true` lists each set's members with their keys. Result data: { components, missing, unreadable }.",
+        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.component-keys",
+        "writes": "Nothing. Reads every local component set and component, page by page.",
+        "refuses": [
+          {
+            "message": "component-keys takes args.names: a non-empty array of component or set names",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.component-keys"
+          },
+          {
+            "message": "component-keys takes args.sets as a boolean: true lists each set's members",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.component-keys"
+          }
+        ],
+        "devOnly": false
+      },
+      {
+        "name": "context",
+        "args": "Record<string, never>",
+        "description": "Writes nothing. What the open file is, for an agent's first read: { file { name, currentPage, pages }, prism3 { source: local | none | unreadable, brand { id, name, modes } | null, engine { plugin, lastBuilt }, collections, themed }, sets { present, due: [{ set, why }], queued, partial: true }, protected { finalPages, locked, originals: [{ id, name, page }], counts, note }, commands { read, write }, readFirst, engineMcp { server, for, tools }, unreadable, truncated }. `protected` lists what Q3147.11 protects by default: pages whose name contains FINAL, locked nodes, `Original · …` copies. The page walk is capped (`truncated`); the set counts come from the as-built ledger alone (`partial`).",
+        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.context",
+        "writes": "Nothing. Reads the stored brand, the variable collections, the as-built ledger and every page for its protected nodes; pages are loaded, never switched to.",
+        "refuses": [],
+        "devOnly": false
+      },
+      {
+        "name": "docs-select",
+        "args": "{ output: 'usage-panels' | 'specs'; choice?: 'none' | 'all' | 'chosen'; add?: string[]; remove?: string[] }",
+        "description": "Which components Docs keeps an output for, usage panels or specs, as its own page sets it. `choice` is `none`, `all` (a component built later included) or `chosen`; `add` and `remove` pick components by id, which makes the choice `chosen`. Update file draws the kept ones that are missing or behind, and under `chosen` updates any other already drawn (#5411); with None, the Updates drawer's Clean up tab offers the drawn ones nobody has changed. The verdict is Docs' settings as kept, as `panels-add`'s.",
+        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.docs-select",
+        "writes": "Docs' settings in the file's plugin data: which components usage panels or specs are kept for.",
+        "refuses": [
+          {
+            "message": "docs-select needs args.output: usage-panels or specs",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.docs-select"
+          },
+          {
+            "message": "docs-select takes args.choice: none, all or chosen",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.docs-select"
+          },
+          {
+            "message": "docs-select takes args.add and args.remove: component def ids",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.docs-select"
+          },
+          {
+            "message": "docs-select needs args.choice, args.add or args.remove",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.docs-select"
+          }
+        ],
+        "devOnly": false
+      },
+      {
+        "name": "draw-specs",
+        "args": "{ def?: string }",
+        "description": "Draw the specs of the components Docs › Specs keeps, beside the usage panel or, with none, in its place. No `def` means every kept component whose set is in the file; a `def` draws that one. With Specs on None, or for a component the choice leaves out, it is refused and says how to add it: `docs-select`.",
+        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.draw-specs",
+        "writes": "Canvas frames only: a spec panel beside each family's usage panel, replacing its earlier unedited one and keeping an edited one aside as \"(edited)\". Never a component set, a variable or a style.",
+        "refuses": [
+          {
+            "message": "draw-specs takes args.def: a component def id, or no def for every family in the file",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.draw-specs"
+          }
+        ],
+        "devOnly": false
+      },
+      {
         "name": "file-setup",
         "args": "Record<string, never>",
         "description": "The page scaffold + the two template assets. No payload.",
         "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.file-setup",
         "writes": "The page structure (cover, dividers, section pages) and the helper components on ↳ File Components; _Doc-block only once badge, tag, list-item, divider and the theme are in the file. Idempotent. The cover is drawn only from a saved brand, and apply-theme does not draw it: run file-setup again after apply-theme.",
         "refuses": [],
+        "devOnly": false
+      },
+      {
+        "name": "inspect",
+        "args": "{ ids: string[]; depth?: number; fields?: Array<'props' | 'bindings' | 'styles' | 'layout' | 'text'>; maxNodes?: number }",
+        "description": "Writes nothing. Each listed node and its descendants to `depth` (0 to 3, default 1), depth first, at most `maxNodes` (1 to 2000, default 500) entries, each { id, parentId, type, name, page, size, locked, mainComponent: { key, name, remote, set } | null, childCount } plus, per `fields` (default all): `props` componentProperties, `bindings` boundVariables (variable names), `styles` textStyle, `layout` layout, `text` characters. Result data: { nodes, unreadable: [{ id, error }], truncated }.",
+        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.inspect",
+        "writes": "Nothing. Reads the listed nodes and their descendants; pages are loaded, never switched to.",
+        "refuses": [
+          {
+            "message": "inspect needs args.ids: a non-empty array of node ids",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.inspect"
+          },
+          {
+            "message": "inspect takes args.depth: a whole number from 0 to 3",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.inspect"
+          },
+          {
+            "message": "inspect takes args.maxNodes: a whole number from 1 to 2000",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.inspect"
+          },
+          {
+            "message": "inspect takes args.fields: a non-empty array of props, bindings, styles, layout or text",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.inspect"
+          }
+        ],
+        "devOnly": false
+      },
+      {
+        "name": "panels-add",
+        "args": "Record<string, never>",
+        "description": "Docs › Usage panels' add: usage panels are added in this file from now on, so the next build or update draws them, and the Updates drawer's Queue lists the sets that have none, under Usage panels. The verdict is Docs' settings as kept: { type: doc-settings, settings: { panels, cover, styleGuide }, error? }.",
+        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.panels-add",
+        "writes": "Docs' settings in the file's plugin data: usage panels added.",
+        "refuses": [],
+        "devOnly": false
+      },
+      {
+        "name": "panels-clean",
+        "args": "{ confirm?: boolean; previewHash?: string; of?: 'specs' | 'tables' }",
+        "description": "The usage panels the Updates drawer's Clean up tab offers while Docs has panels off. `confirm: false` (or absent) counts them; `of: 'specs'` reads the specs instead, removed only while Docs › Specs is None, and `of: 'tables'` the style-guide tables, removed only while Docs › Style guides is None (#4994). A count names each one it would remove in the verdict's `sets`, and its data `panelsClean` carries a `previewHash`. `confirm: true` must echo it, and is refused when the list has changed since or another window or file gave it; it then removes each one that still holds what was drawn, never an edited one, and saves a named version first. Tables are removed only where the person can be asked first: over the desktop bridge, in a session that can show them a question.",
+        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.panels-clean",
+        "writes": "With confirm: false (or none), nothing: a count of the live usage panels and how many still hold what was drawn. With confirm: true, removes each of those, re-read now; a panel edited by hand is never removed. With of: specs or tables, the same for the specs or the style-guide tables, only while Docs has that output set to None.",
+        "refuses": [
+          {
+            "message": "panels-clean takes args.confirm: false (or none) to count, true to remove the unedited panels",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.panels-clean"
+          },
+          {
+            "message": "panels-clean takes args.of: specs or tables, or none for the usage panels",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.panels-clean"
+          },
+          {
+            "message": "panels-clean with confirm: true needs args.previewHash: the previewHash its count returned",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.panels-clean"
+          }
+        ],
+        "devOnly": false
+      },
+      {
+        "name": "prune",
+        "args": "{ input: BrandInput; confirm: false } | { input: BrandInput; confirm: true; previewHash: string }",
+        "description": "`confirm: false` previews, and its result carries a `previewHash`. `confirm: true` deletes, and must echo that `previewHash` (#3697 R6); a named version is saved first. Stale means stale for the brand the file holds, not for `input`, which is accepted and not read (#5262).",
+        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.prune",
+        "writes": "With confirm: false, nothing: a preview of what would go, whose result carries a previewHash. With confirm: true and that previewHash, saves a named version, then deletes the variables and styles the brand the file holds no longer emits (not the brand sent: #5262), recomputed from a fresh read; refused when the file holds no brand this build can read, or no longer hashes the same.",
+        "refuses": [
+          {
+            "message": "prune needs args.input: a BrandInput object (the object the MCP tools call brand)",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.prune"
+          },
+          {
+            "message": "prune needs args.confirm: false to preview, true to delete",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.prune"
+          },
+          {
+            "message": "prune with confirm: true needs args.previewHash: the previewHash its preview returned",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.prune"
+          }
+        ],
+        "devOnly": false
+      },
+      {
+        "name": "readback",
+        "args": "Record<string, never>",
+        "description": "The boot read-back (`seed-info`) plus a census of every component page. Read-only.",
+        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.readback",
+        "writes": "Nothing. Reads the file's themed state and a census of every component page.",
+        "refuses": [],
+        "devOnly": false
+      },
+      {
+        "name": "rename-layers",
+        "args": "{ version: string; renames: Array<{ id: string; name: string }>; confirm?: boolean; previewHash?: string; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number } | { version: string; ids: string[]; rule: 'component-name'; confirm?: boolean; previewHash?: string; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }",
+        "description": "Renames layers: `renames` gives each layer its name, or `ids` with `rule: component-name` puts each listed instance back to its component's name (the set's name, for a variant). It writes the name only, and never a page's. With no `confirm` it is a preview: it writes nothing, saves no version, and its result carries `planned` and a `previewHash`. `confirm: true` must echo that hash, and is refused `bad-args` with nothing written when the edits differ from the preview's or a listed layer has changed since. `version` is required and saved before the first write, and the same layers are never written as for set-properties: FINAL pages, locked layers, `Original · …` copies, anything inside one, and whatever `protect` adds. Result data: { preview, previewHash, version, versionId, planned: [{ id, prop, before, after }], changed: [{ id, prop, before, after }], renamed: [{ id, before, after }], refused: [{ id, reason: not-found | unreadable | protected | not-a-layer | not-instance | bad-value | changed, rule?, at?, prop?, detail? }], already, partial, notRun }. A confirmed run reads each layer again once the version is saved: one deleted, protected or edited since is refused alone (`unreadable`, `protected` or `changed`) and the others are written. `already` lists the layers that were as asked. A confirmed run holds the file as one operation, Layer edits, as set-properties does.",
+        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.rename-layers",
+        "writes": "With no confirm, nothing: a preview whose result carries a previewHash. With confirm: true and that previewHash, the name of each listed layer, after saving a named version titled by args.version. Never a page's name, and nothing else on the layer; the same protected layers as set-properties are refused and left unchanged. A run that changes nothing saves no version.",
+        "refuses": [],
+        "devOnly": false
+      },
+      {
+        "name": "restyle-text",
+        "args": "{ version: string; ids: string[]; mode: 'instance-counterpart' | 'match-style'; styleKeys?: string[]; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }",
+        "description": "Attaches a text style to each listed text layer, only when the style's font family, font style and size all match the layer's; the font style is compared without its spaces or case, so Semi Bold matches SemiBold. Line height and letter spacing are not compared: each one the style changes is listed in `changed`. `mode: match-style` looks for the one text style that matches, among the file's local ones and any library text styles named by key in `styleKeys` (imported, with a timeout); `mode: instance-counterpart` takes the style of the same layer in the instance's main component. Characters and fills are kept. A layer with no match, more than one, or mixed fonts is left as it is and listed in `unmatched`. `version` is required and saved before the first write or import, and the same layers are never written as for set-properties. Result data: { version, versionId, restyled, changed: [{ id, prop: textStyle | lineHeight | letterSpacing, before, after }], unmatched: [{ id, reason: not-text | mixed | no-style | ambiguous | mismatch | no-counterpart | font-unavailable, detail }], already, refused, styleKeys?: [{ key, name, detail? }], partial, notRun }. `already` lists the layers that had the style. `styleKeys`, with that arg, has a row for each key: the style's name, or null and why it could not be used. It holds the file as one operation, Layer edits, as set-properties does.",
+        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.restyle-text",
+        "writes": "The text style of each listed text layer whose font family, font style (spaces and case aside) and size all equal the style's, and with it the style's line height and letter spacing, after saving a named version titled by args.version. Characters, fills and every other layer are left as they are; the same protected layers as set-properties are refused and left unchanged. With args.styleKeys, the library text styles named are imported too. A run that changes nothing saves no version, unless it imported styles first.",
+        "refuses": [
+          {
+            "computed": "g",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.restyle-text"
+          },
+          {
+            "computed": "r",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.restyle-text"
+          }
+        ],
+        "devOnly": false
+      },
+      {
+        "name": "set-layout",
+        "args": "{ version: string; edits: Array<{ id: string; itemSpacing?: string; padding?: { top?: string; right?: string; bottom?: string; left?: string }; sizing?: { h?: 'FILL' | 'HUG' | 'FIXED'; v?: 'FILL' | 'HUG' | 'FIXED' } }>; confirm?: boolean; previewHash?: string; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }",
+        "description": "Sets spacing and sizing on the listed auto layouts. `itemSpacing` and each side of `padding` take the exact name of a number variable in this file, from the brand's root: pds3/space/200 is Prism3's own 16px step, and another brand's root replaces pds3. Each is bound to it; a raw number is refused `bad-args`. `sizing` takes FILL, HUG or FIXED for `h` and `v`. An instance, or anything inside one, is refused: spacing goes on the layout around it. With no `confirm` it is a preview: it writes nothing, saves no version, and its result carries `planned` and a `previewHash`. `confirm: true` must echo that hash, and is refused `bad-args` with nothing written when the edits differ from the preview's or a listed layer has changed since. `version` is required and saved before the first write, and the same layers are never written as for set-properties: FINAL pages, locked layers, `Original · …` copies, anything inside one, and whatever `protect` adds. Result data: { preview, previewHash, version, versionId, planned: [{ id, prop, before, after }], changed: [{ id, prop, before, after }], refused: [{ id, reason: not-found | unreadable | protected | in-instance | bad-value | changed, rule?, at?, prop?, detail? }], already, partial, notRun }. A confirmed run reads each layer again once the version is saved: one deleted, protected or edited since is refused alone (`unreadable`, `protected` or `changed`) and the others are written. `already` lists the layers that were as asked. A confirmed run holds the file as one operation, Layer edits, as set-properties does.",
+        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.set-layout",
+        "writes": "With no confirm, nothing: a preview whose result carries a previewHash. With confirm: true and that previewHash, item spacing and padding bound to the number variables named, and horizontal and vertical sizing, on the listed auto layouts, after saving a named version titled by args.version. Never a raw number, never an instance or anything inside one; the same protected layers as set-properties are refused and left unchanged. A run that changes nothing saves no version.",
+        "refuses": [],
+        "devOnly": false
+      },
+      {
+        "name": "set-override",
+        "args": "{ changes: OverrideChange[]; confirm: false } | { changes: OverrideChange[]; confirm: true; previewHash: string }",
+        "description": "Color overrides, 1 to 32 changes applied all or nothing. `confirm: false` previews and writes nothing; its result carries a `previewHash`. `confirm: true` must echo it, and runs the Theme write itself.",
+        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.set-override",
+        "writes": "With confirm: false, nothing: a preview whose result carries a previewHash, each change before and after, and every pair that moved. With confirm: true and that previewHash, the Theme write: the variables, the stored brand and a saved version, through the same handler as apply-theme; refused when a pair would drop below its minimum, the changes sent are not the ones previewed, the file's brand moved after the preview, or Theme has unapplied edits.",
+        "refuses": [
+          {
+            "computed": "changes",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.set-override"
+          },
+          {
+            "message": "set-override needs args.confirm: false to preview, true to write",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.set-override"
+          },
+          {
+            "message": "set-override with confirm: true needs args.previewHash: the previewHash its preview returned",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.set-override"
+          }
+        ],
+        "devOnly": false
+      },
+      {
+        "name": "set-properties",
+        "args": "{ version: string; edits: Array<{ id: string; props: Record<string, string | boolean | { key: string }> }>; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }",
+        "description": "Sets component properties on the listed instances, and nothing else: variant, boolean, text, and instance swap by component key (imported, with a timeout). `version` is required: a named version with that title is saved before the first write or import, and with none the command is refused and writes nothing. Never written: a layer on a page whose name contains FINAL, a locked layer or anything inside one, an `Original · …` copy or anything inside one, and whatever `protect` adds (ids, or name patterns as regular expressions; it cannot remove a default). A property name is its full key or its name before `#`. Each edit is all or nothing. Result data: { version, versionId, changed: [{ id, prop, before, after }], refused: [{ id, reason: not-found | unreadable | protected | not-instance | unknown-property | bad-value | changed, rule?: final | locked | original | protect, at?, prop?, detail? }], partial, notRun }. `at` is the layer the rule matched: the one listed, or one it is inside. It holds the file as one operation, Layer edits: while another write runs it is refused `busy` and writes nothing, and while it runs the panel's writes are refused.",
+        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.set-properties",
+        "writes": "Component properties on the listed instances only (variant, boolean, text, instance swap by key), after saving a named version titled by args.version. Never a fill, padding, radius or size, never another layer, never a reset or a removal; a layer on a FINAL page, a locked layer, an Original · copy, anything inside one, or anything protect adds is refused and left unchanged. A run that refuses every edit saves no version, unless it imported a component by key first.",
+        "refuses": [
+          {
+            "computed": "g",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.set-properties"
+          },
+          {
+            "computed": "edits",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.set-properties"
+          }
+        ],
+        "devOnly": false
+      },
+      {
+        "name": "set-text",
+        "args": "{ version: string; edits: Array<{ id: string; characters: string }>; confirm?: boolean; previewHash?: string; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }",
+        "description": "Sets the text of the listed text layers, outside instances only: text inside an instance goes through set-properties. The layer's font is loaded first and its style is kept. A layer named after its text takes the new text as its name, listed in `changed` as `name`. A layer that mixes text styles is refused, because new text would take only the first. With no `confirm` it is a preview: it writes nothing, saves no version, and its result carries `planned` and a `previewHash`. `confirm: true` must echo that hash, and is refused `bad-args` with nothing written when the edits differ from the preview's or a listed layer has changed since. `version` is required and saved before the first write, and the same layers are never written as for set-properties: FINAL pages, locked layers, `Original · …` copies, anything inside one, and whatever `protect` adds. Result data: { preview, previewHash, version, versionId, planned: [{ id, prop, before, after }], changed: [{ id, prop, before, after }], refused: [{ id, reason: not-found | unreadable | protected | not-text | in-instance | mixed | font-unavailable | bad-value | changed, rule?, at?, prop?, detail? }], already, partial, notRun }. A confirmed run reads each layer again once the version is saved: one deleted, protected or edited since is refused alone (`unreadable`, `protected` or `changed`) and the others are written. `already` lists the layers that were as asked. A confirmed run holds the file as one operation, Layer edits, as set-properties does.",
+        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.set-text",
+        "writes": "With no confirm, nothing: a preview whose result carries a previewHash. With confirm: true and that previewHash, the characters of each listed text layer, after saving a named version titled by args.version. Never text inside an instance, never a style or a fill; the same protected layers as set-properties are refused and left unchanged. A run that changes nothing saves no version.",
+        "refuses": [],
+        "devOnly": false
+      },
+      {
+        "name": "size-usage",
+        "args": "{ defs?: string[] }",
+        "description": "Writes nothing. How many instances of each size of each component set this file holds, so a brand can see which sizes are unused before its `componentSizes` turns one off. `defs` keeps only those component ids. Per component { def, name, id, page, canTurnOff, follows?, nestedBy?, incomplete?, noSize?, sizes: [{ size, incomplete?, variants, placed, inPrism3, inInstances, uncounted?, where?: [{ place, instances }], morePlaces? }] }. `placed` are a person's choice: on a page, in a component Prism3 did not build (a duplicate of one included), in a slot, or a nested layer changed from what its component holds. `inPrism3` are in components Prism3 built and the panels it drew, a person's edit inside such a component included. `inInstances` are layers that show what their instance's own component holds. When the three can't be told apart, it is `placed`. A size marked `incomplete` is not known to be unused, whatever its counts: the component's own `incomplete` says why, `noSize` counts the variants whose names give no size, and `uncounted` the variants whose instances could not all be read. `missing` are components not found under their names, so not counted. Files that use this library are not counted. Result data: { components, missing, unreadable, otherFiles }.",
+        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.size-usage",
+        "writes": "Nothing. Reads every component set's sizes and lists their instances, page by page; pages are loaded, never switched to.",
+        "refuses": [
+          {
+            "message": "size-usage takes args.defs: a non-empty array of component ids, such as button",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.size-usage"
+          }
+        ],
+        "devOnly": false
+      },
+      {
+        "name": "snapshot",
+        "args": "{ id: string; scale?: number }",
+        "description": "Writes nothing. One node rendered to PNG in this session at `scale` (0.5 to 2, default 1). Result data: { png (base64), width, height, local: true }.",
+        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.snapshot",
+        "writes": "Nothing. Renders one node to PNG in this session.",
+        "refuses": [
+          {
+            "message": "snapshot needs args.id: the id of one node",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.snapshot"
+          },
+          {
+            "message": "snapshot takes args.scale: a number from 0.5 to 2",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.snapshot"
+          }
+        ],
+        "devOnly": false
+      },
+      {
+        "name": "status",
+        "args": "Record<string, never>",
+        "description": "Engine version, plugin build, the file's themed state, and which transports are listening.",
+        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.status",
+        "writes": "Nothing. Reads the link state, the plugin build and the file's themed state.",
+        "refuses": [],
+        "devOnly": false
+      },
+      {
+        "name": "stop-run",
+        "args": "{ id: string }",
+        "description": "Stops a run an agent started, by its run id: an `update-file` or `update-components` confirm after the set it is on, a `style-guide` after the table it is drawing. It writes nothing and undoes nothing: what the run wrote before it stopped stays. A run a person started from the panel is never stopped, nor any other agent command, a check included: each runs to its end, and `why` says so. It is the one command that doesn't wait its turn, so send it while the run goes on, over the desktop bridge; the mailbox takes one command at a time and reaches this one only after the run. Result data: { stopRun: { id, stopping, why? } }. `stopping: true` means the run was told; the run's own result carries `stopped` { by: agent, at } if it stopped short.",
+        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.stop-run",
+        "writes": "Nothing. An agent's update or style guide stops at its next safe place, and what it wrote before that stays.",
+        "refuses": [
+          {
+            "message": "stop-run needs args.id: the id of the run to stop, as figma_run or figma_status gives it",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.stop-run"
+          }
+        ],
         "devOnly": false
       },
       {
@@ -1305,34 +1686,55 @@
         "devOnly": false
       },
       {
-        "name": "prune",
-        "args": "{ input: BrandInput; confirm: false } | { input: BrandInput; confirm: true; previewHash: string }",
-        "description": "`confirm: false` previews, and its result carries a `previewHash`. `confirm: true` deletes, and must echo that `previewHash` (#3697 R6); a named version is saved first. Stale means stale for the brand the file holds, not for `input`, which is accepted and not read (#5262).",
-        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.prune",
-        "writes": "With confirm: false, nothing: a preview of what would go, whose result carries a previewHash. With confirm: true and that previewHash, saves a named version, then deletes the variables and styles the brand the file holds no longer emits (not the brand sent: #5262), recomputed from a fresh read; refused when the file holds no brand this build can read, or no longer hashes the same.",
+        "name": "style-guide-select",
+        "args": "{ tables?: string[] | null; view?: string | null; add?: boolean; choice?: 'none' | 'all' | 'chosen' }",
+        "description": "Docs › Style guides' selection, kept in the file as the page keeps it. `tables` are table keys from the file's catalog (`null` for every table; absent keeps the saved selection), `view` a collection id (`null` for every collection). `choice` is the file's choice: `none` draws no table, and the Updates drawer's Clean up offers the drawn ones nobody has changed; `all` keeps every table, one added later included; `chosen` keeps the tables added here. `add: true` is the page's add: the selected tables in view are kept (`chosen`) and queued to be drawn again, or, under `all`, every table is queued. A kept table deleted by hand is drawn again. The verdict is Docs' settings as kept, as `panels-add`'s.",
+        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.style-guide-select",
+        "writes": "Docs' settings in the file's plugin data: the style-guide selection, and with add the style-guide queue.",
         "refuses": [
           {
-            "message": "prune needs args.input: a BrandInput object (the object the MCP tools call brand)",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.prune"
+            "message": "style-guide-select takes args.tables: table keys, or null for every table",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.style-guide-select"
           },
           {
-            "message": "prune needs args.confirm: false to preview, true to delete",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.prune"
+            "message": "style-guide-select takes args.view: a collection id, or null for every collection",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.style-guide-select"
           },
           {
-            "message": "prune with confirm: true needs args.previewHash: the previewHash its preview returned",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.prune"
+            "message": "style-guide-select takes no args.titles: choose tables by key with args.tables",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.style-guide-select"
+          },
+          {
+            "message": "style-guide-select takes args.add: true to queue the selected tables for Update file",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.style-guide-select"
+          },
+          {
+            "message": "style-guide-select takes args.choice: none, all or chosen",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.style-guide-select"
+          },
+          {
+            "message": "style-guide-select takes args.add with the choice all or chosen, not none",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.style-guide-select"
           }
         ],
         "devOnly": false
       },
       {
-        "name": "readback",
-        "args": "Record<string, never>",
-        "description": "The boot read-back (`seed-info`) plus a census of every component page. Read-only.",
-        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.readback",
-        "writes": "Nothing. Reads the file's themed state and a census of every component page.",
-        "refuses": [],
+        "name": "swap-instances",
+        "args": "{ version: string; swaps: Array<{ id: string; to: { key: string } | { localId: string } }>; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }",
+        "description": "Swaps the listed instances to another component, by key (imported, with a timeout) or by the id of a component in this file. It calls swapComponent on the instance that is already there and never inserts a layer, so the swap reaches the server. `version` is required and saved before the first write or import, and the same layers are never written as for set-properties: FINAL pages, locked layers, `Original · …` copies, anything inside one, and whatever `protect` adds. Each swap is all or nothing. Result data: { version, versionId, swapped: [{ id, from, to, sizeBefore, sizeAfter }], changed: [{ id, prop: component, before, after }], refused: [{ id, reason: not-found | unreadable | protected | not-instance | bad-value | changed, rule?, at?, detail? }], partial, notRun, serverReadBack: required }. `from` and `to` are { id, key, name }; sizes are { width, height }. Confirm each swap with a server read-back. It holds the file as one operation, Layer edits, as set-properties does.",
+        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.swap-instances",
+        "writes": "The main component of each listed instance, by swapComponent on the instance that is there, after saving a named version titled by args.version. Never an inserted, created or removed layer, never a fill, padding, radius or size; the same protected layers as set-properties are refused and left unchanged. A run that refuses every swap saves no version, unless it imported a component by key first.",
+        "refuses": [
+          {
+            "computed": "g",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.swap-instances"
+          },
+          {
+            "computed": "swaps",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.swap-instances"
+          }
+        ],
         "devOnly": false
       },
       {
@@ -1384,221 +1786,6 @@
         "devOnly": false
       },
       {
-        "name": "capture-baseline",
-        "args": "{ def?: string }",
-        "description": "Record the as-built baseline on members built before it existed. No `def` means every set.",
-        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.capture-baseline",
-        "writes": "Plugin data only: the as-built record on members built before it existed.",
-        "refuses": [
-          {
-            "message": "capture-baseline takes args.def: a component def id, or no def for every set",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.capture-baseline"
-          }
-        ],
-        "devOnly": false
-      },
-      {
-        "name": "adopt-members",
-        "args": "{ def?: string }",
-        "description": "The one-time Adopt (§10 Q4). Records and stamps members Prism3 did not build, so an update can bring them to the plan in place. No `def` means every set.",
-        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.adopt-members",
-        "writes": "Plugin data only: records and stamps members Prism3 did not build, so an update can bring them to the plan.",
-        "refuses": [
-          {
-            "message": "adopt-members takes args.def: a component def id, or no def for every set",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.adopt-members"
-          }
-        ],
-        "devOnly": false
-      },
-      {
-        "name": "draw-specs",
-        "args": "{ def?: string }",
-        "description": "Draw the specs of the components Docs › Specs keeps, beside the usage panel or, with none, in its place. No `def` means every kept component whose set is in the file; a `def` draws that one. With Specs on None, or for a component the choice leaves out, it is refused and says how to add it: `docs-select`.",
-        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.draw-specs",
-        "writes": "Canvas frames only: a spec panel beside each family's usage panel, replacing its earlier unedited one and keeping an edited one aside as \"(edited)\". Never a component set, a variable or a style.",
-        "refuses": [
-          {
-            "message": "draw-specs takes args.def: a component def id, or no def for every family in the file",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.draw-specs"
-          }
-        ],
-        "devOnly": false
-      },
-      {
-        "name": "inspect",
-        "args": "{ ids: string[]; depth?: number; fields?: Array<'props' | 'bindings' | 'styles' | 'layout' | 'text'>; maxNodes?: number }",
-        "description": "Writes nothing. Each listed node and its descendants to `depth` (0 to 3, default 1), depth first, at most `maxNodes` (1 to 2000, default 500) entries, each { id, parentId, type, name, page, size, locked, mainComponent: { key, name, remote, set } | null, childCount } plus, per `fields` (default all): `props` componentProperties, `bindings` boundVariables (variable names), `styles` textStyle, `layout` layout, `text` characters. Result data: { nodes, unreadable: [{ id, error }], truncated }.",
-        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.inspect",
-        "writes": "Nothing. Reads the listed nodes and their descendants; pages are loaded, never switched to.",
-        "refuses": [
-          {
-            "message": "inspect needs args.ids: a non-empty array of node ids",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.inspect"
-          },
-          {
-            "message": "inspect takes args.depth: a whole number from 0 to 3",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.inspect"
-          },
-          {
-            "message": "inspect takes args.maxNodes: a whole number from 1 to 2000",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.inspect"
-          },
-          {
-            "message": "inspect takes args.fields: a non-empty array of props, bindings, styles, layout or text",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.inspect"
-          }
-        ],
-        "devOnly": false
-      },
-      {
-        "name": "component-keys",
-        "args": "{ names?: string[]; sets?: boolean }",
-        "description": "Writes nothing. Every local component set and standalone component, page by page: [{ name, key, kind: set | component, published, variantProperties, members? }]; `names` keeps only those names, `sets: true` lists each set's members with their keys. Result data: { components, missing, unreadable }.",
-        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.component-keys",
-        "writes": "Nothing. Reads every local component set and component, page by page.",
-        "refuses": [
-          {
-            "message": "component-keys takes args.names: a non-empty array of component or set names",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.component-keys"
-          },
-          {
-            "message": "component-keys takes args.sets as a boolean: true lists each set's members",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.component-keys"
-          }
-        ],
-        "devOnly": false
-      },
-      {
-        "name": "audit-frames",
-        "args": "{ ids: string[]; legacy?: { textStyles?: string[]; components?: string[]; variablePrefixes?: string[] }; nameRule?: string }",
-        "description": "The done check. Writes nothing. Per frame { id, counts: { legacyInstances, unstyledText, rawFills, standInDividers, badName }, layers: { <count>: ids } }; `legacy` lists the brand's old text styles, components and variable-name prefixes, `nameRule` is a regular expression frame names must match. Result data: { frames, unreadable, truncated }.",
-        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.audit-frames",
-        "writes": "Nothing. Reads the listed frames and the layers in them.",
-        "refuses": [
-          {
-            "message": "audit-frames needs args.ids: a non-empty array of frame ids",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.audit-frames"
-          },
-          {
-            "message": "audit-frames takes args.legacy as { textStyles?, components?, variablePrefixes? }, each an array of names",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.audit-frames"
-          },
-          {
-            "message": "audit-frames takes args.nameRule: a regular expression, as a string, that frame names must match",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.audit-frames"
-          }
-        ],
-        "devOnly": false
-      },
-      {
-        "name": "snapshot",
-        "args": "{ id: string; scale?: number }",
-        "description": "Writes nothing. One node rendered to PNG in this session at `scale` (0.5 to 2, default 1). Result data: { png (base64), width, height, local: true }.",
-        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.snapshot",
-        "writes": "Nothing. Renders one node to PNG in this session.",
-        "refuses": [
-          {
-            "message": "snapshot needs args.id: the id of one node",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.snapshot"
-          },
-          {
-            "message": "snapshot takes args.scale: a number from 0.5 to 2",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.snapshot"
-          }
-        ],
-        "devOnly": false
-      },
-      {
-        "name": "activity",
-        "args": "{ since?: number; limit?: number }",
-        "description": "Writes nothing. The Activity drawer's runs this session, newest first, from the main thread's memory (`activity-log.ts`): each { seq, op, by: panel | agent, cmd, at, verdict: { type, ok }, headline, summary, lines, problems: [{ set, reasons }], causes: [{ kind, subject, what, reasons, step?, why?, stays?, todo? }], publish, steps: [{ title, op, state, words, lines, causes, publish }], built: { commit, build } }; `steps` is set on an Update file run, and empty on every other run. `running` lists what the drawer shows running now, each { op, by, phase, progress: { done, total } | null }. `since` keeps the runs after that seq; `limit` (1 to 50, default all) caps them. `kept` (#5343) is the file's History as it keeps it across sessions and people, newest first, at most 20, whatever `since` and `limit` say (a kept run has no seq): each { op, kind: ok | warn | bad, verdict, at, took, agent, by, summary, lines, causes, steps, publish, failed, engine, brand, rows }, `by` being who ran it. This session's finished runs are in both lists. Result data: { runs, total, latest, running, kept }.",
-        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.activity",
-        "writes": "Nothing. Reads this session's runs and the History the file keeps.",
-        "refuses": [
-          {
-            "message": "activity takes args.since: a run seq, a whole number from 0",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.activity"
-          },
-          {
-            "message": "activity takes args.limit: a whole number from 1 to 50",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.activity"
-          }
-        ],
-        "devOnly": false
-      },
-      {
-        "name": "panels-clean",
-        "args": "{ confirm?: boolean; previewHash?: string; of?: 'specs' | 'tables' }",
-        "description": "The usage panels the Updates drawer's Clean up tab offers while Docs has panels off. `confirm: false` (or absent) counts them; `of: 'specs'` reads the specs instead, removed only while Docs › Specs is None, and `of: 'tables'` the style-guide tables, removed only while Docs › Style guides is None (#4994). A count names each one it would remove in the verdict's `sets`, and its data `panelsClean` carries a `previewHash`. `confirm: true` must echo it, and is refused when the list has changed since or another window or file gave it; it then removes each one that still holds what was drawn, never an edited one, and saves a named version first. Tables are removed only where the person can be asked first: over the desktop bridge, in a session that can show them a question.",
-        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.panels-clean",
-        "writes": "With confirm: false (or none), nothing: a count of the live usage panels and how many still hold what was drawn. With confirm: true, removes each of those, re-read now; a panel edited by hand is never removed. With of: specs or tables, the same for the specs or the style-guide tables, only while Docs has that output set to None.",
-        "refuses": [
-          {
-            "message": "panels-clean takes args.confirm: false (or none) to count, true to remove the unedited panels",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.panels-clean"
-          },
-          {
-            "message": "panels-clean takes args.of: specs or tables, or none for the usage panels",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.panels-clean"
-          },
-          {
-            "message": "panels-clean with confirm: true needs args.previewHash: the previewHash its count returned",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.panels-clean"
-          }
-        ],
-        "devOnly": false
-      },
-      {
-        "name": "context",
-        "args": "Record<string, never>",
-        "description": "Writes nothing. What the open file is, for an agent's first read: { file { name, currentPage, pages }, prism3 { source: local | none | unreadable, brand { id, name, modes } | null, engine { plugin, lastBuilt }, collections, themed }, sets { present, due: [{ set, why }], queued, partial: true }, protected { finalPages, locked, originals: [{ id, name, page }], counts, note }, commands { read, write }, readFirst, engineMcp { server, for, tools }, unreadable, truncated }. `protected` lists what Q3147.11 protects by default: pages whose name contains FINAL, locked nodes, `Original · …` copies. The page walk is capped (`truncated`); the set counts come from the as-built ledger alone (`partial`).",
-        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.context",
-        "writes": "Nothing. Reads the stored brand, the variable collections, the as-built ledger and every page for its protected nodes; pages are loaded, never switched to.",
-        "refuses": [],
-        "devOnly": false
-      },
-      {
-        "name": "set-override",
-        "args": "{ changes: OverrideChange[]; confirm: false } | { changes: OverrideChange[]; confirm: true; previewHash: string }",
-        "description": "Color overrides, 1 to 32 changes applied all or nothing. `confirm: false` previews and writes nothing; its result carries a `previewHash`. `confirm: true` must echo it, and runs the Theme write itself.",
-        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.set-override",
-        "writes": "With confirm: false, nothing: a preview whose result carries a previewHash, each change before and after, and every pair that moved. With confirm: true and that previewHash, the Theme write: the variables, the stored brand and a saved version, through the same handler as apply-theme; refused when a pair would drop below its minimum, the changes sent are not the ones previewed, the file's brand moved after the preview, or Theme has unapplied edits.",
-        "refuses": [
-          {
-            "computed": "changes",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.set-override"
-          },
-          {
-            "message": "set-override needs args.confirm: false to preview, true to write",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.set-override"
-          },
-          {
-            "message": "set-override with confirm: true needs args.previewHash: the previewHash its preview returned",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.set-override"
-          }
-        ],
-        "devOnly": false
-      },
-      {
-        "name": "add-queue",
-        "args": "{ ids: string[]; on: boolean }",
-        "description": "Components' boxes and a row's Remove in the Updates drawer's Queue: put `ids` in the file's add queue (`on: true`) or take them out (`on: false`), as the panel's write does; it writes no layer. The verdict is the queue as the file now holds it, the sets the file lacks and the engine builds: { type: add-queue, queued, error? }.",
-        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.add-queue",
-        "writes": "The file's add queue only (shared plugin data): no layer, no named version.",
-        "refuses": [
-          {
-            "message": "add-queue needs args.ids: one or more component def ids",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.add-queue"
-          },
-          {
-            "message": "add-queue needs args.on: true to add, false to remove",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.add-queue"
-          }
-        ],
-        "devOnly": false
-      },
-      {
         "name": "updates-off",
         "args": "{ def: string; off: boolean }",
         "description": "The Updates drawer's \"Turn off updates\" (`off: true`) and \"Turn updates back on\" (`off: false`) on `def`'s set, as the panel's does: the set's mark only. The verdict is { type: updates-off, def, off, ok, error? }.",
@@ -1612,193 +1799,6 @@
           {
             "message": "updates-off needs args.off: true to turn updates off, false to turn them back on",
             "source": "apps/plugin/src/agent-protocol.ts#parseCommand.updates-off"
-          }
-        ],
-        "devOnly": false
-      },
-      {
-        "name": "panels-add",
-        "args": "Record<string, never>",
-        "description": "Docs › Usage panels' add: usage panels are added in this file from now on, so the next build or update draws them, and the Updates drawer's Queue lists the sets that have none, under Usage panels. The verdict is Docs' settings as kept: { type: doc-settings, settings: { panels, cover, styleGuide }, error? }.",
-        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.panels-add",
-        "writes": "Docs' settings in the file's plugin data: usage panels added.",
-        "refuses": [],
-        "devOnly": false
-      },
-      {
-        "name": "docs-select",
-        "args": "{ output: 'usage-panels' | 'specs'; choice?: 'none' | 'all' | 'chosen'; add?: string[]; remove?: string[] }",
-        "description": "Which components Docs keeps an output for, usage panels or specs, as its own page sets it. `choice` is `none`, `all` (a component built later included) or `chosen`; `add` and `remove` pick components by id, which makes the choice `chosen`. Update file draws the kept ones that are missing or behind, and under `chosen` updates any other already drawn (#5411); with None, the Updates drawer's Clean up tab offers the drawn ones nobody has changed. The verdict is Docs' settings as kept, as `panels-add`'s.",
-        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.docs-select",
-        "writes": "Docs' settings in the file's plugin data: which components usage panels or specs are kept for.",
-        "refuses": [
-          {
-            "message": "docs-select needs args.output: usage-panels or specs",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.docs-select"
-          },
-          {
-            "message": "docs-select takes args.choice: none, all or chosen",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.docs-select"
-          },
-          {
-            "message": "docs-select takes args.add and args.remove: component def ids",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.docs-select"
-          },
-          {
-            "message": "docs-select needs args.choice, args.add or args.remove",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.docs-select"
-          }
-        ],
-        "devOnly": false
-      },
-      {
-        "name": "style-guide-select",
-        "args": "{ tables?: string[] | null; view?: string | null; add?: boolean; choice?: 'none' | 'all' | 'chosen' }",
-        "description": "Docs › Style guides' selection, kept in the file as the page keeps it. `tables` are table keys from the file's catalog (`null` for every table; absent keeps the saved selection), `view` a collection id (`null` for every collection). `choice` is the file's choice: `none` draws no table, and the Updates drawer's Clean up offers the drawn ones nobody has changed; `all` keeps every table, one added later included; `chosen` keeps the tables added here. `add: true` is the page's add: the selected tables in view are kept (`chosen`) and queued to be drawn again, or, under `all`, every table is queued. A kept table deleted by hand is drawn again. The verdict is Docs' settings as kept, as `panels-add`'s.",
-        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.style-guide-select",
-        "writes": "Docs' settings in the file's plugin data: the style-guide selection, and with add the style-guide queue.",
-        "refuses": [
-          {
-            "message": "style-guide-select takes args.tables: table keys, or null for every table",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.style-guide-select"
-          },
-          {
-            "message": "style-guide-select takes args.view: a collection id, or null for every collection",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.style-guide-select"
-          },
-          {
-            "message": "style-guide-select takes no args.titles: choose tables by key with args.tables",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.style-guide-select"
-          },
-          {
-            "message": "style-guide-select takes args.add: true to queue the selected tables for Update file",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.style-guide-select"
-          },
-          {
-            "message": "style-guide-select takes args.choice: none, all or chosen",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.style-guide-select"
-          },
-          {
-            "message": "style-guide-select takes args.add with the choice all or chosen, not none",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.style-guide-select"
-          }
-        ],
-        "devOnly": false
-      },
-      {
-        "name": "set-properties",
-        "args": "{ version: string; edits: Array<{ id: string; props: Record<string, string | boolean | { key: string }> }>; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }",
-        "description": "Sets component properties on the listed instances, and nothing else: variant, boolean, text, and instance swap by component key (imported, with a timeout). `version` is required: a named version with that title is saved before the first write or import, and with none the command is refused and writes nothing. Never written: a layer on a page whose name contains FINAL, a locked layer or anything inside one, an `Original · …` copy or anything inside one, and whatever `protect` adds (ids, or name patterns as regular expressions; it cannot remove a default). A property name is its full key or its name before `#`. Each edit is all or nothing. Result data: { version, versionId, changed: [{ id, prop, before, after }], refused: [{ id, reason: not-found | unreadable | protected | not-instance | unknown-property | bad-value | changed, rule?: final | locked | original | protect, at?, prop?, detail? }], partial, notRun }. `at` is the layer the rule matched: the one listed, or one it is inside. It holds the file as one operation, Layer edits: while another write runs it is refused `busy` and writes nothing, and while it runs the panel's writes are refused.",
-        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.set-properties",
-        "writes": "Component properties on the listed instances only (variant, boolean, text, instance swap by key), after saving a named version titled by args.version. Never a fill, padding, radius or size, never another layer, never a reset or a removal; a layer on a FINAL page, a locked layer, an Original · copy, anything inside one, or anything protect adds is refused and left unchanged. A run that refuses every edit saves no version, unless it imported a component by key first.",
-        "refuses": [
-          {
-            "computed": "g",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.set-properties"
-          },
-          {
-            "computed": "edits",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.set-properties"
-          }
-        ],
-        "devOnly": false
-      },
-      {
-        "name": "swap-instances",
-        "args": "{ version: string; swaps: Array<{ id: string; to: { key: string } | { localId: string } }>; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }",
-        "description": "Swaps the listed instances to another component, by key (imported, with a timeout) or by the id of a component in this file. It calls swapComponent on the instance that is already there and never inserts a layer, so the swap reaches the server. `version` is required and saved before the first write or import, and the same layers are never written as for set-properties: FINAL pages, locked layers, `Original · …` copies, anything inside one, and whatever `protect` adds. Each swap is all or nothing. Result data: { version, versionId, swapped: [{ id, from, to, sizeBefore, sizeAfter }], changed: [{ id, prop: component, before, after }], refused: [{ id, reason: not-found | unreadable | protected | not-instance | bad-value | changed, rule?, at?, detail? }], partial, notRun, serverReadBack: required }. `from` and `to` are { id, key, name }; sizes are { width, height }. Confirm each swap with a server read-back. It holds the file as one operation, Layer edits, as set-properties does.",
-        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.swap-instances",
-        "writes": "The main component of each listed instance, by swapComponent on the instance that is there, after saving a named version titled by args.version. Never an inserted, created or removed layer, never a fill, padding, radius or size; the same protected layers as set-properties are refused and left unchanged. A run that refuses every swap saves no version, unless it imported a component by key first.",
-        "refuses": [
-          {
-            "computed": "g",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.swap-instances"
-          },
-          {
-            "computed": "swaps",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.swap-instances"
-          }
-        ],
-        "devOnly": false
-      },
-      {
-        "name": "restyle-text",
-        "args": "{ version: string; ids: string[]; mode: 'instance-counterpart' | 'match-style'; styleKeys?: string[]; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }",
-        "description": "Attaches a text style to each listed text layer, only when the style's font family, font style and size all match the layer's; the font style is compared without its spaces or case, so Semi Bold matches SemiBold. Line height and letter spacing are not compared: each one the style changes is listed in `changed`. `mode: match-style` looks for the one text style that matches, among the file's local ones and any library text styles named by key in `styleKeys` (imported, with a timeout); `mode: instance-counterpart` takes the style of the same layer in the instance's main component. Characters and fills are kept. A layer with no match, more than one, or mixed fonts is left as it is and listed in `unmatched`. `version` is required and saved before the first write or import, and the same layers are never written as for set-properties. Result data: { version, versionId, restyled, changed: [{ id, prop: textStyle | lineHeight | letterSpacing, before, after }], unmatched: [{ id, reason: not-text | mixed | no-style | ambiguous | mismatch | no-counterpart | font-unavailable, detail }], already, refused, styleKeys?: [{ key, name, detail? }], partial, notRun }. `already` lists the layers that had the style. `styleKeys`, with that arg, has a row for each key: the style's name, or null and why it could not be used. It holds the file as one operation, Layer edits, as set-properties does.",
-        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.restyle-text",
-        "writes": "The text style of each listed text layer whose font family, font style (spaces and case aside) and size all equal the style's, and with it the style's line height and letter spacing, after saving a named version titled by args.version. Characters, fills and every other layer are left as they are; the same protected layers as set-properties are refused and left unchanged. With args.styleKeys, the library text styles named are imported too. A run that changes nothing saves no version, unless it imported styles first.",
-        "refuses": [
-          {
-            "computed": "g",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.restyle-text"
-          },
-          {
-            "computed": "r",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.restyle-text"
-          }
-        ],
-        "devOnly": false
-      },
-      {
-        "name": "size-usage",
-        "args": "{ defs?: string[] }",
-        "description": "Writes nothing. How many instances of each size of each component set this file holds, so a brand can see which sizes are unused before its `componentSizes` turns one off. `defs` keeps only those component ids. Per component { def, name, id, page, canTurnOff, follows?, nestedBy?, incomplete?, noSize?, sizes: [{ size, incomplete?, variants, placed, inPrism3, inInstances, uncounted?, where?: [{ place, instances }], morePlaces? }] }. `placed` are a person's choice: on a page, in a component Prism3 did not build (a duplicate of one included), in a slot, or a nested layer changed from what its component holds. `inPrism3` are in components Prism3 built and the panels it drew, a person's edit inside such a component included. `inInstances` are layers that show what their instance's own component holds. When the three can't be told apart, it is `placed`. A size marked `incomplete` is not known to be unused, whatever its counts: the component's own `incomplete` says why, `noSize` counts the variants whose names give no size, and `uncounted` the variants whose instances could not all be read. `missing` are components not found under their names, so not counted. Files that use this library are not counted. Result data: { components, missing, unreadable, otherFiles }.",
-        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.size-usage",
-        "writes": "Nothing. Reads every component set's sizes and lists their instances, page by page; pages are loaded, never switched to.",
-        "refuses": [
-          {
-            "message": "size-usage takes args.defs: a non-empty array of component ids, such as button",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.size-usage"
-          }
-        ],
-        "devOnly": false
-      },
-      {
-        "name": "rename-layers",
-        "args": "{ version: string; renames: Array<{ id: string; name: string }>; confirm?: boolean; previewHash?: string; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number } | { version: string; ids: string[]; rule: 'component-name'; confirm?: boolean; previewHash?: string; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }",
-        "description": "Renames layers: `renames` gives each layer its name, or `ids` with `rule: component-name` puts each listed instance back to its component's name (the set's name, for a variant). It writes the name only, and never a page's. With no `confirm` it is a preview: it writes nothing, saves no version, and its result carries `planned` and a `previewHash`. `confirm: true` must echo that hash, and is refused `bad-args` with nothing written when the edits differ from the preview's or a listed layer has changed since. `version` is required and saved before the first write, and the same layers are never written as for set-properties: FINAL pages, locked layers, `Original · …` copies, anything inside one, and whatever `protect` adds. Result data: { preview, previewHash, version, versionId, planned: [{ id, prop, before, after }], changed: [{ id, prop, before, after }], renamed: [{ id, before, after }], refused: [{ id, reason: not-found | unreadable | protected | not-a-layer | not-instance | bad-value | changed, rule?, at?, prop?, detail? }], already, partial, notRun }. A confirmed run reads each layer again once the version is saved: one deleted, protected or edited since is refused alone (`unreadable`, `protected` or `changed`) and the others are written. `already` lists the layers that were as asked. A confirmed run holds the file as one operation, Layer edits, as set-properties does.",
-        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.rename-layers",
-        "writes": "With no confirm, nothing: a preview whose result carries a previewHash. With confirm: true and that previewHash, the name of each listed layer, after saving a named version titled by args.version. Never a page's name, and nothing else on the layer; the same protected layers as set-properties are refused and left unchanged. A run that changes nothing saves no version.",
-        "refuses": [],
-        "devOnly": false
-      },
-      {
-        "name": "set-layout",
-        "args": "{ version: string; edits: Array<{ id: string; itemSpacing?: string; padding?: { top?: string; right?: string; bottom?: string; left?: string }; sizing?: { h?: 'FILL' | 'HUG' | 'FIXED'; v?: 'FILL' | 'HUG' | 'FIXED' } }>; confirm?: boolean; previewHash?: string; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }",
-        "description": "Sets spacing and sizing on the listed auto layouts. `itemSpacing` and each side of `padding` take the exact name of a number variable in this file, from the brand's root: pds3/space/200 is Prism3's own 16px step, and another brand's root replaces pds3. Each is bound to it; a raw number is refused `bad-args`. `sizing` takes FILL, HUG or FIXED for `h` and `v`. An instance, or anything inside one, is refused: spacing goes on the layout around it. With no `confirm` it is a preview: it writes nothing, saves no version, and its result carries `planned` and a `previewHash`. `confirm: true` must echo that hash, and is refused `bad-args` with nothing written when the edits differ from the preview's or a listed layer has changed since. `version` is required and saved before the first write, and the same layers are never written as for set-properties: FINAL pages, locked layers, `Original · …` copies, anything inside one, and whatever `protect` adds. Result data: { preview, previewHash, version, versionId, planned: [{ id, prop, before, after }], changed: [{ id, prop, before, after }], refused: [{ id, reason: not-found | unreadable | protected | in-instance | bad-value | changed, rule?, at?, prop?, detail? }], already, partial, notRun }. A confirmed run reads each layer again once the version is saved: one deleted, protected or edited since is refused alone (`unreadable`, `protected` or `changed`) and the others are written. `already` lists the layers that were as asked. A confirmed run holds the file as one operation, Layer edits, as set-properties does.",
-        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.set-layout",
-        "writes": "With no confirm, nothing: a preview whose result carries a previewHash. With confirm: true and that previewHash, item spacing and padding bound to the number variables named, and horizontal and vertical sizing, on the listed auto layouts, after saving a named version titled by args.version. Never a raw number, never an instance or anything inside one; the same protected layers as set-properties are refused and left unchanged. A run that changes nothing saves no version.",
-        "refuses": [],
-        "devOnly": false
-      },
-      {
-        "name": "annotate",
-        "args": "{ version: string; add?: Array<{ id: string; label: string }>; update?: Array<{ id: string; index: number; label: string }>; remove?: Array<{ id: string; index: number }>; confirm?: boolean; previewHash?: string; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }",
-        "description": "Adds, updates and removes annotations on the listed layers, and leaves every other annotation as it is. An update changes the text and keeps the category and pinned properties. `index` is the annotation's place on its layer, from 0, as `annotations` lists it in the result; every index is read before anything changes. With no `confirm` it is a preview: it writes nothing, saves no version, and its result carries `planned` and a `previewHash`. `confirm: true` must echo that hash, and is refused `bad-args` with nothing written when the edits differ from the preview's or a listed layer has changed since. `version` is required and saved before the first write, and the same layers are never written as for set-properties: FINAL pages, locked layers, `Original · …` copies, anything inside one, and whatever `protect` adds. Result data: { preview, previewHash, version, versionId, planned: [{ id, prop, before, after }], changed: [{ id, prop, before, after }], added: [{ id, index, label }], updated: [{ id, index, before, after }], removed: [{ id, index, label }], annotations: [{ id, labels }], refused: [{ id, reason: not-found | unreadable | protected | bad-value | changed, rule?, at?, prop?, detail? }], already, partial, notRun }. A confirmed run reads each layer again once the version is saved: one deleted, protected or edited since is refused alone (`unreadable`, `protected` or `changed`) and the others are written. `already` lists the layers that were as asked. A confirmed run holds the file as one operation, Layer edits, as set-properties does. `annotations` is each listed layer's annotations before the run. In `planned`, each entry also has its `kind` and `index`.",
-        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.annotate",
-        "writes": "With no confirm, nothing: a preview whose result carries a previewHash. With confirm: true and that previewHash, the annotations the args add, update and remove, after saving a named version titled by args.version. Every other annotation is kept; the same protected layers as set-properties are refused and left unchanged. A run that changes nothing saves no version.",
-        "refuses": [],
-        "devOnly": false
-      },
-      {
-        "name": "set-text",
-        "args": "{ version: string; edits: Array<{ id: string; characters: string }>; confirm?: boolean; previewHash?: string; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }",
-        "description": "Sets the text of the listed text layers, outside instances only: text inside an instance goes through set-properties. The layer's font is loaded first and its style is kept. A layer named after its text takes the new text as its name, listed in `changed` as `name`. A layer that mixes text styles is refused, because new text would take only the first. With no `confirm` it is a preview: it writes nothing, saves no version, and its result carries `planned` and a `previewHash`. `confirm: true` must echo that hash, and is refused `bad-args` with nothing written when the edits differ from the preview's or a listed layer has changed since. `version` is required and saved before the first write, and the same layers are never written as for set-properties: FINAL pages, locked layers, `Original · …` copies, anything inside one, and whatever `protect` adds. Result data: { preview, previewHash, version, versionId, planned: [{ id, prop, before, after }], changed: [{ id, prop, before, after }], refused: [{ id, reason: not-found | unreadable | protected | not-text | in-instance | mixed | font-unavailable | bad-value | changed, rule?, at?, prop?, detail? }], already, partial, notRun }. A confirmed run reads each layer again once the version is saved: one deleted, protected or edited since is refused alone (`unreadable`, `protected` or `changed`) and the others are written. `already` lists the layers that were as asked. A confirmed run holds the file as one operation, Layer edits, as set-properties does.",
-        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.set-text",
-        "writes": "With no confirm, nothing: a preview whose result carries a previewHash. With confirm: true and that previewHash, the characters of each listed text layer, after saving a named version titled by args.version. Never text inside an instance, never a style or a fill; the same protected layers as set-properties are refused and left unchanged. A run that changes nothing saves no version.",
-        "refuses": [],
-        "devOnly": false
-      },
-      {
-        "name": "stop-run",
-        "args": "{ id: string }",
-        "description": "Stops a run an agent started, by its run id: an `update-file` or `update-components` confirm after the set it is on, a `style-guide` after the table it is drawing. It writes nothing and undoes nothing: what the run wrote before it stopped stays. A run a person started from the panel is never stopped, nor any other agent command, which runs to its end. It is the one command that doesn't wait its turn, so send it while the run goes on, over the desktop bridge; the mailbox takes one command at a time and reaches this one only after the run. Result data: { stopRun: { id, stopping, why? } }. `stopping: true` means the run was told; the run's own result carries `stopped` { by: agent, at } if it stopped short.",
-        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.stop-run",
-        "writes": "Nothing. An agent's update or style guide stops at its next safe place, and what it wrote before that stays.",
-        "refuses": [
-          {
-            "message": "stop-run needs args.id: the id of the run to stop, as figma_run or figma_status gives it",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.stop-run"
           }
         ],
         "devOnly": false

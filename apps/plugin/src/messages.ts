@@ -29,7 +29,7 @@ import type { WriteCmd } from './run-guard';
 type ScopeChoice = Extract<ScanFactsArgs, { op: 'start' }>['scope'] | { from: 'current-page' };
 import type { LibraryFile } from './file-kind';
 import type { ScanScope } from './scan-scope';
-import type { LayerScan } from './layer-scan-types';
+import type { LayerScan, RemapEdit, RemapShown } from './layer-scan-types';
 import type { DocSettings } from './doc-settings';
 import type { SetDue } from './as-built-ledger';
 import type { ThemeDetail } from './theme-detail';
@@ -123,6 +123,12 @@ export type UiToMain =
    *  runs at a time: asked for while this or `scan-file` runs, it is answered with an error. `input` is the open brand, so the
    *  answer can say which bindings are its own. */
   | { type: 'layer-scan'; scope: ScopeChoice; input?: BrandInput }
+  /** #5563: write Remap's matches (`remap-apply.ts`). A write: it holds the file, so while another runs it is `refused`.
+   *  `name` is what was scanned, `read` how many layers that was, and `include` which marked layers were let in. Answered with
+   *  `remap-progress` readings, then one `remap-result`. */
+  | { type: 'remap-apply'; name: string; read: number; include: { hidden: boolean; locked: boolean }; edits: RemapEdit[] }
+  /** #5563: stop the running Remap after the layer in hand. What has changed stays. */
+  | { type: 'remap-stop' }
   /** #5563: stop the running scan, either kind. Its result carries what was read by then, `partial`. Nothing running, nothing
    *  to stop. */
   | { type: 'scan-stop' }
@@ -194,7 +200,8 @@ export type UiToMain =
    *  answers `doc-settings` with what it kept. #4864: `add` marks a Docs add (Style guides' tables, Usage panels), which
    *  the main thread confirms with the add notice once the save is kept (`add-notice.ts`): `new` when the add changes
    *  the queue, `again` when the queue already holds it. #5817: a `styleGuide` of null, and any field it leaves out, keeps
-   *  the file's own; `guidesDrawn` beside it, the tables a run drew, takes only those off the file's queue. */
+   *  the file's own; `guidesDrawn` beside it, the tables a run drew, takes only those off the file's queue. #5948:
+   *  `guidesOver` beside it, on an add, is the queue and the list the panel last knew, so the add is laid over the file's own. */
   | { type: 'doc-settings-save'; settings: unknown; add?: 'new' | 'again' }
   /** #2830 Q2830.3 A: Documentation › Specs' Draw specs: the spec panels for the sets on the current page. A write under
    *  the build's guard, as the agent's `draw-specs`; answered with one `component-update-result`. */
@@ -636,6 +643,10 @@ export type MainToUi =
    *  matched to (`match-targets.ts`), or null when no brand was named. */
   | { type: 'layer-scan-result'; scan: LayerScan; own: string[]; targets: MatchTargets | null }
   | { type: 'layer-scan-error'; message: string }
+  /** #5563: how far a Remap run is, in layers, and the version it saved first. Non-terminal. */
+  | { type: 'remap-progress'; done: number; total: number; version: string }
+  /** #5563: a Remap run's end, a verdict in History. `result` is what the page shows; null when it wrote nothing. */
+  | { type: 'remap-result'; ok: boolean; headline: string; summary: string; causes: Cause[]; result: RemapShown | null }
   /** #5563: what a scan could read now, while the panel's scope control is on screen (`scan-scope-watch`). */
   | { type: 'scan-scope'; scope: ScanScope }
   /** A PANEL's style-guide run is starting (S11.2): the tables it will draw, in order, every one `waiting`. Posted once,

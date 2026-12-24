@@ -2192,11 +2192,12 @@ const agrees = async (w: World, targets: UpdateTarget[], ledger?: Parameters<typ
   return { pre, refused, unlisted, untouched: dumpSet(w.set()) === before && w.api._versions.length === 0 };
 };
 {
-  // The live case: an Accordion built while its icon axis was `position`, against a ledger with no entry for it. The
-  // axis reads as removed and `icon position` as added, so half the members collapse.
+  // The live case: an Accordion built while its icon axis was `position`, against a ledger that says the axis is gone, not
+  // renamed. It reads as removed and `icon position` as added, so half the members collapse. (With no entry at all it is
+  // someone's own, `test-made-properties.ts` #5928.)
   const w = await world('accordion');
   for (const m of membersOf(w.set())) m.name = String(m.name).replace('icon position=', 'position=');
-  const r = await agrees(w, [{ def: 'accordion', plans: w.plans }], []);
+  const r = await agrees(w, [{ def: 'accordion', plans: w.plans }], [{ def: 'accordion', kind: 'drop', axis: 'position', issue: 1 }]);
   ok(r.refused.length === 1 && r.unlisted.length === 0 && r.untouched && /collapse/.test(r.pre.sets[0]?.blockers.join() ?? ''),
     `agree/collapse: the apply refuses the set, and the dry run listed that reason as its blocker (${r.refused.length} refused; unlisted ${JSON.stringify(r.unlisted).slice(0, 160)}; ${r.pre.sets[0] ? previewLine(r.pre.sets[0]).slice(0, 120) : 'no set'})`);
 }
@@ -6335,16 +6336,15 @@ section("verify — the update's own checks fail when the host does not hold wha
     `verify/identity: a child whose id changed under the update is named, and the verdict fails (${o.identity.slice(0, 1).join('')}; ${applyVerdict(res).headline})`);
 }
 {
-  // The host drops one binding after the members are configured: the content check reads it.
+  // The host never holds one binding it is given: the content check reads it. Dropped at the write, not at a hand-back, where
+  // nothing tells it from a person taking the binding off, which the update keeps and names (#5890).
   const w = await world(TAG, plansOf(TAG), { extraVars: ['space/999'] });
   const victim = childNamed(membersOf(w.set())[3], 'content');
-  let yields = 0;
   const next = moveGap(w.plans);
   const pre = await previewUpdate(w.host, [{ def: TAG, plans: next }]);
-  const total = Math.ceil(45 / 4);
-  const res = await applyUpdate(w.host, w.api as any, [{ def: TAG, plans: next }], previewHashOf(pre), {
-    yieldTo: async () => { if (++yields === total + 1) delete (victim.boundVariables as Record<string, unknown>).itemSpacing; },
-  });
+  const set = victim.setBoundVariable as (k: string, v: unknown) => void;
+  Object.defineProperty(victim, 'setBoundVariable', { configurable: true, value: (k: string, v: unknown) => { set.call(victim, k, v); if (k === 'itemSpacing') delete (victim.boundVariables as Record<string, unknown>).itemSpacing; } });
+  const res = await applyUpdate(w.host, w.api as any, [{ def: TAG, plans: next }], previewHashOf(pre), {});
   const o = res.outcomes[0];
   ok(o.content.some((x) => x.includes(String(membersOf(w.set())[3].name)) && x.includes('content.bound')) && !applyVerdict(res).ok,
     `verify/content: a field the host does not hold is reported, and the verdict fails (${o.content.slice(0, 1).join('').slice(0, 160)}; ${applyVerdict(res).headline})`);
