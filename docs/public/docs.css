@@ -104,6 +104,8 @@ main { width: 100%; max-width: 1080px; padding: 0 64px 96px; }
 h1 { font: var(--title); letter-spacing: -0.035em; text-wrap: balance; overflow-wrap: break-word; }
 .lede { max-width: 640px; margin-top: 32px; font: var(--lede); color: var(--quiet); text-wrap: pretty; }
 .lede code { white-space: normal; }
+.facts { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-top: 24px; padding: 0; list-style: none; font: var(--small); color: var(--quiet); }
+.facts b { font-weight: 500; color: var(--ink); }
 .tabs { display: flex; flex-wrap: wrap; gap: 12px 32px; margin-top: 32px; padding-bottom: 24px; border-bottom: 1px solid var(--line); line-height: 24px; }
 .tabs a { display: inline-flex; align-items: center; gap: 8px; color: var(--quiet); text-decoration: none; }
 .tabs a:hover, .tabs a[aria-current] { color: var(--ink); }
@@ -155,6 +157,10 @@ h1 { font: var(--title); letter-spacing: -0.035em; text-wrap: balance; overflow-
 .rows a { font-weight: 500; text-decoration: none; }
 .rows a:hover { text-decoration: underline; }
 .rows span { font: var(--small); line-height: 26px; color: var(--quiet); }
+
+/* A long list of names, in two columns. Each item is one line of a row, so the hairlines meet. */
+.sec-b .cols { display: grid; grid-template-columns: 1fr 1fr; column-gap: 48px; padding: 0; list-style: none; font: var(--small); }
+.sec-b .cols li { margin: 0; padding: 6px 0; border-bottom: 1px solid var(--line); }
 
 .uimsg { max-width: 680px; padding: 16px 24px; border-radius: 4px; background: var(--stage); }
 .uimsg figcaption { font: var(--note); color: var(--quiet); }
@@ -218,6 +224,7 @@ h1 { font: var(--title); letter-spacing: -0.035em; text-wrap: balance; overflow-
   .sec { padding: 32px 0; }
   .sec-b pre { margin-left: -16px; margin-right: -16px; padding: 16px; border-radius: 0; }
   .sec-b .rows li { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .sec-b .cols { grid-template-columns: minmax(0, 1fr); }
   /* A table restacks: one block a row, each value beside its header's words. */
   .tw thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .tw table, .tw tbody, .tw tr, .tw td { display: block; }

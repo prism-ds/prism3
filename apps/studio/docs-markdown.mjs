@@ -149,8 +149,8 @@ export const guideOrder = (guidesDir) => {
 /** A generated section's pages in its `index.md` table's order, `{ name, title }`: every release or report. */
 const tableOrder = (dir) => [...readFileSync(join(dir, 'index.md'), 'utf8').matchAll(/^\| \[([^\]]+)\]\(([\w.-]+)\.md\)/gm)].map((m) => ({ name: m[2], title: m[1] }));
 
-/** The engine version the footer names: the newest release. */
-const newestRelease = (docsDir) => JSON.parse(readFileSync(join(docsDir, 'releases/index.json'), 'utf8')).releases[0].version;
+/** Every release, newest first, as each fold records it. */
+const releases = (docsDir) => JSON.parse(readFileSync(join(docsDir, 'releases/index.json'), 'utf8')).releases;
 
 /** The shell around one page (`_page.html`). `at` is the page's address below `/docs/`, `root` the way back up from it, and
  *  `current` the rail link that stands for it where the page has none of its own. */
@@ -158,7 +158,7 @@ const shell = (docsDir, { at, root, current = at, slots }) => {
   const { page, part } = parts(readFileSync(join(docsDir, '_page.html'), 'utf8'));
   const { guides } = guideOrder(join(docsDir, 'guides'));
   const body = fill(page.replace(/<!--[\s\S]*?-->\n?/g, ''), {
-    root, version: newestRelease(docsDir),
+    root, version: releases(docsDir)[0].version,
     guides: guides.map((g) => part('guide', { root, name: g.name, text: esc(g.title) })).join(''),
     ...Object.fromEntries(Object.entries(slots(part)).map(([k, v]) => [k, v ?? ''])),
   });
@@ -179,6 +179,31 @@ export const renderMissing = (docsDir) => shell(docsDir, {
   slots: (part) => ({ title: part('title', { text: 'Page not found' }), path: part('path-missing', { root: '/docs/' }), article: part('missing', { root: '/docs/' }) }),
 });
 
+/** The words a release page opens with, sorted out of its markdown's opening: the lede, and how to read the page. Its first
+ *  line, the date and the counts, is drawn as facts from `index.json` instead. */
+const releaseIntro = (docsDir, version, part) => {
+  const { sections } = renderMarkdown(readFileSync(join(docsDir, `releases/${version}.md`), 'utf8'), part);
+  const [, lede, read] = /^<p>([\s\S]*?)<\/p>\n([\s\S]*)$/.exec(sections[0]?.id ? '' : sections[0]?.html ?? '') ?? [];
+  if (!lede || !/^<ul>/.test(read)) throw new Error(`docs-markdown: releases/${version}.md does not open with its lede and its list of what each kind of change means`);
+  return { lede, read };
+};
+
+/** What the release pages add to their markdown (#5983): the facts row, a line under each label, lists of names in two
+ *  columns, and, on the index, what each kind of change means, in the newest release's own words. */
+const releaseParts = (docsDir, name, drawn, part) => {
+  const all = releases(docsDir), release = all.find((r) => r.version === name);
+  const read = (html) => ({ id: 'how-to-read-them', text: part('read', {}), html });
+  if (!release) {
+    const [versions, ...rest] = drawn.sections;
+    return { ...drawn, sections: [{ id: 'versions', text: part('versions', {}), note: part('versions-note', {}), html: versions.html }, ...rest, read(/^<ul>[\s\S]*?<\/ul>/.exec(releaseIntro(docsDir, all[0].version, part).read)[0])] };
+  }
+  const intro = releaseIntro(docsDir, name, part);
+  const sections = drawn.sections.filter((x) => x.id).map((x) => ({
+    ...x, note: part(`note-${x.id}`, {}), html: x.id === 'in-detail' ? x.html : x.html.replace(/<ul>/g, '<ul class="cols">'),
+  }));
+  return { ...drawn, lede: intro.lede, facts: part('facts', { date: release.date, from: release.from, ...release.counts }), sections: [read(intro.read), ...sections] };
+};
+
 /** The page `<section>/<name>.html`, or null when `<section>/<name>.md` does not exist. A guide's sections stack; a release
  *  note's and a report's sit beside a narrow label. Previous and Next follow the guides' order, or a generated section's
  *  index and then its table. */
@@ -190,7 +215,8 @@ export const renderPage = (docsDir, section, name) => {
   return shell(docsDir, {
     at: `${section}/${name}.html`, root: '../', current: isGuide ? `${section}/${name}.html` : `${section}/index.html`,
     slots: (part) => {
-      const { title, lede, sections } = renderMarkdown(readFileSync(file, 'utf8'), part);
+      const markdown = renderMarkdown(readFileSync(file, 'utf8'), part);
+      const { title, lede, facts = '', sections } = section === 'releases' ? releaseParts(docsDir, name, markdown, part) : markdown;
       const sectionName = part(`section-${section}`, {});
       const pages = isGuide ? guideOrder(dir).guides : [{ name: 'index', title: sectionName }, ...tableOrder(dir)];
       const at = pages.findIndex((g) => g.name === name);
@@ -200,11 +226,11 @@ export const renderPage = (docsDir, section, name) => {
       const toc = listed.length > 1;
       const links = listed.map((x) => `<a href="#${x.id}">${plain(x.text)}</a>`);
       const head = part('head', {
-        title, plain: toc ? '' : ' plain', lede: lede && `<p class="lede">${lede}</p>\n`,
+        title, plain: toc ? '' : ' plain', lede: lede && `<p class="lede">${lede}</p>\n${facts}`,
         tabs: toc ? part('tabs', { links: links.join('') }) : '',
         list: toc ? part('list', { links: links.map((l) => `<li>${l}</li>`).join('') }) : '',
       });
-      const drawn = sections.map((x) => `<section class="sec${isGuide ? ' stacked' : ''}"${x.id ? ` aria-labelledby="${x.id}"` : ''}>${x.id ? `<div class="sec-h"><h2 id="${x.id}">${x.text}</h2></div>` : ''}<div class="sec-b">${x.html}</div></section>`);
+      const drawn = sections.map((x) => `<section class="sec${isGuide ? ' stacked' : ''}"${x.id ? ` aria-labelledby="${x.id}"` : ''}>${x.id ? `<div class="sec-h"><h2 id="${x.id}">${x.text}</h2>${x.note ? `<p class="sec-d">${x.note}</p>` : ''}</div>` : ''}<div class="sec-b">${x.html}</div></section>`);
       return {
         title: part('title', { text: plain(title) }),
         path: part(isIndex ? 'path-index' : 'path-page', { root: '../', section: sectionName, text: plain(title) }),
