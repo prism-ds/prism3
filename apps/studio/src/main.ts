@@ -1649,9 +1649,12 @@ const overwriteText = (pending: { input: BrandInput; origin: Origin }): string =
   `Replace the current brand with ${originLabel(pending.origin, 'arriving')}?${isDirty(brandState, provenance) ? ` Your edits to ${originLabel(provenance.origin, 'atRisk')} are not saved anywhere else.`
     : pending.origin.kind === 'file' ? '' : ` Undo load brings ${shownName(brandState)} back until your next edit.`}`;
 
+/** #6258: the replace question's downloads, as one export. A question that closes takes its failure line with it. */
+const SAVE_FIRST_KEY = 'save-first';
 /** Tell the top bar its own state moved (UI redesign S13.1). It was `renderBar()`, which drew the bar here; the
  *  shell draws it now (`shell/bar.ts`) and repaints from the store's `bar` topic. */
 const barChanged = (): void => {
+  if (!pendingLoad) forgetFailed(SAVE_FIRST_KEY);
   invalidate('bar');
   // #3697 Q-R9.1 A: a `file` load waiting on the confirm is drawn by the error strip, not the bar, so a change to the
   // pending load (staged, cancelled, or dropped as a menu closes) repaints the strip too.
@@ -1674,7 +1677,7 @@ const barRead = (): BarView => ({
     hex: b.slug ? brandSwatch(b.slug, b.mode) : hex(oklchToRgb(brandState.primary)),
     desc: `${b.main ? 'Main brand · ' : ''}${b.modes} ${b.modes === 1 ? 'mode' : 'modes'}`,   // "1 mode" is DRAFT (#5345): the list has "4 modes" and "2 modes"
   }]),
-  confirm: pendingLoad && pendingLoad.origin.kind === 'new' ? { text: overwriteText(pendingLoad) } : null,
+  confirm: pendingLoad && pendingLoad.origin.kind === 'new' ? { text: overwriteText(pendingLoad), failed: exportState(SAVE_FIRST_KEY) === 'failed' } : null,
   // #2909: Export is an area, so its content shows for as long as the area is open, whatever else (the brand menu, a
   // download) closes. The one mechanism that holds it open (#2995, nit 4).
   exportOpen: exportMenuOpen || page === 'export',
@@ -1784,8 +1787,9 @@ const barActions: BarActions = {
   cancelReplace: () => { pendingLoad = null; barChanged(); },
   // #3982 (Q-WS1 A): the Export area's own downloads, of the brand at risk. They touch neither `pendingLoad` nor the
   // menu, so the confirm stays open and nothing loads until the designer answers it.
-  saveBrief: () => exportDesignMd(),
-  saveTokens: () => exportTokens(),
+  // #6258: one that fails says so in the box, about the last one pressed (`runExport`'s one key for both).
+  saveBrief: () => { void runExport(SAVE_FIRST_KEY, exportDesignMd, barChanged); },
+  saveTokens: () => { void runExport(SAVE_FIRST_KEY, exportTokens, barChanged); },
   undoLoad: () => undoLastLoad(),
   reset: () => resetBrand(),
   toggleExport: () => { exportMenuOpen = !exportMenuOpen; brandMenuOpen = false; barChanged(); },

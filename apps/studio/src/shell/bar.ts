@@ -42,8 +42,8 @@ export type BarView = {
    *  belongs to. Empty on an empty file (no brand has been chosen yet), which lists none and offers no "Add a brand…". */
   readonly brands: readonly { readonly key: string; readonly label: string; readonly hex: string; readonly current: boolean; readonly desc: string }[];
   /** A "New project…" waiting on the overwrite confirm (#160, #722, #1033), beneath that item. `text` is `main.ts`'s sentence,
-   *  which names both origins. */
-  readonly confirm: { readonly text: string } | null;
+   *  which names both origins. `failed` (#6258): the last of its two downloads pressed made no file. */
+  readonly confirm: { readonly text: string; readonly failed: boolean } | null;
   /** Whether the Export area's content is drawn: while the area is open (`main.ts`). */
   readonly exportOpen: boolean;
   /** #2879: a home shows in place of the studio (`shell/home.ts`). The bar then names it, the library's name with its
@@ -320,7 +320,7 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
     np.onclick = () => act.newProject();
     menu.append(np);
     // Beneath the item it belongs to, so the sentence sits where the click was.
-    if (v.confirm) menu.append(confirmBox(v.confirm.text));
+    if (v.confirm) menu.append(confirmBox(v.confirm));
     menu.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); act.closeMenu(); sel.focus(); return; }
       if (!(e.target instanceof HTMLElement) || !e.target.matches('.p3-menu-item')) return;
@@ -336,9 +336,17 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
     return menu;
   };
 
+  /** A download that made no file (#5913 Q1): the words Export and the replace question share. DRAFT. */
+  const failedLine = (role: string): HTMLElement => {
+    const line = hook(h('p', 'p3-export-failed'), role);
+    line.setAttribute('role', 'alert');
+    line.append(glyph('warn'), h('span', 'p3-errstrip-text', 'Couldn’t make this file. Nothing was downloaded.'));
+    return line;
+  };
+
   /** The overwrite confirm (#160, #722, #1033): its sentence, the two downloads (#3982, Q-WS1 A), then Replace brand
    *  and Cancel. A download leaves the confirm as it is: the designer saves, then answers. */
-  const confirmBox = (text: string): HTMLElement => {
+  const confirmBox = ({ text, failed }: NonNullable<BarView['confirm']>): HTMLElement => {
     const box = h('div', 'p3-confirm');
     box.append(hook(h('p', 'p3-confirm-line', text), 'overwrite-confirm'));
     const save = h('div', 'p3-confirm-row');
@@ -353,6 +361,8 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
       save.append(b);
     }
     box.append(save);
+    // #6258: under the button pressed, and above the one that loses the work.
+    if (failed) box.append(failedLine('overwrite-failed'));
     const row = h('div', 'p3-confirm-row');
     const rep = hook(h('button', 'p3-btn p3-btn-primary', 'Replace brand'), 'overwrite-replace');
     rep.type = 'button';
@@ -482,9 +492,7 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
     if (x.go.busy) { go.append(h('span', 'p3-spin'), h('span', 'p3-btn-label', 'Preparing…')); setBusy(go, true); }
     else go.append(glyph('download'), h('span', 'p3-btn-label', x.go.text));
     if (x.go.failed) {
-      const line = hook(h('p', 'p3-export-failed'), 'export-failed');
-      line.setAttribute('role', 'alert');
-      line.append(glyph('warn'), h('span', 'p3-errstrip-text', 'Couldn’t make this file. Nothing was downloaded.'));
+      const line = failedLine('export-failed');
       const again = hook(h('button', 'p3-btn p3-btn-ghost p3-deplink', 'Try again'), 'export-again');
       again.type = 'button';
       // It leaves with its line as the file is made again, so the focus it holds goes to Download, which stays.

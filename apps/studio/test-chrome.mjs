@@ -36254,6 +36254,58 @@ for (const host of ['web', 'figma']) {
 }
 } // 5913
 
+if (runs('6258')) {
+console.log(`\n#6258 — the replace question says when its safety download fails\n${'='.repeat(78)}`);
+// Unsaved edits, then New project…, on both hosts, with the browser refusing every file. The words are typed here.
+// MUTATIONS, each → its arms by name: `saveBrief` calling its export directly again (main.ts) → `design.md refused`; `saveTokens`
+// the same → `tokens refused`; the line not drawn in the box (bar.ts) → both; `forgetFailed` off `barChanged` → `asked again`.
+for (const [host, w] of [['web', 1280], ['figma', 380]]) {
+  const where = `6258 ${host} light ${w}`;
+  const { ctx, page, errors } = await open({ host, theme: 'light', w, h: 800, scale: SHOTS ? 2 : 1 });
+  const read = () => page.evaluate(() => {
+    const line = document.querySelector('[data-p3="brand-menu"] [data-p3="overwrite-failed"]');
+    const top = (q) => document.querySelector(`[data-p3="${q}"]`)?.getBoundingClientRect().top ?? null;
+    return { line: line?.textContent ?? null, role: line?.getAttribute('role') ?? null, asked: !!document.querySelector('[data-p3="brand-menu"] [data-p3="overwrite-confirm"]'),
+      between: !!line && top('overwrite-save-tokens') < line.getBoundingClientRect().top && line.getBoundingClientRect().top < top('overwrite-replace'), focus: document.activeElement?.getAttribute('data-p3') ?? null };
+  });
+  const LINE = 'Couldn’t make this file. Nothing was downloaded.';
+  const press = async (role) => { await page.locator(`[data-p3="${role}"]`).focus(); await page.keyboard.press('Enter'); };
+  let step = 'an edit';
+  try {
+    await page.evaluate(() => window.__prism3TestEdit('id', 'edited-brand'));
+    step = 'the question';
+    await hooks.click(page.locator('[data-p3="brand-switcher"]'));
+    await hooks.click(page.locator('[data-p3="brand-menu-new-project"]'));
+    await hooks.need(page, '[data-p3="overwrite-confirm"]');
+    ok((await read()).line === null, `${where}: #6258 the question opens with nothing said of a download`);
+    await page.evaluate(() => { window.__p3Make = URL.createObjectURL; URL.createObjectURL = () => { throw new Error('refused by the test'); }; });
+    for (const [what, role] of [['design.md', 'overwrite-save-brief'], ['tokens', 'overwrite-save-tokens']]) {
+      step = `${what} refused`;
+      await press(role);
+      await page.waitForSelector('[data-p3="overwrite-failed"]', { timeout: 5000 }).catch(() => {});
+      const f = await read();
+      ok(f.line === LINE && f.role === 'alert' && f.between && f.asked && f.focus === role, `${where}: #6258 ${what} refused: the box says so, above Replace brand, and stays open with focus where it was (${JSON.stringify(f)})`);
+      if (SHOTS) await page.screenshot({ path: join(SHOTS, `6258-${host}-${w}-${role}.png`) });
+      // Each is judged alone: one that works takes the line away, so the next starts with none.
+      await page.evaluate(() => { window.__p3Refuse = URL.createObjectURL; URL.createObjectURL = window.__p3Make; });
+      const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 5000 }).catch(() => null), press(role)]);
+      ok(!!dl && (await read()).line === null, `${where}: #6258 ${what} made after all: it downloads, and the line goes (${dl?.suggestedFilename() ?? 'no download'})`);
+      await page.evaluate(() => { URL.createObjectURL = window.__p3Refuse; });
+    }
+    step = 'asked again';
+    await press('overwrite-save-brief');
+    await hooks.need(page, '[data-p3="overwrite-failed"]');
+    await hooks.click(page.locator('[data-p3="overwrite-cancel"]'));
+    await hooks.click(page.locator('[data-p3="brand-menu-new-project"]'));
+    await hooks.need(page, '[data-p3="overwrite-confirm"]');
+    ok((await read()).line === null, `${where}: #6258 asked again, the question says nothing of the last one's download`);
+    ok(errors.length === 3, `${where}: #6258 each failure is logged once, and nothing else is (${JSON.stringify(errors.slice(0, 4))})`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 6258
+
 if (runs('5913-draft')) {
 console.log(`\n#5913 Q2 — Start's draft is one ZIP\n${'='.repeat(78)}`);
 // "Export the draft" pressed on a scan's review, on both hosts: ONE download, under the name typed here, holding the
