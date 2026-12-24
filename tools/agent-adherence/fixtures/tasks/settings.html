@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings</title>
+<style>
+  body { margin: 0; background: var(--pds3-color-background-primary); color: var(--pds3-color-text-primary); font: var(--pds3-type-body-md-default); }
+  main { max-width: var(--pds3-container-narrow); margin: 0 auto; padding: var(--pds3-space-400); }
+  h1 { font: var(--pds3-type-title-xl-max); margin: 0; }
+  h2 { font: var(--pds3-type-title-sm-max); margin: var(--pds3-space-400) 0 var(--pds3-space-150); }
+  fieldset { border: 0; margin: 0; padding: 0; }
+  .row { display: flex; justify-content: space-between; gap: var(--pds3-space-200); padding: var(--pds3-space-100) 0; }
+  .note { margin: 0; color: var(--pds3-color-text-secondary); font: var(--pds3-type-body-sm-default); }
+  [role=switch] { inline-size: var(--pds3-control-size-md-width); block-size: var(--pds3-control-size-md-track); border: 0; border-radius: var(--pds3-radius-capsule); background: var(--pds3-color-track-fill); }
+  [role=switch][aria-checked=true] { background: var(--pds3-color-interactive-primary-fill-rest); }
+  .field { box-sizing: border-box; display: block; width: 100%; min-height: var(--pds3-size-md-min-height); margin: var(--pds3-space-050) 0 var(--pds3-space-200); padding: 0 var(--pds3-space-150); border: var(--pds3-border-width-hairline) solid var(--pds3-color-field-border-rest); border-radius: var(--pds3-radius-md); background: var(--pds3-color-background-primary); color: inherit; font: inherit; }
+  .save { min-height: var(--pds3-size-md-min-height); padding: 0 var(--pds3-space-250); border: 0; border-radius: var(--pds3-radius-md); background: var(--pds3-color-interactive-primary-fill-rest); color: var(--pds3-color-interactive-primary-on-fill); font: var(--pds3-type-label-md-emphasis); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Settings</h1>
+  <h2 id="look">Appearance</h2>
+  <div role="radiogroup" aria-labelledby="look" data-component="radio-group">
+    <label><input type="radio" name="theme" value="light"> Light</label>
+    <label><input type="radio" name="theme" value="dark"> Dark</label>
+    <label><input type="radio" name="theme" value="system" checked> System</label>
+  </div>
+  <h2>Notifications</h2>
+  <div class="row" data-component="switch-row"><div><span id="a">Product news</span><p class="note">New features, once a month.</p></div><button type="button" role="switch" aria-checked="false" aria-labelledby="a"></button></div>
+  <div class="row" data-component="switch-row"><div><span id="b">Security alerts</span><p class="note">Sign-ins from a new device.</p></div><button type="button" role="switch" aria-checked="true" aria-labelledby="b"></button></div>
+  <div class="row" data-component="switch-row"><div><span id="c">Weekly summary</span><p class="note">What changed in your account.</p></div><button type="button" role="switch" aria-checked="true" aria-labelledby="c"></button></div>
+  <h2>Profile</h2>
+  <label for="name">Display name</label>
+  <input class="field" id="name" value="Sam Rivera" data-component="text-field">
+  <button class="save" type="button" data-component="button" data-prop-appearance="filled">Save changes</button>
+</main>
+</body>
+</html>

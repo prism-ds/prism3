@@ -4,9 +4,8 @@
  * dev server (`docs-route.mjs`) and written by the site build (`build-site.mjs`). Nothing generated is committed.
  *
  * No dependency: the renderer covers the subset the guides use, and nothing more. Headings (`#`–`###`), paragraphs,
- * `-` and `1.` lists, tables, fenced code blocks, `**bold**`, `*italic*`, `` `code` ``, links, and three line shapes of their own:
+ * `-` and `1.` lists, tables, fenced code blocks, `**bold**`, `*italic*`, `` `code` ``, links, and two line shapes of their own:
  *   · `> text` is a message the plugin shows, labeled "Plugin message" (Q3176.4 A: no callout syntax);
- *   · `*[Screenshot placeholder: what it shows.]*` is a captioned frame until the image lands (Q3176.5 A);
  *   · `![what it shows](img/name-light.png)` is a picture, drawn with its `-dark` twin so it follows the page's theme.
  * HTML comments (the `src:` citations) are dropped: they stay in the source, where a gate can read them.
  * Anything outside the subset comes out as text, so `test-docs-route.ts` sees it as markdown left on the page.
@@ -53,7 +52,7 @@ const parts = (template) => {
 };
 
 /** One guide's markdown as `{ title, html, headings }`: the article's HTML and its `##` / `###` headings. `part`
- *  draws the template's fragments: `shot`, `picture` and `message`. */
+ *  draws the template's fragments: `picture` and `message`. */
 export const renderMarkdown = (md, part) => {
   const lines = md.replace(/<!--[\s\S]*?-->/g, '').split('\n').map((l) => l.trimEnd());
   const out = [];
@@ -77,10 +76,6 @@ export const renderMarkdown = (md, part) => {
       i++;
       // Focusable, so a line wider than the column can be scrolled from the keyboard.
       out.push(`<pre tabindex="0"><code>${esc(code.join('\n'))}</code></pre>`);
-    } else if ((m = /^\*\[Screenshot placeholder: (.+)\]\*$/.exec(l))) {
-      const caption = inline(m[1][0].toUpperCase() + m[1].slice(1));
-      out.push(part('shot', { label: caption.replace(/<[^>]+>/g, ''), text: caption }));
-      i++;
     } else if ((m = /^!\[([^\]]+)\]\((img\/[\w-]+)-light\.png\)$/.exec(l))) {
       out.push(part('picture', { text: esc(m[1]), src: m[2] }));
       i++;
@@ -105,7 +100,7 @@ export const renderMarkdown = (md, part) => {
       out.push(`<${tag}${from}>${items.map((t) => `<li>${inline(t)}</li>`).join('')}</${tag}>`);
     } else {
       const para = [lines[i++].trim()];
-      for (; i < lines.length && lines[i].trim() && !/^(#{1,3} |```|\||> |-\s|\d+\. |\*\[Screenshot placeholder|!\[)/.test(lines[i]); i++) para.push(lines[i].trim());
+      for (; i < lines.length && lines[i].trim() && !/^(#{1,3} |```|\||> |-\s|\d+\. |!\[)/.test(lines[i]); i++) para.push(lines[i].trim());
       out.push(`<p>${inline(para.join(' '))}</p>`);
     }
   }
