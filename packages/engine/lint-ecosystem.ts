@@ -119,9 +119,8 @@ const PLUMBING = ['ui-ready', 'saved-input-request', 'agent-command', 'agent-bri
   'agent-stop',
   // #2069: Report a problem's link, opened in the browser like `open-docs`; the report itself is panel chrome.
   'open-issue',
-  // #5563: the scan a remap will read, and a scan's stop. No screen sends either yet: the Remap area's PR moves
-  // `layer-scan` to that feature's figma lane.
-  'layer-scan', 'scan-stop'];
+  // #5563: the scan a remap will read. No screen sends it yet: the Remap area's PR moves it to that feature's figma lane.
+  'layer-scan'];
 
 const LANES = ['web', 'figma', 'agent'] as const;
 type LaneId = (typeof LANES)[number];
@@ -324,6 +323,7 @@ const TOOL_MODULE: Record<string, Runs> = {
   validate_brand: { module: 'packages/engine/emit-dtcg.ts', symbol: 'validateBrandInput' },
   list_components: { module: 'packages/engine/mcp-components.ts', symbol: 'listComponents' },
   get_component: { module: 'packages/engine/mcp-components.ts', symbol: 'getComponent' },
+  get_tokens: { module: 'packages/engine/mcp-tokens.ts', symbol: 'tokenLookup' },
 };
 /** The bundles each UI lane ships, by their build entry points (apps/studio/build.mjs, apps/plugin/build.mjs). */
 const LANE_ROOTS: Record<'web' | 'figma', string[]> = {

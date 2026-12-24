@@ -15,7 +15,7 @@ Building needs the Figma plugin. On the web, the Components area lists the same 
 3. Choose **Updates** in the top bar. The ticked sets are listed under **Components**, each marked "Added". <!-- src: apps/studio/src/state/update-file.ts@"button: 'Updates'," --> <!-- src: apps/studio/src/state/update-file.ts@"  components: 'Components'," --> <!-- src: apps/studio/src/state/update-file.ts@"  added: 'Added'," -->
 4. Choose **Update file** at the drawer's foot to build them. <!-- src: apps/studio/src/state/update-file.ts@"go: 'Update file'," -->
 
-Each set in the list carries its state in this file: **To add**, **Needed**, **Not in file**, **Due**, **Kept edits**, **Updates off**, **Hand-edited**, **Not checked yet** or **Up to date**. <!-- src: apps/studio/src/state/update-file.ts@"status: { queued: 'To" -->
+Each set in the list carries its state in this file: **To add**, **Needed**, **Not in file**, **Due**, **Kept edits**, **Updates off**, **Hand-edited**, **Not checked yet** or **Up to date**. <!-- src: apps/studio/src/state/update-file.ts@"SET_STATUS_WORD = { queued: 'To" -->
 A set already in the file has a checked box you can't change, and **In file** comes first among its states. A family partly in the file can still be ticked, to add the sets it lacks. <!-- src: apps/studio/src/state/component-groups.ts@"inFile: 'In file'," -->
 
 The sets you tick are kept in the file, not in the panel, so a teammate who opens the Updates drawer sees the same list. A set leaves the list once it is built whole; one that fails or is stopped stays on it. <!-- src: apps/plugin/src/add-queue.ts@"/**\n * THE ADD QUEUE (#3129, owner decisions Q832 A, Q833 A, Q3129.1–13 all A): the sets a person chose on Components to add".."* HOW IT IS CLEARED."#32cbe7e4 -->
@@ -25,7 +25,7 @@ On a file that isn't set up yet, the same run sets it up first. See [Set up a fi
 
 ## What a build does
 
-For each set, the plugin: <!-- src: apps/plugin/src/main.ts@"try { headers.push(await".."const alsoBuilt = await"#6a8b6024 -->
+For each set, the plugin: <!-- src: apps/plugin/src/main.ts@"try { headers.push(await".."const alsoBuilt = await"#96884e7a -->
 
 - builds any set the chosen one contains first, such as the icon and focus ring inside a button;
 - creates the set's page if the file does not have it, and switches Figma to that page;

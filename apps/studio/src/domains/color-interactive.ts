@@ -51,7 +51,8 @@ import { DISABLED_COLORS_COPY, DOMAINS, type PageData, type Section } from '../s
 import { modeLabel } from '../shell/preview';
 import { holdsBrands } from '../state/mode-label';
 import { glyph, h, hook } from '../shell/dom';
-import { addRowButton, choice, jumpLabel, leverBlock, leverOf, paintSwatch, selectField, stateLine, subLine, tokenLabel, type LeverBlock, keepFocus, pageEdit, markRefused } from '../ui/lever-kit';
+import { leverInUse } from '../state/lever-in-use';
+import { addRowButton, choice, jumpLabel, leverBlock, leverOf, paintSwatch, selectField, stateLine, subLine, tokenLabel, type LeverBlock, keepFocus, pageEdit, markRefused, sayPersonality } from '../ui/lever-kit';
 import { scrollToStart } from '../preview/follow-edit';
 import { fmtRatio, stepPicker, worstRatio, type PickerPalette } from '../ui/step-picker';
 import { WASH_HOVER_STEPS, WASH_PRESSED_STEPS, readOutlineHoverFill, readOutlineWash, setOutlineHoverSetStep, setOutlineInteraction, setOutlineWashStep } from '../state/outline-hover-input';
@@ -188,8 +189,10 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     const b = leverBlock(key, { group: true });
     const role = `${b.el.getAttribute('data-p3')!.slice('lever-'.length)}-chips`;
     const c = choice(L.label, role, (L.options ?? []).map((o) => ({ v: String(o.value), l: o.label })), (v) => edit(key, () => setLever(key, v)));
-    c.set(String(getPath(brandState, key) ?? L.default));
+    const { value, word } = leverInUse(key);
+    c.set(String(value), !!word);
     b.ctl.append(c.el);
+    sayPersonality(b, key);
     return { el: b.el, said: b.said, key, block: b };
   };
 

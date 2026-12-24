@@ -73,17 +73,17 @@ export const checkboxGroup: ComponentDef = {
   category: 'form',
   status: 'draft',
   tileGlyph: TILE_GLYPHS['checkbox-group'],
-  summary: 'Labeled stack of Checkbox rows. Owns the value array, required and validation. Size applies to the items you haven\'t edited. After editing an item, select the items and set their size.',
+  summary: 'Labeled stack of Checkbox rows. Owns the value array, required and validation.',
   description:
     'A labeled set for selecting any number — zero to many — from a bounded list of options. A required section label (FieldLabel) above a vertical stack of Checkbox.Row options. Owns the contract a single row cannot: the value array, group-level required, and all validation, announced once for the group. Use for a small bounded multi-select; past roughly 7–10 options a filtering multi-select combobox (not built yet) scans better. Not exactly-one selection (Radio.Group), not a single independent opt-in (a lone Checkbox.Row), not an immediate-effect setting list (a list of Switch.Row).',
 
   // THE GROUP'S PUBLIC API — the contract the brief (§2) puts on the group and a row cannot express. The
   // per-row `checked` is DERIVED from `value`, never held on a row inside a group.
   props: [
-    { name: 'label', type: 'string | node', required: true, description: 'The group heading, rendered as the nested FieldLabel and the group\'s accessible name (role="group" + aria-labelledby). Names the decision the set answers ("Notification preferences"), letting its rows read the abstracted-up short labels ("Email", "SMS", "Push").' },
+    { name: 'label', type: 'string | node', required: true, description: 'The group heading, rendered as the nested FieldLabel and the group\'s accessible name (role="group" + aria-labelledby). Names the decision the set answers ("Notification preferences"), so each row can be short ("Email", "SMS", "Push").' },
     { name: 'items', type: 'slot', anyOf: ['checkbox-row'], minItems: 1, required: true, description: 'The options, each a Checkbox.Row, in order. Three by default; a designer adds, removes and reorders them in place.' },
     { name: 'value', type: 'string[]', required: false, description: 'The controlled array of checked option values. The group owns it; each row\'s checked appearance is derived (checked = value.includes(row.value)), never wired on the row. Pair with onChange; use defaultValue for the uncontrolled form.' },
-    { name: 'defaultValue', type: 'string[]', required: false, description: 'Uncontrolled initial selection. Never pre-check a consent option — a dark pattern, and for marketing consent often unlawful.' },
+    { name: 'defaultValue', type: 'string[]', required: false, description: 'Uncontrolled initial selection. Never pre-check a consent option: consent has to be the user\'s own action.' },
     { name: 'onChange', type: '(value: string[], event) => void', required: false, description: 'Fires with the new value array when any row toggles. The group dispatches it; a row never owns its own onChange inside a group.' },
     { name: 'required', type: 'boolean', default: false, required: false, description: 'Whether at least one option must be chosen. Off by default. Drives the nested FieldLabel\'s required marker and aria-required on the group. Group-level: a row inside a group never sets its own required. A form that marks the optional minority instead sets this false.' },
     { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'Scales the group — the label\'s type and every row (control square, label ramp, gap) together, passed into the nested FieldLabel and rows by follow, so the group scales with the rest of the form.' },
@@ -259,7 +259,7 @@ export const checkboxGroup: ComponentDef = {
         nesting: { kind: 'nest-fixed', variant: { status: 'error' }, follow: ['status'] },
         presentWhen: { status: ['error'] },
         crossAxisFill: true,
-        note: 'The group\'s validation message under the options, a nested FieldMessage present only when the group is at error. Its status follows the group\'s, so it shows the error glyph and ink. Fills the group\'s width, so a long message wraps.',
+        note: 'The group\'s validation message under the options, a nested FieldMessage present only when the group is at error. Its status follows the group\'s, so it shows the error icon and text color. Fills the group\'s width, so a long message wraps.',
       },
     },
     codeOnly: [
@@ -361,7 +361,7 @@ export const checkboxGroup: ComponentDef = {
   docs: {
     usage: 'Use to select any number — zero to many — from a bounded set, where the change is committed on save rather than applied instantly. Give the group a label that names the decision; let it own the value array, required and validation, and derive each row\'s checked state from the value array rather than wiring it on the row. Compose the rows as items. Past roughly 7–10 options, a filtering multi-select combobox (not built yet) scans better; for exactly-one selection use Radio.Group, and for a single independent opt-in a lone Checkbox.Row.',
     do: [
-      'Give the group a label that names the decision, so its rows can read the short abstracted-up remainder',
+      'Give the group a label that names the decision, so each row can be short: "Email", not "Send me email"',
     ],
     implementation: [
       'Let the group own the value array, required and validation — a row inside a group never manages its own',
@@ -370,7 +370,7 @@ export const checkboxGroup: ComponentDef = {
       'Prefer role="group" + aria-labelledby over fieldset/legend for the layout freedom',
     ],
     dont: [
-      'Pre-check a consent option — a dark pattern, and for marketing consent often unlawful',
+      'Pre-check a consent option — consent has to be the user\'s own action',
       'Wire checked, onChange or required on an individual row inside a group — all three belong to the group',
       'Model an exclusive one-of-many choice as a checkbox group — that is Radio.Group',
       'Reach for a checkbox group past roughly 7–10 options — a filtering multi-select combobox (not built yet) scans better',

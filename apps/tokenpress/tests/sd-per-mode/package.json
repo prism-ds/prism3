@@ -4,10 +4,9 @@
   "description": "Style Dictionary verification harness for the directory-per-mode export layout (v2.2.0).",
   "private": true,
   "scripts": {
-    "build:dark": "style-dictionary build --config sd.dark.json",
-    "build:light": "style-dictionary build --config sd.light.json",
-    "build:wireframe": "style-dictionary build --config sd.wireframe.json",
-    "build:all": "npm run build:dark && npm run build:light && npm run build:wireframe",
+    "build:desktop": "style-dictionary build --config sd.desktop.json",
+    "build:mobile": "style-dictionary build --config sd.mobile.json",
+    "build:all": "npm run build:desktop && npm run build:mobile",
     "build:naive": "style-dictionary build --config sd.naive-glob.json"
   },
   "devDependencies": {

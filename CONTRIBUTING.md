@@ -378,6 +378,7 @@ npx tsx apps/plugin/lint-release-bundle.ts
 npx tsx apps/plugin/lint-network-reach.ts
                                           # EACH PLUGIN BUILD REACHES ONLY WHAT ITS MANIFEST ALLOWS (#3138, the
 npm run test      -w @prism3/tokenpress  # the ported 263 assertions, held file by file to the
+npm run lint      -w @prism3/tokenpress  # TokenPress's own ESLint config over its src: errors fail,
 npm run build     -w @prism3/tokenpress  # not just a build: build.mjs asserts five properties of what it
 npx tsx tools/exporter-comparison/gate.ts # the two DTCG exporters agree where a difference would be a
 npm run test:readback-parity -w @prism3/plugin # #2351 gap 2 (offline): the plugin's Apply Theme,
