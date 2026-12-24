@@ -3488,7 +3488,9 @@ export const resolveAllModes = (theme: Theme): ModeResult[] => {
   // the same step choice, so a solid-tint brand's value does not move. `none` carries nothing: that lever omits
   // every outline fill, the selected one included, and a selected tag there shows its outline and check only.
   else if (theme.outlineInteraction === 'overlay-neutral' || theme.outlineInteraction === 'opaque-fill') settleSolidTint(theme, results, { color: 'primary', state: 'selected' });
-  settlePressedLabels(theme, results.filter((m) => { const c = must(cfgs[m.mode as ModeName], `mode config '${m.mode}'`); return c.family === 'dark' || c.kind === 'hc'; }), ramps);
+  const hoverMoved = settlePressedLabels(theme, results.filter((m) => { const c = must(cfgs[m.mode as ModeName], `mode config '${m.mode}'`); return c.family === 'dark' || c.kind === 'hc'; }), ramps);
+  // The tinted wash is as strong as the hover label on it can take, so a label moved to more contrast settles it again (#6264).
+  if (hoverMoved && theme.outlineInteraction === 'solid-tint') settleSolidTint(theme, results);
   // The slider thumb's halo, for every brand whatever its outline method (#5185, owner Option A, 2026-12-09).
   settleIndicatorHalo(theme, results);
   refuseUnreadableWash(theme, results);
@@ -3504,8 +3506,9 @@ export const resolveAllModes = (theme: Theme): ModeResult[] => {
  *
  * Not in light, where the owner kept these labels exempt (#1387, #1281) and no value may move under #5792.
  */
-const settlePressedLabels = (theme: Theme, results: ModeResult[], ramps: Map<string, Step[]>): void => {
+const settlePressedLabels = (theme: Theme, results: ModeResult[], ramps: Map<string, Step[]>): boolean => {
   const ns = theme.namespace;
+  let hoverMoved = false;
   for (const m of results) for (const prefix of ['', 'inverse.'] as const) {
     const page = m.roles[`${prefix}background.primary`];
     if (!page) continue;
@@ -3533,19 +3536,37 @@ const settlePressedLabels = (theme: Theme, results: ModeResult[], ramps: Map<str
         m.warnings = [...(m.warnings ?? []), { role: inkKey, ratio: contrast(hexToRgb(ink.hex), shown), min: ink.min, against: washKey }];
         continue;
       }
-      const was = ink.path, path = `${ns}.${pal}.${to.key}`;
-      const twins = at[3] === 'text' ? ['border', 'indicator'].map((x) => `${column}.${x}.pressed`).filter((k) => m.roles[k]?.path === was) : [];
-      for (const k of [inkKey, ...twins]) {
-        const r = must(m.roles[k], k), under = m.roles[r.against];
-        m.roles[k] = { ...r, path, hex: hex(to.rgb), ratio: under ? contrast(to.rgb, hexToRgb(under.hex)) : r.ratio };
+      const move = (st: 'hover' | 'pressed', step: Step): void => {
+        const key = `${column}.${at[3]}.${st}`, was = must(m.roles[key], key).path;
+        const twins = at[3] === 'text' ? ['border', 'indicator'].map((x) => `${column}.${x}.${st}`).filter((k) => m.roles[k]?.path === was) : [];
+        for (const k of [key, ...twins]) {
+          const r = must(m.roles[k], k), under = m.roles[r.against];
+          m.roles[k] = { ...r, path: `${ns}.${pal}.${step.key}`, hex: hex(step.rgb), ratio: under ? contrast(step.rgb, hexToRgb(under.hex)) : r.ratio };
+        }
+        // The tinted wash publishes this label's ratio on it, pressed and selected both.
+        for (const w of st === 'pressed' ? ['pressed', 'selected'] : ['hover']) {
+          const k = `${column}.subtle-fill.${w}`, r = m.roles[k];
+          if (r?.legibleFor === key) m.roles[k] = { ...r, ratio: contrast(step.rgb, composite(hexToRgb(page.hex), hexToRgb(r.hex), emittedAlpha(must(r.alpha, `${k} alpha`), theme.colorFormat))) };
+        }
+      };
+      // HOVER GOES THE SAME WAY (#6264, the rule of Q-R10.11 B): where that step is on the far side of rest from hover, both
+      // take steps past rest on pressed's side, each clearing its own wash. With one such step or none, contrast wins and
+      // the two stay split, as they do where the brand set the hover color.
+      const hoverKey = `${column}.${at[3]}.hover`, hover = m.roles[hoverKey], hoverWash = m.roles[washKey.replace(/pressed$/, 'hover')];
+      const [rest, over] = [m.roles[`${column}.${at[3]}.rest`], hover].map((r) => ramp!.findIndex((x) => `${ns}.${pal}.${x.key}` === r?.path)) as [number, number];
+      const side = Math.sign(ramp!.indexOf(to) - rest);
+      let pressed = to;
+      if (hover && hoverWash && rest >= 0 && over >= 0 && Math.sign(over - rest) === -side && !own?.[hoverKey] && !own?.[`${column}.text.hover`]) {
+        const past = side > 0 ? ramp!.slice(rest + 1) : ramp!.slice(0, rest).reverse();
+        const hoverShown = composite(hexToRgb(page.hex), hexToRgb(hoverWash.hex), emittedAlpha(must(hoverWash.alpha, `${washKey} hover alpha`), theme.colorFormat));
+        const first = past.findIndex((x) => contrast(x.rgb, hoverShown) >= hover.min && contrast(x.rgb, ground) >= hover.min);
+        const second = first < 0 ? undefined : past.slice(first + 1).find((x) => clearing.includes(x));
+        if (second) { move('hover', must(past[first], `${hoverKey} step`)); pressed = second; hoverMoved = true; }
       }
-      // The tinted wash publishes this label's ratio on it, pressed and selected both.
-      for (const st of ['pressed', 'selected']) {
-        const k = `${column}.subtle-fill.${st}`, r = m.roles[k];
-        if (r?.legibleFor === inkKey) m.roles[k] = { ...r, ratio: contrast(to.rgb, composite(hexToRgb(page.hex), hexToRgb(r.hex), emittedAlpha(must(r.alpha, `${k} alpha`), theme.colorFormat))) };
-      }
+      move('pressed', pressed);
     }
   }
+  return hoverMoved;
 };
 
 /**
