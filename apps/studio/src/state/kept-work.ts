@@ -104,28 +104,15 @@ export const openable = (b: KeptBrand, fileHolds: BrandInput | null): { input: B
   return { input, provenance: fileHolds ? provenanceOf({ kind: 'file' }, fileHolds) : from ? provenanceOf(b.origin, from) : provenanceOf({ kind: 'file' }, input) };
 };
 
-/** The strip's words. DRAFT for the owner. */
-const when = (at: number): string => new Date(at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+export const when = (at: number): string => new Date(at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 const list = (words: readonly string[]): string => words.length < 3 ? words.join(' and ') : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`;
-export const KEPT_COPY = {
-  line: (o: Offer, fileHolds: BrandInput | null, fileName: string): string => {
-    const parts = [...(o.brand ? ['theme edits'] : []), ...(o.start?.paste ? ['a pasted design.md'] : []), ...(o.start?.review ? ['a file review’s choices'] : [])];
-    const what = list(parts), one = parts.length === 1 && !!o.start?.paste;
-    const held = o.brand ? o.brand.held : null;
-    const moved = !!o.brand && (held ? !isSaved(held, fileHolds) : fileHolds !== null);
-    return `${what[0]!.toUpperCase()}${what.slice(1)} from ${when(o.at)} ${one ? 'is' : 'are'} kept on this computer and not in this file.`
-      + (o.sure ? '' : o.file === fileName ? ` Another file named “${o.file}” may be where ${one ? 'it was' : 'they were'} made.` : ` Made in “${o.file}”.`)
-      + (o.file === fileName && moved ? ' The file’s theme has changed since.' : '');
-  },
-  more: 'Prism3 keeps work that isn’t in the file for 30 days, on this computer only.',
-  open: 'Bring back',
-  discard: 'Discard',
-  later: 'Not now',
-  discarded: (o: Offer): string => `Discarded what was kept from ${when(o.at)}.`,
-  undo: 'Undo',
-  close: 'Close',
-  notRead: 'Prism3 couldn’t read the work kept on this computer. It is still there: close Prism3 and open it again.',
-  cantOpen: (o: Offer): string => `This version of Prism3 can’t open the theme edits kept from ${when(o.at)}. Download them as design.md.`,
-  none: 'This computer isn’t keeping your unsaved work. Update the file, or download design.md, before you close Prism3.',
-  noReview: 'This file review is too large to keep on this computer. Finish it, or export the draft, before you close Prism3.',
-} as const;
+/** What is offered, where it was made and whether the file has moved since (Q5976.4.5; the message `kept-work`). */
+export const keptWords = (o: Offer, fileHolds: BrandInput | null, fileName: string): { readonly title: string; readonly body?: string } => {
+  const parts = [...(o.brand ? ['theme edits'] : []), ...(o.start?.paste ? ['a pasted design.md'] : []), ...(o.start?.review ? ['a file review’s choices'] : [])];
+  const what = list(parts), one = parts.length === 1 && !!o.start?.paste;
+  const held = o.brand ? o.brand.held : null;
+  const moved = !!o.brand && (held ? !isSaved(held, fileHolds) : fileHolds !== null);
+  const more = [...(o.sure ? [] : [o.file === fileName ? `Another file named “${o.file}” may be where ${one ? 'it was' : 'they were'} made.` : `Made in “${o.file}”.`]),
+    ...(o.file === fileName && moved ? ['The file’s theme has changed since.'] : [])];
+  return { title: `${what[0]!.toUpperCase()}${what.slice(1)} from ${when(o.at)} ${one ? 'is' : 'are'} kept on this computer and not in this file.`, ...(more.length ? { body: more.join(' ') } : {}) };
+};

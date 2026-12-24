@@ -251,13 +251,29 @@ export const modeControl = (cleanups: (() => void)[]): ModeControl => {
  *  failures first (it opened Inspect › Contrast). */
 /** The verdict's name (#5095 S2). Approved by the owner, 2026-12-08 (O6); it read "Verdict: <line>. Open Inspect, Contrast". */
 export const VERDICT_NAME = (line: string): string => `Verdict: ${line}. Open Contrast`;
+/** #6331: how long the count holds still before it is said. */
+const VERDICT_SAY_MS = 600;
 export const verdictButton = (open: (opener: HTMLElement) => void, cleanups: (() => void)[]): HTMLButtonElement => {
   const { btn: b, mark, tip } = tile('verdict', 'Contrast', true);
+  // #6331: a count that changes is said, in the tile's own line, once the edit settles: a slider's drag moves it on every
+  // step. On the body, as the levers' own regions are, so no open drawer holds it inert. The count as drawn first says nothing.
+  const said = hook(h('p', 'p3-sr p3-live'), 'verdict-live');
+  said.setAttribute('role', 'status');
+  document.body.append(said);
+  let fails: number | null = null;
+  let wait: ReturnType<typeof setTimeout> | undefined;
+  cleanups.push(() => { clearTimeout(wait); said.remove(); });
+  const say = (n: number): void => {
+    clearTimeout(wait);
+    if (fails === null) { fails = n; return; }
+    wait = setTimeout(() => { if (n !== fails) { fails = n; said.textContent = b.dataset.line ?? ''; } }, VERDICT_SAY_MS);
+  };
   const paint = (): void => {
     const v = verdict();
     const line = verdictLine(v);
     if (b.dataset.line === line) return;   // unchanged: no redraw (S2, as the mode control)
     b.dataset.line = line;
+    say(v.fail);
     const g = glyph(v.fail ? 'warn' : 'check');
     g.classList.add(v.fail ? 'p3-tile-bad' : 'p3-tile-ok');
     if (v.fail) mark.replaceChildren(g, hook(h('span', 'p3-tile-count', String(v.fail)), 'verdict-count'));

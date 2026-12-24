@@ -1039,6 +1039,38 @@ console.log('\nat 380 (Q2909.21 A)');
   await page.close();
 }
 
+// ── #6330: at 380 the add bar never covers the control that has focus ─────────────────────────────────────────────
+//
+// The bar is pinned over the choices in one column, and Tab left a control wholly under it. EXPECTED: no overlap at all,
+// both ways through the page. ACTUAL: the boxes of the focused control and of the bar, after real Tab presses. A premise
+// arm holds that the bar does lie over the page, so a bar that stopped being pinned can't pass this by being elsewhere.
+// MUTATION: the `scroll-padding-bottom` rule removed (`chrome.css`) → `#6330 at 380 × 700 …` and `… 380 × 520 …`.
+console.log('\nthe add bar and focus (#6330)');
+for (const height of [700, 520]) {
+  const { page } = await openPage(380, height);
+  await post(page, { type: 'style-guide-catalog', catalog: CAT });
+  await treeDrawn(page);
+  const pinned = await page.evaluate(() => {
+    const bar = document.querySelector('[data-p3="sg-add"]').closest('.p3-sg-actbar').getBoundingClientRect();
+    return bar.bottom <= innerHeight && document.querySelector('[data-p3="style-guides"]').getBoundingClientRect().bottom > innerHeight;
+  });
+  const covered = [];
+  let read = 0;
+  for (const key of ['Tab', 'Shift+Tab']) for (let i = 0; i < 40; i++) {
+    await page.keyboard.press(key);
+    const r = await page.evaluate(() => {
+      const e = document.activeElement, bar = document.querySelector('[data-p3="sg-add"]')?.closest('.p3-sg-actbar');
+      if (!e?.closest('[data-p3="style-guides"]') || !bar || bar.contains(e)) return null;
+      const a = bar.getBoundingClientRect(), b = e.getBoundingClientRect();
+      const over = Math.min(a.right, b.right) > Math.max(a.left, b.left) ? Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) : 0;
+      return { hook: e.getAttribute('data-p3'), over: Math.round(over) };
+    });
+    if (r) { read++; if (r.over > 0) covered.push(`${key} ${r.hook} by ${r.over}px`); }
+  }
+  ok(pinned && read >= 20 && covered.length === 0, `#6330 at 380 × ${height}: Tab, both ways, leaves no control under the add bar (${read} read, bar over the page: ${pinned}; covered: ${covered.join(', ') || 'none'})`);
+  await page.close();
+}
+
 await browser.close();
 server.close();
 hooks.report(ok);
