@@ -59497,7 +59497,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
 // A ramp's color strength peaked at the brand color and fell away from it, so the step a button needs was dull: a
 // pastel rose's light button was gray-mauve, a navy's dark button slate. `rampStrength: held` (the default) keeps the
 // strength through the middle of the primary ramp and of each added brand color's; `rampStrength: classic` keeps the
-// ramp as it was. The key and its values are a DRAFT, held for the owner to name.
+// ramp as it was. The owner chose the name (Q-BL3's name, A, 2026-12-23).
 //
 // EXPECTED IS TYPED, NOT COMPUTED (docs/34). The classic ramps below are the hexes `main` built at faa931a, before
 // this code existed. The owner was shown, on #5976 (comment 7995370903), navy `#5175ba`, pastel rose `#ad5e6b`,

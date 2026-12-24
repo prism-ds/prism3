@@ -12,7 +12,9 @@
 
 **Deliberate limits.** A neon's light button does not change: its darker steps are already the strongest sRGB shows. The gray ramp is never held, pinned or not. The off-family check on an extra pin still measures against the arc, so the hold moves no refusal; a ramp with extra pins holds between them. The reference redesign seed and its test fixture set `rampStrength: classic`, so the reference brand's values do not move; whether it should take the held ramp is the owner's call. `ref-standard` holds, and its fidelity to the observed palette improved (aggregate 2.02 to 1.80 ΔE).
 
-**The name is a draft.** `rampStrength`, `held` and `classic` are spelled in `theme-types.ts` (`RAMP_STRENGTH_VALUES`), the schema, the skill row and the tests. It is not a lever, on the `secondaryTextGround` precedent.
+**The name is the owner's** (Q-BL3's name, A, 2026-12-23). `rampStrength`, `held` and `classic` are spelled in `theme-types.ts` (`RAMP_STRENGTH_VALUES`), the schema, the skill row and the tests. It is not a lever, on the `secondaryTextGround` precedent.
+
+**A dark button can change direction.** The review found it: of 1,919 brands, 9 deep ones change which way their dark button's hover and pressed go, and 3 the other way. A deep blue (lightness 0.25, hue 240) went lighter on hover (`#909ca5`) and now goes darker (`#376d93`), because the richer rest fill lets the #5792 states rule take its other branch, where the floor that applies to those states is 2:1 and not 3:1. Nothing fails, and no floor's number was edited, but "no floor changed" was too strong and the PR body says so now.
 
 **The gate.** `test.ts` #5976: classic ramps typed from `main` at faa931a, held ramps and step 500 values typed from what the owner was shown, and the rules measured with the test's own color math. Five mutations, each failing by name, are listed at the arm. Pinned literals elsewhere in `test.ts` that sat on a held step were retyped by hand.
 

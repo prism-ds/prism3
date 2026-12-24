@@ -80,7 +80,7 @@ radioDot: 70
 secondaryTextGround: page
 
 # The brand ramps keep the classic shape (#5976, owner Q-BL3 B): this seed's values are the redesign's signed-off
-# ones, so its ramps stay as they were, value for value, and do not take the held strength new brands get. DRAFT name.
+# ones, so its ramps stay as they were, value for value, and do not take the held strength new brands get.
 rampStrength: classic
 
 # The outline edge is subtle (#3346, owner E4 A): an outline control's resting edge is the lightest step of its label's

@@ -207,7 +207,7 @@ decision recorded there is correct prose forever and is not this file's subject 
 | in dark and high contrast, a pressed outline or text label clears its minimum on the wash under it, one background per mode, by moving the label (A on both) | 2026-12-22 | `docs/20-interactive-color-system.md` | #4159 |
 | a field the user types into always shows its label; the other value controls can hide it | 2026-12-22 | `docs/28-component-anatomy-schema.md` §5.7.38 | #5577 |
 | on a gray light page, quiet status backgrounds are the status color at 10% over it; a white page keeps the solid 025 step (Q-R10.7 B, Q-BL3.1 A) | 2026-12-23 | `docs/06-surface-and-content-color-model.md` §6b | #5976 |
-| a brand ramp holds its brand color's strength through the middle, at the same lightness step for step; one hue per ramp; `rampStrength: classic` (DRAFT name) keeps the ramp as it was (Q-R10.1, Q-R10.3 B, Q-BL1 C, Q-BL2 A, Q-BL3 B) | 2026-12-23 | `docs/06-surface-and-content-color-model.md` §6c | #5976 |
+| a brand ramp holds its brand color's strength through the middle, at the same lightness step for step; one hue per ramp; `rampStrength: classic` keeps the ramp as it was (Q-R10.1, Q-R10.3 B, Q-BL1 C, Q-BL2 A, Q-BL3 B) | 2026-12-23 | `docs/06-surface-and-content-color-model.md` §6c | #5976 |
 
 ## Known gaps, named rather than silent
 

@@ -354,10 +354,11 @@ and fell away from it, so a pastel rose's light button was gray-mauve and a navy
   the safe way: a step lighter than 500 is never darker than the arc's, and a step darker than 500 never lighter.
 - **One hue per ramp (Q-BL2 A).** A yellow's darker steps stay on the yellow's hue. A color already at the edge of
   sRGB, such as a neon's darker steps, has no strength left to hold and does not move.
-- **Not held:** the gray ramp, pinned or not, the status ramps, and the reference brand's measured ramps. An extra
+- **Not held:** the gray ramp, pinned or not, the success, warning and info ramps, and the reference brand's
+  measured ramps. A red brand's danger color is a copy of its own ramp, so it holds with it. An extra
   pinned color is still checked against the arc, so no pin is newly refused or newly accepted.
 - **Keeping the ramp as it was (Q-BL3 B).** `rampStrength: classic` in the brand input builds the ramps as they
-  were, value for value. `held` is the default. The key and both values are a DRAFT, held for the owner to name.
+  were, value for value. `held` is the default. The owner chose the name (2026-12-23).
   It is not a lever. The reference redesign seed sets `classic`.
 - **Deep brands in dark (Q-R10.3 B)** follow from the rule: the same step, from the richer ramp.
 

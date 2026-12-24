@@ -267,7 +267,7 @@ export const SCRIM_STRENGTH_VALUES = ['standard', 'strong'] as const;
 export type ScrimStrength = typeof SCRIM_STRENGTH_VALUES[number];
 /** The `rampStrength` setting's values (#5976, owner Q-BL1 C and Q-BL3 B, 2026-12-23): 'held' (default), a brand
  *  ramp keeps its brand color's strength away from the brand color; 'classic', the ramp as it was before, value for
- *  value. DRAFT: the key and both values are held for the owner to name; the values are spelled here only. */
+ *  value. The owner chose the name (Q-BL3's name, A, 2026-12-23). The values are spelled here only. */
 export const RAMP_STRENGTH_VALUES = ['held', 'classic'] as const;
 export type RampStrength = typeof RAMP_STRENGTH_VALUES[number];
 /** Does this brand's ramp hold its color strength? Unset reads as 'held', the default (`brand-mode.ts`'s `UNSET_AS` and the schema say the same). */
@@ -785,7 +785,7 @@ export type BrandInput = {
   neutralEmphasis?: 'subtle' | 'strong';
   /** How far a brand ramp carries its brand color's strength (#5976). 'held' (default): the primary's ramp and each
    *  added brand color's keep the color's strength through the middle of the ramp. 'classic': those ramps as they were
-   *  before, value for value. Gray and status ramps read neither. DRAFT name and values (`RAMP_STRENGTH_VALUES`). */
+   *  before, value for value. Gray and status ramps read neither (`RAMP_STRENGTH_VALUES`). */
   rampStrength?: RampStrength;
   /** The raised surface (#3049): what a dialog's panel, `color.foreground.raised`, sits on in light and hc-light.
    *  'white' (default, #3103) is the palette's white; 'card' is the card surface, `foreground.primary`; 'page' is the
