@@ -59,6 +59,10 @@ export const nearestWeight = (weights: readonly number[], weight: number): numbe
     return d < 0 || (d === 0 && w > a) ? w : a;
   });
 
+/** The weights Figma has a style name for (`emit-figma-font.ts` holds the names). A weight between them takes the nearest
+ *  one's name (#6105), by the same rule. */
+export const NAMED_WEIGHTS: readonly number[] = [100, 200, 300, 400, 500, 600, 700, 800, 900];
+
 /** One cut of a family: a numeric weight, upright or italic. */
 export type FaceCut = { readonly weight: number; readonly italic: boolean };
 

@@ -97,6 +97,15 @@ Titles are short, specific and in sentence case, with no period. The body states
 - **Labels:** Title: names the issue up front, in sentence case and with no period ("Payment failed", not "Error"). Body: what happened and what to do next, in one or two sentences, never repeating the title. Action: a verb of one or two words ("Retry", "Update billing"). Inline link: the outcome it leads to, short enough to end the sentence ("Become a member").
 - **Errors:** Say what went wrong, whether anything was lost, and how to fix it. Use danger only for an error that blocks the user.
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `title` | `text` | — | `wrap`: wraps onto more lines |
+| `children` | `richText` | 2 sentences | `wrap`: wraps onto more lines |
+
 ## Related components
 
 - **Built from:** `button`, `flush-icon-button-neutral`, `link`

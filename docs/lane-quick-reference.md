@@ -69,13 +69,37 @@ Formats: `docs/progress/pending/README.md`, `packages/engine/changes/README.md`.
   (`npm run verify` takes ids and shards), plus a mutation that fails by name. CI's full `gates`
   job on the exact head is the arbiter for the rest (owner decision, 2026-12-11).
 - Run `npx tsx packages/engine/regen.ts` first when you touched anything that emits.
-- Pick gates by reading the list in `CONTRIBUTING.md` §3 against your diff: engine source and
-  components, web, plugin, TokenPress, tokens, docs. Each surface you touched owns its gates.
+- Pick gates from the table below; a change of two kinds takes both rows. It is a starting set. The whole
+  list is `npx tsx verify.ts --list`, and `CONTRIBUTING.md` §3 has a line on each.
 - A docs-only PR also runs `bash .github/scripts/test-docs-only.sh`.
+- `.claude/settings.json` has a hook that runs `regen.ts --check` before every `git push` an agent makes, and
+  refuses the push if a committed artifact has drifted. Run `regen.ts`, commit what it writes, and push again.
 - Run long commands in the foreground, or in chunks that fit the timeout. Never end a turn while
   one runs: nobody wakes a lane that waits.
 - The Ready comment's `Gaps` names what you left to CI. Why each gate exists: `docs/gates-reference.md`;
   who runs what, and `Gaps`: `CONTRIBUTING.md` §3 and §4.
+
+| You changed | Gate ids |
+|---|---|
+| Anything | `lint-progress-order` `lint-client-ids` |
+| Engine source | `engine-test` `mcp-test` `ref-legacy-regression` `drift` `lint-emission-version` `token-contract` `lint-contract-version` |
+| A component definition | the engine row, and `component-contract` `lint-component-surface` `lint-component-renames` `lint-component-docs` `typecheck-components` `plugin-roundtrip` |
+| Studio | `typecheck-web` `studio-test` `build-web` `build-plugin` `lint-contrast` `lint-live-css` `smoke` `chrome` `chrome-shards` |
+| The plugin | `typecheck-plugin` `plugin-test` `build-plugin` `plugin-no-node-builtins` `lint-sandbox-reject` `lint-executor-revision` `plugin-verdict` `plugin-start` |
+| TokenPress | `tokenpress-test` `tokenpress-lint` `tokenpress-build` `exporter-comparison` `readback-parity` |
+| `packages/tokens/` | `consumability` `dtcg-shape` `token-package` `tailwind-theme` `bound-loads` |
+| A skill | `lint-skills` `lint-motion-literals` `agent-reference` |
+| Docs | `lint-layout-claims` `lint-doc-gates` `lint-decisions-index` `lint-shape-index` `lint-advisory-expiry` |
+| Words people read in a product or a public doc | `build-web` `build-plugin` `lint-us-english` `lint-voice` `lint-guide-claims` |
+| `ci.yml`, `verify.ts` or the PR template | `lint-doc-gates` `all-gates-aggregator` `docs-only-exemption` |
+
+**One test file** runs on its own, from its app's folder, in seconds:
+
+```bash
+cd apps/plugin && npx tsx test-agent-link-kept.ts
+```
+
+`npm run test -w @prism3/plugin` runs every suite in `apps/plugin/suites.json`.
 
 ## A mutation counts only if it fails by name
 

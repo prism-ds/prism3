@@ -76,6 +76,8 @@ export const springPosition = (s: Spring, ms: number): number => {
 
 /** Search step for the settle time, in ms: a tenth of a millisecond, then rounded UP to a whole one. */
 const SETTLE_STEP_MS = 0.1;
+/** Settle times already searched for, by damping and stiffness (#6132): every edit asked for the same few springs again. */
+const settled = new Map<string, number>();
 
 /**
  * How long the spring takes to settle, in whole milliseconds: the first time after which it stays within
@@ -87,6 +89,9 @@ const SETTLE_STEP_MS = 0.1;
  */
 export const springSettleMs = (s: Spring): number => {
   check(s);
+  const key = `${s.damping}/${s.stiffness}`;
+  const known = settled.get(key);
+  if (known !== undefined) return known;
   const w0 = Math.sqrt(s.stiffness);
   const z = s.damping;
   const envelope = (ms: number): number => {
@@ -100,7 +105,9 @@ export const springSettleMs = (s: Spring): number => {
     const ms = i * SETTLE_STEP_MS;
     if (Math.abs(springPosition(s, ms) - 1) > SPRING_SETTLE_EPSILON) lastOut = ms;
   }
-  return Math.ceil(lastOut + SETTLE_STEP_MS - 1e-9);
+  const settle = Math.ceil(lastOut + SETTLE_STEP_MS - 1e-9);
+  settled.set(key, settle);
+  return settle;
 };
 
 /** The stops `springLinearEasing` writes: evenly spaced over the settle time, the last one exactly 1. */
