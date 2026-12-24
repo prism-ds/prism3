@@ -288,11 +288,13 @@ export const readingLine = (scope: Scope, at: { pages: number; page: number; lay
   return !at ? what : `${what}: ${at.pages > 1 ? `page ${n(at.page)} of ${n(at.pages)}, ` : ''}${layers(at.layers)}`;
 };
 
+/** A length, to two places at most: `16px`, `12.5px`. */
+const px = (x: number): string => `${x.toLocaleString('en-US', { maximumFractionDigits: 2 })}px`;
 /** A value as its row names it: `#ffffff`, `#000000 60%`, `16px`, `Inter Bold 24 / 32`, `2 shadows`. */
 export const valueText = (r: Pick<MatchRow, 'category' | 'value'>): string => {
   const v = r.value;
   if (typeof v === 'string') return v.length === 9 ? `${v.slice(0, 7)} ${Math.round(parseInt(v.slice(7), 16) / 2.55)}%` : v;
-  if (typeof v === 'number') return `${n(Math.round(v * 100) / 100)}px`;
+  if (typeof v === 'number') return px(v);
   if (Array.isArray(v)) return v.every((e) => e.type.endsWith('SHADOW')) ? plural(v.length, 'shadow', 'shadows') : v.every((e) => e.type.endsWith('BLUR')) ? plural(v.length, 'blur', 'blurs') : plural(v.length, 'effect', 'effects');
   const { family, style, size, lineHeight } = v as TextValue;
   return `${family} ${style} ${size}${lineHeight && lineHeight !== 'AUTO' ? ` / ${lineHeight.replace(/px$/, '')}` : ''}`;
@@ -301,7 +303,7 @@ export const valueText = (r: Pick<MatchRow, 'category' | 'value'>): string => {
 export const roleText = (c: Candidate): string => (c.value === null ? c.name : c.name.split('/').slice(1).join('/').replace(/^color\//, ''));
 /** How far a role is from the value: ΔE for a color (S2 C), px for a length. A style differs in several ways at once, so no one
  *  number says how far, and it has none. */
-const farText = (r: MatchRow, c: Candidate): string => (r.category === 'color' ? `ΔE ${c.difference.toFixed(1)}` : c.value === null ? '' : `${Math.round(c.difference * 100) / 100}px`);
+const farText = (r: MatchRow, c: Candidate): string => (r.category === 'color' ? `ΔE ${c.difference.toFixed(1)}` : c.value === null ? '' : px(c.difference));
 const isClose = (r: MatchRow, c: Candidate): boolean => c.difference <= limitOf(r.category);
 /** The words at a row's end: how the role it has compares, or, with none, what there is to choose from. */
 export const closeness = (r: MatchRow, now: RowNow): string => {
