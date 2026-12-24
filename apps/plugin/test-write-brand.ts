@@ -715,7 +715,7 @@ const main = async () => {
     ok(old.ok && named(oldPromo) === 'sale' && named(oldSale) === 'sale-2' && J(h.holds('sale').filter((x) => x.startsWith('brand '))) === J(h.modes) && h.holds('sale-2').length === 2,
       `#5828 O: an older file: on color too, promo becomes sale and the removed sale steps aside (${J(old.ok ? [named(oldPromo), named(oldSale), renamed] : old)})`);
     // A name that never comes free stops with an error, after one spare name at most.
-    const two = { name: 'c', modes: [{ modeId: '1', name: 'a' }, { modeId: '2', name: 'b' }], tries: 0, renameMode(m: string, n: string) { this.tries++; this.modes.find((x) => x.modeId === m)!.name = n; } };
+    const two = { name: 'c', modes: [{ modeId: '1', name: 'a' }, { modeId: '2', name: 'b' }], tries: 0, renameMode(m: string, n: string) { if (++this.tries > 10) throw new Error('renamed without end'); this.modes.find((x) => x.modeId === m)!.name = n; } };
     let stuck = '';
     try { renameModes([{ from: 'a', to: 'b', modeId: '1', collection: two as any }]); } catch (e) { stuck = (e as Error).message; }
     ok(stuck === 'no free name for the mode "a" in "c"' && two.tries === 1, `#5828 O: no free name: it stops, and says which mode (${stuck}, ${two.tries} renames)`);
