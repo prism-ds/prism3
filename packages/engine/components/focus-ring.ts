@@ -100,6 +100,7 @@
  */
 import { ComponentDef } from '../component-schema';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { INVERSE_BAND, NOT_ON_BRAND } from '../contrast-rules';
 
 export const focusRing: ComponentDef = {
   id: 'focus-ring',
@@ -113,7 +114,7 @@ export const focusRing: ComponentDef = {
     'The shared keyboard-focus indicator: a stroke drawn outside its host\'s bounds, separated from them by an offset (2px for controls, so an unbroken sliver of background sits between the control\'s own border and the ring; 0 at the field offset, where the ring sits on the host\'s own edge, as on an accordion header or a navigation item). Authored once and nested by every focusable control rather than re-drawn per host; fields draw their own 2px focus edge and nest no ring — the ring belongs to no single component, which is why its tokens are top-level families.',
 
   props: [
-    { name: 'surface', type: "enum: 'default' | 'inverse'", values: ['default', 'inverse'], default: 'default', required: false, description: 'The ground the ring is drawn against. default for a normal surface; inverse for a dark or brand-filled one, where the default ring would sit on a similar hue and lose its 3:1 separation. A host that cannot know its ground picks default; a host with its own surface option passes it through (see Button), so the ring on a dark band is the inverse ring.' },
+    { name: 'surface', type: "enum: 'default' | 'inverse'", values: ['default', 'inverse'], default: 'default', required: false, description: `The ground the ring is drawn against. default for a normal surface; inverse for ${INVERSE_BAND}, where the default ring can fall below 3:1. ${NOT_ON_BRAND} A host that cannot know its ground picks default; a host with its own surface option passes it through (see Button), so the ring on an inverse band is the inverse ring.` },
     { name: 'offset', type: "enum: 'control' | 'field'", values: ['control', 'field'], default: 'control', required: false, description: 'How far outside the host the ring sits. control is the standard gap of about 2px; field is 0: the ring sits on the host\'s own edge, as on an accordion header or a navigation item. A form field nests no ring at either offset; its border is its focus edge. Two values, one for each offset token (focus.ring.offset and focus.ring.offset-field).' },
   ],
 
@@ -400,12 +401,12 @@ export const focusRing: ComponentDef = {
     usage:
       'Build this component first, then leave it to hosts: every focusable component nests it by name. Don\'t place it in a layout. In code it is an outline with an outline offset, so it survives forced-colors mode.',
     do: [
-      'Pick the inverse surface on a dark or brand-filled ground, where the default ring loses its 3:1 separation',
+      'Pick the inverse surface on a band filled with `inverse.background.primary`, where the default ring can fall below 3:1',
     ],
     implementation: [
       'Nest the shared ring rather than re-authoring a focus treatment per component',
       'Pick the field offset for a host whose edge other content would clip a ring outside, such as an accordion header or a navigation item',
-      'Keep the ring outside the host\'s bounds and the host un-clipped, so the ring is never cut off (2.4.7)',
+      'Keep the ring outside the host\'s bounds and the host un-clipped, or draw it inside the edge where rows touch or clip, so the ring is never cut off (2.4.7)',
     ],
     dont: [
       'Draw the ring on the host\'s own border — an outline appearance then has to give up its border for it, and the two contend for one stroke at different palette steps',

@@ -31,6 +31,7 @@ import { isDerived } from '../state/verdict';
 import { easingOverride, setEasingRole, setTempo, tempoOverride } from '../state/depth-motion-input';
 import { presetSlotSet, resetPreset, setPresetSlot, type PresetHalf, type PresetSlot } from '../state/motion-input';
 import { brandCurves, curveRefusal, setCurve } from '../state/curve-input';
+import { followPreset } from '../state/motion-view';
 import { DOMAINS, pageOfTab, type PageData } from '../shell/pages';
 import { modeLabel } from '../shell/preview';
 import { glyph, h, hook } from '../shell/dom';
@@ -136,6 +137,11 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
   let shapeKey = '';
 
   const edit = pageEdit((k) => { lastEdited = k; });
+  /** A preset edit, which the stage follows (#5484). */
+  const editPreset = (preset: string, half: PresetHalf, write: () => void): void => {
+    followPreset(theme.motion.patterns ?? [], preset, half);
+    edit('motionPersonality.presets', write);
+  };
   const light = (): boolean => currentMode === 'light';
   const derived = (): boolean => isDerived(currentMode);
 
@@ -461,8 +467,8 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
       name: P.title(preset, half, P.slot[slot].toLowerCase() as PresetSlot), modeLabel: modeLabel(currentMode), hint: P.hint[slot],
       current: cur, values,
       reset: { label: P.reset, enabled: set },
-      onPick: (v) => edit('motionPersonality.presets', () => setPresetSlot(preset, half, slot, v === 0 ? undefined : targets[v - 1]!.path)),
-      onReset: () => edit('motionPersonality.presets', () => setPresetSlot(preset, half, slot, undefined)),
+      onPick: (v) => editPreset(preset, half, () => setPresetSlot(preset, half, slot, v === 0 ? undefined : targets[v - 1]!.path)),
+      onReset: () => editPreset(preset, half, () => setPresetSlot(preset, half, slot, undefined)),
       onClose: () => { openPick = null; render(); root.querySelector<HTMLElement>(`#${id}`)?.focus(); },
     });
     pickFocus = pk.focusCurrent;
@@ -496,7 +502,7 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
         reset.dataset.preset = p.preset;
         reset.setAttribute('aria-label', `${P.reset} ${p.preset}`);
         reset.append(h('span', 'p3-btn-label', P.reset));
-        reset.onclick = () => edit('motionPersonality.presets', () => resetPreset(p.preset));
+        reset.onclick = () => editPreset(p.preset, 'own', () => resetPreset(p.preset));
         head.append(reset);
       }
       row.append(head);
