@@ -81,9 +81,7 @@ export const missingDependencies = (
 ): Dependency[] => {
   const order: Dependency[] = [];
   const visit = (def: ComponentDef, path: string[]): void => {
-    // What both directions share first (#5510), so it takes the top of a page a right-to-left part also sits on.
-    const targets = planTargets(ctx.project(def)), rtl = (t: string): boolean => sourceIdOf(t) !== t;
-    for (const target of [...targets.filter((t) => !rtl(t)), ...targets.filter(rtl)]) {
+    for (const target of planTargets(ctx.project(def))) {
       const dep = defForTarget(target, ctx.defs);
       if (!dep || dep.id === def.id || ctx.present(target)) continue;
       if (path.includes(dep.id)) throw new Error(`nested components form a cycle: ${[...path, dep.id].join(' → ')}`);

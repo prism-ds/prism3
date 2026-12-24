@@ -10,7 +10,7 @@
  *
  * Mutations, each failing by name: the script mode's check dropped → `A`; `prebuildDependencies` given the registry → `B built`; the page
  * taken from the set's own name → `B pages`; `scriptMode` not passed on → `B Arabic`; the header read from the page's component → `B header`;
- * `settleRtl` never moving → `B below` and `C`; the mirrored grip not seated, or built before the icons → `B below`; a set seated among every other → `C`; `ledgerNow` or `readPresent` reading the
+ * `settleRtl` never moving → `B below` and `C`; `seatLoose` returning at once → `B below`; a set seated among every other → `C`; `ledgerNow` or `readPresent` reading the
  * registry only → `D`; an unlisted set not named → `E`.
  */
 import { makeShim, type Node } from './component-shim';

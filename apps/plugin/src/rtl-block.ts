@@ -4,7 +4,7 @@
  * block and keeps it clear of what is above it.
  */
 import { SET_GAP, pageBox } from './write-components';
-import { isRtlName, isRtlNode, RTL_HEADER, type XNode } from './canvas-furniture';
+import { isRtlName, isRtlNode, RTL_HEADER, seatNewSet, type XNode } from './canvas-furniture';
 import { ensureHeaderOver, headerFor, type HeaderPage, type HNode, type PageHeaderApi, type PageHeaderOutcome } from './page-header';
 
 /** The header's words (owner decision Q-RC9 A, 2026-12-24). */
@@ -17,6 +17,18 @@ export const headerOver = (defId: string, pageName: string, defs: Parameters<typ
     ? { key: `${pageName}\u0000${RTL_HEADER}`, label: (api: PageHeaderApi, page: HeaderPage) => ensureHeaderOver(api, page, RTL_HEADER, RTL_HEADER_COPY, () => (page.children as readonly HNode[]).filter((n) => isRtlNode(n as XNode))) }
     : headerFor(defId, pageName, defs, (n) => isRtlNode(n as XNode));
   return own && { key: own.key, label: async (api, page): Promise<PageHeaderOutcome> => { const o = await own.label(api, page); settleRtl(page, o.status === 'placed'); return o; } };
+};
+
+/** SEAT WHAT A DEF BUILT AS COMPONENTS OF THEIR OWN (`names`): a mirrored icon in the block's row, as a set is; and the first
+ *  left-to-right ones on a page that held only the block, put right of it by the executor, at the block's left edge
+ *  instead, which `settleRtl` then moves down. On a page with no right-to-left node nothing moves. */
+export const seatLoose = (page: { readonly children: readonly unknown[] }, defId: string, names: readonly string[]): void => {
+  const kids = page.children as readonly XNode[], built = kids.filter((n) => n.type === 'COMPONENT' && names.includes(n.name ?? ''));
+  if (isRtlName(defId)) { for (const n of built) seatNewSet(n, defId); return; }
+  const block = kids.filter(isRtlNode);
+  if (!block.length || !built.length || block.length + built.length < kids.length) return;
+  const dx = Math.min(...block.map((n) => n.x ?? 0)) - Math.min(...built.map((n) => n.x ?? 0));
+  for (const n of built) n.x = (n.x ?? 0) + dx;
 };
 
 /**

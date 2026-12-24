@@ -70,7 +70,7 @@ import { runStyleGuide, removeRetiredTables, carriesNotes, tablesDrawn, untouche
 import type { SgContract } from './style-guide';
 import { TAXONOMY } from './file-taxonomy';
 import { blockHeadersLines, pageHeaderItems, placeBlockHeaders } from './page-header';
-import { headerOver } from './rtl-block';
+import { headerOver, seatLoose } from './rtl-block';
 import { catalogFor as setsFor, type Catalog } from './catalog';
 import type { PageHeaderOutcome, HeaderPage } from './page-header';
 import { isRtlName, withPanel, bareFurniture, hasFurniture, clearFurniture, drawFurniture, seatNewSet, furnishUpdate, furnitureLayout, furnitureItems, docBlockLine, withFurnitureItems, withTemplateWarning, readTag, staleFurniture, pruneFurniture, furniturePruneText, parentIdOf, FURNITURE_NS, FURNITURE_KEY } from './canvas-furniture';
@@ -1305,10 +1305,8 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
       if (drawn?.refused) markUndrawn([target.id]);
       // #2723: a set this run created is placed again now its labels are measurable, so the visible gap is the rule's.
       if (drawn && built.placed) await seatSet(built.id, target.id);
-      // #5510: a mirrored icon is one component with no labels, so it is seated here.
-      if (page && built.added && built.emittedComponents !== undefined && isRtlName(target.id)) {
-        for (const n of (page as unknown as HeaderPage).children as readonly XNode[]) if (built.emittedComponents.includes(n.name ?? '')) seatNewSet(n, target.id);
-      }
+      // #5510: components built alone have no labels, so on a page with a mirrored icon they are seated here.
+      if (page && built.added && built.emittedComponents !== undefined) seatLoose(page as unknown as HeaderPage, target.id, built.emittedComponents);
       // #846: its usage panel LAST, once the set sits where it stays, so the seating never moves the set past its panel.
       // #2909, #4809: only while usage panels are added in this file. #4953: a set with no labels (Popover, Menu) still gets
       // its panel, drawn alone as the update draws it (#4928), once the set is seated with room for it.
