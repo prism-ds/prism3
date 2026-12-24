@@ -37,6 +37,8 @@ import { afterFrame } from '../ui/next-task';
 /** The brand menu's state, read from `main.ts` on every repaint. */
 export type BarView = {
   readonly brand: { readonly name: string; readonly hex: string };
+  /** No brand has been chosen yet: an empty file, or the web's first visit. */
+  readonly none: boolean;
   readonly menuOpen: boolean;
   /** #5345 step 2: the brands in this file (the main brand, then each added brand), `current` the one the previewed mode
    *  belongs to. Empty on an empty file (no brand has been chosen yet), which lists none and offers no "Add a brand…". */
@@ -248,7 +250,9 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
       undo.setAttribute('aria-label', `Undo load. ${loaded.hint}`);
     }
     // #5866: Reset stands by Updates where there is one, else by the brand.
+    // Q-FR2 A: with no brand chosen yet, none is named here.
     const order: (HTMLElement | null)[] = v.home ? [homeName, spacer]
+      : v.none ? (besideUpdates ? [spacer, reset.btn, placed.update] : [spacer])
       : besideUpdates ? [brandWrap, loaded ? undo : null, spacer, reset.btn, placed.update] : [brandWrap, reset.btn, loaded ? undo : null, spacer];
     const want = order.filter((n): n is HTMLElement => !!n);
     if (want.length !== root.children.length || want.some((n, i) => root.children[i] !== n)) root.replaceChildren(...want);

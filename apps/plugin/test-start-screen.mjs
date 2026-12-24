@@ -51,7 +51,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
 import { spawnSync } from 'node:child_process';
-import { firstLineAndWhy, hookGuard } from '../studio/test-hooks.mjs';
+import { firstLineAndWhy, hookGuard, openScan } from '../studio/test-hooks.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 // Every element below is LOCATED by its `data-p3` hook (F1), never by a class name or a page title. The
@@ -499,11 +499,10 @@ console.log('\n4b. "+ New brand" before the host answers, then either answer');
   ok(await waitStart(page, true), 'Start opens before the host has answered');
   await post(page, { type: 'restore-input-empty' });
   ok(await waitStart(page, true) && (await readStart(page)).start, 'an empty file then makes it the first run: Start stays (there is no dialog and no X, #5345 1b)');
-  // #5345 step 2: with no brand in the file the menu lists none and offers no "Add a brand…", only New project….
-  await hooks.click(page.locator('[data-p3="brand-switcher"]').first());
-  await hooks.need(page, '[data-p3="brand-menu"]');
-  ok(await page.locator('[data-p3="brand-menu-brand"]').count() === 0 && await page.locator('[data-p3="brand-menu-add"]').count() === 0 && await page.locator('[data-p3="brand-menu-new-project"]').count() === 1,
-    '#5345 step 2 plugin: an empty file\'s menu lists no brand and offers no Add a brand…, only New project…');
+  // Q-FR2 A: no brand has been chosen, so the top bar names none, whatever it showed before the host answered.
+  // MUTATION: `none: false` in `barRead` (main.ts) → this arm, by name.
+  const none = await page.evaluate(() => ['brand-switcher', 'brand-menu', 'update-file'].map((k) => document.querySelectorAll(`[data-p3="${k}"]`).length));
+  ok(JSON.stringify(none) === '[0,0,1]', `Q-FR2 A: an empty file's top bar names no brand, and keeps Updates (${JSON.stringify(none)})`);
   ok(errors.length === 0, `no console errors (${errors.slice(0, 1).join('') || 'none'})`);
   await page.close();
 }
@@ -1070,7 +1069,7 @@ for (const vp of [{ width: 1280, height: 900 }, { width: 500, height: 560 }, { w
       clippedTop: c.top < 0,
       reachable: (() => { const mp = document.querySelector('[data-p3="menu-page"]'); mp.scrollTop = mp.scrollHeight; return document.querySelector('[data-p3="review-page"]').getBoundingClientRect().bottom <= mp.getBoundingClientRect().bottom + 1; })(),
       controlsInView: [...document.querySelectorAll('[data-p3="start-go"], [data-p3="start-blank"], [data-p3="start-example"], [data-p3="start-upload"]')].every(inView),
-      cards: ['start-source-color', 'start-source-examples', 'start-source-import'].filter((k) => document.querySelector(`[data-p3="${k}"]`)).length,
+      ways: ['start-source-color', 'start-source-examples', 'start-source-import', 'start-source-blank', 'start-source-scan'].filter((k) => document.querySelector(`[data-p3="${k}"]`)).length,
     };
   });
   const at = `${vp.width}×${vp.height}`;
@@ -1078,8 +1077,8 @@ for (const vp of [{ width: 1280, height: 900 }, { width: 500, height: 560 }, { w
   ok(!m.clippedTop, `${at}: the column is not clipped by the centering`);
   ok(m.reachable, `${at}: the whole column is scrollable into view`);
   ok(m.controlsInView, `${at}: every control sits inside the viewport width`);
-  // Three cards since the owner's answer N1 A: "Start blank" is the color card's secondary action, so four paths in three.
-  ok(m.cards === 3, `${at}: all four paths render in three cards (${m.cards})`);
+  // Q-FR2 A: the brand color, then the other four in one list.
+  ok(m.ways === 5, `${at}: all five ways to start render (${m.ways})`);
   await page.close();
 }
 
@@ -1638,6 +1637,9 @@ console.log('\n8. the built panel is legible in both schemes and both Figma them
         await post(page, { type: 'restore-input-empty' });
         await waitStart(page, true);
         ok(await settleStart(page, true), `#3717 ${tag} / start screen: the start window reaches its open end state before it is measured`);
+        // Q-FR2 A: the list's two folded parts are open, so what is in them is measured too.
+        await post(page, { type: 'scan-scope', scope: { pages: 1, page: 'Page 1', frames: [{ id: 'f1', name: 'Home', width: 1440, height: 900 }], frameCount: 1, selection: { count: 0, frames: false, first: null, ids: [] } } });
+        for (const k of ['start-scan-open', 'start-paste-open']) await hooks.click(page.locator(`[data-p3="${k}"]`));
         await measure(page, `${tag} / start screen`);
         {
           // X4 A's canary: beside Import, disabled while the paste box is empty, a copy that is NOT disabled but carries
@@ -1744,6 +1746,7 @@ console.log('\n8b. the file review and the Tokens tables have names (#6336, #633
     const { page, errors } = await openPanel();
     await post(page, { type: 'restore-input-empty' });
     await waitStart(page, true);
+    await openScan(hooks, page);
     await hooks.click(page.locator('[data-p3="scan-scope-file"]'));
     await hooks.click(page.locator('[data-p3="review-from-file"]'));
     await post(page, { type: 'scan-result', report: JSON.parse(made.stdout || '{}'), fileName: 'Checkout' });
@@ -1843,7 +1846,9 @@ const BRAND_WRITES = ['apply-theme', 'build-components', 'prune', 'file-setup', 
   await hooks.click(page.locator('[data-p3="home-start"]'));
   const w = await waitStart(page, true); const rh = await readHome(page); ok(w && rh.layout !== 'home', `the library home's button leaves the home for Start — ${JSON.stringify({ w, rh })}`);
   // The file uses the library's theme and holds none, so Start offers its scan and claims no theme (Q-SR1 A).
-  const s = await page.evaluate(() => ({ scan: !!document.querySelector('[data-p3="review-from-file"]'), themed: document.querySelector('[data-p3="review-themed"]')?.textContent ?? null, focus: document.activeElement?.getAttribute('data-p3') ?? null }));
+  await post(page, { type: 'scan-scope', scope: { pages: 1, page: 'Page 1', frames: [{ id: 'f1', name: 'Home', width: 1440, height: 900 }], frameCount: 1, selection: { count: 0, frames: false, first: null, ids: [] } } });
+  await page.waitForTimeout(100);
+  const s = await page.evaluate(() => ({ scan: !!document.querySelector('[data-p3="start-scan-open"]')?.checkVisibility(), themed: document.querySelector('[data-p3="review-themed"]')?.textContent ?? null, focus: document.activeElement?.getAttribute('data-p3') ?? null }));
   ok(s.scan && s.themed === null, `from the library home, Start offers "From this Figma file" and does not say the file has a theme — ${JSON.stringify(s)}`);
   ok(s.focus === 'rail-start', `the home's button hands focus to Start's tile, not to the page body — ${JSON.stringify(s)}`);
   await page.close();
@@ -2306,7 +2311,7 @@ console.log('\n11. the brand menu names this file\'s brands (#5345 step 2)');
   for (const [where, open] of [['the add page', async (pg) => { await openMenu(pg); await hooks.click(pg.locator('[data-p3="brand-menu-add"]')); }], ['plain Start', (pg) => hooks.click(pg.locator('[data-p3="rail-start"]'))]]) {
     const { page } = await openPanel();
     await post(page, { type: 'restore-input-empty' });
-    await hooks.need(page, '[data-p3="start-paste"]');
+    await hooks.click(page.locator('[data-p3="start-paste-open"]'));
     await hooks.fill(page.locator('[data-p3="start-paste"]'), '---\nid: lakeside\nprimary: { l: 0.55, c: 0.15, h: 200 }\nneutral: { hue: 200, chroma: 0.01 }\n---\n');
     await hooks.click(page.locator('[data-p3="start-import"]'));
     await page.waitForFunction(() => /lakeside/.test(document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? ''), null, { timeout: 3000 }).catch(() => {});

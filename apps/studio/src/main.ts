@@ -1656,6 +1656,7 @@ const brandSwatch = (slug: string, mode: string): string =>
 const barRead = (): BarView => ({
   // #2915: the display name the Brand name field edits, else the id as written.
   brand: { name: shownName(brandState), hex: hex(oklchToRgb(brandState.primary)) },
+  none: firstRun(),
   menuOpen: brandMenuOpen,
   // #5345 step 2: this file's brands. On an empty file no brand has been chosen, so none is listed.
   brands: firstRun() ? [] : fileBrands(rp.modes as readonly string[], theme.customModes, shownName(brandState)).flatMap((b) => b.mode === null ? [] : [{
