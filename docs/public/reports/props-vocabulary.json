@@ -1027,6 +1027,10 @@
     "description": {
       "components": [
         {
+          "id": "checkbox-group",
+          "type": "node"
+        },
+        {
           "id": "checkbox-row",
           "type": "node"
         },
@@ -1037,6 +1041,10 @@
         {
           "id": "menu-item",
           "type": "string"
+        },
+        {
+          "id": "radio-group",
+          "type": "node"
         },
         {
           "id": "radio-row",
@@ -7608,12 +7616,14 @@
       "subject": "description and helpText",
       "components": [
         "card-number-field",
+        "checkbox-group",
         "checkbox-row",
         "code-input",
         "counter",
         "dialog",
         "menu-item",
         "password-field",
+        "radio-group",
         "radio-row",
         "search-field",
         "select",
@@ -7622,7 +7632,7 @@
         "text-field",
         "textarea"
       ],
-      "detail": "description is declared by checkbox-row, dialog, menu-item, radio-row, switch-row; helpText by card-number-field, code-input, counter, password-field, search-field, select, slider, text-field, textarea"
+      "detail": "description is declared by checkbox-group, checkbox-row, dialog, menu-item, radio-group, radio-row, switch-row; helpText by card-number-field, code-input, counter, password-field, search-field, select, slider, text-field, textarea"
     },
     {
       "kind": "synonyms",

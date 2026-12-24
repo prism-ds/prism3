@@ -26,10 +26,11 @@ import {
 } from '@prism3/engine';
 import {
   DENSITY_STEPS, FAMILY_LABEL, PALETTE_LABEL, PICK_LABEL, RADIUS_STEPS, START_COPY, candidatesOf, checkLines, coverageLine, draftInput, fileFonts, leftToConfirm,
-  nameOfScanFile, overviewOf, paletteSwatches, pressUse, previewOf, reviewOfReport, saveScanName, scopeLine, scopeOfReport, shareText, type Candidate, type CandidateKey,
+  nameOfScanFile, overviewOf, paletteSwatches, pressUse, previewOf, reviewOfReport, samePicks, saveScanName, scopeLine, scopeOfReport, shareText, type Candidate, type CandidateKey,
 } from '../state/start-review';
 import { EXAMPLE_DESCRIPTIONS } from '@prism3/engine';
 import type { Origin } from '../provenance';
+import type { KeptStart } from '../state/kept-work';
 import { BRANDS, brandState } from '../state/store';
 import {
   BLANK_BRAND, HEX_ERROR, IMPORT_ACCEPT, importErrorText, readDesignMdFile, readHex, seedFromColor, validateDesignMd, validatePaste,
@@ -113,8 +114,28 @@ let wrongColor: Partial<Record<PickKey, string>> = {};
 export const startHoldsWork = (): boolean => (state.phase === 'review' && touched) || !!draft.paste.trim();
 /** Call `f` whenever that may have moved: on each of Start's changes, and as the paste box is typed in, which redraws
  *  nothing. */
-export const watchStart = (f: () => void): void => { listeners.add(f); typed = f; };
-let typed = (): void => {};
+export const watchStart = (f: () => void): void => { listeners.add(f); watching.add(f); };
+const watching = new Set<() => void>();
+const typed = (): void => { for (const f of watching) f(); };
+/** That work, to be kept when the plugin closes (Q5976.4.5), or null. */
+export const startWork = (): KeptStart | null => (startHoldsWork() ? {
+  ...(draft.paste.trim() ? { paste: draft.paste } : {}),
+  ...(state.phase === 'review' && touched ? { review: { source: state.source, partial: state.partial, fileName: state.fileName, report: state.report, picks: state.review } } : {}),
+} : null);
+/** Put kept work back into Start, where it was. False when Start holds work of its own, or the review can't be read. */
+export const putStart = (w: KeptStart): boolean => {
+  if (startHoldsWork()) return false;
+  if (w.review) {
+    const v = w.review as { source: 'scan' | 'import'; partial: boolean; fileName: string | null; report: unknown; picks: Review };
+    const r = reviewOfReport(v.report, v.fileName);
+    if ('error' in r || !samePicks(r.review, v.picks)) return false;
+    touched = true; askOver = null; wrongColor = {};
+    set({ phase: 'review', source: v.source, partial: v.partial, fileName: v.fileName, report: r.report, review: v.picks, check: null });
+  }
+  draft.paste = w.paste ?? '';
+  redraw();
+  return true;
+};
 const redraw = (): void => { for (const f of listeners) f(); };
 /** The top bar's "Add a brand…" opens Start in its add mode; any other way to Start leaves it. */
 export const setStartAdding = (on: boolean): void => { if (adding !== on) { adding = on; redraw(); } };
@@ -176,10 +197,10 @@ export const mountStart = (into: HTMLElement, lend: StartLend, cl: (() => void)[
     const summary = had?.tagName === 'SUMMARY' ? nameOf(had.parentElement!) : null;
     const caret = had instanceof HTMLTextAreaElement ? ([had.selectionStart, had.selectionEnd] as const) : null;
     page.replaceChildren(...render(lend));
-    shown = state.phase;
     foot.replaceChildren(...(state.phase === 'review' ? finish(lend, state, more) : []));
     foot.hidden = state.phase !== 'review';
     if (!foot.hidden) place();
+    shown = state.phase;
     for (const d of page.querySelectorAll('details')) if (open.has(nameOf(d))) d.open = true;
     const row = pickRow ? page.querySelector<HTMLElement>(`[data-pick="${pickRow}"]`) : null;
     const to = summary ? [...page.querySelectorAll('details')].find((d) => nameOf(d) === summary)?.querySelector('summary')
@@ -568,16 +589,15 @@ const overview = (report: FileFactsReport): HTMLElement => {
   bar.setAttribute('role', 'img');
   bar.setAttribute('aria-label', START_COPY.overviewBar);
   const legend = h('ul', 'p3-review-legend');
-  o.groups.forEach((g, i) => {
+  o.groups.forEach((g) => {
     const seg = hook(h('span', 'p3-review-seg'), 'review-overview-seg');
     seg.style.flexGrow = String(g.uses);
-    seg.dataset.tone = String(i);
     seg.dataset.group = g.key;
     bar.append(seg);
     const li = hook(h('li', 'p3-review-leg'), 'review-overview-group');
     li.dataset.group = g.key;
     const key = h('span', 'p3-review-key');
-    key.dataset.tone = String(i);
+    key.dataset.group = g.key;
     const meta = [START_COPY.overviewRow(g.distinct, g.uses), g.bound ? START_COPY.overviewBound(g.bound) : ''].filter(Boolean).join(' · ');
     li.append(key, h('span', 'p3-review-legname', g.label), h('span', 'p3-review-hint', meta), hook(h('span', 'p3-review-pvalue', shareText(g)), 'review-overview-share'));
     legend.append(li);
