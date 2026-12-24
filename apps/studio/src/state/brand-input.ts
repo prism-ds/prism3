@@ -13,7 +13,7 @@
  * (it never rebuilds). The caller calls `rebuild()`, which re-resolves and tells the `brand` topic.
  */
 import { TRAITS, TRAIT_OPPOSITES, ALL_MODES, brandHighContrastModes } from '@prism3/engine';
-import { brandState, syncIdentity } from './store';
+import { brandState, modeForgotten, modeRenamed, syncIdentity } from './store';
 import { UNNAMED_ID, draftId } from './start-review';
 import { commitAtomic, copyMode, modeRemovalEffects, removeMode, renameMode } from './name-refs';
 
@@ -183,6 +183,7 @@ export const addCustomMode = (from: 'light' | 'dark' = 'light'): string | null =
   while (taken.has(`custom-${n}`)) n++;
   const name = `custom-${n}`;
   copyMode(brandState, from, name);
+  modeForgotten(name);
   brandState.customModes = [...customModes(), { name, base: from }];
   return name;
 };
@@ -192,11 +193,13 @@ export const addCustomMode = (from: 'light' | 'dark' = 'light'): string | null =
 export const removeCustomMode = (i: number): string | null => {
   const c = customModes()[i];
   if (!c) return null;
-  return commitAtomic((b) => {
+  const refused = commitAtomic((b) => {
     removeMode(b, c.name);
     const left = (b.customModes ?? []).filter((_, j) => j !== i);
     if (left.length) b.customModes = left; else delete b.customModes;
   });
+  if (refused === null) modeForgotten(c.name);
+  return refused;
 };
 
 /** Rename custom mode `i`. Refused (false, nothing written) for a name that is not a mode name, is a
@@ -209,9 +212,12 @@ export const renameCustomMode = (i: number, next: string): boolean => {
   if (!c || t === c.name || !MODE_NAME_RE.test(t)) return false;
   if ((BUILTIN_ORDER as readonly string[]).includes(t) || customModes().some((x, j) => j !== i && x.name === t)
     || brandHighContrastModes(customModes(), BUILTIN_ORDER).some((g) => g.name === t)) return false;
-  return commitAtomic((b) => {
-    renameMode(b, c.name, t);
+  const was = c.name;
+  const took = commitAtomic((b) => {
+    renameMode(b, was, t);
     b.customModes = (b.customModes ?? []).map((x, j) => (j === i ? { ...x, name: t } : x));
   }) === null;
+  if (took) modeRenamed(was, t);   // #5828: so Update file renames the Figma mode, not adds one
+  return took;
 };
 

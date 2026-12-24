@@ -59,7 +59,7 @@ If the update writes every set and some still differ from the plan, the run goes
 
 ## The rules every write follows
 
-- **Check first, write second.** The theme step reads everything it will touch before its first write, and writes nothing if anything conflicts, unless you choose Skip or Rename for each conflict. <!-- src: apps/plugin/src/apply-theme.ts@"// THE COLLISION CHOICE".."async () => {"#069ba664 --> <!-- src: apps/plugin/src/preflight.ts@"export const preflightApply".."};"#328537d5 -->
+- **Check first, write second.** The theme step reads everything it will touch before its first write, and writes nothing if anything conflicts, unless you choose Skip or Rename for each conflict. <!-- src: apps/plugin/src/apply-theme.ts@"// THE COLLISION CHOICE".."async () => {"#fe8173c4 --> <!-- src: apps/plugin/src/preflight.ts@"export const preflightApply".."};"#328537d5 -->
 - **Prism3 changes only what Prism3 made.** Each collection, style and component Prism3 creates carries a mark saying so, and later runs read that mark before changing anything. <!-- src: apps/plugin/src/provenance.ts@"/**\n * The OWNERSHIP MARK — what says \"Prism3 wrote this style\" in the file itself (#1884, #506 case c).".."} catch { /* best-effort: see the module header */ }\n};"#5b120f29 --> <!-- src: apps/plugin/src/preflight.ts@"* Each item is judged"#f83b8069 -->
 - **Nothing is deleted unless you ask.** The **Queue** tab deletes a font weight variable the brand no longer uses, and the result names it (see [Write the theme to a Figma file](apply-a-theme.md#writing-it-again)); and, only when you check **Remove unused icons**, the icons that row names (see [Unused icons](#unused-icons)). Removing anything else the brand no longer uses is the **Clean up** tab, and it shows what it will delete before it deletes. <!-- src: apps/studio/src/state/update-file.ts@"tabQueue: 'Queue',".."tabClean: 'Clean up'" -->
 - **A locked screen pauses a run.** If your computer sleeps, or its screen is locked, a run can stop moving. It carries on when you're back. A run that has said nothing for a minute tells you how long ago it last moved. For a long run, keep the screen on. <!-- src: apps/studio/src/state/status-strip.ts@"/** #5621 (owner decision A".."export const STALL_MS"#02dded8d -->
@@ -223,13 +223,17 @@ A mode that started from Dark, in a file with Dark off, is different. Its `brand
 
 ### When a mode is renamed
 
-With one exception, below, Prism3 never renames a mode in a file, and that includes a custom mode renamed in **Custom mode name**. <!-- src: apps/studio/src/domains/brand.ts@"const nm = textField" -->
-The renamed mode arrives as a new brand, a mode of the `brand` collection. <!-- src: packages/engine/emit-figma-brand.ts@"export const BRAND_COLLECTION" -->
-The old mode stays, with the values it last had, and frames set to it still show them. <!-- src: apps/plugin/src/write-figma.ts@"export const reconcileModes".."if (!(name in modeIds"#ffc2b3a2 -->
+To rename a custom mode, change it in **Custom mode name**. <!-- src: apps/studio/src/domains/brand.ts@"const nm = textField" --> The next Update file that updates the theme renames that mode in the file, so frames set to it stay on it. <!-- src: apps/plugin/src/rename-modes.ts@"export const renamedByHand".."return [{ from, to }];"#d8dca858 --> If you add another mode under the old name before then, the file gets a new mode for it, and the renamed one keeps its frames. <!-- src: apps/plugin/src/rename-modes.ts@"export const modeMovesOf".."}));"#d46d7eb6 -->
 
-The exception is an older file with a custom mode named like an added brand's generated high contrast. Prism3 gives that mode a new name as the file opens, the old one with a number after it, and a note says so. Update file then renames the mode in the file, so frames set to it stay on it. It also becomes a brand, as below. <!-- src: apps/plugin/src/rename-modes.ts@"export const modeMovesOf".."}));"#6483cf04 --> <!-- src: packages/engine/mode-clash.ts@"export const renameClashingModes".."return { from, to, brand };"#16dc7fb2 -->
+An older file with a custom mode named like an added brand's generated high contrast works the same way. Prism3 gives that mode a new name as the file opens, the old one with a number after it, and a note says so. Update file then renames the mode in the file. It also becomes a brand, a mode of the `brand` collection. <!-- src: packages/engine/mode-clash.ts@"export const renameClashingModes".."return { from, to, brand };"#16dc7fb2 --> <!-- src: packages/engine/emit-figma-brand.ts@"export const BRAND_COLLECTION" -->
 
-Removing a mode removes its values from every variable in the collection, so move the frames first: <!-- src: apps/plugin/src/prune-figma.ts@"*   • MODES of a plan".."*     guarantees a survivor, since Figma refuses to remove a collection's last mode.\n *"#979f9c19 -->
+Prism3 only knows about a rename made in this panel. In these cases the mode arrives as a new one, and the old mode stays, with the values it last had: <!-- src: apps/plugin/src/write-figma.ts@"export const reconcileModes".."if (!(name in modeIds"#ffc2b3a2 -->
+
+- you removed the mode and added another, even one set up the same way
+- the name changed outside this panel, such as in a design.md you then open here
+- you gave the mode a name another mode in the file already has
+
+To move frames off an old mode, then remove it. Removing a mode removes its values from every variable in the collection, so move the frames first: <!-- src: apps/plugin/src/prune-figma.ts@"*   • MODES of a plan".."*     guarantees a survivor, since Figma refuses to remove a collection's last mode.\n *"#979f9c19 -->
 
 1. Choose **Updates**, with **Theme** in the Queue, and choose **Update file**. The `brand` collection gets the new mode.
 2. Select each frame set to the old mode. In Figma's right sidebar, change the frame's mode for the `brand` collection to the new mode.

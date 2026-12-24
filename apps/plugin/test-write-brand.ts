@@ -56,7 +56,7 @@
 import { FileShim } from './file-shim';
 import { runApplyTheme, themePlans } from './src/apply-theme';
 import { pendingModeRenames, persistInput, restoreInput } from './src/persist-figma';
-import { recordAsRenamed } from './src/rename-modes';
+import { modeRenamesOf, recordAsRenamed, renamedByHand } from './src/rename-modes';
 import { detailOf, recordOf } from './src/theme-record';
 import { brandFamilyFaces, brandFontGapLines, modeFamilyFaces } from './src/preload-fonts';
 import { modeLimitLine, variableLimitLine } from './src/preflight';
@@ -106,11 +106,12 @@ const facesFor = (inputs: BrandInput[], extra: { family: string; style: string }
   return [...out.values()];
 };
 const fileFor = (inputs: BrandInput[]): FileShim => { const f = new FileShim(); f.faces = facesFor(inputs); return f; };
-const apply = async (input: BrandInput, f: FileShim) => runApplyTheme(input, f as any);
+const apply = async (input: BrandInput, f: FileShim, modesWere?: unknown) => runApplyTheme(input, f as any, undefined, undefined, undefined, modesWere);
 /** An apply whose throw is a named failure, not a crash: a refused `addMode` mid-write throws (#4157's whole point). */
-const tryApply = async (input: BrandInput, f: FileShim): Promise<{ ok: false; threw: string; limit?: undefined; variableLimit?: undefined } | Awaited<ReturnType<typeof runApplyTheme>>['guarded']> => {
-  try { return (await apply(input, f)).guarded; } catch (e) { return { ok: false, threw: (e as Error).message }; }
+const tryApplyWere = async (input: BrandInput, f: FileShim, modesWere?: unknown): Promise<{ ok: false; threw: string; limit?: undefined; variableLimit?: undefined } | Awaited<ReturnType<typeof runApplyTheme>>['guarded']> => {
+  try { return (await apply(input, f, modesWere)).guarded; } catch (e) { return { ok: false, threw: (e as Error).message }; }
 };
+const tryApply = (input: BrandInput, f: FileShim) => tryApplyWere(input, f);
 
 const col = (f: FileShim, name: string): any => f.collections.find((c: any) => c.name === name);
 const v = (f: FileShim, name: string): any => f.vars.find((x: any) => x.name === name);
@@ -625,6 +626,59 @@ const main = async () => {
     ok(kept0.length > 250 && J(keptNow()) === J(kept0) && g.ok && J(g.result.ob.map((o) => `${o.collection}/${o.mode}`)) === J([`radius/${NEW}`, `color/${NEW}`]),
       `#4472 N: the renamed mode's ${kept0.length} values don't move, and the run log offers it to Clean up (${J(g.ok ? g.result.ob : g)})`);
     ok(!pendingModeRenames(f.root as any).length && J(restoreInput(f.root as any)) === J(next), '#4472 N: the file then stores the new name, so nothing is left to rename');
+  }
+
+  // ── O  A CUSTOM MODE A PERSON RENAMED (#5828, owner decision A) ────────────────────────────────────────────────────
+  // The file holds `promo`, its own surfaces and shadow, all of it in the `brand` collection (#5642: a mode has no shadow styles of its own now); the panel then renames it, and Update file writes with the earlier
+  // names the panel sends. Typed here: a layer set to the mode follows only if the Figma mode keeps its id.
+  // Mutations: `modesWere` not passed on by Apply Theme → `#5828 O: renamed`; the newest earlier name not taken first →
+  // `#5828 O: twice`; `beforeMoves` counting a re-added name once → `#5828 O: another added … mode limit`.
+  console.log('O — a custom mode a person renamed keeps its Figma mode');
+  {
+    const withModes = (...names: string[]) => ({ ...structuredClone(prism3), customModes: [...prism3.customModes!, ...names.map((name) => ({ name, base: 'light' as const }))],
+      surfaces: { ...prism3.surfaces, ...Object.fromEntries(names.map((n) => [n, { base: 100 }])) }, modeLevers: { ...prism3.modeLevers, ...Object.fromEntries(names.map((n) => [n, { radius: 2, shadow: { softness: 0.9 } }])) } }) as BrandInput;
+    const start = async (...names: string[]) => {
+      const f = fileFor([prism3]);
+      await apply(withModes(...names), f);
+      const holds = (n: string): string[] => f.collections.flatMap((c: any) => c.modes.filter((m: any) => m.name === n).map((m: any) => `${c.name} ${m.modeId}`));
+      return { f, holds, modes: holds(names[0]!), own: (f.styles.effect as any[]).filter((s) => s.name.startsWith(`shadow-${names[0]}/`)).length };
+    };
+    const a = await start('promo');
+    const drawer = detailOf(recordAsRenamed(recordOf(themePlans(withModes('promo'))), modeRenamesOf(a.f.root as any, withModes('sale'), { sale: ['promo'] })), recordOf(themePlans(withModes('sale'))));
+    await apply(withModes('sale'), a.f, { sale: ['promo'] });
+    ok(a.modes.length > 0 && a.own === 0 && J(a.holds('sale')) === J(a.modes) && !a.holds('promo').length,
+      `#5828 O: renamed: promo is now sale under the same id (${J([a.modes, a.holds('sale'), a.holds('promo')])})`);
+    ok(!drawer.collections.length, `#5828 O: the Updates drawer lists no variable for a rename alone (${J(drawer.collections.map((c) => c.name))})`);
+    // Renamed again after that write, then twice before the next: the file's brand says which name Figma has.
+    await apply(withModes('deal'), a.f, { deal: ['offer', 'sale', 'promo'] });
+    ok(J(a.holds('deal')) === J(a.modes) && !a.holds('sale').length && !a.holds('offer').length, `#5828 O: twice: renamed again, then again before the write, it is found under the name the file has (${J(a.holds('deal'))})`);
+    // Renamed, and another added under its old name: the first keeps its Figma mode, the second gets a new one, on a plan
+    // with room for exactly that.
+    const b = await start('promo');
+    const most = Math.max(...b.f.collections.map((c: any) => c.modes.length));
+    const cap = (f: any, n: number): void => {
+      const limit = (c: any): any => { const add = c.addMode.bind(c); c.addMode = (x: string) => { if (c.modes.length >= n) throw new Error(`in addMode: Limited to ${n} modes only`); return add(x); }; return c; };
+      const make = f.createVariableCollection.bind(f);
+      f.createVariableCollection = (name: string) => limit(make(name));
+      for (const c of f.collections) limit(c);
+    };
+    cap(b.f, most + 1);
+    const g = await tryApplyWere(withModes('sale', 'promo'), b.f, { sale: ['promo'] });
+    ok(g.ok && J(b.holds('sale')) === J(b.modes) && b.holds('promo').length === b.modes.length && !b.holds('promo').some((x) => b.modes.includes(x)),
+      `#5828 O: another added under its old name is told apart: sale has the old mode, promo a new one (${J(g.ok ? [b.holds('sale'), b.holds('promo')] : g)})`);
+    const full = await start('promo');
+    cap(full.f, col(full.f, 'brand').modes.length);   // no room for one more brand
+    const lim = await tryApplyWere(withModes('sale', 'promo'), full.f, { sale: ['promo'] });
+    ok(!lim.ok && !!lim.limit && J(full.holds('promo')) === J(full.modes), `#5828 O: another added, at the plan's mode limit: refused for the one new mode, before anything is written (${J(lim)})`);
+    // Without the panel's word a rename can't be told from a removal and an addition, so nothing is renamed; nor is a mode
+    // that took the name of one the file still holds. Two modes never claim one Figma mode.
+    const c = await start('promo');
+    await apply(withModes('sale'), c.f);
+    ok(J(c.holds('promo')) === J(c.modes) && c.holds('sale').length === c.modes.length, `#5828 O: removed and another added: with no rename said, promo stays and sale is new (${J([c.holds('promo'), c.holds('sale')])})`);
+    const said = (held: string[], now: string[], were: unknown): string => J(renamedByHand(withModes(...held), withModes(...now), were));
+    ok(said(['promo', 'sale'], ['sale'], { sale: ['promo'] }) === '[]' && said(['promo'], ['a', 'b'], { a: ['promo'], b: ['promo'] }) === '[{"from":"promo","to":"a"}]'
+      && said(['promo'], ['sale'], { sale: 'promo' }) === '[]' && said(['promo'], ['sale'], null) === '[]' && said(['promo'], ['sale'], { sale: [1, 'promo'] }) === '[{"from":"promo","to":"sale"}]',
+      '#5828 O: not a rename: a name the file still holds, a second claim on one mode, or a malformed record');
   }
 
   // ── I  A CUSTOM MODE'S OWN FAMILY, IN THE ONE-COLLECTION LAYOUT (#5376) ─────────────────────────────────────────

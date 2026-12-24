@@ -30,8 +30,8 @@ const RESOLVE_PASSES = 8;
 import { preloadFonts, availableStylesByFamily, resolveCutPlan, fillMissingWeights, brandFamilyFaces, brandFacesByBrand, brandFontGaps, modeFamilyFaces, followScripts, scriptTwinFaces, spellScriptTwins } from './preload-fonts';
 import { retireUnusedWeights } from './retire-weights';
 import { stampBuild } from './build-stamp';
-import { pendingModeRenames, persistInput, restoreInput } from './persist-figma';
-import { beforeMoves, modeMovesOf, modeStyleRules } from './rename-modes';
+import { persistInput, restoreInput } from './persist-figma';
+import { beforeMoves, modeMovesOf, modeRenamesOf, modeStyleRules } from './rename-modes';
 import { emissionOf, stampEmission } from './theme-emission';
 import { clearRecord, recordOf, stampRecord } from './theme-record';
 import { brandTooLarge } from './brand-size';
@@ -91,7 +91,7 @@ export type ThemePace = { check: () => void; stage: (stage: ApplyStage, done: nu
  * Returns the plans alongside so the caller's report reads the same objects that were written. `beforeWrite` runs once
  * between the two, which is where the plugin saves its named version.
  */
-export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWrite?: () => Promise<void>, pace?: ThemePace, choices?: CollisionChoices) => {
+export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWrite?: () => Promise<void>, pace?: ThemePace, choices?: CollisionChoices, modesWere?: unknown) => {
   pace?.check();
   const plans = themePlans(input);
   // THE COLLISION CHOICE (#1909, Q112 A): with the person's Skip or Rename for every collision, the plans below are the
@@ -151,9 +151,9 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
   // field style moved (`field-style-note.ts`). An unreadable store reads as none, as every other restore here does.
   let before: BrandInput | null = null;
   try { before = restoreInput(host.root); } catch { /* untrusted/absent → none */ }
-  // A CUSTOM MODE RENAMED AT LOAD (Q-HC2): the file's own mode takes the new name in place, below, before any writer
+  // A CUSTOM MODE RENAMED AT LOAD (Q-HC2), or by the person (#5828): the file's own mode takes the new name in place, below, before any writer
   // looks for it. Found here because the capacity check counts it as the mode the file already has.
-  const renames = pendingModeRenames(host.root);
+  const renames = modeRenamesOf(host.root, input, modesWere);
   const plan = preflightPlanOf(exec, names);
   const moves = renames.length ? modeMovesOf(await host.variables.getLocalVariableCollectionsAsync(), plan.modes ?? [], renames) : [];
   // THE PRE-FLIGHT (#506): read everything the write below will touch, BEFORE the first write, and on

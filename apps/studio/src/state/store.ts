@@ -371,6 +371,25 @@ export const restoreInput = (input: BrandInput, prov: Provenance, lastGood: Bran
  *  is the list as it was; `now` follows each brand color renamed since, as the brand's own gradients do. */
 export const keptGradients = new WeakMap<Provenance, { readonly taken: GradientInput[]; readonly now: GradientInput[] }>();
 
+/**
+ * WHAT A RENAMED CUSTOM MODE WAS CALLED (#5828, owner decision A, 2026-12-24): each one's earlier names, newest first, so
+ * Update file can find its Figma mode and rename it in place (`renamedByHand`, `apps/plugin/src/rename-modes.ts`). It is
+ * no part of the brand, so nothing stores or exports it but work kept for the next opening (`kept-work.ts`), and it is kept
+ * by the load the brand came from, as `keptGradients` is. A mode removed forgets its names, so another added under one of
+ * them is never taken for it.
+ */
+export type ModesWere = Readonly<Record<string, readonly string[]>>;
+const modesWere = new WeakMap<Provenance, ModesWere>();
+export const modeRenamed = (from: string, to: string): void => {
+  const { [from]: was = [], ...rest } = modesWere.get(provenance) ?? {};
+  modesWere.set(provenance, { ...rest, [to]: [from, ...was] });
+};
+export const modeForgotten = (name: string): void => { const { [name]: _, ...rest } = modesWere.get(provenance) ?? {}; modesWere.set(provenance, rest); };
+/** The earlier names of the working brand's modes, as Theme, the due read and kept work take them; absent with none. */
+export const earlierModeNames = (): ModesWere | undefined => { const now = modesWere.get(provenance); return now && Object.keys(now).length ? now : undefined; };
+/** Work kept from an earlier session, on screen again: its modes' earlier names with it. */
+export const bringModeNames = (were: ModesWere | undefined): void => { if (were) modesWere.set(provenance, were); };
+
 /** RESET TO LAST SAVE (#4808, `state/reset-brand.ts`): the levers back to `saved`, the brand the file holds (the plugin's
  *  last Apply), or, with `saved` null, to the baseline of the last load or import. Through `restoreInput`, so it resolves,
  *  saves as Undo load does, and the brand put back IS the baseline: `isDirty` reads false after it. Unlike a load or Undo

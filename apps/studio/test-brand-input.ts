@@ -321,6 +321,30 @@ const swapLines = paletteRemovalEffects(structuredClone(store.brandState), 'bran
 ok(JSON.stringify(swapLines) === JSON.stringify(['In Brand B Light, accent is no longer swapped for brand-b-accent.', 'In Brand B Dark, accent is no longer swapped for brand-b-accent.']),
   `#1729 removing brand-b-accent confirms it for each of Brand B's modes (${JSON.stringify(swapLines)})`);
 
+// #5828: a renamed mode's earlier names, which Update file finds its Figma mode by. Never in the brand itself.
+// Mutations: `modeRenamed` keeping only the last name → `#5828 names`; `modeForgotten` dropped from Remove → `#5828 removed`;
+// kept in one place for every brand → `#5828 loads`.
+{
+  const names = (): string => JSON.stringify(store.earlierModeNames() ?? null);
+  const last = (): number => B.customModes().length - 1;
+  resetShipped();
+  B.addCustomMode();
+  const added = names(), first = B.customModes()[last()]!.name;
+  B.renameCustomMode(last(), 'promo'); B.renameCustomMode(last(), 'sale');
+  ok(added === 'null' && names() === JSON.stringify({ sale: ['promo', first] }) && !JSON.stringify(store.brandState).includes('promo'),
+    `#5828 names: each earlier name of a renamed mode is kept, newest first, and the brand holds only its name now (${names()})`);
+  ok(!B.renameCustomMode(last(), 'dark') && names() === JSON.stringify({ sale: ['promo', first] }), '#5828 names: a refused rename adds none');
+  const mine = store.brandState, prov = store.provenance;
+  resetShipped();
+  const other = names();
+  store.restoreInput(mine, prov, mine);
+  ok(other === 'null' && names() === JSON.stringify({ sale: ['promo', first] }), `#5828 loads: another brand has none of them, and Undo load brings them back (${other}, ${names()})`);
+  B.removeCustomMode(last());
+  const gone = names();
+  B.addCustomMode(); B.renameCustomMode(last(), 'sale');
+  ok(gone === 'null' && names() === JSON.stringify({ sale: [first] }), `#5828 removed: another mode added under a removed one's name is not taken for it (${gone}, ${names()})`);
+}
+
 console.log('\n7. A new brand takes its id from its first name (#6041)');
 // Every exported file is named by the id. The ids are typed here. Mutation: `takeIdFromName` never moving the id →
 // `#6041 a brand started from a color, named Acme Co, is acme-co`; moving any id → `#6041 a brand with an id keeps it`.

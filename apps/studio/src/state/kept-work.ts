@@ -6,9 +6,11 @@
 import type { BrandInput } from '@prism3/engine';
 import { isSaved, provenanceOf, type Origin, type Provenance } from '../provenance';
 import { savedFrom } from './reset-brand';
+import type { ModesWere } from './store';
 
-/** The brand part: the last brand that worked, where it came from, and the brand the file held then (null: none). */
-export type KeptBrand = { readonly input: BrandInput; readonly origin: Origin; readonly baseline: BrandInput; readonly held: BrandInput | null };
+/** The brand part: the last brand that worked, where it came from, and the brand the file held then (null: none). `modesWere`:
+ *  its renamed modes' earlier names (#5828), so Update file still finds them in the file after the plugin was closed. */
+export type KeptBrand = { readonly input: BrandInput; readonly origin: Origin; readonly baseline: BrandInput; readonly held: BrandInput | null; readonly modesWere?: ModesWere };
 /** What Start held: a pasted brief not loaded, and a file review with choices in it (`shell/start-area.ts`). */
 export type KeptStart = { readonly paste?: string; readonly review?: unknown };
 /** `from`: the kept work this was brought back from, each as its key and the time it was read (`stamp`), so that copy isn't

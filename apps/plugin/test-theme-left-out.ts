@@ -179,6 +179,32 @@ console.log('\n3. #6018: a family whose normal weight is called Book or Roman');
   }
   ok(nearestWeightStyle(['Book', 'Regular', 'Bold'], 'Medium') === 'Regular', '#6018 nearest: a missing 500 takes Regular, not the Book listed before it');
 }
+console.log('\n#5828: a custom mode renamed in the panel, through main.ts');
+{
+  // Mutations: `modesWere` not handed on by main's apply → `#5828 main: applied`; by its due read → `#5828 main: listed`.
+  const withMode = (name: string): BrandInput => ({ ...harbor, customModes: [...(harbor.customModes ?? []), { name, base: 'light' }], surfaces: { ...harbor.surfaces, [name]: { base: 100 } } }) as BrandInput;
+  file.faces = facesOf(harbor);
+  const ids = (n: string): string[] => file.collections.flatMap((c: any) => c.modes.filter((m: any) => m.name === n).map((m: any) => `${c.name} ${m.modeId}`));
+  const first = await apply(withMode('promo')), held = ids('promo');
+  const modesWere = { sale: ['promo'] };
+  const due = await send({ type: 'due-request', input: withMode('sale'), seq: ++seq, modesWere }, 'file-due');
+  ok(first?.ok === true && held.length > 0 && due?.theme === true && J(due.themeDetail?.collections) === '[]', `#5828 main: listed: a rename alone is due, and lists no variable (${J(due?.themeDetail?.collections?.map((c: any) => c.name))})`);
+  const r = await send({ type: 'apply-theme', input: withMode('sale'), modesWere }, 'apply-result');
+  ok(r?.ok === true && J(ids('sale')) === J(held) && !ids('promo').length, `#5828 main: applied: the Figma mode is renamed in place (${J([held, ids('sale'), ids('promo')])})`);
+  // Asked for while Theme runs, a build is refused with the words for it: the guard finds where to answer by its shape, since
+  // the build's options come last. Mutation: the guard's sink read as the last argument again → `#5828 main: refused`.
+  const onmessage = (file as unknown as { ui: { onmessage: (m: unknown) => void } }).ui.onmessage;
+  posted.length = 0;
+  let threw = '';
+  const lost = (e: unknown): void => { threw = (e as Error).message; };
+  process.on('unhandledRejection', lost);
+  onmessage({ type: 'apply-theme', input: withMode('sale') });
+  onmessage({ type: 'build-components', def: 'badge' });
+  for (const t0 = Date.now(); Date.now() - t0 < 60_000 && !posted.some((m) => m?.type === 'apply-result');) await new Promise((res) => setTimeout(res, 2));
+  process.off('unhandledRejection', lost);
+  ok(!threw && posted.filter((m) => m?.type === 'refused').length === 1, `#5828 main: refused: a build asked for while Theme runs is answered, not dropped (${threw || J(posted.find((m) => m?.type === 'refused') ?? null)})`);
+}
+
 
 console.log(`\nTheme left-out test: ${failed === 0 ? 'all passed' : failed + ' FAILED'} — ${executed} assertions executed`);
 process.exit(failed ? 1 : 0);
