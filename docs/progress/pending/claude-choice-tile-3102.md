@@ -3,7 +3,9 @@
 **What changed.** Two new defs, `choice-tile` (120 members) and `choice-tile-group` (48), on the design the owner
 approved on 2026-12-22, with the icon and description in the first version. Two axis names join `VARIANT_AXES`:
 `selectionMode` and `columns`, both named in that approval. The owner answered the ten questions on #5905 on 2026-12-23, all as recommended;
-two of the answers changed the build, one column and the pressed control below.
+two of the answers changed the build, one column and the pressed control below. On 2026-12-24 the owner answered three more: the
+group's 8px above and below goes, as on Radio and Checkbox groups (11 A), an optional description follows in #6509 (12 A), and the
+dark checkbox below stays (13 A).
 
 **Why / what a diff cannot show.**
 

@@ -81,7 +81,8 @@ export const choiceTileGroup: ComponentDef = {
     'tile-gap': 'space.150',
     // Label to tiles to message. The two row groups bind 0 here because a row pads itself; a tile's edge does not.
     'gap': 'space.100',
-    'pad-y': 'space.100',
+    // No space above or below, so the question starts level with the label of a field or group beside it (8 A on #5483, 11 A on #5905).
+    'pad-y': 'space.0',
     'pad-x': 'space.0',
   },
 
@@ -244,7 +245,7 @@ export const choiceTileGroup: ComponentDef = {
       'The columns are lines of growing tiles, not a grid. A native grid, where a designer adds a tile and it lands in the next cell, needs the component executor to write Figma\'s grid layout.',
     ],
     contested: [
-      'THE GROUP HAS NO `description`. Radio.Group and Checkbox.Group gained one under the label (#5843) after this was built; whether this group takes it is question 12 on #5905.',
+      'THE GROUP HAS NO `description`. Radio.Group and Checkbox.Group gained one under the label (#5843) after this was built. This group takes the same one in a follow-up (12 A on #5905): #6509.',
     ],
     unverified: [
       'THE SLOT HOLDS A LINE at two, three and four columns, not tiles, which no other set does. Check on a real host that the line survives an update, that a duplicated line keeps its equal widths, and that the group follows size, mode and status into every tile.',
