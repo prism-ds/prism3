@@ -33,3 +33,14 @@ export const WALL_COPY = {
   settles: (spring: string): string => `${spring} spring, its own time`,
   follows: 'Leaving follows arriving: one step shorter.',
 } as const;
+
+/** Speed and Feel, the two controls a person meets first. Speed is the engine's tempo, by the name a person looks for. */
+export const DIALS_COPY = {
+  speed: 'Speed',
+  feel: 'Feel',
+  feelTip: 'The curve each kind of motion follows, as one choice. Lively also lets a thumb, underline or pill spring into place.',
+  feels: { calm: 'Calm', balanced: 'Balanced', lively: 'Lively', custom: 'Custom' } as Record<string, string>,
+  mix: 'This brand has its own mix of curves. Picking a feel keeps it under Custom.',
+  brandWide: 'Feel is brand-wide. Preview Light to change it.',
+  own: (n: number): string => `This brand sets ${n} motion ${n === 1 ? 'value' : 'values'} of its own. Speed and Feel leave ${n === 1 ? 'it' : 'them'} as ${n === 1 ? 'it is' : 'they are'}.`,
+} as const;

@@ -125,7 +125,7 @@ import { fileURLToPath } from 'node:url';
 import { isEntry } from './packages/engine/entry-point';
 // The chrome suite's shard map (#2898, #3216): the file CI's shards read through `test-chrome.mjs`. Read here, not
 // copied, so a local run and CI run the same shards; `shardMapProblems` holds it to CI's matrix.
-import { SHARDS as CHROME_SHARDS } from './apps/studio/chrome-shards.mjs';
+import { LANES as CHROME_LANES } from './apps/studio/chrome-shards.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const repoRoot = here;
@@ -501,7 +501,7 @@ export const shardMapProblems = (gates: Gate[], ciText: string, maps: Record<str
 };
 
 /** The shard maps `shardMapProblems` holds each sharded gate to, by gate id. */
-export const SHARD_MAPS: Record<string, Record<string, unknown>> = { chrome: CHROME_SHARDS };
+export const SHARD_MAPS: Record<string, Record<string, unknown>> = { chrome: CHROME_LANES };
 
 /**
  * `regen.ts --check` compares the generated output against WHAT IS ON DISK. That is a statement about
@@ -973,7 +973,7 @@ export const GATES: Gate[] = [
     // 1755s; as three shards side by side, 709s for the row (shards 666s, 589s, 709s), every shard PASS, load average
     // about 4.3 at its peak. The full list went from 3729s to 2705s wall. Three browsers at once can contend on a smaller
     // machine; `--unsharded` is the one run, as before.
-    shards: { env: 'CHROME_SHARD', ids: Object.keys(CHROME_SHARDS), clean: 'apps/studio/chrome-record' },
+    shards: { env: 'CHROME_SHARD', ids: Object.keys(CHROME_LANES), clean: 'apps/studio/chrome-record' },
   },
   {
     // #2898: CI runs the suite above in shards; this holds what they ran to the sections the unsharded suite lists,

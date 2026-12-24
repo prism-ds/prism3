@@ -65,7 +65,7 @@
     },
     {
       "id": "_breadcrumb-separator",
-      "name": "BreadcrumbSeparator",
+      "name": "Breadcrumb.Separator",
       "category": "navigation",
       "states": [],
       "projectedStates": [],
@@ -505,7 +505,7 @@
     },
     {
       "id": "breadcrumb-item",
-      "name": "BreadcrumbItem",
+      "name": "Breadcrumb.Item",
       "category": "navigation",
       "states": [],
       "projectedStates": [],
@@ -1297,6 +1297,9 @@
       "props": [
         {
           "name": "label"
+        },
+        {
+          "name": "description"
         },
         {
           "name": "items"
@@ -4258,6 +4261,9 @@
           "name": "label"
         },
         {
+          "name": "description"
+        },
+        {
           "name": "items"
         },
         {
@@ -6459,6 +6465,10 @@
         {
           "name": "wording",
           "default": "plain"
+        },
+        {
+          "name": "fullWidth",
+          "default": false
         }
       ],
       "sizes": [
@@ -6554,6 +6564,7 @@
       "kind": "role peers",
       "name": "*.Item",
       "members": [
+        "breadcrumb-item",
         "list-item",
         "menu-item",
         "pagination-item",
@@ -8397,6 +8408,9 @@
     ],
     "description": [
       {
+        "id": "checkbox-group"
+      },
+      {
         "id": "checkbox-row"
       },
       {
@@ -8404,6 +8418,9 @@
       },
       {
         "id": "menu-item"
+      },
+      {
+        "id": "radio-group"
       },
       {
         "id": "radio-row"
@@ -8721,6 +8738,10 @@
       },
       {
         "id": "sign-in-button",
+        "default": false
+      },
+      {
+        "id": "wallet-button",
         "default": false
       }
     ],
@@ -11976,6 +11997,14 @@
         "switch-row"
       ],
       "detail": "switch-row differs from the group's common set [disabled, focus-visible, hover, pressed, read-only, rest] — adds pending"
+    },
+    {
+      "kind": "state set",
+      "subject": "role peers: *.Item",
+      "components": [
+        "breadcrumb-item"
+      ],
+      "detail": "breadcrumb-item differs from the group's common set [disabled, focus-visible, hover, pressed, rest] — lacks disabled, focus-visible, hover, pressed, rest"
     },
     {
       "kind": "state set",
