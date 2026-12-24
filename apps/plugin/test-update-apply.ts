@@ -8713,6 +8713,29 @@ section('nest dry run — a member stamped and recorded current whose nested Fie
   }
 }
 
+section('nest verify — a host that takes a nested swap and leaves the old member is named, once (#6174)');
+{
+  // THE FILE is `nest dry run`'s: every nested label at `emphasis=secondary`. Here the host says yes to one member's swap
+  // and does nothing. The update must read that member back and name it. The dry run's own use of the check can't: it ran first.
+  // Mutation: the apply's `nestedMemberFaults` loop over an empty list (`update-apply.ts`) → `nest verify/named`.
+  const id = 'text-field', planned = plansOf(id);
+  const atSecondary = (n: PlanNode): PlanNode => ({ ...n,
+    ...((n as { nestTarget?: string }).nestTarget === 'field-label' ? { nestVariant: { ...(n as { nestVariant: Record<string, string> }).nestVariant, emphasis: 'secondary' } } : {}),
+    children: (n.children ?? []).map(atSecondary) } as PlanNode);
+  const labelOf = (n: Node): Node | undefined => (n.name === 'label' && n.type === 'INSTANCE' ? n : ((n.children as Node[] | undefined) ?? []).map(labelOf).find(Boolean));
+  const w = await world(id, planned.map((p) => ({ ...p, root: atSecondary(p.root) })), { fileSets: [{ name: 'field-label', variants: plansOf('field-label').map(planComponentName) }] });
+  const stuck = membersOf(w.set()).find((m) => !!labelOf(m))!;
+  let asked = 0;
+  labelOf(stuck)!.swapComponent = () => { asked++; };
+  const { res } = await confirm(w, [{ def: id, plans: planned }]);
+  const named = res.outcomes[0].content.filter((c) => c.includes('.nestVariant:'));
+  ok(asked > 0, `nest verify/premise: the update asked the host for the swap on ${String(stuck.name)} (${asked})`);
+  ok(named.length === 1 && named[0].startsWith(`${String(stuck.name)}/`) && /label\.nestVariant: field-label\/.*emphasis=secondary.*expects field-label\/.*emphasis=primary/.test(named[0]),
+    `nest verify/named: the outcome names that member and its label, once (${JSON.stringify(named)})`);
+  const v = applyVerdict(res);
+  ok(!v.ok, `nest verify/verdict: the update does not read as clean (${v.headline})`);
+}
+
 section('state props — the Rows and Textarea gaining their state props (#2708, owner Q351 A) leave a built file current');
 for (const [D, gained] of [['checkbox-row', ['disabled']], ['radio-row', ['disabled', 'readOnly']], ['switch-row', ['disabled']], ['textarea', ['label', 'onChange', 'helpText', 'required', 'disabled', 'readOnly', 'isPending', 'id', 'name']]] as const) {
   // THE FILE AS A BUILD AT MAIN BEFORE #2708 LEFT IT: today's def with the gained props taken back out. The props
