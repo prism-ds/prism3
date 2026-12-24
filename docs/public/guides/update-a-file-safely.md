@@ -208,7 +208,7 @@ The group says so: "Panels edited by hand stay. Adding usage panels in Docs draw
 
 Specs work the same way: while Docs › Specs is set to **None**, the tab lists each spec nobody has changed, and one edited by hand stays. Going back to **Chosen components** finds the components you had chosen (picking a component while Docs is on **None** starts a new list instead), and the next update draws the ones that were removed. <!-- src: apps/studio/src/state/update-file.ts@"cleanSpecLine: 'Spec".."cleanSpecsKeep: 'Specs" -->
 
-Before it removes a usage panel or a spec, the tab saves a named version. <!-- src: apps/plugin/src/main.ts@"await saveVersion(figma, { run: 'panels', specs });"#23178d8f --> A copy of one that you placed elsewhere stays: Prism3 removes and redraws only the frame it drew. <!-- src: apps/plugin/src/spec-tag.ts@"export const tagIsOwn"#754acc1f -->
+Before it removes a usage panel or a spec, the tab saves a named version. <!-- src: apps/plugin/src/main.ts@"await saveVersion(figma, { run: 'panels', specs });"#142cec82 --> A copy of one that you placed elsewhere stays: Prism3 removes and redraws only the frame it drew. <!-- src: apps/plugin/src/spec-tag.ts@"export const tagIsOwn"#754acc1f -->
 
 ### When a custom mode becomes a brand
 

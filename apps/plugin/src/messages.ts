@@ -216,8 +216,9 @@ export type UiToMain =
    *  as-built ledger (Q2909.8 A). Answered with one `file-sets`. A read; never refused by the run guard. Sent after load
    *  too, so the panel knows what is due at rest. `input` is the brand the panel holds, which the due read measures
    *  against (Q699 A): a lever changed in the panel shows its sets as due before Apply
-   *  Theme writes it. Absent (the main thread's own read at load), the file's stored brand. */
-  | { type: 'file-sets-request'; input?: BrandInput }
+   *  Theme writes it. Absent (the main thread's own read at load), the file's stored brand. `seq` (#5083) comes back on the
+   *  answer, since two reads out at once can be answered in either order. */
+  | { type: 'file-sets-request'; input?: BrandInput; seq?: number }
   /** #3081 Q810 A: Update file's badge, recounted live: what is due against `input`, the brand the panel holds, and
    *  whether the file holds that brand. Answered with one `file-due` carrying the same `seq`. A read; never refused by the
    *  run guard. The panel sends it debounced, after a setting changes and after a write's verdict. */
@@ -815,6 +816,8 @@ export type MainToUi =
    *  `error` when the file could not be read; then `present` is empty and `setUp` false. */
   /** #6013: `newer`: a newer Prism3 wrote the file, so nothing is due or offered, and `error` says why, in the words to show. */
   | { type: 'file-sets'; present: string[]; setUp: boolean; error?: string; newer?: true;
+      /** #5083: the `seq` of the `file-sets-request` this answers. Absent on the host's own reads after open. */
+      seq?: number;
       /** #4100: how many Prism3 icons the file holds that nothing builds any more. Absent when none. */
       retired?: number;
       /** #5415: once a cover is added in Docs, that it is to draw or to bring current. Absent otherwise. */
@@ -870,7 +873,7 @@ export type MainToUi =
   /** #3137 Q3137.7 A: the answer to `panels-clean`. A preview (`applied` false) gives `drawn`, the live panels, and
    *  `removable`, those still as drawn; a removal gives `removed` and `kept`, the edited panels left. `error` when the
    *  file could not be read or the host refused a removal, and then `ok` is false. */
-  | { type: 'panels-clean-result'; of?: 'specs'; ok: boolean; applied: boolean; drawn: number; removable: number; removed: number; kept: number; error?: string;
+  | { type: 'panels-clean-result'; of?: 'specs' | 'tables'; ok: boolean; applied: boolean; drawn: number; removable: number; removed: number; kept: number; error?: string;
       /** #6015: how many a removal tried and could not remove. */ failed?: number;
       /** #6015: `drawn` and `removable` are not a reading: the file could not be counted. */ uncounted?: true;
       /** #5198 slice 4: the removable panels by set: the set's id, its name as the file holds it, and how many panels a
