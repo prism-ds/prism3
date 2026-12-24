@@ -33,7 +33,8 @@ import { restorePlacement, stripPlacement } from './window-place';
 import type { Point, WindowAt } from './window-place';
 import type { MainToUi, UiToMain, StyleGuideOptions, RunProgressKind, PruneGroups, PruneHold } from './messages';
 import { createRunGuard, guardFor, writes, busyMessage } from './run-guard';
-import { announces, agentStartLine, agentDoneNotice, AGENT_KEPT_ON_LINE, AGENT_DONE_MS } from './agent-run-notice';
+import { announces, agentDoneNotice } from './agent-run-notice';
+import { tellFigma, tellFigmaDev, type NoticeId } from './notices';
 import type { WriteCmd } from './run-guard';
 import { strandedCollections, ownedModeIds } from './write-figma';
 import { classifyFile, libraryFileOf, outcomeOf, probeFile, type FileKindApi } from './file-kind';
@@ -110,7 +111,7 @@ import { createActivityLog, type ActivityProblem } from './activity-log';
 import { createKeptEdits } from './kept-edits';
 import { HISTORY_KEY, keepRun, readHistory, runnerName, type KeptRun } from './history-record';
 import { runNotice } from './run-notice';
-import { showAddNotice, type AddKind } from './add-notice';
+import type { AddKind } from './add-notice';
 import { createDispatcher, componentCensus } from './agent-dispatch';
 import type { ReadHost, ContextFacts } from './agent-reads';
 import type { WriteHost } from './agent-write-guard';
@@ -1940,6 +1941,9 @@ const nowYielding = async (now: (def: string) => LedgerEntry | null, ids: readon
 const queueRoot = (): QueueRoot => figma.root as unknown as QueueRoot;
 const queueable = (id: string): boolean => componentDefs.some((d) => d.id === id && !!d.figmaProperties);
 const queuedFor = (present: readonly string[]): string[] => visibleOf(readQueue(queueRoot()), queueable, present);
+/** Say a line in Figma's own toast, from the list (`notices.ts`, #5484). */
+const hostToast: Parameters<typeof tellFigma>[0] = (m, o) => figma.notify(m, o);
+const sayNotice = <K extends NoticeId>(id: K, args: Parameters<typeof tellFigma<K>>[2], action?: () => void): { cancel: () => void } | null => tellFigma(hostToast, id, args, action);
 /** #4541 (owner decision 2026-12-17: refuse): Documentation's save and the add queue write the file root, so while a run
  *  holds the file (`guard`, any write, the panel's or an agent's) they are refused and write nothing. The words are the
  *  busy refusal's (`busyMessage`), naming the run that holds the file. The panel hears them as a host notice, since its
@@ -1949,7 +1953,7 @@ const refusedWhileHeld = (sink: ActionSink): string | null => {
   const held = guard.held();
   const message = held ? busyMessage(held) : newerFileMessage(figma.root); // #6013
   if (!message) return null;
-  if (sink === uiSink) { try { figma.notify(message); } catch { /* a host without notices: the control still goes back */ } }
+  if (sink === uiSink) { if (held) sayNotice('file-held', [held]); else sayNotice('file-newer-save', [message]); }
   return message;
 };
 /** The panel's queue write: set or clear `ids`' keys, then clear the keys a read leaves out (the sets the file holds,
@@ -2129,7 +2133,7 @@ let newerSaid = false;
 const asNewer = (m: Extract<MainToUi, { type: 'file-sets' }>): Extract<MainToUi, { type: 'file-sets' }> => {
   const error = newerFileMessage(figma.root);
   if (!error) return m;
-  if (!newerSaid) { newerSaid = true; try { figma.notify(error, { timeout: 10000 }); } catch { /* a host without notices */ } }
+  if (!newerSaid) { newerSaid = true; sayNotice('file-newer', [error]); }
   return { type: 'file-sets', present: m.present, setUp: m.setUp, due: {}, queued: [], error, newer: true, ...(m.partial ? { partial: true as const } : {}), ...(m.atOpen ? { atOpen: true as const } : {}) };
 };
 /** `atOpen`: the read after open (#3110), as against an answer to the panel's own `file-sets-request`. It now yields, so
@@ -3250,7 +3254,7 @@ const refusal = (cmd: WriteCmd, agent: boolean, held: WriteCmd): MainToUi => ({ 
  *  every page that can ask shows the refusal. */
 const newerRefusal = (cmd: WriteCmd, agent: boolean): (MainToUi & { type: 'refused' }) | null => {
   const message = cmd === 'set-properties' ? null : newerFileMessage(figma.root);
-  if (message && !agent) try { figma.notify(message, { timeout: 10000 }); } catch { /* a host without notices */ }
+  if (message && !agent) sayNotice('file-newer', [message]);
   return message ? { type: 'refused', code: 'newer-file', cmd, agent, message, held: cmd } : null;
 };
 /** #4158: close the undo step the plugin's earlier actions are in. A host without it (a Node shim) has nothing to close. */
@@ -3594,12 +3598,12 @@ let agentCmd: string | null = null;
 /** Whether that command is an update's check: it writes nothing, reads no Stop and runs to its end (#4994). */
 let agentCheck = false;
 /** #2368: the announced agent run, with its start notice, until the link publishes its result. */
-let announced: { id: string; cmd: string; notice: NotificationHandler | null } | null = null;
+let announced: { id: string; cmd: string; notice: { cancel: () => void } | null } | null = null;
 /** #4864: the last add's notice (Docs', and Components' since #4940), cancelled by the next add's (`add-notice.ts`); never
  *  an agent's or a run's. */
-let addNotice: NotificationHandler | null = null;
+let addNotice: { cancel: () => void } | null = null;
 /** Show a kept add's notice, one at a time; View updates opens Update file. */
-const addNoticeOf = (kind: AddKind): void => { addNotice = showAddNotice((m, o) => figma.notify(m, o), addNotice, kind, () => { setMinimized(false); postToUi({ type: 'open-update-file' }); }); };
+const addNoticeOf = (kind: AddKind): void => { try { addNotice?.cancel(); } catch { /* already gone */ } addNotice = sayNotice(kind === 'again' ? 'add-again' : 'add-kept', [], () => { setMinimized(false); postToUi({ type: 'open-update-file' }); }); };
 /** #4690: every command this build answers, in `status`'s order. A dev build answers its dev commands after the stable
  *  ones (#2530); a release build's list has `scan-facts` only, which ships in both released plugins since #2075 S2
  *  (Q-SA11 A). Read at call time, like every `PRISM3_DEV` branch. The link publishes
@@ -3635,9 +3639,7 @@ const dispatch = createDispatcher({
       ...(busy ? { busy: true as const } : {}) });
     if (busy) {
       try { announced?.notice?.cancel(); } catch { /* a notice; never fails the command */ }
-      let notice: NotificationHandler | null = null;
-      try { notice = figma.notify(agentStartLine(cmd), { timeout: Infinity }); } catch { /* a notice; see above */ }
-      announced = { id, cmd, notice };
+      announced = { id, cmd, notice: sayNotice('agent-running', [cmd]) };
     }
   },
   onFinish: (id, cmd) => { agentCmd = null; agentStop.finish(id); postToUi({ type: 'agent-finished', id, cmd }); },
@@ -3748,7 +3750,7 @@ export const agentLink = createAgentLink({
     if (!done || !announced) return;
     try { announced.notice?.cancel(); } catch { /* a notice; never fails the command */ }
     announced = null;
-    try { figma.notify(done.message, { timeout: done.timeout }); } catch { /* a notice; see above */ }
+    sayNotice(state.lastCommand?.ok ? 'agent-finished' : 'agent-unfinished', [done]);
   },
 });
 // Closing the plugin ends the session, so the link record goes (#4735) — an agent reading no `link` then knows
@@ -3770,7 +3772,7 @@ onUiMessage((msg: UiToMain) => {
           .then((v: unknown) => {
             if (v !== true || agentLinkSwitched) return;
             agentLink.setOn(true);
-            try { figma.notify(AGENT_KEPT_ON_LINE, { timeout: AGENT_DONE_MS }); } catch { /* a notice; the switch shows it on */ }
+            tellFigmaDev(hostToast, 'agent-link-kept');
           }).catch(() => {/* storage unavailable: off */});
       }
       void sendThemePref();
@@ -3865,7 +3867,7 @@ onUiMessage((msg: UiToMain) => {
     case 'run-ended': {
       // #533 (Q110 A): a short completion notice, only while minimized to the strip; the detail stays in Activity.
       const n = runNotice(msg.line, beforeStrip !== null);
-      if (n) figma.notify(n.message, { timeout: n.timeout, button: { text: n.action, action: () => { setMinimized(false); } } });
+      if (n) sayNotice('run-ended', [n], () => { setMinimized(false); });
       return;
     }
     case 'hand-edits-request':
