@@ -28139,6 +28139,15 @@ arm: {
         && !/aria-required (is|are) set/.test(aria) && aria.split('aria-required').length === 2,
         `Q-FL2.1 slider's required prop carries "required" in each thumb's accessible name and sets no aria-required, in its prop description and accessibility.aria (got ${r ? `${r.type} ${String(r.default)}: ${r.description}` : 'none'} / aria: ${aria})`);
     }
+    // #5687: a code-only note that says which keys are "bound in `tokens`" names keys the definition has. Button's ring
+    // note kept `focus-ring` after #4553 removed it.
+    {
+      const claims = componentDefs.flatMap((d) => (d.anatomy?.codeOnly ?? []).flatMap((c) => [...c.description.matchAll(/((?:`[\w.-]+`(?:, and |, | and )?)+) (?:is|are) bound in `tokens`/g)]
+        .flatMap((m) => [...m[1].matchAll(/`([\w.-]+)`/g)].map((k) => ({ id: d.id, key: k[1] })))));
+      const gone = claims.filter(({ id, key }) => !(key in (componentDefs.find((d) => d.id === id)!.tokens ?? {}))).map(({ id, key }) => `${id}: ${key}`);
+      ok(claims.some((x) => x.id === 'button' && x.key === 'ring-width') && gone.length === 0,
+        `#5687 every key a code-only note says is bound in \`tokens\` is one the definition has (${claims.length} read; not there: ${gone.join(', ') || 'none'})`);
+    }
     // D3699.1 B / D3699.2 (#3699 follow-up): the two descriptions of a thumb's name carry the ", required" rule, and
     // it applies to custom thumbLabels too (the clause follows "when not set", not inside it). Literals: the owner's
     // approved clause, so a description that drops it, or rewords it, fails here.
