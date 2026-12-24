@@ -45,6 +45,7 @@ export const COLOR = {
   bad: { token: 'color.foreground.danger-subtle', site: '--bad' },
   badInk: { token: 'color.text.danger', site: '--on-bad' },
   focus: { token: 'color.border.focus', site: '--focus', sheet: false },
+  edge: { token: 'color.border.secondary', site: '--edge', sheet: false },
   raised: { token: 'color.foreground.raised', site: '--raised', sheet: false },
   scrim: { token: 'color.scrim.default', site: '--scrim', sheet: false },
 } as const;
