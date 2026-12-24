@@ -34678,8 +34678,8 @@ console.log(`\n#6328 — in a very short window everything under the top bar scr
 // its top; and a window 400 tall is as it was.
 // MUTATIONS, each → its arm, by name: `syncShort` never sets `data-short` → the half arm; the short bar's `position: sticky`
 // off → the bar arm; `scrollPaddingTop` not set → the reach arm; `root.scrollTop = at?.levers ?? 0` added as a page mounts (its kept
-// place put back) → the first-one-again arm; `paneTop`'s keep dropped from `syncShort` → the resize arm; `SHORT_BELOW` 401 → the 400 arm;
-// `syncShort(panes)` before the panes split dropped → the zoom-out arm; the frame's `overflow: hidden auto` → the sideways arm.
+// place put back) → the first-one-again arm; `syncShort`'s last line dropped → the resize arm; `SHORT_BELOW` 401 → the 400 arm;
+// the short frame's CSS put back on `[data-panes="one"]` → the zoom-out arm; the frame's `overflow: hidden auto` → the sideways arm.
 const shortRead = (page) => page.evaluate(() => {
   const q = (s) => document.querySelector(s), drawn = (n) => !!n && n.getClientRects().length > 0;
   const bar = q('[data-p3="top-bar"]').getBoundingClientRect(), pane = [q('[data-p3="levers-pane"]'), q('[data-p3="preview-body"]')].find(drawn), p = pane.getBoundingClientRect();

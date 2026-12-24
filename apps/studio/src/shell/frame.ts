@@ -625,20 +625,20 @@ export const mountFrame = (app: HTMLElement, opts: {
    *  hidden one at narrow widths reads 0) keeps what it had. Nothing persists it: a reload starts afresh. */
   const scrollMemo = new Map<NewPageKey, { levers: number; preview: number }>();
   const drawn = (n: HTMLElement): boolean => n.getClientRects().length > 0;
-  /** #6328: where a pane is scrolled to. In a short window the frame scrolls in its place, so a pane's top is where it
-   *  reaches the bar, and a pane at its own top reads 0 with the title row still in view. */
-  const paneRest = (n: HTMLElement): number => root.scrollTop + n.getBoundingClientRect().top - bar.getBoundingClientRect().bottom;
-  const paneTop = (n: HTMLElement): number => (root.dataset.short === 'true' ? Math.max(0, root.scrollTop - paneRest(n)) : n.scrollTop);
-  /** Turn the short layout on or off, and keep what the pane on screen shows where it was. `panes` is what the window is
-   *  about to show: the place is read before both panes show, since the frame stops scrolling as they do. */
-  const syncShort = (panes = root.dataset.panes): void => {
+  /** #6328: how far a pane is scrolled. In a short window the frame scrolls in its place, so it is how far the pane's top
+   *  has gone up past the bar. */
+  const paneTop = (n: HTMLElement): number => ('short' in root.dataset ? Math.max(0, bar.getBoundingClientRect().bottom - n.getBoundingClientRect().top) : n.scrollTop);
+  /** Turn the short layout on or off, and keep the pane on screen where it was. The frame scrolls for as long as `data-short`
+   *  is on, so the place can still be read once the window shows both panes. */
+  const syncShort = (): void => {
     if (!drawn(root)) return;   // minimized: the strip's own window is short, and the frame is not in it
-    const short = innerHeight < SHORT_BELOW && panes === 'one' && root.dataset.panes === 'one';
-    if (short === (root.dataset.short === 'true')) return;
-    const at = [levers, previewBody].filter(drawn).map((n) => [n, paneTop(n)] as const);
-    if (short) root.dataset.short = 'true'; else { root.scrollTop = 0; delete root.dataset.short; }
+    const short = root.dataset.panes === 'one' && innerHeight < SHORT_BELOW;
+    if (short === 'short' in root.dataset) return;
+    const n = [levers, previewBody].find(drawn), top = n ? paneTop(n) : 0;
+    root.scrollTop = 0;
+    root.toggleAttribute('data-short', short);
     syncSticky();
-    for (const [n, top] of at) if (short) root.scrollTop = top > 0 ? top + paneRest(n) : 0; else n.scrollTop = top;
+    if (n && top) if (short) root.scrollTop = top + n.getBoundingClientRect().top - bar.offsetHeight; else n.scrollTop = top;
   };
   const unmountPanes = (): void => {
     if (mounted) {
@@ -889,7 +889,7 @@ export const mountFrame = (app: HTMLElement, opts: {
     const sticky = getComputedStyle(head).display === 'contents' ? bar : head;
     document.documentElement.style.setProperty('--chrome-h', `${sticky.offsetHeight}px`);
     // #6328: the short layout's first row, and what a scroll into view stops under, are the bar's own height.
-    const short = root.dataset.short === 'true' && root.dataset.layout === 'panes';
+    const short = 'short' in root.dataset && root.dataset.layout === 'panes';
     root.style.scrollPaddingTop = short ? `${bar.offsetHeight + 8}px` : '';   // and room for the focus ring
     root.style.gridTemplateRows = short ? `${bar.offsetHeight}px repeat(5, max-content)` : '';
   };
@@ -966,9 +966,7 @@ export const mountFrame = (app: HTMLElement, opts: {
     const w = app.getBoundingClientRect().right - root.getBoundingClientRect().left;
     const tier = w <= NARROW_MAX ? 'narrow' : 'wide';
     if (root.dataset.w !== tier) { root.dataset.w = tier; fullWidth = null; }
-    const panes = w <= ONE_PANE_MAX ? 'one' : 'two';
-    syncShort(panes);
-    root.dataset.panes = panes;
+    root.dataset.panes = w <= ONE_PANE_MAX ? 'one' : 'two';
     syncShort();
     fitBar();
     fitSwitch();

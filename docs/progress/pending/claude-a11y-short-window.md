@@ -9,5 +9,5 @@ of its own, or in a flex column no taller than the window, it scrolled away. The
 measured height. The panes stay their own scrollers in every other window, so `paneTop` translates between the two and the settings hold
 their place as the window crosses 400. A window that shows both panes keeps its two scrollers: scrolling the settings would carry the
 preview away from the edit it shows.
-The place is read before the window splits into two panes, not after: by then the frame has stopped scrolling and reads 0, which is what zooming
-back out from 400% did in review.
+The frame scrolls for as long as `data-short` is on, whatever the panes do, so the place can still be read as the window splits into two. Tied to one pane,
+it had stopped scrolling by then and read 0, which is what zooming back out from 400% did in review.
