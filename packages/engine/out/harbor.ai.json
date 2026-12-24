@@ -528,12 +528,15 @@
       ]
     },
     "foreground.brand-subtle": {
-      "$description": "Subtle brand tint surface — banners, badges, selected rows",
+      "$description": "Subtle brand tint surface — the solid brand fill at `opacity.10`, see-through, for banners, badges and selected rows",
       "meaning": "Brand identity (low-emphasis)",
       "when_to_use": "Tint for a quiet brand banner or a selected row.",
-      "avoid_when": "Do not use as a solid brand fill (use `foreground.brand`) or for brand ink (use `text.brand`). It is see-through in dark mode, so its contrast depends on what is behind it. Place it on `background.primary`, `background.secondary`, `foreground.primary` or `foreground.raised` only: over `foreground.tertiary`, `text.brand` is below 4.5:1 in dark mode.",
+      "avoid_when": "Do not use as a solid brand fill (use `foreground.brand`) or for brand ink (use `text.brand`). It is see-through in light and dark modes, so its contrast depends on what is behind it. Place it on `background.primary`, `background.secondary`, `foreground.primary` or `foreground.raised` only: over `foreground.tertiary`, `text.brand` is below 4.5:1 in light and dark modes.",
       "mode_overrides": {
-        "light": "{hds.core.palette.primary.100}",
+        "light": {
+          "color": "{hds.color.foreground.brand}",
+          "opacity": "{hds.opacity.10}"
+        },
         "dark": {
           "color": "{hds.color.foreground.brand}",
           "opacity": "{hds.opacity.20}"
@@ -549,7 +552,7 @@
         {
           "token": "text.brand",
           "min": "4.5:1",
-          "ratio": 4.93,
+          "ratio": 1.21,
           "composited_over": [
             "background.primary",
             "background.secondary",
@@ -561,7 +564,7 @@
         {
           "token": "icon.brand",
           "min": "4.5:1",
-          "ratio": 4.93,
+          "ratio": 1.21,
           "composited_over": [
             "background.primary",
             "background.secondary",
@@ -573,12 +576,15 @@
       ]
     },
     "foreground.success-subtle": {
-      "$description": "Subtle success tint surface — banners, badges, selected rows",
+      "$description": "Subtle success tint surface — the solid success fill at `opacity.10`, see-through, for banners, badges and selected rows",
       "meaning": "Success / positive signaling (low-emphasis)",
       "when_to_use": "Tint for a quiet success banner or badge.",
-      "avoid_when": "Do not use as a solid success fill (use `foreground.success`) or for success ink (use `text.success`). It is see-through in dark mode, so its contrast depends on what is behind it. Place it on `background.primary`, `background.secondary`, `foreground.primary` or `foreground.raised` only: over `foreground.tertiary`, `text.success` is below 4.5:1 in dark mode.",
+      "avoid_when": "Do not use as a solid success fill (use `foreground.success`) or for success ink (use `text.success`). It is see-through in light and dark modes, so its contrast depends on what is behind it. Place it on `background.primary`, `background.secondary`, `foreground.primary` or `foreground.raised` only: over `foreground.tertiary`, `text.success` is below 4.5:1 in light and dark modes.",
       "mode_overrides": {
-        "light": "{hds.core.palette.success.100}",
+        "light": {
+          "color": "{hds.color.foreground.success}",
+          "opacity": "{hds.opacity.10}"
+        },
         "dark": {
           "color": "{hds.color.foreground.success}",
           "opacity": "{hds.opacity.20}"
@@ -594,7 +600,7 @@
         {
           "token": "text.success",
           "min": "4.5:1",
-          "ratio": 4.99,
+          "ratio": 1.75,
           "composited_over": [
             "background.primary",
             "background.secondary",
@@ -606,7 +612,7 @@
         {
           "token": "icon.success",
           "min": "4.5:1",
-          "ratio": 4.99,
+          "ratio": 1.75,
           "composited_over": [
             "background.primary",
             "background.secondary",
@@ -618,12 +624,15 @@
       ]
     },
     "foreground.warning-subtle": {
-      "$description": "Subtle warning tint surface — banners, badges, selected rows",
+      "$description": "Subtle warning tint surface — the solid warning fill at `opacity.10`, see-through, for banners, badges and selected rows",
       "meaning": "Warning / caution signaling (low-emphasis)",
       "when_to_use": "Tint for a quiet warning banner or badge.",
-      "avoid_when": "Do not use as a solid warning fill (use `foreground.warning`) or for warning ink (use `text.warning`). It is see-through in dark mode, so its contrast depends on what is behind it. Place it on `background.primary`, `background.secondary`, `foreground.primary` or `foreground.raised` only: over `foreground.tertiary`, `text.warning` is below 4.5:1 in dark mode.",
+      "avoid_when": "Do not use as a solid warning fill (use `foreground.warning`) or for warning ink (use `text.warning`). It is see-through in light and dark modes, so its contrast depends on what is behind it. Place it on `background.primary`, `background.secondary`, `foreground.primary` or `foreground.raised` only: over `foreground.tertiary`, `text.warning` is below 4.5:1 in light and dark modes.",
       "mode_overrides": {
-        "light": "{hds.core.palette.warning.100}",
+        "light": {
+          "color": "{hds.color.foreground.warning}",
+          "opacity": "{hds.opacity.10}"
+        },
         "dark": {
           "color": "{hds.color.foreground.warning}",
           "opacity": "{hds.opacity.20}"
@@ -639,7 +648,7 @@
         {
           "token": "text.warning",
           "min": "4.5:1",
-          "ratio": 4.84,
+          "ratio": 1.76,
           "composited_over": [
             "background.primary",
             "background.secondary",
@@ -651,7 +660,7 @@
         {
           "token": "icon.warning",
           "min": "4.5:1",
-          "ratio": 4.84,
+          "ratio": 1.76,
           "composited_over": [
             "background.primary",
             "background.secondary",
@@ -663,12 +672,15 @@
       ]
     },
     "foreground.danger-subtle": {
-      "$description": "Subtle danger tint surface — banners, badges, selected rows",
+      "$description": "Subtle danger tint surface — the solid danger fill at `opacity.10`, see-through, for banners, badges and selected rows",
       "meaning": "Destructive / error signaling (low-emphasis)",
       "when_to_use": "Tint for a quiet danger banner or badge.",
-      "avoid_when": "Do not use as a solid danger fill (use `foreground.danger`) or for danger ink (use `text.danger`). It is see-through in dark mode, so its contrast depends on what is behind it. Place it on `background.primary`, `background.secondary`, `foreground.primary` or `foreground.raised` only: over `foreground.tertiary`, `text.danger` is below 4.5:1 in dark mode.",
+      "avoid_when": "Do not use as a solid danger fill (use `foreground.danger`) or for danger ink (use `text.danger`). It is see-through in light and dark modes, so its contrast depends on what is behind it. Place it on `background.primary`, `background.secondary`, `foreground.primary` or `foreground.raised` only: over `foreground.tertiary`, `text.danger` is below 4.5:1 in light and dark modes.",
       "mode_overrides": {
-        "light": "{hds.core.palette.danger.100}",
+        "light": {
+          "color": "{hds.color.foreground.danger}",
+          "opacity": "{hds.opacity.10}"
+        },
         "dark": {
           "color": "{hds.color.foreground.danger}",
           "opacity": "{hds.opacity.20}"
@@ -684,7 +696,7 @@
         {
           "token": "text.danger",
           "min": "4.5:1",
-          "ratio": 4.93,
+          "ratio": 1.8,
           "composited_over": [
             "background.primary",
             "background.secondary",
@@ -696,7 +708,7 @@
         {
           "token": "icon.danger",
           "min": "4.5:1",
-          "ratio": 4.93,
+          "ratio": 1.8,
           "composited_over": [
             "background.primary",
             "background.secondary",
@@ -708,12 +720,15 @@
       ]
     },
     "foreground.info-subtle": {
-      "$description": "Subtle info tint surface — banners, badges, selected rows",
+      "$description": "Subtle info tint surface — the solid info fill at `opacity.10`, see-through, for banners, badges and selected rows",
       "meaning": "Informational signaling (low-emphasis)",
       "when_to_use": "Tint for a quiet info banner or badge.",
-      "avoid_when": "Do not use as a solid info fill (use `foreground.info`) or for info ink (use `text.info`). It is see-through in dark mode, so its contrast depends on what is behind it. Place it on `background.primary`, `background.secondary`, `foreground.primary` or `foreground.raised` only: over `foreground.tertiary`, `text.info` is below 4.5:1 in dark mode.",
+      "avoid_when": "Do not use as a solid info fill (use `foreground.info`) or for info ink (use `text.info`). It is see-through in light and dark modes, so its contrast depends on what is behind it. Place it on `background.primary`, `background.secondary`, `foreground.primary` or `foreground.raised` only: over `foreground.tertiary`, `text.info` is below 4.5:1 in light and dark modes.",
       "mode_overrides": {
-        "light": "{hds.core.palette.info.100}",
+        "light": {
+          "color": "{hds.color.foreground.info}",
+          "opacity": "{hds.opacity.10}"
+        },
         "dark": {
           "color": "{hds.color.foreground.info}",
           "opacity": "{hds.opacity.20}"
@@ -729,7 +744,7 @@
         {
           "token": "text.info",
           "min": "4.5:1",
-          "ratio": 4.86,
+          "ratio": 1.78,
           "composited_over": [
             "background.primary",
             "background.secondary",
@@ -741,7 +756,7 @@
         {
           "token": "icon.info",
           "min": "4.5:1",
-          "ratio": 4.86,
+          "ratio": 1.78,
           "composited_over": [
             "background.primary",
             "background.secondary",
@@ -1179,10 +1194,10 @@
     "interactive.primary.text.rest": {
       "$description": "primary interactive ink — rest (outline / text appearance)",
       "meaning": "Interactivity / actions",
-      "when_to_use": "The ink for outline and text primary interactive elements (no fill behind it). Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.raised`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
+      "when_to_use": "The ink for outline and text primary interactive elements (no fill behind it). Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary` and `foreground.raised`. Below 4.5:1 on `foreground.tertiary` in at least one mode.",
       "avoid_when": "Do not use on a filled primary control (use `interactive.primary.on-fill`).",
       "mode_overrides": {
-        "light": "{hds.core.palette.primary.600}",
+        "light": "{hds.core.palette.primary.650}",
         "dark": "{hds.core.palette.primary.350}",
         "hc-light": "{hds.core.palette.primary.650}",
         "hc-dark": "{hds.core.palette.primary.250}"
@@ -1190,14 +1205,16 @@
       "sits_on": [
         "background.primary",
         "background.secondary",
+        "background.tertiary",
         "foreground.primary",
+        "foreground.secondary",
         "foreground.raised"
       ],
       "contrast_with": [
         {
           "token": "background.primary",
           "min": "4.5:1",
-          "ratio": 5.58,
+          "ratio": 6.81,
           "requirement": "MUST clear 4.5:1 against `background.primary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -1205,10 +1222,10 @@
     "interactive.primary.icon.rest": {
       "$description": "primary interactive icon ink — rest (the glyph in an outline / ghost / text control)",
       "meaning": "Interactivity / actions",
-      "when_to_use": "The icon for outline and text primary interactive elements (no fill behind it). Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.raised`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
+      "when_to_use": "The icon for outline and text primary interactive elements (no fill behind it). Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary` and `foreground.raised`. Below 4.5:1 on `foreground.tertiary` in at least one mode.",
       "avoid_when": "Do not use on a filled primary control (use `interactive.primary.on-fill`).",
       "mode_overrides": {
-        "light": "{hds.core.palette.primary.600}",
+        "light": "{hds.core.palette.primary.650}",
         "dark": "{hds.core.palette.primary.350}",
         "hc-light": "{hds.core.palette.primary.650}",
         "hc-dark": "{hds.core.palette.primary.250}"
@@ -1216,14 +1233,16 @@
       "sits_on": [
         "background.primary",
         "background.secondary",
+        "background.tertiary",
         "foreground.primary",
+        "foreground.secondary",
         "foreground.raised"
       ],
       "contrast_with": [
         {
           "token": "background.primary",
           "min": "4.5:1",
-          "ratio": 5.58,
+          "ratio": 6.81,
           "requirement": "MUST clear 4.5:1 against `background.primary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -1234,7 +1253,7 @@
       "when_to_use": "The ink for outline and text primary interactive elements (no fill behind it) on pointer hover. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary`, `foreground.tertiary` and `foreground.raised`.",
       "avoid_when": "Do not use on a filled primary control (use `interactive.primary.on-fill`).",
       "mode_overrides": {
-        "light": "{hds.core.palette.primary.700}",
+        "light": "{hds.core.palette.primary.750}",
         "dark": "{hds.core.palette.primary.250}",
         "hc-light": "{hds.core.palette.primary.750}",
         "hc-dark": "{hds.core.palette.primary.150}"
@@ -1252,7 +1271,7 @@
         {
           "token": "background.primary",
           "min": "4.5:1",
-          "ratio": 8.19,
+          "ratio": 9.69,
           "requirement": "MUST clear 4.5:1 against `background.primary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -1263,7 +1282,7 @@
       "when_to_use": "The icon for outline and text primary interactive elements (no fill behind it) on pointer hover. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary`, `foreground.tertiary` and `foreground.raised`.",
       "avoid_when": "Do not use on a filled primary control (use `interactive.primary.on-fill`).",
       "mode_overrides": {
-        "light": "{hds.core.palette.primary.700}",
+        "light": "{hds.core.palette.primary.750}",
         "dark": "{hds.core.palette.primary.250}",
         "hc-light": "{hds.core.palette.primary.750}",
         "hc-dark": "{hds.core.palette.primary.150}"
@@ -1281,7 +1300,7 @@
         {
           "token": "background.primary",
           "min": "4.5:1",
-          "ratio": 8.19,
+          "ratio": 9.69,
           "requirement": "MUST clear 4.5:1 against `background.primary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -1292,7 +1311,7 @@
       "when_to_use": "The ink for outline and text primary interactive elements (no fill behind it) while pressed. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary`, `foreground.tertiary` and `foreground.raised`.",
       "avoid_when": "Do not use on a filled primary control (use `interactive.primary.on-fill`).",
       "mode_overrides": {
-        "light": "{hds.core.palette.primary.800}",
+        "light": "{hds.core.palette.primary.850}",
         "dark": "{hds.core.palette.primary.150}",
         "hc-light": "{hds.core.palette.primary.850}",
         "hc-dark": "{hds.core.palette.primary.050}"
@@ -1310,7 +1329,7 @@
         {
           "token": "background.primary",
           "min": "4.5:1",
-          "ratio": 11.49,
+          "ratio": 13.1,
           "requirement": "MUST clear 4.5:1 against `background.primary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -1321,7 +1340,7 @@
       "when_to_use": "The icon for outline and text primary interactive elements (no fill behind it) while pressed. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary`, `foreground.tertiary` and `foreground.raised`.",
       "avoid_when": "Do not use on a filled primary control (use `interactive.primary.on-fill`).",
       "mode_overrides": {
-        "light": "{hds.core.palette.primary.800}",
+        "light": "{hds.core.palette.primary.850}",
         "dark": "{hds.core.palette.primary.150}",
         "hc-light": "{hds.core.palette.primary.850}",
         "hc-dark": "{hds.core.palette.primary.050}"
@@ -1339,7 +1358,7 @@
         {
           "token": "background.primary",
           "min": "4.5:1",
-          "ratio": 11.49,
+          "ratio": 13.1,
           "requirement": "MUST clear 4.5:1 against `background.primary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -1350,7 +1369,7 @@
       "when_to_use": "The border of an outline primary interactive element.",
       "avoid_when": "Do not use as ink (use `interactive.primary.text.*`) or as a page divider (use `border.primary`).",
       "mode_overrides": {
-        "light": "{hds.core.palette.primary.600}",
+        "light": "{hds.core.palette.primary.650}",
         "dark": "{hds.core.palette.primary.350}",
         "hc-light": "{hds.core.palette.primary.650}",
         "hc-dark": "{hds.core.palette.primary.250}"
@@ -1365,7 +1384,7 @@
         {
           "token": "background.primary",
           "min": "3:1",
-          "ratio": 5.58,
+          "ratio": 6.81,
           "requirement": "MUST clear 3:1 against `background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
@@ -1376,7 +1395,7 @@
       "when_to_use": "The border of an outline primary interactive element on pointer hover.",
       "avoid_when": "Do not use as ink (use `interactive.primary.text.*`) or as a page divider (use `border.primary`).",
       "mode_overrides": {
-        "light": "{hds.core.palette.primary.700}",
+        "light": "{hds.core.palette.primary.750}",
         "dark": "{hds.core.palette.primary.250}",
         "hc-light": "{hds.core.palette.primary.750}",
         "hc-dark": "{hds.core.palette.primary.150}"
@@ -1391,7 +1410,7 @@
         {
           "token": "background.primary",
           "min": "3:1",
-          "ratio": 8.19,
+          "ratio": 9.69,
           "requirement": "MUST clear 3:1 against `background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
@@ -1402,7 +1421,7 @@
       "when_to_use": "The border of an outline primary interactive element while pressed.",
       "avoid_when": "Do not use as ink (use `interactive.primary.text.*`) or as a page divider (use `border.primary`).",
       "mode_overrides": {
-        "light": "{hds.core.palette.primary.800}",
+        "light": "{hds.core.palette.primary.850}",
         "dark": "{hds.core.palette.primary.150}",
         "hc-light": "{hds.core.palette.primary.850}",
         "hc-dark": "{hds.core.palette.primary.050}"
@@ -1417,7 +1436,7 @@
         {
           "token": "background.primary",
           "min": "3:1",
-          "ratio": 11.49,
+          "ratio": 13.1,
           "requirement": "MUST clear 3:1 against `background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
@@ -1428,7 +1447,7 @@
       "when_to_use": "The shape that marks a selected or switched-on primary control: a selected tab's bar, a checked radio's ring, a selected tag's outline, a switch's off thumb, a slider's disc or the current page's underline. A thumb on a filled track takes the on-fill ink instead. It matches the label's color.",
       "avoid_when": "Do not use as ink (use `interactive.primary.text.*`) or as an outline control's edge (use `interactive.primary.border.*`).",
       "mode_overrides": {
-        "light": "{hds.core.palette.primary.600}",
+        "light": "{hds.core.palette.primary.650}",
         "dark": "{hds.core.palette.primary.350}",
         "hc-light": "{hds.core.palette.primary.650}",
         "hc-dark": "{hds.core.palette.primary.250}"
@@ -1443,7 +1462,7 @@
         {
           "token": "background.primary",
           "min": "3:1",
-          "ratio": 5.58,
+          "ratio": 6.81,
           "requirement": "MUST clear 3:1 against `background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
@@ -1454,7 +1473,7 @@
       "when_to_use": "The shape that marks a selected or switched-on primary control on pointer hover: a selected tab's bar, a checked radio's ring, a selected tag's outline, a switch's off thumb, a slider's disc or the current page's underline. A thumb on a filled track takes the on-fill ink instead. It matches the label's color.",
       "avoid_when": "Do not use as ink (use `interactive.primary.text.*`) or as an outline control's edge (use `interactive.primary.border.*`).",
       "mode_overrides": {
-        "light": "{hds.core.palette.primary.700}",
+        "light": "{hds.core.palette.primary.750}",
         "dark": "{hds.core.palette.primary.250}",
         "hc-light": "{hds.core.palette.primary.750}",
         "hc-dark": "{hds.core.palette.primary.150}"
@@ -1469,7 +1488,7 @@
         {
           "token": "background.primary",
           "min": "3:1",
-          "ratio": 8.19,
+          "ratio": 9.69,
           "requirement": "MUST clear 3:1 against `background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
@@ -1480,7 +1499,7 @@
       "when_to_use": "The shape that marks a selected or switched-on primary control while pressed: a selected tab's bar, a checked radio's ring, a selected tag's outline, a switch's off thumb, a slider's disc or the current page's underline. A thumb on a filled track takes the on-fill ink instead. It matches the label's color.",
       "avoid_when": "Do not use as ink (use `interactive.primary.text.*`) or as an outline control's edge (use `interactive.primary.border.*`).",
       "mode_overrides": {
-        "light": "{hds.core.palette.primary.800}",
+        "light": "{hds.core.palette.primary.850}",
         "dark": "{hds.core.palette.primary.150}",
         "hc-light": "{hds.core.palette.primary.850}",
         "hc-dark": "{hds.core.palette.primary.050}"
@@ -1495,7 +1514,7 @@
         {
           "token": "background.primary",
           "min": "3:1",
-          "ratio": 11.49,
+          "ratio": 13.1,
           "requirement": "MUST clear 3:1 against `background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
@@ -4774,10 +4793,10 @@
     "text.brand": {
       "$description": "brand text — 4.5:1 on `background.secondary` and on its own tint",
       "meaning": "Brand identity",
-      "when_to_use": "Brand text — e.g. a brand accent or highlighted label. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.raised`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
-      "avoid_when": "Do not use on a solid brand fill. Use `text.on-brand` there. Clears today on `foreground.raised`, but that surface sits below the contrast floor, so a brand change can drop it there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
+      "when_to_use": "Brand text — e.g. a brand accent or highlighted label. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary`, `foreground.tertiary` and `foreground.raised`.",
+      "avoid_when": "Do not use on a solid brand fill. Use `text.on-brand` there. Clears today on `background.tertiary`, `foreground.secondary`, `foreground.tertiary` and `foreground.raised`, but those surfaces sit below the contrast floor, so a brand change can drop it there.",
       "mode_overrides": {
-        "light": "{hds.core.palette.primary.600}",
+        "light": "{hds.core.palette.primary.650}",
         "dark": "{hds.core.palette.primary.300}",
         "hc-light": "{hds.core.palette.primary.700}",
         "hc-dark": "{hds.core.palette.primary.250}"
@@ -4785,7 +4804,10 @@
       "sits_on": [
         "background.primary",
         "background.secondary",
+        "background.tertiary",
         "foreground.primary",
+        "foreground.secondary",
+        "foreground.tertiary",
         "foreground.raised",
         "foreground.brand-subtle"
       ],
@@ -4793,13 +4815,13 @@
         {
           "token": "background.secondary",
           "min": "4.5:1",
-          "ratio": 4.91,
+          "ratio": 5.99,
           "requirement": "MUST clear 4.5:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         },
         {
           "token": "foreground.brand-subtle",
           "min": "4.5:1",
-          "ratio": 4.93,
+          "ratio": 1.21,
           "composited_over": [
             "background.primary",
             "background.secondary",
@@ -4813,10 +4835,10 @@
     "text.success": {
       "$description": "success text — 4.5:1 on `background.secondary` and on its own tint",
       "meaning": "Success / positive signaling",
-      "when_to_use": "Success text — e.g. a success confirmation. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.raised`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
-      "avoid_when": "Do not use on a solid success fill. Use `text.on-success` there. Clears today on `foreground.raised`, but that surface sits below the contrast floor, so a brand change can drop it there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
+      "when_to_use": "Success text — e.g. a success confirmation. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary` and `foreground.raised`. Below 4.5:1 on `foreground.tertiary` in at least one mode.",
+      "avoid_when": "Do not use on a solid success fill. Use `text.on-success` there. Clears today on `background.tertiary`, `foreground.secondary` and `foreground.raised`, but those surfaces sit below the contrast floor, so a brand change can drop it there. No contrast promise on `foreground.tertiary` — it sits below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include it.",
       "mode_overrides": {
-        "light": "{hds.core.palette.success.600}",
+        "light": "{hds.core.palette.success.650}",
         "dark": "{hds.core.palette.success.300}",
         "hc-light": "{hds.core.palette.success.750}",
         "hc-dark": "{hds.core.palette.success.250}"
@@ -4824,7 +4846,9 @@
       "sits_on": [
         "background.primary",
         "background.secondary",
+        "background.tertiary",
         "foreground.primary",
+        "foreground.secondary",
         "foreground.raised",
         "foreground.success-subtle"
       ],
@@ -4832,13 +4856,13 @@
         {
           "token": "background.secondary",
           "min": "4.5:1",
-          "ratio": 4.84,
+          "ratio": 5.85,
           "requirement": "MUST clear 4.5:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         },
         {
           "token": "foreground.success-subtle",
           "min": "4.5:1",
-          "ratio": 4.99,
+          "ratio": 1.75,
           "composited_over": [
             "background.primary",
             "background.secondary",
@@ -4852,10 +4876,10 @@
     "text.warning": {
       "$description": "warning text — 4.5:1 on `background.secondary` and on its own tint",
       "meaning": "Warning / caution signaling",
-      "when_to_use": "Warning text — e.g. a caution note. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.raised`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
-      "avoid_when": "Do not use on a solid warning fill. Use `text.on-warning` there. Clears today on `foreground.raised`, but that surface sits below the contrast floor, so a brand change can drop it there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
+      "when_to_use": "Warning text — e.g. a caution note. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary`, `foreground.tertiary` and `foreground.raised`.",
+      "avoid_when": "Do not use on a solid warning fill. Use `text.on-warning` there. Clears today on `background.tertiary`, `foreground.secondary`, `foreground.tertiary` and `foreground.raised`, but those surfaces sit below the contrast floor, so a brand change can drop it there.",
       "mode_overrides": {
-        "light": "{hds.core.palette.warning.600}",
+        "light": "{hds.core.palette.warning.650}",
         "dark": "{hds.core.palette.warning.300}",
         "hc-light": "{hds.core.palette.warning.700}",
         "hc-dark": "{hds.core.palette.warning.250}"
@@ -4863,7 +4887,10 @@
       "sits_on": [
         "background.primary",
         "background.secondary",
+        "background.tertiary",
         "foreground.primary",
+        "foreground.secondary",
+        "foreground.tertiary",
         "foreground.raised",
         "foreground.warning-subtle"
       ],
@@ -4871,13 +4898,13 @@
         {
           "token": "background.secondary",
           "min": "4.5:1",
-          "ratio": 4.86,
+          "ratio": 5.89,
           "requirement": "MUST clear 4.5:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         },
         {
           "token": "foreground.warning-subtle",
           "min": "4.5:1",
-          "ratio": 4.84,
+          "ratio": 1.76,
           "composited_over": [
             "background.primary",
             "background.secondary",
@@ -4891,10 +4918,10 @@
     "text.danger": {
       "$description": "danger text — 4.5:1 on `background.secondary` and on its own tint",
       "meaning": "Destructive / error signaling",
-      "when_to_use": "Danger text — e.g. an inline validation error. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.raised`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
-      "avoid_when": "Do not use on a solid danger fill. Use `text.on-danger` there. Clears today on `foreground.raised`, but that surface sits below the contrast floor, so a brand change can drop it there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
+      "when_to_use": "Danger text — e.g. an inline validation error. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary`, `foreground.tertiary` and `foreground.raised`.",
+      "avoid_when": "Do not use on a solid danger fill. Use `text.on-danger` there. Clears today on `background.tertiary`, `foreground.secondary`, `foreground.tertiary` and `foreground.raised`, but those surfaces sit below the contrast floor, so a brand change can drop it there.",
       "mode_overrides": {
-        "light": "{hds.core.palette.danger.600}",
+        "light": "{hds.core.palette.danger.650}",
         "dark": "{hds.core.palette.danger.300}",
         "hc-light": "{hds.core.palette.danger.700}",
         "hc-dark": "{hds.core.palette.danger.250}"
@@ -4902,7 +4929,10 @@
       "sits_on": [
         "background.primary",
         "background.secondary",
+        "background.tertiary",
         "foreground.primary",
+        "foreground.secondary",
+        "foreground.tertiary",
         "foreground.raised",
         "foreground.danger-subtle"
       ],
@@ -4910,13 +4940,13 @@
         {
           "token": "background.secondary",
           "min": "4.5:1",
-          "ratio": 4.91,
+          "ratio": 5.96,
           "requirement": "MUST clear 4.5:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         },
         {
           "token": "foreground.danger-subtle",
           "min": "4.5:1",
-          "ratio": 4.93,
+          "ratio": 1.8,
           "composited_over": [
             "background.primary",
             "background.secondary",
@@ -4930,10 +4960,10 @@
     "text.info": {
       "$description": "info text — 4.5:1 on `background.secondary` and on its own tint",
       "meaning": "Informational signaling",
-      "when_to_use": "Info text — e.g. an informational note. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.raised`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
-      "avoid_when": "Do not use on a solid info fill. Use `text.on-info` there. Clears today on `foreground.raised`, but that surface sits below the contrast floor, so a brand change can drop it there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
+      "when_to_use": "Info text — e.g. an informational note. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary`, `foreground.tertiary` and `foreground.raised`.",
+      "avoid_when": "Do not use on a solid info fill. Use `text.on-info` there. Clears today on `background.tertiary`, `foreground.secondary`, `foreground.tertiary` and `foreground.raised`, but those surfaces sit below the contrast floor, so a brand change can drop it there.",
       "mode_overrides": {
-        "light": "{hds.core.palette.info.600}",
+        "light": "{hds.core.palette.info.650}",
         "dark": "{hds.core.palette.info.300}",
         "hc-light": "{hds.core.palette.info.700}",
         "hc-dark": "{hds.core.palette.info.250}"
@@ -4941,7 +4971,10 @@
       "sits_on": [
         "background.primary",
         "background.secondary",
+        "background.tertiary",
         "foreground.primary",
+        "foreground.secondary",
+        "foreground.tertiary",
         "foreground.raised",
         "foreground.info-subtle"
       ],
@@ -4949,13 +4982,13 @@
         {
           "token": "background.secondary",
           "min": "4.5:1",
-          "ratio": 4.84,
+          "ratio": 5.89,
           "requirement": "MUST clear 4.5:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         },
         {
           "token": "foreground.info-subtle",
           "min": "4.5:1",
-          "ratio": 4.86,
+          "ratio": 1.78,
           "composited_over": [
             "background.primary",
             "background.secondary",
@@ -5084,10 +5117,10 @@
     "text.link.default": {
       "$description": "Link text — default, 4.5:1 on `background.secondary`",
       "meaning": "Interactivity / navigation",
-      "when_to_use": "Hyperlinks and interactive text. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.raised`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
-      "avoid_when": "Do not use for non-interactive text (use `text.primary`). Over a photograph, set the link in `inverse.text.primary` instead and keep its underline as the link cue, on a media veil (`veil.*`) when the photo is busy. `inverse.text.primary` flips in dark mode while the veil does not, so pick the veil for each mode and check the contrast against your own photo. Clears today on `foreground.raised`, but that surface sits below the contrast floor, so a brand change can drop it there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
+      "when_to_use": "Hyperlinks and interactive text. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary` and `foreground.raised`. Below 4.5:1 on `foreground.tertiary` in at least one mode.",
+      "avoid_when": "Do not use for non-interactive text (use `text.primary`). Over a photograph, set the link in `inverse.text.primary` instead and keep its underline as the link cue, on a media veil (`veil.*`) when the photo is busy. `inverse.text.primary` flips in dark mode while the veil does not, so pick the veil for each mode and check the contrast against your own photo. Clears today on `background.tertiary`, `foreground.secondary` and `foreground.raised`, but those surfaces sit below the contrast floor, so a brand change can drop it there. No contrast promise on `foreground.tertiary` — it sits below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include it.",
       "mode_overrides": {
-        "light": "{hds.core.palette.primary.600}",
+        "light": "{hds.core.palette.primary.650}",
         "dark": "{hds.core.palette.primary.350}",
         "hc-light": "{hds.core.palette.primary.700}",
         "hc-dark": "{hds.core.palette.primary.250}"
@@ -5095,14 +5128,16 @@
       "sits_on": [
         "background.primary",
         "background.secondary",
+        "background.tertiary",
         "foreground.primary",
+        "foreground.secondary",
         "foreground.raised"
       ],
       "contrast_with": [
         {
           "token": "background.secondary",
           "min": "4.5:1",
-          "ratio": 4.91,
+          "ratio": 5.99,
           "requirement": "MUST clear 4.5:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -5113,7 +5148,7 @@
       "when_to_use": "Hyperlinks and interactive text on pointer hover. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary`, `foreground.tertiary` and `foreground.raised`.",
       "avoid_when": "Do not use for non-interactive text (use `text.primary`). Over a photograph, set the link in `inverse.text.primary` instead and keep its underline as the link cue, on a media veil (`veil.*`) when the photo is busy. `inverse.text.primary` flips in dark mode while the veil does not, so pick the veil for each mode and check the contrast against your own photo. Clears today on `background.tertiary`, `foreground.secondary`, `foreground.tertiary` and `foreground.raised`, but those surfaces sit below the contrast floor, so a brand change can drop it there.",
       "mode_overrides": {
-        "light": "{hds.core.palette.primary.700}",
+        "light": "{hds.core.palette.primary.750}",
         "dark": "{hds.core.palette.primary.250}",
         "hc-light": "{hds.core.palette.primary.800}",
         "hc-dark": "{hds.core.palette.primary.150}"
@@ -5131,7 +5166,7 @@
         {
           "token": "background.secondary",
           "min": "4.5:1",
-          "ratio": 7.2,
+          "ratio": 8.52,
           "requirement": "MUST clear 4.5:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -5142,7 +5177,7 @@
       "when_to_use": "Hyperlinks and interactive text after it has been visited. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary`, `foreground.tertiary` and `foreground.raised`.",
       "avoid_when": "Do not use for non-interactive text (use `text.primary`). Over a photograph, set the link in `inverse.text.primary` instead and keep its underline as the link cue, on a media veil (`veil.*`) when the photo is busy. `inverse.text.primary` flips in dark mode while the veil does not, so pick the veil for each mode and check the contrast against your own photo. Clears today on `background.tertiary`, `foreground.secondary`, `foreground.tertiary` and `foreground.raised`, but those surfaces sit below the contrast floor, so a brand change can drop it there.",
       "mode_overrides": {
-        "light": "{hds.core.palette.primary.900}",
+        "light": "{hds.core.palette.primary.950}",
         "dark": "{hds.core.palette.primary.050}",
         "hc-light": "{hds.core.palette.primary.950}",
         "hc-dark": "{hds.core.palette.primary.025}"
@@ -5160,7 +5195,7 @@
         {
           "token": "background.secondary",
           "min": "4.5:1",
-          "ratio": 12.95,
+          "ratio": 13.96,
           "requirement": "MUST clear 4.5:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -5168,10 +5203,10 @@
     "text.link.focused": {
       "$description": "Link text — focused, 4.5:1 on `background.secondary`",
       "meaning": "Interactivity / navigation",
-      "when_to_use": "Hyperlinks and interactive text when keyboard-focused. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.raised`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
-      "avoid_when": "Do not use for non-interactive text (use `text.primary`). Over a photograph, set the link in `inverse.text.primary` instead and keep its underline as the link cue, on a media veil (`veil.*`) when the photo is busy. `inverse.text.primary` flips in dark mode while the veil does not, so pick the veil for each mode and check the contrast against your own photo. Clears today on `foreground.raised`, but that surface sits below the contrast floor, so a brand change can drop it there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include them.",
+      "when_to_use": "Hyperlinks and interactive text when keyboard-focused. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary` and `foreground.raised`. Below 4.5:1 on `foreground.tertiary` in at least one mode.",
+      "avoid_when": "Do not use for non-interactive text (use `text.primary`). Over a photograph, set the link in `inverse.text.primary` instead and keep its underline as the link cue, on a media veil (`veil.*`) when the photo is busy. `inverse.text.primary` flips in dark mode while the veil does not, so pick the veil for each mode and check the contrast against your own photo. Clears today on `background.tertiary`, `foreground.secondary` and `foreground.raised`, but those surfaces sit below the contrast floor, so a brand change can drop it there. No contrast promise on `foreground.tertiary` — it sits below the contrast floor. Text there needs `text.primary`, or a brand change that moves the contrast floor to include it.",
       "mode_overrides": {
-        "light": "{hds.core.palette.primary.600}",
+        "light": "{hds.core.palette.primary.650}",
         "dark": "{hds.core.palette.primary.350}",
         "hc-light": "{hds.core.palette.primary.700}",
         "hc-dark": "{hds.core.palette.primary.250}"
@@ -5179,14 +5214,16 @@
       "sits_on": [
         "background.primary",
         "background.secondary",
+        "background.tertiary",
         "foreground.primary",
+        "foreground.secondary",
         "foreground.raised"
       ],
       "contrast_with": [
         {
           "token": "background.secondary",
           "min": "4.5:1",
-          "ratio": 4.91,
+          "ratio": 5.99,
           "requirement": "MUST clear 4.5:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -5197,7 +5234,7 @@
       "when_to_use": "Hyperlinks and interactive text while pressed. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary`, `foreground.tertiary` and `foreground.raised`.",
       "avoid_when": "Do not use for non-interactive text (use `text.primary`). Over a photograph, set the link in `inverse.text.primary` instead and keep its underline as the link cue, on a media veil (`veil.*`) when the photo is busy. `inverse.text.primary` flips in dark mode while the veil does not, so pick the veil for each mode and check the contrast against your own photo. Clears today on `background.tertiary`, `foreground.secondary`, `foreground.tertiary` and `foreground.raised`, but those surfaces sit below the contrast floor, so a brand change can drop it there.",
       "mode_overrides": {
-        "light": "{hds.core.palette.primary.800}",
+        "light": "{hds.core.palette.primary.850}",
         "dark": "{hds.core.palette.primary.150}",
         "hc-light": "{hds.core.palette.primary.900}",
         "hc-dark": "{hds.core.palette.primary.050}"
@@ -5215,7 +5252,7 @@
         {
           "token": "background.secondary",
           "min": "4.5:1",
-          "ratio": 10.1,
+          "ratio": 11.51,
           "requirement": "MUST clear 4.5:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -5318,10 +5355,10 @@
     "icon.brand": {
       "$description": "brand icon — 4.5:1 on `background.secondary` and on its own tint",
       "meaning": "Brand identity",
-      "when_to_use": "Brand icons — e.g. the icon beside a brand accent or highlighted label. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.raised`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
-      "avoid_when": "Do not use on a solid brand fill. Use `icon.on-brand` there. Clears today on `foreground.raised`, but that surface sits below the contrast floor, so a brand change can drop it there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. An icon there needs `icon.primary`, or a brand change that moves the contrast floor to include them.",
+      "when_to_use": "Brand icons — e.g. the icon beside a brand accent or highlighted label. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary`, `foreground.tertiary` and `foreground.raised`.",
+      "avoid_when": "Do not use on a solid brand fill. Use `icon.on-brand` there. Clears today on `background.tertiary`, `foreground.secondary`, `foreground.tertiary` and `foreground.raised`, but those surfaces sit below the contrast floor, so a brand change can drop it there.",
       "mode_overrides": {
-        "light": "{hds.core.palette.primary.600}",
+        "light": "{hds.core.palette.primary.650}",
         "dark": "{hds.core.palette.primary.300}",
         "hc-light": "{hds.core.palette.primary.700}",
         "hc-dark": "{hds.core.palette.primary.250}"
@@ -5329,7 +5366,10 @@
       "sits_on": [
         "background.primary",
         "background.secondary",
+        "background.tertiary",
         "foreground.primary",
+        "foreground.secondary",
+        "foreground.tertiary",
         "foreground.raised",
         "foreground.brand-subtle"
       ],
@@ -5337,13 +5377,13 @@
         {
           "token": "background.secondary",
           "min": "4.5:1",
-          "ratio": 4.91,
+          "ratio": 5.99,
           "requirement": "MUST clear 4.5:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         },
         {
           "token": "foreground.brand-subtle",
           "min": "4.5:1",
-          "ratio": 4.93,
+          "ratio": 1.21,
           "composited_over": [
             "background.primary",
             "background.secondary",
@@ -5357,10 +5397,10 @@
     "icon.success": {
       "$description": "success icon — 4.5:1 on `background.secondary` and on its own tint",
       "meaning": "Success / positive signaling",
-      "when_to_use": "Success icons — e.g. the icon beside a success confirmation. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.raised`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
-      "avoid_when": "Do not use on a solid success fill. Use `icon.on-success` there. Clears today on `foreground.raised`, but that surface sits below the contrast floor, so a brand change can drop it there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. An icon there needs `icon.primary`, or a brand change that moves the contrast floor to include them.",
+      "when_to_use": "Success icons — e.g. the icon beside a success confirmation. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary` and `foreground.raised`. Below 4.5:1 on `foreground.tertiary` in at least one mode.",
+      "avoid_when": "Do not use on a solid success fill. Use `icon.on-success` there. Clears today on `background.tertiary`, `foreground.secondary` and `foreground.raised`, but those surfaces sit below the contrast floor, so a brand change can drop it there. No contrast promise on `foreground.tertiary` — it sits below the contrast floor. An icon there needs `icon.primary`, or a brand change that moves the contrast floor to include it.",
       "mode_overrides": {
-        "light": "{hds.core.palette.success.600}",
+        "light": "{hds.core.palette.success.650}",
         "dark": "{hds.core.palette.success.300}",
         "hc-light": "{hds.core.palette.success.750}",
         "hc-dark": "{hds.core.palette.success.250}"
@@ -5368,7 +5408,9 @@
       "sits_on": [
         "background.primary",
         "background.secondary",
+        "background.tertiary",
         "foreground.primary",
+        "foreground.secondary",
         "foreground.raised",
         "foreground.success-subtle"
       ],
@@ -5376,13 +5418,13 @@
         {
           "token": "background.secondary",
           "min": "4.5:1",
-          "ratio": 4.84,
+          "ratio": 5.85,
           "requirement": "MUST clear 4.5:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         },
         {
           "token": "foreground.success-subtle",
           "min": "4.5:1",
-          "ratio": 4.99,
+          "ratio": 1.75,
           "composited_over": [
             "background.primary",
             "background.secondary",
@@ -5396,10 +5438,10 @@
     "icon.warning": {
       "$description": "warning icon — 4.5:1 on `background.secondary` and on its own tint",
       "meaning": "Warning / caution signaling",
-      "when_to_use": "Warning icons — e.g. the icon beside a caution note. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.raised`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
-      "avoid_when": "Do not use on a solid warning fill. Use `icon.on-warning` there. Clears today on `foreground.raised`, but that surface sits below the contrast floor, so a brand change can drop it there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. An icon there needs `icon.primary`, or a brand change that moves the contrast floor to include them.",
+      "when_to_use": "Warning icons — e.g. the icon beside a caution note. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary`, `foreground.tertiary` and `foreground.raised`.",
+      "avoid_when": "Do not use on a solid warning fill. Use `icon.on-warning` there. Clears today on `background.tertiary`, `foreground.secondary`, `foreground.tertiary` and `foreground.raised`, but those surfaces sit below the contrast floor, so a brand change can drop it there.",
       "mode_overrides": {
-        "light": "{hds.core.palette.warning.600}",
+        "light": "{hds.core.palette.warning.650}",
         "dark": "{hds.core.palette.warning.300}",
         "hc-light": "{hds.core.palette.warning.700}",
         "hc-dark": "{hds.core.palette.warning.250}"
@@ -5407,7 +5449,10 @@
       "sits_on": [
         "background.primary",
         "background.secondary",
+        "background.tertiary",
         "foreground.primary",
+        "foreground.secondary",
+        "foreground.tertiary",
         "foreground.raised",
         "foreground.warning-subtle"
       ],
@@ -5415,13 +5460,13 @@
         {
           "token": "background.secondary",
           "min": "4.5:1",
-          "ratio": 4.86,
+          "ratio": 5.89,
           "requirement": "MUST clear 4.5:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         },
         {
           "token": "foreground.warning-subtle",
           "min": "4.5:1",
-          "ratio": 4.84,
+          "ratio": 1.76,
           "composited_over": [
             "background.primary",
             "background.secondary",
@@ -5435,10 +5480,10 @@
     "icon.danger": {
       "$description": "danger icon — 4.5:1 on `background.secondary` and on its own tint",
       "meaning": "Destructive / error signaling",
-      "when_to_use": "Danger icons — e.g. the icon beside an inline validation error. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.raised`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
-      "avoid_when": "Do not use on a solid danger fill. Use `icon.on-danger` there. Clears today on `foreground.raised`, but that surface sits below the contrast floor, so a brand change can drop it there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. An icon there needs `icon.primary`, or a brand change that moves the contrast floor to include them.",
+      "when_to_use": "Danger icons — e.g. the icon beside an inline validation error. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary`, `foreground.tertiary` and `foreground.raised`.",
+      "avoid_when": "Do not use on a solid danger fill. Use `icon.on-danger` there. Clears today on `background.tertiary`, `foreground.secondary`, `foreground.tertiary` and `foreground.raised`, but those surfaces sit below the contrast floor, so a brand change can drop it there.",
       "mode_overrides": {
-        "light": "{hds.core.palette.danger.600}",
+        "light": "{hds.core.palette.danger.650}",
         "dark": "{hds.core.palette.danger.300}",
         "hc-light": "{hds.core.palette.danger.700}",
         "hc-dark": "{hds.core.palette.danger.250}"
@@ -5446,7 +5491,10 @@
       "sits_on": [
         "background.primary",
         "background.secondary",
+        "background.tertiary",
         "foreground.primary",
+        "foreground.secondary",
+        "foreground.tertiary",
         "foreground.raised",
         "foreground.danger-subtle"
       ],
@@ -5454,13 +5502,13 @@
         {
           "token": "background.secondary",
           "min": "4.5:1",
-          "ratio": 4.91,
+          "ratio": 5.96,
           "requirement": "MUST clear 4.5:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         },
         {
           "token": "foreground.danger-subtle",
           "min": "4.5:1",
-          "ratio": 4.93,
+          "ratio": 1.8,
           "composited_over": [
             "background.primary",
             "background.secondary",
@@ -5474,10 +5522,10 @@
     "icon.info": {
       "$description": "info icon — 4.5:1 on `background.secondary` and on its own tint",
       "meaning": "Informational signaling",
-      "when_to_use": "Info icons — e.g. the icon beside an informational note. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.raised`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
-      "avoid_when": "Do not use on a solid info fill. Use `icon.on-info` there. Clears today on `foreground.raised`, but that surface sits below the contrast floor, so a brand change can drop it there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. An icon there needs `icon.primary`, or a brand change that moves the contrast floor to include them.",
+      "when_to_use": "Info icons — e.g. the icon beside an informational note. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary`, `foreground.tertiary` and `foreground.raised`.",
+      "avoid_when": "Do not use on a solid info fill. Use `icon.on-info` there. Clears today on `background.tertiary`, `foreground.secondary`, `foreground.tertiary` and `foreground.raised`, but those surfaces sit below the contrast floor, so a brand change can drop it there.",
       "mode_overrides": {
-        "light": "{hds.core.palette.info.600}",
+        "light": "{hds.core.palette.info.650}",
         "dark": "{hds.core.palette.info.300}",
         "hc-light": "{hds.core.palette.info.700}",
         "hc-dark": "{hds.core.palette.info.250}"
@@ -5485,7 +5533,10 @@
       "sits_on": [
         "background.primary",
         "background.secondary",
+        "background.tertiary",
         "foreground.primary",
+        "foreground.secondary",
+        "foreground.tertiary",
         "foreground.raised",
         "foreground.info-subtle"
       ],
@@ -5493,13 +5544,13 @@
         {
           "token": "background.secondary",
           "min": "4.5:1",
-          "ratio": 4.84,
+          "ratio": 5.89,
           "requirement": "MUST clear 4.5:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         },
         {
           "token": "foreground.info-subtle",
           "min": "4.5:1",
-          "ratio": 4.86,
+          "ratio": 1.78,
           "composited_over": [
             "background.primary",
             "background.secondary",
@@ -5628,10 +5679,10 @@
     "icon.link.default": {
       "$description": "Link icon — default, 4.5:1 on `background.secondary`",
       "meaning": "Interactivity / navigation",
-      "when_to_use": "Hyperlinks and interactive icon. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.raised`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
-      "avoid_when": "Do not use for non-interactive icon (use `icon.primary`). Clears today on `foreground.raised`, but that surface sits below the contrast floor, so a brand change can drop it there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. An icon there needs `icon.primary`, or a brand change that moves the contrast floor to include them.",
+      "when_to_use": "Hyperlinks and interactive icon. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary` and `foreground.raised`. Below 4.5:1 on `foreground.tertiary` in at least one mode.",
+      "avoid_when": "Do not use for non-interactive icon (use `icon.primary`). Clears today on `background.tertiary`, `foreground.secondary` and `foreground.raised`, but those surfaces sit below the contrast floor, so a brand change can drop it there. No contrast promise on `foreground.tertiary` — it sits below the contrast floor. An icon there needs `icon.primary`, or a brand change that moves the contrast floor to include it.",
       "mode_overrides": {
-        "light": "{hds.core.palette.primary.600}",
+        "light": "{hds.core.palette.primary.650}",
         "dark": "{hds.core.palette.primary.350}",
         "hc-light": "{hds.core.palette.primary.700}",
         "hc-dark": "{hds.core.palette.primary.250}"
@@ -5639,14 +5690,16 @@
       "sits_on": [
         "background.primary",
         "background.secondary",
+        "background.tertiary",
         "foreground.primary",
+        "foreground.secondary",
         "foreground.raised"
       ],
       "contrast_with": [
         {
           "token": "background.secondary",
           "min": "4.5:1",
-          "ratio": 4.91,
+          "ratio": 5.99,
           "requirement": "MUST clear 4.5:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -5657,7 +5710,7 @@
       "when_to_use": "Hyperlinks and interactive icon on pointer hover. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary`, `foreground.tertiary` and `foreground.raised`.",
       "avoid_when": "Do not use for non-interactive icon (use `icon.primary`). Clears today on `background.tertiary`, `foreground.secondary`, `foreground.tertiary` and `foreground.raised`, but those surfaces sit below the contrast floor, so a brand change can drop it there.",
       "mode_overrides": {
-        "light": "{hds.core.palette.primary.700}",
+        "light": "{hds.core.palette.primary.750}",
         "dark": "{hds.core.palette.primary.250}",
         "hc-light": "{hds.core.palette.primary.800}",
         "hc-dark": "{hds.core.palette.primary.150}"
@@ -5675,7 +5728,7 @@
         {
           "token": "background.secondary",
           "min": "4.5:1",
-          "ratio": 7.2,
+          "ratio": 8.52,
           "requirement": "MUST clear 4.5:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -5686,7 +5739,7 @@
       "when_to_use": "Hyperlinks and interactive icon after it has been visited. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary`, `foreground.tertiary` and `foreground.raised`.",
       "avoid_when": "Do not use for non-interactive icon (use `icon.primary`). Clears today on `background.tertiary`, `foreground.secondary`, `foreground.tertiary` and `foreground.raised`, but those surfaces sit below the contrast floor, so a brand change can drop it there.",
       "mode_overrides": {
-        "light": "{hds.core.palette.primary.900}",
+        "light": "{hds.core.palette.primary.950}",
         "dark": "{hds.core.palette.primary.050}",
         "hc-light": "{hds.core.palette.primary.950}",
         "hc-dark": "{hds.core.palette.primary.025}"
@@ -5704,7 +5757,7 @@
         {
           "token": "background.secondary",
           "min": "4.5:1",
-          "ratio": 12.95,
+          "ratio": 13.96,
           "requirement": "MUST clear 4.5:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -5712,10 +5765,10 @@
     "icon.link.focused": {
       "$description": "Link icon — focused, 4.5:1 on `background.secondary`",
       "meaning": "Interactivity / navigation",
-      "when_to_use": "Hyperlinks and interactive icon when keyboard-focused. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `foreground.primary` and `foreground.raised`. Below 4.5:1 on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` in at least one mode.",
-      "avoid_when": "Do not use for non-interactive icon (use `icon.primary`). Clears today on `foreground.raised`, but that surface sits below the contrast floor, so a brand change can drop it there. No contrast promise on `background.tertiary`, `foreground.secondary` and `foreground.tertiary` — they sit below the contrast floor. An icon there needs `icon.primary`, or a brand change that moves the contrast floor to include them.",
+      "when_to_use": "Hyperlinks and interactive icon when keyboard-focused. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary` and `foreground.raised`. Below 4.5:1 on `foreground.tertiary` in at least one mode.",
+      "avoid_when": "Do not use for non-interactive icon (use `icon.primary`). Clears today on `background.tertiary`, `foreground.secondary` and `foreground.raised`, but those surfaces sit below the contrast floor, so a brand change can drop it there. No contrast promise on `foreground.tertiary` — it sits below the contrast floor. An icon there needs `icon.primary`, or a brand change that moves the contrast floor to include it.",
       "mode_overrides": {
-        "light": "{hds.core.palette.primary.600}",
+        "light": "{hds.core.palette.primary.650}",
         "dark": "{hds.core.palette.primary.350}",
         "hc-light": "{hds.core.palette.primary.700}",
         "hc-dark": "{hds.core.palette.primary.250}"
@@ -5723,14 +5776,16 @@
       "sits_on": [
         "background.primary",
         "background.secondary",
+        "background.tertiary",
         "foreground.primary",
+        "foreground.secondary",
         "foreground.raised"
       ],
       "contrast_with": [
         {
           "token": "background.secondary",
           "min": "4.5:1",
-          "ratio": 4.91,
+          "ratio": 5.99,
           "requirement": "MUST clear 4.5:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -5741,7 +5796,7 @@
       "when_to_use": "Hyperlinks and interactive icon while pressed. Clears 4.5:1 in every mode on `background.primary`, `background.secondary`, `background.tertiary`, `foreground.primary`, `foreground.secondary`, `foreground.tertiary` and `foreground.raised`.",
       "avoid_when": "Do not use for non-interactive icon (use `icon.primary`). Clears today on `background.tertiary`, `foreground.secondary`, `foreground.tertiary` and `foreground.raised`, but those surfaces sit below the contrast floor, so a brand change can drop it there.",
       "mode_overrides": {
-        "light": "{hds.core.palette.primary.800}",
+        "light": "{hds.core.palette.primary.850}",
         "dark": "{hds.core.palette.primary.150}",
         "hc-light": "{hds.core.palette.primary.900}",
         "hc-dark": "{hds.core.palette.primary.050}"
@@ -5759,7 +5814,7 @@
         {
           "token": "background.secondary",
           "min": "4.5:1",
-          "ratio": 10.1,
+          "ratio": 11.51,
           "requirement": "MUST clear 4.5:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -10214,7 +10269,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.foreground.brand-subtle",
         "color.inverse.foreground.brand-subtle"
       ]
     },
@@ -10410,17 +10464,10 @@
       "aliased_by": [
         "color.border.focus",
         "color.foreground.brand",
-        "color.icon.brand",
-        "color.icon.link.default",
-        "color.icon.link.focused",
-        "color.interactive.primary.border.rest",
         "color.interactive.primary.fill.focused",
         "color.interactive.primary.fill.pressed",
         "color.interactive.primary.fill.rest",
         "color.interactive.primary.fill.selected",
-        "color.interactive.primary.icon.rest",
-        "color.interactive.primary.indicator.rest",
-        "color.interactive.primary.text.rest",
         "color.inverse.border.focus",
         "color.inverse.foreground.brand",
         "color.inverse.icon.brand",
@@ -10432,10 +10479,7 @@
         "color.inverse.interactive.primary.text.rest",
         "color.inverse.text.brand",
         "color.inverse.text.link.default",
-        "color.inverse.text.link.focused",
-        "color.text.brand",
-        "color.text.link.default",
-        "color.text.link.focused"
+        "color.inverse.text.link.focused"
       ]
     },
     "core.palette.primary.650": {
@@ -10445,6 +10489,9 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.icon.brand",
+        "color.icon.link.default",
+        "color.icon.link.focused",
         "color.interactive.primary.border.rest",
         "color.interactive.primary.icon.rest",
         "color.interactive.primary.indicator.rest",
@@ -10459,7 +10506,10 @@
         "color.inverse.interactive.primary.on-fill",
         "color.inverse.interactive.primary.text.rest",
         "color.inverse.text.link.default",
-        "color.inverse.text.link.focused"
+        "color.inverse.text.link.focused",
+        "color.text.brand",
+        "color.text.link.default",
+        "color.text.link.focused"
       ]
     },
     "core.palette.primary.700": {
@@ -10474,15 +10524,10 @@
         "color.icon.brand",
         "color.icon.link.default",
         "color.icon.link.focused",
-        "color.icon.link.hover",
-        "color.interactive.primary.border.hover",
         "color.interactive.primary.fill.focused",
         "color.interactive.primary.fill.hover",
         "color.interactive.primary.fill.rest",
         "color.interactive.primary.fill.selected",
-        "color.interactive.primary.icon.hover",
-        "color.interactive.primary.indicator.hover",
-        "color.interactive.primary.text.hover",
         "color.inverse.icon.brand",
         "color.inverse.icon.link.hover",
         "color.inverse.interactive.primary.border.hover",
@@ -10493,8 +10538,7 @@
         "color.inverse.text.link.hover",
         "color.text.brand",
         "color.text.link.default",
-        "color.text.link.focused",
-        "color.text.link.hover"
+        "color.text.link.focused"
       ]
     },
     "core.palette.primary.750": {
@@ -10504,6 +10548,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.icon.link.hover",
         "color.interactive.primary.border.hover",
         "color.interactive.primary.icon.hover",
         "color.interactive.primary.indicator.hover",
@@ -10513,7 +10558,8 @@
         "color.inverse.interactive.primary.icon.hover",
         "color.inverse.interactive.primary.indicator.hover",
         "color.inverse.interactive.primary.text.hover",
-        "color.inverse.text.link.hover"
+        "color.inverse.text.link.hover",
+        "color.text.link.hover"
       ]
     },
     "core.palette.primary.800": {
@@ -10524,21 +10570,15 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.icon.link.hover",
-        "color.icon.link.pressed",
-        "color.interactive.primary.border.pressed",
         "color.interactive.primary.fill.hover",
         "color.interactive.primary.fill.pressed",
-        "color.interactive.primary.icon.pressed",
-        "color.interactive.primary.indicator.pressed",
-        "color.interactive.primary.text.pressed",
         "color.inverse.icon.link.pressed",
         "color.inverse.interactive.primary.border.pressed",
         "color.inverse.interactive.primary.icon.pressed",
         "color.inverse.interactive.primary.indicator.pressed",
         "color.inverse.interactive.primary.text.pressed",
         "color.inverse.text.link.pressed",
-        "color.text.link.hover",
-        "color.text.link.pressed"
+        "color.text.link.hover"
       ]
     },
     "core.palette.primary.850": {
@@ -10549,6 +10589,7 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.foreground.brand-subtle",
+        "color.icon.link.pressed",
         "color.interactive.primary.border.pressed",
         "color.interactive.primary.icon.pressed",
         "color.interactive.primary.indicator.pressed",
@@ -10558,7 +10599,8 @@
         "color.inverse.interactive.primary.icon.pressed",
         "color.inverse.interactive.primary.indicator.pressed",
         "color.inverse.interactive.primary.text.pressed",
-        "color.inverse.text.link.pressed"
+        "color.inverse.text.link.pressed",
+        "color.text.link.pressed"
       ]
     },
     "core.palette.primary.900": {
@@ -10569,13 +10611,11 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.icon.link.pressed",
-        "color.icon.link.visited",
         "color.interactive.primary.fill.pressed",
         "color.inverse.foreground.brand-subtle",
         "color.inverse.icon.link.visited",
         "color.inverse.text.link.visited",
-        "color.text.link.pressed",
-        "color.text.link.visited"
+        "color.text.link.pressed"
       ]
     },
     "core.palette.primary.950": {
@@ -11040,7 +11080,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.foreground.success-subtle",
         "color.inverse.foreground.success-subtle"
       ]
     },
@@ -11142,10 +11181,8 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.border.success",
-        "color.icon.success",
         "color.inverse.icon.success",
-        "color.inverse.text.success",
-        "color.text.success"
+        "color.inverse.text.success"
       ]
     },
     "core.palette.success.650": {
@@ -11155,7 +11192,9 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.inverse.foreground.success"
+        "color.icon.success",
+        "color.inverse.foreground.success",
+        "color.text.success"
       ]
     },
     "core.palette.success.700": {
@@ -11239,7 +11278,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.foreground.warning-subtle",
         "color.inverse.foreground.warning-subtle"
       ]
     },
@@ -11341,10 +11379,8 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.border.warning",
-        "color.icon.warning",
         "color.inverse.icon.warning",
-        "color.inverse.text.warning",
-        "color.text.warning"
+        "color.inverse.text.warning"
       ]
     },
     "core.palette.warning.650": {
@@ -11354,7 +11390,9 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.inverse.foreground.warning"
+        "color.icon.warning",
+        "color.inverse.foreground.warning",
+        "color.text.warning"
       ]
     },
     "core.palette.warning.700": {
@@ -11436,7 +11474,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.foreground.info-subtle",
         "color.inverse.foreground.info-subtle"
       ]
     },
@@ -11538,10 +11575,8 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.border.info",
-        "color.icon.info",
         "color.inverse.icon.info",
-        "color.inverse.text.info",
-        "color.text.info"
+        "color.inverse.text.info"
       ]
     },
     "core.palette.info.650": {
@@ -11551,7 +11586,9 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.inverse.foreground.info"
+        "color.icon.info",
+        "color.inverse.foreground.info",
+        "color.text.info"
       ]
     },
     "core.palette.info.700": {
@@ -11633,7 +11670,6 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.foreground.danger-subtle",
         "color.inverse.foreground.danger-subtle"
       ]
     },
@@ -11797,15 +11833,13 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.border.danger",
-        "color.icon.danger",
         "color.interactive.destructive.fill.pressed",
         "color.inverse.icon.danger",
         "color.inverse.interactive.destructive.border.rest",
         "color.inverse.interactive.destructive.icon.rest",
         "color.inverse.interactive.destructive.indicator.rest",
         "color.inverse.interactive.destructive.text.rest",
-        "color.inverse.text.danger",
-        "color.text.danger"
+        "color.inverse.text.danger"
       ]
     },
     "core.palette.danger.650": {
@@ -11815,6 +11849,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
+        "color.icon.danger",
         "color.interactive.destructive.border.rest",
         "color.interactive.destructive.fill.hover",
         "color.interactive.destructive.icon.rest",
@@ -11825,7 +11860,8 @@
         "color.inverse.interactive.destructive.icon.rest",
         "color.inverse.interactive.destructive.indicator.rest",
         "color.inverse.interactive.destructive.on-fill",
-        "color.inverse.interactive.destructive.text.rest"
+        "color.inverse.interactive.destructive.text.rest",
+        "color.text.danger"
       ]
     },
     "core.palette.danger.700": {

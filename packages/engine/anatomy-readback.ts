@@ -500,8 +500,13 @@ export const FIELDS: Record<string, FieldCheck> = {
       const glyph = gc ? kids(gc).map((k) => k.height).find((h): h is number => typeof h === 'number') : typeof n.minHeight === 'number' ? n.minHeight : undefined;
       if (typeof glyph !== 'number') return null;   // no glyph and no floor to measure against: nothing the host can say
       const tp = typeof tc.paddingTop === 'number' ? tc.paddingTop : NaN, gp = gc ? (typeof gc.paddingTop === 'number' ? gc.paddingTop : NaN) : 0;
-      const off = (gp + glyph / 2) - (tp + line / 2);
-      return Math.abs(off) <= 0.01 && Math.min(tp, gp) <= 0.01 ? null : `${f.textCell}.paddingTop ${str(tc.paddingTop)}, ${f.glyphCell}.paddingTop ${str(gc?.paddingTop)} (glyph ${glyph}, line ${line}: the glyph's middle is ${off.toFixed(2)}px off the first line's)`;
+      // #5483 (Menu item): a glyph shorter than its cell, which has a minimum height and centers it. The cell's own height is read. The glyph's middle is
+      // the middle of the room under the pad, so a pad (a line taller than the cell) leaves it half that pad high: allowed
+      // here, and only that much, so a dropped or misplaced pad still reads back wrong.
+      const cellH = gc && gc.counterAxisAlignItems === 'CENTER' && typeof gc.height === 'number' ? gc.height : 0;
+      const tall = Math.max(glyph, cellH - gp), slack = tall > glyph ? gp / 2 : 0;
+      const off = (gp + tall / 2) - (tp + line / 2);
+      return Math.abs(off) <= slack + 0.01 && Math.min(tp, gp) <= 0.01 ? null : `${f.textCell}.paddingTop ${str(tc.paddingTop)}, ${f.glyphCell}.paddingTop ${str(gc?.paddingTop)} (glyph ${glyph}, line ${line}: the glyph's middle is ${off.toFixed(2)}px off the first line's)`;
     },
   },
 

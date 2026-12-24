@@ -96,6 +96,18 @@ Numbers only on a page. The accessible name adds "Page". Previous and next read 
 
 - **Labels:** The page number, in the locale's numerals. Nothing else is shown in a page cell; the ellipsis shows the three-dot icon and no text. A labeled previous or next shows "Previous" or "Next", never "Prev", "Back" or "Forward".
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `label` | `text` | — | `grow`: stays on one line, and the component widens |
+| `page` | `number` | — | — |
+| `href` | `url` | — | — |
+| `previousLabel` | `text` | — | `grow`: stays on one line, and the component widens |
+| `nextLabel` | `text` | — | `grow`: stays on one line, and the component widens |
+
 ## Related components
 
 - **Built from:** `focus-ring`

@@ -13920,6 +13920,34 @@
       "content": {
         "labelPattern": "The page number, in the locale's numerals. Nothing else is shown in a page cell; the ellipsis shows the three-dot icon and no text. A labeled previous or next shows \"Previous\" or \"Next\", never \"Prev\", \"Back\" or \"Forward\"."
       },
+      "contentModel": {
+        "label": {
+          "kind": "text",
+          "required": true,
+          "part": "label",
+          "overflow": "grow"
+        },
+        "page": {
+          "kind": "number",
+          "required": false
+        },
+        "href": {
+          "kind": "url",
+          "required": false
+        },
+        "previousLabel": {
+          "kind": "text",
+          "required": false,
+          "part": "previousText",
+          "overflow": "grow"
+        },
+        "nextLabel": {
+          "kind": "text",
+          "required": false,
+          "part": "nextText",
+          "overflow": "grow"
+        }
+      },
       "docs": {
         "usage": "Use inside Pagination only. Pagination works out which pages to show, marks the current one, adds an ellipsis for each gap, and sets previous and next inactive at an end.",
         "do": [
@@ -14185,6 +14213,16 @@
       },
       "content": {
         "labelPattern": "Previous and next are named \"Previous page\" and \"Next page\"; simple shows \"Previous\" and \"Next\", never \"Prev\", \"Back\" or \"Forward\". The compact text is \"Page 5 of 10\". Pages are numbers only."
+      },
+      "contentModel": {
+        "count": {
+          "kind": "number",
+          "required": true
+        },
+        "page": {
+          "kind": "number",
+          "required": false
+        }
       },
       "docs": {
         "usage": "Use Pagination below a long list, a grid of results or a table, to move between pages and show which one is open. numbered when the user benefits from seeing the count and jumping to a page; compact in a narrow container, and numbered switches to it there on its own; simple for previous and next through an article or a short sequence. Center it under a list or a grid; end-align it under a table. Give every page an address whenever the page has one.",
@@ -16054,6 +16092,24 @@
         "labelPattern": "Name the dimension, in sentence case: \"Price\", \"Volume\", \"Text size\". The value text carries the unit, currency or percent, formatted for the locale (\"$40 – $120\", \"120%\").",
         "errorPattern": "Say what is wrong and how to fix it, in the field message: \"Enter a maximum of 200 or less.\""
       },
+      "contentModel": {
+        "value": {
+          "kind": "number",
+          "required": false
+        },
+        "defaultValue": {
+          "kind": "number",
+          "required": false
+        },
+        "min": {
+          "kind": "number",
+          "required": false
+        },
+        "max": {
+          "kind": "number",
+          "required": false
+        }
+      },
       "docs": {
         "usage": "Use a slider for an approximate value, or a range, where seeing the position within the bounds helps more than the exact number: a price filter, a text size, a volume. Use two thumbs for a minimum and a maximum. For an exact number the user already knows, use TextField, or turn on the paired inputs. The label is hidden by default and still names the slider; show it in a form, beside other sliders, or where nothing around it names the dimension. Don't use a slider for a few named options (use SegmentedControl or Radio.Group) or for on and off (use Switch.Row).",
         "do": [
@@ -16861,6 +16917,26 @@
       },
       "content": {
         "labelPattern": "One to three words, noun-led, matching the destination's page title, in sentence case: \"Orders\", \"Account settings\". Never write \"current\" or \"you are here\" into the label."
+      },
+      "contentModel": {
+        "label": {
+          "kind": "text",
+          "required": true,
+          "part": "label",
+          "budget": {
+            "unit": "words",
+            "target": 3
+          },
+          "overflow": "wrap"
+        },
+        "href": {
+          "kind": "url",
+          "required": true
+        },
+        "count": {
+          "kind": "number",
+          "required": false
+        }
       },
       "docs": {
         "usage": "Use Nav items for every destination in a navigation that marks the current page: a header, a page navigation, a side navigation or a mobile drawer. Use horizontal items in a row and vertical items in a column. When a horizontal item opens a menu of links, set its expansion to collapsed, or to expanded to show the menu open; only the arrow changes. Build every row of a drawer from vertical Nav items, plain and expandable alike, so they line up. Use Link for a link in running text, a standalone link on its own line or a footer list with no current page, Tabs to switch panels in place, and Menu for commands.",
@@ -17792,6 +17868,18 @@
       "content": {
         "labelPattern": "Each step is a short noun phrase in sentence case, such as Shipping or Payment. No numbers in the name, which the disc shows, and no trailing punctuation."
       },
+      "contentModel": {
+        "label": {
+          "kind": "text",
+          "required": true,
+          "part": "label",
+          "overflow": "wrap"
+        },
+        "href": {
+          "kind": "url",
+          "required": false
+        }
+      },
       "docs": {
         "usage": "Steps make up a Steps indicator and are set inside it: complete steps first, then the current step, then the steps not started yet. Change a step's status in the indicator; never place a step on its own. Turn the line off on the last step.",
         "do": [
@@ -17970,6 +18058,17 @@
       },
       "content": {
         "labelPattern": "Each step is a short noun phrase in sentence case, such as Shipping, Payment, Review. The landmark label names the flow, such as Checkout steps."
+      },
+      "contentModel": {
+        "items": {
+          "kind": "items",
+          "required": true,
+          "accepts": [
+            "step-item"
+          ],
+          "min": 2,
+          "overflow": "stack"
+        }
       },
       "docs": {
         "usage": "Use Steps for a fixed sequence a person moves through in order, such as a checkout or a sign-up, to show where they are and how much is left. Keep it to a few steps. For the progress of one task over time, use Progress. For a path up a site hierarchy, use Breadcrumbs. To switch between peers in any order, use Tabs.",
@@ -18999,6 +19098,14 @@
       },
       "content": {
         "labelPattern": "A few words in sentence case, with no period: \"Add to favorites\", \"Copy link\". On an icon-only control, name the action as a verb, never the icon's shape (\"Close\", not \"X\")."
+      },
+      "contentModel": {
+        "label": {
+          "kind": "text",
+          "required": true,
+          "part": "label",
+          "overflow": "wrap"
+        }
       },
       "docs": {
         "usage": "Use a Tooltip to name an icon-only control or to add a short description to a control, shown on hover and keyboard focus. Touch has no hover, so the tooltip never holds the only copy of what it says. Anything interactive, or content that opens on a press, is a Popover; a status after an action is a Toast; help under a field is a field message.",

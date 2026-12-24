@@ -26,8 +26,8 @@
  *
  * With a description, the indicator, the leading icon, the shortcut and the chevron align to the label's FIRST line.
  * The row is top-aligned. The check column and the leading icon sit in one cell that `firstLine` centers on the label's
- * first line, as FieldMessage's glyph does (#3360): the corpus's 20px glyph beside a 16.1px label line sets the label
- * down by half the difference. The trailing cell is at least 20px tall and top-aligned, as the chevron beside it is, so both center on
+ * first line, as FieldMessage's glyph does (#3360): a 20px line, which holds the 18px glyphs (#5483), beside a 16.1px label line sets the label
+ * down by half the difference. The shortcut's cell and the arrow's are at least 20px tall and top-aligned, so both center on
  * the same line as the leading glyphs. A leading cell with nothing in it would still take the row's gap, so it has its
  * own `leading` toggle (held for the owner): on, it shows the check column and the icon each behind their own toggle.
  */
@@ -82,7 +82,11 @@ export const menuItem: ComponentDef = {
     'gap': 'space.100',
     'zero': 'space.0',
     'radius': 'radius.md',
-    'icon': 'icon.size.sm',
+    // 18px (owner decision 7 A on #5483), a medium Button's icon, for the icon, the check and the submenu arrow. It was 20.
+    'icon': 'icon.size.xs',
+    // The line the icons and the label's first line center on, still 20px: with 12px above and below it is the row's 44, so
+    // smaller icons leave the row's height and the label where they were.
+    'line': 'icon.size.sm',
     'label-type': 'type.label.md.default',
     'secondary-type': 'type.body.sm.default',
     'ring-width': 'focus.ring.width',
@@ -133,8 +137,8 @@ export const menuItem: ComponentDef = {
         minHeight: 'min-height',
         padding: { block: 'padding-y', inlineLabel: 'padding-x' },
         gap: 'gap',
-        firstLine: { glyph: 'icon', text: 'label', glyphCell: 'leadCell', textCell: 'textCell' },
-        children: ['leadCell', 'textCell', 'trailCell', 'chevronGlyph', 'focusRing'],
+        firstLine: { glyph: 'line', text: 'label', glyphCell: 'leadCell', textCell: 'textCell' },
+        children: ['leadCell', 'textCell', 'trailCell', 'chevronCell', 'focusRing'],
         note: 'The item: the whole row is the target. It highlights with a light neutral wash at hover, press and keyboard focus, inset from the panel with rounded corners.',
       },
       leadCell: {
@@ -142,6 +146,7 @@ export const menuItem: ComponentDef = {
         role: 'presentation',
         optional: true,
         layout: { direction: 'row', align: 'center', justify: 'start', sizing: { x: 'hug', y: 'hug' } },
+        minHeight: 'line',
         gap: 'gap',
         children: ['indicatorCell', 'leadingVisual'],
         note: 'The check column and the leading icon, centered on the label\'s first line. Off when an item has neither.',
@@ -195,7 +200,7 @@ export const menuItem: ComponentDef = {
         kind: 'box', mirror: 'reverses',
         role: 'presentation',
         layout: { direction: 'row', align: 'center', justify: 'end', sizing: { x: 'hug', y: 'hug' } },
-        minHeight: 'icon',
+        minHeight: 'line',
         optional: true,
         children: ['shortcut'],
         note: 'The shortcut, at the end of the row, beside the label\'s first line. Off when the item has no shortcut.',
@@ -206,6 +211,17 @@ export const menuItem: ComponentDef = {
         paintSlot: 'indicator',
         optional: true,
         note: 'The keyboard shortcut, as a hint, in secondary text.',
+      },
+      // The arrow's own cell (#5483), 20px tall as the cells beside it are: the row is top-aligned, so an 18px arrow in the
+      // row itself would sit 1px above the label's center.
+      chevronCell: {
+        kind: 'box',
+        role: 'presentation',
+        layout: { direction: 'row', align: 'center', justify: 'center', sizing: { x: 'hug', y: 'hug' } },
+        minHeight: 'line',
+        presentWhen: { type: ['submenu'] },
+        children: ['chevronGlyph'],
+        note: 'The submenu arrow\'s cell, beside the label\'s first line.',
       },
       chevronGlyph: {
         kind: 'vector', mirror: 'mirrors',   // points left in RTL, as Breadcrumbs' separator does
@@ -386,9 +402,11 @@ export const menuItem: ComponentDef = {
       'HELD FOR THE OWNER: the item\'s built width, 240px; the shortcut placeholder, ⌘K; the panel names "description text" and "shortcut text".',
     ],
     unverified: [
+      'The leading icon and the check center on the first line exactly while the label\'s line is 20px or less, as every example brand\'s is (16px). A taller line leaves them a little high, 0.25px at a 21px line (#5483).',
       'That the trailing cell centers on the first line in every brand: it does where the label\'s line is 20px, as in the corpus\'s `type.label.md`; elsewhere Figma top-aligns it and code offsets it.',
     ],
     evolution: [
+      'The icon, the check and the submenu arrow are 18px (owner decision 7 A on #5483, 2026-12-23), a medium Button\'s icon, in place of 20px. The cells that hold them stay 20px, so the row stays 44px and the label stays centered.',
       'Owner decision Q-FL2 (2026-11-19, on #4007): every OD at its recommendation, with K1 B (menubar kept as an alias), K2 measured and so A (the highlight plus the focus ring), K3 B (checkable items never close the menu). Owner direction (2026-11-18): two-line items align to the first line.',
     ],
   },

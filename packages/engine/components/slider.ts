@@ -739,6 +739,15 @@ export const slider: ComponentDef = {
     errorPattern: 'Say what is wrong and how to fix it, in the field message: "Enter a maximum of 200 or less."',
   },
 
+  // #5072 (batch 5; names approved 2026-12-07 on #5078). The numbers under and beside the track. `milestones` is a list
+  // of numbers, which no kind fits; it is admitted by name in `test.ts`. The label and message are the nested field parts'.
+  contentModel: {
+    value: { kind: 'number' },
+    defaultValue: { kind: 'number' },
+    min: { kind: 'number' },
+    max: { kind: 'number' },
+  },
+
   docs: {
     usage: 'Use a slider for an approximate value, or a range, where seeing the position within the bounds helps more than the exact number: a price filter, a text size, a volume. Use two thumbs for a minimum and a maximum. For an exact number the user already knows, use TextField, or turn on the paired inputs. The label is hidden by default and still names the slider; show it in a form, beside other sliders, or where nothing around it names the dimension. Don\'t use a slider for a few named options (use SegmentedControl or Radio.Group) or for on and off (use Switch.Row).',
     do: [

@@ -87,6 +87,15 @@ Short noun phrases, sentence case, the same words the step's page heading uses.
 
 - **Labels:** Each step is a short noun phrase in sentence case, such as Shipping or Payment. No numbers in the name, which the disc shows, and no trailing punctuation.
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `label` | `text` | — | `wrap`: wraps onto more lines |
+| `href` | `url` | — | — |
+
 ## Related components
 
 - **Built from:** `link`
