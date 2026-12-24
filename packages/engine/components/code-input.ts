@@ -101,17 +101,17 @@ export const codeInputCell: ComponentDef = {
   // The brand style settings that reach this def, and where (#3698 R5: `ComponentLevers` in `component-schema.ts`).
   // Control shape (#3765, owner Q-CS1 A): a field, so Boxed and Hairline square its corner at every size, the x-large
   // cell's `radius.lg` with the rest. Pill keeps its own corner, as every field does.
-  levers: { controlShape: { squares: ['radius.sm', 'radius.lg'] }, fieldStyle: { frame: 'container' } },
+  levers: { controlShape: { squares: ['radius.md', 'radius.lg'] }, fieldStyle: { frame: 'container' } },
 
   tokens: {
     // ── GEOMETRY ───────────────────────────────────────────────────────────────────────────────────────────
-    // The x-large cell's corner (as-built wireframe): a 6px corner on the 68×72 display cell, 2px on the others.
-    // Intended, owner decision #3551 A: the three smaller cells follow the control corner
-    // (`control.size.{sm,md,lg}.radius` = `radius.sm`), so they match a same-size text field, and the display cell is
+    // The x-large cell's corner (as-built wireframe): a 6px corner on the 68×72 display cell, 4px on the others.
+    // Intended, owner decision #3551 A: the three smaller cells take the fields'
+    // corner (`radius.md` since owner decision 5 A on #5483), so they match a same-size text field, and the display cell is
     // the deliberate exception at `radius.lg`. `lint-rung-names` admits the repeat by name in RUNG_REPEATS.
-    'size.medium.radius': 'radius.sm',
-    'size.small.radius': 'radius.sm',
-    'size.large.radius': 'radius.sm',
+    'size.medium.radius': 'radius.md',
+    'size.small.radius': 'radius.md',
+    'size.large.radius': 'radius.md',
     'size.x-large.radius': 'radius.lg',
     // Text field's edge weight per state (#3399): the hairline, and the 2px focus edge on the active cell.
     ...fieldEdgeWidths(['rest', 'hover', 'filled', 'focus-visible', 'focus-visible-filled', 'disabled']),
