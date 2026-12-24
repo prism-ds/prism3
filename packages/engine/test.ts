@@ -37882,10 +37882,10 @@ arm: {
     const one = (arabicWeights: Record<string, number> | undefined, max: number | undefined, promo?: number) => arabic({ ...base, customModes: promo ? [{ name: 'promo', base: 'light' }] : [], modePalettes: {}, overrides: {}, surfaces: { light: { base: 'white' } },
       modeLevers: promo ? { promo: { weights: { max: promo } } } : {}, typography: { ...base.typography, weightRoles: { emphasis: 500, strong: 600, ...(max ? { max } : {}) }, scripts: { arabic: { font, ...(arabicWeights ? { weights: arabicWeights } : {}) } } } } as unknown as BrandInput);
     const limited = one({ max: 900, strong: 800 }, 700), free = one({ max: 950 }, undefined), moded = one(undefined, 700, 400);
-    // With no limit the Arabic cuts are written as before, a number with no style name (950, read as Regular) included.
+    // With no limit the Arabic cuts are written as before, a number with no style name of its own (950, nearest Black, #6105) included.
     const mine = [limited.cell('display/max'), limited.cell('body/strong'), free.cell('display/max'), moded.cell('display/max'),
       moded.core('brand.prism3', 'brand/core/font/script-style/arabic/display/max'), moded.core('brand.promo', 'brand/core/font/script-style/arabic/display/max')];
-    ok(JSON.stringify(mine) === JSON.stringify(['Bold', 'Bold', 'Regular', 'pds3/core/font/script-style/arabic/display/max', 'Bold', 'Regular']) && !limited.moved.length && !free.moved.length,
+    ok(JSON.stringify(mine) === JSON.stringify(['Bold', 'Bold', 'Black', 'pds3/core/font/script-style/arabic/display/max', 'Bold', 'Regular']) && !limited.moved.length && !free.moved.length,
       `#5510(h) the brand's and an added brand's heaviest weight limit Arabic, and a brand with no limit keeps its own numbers (${JSON.stringify(mine)})`);
   }
   // (e) AN ADDED BRAND uses the file's own Arabic font, and the import says so.
