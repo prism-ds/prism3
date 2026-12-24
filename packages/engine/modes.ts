@@ -2431,7 +2431,12 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // Under a 'page' interactive ground (#3339) the field is measured on the page itself, so it says so.
   const fieldGroundName = pageControls ? 'background.primary' : 'background.secondary';
   const fieldGroundRgb = pageControls ? pageGroundRgb() : asGround('background.secondary', cfg.bg.secondary.rgb);
-  const fieldRest = rated(pickMinPass(ramp, panel[0] ?? fieldGroundRgb, cfg.nonTextMin), fieldGroundRgb);
+  // On a black dark page `foreground.secondary` and `.tertiary` step up with the panel, and a field's or switch's edge still
+  // clears its limit drawn on them (#5976, owner Q-BL3.6 A), its status edges included (`fieldStatusGrounds`). The grays are
+  // the derived ones: a brand's own gray moves no border. Empty in every other mode and on every other page.
+  const liftedGrays: RGB[] = cfg.raised && cfg.kind === 'standard' ? [cfg.fg.secondary.rgb, cfg.fg.tertiary.rgb] : [];
+  const fieldGrounds = [panel[0] ?? fieldGroundRgb, ...liftedGrays].sort((a, b) => dir * (luminance(a) - luminance(b)));
+  const fieldRest = rated(pickMinPass(ramp, fieldGrounds[0]!, cfg.nonTextMin), fieldGroundRgb);
   put('field.border.rest', fieldRest, `Form field resting border — the boundary of a transparent-fill field, so a perceivable boundary (SC 1.4.11) at ${cfg.nonTextMin}:1 against \`${fieldGroundName}\`, ${pageControls ? 'the page this brand places its controls on' : 'the page tier it is measured on, not the base page alone'}`, fieldGroundName, cfg.nonTextMin);
   // Hover is a STATE DELTA expressed as a step offset from rest, not a second absolute ratio.
   //
@@ -2826,7 +2831,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   const fieldInsetRgb = asGround('background.secondary', cfg.bg.secondary.rgb);
   // Under a 'page' interactive ground (#3339) a field never sits on the inset, so its status borders clear the page
   // only: `ctlFloorRgb()` is the page there.
-  const fieldStatusGrounds: RGB[] = pageControls ? [] : [fieldInsetRgb];
+  const fieldStatusGrounds: RGB[] = [...(pageControls ? [] : [fieldInsetRgb]), ...liftedGrays];
   // #1782 DECISION 2 (owner, 2026-09-29) — A STATUS BORDER NEVER TAKES THE FOCUS RING'S COLOUR. A field swaps
   // its border to `border.focus` when focused and to its status border when validated, on the same edge, so
   // the two must read as different states. Where the danger palette IS the action palette (Ref Legacy: `red` for

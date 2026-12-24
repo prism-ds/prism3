@@ -58726,7 +58726,11 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
 //   (c) Text, icons, edges and fills drawn on the page clear their bars on the panel too. MUTATION: the floor left at `r.floor`
 //       → `red border.danger 2.88 (bar 3)`.
 //   (d) A brand's own colors win: a raised override stays, and a card override still carries the panel with it.
-//   (e) The gray button stays off the panel, 850 on 900.
+//   (e) The gray button and the tracks drawn on a panel stay off it, 850 and 800 on 900 (owner Q-BL3.6 A, 2026-12-24).
+//       MUTATION: `fg: { … }` dropped from `mk`'s lifted branch → `foreground.secondary 900`.
+//   (g) A field's or switch's edge, status edges included, reaches 3:1 drawn on those two grays, on any neutral (the same
+//       decision). MUTATIONS: `liftedGrays` always empty → `field.border.rest 2.90 on foreground.secondary`; dropped from
+//       `fieldStatusGrounds` only → `border.danger`.
 {
   const base = { primary: { l: 0.52, c: 0.17, h: 262 }, neutral: { hue: 262, chroma: 0.008 } };
   const PRIMARIES: Record<string, object> = { blue: base.primary, yellow: { l: 0.87, c: 0.17, h: 95 }, navy: { l: 0.25, c: 0.08, h: 262 }, red: { l: 0.55, c: 0.15, h: 27 }, green: { l: 0.55, c: 0.15, h: 145 }, gray: { l: 0.45, c: 0, h: 0 } };
@@ -58754,6 +58758,20 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const own = rolesOf({ ...black, overrides: { dark: { 'foreground.raised': { palette: 'neutral', step: '700' } } } }), card = rolesOf({ ...black, overrides: { dark: { 'foreground.primary': { palette: 'neutral', step: '800' } } } });
   ok(step(own, 'foreground.raised') === '700' && pair(card) === '800/800', `#5976 black page (d): a brand's own panel color wins, and its own card color carries the panel (got ${step(own, 'foreground.raised')}, ${pair(card)})`);
   ok(step(rolesOf(black), 'interactive.neutral.fill.rest') === '850', `#5976 black page (e): the gray button is 850, off the 900 dialog (got ${step(rolesOf(black), 'interactive.neutral.fill.rest')})`);
+  const grays = (R: ReturnType<typeof rolesOf>): string => ['foreground.secondary', 'foreground.tertiary'].map((k) => `${k} ${step(R, k)}`).join(', ');
+  ok(grays(rolesOf(black)) === 'foreground.secondary 850, foreground.tertiary 800', `#5976 black page (e): a progress, tab or skeleton track is 850 or 800, off the 900 dialog (got ${grays(rolesOf(black))})`);
+  const EDGES = ['field.border.rest', 'field.border.hover', 'border.danger', 'border.warning', 'border.success'], faint: string[] = [], NEUTRALS = [{ hue: 262, chroma: 0 }, { hue: 262, chroma: 0.008 }, { hue: 60, chroma: 0.02 }, { hue: 145, chroma: 0.03 }];
+  let edges = 0;
+  for (const [name, primary] of Object.entries(PRIMARIES)) for (const neutral of NEUTRALS) {
+    const R = rolesOf({ ...black, primary, neutral });
+    for (const k of EDGES) for (const g of ['foreground.secondary', 'foreground.tertiary']) { edges++; const x = contrast(hexToRgb(R[k]!.hex), hexToRgb(R[g]!.hex)); if (x < 3) faint.push(`${name} ${k} ${x.toFixed(2)} on ${g}`); }
+    if (step(R, 'field.border.hover') === step(R, 'field.border.rest')) faint.push(`${name} hover is rest`);
+  }
+  ok(edges === 240 && faint.length === 0, `#5976 black page (g): a field's or switch's edge reaches 3:1 on the two lifted grays, across ${edges} (under: ${faint.slice(0, 4).join('; ') || 'none'})`);
+  const edge = [step(rolesOf({}), 'field.border.rest'), step(rolesOf({ surfaces: { dark: { base: 950 } } }), 'field.border.rest')].join('/');
+  ok(edge === '500/550', `#5976 black page (g): the default dark page and a 950 page keep the field edge they had (got ${edge}, want 500/550)`);
+  const ownGray = rolesOf({ ...black, overrides: { dark: { 'foreground.secondary': { palette: 'neutral', step: '700' }, 'field.border.rest': { palette: 'neutral', step: '300' } } } });
+  ok(step(ownGray, 'foreground.secondary') === '700' && step(ownGray, 'field.border.rest') === '300', `#5976 black page (d): a brand's own gray and its own field edge win (got ${step(ownGray, 'foreground.secondary')}, ${step(ownGray, 'field.border.rest')})`);
   // (f) What the token says of itself. MUTATION: `liftsInDark` always false → named.
   const says = (more: object): string => { const t = brandTheme({ id: 'lift5976', ...base, ...more } as unknown as BrandInput), tree = buildTree(t).tree as any; return `${tree[t.root].color.foreground.raised.$description} ${(buildAiMetadata(t, tree) as any).color['foreground.raised'].when_to_use}`; };
   ok((says(black).match(/in dark it is one step lighter than the card surface/g) ?? []).length === 2 && (says({}).match(/in dark it is always the card surface/g) ?? []).length === 2, `#5976 black page (f): the token and its guidance say the panel is lighter than the card on a black page, and the card elsewhere (got ${JSON.stringify(says(black).slice(0, 260))})`);
