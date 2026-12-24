@@ -477,7 +477,7 @@ export const tag: ComponentDef = {
         class: 'right-to-left',
         disposition: 'unsupported',
         description:
-          'RTL — logical properties (padding-inline, gap) mirror the row, so the leading icon moves to the right edge and the check mark and the × slot to the left. A leading icon flips only if it points a direction, such as an arrow. No physical directions, and no script.',
+          'RTL — logical properties (padding-inline, gap) mirror the row, so the leading icon moves to the right edge and the check mark and the × slot to the left. A leading icon flips only if it points a direction, such as an arrow; any other icon stays as drawn. No physical directions, and no script.',
       },
       {
         class: 'localization',

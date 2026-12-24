@@ -51351,7 +51351,7 @@ arm: {
     image: ['hold'],
     'field-label': ['row'], 'field-message': ['row', 'hold'], 'text-field': ['row', 'flip', 'hold'], textarea: ['row', 'flip'],
     'checkbox-group': ['row'], 'radio-group': ['row'], 'switch-control': ['row'], select: ['row', 'flip', 'hold'],
-    badge: ['row'], tag: ['row', 'flip'], 'tag-group': ['row'], list: ['row'], menu: ['row'],
+    badge: ['row'], tag: ['row', 'flip', 'hold'], 'tag-group': ['row'], list: ['row'], menu: ['row'],
     // #5115: the row mirrors, so the menu arrow moves to the left of the label; the arrow itself does not mirror.
     'nav-item': ['row', 'flip', 'hold'],
     // #5510: the box and the label row mirror, a leading icon flips by its glyph, and the value (and the card tile) holds.
