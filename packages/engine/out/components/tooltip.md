@@ -84,6 +84,14 @@ Short and plain: the name of the action or one fact about it. No punctuation at 
 
 - **Labels:** A few words in sentence case, with no period: "Add to favorites", "Copy link". On an icon-only control, name the action as a verb, never the icon's shape ("Close", not "X").
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `label` | `text` | — | `wrap`: wraps onto more lines |
+
 ## Related components
 
 - **Instead, consider:** `field-message`, `popover`

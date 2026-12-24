@@ -12946,6 +12946,50 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
   ok(fontStyleName(false, 700, true) === 'Bold Italic' && fontStyleName(false, 400, true) === 'Italic', 'Figma style name: 700→Bold Italic, 400→Italic (not Regular Italic)');
 }
 
+// A WEIGHT BETWEEN TWO HUNDREDS TAKES THE NEAREST NAME IN FIGMA, AND SAYS SO (#6105). Expected names are Figma's, typed here.
+// MUTATIONS, each failing here by name: `?? 'Regular'` back in `fontStyleName` → `figma weight/name`; the note's push
+// dropped → `figma weight/note`; the scripts left out of the note's loop → `figma weight/note`.
+{
+  const base = { id: 'weights', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 } };
+  const NAMES: Array<[number, string]> = [[1, 'Thin'], [149, 'Thin'], [150, 'ExtraLight'], [350, 'Regular'], [450, 'Medium'], [550, 'Semi Bold'], [650, 'Bold'], [640, 'Semi Bold'], [850, 'Black'], [1000, 'Black'], [400, 'Regular'], [700, 'Bold']];
+  const wrong = NAMES.filter(([n, want]) => fontStyleName(false, n) !== want).map(([n]) => `${n}: ${fontStyleName(false, n)}`);
+  ok(wrong.length === 0 && fontStyleName(false, 350, true) === 'Italic' && fontStyleName(false, 650, true) === 'Bold Italic',
+    `figma weight/name: a weight takes the nearest named one's name, a tie the heavier (${wrong.join('; ') || `all ${NAMES.length}`})`);
+  const CASES: Array<[string, object, string | null]> = [
+    ['an unknown face', { typography: { families: { display: 'Acme Grotesk', title: 'Acme Grotesk' }, weightRoles: { strong: 650 } } }, "'strong' (650) uses 700 in Figma"],
+    ['a variable face', { typography: { families: { variable: true }, weightRoles: { strong: 650 } } }, "'strong' (650) uses 700 in Figma"],
+    ['an Arabic weight', { typography: { scripts: { arabic: { font: 'Acme Arabic', weights: { strong: 640 } } } } }, "'strong' (640) uses 600 in Figma"],
+    ['a mode', { typography: { families: { variable: true } }, modeLevers: { dark: { weights: { default: 350 } } } }, "'default' (350) uses 400 in Figma"],
+    ['a known face, moved with its own note', { typography: { weightRoles: { strong: 650 } } }, null],
+    ['hundreds', { typography: { families: { variable: true }, weightRoles: { strong: 800 } } }, null],
+  ];
+  const off = CASES.filter(([, edit, want]) => {
+    const said = brandTheme({ ...base, ...edit } as unknown as BrandInput).notes.filter((n) => /has a name for each hundred/.test(n));
+    return want === null ? said.length !== 0 : said.length !== 1 || !said[0]!.includes(want);
+  }).map(([what]) => what);
+  ok(off.length === 0, `figma weight/note: each weight Figma has no name for is noted once, with the one it uses, and no other is (off: ${off.join(', ') || 'none'})`);
+  const strong = JSON.stringify(buildFigmaFont(brandTheme({ ...base, typography: { families: { variable: true }, weightRoles: { strong: 650 } } } as unknown as BrandInput)));
+  const cuts = [...strong.matchAll(/font\/style\/[a-z]+\/strong","resolvedType":"STRING".*?"value":"([^"]+)"/g)].map((m) => m[1]);
+  ok(cuts.length > 0 && cuts.every((c) => c === 'Bold'), `figma weight/variable: every 'strong' cut at 650 is Bold (got ${JSON.stringify([...new Set(cuts)])}, ${cuts.length} read)`);
+}
+
+// WHAT A COMPONENT CONTRACT SAYS IS THE TOKEN'S VALUE AND THE PROP'S DEFAULT (#6107, #6108).
+// MUTATIONS, each failing here by name: `parseInt` back in `pxOf` → `contract/half px`; `a.values[0]` back as the default
+// configuration → `contract/default`.
+{
+  const spacious = exportComponentDefs(componentDefs, { brand: { ...readExampleBrand('./examples/harbor.design.md'), density: 'spacious' } as BrandInput });
+  const rows = (id: string): Array<{ token: string; px: number }> => [...JSON.stringify(spacious.components[id]).matchAll(/\{"token":"([^"]*label-inset)","px":([\d.]+)\}/g)].map((m) => ({ token: m[1]!, px: Number(m[2]) }));
+  const half = ['checkbox-row', 'radio-row'].map((id) => rows(id).filter((r) => r.token === 'control.size.md.label-inset').map((r) => r.px));
+  ok(half.every((px) => px.length > 0 && px.every((n) => n === 1.5)), `contract/half px: at spacious density both rows' medium label sits 1.5px down, as control.size.md.label-inset says (got ${JSON.stringify(half)})`);
+  const specs = toSpecsComponents(spacious).components as Record<string, any>;
+  const apart = Object.entries(specs).flatMap(([id, c]) => Object.entries((c.default?.configuration ?? {}) as Record<string, string>)
+    .filter(([axis, v]) => c.props?.[axis]?.default != null && String(c.props[axis].default) !== v).map(([axis, v]) => `${id}.${axis}: ${v}, and the prop says ${c.props[axis].default}`));
+  ok(Object.keys(specs).length >= 70 && apart.length === 0, `contract/default: each of ${Object.keys(specs).length} components is described at its props' defaults (${apart.join('; ') || 'none apart'})`);
+  const spin = specs.spinner, size = JSON.stringify(spin?.default?.elements ?? {});
+  ok(spin?.default?.configuration?.size === 'medium' && size.includes('icon.size.md') && !size.includes('icon.size.2xs') && spin.variants.some((v: any) => v.configuration.size === '2x-small'),
+    `contract/spinner: Spinner's default is described at medium, and 2x-small is a variant (got ${JSON.stringify(spin?.default?.configuration)})`);
+}
+
 // ---- font families: typeface PRIMITIVES + family-ROLE semantics (#269) ----
 // Two tiers, mirroring colour: the primitive is named after the face (`typeface.inter`)
 // and carries the fallback stack; the role is named after the job (`family.text`) and
@@ -20510,10 +20554,10 @@ arm: {
   // Version negotiation arrives per-REQUEST now. A version we speak passes; one we do not is rejected
   // with the renumbered code, and an ABSENT version is allowed (older clients never send one).
   const verOk = handleRpc({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: { _meta: { 'io.modelcontextprotocol/protocolVersion': LATEST_PROTOCOL_VERSION } } }, brandSchema);
-  ok((verOk?.result as any)?.tools?.length === 8, 'MCP: a request carrying a supported protocolVersion in _meta is served');
+  ok((verOk?.result as any)?.tools?.length === 9, 'MCP: a request carrying a supported protocolVersion in _meta is served');
   const verBad = handleRpc({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: { _meta: { 'io.modelcontextprotocol/protocolVersion': '1999-01-01' } } }, brandSchema);
   ok((verBad as any)?.error?.code === -32022 && Array.isArray((verBad as any)?.error?.data?.supported), 'MCP: an unsupported protocolVersion → -32022 (the reserved range) with the supported list attached');
-  ok((rpc('tools/list')?.result as any)?.tools?.length === 8, 'MCP: a request with NO protocolVersion is still served (older clients never send one)');
+  ok((rpc('tools/list')?.result as any)?.tools?.length === 9, 'MCP: a request with NO protocolVersion is still served (older clients never send one)');
 
   // ---- 2024-11-05 dual support: the old handshake still answers ------------------------------
   const init = rpc('initialize')?.result as any;
@@ -20530,9 +20574,9 @@ arm: {
 
   // tool catalogue
   const tools = (rpc('tools/list')?.result as any)?.tools as any[];
-  ok(Array.isArray(tools) && tools.map((t) => t.name).sort().join(',') === 'export_theme,get_component,list_components,list_levers,score_consumption,theme_brand,theme_from_brief,validate_brand', 'MCP: tools/list advertises all eight tools');
+  ok(Array.isArray(tools) && tools.map((t) => t.name).sort().join(',') === 'export_theme,get_component,get_tokens,list_components,list_levers,score_consumption,theme_brand,theme_from_brief,validate_brand', 'MCP: tools/list advertises all nine tools');
   ok(tools.find((t) => t.name === 'theme_brand')?.inputSchema?.properties?.brand?.$id === (brandSchema as any).$id, 'MCP: theme_brand takes { brand, include } with the BrandInput schema (its own $id) under `brand`');
-  ok(toolDefs(brandSchema).length === 8, 'MCP: toolDefs is a pure function of the brand schema');
+  ok(toolDefs(brandSchema).length === 9, 'MCP: toolDefs is a pure function of the brand schema');
   // Current MCP tool UX: a display title and behaviour annotations on every tool. Every tool is
   // idempotent + closed-world; all but one are pure reads.
   ok(tools.every((t) => typeof t.title === 'string' && t.annotations?.idempotentHint === true && t.annotations?.openWorldHint === false),
@@ -57748,6 +57792,9 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     'tag.label': 'the label wraps and the tag grows taller in code; the design file holds one line of placeholder text (codeOnly: text expansion)',
     'divider.label': 'the lines shorten first, then the label wraps in code; the design file hugs the one word (codeOnly: text expansion)',
     'link.label': 'the link wraps across lines in code; the design file shows one line (codeOnly: text expansion)',
+    'nav-item.label': 'a vertical label wraps to two lines in code, and a horizontal one when it is wider than its row; the design file holds one line of placeholder text (codeOnly: text expansion)',
+    'step-item.label': 'a step name wraps onto a second line in code; the design file holds one line of placeholder text (codeOnly: text expansion)',
+    'tooltip.label': 'the text wraps at 240px in code; the design file draws the bubble hugging one line (codeOnly: the maximum width)',
   };
   const overflowOff: string[] = [];
   const admissionsUsed = new Set<string>();
@@ -57832,11 +57879,10 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   // with `anyOf`, or a native slot box. Each needing prop has an entry; each slot box is named by a region, or holds the
   // items of an `items` entry (its `preferred` meets the prop's `anyOf`). The defs not modeled yet are listed here: a
   // listed def that now has a model fails, as does one that needs none, and the list may not grow past its ceiling.
-  const NOT_YET_MODELED = [
-    'pagination-item', 'pagination', 'progress', 'slider', 'code-input', 'nav-item', 'step-item', 'steps', 'menu-item', 'tooltip',
-  ];
+  // The last two wait for one owner answer each on #5072: what a long Progress value does, and a long Menu item shortcut.
+  const NOT_YET_MODELED = ['progress', 'menu-item'];
   /** Lower it with the list; it never rises. Raising it means a def was added without a model. */
-  const NOT_YET_MODELED_CEILING = 10;
+  const NOT_YET_MODELED_CEILING = 2;
   /** TEXT properties keyed on a boolean prop: the glyph a toggle draws, not content a person writes, and no kind fits a
    *  boolean. Literal, each with its reason; one that stops being a boolean-backed text fails as stale. */
   const MARKER_TEXTS: Record<string, string> = {
@@ -57847,8 +57893,17 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
    *  that is gone, fails as stale. */
   const BOXES_WITHOUT_ENTRY: Record<string, string> = {
     'banner.body content': 'the rich form of `children`, off by default; a prop takes one entry, and its text form carries the length',
+    'pagination.items': 'the page cells, built from `count` and `page`; no prop holds them, and each cell states its own model',
+    'code-input.items': 'the cells, one for each character of `length`; no prop holds them, and each cell states its own model. The owner chose to leave it unmodeled',
+  };
+  /** TEXT properties whose prop no content kind fits, as `MARKER_TEXTS` is for a boolean. Literal, each with its reason; one
+   *  whose entry now exists, or that is no longer such a text, fails as stale. */
+  const TEXTS_WITHOUT_KIND: Record<string, string> = {
+    'pagination.getStatusText': 'a function that returns "Page 5 of 10"; no kind fits a function',
+    'slider.milestones': 'an array of numbers, or of numbers with labels; no kind fits a list that is not a slot',
   };
   const boxAdmitted = new Set<string>();
+  const textAdmitted = new Set<string>();
   const incomplete: string[] = [];
   let neededChecked = 0;
   for (const d of componentDefs) {
@@ -57857,11 +57912,14 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
       if (t.figmaOnly) return false;
       const key = `${d.id}.${k}`;
       if (MARKER_TEXTS[key] && d.props.find((p) => p.name === k)?.type === 'boolean') { markerUsed.add(key); return false; }
+      if (TEXTS_WITHOUT_KIND[key] && !cm?.[k] && /^(function|Array<)/.test(d.props.find((p) => p.name === k)?.type ?? '')) { textAdmitted.add(key); return false; }
       return true;
     }).map(([k]) => k);
     const slots = d.props.filter((p) => p.type === 'slot' && Array.isArray(p.anyOf) && p.anyOf.length);
     const boxes = Object.entries((d.anatomy?.parts ?? {}) as Record<string, { contentSlot?: true; preferred?: readonly string[] }>).filter(([, p]) => p.contentSlot);
-    const needs = texts.length + slots.length + boxes.length > 0;
+    // A def whose only content is an admitted box (Code input's cells) needs no model of its own.
+    if (!cm) for (const [box] of boxes) if (BOXES_WITHOUT_ENTRY[`${d.id}.${box}`] && !slots.length) boxAdmitted.add(`${d.id}.${box}`);
+    const needs = texts.length + slots.length + boxes.filter(([box]) => !!cm || !boxAdmitted.has(`${d.id}.${box}`)).length > 0;
     const listed = NOT_YET_MODELED.includes(d.id);
     if (listed) {
       if (cm) incomplete.push(`${d.id} has a content model and is still listed as not modeled: remove it from NOT_YET_MODELED`);
@@ -57885,6 +57943,8 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     `#822 content model: every def with content props is modeled or listed, and the list only shrinks (${neededChecked} entries checked, ${NOT_YET_MODELED.length} defs listed, ceiling ${NOT_YET_MODELED_CEILING}; off: ${[...incomplete, ...unknownListed.map((id) => `${id} is listed and not registered`), ...Object.keys(MARKER_TEXTS).filter((k) => !markerUsed.has(k)).map((k) => `${k} is an admitted marker text that is no longer a boolean-backed TEXT property`)].join('; ') || 'none'})`);
   const staleBoxes = Object.keys(BOXES_WITHOUT_ENTRY).filter((k) => !boxAdmitted.has(k));
   ok(staleBoxes.length === 0, `#5072 every slot box admitted with no entry still needs its admission (stale: ${staleBoxes.join(', ') || 'none'})`);
+  const staleTexts = Object.keys(TEXTS_WITHOUT_KIND).filter((k) => !textAdmitted.has(k));
+  ok(staleTexts.length === 0, `#5072 every TEXT property admitted because no kind fits its prop still needs its admission (stale: ${staleTexts.join(', ') || 'none'})`);
   ok(NOT_YET_MODELED.length === NOT_YET_MODELED_CEILING,
     `#822 content model: the not-modeled ceiling follows the list down (${NOT_YET_MODELED.length} listed, ceiling ${NOT_YET_MODELED_CEILING}: lower the ceiling to the list's length)`);
 
@@ -57944,6 +58004,24 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     return [...new Set([...Object.keys(want), ...Object.keys(got)])].filter((k) => JSON.stringify(got[k]) !== JSON.stringify(want[k])).map((k) => `${id}.${k}: ${JSON.stringify(got[k])}`);
   });
   ok(batch4Off.length === 0, `#5072 batch 4, the navigation, message and panel defs state what their props hold (${Object.keys(BATCH4).length} defs; off: ${batch4Off.join('; ') || 'none'})`);
+
+  // ---- #5072 batch 5, the last. Typed here from the defs' prose, as batch 4: a page number keeps one
+  // line, and a navigation label, a step name and a tooltip wrap.
+  // Mutation: any one of these entries changed -> its own `def.prop` is named.
+  const BATCH5: Record<string, Record<string, unknown>> = {
+    'pagination-item': { label: { kind: 'text', overflow: 'grow' }, page: { kind: 'number' }, href: { kind: 'url' }, previousLabel: { kind: 'text', overflow: 'grow' }, nextLabel: { kind: 'text', overflow: 'grow' } },
+    pagination: { count: { kind: 'number' }, page: { kind: 'number' } },
+    slider: { value: { kind: 'number' }, defaultValue: { kind: 'number' }, min: { kind: 'number' }, max: { kind: 'number' } },
+    'nav-item': { label: { kind: 'text', budget: { unit: 'words', target: 3 }, overflow: 'wrap' }, href: { kind: 'url' }, count: { kind: 'number' } },
+    'step-item': { label: { kind: 'text', overflow: 'wrap' }, href: { kind: 'url' } },
+    steps: { items: { kind: 'items', overflow: 'stack' } },
+    tooltip: { label: { kind: 'text', overflow: 'wrap' } },
+  };
+  const batch5Off = Object.entries(BATCH5).flatMap(([id, want]) => {
+    const got = cmOf(byId(id)) ?? {};
+    return [...new Set([...Object.keys(want), ...Object.keys(got)])].filter((k) => JSON.stringify(got[k]) !== JSON.stringify(want[k])).map((k) => `${id}.${k}: ${JSON.stringify(got[k])}`);
+  });
+  ok(batch5Off.length === 0, `#5072 batch 5, the paging, slider, navigation, step and tooltip defs state what their props hold (${Object.keys(BATCH5).length} defs; off: ${batch5Off.join('; ') || 'none'})`);
 
   // ---- The join: the emitted model completes each entry from the def's own fields. Literals from the defs' prose:
   // Tabs holds one to six Tab items; Dialog's title is required; Breadcrumbs holds at least two items, with no ceiling.

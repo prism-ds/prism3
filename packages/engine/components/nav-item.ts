@@ -361,6 +361,14 @@ export const navItem: ComponentDef = {
     labelPattern: 'One to three words, noun-led, matching the destination\'s page title, in sentence case: "Orders", "Account settings". Never write "current" or "you are here" into the label.',
   },
 
+  // #5072 (batch 5; names approved 2026-12-07 on #5078). The 3-word budget is the label's own "one to three words". It wraps: a
+  // vertical item to two lines at most, a horizontal one only when it is still wider than its row (codeOnly: text expansion).
+  contentModel: {
+    label: { kind: 'text', budget: { unit: 'words', target: 3 }, overflow: 'wrap' },
+    href: { kind: 'url' },
+    count: { kind: 'number' },
+  },
+
   docs: {
     usage: 'Use Nav items for every destination in a navigation that marks the current page: a header, a page navigation, a side navigation or a mobile drawer. Use horizontal items in a row and vertical items in a column. When a horizontal item opens a menu of links, set its expansion to collapsed, or to expanded to show the menu open; only the arrow changes. Build every row of a drawer from vertical Nav items, plain and expandable alike, so they line up. Use Link for a link in running text, a standalone link on its own line or a footer list with no current page, Tabs to switch panels in place, and Menu for commands.',
     do: [
