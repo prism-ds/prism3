@@ -81,7 +81,7 @@ Write to the length given; past it, the last column says what the component does
 
 | Prop | Holds | Length | When it doesn't fit |
 | --- | --- | --- | --- |
-| `digit` | `text` | 1 characters | `scroll`: stays on one line, text past the edge is not shown, and the input scrolls as you type; no ellipsis |
+| `digit` | `text` | 1 character | `scroll`: stays on one line, text past the edge is not shown, and the input scrolls as you type; no ellipsis |
 
 ## Related components
 

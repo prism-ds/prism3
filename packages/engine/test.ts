@@ -102,7 +102,7 @@ import { fmtRatio as stepPickerRatio } from '../../apps/studio/src/ui/step-picke
 // against the plugin suites' file model, so the two paste paths are judged by one model of Figma, not two. The shim
 // is a HOST that imports no executor (`file-shim.ts`'s header), so this brings no plugin code under test here.
 import { FileShim } from '../../apps/plugin/file-shim';
-import { readStamps, auditStamps, onlyFilledStamps } from './rename-stamp-audit';
+import { PENDING_STAMP, readStamps, auditStamps, onlyFilledStamps } from './rename-stamp-audit';
 import { readReaderSummary } from './reader-summary-audit';
 import { readerSummary } from './release-notes';
 import { fillContractStamps, fillStamps, STAMP_FILES } from '../../fold-stamps';
@@ -45999,7 +45999,9 @@ arm: {
     // `STYLE_RENAMES` SHIPS EMPTY, for #1039's reason, and the arm pins it so the first real rule changes this line on
     // purpose. When you add it: pin its id and stamp here, as `EXPECTED_SINCE` does for the variable rules, and add
     // `STYLE_RENAMES` to `rename-stamp-audit.ts`'s tables. The deletions' first entry is #4806's, already in the audit.
-    ok(STYLE_RENAMES.length === 0 && STYLE_DELETIONS.map((d) => `${d.id}@${d.since}`).join(',') === ['code-styles-off-by-default-4806', 'prism3-heading-one-weight-5205', 'prism3-heading-max-5384'].map((id) => `${id}@{{` + 'ENGINE_VERSION}}').join(',') && STYLE_DELETIONS.every((d) => d.why.length > 120),
+    // #6285: the ids are pinned, and each stamp is the placeholder or a version, so the arm holds on a folded tree as well.
+    // Which version, and that it never moves, is `rename-stamp-audit.ts`'s, as for `MATERIALIZATION_DELETIONS`.
+    ok(STYLE_RENAMES.length === 0 && STYLE_DELETIONS.map((d) => d.id).join(',') === 'code-styles-off-by-default-4806,prism3-heading-one-weight-5205,prism3-heading-max-5384' && STYLE_DELETIONS.every((d) => (d.since === PENDING_STAMP || /^\d+\.\d+\.\d+$/.test(d.since)) && d.why.length > 120),
       `#1040/#4806/#5205/#5384: the style register holds no rule and exactly #4806's, #5205's and #5384's deletions, stamped for the fold (rules: ${STYLE_RENAMES.map((r) => r.id).join(', ') || 'none'}; deletions: ${STYLE_DELETIONS.map((d) => `${d.id}@${d.since}`).join(', ') || 'none'})`);
 
     // CHECK 2 for the register: no rule's domain member is still emitted, every image is, and no deletion's name
@@ -47898,6 +47900,47 @@ arm: {
         `#6154: run-suites.ts fails the app and names the suite: "${why}" (exit ${r.status}: ${last(r)})`);
       rmSync(join(app, name));
     }
+
+    // #5620 — a shard that doesn't exist stops the run before any suite. BY-NAME MUTATION: the guard back to `only !== null`.
+    suite('test-other.ts', 5, 0);
+    writeFileSync(join(app, 'suites.json'), JSON.stringify({ shards: 2, suites: [{ file: 'test-good.ts', floor: 5, shard: 1 }, { file: 'test-other.ts', floor: 5, shard: 2 }], elsewhere: {} }));
+    const shardRun = (k: string) => {
+      const r = spawnSync(process.execPath, [...process.execArgv, join(dir, 'run-suites.ts')], { cwd: app, encoding: 'utf8', env: { ...process.env, SUITE_SHARD: k } });
+      return { status: r.status, out: `${r.stdout ?? ''}${r.stderr ?? ''}` };
+    };
+    const ninth = shardRun('9');
+    ok(ninth.status === 1 && ninth.out.includes('SUITE_SHARD=9: not a shard from 1 to 2') && !ninth.out.includes('▶'),
+      `#5620: run-suites.ts refuses SUITE_SHARD=9 of 2 before it runs a suite (exit ${ninth.status}: ${last(ninth)})`);
+    const second = shardRun('2');
+    ok(second.status === 0 && second.out.includes('▶ test-other.ts') && !second.out.includes('▶ test-good.ts'), `#5620: SUITE_SHARD=2 runs shard 2's suite alone (exit ${second.status}: ${last(second)})`);
+
+    // #6178 — a suite's output is out before the next suite starts, and its time is in the table. The first suite prints more
+    // than a pipe holds and the reader starts late, so a runner that leaves the rest queued prints the second suite's
+    // opening line only when that suite has ended, 1.5 s later. The reader stamps each line as it arrives.
+    // BY-NAME MUTATION: `writeAll(1, r.stdout ?? '')` back to `process.stdout.write` → the gap arm.
+    writeFileSync(join(app, 'test-good.ts'), "console.log(('x'.repeat(999) + '\\n').repeat(400)); console.log('ALL PASS — 5 assertions executed');\n");
+    writeFileSync(join(app, 'test-other.ts'), "setTimeout(() => console.log('ALL PASS — 6 assertions executed'), 1500);\n");
+    table('test-good.ts', 'test-other.ts');
+    writeFileSync(join(dir, 'reader.mjs'), `import { readSync } from 'node:fs';
+const wait = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+wait(300);
+const chunk = Buffer.alloc(65536); let text = '', opened = 0, ended = 0;
+for (;;) {
+  let n; try { n = readSync(0, chunk); } catch (e) { if (e.code === 'EAGAIN') { wait(5); continue; } throw e; }
+  if (!n) break;
+  text += chunk.toString('latin1', 0, n);
+  if (!opened && text.includes('test-other.ts')) opened = Date.now();
+  if (!ended && text.includes('6 assertions executed')) ended = Date.now();
+  }
+console.log(JSON.stringify({ gap: ended - opened, table: text.split('=== suites')[1] ?? '' }));
+`);
+    const quoted = [process.execPath, ...process.execArgv, join(dir, 'run-suites.ts')].map((a) => `'${a}'`).join(' ');
+    const piped = spawnSync('sh', ['-c', `${quoted} | '${process.execPath}' '${join(dir, 'reader.mjs')}'`], { cwd: app, encoding: 'utf8' });
+    let read: { gap: number; table: string } = { gap: -1, table: '' };
+    try { read = JSON.parse(piped.stdout); } catch { /* the arms below name it */ }
+    ok(read.gap >= 1000, `#6178: a suite's opening line is out before the suite runs, after a suite that filled the pipe (${read.gap} ms before its end; at least 1,000 wanted)${read.gap < 0 ? ` — ${piped.stderr.slice(0, 200)}` : ''}`);
+    const secs = [...read.table.matchAll(/ (\d+\.\d)s$/gm)].map((m) => Number(m[1]));
+    ok(secs.length === 2 && secs[1]! >= 1.5, `#6178: the closing table has each suite's time (${secs.join(' s, ') || 'none'} s; two wanted, the second at least 1.5)`);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -51530,6 +51573,14 @@ arm: {
   const fired = new Set(rtlDefs.flatMap((d) => [...proseClaims(rtlProse(d))]));
   ok(rtlDefs.length >= 40 && fired.size === 3,
     `#3986: the right-to-left arm reads at least 40 defs and every claim fires on both sides (${rtlDefs.length} defs; prose claims seen: ${[...fired].join(', ')})`);
+  // #6378: EVERY SLOT THAT TAKES ANY ICON SAYS WHAT IT DOES. `unstatedParts` can't see one, because an optional slot holds no
+  // icon until a designer fills it, so four of them said nothing and an arrow placed there kept pointing the left-to-right
+  // way. HELD names the one that needn't: Search field's holds the clear button's symmetric mark.
+  // Mutation: `mirror` off Tab's leading icon → this arm, naming `tab-item.leadingVisual`.
+  const HELD = ['search-field.trailingVisual'];
+  const swapSlots = componentDefs.flatMap((d) => Object.entries(d.anatomy?.parts ?? {}).filter(([, p]) => p.kind === 'slot' && p.nesting?.kind === 'swap').map(([n, p]) => [`${d.id}.${n}`, p.mirror] as const));
+  const silent = swapSlots.filter(([, m]) => !m).map(([n]) => n);
+  ok(swapSlots.length >= 20 && JSON.stringify(silent) === JSON.stringify(HELD), `#6378 every slot that takes any icon says how it mirrors (${swapSlots.length} slots; silent: ${silent.join(', ') || 'none'})`);
   // The arm bites (a self-check, per claim): a def with a field the prose does not state, or prose a field does not back.
   const breadcrumbSep = rtlById.get('_breadcrumb-separator')!;
   const flipped = withMirrors(breadcrumbSep, { slashGlyph: 'mirrors' });
@@ -51605,7 +51656,7 @@ arm: {
     '_breadcrumb-separator': { chevronGlyph: 'mirrors', slashGlyph: 'never' }, breadcrumbs: { backGlyph: 'mirrors' },
     'pagination-item': { previousGlyph: 'mirrors', gapGlyph: 'never', nextGlyph: 'mirrors' },
     'nav-item': { ...LEAD, collapsedGlyph: 'never', expandedGlyph: 'never' },   // #5115
-    'step-item': { checkGlyph: 'never', errorGlyph: 'never' }, 'menu-item': { chevronGlyph: 'mirrors' },
+    'step-item': { checkGlyph: 'never', errorGlyph: 'never' }, 'menu-item': { ...LEAD, chevronGlyph: 'mirrors' }, 'tab-item': LEAD, 'segmented-control-segment': LEAD,   // #6378
     tooltip: { startGlyph: 'mirrors', endGlyph: 'mirrors' },
   };
   const partMirrors = (d: ComponentDef): Record<string, string> => Object.fromEntries(Object.entries(d.anatomy?.parts ?? {}).filter(([, p]) => p.kind !== 'box' && p.mirror).map(([n, p]) => [n, p.mirror!]));
@@ -55848,6 +55899,8 @@ import { resolveHexAnchors } from './hex-anchors';
 //   #4538  drop the `vpMin > 0` refusal                            → `#4538 a minimum viewport of -100 …`
 //   #4542  drop the breakpoint-name refusal, or its note           → `#4542 …`
 //   #4543  drop the blank-name refusal                             → `#4543 …`
+//   #5782  `parseDesignMd`'s closing fence back to `l.trim()`      → `#5782 an indented '---' …`
+//   #5822  drop the blank `fontFamily` refusal                     → `#5822 …`
 //   #4699  key `hostColumns` by the whole entry                    → `#4699 …`
 //   #5537  compare `typography.weights` as written                 → `#5537 …`
 {
@@ -55874,6 +55927,40 @@ import { resolveHexAnchors } from './hex-anchors';
   ok(/frontmatter is empty/.test(said(() => parseStandardDesignMd('---\n---\n'))), `#4031 an empty front matter is reported as empty (got ${JSON.stringify(said(() => parseStandardDesignMd('---\n---\n')))})`);
   const bare = said(() => standardToBrandInput(parseStandardDesignMd(std('typography:\n  body-x:\n'))));
   ok(bare.startsWith('typography.body-x: the type style is empty') && !bare.includes('Cannot read'), `#4032 an empty type style is refused by its name, with no internal error text (got ${JSON.stringify(bare)})`);
+
+  // #5782 — the same fence in the engine's own dialect. The settings after it used to become prose, with nothing said.
+  const own = (body: string): string => `---\nid: x\nprimary: { l: 0.5, c: 0.1, h: 200 }\nneutral:\n  hue: 200\n  chroma: 0.01\n${body}layout:\n  baseColumns: 16\n---\n\nProse.\n`;
+  for (const pad of ['  ', '\t']) {
+    const inset = said(() => parseDesignMd(own(`${pad}---\n`)));
+    ok(inset.includes('line 7') && inset.includes('"---"'), `#5782 an indented '---' (${JSON.stringify(pad)}) in an engine-native design.md is refused by its line, not read as the closing fence (got ${JSON.stringify(inset)})`);
+  }
+  for (const [what, text] of [['nothing odd', own('')], ['Windows line endings', own('').replace(/\n/g, '\r\n')], ['trailing spaces', own('').replace('16\n---\n', '16\n---  \n')]] as const) {
+    let got: unknown;
+    try { const d = parseDesignMd(text); got = [d.input.layout?.baseColumns, d.prose]; } catch (e) { got = (e as Error).message; }
+    ok(JSON.stringify(got) === '[16,"Prose."]', `#5782 a closing '---' with ${what} still ends the settings (got ${JSON.stringify(got)})`);
+  }
+
+  // #5822 — a type style whose font is named and blank, beside one that names none.
+  for (const blank of ['""', '"  "', '']) {
+    const got = said(() => standardToBrandInput(parseStandardDesignMd(std(`typography:\n  body-md:\n    fontFamily: ${blank}\n    fontSize: 16px\n`))));
+    ok(got.startsWith('typography.body-md.fontFamily: the font name is blank.'), `#5822 a standard design.md's fontFamily: ${blank || '(nothing)'} is refused by its style and field (got ${JSON.stringify(got)})`);
+  }
+  for (const [style, body] of [['fontSize: 16px', undefined], ['fontFamily: Georgia', 'Georgia']] as const) {
+    let got: unknown;
+    try { got = standardToBrandInput(parseStandardDesignMd(std(`typography:\n  body-md:\n    ${style}\n`))).input.typography?.families?.body ?? null; } catch (e) { got = (e as Error).message; }
+    ok(JSON.stringify(got).includes('blank') === false && (body === undefined || JSON.stringify(got).includes(body)), `#5822 a type style with only ${style} still loads (body font ${JSON.stringify(got)})`);
+  }
+
+  // #1240 — a surface on a palette the theme doesn't hold. The brand input refuses one first, so the theme is edited here.
+  // BY-NAME MUTATION: back to neutral's steps under the palette's name (`?? neutral`) → this arm.
+  const plain1240 = brandTheme(input({}));
+  const gone = said(() => resolveAllModes({ ...plain1240, surfaces: { light: { inverseBase: { palette: 'gone', step: 900 } } } } as typeof plain1240));
+  ok(gone.includes("palette 'gone'"), `#1240 a surface on a palette the theme doesn't hold throws by its name, not neutral's color under that name (got ${JSON.stringify(gone)})`);
+
+  // #6285 — the fold fills a whole quoted placeholder only, so one written in two pieces is left behind and its arm fails on
+  // the folded tree. One line may split it: `const P`, which must survive a fold.
+  const split = readFileSync(join(HERE, 'test.ts'), 'utf8').split('\n').filter((l) => /\{\{['`] \+ ['`]ENGINE_VERSION/.test(l));
+  ok(split.length === 1 && split[0]!.trim().startsWith('const P = '), `#6285 no expected stamp in this file is written in two pieces, which the fold can't fill (${split.length} split: ${split.map((l) => l.trim().slice(0, 60)).join(' | ')})`);
 
   // #4095 — `allOf`, and every other keyword the schema uses.
   for (const [tier, value, takes] of [['base', 'banana', 'or an object with palette and step'],
