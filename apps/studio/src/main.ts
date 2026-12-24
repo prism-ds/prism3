@@ -1935,7 +1935,7 @@ const activityReading = (): ActivityReading => {
     },
     detail: host.openDetail,
     refused: host.refused,
-    update: runReading(),
+    update: PRISM3_HOST === 'figma' ? runReading() : null,   // no update runs on the web
   };
 };
 
