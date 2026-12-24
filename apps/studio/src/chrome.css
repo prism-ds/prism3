@@ -1752,7 +1752,7 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-start-way:first-child { border-top: 0; padding-top: var(--p3-space-050); }
 .p3-start-way:last-child { padding-bottom: 0; }
 .p3-start-way > :not(.p3-ico) { grid-column: 2; }
-.p3-start-way > .p3-ico { width: var(--p3-icon-md); height: var(--p3-icon-md); color: var(--p3-icon-2); }
+.p3-start-way > .p3-ico { width: calc(var(--p3-icon-md) - var(--p3-space-050)); height: calc(var(--p3-icon-md) - var(--p3-space-050)); color: var(--p3-icon-2); }
 .p3-start-wayhead, .p3-start-wayend { display: flex; align-items: center; gap: var(--p3-space-100); }
 .p3-start-wayhead { justify-content: space-between; gap: var(--p3-space-200); }
 .p3-start-wayend { flex: none; }

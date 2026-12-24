@@ -99,7 +99,7 @@ let lastRead: ScopeRead = SCOPE_READS.selection;
 let scopeNow: ScanScope | null = null;
 let paintScan: () => void = () => {};
 let scanOpen = false;
-/** Whether the design.md row's paste box is open. It opens by itself while it holds something. */
+/** Whether the design.md row's paste box is open. It opens by itself while it holds something, and in the add mode. */
 let pasteOpen = false;
 /** A choice waiting on the overwrite confirm (#5345): the guard's words and what Discard loads. */
 let waiting: { readonly choice: StartChoice; readonly back: Back; readonly run: (adding: boolean) => void; focused: boolean } | null = null;
@@ -294,7 +294,7 @@ const row = (cls: `p3-${string}`, kids: (Node | null)[]): HTMLElement => {
 /** The ways to start (Q-FR2 A): the brand color, then the others as one quiet list, then what the color makes. "Add a brand to
  *  this file" puts the list first, since a scan and a design.md are what it adds. */
 const sources = (lend: StartLend): Node[] => {
-  const color = colorCard(lend), preview = previewCard();
+  const color = colorCard(lend), preview = adding ? null : previewCard();
   const list = hook(h('div', 'p3-docs-card'), 'start-others');
   const ways = h('ul', 'p3-start-ways');
   const example = exampleWay(lend), md = importWay(lend), blank = blankWay(lend), read = scanWay(lend);
@@ -302,10 +302,10 @@ const sources = (lend: StartLend): Node[] => {
   list.append(...(adding ? [] : [h('h2', 'p3-docs-cardtitle', START_COPY.others)]), ways);
   const main = h('div', 'p3-start-main');
   main.append(...(adding ? [list, color] : [color, list]));
-  const cols = h('div', 'p3-start-cols');
-  cols.append(main, preview.el);
-  paintPreview = preview.paint;
-  preview.paint();
+  const cols = preview ? h('div', 'p3-start-cols') : main;
+  if (preview) cols.append(main, preview.el);
+  paintPreview = preview?.paint ?? (() => {});
+  paintPreview();
   // Q5484.6 A: the question opens under the row of the button that was pressed, not at the top of the page.
   const back = waiting?.back, asked = waitingCard(lend);
   if (asked && back) main.querySelector(selectorOf(back))?.closest('.p3-start-chips, .p3-start-row, .p3-start-wayhead')?.after(asked);
@@ -527,7 +527,7 @@ const importWay = (lend: StartLend): HTMLElement => {
     pick(lend, { input: res.input, origin: { kind: 'import', label: String(res.input.id ?? f.name) } }, { role: 'start-upload' });
   };
   const box = row('p3-start-under', [paste, row('p3-start-row', [imp])]);
-  const open = opener('start-paste-open', START_COPY.pasteInstead, box, 'p3-startarea-paste', pasteOpen || !!draft.paste.trim(), (on) => { pasteOpen = on; if (on) paste.focus(); });
+  const open = opener('start-paste-open', START_COPY.pasteInstead, box, 'p3-startarea-paste', pasteOpen || adding || !!draft.paste.trim(), (on) => { pasteOpen = on; if (on) paste.focus(); });
   return way('start-source-import', 'fileUp', START_COPY.importMd, START_COPY.importHint, [open, upload, file], [box, err]).el;
 };
 
