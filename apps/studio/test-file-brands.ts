@@ -21,7 +21,7 @@ import * as FB from './src/state/file-brands';
 import { setModeOff, setModeOn } from './src/state/brand-input';
 import { addToFile } from './src/state/start-add';
 import { stillOffered } from './src/state/undo-load';
-import { persistRemoved, restoreRemoved } from './src/persist-local';
+import { createSaver } from './src/saving';
 
 let executed = 0, failed = 0;
 const ok = (cond: boolean, label: string): void => {
@@ -153,17 +153,18 @@ console.log('\n3b. Undo remove after a reload');
   load(ex.prism3);
   const was = J(store.brandState);
   const u = store.editWithUndo('Brand B', () => FB.removeBrand('brand-b'))!;
-  persistRemoved(store2, { ...u, after: u.after!, by: 'remove' });
-  const r = restoreRemoved(store2);
+  const saver = createSaver(store2, () => {});
+  saver.keepUndo({ ...u, after: u.after!, by: 'remove' });
+  const r = createSaver(store2, () => {}).takeUndo();
   ok(!!r && r.name === 'Brand B' && J(r.input) === was && stillOffered({ ...r, provenance: store.provenance }, store.brandState, store.provenance),
     '#4472 reload: the removed brand is kept, and still offered');
   ok(r?.by === 'remove' && J(r.provenance) === J(store.provenance), '#4472 reload: it keeps the origin and baseline it is measured against');
   store.brandState.radiusScale = 0.5;
   ok(!stillOffered({ ...r!, provenance: store.provenance }, store.brandState, store.provenance), '#4472 reload: not offered over a brand edited since');
-  m.set('prism3:undoRemove', '{"name":"x","input":"{"}');
-  ok(restoreRemoved(store2) === null, '#4472 reload: a damaged copy is no offer');
-  persistRemoved(store2, null);
+  saver.keepUndo(null);
   ok(m.size === 0, '#4472 reload: an ended offer leaves nothing stored');
+  m.set('prism3:undoRemove', '{"name":"x","input":"{"}');
+  ok(createSaver(store2, () => {}).takeUndo() === null, '#4472 reload: a damaged copy is no offer');
 }
 
 console.log('\n4. Names');

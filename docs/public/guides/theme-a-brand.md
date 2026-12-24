@@ -7,7 +7,7 @@ Everything in this guide works in both places. Writing the brand to a Figma file
 
 ## Start a brand
 
-The first time Studio opens, it opens on Start, which offers three ways in (and, on the web, opening a scan). <!-- src: apps/studio/src/shell/start-area.ts@"const c1 = hook(h('div', 'p3-docs-card'), 'start-source-color')".."out.push(c3)"#dc093a6a -->
+The first time Studio opens, it opens on Start, which offers three ways in (and, on the web, opening a scan). <!-- src: apps/studio/src/shell/start-area.ts@"const c1 = hook(h('div', 'p3-docs-card'), 'start-source-color')".."out.push(c3)"#615c2509 -->
 
 In Figma, a file that uses a published Prism3 library and has no Prism3 theme of its own can open on the library home instead. It names the library when it can, says what the page uses from it, and has the **Agent link** switch. To give the file its own brand, choose **Set up a brand in this file…**, which opens Start. If the plugin can't confirm the library from the current page, it opens on Start. <!-- src: apps/studio/src/shell/home.ts@"export const HOME_COPY".."unnamed: 'Prism3 library'," -->
 
@@ -20,7 +20,7 @@ In Figma, a file that uses a published Prism3 library and has no Prism3 theme of
 The brand menu, at the left of the top bar, lists the brands in this file. **Add a brand…** adds a second brand from a scan or a `design.md`. To start over instead, choose **New project…**, which opens a blank brand in place of this one, or open **Start** in the rail for the ways in above. <!-- src: apps/studio/src/shell/bar.ts@"menu.append(h('div', 'p3-menu-cap', 'Brands in this file'".."np.onclick = () => act" -->
 After another brand replaces yours, **Undo load** appears beside the brand switcher and puts yours back, edits included. It stays until your next edit or load. <!-- src: apps/studio/src/shell/bar.ts@"// #1037: Undo load,".."undo.textContent = '" -->
 
-Studio asks before another brand replaces one you edited, imported or saved in the file. From **New project…**, choose **Replace brand** or **Cancel**; you can keep a copy first with **Download design.md** or **Download tokens**, and a download leaves the question open. From Start, choose **Cancel** to keep your brand, or the button beside it, such as "Discard 1 edit" or "Replace brand", to replace it. <!-- src: apps/studio/src/state/leave-guard.ts@"export const SAVE_FIRST".."} as const;" --> <!-- src: apps/studio/src/shell/bar.ts@"/** The overwrite confirm".."can.type = 'button';" --> <!-- src: apps/studio/src/state/start-input.ts@"  discard: n === 0 ? 'Replace brand'" --> On the web, the browser also asks before you leave the page while the brand has unsaved edits. It also asks while Start holds a pasted brief you haven\'t imported, or choices in a scan\'s review. <!-- src: apps/studio/src/main.ts@"/** #3982 (Q-WS1 A):".."subscribe('origin', "#0ef0154d -->
+Studio asks before another brand replaces one you edited, imported or saved in the file. From **New project…**, choose **Replace brand** or **Cancel**; you can keep a copy first with **Download design.md** or **Download tokens**, and a download leaves the question open. From Start, choose **Cancel** to keep your brand, or the button beside it, such as "Discard 1 edit" or "Replace brand", to replace it. <!-- src: apps/studio/src/state/leave-guard.ts@"export const SAVE_FIRST".."} as const;" --> <!-- src: apps/studio/src/shell/bar.ts@"/** The overwrite confirm".."can.type = 'button';" --> <!-- src: apps/studio/src/state/start-input.ts@"  discard: n === 0 ? 'Replace brand'" --> On the web, the browser also asks before you leave the page while the brand has unsaved edits, or holds an import that isn't being saved. It also asks while Start holds a pasted brief you haven't imported, or choices in a scan's review. <!-- src: apps/studio/src/main.ts@"/** #3982 (Q-WS1 A):".."subscribe('origin', "#95e21f64 -->
 
 *[Screenshot placeholder: the start window with its three cards.]*
 
@@ -85,11 +85,13 @@ A contrast miss is reported, never blocked. On **Foreground fills**, for example
 
 ## Where your work is kept
 
-- On the web, Studio keeps your working brand in this browser and reopens it next time. <!-- src: apps/studio/src/persist-local.ts@"/** Storage key for the working".."return null; // corrupt / version-drifted local cache — same as first-run, no file to warn about\n  }\n};"#8ee27da6 -->
-- After a reload, Studio still knows you have edits: choosing another brand asks before it replaces them. <!-- src: apps/studio/src/persist-local.ts@"export const restoreSession".."}\n};"#8ee40881 -->
+- On the web, Studio keeps your working brand in this browser and reopens it next time. <!-- src: apps/studio/src/persist-local.ts@"/** Storage key for the working".."catch { return { text }; }"#b6f9f70a -->
+- After a reload, Studio still knows you have edits: choosing another brand asks before it replaces them. <!-- src: apps/studio/src/persist-local.ts@"export const restoreSession".."}\n};"#c104504b -->
+- If another tab has saved since, this one stops saving and asks which brand to keep. **Undo load** brings the other back until your next edit. <!-- src: apps/studio/src/shell/bar.ts@"undo.textContent = 'Undo load'" -->
+- If this browser can't save, because site data is blocked or there is no space left, Studio says so and offers your `design.md`. <!-- src: apps/studio/src/main.ts@"off: 'This browser isn’t saving" -->
 - In the Figma plugin, the brand is kept in the Figma file each time Update file writes the theme, and the plugin restores it when the file opens again. <!-- src: apps/plugin/src/apply-theme.ts@"// Persist the exact".."persistInput(host.root"#ede61fb0 --> <!-- src: apps/plugin/src/main.ts@"const restoreToUi = ".."if (input) postToUi("#26025999 -->
 
-If a stored brand can't be opened, the web Studio offers it as a `design.md` download instead of discarding it. <!-- src: apps/studio/src/entry.ts@"// Web only (`refusedBrand".."setTimeout(() => URL"#6cbbdc42 -->
+If a stored brand can't be opened, the web Studio offers it as a download instead of discarding it: a `design.md`, or the saved text as it is when Studio can't read it. <!-- src: apps/studio/src/saving.ts@"export const savedFile".."text/markdown'];" -->
 
 ## Import and export a design.md brief
 

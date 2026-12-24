@@ -13,20 +13,21 @@
  *   4. check the stylesheet arrived as text, and install it with the shell's (the class-scope law runs here);
  *   5. mount the plugin's resize grip (Figma only);
  *   6. `build()` — the first render. Everything above must precede it.
- *   7. on web, if step 1 refused the saved brand, the notice offering to export or clear it (#1989); if step 1
+ *   7. on web, if step 1 refused the saved brand or couldn't read it, the notice offering to export or clear it (#1989, #6060); if step 1
  *      migrated it (#5068), the strip's note saying what changed.
  *   8. on web, only when the page is opened with `?p3-test-hooks`, the smoke suite's edit hook (#388), and only in
  *      a build that defines PRISM3_TEST_HOOKS true (the local `dist/`, never the deployed site, #2098).
  * The font probe's canvas used to be made at import too; it is now made on first use, in `main.ts`.
  */
-import { brandTheme, type BrandInput, resolvePreview, toDesignMd } from '@prism3/engine';
+import type { BrandInput } from '@prism3/engine';
 import type { Origin } from './provenance';
-import { clearInput, persistInput, restoreSession, type LocalStore } from './persist-local';
+import { BRAND_KEY } from './persist-local';
+import { createSaver, openStore, readSaved, savedFile, type Saved } from './saving';
 import { glyph, h, hook } from './shell/dom';
 import { initTheme } from './shell/theme';
-import { BRANDS, BOOT_BRAND, brandState, initSession, lastGoodInput, provenance, rebuild, restoreInput, setPersist, setPath, subscribe } from './state/store';
-import { migratedWebLine, migrateStoredInput } from './state/legacy-input';
-import { commit, handleHostMessage, mountApp, installStyles, mountResizeGrip, build, showMigratedNote, syncLeaving, resumeRemoval } from './main';
+import { BRANDS, BOOT_BRAND, brandState, firstRun, initSession, lastGoodInput, provenance, rebuild, restoreInput, setPersist, setPath, subscribe } from './state/store';
+import { migratedWebLine } from './state/legacy-input';
+import { commit, handleHostMessage, mountApp, installStyles, mountResizeGrip, build, lendSaving, savingChanged, showMigratedNote, syncLeaving, resumeRemoval } from './main';
 // The chrome stylesheet, as TEXT rather than as a separate emitted asset (#769) — see step 4 below for
 // what that buys and what it costs.
 import STYLE from './styles.css';
@@ -48,42 +49,26 @@ import { must } from './must';
 //
 // #722: boot also decides the ORIGIN, and `firstRun` is derived from it rather than tracked beside it.
 //
-// #1989: the stored brand is validated by RESOLVING it, the same two calls `initSession` makes. Checking
-// only `brandTheme` let through a brand the engine refuses later, in `resolvePreview` (a ground override,
-// refused since #956, four more roles since #1972): `initSession` threw with nothing to catch it, `#app`
-// stayed empty, and the brand stayed stored, so every reload was blank. A refusal now boots the empty
-// state and keeps what was refused, so `showRefusedBrand` below can offer to export or clear it.
-type RefusedBrand = { input: BrandInput; message: string };
-let refusedBrand: RefusedBrand | null = null;
-// #5068: what step 1's migration changed in the saved brand, one line each; null when it changed nothing.
+// #1989: the stored brand is validated by RESOLVING it (`readSaved`). Checking only `brandTheme` let through a brand the
+// engine refuses later, in `resolvePreview` (a ground override, refused since #956, four more roles since #1972):
+// `initSession` threw with nothing to catch it, `#app` stayed empty, and the brand stayed stored, so every reload was
+// blank. A refusal now boots the empty state and keeps what was refused, so step 7 can offer to export or clear it.
+// #6060: the storage is opened once, here, and may be blocked: `store` is null then and Studio runs without it.
+const store = PRISM3_HOST !== 'figma' ? openStore() : null;
+const saver = PRISM3_HOST !== 'figma' ? createSaver(store, savingChanged) : null;
+let couldNotOpen: Extract<Saved, { kind: 'refused' | 'unreadable' }> | null = null;
+// #5068: what the migration changed in the saved brand, one line each; null when it changed nothing.
 let bootMigrated: readonly string[] | null = null;
 // #5729: whether step 1 may save that brand back. Not when an icon name moved: opening alone never writes that change.
 let bootSaves = true;
 const bootBrand = (): { input: BrandInput; origin: Origin; baseline?: BrandInput } => {
   if (PRISM3_HOST !== 'figma') {
-    const stored = restoreSession(localStorage);
-    if (stored) {
-      // #5068: a brand saved before a validation tightened is migrated the way a Figma file's is (#4206,
-      // `legacy-input.ts`), before it is checked. A current brand comes through as the same object, untouched. The
-      // baseline is migrated on every boot, on its own and silently: it is only measured against, never shown. A
-      // compliant brand beside an old-style baseline would otherwise lose its baseline to the refusal below, its origin
-      // would drop to `file`, and edits made before the reload would stop counting (#3880; review of #5087, case B).
-      const mg = migrateStoredInput(stored.input);
-      const input = mg.input as BrandInput;
-      const baseline = stored.baseline === stored.input ? input : migrateStoredInput(stored.baseline).input as BrandInput;
-      const restored = input === stored.input && baseline === stored.baseline ? stored : { ...stored, input, baseline };
-      if (mg.notes.length) { bootMigrated = mg.notes; bootSaves = !mg.icons; }
-      // #3880 (owner decision A): the persisted web brand comes back with the origin and baseline it was persisted
-      // beside, so a reload changes nothing about what is dirty: edits made before it still ask before a load replaces
-      // them. Storage written before #3880 has no origin entry, and restores as it did: the brand as its own baseline,
-      // origin `file`. A baseline the engine now refuses is not kept either: the brand is then its own baseline.
-      try {
-        resolvePreview(brandTheme(restored.input));
-        if (restored.baseline === restored.input) return { input: restored.input, origin: restored.origin };
-        try { resolvePreview(brandTheme(restored.baseline)); } catch { return { input: restored.input, origin: { kind: 'file' } }; }
-        return restored;
-      } catch (e) { bootMigrated = null; refusedBrand = { input: stored.input, message: (e as Error).message }; }
+    const saved = readSaved(store);
+    if (saved.kind === 'brand') {
+      if (saved.notes.length) { bootMigrated = saved.notes; bootSaves = !saved.icons; }
+      return saved;
     }
+    if (saved.kind !== 'none') couldNotOpen = saved;
     // Web, nothing valid stored → the EMPTY STATE. brandState still holds the demo so the app is in a
     // valid state behind the start screen, but the origin is `none`: nothing has been chosen yet, so
     // there is nothing to be dirty against and nothing an import could lose.
@@ -99,16 +84,22 @@ initSession(boot.input, boot.origin, boot.baseline);
 // #3982: `initSession` publishes no topic, so the leave prompt reads the booted provenance here. A reload that kept
 // unsaved edits (#3880) asks before leaving at once, as the replace confirm does.
 syncLeaving();
-// #4472: a brand removed before the reload is still offered back.
-resumeRemoval();
 // Every successful rebuild persists the last-good brand, and the provenance beside it (#3880) — on web only. The
 // plugin injects nothing: its brand is written to the file by the main thread on Apply. Statically dead in the plugin
 // bundle.
-if (PRISM3_HOST !== 'figma') setPersist((input, prov) => persistInput(localStorage, input, prov));
+// #6055: another tab's save is heard as it happens (the browser's `storage` event; `key` is null when all of it was
+// cleared). Before a brand is chosen there is nothing here to keep apart from it, so the first save asks instead.
+if (PRISM3_HOST !== 'figma' && saver) {
+  setPersist(saver.save);
+  lendSaving(saver);
+  // #4472: a brand removed before the reload is still offered back.
+  resumeRemoval();
+  window.addEventListener('storage', (e) => { if ((e.key === BRAND_KEY || e.key === null) && !firstRun()) saver.heard(); });
+}
 // #5068: a migrated brand is saved back at once, so the next reload loads it as it is, with no note. A brand that needed
 // no migration is not written here, so its stored copy stays byte-identical. #5729: nor is one whose icon names moved, which
 // the next edit saves, as Update file does in a Figma file (#4206); until then each reload migrates it again, with its note.
-if (PRISM3_HOST !== 'figma' && bootMigrated && bootSaves) persistInput(localStorage, brandState, provenance);
+if (PRISM3_HOST !== 'figma' && saver && bootMigrated && bootSaves) saver.save(brandState, provenance);
 
 // ---- 2. host ---------------------------------------------------------------------------------------
 commit.onHostMessage(handleHostMessage);
@@ -138,12 +129,8 @@ installStyles(`${STYLE}\n${CHROME}`);
 // ---- 4b. the chrome theme (UI redesign S1.2) -------------------------------------------------------------
 // The studio's light / dark / system choice, read before the first render so the frame never paints in
 // the wrong theme. Web only: the plugin's own entry maps Figma's theme instead, and offers no choice.
-// Reading `localStorage` can itself throw when site data is blocked; the theme then follows the device.
-if (PRISM3_HOST !== 'figma') {
-  let store: LocalStore | null = null;
-  try { store = localStorage; } catch { /* blocked: follow the device */ }
-  initTheme(store);
-}
+// With site data blocked there is no store, and the theme follows the device.
+if (PRISM3_HOST !== 'figma') initTheme(store);
 
 // ---- 5. the resize grip ------------------------------------------------------------------------------
 if (PRISM3_HOST === 'figma') mountResizeGrip();
@@ -152,7 +139,9 @@ if (PRISM3_HOST === 'figma') mountResizeGrip();
 build();
 
 // ---- 7. a saved brand the engine refused (#1989) -----------------------------------------------------
-// Web only (`refusedBrand` is never set in the plugin). Mounted outside what re-renders (below), for the reason the
+// #6060: and a saved entry this build can't read, damaged or stored by another version, which used to open Start with no
+// word and then be replaced for good. Its export is the entry's own text, since there is no brand to write as design.md.
+// Web only (`couldNotOpen` is never set in the plugin). Mounted outside what re-renders (below), for the reason the
 // resize grip is: `#app` is re-rendered wholesale on every state change, and this has to outlive that.
 // #1999 (owner decision Q1999.1 A): it is the chrome's error strip, `.p3-errstrip`, in both themes, the pattern the owner
 // approved for a refused restore (G18 A, N-2 A, S13.1): the warning glyph, the three lines in danger ink in
@@ -165,7 +154,7 @@ build();
 // it, which is the first brand chosen. So the notice says that, and offers the two things worth doing
 // before then: export it (as design.md, the format Import reads back, override and all) or clear it.
 // Read through a cast: assigned inside `bootBrand`, so TypeScript's flow analysis narrows the `let` to `null` here.
-const refused = refusedBrand as RefusedBrand | null;
+const refused = couldNotOpen as Extract<Saved, { kind: 'refused' | 'unreadable' }> | null;
 if (refused) {
   const card = hook(h('div', 'p3-errstrip'), 'refused-brand');
   card.setAttribute('role', 'alert');
@@ -176,8 +165,8 @@ if (refused) {
     return b;
   };
   const exportIt = (): void => {
-    const name = `${String(refused.input.id || 'saved-brand').trim().replace(/\s+/g, '-') || 'saved-brand'}.design.md`;
-    const url = URL.createObjectURL(new Blob([toDesignMd(refused.input)], { type: 'text/markdown' }));
+    const [name, text, type] = savedFile(refused);
+    const url = URL.createObjectURL(new Blob([text], { type }));
     const a = document.createElement('a');
     a.href = url; a.download = name;
     document.body.append(a); a.click(); a.remove();
@@ -186,14 +175,15 @@ if (refused) {
   // Unsubscribed with the card, so a second load does not reach a notice that is already gone.
   let offOrigin: (() => void) | null = null;
   const dismiss = (): void => { card.remove(); offOrigin?.(); offOrigin = null; };
-  const clearIt = (): void => { clearInput(localStorage); dismiss(); };
+  const clearIt = (): void => { saver?.clear(); dismiss(); };
   const text = h('div', 'p3-errstrip-text');
   const row = h('div', 'p3-confirm-row');
   row.append(btn('Export saved brand', 'refused-brand-export', exportIt), btn('Clear saved brand', 'refused-brand-clear', clearIt));
   text.append(
     line("The saved brand didn't open, so Studio started without it."),
-    line(refused.message),
-    line('Choosing a brand replaces the saved one. Export it first to keep a copy as design.md.'),
+    // DRAFT for the owner (#6060): the unreadable entry's reason.
+    line(refused.kind === 'unreadable' ? 'It’s damaged, or another version of Studio saved it.' : refused.message),
+    line(`Choosing a brand replaces the saved one. Export it first to keep a copy${refused.kind === 'unreadable' ? '' : ' as design.md'}.`),
     row,
   );
   card.append(glyph('warn'), text);

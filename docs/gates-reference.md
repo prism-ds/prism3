@@ -601,6 +601,10 @@ the base cases of all-gates.sh, the `gates` step the merge rule reads (#3736): f
 
 The rationale is in the gate's own header: [`.github/scripts/test-queue-exit.sh`](../.github/scripts/test-queue-exit.sh).
 
+### `bash .github/scripts/test-push-relies.sh`
+
+The rationale is in the gate's own header: [`.github/scripts/test-push-relies.sh`](../.github/scripts/test-push-relies.sh).
+
 ### `npx tsx .github/scripts/test-deploy-freshness.ts`
 
 The rationale is in the gate's own header: [`.github/scripts/test-deploy-freshness.ts`](../.github/scripts/test-deploy-freshness.ts).

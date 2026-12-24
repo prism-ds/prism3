@@ -36,7 +36,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
     "glyph": null,
     "buildable": true,
     "reason": null,
-    "members": 86,
+    "members": 90,
     "nests": []
   },
   {
@@ -664,7 +664,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
       },
       {
         "key": "size.medium.pad-y",
-        "ref": "space.100"
+        "ref": "space.075"
       },
       {
         "key": "size.small.pad-y",
@@ -972,7 +972,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
       },
       {
         "key": "size.medium.pad-y",
-        "ref": "space.100"
+        "ref": "space.075"
       },
       {
         "key": "size.small.pad-y",
@@ -1615,7 +1615,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
       },
       {
         "key": "size.medium.pad-y",
-        "ref": "space.100"
+        "ref": "space.075"
       },
       {
         "key": "size.small.pad-y",
@@ -1863,7 +1863,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
       },
       {
         "key": "size.medium.pad-y",
-        "ref": "space.100"
+        "ref": "space.075"
       },
       {
         "key": "size.small.pad-y",
@@ -1919,7 +1919,7 @@ export const COMPONENT_CATALOG_DATA: Catalog = [
       },
       {
         "key": "size.medium.pad-y",
-        "ref": "space.100"
+        "ref": "space.075"
       },
       {
         "key": "size.small.pad-y",
