@@ -233,15 +233,18 @@ decision recorded there is correct prose forever and is not this file's subject 
 
 ## Maintaining this file
 
-A decision is indexed in two places, and the PR that lands it writes both, with its `Decided (date,
-#issue): title` heading. One is the table above, which routes a reader. The other is the baseline the gate
-reads, `packages/engine/schema/decisions-index.json`. The gate (`packages/engine/lint-decisions-index.ts`)
-fails in both directions: a baseline row that does not resolve to a real heading, and a `Decided (...)`
-heading anywhere in `docs/` that has no baseline row. It also fails a baseline row with no row in the table,
-and a table row with none in the baseline. Write the baseline row with
-`npx tsx packages/engine/lint-decisions-index.ts --accept`, which cannot get the JSON's shape wrong. It
-appends to the baseline only, the same posture `lint-shape-index.ts` takes, so the table row is still
-written by hand, and so is a superseding rewrite of an existing row.
+In the PR that lands a decision, write its `Decided (date, #issue): title` heading in the doc that owns it, then run
+`npx tsx packages/engine/lint-decisions-index.ts --accept`. That does two things:
+
+- It adds the decision as a file of its own in `packages/engine/schema/decisions/`, so two PRs that each record one edit no
+  shared line (#6149). Decisions recorded before that are rows in `packages/engine/schema/decisions-index.json`.
+- It adds a row to the table above, after the last row of the same doc. Reword the row if the title alone would not tell a
+  reader what was decided. If two PRs meet there, keep both rows.
+
+`--accept` never rewrites, so a superseding decision is a hand edit of its file or row, and of its table row.
+
+The gate (`packages/engine/lint-decisions-index.ts`) fails on an indexed decision that resolves to no real heading, on a
+`Decided (...)` heading anywhere in `docs/` that is not indexed, and on a decision and a table row that do not match.
 
 ---
 
