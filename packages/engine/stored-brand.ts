@@ -25,17 +25,21 @@
  *   - #4206: an anchor step off its ramp (read as 500 before #3873) moves to the nearest step, the one the build's refusal names.
  *   - #6028: an outline wash text can't be read on moves to the step the build's refusal names, so a pressed wash of 40
  *     becomes 30 (owner decision A on #6113, 2026-12-23).
+ *   - Q6102.1 (owner decision A, 2026-12-24): a name that gives two tokens one CSS name takes the next free one, and
+ *     everything that used it follows (`name-clash.ts`). Last, because only a brand the build takes otherwise is asked.
  * Anything else the build refuses is left exactly as stored, so it is still refused, in the build's own words.
  *
- * PURE: the argument is never changed, and it comes back as itself when nothing is repaired. Read defensively, because
+ * PURE: the argument is never changed, and it comes back as itself when nothing is repaired and no setting is blank. Read defensively, because
  * a stored brand is public shared data. The copy is through JSON, which a stored brand is: the plugin's sandbox is not
  * guaranteed `structuredClone`.
  */
 import { brandTheme, type BrandInput } from './theme';
+import { withoutBlanks } from './brand-shape';
 import { migrateIconNames, type IconNameMigration } from './icon-map';
 import { raiseMinViewport } from './min-viewport';
 import { resolveAllModes } from './modes';
 import { renameClashingModes, type ModeRename } from './mode-clash';
+import { renameClashingNames, type NameRename } from './name-clash';
 import { TYPE_LINK_REQUIRED } from './theme-type';
 
 /** One repair, as data: Studio words it (`legacy-input.ts`), the main thread needs only the brand. */
@@ -49,6 +53,7 @@ export type StoredRepair =
   /** `mode` with `column`: a `modeAnchors` entry. `column` alone: an interactive palette's own anchor, or the built-in
    *  `primary` or `destructive` when `builtIn`. */
   | { readonly kind: 'anchor-step'; readonly mode?: string; readonly column: string; readonly builtIn?: true; readonly from: unknown; readonly to: number }
+  | ({ readonly kind: 'name' } & NameRename)
   | { readonly kind: 'wash'; readonly state: 'hover' | 'pressed'; readonly from: unknown; readonly to: number };
 
 type Loose = Record<string, unknown>;
@@ -82,6 +87,12 @@ const hasAnchor = (b: Loose): boolean => b.actionAnchorStep !== undefined || b.d
 /** The stored brand `raw` in the shape the engine takes now, and each repair made, in order (none for a current brand). */
 export const repairStoredBrand = (raw: unknown): { input: unknown; repairs: StoredRepair[] } => {
   if (!isObj(raw)) return { input: raw, repairs: [] };
+  // A blank setting is one not set, for the engine and for every reader of the brand, so it is dropped, and is no repair.
+  // A value of the wrong type can stop a step below. The brand is then left exactly as stored, so the build refuses it by name.
+  try { return repair(withoutBlanks(raw)); } catch { return { input: raw, repairs: [] }; }
+};
+
+const repair = (raw: Loose): { input: unknown; repairs: StoredRepair[] } => {
   const free = renameClashingModes(raw as unknown as BrandInput);
   const b = JSON.parse(JSON.stringify(free.input)) as Loose;
   const repairs: StoredRepair[] = free.renamed.map((r) => ({ kind: 'mode', ...r }));
@@ -148,6 +159,8 @@ export const repairStoredBrand = (raw: unknown): { input: unknown; repairs: Stor
     const move = (state: 'hover' | 'pressed', to: number): void => { repairs.push({ kind: 'wash', state, from: w[state], to }); w[state] = to; };
     if (m) { move(m[1] as 'hover' | 'pressed', Number(m[2])); if (m[3] !== undefined) move('hover', Number(m[3])); }
   }
+
+  repairs.push(...renameClashingNames(b).map((r) => ({ kind: 'name' as const, ...r })));
 
   return { input: repairs.length ? b : raw, repairs };
 };

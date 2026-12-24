@@ -59,6 +59,7 @@ import { buildLeverManifest, type Lever } from './levers';
 import { figmaArtifacts } from './emit-figma';
 import { scoreConsumption, scoreContractCompliance, UsedPair } from './eval';
 import { floorRatio } from './color';
+import { contrastChecks, type ModeResult } from './modes';
 import { parseDesignMd } from './design-md';
 import { parseStandardDesignMd, isStandardDesignMd, standardToBrandInput } from './standard-design-md';
 import { ENGINE_VERSION } from './version';
@@ -303,7 +304,7 @@ export const summarizeDescription = (d: string): string => {
   return end === undefined ? d : d.slice(0, end);
 };
 
-/** The brand schema as `tools/list` inlines it, compacted in two steps. Every keyword but `description`
+/** The brand schema as `tools/list` inlines it, compacted in three steps. Every keyword but `description`
  *  (types, enums, ranges, defaults, `required`, `$defs`, `$ref`, `$id`) is left exactly as the file has it,
  *  so validation is unchanged: only prose moves, and all of it stays one `list_levers` `describe` call away.
  *
@@ -322,7 +323,15 @@ export const summarizeDescription = (d: string): string => {
  *  its whole structure and the enums, ranges and defaults that say what it accepts all stay. `list_levers`
  *  with `describe` returns the field exactly as the file has it, every nested description and the `$defs`
  *  it references included (`test.ts` and `mcp-test.ts` each hold an arm on that). A new optional lever now
- *  costs its structure plus one summary, however much prose its sub-fields carry. */
+ *  costs its structure plus one summary, however much prose its sub-fields carry.
+ *
+ *  STEP 3 (owner decision 2026-12-24, #6203, "compress, not raise" a third time): an optional top-level field
+ *  carries no description inline at all. By 2026-12 the list was 61 characters under the alarm, and one new brand
+ *  setting costs at least 91 before its summary, so none could be added. Inline prose is now the schema's own
+ *  description and the required fields' (`id`, `primary`, `neutral`, and the `$defs` they reach). An optional field
+ *  keeps its name, type, enum, range and default. What it does is in `list_levers`: the catalog describes every
+ *  lever and non-lever field, and `describe` returns a field's full schema text. A new optional setting now costs
+ *  its structure alone. The measured sizes are beside the check in `mcp-test.ts`. */
 export const compactSchema = (schema: unknown): unknown => {
   if (!schema || typeof schema !== 'object' || Array.isArray(schema)) return schema;
   const root = schema as { properties?: Record<string, unknown>; required?: unknown; $defs?: Record<string, unknown> };
@@ -334,18 +343,10 @@ export const compactSchema = (schema: unknown): unknown => {
     if ((k === 'properties' || k === '$defs') && v && typeof v === 'object' && !Array.isArray(v)) {
       const keep = (name: string): boolean => (k === 'properties' ? required.has(name) : keptDefs.has(name));
       return [k, Object.fromEntries(Object.entries(v as Record<string, unknown>).map(([name, field]) =>
-        [name, keep(name) ? prose(field, true) : k === 'properties' ? ownSummaryOnly(field) : prose(field, false)]))];
+        [name, prose(field, keep(name))]))];
     }
     return [k, prose(v, false)];
   }));
-};
-
-/** An optional top-level field: its own description summarized, every description beneath it dropped. */
-const ownSummaryOnly = (field: unknown): unknown => {
-  if (!field || typeof field !== 'object' || Array.isArray(field)) return field;
-  const out = prose(field, false) as Record<string, unknown>;
-  const d = (field as Record<string, unknown>).description;
-  return typeof d === 'string' ? { ...out, description: summarizeDescription(d) } : out;
 };
 
 /** Keywords whose value is a map of NAMES to schemas, and keywords whose value is data, not a schema.
@@ -393,8 +394,8 @@ const THEME_OUTPUT_PROPERTIES = {
   id: { type: 'string' },
   modes: { type: 'array', items: { type: 'string' } },
   contracts: {
-    type: 'object', description: 'Every declared contrast pair across every mode: how many were checked, how many pass, and each failure.',
-    properties: { checks: { type: 'number' }, pass: { type: 'number' }, failures: { type: 'array', items: { type: 'string' } } },
+    type: 'object', description: 'Every contrast check in every mode: how many ran, how many pass, and each failure.',
+    properties: { checks: { type: 'number' }, pass: { type: 'number' }, failures: { type: 'array', items: { type: 'object' } } },
     required: ['checks', 'pass', 'failures'],
   },
   aliases: {
@@ -457,11 +458,11 @@ export const toolDefs = (brandSchema: unknown) => [
   {
     name: 'theme_brand',
     title: 'Generate a design-token system',
-    description: `Generate a full design-token system from a brand input, and verify it. Returns the contrast-contract results (every declared a11y pair, computed on the resolved colors across all modes, each failure as { role, mode, ratio, against, min }), alias integrity, and the decisions log by default. The DTCG token tree and the .ai.json agent metadata are OPT-IN via \`include\` because they are large — for a four-mode brand they measure roughly ${PAYLOAD_CHARS.tokens.toLocaleString('en-US')} and ${PAYLOAD_CHARS.aiMetadata.toLocaleString('en-US')} characters respectively (~250,000 tokens combined). Arguments: { brand, include }; the plugin's agent link takes the same object as \`input\`. Call list_levers to see the controls, or validate_brand to check an input first. Each field description in the \`brand\` schema below is a one-line summary; list_levers with \`describe\` returns the full text.`,
+    description: `Generate a full design-token system from a brand input, and verify it. Returns the contrast-contract results (every declared a11y pair, computed on the resolved colors across all modes, each failure as { role, mode, ratio, against, min }), alias integrity, and the decisions log by default. The DTCG token tree and the .ai.json agent metadata are OPT-IN via \`include\` because they are large — for a four-mode brand they measure roughly ${PAYLOAD_CHARS.tokens.toLocaleString('en-US')} and ${PAYLOAD_CHARS.aiMetadata.toLocaleString('en-US')} characters respectively (~250,000 tokens combined). Arguments: { brand, include }; the plugin's agent link takes the same object as \`input\`. Call list_levers to see the controls, or validate_brand to check an input first. The \`brand\` schema below describes its required fields in one line each, and gives an optional field's type, values and default only. list_levers says what each field does, and list_levers with \`describe\` returns a field's full text.`,
     inputSchema: {
       type: 'object',
       properties: {
-        // Compacted (#1760, then 2026-11-21): summaries for every top-level field and beneath the required ones, every other keyword verbatim.
+        // Compacted (#1760, 2026-11-21, then #6203): summaries for the required fields and beneath them, no prose on an optional field, every other keyword verbatim.
         brand: compactSchema(brandSchema),
         include: {
           type: 'array', description: 'Sections to return, replacing the default ["notes"]. Add "tokens" and/or "aiMetadata" for the large payloads; pass [] for the verification result alone.',
@@ -561,6 +562,7 @@ export const toolDefs = (brandSchema: unknown) => [
         totalBytes: { type: 'number' },
         written: { type: 'array', items: { type: 'object', properties: { path: { type: 'string' }, bytes: { type: 'number' } }, required: ['path', 'bytes'] } },
         sections: { type: 'array', items: { type: 'string' } },
+        contracts: { type: 'object' },
         note: { type: 'string', description: 'What the shadcn or tailwind theme leaves out, when the brand has no Dark mode.' },
       },
       required: ['total', 'written'],
@@ -792,7 +794,7 @@ const referenceBrand = (tool: string, brand: unknown): ReturnType<typeof buildBr
 };
 
 /** #5993: a component's answer, kept under `COMPONENT_RESULT_CEILING` for any brand. A brand with many modes has long
- *  `values`, so what can be asked for another way is left out and named: the WCAG list first, then the values. */
+ *  `values`, so what can be asked for another way is left out and named: the WCAG list first, then the motion (#6284), then the values. */
 const withinCeiling = (view: Record<string, unknown>): Record<string, unknown> => {
   let out = view;
   const omitted: string[] = [];
@@ -802,6 +804,7 @@ const withinCeiling = (view: Record<string, unknown>): Record<string, unknown> =
     omitted.push('accessibility.wcag');
     out = { ...out, accessibility, omitted };
   }
+  if (over() && out.motion) { const { motion: _, ...rest } = out; omitted.push('motion'); out = { ...rest, omitted }; }
   if (over() && out.values) { const { values: _, ...rest } = out; omitted.push('values'); out = { ...rest, omitted }; }
   return out;
 };
@@ -836,6 +839,19 @@ const scoreInputErrors = (refs: unknown[], pairs: unknown): string[] => {
   return errors;
 };
 
+/** What `theme_brand`, `theme_from_brief` and `export_theme` say about contrast (#6100): every check the engine holds the
+ *  brand to, from the list `tree.ts` counts and the CLI exits on (`contrastChecks`). They used to count a role's own pair
+ *  alone, so a brand the CLI failed on a second surface or a second pair came back with every check passing.
+ *  #4200 owner decision 4 (a), 2026-11-19: each failure is data, { role, mode, ratio, against, min }, the fields the CLI's
+ *  failure line (#4271) prints. score_consumption's failures share mode, ratio and min, but key by `pair` and carry no
+ *  `against`. The ratio is floored for display, never rounded up onto the floor (#3759). */
+const contractsOf = (theme: Theme, modes: ModeResult[]): { checks: number; pass: number; failures: { role: string; mode: string; ratio: number; against: string; min: number }[] } => {
+  const checks = modes.flatMap((m) => contrastChecks(m, theme.colorFormat).map((c) => ({ mode: m.mode, ...c })));
+  const failed = checks.filter((c) => c.ratio < c.min);
+  return { checks: checks.length, pass: checks.length - failed.length,
+    failures: failed.map((c) => ({ role: c.role, mode: c.mode, ratio: floorRatio(c.ratio), against: c.against, min: c.min })) };
+};
+
 /** Validate → generate → verification payload. Shared by `theme_brand` and `theme_from_brief` so the
  *  two can never report a brand differently depending on how it was supplied. */
 const themePayload = (brand: unknown, include: string[]): ToolResult => {
@@ -844,22 +860,13 @@ const themePayload = (brand: unknown, include: string[]): ToolResult => {
   const b = buildBrand(brand);
   if (refused(b)) return b;
   const { theme, built: { tree, modes, stats } } = b;
-  // #4200 owner decision 4 (a), 2026-11-19: each failure is data, { role, mode, ratio, against, min }, the fields
-  // the CLI's failure line (#4271) prints, instead of the string `dark.text.secondary 4.39<4.5`. score_consumption's
-  // failures share mode, ratio and min, but key by `pair` and carry no `against`. The ratio is
-  // floored for display, never rounded up onto the floor (#3759).
-  let checks = 0, pass = 0; const failures: { role: string; mode: string; ratio: number; against: string; min: number }[] = [];
-  for (const m of modes) for (const [k, r] of Object.entries(m.roles)) {
-    const rr = r as { min: number; ratio: number; against: string };
-    if (rr.min > 0) { checks++; if (rr.ratio >= rr.min) pass++; else failures.push({ role: k, mode: m.mode, ratio: floorRatio(rr.ratio), against: rr.against, min: rr.min }); }
-  }
   // The VERIFICATION payload is the default, because that is what "generate and verify" is worth over
   // one call — and because the two omitted sections measure ~1,000,000 characters for a four-mode
   // brand, which no client can spend on a single tool result.
   const out: Record<string, unknown> = {
     id: theme.id,
     modes: modes.map((m) => m.mode),
-    contracts: { checks, pass, failures },
+    contracts: contractsOf(theme, modes),
     aliases: { total: stats.aliases, resolved: stats.resolved, broken: stats.broken },
     omitted: THEME_SECTIONS.filter((k) => !include.includes(k)),
   };
@@ -1000,7 +1007,7 @@ export const callTool = (name: string, args: any, brandSchema?: unknown, io?: Ex
 
     const b = buildBrand(brand);
     if (refused(b)) return b;
-    const { theme, built: { tree } } = b;
+    const { theme, built: { tree, modes } } = b;
     const files: { path: string; content: string }[] = [];
     /** Phone-size files this export would not write, by name: each is removed if an earlier run wrote it. */
     const stale: string[] = [];
@@ -1114,6 +1121,7 @@ export const callTool = (name: string, args: any, brandSchema?: unknown, io?: Ex
       ...(removed.length ? { removed } : {}),
       ...(kept.length ? { kept } : {}),
       sections: want,
+      contracts: contractsOf(theme, modes),
       ...(note ? { note } : {}),
     });
   }

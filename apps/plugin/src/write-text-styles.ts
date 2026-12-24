@@ -95,6 +95,9 @@ export interface TextStylesApi {
 /** Case/space/punctuation-insensitive style key: `Semi Bold` ≡ `SemiBold` ≡ `semi-bold`. */
 export const normStyle = (s: string): string => s.toLowerCase().replace(/[\s\-_]+/g, '');
 
+/** The names a family's normal (400) weight goes by, preferred first (#6018). Roman comes before Book in a family with both. */
+export const NORMAL_NAMES: readonly string[] = ['regular', 'normal', 'roman', 'book'];
+
 /* Weight words that name the same weight. Within a class every member is interchangeable, so this is
  * an equivalence CLASS rather than a directional fallback list — `DemiBold` should satisfy a request
  * for `SemiBold` and vice versa. Members are matched longest-first because several are substrings of
@@ -123,6 +126,13 @@ export const resolveFontStyle = (available: readonly string[], desired: string):
   const want = normStyle(desired);
   const direct = byNorm.get(want);
   if (direct) return direct;
+  // #6018: a family with no Regular may call it Normal, Roman or Book. A plain `Italic` is Regular's italic.
+  const normal = want === 'italic' ? 'regularitalic' : want;
+  const named = NORMAL_NAMES.find((n) => normal.includes(n));
+  if (named) for (const alt of NORMAL_NAMES) {
+    const hit = byNorm.get(normal.replace(named, alt)) ?? (normal === `${named}italic` ? byNorm.get('italic') : undefined);
+    if (hit) return hit;
+  }
   for (const cls of WEIGHT_SYNONYMS) {
     const member = cls.find((m) => want.includes(m));
     if (!member) continue;

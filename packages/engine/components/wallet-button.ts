@@ -275,7 +275,7 @@ export const walletButton: ComponentDef = {
       '4.1.2 Name, Role, Value (from the provider\'s element)',
     ],
     keyboard: 'Tab reaches the button; Enter or Space starts the provider\'s payment sheet. The provider\'s element handles the keys.',
-    focus: 'The focus ring around the provider\'s button at keyboard focus.',
+    focus: 'The focus ring around the provider\'s button at keyboard focus. On an inverse band, use the inverse focus ring. The page can\'t tell when a button inside a provider\'s iframe has keyboard focus, so there the provider\'s own indicator is the one people see: check it with the keyboard for each provider.',
     aria: 'The provider\'s element supplies the role and the accessible name, translated by the provider. Add no label of your own, which would announce the provider twice.',
   },
 

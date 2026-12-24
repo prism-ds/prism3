@@ -230,6 +230,7 @@ export const tag: ComponentDef = {
     // no part of the pill reads it (`applyTagStyle` binds it).
     'size.small.height': 'size.sm.height',
     'size.small.padding-x': 'space.100',
+    // 6px, under Button's 8 (#5483): the side is 8px, and a gap is tighter than the padding beside it (#325).
     'size.small.select.gap': 'space.075',
     'size.small.dismissible.visible-gap': 'space.075',
     'size.small.dismissible.gap': 'space.025',
@@ -581,6 +582,7 @@ export const tag: ComponentDef = {
       'Let a long label wrap, so the full text stays visible',
     ],
     implementation: [
+      'Draw the selected outline as a 2px border on an `::after` with an inset of -1px, over the tag\'s own border. Keep the outline property for the focus ring, and don\'t use a `box-shadow`, which contrast themes remove',
       'Move focus to the next tag after a removal, else the previous one, else the group',
       'Set `type="button"` on every button in it, so pressing a tag never submits the form around it',
       'Set the height as a minimum, so the tag grows when its label wraps',

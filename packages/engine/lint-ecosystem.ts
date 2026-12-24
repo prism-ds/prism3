@@ -110,6 +110,8 @@ const PLUGIN_UI_ENTRY = 'apps/plugin/src/ui/entry.ts';
 const PLUMBING = ['ui-ready', 'saved-input-request', 'agent-command', 'agent-bridge', 'agent-bridge-paired', 'agent-bridge-unpaired', 'style-guide-catalog-request', 'file-sets-request', 'style-guide-cancel', 'resize-ui', 'set-theme-pref', 'open-docs',
   // #3309: the panel's summary of a run of several writes, kept for the agent's `activity`; no feature of its own.
   'activity-note', 'run-ended',
+  // Q5976.4.5: the panel's unsaved work, kept on this computer as the person works; offered back, never pressed for.
+  'keep-edits',
   // #4875: what the Activity drawer shows running, kept for the agent's `activity` the same way.
   'activity-running',
   // #5176: a finished run History drew, kept in the file's History; History's own record, no feature of its own.
@@ -119,9 +121,9 @@ const PLUMBING = ['ui-ready', 'saved-input-request', 'agent-command', 'agent-bri
   'agent-stop',
   // #2069: Report a problem's link, opened in the browser like `open-docs`; the report itself is panel chrome.
   'open-issue',
-  // #5563: the scan a remap will read, and a scan's stop. No screen sends either yet: the Remap area's PR moves
-  // `layer-scan` to that feature's figma lane.
-  'layer-scan', 'scan-stop'];
+  // #5563: Remap's scan. Only a development build has the page that sends it, so no feature lists it yet: the PR that ships
+  // Remap adds the feature and moves this to its figma lane.
+  'layer-scan'];
 
 const LANES = ['web', 'figma', 'agent'] as const;
 type LaneId = (typeof LANES)[number];

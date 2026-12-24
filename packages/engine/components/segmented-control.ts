@@ -103,6 +103,7 @@ export const segmentedControlSegment: ComponentDef = {
     // `lint-rung-names.ts` holds each size in px (`ICON_PX_LADDERS`).
     'size.small.height': 'size.sm.height',
     'size.small.padding-x': 'space.150',
+    // 6px, under Button's 8 (#5483): the sides are 12px, tighter than Button's 16.
     'size.small.gap': 'space.075',
     'size.small.icon': 'icon.size.2xs',
     'size.small.type.selected': 'type.label.sm.emphasis',
@@ -115,6 +116,7 @@ export const segmentedControlSegment: ComponentDef = {
     'size.medium.type.unselected': 'type.label.md.default',
     'size.large.height': 'size.lg.height',
     'size.large.padding-x': 'space.250',
+    // 8px, under Button's 12 (#5483): the sides are 20px, tighter than Button's 24, and options share a row.
     'size.large.gap': 'space.100',
     'size.large.icon': 'icon.size.sm',
     'size.large.type.selected': 'type.label.lg.emphasis',
@@ -304,7 +306,7 @@ export const segmentedControlSegment: ComponentDef = {
     ],
     keyboard: 'Set by the control: in the view behavior each option is a Tab stop and Enter or Space selects it; in the form behavior arrow keys move between options and select.',
     focus: 'A focus ring around the indicator on :focus-visible. It can sit on a different option from the selected one.',
-    aria: 'A leading icon is aria-hidden when a label is shown. An icon-only option needs an aria-label and a tooltip.',
+    aria: 'A leading icon is aria-hidden when a label is shown.',
   },
 
   content: {
@@ -571,6 +573,7 @@ export const segmentedControl: ComponentDef = {
     ],
     implementation: [
       'Use the form behavior when the value is submitted with a form',
+      'When the options don\'t fit their column, show a Select instead; check at 320 CSS px and with text at 200%',
     ],
     dont: [
       'Leave the control unnamed',

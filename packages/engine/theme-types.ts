@@ -530,7 +530,7 @@ export type Theme = {
   // fill; 'strong': a bold near-black (light) / near-white (dark) neutral fill.
   neutralEmphasis: 'subtle' | 'strong';
   // The raised surface (#3049, owner Q721 A, Q3049.1 C–Q3049.4): what `color.foreground.raised`, Dialog's panel,
-  // holds in the light-family modes. Unset reads as `white` (#3103). The dark family always holds the card, whatever this says.
+  // holds in the light-family modes. Unset reads as `white` (#3103). The dark family holds the card whatever this says, or the step past it on a black dark page (#5976).
   raisedSurface?: RaisedSurface;
   // The scrim's strength (#3050, owner Q825 B): which `black-alpha` step `color.scrim.default` aliases in each mode.
   // Unset reads as `standard`, today's steps; `scrimStep` in `modes.ts` holds the table.
@@ -578,6 +578,9 @@ export type Theme = {
   // when set, the rest fill anchors at this palette step instead of the role's resolved default.
   actionAnchorStep?: number;
   destructiveAnchorStep?: number;
+  /** The hero and brand palettes with no hue (`HUELESS_HERO_C`), where the brand set no action palette or step. A mode whose
+   *  action color is one takes the strong end of gray. */
+  huelessPalettes?: string[];
   // Optional per-state link override (#1510) — pin how many rungs each engaged link state steps from the
   // resting link, floor-clamped; unset states keep the perceptual walk (#1486). See `LinkStateRungs`.
   linkStateRungs?: LinkStateRungs;

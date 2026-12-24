@@ -134,6 +134,9 @@ Two smaller traps worth inheriting rather than rediscovering:
   downloads them as Blobs.
 - ✅ **Saving** (`src/saving.ts`, #6055, #6060): the one place that opens the browser's storage. It knows whether the last
   write was kept, and stops when another tab has saved since, until someone picks a brand. The error strip says both.
+- ✅ **Work kept when the plugin closes** (`src/state/kept-work.ts`, Q5976.4.5): the plugin's side of the same promise.
+  `main.ts` sends unsaved edits, a pasted brief and a review's choices to `apps/plugin/src/kept-edits.ts` as the person
+  works, and the strip offers them the next time the file is opened. The web build drops this code (`PRISM3_HOST`).
 - ⏭ **Next:** a browser-safe schema validator. Import validation still relies on `brandTheme`
   refusing, because the full validator runs only under Node (`src/state/start-input.ts`).
 
@@ -141,8 +144,12 @@ Two smaller traps worth inheriting rather than rediscovering:
 
 **Production: <https://prism3-ds.vercel.app/>**
 
-The dashboard is a **static site** — the engine runs client-side, there is no backend, and
-`main.ts` makes no network calls at runtime. It deploys to Vercel from this monorepo.
+The dashboard is a **static site**: the engine runs client-side and there is no backend. It deploys to
+Vercel from this monorepo.
+
+**One request leaves the site, on purpose (#3138).** When a brand names a font the browser can't draw,
+`src/ui/web-fonts.ts` asks Google Fonts for it, so the preview shows the brand's real font. Google receives the
+font's name and the viewer's IP address. Studio sends nothing else about the brand.
 
 **Which build is live is answerable from the page itself.** The Appearance menu at the rail's foot (More's
 menu, when a short window folds the foot) ends with
