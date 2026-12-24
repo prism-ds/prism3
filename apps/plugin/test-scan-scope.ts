@@ -119,7 +119,18 @@ ok(eq((p1.selection as N[]).map((n) => n.id), ['1:5']) && of('scan-scope').lengt
   await settle(40);
   send({ type: 'select-frame', id: '1:1' });
   ok(eq((p1.selection as N[]).map((n) => n.id), ['1:5']), '#5563 pick/nothing moves while a write holds the file', (p1.selection as N[]).map((n) => n.id));
+  const at = viewed.length;
+  send({ type: 'select-layers', ids: ['1:1'] });
+  await settle(20);
+  ok(eq((p1.selection as N[]).map((n) => n.id), ['1:5']) && viewed.length === at, '#5563 show/nor do a value\'s layers', (p1.selection as N[]).map((n) => n.id));
   holdVars = null; free([]); await run;
+}
+{
+  viewed.length = 0;
+  send({ type: 'select-layers', ids: ['1:1', '9:9', '1:5'] });
+  await settle(20);
+  ok(eq((p1.selection as N[]).map((n) => n.id), ['1:1', '1:5']) && eq(viewed, [['1:1', '1:5']]), '#5563 show/a value\'s layers are selected together and brought into view, without the ones that have gone', [(p1.selection as N[]).map((n) => n.id), viewed]);
+  send({ type: 'select-frame', id: '1:5' });
 }
 send({ type: 'scan-scope-watch', on: false });
 ok(!listeners.some(([t]) => t === 'selectionchange'), '#5563 panel/the control gone, nothing follows the selection');

@@ -18523,6 +18523,17 @@
             }
           }
         },
+        "checkbox-group": {
+          "keys": [
+            "indicator"
+          ],
+          "parts": {
+            "description": {
+              "members": 6,
+              "where": {}
+            }
+          }
+        },
         "checkbox-row": {
           "keys": [
             "indicator"
@@ -18744,6 +18755,17 @@
                   "determinate"
                 ]
               }
+            }
+          }
+        },
+        "radio-group": {
+          "keys": [
+            "indicator"
+          ],
+          "parts": {
+            "description": {
+              "members": 6,
+              "where": {}
             }
           }
         },
@@ -20760,21 +20782,6 @@
             }
           }
         },
-        "menu-item": {
-          "keys": [
-            "ring-offset"
-          ],
-          "parts": {
-            "focusRing": {
-              "members": 3,
-              "where": {
-                "state": [
-                  "focus-visible"
-                ]
-              }
-            }
-          }
-        },
         "pagination-item": {
           "keys": [
             "ring-offset"
@@ -20847,21 +20854,6 @@
           "parts": {
             "focusRing": {
               "members": 8,
-              "where": {
-                "state": [
-                  "focus-visible"
-                ]
-              }
-            }
-          }
-        },
-        "tab-item": {
-          "keys": [
-            "ring-offset"
-          ],
-          "parts": {
-            "focusRing": {
-              "members": 6,
               "where": {
                 "state": [
                   "focus-visible"
@@ -20956,6 +20948,21 @@
           ],
           "parts": {}
         },
+        "menu-item": {
+          "keys": [
+            "ring-offset"
+          ],
+          "parts": {
+            "focusRing": {
+              "members": 3,
+              "where": {
+                "state": [
+                  "focus-visible"
+                ]
+              }
+            }
+          }
+        },
         "nav-item": {
           "keys": [
             "ring-offset"
@@ -20963,6 +20970,21 @@
           "parts": {
             "focusRing": {
               "members": 12,
+              "where": {
+                "state": [
+                  "focus-visible"
+                ]
+              }
+            }
+          }
+        },
+        "tab-item": {
+          "keys": [
+            "ring-offset"
+          ],
+          "parts": {
+            "focusRing": {
+              "members": 6,
               "where": {
                 "state": [
                   "focus-visible"
@@ -21243,21 +21265,6 @@
             }
           }
         },
-        "menu-item": {
-          "keys": [
-            "ring-width"
-          ],
-          "parts": {
-            "focusRing": {
-              "members": 3,
-              "where": {
-                "state": [
-                  "focus-visible"
-                ]
-              }
-            }
-          }
-        },
         "pagination-item": {
           "keys": [
             "ring-width"
@@ -21381,21 +21388,6 @@
           "parts": {
             "focusRing": {
               "members": 8,
-              "where": {
-                "state": [
-                  "focus-visible"
-                ]
-              }
-            }
-          }
-        },
-        "tab-item": {
-          "keys": [
-            "ring-width"
-          ],
-          "parts": {
-            "focusRing": {
-              "members": 6,
               "where": {
                 "state": [
                   "focus-visible"
@@ -27867,6 +27859,10 @@
               "members": 6,
               "where": {}
             },
+            "descriptionCell": {
+              "members": 6,
+              "where": {}
+            },
             "items": {
               "members": 6,
               "where": {}
@@ -28107,6 +28103,10 @@
           ],
           "parts": {
             "container": {
+              "members": 6,
+              "where": {}
+            },
+            "descriptionCell": {
               "members": 6,
               "where": {}
             },
@@ -28462,6 +28462,17 @@
             }
           }
         },
+        "checkbox-group": {
+          "keys": [
+            "description-gap"
+          ],
+          "parts": {
+            "descriptionCell": {
+              "members": 6,
+              "where": {}
+            }
+          }
+        },
         "checkbox-row": {
           "keys": [
             "description-gap"
@@ -28630,6 +28641,17 @@
                   "rest"
                 ]
               }
+            }
+          }
+        },
+        "radio-group": {
+          "keys": [
+            "description-gap"
+          ],
+          "parts": {
+            "descriptionCell": {
+              "members": 6,
+              "where": {}
             }
           }
         },
@@ -29476,6 +29498,17 @@
             }
           }
         },
+        "checkbox-group": {
+          "keys": [
+            "description-end"
+          ],
+          "parts": {
+            "descriptionCell": {
+              "members": 6,
+              "where": {}
+            }
+          }
+        },
         "checkbox-row": {
           "keys": [
             "size.medium.pad-y",
@@ -29712,6 +29745,17 @@
                   "circular"
                 ]
               }
+            }
+          }
+        },
+        "radio-group": {
+          "keys": [
+            "description-end"
+          ],
+          "parts": {
+            "descriptionCell": {
+              "members": 6,
+              "where": {}
             }
           }
         },
@@ -32733,6 +32777,21 @@
             }
           }
         },
+        "checkbox-group": {
+          "keys": [
+            "description.large.text"
+          ],
+          "parts": {
+            "description": {
+              "members": 2,
+              "where": {
+                "size": [
+                  "large"
+                ]
+              }
+            }
+          }
+        },
         "checkbox-row": {
           "keys": [
             "description.large.text",
@@ -32977,6 +33036,21 @@
                 ],
                 "type": [
                   "determinate"
+                ]
+              }
+            }
+          }
+        },
+        "radio-group": {
+          "keys": [
+            "description.large.text"
+          ],
+          "parts": {
+            "description": {
+              "members": 2,
+              "where": {
+                "size": [
+                  "large"
                 ]
               }
             }
@@ -33504,6 +33578,23 @@
     "type.body.xs.default": {
       "type": "typography",
       "components": {
+        "checkbox-group": {
+          "keys": [
+            "description.medium.text",
+            "description.small.text"
+          ],
+          "parts": {
+            "description": {
+              "members": 4,
+              "where": {
+                "size": [
+                  "medium",
+                  "small"
+                ]
+              }
+            }
+          }
+        },
         "checkbox-row": {
           "keys": [
             "description.medium.text",
@@ -33604,6 +33695,23 @@
                 ],
                 "type": [
                   "ordered"
+                ]
+              }
+            }
+          }
+        },
+        "radio-group": {
+          "keys": [
+            "description.medium.text",
+            "description.small.text"
+          ],
+          "parts": {
+            "description": {
+              "members": 4,
+              "where": {
+                "size": [
+                  "medium",
+                  "small"
                 ]
               }
             }
@@ -36872,7 +36980,12 @@
         ]
       },
       "tokens": [
-        "space.0"
+        "color.text.secondary",
+        "space.0",
+        "space.050",
+        "space.100",
+        "type.body.sm.default",
+        "type.body.xs.default"
       ],
       "declaredNotDrawn": [],
       "drawnNotDeclared": []
@@ -38128,8 +38241,7 @@
         "color.interactive.neutral.text.pressed",
         "color.interactive.neutral.text.rest",
         "color.text.secondary",
-        "focus.ring.offset",
-        "focus.ring.width",
+        "focus.ring.offset-field",
         "icon.size.sm",
         "icon.size.xs",
         "radius.md",
@@ -38612,7 +38724,12 @@
         ]
       },
       "tokens": [
-        "space.0"
+        "color.text.secondary",
+        "space.0",
+        "space.050",
+        "space.100",
+        "type.body.sm.default",
+        "type.body.xs.default"
       ],
       "declaredNotDrawn": [],
       "drawnNotDeclared": []
@@ -39256,8 +39373,7 @@
         "color.interactive.primary.text.hover",
         "color.interactive.primary.text.pressed",
         "color.interactive.primary.text.rest",
-        "focus.ring.offset",
-        "focus.ring.width",
+        "focus.ring.offset-field",
         "icon.size.2xs",
         "icon.size.sm",
         "icon.size.xs",

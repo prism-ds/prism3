@@ -1,0 +1,4 @@
+---
+engine: minor
+---
+A brand's heaviest weight limits its Arabic text too (#5510, owner decision Q-RC5 A). The heaviest is the `max` weight role, per brand, where it is not the default 900. Arabic takes the lower of its own number and that limit, so a second brand whose headings stop at 400 now draws regular Arabic headings, not bold ones. A role that Latin draws heavier than `max` stays level with Latin. Where a brand changes an Arabic cut, the Figma emission adds a hidden `<root>/core/font/script-style/*` variable, with a `brand` twin in a two-brand file, and `script`'s `arabic` mode aliases it. Apply Theme and the agent paste spell that cut as the Arabic font does, and take the nearest weight the font has. A brand with no `scripts`, or with no such limit, emits what it did before. The token files and CSS carry no Arabic values, and `CONTRACT_VERSION` is unchanged.

@@ -365,7 +365,7 @@ export const figmaFocusDescription = (key: string, px: number): string => {
   switch (key) {
     case 'width': return `Focus ring width — ${px}px (WCAG 2.4.13, AAA focus appearance, as intent).`;
     case 'offset': return `Focus ring offset — ${px}px from the element edge`;
-    case 'offset-field': return `Focus ring offset on an accordion header or navigation item — ${px}px, on its own edge`;
+    case 'offset-field': return `Focus ring offset on an accordion header, menu item, navigation item or tab — ${px}px, on its own edge`;
     default: throw new Error(`figma-description: no Figma description for focus ring field '${key}'`);
   }
 };
@@ -439,6 +439,9 @@ export const figmaFluidSizeDescription = (words: string, byMode: Array<[string, 
 
 /** A `script/*` variable (#5510): the text it sets, whose value each script holds. DRAFT, as is the fluid line below. */
 export const figmaScriptDescription = (words: string): string => `${cap(words)} in each script`;
+/** A `core/font/script-style/*` variable (#5510): a script's cut that another brand or mode changes. DRAFT. */
+export const figmaScriptCutDescription = (category: string, role: string, script: string): string =>
+  `${cap(category)} ${role} font style in ${cap(script)}`;
 /** A `script-fluid/<script>/*` variable (#5510): one script's value where it changes with the screen size. */
 export const figmaScriptFluidDescription = (words: string, script: string, byMode: Array<[string, number]>): string =>
   `${cap(words)} in ${cap(script)} — ${byMode.map(([m, px]) => `${px}px ${m}`).join(', ')}`;

@@ -39,7 +39,7 @@
  * harness drives it with a shim; the real `figma` structurally satisfies it.
  */
 import type { TextStylePlan, VarCollectionPlan } from '@prism3/engine/figma';
-import { normStyle, resolveFontStyle } from './write-text-styles';
+import { NORMAL_NAMES, normStyle, resolveFontStyle } from './write-text-styles';
 import type { FontName } from './write-text-styles';
 
 /** The minimal `figma` font + text-style surface the preload needs. */
@@ -281,7 +281,56 @@ export const brandFacesByBrand = (brand: readonly VarCollectionPlan[], text: Tex
       }
     }
   }
+  // #5510: a script's cut a brand moves has a twin, and the script's font, one in every brand, has none.
+  for (const [name, family] of scriptTwinFaces(brand, text)) for (const p of brand) {
+    const row = p.rows.find((r) => r.name === name);
+    row?.valuesByMode.forEach((style, i) => { if (typeof style === 'string') out.push({ family, style, brand: p.modes[i] ?? '' }); });
+  }
   return out;
+};
+
+/** Each `brand` twin of a script's cut (#5510) with the face it is a cut of, read off a text plan `followScripts` has
+ *  been through: the rows bound to a typeface, the script's own font. Empty unless a brand moves a script's cut. */
+export const scriptTwinFaces = (brand: readonly VarCollectionPlan[], text: TextStylePlan): [string, string][] => {
+  const held = new Set(brand.flatMap((p) => p.rows.map((r) => r.name)));
+  const out = new Map<string, string>();
+  for (const r of text) {
+    if (!isTypefaceVar(r.fontFamilyVar)) continue;
+    const twin = r.fontStyleVar.replace('/', '/brand/');
+    if (held.has(twin)) out.set(twin, r.fontFamilyPrimary);
+  }
+  return [...out];
+};
+
+/**
+ * THOSE TWINS' CUTS AS THE SCRIPT'S FONT SPELLS THEM (#5510), before they are written: `resolveCutPlan` and
+ * `fillMissingWeights` for the one kind of cut whose family has no twin. A weight the font lacks takes the nearest it
+ * has, and is listed on `filled`, as a Latin one is (#4474). Returns new plans.
+ */
+export const spellScriptTwins = (
+  brand: readonly VarCollectionPlan[],
+  faces: readonly (readonly [string, string])[],
+  stylesByFamily: ReadonlyMap<string, readonly string[]> | undefined,
+  filled: WeightFallback[],
+): VarCollectionPlan[] => {
+  const faceOf = new Map<string, string>(faces);
+  return brand.map((p) => ({
+    ...p,
+    rows: p.rows.map((row) => {
+      const family = faceOf.get(row.name);
+      const avail = family === undefined ? undefined : stylesByFamily?.get(family);
+      if (!avail) return row;
+      return { ...row, valuesByMode: row.valuesByMode.map((cut) => {
+        if (typeof cut !== 'string') return cut;
+        const real = resolveFontStyle(avail, cut);
+        if (real) return real;
+        const used = nearestWeightStyle(avail, cut);
+        if (!used) return cut;
+        if (!filled.some((f) => f.family === family && f.asked === cut)) filled.push({ family: family!, asked: cut, used, styles: 0 });
+        return used;
+      }) };
+    }),
+  }));
 };
 
 /** One brand's faces this Figma can't load (#5355): the family, and each of its cuts that is missing. */
@@ -550,7 +599,8 @@ export const loadPreloadCandidates = async (
 
 /** Normalized weight words → the numeric weight (CSS's names, plus the synonyms `resolveFontStyle` treats as one). */
 const WEIGHT_OF: Record<string, number> = {
-  thin: 100, hairline: 100, extralight: 200, ultralight: 200, light: 300, regular: 400, normal: 400,
+  thin: 100, hairline: 100, extralight: 200, ultralight: 200, light: 300,
+  ...Object.fromEntries(NORMAL_NAMES.map((n) => [n, 400])),
   medium: 500, semibold: 600, demibold: 600, demi: 600, bold: 700, extrabold: 800, ultrabold: 800, black: 900, heavy: 900,
 };
 
@@ -580,7 +630,10 @@ export const nearestWeightStyle = (available: readonly string[], desired: string
     if (!best) { best = { style, weight: w.weight }; continue; }
     const d = Math.abs(w.weight - want.weight), bd = Math.abs(best.weight - want.weight);
     const towards = want.weight < 400 ? w.weight < best.weight : w.weight > best.weight;
-    if (d < bd || (d === bd && towards)) best = { style, weight: w.weight };
+    // #6018: two names for the normal weight (Regular beside Book) go by `NORMAL_NAMES`' order, not the list's.
+    const rank = (s: string): number => NORMAL_NAMES.findIndex((n) => normStyle(s).startsWith(n));
+    const plainer = w.weight === best.weight && rank(style) >= 0 && rank(style) < rank(best.style);
+    if (d < bd || (d === bd && towards) || plainer) best = { style, weight: w.weight };
   }
   return best?.style;
 };

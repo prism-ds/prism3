@@ -2259,11 +2259,12 @@ Type: color. Bound by 25 component(s).
 
 ### `color.text.secondary`
 
-Type: color. Bound by 18 component(s).
+Type: color. Bound by 20 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | card-number-field | `label.empty` (not drawn), `label.focus-visible`, `label.hover`, `label.rest` | placeholder | state: focus-visible, hover, rest (36 of 84) |
+| checkbox-group | `indicator` | description | every member (6 of 6) |
 | checkbox-row | `indicator` | description | every member (6 of 6) |
 | dialog | `indicator` | description | title: both, description (32 of 64) |
 | divider | `label` | label | inset: none · labeled: true (4 of 14) |
@@ -2278,6 +2279,7 @@ Type: color. Bound by 18 component(s).
 |  |  | ringValueComplete | shape: circular · status: complete · type: determinate (2 of 12) |
 |  |  | value | shape: linear · size: medium · status: active, error · type: determinate (2 of 12) |
 |  |  | valueComplete | shape: linear · size: medium · status: complete · type: determinate (1 of 12) |
+| radio-group | `indicator` | description | every member (6 of 6) |
 | radio-row | `indicator` | description | every member (6 of 6) |
 | search-field | `label.empty` (not drawn), `label.focus-visible`, `label.hover`, `label.rest` | placeholder | state: focus-visible, hover, rest (36 of 84) |
 | select | `label.empty` (not drawn), `label.focus-visible`, `label.hover`, `label.rest` | placeholder | state: focus-visible, hover, rest (36 of 84) |
@@ -2646,7 +2648,7 @@ Type: dimension. Bound by 1 component(s).
 
 ### `focus.ring.offset`
 
-Type: dimension. Bound by 25 component(s).
+Type: dimension. Bound by 23 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -2664,13 +2666,11 @@ Type: dimension. Bound by 25 component(s).
 | icon-button-destructive | `ring-offset` | focusRing | state: focus-visible (36 of 216) |
 | icon-button-neutral | `ring-offset` | focusRing | state: focus-visible (36 of 216) |
 | link | `ring-offset` | focusRing | state: focus-visible (64 of 256) |
-| menu-item | `ring-offset` | focusRing | state: focus-visible (3 of 15) |
 | pagination-item | `ring-offset` | focusRing | state: focus-visible · type: next, page, previous (21 of 87) |
 | radio-control | `ring-offset` | focusRing | state: focus-visible (12 of 60) |
 | segmented-control-segment | `ring-offset` | focusRing | state: focus-visible (6 of 30) |
 | sign-in-button | `ring-offset` | focusRing | state: focus-visible (24 of 96) |
 | switch-control | `ring-offset` | focusRing | state: focus-visible (8 of 40) |
-| tab-item | `ring-offset` | focusRing | state: focus-visible (6 of 30) |
 | tag | `ring-offset` | focusRing | state: focus-visible (9 of 45) |
 | toggle-button | `ring-offset` | focusRing | state: focus-visible (24 of 120) |
 | toggle-icon-button | `ring-offset` | focusRing | state: focus-visible (12 of 60) |
@@ -2678,13 +2678,15 @@ Type: dimension. Bound by 25 component(s).
 
 ### `focus.ring.offset-field`
 
-Type: dimension. Bound by 3 component(s).
+Type: dimension. Bound by 5 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
 | accordion | `ring-offset` | focusRing | state: focus-visible (24 of 48) |
 | focus-ring | `offset.field` | (not drawn) | — |
+| menu-item | `ring-offset` | focusRing | state: focus-visible (3 of 15) |
 | nav-item | `ring-offset` | focusRing | state: focus-visible (12 of 48) |
+| tab-item | `ring-offset` | focusRing | state: focus-visible (6 of 30) |
 
 ### `focus.ring.style`
 
@@ -2696,7 +2698,7 @@ Type: strokeStyle. Bound by 1 component(s).
 
 ### `focus.ring.width`
 
-Type: dimension. Bound by 32 component(s).
+Type: dimension. Bound by 30 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -2717,7 +2719,6 @@ Type: dimension. Bound by 32 component(s).
 | icon-button-destructive | `ring-width` | focusRing | state: focus-visible (36 of 216) |
 | icon-button-neutral | `ring-width` | focusRing | state: focus-visible (36 of 216) |
 | link | `ring-width` | focusRing | state: focus-visible (64 of 256) |
-| menu-item | `ring-width` | focusRing | state: focus-visible (3 of 15) |
 | pagination-item | `ring-width` | focusRing | state: focus-visible · type: next, page, previous (21 of 87) |
 | password-field | `border-width.focus-visible`, `border-width.focus-visible-filled` | control | state: focus-visible, focus-visible-filled (24 of 84) |
 | radio-control | `ring-width` | focusRing | state: focus-visible (12 of 60) |
@@ -2726,7 +2727,6 @@ Type: dimension. Bound by 32 component(s).
 | select | `border-width.focus-visible`, `border-width.focus-visible-filled` | control | state: focus-visible, focus-visible-filled (24 of 84) |
 | sign-in-button | `ring-width` | focusRing | state: focus-visible (24 of 96) |
 | switch-control | `ring-width` | focusRing | state: focus-visible (8 of 40) |
-| tab-item | `ring-width` | focusRing | state: focus-visible (6 of 30) |
 | tag | `ring-width` | focusRing | state: focus-visible (9 of 45) |
 | text-field | `border-width.focus-visible`, `border-width.focus-visible-filled` | control | state: focus-visible, focus-visible-filled (24 of 84) |
 | textarea | `border-width.focus-visible`, `border-width.focus-visible-filled` | control | state: focus-visible, focus-visible-filled (96 of 336) |
@@ -3474,6 +3474,7 @@ Type: dimension. Bound by 30 component(s).
 | button-destructive | `inset.flush` | container | appearance: text · inset: flush (144 of 576) |
 | button-neutral | `inset.flush` | container | appearance: text · inset: flush (144 of 576) |
 | checkbox-group | `gap`, `pad-x`, `pad-y` | container | every member (6 of 6) |
+|  |  | descriptionCell | every member (6 of 6) |
 |  |  | items | every member (6 of 6) |
 | checkbox-row | `pad-x` | row | every member (6 of 6) |
 | code-input-cell | `pad` | content | every member (48 of 48) |
@@ -3495,6 +3496,7 @@ Type: dimension. Bound by 30 component(s).
 |  |  | underlineReserve | labeled: false · selection: selected · state: focus-visible, rest · style: underline · type: page (6 of 87) |
 | password-field | `toggle.pad-block` | toggle | every member (84 of 84) |
 | radio-group | `gap`, `pad-x`, `pad-y` | container | every member (6 of 6) |
+|  |  | descriptionCell | every member (6 of 6) |
 |  |  | items | every member (6 of 6) |
 | radio-row | `pad-x` | row | every member (6 of 6) |
 | segmented-control | `track-gap`, `track-pad` | items | every member (3 of 3) |
@@ -3527,7 +3529,7 @@ Type: dimension. Bound by 4 component(s).
 
 ### `space.050`
 
-Type: dimension. Bound by 28 component(s).
+Type: dimension. Bound by 30 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3540,6 +3542,7 @@ Type: dimension. Bound by 28 component(s).
 | breadcrumbs | `back-gap`, `size.small.gap` | container | every member (6 of 6) |
 |  |  | items | path: full · size: small (2 of 6) |
 | card-number-field | `size.small.pad-y` | control | size: small · state: disabled, filled, hover, read-only, rest (20 of 84) |
+| checkbox-group | `description-gap` | descriptionCell | every member (6 of 6) |
 | checkbox-row | `description-gap` | textStack | every member (6 of 6) |
 | counter | `size.medium.value-pad`, `size.small.value-pad` | entry | size: medium, small (12 of 18) |
 | field-label | `gap` | container | every member (24 of 24) |
@@ -3553,6 +3556,7 @@ Type: dimension. Bound by 28 component(s).
 |  |  | simpleRow | style: border · type: simple (3 of 12) |
 | pagination-item | `gap` | container | every member (87 of 87) |
 | password-field | `size.small.pad-y` | control | size: small · state: disabled, filled, hover, read-only, rest (20 of 84) |
+| radio-group | `description-gap` | descriptionCell | every member (6 of 6) |
 | radio-row | `description-gap` | textStack | every member (6 of 6) |
 | search-field | `size.small.pad-y` | control | size: small · state: disabled, filled, hover, read-only, rest (20 of 84) |
 | segmented-control-segment | `inset` | container | every member (30 of 30) |
@@ -3602,7 +3606,7 @@ Type: dimension. Bound by 23 component(s).
 
 ### `space.100`
 
-Type: dimension. Bound by 40 component(s).
+Type: dimension. Bound by 42 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3620,6 +3624,7 @@ Type: dimension. Bound by 40 component(s).
 | card-number-field | `root-gap`, `size.large.gap`, `size.large.pad-y`, `size.medium.gap`, `size.small.gap` | container | every member (84 of 84) |
 |  |  | content | every member (84 of 84) |
 |  |  | control | every member (84 of 84) |
+| checkbox-group | `description-end` | descriptionCell | every member (6 of 6) |
 | checkbox-row | `size.medium.pad-y`, `size.small.gap` | content | size: small (2 of 6) |
 |  |  | row | size: medium (2 of 6) |
 | code-input | `cell-gap`, `root-gap` | container | every member (48 of 48) |
@@ -3642,6 +3647,7 @@ Type: dimension. Bound by 40 component(s).
 |  |  | labelRow | every member (84 of 84) |
 | progress | `header-gap`, `ring-gap` | header | shape: linear · size: medium (4 of 12) |
 |  |  | ringRow | shape: circular (8 of 12) |
+| radio-group | `description-end` | descriptionCell | every member (6 of 6) |
 | radio-row | `size.medium.pad-y`, `size.small.gap` | content | size: small (2 of 6) |
 |  |  | row | size: medium (2 of 6) |
 | search-field | `root-gap`, `size.large.gap`, `size.large.pad-y`, `size.medium.gap`, `size.small.gap` | container | every member (84 of 84) |
@@ -3952,7 +3958,7 @@ Type: typography. Bound by 1 component(s).
 
 ### `type.body.sm.default`
 
-Type: typography. Bound by 23 component(s).
+Type: typography. Bound by 25 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
@@ -3960,6 +3966,7 @@ Type: typography. Bound by 23 component(s).
 | breadcrumb-item | `size.small.type` | label | kind: current · separator: chevron · size: small (1 of 10) |
 | card-number-field | `size.small.type` | placeholder | size: small · state: disabled, focus-visible, hover, rest (16 of 84) |
 |  |  | value | size: small · state: filled, focus-visible-filled, read-only (12 of 84) |
+| checkbox-group | `description.large.text` | description | size: large (2 of 6) |
 | checkbox-row | `description.large.text`, `size.medium.text` | description | size: large (2 of 6) |
 |  |  | label | size: medium (2 of 6) |
 | counter | `size.small.type` | value | size: small (6 of 18) |
@@ -3977,6 +3984,7 @@ Type: typography. Bound by 23 component(s).
 |  |  | ringValueComplete | shape: circular · status: complete · type: determinate (2 of 12) |
 |  |  | value | shape: linear · size: medium · status: active, error · type: determinate (2 of 12) |
 |  |  | valueComplete | shape: linear · size: medium · status: complete · type: determinate (1 of 12) |
+| radio-group | `description.large.text` | description | size: large (2 of 6) |
 | radio-row | `description.large.text`, `size.medium.text` | description | size: large (2 of 6) |
 |  |  | label | size: medium (2 of 6) |
 | search-field | `size.small.type` | placeholder | size: small · state: disabled, focus-visible, hover, rest (16 of 84) |
@@ -4038,10 +4046,11 @@ Type: typography. Bound by 1 component(s).
 
 ### `type.body.xs.default`
 
-Type: typography. Bound by 8 component(s).
+Type: typography. Bound by 10 component(s).
 
 | Component | Keys | Part | Where |
 |---|---|---|---|
+| checkbox-group | `description.medium.text`, `description.small.text` | description | size: medium, small (4 of 6) |
 | checkbox-row | `description.medium.text`, `description.small.text`, `size.small.text` | description | size: medium, small (4 of 6) |
 |  |  | label | size: small (2 of 6) |
 | field-label | `size.small.regular.text` | indicator | size: small · weight: regular (4 of 24) |
@@ -4049,6 +4058,7 @@ Type: typography. Bound by 8 component(s).
 | link | `size.x-small.type.default.standalone.rest` | label | size: x-small · state: rest · style: standalone · weight: default (4 of 256) |
 | list-item | `size.x-small.text` | label | size: x-small (3 of 12) |
 |  |  | number | size: x-small · type: ordered (1 of 12) |
+| radio-group | `description.medium.text`, `description.small.text` | description | size: medium, small (4 of 6) |
 | radio-row | `description.medium.text`, `description.small.text`, `size.small.text` | description | size: medium, small (4 of 6) |
 |  |  | label | size: small (2 of 6) |
 | slider | `milestone-type`, `size.small.value-type` | maxLabel | every member (120 of 120) |
@@ -4432,9 +4442,9 @@ Drawn, not declared: `color.border.transparent`
 
 ### checkbox-group
 
-1 token(s); 6 design-file member(s).
+6 token(s); 6 design-file member(s).
 
-`space.0`
+`color.text.secondary`, `space.0`, `space.050`, `space.100`, `type.body.sm.default`, `type.body.xs.default`
 
 ### checkbox-row
 
@@ -4608,9 +4618,9 @@ Declared, not drawn: `space.0`
 
 ### menu-item
 
-28 token(s); 15 design-file member(s).
+27 token(s); 15 design-file member(s).
 
-`color.disabled.icon`, `color.disabled.text`, `color.interactive.destructive.icon.hover`, `color.interactive.destructive.icon.pressed`, `color.interactive.destructive.icon.rest`, `color.interactive.destructive.text.hover`, `color.interactive.destructive.text.pressed`, `color.interactive.destructive.text.rest`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.subtle-fill.hover`, `color.interactive.neutral.subtle-fill.pressed`, `color.interactive.neutral.text.hover`, `color.interactive.neutral.text.pressed`, `color.interactive.neutral.text.rest`, `color.text.secondary`, `focus.ring.offset`, `focus.ring.width`, `icon.size.sm`, `icon.size.xs`, `radius.md`, `size.md.min-height`, `space.0`, `space.100`, `space.150`, `type.body.sm.default`, `type.label.md.default`
+`color.disabled.icon`, `color.disabled.text`, `color.interactive.destructive.icon.hover`, `color.interactive.destructive.icon.pressed`, `color.interactive.destructive.icon.rest`, `color.interactive.destructive.text.hover`, `color.interactive.destructive.text.pressed`, `color.interactive.destructive.text.rest`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.subtle-fill.hover`, `color.interactive.neutral.subtle-fill.pressed`, `color.interactive.neutral.text.hover`, `color.interactive.neutral.text.pressed`, `color.interactive.neutral.text.rest`, `color.text.secondary`, `focus.ring.offset-field`, `icon.size.sm`, `icon.size.xs`, `radius.md`, `size.md.min-height`, `space.0`, `space.100`, `space.150`, `type.body.sm.default`, `type.label.md.default`
 
 Declared, not drawn: `space.0`
 
@@ -4676,9 +4686,9 @@ Declared, not drawn: `icon.size.lg`, `icon.size.md`, `icon.size.sm`
 
 ### radio-group
 
-1 token(s); 6 design-file member(s).
+6 token(s); 6 design-file member(s).
 
-`space.0`
+`color.text.secondary`, `space.0`, `space.050`, `space.100`, `type.body.sm.default`, `type.body.xs.default`
 
 ### radio-row
 
@@ -4782,9 +4792,9 @@ Declared, not drawn: `color.disabled.text`
 
 ### tab-item
 
-41 token(s); 30 design-file member(s).
+40 token(s); 30 design-file member(s).
 
-`border-width.none`, `border-width.thick`, `color.border.secondary`, `color.disabled.border`, `color.disabled.icon`, `color.disabled.text`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.text.hover`, `color.interactive.neutral.text.pressed`, `color.interactive.neutral.text.rest`, `color.interactive.primary.icon.hover`, `color.interactive.primary.icon.pressed`, `color.interactive.primary.icon.rest`, `color.interactive.primary.indicator.hover`, `color.interactive.primary.indicator.pressed`, `color.interactive.primary.indicator.rest`, `color.interactive.primary.text.hover`, `color.interactive.primary.text.pressed`, `color.interactive.primary.text.rest`, `focus.ring.offset`, `focus.ring.width`, `icon.size.2xs`, `icon.size.sm`, `icon.size.xs`, `size.lg.height`, `size.md.height`, `size.sm.height`, `space.0`, `space.075`, `space.100`, `space.150`, `space.200`, `space.250`, `type.label.lg.default`, `type.label.lg.emphasis`, `type.label.md.default`, `type.label.md.emphasis`, `type.label.sm.default`, `type.label.sm.emphasis`
+`border-width.none`, `border-width.thick`, `color.border.secondary`, `color.disabled.border`, `color.disabled.icon`, `color.disabled.text`, `color.interactive.neutral.icon.hover`, `color.interactive.neutral.icon.pressed`, `color.interactive.neutral.icon.rest`, `color.interactive.neutral.text.hover`, `color.interactive.neutral.text.pressed`, `color.interactive.neutral.text.rest`, `color.interactive.primary.icon.hover`, `color.interactive.primary.icon.pressed`, `color.interactive.primary.icon.rest`, `color.interactive.primary.indicator.hover`, `color.interactive.primary.indicator.pressed`, `color.interactive.primary.indicator.rest`, `color.interactive.primary.text.hover`, `color.interactive.primary.text.pressed`, `color.interactive.primary.text.rest`, `focus.ring.offset-field`, `icon.size.2xs`, `icon.size.sm`, `icon.size.xs`, `size.lg.height`, `size.md.height`, `size.sm.height`, `space.0`, `space.075`, `space.100`, `space.150`, `space.200`, `space.250`, `type.label.lg.default`, `type.label.lg.emphasis`, `type.label.md.default`, `type.label.md.emphasis`, `type.label.sm.default`, `type.label.sm.emphasis`
 
 ### tabs
 

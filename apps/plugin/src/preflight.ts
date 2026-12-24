@@ -57,6 +57,7 @@
  * `guardApply`: Figma's 5,000-variable cap per collection (`variableLimitOf`, #4472) and the plan's mode cap
  * (`modeLimitOf`, #4157), which counts the brand layer's modes too.
  */
+import type { BrandSize } from './brand-size';
 import { type WritePlan, type FloatCollectionPlan, type VarCollectionPlan, type StylesPlan, type GridStylePlan, type TextStylePlan, renameMap, validateRenameMap, planCollectionRenames, isRefusal, type RenameMap, CORE_COLLECTION, BRAND_COLLECTION } from '@prism3/engine/figma';
 import { claimModes, ownedModeIds, replacesOnRetype, type VarCollection } from './write-figma';
 import { isEngineDescription, type StyleKind } from './prune-figma';
@@ -367,10 +368,11 @@ export const variableLimitLine = (l: VariableLimit): string =>
  * before the named version and the first write, rather than throwing at `addMode` part-way through.
  */
 export const guardApply = async <T>(
-  plan: PreflightPlan,
+  plan: PreflightPlan & { readonly brandSize?: BrandSize | null },
   api: PreflightApi,
   write: () => Promise<T>,
-): Promise<{ ok: true; result: T } | { ok: false; conflicts: Conflict[]; limit?: ModeLimit; variableLimit?: VariableLimit }> => {
+): Promise<{ ok: true; result: T } | { ok: false; conflicts: Conflict[]; limit?: ModeLimit; variableLimit?: VariableLimit; brandSize?: BrandSize }> => {
+  if (plan.brandSize) return { ok: false, conflicts: [], brandSize: plan.brandSize };   // #6020
   const conflicts = await preflightApply(plan, api);
   if (conflicts.length) return { ok: false, conflicts };
   // #4472: the variable cap, read-only, before the mode probe, which is the one check that writes (a scratch collection).

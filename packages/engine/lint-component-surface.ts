@@ -530,7 +530,7 @@ const declaredBumps = (base: string): { path: string; level: string | null; decl
     .map((f) => `${NOTES_DIR}/${f}`)
     .filter((p) => !pending.has(p))
     .map((p) => {
-      const m = /^---\nengine:[ \t]*(\S+)[ \t]*\n---\n/.exec(readFileSync(join(repo, p), 'utf8').replace(/\r\n/g, '\n'));
+      const m = /^---\nengine:[ \t]*(\S+)[ \t]*\n(?:(?:token|component)-contract:[^\n]*\n)*---\n/.exec(readFileSync(join(repo, p), 'utf8').replace(/\r\n/g, '\n'));
       // A moved component surface is a behavior change, and the class for that is `minor` (#1807's policy;
       // #1823 re-review): `patch` is only for a change that moves no committed artifact, and
       // `component-surface.json` is outside regen's list, so the emission gate cannot see this case.

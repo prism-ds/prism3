@@ -168,7 +168,11 @@ export const overviewOf = (r: FileFactsReport): Overview => {
     return { key, label, distinct: new Set(raw.map(valueOf)).size, uses, bound: all.reduce((n, x) => n + x.layers, 0) - uses, share: 0 };
   }).filter((g) => g.uses > 0);
   const raw = groups.reduce((n, g) => n + g.uses, 0);
-  for (const g of groups) g.share = Math.round((100 * g.uses) / raw);
+  // Whole percents that add up to 100: each rounded down, then the points left over to the largest remainders, in order.
+  const over = (g: OverviewGroup): number => (100 * g.uses) % raw;
+  for (const g of groups) g.share = Math.floor((100 * g.uses) / raw);
+  let left = groups.length ? 100 - groups.reduce((n, g) => n + g.share, 0) : 0;
+  for (const g of [...groups].sort((a, b) => over(b) - over(a))) if (left-- > 0) g.share++;
   return { raw, distinct: groups.reduce((n, g) => n + g.distinct, 0), pages: r.coverage.pages, groups };
 };
 /** A category's share for the legend: `<1%` for a share that rounds to nothing. */
@@ -222,6 +226,13 @@ export const reviewOfReport = (report: unknown, fileName: string | null = null):
   } catch (e) {
     return { error: (e as Error).message };
   }
+};
+
+/** Whether kept choices are choices about this review (Q5976.4.5): the same form, over the same proposals. A build that
+ *  reads the scan another way proposes other values, and its review can't hold them. */
+export const samePicks = (fresh: Review, kept: Review): boolean => {
+  const form = (r: Review): string => JSON.stringify([r?.format, r?.seedRule, Object.entries(r?.picks ?? {}).map(([k, p]) => [k, p?.proposed ?? null])]);
+  return form(fresh) === form(kept);
 };
 
 /** Every font family the scan saw (usage and text styles), most-used first, for the families' list (Q-SR9 A). */

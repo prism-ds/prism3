@@ -9,7 +9,7 @@
 
 ## Overview
 
-The shared keyboard-focus indicator: a stroke drawn outside its host's bounds, separated from them by an offset (2px for controls, so an unbroken sliver of background sits between the control's own border and the ring; 0 at the field offset, where the ring sits on the host's own edge, as on an accordion header or a navigation item). Authored once and nested by every focusable control rather than re-drawn per host; fields draw their own 2px focus edge and nest no ring — the ring belongs to no single component, which is why its tokens are top-level families.
+The shared keyboard-focus indicator: a stroke drawn outside its host's bounds, separated from them by an offset (2px for controls, so an unbroken sliver of background sits between the control's own border and the ring; 0 at the field offset, where the ring sits on the host's own edge, as on an accordion header, a menu item, a navigation item or a tab). Authored once and nested by every focusable control rather than re-drawn per host; fields draw their own 2px focus edge and nest no ring — the ring belongs to no single component, which is why its tokens are top-level families.
 
 - **Purpose:** Render the shared keyboard-focus indicator for a focusable control.
 - **Use when:** A focusable component other than a field nests it as an absolute sibling and picks its surface and offset. It is never placed in a layout on its own.
@@ -26,7 +26,7 @@ Shown on the default member: surface `default`, offset `control`.
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
 | `surface` | `default`, `inverse` | once, when authored | The ground the ring is drawn against. default for a normal surface; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one, where the default ring can fall below 3:1. Not for a band filled with foreground.brand: in light and dark, the focus ring, a link and most outline or text labels can fall below 2:1 there, and a neutral label below 4.5:1. A host that cannot know its ground picks default; a host with its own surface option passes it through (see Button), so the ring on an inverse band is the inverse ring. |
-| `offset` | `control`, `field` | once, when authored | How far outside the host the ring sits. control is the standard gap of about 2px; field is 0: the ring sits on the host's own edge, as on an accordion header or a navigation item. A form field nests no ring at either offset; its border is its focus edge. Two values, one for each offset token (focus.ring.offset and focus.ring.offset-field). |
+| `offset` | `control`, `field` | once, when authored | How far outside the host the ring sits. control is the standard gap of about 2px; field is 0: the ring sits on the host's own edge, as on an accordion header, a menu item, a navigation item or a tab. A form field nests no ring at either offset; its border is its focus edge. Two values, one for each offset token (focus.ring.offset and focus.ring.offset-field). |
 
 ## Usage guidelines
 
@@ -78,7 +78,7 @@ The ring carries no text of its own. The accessible name and any message shown o
 ## Building it in code
 
 - Nest the shared ring rather than re-authoring a focus treatment per component
-- Pick the field offset for a host whose edge other content would clip a ring outside, such as an accordion header or a navigation item
+- Pick the field offset for a host whose edge other content would clip a ring outside, such as an accordion header, a menu item, a navigation item or a tab
 - Keep the ring outside the host's bounds and the host un-clipped, or draw it inside the edge where rows touch or clip, so the ring is never cut off (2.4.7)
 
 ### Props
@@ -86,7 +86,7 @@ The ring carries no text of its own. The accessible name and any message shown o
 | Name | Type | Default | Required | Description |
 | --- | --- | --- | --- | --- |
 | `surface` | enum: 'default' \| 'inverse' | `default` | no | The ground the ring is drawn against. default for a normal surface; inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one, where the default ring can fall below 3:1. Not for a band filled with foreground.brand: in light and dark, the focus ring, a link and most outline or text labels can fall below 2:1 there, and a neutral label below 4.5:1. A host that cannot know its ground picks default; a host with its own surface option passes it through (see Button), so the ring on an inverse band is the inverse ring. |
-| `offset` | enum: 'control' \| 'field' | `control` | no | How far outside the host the ring sits. control is the standard gap of about 2px; field is 0: the ring sits on the host's own edge, as on an accordion header or a navigation item. A form field nests no ring at either offset; its border is its focus edge. Two values, one for each offset token (focus.ring.offset and focus.ring.offset-field). |
+| `offset` | enum: 'control' \| 'field' | `control` | no | How far outside the host the ring sits. control is the standard gap of about 2px; field is 0: the ring sits on the host's own edge, as on an accordion header, a menu item, a navigation item or a tab. A form field nests no ring at either offset; its border is its focus edge. Two values, one for each offset token (focus.ring.offset and focus.ring.offset-field). |
 
 ## Specs
 

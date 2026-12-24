@@ -346,8 +346,10 @@ export const perFrame = <T>(el: HTMLElement, run: (v: T) => void): ((v: T) => vo
   let quiet = 0;
   let pressed = false;
   const flush = (): void => { if (pending) { pending(); pending = null; run(next); } };
-  // A held arrow key fires `input` and `change` on every repeat (#6131), so while one is down a `change` is not the release:
+  // A held arrow key fires `input` and `change` on every repeat (#6131), so while one repeats a `change` is not the release:
   // the value waits for its frame, as a drag's does, and letting go of the key (or leaving the control) stores the last one.
+  // The first press is not a repeat: its `change` is the release, so one tap is written in the edit itself however long the
+  // key stays down (#6295). When it waited too, a frame drawn before the key came up moved a tap's reveal into that frame.
   let keyed = false;
   const release = (): void => {
     pressed = keyed = false;
@@ -356,7 +358,7 @@ export const perFrame = <T>(el: HTMLElement, run: (v: T) => void): ((v: T) => vo
     flush();
     if (held) { held = false; releasePersist(); }
   };
-  el.addEventListener('keydown', (e) => { if (STEP_KEY.test(e.key)) keyed = true; });
+  el.addEventListener('keydown', (e) => { if (STEP_KEY.test(e.key)) keyed = e.repeat; });
   el.addEventListener('change', () => { if (!keyed) release(); });
   for (const t of ['keyup', 'pointerup', 'pointercancel', 'blur']) el.addEventListener(t, release);
   el.addEventListener('pointerdown', () => { pressed = true; });
