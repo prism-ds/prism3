@@ -521,6 +521,11 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
   // An anchor's key is an interactive column (primary, destructive, an interactive palette); the mode holds the
   // primary and destructive columns, and one of the file's own interactive palettes.
   const heldPalettes = new Set<string>(['primary', 'neutral', ...STATUS_ROLES, ...hostColorNames]);
+  // The file's interactive columns as the engine names them (`theme-brand.ts`): an entry's `name`, else its palette; a
+  // bare `accentPalette` is the one column `accent`.
+  const hostColumns = new Set<string>(['primary', 'destructive', ...(Array.isArray(host.interactivePalettes)
+    ? host.interactivePalettes.map((e) => (typeof e === 'string' ? e : e.name ?? e.palette))
+    : host.interactivePalettes === undefined && host.accentPalette !== undefined ? ['accent'] : [])]);
   const overridesOut: Record<string, Record<string, { palette: string; step: string | number }>> = {};
   const overridesI = (incoming.overrides ?? {}) as Record<string, Record<string, { palette: string; step: string | number }> | undefined>;
   for (const key of Object.keys(overridesI)) {
@@ -529,14 +534,12 @@ export const addBrandAsModes = (file: BrandInput, incomingAuthored: BrandInputAu
     for (const [role, ref] of Object.entries(overridesI[key] ?? {})) {
       const p = swap[ref.palette] ?? ref.palette;
       if (swap[ref.palette] === undefined && !heldPalettes.has(p)) { drop(`overrides.${key}.${role}`, `the engine's step: the file has no ${ref.palette} palette for the override to point at`); continue; }
+      // A color of a button set the file doesn't have would be written and never read (#6376).
+      const column = /^(?:inverse\.)?interactive\.([^.]+)\./.exec(role)?.[1];
+      if (column !== undefined && column !== 'neutral' && !hostColumns.has(column)) { drop(`overrides.${key}.${role}`, `nothing: the file has no ${column} interactive column`); continue; }
       (overridesOut[m.name] ??= {})[role] = { ...ref, palette: p };
     }
   }
-  // The file's interactive columns as the engine names them (`theme-brand.ts`): an entry's `name`, else its palette; a
-  // bare `accentPalette` is the one column `accent`.
-  const hostColumns = new Set<string>(['primary', 'destructive', ...(Array.isArray(host.interactivePalettes)
-    ? host.interactivePalettes.map((e) => (typeof e === 'string' ? e : e.name ?? e.palette))
-    : host.interactivePalettes === undefined && host.accentPalette !== undefined ? ['accent'] : [])]);
   const anchorsOut: Record<string, Record<string, number>> = {};
   const anchorsI = (incoming.modeAnchors ?? {}) as Record<string, Record<string, number> | undefined>;
   for (const key of Object.keys(anchorsI)) {
