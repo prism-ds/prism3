@@ -644,8 +644,8 @@ const describeField = (u) => `${u.cls} ${u.text} at ${u.ratio}:1, caret ${u.care
  *    studio's `paint()` — so the check is independent of the painting it checks;
  *  - CONTRACTED — the fill is the ink's own `against` — holds the node to that role's emitted `min`;
  *  - EXEMPT — the fill is a pressed / selected state of the ink's own fill family — holds it to what the
- *    exemption leaves owed: the pressed contract `preview-spec.json` declares (0 today, so the smoke floor
- *    governs), and distinction from rest, the one invariant #1281 keeps gated. If the owner ever floors
+ *    exemption leaves owed: the pressed contract `preview-spec.json` declares (4.5 since #5792, Q5792.9 B; it was 0,
+ *    so the smoke floor governed), and distinction from rest, the one invariant #1281 keeps gated. If the owner ever floors
  *    pressed, that number is read here and the node is held to it; nothing in this file has to move;
  *  - hover is held to its declared hover min (#1281 keeps hover a UI contract; #1694 net); anything else stays
  *    on `CONTRAST_FLOOR`, #779's open decision (#1774).
@@ -679,7 +679,7 @@ const OUT_DIR = join(ROOT, '..', '..', 'packages', 'engine', 'out');
  *  started count is reported, never waited on or compared: the expected count stays the committed files',
  *  independent of the page (docs/34). The URLs are compared, never counted. */
 const downloadSet = async (page, id, expect) => {
-  const count = expect ?? readdirSync(OUT_DIR).filter((f) => f === `${id}.base.tokens.json` || (f.startsWith(`${id}.`) && f.endsWith('.overlay.tokens.json'))).length;
+  const count = expect ?? readdirSync(OUT_DIR).filter((f) => f === `${id}.base.tokens.json` || (f.startsWith(`${id}.`) && /\.(overlay|media)\.tokens\.json$/.test(f))).length;   // #5790: the media overlays too
   const seen = [];
   const on = (dl) => { seen.push(dl); };
   page.on('download', on);
@@ -845,9 +845,9 @@ const classifyPair = (p, emission, mode) => {
   }
   const restOf = ink.against?.replace(/\.rest$/, '');
   if (restOf && fillKey.startsWith(`${restOf}.`) && fillState === 'hover' && HOVER_MIN !== null)
-    return { cls: 'contracted', bar: Math.max(CONTRAST_FLOOR, HOVER_MIN), contract: `hover keeps UI (#1281), declared min ${HOVER_MIN}` };
+    return { cls: 'contracted', bar: Math.max(CONTRAST_FLOOR, HOVER_MIN), contract: `hover's declared min ${HOVER_MIN} (#5792)` };
   if (restOf && fillKey.startsWith(`${restOf}.`) && EXEMPT_STATES.has(fillState) && PRESSED_MIN !== null)
-    return { cls: 'exempt', bar: Math.max(CONTRAST_FLOOR, PRESSED_MIN), contract: `${fillState} exempt (#1281/#1456), declared min ${PRESSED_MIN}` };
+    return { cls: 'exempt', bar: Math.max(CONTRAST_FLOOR, PRESSED_MIN), contract: `${fillState}'s declared min ${PRESSED_MIN} (#5792; it was exempt, #1281 and #1456)` };
   return { cls: 'unmapped', bar: CONTRAST_FLOOR, contract: 'unmapped (#779)' };
 };
 
@@ -1745,7 +1745,7 @@ ok(specimensMeasured > 0 && nodesMeasured - specimensMeasured > 0,
 ok(PRESSED_MIN !== null, `preview-spec.json declares the button's pressed ink-on-fill contract — the exemption's source (#1281); read ${PRESSED_MIN}`);
 ok(pairedByClass.contracted > 0 && pairedByClass.exempt > 0,
   `the sweep held paired specimens in both mapped classes — ${pairedByClass.contracted} contracted, ${pairedByClass.exempt} exempt, ${pairedByClass.unmapped} unmapped (#1652)`);
-ok(HOVER_MIN !== null, `preview-spec.json declares the button's hover ink-on-fill contract (#1281, hover keeps UI); read ${HOVER_MIN}`);
+ok(HOVER_MIN !== null, `preview-spec.json declares the button's hover ink-on-fill contract (#5792); read ${HOVER_MIN}`);
 // PER BRAND, not only in total (#1694 net): a brand whose Preview stopped emitting markers would otherwise drop
 // out of \`modeCells\` silently while the other brand kept the sweep-wide counts green.
 ok(BRANDS.every((b) => [...modeCells].some((k) => k.startsWith(`${b}/`))),
@@ -2135,7 +2135,7 @@ const firstFace = (css) => (css ?? '').split(',')[0].trim().replace(/^["']|["']$
 const readTypeSample = (page, hostSel) => page.evaluate((sel) => [...document.querySelectorAll(`${sel} [data-sg-section="type-sample"] [data-p3="type-sample-line"]`)].map((r) => {
   const t = r.querySelector('.tsm-text');
   const cs = t ? getComputedStyle(t) : null;
-  return { token: r.querySelector('[data-p3="token-pill"]')?.textContent ?? '', family: cs?.fontFamily ?? '', size: cs?.fontSize ?? '' };
+  return { token: r.querySelector('[data-p3="token-pill"]')?.textContent ?? '', family: cs?.fontFamily ?? '', size: cs?.fontSize ?? '', note: r.querySelector('[data-p3="type-sample-size"]')?.textContent ?? '' };
 }), hostSel);
 /** Hold one drawn type sample to the emission: its lines' text types in order, the display line's style, and each
  *  line's FIRST computed face against the face the emission binds that line's own text type to in `mode`. */
@@ -2153,7 +2153,9 @@ const checkTypeSample = (where, lines, oracle, mode) => {
     const got = firstFace(l.family);
     ok(!!want && got === want, `type sample: ${where}: ${g} line is set in ${want} (core.font.family.${g})${got === want ? '' : ` — drew ${got}`}`);
     const px = oracle.styles.find((x) => x.path === l.token)?.px;
-    ok(px !== undefined && l.size === `${px}px`, `type sample: ${where}: ${l.token} is set at its emitted ${px}px${l.size === `${px}px` ? '' : ` — drew ${l.size}`}`);
+    // Q5484.3 A: the display line is one line, so it may be drawn smaller to fit; it then says its emitted size under it.
+    const fitted = g === 'display' && parseFloat(l.size) < px && l.note === `Shown at ${parseFloat(l.size)}px to fit. Its size is ${px}px.`;
+    ok(px !== undefined && (l.size === `${px}px` || fitted), `type sample: ${where}: ${l.token} is set at its emitted ${px}px${l.size === `${px}px` ? '' : ` — drew ${l.size}, saying ${JSON.stringify(l.note)}`}`);
   }
 };
 const SG_FILLS = '[data-p3="preview-body"] [data-p3="surfaces-style-guide"]';
@@ -2202,7 +2204,7 @@ const checkSwatches = (where, got, emission, mode, modes) => {
 const floor2 = (r) => Math.floor(r * 100) / 100;
 let fillsStates = 0, fillsBadges = 0, fillsPaint = 0, sgStates = 0, floorDiffers = 0, fillsDrawnPairs = 0, neutralPairs = 0, washCards = 0;
 /** #5585 (owner, 2026-12-22): at each `[window width, tier]`, every graded line in a three-column card holds its primitive, hex and ratio on one
- *  line, the hex at 10px and the text around it at `tier`. The widths and tiers are the caller's, typed by hand; the page's size is put back. */
+ *  line, the hex at 10px and the text around it at `tier`. Q5484.3 A widened the card, so 1280 holds the larger tier and 1120 the smaller one. The widths and tiers are the caller's, typed by hand; the page's size is put back. */
 const checkThreeColumnFit = async (page, where, widths) => {
   const wasSize = page.viewportSize();
   for (const [w, tier] of widths) {
@@ -2297,7 +2299,8 @@ for (const brand of BRANDS) {
       const washDrawn = wash && top ? `${hexOf(top)}${Math.round(top.a * 255).toString(16).padStart(2, '0')}` : null;
       if (wash && washDrawn !== wash) { offDrawn.push(`${fillRole}: renders ${washDrawn}, the emission says ${wash}`); continue; }
       if (wash) washCards++;
-      const fillHex = wash ? hexOf(over(top, hexRgb(floor0))) : rgbHex(d.fill), inkHex = rgbHex(d.ink);
+      // At the byte alpha the page paints: the browser prints 1a (light's 10%, #5976) as 0.102, a digit short of 26/255.
+      const fillHex = wash ? hexOf(over({ ...top, a: Math.round(top.a * 255) / 255 }, hexRgb(floor0))) : rgbHex(d.fill), inkHex = rgbHex(d.ink);
       const wantFill = wash ? fillHex : emission?.role(fillRole, mode)?.hex, wantInk = emission?.role(inkRole, mode)?.hex;
       if (fillHex !== wantFill || inkHex !== wantInk) { offDrawn.push(`${inkRole} on ${fillRole}: renders ${inkHex} on ${fillHex}, the emission says ${wantInk} on ${wantFill}`); continue; }
       const want = wcag(hexRgb(inkHex), hexRgb(fillHex));
@@ -2409,7 +2412,7 @@ for (const brand of BRANDS) {
     }
     // #5585 (owner, 2026-12-22): from a 1280 window up, a three-column card keeps the ratio on the hex's own line. The hex holds its 10px,
     // and only the text around it drops to 8px, at 1280 and 1366, where 9px would wrap. Five-column cards and phones may wrap.
-    await checkThreeColumnFit(page, where, [[1280, '8px'], [1366, '8px'], [1440, '9px']]);
+    await checkThreeColumnFit(page, where, [[1120, '8px'], [1280, '9px'], [1440, '9px']]);
     const offPill = offPills(got.pillButtons, emission);
     ok(got.pillButtons.length >= 30 && offPill.length === 0, `${where}: every token pill is a button that copies its full, emitted token path (${got.pillButtons.length})${offPill.length ? ` — ${offPill.slice(0, 3).join(' | ')}` : ''}`);
     // #5585: Background, the grounds the owner tunes, carries the line too, with no ratio (#1971). The six planes, by name.
@@ -2490,7 +2493,7 @@ for (const brand of BRANDS) {
       const where = `${brand} / Surfaces & fills / light, scrollbars drawn`;
       const bar = await page.evaluate((sel) => { let w = 0; for (let n = document.querySelector(sel); n; n = n.parentElement) if (/auto|scroll/.test(getComputedStyle(n).overflowY)) w = Math.max(w, n.offsetWidth - n.clientWidth); return w; }, SG_FILLS);
       ok(bar >= 15, `#5585 ${where}: a scrollbar takes at least 15px beside the preview — ${bar}px`);
-      await checkThreeColumnFit(page, where, [[1280, '8px'], [1366, '8px'], [1440, '9px']]);
+      await checkThreeColumnFit(page, where, [[1120, '8px'], [1280, '9px'], [1440, '9px']]);
       await ctx.close();
     }
   } finally { await barred.close(); }
@@ -3726,13 +3729,12 @@ for (const brand of BRANDS) {
   // in Prism3 (3.57:1 Aurora, 3.54:1 Harbor).
   if (x.tab === 'motion') {
     const where = `${brand} / Motion / Reduced motion, Compare`;
-    await hooks.selectOption(page.locator('[data-p3="motion-stage-preset"]'), 'surface', { timeout: 15000 });
+    await hooks.click(page.locator('[data-p3="motion-tile"][data-preset="surface"]'), { timeout: 15000 });
     await hooks.click(page.locator('[data-p3="motion-used-by-chip"][data-pattern="dialog/enter"]'));
     await page.waitForFunction(() => document.querySelector('[data-p3="motion-scene"]')?.getAttribute('data-pattern') === 'dialog/enter', null, { timeout: 5000 });
-    for (const role of ['motion-stage-reduced-view', 'motion-stage-compare']) {
-      await hooks.click(page.locator(`[data-p3="${role}"]`));
-      await page.waitForFunction((r) => document.querySelector(`[data-p3="${r}"]`)?.getAttribute('aria-checked') === 'true', role, { timeout: 5000 });
-    }
+    await hooks.click(page.locator('[data-p3="motion-stage-reduced-view"]'));
+    await page.waitForFunction(() => document.querySelector('[data-p3="motion-stage-reduced-view"]')?.getAttribute('aria-checked') === 'true', null, { timeout: 5000 });
+    await hooks.selectOption(page.locator('[data-p3="motion-stage-compare"]'), 'default');
     await hooks.need(page, '[data-p3="motion-compare"]');
     await settle(page, where);
     const off = await page.evaluate(() => [...document.querySelectorAll('.mo-tl-off .mo-tl-ms')]
@@ -4023,14 +4025,12 @@ s5aArm: for (const brand of BRANDS) {
     `${brand}: the Export button's accessible name is "Export" — buttons by that name: ${JSON.stringify(exportNamed)}`);
   await hooks.click(page.locator('[data-p3="rail-export"]'));
   await hooks.need(page, '[data-p3="export-page"]');
-  const pending = page.waitForEvent('download');
-  await hooks.click(page.locator('[data-p3="export-page"] [data-p3="dialog-confirm"]'));
-  const dl = await pending;
-  ok(dl.suggestedFilename().endsWith('.tokens.zip'), `${brand}: the export downloads ${dl.suggestedFilename()}`);
-  const body = [...filesIn(await dl.path(), dl.suggestedFilename())].find(([n]) => n.endsWith('.base.tokens.json'))?.[1] ?? '';
-  let parsed = null;
-  try { parsed = JSON.parse(body); } catch { /* reported by the assertion below */ }
-  ok(parsed !== null && typeof parsed === 'object', `${brand}: the exported token file is valid JSON (${body.length} bytes)`);
+  // The whole set is held by name, not one file of it (#5790).
+  const id2c = brand.toLowerCase();
+  const set2c = await downloadSet(page, id2c);
+  const want2c = readdirSync(OUT_DIR).filter((f) => f === `${id2c}.base.tokens.json` || (f.startsWith(`${id2c}.`) && /\.(overlay|media)\.tokens\.json$/.test(f))).sort();
+  ok(want2c.length >= 4 && JSON.stringify(Object.keys(set2c).sort()) === JSON.stringify(want2c), `${brand}: the export downloads its ${want2c.length} token files, each valid JSON — ${set2c.why}`);
+  const parsed = set2c[`${id2c}.base.tokens.json`] ?? null;
   ok(parsed !== null && Object.keys(parsed).length > 0, `${brand}: the exported token tree is not empty`);
 
   // --- 2c-ii. the web downloads the component specs, from a chunk loaded on the click (#3429) ---------------------
@@ -4063,6 +4063,12 @@ s5aArm: for (const brand of BRANDS) {
     ok(ids.includes('button') && ids.includes('list-item') && JSON.stringify(specs[defsName]) === JSON.stringify(specs[contractsName])
       && JSON.stringify(Object.keys(specs[specsName]?.components ?? {}).sort()) === JSON.stringify(ids),
       `#3429 ${brand}: the contracts hold the component definitions (Button and List item among ${ids.length}), the copy is the same, and the Specs projection holds the same ones`);
+    // #6158 A10: the specs are the loaded brand's, not the catalog default (`brand: null`). The ids and roots are typed from
+    // the three briefs. BY-NAME MUTATION: `{ brand: input }` dropped in `component-specs-chunk.ts`.
+    const SPEC_BRANDS = { Prism3: ['prism3', 'pds3'], Aurora: ['aurora', 'ads'], Harbor: ['harbor', 'hds'] };
+    const [specId, specRoot] = SPEC_BRANDS[brand];
+    const specBrand = specs[contractsName]?.brand;
+    ok(specBrand?.id === specId && specBrand?.root === specRoot, `#6158 ${brand}: the downloaded component specs are this brand's, ${specId} under ${specRoot} (got ${JSON.stringify(specBrand && { id: specBrand.id, root: specBrand.root })})`);
   }
 
   // --- 2d. an engine throw from a NON-COLOR page is visible (#388 / #772) ------------------------
@@ -4159,17 +4165,20 @@ s5aArm: for (const brand of BRANDS) {
   const afterNav = await errState();
   ok(afterNav.shown, `${brand}: the error is still shown after navigating to Motion — it belongs to the chrome, not to a page`);
 
-  // Put it back, and check the bar CLEARS. A surface that only ever appears is half a surface, and the
-  // rest of this context (and the console-error drain below) needs a resolved theme.
+  // #6053: the refused edit went back by itself, so the control shows what the brand holds, and the next edit the
+  // engine takes CLEARS the bar. A surface that only ever appears is half a surface, and the rest of this context (and
+  // the console-error drain below) needs a resolved theme.
   await gotoType(page);
-  await hooks.click(page.locator('[data-p3="type-extra-switch"][data-group="title"][data-variant="2xs"]'));
+  ok((await page.locator('[data-p3="type-extra-switch"][data-group="title"][data-variant="2xs"]').getAttribute('aria-checked')) === 'true',
+    `${brand}: #6053: the refused edit went back, so title 2xs's switch is on again`);
+  await page.evaluate(() => window.__prism3TestEdit('typography.titleFloor', 16));
   const cleared = await page.waitForFunction(() => {
     const e = document.querySelector('[data-p3="error-bar"]');
     return !!e && getComputedStyle(e).display === 'none';
   }, null, { timeout: 5000 }).then(() => true, () => false);
-  ok(cleared, `${brand}: undoing the refused edit clears the bar`);
+  ok(cleared, `${brand}: the next edit the engine takes clears the bar`);
 
-  // OWNER Q189 A (#2146): a brand that arrives starting above 0px (an agent's live write; the page itself cannot make
+  // OWNER Q189 A (#2146): a brand that arrives starting above 0px (a file's own; the page itself cannot make
   // one) is offered "Add a 0px breakpoint" beside the line, and only then. The label is restated as a literal so a
   // change to the DRAFT copy fails here by name. One click inserts 0px first; nothing else in the brand moves.
   const fixState = () => page.evaluate(() => {
@@ -4181,14 +4190,14 @@ s5aArm: for (const brand of BRANDS) {
   const otherErr = await errState();
   hooks.absent(ok, { seen: otherErr.shown && /typography\.sizes\.title\.2xs/.test(otherErr.text), state: 'the error bar shown for the title-floor refusal' },
     !(await fixState()).shown, `${brand}: Q189 A: an error that is not about the first breakpoint offers no action beside the line`);
-  await hooks.click(page.locator('[data-p3="type-extra-switch"][data-group="title"][data-variant="2xs"]'));
+  await page.evaluate(() => window.__prism3TestEdit('typography.titleFloor', 16));
   await page.waitForFunction(() => { const e = document.querySelector('[data-p3="error-bar"]'); return !!e && getComputedStyle(e).display === 'none'; }, null, { timeout: 5000 }).catch(() => {});
   const bpBefore = await inputAt(page);
-  await page.evaluate(() => window.__prism3TestEdit('layout.breakpoints', [320, 768]));
+  await page.evaluate(() => window.__prism3TestEdit('layout.breakpoints', [320, 768], true));
   await page.waitForFunction(() => { const e = document.querySelector('[data-p3="error-bar"]'); return !!e && getComputedStyle(e).display !== 'none'; }, null, { timeout: 5000 }).catch(() => {});
   const offered = await fixState();
   ok(offered.shown && offered.label === 'Add a 0px breakpoint',
-    `${brand}: Q189 A: a live write of [320, 768] shows "Add a 0px breakpoint" beside the error line — ${offered.shown ? `"${offered.label}"` : 'no action shown'}`);
+    `${brand}: Q189 A: an arriving [320, 768] shows "Add a 0px breakpoint" beside the error line — ${offered.shown ? `"${offered.label}"` : 'no action shown'}`);
   if (offered.shown) await hooks.click(page.locator('[data-p3="error-bar"] [data-p3="error-fix"]'));
   const fixed = await page.waitForFunction(() => { const e = document.querySelector('[data-p3="error-bar"]'); return !!e && getComputedStyle(e).display === 'none'; }, null, { timeout: 5000 }).then(() => true, () => false);
   await page.waitForFunction(() => { try { return JSON.stringify(JSON.parse(localStorage.getItem('prism3:brandInput'))?.input?.layout?.breakpoints) === '[0,320,768]'; } catch { return false; } }, null, { timeout: 5000 }).catch(() => {});
@@ -4208,9 +4217,9 @@ s5aArm: for (const brand of BRANDS) {
   const barSays = (re) => page.waitForFunction((src) => new RegExp(src).test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), re.source, { timeout: 5000 }).catch(() => {});
   // #2482 review: the action sits beside the first-breakpoint error only (#2139), never beside another error, even
   // with the list starting above 0. A columns count the engine refuses is the error the engine reports first.
-  await page.evaluate(() => window.__prism3TestEdit('layout.breakpoints', [320, 768]));
+  await page.evaluate(() => window.__prism3TestEdit('layout.breakpoints', [320, 768], true));
   await barShown();
-  await page.evaluate(() => window.__prism3TestEdit('layout.columns', 99));
+  await page.evaluate(() => window.__prism3TestEdit('layout.columns', 99, true));
   await barSays(/layout\.columns/);
   const colsErr = await errState();
   hooks.absent(ok, { seen: colsErr.shown && /layout\.columns/.test(colsErr.text), state: 'the error bar shown for the columns refusal, the list starting at 320px' },
@@ -4218,7 +4227,7 @@ s5aArm: for (const brand of BRANDS) {
   await page.evaluate(() => window.__prism3TestEdit('layout.columns', undefined));
   // OWNER Q206 A: seven breakpoints, the most a brand can have, starting above 0: no action, the error line stays,
   // and Remove on the Layout page is the way out. After it, at six, the action is offered and fixes the brand.
-  await page.evaluate(() => window.__prism3TestEdit('layout.breakpoints', [320, 480, 768, 1024, 1440, 1920, 2560]));
+  await page.evaluate(() => window.__prism3TestEdit('layout.breakpoints', [320, 480, 768, 1024, 1440, 1920, 2560], true));
   await barSays(/starts at 320px/);
   const seven = await errState();
   const rowsAt = () => page.evaluate(() => [...document.querySelectorAll('[data-p3="bp-input"]')].map((e) => e.value));
@@ -4237,14 +4246,14 @@ s5aArm: for (const brand of BRANDS) {
   const rowsFixed = await rowsAt();
   ok(fixed7 && JSON.stringify(rowsFixed) === JSON.stringify(['0', '320', '480', '1024', '1440', '1920', '2560']),
     `${brand}: Q206 A: then one click makes it seven starting at 0, and the bar clears — bar ${fixed7 ? 'cleared' : 'still shown'}, ${JSON.stringify(rowsFixed)}`);
-  // #2513: a brand that arrives with EIGHT breakpoints (an agent's live write) draws on the Layout page with its error
+  // #2513: a brand that arrives with EIGHT breakpoints (a file's own) draws on the Layout page with its error
   // and no page error, and one Remove takes it back to a valid seven. Before, the page threw drawing it and Remove was
   // refused. The rows and the stored list are literals worked out here.
   const thrown8 = [];
   const onErr8 = (e) => thrown8.push(e.message);
   page.on('pageerror', onErr8);
   // A throw from the page's draw reaches the write's own call, so it is counted as a page error rather than ending the suite.
-  await page.evaluate(() => window.__prism3TestEdit('layout.breakpoints', [0, 320, 480, 768, 1024, 1440, 1920, 2560])).catch((e) => thrown8.push(String(e?.message ?? e)));
+  await page.evaluate(() => window.__prism3TestEdit('layout.breakpoints', [0, 320, 480, 768, 1024, 1440, 1920, 2560], true)).catch((e) => thrown8.push(String(e?.message ?? e)));
   await barSays(/at most seven breakpoints/);
   await page.waitForFunction(() => document.querySelectorAll('[data-p3="bp-input"]').length === 8, null, { timeout: 5000 }).catch(() => {});
   const rows8 = await rowsAt();
@@ -4793,11 +4802,12 @@ await hooks.arm('smoke arm 16 of 42', async () => {
 // Oracle: the export, downloaded and parsed here (`motionOracle`), and the persisted brand; never the page's own model.
 console.log(`\nEasing per motion role, through the export (#2046)\n${'='.repeat(78)}`);
 /** #2552: the export is the consumer set (base + one overlay per mode), so each mode is read as a consumer merges it. */
-/** `id` names a committed brand; without one (a brand made here, light only) the set is one base file, its id read off it. */
+/** `id` names a committed brand; without one (a brand made here, light only) the set is its base and the two media
+ *  overlays (#5790), its id read off the base. */
 const exportTree = async (page, where, id) => {
   await hooks.click(page.locator('[data-p3="rail-export"]'));
   await hooks.need(page, '[data-p3="export-page"]');
-  const set = await downloadSet(page, id, id ? undefined : 1);
+  const set = await downloadSet(page, id, id ? undefined : 3);
   // #2909 Q2909.9 A: Export is a rail area drawn as a page, not a dialog that closed on its download, so the arm goes
   // back to the page it exported from (both callers drive Depth).
   await gotoMotion(page);
@@ -5833,15 +5843,15 @@ await hooks.arm('smoke arm 31 of 42', async () => {
 
 // F — RESET TO LAST SAVE (#4808, owner decisions 2026-12-02 and 2026-12-03). On the web the last save is the last load.
 // Reset is an icon tile on the bar, immediately right of the brand switcher (placement B), drawing Tabler's Restore, named
-// and tooltipped "Reset to last save"; it is not in the brand menu. It is always drawn, `aria-disabled` while nothing
+// and tooltipped "Reset to last save", in a box since #5866; it is not in the brand menu. It is always drawn, `aria-disabled` while nothing
 // differs, and next after the switcher in the tab order. It puts the levers back at once, with no confirm, leaves nothing
-// unsaved (the leave prompt disarms, the tile disables), keeps the page and mode in view, and offers one Undo that brings
+// unsaved (the leave prompt disarms, the button turns to Undo reset until the next edit, #5866), keeps the page and mode in view, and offers one Undo that brings
 // the edit back, also on the page in view. EXPECTED typed here: the Shape & depth radius the example opened on, read off
 // the page before the edit, and the value it moved to; the page (Shape & depth) and the mode (the second option) chosen
 // before the reset; Restore's first path as Tabler ships it. Mutations run, each failing here BY NAME: the tile left out of the bar's order
 // → `#4808 web: Reset is a tile on the bar…` (+3); the tile never disabled (`off` always null in `paintBrand`) →
-// `#4808 web: Reset is off on an untouched brand`, `… off again once nothing differs`; its state never written on an
-// edit (the `paintBrand` sync skipped) → the same two; the tile's click a no-op → `#4808 web: Reset puts the lever back`
+// `#4808 web: Reset is off on an untouched brand`; its state never written on an
+// edit (the `paintBrand` sync skipped) → `… puts the lever back`; the tile's click a no-op → `#4808 web: Reset puts the lever back`
 // (+3); a reset that returns to the first page (`keepView` ignored for the page in `restoreInput`) → `#4808 web: Reset
 // keeps the page and mode in view`; Undo reset without `keepView` (`undoBy === 'reset'` dropped in `undoLastLoad`) →
 // `#4808 web: Undo reset keeps the page in view`; the glyph not Restore (`reset: 'plus'` in `dom.ts`) → `#4808 web: Reset
@@ -5852,7 +5862,7 @@ await hooks.arm('smoke arm 32 of 42', async () => {
   const { ctx, page, drain } = await openBrand(atRisk);
   const leaveAsks = () => page.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; });
   const reset = '[data-p3="bar-main"] > [data-p3="bar-reset"]';
-  const undo = '[data-p3="bar-main"] [data-p3="undo-load"]';
+  const undo = '[data-p3="bar-main"] > [data-p3="undo-reset"]';   // #5866: the same button, turned
   const off = () => page.locator(reset).getAttribute('aria-disabled').then((a) => a === 'true').catch(() => null);
   const SLIDER = '[data-p3="shape-levers"] input[type="range"]:not([disabled])';
   const view = () => page.evaluate(() => ({
@@ -5911,9 +5921,8 @@ await hooks.arm('smoke arm 32 of 42', async () => {
   const back = await page.locator(SLIDER).first().inputValue();
   ok(onAfterEdit && back === orig, `#4808 web: Reset puts the lever back to the last load (on after the edit: ${onAfterEdit}; radius ${edited} → ${back}, loaded ${orig})`);
   ok(await leaveAsks() === false, '#4808 web: after Reset nothing is unsaved, so leaving no longer asks');
-  ok(await off() === true, `#4808 web: Reset is off again once nothing differs (aria-disabled ${await off()})`);
-  const words = ((await page.locator(undo).textContent().catch(() => null)) ?? '').trim();
-  ok(words === 'Undo reset', `#4808 web: Reset offers one Undo, named for it (${JSON.stringify(words)})`);
+  const words = ((await page.locator(`${undo} > .p3-bar-word`).textContent().catch(() => null)) ?? '').trim();
+  ok(words === 'Undo reset' && await page.locator(reset).count() === 0, `#4808, #5866 web: Reset offers one Undo, named for it, in its own place (${JSON.stringify(words)})`);
   if (await page.locator(undo).count() === 1) await hooks.click(page.locator(undo));
   await page.waitForSelector(undo, { state: 'detached', timeout: 5000 }).catch(() => {});
   const undone = await view();
@@ -5930,7 +5939,7 @@ await hooks.arm('smoke arm 32 of 42', async () => {
   const pinned = await page.evaluate(() => document.querySelector('[data-p3="mode-control"] [data-p3="mode-option"][aria-checked="true"]')?.getAttribute('data-mode') ?? null);
   const onPal = await off() === false;
   if (onPal) await hooks.click(page.locator(reset));
-  await page.waitForFunction((sel) => document.querySelector(sel)?.getAttribute('aria-disabled') === 'true', reset, { timeout: 5000 }).catch(() => {});
+  await page.waitForSelector(undo, { timeout: 5000 }).catch(() => {});
   const stayed = await page.evaluate(() => !!document.querySelector('[data-p3="palettes-levers"]'));
   await tabClick(page, 'shape');
   await hooks.need(page, SLIDER);
@@ -6861,6 +6870,13 @@ const REFUSED_CASES = [
   { label: 'modes bogus', mention: "'bogus'", edit: { modes: ['light', 'bogus'] } },
   // #5734: an added brand saved with settings that differ between its modes. It opens as any refused brand does, unchanged.
   { label: "#5734 an added brand's modes disagree", mention: "'brand-b-light'", edit: { modeLevers: { 'brand-b-light': { tempo: 'snappy' }, 'brand-b-dark': { tempo: 'relaxed' } } } },
+  // A value of the wrong type, which the engine names. MUTATION: `assertBrandTypes` not called → each `… the notice says`.
+  { label: 'a name that is a number', mention: 'name: 2026', edit: { name: 2026 } },
+  { label: 'a mode whose brand is a number', mention: 'customModes[0].brand: 7', kept: 'brand: 7', edit: { customModes: [{ name: 'night', base: 'dark', brand: 7 }] } },
+  { label: 'pins that are not a list', mention: 'primaryPins: 7', edit: { primaryPins: 7 } },
+  // A brand the engine takes and the first render stops on: `stops` makes the render throw once, while that brand is saved.
+  // MUTATION: `build()` in `entry.ts` outside its guard → `… boots with no uncaught error` and every line after it.
+  { label: 'a brand the first render stops on', mention: 'stops-the-render', edit: { id: 'stops-the-render' }, stops: true },
 ];
 const storedRaw = (page) => page.evaluate(() => { try { return localStorage.getItem('prism3:brandInput'); } catch { return 'unreadable'; } });
 const readNotice = (page) => page.evaluate(() => {
@@ -6868,6 +6884,25 @@ const readNotice = (page) => page.evaluate(() => {
   return { text: n && n.checkVisibility() ? n.textContent : null, inDom: !!n, clear: document.querySelectorAll('[data-p3="refused-brand-clear"]').length };
 });
 await hooks.arm('smoke arm 40 of 42', async () => {
+// A saved brand with settings left blank is not refused: a blank setting is one not set. MUTATION: `withoutBlanks` not
+// called in `brandTheme` and `repairStoredBrand` → this line.
+{
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 1200 } });
+  const page = await ctx.newPage();
+  await hooks.watch(page);
+  const drain = watchErrors(page);
+  await page.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' });
+  await watchStalls(page);
+  await hooks.click(page.locator('[data-p3="start-example"]').first());
+  await hooks.need(page, '[data-p3="frame"]');
+  await page.evaluate(() => { const o = JSON.parse(localStorage.getItem('prism3:brandInput')); Object.assign(o.input, { linkPalette: null, primaryPins: null, icons: null, roleColors: null, modes: null }); localStorage.setItem('prism3:brandInput', JSON.stringify(o)); });
+  drain();
+  await page.reload({ waitUntil: 'networkidle' });
+  const said = await readNotice(page);
+  const start = await page.locator('[data-p3="start-example"]').count(), errors = drain();
+  ok(!said.inDom && start === 0 && errors.length === 0, `a saved brand with settings left blank opens as it did — notice ${said.inDom}, on Start ${start > 0}, errors ${errors.slice(0, 2).join(' | ') || 'none'}`);
+  await ctx.close();
+}
 for (const c of REFUSED_CASES) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 1200 }, acceptDownloads: true });
   const page = await ctx.newPage();
@@ -6888,6 +6923,11 @@ for (const c of REFUSED_CASES) {
   }, c.edit);
   ok(!!seededRaw, `#1989 ${c.label}: the studio persisted a brand this test could edit`);
   drain();
+  if (c.stops) await page.addInitScript((id) => {
+    if (!(localStorage.getItem('prism3:brandInput') ?? '').includes(id)) return;
+    const set = Element.prototype.setAttribute; let once = true;
+    Element.prototype.setAttribute = function (k, v) { if (once && v === 'frame') { once = false; throw new Error(`test: ${id}`); } return set.call(this, k, v); };
+  }, c.mention);
   await page.reload({ waitUntil: 'networkidle' });
 
   // ── boot, before any click ──
@@ -6908,7 +6948,7 @@ for (const c of REFUSED_CASES) {
     hooks.click(page.locator('[data-p3="refused-brand-export"]'), { timeout: 4000 }).catch(() => {}),
   ]);
   const md = dl ? await readFile(await dl.path(), 'utf8').catch(() => '') : '';
-  const kept = c.mention.replace(/'/g, '');
+  const kept = c.kept ?? c.mention.replace(/'/g, '');
   ok(!!dl && dl.suggestedFilename().endsWith('.design.md') && md.includes(kept),
     `#1989 ${c.label}: Export saved brand downloads a design.md that keeps what was refused — file ${JSON.stringify(dl?.suggestedFilename() ?? null)}, mentions ${kept}: ${md.includes(kept)}`);
 
@@ -7079,6 +7119,255 @@ await hooks.arm('smoke arm 42 of 42', async () => {
   }
   const errs = drain();
   ok(errs.length === 0, `#2080 0 console errors in the focus check${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
+  await ctx.close();
+}
+});
+
+// ---- #6053: one refused edit does not stop the ones after it ------------------------------------------------------
+// The review's own steps, by the controls a person uses: Type's Display family to Instrument Serif, which is in the menu
+// and has no 700 weight, then a primary color, then a reload. EXPECTED is typed here. Mutations that fail BY NAME:
+// `resolve` (`state/store.ts`) leaving the refused edit in the working brand → `#6053 the color set after the refused
+// font …`; `holds` (`ui/lever-kit.ts`) keeping a focused field through a put-back → `#6053 a refused pin …`.
+await hooks.arm('#6053 a refused edit goes back', async () => {
+{
+  const { ctx, page, drain } = await openBrand('prism3');
+  const shown = () => page.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'); return e && getComputedStyle(e).display !== 'none' ? e.textContent : ''; });
+  await gotoType(page);
+  const display = page.locator('[data-p3="family-row"][data-group="display"] [data-p3="family-select"]');
+  await hooks.need(page, display);
+  const was = await display.inputValue();
+  await hooks.selectOption(display, 'Instrument Serif');
+  await page.waitForFunction(() => document.querySelector('[data-p3="lever-typography-families"]')?.dataset.refused === 'true', null, { timeout: 5000 }).catch(() => {});
+  const said = await shown();
+  ok(/Instrument Serif has no 700 weight/.test(said) && await display.inputValue() === was,
+    `#6053 the refused font goes back to ${was}, and the reason is said (menu ${await display.inputValue()}, line "${said.slice(0, 90)}")`);
+  await tabClick(page, 'color');
+  const hexIn = page.locator('[data-p3="primary-hex"]');
+  await hooks.need(page, hexIn);
+  await hooks.fill(hexIn, '#0a7d3c');
+  await hexIn.press('Enter');
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-p3="error-bar"]')).display === 'none', null, { timeout: 5000 }).catch(() => {});
+  const line = await shown();
+  // A pin the engine cannot place, typed with the caret still in the field: the field shows the color it had.
+  await hooks.click(page.locator('[data-p3="lever-primary-pins"] [data-p3="pin-add"]'));
+  const pin = page.locator('[data-p3="lever-primary-pins"] [data-p3="pin-hex"]');
+  await hooks.need(page, pin);
+  const placed = await pin.inputValue();
+  await hooks.fill(pin, '#ff0000');
+  await pin.press('Enter');
+  await hooks.need(page, '[data-p3="lever-primary-pins"] [data-p3="pin-refusal-text"]');
+  ok(await pin.inputValue() === placed, `#6053 a refused pin goes back to ${placed}, though its field has focus (shows ${await pin.inputValue()})`);
+  await page.reload();
+  await hooks.need(page, '[data-p3="frame"][data-place]');
+  await tabClick(page, 'color');
+  await hooks.need(page, hexIn);
+  ok(line === '' && await hexIn.inputValue() === '#0a7d3c',
+    `#6053 the color set after the refused font is kept through a reload, and the line is gone (${await hexIn.inputValue()}, "${line.slice(0, 60)}")`);
+  const errs = drain();
+  ok(errs.length === 0, `#6053 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
+  await ctx.close();
+}
+});
+
+// ---- #6058: the Gradients switch asks, and gives back what it took ------------------------------------------------
+// By the controls a person uses, on Color › Surfaces & fills: add a gradient, turn Gradients off (asked, Cancel, asked
+// again, agreed), then on. EXPECTED is typed here. Mutations that fail BY NAME: the switch turning off at once →
+// `#6058 turning Gradients off asks …`; `setGradientsOn` writing `on` alone → `#6058 off then on …`.
+await hooks.arm('#6058 the Gradients switch', async () => {
+{
+  const { ctx, page, drain } = await openBrand('prism3');
+  const held = async () => (await inputAt(page))?.gradients;
+  await hooks.click(page.locator('[data-p3="color-sub-fills"]'));
+  const sw = page.locator('[data-p3="gradients-switch"]');
+  await hooks.need(page, sw);
+  if ((await sw.getAttribute('aria-checked')) !== 'true') await hooks.click(sw);
+  await hooks.click(page.locator('[data-p3="gradient-add"]'));
+  const nameIn = page.locator('[data-p3="gradient-name"]').last();
+  await hooks.fill(nameIn, 'sunrise');
+  await nameIn.press('Enter');
+  await page.waitForFunction(() => (localStorage.getItem('prism3:brandInput') ?? '').includes('sunrise'), null, { timeout: 5000 }).catch(() => {});
+  const mine = JSON.stringify(await held());
+  await hooks.click(sw);
+  await hooks.need(page, '[data-p3="gradients-off-confirm"]');
+  const asked = await page.locator('[data-p3="gradients-off-confirm"]').textContent();
+  ok(mine.includes('sunrise') && /sunrise · linear, primary 600 → primary 350/.test(asked) && JSON.stringify(await held()) === mine,
+    `#6058 turning Gradients off asks, lists them, and has changed nothing yet ("${asked.slice(0, 160)}")`);
+  await hooks.click(page.locator('[data-p3="gradients-off-confirm-cancel"]'));
+  const back = await page.evaluate(() => document.activeElement?.getAttribute('data-p3'));
+  ok((await sw.getAttribute('aria-checked')) === 'true' && JSON.stringify(await held()) === mine && back === 'gradients-switch',
+    `#6058 Cancel keeps them, and focus returns to the switch (${back})`);
+  await hooks.click(sw);
+  await hooks.click(page.locator('[data-p3="gradients-off-confirm-go"]'));
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('prism3:brandInput')).input.gradients === false, null, { timeout: 5000 }).catch(() => {});
+  const off = await held();
+  await hooks.click(sw);
+  await page.waitForFunction(() => !!JSON.parse(localStorage.getItem('prism3:brandInput')).input.gradients, null, { timeout: 5000 }).catch(() => {});
+  ok(off === false && JSON.stringify(await held()) === mine, `#6058 off then on leaves the gradients as they were (${JSON.stringify(await held())})`);
+  const errs = drain();
+  ok(errs.length === 0, `#6058 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
+  await ctx.close();
+}
+});
+
+// ---- #6055: two tabs never replace each other's work unasked --------------------------------------------------------
+// Two pages in one context share its storage, as two tabs do. EXPECTED is typed here: the names each tab gives the brand.
+// Mutations that fail BY NAME: `save` (`src/saving.ts`) writing whatever another tab stored → `#6055 one edit in the
+// older tab …`; the entry's `storage` listener dropped → `#6055 the older tab says so …`.
+await hooks.arm('#6055 two tabs', async () => {
+{
+  const { ctx, page: a, drain } = await openBrand('harbor');
+  const tab = async () => { const p = await ctx.newPage(); await hooks.watch(p); await p.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' }); await watchStalls(p); await hooks.need(p, '[data-p3="frame"]'); await tabClick(p, 'brand'); return p; };
+  const strip = (p) => p.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'); return e && getComputedStyle(e).display !== 'none' ? e.textContent : ''; });
+  const nameOf = async (p) => (await inputAt(p))?.name;
+  const nameField = (p) => p.locator('[data-p3="brand-name"]');
+  const said = (p) => p.waitForFunction(() => /another tab/i.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).then(() => true, () => false);
+  const b = await tab();
+  await tabClick(a, 'brand');
+  await hooks.fill(nameField(b), 'Made in B');
+  ok(await said(a) && /this tab has stopped saving/.test(await strip(a)) && await strip(b) === '', `#6055 the older tab says so as the newer one saves, and the newer says nothing ("${await strip(a)}")`);
+  await hooks.fill(nameField(a), 'One edit in A');
+  ok(await nameOf(a) === 'Made in B', `#6055 one edit in the older tab does not replace the newer one's work (stored ${await nameOf(a)})`);
+  // Open the newer brand: it is on screen, saving is on, and Undo load holds this tab's edit.
+  await hooks.click(a.locator('[data-p3="saving-open-other"]'));
+  await tabClick(a, 'brand');
+  const opened = await nameField(a).inputValue();
+  await hooks.click(a.locator('[data-p3="undo-load"]'));
+  await tabClick(a, 'brand');
+  ok(opened === 'Made in B' && await nameField(a).inputValue() === 'One edit in A' && await strip(a) === '',
+    `#6055 the newer brand opens, and Undo load gives this tab's back (${opened}, then ${await nameField(a).inputValue()})`);
+  // The other tab hears of that in its turn, keeps its own, and Undo load there holds the one it replaced.
+  const told = await said(b);
+  await hooks.click(b.locator('[data-p3="saving-keep-this"]'));
+  const kept = await nameOf(b);
+  await hooks.click(b.locator('[data-p3="undo-load"]'));
+  await tabClick(b, 'brand');
+  ok(told && kept === 'Made in B' && await nameField(b).inputValue() === 'One edit in A',
+    `#6055 the other tab is told, keeps its own brand, and Undo load gives the other back (stored ${kept}, then ${await nameField(b).inputValue()})`);
+  // The other tab's brand is one this tab can't open: keeping this one downloads it first, and a refused edit made
+  // meanwhile keeps its reason, behind the strip's Details.
+  const foreign = '{"v":99,"input":{"name":"From a newer Studio"}}';
+  await b.evaluate((v) => localStorage.setItem('prism3:brandInput', v), foreign);
+  await said(a);
+  await tabClick(a, 'color');
+  await hooks.click(a.locator('[data-p3="lever-primary-pins"] [data-p3="pin-add"]'));
+  const pin = a.locator('[data-p3="lever-primary-pins"] [data-p3="pin-hex"]');
+  await hooks.fill(pin, '#ff0000');
+  await pin.press('Enter');
+  await a.waitForFunction(() => !!document.querySelector('[data-p3="error-detail-text"]'), null, { timeout: 5000 }).catch(() => {});
+  const why = await a.evaluate(() => document.querySelector('[data-p3="error-detail-text"]')?.textContent ?? '');
+  ok(/#FF0000 is too far/.test(why) && /this tab has stopped saving/.test(await strip(a)), `#6055 a refusal made while the question is up keeps its reason, behind Details ("${why.slice(0, 80)}")`);
+  const [copy] = await Promise.all([a.waitForEvent('download', { timeout: 10000 }).catch(() => null), hooks.click(a.locator('[data-p3="saving-keep-this"]'))]);
+  const text = copy ? await readFile(await copy.path(), 'utf8') : '';
+  ok(text === foreign && /"v":3/.test(await a.evaluate(() => localStorage.getItem('prism3:brandInput'))), `#6055 keeping this one downloads a brand this tab can't open before replacing it (${copy?.suggestedFilename()}, ${text})`);
+  const errs = drain();
+  ok(errs.length === 0, `#6055 0 console errors${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
+  await ctx.close();
+}
+});
+
+// ---- #6055, from review: the strip's own buttons never lose this tab's work --------------------------------------------
+// EXPECTED is typed here. Mutations that fail BY NAME: `openOtherTabs` stashing whatever is on screen → `#6055 opening the
+// newer brand a second time …`; `spareOffer` doing nothing → `#6055 keeping this one downloads …`; `syncLeaving` on edits
+// alone → `#6055 an import with no edits …`.
+await hooks.arm('#6055 the other tab saves again', async () => {
+{
+  const { ctx, page: a, drain } = await openBrand('harbor');
+  const b = await ctx.newPage();
+  await hooks.watch(b);
+  await b.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' });
+  await watchStalls(b);
+  const nameField = (p) => p.locator('[data-p3="brand-name"]');
+  const asked = () => a.waitForFunction(() => /another tab/i.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+  const undo = () => a.evaluate(() => { const u = document.querySelector('[data-p3="undo-load"]'); return u && !u.hidden ? u.title || u.getAttribute('aria-label') || u.textContent : null; });
+  // Tab B saves `name`. After Undo load in A, B is the one asked, and saves once it keeps its own.
+  const saves = async (name) => {
+    await tabClick(b, 'brand');
+    await hooks.fill(nameField(b), name);
+    if (await b.locator('[data-p3="saving-keep-this"]').count()) await hooks.click(b.locator('[data-p3="saving-keep-this"]'));
+    await asked();
+  };
+  const read = async (press) => { const [f] = await Promise.all([a.waitForEvent('download', { timeout: 10000 }).catch(() => null), press()]); return f ? await readFile(await f.path(), 'utf8') : ''; };
+  await tabClick(a, 'brand');
+  await saves('B one');
+  await hooks.fill(nameField(a), 'Work in A');
+  await hooks.click(a.locator('[data-p3="saving-open-other"]'));
+  await saves('B two');
+  await hooks.click(a.locator('[data-p3="saving-open-other"]'));
+  const hint = await undo();
+  await hooks.click(a.locator('[data-p3="undo-load"]'));
+  await tabClick(a, 'brand');
+  ok(await nameField(a).inputValue() === 'Work in A', `#6055 opening the newer brand a second time still gives this tab's work back (${hint}; ${await nameField(a).inputValue()})`);
+  await saves('B three');
+  await hooks.click(a.locator('[data-p3="saving-open-other"]'));
+  await saves('B four');
+  const file = await read(() => hooks.click(a.locator('[data-p3="saving-keep-this"]')));
+  ok(/name: Work in A/.test(file), `#6055 keeping this one downloads the work Undo load was holding, before the other brand takes its place ("${file.slice(0, 60).replace(/\n/g, ' ')}")`);
+  // An import with no edits isn't saved while the strip is up, so leaving asks.
+  await saves('B five');
+  const leaves = () => a.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; });
+  await hooks.click(a.locator('[data-p3="rail-start"]'));
+  await hooks.fill(a.locator('[data-p3="start-paste"]'), '---\nname: Imported\nid: imported\nprimary: { l: 0.55, c: 0.15, h: 151 }\nneutral: { hue: 151, chroma: 0.006, auto: true }\n---\n');
+  await hooks.click(a.locator('[data-p3="start-import"]'));
+  if (await a.locator('[data-p3="start-guard-discard"]').count()) await hooks.click(a.locator('[data-p3="start-guard-discard"]'));
+  await a.waitForFunction(() => /Imported/.test(document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+  const during = await leaves();
+  await hooks.click(a.locator('[data-p3="saving-keep-this"]'));
+  ok(during && !(await leaves()), `#6055 an import with no edits asks before leaving while this tab isn't saving, and not once it is (${during})`);
+  const errs = drain();
+  ok(errs.length === 0, `#6055 0 console errors as the other tab saves again${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
+  await ctx.close();
+}
+});
+
+// ---- #6060: Studio opens with site data blocked, and says when an edit was not kept ----------------------------------
+// The three ways the browser's storage fails: reading it throws, a write throws, and an entry this build cannot read.
+// EXPECTED is typed here. Mutations that fail BY NAME: `openStore` (`src/saving.ts`) without its `try` → `#6060 with site
+// data blocked, Studio opens`; `persistInput` returning true whatever failed → `#6060 with storage full …`.
+await hooks.arm('#6060 storage that fails', async () => {
+for (const [how, breakIt] of [
+  ['site data blocked', () => { Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('Access is denied for this document.', 'SecurityError'); } }); }],
+  ['storage full', () => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; }],
+]) {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 1200 }, acceptDownloads: true });
+  await ctx.addInitScript(breakIt);
+  const page = await ctx.newPage();
+  await hooks.watch(page);
+  const drain = watchErrors(page);
+  await page.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' });
+  await watchStalls(page);
+  const strip = () => page.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'); return e && getComputedStyle(e).display !== 'none' ? e.textContent : ''; });
+  const chip = page.locator('[data-p3="start-example"]').first();
+  const drew = await chip.waitFor({ timeout: 10000 }).then(() => true, () => false);
+  ok(drew && await strip() === '', `#6060 with ${how}, Studio opens on Start, with nothing to say yet (${drew ? 'drawn' : 'a blank page'})`);
+  if (drew) {
+    await hooks.click(chip);
+    await page.waitForFunction(() => /isn’t saving/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+    const line = await strip();
+    const [file] = await Promise.all([page.waitForEvent('download', { timeout: 10000 }).catch(() => null), hooks.click(page.locator('[data-p3="saving-download"]'))]);
+    ok(/^This browser isn’t saving your edits\. Download design\.md to keep them\./.test(line) && /\.design\.md$/.test(file?.suggestedFilename() ?? ''),
+      `#6060 with ${how}, the strip says edits aren't saved, and offers the design.md ("${line}", ${file?.suggestedFilename()})`);
+  }
+  const errs = drain();
+  ok(errs.length === 0, `#6060 0 console errors with ${how}${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
+  await ctx.close();
+}
+{
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 1200 }, acceptDownloads: true });
+  const old = '{"v":1,"input":{"name":"Old"}}';
+  const page = await ctx.newPage();
+  await hooks.watch(page);
+  const drain = watchErrors(page);
+  await page.goto(`${ORIGIN}/index.html`, { waitUntil: 'networkidle' });
+  await watchStalls(page);
+  await page.evaluate((v) => localStorage.setItem('prism3:brandInput', v), old);
+  await page.reload({ waitUntil: 'networkidle' });
+  await hooks.need(page, '[data-p3="refused-brand"]');
+  const card = await page.locator('[data-p3="refused-brand"]').textContent();
+  const [file] = await Promise.all([page.waitForEvent('download', { timeout: 10000 }).catch(() => null), hooks.click(page.locator('[data-p3="refused-brand-export"]'))]);
+  const got = file ? await readFile(await file.path(), 'utf8') : '';
+  ok(/another version of Studio saved it/.test(card) && got === old, `#6060 a saved brand of another version is said on Start and exports as its own text ("${card.slice(0, 140)}", ${got})`);
+  const errs = drain();
+  ok(errs.length === 0, `#6060 0 console errors with a saved brand of another version${errs.length ? ` — ${errs.slice(0, 3).join(' | ')}` : ''}`);
   await ctx.close();
 }
 });

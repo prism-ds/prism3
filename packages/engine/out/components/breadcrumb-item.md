@@ -12,7 +12,7 @@
 One step in a Breadcrumbs trail. An ancestor is an underlined link to a page above the current one, followed by a chevron or a slash. The current page is plain text in the primary text color, last in the trail and not a link. The overflow step stands for the steps a long trail hides: a small icon-only button that shows them in place when pressed. Items live inside Breadcrumbs and are never placed on their own.
 
 - **Purpose:** Show one step of a Breadcrumbs trail: an ancestor link, the current page, or the overflow button for collapsed steps.
-- **Use when:** Only as a child of Breadcrumbs. Generate Breadcrumbs, which places each step and sets the separator and size for all of them.
+- **Use when:** Only inside Breadcrumbs. Use Breadcrumbs, which adds each step and sets the separator and size for all of them.
 - **Avoid when:** You need a trail of links (use Breadcrumbs, which holds the items), a link on its own (use Link) or a back link in history (use Link).
 
 ## Anatomy
@@ -116,6 +116,8 @@ Write to the length given; past it, the last column says what the component does
 ## Specs
 
 Generated from the plan that builds the design-file component: 10 members. Values are token names; a px value appears only where the build writes a number.
+
+The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

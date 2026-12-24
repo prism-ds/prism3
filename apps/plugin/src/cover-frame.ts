@@ -207,9 +207,11 @@ const paintKey = (ps: unknown): string => {
     return `${String(q.type)}:${body}:${q.visible === false ? 0 : 1}:${Math.round(Number(q.opacity ?? 1) * 1e4)}`;
   }).join('|');
 };
+/** The variable a text's field is bound to, or ''. Figma lists a text field's bindings as an ARRAY of aliases, never the
+ *  single alias a frame's field reads back as (#6185). */
 const boundId = (n: CNode, field: string): string => {
-  const b = n.boundVariables?.[field] as { id?: unknown } | undefined;
-  return typeof b?.id === 'string' ? b.id : '';
+  const b = n.boundVariables?.[field];
+  return (Array.isArray(b) ? b : [b]).map((a) => (a as { id?: unknown } | undefined)?.id).filter((id) => typeof id === 'string').join();
 };
 const font = (n: CNode): string => {
   const f = n.fontName as { family?: unknown; style?: unknown } | symbol | undefined;
@@ -221,16 +223,18 @@ const font = (n: CNode): string => {
  * visibility, tag, place, fills and strokes (a bound paint by its variable's id), and for a text its characters, size,
  * and font (a bound family or style by its variable's id). Not in it: the frame's own place (a designer may move it),
  * a text's size on the canvas (a new display face moves it), the version's characters (the Update writes them), and
- * the logo slot, itself or anything in it (Q4 A: a logo pasted there is not an edit).
+ * the logo slot, itself or anything in it (Q4 A: a logo pasted there is not an edit). `byFace` reads every font by its
+ * face, as each cover drawn before #6185 was recorded. A text of mixed fonts reads as mixed, whatever its runs still bind.
  */
-export const coverPrint = (frame: CNode): string => {
+export const coverPrint = (frame: CNode, byFace = false): string => {
   const parts: string[] = [];
   const walk = (n: CNode, depth: number): void => {
     if (depth > 0 && isSlot(n)) return;
     const text = n.type === 'TEXT';
     const at = depth === 0 ? `${Math.round(n.width ?? 0)}x${Math.round(n.height ?? 0)}`
       : text ? `${Math.round(n.x ?? 0)},${Math.round(n.y ?? 0)}` : `${Math.round(n.x ?? 0)},${Math.round(n.y ?? 0)},${Math.round(n.width ?? 0)}x${Math.round(n.height ?? 0)}`;
-    const typeface = text ? [boundId(n, 'fontFamily') ? `@${boundId(n, 'fontFamily')}` : font(n).split(' ')[0], boundId(n, 'fontStyle') ? `@${boundId(n, 'fontStyle')}` : font(n), String(n.fontSize ?? '')].join('/') : '';
+    const by = (field: string, face: string): string => { const id = byFace || typeof n.fontName === 'symbol' ? '' : boundId(n, field); return id ? `@${id}` : face; };
+    const typeface = text ? [by('fontFamily', font(n).split(' ')[0]), by('fontStyle', font(n)), String(n.fontSize ?? '')].join('/') : '';
     const chars = text && partOf(n) !== 'version' ? String(n.characters ?? '') : '';
     parts.push(JSON.stringify([depth, n.type, n.name, n.visible === false ? 'hidden' : '', partOf(n), at, chars, typeface, paintKey(n.fills), paintKey(n.strokes)]));
     for (const c of n.children ?? []) walk(c, depth + 1);
@@ -240,6 +244,9 @@ export const coverPrint = (frame: CNode): string => {
   return `${fnv(s, false)}${fnv(s, true)}`;
 };
 
+/** Whether a cover was edited by hand: it matches its record neither as read now nor as covers were recorded before #6185. */
+const isEdited = (frame: CNode, record: CoverRecord): boolean => coverPrint(frame) !== record.print && coverPrint(frame, true) !== record.print;
+
 /** The variable a tail names, as `furniture-templates.ts` finds the backdrop's. */
 const byTail = (all: readonly CoverVariable[], tail: string): CoverVariable | null =>
   all.find((v) => v.name === tail || v.name.endsWith(`/${tail}`)) ?? null;
@@ -248,15 +255,26 @@ const localVariables = async (api: { variables?: Pick<CoverVariables, 'getLocalV
 };
 
 const isPlaceholder = (fills: unknown, hex: string): boolean => paintKey(fills) === paintKey(solid(hex));
-/** Placeholder fills and fonts that a theme variable can now bind. */
-const bindable = (frame: CNode, vars: readonly CoverVariable[]): boolean => {
+type Face = { family: string; style: string };
+/** The brand's family and style variables and the face they resolve to on this text, or null: what a font bind needs. */
+const faceOf = (vars: readonly CoverVariable[], t: CNode, fv: Face): { fam: CoverVariable; sty: CoverVariable; face: Face } | null => {
+  const fam = byTail(vars, fv.family);
+  const sty = byTail(vars, fv.style);
+  const family = fam?.resolveForConsumer?.(t)?.value;
+  const style = sty?.resolveForConsumer?.(t)?.value;
+  return fam && sty && typeof family === 'string' && typeof style === 'string' ? { fam, sty, face: { family, style } } : null;
+};
+/** Placeholder fills and fonts that a theme variable can now bind. A font counts only when its face loads, since the
+ *  write keeps the placeholder otherwise and the cover would be due on every check. */
+const bindable = async (api: DueApi, frame: CNode, vars: readonly CoverVariable[]): Promise<boolean> => {
   if (isPlaceholder(frame.fills, GROUND_PLACEHOLDER) && byTail(vars, GROUND_VARIABLE)) return true;
   for (const part of PART_ORDER) {
     const t = findPart(frame, part);
     const spec = TEXT_PARTS[part];
     if (!t) continue;
     if (isPlaceholder(t.fills, spec.placeholder) && byTail(vars, spec.ink)) return true;
-    if (!boundId(t, 'fontFamily') && byTail(vars, spec.font.family) && byTail(vars, spec.font.style)) return true;
+    const to = boundId(t, 'fontFamily') ? null : faceOf(vars, t, spec.font);
+    if (to) try { await api.loadFontAsync?.(to.face); return true; } catch { /* not installed: nothing to bind yet */ }
   }
   return false;
 };
@@ -280,11 +298,14 @@ export type CoverDue =
   | { state: 'no-version'; edited: true }
   | { state: 'current'; edited?: true };
 
+/** What the read uses: the file's variables, and whether a face loads. */
+type DueApi = { variables?: Pick<CoverVariables, 'getLocalVariablesAsync'>; loadFontAsync?(font: Face): Promise<unknown> };
+
 /** The engine a version text shows: the number after "v" or the first design's "Prism3 ", else the text as it is. */
 const shownVersion = (s: string): string => s.replace(/^(?:Prism3\s+|v(?=\d))/, '');
 
 export const coverDue = async (
-  root: CoverRoot, o: { brand?: string | null; unnamed?: boolean; engine?: string; api?: { variables?: Pick<CoverVariables, 'getLocalVariablesAsync'> } } = {},
+  root: CoverRoot, o: { brand?: string | null; unnamed?: boolean; engine?: string; api?: DueApi } = {},
 ): Promise<CoverDue | undefined> => {
   if (!root.children) return undefined;
   const page = coverPage(root);
@@ -295,7 +316,7 @@ export const coverDue = async (
   // Nothing to draw without a brand: missing, and not work.
   if (!own) return brand === null ? { state: 'missing', noBrand: true } : { state: 'missing', ...named };
   const engine = o.engine ?? ENGINE_VERSION;
-  const edited = coverPrint(own.frame) !== own.record.print;
+  const edited = isEdited(own.frame, own.record);
   const version = findPart(own.frame, 'version');
   // A gone version text is a hand edit whatever the fingerprint says: redrawing would put a second cover on the page.
   if (!version) return { state: 'no-version', edited: true };
@@ -305,7 +326,7 @@ export const coverDue = async (
   if (!edited) {
     const wordmark = findPart(own.frame, 'brand');
     if (brand !== null && wordmark && wordmark.characters !== brand) out.name = { from: String(wordmark.characters ?? ''), to: brand };
-    if (bindable(own.frame, await localVariables(o.api ?? {}))) out.bind = true;
+    if (await bindable(o.api ?? {}, own.frame, await localVariables(o.api ?? {}))) out.bind = true;
   }
   const flag = edited ? { edited: true as const } : {};
   if (!Object.keys(out).length) return { state: 'current', ...flag };
@@ -354,6 +375,8 @@ export type CoverOutcome = {
   did: 'drawn' | 'redrawn' | 'refreshed' | 'version' | 'none';
   /** Why nothing was done, when it was not. */
   skipped?: string;
+  /** #6016: Figma refused the write, so the run is a warning. */
+  refused?: true;
   /** The version now shown, when it was set. */
   engine?: string;
   /** The brand name now shown, when it was set. */
@@ -399,13 +422,9 @@ const paint = (api: CoverApi, vars: readonly CoverVariable[], tail: string, plac
  * resolve, or the host refuses; the text keeps its literal font.
  */
 const bindFont = async (api: CoverApi, vars: readonly CoverVariable[], t: CNode, fv: { family: string; style: string }, misses: string[]): Promise<boolean> => {
-  const fam = byTail(vars, fv.family);
-  const sty = byTail(vars, fv.style);
-  if (!fam || !sty || !t.setBoundVariable) return false;
-  const family = fam.resolveForConsumer?.(t)?.value;
-  const style = sty.resolveForConsumer?.(t)?.value;
-  if (typeof family !== 'string' || typeof style !== 'string') return false;
-  const face = { family, style };
+  const to = faceOf(vars, t, fv);
+  if (!to || !t.setBoundVariable) return false;
+  const { fam, sty, face } = to;
   try { await api.loadFontAsync(face); } catch { misses.push(`${fontKey(face)} unavailable — kept ${font(t)}`); return false; }
   try {
     t.fontName = face;
@@ -557,7 +576,7 @@ export const drawCover = async (api: CoverApi, root: CoverRoot, o: { brand?: str
     return { ...(await drawNew(api, page, brand, engine)), ...named };
   }
   const { frame, record } = own;
-  const edited = coverPrint(frame) !== record.print;
+  const edited = isEdited(frame, record);
   const version = findPart(frame, 'version');
   // As `coverDue` reads it: never a second cover, since `ownCover` would keep finding this one.
   if (!version) return { did: 'none', skipped: 'edited by hand, and its version text is gone. Nothing was written', fontMisses: [] };

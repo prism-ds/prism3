@@ -343,9 +343,14 @@ const NOTES_DIR = 'packages/engine/changes';
 const BUMP_LEVELS = ['patch', 'minor', 'major'];
 type ParsedNote = { level: string | null; prose: string; problem: string | null };
 const parseNote = (src: string): ParsedNote => {
-  const m = /^---\nengine:[ \t]*(\S+)[ \t]*\n---\n([\s\S]*)$/.exec(src.replace(/\r\n/g, '\n'));
-  if (!m) return { level: null, prose: '', problem: 'the front matter is not exactly `---` / `engine: <level>` / `---`' };
-  const prose = m[2].trim();
+  const m = /^---\nengine:[ \t]*(\S+)[ \t]*\n((?:(?:token|component)-contract:[^\n]*\n)*)---\n([\s\S]*)$/.exec(src.replace(/\r\n/g, '\n'));
+  if (!m) return { level: null, prose: '', problem: 'the front matter is not exactly `---` / `engine: <level>` / `---`, with `token-contract:` and `component-contract:` lines between them when a contract moved' };
+  const prose = m[3].trim();
+  // The contract classes (#5976, choice 2 B): each key at most once, each one of the three words the fold reads.
+  const classes = m[2].split('\n').filter(Boolean).map((l) => /^(\S+):[ \t]*(.*?)[ \t]*$/.exec(l)!);
+  const badClass = classes.find((c) => !['fix', 'additive', 'breaking'].includes(c[2]));
+  if (badClass) return { level: null, prose, problem: `\`${badClass[1]}: ${badClass[2]}\` is not one of fix | additive | breaking (a contract that did not move has no line)` };
+  if (new Set(classes.map((c) => c[1])).size !== classes.length) return { level: null, prose, problem: 'a contract is declared twice' };
   if (!BUMP_LEVELS.includes(m[1])) return { level: null, prose, problem: `\`engine: ${m[1]}\` is not one of ${BUMP_LEVELS.join(' | ')} (a change that owes no bump carries no note)` };
   if (!prose) return { level: m[1], prose, problem: 'there is no changelog prose after the front matter' };
   if (prose.replace(/\{\{ENGINE_VERSION\}\}/g, '').includes('{{'))

@@ -11,8 +11,7 @@
  *
  * CANVAS FURNITURE, redrawn on every Update that writes (`update-apply.ts`), and the dry run says when it is due:
  * missing, or drawn for another engine or contract (`aboutDue`). The frame carries shared plugin data `prism3`/`about`:
- * the engine and contract it was drawn for, its date, and its fingerprint as drawn (the style guide's `fingerprintOf`,
- * reused). A redraw removes the old frame only while it still matches that fingerprint. An edited one is kept: renamed
+ * the engine and contract it was drawn for, its date, and its fingerprint as drawn (`aboutPrint`). A redraw removes the old frame only while it still matches that fingerprint. An edited one is kept: renamed
  * "About this library (edited)", moved below the new frame, its tag cleared so no later Update touches it, and named
  * in the run's result. The engine it was drawn for is the "from" the publish description names.
  *
@@ -24,7 +23,7 @@
 import { ENGINE_VERSION, CONTRACT_VERSION } from '@prism3/engine';
 import { TAXONOMY } from './file-taxonomy';
 import { BOLD, REGULAR, SEMIBOLD, autoLayout, fontKey, makeText, solid, type FNode, type FileComponentsApi } from './file-components';
-import { fingerprintOf, type SgNode } from './style-guide';
+import { fingerprintOf, fnv, type SgNode } from './style-guide';
 import { aboutContent, type ReleaseIndex } from './library-about';
 
 export const ABOUT_NS = 'prism3';
@@ -60,6 +59,64 @@ export type AboutRoot = { readonly children?: readonly unknown[] };
 export type AboutApi = Pick<FileComponentsApi, 'createFrame' | 'createText' | 'loadFontAsync'> & {
   getFileThumbnailNodeAsync?(): Promise<unknown>;
 };
+
+/**
+ * THE FRAME'S PRINT, SECOND FORM (#5899). The first is the style guide's `fingerprintOf`, which doesn't read a link, an
+ * underline, letter case, spacing, an alignment, an annotation or a prototype link, so a frame with one read as untouched
+ * and was removed. The second adds `ABOUT_FIELDS`. A frame recorded in the first form is still compared in it, and then
+ * with what Prism3 has drawn since the frame's first version (`AS_DRAWN`): one field off, and it's a person's.
+ *
+ * A field Figma won't give reads as empty. The place of a layer isn't read: auto layout sets it, and a layer taken out of
+ * auto layout shows in `layoutPositioning`.
+ */
+const PRINT_V2 = '2:';
+const ABOUT_FIELDS = [
+  // text
+  'hyperlink', 'textDecoration', 'textCase', 'letterSpacing', 'lineHeight', 'textAlignHorizontal', 'textAlignVertical', 'textAutoResize',
+  'textTruncation', 'maxLines', 'paragraphSpacing', 'paragraphIndent', 'listSpacing', 'hangingPunctuation', 'hangingList', 'leadingTrim', 'openTypeFeatures',
+  // place and shape
+  'rotation', 'layoutPositioning', 'layoutAlign', 'layoutGrow', 'layoutWrap', 'counterAxisSpacing', 'primaryAxisAlignItems', 'counterAxisAlignItems',
+  'counterAxisAlignContent', 'layoutSizingHorizontal', 'layoutSizingVertical', 'minWidth', 'maxWidth', 'minHeight', 'maxHeight', 'constraints',
+  'itemReverseZIndex', 'strokesIncludedInLayout', 'clipsContent', 'overflowDirection', 'cornerSmoothing', 'targetAspectRatio',
+  // strokes
+  'dashPattern', 'strokeCap', 'strokeJoin', 'strokeMiterLimit', 'strokeTopWeight', 'strokeRightWeight', 'strokeBottomWeight', 'strokeLeftWeight',
+  // what a person attaches
+  'annotations', 'reactions', 'boundVariables', 'layoutGrids', 'gridStyleId', 'exportSettings', 'isMask', 'devStatus',
+] as const;
+const read = (n: ANode, k: string): unknown => { try { return (n as Record<string, unknown>)[k]; } catch { return undefined; } };
+/** A value as text: `figma.mixed` by that word, numbers to 4 places, keys sorted. */
+const plain = (v: unknown): string => JSON.stringify(v, (_k, x: unknown) => (typeof x === 'symbol' ? 'mixed' : typeof x === 'number' ? Math.round(x * 1e4) / 1e4
+  : x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x)) ?? '';
+const listsOf = (n: ANode): { listOptions?: { type?: unknown }; indentation?: unknown }[] => {
+  try { return (n as { getStyledTextSegments?(f: string[]): [] }).getStyledTextSegments?.(['listOptions', 'indentation']) ?? []; } catch { return []; }
+};
+const everyLayer = (n: ANode, root = true): { n: ANode; root: boolean }[] => [{ n, root }, ...(n.children ?? []).flatMap((c) => everyLayer(c, false))];
+
+const aboutPrint = async (frame: ANode): Promise<string> => {
+  const s = everyLayer(frame).map(({ n, root }) => plain([ABOUT_FIELDS.map((k) => read(n, k)), root ? null : read(n, 'locked'),
+    listsOf(n).map((x) => [x.listOptions, x.indentation])])).join('\n');
+  return `${PRINT_V2}${await fingerprintOf(frame as unknown as SgNode)}${fnv(s, false)}${fnv(s, true)}`;
+};
+
+const none = (v: unknown): boolean => v === null || v === '' || v === false || v === 0 || (Array.isArray(v) && !v.length) || (typeof v === 'object' && !Object.keys(v as object).length);
+const is = (want: unknown) => (v: unknown): boolean => v === want;
+/** What each field reads on a frame Prism3 drew, for a print that didn't record it. `drawAbout` has set the same ones
+ *  since the frame's first version, and the rest are Figma's own for a new layer. */
+const AS_DRAWN: Partial<Record<(typeof ABOUT_FIELDS)[number], (v: unknown, n: ANode, root: boolean) => boolean>> = {
+  hyperlink: none, textDecoration: is('NONE'), textCase: is('ORIGINAL'), textAlignHorizontal: is('LEFT'), textAlignVertical: is('TOP'), textTruncation: is('DISABLED'),
+  paragraphSpacing: none, paragraphIndent: none, listSpacing: none, rotation: none, dashPattern: none, annotations: none, reactions: none, boundVariables: none,
+  layoutGrids: none, exportSettings: none, isMask: none, devStatus: none, layoutPositioning: is('AUTO'), primaryAxisAlignItems: is('MIN'), counterAxisAlignItems: is('MIN'),
+  letterSpacing: (v) => (v as { value?: unknown }).value === 0,
+  lineHeight: (v, n) => (v as { unit?: unknown }).unit === 'PIXELS' && (v as { value?: unknown }).value === Math.round(Number(n.fontSize) * 1.4),
+  clipsContent: (v, _n, root) => !root || v === true,
+};
+const asDrawn = (frame: ANode): boolean => everyLayer(frame).every(({ n, root }) =>
+  Object.entries(AS_DRAWN).every(([k, holds]) => { const v = read(n, k); return v === undefined || (typeof v !== 'symbol' && holds(v, n, root)); })
+  && listsOf(n).every((x) => (x.listOptions?.type ?? 'NONE') === 'NONE' && !x.indentation) && (root || !read(n, 'locked')));
+
+/** Whether a person changed the frame since Prism3 drew it. */
+const editedBy = async (frame: ANode, print: string): Promise<boolean> =>
+  print.startsWith(PRINT_V2) ? (await aboutPrint(frame)) !== print : (await fingerprintOf(frame as unknown as SgNode)) !== print || !asDrawn(frame);
 
 /** The Cover page, by the taxonomy's name: a page whose children can be read. */
 export const coverPage = (root: AboutRoot): AboutPage | null =>
@@ -101,7 +158,7 @@ export const aboutDue = async (root: AboutRoot, engine: string = ENGINE_VERSION,
   if (!page) return { state: 'no-cover' };
   const own = ownFrame(page);
   if (!own) return { state: 'missing' };
-  const edited = (await fingerprintOf(own.frame as unknown as SgNode)) !== own.record.print ? { edited: true as const } : {};
+  const edited = await editedBy(own.frame, own.record.print) ? { edited: true as const } : {};
   if (own.record.engine !== engine || own.record.contract !== contract) return { state: 'stale', from: { engine: own.record.engine, contract: own.record.contract }, ...edited };
   return { state: 'current', ...edited };
 };
@@ -126,6 +183,8 @@ export type AboutOutcome = {
   drawn: boolean;
   /** Why it was not, when it was not. */
   skipped?: string;
+  /** #6016: Figma refused the write, so the run is a warning. */
+  refused?: true;
   /** The engine the previous frame was drawn for, when there was one. */
   from?: string;
   /** True when an earlier frame was replaced rather than a first one drawn. */
@@ -230,7 +289,7 @@ export const drawAbout = async (
   const engine = o.engine ?? ENGINE_VERSION;
   const contract = o.contract ?? CONTRACT_VERSION;
   const own = ownFrame(page);
-  const edited = own ? (await fingerprintOf(own.frame as unknown as SgNode)) !== own.record.print : false;
+  const edited = own ? await editedBy(own.frame, own.record.print) : false;
   // Where it goes: where the old one was, else beside the thumbnail frame on this page, else past the page's content.
   let at = { x: 0, y: 0 };
   if (own) at = { x: own.frame.x ?? 0, y: own.frame.y ?? 0 };
@@ -248,6 +307,8 @@ export const drawAbout = async (
   page.appendChild(frame);
   frame.x = at.x;
   frame.y = at.y;
+  // Locking the frame is no edit to keep a copy for, so the new one is locked too (#5899).
+  if (own && read(own.frame, 'locked') === true) (frame as { locked?: boolean }).locked = true;
   const out: AboutOutcome = { drawn: true, fontMisses: [...new Set(misses.map((m) => m.split(' — ')[0]))], ...(own ? { from: own.record.engine, replaced: true } : {}) };
   if (own && edited) {
     own.frame.name = ABOUT_EDITED;
@@ -257,7 +318,7 @@ export const drawAbout = async (
     own.frame.y = Math.max(at.y + (frame.height ?? ABOUT_HEIGHT), ...kept) + ABOUT_GAP;
     out.kept = ABOUT_EDITED;
   } else if (own) own.frame.remove?.();
-  const record: AboutRecord = { engine, contract, updated: o.updated, print: await fingerprintOf(frame as unknown as SgNode) };
+  const record: AboutRecord = { engine, contract, updated: o.updated, print: await aboutPrint(frame) };
   frame.setSharedPluginData?.(ABOUT_NS, ABOUT_KEY, JSON.stringify(record));
   return out;
 };

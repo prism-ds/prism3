@@ -64,8 +64,6 @@ Each line says what the tool measures and names its gate, if it has one. Details
   against each issue's real state. No gate, for three reasons its README gives.
 - `nest-exposed-cost/` — what a `nest-exposed` nested part would cost its parent (#681). No gate: nobody
   has decided the ceiling.
-- `open-branch-moves/` — carries an open branch over when a shared file got a new layout (#6148). No gate: each script is run
-  once per branch, by hand.
 - `orchestration/` — the merge-queue, mechanical-refresh and DRAFT-marker-strip checks an orchestrator
   session runs as scripts (#5397 C3). `test.sh` and `test.sh --mutations` assert and exit non-zero, but
   are not in `ci.yml` yet: that is a separate decision.

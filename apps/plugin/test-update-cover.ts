@@ -16,6 +16,8 @@
  *      holds the cover and About this library, and the step's verdict is ok.
  *   3. `add` (#5414, #5415): a new file has no cover until one is added in Docs, and Update file says so of none; added, its
  *      row is listed until it is drawn; a held row leaves it; an older file's own cover counts as added.
+ *   4. `edited` (#5899): About this library with a link, an annotation or any other hand edit on it is kept aside, whether
+ *      this version drew it or an earlier one did.
  *
  * THE HOST is #3323's (`test-update-owner-run.ts`): the shared component shim with its strict default (#3215), a fresh
  * file's pages added as properties the host lacks, and the shim's own `liveRoot` search over every page (`pages`).
@@ -38,6 +40,8 @@ import { defaultTicks, stepsOf } from '../studio/src/state/update-file';
 import { catalogOf, CATALOG_SWAP_TARGET } from '../studio/src/state/component-catalog';
 import { leafForDef } from './src/file-taxonomy';
 import { persistInput } from './src/persist-figma';
+import { aboutDue } from './src/about-frame';
+import { fingerprintOf } from './src/style-guide';
 import { themePlans } from './src/apply-theme';
 
 let failed = 0;
@@ -73,12 +77,14 @@ const posted: any[] = [];
 const brand = Object.values(exampleBrands as Record<string, unknown>)[0] as BrandInput;
 const plans = componentDefs.flatMap((d) => [d, materializeForBrand(d, brand)]).flatMap((d) => figmaAnatomySet(d, { swapTarget: SWAP_TARGET }));
 // No opt-out: the strict host (#3215). `page` is the current page, where the shim's own `currentPage` appends.
-const shim = makeShim({
+/** The shim's options, which it reads at each call, so a run can refuse the saved version (#6016). */
+const opts = {
   vars: [...new Set(plans.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)]))],
   // …and every text style the theme makes, which `_Doc-block` takes (`title/…`, `body/…`, `label/…`).
   styles: [...new Set([...plans.flatMap((p) => planTextStyles(p.root)), ...themePlans(brand).textPlan.map((r) => r.name)])],
   effects: [...new Set(plans.flatMap((p) => planEffectStyles(p.root)))],
-  page: first, pages: () => pages, liveRoot: true, liveComponents: true, identities: true }) as Record<string, any>;
+  page: first, pages: () => pages, liveRoot: true, liveComponents: true, identities: true } as Parameters<typeof makeShim>[0] & object;
+const shim = makeShim(opts) as Record<string, any>;
 const root = shim.root as Record<string, unknown>;
 const pluginData = new Map<string, string>();
 const sharedData = new Map<string, string>();
@@ -217,6 +223,56 @@ const coverRun = async (extra: object = {}): Promise<any> => {
   ok(await rowOf() === null, '#5415 drawn: once the cover is drawn, its row goes');
 }
 
+/* ── 2b. part of it refused (#6016) ───────────────────────────────────────────────────────────────────────────── */
+{
+  // The Cover page refuses every new frame, so neither the cover nor About this library is drawn. Then it refuses the version a set
+  // on a former page is moved under. Expected headlines are DRAFT words typed here. Mutations, each failing by name:
+  // `refused` left off the cover's catch in `finishAbout` → `#6016 cover`; `framesClause` dropped → `#6016 cover`; `partly`
+  // always false → `#6016 setup, sets` and `#6016 setup, cover`; `completed` dropped → both.
+  const off = (name: string): void => { const p = coverPage()!; const i = p.children.findIndex((n) => n.name === name); if (i >= 0) p.children.splice(i, 1); };
+  off('Cover');
+  const cp = coverPage()!, put = cp.appendChild, seat = cp.insertChild;
+  let refuseFrames = false;
+  const no = (): never => { throw new Error('in appendChild: refused'); };
+  cp.appendChild = (c) => (refuseFrames ? no() : put.call(cp, c));
+  cp.insertChild = (i, c) => (refuseFrames ? no() : seat.call(cp, i, c));
+  await rowOf();
+  refuseFrames = true;
+  const run = await coverRun();
+  refuseFrames = false;
+  ok(run?.ok === false && run.completed === true && run.headline === '⚠ Cover not drawn' && (run.causes ?? []).some((c: any) => c.kind === 'warn' && /Cover: not updated, Figma refused the write/.test(c.reasons.join())) && !frameOn('Cover'),
+    `#6016 cover: a refused cover is a warning with its cause, never "already up to date" (${said(run)}, ${JSON.stringify(run?.causes)})`);
+  ok(await rowOf() === 'missing', '#6016 cover, still due: its row is listed again');
+  refuseFrames = true;
+  const sc = await send({ type: 'file-setup' }, ['file-setup-result']);
+  refuseFrames = false;
+  ok(sc?.ok === false && sc.completed === true && sc.headline === '⚠ file partly set up' && /Figma refused the write/.test(sc.summary), `#6016 setup, cover: so is one Set up file couldn't draw, and the setup still completes (${said(sc)})`);
+  const again = await coverRun();
+  ok(again?.ok === true && frameOn('Cover'), `#6016 cover, repaired: the next run draws it (${said(again)})`);
+  // About this library alone (mutation: `refused` left off its catch in `finishAbout` → `#6016 about`).
+  off('About this library');
+  refuseFrames = true;
+  const ab = await coverRun();
+  refuseFrames = false;
+  ok(ab?.ok === false && ab.completed === true && ab.headline === '⚠ About this library not drawn' && (ab.causes ?? []).some((c: any) => c.kind === 'warn' && /Figma refused the write/.test(c.reasons.join())) && !frameOn('About this library'),
+    `#6016 about: a refused About this library is a warning with its cause too (${said(ab)}, ${JSON.stringify(ab?.causes)})`);
+  const ab2 = await coverRun();
+  ok(ab2?.ok === true && frameOn('About this library'), `#6016 about, repaired: the next run draws it (${said(ab2)})`);
+  // A set on a former page, Image under its old page (#4113).
+  const old = mkPage(false) as ShimPage; old.name = '↳ Image Placeholder'; old.parent = root; (root.children as unknown[]).push(old);
+  const built = await send({ type: 'build-components', def: 'image' }, ['component-result']);
+  const set = pages.flatMap((p) => p.children).find((n) => n.type === 'COMPONENT_SET' && n.name === 'image') as Node;
+  if (!set) throw new Error(`premise: Image is built (${said(built)})`);
+  detach(set); (set as { parent?: unknown }).parent = old; old.children.push(set);
+  opts.refuseVersion = true;
+  const s1 = await send({ type: 'file-setup' }, ['file-setup-result']);
+  opts.refuseVersion = false;
+  ok(s1?.ok === false && s1.completed === true && s1.headline === '⚠ file partly set up' && /Sets not moved to their pages/.test(s1.summary) && set.parent === old,
+    `#6016 setup, sets: a version Figma refused leaves the set where it was, and the setup is a warning (${said(s1)})`);
+  const s2 = await send({ type: 'file-setup' }, ['file-setup-result']);
+  ok(s2?.ok === true && s2.headline === '✓ file set up' && set.parent !== old, `#6016 setup, repaired: with the version saved, the set moves and the setup is ✓ (${said(s2)})`);
+}
+
 /* ── 3. a file an older version set up, and an agent ──────────────────────────────────────────────────────────── */
 {
   const DOCS = 'prism3:docSettings';
@@ -259,6 +315,86 @@ const coverRun = async (extra: object = {}): Promise<any> => {
   removeCover();
   older({ panels: true, cover: true, styleGuide: null });
   ok(off === null && await rowOf() === null, `#5414 older file, no cover: one with the cover off, or with none drawn, is offered none (${JSON.stringify(off)})`);
+}
+
+/* ── 4. "About this library" edited by hand (#5899) ───────────────────────────────────────────────────────────── */
+// Each edit is made to a frame Prism3 drew, twice: once recorded as this version records it, and once as a version before
+// #5899 did. Then the frame is due (drawn for an earlier engine) and the panel's run redraws it. An edited frame is kept,
+// with its edit, and named. The fields and their values are typed here, never read from `about-frame.ts`.
+// Mutations, each failing by name: `editedBy` comparing `fingerprintOf` alone → every `#5899 …` edit; `asDrawn` always true
+// → `#5899 …, older record`; `ABOUT_FIELDS` without a field → that field's arm; `locked` not carried → `#5899 locked`.
+{
+  const KEPT = 'About this library (edited)';
+  const frames = (name: string): Node[] => coverPage()!.children.filter((n) => n.name === name);
+  const walk = (n: Node): Node[] => [n, ...((n.children as Node[] | undefined) ?? []).flatMap(walk)];
+  const about = (): any => frames('About this library')[0];
+  const rec = (n: any): any => JSON.parse(n.getSharedPluginData('prism3', 'about'));
+  const age = async (older: boolean): Promise<any> => {
+    for (const k of frames(KEPT)) (k as any).remove();
+    const f = about(), r = rec(f);
+    f.setSharedPluginData('prism3', 'about', JSON.stringify({ ...r, engine: '0.1.0', ...(older ? { print: await fingerprintOf(f) } : {}) }));
+    return f;
+  };
+  /** The run over a frame `edit` changed: whether it was kept, as it was, and what the check and the result say. */
+  const redraw = async (older: boolean, edit: (f: any) => unknown): Promise<{ kept: boolean; there: boolean; lines: string; f: any }> => {
+    const f = await age(older);
+    await edit(f);
+    const lines = ((await coverRun())?.lines ?? []).filter((l: string) => l.startsWith('About this library')).join(' ');
+    return { kept: f.name === KEPT && !f.removed && coverPage()!.children.includes(f) && lines.includes(`named "${KEPT}"`), there: !!about() && about() !== f, lines, f };
+  };
+  const text = (f: any): any => walk(f).find((n) => n.type === 'TEXT');
+  const row = (f: any): any => walk(f).find((n) => n.name === 'Engine');
+  // Figma's own answers for a layer nobody has touched, which the stand-in leaves out.
+  const real = (f: any): void => {
+    for (const n of walk(f) as any[]) {
+      Object.assign(n, { rotation: 0, dashPattern: [], boundVariables: n.boundVariables ?? {}, isMask: false, locked: false, exportSettings: [], annotations: [], layoutPositioning: 'AUTO' });
+      if (n.type === 'TEXT') Object.assign(n, { hyperlink: null, textDecoration: 'NONE', textCase: 'ORIGINAL', textAlignHorizontal: 'LEFT', textAlignVertical: 'TOP', textTruncation: 'DISABLED', paragraphIndent: 0, listSpacing: 0 });
+      else Object.assign(n, { primaryAxisAlignItems: 'MIN', counterAxisAlignItems: 'MIN', layoutGrids: [] });
+    }
+  };
+  for (const older of [false, true]) {
+    const how = older ? ', older record' : '';
+    // The control: nothing is edited. The older record is read against Figma's own answers for an untouched layer.
+    const un = await redraw(older, older ? real : () => undefined);
+    ok(!un.kept && un.f.removed === true && un.there && !frames(KEPT).length, `#5899 untouched${how}: a frame nobody edited is replaced, and no copy is left (${un.lines})`);
+    const EDITS: [string, (f: any) => unknown][] = [
+      ['a link', (f) => { text(f).hyperlink = { type: 'URL', value: 'https://example.com' }; }],
+      ['a link on some of the words', (f) => { text(f).hyperlink = Symbol('mixed'); }],
+      ['strikethrough', (f) => { text(f).textDecoration = 'STRIKETHROUGH'; }],
+      ['underline', (f) => { text(f).textDecoration = 'UNDERLINE'; }],
+      ['uppercase', (f) => { text(f).textCase = 'UPPER'; }],
+      ['centered text', (f) => { text(f).textAlignHorizontal = 'CENTER'; }],
+      ['wider tracking', (f) => { text(f).letterSpacing = { unit: 'PIXELS', value: 2 }; }],
+      ['line height', (f) => { text(f).lineHeight = { unit: 'PIXELS', value: 60 }; }],
+      ['a paragraph gap', (f) => { text(f).paragraphSpacing = 12; }],
+      ['a bulleted list', (f) => { text(f).getStyledTextSegments = () => [{ listOptions: { type: 'UNORDERED' }, indentation: 1 }]; }],
+      ['a Dev Mode annotation', (f) => { row(f).annotations = [{ label: 'Ask before publishing' }]; }],
+      ['a prototype link', (f) => row(f).setReactionsAsync([{ trigger: { type: 'ON_CLICK' }, actions: [{ type: 'BACK' }] }])],
+      ['a rotated layer', (f) => { row(f).rotation = 4; }],
+      ['a layer out of auto layout', (f) => { row(f).layoutPositioning = 'ABSOLUTE'; }],
+      ['centered layers', (f) => { row(f).counterAxisAlignItems = 'CENTER'; }],
+      ['a dashed line', (f) => { f.dashPattern = [4, 4]; }],
+      ['clipping off', (f) => { f.clipsContent = false; }],
+      ['a layout guide', (f) => { f.layoutGrids = [{ pattern: 'GRID', sectionSize: 8 }]; }],
+      ['an export setting', (f) => { f.exportSettings = [{ format: 'PNG' }]; }],
+      ['a bound variable', (f) => { row(f).boundVariables = { itemSpacing: { type: 'VARIABLE_ALIAS', id: 'V:1' } }; }],
+      ['a locked layer', (f) => { row(f).locked = true; }],
+    ];
+    const lost: string[] = [];
+    for (const [name, edit] of EDITS) {
+      const r = await redraw(older, edit);
+      if (!r.kept || !r.there) lost.push(name);
+    }
+    ok(EDITS.length === 21 && !lost.length, `#5899 kept${how}: each of ${EDITS.length} edits keeps the frame, named "${KEPT}" in the result (lost: ${lost.join(', ') || 'none'})`);
+  }
+  const l = await redraw(false, (f) => { f.locked = true; });
+  ok(!l.kept && about()?.locked === true, `#5899 locked: a locked frame is no edit, and the new one is locked too (${l.lines})`);
+  about().locked = false;
+  // The check says so before anyone confirms.
+  const f = await age(false); text(f).textDecoration = 'STRIKETHROUGH';
+  await send({ type: 'update-check-request', defs: [], input: brand }, ['component-update-result', 'update-check']);
+  const due = await aboutDue(root as never);
+  ok(due?.state === 'stale' && due.edited === true, `#5899 check: the check reads it as edited (${JSON.stringify(due)})`);
 }
 
 console.log(`${failed ? `\n${failed} failed` : '\nall passed'} — ${executed} assertions executed`);

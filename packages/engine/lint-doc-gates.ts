@@ -139,6 +139,10 @@
  * (`parseYamlSubset`), so a limit dropped from `ci.yml` fails here by name. The register is authored here and never
  * derived from `ci.yml`, or a step that lost its limit would leave the register with it (`docs/34` shape 1).
  *
+ * ARM 13 — THE CHECKOUT (#6152). Every job checks out through one definition, tried twice, and `continue-on-error` sits on
+ * the first try and on no other action; every job but `gates` then asks whether its merge group is still queued. The
+ * rules sit beside `checkoutGaps`.
+ *
  * ARM 10 — NO GATE STEP THAT CANNOT FAIL (#3881). Arms 1-5 hold a step's `run:` to the docs and `verify.ts`, and
  * refuse `|| true` inside it. Two step keys neuter a gate the same way and live outside `run:`:
  * `continue-on-error: true` (GitHub then reports the step's own conclusion as `success`, #888) and a step-level
@@ -182,8 +186,10 @@
  * failed is otherwise SKIPPED, and a required check reading `skipped` passes), and runs the script that
  * turns any result but `success` into a failure.
  */
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GATES, SHARD_MAPS, orphanGateFiles, shardMapProblems, trackedGateFiles } from '../../verify.ts';
 
@@ -291,7 +297,7 @@ const NOT_A_DISTINCT_GATE = new Set<string>(['Drift gate still covers the full a
  * shelling out. That is a stronger scope than the prose arms use, and it is the right one for exactly
  * the reason arm 3 is bidirectional: this list's promise is "everything CI does".
  *
- * FOUR exceptions, declared by NAME rather than inferred, because a shape rule ("exclude anything
+ * The exceptions, declared by NAME rather than inferred, because a shape rule ("exclude anything
  * without a gate token") would silently widen the day someone adds another non-asserting step:
  *
  *   - `npm ci` installs and asserts nothing.
@@ -311,10 +317,15 @@ const NOT_A_RUNNABLE_GATE = new Set<string>([
   // Q503 A: the `gates` job's one step. It reads the other jobs' results, asserts nothing about the tree,
   // and has no meaning outside CI — `verify.ts` runs every gate itself and reports each one.
   'Every gate job succeeded',
-  // #3698 R4: the `changes` job's one step. It decides whether the browser jobs run, from the event and the diff,
-  // and has no meaning outside CI. Its test is a gate (`test-docs-only.sh`), and `exemptionGaps` holds the jobs it
+  // #3698 R4: it decides whether a browser job does its work, from the event and the diff, in each of those jobs and in
+  // `gates` (#4108), and has no meaning outside CI. Its test is a gate (`test-docs-only.sh`), and `exemptionGaps` holds the jobs it
   // can exempt.
   'Decide the docs-only exemption (#3698 R4)',
+  // #6152: the pause between a failed checkout and its one retry, and the step that ends the jobs of a merge group that
+  // has left the queue. Both act on the run, not the tree. The second one's test is a gate (`test-queue-exit.sh`), and
+  // `checkoutGaps` (arm 13) holds where both sit.
+  'Clear a failed checkout and wait (#6152)',
+  'This merge group is still in the queue (#6152)',
 ]);
 
 /** `ci.yml` steps arm 3 requires `verify.ts` to carry: everything with a `run:`, minus the named
@@ -513,7 +524,7 @@ export const filesRunBy = (body: string, expand: (f: string) => string[] = (f) =
  *  one for each file in `suites/` beside it (#6148), given here as `records`. */
 export const RUNNER = /(?:^|\/)run-suites\.ts$/;
 export const suitesRunByRunner = (suitesJson: string, records: string[] = []): string[] =>
-  [...((JSON.parse(suitesJson) as { suites?: { file: string }[] }).suites ?? []).map((s) => s.file), ...records.map((r) => r.replace(/\.json$/, '.ts'))];
+  [...((JSON.parse(suitesJson) as { suites?: { file: string }[] }).suites ?? []).map((s) => s.file), ...records.filter((r) => r.endsWith('.json')).map((r) => r.replace(/\.json$/, '.ts'))];
 /** The scripts `ci.yml` runs for a workspace, by its package name: `npm run -w <name> <script>` at the start of a line. */
 export const ciScriptsFor = (ciText: string, wsName: string): string[] => {
   const out: string[] = [];
@@ -568,8 +579,11 @@ export const aggregatorGaps = (tree: YamlValue): string[] => {
  *     default token starts no CI, so the fold PR would never get `gates`;
  *   · it fails by name when that secret is unset, instead of opening such a PR;
  *   · it refuses while a `fold/` PR is open (one fold at a time);
+ *   · it starts on its schedule and by hand, and on nothing else: a fork can start neither, so neither can reach the token;
+ *   · only the steps that need the token get it, never the checkout or a step that runs an install script;
+ *   · it runs once a day, off the hour and at night in US Central time (#5986, owner decision 2026-12-23);
  *   · it merges nothing: no `gh pr merge`, no auto-merge.
- *  Empty when sound. */
+ *  Empty when sound. What its steps DO is `foldBotRuns`, below. */
 export const FOLD_WORKFLOW = '.github/workflows/fold.yml';
 export const foldWorkflowGaps = (text: string): string[] => {
   const problems: string[] = [];
@@ -577,13 +591,102 @@ export const foldWorkflowGaps = (text: string): string[] => {
   if (!/\bfold\.ts --dry-run\b/.test(code)) problems.push('it never runs `fold.ts --dry-run`, the plan the PR body carries');
   if (!/\bfold\.ts\s*$/m.test(code)) problems.push('it never runs `fold.ts` itself');
   if (/GITHUB_TOKEN|github\.token/.test(code)) problems.push('it names GITHUB_TOKEN/github.token; a PR opened with the default token starts no CI, so use secrets.FOLD_TOKEN only');
-  if ((code.match(/secrets\.FOLD_TOKEN/g) ?? []).length < 3) problems.push('it does not use secrets.FOLD_TOKEN for the token check, the checkout and the PR');
+  if ((code.match(/secrets\.FOLD_TOKEN/g) ?? []).length !== 3) problems.push('secrets.FOLD_TOKEN is not used exactly three times, for the token check, the open-fold check and the push');
   // Each refusal must exit 1 inside ITS OWN step: the match stops at the next `- name:`/`- uses:`, so a refusal turned to
   // `exit 0` cannot borrow a later step's `exit 1` (review of #3749).
   if (!/if \[ -z "\$FOLD_TOKEN" \]; then(?:(?!\n\s*- (?:name|uses):)[\s\S])*?\bexit 1\b/.test(code)) problems.push('it does not fail by name when FOLD_TOKEN is unset');
   if (!/startswith\("fold\/"\)(?:(?!\n\s*- (?:name|uses):)[\s\S])*?\bexit 1\b/.test(code)) problems.push('it does not refuse while a fold/ PR is already open');
   if (/gh pr merge|--auto\b|enable-auto-merge/.test(code)) problems.push('it merges or enables auto-merge; the fold PR must pass review and gates like any other');
+  // Every `gh` command it may run, so a merge through `gh api` is refused too (review of #6277).
+  const gh = [...code.matchAll(/\bgh ([a-z][\w-]*(?: [a-z][\w-]*)?)/g)].map((m) => m[1]).filter((c) => !['pr list', 'pr create', 'auth setup-git'].includes(c));
+  if (gh.length) problems.push(`it runs \`gh ${gh.join('`, `gh ')}\`; the bot lists, pushes and opens, and nothing else`);
   if (!/^\s*workflow_dispatch:/m.test(code)) problems.push('it cannot be run by hand (no workflow_dispatch)');
+  const wf = parseYamlSubset(text) as any;
+  const triggers = Object.keys(wf.on ?? {}).sort().join(', ');
+  if (triggers !== 'schedule, workflow_dispatch') problems.push(`it is started by ${triggers || 'nothing'}, not by schedule and workflow_dispatch alone`);
+  const steps = (wf.jobs?.fold?.steps ?? []) as { name?: string; uses?: string; with?: Record<string, unknown> }[];
+  const holds = steps.filter((s) => JSON.stringify(s).includes('secrets.')).map((s) => s.name ?? s.uses ?? '?');
+  if (holds.join(', ') !== 'The fold token is set, No fold PR is already open, Push and open the PR') problems.push(`the token reaches ${holds.join(', ') || 'no step'}, not only the three steps that need it`);
+  if (String(steps.find((s) => s.uses?.startsWith('actions/checkout@'))?.with?.['persist-credentials']) !== 'false') problems.push('the checkout leaves its credentials on disk (no `persist-credentials: false`), where an install script can read them');
+  // Daily: one cron, every day of every month. 06:00 to 09:59 UTC is midnight to 5am in US Central time all year.
+  const crons = [...code.matchAll(/^\s*- cron:\s*'([^']*)'/gm)].map((m) => m[1]);
+  const at = /^(\d+) (\d+) \* \* \*$/.exec(crons[0] ?? '');
+  if (crons.length !== 1 || !at) problems.push(`it does not run once a day (cron: ${crons.join(' and ') || 'none'})`);
+  else if (Number(at[1]) % 30 === 0 || Number(at[2]) < 6 || Number(at[2]) > 9) problems.push(`its daily run is on the hour or half hour, or outside the night in US Central time (cron: ${crons[0]})`);
+  return problems;
+};
+
+/** #5986 — WHAT THE FOLD BOT DOES WHEN IT HAS NOTHING TO OPEN, by running it. The shape above reads text, and a text can
+ *  hold a refusal in the wrong branch. So each shell step a run can end in is run as Actions runs it (`bash -e`), with a
+ *  stand-in `gh`, and what it exits with, says and hands the next step is compared with what is typed here. The promise: a
+ *  scheduled run with no token or with a fold open says so once and is green, a run by hand is red, and the PR body fits
+ *  in GitHub's 65,536 characters (the plan of 2026-12-23 was 100,751 bytes, so a push would have had no PR). */
+export const foldBotRuns = (text: string): string[] => {
+  const problems: string[] = [];
+  if (spawnSync('jq', ['--version']).status !== 0) return ['`jq` is not installed, so the open-fold filter cannot be run — this check CANNOT RUN'];
+  const steps = (((parseYamlSubset(text) as any).jobs?.fold?.steps ?? []) as { name?: string; if?: string; run?: string }[]);
+  const dir = mkdtempSync(join(realpathSync(tmpdir()), 'p3-fold-bot-'));
+  const drive = (name: string, env: Record<string, string>): { status: number | null; out: string; handed: string } => {
+    const run = steps.find((s) => s.name === name)?.run;
+    if (!run) return { status: null, out: `there is no step named "${name}"`, handed: '' };
+    const handed = join(dir, 'output');
+    writeFileSync(handed, '');
+    const r = spawnSync('bash', ['-e', '-c', run], { encoding: 'utf8', env: { PATH: `${dir}:${process.env.PATH}`, RUNNER_TEMP: dir, GITHUB_OUTPUT: handed, ...env } });
+    return { status: r.status, out: `${r.stdout}${r.stderr}`, handed: readFileSync(handed, 'utf8').trim() };
+  };
+  try {
+    // `gh pr list` as `gh` answers it: the asked-for fields of each PR and no others, through the step's own filter. Every
+    // other command, and every `git` command, is written down in the order it ran.
+    writeFileSync(join(dir, 'gh'), `#!/bin/bash
+if [ "$1 $2" != "pr list" ]; then echo "gh $*" >> "$RUNNER_TEMP/ran"; exit 0; fi
+[ "$FAKE_OPEN" = broken ] && exit 4
+while [ $# -gt 0 ]; do case "$1" in --json) fields="$2" ;; --jq) filter="$2" ;; esac; shift; done
+printf '%s' "$FAKE_OPEN" | jq --arg f "$fields" '[.[] | with_entries(select(.key as $k | $f | split(",") | index($k)))]' | jq "$filter"
+`, { mode: 0o755 });
+    writeFileSync(join(dir, 'git'), '#!/bin/bash\necho "git $*" >> "$RUNNER_TEMP/ran"\n', { mode: 0o755 });
+    const pr = (headRefName: string, isCrossRepository: boolean) => ({ headRefName, isCrossRepository, number: 1 });
+    const OURS = JSON.stringify([pr('claude/x', false), pr('fold/2026-12-24-1', false)]);
+    const NONE = JSON.stringify([pr('claude/x', false), pr('manifold/x', false)]);
+    const FORK = JSON.stringify([pr('fold/anything', true)]);
+    const TOKEN = 'The fold token is set', OPEN = 'No fold PR is already open', BODY = 'Write the PR body';
+    // [what, step, env, exit code, what it hands on, a phrase it says once ('' for silence)]
+    const CASES: [string, string, Record<string, string>, number, string, string][] = [
+      ['a scheduled run with no FOLD_TOKEN', TOKEN, { GITHUB_EVENT_NAME: 'schedule', FOLD_TOKEN: '' }, 0, 'ready=false', "::notice title=No release PR today::The FOLD_TOKEN secret isn't set"],
+      ['a run by hand with no FOLD_TOKEN', TOKEN, { GITHUB_EVENT_NAME: 'workflow_dispatch', FOLD_TOKEN: '' }, 1, '', '::error::FOLD_TOKEN is not set'],
+      ['a scheduled run with FOLD_TOKEN', TOKEN, { GITHUB_EVENT_NAME: 'schedule', FOLD_TOKEN: 'x' }, 0, 'ready=true', ''],
+      ['a scheduled run with a fold PR open', OPEN, { GITHUB_EVENT_NAME: 'schedule', FAKE_OPEN: OURS }, 0, 'clear=false', '::notice title=No release PR today::A fold PR is already open'],
+      ['a run by hand with a fold PR open', OPEN, { GITHUB_EVENT_NAME: 'workflow_dispatch', FAKE_OPEN: OURS }, 1, '', '::error::A fold PR is already open'],
+      ['a scheduled run with no fold PR open', OPEN, { GITHUB_EVENT_NAME: 'schedule', FAKE_OPEN: NONE }, 0, 'clear=true', ''],
+      ['a scheduled run while a fork has a branch named fold/', OPEN, { GITHUB_EVENT_NAME: 'schedule', FAKE_OPEN: FORK }, 0, 'clear=true', ''],
+      ['a scheduled run that cannot list the PRs', OPEN, { GITHUB_EVENT_NAME: 'schedule', FAKE_OPEN: 'broken' }, 4, '', ''],
+    ];
+    for (const [what, step, env, status, handed, says] of CASES) {
+      const r = drive(step, env);
+      const lines = r.out.split('\n').filter((l) => l.trim());
+      const said = says ? lines.length === 1 && lines[0].startsWith(says) : lines.length === 0;
+      if (r.status !== status || r.handed !== handed || !said)
+        problems.push(`${what}: exit ${r.status}, hands on "${r.handed}", says "${r.out.trim().slice(0, 160)}"; wanted exit ${status}, "${handed}", ${says ? `one line starting "${says}"` : 'nothing said'}`);
+    }
+    // Nothing after a step that ended the run early may run: each later step waits on the word handed on.
+    const waits: [string, string][] = [[OPEN, "steps.token.outputs.ready == 'true'"], ['Plan the fold', "steps.open.outputs.clear == 'true'"], [BODY, "steps.plan.outputs.pending == 'true'"], ['Fold and commit', "steps.plan.outputs.pending == 'true'"], ['Push and open the PR', "steps.plan.outputs.pending == 'true'"]];
+    for (const [name, cond] of waits) {
+      const s = steps.find((x) => x.name === name);
+      if (s?.if !== cond) problems.push(`the step "${name}" runs if \`${s?.if ?? '(always)'}\`, not \`${cond}\``);
+    }
+    // The push: the token's helper, then the branch, then the PR, and no other command.
+    const pushed = drive('Push and open the PR', { BRANCH: 'fold/b', VERSION: '9.8.7' });
+    const ran = existsSync(join(dir, 'ran')) ? readFileSync(join(dir, 'ran'), 'utf8').trim() : '';
+    const WANT = `gh auth setup-git\ngit push -u origin fold/b\ngh pr create --base main --head fold/b --title Fold: ENGINE_VERSION 9.8.7 --body-file ${dir}/fold-body.md`;
+    if (pushed.status !== 0 || ran !== WANT) problems.push(`the push ran ${JSON.stringify(ran)} (exit ${pushed.status}), not ${JSON.stringify(WANT)}`);
+    // The body, over a plan longer than a PR body holds and over a short one.
+    for (const [what, plan, cut] of [['a plan of 120,000 bytes', '— one entry, as the plan prints it\n'.repeat(3300), true], ['a short plan', 'one entry\n', false]] as const) {
+      writeFileSync(join(dir, 'fold-plan.txt'), plan);
+      const r = drive(BODY, {});
+      const body = existsSync(join(dir, 'fold-body.md')) ? readFileSync(join(dir, 'fold-body.md'), 'utf8') : '';
+      if (r.status !== 0 || !body.includes('one entry') || !body.trimEnd().endsWith('```') || body.length > 65536 || body.includes('cut here to fit') !== cut)
+        problems.push(`the PR body for ${what}: exit ${r.status}, ${body.length} characters${body.includes('cut here to fit') ? ', says it was cut' : ''}. GitHub takes 65,536, and a cut is said`);
+    }
+  } finally { rmSync(dir, { recursive: true, force: true }); }
   return problems;
 };
 
@@ -600,38 +703,70 @@ export const unrunScriptTests = (steps: { name: string; run: string }[], tests: 
     return !!m && m[1] === t;
   })));
 
-/** #3698 R4 — THE DOCS-ONLY EXEMPTION'S SHAPE. Two files state which jobs a docs-only pull request may skip: the jobs
- *  in `ci.yml` that carry `EXEMPTION_IF`, and `EXEMPT_JOBS` in `all-gates.sh`, which lets exactly those through as
- *  EXEMPT. They are authored separately, so they are compared, in both directions. A job carrying the `if:` that the
- *  script does not list goes red as a bare skip (safe, but broken); a listed job without the `if:` is a stale entry.
- *  Each exempt job must need `changes` and be a BROWSER job: it runs `INSTALL_CHROMIUM`, or needs an exempt job that
- *  does (`chrome-shards`). So the engine job can never be made skippable by adding the `if:` and a list entry
- *  together. The `changes` job itself must run `DOCS_ONLY_SCRIPT`. Empty when sound. */
-export const EXEMPTION_IF = "${{ needs.changes.outputs.docs_only != 'true' }}";
+/** #3698 R4, #4108 — THE DOCS-ONLY EXEMPTION'S SHAPE. On a docs-only pull request a browser job skips its steps and ends
+ *  `success`, so what lets it is held here, in three parts.
+ *   · THE DECISION. Each exempt job, and `gates`, has one step `DECISION_STEP` that runs `DOCS_ONLY_SCRIPT` on this
+ *     event's own SHAs. An exempt job outputs what it said, and `gates` passes its own answer to `AGGREGATOR_SCRIPT`.
+ *   · THE STEPS. In an exempt job every step after the decision carries `EXEMPTION_IF` exactly, and none before it does.
+ *     A gate step without it would run with nothing built. In `gates` only the two steps that read the chrome shards'
+ *     records may carry it. No other job may carry it at all, so the engine job can never skip a gate this way.
+ *   · THE JOBS. `ci.yml` and `EXEMPT_JOBS` in `all-gates.sh` are authored separately, so they are compared in both
+ *     directions, and each exempt job must be a BROWSER job (it runs `INSTALL_CHROMIUM`). No job but `gates` carries an
+ *     `if:` of its own: a skipped job is never a pass.
+ *  Empty when sound. */
+export const DECISION_STEP = 'Decide the docs-only exemption (#3698 R4)';
+export const EXEMPTION_IF = "${{ steps.docs-only.outputs.docs_only != 'true' }}";
+export const EXEMPTION_OUTPUT = '${{ steps.docs-only.outputs.docs_only }}';
 export const DOCS_ONLY_SCRIPT = '.github/scripts/docs-only.sh';
+const DECISION_ENV: Readonly<Record<string, string>> = {
+  EVENT: '${{ github.event_name }}', BASE: '${{ github.event.pull_request.base.sha }}', HEAD: '${{ github.event.pull_request.head.sha }}',
+};
+/** The steps of `gates` that may be skipped with the browser jobs: with no shards run, there is no record to read. */
+export const AGGREGATOR_EXEMPT_STEPS: readonly string[] = ["Collect every shard's record (#2898)", 'Every chrome section ran in exactly one shard (#2898)'];
 const INSTALL_CHROMIUM = 'bash .github/scripts/install-chromium.sh';
 export const exemptJobsOf = (script: string): string[] | undefined =>
   /^EXEMPT_JOBS="([^"]*)"$/m.exec(script)?.[1].split(/\s+/).filter(Boolean);
 export const exemptionGaps = (tree: YamlValue, script: string): string[] => {
-  type Job = { needs?: YamlValue; if?: YamlValue; steps?: { run?: YamlValue }[] };
+  type St = Record<string, YamlValue>;
+  type Job = { if?: YamlValue; outputs?: Record<string, YamlValue>; steps?: St[] };
   const jobs = (tree as { jobs?: Record<string, Job> }).jobs ?? {};
   const problems: string[] = [];
   const listed = exemptJobsOf(script);
   if (!listed?.length) return [`\`${AGGREGATOR_SCRIPT}\` states no EXEMPT_JOBS="…" line, so the exemption's job list cannot be read`];
-  const needsOf = (j: Job): string[] => (Array.isArray(j.needs) ? j.needs : typeof j.needs === 'string' ? [j.needs] : []).map(String);
-  const carrying = Object.keys(jobs).filter((k) => typeof jobs[k].if === 'string' && (jobs[k].if as string).trim() === EXEMPTION_IF);
-  for (const k of carrying) if (!listed.includes(k)) problems.push(`\`${k}\` carries the docs-only \`if:\` and is not in EXEMPT_JOBS, so a docs-only PR would fail \`gates\` as a bare skip`);
-  for (const k of listed) if (!carrying.includes(k)) problems.push(`EXEMPT_JOBS lists \`${k}\`, which ${jobs[k] ? 'does not carry the docs-only `if:`' : 'is not a job in ci.yml'}`);
-  const installs = (k: string): boolean => (jobs[k]?.steps ?? []).some((st) => typeof st.run === 'string' && st.run.trim() === INSTALL_CHROMIUM);
-  for (const k of carrying) {
-    if (!needsOf(jobs[k]).includes('changes')) problems.push(`\`${k}\` carries the docs-only \`if:\` without needing \`changes\`, so the output it reads is empty`);
-    if (!installs(k) && !needsOf(jobs[k]).some((n) => carrying.includes(n) && installs(n)))
-      problems.push(`\`${k}\` carries the docs-only \`if:\` and is not a browser job (it neither runs \`${INSTALL_CHROMIUM}\` nor needs an exempt job that does)`);
+  const str = (v: YamlValue | undefined): string => (typeof v === 'string' ? v.trim() : '');
+  const nameOf = (st: St): string => str(st.name) || str(st.uses) || '(unnamed)';
+  const carries = (st: St): boolean => str(st.if) === EXEMPTION_IF;
+  for (const k of listed) if (!jobs[k]) problems.push(`EXEMPT_JOBS lists \`${k}\`, which is not a job in ci.yml`);
+  for (const [k, j] of Object.entries(jobs)) {
+    const steps = j.steps ?? [];
+    const exempt = listed.includes(k);
+    if (k !== AGGREGATOR_JOB && j.if !== undefined) problems.push(`job \`${k}\` carries \`if: ${str(j.if)}\`; a job may not be skipped whole, since #4108`);
+    if (!exempt && k !== AGGREGATOR_JOB) {
+      for (const st of steps) if (carries(st)) problems.push(`\`${k}\` step "${nameOf(st)}" carries the docs-only \`if:\`, and \`${k}\` is not in EXEMPT_JOBS`);
+      if (j.outputs && 'docs_only' in j.outputs) problems.push(`\`${k}\` outputs \`docs_only\` and is not in EXEMPT_JOBS`);
+      continue;
+    }
+    const at = steps.findIndex((st) => st.name === DECISION_STEP);
+    const d = steps[at];
+    if (!d) { problems.push(`\`${k}\` has no step "${DECISION_STEP}", so nothing decides its exemption`); continue; }
+    const env = (d.env ?? {}) as St;
+    if (str(d.run) !== `bash ${DOCS_ONLY_SCRIPT}` || d.id !== 'docs-only' || JSON.stringify(Object.entries(env).map(([n, v]) => [n, str(v)])) !== JSON.stringify(Object.entries(DECISION_ENV)))
+      problems.push(`\`${k}\`'s "${DECISION_STEP}" does not run \`bash ${DOCS_ONLY_SCRIPT}\` as \`docs-only\` on this event's own SHAs`);
+    if (exempt) {
+      if (str(j.outputs?.docs_only) !== EXEMPTION_OUTPUT) problems.push(`\`${k}\` does not output \`docs_only: ${EXEMPTION_OUTPUT}\`, so \`gates\` cannot see that it skipped its steps`);
+      if (!steps.some((st) => str(st.run) === INSTALL_CHROMIUM)) problems.push(`\`${k}\` is in EXEMPT_JOBS and is not a browser job (it does not run \`${INSTALL_CHROMIUM}\`)`);
+      if (!steps.slice(at + 1).length) problems.push(`\`${k}\` has no step after its decision, so nothing in it is a gate`);
+      steps.forEach((st, i) => {
+        if (i > at && !carries(st)) problems.push(`\`${k}\` step "${nameOf(st)}" comes after the docs-only decision without \`if: ${EXEMPTION_IF}\``);
+        if (i <= at && carries(st)) problems.push(`\`${k}\` step "${nameOf(st)}" carries the docs-only \`if:\` before the decision is made`);
+      });
+    } else {
+      const agg = steps.find((st) => str(st.run) === `bash ${AGGREGATOR_SCRIPT}`);
+      if (str((agg?.env as St | undefined)?.DOCS_ONLY) !== EXEMPTION_OUTPUT) problems.push(`\`${k}\` does not pass its own decision to \`${AGGREGATOR_SCRIPT}\` as \`DOCS_ONLY\``);
+      if (agg && steps.indexOf(agg) < at) problems.push(`\`${k}\` runs \`${AGGREGATOR_SCRIPT}\` before its own decision`);
+      for (const st of steps) if (carries(st) && !AGGREGATOR_EXEMPT_STEPS.includes(nameOf(st))) problems.push(`\`${k}\` step "${nameOf(st)}" carries the docs-only \`if:\`, and only the steps that read the shards' records may`);
+    }
   }
-  const changes = jobs.changes;
-  if (!changes) problems.push('no `changes` job, so nothing decides the exemption');
-  else if (!(changes.steps ?? []).some((st) => typeof st.run === 'string' && st.run.trim() === `bash ${DOCS_ONLY_SCRIPT}`))
-    problems.push(`the \`changes\` job does not run \`bash ${DOCS_ONLY_SCRIPT}\``);
   return problems;
 };
 
@@ -665,8 +800,35 @@ export const pinGaps = (tree: YamlValue, pkgJson: string, nodeVersion: string): 
   return problems;
 };
 
-/** #3698 R3 — THE TRIGGERS. `gates` is the check the merge rule reads, so the workflow must run on a pull request, on
- *  a push to `main`, and on a merge-queue group (`merge_group`, with `checks_requested`): a queue whose required check
+/** #5999 — THE ACTION PINS. Every `uses:` in a workflow names an action by a full commit SHA, which can't be moved as a tag
+ *  can, with the release it is in a comment on the same line (`# v7.0.1`), which is what a person and Dependabot read.
+ *  One action has one SHA across every workflow, so an update can't reach some jobs and miss others. `files` is each
+ *  workflow's name and text; the `uses:` values come from the parsed file and the comments from its lines. An action in
+ *  this repository (`./…`) has no version to pin. Empty when sound. */
+export const actionPinGaps = (files: readonly { name: string; text: string }[]): string[] => {
+  const problems: string[] = [];
+  const shas = new Map<string, { ref: string; at: string }>();
+  const usesIn = (n: YamlValue): string[] => Array.isArray(n) ? n.flatMap(usesIn) : n && typeof n === 'object'
+    ? Object.entries(n as Record<string, YamlValue>).flatMap(([k, v]) => (k === 'uses' && typeof v === 'string' ? [v] : usesIn(v))) : [];
+  for (const { name, text } of files) {
+    for (const value of usesIn(parseYamlSubset(text)).filter((u) => !u.startsWith('./'))) {
+      const at = value.indexOf('@'), action = at < 0 ? value : value.slice(0, at), ref = at < 0 ? '' : value.slice(at + 1);
+      if (!/^[0-9a-f]{40}$/.test(ref)) { problems.push(`${name}: \`${value}\` is not pinned to a 40-character commit SHA`); continue; }
+      const lines = text.split('\n').filter((l) => /^\s*(?:- )?uses:/.test(l) && l.includes(value));
+      if (!lines.length || lines.some((l) => !/ # v\d+\.\d+\.\d+$/.test(l))) problems.push(`${name}: \`${value}\` has no \`# vX.Y.Z\` comment naming its release`);
+      const repoOf = action.split('/').slice(0, 2).join('/'), seen = shas.get(repoOf);
+      if (seen && seen.ref !== ref) problems.push(`${name}: ${repoOf} is pinned to ${ref.slice(0, 12)}, and to ${seen.ref.slice(0, 12)} in ${seen.at}`);
+      if (!seen) shas.set(repoOf, { ref, at: name });
+    }
+  }
+  return [...new Set(problems)];
+};
+/** Workflows whose `uses:` are not pinned, each with why. The owner's own list: an entry leaves when its file is pinned. */
+export const UNPINNED_WORKFLOWS: Readonly<Record<string, string>> = {
+};
+
+/** #3698 R3 — THE TRIGGERS. `gates` is the check the merge rule reads, so the workflow must run on a pull request, when
+ *  `main-push.yml` calls it for a push to `main` (#6147, `mainPushGaps`), and on a merge-queue group (`merge_group`, with `checks_requested`): a queue whose required check
  *  never reports holds every PR forever, and one whose workflow lost the trigger would wait on a check nothing starts.
  *  The `gates` job must also run in a merge-group run, so it may carry no `if:` other than `always()`, which
  *  `aggregatorGaps` already holds.
@@ -679,14 +841,48 @@ export const pinGaps = (tree: YamlValue, pkgJson: string, nodeVersion: string): 
 export const MERGE_GROUP_BASE_ENV = 'MERGE_GROUP_BASE_SHA';
 export const MERGE_GROUP_BASE_VALUE = '${{ github.event.merge_group.base_sha }}';
 const EVENT_IN_IF = /github\.event_name|github\.base_ref|github\.head_ref|github\.event\.(pull_request|merge_group)|GITHUB_EVENT_NAME|GITHUB_BASE_REF/;
+/** #6147 — THE PUSH TO `main` (`main-push.yml`). It starts on every push to `main` and must either name the merge-queue run it
+ *  relies on or run ci.yml itself. What must hold, each a way it could report green having run nothing: the three jobs and
+ *  no other; `all` calls ci.yml and is skipped only on a run id from `lookup`, never because `lookup` failed; `gates` waits
+ *  on both, always runs, and decides from their results. `actions: read` is on `lookup` alone. The conditions a run must
+ *  meet are `push-relies.sh`'s, tested by `test-push-relies.sh`. Empty when sound. */
+export const MAIN_PUSH_WORKFLOW = '.github/workflows/main-push.yml';
+export const PUSH_RELIES_SCRIPT = '.github/scripts/push-relies.sh';
+export const mainPushGaps = (tree: YamlValue): string[] => {
+  const problems: string[] = [];
+  const want = (path: string[], value: unknown, why: string): void => {
+    let got: unknown = tree;
+    for (const k of path) got = got && typeof got === 'object' ? (got as Record<string, unknown>)[k] : undefined;
+    if (JSON.stringify(got) !== JSON.stringify(value)) problems.push(`\`${path.join('.')}\` is ${JSON.stringify(got) ?? 'missing'}, not ${JSON.stringify(value)}: ${why}`);
+  };
+  want(['on'], { push: { branches: ['main'] } }, 'it runs on each push to `main` and on nothing else');
+  want(['permissions'], { contents: 'read' }, 'the least token scope');
+  want(['concurrency', 'cancel-in-progress'], 'false', 'a push run is never canceled by the next one (#2617)');
+  const jobs = (tree as { jobs?: Record<string, { steps?: Record<string, YamlValue>[] }> }).jobs ?? {};
+  if (Object.keys(jobs).join(',') !== 'lookup,all,gates') problems.push(`its jobs are ${Object.keys(jobs).join(', ') || 'none'}, not lookup, all and gates`);
+  want(['jobs', 'lookup', 'permissions'], { contents: 'read', actions: 'read' }, 'it reads the list of runs and can change nothing');
+  want(['jobs', 'lookup', 'outputs'], { run: '${{ steps.lookup.outputs.run }}' }, 'the run id is the one thing `all` and `gates` read');
+  want(['jobs', 'all'], { needs: ['lookup'], if: "${{ !cancelled() && needs.lookup.outputs.run == '' }}", uses: './.github/workflows/ci.yml' }, 'every gate runs unless `lookup` named a run');
+  want(['jobs', 'gates', 'needs'], ['lookup', 'all'], 'it decides from both');
+  want(['jobs', 'gates', 'if'], '${{ always() }}', 'a skipped or failed job still gets a verdict');
+  for (const [job, mode] of [['lookup', 'lookup'], ['gates', 'decide']]) {
+    const steps = jobs[job]?.steps ?? [];
+    const last = steps[steps.length - 1];
+    if (steps.length !== 2 || last?.run !== `bash ${PUSH_RELIES_SCRIPT} ${mode}` || 'if' in (last ?? {})) problems.push(`\`${job}\` does not check out and then run \`bash ${PUSH_RELIES_SCRIPT} ${mode}\``);
+    if ((job === 'gates') && (last?.env as Record<string, YamlValue> | undefined)?.NEEDS !== '${{ toJSON(needs) }}') problems.push('`gates` does not hand the script both results as NEEDS');
+    if (job === 'lookup' && last?.id !== 'lookup') problems.push('the lookup step is not `id: lookup`, so its output is empty');
+    for (const st of steps) if ('continue-on-error' in st) problems.push(`\`${job}\` carries \`continue-on-error\``);
+  }
+  return problems;
+};
 export const triggerGaps = (tree: YamlValue): string[] => {
   const on = (tree as { on?: YamlValue }).on;
   const problems: string[] = [];
   if (!on || typeof on !== 'object' || Array.isArray(on)) return ['ci.yml has no `on:` map, so no event is known to start it'];
   const o = on as Record<string, YamlValue>;
   if (!('pull_request' in o)) problems.push('ci.yml does not run on `pull_request`, so no PR gets a `gates` check');
-  const push = o.push as { branches?: YamlValue } | undefined;
-  if (!push || !Array.isArray(push.branches) || !push.branches.includes('main')) problems.push('ci.yml does not run on a push to `main`, the run that compares a squash with its parent (#2617)');
+  if (!('workflow_call' in o)) problems.push(`ci.yml cannot be called (no \`workflow_call\`), so \`${MAIN_PUSH_WORKFLOW}\` cannot run the gates on a push to \`main\` (#2617, #6147)`);
+  if ('push' in o) problems.push(`ci.yml also starts on \`push\`, beside \`${MAIN_PUSH_WORKFLOW}\`, so a push to \`main\` would run every gate whatever that found (#6147)`);
   const mg = o.merge_group as { types?: YamlValue } | undefined;
   if (!mg || typeof mg !== 'object') problems.push('ci.yml does not run on `merge_group`, so a merge queue on `main` would wait on a `gates` check nothing starts (#3698 R3)');
   else if (!Array.isArray(mg.types) || !mg.types.includes('checks_requested')) problems.push('ci.yml\'s `merge_group` trigger does not list `checks_requested`, the one type GitHub sends (#3698 R3)');
@@ -758,8 +954,9 @@ export const stepTimeoutGaps = (tree: YamlValue, required: readonly { job: strin
 };
 
 /** ARM 10 (#3881): every step with a `run:` that could not fail its job, and every job holding one that could not fail
- *  the run, by job and `- name:`. A `continue-on-error` is sound only as a literal `false`; a step-level `if:` is never
- *  sound on a step that runs a command. Empty when every gate step can fail. */
+ *  the run, by job and `- name:`. A `continue-on-error` is sound only as a literal `false`; a step-level `if:` on a
+ *  step that runs a command is sound only as the docs-only exemption's exact text, and `exemptionGaps` holds where that
+ *  one may sit (#4108). Empty when every gate step can fail. */
 export const neuteredStepGaps = (tree: YamlValue): string[] => {
   const jobs = (tree as { jobs?: Record<string, Record<string, YamlValue> & { steps?: Record<string, YamlValue>[] }> }).jobs ?? {};
   const problems: string[] = [];
@@ -781,7 +978,7 @@ export const neuteredStepGaps = (tree: YamlValue): string[] => {
     for (const st of gateSteps) {
       const name = typeof st.name === 'string' ? st.name : '(unnamed)';
       if (!soundCoe(st['continue-on-error'])) problems.push(`"${name}" (\`${k}\`) carries \`continue-on-error: ${String(st['continue-on-error'])}\`, so GitHub reports it as \`success\` when the gate fails`);
-      if ('if' in st) problems.push(`"${name}" (\`${k}\`) carries a step-level \`if: ${String(st.if)}\`, so the gate runs only when that holds`);
+      if ('if' in st && String(st.if).trim() !== EXEMPTION_IF) problems.push(`"${name}" (\`${k}\`) carries a step-level \`if: ${String(st.if)}\`, so the gate runs only when that holds`);
       if (!soundShell(st.shell)) problems.push(`"${name}" (\`${k}\`) carries \`shell: ${String(st.shell)}\`, so its \`run:\` is handed to that program and the gate passes whatever it says`);
     }
   }
@@ -829,13 +1026,13 @@ export const pluginShardGaps = (tree: YamlValue, declared: unknown): string[] =>
  *  The key is copied into each job, so one job could drop an input (the lockfile, say), save its own entry, and after
  *  the next lockfile change restore a stale tree with every check green. The definition is typed here, not read from
  *  ci.yml (docs/34): each installing job is compared with it field by field, and `INSTALL_KEY_INPUTS` holds the key
- *  itself to everything `npm ci` reads, so the definition cannot lose the lockfile either without this list saying so.
+ *  itself to everything `npm ci` reads (an action is compared by name: its version is `actionPinGaps`' to hold), so the definition cannot lose the lockfile either without this list saying so.
  *  WHAT IT CANNOT SEE: an input `npm ci` starts to read that nobody adds to `INSTALL_KEY_INPUTS` (an `.npmrc`, say). */
 export const INSTALL_KEY_INPUTS: readonly string[] = ['.node-version', 'package-lock.json', 'package.json', 'apps/*/package.json', 'packages/*/package.json'];
 const INSTALL_PATHS = 'node_modules\napps/*/node_modules\npackages/*/node_modules';
 export const INSTALL_STEPS: readonly Readonly<Record<string, string>>[] = [
   {
-    name: 'Restore the installed workspace (#4115)', id: 'node-modules', uses: 'actions/cache/restore@v6', 'with.path': INSTALL_PATHS,
+    name: 'Restore the installed workspace (#4115)', id: 'node-modules', uses: 'actions/cache/restore', 'with.path': INSTALL_PATHS,
     'with.key': "node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.node-version', 'package-lock.json', 'package.json', 'apps/*/package.json', 'packages/*/package.json') }}",
   },
   {
@@ -843,7 +1040,7 @@ export const INSTALL_STEPS: readonly Readonly<Record<string, string>>[] = [
     run: 'if [ "$RESTORED" = true ]; then echo "node_modules restored for this lockfile and these manifests (#4115): npm ci skipped"; else npm ci; fi',
   },
   {
-    name: 'Save the installed workspace (#4115)', if: "${{ steps.node-modules.outputs.cache-hit != 'true' }}", uses: 'actions/cache/save@v6',
+    name: 'Save the installed workspace (#4115)', if: "${{ steps.node-modules.outputs.cache-hit != 'true' }}", uses: 'actions/cache/save',
     'with.path': INSTALL_PATHS, 'with.key': '${{ steps.node-modules.outputs.cache-primary-key }}',
   },
 ];
@@ -876,8 +1073,9 @@ export const installGaps = (tree: YamlValue, def: readonly Readonly<Record<strin
       if (!st || st.name !== d.name) { problems.push(`job \`${k}\`: step ${i + 1} of the install is ${st ? `"${String(st.name)}"` : 'missing'}, not "${d.name}"`); return; }
       for (const [f, want] of Object.entries(d)) {
         if (f === 'name') continue;
+        const named = (v: string): string => (f === 'uses' ? v.replace(/@.*$/, '') : v);
         const got = field(st, f);
-        if (got !== want.trim()) problems.push(`job \`${k}\`, "${d.name}": \`${f}\` is ${got === undefined ? 'missing' : JSON.stringify(got)}, not the one install definition's ${JSON.stringify(want)}`);
+        if (got === undefined || named(got) !== named(want.trim())) problems.push(`job \`${k}\`, "${d.name}": \`${f}\` is ${got === undefined ? 'missing' : JSON.stringify(got)}, not the one install definition's ${JSON.stringify(want)}`);
       }
       const extra = Object.keys(st).filter((f) => !(f in d) && !Object.keys(d).some((g) => g.startsWith(`${f}.`)));
       if (extra.length) problems.push(`job \`${k}\`, "${d.name}": carries ${extra.map((f) => `\`${f}\``).join(', ')}, which the one install definition does not`);
@@ -887,6 +1085,51 @@ export const installGaps = (tree: YamlValue, def: readonly Readonly<Record<strin
     });
   }
   return { problems, jobs: checked };
+};
+
+/** ARM 13 (#6152): THE CHECKOUT, ONE DEFINITION. Every job checks out through the same three steps: a first try whose
+ *  failure does not end the job, a step that clears the workspace and waits, and one more try whose failure does. The
+ *  hazard is `continue-on-error`: arm 10 reads only steps with a `run:`, so on a `uses:` step nothing else sees it, and on
+ *  the second checkout, or on any other action, it would let a job run on without what that step was to provide. So it
+ *  is allowed on the first checkout and on no other `uses:` step in the workflow. The definition is typed here, not read
+ *  from ci.yml (docs/34). An action is compared by name; both tries must name one ref and pass one `with:`.
+ *  Every job but `gates` then asks whether its merge group is still queued, as its next step. `gates` must not: it is
+ *  the job that reports. Empty when sound. */
+export const CHECKOUT_ACTION = 'actions/checkout';
+export const CHECKOUT_FIRST = 'Check out the repository';
+export const CHECKOUT_PAUSE = 'Clear a failed checkout and wait (#6152)';
+export const CHECKOUT_RETRY = 'Check out again after a failed checkout (#6152)';
+export const CHECKOUT_PAUSE_RUN = `if [ "$CHECKOUT" = success ]; then exit 0; fi
+echo "::warning::The checkout ended '$CHECKOUT'. Clearing the workspace, then trying once more in a minute (#6152)."
+find "$GITHUB_WORKSPACE" -mindepth 1 -delete
+sleep 60`;
+export const QUEUE_EXIT_STEP = 'This merge group is still in the queue (#6152)';
+export const QUEUE_EXIT_RUN = 'bash .github/scripts/queue-exit.sh';
+export const checkoutGaps = (tree: YamlValue): { problems: string[]; jobs: string[] } => {
+  type Step = Record<string, YamlValue>;
+  const jobs = (tree as { jobs?: Record<string, { steps?: Step[] }> }).jobs ?? {};
+  const problems: string[] = [];
+  const isCheckout = (st: Step | undefined): boolean => typeof st?.uses === 'string' && st.uses.split('@')[0] === CHECKOUT_ACTION;
+  const keys = (st: Step | undefined, allowed: string[]): string[] => Object.keys(st ?? {}).filter((k) => !allowed.includes(k));
+  for (const [k, j] of Object.entries(jobs)) {
+    const steps = j?.steps ?? [];
+    const say = (p: string): void => { problems.push(`job \`${k}\`: ${p}`); };
+    for (const st of steps) if (st.uses !== undefined && 'continue-on-error' in st && st.name !== CHECKOUT_FIRST) say(`"${String(st.name ?? st.uses)}" carries \`continue-on-error\`, which only the first checkout may, so the job runs on when that step fails`);
+    const [first, pause, retry, queue] = steps;
+    if (steps.filter(isCheckout).length !== 2 || !isCheckout(first) || !isCheckout(retry)) { say('does not check out through exactly two tries, its first and third steps'); continue; }
+    if (first.name !== CHECKOUT_FIRST || first.id !== 'checkout' || String(first['continue-on-error']).trim() !== 'true' || keys(first, ['name', 'id', 'continue-on-error', 'uses', 'with']).length)
+      say(`its first step is not "${CHECKOUT_FIRST}" with \`id: checkout\` and \`continue-on-error: true\`, so a first failure ends the job or the retry cannot read it`);
+    if (pause.name !== CHECKOUT_PAUSE || String((pause.env as Step | undefined)?.CHECKOUT ?? '').trim() !== '${{ steps.checkout.outcome }}' || String(pause.run ?? '').trim() !== CHECKOUT_PAUSE_RUN || keys(pause, ['name', 'env', 'run']).length)
+      say(`its second step is not "${CHECKOUT_PAUSE}" as typed in \`CHECKOUT_PAUSE_RUN\``);
+    if (retry.name !== CHECKOUT_RETRY || String(retry.if ?? '').trim() !== "${{ steps.checkout.outcome != 'success' }}" || keys(retry, ['name', 'if', 'uses', 'with']).length)
+      say(`its third step is not "${CHECKOUT_RETRY}", run whenever the first try did not succeed and able to fail the job`);
+    if (first.uses !== retry.uses || JSON.stringify(first.with ?? null) !== JSON.stringify(retry.with ?? null)) say('its two checkouts differ, so a retry could test another tree or another depth of history');
+    const asks = steps.filter((st) => st.name === QUEUE_EXIT_STEP);
+    for (const st of asks) if (st.run !== QUEUE_EXIT_RUN) say(`"${QUEUE_EXIT_STEP}" does not run \`${QUEUE_EXIT_RUN}\``);
+    if (k === AGGREGATOR_JOB && asks.length) say(`carries "${QUEUE_EXIT_STEP}", and it is the job that reports, so it never stops early`);
+    if (k !== AGGREGATOR_JOB && queue?.name !== QUEUE_EXIT_STEP) say(`does not ask "${QUEUE_EXIT_STEP}" right after its checkout, so a dropped group's job holds a runner to its end`);
+  }
+  return { problems, jobs: Object.keys(jobs) };
 };
 
 /** Parse ci.yml's flat step list: `- name: <name>` (quoted or bare — a bare name containing a colon,
@@ -1548,41 +1791,57 @@ if (!/unclosed double-quoted/.test(refusal(SAMPLE_YAML.replace('"Sample gate: ha
   if (!gaps(AGG.replace('  gates:', '  other:')).some((p) => p.startsWith(`no \`${AGGREGATOR_JOB}\` job`))) selfFails.push('the aggregator check misses a workflow with no `gates` job');
 }
 
-// 6c. THE DOCS-ONLY EXEMPTION (#3698 R4), driven through the shipped `exemptionGaps` over a hand-made workflow.
+// 6c. THE DOCS-ONLY EXEMPTION (#3698 R4, #4108), driven through the shipped `exemptionGaps` over a hand-made workflow.
 {
-  const W = `jobs:
-  changes:
-    runs-on: ubuntu-latest
-    steps:
-      - run: bash ${DOCS_ONLY_SCRIPT}
-  engine:
-    runs-on: ubuntu-latest
-    steps:
-      - run: true
-  web:
-    needs: [changes]
-    if: ${EXEMPTION_IF}
-    runs-on: ubuntu-latest
-    steps:
-      - run: bash .github/scripts/install-chromium.sh
-  after:
-    needs: [changes, web]
-    if: ${EXEMPTION_IF}
-    runs-on: ubuntu-latest
-    steps:
-      - run: true
+  const IF = `        if: ${EXEMPTION_IF}\n`;
+  const DECIDE = `      - name: ${DECISION_STEP}
+        id: docs-only
+        env:
+          EVENT: \${{ github.event_name }}
+          BASE: \${{ github.event.pull_request.base.sha }}
+          HEAD: \${{ github.event.pull_request.head.sha }}
+        run: bash ${DOCS_ONLY_SCRIPT}
 `;
-  const SCRIPT = 'EXEMPT_JOBS="web after"\n';
+  const W = `jobs:
+  engine:
+    steps:
+      - name: Sample engine gate
+        run: true
+  web:
+    outputs:
+      docs_only: ${EXEMPTION_OUTPUT}
+    steps:
+      - uses: actions/setup-node@v1
+${DECIDE}      - name: Install
+${IF}        run: bash .github/scripts/install-chromium.sh
+      - name: Sample web gate
+${IF}        run: npm run sample
+  gates:
+    if: \${{ always() }}
+    steps:
+${DECIDE}      - name: Every gate job succeeded
+        env:
+          DOCS_ONLY: ${EXEMPTION_OUTPUT}
+        run: bash ${AGGREGATOR_SCRIPT}
+      - name: ${AGGREGATOR_EXEMPT_STEPS[1]}
+${IF}        run: npm run sample-shards
+`;
+  const SCRIPT = 'EXEMPT_JOBS="web"\n';
   const gaps = (yaml: string, script = SCRIPT): string[] => exemptionGaps(parseYamlSubset(yaml), script);
+  const named = (yaml: string, text: string, script = SCRIPT): boolean => (yaml !== W || script !== SCRIPT) && gaps(yaml, script).some((p) => p.includes(text));
   if (gaps(W).length) selfFails.push(`the exemption check flags a sound workflow: ${gaps(W).join('; ')}`);
-  const engineIf = W.replace('  engine:\n    runs-on', `  engine:\n    needs: [changes]\n    if: ${EXEMPTION_IF}\n    runs-on`);
-  if (!gaps(engineIf, 'EXEMPT_JOBS="web after engine"\n').some((p) => p.includes('`engine` carries the docs-only `if:` and is not a browser job')))
-    selfFails.push('the exemption check misses a non-browser job made exempt in both files');
-  if (!gaps(engineIf).some((p) => p.includes('`engine` carries the docs-only `if:` and is not in EXEMPT_JOBS'))) selfFails.push('the exemption check misses a job with the `if:` that the script does not list');
-  if (!gaps(W, 'EXEMPT_JOBS="web after engine"\n').some((p) => p.includes('EXEMPT_JOBS lists `engine`'))) selfFails.push('the exemption check misses a listed job without the `if:`');
-  if (!gaps(W.replace('    needs: [changes]\n', '')).some((p) => p.includes('without needing `changes`'))) selfFails.push('the exemption check misses an exempt job that does not need `changes`');
-  if (!gaps(W, 'nothing\n').some((p) => p.includes('no EXEMPT_JOBS'))) selfFails.push('the exemption check reads a script with no EXEMPT_JOBS line as sound');
-  if (!gaps(W.replace(`bash ${DOCS_ONLY_SCRIPT}`, 'true')).some((p) => p.includes('does not run'))) selfFails.push('the exemption check misses a `changes` job that does not run the classifier');
+  if (!named(W.replace('Sample engine gate\n', `Sample engine gate\n${IF}`), '`engine` step "Sample engine gate" carries the docs-only `if:`')) selfFails.push('the exemption check misses the docs-only `if:` on a job that is not exempt');
+  if (!named(W, '`engine` has no step', 'EXEMPT_JOBS="web engine"\n')) selfFails.push('the exemption check misses a listed job that decides nothing');
+  if (!named(W.replace('run: bash .github/scripts/install-chromium.sh', 'run: true'), '`web` is in EXEMPT_JOBS and is not a browser job')) selfFails.push('the exemption check misses an exempt job that is not a browser job');
+  if (!named(W, 'EXEMPT_JOBS lists `gone`', 'EXEMPT_JOBS="web gone"\n')) selfFails.push('the exemption check misses a listed job that does not exist');
+  if (!named(W, '`web` step "Sample web gate" carries', 'EXEMPT_JOBS="other"\n')) selfFails.push('the exemption check misses an exempting job the script does not list');
+  if (!named(W.replace(`Sample web gate\n${IF}`, 'Sample web gate\n'), '`web` step "Sample web gate" comes after the docs-only decision without')) selfFails.push('the exemption check misses a step that would run unbuilt on a docs-only PR');
+  if (!named(W.replace('    outputs:\n      docs_only: ' + EXEMPTION_OUTPUT + '\n', ''), '`web` does not output `docs_only')) selfFails.push('the exemption check misses an exempt job that does not say it skipped');
+  if (!named(W.replace('  web:\n', "  web:\n    if: ${{ failure() }}\n"), 'job `web` carries `if:')) selfFails.push('the exemption check misses a job that can be skipped whole');
+  if (!named(W.replace(DECIDE, DECIDE.replace('pull_request.head.sha', 'pull_request.base.sha')), "`web`'s \"" + DECISION_STEP)) selfFails.push('the exemption check misses a decision made on the wrong SHAs');
+  if (!named(W.replace(`          DOCS_ONLY: ${EXEMPTION_OUTPUT}\n`, '          OTHER: x\n'), '`gates` does not pass its own decision')) selfFails.push('the exemption check misses a `gates` job that takes the others at their word');
+  if (!named(W.replace('Every gate job succeeded\n', `Every gate job succeeded\n${IF}`), '`gates` step "Every gate job succeeded" carries')) selfFails.push('the exemption check misses a `gates` step that skips the roll-up itself');
+  if (!named(W, 'no EXEMPT_JOBS', 'nothing\n')) selfFails.push('the exemption check reads a script with no EXEMPT_JOBS line as sound');
 }
 
 // 6d. THE EXACT PINS (#3698 R4), driven through the shipped `pinGaps` over hand-made files.
@@ -1607,12 +1866,24 @@ if (!/unclosed double-quoted/.test(refusal(SAMPLE_YAML.replace('"Sample gate: ha
   if (!gaps(W.replace(`node-version-file: ${NODE_VERSION_FILE}`, `node-version-file: ${NODE_VERSION_FILE}\n          node-version: 22`)).some((p) => p.includes('names its own'))) selfFails.push('the pin check misses a setup-node step that also names node-version');
 }
 
+// 6d2. THE ACTION PINS (#5999), through the shipped `actionPinGaps` over hand-made workflows.
+{
+  const SHA = 'a'.repeat(40);
+  const W = `jobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@${SHA} # v7.0.1\n      - name: c\n        uses: actions/cache/save@${SHA} # v6.1.0\n      - uses: ./.github/actions/own\n`;
+  const gaps = (text: string, more: { name: string; text: string }[] = []): string[] => actionPinGaps([{ name: 'w.yml', text }, ...more]);
+  if (gaps(W).length) selfFails.push(`the action-pin check flags sound pins: ${gaps(W).join('; ')}`);
+  for (const bad of ['v7', 'main', SHA.slice(0, 12), 'A'.repeat(40)]) if (!gaps(W.replace(`checkout@${SHA} # v7.0.1`, `checkout@${bad}`)).some((p) => p.includes(`actions/checkout@${bad}\` is not pinned`))) selfFails.push(`the action-pin check takes \`@${bad}\` as a pin`);
+  if (!gaps(W.replace(`checkout@${SHA} # v7.0.1`, 'checkout')).some((p) => p.includes('is not pinned'))) selfFails.push('the action-pin check misses an action with no version');
+  if (!gaps(W.replace(' # v6.1.0', '')).some((p) => p.includes('cache/save') && p.includes('comment naming its release'))) selfFails.push('the action-pin check misses a pin with no release comment');
+  if (!gaps(W + `      - uses: actions/checkout@${SHA}\n`).some((p) => p.includes('checkout') && p.includes('comment naming its release'))) selfFails.push('the action-pin check misses a pin with no release comment beside one that has it');
+  if (!gaps(W, [{ name: 'x.yml', text: W.replace(`checkout@${SHA}`, `checkout@${'b'.repeat(40)}`) }]).some((p) => p.startsWith('x.yml: actions/checkout is pinned to bbbbbbbbbbbb'))) selfFails.push('the action-pin check misses one action pinned to two commits');
+}
+
 // 6e. THE TRIGGERS (#3698 R3), through the shipped `triggerGaps` over hand-made `on:` maps.
 {
   const ON = `on:
   pull_request:
-  push:
-    branches: [main]
+  workflow_call:
   merge_group:
     types: [checks_requested]
 env:
@@ -1630,13 +1901,31 @@ jobs:
   if (!gaps(ON.replace('  merge_group:\n    types: [checks_requested]\n', '')).some((p) => p.includes('`merge_group`'))) selfFails.push('the trigger check misses a dropped `merge_group` trigger');
   if (!gaps(ON.replace('[checks_requested]', '[other]')).some((p) => p.includes('checks_requested'))) selfFails.push('the trigger check misses a `merge_group` without `checks_requested`');
   if (!gaps(ON.replace('  pull_request:\n', '')).some((p) => p.includes('`pull_request`'))) selfFails.push('the trigger check misses a dropped `pull_request` trigger');
-  if (!gaps(ON.replace('[main]', '[dev]')).some((p) => p.includes('push to `main`'))) selfFails.push('the trigger check misses a push trigger that no longer names `main`');
+  if (!gaps(ON.replace('  workflow_call:\n', '')).some((p) => p.includes('push to `main`'))) selfFails.push('the trigger check misses a workflow the push run can no longer call');
+  if (!gaps(ON.replace('  workflow_call:\n', '  workflow_call:\n  push:\n    branches: [main]\n')).some((p) => p.includes('also starts on `push`'))) selfFails.push('the trigger check misses a second start on `push`');
   // #4106 — the merge-group base and the event-reading `if:`.
   if (!gaps(ON.replace(/env:\n {2}MERGE_GROUP_BASE_SHA: .*\n/, '')).some((p) => p.includes('does not set `MERGE_GROUP_BASE_SHA'))) selfFails.push('the trigger check misses a dropped `MERGE_GROUP_BASE_SHA` env');
   if (!gaps(ON.replace('merge_group.base_sha', 'merge_group.head_sha')).some((p) => p.includes('does not set `MERGE_GROUP_BASE_SHA'))) selfFails.push('the trigger check misses `MERGE_GROUP_BASE_SHA` set to the wrong field');
   if (!gaps(ON.replace("needs.changes.outputs.docs_only != 'true'", "github.event_name == 'pull_request'")).some((p) => p.includes('job `a` runs'))) selfFails.push('the trigger check misses a job `if:` that reads the event');
   if (!gaps(ON.replace('        run: true\n', "        if: github.base_ref == 'main'\n        run: true\n")).some((p) => p.includes('step "s" runs'))) selfFails.push('the trigger check misses a step `if:` that reads a base ref');
   if (!gaps(ON.replace('        run: true\n', '        env:\n          MERGE_GROUP_BASE_SHA: x\n        run: true\n')).some((p) => p.includes('step "s" sets'))) selfFails.push('the trigger check misses a step that sets `MERGE_GROUP_BASE_SHA` again');
+}
+
+// 6e1. THE PUSH TO `main` (#6147): the committed file is sound, and each edit that could let a push pass unrun is named.
+{
+  const W = readFileSync(resolve(repo, MAIN_PUSH_WORKFLOW), 'utf8');
+  const named = (from: string, to: string, text: string): void => {
+    const t = W.replace(from, to);
+    if (t === W || !mainPushGaps(parseYamlSubset(t)).some((p) => p.includes(text))) selfFails.push(`the main-push check misses ${JSON.stringify(from)} made ${JSON.stringify(to)}`);
+  };
+  named('branches: [main]', 'branches: [dev]', '`on` is');
+  named("run == '' }}", "run != '' }}", '`jobs.all` is');
+  named('!cancelled() && ', '', '`jobs.all` is');
+  named('uses: ./.github/workflows/ci.yml', 'uses: ./.github/workflows/other.yml', '`jobs.all` is');
+  named('if: ${{ always() }}', 'if: ${{ failure() }}', '`jobs.gates.if` is');
+  named('needs: [lookup, all]', 'needs: [lookup]', '`jobs.gates.needs` is');
+  named('push-relies.sh decide', 'push-relies.sh lookup', '`gates` does not check out and then run');
+  named('      actions: read', '      actions: write', '`jobs.lookup.permissions` is');
 }
 
 // 6e2. THE TOKEN SCOPE (#4126), through the shipped `permissionGaps` over hand-made workflows.
@@ -1674,6 +1963,27 @@ jobs:
   const openExit0 = real.replace(/(startswith\("fold\/"\)[^]*?)exit 1/, '$1exit 0');
   if (openExit0 === real || !gaps(openExit0).some((p) => p.includes('already open'))) selfFails.push('the fold-bot check misses an open-fold refusal that exits 0');
   if (!gaps(`${real}\n          gh pr merge --squash\n`).some((p) => p.includes('merges'))) selfFails.push('the fold-bot check misses a bot that merges');
+  // #5986: the cadence, and what a run with nothing to open does.
+  const swap = (from: string, to: string): string => { const t = real.replace(from, to); if (t === real) selfFails.push(`the fold-bot drill found nothing to change: ${from}`); return t; };
+  if (!gaps(swap("  schedule:\n    - cron: '37 8 * * *'\n", '')).some((p) => p.includes('once a day (cron: none)'))) selfFails.push('the fold-bot check misses a dropped schedule');
+  if (!gaps(swap("'37 8 * * *'", "'37 8 * * 1'")).some((p) => p.includes('once a day'))) selfFails.push('the fold-bot check misses a weekly schedule');
+  if (!gaps(swap("'37 8 * * *'", "'37 18 * * *'")).some((p) => p.includes('US Central'))) selfFails.push('the fold-bot check misses a daytime schedule');
+  if (foldBotRuns(real).length) selfFails.push(`the fold-bot run flags the real workflow: ${foldBotRuns(real).join('; ')}`);
+  const NO_TOKEN = 'a scheduled run with no FOLD_TOKEN', ONE_OPEN = 'a scheduled run with a fold PR open';
+  const quiet = 'if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then';
+  if (!foldBotRuns(swap(quiet, 'if false; then')).some((p) => p.startsWith(NO_TOKEN))) selfFails.push('the fold-bot run misses a red scheduled run with no token');
+  if (!foldBotRuns(real.split(quiet).join('if false; then')).some((p) => p.startsWith(ONE_OPEN))) selfFails.push('the fold-bot run misses a red scheduled run with a fold open');
+  if (!foldBotRuns(real.split(quiet).join('if true; then')).some((p) => p.startsWith('a run by hand with no FOLD_TOKEN'))) selfFails.push('the fold-bot run misses a green run by hand with no token');
+  if (!foldBotRuns(swap("        if: steps.open.outputs.clear == 'true'\n        run: |", '        run: |')).some((p) => p.includes('"Plan the fold"'))) selfFails.push('the fold-bot run misses a second fold opened while one is open');
+  // #6277's review: a fork's branch, a third trigger, the token on disk or in a step that installs, a merge through the API.
+  if (!foldBotRuns(swap('(.isCrossRepository | not) and ', '')).some((p) => p.startsWith('a scheduled run while a fork'))) selfFails.push('the fold-bot run misses a fork that stops the fold');
+  if (!foldBotRuns(swap('--json headRefName,isCrossRepository', '--json headRefName')).some((p) => p.startsWith('a scheduled run while a fork'))) selfFails.push('the fold-bot run misses a field the filter reads and the list does not ask for');
+  if (!foldBotRuns(swap('          gh auth setup-git\n', '')).some((p) => p.startsWith('the push ran'))) selfFails.push('the fold-bot run misses a push with no credentials');
+  if (!gaps(swap('  workflow_dispatch:\n', '  workflow_dispatch:\n  pull_request_target:\n')).some((p) => p.includes('pull_request_target'))) selfFails.push('the fold-bot check misses a trigger a fork can start');
+  if (!gaps(swap('          persist-credentials: false\n', '')).some((p) => p.includes('persist-credentials'))) selfFails.push('the fold-bot check misses credentials left on disk');
+  if (!gaps(swap('        run: npm ci\n', '        env:\n          T: ${{ secrets.FOLD_TOKEN }}\n        run: npm ci\n')).some((p) => p.includes('the token reaches'))) selfFails.push('the fold-bot check misses the token in the install step');
+  if (!gaps(`${real}\n          gh api -X PUT repos/o/r/pulls/1/merge\n`).some((p) => p.includes('gh api'))) selfFails.push('the fold-bot check misses a merge through the API');
+  if (!foldBotRuns(swap('n > 60000', 'n > 600000')).some((p) => p.includes('120,000 bytes'))) selfFails.push('the fold-bot run misses a PR body too long for GitHub');
 }
 
 // 6b. ARM 9 — a step with its limit is clean; the limit dropped, zero, or the step renamed is named.
@@ -1712,6 +2022,8 @@ jobs:
   if (gaps(step('continue-on-error: false')).length) selfFails.push('arm 10 flags `continue-on-error: false`, which neuters nothing');
   if (!gaps(step('continue-on-error: true')).some((p) => p.includes('"Sample gate"') && p.includes('continue-on-error'))) selfFails.push('arm 10 misses a gate step with `continue-on-error: true` (it cannot fail)');
   if (!gaps(step("continue-on-error: ${{ github.event_name == 'push' }}")).some((p) => p.includes('"Sample gate"'))) selfFails.push('arm 10 misses a gate step with an expression `continue-on-error`');
+  if (gaps(step(`if: ${EXEMPTION_IF}`)).length) selfFails.push('arm 10 flags the docs-only exemption, which `exemptionGaps` holds');
+  if (!gaps(step(`if: ${EXEMPTION_IF.replace(' }}', ' && false }}')}`)).some((p) => p.includes('"Sample gate"'))) selfFails.push('arm 10 accepts an `if:` that only starts like the docs-only exemption');
   if (!gaps(step('if: false')).some((p) => p.includes('"Sample gate"') && p.includes('if: false'))) selfFails.push('arm 10 misses a gate step with `if: false`');
   if (!gaps(T.replace('    runs-on: ubuntu-latest', '    runs-on: ubuntu-latest\n    continue-on-error: true')).some((p) => p.includes('job `engine`'))) selfFails.push('arm 10 misses a job-level `continue-on-error: true` over gate steps');
   // #4201 item 1: `shell:` hands the `run:` text to another program.
@@ -1804,6 +2116,41 @@ jobs:
   const loseDef = INSTALL_STEPS.map((d, i) => (i === 0 ? { ...d, 'with.key': d['with.key'].replace(", 'package-lock.json'", '') } : d));
   if (!installDefinitionGaps(loseDef).some((p) => p.includes('does not hash `package-lock.json`'))) selfFails.push("arm 11 misses a definition whose key no longer hashes the lockfile");
   if (installDefinitionGaps(INSTALL_STEPS.map((d, i) => (i === 0 ? { ...d, 'with.key': "x-${{ hashFiles('.node-version', 'package-lock.json', 'package.json', 'apps/*/package.json', 'packages/*/package.json') }}" } : d))).length) selfFails.push('arm 11 flags a definition whose key hashes every input');
+}
+// ARM 13 (#6152) — three jobs that check out through the one definition are clean; each way out of it is named.
+{
+  const co = (extra = ''): string => `      - name: ${CHECKOUT_FIRST}
+        id: checkout
+        continue-on-error: true
+        uses: actions/checkout@v1
+        with:
+          fetch-depth: 0
+      - name: ${CHECKOUT_PAUSE}
+        env:
+          CHECKOUT: \${{ steps.checkout.outcome }}
+        run: |
+${CHECKOUT_PAUSE_RUN.split('\n').map((l) => `          ${l}`).join('\n')}
+      - name: ${CHECKOUT_RETRY}
+        if: \${{ steps.checkout.outcome != 'success' }}
+        uses: actions/checkout@v1
+        with:
+          fetch-depth: 0
+${extra}`;
+  const ask = `      - name: ${QUEUE_EXIT_STEP}\n        run: ${QUEUE_EXIT_RUN}\n`;
+  const T = `jobs:\n  engine:\n    steps:\n${co(ask)}      - uses: actions/setup-node@v1\n  gates:\n    steps:\n${co()}`;
+  const gaps = (t: string) => checkoutGaps(parseYamlSubset(t)).problems;
+  const names = (t: string, ...parts: string[]): boolean => t !== T && gaps(t).some((p) => parts.every((x) => p.includes(x)));
+  if (gaps(T).length) selfFails.push(`arm 13 flags jobs that check out through the one definition: ${gaps(T).join('; ')}`);
+  if (checkoutGaps(parseYamlSubset(T)).jobs.join(',') !== 'engine,gates') selfFails.push('arm 13 did not read both sample jobs');
+  const retryAt = `      - name: ${CHECKOUT_RETRY}\n`;
+  if (!names(T.replace(retryAt, `${retryAt}        continue-on-error: true\n`), 'job `engine`', CHECKOUT_RETRY, 'only the first checkout may')) selfFails.push('arm 13 misses a retry that cannot fail the job');
+  if (!names(T.replace('      - uses: actions/setup-node@v1\n', '      - uses: actions/setup-node@v1\n        continue-on-error: true\n'), 'actions/setup-node@v1', 'only the first checkout may')) selfFails.push('arm 13 misses `continue-on-error` on another action');
+  if (!names(T.replace(co(ask), `      - uses: actions/checkout@v1\n${ask}`), 'job `engine`', 'exactly two tries')) selfFails.push('arm 13 misses a job with a bare checkout and no retry');
+  if (!names(T.replace("outcome != 'success'", "outcome == 'cancelled'"), 'job `engine`', 'third step')) selfFails.push('arm 13 misses a retry whose `if:` no longer reads a failure');
+  if (!names(T.replace('          sleep 60\n', ''), 'job `engine`', 'second step')) selfFails.push('arm 13 misses a retry with no wait before it');
+  if (!names(T.replace(/fetch-depth: 0(?=\n {6}- name: This)/, 'fetch-depth: 1'), 'job `engine`', 'two checkouts differ')) selfFails.push('arm 13 misses a retry at another depth');
+  if (!names(T.replace(ask, ''), 'job `engine`', 'does not ask')) selfFails.push('arm 13 misses a job that never asks whether its merge group is still queued');
+  if (!names(T + ask, 'job `gates`', 'never stops early')) selfFails.push('arm 13 lets `gates` stop early');
 }
 // 7. ARM 6 — a retired gate's token is found in a place, and a place without it is clean.
 {
@@ -1930,23 +2277,24 @@ const realSteps = parseSteps(readFileSync(CI_PATH, 'utf8'));
 }
 // THE FOLD BOT (#3698 R1), on the real file.
 {
-  const problems = foldWorkflowGaps(readFileSync(resolve(repo, FOLD_WORKFLOW), 'utf8'));
-  console.log(`    fold bot: ${FOLD_WORKFLOW} checked for its token, its refusals and the fold sequence`);
+  const text = readFileSync(resolve(repo, FOLD_WORKFLOW), 'utf8');
+  const problems = [...foldWorkflowGaps(text), ...foldBotRuns(text)];
+  console.log(`    fold bot: ${FOLD_WORKFLOW} checked for its token, its refusals, its daily run and the fold sequence`);
   if (problems.length) {
     console.error(`\n❌ ${FOLD_WORKFLOW} is out of shape (#3698 R1):\n`);
     for (const p of problems) console.error(`    ${p}`);
     process.exit(1);
   }
 }
-// THE DOCS-ONLY EXEMPTION (#3698 R4), on the real files: the jobs that carry the `if:` are the jobs the aggregator lists.
+// THE DOCS-ONLY EXEMPTION (#3698 R4), on the real files: each exempt job decides for itself, says so, and is on the aggregator's list.
 {
   const problems = exemptionGaps(ciTree, readFileSync(resolve(repo, AGGREGATOR_SCRIPT), 'utf8'));
-  console.log(`    docs-only exemption: ${exemptJobsOf(readFileSync(resolve(repo, AGGREGATOR_SCRIPT), 'utf8'))?.length ?? 0} exempt job(s) checked against ci.yml's \`if:\`, both directions`);
+  console.log(`    docs-only exemption: ${exemptJobsOf(readFileSync(resolve(repo, AGGREGATOR_SCRIPT), 'utf8'))?.length ?? 0} exempt job(s) checked against ci.yml's steps, outputs and decision, both directions`);
   if (problems.length) {
     console.error('\n❌ the docs-only exemption (#3698 R4) is out of shape:\n');
     for (const p of problems) console.error(`    ${p}`);
-    console.error(`\n  ci.yml's jobs carrying \`${EXEMPTION_IF}\` and EXEMPT_JOBS in ${AGGREGATOR_SCRIPT} must name the same`);
-    console.error('  jobs, each a browser job that needs `changes`. Fix whichever file went short.');
+    console.error(`\n  A browser job decides in "${DECISION_STEP}", outputs the answer, and carries \`if: ${EXEMPTION_IF}\``);
+    console.error(`  on every step after it. EXEMPT_JOBS in ${AGGREGATOR_SCRIPT} names the same jobs.`);
     process.exit(1);
   }
 }
@@ -1960,12 +2308,44 @@ const realSteps = parseSteps(readFileSync(CI_PATH, 'utf8'));
     process.exit(1);
   }
 }
-// THE TRIGGERS (#3698 R3), on the real file: pull request, push to main, and the merge queue.
+// THE ACTION PINS (#5999), on every real workflow.
+{
+  const dir = resolve(repo, '.github/workflows');
+  const files = readdirSync(dir).filter((f) => /\.ya?ml$/.test(f)).sort().map((name) => ({ name, text: readFileSync(resolve(dir, name), 'utf8') }));
+  const held = files.filter((f) => !(f.name in UNPINNED_WORKFLOWS));
+  const uses = held.reduce((n, f) => n + (f.text.match(/^\s*(?:- )?uses:/gm)?.length ?? 0), 0);
+  const problems = actionPinGaps(held);
+  for (const [f, why] of Object.entries(UNPINNED_WORKFLOWS)) {
+    const own = files.find((x) => x.name === f);
+    if (!own) problems.push(`UNPINNED_WORKFLOWS names ${f}, which does not exist`);
+    else if (!actionPinGaps([own]).length) problems.push(`${f} is pinned now, so drop it from UNPINNED_WORKFLOWS (${why})`);
+  }
+  // SCOPE FLOOR: ci.yml alone has dozens, so fewer means the files or their `uses:` lines stopped being read.
+  if (!held.some((f) => f.name === 'ci.yml') || uses < 30) problems.push(`only ${uses} \`uses:\` line(s) read, below the floor of 30`);
+  console.log(`    action pins: ${uses} \`uses:\` in ${held.length} workflow(s) checked for a commit SHA and its release (#5999); not checked: ${Object.keys(UNPINNED_WORKFLOWS).join(', ') || 'none'}`);
+  if (problems.length) {
+    console.error('\n❌ a workflow names an action that can change under it (#5999):\n');
+    for (const p of problems) console.error(`    ${p}`);
+    console.error('\n  Pin it as `actions/<name>@<40-character sha> # vX.Y.Z`, the commit the release tag points at.');
+    process.exit(1);
+  }
+}
+// THE TRIGGERS (#3698 R3), on the real file: pull request, the call from `main-push.yml`, and the merge queue.
 {
   const problems = triggerGaps(ciTree);
-  console.log('    triggers: pull_request, push to main and merge_group checked; MERGE_GROUP_BASE_SHA set once, no `if:` reads the event (#4106)');
+  console.log('    triggers: pull_request, workflow_call and merge_group checked; MERGE_GROUP_BASE_SHA set once, no `if:` reads the event (#4106)');
   if (problems.length) {
     console.error('\n❌ ci.yml does not start on every event the merge rule needs (#3698 R3):\n');
+    for (const p of problems) console.error(`    ${p}`);
+    process.exit(1);
+  }
+}
+// THE PUSH TO `main` (#6147), on the real file.
+{
+  const problems = mainPushGaps(parseYamlSubset(readFileSync(resolve(repo, MAIN_PUSH_WORKFLOW), 'utf8')));
+  console.log(`    push to main: ${MAIN_PUSH_WORKFLOW} names the merge-queue run it relies on, or runs ci.yml (#6147)`);
+  if (problems.length) {
+    console.error(`\n❌ ${MAIN_PUSH_WORKFLOW} could report a push green having run nothing (#6147):\n`);
     for (const p of problems) console.error(`    ${p}`);
     process.exit(1);
   }
@@ -2046,6 +2426,19 @@ const realSteps = parseSteps(readFileSync(CI_PATH, 'utf8'));
     for (const p of problems) console.error(`    ${p}`);
     console.error('\n  A job whose cache key drops an input saves its own entry, and after that input changes it restores a stale');
     console.error('  node_modules with every check green. Install through the three steps typed in INSTALL_STEPS, or change them there.');
+    process.exit(1);
+  }
+}
+// ARM 13 (#6152), on the real file: every job checks out through the one definition, then asks about its merge group.
+{
+  const { problems, jobs } = checkoutGaps(ciTree);
+  console.log(`    checkout: ${jobs.length} job(s) checked for the one retry, for \`continue-on-error\` on no other action, and for the merge-queue question`);
+  if (!jobs.length) problems.push('ci.yml has no jobs, so arm 13 read nothing; the scope is lost, not clean');
+  if (problems.length) {
+    console.error(`\n❌ ${problems.length} checkout problem(s) in ci.yml (#6152):\n`);
+    for (const p of problems) console.error(`    ${p}`);
+    console.error('\n  A job checks out through the three steps typed beside `checkoutGaps`, and `continue-on-error` is on the first of');
+    console.error('  them only. Copy the steps from another job, or change the definition there.');
     process.exit(1);
   }
 }

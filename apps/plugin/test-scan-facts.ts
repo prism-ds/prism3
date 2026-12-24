@@ -389,7 +389,7 @@ for (const [label, sel, choice, from] of [
     const log: string[] = [];
     const seen: { from: string; frames: number; layers: number }[] = [];
     let t = 0;
-    const report = await scanForPanel(watched(hostOf(fixture, [...sel]), log), (p) => seen.push(p),
+    const { report } = await scanForPanel(watched(hostOf(fixture, [...sel]), log), (p) => seen.push(p),
       { yieldToHost: async () => undefined, ...(clock === 'real' ? {} : { now: () => (t += 100000) }) });
     const tag = clock === 'real' ? label : `${label}, ${clock}`;
     ok(JSON.stringify(report) === await onePass(fixture, choice as ScopeChoice, [...sel]), `panel/${tag}: the report is the one-pass scan of that scope, byte for byte`);

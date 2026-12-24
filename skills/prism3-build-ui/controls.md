@@ -5,10 +5,10 @@ Part of the `prism3-build-ui` skill. Start at [`SKILL.md`](SKILL.md), which says
 ## Controls, icons and struck text
 
 **Icon names resolve through the brand's icon map.** Component docs name Prism3's icons (`status-warning`, `clear`,
-`show`). When the brand's `<brand>.ai.json` has an `icons` block, look each name up in the block's `map` before you
-draw it: a name the map holds is drawn as the icon it maps to, and `names` lists the set the brand ships. Read the
-block's `coverage` for which icons carry the brand's own art and which still draw Prism3's default (`empty` for the
-required names, `optionalEmpty` for the optional ones). A brand with no `icons` block draws every icon under its own
+`show`). When the brand's `<brand>.ai.json` has an `icons` block, look each name up in `icons.map` before you
+draw it: a name the map holds is drawn as the icon it maps to, and `icons.names` lists the set the brand ships. Read
+`icons.coverage` for which icons carry the brand's own art and which still draw Prism3's default
+(`icons.coverage.empty` for the required names, `icons.coverage.optionalEmpty` for the optional ones). A brand with no `icons` block draws every icon under its own
 Prism3 name. Use only a name that is in the set (rule 1); what each icon is for is in
 `packages/engine/out/components/icon-slots.json`.
 
@@ -18,7 +18,8 @@ lines up with the content edge. At medium and large sizes, the hit area doesn't 
 the box: extend it to `size.md.min-height`, which is never under 44px, with a transparent
 `::before` inset outward and centered on the label. Extend it the same way to
 at least 24×24px at small; no size role names that number, so write it as `24px`. Figma has
-no hit areas, so the design file shows only the label-width box.
+no hit areas, so the design file shows only the label-width box. Password field's Show button is the exception:
+end its hit area at the bottom edge of the label row, not centered, so it doesn't reach into the input box.
 
 ```css
 .flush-button { position: relative; --flush-hit: var(--<root>-size-md-min-height); }

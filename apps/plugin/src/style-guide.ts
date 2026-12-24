@@ -39,10 +39,11 @@
  */
 import { contrast, composite, formatRatio, type RGB } from '@prism3/engine';
 import { ANIMATION_STYLE_SEPARATOR, FORMER_ANIMATION_STYLE_SEPARATOR, SCRIPT_COLLECTION, STYLE_GUIDE_GROUPS, animationGuideOnlyRows, animationReducedWords, styleGuideGroup, styleGuideGroupOf } from '@prism3/engine/figma';
-import { SECTION_HEADER_SET, isTemplateSet, solid } from './file-components';
+import { HEADINGS_SET, SECTION_HEADER_SET, isTemplateSet, solid } from './file-components';
+import { LABEL_SET } from './furniture-templates';
 import { HEADER_VARIANT } from './page-header';
 import { FORMER_TABLE_PAGES, TAXONOMY, allLeaves, leafPageName, movesClause } from './file-taxonomy';
-import { findCellSets, pickVariant, SAMPLE_TEXT, SECONDARY_CELL, SPACING_CELL_SET, SWATCH_SET, TEXT_CELL_SET, stretchSwatches } from './style-guide-cells';
+import { CELL_SETS, findCellSets, pickVariant, SAMPLE_TEXT, SECONDARY_CELL, SPACING_CELL_SET, SWATCH_SET, TEXT_CELL_SET, stretchSwatches } from './style-guide-cells';
 import type { CellNode } from './style-guide-cells';
 import { realYield } from './write-components';
 import { FIGMA_OPACITY_PROPS, FIGMA_POSITION_PROPS, FIGMA_SCALE_PROPS } from './write-animation-styles';
@@ -759,6 +760,8 @@ const spacingRem = (ls: SgTextStyle['letterSpacing']): string =>
  * height that changes with it, and draw no table. Whether the guide should show Arabic is the owner's call, in the PR.
  */
 const isScriptFluid = (v: { name: string }): boolean => /^[^/]+\/script-fluid\//.test(v.name);
+/** A script's cut that a brand or mode moves, and its `brand` twin (#5510): Arabic's, so the guide leaves it out too. */
+const isScriptCut = (v: { name: string }): boolean => /^[^/]+\/(brand\/)?core\/font\/script-style\//.test(v.name);
 const latinOf = (catalog: SgCatalog): SgCatalog => {
   const col = catalog.collections.find((c) => c.name === SCRIPT_COLLECTION);
   const layer = new Map(catalog.variables.filter((v) => v.variableCollectionId === col?.id && /^[^/]+\/script\/font\//.test(v.name)).map((v) => [v.id, v] as const));
@@ -767,7 +770,7 @@ const latinOf = (catalog: SgCatalog): SgCatalog => {
   return {
     ...catalog,
     collections: catalog.collections.filter((c) => c !== col),
-    variables: catalog.variables.filter((v) => v.variableCollectionId !== col.id),
+    variables: catalog.variables.filter((v) => v.variableCollectionId !== col.id && !isScriptCut(v)),
     textStyles: catalog.textStyles?.map((s) => ({ ...s, boundVariables: Object.fromEntries(Object.entries(s.boundVariables ?? {}).flatMap(([field, b]) => {
       const v = b?.id ? layer.get(b.id) : undefined;
       if (!v) return [[field, b]];
@@ -1440,17 +1443,46 @@ const narrow = (tables: SgTable[], notes: string[], want: readonly string[] | un
   return { tables: tables.filter((t) => want.some((name) => hit(t, name))), notes, unmatched };
 };
 
+/** WHAT A GROUND IS LOOKED UP IN (#6126), worked out once per catalog and set of roles: each collection's variables by role
+ *  key, and the variables a trailing path matches. A lookup used to work out every variable's role key again for every
+ *  cell. A catalog is the run's own copy of the file (`readCatalog`), never written to, so the index can't go stale. */
+interface GroundIndex { byKey: Map<string, SgVariable[]>; byTail: Map<string, readonly SgVariable[]> }
+const groundIndexes = new WeakMap<SgCatalog, WeakMap<ReadonlySet<string>, GroundIndex>>();
+const NO_ROLES: ReadonlySet<string> = new Set();
+const groundIndex = (catalog: SgCatalog, roleKeys: ReadonlySet<string>): GroundIndex => {
+  let of = groundIndexes.get(catalog);
+  if (!of) groundIndexes.set(catalog, (of = new WeakMap()));
+  const had = of.get(roleKeys);
+  if (had) return had;
+  const ix: GroundIndex = { byKey: new Map(), byTail: new Map() };
+  for (const v of catalog.variables) {
+    const key = roleKeyOf(v.name, roleKeys);
+    if (key === null) continue;
+    const at = `${v.variableCollectionId}|${key}`;
+    ix.byKey.set(at, [...(ix.byKey.get(at) ?? []), v]);
+  }
+  of.set(roleKeys, ix);
+  return ix;
+};
+/** The variables `find` finds, searched for once under `key`. */
+const hitsOnce = (ix: GroundIndex, key: string, find: () => readonly SgVariable[]): readonly SgVariable[] => {
+  const hits = ix.byTail.get(key) ?? find();
+  ix.byTail.set(key, hits);
+  return hits;
+};
+
 /** A ground or ink the contract names — a role key (`background.primary`) in this collection first, then a
  *  palette step (`neutral.050`) anywhere, by trailing path, the shortest name winning. */
 const groundVar = (catalog: SgCatalog, col: SgCollection, key: string, roleKeys: ReadonlySet<string>, near: string): SgVariable | null => {
+  const ix = groundIndex(catalog, roleKeys);
   // In a two-root collection both roots carry the key; the one sharing the role's root wins.
-  const same = nearest(catalog.variables.filter((v) => v.variableCollectionId === col.id && roleKeyOf(v.name, roleKeys) === key), near);
+  const same = nearest(ix.byKey.get(`${col.id}|${key}`) ?? [], near);
   if (same) return same;
   const tail = key.split('.');
-  const hits = catalog.variables.filter((v) => {
+  const hits = [...hitsOnce(ix, key, () => catalog.variables.filter((v) => {
     const segs = v.name.split('/');
     return segs.length >= tail.length && tail.every((t, i) => segs[segs.length - tail.length + i] === t);
-  });
+  }))];
   hits.sort((a, b) => affinity(b.name, near) - affinity(a.name, near) || a.name.length - b.name.length);
   return hits[0] ?? null;
 };
@@ -1466,15 +1498,16 @@ const nearest = (vs: readonly SgVariable[], near: string): SgVariable | null =>
  */
 const fallbackGround = (catalog: SgCatalog, col: SgCollection, tail: readonly string[], roleKeys: ReadonlySet<string>, near: string): SgVariable | null => {
   const want = tail[0] === 'inverse' ? ['inverse', 'background', 'primary'] : ['background', 'primary'];
-  const inCol = catalog.variables.filter((v) => v.variableCollectionId === col.id);
-  const byKey = nearest(inCol.filter((v) => roleKeyOf(v.name, roleKeys) === want.join('.')), near);
+  const ix = groundIndex(catalog, roleKeys);
+  const byKey = nearest(ix.byKey.get(`${col.id}|${want.join('.')}`) ?? [], near);
   if (byKey) return byKey;
-  return nearest(inCol.filter((v) => {
+  return nearest(hitsOnce(ix, `${col.id}|${want.join('/')}`, () => catalog.variables.filter((v) => {
+    if (v.variableCollectionId !== col.id) return false;
     const segs = v.name.split('/');
     const tailHere = segs.slice(segs.length - want.length);
     // `background/primary` must not match `inverse/background/primary`.
     return want.every((w, i) => tailHere[i] === w) && (want[0] === 'inverse' || segs[segs.length - want.length - 1] !== 'inverse');
-  }), near);
+  })), near);
 };
 
 /**
@@ -1692,12 +1725,15 @@ export interface StyleGuideRun {
   /** Called once with the table count, after the plan is laid and before anything is written (#2828): the plugin saves its
    *  named version here. A rejection ends the run with nothing written. */
   beforeWrite?: (tables: number) => Promise<void>;
+  /** #5826: builds the cell sets the file lacks, once the version is saved: Set up file builds none, so the first run that
+   *  draws a table does. Called only while a set is missing and a table has its page. */
+  buildCells?: () => Promise<void>;
 }
 
 /** Why a skipped table was not drawn, in the summary's words (`styleGuideSummary`), for the page's table list. The page is
  *  named as the list names it, without the taxonomy's "↳" (review of #2171). */
 const SKIP_REASON = (t: { page: string }, reason: 'no-page' | 'no-cells'): string => reason === 'no-cells'
-  ? 'this file has no style-guide cell sets, and Set up file adds them'
+  ? 'this file has no File Components page for the style-guide cells, and Set up file adds it'
   : `this file has no ${t.page.replace(/^↳\s*/, '')} page, and Set up file adds it`;
 
 /**
@@ -2094,6 +2130,18 @@ const fontMeasure = (): ((n: SgNode, axis: Axis) => boolean) => {
     }
     return sizingOf(n, axis) !== 'FIXED' && kids(n).some((k) => content(k, axis));
   };
+  // Which of a grid's tracks hold a cell offering a font-measured size, worked out once per grid and axis (#6119). Asking
+  // it of every cell for every cell read a table of N cells N x N times.
+  const tracks = new Map<SgNode, { w?: Set<number>; h?: Set<number> }>();
+  const fontTracks = (grid: SgNode, axis: Axis): Set<number> => {
+    const had = tracks.get(grid) ?? {};
+    if (had[axis]) return had[axis]!;
+    const at = axis === 'w' ? gridColOf : gridRowOf;
+    const out = new Set<number>();
+    for (const k of kids(grid)) { const i = at(k); if (!out.has(i) && content(k, axis)) out.add(i); }
+    tracks.set(grid, { ...had, [axis]: out });
+    return out;
+  };
   const measured = (n: SgNode, axis: Axis): boolean => {
     const m = memo.get(n) ?? {};
     if (m[axis] !== undefined) return m[axis]!;
@@ -2105,8 +2153,7 @@ const fontMeasure = (): ((n: SgNode, axis: Axis) => boolean) => {
       const sz = sizingOf(n, axis), p = n.parent as SgNode | null | undefined;
       if (sz === 'HUG') out = kids(n).some((k) => content(k, axis));
       else if (sz === 'FILL' && p && read(p, 'layoutMode') === 'GRID') {
-        const at = axis === 'w' ? gridColOf : gridRowOf;
-        out = kids(p).some((k) => at(k) === at(n) && content(k, axis));
+        out = fontTracks(p, axis).has((axis === 'w' ? gridColOf : gridRowOf)(n));
       } else if (sz === 'FILL' && p) out = measured(p, axis);
       else out = false;
     }
@@ -2523,7 +2570,15 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   const out: TableOutcome[] = [];
   const skip = (t: SgTable, reason: 'no-page' | 'no-cells'): void => { out.push({ key: t.key, title: t.title, page: t.page, status: 'skipped', reason }); };
 
-  const sets = findCellSets(api.root);
+  let sets = findCellSets(api.root);
+  let saved = false;
+  const pageNames = new Set(api.root.children.map((p) => p.name));
+  if (run.buildCells && CELL_SETS.some((s) => !sets[s]) && plan.tables.some((t) => pageNames.has(t.page))) {
+    await run.beforeWrite?.(plan.tables.length);
+    saved = true;
+    await run.buildCells();
+    sets = findCellSets(api.root);
+  }
   const swatches = sets[SWATCH_SET] as SgNode | undefined;
   const textCells = sets[TEXT_CELL_SET] as SgNode | undefined;
   if (!swatches || !textCells) {
@@ -2534,7 +2589,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   // A swatch set Set up file built before its squares stretched is brought up to date (#2268), so a member a designer
   // places at any size grows its square with it. A table's fill swatch no longer shows the square (#2336: the instance
   // paints the color edge to edge), so this is the set's repair, not the table's. A set the owner made is never changed.
-  if (plan.tables.length) await run.beforeWrite?.(plan.tables.length);
+  if (plan.tables.length && !saved) await run.beforeWrite?.(plan.tables.length);
   // A TABLE ON A FORMER PAGE MOVES FIRST (#3171, Q3171.7 A), once the version is saved, so the run finds it on its page and
   // updates it there, never drawing a second.
   /** The layers this run could not place (#5136, `placeAt`), named once in its misses. */
@@ -2547,7 +2602,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   const headerSet = allSets.find((n) => n.name === SECTION_HEADER_SET) ?? allSets.find((n) => isTemplateSet(n.name, SECTION_HEADER_SET));
   const headerVariant = headerSet?.children?.find((c) => c.name === HEADER_VARIANT) as SgNode | undefined;
   const spacingSet = sets[SPACING_CELL_SET] as SgNode | undefined;
-  if (!spacingSet && plan.tables.some((t) => t.rows.some((r) => r.specimen?.kind === 'spacing'))) misses.push(`no ${SPACING_CELL_SET} set — dimension rows have no specimen; Set up file adds it`);
+  if (!spacingSet && plan.tables.some((t) => t.rows.some((r) => r.specimen?.kind === 'spacing'))) misses.push(`no ${SPACING_CELL_SET} set — dimension rows have no specimen; it needs the File Components page, which Set up file adds`);
   const styleById = new Map((catalog.textStyles ?? []).map((st) => [st.id, st]));
   const effectById = new Map((catalog.effectStyles ?? []).map((st) => [st.id, st]));
   if (!headerSet) misses.push(`no ${SECTION_HEADER_SET} set — tables have no header; Set up file adds it`);
@@ -2733,7 +2788,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   const groundFor = (row: SgRow, cell: SgCell, collectionId: string): unknown => {
     const col = catalog.collections.find((c) => c.id === collectionId);
     const byPath = (want: string[]): unknown => {
-      const hit = col ? fallbackGround(catalog, col, want, new Set(), row.name) : null;
+      const hit = col ? fallbackGround(catalog, col, want, NO_ROLES, row.name) : null;
       return hit ? variableById.get(hit.id) : undefined;
     };
     if (isInverse(row.name)) return byPath(['inverse', 'background', 'primary']);
@@ -3983,7 +4038,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     const fix = layers.length > 1 ? `make ${named} hug frames sized by left padding, with the bars positioned absolutely` : `make ${named} a hug frame sized by left padding, with any bars positioned absolutely`;
     misses.push(`${all.length} spacing specimen${plural(all.length, ' is', 's are')} not sized, in ${tables} table${plural(tables, '', 's')}. ${SPACING_CELL_SET}: ${fix}. Figma does not let a plugin resize a layer inside an instance.`);
   }
-  for (const [what, ws] of noSet) { const n = ws.length; misses.push(`${n} ${what} spacing specimen${plural(n, ' is', 's are')} not drawn: this file has no ${SPACING_CELL_SET} set, which Set up file adds (${placesOf(ws)})`); }
+  for (const [what, ws] of noSet) { const n = ws.length; misses.push(`${n} ${what} spacing specimen${plural(n, ' is', 's are')} not drawn: this file has no ${SPACING_CELL_SET} set. It needs the File Components page, which Set up file adds (${placesOf(ws)})`); }
   for (const [what, ws] of noLayer) { const n = ws.length; misses.push(`${n} ${what} specimen${plural(n, ' is', 's are')} not bound: the member has no layer this build can size or bind (a Bar, a first frame, or a layer named *-example), so ${plural(n, 'it shows', 'they show')} the cell component's own value (${placesOf(ws)})`); }
   return { tables: out, stale, replaced, deleted, kept, unbound, notes, misses, unmatched: plan.unmatched, ...(relocated.length ? { relocated } : {}),
     groups: { drawn: groupsDrawn, adopted: groupsAdopted, removed: groupsRemoved, rearranged: groupsRearranged }, retired, ...(stopped ? { stopped } : {}) };
@@ -4089,7 +4144,7 @@ export const styleGuideSummary = (r: StyleGuideResult): { ok: boolean; headline:
     parts.push(`${tables(upd.length)} updated in place — ${changes.length ? changes.join('; ') : 'no token changes'}`);
   }
   const noCells = skipped.filter((t) => t.reason === 'no-cells');
-  if (noCells.length) parts.push(`${tables(noCells.length)} skipped — this file has no style-guide cell sets, and Set up file adds them`);
+  if (noCells.length) parts.push(`${tables(noCells.length)} skipped — this file has no File Components page for the style-guide cells, and Set up file adds it`);
   const noPage = [...new Set(skipped.filter((t) => t.reason === 'no-page').map((t) => t.page))];
   for (const p of noPage) parts.push(`${tables(skipped.filter((t) => t.page === p).length)} skipped — this file has no ${p.replace(/^↳\s*/, '')} page, and Set up file adds it`);
   // Superseded tables: the deleted ones by name, since a deletion names its scope; the kept ones grouped by the
@@ -4143,13 +4198,15 @@ export const styleGuideSummary = (r: StyleGuideResult): { ok: boolean; headline:
 };
 
 // ── The Build style guides page (UI redesign S11.2) ───────────────────────────────────────────────────
-/** Whether Set up file has run, as the run needs it (owner decision P8): the swatch and text cell sets, without which
- *  every table is skipped `no-cells`, and both token pages, without which a table is skipped `no-page`. Read once when
- *  the page asks, after `loadAllPagesAsync`. */
+/** Whether Set up file has run (owner decision P8): both token pages, without which a table is skipped `no-page`, and at least
+ *  one template setup builds after its pages, so a setup that stopped at them still reads as not set up. Any one, because a
+ *  template deleted by hand is offered back instead (`setup-incomplete.ts`). The cell sets count for a file from before #5826
+ *  (owner decision 2026-12-22), since when the first run that draws a table builds them. */
 export const isSetUp = (root: StyleGuideApi['root']): boolean => {
-  const sets = findCellSets(root);
   const pages = new Set(root.children.map((p) => p.name));
-  return !!sets[SWATCH_SET] && !!sets[TEXT_CELL_SET] && pages.has(PRIMITIVE_PAGE) && pages.has(SEMANTIC_PAGE);
+  if (!pages.has(PRIMITIVE_PAGE) || !pages.has(SEMANTIC_PAGE)) return false;
+  const made = [SECTION_HEADER_SET, HEADINGS_SET, LABEL_SET, ...CELL_SETS];
+  return (root.findAllWithCriteria({ types: ['COMPONENT_SET'] }) as readonly SgNode[]).some((n) => made.some((name) => isTemplateSet(n.name, name)));
 };
 
 /** Border width and opacity (#2353) are grouped with spacing and size; the effect and gradient styles (#2353 batch 2a)

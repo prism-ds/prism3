@@ -27,6 +27,7 @@
 import { ComponentDef } from '../component-schema';
 import { motionOf } from '../motion-patterns';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { ESCAPE_ALREADY_USED } from '../shared-rules';
 
 export const popover: ComponentDef = {
   id: 'popover',
@@ -307,6 +308,14 @@ export const popover: ComponentDef = {
     labelPattern: 'A title, when there is one, names what the popover holds in a few words ("Shipping details"), in sentence case. The trigger says what it opens.',
   },
 
+  // #5072 (batch 4; names approved 2026-12-07 on #5078). The title wraps and only the body scrolls. "A few words" is not a number,
+  // so no budget. The footer states no overflow, as Dialog's actions do not: its Button group lays the buttons out.
+  contentModel: {
+    title: { kind: 'text', overflow: 'wrap' },
+    children: { kind: 'region', part: 'body', overflow: 'scroll' },
+    footer: { kind: 'items' },
+  },
+
   docs: {
     usage: 'Use a Popover for content the user asks for that belongs next to the control that opened it: a few details, a short form such as a filter or a date, a set of links, or the explanation behind an info button. It opens on a press and leaves the page usable. For a decision the user must make before going on, use a Dialog; for a hint on hover, a tooltip; for a list of actions, a Menu.',
     do: [
@@ -318,6 +327,8 @@ export const popover: ComponentDef = {
     implementation: [
       'Leave focus on the trigger when it only shows information',
       'Return focus to the trigger when Escape closes it',
+      'When it only shows information, write that into a polite live region (`role="status"`) as it opens; otherwise a screen reader says only "expanded"',
+      ESCAPE_ALREADY_USED,
     ],
     dont: [
       'Open a popover on hover. Use a tooltip for a hint.',

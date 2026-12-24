@@ -62,11 +62,11 @@ jobs:
         lane: [1, 2, 3, 4, 5, 6]
     steps:
       # From here to the Chromium install, the same steps as ci.yml's `chrome` job, in the same order.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: npm
@@ -86,18 +86,18 @@ jobs:
           echo "image=${ImageOS:-unknown}" >> "$GITHUB_OUTPUT"
           echo "image-version=${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
       - name: Cache the Playwright browser (#2323)
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       - name: Cache Chromium's system packages (#2951)
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/prism3-apt/*.deb
           key: chromium-debs-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}-${{ steps.playwright.outputs.image-version }}
           restore-keys: chromium-debs-${{ steps.playwright.outputs.image }}-${{ steps.playwright.outputs.version }}-
       - name: "Install Chromium for the browser gates (#2323)"
-        timeout-minutes: 15
+        timeout-minutes: 25
         run: bash .github/scripts/install-chromium.sh
 
       # The repetitions. The script stops starting new ones when the next would overrun STALL_MINUTES (at most 60), and kills
@@ -111,7 +111,7 @@ jobs:
 
       - name: Upload the stall report
         if: ${{ always() && hashFiles('apps/studio/chrome-record/stall-stress/hits/**') != '' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: stall-report-${{ matrix.lane }}
           path: apps/studio/chrome-record/stall-stress/hits/
@@ -121,7 +121,7 @@ jobs:
       # after its record was first written still uploads it; the tally names any lane that uploaded nothing.
       - name: Upload the lane's runs
         if: ${{ always() && hashFiles('apps/studio/chrome-record/stall-stress/runs.json') != '' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: runs-${{ matrix.lane }}
           path: apps/studio/chrome-record/stall-stress/runs.json
@@ -141,13 +141,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: |
             .github/scripts
             .github/workflows
       # With no `runs-*` artifact at all the download may fail; the tally still has to name every lane as missing.
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         continue-on-error: true
         with:
           pattern: runs-*

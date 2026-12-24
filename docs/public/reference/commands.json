@@ -60,7 +60,7 @@
         {
           "name": "list_levers",
           "title": "List brand controls",
-          "description": "List every brand field theme_brand accepts: the levers (typed, with enums, defaults and ranges) and the non-lever fields (id, modes, per-mode overrides). Call first; pass `summary: true` for the compact form (about 7,000 characters: each field's key, control, range or options and default, without the prose). Pass `describe` with field names for those fields' full schema descriptions instead.",
+          "description": "List every brand field theme_brand accepts: the levers (typed, with enums, defaults and ranges) and the non-lever fields (id, modes, per-mode overrides). Call it before you author a brand, not to build UI for one; pass `summary: true` for the compact form (about 7,000 characters: each field's key, control, range or options and default, without the prose). Pass `describe` with field names for those fields' full schema descriptions instead.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -172,7 +172,7 @@
         {
           "name": "theme_brand",
           "title": "Generate a design-token system",
-          "description": "Generate a full design-token system from a brand input, and verify it. Returns the contrast-contract results (every declared a11y pair, computed on the resolved colors across all modes, each failure as { role, mode, ratio, against, min }), alias integrity, and the decisions log by default. The DTCG token tree and the .ai.json agent metadata are OPT-IN via `include` because they are large — for a four-mode brand they measure roughly 440,000 and 565,000 characters respectively (~250,000 tokens combined). Arguments: { brand, include }; the plugin's agent link takes the same object as `input`. Call list_levers to see the controls, or validate_brand to check an input first. Each field description in the `brand` schema below is a one-line summary; list_levers with `describe` returns the full text.",
+          "description": "Generate a full design-token system from a brand input, and verify it. Returns the contrast-contract results (every declared a11y pair, computed on the resolved colors across all modes, each failure as { role, mode, ratio, against, min }), alias integrity, and the decisions log by default. The DTCG token tree and the .ai.json agent metadata are OPT-IN via `include` because they are large — for a four-mode brand they measure roughly 440,000 and 565,000 characters respectively (~250,000 tokens combined). Arguments: { brand, include }; the plugin's agent link takes the same object as `input`. Call list_levers to see the controls, or validate_brand to check an input first. The `brand` schema below describes its required fields in one line each, and gives an optional field's type, values and default only. list_levers says what each field does, and list_levers with `describe` returns a field's full text.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -213,7 +213,7 @@
                 },
                 "contracts": {
                   "type": "object",
-                  "description": "Every declared contrast pair across every mode: how many were checked, how many pass, and each failure.",
+                  "description": "Every contrast check in every mode: how many ran, how many pass, and each failure.",
                   "properties": {
                     "checks": {
                       "type": "number"
@@ -224,7 +224,7 @@
                     "failures": {
                       "type": "array",
                       "items": {
-                        "type": "string"
+                        "type": "object"
                       }
                     }
                   },
@@ -296,7 +296,7 @@
         {
           "name": "score_consumption",
           "title": "Score how an agent used the tokens",
-          "description": "Score generated output against a brand's token system — the check that closes the loop after theme_brand. Give it the token refs your output used and, optionally, the foreground/background pairs it put together. Returns: invented-token rate (refs naming tokens that do not exist), primitive-leak rate (refs reaching past the semantic layer into raw palette/dimension/font tiers), and contrast-contract compliance for every pair across every mode. Deterministic — no model judgment involved.",
+          "description": "Check generated output against a brand's token system. Give it the token refs your output used and, optionally, the foreground/background pairs it put together. Returns: invented-token rate (refs naming tokens that do not exist), primitive-leak rate (refs reaching past the semantic layer into raw palette/dimension/font tiers), and contrast-contract compliance for every pair across every mode.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -312,7 +312,7 @@
                     ]
                   }
                 ],
-                "description": "The same BrandInput you passed to theme_brand — see that tool for the full input schema. Or \"ref-legacy\", the reference brand, which has no BrandInput: it is scored from its committed tokens."
+                "description": "The BrandInput theme_brand takes: its schema is there. Or \"ref-legacy\", the reference brand, which has no BrandInput: it is scored from its committed tokens."
               },
               "refs": {
                 "type": "array",
@@ -362,7 +362,7 @@
               "properties": {
                 "consumption": {
                   "type": "object",
-                  "description": "total / valid / invented / inventedRate / primitiveLeaks / primitiveLeakRate / canonical / suggestions. inventedRate divides by total, and primitiveLeakRate by valid; each is 0 when its divisor is 0. canonical gives the token path each CSS custom property resolved to. suggestions gives the nearest real name for an invented ref when one is close, in the spelling it was written in."
+                  "description": "total / valid / invented / inventedRate / primitiveLeaks / primitiveLeakRate / canonical / suggestions / alternatives. inventedRate divides by total, and primitiveLeakRate by valid; each is 0 when its divisor is 0. canonical gives each CSS property's token path. suggestions gives the real name an invented ref stands for, as it was written; alternatives lists them when several fit."
                 },
                 "contracts": {
                   "type": "object",
@@ -380,7 +380,7 @@
         {
           "name": "theme_from_brief",
           "title": "Generate from a markdown brief",
-          "description": "Generate a token system from a design.md brief — YAML frontmatter — instead of a hand-assembled BrandInput. The natural entry point when working from a written brand description rather than known numbers: it parses the brief in either dialect (engine-native frontmatter, or the standard shape: a flat colors: hex map, typography tokens and an optional x-prism3: block), reports the BrandInput it derived, and returns the same verification payload as theme_brand (with the same opt-in `include`). For a standard brief it also returns dialect: \"standard\", how each color was classified (classification), the x-prism3 keys it applied (xApplied), and what it skipped (xWarnings): unknown x-prism3 keys, and typography faces it does not read. Call theme_brand directly when you already hold exact values.",
+          "description": "Generate a token system from a design.md brief — YAML frontmatter — instead of a hand-assembled BrandInput. It parses either dialect (engine-native frontmatter, or the standard shape: a flat colors: hex map, typography tokens and an optional x-prism3: block), reports the BrandInput it derived, and returns the same result as theme_brand (with the same opt-in `include`). For a standard brief it also returns dialect: \"standard\", how each color was classified (classification), the x-prism3 keys it applied (xApplied), and what it skipped (xWarnings): unknown x-prism3 keys, and typography faces it does not read. Call theme_brand directly when you already hold exact values.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -421,7 +421,7 @@
                 },
                 "contracts": {
                   "type": "object",
-                  "description": "Every declared contrast pair across every mode: how many were checked, how many pass, and each failure.",
+                  "description": "Every contrast check in every mode: how many ran, how many pass, and each failure.",
                   "properties": {
                     "checks": {
                       "type": "number"
@@ -432,7 +432,7 @@
                     "failures": {
                       "type": "array",
                       "items": {
-                        "type": "string"
+                        "type": "object"
                       }
                     }
                   },
@@ -509,13 +509,13 @@
         {
           "name": "export_theme",
           "title": "Write the token system to disk",
-          "description": "Generate a brand and WRITE its artifacts to a directory, returning a manifest of what was written — never the content. Use this instead of theme_brand include:[\"tokens\"] whenever you want the actual files: the DTCG tree alone is roughly 440,000 characters for a four-mode brand, which no tool result should carry. Files carry the names the CLI writes. \"tokens\" writes <id>.tokens.json (the full DTCG tree), <id>.base.tokens.json and one <id>.<mode>.overlay.tokens.json per other mode (the set a multi-mode code build reads); \"aiMetadata\" writes <id>.ai.json; \"figma\" writes a figma/ directory of Figma collection files; \"componentSpecs\" writes <id>.component-contracts.json (every component contract, with the brand's settings resolved), <id>.component-defs.json (the same file under its old name) and <id>.component-defs.specs.json (the same in the Specs format). \"shadcn\" writes shadcn/<id>.css (the shadcn/ui theme's light and dark variables) and shadcn/<id>.registry-item.json (the registry item a shadcn/ui project installs, with the full-strength focus ring); \"tailwind\" writes tailwind/<id>.theme.css (a Tailwind v4 theme); \"css\" writes css/<id>.css (every token as a CSS custom property, with a block for each mode). `include` replaces the default [\"tokens\", \"aiMetadata\", \"figma\"]; for everything, pass all seven. For one release each file is also written under its old unprefixed name (tokens.json, ai-metadata.json, component-contracts.json, component-defs.json, component-defs.specs.json). `consumer: true` writes the clean handoff set instead: no <id>.tokens.json and no tokens.json, only the base and overlay files, and <id>.ai.json names <id>.base.tokens.json as its companion. Arguments: { brand, outDir, include, consumer }. `outDir` must be a RELATIVE path. Requires a host that granted filesystem access; returns an error if not.",
+          "description": "Generate a brand and WRITE its files to a directory, returning a list of what was written. For one component or a few tokens, use get_component and get_tokens: the DTCG tree alone is roughly 440,000 characters for a four-mode brand. \"tokens\" writes <id>.tokens.json (the full DTCG tree), <id>.base.tokens.json and one <id>.<mode>.overlay.tokens.json per other mode (what a multi-mode build reads), plus the overlays a media query applies: <id>.reduced-motion.media.tokens.json, and <id>.mobile.media.tokens.json with an <id>.mobile.<mode>.media.tokens.json for a mode whose phone sizes differ (an unchanged old one is removed, listed in `removed`; an edited one stays, in `kept`; see `.<id>.export-record.json`); \"aiMetadata\" writes <id>.ai.json; \"figma\" writes a figma/ directory of Figma collection files; \"componentSpecs\" writes <id>.component-contracts.json (every component contract, for this brand), <id>.component-defs.json (its old name) and <id>.component-defs.specs.json (the Specs format); \"shadcn\" writes shadcn/<id>.css and shadcn/<id>.registry-item.json (the item a shadcn/ui project installs); \"tailwind\" writes tailwind/<id>.theme.css (a Tailwind v4 theme); \"css\" writes css/<id>.css (every token as a custom property, per mode). `include` replaces the default. For one release each file is also written under its old unprefixed name. Needs a host that granted filesystem access.",
           "inputSchema": {
             "type": "object",
             "properties": {
               "brand": {
                 "type": "object",
-                "description": "The same BrandInput you would pass to theme_brand — see that tool for the full input schema."
+                "description": "The BrandInput theme_brand takes: its schema is there."
               },
               "outDir": {
                 "type": "string",
@@ -523,7 +523,7 @@
               },
               "include": {
                 "type": "array",
-                "description": "Artifact families to write, replacing the default [\"tokens\", \"aiMetadata\", \"figma\"]. componentSpecs, shadcn, tailwind and css are written only when named, so pass all seven for everything.",
+                "description": "Artifact families to write, replacing the default [\"tokens\", \"aiMetadata\", \"figma\"]. For everything, pass all seven.",
                 "items": {
                   "type": "string",
                   "enum": [
@@ -539,7 +539,7 @@
               },
               "consumer": {
                 "type": "boolean",
-                "description": "true writes the clean handoff set a client team receives: the base and overlay token files, with no single-file tree and no unprefixed legacy copy, and the .ai.json names the base file as its companion. Default false: the single-file tree an agent reads, beside the base and overlay set."
+                "description": "true writes the handoff set a client team receives: the base, overlay and media overlay token files, with no single-file tree and no old names, and an .ai.json that names the base file. Default false."
               }
             },
             "required": [
@@ -554,6 +554,10 @@
               "properties": {
                 "outDir": {
                   "type": "string"
+                },
+                "directory": {
+                  "type": "string",
+                  "description": "The absolute path the files are in."
                 },
                 "total": {
                   "type": "number",
@@ -585,6 +589,13 @@
                   "items": {
                     "type": "string"
                   }
+                },
+                "contracts": {
+                  "type": "object"
+                },
+                "note": {
+                  "type": "string",
+                  "description": "What the shadcn or tailwind theme leaves out, when the brand has no Dark mode."
                 }
               },
               "required": [
@@ -599,13 +610,13 @@
         {
           "name": "validate_brand",
           "title": "Validate a brand input",
-          "description": "Validate a BrandInput against the engine schema and the engine's own input refusals, WITHOUT generating tokens. Returns { valid, errors } — a fast pre-flight before theme_brand. Arguments: { brand }, the same argument theme_brand takes; see that tool for the full input schema. A bare BrandInput, with no `brand` key, is still accepted for one release.",
+          "description": "Validate a BrandInput against the engine schema and the engine's own input refusals, WITHOUT generating tokens. Returns { valid, errors }. A bare BrandInput, with no `brand` key, is still accepted for one release.",
           "inputSchema": {
             "type": "object",
             "properties": {
               "brand": {
                 "type": "object",
-                "description": "The same BrandInput you pass to theme_brand — see that tool for the full input schema."
+                "description": "The BrandInput theme_brand takes: its schema is there."
               }
             },
             "required": [
@@ -639,7 +650,7 @@
         {
           "name": "list_components",
           "title": "List the components",
-          "description": "List every component the system defines: its id, name, one-line summary and status. About 13,000 characters. Call it before composing UI, then call get_component for each component you place, so you build from the contract rather than from what a component usually looks like elsewhere.",
+          "description": "List every component the system defines: its id, name, one-line summary and status. About 13,000 characters. Call it before composing UI, then call get_component for each component you place.",
           "inputSchema": {
             "type": "object",
             "properties": {},
@@ -693,13 +704,20 @@
         {
           "name": "get_component",
           "title": "Get one component's contract",
-          "description": "One component's contract: its props with their allowed values and defaults, its variants and states, each part with the tokens it may bind (grouped by the property it binds), what its props hold (contentModel: each content prop's kind, length budget and what happens when it does not fit, where the component has one) and how to write them (content), when to use it and when not (whenToUse, avoidWhen), its partners, and its motion: the motion.* tokens it binds and its motion patterns, each track naming the preset it plays on. Pass `brand`, the same BrandInput theme_brand takes, to resolve it for that brand: the token names the brand's settings bind, and `values`, each named token's value (a color as a hex per mode). Without `brand` the answer is brand-neutral: token names at the default settings. Take the id from list_components; an unknown id is refused, with the nearest ids. At most 25,000 characters.",
+          "description": "One component's contract: its props with their allowed values and defaults, its variants and states, each part's tokens and the size, state or other variant each is for ({ \"size=small|medium\": \"space.100\" }), its accessibility rules, what its props hold and how to write them, when to use it and when not, its partners and its motion. Pass `variant` for one variant alone, in about a tenth of the length. Pass `brand`, the same BrandInput theme_brand takes, to resolve it for that brand: the token names the brand's settings bind, and `values`, each named token's value (a color as a hex per mode). Without it, token names at the default settings. Take the id from list_components; an unknown id is refused, with the nearest ids. At most 25,000 characters.",
           "inputSchema": {
             "type": "object",
             "properties": {
               "id": {
                 "type": "string",
                 "description": "A component id from list_components, such as \"button\"."
+              },
+              "variant": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "Optional. One variant, such as { \"size\": \"large\", \"state\": \"hover\", \"leading\": \"true\" }. An axis you leave out takes its default, or the nearest value that goes with the rest; the answer's variant names them all."
               },
               "brand": {
                 "anyOf": [
@@ -713,7 +731,7 @@
                     ]
                   }
                 ],
-                "description": "Optional. The same BrandInput you pass to theme_brand — see that tool for the full input schema. Or \"ref-legacy\", the reference brand, which has no BrandInput: its names and values come from its committed tokens."
+                "description": "Optional. The BrandInput theme_brand takes: its schema is there. Or \"ref-legacy\", the reference brand, which has no BrandInput: its names and values come from its committed tokens."
               }
             },
             "required": [
@@ -742,7 +760,7 @@
                 },
                 "props": {
                   "type": "array",
-                  "description": "The code API: each prop with its type, allowed values, default and whether it is required."
+                  "description": "The code API."
                 },
                 "variants": {
                   "type": "object",
@@ -756,7 +774,20 @@
                 },
                 "parts": {
                   "type": "array",
-                  "description": "Each part: its path, kind, when it is present, and the tokens it may bind, by property."
+                  "description": "Each part: its path, kind and when it is present; tokens, by property: one, or a map of condition to token; fixed, the same for a size no token holds."
+                },
+                "variant": {
+                  "type": "object"
+                },
+                "accessibility": {
+                  "type": "object"
+                },
+                "omitted": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "What was left out to stay under the limit; pass variant for the values."
                 },
                 "values": {
                   "type": "object",
@@ -764,11 +795,11 @@
                 },
                 "contentModel": {
                   "type": "object",
-                  "description": "Where the component has one: each content prop, by name, with its kind, whether it is required, its length budget and what happens when it does not fit (overflow); a list adds the components it accepts and their count, a text or region the part it lands in."
+                  "description": "Each content prop's kind, length budget and overflow."
                 },
                 "content": {
                   "type": "object",
-                  "description": "Copy guidance for a writer, per pattern (labelPattern, errorPattern and the like), where the component has any."
+                  "description": "Copy guidance for a writer."
                 },
                 "whenToUse": {
                   "type": "string"
@@ -782,7 +813,7 @@
                 },
                 "motion": {
                   "type": "object",
-                  "description": "The motion prose, the motion.* tokens it binds and, where the component has them, its motion patterns (with brand, the brand's overrides applied)."
+                  "description": "The motion prose, the motion.* tokens it binds and its motion patterns."
                 },
                 "digest": {
                   "type": "string",
@@ -792,15 +823,73 @@
               "required": [
                 "id",
                 "name",
-                "props",
-                "parts",
-                "partners",
-                "motion"
+                "parts"
               ]
             },
             "text": "the same object as JSON in content[0].text"
           },
           "source": "packages/engine/mcp.ts#name: 'get_component'"
+        },
+        {
+          "name": "get_tokens",
+          "title": "Look up tokens",
+          "description": "Look up a brand's tokens by name. A token (color.text.secondary, or its CSS name) returns its value in every mode, its CSS name, when to use it and its contrast. A group (radius, color.text, type.title) returns each token in it with its value and when to use it. Ask for several at once.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "brand": {
+                "anyOf": [
+                  {
+                    "type": "object"
+                  },
+                  {
+                    "type": "string",
+                    "enum": [
+                      "ref-legacy"
+                    ]
+                  }
+                ],
+                "description": "The BrandInput theme_brand takes, or \"ref-legacy\"."
+              },
+              "names": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Token or group names, such as [\"radius\", \"color.text.secondary\"]."
+              }
+            },
+            "required": [
+              "brand",
+              "names"
+            ],
+            "additionalProperties": false
+          },
+          "output": {
+            "structuredContent": {
+              "type": "object",
+              "properties": {
+                "tokens": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                },
+                "omitted": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Names left out to keep the answer short: ask for them again."
+                }
+              },
+              "required": [
+                "tokens"
+              ]
+            },
+            "text": "the same object as JSON in content[0].text"
+          },
+          "source": "packages/engine/mcp.ts#name: 'get_tokens'"
         }
       ]
     },
@@ -885,7 +974,7 @@
         },
         {
           "name": "figma_run",
-          "description": "Run one agent-link command in the connected plugin and return its result envelope (v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, result {verdict, data, logs} | error, progress). Commands: status, apply-theme, build-components, file-setup, style-guide, prune, readback, update-components, update-file, capture-baseline, adopt-members, draw-specs, inspect, component-keys, audit-frames, snapshot, activity, panels-clean, context, set-override, add-queue, updates-off, panels-add, docs-select, style-guide-select, set-properties, swap-instances, restyle-text, size-usage, rename-layers, set-layout, annotate, set-text. The plugin runs it through the same handler the panel's button reaches. 'prune' with confirm: true deletes — preview with confirm: false first, and echo its previewHash. apply-theme and prune take the brand as args.input, the object the engine's MCP tools call `brand`. A call that times out leaves the command running in the plugin: don't send it again. Its error names the run's id, and figma_result returns the result once it lands. The run ends, timed out, if the plugin sends nothing for it for timeoutMs plus the bridge's grace. A client with tasks can run this as a task instead, and read the result from it.",
+          "description": "Run one agent-link command in the connected plugin and return its result envelope (v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, fileName, result {verdict, data, logs} | error, progress). fileName is the Figma file it ran in: check it is the one you mean. Commands: status, apply-theme, build-components, file-setup, style-guide, prune, readback, update-components, update-file, capture-baseline, adopt-members, draw-specs, inspect, component-keys, audit-frames, snapshot, activity, panels-clean, context, set-override, add-queue, updates-off, panels-add, docs-select, style-guide-select, set-properties, swap-instances, restyle-text, size-usage, rename-layers, set-layout, annotate, set-text, stop-run. The plugin runs it through the same handler the panel's button reaches. 'prune' with confirm: true deletes — preview with confirm: false first, and echo its previewHash. apply-theme and prune take the brand as args.input, the object the engine's MCP tools call `brand`. A call that times out leaves the command running in the plugin: don't send it again. Its error names the run's id, and figma_result returns the result once it lands. The run ends, timed out, if the plugin sends nothing for it for timeoutMs plus the bridge's grace. A client with tasks can run this as a task instead, and read the result from it.",
           "execution": {
             "taskSupport": "optional"
           },
@@ -928,6 +1017,7 @@
                   "set-layout",
                   "annotate",
                   "set-text",
+                  "stop-run",
                   "run-code",
                   "scan-facts"
                 ],
@@ -935,7 +1025,7 @@
               },
               "args": {
                 "type": "object",
-                "description": "status: Record<string, never>; apply-theme: { input: BrandInput; collisions?: Record<string, 'skip' | 'rename'> }; build-components: { def?: string }; file-setup: Record<string, never>; style-guide: StyleGuideOptions; prune: { input: BrandInput; confirm: false } | { input: BrandInput; confirm: true; previewHash: string }; readback: Record<string, never>; update-components: { def?: string; confirm: false; choices?: UpdateChoiceArgs } | { def?: string; confirm: true; previewHash: string; choices?: UpdateChoiceArgs }; update-file: { confirm: boolean; previewHash?: string; choices?: UpdateChoiceArgs }; capture-baseline: { def?: string }; adopt-members: { def?: string }; draw-specs: { def?: string }; inspect: { ids: string[]; depth?: number; fields?: Array<'props' | 'bindings' | 'styles' | 'layout' | 'text'>; maxNodes?: number }; component-keys: { names?: string[]; sets?: boolean }; audit-frames: { ids: string[]; legacy?: { textStyles?: string[]; components?: string[]; variablePrefixes?: string[] }; nameRule?: string }; snapshot: { id: string; scale?: number }; activity: { since?: number; limit?: number }; panels-clean: { confirm?: boolean; of?: 'specs' }; context: Record<string, never>; set-override: { changes: OverrideChange[]; confirm: false } | { changes: OverrideChange[]; confirm: true; previewHash: string }; add-queue: { ids: string[]; on: boolean }; updates-off: { def: string; off: boolean }; panels-add: Record<string, never>; docs-select: { output: 'usage-panels' | 'specs'; choice?: 'none' | 'all' | 'chosen'; add?: string[]; remove?: string[] }; style-guide-select: { tables?: string[] | null; view?: string | null; add?: boolean; choice?: 'none' | 'all' | 'chosen' }; set-properties: { version: string; edits: Array<{ id: string; props: Record<string, string | boolean | { key: string }> }>; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }; swap-instances: { version: string; swaps: Array<{ id: string; to: { key: string } | { localId: string } }>; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }; restyle-text: { version: string; ids: string[]; mode: 'instance-counterpart' | 'match-style'; styleKeys?: string[]; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }; size-usage: { defs?: string[] }; rename-layers: { version: string; renames: Array<{ id: string; name: string }>; confirm?: boolean; previewHash?: string; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number } | { version: string; ids: string[]; rule: 'component-name'; confirm?: boolean; previewHash?: string; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }; set-layout: { version: string; edits: Array<{ id: string; itemSpacing?: string; padding?: { top?: string; right?: string; bottom?: string; left?: string }; sizing?: { h?: 'FILL' | 'HUG' | 'FIXED'; v?: 'FILL' | 'HUG' | 'FIXED' } }>; confirm?: boolean; previewHash?: string; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }; annotate: { version: string; add?: Array<{ id: string; label: string }>; update?: Array<{ id: string; index: number; label: string }>; remove?: Array<{ id: string; index: number }>; confirm?: boolean; previewHash?: string; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }; set-text: { version: string; edits: Array<{ id: string; characters: string }>; confirm?: boolean; previewHash?: string; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }. Record<string, never> means send {}. Each field's meaning: docs/public/reference/commands.json."
+                "description": "status: Record<string, never>; apply-theme: { input: BrandInput; collisions?: Record<string, 'skip' | 'rename'> }; build-components: { def?: string }; file-setup: Record<string, never>; style-guide: StyleGuideOptions; prune: { input: BrandInput; confirm: false } | { input: BrandInput; confirm: true; previewHash: string }; readback: Record<string, never>; update-components: { def?: string; confirm: false; choices?: UpdateChoiceArgs } | { def?: string; confirm: true; previewHash: string; choices?: UpdateChoiceArgs }; update-file: { confirm: boolean; previewHash?: string; choices?: UpdateChoiceArgs }; capture-baseline: { def?: string }; adopt-members: { def?: string }; draw-specs: { def?: string }; inspect: { ids: string[]; depth?: number; fields?: Array<'props' | 'bindings' | 'styles' | 'layout' | 'text'>; maxNodes?: number }; component-keys: { names?: string[]; sets?: boolean }; audit-frames: { ids: string[]; legacy?: { textStyles?: string[]; components?: string[]; variablePrefixes?: string[] }; nameRule?: string }; snapshot: { id: string; scale?: number }; activity: { since?: number; limit?: number }; panels-clean: { confirm?: boolean; of?: 'specs' }; context: Record<string, never>; set-override: { changes: OverrideChange[]; confirm: false } | { changes: OverrideChange[]; confirm: true; previewHash: string }; add-queue: { ids: string[]; on: boolean }; updates-off: { def: string; off: boolean }; panels-add: Record<string, never>; docs-select: { output: 'usage-panels' | 'specs'; choice?: 'none' | 'all' | 'chosen'; add?: string[]; remove?: string[] }; style-guide-select: { tables?: string[] | null; view?: string | null; add?: boolean; choice?: 'none' | 'all' | 'chosen' }; set-properties: { version: string; edits: Array<{ id: string; props: Record<string, string | boolean | { key: string }> }>; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }; swap-instances: { version: string; swaps: Array<{ id: string; to: { key: string } | { localId: string } }>; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }; restyle-text: { version: string; ids: string[]; mode: 'instance-counterpart' | 'match-style'; styleKeys?: string[]; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }; size-usage: { defs?: string[] }; rename-layers: { version: string; renames: Array<{ id: string; name: string }>; confirm?: boolean; previewHash?: string; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number } | { version: string; ids: string[]; rule: 'component-name'; confirm?: boolean; previewHash?: string; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }; set-layout: { version: string; edits: Array<{ id: string; itemSpacing?: string; padding?: { top?: string; right?: string; bottom?: string; left?: string }; sizing?: { h?: 'FILL' | 'HUG' | 'FIXED'; v?: 'FILL' | 'HUG' | 'FIXED' } }>; confirm?: boolean; previewHash?: string; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }; annotate: { version: string; add?: Array<{ id: string; label: string }>; update?: Array<{ id: string; index: number; label: string }>; remove?: Array<{ id: string; index: number }>; confirm?: boolean; previewHash?: string; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }; set-text: { version: string; edits: Array<{ id: string; characters: string }>; confirm?: boolean; previewHash?: string; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }; stop-run: { id: string }. Record<string, never> means send {}. Each field's meaning: docs/public/reference/commands.json."
               },
               "timeoutMs": {
                 "type": "number",
@@ -1021,7 +1111,7 @@
       "source": "apps/plugin/src/agent-protocol.ts#AgentCommand"
     },
     "result": {
-      "shape": "{ v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, result: { verdict, data, logs } | error: { code, message }, progress?, stopped?: { by: person, at } }",
+      "shape": "{ v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, fileName, result: { verdict, data, logs } | error: { code, message }, progress?, stopped?: { by: person, at } }",
       "source": "apps/plugin/src/agent-protocol.ts#AgentResult"
     },
     "transports": {
@@ -1071,7 +1161,7 @@
       },
       {
         "code": "bad-args",
-        "meaning": "`args` is not the shape that cmd takes.",
+        "meaning": "`args` is not the shape that cmd takes, or holds a key it doesn't take, or an argument was sent beside `args`. The message names it, and nothing ran.",
         "source": "apps/plugin/src/agent-protocol.ts#AgentErrorCode.bad-args"
       },
       {
@@ -1093,6 +1183,11 @@
         "code": "busy",
         "meaning": "A run of the same write was already going, the panel's or an agent's, so this one was not run (#1957).",
         "source": "apps/plugin/src/agent-protocol.ts#AgentErrorCode.busy"
+      },
+      {
+        "code": "newer-file",
+        "meaning": "A newer release of Prism3 wrote this file, so this build writes nothing to it. The message names both and says how to update. The reads still answer.",
+        "source": "apps/plugin/src/agent-protocol.ts#AgentErrorCode.newer-file"
       }
     ],
     "commands": [
@@ -1251,15 +1346,11 @@
             "source": "apps/plugin/src/agent-protocol.ts#parseCommand.update-components"
           },
           {
+            "computed": "choices",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.update-components"
+          },
+          {
             "message": "update-components with confirm: true needs args.previewHash: the previewHash its check returned",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.update-components"
-          },
-          {
-            "computed": "choices",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.update-components"
-          },
-          {
-            "computed": "choices",
             "source": "apps/plugin/src/agent-protocol.ts#parseCommand.update-components"
           }
         ],
@@ -1268,7 +1359,7 @@
       {
         "name": "update-file",
         "args": "{ confirm: boolean; previewHash?: string; choices?: UpdateChoiceArgs }",
-        "description": "The Updates drawer's Update file for the sets in the Queue's Components · out of date group, planned by the panel's own rules: the sets that group lists (plus the Usage panels group), checked as the drawer checks them, against the file's stored brand. `confirm: false` (or absent) writes nothing; its result data `updateFile` carries { mode: check, previewHash, updates, groups { toAdd, due, blocked, kept, off, notChecked, panels, guides (style-guide table keys), specs (component ids), cover (missing or stale once a cover is added, else null) }, due: { <set>: why }, sets: each set as the check reads it, missing, refused }. `confirm: true` must echo that `previewHash`, checks again and refuses when the file moved, then updates the `updates` sets as the panel's Update file does, then draws the tables `groups.guides` lists with Docs' saved options, then the specs `groups.specs` lists. `choices` are `update-components`' (default: keep hand edits); a Kept edits set joins the run when `choices.sets` gives it overwrite or accept, as its own choice does in the drawer, so send the same `choices` to the check and its confirm. It runs nothing else in the Queue: File, Theme and Components · added are `file-setup`, `apply-theme` and `build-components`. #5006: while usage panels are added and the file has no `_Doc-block` and lacks sets it is made from, the drawer builds those first; this does not, so it leaves the Usage panels group out of `updates` (still listed in `groups.panels`), and its data carries `panelsLeftOut` { sets, lacks, run: build-components } and its verdict a line saying so: run `build-components` first, then `update-file` again.",
+        "description": "The Updates drawer's Update file for the sets in the Queue's Components · out of date group, planned by the panel's own rules: the sets that group lists (plus the Usage panels group), checked as the drawer checks them, against the file's stored brand (Theme alone is compared with the brand on the panel's screen). `confirm: false` (or absent) writes nothing; its result data `updateFile` carries { mode: check, previewHash, updates, groups { setup (the Set up file row: missing on a file not set up, incomplete on one that lacks something it builds, else null), theme (the Theme row: brand, the file doesn't hold the brand on the panel's screen, which a person may not have saved, so ask before `apply-theme` writes the file's own over it; engine, it does, and this Prism3 writes it another way; fonts, a font Theme's last run lacked can be used now; setup, the file isn't set up; else null; with no panel brand yet, the file's own is compared), toAdd, due, blocked, kept, off, notChecked, panels, guides (style-guide table keys), specs (component ids), cover (missing or stale once a cover is added, else null; on a file not set up, file-setup draws it) }, due: { <set>: why }, sets: each set as the check reads it, missing, refused }. `confirm: true` must echo that `previewHash`, checks again and refuses when the file moved, then updates the `updates` sets as the panel's Update file does, then draws the tables `groups.guides` lists with Docs' saved options, then the specs `groups.specs` lists. `choices` are `update-components`' (default: keep hand edits); a Kept edits set joins the run when `choices.sets` gives it overwrite or accept, as its own choice does in the drawer, so send the same `choices` to the check and its confirm. It runs nothing else in the Queue: File, Theme and Components · added are `file-setup`, `apply-theme` and `build-components`. #5006: while usage panels are added and the file has no `_Doc-block` and lacks sets it is made from, the drawer builds those first; this does not, so it leaves the Usage panels group out of `updates` (still listed in `groups.panels`), and its data carries `panelsLeftOut` { sets, lacks, run: build-components } and its verdict a line saying so: run `build-components` first, then `update-file` again.",
         "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.update-file",
         "writes": "With confirm: false (or none), nothing: the check of the sets in the Queue's Components · out of date group, whose result carries a previewHash. With confirm: true and that previewHash, updates those sets in place as the panel's Update file does, and saves a named version first; refused when the file no longer hashes the same.",
         "refuses": [
@@ -1611,10 +1702,6 @@
         "writes": "The main component of each listed instance, by swapComponent on the instance that is there, after saving a named version titled by args.version. Never an inserted, created or removed layer, never a fill, padding, radius or size; the same protected layers as set-properties are refused and left unchanged. A run that refuses every swap saves no version, unless it imported a component by key first.",
         "refuses": [
           {
-            "message": "swap-instances takes args { version, swaps, protect?, budgetMs? }",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.swap-instances"
-          },
-          {
             "computed": "g",
             "source": "apps/plugin/src/agent-protocol.ts#parseCommand.swap-instances"
           },
@@ -1632,10 +1719,6 @@
         "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.restyle-text",
         "writes": "The text style of each listed text layer whose font family, font style (spaces and case aside) and size all equal the style's, and with it the style's line height and letter spacing, after saving a named version titled by args.version. Characters, fills and every other layer are left as they are; the same protected layers as set-properties are refused and left unchanged. With args.styleKeys, the library text styles named are imported too. A run that changes nothing saves no version, unless it imported styles first.",
         "refuses": [
-          {
-            "message": "restyle-text takes args { version, ids, mode, styleKeys?, protect?, budgetMs? }",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.restyle-text"
-          },
           {
             "computed": "g",
             "source": "apps/plugin/src/agent-protocol.ts#parseCommand.restyle-text"
@@ -1667,26 +1750,16 @@
         "description": "Renames layers: `renames` gives each layer its name, or `ids` with `rule: component-name` puts each listed instance back to its component's name (the set's name, for a variant). It writes the name only, and never a page's. With no `confirm` it is a preview: it writes nothing, saves no version, and its result carries `planned` and a `previewHash`. `confirm: true` must echo that hash, and is refused `bad-args` with nothing written when the edits differ from the preview's or a listed layer has changed since. `version` is required and saved before the first write, and the same layers are never written as for set-properties: FINAL pages, locked layers, `Original · …` copies, anything inside one, and whatever `protect` adds. Result data: { preview, previewHash, version, versionId, planned: [{ id, prop, before, after }], changed: [{ id, prop, before, after }], renamed: [{ id, before, after }], refused: [{ id, reason: not-found | unreadable | protected | not-a-layer | not-instance | bad-value | changed, rule?, at?, prop?, detail? }], already, partial, notRun }. A confirmed run reads each layer again once the version is saved: one deleted, protected or edited since is refused alone (`unreadable`, `protected` or `changed`) and the others are written. `already` lists the layers that were as asked. A confirmed run holds the file as one operation, Layer edits, as set-properties does.",
         "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.rename-layers",
         "writes": "With no confirm, nothing: a preview whose result carries a previewHash. With confirm: true and that previewHash, the name of each listed layer, after saving a named version titled by args.version. Never a page's name, and nothing else on the layer; the same protected layers as set-properties are refused and left unchanged. A run that changes nothing saves no version.",
-        "refuses": [
-          {
-            "message": "rename-layers takes args { version, renames, confirm?, previewHash?, protect?, budgetMs? } or { version, ids, rule, confirm?, previewHash?, protect?, budgetMs? }",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.rename-layers"
-          }
-        ],
+        "refuses": [],
         "devOnly": false
       },
       {
         "name": "set-layout",
         "args": "{ version: string; edits: Array<{ id: string; itemSpacing?: string; padding?: { top?: string; right?: string; bottom?: string; left?: string }; sizing?: { h?: 'FILL' | 'HUG' | 'FIXED'; v?: 'FILL' | 'HUG' | 'FIXED' } }>; confirm?: boolean; previewHash?: string; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }",
-        "description": "Sets spacing and sizing on the listed auto layouts. `itemSpacing` and each side of `padding` take the exact name of a number variable in this file, such as space/16, and are bound to it; a raw number is refused `bad-args`. `sizing` takes FILL, HUG or FIXED for `h` and `v`. An instance, or anything inside one, is refused: spacing goes on the layout around it. With no `confirm` it is a preview: it writes nothing, saves no version, and its result carries `planned` and a `previewHash`. `confirm: true` must echo that hash, and is refused `bad-args` with nothing written when the edits differ from the preview's or a listed layer has changed since. `version` is required and saved before the first write, and the same layers are never written as for set-properties: FINAL pages, locked layers, `Original · …` copies, anything inside one, and whatever `protect` adds. Result data: { preview, previewHash, version, versionId, planned: [{ id, prop, before, after }], changed: [{ id, prop, before, after }], refused: [{ id, reason: not-found | unreadable | protected | in-instance | bad-value | changed, rule?, at?, prop?, detail? }], already, partial, notRun }. A confirmed run reads each layer again once the version is saved: one deleted, protected or edited since is refused alone (`unreadable`, `protected` or `changed`) and the others are written. `already` lists the layers that were as asked. A confirmed run holds the file as one operation, Layer edits, as set-properties does.",
+        "description": "Sets spacing and sizing on the listed auto layouts. `itemSpacing` and each side of `padding` take the exact name of a number variable in this file, from the brand's root: pds3/space/200 is Prism3's own 16px step, and another brand's root replaces pds3. Each is bound to it; a raw number is refused `bad-args`. `sizing` takes FILL, HUG or FIXED for `h` and `v`. An instance, or anything inside one, is refused: spacing goes on the layout around it. With no `confirm` it is a preview: it writes nothing, saves no version, and its result carries `planned` and a `previewHash`. `confirm: true` must echo that hash, and is refused `bad-args` with nothing written when the edits differ from the preview's or a listed layer has changed since. `version` is required and saved before the first write, and the same layers are never written as for set-properties: FINAL pages, locked layers, `Original · …` copies, anything inside one, and whatever `protect` adds. Result data: { preview, previewHash, version, versionId, planned: [{ id, prop, before, after }], changed: [{ id, prop, before, after }], refused: [{ id, reason: not-found | unreadable | protected | in-instance | bad-value | changed, rule?, at?, prop?, detail? }], already, partial, notRun }. A confirmed run reads each layer again once the version is saved: one deleted, protected or edited since is refused alone (`unreadable`, `protected` or `changed`) and the others are written. `already` lists the layers that were as asked. A confirmed run holds the file as one operation, Layer edits, as set-properties does.",
         "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.set-layout",
         "writes": "With no confirm, nothing: a preview whose result carries a previewHash. With confirm: true and that previewHash, item spacing and padding bound to the number variables named, and horizontal and vertical sizing, on the listed auto layouts, after saving a named version titled by args.version. Never a raw number, never an instance or anything inside one; the same protected layers as set-properties are refused and left unchanged. A run that changes nothing saves no version.",
-        "refuses": [
-          {
-            "message": "set-layout takes args { version, edits, confirm?, previewHash?, protect?, budgetMs? }",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.set-layout"
-          }
-        ],
+        "refuses": [],
         "devOnly": false
       },
       {
@@ -1695,12 +1768,7 @@
         "description": "Adds, updates and removes annotations on the listed layers, and leaves every other annotation as it is. An update changes the text and keeps the category and pinned properties. `index` is the annotation's place on its layer, from 0, as `annotations` lists it in the result; every index is read before anything changes. With no `confirm` it is a preview: it writes nothing, saves no version, and its result carries `planned` and a `previewHash`. `confirm: true` must echo that hash, and is refused `bad-args` with nothing written when the edits differ from the preview's or a listed layer has changed since. `version` is required and saved before the first write, and the same layers are never written as for set-properties: FINAL pages, locked layers, `Original · …` copies, anything inside one, and whatever `protect` adds. Result data: { preview, previewHash, version, versionId, planned: [{ id, prop, before, after }], changed: [{ id, prop, before, after }], added: [{ id, index, label }], updated: [{ id, index, before, after }], removed: [{ id, index, label }], annotations: [{ id, labels }], refused: [{ id, reason: not-found | unreadable | protected | bad-value | changed, rule?, at?, prop?, detail? }], already, partial, notRun }. A confirmed run reads each layer again once the version is saved: one deleted, protected or edited since is refused alone (`unreadable`, `protected` or `changed`) and the others are written. `already` lists the layers that were as asked. A confirmed run holds the file as one operation, Layer edits, as set-properties does. `annotations` is each listed layer's annotations before the run. In `planned`, each entry also has its `kind` and `index`.",
         "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.annotate",
         "writes": "With no confirm, nothing: a preview whose result carries a previewHash. With confirm: true and that previewHash, the annotations the args add, update and remove, after saving a named version titled by args.version. Every other annotation is kept; the same protected layers as set-properties are refused and left unchanged. A run that changes nothing saves no version.",
-        "refuses": [
-          {
-            "message": "annotate takes args { version, add?, update?, remove?, confirm?, previewHash?, protect?, budgetMs? }",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.annotate"
-          }
-        ],
+        "refuses": [],
         "devOnly": false
       },
       {
@@ -1709,10 +1777,19 @@
         "description": "Sets the text of the listed text layers, outside instances only: text inside an instance goes through set-properties. The layer's font is loaded first and its style is kept. A layer named after its text takes the new text as its name, listed in `changed` as `name`. A layer that mixes text styles is refused, because new text would take only the first. With no `confirm` it is a preview: it writes nothing, saves no version, and its result carries `planned` and a `previewHash`. `confirm: true` must echo that hash, and is refused `bad-args` with nothing written when the edits differ from the preview's or a listed layer has changed since. `version` is required and saved before the first write, and the same layers are never written as for set-properties: FINAL pages, locked layers, `Original · …` copies, anything inside one, and whatever `protect` adds. Result data: { preview, previewHash, version, versionId, planned: [{ id, prop, before, after }], changed: [{ id, prop, before, after }], refused: [{ id, reason: not-found | unreadable | protected | not-text | in-instance | mixed | font-unavailable | bad-value | changed, rule?, at?, prop?, detail? }], already, partial, notRun }. A confirmed run reads each layer again once the version is saved: one deleted, protected or edited since is refused alone (`unreadable`, `protected` or `changed`) and the others are written. `already` lists the layers that were as asked. A confirmed run holds the file as one operation, Layer edits, as set-properties does.",
         "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.set-text",
         "writes": "With no confirm, nothing: a preview whose result carries a previewHash. With confirm: true and that previewHash, the characters of each listed text layer, after saving a named version titled by args.version. Never text inside an instance, never a style or a fill; the same protected layers as set-properties are refused and left unchanged. A run that changes nothing saves no version.",
+        "refuses": [],
+        "devOnly": false
+      },
+      {
+        "name": "stop-run",
+        "args": "{ id: string }",
+        "description": "Stops a run an agent started, by its run id: an `update-file` or `update-components` confirm after the set it is on, a `style-guide` after the table it is drawing. It writes nothing and undoes nothing: what the run wrote before it stopped stays. A run a person started from the panel is never stopped, nor any other agent command, which runs to its end. It is the one command that doesn't wait its turn, so send it while the run goes on, over the desktop bridge; the mailbox takes one command at a time and reaches this one only after the run. Result data: { stopRun: { id, stopping, why? } }. `stopping: true` means the run was told; the run's own result carries `stopped` { by: agent, at } if it stopped short.",
+        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.stop-run",
+        "writes": "Nothing. An agent's update or style guide stops at its next safe place, and what it wrote before that stays.",
         "refuses": [
           {
-            "message": "set-text takes args { version, edits, confirm?, previewHash?, protect?, budgetMs? }",
-            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.set-text"
+            "message": "stop-run needs args.id: the id of the run to stop, as figma_run or figma_status gives it",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.stop-run"
           }
         ],
         "devOnly": false
@@ -1891,7 +1968,7 @@
           "source": "packages/engine/token-contract.ts#header"
         },
         {
-          "text": "npx tsx packages/engine/token-contract.ts --accept   # rewrite the baseline (requires the bump)",
+          "text": "npx tsx packages/engine/token-contract.ts --accept   # rewrite the baseline, and print the class to declare",
           "source": "packages/engine/token-contract.ts#header"
         }
       ],
@@ -1915,7 +1992,7 @@
           "source": "packages/engine/component-contract.ts#header"
         },
         {
-          "text": "npx tsx packages/engine/component-contract.ts --accept   # rewrite the baseline (requires the bump)",
+          "text": "npx tsx packages/engine/component-contract.ts --accept   # rewrite the baseline, and print the class to declare",
           "source": "packages/engine/component-contract.ts#header"
         }
       ],
@@ -2061,11 +2138,23 @@
         {
           "text": "npx tsx verify.ts --list     # the authored list, run nothing",
           "source": "verify.ts#header"
+        },
+        {
+          "text": "npx tsx verify.ts --help     # the arguments it takes, run nothing",
+          "source": "verify.ts#header"
+        },
+        {
+          "text": "npx tsx verify.ts <id> ...   # only those gates; an id or flag it doesn't know is refused, and nothing runs (#6154)",
+          "source": "verify.ts#header"
         }
       ],
       "flags": [
         {
           "flag": "--artifact-floor",
+          "source": "verify.ts#argv"
+        },
+        {
+          "flag": "--help",
           "source": "verify.ts#argv"
         },
         {
@@ -2078,6 +2167,10 @@
         },
         {
           "flag": "--verbose",
+          "source": "verify.ts#argv"
+        },
+        {
+          "flag": "-h",
           "source": "verify.ts#argv"
         }
       ]

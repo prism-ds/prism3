@@ -22,7 +22,7 @@ Shown on the default member: style `standalone`, weight `emphasis`, size `medium
 1. **Container** — The link: a row that hugs its label and any icon, with no padding and no fill.
 2. **Label** — The link text, in the link color or, at the neutral tone, the text color. Standalone: plain at rest, underlined at hover, pressed and focus. Inline: underlined at every state, at either tone.
 3. **Trailing visual** (optional) — An optional icon after the label, in the link color, such as an arrow or the external icon for a link that opens a new tab. Standalone links only; an inline link carries none.
-4. **Focus ring** — The shared focus ring, around the whole link while it has keyboard focus. It follows the surface, so an inverse link keeps a ring that reads on the dark band.
+4. **Focus ring** — The shared focus ring, around the whole link while it has keyboard focus. It follows the surface, so an inverse link keeps a ring that reads on the inverse band.
 
 ## Styles
 
@@ -31,7 +31,7 @@ Shown on the default member: style `standalone`, weight `emphasis`, size `medium
 | `style` | `standalone`, `inline` | once, when authored | Standalone shows its underline at hover, pressed and focus; inline is underlined at every state, for a link in body copy. |
 | `weight` | `emphasis`, `default` | once, when authored | Emphasis is the starting value; choose Default for a lighter weight link. |
 | `size` | `medium`, `x-small`, `small`, `large` | once, when authored | The body type size: 12, 14, 16 or 18px. The box is one text line tall; the icon (16px at x-small, small and medium, 20px at large) sits inside it. |
-| `surface` | `default`, `inverse` | once, when authored | The ground the link sits on: the page, or a dark or brand-filled band, which takes the inverse link colors. |
+| `surface` | `default`, `inverse` | once, when authored | The ground the link sits on: default for the page, inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one. Not for a band filled with foreground.brand: in light and dark, the focus ring, a link and most outline or text labels can fall below 2:1 there, and a neutral label below 4.5:1. |
 | `tone` | `interactive`, `neutral` | once, when authored | Interactive takes the link color; neutral takes the text color, for a quiet link such as a footer list. A neutral inline link keeps its underline at rest. |
 
 ### States
@@ -40,7 +40,7 @@ Shown on the default member: style `standalone`, weight `emphasis`, size `medium
 
 ## Usage guidelines
 
-Use a link to go somewhere: another page, a place on the page, a file or another site. Use standalone on its own line and inline in body copy. Use the neutral tone for a quiet link, such as a footer list: neutral and standalone. A row in a header, side navigation, drawer or page navigation is a Nav item, not a link. For an action in place, such as submit, open a dialog or toggle, use Button. Keep x-small for dense metadata, such as an order row or a legal line, not running body text. A link inside small print is a text range with that text's own link style. A social follow link, such as a footer row of networks, is a link too, not a sign-in or wallet button: a standalone Link around the network's one-color mark (ProviderLogo, such as social/instagram-mono, at 24px) with a 44 by 44 target. The link carries the name in aria-label ("Instagram", plus "opens in new tab" when it does), and the mark is aria-hidden. The link's ink, hover and focus ring are the theme's; the mark keeps the provider's drawing.
+Use a link to go somewhere: another page, a place on the page, a file or another site. Use standalone on its own line and inline in body copy. Use the neutral tone for a quiet link, such as a footer list: neutral and standalone. A row in a header, side navigation, drawer or page navigation is a Nav item, not a link. For an action in place, such as submit, open a dialog or toggle, use Button. Keep x-small for dense metadata, such as an order row or a legal line, not running body text. A link inside small print is a text range with that text's own link style. A social follow link, such as a footer row of networks, is a link too, not a sign-in or wallet button: a standalone Link around the network's one-color mark (ProviderLogo at 24px: the -mono mark on a light page, such as social/github-mono, and the -white mark on a dark one, such as social/github-white) with a 44 by 44 target. On a dark page, where a network has no white mark, show its name as text. The link carries the name in aria-label ("Instagram", plus "opens in new tab" when it does), and the mark is aria-hidden. The link's color, hover and focus ring are the theme's; the mark keeps the provider's drawing.
 
 **In RTL.** The layout mirrors: the start edge is on the right. The trailing visual flips to point the other way.
 
@@ -57,9 +57,9 @@ Use a link to go somewhere: another page, a place on the page, a file or another
 
 - Use a link for an action that does not change the address; that is a button
 - Make a disabled link; render plain text instead
-- Add an icon to an inline link
-- Set running body text in x-small
-- Tell a link in running text apart by color alone
+- Add an icon to an inline link — it interrupts the sentence the link sits in
+- Set running body text in x-small — it is too small to read at length
+- Tell a link in running text apart by color alone — a reader who does not see the color difference misses the link
 - Build a navigation row from a link; use a Nav item, which marks the current page
 
 ## Accessibility
@@ -68,7 +68,7 @@ Use a link to go somewhere: another page, a place on the page, a file or another
 - **Focus:** The shared focus ring at `:focus-visible`, so a mouse click leaves no ring behind.
 - **Screen readers:** link (a real `<a href>`, with the label text inside the anchor)
 
-  Usually none: the anchor and its text carry the role and the name. A link that opens a new tab adds visually hidden "(opens in new tab)" text; the icons are aria-hidden. Where space forces generic text such as "Read more", an aria-label names the destination. The hidden text and any aria-label are translated; in right-to-left text the trailing icon moves to the leading edge and directional icons mirror.
+  Usually none: the anchor and its text carry the role and the name. A link that opens a new tab adds visually hidden "(opens in new tab)" text; the icons are aria-hidden. Where space forces generic text such as "Read more", an aria-label starts with the visible text, then names the destination. It replaces the hidden text, so on a link that opens a new tab, end it with "(opens in new tab)". The hidden text and any aria-label are translated; in right-to-left text the trailing icon moves to the leading edge and directional icons mirror.
 
 ### WCAG
 
@@ -125,7 +125,7 @@ Write to the length given; past it, the last column says what the component does
 | `weight` | enum: 'emphasis' \| 'default' | `emphasis` | no | Emphasis is the starting value; choose Default for a lighter weight link. |
 | `size` | enum: 'x-small' \| 'small' \| 'medium' \| 'large' | `medium` | no | The body type size: 12, 14, 16 or 18px. The box is one text line tall; the icon (16px at x-small, small and medium, 20px at large) sits inside it. |
 | `tone` | enum: 'interactive' \| 'neutral' | `interactive` | no | Interactive takes the link color; neutral takes the text color, for a quiet link such as a footer list. A neutral inline link keeps its underline at rest. |
-| `surface` | enum: 'default' \| 'inverse' | `default` | no | The ground the link sits on: the page, or a dark or brand-filled band, which takes the inverse link colors. |
+| `surface` | enum: 'default' \| 'inverse' | `default` | no | The ground the link sits on: default for the page, inverse for a band filled with inverse.background.primary, which is dark on a light page and light on a dark one. Not for a band filled with foreground.brand: in light and dark, the focus ring, a link and most outline or text labels can fall below 2:1 there, and a neutral label below 4.5:1. |
 | `isExternal` | boolean | `false` | no | Opens in a new tab: adds the trailing external icon, visually hidden "(opens in new tab)" text and rel="noopener noreferrer". Keep it for narrow cases. |
 | `asChild` | boolean | `false` | no | Merges the link's styling and accessibility onto a router's link child, so one anchor renders and the component depends on no router. |
 | `trailingIcon` | slot | — | no | An icon after the label, such as an arrow or the external icon. Not for inline links. |
@@ -133,6 +133,8 @@ Write to the length given; past it, the last column says what the component does
 ## Specs
 
 Generated from the plan that builds the design-file component: 256 members. Values are token names; a px value appears only where the build writes a number.
+
+The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 

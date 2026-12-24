@@ -51,14 +51,14 @@ Use Image for content imagery: a card's media, a product shot, a hero, a gallery
 - Put text that matters inside an image, other than a logo
 - Mirror a photo for a right-to-left layout; supply a mirrored file only for directional artwork
 - Use Image for an icon (Icon), a person's picture (Avatar) or a decorative background
-- Expect a play overlay or a scrim over the image yet; a legibility scrim over media is Veil
+- Expect a play button over the media. This frame holds a still image; a wash that keeps text legible over media is Veil
 
 ## Accessibility
 
 - **Focus:** None of its own. An image that is a link takes the link's focus.
 - **Screen readers:** img: an informative image takes an accessible name from its alt, and a decorative one an empty alt (`alt=""`), which removes it from the accessibility tree. The markers and the loading skeleton are decorative and hidden.
 
-  Informative: an `<img>` whose alt describes the function, not the picture; inside a link, the alt names the destination. Never start it with "image of". Decorative: `alt=""`, which also hides the broken-image icon if it fails. On error, an informative image keeps its name on the fallback (`role="img"` with `aria-label` set to the alt); a decorative one stays hidden. Set `aria-hidden="true"` on both markers and on the loading skeleton. One image loading announces nothing; a region of many images loading carries its own status message. A chart or a diagram needs a long description beside it, not a longer alt. The alt is translatable text.
+  Informative: an `<img>` whose alt describes the function, not the picture; inside a link, the alt names the destination. Never start it with "image of". Decorative: `alt=""`, which also hides the broken-image icon if it fails. With no source, or on error, an informative image keeps its name on the frame (`role="img"` with `aria-label` set to the alt), so a link around it keeps its name too; a decorative one stays hidden. Set `aria-hidden="true"` on both markers and on the loading skeleton. One image loading announces nothing; a region of many images loading carries its own status message. A chart or a diagram needs a long description beside it, not a longer alt. The alt is translatable text.
 
 ### WCAG
 
@@ -97,7 +97,7 @@ The frame holds no copy. Alt text describes the function, not the picture: a sho
 - Render an `<img>` inside a frame that sets `aspect-ratio` to the ratio and clips what overflows it, and set `object-fit` from the fit prop; pass the intrinsic width and height through when they are known
 - Make `alt` a required string prop that may be empty; never fall back to the file name
 - Derive the status from the source and the load and error events; it is not a prop
-- On error, keep an informative image's name with `role="img"` and `aria-label` on the fallback, and keep a decorative one hidden
+- With no source, or on error, keep an informative image's name with `role="img"` and `aria-label` on the frame, and keep a decorative one hidden
 - Set `aria-hidden="true"` on both markers and on the loading skeleton
 - Fade the image in over the skeleton on `motion.duration.fast`, with opacity only
 - Leave delivery (candidate files, sizes, `<picture>`, formats) to the framework's image component, which Image wraps
@@ -123,6 +123,8 @@ The frame holds no copy. Alt text describes the function, not the picture: a sho
 ## Specs
 
 Generated from the plan that builds the design-file component: 28 members. Values are token names; a px value appears only where the build writes a number.
+
+The token names here are the ones the default brand settings bind. A brand's own settings can bind others, and a brand may not emit every name on this page. For one brand's names, read its `<brand>.component-contracts.json`, or call `get_component` with that brand's input.
 
 ### Anatomy
 
@@ -160,7 +162,7 @@ Keyed by `ratio`, `status`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `frame` | `color.background.secondary` | — | — | — |
+| `frame` | `color.foreground.tertiary` | — | — | — |
 
 **ratio=4:3, status=loaded**
 
@@ -186,7 +188,7 @@ Keyed by `ratio`, `status`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `frame` | `color.background.secondary` | — | — | — |
+| `frame` | `color.foreground.tertiary` | — | — | — |
 
 **ratio=2:3, status=loaded**
 
@@ -212,7 +214,7 @@ Keyed by `ratio`, `status`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `frame` | `color.background.secondary` | — | — | — |
+| `frame` | `color.foreground.tertiary` | — | — | — |
 
 **ratio=3:4, status=loaded**
 
@@ -238,7 +240,7 @@ Keyed by `ratio`, `status`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `frame` | `color.background.secondary` | — | — | — |
+| `frame` | `color.foreground.tertiary` | — | — | — |
 
 **ratio=4:5, status=loaded**
 
@@ -264,7 +266,7 @@ Keyed by `ratio`, `status`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `frame` | `color.background.secondary` | — | — | — |
+| `frame` | `color.foreground.tertiary` | — | — | — |
 
 **ratio=1:1, status=loaded**
 
@@ -290,7 +292,7 @@ Keyed by `ratio`, `status`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `frame` | `color.background.secondary` | — | — | — |
+| `frame` | `color.foreground.tertiary` | — | — | — |
 
 **ratio=3:2, status=loaded**
 
@@ -316,7 +318,7 @@ Keyed by `ratio`, `status`.
 
 | Part | Fill | Stroke | Ink | Icon |
 | --- | --- | --- | --- | --- |
-| `frame` | `color.background.secondary` | — | — | — |
+| `frame` | `color.foreground.tertiary` | — | — | — |
 
 **ratio=16:9, status=loaded**
 

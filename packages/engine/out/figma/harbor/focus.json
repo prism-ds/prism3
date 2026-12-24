@@ -40,7 +40,7 @@
       "scopes": [
         "STROKE_FLOAT"
       ],
-      "description": "Focus ring offset on form fields — 0px, so the ring sits on the field edge",
+      "description": "Focus ring offset on an accordion header, menu item, navigation item or tab — 0px, on its own edge",
       "value": 0,
       "alias": {
         "type": "VARIABLE_ALIAS",

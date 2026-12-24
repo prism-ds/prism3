@@ -31,11 +31,14 @@ import { isDerived } from '../state/verdict';
 import { easingOverride, setEasingRole, setTempo, tempoOverride } from '../state/depth-motion-input';
 import { presetSlotSet, resetPreset, setPresetSlot, type PresetHalf, type PresetSlot } from '../state/motion-input';
 import { brandCurves, curveRefusal, setCurve } from '../state/curve-input';
+import { followPreset, onView } from '../state/motion-view';
+import { motionWall } from './motion-wall';
 import { DOMAINS, pageOfTab, type PageData } from '../shell/pages';
 import { modeLabel } from '../shell/preview';
 import { glyph, h, hook } from '../shell/dom';
 import { valuePicker, type PickerValue } from '../ui/value-picker';
-import { addRowButton, choice, leverBlock, leverOf, promoteLever, stateLine, subLine, textField, tokenLabel, type LeverBlock, keepFocus, pageEdit, filterLevers } from '../ui/lever-kit';
+import { leverInUse } from '../state/lever-in-use';
+import { addRowButton, choice, leverBlock, leverOf, promoteLever, stateLine, subLine, textField, tokenLabel, type LeverBlock, keepFocus, pageEdit, filterLevers, sayPersonality } from '../ui/lever-kit';
 
 const PAGE = DOMAINS.find((d) => d.id === 'motion') as PageData;
 const section = (title: string) => PAGE.sections.find((s) => s.title === title)!;
@@ -124,7 +127,11 @@ type Item = { el: HTMLElement; said: string; key: string; block: LeverBlock };
 /** Mount the Motion levers into `host`. Subscriptions are released through `cleanups`. */
 export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): void => {
   const root = hook(h('div', 'p3-levers-body'), 'motion-levers');
-  host.replaceChildren(root);
+  // The wall's one live region (#5484), beside the page rather than in it, so no redraw replaces it.
+  const live = hook(h('p', 'p3-sr'), 'motion-wall-live');
+  live.setAttribute('role', 'status');
+  host.replaceChildren(root, live);
+  let wall: { el: HTMLElement; sync: () => void } | null = null;
   /** The value picker that is open, by its key (a role, or `<preset>/<half>/<slot>`), or null; one at a time. */
   let openPick: string | null = null;
   let focusPick = false;
@@ -136,6 +143,11 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
   let shapeKey = '';
 
   const edit = pageEdit((k) => { lastEdited = k; });
+  /** A preset edit, which the stage follows (#5484). */
+  const editPreset = (preset: string, half: PresetHalf, write: () => void): void => {
+    followPreset(theme.motion.patterns ?? [], preset, half);
+    edit('motionPersonality.presets', write);
+  };
   const light = (): boolean => currentMode === 'light';
   const derived = (): boolean => isDerived(currentMode);
 
@@ -158,8 +170,9 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
     const ov = light() ? undefined : tempoOverride(mode);
     const c = choice(`${leverOf('motionPersonality.tempo')?.label ?? 'Motion tempo'}, ${modeLabel(mode)}`, 'tempo', tempoOptions(),
       (v) => edit('motionPersonality.tempo', () => setTempo(mode, v)));
-    c.set((light() ? (getPath(brandState, 'motionPersonality.tempo') as string | undefined) : ov) ?? brandV);
+    c.set((light() ? (getPath(brandState, 'motionPersonality.tempo') as string | undefined) : ov) ?? brandV, light() && !!leverInUse('motionPersonality.tempo').word);
     b.ctl.append(c.el);
+    if (light()) sayPersonality(b, 'motionPersonality.tempo');
     if (!light() && !derived()) {
       const pair = autoPair('tempo', () => edit('motionPersonality.tempo', () => setTempo(mode, undefined)));
       pair.auto.textContent = MOTION_COPY.autoLight(tempoName(brandV));
@@ -457,8 +470,8 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
       name: P.title(preset, half, P.slot[slot].toLowerCase() as PresetSlot), modeLabel: modeLabel(currentMode), hint: P.hint[slot],
       current: cur, values,
       reset: { label: P.reset, enabled: set },
-      onPick: (v) => edit('motionPersonality.presets', () => setPresetSlot(preset, half, slot, v === 0 ? undefined : targets[v - 1]!.path)),
-      onReset: () => edit('motionPersonality.presets', () => setPresetSlot(preset, half, slot, undefined)),
+      onPick: (v) => editPreset(preset, half, () => setPresetSlot(preset, half, slot, v === 0 ? undefined : targets[v - 1]!.path)),
+      onReset: () => editPreset(preset, half, () => setPresetSlot(preset, half, slot, undefined)),
       onClose: () => { openPick = null; render(); root.querySelector<HTMLElement>(`#${id}`)?.focus(); },
     });
     pickFocus = pk.focusCurrent;
@@ -492,7 +505,7 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
         reset.dataset.preset = p.preset;
         reset.setAttribute('aria-label', `${P.reset} ${p.preset}`);
         reset.append(h('span', 'p3-btn-label', P.reset));
-        reset.onclick = () => edit('motionPersonality.presets', () => resetPreset(p.preset));
+        reset.onclick = () => editPreset(p.preset, 'own', () => resetPreset(p.preset));
         head.append(reset);
       }
       row.append(head);
@@ -559,7 +572,14 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
     const t = tempo();
     const ez = easing();
     const cv = curves();
-    m.append(t.el, ez.el, cv.el);
+    wall = motionWall({
+      editable: light(),
+      advisory: (half, code) => `${half === 'exit' ? `${P.exit}: ` : ''}${P.advisory[code] ?? code}`,
+      onStep: (preset, half, path) => editPreset(preset, half, () => setPresetSlot(preset, half, 'duration', path)),
+      onReset: (preset) => editPreset(preset, 'own', () => resetPreset(preset)),
+      resetLabel: P.reset,
+    }, (said) => { live.textContent = said; });
+    m.append(t.el, wall.el, ez.el, cv.el);
     const pre = section('Presets');
     const ps = sectionShell(pre.title, pre.desc, 1);
     const pr = presets();
@@ -590,6 +610,7 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
     if (shape() !== shapeKey) { render(); return; }
     for (const it of items) it.block.setRefused(!!lastError && !!lastEdited && it.key === lastEdited);
   }));
+  cleanups.push(onView(() => { const { key, again } = keepFocus(root); wall?.sync(); if (key) again()?.focus({ preventScroll: true }); }));
   cleanups.push(subscribe('mode', () => { openPick = null; curveNo = null; render(); }));
   cleanups.push(subscribe('search', () => { if (shape() !== shapeKey) render(); else filter(); }));
   cleanups.push(() => { if (searchQuery.trim()) setSearchHits(null); });

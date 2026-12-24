@@ -1,13 +1,11 @@
-## (2026-12-23) — Adding a test no longer edits a shared line (#6148)
+## (2026-12-24) — Adding a test no longer edits a shared line (#6148)
 
-**What changed.** A plugin suite is a file of its own, `apps/plugin/suites/test-x.json`, holding its floor and shard. `suites.json` keeps the shard count and `elsewhere`. A chrome section no longer needs a line in `chrome-shards.mjs`: one the map does not list gets its lane from a hash of its id. The map stays for the sections balanced by hand.
+**What changed.** A new suite, or a raised floor, goes in a file of its own: `suites/test-x.json` beside the app's `suites.json`, for the plugin and Studio. A new chrome section needs no line in `chrome-shards.mjs`: one the map does not list gets its lane from a hash of its id. The map stays for the sections balanced by hand.
 
-**Nothing drops out.** `run-suites.ts` still reads the directory in every shard, so a test with no record fails all four by name. `test:chrome-shards` still reads what each lane ran, never the map: a hash that lands in no lane, or in two, fails by name.
+**Old and new layouts work side by side, on purpose.** The first version moved every row of `suites.json` into files, which would have made every open PR with a row conflict once. The rows stay instead. A PR that still adds a row, or lists a section, merges as before. A suite with both a row and a file is one suite: the higher floor holds, so a PR that raises it in either place counts, and two different shards fail by name.
 
-**Balance.** Measured on `main`'s run of 2026-12-23: the lanes held 491 to 667 s. If the 36 newest sections had been placed by the hash and not by hand, they would have held 481 to 729 s. A new section is about 9 s at the median. Rebalance by listing sections in the map, in a PR that does only that.
+**Nothing drops out.** `run-suites.ts` still reads the directory in every shard, so a test with neither a row nor a file fails all four by name, and says which file to add. `test:chrome-shards` still reads what each lane ran, never the map: a hash that lands in no lane, or in two, fails by name.
 
-**What still conflicts, and why it should.** Two PRs that raise the same suite's floor still meet, now on one number in one file. All three `suites.json` conflicts from 2026-12-20 to 12-23 were of that kind. The true count is a third number, so a person runs the suite and writes it.
+**What still conflicts.** Two PRs that both use the old way can still meet, and each list says what to do there: in `chrome-shards.mjs` keep main's lines, in `suites.json` keep every row. Two PRs that raise the same suite's floor meet on one number in one file; the true count is a third number, so a person runs the suite.
 
-**Not moved: `apps/studio/suites.json`.** The runner reads a `suites/` directory beside any app's table, so Studio can move the same way.
-
-**For an open branch.** `tools/open-branch-moves/6148.mjs` carries its rows over (that directory's README). Tried on all 29 open PRs that touched either file.
+**Trap: a floor is lowered in both places.** While `suites.json` has a row for the suite, lowering only its file changes nothing.

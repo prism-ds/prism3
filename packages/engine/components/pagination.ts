@@ -92,6 +92,7 @@
  */
 import { ComponentDef } from '../component-schema';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { CURRENT_IN_CONTRAST_THEMES, INACTIVE_IN_CONTRAST_THEMES } from '../contrast-rules';
 
 export const paginationItem: ComponentDef = {
   id: 'pagination-item',
@@ -100,9 +101,9 @@ export const paginationItem: ComponentDef = {
   category: 'navigation',
   status: 'draft',
   tileGlyph: TILE_GLYPHS['pagination'],
-  summary: 'A pagination cell: a page, the gap marker, previous or next. The current page is marked.',
+  summary: 'One pagination cell: a page number, the ellipsis (…) for hidden pages, or previous or next.',
   description:
-    'One cell in a pagination row: a page number, the gap marker, three dots, that stands for two or more hidden pages, or the previous or next cell, a chevron that opens the page before or after. A cell is as tall as an icon button and at least as wide as it is tall, so a row of pages between previous and next lines up as equal squares; a page number past two digits, or the word "Previous" or "Next" beside a chevron, widens it. The current page is marked, not filled: its number in the emphasis weight, with a light gray border around the cell, or a 2px underline under the number in the number\'s ink. It keeps its width, so the row does not move. At hover and press, another page and an unlabeled previous or next show a light neutral wash; a labeled previous or next shows no fill and its word and chevron darken, as a text link does. At the first or last page, previous or next stays in place and does nothing, drawn in the disabled ink. The gap marker is decorative: it does not respond to the pointer, takes no focus and is hidden from assistive technology. Pagination places the cells and decides which page is current.',
+    'One cell in a pagination row: a page number, the ellipsis, three dots that stand for two or more hidden pages, or the previous or next cell, a chevron that opens the page before or after. A cell is as tall as an icon button and at least as wide as it is tall, so a row of pages between previous and next lines up as equal squares; a page number past two digits, or the word "Previous" or "Next" beside a chevron, widens it. The current page is marked, not filled: its number in the emphasis weight, with a light gray border around the cell, or a 2px underline under the number in the number\'s color. It keeps its width, so the row does not move. At hover and press, another page and an unlabeled previous or next show a light neutral wash; a labeled previous or next shows no fill and its word and chevron darken, as a text link does. At the first or last page, previous or next stays in place and does nothing, drawn in the disabled color. The ellipsis is decorative: it does not respond to the pointer, takes no focus and is hidden from assistive technology. Pagination places the cells and decides which page is current.',
 
   props: [
     { name: 'label', type: 'string', required: true, description: 'The page number as shown, such as "4". Pagination sets it, through the locale\'s number format.' },
@@ -309,7 +310,7 @@ export const paginationItem: ComponentDef = {
         // honor under a hugging parent (see `balance`). Its width is the number's in the emphasis weight, the width
         // `reserve` holds the box at, so the bar is exactly as wide as the number at every size.
         layout: { direction: 'column', align: 'center', justify: 'start', sizing: { x: 'hug', y: 'fixed' } },
-        note: 'The 2px line under the current page\'s number, in the underline style: as wide as the number, not the cell, in the number\'s ink (the neutral selection mark), at 3:1 or more against the page.',
+        note: 'The 2px line under the current page\'s number, in the underline style: as wide as the number, not the cell, in the number\'s color (the neutral selection mark), at 3:1 or more against the page.',
       },
       underlineReserve: {
         kind: 'box',
@@ -332,7 +333,7 @@ export const paginationItem: ComponentDef = {
         presentWhen: { type: ['ellipsis'] },
         // Maintainer detail, out of the reader caption (#3610): The gap marker: the more-horizontal icon, three dots,
         // decorative and hidden from assistive technology (Q404 A). It is not a control.
-        note: 'The gap marker, three dots, decorative and hidden from screen readers; it is not a control.',
+        note: 'The ellipsis, three dots, decorative and hidden from screen readers; it is not a control.',
       },
       nextText: {
         kind: 'text',
@@ -477,24 +478,34 @@ export const paginationItem: ComponentDef = {
     ],
     keyboard: 'Each page, previous and next is its own Tab stop; Enter opens it, and Space also does when it is a button. An inactive previous or next keeps its Tab stop and does nothing. Arrow keys do not move between pages. The ellipsis is skipped.',
     focus: 'A focus ring around the cell on :focus-visible, the current page included.',
-    aria: 'aria-current="page" on the current page. A visually hidden "Page " before each number, so it reads "Page 4". aria-hidden="true" on the ellipsis icon and on the chevrons. Previous and next named "Previous page" and "Next page", and aria-disabled="true" at an end.',
+    aria: 'aria-current="page" on the current page. A visually hidden "Page " before each number, so it reads "Page 4". aria-hidden="true" on the ellipsis icon and on the chevrons. Previous and next named "Previous page" and "Next page", and aria-disabled="true" at an end. A link there has no href (`<a role="link" aria-disabled="true" tabindex="0">`): with one, Enter or a middle-click still opens it. A button there keeps its focus and never calls onPageChange: aria-disabled blocks nothing by itself, so return before the call.',
   },
 
   content: {
     labelPattern: 'The page number, in the locale\'s numerals. Nothing else is shown in a page cell; the ellipsis shows the three-dot icon and no text. A labeled previous or next shows "Previous" or "Next", never "Prev", "Back" or "Forward".',
   },
 
+  // #5072 (batch 5; names approved 2026-12-07 on #5078). Numbers and words are never clipped and have no fixed width
+  // (codeOnly: the height; Pagination's text expansion), so the cell widens. No length is stated.
+  contentModel: {
+    label: { kind: 'text', overflow: 'grow' },
+    page: { kind: 'number' },
+    href: { kind: 'url' },
+    previousLabel: { kind: 'text', overflow: 'grow' },
+    nextLabel: { kind: 'text', overflow: 'grow' },
+  },
+
   docs: {
-    usage: 'Use inside Pagination only. Pagination works out which pages to show, marks the current one, places the ellipses, and sets previous and next inactive at an end.',
+    usage: 'Use inside Pagination only. Pagination works out which pages to show, marks the current one, adds an ellipsis for each gap, and sets previous and next inactive at an end.',
     do: ['Keep every page cell the same size as the previous and next cells beside it'],
-    implementation: ['Let Pagination set the current page and the ellipses'],
+    implementation: ['Let Pagination set the current page and each ellipsis', CURRENT_IN_CONTRAST_THEMES, INACTIVE_IN_CONTRAST_THEMES],
     dont: ['Place a page cell outside a pagination row', 'Make the ellipsis a control'],
     contentGuidelines: 'Numbers only on a page. The accessible name adds "Page". Previous and next read "Previous" and "Next", sentence case.',
   },
 
   ai: {
     primaryPurpose: 'Show one page number, the ellipsis, or previous or next, inside a pagination row.',
-    whenToUse: 'Only as a child of Pagination. Generate Pagination, which places the pages, the gap marker, previous and next, and sets which page is current.',
+    whenToUse: 'Only inside Pagination. Use Pagination, which adds the pages, the ellipsis, previous and next, and sets the current page.',
     avoidWhen: 'Anywhere outside Pagination: a single action is a Button, and a choice between a few views is a segmented control or tabs.',
     commonPartners: ['pagination'],
     triggerKeywords: ['page number', 'pagination item', 'page cell', 'current page', 'previous page', 'next page'],
@@ -563,7 +574,7 @@ export const pagination: ComponentDef = {
   status: 'draft',
   tileGlyph: TILE_GLYPHS['pagination'],
   // Call 16 A.
-  summary: 'Moves between pages of a long list or set of results, and shows which page is open. Size applies to the items you haven\'t edited. After editing an item, select the items and set their size.',
+  summary: 'Moves between pages of a long list or set of results, and shows which page is open.',
   description:
     'Moves between the pages of a long, ordered list or set of results, and shows which page is open. numbered shows the first and last page, the current page and one page on each side of it, with an ellipsis for each gap, between a previous and a next cell; the row always holds seven slots, so it keeps its width as the user pages. compact replaces the numbers with "Page 5 of 10", for a narrow container. simple is a Previous and a Next cell at opposite ends, for an article or a short sequence where the count adds nothing. At the first and last page, the previous or next cell stays in place and does nothing. Not tabs (a few fixed views), not a carousel indicator (not built yet), and not a load more button.',
 
@@ -796,6 +807,13 @@ export const pagination: ComponentDef = {
 
   content: {
     labelPattern: 'Previous and next are named "Previous page" and "Next page"; simple shows "Previous" and "Next", never "Prev", "Back" or "Forward". The compact text is "Page 5 of 10". Pages are numbers only.',
+  },
+
+  // #5072 (batch 5; names approved 2026-12-07 on #5078). The cells are built from these two numbers, so no prop holds
+  // them, and `getStatusText` is a function, which no kind fits. Both are admitted by name in `test.ts`.
+  contentModel: {
+    count: { kind: 'number' },
+    page: { kind: 'number' },
   },
 
   docs: {
