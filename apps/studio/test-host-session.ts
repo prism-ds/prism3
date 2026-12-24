@@ -433,6 +433,10 @@ ok(refuses, 'premise: the engine refuses an empty object as a BrandInput');
   // The panel's own request, declined behind the panel's own run (a re-fire the controls missed): still pending.
   const own = step(panelRun, { kind: 'refused', code: 'busy', cmd: 'apply-theme', agent: false, message: BUSY });
   ok(own.next.applyState === 'pending', 'refused: a panel request declined behind the panel\'s own run leaves that run pending');
+  // #5894: the same request declined because another Prism3 window has the file. No verdict will come here, so it ends.
+  // Mutation: `elsewhere` not read → `refused elsewhere`.
+  const far = step(panelRun, { kind: 'refused', code: 'busy', cmd: 'apply-theme', agent: false, message: 'Sam is running Apply theme.', held: 'apply-theme', elsewhere: true });
+  ok(far.next.applyState === null && far.next.refused?.message === 'Sam is running Apply theme.', 'refused elsewhere: a request declined behind another window\'s run of the same write is ended, with its words');
   // Each refusal is a change, even one with the same words.
   const again = step(own.next, { kind: 'refused', code: 'busy', cmd: 'apply-theme', agent: false, message: BUSY });
   ok(again.next.refused?.n === 2 && same(again.topics, ['host']), 'refused: a second identical refusal still counts as a change');

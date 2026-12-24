@@ -256,7 +256,8 @@ ok(sameRows(panelGroups, GROUPS) && same(pScope, SCOPE), `panel/groups: the pane
 
 /* ── AGENT ───────────────────────────────────────────────────────────────────────────────────────────────── */
 // The file's data less the agent link's own records (`prism3agent`: the link record names each command it ran).
-const fileData = (): string => JSON.stringify([[...sharedData].filter(([k]) => !k.startsWith('prism3agent:')), [...pluginData]]);
+// The write's claim stays a second after it (#5894); `test-two-windows.ts` holds that it goes.
+const fileData = (): string => JSON.stringify([[...sharedData].filter(([k]) => !k.startsWith('prism3agent:') && k !== 'prism3:writeClaim'), [...pluginData]]);
 const fileBefore = fileData();
 const dry = await agent({});
 const u = dry.result?.result?.data?.updateFile;

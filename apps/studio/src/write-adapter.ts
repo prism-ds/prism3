@@ -109,7 +109,7 @@ export type HostMessage =
   // #1957: a write the main thread declined because a run of the same operation was already going. Not a
   // verdict, so it is its own kind: `cmd` is the operation's agent-command name, `agent` whose request it was.
   /** `held`: the write holding the file (#3697 R7), absent from a host older than the one file-wide hold. */
-  | { kind: 'refused'; code: 'busy' | 'newer-file'; cmd: string; agent: boolean; message: string; held?: string }
+  | { kind: 'refused'; code: 'busy' | 'newer-file'; cmd: string; agent: boolean; message: string; held?: string; elsewhere?: true }
   // `present` is the #722 addition: the summary string alone could not distinguish "no Prism3
   // theme in this file" from "a theme is here", and #721's three outcomes need that told apart
   // from `ok`. Deriving it by parsing `summary` would make the UI depend on the host's prose.
@@ -931,7 +931,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   'agent-finished': (m) => (isId(m.id) ? { kind: 'agent-finished', id: m.id } : null),
   // #1957. Dropped unless every field is usable: a refusal with no operation has no row to land in.
   'refused': (m) => ((m.code === 'busy' || m.code === 'newer-file') && typeof m.cmd === 'string' && typeof m.agent === 'boolean' && typeof m.message === 'string' && m.message
-    ? { kind: 'refused', code: m.code, cmd: m.cmd, agent: m.agent, message: m.message, ...(typeof m.held === 'string' && m.held ? { held: m.held } : {}) } : null),
+    ? { kind: 'refused', code: m.code, cmd: m.cmd, agent: m.agent, message: m.message, ...(typeof m.held === 'string' && m.held ? { held: m.held } : {}), ...(m.elsewhere === true ? { elsewhere: true as const } : {}) } : null),
 };
 
 /** Validate one inbound `MessageEvent.data` and return the UI's `HostMessage`, or `null` to drop it. Pure,

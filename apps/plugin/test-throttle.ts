@@ -61,6 +61,7 @@
  * skipping by the 50 ms budget like an offer → `every` (and `test-open-large-file.ts`); `main.ts`'s
  * style guide given no `yieldTo` (the executor's `realYield`) → `main/bound`, `main/note`.
  */
+import { BEAT_MS, QUIET_MS } from './src/run-claim';
 import { handBack, PACE_MS } from './src/pace';
 
 let failed = 0;
@@ -318,6 +319,8 @@ const runUnder = async (hostKind: 'minute' | 'prompt' | 'slow-ticks', step: numb
   let handBacks = 0;
   Date.now = () => { t += step; work += step; return t; };
   g.setTimeout = ((fn: () => void, ms?: number) => {
+    // The file's claim is refreshed beside the run, and cleared after it (#5894): no wait of the run's, so it moves neither the clock nor the count.
+    if (ms === BEAT_MS || ms === QUIET_MS) return realSetTimeout(fn, 0x7fffffff);
     const from = t;
     const due = t + (ms ?? 0);
     if (!ms) handBacks++;

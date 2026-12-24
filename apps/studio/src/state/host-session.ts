@@ -483,7 +483,8 @@ export const reduce = (prev: HostSession, m: HostMessage): HostSession => {
       // answer is coming: it ends here with the host's words, and its rows stay.
       const clean = op === 'prune' || op === 'styleguide' ? unclean(op, s, m.message) : {};
       // #6013: a newer build's file refuses the panel's own request with nothing running, so no verdict will fill the slot.
-      if (m.code === 'busy' && heldOp === op && agentHolds !== op) return { ...next, ...clean };
+      // #5894: another Prism3 window's run never posts here, so its request is always ended.
+      if (m.code === 'busy' && !m.elsewhere && heldOp === op && agentHolds !== op) return { ...next, ...clean };
       return { ...next, ...unpend(op, s), ...clean };
     }
     case 'restore-input-error':

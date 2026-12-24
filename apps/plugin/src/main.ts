@@ -35,6 +35,7 @@ import type { MainToUi, UiToMain, StyleGuideOptions, RunProgressKind, PruneGroup
 import { createRunGuard, guardFor, writes, busyMessage } from './run-guard';
 import { announces, agentStartLine, agentDoneNotice, AGENT_KEPT_ON_LINE, AGENT_DONE_MS } from './agent-run-notice';
 import type { WriteCmd } from './run-guard';
+import { claimMessage, claimStop, createRunClaim, type Claim } from './run-claim';
 import { strandedCollections, ownedModeIds } from './write-figma';
 import { classifyFile, libraryFileOf, outcomeOf, probeFile, type FileKindApi } from './file-kind';
 import { computePrunePlan, supersededBrandModesItem, oldModeNamesOf, unmovedModesOf, leftoverCoreModesItem, modesInUseOf, keptBrandModesNote, keptNote, keptStyleLines, type ModePinNode, holdPrunePlan, orphanStyles, unlessRenamedPlanned, styleOrphanNote, prunePlanCount, applyPrunePlan, prunePreviewSummary, pruneAppliedSummary, emptyPruneResult, prunePreviewHashOf, pruneConfirmRefusal, PRUNE_COPY, collectionValueKinds } from './prune-figma';
@@ -2541,7 +2542,6 @@ const unknownDef = (defId: string, sink: ActionSink): void => {
 };
 
 const updateComponents = async (defId: string | readonly string[] | undefined, previewHash: string | null, choices: UpdateChoices | undefined, input: BrandInput | undefined, sink: ActionSink): Promise<void> => {
-  if (sink === uiSink) updateStopAsked = false;   // #6014: before the first wait, so a Stop pressed while the sets are read is heard
   try {
     // #4476, #3354: the run's one hand-back, from its first projection to its last write, so throttling read while the
     // plans are projected spaces out the apply too. What it says again first is set once there is a reading (`again`).
@@ -2609,7 +2609,9 @@ const updateComponents = async (defId: string | readonly string[] | undefined, p
     const progress = (p: ApplyProgress): void => { last = p; say(p, false); };
     again = () => { if (last) say(last, true); };
     const pacing = panel ? { progress, stop: () => updateStopAsked, chunk: 1 } : { progress, stop: agentStop.asked };
-    const r = await applyUpdate(figma as unknown as ApplyHost, figma as unknown as ComponentsApi, targets, previewHash, { ...(sink === uiSink ? {} : { issued: (h: string) => issued.sets.has(h) }), descriptionOf, descriptionForOf, nameOf, breathe: hand.every, yieldTo: hand, furnish, ...(choices ? { choices } : {}), ...(choices?.retire ? { retireNames: retireNames(brandOf(input)?.icons) } : {}), ...pacing });
+    // #5894: another window's claim that landed last takes the file, so this run stops before its first write or its next set.
+    const elsewhere = (): string | null => { const c = claim.lost(); return c && claimStop(c); };
+    const r = await applyUpdate(figma as unknown as ApplyHost, figma as unknown as ComponentsApi, targets, previewHash, { ...(sink === uiSink ? {} : { issued: (h: string) => issued.sets.has(h) }), elsewhere, descriptionOf, descriptionForOf, nameOf, breathe: hand.every, yieldTo: hand, furnish, ...(choices ? { choices } : {}), ...(choices?.retire ? { retireNames: retireNames(brandOf(input)?.icons) } : {}), ...pacing });
     r.refused.push(...refused);
     // #4992 S5 (B9): the agent's update stopped at a boundary because a person asked: its result says so.
     if (!panel && r.halted) agentStop.took();
@@ -2814,8 +2816,7 @@ const exportManifest = (): void => {
   } catch { postToUi({ type: 'component-manifest', text: null, error: 'the file\'s plugin data could not be read' }); }
 };
 
-const fileSetup = async (sink: ActionSink): Promise<void> => {
-  const held = holdCover;
+const fileSetup = async (held: boolean, sink: ActionSink): Promise<void> => {
   try {
     await loadPagesYielding();
     settleCover();
@@ -2916,7 +2917,6 @@ const savedContract = (): { contract: SgContract | null; note: string } => {
 let styleGuideStop = false;
 
 const styleGuide = async (options: StyleGuideOptions, sink: ActionSink): Promise<void> => {
-  styleGuideStop = false;
   try {
     const { contract, note: contractNote } = savedContract();
     // The page's per-table list (S11.2) is the PANEL's: an agent's sink would take each of these as a verdict.
@@ -3198,6 +3198,15 @@ const styleGuideCleanup = async (ids: string[], sink: ActionSink): Promise<void>
  * The agent link asks first, through `refuse` below, so a declined command is never bracketed as running.
  */
 const guard = createRunGuard();
+/** #5894: the same, across the Prism3 windows open on this file, by a claim kept in the file (`run-claim.ts`). */
+const claim = createRunClaim({ root: figma.root, by: () => runner() });
+const refusedElsewhere = (cmd: WriteCmd, agent: boolean, c: Claim): MainToUi => ({ type: 'refused', code: 'busy', cmd, agent, message: claimMessage(c), held: c.cmd, elsewhere: true });
+/** Run `fn` as `cmd` with the file claimed, or answer `sink` that another window has it. */
+const claimed = async (cmd: WriteCmd, sink: ActionSink, fn: () => Promise<void>): Promise<void> => {
+  const got = await claim.take(cmd);
+  if ('held' in got) { sink.post(refusedElsewhere(cmd, sink !== uiSink, got.held)); return; }
+  try { await fn(); } finally { claim.drop(got.token); }
+};
 /** `cmd` is the write asked for; `held`, the one holding the file (#3697 R7: they can differ). */
 const refusal = (cmd: WriteCmd, agent: boolean, held: WriteCmd): MainToUi => ({ type: 'refused', code: 'busy', cmd, agent, message: busyMessage(held), held });
 /** #6013: `cmd` declined because a newer build wrote the file (`build-stamp.ts`), or null. An agent's Layer edits write only
@@ -3210,24 +3219,30 @@ const newerRefusal = (cmd: WriteCmd, agent: boolean): (MainToUi & { type: 'refus
 };
 /** #4158: close the undo step the plugin's earlier actions are in. A host without it (a Node shim) has nothing to close. */
 const commitUndo = (): void => { try { (figma as { commitUndo?: () => void }).commitUndo?.(); } catch { /* no undo history to close */ } };
-const guarded = <A extends unknown[]>(cmd: WriteCmd, fn: (...a: A) => Promise<void>, confirm?: (...a: A) => boolean) =>
+/** `reads`: a call that only reads (an agent's check), which holds this window as it always did and claims nothing in the file. */
+const guarded = <A extends unknown[]>(cmd: WriteCmd, fn: (...a: A) => Promise<void>, confirm?: (...a: A) => boolean, reads?: (...a: A) => boolean) =>
   (...a: A): Promise<void> => {
     if (!writes(cmd, confirm ? confirm(...a) : undefined)) return fn(...a);
-    // Every action's sink is its last argument.
-    const sink = a[a.length - 1] as ActionSink;
+    // An action's sink is its last argument, or, for a build, the one before its options (#5894: read by position, a build
+    // refused here threw instead of answering).
+    const sink = a.find((x) => typeof (x as ActionSink | null | undefined)?.post === 'function') as ActionSink;
     const holder = guard.held();
     if (holder) { sink.post(refusal(cmd, sink !== uiSink, holder)); return Promise.resolve(); }
-    // The sink by its shape: a build's options come after it.
-    const to = a.find((x) => typeof (x as ActionSink | undefined)?.post === 'function') as ActionSink;
-    const newer = newerRefusal(cmd, to !== uiSink);
-    if (newer) { to.post(newer); return Promise.resolve(); }
+    const newer = newerRefusal(cmd, sink !== uiSink);
+    if (newer) { sink.post(newer); return Promise.resolve(); }
+    const writing = !reads?.(...a);
+    // At the press, not as the run starts, so a Stop pressed while the file is claimed (#5894) or its sets are read (#6014) counts.
+    if (cmd === 'style-guide') styleGuideStop = false;
+    if (cmd === 'build-components') updateStopAsked = false;
+    const other = writing ? claim.other() : null;
+    if (other) { sink.post(refusedElsewhere(cmd, sink !== uiSink, other)); return Promise.resolve(); }
     // #3081: a write may add or remove sets, so the live recount reads the file again after it (`presentCache`). It is
     // cleared as the write starts too: the write's verdict posts before the write's promise settles.
     presentCache = null; panelCache = null; offCache = null; presentRead = null; lastRead = null; presentGen++; dropViews();
     // #4158: Figma keeps a plugin's actions in one undo step until `commitUndo`, so with the panel open across runs (or an
     // agent's command after one) a single undo would also take back the run before. Committing as a write starts closes
     // what came before it as its own step, and the run itself stays one step, as `write-components.ts` intends.
-    return guard.run(cmd, () => { commitUndo(); return fn(...a); }).finally(() => { presentCache = null; panelCache = null; offCache = null; presentRead = null; lastRead = null; presentGen++; dropViews(); if (handPassOwed) void handEditsPass(); }); // #3804: a hand-edit pass this write ended runs again, over the file it left.
+    return guard.run(cmd, () => { commitUndo(); return writing ? claimed(cmd, sink, () => fn(...a)) : fn(...a); }).finally(() => { presentCache = null; panelCache = null; offCache = null; presentRead = null; lastRead = null; presentGen++; dropViews(); if (handPassOwed) void handEditsPass(); }); // #3804: a hand-edit pass this write ended runs again, over the file it left.
   };
 
 /**
@@ -3469,13 +3484,14 @@ const layerEdits = async (_cmd: NodeWriteCmd, run: () => Promise<NodeWriteResult
 export const ACTIONS: AgentActions = {
   applyTheme: guarded('apply-theme', thenRestamp(applyTheme)),
   buildComponents: thenTellSet(guarded('build-components', thenRestamp(buildComponents))),
-  fileSetup: guarded('file-setup', fileSetup),
+  // `holdCover` is read as it is asked for: the run itself starts a moment later, once the file is claimed (#5894).
+  fileSetup: ((run) => (sink: ActionSink) => run(holdCover, sink))(guarded('file-setup', fileSetup)),
   styleGuide: guarded('style-guide', styleGuide),
   prune: guarded('prune', prune, (confirm) => confirm),
   seedFromFile,
-  updateComponents: guarded('build-components', updateComponents),
+  updateComponents: guarded('build-components', updateComponents, undefined, (_defs, previewHash) => previewHash === null),
   // #4994 PR A: the Updates drawer's Components · out of date group for an agent, through `updateComponents` under this one hold.
-  updateFile: guarded('build-components', updateFile),
+  updateFile: guarded('build-components', updateFile, undefined, (previewHash) => previewHash === null),
   // #4994 PR B: the panel's own writes, for the agent's commands of the same names.
   updatesOff: setUpdatesOffGuarded,
   // Not `guarded`, as the panel's: none writes a layer or takes the hold; each is refused while a run holds the file (#4541).
@@ -3559,7 +3575,10 @@ const dispatch = createDispatcher({
     if (c.cmd === 'set-override' && !c.args.confirm) return null;
     if (holder) return { message: busyMessage(holder), post: refusal(asked, true, holder) };
     const newer = newerRefusal(asked, true);
-    return newer && { message: newer.message, post: newer, code: 'newer-file' };
+    if (newer) return { message: newer.message, post: newer, code: 'newer-file' };
+    // #5894: another window's write declines it too, unless it is an update's check, which only reads.
+    const other = (c.cmd === 'update-components' || c.cmd === 'update-file') && !c.args.confirm ? null : claim.other();
+    return other ? { message: claimMessage(other), post: refusedElsewhere(asked, true, other) } : null;
   },
   // The panel's pills show an agent's result as they would a button's. An agent's prune PREVIEW goes as a
   // pill only: opened as the confirm dialog, the owner's Confirm would prune against the panel's knobs,
@@ -3658,7 +3677,7 @@ export const agentLink = createAgentLink({
 });
 // Closing the plugin ends the session, so the link record goes (#4735) — an agent reading no `link` then knows
 // nobody is listening rather than waiting on a poll that will never come.
-figma.on('close', () => { try { agentLink.setOn(false); } catch { /* closing; nothing to report to */ } });
+figma.on('close', () => { claim.close(); try { agentLink.setOn(false); } catch { /* closing; nothing to report to */ } });
 
 onUiMessage((msg: UiToMain) => {
   switch (msg.type) {
@@ -3879,7 +3898,8 @@ onUiMessage((msg: UiToMain) => {
       // Q412 A — the confirmed cleanup. A write under the file-wide hold (#3697 R7): never while any write runs.
       { const holder = guard.held(); if (holder) { uiSink.post(refusal('style-guide', false, holder)); return; } }
       { const newer = newerRefusal('style-guide', false); if (newer) { uiSink.post(newer); return; } }
-      void guard.run('style-guide', () => styleGuideCleanup(Array.isArray(msg.ids) ? msg.ids.filter((x): x is string => typeof x === 'string') : [], uiSink));
+      { const other = claim.other(); if (other) { uiSink.post(refusedElsewhere('style-guide', false, other)); return; } }
+      void guard.run('style-guide', () => claimed('style-guide', uiSink, () => styleGuideCleanup(Array.isArray(msg.ids) ? msg.ids.filter((x): x is string => typeof x === 'string') : [], uiSink)));
       return;
     case 'panels-clean':
       // #3137 Q3137.7 A: Clean up's usage panels, through the same action and guard as the agent's `panels-clean`.

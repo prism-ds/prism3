@@ -76,6 +76,7 @@
  * `apply/cadence <that stage>`; `themePace`'s tick never handing back → `apply/inside`; handing back at every tick (the
  * `PACE_MS` test dropped) → `apply/paced`.
  */
+import { BEAT_MS, QUIET_MS } from './src/run-claim';
 import { makeShim } from './component-shim';
 import { figmaAnatomySet, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, componentDefs, applyOutlineInteraction } from '@prism3/engine/components';
 import { SWAP_TARGET } from './src/build-deps';
@@ -626,6 +627,8 @@ const swapPages = (): void => {
     const s = { work: 0, waited: 0, waits: 0, longest: 0, frozen: false };
     Date.now = () => { t += STEP_MS; if (!s.frozen) s.work += STEP_MS; return t; };
     g.setTimeout = ((fn: () => void, ms?: number) => {
+      // The file's claim is refreshed beside the run, and cleared after it (#5894): no wait of the run's, so it moves neither the clock nor the count.
+      if (ms === BEAT_MS || ms === QUIET_MS) return realTimeout(fn, 0x7fffffff);
       const from = t;
       t = Math.floor((t + (ms ?? 0)) / 60_000) * 60_000 + 60_000;
       if (!s.frozen) { const wait = t - from; s.waited += wait; s.longest = Math.max(s.longest, wait); s.waits++; }

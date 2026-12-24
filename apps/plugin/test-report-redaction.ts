@@ -223,7 +223,8 @@ const boom = async (): Promise<never> => { throw new TypeError(HOST_SECRET); };
   const realPost = ui.postMessage;
   ui.postMessage = (m) => { if ((m as Posted).type === 'style-guide-cleanup-result') cleaned.push(m as Posted); };
   await ui.onmessage?.({ type: 'style-guide-cleanup', ids: ['tables'] });
-  for (let i = 0; i < 50 && !cleaned.length; i++) await new Promise((r) => setTimeout(r, 10));
+  // Long enough for the write's claim to be read back first (#5894): this root keeps no data, so every run waits for it.
+  for (let i = 0; i < 500 && !cleaned.length; i++) await new Promise((r) => setTimeout(r, 10));
   ui.postMessage = realPost;
   thrown('Clean up style guide', cleaned, cleaned[0]?.summary, `Clean up failed: ${TE}`, 'Clean up failed: TypeError');
   figmaShim.loadAllPagesAsync = real;

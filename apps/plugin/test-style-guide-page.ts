@@ -34,6 +34,7 @@
  * #4476: a run hands the thread back only once 50 ms of work has run (`handBack`, `pace.ts`), so `cancel` steps the clock
  * 60 ms a call: each table is then past the budget and the run holds after it, as it would over a real file.
  */
+import { SETTLE_MS } from './src/run-claim';
 import { envelope, sendSnippet } from './agent-snippets';
 
 const J = JSON.stringify;
@@ -107,7 +108,9 @@ g.PRISM3_BUILD = '2026-10-05T00:00:00Z tree-test0000';
 // `realYield` is a 0ms `setTimeout`: held here, so a run stays between two tables until `release()`.
 const realSetTimeout = globalThis.setTimeout;
 const held: (() => void)[] = [];
-g.setTimeout = ((fn: () => void, ms?: number) => { if (!ms) { held.push(fn); return 0; } return realSetTimeout(fn, ms); }) as unknown as typeof setTimeout;
+g.setTimeout = ((fn: () => void, ms?: number) => { if (!ms) { held.push(fn); return 0; }
+  if (ms === SETTLE_MS) { queueMicrotask(fn); return 0; } // a write's wait for its claim to land (#5894), told by its length, which no other timer has
+  return realSetTimeout(fn, ms); }) as unknown as typeof setTimeout;
 const main = await import('./src/main');
 const settle = () => new Promise<void>((r) => setImmediate(r));
 const toMain = async (m: unknown): Promise<void> => {

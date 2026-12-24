@@ -658,7 +658,9 @@ export type MainToUi =
   /** #6013: `newer-file`, a write declined because a newer Prism3 wrote the file; `held` is then `cmd`, and nothing runs. */
   | { type: 'refused'; code: 'busy' | 'newer-file'; cmd: WriteCmd; agent: boolean; message: string;
       /** #3697 R7: the write holding the file, which since the one file-wide hold need not be `cmd`. */
-      held: WriteCmd }
+      held: WriteCmd;
+      /** #5894: another Prism3 window holds it, so no run of this panel's will end the wait. */
+      elsewhere?: true }
   /** A component build is UNDERWAY (#684) — posted at every chunk boundary, many times per build.
    *
    *  THE ONLY NON-TERMINAL MESSAGE ON THIS BRIDGE, and the reason it had to exist: `build-components`

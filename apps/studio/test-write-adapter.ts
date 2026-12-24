@@ -205,6 +205,8 @@ accepts('refused', { type: 'refused', code: 'busy', cmd: 'apply-theme', agent: f
   { kind: 'refused', code: 'busy', cmd: 'apply-theme', agent: false, message: 'Update file is already running. Try again when it finishes.' });
 accepts('refused, naming the write that holds the file (#3697 R7)', { type: 'refused', code: 'busy', cmd: 'build-components', agent: true, message: 'm', held: 'apply-theme' },
   { kind: 'refused', code: 'busy', cmd: 'build-components', agent: true, message: 'm', held: 'apply-theme' });
+accepts('refused, by a write in another Prism3 window (#5894)', { type: 'refused', code: 'busy', cmd: 'build-components', agent: false, message: 'm', held: 'build-components', elsewhere: true },
+  { kind: 'refused', code: 'busy', cmd: 'build-components', agent: false, message: 'm', held: 'build-components', elsewhere: true });
 drops('refused with another code', wire({ type: 'refused', code: 'nope', cmd: 'apply-theme', agent: false, message: 'm' }));
 drops('refused with no message', wire({ type: 'refused', code: 'busy', cmd: 'apply-theme', agent: false }));
 drops('refused with no caller', wire({ type: 'refused', code: 'busy', cmd: 'apply-theme', message: 'm' }));
