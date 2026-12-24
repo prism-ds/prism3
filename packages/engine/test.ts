@@ -28559,7 +28559,7 @@ arm: {
   {
     const itemDef = componentDefs.find((d) => d.id === 'breadcrumb-item');
     const trailDef = componentDefs.find((d) => d.id === 'breadcrumbs');
-    ok(!!itemDef && !!trailDef, '#2666 breadcrumbs: Breadcrumbs and BreadcrumbItem are registered');
+    ok(!!itemDef && !!trailDef, '#2666 breadcrumbs: Breadcrumbs and Breadcrumb.Item are registered');
     if (itemDef && trailDef) {
       type BN = { name: string; type: string; nestTarget?: string; nestVariant?: Record<string, string>; nestExpose?: string[]; nestOverrides?: { property: string; type: string; value: string }[]; descendantFills?: string; textStyle?: string; characters?: string; paints?: { fills?: string }; bound?: Record<string, string>; slotSettings?: Record<string, unknown>; slotPreferred?: string[]; children: BN[] };
       const all = (n: BN): BN[] => [n, ...n.children.flatMap(all)];
@@ -28580,7 +28580,7 @@ arm: {
         && itemPlans[0].kind === 'ancestor' && itemPlans[0].size === 'medium' && trailPlans[0].path === 'full' && trailPlans[0].size === 'medium'
         && itemDef.states.length === 0 && trailDef.states.length === 0 && !itemDef.figmaProperties?.stateAxis && !trailDef.figmaProperties?.stateAxis
         && [itemDef, trailDef].every((d) => d.props.find((p) => p.name === 'size')?.default === 'medium'),
-        `#2666 breadcrumbs/members (Q382 A): BreadcrumbItem kind [ancestor, current, overflow] × separator [chevron, slash] × size [medium, small] less the current page's slash = 10, Breadcrumbs path [full, parent] × separator × size less the parent's slash = 6, chevron by default, no state axis, the first member the code default (got ${itemPlans.length} / ${trailPlans.length}, ${JSON.stringify(itemDef.variants)} ${JSON.stringify(trailDef.variants)})`);
+        `#2666 breadcrumbs/members (Q382 A): Breadcrumb.Item kind [ancestor, current, overflow] × separator [chevron, slash] × size [medium, small] less the current page's slash = 10, Breadcrumbs path [full, parent] × separator × size less the parent's slash = 6, chevron by default, no state axis, the first member the code default (got ${itemPlans.length} / ${trailPlans.length}, ${JSON.stringify(itemDef.variants)} ${JSON.stringify(trailDef.variants)})`);
 
       // THE CRUMB (calls 3 A, 4 A): Link, inline (underlined at every state), default weight, default surface, at the
       // item's size, its state exposed. Only on an ancestor. Never the current page (#2872's `selection`): the current
@@ -28616,7 +28616,7 @@ arm: {
         if (p.kind === 'current') return seps.length > 0;
         return !(seps.length === 1 && JSON.stringify(seps[0].nestVariant) === JSON.stringify({ type: p.sep }) && p.root.children[p.root.children.length - 1] === seps[0]);
       });
-      ok(sepOff.length === 0, `#2666 breadcrumbs/separator (call 6 A, Q382 A): one BreadcrumbSeparator in the member's own look (chevron or slash) ends every ancestor and overflow member, and no current member${sepOff.length ? ` — OFF: ${sepOff.map((p) => `${p.kind}/${p.sep}/${p.size}`).join(', ')}` : ''}`);
+      ok(sepOff.length === 0, `#2666 breadcrumbs/separator (call 6 A, Q382 A): one Breadcrumb.Separator in the member's own look (chevron or slash) ends every ancestor and overflow member, and no current member${sepOff.length ? ` — OFF: ${sepOff.map((p) => `${p.kind}/${p.sep}/${p.size}`).join(', ')}` : ''}`);
 
       // THE SEPARATOR'S TWO LOOKS (Q382 A; the ink by #5519, owner decision A): a 16px (icon.size.2xs) chevron-right or slash in color/icon/primary, the
       // chevron first (the default). The slash is the set's own glyph, typed here (a 2px stroke on the 24px grid).
@@ -28628,7 +28628,7 @@ arm: {
         return [String((p.coord as Record<string, string>).type), g.length, g[0]?.name, g[0]?.nestTarget, g[0]?.descendantFills, g[0]?.bound?.width, g[0]?.bound?.height];
       });
       const slashPath = (ICON_PATHS as Record<string, string | undefined>)['slash'];
-      ok(!!sepDef && sepDef.name === 'BreadcrumbSeparator' && JSON.stringify(looks) === JSON.stringify([['chevron', 1, 'chevronGlyph', 'icon/chevron-right', 'color/icon/primary', 'icon/size/2xs', 'icon/size/2xs'], ['slash', 1, 'slashGlyph', 'icon/slash', 'color/icon/primary', 'icon/size/2xs', 'icon/size/2xs']])
+      ok(!!sepDef && sepDef.name === 'Breadcrumb.Separator' && JSON.stringify(looks) === JSON.stringify([['chevron', 1, 'chevronGlyph', 'icon/chevron-right', 'color/icon/primary', 'icon/size/2xs', 'icon/size/2xs'], ['slash', 1, 'slashGlyph', 'icon/slash', 'color/icon/primary', 'icon/size/2xs', 'icon/size/2xs']])
         && slashPath !== undefined && canonicalShape(slashPath) === canonicalShape(SLASH),
         `#2666 breadcrumbs/separator-looks (Q382 A, #5519 A): _breadcrumb-separator is a 16px chevron-right or slash in color/icon/primary, chevron first, and the set's slash is the 2px stroke typed here (got ${JSON.stringify(looks)}, slash ${slashPath ?? 'not in the set'})`);
 
@@ -28641,7 +28641,7 @@ arm: {
       });
       ok(ovOff.length === 0, `#2666 breadcrumbs/overflow (calls 8 A, 14 A): the overflow step nests FlushIconButton.Neutral, flush and small on the default surface, showing more-horizontal, state exposed${ovOff.length ? ` — OFF: ${ovOff.map((p) => `${p.kind}/${p.size}`).join(', ')}` : ''}`);
 
-      // THE ITEMS SLOT (call 1 A, the proposal's properties table): at least two, BreadcrumbItem only, two ancestors and
+      // THE ITEMS SLOT (call 1 A, the proposal's properties table): at least two, Breadcrumb.Item only, two ancestors and
       // the current page by default at the trail's size. Only on the trail.
       const slotOff = trailPlans.filter((p) => {
         const s = find(p.root, 'items');
@@ -28650,7 +28650,7 @@ arm: {
           && JSON.stringify(s.slotPreferred) === '["breadcrumb-item"]'
           && JSON.stringify(s.children.map((c) => [c.nestTarget, c.nestVariant?.kind, c.nestVariant?.separator, c.nestVariant?.size])) === JSON.stringify([['breadcrumb-item', 'ancestor', p.sep, p.size], ['breadcrumb-item', 'ancestor', p.sep, p.size], ['breadcrumb-item', 'current', 'chevron', p.size]]));
       });
-      ok(slotOff.length === 0, `#2666 breadcrumbs/slot: the trail holds a native items slot, at least 2, BreadcrumbItem only, defaulting to ancestor, ancestor, current at its own size, the ancestors in the trail's separator (Q382 A)${slotOff.length ? ` — OFF: ${slotOff.map((p) => `${p.path}/${p.sep}/${p.size}`).join(', ')}` : ''}`);
+      ok(slotOff.length === 0, `#2666 breadcrumbs/slot: the trail holds a native items slot, at least 2, Breadcrumb.Item only, defaulting to ancestor, ancestor, current at its own size, the ancestors in the trail's separator (Q382 A)${slotOff.length ? ` — OFF: ${slotOff.map((p) => `${p.path}/${p.sep}/${p.size}`).join(', ')}` : ''}`);
 
       // THE PARENT LAYOUT (call 11 A): a 16px chevron-left in the link icon role, then Link inline, default weight,
       // reading "Parent page", state exposed. Only on parent.
@@ -28677,7 +28677,7 @@ arm: {
       const prop = (n: string) => trailDef.props.find((p) => p.name === n);
       ok(prop('maxItems')?.default === 5 && prop('itemsBeforeCollapse')?.default === 1 && prop('itemsAfterCollapse')?.default === 2
         && prop('collapse')?.default === 'expand' && prop('responsive')?.default === true && prop('label')?.default === 'Breadcrumb'
-        && trailDef.name === 'Breadcrumbs' && trailDef.category === 'navigation' && itemDef.name === 'BreadcrumbItem' && itemDef.category === 'navigation'
+        && trailDef.name === 'Breadcrumbs' && trailDef.category === 'navigation' && itemDef.name === 'Breadcrumb.Item' && itemDef.category === 'navigation'
         && JSON.stringify(trailDef.aliases) === '["breadcrumb","breadcrumb-trail","breadcrumb-list"]'
         && trailDef.summary === 'The path to the current page as links, with the current page last and not a link.'
         && itemDef.summary === 'One step in a breadcrumb trail: a link, the current page, or the collapsed steps.'
@@ -47553,6 +47553,13 @@ arm: {
       swap('packages/engine/schema/token-contract.json', [[/^  "contractVersion": "[^"]+"/m, '  "contractVersion": "40.2.0"'],
         [/("path": "icon\.size\.xs",\s+"replacedBy": "icon\.size\.2xs",\s+"since": ")[^"]+/, `$1${PENDING_SINCE}`]]);
       swap('packages/engine/schema/component-contract.json', [[/^  "componentContractVersion": "[^"]+"/m, '  "componentContractVersion": "30.4.1"']]);
+      // Only the replay's own notes declare a class: a real note pending in the tree (a breaking one, #4525) would
+      // otherwise set the number this arm types.
+      for (const f of readdirSync(join(clone, 'packages/engine/changes')).filter((n) => n.endsWith('.md') && n !== 'README.md')) {
+        const p = `packages/engine/changes/${f}`, text = readFileSync(join(clone, p), 'utf8');
+        const bare = text.replace(/^(?:token|component)-contract: \w+\n/gm, '');
+        if (bare !== text) put(p, bare);
+      }
       put('packages/engine/changes/replay-main-breaking.md', '---\nengine: minor\ntoken-contract: breaking\ncomponent-contract: additive\n---\nThe #5976 replay\'s breaking note.\n');
       put('packages/engine/changes/replay-main-fix.md', '---\nengine: patch\ncomponent-contract: fix\n---\nThe #5976 replay\'s fix.\n');
     }
@@ -59011,7 +59018,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     { id: 'list', why: '#4530 list names Select, Menu and NavItem, and marks a table as not built yet', has: ['use Select', '(Select), a command (Menu), a navigation link (NavItem)', '(a table, not built yet)'], lacks: ['a listbox', 'a command menu'] },
     { id: '_slider-thumb', why: '#4533 Slider.Thumb says it is left out of the published library', has: ['left out of the published library, so it cannot be placed from the library'] },
     { id: '_accordion-indicator', why: '#4533 Accordion.Indicator says it is left out of the published library', has: ['left out of the published library, so it cannot be placed from the library'] },
-    { id: '_breadcrumb-separator', why: '#4533 BreadcrumbSeparator says it is left out of the published library', has: ['left out of the published library, so it cannot be placed from the library'] },
+    { id: '_breadcrumb-separator', why: '#4533 Breadcrumb.Separator says it is left out of the published library', has: ['left out of the published library, so it cannot be placed from the library'] },
     { id: 'counter', why: '#4534 counter names the density its heights are at', has: ['36, 44 or 56px at the default density'] },
     { id: 'flush-icon-button', why: '#4534 flush icon button names the density its round heights are at', has: ['36, 44 or 56px across at the default density'] },
     { id: 'sign-in-button', why: '#4534 sign-in button names the density its heights are at', has: ['36, 44 or 56px at the default density'] },
@@ -59217,7 +59224,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(fields.kept['field-label']?.join() === 'small,medium' && fields.kept['tab-item']?.join() === 'medium,small', `componentSizes: Field label and Tab item follow (got ${fields.kept['field-label']}, ${fields.kept['tab-item']})`);
   // The fixed nests, as the plan listed them.
   const nests = sizeNests(componentDefs);
-  ok(JSON.stringify(nests['flush-icon-button-neutral']?.small) === JSON.stringify(['Banner', 'BreadcrumbItem', 'Popover', 'Toast']) && JSON.stringify(nests.button?.medium) === '["Button.Group"]',
+  ok(JSON.stringify(nests['flush-icon-button-neutral']?.small) === JSON.stringify(['Banner', 'Breadcrumb.Item', 'Popover', 'Toast']) && JSON.stringify(nests.button?.medium) === '["Button.Group"]',
     `componentSizes: the fixed nests are the plan's (got ${JSON.stringify(nests)})`);
   // Banner prefers Button neutral small, never needs it (owner, 2026-12-22): off, the action is the default Button.
   const bannerAction = (cs: Record<string, string[]>): string[] => {
