@@ -75,7 +75,7 @@ Icons and provider logos build onto `↳ Icons & assets` under Foundations. <!--
 
 <!-- DRAFT copy for the owner (#2996, Q2996.1 hybrid A): the wording, where it sits and the file's path are the owner's to decide. -->
 
-**Docs** › **Specs** draws "Measured drawings of a component." <!-- src: apps/studio/src/shell/documentation.ts@"specs: 'Measured drawings" --> Update file draws the ones the file keeps; **Draw specs** draws the open page's now. On the same tab, **Export manifest** downloads the file's component sets and their properties as JSON, for agents to read. <!-- src: apps/studio/src/shell/documentation.ts@"specsDraw: 'Draw specs'" --> <!-- src: apps/studio/src/shell/documentation.ts@"manifestExport: 'Export manifest'" -->
+**Docs** › **Specs** draws "Measured drawings of a component." <!-- src: apps/studio/src/shell/documentation.ts@"specs: 'Measured drawings" --> Update file draws the ones the file keeps; **Draw specs** draws the open page's now. On the same page, **Export manifest** downloads the file's component sets and their properties as JSON, for agents to read. <!-- src: apps/studio/src/shell/documentation.ts@"specsDraw: 'Draw specs'" --> <!-- src: apps/studio/src/shell/documentation.ts@"manifestExport: 'Export manifest'" -->
 
 For a written spec of any component, use Spectacular. It reads a component set in your Figma file and writes its anatomy, props and styles.
 
