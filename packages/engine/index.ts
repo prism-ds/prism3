@@ -54,6 +54,8 @@ export { BUILTIN_MODES, GROUND_INPUT, contrastChecks, contrastOnSurface, shownCo
 export type { ContrastCheck, ModeResult, PrimitiveRef } from './modes';
 export { buildTree, deref, familyOf, numOf, pxOf, remPxOf, subNode } from './tree';
 export type { TreeNode } from './tree';
+export { drawPicture, pictureVarNames, pictureVars } from './picture-draw';
+export type { PictureNode } from './picture-draw';
 export {
   DEFAULT_MIN_WIDTH_MULTIPLIER, ICON_SIZES, SPACE_BASE, buttonMinWidth, componentSizes, controlRadius,
   densitySpacingStep, sizeRefPx,

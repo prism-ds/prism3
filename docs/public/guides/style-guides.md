@@ -39,6 +39,8 @@ To choose tables:
 
 The drawer's receipt says "Style guides drawn" when the run ends, and History lists each table. If the run went wrong, History's **Update again** opens the Updates drawer again. <!-- src: apps/studio/src/state/status-strip.ts@"done: { setup: 'File".."updated: (n: number)" --> <!-- src: apps/studio/src/shell/activity.ts@"update: 'Update again" -->
 
+![The Style guides tab in Docs, with What to draw on the left and Options on the right.](img/style-guides-light.png)
+
 ## Options
 
 | Option | What it does |
