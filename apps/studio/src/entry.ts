@@ -231,9 +231,10 @@ if (PRISM3_TEST_HOOKS && new URLSearchParams(location.search).has('p3-test-hooks
   (window as unknown as { __prism3Messages: unknown }).__prism3Messages = {
     pressed,
     put: (m: Plain) => {
-      const run = (b: Omit<MessageAction, 'run'>, then = (): void => {}): MessageAction => ({ ...b, run: () => { pressed.push(b.hook); then(); } });
-      messageCardsNow()?.put({ ...m, actions: m.actions.map((b) => run(b)), dismiss: m.dismiss && run(m.dismiss, () => messageCardsNow()?.drop(m.id)) });
+      const run = (b: Omit<MessageAction, 'run'>): MessageAction => ({ ...b, run: () => { pressed.push(b.hook); } });
+      messageCardsNow()?.put({ ...m, actions: m.actions.map((b) => run(b)), dismiss: m.dismiss && run(m.dismiss) });
     },
     drop: (id: Message['id']) => messageCardsNow()?.drop(id),
+    recall: (id: Message['id']) => messageCardsNow()?.recall(id),
   };
 }

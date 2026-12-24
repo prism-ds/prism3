@@ -2,7 +2,10 @@
 
 **The card the owner approved is built (Q-MS13 A, Q-MS16 A, Q-MS2 to Q-MS11 A, 2026-12-24), and nothing is on it yet.** `apps/studio/src/shell/message-cards.ts` draws a `Message` from the list as a white card at the page's bottom right: the level's color on a full-height bar and on the Banner's own solid icon, a title, a sentence, Details with Copy, the action, then Dismiss as a text button beside it. The strip still says today's messages; they move over one family at a time (step 7).
 
-- **It never goes by itself, and it has no Hide.** Hide, the chip and the Info fold wait for the owner, and nothing here leans on them.
+- **No Hide, no chip, no folding** (owner, 2026-12-24). Every card has Dismiss. Dismissed, a message stays away while its owner says the same thing, and comes back when its words change or when `recall` says the person tried something it blocks. That matters because `main.ts` puts its messages after every rebuild.
+- **An Info card goes by itself after ten seconds,** counted only while it shows and nothing holds it. Critical, Warning and Success stay. History keeping what went comes with the messages (step 7).
+- **Keyboard focus never rests under a card:** the page scrolls the focused control clear of it.
+- **Whether the pointer is on a card is asked, not heard.** A card dismissed from under the pointer never hears it leave, and the next Info card then waited for good.
 - **Several at once:** the worst shows, the newest of its level first, and "2 more" opens the rest above it, to half the window.
 - **It covers nothing for good.** It keeps clear of the rail, the top bar, the resize grip and the bar a page keeps at its foot, and a page gets scroll room at its end while a card is up. It lies under the Updates drawer and every dialog.
 - **Where the foot is, CSS says** (`anchor()`), so no script measures it. The Docs bar sticks inside a scrolling page, so it has to be the card's `position-anchor` for the scroll to count. A browser with no anchors puts the card at the window's foot.

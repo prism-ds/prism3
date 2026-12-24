@@ -1,11 +1,16 @@
 /**
  * THE MESSAGE CARDS (#5484, "Messages, round three", step 4; Q-MS13 A, Q-MS16 A, Q-MS2 to Q-MS11 A, owner, 2026-12-24): a
  * white card at the bottom right of the page, the level's color on a bar down its left edge and on its icon, the words in the
- * page's own ink. It never goes by itself.
+ * page's own ink.
  *
- * WHAT IT SAYS IS THE LIST'S (`state/messages.ts`), AND WHETHER IT IS STILL TRUE IS ITS OWNER'S. `put` shows a message, or
- * brings one that shows up to date; `drop` takes it away. A button only runs what its message lends: Dismiss too, whose owner
- * then drops the message. So nothing here decides that a problem is over.
+ * WHAT IT SAYS IS THE LIST'S (`state/messages.ts`), AND WHETHER IT IS STILL TRUE IS ITS OWNER'S. `put` says a message is true,
+ * or brings its words up to date; `drop` says it no longer is. An owner may `put` after every rebuild.
+ *
+ * EVERY CARD HAS DISMISS, AND THERE IS NO HIDE (owner, 2026-12-24). A dismissed message stays away while it is put again with
+ * the same words. It comes back when its words change, or on `recall`: the person tried something the problem blocks.
+ *
+ * AN INFO CARD GOES BY ITSELF after ten seconds on screen, and no other level does. It waits while the pointer or focus is on
+ * the cards, and while the Updates drawer or a dialog lies over them.
  *
  * SEVERAL AT ONCE (Q-MS3 A): the worst shows, the newest of its level first, and "2 more" opens the rest above it.
  *
@@ -27,12 +32,18 @@ export const LEVELS: Readonly<Record<Level, { readonly rank: number; readonly na
   success: { rank: 3, name: 'Success', d: 'M12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12C22 17.5228 17.5228 22 12 22ZM11.0026 16L18.0737 8.92893L16.6595 7.51472L11.0026 13.1716L8.17421 10.3431L6.75999 11.7574L11.0026 16Z' },
 };
 /** DRAFT, every one. */
-export const CARD_COPY = { region: 'Messages', details: 'Details', copy: 'Copy', copied: 'Copied', notCopied: 'Select the text to copy', more: (n: number) => `${n} more`, less: 'Show less' } as const;
+export const CARD_COPY = { region: 'Messages', dismiss: 'Dismiss', details: 'Details', copy: 'Copy', copied: 'Copied', notCopied: 'Select the text to copy', more: (n: number) => `${n} more`, less: 'Show less' } as const;
 
 export type MessageCards = { readonly node: HTMLElement; /** The two spoken lines, for the body. */ readonly lines: readonly HTMLElement[];
-  readonly put: (m: Message) => void; readonly drop: (id: MessageId) => void };
+  readonly put: (m: Message) => void; readonly drop: (id: MessageId) => void;
+  /** Bring back a message that is still true and was dismissed. */ readonly recall: (id: MessageId) => void };
 
-type Held = { m: Message; readonly at: number; readonly el: HTMLElement };
+/** `away`: dismissed, or gone by itself, and still true. `left`: what an Info card has left on screen, in ms. */
+type Held = { m: Message; at: number; readonly el: HTMLElement; away: boolean; left: number };
+export const INFO_MS = 10000;
+const TICK_MS = 250;
+/** The room left between a focused control and the card it was scrolled clear of: its focus ring, and a little. */
+const CLEAR = 8;
 
 /** What a card draws of a message: the same, and the card is left as it is, with its Details as the person left them. */
 const drawnOf = (m: Message): string => JSON.stringify([m.level, m.title, m.body, m.detail, m.actions.map((a) => [a.hook, a.label]), m.dismiss?.label]);
@@ -87,13 +98,13 @@ export const messageCards = (cleanups: (() => void)[], grip: boolean): MessageCa
     };
     const acts = h('div', 'p3-msgcard-acts');
     m.actions.forEach((a, i) => acts.append(button(a.label, a.hook, '', () => now()?.actions[i]?.run())));
-    if (m.dismiss) acts.append(button(m.dismiss.label, m.dismiss.hook, ' p3-btn-ghost', () => now()?.dismiss?.run()));
-    if (acts.childElementCount) text.append(acts);
+    acts.append(button(m.dismiss?.label ?? CARD_COPY.dismiss, m.dismiss?.hook ?? 'message-dismiss', ' p3-btn-ghost', () => { const run = now()?.dismiss?.run; putAway(id); run?.(); }));
+    text.append(acts);
     el.replaceChildren(icon, text);
   };
 
-  /** The held messages as they stand: the first shows, and the rest are behind "2 more". */
-  const inOrder = (): Held[] => [...held.values()].sort((a, b) => LEVELS[a.m.level].rank - LEVELS[b.m.level].rank || b.at - a.at);
+  /** The messages to show, as they stand: the first shows, and the rest are behind "2 more". */
+  const inOrder = (): Held[] => [...held.values()].filter((x) => !x.away).sort((a, b) => LEVELS[a.m.level].rank - LEVELS[b.m.level].rank || b.at - a.at);
   const draw = (): void => {
     const [first, ...rest] = inOrder();
     if (!rest.length) open = false;
@@ -107,7 +118,36 @@ export const messageCards = (cleanups: (() => void)[], grip: boolean): MessageCa
     // Only what moved is touched, so a button that has focus keeps it.
     for (const c of [...dock.children]) if (!want.includes(c as HTMLElement)) c.remove();
     want.forEach((w, i) => { if (dock.children[i] !== w) dock.insertBefore(w, dock.children[i] ?? null); });
+    const counts = [...held.values()].some((x) => x.m.level === 'info' && !x.away);
+    if (counts && timer === null) { ticked = Date.now(); timer = setInterval(tick, TICK_MS); }
+    if (!counts && timer !== null) { clearInterval(timer); timer = null; }
+    clear(document.activeElement);
   };
+  let timer: ReturnType<typeof setInterval> | null = null, ticked = 0, pointed = false;
+  // A move, not an enter: a card that comes up under a pointer at rest is not being pointed at.
+  dock.addEventListener('pointermove', () => { pointed = true; });
+  const tick = (): void => {
+    const now = Date.now(), gone = now - ticked;
+    ticked = now;
+    // Asked, not heard: a card that goes from under the pointer never hears it leave.
+    if (pointed && !dock.matches(':hover')) pointed = false;
+    if (pointed || dock.contains(document.activeElement) || dock.closest('[inert]') || !dock.checkVisibility()) return;
+    for (const [id, x] of held) if (x.m.level === 'info' && !x.away && x.el.isConnected && (x.left -= gone) <= 0) putAway(id);
+  };
+
+  /** Keyboard focus never stays under a card: the page scrolls it out, by just as much as it is under. */
+  const clear = (n: Element | null): void => {
+    if (node.hidden || !n || dock.contains(n) || !n.matches(':focus-visible')) return;
+    const r = n.getBoundingClientRect(), d = dock.getBoundingClientRect();
+    // Clear of the whole stack over it, not of the one it is under: past the card, it could come to rest under "2 more".
+    const beside = [...dock.children].map((c) => c.getBoundingClientRect()).filter((c) => r.left < c.right && r.right > c.left);
+    if (!beside.some((c) => r.top < Math.min(c.bottom, d.bottom) && r.bottom > Math.max(c.top, d.top))) return;
+    const by = r.bottom - Math.max(d.top, Math.min(...beside.map((c) => c.top))) + CLEAR;
+    for (let s = n.parentElement; s; s = s.parentElement) if (/auto|scroll/.test(getComputedStyle(s).overflowY) && s.scrollHeight > s.clientHeight) { s.scrollBy({ top: by, behavior: 'instant' }); return; }
+  };
+  // On the next frame: the browser's own scroll to what took focus comes first.
+  const onFocus = (e: FocusEvent): void => { const n = e.target; requestAnimationFrame(() => { if (n === document.activeElement) clear(n as Element); }); };
+  document.addEventListener('focusin', onFocus);
 
   /** After a change, focus that was in the cards and has nowhere to be: back where it came from, or to what is still here. */
   const settle = (had: boolean, name: string | undefined, card: HTMLElement | undefined): void => {
@@ -125,29 +165,38 @@ export const messageCards = (cleanups: (() => void)[], grip: boolean): MessageCa
     draw();
     settle(had, name, held.get(id)?.el);
   };
-  const speak = (m: Message): void => { (m.level === 'danger' ? alert : status).textContent = `${LEVELS[m.level].name}: ${lineOf(m)}`; };
+  // Emptied first, so one that comes back in the same words is a change, and is read again.
+  const speak = (m: Message): void => { const l = m.level === 'danger' ? alert : status; l.textContent = ''; l.textContent = `${LEVELS[m.level].name}: ${lineOf(m)}`; };
 
-  cleanups.push(() => { held.clear(); node.remove(); alert.remove(); status.remove(); });
+  const put = (m: Message, el: HTMLElement): void => change(m.id, () => {
+    held.set(m.id, { m, at: held.get(m.id)?.at ?? (count += 1), el, away: false, left: INFO_MS });
+    fill(m.id);
+  });
+  const putAway = (id: MessageId): void => { const x = held.get(id); if (x) change(id, () => { x.away = true; }); };
+
+  cleanups.push(() => { document.removeEventListener('focusin', onFocus); if (timer !== null) clearInterval(timer); held.clear(); node.remove(); alert.remove(); status.remove(); });
   return {
     node, lines: [alert, status],
     put: (m) => {
       const was = held.get(m.id);
       if (was && drawnOf(was.m) === drawnOf(m)) { was.m = m; return; }
-      const said = was && was.m.level === m.level && lineOf(was.m) === lineOf(m);
-      change(m.id, () => {
-        const el = was?.el ?? hook(h('article', 'p3-msgcard'), 'message-card');
-        el.dataset.message = m.id;
-        held.set(m.id, { m, at: was?.at ?? (count += 1), el });
-        fill(m.id);
-      });
+      const said = was && !was.away && was.m.level === m.level && lineOf(was.m) === lineOf(m);
+      const el = was?.el ?? hook(h('article', 'p3-msgcard'), 'message-card');
+      el.dataset.message = m.id;
+      put(m, el);
       if (!said) speak(m);
+    },
+    recall: (id) => {
+      const x = held.get(id);
+      if (!x?.away) return;
+      x.at = count += 1;
+      put(x.m, x.el);
+      speak(x.m);
     },
     drop: (id) => {
       const was = held.get(id);
       if (!was) return;
       change(id, () => { held.delete(id); was.el.remove(); });
-      // Cleared, so the same message is read again if it comes back.
-      for (const l of [alert, status]) if (l.textContent === `${LEVELS[was.m.level].name}: ${lineOf(was.m)}`) l.textContent = '';
     },
   };
 };

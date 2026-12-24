@@ -35807,7 +35807,8 @@ console.log(`\n#5484 — the message card, on the built Studio and panel\n${'='.
 // 16 round the words, 12 from icon to words, 4, 8 and 12 between them, 8 between buttons. Mutations, each failing here by name:
 // `justify-content: flex-end` and the dock's own height → `stretched`; the bar inset 12px → `bar`; `position-anchor` dropped →
 // `clear of … rail-documentation`; `left: var(--p3-rail-w)` → `0` → `rail` at 380; the `::after` room dropped → `reach`; the
-// lines put inside the card → `heard`; `drawnOf` never equal → `once`; `from` never kept → `focus back`; the sort's rank
+// `alert` never used → `heard`; `recall` not marking it shown, or `away` not kept → `dismissed`; `INFO_MS` 20000, `pointed` or the focus test dropped → `goes`;
+// `clear` never called → `under focus`; the cards' `z-index` over the drawer's → `the Updates drawer lies over`; `drawnOf` never equal → `once`; `from` never kept → `focus back`; the sort's rank
 // dropped → `worst`; the `b.at - a.at` turned round → `newest`; a message icon's path swapped → `icon`; `info-bar` mapped to
 // `color.border.primary` → the build's own pair, and `contrast` here.
 const CARD = (id, level, title, body, detail, actions, dismiss) => ({ id, type: 'banner', level, title, body, detail, actions: actions.map(([label, h]) => ({ label, hook: h })), dismiss: { label: dismiss, hook: 'card-dismiss' } });
@@ -35892,6 +35893,8 @@ for (const [host, w, h] of [['web', 1280, 800], ['figma', 1280, 800], ['web', 76
     await cardPut(page, CARDS.warning);
     for (const area of await page.$$eval('.p3-rail-areas button', (all) => all.filter((n) => n.dataset.p3 && !n.disabled).map((n) => n.dataset.p3))) {
       await hooks.click(page.locator(`[data-p3="${area}"]`));
+      // From the top: the page before may have left it at its end, the one place a card that misses the scroll still lands right.
+      await page.evaluate(() => { for (const n of document.querySelectorAll('.p3-frame *')) if (n.scrollTop && !n.closest('[data-p3="message-cards"]')) n.scrollTop = 0; });
       await settle(page);
       const o = await cardOver(page);
       ok(o.n === 1 && o.out === 0 && o.over.length === 0, `${where}: #5484 clear of the rail, the top bar, the grip and every control that doesn't scroll, on ${area} (${JSON.stringify(o)})`);
@@ -35924,17 +35927,70 @@ for (const [host, w, h] of [['web', 1280, 800], ['figma', 1280, 800], ['web', 76
       await cardDrop(page, 'file-brand-refused');
       await cardPut(page, CARDS.danger);
       ok((await page.evaluate(() => window.__heard.length)) === 5, `${where}: #5484 one that comes back is read again`);
+      // Dismissed, it stays away while its owner says the same, and comes back when the words change or something it blocks is tried.
+      const shown = (id) => page.evaluate((i) => !!document.querySelector(`[data-message="${i}"]`), id);
+      const heardNow = () => page.evaluate(() => window.__heard.length);
+      await hooks.click(page.locator('[data-message="file-brand-refused"] [data-p3="card-dismiss"]'));
+      await cardPut(page, structuredClone(CARDS.danger));
+      const away = [await shown('file-brand-refused'), await heardNow()];
+      await page.evaluate(() => window.__prism3Messages.recall('file-brand-refused')); await settle(page);
+      const recalled = [await shown('file-brand-refused'), await heardNow()];
+      await hooks.click(page.locator('[data-message="file-brand-refused"] [data-p3="card-dismiss"]'));
+      await cardPut(page, { ...CARDS.danger, body: 'Another reason.' });
+      const reworded = [await shown('file-brand-refused'), await heardNow()];
+      ok(JSON.stringify([away, recalled, reworded]) === JSON.stringify([[false, 5], [true, 6], [true, 7]]), `${where}: #5484 dismissed: away while the same is put again, back and read on recall or with new words (${JSON.stringify([away, recalled, reworded])})`);
+      await cardPut(page, { ...CARDS.danger, dismiss: null });
+      ok((await page.locator('[data-message="file-brand-refused"] [data-p3="message-dismiss"]').textContent()) === 'Dismiss', `${where}: #5484 every card has Dismiss, one whose message names none too`);
+      await cardPut(page, CARDS.danger);
+      await page.locator('[data-p3="rail-theme"]').focus();
       const region = await page.evaluate(() => { const d = document.querySelector('[data-p3="message-dock"]'); return [d.getAttribute('role'), d.getAttribute('aria-label'), document.activeElement?.dataset.p3, d.querySelectorAll('[role="alert"], [role="status"]').length]; });
       ok(JSON.stringify(region) === JSON.stringify(['region', 'Messages', 'rail-theme', 0]), `${where}: #5484 a region named Messages, and focus stays where it was (${JSON.stringify(region)})`);
       step = 'focus';
       const press = async (role) => { await page.locator(`[data-message="file-brand-refused"] [data-p3="${role}"]`).focus(); await page.keyboard.press('Enter'); await settle(page); };
       await press('card-act');
-      ok(JSON.stringify(await page.evaluate(() => [window.__prism3Messages.pressed, document.activeElement.dataset.p3])) === JSON.stringify([['card-act'], 'card-act']), `${where}: #5484 the action runs what the message lent it, and the card stays until its owner drops it`);
+      ok(JSON.stringify(await page.evaluate(() => [window.__prism3Messages.pressed.at(-1), document.activeElement.dataset.p3])) === JSON.stringify(['card-act', 'card-act']), `${where}: #5484 the action runs what the message lent it, and the card stays until its owner drops it`);
       await cardPut(page, { ...CARDS.danger, body: 'The words changed.' });
       ok((await page.evaluate(() => document.activeElement.dataset.p3)) === 'card-act', `${where}: #5484 new words keep focus on the button that had it`);
       await press('card-dismiss');
       const back = await page.evaluate(() => [document.activeElement.dataset.p3, !!document.querySelector('[data-message="file-brand-refused"]')]);
       ok(JSON.stringify(back) === JSON.stringify(['rail-theme', false]), `${where}: #5484 focus back where it was once Dismiss takes the card (${JSON.stringify(back)})`);
+      if (host === 'web') {   // one clock, the same on both hosts
+      step = 'goes';
+      // Ten seconds, typed. Critical, Warning and Success stay; the Info card counts only while it shows and nothing holds it.
+      await cardDrop(page, 'file-brand-refused', 'other-tab-saved', 'saved-brand-updated', 'kept-work');
+      const gone = (id, ms) => page.waitForFunction((i) => !document.querySelector(`[data-message="${i}"]`), id, { timeout: ms }).then(() => true, () => false);
+      await page.mouse.move(5, 5);
+      await cardPut(page, CARDS.info);
+      const born = Date.now();
+      await page.waitForTimeout(3000);
+      const card = await page.locator('[data-message="kept-work"]').boundingBox();
+      await page.mouse.move(card.x + 60, card.y + 20); await page.mouse.move(card.x + 62, card.y + 22);
+      const pointed = !(await gone('kept-work', 9000));
+      await page.mouse.move(5, 5);
+      await page.locator('[data-message="kept-work"] [data-p3="card-act"]').focus();
+      const focused = !(await gone('kept-work', 8000));
+      await page.locator('[data-p3="rail-theme"]').focus();
+      const rest = Date.now(), left = await gone('kept-work', 9000), took = Date.now() - rest;
+      ok(pointed && focused && left && took > 5000 && took < 8500 && rest - born > 19000, `${where}: #5484 goes: an Info card waits while it is pointed at and while it holds focus, then goes with the time it had left (${JSON.stringify([pointed, focused, left, took])})`);
+      await cardPut(page, CARDS.info);
+      ok(!(await shown('kept-work')), `${where}: #5484 goes: and stays away while the same is put again`);
+      await cardDrop(page, 'kept-work');
+      await cardPut(page, CARDS.info, CARDS.success, CARDS.warning);
+      await page.waitForTimeout(11000);
+      ok(JSON.stringify(await stack()) === JSON.stringify(['2 more', 'other-tab-saved']), `${where}: #5484 goes: a Warning and a Success stay, and an Info one behind "2 more" hasn't begun to count (${JSON.stringify(await stack())})`);
+      }
+      step = 'under focus';
+      // Tab through the page: whatever keyboard focus lands on is never under the card.
+      await cardPut(page, CARDS.success, CARDS.warning);
+      await page.locator('[data-p3="rail-theme"]').focus();
+      const under = [];
+      for (let i = 0; i < 45; i += 1) {
+        await page.keyboard.press('Tab'); await settle(page);
+        const u = await page.evaluate(() => { const n = document.activeElement; if (!n || n === document.body || n.closest('[data-p3="message-cards"]')) return null; const q = n.getBoundingClientRect(); return [...document.querySelectorAll('[data-p3="message-dock"] > *')].some((c) => { const r = c.getBoundingClientRect(); return q.left < r.right && q.right > r.left && q.top < r.bottom && q.bottom > r.top; }) ? n.dataset.p3 ?? n.textContent.slice(0, 20) : null; });
+        if (u) under.push(u);
+      }
+      ok(under.length === 0, `${where}: #5484 under focus: 45 Tabs through the page, and none lands under the card (${JSON.stringify(under)})`);
+      await cardPut(page, CARDS.info);
       step = 'details';
       const det = page.locator('[data-message="other-tab-saved"] [data-p3="message-detail"]');
       ok(!(await det.evaluate((n) => n.open)) && (await det.locator('[data-p3="message-detail-text"]').textContent()) === CARDS.warning.detail, `${where}: #5484 the technical text is behind Details, closed`);
@@ -35958,7 +36014,7 @@ for (const [host, w, h] of [['web', 1280, 800], ['figma', 1280, 800], ['web', 76
       if (host === 'figma') {
         step = 'under the drawer';
         await updatesOpen(page);
-        const under = await page.evaluate(() => { const c = [...document.querySelectorAll('[data-p3="message-card"]')].at(-1).getBoundingClientRect(), t = document.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2); return [!!document.querySelector('[data-p3="message-cards"]').closest('[inert]'), !t.closest('[data-p3="message-cards"]')]; });
+        const under = await page.evaluate(() => { const c = [...document.querySelectorAll('[data-p3="message-card"]')].at(-1).getBoundingClientRect(), z = (n) => Number(getComputedStyle(n).zIndex); return [!!document.querySelector('[data-p3="message-cards"]').closest('[inert]'), z(document.querySelector('[data-p3="message-cards"]')) < z(document.querySelector('.p3-upd-scrim')), c.width > 0]; });
         ok(under.every(Boolean), `${where}: #5484 the Updates drawer lies over the card and holds it with the page (${JSON.stringify(under)})`);
         await updatesClosed(page);
       }
