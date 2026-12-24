@@ -50,6 +50,7 @@ import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
+import { spawnSync } from 'node:child_process';
 import { firstLineAndWhy, hookGuard } from '../studio/test-hooks.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -1722,6 +1723,56 @@ console.log('\n8. the built panel is legible in both schemes and both Figma them
   console.log(`  ${pagesSeen.size} menu page(s) and ${tabsSeen.size} tabs × 2 schemes × 2 Figma themes, plus the start moment at both sizes: ${textTotal} text nodes, ${fieldTotal} form controls.`);
   console.log(`  Lowest chrome text: ${worst.ratio}:1 — ${worst.where}`);
   console.log(`  Unparsed colors: ${unparsedTotal} (every one fails by name).`);
+}
+
+// ── §8b — names a screen reader can tell apart: the file review's rows and the Tokens tables (#6336, #6337) ──────
+//
+// The review drew four buttons named "Confirm", and Tokens up to 15 tables with no name. EXPECTED is typed here (the picks'
+// words) or read off the visible heading above each table; ACTUAL is Chromium's own accessibility tree, never the markup's
+// attributes. One source draws Tokens on both hosts, so the panel answers for the web too.
+//
+// MUTATIONS, each failing here by name: the row's `role` and `aria-labelledby` dropped → `#6336 each row …`; the button's
+// `aria-label` dropped → `#6336 every Confirm …`; the table's `aria-labelledby` dropped → `#6337 …`.
+console.log('\n8b. the file review and the Tokens tables have names (#6336, #6337)');
+{
+  const made = spawnSync('npx', ['tsx', 'start-fixture.ts'], { cwd: resolve(HERE, '../studio'), encoding: 'utf8', maxBuffer: 1 << 26 });
+  const tree = async (page) => {
+    const cdp = await page.context().newCDPSession(page);
+    const { nodes } = await cdp.send('Accessibility.getFullAXTree');
+    await cdp.detach();
+    return nodes.filter((n) => !n.ignored).map((n) => ({ role: n.role?.value, name: n.name?.value ?? '' }));
+  };
+  {
+    const { page, errors } = await openPanel();
+    await post(page, { type: 'restore-input-empty' });
+    await waitStart(page, true);
+    await hooks.click(page.locator('[data-p3="scan-scope-file"]'));
+    await hooks.click(page.locator('[data-p3="review-from-file"]'));
+    await post(page, { type: 'scan-result', report: JSON.parse(made.stdout || '{}'), fileName: 'Checkout' });
+    await hooks.need(page, '[data-p3="review-confirm"]');
+    const ax = await tree(page);
+    const PICKS = ['Primary brand color', 'Accent color', 'Action palette', 'Density'];
+    const groups = ax.filter((n) => n.role === 'group').map((n) => n.name);
+    const confirms = ax.filter((n) => n.role === 'button' && /^Confirm/.test(n.name)).map((n) => n.name);
+    ok(PICKS.every((k) => groups.filter((g) => g === k).length === 1), `#6336 each row to check is a group named by its heading — ${JSON.stringify(groups.filter(Boolean))}`);
+    ok(JSON.stringify(confirms) === JSON.stringify(PICKS.map((k) => `Confirm, ${k}`)), `#6336 every Confirm says what it confirms — ${JSON.stringify(confirms)}`);
+    ok(errors.length === 0, `#6336: no console errors (${errors.slice(0, 1).join('') || 'none'})`);
+    await page.close();
+  }
+  {
+    const { page } = await openPanel();
+    await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
+    await waitStart(page, false);
+    await hooks.click(page.locator('[data-p3="rail-tokens"]'));
+    for (const tier of ['[data-p3="token-tier-primitive"]', '[data-p3="token-tier-semantic"]']) {
+      await hooks.click(page.locator(tier));
+      const titles = await page.evaluate(() => [...document.querySelectorAll('table.toktable')].map((t) => t.closest('.psec').querySelector('[data-p3="section-title"]').textContent));
+      const names = (await tree(page)).filter((n) => n.role === 'table').map((n) => n.name);
+      ok(titles.length >= 3 && new Set(titles).size === titles.length && JSON.stringify(names).toLowerCase() === JSON.stringify(titles).toLowerCase(),   // the stylesheet sets the titles in capitals
+        `#6337 each Tokens table is named by the title above it (${tier.includes('primitive') ? 'Primitives' : 'Semantics'}) — ${JSON.stringify(names)}`);
+    }
+    await page.close();
+  }
 }
 
 // ── §9 — a library file opens to the library home; one X on the start window (#2879) ─────────────────
