@@ -13323,6 +13323,31 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
     ok(keys(withMono).includes('font-mono') && /--font-mono: "JetBrains Mono"/.test(tw(withMono)),
       '#4806: a brand that names a code face carries font-mono in both exports');
   }
+  // #5998: a font row falls back as the token CSS does. The oracle is typed here: the list the token CSS writes for a
+  // sans face (`packages/tokens/README.md`), a serif and a mono one. Before, each theme wrote one generic name.
+  // BY-NAME MUTATION: read `h.base` in `fontValue` (web-themes.ts) → this arm fails, naming the row.
+  {
+    const { webThemeHandoff, shadcnThemeVars, tailwindThemeCss } = await import('./web-themes');
+    const SANS = 'system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+    const off: string[] = [];
+    const rows: [string, Record<string, unknown>, string, RegExp][] = [
+      ['font-sans', { body: 'Source Sans 3', code: 'JetBrains Mono' }, `"Source Sans 3", ${SANS}`, /--font-sans: (.*);/],
+      ['font-sans', { body: 'Source Serif 4' }, '"Source Serif 4", ui-serif, ', /--font-sans: (.*);/],
+      ['font-mono', { body: 'Inter', code: 'JetBrains Mono' }, '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace', /--font-mono: (.*);/],
+      ['font-sans', { body: ['Lora', 'Helvetica', 'serif'] }, 'Lora, Helvetica, serif', /--font-sans: (.*);/],
+      // the title row (#5990) takes the same list, and a serif title keeps the serif one
+      ['font-heading', { title: 'Playfair Display', body: 'Inter' }, '"Playfair Display", ui-serif, ', /--font-heading: (.*);/],
+      ['font-heading', { title: 'DM Sans', body: 'Inter' }, `"DM Sans", ${SANS}`, /--font-heading: (.*);/],
+      // the web base writes this name already quoted (#6116); quoted again, no browser would find the font
+      ['font-sans', { body: 'Jost*' }, `"Jost*", ${SANS}`, /--font-sans: (.*);/],
+    ];
+    for (const [i, [key, families, want, re]] of rows.entries()) {
+      const h = webThemeHandoff(buildTree(tBrand(`font-list-${i}`, { families })).tree, `font-list-${i}`);
+      const got = [Object.fromEntries(shadcnThemeVars(h))[key] ?? '', re.exec(tailwindThemeCss(h))?.[1] ?? ''];
+      for (const [k, g] of got.entries()) if (want.endsWith(', ') ? !(g.startsWith(want) && g.endsWith(' serif')) : g !== want) off.push(`${k ? 'tailwind' : 'shadcn'} ${key} for ${JSON.stringify(families)}: ${g}`);
+    }
+    ok(off.length === 0, `#5998: the shadcn/ui and Tailwind font rows carry the token CSS's full fallback list, for a sans, a serif, a mono and an authored list (off: ${off.join('; ') || 'none'})`);
+  }
   ok(withCode.typography.composites.some((c: any) => c.group === 'code'), 'a brand with a code face ships the code category');
   ok(!noCode.typography.composites.some((c: any) => c.group === 'code'), 'a brand without one ships NO code category');
   ok(!noCode.typography.typefaces.some((t: any) => t.slug === 'jetbrains-mono'), 'no code binding ⇒ no orphan mono typeface primitive');
@@ -20674,9 +20699,14 @@ arm: {
   // The owner chose to scale again, not to move the alarm, so the ceiling and the margin are unchanged and
   // the inline copy dropped the descriptions beneath every OPTIONAL field (the required fields and the
   // `$defs` they reach keep theirs), which took the list from 54,897 to 41,731. The arms below hold where prose stays.
+  //
+  // It came closer (2026-12-23, #6203): 54,939, 61 under the alarm, where no brand setting could be added, since one
+  // costs at least 91 characters before its summary. The owner chose to scale again (Q-BL4 A, 2026-12-24): an optional
+  // top-level field now carries no description inline, which took the list from 54,880 to 48,770. A new optional
+  // setting costs its structure alone, about 60 to 120 characters, so the room is for some 50 more.
   const listChars = JSON.stringify(tools).length;
   ok(listChars <= 55_000,
-    `MCP: tools/list keeps 5,000 chars of headroom under its 60,000 ceiling, room for ~20 more levers (${listChars.toLocaleString()} chars; fails above 55,000)`);
+    `MCP: tools/list keeps 5,000 chars of headroom under its 60,000 ceiling (${listChars.toLocaleString()} chars; fails above 55,000)`);
 
   // #1760: the compacted inline schema. Walked against the FILE, in parallel, by this test's own walker
   // (not mcp.ts's compaction): every keyword except `description` must match exactly, and every
@@ -20744,20 +20774,15 @@ arm: {
           } else if (DATA.has(k)) {
             if (!isDeepStrictEqual(a[k], b[k])) drift.push(`${path}/${k}`);
           } else if (segs.length === 0 && (k === 'properties' || k === '$defs') && b[k] && typeof b[k] === 'object') {
-            // The two places the rule changes: a top-level field keeps its own summary and, if required,
-            // everything beneath; a $defs entry keeps its prose if a required field reaches it.
+            // The two places the rule changes: a REQUIRED top-level field keeps its summary and everything beneath,
+            // and an optional one keeps no prose at all (#6203, owner Q-BL4 A, 2026-12-24); a $defs entry keeps its
+            // prose if a required field reaches it.
             const am = a[k] ?? {};
             if (Object.keys(am).sort().join(',') !== Object.keys(b[k]).sort().join(',')) drift.push(`${path}/${k} (keys)`);
             for (const name of Object.keys(b[k])) {
               const fieldKeep = k === 'properties' ? fileRequired.has(name) : reachedDefs.has(name);
               const fa = am[name], fb = b[k][name];
-              if (k === 'properties' && fb && typeof fb === 'object' && typeof fb.description === 'string' && !fieldKeep) {
-                // Its own summary stays; walk the rest with prose dropped.
-                const { description: fdA, ...restA } = fa ?? {};
-                const { description: fdB, ...restB } = fb;
-                walk({ description: fdA }, { description: fdB }, `${path}/${k}/${name}`, [k, name], true);
-                walk(restA, restB, `${path}/${k}/${name}`, [k, name], false);
-              } else walk(fa, fb, `${path}/${k}/${name}`, [k, name], fieldKeep);
+              walk(fa, fb, `${path}/${k}/${name}`, [k, name], fieldKeep);
             }
           } else walk(a[k], b[k], `${path}/${k}`, [...segs, k], keep);
         }
@@ -20782,8 +20807,42 @@ arm: {
     ok(tooLong.length === 0, `MCP: every inline schema description summary is at most 200 chars — split a longer first sentence (over: ${tooLong.join(', ') || 'none'})`);
     // Literal summaries: a summary is the first sentence, and `e.g.` / `mobile?` are not sentence ends.
     // strictInteractiveContrast opened with a tag-only sentence until #5340 removed the last status tags.
-    ok(inline?.properties?.strictInteractiveContrast?.description === "Off keeps primary's vivid brand ink on the inverse filled button (AA at rest; transient hover/pressed an accepted exemption).",
-      `MCP: strictInteractiveContrast's inline summary is its first sentence (got: ${inline?.properties?.strictInteractiveContrast?.description})`);
+    // strictInteractiveContrast is optional, so since #6203 it has no inline description; the splitter is held on the function.
+    const strictSummary = summarizeDescription((brandSchema as any).properties?.strictInteractiveContrast?.description ?? '');
+    ok(strictSummary === "Off keeps primary's vivid brand ink on the inverse filled button (AA at rest; transient hover/pressed an accepted exemption).",
+      `MCP: strictInteractiveContrast's summary is its first sentence (got: ${strictSummary})`);
+    // #6203 (owner Q-BL4 A, 2026-12-24): an optional top-level field carries no description inline; a required one
+    // does. Counted against the schema file, and the three required names are typed. MUTATION: `compactSchema` gives an
+    // optional field its summary back → the first arm names every one of them.
+    {
+      const fileProps = (brandSchema as any).properties as Record<string, any>;
+      const req = ['id', 'neutral', 'primary'];
+      ok(JSON.stringify([...((brandSchema as any).required ?? [])].sort()) === JSON.stringify(req), `#6203 premise: the brand schema requires id, neutral and primary (got ${JSON.stringify((brandSchema as any).required)})`);
+      const optional = Object.keys(fileProps).filter((k) => !req.includes(k));
+      const stillDescribed = optional.filter((k) => 'description' in (inline?.properties?.[k] ?? {}));
+      ok(optional.length >= 60 && stillDescribed.length === 0, `#6203 no optional top-level field carries a description in tools/list (${optional.length} optional; still described: ${stillDescribed.slice(0, 5).join(', ') || 'none'})`);
+      const undescribed = req.filter((k) => typeof inline?.properties?.[k]?.description !== 'string' || !inline.properties[k].description);
+      ok(undescribed.length === 0, `#6203 each required field keeps its summary in tools/list (missing: ${undescribed.join(', ') || 'none'})`);
+      // What a field keeps: its type, enum, default and range, read on one typed case of each.
+      ok(JSON.stringify(inline?.properties?.scrimStrength) === '{"type":"string","enum":["standard","strong"],"default":"standard"}',
+        `#6203 an optional enum keeps its type, values and default: scrimStrength (got ${JSON.stringify(inline?.properties?.scrimStrength)})`);
+      ok(JSON.stringify(inline?.properties?.radiusScale?.oneOf?.[0]) === '{"type":"number","minimum":0,"maximum":2,"default":1}',
+        `#6203 an optional number keeps its range and default: radiusScale 0 to 2, default 1 (got ${JSON.stringify(inline?.properties?.radiusScale)})`);
+      // An agent that does not know a setting's name finds it in list_levers: the catalog describes every optional
+      // field, as a lever or as a non-lever field, in words. MUTATION: `nonLeverFields` drops its descriptions → named.
+      const cat = callTool('list_levers', {}, brandSchema).structuredContent as any;
+      const leverText = new Map<string, string>((cat?.levers?.levers ?? []).map((l: any) => [String(l.key).split('.')[0], String(l.description ?? l.tip ?? '')]));
+      const fieldText = new Map<string, string>((cat?.nonLeverFields ?? []).map((f: any) => [f.key, String(f.description ?? '')]));
+      const unfindable = optional.filter((k) => !(leverText.get(k) || fieldText.get(k)));
+      ok(unfindable.length === 0, `#6203 list_levers says in words what every optional field does, so a setting can be found without its name (${optional.length} fields; none found for: ${unfindable.slice(0, 6).join(', ') || 'none'})`);
+      // A name the schema does not have: the answer names the field it is near, or points to list_levers.
+      const near = callTool('validate_brand', { brand: { id: 'x', primary: { l: 0.5, c: 0.1, h: 200 }, neutral: { hue: 200, chroma: 0.01 }, scrimStrenght: 'strong' } }, brandSchema).structuredContent as any;
+      const far = callTool('validate_brand', { brand: { id: 'x', primary: { l: 0.5, c: 0.1, h: 200 }, neutral: { hue: 200, chroma: 0.01 }, zzqq: 1 } }, brandSchema).structuredContent as any;
+      ok(near?.errors?.[0] === 'scrimStrenght is not a field of the brand input; did you mean scrimStrength?' && /list_levers/.test(far?.errors?.[0] ?? ''),
+        `#6203 an unknown setting is answered with the field it is near, or with list_levers (got ${JSON.stringify(near?.errors?.[0])}; ${JSON.stringify(String(far?.errors?.[0]).slice(-80))})`);
+      const unknownDescribe = callTool('list_levers', { describe: ['zzqq'] }, brandSchema);
+      ok(unknownDescribe.isError === true && /scrimStrength/.test(unknownDescribe.content?.[0]?.text ?? ''), '#6203 describe on an unknown name answers with every field name');
+    }
     ok(inline?.properties?.id?.description === "Brand identifier (e.g. 'aurora').",
       `MCP: an \`e.g.\` does not end a summary (got: ${inline?.properties?.id?.description})`);
     // sizeOverrides sits under optional `typography`, so since 2026-11-21 its description is no longer inline;
@@ -48045,6 +48104,20 @@ arm: {
   const studioLine = gatesRef.slice(gatesRef.indexOf('npm run test         -w @prism3/studio'), gatesRef.indexOf('npm run build        -w @prism3/studio'));
   ok(JSON.parse(R('apps/studio/package.json')).scripts.test.includes('run-suites') && studioLine.includes('suites.json') && !/the provenance model \(#722\)/.test(studioLine),
     '#4203 the gate reference: studio `npm run test` is described as the suites.json run, not the provenance test file');
+  // #6045: the docs index has one row, with a status it defines, for every numbered doc, and none for a doc that is gone.
+  const docFiles = readdirSync(resolve(HERE, '../../docs')).filter((f) => /^\d\d-.*\.md$/.test(f)).sort();
+  const indexRows = [...R('docs/README.md').matchAll(/^\| \[(\d\d)\]\((\S+?)\) \|.*\| (.+?) \|$/gm)].map(([, n, file, status]) => ({ n, file, status }));
+  const rowFiles = indexRows.map((r) => r.file);
+  const indexGaps = [
+    ...docFiles.filter((f) => rowFiles.filter((r) => r === f).length !== 1).map((f) => `${f} has ${rowFiles.filter((r) => r === f).length} rows`),
+    ...indexRows.filter((r) => !docFiles.includes(r.file) || !r.file.startsWith(r.n)).map((r) => `row ${r.n} points at ${r.file}`),
+    ...indexRows.filter((r) => !['Current', 'Proposal', 'Done'].includes(r.status)).map((r) => `${r.file} is marked "${r.status}"`),
+  ];
+  ok(docFiles.length >= 40 && indexGaps.length === 0, `#6045 docs/README.md: every numbered doc has one row and a known status (${docFiles.length} docs; ${indexGaps.join('; ') || 'none missing'})`);
+  // #6045: the engine README's tool table is the list `mcp.ts` serves.
+  const served = [...R('packages/engine/mcp.ts').matchAll(/^ {4}name: '([a-z_]+)',$/gm)].map((m) => m[1]).sort();
+  const tabled = [...engineReadme.slice(engineReadme.indexOf('| Tool | What it does |')).split('\n\n')[0].matchAll(/^\| `([a-z_]+)` \|/gm)].map((m) => m[1]).sort();
+  ok(served.length >= 8 && tabled.join() === served.join(), `#6045 engine README: the MCP tool table lists the tools mcp.ts serves (served: ${served.join(', ')}; listed: ${tabled.join(', ')})`);
   // #6042: the lane card's table of gates by kind of change names only gates `verify.ts` runs, and it is not empty.
   const card = R('docs/lane-quick-reference.md'), tableAt = card.indexOf('| You changed | Gate ids |');
   const cardIds = [...card.slice(tableAt, card.indexOf('\n\n', tableAt)).matchAll(/`([a-z][a-z0-9-]+)`/g)].map((m) => m[1]);
@@ -54022,7 +54095,7 @@ arm: {
         { color: translucent, offsetX: dim(0, 'px'), offsetY: dim(1, 'px'), blur: dim(2, 'px'), spread: dim(-1, 'px') },
         { color: '{q.z.veil}', offsetX: dim(0, 'px'), offsetY: dim(4, 'px'), blur: dim(6, 'px'), spread: dim(0, 'px'), inset: true },
       ] });
-    return { brand: 'q', root: 'q', base, overlays: { dark: {} }, cssOnly: {} } as any;
+    return { brand: 'q', root: 'q', base, overlays: { dark: {} }, cssOnly: {}, webBase: base } as any;
   };
   const obj = handoff(true), str = handoff(false);
   const shadowRole = Object.values(TAILWIND_SHADOWS)[0]!;
@@ -59191,7 +59264,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
 
   const made = (id: string, primary: object, extra: object = {}) => ({ id, theme: brandTheme({ id: `p5792s${id}`, primary, neutral: { hue: 250, chroma: 0.01 }, ...extra } as unknown as BrandInput) });
   const YELLOW = { l: 0.86, c: 0.19, h: 95 }, CYAN = { l: 0.8, c: 0.14, h: 205 }, DEEP = { l: 0.32, c: 0.18, h: 264 };
-  const hard = [made('yellow', YELLOW), made('cyan', CYAN), made('deep-blue', DEEP), made('near-gray', { l: 0.45, c: 0.01, h: 270 }), made('green', { l: 0.75, c: 0.2, h: 145 }),
+  const hard = [made('yellow', YELLOW), made('cyan', CYAN), made('deep-blue', DEEP), made('near-gray', { l: 0.45, c: 0.02, h: 270 }), made('green', { l: 0.75, c: 0.2, h: 145 }),
     made('tinted-gray', { l: 0.55, c: 0.17, h: 30 }, { neutral: { hue: 30, chroma: 0.03 } }), made('yellow-tint', YELLOW, { outlineInteraction: 'solid-tint' }), made('deep-tint', DEEP, { outlineInteraction: 'solid-tint' }), made('hot-pink', { l: 0.62, c: 0.27, h: 350 })];
   // (e) No made-up brand gains a miss, which would stop the command line. Hot pink's button has a black label in light and
   //     still gets darker there, so it keeps its exemption (Q5792.13). MUTATION: `towardLabel` to false → `hot-pink light …`.
@@ -59419,7 +59492,8 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
 //   (a) The navy and near-black buttons, fill and label, take the steps typed below. MUTATION: `statePair` returns `own` →
 //       `navy light fill 850,950,650`.
 //   (b) Over hard brands in every mode, no button's two states sit on opposite sides of rest or on one color.
-//       MUTATION: the same → named.
+//       MUTATION: the same → named; the inverse label back on `walk` → `navy dark inverse.interactive.primary.text`.
+//       `darkFillStates`' last line back on two walks → `pale-blue dark interactive.primary.fill 150,50,350`.
 //   (c) A default never overrides the brand: each setting below still decides its color. MUTATIONS, one each:
 //       `actionAnchorStep` not passed on, `destructiveAnchorStep` not passed on, `actionPalette` or `roleColors` ignored, a
 //       brand's danger built on the standard red, an authored hover dropped → that setting is named.
@@ -59430,21 +59504,21 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const steps = (theme: Theme, mode: string, col: string) => { const R = resolveAllModes(theme).find((m) => m.mode === mode)!.roles; return ['rest', 'hover', 'pressed'].map((st) => Number(R[`${col}.${st}`]!.path.split('.').pop())); };
   const TYPED: Array<[string, Theme, string, string, string]> = [
     ['navy light fill', navy.theme, 'light', 'interactive.primary.fill', '850,750,650'], ['navy light label', navy.theme, 'light', 'interactive.primary.text', '850,750,650'],
-    ['near-black light fill', ink.theme, 'light', 'interactive.primary.fill', '850,750,650'],
+    ['near-black light fill', ink.theme, 'light', 'interactive.primary.fill', '900,800,700'],
     ['strong gray light fill', strong.theme, 'light', 'interactive.neutral.fill', '800,700,600'], ['strong gray dark fill', strong.theme, 'dark', 'interactive.neutral.fill', '150,250,350'],
   ];
   const off = TYPED.map(([name, t, mode, col, want]) => [name, steps(t, mode, col).join(), want]).filter(([, got, want]) => got !== want);
   ok(TYPED.length === 5 && off.length === 0, `#5976 hover and pressed (a): both states take the typed steps on one side of rest (off: ${off.map(([n, g, w]) => `${n} ${g} (want ${w})`).join('; ') || 'none'})`);
 
-  const hard = [navy, ink, strong, made('neon-lime', { l: 0.9, c: 0.23, h: 128 }), made('neon-cyan', { l: 0.9, c: 0.15, h: 195 }), made('off-white', { l: 0.9, c: 0.008, h: 90 }), made('blue', BLUE), made('strong-near-black', INK, { neutralEmphasis: 'strong' })];
+  const hard = [navy, ink, strong, made('neon-lime', { l: 0.9, c: 0.23, h: 128 }), made('neon-cyan', { l: 0.9, c: 0.15, h: 195 }), made('off-white', { l: 0.9, c: 0.008, h: 90 }), made('pale-blue', { l: 0.85, c: 0.016, h: 210 }), made('blue', BLUE), made('strong-near-black', INK, { neutralEmphasis: 'strong' })];
   const split: string[] = []; let pairs = 0;
-  for (const { id, theme } of hard) for (const m of resolveAllModes(theme)) for (const c of ['primary', 'neutral', 'destructive']) for (const part of ['fill', 'text']) {
-    const [r, h, p] = steps(theme, m.mode, `interactive.${c}.${part}`);
+  for (const { id, theme } of hard) for (const m of resolveAllModes(theme)) for (const c of ['primary', 'neutral', 'destructive']) for (const part of ['interactive.@.fill', 'interactive.@.text', 'inverse.interactive.@.text']) {
+    const col = part.replace('@', c), [r, h, p] = steps(theme, m.mode, col);
     if (![r, h, p].every(Number.isFinite)) continue; // a pure black or white rest is on no ramp
     pairs++;
-    if ((h - r) * (p - r) <= 0 || h === p) split.push(`${id} ${m.mode} ${c}.${part} ${r},${h},${p}`);
+    if ((h - r) * (p - r) <= 0 || h === p) split.push(`${id} ${m.mode} ${col} ${r},${h},${p}`);
   }
-  ok(pairs >= 150 && split.length === 0, `#5976 hover and pressed (b): on one side of rest and never one color, ${pairs} pairs over ${hard.length} hard brands (off: ${split.slice(0, 5).join('; ') || 'none'})`);
+  ok(pairs >= 220 && split.length === 0, `#5976 hover and pressed (b): on one side of rest and never one color, ${pairs} pairs over ${hard.length} hard brands (off: ${split.slice(0, 5).join('; ') || 'none'})`);
 
   const light = (extra: object) => resolveAllModes(made('own', NAVY, extra).theme).find((m) => m.mode === 'light')!.roles;
   const GREEN = [{ name: 'green', oklch: { l: 0.5, c: 0.14, h: 150 } }];
@@ -59462,6 +59536,65 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(OWN.length === 7 && lost.length === 0, `#5976 hover and pressed (c): a color the brand sets itself wins over the default (lost: ${lost.map(([n, g, w]) => `${n} ${g} (want ${w})`).join('; ') || 'none'})`);
 }
 
+
+// ── #5976 — A HERO WITH NO HUE TAKES THE STRONG END OF GRAY (owner Q-R10.4 B, Q-BL2.4 A, Q-BL2.5 A, 2026-12-23) ──
+// Black, white and gray heroes gave a mid-gray main button beside a gray and a disabled one. Steps, hexes and the 0.015
+// line are typed here.
+//   (a) Each gray hero's button, and the link and outline label with it, rest at the typed step. MUTATION: `strongEnd`
+//       returns the hero's own step → `gray light fill 550`; the inverse column given the page's end, or its label the hero's ink → that role.
+//   (b) The focus ring is the info palette on the page and the inverse band, Save stands well off the gray and the
+//       disabled button, and its label clears 4.5:1 in every state. MUTATION: the ring's `hueless` test dropped → `gray light ring primary`; its anchor back on the hero's step → `black light ring info.950`.
+//   (c) The line sits at chroma 0.015: at it a hero is gray, just over it the hero keeps its color. MUTATION:
+//       `HUELESS_HERO_C` to 0.01 → `0.015 light 550`; to 0.03 → `0.016 …`.
+//   (d) A default never overrides the brand. MUTATIONS, one each: `ownAction` without `actionPalette`, `roleColors` or
+//       `actionAnchorStep`; `paAnchor === undefined` or `!ownSwap` dropped; the danger settings ignored → that setting is named.
+//   (e) An added brand's gray hero counts. MUTATION: only the file's own primary counted, or its mode's swap read as a choice → `two-dark two-primary.500`.
+{
+  const made = (primary: object, extra: object = {}) => brandTheme({ id: 'p5976gray', primary, neutral: { hue: 260, chroma: 0.006 }, ...extra } as unknown as BrandInput);
+  const roles = (t: Theme, mode: string) => resolveAllModes(t).find((m) => m.mode === mode)!.roles;
+  const at = (R: ReturnType<typeof roles>, k: string) => R[k]!.path.split('.').slice(-2).join('.');
+  const BLACK = { l: 0, c: 0, h: 0 }, WHITE = { l: 1, c: 0, h: 0 }, GRAY = { l: 0.5, c: 0, h: 0 }, INK = { l: 0.25, c: 0.005, h: 260 };
+  // Page light and dark, then the inverse band's Save label in light and dark.
+  const TYPED: Array<[string, object, string, string, string, string]> = [['black', BLACK, '950', '050', '050', '950'], ['white', WHITE, '900', '025', '025', '900'], ['gray', GRAY, '900', '050', '050', '900'], ['near-black', INK, '900', '050', '050', '900']];
+  const RINGS = { light: ['info.550', 'info.400'], dark: ['info.450', 'info.550'] }, INV_LABEL = { light: 'neutral.950', dark: 'neutral.025' };
+  const off: string[] = [], near: string[] = [];
+  for (const [id, hero, light, dark, invLight, invDark] of TYPED) for (const [mode, want, inv] of [['light', light, invLight], ['dark', dark, invDark]] as const) {
+    const R = roles(made(hero), mode);
+    for (const k of ['interactive.primary.fill.rest', 'interactive.primary.text.rest', 'text.link.default']) if (at(R, k) !== `primary.${want}`) off.push(`${id} ${mode} ${k} ${at(R, k)} (want ${want})`);
+    for (const [k, w] of [['inverse.interactive.primary.text.rest', `primary.${inv}`], ['inverse.interactive.primary.on-fill', INV_LABEL[mode]]] as const) if (at(R, k) !== w) off.push(`${id} ${mode} ${k} ${at(R, k)} (want ${w})`);
+    for (const [i, k] of ['border.focus', 'inverse.border.focus'].entries()) if (at(R, k) !== RINGS[mode][i]) near.push(`${id} ${mode} ring ${k} ${at(R, k)} (want ${RINGS[mode][i]})`);
+    for (const st of ['rest', 'hover', 'pressed']) { const on = contrast(hexToRgb(R['interactive.primary.on-fill']!.hex), hexToRgb(R[`interactive.primary.fill.${st}`]!.hex)); if (on < 4.5) near.push(`${id} ${mode} label on ${st} ${on.toFixed(2)}`); }
+    for (const k of ['interactive.neutral.fill.rest', 'disabled.fill']) { const d = deltaE2000(hexToRgb(R['interactive.primary.fill.rest']!.hex), hexToRgb(R[k]!.hex)); if (d < 40) near.push(`${id} ${mode} ${k} ${d.toFixed(0)}`); }
+  }
+  const black = roles(made(BLACK), 'light')['interactive.primary.fill.rest']!.hex, white = roles(made(WHITE), 'dark')['interactive.primary.fill.rest']!.hex;
+  ok(off.length === 0 && black === '#000000' && white === '#ffffff', `#5976 gray hero (a): the button, its label and links rest at the strong end, and a black or white hero keeps its own color there (off: ${off.slice(0, 5).join('; ') || 'none'}; black ${black}, white ${white})`);
+  ok(near.length === 0, `#5976 gray hero (b): the focus ring is the info color, and the main button stands 40 or more from the gray and disabled ones (off: ${near.slice(0, 5).join('; ') || 'none'})`);
+
+  // An added brand's gray hero is counted too, and its mode's swap is not a choice against the default.
+  const two = resolveAllModes(brandTheme(addBrandAsModes({ id: 'one', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 260, chroma: 0.006 }, modes: ['light', 'dark'] } as unknown as BrandInput,
+    { id: 'two', primary: BLACK, neutral: { hue: 260, chroma: 0.006 }, modes: ['light', 'dark'] } as unknown as BrandInput).input)).map((m) => `${m.mode} ${at(m.roles, 'interactive.primary.fill.rest')}`).join(', ');
+  ok(two === 'light primary.550, dark primary.500, two-light two-primary.950, two-dark two-primary.050', `#5976 gray hero (e): a black brand added to a blue brand's file takes the strong end in its own modes (got ${two})`);
+
+  const edge = [0.015, 0.016].map((c) => ['light', 'dark'].map((m) => at(roles(made({ l: 0.5, c, h: 200 }), m), 'interactive.primary.fill.rest').split('.')[1]));
+  ok(edge[0]!.join() === '900,050' && !['900', '050'].some((x) => edge[1]!.includes(x)), `#5976 gray hero (c): chroma 0.015 counts as no hue and 0.016 does not (0.015 light ${edge[0]!.join(', dark ')}; 0.016 light ${edge[1]!.join(', dark ')})`);
+
+  const BC = [{ name: 'slate', oklch: { l: 0.5, c: 0.004, h: 250 } }, { name: 'green', oklch: { l: 0.5, c: 0.14, h: 150 } }];
+  const rest = (extra: object, k = 'interactive.primary.fill.rest') => at(roles(made(GRAY, { brandColors: BC, ...extra }), 'light'), k);
+  // A blue brand that names a gray palette for dark: its button, link and ring stay on that palette's usual steps.
+  const swapped = roles(brandTheme({ id: 'p5976swap', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 260, chroma: 0.006 }, brandColors: BC, modePalettes: { dark: { primary: 'slate' } } } as unknown as BrandInput), 'dark');
+  const OWN: Array<[string, string, string]> = [
+    ['modePalettes', ['interactive.primary.fill.rest', 'text.link.default', 'border.focus'].map((k) => at(swapped, k)).join(' '), 'slate.500 slate.300 slate.450'],
+    ['actionAnchorStep', rest({ actionAnchorStep: 600 }), 'primary.600'], ['modeAnchors', rest({ modeAnchors: { light: { primary: 650 } } }), 'primary.650'],
+    ['modeAnchors, its ring', rest({ modeAnchors: { light: { primary: 650 } } }, 'border.focus').split('.')[0]!, 'primary'],
+    ['actionPalette', rest({ actionPalette: 'slate' }), 'slate.550'], ['roleColors.action', rest({ roleColors: { action: 'slate' } }), 'slate.550'],
+    ['roleColors.danger', rest({ roleColors: { danger: 'green' } }, 'interactive.destructive.fill.rest').split('.')[0]!, 'green'],
+    ['destructiveAnchorStep', rest({ destructiveAnchorStep: 700 }, 'interactive.destructive.fill.rest'), 'danger.700'],
+    ['status.danger', String(Math.round(rgbToOklch(hexToRgb(roles(made(GRAY, { status: { danger: { l: 0.5, c: 0.15, h: 350, chroma: 0.15 } } }), 'light')['interactive.destructive.fill.rest']!.hex)).h!)), '350'],
+    ['an authored rest', rest({ overrides: { light: { 'interactive.primary.fill.rest': { palette: 'primary', step: '600' } } } }), 'primary.600'],
+  ];
+  const lost = OWN.filter(([, got, want]) => got !== want);
+  ok(OWN.length === 10 && lost.length === 0, `#5976 gray hero (d): a color the brand sets itself wins over the default (lost: ${lost.map(([n, g, w]) => `${n} ${g} (want ${w})`).join('; ') || 'none'})`);
+}
 
 // ------------------------------------------------------------------- report
 // LAST, after every arm (#3960, #4333). It sat ~640 lines up, so a late arm that failed printed

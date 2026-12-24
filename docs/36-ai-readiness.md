@@ -1,5 +1,9 @@
 # 36 — AI readiness: where we stand against the field, and what to build next
 
+> **Status: a snapshot of 2026-08-08 (banner added 2026-12-23).** "The component API does not exist yet" in §1
+> is no longer true: the component definitions have a versioned contract
+> (`packages/engine/schema/component-contract.json`), and the MCP server serves it (`get_component`).
+
 > Scored against **State of AI in Design Systems (July 2026)** — Kaelig Deloumeau-Prigent's
 > audit of 20 design systems, 187 AI affordances and **157 coercion techniques across 11
 > categories**, CC BY 4.0. That report is a snapshot (2026-07-26/28), not a live index; its
