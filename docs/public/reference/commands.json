@@ -172,7 +172,7 @@
         {
           "name": "theme_brand",
           "title": "Generate a design-token system",
-          "description": "Generate a full design-token system from a brand input, and verify it. Returns the contrast-contract results (every declared a11y pair, computed on the resolved colors across all modes, each failure as { role, mode, ratio, against, min }), alias integrity, and the decisions log by default. The DTCG token tree and the .ai.json agent metadata are OPT-IN via `include` because they are large — for a four-mode brand they measure roughly 440,000 and 565,000 characters respectively (~250,000 tokens combined). Arguments: { brand, include }; the plugin's agent link takes the same object as `input`. Call list_levers to see the controls, or validate_brand to check an input first. Each field description in the `brand` schema below is a one-line summary; list_levers with `describe` returns the full text.",
+          "description": "Generate a full design-token system from a brand input, and verify it. Returns the contrast-contract results (every declared a11y pair, computed on the resolved colors across all modes, each failure as { role, mode, ratio, against, min }), alias integrity, and the decisions log by default. The DTCG token tree and the .ai.json agent metadata are OPT-IN via `include` because they are large — for a four-mode brand they measure roughly 440,000 and 565,000 characters respectively (~250,000 tokens combined). Arguments: { brand, include }; the plugin's agent link takes the same object as `input`. Call list_levers to see the controls, or validate_brand to check an input first. The `brand` schema below describes its required fields in one line each, and gives an optional field's type, values and default only. list_levers says what each field does, and list_levers with `describe` returns a field's full text.",
           "inputSchema": {
             "type": "object",
             "properties": {
@@ -213,7 +213,7 @@
                 },
                 "contracts": {
                   "type": "object",
-                  "description": "Every declared contrast pair across every mode: how many were checked, how many pass, and each failure.",
+                  "description": "Every contrast check in every mode: how many ran, how many pass, and each failure.",
                   "properties": {
                     "checks": {
                       "type": "number"
@@ -224,7 +224,7 @@
                     "failures": {
                       "type": "array",
                       "items": {
-                        "type": "string"
+                        "type": "object"
                       }
                     }
                   },
@@ -421,7 +421,7 @@
                 },
                 "contracts": {
                   "type": "object",
-                  "description": "Every declared contrast pair across every mode: how many were checked, how many pass, and each failure.",
+                  "description": "Every contrast check in every mode: how many ran, how many pass, and each failure.",
                   "properties": {
                     "checks": {
                       "type": "number"
@@ -432,7 +432,7 @@
                     "failures": {
                       "type": "array",
                       "items": {
-                        "type": "string"
+                        "type": "object"
                       }
                     }
                   },
@@ -589,6 +589,9 @@
                   "items": {
                     "type": "string"
                   }
+                },
+                "contracts": {
+                  "type": "object"
                 },
                 "note": {
                   "type": "string",
@@ -1950,7 +1953,7 @@
           "source": "packages/engine/token-contract.ts#header"
         },
         {
-          "text": "npx tsx packages/engine/token-contract.ts --accept   # rewrite the baseline (requires the bump)",
+          "text": "npx tsx packages/engine/token-contract.ts --accept   # rewrite the baseline, and print the class to declare",
           "source": "packages/engine/token-contract.ts#header"
         }
       ],
@@ -1974,7 +1977,7 @@
           "source": "packages/engine/component-contract.ts#header"
         },
         {
-          "text": "npx tsx packages/engine/component-contract.ts --accept   # rewrite the baseline (requires the bump)",
+          "text": "npx tsx packages/engine/component-contract.ts --accept   # rewrite the baseline, and print the class to declare",
           "source": "packages/engine/component-contract.ts#header"
         }
       ],
