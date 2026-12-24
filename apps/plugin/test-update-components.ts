@@ -222,6 +222,8 @@ console.log('update dry run + as-built baseline (#2265) — against the in-memor
 // The subject is TAG: 45 members on four axes, small enough to rebuild per case, with nested frames and
 // bindings on every level. BUTTON, the 576-member set (432 before #2350's flush text members), runs at full size.
 const TAG = 'tag';
+/** The ledger of an axis Prism3 took off Tag (#5928): with no entry an extra axis is someone's own, and refuses the set. */
+const GONE = [{ def: 'tag', kind: 'drop', axis: 'extra', issue: 1 }] as const;
 // The hand-edit cause log (#5266), tapped: every line the dry run writes lands here, not on the console.
 const causeLines: string[] = [];
 causeSink.log = (line) => causeLines.push(line);
@@ -680,7 +682,7 @@ section('axis — an added axis and a removed one');
     // Each its own Prism3 member, so each record names its own node (#2300); a record naming another member is a copy.
     ...ms.map((m) => ({ ...m, id: `${m.id}b`, name: `${m.name}, extra=b`, baseline: m.baseline ? { ...m.baseline, id: `${m.id}b` } : null })),
   ]);
-  const q = dryRunSet(TAG, b.plans, wide, b.ports);
+  const q = dryRunSet(TAG, b.plans, wide, b.ports, GONE);
   ok(q.drops.length === 45 && q.drops.every((d) => d.endsWith('extra=b')) && q.needsChoice.includes('axisCollapse') && q.counts.current === 45,
     `axis/removed: extra=a members kept and current, the 45 extra=b members collapse and need a choice (${q.drops.length}, ${q.needsChoice.join(', ')})`);
 }
@@ -825,7 +827,7 @@ section('unstamped — a member Prism3 did not build is skipped, never a drop (#
     ...ms.map((m) => ({ ...m, name: `${m.name}, extra=a` })),
     mk(ms[2], `${ms[2].name}, extra=b`, '', 'hand:2'),
   ]);
-  const q = dryRunSet(TAG, b.plans, wide, b.ports);
+  const q = dryRunSet(TAG, b.plans, wide, b.ports, GONE);
   ok(q.drops.length === 0 && !q.needsChoice.includes('axisCollapse') && q.counts.unstamped === 1 && q.counts.current === 45,
     `unstamped/no collapse: a designer's member on a removed axis's other value is skipped, not collapsed (${JSON.stringify(q.drops)}, ${q.needsChoice.join(', ')})`);
   // The same coordinate held twice under a removed axis: Prism3's on the non-default value, the designer's on the
@@ -834,7 +836,7 @@ section('unstamped — a member Prism3 did not build is skipped, never a drop (#
     ...ms.map((m, i) => ({ ...m, name: `${m.name}, extra=${i === 4 ? 'b' : 'a'}` })),
     mk(ms[4], `${ms[4].name}, extra=a`, '', 'hand:3'),
   ]);
-  const r = dryRunSet(TAG, b.plans, shared, b.ports);
+  const r = dryRunSet(TAG, b.plans, shared, b.ports, GONE);
   ok(r.counts.current === 45 && r.drops.length === 0 && r.counts.unstamped === 1 && JSON.stringify(r.unstamped) === JSON.stringify([`${view.members[4].name}, extra=a`]),
     `unstamped/stamped wins: on a shared coordinate Prism3's member is the match and the designer's is skipped (${r.counts.current}, ${JSON.stringify(r.drops)}, ${JSON.stringify(r.unstamped)})`);
 }

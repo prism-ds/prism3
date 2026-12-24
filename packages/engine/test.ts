@@ -17098,6 +17098,19 @@ arm: {
     ok(lost.length === 0 && hoverPin.endsWith('primary.700') && names(of('#fff516', false)) === 0 && names(of('#fff516', true)) === 8 && quiet.length === 0 && reaches.length === 0,
       `#5976 exact brand color (d): a pinned step, a mode's anchor, an override and a chosen action color win, and it adds nothing when off or for the example brands (lost: ${lost.join(', ') || 'none'}; hover ${hoverPin}; names ${names(of('#fff516', false))}, ${names(of('#fff516', true))}; examples moved: ${quiet.join(', ') || 'none'}; already at 3:1 but moved: ${reaches.join(', ') || 'none'})`);
 
+    // A brand's own hover, press, label or selected color reaches a selected control as it does with the setting off, and so does
+    // one it sets on the new names. #494500 is step 700 of the yellow, typed. MUTATIONS: `SELECTED_TWIN` dropped → light; a
+    // pinned label's mark replaced where it can't be read → the `on-fill` 400 row, in dark; the tint read off `fill.selected` → its row.
+    const pin = (k: string, step: string) => ({ [`${P}${k}`]: { palette: 'primary', step } });
+    const kept = (ov: object) => { const more = { overrides: { light: ov, dark: ov } }, [A, B] = [true, false].map((on) => resolveAllModes(of('#fff516', on, more))) as [ModeResult[], ModeResult[]];
+      return A.flatMap((a) => [['selected-fill.hover', 'fill.hover'], ['selected-fill.pressed', 'fill.pressed'], ['on-selected-fill', 'on-fill'], ['fill.selected', 'fill.selected'], ['subtle-fill.selected', 'subtle-fill.selected']]
+        .filter(([now, was]) => (a.roles[`${P}${now}`] ?? NONE).hex !== B.find((b) => b.mode === a.mode)!.roles[`${P}${was}`]!.hex).map(([now]) => `${Object.entries(ov).map(([k, r]) => `${k.slice(P.length)} ${r.step}`).join()}: ${a.mode} ${now}`)); };
+    const dropped = [pin('fill.hover', '700'), pin('fill.pressed', '300'), pin('on-fill', '950'), pin('on-fill', '400'), pin('fill.selected', '800')].flatMap(kept).filter((r) => r !== 'fill.selected 800: dark on-selected-fill');
+    const R7 = light(of('#fff516', true, { overrides: { light: pin('fill.hover', '700') } })), named = pin('selected-fill.hover', '700'), onNew = resolveAllModes(of('#fff516', true, { overrides: { light: named, dark: named } }));
+    const ownNew = onNew.filter((m) => m.mode === 'light' || m.mode === 'dark').map((m) => m.roles[`${P}selected-fill.hover`]!.hex).join();
+    ok(dropped.length === 0 && R7[`${P}selected-fill.hover`]!.hex === '#494500' && ownNew === '#494500,#494500',
+      `#5976 exact brand color (h): a brand's own hover, press, label or selected color reaches its checked controls and tint as with the setting off, and one set on the new names wins in light and dark (not: ${dropped.slice(0, 4).join('; ') || 'none'}; ${R7[`${P}selected-fill.hover`]!.hex}; ${ownNew})`);
+
     // The components: the filled button and icon button draw the edge, disabled aside; a checked box and a switch keep their own.
     const sets = exactColorSets(of('#fff516', true)), def = (id: string) => componentDefs.find((d) => d.id === id)!;
     const strokes = (id: string) => { const bare = figmaAnatomySet(def(id), {}); return figmaAnatomySet(applyExactColor(def(id), sets), {}).map((p, i) => [p.coord.appearance, String(p.coord.state ?? 'rest'), String(p.root.paints?.strokes), String(bare[i]?.root.paints?.strokes)] as const).filter(([ap]) => ap === 'filled'); };
