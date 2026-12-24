@@ -2318,12 +2318,12 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 /* In the bar, a long list of failures scrolls inside itself, so it never fills the window. */
 .p3-review-foot > .p3-review-fail { max-height: calc(var(--p3-ctl-h) * 4); overflow-y: auto; }
 .p3-review-fail > .p3-review-line { color: var(--p3-bad-text); }
-/* #5563: the overview. Tiles, one stacked bar, a legend. Segments are steps of the text color so the bar stays recessive; the
-   legend's order and its shares carry the meaning, never the shade alone. */
+/* #5563: the overview. Tiles, one stacked bar, a legend. The colors are quiet so the bar
+   stays recessive; the legend's names and shares carry the meaning, never a color alone. */
 .p3-review-tiles { display: flex; flex-wrap: wrap; gap: var(--p3-space-100); }
 .p3-review-tile { display: grid; gap: var(--p3-space-025); min-width: var(--p3-space-500); padding: var(--p3-space-100) var(--p3-space-150); border: var(--p3-bw-hairline) solid var(--p3-line-1); border-radius: var(--p3-radius-lg); }
 .p3-review-tilen { font-size: var(--p3-fs-20); font-weight: var(--p3-fw-strong); line-height: var(--p3-lh-compact); }
-.p3-review-bar { display: flex; gap: var(--p3-bw-hairline); height: var(--p3-space-150); overflow: hidden; border-radius: var(--p3-radius-md); background: var(--p3-line-1); }
+.p3-review-bar { display: flex; gap: var(--p3-bw-thick); height: var(--p3-space-150); overflow: hidden; border-radius: var(--p3-radius-md); }
 .p3-review-seg { min-width: var(--p3-bw-thick); }
 .p3-review-legend { display: grid; grid-template-columns: 1fr 1fr; gap: var(--p3-space-050) var(--p3-space-500); margin: 0; padding: 0; list-style: none; }
 .p3-review-leg { display: flex; align-items: baseline; gap: var(--p3-space-075); }
@@ -2337,15 +2337,18 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-review-cands, .p3-review-candlist { display: flex; flex-wrap: wrap; column-gap: var(--p3-space-050); margin: 0; padding: 0; list-style: none; }
 .p3-review-cands:has(> ul) > .p3-review-hint::after { content: ":"; }
 .p3-review-candlist > :not(:last-child)::after { content: ","; }
-.p3-review-key { align-self: center; width: var(--p3-space-100); height: var(--p3-space-100); border-radius: var(--p3-radius-md); }
-/* The bar's colors and its legend's, both set here and nowhere else: a design round is choosing them (#5484). */
-.p3-review-seg[data-tone="0"], .p3-review-key[data-tone="0"] { background: color-mix(in srgb, var(--p3-text) 90%, transparent); }
-.p3-review-seg[data-tone="1"], .p3-review-key[data-tone="1"] { background: color-mix(in srgb, var(--p3-text) 75%, transparent); }
-.p3-review-seg[data-tone="2"], .p3-review-key[data-tone="2"] { background: color-mix(in srgb, var(--p3-text) 60%, transparent); }
-.p3-review-seg[data-tone="3"], .p3-review-key[data-tone="3"] { background: color-mix(in srgb, var(--p3-text) 48%, transparent); }
-.p3-review-seg[data-tone="4"], .p3-review-key[data-tone="4"] { background: color-mix(in srgb, var(--p3-text) 38%, transparent); }
-.p3-review-seg[data-tone="5"], .p3-review-key[data-tone="5"] { background: color-mix(in srgb, var(--p3-text) 28%, transparent); }
-.p3-review-seg[data-tone="6"], .p3-review-key[data-tone="6"] { background: color-mix(in srgb, var(--p3-text) 20%, transparent); }
+.p3-review-key { box-sizing: border-box; flex: none; align-self: center; width: var(--p3-space-150); height: var(--p3-space-150); border-radius: var(--p3-radius-pill); }
+/* Q5484.8 A: a color for each category, the same in the bar and in its dot, whichever categories a file has. The values are
+   SCAN_COLORS (`chrome/tokens.mjs`), fixed and never the open brand's. Start's categories, then Remap's by their own names. */
+:is(.p3-review-seg, .p3-review-key):is([data-group="colors"], [data-group="color"]) { background: var(--p3-scan-colors); }
+:is(.p3-review-seg, .p3-review-key):is([data-group="spacing"], [data-group="space"]) { background: var(--p3-scan-spacing); }
+:is(.p3-review-seg, .p3-review-key)[data-group="radius"] { background: var(--p3-scan-radius); }
+:is(.p3-review-seg, .p3-review-key):is([data-group="family"], [data-group="text"]) { background: var(--p3-scan-family); }
+:is(.p3-review-seg, .p3-review-key)[data-group="weight"] { background: var(--p3-scan-weight); }
+:is(.p3-review-seg, .p3-review-key)[data-group="size"] { background: var(--p3-scan-size); }
+:is(.p3-review-seg, .p3-review-key)[data-group="leading"] { background: var(--p3-scan-leading); }
+:is(.p3-review-seg, .p3-review-key)[data-group="stroke-width"] { background: var(--p3-scan-stroke); }
+:is(.p3-review-seg, .p3-review-key)[data-group="effect"] { background: var(--p3-scan-effect); }
 
 /* ── Export as an area (#2909): the export dialog's parts as a page, never modal ─────────────────────── */
 .p3-export-host { display: contents; }
@@ -2743,6 +2746,16 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
   /* A glyph takes the forced ink, not the chrome color it names: `HighlightText` on a selected control and `GrayText` on a
      disabled one, below. */
   .p3-ico { forced-color-adjust: auto; }
+  /* Q5484.8 A: the scan's bar and dots lose their colors, so each category gets a pattern, the same in both. */
+  :is(.p3-review-seg, .p3-review-key)[data-group] { forced-color-adjust: none; box-sizing: border-box; border: var(--p3-bw-hairline) solid CanvasText; background: CanvasText; }
+  :is(.p3-review-seg, .p3-review-key):is([data-group="spacing"], [data-group="space"]) { background: repeating-linear-gradient(90deg, CanvasText 0 var(--p3-space-025), Canvas 0 var(--p3-space-050)); }
+  :is(.p3-review-seg, .p3-review-key)[data-group="radius"] { background: repeating-linear-gradient(0deg, CanvasText 0 var(--p3-space-025), Canvas 0 var(--p3-space-050)); }
+  :is(.p3-review-seg, .p3-review-key):is([data-group="family"], [data-group="text"]) { background: repeating-linear-gradient(45deg, CanvasText 0 var(--p3-space-025), Canvas 0 var(--p3-space-050)); }
+  :is(.p3-review-seg, .p3-review-key)[data-group="weight"] { background: repeating-linear-gradient(135deg, CanvasText 0 var(--p3-bw-hairline), Canvas 0 var(--p3-space-050)); }
+  :is(.p3-review-seg, .p3-review-key)[data-group="size"] { background: repeating-linear-gradient(90deg, CanvasText 0 var(--p3-bw-hairline), transparent 0 var(--p3-space-050)), repeating-linear-gradient(0deg, CanvasText 0 var(--p3-bw-hairline), Canvas 0 var(--p3-space-050)); }
+  :is(.p3-review-seg, .p3-review-key)[data-group="leading"] { background: Canvas; }
+  :is(.p3-review-seg, .p3-review-key)[data-group="stroke-width"] { background: repeating-linear-gradient(0deg, CanvasText 0 var(--p3-bw-hairline), Canvas 0 var(--p3-space-050)); }
+  :is(.p3-review-seg, .p3-review-key)[data-group="effect"] { background: linear-gradient(CanvasText 50%, Canvas 0); }
   /* Selected, pressed and checked: the system's selection. The weights matrix's check draws a glyph and no text, so it
      needs no opt-out. */
   .p3-btn.p3-chip[aria-pressed="true"],
