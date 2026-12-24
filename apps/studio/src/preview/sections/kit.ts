@@ -37,6 +37,7 @@
 import { contrast, contrastOnSurface, hexToRgb } from '@prism3/engine';
 import { escapeTip } from '../../shell/dom';
 import { fmtRatio } from '../../ui/step-picker';
+import { groundHexer } from '../../state/contrast-pairs';
 import { glyph } from '../../shell/dom';
 import { copyButton } from './copy';
 
@@ -298,13 +299,10 @@ export const sgContext = (o: {
   const stepOf = (r: SgRole): string => (r.path.startsWith(ns) ? r.path.slice(ns.length) : r.path);
   const fails = (m: string, k: string): boolean => { const r = role(m, k); return !!(r && r.min > 0 && r.ratio < r.min); };
   const tipOf = (m: string, k: string): string => { const r = role(m, k); if (!r) return `${k} — unset`; const c = r.min > 0 ? ` · ${fmtRatio(r.ratio)} (min ${r.min})` : ''; return `${stepOf(r)} · ${r.hex}${c}`; };
-  /** What a role is measured against, as a hex: another role in the same mode, or a palette step. */
+  /** What a role is measured against, as a hex: another role in the same mode, a palette step, or plain white or black. */
   const againstHex = (m: string, r: SgRole | undefined): string | null => {
     if (!r?.against || r.against === 'self') return null;
-    const other = role(m, r.against);
-    if (other) return other.hex;
-    const dot = r.against.lastIndexOf('.');
-    return dot > 0 ? o.paletteHex(r.against.slice(0, dot), r.against.slice(dot + 1)) : null;
+    return groundHexer(o.paletteHex)({ roles: { [r.against]: role(m, r.against) } }, r.against);
   };
   // Token pill with hover-reveal of the resolved primitive (semantic lead, primitive on hover). The visible
   // label is the real, resolvable path; a short contextual label (e.g. `fill.rest`) is shown verbatim.
