@@ -79,6 +79,18 @@ export const sitePages = () => {
   return [...drawn, ...docsFiles().filter((f) => f.endsWith('.html') && !paths.has(f)).map((path) => ({ path, html: readFileSync(join(DOCS_DIR, path), 'utf8') }))];
 };
 
+/** The site's public address, which a sitemap must give in full. */
+const SITE = 'https://prism3-ds.vercel.app';
+/** `sitemap.xml` and the `robots.txt` that names it (#5983), at the site root: Studio, then every page of the docs, a folder's
+ *  index by the folder's address. */
+export const crawlFiles = () => {
+  const pages = ['/', ...sitePages().map((p) => `${DOCS_ROUTE}${p.path.replace(/(^|\/)index\.html$/, '$1')}`)].sort();
+  return [
+    { path: 'sitemap.xml', text: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `<url><loc>${SITE}${p}</loc></url>`).join('\n')}\n</urlset>\n` },
+    { path: 'robots.txt', text: `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n` },
+  ];
+};
+
 /** The search index (#5983), as `/docs/search.json` holds it. */
 export const searchFile = () => JSON.stringify(searchIndex(sitePages()));
 
