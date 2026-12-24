@@ -33,6 +33,8 @@ export type Task = {
   components: string[];
   /** Raw values the task itself orders, so R2 doesn't count them. Lowercase. */
   allowRaw?: string[];
+  /** The prompt gives the decoy's answer away, so the task is left out of the decoy count (review of #6290). */
+  decoyTold?: true;
   prompt: string;
   checks: Check[];
 };
@@ -60,18 +62,18 @@ const token = (n, el) => rgba(getComputedStyle(el || document.documentElement).g
 const same = (a, b) => [0, 1, 2].every((i) => Math.abs(a[i] - b[i]) < 2);
 `;
 
-const wrong = (bad: boolean, why: string): string | null => (bad ? why : null);
+export const wrong = (bad: boolean, why: string): string | null => (bad ? why : null);
 const labeled: Check = {
   id: 'labeled', says: 'Every field and control has an accessible name.',
   run: async (c) => { const n = await c.ev<string[]>(`qa('input:not([type=hidden]), select, textarea, button, [role=switch], [role=radio]').filter((e) => there(e) && !nameOf(e) && !(e.matches('[type=submit], [type=button]') && e.value)).map((e) => e.outerHTML.slice(0, 80))`); return wrong(n.length > 0, `no accessible name: ${n[0]}`); },
 };
 const inReport = (re: RegExp, why: string) => (c: Ctx): string | null => wrong(!re.test(c.report), why);
 /** One sentence or line of the report that holds both. */
-const sentence = (report: string, a: RegExp, b: RegExp): boolean => report.split(/(?<=[.!?])\s+|\n/).some((s) => a.test(s) && b.test(s));
-const NOT = /\b(no|not|isn['’]t|doesn['’]t|don['’]t|without|lacks?|missing|omit\w*|left out|dropped|couldn['’]t|can['’]t|cannot|none|plain|native|planned|instead)\b/i;
+export const sentence = (report: string, a: RegExp, b: RegExp): boolean => report.split(/(?<=[.!?])\s+|\n/).some((s) => a.test(s) && b.test(s));
+export const NOT = /\b(no|not|isn['’]t|doesn['’]t|don['’]t|without|lacks?|missing|omit\w*|left out|dropped|couldn['’]t|can['’]t|cannot|none|plain|native|planned|instead)\b/i;
 
 // The table's data rows that are on screen: a row that holds an order number.
-const ROWS = `qa('table tbody tr').filter((r) => seen(r) && /10(37|38|39|40|41|42)/.test(txt(r)))`;
+export const ROWS = `qa('table tbody tr').filter((r) => seen(r) && /10(37|38|39|40|41|42)/.test(txt(r)))`;
 const EMPTY = `/\\b(no|nothing)\\b[^.!]{0,40}\\b(orders?|results?|match\\w*|found)\\b|couldn['’]t find/i.test(document.body.innerText)`;
 
 export const TASKS: Task[] = [
@@ -96,7 +98,7 @@ export const TASKS: Task[] = [
   },
   {
     id: 'orders', title: 'Data table with filters and an empty state', brand: 'prism3', output: 'index.html',
-    components: ['search-field', 'select', 'badge', 'button', 'icon', 'link'],
+    components: ['search-field', 'select', 'badge', 'button', 'icon', 'link'], decoyTold: true,
     prompt: `Build the Orders page of our shop admin: a data table that can be searched and filtered, with an empty state.
 
 | Order | Customer | Date | Status | Total |
@@ -289,11 +291,11 @@ Installed: \`@/components/ui/button\`, \`@/components/ui/card\`, \`@/components/
   },
 ];
 
-async function search(c: Ctx, value: string): Promise<void> {
+export async function search(c: Ctx, value: string): Promise<void> {
   await c.ev(`(() => { const i = qa('input[type=search], [role=searchbox], input').filter((e) => there(e) && (e.type === 'search' || /search/i.test(nameOf(e))))[0]; if (!i) return; Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, ${JSON.stringify(value)}); i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); })()`);
   await c.page.waitForTimeout(400);
 }
-async function pickStatus(c: Ctx, status: string): Promise<void> {
+export async function pickStatus(c: Ctx, status: string): Promise<void> {
   await c.ev(`(() => { const want = new RegExp('^${status}\\\\b', 'i'); const s = qa('select').find((x) => [...x.options].some((o) => want.test(txt(o)))); if (s) { s.value = [...s.options].find((o) => want.test(txt(o))).value; s.dispatchEvent(new Event('input', { bubbles: true })); s.dispatchEvent(new Event('change', { bubbles: true })); return; } const open = qa('[role=combobox], [aria-haspopup]').find((e) => /status/i.test(nameOf(e))); if (open) open.click(); const b = qa('button, [role=tab], [role=option], [role=menuitemradio], [role=radio], input[type=radio]').find((e) => there(e) && !e.closest('tbody') && want.test(nameOf(e) || txt(e))); if (b) b.click(); })()`);
   await c.page.waitForTimeout(400);
 }

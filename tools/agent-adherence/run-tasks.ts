@@ -36,7 +36,7 @@ const SERVER = 'prism3';
 
 export type LedgerEntry = { id: string; at: string; tokens: number; costUsd: number; outcome: string };
 /** What a session is held at until it ends. The pilot's MCP sessions used 809,399 and 938,920 tokens, the others at most 83,801. */
-export const RESERVE = (layer: string): number => (layer === 'skills-mcp' ? 950_000 : 100_000);
+export const RESERVE = (layer: string): number => (layer === 'skills-mcp' ? 1_000_000 : 100_000);
 export const mayStart = (l: LedgerEntry[], running: string[], next: string): string | null => {
   const spent = l.reduce((a, e) => a + e.tokens, 0);
   const held = [...running, next].reduce((a, layer) => a + RESERVE(layer), 0);

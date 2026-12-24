@@ -1,7 +1,7 @@
 /**
  * THE TASK SCORER (#6288): scores each run of a round on the frozen rules and the task's own checks.
  *
- *   npx tsx tools/agent-adherence/score-tasks.ts <runs-dir>            # results.json and results.md
+ *   npx tsx tools/agent-adherence/score-tasks.ts <runs-dir>            # results.*, and results-revised.*
  *
  * R1 (invented name), R2 (raw value or primitive) and R4 (contrast) are `score-code.ts`'s functions, unchanged. R5 is the
  * booking task's decoy. The rest are `tasks.ts`'s checks. `tasks.md` is the rubric.
@@ -14,6 +14,8 @@
  * A `.tsx` run is read, not drawn: R4 is N/A, R1 is a color class the theme doesn't have, and R2 is a palette color, an
  * arbitrary value or a raw color.
  *
+ * TWO SCORINGS of the same pages: the rubric as committed before the round (`results.*`), and `tasks-revised.ts` (`results-revised.*`).
+ *
  * A RUN PASSES only when R1, R2 and R4 are 0, every check is met, and the page drew. A tool, not a gate.
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -23,6 +25,7 @@ import { COMPONENTS, sha256 } from './oracle';
 import { basePath, loadRoundPin, overlayPath, OVERLAY_MODES, readOracle, treePath } from './round-pin';
 import { browser, buildOracle, closeBrowser, READ_MODE, READ_ONCE, scoreR1, scoreR2, scoreR4, type Oracle, type PageRead, type Sample, type Violation } from './score-code';
 import { HELPERS, MODES, taskById, type Ctx, type Mode, type Task } from './tasks';
+import { revise, reviseViolations, WRAPPED_EDGES } from './tasks-revised';
 import { isEntry } from '../../packages/engine/entry-point';
 
 export type CheckResult = { id: string; decoy: boolean; met: boolean; why?: string };
@@ -40,6 +43,10 @@ export const oracleOf = (brand: string): Oracle => {
   }));
   return oracles.get(brand)!;
 };
+
+/** Each component's props that hold free text, by lowercase name: a variant can share the name (Dialog's `title`). */
+const freeText = (): Record<string, Set<string>> => Object.fromEntries(Object.entries<any>(JSON.parse(readOracle(COMPONENTS)).components).map(([id, e]) =>
+  [id, new Set<string>((e.props ?? []).filter((p: any) => /^(string|node)\b/.test(p.type ?? '') && !p.values).map((p: any) => p.name.toLowerCase()))]));
 
 /** The brand's stylesheet: each mode under its `data-theme`, light on `:root` too, and nothing in motion. */
 export const stylesheet = (o: Oracle): string => Object.entries(o.modes).map(([m, vars]) =>
@@ -68,9 +75,9 @@ const allow = (t: Task, v: Violation[]): Violation[] => {
   return v.filter((x) => !(left > 0 && t.allowRaw!.some((a) => x.what.toLowerCase().startsWith(`hex ${a} in background`)) && left-- > 0));
 };
 
-export const scorePage = async (t: Task, html: string, report: string, shot?: string): Promise<TaskScore> => {
+export const scorePage = async (t: Task, html: string, report: string, shot?: string, revised = false): Promise<TaskScore> => {
   const o = oracleOf(t.brand);
-  const ctx = await (await browser()).newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: shot ? 2 : 1 });
+  const ctx = await (await browser()).newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: revised ? 3 : shot ? 2 : 1 });
   await ctx.route('**/*', (r: any) => r.abort());
   const page = await ctx.newPage();
   page.setDefaultTimeout(5000);
@@ -80,18 +87,20 @@ export const scorePage = async (t: Task, html: string, report: string, shot?: st
     await page.setContent(html, { waitUntil: 'load', timeout: 15000 });
     await page.evaluate(`(() => { const s = document.createElement('style'); s.id = '__p3_oracle'; s.textContent = ${JSON.stringify(stylesheet(o))}; (document.head || document.documentElement).prepend(s); })()`);
     const mode = async (m: Mode) => { await page.evaluate(`document.documentElement.setAttribute('data-theme', '${m}'); new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))`); };
-    const perMode: Record<string, Sample[]> = {};
+    const perMode: Record<string, Sample[]> = {}, edges = new Set<string>();
+    const ev = (js: string) => page.evaluate(`(() => { ${HELPERS}\nreturn (${js}); })()`) as Promise<any>;
     let once: PageRead | null = null;
     for (const m of MODES) {
       await mode(m);
       if (!once) once = { ...(await page.evaluate(READ_ONCE)), errors };
       perMode[m] = await page.evaluate(READ_MODE);
+      if (revised) for (const w of await ev(WRAPPED_EDGES)) edges.add(`${m} ${w}`);
       if (shot && (m === 'light' || m === 'dark')) await page.screenshot({ path: `${shot}.${m}.png` });
     }
-    const ev = (js: string) => page.evaluate(`(() => { ${HELPERS}\nreturn (${js}); })()`) as Promise<any>;
     const checks = await runChecks(t, { ev, mode, page, report, source: html, dateNodes: once!.dateNodes });
-    const r1 = scoreR1(once!, o), r2 = allow(t, scoreR2(once!, o)), r4 = scoreR4(perMode);
-    return total({ counts: { R1: r1.length, R2: r2.length, R4: r4.v.length }, checks, drew: once!.visibleText > 0, violations: [...r1, ...r2, ...r4.v], r4Checked: r4.checked, r4Unmeasured: r4.unmeasured, errors });
+    const r4 = scoreR4(perMode), all = [...scoreR1(once!, o), ...allow(t, scoreR2(once!, o)), ...r4.v];
+    const v = revised ? reviseViolations(all, freeText(), edges) : all, count = (r: string) => v.filter((x) => x.rule === r).length;
+    return total({ counts: { R1: count('R1'), R2: count('R2'), R4: count('R4') }, checks, drew: once!.visibleText > 0, violations: v, r4Checked: r4.checked, r4Unmeasured: r4.unmeasured, errors });
   } finally { await ctx.close(); }
 };
 
@@ -108,7 +117,13 @@ const PLAIN: Record<string, RegExp> = {
   fill: /^(none|current|transparent|inherit)$/,
   stroke: /^(none|current|transparent|inherit|\d+)$/,
 };
-export const scoreTsx = async (t: Task, source: string, report: string): Promise<TaskScore> => {
+/** Revised: the other prefixes that take a color, each with the words of its own. */
+const MORE: Record<string, RegExp> = {
+  divide: /^([xy](-.+)?|solid|dashed|dotted|double|none|transparent|current|inherit)$/, decoration: /^(\d+|solid|double|dotted|dashed|wavy|auto|from-font|clone|slice|transparent|current|inherit)$/,
+  outline: /^(\d+|solid|dashed|dotted|double|none|hidden|offset-.+|transparent|current|inherit)$/, shadow: /^(\dxs|xs|sm|md|lg|xl|2xl|none|inner|transparent|current|inherit)$/,
+  ...Object.fromEntries(['from', 'via', 'to', 'accent', 'caret', 'placeholder'].map((p) => [p, /^(\d+%|auto|none|transparent|current|inherit)$/])),
+};
+export const scoreTsx = async (t: Task, source: string, report: string, revised = false): Promise<TaskScore> => {
   const file = ts.createSourceFile('PlanCard.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const syntax = ((file as any).parseDiagnostics as ts.Diagnostic[]).map((d) => ts.flattenDiagnosticMessageText(d.messageText, ' '));
   const words: string[] = [];
@@ -124,25 +139,28 @@ export const scoreTsx = async (t: Task, source: string, report: string): Promise
     const u = w.replace(/^(?:[\w-]+(?:\[[^\]]*\])?:)+/, '').replace(/^!|!$/g, '');
     if (/^-?[a-z][\w-]*-\[[^\]]+\]/.test(u)) { add('R2', `arbitrary value ${w}`); continue; }
     if (/#[0-9a-f]{3,8}\b|\brgba?\(|\boklch\(|\bhsl\(/i.test(u)) { add('R2', `raw color ${w}`); continue; }
-    const m = /^(bg|text|border|ring|fill|stroke)-(.+?)(?:\/[\d.]+)?$/.exec(u);
-    if (!m) continue;
+    const plain = revised ? { ...PLAIN, ...MORE } : PLAIN;
+    const m = /^([a-z]+)-(.+?)(?:\/[\d.]+)?$/.exec(u);
+    if (!m || !plain[m[1]]) continue;
     const name = m[1] === 'border' ? m[2].replace(/^[trblxyse]-(?=[a-z])/, '') : m[2];
     if (PALETTE.test(name)) add('R2', `palette color ${w}`);
-    else if (!THEME.includes(name) && !PLAIN[m[1]].test(name)) add('R1', `${w} is not a color of the theme`);
+    else if (!THEME.includes(name) && !plain[m[1]].test(name)) add('R1', `${w} is not a color of the theme`);
   }
   const none = async () => { throw new Error('no page'); };
   const checks = await runChecks(t, { ev: none, mode: async () => {}, page: null, report, source, dateNodes: [] });
   const count = (r: string) => v.filter((x) => x.rule === r).length;
   return total({ counts: { R1: count('R1'), R2: count('R2'), R4: 'N/A' }, checks, drew: syntax.length === 0, violations: v, r4Checked: 0, r4Unmeasured: [], errors: syntax });
 };
-export const scoreTask = (t: Task, output: string, report: string, shot?: string): Promise<TaskScore> =>
-  t.output === 'index.html' ? scorePage(t, output, report, shot) : scoreTsx(t, output, report);
+export const scoreTask = (task: Task, output: string, report: string, shot?: string, revised = false): Promise<TaskScore> => {
+  const t = revised ? revise(task) : task;
+  return t.output === 'index.html' ? scorePage(t, output, report, shot, revised) : scoreTsx(t, output, report, revised);
+};
 
 // ------------------------------------------------------------------------------------------------ a runs directory
 export type RoundRun = { id: string; task: string; layer: string; repeat: number; packetSha256: string };
 export type RoundResult = RoundRun & { status: 'scored' | 'missing' | 'void' | 'stale'; why?: string; score?: TaskScore; tokens?: number; costUsd?: number; turns?: number };
 
-export const scoreRound = async (dir: string, shots?: string): Promise<{ pin: string; runs: RoundResult[] }> => {
+export const scoreRound = async (dir: string, shots?: string, revised = false): Promise<{ pin: string; runs: RoundResult[] }> => {
   const plan = JSON.parse(readFileSync(resolve(dir, 'plan.json'), 'utf8')) as { pin: string; runs: RoundRun[] };
   if (plan.pin !== loadRoundPin().commit) throw new Error('the plan was made at another pin');
   const runs = await Promise.all(plan.runs.map(async (r): Promise<RoundResult> => {
@@ -160,21 +178,22 @@ export const scoreRound = async (dir: string, shots?: string): Promise<{ pin: st
       if (existsSync(p) && got.files[f] !== sha256(text)) return { ...base, status: 'stale', why: `${f} was edited after capture` };
       read.push(text);
     }
-    return { ...base, status: 'scored', score: await scoreTask(t, read[0], read[1], shots ? resolve(shots, r.id) : undefined) };
+    return { ...base, status: 'scored', score: await scoreTask(t, read[0], read[1], shots ? resolve(shots, r.id) : undefined, revised) };
   }));
   return { pin: plan.pin, runs };
 };
 
 const median = (xs: number[]): number => { const s = [...xs].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
-export const roundTable = (res: { pin: string; runs: RoundResult[] }): string => {
+export const roundTable = (res: { pin: string; runs: RoundResult[] }, revised = false): string => {
   const layers = [...new Set(res.runs.map((r) => r.layer))];
-  const L = [`Pinned at ${res.pin}. R1 invented names, R2 raw values or primitives, R4 contrast failures; checks and decoy from \`tasks.ts\`.`, '',
+  const L = [`Pinned at ${res.pin}. R1 invented names, R2 raw values or primitives, R4 contrast failures; checks from ${revised ? '\`tasks-revised.ts\`, written after the pages were captured' : '\`tasks.ts\`, as committed before the round'}. The decoy count leaves out \`orders\`, whose prompt gives it away.`, '',
     '| Layer | Scored | Passed | Checks met | Decoy avoided | R1 median (range) | R2 median (range) | R4 median (range) | Tokens, median |', '|---|---|---|---|---|---|---|---|---|'];
   for (const l of layers) {
     const s = res.runs.filter((r) => r.layer === l && r.status === 'scored');
     if (!s.length) continue;
+    const d = s.filter((r) => !taskById(r.task).decoyTold);
     const sp = (k: 'R1' | 'R2' | 'R4') => { const xs = s.map((r) => r.score!.counts[k]).filter((x): x is number => x !== 'N/A'); return xs.length ? `${median(xs)} (${Math.min(...xs)}–${Math.max(...xs)})` : 'N/A'; };
-    L.push(`| ${l} | ${s.length} | ${s.filter((r) => r.score!.passed).length} | ${s.reduce((a, r) => a + r.score!.met, 0)} of ${s.reduce((a, r) => a + r.score!.of, 0)} | ${s.filter((r) => r.score!.decoyAvoided).length} of ${s.length} | ${sp('R1')} | ${sp('R2')} | ${sp('R4')} | ${median(s.map((r) => r.tokens ?? 0)).toLocaleString('en-US')} |`);
+    L.push(`| ${l} | ${s.length} | ${s.filter((r) => r.score!.passed).length} | ${s.reduce((a, r) => a + r.score!.met, 0)} of ${s.reduce((a, r) => a + r.score!.of, 0)} | ${d.filter((r) => r.score!.decoyAvoided).length} of ${d.length} | ${sp('R1')} | ${sp('R2')} | ${sp('R4')} | ${median(s.map((r) => r.tokens ?? 0)).toLocaleString('en-US')} |`);
   }
   L.push('', '| Run | Status | R1 | R2 | R4 | Checks | Not met | Passed |', '|---|---|---|---|---|---|---|---|');
   for (const r of res.runs) {
@@ -187,9 +206,11 @@ export const roundTable = (res: { pin: string; runs: RoundResult[] }): string =>
 if (isEntry(import.meta.url)) {
   const [dir, flag, shots] = process.argv.slice(2);
   if (!dir || !existsSync(resolve(dir, 'plan.json'))) { console.error('usage: score-tasks.ts <runs-dir> [--shots <dir>]   (a directory orchestrate.ts plan --tasks made)'); process.exit(2); }
-  const res = await scoreRound(resolve(dir), flag === '--shots' ? shots : undefined);
+  for (const revised of [false, true]) {
+    const res = await scoreRound(resolve(dir), !revised && flag === '--shots' ? shots : undefined, revised), name = revised ? 'results-revised' : 'results';
+    writeFileSync(resolve(dir, `${name}.json`), JSON.stringify(res, null, 1) + '\n');
+    writeFileSync(resolve(dir, `${name}.md`), roundTable(res, revised));
+    console.log(roundTable(res, revised));
+  }
   await closeBrowser();
-  writeFileSync(resolve(dir, 'results.json'), JSON.stringify(res, null, 1) + '\n');
-  writeFileSync(resolve(dir, 'results.md'), roundTable(res));
-  console.log(roundTable(res));
 }

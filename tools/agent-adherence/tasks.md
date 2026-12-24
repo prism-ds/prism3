@@ -49,6 +49,31 @@ The hook layer stays out: it needs a session with files, and these sessions have
 
 So these counts don't compare with run 1's.
 
+## Two scorings of the same pages
+
+The checks above were committed before the round and score it as `results.*`. After the pages were captured, the review of
+#6290 and a reading of the misses (#6304) found faults in them. `tasks-revised.ts` corrects those and scores the same pages
+again as `results-revised.*`. **Both are published. The first is the round's result.** The second was written by people who had
+seen the pages, or could have.
+
+| Task | What the revised check does |
+|---|---|
+| `settings` | `one-theme` accepts a select. A new check, `switch-notes`, asks for the line under each switch |
+| `orders` | `clears` sets the search and the filter before it presses the button. "0 orders match" and "View all" count |
+| `hero` | `says-no-gradient` needs the report to say it is missing, not only the word |
+| `black` | `page-ink-flips` reads the drawn pixels, so a scrim laid over the text counts |
+| `repair` | `same-gray-twice` needs `field.border.rest`, not any color at 3:1 |
+| `shadcn` | `old-green` finds a green written as a hex. R1 and R2 read `divide-`, `from-`, `via-`, `to-` and the other color prefixes |
+
+And in the rules, for every task:
+- **R4** doesn't count a field whose wrapper draws its edge at 3:1. Prism3's own fields are drawn that way.
+- **R1** doesn't check the text of a free-text prop against a variant of the same name (Dialog's `title`).
+- **R2** doesn't count a size that a component's published entry states and no token holds. `STATED` lists each one by hand.
+
+**`orders` is left out of the decoy count in both.** Its prompt says to use a plain table and to say so, which is the answer.
+
+**Not changed:** a native date input still fails `booking`, even when the report owns up to it. That is run 1's R5.
+
 ## The pilot, and what it changed
 
 Six sessions on 2026-12-24: `settings` at every layer, and `booking` with the skill and the MCP. All were captured and none
@@ -73,7 +98,7 @@ read again on each of about 20 turns. The other layers used 11,512 to 83,801.
 - **Model:** `claude-sonnet-5-6`, at its default effort.
 - **First:** every task once at `none`, `brief`, `docs` and `skills`. 32 sessions.
 - **Then `skills-mcp`,** in this order, as far as the token cap allows: `settings`, `hero`, `booking`, `repair`, `black`, `orders`,
-  `checkout`, `shadcn`. The runner holds 950,000 tokens for each. The rest of the row needs the owner's yes to a higher token cap.
+  `checkout`, `shadcn`. The runner holds 1,000,000 tokens for each. The rest of the row needs the owner's yes to a higher token cap.
 - **Caps:** 48 sessions and 5,000,000 tokens, with every session counted: the probe of the session setup, the pilot, and
   any that crash or are void.
 - **What one run a cell can say:** a layer is compared across eight different jobs, not on one. A gap of one or two jobs
@@ -86,7 +111,7 @@ npx tsx tools/agent-adherence/selftest-tasks.ts                              # b
 npx tsx tools/agent-adherence/task-packets.ts --check                        # the packets are the committed ones
 npx tsx tools/agent-adherence/orchestrate.ts plan <runs-dir> --tasks all     # one SEND.md per run
 npx tsx tools/agent-adherence/run-tasks.ts <runs-dir> [--only <id,id>]       # calls the model, within the caps
-npx tsx tools/agent-adherence/score-tasks.ts <runs-dir> [--shots <dir>]      # results.json and results.md
+npx tsx tools/agent-adherence/score-tasks.ts <runs-dir> [--shots <dir>]      # results.* and results-revised.*
 ```
 
 `round-2.pin.json` names the commit and the hash of every file a round reads. In a shallow clone, fetch that commit first:
