@@ -371,21 +371,6 @@ const declaredInsets = (def: ComponentDef): Declared[] =>
     .filter((p): p is typeof p & { kind: string; inset: string } => p.kind === 'absolute' && typeof p.inset === 'string')
     .map(({ part, inset, strokeInset, when }) => ({ part, insetKey: inset, strokeKey: strokeInset, when: whenList(when) }));
 
-/** THE GEOMETRY A GAP IMPLIES, restated so a failure prints coordinates a reader can check against a
- *  Figma inspector. `gap` is the background a designer sees; `stroke` is what the nested component
- *  draws back inward across it, so the node has to be sited by their SUM to leave `gap` behind. This
- *  is NOT a second check on the executors' formula — `test.ts` owns that comparison, and the header
- *  says why this file does not re-derive it. */
-const box = (pw: number, ph: number, gap: number, stroke: number) => {
-  const off = gap + stroke;
-  return { off, x: -off, y: -off, width: pw + off * 2, height: ph + off * 2 };
-};
-
-/** The parent's size is not on the plan — Figma measures it from the hug — so the claim is a RELATION
- *  against whatever the parent turns out to be. Two probe sizes, because a relation that holds at one
- *  parent size only is arithmetic that happens to work rather than a rule. */
-const PROBE_PARENTS: Array<[number, number]> = [[88, 32], [140, 48]];
-
 const failures: string[] = [];
 const notes: string[] = [];
 const covered = new Set<string>();
@@ -521,14 +506,12 @@ for (const def of componentDefs) {
             failures.push(`${at}: '${node.name}'.absoluteInset → '${node.absoluteInset}' is not a FLOAT in brand '${brand}' — at paste the executor reports a miss and the part is left at its parent's bounds`);
             continue;
           }
-          let stroke = 0;
           if (node.absoluteStrokeInset) {
             const sw = vars.get(brand)!.get(node.absoluteStrokeInset);
             if (sw === undefined) {
               failures.push(`${at}: '${node.name}'.absoluteStrokeInset → '${node.absoluteStrokeInset}' is not a FLOAT in brand '${brand}' — the executor reports that miss and sites the part at -${gap}, so this brand alone ships the #801 geometry`);
               continue;
             }
-            stroke = sw;
             strokeCovered.add(`${def.id}.${node.name}`);
           }
 
@@ -552,23 +535,9 @@ for (const def of componentDefs) {
             );
             continue;
           }
-          for (const [pw, ph] of PROBE_PARENTS) {
-            const b = box(pw, ph, gap, stroke);
-            // The four-sided statement, and then the one a human would make: how much background is
-            // left. `-b.x - stroke` re-derives the gap from the SITED coordinate, so a compensation
-            // applied in the wrong direction (or twice) fails here even though `gap > 0` above passed.
-            const seen = -b.x - stroke;
-            const bad = [
-              b.x < 0 ? null : `x=${b.x} is not left of the parent's edge`,
-              b.y < 0 ? null : `y=${b.y} is not above the parent's edge`,
-              b.width > pw ? null : `width=${b.width} does not exceed the parent's ${pw}`,
-              b.height > ph ? null : `height=${b.height} does not exceed the parent's ${ph}`,
-              seen === gap ? null : `${seen}px of background separates the two edges, not the ${gap}px the brand asks for`,
-              seen > 0 ? null : `NOTHING separates the two edges — the part's outer edge lands ${seen === 0 ? 'exactly on' : 'inside'} its parent's`,
-            ].filter(Boolean);
-            if (bad.length)
-              failures.push(`${at}: '${node.name}' at gap ${gap} + stroke ${stroke} → offset ${b.off} (brand '${brand}') does not clear its ${pw}×${ph} parent — ${bad.join('; ')}`);
-          }
+          // Nothing here re-derives the gap from a coordinate (#1072): this file would have to build that coordinate from
+          // `gap` and `stroke` itself, so the two could never differ. Where an executor PUTS the part is measured by
+          // `test-write-components.ts`'s ring check, which reads the built node.
           valueChecks++;
         }
       }
@@ -689,7 +658,7 @@ if (failures.length) {
   console.error(`exists to satisfy.`);
   process.exit(1);
 }
-console.log(`  ✓ every declared inset part leaves its brand's full gap of visible background — measured as`);
-console.log(`    (offset − the inward stroke it compensates for), in all ${bs.length} brand(s).`);
+console.log(`  ✓ every declared inset part has a gap above 0 in all ${bs.length} brand(s), and its plan carries the inward stroke it`);
+console.log(`    compensates for. Where an executor puts the part is test-write-components.ts's to measure (#1072).`);
 console.log(`    The limit, stated: this is the plan and the committed export, not a Figma file. A host that`);
 console.log(`    accepts a write and discards it is caught by the executors' own read-backs (#802 stays open).`);

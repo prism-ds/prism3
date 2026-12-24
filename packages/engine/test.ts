@@ -38956,6 +38956,11 @@ arm: {
       const check = runCli('--check', '999.0.0');
       ok(check.status === 1 && /CONTRACT_VERSION moved BACKWARDS/.test(check.out) && check.out.includes("below the baseline's 999.0.0"),
         `#1768 contract CLI: --check fails BY NAME when CONTRACT_VERSION is below the baseline (exit ${check.status}; ${check.out.split('\n').find((l) => l.includes('✗') || l.includes('✓')) ?? 'no verdict line'})`);
+      // #1072: a corpus that lost a brand is named as that, not as whichever token the brand had kept out. The baseline here
+      // records one more brand than the engine builds. BY-NAME MUTATION: drop the corpus comparison in `main`.
+      const corpusLost = runCli('--check', CONTRACT_VERSION, { corpus: [...live.corpus, 'a-lost-brand'] });
+      ok(corpusLost.status === 1 && corpusLost.out.includes('✗ the corpus lost a-lost-brand: the guarantee was read over'),
+        `#1072 contract CLI: --check fails BY NAME when the corpus lost a brand the baseline was read over (exit ${corpusLost.status}; ${corpusLost.out.split('\n').find((l) => l.includes('✗') || l.includes('✓')) ?? 'no verdict line'})`);
       const bad = runCli('--check', '14.0.0-rc.1');
       ok(bad.status === 1 && bad.out.includes('✗ the versions cannot be compared: not a semver: 14.0.0-rc.1') && !/^\s+at /m.test(bad.out),
         `#1768 contract CLI: a malformed baseline version fails BY NAME, not as a stack trace (exit ${bad.status})`);
@@ -44894,6 +44899,15 @@ arm: {
   const ringBool = withBool('focusRing', { focusRing: { ...sc.anatomy!.parts.focusRing, optional: true } });
   ok(figmaPropertyErrors(ringBool).some((e) => WHEN_REFUSAL.test(e)),
     `#1354 a boolean over a \`when\`-gated part (the focus ring) is refused BY NAME — otherwise the ring would build at every member (errors: ${figmaPropertyErrors(ringBool).join('; ') || 'none'})`);
+  // #1413: a boolean on a part an overlay takes over. Button's pending spinner takes a visual's cell, or hides the label when
+  // there is none. BY-NAME MUTATION: drop the overlay refusal from `figmaPropertyErrors`.
+  const btn = componentDefs.find((d) => d.id === 'button')!;
+  const spinnerErrors = (part: string): string[] =>
+    figmaPropertyErrors({ ...btn, figmaProperties: { ...btn.figmaProperties!, booleans: { shown: { part, default: true } } } } as ComponentDef).filter((e) => e.includes('two presence mechanisms on one part'));
+  for (const part of ['leadingVisual', 'trailingVisual', 'label'])
+    ok(spinnerErrors(part).length === 1 && spinnerErrors(part)[0]!.startsWith(`figmaProperties.booleans.shown → part '${part}'`), `#1413 a boolean over Button's '${part}', which its pending spinner takes over, is refused BY NAME (got ${JSON.stringify(spinnerErrors(part))})`);
+  const clashing = componentDefs.filter((d) => figmaPropertyErrors(d).some((e) => e.includes('two presence mechanisms on one part'))).map((d) => d.id);
+  ok(clashing.length === 0, `#1413 no shipped def is refused for it (${clashing.join(', ') || 'none'})`);
 }
 
 // ---- #1387: A QUIET BUTTON'S HOVER AND PRESSED FILL IS AN EMITTED COLOR ROLE, AND ITS HOVER INK CLEARS AA ON IT ----

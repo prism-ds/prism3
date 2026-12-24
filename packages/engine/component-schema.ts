@@ -3349,6 +3349,12 @@ export const figmaPropertyErrors = (def: ComponentDef): string[] => {
         e.push(`figmaProperties.booleans.${prop} → part '${part}' also declares presentWhen on '${STATE_GATE}' — a boolean composes with a VARIANT presence gate only; a state gate on the same part is a second presence mechanism the boolean cannot compose with`);
       }
     }
+    // An overlay takes a part's cell, or hides that part, at its own state (#1413). `present()` answers a boolean part before it
+    // asks about the overlay, so the two would build side by side and the overlay's half would be dropped unsaid.
+    for (const part of targeted) {
+      const by = Object.entries(parts).find(([, q]) => replacesCandidates(q).includes(part) || q.overlaysWhenAbsent === part);
+      if (by) e.push(`figmaProperties.booleans.${prop} → part '${part}' is the one overlay '${by[0]}' takes over (replaces, or overlaysWhenAbsent) — a boolean and an overlay are two presence mechanisms on one part, and the overlay's would be skipped`);
+    }
     if (stateGated || !targeted.every((part) => parts[part])) continue;
     const axes = fp.variantAxes ?? [];
     const values = (a: string): string[] => (variantsOf(def)[a] ?? []).map(String);
