@@ -669,9 +669,6 @@
 /* Two buttons beside the line left it 70px of a 380 window: they take a row of their own under it (#6055, Q5976.4.5), and
    the strip one bar height more, so the line and both buttons show without scrolling. */
 .p3-frame[data-w="narrow"] .p3-errstrip:has(> .p3-btn + .p3-btn) { flex-wrap: wrap; gap: var(--p3-space-100); max-height: calc(3 * var(--p3-bar-h)); }
-/* #1999 (owner decision Q1999.1 A): the one exception, the refused-saved-brand notice at the top of Start (#5345 1b: it sat in the
-   start window). There the strip is the page's own content, in a body that scrolls, so the cap would only scroll its two buttons out of sight. */
-.p3-frame[data-w="narrow"] .p3-sgpage .p3-errstrip { max-height: none; overflow-y: visible; }
 .p3-frame[data-w="narrow"] .p3-bardlg-scrim { padding: var(--p3-space-150); }
 .p3-frame[data-w="narrow"] :is(.p3-bardlg-head, .p3-bardlg-col, .p3-bardlg-foot) { padding-left: var(--p3-space-150); padding-right: var(--p3-space-150); }
 .p3-frame[data-w="narrow"] .p3-bardlg-body { grid-template-columns: minmax(0, 1fr); overflow-y: auto; }

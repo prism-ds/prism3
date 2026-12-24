@@ -4,7 +4,8 @@
  *   npx tsx apps/studio/test-messages.ts
  *
  * WHAT IT HOLDS: moving the words into one list changed none of them. TODAY is typed here, word for word as the strip
- * showed each message on `main` at 09ba11f2: its line, its Details, and its buttons with their hooks, in order.
+ * showed each message on `main` at 09ba11f2, but the families that have moved to the card, whose words are round one's
+ * DRAFT (#5484 step 7: a brand that can't be opened): its line, its Details, and its buttons with their hooks, in order.
  * INDEPENDENCE (docs/34): nothing here is built with `lineOf`'s parts or read from the list; `lineOf` is the one the strip
  * draws with. Mutations, each failing by name: a word changed in `MESSAGES` → that id; `lineOf` dropping the body → each
  * id with one; `act` numbering `dismiss` from 0 → `runs`; an id added to the list and not here → `every message`.
@@ -21,7 +22,7 @@ const ok = (cond: boolean, label: string): void => {
 };
 const J = JSON.stringify;
 const noop = (): void => {};
-const OFF = 'Update file and Clean up are off until a brand loads. Load an example or import a design.md to continue.';
+const FILE_LINE = "This file's brand couldn't be opened Update file and Clean up are off, so nothing in the file gets overwritten.";
 const WHY = 'The first breakpoint starts above 0px; set it to 0 or return to Auto.';
 
 const KEPT: Offer = { key: 'k', at: new Date(2026, 11, 22, 16, 10).getTime(), file: 'Shop', sure: true, start: { paste: '---' } } as unknown as Offer;
@@ -29,8 +30,8 @@ const KEPT_30 = 'Prism3 keeps work that isn’t in the file for 30 days, on this
 
 /** What each message is, its line, its Details and its buttons, as they stood before the list. */
 const TODAY: readonly (readonly [label: string, m: Message, level: string, line: string, detail: string | null, buttons: readonly (readonly [string, string])[]])[] = [
-  ['file-brand-refused', message('file-brand-refused', [WHY], noop, noop), 'banner danger', `This file's saved brand didn't resolve. ${OFF}`, WHY, []],
-  ['file-brand-unreadable', message('file-brand-unreadable', ['It is damaged.'], noop, noop), 'banner danger', `This file's saved brand couldn't be read: It is damaged. ${OFF}`, null, []],
+  ['file-brand-refused', message('file-brand-refused', [WHY], noop, noop), 'banner danger', FILE_LINE, WHY, [['Go to Start', 'file-brand-start']]],
+  ['file-brand-unreadable', message('file-brand-unreadable', ['It is damaged.'], noop, noop), 'banner danger', FILE_LINE, 'It is damaged.', [['Go to Start', 'file-brand-start']]],
   ['other-tab-saved', message('other-tab-saved', [null], noop, noop), 'banner warning', 'Another tab has saved a newer brand, so this tab has stopped saving.', null,
     [['Open the newer brand', 'saving-open-other'], ['Keep this one', 'saving-keep-this']]],
   ['other-tab-saved, over a refusal', message('other-tab-saved', [WHY], noop, noop), 'banner warning', 'Another tab has saved a newer brand, so this tab has stopped saving.', WHY,
@@ -65,14 +66,14 @@ for (const [label, m, level, line, detail, buttons] of TODAY) {
   const drawn = [`${m.type} ${m.level}`, lineOf(m).replace(/\u202f/g, ' '), m.detail, [...m.actions, ...(m.dismiss ? [m.dismiss] : [])].map((b) => [b.label, b.hook])];
   ok(J(drawn) === J([level, line, detail, buttons]), `#5484 ${label}: the same words, details and buttons (${J(drawn)})`);
 }
-// The saved brand the engine refused is drawn as three lines, not one (`entry.ts`).
+// The web's saved brand, put on its card by `entry.ts`.
 for (const [why, lines] of [
-  ['No primary color.', ["The saved brand didn't open, so Studio started without it.", 'No primary color.', 'Choosing a brand replaces the saved one. Export it first to keep a copy as design.md.']],
-  [null, ["The saved brand didn't open, so Studio started without it.", 'It’s damaged, or another version of Studio saved it.', 'Choosing a brand replaces the saved one. Export it first to keep a copy.']],
+  ['No primary color.', ["Your saved brand couldn't be opened", 'No primary color.', 'Studio started without it. Choosing a brand replaces it.']],
+  [null, ["Your saved brand couldn't be opened", 'It’s damaged, or another version of Studio saved it.', 'Studio started without it. Choosing a brand replaces it.']],
 ] as const) {
   const m = message('saved-brand-refused', [why], noop, noop);
-  ok(J([m.title, m.detail, m.body]) === J(lines) && J(m.actions.map((b) => [b.label, b.hook])) === J([['Export saved brand', 'refused-brand-export'], ['Clear saved brand', 'refused-brand-clear']]) && m.level === 'danger',
-    `#5484 saved-brand-refused, ${why ? 'refused' : 'damaged'}: the same three lines and two buttons (${J([m.title, m.detail, m.body])})`);
+  ok(J([m.title, m.detail, m.body]) === J(lines) && J(m.actions.map((b) => [b.label, b.hook])) === J([['Export saved brand', 'refused-brand-export'], ['Clear it', 'refused-brand-clear']]) && m.level === 'danger',
+    `#5484 saved-brand-refused, ${why ? 'refused' : 'damaged'}: its title, Details and sentence, and two buttons (${J([m.title, m.detail, m.body])})`);
 }
 
 console.log('\n2. The list');

@@ -82,7 +82,7 @@ import { shownName } from './state/brand-input';
 import { stillOffered, undoHint, type UndoLoad } from './state/undo-load';
 import { briefFile, savedFile, type Saver } from './saving';
 import { leaveGuard, type LeaveGuard } from './state/leave-guard';
-import { lineOf, message, type Message } from './state/messages';
+import { lineOf, message, type Message, type MessageId } from './state/messages';
 import { canReset, savedFrom } from './state/reset-brand';
 import { createKeptBook, offersOf, openable, type KeptWork, type Offer } from './state/kept-work';
 // The Elevation and Motion writes moved to `state/depth-motion-input.ts` (UI redesign S9.1), and every Elevation and
@@ -125,6 +125,12 @@ let globalErr: ErrorStrip | null = null;
  *  message says an edit failed and leaves open whether what is on screen is the failed state. It is
  *  true on every page, so it is said on every page — folding the duplicate in was not allowed to lose
  *  what the duplicate knew. */
+/** A message on its card (#5484 step 7), or none of `ids`: the ones that can stand in that place. */
+const onCard = (m: Message | null, ...ids: readonly MessageId[]): void => {
+  for (const id of ids) if (id !== m?.id) frame?.cards.drop(id);
+  if (m) frame?.cards.put(m);
+};
+const toStart = (): void => { setPage('start'); document.querySelector<HTMLElement>('[data-p3="rail-start"]')?.focus(); };
 const syncErrorBar = (): void => {
   // THE INVARIANT, STATED WHERE IT CAN BE VIOLATED (#772): an engine error must never be held with no
   // surface rendering it. That is #388 in one line, and checking it here catches every route to it —
@@ -144,7 +150,9 @@ const syncErrorBar = (): void => {
   // #5484: every message is the list's (`state/messages.ts`); here only which one shows, and what its buttons do.
   const fix = firstBreakpointFix(lastError);
   // The file's brand is the plugin's alone, and so are its messages.
-  if (PRISM3_HOST === 'figma' && restoreFailure) globalErr.show(message(restoreFailure.kind === 'unreadable' ? 'file-brand-unreadable' : 'file-brand-refused', [restoreFailure.reason]));
+  // On a card since step 7, and the strip says nothing else about a brand that isn't the file's until one loads.
+  if (PRISM3_HOST === 'figma') onCard(restoreFailure && message(restoreFailure.kind === 'unreadable' ? 'file-brand-unreadable' : 'file-brand-refused', [restoreFailure.reason], toStart), 'file-brand-refused', 'file-brand-unreadable');
+  if (PRISM3_HOST === 'figma' && restoreFailure) globalErr.show(null);
   // #6055: another tab saved since, so this one has stopped saving, and says so before anything else about the brand.
   else if (saving?.state() === 'other-tab') globalErr.show(message('other-tab-saved', [lastError], openOtherTabs, keepThisTabs));
   // Owner Q189 A (#2146): a brand that arrives starting above 0px gets a one-click fix beside the line.
@@ -2665,7 +2673,8 @@ const updateFileLend: UpdateFileLend = {
   setUpdatesOff: (def, off, theme) => { if (!commit.isFigma) return; updatesOffTheme = theme; commit.postUpdatesOff(def, off); },
   panelsClean: (confirm, hold, specs) => panelsClean(confirm, hold, specs),
   queueSets,
-  check: askFileSets,
+  // Asked as the Updates drawer opens: a refused brand's card, if it was dismissed, comes back, since that is what it blocks.
+  check: (theme) => { if (restoreFailure) { frame?.cards.recall('file-brand-refused'); frame?.cards.recall('file-brand-unreadable'); } askFileSets(theme); },
   checkSets: (defs, theme) => { setHost({ updateCheck: 'pending', updateProgress: null }); updateChanged(); commit.requestUpdateCheck(defs, panelBrand(theme)); },
   run: (steps, sets, update, holdCover) => {
     if (updateRun || restoreFailure) return;

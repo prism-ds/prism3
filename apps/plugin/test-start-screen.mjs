@@ -887,10 +887,10 @@ const TWO_BRANDS = { ...REF_LEGACY_BRAND, modes: ['light', 'dark'], customModes:
 {
   const { page } = await openPanel();
   await post(page, { type: 'restore-input', input: { ...TWO_BRANDS, modeLevers: { 'second-light': { tempo: 'snappy' } } } });
-  await page.waitForFunction(() => document.querySelector('[data-p3="error-bar"]')?.checkVisibility(), null, { timeout: 5000 }).catch(() => {});
-  const said = await page.evaluate(() => document.querySelector('[data-p3="error-bar"]')?.textContent ?? '');
-  ok(said.includes("This file's saved brand didn't resolve.") && said.includes('must hold the same non-color settings'),
-    `#5734 plugin: a file whose added brand's modes disagree is not opened, and the strip says why (${JSON.stringify(said.slice(0, 80))})`);
+  await hooks.need(page, '[data-p3="message-card"]', { timeout: 5000 }).catch(() => {});
+  const said = await page.evaluate(() => document.querySelector('[data-p3="message-dock"]')?.textContent ?? '');
+  ok(said.includes("This file's brand couldn't be opened") && said.includes('must hold the same non-color settings'),
+    `#5734 plugin: a file whose added brand's modes disagree is not opened, and the card says why (${JSON.stringify(said.slice(0, 80))})`);
   await page.close();
 }
 

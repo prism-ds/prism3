@@ -1891,18 +1891,18 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
   });
   const writes = () => page.evaluate(() => window.__writes.slice());
   const read = () => page.evaluate(() => {
-    const bar = document.querySelector('[data-p3="error-bar"]');
+    const strip = document.querySelector('[data-p3="error-bar"]'), bar = strip && !strip.hidden ? strip : [...document.querySelectorAll('[data-p3="message-card"]')].at(-1);   // the strip, or the card (#5484 step 7)
     return { brand: document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? null, bar: bar && !bar.hidden ? bar.textContent : null };
   });
 
   await post(page, { type: 'restore-input', input: REFUSED });
-  await page.waitForFunction(() => /didn't resolve/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+  await page.waitForFunction(() => /couldn't be opened/.test(document.querySelector('[data-p3="message-dock"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
   const off = await read();
   ok((off.brand ?? '').includes('refused-brand'),
     `#1989 the refused brand is the one loaded (the restore was not dropped) — brand switcher reads ${JSON.stringify(off.brand)}`);
-  ok((off.bar ?? '').includes("This file's saved brand didn't resolve") && (off.bar ?? '').includes("'background.secondary'")
+  ok((off.bar ?? '').includes("This file's brand couldn't be opened") && (off.bar ?? '').includes("'background.secondary'")
     && (off.bar ?? '').includes('Update file and Clean up are off'),
-    `#1989 the error bar says the file's brand did not resolve, names the refused role, and says why the writes are off — read ${JSON.stringify((off.bar ?? '').slice(0, 160))}`);
+    `#1989 the card says the file's brand couldn't be opened, names the refused role, and says why the writes are off — read ${JSON.stringify((off.bar ?? '').slice(0, 160))}`);
   const go = await readGo(page);
   ok(go.disabled === true && go.title === OFF_HINT,
     `#1989 after a refused restore, Update file's action is off, with the one approved tooltip — disabled ${go.disabled}, tooltip ${JSON.stringify(go.title)}`);
@@ -1931,7 +1931,7 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
 
   // CONTROL: a brand that resolves turns them back on, and Update file posts that brand, once.
   await post(page, { type: 'restore-input', input: GOOD });
-  await page.waitForFunction(() => !/didn't resolve/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+  await page.waitForFunction(() => !/couldn't be opened/.test(document.querySelector('[data-p3="message-dock"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
   const on = await read();
   const goOn = await readGo(page);
   ok(on.bar === null && goOn.disabled === false,
@@ -1970,9 +1970,9 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
   };
   const { page, errors } = await openPanel();
   await post(page, { type: 'restore-input', input: REFUSED });
-  await page.waitForFunction(() => /didn't resolve/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+  await page.waitForFunction(() => /couldn't be opened/.test(document.querySelector('[data-p3="message-dock"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
   await gotoTheme(page, '[data-p3="tab-brand"]');
-  const before = { bar: await page.evaluate(() => !(document.querySelector('[data-p3="error-bar"]')?.hidden ?? true)), applyDisabled: (await readGo(page)).disabled };
+  const before = { bar: await page.evaluate(() => !!document.querySelector('[data-p3="message-card"]') || !(document.querySelector('[data-p3="error-bar"]')?.hidden ?? true)), applyDisabled: (await readGo(page)).disabled };
   ok(before.bar && before.applyDisabled === true,
     `A4 precondition: the refused restore shows the strip and turns Update file's action off — strip ${before.bar}, disabled ${before.applyDisabled}`);
   // Remove custom-1: it carries an override, so the page asks first, and its Remove is the edit.
@@ -1983,7 +1983,7 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     if (!go) return { clicked: false };
     // Dispatched in the page, not through Playwright, so the read below runs in the same task as the edit.
     go.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    const bar = document.querySelector('[data-p3="error-bar"]');
+    const strip = document.querySelector('[data-p3="error-bar"]'), bar = strip && !strip.hidden ? strip : [...document.querySelectorAll('[data-p3="message-card"]')].at(-1);   // the strip, or the card (#5484 step 7)
     return {
       clicked: true,
       bar: bar && !bar.hidden ? bar.textContent : null,
@@ -2044,7 +2044,7 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
   // #2909: the writes are Update file's action and Clean up's Delete; `read` reads the action in its overlay.
   const read = async (page) => {
     const r = await page.evaluate(() => {
-      const bar = document.querySelector('[data-p3="error-bar"]');
+      const strip = document.querySelector('[data-p3="error-bar"]'), bar = strip && !strip.hidden ? strip : [...document.querySelectorAll('[data-p3="message-card"]')].at(-1);   // the strip, or the card (#5484 step 7)
       return { bar: bar && !bar.hidden ? bar.textContent : null };
     });
     const go = await readGo(page);
@@ -2121,7 +2121,7 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     await hooks.click(page.locator('[data-p3="start-example"]').first(), { timeout: 4000 }).catch(() => {});
     // After a demo edit there are edits to lose, so the choice asks first (#1033); answering it is the load.
     if (await page.locator('[data-p3="start-guard-discard"]').waitFor({ timeout: 800 }).then(() => true, () => false)) await hooks.click(page.locator('[data-p3="start-guard-discard"]'), { timeout: 4000 }).catch(() => {});
-    await page.waitForFunction(() => document.querySelector('[data-p3="error-bar"]')?.hidden !== false, null, { timeout: 5000 }).catch(() => {});
+    await page.waitForFunction(() => !document.querySelector('[data-p3="message-card"]') && document.querySelector('[data-p3="error-bar"]')?.hidden !== false, null, { timeout: 5000 }).catch(() => {});
     return (name ?? '').trim();
   };
   /** Run Update file with its defaults (the theme), and wait for the post. */
@@ -2137,11 +2137,11 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     const { page, errors } = await openPanel();
     await capture(page);
     await post(page, { type: 'restore-input', input: { ...base, id: 'refused-brand', overrides: { light: { 'background.secondary': { palette: 'neutral', step: '200' } } } } });
-    await page.waitForFunction(() => /didn't resolve/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+    await page.waitForFunction(() => /couldn't be opened/.test(document.querySelector('[data-p3="message-dock"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
     const off = await read(page);
     // Owner (#4222, 2026-11-19): the owner's words, "until a brand loads", for this kind too.
-    ok((off.bar ?? '').includes('are off until a brand loads.') && !(off.bar ?? '').includes('until a brand resolves'),
-      `#2007 unresolved: the bar says the writes are off "until a brand loads", the owner's words — bar ${JSON.stringify((off.bar ?? '').slice(-110))}`);
+    ok((off.bar ?? '').includes('Update file and Clean up are off') && !(off.bar ?? '').includes('until a brand resolves'),
+      `#2007 unresolved: the card says the writes are off — bar ${JSON.stringify((off.bar ?? '').slice(-110))}`);
     ok(allOff(off), `#1994 unresolved: Update file's action is off after the refused restore — ${JSON.stringify(off)}`);
     const ex = await exportBrief(page);
     ok(ex.off === false && !!ex.file && ex.file.name === 'refused-brand.design.md' && ex.file.text.includes('background.secondary'),
@@ -2172,14 +2172,14 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     const { page, errors } = await openPanel();
     await capture(page);
     await post(page, { type: 'restore-input', input: { ...base, id: 'rejected-brand', ...c.edit } });
-    await page.waitForFunction(() => /didn't resolve/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+    await page.waitForFunction(() => /couldn't be opened/.test(document.querySelector('[data-p3="message-dock"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
     const off = await read(page);
-    ok((off.bar ?? '').includes("This file's saved brand didn't resolve") && (off.bar ?? '').includes(c.says),
-      `#1994 ${c.label}: the error bar says the file's brand did not resolve and names what was refused — read ${JSON.stringify((off.bar ?? '').slice(0, 140))}`);
+    ok((off.bar ?? '').includes("This file's brand couldn't be opened") && (off.bar ?? '').includes(c.says),
+      `#1994 ${c.label}: the card says the file's brand couldn't be opened and names what was refused — read ${JSON.stringify((off.bar ?? '').slice(0, 140))}`);
     // Owner copy by kind: only a LOAD ends this one, so the bar says "loads", and the tooltip is the one wording.
     const hint = off.hint;
-    ok((off.bar ?? '').includes('are off until a brand loads.') && hint === "Off until a brand loads. This file's saved brand didn't open, and writing now would put the demo brand over it.",
-      `#2007 ${c.label}: the bar says the writes are off "until a brand loads", and the tooltip is the one approved wording — bar ${JSON.stringify((off.bar ?? '').slice(-110))}, tooltip ${JSON.stringify(hint)}`);
+    ok((off.bar ?? '').includes('Update file and Clean up are off') && hint === "Off until a brand loads. This file's saved brand didn't open, and writing now would put the demo brand over it.",
+      `#2007 ${c.label}: the card says the writes are off, and the tooltip is the one approved wording — bar ${JSON.stringify((off.bar ?? '').slice(-110))}, tooltip ${JSON.stringify(hint)}`);
     ok(allOff(off), `#1994 ${c.label}: Update file's action and Clean up's Delete are off — ${JSON.stringify(off)}`);
     const t = await tryWrites(page);
     ok(t.deleteOff === true && t.posted.length === 0,
@@ -2219,10 +2219,10 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     const { page, errors } = await openPanel();
     await capture(page);
     await post(page, { type: 'restore-input-error', message: 'saved with a newer Prism3 (v9); this plugin reads up to v3.' });
-    await page.waitForFunction(() => /couldn't be read/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+    await page.waitForFunction(() => /couldn't be opened/.test(document.querySelector('[data-p3="message-dock"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
     const off = await read(page);
-    ok((off.bar ?? '').includes("This file's saved brand couldn't be read") && (off.bar ?? '').includes('newer Prism3 (v9)'),
-      `#1994 unreadable: the error bar says the file's brand couldn't be read, with the host's reason — read ${JSON.stringify((off.bar ?? '').slice(0, 140))}`);
+    ok((off.bar ?? '').includes("This file's brand couldn't be opened") && (off.bar ?? '').includes('newer Prism3 (v9)'),
+      `#1994 unreadable: the card says the file's brand couldn't be opened, with the host's reason — read ${JSON.stringify((off.bar ?? '').slice(0, 140))}`);
     ok(allOff(off), `#1994 unreadable: Update file's action and Clean up's Delete are off — ${JSON.stringify(off)}`);
     const t = await tryWrites(page);
     ok(t.deleteOff === true && t.posted.length === 0,
@@ -2246,30 +2246,30 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     const { page, errors } = await openPanel();
     await capture(page);
     await post(page, { type: 'restore-input', input: { ...base, id: 'rejected-brand', modes: ['light', 'bogus'] } });
-    await page.waitForFunction(() => /didn't resolve/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+    await page.waitForFunction(() => /couldn't be opened/.test(document.querySelector('[data-p3="message-dock"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
     await hooks.click(page.locator('[data-p3="brand-switcher"]'), { timeout: 4000 }).catch(() => {});
     await hooks.click(page.locator('[data-p3="brand-menu-add"]'), { timeout: 4000 }).catch(() => {});   // #5345 step 2: "New brand" became "Add a brand…"
     await hooks.need(page, '[data-p3="review-page"]', { timeout: 5000 }).catch(() => {});
     const onStart = await page.evaluate(() => {
-      const b = document.querySelector('[data-p3="error-bar"]');
+      const b = [...document.querySelectorAll('[data-p3="message-card"]')].at(-1);
       return { start: !!document.querySelector('[data-p3="review-page"]'), bar: b && b.checkVisibility() ? b.textContent : null };
     });
-    ok(onStart.start && (onStart.bar ?? '').includes("This file's saved brand didn't resolve"),
+    ok(onStart.start && (onStart.bar ?? '').includes("This file's brand couldn't be opened"),
       `#2007 New brand: the start screen still says the file's brand did not resolve — "New brand" loads nothing, so the failure stands — start screen ${onStart.start}, bar ${JSON.stringify((onStart.bar ?? '').slice(0, 80))}`);
     await hooks.click(page.locator('[data-p3="start-example"]').first(), { timeout: 4000 }).catch(() => {});
     // #5979: the brand it replaces is the file's own, though it did not resolve, so the choice asks first.
     await hooks.click(page.locator('[data-p3="start-guard-discard"]'), { timeout: 4000 }).catch(() => {});
-    await page.waitForFunction(() => document.querySelector('[data-p3="error-bar"]')?.hidden !== false, null, { timeout: 5000 }).catch(() => {});
+    await page.waitForFunction(() => !document.querySelector('[data-p3="message-card"]') && document.querySelector('[data-p3="error-bar"]')?.hidden !== false, null, { timeout: 5000 }).catch(() => {});
     const on = await read(page);
     ok(on.bar === null && allOn(on), `#2007 New brand: leaving the start screen with an example is a load, and turns the writes back on — ${JSON.stringify(on)}`);
     // #5979: undoing back to the file's brand that did not open is not a repair. The writes go off again for the same
     // reason, and nothing is posted: the theme on hand is the demo's. Mutation: `undoLastLoad` not putting
     // `restoreFailure` back → `#5979 undo to a brand that did not open: …`.
     await hooks.click(page.locator('[data-p3="bar-main"] [data-p3="undo-load"]'), { timeout: 4000 }).catch(() => {});
-    await page.waitForFunction(() => /didn't resolve/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 3000 }).catch(() => {});
+    await page.waitForFunction(() => /couldn't be opened/.test(document.querySelector('[data-p3="message-dock"]')?.textContent ?? ''), null, { timeout: 3000 }).catch(() => {});
     const undone = await read(page);
     const tried = await tryWrites(page);
-    ok((undone.bar ?? '').includes("This file's saved brand didn't resolve") && allOff(undone) && tried.posted.length === 0,
+    ok((undone.bar ?? '').includes("This file's brand couldn't be opened") && allOff(undone) && tried.posted.length === 0,
       `#5979 undo to a brand that did not open: the writes are off again, for the same reason, and post nothing — ${JSON.stringify({ bar: (undone.bar ?? '').slice(0, 70), off: undone.apply, posted: tried.posted })}`);
     ok(errors.length === 0, `#2007 New brand: no console errors (${errors.slice(0, 2).join(' · ')})`);
     await page.close();
@@ -2283,12 +2283,12 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     await post(page, { type: 'restore-input-error', message: 'saved with a newer Prism3 (v9); this plugin reads up to v3.' });
     await page.waitForTimeout(500);
     const st = await read(page);
-    ok(!!example && allOn(st) && !/couldn't be read/.test(st.bar ?? ''),
+    ok(!!example && allOn(st) && !/couldn't be opened/.test(st.bar ?? ''),
       `#1994 guard: an unreadable restore after a brand was chosen leaves the writes on — chose ${JSON.stringify(example)}, ${JSON.stringify(st)}`);
     await post(page, { type: 'restore-input', input: { ...base, id: 'late-rejected', modes: ['light', 'bogus'] } });
     await page.waitForTimeout(500);
     const st2 = await read(page);
-    ok(allOn(st2) && !/didn't resolve/.test(st2.bar ?? ''),
+    ok(allOn(st2) && !/couldn't be opened/.test(st2.bar ?? ''),
       `#2007 guard: a rejected restore after a brand was chosen leaves the writes on too — ${JSON.stringify(st2)}`);
     // CONTROL for the no-download arms above: with nothing failed, the same forced click does download.
     const tk = await exportTokensTry(page);

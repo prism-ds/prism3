@@ -24,7 +24,6 @@ import type { BrandInput } from '@prism3/engine';
 import type { Origin } from './provenance';
 import { BRAND_KEY } from './persist-local';
 import { createSaver, openStore, readSaved, savedFile, type Made, type Saved } from './saving';
-import { glyph, h, hook } from './shell/dom';
 import { initTheme } from './shell/theme';
 import { BRANDS, BOOT_BRAND, brandState, firstRun, initSession, lastGoodInput, provenance, rebuild, restoreInput, setPersist, setPath, subscribe } from './state/store';
 import { message, type Message, type MessageAction } from './state/messages';
@@ -148,14 +147,8 @@ try { build(); } catch (e) { startWithout(e); syncLeaving(); build(); }
 // ---- 7. a saved brand the engine refused (#1989) -----------------------------------------------------
 // #6060: and a saved entry this build can't read, damaged or stored by another version, which used to open Start with no
 // word and then be replaced for good. Its export is the entry's own text, since there is no brand to write as design.md.
-// Web only (`couldNotOpen` is never set in the plugin). Mounted outside what re-renders (below), for the reason the
-// resize grip is: `#app` is re-rendered wholesale on every state change, and this has to outlive that.
-// #1999 (owner decision Q1999.1 A): it is the chrome's error strip, `.p3-errstrip`, in both themes, the pattern the owner
-// approved for a refused restore (G18 A, N-2 A, S13.1): the warning glyph, the three lines in danger ink in
-// `.p3-errstrip-text`, then the two buttons as `.p3-btn` in a `.p3-confirm-row` under them. It was #1997's legacy error
-// card and buttons, pinned light, because that fix's freeze allowed no stylesheet change. The copy and the hooks are
-// #1997's, unchanged. One rule in `chrome.css` lifts the narrow tier's cap on the strip inside the start window, so its
-// buttons stay in view at 380.
+// Web only (`couldNotOpen` is never set in the plugin).
+// #5484 step 7: on a message card, in place of the strip's look it had at the top of Start's page (#1999).
 //
 // The refused brand is still in storage, and stays there until the next successful rebuild persists over
 // it, which is the first brand chosen. So the notice says that, and offers the two things worth doing
@@ -163,14 +156,6 @@ try { build(); } catch (e) { startWithout(e); syncLeaving(); build(); }
 // Read through a cast: assigned inside `bootBrand`, so TypeScript's flow analysis narrows the `let` to `null` here.
 const refused = couldNotOpen as Extract<Saved, { kind: 'refused' | 'unreadable' }> | null;
 if (refused) {
-  const card = hook(h('div', 'p3-errstrip'), 'refused-brand');
-  card.setAttribute('role', 'alert');
-  const line = (text: string): HTMLElement => h('p', 'p3-confirm-line', text);
-  const btn = (a: MessageAction): HTMLButtonElement => {
-    const b = hook(h('button', 'p3-btn'), a.hook);
-    b.type = 'button'; b.textContent = a.label; b.onclick = a.run;
-    return b;
-  };
   const exportIt = (): void => {
     const [name, text, type] = savedFile(refused);
     const url = URL.createObjectURL(new Blob([text], { type }));
@@ -181,19 +166,10 @@ if (refused) {
   };
   // Unsubscribed with the card, so a second load does not reach a notice that is already gone.
   let offOrigin: (() => void) | null = null;
-  const dismiss = (): void => { card.remove(); offOrigin?.(); offOrigin = null; };
+  const dismiss = (): void => { messageCardsNow()?.drop('saved-brand-refused'); offOrigin?.(); offOrigin = null; };
   const clearIt = (): void => { saver?.clear(); dismiss(); };
-  const text = h('div', 'p3-errstrip-text');
-  const row = h('div', 'p3-confirm-row');
-  const m = message('saved-brand-refused', [refused.kind === 'unreadable' ? null : refused.message], exportIt, clearIt);
-  row.append(...m.actions.map(btn));
-  text.append(...[m.title, m.detail, m.body].map((t) => line(t!)), row);
-  card.append(glyph('warn'), text);
-  // A refused brand is always a first run, so the studio opens on Start (#5345 1b, in place of S12's window). The notice
-  // goes at the top of Start's page, the menu page's own node, which Start's redraws leave alone; a load dismisses it
-  // first (below).
-  const startBody = document.querySelector('[data-p3="menu-page"]');
-  if (startBody) startBody.prepend(card); else document.body.insertBefore(card, document.getElementById('app'));
+  // A refused brand is always a first run, so the studio opens on Start (#5345 1b), and the card lies over it (#5484 step 7).
+  messageCardsNow()?.put(message('saved-brand-refused', [refused.kind === 'unreadable' ? null : refused.message], exportIt, clearIt));
   // GONE THE MOMENT A BRAND LOADS (review of #1997). Left mounted, the card outlived the choice: it sat under
   // the frame, first in tab order, and its Clear would have deleted the brand just chosen, whose rebuild
   // had already persisted over the refused one. Every load assigns a new provenance (`loadInput`), which

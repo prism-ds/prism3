@@ -6860,9 +6860,9 @@ await hooks.arm('smoke arm 39 of 42', async () => {
 // MUTATIONS, each failing here by name:
 //   · `bootBrand` back to `brandTheme(restored)` alone → `#1989 <case>: the page boots with no uncaught error`
 //     and `… boots to a usable studio` for the two override cases (and the notice arms, since nothing renders).
-//   · the notice not mounted → `#1989 <case>: the notice says the saved brand didn't open …` and the button arms.
+//   · the notice not mounted → `#1989 <case>: the card says the saved brand couldn't be opened …` and the button arms.
 //   · the notice left mounted after a brand loads → `#1989 <case>: choosing an example removes the notice …`.
-//   · Clear not clearing storage → `#1989 <case>: Clear saved brand removes it from storage …`.
+//   · Clear not clearing storage → `#1989 <case>: Clear it removes it from storage …`.
 console.log(`\nA refused saved brand (#1989)\n${'='.repeat(78)}`);
 const REFUSED_CASES = [
   { label: 'background.secondary', mention: "'background.secondary'", edit: { overrides: { light: { 'background.secondary': { palette: 'neutral', step: '200' } } } } },
@@ -6880,7 +6880,7 @@ const REFUSED_CASES = [
 ];
 const storedRaw = (page) => page.evaluate(() => { try { return localStorage.getItem('prism3:brandInput'); } catch { return 'unreadable'; } });
 const readNotice = (page) => page.evaluate(() => {
-  const n = document.querySelector('[data-p3="refused-brand"]');
+  const n = document.querySelector('[data-message="saved-brand-refused"]');
   return { text: n && n.checkVisibility() ? n.textContent : null, inDom: !!n, clear: document.querySelectorAll('[data-p3="refused-brand-clear"]').length };
 });
 await hooks.arm('smoke arm 40 of 42', async () => {
@@ -6939,8 +6939,8 @@ for (const c of REFUSED_CASES) {
   ok(!!seededRaw && atBoot === seededRaw,
     `#1989 ${c.label}: right after boot, before any click, the saved brand is still in storage, unchanged — ${atBoot === seededRaw ? 'same blob' : `now ${JSON.stringify(atBoot)?.slice(0, 60)}`}`);
   const notice = await readNotice(page);
-  ok((notice.text ?? '').includes("The saved brand didn't open") && (notice.text ?? '').includes(c.mention),
-    `#1989 ${c.label}: the notice says the saved brand didn't open, with the engine's reason naming ${c.mention} — read ${JSON.stringify((notice.text ?? '').slice(0, 140))}`);
+  ok((notice.text ?? '').includes("Your saved brand couldn't be opened") && (notice.text ?? '').includes(c.mention),
+    `#1989 ${c.label}: the card says the saved brand couldn't be opened, with the engine's reason naming ${c.mention} — read ${JSON.stringify((notice.text ?? '').slice(0, 140))}`);
 
   // ── Export: a design.md that still carries what was refused, so the designer keeps their brand ──
   const [dl] = await Promise.all([
@@ -6965,16 +6965,16 @@ for (const c of REFUSED_CASES) {
   // ── path 2: the save put back, then Clear ──
   await page.evaluate((raw) => localStorage.setItem('prism3:brandInput', raw), seededRaw ?? '');
   await page.reload({ waitUntil: 'networkidle' });
-  await hooks.need(page, '[data-p3="refused-brand"]', { timeout: 5000 }).catch(() => {});
+  await hooks.need(page, '[data-message="saved-brand-refused"]', { timeout: 5000 }).catch(() => {});
   await hooks.click(page.locator('[data-p3="refused-brand-clear"]'), { timeout: 4000 }).catch(() => {});
   const after = await page.evaluate(() => ({
     stored: (() => { try { return localStorage.getItem('prism3:brandInput'); } catch { return 'unreadable'; } })(),
-    notice: !!document.querySelector('[data-p3="refused-brand"]'),
+    notice: !!document.querySelector('[data-message="saved-brand-refused"]'),
   }));
   ok(after.stored === null && !after.notice,
-    `#1989 ${c.label}: Clear saved brand removes it from storage and dismisses the notice — stored ${JSON.stringify(after.stored)?.slice(0, 40)}, notice ${after.notice}`);
+    `#1989 ${c.label}: Clear it removes it from storage and dismisses the notice — stored ${JSON.stringify(after.stored)?.slice(0, 40)}, notice ${after.notice}`);
   await page.reload({ waitUntil: 'networkidle' });
-  const again = await page.evaluate(() => !!document.querySelector('[data-p3="refused-brand"]'));
+  const again = await page.evaluate(() => !!document.querySelector('[data-message="saved-brand-refused"]'));
   hooks.absent(ok, { seen: notice.inDom, state: 'the refused-brand notice at boot' }, !again,
     `#1989 ${c.label}: after Clear, a reload shows no notice`);
   // Caught, not awaited bare: on a blank page this click is what fails, and a throw here would end the run
@@ -7361,8 +7361,8 @@ for (const [how, breakIt] of [
   await watchStalls(page);
   await page.evaluate((v) => localStorage.setItem('prism3:brandInput', v), old);
   await page.reload({ waitUntil: 'networkidle' });
-  await hooks.need(page, '[data-p3="refused-brand"]');
-  const card = await page.locator('[data-p3="refused-brand"]').textContent();
+  await hooks.need(page, '[data-message="saved-brand-refused"]');
+  const card = await page.locator('[data-message="saved-brand-refused"]').textContent();
   const [file] = await Promise.all([page.waitForEvent('download', { timeout: 10000 }).catch(() => null), hooks.click(page.locator('[data-p3="refused-brand-export"]'))]);
   const got = file ? await readFile(await file.path(), 'utf8') : '';
   ok(/another version of Studio saved it/.test(card) && got === old, `#6060 a saved brand of another version is said on Start and exports as its own text ("${card.slice(0, 140)}", ${got})`);
