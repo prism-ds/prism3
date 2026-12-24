@@ -1211,10 +1211,19 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         chev.setAttribute('aria-label', UPDATE_COPY.themeRow);
         chev.append(glyph('chevr'));
       }
-      list.append(pickRow({ role: 'update-row-theme', id: 'theme', tile: { row: 'theme' }, name: UPDATE_COPY.themeRow,
+      const row = pickRow({ role: 'update-row-theme', id: 'theme', tile: { row: 'theme' }, name: UPDATE_COPY.themeRow,
         line: themeState !== null && themeState !== UPDATE_COPY.themeCurrent ? hook(h('p', 'p3-sub p3-upd-setline', themeState), 'update-theme-state') : null,
         word: state, held: !on && !!themeChanges, end: chev,
-        box: pick('update-pick', on ? 'remove-item=theme' : 'add-item=theme', UPDATE_COPY.groupTheme, on, toggleTheme, on ? 'add-item=theme' : 'remove-item=theme') }));
+        box: pick('update-pick', on ? 'remove-item=theme' : 'add-item=theme', UPDATE_COPY.groupTheme, on, toggleTheme, on ? 'add-item=theme' : 'remove-item=theme') });
+      // #678 (Q-HE4 A): said wherever the file holds a theme, "Up to date" included, since that word can't cover an edit.
+      // After the row is recorded for the run, whose own row doesn't carry it; the checkbox is described by it.
+      if (!fresh || themeMatchesOf(liveAtOpen) || liveAtOpen?.themeDetail) {
+        const note = hook(h('p', 'p3-sub p3-upd-setline', on ? `${UPDATE_COPY.themeUnseen} ${UPDATE_COPY.themeWritesAll}` : UPDATE_COPY.themeUnseen), 'update-theme-unseen');
+        note.id = 'p3-upd-theme-unseen';
+        row.querySelector('.p3-upd-qtext')?.append(note);
+        row.querySelector('[role="checkbox"]')?.setAttribute('aria-describedby', note.id);
+      }
+      list.append(row);
       body.push(grp);
     }
 
