@@ -146,7 +146,7 @@ export const mountBar = (lend: BarLend, placed: BarPlaced, cleanups: (() => void
   });
   // #6325: the replace question is drawn into the menu on every repaint, and a region put in with its words already in it is
   // not heard. So its words are said by this one, which stays.
-  const asked = hook(h('span', 'p3-sr'), 'brand-menu-asked');
+  const asked = hook(h('span', 'p3-sr p3-live'), 'brand-menu-asked');
   asked.setAttribute('role', 'status');
   brandWrap.append(sel, asked);
 
