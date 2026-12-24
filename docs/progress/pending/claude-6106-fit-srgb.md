@@ -11,3 +11,5 @@
 **Measured.** 14,400 random anchors, from in gamut to four times the largest sRGB chroma, classic and held: none out of order.
 
 **Not changed.** An extra pin sRGB can't show is still refused (#5534).
+
+**A lint read a hex as an issue number.** The note names the shipped hex, and `#006566` is all digits. `lint-voice.ts` now takes one to five digits as an issue number, with a sample for each side.
