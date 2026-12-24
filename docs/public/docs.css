@@ -14,6 +14,8 @@
   --stage: #f7f7f7;
   --raised: #ffffff;
   --edge: #b3b4b5;
+  --inverse: #0d0d0e;
+  --on-inverse: #808284;
   --scrim: #00000066;
   --focus: #026dfd;
   --ok: #f4f8f4;
@@ -30,6 +32,8 @@
     --stage: #212223;
     --raised: #212223;
     --edge: #4e5052;
+    --inverse: #f7f7f7;
+    --on-inverse: #67696b;
     --scrim: #00000099;
     --focus: #2f80fe;
     --ok: #43834733;
@@ -46,6 +50,8 @@
     --stage: #212223;
     --raised: #212223;
     --edge: #4e5052;
+    --inverse: #f7f7f7;
+    --on-inverse: #67696b;
     --scrim: #00000099;
     --focus: #2f80fe;
     --ok: #43834733;
@@ -193,6 +199,22 @@ h1 { font: var(--title); letter-spacing: -0.035em; text-wrap: balance; overflow-
 .rows a { font-weight: 500; text-decoration: none; }
 .rows a:hover { text-decoration: underline; }
 .rows span { font: var(--small); line-height: 26px; color: var(--quiet); }
+
+/* A stage: examples side by side on the pale ground, each with its value under it, and on the inverse one. */
+.sec-b .stage { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 32px 48px; padding: 48px 32px; overflow-x: auto; border-radius: 4px; background: var(--stage); list-style: none; font: var(--note); }
+.sec-b .stage li { display: grid; justify-items: center; gap: 12px; max-width: 100%; margin: 0; }
+.stage li > :last-child { color: var(--quiet); }
+.sec-b .stage.inverse { margin-top: 8px; background: var(--inverse); color: var(--on-inverse); }
+.stage.inverse li > :last-child { color: inherit; }
+.stage.many { gap: 24px; align-items: flex-start; }
+.stage.many .pic { display: grid; place-items: center; min-height: 40px; }
+.sec-b .stage.many li > :last-child { text-align: center; }
+/* A set built to cover a page is drawn as a piece of one, and on a phone every set gives way to the window. */
+.stage.small { --pv-width: 160px; --pv-height: 160px; }
+.stage.photo { --pv-width: 320px; }
+.sec-b .stage.many li { width: 88px; }
+.pic { display: block; max-width: 100%; }
+.sec-b .note { font: var(--small); color: var(--quiet); }
 
 /* A component's parts, numbered as its drawing numbers them. */
 .sec-b .parts { padding: 0; list-style: none; counter-reset: part; }
@@ -344,6 +366,8 @@ h1 { font: var(--title); letter-spacing: -0.035em; text-wrap: balance; overflow-
   .sec-b pre { margin-left: -16px; margin-right: -16px; padding: 16px; border-radius: 0; }
   .sec-b .rows li, .sec-b .names li { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .do-dont, .side, .doors { grid-template-columns: minmax(0, 1fr); }
+  .sec-b .stage { gap: 24px; padding: 32px 16px; }
+  .stage:not(.small) { --pv-width: 296px; }
   .sec-b .ramp { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .sec-b .cols { grid-template-columns: minmax(0, 1fr); }
   /* A table restacks: one block a row, each value beside its header's words. */
