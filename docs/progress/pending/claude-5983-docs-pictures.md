@@ -10,3 +10,4 @@
 - Something added to a screen doesn't fail: its picture is then older than the panel, and still true.
 - Set up a file has no picture. Its caption asked for Figma's own page list, which no script here can draw.
 - The two pictures in Start here were taken again in the same run.
+- The pictures were taken again after #5484 put each page's title and tabs on one row. Three frames moved with it.
