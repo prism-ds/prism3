@@ -186,8 +186,10 @@
  * failed is otherwise SKIPPED, and a required check reading `skipped` passes), and runs the script that
  * turns any result but `success` into a failure.
  */
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GATES, SHARD_MAPS, orphanGateFiles, shardMapProblems, trackedGateFiles } from '../../verify.ts';
 
@@ -576,8 +578,9 @@ export const aggregatorGaps = (tree: YamlValue): string[] => {
  *     default token starts no CI, so the fold PR would never get `gates`;
  *   · it fails by name when that secret is unset, instead of opening such a PR;
  *   · it refuses while a `fold/` PR is open (one fold at a time);
+ *   · it runs once a day, off the hour and at night in US Central time (#5986, owner decision 2026-12-23);
  *   · it merges nothing: no `gh pr merge`, no auto-merge.
- *  Empty when sound. */
+ *  Empty when sound. What its steps DO is `foldBotRuns`, below. */
 export const FOLD_WORKFLOW = '.github/workflows/fold.yml';
 export const foldWorkflowGaps = (text: string): string[] => {
   const problems: string[] = [];
@@ -592,6 +595,66 @@ export const foldWorkflowGaps = (text: string): string[] => {
   if (!/startswith\("fold\/"\)(?:(?!\n\s*- (?:name|uses):)[\s\S])*?\bexit 1\b/.test(code)) problems.push('it does not refuse while a fold/ PR is already open');
   if (/gh pr merge|--auto\b|enable-auto-merge/.test(code)) problems.push('it merges or enables auto-merge; the fold PR must pass review and gates like any other');
   if (!/^\s*workflow_dispatch:/m.test(code)) problems.push('it cannot be run by hand (no workflow_dispatch)');
+  // Daily: one cron, every day of every month. 06:00 to 09:59 UTC is midnight to 5am in US Central time all year.
+  const crons = [...code.matchAll(/^\s*- cron:\s*'([^']*)'/gm)].map((m) => m[1]);
+  const at = /^(\d+) (\d+) \* \* \*$/.exec(crons[0] ?? '');
+  if (crons.length !== 1 || !at) problems.push(`it does not run once a day (cron: ${crons.join(' and ') || 'none'})`);
+  else if (Number(at[1]) % 30 === 0 || Number(at[2]) < 6 || Number(at[2]) > 9) problems.push(`its daily run is on the hour or half hour, or outside the night in US Central time (cron: ${crons[0]})`);
+  return problems;
+};
+
+/** #5986 — WHAT THE FOLD BOT DOES WHEN IT HAS NOTHING TO OPEN, by running it. The shape above reads text, and a text can
+ *  hold a refusal in the wrong branch. So each shell step a run can end in is run as Actions runs it (`bash -e`), with a
+ *  stand-in `gh`, and what it exits with, says and hands the next step is compared with what is typed here. The promise: a
+ *  scheduled run with no token or with a fold open says so once and is green, a run by hand is red, and the PR body fits
+ *  in GitHub's 65,536 characters (the plan of 2026-12-23 was 100,751 bytes, so a push would have had no PR). */
+export const foldBotRuns = (text: string): string[] => {
+  const problems: string[] = [];
+  const steps = (((parseYamlSubset(text) as any).jobs?.fold?.steps ?? []) as { name?: string; if?: string; run?: string }[]);
+  const dir = mkdtempSync(join(realpathSync(tmpdir()), 'p3-fold-bot-'));
+  const drive = (name: string, env: Record<string, string>): { status: number | null; out: string; handed: string } => {
+    const run = steps.find((s) => s.name === name)?.run;
+    if (!run) return { status: null, out: `there is no step named "${name}"`, handed: '' };
+    const handed = join(dir, 'output');
+    writeFileSync(handed, '');
+    const r = spawnSync('bash', ['-e', '-c', run], { encoding: 'utf8', env: { PATH: `${dir}:${process.env.PATH}`, RUNNER_TEMP: dir, GITHUB_OUTPUT: handed, ...env } });
+    return { status: r.status, out: `${r.stdout}${r.stderr}`, handed: readFileSync(handed, 'utf8').trim() };
+  };
+  try {
+    writeFileSync(join(dir, 'gh'), '#!/bin/sh\n[ "$FAKE_OPEN" = broken ] && exit 4\necho "$FAKE_OPEN"\n', { mode: 0o755 });
+    const TOKEN = 'The fold token is set', OPEN = 'No fold PR is already open', BODY = 'Write the PR body';
+    // [what, step, env, exit code, what it hands on, a phrase it says once ('' for silence)]
+    const CASES: [string, string, Record<string, string>, number, string, string][] = [
+      ['a scheduled run with no FOLD_TOKEN', TOKEN, { GITHUB_EVENT_NAME: 'schedule', FOLD_TOKEN: '' }, 0, 'ready=false', "::notice title=No release PR today::The FOLD_TOKEN secret isn't set"],
+      ['a run by hand with no FOLD_TOKEN', TOKEN, { GITHUB_EVENT_NAME: 'workflow_dispatch', FOLD_TOKEN: '' }, 1, '', '::error::FOLD_TOKEN is not set'],
+      ['a scheduled run with FOLD_TOKEN', TOKEN, { GITHUB_EVENT_NAME: 'schedule', FOLD_TOKEN: 'x' }, 0, 'ready=true', ''],
+      ['a scheduled run with a fold PR open', OPEN, { GITHUB_EVENT_NAME: 'schedule', FAKE_OPEN: '1' }, 0, 'clear=false', '::notice title=No release PR today::A fold PR is already open'],
+      ['a run by hand with a fold PR open', OPEN, { GITHUB_EVENT_NAME: 'workflow_dispatch', FAKE_OPEN: '1' }, 1, '', '::error::A fold PR is already open'],
+      ['a scheduled run with no fold PR open', OPEN, { GITHUB_EVENT_NAME: 'schedule', FAKE_OPEN: '0' }, 0, 'clear=true', ''],
+      ['a scheduled run that cannot list the PRs', OPEN, { GITHUB_EVENT_NAME: 'schedule', FAKE_OPEN: 'broken' }, 4, '', ''],
+    ];
+    for (const [what, step, env, status, handed, says] of CASES) {
+      const r = drive(step, env);
+      const lines = r.out.split('\n').filter((l) => l.trim());
+      const said = says ? lines.length === 1 && lines[0].startsWith(says) : lines.length === 0;
+      if (r.status !== status || r.handed !== handed || !said)
+        problems.push(`${what}: exit ${r.status}, hands on "${r.handed}", says "${r.out.trim().slice(0, 160)}"; wanted exit ${status}, "${handed}", ${says ? `one line starting "${says}"` : 'nothing said'}`);
+    }
+    // Nothing after a step that ended the run early may run: each later step waits on the word handed on.
+    const waits: [string, string][] = [[OPEN, "steps.token.outputs.ready == 'true'"], ['Plan the fold', "steps.open.outputs.clear == 'true'"], [BODY, "steps.plan.outputs.pending == 'true'"], ['Fold, commit, push and open the PR', "steps.plan.outputs.pending == 'true'"]];
+    for (const [name, cond] of waits) {
+      const s = steps.find((x) => x.name === name);
+      if (s?.if !== cond) problems.push(`the step "${name}" runs if \`${s?.if ?? '(always)'}\`, not \`${cond}\``);
+    }
+    // The body, over a plan longer than a PR body holds and over a short one.
+    for (const [what, plan, cut] of [['a plan of 120,000 bytes', '— one entry, as the plan prints it\n'.repeat(3300), true], ['a short plan', 'one entry\n', false]] as const) {
+      writeFileSync(join(dir, 'fold-plan.txt'), plan);
+      const r = drive(BODY, {});
+      const body = existsSync(join(dir, 'fold-body.md')) ? readFileSync(join(dir, 'fold-body.md'), 'utf8') : '';
+      if (r.status !== 0 || !body.includes('one entry') || !body.trimEnd().endsWith('```') || body.length > 65536 || body.includes('cut here to fit') !== cut)
+        problems.push(`the PR body for ${what}: exit ${r.status}, ${body.length} characters${body.includes('cut here to fit') ? ', says it was cut' : ''}. GitHub takes 65,536, and a cut is said`);
+    }
+  } finally { rmSync(dir, { recursive: true, force: true }); }
   return problems;
 };
 
@@ -1869,6 +1932,19 @@ jobs:
   const openExit0 = real.replace(/(startswith\("fold\/"\)[^]*?)exit 1/, '$1exit 0');
   if (openExit0 === real || !gaps(openExit0).some((p) => p.includes('already open'))) selfFails.push('the fold-bot check misses an open-fold refusal that exits 0');
   if (!gaps(`${real}\n          gh pr merge --squash\n`).some((p) => p.includes('merges'))) selfFails.push('the fold-bot check misses a bot that merges');
+  // #5986: the cadence, and what a run with nothing to open does.
+  const swap = (from: string, to: string): string => { const t = real.replace(from, to); if (t === real) selfFails.push(`the fold-bot drill found nothing to change: ${from}`); return t; };
+  if (!gaps(swap("  schedule:\n    - cron: '37 8 * * *'\n", '')).some((p) => p.includes('once a day (cron: none)'))) selfFails.push('the fold-bot check misses a dropped schedule');
+  if (!gaps(swap("'37 8 * * *'", "'37 8 * * 1'")).some((p) => p.includes('once a day'))) selfFails.push('the fold-bot check misses a weekly schedule');
+  if (!gaps(swap("'37 8 * * *'", "'37 18 * * *'")).some((p) => p.includes('US Central'))) selfFails.push('the fold-bot check misses a daytime schedule');
+  if (foldBotRuns(real).length) selfFails.push(`the fold-bot run flags the real workflow: ${foldBotRuns(real).join('; ')}`);
+  const NO_TOKEN = 'a scheduled run with no FOLD_TOKEN', ONE_OPEN = 'a scheduled run with a fold PR open';
+  const quiet = 'if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then';
+  if (!foldBotRuns(swap(quiet, 'if false; then')).some((p) => p.startsWith(NO_TOKEN))) selfFails.push('the fold-bot run misses a red scheduled run with no token');
+  if (!foldBotRuns(real.split(quiet).join('if false; then')).some((p) => p.startsWith(ONE_OPEN))) selfFails.push('the fold-bot run misses a red scheduled run with a fold open');
+  if (!foldBotRuns(real.split(quiet).join('if true; then')).some((p) => p.startsWith('a run by hand with no FOLD_TOKEN'))) selfFails.push('the fold-bot run misses a green run by hand with no token');
+  if (!foldBotRuns(swap("        if: steps.open.outputs.clear == 'true'\n        run: |", '        run: |')).some((p) => p.includes('"Plan the fold"'))) selfFails.push('the fold-bot run misses a second fold opened while one is open');
+  if (!foldBotRuns(swap('n > 60000', 'n > 600000')).some((p) => p.includes('120,000 bytes'))) selfFails.push('the fold-bot run misses a PR body too long for GitHub');
 }
 
 // 6b. ARM 9 — a step with its limit is clean; the limit dropped, zero, or the step renamed is named.
@@ -2160,8 +2236,9 @@ const realSteps = parseSteps(readFileSync(CI_PATH, 'utf8'));
 }
 // THE FOLD BOT (#3698 R1), on the real file.
 {
-  const problems = foldWorkflowGaps(readFileSync(resolve(repo, FOLD_WORKFLOW), 'utf8'));
-  console.log(`    fold bot: ${FOLD_WORKFLOW} checked for its token, its refusals and the fold sequence`);
+  const text = readFileSync(resolve(repo, FOLD_WORKFLOW), 'utf8');
+  const problems = [...foldWorkflowGaps(text), ...foldBotRuns(text)];
+  console.log(`    fold bot: ${FOLD_WORKFLOW} checked for its token, its refusals, its daily run and the fold sequence`);
   if (problems.length) {
     console.error(`\n❌ ${FOLD_WORKFLOW} is out of shape (#3698 R1):\n`);
     for (const p of problems) console.error(`    ${p}`);
