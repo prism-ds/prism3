@@ -1528,8 +1528,6 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-curve-nums { display: grid; grid-template-columns: repeat(2, minmax(0, var(--p3-step-w))); gap: var(--p3-space-100); }
 .p3-curve-add { display: flex; flex-wrap: wrap; gap: var(--p3-space-100); }
 .p3-curve-add > .p3-text-input { flex: 1 1 var(--p3-step-w); width: auto; }
-/* #5484: a timeline bar no longer opens anything, so it takes no pointer. */
-.mo-timeline .mo-tl-bar { cursor: auto; }
 /* #5484: the dot that plays a curve under its plot, and Motion's All details. */
 .p3-curve-plot { display: grid; gap: var(--p3-space-100); }
 .p3-curve-run { position: relative; height: var(--p3-space-100); margin-inline-end: var(--p3-space-100); border-bottom: var(--p3-bw-hairline) solid var(--p3-line-1); }
