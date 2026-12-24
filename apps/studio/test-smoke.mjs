@@ -1238,12 +1238,15 @@ async function tabClick(page, id) {
  *  rail's Theme tile comes first. */
 /** #5484: the settings that measure contrast are in a closed group on Color › Contrast. */
 const openHow = async (page) => { const t = page.locator('[data-p3="contrast-how-toggle"][aria-expanded="false"]'); if (await t.count()) await hooks.click(t); };
+/** #5484: and Surfaces & fills' and Interactive's sections are closed groups. */
+const openFolds = async (page) => { for (const f of (await page.locator('[data-p3="section-fold"][aria-expanded="false"]').all()).reverse()) if (await f.isVisible()) await hooks.click(f); };
 const goPlace = async (page, place) => {
   const away = await page.evaluate(() => { const f = document.querySelector('[data-p3="frame"]'); return f?.dataset.place === 'components' || f?.dataset.layout === 'page'; });
   if (place !== 'components' && away) await hooks.click(page.locator('[data-p3="rail-theme"]'));
   for (const sel of SWEEP_PLACES[place]) await hooks.click(page.locator(sel));
   await page.waitForFunction((p) => document.querySelector('[data-p3="frame"]')?.dataset.place === p, place);
   if (place === 'color-contrast') await openHow(page);
+  if (place === 'color-fills' || place === 'color-interactive') await openFolds(page);
   await page.evaluate(() => document.fonts.ready);
 };
 /** The places the rendered tab row offers, by the same spelling (`tab-<id>`, then `<id>-sub-<sub>` for a tab with a

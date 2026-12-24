@@ -1166,6 +1166,18 @@ fieldset.p3-lever > legend.p3-lever-head { padding-block-end: var(--p3-rhythm-la
 .p3-cp-nobox, .p3-cp-fold-space { flex: none; width: var(--p3-ctl-h-xs); }
 .p3-cp-fold { flex: none; min-height: var(--p3-ctl-h-xs); min-width: var(--p3-ctl-h-xs); }
 .p3-cp-fold[aria-expanded="true"] > .p3-ico { transform: rotate(90deg); }
+/* #5484 (Q-CT1 A): a section that opens. Closed, it is its title line; the line's button covers the whole line, under its ⓘ. */
+.p3-lsec[data-fold] { position: relative; }
+.p3-lsec[data-open="false"] > :not(.p3-lsec-head), .p3-lsec[data-open="false"] > .p3-lsec-head > :not(.p3-lsec-titlerow, .p3-icard-line) { display: none; }
+.p3-lsec[data-open="false"] { padding-block: var(--p3-space-200); }
+.p3-lsec[data-open="false"] .p3-secfold::after { content: ""; position: absolute; inset: 0; }
+.p3-lsec[data-open="false"] .p3-lsec-head :is(.p3-info, .p3-lsec-end, .p3-btn:not(.p3-secfold)) { position: relative; z-index: 1; }
+.p3-secfold { margin-inline: auto calc(-1 * var(--p3-space-150)); margin-block: calc(-1 * var(--p3-space-100)); gap: var(--p3-space-075); font-weight: var(--p3-fw-default); }
+.p3-icard-line > .p3-spacer + .p3-secfold { margin-inline-start: 0; }
+.p3-secfold[aria-expanded="true"] > .p3-ico { transform: rotate(180deg); }
+.p3-secfold-n { color: var(--p3-text-2); font-variant-numeric: tabular-nums; }
+.p3-secfold-bad { display: inline-flex; align-items: center; gap: var(--p3-space-025); color: var(--p3-bad-text); font-size: var(--p3-fs-12); }
+.p3-allhead > small { color: var(--p3-text-2); font-size: var(--p3-fs-14); font-weight: var(--p3-fw-default); }
 /* #5484 (Q-CT5 A): what is below contrast on Color › Contrast, each fixed in place, over the settings that measure it. */
 :is(.p3-lsec-title[data-state], .p3-cfix-line) > .p3-ico { display: inline-block; vertical-align: text-bottom; }
 .p3-lsec-title[data-state="below"] > .p3-ico { color: var(--p3-bad-icon); }
