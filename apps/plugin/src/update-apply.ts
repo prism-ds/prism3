@@ -349,12 +349,14 @@ export type ApplyResult = {
    *  work, so no named version was saved for it. */
   aboutOnly?: true;
   /** #3170 Q3170.4 A — the person stopped the run ("Stop after <set>"): it finished the set it was on and wrote no set
-   *  after it. `after` is the last set finished (null when the stop came before the first write, and nothing was
-   *  written), `done` of `total` the sets written, `left` the sets not touched. Absent when the run was not stopped. */
+   *  after it. `after` is the last set finished (null when the stop came before the first set), `done` of `total` the sets written, `left` the sets not touched. Absent when the run was not stopped. */
   halted?: { after: string | null; done: number; total: number; left: string[];
     /** #3326 PR 1 review S1: the def id of each set in `left`, in the same order. A set's name in the file is not its
      *  def id (a library names its sets its own way), and a cause's `subject` is always a def id. */
-    leftDefs: string[] };
+    leftDefs: string[];
+    /** #6014: the stop came after pages, sets, tables, headers or records were put in place and before the first set, so
+     *  something was written though no set was. */
+    moved?: true };
 };
 
 /** #3170 part 2: one reading of how far an apply has got (`run-progress` in the plugin). `check`, the dry run before the
@@ -1431,7 +1433,7 @@ const finishAbout = async (host: ApplyHost, api: ComponentsApi, preview: UpdateP
     try {
       res.cover = await drawCover(api as unknown as CoverApi, host.root as CoverRoot);
     } catch (e) {
-      res.cover = { did: 'none', skipped: `not updated, Figma refused the write (${failureDetail(e)})`, fontMisses: [] };
+      res.cover = { did: 'none', skipped: `not updated, Figma refused the write (${failureDetail(e)})`, fontMisses: [], refused: true };
     }
   }
   // A run whose only work is the cover (#2859) leaves a current About frame as it is: no set changed, so its date and
@@ -1441,7 +1443,7 @@ const finishAbout = async (host: ApplyHost, api: ComponentsApi, preview: UpdateP
     try {
       res.about = await drawAbout(api as unknown as AboutApi, host.root as AboutRoot, { updated: today ?? new Date().toISOString().slice(0, 10) });
     } catch (e) {
-      res.about = { drawn: false, skipped: `Figma refused the write (${failureDetail(e)})`, fontMisses: [] };
+      res.about = { drawn: false, skipped: `Figma refused the write (${failureDetail(e)})`, fontMisses: [], refused: true };
     }
   }
   // With no version, no set changed: the library has nothing new to publish, and the description has no title.
@@ -1607,6 +1609,8 @@ export const applyUpdate = async (
     res.refusedAll = `the named version could not be saved (${failureDetail(err)}), so nothing was written`;
     return res;
   }
+  // #6014: Figma can take a while to save it, so a Stop pressed then is heard here, still before the first write.
+  if (opts.stop?.()) { halt(0); return res; }
   const reported: (() => void)[] = [];   // #5106: the kept entries to narrow once this run has its verdict to give
   // #3697 L1: A THROW FROM HERE ON KEEPS WHAT WAS DONE. A throw outside a set's own write (a slot fill, a re-read, the
   // re-spacing) used to leave this function with nothing, so the caller wrote no ledger for the sets already updated and
@@ -1673,7 +1677,13 @@ export const applyUpdate = async (
   const loadFont = (host as { loadFontAsync?(f: { family: string; style: string }): Promise<unknown> }).loadFontAsync;
   const faces = facesOf(loadFont && ((f) => loadFont.call(host, f)));
   const tellSaved = (c: { refused: string[] }, u: CarryUnkept | null): CarryUnkept | null => { c.refused = c.refused.map((l) => `${l} ${savedLine(u)}`); return u; };
+  // #6014: a Stop pressed during those moves is heard here, so no set is written and, in `settle`, no labels drawn.
+  if (opts.stop?.()) {
+    halt(0);
+    if (res.reordered || res.relocated || res.emptied || res.relocatedTables || res.headers || res.upgraded || res.rerecorded) res.halted!.moved = true;
+  }
   for (const [i, { t, p, live, stampOnly, carryOnly, descOnly }] of ready.entries()) {
+    if (res.halted) break;
     // #3170 Q3170.4 A: "Stop after <set>" is read at each boundary, so the set before it is finished and this one untouched.
     if (i > 0 && opts.stop?.()) { halt(i); break; }
     opts.progress?.({ phase: 'work', item: t.def, done: i, total: ready.length });
@@ -1902,9 +1912,9 @@ const wroteTo = (o: SetOutcome): boolean => !o.refused && !o.stopped && !o.off &
 
 /** #3170 Q3170.4 A, DRAFT wording: a run the person stopped at a set boundary. */
 const haltedHeadline = (h: NonNullable<ApplyResult['halted']>): string =>
-  h.after ? `⚠ stopped after ${h.after}: ${h.done} of ${n(h.total, 'set')} updated` : '⚠ stopped before writing: nothing updated';
+  h.after ? `⚠ stopped after ${h.after}: ${h.done} of ${n(h.total, 'set')} updated` : h.moved ? '⚠ stopped before the first set: no sets updated' : '⚠ stopped before writing: nothing updated';   // #6014: the middle one is DRAFT
 const haltedLine = (h: NonNullable<ApplyResult['halted']>): string =>
-  `${h.after ? `Stopped after ${h.after}, as asked.` : 'Stopped before the first write, as asked. Nothing was written.'}${h.left.length ? ` Not updated, and still due: ${h.left.join(', ')}.` : ''}`;
+  `${h.after ? `Stopped after ${h.after}, as asked.` : h.moved ? 'Stopped before the first set, as asked.' : 'Stopped before the first write, as asked. Nothing was written.'}${h.left.length ? ` Not updated, and still due: ${h.left.join(', ')}.` : ''}`;
 
 /** The verdict for an applied update. `lines` is the Activity drawer's copy (#2177). */
 /** Whether the run wrote to the cover. */
@@ -2098,6 +2108,9 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
   // #2859: the library cover, kept current before it.
   if (r.cover && coverLine(r.cover)) lines.push(coverLine(r.cover));
   if (r.about) lines.push(aboutLine(r.about));
+  // #6016: either one refused is a warning with its cause, never a ✓ over an empty Cover page. DRAFT clause.
+  const refusedFrames = [...(r.cover?.refused ? [[COVER_NAME, coverLine(r.cover)]] : []), ...(r.about?.refused ? [[ABOUT_NAME, aboutLine(r.about)]] : [])];
+  for (const [, line] of refusedFrames) causes.push(cause('warn', null, CAUSE_WHAT.updated, [line]));
   // #4067 (DRAFT wording for the owner): the sets to check, by name, so the headline's count names what it counts.
   const completedRun = !stopped && !r.halted && !refused;
   if (completedRun && failed.length) lines.push(`To check: ${failed.map((o) => o.set).join(', ')}. The lines above say what differs on each.`);
@@ -2158,11 +2171,14 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
   }
   // #4954 review B2: a completed run with a set left to draw is not `ok`, as a run with a set to check is not (#3711):
   // its `⚠` headline reads as a warning, and the run goes on (`completed`).
-  const ok = !stopped && !r.halted && !failed.length && !refused && !toDraw && !notPlaced && !iconFaults.length;
+  const ok = !stopped && !r.halted && !failed.length && !refused && !toDraw && !notPlaced && !iconFaults.length && !refusedFrames.length;
   // #5144: a table left unplaced is never a bare ✓: the mark turns ⚠ and the clause says how many.
   const unplacedClause = notPlaced ? ` · ${n(r.unplacedTables!.length, 'table')} not placed` : '';
-  const headMark = notPlaced || iconFaults.length ? headline.replace(/^✓/u, '⚠') : headline;
+  const headMark = notPlaced || iconFaults.length || refusedFrames.length ? headline.replace(/^✓/u, '⚠') : headline;
+  const framesClause = refusedFrames.length ? `${refusedFrames.map(([name]) => name).join(' and ')} not drawn` : '';
+  // With nothing else done, the refused frame is the whole headline: "already up to date" would say more than happened.
+  const head = !framesClause ? headMark : /^⚠ (already up to date|No changes found)$/u.test(headMark) ? `⚠ ${framesClause}` : `${headMark} · ${framesClause}`;
   // #4100: icons removed beside other work are never left out of the headline.
   const iconClause = icons?.removed.length && !headline.includes(RETIRE_COPY.head(icons.removed.length)) ? ` · ${RETIRE_COPY.head(icons.removed.length)}` : '';
-  return { ok, completed, headline: `${headMark}${unplacedClause}${iconClause}${held ? ` · ${n(held, 'set')} kept edits over changes` : ''}${breakingClause(r.outcomes)}`, summary: lines.join('\n'), lines, causes: ok ? [] : mergeCauses(causes), sets: written };
+  return { ok, completed, headline: `${head}${unplacedClause}${iconClause}${held ? ` · ${n(held, 'set')} kept edits over changes` : ''}${breakingClause(r.outcomes)}`, summary: lines.join('\n'), lines, causes: ok ? [] : mergeCauses(causes), sets: written };
 };

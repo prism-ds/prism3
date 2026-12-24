@@ -126,7 +126,7 @@ Write to the length given; past it, the last column says what the component does
 | `name` | string | — | yes | The shared control name — load-bearing here, not a submission convenience: it is what enforces browser-level exclusivity across the set, so every group sets one. An individual option never sets its own, which would break exclusivity outright. |
 | `validation` | enum: 'default' \| 'error' | `default` | no | The group's validation status. error passes to every option, which draws the danger ring on each, shows validationMessage under the options, and sets aria-invalid on the group. default is neutral. A radio is never invalid on its own, so this is the only place to set it. |
 | `validationMessage` | string \| node | — | no | The error text shown under the options at error, added to the group's aria-describedby after the description. Say what is wrong and how to fix it (SC 3.3.3): "Select a shipping method", never "Invalid". |
-| `disabled` | boolean | `false` | no | Disables the whole set — every row and the label dim, driven by the group's context (the native disabled is the source of truth). The group has no disabled treatment of its own. |
+| `disabled` | boolean | `false` | no | Disables the whole set — every row's input takes the native disabled, and the rows and the label dim. The group has no disabled treatment of its own. |
 
 ## Specs
 

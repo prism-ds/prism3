@@ -991,7 +991,7 @@ const COLOR_SUBS = ['[data-p3="color-sub-palettes"]', '[data-p3="color-sub-fills
  *  Activity, Export and Docs tiles and the bar's product mark are gone from the plugin. Authored from the wireframe. */
 // #5095 S2 (the owner's rail order, 2026-12-07): Tokens after Components, on both hosts; Docs before Export in the plugin.
 // #2075 S2 (Q-SR1 A, 2026-12-11): Start comes first in the rail, always shown, on both hosts.
-const FIGMA_RAIL_AREAS = ['[data-p3="rail-start"]', '[data-p3="rail-theme"]', '[data-p3="rail-components"]', '[data-p3="rail-tokens"]', '[data-p3="rail-documentation"]', '[data-p3="rail-export"]'];
+const FIGMA_RAIL_AREAS = ['[data-p3="rail-start"]', '[data-p3="rail-theme"]', '[data-p3="rail-components"]', '[data-p3="rail-tokens"]', '[data-p3="rail-documentation"]', '[data-p3="rail-remap"]', '[data-p3="rail-export"]'];   // #5563 R1: Remap after Docs, in the development build this suite opens
 const FIGMA_RAIL_FOOT = ['[data-p3="agent-minimize"]', '[data-p3="docs-open"]', '[data-p3="theme-toggle"]'];
 // #5866 (the owner, 2026-12-22): the Agent toggle, at the rail's foot over its divider. It never folds.
 const FIGMA_AGENT = '[data-p3="agent-toggle"]';
@@ -1065,7 +1065,7 @@ const SHAPE_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="density-choi
   '[data-p3="radius-scale-slider"]', '[data-p3="shape-control-shape-link"]', '[data-p3="base-radius-pick"]',
   '[data-p3="shadow-softness"]', '[data-p3="shadow-tint-hue"]', '[data-p3="shadow-tint-amount"]', '[data-p3="shape-continue"]'];
 /** #4571: Motion's controls, split from Depth & motion: tempo, the easing pickers, and the presets' pickers and Exit. */
-const MOTION_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="tempo-snappy"]', '[data-p3="easing-pick"]', '[data-p3="preset-pick"]',
+const MOTION_LEVERS_CONTROLS = ['[data-p3="lever-info"]', '[data-p3="tempo-snappy"]', '[data-p3="motion-tile"]', '[data-p3="motion-wall-more"]', '[data-p3="preset-shorter-own"]', '[data-p3="preset-longer-exit"]', '[data-p3="easing-pick"]', '[data-p3="preset-pick"]',
   '[data-p3="preset-exit-toggle"]', '[data-p3="motion-continue"]'];
 /** Components in the two panes (#2700): the levers pane is the list, so it renders a row's name (which focuses its family)
  *  and a family's fold on both hosts. The Button options moved to the preview pane with the Buttons family; the plugin's
@@ -1140,7 +1140,9 @@ const CONTROL_KINDS = [['p3-brand', 'brand switcher'], ['p3-verdict', 'verdict']
   // #2176: the open Activity drawer's handle, a window splitter.
   ['p3-drawer-grip', 'resize handle'],
   // #2183: the chrome's one switch, track and knob (it was a page button, `p3-btn`, while it was the dot-and-word kind).
-  ['p3-switch', 'switch']];
+  ['p3-switch', 'switch'],
+  // #5484 (Q-MO1 A): a preset on Motion's wall, a toggle button that holds the stage's own scene.
+  ['p3-mo-tile', 'preset tile']];
 /** Legacy views lent a host (S1.3): pinned light and drawn in `styles.css`, so outside the chrome, like the legacy page.
  *  Named literally, by hook. The name is Inspect's, which lent the first two; since #5095 S2 the token list is the
  *  Tokens area's (`token-list`) and the contract table is gone. */
@@ -2342,15 +2344,15 @@ if (runs('1')) for (const host of ['web', 'figma']) {
         // #2075 S2 (Q-SR1 A, 2026-12-11): Start first on both hosts; with its tile the web's rail folds at 420 too.
         const folded = h <= 420;
         const ORDER = web ? (folded ? ['rail-start', 'rail-theme', 'rail-components', 'rail-tokens', 'rail-export', 'rail-more'] : ['rail-start', 'rail-theme', 'rail-components', 'rail-tokens', 'rail-export', 'docs-open', 'report-open', 'theme-toggle'])
-          : folded ? ['rail-start', 'rail-theme', 'rail-components', 'rail-tokens', 'rail-documentation', 'rail-export', 'agent-toggle', 'rail-more']
-          : ['rail-start', 'rail-theme', 'rail-components', 'rail-tokens', 'rail-documentation', 'rail-export', 'agent-toggle', 'agent-minimize', 'docs-open', 'report-open', 'theme-toggle'];   // #5866: Agent over the foot's divider
+          : folded ? ['rail-start', 'rail-theme', 'rail-components', 'rail-tokens', 'rail-documentation', 'rail-remap', 'rail-export', 'agent-toggle', 'rail-more']
+          : ['rail-start', 'rail-theme', 'rail-components', 'rail-tokens', 'rail-documentation', 'rail-remap', 'rail-export', 'agent-toggle', 'agent-minimize', 'docs-open', 'report-open', 'theme-toggle'];   // #5866: Agent over the foot's divider
         // #4992 S4 (placement approved by the owner, 2026-12-07): the plugin's foot holds Report a problem after Help too, since the Activity drawer's
         // foot it sat in is gone. MUTATION: `if (report)` back to `if (report && !activity)` in `frame.ts` → this arm, by name.
-        const NAMES = web ? (folded ? ['Start', 'Theme', 'Components', 'Tokens', 'Export', 'More'] : ['Start', 'Theme', 'Components', 'Tokens', 'Export', 'Help', 'Report a problem']) : folded ? ['Start', 'Theme', 'Components', 'Tokens', 'Docs', 'Export', 'Agent off', 'More'] : ['Start', 'Theme', 'Components', 'Tokens', 'Docs', 'Export', 'Agent off', 'Minimize', 'Help', 'Report a problem'];
+        const NAMES = web ? (folded ? ['Start', 'Theme', 'Components', 'Tokens', 'Export', 'More'] : ['Start', 'Theme', 'Components', 'Tokens', 'Export', 'Help', 'Report a problem']) : folded ? ['Start', 'Theme', 'Components', 'Tokens', 'Docs', 'Remap', 'Export', 'Agent off', 'More'] : ['Start', 'Theme', 'Components', 'Tokens', 'Docs', 'Remap', 'Export', 'Agent off', 'Minimize', 'Help', 'Report a problem'];
         ok(rl.rail && rl.width === 60 && rl.left === 0 && rl.frameLeft >= 60, `rail ${where}: the left rail is drawn at the window's left edge, 60px wide, and the frame starts after it (${JSON.stringify({ rail: rl.rail, width: rl.width, left: rl.left, frameLeft: rl.frameLeft })})`);
         ok(JSON.stringify(rl.order) === JSON.stringify(ORDER), web ? `#5095 S2 rail ${where}: Start (#2075 S2), Theme, Components, Tokens, Export, then ${folded ? 'More, the foot folded' : 'Help, Report a problem (#3524) and Appearance'}, in that order: no Documentation and no Agent on the web (Q2909.9 A) (${rl.order.join(', ')})`
-          : folded ? `#5095 S2 rail ${where}: Start, Theme, Components, Tokens, Documentation, Export, Agent (#5866), then More, the foot folded with Minimize in it (O1 A, #2075 S2) (${rl.order.join(', ')})`
-          : `#5095 S2 rail ${where}: Start, Theme, Components, Tokens, Documentation, Export, Agent (#5866), then Minimize, Help, Report a problem (#4992 S4) and Appearance, in that order (${rl.order.join(', ')})`);
+          : folded ? `#5095 S2 rail ${where}: Start, Theme, Components, Tokens, Documentation, Remap (#5563), Export, Agent (#5866), then More, the foot folded with Minimize in it (O1 A, #2075 S2) (${rl.order.join(', ')})`
+          : `#5095 S2 rail ${where}: Start, Theme, Components, Tokens, Documentation, Remap (#5563), Export, Agent (#5866), then Minimize, Help, Report a problem (#4992 S4) and Appearance, in that order (${rl.order.join(', ')})`);
         ok(JSON.stringify(rl.names.slice(0, NAMES.length)) === JSON.stringify(NAMES) && (folded ? rl.names.length === NAMES.length : /^Appearance: /.test(rl.names[NAMES.length] ?? '')),
           `rail ${where}: each tile is named in full (${rl.names.join(', ')})`);
         // #2995 (should-fix 1): each tile draws the icon the owner chose in Q2909.19 A, written here from the decision's own
@@ -2365,7 +2367,7 @@ if (runs('1')) for (const host of ['web', 'figma']) {
         // Tabler's stack-2), a glyph approved by the owner, 2026-12-08.
         // #5095 S2 (glyph approved by the owner, 2026-12-08): More draws Tabler's dots (`more`).
         // #5447 (owner decision, 2026-12-15): Start draws Tabler's new-section (`newSection`), replacing `plus`; the label stays DRAFT (Q-SR12 A).
-        const Q2909_19_A = web ? (folded ? ['newSection', 'swatches', 'diamonds', 'layers', 'send', 'more'] : ['newSection', 'swatches', 'diamonds', 'layers', 'send', 'help', 'report', 'system']) : folded ? ['newSection', 'swatches', 'diamonds', 'layers', 'page', 'send', 'agent', 'more'] : ['newSection', 'swatches', 'diamonds', 'layers', 'page', 'send', 'agent', 'collapse', 'help', 'report', 'system'];
+        const Q2909_19_A = web ? (folded ? ['newSection', 'swatches', 'diamonds', 'layers', 'send', 'more'] : ['newSection', 'swatches', 'diamonds', 'layers', 'send', 'help', 'report', 'system']) : folded ? ['newSection', 'swatches', 'diamonds', 'layers', 'page', 'remap', 'send', 'agent', 'more'] : ['newSection', 'swatches', 'diamonds', 'layers', 'page', 'remap', 'send', 'agent', 'collapse', 'help', 'report', 'system'];
         ok(JSON.stringify(rl.icons) === JSON.stringify(Q2909_19_A),
           `rail ${where}: each tile draws its Q2909.19 A icon by name, Appearance the current choice's (${web ? 'System' : 'Match Figma'}, a monitor; Q2995.3 B) (${rl.order.map((o, i) => `${o}=${rl.icons[i]}`).join(', ')})`);
         // #3164 (the owner, 2026-10-30: "Change the icon for Theme to IconColorSwatch"): the Theme tile draws Tabler's
@@ -2465,9 +2467,12 @@ if (runs('1')) for (const host of ['web', 'figma']) {
         // A computed `normal` reads as NaN, which compares false: so a value that is not a number fails, rather than passes.
         const badTrack = geoL.filter((g) => { const em = parseFloat(g.ls) / parseFloat(g.fs); return !Number.isFinite(em) || Math.abs(em - RAIL_LABEL_EM) > 0.0005; });
         ok(geoL.length === ORDER.length - BARE.length && badTrack.length === 0, `rail ${where}: every rail label tracks at ${RAIL_LABEL_EM}em (${badTrack.map((g) => `${g.hook} ${g.ls}`).join(', ') || 'all'})`);
-        const badIcon = rl.geo.filter((g) => !g.icon || Math.abs(g.icon.w - RAIL_ICON) > 0.5 || Math.abs(g.icon.h - RAIL_ICON) > 0.5);
-        ok(rl.geo.length === ORDER.length && badIcon.length === 0, `rail ${where}: every rail icon renders ${RAIL_ICON} × ${RAIL_ICON} (${badIcon.map((g) => `${g.hook} ${g.icon?.w}×${g.icon?.h}`).join(', ') || 'all'})`);
-        const badMark = rl.geo.filter((g) => !g.mark || !g.icon || Math.abs(g.mark.w - g.mark.h) > 0.5 || g.mark.w < RAIL_ICON
+        // #5563 R6 A (the owner, 2026-12-23): at the plugin's 380×420, whose rail holds seven areas, the areas' icons are 20px;
+        // the foot's stay 24.
+        const iconOf = (hk) => (!web && folded && hk !== 'rail-more' && hk.startsWith('rail-') ? 20 : RAIL_ICON);
+        const badIcon = rl.geo.filter((g) => !g.icon || Math.abs(g.icon.w - iconOf(g.hook)) > 0.5 || Math.abs(g.icon.h - iconOf(g.hook)) > 0.5);
+        ok(rl.geo.length === ORDER.length && badIcon.length === 0, `rail ${where}: every rail icon renders ${RAIL_ICON} × ${RAIL_ICON}${!web && folded ? ', the seven areas\' 20 × 20 (#5563 R6 A)' : ''} (${badIcon.map((g) => `${g.hook} ${g.icon?.w}×${g.icon?.h}`).join(', ') || 'all'})`);
+        const badMark = rl.geo.filter((g) => !g.mark || !g.icon || Math.abs(g.mark.w - g.mark.h) > 0.5 || g.mark.w < iconOf(g.hook)
           || g.icon.l < g.mark.l - 0.5 || g.icon.r > g.mark.r + 0.5 || g.icon.t < g.mark.t - 0.5 || g.icon.b > g.mark.b + 0.5);
         ok(rl.geo.length === ORDER.length && badMark.length === 0, `rail ${where}: every rail icon sits inside a square mark, never a landscape one (${badMark.map((g) => `${g.hook} ${g.mark?.w}×${g.mark?.h}`).join(', ') || 'all'})`);
         // No label clips or wraps at 9px: one line (its box no taller than its line height), nothing scrolled, inside the rail.
@@ -2501,7 +2506,7 @@ if (runs('1')) for (const host of ['web', 'figma']) {
         const offLine = gl.filter((g) => g.sw.some((x) => x !== `${GLYPH_STROKE}px`) || g.cap !== 'round' || g.join !== 'round' || g.fill !== 'none' || g.stroke !== g.color);
         ok(offLine.length === 0, `glyphs ${where}: every glyph strokes ${GLYPH_STROKE} on its 24 grid, round caps and joins, in currentColor, unfilled (${offLine.slice(0, 3).map((g) => `${g.glyph} ${g.sw.join('/')} ${g.cap}/${g.join} fill ${g.fill}`).join(' | ') || 'all'})`);
         const railLine = gl.filter((g) => g.shown && Math.abs(g.w - RAIL_ICON) < 0.5).map((g) => ({ glyph: g.glyph, px: Math.round(parseFloat(g.sw[0]) * g.w / 24 * 1000) / 1000 }));
-        ok(railLine.length >= ORDER.length && railLine.every((x) => x.px === GLYPH_STROKE), `glyphs ${where}: at ${RAIL_ICON}px every glyph's line renders ${GLYPH_STROKE}px (${JSON.stringify(railLine)})`);
+        ok(railLine.length >= ORDER.filter((hk) => iconOf(hk) === RAIL_ICON).length && railLine.every((x) => x.px === GLYPH_STROKE), `glyphs ${where}: at ${RAIL_ICON}px every glyph's line renders ${GLYPH_STROKE}px (${JSON.stringify(railLine)})`);
         // Theme's tab row (the owner, 2026-10-26): one step more on the spacing scale, `space.150` (12px) to `space.200`
         // (16px), wherever the row is drawn (wide; narrow it is a select). MUTATION: the gap back to `--p3-space-150` →
         // this arm, by name, at 1280 and 640 on both hosts.
@@ -5734,6 +5739,20 @@ console.log(`\nQ4 trial — an edit reveals its palette\n${'='.repeat(78)}`);
   ok(e3.inView && e3.top < bottom2, `Q4: under reduced motion the neutral ramp is in view right after the edit (in view ${e3.inView}, scrollTop ${e3.top}, was ${bottom2})`);
   ok(atOnce(r3) && r3.instant, `Q4: under reduced motion the reveal asks for one instant scroll, in the edit itself — asked ${JSON.stringify(r3.asked)}${r3.inFrames ? ', in a frame' : ''}`);
   ok(between(t3, e3.top) === 0 && t3[t3.length - 1] === e3.top, `Q4: under reduced motion the preview does not move after the jump (${JSON.stringify([...new Set(t3)])})`);
+  // #6295: and it stays in the edit when frames are drawn while the key is still down, which is what a busy machine does to
+  // `press` above. Read before the key comes up, so the release can't be what made the jump.
+  // MUTATION: the first press waits for its frame like a repeat (`keyed = true` in `perFrame`) → the arm below, every run.
+  const bottom3 = await toBottom();
+  await reveals();
+  await page.keyboard.down('ArrowRight');
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r)))));
+  const r4 = await reveals();
+  const e4 = await state('neutral');
+  await page.keyboard.up('ArrowRight');
+  await frames();
+  const r5 = await reveals();
+  ok(e4.inView && e4.top < bottom3 && atOnce(r4) && r4.instant && r5.steps === 0,
+    `#6295: one tap's reveal is made in the edit itself, with frames drawn before the key comes up — asked ${JSON.stringify(r4.asked)}${r4.inFrames ? ', in a frame' : ''}, ${r5.steps} more after it (in view ${e4.inView}, scrollTop ${e4.top}, was ${bottom3})`);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   // The mode does not move it. On Palettes the mode control is held (PM1 B, #2321): a click on Dark changes neither
   // the mode nor the preview's scroll.
@@ -12197,8 +12216,9 @@ for (const host of ['web', 'figma']) {
     await chooseModeAny(page, 'hc-light');
     const held = (guide) => page.evaluate((g) => {
       const pane = document.querySelector('[data-p3="levers-pane"]');
-      // #4812: Shape & depth's way to Components and Control shape's line only navigate, so they stay live (RX1 A).
-      const ctl = [...pane.querySelectorAll('.p3-lsec :is(button, input, select)')].filter((n) => !n.classList.contains('p3-info') && !['preset-exit-toggle', 'shape-see-components', 'shape-control-shape-link'].includes(n.dataset.p3));
+      // #4812: Shape & depth's way to Components and Control shape's line only navigate, so they stay live (RX1 A). #5484:
+      // Motion's tiles and their "more" choose what the stage shows and write nothing, so they do too.
+      const ctl = [...pane.querySelectorAll('.p3-lsec :is(button, input, select)')].filter((n) => !n.classList.contains('p3-info') && !['preset-exit-toggle', 'motion-tile', 'motion-wall-more', 'shape-see-components', 'shape-control-shape-link'].includes(n.dataset.p3));
       return { n: ctl.length, enabled: ctl.filter((n) => !n.matches(':disabled')).map((n) => n.dataset.p3), line: !!document.querySelector('[data-p3="levers-derived-note"]'),
         preview: document.querySelectorAll(`[data-p3="${g}"] .psec`).length };
     }, guide);
@@ -12308,6 +12328,13 @@ const pickerValues = (page) => page.evaluate(() => {
 /** Choose the value whose sample carries `path` ('' for no delay). */
 const pickPath = async (page, path) => {
   await hooks.click(page.locator('[data-p3="value-picker"] [data-p3="value-picker-value"]').filter({ has: page.locator(`[data-path="${path}"]`) }).first());
+};
+/** Choose a preset on Motion's wall (#5484), opening the four no component uses first when it is one of them. */
+const chooseTile = async (page, preset) => {
+  const t = page.locator(`[data-p3="motion-tile"][data-preset="${preset}"]`);
+  if (!(await t.count())) await hooks.click(page.locator('[data-p3="motion-wall-more"]'));
+  await hooks.click(t);
+  await page.waitForFunction((p) => document.querySelector('[data-p3="motion-stage-preset"]')?.dataset.preset === p, preset, { timeout: 5000 });
 };
 const waitPersisted = (page, fn, arg) => page.waitForFunction(([src, a]) => { try { return new Function('b', 'a', `return (${src})(b, a)`)(JSON.parse(localStorage.getItem('prism3:brandInput')).input, a); } catch { return false; } },
   [fn.toString(), arg], { timeout: 5000 }).catch(() => {});
@@ -12469,7 +12496,7 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
 // "everywhere" button left enabled at 0 patterns → `#4723 <host>: move everywhere as crossfade re-times 0 patterns …`.
 const TRACK_4571 = { pattern: 'toast/enter', track: 'toast.transform' };
 const openTrack = async (page) => {
-  await hooks.selectOption(page.locator('[data-p3="motion-stage-preset"]'), 'fade');
+  await chooseTile(page, 'fade');
   await hooks.click(page.locator(`[data-p3="motion-used-by-chip"][data-pattern="${TRACK_4571.pattern}"]`));
   await hooks.click(page.locator('[data-p3="motion-timeline-edit"]').filter({ hasText: 'toast · transform' }));
   await hooks.need(page, `[data-p3="motion-track-panel"][data-motion-track="${TRACK_4571.track}"]`);
@@ -12547,7 +12574,7 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
     // The real case: on this brand move and crossfade resolve to the same slots (normal, the default role), so move
     // everywhere as crossfade re-times nothing; as pop it moves the duration in move's five patterns. Both counts are
     // literals typed here, read off the engine's preset table, never off `everywhereReach`.
-    await hooks.selectOption(page.locator('[data-p3="motion-stage-preset"]'), 'move');
+    await chooseTile(page, 'move');
     await hooks.click(page.locator('[data-p3="motion-used-by-chip"][data-pattern="tabs/select"]'));
     await hooks.click(page.locator('[data-p3="motion-timeline-edit"]').filter({ hasText: 'underline · transform' }));
     await hooks.need(page, '[data-p3="motion-track-panel"][data-motion-track="underline.transform"]');
@@ -12825,7 +12852,7 @@ const FOLLOW_5484 = [
   ['pop', 'own', 'duration', 'duration.normal', 'popover/open'], ['fade', 'own', 'duration', 'duration.moderate', 'toast/enter'],
   ['fade', 'exit', 'duration', 'duration.instant', 'toast/exit'], ['move', 'own', 'easing', 'easing-role.emphasized', 'switch/toggle'],
 ];
-const stageNow = (page) => page.evaluate(() => ({ preset: document.querySelector('[data-p3="motion-stage-preset"]')?.value ?? null, pattern: document.querySelector('[data-p3="motion-scene"]')?.dataset.pattern ?? null }));
+const stageNow = (page) => page.evaluate(() => ({ preset: document.querySelector('[data-p3="motion-stage-preset"]')?.dataset.preset ?? null, pattern: document.querySelector('[data-p3="motion-scene"]')?.dataset.pattern ?? null }));
 /** The preview's width class is set by a ResizeObserver, in the frame that first draws the pane, so a read made in between sees
  *  the wide stage nobody is shown. Wait for the class before measuring a narrow one. */
 const narrowStage = (page) => page.waitForFunction(() => document.querySelector('.p3-preview-stack')?.dataset.fit === 'snug', null, { timeout: 5000 });
@@ -12961,7 +12988,151 @@ if (runs('4571')) for (const theme of ['light', 'dark']) for (const w of [760, 3
     ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+// #5484 (Q-MO1 A, Q-MO4 A, Q-MO6 A; the build brief's steps 4 and 5): THE WALL AND THE STEPPER. Eight tiles in three groups, the four
+// presets no component uses behind one button, each tile named, with what it moves and its time. A tile plays once when the
+// mouse enters it or the keyboard reaches it, and never under reduced motion. Pressing one puts it on the stage, writes
+// nothing, and opens its stepper: one step shorter or longer along the engine's scale, back again leaves the brand byte for byte as
+// it was, a custom value carries a mark, and Reset takes it off. In Dark the stepper is held and the tiles still choose.
+// Independence (docs/34): the groups, the times and each write are typed here; a play is the browser's own `transitionrun` on
+// the tile's own elements; each write is read back from the persisted brand.
+// Mutations this fails by name: the reduced-motion check dropped from the tile's `once` → `#5484 … under reduced motion, a tile
+// never plays`; the stepper's write at the other half → `#5484 web: Longer on Leaving writes …`; the default step written rather
+// than reset → `#5484 web: shorter then longer again leaves the brand as it was`.
+const WALL_5484 = [['Touch', ['press', 'state', 'move']], ['Change in place', ['crossfade', 'expand']], ['Arrive and leave', ['pop', 'fade', 'surface']]];
+const IDLE_5484 = ['draw', 'step', 'reveal', 'settle'];
+/** Each tile's time at Standard, which is prism3's tempo: the scale's steps, typed. */
+const TIMES_5484 = { press: 50, state: 100, move: 200, crossfade: 200, expand: 200, pop: 100, fade: 200, surface: 300 };
+const wallNow = (page) => page.evaluate(() => [...document.querySelectorAll('.p3-mo-group')].map((g) => [g.querySelector('h3').textContent, [...g.querySelectorAll('[data-p3="motion-tile"]')].map((t) => t.dataset.preset)]));
+if (runs('4571')) for (const host of ['web', 'figma']) for (const reduced of [false, true]) {
+  const { ctx, page, errors } = await open({ host, theme: 'light', w: 1280, h: 900 });
+  const where = `#5484 ${host}${reduced ? ' reduced' : ''}`;
+  try {
+    if (reduced) await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openMotion(page);
+    const tile = (n) => page.locator(`[data-p3="motion-tile"][data-preset="${n}"]`);
+    await page.evaluate(() => {
+      window.__tileRuns = {};
+      document.addEventListener('transitionrun', (e) => { const t = e.target.closest?.('[data-p3="motion-tile"]'); if (t && e.target.dataset.motionElement) window.__tileRuns[t.dataset.preset] = (window.__tileRuns[t.dataset.preset] ?? 0) + 1; }, true);
+    });
+    const ran = (n) => page.evaluate((p) => window.__tileRuns[p] ?? 0, n);
+    ok(JSON.stringify(await wallNow(page)) === JSON.stringify(WALL_5484), `${where}: eight tiles in three groups (${JSON.stringify(await wallNow(page))})`);
+    // Pointing at a tile, then reaching the next with the keyboard.
+    await hooks.hover(tile('fade'));
+    await page.waitForTimeout(400);
+    const hovered = await ran('fade');
+    await page.waitForTimeout(700);
+    ok(reduced ? hovered === 0 : hovered === 2 && await ran('fade') === 2, `${where}: ${reduced ? 'under reduced motion, a tile never plays when you point at it' : 'pointing at a tile plays it once, its two tracks'} (${hovered}, then ${await ran('fade')})`);
+    await tile('press').focus();
+    await page.keyboard.press('Tab');
+    await page.waitForTimeout(400);
+    const at = await page.evaluate(() => document.activeElement?.dataset.preset ?? null);
+    const focused = await ran('state');
+    ok(at === 'state' && (reduced ? focused === 0 : focused >= 1), `${where}: ${reduced ? 'under reduced motion, a tile never plays when the keyboard reaches it' : 'reaching a tile with the keyboard plays it'} (on ${at}, ${focused})`);
+    if (!reduced) {
+      const said = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-p3="motion-tile"]')].map((t) => [t.dataset.preset, [t.querySelector('.p3-mo-tile-ms').textContent, !!t.querySelector('.p3-mo-tile-says').textContent, !!t.querySelector('[aria-hidden="true"] .mo-scene')]])));
+      ok(Object.entries(TIMES_5484).every(([n, ms]) => JSON.stringify(said[n]) === JSON.stringify([`${ms}ms`, true, true])), `${where}: each tile says its time and what it moves, its scene hidden from a screen reader (${JSON.stringify(said)})`);
+      // The four no component uses.
+      const more = page.locator('[data-p3="motion-wall-more"]');
+      const label = await more.textContent();
+      await hooks.click(more);
+      const all = await wallNow(page);
+      ok(label === '4 more that no component uses yet' && JSON.stringify(all.at(-1)) === JSON.stringify(['No component uses these yet', IDLE_5484]) && all.length === 4,
+        `${where}: "${label}" opens the four presets no component uses (${JSON.stringify(all.at(-1))})`);
+      await hooks.click(more);
+      ok((await wallNow(page)).length === 3, `${where}: and closes them again`);
+      // Choosing.
+      const b0 = await persisted(page);
+      if (host === 'figma') await recordPosts(page);
+      await hooks.click(tile('pop'));
+      await page.waitForFunction(() => document.querySelector('[data-p3="motion-scene"]')?.dataset.pattern === 'popover/open', null, { timeout: 5000 }).catch(() => {});
+      const chosen = await page.evaluate(() => ({ stage: document.querySelector('[data-p3="motion-scene"]')?.dataset.pattern, pressed: [...document.querySelectorAll('[data-p3="motion-tile"][aria-pressed="true"]')].map((t) => t.dataset.preset),
+        tweak: document.querySelector('[data-p3="preset-tweak"]')?.dataset.preset, halves: [...document.querySelectorAll('[data-p3="preset-stepper"]')].map((r) => [r.dataset.half, r.querySelector('b').textContent]), focus: document.activeElement?.dataset.preset }));
+      const px = host === 'figma' ? await settlePosts(page) : [];
+      ok(JSON.stringify(chosen) === JSON.stringify({ stage: 'popover/open', pressed: ['pop'], tweak: 'pop', halves: [['own', '100ms'], ['exit', '50ms']], focus: 'pop' }) && JSON.stringify(await persisted(page)) === JSON.stringify(b0) && px.length === 0,
+        `${where}: pressing pop puts it on the stage, on a popover, opens its stepper, keeps focus and writes nothing (${JSON.stringify(chosen)}, posted ${JSON.stringify(px)})`);
+      if (host === 'web') {
+        // The stepper's writes, read back from the persisted brand.
+        const press = (dir, half) => { const role = `preset-${dir}-${half}`; return hooks.click(page.locator(`[data-p3="${role}"]`)); };
+        const slot = async () => (await persisted(page))?.motionPersonality?.presets ?? null;
+        await press('longer', 'own');
+        await waitPersisted(page, (b) => b.motionPersonality?.presets?.pop?.duration === 'duration.normal');
+        const mark = await page.evaluate(() => ({ marks: [...document.querySelectorAll('[data-p3="motion-tile-custom"]')].map((m) => m.closest('button').dataset.preset), said: document.querySelector('[data-p3="motion-wall-live"]')?.textContent, focus: document.activeElement?.dataset.p3 }));
+        ok(JSON.stringify(await slot()) === '{"pop":{"duration":"duration.normal"}}' && JSON.stringify(mark) === JSON.stringify({ marks: ['pop'], said: 'pop, arriving: 200ms', focus: 'preset-longer-own' }),
+          `#5484 web: Longer on Arriving writes one step, marks the tile Custom, says the new time and keeps focus (${JSON.stringify([await slot(), mark])})`);
+        await press('shorter', 'own');
+        await waitPersisted(page, (b) => !b.motionPersonality?.presets);
+        ok(JSON.stringify(await persisted(page)) === JSON.stringify(b0), `#5484 web: shorter then longer again leaves the brand as it was (${JSON.stringify(await slot())})`);
+        await press('longer', 'exit');
+        await waitPersisted(page, (b) => b.motionPersonality?.presets?.pop?.exit?.duration === 'duration.fast');
+        const s2 = await slot();
+        const adv = await page.locator('[data-p3="preset-tweak-advisory"]').allTextContents();
+        const stage = await page.evaluate(() => document.querySelector('[data-p3="motion-scene"]')?.dataset.pattern);
+        ok(JSON.stringify(s2) === '{"pop":{"exit":{"duration":"duration.fast"}}}' && adv.length === 1 && adv[0].startsWith('Exit: plays as long as its entrance') && stage === 'popover/close',
+          `#5484 web: Longer on Leaving writes the exit half, says it now leaves as slowly as it arrives, and shows it leaving (${JSON.stringify([s2, adv, stage])})`);
+        await hooks.click(page.locator('[data-p3="preset-tweak-reset"]'));
+        await waitPersisted(page, (b) => !b.motionPersonality?.presets);
+        ok(JSON.stringify(await persisted(page)) === JSON.stringify(b0), '#5484 web: Reset on the chosen tile returns the brand to the one loaded');
+        // An end of the scale: the button says so and stays where the keyboard left it.
+        await press('shorter', 'own');
+        await waitPersisted(page, (b) => b.motionPersonality?.presets?.pop?.duration === 'duration.instant');
+        const end = await page.evaluate(() => { const b = document.querySelector('[data-p3="preset-shorter-own"]'); return [b.disabled, b.getAttribute('aria-disabled'), document.activeElement === b]; });
+        ok(JSON.stringify(end) === '[false,"true",true]', `#5484 web: at the shortest step, Shorter is off and keeps focus (${JSON.stringify(end)})`);
+        // Brand-wide: previewing Dark, the stepper is held and a tile still chooses.
+        await chooseMode(page, 'dark');
+        const held = await page.locator('[data-p3="preset-stepper"] button:not(:disabled)').count();
+        await hooks.click(tile('move'));
+        await page.waitForFunction(() => document.querySelector('[data-p3="motion-scene"]')?.dataset.pattern === 'switch/toggle', null, { timeout: 5000 }).catch(() => {});
+        ok(held === 0 && (await stageNow(page)).pattern === 'switch/toggle', `#5484 web: previewing Dark, the stepper is held and a tile still chooses (${held} live, ${JSON.stringify(await stageNow(page))})`);
+      }
+    }
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where} wall: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 
+/** #5484, from the review of the wall: under forced colors a tile still shows its scene, in the brand's colors, and its time bar, in
+ *  the system's. A tile is read before and after the emulation, so its own colors are the oracle; the system's come from a probe.
+ *  Mutations this fails by name: `.p3-mo-tile-scene` off the specimens that keep their colors → `… every tile's scene keeps its
+ *  colors`; the bar's rule dropped → `… every tile's time bar is drawn in the system's colors`; the stage's controls
+ *  left with the brand's page → `… the stage's menus show their arrow, …`. */
+if (runs('4571')) for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) {
+  const { ctx, page } = await open({ host, theme, w: 1280, h: 900 });
+  const where = `#5484 ${host} ${theme} forced colors`;
+  try {
+    await openMotion(page);
+    await hooks.click(page.locator('[data-p3="motion-wall-more"]'));
+    const read = () => page.evaluate(() => {
+      const probe = document.createElement('div');
+      probe.style.forcedColorAdjust = 'none';
+      document.body.append(probe);
+      const sys = (k) => { probe.style.backgroundColor = k; return getComputedStyle(probe).backgroundColor; };
+      const out = { active: matchMedia('(forced-colors: active)').matches, sys: [sys('Canvas'), sys('CanvasText'), sys('Highlight')], tiles: [...document.querySelectorAll('[data-p3="motion-tile"]')].map((t) => {
+        const bar = t.querySelector('.p3-mo-tile-bar'), fill = bar.querySelector('i');
+        return { preset: t.dataset.preset, bar: [bar, fill].map((n) => getComputedStyle(n).backgroundColor), wide: fill.getBoundingClientRect().width,
+          scene: [...t.querySelectorAll('.mo-scene, .mo-scene *')].map((n) => { const c = getComputedStyle(n); return `${c.backgroundColor} ${c.borderTopColor} ${c.color} ${c.boxShadow}`; }) };
+      }) };
+      probe.remove();
+      return out;
+    });
+    const plain = await read();
+    const cdp = await ctx.newCDPSession(page);
+    // The system's palette follows the theme: on the light one, Canvas is the brand page's own white, and a control left with the page
+    // would read as right.
+    await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }, { name: 'prefers-color-scheme', value: theme }] });
+    await page.waitForFunction(() => matchMedia('(forced-colors: active)').matches, null, { timeout: 5000 });
+    const forced = await read();
+    const stage = await page.evaluate(() => { const c = (q, k) => getComputedStyle(document.querySelector(`[data-p3="motion-stage-block"] ${q}`))[k];
+      return { caret: [c('.p3-selwrap > svg', 'color'), c('.p3-selwrap > select', 'backgroundColor')], knob: [c('.p3-switch-knob', 'backgroundColor'), c('.p3-switch-track', 'backgroundColor')], pressed: [c('.mo-usedby-chip[aria-pressed="true"]', 'backgroundColor'), c('.mo-usedby-chip[aria-pressed="false"]', 'backgroundColor')] }; });
+    ok(JSON.stringify(stage) === JSON.stringify({ caret: [forced.sys[1], forced.sys[0]], knob: [forced.sys[1], forced.sys[0]], pressed: [forced.sys[2], forced.sys[0]] }), `${where}: the stage's menus show their arrow, its switches their knob and its chips which is pressed (${JSON.stringify(stage)})`);
+    const lost = forced.tiles.filter((t, i) => t.scene.length < 2 || JSON.stringify(t.scene) !== JSON.stringify(plain.tiles[i].scene)).map((t) => t.preset);
+    ok(!plain.active && forced.active && forced.tiles.length === 12 && lost.length === 0, `${where}: every tile's scene keeps its colors (${forced.tiles.length} tiles; changed: ${JSON.stringify(lost)})`);
+    const bars = forced.tiles.filter((t) => t.wide <= 0 || JSON.stringify(t.bar) !== JSON.stringify(forced.sys.slice(0, 2))).map((t) => [t.preset, t.bar]);
+    ok(forced.sys[0] !== forced.sys[1] && bars.length === 0, `${where}: every tile's time bar is drawn in the system's colors (${JSON.stringify(forced.sys)}; not: ${JSON.stringify(bars)})`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 /** #5484 (Q-MO5 A): Compare's Before and the "was" marks, on the dialog the stage opens on. The times are typed: surface and fade
  *  at Standard (300, 200) and at Snappy (240, 160). Mutations this fails by name: the Before side built on Prism3's default →
  *  `… Before draws the times Motion opened with`; the mark read only while comparing → `… with Compare off, each moved track says
@@ -13030,7 +13201,7 @@ if (runs('4571')) for (const host of ['web', 'figma']) {
   const marks = () => page.evaluate(() => [...document.querySelectorAll('[data-motion-side="brand"] [data-p3="motion-timeline-row"]')].map((r) => [r.dataset.motionTrack, r.querySelector('[data-p3="motion-timeline-changed"]')?.textContent ?? null]));
   try {
     await openMotion(page);
-    await hooks.selectOption(page.locator('[data-p3="motion-stage-preset"]'), 'fade');
+    await chooseTile(page, 'fade');
     await hooks.click(page.locator('[data-p3="motion-used-by-chip"]', { hasText: 'Toast enter' }));
     await hooks.click(page.locator('[data-p3="motion-timeline-row"][data-motion-track="toast.transform"] [data-p3="motion-timeline-edit"]'));
     await hooks.selectOption(page.locator('[data-p3="motion-track-distance"]'), 'space.400');
@@ -13341,6 +13512,21 @@ for (const host of ['web', 'figma']) {
       ok(false, `disabled field ${host} ${theme}: the case stopped at a step that threw — ${stopped(e)}`);
     } finally { await ctx.close(); }
   }
+}
+// #5996, from review: a width the brief wrote as a word is read as its number by Layout's own sliders. EXPECTED is typed
+// here, from the engine's named stops. BY-NAME MUTATION: `Number(…)` in place of `stopNumber(k, …)` in `domains/layout.ts`.
+{
+  const { ctx, page } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  try {
+    await page.evaluate(() => { const b = JSON.parse(localStorage.getItem('prism3:brandInput')); b.input.layout = { ...b.input.layout, containerMax: 'wide', containerNarrow: 'tight' }; localStorage.setItem('prism3:brandInput', JSON.stringify(b)); });
+    await page.reload({ waitUntil: 'networkidle' });
+    await hooks.need(page, '[data-p3="frame"]');
+    await goPlace(page, 'layout');
+    const said = await page.evaluate(() => ['[data-p3="container-max-range"]', '[data-p3="container-narrow-range"]'].map((sel) => { const r = document.querySelector(sel); return [r?.value, r?.getAttribute('aria-valuetext')]; }));
+    ok(JSON.stringify(said) === '[["1680","1680px · wide"],["600","600px · tight"]]', `#5996 Layout: container widths written as words read as their numbers (${JSON.stringify(said)})`);
+  } catch (e) {
+    ok(false, `#5996 Layout: the case stopped at a step that threw — ${stopped(e)}`);
+  } finally { await ctx.close(); }
 }
 // D13 (#2045), the limits, the pickers' writes, a slider, and the reveal (QA-B9): web, read back from the persisted brand.
 {
@@ -18180,7 +18366,11 @@ console.log('\n#2909 Q2995.2 A. The rail at the plugin\'s least height');
 // #5866 (the owner, 2026-12-22, Q5866.3 A, replacing the logo at every height the plugin can take): Agent joined the foot and
 // never folds, so at 420 the logo gives way to it. The hide is held at 420 and the logo at 460; 380, which the plugin's
 // window cannot reach, went. The order of the steps is section 5866-agent's.
-for (const theme of ['light', 'dark']) for (const w of [1280, 380]) for (const vh of [460, 420]) {
+// #5563 R6 A (the owner, 2026-12-23): with Remap the areas are seven, each step comes 53px sooner, and from 466 down every
+// step before it is not enough, so the area tiles tighten, 53 to 45px each with 20px icons. The sizes are the decision's.
+// MUTATION: the last step dropped from `fit` (`rail.ts`), or its rule from `chrome.css` → `… seven areas fit …` and the
+// inside-the-window arm at 420, by name.
+for (const theme of ['light', 'dark']) for (const w of [1280, 380]) for (const vh of [520, 420]) {
   const where = `figma ${theme} ${w}×${vh}`;
   const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: vh });
   try {
@@ -18192,17 +18382,21 @@ for (const theme of ['light', 'dark']) for (const w of [1280, 380]) for (const v
       const mark = document.querySelector('[data-p3="rail-mark"]');
       return { vh, n: tiles.length, out: tiles.filter((t) => t.getBoundingClientRect().bottom > vh + 0.5).map((t) => t.getAttribute('data-p3')),
         labels: tiles.map((t) => { const l = t.querySelector('.p3-tile-label'); return l && l.getClientRects().length ? l.textContent : null; }),
-        logo: !!mark && mark.getClientRects().length > 0 };
+        logo: !!mark && mark.getClientRects().length > 0,
+        step: (() => { const a = [...document.querySelectorAll('[data-p3="rail-areas"] .p3-tile')].map((t) => t.getBoundingClientRect()); return Math.round(a[1].top - a[0].top); })(),
+        icon: Math.round(document.querySelector('[data-p3="rail-remap"] svg').getBoundingClientRect().width),
+        foot: ['agent-toggle', 'rail-more'].map((k) => { const b = document.querySelector(`[data-p3="${k}"]`).getBoundingClientRect(); return b.height > 0 && b.bottom <= vh + 0.5; }) };
     });
+    ok(JSON.stringify([r.step, r.icon, r.foot]) === JSON.stringify(vh >= 520 ? [53, 24, [true, true]] : [45, 20, [true, true]]), `#5563 R6 A ${where}: seven areas fit, with Agent and More in view: ${vh >= 520 ? 'at their own size' : 'the area tiles tighten'} (a tile every ${r.step}px, a ${r.icon}px icon, ${JSON.stringify(r.foot)})`);
     // #5095 S2: Tokens joined the areas, one tile more. The fit at 420 below is the owner's (Q2995.2 A) and is not moved
     // here. The owner's O1 A (2026-12-08) makes it fit: below the height the rail needs (470px unfolded), the foot's Help,
     // Report a problem and Appearance fold into one More tile, so the rail draws 7 tiles at both heights here (the five
     // areas, Minimize and More), and the logo hides only at 380. The fit conditions are unchanged.
     // #2075 S2 (Q-SR1 A): Start joined the areas, one tile more, and Minimize folds into More (the owner, 2026-12-11), so
     // 7 at both heights again: the six areas and More.
-    ok(r.n === 8 && r.out.length === 0, `#2909 Q2995.2 A ${where}: every rail tile lies inside the window (${r.n} tiles; past the bottom edge: ${r.out.join(', ') || 'none'})`);
-    ok(JSON.stringify(r.labels) === JSON.stringify(['Start', 'Theme', 'Components', 'Tokens', 'Docs', 'Export', null, null]), `#2909 Q2995.2 A ${where}: every area tile keeps its label, and the foot's two, Agent (#5866) and More (#5095 S2 O1 A), draw none here (${JSON.stringify(r.labels)})`);
-    ok(r.logo === (vh >= 460), vh >= 460 ? `#2909 Q2995.2 A ${where}: the rail fits with its logo drawn (#3083) (logo drawn ${r.logo})` : `#2909 Q2995.2 A ${where}: the rail's logo hides to make the room (logo drawn ${r.logo})`);
+    ok(r.n === 9 && r.out.length === 0, `#2909 Q2995.2 A ${where}: every rail tile lies inside the window (${r.n} tiles; past the bottom edge: ${r.out.join(', ') || 'none'})`);
+    ok(JSON.stringify(r.labels) === JSON.stringify(['Start', 'Theme', 'Components', 'Tokens', 'Docs', 'Remap', 'Export', null, null].map((l, i) => (i === 7 && vh >= 520 ? r.labels[7] : l))), `#2909 Q2995.2 A ${where}: every area tile keeps its label, and the foot's two, Agent (#5866) and More (#5095 S2 O1 A), draw none here (${JSON.stringify(r.labels)})`);
+    ok(r.logo === (vh >= 520), vh >= 520 ? `#2909 Q2995.2 A ${where}: the rail fits with its logo drawn (#3083) (logo drawn ${r.logo})` : `#2909 Q2995.2 A ${where}: the rail's logo hides to make the room (logo drawn ${r.logo})`);
     ok(errors.length === 0, `#2909 Q2995.2 A ${where}: 0 console errors${errors.length ? ` — ${errors[0]}` : ''}`);
   } finally { await ctx.close(); }
 }
@@ -18415,6 +18609,8 @@ const RO_EXCEPTIONS = [
   'raised-surface-link',
   // #5428: Color › Contrast's line to the disabled colors only opens Color › Interactive on them.
   'disabled-colors-link',
+  // #5484: Motion's tiles and their "more" choose what the stage shows, and write nothing.
+  'motion-tile', 'motion-wall-more',
   'fills-continue', 'interactive-continue', 'contrast-continue', 'type-continue', 'motion-continue', 'shape-continue', 'layout-continue',
 ];
 /** The studio's boxed note (RX2 A), by its classes. */
@@ -23207,6 +23403,14 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(fr.rows === 0 && fr.under && fr.line === `Nothing chosen yet. This file holds none of the ${ENGINE_SETS.length} component sets.` && fr.all === `Add all ${ENGINE_SETS.length}`
       && JSON.stringify(fr.items) === JSON.stringify([['update-check-setup', 'true'], ['update-check-theme', 'true']]),
       `${where}: Q3129.10 A, kept by R7 (DRAFT): a fresh file starts with nothing queued, offers Add all ${ENGINE_SETS.length} under Components, and lists in Set up file and Theme, with no Style guides (#4762) (${JSON.stringify(fr)})`);
+    // #6297: the button names what the run does. Set up file unticked, with Theme alone left, it no longer offers a set up;
+    // ticked again, it does. The words are typed here (docs/34).
+    // MUTATION: `steps.includes('setup')` dropped from `go.textContent` (`update-file.ts`) → `#6297: … follows Set up file`.
+    const goNow = () => page.evaluate(() => { const b = document.querySelector('[data-p3="update-go"]'); return [b?.textContent ?? null, b?.disabled ?? null]; });
+    const goes = [await goNow()];
+    for (const _ of ['unticked', 'ticked again']) { await hooks.click(itemToggle(page, 'setup')); await settle(page); goes.push(await goNow()); }
+    ok(JSON.stringify(goes) === JSON.stringify([['Set up and update', false], ['Update file', false], ['Set up and update', false]]),
+      `${where}: #6297: on a fresh file the button follows Set up file, ticked, unticked with Theme left, and ticked again (${JSON.stringify(goes)})`);
     await hooks.click(page.locator('[data-p3="update-add-all"]'));
     await settle(page);
     const aa = { post: await lastQ(), rows: await page.evaluate(() => document.querySelectorAll('[data-p3="update-add-row"]').length) };
@@ -24267,7 +24471,7 @@ for (const host of ['figma', 'web']) {
           await settle(page);
           holds3305(where, await FACE_3305(page), { mono: ROW_MONO_3305, ui: ROW_UI_3305 });
         } else {
-          // The web draws no History, and since #5565 it ships none of its rules. MUTATION: `webSheet` not applied → this arm, by name.
+          // The web draws no History, and since #5565 it ships none of its rules. MUTATION: `PLUGIN_ONLY` not applied → this arm, by name.
           const web = await page.evaluate(() => ({ drawn: document.querySelectorAll('[class*="p3-op-"], .p3-upd-history').length,
             rules: [...document.styleSheets, ...(document.adoptedStyleSheets ?? [])].flatMap((x) => [...x.cssRules]).filter((r) => /^\.p3-(op|hist)-/.test(r.selectorText ?? '')).length }));
           ok(web.drawn === 0 && web.rules === 0, `#3305 ${where}: the web draws no History and ships none of its rules (${JSON.stringify(web)})`);
@@ -29233,6 +29437,20 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     ok(u0.themeRow && u0.themeWord === 'Up to date' && u0.chevron === null,
       `${where}: #5198 Theme up to date: its row reads "Up to date" with no chevron, a detail beside it or not (Q5198.7 A) (${JSON.stringify([u0.themeWord, u0.chevron])})`);
     await closeDrawer();
+    // #6017: the last Theme run lacked a font. While it is missing the row says so in place of "Up to date"; once it is here
+    // Theme is ticked, and the row says why. The lines are typed here (DRAFT copy).
+    // Mutations: `themeFontsLine` answering null, or `themeMatchesOf` blind to `themeFonts` → `… a font still missing: …`.
+    const fontRow = () => page.evaluate(() => { const r = document.querySelector('.p3-upd-pick[data-id="theme"]'); return [r?.querySelector('[data-p3="update-theme-current"]')?.textContent ?? null, r?.querySelector('[data-p3="update-theme-state"]')?.textContent ?? null, r?.querySelector('[role="checkbox"]')?.getAttribute('aria-checked') ?? null, r ? r.scrollWidth - r.clientWidth : null]; });
+    for (const [state, m, want] of [['a font still missing', { theme: false, themeFonts: ['Clash Display'] }, [null, 'Some text styles weren’t updated: Prism3 can’t use Clash Display here. Check that it’s installed', 'false', 0]],
+      ['the font is here', { theme: true, themeFonts: ['Clash Display'] }, [null, 'Clash Display is installed now. Update the theme to use it', 'true', 0]]]) {
+      step = state;
+      await due(m);
+      await openDrawer();
+      const got = await fontRow();
+      if (SHOTS) await page.screenshot({ path: join(SHOTS, `6017-${m.theme ? 'back' : 'missing'}-${theme}-${w}.png`) });
+      ok(JSON.stringify(got) === JSON.stringify(want), `${where}: #6017 ${state}: the Theme row's word, line and tick (${JSON.stringify(got)})`);
+      await closeDrawer();
+    }
     step = 'with a record';
     await due({ theme: true, themeDetail: S2_DETAIL });
     await openDrawer();
@@ -30961,7 +31179,7 @@ const readFold = (page) => page.evaluate(() => {
     areas: [...document.querySelectorAll('[data-p3="rail-areas"] .p3-tile')].map((t) => t.querySelector('.p3-tile-label')?.getClientRects().length ? t.querySelector('.p3-tile-label').textContent : null) };
 });
 const listenFromBoot = (pg) => pg.addInitScript(() => { window.__foldPosts = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && m.type !== 'ui-ready') window.__foldPosts.push(m); }); });
-const AREA_LABELS = ['Start', 'Theme', 'Components', 'Tokens', 'Docs', 'Export'];   // #2075 S2: Start first
+const AREA_LABELS = ['Start', 'Theme', 'Components', 'Tokens', 'Docs', 'Remap', 'Export'];   // #2075 S2: Start first
 for (const vh of [900, 420]) {
   const where = `5095 fold figma light 1280×${vh}`;
   const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: vh, prep: listenFromBoot });
@@ -31519,6 +31737,25 @@ console.log(`\n#4465 — no script scroll inside a frame callback\n${'='.repeat(
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     ok(moved > g.v && dragged.all > 0 && dragged.inFrame === 0,
       `#4465: a slider drag under reduced motion reveals the preview as it writes (softness ${g.v} → ${moved}, ${dragged.all} scrolls) with no scroll inside a frame callback (${dragged.inFrame}${dragged.said.length ? `: ${dragged.said.join(' | ')}` : ''})`);
+    // The two links that open a page on one of its sections. Under reduced motion the landing is one jump; with the glide
+    // on, each step is already a task of its own, so only the jump can show a scroll left in the frame callback.
+    // MUTATIONS: `requestAnimationFrame` put back for `afterFrame` in `color-interactive.ts`, or in `brand.ts` → its arm.
+    for (const [what, from, link, section] of [
+      ["Contrast's link to the disabled colors", 'color-contrast', 'disabled-colors-link', '[data-section="disabled-colors"]'],
+      ["Type's link to Languages", 'type', 'type-arabic-link', '.p3-lsec:has([data-p3="lever-typography-scripts"])']]) {
+      step = `${what}, under reduced motion`;
+      await goPlace(page, from);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await tally();
+      await hooks.click(page.locator(`[data-p3="levers-pane"] [data-p3="${link}"]`));
+      const arrived = await page.waitForFunction((q) => !!document.activeElement?.closest(`[data-p3="levers-pane"] ${q}`), section, { timeout: 5000 }).then(() => true, () => false);
+      await settle(page);
+      const landing = await tally();
+      const top = await page.evaluate(() => Math.round(document.querySelector('[data-p3="levers-pane"]').scrollTop));
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      ok(arrived && top > 0 && landing.all > 0 && landing.inFrame === 0,
+        `#4465: ${what} lands on its section under reduced motion (focused ${arrived}, at ${top}, ${landing.all} scrolls) with no scroll inside a frame callback (${landing.inFrame}${landing.said.length ? `: ${landing.said.join(' | ')}` : ''})`);
+    }
     step = "the token menu's target row (section 5095's path)";
     await goPlace(page, 'color-contrast');
     await hooks.click(page.locator('[data-p3="contrast-view-pairs"]'));
@@ -33378,6 +33615,88 @@ const readStart = (page) => page.evaluate(() => {
     save: !!q('review-save-scan'),
   };
 });
+// #5563: REMAP, the plugin's seventh area (a development build's, which this suite opens). The scan is typed here, small
+// enough to count by hand: 4 layers, one hidden; three hold #111111, as text, as a fill bound to another library, and the
+// hidden one; one is on this brand. The host's side is `test-layer-scan.ts` and `test-own-bindings.ts`.
+// MUTATIONS: `firstRun() && a !== 'start'` → `… held on an empty file`; layers added up value by value (`foundIn`) → the
+// found arm; the page's scan posted without Scan → `nothing is asked`; `say` replaced by a redraw → the Stop arm.
+for (const theme of ['light', 'dark']) for (const [w, h] of [[1280, 900], [760, 600], [380, 420]]) {
+  const where = `#5563 remap figma ${theme} ${w}×${h}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h });
+  const LONG = 'Checkout / Review and confirm, with a saved address and two gift cards, signed in';   // long enough to push a page off the window's edge
+  let step = 'a file with no variables';
+  try {
+    await page.evaluate(() => { window.__r = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && /^(layer-scan|scan-stop|select-frame)$/.test(m.type)) window.__r.push(m.type === 'layer-scan' ? [m.type, m.scope.from, typeof m.input?.id] : [m.type]); }); });
+    const sees = () => page.evaluate(() => { const t = (k) => { const n = document.querySelector(`[data-p3="${k}"]`); return n && n.getClientRects().length ? n.textContent : null; }; const p = document.querySelector('[data-p3="remap-page"]');
+      return { place: document.querySelector('[data-p3="rail"] [aria-current="page"]')?.getAttribute('data-p3'), none: t('remap-no-theme'), what: t('remap-what'), reading: t('remap-reading'), read: t('remap-read'), layers: t('remap-layers'), left: t('remap-left'), other: t('remap-tile-other'), own: t('remap-tile-own'), lib: t('remap-tile-libraries'),
+        colors: t('remap-group-color'), focus: document.activeElement?.getAttribute('data-p3'), about: ['[data-p3="remap-about"]', '[data-p3="remap-page"] .p3-remap-info'].map((s) => (document.querySelector(s)?.getClientRects().length ?? 0) > 0), wide: p ? p.scrollWidth <= p.clientWidth : null,
+        cut: p ? [...p.querySelectorAll('[data-p3="remap-stop"], [data-p3="remap-change"], .p3-review-tile, .p3-check, .p3-check-text')].filter((n) => { const r = n.getBoundingClientRect(); return r.width && (r.right > innerWidth || r.left < 0); }).map((n) => n.getAttribute('data-p3') ?? n.className) : null }; });
+    await postMsg(page, { type: 'restore-input-empty' });
+    await hooks.click(page.locator('[data-p3="rail-remap"]'));
+    await hooks.need(page, '[data-p3="remap-page"]', WAIT);
+    const a = await sees();
+    ok(a.place === 'rail-remap' && /no Prism3 variables yet/.test(a.none ?? '') && JSON.stringify(a.about) === JSON.stringify([h >= 520, h < 520]), `${where}: a file with none of the brand's variables says so, and what Remap does is ${h >= 520 ? 'a line under the title' : 'behind an ⓘ, the window being under 520px tall'} (S3 A) (${JSON.stringify([a.place, a.none, a.about])})`);
+    step = 'choose';
+    await postMsg(page, { type: 'apply-result', ok: true, headline: '✓ applied', summary: 'applied', lines: ['applied'] });
+    await hooks.need(page, '[data-p3="remap-scan"]', WAIT);
+    await postMsg(page, { type: 'scan-scope', scope: { pages: 2, page: 'Checkout', frames: [{ id: '9:0', name: LONG, width: 1440, height: 900 }], frameCount: 1, selection: { count: 1, frames: true, first: LONG, ids: ['9:0'] } } });
+    await hooks.need(page, '[data-p3="scan-frame"][aria-current="true"]', WAIT);
+    ok(JSON.stringify(await page.evaluate(() => window.__r)) === '[]', `${where}: nothing is asked of the file until Scan is pressed`);
+    step = 'scan';
+    // MUTATION: the page's step focus dropped (`shell/remap.ts` `draw`) → the two focus arms, by name.
+    await page.locator('[data-p3="remap-scan"]').focus();
+    // Held: the repeats land on Stop, which waits for a new press (`stopButton`, `scan-scope.ts`).
+    await page.keyboard.down('Enter');
+    await hooks.need(page, '[data-p3="remap-stop"]', WAIT);
+    for (let i = 0; i < 3; i++) await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+    const heldStop = await page.evaluate(() => document.querySelector('[data-p3="remap-stop"]')?.textContent ?? null);
+    ok(heldStop === 'Stop', `${where}: Enter held on Scan starts the scan and doesn't stop it (${heldStop})`);
+    const f1 = (await sees()).focus;
+    ok(f1 === 'remap-stop', `${where}: Scan pressed from the keyboard hands focus to Stop (${f1})`);
+    await page.evaluate(() => { document.querySelector('[data-p3="remap-stop"]').dataset.kept = 'yes'; });
+    await postMsg(page, { type: 'layer-scan-progress', pages: 1, page: 1, layers: 3 });
+    await page.waitForFunction(() => /3 layers/.test(document.querySelector('[data-p3="remap-reading"]')?.textContent ?? ''), null, WAIT).catch(() => {});
+    const b = await sees();
+    ok(b.reading === 'Reading the selection: 3 layers' && b.what === LONG && await page.evaluate(() => document.querySelector('[data-p3="remap-stop"]')?.dataset.kept) === 'yes', `${where}: the scan names what it reads and how far it is, with Stop left in place (${JSON.stringify([b.reading, b.what])})`);
+    // MUTATION: `.p3-remap`'s one column dropped (`chrome.css`) → this arm and the found one, at 380.
+    ok(b.wide && b.cut.length === 0, `${where}: a long frame name leaves Stop inside the window (${JSON.stringify([b.wide, b.cut])})`);
+    await hooks.click(page.locator('[data-p3="rail-theme"]'));
+    await hooks.click(page.locator('[data-p3="rail-remap"]'));
+    await page.locator('[data-p3="remap-stop"]').focus();
+    await page.keyboard.press('Enter');
+    const VAR = (id, remote) => ({ kind: 'variable', id, name: id, collection: 'c', remote });
+    const row = (category, use, value, binding, layers) => ({ category, use, value, binding, layers: layers.length, refs: layers.map((layer) => ({ layer, fields: ['fills'] })) });
+    await postMsg(page, { type: 'layer-scan-result', own: ['V:own'], scan: { scope: { from: 'selection', ids: ['9:0'] }, partial: true, coverage: { pages: 1, pagesRead: 0, layers: 4, open: 3, marks: { instance: 0, hidden: 1, locked: 0, original: 0, final: 0 } }, unreadable: [], unreadPages: [],
+      places: [{ page: 'p', modes: {}, marks: [] }, { page: 'p', modes: {}, marks: ['hidden'] }], layers: [0, 0, 0, 1].map((place, i) => ({ id: `n${i}`, place })),
+      values: [row('color', 'text', '#111111', { kind: 'raw' }, [0, 3]), row('color', 'frame', '#111111', VAR('V:lib', true), [1]), row('color', 'frame', '#ffffff', VAR('V:own', false), [2]), row('space', 'padding', 16, { kind: 'raw' }, [0, 1]), row('space', 'gap', 8, { kind: 'raw' }, [0])] } });
+    await hooks.need(page, '[data-p3="remap-found"]', WAIT);
+    step = 'found';
+    const c = await sees();
+    ok(c.focus === 'remap-title', `${where}: the list a scan ends in takes focus from Stop, at the title (${c.focus})`);
+    ok(JSON.stringify([c.read, c.layers, c.other, c.own, c.lib, c.colors]) === JSON.stringify(['4 layers read · 17% already on this brand', '2 layers hold a value to match', '3To match', '1This brand', '1Other libraries', 'Colors1 value · 2 uses']) && c.wide && c.cut.length === 0,
+      `${where}: the found list counts each layer once, never more than were read, all of it inside the window (${JSON.stringify(c)})`);
+    // The words are the owner's (S4 C), typed here. MUTATION: `says` reading the phase or the height alone (`shell/remap.ts`) → these arms.
+    await hooks.click(page.locator('[data-p3="remap-page"] .p3-remap-info'));
+    const tip = await page.evaluate(() => { const t = document.querySelector('#p3-remap-tip'), r = t.getBoundingClientRect(); return { open: t.matches(':popover-open'), says: t.querySelector('.p3-tip-text').textContent, fits: r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, name: document.querySelector('.p3-remap-info').getAttribute('aria-label') }; });
+    ok(JSON.stringify(c.about) === '[false,true]' && tip.open && tip.fits && tip.name === 'About Remap' && tip.says === "Swaps colors, sizes and text styles for your brand's. Nothing changes until you press Apply.", `${where}: after a scan the ⓘ beside the title says what Remap does (S3 A, S4 C) (${JSON.stringify([c.about, tip])})`);
+    await page.keyboard.press('Escape');
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `5563-remap-${theme}-${w}.png`) });
+    await hooks.click(page.locator('[data-p3="remap-include-hidden"]'));
+    const d = await sees();
+    ok(d.layers === '3 layers hold a value to match' && d.focus === 'remap-include-hidden', `${where}: hidden layers are left out until ticked, and the tick keeps focus (${JSON.stringify([d.layers, d.focus])})`);
+    await hooks.click(page.locator('[data-p3="remap-group-space"]'));
+    const e = await sees();
+    ok(e.other === '1To match' && e.layers === '3 layers hold a value to match', `${where}: a category unticked leaves the count (${JSON.stringify([e.other, e.layers])})`);
+    await hooks.click(page.locator('[data-p3="remap-group-color"]'));
+    const g = await sees();
+    ok(g.other === '0To match' && g.lib === '0Other libraries', `${where}: another library's values leave with their category (${JSON.stringify([g.other, g.lib])})`);
+    ok(JSON.stringify(await page.evaluate(() => window.__r)) === JSON.stringify([['layer-scan', 'selection', 'string'], ['scan-stop']]), `${where}: one scan and one stop were asked for, across leaving and coming back, and nothing else (${JSON.stringify(await page.evaluate(() => window.__r))})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
   const where = `2075 ${host} light ${w}`;
   const { ctx, page, errors } = await open({ host, theme: 'light', w, h: 900 });
@@ -33396,6 +33715,78 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
       await hooks.setInputFiles(page.locator('[data-p3="review-scan-file"]'), { name: 'checkout-redesign.file-facts.json', mimeType: 'application/json', buffer: Buffer.from(FIXTURE_2075 ?? '{}') });
     } else {
       ok(s1.fromFile && !s1.themed && !s1.openScan, `#2075 ${where}: an unthemed file is offered "From this Figma file" (Q-SR1 A) (${JSON.stringify(s1)})`);
+      // #5563: the scope control. The scopes, names and counts are typed here, and the host's side is `test-scan-scope.ts`'s.
+      // MUTATIONS: `scopeOf` returning 'file' with nothing picked → the default arms; `lend.watch(true)` dropped → the watch
+      // arm; the frame row's `lend.select` dropped → the frame arm; progress drawn through `set` again → the Stop arm.
+      step = 'the scope control';
+      await page.evaluate(() => { window.__5563 = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && /^(scan-file|scan-stop|select-frame|layer-scan)$/.test(m.type)) window.__5563.push(m); }); });
+      const LONG_5563 = 'Checkout / Review and confirm, with a saved address and two gift cards, signed in';
+      const FRAMES_5563 = ['Cart', 'Payment', LONG_5563].map((name, i) => ({ id: `9:${i}`, name, width: 1440, height: 900 + i }));
+      const scopeMsg = (ids) => ({ type: 'scan-scope', scope: { pages: 6, page: 'Checkout', frames: FRAMES_5563, frameCount: 3, selection: { count: ids.length, frames: ids.length > 0, first: ids.length ? 'Cart' : null, ids } } });
+      const readScope = () => page.evaluate(() => {
+        const q = (k) => document.querySelector(`[data-p3="${k}"]`);
+        const opts = ['selection', 'page', 'file'].map((s) => q(`scan-scope-${s}`));
+        return {
+          on: opts.map((o) => o?.getAttribute('aria-checked') === 'true'), off: opts.map((o) => o?.getAttribute('aria-disabled') === 'true'),
+          says: opts.map((o) => o?.querySelector('[data-p3="scan-scope-detail"]')?.textContent), go: q('review-from-file')?.textContent,
+          why: getComputedStyle(opts[0].querySelector('[data-p3="scan-scope-detail"]')).color === getComputedStyle(opts[1].querySelector('[data-p3="scan-scope-detail"]')).color,
+          frames: [...document.querySelectorAll('[data-p3="scan-frame"]')].map((n) => [n.textContent, n.getAttribute('aria-current')]), typed: q('start-hex')?.value,
+        };
+      });
+      const said = async (ids, want) => { await postMsg(page, scopeMsg(ids)); await page.waitForFunction((t) => document.querySelector('[data-p3="scan-scope-selection"]')?.textContent?.includes(t), want, WAIT).catch(() => {}); return readScope(); };
+      // The post is a message, so it lands a task after Start is drawn: wait for it, then count.
+      await page.waitForFunction(() => window.__2075.includes('scan-scope-watch'), null, WAIT).catch(() => {});
+      const watches = await page.evaluate(() => window.__2075.filter((t) => t === 'scan-scope-watch').length);
+      ok(watches === 1, `#5563 ${where}: the plugin is asked to follow the selection, once, when Start shows the control (${watches})`);
+      const hexWas = await page.locator('[data-p3="start-hex"]').inputValue();
+      await hooks.fill(page.locator('[data-p3="start-hex"]'), '#12');
+      const c1 = await said(['9:0'], 'Cart');
+      ok(JSON.stringify([c1.on, c1.off, c1.go]) === JSON.stringify([[true, false, false], [false, false, false], 'Scan selection']) && JSON.stringify(c1.says) === JSON.stringify(['Cart · 1 frame', 'Checkout · 3 top-level frames', '6 pages, read one at a time. It can be stopped.']),
+        `#5563 ${where}: with a frame selected, Selection is chosen, names it, and the button repeats it (${JSON.stringify(c1)})`);
+      const c2 = await said([], 'Nothing is selected');
+      ok(JSON.stringify([c2.on, c2.off, c2.go]) === JSON.stringify([[false, true, false], [true, false, false], 'Scan this page']) && c2.why, `#5563 ${where}: with nothing selected, This page is chosen, never Whole file, and Selection says why it is off in readable text (${JSON.stringify(c2)})`);
+      ok(c2.typed === '#12', `#5563 ${where}: a move on the canvas leaves what is being typed on Start alone (${c2.typed})`);
+      await hooks.fill(page.locator('[data-p3="start-hex"]'), hexWas);   // Start keeps it for the session (#6061), and later steps press its button
+      await hooks.click(page.locator('[data-p3="scan-frames-fold"] summary'));
+      await hooks.click(page.locator('[data-p3="scan-scope-file"]'));
+      const c3 = await readScope();
+      await hooks.click(page.locator('[data-p3="scan-frame"]').nth(1));
+      const c4 = await said(['9:1'], 'Cart');
+      ok(c3.on[2] && c3.go === 'Scan whole file' && c4.on[0] && JSON.stringify(c4.frames) === JSON.stringify([['Cart1440 × 900', null], ['Payment1440 × 901', 'true'], [`${LONG_5563}1440 × 902`, null]]),
+        `#5563 ${where}: a frame picked in the list turns the choice back to Selection and is marked once the canvas has it (${JSON.stringify([c3.on, c4.on, c4.frames])})`);
+      ok(JSON.stringify(await page.evaluate(() => window.__5563)) === JSON.stringify([{ type: 'select-frame', id: '9:1' }]), `#5563 ${where}: nothing is scanned until Scan is pressed, and the pick asks for that frame (${JSON.stringify(await page.evaluate(() => window.__5563))})`);
+      // MUTATION: the list's `minmax(0, 1fr)` column dropped (`chrome.css`) → this arm, by name, at 380.
+      const wide = await page.evaluate(() => { const l = document.querySelector('[data-p3="scan-frames"]'), n = l.lastElementChild.querySelector('.p3-scope-fname'); return { list: l.scrollWidth - l.clientWidth, cut: n.scrollWidth > n.clientWidth }; });
+      ok(wide.list <= 0 && (w !== 380 || wide.cut), `#5563 ${where}: a long frame name shortens inside the list, never widening it (${JSON.stringify(wide)})`);
+      if (SHOTS) await page.screenshot({ path: join(SHOTS, `5563-scope-${w}.png`), fullPage: true });
+      step = 'a whole file, stopped';
+      await hooks.click(page.locator('[data-p3="scan-scope-file"]'));
+      // MUTATION: the focus step dropped from Start's `draw` (`start-area.ts`) → both focus arms, by name.
+      const focused = () => page.evaluate(() => document.activeElement?.getAttribute('data-p3') ?? null);
+      await page.locator('[data-p3="review-from-file"]').focus();
+      // Held, as somebody who presses slowly does: the repeats land on Stop, which must wait for a new press. MUTATION: the
+      // repeat guard dropped from `stopButton` (`scan-scope.ts`) → the held-key arm, by name.
+      await page.keyboard.down('Enter');
+      await hooks.need(page, '[data-p3="review-stop"]', WAIT);
+      for (let i = 0; i < 3; i++) await page.keyboard.down('Enter');
+      await page.keyboard.up('Enter');
+      const heldStop = await page.evaluate(() => document.querySelector('[data-p3="review-stop"]')?.textContent ?? null);
+      ok(heldStop === 'Stop', `#5563 ${where}: Enter held on Scan starts the scan and doesn't stop it (${heldStop})`);
+      ok(await focused() === 'review-stop', `#5563 ${where}: Scan pressed from the keyboard hands focus to Stop (${await focused()})`);
+      await page.evaluate(() => { document.querySelector('[data-p3="review-stop"]').dataset.kept = 'yes'; });
+      await postMsg(page, { type: 'scan-progress', from: 'whole-file', frames: 4, layers: 1200, page: 2, pages: 6 });
+      await page.waitForFunction(() => /page 2/.test(document.querySelector('[data-p3="review-scope"]')?.textContent ?? ''), null, WAIT).catch(() => {});
+      const c5 = await page.evaluate(() => ({ line: document.querySelector('[data-p3="review-scope"]')?.textContent, kept: document.querySelector('[data-p3="review-stop"]')?.dataset.kept ?? null }));
+      ok(c5.line === 'Reading the whole file: page 2 of 6, 1200 layers' && c5.kept === 'yes', `#5563 ${where}: a reading names the page, and leaves Stop in place under the pointer (${JSON.stringify(c5)})`);
+      await page.keyboard.press('Enter');
+      await postMsg(page, { type: 'scan-result', report: JSON.parse(FIXTURE_2075 ?? '{}'), fileName: 'Checkout Redesign', partial: true });
+      await hooks.need(page, '[data-p3="review-partial"]', WAIT);
+      ok(await focused() === 'review-title', `#5563 ${where}: the review a scan ends in takes focus from Stop, at its title (${await focused()})`);
+      const c6 = await readStart(page);
+      ok(c6.save === false && JSON.stringify(await page.evaluate(() => window.__5563.slice(1))) === JSON.stringify([{ type: 'scan-file', scope: { from: 'whole-file' } }, { type: 'scan-stop' }]),
+        `#5563 ${where}: Scan asks for the whole file, Stop stops it, and the review says it is part of a scan and does not save it (${JSON.stringify([c6.save, await page.evaluate(() => window.__5563)])})`);
+      await hooks.click(page.locator('[data-p3="review-over"]'));
+      await page.evaluate(() => { window.__2075.length = 0; });
       step = 'the scan';
       await hooks.click(page.locator('[data-p3="review-from-file"]'));
       await page.waitForFunction(() => window.__2075.includes('scan-file'), null, WAIT).catch(() => {});
@@ -33566,7 +33957,8 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     ok((await startFocus()) === 'start-guard-cancel', `#5345 ${where}: the confirm takes focus on Cancel`);
     // Q5484.6 A: the words are true of today's behavior, and the question opens under the button pressed, in view. EXPECTED is
     // typed here. MUTATIONS, each → its arm, by name: the question put back above the sources (`choiceSources`) → the place
-    // arms; `examplesHint` as it was (`start-review.ts`) → the words arm.
+    // arms; `examplesHint` as it was (`start-review.ts`) → the words arm; the
+    // card's `scrollIntoView` dropped (`guardCard`) → the plugin's place arm at 380.
     const said = await page.evaluate(() => document.querySelector('[data-p3="start-examples-hint"]')?.textContent ?? null);
     ok(said === (host === 'figma' ? 'Replaces the brand open here. The Figma file changes only when you update it.' : 'Replaces the brand open here.'),
       `#5484 ${where}: Explore an example says it replaces the open brand (${JSON.stringify(said)})`);
@@ -33574,6 +33966,13 @@ for (const host of ['web', 'figma']) for (const w of [1280, 380]) {
     const near = (u) => u.gap >= 0 && u.gap <= 96 && u.inView && u.cards === 1;
     const at1 = await under('[data-p3="start-example"][data-example="harbor"]');
     ok(near(at1), `#5484 ${where}: an example's question opens under that example, in view (${JSON.stringify(at1)})`);
+    // Every one of them: which example lands on the window's foot moves with the height of what is above the list.
+    const all1 = {};
+    for (const ex of await page.locator('[data-p3="start-example"]').evaluateAll((ns) => ns.map((n) => n.dataset.example))) {
+      await hooks.click(page.locator(`[data-p3="start-example"][data-example="${ex}"]`));
+      all1[ex] = await under(`[data-p3="start-example"][data-example="${ex}"]`);
+    }
+    ok(Object.keys(all1).length > 1 && Object.values(all1).every(near), `#5484 ${where}: so does every example's (${JSON.stringify(all1)})`);
     await hooks.click(page.locator('[data-p3="start-go"]'));
     const at2 = await under('[data-p3="start-go"]');
     ok(near(at2), `#5484 ${where}: a color's question opens under its button, in view (${JSON.stringify(at2)})`);
@@ -33705,6 +34104,206 @@ for (const host of ['web', 'figma']) {
   } catch (e) {
     ok(false, `#6061: the case stopped — ${stopped(e)}`);
   } finally { await ctx.close(); }
+}
+// Q5976.4.5 (owner decision A, 2026-12-23): the plugin's unsaved work is kept as the person works, and offered the next time
+// the file is opened, never applied by itself. Each `launch` is one opening of the panel over the plugin's real
+// `kept-edits.ts`; every opening of a width shares one storage, as Figma's is, so windows can be open together. EXPECTED is
+// typed here. MUTATIONS, each → its arm, by name: `keepWork` sending before the kept work is heard → `… nothing is sent …`;
+// the offer opened without asking → `… is offered …`; `discard` keeping it → `… Discard …`; Bring back without Undo load, or
+// `replaced` doing nothing → `… Undo load …`; `stamp` leaving the time out (kept-work.ts) → `… goes on after …`; `aside` not called → `… edits made first …`; `wrote` not called → `… Update
+// file …`; `putStart` leaving the kept picks out → `… a file review …`; an offer needing a brand in the file → `… holds no
+// theme …`.
+const KEPT_JS = (await (await import('esbuild')).build({ entryPoints: [join(REPO, 'apps/plugin/src/kept-edits.ts')], bundle: true, format: 'iife', globalName: 'Kept', write: false, logLevel: 'silent' })).outputFiles[0].text;
+for (const [w, theme] of [[1280, 'light'], [380, 'dark']]) {
+  const where = `Q5976.4.5 figma ${theme} ${w}`;
+  const ctxs = [], errs = [];
+  let store = new Map(), broken = false, clock = Date.now() - 6e5;
+  const launch = async ({ input = BOOT_INPUT, file = 'Shop', id = 'f1', hear = true } = {}) => {
+    const ctx = await browser.newContext({ viewport: { width: w, height: 900 }, colorScheme: theme });
+    ctxs.push(ctx);
+    const page = await ctx.newPage();
+    await hooks.watch(page);
+    page.on('pageerror', (e) => errs.push(e.message));
+    page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+    const over = store;
+    await page.exposeFunction('__store', (op, k, v) => { if (broken) throw new Error('refused'); return op === 'keys' ? [...over.keys()] : op === 'get' ? over.get(k) : op === 'set' ? void over.set(k, v) : void over.delete(k); });
+    await page.goto(`${ORIGIN}/plugin?figma=${theme}`, { waitUntil: 'load' });
+    await watchStalls(page);
+    await page.addScriptTag({ content: KEPT_JS + ';window.Kept = Kept;' });
+    await page.evaluate(({ file, id, session }) => {
+      window.__sent = 0; window.__kept = [];
+      const k = window.Kept.createKeptEdits({ getAsync: (x) => window.__store('get', x), setAsync: (x, v) => window.__store('set', x, v), deleteAsync: (x) => window.__store('delete', x), keysAsync: () => window.__store('keys') },
+        { id: () => id, name: () => file, now: () => Date.now() }, session);
+      window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m?.type === 'keep-edits') { window.__sent++; k.keep(m.own, m.gone).then((x) => window.__kept.push(x)); } });
+      window.__hear = async () => { const { sets, ok } = await k.read(); window.postMessage({ pluginMessage: { type: 'kept-edits', file, session, ok, sets } }, '*'); };
+    }, { file, id, session: `s${clock++}` });
+    await postMsg(page, input ? { type: 'restore-input', input } : { type: 'restore-input-empty' });
+    await hooks.need(page, input ? '[data-p3="brand-switcher"]' : '[data-p3="start-paste"]');
+    if (hear) await page.evaluate(() => window.__hear());
+    return page;
+  };
+  const until = async (f) => { for (let i = 0; i < 80; i++) { if (await f()) return true; await new Promise((r) => setTimeout(r, 50)); } return false; };
+  /** What is in the storage: each entry's brand name, `+start` when Start held something, sorted. */
+  const kept = () => [...store.values()].map((e) => `${e.brand?.input.name ?? ''}${e.start ? '+start' : ''}`).sort().join(' | ');
+  const holds = (want) => until(() => kept() === want);
+  const strip = (page) => page.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'); return e && !e.hidden ? { line: e.querySelector('.p3-errstrip-text')?.textContent.replace(/\u202f/g, ' '), acts: [...e.querySelectorAll('button')].map((b) => b.textContent) } : null; });
+  const name = (page) => page.evaluate(() => document.querySelector('[data-p3="brand-switcher"]')?.textContent?.trim());
+  const press = (page, h) => hooks.click(page.locator(`[data-p3="${h}"]`));
+  const rename = async (page, n) => { await press(page, 'rail-theme'); if (await page.locator('[data-p3="tab-brand"]').isVisible()) await press(page, 'tab-brand'); else await hooks.selectOption(page.locator('[data-p3="tab-select"]'), { label: 'Brand' }); await hooks.need(page, '[data-p3="brand-name"]'); await hooks.fill(page.locator('[data-p3="brand-name"]'), n); };
+  const closed = async () => { for (const c of ctxs.splice(0)) await c.close(); };
+  let step = 'an edit';
+  try {
+    const a = await launch({ hear: false });
+    await rename(a, 'Early');
+    await a.waitForTimeout(600);
+    const early = await a.evaluate(() => window.__sent);
+    await a.evaluate(() => window.__hear());
+    await rename(a, 'Work A');
+    await press(a, 'rail-start');
+    await hooks.fill(a.locator('[data-p3="start-paste"]'), '---\nname: Pasted\n---\n');
+    const both = await holds('Work A+start');
+    ok(early === 0 && both, `${where}: nothing is sent until the kept work is heard, then an edit and a pasted brief are kept, with no button pressed (${JSON.stringify([early, kept()])})`);
+    await closed();
+    step = 'the offer';
+    const b = await launch();
+    await hooks.need(b, '[data-p3="kept-open"]');
+    const s1 = await strip(b), n1 = await name(b);
+    ok(/^Theme edits and a pasted design\.md from .+ are kept on this computer and not in this file\.$/.test(s1?.line ?? '') && JSON.stringify(s1.acts) === '["Bring back","Discard"]' && n1 === BOOT_INPUT.name,
+      `${where}: the next opening is offered the work, and the file's own theme stays on screen (${JSON.stringify([s1, n1])})`);
+    // MUTATION: the two-button rule under `[data-w="narrow"]` dropped (chrome.css) → this arm at 380, by name.
+    const room = await b.evaluate(() => { const e = document.querySelector('[data-p3="error-bar"]'), t = e.querySelector('.p3-errstrip-text').getBoundingClientRect(); return { cut: e.scrollHeight - e.clientHeight, text: Math.round(t.width) }; });
+    ok(room.cut <= 0 && room.text > 200, `${where}: the line and both buttons show without scrolling (${JSON.stringify(room)})`);
+    step = 'edits made first, then Bring back';
+    await rename(b, 'Work B');
+    const two = await holds('Work A+start | Work B');
+    await press(b, 'kept-open');
+    await b.waitForTimeout(600);
+    const n2 = await name(b), all = kept();
+    await press(b, 'rail-start');
+    const paste = await b.locator('[data-p3="start-paste"]').inputValue();
+    ok(two && n2 === 'Work A' && paste === '---\nname: Pasted\n---\n' && all === 'Work A+start | Work A+start | Work B', `${where}: Bring back opens the kept work and refills Start, and edits made first stay kept (${JSON.stringify([two, n2, paste, all])})`);
+    step = 'Undo load';
+    await press(b, 'undo-load');
+    await hooks.need(b, '[data-p3="kept-open"]');
+    ok(await name(b) === 'Work B' && await holds('Work A+start | Work B+start'), `${where}: Undo load brings those edits back, and the kept work is on offer again (${JSON.stringify([await name(b), kept()])})`);
+    await closed();
+    step = 'Discard, with two kept';
+    const c = await launch();
+    await hooks.need(c, '[data-p3="kept-drop"]');
+    await press(c, 'kept-drop');
+    const s2 = await strip(c), gone = await holds('Work A+start');
+    await press(c, 'kept-undo');
+    ok(/^Discarded /.test(s2?.line ?? '') && JSON.stringify(s2?.acts) === '["Undo","Close"]' && gone && await holds('Work A+start | Work B+start'), `${where}: Discard says so and forgets it, with Undo, while another waits (${JSON.stringify([s2, gone, kept()])})`);
+    await press(c, 'kept-drop'); await press(c, 'kept-close');
+    step = 'Update file';
+    await press(c, 'kept-open');
+    await updatesOpen(c);
+    await postMsg(c, { type: 'file-sets', present: [], setUp: true });
+    await tickTheme(c, { present: [], setUp: true });
+    await press(c, 'update-go');
+    await postMsg(c, { type: 'apply-result', ok: true, headline: 'Applied', summary: 'Applied' });
+    ok(await holds('+start'), `${where}: once Update file has written the work, only the pasted brief is kept (${JSON.stringify(kept())})`);
+    await closed();
+    step = 'two windows';
+    store = new Map();
+    const d1 = await launch(), d2 = await launch();
+    await rename(d1, 'Window one'); await rename(d2, 'Window two');
+    const win = await holds('Window one | Window two');
+    await closed();
+    ok(win, `${where}: two windows open together both keep their work (${JSON.stringify(kept())})`);
+    // Window one's work is brought back in window two, and window one goes on: its later work is its own.
+    step = 'a window that goes on';
+    store = new Map();
+    const h1 = await launch();
+    await rename(h1, 'One first');
+    await holds('One first');
+    const h2 = await launch();
+    await hooks.need(h2, '[data-p3="kept-open"]');
+    await press(h2, 'kept-open');
+    await rename(h2, 'Two from one');
+    await holds('One first | Two from one');
+    await rename(h1, 'One later');
+    await holds('One later | Two from one');
+    await closed();
+    const h3 = await launch();
+    await hooks.need(h3, '[data-p3="kept-drop"]');
+    await h3.waitForTimeout(600);
+    const both3 = kept();
+    await press(h3, 'kept-drop'); await press(h3, 'kept-close');
+    ok(both3 === 'One later | Two from one' && await holds('Two from one') && /kept on this computer/.test((await strip(h3))?.line ?? ''), `${where}: a window that goes on after its work was brought back in another keeps its later work, and both are offered (${JSON.stringify([both3, kept()])})`);
+    await closed();
+    step = 'a duplicate';
+    store = new Map();
+    const d3 = await launch(), d4 = await launch();
+    await rename(d3, 'Window one'); await rename(d4, 'Window two');
+    await holds('Window one | Window two');
+    await closed();
+    const e = await launch({ file: 'Shop (Copy)' });
+    await hooks.need(e, '[data-p3="kept-open"]');
+    const s4 = await strip(e);
+    await press(e, 'kept-drop');
+    const s5 = await strip(e);
+    await press(e, 'kept-open'); await press(e, 'undo-load');
+    await e.waitForTimeout(600);
+    ok(/ Made in “Shop”\.$/.test(s4?.line ?? '') && s4.acts[1] === 'Not now' && / Made in “Shop”\.$/.test(s5?.line ?? '') && kept() === 'Window one | Window two', `${where}: a duplicate says which file the work is from, and Not now, or Bring back and Undo load, leave it kept (${JSON.stringify([s4, kept()])})`);
+    await closed();
+    const f = await launch({ input: { ...BOOT_INPUT, name: 'Someone else' } });
+    await hooks.need(f, '[data-p3="kept-open"]');
+    ok(/ The file’s theme has changed since\.$/.test((await strip(f))?.line ?? ''), `${where}: a file whose theme has changed since says so (${JSON.stringify(await strip(f))})`);
+    await closed();
+    step = 'a file that holds no theme';
+    store = new Map();
+    const g = await launch({ input: null, file: 'Untitled', id: null });
+    await hooks.click(g.locator('[data-p3="start-example"][data-example="harbor"]'));
+    await rename(g, 'New brand');
+    await holds('New brand');
+    await closed();
+    const g2 = await launch({ input: null, file: 'Untitled', id: null });
+    await hooks.need(g2, '[data-p3="kept-open"]');
+    const s6 = await strip(g2);
+    await press(g2, 'kept-open');
+    ok(/ Another file named “Untitled” may be where they were made\.$/.test(s6?.line ?? '') && await until(async () => await name(g2) === 'New brand'), `${where}: a new brand in a file that holds no theme is offered, and opens (${JSON.stringify([s6, await name(g2)])})`);
+    await closed();
+    step = 'a file review';
+    store = new Map();
+    const picks = (page) => page.evaluate(() => [...document.querySelectorAll('[data-p3="review-pick"]')].map((r) => [r.dataset.pick, r.dataset.state ?? r.textContent]));
+    const r1 = await launch({ input: null });
+    await press(r1, 'review-from-file');
+    await postMsg(r1, { type: 'scan-result', report: JSON.parse(FIXTURE_2075 ?? '{}'), fileName: 'Checkout' });
+    await hooks.need(r1, '[data-p3="review-pick"]');
+    await hooks.click(r1.locator('[data-pick="density"] [data-p3="review-density"]').filter({ hasText: 'Spacious' }));
+    await holds('+start');
+    const left = JSON.stringify(await picks(r1));
+    await closed();
+    const r2 = await launch({ input: null });
+    await hooks.need(r2, '[data-p3="kept-open"]');
+    const s7 = await strip(r2);
+    await press(r2, 'kept-open');
+    await hooks.need(r2, '[data-p3="review-pick"]');
+    const same = JSON.stringify(await picks(r2)) === left;
+    ok(/^A file review’s choices from /.test(s7?.line ?? '') && same && /changed/i.test(left), `${where}: a file review comes back with its choices as they were left (${JSON.stringify([s7, same])})`);
+    await closed();
+    step = 'storage that refuses';
+    const before = kept();
+    broken = true;
+    const x = await launch({ input: null });
+    await hooks.need(x, '[data-p3="kept-close"]');
+    const s8 = await strip(x);
+    await press(x, 'kept-close');
+    await hooks.fill(x.locator('[data-p3="start-paste"]'), 'new');
+    const off = await until(async () => /none/.test(JSON.stringify(await x.evaluate(() => window.__kept))));
+    broken = false;
+    await hooks.fill(x.locator('[data-p3="start-paste"]'), 'newer');
+    const added = await holds('+start | +start');
+    ok(/couldn’t read the work kept/.test(s8?.line ?? '') && off && added, `${where}: work that can't be read is said, and nothing kept after it touches it (${JSON.stringify([s8, off, before, kept()])})`);
+    await postMsg(x, { type: 'edits-kept', kept: 'none' });
+    const said = await until(async () => /isn’t keeping your unsaved work/.test((await strip(x))?.line ?? ''));
+    await postMsg(x, { type: 'edits-kept', kept: 'all' });
+    ok(said && await until(async () => await strip(x) === null), `${where}: storage that refuses a write is said while there is unsaved work, and no longer once it keeps (${JSON.stringify([said, await strip(x)])})`);
+    ok(errs.length === 0, `${where}: 0 console errors${errs.length ? ` — ${errs.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await closed(); }
 }
 // #5345 1b: a saved brand the engine refuses boots to Start, with the notice at the top of its page (#1989 held it inside
 // the start dialog until then). EXPECTED: typed here, the notice is on screen, inside the menu page Start draws in.
@@ -34103,6 +34702,120 @@ for (const theme of ['light', 'dark']) {
   } finally { await ctx.close(); }
 }
 } // 5262
+
+if (runs('6014')) {
+console.log(`\n#6014, #6015, #6016 — a Stop pressed during the second check, a clean-up that failed or was refused, and style guides that couldn't be read\n${'='.repeat(78)}`);
+// The host is played here in the order `main.ts` posts. EXPECTED is typed: the DRAFT words and what the panel may post.
+// MUTATIONS, each failing by name: the `stopping` branch in `advanceUpdate`'s recheck dropped → `#6014 stop`; `cleanFailed` not
+// drawn → `#6015 failed`; "Nothing stale" drawn over it → the same; `r.agent` left out of Remove's `disabled` → `#6015 busy`;
+// a refused removal not reset (`unclean`) → `#6015 refused`; the catalog's `error` ignored → `#6016 guides`.
+const PRESENT_6014 = ['button', 'tag', 'badge'];
+const DUE_6014 = { type: 'file-sets', present: PRESENT_6014, setUp: true, queued: [], due: Object.fromEntries(PRESENT_6014.map((id) => [id, { state: 'due', reason: id === 'badge' ? 'labels' : 'executor' }])) };
+const CHECK_6014 = (hash, defs) => ({ type: 'update-check', previewHash: hash, missing: [], refused: [], sets: defs.map((def) => ({ def, hash: `h-${def}`, members: 4, update: 4, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false })) });
+const SETS_6014 = [{ set: 's1', name: 'Checkbox', n: 3 }, { set: 's2', name: 'Slider', n: 2 }];
+const COUNT_6014 = { type: 'panels-clean-result', ok: true, applied: false, drawn: 5, removable: 5, removed: 0, kept: 0, sets: SETS_6014 };
+{
+  const where = '6014 figma light 1280';
+  const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
+  let step = 'premise';
+  try {
+    await page.evaluate(() => { window.__q = []; window.addEventListener('message', (e) => { const m = e.data?.pluginMessage; if (m && ['file-sets-request', 'update-check-request', 'update-sets', 'update-stop', 'apply-theme', 'panels-clean', 'style-guide', 'style-guide-catalog-request'].includes(m.type)) window.__q.push(JSON.parse(JSON.stringify(m))); }); });
+    const count = (type) => page.evaluate((t) => window.__q.filter((m) => m.type === t).length, type);
+    const until = (type, n = 1) => page.waitForFunction(([t, k]) => window.__q.filter((m) => m.type === t).length >= k, [type, n], { timeout: 5000 }).then(() => true, () => false);
+    const textOf = (sel) => page.evaluate((q) => document.querySelector(q)?.textContent ?? null, sel);
+    // ── Stop during the second check ──
+    step = 'stop';
+    await postMsg(page, { type: 'doc-settings', settings: { panels: true, cover: false, styleGuide: null } });
+    await postMsg(page, { type: 'style-guide-catalog', catalog: SG_RING_CATALOG });
+    await updatesOpen(page);
+    await until('file-sets-request');
+    await postMsg(page, DUE_6014);
+    await until('update-check-request');
+    await postMsg(page, CHECK_6014('H-1', PRESENT_6014));
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, { timeout: 5000 }).catch(() => {});
+    const why = await textOf('[data-p3="update-due-row"][data-id="badge"] .p3-upd-setline');
+    ok(why === 'No labels · 4 of 4 members change', `${where}: #6016 labels: a set whose labels Figma refused says so in the Queue (${JSON.stringify(why)})`);
+    if ((await itemState(page, 'theme')) === 'true') { await hooks.click(itemToggle(page, 'theme')); await until('file-sets-request', 2); await postMsg(page, DUE_6014); await until('update-check-request', 2); await postMsg(page, CHECK_6014('H-1', PRESENT_6014)); }
+    await hooks.click(page.locator('[data-p3="update-due-row"][data-id="tag"] > [role="checkbox"]'));
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, { timeout: 5000 }).catch(() => {});
+    const asked = await count('update-check-request');
+    await hooks.click(page.locator('[data-p3="update-go"]'));
+    const again = await until('update-check-request', asked + 1);
+    await hooks.click(page.locator('[data-p3="update-stop"]'));
+    await postMsg(page, CHECK_6014('H-2', ['button', 'badge']));
+    await page.waitForFunction(() => !document.querySelector('[data-p3="update-stop"]'), null, { timeout: 5000 }).catch(() => {});
+    await settle(page);
+    const wrote = await count('update-sets'), ended = await page.evaluate(() => ({ stop: !!document.querySelector('[data-p3="update-stop"]'), text: document.querySelector('[data-p3="update-drawer"]')?.textContent ?? '' }));
+    ok(again && wrote === 0 && !ended.stop && /Stopped at the update0 of 2 done/.test(ended.text) && !/Updating|updated/.test(ended.text), `${where}: #6014 stop: Stop pressed while the sets are checked again ends the run, writes nothing and says so (checked again ${again}, ${wrote} writes, still running ${ended.stop}; "${ended.text.slice(0, 160)}")`);
+    await updatesClosed(page);
+    // ── Clean up ──
+    step = 'clean-up failed';
+    await postMsg(page, { type: 'doc-settings', settings: { panels: false, cover: false, styleGuide: null } });
+    await updatesOpen(page);
+    await hooks.click(page.locator('[data-p3="update-tab-clean"]'));
+    await until('panels-clean');
+    await postMsg(page, { type: 'prune-result', ok: true, applied: false, count: 0, summary: 'No stale items.' });
+    await postMsg(page, { type: 'panels-clean-result', ok: false, applied: false, uncounted: true, drawn: 0, removable: 0, removed: 0, kept: 0, error: 'the page could not be read' });
+    await page.waitForSelector('[data-p3="clean-failed"]', { timeout: 5000 }).catch(() => {});
+    const tab = () => page.evaluate(() => ({ failed: [...document.querySelectorAll('[data-p3="clean-failed"]')].map((n) => n.textContent), none: document.querySelector('[data-p3="clean-prune-result"]')?.textContent ?? null, rows: document.querySelectorAll('[data-p3="clean-row-panels"]').length,
+      rm: (() => { const b = document.querySelector('[data-p3="clean-prune-confirm"]'); return b ? !b.disabled : null; })(), foot: document.querySelector('[data-p3="clean-count-line"]')?.textContent ?? null }));
+    const c0 = await tab();
+    ok(canon(c0.failed) === canon(['Couldn’t read the usage panels in this file: the page could not be read.']) && c0.none === null, `${where}: #6015 count failed: the tab says why, and never "Nothing stale" (${JSON.stringify(c0)})`);
+    await postMsg(page, COUNT_6014);
+    await hooks.need(page, '[data-p3="clean-row-panels"]');
+    const remove = async () => { const k = await count('panels-clean'); await hooks.click(page.locator('[data-p3="clean-prune-confirm"]')); await until('panels-clean', k + 1); };
+    await remove();
+    await postMsg(page, { type: 'panels-clean-result', ok: false, applied: true, uncounted: true, drawn: 0, removable: 0, removed: 0, kept: 0, error: 'the page could not be read' });
+    await page.waitForSelector('[data-p3="clean-failed"]', { timeout: 5000 }).catch(() => {});
+    const c1 = await tab();
+    ok(canon(c1.failed) === canon(['Couldn’t remove these usage panels: the page could not be read. Nothing was changed.']) && c1.rows === 2 && c1.rm === true && c1.none === null,
+      `${where}: #6015 failed whole: the rows stay, the reason shows, and Remove can be pressed again (${JSON.stringify(c1)})`);
+    await remove();
+    await postMsg(page, { type: 'panels-clean-result', ok: false, applied: true, drawn: 2, removable: 2, removed: 3, kept: 0, failed: 2, error: 'slider: refused', sets: [SETS_6014[1]] });
+    await page.waitForFunction(() => /3 of 5/.test(document.querySelector('[data-p3="clean-failed"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
+    const c2 = await tab();
+    ok(canon(c2.failed) === canon(['3 of 5 usage panels removed. The rest couldn’t be: slider: refused.']) && c2.rows === 1, `${where}: #6015 failed in part: it counts what went, and lists what stayed (${JSON.stringify(c2)})`);
+    step = 'refused';
+    const BUSY = 'Build set is already running. Try again when it finishes.';
+    await remove();
+    await postMsg(page, { type: 'refused', code: 'busy', cmd: 'prune', agent: false, message: BUSY, held: 'build-components' });
+    await settle(page);
+    const c3 = await tab();
+    ok(canon(c3.failed) === canon([`Couldn’t remove these usage panels: ${BUSY} Nothing was changed.`]) && c3.rows === 1 && c3.rm === true, `${where}: #6015 refused: a refused Remove ends, says why, and can be pressed again (${JSON.stringify(c3)})`);
+    step = 'busy';
+    await postMsg(page, { type: 'agent-started', id: 'a6015', cmd: 'update-components', apply: true, busy: true });
+    await settle(page);
+    const b1 = (await tab()).rm;
+    await postMsg(page, { type: 'agent-finished', id: 'a6015', cmd: 'update-components' });
+    await settle(page);
+    const b2 = (await tab()).rm;
+    ok(b1 === false && b2 === true, `${where}: #6015 busy: Remove is off while an agent writes, and back on after (${JSON.stringify([b1, b2])})`);
+    await updatesClosed(page);
+    // ── style guides that couldn't be read ──
+    step = 'guides';
+    await postMsg(page, { type: 'doc-settings', settings: { panels: true, cover: false, styleGuide: null } });
+    await postMsg(page, { type: 'style-guide-catalog', catalog: SG_DUE_CATALOG });
+    let k = [await count('file-sets-request'), await count('style-guide-catalog-request')];
+    await updatesOpen(page);
+    await until('file-sets-request', k[0] + 1);
+    await postMsg(page, { ...DUE_6014, due: Object.fromEntries(PRESENT_6014.map((id) => [id, { state: 'current' }])) });
+    await postMsg(page, { type: 'style-guide-catalog', catalog: SG_DUE_CATALOG });
+    await hooks.need(page, '[data-p3="update-row-guides"]');
+    if ((await itemState(page, 'theme')) === 'true') { k = [await count('file-sets-request'), 0]; await hooks.click(itemToggle(page, 'theme')); await until('file-sets-request', k[0] + 1); await postMsg(page, { ...DUE_6014, due: {} }); }
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, { timeout: 5000 }).catch(() => {});
+    const cat = await count('style-guide-catalog-request');
+    await hooks.click(page.locator('[data-p3="update-go"]'));
+    const asks = await until('style-guide-catalog-request', cat + 1);
+    await postMsg(page, { type: 'style-guide-catalog', catalog: { setUp: false, collections: [], tables: [], notes: [] }, error: 'the file could not be read' });
+    await settle(page);
+    const g = await page.evaluate(() => document.querySelector('[data-p3="update-drawer"]')?.textContent ?? '');
+    ok(asks && (await count('style-guide')) === 0 && /Stopped at Style guides/.test(g) && /Style guidesFailed/.test(g) && !/Style guides drawn/.test(g), `${where}: #6016 guides: a file that couldn't be read draws nothing, and the run says it failed there (#6065) (asked ${asks}, ${await count('style-guide')} drawn; "${g.slice(0, 200)}")`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 6014
 
 if (runs('4187')) {
 console.log(`\n#4187 — Color levers at 1280: one picker column, a name that cuts from its start, a ratio on every row of its group\n${'='.repeat(78)}`);
@@ -34678,7 +35391,8 @@ const KEYS = [
   ['color-contrast', '[data-p3="contrast-filter-text"]', 'Space', 'contrast-filter-text'],
   ['color-contrast', '[data-p3="contrast-filter-nontext"]', 'Space', 'contrast-filter-nontext'],
   ['color-contrast', '[data-p3="contrast-mode-chip-dark"]', 'Enter', 'contrast-mode-chip-dark'],
-  ['motion', '[data-p3="motion-stage-preset"]', 'ArrowDown', 'motion-stage-preset'],
+  ['motion', '[data-p3="motion-tile"]', 'Space', 'motion-tile'],
+  ['motion', '[data-p3="motion-wall-more"]', 'Space', 'motion-wall-more'],
   ['motion', '[data-p3="motion-stage-slowmo"]', 'ArrowDown', 'motion-stage-slowmo'],
   ['motion', '[data-p3="motion-stage-reduced-view"]', 'Space', 'motion-stage-reduced-view'],
   ['motion', '[data-p3="motion-stage-loop"]', 'Space', 'motion-stage-loop'],
@@ -34704,7 +35418,7 @@ for (const host of ['web', 'figma']) {
       await hooks.need(page, sel);
       const c = page.locator(sel).first();
       await c.focus();
-      const read = () => page.evaluate((q) => { const n = document.querySelector(q); return n ? `${n.value ?? ''}|${n.getAttribute('aria-pressed') ?? ''}|${n.getAttribute('aria-checked') ?? ''}` : 'gone'; }, sel);
+      const read = () => page.evaluate((q) => { const n = document.querySelector(q); return n ? `${n.value ?? ''}|${n.getAttribute('aria-pressed') ?? ''}|${n.getAttribute('aria-checked') ?? ''}|${n.getAttribute('aria-expanded') ?? ''}` : 'gone'; }, sel);
       const was = await read();
       await page.keyboard.press(key);
       await page.waitForTimeout(600);
@@ -34733,7 +35447,7 @@ console.log(`\n#5913 — Export says when a file is being made, and when it coul
 // A download's three outcomes, on both hosts: the busy button, the failure line with Try again, and nothing said when the
 // file arrived. The words, the counts and the file names are typed here. The failures are made outside the product: the
 // component data's request refused (web), the browser refusing the file (`URL.createObjectURL` throwing, both hosts), and
-// #6059's brief, which the engine takes and no theme can be written from.
+// the theme writer's read of a duration throwing (#6059).
 // MUTATIONS, each → its arms by name: the failed load swallowed again (`return false` → `return true` in
 // component-specs-export.ts) → `the line says nothing was downloaded`; the loader asking at one address again
 // (web-component-specs.ts) → `Try again asks for the data again`; the busy guard dropped (export-run.ts) → `one download`;
@@ -34880,7 +35594,10 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['web', 'dark', 380], ['
     ok(false, `${where}: the case stopped — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
-// #6059: a shadow tint whose hue is a word. The engine takes it, and no theme can be written from it.
+// #6059: a shadow tint whose hue is a word. The engine used to take it, and no theme could be written from it. It is refused
+// by name now, as any value of the wrong type is, and no brand is known that the engine takes and the writer can't write. So
+// the writer is made to fail here, in the page: its pattern for a duration throws, typed as web-themes.ts has it.
+// MUTATION: `assertBrandTypes` not called (theme-brand.ts) → `the brief is refused`.
 for (const host of ['web', 'figma']) {
   const where = `5913 ${host} light 1280, a brand no theme can be made from`;
   const brief = '---\nid: "tinted"\nprimary: { l: 0.55, c: 0.18, h: 265 }\nneutral: { hue: cool, chroma: 0.01 }\nshadow: { tint: { hue: cool, chroma: 0.02 } }\n---\n';
@@ -34890,9 +35607,17 @@ for (const host of ['web', 'figma']) {
     await hooks.need(page, '[data-p3="start-paste"]');
     await hooks.fill(page.locator('[data-p3="start-paste"]'), brief);
     await hooks.click(page.locator('[data-p3="start-import"]'));
+    const said = await page.locator('[data-p3="start-import-error"]').textContent();
+    ok(said.includes('shadow.tint.hue: "cool" is invalid — must be a number'), `${where}: #6059 the brief is refused, and Start names the field (${JSON.stringify(said)})`);
+    await hooks.fill(page.locator('[data-p3="start-paste"]'), brief.replace('tint: { hue: cool', 'tint: { hue: 262'));
+    await hooks.click(page.locator('[data-p3="start-import"]'));
     await page.waitForFunction(() => /tinted/i.test(document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? ''), null, { timeout: 15000 });
     await hooks.click(page.locator('[data-p3="rail-export"]'));
     const pick = (word) => hooks.click(page.locator('.p3-export-oseg[data-key="exportFormat"] [data-p3="export-setting"]').filter({ hasText: word }));
+    await page.evaluate(() => {
+      const exec = RegExp.prototype.exec;
+      RegExp.prototype.exec = function (s) { if (this.source === '^\\d+(\\.\\d+)?(ms|s)$') throw new Error('refused by the test'); return exec.call(this, s); };
+    });
     await pick('Tailwind theme');
     await settle(page);
     const r = await page.evaluate(() => document.querySelector('.p3-export-oseg[data-key="exportFormat"] [aria-checked="true"]')?.textContent ?? null);
@@ -34908,6 +35633,64 @@ for (const host of ['web', 'figma']) {
   } finally { await ctx.close(); }
 }
 } // 5913
+
+if (runs('5913-draft')) {
+console.log(`\n#5913 Q2 — Start's draft is one ZIP\n${'='.repeat(78)}`);
+// "Export the draft" pressed on a scan's review, on both hosts: ONE download, under the name typed here, holding the
+// draft and its sidecar, unpacked by Info-ZIP. The draft then goes back in through Start's own import, and the brand opens.
+// MUTATIONS → by name: the two files downloaded one by one again (start-area.ts) → `one download`; the sidecar left out of
+// the ZIP → `one download` (a single file is not a ZIP); an entry renamed → `holds the draft and its evidence`.
+const made = spawnSync('npx', ['tsx', 'start-fixture.ts'], { cwd: STUDIO, encoding: 'utf8', maxBuffer: 1 << 26 });
+const FIXTURE = made.status === 0 ? made.stdout : '{}';
+const sent = {};
+for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]]) {
+  const where = `5913-draft ${host} ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host, theme, w, h: 900, scale: SHOTS ? 2 : 1 });
+  let step = 'the scan';
+  try {
+    await hooks.click(page.locator('[data-p3="rail-start"]'));
+    await hooks.need(page, '[data-p3="review-page"]');
+    if (host === 'web') await hooks.setInputFiles(page.locator('[data-p3="review-scan-file"]'), { name: 'checkout-redesign.file-facts.json', mimeType: 'application/json', buffer: Buffer.from(FIXTURE) });
+    else {
+      await hooks.click(page.locator('[data-p3="review-from-file"]'));
+      await postMsg(page, { type: 'scan-result', report: JSON.parse(FIXTURE), fileName: 'Checkout Redesign' });
+    }
+    await hooks.need(page, '[data-p3="review-export"]', WAIT);
+    step = 'the export';
+    if (SHOTS) { await hooks.scrollIntoView(page.locator('[data-p3="review-export"]')); await page.screenshot({ path: join(SHOTS, `5913-draft-${host}-${w}-${theme}.png`) }); }
+    const got = [];
+    page.on('download', (d) => got.push(d));
+    await page.locator('[data-p3="review-export"]').focus();
+    await page.keyboard.press('Enter');
+    for (let i = 0; i < 100 && !got.length; i++) await page.waitForTimeout(100);
+    await page.waitForTimeout(500);
+    ok(got.length === 1 && got[0].suggestedFilename() === 'draft.zip', `${where}: #5913 Export the draft is one download, draft.zip (${got.map((d) => d.suggestedFilename()).join(', ') || 'nothing'})`);
+    const files = new Map();
+    for (const d of got) for (const [n, t] of filesIn(await d.path(), d.suggestedFilename())) files.set(n, t);
+    const draft = files.get('draft.design.md') ?? '';
+    let side = null;
+    try { side = JSON.parse(files.get('draft.inference.json') ?? 'null'); } catch { /* the arm below says so */ }
+    ok([...files.keys()].join() === 'draft.design.md,draft.inference.json' && /^---\n/.test(draft) && !!side && Object.keys(side).length > 0,
+      `${where}: #5913 the ZIP holds the draft and its evidence (${[...files.keys()].join(', ') || 'nothing'}; ${draft.length} characters; ${side ? Object.keys(side).join(', ') : 'no JSON'})`);
+    sent[host] = got[0] ? readFileSync(await got[0].path()).toString('hex') : null;
+    step = 'the draft back in';
+    await hooks.click(page.locator('[data-p3="review-over"]'));
+    await hooks.need(page, '[data-p3="start-paste"]');
+    await hooks.fill(page.locator('[data-p3="start-paste"]'), draft);
+    await hooks.click(page.locator('[data-p3="start-import"]'));
+    await page.waitForTimeout(300);
+    if (await page.locator('[data-p3="start-guard-discard"]').count()) await hooks.click(page.locator('[data-p3="start-guard-discard"]'));
+    const id = /^id: *"?([^"\n]+)"?$/m.exec(draft)?.[1] ?? null;
+    const opened = await page.waitForFunction(() => document.querySelector('[data-p3="frame"]')?.dataset.layout === 'panes', null, { timeout: 10000 }).then(() => true, () => false);
+    const name = await page.evaluate(() => document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? null);
+    ok(opened && !!id && name !== 'Prism3', `${where}: #5913 the draft from the ZIP opens as a brand (${JSON.stringify({ id, name, opened })})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+ok(!!sent.web && sent.web === sent.figma, '#5913 the web and the plugin put the same bytes in the ZIP for one scan');
+} // 5913-draft
 
 // ── the end of the run (#2898) ───────────────────────────────────────────────────────────────────
 // The checks below read the WHOLE sweep (the check boxes measured, every hook rendered, the exemptions and the lowest

@@ -818,8 +818,7 @@
       "required": true,
       "mirror": false,
       "usedBy": [
-        "field-message",
-        "toast"
+        "field-message"
       ]
     },
     "status-success-solid": {
@@ -835,7 +834,8 @@
       "fallback": "status-success",
       "mirror": false,
       "usedBy": [
-        "banner"
+        "banner",
+        "toast"
       ]
     },
     "status-warning": {
@@ -1456,7 +1456,7 @@
         ]
       },
       "kind": "drawn",
-      "glyph": "status-success"
+      "glyph": "status-success-solid"
     },
     "toggle-button.leadingVisual": {
       "component": "toggle-button",

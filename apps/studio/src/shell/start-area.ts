@@ -4,7 +4,7 @@
  * source proposed before it becomes the working brand. One screen in both hosts; the web gives the same list more width.
  *
  *   · The sources (Q-SR1 A, Q-SR2 A). In the plugin, "From this Figma file", offered only on a file with no Prism3 theme
- *     (#2853 Q7 A); a themed file says so and links to Theme. On the web, "Open a scan": a facts report the plugin saved
+ *     (#2853 Q7 A), over the scope control (`scan-scope.ts`, #5563); a themed file says so and links to Theme. On the web, "Open a scan": a facts report the plugin saved
  *     ("Save the scan") or an agent captured. Other sources join as they ship.
  *   · The review (Q-SR3 A): the coverage line, the draft's preview pinned at the top, then one list, "Check these"
  *     first, "Found in the file", and "Not in the file: using the default" collapsed. Each row has its value, its band
@@ -13,7 +13,7 @@
  *   · Two cards (Q5484.2 A, 2026-12-23): what the scan found, then every pick as a row of one list, its chosen option
  *     outlined and ticked. The finish is a bar at the foot of the window, always in view.
  *   · The finish (Q-SR11 A): "Use these" opens the confirmed draft in Theme after the checks, a failure shown first;
- *     "Export the draft" saves the `design.md` and its sidecar. Applying the theme to the file stays Apply.
+ *     "Export the draft" saves the `design.md` and its sidecar, in one ZIP. Applying the theme to the file stays Apply.
  *
  * WHAT IT NEVER DOES: write to the file, call the network, rebind a layer or place a component (the build plan's Not in
  * scope). The plugin's scan only reads (`apps/plugin/src/panel-scan.ts`).
@@ -26,17 +26,21 @@ import {
 } from '@prism3/engine';
 import {
   DENSITY_STEPS, FAMILY_LABEL, PALETTE_LABEL, PICK_LABEL, RADIUS_STEPS, START_COPY, candidatesOf, checkLines, coverageLine, draftInput, fileFonts, leftToConfirm,
-  nameOfScanFile, overviewOf, paletteSwatches, pressUse, previewOf, reviewOfReport, saveScanName, scopeLine, scopeOfReport, shareText, type Candidate, type CandidateKey,
+  nameOfScanFile, overviewOf, paletteSwatches, pressUse, previewOf, reviewOfReport, samePicks, saveScanName, scopeLine, scopeOfReport, shareText, type Candidate, type CandidateKey,
 } from '../state/start-review';
 import { EXAMPLE_DESCRIPTIONS } from '@prism3/engine';
 import type { Origin } from '../provenance';
+import type { KeptStart } from '../state/kept-work';
 import { BRANDS, brandState } from '../state/store';
 import {
   BLANK_BRAND, HEX_ERROR, IMPORT_ACCEPT, importErrorText, readDesignMdFile, readHex, seedFromColor, validateDesignMd, validatePaste,
   type GuardText,
 } from '../state/start-input';
 import { addToFile, droppedLines, type Added } from '../state/start-add';
+import { SCOPE_COPY, SCOPE_READS, type ScopeRead } from '../state/scan-scope';
+import { scopeControl, stopButton, type ScopeControl, type ScopeLend } from './scan-scope';
 import { keepFocus, onCommitted } from '../ui/lever-kit';
+import { packaged, type Packaged } from '../zip';
 import { glyph, h, hook } from './dom';
 
 /** What the Start area needs from the app around it. */
@@ -44,13 +48,16 @@ export type StartLend = {
   readonly host: 'figma' | 'web';
   /** Whether the open file holds a Prism3 theme: `null` until the host has said (plugin only). */
   readonly themed: () => boolean | null;
-  /** Ask the plugin to scan the selection or the current page. */
-  readonly scan: () => void;
+  /** Ask the plugin to scan what the scope control says (#5563), and to stop. */
+  readonly scan: (scope: ScopeRead) => void;
+  readonly stopScan: () => void;
+  /** The scope control's host (#5563, plugin only). */
+  readonly scope: ScopeLend;
   /** Open the Theme area. */
   readonly openTheme: () => void;
   /** Make the confirmed draft the working brand (and open Theme). */
   readonly use: (input: BrandInput) => void;
-  readonly download: (name: string, text: string, mime: string) => void;
+  readonly download: (name: string, body: Packaged['body'], mime: string) => void;
   /** #5345: the guard's words when loading `choice` would replace somebody's work, or null to load at once. `adding`: on
    *  "Add a brand to this file", where any replacement asks (#5979). */
   readonly guardFor: (choice: StartChoice, adding: boolean) => GuardText | null;
@@ -67,11 +74,11 @@ export type StartLend = {
 /** A source's choice: the brand it loads and where it came from (the start dialog's `StartChoice`, #5345). */
 export type StartChoice = { readonly input: BrandInput; readonly origin: Origin };
 
-type Reading = { from: 'selection' | 'current-page'; frames: number; layers: number };
+type Reading = Parameters<typeof scopeLine>[0];
 type StartState =
   | { readonly phase: 'pick' }
   | { readonly phase: 'scanning'; readonly reading: Reading | null }
-  | { readonly phase: 'review'; readonly source: 'scan' | 'import'; readonly fileName: string | null; readonly report: FileFactsReport; readonly review: Review; readonly check: DraftCheck | null; readonly refused?: string }
+  | { readonly phase: 'review'; readonly partial: boolean; readonly source: 'scan' | 'import'; readonly fileName: string | null; readonly report: FileFactsReport; readonly review: Review; readonly check: DraftCheck | null; readonly refused?: string }
   /** #5345 step 3: a brand was added to the file; says what it holds and what it could not. */
   | { readonly phase: 'added'; readonly added: Added }
   | { readonly phase: 'error'; readonly source: 'scan' | 'import'; readonly message: string };
@@ -83,6 +90,11 @@ let state: StartState = { phase: 'pick' };
  *  they always ask first (#5979). */
 let adding = false;
 const listeners = new Set<() => void>();
+/** Each drawn scope line, told of a reading while a scan runs (#5563). */
+let reads: ((line: string) => void)[] = [];
+/** The scope control (#5563, plugin only), made when Start first offers the file scan and kept over its redraws. */
+let scopes: ScopeControl | null = null;
+let lastRead: ScopeRead = SCOPE_READS.selection;
 /** A choice waiting on the overwrite confirm (#5345): the guard's words and what Discard loads. */
 let waiting: { readonly choice: StartChoice; readonly back: Back; readonly run: (adding: boolean) => void; focused: boolean } | null = null;
 /** The control a choice came from, found again after Start redraws (Cancel returns focus to it). */
@@ -102,27 +114,50 @@ let wrongColor: Partial<Record<PickKey, string>> = {};
 export const startHoldsWork = (): boolean => (state.phase === 'review' && touched) || !!draft.paste.trim();
 /** Call `f` whenever that may have moved: on each of Start's changes, and as the paste box is typed in, which redraws
  *  nothing. */
-export const watchStart = (f: () => void): void => { listeners.add(f); typed = f; };
-let typed = (): void => {};
+export const watchStart = (f: () => void): void => { listeners.add(f); watching.add(f); };
+const watching = new Set<() => void>();
+const typed = (): void => { for (const f of watching) f(); };
+/** That work, to be kept when the plugin closes (Q5976.4.5), or null. */
+export const startWork = (): KeptStart | null => (startHoldsWork() ? {
+  ...(draft.paste.trim() ? { paste: draft.paste } : {}),
+  ...(state.phase === 'review' && touched ? { review: { source: state.source, partial: state.partial, fileName: state.fileName, report: state.report, picks: state.review } } : {}),
+} : null);
+/** Put kept work back into Start, where it was. False when Start holds work of its own, or the review can't be read. */
+export const putStart = (w: KeptStart): boolean => {
+  if (startHoldsWork()) return false;
+  if (w.review) {
+    const v = w.review as { source: 'scan' | 'import'; partial: boolean; fileName: string | null; report: unknown; picks: Review };
+    const r = reviewOfReport(v.report, v.fileName);
+    if ('error' in r || !samePicks(r.review, v.picks)) return false;
+    touched = true; askOver = null; wrongColor = {};
+    set({ phase: 'review', source: v.source, partial: v.partial, fileName: v.fileName, report: r.report, review: v.picks, check: null });
+  }
+  draft.paste = w.paste ?? '';
+  redraw();
+  return true;
+};
 const redraw = (): void => { for (const f of listeners) f(); };
 /** The top bar's "Add a brand…" opens Start in its add mode; any other way to Start leaves it. */
 export const setStartAdding = (on: boolean): void => { if (adding !== on) { adding = on; redraw(); } };
 const set = (next: StartState): void => { state = next; waiting = null; for (const f of listeners) f(); };
 
 /** File names for what Start saves. DRAFT. The scan's is named for the scanned file (`saveScanName`). */
-export const START_FILES = { draft: 'draft.design.md', sidecar: 'draft.inference.json' } as const;
+export const START_FILES = { draft: 'draft.design.md', sidecar: 'draft.inference.json', zip: 'draft.zip' } as const;
 
 /** `main.ts` hands Start each scan message the host sends. */
-export const startHostMessage = (m: { kind: 'scan-progress'; from: 'selection' | 'current-page'; frames: number; layers: number } | { kind: 'scan-result'; report: unknown; fileName: string | null } | { kind: 'scan-error'; message: string }): void => {
+export const startHostMessage = (m: ({ kind: 'scan-progress' } & Reading) | { kind: 'scan-result'; report: unknown; fileName: string | null; partial: boolean } | { kind: 'scan-error'; message: string }): void => {
   if (state.phase !== 'scanning') return;
-  if (m.kind === 'scan-progress') set({ phase: 'scanning', reading: { from: m.from, frames: m.frames, layers: m.layers } });
+  // A reading changes the line in place: a redraw would take Stop away from under the pointer (#5563).
+  if (m.kind === 'scan-progress') { state = { phase: 'scanning', reading: m }; for (const f of reads) f(scopeLine(m)); }
   else if (m.kind === 'scan-error') set({ phase: 'error', source: 'scan', message: START_COPY.scanFailed(m.message) });
-  else review(m.report, 'scan', m.fileName);
+  else review(m.report, 'scan', m.fileName, m.partial);
 };
-const review = (raw: unknown, source: 'scan' | 'import', fileName: string | null): void => {
+const review = (raw: unknown, source: 'scan' | 'import', fileName: string | null, partial = false): void => {
   const r = reviewOfReport(raw, fileName);
+  // Stopped before it had read a layer: there is nothing to review, so Start is where it was (#5563).
+  if (partial && 'report' in r && !r.report.coverage.layers) { set({ phase: 'pick' }); return; }
   if ('error' in r) set({ phase: 'error', source, message: source === 'scan' ? START_COPY.scanFailed(r.error) : START_COPY.notAReport(r.error) });
-  else { touched = false; askOver = null; wrongColor = {}; set({ phase: 'review', source, fileName, report: r.report, review: r.review, check: null }); }
+  else { touched = false; askOver = null; wrongColor = {}; set({ phase: 'review', partial, source, fileName, report: r.report, review: r.review, check: null }); }
 };
 const edit = (rv: Review): void => { if (state.phase === 'review') { touched = true; askOver = null; set({ ...state, review: rv, check: null, refused: undefined }); } };
 const startOver = (): void => { touched = false; askOver = null; set({ phase: 'pick' }); };
@@ -149,7 +184,11 @@ export const mountStart = (into: HTMLElement, lend: StartLend, cl: (() => void)[
   const place = (): void => { if (frame?.dataset.w === 'narrow') page.append(more); else foot.querySelector('.p3-review-finish')?.prepend(more); };
   // #6061: a redraw keeps the reader's place: the open sections, and focus on the control that had it. When the choice
   // took that control away (Confirm, once confirmed), focus goes to its row's Why.
+  // #5563: a scan's screens follow each other under the keyboard: Scan hands focus to Stop, and what the scan ends in takes
+  // it from there, when the redraw took the control that had it.
+  let shown = state.phase;
   const draw = (): void => {
+    const held = into.contains(document.activeElement), from = shown;
     const nameOf = (d: Element): string => `${d.closest<HTMLElement>('[data-pick]')?.dataset.pick ?? ''}:${d.getAttribute('data-p3')}`;
     const open = new Set([...into.querySelectorAll('details[open]')].map(nameOf));
     const { had, again } = keepFocus(into);
@@ -158,6 +197,7 @@ export const mountStart = (into: HTMLElement, lend: StartLend, cl: (() => void)[
     const summary = had?.tagName === 'SUMMARY' ? nameOf(had.parentElement!) : null;
     const caret = had instanceof HTMLTextAreaElement ? ([had.selectionStart, had.selectionEnd] as const) : null;
     page.replaceChildren(...render(lend));
+    shown = state.phase;
     foot.replaceChildren(...(state.phase === 'review' ? finish(lend, state, more) : []));
     foot.hidden = state.phase !== 'review';
     if (!foot.hidden) place();
@@ -167,11 +207,14 @@ export const mountStart = (into: HTMLElement, lend: StartLend, cl: (() => void)[
       : row ? row.querySelectorAll<HTMLElement>(`[data-p3="${had!.getAttribute('data-p3')}"]`)[within] ?? row.querySelector('summary') : again();
     to?.focus({ preventScroll: true });
     if (caret && to instanceof HTMLTextAreaElement) to.setSelectionRange(...caret);
+    if (!held || into.contains(document.activeElement) || (from !== 'scanning' && shown !== 'scanning') || from === shown) return;
+    const next = { scanning: 'review-stop', review: 'review-title', error: 'review-scan-again', pick: 'review-from-file', added: 'review-title' }[shown];
+    page.querySelector<HTMLElement>(`[data-p3="${next}"]`)?.focus();
   };
   const tier = new MutationObserver(() => { if (!foot.hidden) place(); });
   if (frame) tier.observe(frame, { attributes: true, attributeFilter: ['data-w'] });
   listeners.add(draw);
-  cl.push(() => { tier.disconnect(); listeners.delete(draw); waiting = null; readGen++; adding = false; });
+  cl.push(() => { tier.disconnect(); listeners.delete(draw); waiting = null; readGen++; adding = false; scopes?.destroy(); scopes = null; });
   draw();
 };
 
@@ -182,7 +225,9 @@ const btn = (role: string, label: string, cls: 'p3-btn' | 'p3-btn p3-btn-primary
 };
 
 const render = (lend: StartLend): Node[] => {
-  const out: Node[] = [hook(h('h1', 'p3-docs-cardtitle', adding ? START_COPY.addTitle : START_COPY.title), 'review-title')];
+  const title = hook(h('h1', 'p3-docs-cardtitle', adding ? START_COPY.addTitle : START_COPY.title), 'review-title');
+  title.tabIndex = -1;
+  const out: Node[] = [title];
   // DRAFT (#5345): the add mode's one line, the owner's A2 wording.
   if (adding && state.phase === 'pick') out.push(hook(h('p', 'p3-review-hint', START_COPY.addHint), 'start-add-hint'));
   if (state.phase === 'pick') out.push(...sources(lend));
@@ -190,12 +235,13 @@ const render = (lend: StartLend): Node[] => {
   else if (state.phase === 'scanning') {
     const line = hook(h('p', 'p3-review-line', state.reading ? scopeLine(state.reading) : START_COPY.reading), 'review-scope');
     line.setAttribute('role', 'status');
-    out.push(line);
+    reads = [(t) => { line.textContent = t; }];
+    out.push(line, row('p3-review-actions', [stopButton('review-stop', lend.stopScan)]));
   } else if (state.phase === 'error') {
     const line = hook(h('p', 'p3-review-line', state.message), 'review-error');
     line.setAttribute('role', 'alert');
     const again = state.source === 'scan' ? btn('review-scan-again', START_COPY.scanAgain) : null;
-    if (again) again.onclick = () => { set({ phase: 'scanning', reading: null }); lend.scan(); };
+    if (again) again.onclick = () => scanNow(lend, lastRead);
     const over = btn('review-over', START_COPY.startOver, 'p3-btn p3-btn-ghost');
     over.onclick = () => set({ phase: 'pick' });
     out.push(line, row('p3-review-actions', [again, over]));
@@ -271,8 +317,9 @@ const guardCard = (guard: GuardText, once: { focused: boolean }, onCancel: () =>
   discard.classList.add('p3-btn-danger');   // S5 (owner): Discard wears Prism3's destructive button, as the dialog's guard did
   discard.onclick = onDiscard;
   box.append(h('h2', 'p3-review-sectitle', guard.title), h('p', 'p3-review-line', guard.body), row('p3-review-actions', [cancel, discard]));
-  // Focus moves once, as the card appears: a later redraw of Start leaves it where the designer put it.
-  if (!once.focused) { once.focused = true; queueMicrotask(() => cancel.focus()); }
+  // Focus moves once, as the card appears: a later redraw of Start leaves it where the designer put it. Focus alone scrolls
+  // only Cancel into view, which cuts the card off below it when the button that asked is near the window's foot.
+  if (!once.focused) { once.focused = true; queueMicrotask(() => { cancel.focus(); box.scrollIntoView({ block: 'nearest' }); }); }
   return box;
 };
 
@@ -406,6 +453,18 @@ const choiceSources = (lend: StartLend): Node[] => {
   return out;
 };
 
+const scanNow = (lend: StartLend, read: ScopeRead): void => { lastRead = read; set({ phase: 'scanning', reading: null }); lend.scan(read); };
+/** "From this Figma file": the scope control, with the page's frames folded under it (#5563). */
+const scopeCard = (c: ScopeControl): HTMLElement => {
+  const card = h('div', 'p3-docs-card');
+  const list = hook(h('details', 'p3-review-more'), 'scan-frames-fold');
+  const sum = h('summary', 'p3-review-whysum', `${SCOPE_COPY.frames} `);
+  sum.append(c.count);
+  list.append(sum, h('p', 'p3-review-hint', SCOPE_COPY.framesHint), c.frames);
+  card.append(h('h2', 'p3-review-sectitle', START_COPY.fromFile), c.choices, list);
+  return card;
+};
+
 const hostSources = (lend: StartLend): Node[] => {
   if (lend.host === 'figma') {
     const themed = lend.themed();
@@ -418,11 +477,7 @@ const hostSources = (lend: StartLend): Node[] => {
       p.append(link, '.');
       return [p];
     }
-    const card = h('div', 'p3-docs-card');
-    const go = btn('review-from-file', START_COPY.fromFile, 'p3-btn p3-btn-primary');
-    go.onclick = () => { set({ phase: 'scanning', reading: null }); lend.scan(); };
-    card.append(go, h('p', 'p3-review-hint', START_COPY.fromFileHint));
-    return [card];
+    if (PRISM3_HOST === 'figma') return [scopeCard(scopes ??= scopeControl(lend.scope, 'review-from-file', (read) => scanNow(lend, read)))];
   }
   const card = h('div', 'p3-docs-card');
   const input = hook(h('input', 'p3-review-file'), 'review-scan-file');
@@ -461,7 +516,7 @@ const reviewScreen = (s: Extract<StartState, { phase: 'review' }>): Node[] => {
     g.append(h(sec === 'default' ? 'summary' : 'h2', 'p3-docs-cardtitle', SECTION_TITLE[sec]), ...rows);
     list.append(g);
   }
-  return [cov, overview(s.report), preview(rv), list];
+  return [...(s.partial ? [hook(h('p', 'p3-review-line', START_COPY.partial), 'review-partial')] : []), cov, overview(s.report), preview(rv), list];
 };
 
 /** The review's bar (Q5484.2 A): what stops the draft and the replace question, each over the buttons that raise it, then the
@@ -498,11 +553,13 @@ const finish = (lend: StartLend, s: Extract<StartState, { phase: 'review' }>, mo
   };
   const exp = btn('review-export', START_COPY.exportDraft, 'p3-btn p3-btn-ghost');
   exp.onclick = () => {
-    lend.download(START_FILES.draft, reviewDesignMd(rv), 'text/markdown');
-    lend.download(START_FILES.sidecar, `${JSON.stringify(reviewSidecar(rv), null, 2)}\n`, 'application/json');
+    // #5913 Q2 (owner decision Q-EX8 A): one download, as every export of more than one file is (#2425 A).
+    const d = packaged([{ name: START_FILES.draft, text: reviewDesignMd(rv) }, { name: START_FILES.sidecar, text: `${JSON.stringify(reviewSidecar(rv), null, 2)}\n` }], START_FILES.zip);
+    lend.download(d.name, d.body, d.mime);
     touched = false; askOver = null; redraw();
   };
-  const save = s.source === 'scan' && lend.host === 'figma' ? btn('review-save-scan', START_COPY.saveScan, 'p3-btn p3-btn-ghost') : null;
+  // A stopped scan is not offered as a file: the report format has no way to say it is part of one (#5563).
+  const save = s.source === 'scan' && lend.host === 'figma' && !s.partial ? btn('review-save-scan', START_COPY.saveScan, 'p3-btn p3-btn-ghost') : null;
   if (save) save.onclick = () => lend.download(saveScanName(s.fileName), `${JSON.stringify(s.report, null, 2)}\n`, 'application/json');
   const over = btn('review-over', START_COPY.startOver, 'p3-btn p3-btn-ghost');
   over.onclick = () => { waiting = null; if (touched) { askOver = { focused: false }; redraw(); } else startOver(); };

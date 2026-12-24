@@ -25,7 +25,7 @@ On a file that isn't set up yet, the same run sets it up first. See [Set up a fi
 
 ## What a build does
 
-For each set, the plugin: <!-- src: apps/plugin/src/main.ts@"try { headers.push(await".."const alsoBuilt = await"#96884e7a -->
+For each set, the plugin: <!-- src: apps/plugin/src/main.ts@"try { headers.push(await".."const alsoBuilt = await"#5ef4c2dd -->
 
 - builds any set the chosen one contains first, such as the icon and focus ring inside a button;
 - creates the set's page if the file does not have it, and switches Figma to that page;
@@ -37,8 +37,6 @@ For each set, the plugin: <!-- src: apps/plugin/src/main.ts@"try { headers.push(
 A new set's description in Figma is its one-line summary from the engine, then a "Use when:" line and an "Avoid when:" line from the same definition. <!-- src: packages/engine/figma-description.ts@"export const USE_WHEN_LABEL".."export const AVOID_WHEN_LABEL" -->
 Each icon is its own component, and its description says what the icon is for, then a "Keywords:" line, so searching the assets panel for a word such as "trash" finds the delete icon. <!-- src: packages/engine/icon-slots.ts@"export const KEYWORDS_LABEL" --> <!-- src: packages/engine/icon-slots.ts@"  delete: { brief" -->
 When that text changes, Update file rewrites a description Prism3 wrote, and keeps one you changed. On a set Prism3 built before it recorded its descriptions, Update file can't tell the two apart and rewrites it. <!-- src: apps/plugin/src/write-components.ts@"/** A COMPONENT / COMPONENT_SET".."*  on an existing set"#5dbe8574 -->
-
-*[Screenshot placeholder: the Components area with a family ticked, and the Updates drawer's Components group.]*
 
 ## Read the result
 

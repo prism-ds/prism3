@@ -5860,13 +5860,15 @@ const anatomyErrors = (def: ComponentDef): string[] => {
         e.push(`anatomy part '${n}' firstLine text '${f.text}' is not a 'text' child of '${f.textCell}', nor a 'nest' there — its line height is what the glyph centers on`);
       else if (t.kind === 'nest' && t.nestPaddingBlock !== undefined)
         e.push(`anatomy part '${n}' firstLine text '${f.text}' is a nest whose padding this def overrides ('nestPaddingBlock') — the nested line would start below the cell's top, which the pad is measured from`);
+      // Or the cell itself is that tall and centers what it holds (#5483, Menu item: 18px icons in a 20px cell).
+      const gc = def.anatomy?.parts[f.glyphCell], cellIsLine = gc?.minHeight === f.glyph && gc?.layout?.align === 'center';
       // A part no member draws beside the glyph is not centered by the pair (#6200: List item's bullet and number, in the cell
       // its icon takes at another `type`): the plan carries no pair where such a part has the cell.
-      const cellKids = def.anatomy?.parts[f.glyphCell]?.children ?? [];
+      const cellKids = gc?.children ?? [];
       const drawn = def.anatomy?.parts[cellKids.find((k) => def.anatomy?.parts[k]?.size === f.glyph) ?? ''];
       const apart = (g: PartDef | undefined): boolean =>
         Object.entries(drawn?.presentWhen ?? {}).some(([axis, at]) => g?.presentWhen?.[axis] !== undefined && !g.presentWhen[axis].some((v) => at.includes(v)));
-      for (const g of cellKids)
+      for (const g of cellIsLine ? [] : cellKids)
         if (def.anatomy?.parts[g]?.size !== f.glyph && !apart(def.anatomy?.parts[g]))
           e.push(`anatomy part '${n}' firstLine glyph key '${f.glyph}' is not the size of '${g}' in '${f.glyphCell}' — the inset would center a glyph of another size`);
     }

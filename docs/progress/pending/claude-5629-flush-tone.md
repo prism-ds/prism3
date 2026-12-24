@@ -1,6 +1,6 @@
 ## (2026-12-22) — Flush icon button is one component with a tone (#5629)
 
-**What changed.** The owner chose C: `flush-icon-button` takes a `tone`, neutral (the default) or primary; destructive is gone. Six hosts nest the neutral tone. The component contract is 10.0.0. Update carries files that hold the three old sets, by a new `combine` entry in `COMPONENT_RENAMES`. No executor code changed, so `EXECUTOR_REVISION` stays.
+**What changed.** The owner chose C: `flush-icon-button` takes a `tone`, neutral (the default) or primary; destructive is gone. Six hosts nest the neutral tone. The component contract takes a breaking change. Update carries files that hold the three old sets, by a new `combine` entry in `COMPONENT_RENAMES`. No executor code changed, so `EXECUTOR_REVISION` stays.
 
 ### The trap, and the rule
 

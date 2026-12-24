@@ -130,7 +130,8 @@ export const banner: ComponentDef = {
     'label': 'color.text.primary',
     'body': 'color.text.primary',
     // ── TYPE (the proposal's §5).
-    'title-type': 'type.label.md.emphasis',
+    // 16px bold, the body's size (owner decision 4 A on #5483): the title leads the text under it. It was a 14px label.
+    'title-type': 'type.body.md.strong',
     'body-type': 'type.body.md.default',
     'glyph-size': 'icon.size.md',
     // The close button's cell (#5047): the small flush FlushIconButton's own 20px, so the cell adds no width.
@@ -153,9 +154,9 @@ export const banner: ComponentDef = {
     'gap': 'space.150',
     'content-gap': 'space.050',
     'actions-gap': 'space.150',
-    // The title's first line is shorter than the 24px glyph (a 14px label at the snug line height), so the title is padded
-    // down to center that line on the glyph, as the accordion's title is. Fixed: it tracks the glyph, not density.
-    'title-offset': 'space.050',
+    // No offset: the title's line is as tall as the body's, so the glyph and the close button center on it as they do on
+    // the body's first line (#5483). It was 4px under the 14px title. The key stays, so an update writes the 0.
+    'title-offset': 'space.0',
     // #3225 (DRAFT): the space between the body text and the inline link: about one word space, and since #5047 the step
     // between their two lines in Figma. Fixed, as the title-to-body step is, so density does not move it.
     'link-gap': 'space.050',
@@ -165,6 +166,8 @@ export const banner: ComponentDef = {
     'action-hit-target': 'space.550',
   },
   densitySpacing: ['pad', 'gap', 'actions-gap'],
+  // The title is the BOLD body (#5483): a brand whose body weights stop short of `strong` gets the boldest it has.
+  typeWeight: { group: 'body', intent: 'bold', keys: ['title-type'] },
 
   anatomy: {
     root: 'container',
@@ -209,7 +212,7 @@ export const banner: ComponentDef = {
         characters: 'x',
         presentWhen: { tone: ['info', 'success', 'warning', 'danger'] },
       },
-      // The solid form of FieldMessage's glyph per status (#2925, owner decision Q2 A, 2026-12-19: the banner draws `status-<tone>-solid`; FieldMessage, Toast and Progress stay on the line forms), each named for its tone (#5123): the
+      // The solid form of FieldMessage's glyph per status (#2925, owner decision Q2 A, 2026-12-19: the banner draws `status-<tone>-solid`; Toast followed on #5483 and FieldMessage and Progress stay on the line forms), each named for its tone (#5123): the
       // exclamation in a triangle for a warning and in a circle for danger, the field convention (owner decision Q-N3 B,
       // 2026-12-07). Until #5123 the two were the other way round.
       // ONE TEMPLATED PART (#2797, owner decision Q3 A, 2026-12-20: no value-to-glyph map). `resolveGlyph` fills `{tone}`
@@ -261,7 +264,7 @@ export const banner: ComponentDef = {
         crossAxisFill: true,
         paddingTop: 'title-offset',
         children: ['title'],
-        note: 'The title\'s row, padded down so its first line centers on the glyph.',
+        note: 'The title\'s row. The glyph centers on its first line.',
       },
       title: {
         kind: 'text',

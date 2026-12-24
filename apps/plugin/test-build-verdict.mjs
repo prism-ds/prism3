@@ -1160,6 +1160,89 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
   await page.close();
 }
 
+// ── #6323, #6329: a run's result and the drawer's read are heard while the drawer is open, and in the minimized strip ──
+//
+// The polite lines rode in the top bar. The open Updates drawer holds everything before it `inert`, and the minimized
+// strip hides the frame, so in both the words changed outside the accessibility tree and nobody heard them. ACTUAL is every
+// change of a polite region that is drawn and not inert as it changes, and that was in the page before it changed.
+// EXPECTED is the words, literals, that the panel already shows or says elsewhere.
+//
+// MUTATIONS, each failing here by name:
+//   · the lines appended to `bar` again (`frame.ts`) → `#6323 a failed run …`, `#6323 a finished run …`, `#6329 …`.
+//   · `live.textContent = …` dropped where the read lands (`shell/update-file.ts`) → `#6323 a file that can't be read …`
+//     and `#6323 the read …`.
+{
+  const listen = (page) => page.evaluate(() => {
+    const known = new Set(document.querySelectorAll('[role="status"], [role="alert"], [aria-live]'));
+    window.__heard = [];
+    new MutationObserver((ms) => {
+      for (const r of new Set(ms.map((m) => (m.target.nodeType === 1 ? m.target : m.target.parentElement)?.closest('[role="status"], [role="alert"], [aria-live]')))) {
+        if (r && known.has(r) && r.isConnected && !r.closest('[inert]') && r.checkVisibility() && r.textContent.trim()) window.__heard.push(r.textContent.trim());
+      }
+      for (const r of document.querySelectorAll('[role="status"], [role="alert"], [aria-live]')) known.add(r);
+    }).observe(document.body, { childList: true, characterData: true, subtree: true });
+  });
+  const heard = async (page, words) => {
+    await page.waitForFunction((w) => window.__heard.includes(w), words, { timeout: 5000 }).catch(() => {});
+    return page.evaluate(() => window.__heard.splice(0));
+  };
+  const FILE = { type: 'file-sets', present: ['button', 'tag'], setUp: true, queued: [], due: { button: { state: 'due', reason: 'definition' }, tag: { state: 'due', reason: 'definition' } } };
+  const row = (def, hash) => ({ def, hash, members: 12, update: 4, add: 0, drop: 0, handEdited: 0, noBaseline: 0, blocked: false, upToDate: false });
+  const CHECK = { type: 'update-check', previewHash: 'H-6323', missing: [], refused: [], sets: [row('button', 'a'), row('tag', 'b')] };
+  const openDrawer = async (page) => {
+    await hooks.click(page.locator('[data-p3="update-file"]'), { timeout: 4000 });
+    await hooks.need(page, '[data-p3="update-checking"]');
+    await listen(page);
+  };
+
+  const RUNS = [
+    ['a failed run', { ok: false, headline: '✗ Update failed', summary: 'Figma refused the write.', lines: ['Figma refused the write.'] }, 'Update file failed: Figma refused the write.'],
+    ['a finished run', { ok: true, headline: '✓ 2 sets updated', summary: '2 sets updated.', lines: ['2 sets updated.'] }, 'Update file finished.'],
+  ];
+  for (const [what, result, words] of RUNS) {
+    const { page, errors } = await openPanel();
+    await openDrawer(page);
+    await post(page, FILE);
+    const read = await heard(page, 'Updates, 2 due');
+    if (result.ok) ok(read.includes('Updates, 2 due'), `#6323 the read an opened drawer waits for says what is due once it lands: heard ${JSON.stringify(read)}`);
+    await hooks.need(page, '[data-p3="update-due-row"]');
+    await post(page, CHECK);
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-go"]')?.disabled === false, null, { timeout: 5000 }).catch(() => {});
+    await hooks.click(page.locator('[data-p3="update-go"]'), { timeout: 4000 });
+    await hooks.need(page, '[data-p3="update-run-row"]');
+    await page.evaluate(() => { window.__heard.length = 0; });
+    await post(page, { type: 'component-update-result', ...result });
+    const said = await heard(page, words);
+    ok(said.includes(words) && await page.locator('[data-p3="update-drawer"]').count() === 1,
+      `#6323 ${what} is heard with the Updates drawer still open: heard ${JSON.stringify(said)}, wanted ${JSON.stringify(words)}`);
+    ok(errors.length === 0, `#6323 ${what}: no console errors (${errors.slice(0, 2).join(' · ')})`);
+    await page.close();
+  }
+  {
+    const { page } = await openPanel();
+    await openDrawer(page);
+    await post(page, { type: 'file-sets', present: [], setUp: false, queued: [], due: {}, error: 'Figma closed the page' });
+    const words = 'Couldn’t read this file’s component sets. Close this and try again.';
+    const said = await heard(page, words);
+    ok(said.includes(words), `#6323 a file that can't be read is heard in the open drawer: heard ${JSON.stringify(said)}`);
+    await page.close();
+  }
+  {
+    const { page } = await openPanel();
+    await post(page, { type: 'ui-minimized', minimized: true });
+    await page.waitForFunction(() => document.documentElement.dataset.strip === 'true', null, { timeout: 5000 }).catch(() => {});
+    await listen(page);
+    const strip = await page.evaluate(() => document.documentElement.dataset.strip === 'true');
+    await post(page, { type: 'agent-started', id: 'm1', cmd: 'apply-theme' });
+    const start = await heard(page, 'Apply theme, Writing to Figma…');
+    await post(page, { type: 'apply-result', ok: false, headline: '✗ Apply failed', summary: 'The file is read-only.', lines: ['The file is read-only.'] });
+    const end = await heard(page, 'Apply theme failed: The file is read-only.');
+    ok(strip && start.includes('Apply theme, Writing to Figma…') && end.includes('Apply theme failed: The file is read-only.'),
+      `#6329 an agent's run is heard as it starts and as it ends in the minimized strip: strip ${strip}, start ${JSON.stringify(start)}, end ${JSON.stringify(end)}`);
+    await page.close();
+  }
+}
+
 // ── #2507: a run that ends with no verdict leaves the status line empty ─────────────────────────────
 //
 // Q194 keeps a finish on the line until the next start, but a run that ends with no verdict of its own (an agent
@@ -2077,23 +2160,30 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     await page.close();
   }
 
-  // 2. A blob `brandTheme` rejects: dropped silently before.
-  {
+  // 2. A blob `brandTheme` rejects: dropped silently before. One with a value of the wrong type is the same case: the panel says
+  // which field, and a brand chosen here can be written over it. MUTATION: `assertBrandTypes` not called → `… rejected (name)`.
+  const REJECTED = [
+    { label: 'rejected', edit: { modes: ['light', 'bogus'] }, says: "'bogus'", kept: 'bogus' },
+    { label: 'rejected (name)', edit: { name: 2026 }, says: 'name: 2026', kept: 'name: 2026' },
+    { label: "rejected (a mode's brand)", edit: { customModes: [{ name: 'night', base: 'dark', brand: 7 }] }, says: 'customModes[0].brand: 7', kept: 'brand: 7' },
+    { label: 'rejected (a mode that is no object)', edit: { customModes: [7] }, says: 'customModes[0]: 7', kept: 'customModes' },
+  ];
+  for (const c of REJECTED) {
     const { page, errors } = await openPanel();
     await capture(page);
-    await post(page, { type: 'restore-input', input: { ...base, id: 'rejected-brand', modes: ['light', 'bogus'] } });
+    await post(page, { type: 'restore-input', input: { ...base, id: 'rejected-brand', ...c.edit } });
     await page.waitForFunction(() => /didn't resolve/.test(document.querySelector('[data-p3="error-bar"]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
     const off = await read(page);
-    ok((off.bar ?? '').includes("This file's saved brand didn't resolve") && (off.bar ?? '').includes("'bogus'"),
-      `#1994 rejected: the error bar says the file's brand did not resolve and names the refused mode — read ${JSON.stringify((off.bar ?? '').slice(0, 140))}`);
+    ok((off.bar ?? '').includes("This file's saved brand didn't resolve") && (off.bar ?? '').includes(c.says),
+      `#1994 ${c.label}: the error bar says the file's brand did not resolve and names what was refused — read ${JSON.stringify((off.bar ?? '').slice(0, 140))}`);
     // Owner copy by kind: only a LOAD ends this one, so the bar says "loads", and the tooltip is the one wording.
     const hint = off.hint;
     ok((off.bar ?? '').includes('are off until a brand loads.') && hint === "Off until a brand loads. This file's saved brand didn't open, and writing now would put the demo brand over it.",
-      `#2007 rejected: the bar says the writes are off "until a brand loads", and the tooltip is the one approved wording — bar ${JSON.stringify((off.bar ?? '').slice(-110))}, tooltip ${JSON.stringify(hint)}`);
-    ok(allOff(off), `#1994 rejected: Update file's action and Clean up's Delete are off — ${JSON.stringify(off)}`);
+      `#2007 ${c.label}: the bar says the writes are off "until a brand loads", and the tooltip is the one approved wording — bar ${JSON.stringify((off.bar ?? '').slice(-110))}, tooltip ${JSON.stringify(hint)}`);
+    ok(allOff(off), `#1994 ${c.label}: Update file's action and Clean up's Delete are off — ${JSON.stringify(off)}`);
     const t = await tryWrites(page);
     ok(t.deleteOff === true && t.posted.length === 0,
-      `#1994 rejected: nothing reaches the plugin, Clean up's Delete included — Delete off ${t.deleteOff}, posted ${JSON.stringify(t.posted)}`);
+      `#1994 ${c.label}: nothing reaches the plugin, Clean up's Delete included — Delete off ${t.deleteOff}, posted ${JSON.stringify(t.posted)}`);
     // A demo EDIT rebuilds cleanly, and must not turn the writes back on: only a brand loading does.
     // The tempo chips moved from the legacy Motion page to the Depth & motion tab in UI redesign S9.2, and to the
     // Motion tab when #4571 split it (Q-ME3 A).
@@ -2104,23 +2194,23 @@ const OFF_HINT = "Off until a brand loads. This file's saved brand didn't open, 
     await page.waitForTimeout(300);
     const after = await read(page);
     ok(edited && allOff(after),
-      `#1994 rejected: a demo edit does not turn the writes back on — edited ${edited}, ${JSON.stringify(after)}`);
+      `#1994 ${c.label}: a demo edit does not turn the writes back on — edited ${edited}, ${JSON.stringify(after)}`);
     const ex = await exportBrief(page);
-    ok(ex.off === false && !!ex.file && ex.file.name === 'rejected-brand.design.md' && ex.file.text.includes('bogus')
+    ok(ex.off === false && !!ex.file && ex.file.name === 'rejected-brand.design.md' && ex.file.text.includes(c.kept)
       && (ex.note ?? '').includes("This is the file's saved brand"),
-      `#1994 rejected: Export design.md writes the file's brand that failed, and says so — file ${JSON.stringify(ex.file?.name ?? null)}, names bogus ${!!ex.file?.text.includes('bogus')}, note ${JSON.stringify(ex.note)}`);
+      `#1994 ${c.label}: Export design.md writes the file's brand that failed, and says so — file ${JSON.stringify(ex.file?.name ?? null)}, keeps it ${!!ex.file?.text.includes(c.kept)}, note ${JSON.stringify(ex.note)}`);
     const tk = await exportTokensTry(page);
-    ok(tokensOff(tk), `#2007 rejected: Export's Design tokens is off, with the reason, and a forced click downloads nothing — ${JSON.stringify(tk)}`);
+    ok(tokensOff(tk), `#2007 ${c.label}: Export's Design tokens is off, with the reason, and a forced click downloads nothing — ${JSON.stringify(tk)}`);
     // A LOAD is what turns them back on (review of #2007: untested for this kind until now).
     const example = await chooseExample(page);
     const on = await read(page);
-    ok(on.bar === null && allOn(on), `#2007 rejected: choosing an example (${JSON.stringify(example)}) turns the writes back on and clears the bar — ${JSON.stringify(on)}`);
+    ok(on.bar === null && allOn(on), `#2007 ${c.label}: choosing an example (${JSON.stringify(example)}) turns the writes back on and clears the bar — ${JSON.stringify(on)}`);
     await page.evaluate(() => { window.__writes = []; });
     await applyNow(page);
     const posted = await writes(page);
     ok(posted.length === 1 && posted[0].type === 'apply-theme' && posted[0].id === example,
-      `#2007 rejected: after the example choice, Update file posts that example once — chose ${JSON.stringify(example)}, posted ${JSON.stringify(posted)}`);
-    ok(errors.length === 0, `#1994 rejected: no console errors (${errors.slice(0, 2).join(' · ')})`);
+      `#2007 ${c.label}: after the example choice, Update file posts that example once — chose ${JSON.stringify(example)}, posted ${JSON.stringify(posted)}`);
+    ok(errors.length === 0, `#1994 ${c.label}: no console errors (${errors.slice(0, 2).join(' · ')})`);
     await page.close();
   }
 
@@ -2637,9 +2727,9 @@ for (const w of [1280, 380]) {
   await hooks.click(page.locator('[data-p3="curve-add"]'));
   await hooks.need(page, '[data-p3="curve-row"]');
   // A track override, from the stage's timeline: toast enter's transform slides 32px.
+  await hooks.click(page.locator('[data-p3="motion-tile"][data-preset="fade"]'));
   if (narrow) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
-  await hooks.need(page, '[data-p3="motion-stage-preset"]');
-  await hooks.selectOption(page.locator('[data-p3="motion-stage-preset"]'), 'fade');
+  await hooks.need(page, '[data-p3="motion-stage-preset"][data-preset="fade"]');
   if (await page.locator('[data-p3="motion-used-by-menu"]').count()) await hooks.selectOption(page.locator('[data-p3="motion-used-by-menu"]'), 'toast/enter');   // a narrow pane's menu (Q-MO10 A)
   else await hooks.click(page.locator('[data-p3="motion-used-by-chip"]', { hasText: 'Toast enter' }));
   await hooks.click(page.locator('[data-p3="motion-timeline-row"][data-motion-track="toast.transform"] [data-p3="motion-timeline-edit"]'));

@@ -142,7 +142,7 @@ ok(twice.members === 1 && twice.unread.some((u) => u.startsWith('Two variants ar
 const plain = await readSet(node('COMPONENT', 'Card', { layoutMode: 'NONE', width: 200, height: 100, fills: [{ type: 'IMAGE', visible: true }, { type: 'GRADIENT_LINEAR', visible: true, gradientStops: [{ position: 0, color: { r: 0, g: 0, b: 0, a: 1 }, boundVariables: { color: varOf('v2') } }, { position: 1, color: { r: 0, g: 0, b: 0, a: 0 } }] }] }));
 is([plain.axes, plain.members, plain.missing, values(plain, 'root', {})], [[], 1, { count: 0, some: [] }, { height: { raw: '100', px: 100 }, width: { raw: '200', px: 200 } }], 'single/a component with no variants');
 is(roles(plain, 'root', {}), { fill: [{ raw: 'image' }, { gradient: 'linear', stops: [{ at: 0, color: { variable: 'Brand/Main', id: 'v2' } }, { at: 1, color: { raw: '#000000 0%' } }] }] }, 'single/an image is called one, and a gradient names each stop');
-ok(Object.keys(CANNOT_KNOW).length === 7 && NOT_READ.length === 7, 'the lists of what a read can\'t know and leaves out are stated');
+ok(Object.keys(CANNOT_KNOW).length === 7 && NOT_READ.length === 8, 'the lists of what a read can\'t know and leaves out are stated');
 
 // #6222's review: a component whose variants differ in ways a first reading missed. Each was a wrong value with nothing marked.
 console.log('\nvariants that differ in kind, and values a layer adds to\n');

@@ -20338,21 +20338,6 @@
             }
           }
         },
-        "menu-item": {
-          "keys": [
-            "ring-offset"
-          ],
-          "parts": {
-            "focusRing": {
-              "members": 3,
-              "where": {
-                "state": [
-                  "focus-visible"
-                ]
-              }
-            }
-          }
-        },
         "pagination-item": {
           "keys": [
             "ring-offset"
@@ -20425,21 +20410,6 @@
           "parts": {
             "focusRing": {
               "members": 8,
-              "where": {
-                "state": [
-                  "focus-visible"
-                ]
-              }
-            }
-          }
-        },
-        "tab-item": {
-          "keys": [
-            "ring-offset"
-          ],
-          "parts": {
-            "focusRing": {
-              "members": 6,
               "where": {
                 "state": [
                   "focus-visible"
@@ -20534,6 +20504,21 @@
           ],
           "parts": {}
         },
+        "menu-item": {
+          "keys": [
+            "ring-offset"
+          ],
+          "parts": {
+            "focusRing": {
+              "members": 3,
+              "where": {
+                "state": [
+                  "focus-visible"
+                ]
+              }
+            }
+          }
+        },
         "nav-item": {
           "keys": [
             "ring-offset"
@@ -20541,6 +20526,21 @@
           "parts": {
             "focusRing": {
               "members": 12,
+              "where": {
+                "state": [
+                  "focus-visible"
+                ]
+              }
+            }
+          }
+        },
+        "tab-item": {
+          "keys": [
+            "ring-offset"
+          ],
+          "parts": {
+            "focusRing": {
+              "members": 6,
               "where": {
                 "state": [
                   "focus-visible"
@@ -20791,21 +20791,6 @@
             }
           }
         },
-        "menu-item": {
-          "keys": [
-            "ring-width"
-          ],
-          "parts": {
-            "focusRing": {
-              "members": 3,
-              "where": {
-                "state": [
-                  "focus-visible"
-                ]
-              }
-            }
-          }
-        },
         "pagination-item": {
           "keys": [
             "ring-width"
@@ -20929,21 +20914,6 @@
           "parts": {
             "focusRing": {
               "members": 8,
-              "where": {
-                "state": [
-                  "focus-visible"
-                ]
-              }
-            }
-          }
-        },
-        "tab-item": {
-          "keys": [
-            "ring-width"
-          ],
-          "parts": {
-            "focusRing": {
-              "members": 6,
               "where": {
                 "state": [
                   "focus-visible"
@@ -23001,14 +22971,10 @@
         },
         "menu-item": {
           "keys": [
-            "icon"
+            "line"
           ],
           "parts": {
-            "checkGlyph": {
-              "members": 15,
-              "where": {}
-            },
-            "chevronGlyph": {
+            "chevronCell": {
               "members": 5,
               "where": {
                 "intent": [
@@ -23019,11 +22985,7 @@
                 ]
               }
             },
-            "indicatorCell": {
-              "members": 15,
-              "where": {}
-            },
-            "leadingVisual": {
+            "leadCell": {
               "members": 15,
               "where": {}
             },
@@ -23825,6 +23787,36 @@
             "size.x-small"
           ],
           "parts": {}
+        },
+        "menu-item": {
+          "keys": [
+            "icon"
+          ],
+          "parts": {
+            "checkGlyph": {
+              "members": 15,
+              "where": {}
+            },
+            "chevronGlyph": {
+              "members": 5,
+              "where": {
+                "intent": [
+                  "default"
+                ],
+                "type": [
+                  "submenu"
+                ]
+              }
+            },
+            "indicatorCell": {
+              "members": 15,
+              "where": {}
+            },
+            "leadingVisual": {
+              "members": 15,
+              "where": {}
+            }
+          }
         },
         "pagination-item": {
           "keys": [
@@ -27033,6 +27025,17 @@
             }
           }
         },
+        "banner": {
+          "keys": [
+            "title-offset"
+          ],
+          "parts": {
+            "titleBox": {
+              "members": 10,
+              "where": {}
+            }
+          }
+        },
         "button": {
           "keys": [
             "inset.flush"
@@ -27628,8 +27631,7 @@
         "banner": {
           "keys": [
             "content-gap",
-            "link-gap",
-            "title-offset"
+            "link-gap"
           ],
           "parts": {
             "bodyRow": {
@@ -27637,10 +27639,6 @@
               "where": {}
             },
             "textColumn": {
-              "members": 10,
-              "where": {}
-            },
-            "titleBox": {
               "members": 10,
               "where": {}
             }
@@ -31827,6 +31825,17 @@
     "type.body.md.strong": {
       "type": "typography",
       "components": {
+        "banner": {
+          "keys": [
+            "title-type"
+          ],
+          "parts": {
+            "title": {
+              "members": 10,
+              "where": {}
+            }
+          }
+        },
         "field-label": {
           "keys": [
             "size.large.bold.text"
@@ -34162,17 +34171,6 @@
             }
           }
         },
-        "banner": {
-          "keys": [
-            "title-type"
-          ],
-          "parts": {
-            "title": {
-              "members": 10,
-              "where": {}
-            }
-          }
-        },
         "button": {
           "keys": [
             "size.medium.filled.type",
@@ -35585,12 +35583,13 @@
         "icon.size.sm",
         "radius.md",
         "radius.none",
+        "space.0",
         "space.050",
         "space.150",
         "space.200",
         "space.550",
         "type.body.md.default",
-        "type.label.md.emphasis"
+        "type.body.md.strong"
       ],
       "declaredNotDrawn": [
         "space.550"
@@ -37371,9 +37370,9 @@
         "color.interactive.neutral.text.pressed",
         "color.interactive.neutral.text.rest",
         "color.text.secondary",
-        "focus.ring.offset",
-        "focus.ring.width",
+        "focus.ring.offset-field",
         "icon.size.sm",
+        "icon.size.xs",
         "radius.md",
         "size.md.min-height",
         "space.0",
@@ -38503,8 +38502,7 @@
         "color.interactive.primary.text.hover",
         "color.interactive.primary.text.pressed",
         "color.interactive.primary.text.rest",
-        "focus.ring.offset",
-        "focus.ring.width",
+        "focus.ring.offset-field",
         "icon.size.2xs",
         "icon.size.sm",
         "icon.size.xs",
