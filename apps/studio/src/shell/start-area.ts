@@ -74,6 +74,8 @@ type Reading = Parameters<typeof scopeLine>[0];
 type StartState =
   | { readonly phase: 'pick' }
   | { readonly phase: 'scanning'; readonly reading: Reading | null }
+  /** #4869, the web: a scan was chosen and the review is still on its way. */
+  | { readonly phase: 'opening' }
   | { readonly phase: 'review'; readonly partial: boolean; readonly source: 'scan' | 'import'; readonly fileName: string | null; readonly report: FileFactsReport; readonly review: Review; readonly check: DraftCheck | null; readonly refused?: string }
   /** #5345 step 3: a brand was added to the file; says what it holds and what it could not. */
   | { readonly phase: 'added'; readonly added: Added }
@@ -152,10 +154,16 @@ export const startHostMessage = (m: ({ kind: 'scan-progress' } & Reading) | { ki
 };
 const review = (raw: unknown, source: 'scan' | 'import', fileName: string | null, partial = false): void => {
   if (reviewView()) { reviewed(raw, source, fileName, partial); return; }
-  // The web fetches the review's part of the page (#4869), which "Open a scan" already asked for when it was pressed.
+  // The web fetches the review once the page has loaded (#4869). Until it is here, Start says it is reading.
   const mine = ++readGen;
+  set({ phase: 'opening' });
   loadReviewView().then(() => { if (mine === readGen) reviewed(raw, source, fileName, partial); },
-    (e) => { console.error('start: the review did not load', e); if (mine === readGen) set({ phase: 'error', source, message: START_COPY.reviewMissing }); });
+    (e) => {
+      console.error('start: the review did not load', e);
+      if (mine !== readGen) return;
+      // A page from before a deploy can't link the new file, and asking again won't change that: only a reload does.
+      set({ phase: 'error', source, message: e instanceof SyntaxError ? START_COPY.reviewOutdated : START_COPY.reviewMissing });
+    });
 };
 const reviewed = (raw: unknown, source: 'scan' | 'import', fileName: string | null, partial: boolean): void => {
   const r = reviewView()!.reviewOfReport(raw, fileName);
@@ -204,14 +212,14 @@ export const mountStart = (into: HTMLElement, lend: StartLend, cl: (() => void)[
       : row ? row.querySelectorAll<HTMLElement>(`[data-p3="${had!.getAttribute('data-p3')}"]`)[within] ?? row.querySelector('summary') : again();
     to?.focus({ preventScroll: true });
     if (caret && to instanceof HTMLTextAreaElement) to.setSelectionRange(...caret);
-    if (!held || into.contains(document.activeElement) || (from !== 'scanning' && shown !== 'scanning') || from === shown) return;
-    const next = { scanning: 'review-stop', review: 'review-title', error: 'review-scan-again', pick: 'review-from-file', added: 'review-title' }[shown];
+    if (!held || into.contains(document.activeElement) || ![from, shown].some((x) => x === 'scanning' || x === 'opening') || from === shown) return;
+    const next = { scanning: 'review-stop', opening: 'review-title', review: 'review-title', error: 'review-scan-again', pick: 'review-from-file', added: 'review-title' }[shown];
     page.querySelector<HTMLElement>(`[data-p3="${next}"]`)?.focus();
   };
   const tier = new MutationObserver(() => { if (!foot.hidden) place(); });
   if (frame) tier.observe(frame, { attributes: true, attributeFilter: ['data-w'] });
   listeners.add(draw);
-  cl.push(() => { tier.disconnect(); listeners.delete(draw); waiting = null; readGen++; adding = false; scopes?.destroy(); scopes = null; });
+  cl.push(() => { tier.disconnect(); listeners.delete(draw); waiting = null; readGen++; adding = false; if (state.phase === 'opening') state = { phase: 'pick' }; scopes?.destroy(); scopes = null; });
   draw();
 };
 
@@ -228,6 +236,10 @@ const render = (lend: StartLend): Node[] => {
     line.setAttribute('role', 'status');
     reads = [(t) => { line.textContent = t; }];
     out.push(line, row('p3-review-actions', [stopButton('review-stop', lend.stopScan)]));
+  } else if (state.phase === 'opening') {
+    const line = hook(h('p', 'p3-review-line', START_COPY.reading), 'review-opening');
+    line.setAttribute('role', 'status');
+    out.push(line);
   } else if (state.phase === 'error') {
     const line = hook(h('p', 'p3-review-line', state.message), 'review-error');
     line.setAttribute('role', 'alert');
@@ -470,7 +482,7 @@ const hostSources = (lend: StartLend): Node[] => {
   input.accept = '.json,application/json';
   input.setAttribute('aria-label', START_COPY.openScan);
   const open = btn('review-open-scan', START_COPY.openScan, 'p3-btn p3-btn-primary');
-  open.onclick = () => { loadReviewView().catch(() => {}); input.click(); };   // a load that fails is said once a file is picked
+  open.onclick = () => input.click();
   input.onchange = () => {
     const f = input.files?.[0];
     if (!f) return;

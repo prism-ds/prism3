@@ -2,9 +2,9 @@
  * START'S REVIEW, DRAWN (#2075 S2; cut out of `start-area.ts` for #4869): what the scan found, the draft's preview, and every
  * pick as a row with its options. `start-area.ts` holds the session, the sources and the finish, and hands this a `ReviewDesk`.
  *
- * LOADED WHEN A SCAN IS OPENED, ON THE WEB. Only a scan reaches the review, so the web page leaves this module out, with the
- * review model it draws (`state/start-review.ts`, the engine's `file-seed.ts` and `file-review.ts`), and fetches it when
- * "Open a scan" is pressed (`start-review-slot.ts`, `web-start-review.ts`, `on-demand.mjs`). The plugin bundles it as before.
+ * A FILE OF ITS OWN ON THE WEB. Only a scan reaches the review, so the web page leaves this module out, with the
+ * review model it draws (`state/start-review.ts`, the engine's `file-seed.ts` and `file-review.ts`), and fetches it
+ * once the page is idle (`start-review-slot.ts`, `web-start-review.ts`, `on-demand.mjs`). The plugin bundles it as before.
  * So nothing the page draws first may import this module: `test-prod-bundle.ts` holds that on the deployed bundle.
  */
 import {

@@ -34063,34 +34063,55 @@ for (const host of ['web', 'figma']) {
     ok(false, `${where}: the case stopped — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
-// #4869: the web fetches the review when a scan is opened. Until then it asks for nothing; when the file can't be had, or is
-// another build's, Start says so in words and is still there. EXPECTED is typed here. MUTATIONS: the loader called as
-// `web-start-review.ts` loads → `… asks for nothing before`; the refusal dropped from `review` (`start-area.ts`) → `… can't be
-// fetched`; `seal` made a constant (`on-demand.mjs`) → `… another build's`.
-for (const [what, answer] of [
-  ["can't be fetched", (route) => route.abort()],
-  // What a page left open over a deploy gets: the part of a build whose names have moved.
-  ["is another build's", async (route) => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()).replace(/\$[0-9a-f]{12}\b/, '$000000000000') }); }],
-]) {
+// #4869: the web fetches the review as a file of its own once the page is idle. A scan then opens offline; one opened before the
+// file is here says Start is reading; a file that can't be had says so and is asked for again; and another build's asks for a
+// reload. EXPECTED is typed here. MUTATIONS: the idle fetch dropped (`web-start-review.ts`) → `… offline`; `set({ phase:
+// 'opening' })` dropped (`start-area.ts`) → `… late`; the retry's own address dropped → `… asked for again`; `seal` made a
+// constant (`on-demand.mjs`) → `… another build's`.
+for (const what of ['offline', 'late', 'refused', "another build's"]) {
   const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  const scan = () => hooks.setInputFiles(page.locator('[data-p3="review-scan-file"]'), { name: 'checkout-redesign.file-facts.json', mimeType: 'application/json', buffer: Buffer.from(FIXTURE_2075 ?? '{}') });
+  const here = (role) => page.waitForSelector(`[data-p3="${role}"]`, WAIT).then(() => true, () => false);
+  const gone = () => hooks.click(page.locator('[data-p3="review-over"]'));
   const asked = [];
+  let held = null, answer = (route) => route.continue();
   try {
-    await page.route(/\/dist\/start-review\.js/, (route) => { asked.push(route.request().url()); return answer(route); });
+    await page.route(/\/dist\/start-review\.js/, (route) => { asked.push(new URL(route.request().url()).search); return answer(route); });
+    if (what === 'late') answer = (route) => new Promise((go) => { held = () => { held = null; go(route.continue()); }; });
+    if (what === 'refused') answer = (route) => route.abort();
+    // What a page left open over a deploy gets: the file of a build whose names have moved.
+    if (what === "another build's") answer = async (route) => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()).replace(/\$[0-9a-f]{12}\b/, '$000000000000') }); };
+    await page.reload({ waitUntil: 'load' });
     await hooks.click(page.locator('[data-p3="rail-start"]'));
     await hooks.need(page, '[data-p3="review-open-scan"]');
-    const before = asked.length;
-    await hooks.setInputFiles(page.locator('[data-p3="review-scan-file"]'), { name: 'checkout-redesign.file-facts.json', mimeType: 'application/json', buffer: Buffer.from(FIXTURE_2075 ?? '{}') });
-    await hooks.need(page, '[data-p3="review-error"]', WAIT);
-    const said = (await readStart(page)).error;
-    await hooks.click(page.locator('[data-p3="review-over"]'));
-    await hooks.need(page, '[data-p3="review-open-scan"]');
-    ok(before === 0 && asked.length > 0, `#4869 a review that ${what}: the page asks for nothing before a scan is opened (${before}, then ${asked.length})`);
-    ok(said === 'The review didn’t load. Reload the page, then open the scan again.', `#4869 a review that ${what}: Start says so in words, and Start over brings the sources back (${JSON.stringify(said)})`);
-    const loose = errors.filter((e) => !e.startsWith('console.error'));   // the failed load is logged, by the browser and by Start
-    ok(loose.length === 0, `#4869 a review that ${what}: nothing is thrown past Start (${loose.join('; ')})`);
+    for (let i = 0; i < 100 && !asked.length; i++) await page.waitForTimeout(50);
+    ok(asked.length === 1 && asked[0] === '', `#4869 the review, ${what}: the page asks for it once by itself, before a scan is opened (${JSON.stringify(asked)})`);
+    if (what === 'offline') { await page.waitForLoadState('networkidle'); await ctx.setOffline(true); }
+    await scan();
+    if (what === 'offline') ok(await here('review-list') && asked.length === 1, '#4869 the review, offline: a scan opens with no network once the page has loaded');
+    if (what === 'late') {
+      const line = await here('review-opening') ? await page.locator('[data-p3="review-opening"]').evaluate((n) => [n.textContent, n.getAttribute('role')]) : null;
+      ok(JSON.stringify(line) === '["Reading this file","status"]', `#4869 the review, late: Start says it is reading until the file is here (${JSON.stringify(line)})`);
+      held?.();
+      ok(await here('review-list') && asked.length === 1, `#4869 the review, late: … then it opens, from the one fetch (${asked.length})`);
+    }
+    if (what === 'refused' || what === "another build's") {
+      const said = await here('review-error') ? (await readStart(page)).error : null;
+      const want = what === 'refused' ? 'The review didn’t load. Check your connection, then open the scan again.' : 'The review didn’t load. Reload the page, then open the scan again.';
+      ok(said === want, `#4869 the review, ${what}: Start says so in words (${JSON.stringify(said)})`);
+      await gone();
+      await hooks.need(page, '[data-p3="review-open-scan"]');
+    }
+    if (what === 'refused') {
+      answer = (route) => route.continue();
+      await scan();
+      ok(await here('review-list') && new Set(asked).size === asked.length, `#4869 the review, refused: it is asked for again at a new address, and opens (${JSON.stringify(asked)})`);
+    }
+    const loose = errors.filter((e) => !e.startsWith('console.error'));   // a failed load is logged, by the browser and by Start
+    ok(loose.length === 0, `#4869 the review, ${what}: nothing is thrown past Start (${loose.join('; ')})`);
   } catch (e) {
-    ok(false, `#4869 a review that ${what}: the case stopped — ${stopped(e)}`);
-  } finally { await ctx.close(); }
+    ok(false, `#4869 the review, ${what}: the case stopped — ${stopped(e)}`);
+  } finally { held?.(); await ctx.close(); }
 }
 // #6061: an opened scan that lacks a part the review draws is refused by name, and Start is still there afterwards; and a
 // review with choices in it asks the browser before the page is left. EXPECTED is typed here. MUTATIONS: the `PARTS` check

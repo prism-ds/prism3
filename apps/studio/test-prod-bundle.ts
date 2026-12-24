@@ -114,7 +114,7 @@ const PLUGIN_ONLY = ['src/shell/update-file.ts', 'src/shell/collisions.ts', 'src
 }
 
 // #4869: what the page leaves for later, or never reads. Each oracle is a sentence typed here, which its source must still hold.
-//   · Start's review and the engine's review model are in `dist/start-review.js`, fetched when a scan is opened. MUTATION:
+//   · Start's review and the engine's review model are in `dist/start-review.js`, fetched once the page is idle. MUTATION:
 //     `start-area.ts` importing `./start-review-view` → `carries none of Start's review`.
 //   · The handler for the plugin's host messages is in neither file: the web gets none. MUTATION: `entry.ts` passing
 //     `handleHostMessage` without its `PRISM3_HOST` gate → `carries no host message handler`.
