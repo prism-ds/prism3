@@ -79,6 +79,10 @@ radioDot: 70
 # Light only, as this seed is, so the high-contrast carve-out (Q3212.3 B) has nothing to act on here.
 secondaryTextGround: page
 
+# The brand ramps keep the classic shape (#5976, owner Q-BL3 B): this seed's values are the redesign's signed-off
+# ones, so its ramps stay as they were, value for value, and do not take the held strength new brands get.
+rampStrength: classic
+
 # The outline edge is subtle (#3346, owner E4 A): an outline control's resting edge is the lightest step of its label's
 # color that clears 3:1 on the page, the card, the dialog and `background.secondary`, so it reads like a field edge.
 # Hover and pressed match the label; selection marks (a selected tab's bar, a checked radio's ring) always do.

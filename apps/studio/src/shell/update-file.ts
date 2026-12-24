@@ -228,7 +228,9 @@ export const watchUpdateRun = (fn: (line: string | null) => void): (() => void) 
 export type AgentRunView = { readonly id: string; readonly title: string; readonly progress: { readonly done: number; readonly total: number } | null;
   readonly stopsAfter: 'set' | 'table' | null;
   /** #5823: the set it is on, by name, when it says; how long it has run; and a person's own write, never an agent's. */
-  readonly item: string | null; readonly clock: string; readonly own?: true };
+  readonly item: string | null; readonly clock: string; readonly own?: true;
+  /** #5621: how long ago it last moved, once it has counted some work and then said nothing for a minute. */
+  readonly moved?: string | null };
 
 /** #4992 S4: the last run as it ended: its reading (History's), and how each set the build queue added went. */
 export type RunEnd = { readonly reading: UpdateReading; readonly built: (id: string) => 'ok' | 'warn' | 'bad' | null };
@@ -773,14 +775,17 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         text.append(h('span', 'p3-upd-setname', x.name));
         if (x.out === 'held') text.append(hook(h('p', 'p3-sub p3-upd-setline p3-upd-heldline', x.line ?? UPDATE_COPY.held), 'update-held-line'));
         else if (x.line) text.append(hook(h('p', 'p3-sub p3-upd-setline', x.line), x.out === 'blocked' ? 'update-blocked-why' : 'update-run-setline'));
-        el.append(lead, tile, text);
+        // #6349: the name and its state share a line, or the state goes under the name, whose words stay whole.
+        const main = h('div', 'p3-upd-runmain');
+        main.append(text);
+        el.append(lead, tile, main);
         if (!x.out) {
           const word = state === 'done' ? (tone !== 'ok' ? UPDATE_COPY.rowTone[tone] : UPDATE_COPY.rowState.done)
             : state === 'running' ? (x.step === 'sets' && now?.fill && now.fill.total > 0 ? UPDATE_COPY.runVariants(Math.min(now.fill.done, now.fill.total), now.fill.total) : UPDATE_COPY.runState.updating)
               : UPDATE_COPY.rowState.waiting;
           const tag = hook(h('span', 'p3-upd-word', word), 'update-run-state');
           tag.dataset.state = state;
-          el.append(tag);
+          main.append(tag);
         }
         list.append(el);
       }
@@ -934,7 +939,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const mark = glyph('agent');
     mark.setAttribute('aria-hidden', 'true');
     const card = runCard({ role: 'update-agent-row', title: h('h3', 'p3-upd-runtitle', a.own ? a.title : UPDATE_COPY.agentRun(a.title)), bar, stop, ...(a.own ? {} : { mark }),
-      lines: [count, ...(say ? [hook(h('p', 'p3-sub p3-upd-runtext', say), 'update-agent-line')] : [])] });
+      lines: [count, ...(a.moved ? [hook(h('p', 'p3-sub p3-upd-runtext', a.moved), 'update-agent-moved')] : []), ...(say ? [hook(h('p', 'p3-sub p3-upd-runtext', say), 'update-agent-line')] : [])] });
     card.dataset.id = a.id;
     return card;
   };
@@ -2296,8 +2301,12 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const ae = layer.querySelector('[data-p3="update-agent-clock"]');
     const solo = lend.read().agent ?? lend.read().own;
     if (ae && solo) ae.textContent = solo.clock;
-    const shown = layer.querySelector('[data-p3="update-run-still"]') !== null;
-    if (!!n?.still !== shown) paint();
+    // #5621: the line's minutes change in place, so a paused run never repaints the drawer. Each line is its run card's, so on
+    // a tab that doesn't draw the card (History, Clean up) neither is wanted, and nothing there is repainted for it.
+    const lines = [['update-run-still', el ? n?.still : null], ['update-agent-moved', ae ? solo?.moved : null]] as const;
+    const at2 = lines.map(([k]) => layer.querySelector(`[data-p3="${k}"]`));
+    if (lines.some(([, t], i) => !!t !== !!at2[i])) { paint(); return; }
+    lines.forEach(([, t], i) => { if (t && at2[i]!.textContent !== t) at2[i]!.textContent = t; });
   };
   /** #4992 S3 (boards B3, B11): the run in the right rail. Expand at its top; a ring filled by the rows done, the count under
    *  it; the row running now (else what the step is doing) and the clock, down the rail; Stop at its foot. Rebuilt on each
