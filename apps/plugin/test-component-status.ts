@@ -14,7 +14,7 @@
  */
 import './fast-yield';
 import { EXAMPLE_BRANDS_JSON, type BrandInput } from '@prism3/engine';
-import { componentDefs, componentSpec, figmaAnatomySet, figmaVarName, planBoundVars, planEffectStyles, planPaintVars, planTextStyles, type AnatomyPlan, type ComponentDef } from '@prism3/engine/components';
+import { componentDefs, componentSpec, figmaAnatomySet, figmaVarName, planBoundVars, planComponentName, planEffectStyles, planPaintVars, planTextStyles, type AnatomyPlan, type ComponentDef } from '@prism3/engine/components';
 import { materializerFor } from './src/brand-def';
 import { SWAP_TARGET } from './src/build-deps';
 import { readFacts } from './src/component-facts';
@@ -24,7 +24,8 @@ import { readRecords } from './src/component-records';
 import type { RecordFacts } from './src/component-records-model';
 import { compareToDefinition, fingerprintOf, outOfDate, printText, statusLines, statusOf, STATUS_WORDS, type Status } from './src/component-status';
 import { applyComponentPlan, STAMP_KEY } from './src/write-components';
-import { BASELINE_KEY, UNPROVEN_KEY, UPDATING_KEY } from './src/member-baseline';
+import { BASELINE_KEY, UNPROVEN_KEY, UPDATING_KEY, baselineOf, snapshotMember, writeBaseline } from './src/member-baseline';
+import { DEPRECATED_MARK, RETAINED_KEY, handEditsOf, previewUpdate, type UpdateHost } from './src/update-plan';
 import { NS } from './src/persist-figma';
 import { hostOf } from './read-compare';
 import { makeShim, type Node, type Page } from './component-shim';
@@ -39,8 +40,8 @@ const defOf = (id: string): ComponentDef => componentDefs.find((d) => d.id === i
 const plansOf = (id: string, m: (d: ComponentDef) => ComponentDef): AnatomyPlan[] => figmaAnatomySet(m(defOf(id)), { swapTarget: SWAP_TARGET });
 const names = (p: AnatomyPlan['root']): string[] => [...(p.swapTarget ? [p.swapTarget] : []), ...(p.nestTarget ? [p.nestTarget] : []), ...p.children.flatMap(names)];
 type Built = { set: Node; shim: unknown };
-const build = async (id: string, m: (d: ComponentDef) => ComponentDef): Promise<Built> => {
-  const plans = plansOf(id, m), page: Page = { children: [] };
+const build = async (id: string, m: (d: ComponentDef) => ComponentDef, page: Page = { children: [] }): Promise<Built> => {
+  const plans = plansOf(id, m);
   const shim = makeShim({ vars: [...new Set([...plans.flatMap((p) => [...planBoundVars(p.root), ...planPaintVars(p.root)])])], styles: [...new Set(plans.flatMap((p) => planTextStyles(p.root)))],
     effects: [...new Set(plans.flatMap((p) => planEffectStyles(p.root)))], comps: [...new Set(plans.flatMap((p) => names(p.root)))], identities: true, page });
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- structural: the shim satisfies ComponentsApi
@@ -102,7 +103,8 @@ label.fills = [{ type: 'SOLID', visible: true, opacity: 1, color: { r: 1, g: 0, 
 
 // FROM ANOTHER FILE. This file's brand is not the library's, so it is never asked.
 const away = async (set: unknown): Promise<Read> => say(btn, plain, set);
-is(kinds(await away(asLibrary(btn.set, true))), ['edited', 'unknown library'], 'library/edited: its records name the edit, and its age can\'t be told');
+const inLibrary = await away(asLibrary(btn.set, true));
+is([kinds(inLibrary), inLibrary.records.edits, inLibrary.records.stamped, inLibrary.records.recorded], [['unknown library'], [], 576, 576], 'library/an edited one read from another file: can\'t tell, since its records hold ids this file doesn\'t have');
 is(kinds(await away(asLibrary(btn.set, false))), ['unknown unnamed'], 'library/no record: can\'t tell, never "no definition" or "edited"');
 bound.paddingLeft = keepBound; v.paddingLeft = keepPad; label.fills = keepFills;
 const lib = await away(asLibrary(btn.set, true));
@@ -132,7 +134,7 @@ const spare = async (change: (b: Built, m: Node) => void): Promise<string[]> => 
 const put = (m: Node, k: string, x: string): void => (m.setSharedPluginData as (n: string, k: string, v: string) => void)(NS, k, x);
 is(await spare((_, m) => put(m, BASELINE_KEY, '')), ['unknown unrecorded'], 'unrecorded/one variant with no record is enough');
 is(await spare((_, m) => put(m, UNPROVEN_KEY, '1')), ['unknown unrecorded'], 'unrecorded/a record taken as the variant stood proves nothing');
-is(await spare((b) => { for (const m of b.set.children as Node[]) { put(m, STAMP_KEY, ''); put(m, BASELINE_KEY, ''); } }), ['unknown unrecorded'], 'unrecorded/a component named as ours with no stamp');
+is(await spare((b) => { for (const m of b.set.children as Node[]) { put(m, STAMP_KEY, ''); put(m, BASELINE_KEY, ''); } }), ['unknown nameOnly'], 'nameOnly/a component with our name and no stamp: nobody knows who built it, and it says so');
 is(await spare((b, m) => { for (const x of b.set.children as Node[]) if (x === m) put(x, STAMP_KEY, ''); }), ['edited'], 'edited/one variant with no stamp among ours was added by hand');
 is(await spare((_, m) => put(m, UPDATING_KEY, '[]')), ['unknown partWay'], 'partWay/an update that stopped');
 is(await spare((b) => { (b.set.children as Node[]).pop(); }), ['unknown absent'], 'absent/a variant gone, which a person or a newer definition explains');
@@ -146,11 +148,70 @@ is(await spare((b) => { b.set.name = 'My badge'; }), ['unknown renamed'], 'renam
   is(statusOf(r.records, null).map((x) => x.is === 'unknown' && x.why), ['notCompared'], 'notCompared/no brand to compare with is no match');
 }
 
+// #6272's REVIEW: a wrong "matches", and a wrong "edited". Update file is asked about the same component where it can be.
+const check = async (b: Built, page: Page, id: string, m: (d: ComponentDef) => ComponentDef) => {
+  const a = b.shim as unknown as UpdateHost, host = { ...a, root: { ...(a as unknown as { root: object }).root, children: [page], findAllWithCriteria: () => page.children.filter((n) => n.type === 'COMPONENT_SET') } } as unknown as UpdateHost;
+  const t = { def: id, plans: plansOf(id, m) };
+  return { counts: (await previewUpdate(host, [t])).sets[0].counts, edited: (await handEditsOf(host, t))?.edited };
+};
+const values = (r: Read): string[][] => r.status.flatMap((s) => ('values' in s ? s.values.map((d) => [d.part, d.what, d.want, d.got, String(d.members)]) : []));
+{
+  const b = await build('button', plain), m = member(b, NAME.replace('leading icon=false', 'leading icon=true')), icon = (m.children as Node[]).find((c) => c.name === 'leadingVisual')!;
+  const art = { id: 'inner', name: 'vector', type: 'VECTOR' };
+  Object.defineProperty(icon, 'overrides', { configurable: true, value: [{ id: 'inner', overriddenFields: ['opacity', 'visible'] }] });
+  Object.defineProperty(icon, 'findAll', { configurable: true, value: (f: (x: unknown) => boolean) => [art].filter(f) });
+  const r = await say(b, plain);
+  is([kinds(r), values(r).filter((x) => x[1] === 'inside it')], [['unknown differs'], [['leadingVisual', 'inside it', 'as its own component has it', 'vector: opacity, visible', '1']]], 'differs/a layer hidden inside a nested icon is no match, and it says which');
+}
+{
+  const b = await build('badge', plain);
+  const defs = b.set.componentPropertyDefinitions as Record<string, unknown>;
+  Object.defineProperty(b.set, 'componentPropertyDefinitions', { configurable: true, value: { ...defs, 'Show ribbon#9:9': { type: 'BOOLEAN', defaultValue: false } } });
+  const r = await say(b, plain);
+  is([kinds(r), values(r)], [['unknown differs'], [['root', 'property Show ribbon', 'not there', 'boolean', '1']]], 'differs/a property somebody added is no match');
+}
+{
+  // One hover variant deleted: its neighbor's link leads nowhere. That's damage, and nobody edited the neighbor.
+  const page: Page = { children: [] }, b = await build('button', plain, page), hover = NAME.replace('state=rest', 'state=hover');
+  const kids = b.set.children as Node[]; kids.splice(kids.findIndex((c) => c.name === hover), 1);
+  const r = await say(b, plain), u = await check(b, page, 'button', plain);
+  is([kinds(r), r.records.damaged, r.records.edits, u.counts.handEdited], [['unknown damaged', 'unknown absent'], 1, [], 0], 'damaged/a link to a deleted variant is damage and not an edit, as Update file has it');
+}
+{
+  const b = await build('badge', plain), kids = b.set.children as Node[];
+  for (const m of kids.slice(0, 3)) m.opacity = 0.5;
+  const s = (await say(b, plain)).status[0] as Extract<Status, { is: 'edited' }>;
+  is([s.is, s.members, s.parts], ['edited', 3, [{ part: 'root', members: 3 }]], 'edited/one edit on three variants counts three');
+}
+{
+  // A layer somebody added, which an update then accepted: the record holds it, so only the comparison can say it.
+  const b = await build('badge', plain), m = (b.set.children as Node[])[0], from = (m.children as Node[])[0];
+  const more = Object.create(Object.getPrototypeOf(from), Object.getOwnPropertyDescriptors(from)) as Node;
+  Object.defineProperty(more, 'name', { configurable: true, enumerable: true, writable: true, value: 'ribbon' });
+  (m.children as Node[]).push(more);
+  writeBaseline(m as never, baselineOf(await snapshotMember(m)));
+  const r = await say(b, plain);
+  is([kinds(r), values(r).filter((x) => x[1] === 'part')], [['unknown differs'], [['ribbon', 'part', 'not there', 'present', '1']]], 'differs/a layer the definition doesn\'t have, which the record accepted, is no match');
+}
+{
+  // The brand's Sizes setting took a size, and an update kept one of its variants and marked it: nothing is left to do.
+  const b = await build('badge', plain), gone = (b.set.children as Node[]).at(-1)!, left = plansOf('badge', plain).filter((p) => planComponentName(p) !== gone.name);
+  const read = async (): Promise<RecordFacts> => readRecords(b.set, () => left);
+  is([(await read()).plan?.dropped, (await read()).retained], [[gone.name], []], 'retained/the premise: a variant the definition dropped is left to do');
+  gone.description = DEPRECATED_MARK; put(b.set, RETAINED_KEY, JSON.stringify([gone.name]));
+  const rec = await read(), spec = componentSpec(defOf('badge'), { def: plain(defOf('badge')) }), s = statusOf(rec, compareToDefinition(spec, specOfFacts(await readFacts(b.set, await hostOf(b.shim))), rec.retained));
+  is([s, rec.plan?.dropped, statusLines(s[0], 50).at(-1)], [[{ is: 'matches', retained: 1 }], [], '1 variant the definition no longer has is kept and marked deprecated.'], 'retained/one an update kept and marked is not older for good');
+}
+{
+  const swap = (x: object): unknown => ({ ...specOfFacts(clean.facts), properties: [{ name: 'Icon', type: 'INSTANCE_SWAP', ...x }] });
+  is(fingerprintOf(swap({ default: 'icon/check' }) as never).properties, fingerprintOf(swap({ unread: true }) as never).properties, 'print/a swap whose default can\'t be looked up in another file is not out of date');
+}
+
 // SOMEONE ELSE'S.
 const theirs = { ...clean.records, def: null, stamped: 0, recorded: 0 };
 is(statusOf(theirs, null), [{ is: 'none' }], 'none/a component of this file that Prism3 didn\'t make has no definition');
 is(statusOf({ ...theirs, remote: true }, null).map((x) => x.is === 'unknown' && x.why), ['unnamed'], 'library/no record and no name of ours: still can\'t tell, since nobody has measured whether records travel');
-is(Object.keys(STATUS_WORDS).length + Object.keys(STATUS_WORDS.why).length, 14, 'the words are all in one place: five statuses and eight reasons');
+is(Object.keys(STATUS_WORDS).length + Object.keys(STATUS_WORDS.why).length, 17, 'the words are all in one place: five statuses, ten reasons and the lines under a status');
 
 console.log(failed ? `\n❌ ${failed} FAILED — ${count} assertions executed` : `\n✅ ALL PASS — ${count} assertions executed`);
 process.exit(failed ? 1 : 0);

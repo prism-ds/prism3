@@ -726,6 +726,31 @@ const linkedLate = (def: string, m: HostMember, now: Baseline, plan: AnatomyPlan
   return baseline === m.baseline && left === m.left ? m : { ...m, baseline, ...(left ? { left } : {}) };
 };
 
+/**
+ * WHAT ON ONE MEMBER IS SOMEBODY'S EDIT, and what is damage: the one reading, for the check (`dryRunSet`) and for a component's
+ * status (`component-records.ts`), so the two can't disagree. `m` is the member with the links Prism3 added late.
+ *
+ * A DAMAGED MEMBER IS "TO UPDATE" FIRST (#2379 review): it draws other than its variables and frames say, which no
+ * record, matching or not, makes right. Its damaged parts are never kept as hand edits, so the update overwrites
+ * them; a hand edit anywhere else on it is still kept and reported.
+ *
+ * ITS REACTIONS (#2466). A DANGLING destination (a sibling replaced since they were written) is damage, as a drawn
+ * fault is: never a hand edit, never current, and the update writes them again from the plan.
+ */
+export const editsLeft = (def: string, stored: HostMember, now: Baseline, plan: AnatomyPlan | undefined, layers: ReadonlyMap<string, string>, plannedRx: ReadonlyMap<string, PlannedReaction[]>, ledger: readonly ComponentRename[] = COMPONENT_RENAMES) => {
+  const m = linkedLate(def, stored, now, plan, layers, ledger), damaged = m.drawn ?? [];
+  let edit = editsOn(m, now, plan, layers);
+  if (damaged.length && edit) {
+    const parts = damaged.map((f) => f.part);
+    const hit = (p: string): boolean => parts.some((d) => p === d || (d !== '.' && p.startsWith(`${d}/`)));
+    edit = { ...edit, changed: edit.changed.filter((p) => !hit(p)) };
+  }
+  const rx = plan ? memberReactions(plannedRx, plan, m) : null;
+  const rxv = rx ? reactionVerdict(rx.planned, rx.read) : { differs: false, dangling: false };
+  if (rxv.dangling && edit) edit = { ...edit, changed: edit.changed.filter((p) => p !== REACTIONS_PATH) };
+  return { m, edit, damaged, rx, rxv };
+};
+
 /** STORED, WHERE THE LINKS ARE ADDED (#5984): each member of `set` whose own record misses links Prism3 has added since
  *  gets them recorded. Every other member, and every path not proven, keeps its record. NEVER THROWS: a member left as it
  *  was is read the same way by the next check. */
@@ -924,25 +949,10 @@ export const dryRunSet = (defId: string, plans: AnatomyPlan[], read: HostSetView
     const plan = planned.get(l.target)!;
     if (!l.m.stamp) { states.push({ member: l.m.name, state: 'unstamped' }); continue; }
     const now = baselineOf(l.m.snap);
-    const m = linkedLate(defId, l.m, now, plan, layerMap, ledger);
+    const { m, edit, damaged, rx, rxv } = editsLeft(defId, l.m, now, plan, layerMap, plannedRx, ledger);
     if (m !== l.m) lateLinks = true;
-    let edit = editsOn(m, now, plan, layerMap);
     // One with a layer added by hand is left as it is, so nothing on it is redrawn.
     if (edit && m.updating && !m.left && !edit.added.length) partWay.push(m.name);
-    // A DAMAGED MEMBER IS "TO UPDATE" FIRST (#2379 review): it draws other than its variables and frames say, which no
-    // record, matching or not, makes right. Its damaged parts are never kept as hand edits, so the update overwrites
-    // them; a hand edit anywhere else on it is still kept and reported.
-    const damaged = m.drawn ?? [];
-    if (damaged.length && edit) {
-      const parts = damaged.map((f) => f.part);
-      const hit = (p: string): boolean => parts.some((d) => p === d || (d !== '.' && p.startsWith(`${d}/`)));
-      edit = { ...edit, changed: edit.changed.filter((p) => !hit(p)) };
-    }
-    // ITS REACTIONS (#2466). A DANGLING destination (a sibling replaced since they were written) is damage, as a drawn
-    // fault is: never a hand edit, never current, and the update writes them again from the plan.
-    const rx = memberReactions(plannedRx, plan, m);
-    const rxv = rx ? reactionVerdict(rx.planned, rx.read) : { differs: false, dangling: false };
-    if (rxv.dangling && edit) edit = { ...edit, changed: edit.changed.filter((p) => p !== REACTIONS_PATH) };
     const edited = !!edit && (edit.changed.length + edit.added.length + edit.removed.length > 0);
     // A LAYER ADDED OR REMOVED BY HAND outranks the damage (#2413): the apply skips such a member whatever else it
     // reads (its paths can no longer be trusted node by node, §5), so the dry run counts it with the members edited by

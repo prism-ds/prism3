@@ -60,7 +60,7 @@ export interface ReadSpec {
   id: string; name: string; kind: ComponentFacts['kind']; remote: boolean; whole: boolean; description?: string;
   members: number;
   /** Each variant read, by its name, with the parts it holds: a row speaks for several variants, and not all hold every part. */
-  variants: { name: string; parts: string[] }[];
+  variants: { name: string; parts: string[]; /** What this one sets on layers inside its nested components, by part. */ inside?: Record<string, string[]> }[];
   axes: ReadAxis[];
   /** Combinations of the axes' values with no variant. `null` where the list of variants may be cut short. */
   missing: { count: number; some: Record<string, string>[] } | null;
@@ -102,6 +102,7 @@ export const NOT_READ = [
   'A spacing, corner or stroke of 0 with no variable',
   'Whether a stroke sits inside, outside or across the edge',
   'Blend modes, masks, and the shape of a drawing',
+  'How far a layer is turned',
   'Letter spacing, case and paragraph spacing on text with no style',
   'Prototype interactions',
   'Values a nested component has of its own',
@@ -343,7 +344,7 @@ export const specOfFacts = (f: ComponentFacts, order?: Readonly<Record<string, r
 
   return {
     id: f.id, name: f.name, kind: f.kind, remote: f.remote, whole: f.whole, ...(f.description ? { description: f.description } : {}),
-    members: members.length, variants: members.map((m) => ({ name: m.name, parts: [...m.nodes.keys()] })), axes, missing, anatomy,
+    members: members.length, variants: members.map((m) => { const inside = [...m.nodes].filter(([, n]) => n.inside?.length); return { name: m.name, parts: [...m.nodes.keys()], ...(inside.length ? { inside: Object.fromEntries(inside.map(([p, n]) => [p, n.inside!])) } : {}) }; }), axes, missing, anatomy,
     redlineKey, redlines: rowsOf(members, redlineKey, geometry, (part, m) => ({ part, values: inOrder(m) })),
     typeKey, type: rowsOf(members, typeKey, type, (part, m) => ({ part, type: JSON.parse(m.get('type')!) as ReadValue })),
     colorKey, colors: rowsOf(members, colorKey, colors, (part, m) => ({ part, roles: Object.fromEntries([...m].map(([k, v]) => [k, JSON.parse(v)])) as Partial<Record<ReadRole, ReadPaint[]>> })),
