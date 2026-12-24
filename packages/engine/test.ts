@@ -60241,7 +60241,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   // #6505: HOW MUCH WORK A HELD RAMP IS. Each of its steps is searched for at 30 lightnesses, and each of those asks once how
   // far the gamut reaches, one cosine an answer. Counted, not timed, so no machine's speed is in it. EXPECTED, typed: about 1,200
   // cosines; it was 47,841 with the edge searched three times and the hue worked out at each of its 28 halvings. Mutations: the hold calling
-  // `most(L)` for itself again → 2,287 or more; `maxChroma` calling `inGamut` in its loop → over 16,000.
+  // `most(L)` for itself again → 1,720; `maxChroma` calling `inGamut` in its loop → 17,919.
   {
     const cos = Math.cos;
     let n = 0;
