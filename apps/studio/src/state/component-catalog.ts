@@ -22,12 +22,11 @@
  * to supply and is left out; a set never nests itself. Direct nests only, in first-seen order.
  *
  * WHY THE DEFINITIONS ARE HANDED IN. One reference to `componentDefs` in the web bundle carries every definition's
- * prose (about 35 KB gzip), so this module imports only their TYPES. Two callers hand them in:
- *   · the plugin's iframe entry (`apps/plugin/src/ui/component-catalog.ts`) computes the catalog from the
- *     definitions it already bundles and provides it here (`provideCatalog`) before the studio boots;
- *   · `apps/studio/gen-component-catalog.ts` computes it at build time and writes the web's copy as data
- *     (`component-catalog-data.ts`, T1); `test-component-catalog.ts` fails while that copy is stale, and
- *     `vercel-ignore-check.mjs` fails by name if a definition module enters the web bundle.
+ * prose (about 35 KB gzip), so this module imports only their TYPES. `apps/studio/gen-component-catalog.ts` hands them in: it
+ * computes the catalog at build time and writes it as data (`component-catalog-data.ts`, T1). `test-component-catalog.ts`
+ * fails while that copy is stale, and `vercel-ignore-check.mjs` fails by name if a definition module enters the web bundle.
+ * The plugin's iframe entry (`apps/plugin/src/ui/component-catalog.ts`) provides the same data with each definition's
+ * Queue tile (`provideCatalog`) before the studio boots: computed there, it held the panel's first paint back (#6130).
  */
 import type { ComponentDef, AnatomyPlan } from '@prism3/engine/components';
 import type { TileGlyph } from '@prism3/engine';
@@ -116,14 +115,13 @@ export const buildableSets = (c: Catalog): CatalogEntry[] => c.filter((e) => e.b
 export const unbuildableSets = (c: Catalog): CatalogEntry[] => c.filter((e) => !e.buildable);
 
 // ── the plugin's copy ───────────────────────────────────────────────────────────────────────────────
-// The plugin computes the catalog from the definitions it bundles and hands it here before `main.ts` evaluates
+// The plugin adds the Queue tiles to the generated catalog and hands it here before `main.ts` evaluates
 // (`apps/plugin/src/ui/entry.ts` imports its provider first). The web never provides one: it reads the generated data.
 let provided: Catalog | null = null;
-/** Set the catalog the plugin computed. */
+/** Set the plugin's catalog. */
 export const provideCatalog = (c: Catalog): void => { provided = c; };
 /** The catalog the plugin provided, or `null` when none was (the web, or a plugin entry that forgot). */
 export const providedCatalog = (): Catalog | null => provided;
-/** The catalog this host lists (UI redesign S8.2, moved from `main.ts`): the plugin's own computation, or the web's
- *  generated copy. `PRISM3_HOST` is a build-time define, so each bundle keeps one branch; the generated copy is data
- *  only, so the plugin bundle drops it. */
+/** The catalog this host lists (UI redesign S8.2, moved from `main.ts`): the one the plugin provided, or the web's
+ *  generated copy. `PRISM3_HOST` is a build-time define, so each bundle keeps one branch. */
 export const componentCatalog = (): Catalog => (PRISM3_HOST === 'figma' ? provided ?? [] : COMPONENT_CATALOG_DATA);
