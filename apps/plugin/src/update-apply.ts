@@ -1883,7 +1883,7 @@ const isIdle = (o: SetOutcome): boolean => !o.refused && !o.stopped && o.skipped
 /** #3711 (Q-UF3 A): `completed` is true when the run went through every set it was given: none stopped, none refused or
  *  left not updated, and no stop asked for. A run that wrote every set and left some to check is `completed` and not
  *  `ok`: Update file's run goes on past it as a warning, as a To add step with problems does (#3308). */
-export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean; headline: string; summary: string; lines: string[]; causes: Cause[]; sets: number } => {
+export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean; headline: string; summary: string; lines: string[]; causes: Cause[]; sets: number; look?: true } => {
   if (r.refusedAll) {
     const lines = [`Nothing was updated: ${r.refusedAll}.`];
     return { ok: false, completed: false, headline: '✗ update refused', summary: lines.join('\n'), lines, causes: [runCause('✗ update refused', r.refusedAll)], sets: 0 };
@@ -2114,6 +2114,7 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
   // #4954 review B2: a completed run with a set left to draw is not `ok`, as a run with a set to check is not (#3711):
   // its `⚠` headline reads as a warning, and the run goes on (`completed`).
   const ok = !stopped && !r.halted && !failed.length && !refused && !toDraw && !notPlaced && !iconFaults.length && !refusedFrames.length;
+  const breaking = breakingClause(r.outcomes);
   // #5144: a table left unplaced is never a bare ✓: the mark turns ⚠ and the clause says how many.
   const unplacedClause = notPlaced ? ` · ${n(r.unplacedTables!.length, 'table')} not placed` : '';
   const headMark = notPlaced || iconFaults.length || refusedFrames.length ? headline.replace(/^✓/u, '⚠') : headline;
@@ -2122,5 +2123,7 @@ export const applyVerdict = (r: ApplyResult): { ok: boolean; completed: boolean;
   const head = !framesClause ? headMark : /^⚠ (already up to date|No changes found)$/u.test(headMark) ? `⚠ ${framesClause}` : `${headMark} · ${framesClause}`;
   // #4100: icons removed beside other work are never left out of the headline.
   const iconClause = icons?.removed.length && !headline.includes(RETIRE_COPY.head(icons.removed.length)) ? ` · ${RETIRE_COPY.head(icons.removed.length)}` : '';
-  return { ok, completed, headline: `${head}${unplacedClause}${iconClause}${held ? ` · ${n(held, 'set')} kept edits over changes` : ''}${breakingClause(r.outcomes)}`, summary: lines.join('\n'), lines, causes: ok ? [] : mergeCauses(causes), sets: written };
+  return { ok, completed, headline: `${head}${unplacedClause}${iconClause}${held ? ` · ${n(held, 'set')} kept edits over changes` : ''}${breaking}`, summary: lines.join('\n'), lines, causes: ok ? [] : mergeCauses(causes), sets: written,
+    // #5866: a clean run that still leaves something to look at, so the panel does not let it go with a toast.
+    ...(held || breaking ? { look: true as const } : {}) };
 };

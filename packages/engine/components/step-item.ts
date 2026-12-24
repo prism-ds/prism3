@@ -21,7 +21,7 @@
  * insert it into the Steps `items` slot.
  *
  * NO STATE AXIS. The nested Link carries rest, hover, pressed and focus-visible, nested `nest-exposed` with `state`
- * exposed, as BreadcrumbItem's ancestor does; no other step is interactive.
+ * exposed, as Breadcrumb.Item's ancestor does; no other step is interactive.
  *
  * ONE TREE, TWO LAYOUTS. Horizontal is a row: the marker, the label, then the line to the next step in a cell one
  * marker tall, so the line sits on the marker's middle. Vertical is a row too: a rail (the marker above a vertical
@@ -346,7 +346,7 @@ export const stepItem: ComponentDef = {
   notes: {
     contested: [
       'A complete step without href: Figma always draws a complete step\'s name as the nested Link (the proposal\'s set shape, 16 members), so a complete step that is not a link has no member of its own; code renders it as text.',
-      'The step name\'s Figma default reads "Step name" on a text step and the nested Link\'s own "Link text" on a complete step: a host cannot yet override a text two nesting levels down (#2781, BreadcrumbItem\'s case).',
+      'The step name\'s Figma default reads "Step name" on a text step and the nested Link\'s own "Link text" on a complete step: a host cannot yet override a text two nesting levels down (#2781, Breadcrumb.Item\'s case).',
     ],
     unverified: [
       'The disc, the number and the step name\'s contrast are stated as intent; `test.ts` holds the pairs over every committed brand and mode.',
