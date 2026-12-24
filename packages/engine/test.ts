@@ -56822,7 +56822,14 @@ import { resolveHexAnchors } from './hex-anchors';
   // asked → `brand settings/words`.
   const strict = (b: BrandInput): string => { try { assertBrandSettings(resolveHexAnchors(b).input); return ''; } catch (e) { return (e as Error).message; } };
   const loose: string[] = [], lost: string[] = [], slack: string[] = []; let closed = 0, listed = 0, outsides = 0;
-  const name$ = (path: Path, made = 'zzq'): void => { closed++; const b = put([...path, made], 'x'); let said = strict(b); if (!said) try { brandTheme(b); } catch (e) { said = (e as Error).message; } if (!said.includes(made)) loose.push(`${path.join('.') || 'the brand'} (${said || 'taken'})`); };
+  /** Refused for the name itself: a value of the wrong type is refused too, and says nothing about the name (#6312 review).
+   *  Where the table leaves names to `brandTheme`, its refusal has to name the made-up one. */
+  const name$ = (path: Path, made = 'zzq'): void => {
+    closed++;
+    const b = put([...path, made], 'x'); let said = strict(b), named = said.includes(`${made}: Prism3 has no setting by this name`);
+    if (!said) try { brandTheme(b); } catch (e) { said = (e as Error).message; named = said.includes(made); }
+    if (!named) loose.push(`${path.join('.') || 'the brand'} (${said || 'taken'})`);
+  };
   const out$ = (path: Path, v: unknown): void => {
     outsides++; const b = put(path, v); let threw = strict(b);
     if (!threw) try { resolveAllModes(brandTheme(b)); } catch (e) { threw = (e as Error).message; }
@@ -56854,6 +56861,9 @@ import { resolveHexAnchors } from './hex-anchors';
     [{ shadow: { tint: { hue: 'cool', amount: 0.1 } } }, 'shadow.tint.hue: "cool" is invalid — must be a number'],
     [{ gradients: [{ name: 'g', stops: [{ palette: 'primary', step: 600, position: '0%' }] }] }, 'gradients[0].stops[0].position: "0%" is invalid — must be a number'],
     [{ gradients: [{ name: 'g', stops: [{ palette: 'primary', step: 600, position: 50 }] }] }, 'gradients[0].stops[0].position: 50 is invalid — must be a number from 0 to 1'],
+    [{ typography: { scripts: { arabik: { font: 'Inter' } } } }, 'typography.scripts.arabik: Prism3 has no setting by this name. Did you mean arabic?'],
+    [{ typography: { families: { variable: { boddy: true } } } }, 'typography.families.variable.boddy: Prism3 has no setting by this name. Did you mean body?'],
+    [{ typography: { sizes: { tittle: { lg: 20 } } } }, 'typography.sizes.tittle: Prism3 has no setting by this name. Did you mean title?'],
     [{ linkStateRungs: { hover: 1.5 } }, 'linkStateRungs.hover: 1.5 is invalid — must be a whole number of 1 or more'],
     [{ typography: { weights: { title: ['bold'] } } }, 'typography.weights.title[0]: "bold" is invalid — must be one of subtle, default, emphasis, strong or max'],
     [{ typography: { underline: { offset: 'atuo' } } }, 'typography.underline.offset: "atuo" is invalid — must be a number, or auto'],
