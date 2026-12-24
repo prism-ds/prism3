@@ -1299,6 +1299,9 @@
           "name": "label"
         },
         {
+          "name": "description"
+        },
+        {
           "name": "items"
         },
         {
@@ -4258,6 +4261,9 @@
           "name": "label"
         },
         {
+          "name": "description"
+        },
+        {
           "name": "items"
         },
         {
@@ -6459,6 +6465,10 @@
         {
           "name": "wording",
           "default": "plain"
+        },
+        {
+          "name": "fullWidth",
+          "default": false
         }
       ],
       "sizes": [
@@ -8397,6 +8407,9 @@
     ],
     "description": [
       {
+        "id": "checkbox-group"
+      },
+      {
         "id": "checkbox-row"
       },
       {
@@ -8404,6 +8417,9 @@
       },
       {
         "id": "menu-item"
+      },
+      {
+        "id": "radio-group"
       },
       {
         "id": "radio-row"
@@ -8721,6 +8737,10 @@
       },
       {
         "id": "sign-in-button",
+        "default": false
+      },
+      {
+        "id": "wallet-button",
         "default": false
       }
     ],

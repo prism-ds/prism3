@@ -91,7 +91,7 @@
 import { subscribe } from '../state/store';
 import type { Catalog } from '../state/component-catalog';
 import { displayNameOf, groupsOf, GROUPS_COPY, inListOrder, isPrivate, neededOf, sentenceCase } from '../state/component-groups';
-import { sizesKey, sizesOfferFor, offReasonOf, offSetsOf, awaitingRead, badgeParts, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, defaultTicks, docBlockAlsoOf, dueSetsOf, guidesTickedOf, listedTicks, specRunOf, themeDueOf, themeFontsLine, themeMatchesOf, newSetsOf, panelSetsOf, panelsAlsoOf, panelsFirstOf, keptChoicesOf, keptSetsOf, libraryChangesOf, queuedOf, queueItemsOf, recheckFirst, runOrderOf, setupOfferedOf, stepOf, stepsOf, unrecordedOf, updateDefsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, byWhy, retireKey, masterOf, statusWordOf, themeDetailShown, themeSummaryOf, type ThemeStyleKind, type CleanItem, type CleanTile, type CollectionKind, type RowRunState, type RunNow, type FileSets, type HandEditChoice, type BadgeParts, type LiveDue, type StepKey, type Ticks, type UpdateRun } from '../state/update-file';
+import { sizesKey, sizesOfferFor, offReasonOf, awaitingRead, badgeParts, blockedDueOf, blockedReason, goWhyOf, checkScopeOf, defaultTicks, docBlockAlsoOf, dueSetsOf, guidesTickedOf, listedTicks, specRunOf, themeDueOf, themeFontsLine, themeMatchesOf, newSetsOf, panelsAlsoOf, panelsFirstOf, keptChoicesOf, libraryChangesOf, queuedOf, queueItemsOf, queueListOf, recheckFirst, runOrderOf, setupOfferedOf, stepOf, stepsOf, updateDefsOf, cleanItemsOf, cleanCountsOf, cleanRemovalOf, cleanConsequenceOf, CLEAN_GROUPS, PANELS_INLINE, STEP_TITLE, UPDATE_COPY, byWhy, retireKey, masterOf, statusWordOf, themeDetailShown, themeSummaryOf, type ThemeStyleKind, type CleanItem, type CleanTile, type CollectionKind, type RowRunState, type RunNow, type FileSets, type HandEditChoice, type BadgeParts, type LiveDue, type StepKey, type Ticks, type UpdateRun } from '../state/update-file';
 import type { CheckedSetView, IconOfferView, SizesOfferView } from '../write-adapter';
 import type { StripView } from '../state/status-strip';
 import { HISTORY_COPY, RUN_COPY, type Activity, type HistoryState, type Kind, type UpdateReading, historyWords } from './activity';
@@ -100,7 +100,7 @@ import type { HostSession, UpdateProgress } from '../state/host-session';
 import type { OutputChoice } from '../../../plugin/src/output-choice';
 import type { PruneGroups, PruneHold } from '../../../plugin/src/messages';
 import type { ThemeDetail, ValueKind } from '../../../plugin/src/theme-detail';
-import { armEnter, entering, glyph, h, holdInert, hook, marked, tileGlyph, trapTab, unmarked, type Glyph } from './dom';
+import { armEnter, entering, glyph, h, holdInert, hook, keepSpins, marked, tileGlyph, trapTab, unmarked, type Glyph } from './dom';
 import { ROW_TILES, type RowTileName } from '@prism3/engine';
 
 export type UpdateFileLend = {
@@ -390,9 +390,6 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   /** #5190: the read after open was showing at the last repaint, so its end takes a rail holding it away. */
   let readWas = false;
   let runTheme = false;
-  /** #4992 S2: the next answer to the file's read is the run's own, measured against a brand the Queue's defaults don't
-   *  pick; the Queue waits past it for the read it asked itself. */
-  let skipRead = false;
   let said: string | null = null;
   /** #4992 S2: the polite line, kept beside the drawer (not inside its repaint), so it is announced as it changes. */
   const live = hook(h('p', 'p3-sr'), 'update-run-live');
@@ -425,7 +422,6 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   /** Read the file afresh, as the drawer opening does and as Check again does: the ticks start from their defaults.
    *  #4992 S2: `ask` false as a run ends with the drawer open, since the run's end asks the file itself (`main.ts`). */
   const readAfresh = (ask = true): void => {
-    skipRead = false;
     checkedFor = null;
     rechecking = false;
     shownFile = null;
@@ -713,10 +709,12 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
   };
   /** #5867: a row's status in the checkbox's place: the check, the warning or the error once done, the spinner while it
    *  runs, a dot while it waits, a dash where the run never got to it. Its word at the row's end says it, so it is hidden. */
-  const statusLead = (state: RowRunState | 'skip', tone: RowTone): HTMLElement => {
+  const statusLead = (state: RowRunState | 'skip', tone: RowTone, key = ''): HTMLElement => {
     const lead = h('span', 'p3-upd-boxgap p3-upd-lead-mark');
     lead.setAttribute('aria-hidden', 'true');
-    lead.append(state === 'done' ? glyph(KIND_MARK[tone]) : state === 'skip' ? glyph('dash') : h('span', state === 'running' ? 'p3-spin p3-upd-runmark' : 'p3-upd-wait'));
+    const ring = h('span', state === 'running' ? 'p3-spin p3-upd-runmark' : 'p3-upd-wait');
+    if (state === 'running') ring.dataset.spin = key;
+    lead.append(state === 'done' ? glyph(KIND_MARK[tone]) : state === 'skip' ? glyph('dash') : ring);
     return lead;
   };
   /** #4992 S2 (board B2): the Queue while a run goes: its card (`runCard`), then each group's rows, done, running or waiting. */
@@ -755,7 +753,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         el.dataset.id = x.ids.length === 1 ? x.ids[0] : x.key;
         if (x.out === 'held') el.dataset.held = 'true';
         if (!x.out) { el.dataset.state = state; el.dataset.tone = tone; }
-        const lead = x.out ? h('span', 'p3-upd-boxgap') : statusLead(state, tone);
+        const lead = x.out ? h('span', 'p3-upd-boxgap') : statusLead(state, tone, x.key);
         if (x.out === 'blocked') lead.append(hook(glyph('warn'), 'update-blocked-mark'));
         const tile = tileOf(r.catalog, x.tile);
         const text = h('div', 'p3-upd-qtext');
@@ -967,14 +965,11 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     // #3129: the add queue, then the due sets (Q2909.8 A).
     const queue = queuedOf(r.catalog, f, r.queue);
     const addable = newSetsOf(r.catalog, f);
-    const due = dueSetsOf(r.catalog, f);
-    const unrec = unrecordedOf(r.catalog, f);
-    // #3137: the sets with no usage panel, less Due and the queue.
-    const panelSets = panelSetsOf(r.catalog, f, r.queue);
-    // #3421 (Q39 A): the sets whose last update kept hand edits over changes the plan makes.
-    const keptSets = keptSetsOf(r.catalog, f);
-    // #2956: the sets whose updates are off; never due, never in the check.
-    const offSets = offSetsOf(r.catalog, f);
+    // #5402: the rows an agent's `update-file` lists, from the one list. `panels` (#3137): the sets with no usage panel, less
+    // Due and the queue. `kept` (#3421, Q39 A): the sets whose last update kept hand edits over changes the plan makes.
+    // `off` (#2956): the sets whose updates are off; never due, never in the check.
+    const listed0 = queueListOf(r.catalog, f, r.queue);
+    const { due, notChecked: unrec, panels: panelSets, kept: keptSets, off: offSets } = listed0;
     /** #2956: turn a set's updates off or back on. The file is read again, as a Theme removal reads it (#3713 4 of 4):
      *  the Queue stays as drawn meanwhile, and the answer lists the due sets afresh, so a set turned off leaves Components
      *  · out of date and one turned back on that is due joins it. */
@@ -1170,7 +1165,7 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const held0 = heldAdd;
 
     // File: Set up file (#3467 Q3 A: offered too on a set-up file that lacks something setup owns, unchecked by default).
-    if (setupOfferedOf(f)) {
+    if (listed0.setup) {
       const sub = line('update-setup-line', fresh ? UPDATE_COPY.setupSub : UPDATE_COPY.setupMissing(f.setupIncomplete ?? []));
       inGroup = UPDATE_COPY.groupFile;
       const { grp, list } = group('update-item-setup', UPDATE_COPY.groupFile);
@@ -1414,11 +1409,11 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         box: pick('update-pick', on ? 'remove-item=specs' : 'add-item=specs', UPDATE_COPY.specs, on, () => { ticks = { ...t, specs: !on }; }, on ? 'add-item=specs' : 'remove-item=specs') }));
     }
     // #5415 (owner decision 2026-12-22): the Cover row, only once a cover is added in Docs, while it is to draw or behind.
-    if (f.cover) {
+    if (listed0.cover) {
       const on = t.cover;
       counted.push(on);
       docs.list.append(pickRow({ role: 'update-row-cover', id: 'cover', tile: { row: 'setup' }, name: UPDATE_COPY.cover, held: !on, word: null,
-        line: line('update-cover-line', UPDATE_COPY.coverLine[f.cover]),
+        line: line('update-cover-line', UPDATE_COPY.coverLine[listed0.cover]),
         box: pick('update-pick', on ? 'remove-item=cover' : 'add-item=cover', UPDATE_COPY.cover, on, () => { ticks = { ...t, cover: !on }; }, on ? 'add-item=cover' : 'remove-item=cover') }));
     }
     if (docs.list.children.length) { withCount(docs.head.firstElementChild as HTMLElement, docs.list.children.length); body.push(docs.grp); }
@@ -1561,7 +1556,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const go = hook(h('button', 'p3-btn p3-btn-primary p3-upd-go'), 'update-go');
     go.type = 'button';
     go.dataset.key = 'go';
-    go.textContent = fresh ? UPDATE_COPY.goFresh : lib.count ? UPDATE_COPY.goLibrary(lib.count) : UPDATE_COPY.go;
+    // #6297: it names the setup only where this run does one, so it follows Set up file's checkbox.
+    go.textContent = fresh && steps.includes('setup') ? UPDATE_COPY.goFresh : lib.count ? UPDATE_COPY.goLibrary(lib.count) : UPDATE_COPY.go;
     // #4992 S5 (board B10): the queue waits behind an agent's write, and nothing starts by itself when it ends (A).
     go.disabled = steps.length === 0 || !!r.off || waiting || rereading || !!r.agent;
     if (r.off) go.title = r.off;
@@ -2004,15 +2000,16 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     liveAtOpen = r.liveDue;
     // With Theme not due before or after, the sets are measured against the file's own brand, which hasn't moved.
     if (touched || !(was || now) || r.fileSets?.setUp === false) return;
-    // The read asked before this answer may still be out: it is passed over for the one asked now.
-    if (awaitingRead(r.fileSets, asked)) skipRead = true;
-    else asked = r.fileSets;
+    // The read asked before this answer may still be out: its answer is passed over for the one asked now (#5083).
+    if (!awaitingRead(r.fileSets, asked)) asked = r.fileSets;
     if (ticks) { ticks = { ...ticks, theme: now }; rechecking = true; }
     checkedFor = null;
     seen.clear();
     lend.check(now);
   };
-  const paint = (): void => {
+  /** #6313: a repaint rebuilds the drawer and moves History's rows into the new one; the spinners in both go on turning. */
+  const paint = (): void => keepSpins(layer, repaint);
+  const repaint = (): void => {
     if (removing.length) advance();
     const r = lend.read();
     // #4992 S5 (B8), #5866: an agent's write is in the button's name, and never opens the drawer.
@@ -2035,9 +2032,9 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
         readAfresh(false);
         // The run's read measures against the brand the run left (#3023 Q701 B: the stored one, unless it wrote Theme). The
         // Queue's defaults pick the panel's while Theme is due (#3422 Q44 A), so it asks again with that brand, as an
-        // opening does, and waits past the run's answer. Asked once the run's end has made its own read (this repaint runs
-        // inside it), so the host answers the run's first.
-        if ((themeDueOf(liveAtOpen) || lend.read().fileSets?.setUp === false) && !runTheme) { skipRead = true; queueMicrotask(() => { if (skipRead) lend.check(true); }); }
+        // opening does. Asked once the run's end has made its own read (this repaint runs inside it), so this is the last
+        // one asked, and the run's answer is passed over whichever lands first (#5083).
+        if ((themeDueOf(liveAtOpen) || lend.read().fileSets?.setUp === false) && !runTheme) queueMicrotask(() => lend.check(true));
       }
     }
     runWas = !!r.run;
@@ -2058,11 +2055,6 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     }
     const solo = r.run ? null : ag ?? r.own ?? null;
     if (r.run) { runTheme = r.run.steps.includes('theme'); lastSteps = r.run.steps; lastStopping = r.run.stopping; receipt = null; }
-    // The run's own answer passes; the Queue's read is the next. Consumed here, on every repaint whichever tab is shown, so
-    // both answers landing while Clean up is open still leave the Queue on the second. It takes the first answer as the
-    // run's: the run asks first, and its read is the quicker (it just wrote those sets). The answers carry no tag to tell
-    // them apart (#5083).
-    if (skipRead && asked !== undefined && r.fileSets && r.fileSets !== asked && !r.fileSets.partial) { skipRead = false; asked = r.fileSets; }
     takeCount(r);
     rows = r.run ? runRowsOf(r, r.run, r.runNow()) : null;
     const partsNow = badgeParts(r.catalog, r.fileSets, r.liveDue, r.queue, r.guides);
@@ -2223,7 +2215,11 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     tabs.append(...tabBtns);
     // #3150: the Queue lands once the file is read; it fades in where "Checking the file…" stood.
     const reading = body.some((b) => b.dataset.p3 === 'update-checking');
-    if (waited && !reading) armEnter('update-rows');
+    if (waited && !reading) {
+      armEnter('update-rows');
+      // #6323: how that read ended, said once in the words shown: why it failed, what is due, or that nothing is.
+      if (!r.run && !receipt) live.textContent = body.find((b) => b.dataset.p3 === 'update-read-error')?.textContent ?? (n ? UPDATE_COPY.badgeName(parts) : UPDATE_COPY.empty);
+    }
     if (entering('update-rows')) for (const b of body) b.dataset.land = 'true';
     waited = reading;
     const bodyEl = hook(h('div', 'p3-bardlg-col p3-upd-body p3-upd-deck'), 'update-body');

@@ -14,8 +14,6 @@ There are two ways to get token files out, and they start from different places:
 3. Set the options. The file list and a preview beside them update as you change them. <!-- src: apps/studio/src/main.ts@"const files = exportFileNames(tree".."right.push({ kind: 'previews'"#014d04ae -->
 4. Choose **Download tokens**. <!-- src: apps/studio/src/main.ts@"go: { text: exportArtifact" -->
 
-*[Screenshot placeholder: the Export area with Design tokens selected and the file list.]*
-
 | Option | Choices |
 |---|---|
 | **Format** | **Token files** for a build that reads DTCG, or **shadcn/ui theme** or **Tailwind theme** for a web project. A theme has none of the options below. <!-- src: apps/studio/src/export-settings.ts@"export const FORMAT_OPTION".."def: 'dtcg'," --> |
