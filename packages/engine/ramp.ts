@@ -11,7 +11,7 @@
  *    luminance their contrast role requires, not wherever even spacing lands
  *    them. The Mid-Tone 500 is the dual-side AA pivot (4.5:1 on white & black).
  */
-import { OKLCH, RGB, maxChroma, oklchToRgb, rgbToOklch, storedOklch, hex, hexToRgb, luminance, dualContrastWindow, inGamut, lstar, contrast, deltaE2000 } from './color';
+import { OKLCH, RGB, maxChroma, oklchToRgb, rgbToOklch, storedOklch, hex, hexToRgb, luminance, dualContrastWindow, fitSrgb, inGamut, lstar, contrast, deltaE2000 } from './color';
 
 /** The 20-step scale (Univers/Ref Legacy density), excluding pure white(000)/black(999). */
 export const STEP_NUMS = [
@@ -35,7 +35,11 @@ export const bandOf = (n: number): Band => {
   return 'Shadows';
 };
 
-export type Step = { num: number; key: string; oklch: OKLCH; rgb: RGB; hex: string; band: Band };
+export type Step = {
+  num: number; key: string; oklch: OKLCH; rgb: RGB; hex: string; band: Band;
+  /** The chroma the brand wrote for this pinned color, when sRGB can't show it and it was toned down (#6106). */
+  tonedFrom?: number;
+};
 
 export type Anchor = { oklch: OKLCH; stepNum: number };
 
@@ -160,6 +164,10 @@ const clampKnots = (sorted: Knot[]): { knot: Knot; by: Knot }[] => {
   return lowered;
 };
 
+/** `opts` with its base color as sRGB can show it (#6106). Only that step moves: the ramp's own `chroma` is as written. */
+const fitBase = (opts: RampOpts): RampOpts =>
+  (opts.anchor ? { ...opts, anchor: { ...opts.anchor, oklch: fitSrgb(opts.anchor.oklch) } } : opts);
+
 /** The ramp's hue and chroma shape, shared by the builder and the pin validator. */
 const shapeOf = (opts: RampOpts) => {
   const { hue, chroma, chromaCeiling = 0.4, lMax = 0.975, lMin = 0.16, anchor } = opts;
@@ -264,7 +272,8 @@ const lstarOfY = (y: number) => 116 * Math.cbrt(y) - 16;
  *   order     a pin not darker than a lighter step's pin (found by the knot clamp)
  *   role-500  a pin on 500 outside the dual 4.5:1 pivot
  */
-export const placePins = (opts: RampOpts): { placed: Anchor[]; refusals: PinRefusal[] } => {
+export const placePins = (written: RampOpts): { placed: Anchor[]; refusals: PinRefusal[] } => {
+  const opts = fitBase(written);
   const extras = opts.pins ?? [];
   const refusals: PinRefusal[] = [];
   if (extras.length === 0) return { placed: [], refusals };
@@ -334,7 +343,8 @@ export const placePins = (opts: RampOpts): { placed: Anchor[]; refusals: PinRefu
   return { placed: refusals.length ? [] : placed, refusals };
 };
 
-export const generateRamp = (opts: RampOpts): Step[] => {
+export const generateRamp = (written: RampOpts): Step[] => {
+  const opts = fitBase(written);
   const { anchor } = opts;
   const n = STEP_NUMS.length;
   const ai = anchor ? STEP_NUMS.indexOf(anchor.stepNum) : -1;
@@ -384,11 +394,14 @@ export const generateRamp = (opts: RampOpts): Step[] => {
       // edge of sRGB has no strength left to hold, and solving it again would only move its hex by rounding.
       const was = unheld?.[i];
       if (was) return cFor(was.oklch.l) - was.oklch.c < 1e-4 ? was : matchStep(was, solveLForLuminance(luminance(was.rgb), hue, cFor, 1, 0), Math.sign(500 - num));
-      H = hue; C = cFor(L);
+      // A step held at the base's own lightness is the base's color: at the edge of sRGB, the two round apart by a unit.
+      const same = anchor && L === anchor.oklch.l;
+      H = same ? anchor.oklch.h : hue; C = same ? anchor.oklch.c : cFor(L);
     }
     const o: OKLCH = { l: L, c: C, h: H };
     const rgb = oklchToRgb(o);
-    return { num, key: stepKey(num), oklch: o, rgb, hex: hex(rgb), band: bandOf(num) };
+    const tonedFrom = i === ai && written.anchor!.oklch.c !== C ? written.anchor!.oklch.c : undefined;
+    return { num, key: stepKey(num), oklch: o, rgb, hex: hex(rgb), band: bandOf(num), ...(tonedFrom === undefined ? {} : { tonedFrom }) };
   });
   // M-02: the anchor L is written verbatim AFTER the knot monotonic-clamp, so an anchor whose
   // lightness disagrees with its step position leaves the ramp non-monotonic (a later step

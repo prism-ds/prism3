@@ -32,7 +32,7 @@ import { readFailure, writeFailure } from './fs-errors';
 import { addBrandAsModes, brandLayerModeName, brandModeName, brandModeSlug, brandPaletteName, UNSET_AS, TYPOGRAPHY_UNSET_AS } from './brand-mode';
 import { renameClashingModes } from './mode-clash';
 import { migrateIconNames, applyIconMap, iconCoverage, mappedIcon, type BrandIcons } from './icon-map';
-import { componentDescription, standaloneComponentDescription } from './figma-description';
+import { componentDescription, figmaPaletteDescription, standaloneComponentDescription } from './figma-description';
 import { componentGlyph } from './component-glyphs';
 import { iconArtDuplicates } from './icon-art';
 import { idFromName, parseStandardDesignMd, standardToBrandInput, applyXPrism3, isStandardDesignMd, xPrism3Warnings } from './standard-design-md';
@@ -1543,16 +1543,12 @@ ok(autoPlaceStep(0.9) < autoPlaceStep(0.3), 'autoPlaceStep: lighter < darker');
   try { generateRamp({ hue: 285, chroma: 0.18, anchor: { oklch: { l: 0.985, c: 0.1, h: 285 }, stepNum: 50 } }); } catch { m2 = true; }
   ok(m2, 'M-02: an anchor L that inverts the light→dark order throws (not a silent broken ramp)');
 
-  // M-03: an out-of-gamut anchor can't render exactly; the independent-channel clamp silently
-  // shifts L AND hue. The rendered colour genuinely drifts (the old anchor-ΔE gate compared two
-  // identically-clipped values → tautologically ~0, blind to this), and brandTheme now SURFACES
-  // it in the decisions log instead of shipping a quietly-shifted brand colour.
+  // M-03, then #6106: an anchor sRGB can't show was clipped channel by channel, which moved its lightness and hue. It is
+  // now toned down at its own lightness and hue, and the note says from what to what. The arm for the rule is `#6106`.
   const oog = { l: 0.55, c: 0.32, h: 145 };
-  const rendered = rgbToOklch(generateRamp({ hue: 145, chroma: 0.2, anchor: { oklch: oog, stepNum: 500 } }).find((s) => s.num === 500)!.rgb);
-  ok(Math.abs(rendered.h - oog.h) > 1 || Math.abs(rendered.l - oog.l) > 0.02, 'M-03: an out-of-gamut anchor genuinely drifts in hue/L (the old anchor ΔE gate compared two identically-clipped values — tautological)');
   const mkTheme = (o: { l: number; c: number; h: number }) => brandTheme({ id: 't', primary: { l: 0.6, c: 0.03, h: 200 }, neutral: { hue: 200, chroma: 0.01 }, brandColors: [{ name: 'x', oklch: o }] });
-  // A literal, not a fragment: the note is approved copy (#1883), so a change to it shows up here as a diff.
-  ok(mkTheme(oog).notes.includes("anchor 'x' (oklch 0.55 0.32 145) is outside the sRGB gamut — sRGB shows at most 0.173 chroma (±0.0005) at this lightness and hue, so it ships clamped and its lightness and hue can shift. A chroma at least 0.0005 below 0.173 ships exactly."), 'M-03: brandTheme surfaces an out-of-gamut anchor in the decisions log (not silent)');
+  // A literal, not a fragment, so a change to the copy shows up here as a diff.
+  ok(mkTheme(oog).notes.includes("anchor 'x' (oklch 0.55 0.32 145) is outside the sRGB gamut, so it is toned down to fit: its chroma goes from 0.32 to 0.1747, and its lightness and hue are kept. It ships as #008a22."), 'M-03: brandTheme says an out-of-gamut anchor was toned down, from what to what');
   ok(!mkTheme({ l: 0.5, c: 0.04, h: 200 }).notes.some((n) => n.includes('outside the sRGB gamut')), 'M-03: an all-in-gamut brand produces no gamut warning');
 }
 {
@@ -13589,12 +13585,12 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
   const B = { primary: { l: 0.55, c: 0.15, h: 262 }, neutral: { hue: 262, chroma: 0.008 } };
   const acc = [{ name: 'accent', oklch: { l: 0.6, c: 0.1, h: 200 } }];
   const notesOf = (id: string, over: Record<string, unknown>) => brandTheme({ id, ...B, ...over } as unknown as BrandInput).notes;
-  // Row 9: the printed limit is rounded, so the remedy cannot be "set it to the limit" (0.081 re-warns).
+  // Row 9: the printed chroma is rounded down, so writing it in the brand clears the note (#6106).
   const gamut = notesOf('rv-gamut', { primary: { l: 0.2, c: 0.37, h: 14 }, neutral: { hue: 14, chroma: 0.01 } });
-  ok(gamut.includes("anchor 'primary' (oklch 0.2 0.37 14) is outside the sRGB gamut — sRGB shows at most 0.081 chroma (±0.0005) at this lightness and hue, so it ships clamped and its lightness and hue can shift. A chroma at least 0.0005 below 0.081 ships exactly."),
-    '#1883 review row 9: the gamut note names the rounded limit and a remedy that clears it');
-  ok(notesOf('rv-gamut-ok', { primary: { l: 0.2, c: 0.0805, h: 14 }, neutral: { hue: 14, chroma: 0.01 } }).every((n) => !n.startsWith("anchor 'primary'")),
-    "#1883 review row 9: following the gamut note's remedy (0.081 − 0.0005) clears the warning");
+  ok(gamut.includes("anchor 'primary' (oklch 0.2 0.37 14) is outside the sRGB gamut, so it is toned down to fit: its chroma goes from 0.37 to 0.0808, and its lightness and hue are kept. It ships as #32000a."),
+    '#1883 review row 9: the gamut note names the chroma written and the chroma shipped');
+  ok(notesOf('rv-gamut-ok', { primary: { l: 0.2, c: 0.0808, h: 14 }, neutral: { hue: 14, chroma: 0.01 } }).every((n) => !n.startsWith("anchor 'primary'")),
+    '#1883 review row 9: writing the shipped chroma the note names clears the note');
   // Row 15: the default-action note claims only what the branch knows — links and roleColors.action may differ.
   // #3845 (owner-decided Q-BK1 A, option A): a `roleColors.action` rebase is no longer the default branch — the
   // line names the rebased palette — so the default line is held on a brand that rebases links only, and the
@@ -59809,6 +59805,46 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ];
   const lost = OWN.filter(([, got, want]) => got !== want);
   ok(OWN.length === 10 && lost.length === 0, `#5976 gray hero (d): a color the brand sets itself wins over the default (lost: ${lost.map(([n, g, w]) => `${n} ${g} (want ${w})`).join('; ') || 'none'})`);
+}
+
+{
+  // #6106 (Q6106.1, owner decision A, 2026-12-24): a brand color too strong for sRGB keeps its lightness and hue, and only
+  // its chroma comes down. Every hex and chroma below is typed by hand; the clip it replaces is named beside each.
+  // Mutations, each failing by name:
+  //   `fitSrgb` returns `o`                                  → `#6106 fit`, `#6106 order`, `#6106 note`
+  //   `SHOWN_EXACT` set to 0                                 → `#6106 hex kept`
+  //   the step at the base's own lightness takes `cFor` again → `#6106 order`, naming the violet
+  //   `tonedFrom` left off the step                          → `#6106 says so`
+  type O = { l: number; c: number; h: number };
+  const ramp = (o: O, hold = false) => generateRamp({ hue: o.h, chroma: o.c, anchor: { oklch: o, stepNum: autoPlaceStep(o.l) }, hold });
+  const CASES: Array<[string, O, string, string, number]> = [
+    ['the reported navy, 800 (was #1d00a7)', { l: 0.277, c: 0.2633, h: 268.87 }, '800', '#100080', 0.1845],
+    ['the pale red, 050 (was #ffc6b4)', { l: 0.95, c: 0.15, h: 29 }, '050', '#ffe8e5', 0.026],
+    ['the paler red, 025 (was #ffdccf)', { l: 0.97, c: 0.1, h: 29 }, '025', '#fff1ef', 0.0158],
+    ['a violet whose 500 has its lightness', { l: 0.5898, c: 0.2719, h: 295.4 }, '450', '#8f46ff', 0.2549],
+  ];
+  for (const [name, o, key, want, c] of CASES) {
+    const s = ramp(o).find((x) => x.key === key)!;
+    ok(s.hex === want && s.oklch.c === c && s.oklch.l === o.l && s.oklch.h === o.h && s.tonedFrom === o.c, `#6106 fit: ${name} ships ${want} at chroma ${c} (${s.hex}, ${s.oklch.c}, from ${s.tonedFrom})`);
+    for (const hold of [false, true]) {
+      const r = ramp(o, hold), up = r.filter((x, i) => i > 0 && luminance(x.rgb) > luminance(r[i - 1]!.rgb));
+      ok(r.length === 20 && up.length === 0, `#6106 order: ${name}, ${hold ? 'held' : 'classic'}: no step is lighter than the one before it (${up.map((x) => `${x.key} ${x.hex}`).join(', ')})`);
+    }
+  }
+  // A hex a brand file holds as rounded OKLCH lands just outside sRGB. It is that hex, so it ships as it is, with no note.
+  // Lowering chroma until it strictly fits would turn #0003ff into #002fe8.
+  const blue = { l: 0.453, c: 0.3126, h: 264.07 }, b = ramp(blue).find((x) => x.key === '600')!;
+  ok(b.hex === '#0003ff' && b.tonedFrom === undefined, `#6106 hex kept: #0003ff written as rounded OKLCH ships as #0003ff (${b.hex}, ${b.tonedFrom})`);
+  const built = (primary: O) => brandTheme({ id: 't', primary, neutral: { hue: primary.h, chroma: 0.01 } });
+  ok(built(blue).notes.every((n) => !n.includes('sRGB gamut')), '#6106 hex kept: and the build has no note about it');
+  const navy = built({ l: 0.277, c: 0.2633, h: 268.87 });
+  ok(navy.notes.includes("anchor 'primary' (oklch 0.277 0.2633 268.87) is outside the sRGB gamut, so it is toned down to fit: its chroma goes from 0.2633 to 0.1845, and its lightness and hue are kept. It ships as #100080."), '#6106 note: the build says the color was toned down, from what to what');
+  // The step's own description, in the tokens and in Figma: a color toned down is never called exact.
+  const leafOf = (t: ReturnType<typeof brandTheme>, key: string) => (buildTree(t).tree as any).prism.core.palette.primary[key].$description as string;
+  ok(leafOf(navy, '800').endsWith('— brand anchor (pinned, toned down to fit sRGB: chroma 0.2633 to 0.1845)'), `#6106 says so: the token's description (${leafOf(navy, '800')})`);
+  ok(leafOf(built(blue), '600').endsWith('— brand anchor (exact, pinned)'), '#6106 says so: a color sRGB shows is still called exact');
+  const fig = { label: 'primary', key: '800', band: 'ThreeQuarter', bandKeys: ['650', '900'], anchor: true };
+  ok(figmaPaletteDescription({ ...fig, toned: true }) === 'Primary 800 — the brand color, toned down to fit sRGB' && figmaPaletteDescription(fig) === 'Primary 800 — the brand color, exact', '#6106 says so: the Figma description');
 }
 
 // ------------------------------------------------------------------- report

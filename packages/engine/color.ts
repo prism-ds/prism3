@@ -122,6 +122,28 @@ export const maxChroma = (l: number, h: number, ceiling = 0.4): number => {
   return lo;
 };
 
+/** How far a color may sit from what sRGB shows and still ship as written (OKLab distance). A hex a brand file holds as
+ *  rounded OKLCH lands just outside sRGB: up to 0.0009 at three decimals. A visible difference is about 0.02. */
+const SHOWN_EXACT = 1e-3;
+
+/**
+ * #6106 (Q6106.1, owner decision A, 2026-12-24): `o` as sRGB can show it. A color too strong for sRGB keeps its
+ * lightness and hue, and only its chroma comes down, to the largest that sRGB shows. `o` itself when nothing has to change.
+ * Clipping each channel instead moved the lightness too, so a ramp could run out of order beside its anchor.
+ */
+export const fitSrgb = (o: OKLCH): OKLCH => {
+  const shows = (c: number): boolean => {
+    const { lr, lg, lb } = oklchToLinRgb({ ...o, c });
+    const clip = (v: number) => Math.min(1, Math.max(0, v));
+    const a = linToOklab(lr, lg, lb), b = linToOklab(clip(lr), clip(lg), clip(lb));
+    return Math.hypot(a.L - b.L, a.a - b.a, a.b - b.b) <= SHOWN_EXACT;
+  };
+  if (shows(o.c)) return o;
+  let lo = 0, hi = o.c;
+  for (let i = 0; i < 28; i++) { const mid = (lo + hi) / 2; if (shows(mid)) lo = mid; else hi = mid; }
+  return { ...o, c: Math.floor(lo * 1e4) / 1e4 }; // four decimals, so writing the shipped chroma in the brand gives the same color
+};
+
 // ---- WCAG contrast ----
 const relLuminance = ({ r, g, b }: RGB): number =>
   0.2126 * srgbToLinear(r) + 0.7152 * srgbToLinear(g) + 0.0722 * srgbToLinear(b);
