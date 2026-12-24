@@ -330,10 +330,10 @@ const buildReduced = async (at, partsDir) => {
 const buildScripts = async (at, partsDir) => {
   const brands = brandsOf(at).length > 0, files = [];
   for (const { name, lang } of scriptsOf(at)) {
-    // As strong as the strongest block that sets the type, `:root:not([data-theme])`, and after it; and in a brand's own part
-    // of the page, one stronger than its rules' three attributes. Only there, so an app's own `:root:lang(ar)` wins elsewhere.
-    const is = `:lang(${lang})`, strong = is.repeat(3);
-    const on = [`:is(:root, [data-theme], [lang])${is}`, ...(brands ? [`[data-brand]${strong}`, `[data-brand] :is([data-theme], [lang])${strong}`] : [])].join(', '), back = `:lang(${lang}) [lang]:not(:lang(${lang}))`;
+    // As strong as the strongest block that sets the type, `:root:not([data-theme])`, and after it; and on an element that sets a
+    // brand, one stronger than its system-dark rule's three attributes. Only there, so an app's own `:root:lang(ar)` wins elsewhere.
+    const is = `:lang(${lang})`;
+    const on = [`:is(:root, [data-theme], [lang])${is}`, ...(brands ? [`[data-brand]${is.repeat(3)}`] : [])].join(', '), back = `:lang(${lang}) [lang]:not(:lang(${lang}))`;
     const file = await runMedia(at, [`scripts.${name}.tokens.json`], resolve(at[2], at[0]), on, true, mediaFile(at, name));
     appendFileSync(file, '\n' + readFileSync(await runMedia(at, ['scripts.latin.tokens.json'], partsDir, back, false, name), 'utf8'));
     files.push(file);
