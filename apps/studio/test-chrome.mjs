@@ -18820,6 +18820,15 @@ for (const [screen, w, h] of [[[1600, 1000], 1280, 900], [[1024, 700], 1024, 700
     await page.waitForFunction((x) => document.querySelector('[data-p3="resize-said"]').textContent.startsWith(x), last, { timeout: 3000 }).catch(() => {});
     ok(await said() === `${last}, ${(await size()).join(' by ')}`, `${where}: the size pressed for is said by name (${JSON.stringify(await said())})`);
 
+    step = 'a held Enter';
+    // #6490. MUTATION: the `e.repeat` line dropped from the grip's keydown → this arm.
+    await grip.focus();
+    asked.length = 0;
+    for (let i = 0; i < 6; i++) await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+    await settle(page);
+    ok(asked.length === 1, `#6490 ${where}: a held Enter is one press (${asked.length} sizes asked for)`);
+
     step = 'the drag';
     await page.setViewportSize({ width: 900, height: 690 });
     await settle(page);
