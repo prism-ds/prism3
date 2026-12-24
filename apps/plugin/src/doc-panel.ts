@@ -75,6 +75,7 @@ import { facade } from './host-facade';
 import { docSections, partName, type DocSection, type DocSectionId, type ComponentDef, componentDefs, CANVAS_FURNITURE } from '@prism3/engine/components';
 import { leadOf, leafForDef } from './file-taxonomy';
 import { isTemplateSet, REGULAR, SEMIBOLD, solid } from './file-components';
+import { fontLoader, tailFinder } from './host-lookups';
 import { LABEL_INK } from './furniture-templates';
 import { fingerprintOf, fnv, type SgNode } from './style-guide';
 import { NS } from './persist-figma';
@@ -710,8 +711,8 @@ export const fixedInk = (member: PNode): RGB | null => {
 };
 /** A color variable's value in `modeId`, 0–255, its aliases followed (an alias into another collection reads that
  *  variable's own first mode when it has no `modeId`). `null` when it cannot be read. */
-export const groundIn = (vars: readonly PanelVariable[], tail: string, modeId: string): RGB | null => {
-  let v = byTail(vars, tail);
+export const groundIn = (vars: readonly PanelVariable[], tail: string, modeId: string, variableAt = tailFinder(vars)): RGB | null => {
+  let v = variableAt(tail);
   for (let hops = 0; v && hops < 8; hops++) {
     const all = v.valuesByMode ?? {};
     const val = (modeId in all ? all[modeId] : Object.values(all)[0]) as { type?: string; id?: string; r?: number; g?: number; b?: number } | undefined;
@@ -1435,8 +1436,10 @@ const drawPanel = async (api: PanelApi, set: PNode, def: ComponentDef, opts: Pan
   for (const p of earlierPanels(api, set, def.id)) (await panelUnedited(api, p) ? unedited : edited).push(p);
 
   const vars = api.variables ? await api.variables.getLocalVariablesAsync() : [];
+  const variableAt = tailFinder(vars);
+  const loadFont = fontLoader(api);
   /** Each mode's stage ground (#5242): the Specimen block's stage color in that mode, as the file resolves it. */
-  const grounds = new Map([...pin].flatMap(([m, { modeId }]) => { const g = groundIn(vars, BLOCK_COLORS.stage, modeId); return g ? [[m, g] as const] : []; }));
+  const grounds = new Map([...pin].flatMap(([m, { modeId }]) => { const g = groundIn(vars, BLOCK_COLORS.stage, modeId, variableAt); return g ? [[m, g] as const] : []; }));
   /** The member a mode's example shows (#5242): one that reads on that mode's ground. */
   const exampleFor = (mode: string | undefined): PNode | undefined => {
     const ground = mode ? grounds.get(mode) : undefined;
@@ -1447,7 +1450,7 @@ const drawPanel = async (api: PanelApi, set: PNode, def: ComponentDef, opts: Pan
     return m ?? member;
   };
   const paint = (tail: string): unknown[] => {
-    const v = byTail(vars, tail);
+    const v = variableAt(tail);
     if (!v || !api.variables) { out.misses.push(tail); return []; }
     return [api.variables.setBoundVariableForPaint({ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: 1, g: 1, b: 1 } } as never, 'color', v as never)];
   };
@@ -1493,7 +1496,7 @@ const drawPanel = async (api: PanelApi, set: PNode, def: ComponentDef, opts: Pan
     if (!n) { out.misses.push(`${DOC_BLOCK_SET} has no ${what} layer`); return false; }
     const f = n.fontName as { family?: unknown; style?: unknown } | undefined;
     if (!f || typeof f.family !== 'string' || typeof f.style !== 'string') { out.misses.push(`${what}: mixed or unreadable font`); return false; }
-    try { await api.loadFontAsync({ family: f.family, style: f.style }); } catch { out.misses.push(`${f.family} ${f.style} unavailable`); return false; }
+    try { await loadFont({ family: f.family, style: f.style }); } catch { out.misses.push(`${f.family} ${f.style} unavailable`); return false; }
     const shown = codeRuns(text);
     n.characters = shown.text;
     if (shown.runs.length) {

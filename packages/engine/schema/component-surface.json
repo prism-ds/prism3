@@ -678,7 +678,7 @@
     },
     "list-item": {
       "members": 12,
-      "sha256": "72886cdd9331f81664fb164add1366dd1929ded0bcc13cfc03c7fb63579de1da",
+      "sha256": "b558150cb28c806ebbe644c623c27607dbfef24f684f4f32578ccb5be1a0d71c",
       "properties": [
         "label:TEXT",
         "number:TEXT",

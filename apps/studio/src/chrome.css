@@ -1608,6 +1608,13 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 /* The whole row, so a name reads whole; the one longer than a panel at 380 ends in an ellipsis, and the caption has it in full. */
 .p3-select.p3-mo-usedby { width: 100%; min-width: 0; padding-inline-start: var(--p3-space-100); text-overflow: ellipsis; }
 .p3-preview-stack[data-fit="snug"] .mo-scene { height: calc(var(--p3-gbar-h) * 4); }
+/* A "was" mark stays in one piece, and in a narrow pane takes a line of its own under the time, so an edited row is no wider
+   than an unedited one and the timeline stays inside its card (a panel at 380). */
+.mo-tl-changed { white-space: nowrap; }
+.p3-preview-stack[data-fit="snug"] .mo-tl-changed { display: block; width: fit-content; margin-inline-start: auto; margin-block-end: var(--p3-space-025); }
+/* The stage's selects carry the settings' caret. Each is as wide as its longest choice; "Used by" takes its row. */
+.mo-slowmo > .p3-selwrap { flex: 0 1 auto; }
+.mo-usedby > .p3-selwrap { width: 100%; }
 /* Compare with Before, stacked: the two scenes sit one under the other, since the timeline below already says each time it had. */
 .p3-preview-stack[data-fit="snug"] [data-compare="before"] .mo-side[data-motion-side="base"] .mo-timeline { display: none; }
 /* #3337 (Q3337.2 A): a "Set it in …" link is a text link flush with the column: no inline padding and no edge, so its words

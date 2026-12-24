@@ -33,7 +33,7 @@
  *  COMPARE (§3.4; Q-MO5 A, #5484). The Compare choice splits the stage in two, a baseline then this brand, both playing from
  *  one Play on one time axis: the brand as it was when Motion opened, or Prism3's default at this brand's tempo (the
  *  caller builds either, `state/motion-default.ts`). A brand track that plays otherwise than the baseline's is marked:
- *  with the time it had, where the time moved, else "changed". With Compare off the one timeline is marked against the
+ *  with the time it had, where the time moved, else "changed" (another preset, curve, delay, distance or start scale). With Compare off the one timeline is marked against the
  *  brand as it was, so an edit always says what it changed. All of it is view state, kept by the caller and never written
  *  to the brand.
  *
@@ -49,7 +49,7 @@
  *  WHAT IT IS HANDED. The style-guide context, each side's resolved motion axis and distance resolver, the mode in view, the view state and the block's copy. Nothing here reads the
  *  session. */
 import { MOTION_PATTERNS, SPIN_ROLE, SWEEP_ROLE, reducedKindOf, springLinearEasing, trackKey, trackTargets, type MotionPattern, type MotionTrack, type Theme } from '@prism3/engine';
-import { switchEl } from '../../shell/dom';
+import { glyph, switchEl } from '../../shell/dom';
 import { el, hook, specimen, viewOnly, type SgCtx } from './kit';
 import { curveOfRole } from './motion-curves';
 import { MOTION_SLOWMO_OPTIONS } from './motion-transitions';
@@ -136,6 +136,9 @@ export type StageCopy = {
   readonly loops: string;
 };
 
+/** A select with Studio's caret, as the settings' own have: without it, it reads as a text field. */
+const caret = (sel: HTMLSelectElement): HTMLElement => { const w = el('span', 'p3-selwrap'); w.append(sel, glyph('chev')); return w; };
+
 /** What Compare compares the brand with (#5484, Q-MO5 A): nothing, the brand as it was when Motion opened, or Prism3's default. */
 export type CompareWith = 'off' | 'before' | 'default';
 
@@ -211,7 +214,7 @@ export const motionStageSection = (
     const sel = hook(viewOnly(el('select', `p3-select ${cls}`)), role) as HTMLSelectElement;
     for (const [v, t] of opts) { const o = el('option', undefined, t) as HTMLOptionElement; o.value = v; o.selected = v === cur; sel.append(o); }
     sel.onchange = () => set(sel.value);
-    l.append(document.createTextNode(`${label} `), sel);
+    l.append(document.createTextNode(`${label} `), caret(sel));
     return l;
   };
   /** A view switch (§3.3, §3.4): the chrome's one switch, view state only, never a brand write. */
@@ -241,7 +244,7 @@ export const motionStageSection = (
     menu.setAttribute('aria-label', copy.usedBy);
     for (const p of users) { const o = el('option', undefined, copy.pattern(p.name)) as HTMLOptionElement; o.value = p.name; o.selected = p === chosen; menu.append(o); }
     menu.onchange = () => s.onPick(menu.value);
-    used.append(menu);
+    used.append(caret(menu));
   } else for (const p of users) {
     const chip = hook(el('button', 'p3-btn p3-btn-page mo-usedby-chip', copy.pattern(p.name)), 'motion-used-by-chip') as HTMLButtonElement;
     chip.type = 'button';
@@ -321,7 +324,7 @@ export const motionStageSection = (
       // §3.4: on the brand's side, a track that plays otherwise than the baseline is marked: with the time it had, where
       // that moved since Motion opened (#5484), else as changed.
       const d = key === 'brand' ? baseRows.find((x) => trackKey(x.t) === trackKey(t)) : undefined;
-      if (key === 'brand' && (!d || d.t.preset !== t.preset || d.kind !== kind || d.tm.ms !== tm.ms || d.tm.delayMs !== tm.delayMs || d.tm.easing !== tm.easing)) {
+      if (key === 'brand' && (!d || d.t.preset !== t.preset || d.kind !== kind || d.tm.ms !== tm.ms || d.tm.delayMs !== tm.delayMs || d.tm.easing !== tm.easing || (!kind && reachOf(t, side.distancePx) !== reachOf(d.t, base.distancePx)))) {
         row.dataset.changed = 'true';
         const mark = s.compare !== 'default' && d && kind !== 'off' && d.kind !== 'off' && d.tm.ms !== tm.ms ? copy.was(d.tm.ms) : copy.changed;
         label.append(' ', hook(el('span', 'mo-tl-changed', mark), 'motion-timeline-changed'));
@@ -457,6 +460,12 @@ const loopsRow = (c: SgCtx, mo: Motion, mode: string, label: string): { node: HT
   return { node: row, play };
 };
 
+/** How far a slide goes, or the scale it starts from, as CSS: what `drawPattern` draws and what an edit is told by. */
+const reachOf = (t: MotionTrack, distancePx: (token: string) => number): string =>
+  t.transform === 'scale' ? `scale(${t.scale ?? 1})`
+    : t.transform !== 'slide' ? ''
+      : !t.distance || 'self' in t.distance ? '100%' : 'px' in t.distance ? `${t.distance.px}px` : `${distancePx(t.distance.token)}px`;
+
 /** The track editor (#4571 PR 5, §4.3, wireframe B): one track's preset, distance (a slide's), start scale (a scale's)
  *  and reduced kind, each offered from the lists the engine checks (`trackTargets`, the resolved presets), the engine's
  *  own value marked as the default. A preset change asks the one question: this element only (a track override) or the
@@ -475,7 +484,7 @@ const trackPanel = (side: StageSide, pat: MotionPattern, t: MotionTrack, edits: 
   if (!edits) box.append(el('p', 'dm-desc', C.brandWide));
   const field = <T extends HTMLElement>(label: string, c: T): T => {
     const l = el('label', 'mo-slowmo');
-    l.append(document.createTextNode(`${label} `), c);
+    l.append(document.createTextNode(`${label} `), c instanceof HTMLSelectElement ? caret(c) : c);
     box.append(l);
     (c as unknown as HTMLInputElement).disabled = !edits;
     return c;
@@ -648,12 +657,12 @@ const drawPattern = (c: SgCtx, mo: Motion, mode: string, p: MotionPattern, stage
     }
     // transform
     if (t.transform === 'scale') {
-      const sc = `scale(${t.scale ?? 1})`;
+      const sc = reachOf(t, distancePx);
       if (comp === 'pressed') return placement === 'release' ? [{ transform: sc }, { transform: 'none' }] : [{ transform: 'none' }, { transform: sc }];
       return inOut({ transform: sc }, { transform: 'none' });
     }
     if (t.transform === 'slide') {
-      const d = !t.distance || 'self' in t.distance ? '100%' : 'px' in t.distance ? `${t.distance.px}px` : `${distancePx(t.distance.token)}px`;
+      const d = reachOf(t, distancePx);
       const off = t.from === 'end' ? `translateX(${d})` : `translateY(${d})`;
       return inOut({ transform: off }, { transform: 'none' });
     }
