@@ -34896,7 +34896,7 @@ console.log(`\n#6348 — Components' rows hold together at every width\n${'='.re
 // MUTATIONS (chrome.css), each → its arm, by name: `.p3-cp-main` on one line with the name free to shrink → the name arm;
 // `.p3-cp-meta` with no `max-height` → the two-lines arm; its `::before` with an empty `content` → the cut-partway arm.
 const ROW_TWO_LINES = 50;
-for (const theme of ['light', 'dark']) for (const w of [1280, 900, 760, 380]) {
+for (const theme of ['light', 'dark']) for (const w of [1280, 830, 760, 380]) {
   const where = `6348 figma ${theme} ${w}`;
   const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: 900, scale: SHOTS ? 2 : 1 });
   let step = 'the list';
@@ -34951,8 +34951,10 @@ for (const theme of ['light', 'dark']) for (const w of [1280, 900, 760, 380]) {
     ok(tall.length === 0, `${where}: no row is taller than two lines (${tall.length} over ${ROW_TWO_LINES}px: ${JSON.stringify(tall.slice(0, 4))})`);
     const part = rows.filter((r) => r.part.length);
     ok(part.length === 0, `${where}: a count or page that doesn't fit is left out whole, never cut partway (${JSON.stringify(part.slice(0, 4))})`);
+    // MUTATION: the tags no longer lead the line (the `order: -1` rule in chrome.css) → this arm, by name, at 830, which keeps
+    // two panes where 760 may have one.
     const adrift = rows.filter((r) => r.lead !== null && Math.abs(r.lead) > 1);
-    ok(adrift.length === 0 && (w !== 900 || rows.some((r) => r.lead !== null)), `${where}: a second line starts where the name does, whatever is left out of it (${adrift.length} adrift: ${JSON.stringify(adrift.slice(0, 4).map((r) => [r.name, r.lead]))})`);
+    ok(adrift.length === 0 && (w !== 830 || rows.some((r) => r.lead !== null)), `${where}: a second line starts where the name does, whatever is left out of it (${adrift.length} adrift: ${JSON.stringify(adrift.slice(0, 4).map((r) => [r.name, r.lead]))})`);
     const last = rows.flatMap((r) => (r.last ? [r.last] : []));
     ok(JSON.stringify(last) === JSON.stringify([['Built just now', true], ['Built with problems', true]]), `${where}: how a set's last build went stays in view, whole (${JSON.stringify(last)})`);
     const over = rows.filter((r) => r.over);
