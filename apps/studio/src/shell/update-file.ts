@@ -1554,7 +1554,8 @@ export const mountUpdateFile = (lend: UpdateFileLend, cleanups: (() => void)[], 
     const go = hook(h('button', 'p3-btn p3-btn-primary p3-upd-go'), 'update-go');
     go.type = 'button';
     go.dataset.key = 'go';
-    go.textContent = fresh ? UPDATE_COPY.goFresh : lib.count ? UPDATE_COPY.goLibrary(lib.count) : UPDATE_COPY.go;
+    // #6297: it names the setup only where this run does one, so it follows Set up file's checkbox.
+    go.textContent = fresh && steps.includes('setup') ? UPDATE_COPY.goFresh : lib.count ? UPDATE_COPY.goLibrary(lib.count) : UPDATE_COPY.go;
     // #4992 S5 (board B10): the queue waits behind an agent's write, and nothing starts by itself when it ends (A).
     go.disabled = steps.length === 0 || !!r.off || waiting || rereading || !!r.agent;
     if (r.off) go.title = r.off;
