@@ -310,7 +310,7 @@
 .p3-sgpage:has(> .p3-pagehead) { scroll-padding-top: var(--p3-bar-h); }
 .p3-frame[data-panes="one"] .p3-pagehead { padding-inline: var(--p3-space-300); }
 .p3-pagehead > .p3-tabmenu { display: none; }
-.p3-frame[data-w="narrow"] .p3-pagehead { min-height: calc(var(--p3-ctl-h) + 2 * var(--p3-space-100) + var(--p3-bw-hairline)); padding-inline: var(--p3-space-150); gap: var(--p3-space-150); }
+.p3-frame[data-w="narrow"] .p3-pagehead { min-height: calc(var(--p3-ctl-h) + 2 * var(--p3-space-075) + var(--p3-bw-hairline)); padding-inline: var(--p3-space-150); gap: var(--p3-space-150); }
 .p3-frame[data-w="narrow"] .p3-pagehead > .p3-tabmenu { display: block; }
 .p3-frame[data-w="narrow"] .p3-pagehead:has(> .p3-tabmenu) > .p3-tabs { display: none; }
 /* The tabs scroll sideways when they do not fit; the inline padding keeps the first tab's focus ring inside. */
@@ -654,7 +654,7 @@
    the row has room, since the spacer grows into it; `fitBar` counts the margin. */
 .p3-frame[data-w="narrow"] .p3-bar-main > .p3-spacer { margin-inline-end: calc(-1 * var(--p3-space-075)); }
 .p3-frame[data-w="narrow"] .p3-btn-icon { min-width: var(--p3-ctl-h-xs); }
-.p3-frame[data-w="narrow"] .p3-nav { gap: var(--p3-space-100); min-height: 0; padding: var(--p3-space-100) var(--p3-space-150); }
+.p3-frame[data-w="narrow"] .p3-nav { gap: var(--p3-space-100); min-height: 0; padding: var(--p3-space-075) var(--p3-space-150); }
 .p3-frame[data-w="narrow"] .p3-nav .p3-tabs { display: none; }
 .p3-frame[data-w="narrow"] .p3-domrow { display: flex; flex: 1 1 auto; min-width: 0; }
 .p3-frame[data-w="narrow"] :is(.p3-domrow, .p3-tabmenu) .p3-select { padding: 0 var(--p3-space-400) 0 var(--p3-space-150); }
