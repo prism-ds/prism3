@@ -20,6 +20,7 @@ import { createReadStream, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, extname, join, normalize, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { COMPONENT_PAGES, componentMarkdown } from './docs-components.mjs';
+import { searchIndex } from './docs-data/search.mjs';
 import { TOKEN_PAGES } from './docs-tokens.mjs';
 import { SECTIONS, renderHome, renderMissing, renderPage } from './docs-markdown.mjs';
 
@@ -64,6 +65,15 @@ export const drawnPages = () => [{ path: 'index.html', html: renderHome(DOCS_DIR
 
 /** The engine's markdown for each component, served beside its page: `{ path, file }`, `path` relative to `docs/public/`. */
 export const engineDocs = componentMarkdown;
+
+/** Every page the site serves, as `{ path, html }`: the ones drawn, then the hand-written ones no drawing replaces. */
+export const sitePages = () => {
+  const drawn = drawnPages(), paths = new Set(drawn.map((p) => p.path));
+  return [...drawn, ...docsFiles().filter((f) => f.endsWith('.html') && !paths.has(f)).map((path) => ({ path, html: readFileSync(join(DOCS_DIR, path), 'utf8') }))];
+};
+
+/** The search index (#5983), as `/docs/search.json` holds it. */
+export const searchFile = () => JSON.stringify(searchIndex(sitePages()));
 
 const LINK = /\]\(([^)\s]+)\)/g;
 const isRelative = (url) => !/^([a-z]+:|\/)/i.test(url);
@@ -144,6 +154,7 @@ export const serveDocs = (req, res) => {
   if (!readable(path)) { res.writeHead(400, { 'content-type': 'text/plain; charset=utf-8' }); res.end('bad request: that address can\'t be read\n'); return true; }
   const moved = docsRedirect(req.url);
   if (moved) { res.writeHead(301, { location: moved }); res.end(); return true; }
+  if (path === `${DOCS_ROUTE}search.json`) { res.writeHead(200, { 'content-type': TYPES['.json'], 'cache-control': 'no-store' }); res.end(searchFile()); return true; }
   const page = drawnPage(req.url);
   if (page !== null) { res.writeHead(200, { 'content-type': TYPES['.html'], 'cache-control': 'no-store' }); res.end(page); return true; }
   const file = docsPath(req.url) ?? engineDocs().find((e) => path === `${DOCS_ROUTE}${e.path}`)?.file;

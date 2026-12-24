@@ -111,8 +111,9 @@ code { font-family: var(--face-code); font-size: 0.875em; }
 .path [aria-current] { color: var(--ink); }
 .tool { align-items: center; gap: 8px; height: 36px; padding: 0 8px; border: 0; background: none; font: var(--small); color: var(--quiet); cursor: pointer; }
 .tool:hover { color: var(--ink); }
-.theme { display: none; }
-.js .theme { display: inline-flex; }
+.theme, .find { display: none; }
+.js .theme, .js .find { display: inline-flex; }
+kbd { margin-left: 4px; font: var(--code); }
 .theme-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 main { width: 100%; max-width: 1080px; padding: 0 64px 96px; }
 
@@ -237,6 +238,25 @@ h1 { font: var(--title); letter-spacing: -0.035em; text-wrap: balance; overflow-
 .ramp small { display: block; font: var(--note); color: var(--quiet); overflow-wrap: anywhere; }
 .brands a { color: var(--ink); }
 
+/* Search: a panel on the raised surface over the scrim, 96 from the top, and the whole window on a phone. */
+.search { width: 640px; max-width: calc(100% - 48px); max-height: calc(100% - 144px); margin: 96px auto auto; padding: 0; overflow: auto; border: 0; border-radius: 4px; background: var(--raised); color: var(--ink); }
+.search::backdrop { background: var(--scrim); }
+.search-field { position: sticky; top: 0; display: flex; align-items: center; gap: 12px; padding: 0 16px 0 24px; border-bottom: 1px solid var(--line); background: var(--raised); color: var(--quiet); }
+.search-field input { flex: 1; min-width: 0; height: 64px; border: 0; background: none; font: var(--lede); color: var(--ink); outline-offset: -2px; }
+.search-field input::placeholder { color: var(--quiet); }
+.search-field input::-webkit-search-cancel-button { display: none; }
+.search-say { padding: 24px; font: var(--small); color: var(--quiet); }
+.found .search-say { padding: 16px 24px 0; font: var(--note); }
+.search-results h2 { display: flex; justify-content: space-between; padding: 16px 24px 8px; font: var(--note); color: var(--quiet); }
+.search-results ul { padding: 0; list-style: none; }
+.search-results a { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 16px; padding: 12px 24px; font: var(--small); text-decoration: none; outline-offset: -2px; }
+.search-results a:hover, .search-results a:focus-visible { text-decoration: underline; }
+.search-results b { font-weight: 500; overflow-wrap: anywhere; }
+.search-results a span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--quiet); }
+.search-keys { margin-top: 16px; padding: 12px 24px; border-top: 1px solid var(--line); font: var(--note); color: var(--quiet); }
+.tw tr { scroll-margin-top: 24px; }
+.tw tr:target { background: var(--stage); }
+
 .uimsg { max-width: 680px; padding: 16px 24px; border-radius: 4px; background: var(--stage); }
 .uimsg figcaption { font: var(--note); color: var(--quiet); }
 .uimsg blockquote { margin-top: 4px; font: var(--code); }
@@ -287,6 +307,13 @@ h1 { font: var(--title); letter-spacing: -0.035em; text-wrap: balance; overflow-
   .rail li a { padding: 10px 0; }
   .rail li a[aria-current]::before { top: 17px; }
   .top { gap: 8px; height: 56px; padding: 0 16px; }
+  .find span { display: none; }
+  .search { width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; border-radius: 0; }
+  .search-field { padding: 0 8px 0 16px; }
+  .search-field input { height: 56px; }
+  .search-results a { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 12px 16px; }
+  .search-results a span { white-space: normal; }
+  .search-results h2, .search-say, .found .search-say, .search-keys { padding-left: 16px; padding-right: 16px; }
   .path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .skip { height: 56px; padding: 0 16px; }
   main { padding: 0 16px 64px; }
