@@ -10756,6 +10756,42 @@ section('Menu item — a set built around an empty trailing cell updates in plac
     `menu item/hand edits: an edited cell and an edited row keep their fill, and a submenu item with an edited cell is left as it is (${o.kept.length} kept, ${o.skipped.length} left)`);
 }
 
+section('List item — a set built with its text straight in the row takes the text cell in place (#6200)');
+{
+  // THE FILE as `main` built it, typed here: the label in the row, the marker column one line tall at every type.
+  // MUTATION: `textCell` out of the def → `/premise`.
+  const DEF = 'list-item', next = plansOf(DEF);
+  const LINE: Record<string, string> = { 'x-small': 'type/body/xs/line-box', small: 'control/size/sm/line-box', medium: 'control/size/md/line-box', large: 'control/size/lg/line-box' };
+  const old = next.map((p) => {
+    const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan;
+    delete (q.root as { firstLine?: unknown }).firstLine;
+    q.root.children = q.root.children.map((c) => (c.name === 'textCell' ? c.children[0] : c));
+    const box = planChild(q.root, 'markerBox');
+    (box.bound as Record<string, string>).height = LINE[q.size ?? (q.coord as Record<string, string>).size];
+    box.counterAxisSizingMode = 'FIXED';
+    return q;
+  });
+  ok(next.length === 12 && next.every((p) => p.root.children.some((c) => c.name === 'textCell')) && old.every((p) => p.root.children.map((c) => c.name).join() === 'markerBox,label'),
+    'list item/premise: the 12 plans hold the text in a cell, and the file is built from plans that do not');
+  const w = await world(DEF, old, { extraVars: [...new Set(next.flatMap((p) => planBoundVars(p.root)))] });
+  const comps = w.api.root.findAllWithCriteria({ types: ['COMPONENT'] }) as unknown as { name: string; createInstance: () => Node }[];
+  const inst = comps.find((c) => c.name === String(membersOf(w.set())[0].name))!.createInstance();
+  const key = Object.keys(w.set().componentPropertyDefinitions as Record<string, unknown>).find((k) => k.split('#')[0] === 'label')!;
+  (inst.setProperties as (p: Record<string, string>) => void)({ [key]: 'Typed by hand' });
+  const RED = [{ type: 'SOLID', visible: true, opacity: 1, blendMode: 'NORMAL', color: { r: 1, g: 0, b: 0 } }];
+  const edited = childNamed(membersOf(w.set())[1], 'label');
+  edited.fills = JSON.parse(JSON.stringify(RED));
+  const before = identityOf(w.set());
+  const { pre, res } = await confirm(w, [{ def: DEF, plans: next }]);
+  const o = res.outcomes[0], after = identityOf(w.set());
+  const lost = [...before.members].flatMap(([n, b]) => { const now = new Set(after.members.get(n)?.kids.values()); return [...b.kids].filter(([, id]) => !now.has(id)).map(([path]) => `${n}/${path}`); });
+  ok(pre.sets[0].counts.add === 0 && pre.sets[0].counts.drop === 0 && after.set.join() === before.set.join() && lost.length === 0 && !o.misses.length && !o.content.length,
+    `list item/in place: every layer keeps its id, the text among them (${lost.length} lost: ${lost.slice(0, 2).join('; ')}; ${[...o.misses, ...o.content][0] ?? 'clean'})`);
+  ok((inst.componentProperties as Record<string, { value: unknown }>)[key]?.value === 'Typed by hand', 'list item/instance kept: the placed item keeps its text');
+  ok(JSON.stringify(edited.fills) === JSON.stringify(RED) && o.skipped.length === 1 && o.skipped[0].member === String(membersOf(w.set())[1].name),
+    `list item/hand edit: a variant whose text layer was edited by hand is left as it is, and named (${JSON.stringify(o.skipped)}; ${o.kept.length} kept)`);
+}
+
 void STYLE_FONT; void BASELINE_KEY;
 console.log(`\n${failed ? `❌ ${failed} FAILED` : '✓ all passed'} — ${executed} assertions executed`);
 if (failed) process.exit(1);
