@@ -38,7 +38,7 @@
  * numerically.
  */
 import { contrast, composite, formatRatio, type RGB } from '@prism3/engine';
-import { ANIMATION_STYLE_SEPARATOR, FORMER_ANIMATION_STYLE_SEPARATOR, SCRIPT_COLLECTION, STYLE_GUIDE_GROUPS, animationGuideOnlyRows, animationReducedWords, styleGuideGroup, styleGuideGroupOf } from '@prism3/engine/figma';
+import { ANIMATION_STYLE_SEPARATOR, FORMER_ANIMATION_STYLE_SEPARATOR, BRAND_COLLECTION, SCRIPT_COLLECTION, STYLE_GUIDE_GROUPS, animationGuideOnlyRows, animationReducedWords, styleGuideGroup, styleGuideGroupOf } from '@prism3/engine/figma';
 import { HEADINGS_SET, SECTION_HEADER_SET, isTemplateSet, solid } from './file-components';
 import { LABEL_SET } from './furniture-templates';
 import { HEADER_VARIANT } from './page-header';
@@ -51,7 +51,8 @@ import type { YieldFn } from './write-components';
 
 // ── The catalog: what the plan reads ───────────────────────────────────────────────────────────────
 export interface SgMode { modeId: string; name: string }
-export interface SgCollection { id: string; name: string; modes: readonly SgMode[]; defaultModeId?: string }
+/** `internal`: the brand layer of a file with an added brand (#5904), which no guide draws. Its values stay readable. */
+export interface SgCollection { id: string; name: string; modes: readonly SgMode[]; defaultModeId?: string; internal?: true }
 export interface SgVariable {
   id: string;
   name: string;
@@ -443,6 +444,7 @@ export const planStyleGuide = (catalog: SgCatalog, contract: SgContract | null, 
   const referenced = new Set<string>();
   for (const v of catalog.variables) for (const val of Object.values(v.valuesByMode)) { const a = aliasId(val); if (a) referenced.add(a); }
 
+  catalog = drawable(catalog);
   const tables: SgTable[] = [];
   for (const col of wantColor ? catalog.collections : []) {
     if (wantCollections && !wantCollections.includes(col.name.toLowerCase())) continue;
@@ -778,6 +780,21 @@ const latinOf = (catalog: SgCatalog): SgCatalog => {
       return to ? [[field, { id: to }]] : [];
     })) })),
   };
+};
+
+/**
+ * THE BRAND LAYER IS NEVER DRAWN (#5904). In a file with an added brand, a `brand` collection hidden from publishing carries
+ * each brand's values to the real tokens, which alias it. So it stays in the catalog, where a value is read through it, and
+ * leaves what a table or the page lists. Named, not "every hidden collection": `core`, the palettes and raw sizes, is hidden
+ * too, and it is drawn. A `brand` collection holding anything published is a designer's own.
+ */
+const isBrandLayer = (c: { id: string; name: string }, vs: readonly { variableCollectionId: string; hiddenFromPublishing?: boolean }[]): boolean => {
+  const own = c.name === BRAND_COLLECTION ? vs.filter((v) => v.variableCollectionId === c.id) : [];
+  return own.length > 0 && own.every((v) => v.hiddenFromPublishing === true);
+};
+const drawable = (catalog: SgCatalog): SgCatalog => {
+  const hidden = new Set(catalog.collections.filter((c) => c.internal).map((c) => c.id));
+  return hidden.size ? { ...catalog, collections: catalog.collections.filter((c) => !hidden.has(c.id)), variables: catalog.variables.filter((v) => !hidden.has(v.variableCollectionId)) } : catalog;
 };
 
 /** A variable's literal in a mode, following aliases the way `resolveColor` does: a number, a string, or null. */
@@ -1754,14 +1771,14 @@ export const CELLS_PER_YIELD = 28;
 export const readCatalog = async (vars: StyleGuideApi['variables'], textStyles?: () => Promise<readonly unknown[]>,
   styles: { effect?: () => Promise<readonly unknown[]>; paint?: () => Promise<readonly unknown[]>; grid?: () => Promise<readonly unknown[]>; animation?: () => Promise<readonly unknown[]> } = {}): Promise<{ catalog: SgCatalog; collectionById: Map<string, unknown>; variableById: Map<string, unknown> }> => {
   const cols = (await vars.getLocalVariableCollectionsAsync()) as readonly (SgCollection & { id: string })[];
-  const vs = (await vars.getLocalVariablesAsync()) as readonly SgVariable[];
+  const vs = (await vars.getLocalVariablesAsync()) as readonly (SgVariable & { hiddenFromPublishing?: boolean })[];
   const ts = (textStyles ? await textStyles() : []) as readonly SgTextStyle[];
   const es = (styles.effect ? await styles.effect() : []) as readonly SgEffectStyle[];
   const ps = (styles.paint ? await styles.paint() : []) as readonly SgPaintStyle[];
   const gs = (styles.grid ? await styles.grid() : []) as readonly SgGridStyle[];
   const as = (styles.animation ? await styles.animation() : []) as readonly { id: string; name: string; description?: string; animationEntries?: readonly { styleId?: string; name: string; props?: Readonly<Record<string, unknown>> }[]; getSharedPluginData?(ns: string, key: string): string }[];
   const catalog: SgCatalog = {
-    collections: cols.map((c) => ({ id: c.id, name: c.name, modes: c.modes.map((m) => ({ modeId: m.modeId, name: m.name })), defaultModeId: c.defaultModeId })),
+    collections: cols.map((c) => ({ id: c.id, name: c.name, modes: c.modes.map((m) => ({ modeId: m.modeId, name: m.name })), defaultModeId: c.defaultModeId, ...(isBrandLayer(c, vs) ? { internal: true as const } : {}) })),
     variables: vs.map((v) => ({ id: v.id, name: v.name, variableCollectionId: v.variableCollectionId, resolvedType: v.resolvedType, description: v.description, valuesByMode: v.valuesByMode, scopes: v.scopes ? [...v.scopes] : undefined })),
     textStyles: ts.map((t) => ({
       id: t.id, name: t.name, description: t.description, fontName: { family: t.fontName?.family, style: t.fontName?.style }, fontSize: t.fontSize,
@@ -4272,7 +4289,7 @@ export const catalogFor = (catalog: SgCatalog, contract: SgContract | null, setU
     const kind = varKind(v);
     return kind === 'fontWeight' ? trimNum(lit, 0) : kind === 'opacity' ? formatOpacity(lit) : kind && LENGTH_KINDS.has(kind) ? formatPx(lit) : trimNum(lit, 2);
   };
-  const collections: StyleGuideCatalogCollection[] = catalog.collections.map((col) => ({
+  const collections: StyleGuideCatalogCollection[] = drawable(catalog).collections.map((col) => ({
     id: col.id,
     name: col.name,
     modes: col.modes.map((m) => m.name),
