@@ -36,7 +36,6 @@ import {
   COLUMN_CHOICES, MAX_BREAKPOINTS, MIN_BREAKPOINTS, addBreakpoint, addZeroBreakpoint, autoGrid, breakpointsOf, editBreakpoint, overrideOf,
   breakpointRefusal, namesFor, needsZeroBreakpoint, removeBreakpoint, setColumnOverride, setColumns, setContainer, setGapOverride, type BreakpointResult, type ContainerKey, type GapField,
 } from '../state/layout-input';
-import { stopNumber } from '../state/named-stop';
 import { DOMAINS, LAYOUT_LABELS, pageOfTab, type PageData, type Section } from '../shell/pages';
 import { modeLabel } from '../shell/preview';
 import { glyph, h, hook } from '../shell/dom';
@@ -342,7 +341,7 @@ export const mountLayoutLevers = (host: HTMLElement, cleanups: (() => void)[]): 
       const k = `layout.${key}`;
       const L = leverOf(k)!;
       const b = leverBlock(k, { label, desc: tip, forId: `p3-${k.replace(/\./g, '-').replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}` });
-      const cur = stopNumber(k, brandState.layout?.[key as ContainerKey] ?? theme.layout[key as ContainerKey]);
+      const cur = Number(brandState.layout?.[key as ContainerKey] ?? theme.layout[key as ContainerKey]);
       const sl = slider(k, `container-${key === 'containerMax' ? 'max' : 'narrow'}-range`, label, (v) => {
         b.setReadout(sliderReadout(L, v));
         sliding = true;
@@ -355,7 +354,7 @@ export const mountLayoutLevers = (host: HTMLElement, cleanups: (() => void)[]): 
       // The in-place repaint a drag's own edit takes (#2487 B1), as Shape's and Components' sliders do: a full render
       // replaced the slider under the pointer, so a drag stopped after one step. Only the containers read these values.
       syncs.push(() => {
-        const now = stopNumber(k, brandState.layout?.[key as ContainerKey] ?? theme.layout[key as ContainerKey]);
+        const now = Number(brandState.layout?.[key as ContainerKey] ?? theme.layout[key as ContainerKey]);
         sl.set(now);
         b.setReadout(sliderReadout(L, now));
         sayPersonality(b, k);

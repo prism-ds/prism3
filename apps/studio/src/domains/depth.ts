@@ -23,7 +23,6 @@
  * names a legacy repaint tier and never imports `main.ts` (`test-shell-imports.ts`).
  */
 import { brandState, currentMode, getPath, theme } from '../state/store';
-import { stopNumber } from '../state/named-stop';
 import { isDerived } from '../state/verdict';
 import { authoredTint, inheritedShadow, setShadow, shadowOverride, type ShadowKey } from '../state/depth-motion-input';
 import { modeLabel } from '../shell/preview';
@@ -149,7 +148,7 @@ export const shadowLevers = (edit: (key: string, write: () => void) => void): {
    *  override or the brand's elsewhere. */
   const shadowShown = (key: ShadowKey): number | null => {
     if (light()) {
-      if (key === 'softness') return stopNumber('shadow.softness', getPath(brandState, 'shadow.softness') ?? theme.shadow.softness);
+      if (key === 'softness') return (getPath(brandState, 'shadow.softness') as number | undefined) ?? theme.shadow.softness;
       const k = key === 'tint.hue' ? 'hue' : 'amount';
       return authoredTint()?.[k] ?? theme.shadow.tint[k];
     }

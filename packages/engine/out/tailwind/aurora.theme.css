@@ -170,9 +170,9 @@
   --radius-2xl: 24px;
   --radius-3xl: 32px;
   --spacing: 4px;
-  --font-sans: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --font-heading: "Clash Display", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --font-sans: Inter, sans-serif;
+  --font-heading: "Clash Display", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
   --shadow-xs: var(--shadow-xs-value);
   --shadow-sm: var(--shadow-sm-value);
   --shadow-md: var(--shadow-md-value);
