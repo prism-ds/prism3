@@ -3729,7 +3729,7 @@ for (const brand of BRANDS) {
   // in Prism3 (3.57:1 Aurora, 3.54:1 Harbor).
   if (x.tab === 'motion') {
     const where = `${brand} / Motion / Reduced motion, Compare`;
-    await hooks.selectOption(page.locator('[data-p3="motion-stage-preset"]'), 'surface', { timeout: 15000 });
+    await hooks.click(page.locator('[data-p3="motion-tile"][data-preset="surface"]'), { timeout: 15000 });
     await hooks.click(page.locator('[data-p3="motion-used-by-chip"][data-pattern="dialog/enter"]'));
     await page.waitForFunction(() => document.querySelector('[data-p3="motion-scene"]')?.getAttribute('data-pattern') === 'dialog/enter', null, { timeout: 5000 });
     await hooks.click(page.locator('[data-p3="motion-stage-reduced-view"]'));
@@ -4770,8 +4770,9 @@ await hooks.arm('smoke arm 16 of 42', async () => {
   const lever = leverOf(c.key);
   const where = `${brand} / Motion / ${c.key}`;
   const g = await page.evaluate(readNewChips, c.group);
-  ok(g.found === 1 && g.tag === 'FIELDSET' && g.legend === lever.label && (g.group ?? '').startsWith(lever.label),
-    `${where}: one fieldset whose legend and radio group name the lever ("${g.legend}", "${g.group}", want "${lever.label}")`);
+  // #5484: the page calls it Speed. The manifest keeps "Motion tempo", which search still finds (test:chrome 6b).
+  ok(g.found === 1 && g.tag === 'FIELDSET' && g.legend === 'Speed' && (g.group ?? '').startsWith('Speed'),
+    `${where}: one fieldset whose legend and radio group name the lever ("${g.legend}", "${g.group}", want "Speed")`);
   ok(JSON.stringify(g.values) === JSON.stringify(lever.options.map((o) => String(o.value))) && JSON.stringify(g.labels) === JSON.stringify(lever.options.map((o) => o.label)),
     `${where}: offers the manifest's ${lever.options.length} options with its labels (${(g.labels ?? []).join(', ')})`);
   const stored = (await persistedAt(page, c.key)) ?? lever.default;

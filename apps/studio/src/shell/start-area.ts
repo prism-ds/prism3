@@ -13,7 +13,7 @@
  *   · Two cards (Q5484.2 A, 2026-12-23): what the scan found, then every pick as a row of one list, its chosen option
  *     outlined and ticked. The finish is a bar at the foot of the window, always in view.
  *   · The finish (Q-SR11 A): "Use these" opens the confirmed draft in Theme after the checks, a failure shown first;
- *     "Export the draft" saves the `design.md` and its sidecar. Applying the theme to the file stays Apply.
+ *     "Export the draft" saves the `design.md` and its sidecar, in one ZIP. Applying the theme to the file stays Apply.
  *
  * WHAT IT NEVER DOES: write to the file, call the network, rebind a layer or place a component (the build plan's Not in
  * scope). The plugin's scan only reads (`apps/plugin/src/panel-scan.ts`).
@@ -26,10 +26,11 @@ import {
 } from '@prism3/engine';
 import {
   DENSITY_STEPS, FAMILY_LABEL, PALETTE_LABEL, PICK_LABEL, RADIUS_STEPS, START_COPY, candidatesOf, checkLines, coverageLine, draftInput, fileFonts, leftToConfirm,
-  nameOfScanFile, overviewOf, paletteSwatches, pressUse, previewOf, reviewOfReport, saveScanName, scopeLine, scopeOfReport, shareText, type Candidate, type CandidateKey,
+  nameOfScanFile, overviewOf, paletteSwatches, pressUse, previewOf, reviewOfReport, samePicks, saveScanName, scopeLine, scopeOfReport, shareText, type Candidate, type CandidateKey,
 } from '../state/start-review';
 import { EXAMPLE_DESCRIPTIONS } from '@prism3/engine';
 import type { Origin } from '../provenance';
+import type { KeptStart } from '../state/kept-work';
 import { BRANDS, brandState } from '../state/store';
 import {
   BLANK_BRAND, HEX_ERROR, IMPORT_ACCEPT, importErrorText, readDesignMdFile, readHex, seedFromColor, validateDesignMd, validatePaste,
@@ -39,7 +40,8 @@ import { addToFile, droppedLines, type Added } from '../state/start-add';
 import { SCOPE_COPY, SCOPE_READS, type ScopeRead } from '../state/scan-scope';
 import { scopeControl, stopButton, type ScopeControl, type ScopeLend } from './scan-scope';
 import { keepFocus, onCommitted } from '../ui/lever-kit';
-import { glyph, h, hook } from './dom';
+import { packaged, type Packaged } from '../zip';
+import { glyph, h, hook, pageHead } from './dom';
 
 /** What the Start area needs from the app around it. */
 export type StartLend = {
@@ -55,7 +57,7 @@ export type StartLend = {
   readonly openTheme: () => void;
   /** Make the confirmed draft the working brand (and open Theme). */
   readonly use: (input: BrandInput) => void;
-  readonly download: (name: string, text: string, mime: string) => void;
+  readonly download: (name: string, body: Packaged['body'], mime: string) => void;
   /** #5345: the guard's words when loading `choice` would replace somebody's work, or null to load at once. `adding`: on
    *  "Add a brand to this file", where any replacement asks (#5979). */
   readonly guardFor: (choice: StartChoice, adding: boolean) => GuardText | null;
@@ -112,15 +114,35 @@ let wrongColor: Partial<Record<PickKey, string>> = {};
 export const startHoldsWork = (): boolean => (state.phase === 'review' && touched) || !!draft.paste.trim();
 /** Call `f` whenever that may have moved: on each of Start's changes, and as the paste box is typed in, which redraws
  *  nothing. */
-export const watchStart = (f: () => void): void => { listeners.add(f); typed = f; };
-let typed = (): void => {};
+export const watchStart = (f: () => void): void => { listeners.add(f); watching.add(f); };
+const watching = new Set<() => void>();
+const typed = (): void => { for (const f of watching) f(); };
+/** That work, to be kept when the plugin closes (Q5976.4.5), or null. */
+export const startWork = (): KeptStart | null => (startHoldsWork() ? {
+  ...(draft.paste.trim() ? { paste: draft.paste } : {}),
+  ...(state.phase === 'review' && touched ? { review: { source: state.source, partial: state.partial, fileName: state.fileName, report: state.report, picks: state.review } } : {}),
+} : null);
+/** Put kept work back into Start, where it was. False when Start holds work of its own, or the review can't be read. */
+export const putStart = (w: KeptStart): boolean => {
+  if (startHoldsWork()) return false;
+  if (w.review) {
+    const v = w.review as { source: 'scan' | 'import'; partial: boolean; fileName: string | null; report: unknown; picks: Review };
+    const r = reviewOfReport(v.report, v.fileName);
+    if ('error' in r || !samePicks(r.review, v.picks)) return false;
+    touched = true; askOver = null; wrongColor = {};
+    set({ phase: 'review', source: v.source, partial: v.partial, fileName: v.fileName, report: r.report, review: v.picks, check: null });
+  }
+  draft.paste = w.paste ?? '';
+  redraw();
+  return true;
+};
 const redraw = (): void => { for (const f of listeners) f(); };
 /** The top bar's "Add a brand…" opens Start in its add mode; any other way to Start leaves it. */
 export const setStartAdding = (on: boolean): void => { if (adding !== on) { adding = on; redraw(); } };
 const set = (next: StartState): void => { state = next; waiting = null; for (const f of listeners) f(); };
 
 /** File names for what Start saves. DRAFT. The scan's is named for the scanned file (`saveScanName`). */
-export const START_FILES = { draft: 'draft.design.md', sidecar: 'draft.inference.json' } as const;
+export const START_FILES = { draft: 'draft.design.md', sidecar: 'draft.inference.json', zip: 'draft.zip' } as const;
 
 /** `main.ts` hands Start each scan message the host sends. */
 export const startHostMessage = (m: ({ kind: 'scan-progress' } & Reading) | { kind: 'scan-result'; report: unknown; fileName: string | null; partial: boolean } | { kind: 'scan-error'; message: string }): void => {
@@ -154,7 +176,8 @@ export const mountStart = (into: HTMLElement, lend: StartLend, cl: (() => void)[
   const scroll = h('div', 'p3-review-scroll');
   const foot = hook(h('div', 'p3-review-foot'), 'review-foot');
   scroll.append(page);
-  into.append(scroll, foot);
+  const head = pageHead(h('h1'));
+  into.append(head, scroll, foot);
   // Q5484.2 A: the review's bar holds its finish. Its three quieter buttons join it where they fit, and end the list where
   // the window is narrow.
   const frame = into.closest<HTMLElement>('.p3-frame');
@@ -174,11 +197,14 @@ export const mountStart = (into: HTMLElement, lend: StartLend, cl: (() => void)[
     const within = [...(had?.closest('[data-pick]')?.querySelectorAll(`[data-p3="${had.getAttribute('data-p3')}"]`) ?? [])].indexOf(had!);
     const summary = had?.tagName === 'SUMMARY' ? nameOf(had.parentElement!) : null;
     const caret = had instanceof HTMLTextAreaElement ? ([had.selectionStart, had.selectionEnd] as const) : null;
+    const title = hook(h('h1', 'p3-preview-title', adding ? START_COPY.addTitle : START_COPY.title), 'review-title');
+    title.tabIndex = -1;
+    head.replaceChildren(title);
     page.replaceChildren(...render(lend));
-    shown = state.phase;
     foot.replaceChildren(...(state.phase === 'review' ? finish(lend, state, more) : []));
     foot.hidden = state.phase !== 'review';
     if (!foot.hidden) place();
+    shown = state.phase;
     for (const d of page.querySelectorAll('details')) if (open.has(nameOf(d))) d.open = true;
     const row = pickRow ? page.querySelector<HTMLElement>(`[data-pick="${pickRow}"]`) : null;
     const to = summary ? [...page.querySelectorAll('details')].find((d) => nameOf(d) === summary)?.querySelector('summary')
@@ -187,7 +213,7 @@ export const mountStart = (into: HTMLElement, lend: StartLend, cl: (() => void)[
     if (caret && to instanceof HTMLTextAreaElement) to.setSelectionRange(...caret);
     if (!held || into.contains(document.activeElement) || (from !== 'scanning' && shown !== 'scanning') || from === shown) return;
     const next = { scanning: 'review-stop', review: 'review-title', error: 'review-scan-again', pick: 'review-from-file', added: 'review-title' }[shown];
-    page.querySelector<HTMLElement>(`[data-p3="${next}"]`)?.focus();
+    into.querySelector<HTMLElement>(`[data-p3="${next}"]`)?.focus();
   };
   const tier = new MutationObserver(() => { if (!foot.hidden) place(); });
   if (frame) tier.observe(frame, { attributes: true, attributeFilter: ['data-w'] });
@@ -203,9 +229,7 @@ const btn = (role: string, label: string, cls: 'p3-btn' | 'p3-btn p3-btn-primary
 };
 
 const render = (lend: StartLend): Node[] => {
-  const title = hook(h('h1', 'p3-docs-cardtitle', adding ? START_COPY.addTitle : START_COPY.title), 'review-title');
-  title.tabIndex = -1;
-  const out: Node[] = [title];
+  const out: Node[] = [];
   // DRAFT (#5345): the add mode's one line, the owner's A2 wording.
   if (adding && state.phase === 'pick') out.push(hook(h('p', 'p3-review-hint', START_COPY.addHint), 'start-add-hint'));
   if (state.phase === 'pick') out.push(...sources(lend));
@@ -531,8 +555,9 @@ const finish = (lend: StartLend, s: Extract<StartState, { phase: 'review' }>, mo
   };
   const exp = btn('review-export', START_COPY.exportDraft, 'p3-btn p3-btn-ghost');
   exp.onclick = () => {
-    lend.download(START_FILES.draft, reviewDesignMd(rv), 'text/markdown');
-    lend.download(START_FILES.sidecar, `${JSON.stringify(reviewSidecar(rv), null, 2)}\n`, 'application/json');
+    // #5913 Q2 (owner decision Q-EX8 A): one download, as every export of more than one file is (#2425 A).
+    const d = packaged([{ name: START_FILES.draft, text: reviewDesignMd(rv) }, { name: START_FILES.sidecar, text: `${JSON.stringify(reviewSidecar(rv), null, 2)}\n` }], START_FILES.zip);
+    lend.download(d.name, d.body, d.mime);
     touched = false; askOver = null; redraw();
   };
   // A stopped scan is not offered as a file: the report format has no way to say it is part of one (#5563).
@@ -566,16 +591,15 @@ const overview = (report: FileFactsReport): HTMLElement => {
   bar.setAttribute('role', 'img');
   bar.setAttribute('aria-label', START_COPY.overviewBar);
   const legend = h('ul', 'p3-review-legend');
-  o.groups.forEach((g, i) => {
+  o.groups.forEach((g) => {
     const seg = hook(h('span', 'p3-review-seg'), 'review-overview-seg');
     seg.style.flexGrow = String(g.uses);
-    seg.dataset.tone = String(i);
     seg.dataset.group = g.key;
     bar.append(seg);
     const li = hook(h('li', 'p3-review-leg'), 'review-overview-group');
     li.dataset.group = g.key;
     const key = h('span', 'p3-review-key');
-    key.dataset.tone = String(i);
+    key.dataset.group = g.key;
     const meta = [START_COPY.overviewRow(g.distinct, g.uses), g.bound ? START_COPY.overviewBound(g.bound) : ''].filter(Boolean).join(' · ');
     li.append(key, h('span', 'p3-review-legname', g.label), h('span', 'p3-review-hint', meta), hook(h('span', 'p3-review-pvalue', shareText(g)), 'review-overview-share'));
     legend.append(li);
@@ -625,11 +649,17 @@ const pickRow = (rv: Review, p: ReviewPick, fonts: readonly string[], cands: Ret
   r.dataset.pick = p.key;
   r.dataset.state = p.state;
   r.dataset.band = p.band;
+  // #6336: the row is a group named by its heading, and its Confirm says of what, as its color field does.
+  const name = h('h3', 'p3-review-pname', PICK_LABEL[p.key]);
+  name.id = `p3-review-pick-${p.key}`;
+  r.setAttribute('role', 'group');
+  r.setAttribute('aria-labelledby', name.id);
   const band = hook(h('span', 'p3-review-band', BAND_LABEL[p.band]), 'review-band');
   band.dataset.band = p.band;
   let stateEl: HTMLElement;
   if (p.state === 'open') {
     const b = btn('review-confirm', START_COPY.confirm);
+    b.setAttribute('aria-label', `${START_COPY.confirm}, ${PICK_LABEL[p.key]}`);
     b.onclick = () => edit(confirmPick(rv, p.key));
     stateEl = b;
   } else stateEl = hook(h('span', 'p3-review-state', p.state === 'changed' ? START_COPY.changed : START_COPY.confirmed), 'review-state');
@@ -639,7 +669,7 @@ const pickRow = (rv: Review, p: ReviewPick, fonts: readonly string[], cands: Ret
   else why.append(hook(h('p', 'p3-review-hint', NO_EVIDENCE), 'review-evidence'));
   const { options, asks } = control(rv, p, fonts);
   options.append(row('p3-review-asks', [why, ...asks, p.key in cands ? candidateList(cands[p.key as CandidateKey]) : null]));
-  r.append(h('h3', 'p3-review-pname', PICK_LABEL[p.key]), options, row('p3-review-pmeta', [band, stateEl]));
+  r.append(name, options, row('p3-review-pmeta', [band, stateEl]));
   return r;
 };
 

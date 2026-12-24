@@ -25,6 +25,8 @@
  *   - #4206: an anchor step off its ramp (read as 500 before #3873) moves to the nearest step, the one the build's refusal names.
  *   - #6028: an outline wash text can't be read on moves to the step the build's refusal names, so a pressed wash of 40
  *     becomes 30 (owner decision A on #6113, 2026-12-23).
+ *   - Q6102.1 (owner decision A, 2026-12-24): a name that gives two tokens one CSS name takes the next free one, and
+ *     everything that used it follows (`name-clash.ts`). Last, because only a brand the build takes otherwise is asked.
  * Anything else the build refuses is left exactly as stored, so it is still refused, in the build's own words.
  *
  * PURE: the argument is never changed, and it comes back as itself when nothing is repaired and no setting is blank. Read defensively, because
@@ -37,6 +39,7 @@ import { migrateIconNames, type IconNameMigration } from './icon-map';
 import { raiseMinViewport } from './min-viewport';
 import { resolveAllModes } from './modes';
 import { renameClashingModes, type ModeRename } from './mode-clash';
+import { renameClashingNames, type NameRename } from './name-clash';
 import { TYPE_LINK_REQUIRED } from './theme-type';
 
 /** One repair, as data: Studio words it (`legacy-input.ts`), the main thread needs only the brand. */
@@ -50,6 +53,7 @@ export type StoredRepair =
   /** `mode` with `column`: a `modeAnchors` entry. `column` alone: an interactive palette's own anchor, or the built-in
    *  `primary` or `destructive` when `builtIn`. */
   | { readonly kind: 'anchor-step'; readonly mode?: string; readonly column: string; readonly builtIn?: true; readonly from: unknown; readonly to: number }
+  | ({ readonly kind: 'name' } & NameRename)
   | { readonly kind: 'wash'; readonly state: 'hover' | 'pressed'; readonly from: unknown; readonly to: number };
 
 type Loose = Record<string, unknown>;
@@ -155,6 +159,8 @@ const repair = (raw: Loose): { input: unknown; repairs: StoredRepair[] } => {
     const move = (state: 'hover' | 'pressed', to: number): void => { repairs.push({ kind: 'wash', state, from: w[state], to }); w[state] = to; };
     if (m) { move(m[1] as 'hover' | 'pressed', Number(m[2])); if (m[3] !== undefined) move('hover', Number(m[3])); }
   }
+
+  repairs.push(...renameClashingNames(b).map((r) => ({ kind: 'name' as const, ...r })));
 
   return { input: repairs.length ? b : raw, repairs };
 };
