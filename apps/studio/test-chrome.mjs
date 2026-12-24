@@ -36272,7 +36272,9 @@ for (const [host, w] of [['web', 1280], ['figma', 380]]) {
   const press = async (role) => { await page.locator(`[data-p3="${role}"]`).focus(); await page.keyboard.press('Enter'); };
   let step = 'an edit';
   try {
-    await page.evaluate(() => window.__prism3TestEdit('id', 'edited-brand'));
+    // At 380 the page's tabs are a menu.
+    await (w === 380 ? hooks.selectOption(page.locator('[data-p3="tab-select"]'), 'shape') : hooks.click(page.locator('[data-p3="tab-shape"]')));
+    await hooks.click(page.locator('[data-p3="density-choice-compact"]'));
     step = 'the question';
     await hooks.click(page.locator('[data-p3="brand-switcher"]'));
     await hooks.click(page.locator('[data-p3="brand-menu-new-project"]'));
