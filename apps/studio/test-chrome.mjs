@@ -9424,7 +9424,7 @@ const TY1_TITLES = ['Typeface library', 'Font family for each text type'];
  *  to all, and U1 and U2, the Usage panels card's description and its not-added line. */
 const TYPE_ALL_NOTE = 'Code is not changed.';
 const PANELS_COPY = {
-  desc: 'Usage notes beside each component set, drawn by Update file once you add them.',
+  desc: 'Usage notes beside each component, drawn by Update file once you add them.',
   notAddedDrawn: (n) => `Update file draws no new sheets until you add them. The ${n} already drawn stay.`,
 };
 const sectionGrounds = (page, hk) => page.evaluate((hostHook) => {

@@ -81,7 +81,7 @@ export const DOCS_COPY = {
   heading: 'Docs',   // #3553 Q-UI9 A: the rail's word (`RAIL_AREAS`)
   panels: 'Usage',
   /** #4805, approved by the owner 2026-12-18 (U1, comment 7839582586): the panels are added here, then drawn by Update file. */
-  panelsDesc: 'Usage notes beside each component set, drawn by Update file once you add them.',
+  panelsDesc: 'Usage notes beside each component, drawn by Update file once you add them.',
   /** #3137 (Q3137.6 A, Q3137.7 A). DRAFT, the wireframe's words. */
   panelsMissing: (n: number): string => `${n} component${n === 1 ? ' in this file has' : 's in this file have'} no usage sheet yet.`,
   panelsMissingAll: 'No component in this file has its usage sheet yet.',
