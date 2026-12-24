@@ -42,7 +42,7 @@ When nothing is queued, the tab says **Nothing queued**, "Sets chosen on Compone
 
 1. Choose **Updates** in the top bar.
 2. Uncheck what should wait, and check what should go. <!-- src: apps/studio/src/state/update-file.ts@"held: 'Held · stays"#1dcfbc27 -->
-3. Choose **Update file**, at the drawer's foot. On a file that isn't set up yet, the button reads **Set up and update**. <!-- src: apps/studio/src/state/update-file.ts@"go: 'Update file',".."goFresh: 'Set up and" -->
+3. Choose **Update file**, at the drawer's foot. On a file that isn't set up yet, the button reads **Set up and update** while **Set up file** is ticked. <!-- src: apps/studio/src/state/update-file.ts@"go: 'Update file',".."goFresh: 'Set up and" -->
 
 The drawer stays open and the run starts. The steps run one at a time: Set up file, Theme, the update in place, To add, Style guides, Specs, then the cover. The update in place runs before To add, though To add is listed first. <!-- src: apps/studio/src/state/update-file.ts@"export const STEP_ORDER"#19d7907a --> One exception: when the run draws usage panels in a file that lacks the template they are drawn from, To add runs first and builds the sets that template is made from. <!-- src: apps/studio/src/state/update-file.ts@"#4809: THE USAGE PANELS' PREREQUISITES".."return queued.length ?"#64ae11f6 --> On a file's first run, with Theme ticked, the run then ends by drawing About this library, and the cover if you added one. <!-- src: apps/studio/src/state/update-file.ts@"export const stepsOf"..": k === 'cover' ? (!f"#b271d5ab -->
 
@@ -57,7 +57,7 @@ If the update writes every set and some still differ from the plan, the run goes
 
 ## The rules every write follows
 
-- **Check first, write second.** The theme step reads everything it will touch before its first write, and writes nothing if anything conflicts, unless you choose Skip or Rename for each conflict. <!-- src: apps/plugin/src/apply-theme.ts@"// THE COLLISION CHOICE".."async () => {"#152d80cb --> <!-- src: apps/plugin/src/preflight.ts@"export const preflightApply".."};"#328537d5 -->
+- **Check first, write second.** The theme step reads everything it will touch before its first write, and writes nothing if anything conflicts, unless you choose Skip or Rename for each conflict. <!-- src: apps/plugin/src/apply-theme.ts@"// THE COLLISION CHOICE".."async () => {"#069ba664 --> <!-- src: apps/plugin/src/preflight.ts@"export const preflightApply".."};"#328537d5 -->
 - **Prism3 changes only what Prism3 made.** Each collection, style and component Prism3 creates carries a mark saying so, and later runs read that mark before changing anything. <!-- src: apps/plugin/src/provenance.ts@"/**\n * The OWNERSHIP MARK — what says \"Prism3 wrote this style\" in the file itself (#1884, #506 case c).".."} catch { /* best-effort: see the module header */ }\n};"#5b120f29 --> <!-- src: apps/plugin/src/preflight.ts@"* Each item is judged"#f83b8069 -->
 - **Nothing is deleted unless you ask.** The **Queue** tab deletes a font weight variable the brand no longer uses, and the result names it (see [Write the theme to a Figma file](apply-a-theme.md#writing-it-again)); and, only when you check **Remove unused icons**, the icons that row names (see [Unused icons](#unused-icons)). Removing anything else the brand no longer uses is the **Clean up** tab, and it shows what it will delete before it deletes. <!-- src: apps/studio/src/state/update-file.ts@"tabQueue: 'Queue',".."tabClean: 'Clean up'" -->
 - **One write at a time.** While any write runs, every other write is refused, whether the panel or an agent asked. <!-- src: apps/plugin/src/run-guard.ts@"/**\n * ONE WRITE AT A TIME, FILE-WIDE (#3697 R7, owner decision 2026-11-12; was one run per operation, #1957).".."*/"#9c0a254d -->
@@ -181,8 +181,6 @@ Clean up judges what is stale against the brand the file holds, the one its last
 3. Every row starts checked. Clear a row's checkbox to keep it: it stays in the list, dimmed, and reads "Kept · stays for a later clean-up". The checkbox at the top, **Remove** with its count, keeps every row or puts every row back. <!-- src: apps/studio/src/state/update-file.ts@"cleanHeld: 'Kept" --> A collection is kept or removed as a whole, never one variable at a time. <!-- src: apps/plugin/src/prune-figma.ts@"export const holdPrunePlan".."    styles: p.styles"#46a4d78f -->
 4. Choose **Remove *N* items** to delete every checked row, or **Cancel** to stop. <!-- src: apps/studio/src/state/update-file.ts@"remove: (n: number" --> The foot counts what it removes out of everything listed, "Removing 18 of 20 items", and the tab carries the full count once the check is in. <!-- src: apps/studio/src/state/update-file.ts@"cleanFoot: (k: number" -->
 
-*[Screenshot placeholder: the Clean up tab with its rows and Remove button.]*
-
 What Clean up can delete: <!-- src: apps/plugin/src/prune-figma.ts@"*\n *   • VARIABLES — an `orphansOf` orphan (present in a plan-owned collection, absent from the plan)".."*     kept and named (`keptStyles`)"#dc76dbfb -->
 
 - Variables in a Prism3 collection that the current brand no longer emits, and only ones named under the brand's namespace. A variable you added yourself under another name stays.
@@ -208,7 +206,7 @@ The group says so: "Panels edited by hand stay. Adding usage panels in Docs draw
 
 Specs work the same way: while Docs › Specs is set to **None**, the tab lists each spec nobody has changed, and one edited by hand stays. Going back to **Chosen components** finds the components you had chosen (picking a component while Docs is on **None** starts a new list instead), and the next update draws the ones that were removed. <!-- src: apps/studio/src/state/update-file.ts@"cleanSpecLine: 'Spec".."cleanSpecsKeep: 'Specs" -->
 
-Before it removes a usage panel or a spec, the tab saves a named version. <!-- src: apps/plugin/src/main.ts@"await saveVersion(figma, { run: 'panels', specs });"#23178d8f --> A copy of one that you placed elsewhere stays: Prism3 removes and redraws only the frame it drew. <!-- src: apps/plugin/src/spec-tag.ts@"export const tagIsOwn"#754acc1f -->
+Before it removes a usage panel or a spec, the tab saves a named version. <!-- src: apps/plugin/src/main.ts@"await saveVersion(figma, { run: 'panels', specs });"#142cec82 --> A copy of one that you placed elsewhere stays: Prism3 removes and redraws only the frame it drew. <!-- src: apps/plugin/src/spec-tag.ts@"export const tagIsOwn"#754acc1f -->
 
 ### When a custom mode becomes a brand
 

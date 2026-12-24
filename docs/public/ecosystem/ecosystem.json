@@ -953,7 +953,8 @@
           "rename-layers",
           "set-layout",
           "annotate",
-          "set-text"
+          "set-text",
+          "stop-run"
         ]
       }
     },
@@ -1631,7 +1632,7 @@
       "lanes": {
         "agent": {
           "status": "shipped",
-          "via": "update-components: check first, then confirm, with hand edits kept, overwritten or accepted per set; update-file: the sets Update file lists as due, planned and updated by the panel's own rules",
+          "via": "update-components: check first, then confirm, with hand edits kept, overwritten or accepted per set; update-file: the sets Update file lists as due, planned and updated by the panel's own rules; stop-run: stops an agent's own update at its next set",
           "sources": [
             "apps/plugin/src/update-apply.ts",
             "apps/plugin/src/update-plan.ts",
@@ -1639,7 +1640,8 @@
           ],
           "agentCommands": [
             "update-components",
-            "update-file"
+            "update-file",
+            "stop-run"
           ],
           "connections": [
             "agent-link",
@@ -1927,7 +1929,7 @@
         },
         "agent": {
           "status": "shipped",
-          "via": "panels-clean: confirm false counts, true removes the panels that still hold what was drawn",
+          "via": "panels-clean: confirm false counts, true removes the usage panels, specs or style-guide tables that still hold what was drawn",
           "sources": [
             "apps/plugin/src/agent-protocol.ts"
           ],

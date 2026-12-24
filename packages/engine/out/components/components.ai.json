@@ -1946,6 +1946,13 @@
           "default": "plain",
           "required": false,
           "description": "The provider's wording, from its own list, passed to the provider as its button type: plain shows the logo alone; buy, checkout, donate, order, pay and subscribe add the provider's words, translated by the provider. A value the provider does not offer falls back to plain."
+        },
+        {
+          "name": "fullWidth",
+          "type": "boolean",
+          "default": false,
+          "required": false,
+          "description": "Fill the column instead of hugging the provider's button. The button never drops under the provider's smallest width."
         }
       ],
       "states": [
@@ -2002,7 +2009,7 @@
       "docs": {
         "usage": "Offer the wallets the checkout accepts as a row or stack of buttons, each the same height, above or beside the card form. Pick each provider's style for the ground, and let the provider draw the button.",
         "do": [
-          "Give every wallet button in a group the same size",
+          "Give every wallet button in a group the same size, and set fullWidth on each one in a stack so their edges line up",
           "Pick dark styles on light grounds and light styles on dark grounds",
           "Keep clear space around each button"
         ],
@@ -4411,7 +4418,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Whether the field is required. On shows the marker beside the label; off, the default, hides it, and the host's own required prop defaults off too. Never the sole signal: the field also carries required / aria-required, or for a slider, \"required\" in the thumb's accessible name, so the state is not marker-only."
+          "description": "Whether the field is required. On shows the marker beside the label; off, the default, hides it, and the host's own required prop defaults off too. Never the sole signal: the field also carries required / aria-required, or for a slider, \"required\" in the thumb's accessible name, or for a checkbox group, in the group's accessible name, so the state is not marker-only."
         },
         {
           "name": "size",
@@ -4483,7 +4490,7 @@
           "3.3.2 Labels or Instructions (every field has a programmatic label, and a field the user types into always shows it)",
           "1.4.3 Contrast (both emphasis colors, text.primary and text.secondary, are gated at 4.5:1; the disabled color is contrast-exempt and held at 3:1)"
         ],
-        "aria": "Prefer a native <label for=id>; use aria-label / aria-labelledby only when a visible label genuinely cannot be shown (a search field, counter or slider with a hidden label — and it still exists in the DOM). The required marker is visual, so render it with aria-hidden=\"true\"; the field carries required / aria-required, or for a slider, \"required\" in the thumb's accessible name, so the state is not marker-only."
+        "aria": "Prefer a native <label for=id>; use aria-label / aria-labelledby only when a visible label genuinely cannot be shown (a search field, counter or slider with a hidden label — and it still exists in the DOM). The required marker is visual, so render it with aria-hidden=\"true\"; the field carries required / aria-required, or for a slider, \"required\" in the thumb's accessible name, or for a checkbox group, in the group's accessible name, so the state is not marker-only."
       },
       "content": {
         "labelPattern": "Noun or noun phrase, sentence case, concise, ≤3 words, no trailing colon. Not an instruction — that belongs in helper text."
@@ -4505,7 +4512,7 @@
         "do": [
           "Always render a label, and always show it on a field the user types a form entry into",
           "Keep it a short noun phrase in sentence case, no trailing colon",
-          "Set required consistently across a form, and back the marker with required / `aria-required`, or for a slider, \"required\" in the thumb's accessible name — never the marker alone"
+          "Set required consistently across a form, and back the marker with required / `aria-required`, or for a slider, \"required\" in the thumb's accessible name, or for a checkbox group, in the group's accessible name — never the marker alone"
         ],
         "dont": [
           "Use the placeholder as the label (it vanishes on input — fails SC 3.3.2)",
@@ -5675,7 +5682,7 @@
         ],
         "keyboard": "None of its own — the atom is not a tab stop. Focus, Space-to-toggle and the tab order belong to the host input; the ring here renders the host's :focus-visible state.",
         "focus": "The nested focus ring surrounds the square on :focus-visible, offset so an unbroken sliver of background separates the ring from the control's own border (WCAG 1.4.11). Keyboard traversal only, never mouse or touch.",
-        "aria": "When nested in a host row, the host provides the accessible name through aria-labelledby — never double-label. Relying on the visual dash glyph alone to convey indeterminate is a failure; the native indeterminate property carries it, and the host sets it. The danger border at status=error is never the only signal: the host sets aria-invalid (on the row for a standalone choice, on the group for a set) and its message names the error."
+        "aria": "When nested in a host row, the host provides the accessible name through aria-labelledby — never double-label. Relying on the visual dash glyph alone to convey indeterminate is a failure; the native indeterminate property carries it, and the host sets it. The danger border at status=error is never the only signal: a message names the error. For a standalone choice the host also sets aria-invalid on the input; for a set the message joins the group's aria-describedby, because the group role does not support aria-invalid."
       },
       "content": {
         "labelPattern": "None — the atom carries no label. The consent line and its rules live on Checkbox.Row (checkbox-row).",
@@ -6059,6 +6066,12 @@
           "description": "The group heading, rendered as the nested FieldLabel and the group's accessible name (role=\"group\" + aria-labelledby). Names the decision the set answers (\"Notification preferences\"), so each row can be short (\"Email\", \"SMS\", \"Push\")."
         },
         {
+          "name": "description",
+          "type": "node",
+          "required": false,
+          "description": "Helper text for the whole group, shown under the label and read by assistive tech through aria-describedby, before any error. Use it for a detail that applies to every option; a detail about one option goes on that option."
+        },
+        {
           "name": "items",
           "type": "slot",
           "required": true,
@@ -6091,7 +6104,7 @@
           "type": "boolean",
           "default": false,
           "required": false,
-          "description": "Whether at least one option must be chosen. Off by default. Drives the nested FieldLabel's required marker and aria-required on the group. Group-level: a row inside a group never sets its own required. A form that marks the optional minority instead sets this false."
+          "description": "Whether at least one option must be chosen. Off by default. Turns on the FieldLabel's required marker and adds \"required\" to the group's accessible name, such as \"Notification preferences, required\". Sets no aria-required, which the group role does not support. Group-level: a row inside a group never sets its own required. A form that marks the optional minority instead sets this false."
         },
         {
           "name": "size",
@@ -6120,13 +6133,13 @@
             "default",
             "error"
           ],
-          "description": "The group's validation status. error passes to every row, which draws the danger border on each box, shows validationMessage under the options, and sets aria-invalid on the group. default is neutral. Set it here, never on one row."
+          "description": "The group's validation status. error passes to every row, which draws the danger border on each box, and shows validationMessage under the options. Sets no aria-invalid, which the group role does not support: the message in the group's aria-describedby says the error. default is neutral. Set it here, never on one row."
         },
         {
           "name": "validationMessage",
           "type": "string | node",
           "required": false,
-          "description": "The error text shown under the options at error, added to the group's aria-describedby. Say what is wrong and how to fix it (SC 3.3.3): \"Select at least one option\", never \"Invalid\"."
+          "description": "The error text shown under the options at error, added to the group's aria-describedby after the description. Say what is wrong and how to fix it (SC 3.3.3): \"Select at least one option\", never \"Invalid\"."
         },
         {
           "name": "disabled",
@@ -6167,13 +6180,19 @@
         ],
         "keyboard": "Each checkbox row is its own Tab stop and Space toggles it — the same model as a standalone Checkbox.Row, and the key difference from Radio.Group (one Tab stop, arrows within). The group adds no roving tabindex and no arrow navigation; it is a labeled container, not a single composite widget. Never override Enter (it submits the enclosing form).",
         "focus": "Focus lands on each row's control in turn; the group container is not itself focusable. On a validation error, move focus to the first invalid group (its label / first row) and announce the group-level message.",
-        "aria": "Prefer role=\"group\" on a div plus aria-labelledby over <fieldset>/<legend>: both are valid, but fieldset has flexbox/grid quirks that make it hard to style, and role=\"group\" keeps the layout freedom while preserving the shared-label announcement. The group owns required and error — aria-required and aria-invalid associate to the group and announce once, and the group's message joins its aria-describedby; an individual row never owns its own required or error. The group passes its status to every row, so the rows show the error without each claiming it. Do not double-label: the rows carry their short labels, the group carries the decision."
+        "aria": "Prefer role=\"group\" on a div plus aria-labelledby over <fieldset>/<legend>: both are valid, but fieldset has flexbox/grid quirks that make it hard to style, and role=\"group\" keeps the layout freedom while preserving the shared-label announcement. The group owns required and error, and each is announced once, for the group. A required group adds \"required\" to its accessible name, such as \"Notification preferences, required\", and an error message joins its aria-describedby. The group's aria-describedby lists the description first, then the message, so a screen reader says the label, the description, the error, then the option. It sets no aria-required and no aria-invalid, which the group role does not support. An individual row never owns its own required or error. The group passes its status to every row, so the rows show the error without each claiming it. Do not double-label: the rows carry their short labels, the group carries the decision."
       },
       "content": {
         "labelPattern": "The group label names the decision or asks the question (\"Notification preferences\", \"Which contact methods?\"), abstracting the shared word up so its rows read the short remainder (\"Email\", \"SMS\", \"Push\"). Sentence case, no trailing colon — FieldLabel's rules.",
         "errorPattern": "Group-level and specific — \"Select at least one option\", stating what is wrong and how to fix it (SC 3.3.3), never \"Invalid\". The group sets status=error on every row (the danger border on each box) and shows the message once, under the options."
       },
       "contentModel": {
+        "description": {
+          "kind": "text",
+          "required": false,
+          "part": "description",
+          "overflow": "wrap"
+        },
         "items": {
           "kind": "items",
           "required": true,
@@ -6198,7 +6217,7 @@
         "implementation": [
           "Let the group own the value array, required and validation — a row inside a group never manages its own",
           "Derive each row's checked state from the group's value array; never wire checked on a row in a group",
-          "Keep required and error at the group level, announced once (aria-required / aria-invalid on the group)",
+          "Keep required and error at the group level, announced once: \"required\" in the group's accessible name, and the error message in its aria-describedby",
           "Prefer role=\"group\" + aria-labelledby over fieldset/legend for the layout freedom"
         ],
         "contentGuidelines": "The group label names the decision; the rows carry the short options. Group errors read \"Select at least one option\" rather than \"Invalid\"."
@@ -6728,6 +6747,12 @@
           "description": "The group heading, rendered as the nested FieldLabel and the group's accessible name (role=\"radiogroup\" + aria-labelledby). Names the decision the set answers (\"Shipping method\", \"How should we contact you?\"), so each row can be short (\"Standard\", \"Express\", \"Overnight\"). Mandatory for meaning: without it assistive tech announces an orphaned \"radio button, 1 of 3\" with no indication of what is being chosen."
         },
         {
+          "name": "description",
+          "type": "node",
+          "required": false,
+          "description": "Helper text for the whole group, shown under the label and read by assistive tech through aria-describedby, before any error. Use it for a detail that applies to every option; a detail about one option goes on that option."
+        },
+        {
           "name": "items",
           "type": "slot",
           "required": true,
@@ -6795,7 +6820,7 @@
           "name": "validationMessage",
           "type": "string | node",
           "required": false,
-          "description": "The error text shown under the options at error, added to the group's aria-describedby. Say what is wrong and how to fix it (SC 3.3.3): \"Select a shipping method\", never \"Invalid\"."
+          "description": "The error text shown under the options at error, added to the group's aria-describedby after the description. Say what is wrong and how to fix it (SC 3.3.3): \"Select a shipping method\", never \"Invalid\"."
         },
         {
           "name": "disabled",
@@ -6835,7 +6860,7 @@
         ],
         "keyboard": "The keyboard model is the opposite of Checkbox.Group's. The group is a single tab stop: Tab moves into the group and the next Tab moves out, while arrow keys move between options, wrapping at the ends. Space selects the focused option, and selection follows focus by default (arrowing moves focus and selects — native <input type=\"radio\"> behavior and the APG default). Use native radios that share a name and add no tabindex: the browser gives the one Tab stop and the arrow keys, and skips disabled options. Add only Home and End, which focus and select the first and last option that is not disabled. A custom radio puts tabindex=\"0\" on the checked option, or on the first one that is not disabled when nothing is checked or the checked option is disabled. Making each option its own tab stop makes a keyboard user step through every option to get past the group. Never override Enter (it submits the enclosing form).",
         "focus": "Focus lands on one option at a time (roving), not on every option in turn. On focus restore into the group (a validation error, a legend click), focus the checked radio rather than blindly the first; if none is checked, the first non-disabled option. The group container is not itself focusable. Keep the :focus-visible ring instant (a fade lags rapid arrow navigation) and circular (the control is full-round).",
-        "aria": "Prefer role=\"radiogroup\" on a div plus aria-labelledby over <fieldset>/<legend>: both are valid, but fieldset has flexbox/grid quirks that make it hard to style, and role=\"radiogroup\" keeps the layout freedom while preserving the shared-label announcement. The group label is mandatory for meaning: without it assistive tech announces an orphaned \"radio button, 1 of 3\". The group owns required and error — aria-required and aria-invalid associate to the group and announce once, and the group's message joins its aria-describedby; an individual option never owns its own required or error. The group passes its status to every option, so the options show the error without each claiming it. Do not double-label: the rows carry their short labels, the group carries the decision."
+        "aria": "Prefer role=\"radiogroup\" on a div plus aria-labelledby over <fieldset>/<legend>: both are valid, but fieldset has flexbox/grid quirks that make it hard to style, and role=\"radiogroup\" keeps the layout freedom while preserving the shared-label announcement. The group label is mandatory for meaning: without it assistive tech announces an orphaned \"radio button, 1 of 3\". The group owns required and error — aria-required and aria-invalid associate to the group and announce once, and the group's aria-describedby lists the description first, then the message, so a screen reader says the label, the description, the error, then the option; an individual option never owns its own required or error. The group passes its status to every option, so the options show the error without each claiming it. Do not double-label: the rows carry their short labels, the group carries the decision."
       },
       "content": {
         "labelPattern": "The group label names the decision or asks the question (\"Shipping method\", \"How should we contact you?\"), abstracting the shared word up so its rows read the short remainder (\"Standard\", \"Express\", \"Overnight\"). Sentence case, no trailing colon — FieldLabel's rules. May be visually hidden when an enclosing labeled section already frames it, but must stay programmatically present.",
@@ -6843,6 +6868,12 @@
         "emptyPattern": "The group starts empty by default, so no option carries a pre-selected state — this forces a deliberate choice. Pre-select only where a genuinely safe recommended default exists. A radio cannot be deselected, so once chosen the group cannot return to empty: an optional group must carry an explicit \"None\" or \"N/A\" option, or a stray click permanently pollutes the data. If a \"None\" option would corrupt the data model, the choice belongs in a clearable Select instead."
       },
       "contentModel": {
+        "description": {
+          "kind": "text",
+          "required": false,
+          "part": "description",
+          "overflow": "wrap"
+        },
         "items": {
           "kind": "items",
           "required": true,
@@ -11101,7 +11132,7 @@
         "aria": "A leading icon is aria-hidden when a label is shown."
       },
       "content": {
-        "labelPattern": "A short noun or noun phrase, one line, parallel with the other options (\"List\", \"Grid\"). Not a verb phrase."
+        "labelPattern": "A short noun or noun phrase, one line, parallel with the other options (\"List\", \"Grid\"). Not a verb phrase. A label too long for its option means the design needs a select instead."
       },
       "contentModel": {
         "label": {

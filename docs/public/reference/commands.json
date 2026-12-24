@@ -974,7 +974,7 @@
         },
         {
           "name": "figma_run",
-          "description": "Run one agent-link command in the connected plugin and return its result envelope (v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, fileName, result {verdict, data, logs} | error, progress). fileName is the Figma file it ran in: check it is the one you mean. Commands: status, apply-theme, build-components, file-setup, style-guide, prune, readback, update-components, update-file, capture-baseline, adopt-members, draw-specs, inspect, component-keys, audit-frames, snapshot, activity, panels-clean, context, set-override, add-queue, updates-off, panels-add, docs-select, style-guide-select, set-properties, swap-instances, restyle-text, size-usage, rename-layers, set-layout, annotate, set-text. The plugin runs it through the same handler the panel's button reaches. 'prune' with confirm: true deletes — preview with confirm: false first, and echo its previewHash. apply-theme and prune take the brand as args.input, the object the engine's MCP tools call `brand`. A call that times out leaves the command running in the plugin: don't send it again. Its error names the run's id, and figma_result returns the result once it lands. The run ends, timed out, if the plugin sends nothing for it for timeoutMs plus the bridge's grace. A client with tasks can run this as a task instead, and read the result from it.",
+          "description": "Run one agent-link command in the connected plugin and return its result envelope (v, id, cmd, ok, startedAt, finishedAt, engineVersion, transport, fileName, result {verdict, data, logs} | error, progress). fileName is the Figma file it ran in: check it is the one you mean. Commands: status, apply-theme, build-components, file-setup, style-guide, prune, readback, update-components, update-file, capture-baseline, adopt-members, draw-specs, inspect, component-keys, audit-frames, snapshot, activity, panels-clean, context, set-override, add-queue, updates-off, panels-add, docs-select, style-guide-select, set-properties, swap-instances, restyle-text, size-usage, rename-layers, set-layout, annotate, set-text, stop-run. The plugin runs it through the same handler the panel's button reaches. 'prune' with confirm: true deletes — preview with confirm: false first, and echo its previewHash. apply-theme and prune take the brand as args.input, the object the engine's MCP tools call `brand`. A call that times out leaves the command running in the plugin: don't send it again. Its error names the run's id, and figma_result returns the result once it lands. The run ends, timed out, if the plugin sends nothing for it for timeoutMs plus the bridge's grace. A client with tasks can run this as a task instead, and read the result from it.",
           "execution": {
             "taskSupport": "optional"
           },
@@ -1017,6 +1017,7 @@
                   "set-layout",
                   "annotate",
                   "set-text",
+                  "stop-run",
                   "run-code",
                   "scan-facts"
                 ],
@@ -1024,7 +1025,7 @@
               },
               "args": {
                 "type": "object",
-                "description": "status: Record<string, never>; apply-theme: { input: BrandInput; collisions?: Record<string, 'skip' | 'rename'> }; build-components: { def?: string }; file-setup: Record<string, never>; style-guide: StyleGuideOptions; prune: { input: BrandInput; confirm: false } | { input: BrandInput; confirm: true; previewHash: string }; readback: Record<string, never>; update-components: { def?: string; confirm: false; choices?: UpdateChoiceArgs } | { def?: string; confirm: true; previewHash: string; choices?: UpdateChoiceArgs }; update-file: { confirm: boolean; previewHash?: string; choices?: UpdateChoiceArgs }; capture-baseline: { def?: string }; adopt-members: { def?: string }; draw-specs: { def?: string }; inspect: { ids: string[]; depth?: number; fields?: Array<'props' | 'bindings' | 'styles' | 'layout' | 'text'>; maxNodes?: number }; component-keys: { names?: string[]; sets?: boolean }; audit-frames: { ids: string[]; legacy?: { textStyles?: string[]; components?: string[]; variablePrefixes?: string[] }; nameRule?: string }; snapshot: { id: string; scale?: number }; activity: { since?: number; limit?: number }; panels-clean: { confirm?: boolean; of?: 'specs' }; context: Record<string, never>; set-override: { changes: OverrideChange[]; confirm: false } | { changes: OverrideChange[]; confirm: true; previewHash: string }; add-queue: { ids: string[]; on: boolean }; updates-off: { def: string; off: boolean }; panels-add: Record<string, never>; docs-select: { output: 'usage-panels' | 'specs'; choice?: 'none' | 'all' | 'chosen'; add?: string[]; remove?: string[] }; style-guide-select: { tables?: string[] | null; view?: string | null; add?: boolean; choice?: 'none' | 'all' | 'chosen' }; set-properties: { version: string; edits: Array<{ id: string; props: Record<string, string | boolean | { key: string }> }>; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }; swap-instances: { version: string; swaps: Array<{ id: string; to: { key: string } | { localId: string } }>; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }; restyle-text: { version: string; ids: string[]; mode: 'instance-counterpart' | 'match-style'; styleKeys?: string[]; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }; size-usage: { defs?: string[] }; rename-layers: { version: string; renames: Array<{ id: string; name: string }>; confirm?: boolean; previewHash?: string; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number } | { version: string; ids: string[]; rule: 'component-name'; confirm?: boolean; previewHash?: string; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }; set-layout: { version: string; edits: Array<{ id: string; itemSpacing?: string; padding?: { top?: string; right?: string; bottom?: string; left?: string }; sizing?: { h?: 'FILL' | 'HUG' | 'FIXED'; v?: 'FILL' | 'HUG' | 'FIXED' } }>; confirm?: boolean; previewHash?: string; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }; annotate: { version: string; add?: Array<{ id: string; label: string }>; update?: Array<{ id: string; index: number; label: string }>; remove?: Array<{ id: string; index: number }>; confirm?: boolean; previewHash?: string; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }; set-text: { version: string; edits: Array<{ id: string; characters: string }>; confirm?: boolean; previewHash?: string; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }. Record<string, never> means send {}. Each field's meaning: docs/public/reference/commands.json."
+                "description": "status: Record<string, never>; apply-theme: { input: BrandInput; collisions?: Record<string, 'skip' | 'rename'> }; build-components: { def?: string }; file-setup: Record<string, never>; style-guide: StyleGuideOptions; prune: { input: BrandInput; confirm: false } | { input: BrandInput; confirm: true; previewHash: string }; readback: Record<string, never>; update-components: { def?: string; confirm: false; choices?: UpdateChoiceArgs } | { def?: string; confirm: true; previewHash: string; choices?: UpdateChoiceArgs }; update-file: { confirm: boolean; previewHash?: string; choices?: UpdateChoiceArgs }; capture-baseline: { def?: string }; adopt-members: { def?: string }; draw-specs: { def?: string }; inspect: { ids: string[]; depth?: number; fields?: Array<'props' | 'bindings' | 'styles' | 'layout' | 'text'>; maxNodes?: number }; component-keys: { names?: string[]; sets?: boolean }; audit-frames: { ids: string[]; legacy?: { textStyles?: string[]; components?: string[]; variablePrefixes?: string[] }; nameRule?: string }; snapshot: { id: string; scale?: number }; activity: { since?: number; limit?: number }; panels-clean: { confirm?: boolean; previewHash?: string; of?: 'specs' | 'tables' }; context: Record<string, never>; set-override: { changes: OverrideChange[]; confirm: false } | { changes: OverrideChange[]; confirm: true; previewHash: string }; add-queue: { ids: string[]; on: boolean }; updates-off: { def: string; off: boolean }; panels-add: Record<string, never>; docs-select: { output: 'usage-panels' | 'specs'; choice?: 'none' | 'all' | 'chosen'; add?: string[]; remove?: string[] }; style-guide-select: { tables?: string[] | null; view?: string | null; add?: boolean; choice?: 'none' | 'all' | 'chosen' }; set-properties: { version: string; edits: Array<{ id: string; props: Record<string, string | boolean | { key: string }> }>; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }; swap-instances: { version: string; swaps: Array<{ id: string; to: { key: string } | { localId: string } }>; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }; restyle-text: { version: string; ids: string[]; mode: 'instance-counterpart' | 'match-style'; styleKeys?: string[]; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }; size-usage: { defs?: string[] }; rename-layers: { version: string; renames: Array<{ id: string; name: string }>; confirm?: boolean; previewHash?: string; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number } | { version: string; ids: string[]; rule: 'component-name'; confirm?: boolean; previewHash?: string; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }; set-layout: { version: string; edits: Array<{ id: string; itemSpacing?: string; padding?: { top?: string; right?: string; bottom?: string; left?: string }; sizing?: { h?: 'FILL' | 'HUG' | 'FIXED'; v?: 'FILL' | 'HUG' | 'FIXED' } }>; confirm?: boolean; previewHash?: string; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }; annotate: { version: string; add?: Array<{ id: string; label: string }>; update?: Array<{ id: string; index: number; label: string }>; remove?: Array<{ id: string; index: number }>; confirm?: boolean; previewHash?: string; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }; set-text: { version: string; edits: Array<{ id: string; characters: string }>; confirm?: boolean; previewHash?: string; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number }; stop-run: { id: string }. Record<string, never> means send {}. Each field's meaning: docs/public/reference/commands.json."
               },
               "timeoutMs": {
                 "type": "number",
@@ -1167,6 +1168,11 @@
         "code": "stale",
         "meaning": "The command was already queued when the owner switched the link on, so it was not run.",
         "source": "apps/plugin/src/agent-protocol.ts#AgentErrorCode.stale"
+      },
+      {
+        "code": "needs-person",
+        "meaning": "The command removes something only when the person can be asked first, and this way in can't ask. Nothing ran.",
+        "source": "apps/plugin/src/agent-protocol.ts#AgentErrorCode.needs-person"
       },
       {
         "code": "handler-threw",
@@ -1523,17 +1529,21 @@
       },
       {
         "name": "panels-clean",
-        "args": "{ confirm?: boolean; of?: 'specs' }",
-        "description": "The usage panels the Updates drawer's Clean up tab offers while Docs has panels off. `confirm: false` (or absent) counts them; `of: 'specs'` reads the specs instead, removed only while Docs › Specs is None; `confirm: true` removes each live panel that still holds what was drawn, never an edited one.",
+        "args": "{ confirm?: boolean; previewHash?: string; of?: 'specs' | 'tables' }",
+        "description": "The usage panels the Updates drawer's Clean up tab offers while Docs has panels off. `confirm: false` (or absent) counts them; `of: 'specs'` reads the specs instead, removed only while Docs › Specs is None, and `of: 'tables'` the style-guide tables, removed only while Docs › Style guides is None (#4994). A count names each one it would remove in the verdict's `sets`, and its data `panelsClean` carries a `previewHash`. `confirm: true` must echo it, and is refused when the list has changed since or another window or file gave it; it then removes each one that still holds what was drawn, never an edited one, and saves a named version first. Tables are removed only where the person can be asked first: over the desktop bridge, in a session that can show them a question.",
         "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.panels-clean",
-        "writes": "With confirm: false (or none), nothing: a count of the live usage panels and how many still hold what was drawn. With confirm: true, removes each of those, re-read now; a panel edited by hand is never removed.",
+        "writes": "With confirm: false (or none), nothing: a count of the live usage panels and how many still hold what was drawn. With confirm: true, removes each of those, re-read now; a panel edited by hand is never removed. With of: specs or tables, the same for the specs or the style-guide tables, only while Docs has that output set to None.",
         "refuses": [
           {
             "message": "panels-clean takes args.confirm: false (or none) to count, true to remove the unedited panels",
             "source": "apps/plugin/src/agent-protocol.ts#parseCommand.panels-clean"
           },
           {
-            "message": "panels-clean takes args.of: specs, or none for the usage panels",
+            "message": "panels-clean takes args.of: specs or tables, or none for the usage panels",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.panels-clean"
+          },
+          {
+            "message": "panels-clean with confirm: true needs args.previewHash: the previewHash its count returned",
             "source": "apps/plugin/src/agent-protocol.ts#parseCommand.panels-clean"
           }
         ],
@@ -1777,6 +1787,20 @@
         "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.set-text",
         "writes": "With no confirm, nothing: a preview whose result carries a previewHash. With confirm: true and that previewHash, the characters of each listed text layer, after saving a named version titled by args.version. Never text inside an instance, never a style or a fill; the same protected layers as set-properties are refused and left unchanged. A run that changes nothing saves no version.",
         "refuses": [],
+        "devOnly": false
+      },
+      {
+        "name": "stop-run",
+        "args": "{ id: string }",
+        "description": "Stops a run an agent started, by its run id: an `update-file` or `update-components` confirm after the set it is on, a `style-guide` after the table it is drawing. It writes nothing and undoes nothing: what the run wrote before it stopped stays. A run a person started from the panel is never stopped, nor any other agent command, which runs to its end. It is the one command that doesn't wait its turn, so send it while the run goes on, over the desktop bridge; the mailbox takes one command at a time and reaches this one only after the run. Result data: { stopRun: { id, stopping, why? } }. `stopping: true` means the run was told; the run's own result carries `stopped` { by: agent, at } if it stopped short.",
+        "source": "apps/plugin/src/agent-protocol.ts#AgentArgs.stop-run",
+        "writes": "Nothing. An agent's update or style guide stops at its next safe place, and what it wrote before that stays.",
+        "refuses": [
+          {
+            "message": "stop-run needs args.id: the id of the run to stop, as figma_run or figma_status gives it",
+            "source": "apps/plugin/src/agent-protocol.ts#parseCommand.stop-run"
+          }
+        ],
         "devOnly": false
       },
       {

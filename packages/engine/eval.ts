@@ -27,6 +27,7 @@
 import { paintedOver, resolveAllModes, shownColors, type ModeResult } from './modes';
 import { contrast, floorRatio, hexToRgb, luminance, type RGB } from './color';
 import { DTCG_TYPES, CSS_ONLY_TYPES } from './emit-dtcg-overlay';
+import { cssNameOf } from './css-name';
 import { suggester, type Suggestion } from './suggest';
 
 /**
@@ -125,7 +126,7 @@ export const cssNames = (paths: Iterable<string>, root: string): Map<string, str
   const css = new Map<string, string>();
   const list = [...paths];
   for (const prefix of new Set([root, SHIPPED_CSS_PREFIX])) {
-    for (const p of list) { const name = `${prefix}-${p.replace(/\./g, '-')}`; if (!css.has(name)) css.set(name, p); }
+    for (const p of list) { const name = cssNameOf([prefix, ...p.split('.')]); if (!css.has(name)) css.set(name, p); }
   }
   return css;
 };
@@ -192,10 +193,10 @@ export const scoreConsumption = (refs: string[], tree: any, root: string): Consu
         inventedSet.add(listed);
         // A CSS name is read without its prefix and answered with it. A name with neither prefix is read as a missing one,
         // and answered with the brand's.
-        const prefix = cssName === undefined ? undefined : [SHIPPED_CSS_PREFIX, root].find((x) => cssName.startsWith(`${x}-`));
+        const prefix = cssName === undefined ? undefined : [SHIPPED_CSS_PREFIX, cssNameOf([root])].find((x) => cssName.startsWith(`${x}-`));
         const hit = cssName === undefined ? (dotted ??= suggester(valid, pathNumbers(tree, root, valid)))(listed)
           : (inCssOnly ??= suggester(inCss, pathNumbers(tree, root, inCss)))(prefix ? cssName.slice(prefix.length + 1) : cssName);
-        const spell = (p: string): string => (cssName === undefined ? p : `--${prefix ?? root}-${p.replace(/\./g, '-')}`);
+        const spell = (p: string): string => (cssName === undefined ? p : `--${cssNameOf([prefix ?? root, ...p.split('.')])}`);
         if (hit.suggestion !== undefined) suggestions[listed] = spell(hit.suggestion);
         if (hit.alternatives) alternatives[listed] = hit.alternatives.map(spell);
       }

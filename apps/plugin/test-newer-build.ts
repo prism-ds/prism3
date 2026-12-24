@@ -149,6 +149,9 @@ console.log('\nolder — the file still reads, and nothing in it is due');
 notices.length = 0;
 const sets = await ask({ type: 'file-sets-request', input: A }, ['file-sets']);
 const due = await ask({ type: 'due-request', input: A, seq: 7 }, ['file-due']);
+// #5083: the answer carries its request's number, on the path that replaces it for a newer file too; none asked, none said.
+const tagged = await ask({ type: 'file-sets-request', input: A, seq: 41 }, ['file-sets']);
+ok(tagged?.seq === 41 && tagged.newer === true && sets !== null && !('seq' in sets), `#5083 the file's read answers with the number it was asked with (${j([tagged?.seq, sets?.seq ?? null])})`);
 ok(sets?.newer === true && WORDS.test(sets.error) && j(sets.due) === '{}' && due?.theme === false && j(due.due) === '{}' && WORDS.test(due.error),
   `#6013 older/not due: a brand that differs offers no Theme and no set, and both reads carry the reason (${j({ theme: due?.theme, due: due?.due, newer: sets?.newer })})`);
 await ask({ type: 'file-sets-request', input: A }, ['file-sets']);

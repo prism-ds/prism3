@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Studio session</title>
+<style>
+  body { margin: 0; }
+  main { padding: var(--pds3-space-400); color: var(--pds3-color-text-primary); font: var(--pds3-type-body-md-default); }
+  h1 { font: var(--pds3-type-title-xl-max); margin: 0; }
+  .caption { color: var(--pds3-color-text-secondary); }
+  .dialog { margin: var(--pds3-space-400); max-width: var(--pds3-container-min); padding: var(--pds3-space-300); border-radius: var(--pds3-radius-2xl); background: var(--pds3-color-foreground-raised); color: var(--pds3-color-text-primary); font: var(--pds3-type-body-md-default); }
+  h2 { font: var(--pds3-type-title-sm-max); margin: 0; }
+  button { min-height: var(--pds3-size-md-min-height); padding: 0 var(--pds3-space-250); border: 0; border-radius: var(--pds3-radius-md); background: var(--pds3-color-interactive-neutral-fill-rest); color: var(--pds3-color-interactive-neutral-on-fill); font: var(--pds3-type-label-md-emphasis); }
+  .delete { background: var(--pds3-color-interactive-destructive-fill-rest); color: var(--pds3-color-interactive-destructive-on-fill); }
+</style>
+</head>
+<body style="background: #000">
+<main data-theme="dark">
+  <h1>Studio session</h1>
+  <p class="caption">Recording 14, 2 min 31 s</p>
+</main>
+<div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="t" aria-describedby="d" data-component="dialog" data-prop-role="alertdialog">
+  <h2 id="t">Delete this recording?</h2>
+  <p id="d">You can't undo this.</p>
+  <button type="button" data-component="button-neutral">Cancel</button>
+  <button type="button" class="delete" data-component="button-destructive">Delete recording</button>
+</div>
+</body>
+</html>

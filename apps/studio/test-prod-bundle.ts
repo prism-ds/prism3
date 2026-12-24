@@ -29,7 +29,7 @@
  * "p3-test-hooks"` and `the deployed bundle (build-site.mjs) carries no reachable "__prism3TestEdit"`.
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -113,7 +113,20 @@ const PLUGIN_ONLY = ['src/shell/update-file.ts', 'src/shell/collisions.ts', 'src
   ok(bundle.length > 0 && !bundle.includes(OLD_PATH), 'the deployed bundle (build-site.mjs) carries no token rename history');
 }
 
-const EXPECTED = MARKERS.length + 5 + 3 + PLUGIN_ONLY.length * 2 + 2 + 2; // + the three /docs files (#2637, #2662), + the plugin-only views (#5565), + the checklist words (#5484), + the rename history
+// #4869: the web page reads the icon set's names (`icon-map.ts` refuses a brand icon that isn't one) and draws none of its
+// glyphs, so the 63 drawings stay out: 9.6 KB gzip. The oracle is the SVG files, and the component specs chunk, which plans
+// them, must hold the same ones. MUTATION this fails by name: `icon-map.ts` importing `./component-glyphs` again.
+{
+  const icons = join(HERE, '../../packages/engine/icons');
+  const drawings = readdirSync(icons).filter((f) => f.endsWith('.svg')).map((f) => /<path\b[^>]*\bd="([^"]*)"/.exec(readFileSync(join(icons, f), 'utf8'))?.[1] ?? '');
+  const specs = join(HERE, 'public/dist/component-specs.js');
+  const chunk = existsSync(specs) ? readFileSync(specs, 'utf8') : '';
+  ok(drawings.length >= 60 && drawings.every((d) => d.length > 10 && chunk.includes(d)), `the component specs chunk carries every icon's drawing (${drawings.length}), so their absence from the page is not vacuous`);
+  const carried = drawings.filter((d) => bundle.includes(d));
+  ok(bundle.length > 0 && !carried.length && bundle.includes('chevron-double-left'), `the deployed bundle (build-site.mjs) carries the icon set's names and none of its drawings`, `${carried.length} drawings`);
+}
+
+const EXPECTED = MARKERS.length + 5 + 3 + PLUGIN_ONLY.length * 2 + 2 + 2 + 2; // + the three /docs files (#2637, #2662), + the plugin-only views (#5565), + the checklist words (#5484), + the rename history, + the icon drawings (#4869)
 if (executed !== EXPECTED) { failed++; console.error(`  ✗ ran ${executed} checks, expected ${EXPECTED}`); }
 console.log(failed ? `\n${failed} of ${executed} failed` : `\nprod bundle: ${executed}/${executed} pass`);
 process.exit(failed ? 1 : 0);

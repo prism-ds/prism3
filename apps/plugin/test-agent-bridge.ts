@@ -443,7 +443,7 @@ const state = (on = true): AgentLinkState => ({
  *  S2, Q-SA11 A); a dev build adds `run-code` before it. Moving a command means editing this list, which is the point. */
 const STABLE_COMMANDS = ['status', 'apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'readback', 'update-components', 'update-file',
   'capture-baseline', 'adopt-members', 'draw-specs', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'panels-clean',
-  'context', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'docs-select', 'style-guide-select', 'set-properties', 'swap-instances', 'restyle-text', 'size-usage', 'rename-layers', 'set-layout', 'annotate', 'set-text'];
+  'context', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'docs-select', 'style-guide-select', 'set-properties', 'swap-instances', 'restyle-text', 'size-usage', 'rename-layers', 'set-layout', 'annotate', 'set-text', 'stop-run'];
 const RELEASE_COMMANDS = [...STABLE_COMMANDS, 'scan-facts'];
 const DEV_BUILD_COMMANDS = [...STABLE_COMMANDS, 'run-code', 'scan-facts'];
 
@@ -1293,6 +1293,33 @@ section('save — figma_run saveTo writes the result to a file under the save ro
     `save/error-code (#4753): an object error code holding a secret is dropped from the answer (${objCode.slice(0, 160)})`);
   ok(longBack === 'c'.repeat(64),
     `save/error-code (#4753): a 500-character error code comes back cut to 64 characters (got ${typeof longBack === 'string' ? longBack.length : typeof longBack})`);
+}
+
+section('stop-run — an agent\'s Stop is sent while its run is out (#4994)');
+{
+  // The stand-in plugin is sent the Stop before the run it is about has answered. (mutation: the bridge queuing `stop-run`
+  // behind the command in flight → `stop/sent`)
+  const c = await openClient();
+  await c.hello();
+  ok(await untilAsync(async () => (await call('figma_status')).value?.connected === true), 'stop/fixture: the plugin is connected');
+  const sentTo = (cmd: string): any => c.texts().filter((m) => m.type === 'command' && m.command.cmd === cmd).at(-1)?.command;
+  const env = (command: any, rest: object) => ({ type: 'result', result: { v: 1, id: command.id, cmd: command.cmd, startedAt: 'x', finishedAt: 'x', engineVersion: 'x', transport: 'bridge', ...rest } });
+  const run = callLater('figma_run', { cmd: 'update-file', args: {}, timeoutMs: 15000 });
+  ok(await until(() => !!sentTo('update-file')), 'stop/fixture: a run is out');
+  const id = sentTo('update-file')?.id;
+  const listed = (await call('figma_status')).value?.running;
+  const stopped = callLater('figma_run', { cmd: 'stop-run', args: { id }, timeoutMs: 5000 });
+  const reached = await until(() => !!sentTo('stop-run'));
+  ok(reached && sentTo('stop-run')?.args?.id === id && JSON.stringify(listed) === JSON.stringify([id]),
+    `#4994 stop/sent: stop-run reaches the plugin while the run is out, naming the id figma_status lists (${JSON.stringify({ reached, listed, args: sentTo('stop-run')?.args })})`);
+  const say = (m: unknown) => c.sock.write(frame(0x1, Buffer.from(JSON.stringify(m))));
+  if (reached) say(env(sentTo('stop-run'), { ok: true, result: { verdict: null, data: { stopRun: { id, stopping: true } }, logs: [] } }));
+  say(env({ id, cmd: 'update-file' }, { ok: false, stopped: { by: 'agent', at: '2026-12-24T00:00:00.000Z' }, result: { verdict: null, data: {}, logs: [] } }));
+  const [s, r] = [await stopped(), await run()];
+  ok(s.value?.result?.data?.stopRun?.stopping === true && r.value?.id === id && r.value?.stopped?.by === 'agent',
+    `#4994 stop/answers: each call gets its own answer, and the run's says an agent stopped it (${JSON.stringify({ stop: s.value?.result?.data, run: r.value?.stopped })})`);
+  c.sock.destroy();
+  await untilAsync(async () => (await call('figma_status')).value?.connected === false);
 }
 
 section('reconnect — a newer plugin connection replaces the older one');
@@ -2299,12 +2326,12 @@ section('elicitation — the person is asked before update-components overwrites
     for (const m of p.texts()) {
       if (m.type !== 'command' || answered.has(m.command.id)) continue;
       answered.add(m.command.id);
-      const data = m.command.cmd === 'prune'
+      const data = m.command.cmd === 'panels-clean' ? { panelsClean: { previewHash: `h-clean-${m.command.args?.of ?? 'panels'}` } } : m.command.cmd === 'prune'
         ? (m.command.args?.confirm === true ? { pruneApplied: { variables: 3 } } : m.command.args?.input?.empty ? PRUNE_EMPTY : m.command.args?.input?.furnitureOnly ? PRUNE_FURNITURE : PRUNE_CHECK)
         : m.command.args?.confirm === true ? { update: { mode: 'apply', applied: true } }
           : m.command.cmd === 'update-file' ? (m.command.args?.input?.unrecorded ? UF_UR_CHECK : m.command.args?.input?.textField ? UF_TF_CHECK : m.command.args?.input?.named ? UF_NAMED_CHECK : UF_CHECK)
             : m.command.args?.input?.aliased ? ALIAS_CHECK : m.command.args?.input?.unrecorded ? UR_CHECK : m.command.args?.input?.unrecordedOnly ? UR_ONLY : m.command.args?.input?.gated ? UR_GATED : m.command.args?.input?.onlyGated ? UR_ONLY_GATED : CHECK;
-      p.sendJson({ type: 'result', result: { v: 1, id: m.command.id, cmd: m.command.cmd, ok: true, startedAt: new Date().toISOString(), finishedAt: new Date().toISOString(), engineVersion: ENGINE_VERSION, transport: 'bridge', result: { verdict: null, data, logs: [] } } });
+      p.sendJson({ type: 'result', result: { v: 1, id: m.command.id, cmd: m.command.cmd, ok: true, startedAt: new Date().toISOString(), finishedAt: new Date().toISOString(), engineVersion: ENGINE_VERSION, transport: 'bridge', result: { verdict: m.command.cmd === 'panels-clean' ? { type: 'panels-clean-result', ...(m.command.args?.of ? { of: m.command.args.of } : {}), ok: true, applied: m.command.args?.confirm === true, removable: 3 } : null, data, logs: [] } } });
     }
   }, 20);
   const confirms = (cmd = 'update-components') => p.texts().filter((m) => m.type === 'command' && m.command.cmd === cmd && m.command.args?.confirm === true).length;
@@ -2550,6 +2577,20 @@ section('elicitation — the person is asked before update-components overwrites
   const pTask = await confirm(PRUNE, { action: 'decline' }, true, 'prune');
   ok(pTask.question.length === 1 && pTask.r.result?.task === undefined && pTask.isError && !pTask.reached,
     `prune/task: a task-augmented prune is asked about first, and a decline makes no task (${JSON.stringify(pTask.r.result).slice(0, 160)})`);
+  // #4994: a panels-clean confirm asks too, for each kind it removes, by the count whose hash it echoes. (mutations: not asked
+  // → `clean/ask`, `clean/decline`, `clean/no-count`; another count read for this one → `clean/no-count`)
+  await confirm({ of: 'specs' }, null, false, 'panels-clean');
+  const cOther = await confirm({ of: 'tables', confirm: true, previewHash: 'h-clean-tables' }, { action: 'decline' }, false, 'panels-clean');
+  ok(cOther.question[0]?.params?.message === "Remove style-guide tables from this Figma file?\npanels-clean will remove the style-guide tables its count listed. That count didn't run through this bridge, so it can't say how many. Edited ones stay.\nThe plugin saves a named version first. Decline, and nothing is written." && !cOther.reached,
+    `#4994 clean/no-count: a confirm whose count this bridge did not run is still asked about, and another count's number is not used (${JSON.stringify(cOther.question[0]?.params?.message)})`);
+  const cCount = await confirm({ of: 'tables' }, null, false, 'panels-clean');
+  const cDeclined = await confirm({ of: 'tables', confirm: true, previewHash: 'h-clean-tables' }, { action: 'decline' }, false, 'panels-clean');
+  ok(cCount.question.length === 0 && cDeclined.question.length === 1 && cDeclined.question[0]?.params?.message === 'Remove style-guide tables from this Figma file?\npanels-clean will remove 3 style-guide tables nobody has edited. Edited ones stay.\nThe plugin saves a named version first. Decline, and nothing is written.',
+    `#4994 clean/ask: a count is not asked about; its confirm sends one question, with the number (${JSON.stringify(cDeclined.question[0]?.params?.message)})`);
+  ok(cDeclined.isError && !cDeclined.reached && cDeclined.value?.error === "The person declined, so panels-clean wasn't sent and nothing was written. Don't send it again unless they ask.",
+    `#4994 clean/decline: a decline sends the plugin nothing (${JSON.stringify(cDeclined.value)})`);
+  const cAccepted = await confirm({ confirm: true, previewHash: 'h-clean-panels' }, { action: 'accept', content: {} }, false, 'panels-clean');
+  ok(cAccepted.reached && !cAccepted.isError && /^Remove usage panels from /.test(cAccepted.question[0]?.params?.message ?? ''), `#4994 clean/accept: an accept sends it, once (${JSON.stringify(cAccepted.question[0]?.params?.message)})`);
   // prune/old-revision: prune follows the same per-revision rule as an overwrite. Below 2025-06-18 a client that declares
   // elicitation is not asked, and the confirm is sent as before. Literals, not the bridge's lists.
   for (const asked of ['2024-11-05', '2025-03-26']) {
@@ -2558,6 +2599,12 @@ section('elicitation — the person is asked before update-components overwrites
     ok(old.question.length === 0 && old.reached && !old.isError,
       `prune/old-revision: at ${asked}, a client that declares elicitation is sent the prune confirm unasked, as before (${old.question.length} asked; ${old.reached ? 'sent' : 'not sent'})`);
   }
+  // #4994: where nobody can be asked, the tables' confirm is refused by the bridge; the other two go, as before.
+  await session('2025-11-25', {});
+  const cant = await confirm({ of: 'tables', confirm: true, previewHash: 'h-clean-tables' }, null, false, 'panels-clean');
+  const cantSpecs = await confirm({ of: 'specs', confirm: true, previewHash: 'h-clean-specs' }, null, false, 'panels-clean');
+  ok(cant.isError && !cant.reached && /^panels-clean removes style-guide tables only when the person can be asked first/.test(cant.value?.error ?? '') && cantSpecs.reached && !cantSpecs.isError,
+    `#4994 clean/can't ask: a client that can't show a question never removes tables (${JSON.stringify(cant.value)})`);
   await session('2025-11-25', { elicitation: { form: {} } });
 
   // #4678: a cancelled figma_run drops its open question. The client cancels while the question is up, then answers it with
@@ -2649,6 +2696,28 @@ section('elicitation — the person is asked before update-components overwrites
   ok(m8 === `Overwrite hand edits in this Figma file?${REST}`, `elicit/file-name-null: a null name (a host that threw) still asks the overwrite question, about "this Figma file" (${JSON.stringify(m8?.split('\n')[0])})`);
   p.sendJson({ type: 'state', state: state() });
 
+  // #4994 (the review of #6307): the file changes hands while the question is open. The yes was for the first file, so neither
+  // file is sent anything, whichever confirm it is: a duplicate of a file gives the same hash. Each asks, then another plugin
+  // connects, then the person accepts. (mutation: the bridge not checking the window (`start`'s `only`) → `another file`)
+  for (const [cmd, args] of [['panels-clean', { of: 'tables', confirm: true, previewHash: 'h-clean-tables' }], ['prune', PRUNE], ['update-components', OVERWRITE]] as const) {
+    const first = await openClient(); await first.hello({ state: { ...state(), fileName: 'File A', session: `a-${cmd}` } });
+    await untilAsync(async () => (await call('figma_status')).value?.plugin?.fileName === 'File A');
+    answerServer = () => null;
+    const before = asks().length, id = ++rpcId;
+    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method: 'tools/call', params: { name: 'figma_run', arguments: { cmd, args } } }) + '\n');
+    const up = await until(() => asks().length > before, 5000);
+    const q = asks()[before];
+    const second = await openClient(); await second.hello({ state: { ...state(), fileName: 'File B', session: `b-${cmd}` } });
+    await untilAsync(async () => (await call('figma_status')).value?.plugin?.fileName === 'File B');
+    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: q?.id, result: { action: 'accept', content: {} } }) + '\n');
+    const got = await until(() => second.texts().some((m) => m.type === 'command' && m.command.cmd === cmd) || first.texts().some((m) => m.type === 'command' && m.command.cmd === cmd), 1200);
+    await until(() => replies.has(id), 5000);
+    const said = replies.get(id)?.result?.structuredContent?.error;
+    ok(up && /File A/.test(q?.params?.message ?? '') && !got && said === `The person was asked about the Figma file "File A", and the Figma file "File B" is connected now, so ${cmd} wasn't sent and nothing was written. Run its check again in the file they mean.`,
+      `#4994 another file (${cmd}): a yes for File A is not sent to File B (${JSON.stringify({ up, got, said })})`);
+    first.sock.destroy(); second.sock.destroy();
+    await untilAsync(async () => (await call('figma_status')).value?.connected === false);
+  }
   clearInterval(responder);
   p.sock.destroy();
   await session('2025-11-25', { tasks: {} });

@@ -2030,6 +2030,9 @@
         "defaultValue": {
           "type": "string[]"
         },
+        "description": {
+          "type": "node"
+        },
         "disabled": {
           "type": "boolean",
           "default": false
@@ -4983,6 +4986,9 @@
         "defaultValue": {
           "type": "string"
         },
+        "description": {
+          "type": "node"
+        },
         "disabled": {
           "type": "boolean",
           "default": false
@@ -6967,6 +6973,10 @@
       "name": "WalletButton",
       "status": "draft",
       "props": {
+        "fullWidth": {
+          "type": "boolean",
+          "default": false
+        },
         "provider": {
           "type": "enum",
           "required": true,
