@@ -315,7 +315,7 @@ export const stepItem: ComponentDef = {
 
   ai: {
     primaryPurpose: 'Show one step of a Steps indicator: its number or a check, its name, and the line to the next step.',
-    whenToUse: 'Only as a child of Steps. Generate Steps, which places each step and sets the orientation and size for all of them.',
+    whenToUse: 'Only inside Steps. Use Steps, which adds each step and sets the orientation and size for all of them.',
     avoidWhen: 'You need the whole sequence (use Steps, which holds the items), the progress of a task over time (use Progress) or a path up a site hierarchy (use Breadcrumbs).',
     commonPartners: ['steps'],
     triggerKeywords: ['step item', 'stepper step', 'checkout step', 'completed step', 'current step marker'],

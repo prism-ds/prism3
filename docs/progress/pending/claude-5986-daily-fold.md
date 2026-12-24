@@ -10,6 +10,14 @@ merges nothing (owner decision, 2026-12-23, choice 1 A on #5976).
 - "Nothing to fold" is read from the plan's own line now. Any entry with those words in its title would have ended the
   run with no pull request.
 
+- Only a branch of this repository counts as an open fold. A fork could name a branch `fold/…` and stop the fold.
+- The token reaches three steps, and never the checkout, `npm ci` or `fold.ts`. The actions are pinned like the other
+  workflows'. The workflow starts on its schedule or by hand, and `lint-doc-gates.ts` refuses any other trigger.
+
+**An open fold goes stale** once another pull request with a progress entry merges, and then it can't pass. The notice and
+CONTRIBUTING §2 say to close it and run the workflow again. Whether the bot should do that itself is the owner's question
+Q-FOLD.1 on #6277.
+
 **Checked by running it.** `lint-doc-gates.ts` runs the workflow's shell steps with a stand-in `gh` and compares what
 each exits with, says and hands on with typed answers.
 

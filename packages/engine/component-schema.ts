@@ -2636,10 +2636,6 @@ export type ComponentDef = {
 /** The ceiling on `ComponentDef.summary`. The plugin register is about 90 characters; 100 leaves room
  *  for a precise sentence without admitting a second one. */
 export const SUMMARY_MAX = 100;
-/** An items-slot host with a `size` carries one more sentence in its summary (#2829, owner decision Q438 A): how the
- *  host's size reaches its items. The cap grows by that sentence, so the host's own line keeps the room every
- *  other summary has. `lint-component-docs.ts` holds the sentence itself, as its own literal. */
-export const ITEMS_SIZE_NOTE_LENGTH = " Size applies to the items you haven't edited. After editing an item, select the items and set their size.".length;
 /** #1716 — the verbs a decided `notes` entry opens a sentence with, matched in any case. `contested` refuses
  *  all of them; `unverified` refuses `resolved` alone (#1700). */
 export const DECIDED_VERBS = ['settled', 'resolved', 'closed', 'decided', 'chosen'] as const;
@@ -2673,14 +2669,13 @@ export const decisionMarker = (entry: string): string | null =>
 
 /** Whether a def passes its `size` to the items in a native slot (#4552): a content slot beside a `size` axis, whose
  *  default children all nest a component that follows `size`. Read from the anatomy, because a host's code prop for
- *  the items may have another name or none (Pagination builds them from `count`). */
+ *  the items may have another name or none (Pagination builds them from `count`). `componentDescription` reads it to add
+ *  the sizing sentence to such a host's Figma description (#4204). */
 export const itemsFollowSize = (def: Pick<ComponentDef, 'variants' | 'anatomy'>): boolean => {
   const parts = (def.anatomy?.parts ?? {}) as Record<string, any>;
   return !!def.variants?.size && Object.values(parts).some((p) => p.contentSlot && p.children?.length > 0
     && p.children.every((c: string) => !!parts[c]?.nests && parts[c].nesting?.follow?.includes('size')));
 };
-export const summaryMaxOf = (def: Pick<ComponentDef, 'variants' | 'anatomy'>): number =>
-  itemsFollowSize(def) ? SUMMARY_MAX + ITEMS_SIZE_NOTE_LENGTH : SUMMARY_MAX;
 
 export const statesOf = (def: ComponentDef): readonly string[] => def.states ?? [];
 /** The states a part's `when` names, one or a list (#2318): empty when it names none. */
@@ -2739,7 +2734,7 @@ export const validateComponentDef = (
   req(!!def.description, 'description is required');
   req(typeof def.summary === 'string' && def.summary.length > 0, 'summary is required — the one-line Figma description');
   if (typeof def.summary === 'string' && def.summary.length > 0) {
-    if (def.summary.length > summaryMaxOf(def)) errors.push(`summary is ${def.summary.length} characters — at most ${summaryMaxOf(def)} (the plugin register is one line of about 90)`);
+    if (def.summary.length > SUMMARY_MAX) errors.push(`summary is ${def.summary.length} characters — at most ${SUMMARY_MAX} (the plugin register is one line of about 90)`);
     if (/\n/.test(def.summary)) errors.push('summary must be one line');
     if (!/\.$/.test(def.summary)) errors.push('summary must end with a period');
   }

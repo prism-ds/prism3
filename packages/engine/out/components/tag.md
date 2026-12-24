@@ -26,7 +26,7 @@ Shown on the default member: type `select`, selection `unselected`, size `medium
 5. **Label** — The tag's text, at the same weight whether or not the tag is selected, so the tag keeps its width when selected.
 6. **Check glyph** (optional) — The selected indicator, a check mark after the label. It exists only on a selected select tag and is on by default; the check icon switch hides it, leaving the tint and the 2px outline.
 7. **Dismiss** — The remove slot of a dismissible tag: a square as tall as the tag, at its trailing end, holding the × glyph.
-8. **Close glyph** — The × of a dismissible tag, a plain glyph centered in the remove slot, in the tag's icon ink.
+8. **Close glyph** — The × of a dismissible tag, a plain glyph centered in the remove slot, in the tag's icon color.
 9. **Focus ring** — The shared focus ring, around the whole tag while it has keyboard focus.
 
 ## Styles
@@ -74,7 +74,7 @@ Use a tag for something a user acts on in place. Use a select tag for a lightwei
 ### WCAG
 
 - 1.4.1 Use of Color (a selected tag adds a 2px outline and, by default, a check mark to its tint, never color alone)
-- 1.4.3 Contrast (the label ink clears 4.5:1 on the tag at rest in every mode, on the page unselected and on the tint selected)
+- 1.4.3 Contrast (the label text clears 4.5:1 on the tag at rest in every mode, on the page unselected and on the tint selected)
 - 1.4.11 Non-text Contrast (the unselected outline and the selected 2px outline clear 3:1 against the page; the selected outline, or the selected line under Tag style Underline, targets 3:1 on background.primary, background.secondary, background.tertiary, foreground.primary, foreground.secondary, foreground.tertiary and foreground.raised, measured against the selection tint where there is one; the check mark clears 3:1 on the tint and the × clears 3:1 on its ground)
 - 1.4.4 Resize Text / 1.4.10 Reflow (a long label wraps rather than truncating, so the full text stays visible at 200% zoom)
 - 2.1.1 Keyboard (every tag can be toggled or removed from the keyboard)

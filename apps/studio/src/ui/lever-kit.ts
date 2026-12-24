@@ -16,6 +16,7 @@
 import { leverManifest, type Lever } from '@prism3/engine';
 import { leverHook } from '../levers/controls';
 import { glyph, h, hook, switchEl } from '../shell/dom';
+import { leverInUse } from '../state/lever-in-use';
 import { holdPersist, lastError, rebuild, releasePersist, searchQuery, setSearchHits, wentBack } from '../state/store';
 import { noteSectionEdit } from '../preview/follow-edit';
 import { afterFrame } from './next-task';
@@ -247,6 +248,15 @@ export const stateLine = (text: string, kind: 'hint' | 'warn' = 'hint'): HTMLEle
   p.append(h('span', undefined, text));
   return p;
 };
+/** #6062: under a control whose value a personality word set, the word, in the Auto line's form. DRAFT wording. */
+export const PERSONALITY_SOURCE = (word: string): string => `Auto · set by the personality word “${word}”`;
+/** Where lever `key`'s value comes from while a personality word sets it; null once the brand sets it. */
+export const personalityLine = (key: string): HTMLElement | null => {
+  const { word } = leverInUse(key);
+  return word ? hook(stateLine(PERSONALITY_SOURCE(word)), 'personality-source') : null;
+};
+/** That line in the block's own state line. */
+export const sayPersonality = (b: LeverBlock, key: string): void => b.setState(personalityLine(key));
 export const subLine = (text: string): HTMLElement => h('p', 'p3-sub', text);
 
 /** #5479 (owner, 2026-12-16): a fill row's swatch paint. A value with no fill (`null`: a transparent field fill, the
@@ -316,7 +326,7 @@ export const onCommitted = (el: HTMLInputElement, commit: (value: string) => voi
  * A drag's writes, once per frame (#2487 B1). An `input` that fires on every pointer move ran the page's whole edit, a
  * full re-resolve and a `localStorage` write, per tick. `perFrame` hands `run` the latest value once per animation
  * frame, and holds the store's persist from the first `input` until the control is released, so a drag stores once.
- * The release (`change`, `pointerup`, `pointercancel`, `blur`, or `QUIET_MS` with no `input`) runs a value still waiting first. The control's own
+ * The release (`change`, `keyup`, `pointerup`, `pointercancel`, `blur`, the page closing, or `QUIET_MS` with no `input`) runs a value still waiting first. The control's own
  * readout (`aria-valuetext`) stays the caller's to write at once.
  * While a pointer is pressed on the control, `QUIET_MS` does not release it (#2641): a drag that pauses, or one frame
  * that runs long under load, released the hold mid-gesture, and the pointer's release then wrote a second time. The
@@ -324,6 +334,8 @@ export const onCommitted = (el: HTMLInputElement, commit: (value: string) => voi
  */
 /** How long a held control may sit with no `input` before its value is stored anyway (not while a pointer is pressed). */
 const QUIET_MS = 400;
+/** The keys that step a range input. */
+const STEP_KEY = /^(?:Arrow(?:Left|Right|Up|Down)|Page(?:Up|Down)|Home|End)$/;
 export const perFrame = <T>(el: HTMLElement, run: (v: T) => void): ((v: T) => void) => {
   // The pending write's cancel. #4465: it runs on the task after the frame, not in the frame callback, because the
   // write can scroll: under reduced motion its preview reveal is one instant scroll, made in the edit. A script scroll
@@ -334,8 +346,19 @@ export const perFrame = <T>(el: HTMLElement, run: (v: T) => void): ((v: T) => vo
   let quiet = 0;
   let pressed = false;
   const flush = (): void => { if (pending) { pending(); pending = null; run(next); } };
-  const release = (): void => { pressed = false; clearTimeout(quiet); flush(); if (held) { held = false; releasePersist(); } };
-  for (const t of ['change', 'pointerup', 'pointercancel', 'blur']) el.addEventListener(t, release);
+  // A held arrow key fires `input` and `change` on every repeat (#6131), so while one is down a `change` is not the release:
+  // the value waits for its frame, as a drag's does, and letting go of the key (or leaving the control) stores the last one.
+  let keyed = false;
+  const release = (): void => {
+    pressed = keyed = false;
+    clearTimeout(quiet);
+    window.removeEventListener('pagehide', release);
+    flush();
+    if (held) { held = false; releasePersist(); }
+  };
+  el.addEventListener('keydown', (e) => { if (STEP_KEY.test(e.key)) keyed = true; });
+  el.addEventListener('change', () => { if (!keyed) release(); });
+  for (const t of ['keyup', 'pointerup', 'pointercancel', 'blur']) el.addEventListener(t, release);
   el.addEventListener('pointerdown', () => { pressed = true; });
   return (v) => {
     next = v;
@@ -344,6 +367,8 @@ export const perFrame = <T>(el: HTMLElement, run: (v: T) => void): ((v: T) => vo
       holdPersist();
       // A control a repaint replaced mid-drag gets no release of its own; the pointer's, anywhere, is the drag's end.
       for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, release, { once: true, capture: true });
+      // The page can close before the key or the pointer is let go: what is on screen is stored on the way out.
+      window.addEventListener('pagehide', release);
     }
     if (!pending) pending = afterFrame(() => { pending = null; run(next); if (!el.isConnected) release(); });
     // And a value set with no release at all (an `input` and nothing after it) is stored once things go quiet.
@@ -508,8 +533,10 @@ const stackWhenWrapped = (el: HTMLElement): void => {
 
 /** A choice of two to four, as concept v6's chips: a radio group of segment buttons, arrow keys between. */
 export const choice = <V extends string>(label: string, role: string, options: readonly { v: V; l: string }[], onPick: (v: V) => void): {
-  el: HTMLElement; set: (v: V) => void;
+  el: HTMLElement; set: (v: V, auto?: boolean) => void;
 } => {
+  /** #6062: the option shown is not the brand's own (a personality word set it), so choosing it stores it. */
+  let unset = false;
   const el = hook(h('div', 'p3-seg p3-choice'), role);
   el.setAttribute('role', 'radiogroup');
   el.setAttribute('aria-label', label);
@@ -520,7 +547,7 @@ export const choice = <V extends string>(label: string, role: string, options: r
     b.dataset.value = o.v;
     b.dataset.label = o.l;   // the bold width every option reserves (#3115)
     b.textContent = o.l;
-    b.onclick = () => { if (b.getAttribute('aria-checked') !== 'true') onPick(o.v); };
+    b.onclick = () => { if (unset || b.getAttribute('aria-checked') !== 'true') onPick(o.v); };
     return b;
   });
   el.append(...btns);
@@ -541,7 +568,7 @@ export const choice = <V extends string>(label: string, role: string, options: r
   stackWhenWrapped(el);
   return {
     el,
-    set: (v) => { for (const b of btns) { const on = b.dataset.value === v; if (b.getAttribute('aria-checked') !== String(on)) { b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; } } },
+    set: (v, auto = false) => { unset = auto; for (const b of btns) { const on = b.dataset.value === v; if (b.getAttribute('aria-checked') !== String(on)) { b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; } } },
   };
 };
 
