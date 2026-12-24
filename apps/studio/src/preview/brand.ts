@@ -27,6 +27,8 @@ import type { BuildRun, RunKind } from '../state/build-queue';
 export type PageLends = {
   /** The Style guide (`renderPreviewStyleGuide`). Its ground select calls `repaint` to redraw it in place. */
   readonly styleGuide: (host: HTMLElement, repaint: () => void) => void;
+  /** #5484: shows the preview's pairs close to the limit. The frame's own: `main.ts` lends none. */
+  readonly nearLimit?: () => void;
   /** What the host has said about its fonts (S6.2: Type's library and its type-ahead). Empty on the web. */
   readonly fonts: () => HostFonts;
   /** The component-set builds (S8.2): whether a build runs now (the panel's or an agent's), each set's result from

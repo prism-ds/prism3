@@ -77,7 +77,7 @@ import { mountSurfacesPreview } from '../preview/surfaces';
 import { mountInteractiveLevers } from '../domains/color-interactive';
 import { mountInteractivePreview } from '../preview/interactive';
 import { mountContrastLevers } from '../domains/color-contrast';
-import { mountContrastPreview, showAllPairs } from '../preview/contrast';
+import { mountContrastPreview, showAllPairs, showNearLimit } from '../preview/contrast';
 import { mountTypeLevers } from '../domains/type';
 import { mountTypePreview } from '../preview/type';
 import { mountMotionLevers } from '../domains/motion';
@@ -564,6 +564,13 @@ export const mountFrame = (app: HTMLElement, opts: {
     row?.scrollIntoView({ block: 'nearest' });
     row?.focus({ preventScroll: true });
   }
+  /** #5484: Color › Contrast's "Close to the limit": the preview on those pairs, its pane shown in a narrow window. */
+  function toNearLimit(): void {
+    showNearLimit();
+    pane = 'preview';
+    render();
+    previewBody.querySelector<HTMLElement>('[data-p3="contrast-filter-near"]')?.focus();
+  }
   /** A Color › Contrast token link: the Tokens area, opened on that token's row. */
   function toTokens(target: string): void {
     tokenTarget = target;
@@ -740,7 +747,7 @@ export const mountFrame = (app: HTMLElement, opts: {
       syncModePin(moved);
       if (moved) {
         const row = NEW_PAGES[moved];
-        row.levers(levers, paneCleanups, opts.lend);
+        row.levers(levers, paneCleanups, { ...opts.lend, nearLimit: toNearLimit });
         // The page mounted into the pane (its scroll container, which it reads as `host`); its nodes move into the
         // read-only region (N-3 A), which then becomes the pane's content.
         leversRegion.replaceChildren(...levers.childNodes);

@@ -1166,6 +1166,25 @@ fieldset.p3-lever > legend.p3-lever-head { padding-block-end: var(--p3-rhythm-la
 .p3-cp-nobox, .p3-cp-fold-space { flex: none; width: var(--p3-ctl-h-xs); }
 .p3-cp-fold { flex: none; min-height: var(--p3-ctl-h-xs); min-width: var(--p3-ctl-h-xs); }
 .p3-cp-fold[aria-expanded="true"] > .p3-ico { transform: rotate(90deg); }
+/* #5484 (Q-CT5 A): what is below contrast on Color › Contrast, each fixed in place, over the settings that measure it. */
+:is(.p3-lsec-title[data-state], .p3-cfix-line) > .p3-ico { display: inline-block; vertical-align: text-bottom; }
+.p3-lsec-title[data-state="below"] > .p3-ico { color: var(--p3-bad-icon); }
+.p3-lsec-title[data-state="pass"] > .p3-ico { color: var(--p3-ok-icon); }
+.p3-cfix { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--p3-space-150); padding-inline-start: var(--p3-space-150); border-inline-start: var(--p3-space-025) solid var(--p3-bad-icon); }
+.p3-cfix[data-fixed="true"] { border-inline-start-color: var(--p3-ok-icon); }
+.p3-cfix-top { display: flex; align-items: flex-start; gap: var(--p3-space-150); }
+.p3-cfix-sw { flex: none; display: grid; place-items: center; box-sizing: border-box; width: var(--p3-space-500); height: var(--p3-space-500); border: var(--p3-bw-hairline) solid var(--p3-line-1); border-radius: var(--p3-radius-md); font-weight: var(--p3-fw-emphasis); }
+.p3-cfix-sw > i { width: var(--p3-space-200); height: var(--p3-space-200); border-radius: var(--p3-radius-md); }
+.p3-cfix-words { display: grid; gap: var(--p3-space-050); min-width: 0; }
+.p3-cfix-name, .p3-cfix-line { margin: 0; font-size: var(--p3-fs-14); line-height: var(--p3-lh-cozy); overflow-wrap: anywhere; }
+.p3-cfix-name { font-weight: var(--p3-fw-strong); }
+.p3-cfix-line { color: var(--p3-bad-text); }
+.p3-cfix[data-fixed="true"] .p3-cfix-line { color: var(--p3-text); }
+.p3-cfix[data-fixed="true"] .p3-cfix-line > .p3-ico { color: var(--p3-ok-icon); }
+.p3-cfix-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--p3-space-100); }
+.p3-cfix-acts > .p3-sub { margin: 0; }
+.p3-levers-body > .p3-cp-optstoggle { justify-self: start; margin-inline-start: calc(-1 * var(--p3-space-100)); }
+.p3-cfix-how { display: grid; grid-template-columns: minmax(0, 1fr); gap: inherit; }
 /* A section's settings disclosure (#2844, Q439 A): one ghost line after the section's sets, its chevron turning as the
    fold's does. The block under it is hidden while the line is closed. Line, block and rows share the section's one edge
    (#2905, Q1 A and Q8 A), so neither the line nor the block is indented. */
