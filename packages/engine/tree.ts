@@ -1646,7 +1646,7 @@ export const pxOf = (tree: TreeNode, node: TreeNode): number => {
   // on '1.5rem' silently yields 1(px). Geometry tokens are authored in px today,
   // so this is defensive, but it keeps pxOf honest if a rem leaf ever reaches it. (L-05)
   if (v.endsWith('rem')) return parseFloat(v) * 16 || 0;
-  return parseInt(v.replace('px', ''), 10) || 0;
+  return parseFloat(v) || 0;   // a half px is a real value: `label-inset` is 1.5px at spacious density (#6107)
 };
 /** The node a composite's part names. A part that is a number rather than an alias (since #5224, a derived weight
  *  whose face has no role at its nearest weight) is its own node, so `numOf` reads it as written. */

@@ -18,7 +18,7 @@ import { buildDims } from './theme-dims';
 import { buildMotion, modeEasings, REDUCED_CAP_MS, fileDurationSteps, snapToStep, type MotionAxis } from './theme-motion';
 import { resolvePatterns } from './motion-patterns';
 import { fontNameError } from './font-name';
-import { faceLacks, knownWeightsOf, nearestWeight } from './face-weights';
+import { faceLacks, knownWeightsOf, NAMED_WEIGHTS, nearestWeight } from './face-weights';
 import { LINE_HEIGHT_KEYS, LETTER_SPACING_KEYS, DISPLAY_VARIANTS, oneSpellingPerFont, buildTypography, withLabelDefault, WEIGHT_ROLE_DEFAULT, type FontFamilyBinding, type WeightRole, type WeightRoleName, type WeightTarget, REQUIRED_WEIGHT_ROLES, BUTTON_LABEL_DEFAULT_ROLE, deriveFamilies, WEIGHT_ROLE_ORDER, type TypeGroup, deriveTypefaces, stagedFonts, PER_MODE_SIZE_GROUPS, type PerModeSizeGroup, HEADING_SIZE_FLOOR, mobileEndpoint, TYPE_GROUPS } from './theme-type';
 import { buildShadow, darkShadowSeed, DARK_SHADOW_RGB, type ShadowAxis, type ShadowStep, type ShadowLayer } from './theme-shadow';
 import { buildLayout, gridGapNotes } from './theme-layout';
@@ -963,6 +963,18 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
         }
       }
     }
+    // #6105: Figma sets a cut by name, and has one for each hundred. A weight between two is only reached by a face the
+    // engine has no list for, a variable face or another script's, and its Figma text style takes the nearest name. One
+    // note per weight. DRAFT wording.
+    const between = new Map<number, Set<string>>();
+    const add = (n: number, r: WeightRoleName): void => { if (!NAMED_WEIGHTS.includes(n)) between.set(n, (between.get(n) ?? new Set()).add(`'${r}'`)); };
+    for (const c of typography.composites) {
+      if (c.facePin) continue;
+      for (const cx of ctxs) if (!knownFor(cx, c.group)) add(numOfRole(cx, c.weightRole), c.weightRole);
+      if (c.group !== 'code') for (const s of Object.values(input.typography?.scripts ?? {})) if (s) add(s.weights?.[c.weightRole] ?? numOfRole(ctxs[0]!, c.weightRole), c.weightRole);
+    }
+    for (const [n, roles] of between)
+      notes.push(`typography: Figma picks a font weight by name and has a name for each hundred, so ${[...roles].join(' and ')} (${n}) uses ${nearestWeight(NAMED_WEIGHTS, n)} in Figma, the nearest. The exported tokens keep ${n}.`);
   }
   // Per-mode LINE HEIGHT / LETTER SPACING (Phase D): a mode may re-anchor any named leading/tracking
   // step. Merge the mode's per-step overrides over the base ramp and emit the FULL ramp for that mode

@@ -1039,6 +1039,7 @@ const NOTE_SWEEP: [string, Record<string, unknown>][] = [
   // #5224: a derived weight the face lacks moves to the nearest it has: re-pointed, a literal, and in a mode.
   ['a derived weight the face lacks, re-pointed (#5224)', { typography: { families: { display: 'Instrument Serif' } } }],
   ['a derived weight the face lacks, as a literal (#5224)', { typography: { families: { label: 'Helvetica' }, weightRoles: { strong: 800 } } }],
+  ['a weight between two hundreds on a variable face (#6105)', { typography: { families: { variable: true }, weightRoles: { strong: 650 } } }],
   ['a derived weight the dark face lacks (#5224)', { modes: ['light', 'dark'], modeLevers: { dark: { families: { display: 'Instrument Serif' } } } }],
   // Q-R10.12 (#5976): a brand and an action color on a status color, and weights out of order and too thin, in a mode too.
   ['a brand color on a status color', { primary: { l: 0.55, c: 0.15, h: 145 } }],
@@ -1116,6 +1117,7 @@ const PRODUCERS: Producer[] = [
   { id: 'typography: tracking pins', re: /^typography: letter spacing pinned per text type: /, kind: 'site' },
   { id: 'typography: leading pins', re: /^typography: line height pinned per text type: /, kind: 'site' },
   { id: 'typography: weight moved', re: /^typography: .+ has no \d+ weight, so \w+ '\w+' uses \d+, the nearest weight it has/, kind: 'site' },
+  { id: 'typography: weight between names', re: /^typography: Figma picks a font weight by name and has a name for each hundred, so .+ uses \d+ in Figma, the nearest\./, kind: 'site' },
   { id: 'typography: weight moved, literal', re: /^typography: .+ has no \d+ weight, .*; no weight role is \d+, so the style sets the number\.$/, kind: 'fragment' },
   { id: 'typography: weight moved, per mode', re: /^typography: .+ has no \d+ weight, .*the nearest weight it has, in \w+/, kind: 'fragment' },
   { id: 'disabled: full', re: /^disabled: 'full' — /, kind: 'site' },
@@ -1165,8 +1167,8 @@ const NOTES_UNREACHABLE = ['typography: empty display tier (the "below the usual
 // never reaches: one the sweep reaches is an unclaimed note already. A literal per file, written here.
 // theme-brand.ts (`brandTheme`, in theme.ts until #3698 R5 split it per axis): 45 note pushes (#3052 added the grid-link notes' spread) + the one that copies vocabulary.ts's notes in. vocabulary.ts: 2.
 // #3284 added a pinned-action note (52). #4133 added the one that copies hex-anchors.ts's notes in (53), and hex-anchors.ts's own push.
-// #1729 added the palette swap's note (54). #3079 added the line height pin's note (55). #5224 added the moved weight's note (57).
-const NOTE_PUSH_SITES: Record<string, number> = { 'packages/engine/theme-brand.ts': 64, 'packages/engine/vocabulary.ts': 2, 'packages/engine/hex-anchors.ts': 1 };
+// #1729 added the palette swap's note (54). #3079 added the line height pin's note (55). #5224 added the moved weight's note (57). #6105 added the weight between two names' (63).
+const NOTE_PUSH_SITES: Record<string, number> = { 'packages/engine/theme-brand.ts': 65, 'packages/engine/vocabulary.ts': 2, 'packages/engine/hex-anchors.ts': 1 };
 // The rules a NOTE must also pass, beyond §2 and `normative`. Each is a thing an engine note has carried.
 // `DM`: the first word of a face name, DM Sans, which the type summary note names (Prism3's heading face since #5384).
 const ALLCAPS_OK = new Set(['AA', 'AAA', 'WCAG', 'OKLCH', 'HC', 'DM']);

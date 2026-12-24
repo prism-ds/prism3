@@ -19,6 +19,7 @@
  *                        same one the plugin + playground render from (continuity by source).
  *                        With `describe`, the named fields' full schema prose, which the
  *                        inline `theme_brand` schema summarizes (#1760).
+ *   • get_tokens       — one token's entry, or a group's list, for a brand (#6007, `mcp-tokens.ts`).
  *   • theme_brand      — a `BrandInput` (shape = `schema/theme-schema.json`) → the DTCG token
  *                        tree + `.ai.json` agent metadata + per-mode contrast-contract results
  *                        + the decisions log. The generate-and-verify payoff over one call.
@@ -65,7 +66,8 @@ import { componentDefsFileNames, exportComponentDefs, toSpecsComponents } from '
 import { componentDefs } from './components/index';
 import { webThemeHandoff, shadcnFiles, tailwindFiles, lightOnlyNote } from './web-themes';
 import { buildBrandCss, brandCssPath } from './brand-css';
-import { listComponents, getComponent } from './mcp-components';
+import { listComponents, getComponent, variantErrors, combinationErrors } from './mcp-components';
+import { tokenLookup, type TokenAnswer } from './mcp-tokens';
 import { BUILD_IDENTITY } from './build-identity';
 import { nearestComponents } from './mcp-components';
 import { isEntry } from './entry-point';
@@ -132,13 +134,13 @@ export const CAPABILITIES = {
   prompts: { listChanged: false },
 };
 
-/** #5170: what a client sees on connect, so it knows which call to make first. DRAFT (#5170): the owner approves this
- *  wording on the PR. Served as `instructions` by `initialize` and `server/discover`, and as the body of the
+/** #5170, #6007: what a client sees on connect, so it knows which call to make first: building UI, then authoring a brand,
+ *  since most agents hold a brand already. DRAFT (#6007): the owner approves this wording on the PR. Served as `instructions` by `initialize` and `server/discover`, and as the body of the
  *  `start-here` prompt, so the three can never disagree. The names it uses are checked against `tools/list` and
  *  `skills/list` by `mcp-test.ts`. */
-export const INSTRUCTIONS = 'Start with `list_levers`, then `theme_from_brief`. Read `skill://prism3-build-ui/SKILL.md` before writing UI.';
+export const INSTRUCTIONS = 'To build UI for a brand: read `skill://prism3-build-ui/SKILL.md`, then use `list_components`, `get_component` for each component you place and `get_tokens` for any other token, and check what you wrote with `score_consumption`. To author a brand: call `list_levers`, then `theme_brand` with a BrandInput or `theme_from_brief` with a design.md.';
 /** DRAFT (#5170): the prompt's name and description. */
-export const START_PROMPT = { name: 'start-here', description: 'Which call to make first, and which skill to read before writing UI.' } as const;
+export const START_PROMPT = { name: 'start-here', description: 'Which calls to make to build UI for a brand, and which to make to author one.' } as const;
 
 /**
  * SKILLS OVER MCP (#5293, SEP-2640). The shipped skills an agent reads to work with Prism3, served so a connector user
@@ -428,7 +430,7 @@ export const toolDefs = (brandSchema: unknown) => [
     name: 'list_levers',
     title: 'List brand controls',
     // #4200 E (DRAFT): what it lists, without the history of why the non-lever fields were added.
-    description: 'List every brand field theme_brand accepts: the levers (typed, with enums, defaults and ranges) and the non-lever fields (id, modes, per-mode overrides). Call first; pass `summary: true` for the compact form (about 7,000 characters: each field\'s key, control, range or options and default, without the prose). Pass `describe` with field names for those fields\' full schema descriptions instead.',
+    description: 'List every brand field theme_brand accepts: the levers (typed, with enums, defaults and ranges) and the non-lever fields (id, modes, per-mode overrides). Call it before you author a brand, not to build UI for one; pass `summary: true` for the compact form (about 7,000 characters: each field\'s key, control, range or options and default, without the prose). Pass `describe` with field names for those fields\' full schema descriptions instead.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -479,7 +481,7 @@ export const toolDefs = (brandSchema: unknown) => [
   {
     name: 'score_consumption',
     title: 'Score how an agent used the tokens',
-    description: 'Score generated output against a brand\'s token system — the check that closes the loop after theme_brand. Give it the token refs your output used and, optionally, the foreground/background pairs it put together. Returns: invented-token rate (refs naming tokens that do not exist), primitive-leak rate (refs reaching past the semantic layer into raw palette/dimension/font tiers), and contrast-contract compliance for every pair across every mode. Deterministic — no model judgment involved.',
+    description: 'Check generated output against a brand\'s token system. Give it the token refs your output used and, optionally, the foreground/background pairs it put together. Returns: invented-token rate (refs naming tokens that do not exist), primitive-leak rate (refs reaching past the semantic layer into raw palette/dimension/font tiers), and contrast-contract compliance for every pair across every mode.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -487,7 +489,7 @@ export const toolDefs = (brandSchema: unknown) => [
         // chars before, and adding this tool put it straight back to 95,907 until the size gate
         // caught it. One canonical copy lives on theme_brand; everything else points at it.
         // #4637: or the reference brand's id, which has no BrandInput. DRAFT (#4637): the added sentence.
-        brand: { anyOf: [{ type: 'object' }, { type: 'string', enum: [REFERENCE_BRAND] }], description: `The same BrandInput you passed to theme_brand — see that tool for the full input schema. Or "${REFERENCE_BRAND}", the reference brand, which has no BrandInput: it is scored from its committed tokens.` },
+        brand: { anyOf: [{ type: 'object' }, { type: 'string', enum: [REFERENCE_BRAND] }], description: `The BrandInput theme_brand takes: its schema is there. Or "${REFERENCE_BRAND}", the reference brand, which has no BrandInput: it is scored from its committed tokens.` },
         refs: { type: 'array', items: { type: 'string' }, description: 'Token refs the output used. It accepts brace syntax, root-qualified or root-relative paths, and CSS custom properties: --<root>-color-text-primary, the shipped --pds3-color-text-primary, or either inside var().' },
         pairs: {
           type: 'array', description: 'Optional foreground/background pairs the output placed together, checked against the contrast floor in EVERY mode.',
@@ -517,7 +519,7 @@ export const toolDefs = (brandSchema: unknown) => [
   {
     name: 'theme_from_brief',
     title: 'Generate from a markdown brief',
-    description: 'Generate a token system from a design.md brief — YAML frontmatter — instead of a hand-assembled BrandInput. The natural entry point when working from a written brand description rather than known numbers: it parses the brief in either dialect (engine-native frontmatter, or the standard shape: a flat colors: hex map, typography tokens and an optional x-prism3: block), reports the BrandInput it derived, and returns the same verification payload as theme_brand (with the same opt-in `include`). For a standard brief it also returns dialect: "standard", how each color was classified (classification), the x-prism3 keys it applied (xApplied), and what it skipped (xWarnings): unknown x-prism3 keys, and typography faces it does not read. Call theme_brand directly when you already hold exact values.',
+    description: 'Generate a token system from a design.md brief — YAML frontmatter — instead of a hand-assembled BrandInput. It parses either dialect (engine-native frontmatter, or the standard shape: a flat colors: hex map, typography tokens and an optional x-prism3: block), reports the BrandInput it derived, and returns the same result as theme_brand (with the same opt-in `include`). For a standard brief it also returns dialect: "standard", how each color was classified (classification), the x-prism3 keys it applied (xApplied), and what it skipped (xWarnings): unknown x-prism3 keys, and typography faces it does not read. Call theme_brand directly when you already hold exact values.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -537,19 +539,19 @@ export const toolDefs = (brandSchema: unknown) => [
   {
     name: 'export_theme',
     title: 'Write the token system to disk',
-    description: 'Generate a brand and WRITE its artifacts to a directory, returning a manifest of what was written — never the content. Use this, not theme_brand include:["tokens"], for the files themselves: the DTCG tree alone is roughly ' + PAYLOAD_CHARS.tokens.toLocaleString('en-US') + ' characters for a four-mode brand. Files carry the names the CLI writes. "tokens" writes <id>.tokens.json (the full DTCG tree), <id>.base.tokens.json and one <id>.<mode>.overlay.tokens.json per other mode (what a multi-mode build reads), plus the overlays a media query applies: <id>.reduced-motion.media.tokens.json, and <id>.mobile.media.tokens.json with an <id>.mobile.<mode>.media.tokens.json for a mode whose phone sizes differ (an unchanged old one is removed, listed in `removed`; an edited one stays, in `kept`; see `.<id>.export-record.json`); "aiMetadata" writes <id>.ai.json; "figma" writes a figma/ directory of Figma collection files; "componentSpecs" writes <id>.component-contracts.json (every component contract, brand settings resolved), <id>.component-defs.json (its old name) and <id>.component-defs.specs.json (the same in the Specs format). "shadcn" writes shadcn/<id>.css (light and dark variables) and shadcn/<id>.registry-item.json (a registry item to install, with the full-strength focus ring); "tailwind" writes tailwind/<id>.theme.css (a Tailwind v4 theme); "css" writes css/<id>.css (every token as a custom property, per mode). `include` replaces the default ["tokens", "aiMetadata", "figma"]; for everything, pass all seven. For one release each file is also written under its old unprefixed name (tokens.json, ai-metadata.json, component-contracts.json, component-defs.json, component-defs.specs.json). `consumer: true` writes the handoff set instead: no <id>.tokens.json or tokens.json, and <id>.ai.json names <id>.base.tokens.json as its companion. `outDir` must be a RELATIVE path. Needs a host that granted filesystem access.',
+    description: 'Generate a brand and WRITE its files to a directory, returning a list of what was written. For one component or a few tokens, use get_component and get_tokens: the DTCG tree alone is roughly ' + PAYLOAD_CHARS.tokens.toLocaleString('en-US') + ' characters for a four-mode brand. "tokens" writes <id>.tokens.json (the full DTCG tree), <id>.base.tokens.json and one <id>.<mode>.overlay.tokens.json per other mode (what a multi-mode build reads), plus the overlays a media query applies: <id>.reduced-motion.media.tokens.json, and <id>.mobile.media.tokens.json with an <id>.mobile.<mode>.media.tokens.json for a mode whose phone sizes differ (an unchanged old one is removed, listed in `removed`; an edited one stays, in `kept`; see `.<id>.export-record.json`); "aiMetadata" writes <id>.ai.json; "figma" writes a figma/ directory of Figma collection files; "componentSpecs" writes <id>.component-contracts.json (every component contract, for this brand), <id>.component-defs.json (its old name) and <id>.component-defs.specs.json (the Specs format); "shadcn" writes shadcn/<id>.css and shadcn/<id>.registry-item.json (the item a shadcn/ui project installs); "tailwind" writes tailwind/<id>.theme.css (a Tailwind v4 theme); "css" writes css/<id>.css (every token as a custom property, per mode). `include` replaces the default. For one release each file is also written under its old unprefixed name. Needs a host that granted filesystem access.',
     inputSchema: {
       type: 'object',
       properties: {
         // Points at theme_brand rather than inlining the 52KB brand schema a second time — the same
         // rule score_consumption follows, and the reason tools/list has a size gate at all.
-        brand: { type: 'object', description: 'The same BrandInput you would pass to theme_brand — see that tool for the full input schema.' },
+        brand: { type: 'object', description: 'The BrandInput theme_brand takes: its schema is there.' },
         outDir: { type: 'string', description: 'Relative directory to write into (e.g. "./tokens"). Absolute paths and ".." segments are refused.' },
         include: {
-          type: 'array', description: 'Artifact families to write, replacing the default ["tokens", "aiMetadata", "figma"]. componentSpecs, shadcn, tailwind and css are written only when named, so pass all seven for everything.',
+          type: 'array', description: 'Artifact families to write, replacing the default ["tokens", "aiMetadata", "figma"]. For everything, pass all seven.',
           items: { type: 'string', enum: [...EXPORT_SECTIONS] },
         },
-        consumer: { type: 'boolean', description: 'true writes the clean handoff set a client team receives: the base, overlay and media overlay token files, with no single-file tree and no unprefixed legacy copy, and the .ai.json names the base file as its companion. Default false: the single-file tree an agent reads, beside the base and overlay set.' },
+        consumer: { type: 'boolean', description: 'true writes the handoff set a client team receives: the base, overlay and media overlay token files, with no single-file tree and no old names, and an .ai.json that names the base file. Default false.' },
       },
       required: ['brand', 'outDir'],
       additionalProperties: false,
@@ -558,6 +560,7 @@ export const toolDefs = (brandSchema: unknown) => [
       type: 'object',
       properties: {
         outDir: { type: 'string' },
+        directory: { type: 'string', description: 'The absolute path the files are in.' },
         total: { type: 'number', description: 'How many files were written.' },
         totalBytes: { type: 'number' },
         written: { type: 'array', items: { type: 'object', properties: { path: { type: 'string' }, bytes: { type: 'number' } }, required: ['path', 'bytes'] } },
@@ -575,14 +578,14 @@ export const toolDefs = (brandSchema: unknown) => [
   {
     name: 'validate_brand',
     title: 'Validate a brand input',
-    description: 'Validate a BrandInput against the engine schema and the engine\'s own input refusals, WITHOUT generating tokens. Returns { valid, errors } — a fast pre-flight before theme_brand. Arguments: { brand }, the same argument theme_brand takes; see that tool for the full input schema. A bare BrandInput, with no `brand` key, is still accepted for one release.',
+    description: 'Validate a BrandInput against the engine schema and the engine\'s own input refusals, WITHOUT generating tokens. Returns { valid, errors }. A bare BrandInput, with no `brand` key, is still accepted for one release.',
     // #4120 (owner decision A, 2026-11-19): `{ brand }`, the shape every other brand-taking tool takes, so one
     // object passes through the documented pre-flight unchanged. The bare form (this tool's old shape) is still
     // read for one release, as `theme_brand` reads it (`readBrandArg`).
     inputSchema: {
       type: 'object',
       properties: {
-        brand: { type: 'object', description: 'The same BrandInput you pass to theme_brand — see that tool for the full input schema.' },
+        brand: { type: 'object', description: 'The BrandInput theme_brand takes: its schema is there.' },
       },
       required: ['brand'],
       additionalProperties: false,
@@ -599,7 +602,7 @@ export const toolDefs = (brandSchema: unknown) => [
   {
     name: 'list_components',
     title: 'List the components',
-    description: `List every component the system defines: its id, name, one-line summary and status. About ${COMPONENT_LIST_CHARS.toLocaleString('en-US')} characters. Call it before composing UI, then call get_component for each component you place, so you build from the contract rather than from what a component usually looks like elsewhere.`,
+    description: `List every component the system defines: its id, name, one-line summary and status. About ${COMPONENT_LIST_CHARS.toLocaleString('en-US')} characters. Call it before composing UI, then call get_component for each component you place.`,
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     outputSchema: {
       type: 'object',
@@ -617,13 +620,14 @@ export const toolDefs = (brandSchema: unknown) => [
   {
     name: 'get_component',
     title: 'Get one component\'s contract',
-    description: 'One component\'s contract: its props with their allowed values and defaults, its variants and states, each part with the tokens it may bind (grouped by the property it binds), what its props hold (contentModel: each content prop\'s kind, length budget and what happens when it does not fit, where the component has one) and how to write them (content), when to use it and when not (whenToUse, avoidWhen), its partners, and its motion: the motion.* tokens it binds and its motion patterns, each track naming the preset it plays on. Pass `brand`, the same BrandInput theme_brand takes, to resolve it for that brand: the token names the brand\'s settings bind, and `values`, each named token\'s value (a color as a hex per mode). Without `brand` the answer is brand-neutral: token names at the default settings. Take the id from list_components; an unknown id is refused, with the nearest ids. At most ' + COMPONENT_RESULT_CEILING.toLocaleString('en-US') + ' characters.',
+    description: 'One component\'s contract: its props with their allowed values and defaults, its variants and states, each part\'s tokens and the size, state or other variant each is for ({ "size=small|medium": "space.100" }), its accessibility rules, what its props hold and how to write them, when to use it and when not, its partners and its motion. Pass `variant` for one variant alone, in about a tenth of the length. Pass `brand`, the same BrandInput theme_brand takes, to resolve it for that brand: the token names the brand\'s settings bind, and `values`, each named token\'s value (a color as a hex per mode). Without it, token names at the default settings. Take the id from list_components; an unknown id is refused, with the nearest ids. At most ' + COMPONENT_RESULT_CEILING.toLocaleString('en-US') + ' characters.',
     inputSchema: {
       type: 'object',
       properties: {
         id: { type: 'string', description: 'A component id from list_components, such as "button".' },
         // #4637: or the reference brand's id, which has no BrandInput. DRAFT (#4637): the added sentence.
-        brand: { anyOf: [{ type: 'object' }, { type: 'string', enum: [REFERENCE_BRAND] }], description: `Optional. The same BrandInput you pass to theme_brand — see that tool for the full input schema. Or "${REFERENCE_BRAND}", the reference brand, which has no BrandInput: its names and values come from its committed tokens.` },
+        variant: { type: 'object', additionalProperties: { type: 'string' }, description: 'Optional. One variant, such as { "size": "large", "state": "hover", "leading": "true" }. An axis you leave out takes its default, or the nearest value that goes with the rest; the answer\'s variant names them all.' },
+        brand: { anyOf: [{ type: 'object' }, { type: 'string', enum: [REFERENCE_BRAND] }], description: `Optional. The BrandInput theme_brand takes: its schema is there. Or "${REFERENCE_BRAND}", the reference brand, which has no BrandInput: its names and values come from its committed tokens.` },
       },
       required: ['id'],
       additionalProperties: false,
@@ -633,19 +637,42 @@ export const toolDefs = (brandSchema: unknown) => [
       properties: {
         id: { type: 'string' }, name: { type: 'string' }, status: { type: 'string' }, summary: { type: 'string' },
         brand: { description: 'null when brand-neutral; else the brand\'s id, token root and modes.' },
-        props: { type: 'array', description: 'The code API: each prop with its type, allowed values, default and whether it is required.' },
+        props: { type: 'array', description: 'The code API.' },
         variants: { type: 'object', description: 'Each variant axis and its values.' },
         states: { type: 'array', items: { type: 'string' } },
-        parts: { type: 'array', description: 'Each part: its path, kind, when it is present, and the tokens it may bind, by property.' },
+        parts: { type: 'array', description: 'Each part: its path, kind and when it is present; tokens, by property: one, or a map of condition to token; fixed, the same for a size no token holds.' },
+        variant: { type: 'object' }, accessibility: { type: 'object' },
+        omitted: { type: 'array', items: { type: 'string' }, description: 'What was left out to stay under the limit; pass variant for the values.' },
         values: { type: 'object', description: 'With brand: each named token\'s value for the brand.' },
-        contentModel: { type: 'object', description: 'Where the component has one: each content prop, by name, with its kind, whether it is required, its length budget and what happens when it does not fit (overflow); a list adds the components it accepts and their count, a text or region the part it lands in.' },
-        content: { type: 'object', description: 'Copy guidance for a writer, per pattern (labelPattern, errorPattern and the like), where the component has any.' },
+        contentModel: { type: 'object', description: 'Each content prop\'s kind, length budget and overflow.' },
+        content: { type: 'object', description: 'Copy guidance for a writer.' },
         whenToUse: { type: 'string' }, avoidWhen: { type: 'string' },
         partners: { type: 'object', description: 'commonPartners, composesWith and alternativeTo: component ids.' },
-        motion: { type: 'object', description: 'The motion prose, the motion.* tokens it binds and, where the component has them, its motion patterns (with brand, the brand\'s overrides applied).' },
+        motion: { type: 'object', description: 'The motion prose, the motion.* tokens it binds and its motion patterns.' },
         digest: { type: 'string', description: 'A change signal for this component\'s contract.' },
       },
-      required: ['id', 'name', 'props', 'parts', 'partners', 'motion'],
+      required: ['id', 'name', 'parts'],
+    },
+    annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
+  },
+  // #6007: one token or one group, so an agent with only the MCP never needs the whole tree and its metadata.
+  {
+    name: 'get_tokens',
+    title: 'Look up tokens',
+    description: 'Look up a brand\'s tokens by name. A token (color.text.secondary, or its CSS name) returns its value in every mode, its CSS name, when to use it and its contrast. A group (radius, color.text, type.title) returns each token in it with its value and when to use it. Ask for several at once.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        brand: { anyOf: [{ type: 'object' }, { type: 'string', enum: [REFERENCE_BRAND] }], description: 'The BrandInput theme_brand takes, or "' + REFERENCE_BRAND + '".' },
+        names: { type: 'array', items: { type: 'string' }, description: 'Token or group names, such as ["radius", "color.text.secondary"].' },
+      },
+      required: ['brand', 'names'],
+      additionalProperties: false,
+    },
+    outputSchema: {
+      type: 'object',
+      properties: { tokens: { type: 'array', items: { type: 'object' } }, omitted: { type: 'array', items: { type: 'string' }, description: 'Names left out to keep the answer short: ask for them again.' } },
+      required: ['tokens'],
     },
     annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   },
@@ -677,6 +704,8 @@ export const DEFAULT_THEME_SECTIONS = ['notes'];
  *  at or under the ceiling. */
 export const COMPONENT_LIST_CHARS = 13_000;
 export const COMPONENT_RESULT_CEILING = 25_000;
+/** #6007: the ceiling one `get_tokens` answer keeps: names past it are listed in `omitted`, never cut in half. */
+export const TOKENS_RESULT_CEILING = 25_000;
 /** #4200 D (DRAFT): the two large payloads' size for a four-mode brand, one figure each, stated once. The description and
  *  the withheld-section hint both read it, and test.ts holds it to ±15% of the measured size. */
 export const PAYLOAD_CHARS = { tokens: 440_000, aiMetadata: 565_000 } as const;
@@ -766,6 +795,21 @@ const referenceBrand = (tool: string, brand: unknown): ReturnType<typeof buildBr
   catch (e) { return text({ error: REFUSED_BY_ENGINE, errors: [(e as Error).message] }, true); }
 };
 
+/** #5993: a component's answer, kept under `COMPONENT_RESULT_CEILING` for any brand. A brand with many modes has long
+ *  `values`, so what can be asked for another way is left out and named: the WCAG list first, then the values. */
+const withinCeiling = (view: Record<string, unknown>): Record<string, unknown> => {
+  let out = view;
+  const omitted: string[] = [];
+  const over = (): boolean => JSON.stringify(out).length > COMPONENT_RESULT_CEILING - 60;
+  if (over() && (out.accessibility as { wcag?: unknown } | undefined)?.wcag) {
+    const { wcag: _, ...accessibility } = out.accessibility as Record<string, unknown>;
+    omitted.push('accessibility.wcag');
+    out = { ...out, accessibility, omitted };
+  }
+  if (over() && out.values) { const { values: _, ...rest } = out; omitted.push('values'); out = { ...rest, omitted }; }
+  return out;
+};
+
 /** How a malformed value reads in a refusal: `missing`, `null`, `an array`, `an object`, or the value itself. */
 const shapeOf = (v: unknown): string =>
   v === undefined ? 'missing' : v === null ? 'null' : Array.isArray(v) ? 'an array' : typeof v === 'object' ? 'an object' : typeof v === 'string' ? JSON.stringify(v) : String(v);
@@ -852,6 +896,8 @@ export interface ExportIo {
   /** #5117: the brand's full token CSS from the stock ship build (`brand-css.ts`), which runs a process, so it is a
    *  grant too. A host without it refuses `include: ["css"]` by name. */
   buildCss?(tree: unknown, id: string): string;
+  /** #6007: `outDir` as an absolute path, so the answer says where the files went. Absent on a host with no real disk. */
+  absolute?(dir: string): string;
 }
 
 /** Artifact families `export_theme` can write. Distinct from `THEME_SECTIONS` (what `theme_brand`
@@ -1065,6 +1111,7 @@ export const callTool = (name: string, args: any, brandSchema?: unknown, io?: Ex
     return structured({
       id: theme.id,
       outDir,
+      ...(io.absolute ? { directory: io.absolute(outDir!) } : {}),
       total: written.length,
       totalBytes: written.reduce((n, w) => n + w.bytes, 0),
       written,
@@ -1101,7 +1148,39 @@ export const callTool = (name: string, args: any, brandSchema?: unknown, io?: Ex
       if (refused(b)) return b;
       brand = { input: args.brand as BrandInput, theme: b.theme, tree: b.built.tree };
     }
-    return structured(getComponent(componentDefs, id, brand)!);
+    if (args.variant !== undefined) {
+      if (!args.variant || typeof args.variant !== 'object' || Array.isArray(args.variant)) return text({ error: 'get_component `variant` is an object of axis and value', errors: [`variant is ${shapeOf(args.variant)}; it takes an object, such as { "size": "large" }`] }, true);
+      const spec = exportComponentDefs(componentDefs.filter((d) => d.id === id), {}).components[id]?.spec;
+      const wrong = variantErrors(spec, args.variant), off = wrong.length ? wrong : combinationErrors(spec, args.variant);
+      if (off.length) return text({ error: `get_component: ${id} has no such variant`, errors: off }, true);
+      return structured(getComponent(componentDefs, id, brand, args.variant)!);
+    }
+    return structured(withinCeiling(getComponent(componentDefs, id, brand)!));
+  }
+  if (name === 'get_tokens') {
+    const ref = referenceBrand('get_tokens', args?.brand);
+    if (ref && refused(ref)) return ref;
+    if (!ref) {
+      const noBrand = missingBrand('get_tokens', args?.brand, true);
+      if (noBrand) return noBrand;
+      const errors = validateBrandInput(args?.brand);
+      if (errors.length) return text({ error: FAILS_SCHEMA, errors }, true);
+    }
+    const names: unknown = args?.names;
+    if (!Array.isArray(names) || !names.length || !names.every((n) => typeof n === 'string' && n.trim())) {
+      return text({ error: 'get_tokens requires `names`: a list of token or group names', errors: [`names is ${shapeOf(names)}; it takes a list, such as ["radius", "color.text.secondary"]`] }, true);
+    }
+    const b = ref ?? buildBrand(args.brand);
+    if (refused(b)) return b;
+    const look = tokenLookup(b.theme, b.built.tree);
+    const tokens: TokenAnswer[] = [], omitted: string[] = [];
+    let size = 0;
+    for (const n of new Set(names as string[])) {
+      const answer = look(n), length = JSON.stringify(answer).length;
+      if (tokens.length && size + length > TOKENS_RESULT_CEILING - 1_000) { omitted.push(n); continue; }
+      tokens.push(answer); size += length + 1;
+    }
+    return structured({ tokens, ...(omitted.length ? { omitted } : {}) });
   }
   if (name === 'list_levers') {
     // `describe` returns the prose `tools/list` summarizes (#1760): the named fields exactly as the
@@ -1354,6 +1433,7 @@ if (isMain) {
     readFile: (path) => (lstatSync(path, { throwIfNoEntry: false })?.isFile() ? readFileSync(path, 'utf8') : null),
     removeFile: (path) => { rmSync(path, { force: true }); },
     buildCss: buildBrandCss,
+    absolute: (dir) => resolve(dir),
   };
   // #5293: the shipped skills, from the checkout this file sits in (never the working directory).
   const { skills, problems } = loadEngineSkills(resolve(here, '../..'));
