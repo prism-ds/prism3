@@ -515,10 +515,10 @@ export const handleHostMessage: Parameters<HostCommit['onHostMessage']>[0] = (ra
   if (late) { heldRestore = storedInput(structuredClone(m.input)); heldMigrated = migrated; heldSent = m.sent ?? 0; heldForStart = byAgent && choseOnStart(); hostChanged(); syncErrorBar(); }
   else if (effect === 'loadBrand' && m.kind === 'restore-input') {
     heldRestore = null; heldMigrated = null;
-    const offStart = byAgent && firstRun(), had = document.activeElement !== document.body;
+    const offStart = byAgent && firstRun();
     loadBrand(storedInput(m.input), { kind: 'file' });
-    // #6310 (Q-ST1 A): the page changed by itself, so the strip says why, and focus that was on Start isn't dropped.
-    if (offStart && !lastError) { agentNote = agentBrandLine(brandState); syncErrorBar(); if (had) keepOnBar(); }
+    // #6310 (Q-ST1 A): the page changed by itself, so the strip says why. The frame moves the focus that was on Start.
+    if (offStart && !lastError) { agentNote = agentBrandLine(brandState); syncErrorBar(); }
     if (m.sent && !lastError) commit.postBrandTaken(m.sent);   // #6009
     if (lastError) { restoreFailure = { kind: 'unresolved', reason: lastError, brand: failedBrandOf(brandState) }; build(); }
     else if (migrated) { migratedNote = migrated; syncErrorBar(); }

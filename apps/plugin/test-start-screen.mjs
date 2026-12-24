@@ -951,7 +951,8 @@ console.log("\n4d. The file's brand changed under the panel: load it or replace 
 // agent's command runs Start says so and its choices wait, however the command ends. EXPECTED: typed brands and text.
 // Mutations that fail here BY NAME: `agentNote` never set → `#6310 Start untouched: the strip says`; `choseOnStart` always
 // false → `#6310 something typed: stays` and `an example picked: stays`; `waitingBrand` null → `#6310 something typed: Theme
-// opens`; `startAgentWorks` never called → `#6310 while it works`; it called with true only → every `#6310 … choices are back`.
+// opens`; `startAgentWorks` never called → `#6310 while it works`; it called with true only → every `#6310 … choices are back`;
+// `closeAgentNote` without `keepOnBar` → `#6310 Start untouched: Close`.
 console.log('\n4d, on Start. An agent sets up the file while Start shows (#6009, #6310)');
 {
   const AGENT = (id = 'agent-brand', sent = 1) => ({ type: 'restore-input', input: { ...REF_LEGACY_BRAND, id }, sent });
