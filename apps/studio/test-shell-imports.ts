@@ -103,7 +103,7 @@ const MUST_SCAN = ['src/shell/frame.ts', 'src/shell/pages.ts', 'src/shell/theme.
   'src/shell/activity.ts',
   // #2909: the rail, Update file and Documentation, and phase 2's shared block, read-only lines and engine warnings.
   'src/shell/rail.ts', 'src/shell/update-file.ts', 'src/shell/documentation.ts', 'src/domains/shared-options.ts', 'src/ui/home-line.ts',
-  'src/state/update-file.ts', 'src/state/engine-warnings.ts',
+  'src/state/update-file.ts', 'src/state/engine-warnings.ts', 'src/state/messages.ts',
   // S13.1: the top bar's controls (the brand menu, Export and its dialog, Apply Theme, the prune review) and the error
   // strip, which `main.ts`'s `renderBar` drew until then. Their actions are lent, like the Figma menu's, and each ends
   // in the store's `bar` topic rather than a repaint tier.

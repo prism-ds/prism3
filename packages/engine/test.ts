@@ -28182,6 +28182,15 @@ arm: {
         && !/aria-required (is|are) set/.test(aria) && aria.split('aria-required').length === 2,
         `Q-FL2.1 slider's required prop carries "required" in each thumb's accessible name and sets no aria-required, in its prop description and accessibility.aria (got ${r ? `${r.type} ${String(r.default)}: ${r.description}` : 'none'} / aria: ${aria})`);
     }
+    // #5687: a code-only note that says which keys are "bound in `tokens`" names keys the definition has. Button's ring
+    // note kept `focus-ring` after #4553 removed it.
+    {
+      const claims = componentDefs.flatMap((d) => (d.anatomy?.codeOnly ?? []).flatMap((c) => [...c.description.matchAll(/((?:`[\w.-]+`(?:, and |, | and )?)+) (?:is|are) bound in `tokens`/g)]
+        .flatMap((m) => [...m[1].matchAll(/`([\w.-]+)`/g)].map((k) => ({ id: d.id, key: k[1] })))));
+      const gone = claims.filter(({ id, key }) => !(key in (componentDefs.find((d) => d.id === id)!.tokens ?? {}))).map(({ id, key }) => `${id}: ${key}`);
+      ok(claims.some((x) => x.id === 'button' && x.key === 'ring-width') && gone.length === 0,
+        `#5687 every key a code-only note says is bound in \`tokens\` is one the definition has (${claims.length} read; not there: ${gone.join(', ') || 'none'})`);
+    }
     // #5865: ARIA 1.2 lists the roles that support aria-required and aria-invalid, and `group` is on neither list
     // (`radiogroup` and `checkbox` are on both). So every place Checkbox.Group speaks of either says it is NOT set, and
     // says what carries the state instead. Read off the rendered page as well as the def, so a line that reaches a
@@ -51441,7 +51450,7 @@ arm: {
     image: ['hold'],
     'field-label': ['row'], 'field-message': ['row', 'hold'], 'text-field': ['row', 'flip', 'hold'], textarea: ['row', 'flip'],
     'checkbox-group': ['row'], 'radio-group': ['row'], 'switch-control': ['row'], select: ['row', 'flip', 'hold'],
-    badge: ['row'], 'tag-group': ['row'], list: ['row'], menu: ['row'],
+    badge: ['row'], tag: ['row', 'flip', 'hold'], 'tag-group': ['row'], list: ['row'], menu: ['row'],
     // #5115: the row mirrors, so the menu arrow moves to the left of the label; the arrow itself does not mirror.
     'nav-item': ['row', 'flip', 'hold'],
     // #5510: the box and the label row mirror, a leading icon flips by its glyph, and the value (and the card tile) holds.
@@ -51488,7 +51497,7 @@ arm: {
     'sign-in-button': { mark: 'never' },
     'text-field': BOTH, 'password-field': LEAD, 'search-field': { leadingVisual: 'never' },
     'card-number-field': { ...LEAD, value: 'never', cardMark: 'never' },   // #5510: the digits and the tile's artwork are never turned around
-    select: { ...LEAD, chevronGlyph: 'never' }, textarea: { gripGlyph: 'mirrors' },
+    select: { ...LEAD, chevronGlyph: 'never' }, tag: LEAD, textarea: { gripGlyph: 'mirrors' },
     'field-message': { errorGlyph: 'never', warningGlyph: 'never', successGlyph: 'never' },
     'checkbox-control': { checkGlyph: 'never', dashGlyph: 'never' }, 'switch-row': { control: 'mirrors' },
     image: { markerGlyph: 'never', errorGlyph: 'never' }, avatar: { personGlyph: 'never', organizationGlyph: 'never' },
