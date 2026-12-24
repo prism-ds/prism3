@@ -6673,11 +6673,6 @@
           "reason": "empty"
         },
         {
-          "section": "content",
-          "field": "contentModel",
-          "reason": "empty"
-        },
-        {
           "section": "related",
           "field": "composition.supersedes",
           "reason": "empty"
@@ -7380,11 +7375,6 @@
           "reason": "empty"
         },
         {
-          "section": "content",
-          "field": "contentModel",
-          "reason": "empty"
-        },
-        {
           "section": "related",
           "field": "ai.commonPartners",
           "reason": "listed earlier"
@@ -7642,11 +7632,6 @@
           "reason": "empty"
         },
         {
-          "section": "content",
-          "field": "contentModel",
-          "reason": "empty"
-        },
-        {
           "section": "related",
           "field": "composition.supersedes",
           "reason": "empty"
@@ -7806,7 +7791,8 @@
         "contested": [],
         "unverified": [],
         "evolution": [
-          "2026-11-19 (#3055): built from the approved proposal, all nine owner decisions as recommended, on Breadcrumbs' items-slot shape. No KB brief exists (decision 9)."
+          "2026-11-19 (#3055): built from the approved proposal, all nine owner decisions as recommended, on Breadcrumbs' items-slot shape. No KB brief exists (decision 9).",
+          "Owner decision (2026-12-23, #6036): where the row does not fit, the vertical list replaces it. This replaces decision 6 on #3055, one line naming the current step, which lost the links to earlier steps and the error on a failed one."
         ],
         "projection": []
       },

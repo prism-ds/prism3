@@ -3265,13 +3265,8 @@ it03: {
     // destructive, neutral, and a declared interactive palette (an ref-legacy variant carrying `accent`, so the
     // declared-palette category is represented, not assumed). Ratios recomputed from emitted hexes.
     //
-    // The PAGE ground is measured too, in every mode but `dark`: there the page HOVER / PRESSED fills step
-    // LIGHTER under an already-neutral near-white label (primary and destructive, lever ON or OFF, down to
-    // ~2.4:1). The lever's mechanism — swap a brand ink for the neutral extreme — cannot reach it, because the
-    // page ink already IS the neutral extreme. #1626 (owner, 2026-09-29) settled the persistent states by
-    // putting focused / selected on the rest step, and kept hover / pressed exempt; the `(4c) #1626` arm holds
-    // every page focused/selected pair in `dark` too. Excluding that one mode here is named and asserted as
-    // represented below, not silent.
+    // The PAGE ground is measured too, in every mode. `dark` joined with #5792 (owner Q5792.7 B): its hover and pressed
+    // fills used to step lighter under a white label, down to ~2.4:1, and now get darker.
     const strictDips: string[] = [];
     const strictSeen = new Set<string>();
     let strictCells = 0;
@@ -3285,7 +3280,6 @@ it03: {
       const fams = ['primary', 'destructive', 'neutral', ...((base as any).interactivePalettes ?? []).map((p: any) => p.name as string)];
       for (const mode of MODES)
         for (const ground of ['inverse.', ''] as const) {
-          if (ground === '' && mode === 'dark') continue; // #1626 — see above
           for (const fam of fams) {
             const inkHex = hexAt(tree, `color.${ground}interactive.${fam}.on-fill`, mode);
             for (const st of STATES) {
@@ -3299,8 +3293,8 @@ it03: {
         }
     }
     const strictWant = ['inverse.', 'page.'].flatMap((g) => ['primary', 'destructive', 'neutral', 'accent'].map((f) => g + f));
-    ok(strictWant.every((k) => strictSeen.has(k)) && strictCells >= 5 * STATES.length * (4 * 3 + 3 * 3),
-      `strict lever (every category) represented: inverse in 4 modes and page in 3 (dark held by #1626), across primary/destructive/neutral/accent and 5 brands (${strictCells} cells; seen ${[...strictSeen].sort().join(', ')})`);
+    ok(strictWant.every((k) => strictSeen.has(k)) && strictCells >= 5 * STATES.length * (4 * 3 + 4 * 3),
+      `strict lever (every category) represented: inverse and page in 4 modes, across primary/destructive/neutral/accent and 5 brands (${strictCells} cells; seen ${[...strictSeen].sort().join(', ')})`);
     ok(strictDips.length === 0,
       `strict lever (every category): with strictInteractiveContrast ON, every destructive (and primary, neutral, declared-palette) state fill keeps its on-fill label at ${FLOOR}:1 or more in every mode — a lever that swaps primary's ink but not destructive's fails HERE`
       + (strictDips.length ? ` — DIPS: ${strictDips.slice(0, 6).join('; ')}${strictDips.length > 6 ? ` (+${strictDips.length - 6})` : ''}` : ''));
@@ -13808,6 +13802,72 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
   const bad = errOf(() => parseDesignMd('---\nid: x\nneutral:\n  hue: 200\n   chroma: 0.01\n---\n'));
   ok(bad?.frontmatterLine === 5 && /^design\.md: line 5:/.test(bad.message), `#5358 a misindented line names the file's line 5 (got ${bad?.message})`);
 }
+// A SLIP INSIDE `{ }` IS REFUSED BY LINE, AND AN APOSTROPHE IS A LETTER (#6101). The expected readings are typed here, as a
+// stock YAML reader gives them.
+// MUTATIONS, each failing here by name: `start &&` dropped from `walkLine`'s quote test → `brief/apostrophe`; the check
+// after `value()` dropped → `brief/slips`; the end of the line not asked before an item → `brief/slips`; `seen.has` dropped from the flow map → `brief/slips`.
+{
+  const read = (line: string): string => { try { return JSON.stringify(parseYamlSubset(line)); } catch (e) { return e instanceof DesignMdError ? `line ${e.frontmatterLine}: ${e.unlocated}` : `not a refusal by line: ${(e as Error).message}`; } };
+  const READS: Array<[string, unknown]> = [
+    ["families: { display: Tom's Serif, body: Georgia }", { families: { display: "Tom's Serif", body: 'Georgia' } }],
+    ["display: Tom's Serif # licensed 2026", { display: "Tom's Serif" }],
+    ["name: Tide's Edge # working title", { name: "Tide's Edge" }],
+    ["fonts: [D'Nealian, \"L'Engle, Sans\", 'a: b'] # three", { fonts: ["D'Nealian", "L'Engle, Sans", 'a: b'] }],
+    ["list:\n  - Tom's Serif # one\n  - 'two # 2'", { list: ["Tom's Serif", 'two # 2'] }],
+    ['a: { b: { c: 1 }, d: [1, 2], } ', { a: { b: { c: 1 }, d: [1, 2] } }],
+    ['a: {}\nb: []', { a: {}, b: [] }],
+  ];
+  const off = READS.filter(([line, want]) => read(line) !== JSON.stringify(want)).map(([line]) => `${line} → ${read(line)}`);
+  ok(off.length === 0, `brief/apostrophe: an apostrophe inside a value is a letter, and a quote where a value starts still quotes (${off.join('; ') || `all ${READS.length}`})`);
+  const SLIPS: Array<[string, RegExp]> = [
+    ['a: { b: { c: 1 } }, d: { c: 2 } }', /", d: \{ c: 2 \} \}" comes after the value has closed/],
+    ['a: { l: 0.46, h: 195, h: 20 }', /duplicate key 'h'/],
+    ['a: { b: { c: 1, c: 2 } }', /duplicate key 'c'/],
+    ['a: { a: 1 } x', /"x" comes after the value has closed/],
+    ['a: [1, 2', /the \[ is never closed\. Add the missing \]/],
+    ['a: { a: 1', /the \{ is never closed\. Add the missing \}/],
+    ['a: { a: 1 }}', /"\}" comes after the value has closed/],
+    ['a: { b: "unterminated, c: 1 }', /the quote that opens "unterminated.* is never closed/],
+    ['a: { b: 1 c: 2 }', /where a comma or \} belongs/],
+    ['a: [1, 2}', /where a comma or \] belongs/],
+    ['a: { b, c: 1 }', /'b' has no value/],
+    ['a: {', /the \{ is never closed\. Add the missing \}, and keep the whole value on one line/],
+    ['a: { b: { c: 1 },', /the \{ is never closed\. Add the missing \}, and keep the whole value on one line/],
+    ['a: [1,', /the \[ is never closed\. Add the missing \]/],
+    ['a: { b: 1,, c: 2 }', /", c: 2 \}" starts with a comma that has nothing before it\. Remove the extra comma/],
+    ['a: [1,, 2]', /starts with a comma that has nothing before it/],
+  ];
+  const past = SLIPS.filter(([line, why]) => { const r = read(`id: x\n${line}`); return !r.startsWith('line 2: ') || !why.test(r); }).map(([line]) => `${line} → ${read(`id: x\n${line}`)}`);
+  ok(past.length === 0, `brief/slips: each slip inside { } or [ ] is refused, by line and in words (${past.join('; ') || `all ${SLIPS.length}`})`);
+}
+
+// WHAT A STANDARD BRIEF CARRIES AND NOTHING READS IS SAID (#6109). The lines are typed here.
+// MUTATIONS, each failing here by name: `topLevelWarnings` left out of `xWarnings` → `standard/top level`; the same for
+// `unusedColorWarnings` in cli.ts → `standard/cli`; the repeated-name check dropped → `standard/two cases`.
+{
+  const brief = (colors: string, more = ''): string => `---\nname: Left Out\ncolors:\n  primary: "#1B4DDB"\n${colors}${more}---\n`;
+  const UNUSED = ["colors: 'danger' isn't used; this format calls it 'error', so rename it to set the danger color",
+    "colors: 'primary-dark' isn't used; Prism3 makes every shade of primary itself", "colors: 'white' isn't used; Prism3 makes its own white",
+    "colors: 'brand-blue' isn't used; it isn't a color name this format reads"];
+  const TOP = ["ignored 'density' at the top level; put it inside x-prism3, as x-prism3: { density: … }", "ignored 'x-prism'; did you mean x-prism3?", "ignored 'components'; this format doesn't read it"];
+  const text = brief('  neutral-500: "#777777"\n  danger: "#9E0D24"\n  primary-dark: "#0F2E85"\n  white: "#FFFFFF"\n  brand-blue: "#0000FF"\n', 'density: compact\nx-prism:\n  density: compact\ncomponents: none\n');
+  const conv = standardToBrandInput(parseStandardDesignMd(text));
+  ok(JSON.stringify(conv.xWarnings) === JSON.stringify(TOP), `standard/top level: each top-level key nothing reads is named, with where it goes (got ${JSON.stringify(conv.xWarnings)})`);
+  const all = standardToBrandInput(parseStandardDesignMd('---\nversion: 1\nname: A\ncolors: { primary: "#1B4DDB" }\ntypography: {}\nrounded: {}\nspacing: {}\nelevation: {}\nx-prism3: { density: compact }\n---\n'));
+  ok(all.xWarnings.length === 0, `standard/read keys: none of the eight keys the format reads is named (got ${JSON.stringify(all.xWarnings)})`);
+  const dir = mkdtempSync(join(realpathSync(tmpdir()), 'p3-6109-'));
+  try {
+    const file = join(dir, 'left-out.design.md');
+    writeFileSync(file, text);
+    const r = spawnSync('npx', ['tsx', resolve(HERE, 'cli.ts'), file, '--out', join(dir, 'out')], { cwd: HERE, encoding: 'utf8' });
+    const said = (r.stdout ?? '').split('\n').filter((l) => l.startsWith('  ⚠ ')).map((l) => l.slice(4));
+    ok(r.status === 0 && JSON.stringify(said) === JSON.stringify([...TOP, ...UNUSED]) && r.stdout.includes('6 colors, 2 used'),
+      `standard/cli: the CLI counts the colors it used and names each one it didn't (exit ${r.status}; ${JSON.stringify(said)}; ${JSON.stringify((r.stdout ?? '').split('\n')[0])})`);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+  const refusal = (colors: string): string => { try { standardToBrandInput(parseStandardDesignMd(brief(colors))); return ''; } catch (e) { return (e as Error).message; } };
+  ok(refusal('  Primary: "#ff0000"\n') === "colors: 'primary' and 'Primary' are the same color name, so only one can be used. Remove or rename one." && refusal('  accent: "#ff0000"\n  Accent: "#00ff00"\n') === '',
+    `standard/two cases: a color this format reads, given twice in two cases, is refused, and an unused one is not (got ${JSON.stringify([refusal('  Primary: "#ff0000"\n'), refusal('  accent: "#ff0000"\n  Accent: "#00ff00"\n')])})`);
+}
 // #5325: the validator reads `anyOf`; an outlineHoverFill mode with neither hover nor sets is refused at the schema step.
 {
   const base = readExampleBrand('./examples/harbor.design.md');
@@ -14161,7 +14221,12 @@ arm: {
         const behind: string[] = [cw.composited_over ?? []].flat();
         if (!isRole(cw.token) || behind.some((p) => !isRole(p))) continue;   // arm 1 reports it
         cwChecked++;
-        const f = behind.length && !QUIET.test(cw.token) ? failingModes(cw.token, k, minOf(cw.min), behind[0]) : failingModes(k, cw.token, minOf(cw.min));
+        // `min` is light's. In dark a hovered or pressed page fill is held to 2:1 on its ground (#5792, Q5792.8 B), and the
+        // entry's own sentence has to say so.
+        const darkState = /^interactive\.(?!neutral)[a-z-]+\.fill\.(hover|pressed)$/.test(k) && !/\.on-fill$/.test(cw.token) && /\b2:1 in dark\b/.test(cw.requirement);
+        const atTwo = darkState ? failingModes(k, cw.token, 2) : [];
+        const f = (behind.length && !QUIET.test(cw.token) ? failingModes(cw.token, k, minOf(cw.min), behind[0]) : failingModes(k, cw.token, minOf(cw.min)))
+          .filter((m) => !darkState || !/^(?!.*hc).*dark$/.test(m) || atTwo.includes(m));
         if (f.length) pairBad.push(`${b} ${k} contrast_with ${cw.token}${cw.composited_over ? ` over ${cw.composited_over}` : ''} < ${cw.min} in ${f.join(', ')}`);
       }
       // AI/D-3: `sits_on` (ink → ground) and `carries` (ground → ink) are legibility claims, so each
@@ -15755,9 +15820,10 @@ arm: {
   ok(badContracts.length === 0, 'preview spec: every contract has a sane min (0|3|4.5) and distinct fg/bg' + (badContracts.length ? ` — BAD: ${badContracts.join(', ')}` : ''));
   ok(unfloored.length === 0,
     `#1281 every UNGATED preview contract is a pressed/selected state — the exemption is categorical, so an unfloored rest/hover/focus contract is a floor deleted by accident, which passes forever${unfloored.length ? ` — UNFLOORED: ${unfloored.join(', ')}` : ''}`);
-  // FLOOR (`docs/34` shape 9): the implication above is vacuously true over zero ungated contracts,
-  // so a spec that stopped declaring any would report clean while the rule went untested.
-  ok(ungatedSeen > 0, '#1281 the preview spec declares at least one ungated contract — the arm above is an implication and passes vacuously over none');
+  // The one ungated contract was the filled button's pressed label. The owner floored it on the page (#5792, Q5792.9 B), so
+  // none is left, and the three states a person sees it in are held to the text bar, typed here.
+  const labelMins = previewSpec.components.find((c) => c.id === 'button')!.variants.filter((v) => v.name !== 'disabled').map((v) => `${v.name} ${v.contracts?.[0]?.min}`).join(', ');
+  ok(ungatedSeen === 0 && labelMins === 'rest 4.5, hover 4.5, pressed 4.5', `#5792 the preview spec holds the filled button's label to 4.5:1 at rest, hover and pressed (got ${labelMins}; ungated ${ungatedSeen})`);
 
   // A declared contract must not CLAIM MORE than the engine guarantees. For any pair
   // whose (fg role, bg) equals an engine role's (path key, `against`), require
@@ -20892,7 +20958,6 @@ arm: {
     const LOOK = ['', 'subtle', 'muted', 'container', 'soft', 'light', 'solid', 'strong', 'bold', 'secondary', 'selected', 'active', 'inverse', 'variant'];
     // What may stay under the floor, each for a stated reason. Compared with the answers, never with the names.
     const ALLOWED: [RegExp, RegExp, string][] = [
-      [/\.fill\.pressed$/, /\.on-fill$/, 'a pressed fill may fall under its label by policy (#1626)'],
       [/(^|\.)background\.primary$/, /interactive\.primary\.on-fill$/, 'with a word for a background, "primary" is the page; alone, it is the action'],
       [/(^|\.)background\.tertiary$/, /(^|\.)text\.tertiary$/, 'the third text color promises no contrast on the third page color'],
       [/(^|\.)foreground\.secondary$/, /(^|\.)text\.secondary$/, 'quieter text on a quieter surface: Material\'s own pair, 4.29 on one brand; the metadata says to use text.primary there'],
@@ -43369,7 +43434,11 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
 // Mutation: drop `ESCAPE_INNERMOST` from Tooltip's list → `#6035 escape-innermost: … tooltip` fails by name.
 {
   const RULES: [rule: string, ids: string[], phrase: string][] = [
-    ['#6035 short-window', ['dialog'], 'Keep the focused field in view on a short window. At 400% zoom a 1280×800 screen is 320×200 CSS px'],
+    ['#6035 short-window', ['dialog'], 'When the window is 480px tall or less (@media (max-height: 480px)), let the whole panel scroll, header and footer included'],
+    ['#6035 short-window-body', ['dialog'], 'let the body take its full height with no scroll of its own'],
+    ['#6031 cells-shrink', ['code-input'], 'auto: each cell at its size, shrinking to 32px wide when the row is wider than its container'],
+    ['#6031 cells-shrink-css', ['code-input'], 'give each cell its own inline-size, min-inline-size: 32px and flex: 0 1 auto'],
+    ['#6031 cells-in-figma', ['code-input'], 'on a narrow frame set the field, its cell row and each cell to fill'],
     ['#6035 modal-live-region', ['banner', 'dialog', 'toast'], 'Keep a live region inside the dialog, empty when it opens, and write messages into it'],
     ['#6035 escape-innermost', ['menu', 'search-field', 'text-field', 'tooltip'], 'Escape acts on the innermost thing only. Where it clears a field, hides a tooltip or closes a menu, call preventDefault() on that keydown'],
     ['#6035 escape-already-used', ['dialog', 'popover'], 'ignore a keydown whose defaultPrevented is true'],
@@ -43407,7 +43476,7 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
     ['#6038 tag-type', ['tag'], 'Set type="button" on every button in it'],
   ];
   const GONE: [id: string, phrase: string][] = [
-    ['dialog', 'the only part that scrolls'], ['menu', 'Enter acts, Space toggles'], ['menu-item', 'clear 4.5:1 on the panel and on the highlight'],
+    ['dialog', 'the only part that scrolls'], ['dialog', 'need not stay pinned'], ['code-input', 'auto: each cell at its size. full'], ['menu', 'Enter acts, Space toggles'], ['menu-item', 'clear 4.5:1 on the panel and on the highlight'],
     ['tag', 'fixed height'], ['tag-group', 'the group itself draws none'], ['progress', 'If the work finishes first'], ['skeleton', 'owns one polite status message'],
   ];
   const plain = (t: string) => t.replace(/\\?`/g, '').replace(/\\"/g, '"');
@@ -43446,7 +43515,8 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
 {
   const RULES_NAV: [rule: string, ids: string[], phrase: string][] = [
     ['#6036 menu-closes-on-tab', ['nav-item'], 'Tabbing out of the menu, or a press outside it, closes it too, and focus stays where it went'],
-    ['#6036 narrow-steps', ['steps'], 'keep a way back to the earlier steps, and name any step with an error'],
+    ['#6036 narrow-steps', ['steps'], 'When the row does not fit, show the vertical list in its place, so every step keeps its name, its link and its status'],
+    ['#6036 narrow-steps-one-list', ['steps'], "Change its layout, and don't render a second list"],
     ['#6036 current-with-error', ['steps'], 'Leave the step a person is on as current even when it has an error'],
     ['#6036 current-with-error', ['step-item'], 'leave it current when it has an error'],
     ['#6036 safe-center', ['tabs'], 'Center with justify-content: safe center'],
@@ -43479,7 +43549,7 @@ const REF_LEGACY_MASTER: BrandInput = {"id": "ref-legacy-redesign", "root": "ref
   ];
   const GONE_NAV: [id: string, phrase: string][] = [
     ['avatar', 'so color is never the only signal'], ['avatar', 'the dot color is never the only signal'], ['icon', 'one of the four sizes'],
-    ['tab-item', 'needs an aria-label and a tooltip'],
+    ['tab-item', 'needs an aria-label and a tooltip'], ['steps', 'one line naming the current step'], ['steps', 'one-line form'], ['steps', 'Where one line replaces the row'],
   ];
   const plain = (t: string) => t.replace(/\\?`/g, '').replace(/\\"/g, '"');
   const ai = JSON.parse(readFileSync(resolve(HERE, './out/components/components.ai.json'), 'utf8')) as { components: Record<string, { id: string }> | { id: string }[] };
@@ -44164,8 +44234,8 @@ arm: {
   //
   // What each state is held to:
   //   rest               — the floor.
-  //   hover / pressed    — MEASURED, EXEMPT: transient states, exempt from the ink contract by the owner
-  //                        (#1456 on the inverse band; #1626 on the page). Counted in the represented line.
+  //   hover / pressed    — the floor on the page (#5792, owner Q5792.9 B). MEASURED, EXEMPT on the inverse band:
+  //                        transient states, exempt by the owner (#1456). Counted in the represented line.
   //   focused / selected — the floor, no exemption: these persist (a checked checkbox, an on switch).
   //
   // Before the owner's 2026-09-29 decision ("rest fill + deeper inverse ink") 113 focused/selected pairs
@@ -44209,14 +44279,14 @@ arm: {
             const r = ratio(ink.hex, fill.hex);
             if (r >= ONFILL_FLOOR) continue;
             if (st === 'rest') restUnder.push(`${id} ${m.mode} ${k} rest ${r}:1`);
-            else if (TRANSIENT.has(st)) transientUnder++;
+            else if (TRANSIENT.has(st) && k.startsWith('inverse.')) transientUnder++;
             else persistentUnder.push(`${id} ${m.mode} ${k} ${st} ${r}:1`);
           }
         }
       }
     ok(onRows >= 40 && grounds.size === 2 && ['primary', 'destructive', 'neutral'].every((f) => families.has(f))
       && ONFILL_STATES.every((st) => (perState[st] ?? 0) === onRoles),
-      `#1626 on-fill × fill-state represented: ${onRoles} on-fill roles across ${onRows} brand×mode rows, page and inverse ground (${[...grounds].sort().join('/')}), families ${[...families].sort().join('/')}, every state measured once per role (${ONFILL_STATES.map((s) => `${s}=${perState[s] ?? 0}`).join(', ')}); ${transientUnder} hover/pressed pairs under ${ONFILL_FLOOR}:1, exempt`);
+      `#1626 on-fill × fill-state represented: ${onRoles} on-fill roles across ${onRows} brand×mode rows, page and inverse ground (${[...grounds].sort().join('/')}), families ${[...families].sort().join('/')}, every state measured once per role (${ONFILL_STATES.map((s) => `${s}=${perState[s] ?? 0}`).join(', ')}); ${transientUnder} inverse hover/pressed pairs under ${ONFILL_FLOOR}:1, exempt`);
     ok(unmeasured.length === 0,
       `#1626 every fill state the engine emits under an on-fill's family is measured against that on-fill — unmeasured: ${unmeasured.slice(0, 6).join('; ') || 'none'}${unmeasured.length > 6 ? ` (+${unmeasured.length - 6})` : ''}`);
     ok(minDrift.length === 0,
@@ -44224,7 +44294,7 @@ arm: {
     ok(restUnder.length === 0,
       `#1626 every on-fill clears ${ONFILL_FLOOR}:1 on its rest fill — under: ${restUnder.slice(0, 6).join('; ') || 'none'}`);
     ok(persistentUnder.length === 0,
-      `#1626 no on-fill falls under ${ONFILL_FLOOR}:1 on a focused or selected fill, in any brand or mode — under: ${persistentUnder.slice(0, 6).join('; ') || 'none'}${persistentUnder.length > 6 ? ` (+${persistentUnder.length - 6})` : ''}`);
+      `#1626 no on-fill falls under ${ONFILL_FLOOR}:1 on a focused or selected fill, or on a hovered or pressed page fill (#5792), in any brand or mode — under: ${persistentUnder.slice(0, 6).join('; ') || 'none'}${persistentUnder.length > 6 ? ` (+${persistentUnder.length - 6})` : ''}`);
 
     // A `fill.rest` OVERRIDE CARRIES TO ITS FOCUSED / SELECTED TWINS (review of #1773). The override layer
     // rewrites one role, and `on-fill` re-picks against the overridden rest, so a rest override that left
@@ -53150,10 +53220,10 @@ arm: {
   // The whole build-component skill: its entry and every pack beside it (#4442), so a section that moves between
   // packs is still read. §7 sits in `verification.md`, the "Before you finish" list in the entry.
   const bc = wholeSkill('prism3-build-component');
-  // #4178: the on-fill ink is promised on the rest fill only, so the self-check must not call hover and pressed failures.
-  // Every `[inverse.]interactive.<intent>.on-fill` in the sidecar, not primary alone (review S1): each sits on its rest
-  // fill only. Then the intents whose hover or pressed label actually fails under it, scored by the engine over every
-  // example brand and mode: the self-check must name each one, so a new failing intent fails here by name.
+  // #4178: the on-fill ink sits on the rest fill. Since #5792 (Q5792.9 B) it clears the page's hover and pressed fills too,
+  // and the self-check says to score them; on the inverse band it is promised on rest alone, and the self-check says not to
+  // call those failures. The intents whose page label actually fails, scored by the engine over every example brand and
+  // mode, must be none, or the self-check would send an agent after a color it can't fix.
   const ai = JSON.parse(readFileSync(resolve(HERE, 'out/prism3.ai.json'), 'utf8'));
   const onFills = Object.entries(ai?.color ?? {}).filter(([k]) => /^(inverse\.)?interactive\.[a-z-]+\.on-fill$/.test(k)) as [string, any][];
   const offRest = onFills.filter(([k, v]) => { const so: string[] = v?.sits_on ?? []; return !so.includes(k.replace(/on-fill$/, 'fill.rest')) || so.some((x) => /fill\.(hover|pressed)$/.test(x)); });
@@ -53166,13 +53236,12 @@ arm: {
     const pairs = onFills.flatMap(([k]) => (['hover', 'pressed'] as const).map((st) => ({ fg: k, bg: k.replace(/on-fill$/, `fill.${st}`), kind: 'text' as const })));
     const r = scoreContractCompliance(pairs, brandTheme(exampleBrands()[id] as BrandInput));
     if (r.checked > 0 && r.unresolved.length === 0) scored++;
-    for (const f of r.failures) { const m = f.pair.match(/interactive\.([a-z-]+)\.on-fill on /); if (m) failing.add(m[1]); }
+    for (const f of r.failures) { const m = f.pair.match(/^(?!inverse)[^ ]*interactive\.([a-z-]+)\.on-fill on /); if (m) failing.add(m[1]); }
   }
   const selfCheck = ui.slice(ui.indexOf('## The self-check'), ui.indexOf('Then reread the brief against what you built.'));
-  const unnamedIntents = [...failing].filter((i) => !selfCheck.includes(`\`${i}\``));
-  ok(intents.length >= 3 && scored === EXAMPLE_IDS.length && failing.size >= 1 && unnamedIntents.length === 0
-    && /`interactive\.<intent>\.on-fill`\s+is promised only on `interactive\.<intent>\.fill\.rest`/.test(selfCheck) && /#1626/.test(selfCheck),
-    `#4178 prism3-build-ui: the self-check says each on-fill is promised only on fill.rest, names every intent whose hover or pressed label fails over ${scored}/${EXAMPLE_IDS.length} brands (${[...failing].join(', ') || 'none'}; unnamed: ${unnamedIntents.join(', ') || 'none'}), and cites #1626`);
+  ok(intents.length >= 3 && scored === EXAMPLE_IDS.length && failing.size === 0
+    && /`interactive\.<intent>\.on-fill` clears 4\.5:1 on the hover and pressed fills/.test(selfCheck) && /#5792/.test(selfCheck) && /inverse band/.test(selfCheck),
+    `#4178 prism3-build-ui: the self-check says each page on-fill clears its hover and pressed fills, which holds for every intent over ${scored}/${EXAMPLE_IDS.length} brands (failing: ${[...failing].join(', ') || 'none'}), and leaves the inverse band out, citing #5792`);
   // #4179: the skill names where a brand's resolved component bindings come from, and both routes exist.
   const cli = readFileSync(resolve(HERE, 'cli.ts'), 'utf8');
   ok(cli.includes("a === '--component-specs'") && ui.includes('--component-specs'),
@@ -57637,17 +57706,22 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   // items of an `items` entry (its `preferred` meets the prop's `anyOf`). The defs not modeled yet are listed here: a
   // listed def that now has a model fails, as does one that needs none, and the list may not grow past its ceiling.
   const NOT_YET_MODELED = [
-    'pagination-item', 'pagination', 'progress', 'banner', 'slider', 'code-input', 'nav-item', 'page-nav', 'popover',
-    'step-item', 'steps', 'menu-item', 'tooltip',
+    'pagination-item', 'pagination', 'progress', 'slider', 'code-input', 'nav-item', 'step-item', 'steps', 'menu-item', 'tooltip',
   ];
   /** Lower it with the list; it never rises. Raising it means a def was added without a model. */
-  const NOT_YET_MODELED_CEILING = 13;
+  const NOT_YET_MODELED_CEILING = 10;
   /** TEXT properties keyed on a boolean prop: the glyph a toggle draws, not content a person writes, and no kind fits a
    *  boolean. Literal, each with its reason; one that stops being a boolean-backed text fails as stale. */
   const MARKER_TEXTS: Record<string, string> = {
     'field-label.required': 'the required marker "*", drawn when the boolean `required` is on',
   };
   const markerUsed = new Set<string>();
+  /** Native slot boxes no region or items entry can name, each with its reason. Literal; one that an entry now names, or
+   *  that is gone, fails as stale. */
+  const BOXES_WITHOUT_ENTRY: Record<string, string> = {
+    'banner.body content': 'the rich form of `children`, off by default; a prop takes one entry, and its text form carries the length',
+  };
+  const boxAdmitted = new Set<string>();
   const incomplete: string[] = [];
   let neededChecked = 0;
   for (const d of componentDefs) {
@@ -57674,6 +57748,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
       neededChecked++;
       const byRegion = Object.values(cm).some((f) => f.kind === 'region' && f.part === box);
       const byItems = slots.some((s) => cm[s.name]?.kind === 'items' && (p.preferred ?? []).some((x) => s.anyOf!.includes(x)));
+      if (!byRegion && !byItems && BOXES_WITHOUT_ENTRY[`${d.id}.${box}`]) { boxAdmitted.add(`${d.id}.${box}`); continue; }
       if (!byRegion && !byItems) incomplete.push(`${d.id}: the native slot box '${box}' is named by no region entry and holds no items entry's items`);
     }
   }
@@ -57681,6 +57756,8 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(neededChecked >= 10 && incomplete.length === 0 && unknownListed.length === 0 && NOT_YET_MODELED.length <= NOT_YET_MODELED_CEILING && NOT_YET_MODELED.length === new Set(NOT_YET_MODELED).size
     && Object.keys(MARKER_TEXTS).every((k) => markerUsed.has(k)),
     `#822 content model: every def with content props is modeled or listed, and the list only shrinks (${neededChecked} entries checked, ${NOT_YET_MODELED.length} defs listed, ceiling ${NOT_YET_MODELED_CEILING}; off: ${[...incomplete, ...unknownListed.map((id) => `${id} is listed and not registered`), ...Object.keys(MARKER_TEXTS).filter((k) => !markerUsed.has(k)).map((k) => `${k} is an admitted marker text that is no longer a boolean-backed TEXT property`)].join('; ') || 'none'})`);
+  const staleBoxes = Object.keys(BOXES_WITHOUT_ENTRY).filter((k) => !boxAdmitted.has(k));
+  ok(staleBoxes.length === 0, `#5072 every slot box admitted with no entry still needs its admission (stale: ${staleBoxes.join(', ') || 'none'})`);
   ok(NOT_YET_MODELED.length === NOT_YET_MODELED_CEILING,
     `#822 content model: the not-modeled ceiling follows the list down (${NOT_YET_MODELED.length} listed, ceiling ${NOT_YET_MODELED_CEILING}: lower the ceiling to the list's length)`);
 
@@ -57726,6 +57803,20 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     return [...new Set([...Object.keys(want), ...Object.keys(got)])].filter((k) => JSON.stringify(got[k]) !== JSON.stringify(want[k])).map((k) => `${id}.${k}: ${JSON.stringify(got[k])}`);
   });
   ok(batch3Off.length === 0, `#5072 batch 3, the selection, link and status defs state what their props hold (${Object.keys(BATCH3).length} defs; off: ${batch3Off.join('; ') || 'none'})`);
+
+  // ---- #5072 batch 4. As batch 3, typed here from the defs' prose: PageNav wraps whole items, Banner's body is one or two
+  // sentences, and only Popover's body scrolls.
+  // Mutation: any one of these entries changed -> its own `def.prop` is named.
+  const BATCH4: Record<string, Record<string, unknown>> = {
+    'page-nav': { items: { kind: 'items', overflow: 'wrap' } },
+    banner: { title: { kind: 'text', overflow: 'wrap' }, children: { kind: 'richText', budget: { unit: 'sentences', target: 2 }, overflow: 'wrap' } },
+    popover: { title: { kind: 'text', overflow: 'wrap' }, children: { kind: 'region', part: 'body', overflow: 'scroll' }, footer: { kind: 'items' } },
+  };
+  const batch4Off = Object.entries(BATCH4).flatMap(([id, want]) => {
+    const got = cmOf(byId(id)) ?? {};
+    return [...new Set([...Object.keys(want), ...Object.keys(got)])].filter((k) => JSON.stringify(got[k]) !== JSON.stringify(want[k])).map((k) => `${id}.${k}: ${JSON.stringify(got[k])}`);
+  });
+  ok(batch4Off.length === 0, `#5072 batch 4, the navigation, message and panel defs state what their props hold (${Object.keys(BATCH4).length} defs; off: ${batch4Off.join('; ') || 'none'})`);
 
   // ---- The join: the emitted model completes each entry from the def's own fields. Literals from the defs' prose:
   // Tabs holds one to six Tab items; Dialog's title is required; Breadcrumbs holds at least two items, with no ceiling.
@@ -58749,6 +58840,71 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   let refused = '';
   try { dark({ surfaces: { dark: { base: 900, floorStep: 950 } } }); } catch (e) { refused = (e as Error).message; }
   ok(/surfaces\.dark\.floorStep: 950 is not a step a dark page ground sits on/.test(refused), `#5792 dark page (e): beside a page the brand declared, a floor off it is still refused by name (${refused.slice(0, 100) || 'accepted'})`);
+}
+
+// ── #5792 — HOVER AND PRESSED ON DARK BUTTONS, AND PRESSED LABELS ON THEIR WASH (owner Q5792.7 B, .8 B, .9 B, .10 A; #4159 A on both) ──
+// Hexes are the approved table's, typed here (#5792, comment 7958226200, option B); ratios are measured from emitted hexes.
+//   (a) Each dark main and destructive fill is the table's. MUTATION: `darkFillStates` dropped from `iFill` → named; its
+//       `FILL_STATE_DE` to 0 → prism3 hover #026dfc, a blue no one can tell from rest.
+//   (b) Any dark brand: the label clears 4.5:1 in every state and never loses contrast from rest; hover and pressed can be
+//       told apart; both hold 2:1 on the page and a dialog. MUTATION: the direction flipped → named.
+//   (c) A brand's own dark rest color and label set the direction and the start. MUTATION: `own` always undefined → named.
+//   (d) A pressed label clears its minimum on the wash. MUTATION: `settlePressedLabels` not called → ref-legacy hc-dark 6.99.
+{
+  const p3In = readExampleBrand('./examples/prism3.design.md');
+  const named = [...corpus().map((b) => ({ id: b.id.split(' ')[0], theme: b.theme })), { id: 'prism3', theme: exampleTheme('#5792 states prism3', () => brandTheme(p3In)) }].filter((b) => b.theme) as Array<{ id: string; theme: Theme }>;
+  const TABLE: Array<[string, string, string, string, string, string]> = [
+    ['prism3', 'dark', 'primary', '#026dfd', '#0060e2', '#0054c8'], ['prism3', 'dark', 'destructive', '#c94c44', '#b5413a', '#a13731'],
+    ['prism3', 'brand-b-dark', 'primary', '#7269ca', '#5e4bc3', '#5241af'], ['prism3', 'brand-b-dark', 'destructive', '#c94c44', '#b5413a', '#a13731'],
+    ['aurora', 'dark', 'primary', '#007cbb', '#006e99', '#006188'], ['aurora', 'dark', 'destructive', '#c94c44', '#b5413a', '#a13731'],
+    ['harbor', 'dark', 'primary', '#437f7f', '#297272', '#006666'], ['harbor', 'dark', 'destructive', '#cd4840', '#b83d36', '#a4332d'],
+    ['ref-legacy', 'dark', 'primary', '#d53d44', '#cf0b2c', '#b80024'], ['ref-legacy', 'dark', 'destructive', '#d53d44', '#cf0b2c', '#b80024'],
+    ['ref-standard', 'dark', 'primary', '#d45859', '#de8481', '#e7aca8'], ['ref-standard', 'dark', 'destructive', '#ca494d', '#b63f43', '#a23539'],
+  ];
+  const modeOf = (t: Theme, mode: string) => resolveAllModes(t).find((m) => m.mode === mode)!.roles;
+  const off = TABLE.flatMap(([id, mode, c, ...want]) => { const t = named.find((b) => b.id === id)?.theme; if (!t) return [`${id} did not load`]; const R = modeOf(t, mode); const got = ['rest', 'hover', 'pressed'].map((s) => R[`interactive.${c}.fill.${s}`].hex); return got.join() === want.join() ? [] : [`${id} ${mode} ${c} ${got.join(' ')} (want ${want.join(' ')})`]; });
+  ok(TABLE.length === 12 && off.length === 0, `#5792 dark button states (a): every main and destructive fill is the approved table's, ${TABLE.length} buttons (off: ${off.slice(0, 4).join('; ') || 'none'})`);
+
+  const made = (id: string, primary: object, extra: object = {}) => ({ id, theme: brandTheme({ id: `p5792s${id}`, primary, neutral: { hue: 250, chroma: 0.01 }, ...extra } as unknown as BrandInput) });
+  const YELLOW = { l: 0.86, c: 0.19, h: 95 }, CYAN = { l: 0.8, c: 0.14, h: 205 }, DEEP = { l: 0.32, c: 0.18, h: 264 };
+  const hard = [made('yellow', YELLOW), made('cyan', CYAN), made('deep-blue', DEEP), made('near-gray', { l: 0.45, c: 0.01, h: 270 }), made('green', { l: 0.75, c: 0.2, h: 145 }),
+    made('tinted-gray', { l: 0.55, c: 0.17, h: 30 }, { neutral: { hue: 30, chroma: 0.03 } }), made('yellow-tint', YELLOW, { outlineInteraction: 'solid-tint' }), made('deep-tint', DEEP, { outlineInteraction: 'solid-tint' }), made('hot-pink', { l: 0.62, c: 0.27, h: 350 })];
+  // (e) No made-up brand gains a miss, which would stop the command line. Hot pink's button has a black label in light and
+  //     still gets darker there, so it keeps its exemption (Q5792.13). MUTATION: `towardLabel` to false → `hot-pink light …`.
+  const stops = hard.flatMap(({ id, theme }) => resolveAllModes(theme).flatMap((m) => (m.warnings ?? []).map((w) => `${id} ${m.mode} ${w.role} ${w.ratio.toFixed(2)}`)));
+  const pink = modeOf(hard.find((b) => b.id === 'hot-pink')!.theme, 'light');
+  ok(stops.length === 0 && luminance(hexToRgb(pink['interactive.primary.on-fill'].hex)) < 0.05,
+    `#5792 dark button states (e): no made-up brand misses a minimum in any mode, a black-labeled button in light among them (${stops.slice(0, 4).join('; ') || 'none'})`);
+  const faint: string[] = []; let buttons = 0, towardLight = 0;
+  for (const { id, theme } of [...named, ...hard]) for (const m of resolveAllModes(theme).filter((x) => x.mode === 'dark' || x.mode === 'brand-b-dark')) for (const c of ['primary', 'destructive']) {
+    const at = (k: string) => hexToRgb(m.roles[k].hex), label = at(`interactive.${c}.on-fill`), f = ['rest', 'hover', 'pressed'].map((s) => at(`interactive.${c}.fill.${s}`));
+    buttons++; if (contrast(f[1], at('background.primary')) > contrast(f[0], at('background.primary'))) towardLight++;
+    const on = f.map((x) => contrast(label, x)), name = `${id} ${m.mode} ${c}`;
+    if (!(on[0] >= 4.5 && on[1] > on[0] && on[2] > on[1])) faint.push(`${name} label ${on.map((x) => x.toFixed(2)).join('/')}`);
+    if (deltaE2000(f[0], f[1]) < 4 || deltaE2000(f[1], f[2]) < 4) faint.push(`${name} steps ${deltaE2000(f[0], f[1]).toFixed(1)}/${deltaE2000(f[1], f[2]).toFixed(1)}`);
+    for (const g of ['background.primary', 'foreground.raised']) for (const x of f.slice(1)) if (contrast(x, at(g)) < 2) faint.push(`${name} ${contrast(x, at(g)).toFixed(2)} on ${g}`);
+  }
+  ok(buttons >= 30 && towardLight >= 1 && towardLight < buttons / 2 && faint.length === 0,
+    `#5792 dark button states (b): the label gains contrast at each state and clears 4.5:1, each state is a visible step, and both hold 2:1 on the page and a dialog, ${buttons} buttons, ${towardLight} with a dark label (off: ${faint.slice(0, 5).join('; ') || 'none'})`);
+
+  const auroraIn = readExampleBrand('./examples/aurora.design.md');
+  const own = (over: Record<string, object>) => { const R = modeOf(brandTheme({ ...auroraIn, overrides: { ...auroraIn.overrides, dark: { ...(auroraIn.overrides?.dark ?? {}), ...over } } } as BrandInput), 'dark');
+    return ['rest', 'hover', 'pressed'].map((s) => ({ s, step: R[`interactive.primary.fill.${s}`].path.split('.').pop(), on: contrast(hexToRgb(R['interactive.primary.on-fill'].hex), hexToRgb(R[`interactive.primary.fill.${s}`].hex)) })); };
+  const lit = own({ 'interactive.primary.fill.rest': { palette: 'primary', step: '300' } }), kept = own({ 'interactive.primary.fill.hover': { palette: 'primary', step: '700' } });
+  ok(lit.map((x) => x.step).join() === '300,200,100' && lit.every((x) => x.on >= 4.5) && kept[1].step === '700',
+    `#5792 dark button states (c): a light dark-mode rest color a brand sets steps lighter from there under its dark label, and a hover color it sets stays (got ${lit.map((x) => `${x.step} ${x.on.toFixed(2)}`).join(', ')}; own hover ${kept[1].step})`);
+
+  const low: string[] = []; let labels = 0;
+  for (const { id, theme } of [...named, ...hard]) for (const m of resolveAllModes(theme).filter((x) => !/(^|-)light$/.test(x.mode) || x.mode.includes('hc'))) for (const pre of ['', 'inverse.']) for (const c of ['primary', 'neutral', 'destructive']) for (const part of ['text', 'icon']) {
+    const R = m.roles, wash = R[`${pre}interactive.${c}.overlay.pressed`] ?? R[`${pre}interactive.${c}.subtle-fill.pressed`], ink = R[`${pre}interactive.${c}.${part}.pressed`];
+    if (!wash) continue;
+    labels++;
+    const quiet = part === 'icon' && theme.iconContrast === '3:1', hc = m.mode.includes('hc'), bar = quiet ? (hc ? 4.5 : 3) : hc ? 7 : 4.5;
+    const got = contrast(hexToRgb(ink.hex), composite(hexToRgb(R[`${pre}background.primary`].hex), hexToRgb(wash.hex), Math.round(wash.alpha! * 255) / 255));
+    if (got < bar) low.push(`${id} ${m.mode} ${pre}${c}.${part} ${got.toFixed(2)} (bar ${bar})`);
+    if (part === 'text' && theme.interactiveBorder !== 'subtle' && R[`${pre}interactive.${c}.indicator.pressed`].hex !== ink.hex) low.push(`${id} ${m.mode} ${pre}${c}.indicator is not the label's color`);
+  }
+  ok(labels >= 400 && low.length === 0, `#4159 (d): a pressed outline or text label clears its minimum on the neutral or tinted wash under it, in dark and high contrast, across ${labels} (under: ${low.slice(0, 5).join('; ') || 'none'})`);
 }
 
 // ── #6026 — A MODE'S DESCRIPTION SAYS THE MODE'S OWN VALUE ───────────────────────────────────────────────────
