@@ -2199,7 +2199,7 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-remap-title { display: flex; align-items: center; gap: var(--p3-space-100); }
 .p3-pagehead[data-says="line"] .p3-remap-info, .p3-remap[data-says="tip"] > .p3-remap-about { display: none; }
 /* What was read has room for a short name beside the steps, or it takes the next line. */
-.p3-pagehead:has(> .p3-remap-at) { flex-wrap: wrap; row-gap: 0; }
+.p3-remap-head { flex-wrap: wrap; row-gap: 0; }
 .p3-remap-at { display: flex; flex: 1 1 calc(var(--p3-ctl-h) * 4); align-items: center; justify-content: flex-end; gap: var(--p3-space-100); min-width: 0; }
 .p3-remap-what { display: flex; align-items: center; gap: var(--p3-space-100); min-width: 0; }
 .p3-remap-what > .p3-ico { flex: none; color: var(--p3-icon-2); }
@@ -2224,9 +2224,9 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-pagehead[data-cols="one"] .p3-remap-step:not([data-at="now"]) > .p3-remap-stepname, .p3-pagehead[data-cols="one"] .p3-remap-count { display: none; }
 .p3-frame[data-w="narrow"] .p3-remap-step:not([data-at="now"]), .p3-frame[data-w="narrow"] .p3-remap-step::before { display: none; }
 .p3-frame[data-w="narrow"] .p3-remap-stepof { display: inline; }
-.p3-pagehead[data-cols="one"] { gap: var(--p3-space-150); }
+.p3-remap-head[data-cols="one"] { gap: var(--p3-space-150); }
 .p3-pagehead[data-cols="one"] .p3-remap-step:not(:first-child)::before { width: var(--p3-space-100); }
-.p3-frame[data-w="narrow"] .p3-pagehead:has(> .p3-remap-at) { padding-block: var(--p3-space-050); }
+.p3-frame[data-w="narrow"] .p3-remap-head { padding-block: var(--p3-space-050); }
 .p3-frame[data-w="narrow"] .p3-remap-at { justify-content: space-between; }
 /* Found, Match and Preview fill the window over the bar at its foot, and each scrolls in itself. */
 .p3-remap[data-phase="found"] { box-sizing: border-box; flex: 1 1 auto; grid-template-rows: minmax(0, 1fr); align-content: stretch; width: 100%; max-width: none; min-height: 0; padding-block-end: var(--p3-space-200); }

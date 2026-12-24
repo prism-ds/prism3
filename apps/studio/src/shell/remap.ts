@@ -93,6 +93,7 @@ export const mountRemap = (into: HTMLElement, lend: RemapLend, cl: (() => void)[
   const page = hook(h('div', 'p3-docs p3-remap'), 'remap-page');
   const foot = hook(h('div', 'p3-review-foot p3-remap-foot'), 'remap-foot');
   const top = pageHead(h('h1'));   // Q5484.4 A: the title, its steps and what the scan reads, in the page's title row
+  top.classList.add('p3-remap-head');
   into.append(top, page, foot);
   /** What the rows on screen put on the document: an open menu's listener. Let go at each redraw. */
   let rowCleanups: (() => void)[] = [];
