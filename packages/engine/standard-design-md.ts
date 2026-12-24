@@ -245,7 +245,7 @@ export const standardToBrandInput = (std: StandardDesignMd, id?: string): Standa
   // `typography.families` uses (#4543).
   for (const [name, tok] of Object.entries(std.typography)) {
     if (tok == null) throw new Error(`typography.${name}: the type style is empty; it takes a type style, such as { fontFamily: Inter, fontSize: 16px }`);
-    if (Object.hasOwn(Object(tok), 'fontFamily') && !String(tok.fontFamily ?? '').trim())
+    if (typeof tok === 'object' && 'fontFamily' in tok && !String(tok.fontFamily ?? '').trim())
       throw new Error(`typography.${name}.fontFamily: the font name is blank. Name a font, such as Inter, or leave fontFamily out to use the default.`);
   }
   const input: BrandInput = {
