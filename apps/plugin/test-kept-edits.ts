@@ -3,11 +3,12 @@
  *
  *   npx tsx apps/plugin/test-kept-edits.ts
  *
- * First `src/kept-edits.ts` over a Map, one `createKeptEdits` per launch, then the real `main.ts`, launched twice over one
- * `clientStorage`, as Figma's is. EXPECTED is typed here: which sets each launch reads back, and what the file holds.
- * Mutations that fail here BY NAME: `sure` always true → `kept/duplicate`; the age filter dropped → `kept/age`; a set over
- * the limit written anyway → `kept/size`; `fileId(true)` in `main.ts` → `main/file untouched`; the `keep-edits` case
- * dropped → `main/offered`.
+ * First `src/kept-edits.ts` over a Map, one `createKeptEdits` per opening, then the real `main.ts`, launched twice over one
+ * `clientStorage`, as Figma's is. EXPECTED is typed here: which work each opening reads back, and what the file holds.
+ * Mutations that fail here BY NAME: every session writing under one key → `windows/…`; `keep` deleting an entry whose `at`
+ * moved → `windows/answered late`; an unsure entry deleted by an answer → `answer/another file`; `sure` always true →
+ * `kept/duplicate`; the age check dropped → `kept/age`; an entry over the limit written anyway → `kept/size`; `ok` always
+ * true → `kept/refused`; `fileId(true)` in `main.ts` → `main/file untouched`; the `keep-edits` case dropped → `main/offered`.
  */
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { resolve, dirname } from 'node:path';
@@ -20,75 +21,119 @@ const ok = (cond: boolean, label: string): void => {
   else { failed++; console.error(`  ✗ ${label}`); }
 };
 const DAY = 86_400_000;
-type Store = KeptStore & { map: Map<string, unknown>; full: boolean; dead: boolean };
+type Store = KeptStore & { map: Map<string, unknown>; full: boolean; fails: number };
 const mapStore = (): Store => {
-  const s: Store = { map: new Map(), full: false, dead: false,
-    getAsync: async (k) => { if (s.dead) throw new Error('refused'); return structuredClone(s.map.get(k)); },
+  const s: Store = { map: new Map(), full: false, fails: 0,
+    getAsync: async (k) => { if (s.fails > 0) { s.fails--; throw new Error('refused'); } return structuredClone(s.map.get(k)); },
     setAsync: async (k, v) => { if (s.full) throw new Error('quota'); s.map.set(k, structuredClone(v)); },
     deleteAsync: async (k) => { s.map.delete(k); }, keysAsync: async () => [...s.map.keys()] };
   return s;
 };
-/** A launch in a file: its name, its id (null: Prism3 has written nothing to it), at a time. */
+let n = 0;
+/** An opening of the plugin in a file: its name and its id (null: Prism3 has written nothing to it), at a time. */
 const open = (store: Store, name: string, id: string | null, now = 1000) => {
-  const f = { name, id, now };
-  return { f, k: createKeptEdits(store, { id: () => f.id, name: () => f.name, now: () => f.now }) };
+  const f = { name, id, now }, me = `s${++n}.`;
+  const k = createKeptEdits(store, { id: () => f.id, name: () => f.name, now: () => f.now }, me);
+  /** Keep `what`, made at `at`; none: nothing unsaved. */
+  const keep = (what: string | null, at = f.now, gone: string[] = [], more: object = {}) => k.keep(what === null ? {} : { [me]: { v: 1, at, file: f.name, brand: { input: { id: what } }, ...more } }, gone);
+  return { f, k, me, keep };
 };
-const set = (file: string, at = 1000, more: object = {}) => ({ at, file, brand: { input: { id: `b${at}` } }, ...more });
-const read = async (o: ReturnType<typeof open>): Promise<string> => JSON.stringify((await o.k.read()).sets.map((s) => [s.at, s.sure]));
+type Read = { key: string; sure: boolean; brand?: { input: { id: string } }; start?: { paste?: string; review?: unknown } };
+const reads = async (o: ReturnType<typeof open>): Promise<Read[]> => (await o.k.read()).sets as unknown as Read[];
+/** What an opening is offered: each work's name, with `?` when it may be another file's. */
+const seen = async (store: Store, name: string, id: string | null, now = 2000): Promise<string> => (await reads(open(store, name, id, now))).map((s) => `${s.brand?.input.id}${s.sure ? '' : '?'}`).join(' ');
 
-console.log('the storage');
+console.log('one opening after another');
 {
   const s = mapStore();
-  await open(s, 'Shop', 'f1').k.keep([set('Shop')]);
-  ok(await read(open(s, 'Shop', 'f1')) === '[[1000,true]]', 'kept/reopen: the file opened again is offered its own work');
-  ok(await read(open(s, 'Blog', 'f2')) === '[]', 'kept/other file: another file is offered none of it');
-  ok(await read(open(s, 'Shop (Copy)', 'f1')) === '[[1000,false]]', 'kept/duplicate: a duplicate, which carries the same id, reads it as made elsewhere');
+  await open(s, 'Shop', 'f1').keep('A');
+  ok(await seen(s, 'Shop', 'f1') === 'A', 'kept/reopen: the file opened again is offered its own work');
+  ok(await seen(s, 'Blog', 'f2') === '' && await seen(s, 'Shop', 'f2') === '', 'kept/other file: another file is offered none of it, even one of the same name');
+  ok(await seen(s, 'Shop (Copy)', 'f1') === 'A?', 'kept/duplicate: a duplicate, which carries the same id, reads it as made elsewhere');
   const again = open(s, 'Shop', 'f1');
-  await again.k.read();
-  await again.k.keep([]);
-  ok(s.map.size === 0, `kept/cleared: with nothing unsaved, nothing stays (${[...s.map.keys()]})`);
+  await reads(again); await again.keep(null);
+  ok(await seen(s, 'Shop', 'f1') === 'A', 'kept/no edits: opening the file and changing nothing leaves it');
+  await again.keep('B', 1500); await again.keep(null);
+  ok(await seen(s, 'Shop', 'f1') === 'A', 'kept/own cleared: a session\'s own work goes when there is none, and no other');
 }
+console.log('two windows at once');
+{
+  const s = mapStore(), one = open(s, 'Shop', 'f1', 1000), two = open(s, 'Shop', 'f1', 1001);
+  await reads(one); await reads(two);
+  await one.keep('A'); await two.keep('B');
+  ok(await seen(s, 'Shop', 'f1') === 'B A', 'windows/one file: both windows\' work is kept');
+  await two.keep(null);
+  ok(await seen(s, 'Shop', 'f1') === 'A', 'windows/an empty keep: a window with nothing to keep leaves the other\'s');
+  const u = mapStore(), a = open(u, 'Untitled', null, 1000), b = open(u, 'Untitled', null, 1001);
+  await reads(a); await reads(b);
+  await a.keep('first'); await b.keep('second');
+  ok(await seen(u, 'Untitled', null) === 'second? first?', 'windows/two files of one name: both are kept, and neither is sure');
+  // A window still open saves on after another was offered its work. The answer is about what was offered, not what came since.
+  const c = mapStore(), live = open(c, 'Shop', 'f1', 1000), late = open(c, 'Shop', 'f1', 1500);
+  await live.keep('old'); const key = (await reads(late))[0]!.key;
+  await live.keep('new', 1600); await late.keep(null, 0, [key]);
+  ok(await seen(c, 'Shop', 'f1') === 'new', 'windows/answered late: work saved since the offer stays');
+}
+console.log('an offer answered');
 {
   const s = mapStore();
-  await open(s, 'Untitled', null).k.keep([set('Untitled')]);
-  const b = open(s, 'Untitled', null, 2000);
-  ok(await read(b) === '[[1000,false]]', 'kept/by name: a file with no id is known by its name, which another can have, so its work is not sure');
-  // The file is written to, so it has an id now. Its own new work goes under the id; what was found under the name stays there.
-  b.f.id = 'f9';
-  await b.k.keep([set('Untitled', 2000), set('Untitled', 1000)]);
-  ok(await read(open(s, 'Untitled', null)) === '[[1000,false]]' && await read(open(s, 'Untitled', 'f9')) === '[[2000,true],[1000,false]]',
-    `kept/given an id: new work follows the id, and work that may be another file's stays under the name (${await read(open(s, 'Untitled', 'f9'))})`);
+  await open(s, 'Shop', 'f1').keep('A');
+  const o = open(s, 'Shop', 'f1', 1500), key = (await reads(o))[0]!.key;
+  await o.keep(null, 0, [key]);
+  const gone = await seen(s, 'Shop', 'f1');
+  await o.keep(null, 0, []);
+  ok(gone === '' && await seen(s, 'Shop', 'f1') === 'A', `answer/undone: an answered offer goes, and comes back when the answer is taken back (${gone})`);
+  const copy = open(s, 'Shop (Copy)', 'f1', 1500), k2 = (await reads(copy))[0]!.key;
+  await copy.keep(null, 0, [k2]);
+  ok(await seen(s, 'Shop (Copy)', 'f1') === '' && await seen(s, 'Shop', 'f1') === 'A', 'answer/another file: answered in a duplicate, it is not offered there again, and the first file still has it');
+  const u = mapStore();
+  await open(u, 'Untitled', null).keep('A');
+  const w = open(u, 'Untitled', null, 1500), k3 = (await reads(w))[0]!.key;
+  await w.keep(null, 0, [k3]);
+  const noId = await seen(u, 'Untitled', null);
+  w.f.id = 'f9'; await w.keep(null, 0, [k3]);
+  ok(noId === 'A?' && await seen(u, 'Untitled', 'f9') === '' && await seen(u, 'Untitled', null) === 'A?', 'answer/one name: written into a file that has an id now, it is finished with there, and kept for the other of its name');
+  s.full = true;
+  const f = open(s, 'Shop', 'f1', 1500), k4 = (await reads(f))[0]!.key;
+  const said = await f.keep('B', 1500, [k4]); s.full = false;
+  ok(said === 'none' && await seen(s, 'Shop', 'f1') === 'A', 'answer/not safe yet: an offer is not let go while the work that holds it can\'t be kept');
 }
+console.log('limits, and a storage that refuses');
 {
   const s = mapStore();
-  await open(s, 'Old', 'f1').k.keep([set('Old')]);
-  ok(await read(open(s, 'Old', 'f1', 1000 + 30 * DAY - 1)) === '[[1000,true]]', 'kept/age: work is offered up to 30 days after its last edit');
-  await open(s, 'Else', 'f2', 1000 + 30 * DAY).k.read();
-  ok(s.map.size === 0, 'kept/age: from 30 days on it is gone, whichever file is opened');
+  await open(s, 'Old', 'f1').keep('A');
+  ok(await seen(s, 'Old', 'f1', 1000 + 30 * DAY - 1) === 'A', 'kept/age: work is offered up to 30 days after its last edit');
+  s.map.set('prism3:kept-edits:later', { v: 2, at: 1000 + 20 * DAY, file: 'Old', id: 'f1', shape: 'newer' });
+  await reads(open(s, 'Else', 'f2', 1000 + 30 * DAY));
+  ok(s.map.size === 1 && s.map.has('prism3:kept-edits:later'), 'kept/age: from 30 days on it is gone, whichever file is opened, and one in another form keeps its own days');
 }
 {
-  const s = mapStore(), o = open(s, 'Big', 'f1');
-  const review = { report: 'x'.repeat(KEEP_BYTES) };
-  const kept = await o.k.keep([set('Big', 1000, { start: { paste: '---', review } })]);
-  const back = (await open(s, 'Big', 'f1').k.read()).sets[0];
-  ok(kept === 'no-review' && back?.start?.paste === '---' && !back.start.review && !!back.brand, `kept/size: over the limit the review's scan is left out, the rest is kept, and it says so (${kept})`);
-  const none = await o.k.keep([set('Big', 1000, { brand: { input: 'x'.repeat(KEEP_BYTES) } })]);
-  ok(none === 'none' && !JSON.stringify([...s.map]).includes('xxxx'), `kept/size: a brand over the limit is not kept, and it says so (${none})`);
+  const s = mapStore(), review = { report: 'x'.repeat(KEEP_BYTES * 0.6) };
+  await open(s, 'Big', 'f1').keep('A', 1000, [], { start: { review } });
+  const o = open(s, 'Big', 'f1', 1500); await reads(o);
+  const two = await o.keep('B', 1500, [], { start: { review } });
+  ok(two === 'all' && (await reads(open(s, 'Big', 'f1'))).every((x) => !!x.start?.review), 'kept/size: a new review leaves an older one its scan');
+  const some = await o.keep('B', 1500, [], { start: { paste: '---', review: { report: 'x'.repeat(KEEP_BYTES) } } });
+  const back = (await reads(open(s, 'Big', 'f1')))[0]!;
+  ok(some === 'no-review' && back.start?.paste === '---' && !back.start.review && !!back.brand, `kept/size: over the limit the review's scan is left out, the rest is kept, and it says so (${some})`);
+  const none = await o.keep('x'.repeat(KEEP_BYTES));
+  ok(none === 'none' && !JSON.stringify([...s.map]).includes('"id":"xxxx'), `kept/size: a brand over the limit is not kept, and it says so (${none})`);
 }
 {
   const s = mapStore(), o = open(s, 'Full', 'f1');
-  s.full = true;
-  const none = await o.k.keep([set('Full')]);
-  s.full = false;
-  const all = await o.k.keep([set('Full')]);
+  s.full = true; const none = await o.keep('A'); s.full = false; const all = await o.keep('A');
   ok(none === 'none' && all === 'all', `kept/full: a refused write reads as not kept, and the next one that works as kept (${none}, ${all})`);
-  s.dead = true;
-  ok((await open(s, 'Full', 'f1').k.read()).ok === false, 'kept/refused: storage that can\'t be read says so, rather than reading as nothing kept');
+  s.fails = 1;
+  ok(await seen(s, 'Full', 'f1') === 'A', 'kept/refused: a read that fails once is tried again');
+  s.fails = 2;
+  const bad = open(s, 'Full', 'f1', 1500), got = await bad.k.read();
+  await bad.keep(null); await bad.keep('B', 1500);
+  ok(!got.ok && got.sets.length === 0 && await seen(s, 'Full', 'f1') === 'B A', 'kept/refused: work that can\'t be read says so, and nothing this session keeps touches it');
 }
 {
   const s = mapStore(), o = open(s, 'Fast', 'f1');
-  await Promise.all([1, 2, 3].map((n) => o.k.keep([set('Fast', n)])));
-  ok(await read(open(s, 'Fast', 'f1')) === '[[3,true]]', 'kept/order: of several at once, the newest is what stays');
+  await Promise.all(['1', '2', '3'].map((x) => o.keep(x)));
+  ok(await seen(s, 'Fast', 'f1') === '3', 'kept/order: of several at once, the newest is what stays');
 }
 
 console.log('the real main thread');
@@ -124,8 +169,9 @@ console.log('the real main thread');
   };
   const writes: string[] = [];
   const a = await launch('Shop', writes);
-  ok(JSON.stringify(a.got('kept-edits')) === '[{"type":"kept-edits","file":"Shop","sets":[]}]', `main/first: a first launch answers that nothing is kept (${JSON.stringify(a.got('kept-edits'))})`);
-  await a.send({ type: 'keep-edits', sets: [set('Shop', Date.now())] });
+  const first = a.got('kept-edits')[0] as { file: string; ok: boolean; sets: unknown[]; session: string } | undefined;
+  ok(first?.file === 'Shop' && first.ok && first.sets.length === 0 && first.session.length > 8, `main/first: a first launch answers that nothing is kept (${JSON.stringify(a.got('kept-edits'))})`);
+  await a.send({ type: 'keep-edits', own: { [first!.session]: { v: 1, at: Date.now(), file: 'Shop', brand: { input: { id: 'A' } } } }, gone: [] });
   ok(!writes.some((k) => /file-id|kept/.test(k)), `main/file untouched: keeping work writes nothing to the file (${writes})`);
   const b = await launch('Shop', []);
   const sets = b.got('kept-edits')[0]?.sets as Array<{ file: string; sure: boolean }> | undefined;

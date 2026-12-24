@@ -495,7 +495,7 @@ transports: A, the file mailbox, and B, the local desktop bridge.
   a web page's sandboxed iframe sends `null` too. Gates: `test-agent-bridge.ts` (`origin/refused`, `pair/*`),
   `lint-release-bundle.ts` and `lint-network-reach.ts`.
 - **Work that isn't in the file** (Q5976.4.5) is kept in `figma.clientStorage` as the person works (`src/kept-edits.ts`), for
-  30 days and up to 1 MB a file, because Figma's close event can't wait or ask. The next open offers it. A session that has
+  30 days and up to 1 MB a session, one entry for each opening, because Figma's close event can't wait or ask. The next open offers it. A session that has
   written nothing to a file makes no id for it (#4720), so its work is kept under the file's name, and the offer says another
   file can have that name. The two builds have two plugin ids, so each keeps its own.
 - ⏭ **No `cleanup` command** — no panel action removes components, and the link routes only to those.

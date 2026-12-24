@@ -129,8 +129,8 @@ export type HostMessage =
   // #4808 — Reset's read of the brand the file holds now (`saved-input-request`): `null` when it holds none or this build
   // cannot read it (`error`). Typed `unknown`, as `restore-input`'s is: the panel validates it before it loads.
   | { kind: 'saved-input'; input: unknown; error: string | null }
-  // Q5976.4.5 — the work kept on this computer for this file (`null` when it could not be read), and what the last keep kept.
-  | { kind: 'kept-edits'; file: string; sets: readonly unknown[] | null }
+  // Q5976.4.5 — the work kept on this computer for this file (`ok` false when some could not be read), and what the last keep kept.
+  | { kind: 'kept-edits'; file: string; session: string; ok: boolean; sets: readonly unknown[] }
   | { kind: 'edits-kept'; kept: 'all' | 'no-review' | 'none' }
   // #2909 — Update file's checklist: the def ids whose set the file holds, whether Set up file has run, and (Q2909.8 A)
   // what the as-built ledger says each present set is: current, due and why, or not recorded.
@@ -290,9 +290,9 @@ export interface HostCommit {
   /** #4808: the bar's Reset, a read of the brand the file holds now (`saved-input-request`), answered with
    *  `saved-input`. Figma only; inert on the web, whose Reset needs no host (it returns to the last load or import). */
   requestSavedInput(): void;
-  /** Q5976.4.5: keep exactly this unsaved work on this computer for this file, newest first; none clears it. Inert on the
+  /** Q5976.4.5: keep this session's unsaved work on this computer for this file, and let the answered offers go. Inert on the
    *  web, which keeps the brand in the browser (`saving.ts`). */
-  keepEdits(sets: readonly unknown[]): void;
+  keepEdits(own: Readonly<Record<string, unknown>>, gone: readonly string[]): void;
   /** #2909: keep Documentation's settings in the file (`doc-settings-save`). Figma only; inert on the web. #4864: `add`
    *  marks a Docs add, `new` or a re-add (`again`), which the plugin confirms with its add notice. */
   saveDocSettings(settings: unknown, add?: 'new' | 'again'): void;
@@ -846,7 +846,7 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   // #4808. Anything but an object reads as no brand; the panel validates an object before it loads it.
   'saved-input': (m) => ({ kind: 'saved-input', input: m.input && typeof m.input === 'object' ? m.input : null, error: str(m.error) && m.error ? m.error : null }),
   // Q5976.4.5. The panel checks each set before it offers it (`state/kept-work.ts`).
-  'kept-edits': (m) => ({ kind: 'kept-edits', file: str(m.file) ? m.file : '', sets: Array.isArray(m.sets) ? m.sets : null }),
+  'kept-edits': (m) => ({ kind: 'kept-edits', file: str(m.file) ? m.file : '', session: str(m.session) ? m.session : '', ok: m.ok === true, sets: Array.isArray(m.sets) ? m.sets : [] }),
   'edits-kept': (m) => ({ kind: 'edits-kept', kept: m.kept === 'all' || m.kept === 'no-review' ? m.kept : 'none' }),
   // #2909. Ids that are not strings are dropped; a malformed `setUp` reads as not set up, the claim that asks for more.
   'file-sets': (m) => ({ kind: 'file-sets', ...(m.newer === true ? { newer: true } : {}), present: Array.isArray(m.present) ? (m.present as unknown[]).filter(str) : [], setUp: m.setUp === true,
@@ -1036,8 +1036,8 @@ const figmaCommit = (): HostCommit => ({
   requestSavedInput() {
     post({ type: 'saved-input-request' });
   },
-  keepEdits(sets) {
-    post({ type: 'keep-edits', sets });
+  keepEdits(own, gone) {
+    post({ type: 'keep-edits', own, gone });
   },
   onHostMessage(cb) {
     window.addEventListener('message', (e: MessageEvent) => {

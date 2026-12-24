@@ -204,9 +204,9 @@ export type UiToMain =
    *  since then moved it. Never refused by the run guard; answered with one `saved-input`. */
   | { type: 'saved-input-request' }
   /** Q5976.4.5 (owner decision A, 2026-12-23): the panel's unsaved work, sent as the person works, to keep on this computer
-   *  for this file: exactly these sets, newest first, and none clears it (`kept-edits.ts`). Nothing in the file is written.
+   *  for this file: this session's own, by key, and the keys of the offers that have been answered (`kept-edits.ts`). Nothing in the file is written.
    *  Never refused by the run guard. Answered with `edits-kept` when what was kept changes. */
-  | { type: 'keep-edits'; sets: readonly unknown[] }
+  | { type: 'keep-edits'; own: Readonly<Record<string, unknown>>; gone: readonly string[] }
   /** Update file's checklist opening (#2909): which sets the file holds, whether it is set up, and which are due by the
    *  as-built ledger (Q2909.8 A). Answered with one `file-sets`. A read; never refused by the run guard. Sent after load
    *  too, so the panel knows what is due at rest. `input` is the brand the panel holds, which the due read measures
@@ -796,8 +796,9 @@ export type MainToUi =
    *  when the stored blob could not be read (this build does not recognize it). */
   | { type: 'saved-input'; input: BrandInput | null; error?: string }
   /** Q5976.4.5: the work an earlier session kept on this computer for this file, newest first, sent once on `ui-ready`
-   *  after the restore's answer. `sets` is null when the storage could not be read. `file` is this file's name. */
-  | { type: 'kept-edits'; file: string; sets: readonly unknown[] | null }
+   *  after the restore's answer. `ok` is false when some of it could not be read. `file` is this
+   *  file's name, and `session` begins the keys this session keeps its own work under. */
+  | { type: 'kept-edits'; file: string; session: string; ok: boolean; sets: readonly unknown[] }
   /** Q5976.4.5: what the last `keep-edits` kept: everything, all but the file review's scan, or nothing. */
   | { type: 'edits-kept'; kept: 'all' | 'no-review' | 'none' }
   /** The answer to `file-sets-request` (#2909): the def ids whose set the file holds, and whether Set up file has run.

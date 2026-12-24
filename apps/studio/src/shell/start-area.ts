@@ -119,17 +119,17 @@ const typed = (): void => { for (const f of watching) f(); };
 /** That work, to be kept when the plugin closes (Q5976.4.5), or null. */
 export const startWork = (): KeptStart | null => (startHoldsWork() ? {
   ...(draft.paste.trim() ? { paste: draft.paste } : {}),
-  ...(state.phase === 'review' && touched ? { review: { source: state.source, fileName: state.fileName, report: state.report, picks: state.review } } : {}),
+  ...(state.phase === 'review' && touched ? { review: { source: state.source, partial: state.partial, fileName: state.fileName, report: state.report, picks: state.review } } : {}),
 } : null);
 /** Put kept work back into Start, where it was. False when Start holds work of its own, or the review can't be read. */
 export const putStart = (w: KeptStart): boolean => {
   if (startHoldsWork()) return false;
   if (w.review) {
-    const v = w.review as { source: 'scan' | 'import'; fileName: string | null; report: unknown; picks: Review };
+    const v = w.review as { source: 'scan' | 'import'; partial: boolean; fileName: string | null; report: unknown; picks: Review };
     const r = reviewOfReport(v.report, v.fileName);
     if ('error' in r || !samePicks(r.review, v.picks)) return false;
     touched = true; askOver = null; wrongColor = {};
-    set({ phase: 'review', source: v.source, fileName: v.fileName, report: r.report, review: v.picks, check: null });
+    set({ phase: 'review', source: v.source, partial: v.partial, fileName: v.fileName, report: r.report, review: v.picks, check: null });
   }
   draft.paste = w.paste ?? '';
   redraw();
