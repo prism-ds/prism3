@@ -70,8 +70,8 @@ regenerates itself would rewrite itself to agree with the deletion it exists to 
 Note: `buildTree` (the DTCG generator) lives in the **pure** `tree.ts` (no `node:*`), re-exported by
 `emit-dtcg.ts`; the browser hosts and `emit-figma.ts` import it directly. See `docs/09`/`docs/10`.
 
-Node ≥ 20. No `npm install` needed — the color math is self-contained
-(`color.ts`), so the engine runs without a network.
+Node ≥ 20. The CLI and the MCP server run in a clone with nothing installed: the engine has no
+dependencies, and `npx` fetches `tsx` the first time. The tests and `regen.ts` need `npm ci` from the repo root.
 
 ## Import it from a surface
 
@@ -166,7 +166,7 @@ palette* nearest its anchor that clears AA on this surface" — both resolve
 correctly in any mode for free. The action palette is whatever
 `roleToPalette.action` points at (Ref Legacy: `red`, decoupled-by-default but here same as
 brand; aurora: `accent`, a different palette from the violet brand). The run
-verifies every mode's contrast contracts (currently 488/488).
+verifies every mode's contrast contracts and prints the count for each brand.
 
 **Semantic vocabulary — the surface & content model** (see `docs/06`). Decided
 against a nine-system field survey + the practice KB, refined by a UI-designer
