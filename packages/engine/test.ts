@@ -3825,7 +3825,7 @@ it03: {
         // the down-step no longer engages on this page (the two rows below still exercise it).
         ['ref-legacy-redesign', nbr, '', 'background.primary', 20, '#d0d0d0'],
         ['ref-legacy-redesign', nbr, 'inverse.', 'inverse.background.primary', 10, '#252525'],
-        ['aurora', aur, '', 'background.primary', 20, '#cce5f1'],
+        ['aurora', aur, '', 'background.primary', 20, '#cce5ef'],
         ['aurora', aur, 'inverse.', 'inverse.background.primary', 10, '#252526'],
       ]);
       for (const [id, R, prefix, groundKey, step, hex] of HAND) {
@@ -44527,7 +44527,7 @@ arm: {
   // Aurora dark then moved 4.60 → 4.56 with the owner's dark-family tie rule (black 4.601 → white 4.565), and prism3
   // 4.61 → 4.56 when that rule widened to white wherever white clears (#5792, black 4.608 → white 4.557).
   // On #5792's lighter page ref-standard and minimal step their fill one lighter, under a dark label (4.80 → 4.94, 4.63 → 4.72).
-  const DARK_ON: Record<string, number> = { 'ref-legacy': 4.58, aurora: 4.56, harbor: 4.59, 'ref-standard': 4.95, minimal: 4.72, prism3: 4.56 };   // #5976: harbor and ref-standard sit on a held step
+  const DARK_ON: Record<string, number> = { 'ref-legacy': 4.58, aurora: 4.62, harbor: 4.59, 'ref-standard': 4.95, minimal: 4.72, prism3: 4.56 };   // #5976: harbor and ref-standard sit on a held step
   const cbRole = (key: string) => (checkboxControl.tokens[key] ?? '').replace(/^color\./, '');
   const darkWrong: string[] = [];
   let darkSeen = 0;
@@ -44543,7 +44543,7 @@ arm: {
     if (cb !== DARK_ON[short]) darkWrong.push(`${short} checkbox checked mark ${cb}:1 (want ${DARK_ON[short]})`);
   }
   ok(darkSeen === 6 && darkWrong.length === 0,
-    `#1763 dark mode: the switch's on thumb and the checkbox's checked mark measure the pinned literals (ref-legacy 4.58, aurora 4.56, harbor 4.59, ref-standard 4.95, minimal 4.72, prism3 4.56:1) — seen ${darkSeen}; wrong: ${darkWrong.join('; ') || 'none'}`);
+    `#1763 dark mode: the switch's on thumb and the checkbox's checked mark measure the pinned literals (ref-legacy 4.58, aurora 4.62, harbor 4.59, ref-standard 4.95, minimal 4.72, prism3 4.56:1) — seen ${darkSeen}; wrong: ${darkWrong.join('; ') || 'none'}`);
 
   // THE DARK-FAMILY WHITE LABEL (#1773, widened by #5792, owner Q5792.4 B, 2026-12-22): a dark-family mode takes WHITE
   // wherever white clears the floor; otherwise the higher ratio wins, and light modes are unchanged. (a) prism3 on its
@@ -44670,7 +44670,7 @@ arm: {
   // the three is measured on its own; removing the tertiary gate in `modes.ts` fails the T column by name.
   const TIER: Record<string, [number, number, number]> = {
     'ref-legacy light': [5.62, 4.62, 4.08], 'ref-legacy dark': [3.92, 3.49, 3.03], 'ref-legacy hc-light': [10.03, 10.03, 10.03], 'ref-legacy hc-dark': [10.17, 10.17, 10.17],
-    'aurora light': [4.56, 3.76, 3.3], 'aurora dark': [3.92, 3.52, 3.05], 'aurora hc-light': [10.03, 10.03, 10.03], 'aurora hc-dark': [9.98, 9.98, 9.98],
+    'aurora light': [4.62, 3.81, 3.34], 'aurora dark': [3.87, 3.47, 3.01], 'aurora hc-light': [9.89, 9.89, 9.89], 'aurora hc-dark': [10.09, 10.09, 10.09],
     'harbor light': [5.59, 4.91, 4.32], 'harbor dark': [3.9, 3.5, 3.03], 'harbor hc-light': [9.96, 9.96, 9.96], 'harbor hc-dark': [10.11, 10.11, 10.11],
     'ref-standard light': [5.88, 4.85, 4.25], 'ref-standard dark': [4.56, 4.06, 3.55], 'ref-standard hc-light': [9.77, 9.77, 9.77], 'ref-standard hc-dark': [10.87, 10.87, 10.87],
     'minimal light': [4.97, 4.1, 3.59], 'minimal dark': [4.36, 3.88, 3.39], 'minimal hc-light': [8.65, 8.65, 8.65], 'minimal hc-dark': [9.89, 9.89, 9.89],
@@ -44967,8 +44967,8 @@ arm: {
   const HELD_PRESSED: Record<string, number> = {
     'aurora solid-tint light inverse.interactive.destructive.subtle-fill.pressed glyph': 4.11,
     'aurora solid-tint light inverse.interactive.destructive.subtle-fill.pressed text': 4.11,
-    'aurora solid-tint light inverse.interactive.primary.subtle-fill.pressed glyph': 3.51,
-    'aurora solid-tint light inverse.interactive.primary.subtle-fill.pressed text': 3.51,
+    'aurora solid-tint light inverse.interactive.primary.subtle-fill.pressed glyph': 3.55,
+    'aurora solid-tint light inverse.interactive.primary.subtle-fill.pressed text': 3.55,
     'harbor solid-tint light inverse.interactive.destructive.subtle-fill.pressed glyph': 4.1,
     'harbor solid-tint light inverse.interactive.destructive.subtle-fill.pressed text': 4.1,
     'harbor solid-tint light inverse.interactive.primary.subtle-fill.pressed glyph': 3.55,
@@ -59760,7 +59760,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const TABLE: Array<[string, string, string, string, string, string]> = [
     ['prism3', 'dark', 'primary', '#026dfd', '#0060e2', '#0054c8'], ['prism3', 'dark', 'destructive', '#c94c44', '#b5413a', '#a13731'],
     ['prism3', 'brand-b-dark', 'primary', '#7463df', '#5e4bc3', '#543eb5'], ['prism3', 'brand-b-dark', 'destructive', '#c94c44', '#b5413a', '#a13731'],
-    ['aurora', 'dark', 'primary', '#007cbb', '#006e99', '#006188'], ['aurora', 'dark', 'destructive', '#c94c44', '#b5413a', '#a13731'],
+    ['aurora', 'dark', 'primary', '#007dae', '#006f9c', '#00628a'], ['aurora', 'dark', 'destructive', '#c94c44', '#b5413a', '#a13731'],
     ['harbor', 'dark', 'primary', '#1d8284', '#0c7375', '#006566'], ['harbor', 'dark', 'destructive', '#cd4840', '#b83d36', '#a4332d'],
     ['ref-legacy', 'dark', 'primary', '#d53d44', '#cf0b2c', '#b80024'], ['ref-legacy', 'dark', 'destructive', '#d53d44', '#cf0b2c', '#b80024'],
     ['ref-standard', 'dark', 'primary', '#f23444', '#ff6f6e', '#fea29d'], ['ref-standard', 'dark', 'destructive', '#ca494d', '#b63f43', '#a23539'],
