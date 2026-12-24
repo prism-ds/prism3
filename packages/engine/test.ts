@@ -59352,7 +59352,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
 
   const made = (id: string, primary: object, extra: object = {}) => ({ id, theme: brandTheme({ id: `p5792s${id}`, primary, neutral: { hue: 250, chroma: 0.01 }, ...extra } as unknown as BrandInput) });
   const YELLOW = { l: 0.86, c: 0.19, h: 95 }, CYAN = { l: 0.8, c: 0.14, h: 205 }, DEEP = { l: 0.32, c: 0.18, h: 264 };
-  const hard = [made('yellow', YELLOW), made('cyan', CYAN), made('deep-blue', DEEP), made('near-gray', { l: 0.45, c: 0.01, h: 270 }), made('green', { l: 0.75, c: 0.2, h: 145 }),
+  const hard = [made('yellow', YELLOW), made('cyan', CYAN), made('deep-blue', DEEP), made('near-gray', { l: 0.45, c: 0.02, h: 270 }), made('green', { l: 0.75, c: 0.2, h: 145 }),
     made('tinted-gray', { l: 0.55, c: 0.17, h: 30 }, { neutral: { hue: 30, chroma: 0.03 } }), made('yellow-tint', YELLOW, { outlineInteraction: 'solid-tint' }), made('deep-tint', DEEP, { outlineInteraction: 'solid-tint' }), made('hot-pink', { l: 0.62, c: 0.27, h: 350 })];
   // (e) No made-up brand gains a miss, which would stop the command line. Hot pink's button has a black label in light and
   //     still gets darker there, so it keeps its exemption (Q5792.13). MUTATION: `towardLabel` to false → `hot-pink light …`.
@@ -59580,7 +59580,8 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
 //   (a) The navy and near-black buttons, fill and label, take the steps typed below. MUTATION: `statePair` returns `own` →
 //       `navy light fill 850,950,650`.
 //   (b) Over hard brands in every mode, no button's two states sit on opposite sides of rest or on one color.
-//       MUTATION: the same → named.
+//       MUTATION: the same → named; the inverse label back on `walk` → `navy dark inverse.interactive.primary.text`.
+//       `darkFillStates`' last line back on two walks → `pale-blue dark interactive.primary.fill 150,50,350`.
 //   (c) A default never overrides the brand: each setting below still decides its color. MUTATIONS, one each:
 //       `actionAnchorStep` not passed on, `destructiveAnchorStep` not passed on, `actionPalette` or `roleColors` ignored, a
 //       brand's danger built on the standard red, an authored hover dropped → that setting is named.
@@ -59591,21 +59592,21 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const steps = (theme: Theme, mode: string, col: string) => { const R = resolveAllModes(theme).find((m) => m.mode === mode)!.roles; return ['rest', 'hover', 'pressed'].map((st) => Number(R[`${col}.${st}`]!.path.split('.').pop())); };
   const TYPED: Array<[string, Theme, string, string, string]> = [
     ['navy light fill', navy.theme, 'light', 'interactive.primary.fill', '850,750,650'], ['navy light label', navy.theme, 'light', 'interactive.primary.text', '850,750,650'],
-    ['near-black light fill', ink.theme, 'light', 'interactive.primary.fill', '850,750,650'],
+    ['near-black light fill', ink.theme, 'light', 'interactive.primary.fill', '900,800,700'],
     ['strong gray light fill', strong.theme, 'light', 'interactive.neutral.fill', '800,700,600'], ['strong gray dark fill', strong.theme, 'dark', 'interactive.neutral.fill', '150,250,350'],
   ];
   const off = TYPED.map(([name, t, mode, col, want]) => [name, steps(t, mode, col).join(), want]).filter(([, got, want]) => got !== want);
   ok(TYPED.length === 5 && off.length === 0, `#5976 hover and pressed (a): both states take the typed steps on one side of rest (off: ${off.map(([n, g, w]) => `${n} ${g} (want ${w})`).join('; ') || 'none'})`);
 
-  const hard = [navy, ink, strong, made('neon-lime', { l: 0.9, c: 0.23, h: 128 }), made('neon-cyan', { l: 0.9, c: 0.15, h: 195 }), made('off-white', { l: 0.9, c: 0.008, h: 90 }), made('blue', BLUE), made('strong-near-black', INK, { neutralEmphasis: 'strong' })];
+  const hard = [navy, ink, strong, made('neon-lime', { l: 0.9, c: 0.23, h: 128 }), made('neon-cyan', { l: 0.9, c: 0.15, h: 195 }), made('off-white', { l: 0.9, c: 0.008, h: 90 }), made('pale-blue', { l: 0.85, c: 0.016, h: 210 }), made('blue', BLUE), made('strong-near-black', INK, { neutralEmphasis: 'strong' })];
   const split: string[] = []; let pairs = 0;
-  for (const { id, theme } of hard) for (const m of resolveAllModes(theme)) for (const c of ['primary', 'neutral', 'destructive']) for (const part of ['fill', 'text']) {
-    const [r, h, p] = steps(theme, m.mode, `interactive.${c}.${part}`);
+  for (const { id, theme } of hard) for (const m of resolveAllModes(theme)) for (const c of ['primary', 'neutral', 'destructive']) for (const part of ['interactive.@.fill', 'interactive.@.text', 'inverse.interactive.@.text']) {
+    const col = part.replace('@', c), [r, h, p] = steps(theme, m.mode, col);
     if (![r, h, p].every(Number.isFinite)) continue; // a pure black or white rest is on no ramp
     pairs++;
-    if ((h - r) * (p - r) <= 0 || h === p) split.push(`${id} ${m.mode} ${c}.${part} ${r},${h},${p}`);
+    if ((h - r) * (p - r) <= 0 || h === p) split.push(`${id} ${m.mode} ${col} ${r},${h},${p}`);
   }
-  ok(pairs >= 150 && split.length === 0, `#5976 hover and pressed (b): on one side of rest and never one color, ${pairs} pairs over ${hard.length} hard brands (off: ${split.slice(0, 5).join('; ') || 'none'})`);
+  ok(pairs >= 220 && split.length === 0, `#5976 hover and pressed (b): on one side of rest and never one color, ${pairs} pairs over ${hard.length} hard brands (off: ${split.slice(0, 5).join('; ') || 'none'})`);
 
   const light = (extra: object) => resolveAllModes(made('own', NAVY, extra).theme).find((m) => m.mode === 'light')!.roles;
   const GREEN = [{ name: 'green', oklch: { l: 0.5, c: 0.14, h: 150 } }];
@@ -59623,6 +59624,65 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(OWN.length === 7 && lost.length === 0, `#5976 hover and pressed (c): a color the brand sets itself wins over the default (lost: ${lost.map(([n, g, w]) => `${n} ${g} (want ${w})`).join('; ') || 'none'})`);
 }
 
+
+// ── #5976 — A HERO WITH NO HUE TAKES THE STRONG END OF GRAY (owner Q-R10.4 B, Q-BL2.4 A, Q-BL2.5 A, 2026-12-23) ──
+// Black, white and gray heroes gave a mid-gray main button beside a gray and a disabled one. Steps, hexes and the 0.015
+// line are typed here.
+//   (a) Each gray hero's button, and the link and outline label with it, rest at the typed step. MUTATION: `strongEnd`
+//       returns the hero's own step → `gray light fill 550`; the inverse column given the page's end, or its label the hero's ink → that role.
+//   (b) The focus ring is the info palette on the page and the inverse band, Save stands well off the gray and the
+//       disabled button, and its label clears 4.5:1 in every state. MUTATION: the ring's `hueless` test dropped → `gray light ring primary`; its anchor back on the hero's step → `black light ring info.950`.
+//   (c) The line sits at chroma 0.015: at it a hero is gray, just over it the hero keeps its color. MUTATION:
+//       `HUELESS_HERO_C` to 0.01 → `0.015 light 550`; to 0.03 → `0.016 …`.
+//   (d) A default never overrides the brand. MUTATIONS, one each: `ownAction` without `actionPalette`, `roleColors` or
+//       `actionAnchorStep`; `paAnchor === undefined` or `!ownSwap` dropped; the danger settings ignored → that setting is named.
+//   (e) An added brand's gray hero counts. MUTATION: only the file's own primary counted, or its mode's swap read as a choice → `two-dark two-primary.500`.
+{
+  const made = (primary: object, extra: object = {}) => brandTheme({ id: 'p5976gray', primary, neutral: { hue: 260, chroma: 0.006 }, ...extra } as unknown as BrandInput);
+  const roles = (t: Theme, mode: string) => resolveAllModes(t).find((m) => m.mode === mode)!.roles;
+  const at = (R: ReturnType<typeof roles>, k: string) => R[k]!.path.split('.').slice(-2).join('.');
+  const BLACK = { l: 0, c: 0, h: 0 }, WHITE = { l: 1, c: 0, h: 0 }, GRAY = { l: 0.5, c: 0, h: 0 }, INK = { l: 0.25, c: 0.005, h: 260 };
+  // Page light and dark, then the inverse band's Save label in light and dark.
+  const TYPED: Array<[string, object, string, string, string, string]> = [['black', BLACK, '950', '050', '050', '950'], ['white', WHITE, '900', '025', '025', '900'], ['gray', GRAY, '900', '050', '050', '900'], ['near-black', INK, '900', '050', '050', '900']];
+  const RINGS = { light: ['info.550', 'info.400'], dark: ['info.450', 'info.550'] }, INV_LABEL = { light: 'neutral.950', dark: 'neutral.025' };
+  const off: string[] = [], near: string[] = [];
+  for (const [id, hero, light, dark, invLight, invDark] of TYPED) for (const [mode, want, inv] of [['light', light, invLight], ['dark', dark, invDark]] as const) {
+    const R = roles(made(hero), mode);
+    for (const k of ['interactive.primary.fill.rest', 'interactive.primary.text.rest', 'text.link.default']) if (at(R, k) !== `primary.${want}`) off.push(`${id} ${mode} ${k} ${at(R, k)} (want ${want})`);
+    for (const [k, w] of [['inverse.interactive.primary.text.rest', `primary.${inv}`], ['inverse.interactive.primary.on-fill', INV_LABEL[mode]]] as const) if (at(R, k) !== w) off.push(`${id} ${mode} ${k} ${at(R, k)} (want ${w})`);
+    for (const [i, k] of ['border.focus', 'inverse.border.focus'].entries()) if (at(R, k) !== RINGS[mode][i]) near.push(`${id} ${mode} ring ${k} ${at(R, k)} (want ${RINGS[mode][i]})`);
+    for (const st of ['rest', 'hover', 'pressed']) { const on = contrast(hexToRgb(R['interactive.primary.on-fill']!.hex), hexToRgb(R[`interactive.primary.fill.${st}`]!.hex)); if (on < 4.5) near.push(`${id} ${mode} label on ${st} ${on.toFixed(2)}`); }
+    for (const k of ['interactive.neutral.fill.rest', 'disabled.fill']) { const d = deltaE2000(hexToRgb(R['interactive.primary.fill.rest']!.hex), hexToRgb(R[k]!.hex)); if (d < 40) near.push(`${id} ${mode} ${k} ${d.toFixed(0)}`); }
+  }
+  const black = roles(made(BLACK), 'light')['interactive.primary.fill.rest']!.hex, white = roles(made(WHITE), 'dark')['interactive.primary.fill.rest']!.hex;
+  ok(off.length === 0 && black === '#000000' && white === '#ffffff', `#5976 gray hero (a): the button, its label and links rest at the strong end, and a black or white hero keeps its own color there (off: ${off.slice(0, 5).join('; ') || 'none'}; black ${black}, white ${white})`);
+  ok(near.length === 0, `#5976 gray hero (b): the focus ring is the info color, and the main button stands 40 or more from the gray and disabled ones (off: ${near.slice(0, 5).join('; ') || 'none'})`);
+
+  // An added brand's gray hero is counted too, and its mode's swap is not a choice against the default.
+  const two = resolveAllModes(brandTheme(addBrandAsModes({ id: 'one', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 260, chroma: 0.006 }, modes: ['light', 'dark'] } as unknown as BrandInput,
+    { id: 'two', primary: BLACK, neutral: { hue: 260, chroma: 0.006 }, modes: ['light', 'dark'] } as unknown as BrandInput).input)).map((m) => `${m.mode} ${at(m.roles, 'interactive.primary.fill.rest')}`).join(', ');
+  ok(two === 'light primary.550, dark primary.500, two-light two-primary.950, two-dark two-primary.050', `#5976 gray hero (e): a black brand added to a blue brand's file takes the strong end in its own modes (got ${two})`);
+
+  const edge = [0.015, 0.016].map((c) => ['light', 'dark'].map((m) => at(roles(made({ l: 0.5, c, h: 200 }), m), 'interactive.primary.fill.rest').split('.')[1]));
+  ok(edge[0]!.join() === '900,050' && !['900', '050'].some((x) => edge[1]!.includes(x)), `#5976 gray hero (c): chroma 0.015 counts as no hue and 0.016 does not (0.015 light ${edge[0]!.join(', dark ')}; 0.016 light ${edge[1]!.join(', dark ')})`);
+
+  const BC = [{ name: 'slate', oklch: { l: 0.5, c: 0.004, h: 250 } }, { name: 'green', oklch: { l: 0.5, c: 0.14, h: 150 } }];
+  const rest = (extra: object, k = 'interactive.primary.fill.rest') => at(roles(made(GRAY, { brandColors: BC, ...extra }), 'light'), k);
+  // A blue brand that names a gray palette for dark: its button, link and ring stay on that palette's usual steps.
+  const swapped = roles(brandTheme({ id: 'p5976swap', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 260, chroma: 0.006 }, brandColors: BC, modePalettes: { dark: { primary: 'slate' } } } as unknown as BrandInput), 'dark');
+  const OWN: Array<[string, string, string]> = [
+    ['modePalettes', ['interactive.primary.fill.rest', 'text.link.default', 'border.focus'].map((k) => at(swapped, k)).join(' '), 'slate.500 slate.300 slate.450'],
+    ['actionAnchorStep', rest({ actionAnchorStep: 600 }), 'primary.600'], ['modeAnchors', rest({ modeAnchors: { light: { primary: 650 } } }), 'primary.650'],
+    ['modeAnchors, its ring', rest({ modeAnchors: { light: { primary: 650 } } }, 'border.focus').split('.')[0]!, 'primary'],
+    ['actionPalette', rest({ actionPalette: 'slate' }), 'slate.550'], ['roleColors.action', rest({ roleColors: { action: 'slate' } }), 'slate.550'],
+    ['roleColors.danger', rest({ roleColors: { danger: 'green' } }, 'interactive.destructive.fill.rest').split('.')[0]!, 'green'],
+    ['destructiveAnchorStep', rest({ destructiveAnchorStep: 700 }, 'interactive.destructive.fill.rest'), 'danger.700'],
+    ['status.danger', String(Math.round(rgbToOklch(hexToRgb(roles(made(GRAY, { status: { danger: { l: 0.5, c: 0.15, h: 350, chroma: 0.15 } } }), 'light')['interactive.destructive.fill.rest']!.hex)).h!)), '350'],
+    ['an authored rest', rest({ overrides: { light: { 'interactive.primary.fill.rest': { palette: 'primary', step: '600' } } } }), 'primary.600'],
+  ];
+  const lost = OWN.filter(([, got, want]) => got !== want);
+  ok(OWN.length === 10 && lost.length === 0, `#5976 gray hero (d): a color the brand sets itself wins over the default (lost: ${lost.map(([n, g, w]) => `${n} ${g} (want ${w})`).join('; ') || 'none'})`);
+}
 
 // ------------------------------------------------------------------- report
 // LAST, after every arm (#3960, #4333). It sat ~640 lines up, so a late arm that failed printed
