@@ -1,21 +1,20 @@
 /**
- * The plugin's component catalog (UI redesign S8.1): computed here, in the iframe entry, from the definitions the
- * plugin bundles, and provided to the shared studio UI before it boots (`entry.ts` imports this module first).
+ * The plugin's component catalog (UI redesign S8.1): provided to the shared studio UI here, in the iframe entry, before it
+ * boots (`entry.ts` imports this module first).
  *
- * WHY HERE AND NOT IN THE STUDIO'S `main.ts`. The catalog used to be computed in `main.ts` behind
- * `PRISM3_HOST === 'figma'`, which removed the reference from the web bundle but not the definition modules it
- * imported: three of them (Button, IconButton and Icon) survived into `apps/studio/dist`, because their top-level code
- * is not provably side-effect-free. Imported from this entry, which only the plugin build reads, they cannot reach the
- * web bundle at all. The computation is the studio's (`catalogOf`), and the web reads the same function's output as
- * generated data (`apps/studio/gen-component-catalog.ts`).
+ * THE GENERATED CATALOG, NOT A COMPUTED ONE (#6130). It used to be computed here, which projected every variant of every
+ * set before the panel could draw, about half of the wait for its first paint and more with each component added. It is the
+ * data the web reads (`apps/studio/gen-component-catalog.ts`), which `test-component-catalog.ts` holds to the definitions,
+ * with the one field that copy leaves out: each definition's Queue tile (`tileGlyph`).
  *
- * Computed ONCE: the definitions are compiled in and brand-invariant, so the catalog cannot change while the plugin
- * is running.
+ * WHY HERE AND NOT IN THE STUDIO'S `main.ts`. The tiles come from the definitions, and a reference to `componentDefs` in
+ * `main.ts`, even behind `PRISM3_HOST === 'figma'`, left definition modules in the web bundle: three of them (Button,
+ * IconButton and Icon) survived into `apps/studio/dist`, because their top-level code is not provably side-effect-free.
+ * Imported from this entry, which only the plugin build reads, they cannot reach the web bundle at all.
  */
-import { componentDefs, figmaAnatomySet } from '@prism3/engine/components';
-import { catalogOf, provideCatalog, CATALOG_SWAP_TARGET } from '../../../studio/src/state/component-catalog';
-import { leafForDef } from '../file-taxonomy';
+import { componentDefs } from '@prism3/engine/components';
+import { provideCatalog } from '../../../studio/src/state/component-catalog';
+import { COMPONENT_CATALOG_DATA } from '../../../studio/src/state/component-catalog-data';
 
-// Each set's Figma page and file section, from the taxonomy a build places it by (#2700: the page groups the list so).
-const placeOf = (id: string) => { const at = leafForDef(id); return at ? { page: at.leaf.page, section: at.section.header } : null; };
-provideCatalog(catalogOf(componentDefs, (d) => figmaAnatomySet(d, { swapTarget: CATALOG_SWAP_TARGET }), placeOf));
+const tiles = new Map(componentDefs.map((d) => [d.id, d.tileGlyph ?? null]));
+provideCatalog(COMPONENT_CATALOG_DATA.map((e) => ({ ...e, glyph: tiles.get(e.id) ?? null })));
