@@ -47462,6 +47462,13 @@ arm: {
       swap('packages/engine/schema/token-contract.json', [[/^  "contractVersion": "[^"]+"/m, '  "contractVersion": "40.2.0"'],
         [/("path": "icon\.size\.xs",\s+"replacedBy": "icon\.size\.2xs",\s+"since": ")[^"]+/, `$1${PENDING_SINCE}`]]);
       swap('packages/engine/schema/component-contract.json', [[/^  "componentContractVersion": "[^"]+"/m, '  "componentContractVersion": "30.4.1"']]);
+      // Only the replay's own notes declare a class: a real note pending in the tree (a breaking one, #4525) would
+      // otherwise set the number this arm types.
+      for (const f of readdirSync(join(clone, 'packages/engine/changes')).filter((n) => n.endsWith('.md') && n !== 'README.md')) {
+        const p = `packages/engine/changes/${f}`, text = readFileSync(join(clone, p), 'utf8');
+        const bare = text.replace(/^(?:token|component)-contract: \w+\n/gm, '');
+        if (bare !== text) put(p, bare);
+      }
       put('packages/engine/changes/replay-main-breaking.md', '---\nengine: minor\ntoken-contract: breaking\ncomponent-contract: additive\n---\nThe #5976 replay\'s breaking note.\n');
       put('packages/engine/changes/replay-main-fix.md', '---\nengine: patch\ncomponent-contract: fix\n---\nThe #5976 replay\'s fix.\n');
     }
