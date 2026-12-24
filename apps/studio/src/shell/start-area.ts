@@ -171,7 +171,7 @@ const showsSteps = (lend: StartLend): boolean => PRISM3_HOST === 'figma' && !!le
 export const startFileMoved = (): void => { if (listeners.size) paintSteps(); };
 /** Draw Start afresh, after a choice; with the steps, focus is on the one to do next. */
 export const startChosen = (): boolean => {
-  anotherOpen = false;
+  anotherOpen = adding = false;
   redraw();
   if (stepsOn) document.querySelector<HTMLElement>('.p3-start-step[aria-current] h2')?.focus();
   return stepsOn;

@@ -406,7 +406,7 @@ let fileThemed: boolean | null = null;
 /** The scope control's host (#5563), for Start and Remap. */
 const scopeLend: ScopeLend = { watch: (on) => commit.watchScope(on), select: (id) => commit.selectFrame(id) };
 /** START'S STEPS (#5484, Q-FR1 A). What this window's runs added to the file while Start's steps were the file's, and the origin
- *  of the brand Start loaded last: in a file that already holds a theme that brand isn't in the file, so Start stays as it was. */
+ *  of the brand loaded here last: in a file that already holds a theme that brand isn't in the file, so Start stays as it was. */
 let startDone: StartDone = NOTHING_DONE;
 let startLoaded: typeof provenance.origin | null = null;
 const startRead = (): StartRead => {
@@ -455,7 +455,6 @@ const startLend = (): StartLend => ({
     const first = firstRun();
     home = null;
     loadReplacing(c.input, c.origin, adding);
-    startLoaded = provenance.origin;
     startDone = NOTHING_DONE;
     // Q-FR1 A (#5484): in the plugin the next step is on Start, so the person stays, their focus on it.
     if (PRISM3_HOST === 'figma' && startWaits()) { pageBeforeStart = null; setPage('start'); if (startChosen()) return; }
@@ -1358,6 +1357,7 @@ const loadReplacing = (input: BrandInput, origin: Origin, adding = false): void 
   const failed = stands ? undoFailure : restoreFailure;
   const keep = stands ?? stashForLoad(shownName(brandState), replaceAsks(brandState, provenance, lastApplied, adding));
   loadBrand(input, origin);
+  if (PRISM3_HOST === 'figma') startLoaded = provenance.origin;
   undoLoad = keep;
   undoFailure = failed;
   undoBy = 'load';

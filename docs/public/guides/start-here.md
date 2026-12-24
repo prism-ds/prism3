@@ -50,7 +50,8 @@ If it says "Release build refused" because the checkout is behind, run `git pull
 
 ## 3. Set your brand
 
-1. Under **Start from your brand color**, type your color's hex code, then choose **Start from this color**. The plugin moves to **Theme**. <!-- src: apps/studio/src/shell/start-area.ts@"'Start from this color', adding" -->
+1. Under **Start from your brand color**, type your color's hex code, then choose **Start from this color**. <!-- src: apps/studio/src/shell/start-area.ts@"'Start from this color', adding" -->
+   Start now shows three steps, with the first one done. Choose **Change it in Theme**. <!-- src: apps/studio/src/state/start-steps.ts@"change: 'Change it in Theme'" -->
 2. Open the **Brand** tab. Type a **Brand name**, then a **Token namespace**: one short lowercase word, such as `acme`. It starts every token name. <!-- src: apps/studio/src/domains/brand.ts@"label: 'Brand name', forId".."label: 'Token namespace', forId" -->
 3. Choose **Rename namespace**, then **Rename every token path**. The warning is for a brand already in use. Yours is new, so nothing breaks. <!-- src: apps/studio/src/domains/brand.ts@"action: 'Rename every token path',".."'Rename namespace'" -->
 4. Under **Modes**, tick **Dark**. A brand started from a color has only Light on.
