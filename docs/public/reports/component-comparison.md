@@ -595,6 +595,7 @@ Icon's `name` axis is the icon set itself and is covered by the [icon usage](ico
 |  | button-destructive | false | — |
 |  | button-neutral | false | — |
 |  | sign-in-button | false | — |
+|  | wallet-button | false | — |
 | headingLevel | accordion | 3 | 2, 3, 4, 5, 6 |
 |  | banner | 2 | 2, 3, 4, 5, 6 |
 | height | image | — | — |

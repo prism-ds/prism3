@@ -310,7 +310,7 @@ export const segmentedControlSegment: ComponentDef = {
   },
 
   content: {
-    labelPattern: 'A short noun or noun phrase, one line, parallel with the other options ("List", "Grid"). Not a verb phrase.',
+    labelPattern: 'A short noun or noun phrase, one line, parallel with the other options ("List", "Grid"). Not a verb phrase. A label too long for its option means the design needs a select instead.',
   },
 
   // #5072 (batch 3; names approved 2026-12-07 on #5078). The 2-word budget is the option's own "one or two words". `grow`, as
