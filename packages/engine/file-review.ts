@@ -200,8 +200,8 @@ export const checkDraft = (input: BrandInput): DraftCheck => {
   const { stats, modes } = built;
   const failures: ContrastFailure[] = [];
   for (const mr of modes) {
-    for (const [role, x] of Object.entries(mr.roles)) if (x.min > 0 && x.ratio < x.min) failures.push({ mode: mr.mode, role, ratio: x.ratio, against: x.against, min: x.min });
-    for (const c of mr.tierChecks ?? []) if (c.ratio < c.min) failures.push({ mode: mr.mode, role: c.role, ratio: c.ratio, against: c.against, min: c.min });
+    for (const [role, x] of Object.entries(mr.roles)) if (x.min > 0 && !(x.ratio >= x.min)) failures.push({ mode: mr.mode, role, ratio: x.ratio, against: x.against, min: x.min });
+    for (const c of mr.tierChecks ?? []) if (!(c.ratio >= c.min)) failures.push({ mode: mr.mode, role: c.role, ratio: c.ratio, against: c.against, min: c.min });
   }
   return {
     ok: stats.broken.length === 0 && stats.modePass === stats.modeChecks, refused: null,
