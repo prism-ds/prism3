@@ -527,6 +527,10 @@ transports: A, the file mailbox, and B, the local desktop bridge.
   again the next time its set is checked; one turned back on is adopted, not built twice. Files that use the
   library can't be seen, and the row says so. No executor change. Held by `test-size-removal.ts`, and
   `test-size-removal-table.ts` for what a person can change on a variant: its rows are that table, each run through `main.ts`.
+- ✅ **`stop-run`** (#4994) — an agent's own Stop (`src/agent-stop.ts`), by the run's id, for the runs and at the boundaries a
+  person's Stop has: an update after its set, a style guide after its table. The dispatcher and the bridge answer it at once,
+  ahead of the command it is about. It reaches only a run an agent started: a person's run has no id here. The stopped run's
+  result says `stopped: { by: 'agent', at }`. The mailbox takes one command at a time, so there it arrives after the run.
 - ✅ **`size-usage`** (#5556) — how many instances each size of each component has in the open file, and where
   (`src/size-usage.ts`), so a brand can see which sizes are unused before `componentSizes` turns one off. It never lets a
   size read as unused when a person uses it: slot content, a nested layer changed from its component's, a duplicate of a
@@ -616,7 +620,9 @@ are; `test-layer-scan.ts` holds the two counts equal over one file.
 
 The messages are `layer-scan` (with a `scope`), answered by `layer-scan-progress` and `layer-scan-result` or
 `layer-scan-error`, and `scan-stop`. The result's `own` names the variables and styles that are the open brand's
-(`src/own-bindings.ts`), so the page can leave those alone. It writes nothing.
+(`src/own-bindings.ts`), so the page can leave those alone, and its `targets` is what a value can be matched to: the
+brand's variables and styles in this file (`src/match-targets.ts`). `select-layers` selects the layers that hold one value.
+It writes nothing.
 
 **What a scan reads is chosen first, on screen.** The scope control (`apps/studio/src/shell/scan-scope.ts`) offers
 Selection, This page and Whole file, and the page's frames, where picking one selects it on the canvas. Start's "From this
