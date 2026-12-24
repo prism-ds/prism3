@@ -48104,6 +48104,20 @@ arm: {
   const studioLine = gatesRef.slice(gatesRef.indexOf('npm run test         -w @prism3/studio'), gatesRef.indexOf('npm run build        -w @prism3/studio'));
   ok(JSON.parse(R('apps/studio/package.json')).scripts.test.includes('run-suites') && studioLine.includes('suites.json') && !/the provenance model \(#722\)/.test(studioLine),
     '#4203 the gate reference: studio `npm run test` is described as the suites.json run, not the provenance test file');
+  // #6045: the docs index has one row, with a status it defines, for every numbered doc, and none for a doc that is gone.
+  const docFiles = readdirSync(resolve(HERE, '../../docs')).filter((f) => /^\d\d-.*\.md$/.test(f)).sort();
+  const indexRows = [...R('docs/README.md').matchAll(/^\| \[(\d\d)\]\((\S+?)\) \|.*\| (.+?) \|$/gm)].map(([, n, file, status]) => ({ n, file, status }));
+  const rowFiles = indexRows.map((r) => r.file);
+  const indexGaps = [
+    ...docFiles.filter((f) => rowFiles.filter((r) => r === f).length !== 1).map((f) => `${f} has ${rowFiles.filter((r) => r === f).length} rows`),
+    ...indexRows.filter((r) => !docFiles.includes(r.file) || !r.file.startsWith(r.n)).map((r) => `row ${r.n} points at ${r.file}`),
+    ...indexRows.filter((r) => !['Current', 'Proposal', 'Done'].includes(r.status)).map((r) => `${r.file} is marked "${r.status}"`),
+  ];
+  ok(docFiles.length >= 40 && indexGaps.length === 0, `#6045 docs/README.md: every numbered doc has one row and a known status (${docFiles.length} docs; ${indexGaps.join('; ') || 'none missing'})`);
+  // #6045: the engine README's tool table is the list `mcp.ts` serves.
+  const served = [...R('packages/engine/mcp.ts').matchAll(/^ {4}name: '([a-z_]+)',$/gm)].map((m) => m[1]).sort();
+  const tabled = [...engineReadme.slice(engineReadme.indexOf('| Tool | What it does |')).split('\n\n')[0].matchAll(/^\| `([a-z_]+)` \|/gm)].map((m) => m[1]).sort();
+  ok(served.length >= 8 && tabled.join() === served.join(), `#6045 engine README: the MCP tool table lists the tools mcp.ts serves (served: ${served.join(', ')}; listed: ${tabled.join(', ')})`);
   // #6042: the lane card's table of gates by kind of change names only gates `verify.ts` runs, and it is not empty.
   const card = R('docs/lane-quick-reference.md'), tableAt = card.indexOf('| You changed | Gate ids |');
   const cardIds = [...card.slice(tableAt, card.indexOf('\n\n', tableAt)).matchAll(/`([a-z][a-z0-9-]+)`/g)].map((m) => m[1]);

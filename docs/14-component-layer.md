@@ -1,5 +1,9 @@
 # 14 — The component layer: components as data, materialized without an LLM
 
+> **Status: built, and past this doc (2026-12-23).** The plugin's Update file builds the component sets in
+> Figma, so §3.1's "not presented as a product capability" records August 2026. The architecture in §1 to §3
+> still holds. Today's behavior: [`apps/plugin/README.md`](../apps/plugin/README.md).
+
 > `07` §7 mapped the component library as downstream future work ("mapped now so
 > upstream choices don't foreclose it"). This doc locks the **architectural shape** of
 > that layer, answered from the owner's question (2026-07-03): *could we store
