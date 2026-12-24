@@ -10039,7 +10039,7 @@ for (const host of ['web', 'figma']) {
     const { expectedLanes, outcomeOf, tallyOf, FINGERPRINT } = await import(`file://${join(REPO, '.github/scripts/stall-stress.mjs')}`);
     const yml = readFileSync(join(WORKFLOWS, 'stall-stress.yml'), 'utf8');
     const lanes = expectedLanes(yml);
-    ok(lanes.map((l) => l.lane).join() === '1,2,3,4,5,6', `#4465 tally: stall-stress.yml's matrix declares six lanes (${lanes.map((l) => l.lane).join(' ')})`);
+    ok(lanes.map((l) => l.lane).join() === '1,2,3', `#4465 tally: stall-stress.yml's matrix declares three lanes (${lanes.map((l) => l.lane).join(' ')})`);
     const fx = mkdtempSync(join(realpathSync(tmpdir()), 'p3-tally-'));
     const lay = (names, runsOf) => {
       rmSync(fx, { recursive: true, force: true }); mkdirSync(fx, { recursive: true });
@@ -10052,13 +10052,13 @@ for (const host of ['web', 'figma']) {
     const all = lanes.map((l) => l.name);
     lay(all, () => [pass]);
     const full = tallyOf(fx, lanes);
-    ok(full.problems.length === 0 && full.total.reps === 6, `#4465 tally: six complete lanes tally clean (${full.problems.join('; ') || 'no problems'})`);
-    lay(all.filter((n) => n !== 'runs-4'), () => [pass]);
+    ok(full.problems.length === 0 && full.total.reps === 3, `#4465 tally: three complete lanes tally clean (${full.problems.join('; ') || 'no problems'})`);
+    lay(all.filter((n) => n !== 'runs-3'), () => [pass]);
     const gone = tallyOf(fx, lanes);
-    ok(gone.problems.length === 1 && /lane 4 uploaded no runs-4\//.test(gone.problems[0]) && gone.total.none === 1,
+    ok(gone.problems.length === 1 && /lane 3 uploaded no runs-3\//.test(gone.problems[0]) && gone.total.none === 1,
       `#4465 tally: a lane that uploaded nothing is named and fails the tally, not dropped (${gone.problems.join('; ') || 'no problem raised'})`);
     lay([], () => []);
-    ok(tallyOf(fx, lanes).problems.length === 6, '#4465 tally: with no artifact at all, every lane is named missing');
+    ok(tallyOf(fx, lanes).problems.length === 3, '#4465 tally: with no artifact at all, every lane is named missing');
     lay(all, (l) => (l.lane === 2 ? [] : [pass]));
     ok(tallyOf(fx, lanes).problems.some((p) => /lane 2 ran no repetition/.test(p)), '#4465 tally: a lane whose record holds no repetition is named');
     const fingerprinted = outcomeOf({ code: 1, text: `✗ section 20: ${FINGERPRINT}` });
@@ -10075,7 +10075,7 @@ for (const host of ['web', 'figma']) {
       `#5463 tally: a script-scroll commit wait is a hit whether a task or a frame callback scrolled, and a compositor commit wait is not (${callers.join(' ')})`);
     lay(all, (l) => (l.lane === 2 ? [pass, { ...pass, rep: 2, code: 1, outcome: 'other-fail' }] : l.lane === 1 ? [{ ...pass, code: 1, outcome: 'hit' }] : [pass]));
     const mixed = tallyOf(fx, lanes);
-    ok(mixed.total.hits === 1 && mixed.total.other === 1 && mixed.total.reps === 7,
+    ok(mixed.total.hits === 1 && mixed.total.other === 1 && mixed.total.reps === 4,
       `#4465 tally: a non-fingerprinted exit is not a hit and has its own column (${JSON.stringify(mixed.total)})`);
     // #5308: the tally job runs however the lanes ended. Its `if:` is read from the workflow's own text, the job's block
     // alone, so a `success()` there (a failed or cancelled lane would then skip the tally) fails by name. Planted: that swap.
@@ -29024,7 +29024,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     // Typed: [name, second line, status word, checkbox, held, ⋯]. Theme unchecked with no word (no recount measured it) and
     // no ⋯; Components' order (Banner before Badge), Banner's "+ …", Tag's check line. Tag is due on
     // the brand's settings, the usual reason, so its row names none (#5867).
-    const wantRows = [['Variables and styles', '', null, 'false', false, false], ['Banner', '+ Link, Flush icon button Neutral', 'Added', 'true', false, true],
+    const wantRows = [['Variables and styles', 'Prism3 can’t see edits to variables or styles yet.', null, 'false', false, false], ['Banner', '+ Link, Flush icon button Neutral', 'Added', 'true', false, true],
       ['Badge', '', 'Added', 'true', false, true], ['Tag', '4 of 30 members change', null, 'true', false, true]];
     ok(JSON.stringify(o.rows) === JSON.stringify(wantRows), `${where}: open: each row's name, its line, its status word, its checkbox and its ⋯ (${JSON.stringify(o.rows)})`);
     ok(o.rowH.length === 4 && o.rowH.every((x) => x >= 48), `${where}: open: every row is 48px tall at least (#5867) (${JSON.stringify(o.rowH)})`);
@@ -29541,6 +29541,19 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380]]) {
     const u0 = await s2Read(page);
     ok(u0.themeRow && u0.themeWord === 'Up to date' && u0.chevron === null,
       `${where}: #5198 Theme up to date: its row reads "Up to date" with no chevron, a detail beside it or not (Q5198.7 A) (${JSON.stringify([u0.themeWord, u0.chevron])})`);
+    // #678 (Q-HE4 A): the row says what Prism3 can't see, and, once ticked, that every variable is written; its checkbox is
+    // described by it. The words are typed here (DRAFT). MUTATION: the line drawn only for a theme that is due, or its
+    // ticked half dropped → this arm, by name.
+    const unseen = () => page.evaluate(() => { const r = document.querySelector('.p3-upd-pick[data-id="theme"]'), n = r?.querySelector('[data-p3="update-theme-unseen"]'), b = r?.querySelector('[role="checkbox"]');
+      return [n?.checkVisibility() ? n.textContent : null, !!n && b?.getAttribute('aria-describedby') === n.id, b?.getAttribute('aria-checked') ?? null]; });
+    const v0 = await unseen();
+    await hooks.click(page.locator('.p3-upd-pick[data-id="theme"] [role="checkbox"]'));
+    await settle(page);
+    const v1 = await unseen();
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `678-theme-row-${theme}-${w}.png`) });
+    ok(JSON.stringify([v0, v1]) === JSON.stringify([['Prism3 can’t see edits to variables or styles yet.', true, 'false'],
+      ['Prism3 can’t see edits to variables or styles yet. This update writes all of them, replacing any edit.', true, 'true']]),
+      `${where}: #678 the Theme row says Prism3 can't see edits to variables, "Up to date" or not, and that an update with it writes all of them (${JSON.stringify([v0, v1])})`);
     await closeDrawer();
     // #6017: the last Theme run lacked a font. While it is missing the row says so in place of "Up to date"; once it is here
     // Theme is ticked, and the row says why. The lines are typed here (DRAFT copy).
@@ -35138,6 +35151,12 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
       ok(g.cut.length === 0, `${at}: #4186 no token pill in an Interactive block's header row or a text color table is cut to fit (${g.cut.length ? g.cut.slice(0, 4).join('; ') : 'none'})`);
       // Q5484.3 A: one card for each group, nothing round it; Motion's own frames are its design round's to change.
       // MUTATION: `groupCards` doing nothing (`sections/kit.ts`) → this arm, by name.
+      // #6416: Brand's chip under "View style guide on" is on the pane, so the pane shows through it, in light and dark.
+      // MUTATION: the `.sg-surfstack > .tpill` rule (chrome.css) dropped → this arm, by name.
+      if (place === 'brand') {
+        const chip = await page.evaluate(() => { const e = document.querySelector('[data-p3="preview-body"] .sg-surfstack > [data-p3="token-pill"]'); return e && getComputedStyle(e).backgroundColor; });
+        ok(chip === 'rgba(0, 0, 0, 0)', `${at}: #6416 the token chip under "View style guide on" shows the pane behind it, not the brand's page color (${chip})`);
+      }
       if (place === 'motion') ok(g.framed.length > 0, `${at}: #5484 Motion's preview keeps its frames (${g.cards} grounds)`);
       else if (g.cards) ok(g.framed.length === 0, `${at}: #5484 each group is one card on the pane, with no frame round it (${g.cards} cards; ${g.framed.slice(0, 3).join('; ') || 'no frame'})`);
       if (g.lines.length) {
@@ -35963,7 +35982,8 @@ if (runs('6065')) {
 console.log(`\n#6065 — Updates never says "Up to date" or "Nothing to write" while an edit waits to be counted\n${'='.repeat(78)}`);
 // The plugin's panel, with the host's answers planted as `main.ts` posts them, by the `seq` the panel asked with. Words
 // typed here. Mutations, each failing by name: `counting` always false → `#6065 before the count: …`; `takeCount` not
-// called → `#6065 the count lands: …`; `takeCount` ignoring `touched` → `#6065 a changed checkbox: …`.
+// called → `#6065 the count lands: …`; `takeCount` ignoring `touched` → `#6065 a changed checkbox: …`; `dueCovers = dueSeq`
+// in `main.ts` → `#6172 every recount answered: …`; Check again not noting the failed count (`failedCount`) → `#6172 Check again: …`.
 {
   const where = 'figma light 1280';
   const { ctx, page, errors } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
@@ -36030,6 +36050,29 @@ console.log(`\n#6065 — Updates never says "Up to date" or "Nothing to write" w
     await page.waitForTimeout(300);
     const kept = await read();
     ok(held === 'false' && await box() === 'false' && kept.on === theme && kept.word !== 'Up to date' && kept.why !== 'Nothing to write: the queue is empty.', `#6065 a changed checkbox: ${where}: the answer leaves the person's checkboxes, and Theme is never called up to date (${JSON.stringify([held, await box(), theme, kept])})`);
+    await close();
+    await page.waitForTimeout(400);
+
+    // With no recount out, only the edit's own can make the panel wait.
+    step = 'every recount answered';
+    await answer(await asked(1), false, CLEAN);
+    n = await edit('[data-p3="density-choice-spacious"]');
+    await openIt(CLEAN);
+    const alone = await read();
+    ok(alone.word === 'Checking…' && alone.why === 'Checking your last change…' && alone.empty === null, `#6172 every recount answered: ${where}: an edit still waits for its own count (${JSON.stringify(alone)})`);
+
+    step = 'Check again';
+    await postMsg(page, { type: 'file-due', seq: await asked(n + 1), present: [], theme: false, due: {}, queued: [], error: 'the file could not be read' });
+    await hooks.need(page, '[data-p3="update-check-again"]', WAIT);
+    const k = await count();
+    await hooks.click(page.locator('[data-p3="update-check-again"]'));
+    await postMsg(page, F);
+    await answer(await asked(k + 1), true, F);
+    await page.waitForTimeout(100);
+    await postMsg(page, F);
+    await page.waitForFunction(() => document.querySelector('[data-p3="update-theme-state"]'), null, { timeout: 5000 }).catch(() => {});
+    const again = { ...await read(), button: await page.locator('[data-p3="update-file"]').textContent() };
+    ok(again.differs === 'Differs from the brand' && again.on === 'true' && again.empty === null, `#6172 Check again: ${where}: after a failed count, the open drawer takes the next one, as the button does (${JSON.stringify(again)})`);
     ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
   } catch (e) {
     ok(false, `${where}: #6065 the case stopped at "${step}" — ${stopped(e)}`);

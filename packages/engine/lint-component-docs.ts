@@ -242,6 +242,8 @@ const KIND = (def: ComponentDef, axis: string): 'runtime' | 'authoring' => {
 const KIND_ON_PAGE = { runtime: 'at runtime', authoring: 'once, when authored' } as const;
 /** A content budget's unit as the "What it holds" table spells it (#822). Written here, not read from the emitter. */
 const UNIT_ON_PAGE: Record<string, string> = { words: 'words', chars: 'characters', sentences: 'sentences' };
+/** The same words beside a target of 1 (#5747), typed too. The cell is read whole for a unit, since "characters" holds "character". */
+const UNIT_OF_ONE: Record<string, string> = { words: 'word', chars: 'character', sentences: 'sentence' };
 
 const fail: string[] = [];
 const note = (m: string) => { fail.push(m); };
@@ -431,6 +433,12 @@ for (const def of componentDefs) {
     if (col < 0) { note(`TABLE: out/components/${def.id}.md's \`${place.heading}\` table has no \`${place.column}\` column (header: ${table.header.join(' | ')})`); return; }
     if (!r) { note(`TABLE: out/components/${def.id}.md's \`${place.heading}\` table has no row for \`${row}\``); return; }
     cellChecked++;
+    const budget = path[0] === 'contentModel' && path[3] === 'unit' ? (entry?.contentModel as Record<string, { budget?: { target: number; max?: number } }> | undefined)?.[String(path[1])]?.budget : undefined;
+    if (budget) {
+      const whole = `${budget.target} ${(budget.target === 1 ? UNIT_OF_ONE : UNIT_ON_PAGE)[String(v)] ?? want}${budget.max === undefined ? '' : `, at most ${budget.max}`}`;
+      if (r[col].trim() !== whole) note(`ROUND-TRIP (page cell): ${where(path)} should read ${JSON.stringify(whole)} in the \`${place.column}\` cell of the \`${row}\` row under \`${place.heading}\` in out/components/${def.id}.md (the cell reads ${JSON.stringify(r[col].slice(0, 60))})`);
+      return;
+    }
     const expected = path[0] === 'contentModel' && path[3] === 'unit' ? UNIT_ON_PAGE[String(v)] ?? want
       : path[0] === 'contentModel' ? (typeof v === 'string' ? `\`${want}\`` : want)
       : path[2] === 'requiredOneOf' ? 'one of' : path[2] === 'required' ? (v ? 'yes' : (entry?.props?.[Number(path[1])] as { requiredOneOf?: string } | undefined)?.requiredOneOf ? 'one of' : 'no') : path[2] === 'deprecated' ? (v ? '(deprecated)' : '') : want;

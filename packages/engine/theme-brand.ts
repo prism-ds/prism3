@@ -1206,7 +1206,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     } else if (sf?.floorStep !== undefined && sf?.secondary === undefined) {
       notes.push(`surfaces: the ${mode} contrast floor is set to neutral.${sf.floorStep}.`);
     }
-    // A brand/custom inverse band re-derives ~60 roles against it and flags any that miss (#898);
+    // A brand/custom inverse band re-derives every role on it and flags any that miss (#898);
     // surface it so the author sees the band and its knock-on contrast, same as `base` above.
     if (typeof sf?.inverseBase === 'object') {
       notes.push(`surfaces: the ${mode} inverse band is a brand color (${surfaceLabel(sf.inverseBase)}) — every role on it is re-derived, and any that miss its contrast floor are flagged.`);

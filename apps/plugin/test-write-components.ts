@@ -3539,8 +3539,9 @@ ok(setPage.children.length === 1 && setPage.children[0].type === 'COMPONENT_SET'
 
   // (d) `main.ts` IS WIRED TO IT — source text only, the `(5)` limit above: this sees the call, the arms
   // above see what the call does.
-  ok(/figmaAnatomySet\(materializeForBrand\(\w+, brandInput\)/.test(mainSrc) && /brandInput = restoreInput\(figma\.root\)/.test(mainSrc),
-    '#1605 main.ts projects `materializeForBrand(def, brandInput)`, off its one `restoreInput` read');
+  ok(/figmaAnatomySet\(materializeForBrand\(\w+, brandInput\)/.test(mainSrc) && /const \{ input: brandInput, refused: badBrand \} = brandToBuild\(\);\s+if \(badBrand\) return refuseBrand\(badBrand, sink, def\.id\);/.test(mainSrc)
+    && /const brandToBuild = [^;]*=> \{\s+if \(panel\) return \{ input: panel \};\s+let input[^;]*;\s+try \{ input = restoreInput\(figma\.root\); \}/.test(mainSrc),
+    '#1605 main.ts projects `materializeForBrand(def, brandInput)`, off the one `restoreInput` read in `brandToBuild` (#6076)');
 }
 
 // =============================================================================================
