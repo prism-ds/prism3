@@ -38,8 +38,8 @@ export type Catalog = {
   scriptMode: (id: string) => ScriptModeRef | undefined;
 };
 
-/** What a list calls a right-to-left set (owner decision L7 A): "Text field (right to left)", "Checkbox Group (right to left)". */
-const listed = (codeName: string): string => { const part = codeName.split('.')[1]; return `${displayName(codeName)}${part ? ` ${part}` : ''} (right to left)`; };
+/** What a list calls a right-to-left set (owner decision L7 A): "Text field (right to left)", "Checkbox group (right to left)". */
+const listed = (codeName: string): string => { const part = codeName.split('.')[1]; return `${displayName(codeName)}${part ? ` ${part.toLowerCase()}` : ''} (right to left)`; };
 
 export const catalogFor = (input: BrandInput | null, registry: readonly ComponentDef[] = componentDefs): Catalog => {
   let applied: ReturnType<typeof materializerFor> | undefined;
