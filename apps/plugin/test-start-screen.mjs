@@ -1730,7 +1730,8 @@ console.log('\n8. the built panel is legible in both schemes and both Figma them
 // attributes. One source draws Tokens on both hosts, so the panel answers for the web too.
 //
 // MUTATIONS, each failing here by name: the row's `role` and `aria-labelledby` dropped → `#6336 each row …`; the button's
-// `aria-label` dropped → `#6336 every Confirm …`; the table's `aria-labelledby` dropped → `#6337 …`.
+// `aria-label` dropped → `#6336 every Confirm …`; the table's `aria-labelledby` dropped → `#6337 …`;
+// Tokens' `'h2'` dropped (`main.ts`) → `#6406 …`.
 console.log('\n8b. the file review and the Tokens tables have names (#6336, #6337)');
 {
   const made = spawnSync('npx', ['tsx', 'start-fixture.ts'], { cwd: resolve(HERE, '../studio'), encoding: 'utf8', maxBuffer: 1 << 26 });
@@ -1738,7 +1739,7 @@ console.log('\n8b. the file review and the Tokens tables have names (#6336, #633
     const cdp = await page.context().newCDPSession(page);
     const { nodes } = await cdp.send('Accessibility.getFullAXTree');
     await cdp.detach();
-    return nodes.filter((n) => !n.ignored).map((n) => ({ role: n.role?.value, name: n.name?.value ?? '' }));
+    return nodes.filter((n) => !n.ignored).map((n) => ({ role: n.role?.value, name: n.name?.value ?? '', level: n.properties?.find((p) => p.name === 'level')?.value.value }));
   };
   {
     const { page, errors } = await openPanel();
@@ -1765,9 +1766,13 @@ console.log('\n8b. the file review and the Tokens tables have names (#6336, #633
     for (const tier of ['[data-p3="token-tier-primitive"]', '[data-p3="token-tier-semantic"]']) {
       await hooks.click(page.locator(tier));
       const titles = await page.evaluate(() => [...document.querySelectorAll('table.toktable')].map((t) => t.closest('.psec').querySelector('[data-p3="section-title"]').textContent));
-      const names = (await tree(page)).filter((n) => n.role === 'table').map((n) => n.name);
+      const ax = await tree(page);
+      const names = ax.filter((n) => n.role === 'table').map((n) => n.name);
       ok(titles.length >= 3 && new Set(titles).size === titles.length && JSON.stringify(names).toLowerCase() === JSON.stringify(titles).toLowerCase(),   // the stylesheet sets the titles in capitals
         `#6337 each Tokens table is named by the title above it (${tier.includes('primitive') ? 'Primitives' : 'Semantics'}) — ${JSON.stringify(names)}`);
+      const levels = ax.filter((n) => n.role === 'heading').map((n) => n.level);
+      ok(levels[0] === 1 && levels.length > titles.length && levels.every((l, i) => i === 0 || l <= levels[i - 1] + 1),
+        `#6406 Tokens' headings go down one level at a time (${tier.includes('primitive') ? 'Primitives' : 'Semantics'}) — ${JSON.stringify(levels)}`);
     }
     await page.close();
   }
