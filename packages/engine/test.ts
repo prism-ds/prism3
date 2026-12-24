@@ -59429,18 +59429,18 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
 // EXPECTED IS TYPED, NOT COMPUTED (docs/34). The classic ramps below are the hexes `main` built at faa931a, before
 // this code existed. The owner was shown, on #5976 (comment 7995370903), navy `#5175ba`, pastel rose `#ad5e6b`,
 // chocolate `#9e6a4c` and wine `#c24f63` at step 500. The build then matches each step's EMITTED luminance to the
-// classic step's (`sameLuminanceStep`), which moves a hex by a unit or two in a channel: the held hexes typed below are the
+// classic step's (`matchStep`), which moves a hex by a unit or two in a channel: the held hexes typed below are the
 // build's, written down once, and each step 500 is also held within 1 ΔE of the hex the owner saw. The
 // rules (the brand step is exact, each step keeps its lightness, the ends stay quiet, a gray ramp never moves) are
 // measured here with this file's own color math, never by asking `ramp.ts` what it meant to do.
 //
 // MUTATIONS, each run against this arm, each failing it BY NAME:
-//   · `generateRamp` skips the luminance match (`if (was) return sameLuminanceStep…`) → "keeps its lightness"
+//   · `generateRamp` skips the luminance match (`if (was) return matchStep…`) → "keeps its lightness"
 //   · `shapeOf`'s `weight` is 1 (no fade at the ends)                            → "ends stay quiet"
 //   · `neutralRamp` passes `hold: true`                                          → "gray ramp"
 //   · `brandTheme` passes `hold: true` whatever the setting                      → "classic is main's ramp"
 //   · `shapeOf`'s held target is `chroma` alone (no square-root lift)            → "held is the ramp the owner saw"
-//   · `sameLuminanceStep` is called with side 0 for every step                   → "leftover rounding goes the safe way"
+//   · `matchStep` is called with side 0 for every step                   → "leftover rounding goes the safe way"
 {
   const mk = (id: string, primary: { l: number; c: number; h: number }, extra: object = {}): BrandInput =>
     ({ id, root: 'tds', primary, neutral: { hue: primary.h, chroma: 0.005 }, modes: ['light', 'dark', 'hc-light', 'hc-dark'], ...extra }) as unknown as BrandInput;

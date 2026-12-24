@@ -358,7 +358,7 @@ export const generateRamp = (opts: RampOpts): Step[] => {
    *  What is left over goes the safe way: a step lighter than 500 is read against something darker than itself (a dark
    *  page, a dark label), so it is never darker than the unheld step; a step darker than 500 is read against something
    *  lighter, so it is never lighter. `side` is +1, -1 or 0 for those; 500, the pivot, takes the closest either way. */
-  const sameLuminanceStep = (was: Step, L: number, side: number): Step => {
+  const matchStep = (was: Step, L: number, side: number): Step => {
     const y = luminance(hexToRgb(was.hex));
     const at = hexToRgb(hex(oklchToRgb({ l: L, c: cFor(L), h: hue })));
     const ch = (v: number) => Math.min(255, Math.max(0, v));
@@ -383,7 +383,7 @@ export const generateRamp = (opts: RampOpts): Step[] => {
       // A step the hold does not raise is the unheld step itself, not a re-solved copy of it: a color already at the
       // edge of sRGB has no strength left to hold, and solving it again would only move its hex by rounding.
       const was = unheld?.[i];
-      if (was) return cFor(was.oklch.l) - was.oklch.c < 1e-4 ? was : sameLuminanceStep(was, solveLForLuminance(luminance(was.rgb), hue, cFor, 1, 0), Math.sign(500 - num));
+      if (was) return cFor(was.oklch.l) - was.oklch.c < 1e-4 ? was : matchStep(was, solveLForLuminance(luminance(was.rgb), hue, cFor, 1, 0), Math.sign(500 - num));
       H = hue; C = cFor(L);
     }
     const o: OKLCH = { l: L, c: C, h: H };
