@@ -13323,6 +13323,31 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
     ok(keys(withMono).includes('font-mono') && /--font-mono: "JetBrains Mono"/.test(tw(withMono)),
       '#4806: a brand that names a code face carries font-mono in both exports');
   }
+  // #5998: a font row falls back as the token CSS does. The oracle is typed here: the list the token CSS writes for a
+  // sans face (`packages/tokens/README.md`), a serif and a mono one. Before, each theme wrote one generic name.
+  // BY-NAME MUTATION: read `h.base` in `fontValue` (web-themes.ts) → this arm fails, naming the row.
+  {
+    const { webThemeHandoff, shadcnThemeVars, tailwindThemeCss } = await import('./web-themes');
+    const SANS = 'system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+    const off: string[] = [];
+    const rows: [string, Record<string, unknown>, string, RegExp][] = [
+      ['font-sans', { body: 'Source Sans 3', code: 'JetBrains Mono' }, `"Source Sans 3", ${SANS}`, /--font-sans: (.*);/],
+      ['font-sans', { body: 'Source Serif 4' }, '"Source Serif 4", ui-serif, ', /--font-sans: (.*);/],
+      ['font-mono', { body: 'Inter', code: 'JetBrains Mono' }, '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace', /--font-mono: (.*);/],
+      ['font-sans', { body: ['Lora', 'Helvetica', 'serif'] }, 'Lora, Helvetica, serif', /--font-sans: (.*);/],
+      // the title row (#5990) takes the same list, and a serif title keeps the serif one
+      ['font-heading', { title: 'Playfair Display', body: 'Inter' }, '"Playfair Display", ui-serif, ', /--font-heading: (.*);/],
+      ['font-heading', { title: 'DM Sans', body: 'Inter' }, `"DM Sans", ${SANS}`, /--font-heading: (.*);/],
+      // the web base writes this name already quoted (#6116); quoted again, no browser would find the font
+      ['font-sans', { body: 'Jost*' }, `"Jost*", ${SANS}`, /--font-sans: (.*);/],
+    ];
+    for (const [i, [key, families, want, re]] of rows.entries()) {
+      const h = webThemeHandoff(buildTree(tBrand(`font-list-${i}`, { families })).tree, `font-list-${i}`);
+      const got = [Object.fromEntries(shadcnThemeVars(h))[key] ?? '', re.exec(tailwindThemeCss(h))?.[1] ?? ''];
+      for (const [k, g] of got.entries()) if (want.endsWith(', ') ? !(g.startsWith(want) && g.endsWith(' serif')) : g !== want) off.push(`${k ? 'tailwind' : 'shadcn'} ${key} for ${JSON.stringify(families)}: ${g}`);
+    }
+    ok(off.length === 0, `#5998: the shadcn/ui and Tailwind font rows carry the token CSS's full fallback list, for a sans, a serif, a mono and an authored list (off: ${off.join('; ') || 'none'})`);
+  }
   ok(withCode.typography.composites.some((c: any) => c.group === 'code'), 'a brand with a code face ships the code category');
   ok(!noCode.typography.composites.some((c: any) => c.group === 'code'), 'a brand without one ships NO code category');
   ok(!noCode.typography.typefaces.some((t: any) => t.slug === 'jetbrains-mono'), 'no code binding ⇒ no orphan mono typeface primitive');
@@ -54022,7 +54047,7 @@ arm: {
         { color: translucent, offsetX: dim(0, 'px'), offsetY: dim(1, 'px'), blur: dim(2, 'px'), spread: dim(-1, 'px') },
         { color: '{q.z.veil}', offsetX: dim(0, 'px'), offsetY: dim(4, 'px'), blur: dim(6, 'px'), spread: dim(0, 'px'), inset: true },
       ] });
-    return { brand: 'q', root: 'q', base, overlays: { dark: {} }, cssOnly: {} } as any;
+    return { brand: 'q', root: 'q', base, overlays: { dark: {} }, cssOnly: {}, webBase: base } as any;
   };
   const obj = handoff(true), str = handoff(false);
   const shadowRole = Object.values(TAILWIND_SHADOWS)[0]!;
