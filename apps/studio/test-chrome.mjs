@@ -30603,11 +30603,11 @@ const runRead = (page) => page.evaluate(() => {
       return [r.dataset.p3, r.dataset.id, box ? [box.getAttribute('role'), box.getAttribute('aria-checked'), box.disabled] : null,
         // #5198 slice 3: the tile's drawing, by name: a component's or a row's own (`data-tile`), else a stand-in's glyph.
         (() => { const g = r.querySelector(':scope > .p3-upd-tile svg'); return g?.dataset.tile ?? g?.dataset.glyph ?? null; })(),
-        txt(r.querySelector(':scope > .p3-upd-qtext > :is([data-p3="update-run-setline"], [data-p3="update-held-line"], [data-p3="update-blocked-why"])')),
-        txt(r.querySelector(':scope > .p3-upd-word')), more ? [more.disabled, more.getAttribute('aria-label')] : null, r.dataset.held ?? null];
+        txt(r.querySelector(':scope > .p3-upd-runmain > .p3-upd-qtext > :is([data-p3="update-run-setline"], [data-p3="update-held-line"], [data-p3="update-blocked-why"])')),
+        txt(r.querySelector(':scope > .p3-upd-runmain > .p3-upd-word')), more ? [more.disabled, more.getAttribute('aria-label')] : null, r.dataset.held ?? null];
     }),
     foot: !!d?.querySelector('.p3-upd-foot'), stopIn: d?.querySelector('[data-p3="update-stop"]')?.closest('.p3-upd-runcard')?.dataset.p3 ?? null,
-    heldOpacity: (() => { const r = d?.querySelector('[data-p3="update-run-held"] > .p3-upd-qtext'); return r ? getComputedStyle(r).opacity : null; })(),
+    heldOpacity: (() => { const r = d?.querySelector('[data-p3="update-run-held"] > .p3-upd-runmain > .p3-upd-qtext'); return r ? getComputedStyle(r).opacity : null; })(),
     stop: stop ? [stop.getAttribute('aria-label') ?? txt(stop), stop.disabled, stop.getAttribute('aria-disabled'), txt(stop)] : null,
     go: !!d?.querySelector('[data-p3="update-go"]'),
     live: txt(document.querySelector('[data-p3="update-run-live"]')), liveRole: document.querySelector('[data-p3="update-run-live"]')?.getAttribute('role') ?? null,
@@ -35350,6 +35350,53 @@ const COUNT_6014 = { type: 'panels-clean-result', ok: true, applied: false, draw
   } finally { await ctx.close(); }
 }
 } // 6014
+
+if (runs('6349')) {
+console.log(`\n#6349 — a running row in Updates keeps its set's name in whole words\n${'='.repeat(78)}`);
+// A run past its Theme step, adding two sets, the first one building, its row reading "Updating · 576 of 576 variants" beside the name.
+// EXPECTED is typed here: the name's box is at least as wide as its longest word, measured on its own in the name's font.
+// MUTATION → the whole-words arm, by name: `.p3-upd-runmain` with no `flex-wrap` (chrome.css).
+for (const theme of ['light', 'dark']) for (const w of [1280, 760, 380]) {
+  const where = `6349 figma ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900, scale: SHOTS ? 2 : 1 });
+  let step = 'the run';
+  try {
+    const file = { type: 'file-sets', present: [], setUp: true, queued: ['button-destructive', 'tag'] };
+    await postMsg(page, file);
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    await postMsg(page, file);
+    await hooks.need(page, '[data-p3="update-add-row"]', WAIT);
+    await hooks.click(itemToggle(page, 'theme'), WAIT);
+    await postMsg(page, file);
+    await settle(page);
+    await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+    await postMsg(page, { type: 'apply-result', ok: true, headline: 'ok', summary: 'ok', lines: [] });
+    await settle(page);
+    await postMsg(page, { type: 'component-progress', phase: 'build', done: 576, total: 576, chunkMs: 7 });
+    await hooks.need(page, '[data-p3="update-run-row"][data-state="running"]', WAIT);
+    await settle(page);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `6349-${w}-${theme}.png`) });
+    const rows = await page.evaluate(() => [...document.querySelectorAll('[data-p3="update-run-row"]')].map((r) => {
+      const n = r.querySelector('.p3-upd-setname'), t = r.querySelector('[data-p3="update-run-state"]'), probe = document.createElement('span');
+      Object.assign(probe.style, { position: 'absolute', whiteSpace: 'nowrap' });
+      n.append(probe);
+      const widest = Math.max(...n.firstChild.textContent.split(' ').map((x) => { probe.textContent = x; return probe.getBoundingClientRect().width; }));
+      probe.remove();
+      const a = n.getBoundingClientRect(), b = t.getBoundingClientRect(), box = r.getBoundingClientRect();
+      return { name: n.textContent, word: t.textContent, state: r.dataset.state, whole: a.width >= widest - 0.5, apart: b.left >= a.right || b.top >= a.bottom - 1, inside: b.right <= box.right + 0.5, under: b.top >= a.bottom - 1, left: Math.round(b.left - a.left) };
+    }));
+    const run = rows.find((r) => r.state === 'running');
+    ok(run?.name === 'Button Destructive' && run.word === 'Updating · 576 of 576 variants' && rows.length === 3, `${where}: premise: Button Destructive is being added, with its count (${JSON.stringify(rows)})`);
+    ok(rows.every((r) => r.whole), `${where}: each row's name keeps whole words (${JSON.stringify(rows)})`);
+    ok(rows.every((r) => r.apart && r.inside), `${where}: each row's state sits beside its name or under it, inside the row (${JSON.stringify(rows)})`);
+    ok(w !== 380 || (run.under && run.left === 0), `${where}: at 380 the count goes under the name, from its start (${JSON.stringify(run)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 6349
 
 if (runs('4187')) {
 console.log(`\n#4187 — Color levers at 1280: one picker column, a name that cuts from its start, a ratio on every row of its group\n${'='.repeat(78)}`);
