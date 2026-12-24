@@ -152,8 +152,8 @@ for (const [who, f] of [['plugin', plugin], ['paste', pasted]] as const) {
   const layers = sets.flatMap((s) => membersOf(f, s).flatMap(walk));
   const texts = layers.filter((n) => n.type === 'TEXT'), left = texts.filter((n) => n.textAlignHorizontal !== 'RIGHT');
   ok(texts.length >= 250 && !left.length, `B ${who}: every text is right-aligned (${texts.length - left.length} of ${texts.length})`);
-  // FIGMA PUTS A PINNED LAYER ON A WHOLE PIXEL (measured in #6142's live check), so one placed on a fraction would stand
-  // half a pixel from where the plan put it.
+  // FIGMA SOMETIMES MOVES A PINNED LAYER TO A WHOLE PIXEL when its box is resized, and sometimes leaves it on a half (both
+  // read in #6142's live checks). One that stands on a whole pixel is where the plan put it either way.
   const placed = layers.filter((n) => n.layoutPositioning === 'ABSOLUTE'), between = placed.filter((n) => !Number.isInteger(n.x) || !Number.isInteger(n.y));
   ok(placed.length >= 72 && !between.length, `B ${who}: every layer placed out of the flow stands on a whole pixel (${placed.length})${few([...new Set(between.map((n) => `${n.name} ${n.x},${n.y}`))])}`);
   const own = layers.filter((n) => Object.keys(n.explicitVariableModes as object).length);
