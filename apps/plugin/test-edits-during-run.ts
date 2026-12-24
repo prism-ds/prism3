@@ -344,6 +344,8 @@ console.log('Every layer, at every wait inside its variant (#5890, third review 
     pinned: { does: (n) => { if (n.type === 'COMPONENT') return false; n.constraints = { horizontal: 'MAX', vertical: 'STRETCH' }; return true; }, reads: (n) => n.constraints },
     // Out of the flow. Mutation: `samePlace` always true → `each wait/moved`.
     moved: { does: (n) => { if (n.layoutPositioning !== 'ABSOLUTE') return false; n.x += 41; n.y += 43; return true; }, reads: (n) => [Math.round(n.x), Math.round(n.y)] },
+    // One press of an arrow key. Mutation: a pixel allowed where the parent hasn't changed size → `each wait/nudged`.
+    nudged: { does: (n) => { if (n.layoutPositioning !== 'ABSOLUTE') return false; n.x += 1; return true; }, reads: (n) => Math.round(n.x) },
     unbound: { does: (n) => { const k = Object.keys(n.boundVariables ?? {}).find((x) => !/fills|strokes/.test(x)); if (!k) return false; n.setBoundVariable(k, null); return true; }, reads: (n) => Object.keys(n.boundVariables ?? {}).filter((x) => !/fills|strokes/.test(x)).length },
     // Figma gives the layers inside a swapped instance ids of their own.
     swapped: { does: (n, w) => {
@@ -490,7 +492,7 @@ console.log('Nobody editing, every set (#5890)');
   // no pixel allowed (`d || own ? 1.02 : 0.02`) → `inside a wait`.
   const px = (v: string): number | undefined => { const m = /space\/(\d+)$/.exec(v); return m ? Number(m[1]) * 0.08 : ({ 'icon/size/2xs': 16, 'icon/size/xs': 18, 'icon/size/sm': 20, 'border-width/hairline': 1 } as Record<string, number>)[v]; };
   const LABEL: Record<string, number> = { small: 39, medium: 45, large: 58 };
-  for (const [least, how] of [[1, ''], [1.75, ''], [2.25, ''], [2.25, ', each write'], [1.75, ', inside a wait']] as const) {
+  for (const [least, how] of [[1, ''], [1.75, ''], [2.25, ''], [2.25, ', each write'], [1.75, ', inside a wait'], [1, ', label widths in fractions'], [1.75, ', label widths in fractions, inside a wait']] as const) {
     const at = (density: string): AnatomyPlan[] => figmaAnatomySet(materializerFor({ id: 'x', primary: { l: 0.55, c: 0.15, h: 262 }, neutral: { hue: 262, chroma: 0.008 }, density, buttonMinWidthMultiplier: least } as never)(componentDefs.find((d) => d.id === 'button')!), { swapTarget: SWAP_TARGET })
       .filter((p) => p.coord.state === 'pending' && p.coord.surface === 'default');
     const was = at('comfortable'), now = at('compact'), all = [...was, ...now], t: UpdateTarget = { def: 'button', plans: now };
@@ -498,8 +500,9 @@ console.log('Nobody editing, every set (#5890)');
     let pinned = 0;
     for (const m of w.members as any[]) {
       const label = named(m, 'label') as any, spinner = named(m, 'spinner') as any;
-      let grown = how === ', inside a wait' ? 7 : 0;
-      Object.defineProperty(label, 'width', { configurable: true, get: () => LABEL[/size=(\w+)/.exec(m.name)![1]] + grown });
+      const part = how.includes('fractions') ? 0.37 : 0;
+      let grown = how.endsWith('inside a wait') ? 7 + part * 2 : 0;
+      Object.defineProperty(label, 'width', { configurable: true, get: () => LABEL[/size=(\w+)/.exec(m.name)![1]] + part + grown });
       const style = label.setTextStyleIdAsync;
       Object.defineProperty(label, 'setTextStyleIdAsync', { configurable: true, writable: true, enumerable: false, value: async (id: string) => { await style.call(label, id); grown = 0; } });
       if (spinner?.constraints?.horizontal === 'CENTER') { pinned++; spinner.x = label.x + (label.width - spinner.width) / 2; spinner.y = label.y + (label.height - spinner.height) / 2; }
