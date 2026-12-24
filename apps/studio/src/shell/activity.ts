@@ -102,6 +102,8 @@ export const OP_TITLE: Readonly<Record<OpKey, string>> = {
   override: 'Color override',
   // #5329 Q5316.1 A (approved title): the agent's node writes (`set-properties`, later `swap-instances` and `restyle-text`), one row.
   layeredits: 'Layer edits',
+  // #5563 R2 A: the rail area's name.
+  remap: 'Remap',
 };
 /** #3326 PR 2 (Q3326.4 A): each row's title, Update file's run among them (the approved renders' words). */
 export const ROW_TITLE: Readonly<Record<RowKey, string>> = { ...OP_TITLE, update: 'Update file' };
@@ -1064,7 +1066,8 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
         rec.result = resultOf(n, rec.t ?? now());
         keep(k, rec.result);
         // #5198 slice 5: a result opens nothing, a failure neither (History is a read-only list; its row says it).
-        landed.set(k, n.state === 'bad' ? kindOf(false, n.verdict, n.failed) : 'ok');
+        // #5563: Remap's page shows its own result, so the Updates button says nothing of it.
+        if (k !== 'remap') landed.set(k, n.state === 'bad' ? kindOf(false, n.verdict, n.failed) : 'ok');
         said.push(finishLine(k, n));
         if (!n.agent) pendingEnds.push({ k, kind: n.state === 'bad' ? kindOf(false, n.verdict, n.failed) : 'ok' });
         continue;
@@ -1182,7 +1185,7 @@ export const mountActivity = (opts: { readonly lend: ActivityLend; readonly now?
   seed();
   return {
     history: body, live,
-    state: () => ({ running: runningNow(last), unseen: unseenNow(), word: wordNow() }),
+    state: () => ({ running: runningNow(last) - (last.ops.remap.state === 'running' ? 1 : 0), unseen: unseenNow(), word: wordNow() }),
     watch: (fn) => { watchers.add(fn); cleanups.push(() => watchers.delete(fn)); },
     // A row opened by its toggle keeps its enter mark until its next repaint; History shown again draws it as it was, so
     // the mark goes as the tab shows (#3150: a redraw does not replay an expand).

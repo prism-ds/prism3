@@ -624,6 +624,11 @@ The messages are `layer-scan` (with a `scope`), answered by `layer-scan-progress
 brand's variables and styles in this file (`src/match-targets.ts`). `select-layers` selects the layers that hold one value.
 It writes nothing.
 
+**Remap writes what was matched** (`src/remap-apply.ts`), on `remap-apply`: a named version first, then each layer once, read
+again just before so that one edited since the scan is left alone. It holds the file as every write does, pauses as a scan does,
+and stops after the layer in hand on `remap-stop`. It answers with `remap-progress`, then one `remap-result`, which is also its row
+in History: what changed, what did not, and why. Instances are never touched.
+
 **What a scan reads is chosen first, on screen.** The scope control (`apps/studio/src/shell/scan-scope.ts`) offers
 Selection, This page and Whole file, and the page's frames, where picking one selects it on the canvas. Start's "From this
 Figma file" uses it, and so does Remap. Selection stands while something is selected and This page when nothing is; Whole file
@@ -632,8 +637,8 @@ with `scan-scope`: names, types and sizes, now and as the selection moves, and n
 until Scan is pressed, and the control states no layer count. `select-frame` selects a picked frame.
 
 **Remap's page is in the development build only.** `apps/studio/src/shell/remap.ts` is the rail's seventh area, after Docs:
-the scope control, the scan with Stop, and the found list. It can't match or apply yet, so `PRISM3_DEV` guards its rail
-entry (`shell/pages.ts`) and its page (`shell/frame.ts`, `main.ts`), esbuild drops both from the two releases, and
+the scope control, the scan with Stop, the matches with their preview, Apply with Stop, and the result. `PRISM3_DEV` guards its rail
+entry (`shell/pages.ts`) and its page (`shell/frame.ts`, `main.ts`), and the write itself (`src/main.ts`). esbuild drops them from the two releases, and
 `lint-release-bundle.ts` fails by name (`dev-remap-tile`, `dev-remap-page`) if either comes back. Shipping it is taking
 those guards out. With seven areas the rail tightens its tiles below 466px (`rail.ts` `fit`), so they all fit at 380 × 420.
 

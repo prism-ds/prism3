@@ -122,9 +122,10 @@
     { "file": "test-late-links.ts", "floor": 37, "shard": 1 },
     { "file": "test-main-thread.ts", "floor": 22, "shard": 2 },
     { "file": "test-file-records.ts", "floor": 7, "shard": 2 },
-    { "file": "test-scan-scope.ts", "floor": 19, "shard": 2 },
+    { "file": "test-scan-scope.ts", "floor": 25, "shard": 2 },
     { "file": "test-own-bindings.ts", "floor": 7, "shard": 2 },
     { "file": "test-match-targets.ts", "floor": 9, "shard": 2 },
+    { "file": "test-remap-apply.ts", "floor": 21, "shard": 2 },
     { "file": "test-docs-parts.ts", "floor": 40, "shard": 4 },
     { "file": "test-component-read.ts", "floor": 42, "shard": 1 },
     { "file": "test-component-status.ts", "floor": 41, "shard": 1 }

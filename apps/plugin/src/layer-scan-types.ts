@@ -39,3 +39,23 @@ export type LayerScan = {
   values: ValueRow[];
 };
 export type LayerScanProgress = { pages: number; page: number; layers: number };
+
+/** One of Remap's matches, as the panel asks for it: the value, what held it, the role it becomes, and where. `was` is the
+ *  variable or style it was on, null when it was typed in; `to` is a variable's id, or a style's for text and effects. */
+export type RemapRef = { id: string; fields: string[]; at?: [number, number] };
+export type RemapEdit = { category: Exclude<ValueCategory, 'paint'>; value: ValueRow['value']; was: string | null; to: string; refs: RemapRef[] };
+/** Why a value stayed as it was. `detail` is a font's name, or what Figma said. */
+export type RemapMiss = { why: 'font' | 'changed' | 'style' | 'gone' | 'refused'; detail: string | null; layers: number };
+export type RemapResult = {
+  /** The version saved first; null when there was nothing to write. */
+  version: string | null;
+  /** Layers that changed; layers a match named that did not change at all; and layers that changed in part. */
+  changed: number; unchanged: number; partly: number;
+  /** Layers a stopped run never reached. */
+  notReached: number;
+  stopped: boolean;
+  /** Most layers first. A layer is counted once under each reason it has. */
+  misses: RemapMiss[];
+};
+/** A run's result as the page shows it: `left` are the layers no match named and those a stopped run never reached. */
+export type RemapShown = Omit<RemapResult, 'misses'> & { left: number; misses: { what: string; detail: string; layers: number }[] };
