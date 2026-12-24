@@ -1999,11 +1999,12 @@ const writeComponentSet = async (
   // layer written so far is read first, so an edit made during the wait is told from Prism3's own writes.
   const during = opts.update?.during?.edits;
   const asked = async <T,>(wait: () => Promise<T>, styled?: unknown): Promise<T> => { during?.still(); try { return await wait(); } finally { during?.woke(styled); } };
-  // A font stays loaded for the run, so each face is waited for once. One that is refused is asked for again, and reported.
+  // A font stays loaded for the run, so an update waits for each face once: a build's host does so itself (`fontLoader`,
+  // #6121). One that is refused is asked for again, and reported.
   const faces = new Set<string>();
   const loadFace = async (f: { family: string; style: string }): Promise<void> => {
     const key = `${f.family}|${f.style}`;
-    if (faces.has(key)) return;
+    if (during && faces.has(key)) return;
     await asked(() => api.loadFontAsync(f));
     faces.add(key);
   };
