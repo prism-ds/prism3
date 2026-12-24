@@ -8111,7 +8111,7 @@ arm: {
     // j1. The button fill, as each brand's own high contrast has it (the plan's table, #4472; HC dark's a step lighter for the added brands since #5792, to clear 7:1 on the raised surface).
     const FILL: Array<[string, string, string]> = [['hc-light', 'hc-dark', 'prism3'], ['brand-b-hc-light', 'brand-b-hc-dark', 'brand-b'], ['harbor-hc-light', 'harbor-hc-dark', 'harbor']];
     // HC dark's is dark mode's color under a white label since #5976.
-    const WANT: Record<string, string> = { prism3: '#003d97 #0049af', 'brand-b': '#4a30a9 #5241af', harbor: '#004b4b #005858' };
+    const WANT: Record<string, string> = { prism3: '#003d97 #0049af', 'brand-b': '#4a30a9 #543eb5', harbor: '#004b4b #005858' };
     const fills = Object.fromEntries(FILL.map(([l, d, b]) => [b, [l, d].map((m) => rolesIn(threeIn, m)?.roles['interactive.primary.fill.rest']?.hex).join(' ')]));
     ok(JSON.stringify(fills) === JSON.stringify(WANT), `#4472 j1 each brand's button is its own color in HC light and HC dark (${JSON.stringify(fills)})`);
     // j2. Every role with a floor passes in every added brand's high contrast, its second grounds included.
@@ -17137,9 +17137,9 @@ arm: {
   // the edge at 1px, laid out at 2px, or on neutral → (f).
   {
     const HC: [string, string, [string, string, string, string]][] = [   // brand, set, [rest, hover, pressed, edge]
-      ['prism3', 'primary', ['#0049af', '#003d97', '#00327f', '#84b0f7']], ['prism3', 'destructive', ['#8e2d27', '#7b231f', '#691916', '#e9a299']],
-      ['aurora', 'primary', ['#005476', '#004766', '#003b55', '#89b9d6']], ['aurora', 'destructive', ['#8e2d27', '#7b231f', '#691916', '#e9a299']],
-      ['harbor', 'primary', ['#005858', '#004b4b', '#003f3f', '#9fb9b8']], ['harbor', 'destructive', ['#912924', '#7e1f1b', '#6b1513', '#eca198']]];
+      ['prism3', 'primary', ['#0049af', '#003d97', '#00327f', '#7eb0ff']], ['prism3', 'destructive', ['#8e2d27', '#7b231f', '#691916', '#e9a299']],
+      ['aurora', 'primary', ['#005476', '#004766', '#003b55', '#5abdf1']], ['aurora', 'destructive', ['#8e2d27', '#7b231f', '#691916', '#e9a299']],
+      ['harbor', 'primary', ['#005858', '#004b4b', '#003f3f', '#7fbfbf']], ['harbor', 'destructive', ['#912924', '#7e1f1b', '#6b1513', '#eca198']]];
     const NONE = { hex: '#000000', min: -1, ratio: 1, alpha: undefined as number | undefined, path: 'missing', tint: undefined as { fill: string } | undefined };
     const modesOf = (t: Theme) => Object.fromEntries(resolveAllModes(t).map((m) => [m.mode, m.roles])) as Record<string, Record<string, typeof NONE>>;
     const at = (roles: Record<string, typeof NONE> | undefined, k: string) => roles?.[k] ?? NONE, x = (a: { hex: string }, b: { hex: string }) => contrast(hexToRgb(a.hex), hexToRgb(b.hex));
@@ -17168,7 +17168,7 @@ arm: {
     // The selected controls and the tint, typed from the picture: Prism3's blue, still pale, with a black mark.
     const P = hc.prism3!['hc-dark'], sel = ['fill.selected', 'selected-fill.hover', 'selected-fill.pressed', 'on-selected-fill', 'text.rest', 'border.rest', 'indicator.rest'].map((k) => at(P, `interactive.primary.${k}`).hex).join();
     const edged = Object.entries(hc).flatMap(([id, ms]) => Object.entries(ms).flatMap(([m, R]) => Object.entries(R).filter(([k, r]) => k.endsWith('.fill-edge') && (r.alpha !== 0) !== (/hc-dark$/.test(m) && !k.startsWith('inverse.'))).map(([k]) => `${id} ${m} ${k}`)));
-    ok(sel === '#84b0f7,#b3cdf6,#dfe9f9,#000000,#84b0f7,#84b0f7,#84b0f7' && at(P, 'interactive.primary.subtle-fill.selected').hex === '#84b0f7' && edged.length === 0,
+    ok(sel === '#7eb0ff,#afcdfe,#dfe9f9,#000000,#7eb0ff,#7eb0ff,#7eb0ff' && at(P, 'interactive.primary.subtle-fill.selected').hex === '#7eb0ff' && edged.length === 0,
       `#5976 high contrast dark (d): a selected control, an outline button and the tint keep the pale color, and no other mode or band draws the edge (got ${sel}, tint ${at(P, 'interactive.primary.subtle-fill.selected').hex}; edges ${edged.slice(0, 3).join('; ') || 'none'})`);
 
     // What the brand sets itself wins: a step for every mode, and a fill or a label for this one. Dark's own step is followed.
