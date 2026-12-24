@@ -9,7 +9,7 @@ When they already match, its row is unchecked and reads "Up to date". Check it t
 If the last run left text styles out because it couldn't use a font, the row names the font instead, and the theme is due again once the font is installed. <!-- src: apps/studio/src/state/update-file.ts@"themeFontsMissing: (f"#eb4ba875 -->
 It is in the Figma plugin only: the web Studio has no file to write to. <!-- src: apps/studio/src/shell/bar.ts@"/** Update file, the"#1bd757c2 -->
 
-Each run checks the file first and writes only once nothing conflicts, or once you have chosen what happens to each conflict. <!-- src: apps/plugin/src/apply-theme.ts@"// THE COLLISION CHOICE".."async () => {"#152d80cb --> <!-- src: apps/plugin/src/preflight.ts@"export const preflightApply".."};"#328537d5 -->
+Each run checks the file first and writes only once nothing conflicts, or once you have chosen what happens to each conflict. <!-- src: apps/plugin/src/apply-theme.ts@"// THE COLLISION CHOICE".."async () => {"#069ba664 --> <!-- src: apps/plugin/src/preflight.ts@"export const preflightApply".."};"#328537d5 -->
 A brand larger than 100 kB, usually one with a very large icon set, can't be saved in a Figma file, so the run stops and says its size before it writes anything. <!-- src: apps/plugin/src/brand-size.ts@"/** The size of a brand the file can't store"#7a82f865 -->
 The rest of the Queue, and how a run works, is in [Update a Figma file](update-a-file-safely.md).
 
@@ -46,8 +46,6 @@ The variables the plugin writes match the ones the engine emits for the same bra
 | `⚠ N misses` | The theme named a variable this file does not have, so something did not bind. <!-- src: apps/plugin/src/apply-summary.ts@"export const applyHeadline".."if (misses > 0) return" --> |
 | `✗ N conflicts` | Nothing was written. See below. <!-- src: apps/plugin/src/apply-summary.ts@"export const conflictHeadline".."`✗ ${conflicts} conflict" --> |
 | `✗ write failed` | Figma refused a write partway through. The detail holds Figma's message. <!-- src: apps/plugin/src/apply-summary.ts@"export const APPLY_FAILED_HEADLINE" --> |
-
-*[Screenshot placeholder: History after a clean theme write.]*
 
 ## What makes it refuse
 

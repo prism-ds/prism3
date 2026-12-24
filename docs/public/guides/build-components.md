@@ -38,8 +38,6 @@ A new set's description in Figma is its one-line summary from the engine, then a
 Each icon is its own component, and its description says what the icon is for, then a "Keywords:" line, so searching the assets panel for a word such as "trash" finds the delete icon. <!-- src: packages/engine/icon-slots.ts@"export const KEYWORDS_LABEL" --> <!-- src: packages/engine/icon-slots.ts@"  delete: { brief" -->
 When that text changes, Update file rewrites a description Prism3 wrote, and keeps one you changed. On a set Prism3 built before it recorded its descriptions, Update file can't tell the two apart and rewrites it. <!-- src: apps/plugin/src/write-components.ts@"/** A COMPONENT / COMPONENT_SET".."*  on an existing set"#5dbe8574 -->
 
-*[Screenshot placeholder: the Components area with a family ticked, and the Updates drawer's Components group.]*
-
 ## Read the result
 
 The drawer's receipt says how the run went, such as "Sets added" or "File updated". <!-- src: apps/studio/src/state/status-strip.ts@"done: { setup: 'File".."fileUpdated: 'File updated" --> Each set's result is in the drawer's History tab: <!-- src: apps/plugin/src/apply-summary.ts@"export const componentHeadline".."return `✓ built ${added"#5f523e92 -->

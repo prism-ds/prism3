@@ -21,7 +21,8 @@
  *   · every guide renders: 200, HTML, its `<h1>` is the `.md`'s `#` line, and its text has no markdown left in it;
  *   · every link on every guide page resolves over HTTP, and a `#fragment` names an id on the page it points at;
  *   · the guide list in each page's nav is `index.md`'s numbered list, in its order;
- *   · each screenshot placeholder is a captioned frame, and each `>` line a labeled plugin message;
+ *   · each `>` line is a labeled plugin message;
+ *   · no file the site build writes under `/docs` holds a stand-in for a picture (#5983), read off the built files;
  *   · the site build (`build-site.mjs`, run here as a child process) writes the same bytes the dev server answers,
  *     and neither serves the `_page.html` template.
  * Mutations this fails by name: the table branch removed from `renderMarkdown` → `guides/<name>.html has no markdown
@@ -33,6 +34,9 @@
  * written`; "On this page" not drawn → `draws "On this page" from its N ## heading(s)`;
  * Previous and Next swapped → `Previous and Next follow index.md's order`; the bold pass closing inside `***` →
  * `article tags nest well formed` (build-components).
+ *
+ * A frame put back in the page template, or a `[Screenshot placeholder: …]` line in a guide → `no built page holds an empty
+ * picture frame`, naming the file.
  *
  * AGENT ENTRY POINTS (#5171). `/llms.txt` and `/llms-full.txt` are drawn from `docs/public/llms.txt` and the pages it
  * links. The oracle is those files, read here: every relative link in `docs/public/llms.txt` is looked for under `/docs/`
@@ -164,9 +168,6 @@ try {
     ok(!left && !html.includes('<!--'), `guides/${n}.html has no markdown left in its text`, left ? `found "${left[0].trim()}" in …${text(html).slice(Math.max(0, (left.index ?? 0) - 60), (left.index ?? 0) + 60).replace(/\s+/g, ' ')}…` : 'an HTML comment reached the page');
     const crumb = /<span class="crumb">([\s\S]*?)<\/span>/.exec(html)?.[1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim() ?? '';
     ok(crumb === (n === 'index' ? '/ Guides' : `/ Guides / ${h1}`), `guides/${n}.html's breadcrumb names the page`, `got "${crumb}"`);
-    const shots = [...md.matchAll(/^\*\[Screenshot placeholder: (.+)\]\*$/gm)].map((m) => m[1]);
-    const frames = [...html.matchAll(/<figure class="shot">[\s\S]*?<figcaption>([\s\S]*?)<\/figcaption><\/figure>/g)].map((m) => m[1].toLowerCase());
-    ok(frames.length === shots.length && shots.every((c, i) => frames[i] === c.toLowerCase()), `guides/${n}.html draws its ${shots.length} screenshot placeholder(s) as captioned frames`, `captions ${JSON.stringify(frames)}`);
     const items = (md.replace(/<!--[\s\S]*?-->/g, '').match(/^(?:-|\d+\.) /gm) ?? []).length;
     const lis = ((/<main[\s\S]*?<\/main>/.exec(html)?.[0] ?? '').match(/<li>/g) ?? []).length;
     ok(lis === items, `guides/${n}.html draws its ${items} list item(s) as list items`, `got ${lis} <li>`);
@@ -284,6 +285,11 @@ try {
     const built = join(HERE, 'public', f);
     ok(existsSync(built) && readFileSync(built).equals((await get(`/${f}`)).body), `#5171: the site build writes public/${f}, byte for byte what the dev server answers`);
   }
+  // #5983: a page with no picture yet carries none, rather than a frame saying one is coming. Every text file the build
+  // wrote under /docs is read, the markdown agents fetch included.
+  const builtDocs = readdirSync(join(HERE, 'public/docs'), { recursive: true }).map(String).filter((f) => /\.(html|md|txt)$/.test(f));
+  const framed = builtDocs.filter((f) => /screenshot (to come|placeholder)/i.test(readFileSync(join(HERE, 'public/docs', f), 'utf8')));
+  ok(names.every((n) => builtDocs.includes(join('guides', `${n}.html`))) && framed.length === 0, `no built page holds an empty picture frame ("Screenshot to come"): ${builtDocs.length} files read`, framed.join(', '));
   ok(!existsSync(join(HERE, 'public/docs/guides/_page.html')), 'the site build does not publish the _page.html template');
 
   const other = await get('/index.html');
