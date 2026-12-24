@@ -23,6 +23,9 @@ two of the answers changed the build, one column and the pressed control below.
   executor change.
 - **The control keeps its hover color while pressed.** Neither control has a pressed outline, so on the pressed fill the rest
   one read 1.95:1 on one corpus brand. The hover one clears 3:1 on every brand and mode, measured in `test.ts`. The error
-  outline stays low there, and the tile's own outline carries it.
+  outline stays low there, and the tile's own outline carries it. A checked checkbox in dark is the one other exception: its fill is
+  the solid button's hover fill, which #6021 made darker and the owner let drop to 2:1 (Q5792.8 B). It reads 2.53:1 at the lowest.
+- **A listed PR's own note stopped `lint-push-base`.** Its replay adds a note named after a PR that `TOOK_A_NUMBER` lists, this one.
+  With that note already in the tree nothing is added, and the replay fails. The replay now removes the note first.
 - **Sizes a brand turns off.** The group joins the Sizes setting as the two groups it copies do, and the tile follows it.
 - **The control never draws its own ring.** The tile owns focus, so the nested control stays at rest there.
