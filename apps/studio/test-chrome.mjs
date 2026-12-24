@@ -23670,7 +23670,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
       group: !!document.querySelector('[data-p3="update-row-panels"]'), consequence: !!document.querySelector('[data-p3="clean-consequence"]') }));
     ok(canon(count) === canon({ type: 'panels-clean', confirm: false })
       && canon(cl.rows) === canon([['Checkbox', 'Usage panel · panels are off in Docs', 'Panels off'], ['Slider', 'Usage panel · panels are off in Docs', 'Panels off']])
-      && cl.note === 'Panels edited by hand stay. Adding usage panels in Docs draws them back.' && cl.rm === 'Remove 30 items' && cl.line === 'Removing 30 of 30 items',
+      && cl.note === 'Panels edited by hand stay. Adding usage panels in Docs draws them back.' && cl.rm === 'Remove 30 items' && cl.line === 'Removing 30 of 30 items. Saves a version first.',
       `${where}: Q3137.7 A, #5198 slice 4: with panels not added, Clean up counts the drawn panels as it opens, one Usage panels row per set, named as the host names it, and Remove counts the 30 it takes (${JSON.stringify({ count, ...cl })})`);
     // #4927 (owner decision (b), 2026-12-04): the consequence line speaks of styles and variables, so a Clean up holding
     // only usage panels has none. The arm below, with a Styles row, has it once. MUTATION: `cleanConsequenceOf` always
@@ -23716,7 +23716,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
           return [row?.querySelector('.p3-upd-setname')?.textContent ?? null, row?.querySelector('.p3-upd-setline')?.textContent ?? null,
             row?.querySelector('.p3-upd-word')?.textContent ?? null, b.getAttribute('aria-checked'), row?.getAttribute('data-held') ?? null];
         }),
-        master: m?.getAttribute('aria-checked') ?? null, masterText: m?.textContent ?? null, masterCount: m?.querySelector('.p3-upd-count')?.textContent ?? null,
+        why: [...document.querySelectorAll('[data-p3="clean-row-why"]')].map((n) => n.textContent), master: m?.getAttribute('aria-checked') ?? null, masterText: m?.textContent ?? null, masterCount: m?.querySelector('.p3-upd-count')?.textContent ?? null,
         consequence: [...document.querySelectorAll('[data-p3="clean-consequence"]')].map((n) => n.textContent),
         last: [...(document.querySelector('[data-p3="update-body"]')?.children ?? [])].at(-1)?.getAttribute('data-p3') ?? null,
         line: document.querySelector('[data-p3="clean-count-line"]')?.textContent ?? null,
@@ -23732,24 +23732,24 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
         ['color', '3 variables Prism3 no longer writes', '3 stale', 'true', null], ['size', '2 variables Prism3 no longer writes', '2 stale', 'true', null],
         ['Button', '2 canvas labels Prism3 no longer draws', STALE, 'true', null],
         ['Checkbox', 'Usage panel · panels are off in Docs', 'Panels off', 'true', null], ['Slider', 'Usage panel · panels are off in Docs', 'Panels off', 'true', null],
-        ['Elevation', 'Style-guide table Prism3 no longer draws', 'Retired', 'true', null], ['Opacity', 'Style-guide table Prism3 no longer draws', 'Retired', 'true', null],
-        ['Breakpoints', 'Style-guide table Prism3 no longer draws', 'Retired', 'true', null]])
-      && rows.master === 'true' && rows.masterText === 'Remove 41 of 41' && rows.masterCount === '41 of 41'
-      && canon(rows.consequence) === canon(['Deleting a style or variable unbinds any layer that uses it. Nothing outside this theme is touched.']) && rows.last === 'clean-consequence'
-      && rows.line === 'Removing 41 of 41 items' && canon(rows.foot) === canon(['clean-cancel', 'clean-prune-confirm']) && rows.label === 'Remove 41 items'
+        ['Elevation', 'Edited, moved or copied since Prism3 drew it.', null, 'false', null], ['Opacity', 'Edited, moved or copied since Prism3 drew it.', null, 'false', null],
+        ['Breakpoints', 'Edited, moved or copied since Prism3 drew it.', null, 'false', null]])
+      && rows.master === 'true' && rows.masterText === 'Remove 38 of 41' && rows.masterCount === '38 of 41' && canon(rows.why) === canon(['Edited', 'Edited', 'Edited'])
+      && canon(rows.consequence) === canon(['Deleting a style or variable unbinds any layer that uses it.']) && rows.last === 'clean-consequence'
+      && rows.line === 'Removing 38 of 41 items. Saves a version first.' && canon(rows.foot) === canon(['clean-cancel', 'clean-prune-confirm']) && rows.label === 'Remove 38 items'
       && canon(rows.chevrons) === canon(['Stale variables in color', 'Stale variables in size']) && rows.oneRow && rows.clipped.length === 0 && rows.tab === 'Clean up 41',
-      `${where}: #5198 s4 Clean up rows: the board's groups and rows, each its second line and status word, all checked; "Remove 41 of 41"; the consequence line once, at the end; the foot "Removing 41 of 41 items", Cancel and "Remove 41 items" on one row, none clipped (${JSON.stringify(rows)})`);
-    // Holds: Opacity, size and Slider unchecked.
-    for (const name of ['Opacity', 'size', 'Slider']) {
+      `${where}: #5198 s4 Clean up rows: the board's groups and rows, each its second line and status word, all checked but the three tables somebody changed, marked Edited (#6140); "Remove 38 of 41"; the consequence line once, at the end; the foot "Removing 38 of 41 items", Cancel and "Remove 38 items" on one row, none clipped (${JSON.stringify(rows)})`);
+    // Holds: size and Slider unchecked, and two of the tables ticked, so Opacity alone stays as it opened.
+    for (const name of ['Elevation', 'Breakpoints', 'size', 'Slider']) {
       await hooks.click(page.locator(`[data-p3="clean-pick"][aria-label="${name}"]`));
       await settle(page);
     }
     const held = await list();
     const heldRow = (name) => held.rows.find((x) => x[0] === name);
     const dim = await page.evaluate(() => { const row = document.querySelector('.p3-upd-qrow[data-held="true"]'); return row ? Number(getComputedStyle(row.querySelector('.p3-upd-qtext')).opacity) : null; });
-    ok(held.master === 'mixed' && held.masterText === 'Remove 28 of 41' && held.line === 'Removing 28 of 41 items' && held.label === 'Remove 28 items' && held.tab === 'Clean up 41'
-      && ['Opacity', 'size', 'Slider'].every((n) => heldRow(n)?.[1] === 'Kept · stays for a later clean-up' && heldRow(n)?.[3] === 'false' && heldRow(n)?.[4] === 'true')
-      && heldRow('size')?.[2] === '2 stale' && heldRow('Slider')?.[2] === 'Panels off' && heldRow('Opacity')?.[2] === 'Retired' && dim === 1,
+    ok(held.master === 'mixed' && held.masterText === 'Remove 28 of 41' && held.line === 'Removing 28 of 41 items. Saves a version first.' && held.label === 'Remove 28 items' && held.tab === 'Clean up 41'
+      && ['size', 'Slider'].every((n) => heldRow(n)?.[1] === 'Kept · stays for a later clean-up' && heldRow(n)?.[3] === 'false' && heldRow(n)?.[4] === 'true')
+      && heldRow('size')?.[2] === '2 stale' && heldRow('Slider')?.[2] === 'Panels off' && canon(heldRow('Opacity')) === canon(['Opacity', 'Edited, moved or copied since Prism3 drew it.', null, 'false', null]) && dim === 1,
       `${where}: #5198 s4 Clean up holds: an unchecked row stays in place, nothing faded (#5770), "Kept · stays for a later clean-up", its status word kept; the master mixed; the foot counts 28 of 41 (${JSON.stringify({ master: held.master, text: held.masterText, line: held.line, dim, rows: held.rows.filter((x) => x[4]) })})`);
     // The slide-over: color's chevron, then Escape back to the list, focus on the chevron that opened it.
     await page.locator('[data-key="clean-open=color"]').focus();
@@ -23765,7 +23765,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     ok(slid.title === 'color' && slid.sum === '3 stale variables'
       && canon(slid.values) === canon([['pds3/color/surface/raised', STALE], ['pds3/color/surface/sunken', STALE], ['pds3/color/ink/muted', STALE]])
       && slid.note === 'A collection is removed as a whole. Keep it with its checkbox.' && slid.boxes === 0 && slid.focus === 'update-slide-back' && !slid.list
-      && slid.foot === 'Removing 28 of 41 items',
+      && slid.foot === 'Removing 28 of 41 items. Saves a version first.',
       `${where}: #5198 s4 Clean up slide-over: a collection's chevron slides over to its stale variables, each its full path and Stale, no checkboxes, the board's note, the foot kept (${JSON.stringify(slid)})`);
     const ms = await measure(page, `${where} / Clean up, a collection`, 'figma', w);
     check(ms, `${where} / Clean up, a collection`, columnOf('figma', w), w === 380 ? INSPECT_NARROW_FLOOR : PLACE_FLOOR, { extra: ['[data-p3="clean-prune-confirm"]'] });
@@ -23794,7 +23794,7 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     await hooks.click(page.locator('[data-p3="update-tab-clean"]'));
     await settle(page);
     const s2b = await sent();
-    const PRUNE = 'prune:true:{"styles":[],"collections":["size"],"modes":[],"furniture":[],"pages":[]}';
+    const PRUNE = 'prune:true:{"styles":[],"collections":["size"],"modes":[],"furniture":[],"pages":[],"also":[]}';
     const PANELS = 'panels:true:["s2"]';
     ok(canon(s2b) === canon([PRUNE, PANELS]),
       `${where}: #4927 Clean up rows: opened again while Remove's removals run, it asks for no dry run beside them (${JSON.stringify(s2b)})`);
@@ -23817,12 +23817,14 @@ for (const [theme, w] of [['light', 1280], ['dark', 1280], ['light', 380], ['dar
     await hooks.click(page.locator('[data-p3="clean-master"]'));
     await settle(page);
     const none = await list();
-    ok(none.master === 'false' && none.rows.every((x) => x[3] === 'false' && x[4] === 'true') && none.label === 'Remove 0 items'
+    ok(none.master === 'false' && none.rows.every((x) => x[3] === 'false' && x[4] === (x[0] === 'Opacity' ? null : 'true')) && none.label === 'Remove 0 items'
       && await page.evaluate(() => document.querySelector('[data-p3="clean-prune-confirm"]')?.disabled === true),
       `${where}: #5198 s4 Clean up master: pressed with every row checked, it holds every row, and Remove is off (${JSON.stringify({ master: none.master, label: none.label })})`);
     await hooks.click(page.locator('[data-p3="clean-master"]'));
     await settle(page);
-    ok((await list()).master === 'true', `${where}: #5198 s4 Clean up master: pressed again, every row is back in`);
+    // #6140: it never ticks a row that may be somebody's. MUTATION: the master's press over `items`, not `plain` → this arm.
+    const back2 = await list();
+    ok(back2.master === 'true' && back2.rows.every((x) => x[3] === (x[0] === 'Opacity' ? 'false' : 'true')), `${where}: #5198 s4 Clean up master: pressed again, every row is back in but the edited table, which only its own tick takes (${JSON.stringify(back2.rows.map((x) => [x[0], x[3]]))})`);
     // #4927 (review nit 2): a prune that fails stops the rest. Remove posts the prune; the host refuses it (`ok:false`, as
     // `main.ts` posts a refusal); no panels and no tables removal follows. MUTATION: `advance` without its stop on a
     // failed prune (`shell/update-file.ts`) → `#4927 Clean up rows: a failed prune stops …`, by name.

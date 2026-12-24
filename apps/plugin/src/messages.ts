@@ -340,7 +340,13 @@ export type PruneGroups = {
   pages?: string[];
   /** #6010: what is stale and stays because layers use it, one sentence each. Never a row: nothing here is removed. */
   kept?: string[];
+  /** #6140, #6415 (Q-HE7 A): the rows that start unticked, by the row's key (`style=<kind>/<name>`, `col=<collection>`,
+   *  `mode=<collection>/<mode>`), each with why. */
+  why?: Record<string, PruneWhy>;
 };
+/** Why a stale item may be a person's, or in use where Prism3 can't see. `edited`: renamed, or a copy (`of`: what it was copied
+ *  from). `published`: other files may use it. `unchecked`: nothing says Prism3 made it. */
+export type PruneWhy = { w: 'edited' | 'published' | 'unchecked'; of?: string };
 
 /** #5198 slice 4: the rows Clean up's checkbox list held out of a delete. One hold is one row: a style (its kind and
  *  name), a collection (its stale variables, or the stranded collection whole: `collections` names both), a mode of a
@@ -353,6 +359,8 @@ export type PruneHold = {
   furniture?: string[];
   /** #5392: an empty former page, by full page name. */
   pages?: string[];
+  /** #6140: the rows with a `why` that a person ticked, by key. The host keeps every other one, whoever confirms. */
+  also?: string[];
 };
 
 /** #5556 — see `update-check`'s `sizes`. */
@@ -611,7 +619,7 @@ export type MainToUi =
     lines: string[];
     /** The cleanup offer (Q412 A, #2816): tables the generator no longer draws that the run left in place, by node id
      *  and name. The page offers them for removal and removes nothing until the designer confirms. Absent when none. */
-    retired?: { id: string; name: string }[] }
+    retired?: { id: string; name: string; /** #6140: from before Prism3 kept a print of it, so it can't be checked. */ unrecorded?: true }[] }
   /** The answer to `style-guide-cleanup` (Q412 A): the tables removed, by node id, and the sentence that says so. */
   | { type: 'style-guide-cleanup-result'; ok: boolean; removed: string[]; summary: string }
   /** The answer to `style-guide-catalog-request` (S11.2). `error` is set, and the catalog empty, when the file could

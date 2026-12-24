@@ -68,7 +68,7 @@ export type HostMessage =
   // #259 — the outcome of a `style-guide` run, its own slot.
   | { kind: 'style-guide-result'; ok: boolean; headline: string; summary: string; stopped?: { done: number; total: number }; lines: readonly string[] | null;
     /** The cleanup offer (Q412 A, #2816): the tables the generator no longer draws that the run left, empty when none. */
-    retired: readonly { id: string; name: string }[] }
+    retired: readonly { id: string; name: string; unrecorded?: true }[] }
   // Q412 A — the confirmed cleanup's outcome: the tables removed, by node id.
   | { kind: 'style-guide-cleanup-result'; ok: boolean; removed: readonly string[]; summary: string }
   // UI redesign S11.2 — the Build style guides page: what the file holds and which tables a run would draw (`error`
@@ -424,7 +424,9 @@ export const pruneGroupsOf = (v: unknown): PruneGroups | null => {
     // #5381: the collections holding only strings, and only booleans (each its tile), optional and dropped alone as above.
     ...(strs(v.stringCollections) ? { stringCollections: v.stringCollections } : {}), ...(strs(v.booleanCollections) ? { booleanCollections: v.booleanCollections } : {}),
     // #5392: the empty former pages, optional and dropped alone as above.
-    ...(strs(v.pages) ? { pages: v.pages } : {}), ...(strs(v.kept) ? { kept: v.kept } : {}) };
+    ...(strs(v.pages) ? { pages: v.pages } : {}), ...(strs(v.kept) ? { kept: v.kept } : {}),
+    // #6140: why a row starts unticked. A reason that doesn't read is still a reason: that row is not checked.
+    ...(rec(v.why) ? { why: Object.fromEntries(Object.entries(v.why).map(([k, x]) => [k, { w: rec(x) && (x.w === 'edited' || x.w === 'published') ? x.w : 'unchecked' as const, ...(rec(x) && typeof x.of === 'string' ? { of: x.of } : {}) }])) } : {}) };
 };
 /** #5198 slice 4: the removable usage panels by set, as `panels-clean-result` carries them. A malformed entry is dropped. */
 const panelSetsOf = (v: unknown): { set: string; name: string; n: number }[] | null =>
@@ -669,9 +671,9 @@ const scopeFacts = (v: unknown): ScanScope | null => {
 };
 const KINDS: readonly StyleGuideKind[] = ['color', 'dimension', 'font', 'text', 'effect', 'gradient', 'grid', 'animation'];
 /** Tables offered for removal: an entry that is not an id and a name is dropped; a malformed list offers nothing. */
-const offered = (v: unknown): { id: string; name: string }[] => (Array.isArray(v) ? (v as unknown[]).flatMap((x) => {
+const offered = (v: unknown): { id: string; name: string; unrecorded?: true }[] => (Array.isArray(v) ? (v as unknown[]).flatMap((x) => {
   const t = (x ?? {}) as Record<string, unknown>;
-  return str(t.id) && str(t.name) && t.id ? [{ id: t.id, name: t.name }] : [];
+  return str(t.id) && str(t.name) && t.id ? [{ id: t.id, name: t.name, ...(t.unrecorded === true ? { unrecorded: true as const } : {}) }] : [];
 }) : []);
 /** The style guide's catalog (S11.2), checked entry by entry: an entry with a field of the wrong type is dropped, and
  *  an item whose table index points at no table reads as one no phase draws (-1), so the page never offers a table
