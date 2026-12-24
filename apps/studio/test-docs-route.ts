@@ -452,6 +452,11 @@ try {
   const apart: string[] = [];
   for (const f of componentFiles) { const at = join(HERE, 'public/docs/components', f); if (!existsSync(at) || !readFileSync(at).equals((await get(`/docs/components/${f}`)).body)) apart.push(f); }
   ok(componentFiles.length >= 220 && apart.length === 0, `the site build writes the components' ${componentFiles.length} files, byte for byte what the dev server answers (floor 220)`, apart.slice(0, 8).join(', '));
+  // The fonts (Q-DS11 A): each file docs.css asks for is served and built, a real woff2, with its license beside it.
+  const asked = [...readFileSync(join(REPO, 'docs/public/docs.css'), 'utf8').matchAll(/url\("([^"]+)"\)/g)].map((m) => m[1]);
+  const faces = await Promise.all(asked.map(async (f) => { const r = await get(`/docs/${f}`), at = join(HERE, 'public/docs', f); return r.status === 200 && r.type === 'font/woff2' && r.body.subarray(0, 4).toString('latin1') === 'wOF2' && existsSync(at) && readFileSync(at).equals(r.body); }));
+  ok(asked.length === 2 && faces.every(Boolean), 'the two fonts docs.css asks for are served, and built', asked.filter((_, i) => !faces[i]).join(', '));
+  ok(['OFL-Inter.txt', 'OFL-JetBrains-Mono.txt'].every((f) => existsSync(join(HERE, 'public/docs/fonts', f))), "each font's license is served beside it");
   const foundations = ['color', 'type', 'space', 'shape', 'motion'].flatMap((p) => ['', '-aurora', '-harbor'].map((b) => `foundations/${p}${b}.html`));
   const off: string[] = [];
   for (const f of foundations) { const at = join(HERE, 'public/docs', f); if (!existsSync(at) || !readFileSync(at).equals((await get(`/docs/${f}`)).body)) off.push(f); }
