@@ -111,11 +111,11 @@
  */
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { boundEvaluates } from '../studio/test-bounded.mjs';
+import { assertBundleFresh, PLUGIN_UI_SOURCE_ROOTS } from '../studio/test-bundle-freshness.mjs';
 import { launchWithoutWebFonts } from '../studio/test-web-fonts-stub.mjs';
 import { firstLineAndWhy, hookGuard } from '../studio/test-hooks.mjs';
 import { watchMarks } from '../studio/panel-marks.mjs';
@@ -171,11 +171,9 @@ const ok = (cond, label) => {
 // #2229: a step that throws fails by name, and the run still reports (`finish`, at the end of the file).
 hooks.net({ ok, finish });
 
-if (!existsSync(UI)) {
-  console.error(`✗ ${UI} is missing — run \`npm run -w @prism3/plugin build\` first.`);
-  console.error('  This suite drives the BUILT panel, so an absent bundle is a setup error rather than a pass.');
-  process.exit(1);
-}
+// The panel is BUILT, so one missing or older than its sources is refused, by name (#2101).
+assertBundleFresh({ repo: join(ROOT, '../..'), bundle: 'apps/plugin/dist/ui.html', roots: PLUGIN_UI_SOURCE_ROOTS, label: 'ui.html freshness',
+  effect: 'this suite would test the old panel', build: 'npm run -w @prism3/plugin build' });
 
 // ---- the static server -----------------------------------------------------------------------
 // Ephemeral port (`listen(0)`), the call `test-smoke.mjs` records: a fixed number collides as

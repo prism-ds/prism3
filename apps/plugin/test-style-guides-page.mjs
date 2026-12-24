@@ -34,11 +34,11 @@
  */
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { boundEvaluates } from '../studio/test-bounded.mjs';
+import { assertBundleFresh, PLUGIN_UI_SOURCE_ROOTS } from '../studio/test-bundle-freshness.mjs';
 import { launchWithoutWebFonts } from '../studio/test-web-fonts-stub.mjs';
 import { hookGuard } from '../studio/test-hooks.mjs';
 import { watchMarks } from '../studio/panel-marks.mjs';
@@ -62,10 +62,9 @@ const ok = (cond, label) => {
   console.error(`  ✗ ${label}`);
 };
 
-if (!existsSync(UI)) {
-  console.error(`✗ ${UI} is missing — run \`npm run -w @prism3/plugin build\` first.`);
-  process.exit(1);
-}
+// The panel is BUILT, so one missing or older than its sources is refused, by name (#2101).
+assertBundleFresh({ repo: join(ROOT, '../..'), bundle: 'apps/plugin/dist/ui.html', roots: PLUGIN_UI_SOURCE_ROOTS, label: 'ui.html freshness',
+  effect: 'this suite would test the old panel', build: 'npm run -w @prism3/plugin build' });
 const server = createServer(async (_req, res) => { res.writeHead(200, { 'content-type': 'text/html' }); res.end(await readFile(UI)); });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const ORIGIN = `http://127.0.0.1:${server.address().port}`;

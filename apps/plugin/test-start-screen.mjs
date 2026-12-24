@@ -45,6 +45,7 @@
  */
 import { chromium } from 'playwright';
 import { boundEvaluates } from '../studio/test-bounded.mjs';
+import { assertBundleFresh, PLUGIN_UI_SOURCE_ROOTS } from '../studio/test-bundle-freshness.mjs';
 import { launchWithoutWebFonts } from '../studio/test-web-fonts-stub.mjs';
 import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
@@ -70,13 +71,10 @@ const ok = (cond, label) => {
 // #2229: a step that throws fails by name, and the run still reports (`finish`, at the end of the file).
 hooks.net({ ok, finish });
 
-let html;
-try {
-  html = readFileSync(UI, 'utf8');
-} catch {
-  console.error('✗ apps/plugin/dist/ui.html is missing — run `npm run -w @prism3/plugin build` first.');
-  process.exit(1);
-}
+// The panel is BUILT, so one missing or older than its sources is refused, by name (#2101).
+assertBundleFresh({ repo: REPO, bundle: 'apps/plugin/dist/ui.html', roots: PLUGIN_UI_SOURCE_ROOTS, label: 'ui.html freshness',
+  effect: 'this suite would test the old panel', build: 'npm run -w @prism3/plugin build' });
+const html = readFileSync(UI, 'utf8');
 
 /** Figma's theme injection, stubbed (§8). With `themeColors: true` Figma marks the iframe's `<html>` with
  *  `figma-light` / `figma-dark` and defines `--figma-color-*` on it before the page's own scripts run. Done
