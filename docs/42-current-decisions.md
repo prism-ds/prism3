@@ -204,7 +204,7 @@ decision recorded there is correct prose forever and is not this file's subject 
 | the dark page starts at neutral 900 and its main text is neutral 050; supporting text in dark aims for 6:1, with the bar still 4.5:1 (Q5792.1 B, .2 B, .3 B) | 2026-12-22 | `docs/06-surface-and-content-color-model.md` §6b | #5792 |
 | raised surfaces in high contrast dark are neutral 850, off a black page and card, and every dark shadow is black at 2.5 times light's strength (Q5792.6 B and F; changes #4131's "reduced" model, not its rule that high contrast dark takes dark's shadow) | 2026-12-22 | `docs/06-surface-and-content-color-model.md` §6b | #5792 |
 | a field the user types into always shows its label; the other value controls can hide it | 2026-12-22 | `docs/28-component-anatomy-schema.md` §5.7.38 | #5577 |
-| a black dark page lifts its menus and dialogs one step above the card, neutral 900 over a 950 card; every other dark page keeps them on the card (Q-BL3.3 A) | 2026-12-23 | `docs/06-surface-and-content-color-model.md` §6b | #5976 |
+| a black dark page lifts its menus and dialogs one step above the card, neutral 900 over a 950 card; its track grays and field edges step up with them; every other dark page keeps them on the card (Q-BL3.3 A, Q-BL3.6 A) | 2026-12-24 | `docs/06-surface-and-content-color-model.md` §6b | #5976 |
 
 ## Known gaps, named rather than silent
 

@@ -333,6 +333,10 @@ step, 950, where no shadow shows on the page.
 - **Every color clears its limit there.** The panel is that mode's contrast floor, as in high contrast dark. In practice
   the success text and icon go one step lighter, and a red brand's danger border. A deep brand color's links and text
   buttons do too, to stay readable on a status background inside a dialog. Button fills don't move.
+- **The tracks step up too** (owner decision Q-BL3.6 A, 2026-12-24). `foreground.secondary` is 850 and `foreground.tertiary`
+  800, or a progress or tab track would be the dialog's own color. A field's or switch's edge must still reach 3:1 drawn
+  on either, so `field.border.*` steps lighter, and so do the danger, warning and success borders a field takes in those
+  states. The status borders are shared, so banners and badges on that page get them as well.
 - **Only a black page.** At 950 the card and menu already stand off the page, and the owner declined to move them. Every
   other dark page keeps its panel on the card.
 - **A brand's own colors win.** An override of `foreground.raised` stays, and one of the card still carries the panel.
