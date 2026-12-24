@@ -615,6 +615,8 @@
    narrow card the pill shrank below its longest segment and broke inside it, per character. The wrap wraps, so the
    badge goes above the pill where the two do not fit side by side. */
 .p3-legacy-card .sg-pills .tpill-wrap { flex-wrap: wrap; }
+/* #6416: the chip under "View style guide on" sits on the pane, not on the brand's card (#6209), so it takes the panel's colors. */
+.sg-surfstack > .tpill { background: transparent; border-color: var(--p3-line-1); color: var(--p3-text-2); }
 /* QA-I2, on Surfaces & fills (S4f): a ratio badge's mark in the chrome's status icon colors, a pass in the success
    icon and a miss in the danger icon, from the chrome theme `preview/badge-marks.ts` stamps on the mark (the one that
    contrasts most with the ground under it). An unstamped mark (no theme reaches 3:1 there) keeps the badge's ink. */
