@@ -3035,7 +3035,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
     const set = page.children.find((c) => c.name === id && c.type === 'COMPONENT_SET') as Node | undefined;
     const defs = (set?.componentPropertyDefinitions ?? {}) as Record<string, { type: string; defaultValue?: unknown }>;
     const props = Object.entries(defs).filter(([, d]) => d.type !== 'VARIANT').map(([k, d]) => `${k.split('#')[0]}:${d.type}`);
-    ok(JSON.stringify(props) === JSON.stringify(['items:SLOT']), `#2649 ${id}: the set carries one SLOT property, items, and no row toggle (${props.join(', ')})`);
+    ok(JSON.stringify(props) === JSON.stringify(['items:SLOT', 'description:BOOLEAN', '↳ description text:TEXT']), `#2649 ${id}: the set carries one SLOT property, items, the description and its switch (#5843), and no row toggle (${props.join(', ')})`);
     const off: string[] = [];
     for (const m of members) {
       const slot = find(m, 'items');

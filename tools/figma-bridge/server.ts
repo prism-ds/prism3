@@ -1255,7 +1255,8 @@ export const createBridge = (opts: { pairing: Pairing; now?: () => Date; log?: (
       plugin.send({ type: 'command', command });
       waitHung(id);
     });
-    queue = queue.then(go, go);
+    // #4994: a Stop is about the command in flight, so it never waits behind it.
+    if (cmd === 'stop-run') void go(); else queue = queue.then(go, go);
     return run;
   };
 

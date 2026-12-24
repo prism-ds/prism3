@@ -54,7 +54,7 @@ export const AGENT_PROTOCOL_VERSION = 1;
 
 /** Every command this plugin answers, in the order the runbook documents them. Stable ids: renaming one
  *  is a breaking change for every agent that sends it, so it is a version bump, not an edit. */
-export const AGENT_COMMANDS = ['status', 'apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'readback', 'update-components', 'update-file', 'capture-baseline', 'adopt-members', 'draw-specs', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'panels-clean', 'context', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'docs-select', 'style-guide-select', 'set-properties', 'swap-instances', 'restyle-text', 'size-usage', 'rename-layers', 'set-layout', 'annotate', 'set-text'] as const;
+export const AGENT_COMMANDS = ['status', 'apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'readback', 'update-components', 'update-file', 'capture-baseline', 'adopt-members', 'draw-specs', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'panels-clean', 'context', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'docs-select', 'style-guide-select', 'set-properties', 'swap-instances', 'restyle-text', 'size-usage', 'rename-layers', 'set-layout', 'annotate', 'set-text', 'stop-run'] as const;
 /** #3147 Phase 2a: the commands that only read nodes (`agent-reads.ts`). They post no verdict: like `status`, their value
  *  is their `data`. Each writes nothing to the file, which `test-agent-link.ts` and `test-agent-bridge.ts` assert. */
 export const READ_COMMANDS = ['inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'context', 'size-usage'] as const;
@@ -190,6 +190,9 @@ export type AgentArgs = {
   'set-text': { version: string; edits: Array<{ id: string; characters: string }>; confirm?: boolean; previewHash?: string; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number };
   /** #5556. Writes nothing. How many instances of each size of each component set this file holds, so a brand can see which sizes are unused before its `componentSizes` turns one off. `defs` keeps only those component ids. Per component { def, name, id, page, canTurnOff, follows?, nestedBy?, incomplete?, noSize?, sizes: [{ size, incomplete?, variants, placed, inPrism3, inInstances, uncounted?, where?: [{ place, instances }], morePlaces? }] }. `placed` are a person's choice: on a page, in a component Prism3 did not build (a duplicate of one included), in a slot, or a nested layer changed from what its component holds. `inPrism3` are in components Prism3 built and the panels it drew, a person's edit inside such a component included. `inInstances` are layers that show what their instance's own component holds. When the three can't be told apart, it is `placed`. A size marked `incomplete` is not known to be unused, whatever its counts: the component's own `incomplete` says why, `noSize` counts the variants whose names give no size, and `uncounted` the variants whose instances could not all be read. `missing` are components not found under their names, so not counted. Files that use this library are not counted. Result data: { components, missing, unreadable, otherFiles }. */
   'size-usage': { defs?: string[] };
+  // DRAFT (#4994): the name and the description below ship in commands.json.
+  /** #4994. Stops a run an agent started, by its run id: an `update-file` or `update-components` confirm after the set it is on, a `style-guide` after the table it is drawing. It writes nothing and undoes nothing: what the run wrote before it stopped stays. A run a person started from the panel is never stopped, nor any other agent command, which runs to its end. It is the one command that doesn't wait its turn, so send it while the run goes on, over the desktop bridge; the mailbox takes one command at a time and reaches this one only after the run. Result data: { stopRun: { id, stopping, why? } }. `stopping: true` means the run was told; the run's own result carries `stopped` { by: agent, at } if it stopped short. */
+  'stop-run': { id: string };
   /** #2530, dev builds only: the body of an async function to run in the main thread (`dev-commands.ts`). */
   'run-code': RunCodeArgs;
   /** #2853: the file facts scan a step at a time, its run kept in the plugin's memory until clear or a reload. */
@@ -362,13 +365,13 @@ export type AgentResult = {
   /** #4747: on a result stored in the mailbox for an entry sent at revision 2 or later, `MAILBOX.version`. It tells the
    *  read script that this result is cleared once read, so the script acks it. Absent on every other result. */
   mailbox?: number;
-  /** #4992 S5 (board B9): a person stopped this run from the plugin's Updates drawer, at `at` (ISO), and it stopped
+  /** #4992 S5 (board B9): a person stopped this run from the plugin's Updates drawer, or an agent with `stop-run` (#4994), at `at` (ISO), and it stopped
    *  short at its next safe place: an applied update after the set it was on, a style guide after the table it was
-   *  drawing (`agent-stop.ts`). The verdict and data say how far it got; `ok` is false. Absent on every run no person
+   *  drawing (`agent-stop.ts`). The verdict and data say how far it got; `ok` is false. Absent on every run nobody
    *  stopped, including one whose Stop came after its last boundary. Added without a bump of `v` or of `MAILBOX.version`:
    *  no field changes meaning, no command's args change shape, and no mailbox key changes (the header's rules). A reader
    *  from before it ignores the field and still reads the verdict, which says the run stopped. */
-  stopped?: { by: 'person'; at: string };
+  stopped?: { by: 'person' | 'agent'; at: string };
 };
 
 /** What the plugin publishes about its own link — the mailbox writes it to `MAILBOX.link`, `status`
@@ -802,6 +805,10 @@ export const parseCommand = (raw: unknown): ParsedCommand => {
       return layerWrite(parseNotes(args));
     case 'set-text':
       return layerWrite(parseTexts(args.edits));
+    // #4994: an agent's Stop, by the run's id.
+    case 'stop-run':
+      if (typeof args.id !== 'string' || !args.id) return fail('bad-args', 'stop-run needs args.id: the id of the run to stop, as figma_run or figma_status gives it');
+      return { ok: true, command: { ...base, cmd: 'stop-run', args: { id: args.id } } };
     case 'size-usage':
       if (args.defs !== undefined && !nonEmptyStrings(args.defs)) return fail('bad-args', 'size-usage takes args.defs: a non-empty array of component ids, such as button');
       return { ok: true, command: { ...base, cmd: 'size-usage', args: args.defs === undefined ? {} : { defs: args.defs as string[] } } };

@@ -1784,12 +1784,24 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // silently. `tierGated` records each family whose rest came through here, so the check covers exactly
   // the fills this gate governs.
   const fillTierRgb = asGround('background.tertiary', cfg.bg.tertiary.rgb);
+  // A LIGHT BUTTON TAKES A WHITE LABEL WHERE ONE SHADE DARKER FITS IT (#5976, owner Q-R10.9 B). A mid green or cyan fits near-black
+  // by a hair and white not quite, so Save had a black label beside a white-labeled Delete, and it faded to about 2:1 as the
+  // fill darkened on hover and press. One ramp step darker gives white its 4.5:1, and every later state adds to it. Only an
+  // unpinned rest in standard light: a step the brand pins stays (#331). Darker only adds contrast on a light page, so the
+  // fill's own minimums hold.
+  const whiteLabelStep = (rest: RatedNum): RatedNum => {
+    if (cfg.family !== 'light' || cfg.kind !== 'standard' || onColor(rest.rgb).path === `${ns}.white`) return rest;
+    const pal = rest.path.slice(ns.length + 1).split('.')[0]!;
+    const next = must(ramps.get(pal), `palette '${pal}'`).filter((x) => x.num > rest.num).sort((a, b) => a.num - b.num)[0];
+    return next && contrast(WHITE, next.rgb) >= onMin ? { path: `${ns}.${pal}.${next.key}`, rgb: next.rgb, num: next.num, ratio: contrast(next.rgb, ctlFloorRgb()) } : rest;
+  };
   const tierGated: string[] = [];
   const restFill = (name: string, palette: string, anchor: number, exact: boolean): RatedNum => {
     // Under a 'page' interactive ground the fill clears the page alone: the tertiary arm (#1773) guards a control
     // placed on the tertiary tier, which the brand has excluded.
     if (!pageControls) tierGated.push(name);
-    return chromatic(palette, anchor, ctlFloorRgb(), fillFloorMin, exact, pageControls ? [] : [fillTierRgb]);
+    const pick = chromatic(palette, anchor, ctlFloorRgb(), fillFloorMin, exact, pageControls ? [] : [fillTierRgb]);
+    return exact ? pick : whiteLabelStep(pick);
   };
   // Authored pin → `exact` (#331): applied as picked, floor miss reported not corrected.
   const actionRest = paAnchor !== undefined
@@ -1860,7 +1872,7 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
   // darker label the fill keeps stepping lighter, by the fixed step. Read from the brand's own rest color and label where it overrides them,
   // or a light rest color would take the generated one's states. Gray buttons, light and high contrast keep the fixed step.
   const FILL_STATE_DE = 4;
-  const DARK_STATE_MIN = 2;
+  const SOLID_STATE_MIN = 2;
   const darkFillStates = (name: string, rest: RatedNum, palette: string, fillMin: number): { hover: Cand; pressed: Cand; min: number } => {
     const own = theme.overrides?.[mode]?.[`interactive.${name}.fill.rest`];
     const pal = own ? own.palette : palOf(palette);
@@ -1871,17 +1883,17 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     const label = asGround(`interactive.${name}.on-fill`, onColor(from.rgb).rgb);
     const darker = luminance(label) > luminance(from.rgb);
     const grounds = [baseRgb, ctlFloorRgb(), asGround('foreground.raised', rgbByRole.get('foreground.raised') ?? baseRgb)];
-    const stands = (c: RGB): boolean => grounds.every((g) => contrast(c, g) >= DARK_STATE_MIN);
+    const stands = (c: RGB): boolean => grounds.every((g) => contrast(c, g) >= SOLID_STATE_MIN);
     // The steps away from the label, nearest first. A rest color already under 2:1 (a brand's own pin) has no room to keep,
     // so its states step unguarded and are reported.
     const away = ramp.filter((x) => (darker ? x.num > from.num : x.num < from.num) && (stands(x.rgb) || !stands(from.rgb))).sort((a, b) => Math.abs(a.num - from.num) - Math.abs(b.num - from.num));
     const hover = away.find((x) => deltaE2000(x.rgb, from.rgb) >= FILL_STATE_DE);
     const pressed = hover && away.find((x) => Math.abs(x.num - from.num) > Math.abs(hover.num - from.num) && deltaE2000(x.rgb, hover.rgb) >= FILL_STATE_DE);
     if (darker) {
-      if (hover && pressed) return { hover: at(hover), pressed: at(pressed), min: DARK_STATE_MIN };
+      if (hover && pressed) return { hover: at(hover), pressed: at(pressed), min: SOLID_STATE_MIN };
       // Where the ramp runs out at 2:1, pressed takes the darkest step that still holds it and hover the one before, or rest.
       const last = away[away.length - 1] ?? must(ramp.find((x) => x.num === from.num), `${pal} step ${from.num}`);
-      return { hover: at(away[away.length - 2] ?? last), pressed: at(last), min: DARK_STATE_MIN };
+      return { hover: at(away[away.length - 2] ?? last), pressed: at(last), min: SOLID_STATE_MIN };
     }
     // Lighter keeps the fixed step. Near the light end that step runs out and turns pressed back toward the label, so there
     // the states take the next two visible steps instead, where the ramp still has them.
@@ -1889,10 +1901,41 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     const g = guardFrom(contrast(from.rgb, ctlFloorRgb()), ctlFloorRgb(), fillMin);
     return { ...statePair(pal, from.num, stateRungs, dir, g), min: fillMin };
   };
+  // THE SAME IN LIGHT, UNDER A DARK LABEL (#5976, owner Q5792.13 A). Most light buttons take a white label
+  // (`whiteLabelStep`). This is one where a shade darker doesn't fit it, a rest color the brand set itself, or controls held to the page. Hover and pressed are
+  // the next two visible lighter steps, and may fall under 3:1 on the page, down to dark's 2:1. Where no two
+  // lighter steps hold that, they go darker by smaller steps while the label still clears its minimum. A rest that misses 3:1
+  // itself and has neither still goes lighter: never toward the label.
+  const lightFillStates = (name: string, rest: RatedNum, palette: string, fillMin: number): { hover: Cand; pressed: Cand; min: number } | undefined => {
+    const own = theme.overrides?.[mode]?.[`interactive.${name}.fill.rest`];
+    const pal = own ? own.palette : palOf(palette), ramp = must(ramps.get(pal), `palette '${pal}'`);
+    const from = ramp.find((x) => (own ? x.key === own.step : x.num === rest.num));
+    if (!from) return undefined;
+    const label = asGround(`interactive.${name}.on-fill`, onColor(from.rgb).rgb), floor = ctlFloorRgb();
+    if (luminance(label) >= luminance(from.rgb)) return undefined;
+    // Where the usual darker states keep the label, as on a pastel the brand pinned, they stay as they were (#331, #1281).
+    if ((['hover', 'pressed'] as const).every((st) => contrast(label, fillStateCand(rest, palette, st, fillMin).rgb) >= onMin)) return undefined;
+    const two = (side: Step[]): { hover: Cand; pressed: Cand } | undefined => {
+      const hover = side.find((x) => deltaE2000(x.rgb, from.rgb) >= FILL_STATE_DE), pressed = hover && side.slice(side.indexOf(hover)).find((x) => deltaE2000(x.rgb, hover.rgb) >= FILL_STATE_DE);
+      const at = (x: Step): Cand => cand(`${ns}.${pal}.${x.key}`, x.rgb);
+      return hover && pressed ? { hover: at(hover), pressed: at(pressed) } : undefined;
+    };
+    const lighter = ramp.filter((x) => x.num < from.num).sort((a, b) => b.num - a.num);
+    const darker = ramp.filter((x) => x.num > from.num && contrast(label, x.rgb) >= onMin && (contrast(x.rgb, floor) >= fillMin || contrast(from.rgb, floor) < fillMin)).sort((a, b) => a.num - b.num);
+    // Two visible steps where they fit above the minimum, else the room there is, shared between the two.
+    const room = lighter.filter((x) => contrast(x.rgb, floor) >= SOLID_STATE_MIN), end = room[room.length - 1], mid = room[Math.floor((room.length - 1) / 2)];
+    const as = (x: Step): Cand => cand(`${ns}.${pal}.${x.key}`, x.rgb);
+    const lift = two(room) ?? (end && mid && end !== mid ? { hover: as(mid), pressed: as(end) } : undefined), sink = lift ? undefined : two(darker);
+    if (sink) return { ...sink, min: fillMin };
+    // One step of room, or none beside a rest that holds: both states stay there, as in dark, rather than fall under the minimum.
+    const stop = end ?? (contrast(from.rgb, floor) >= fillMin ? from : undefined);
+    const states = lift ?? (stop ? { hover: as(stop), pressed: as(stop) } : two(lighter));
+    return states && { ...states, min: Math.min(fillMin, SOLID_STATE_MIN) };
+  };
   const iFill = (name: string, rest: RatedNum, palette: string, fillMin: number) => {
-    const inDark = standardDark && name !== 'neutral' ? darkFillStates(name, rest, palette, fillMin) : undefined;
+    const own = name === 'neutral' || cfg.kind !== 'standard' ? undefined : standardDark ? darkFillStates(name, rest, palette, fillMin) : lightFillStates(name, rest, palette, fillMin);
     for (const st of FILL_STATES) {
-      const moved = st === 'hover' || st === 'pressed' ? inDark : undefined;
+      const moved = st === 'hover' || st === 'pressed' ? own : undefined;
       const c = moved ? moved[st as 'hover' | 'pressed'] : fillStateCand(rest, palette, st, fillMin);
       const min = moved?.min ?? fillMin;
       // The interactive family leads with `rest` (docs/20 §2 — rest/hover/pressed);
@@ -1909,11 +1952,11 @@ const resolveMode = (mode: ModeName, cfg: ModeCfg, theme: Theme, ramps: Map<stri
     put(`interactive.${name}.on-fill`, onColor(asGround(`interactive.${name}.fill.rest`, rest.rgb)), `Label, icon or mark on the ${name} interactive fill`, `interactive.${name}.fill.rest`, onMin);
     // THE LABEL'S MINIMUM COVERS HOVER AND PRESSED (#5792, owner Q5792.9 B), which replaces their exemption (#1456, #1626) on
     // the page. Carried as each fill's second pair, so the sweep below reports a miss; no value moves for it.
-    // Not under a colored fill's dark label in light: that fill still gets darker, toward its label, and light may not move
-    // under #5792, so the exemption stays until its own PR moves the fill the other way (Q5792.13 A, #5976).
-    const towardLabel = cfg.family === 'light' && cfg.kind === 'standard' && name !== 'neutral'
+    // One state keeps the exemption: a hover or pressed color the brand set itself under a dark label in light, applied as set.
+    const darkLabel = cfg.family === 'light' && cfg.kind === 'standard' && name !== 'neutral'
       && luminance(rgbByRole.get(`interactive.${name}.on-fill`)!) < luminance(asGround(`interactive.${name}.fill.rest`, rest.rgb));
-    if (!towardLabel) for (const st of ['hover', 'pressed'] as const) roleAt(`interactive.${name}.fill.${st}`).alsoAgainst = { against: `interactive.${name}.on-fill`, min: onMin };
+    for (const st of ['hover', 'pressed'] as const) if (!(darkLabel && ovRgb.has(`interactive.${name}.fill.${st}`)))
+      roleAt(`interactive.${name}.fill.${st}`).alsoAgainst = { against: `interactive.${name}.on-fill`, min: onMin };
   };
   // Neutral fill anchor — a subtle grey by default (neutralEmphasis lever, later).
   // Returns a RatedNum so its states can walk the neutral ramp like any palette.

@@ -443,7 +443,7 @@ const state = (on = true): AgentLinkState => ({
  *  S2, Q-SA11 A); a dev build adds `run-code` before it. Moving a command means editing this list, which is the point. */
 const STABLE_COMMANDS = ['status', 'apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'readback', 'update-components', 'update-file',
   'capture-baseline', 'adopt-members', 'draw-specs', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'panels-clean',
-  'context', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'docs-select', 'style-guide-select', 'set-properties', 'swap-instances', 'restyle-text', 'size-usage', 'rename-layers', 'set-layout', 'annotate', 'set-text'];
+  'context', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'docs-select', 'style-guide-select', 'set-properties', 'swap-instances', 'restyle-text', 'size-usage', 'rename-layers', 'set-layout', 'annotate', 'set-text', 'stop-run'];
 const RELEASE_COMMANDS = [...STABLE_COMMANDS, 'scan-facts'];
 const DEV_BUILD_COMMANDS = [...STABLE_COMMANDS, 'run-code', 'scan-facts'];
 
@@ -1293,6 +1293,33 @@ section('save — figma_run saveTo writes the result to a file under the save ro
     `save/error-code (#4753): an object error code holding a secret is dropped from the answer (${objCode.slice(0, 160)})`);
   ok(longBack === 'c'.repeat(64),
     `save/error-code (#4753): a 500-character error code comes back cut to 64 characters (got ${typeof longBack === 'string' ? longBack.length : typeof longBack})`);
+}
+
+section('stop-run — an agent\'s Stop is sent while its run is out (#4994)');
+{
+  // The stand-in plugin is sent the Stop before the run it is about has answered. (mutation: the bridge queuing `stop-run`
+  // behind the command in flight → `stop/sent`)
+  const c = await openClient();
+  await c.hello();
+  ok(await untilAsync(async () => (await call('figma_status')).value?.connected === true), 'stop/fixture: the plugin is connected');
+  const sentTo = (cmd: string): any => c.texts().filter((m) => m.type === 'command' && m.command.cmd === cmd).at(-1)?.command;
+  const env = (command: any, rest: object) => ({ type: 'result', result: { v: 1, id: command.id, cmd: command.cmd, startedAt: 'x', finishedAt: 'x', engineVersion: 'x', transport: 'bridge', ...rest } });
+  const run = callLater('figma_run', { cmd: 'update-file', args: {}, timeoutMs: 15000 });
+  ok(await until(() => !!sentTo('update-file')), 'stop/fixture: a run is out');
+  const id = sentTo('update-file')?.id;
+  const listed = (await call('figma_status')).value?.running;
+  const stopped = callLater('figma_run', { cmd: 'stop-run', args: { id }, timeoutMs: 5000 });
+  const reached = await until(() => !!sentTo('stop-run'));
+  ok(reached && sentTo('stop-run')?.args?.id === id && JSON.stringify(listed) === JSON.stringify([id]),
+    `#4994 stop/sent: stop-run reaches the plugin while the run is out, naming the id figma_status lists (${JSON.stringify({ reached, listed, args: sentTo('stop-run')?.args })})`);
+  const say = (m: unknown) => c.sock.write(frame(0x1, Buffer.from(JSON.stringify(m))));
+  if (reached) say(env(sentTo('stop-run'), { ok: true, result: { verdict: null, data: { stopRun: { id, stopping: true } }, logs: [] } }));
+  say(env({ id, cmd: 'update-file' }, { ok: false, stopped: { by: 'agent', at: '2026-12-24T00:00:00.000Z' }, result: { verdict: null, data: {}, logs: [] } }));
+  const [s, r] = [await stopped(), await run()];
+  ok(s.value?.result?.data?.stopRun?.stopping === true && r.value?.id === id && r.value?.stopped?.by === 'agent',
+    `#4994 stop/answers: each call gets its own answer, and the run's says an agent stopped it (${JSON.stringify({ stop: s.value?.result?.data, run: r.value?.stopped })})`);
+  c.sock.destroy();
+  await untilAsync(async () => (await call('figma_status')).value?.connected === false);
 }
 
 section('reconnect — a newer plugin connection replaces the older one');
