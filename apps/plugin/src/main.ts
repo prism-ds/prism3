@@ -129,6 +129,7 @@ import type { UpdateHost, UpdateTarget } from './update-plan';
 import { scanForPanel } from './panel-scan';
 import { scanLayers } from './layer-scan';
 import { scopeWatch } from './scan-scope';
+import { ownBindings } from './own-bindings';
 import type { ScopeChoice } from './file-facts-figma';
 
 /** This bundle's build label, read once: esbuild writes `PRISM3_BUILD`'s text wherever the name is. The verdicts and the
@@ -3012,12 +3013,14 @@ const selectFrame = (id: string): void => {
   figma.viewport.scrollAndZoomIntoView([node]);
 };
 /** #5563: which layers hold each value (`layer-scan.ts`), for a remap. It only reads. */
-const layerScan = async (choice: ScopeChoice): Promise<void> => {
-  if (panelScanning) return;
+const layerScan = async (choice: ScopeChoice, input?: BrandInput): Promise<void> => {
+  // Said, not dropped: the page that asked would wait for an answer that never comes.
+  if (panelScanning) { postToUi({ type: 'layer-scan-error', message: 'another scan is still running' }); return; }
   panelScanning = true;
   scanStop = false;
   try {
-    postToUi({ type: 'layer-scan-result', scan: await scanLayers(figma, choice, { stopped: () => scanStop, progress: (p) => postToUi({ type: 'layer-scan-progress', ...p }) }) });
+    const scan = await scanLayers(figma, choice, { stopped: () => scanStop, progress: (p) => postToUi({ type: 'layer-scan-progress', ...p }) });
+    postToUi({ type: 'layer-scan-result', scan, own: input ? ownBindings(scan, brandTheme(input)) : [] });
   } catch (e) {
     postToUi({ type: 'layer-scan-error', message: (e as Error)?.message ?? String(e) });
   } finally {
@@ -3845,7 +3848,7 @@ onUiMessage((msg: UiToMain) => {
       return;
     case 'layer-scan':
       // #5563 — which layers hold each value. A read: never guarded.
-      void layerScan(msg.scope);
+      void layerScan(msg.scope, msg.input);
       return;
     case 'scan-stop':
       scanStop = true;

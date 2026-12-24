@@ -1,7 +1,7 @@
 /**
  * THE SCOPE CONTROL (#5563, owner decisions 2026-12-23, plugin only): Selection, This page or Whole file, a Scan button
  * that repeats the choice, and the page's frames, where picking one selects it on the canvas. Start's scan uses it, and
- * Remap will. Its words and which choice stands are `state/scan-scope.ts`'s.
+ * so does Remap. Its words and which choice stands are `state/scan-scope.ts`'s.
  *
  * NOTHING IS READ UNTIL SCAN IS PRESSED. The control asks the host for names and sizes only (`scan-scope-watch`), and the
  * host follows the selection while a control is on screen. The count of layers inside a frame is not known until a scan,
@@ -53,7 +53,7 @@ export const stopButton = (role: string, stop: () => void): HTMLButtonElement =>
 };
 
 /** `scanRole` is the Scan button's hook; `scan` runs with what the choice reads. */
-export const scopeControl = (lend: ScopeLend, scanRole: string, scan: (read: ScopeRead) => void): ScopeControl => {
+export const scopeControl = (lend: ScopeLend, scanRole: string, scan: (read: ScopeRead, scope: Scope, now: ScanScope | null) => void): ScopeControl => {
   let picked: Scope | null = null;
   const choices = hook(h('div', 'p3-scope'), 'scan-scope');
   const group = h('div', 'p3-scope-list');
@@ -83,7 +83,7 @@ export const scopeControl = (lend: ScopeLend, scanRole: string, scan: (read: Sco
   const go = hook(h('button', 'p3-btn p3-btn-primary'), scanRole);
   go.type = 'button';
   // Before the host has answered, Scan reads what it always did: the selection, or the page when nothing is selected.
-  go.onclick = () => scan(SCOPE_READS[scopeOf(picked, now)]);
+  go.onclick = () => { const s = scopeOf(picked, now); scan(SCOPE_READS[s], s, now); };
   const foot = h('div', 'p3-review-actions');
   foot.append(go, h('span', 'p3-review-hint', SCOPE_COPY.unchanged));
   choices.append(group, foot);
