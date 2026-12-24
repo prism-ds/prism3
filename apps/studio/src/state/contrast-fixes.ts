@@ -1,5 +1,5 @@
 /**
- * What is below contrast in one mode, and what fixes each (#5484, Q-CT5 A). DOM-free, so `test-contrast-fixes.ts` runs it
+ * What is below contrast in one mode, and what fixes each (#5484, Q-CT5 A). DOM-free, so `test-fills-input.ts` runs it
  * in Node. Every string here is DRAFT for the owner.
  *
  * ONE FIX FOR EACH CAUSE. The engine lists every check below its floor (`contrastChecks`, the list the verdict counts). A
@@ -9,14 +9,14 @@
  *
  * WRITES are the rows' own (`setRowOverride`, `writeInteractiveRow`), so a fix here is the brand a press on the row makes.
  */
-import { contrast, contrastChecks, hexToRgb, type ContrastCheck } from '@prism3/engine';
+import { contrast, contrastChecks, hexToRgb, resolveAllModes, type ContrastCheck, type Theme } from '@prism3/engine';
 import { brandState, theme } from './store';
 import { resolvedModes } from './verdict';
 import {
   BORDER_ROWS, FIELD_ROWS, FILL_ROWS, FOREGROUND_ROWS, ICON_ROWS, TEXT_ROWS, iconsPaired, overrideOf, paletteOf, rolesIn, setRowOverride, stepHex, stepOfPath, type FillRow,
 } from './fills-input';
 import {
-  DISABLED_ROWS, INTERACTIVE_ROWS, REST_LABEL, anchorOf, baselineAnchorStepOf, baselineStepOf, interactivePaletteOf, interactiveRowsFor, isTextLinkRow, overrideHeldOf, pickerPalettesOf, writeInteractiveRow,
+  DISABLED_ROWS, INTERACTIVE_ROWS, anchorOf, baselineAnchorStepOf, baselineStepOf, interactivePaletteOf, interactiveRowsFor, isTextLinkRow, overrideHeldOf, pickerPalettesOf, writeInteractiveRow,
   type InteractiveRow,
 } from './interactive-input';
 import { homeOfRole, kindOf, type HomePage, type PairKind } from './contrast-pairs';
@@ -46,9 +46,13 @@ export type Fix = {
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 const FILLS: readonly FillRow[] = [...FOREGROUND_ROWS, ...FILL_ROWS, ...TEXT_ROWS, ...BORDER_ROWS, ...ICON_ROWS, ...FIELD_ROWS];
 const fillRowOf = (role: string): FillRow | undefined => FILLS.find((r) => r.role === role);
+/** The color a derived one is drawn from: a button's icon and indicator take its text, its focused and selected states its
+ *  resting one, and a link's states its resting link. */
+const drawnFrom = (role: string): string => /interactive\./.test(role)
+  ? role.replace(/\.(?:icon|indicator)\.(\w+)$/, '.text.$1').replace(/\.(?:focused|selected)$/, '.rest')
+  : role.replace(/\.link\.[^.]+$/, '.link.default');
 const intRowOf = (role: string): InteractiveRow | undefined => {
-  // A link's other states come from its resting row.
-  const key = role.replace(/\.link\.[^.]+$/, '.link.default');
+  const key = drawnFrom(role);
   return [...INTERACTIVE_ROWS, ...(theme.interactivePalettes ?? []).flatMap((p) => interactiveRowsFor(p.name, p.palette)), ...DISABLED_ROWS]
     .find((r) => r.role === key && r.write !== 'readout');
 };
@@ -62,7 +66,10 @@ export const plainName = (role: string): string => {
     return `${bare ? f.label.replace(/^(\w+)/, `$1 ${bare}`) : f.label}${role.startsWith('inverse.') && !/inverse/.test(f.label) ? ', inverse' : ''}`;
   }
   const i = intRowOf(role);
-  if (i?.column) return `${cap(i.column)} buttons: ${i.group.toLowerCase()}${i.label === REST_LABEL || i.label === i.group ? '' : `, ${i.label.toLowerCase()}`}`;
+  if (i?.column) {
+    const [, part, st] = /\.(icon|indicator)\.(\w+)$/.exec(role) ?? [, i.group.replace(/ · inverse$/, '').toLowerCase(), role.split('.').pop()!];
+    return `${cap(i.column)} buttons: ${[part, ...(/^(hover|pressed|focused|selected)$/.test(st!) ? [st] : []), ...(role.startsWith('inverse.') ? ['inverse'] : [])].join(', ')}`;
+  }
   if (i?.group === 'Disabled colors') return `Disabled ${i.label.toLowerCase()}`;
   const state = /\.link\.([^.]+)$/.exec(role)?.[1];
   if (i) return `${i.label}${state && state !== 'default' ? `, ${state}` : ''}`;
@@ -100,8 +107,13 @@ const groundHexOf = (roles: ReturnType<typeof rolesIn>, against: string): string
   return roles[against]?.hex ?? (at && stepHex(at.palette, at.step)) ?? '#ffffff';
 };
 
-/** Every fix `mode` needs, worst first. */
+/** Every fix `mode` needs, worst first, kept until the theme changes: a cause may cost a resolve. */
+let kept: { theme: Theme; mode: string; fixes: Fix[] } | null = null;
 export const fixesIn = (mode: string): Fix[] => {
+  if (kept?.theme !== theme || kept.mode !== mode) kept = { theme, mode, fixes: findFixes(mode) };
+  return kept.fixes;
+};
+const findFixes = (mode: string): Fix[] => {
   const m = resolvedModes(theme).find((x) => x.mode === mode);
   if (!m) return [];
   const roles = rolesIn(mode), worst = new Map<string, ContrastCheck>();
@@ -116,8 +128,22 @@ export const fixesIn = (mode: string): Fix[] => {
     const follows = iconsPaired() ? fillRowOf(c.role)?.follows : undefined;
     if (follows && setRowOf(follows, mode)?.held) return follows;
     if (roles[c.against] && setRowOf(c.against, mode)?.held) return c.against;
-    return follows && worst.has(follows) ? follows : c.role;
+    return moved.get(c.role) ?? (follows && worst.has(follows) ? follows : c.role);
   };
+  // A color may be dragged below its floor by one that is neither (a link by a tint its text shares): take each color set
+  // by hand away, and see which failures go with it. Only while a failure has no set color of its own.
+  const moved = new Map<string, string>(), set = Object.keys(theme.overrides?.[mode] ?? {});
+  const left = (): ContrastCheck[] => [...worst.values()].filter((c) => { const at = setRowOf(causeOf(c), mode); return !at?.held; });
+  for (const role of set) {
+    const rest = left();
+    if (!rest.length) break;
+    const ov = { ...theme.overrides![mode] };
+    delete ov[role];
+    const without = resolveAllModes({ ...theme, overrides: { ...theme.overrides, [mode]: ov } }).find((x) => x.mode === mode);
+    if (!without || !setRowOf(role, mode)) continue;
+    const still = new Set(contrastChecks(without, theme.colorFormat).filter((c) => c.ratio + 1e-9 < c.min).map((c) => c.role));
+    for (const c of rest) if (!still.has(c.role)) moved.set(c.role, role);
+  }
   const by = new Map<string, Failure[]>();
   for (const c of worst.values()) {
     const cause = causeOf(c), set = setRowOf(cause, mode)?.role ?? cause;

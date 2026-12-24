@@ -1241,6 +1241,9 @@ const goPlace = async (page, place) => {
   if (place !== 'components' && away) await hooks.click(page.locator('[data-p3="rail-theme"]'));
   for (const sel of SWEEP_PLACES[place]) await hooks.click(page.locator(sel));
   await page.waitForFunction((p) => document.querySelector('[data-p3="frame"]')?.dataset.place === p, place);
+  // #5484: the settings that measure contrast are in a closed group.
+  const how = page.locator('[data-p3="contrast-how-toggle"][aria-expanded="false"]');
+  if (place === 'color-contrast' && await how.count()) await hooks.click(how);
   await page.evaluate(() => document.fonts.ready);
 };
 /** The places the rendered tab row offers, by the same spelling (`tab-<id>`, then `<id>-sub-<sub>` for a tab with a
