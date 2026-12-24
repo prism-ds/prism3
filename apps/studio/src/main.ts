@@ -51,7 +51,7 @@ import type { DocumentationLend } from './shell/documentation';
 import { brandFor, DUE_DEBOUNCE_MS, recheckHolds, startUpdate, statusesOf, STEP_TITLE, stepDone, stepOf, stopUpdate, type RunNow, type StepKey, type UpdateRun } from './state/update-file';
 import { keeps } from '../../plugin/src/output-choice';
 import { guidesDrawOptions, guidesRunOf, readSaved, recordAfter } from './state/style-guides';
-import type { BarActions, BarView, ExportBlock, ExportView } from './shell/bar';
+import type { BarActions, BarView, ExportRow, ExportView } from './shell/bar';
 import { errorStrip, type ErrorStrip } from './shell/notices';
 // The error line's one Layout fix (owner Q189 A, #2146). The write stays in the Layout domain: `main.ts` makes none.
 import { firstBreakpointFix } from './domains/layout';
@@ -93,8 +93,8 @@ import {
   type Origin,
 } from './provenance';
 import {
-  ARTIFACTS, METADATA_OPTION, FORMAT_OPTION, FORMAT_DESC, defaultSettings, visibleSettings, exportDtcg, exportFileNames, exportPreview, filesCap,
-  type ArtifactId, type SettingsState, type ExportSource, type ExportFormat,
+  ARTIFACTS, METADATA_OPTION, exportGroups, defaultSettings, visibleSettings, exportDtcg, exportFileNames, exportPreview, filesCap,
+  type ArtifactId, type SettingsState, type ExportSource,
 } from './export-settings';
 // The BrandInput session — the working input, the resolved theme, the last-good rule, the viewed mode
 // and page — lives in a DOM-free module so a Node test can import it (#896). Its `let`s are live
@@ -1210,13 +1210,8 @@ let exportMenuOpen = false;
 // — but deliberately NOT into `persist-local`: they describe an output, not the brand, and #721's
 // dirty check compares the brand against its baseline. Putting an export preference in that object
 // would make choosing "compact" read as an unsaved brand edit.
-let exportArtifact: ArtifactId = 'dtcg';
 let exportSettings: SettingsState = defaultSettings();
 // #2552: "Include build metadata", internal use, OFF by default — and not persisted, for the reason above.
-let exportFormat: ExportFormat = FORMAT_OPTION.def;   // the lane after #2997: design tokens, or a web theme
-const themeOn = (): 'shadcn' | 'tailwind' | null => (exportArtifact === FORMAT_OPTION.artifact && exportFormat !== 'dtcg' ? exportFormat : null);
-/** The download the page is on, as `export-run.ts` keys it: a web theme by its format, everything else by its artifact. */
-const exportKey = (): string => themeOn() ?? exportArtifact;
 let exportMetadata = false;   // METADATA_OPTION.def is 'off' by type; test-export-settings holds the two together
 // The only source that exists (#584 unbuilt). Not derived from PRISM3_HOST — see `export-settings.ts`.
 const exportSource: ExportSource = 'generated';
@@ -1684,83 +1679,51 @@ const barRead = (): BarView => ({
   canReset: !resetAsked && canReset(brandState, provenance, lastApplied),
 });
 
-/** What the download on screen holds: its files, and a sample of the tokens. */
-const exportRight = (themeFmt: 'shadcn' | 'tailwind' | null): ExportBlock[] => {
-  const right: ExportBlock[] = [];
-  if (themeFmt) {
-    const names = webThemeFilesOf(themeFmt).map((f) => f.name);
-    right.push({ kind: 'cap', text: filesCap(names.length) });
-    right.push({ kind: 'files', text: names.join('\n') });
-    if (restoreFailure) right.push({ kind: 'note', text: THEME_NONE, hook: 'export-restore-note' });
-    else if (!(rp.modes as readonly string[]).includes('dark')) right.push({ kind: 'note', text: THEME_LIGHT_ONLY, hook: 'export-light-only-note' });   // #5978
-  } else if (exportArtifact === 'dtcg') {
-    ensureThemeFresh();                   // #1196 — the preview must show the current namespace, same as the download
-    const tree = buildTree(theme).tree;   // `theme` is the last-good — always valid, never throws
-    const files = exportFileNames(tree, slug(), exportSettings, exportMetadata);
-    right.push({ kind: 'cap', text: filesCap(files.length) });   // #4190 V5 A: the system's voice
-    // Every name, up to a point, then a count; `title` keeps the full list one hover away.
-    right.push({ kind: 'files', text: files.length <= 4 ? files.join('\n') : `${files.slice(0, 3).join('\n')}\n+${files.length - 3} more`, title: files.join('\n') });
-    if (restoreFailure) right.push({ kind: 'note', text: TOKENS_NONE, hook: 'export-restore-note' });
-    right.push({ kind: 'cap', text: 'A few tokens, shaped by these settings' });
-    // One block PER FILE, with the name above it when there are several, never the texts concatenated.
-    const prev = exportPreview(tree, slug(), exportSettings, exportMetadata);
-    right.push({ kind: 'previews', files: prev.map((f) => ({ name: prev.length > 1 ? f.name : null, text: f.text })) });
-  } else if (exportArtifact === 'component-specs') {
-    const names = componentSpecsFileNames(slug());
-    if (names) {
-      right.push({ kind: 'cap', text: filesCap(names.length) });
-      right.push({ kind: 'files', text: names.join('\n') });
-    } else right.push({ kind: 'note', text: SPECS_WEB_OFF });
-    if (restoreFailure) right.push({ kind: 'note', text: SPECS_NONE, hook: 'export-restore-note' });
-  } else {
-    if (briefInput()) {
-      right.push({ kind: 'cap', text: '1 file' });
-      right.push({ kind: 'files', text: `${briefSlug()}.design.md` });
-    }
-    right.push({ kind: 'note', text: 'The few inputs this brand is generated from: colors, type and key settings. The engine derives everything else.' });
-    // #1994: say whose brand this is when it is not the one on screen, or why there is none to export.
-    if (restoreFailure) right.push({ kind: 'note', text: restoreFailure.brand ? BRIEF_IS_FAILED : BRIEF_NONE, hook: 'export-restore-note' });
-  }
-  return right;
-};
-
-/** The export dialog's content (#723, implementing #720), from `export-settings.ts`, which is pure and tested under
- *  tsx (`test-export-settings.ts`). Two levels, artifact then settings: that is what let `design.md` have no settings
- *  as a legible answer. The preview is the REAL `projectDtcg` (through `exportPreview`) over a six-token sample of the base file, never a second renderer. */
-const exportView = (): ExportView => {
-  const artifact = ARTIFACTS.find((a) => a.id === exportArtifact)!;
-  // `visibleSettings` filters the ONE list by artifact and source (#720). Never a per-source list.
-  const settings = visibleSettings(exportArtifact, exportSource);
-  const themeFmt = themeOn();
-  // #6059: listing a file makes it, so a brand the engine takes but can't write (a shadow tint with no hue) throws here
-  // too. Uncaught, the page never drew the choice; caught, it lists nothing and says the file can't be made.
-  let right: ExportBlock[] = [], broken = false;
-  try { right = exportRight(themeFmt); } catch { broken = true; }
-  // Owner (#2007): after a failed restore the tokens on hand are the DEMO's, so that download is off too.
-  const off = exportArtifact === 'design-md' && !briefInput() ? BRIEF_NONE : themeFmt && restoreFailure ? THEME_NONE : exportArtifact === 'dtcg' && restoreFailure ? TOKENS_NONE
-    : exportArtifact === 'component-specs' && !componentSpecsFileNames(slug()) ? SPECS_WEB_OFF
-    : exportArtifact === 'component-specs' && restoreFailure ? SPECS_NONE : null;
+/** The token files' options, the list of what they write, and a sample. The preview is the REAL `projectDtcg` (through
+ *  `exportPreview`) over a six-token sample of the base file, never a second renderer. */
+const tokenOptions = (): NonNullable<ExportRow['options']> => {
+  ensureThemeFresh();                   // #1196 — the preview must show the current namespace, same as the download
+  const tree = buildTree(theme).tree;   // `theme` is the last-good — always valid, never throws
+  const files = exportFileNames(tree, slug(), exportSettings, exportMetadata);
   return {
-    artifacts: ARTIFACTS.map((a) => ({ id: a.id, label: a.label, on: a.id === exportArtifact })),
-    desc: themeFmt ? FORMAT_DESC[themeFmt] : artifact.desc,
     settings: [
-      // The format first (the lane after #2997): with a theme chosen, the token files' shape settings do not apply.
-      ...(exportArtifact === FORMAT_OPTION.artifact ? [{ key: FORMAT_OPTION.key, label: FORMAT_OPTION.label, desc: FORMAT_OPTION.desc,
-        options: FORMAT_OPTION.options.map((o) => ({ value: o.value, label: o.label, on: o.value === exportFormat })) }] : []),
-      ...(themeFmt ? [] : settings).map((s) => ({ key: s.key, label: s.label, desc: s.desc,
+      // `visibleSettings` filters the ONE list by artifact and source (#720). Never a per-source list.
+      ...visibleSettings('dtcg', exportSource).map((s) => ({ key: s.key, label: s.label, desc: s.desc,
         options: s.options.map((o) => ({ value: o.value, label: o.label, on: exportSettings[s.key] === o.value })) })),
       // #2552: the metadata option rides the settings list's controls, but it is not a shape setting (see its def).
-      ...(exportArtifact === METADATA_OPTION.artifact && !themeFmt ? [{ key: METADATA_OPTION.key, label: METADATA_OPTION.label, desc: METADATA_OPTION.desc,
-        options: METADATA_OPTION.options.map((o) => ({ value: o.value, label: o.label, on: (o.value === 'on') === exportMetadata })) }] : []),
+      { key: METADATA_OPTION.key, label: METADATA_OPTION.label, desc: METADATA_OPTION.desc,
+        options: METADATA_OPTION.options.map((o) => ({ value: o.value, label: o.label, on: (o.value === 'on') === exportMetadata })) },
     ],
-    // Said out loud rather than left as an empty area: silence reads as a loading state or a bug.
-    none: settings.length ? null : exportArtifact === 'component-specs' ? SPECS_NO_SETTINGS : 'Nothing to set — the brief is written one way.',
-    right,
-    // #3553 Q-UI8 A: the word alone; the bar draws the vendored download icon before it.
-    go: { text: exportArtifact === 'design-md' ? 'Download brief' : exportArtifact === 'component-specs' ? 'Download component specs' : (themeFmt && WEB_THEME_GO[themeFmt]) || 'Download tokens', off,
-      busy: exportState(exportKey()) === 'busy', failed: !off && (broken || exportState(exportKey()) === 'failed') },
+    cap: filesCap(files.length),   // #4190 V5 A: the system's voice
+    files,
+    sampleCap: 'A few tokens, shaped by these settings',
+    sample: exportPreview(tree, slug(), exportSettings, exportMetadata).map((f) => ({ name: f.name, text: f.text })),
   };
 };
+
+/** One row of the Export page. */
+const exportRow = (id: ArtifactId, name: string, desc: string): ExportRow => {
+  const off = id === 'design-md' ? !briefInput() : !!restoreFailure || (id === 'component-specs' && !componentSpecsFileNames(slug()));
+  // The rows for a brand that can't be exported list nothing: the files on hand would be the demo's (#2007).
+  let options: ExportRow['options'] = null, broken = false;
+  // #6059: the list makes the files, so a brand the engine takes but can't write would throw while the page is drawn.
+  if (id === 'dtcg' && !off) try { options = tokenOptions(); } catch { broken = true; }
+  const zip = (kind: string, n: number): string => `${slug()}.${kind}.zip · ${n} files`;
+  const file = off || broken ? null : id === 'shadcn' ? zip('shadcn', 2) : id === 'tailwind' ? `${slug()}.tailwind.theme.css`
+    : id === 'dtcg' ? zip('tokens', options!.files.length) : id === 'design-md' ? `${briefSlug()}.design.md` : zip('component-specs', componentSpecsFileNames(slug())!.length);
+  const note = id === 'design-md' ? (restoreFailure ? { text: restoreFailure.brand ? BRIEF_IS_FAILED : BRIEF_NONE, hook: 'export-restore-note' } : null)
+    : restoreFailure ? null   // said once, over the cards
+    : (id === 'shadcn' || id === 'tailwind') && !(rp.modes as readonly string[]).includes('dark') ? { text: THEME_LIGHT_ONLY, hook: 'export-light-only-note' }   // #5978
+    : id === 'component-specs' && off ? { text: SPECS_WEB_OFF, hook: 'export-specs-note' } : null;
+  return { id, name, desc, file, note, options, off, busy: exportState(id) === 'busy', failed: !off && (broken || exportState(id) === 'failed') };
+};
+
+/** The Export page's content, from `export-settings.ts`, which is pure and tested under tsx (`test-export-settings.ts`):
+ *  a card for each group, a row and one press for each download (#5484 Q-EX1 A). */
+const exportView = (): ExportView => ({
+  note: restoreFailure ? FILES_NONE : null,
+  groups: exportGroups(commit.isFigma ? 'plugin' : 'web').map((g) => ({ ...g, rows: ARTIFACTS.filter((a) => a.group === g.id).map((a) => exportRow(a.id, a.label, a.desc)) })),
+});
 
 /** What the bar's controls run: each is the body the old control ran, ending in `barChanged()`. */
 const barActions: BarActions = {
@@ -1790,20 +1753,18 @@ const barActions: BarActions = {
   reset: () => resetBrand(),
   toggleExport: () => { exportMenuOpen = !exportMenuOpen; brandMenuOpen = false; barChanged(); },
   closeExport: () => { exportMenuOpen = false; barChanged(); },
-  artifact: (id) => { exportArtifact = id as ArtifactId; barChanged(); },
   setting: (key, value) => {
-    forgetFailed(exportKey());
-    if (key === FORMAT_OPTION.key) exportFormat = value as ExportFormat;
-    else if (key === METADATA_OPTION.key) exportMetadata = value === 'on';
+    forgetFailed('dtcg');
+    if (key === METADATA_OPTION.key) exportMetadata = value === 'on';
     else exportSettings = { ...exportSettings, [key]: value };
     barChanged();
   },
-  download: () => {
-    // The Export area stays drawn (`exportOpen` in `barRead`, #2909).
-    exportMenuOpen = false; barChanged();
-    const theme = themeOn();
-    void runExport(exportKey(), exportArtifact === 'design-md' ? exportDesignMd : exportArtifact === 'component-specs' ? exportComponentSpecs
-      : theme ? () => exportWebTheme(theme) : exportTokens, barChanged);
+  download: (id) => {
+    const make: Readonly<Record<ArtifactId, () => void | Promise<boolean>>> = {
+      shadcn: () => exportWebTheme('shadcn'), tailwind: () => exportWebTheme('tailwind'), dtcg: exportTokens,
+      'design-md': exportDesignMd, 'component-specs': exportComponentSpecs,
+    };
+    void runExport(id, make[id as ArtifactId], barChanged);
   },
 };
 
@@ -2117,16 +2078,10 @@ const failedBrandOf = (input: unknown): BrandInput | null => {
 };
 const BRIEF_IS_FAILED = "This is the file's saved brand, which didn't open, not the demo brand on screen.";
 const BRIEF_NONE = "Nothing to export: this file's saved brand couldn't be read.";
-const TOKENS_NONE = "Off after a failed restore: these tokens would be the demo brand's, not this file's.";
-/** #3425 (DRAFT wording for the owner, Q3425.1); "component contracts" since #1325 (Q-CC1 A, DRAFT). */
-const SPECS_NONE = "Off after a failed restore: these component specs would be the demo brand's, not this file's.";
-const SPECS_NO_SETTINGS = "Nothing to set — the component specs follow this brand's component settings.";
-// The web themes' two notes (DRAFT wording for the owner), in the specs' pattern.
-/** The web themes' download buttons (DRAFT wording for the owner). */
-const WEB_THEME_GO: Readonly<Record<'shadcn' | 'tailwind', string>> = { shadcn: 'Download shadcn/ui theme', tailwind: 'Download Tailwind theme' };
+/** Over the cards after a failed restore (DRAFT): the approved line for each file, said once for the rows it turns off. */
+const FILES_NONE = "Off after a failed restore: these files would be the demo brand's, not this file's.";
 /** #5978, DRAFT: a brand with Dark off exports a theme with light alone. */
 const THEME_LIGHT_ONLY = 'This brand has no Dark mode, so the theme has no dark colors. To add them, turn on Dark in Brand › Modes.';
-const THEME_NONE = "Off after a failed restore: this theme would be the demo brand's, not this file's.";
 const SPECS_WEB_OFF = 'In the Figma plugin: the component specs are built from the component definitions, which the web Studio leaves out.';   // a fallback no host reaches since #3429: the plugin provides the exporter, the web a loader
 /** The error bar after a failed restore, by kind (owner, 2026-10-02). Every kind says "until a brand loads": the
  *  owner's words (#4222, 2026-11-19), though a rebuild that resolves also ends `unresolved`. */

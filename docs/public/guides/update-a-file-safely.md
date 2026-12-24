@@ -119,7 +119,7 @@ The setting is kept in the file, on the set, so it holds when the file is opened
 
 A brand can turn off the sizes a component doesn't need. The setting has no control in Studio yet, so you write it in the brand's `design.md`.
 
-1. Open **Export** in the rail, choose **Brand brief**, then **Download brief**.
+1. Open **Export** in the rail and choose **Download** on **Brand brief**.
 2. In the settings at the top of the file, between the two `---` lines, add one line that lists the sizes each component **keeps**: `componentSizes: { button: [small, medium], tag: [small, medium], tag-group: [small, medium] }`. A component you don't list keeps every size, and medium must always be listed. List a family's components together, because a group keeps every size it nests: Tag group with Tag, and Checkbox's `checkbox-control`, `checkbox-row` and `checkbox-group`. A size that can't be turned off, or a name Prism3 doesn't know, is refused with the reason when you import.
 3. In the file, open **Start**, choose **Import a design.md**, and choose the file you edited.
 4. Open **Updates**. **Variables and styles** is checked, because the file's brand changed, and each component you listed is out of date. The sizes that can go are under **Sizes turned off**.

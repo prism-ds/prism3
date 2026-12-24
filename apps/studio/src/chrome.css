@@ -439,16 +439,9 @@
 .p3-bardlg-title { flex: 1 1 auto; margin: 0; font-size: var(--p3-fs-16); font-weight: var(--p3-fw-strong); letter-spacing: var(--p3-ls-tighter); }
 .p3-bardlg-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 0; overflow: hidden; }
 .p3-bardlg-col { display: flex; flex-direction: column; gap: var(--p3-space-150); min-width: 0; padding: var(--p3-space-200) var(--p3-space-300); overflow-y: auto; }
-/* #4192 F2 (owner decision 2026-11-19, A): Export's layers in Theme's order (IA-2), settings left on the levers ground,
-   the result right on the page ground, so "settings left, result right" reads the same in every area. */
-.p3-export-out { background: var(--p3-bg-page); border-left: var(--p3-bw-hairline) solid var(--p3-line-1); }
-.p3-bardlg-body:has(> .p3-export-out) > .p3-bardlg-col:not(.p3-export-out) { background: var(--p3-levers-bg); }
-.p3-bardlg-desc { margin: 0; }
 .p3-bardlg-note { margin: 0; color: var(--p3-text-2); font-size: var(--p3-fs-12); line-height: var(--p3-lh-normal); }
 .p3-export-oseg { align-self: flex-start; max-width: 100%; }
-/* #3553 M8: the option rows wrap. #3553 Q-UI11 A: the artifact switcher is Documentation's underline tabs (`.p3-tabs`,
-   above), on a hairline as Documentation's head is; the three fit the plugin's 380 (M8's overflow), and the row scrolls
-   rather than wrap if they ever do not. */
+/* #3553 M8: the option rows wrap. */
 .p3-export-oseg { flex-wrap: wrap; }
 /* #3553 Q-UI7 A: the options are set in the chrome's Inter, as every other segmented control is; only Token names', whose
    options are token spellings, stay in mono. */
@@ -460,25 +453,37 @@
 .p3-export-set { display: grid; gap: var(--p3-rhythm-hint); }
 .p3-export-lab { font-weight: var(--p3-fw-emphasis); margin-block-end: calc(var(--p3-space-050) - var(--p3-rhythm-hint)); }
 .p3-export-files { margin: 0; font-family: var(--p3-font-mono); font-size: var(--p3-fs-12); line-height: var(--p3-lh-normal); white-space: pre-line; overflow-wrap: anywhere; }
-.p3-export-prevs { display: grid; gap: var(--p3-space-075); min-width: 0; min-height: 0; flex: 1 1 auto; overflow: auto; align-content: start; }
 .p3-export-pname { color: var(--p3-text-2); font-family: var(--p3-font-mono); font-size: var(--p3-fs-12); overflow-wrap: anywhere; }
 .p3-export-pre {
-  margin: 0; overflow: auto; padding: var(--p3-space-150); border-radius: var(--p3-radius-lg); border: var(--p3-bw-hairline) solid var(--p3-line-1);
-  background: var(--p3-bg-page); color: var(--p3-text); font-family: var(--p3-font-mono); font-size: var(--p3-fs-12); line-height: var(--p3-lh-normal); white-space: pre;
+  margin: 0; overflow: auto; max-height: calc(var(--p3-l-col) * 4); padding: var(--p3-space-150); border-radius: var(--p3-radius-lg); border: var(--p3-bw-hairline) solid var(--p3-line-1);
+  background: var(--p3-levers-bg); color: var(--p3-text); font-family: var(--p3-font-mono); font-size: var(--p3-fs-12); line-height: var(--p3-lh-normal); white-space: pre;
 }
 .p3-bardlg-foot {
   display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--p3-space-100); padding: var(--p3-space-150) var(--p3-space-300);
   border-top: var(--p3-bw-hairline) solid var(--p3-line-1);
 }
-/* #5913: a failed download, on the row of the button it is about: the line at the start with Try again after it, Download at
-   the end, and the line on a row of its own once they don't fit. */
+/* #5913: a failed download's line, on its own row, with Try again after it. The note over the cards draws the same line. */
 .p3-export-failed { display: flex; align-items: center; gap: var(--p3-space-075); margin: 0; min-width: 0; color: var(--p3-bad-text); }
+.p3-export-failed[hidden] { display: none; }
 .p3-export-failed > .p3-ico { color: var(--p3-bad-icon); }
-.p3-export-failed + .p3-deplink { margin-inline-end: auto; }
-.p3-export-page > .p3-bardlg-foot { column-gap: var(--p3-space-200); }
-/* #3553 M9: Export draws its captions with the menu's class, so they kept the menu's inner padding and sat a
-   space-150 right of the files, the code and the notes they label. Here a caption starts at the column's edge. */
-.p3-export-out > .p3-menu-cap { padding-inline: 0; }
+.p3-export-wrong { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--p3-space-200); }
+/* The Export page (#5484 Q-EX1 A): one column of cards on the soft gray, a row for each download. The caption's class keeps
+   the menu's inner padding, so here it starts at the column's edge (#3553 M9). */
+.p3-export-page { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; color: var(--p3-text); font-family: var(--p3-font-ui); font-size: var(--p3-fs-14); line-height: var(--p3-lh-cozy); }
+.p3-export-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: var(--p3-space-300); background: var(--p3-levers-bg); }
+.p3-export-col { display: grid; gap: var(--p3-space-150); max-width: calc(var(--p3-l-col) * 10); margin: 0 auto; }
+.p3-export-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--p3-space-100) var(--p3-space-200); padding-top: var(--p3-space-150); }
+.p3-export-row + .p3-export-row { margin-top: var(--p3-space-075); border-top: var(--p3-bw-hairline) solid var(--p3-line-1); }
+.p3-export-what { display: grid; gap: var(--p3-space-025); min-width: 0; }
+.p3-export-name { margin: 0; font-size: var(--p3-fs-14); font-weight: var(--p3-fw-strong); }
+.p3-export-what > .p3-export-files { color: var(--p3-text-2); }
+.p3-export-options { grid-column: 1 / -1; display: grid; gap: var(--p3-space-200); }
+.p3-export-made { display: grid; gap: var(--p3-space-075); min-width: 0; }
+.p3-export-made > .p3-menu-cap { padding-inline: 0; }
+.p3-frame[data-w="narrow"] .p3-export-body { padding-inline: var(--p3-space-150); }
+.p3-frame[data-w="narrow"] .p3-export-body { padding-block: var(--p3-space-150); }
+.p3-frame[data-w="narrow"] .p3-export-row { grid-template-columns: minmax(0, 1fr); }
+.p3-frame[data-w="narrow"] .p3-export-row > .p3-btn { justify-self: start; }
 
 /* ── the two panes (shown from the first moved page, S2) ─────────────────────────────────── */
 /* The tab row and the preview's title row share ONE grid row (Q2), so the two dividers sit at one y
@@ -676,7 +681,6 @@
 .p3-frame[data-w="narrow"] :is(.p3-bardlg-head, .p3-bardlg-col, .p3-bardlg-foot) { padding-left: var(--p3-space-150); padding-right: var(--p3-space-150); }
 .p3-frame[data-w="narrow"] .p3-bardlg-body { grid-template-columns: minmax(0, 1fr); overflow-y: auto; }
 .p3-frame[data-w="narrow"] .p3-bardlg-col { overflow: visible; }
-.p3-frame[data-w="narrow"] .p3-export-out { border-left: 0; border-top: var(--p3-bw-hairline) solid var(--p3-line-1); }
 /* #2175: the neutral source's three segments ("Follow primary", "Custom tint", "Pinned") clip at 380 at the 12px
    above; at 8px they fit. Scoped to the choice that opts in, so no other segmented control moves. */
 .p3-frame[data-w="narrow"] .p3-seg-snug .p3-seg-tab { padding: 0 var(--p3-space-100); }
@@ -2372,11 +2376,8 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 :is(.p3-review-seg, .p3-review-key)[data-group="stroke-width"] { background: var(--p3-scan-stroke); }
 :is(.p3-review-seg, .p3-review-key)[data-group="effect"] { background: var(--p3-scan-effect); }
 
-/* ── Export as an area (#2909): the export dialog's parts as a page, never modal ─────────────────────── */
+/* ── Export as an area (#2909): its page fills the area ─────────────────────── */
 .p3-export-host { display: contents; }
-.p3-bardlg.p3-export-page { max-width: none; width: auto; margin: 0; border: 0; border-radius: 0; max-height: none; box-sizing: border-box; flex: 1 1 auto; min-height: 0; }
-/* The body takes the page's height, so Download sits at the foot however little a tab holds. */
-.p3-export-page > .p3-bardlg-body { flex: 1 1 auto; }
 
 /* ── Update file (#2909): the overlay's tabs, items and sets ─────────────────────────────────────── */
 .p3-upd-body { flex: 1 1 auto; min-height: 0; padding: var(--p3-space-150) var(--p3-space-300); gap: var(--p3-space-100); overflow: auto; }
@@ -2754,7 +2755,6 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
 .p3-frame[data-w="narrow"] .p3-tokens-page { padding: var(--p3-space-150); }
 /* Export's page fills the area, and its two columns scroll themselves, as they do in the web's dialog (#2523). */
 .p3-frame[data-shell="rail"] .p3-sgpage:has(> .p3-export-host) { display: flex; flex-direction: column; overflow: hidden; }
-.p3-frame[data-w="narrow"] .p3-bardlg.p3-export-page .p3-bardlg-body { overflow-y: auto; }
 
 /* The Contrast tile in the rail's preview header hangs its tooltip from its right edge, so it stays in the window. */
 .p3-frame[data-shell="rail"] .p3-preview-head > .p3-tile-start > .p3-tile-tip { left: auto; right: 0; }

@@ -82,6 +82,6 @@ A `design.md` is a brand written as a short document: settings at the top, prose
 Studio reads both the Prism3 form and the standard design.md form, <!-- src: apps/studio/src/state/start-input.ts@"export const validateDesignMd".."try { input = parseDesignMd(text).input; }\n    catch (e) { return parseRefusal(text, e); }"#a5f87d82 --> which lists colors as a flat `colors:` map. <!-- src: packages/engine/standard-design-md.ts@"export const isStandardDesignMd".."Object.keys(std.colors" -->
 
 - Import: the **Import a design.md** card on Start: paste the brief and choose **Import**, or choose **Upload…**. <!-- src: apps/studio/src/shell/start-area.ts@"START_COPY.importMd".."const imp = btn('start-import'" -->
-- Export: open **Export** in the rail, choose **Brand brief**, then **Download brief**. The file is named `<brand>.design.md`. The brief has no settings: "Nothing to set — the brief is written one way." <!-- src: apps/studio/src/export-settings.ts@"label: 'Brand brief'" --> <!-- src: apps/studio/src/main.ts@"brand: { name: shownName".."right.push({ kind: '" -->
+- Export: open **Export** in the rail and choose **Download** on **Brand brief**, under **Keep or move this brand**. The file is named `<brand>.design.md`. <!-- src: apps/studio/src/export-settings.ts@"label: 'Brand brief'" --> <!-- src: apps/studio/src/export-settings.ts@"title: 'Keep or move this brand'" -->
 
 A brief is the way to hand a brand to someone else, or to an agent: importing it rebuilds the same brand. For token files, see [Export tokens](export-tokens.md).
