@@ -19,7 +19,8 @@
  */
 import { build } from 'esbuild';
 import { chromeCss } from './chrome/esbuild-plugin.mjs';
-import { webEntryPoints, specsChunkExternal, maintainerProsePlugin, SPECS_CHUNK_FILE } from './component-specs-build.mjs';
+import { webEntryPoints, webOnly, maintainerProsePlugin, SPECS_CHUNK_FILE } from './component-specs-build.mjs';
+import { PART_FILES } from './on-demand.mjs';
 import { DOCS_DIR, REQUIRED_DOCS, agentEntryPoints, docsFiles, guidePages } from './docs-route.mjs';
 import { HOSTED, REGISTRY_SRC_DIR, REGISTRY_SUFFIX, registryPath, registrySource } from './registry-hosted.mjs';
 import { SKILLS_DIR, SKILLS_PATH, skillFiles, skillsIndex } from './skills-hosted.mjs';
@@ -53,7 +54,7 @@ await build({
   format: 'esm',
   loader: { '.css': 'text' },
   // `src/entry.ts` imports the virtual `p3:chrome-css` (UI redesign S1.1); only this plugin resolves it.
-  plugins: [chromeCss(), specsChunkExternal(), maintainerProsePlugin],
+  plugins: [chromeCss(), ...webOnly(), maintainerProsePlugin],
   // PRISM3_TEST_HOOKS is `false` here, and only `build.mjs` (the local `dist/`) says `true` (#2098): the deployed
   // bundle carries no test hook at all, which `test-prod-bundle.ts` checks by running this file. One of two options
   // that differ from `build.mjs` on purpose, beside PRISM3_BUILD; `minify` below is the other.
@@ -125,8 +126,8 @@ await writeFile(resolve(pub, 'build.json'), `${JSON.stringify({ commit: process.
 // this check is what stands between a dropped `loader` above and a deployed page with no styles at
 // all. `build:site` is NOT in ci.yml (it runs on Vercel's preview deploy), so run it by hand.
 // The docs are listed from `docs/public/` itself, so this checks the copy landed whole, not which docs exist.
-// The component specs chunk (#3429) is the one other script: `main.js` loads it on Download, never index.html.
-const EXPECTED = ['build.json', 'dist/main.js', 'dist/main.js.map', `dist/${SPECS_CHUNK_FILE}`, `dist/${SPECS_CHUNK_FILE}.map`, 'index.html', ...DOCS.map((f) => `docs/${f}`), ...GUIDES.map((g) => `docs/${g.path}`), ...ENTRY_POINTS.map((e) => e.path), ...REGISTRY.map((item) => item.path), `${SKILLS_PATH}/index.json`, ...SKILLS.map((f) => `${SKILLS_PATH}/${f}`)];
+// The component specs chunk (#3429) is the one other script: `main.js` loads it on Download, never index.html. So is each on-demand part (#4869), which `main.js` loads when a page needs it.
+const EXPECTED = ['build.json', 'dist/main.js', 'dist/main.js.map', `dist/${SPECS_CHUNK_FILE}`, `dist/${SPECS_CHUNK_FILE}.map`, ...PART_FILES.flatMap((f) => [`dist/${f}`, `dist/${f}.map`]), 'index.html', ...DOCS.map((f) => `docs/${f}`), ...GUIDES.map((g) => `docs/${g.path}`), ...ENTRY_POINTS.map((e) => e.path), ...REGISTRY.map((item) => item.path), `${SKILLS_PATH}/index.json`, ...SKILLS.map((f) => `${SKILLS_PATH}/${f}`)];
 const found = (await readdir(pub, { recursive: true, withFileTypes: true }))
   .filter((e) => e.isFile())
   .map((e) => relative(pub, resolve(e.parentPath, e.name)).split('\\').join('/'))

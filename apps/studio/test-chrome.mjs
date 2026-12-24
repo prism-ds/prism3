@@ -33880,6 +33880,35 @@ for (const host of ['web', 'figma']) {
     ok(false, `${where}: the case stopped — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+// #4869: the web fetches the review when a scan is opened. Until then it asks for nothing; when the file can't be had, or is
+// another build's, Start says so in words and is still there. EXPECTED is typed here. MUTATIONS: the loader called as
+// `web-start-review.ts` loads → `… asks for nothing before`; the refusal dropped from `review` (`start-area.ts`) → `… can't be
+// fetched`; `seal` made a constant (`on-demand.mjs`) → `… another build's`.
+for (const [what, answer] of [
+  ["can't be fetched", (route) => route.abort()],
+  // What a page left open over a deploy gets: the part of a build whose names have moved.
+  ["is another build's", async (route) => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()).replace(/\$[0-9a-f]{12}\b/, '$000000000000') }); }],
+]) {
+  const { ctx, page, errors } = await open({ host: 'web', theme: 'light', w: 1280, h: 900 });
+  const asked = [];
+  try {
+    await page.route(/\/dist\/start-review\.js/, (route) => { asked.push(route.request().url()); return answer(route); });
+    await hooks.click(page.locator('[data-p3="rail-start"]'));
+    await hooks.need(page, '[data-p3="review-open-scan"]');
+    const before = asked.length;
+    await hooks.setInputFiles(page.locator('[data-p3="review-scan-file"]'), { name: 'checkout-redesign.file-facts.json', mimeType: 'application/json', buffer: Buffer.from(FIXTURE_2075 ?? '{}') });
+    await hooks.need(page, '[data-p3="review-error"]', WAIT);
+    const said = (await readStart(page)).error;
+    await hooks.click(page.locator('[data-p3="review-over"]'));
+    await hooks.need(page, '[data-p3="review-open-scan"]');
+    ok(before === 0 && asked.length > 0, `#4869 a review that ${what}: the page asks for nothing before a scan is opened (${before}, then ${asked.length})`);
+    ok(said === 'The review didn’t load. Reload the page, then open the scan again.', `#4869 a review that ${what}: Start says so in words, and Start over brings the sources back (${JSON.stringify(said)})`);
+    const loose = errors.filter((e) => !e.startsWith('console.error'));   // the failed load is logged, by the browser and by Start
+    ok(loose.length === 0, `#4869 a review that ${what}: nothing is thrown past Start (${loose.join('; ')})`);
+  } catch (e) {
+    ok(false, `#4869 a review that ${what}: the case stopped — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 // #6061: an opened scan that lacks a part the review draws is refused by name, and Start is still there afterwards; and a
 // review with choices in it asks the browser before the page is left. EXPECTED is typed here. MUTATIONS: the `PARTS` check
 // dropped (`state/start-review.ts`) → `#6061 an incomplete scan …`; `reviewTouched` dropped from `syncLeaving` → `#6061

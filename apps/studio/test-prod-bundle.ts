@@ -113,7 +113,24 @@ const PLUGIN_ONLY = ['src/shell/update-file.ts', 'src/shell/collisions.ts', 'src
   ok(bundle.length > 0 && !bundle.includes(OLD_PATH), 'the deployed bundle (build-site.mjs) carries no token rename history');
 }
 
-const EXPECTED = MARKERS.length + 5 + 3 + PLUGIN_ONLY.length * 2 + 2 + 2; // + the three /docs files (#2637, #2662), + the plugin-only views (#5565), + the checklist words (#5484), + the rename history
+// #4869: what the page leaves for later, or never reads. Each oracle is a sentence typed here, which its source must still hold.
+//   · Start's review and the engine's review model are in `dist/start-review.js`, fetched when a scan is opened. MUTATION:
+//     `start-area.ts` importing `./start-review-view` → `carries none of Start's review`.
+//   · The handler for the plugin's host messages is in neither file: the web gets none. MUTATION: `entry.ts` passing
+//     `handleHostMessage` without its `PRISM3_HOST` gate → `carries no host message handler`.
+{
+  const part = join(HERE, 'public/dist/start-review.js');
+  const later = existsSync(part) ? readFileSync(part, 'utf8') : '';
+  const REVIEW = ['prism3-file-seed/', 'review-overview-tiles'];
+  ok(REVIEW.every((w) => later.includes(w)), "dist/start-review.js holds Start's review and the engine's review model");
+  ok(bundle.length > 0 && !REVIEW.some((w) => bundle.includes(w)), "the deployed bundle carries none of Start's review");
+  ok(later.length > 0 && !/\bfrom\s*["'](?!\.\/main\.js["'])/.test(later) && !later.includes('p3-lent:'), 'dist/start-review.js imports from main.js alone, so it brings no second copy of the page');
+  const HANDLED = 'restore-input-library';
+  ok(readFileSync(join(HERE, 'src/state/host-session.ts'), 'utf8').includes(HANDLED), `host-session.ts still handles "${HANDLED}" (so its absence from the bundle is not vacuous)`);
+  ok(bundle.length > 0 && !bundle.includes(HANDLED) && !later.includes(HANDLED), 'the deployed bundle carries no host message handler');
+}
+
+const EXPECTED = 5 + MARKERS.length + 5 + 3 + PLUGIN_ONLY.length * 2 + 2 + 2; // + the three /docs files (#2637, #2662), + the plugin-only views (#5565), + the checklist words (#5484), + the rename history, + what the page leaves out (#4869)
 if (executed !== EXPECTED) { failed++; console.error(`  ✗ ran ${executed} checks, expected ${EXPECTED}`); }
 console.log(failed ? `\n${failed} of ${executed} failed` : `\nprod bundle: ${executed}/${executed} pass`);
 process.exit(failed ? 1 : 0);

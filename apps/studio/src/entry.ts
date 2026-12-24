@@ -109,7 +109,7 @@ if (PRISM3_HOST !== 'figma' && saver) {
 if (PRISM3_HOST !== 'figma' && saver && bootMigrated && bootSaves) saver.save(brandState, provenance);
 
 // ---- 2. host ---------------------------------------------------------------------------------------
-commit.onHostMessage(handleHostMessage);
+if (PRISM3_HOST === 'figma') commit.onHostMessage(handleHostMessage);   // the web gets no host messages, so its page leaves the handler out (#4869)
 
 // ---- 3. the root -------------------------------------------------------------------------------------
 mountApp(document.getElementById('app')!);

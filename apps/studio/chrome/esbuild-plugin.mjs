@@ -909,10 +909,11 @@ ${shippedRules(src)}`;
  *  `chrome.css` carries no string or `url()` holding a slash-star, so the plain pattern is exact for it. */
 export const shippedRules = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/[ \t]+$/gm, '').replace(/\n{3,}/g, '\n\n');
 
-/** The class families only the plugin draws: the Updates drawer, its runs and pending list, and History. #5589 left those
- *  views out of the web page, and the web build leaves their rules out too (#5565, Q5565.3 A). `test-shipped-css.mjs`
- *  holds every class dropped here to one the web's own code never names, so a view that starts using one fails there. */
-export const PLUGIN_ONLY = /^p3-(?:upd-(?!body$|sub$)|op-|hist-|pend-|drawer-)/;
+/** The class families only the plugin draws: the Updates drawer, its runs and pending list, and History; and since #4869 the
+ *  style guides' options, the scan's scope control, the agent link and the plugin's dialogs. #5589 left those views out of the
+ *  web page, and the web build leaves their rules out too (#5565, Q5565.3 A). `test-shipped-css.mjs` holds every class dropped
+ *  here to one the web's own code never names, so a view that starts using one fails there. */
+export const PLUGIN_ONLY = /^p3-(?:upd-(?!body$|sub$)|op-|ops$|hist-|pend-|pend$|drawer-|scope-|scope$|agent-(?!slot$)|sg-(?!textarea$|note$|warn$|warn-text$|tag$|h1$|ground$)|sg$|dialog-|dialog$|strip-|strip$|pill-|pill$|scrim$|resize-grip$)/;
 
 /** The class family of what a development build alone draws: Remap, and the rail step its seventh area needs, until it can
  *  match and apply (`REMAP_AREA`, `src/shell/pages.ts`, #5563). A release leaves its rules out, and so does the web. When Remap ships in a release, its
