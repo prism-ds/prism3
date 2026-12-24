@@ -1,0 +1,121 @@
+/**
+ * The docs site's token pages show every token a hosted brand ships, once, with the value and the ratio its file holds in
+ * each mode (#5983).
+ *
+ *   npx tsx apps/studio/test-docs-token-pages.ts
+ *
+ * WHY IT IS INDEPENDENT OF WHAT IT CHECKS (docs/34). The subject is `docs-tokens.mjs`, read as the pages it draws. The
+ * oracle is `packages/engine/out/<brand>.tokens.json`, walked here with this file's own code: no row, resolver or list of
+ * the subject's is read. The modes and the pages' sections are typed here. The rows' data has its own test
+ * (`test-docs-tokens.ts`); `test-docs-route.ts` checks that every link resolves.
+ *
+ * Mutations this fails by name: the dark cell drawn from the light value → `prism3 shows each color as its file has it, in
+ * each mode`; a ratio left off → `prism3 prints every ratio its file records for a role`; a section not drawn → `prism3's
+ * pages show every token, once`; a composite value not written out → `prism3 writes every value out`; a sample using a
+ * name that doesn't exist → `prism3's samples name real tokens`; the switch pointing at the wrong brand → `… switches brand`.
+ */
+import { readFileSync } from 'node:fs';
+import { createServer, get } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { serveDocs } from './docs-route.mjs';
+
+const OUT = join(dirname(fileURLToPath(import.meta.url)), '../../packages/engine/out');
+const BRANDS = ['prism3', 'aurora', 'harbor'];
+const MODES = [['light', 'Light'], ['dark', 'Dark'], ['hc-light', 'High contrast light'], ['hc-dark', 'High contrast dark']] as const;
+const PAGES: Record<string, [string, string[]]> = {
+  color: ['Color', ['Palette', 'Text and icons', 'Surfaces', 'Borders', 'Controls', 'Over a page or a picture', 'Inverse', 'Gradients', 'Using them']],
+  type: ['Type', ['Text styles', 'Faces', 'Scale', 'Using them']],
+  space: ['Space and size', ['Space', 'Control height', 'Marks and icons', 'Layout', 'Pixel steps', 'Using them']],
+  shape: ['Shape', ['Corners', 'Lines', 'Shadows', 'Blur and opacity', 'Using them']],
+  motion: ['Motion', ['Presets', 'Durations', 'Easings', 'Springs', 'Time steps', 'Using them']],
+};
+/** A second brand Prism3's file carries as an example, and the brands the site doesn't host. */
+const GUEST = 'brand-b';
+
+let failed = 0;
+let executed = 0;
+const ok = (cond: boolean, label: string, detail = ''): void => {
+  executed++;
+  if (cond) console.log(`  ✓ ${label}`);
+  else { failed++; console.error(`  ✗ ${label}${detail ? `\n      ${detail}` : ''}`); }
+};
+const some = (l: string[]): string => `${l.length}: ${l.slice(0, 5).join('; ')}`;
+
+const server = createServer((q, r) => { if (!serveDocs(q, r)) { r.writeHead(418); r.end(); } });
+await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+const port = (server.address() as AddressInfo).port;
+const page = (path: string): Promise<{ status: number; body: string }> => new Promise((done, fail) => get({ port, path, agent: false }, (r) => { const c: Buffer[] = []; r.on('data', (d) => c.push(d)); r.on('end', () => done({ status: r.statusCode ?? 0, body: Buffer.concat(c).toString('utf8') })); }).on('error', fail));
+
+type Mode = { $value?: unknown; contrast?: number; against?: string };
+type Token = { $type: string; $value: unknown; $extensions?: { prism3?: Mode & { modes?: Record<string, Mode> } } };
+const words = (html: string): string => html.replace(/<[^>]+>/g, ' ').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+
+try {
+  for (const brand of BRANDS) {
+    const file = JSON.parse(readFileSync(join(OUT, `${brand}.tokens.json`), 'utf8'));
+    const root = String(file.$extensions.prism3.root);
+    const tokens = new Map<string, Token>();
+    const walk = (node: Record<string, unknown>, path: string[]): void => { if ('$value' in node) { tokens.set(path.join('.'), node as unknown as Token); return; } for (const [k, v] of Object.entries(node)) if (!k.startsWith('$') && v && typeof v === 'object') walk(v as Record<string, unknown>, [...path, k]); };
+    walk(file[root], []);
+    const at = (path: string, mode: string): unknown => { const t = tokens.get(path); const v = t?.$extensions?.prism3?.modes?.[mode]?.$value ?? t?.$value; const to = typeof v === 'string' ? /^\{[^.}]+\.(.+)\}$/.exec(v)?.[1] : undefined; return to ? at(to, mode) : v; };
+
+    const address = (name: string, b = brand): string => `${name}${b === 'prism3' ? '' : `-${b}`}.html`;
+    const drawn = new Map<string, string[]>();
+    const texts: string[] = [];
+    let all = '';
+    for (const [name, [title, listed]] of Object.entries(PAGES)) {
+      // Gradients are opt-in: a brand that ships none has no such section.
+      const sections = listed.filter((x) => x !== 'Gradients' || [...tokens.keys()].some((p) => p.startsWith('gradient.')));
+      const { status, body } = await page(`/docs/foundations/${address(name)}`);
+      const main = /<main[\s\S]*?<\/main>/.exec(body)?.[0] ?? '';
+      all += main;
+      const h2s = [...main.matchAll(/<h2 id="[^"]+">([^<]*)<\/h2>/g)].map((m) => m[1]);
+      ok(status === 200 && main.includes(`<h1>${title}</h1>`) && JSON.stringify(h2s) === JSON.stringify(sections), `${brand}'s ${title} page has its sections, in order`, `${status}: ${h2s.join(', ')}`);
+      const others = BRANDS.filter((b) => b !== brand).every((b) => new RegExp(`<li class="brands">Brand .*<a href="${address(name, b)}">${b}</a>`, 'i').test(main));
+      ok(others && new RegExp(`<li class="brands">Brand .*<b aria-current="true">${brand}</b>`, 'i').test(main), `${brand}'s ${title} page says which brand it shows, and switches brand`);
+      ok(new RegExp(`<a href="\\.\\./foundations/${name}\\.html" aria-current="${brand === 'prism3' ? 'page' : 'true'}">`).test(body), `${brand}'s ${title} page is the current one in the rail`);
+      for (const [, row] of main.matchAll(/<tr><td>([\s\S]*?)<\/tr>/g)) { const path = /^<code>([^<]+)<\/code>/.exec(row)?.[1] ?? '?'; drawn.set(path, [...(drawn.get(path) ?? []), row]); }
+      for (const [, name_, list] of main.matchAll(/<h3>([^<]+)<\/h3><ul class="ramp">([\s\S]*?)<\/ul>/g)) for (const [, step, hex] of list.matchAll(/<\/span>([\w-]+)<small>(#[0-9a-f]+)<\/small>/g)) {
+        const path = `core.palette.${name_ === 'Single colors' ? '' : `${name_.toLowerCase().replace(' ', '-')}.`}${step}`;
+        drawn.set(path, [...(drawn.get(path) ?? []), '']);
+        if (at(path, 'light') !== hex) texts.push(`${path}: ${hex}, the file says ${at(path, 'light')}`);
+      }
+    }
+    ok(texts.length === 0, `${brand}'s ramps print each step as its file has it`, some(texts));
+    const want = [...tokens.keys()].filter((p) => !p.split('.').some((k) => k.startsWith(`${GUEST}-`)));
+    const missing = want.filter((p) => !drawn.has(p)), extra = [...drawn.keys()].filter((p) => !want.includes(p)), twice = [...drawn].filter(([, r]) => r.length > 1).map(([p]) => p);
+    ok(want.length >= 850 && missing.length + extra.length + twice.length === 0, `${brand}'s pages show every token, once (${want.length}, floor 850)`, `missing ${some(missing)} · extra ${some(extra)} · twice ${some(twice)}`);
+
+    const colors: string[] = [], ratios: string[] = [];
+    let cells = 0, printed = 0;
+    for (const p of want.filter((x) => x.startsWith('color.'))) {
+      const row = drawn.get(p)?.[0] ?? '', t = tokens.get(p) as Token;
+      for (const [mode, label] of MODES) {
+        const cell = new RegExp(`<td data-label="${label}"><div>([\\s\\S]*?)</div></td>`).exec(row)?.[1] ?? '';
+        const value = at(p, mode); cells++;
+        if (!cell.includes(`<code>${value}</code>`) || !cell.includes(String(value), cell.indexOf('style='))) colors.push(`${p} in ${label}: ${words(cell)}, the file says ${value}`);
+        const own = t.$extensions?.prism3, m = mode === 'light' ? own : own?.modes?.[mode] ?? own;
+        if (m?.contrast !== undefined && m.against !== 'self') { printed++; if (!cell.includes(`<small>${m.contrast}:1`)) ratios.push(`${p} in ${label}: ${words(cell)}, the file says ${m.contrast}:1`); }
+        else if (/\d:1/.test(cell)) ratios.push(`${p} in ${label} prints a ratio its file doesn't record`);
+      }
+    }
+    ok(cells >= 1000 && colors.length === 0, `${brand} shows each color as its file has it, in each mode (${cells} cells, floor 1000)`, some(colors));
+    ok(printed >= 800 && ratios.length === 0, `${brand} prints every ratio its file records for a role (${printed}, floor 800)`, some(ratios));
+
+    const plain = want.filter((p) => /^(space|radius|size|border-width|blur|breakpoint|container|motion\.duration|core\.dimension|core\.font\.size)\b/.test(p));
+    const off = plain.filter((p) => !words((drawn.get(p)?.[0] ?? '').split('</td>')[1] ?? '').startsWith(String(at(p, 'light'))));
+    ok(plain.length >= 100 && off.length === 0, `${brand} prints each length and time as its file has it (${plain.length}, floor 100)`, some(off));
+    const bad = /\[object|undefined|NaN|\{\{|null/.exec(all);
+    ok(!bad, `${brand} writes every value out`, bad ? `${bad[0]} near ${words(all.slice(Math.max(0, bad.index - 200), bad.index + 40))}` : '');
+    const css = [...all.matchAll(/<pre tabindex="0"><code>([\s\S]*?)<\/code><\/pre>/g)].flatMap((m) => [...m[1].matchAll(/var\(--([\w-]+)\)/g)].map((x) => x[1]));
+    const names = new Set([...tokens.keys()].map((p) => `${root}-${p.replace(/\./g, '-')}`));
+    const unreal = css.filter((n) => !names.has(n));
+    ok(css.length >= 10 && unreal.length === 0, `${brand}'s samples name real tokens (${css.length}, floor 10)`, unreal.join(', '));
+    ok(!all.includes(GUEST), `${brand}'s pages don't name a second brand's modes`);
+  }
+} finally { server.close(); }
+
+console.log(`\n${executed - failed}/${executed} passed`);
+if (failed) process.exit(1);
