@@ -23,7 +23,7 @@ Shown on the default member: type `status`, style `contained`, size `medium`, em
 2. **Dot cell** — A cell one line of the label tall, at the start of an inline status. It centers the dot on the first line, so the dot stays there when the label wraps.
 3. **Status dot** — The 8px status dot, in the same color as the tone's dot badge. It repeats what the label says and is hidden from assistive technology.
 4. **Label** — The status text in the tone's text role. It carries the meaning, so the tone is never the only signal. In the inline style it is the same size as a contained label, at the regular weight, in the primary text color, and the dot carries the tone.
-5. **Count** — The number, in the ink paired with the bold tone fill. Capped as the maximum followed by a plus sign, as in "99+".
+5. **Count** — The number, in the text color paired with the bold tone fill. Capped as the maximum followed by a plus sign, as in "99+".
 6. **Dot** — The dot's fixed square, about 8px. It paints nothing itself: the badge around it has no padding for this type, so the pill's round fill is the dot.
 
 ## Styles
@@ -32,13 +32,13 @@ Shown on the default member: type `status`, style `contained`, size `medium`, em
 | --- | --- | --- | --- |
 | `type` | `status`, `count`, `dot` | once, when authored | Which kind of badge. status = a short label in flow that announces its own text. count = a number over a host, hidden from assistive technology. dot = a contentless mark over a host, also hidden. For a count or dot, the host carries the meaning in its accessible name. |
 | `style` | `contained`, `inline` | once, when authored | How a status label is drawn. contained = a filled label with padding, in the chosen emphasis. inline = a dot and plain text with no fill or edge, a quieter status label at the same text size. A count and a dot are always contained. |
-| `size` | `medium`, `small` | once, when authored | The status label's size, the same text size in both styles. medium = 12px text, about 30px tall when contained and 14px tall inline. small = 11px text, about 19px tall when contained and about 14–15px tall inline, for dense layouts such as a label on a product card. A count and a dot come in medium only. |
+| `size` | `medium`, `small` | once, when authored | The status label's size, the same text size in both styles. medium = 12px text, about 22px tall when contained and 14px tall inline. small = 11px text, about 19px tall when contained and about 14–15px tall inline, for dense layouts such as a label on a product card. A count and a dot come in medium only. |
 | `emphasis` | `subtle`, `bold`, `surface` | at runtime | How a status label reads. subtle = the tone's tint with a 1px edge in the tone's border color, for a state that sits beside other content. bold = the solid tone fill, for a state that needs to stand out. surface = the page color with the tone's text and no edge, for a label on a photo or any busy ground, where it brings its own background. A count and a dot are always bold. |
 | `tone` | `neutral`, `info`, `success`, `warning`, `danger` | at runtime | Which semantic role the badge paints from. The text carries the meaning, so a tone never stands in for it. |
 
 ## Usage guidelines
 
-Use a status label to show a state or attribute next to what it describes, such as a lifecycle state beside a title or a keyword on a card. Use a count over a host for an accumulation the user can act on, such as unread messages. Use a dot when the exact number is unknown or does not matter, such as presence on an avatar. A status label is subtle by default; use bold when the state has to stand out from the content around it, such as a failure in a list of passing builds. Use surface for a label on a photo or any busy ground, such as "Selling fast" on a product image. Use small where space is tight, such as on a product card. Keep it static. If it needs to be clicked, toggled or removed, it is a tag. Use the inline style where a status should be quieter than a filled label, such as in a list or table row or the details of a store or product card. It has the same text size as a contained label of the same size, with a dot in place of the fill. Use a contained style when the label has to read as an object of its own: on a card header, a media tile or beside a page title. On a photo or busy ground use the contained surface emphasis, since the inline style has no ground of its own.
+Use a status label beside what it describes, a count for something the user can act on, and a dot when the number doesn't matter. Use inline for a quiet status in a row or table, and contained when the label stands alone. Keep it static — if it's clicked or removed, it's a Tag.
 
 **In RTL.** The layout mirrors: the start edge is on the right.
 
@@ -73,7 +73,7 @@ Use a status label to show a state or attribute next to what it describes, such 
 ### WCAG
 
 - 1.4.1 Use of Color, as intent (the text carries the meaning, so a tone or a dot is not the only signal)
-- 1.4.3 Contrast (the label ink clears 4.5:1 on its own fill, measured in every mode of the example brands. The bold neutral label, `color.inverse.text.primary` on `color.inverse.foreground.tertiary`, is also a mode contract at 4.5:1, so the engine checks it for every brand in every mode and names any shortfall. An inline label clears 4.5:1 against the page and card surfaces)
+- 1.4.3 Contrast (the label text clears 4.5:1 on its own fill, measured in every mode of the example brands. The bold neutral label, `color.inverse.text.primary` on `color.inverse.foreground.tertiary`, is also a mode contract at 4.5:1, so the engine checks it for every brand in every mode and names any shortfall. An inline label clears 4.5:1 against the page and card surfaces)
 - 1.4.11 Non-text Contrast (applies to the dot, which has no text, so the colored circle is the information. The neutral dot's fill, `color.inverse.foreground.tertiary`, is a mode contract against the page at the non-text bar, 3:1 and 4.5:1 in high contrast, so the engine checks it for every brand in every mode. The tone dots' bold fills clear 3:1 against the page as measured in every mode of the example brands; that is a measurement, not a contract. For a status label or count the text carries the meaning, and the separation from the page is design intent rather than a 1.4.11 requirement. The subtle label's 1px neutral edge, `color.border.tertiary`, is a mode contract at the same bar on every page and surface tier, and the bold neutral fill is contracted as above. The bold tone fills clear 3:1 against the page in the same measurement, not by contract. The same holds for the inline style's dot: its label says the same thing, so 1.4.11 does not require 3:1, and the dot clears 3:1 against the page and card surfaces as design intent)
 - 4.1.2 Name, Role, Value (a count or dot joins its host's accessible name, so the host says what it means)
 - 4.1.3 Status Messages (a count that changes after render reaches assistive technology through a polite live region)
@@ -109,13 +109,16 @@ Write to the length given; past it, the last column says what the component does
 
 ## Building it in code
 
+- Set `overflow-wrap: anywhere` on the text, so a file name or an email address breaks instead of running out of its box or widening the page
+- Give a bold badge or a dot a transparent edge, outline: 1px solid transparent; outline-offset: -1px. A contrast theme removes fills, and draws that line in a visible color
+
 ### Props
 
 | Name | Type | Default | Required | Description |
 | --- | --- | --- | --- | --- |
 | `type` | enum: 'status' \| 'count' \| 'dot' | `status` | no | Which kind of badge. status = a short label in flow that announces its own text. count = a number over a host, hidden from assistive technology. dot = a contentless mark over a host, also hidden. For a count or dot, the host carries the meaning in its accessible name. |
 | `style` | enum: 'contained' \| 'inline' | `contained` | no | How a status label is drawn. contained = a filled label with padding, in the chosen emphasis. inline = a dot and plain text with no fill or edge, a quieter status label at the same text size. A count and a dot are always contained. |
-| `size` | enum: 'small' \| 'medium' | `medium` | no | The status label's size, the same text size in both styles. medium = 12px text, about 30px tall when contained and 14px tall inline. small = 11px text, about 19px tall when contained and about 14–15px tall inline, for dense layouts such as a label on a product card. A count and a dot come in medium only. |
+| `size` | enum: 'small' \| 'medium' | `medium` | no | The status label's size, the same text size in both styles. medium = 12px text, about 22px tall when contained and 14px tall inline. small = 11px text, about 19px tall when contained and about 14–15px tall inline, for dense layouts such as a label on a product card. A count and a dot come in medium only. |
 | `emphasis` | enum: 'subtle' \| 'bold' \| 'surface' | `subtle` | no | How a status label reads. subtle = the tone's tint with a 1px edge in the tone's border color, for a state that sits beside other content. bold = the solid tone fill, for a state that needs to stand out. surface = the page color with the tone's text and no edge, for a label on a photo or any busy ground, where it brings its own background. A count and a dot are always bold. |
 | `tone` | enum: 'neutral' \| 'info' \| 'success' \| 'warning' \| 'danger' | `neutral` | no | Which semantic role the badge paints from. The text carries the meaning, so a tone never stands in for it. |
 | `label` | string | — | no | The status text, for type status. One or two words when contained; inline, it can name the whole state. Consistent casing across the product. |
@@ -151,7 +154,7 @@ Keyed by `size`, `style`, `type`.
 
 | Part | Padding | Gap | Height | Width | Min width | Other |
 | --- | --- | --- | --- | --- | --- | --- |
-| `surface` | `space.100` / `space.150` / `space.100` / `space.150` | `space.0` | — | — | — | radius `radius.sm`; stroke `border-width.hairline` |
+| `surface` | `space.050` / `space.150` / `space.050` / `space.150` | `space.0` | — | — | — | radius `radius.sm`; stroke `border-width.hairline` |
 
 **size=small, style=contained, type=status**
 

@@ -534,7 +534,7 @@ console.log('\n4c. Reset to last save: the plugin returns to the brand the file 
   const { page, errors } = await openPanel();
   const SLIDER = '[data-p3="shape-levers"] input[type="range"]:not([disabled])';
   const reset = '[data-p3="bar-main"] > [data-p3="bar-reset"]';
-  const undo = '[data-p3="bar-main"] [data-p3="undo-load"]';
+  const undo = '[data-p3="bar-main"] > [data-p3="undo-reset"]';
   const APPLIED = { ...REF_LEGACY_BRAND, id: 'applied-brand' };
   const switcherReads = (want) => page.waitForFunction((w) => (document.querySelector('[data-p3="brand-switcher"]')?.textContent ?? '').toLowerCase().includes(w), want, { timeout: 4000 }).then(() => true, () => false);
   const slider = async () => { await hooks.click(page.locator('[data-p3="tab-shape"]')); await hooks.need(page, SLIDER); return page.locator(SLIDER).first().inputValue({ timeout: 5000 }); };
@@ -550,10 +550,10 @@ console.log('\n4c. Reset to last save: the plugin returns to the brand the file 
   await hooks.need(page, reset);
   const tileAt = await page.evaluate(() => {
     const t = document.querySelector('[data-p3="bar-main"] > [data-p3="bar-reset"]');
-    return { afterSwitcher: !!t?.previousElementSibling?.querySelector(':scope > [data-p3="brand-switcher"]'), name: t?.getAttribute('aria-label') ?? null, icon: t?.querySelector('svg')?.dataset.icon ?? null };
+    return { beforeUpdates: t?.nextElementSibling?.dataset.p3 === 'update-file', name: t?.getAttribute('aria-label') ?? null, icon: t?.querySelector('svg')?.dataset.icon ?? null };
   });
-  ok(tileAt.afterSwitcher && tileAt.name === 'Reset to last save' && tileAt.icon === 'restore',
-    `#4808 plugin: Reset is the bar tile right of the brand switcher, drawing Restore (${JSON.stringify(tileAt)})`);
+  ok(tileAt.beforeUpdates && tileAt.name === 'Reset to last save' && tileAt.icon === 'restore',
+    `#4808 plugin: #5866: Reset is the bar button just before Updates, drawing Restore (${JSON.stringify(tileAt)})`);
   const on = (await page.locator(reset).getAttribute('aria-disabled')) !== 'true';
   const shapeShown = () => page.evaluate(() => document.querySelector('[data-p3="tab-shape"]')?.getAttribute('aria-selected') === 'true' && !!document.querySelector('[data-p3="shape-levers"]'));
   await hooks.click(page.locator(reset));
@@ -568,10 +568,9 @@ console.log('\n4c. Reset to last save: the plugin returns to the brand the file 
   ok(keptShape, `#4808 plugin: Reset keeps the Shape tab in view (Shape selected ${keptShape})`);
   const vReset = await slider();
   ok(applied && vReset === v0, `#4808 plugin: Reset loads the last Apply, the brand the file holds now (switcher names it: ${applied}; slider ${v1} → ${vReset}, opened at ${v0})`);
-  await hooks.need(page, reset);
-  const offAfter = (await page.locator(reset).getAttribute('aria-disabled')) === 'true';
-  const words = ((await page.locator(undo).textContent().catch(() => null)) ?? '').trim();
-  ok(offAfter && words === 'Undo reset', `#4808 plugin: nothing differs after Reset, and one Undo is offered (tile disabled ${offAfter}, undo ${JSON.stringify(words)})`);
+  const turned = await page.locator(reset).count() === 0;
+  const words = ((await page.locator(`${undo} > .p3-bar-word`).textContent().catch(() => null)) ?? '').trim();
+  ok(turned && words === 'Undo reset', `#4808 plugin: #5866: after Reset the one button is Undo reset, in its place (Reset gone ${turned}, undo ${JSON.stringify(words)})`);
   if (await page.locator(undo).count() === 1) await hooks.click(page.locator(undo));
   const undone = await switcherReads('restored-brand');
   const undoKept = await shapeShown();
@@ -663,7 +662,7 @@ console.log('\n4c. Reset to last save: the plugin returns to the brand the file 
   await hooks.click(page.locator(reset));
   await page.waitForTimeout(150);
   await post(page, { type: 'saved-input', input: stored });
-  await page.waitForFunction(() => (document.querySelector('[data-p3="bar-main"] [data-p3="undo-load"]')?.textContent ?? '').trim() === 'Undo reset', null, { timeout: 4000 }).catch(() => {});
+  await page.waitForFunction(() => !!document.querySelector('[data-p3="bar-main"] > [data-p3="undo-reset"]'), null, { timeout: 4000 }).catch(() => {});
   const vApplied = await slider();
   const offAgain = !(await resetOn());
   ok(vApplied === v1 && offAgain, `#4808 plugin: Reset after an Apply and an edit puts the applied brand back, and is off again (slider ${vBack} → ${vApplied}, applied at ${v1}; tile off ${offAgain})`);
@@ -679,7 +678,7 @@ console.log('\n4c. Reset to last save: the plugin returns to the brand the file 
   const { page, errors } = await openPanel();
   const SLIDER = '[data-p3="shape-levers"] input[type="range"]:not([disabled])';
   const reset = '[data-p3="bar-main"] > [data-p3="bar-reset"]';
-  const undo = '[data-p3="bar-main"] [data-p3="undo-load"]';
+  const undo = '[data-p3="bar-main"] > [data-p3="undo-reset"]';
   const switcher = () => page.locator('[data-p3="brand-switcher"]').first().textContent().then((t) => (t ?? '').trim().toLowerCase());
   await post(page, { type: 'restore-input', input: REF_LEGACY_BRAND });
   await waitStart(page, false);
@@ -699,7 +698,7 @@ console.log('\n4c. Reset to last save: the plugin returns to the brand the file 
   await post(page, { type: 'saved-input', input: { ...REF_LEGACY_BRAND, id: 'applied-brand' } });
   await page.waitForTimeout(300);
   const after = await switcher();
-  const words = ((await page.locator(undo).textContent().catch(() => null)) ?? '').trim();
+  const words = await page.locator(undo).count() ? 'Undo reset' : '';
   ok(!loaded.includes('restored-brand') && after === loaded && words !== 'Undo reset',
     `#4808 plugin: a load before the host answers cancels the pending reset (loaded "${loaded}", after the answer "${after}", undo ${JSON.stringify(words)})`);
   ok(errors.length === 0, `no console errors (${errors.slice(0, 1).join('') || 'none'})`);
@@ -1855,6 +1854,18 @@ const BRAND_WRITES = ['apply-theme', 'build-components', 'prune', 'file-setup', 
   ok(s.tip === 'Agent on' && s.desc === null, `#2368 busy/done: the link state publishing its result returns the toggle to idle — ${JSON.stringify(s)}`);
   await page.close();
 }
+{
+  // #5866: a library home hides the rail's pages, so in the least window (380 × 420) its rail has room: nothing is folded and
+  // Agent keeps its word. The rail's own box never changes there, only the pages', so it has to watch them.
+  // MUTATION: `ro.observe(areas)` dropped from `rail.ts` → this check, by name.
+  const { page } = await openPanel({ width: 380, height: 420 });
+  await post(page, { type: 'restore-input-library', library: LIB });
+  await page.waitForFunction(() => document.querySelector('[data-p3="home"]')?.dataset.kind === 'library' && !!document.querySelector('[data-p3="agent-toggle"]'), null, { timeout: 4000 }).catch(() => {});
+  const fits = await page.waitForFunction(() => !document.querySelector('[data-p3="rail-more"]')?.getClientRects().length && !!document.querySelector('[data-p3="agent-toggle"] .p3-tile-label')?.getClientRects().length, null, { timeout: 2000 }).then(() => true, () => false);
+  const rail = await page.evaluate(() => ({ kind: document.querySelector('[data-p3="home"]')?.dataset.kind ?? null, ...document.querySelector('[data-p3="rail"]')?.dataset }));
+  ok(rail.kind === 'library' && fits, `#5866 a library home at 380 × 420 folds nothing in its rail, and Agent keeps its word — ${JSON.stringify(rail)}`);
+  await page.close();
+}
 
 // ── §10 — the motion editor in the panel (#4571 PR 7, Q-ME4 A: the plugin on the same UI) ───────────────────────
 // Two plugin-only facts about the motion editor that no web suite reaches. (1) A brand comes into the panel from the
@@ -1941,18 +1952,19 @@ console.log('\n10. the motion editor: a file\'s motion edits come back, and ever
     if (narrow) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
     await hooks.need(page, '[data-p3="motion-stage-preset"]');
     await hooks.selectOption(page.locator('[data-p3="motion-stage-preset"]'), 'pop');
-    await hooks.click(page.locator('[data-p3="motion-used-by-chip"]', { hasText: 'Toast enter' }));
+    if (await page.locator('[data-p3="motion-used-by-menu"]').count()) await hooks.selectOption(page.locator('[data-p3="motion-used-by-menu"]'), 'toast/enter');   // a narrow pane's menu (Q-MO10 A)
+    else await hooks.click(page.locator('[data-p3="motion-used-by-chip"]', { hasText: 'Toast enter' }));
     await page.waitForFunction(() => !!document.querySelector('[data-p3="motion-timeline-row"][data-motion-track="toast.transform"]'), null, { timeout: 5000 }).catch(() => {});
     const said = await page.evaluate(() => document.querySelector('[data-p3="motion-timeline-row"][data-motion-track="toast.transform"] .mo-tl-ms')?.textContent ?? null);
     ok(said === 'pop · 100ms', `${at}: the file's track override plays: toast · transform on pop — read ${JSON.stringify(said)}`);
     const rows = await outside(page, '[data-p3="motion-timeline-row"], [data-p3="motion-timeline-row"] > *', '[data-p3="motion-stage-block"]');
     ok(Array.isArray(rows) && rows.length === 0, `${at}: every timeline row sits inside the stage (${JSON.stringify(rows)})`);
-    await hooks.click(page.locator('[data-p3="motion-stage-compare"]'));
+    await hooks.selectOption(page.locator('[data-p3="motion-stage-compare"]'), 'before');
     await hooks.need(page, '[data-p3="motion-compare"]');
     const sides = await outside(page, '[data-p3="motion-compare"] > *, [data-p3="motion-scene"], [data-p3="motion-timeline-row"]', '[data-p3="motion-stage-block"]');
     const nSides = await page.locator('[data-p3="motion-side-cap"]').count();
     ok(nSides === 2 && Array.isArray(sides) && sides.length === 0, `${at}: with Compare on, both sides sit inside the stage (${nSides} sides; ${JSON.stringify(sides)})`);
-    await hooks.click(page.locator('[data-p3="motion-stage-compare"]'));
+    await hooks.selectOption(page.locator('[data-p3="motion-stage-compare"]'), 'off');
     // The track panel, and its question.
     await hooks.click(page.locator('[data-p3="motion-timeline-row"][data-motion-track="toast.opacity"] [data-p3="motion-timeline-edit"]'));
     await hooks.need(page, '[data-p3="motion-track-panel"]');

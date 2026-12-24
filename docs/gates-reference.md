@@ -71,12 +71,12 @@ chromium-headless-shell` — the one-off browser download CLAUDE.md's worktree p
 sanctions, since it writes outside `node_modules`. On a healthy environment this prints nothing at all;
 a check that always has something to say is one nobody reads.
 
-Its `GATES` array is the **fifth** authored statement of what the gates are, beside this section,
-`CLAUDE.md` §4, the PR template and `ci.yml` — and `lint-doc-gates.ts` compares it against `ci.yml` in
+Its `GATES` array is the **fourth** authored statement of what the gates are, beside `CONTRIBUTING.md` §3,
+the PR template and `ci.yml` — and `lint-doc-gates.ts` compares it against `ci.yml` in
 **both** directions, joined on each step's `- name:` verbatim, and then compares each joined pair's
 command word for word (#1919): a flag dropped from one of the two files fails by name. A flag dropped
 from both does not, because the two copies then agree. That is what makes `ci.yml` checkable
-at all: this file's other three comparisons take `ci.yml` as ground truth, so before #789 a gate
+at all: that gate's other comparisons take `ci.yml` as ground truth, so before #789 a gate
 *missing* from `ci.yml` left four artifacts in perfect agreement and fired nothing. Measured, not
 assumed — deleting the `lint-paint.ts` step from `ci.yml` left the previous gate exiting 0. Its
 sibling arm covers the last case no list can see: a `lint-*` file that exists in the repo and is named
@@ -545,9 +545,13 @@ The rationale is in the gate's own header: [`apps/plugin/lint-network-reach.ts`]
 
 the ported 263 assertions, held file by file to the vitest baseline, plus those added since, on tsx rather than the vitest it arrived with. The runner asserts a PER-FILE census against the pre-port vitest baseline, so a test quietly vanishing in a refactor fails here too — a total alone would let one file lose a test and another gain one
 
+### `npm run lint      -w @prism3/tokenpress`
+
+TokenPress's own ESLint config over its `src`: errors fail, warnings don't (#6047). It failed on a clean clone, and nothing ran it. Mutation: put `var x = 1;` in `src/constants.ts` — it names `no-var` at that line.
+
 ### `npm run build     -w @prism3/tokenpress`
 
-not just a build: build.mjs asserts four properties of what it WROTE — the __PLUGIN_VERSION__ stamp substituted (it is a bare identifier with no runtime declaration, so an absent define ships a plugin that throws on first export), the iife wrapper, 0 `node:` builtins, jszip's setImmediate shim. dist/ is gitignored, so a regression there is invisible to lint and to every source grep. There is deliberately NO typecheck step: TokenPress arrived without one and its tsconfig.json mis-wires @figma/plugin-typings via typeRoots, so tsc reports 232 errors, almost all `Cannot find name 'figma'`. Identical count in the source repo — pre-existing, out of scope for the port. Don't add the step until the tsconfig is fixed, or you are only pinning 232 errors
+not just a build: build.mjs asserts five properties of what it WROTE — the __PLUGIN_VERSION__ stamp substituted (it is a bare identifier with no runtime declaration, so an absent define ships a plugin that throws on first export), the iife wrapper, no `?.` or `??` (the es2018 target, #6155), 0 `node:` builtins, jszip's setImmediate shim. dist/ is gitignored, so a regression there is invisible to lint and to every source grep. There is deliberately NO typecheck step: TokenPress arrived without one and its tsconfig.json mis-wires @figma/plugin-typings via typeRoots, so tsc reports 232 errors, almost all `Cannot find name 'figma'`. Identical count in the source repo — pre-existing, out of scope for the port. Don't add the step until the tsconfig is fixed, or you are only pinning 232 errors
 
 ### `npx tsx tools/exporter-comparison/gate.ts`
 
@@ -600,6 +604,10 @@ the base cases of all-gates.sh, the `gates` step the merge rule reads (#3736): f
 ### `bash .github/scripts/test-queue-exit.sh`
 
 The rationale is in the gate's own header: [`.github/scripts/test-queue-exit.sh`](../.github/scripts/test-queue-exit.sh).
+
+### `bash .github/scripts/test-push-relies.sh`
+
+The rationale is in the gate's own header: [`.github/scripts/test-push-relies.sh`](../.github/scripts/test-push-relies.sh).
 
 ### `npx tsx .github/scripts/test-deploy-freshness.ts`
 

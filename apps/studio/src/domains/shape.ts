@@ -41,7 +41,7 @@ import { BASE_RADIUS_DESC, DOMAINS, pageOfTab, type PageData, type Section } fro
 import { shadowLevers } from './depth';
 import { modeLabel } from '../shell/preview';
 import { glyph, h, hook } from '../shell/dom';
-import { choice, leverBlock, leverOf, promoteLever, slider, sliderReadout, stateLine, subLine, type LeverBlock, keepFocus, pageEdit, filterLevers } from '../ui/lever-kit';
+import { choice, leverBlock, leverOf, promoteLever, slider, sliderReadout, stateLine, subLine, type LeverBlock, keepFocus, pageEdit, filterLevers, personalityLine, sayPersonality } from '../ui/lever-kit';
 import { valuePicker } from '../ui/value-picker';
 import { homeLine } from '../ui/home-line';
 import type { PageLends } from '../preview/brand';
@@ -127,8 +127,9 @@ export const mountShapeLevers = (hostEl: HTMLElement, cleanups: (() => void)[], 
     const opts = (L?.options ?? []).map((o) => ({ v: String(o.value) as Density, l: o.label }));
     const labelOf = (v: string): string => opts.find((o) => o.v === v)?.l ?? v;
     const c = choice(L?.label ?? 'Density', 'density-choice', opts, (v) => edit('density', () => setDensity(mode, v)));
-    c.set(now.value);
-    b.ctl.append(c.el);
+    const from = light ? personalityLine('density') : null;
+    c.set(now.value, !!from);
+    b.ctl.append(c.el, ...(from ? [from] : []));
     if (!light) {
       // Auto (or Return to Auto) under the chips it is about, then the decided sentence.
       if (!isDerived(mode)) b.ctl.append(perModeNode('density', now.own, labelOf(densityIn('light').value), () => edit('density', () => setDensity(mode, undefined))));
@@ -156,6 +157,7 @@ export const mountShapeLevers = (hostEl: HTMLElement, cleanups: (() => void)[], 
       s.set(x.value);
       b.setReadout(sliderReadout(L, x.value));
       if (!light && !isDerived(mode)) perModeState(b, 'radius-scale', x.own, sliderReadout(L, radiusScaleIn('light').value), () => edit('radiusScale', () => setRadiusScale(mode, undefined)));
+      if (light) sayPersonality(b, 'radiusScale');
       b.setRefused(!!lastError && lastEdited === 'radiusScale');
     };
     sync();

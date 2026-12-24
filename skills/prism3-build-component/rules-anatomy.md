@@ -2,7 +2,7 @@
 
 ### hit-target-floor
 
-- **Must:** clear a 44px hit target at an interactive control's default size, at comfortable and spacious density. A field control's medium binds `size.md.min-height`, the emitted `max(size.md.height, 44)`, because the plain `size.md.height` rung is 36 on a compact brand; a labeled row binds its own `min-height` rung. A small field binds `size.sm.height`, the small Button's height, and does not grow on touch, so medium is the size for touch (#4017).
+- **Must:** clear a 44px hit target at an interactive control's default size, at comfortable and spacious density. A field is drawn as tall as the Button of its size: medium binds `size.md.height`, 36 on a compact brand, and states a 44px tap area in code (#5976); small binds `size.sm.height` and does not extend, so medium is the size for touch (#4017). A labeled row binds its own `min-height` rung.
 - **Mistake:** stating SC 2.5.5 as a guarantee for every size in shipped prose. It is an intent: the small size and compact density sit below the floor on purpose.
 - **Settled by:** #1443
 

@@ -51,7 +51,14 @@ const pageKey = (p: PageLike): unknown => (typeof p.id === 'string' && p.id ? p.
 const pagesOf = (root: RootLike): readonly PageLike[] => { try { return root.children ?? []; } catch { return []; } };
 const paged = (root: RootLike): boolean => { const ps = pagesOf(root); return ps.length > 0 && ps.every((p) => typeof p.findAllWithCriteria === 'function'); };
 const gone = (n: unknown): boolean => { try { return !!(n as { removed?: unknown }).removed; } catch { return true; } };
-const typeOf = (n: unknown): string => { try { return String((n as { type?: unknown }).type ?? ''); } catch { return ''; } };
+/** What each node is, read off the host once (#6123): a node's type never changes, and every set a check looks up asked each
+ *  component in the file for its own again. */
+const TYPES = new WeakMap<object, string>();
+const typeOf = (n: unknown): string => {
+  const had = TYPES.get(n as object);
+  if (had !== undefined) return had;
+  try { const t = String((n as { type?: unknown }).type ?? ''); TYPES.set(n as object, t); return t; } catch { return ''; }
+};
 /** The read's criterion that answers `c`: the same plugin-data filter, and every type `c` asks for. */
 const coverOf = (criteria: readonly Criteria[], c: Criteria): number => criteria.findIndex((r) => {
   const a = r.sharedPluginData, b = c.sharedPluginData;
@@ -101,7 +108,7 @@ export const readRun = async <R extends object>(real: R, criteria: readonly Crit
     for (const p of pagesOf(root)) {
       let hit = run.pages.get(pageKey(p));
       if (!hit) { hit = criteria.map((x) => [...p.findAllWithCriteria!(x)]); run.pages.set(pageKey(p), hit); }
-      for (const n of hit[i]) if (!gone(n) && (!want.size || want.has(typeOf(n)))) out.push(n);
+      for (const n of hit[i]) if ((!want.size || want.has(typeOf(n))) && !gone(n)) out.push(n);
     }
     return out;
   };

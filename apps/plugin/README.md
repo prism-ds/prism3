@@ -515,7 +515,14 @@ are; `test-layer-scan.ts` holds the two counts equal over one file.
   hold Figma, and it can be stopped: it then returns what it has, with `partial: true`. Start's scan pauses the same way.
 
 The messages are `layer-scan` (with a `scope`), answered by `layer-scan-progress` and `layer-scan-result` or
-`layer-scan-error`, and `scan-stop`. No screen sends them yet. It writes nothing.
+`layer-scan-error`, and `scan-stop`. No screen sends `layer-scan` yet. It writes nothing.
+
+**What a scan reads is chosen first, on screen.** The scope control (`apps/studio/src/shell/scan-scope.ts`) offers
+Selection, This page and Whole file, and the page's frames, where picking one selects it on the canvas. Start's "From this
+Figma file" uses it, and Remap will. Selection stands while something is selected and This page when nothing is; Whole file
+never stands unless picked. While a control is on screen the panel sends `scan-scope-watch`, and `src/scan-scope.ts` answers
+with `scan-scope`: names, types and sizes, now and as the selection moves, and never what a frame holds. So nothing is read
+until Scan is pressed, and the control states no layer count. `select-frame` selects a picked frame.
 
 ## Scope (#2879 — a file that uses a published Prism3 library)
 
@@ -657,7 +664,7 @@ Only the owner publishes. Nothing in this repository publishes, tags or pushes a
 
 **Each publish:**
 1. On an up-to-date `main`: `npm ci`, then `npm run verify` is green.
-2. `npm run -w @prism3/plugin build:release`. It refuses a dirty or stale checkout. Then run
+2. `PRISM3_PUBLISH=1 npm run -w @prism3/plugin build:release`. It refuses a dirty or stale checkout. Then run
    `npx tsx apps/plugin/lint-release-bundle.ts` and `npx tsx apps/plugin/lint-network-reach.ts`.
 3. In Figma desktop: **Plugins → Development → Import plugin from manifest…** → `apps/plugin/release/manifest.json` (the
    release folder, not `dist/`). Run it once in a scratch file and check the menu stamp's commit.
@@ -669,8 +676,16 @@ Only the owner publishes. Nothing in this repository publishes, tags or pushes a
    checks the checkout and both builds, writes the two zips and a draft release note, and prints the `git tag`,
    `git push` and `gh release create --draft` commands for you to run (`tools/release/README.md`).
 
-**Rollback:** import the previous record's zip and publish it as a new version, with a note that says "rollback to
-r<N>". Users get it the next time they open the plugin.
+**Only a published release locks older versions out** (#6013, owner decision 2026-12-23). `PRISM3_PUBLISH=1` in step 2
+marks the build, and an older Prism3 then doesn't write to a file the marked one wrote. A build without it, such as a
+release folder you share or a dev build, marks nothing. Publish a marked build soon after you import it: until then, the
+files it writes refuse everyone on the published plugin, so try it only in a scratch file.
+
+**Rollback:** check out the previous record's tag and run `PRISM3_ROLLBACK=1 npm run build:release -w @prism3/plugin`,
+then publish that as a new version, with a note that says "rollback to r<N>". Users get it the next time they open the
+plugin. Don't publish the previous record's zip as it is: a build doesn't write to a file a newer build wrote (#6013,
+`src/build-stamp.ts`), so it would refuse every file the bad release touched. The flag stamps the rebuild as the newest.
+A tag from before #6013 has no stamp and no flag: its zip works as it is.
 
 ## ⚠️ The plugin does NOT auto-update when the web UI changes
 

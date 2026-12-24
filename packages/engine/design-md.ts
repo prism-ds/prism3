@@ -88,79 +88,117 @@ const refuseProtoKey = (key: string, src?: number): void => {
   }
 };
 
+const refuse = (why: string, src?: number): never => {
+  throw new DesignMdError(`design.md: ${src ? `line ${src}: ` : ''}${why}`, src, `design.md: ${why}`);
+};
+/** L-08: a repeated key silently overwrote the earlier one, in a block and inside `{ }` (#6101) alike. */
+const refuseRepeat = (key: string, src?: number): never => {
+  const why = '— a repeated key silently overwrites the earlier one; remove one.';
+  throw new DesignMdError(`design.md: duplicate key '${key}' at line ${src ?? '?'} ${why}`, src, `design.md: duplicate key '${key}' ${why}`);
+};
+
+// --- where a quote is a quote (#6101) -----------------------------------------
+/** Walks one line, calling `visit` for each character outside a quoted value, with how many `{` or `[` it is inside.
+ *  Returning true stops the walk there. As in YAML, a `'` or `"` opens a quoted value only where a key or value STARTS,
+ *  so the apostrophe in `Tom's Serif` is a letter. It used to open one, and everything to the end of the line joined the
+ *  value: the next key, the closing brace or the comment. A `{` or `[` opens a collection only there too. */
+const walkLine = (s: string, visit: (c: string, i: number, depth: number) => boolean): number => {
+  let depth = 0, start = true, keyed = false;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charAt(i);
+    if (start && (c === '"' || c === "'")) { i = quoteEnd(s, i); start = false; continue; }
+    if (visit(c, i, depth)) return i;
+    if (/\s/.test(c)) continue;
+    if ((c === '{' || c === '[') && (start || depth > 0)) { depth++; start = true; }
+    else if ((c === '}' || c === ']') && depth > 0) { depth--; start = false; }
+    else if (depth > 0) start = c === ',' || c === ':';
+    else if (c === ':' && !keyed) keyed = start = true;                      // the line's own `key:`
+    else start = start && c === '-' && /^\s/.test(s.slice(i + 1));           // a `- ` list marker, then its value
+  }
+  return -1;
+};
+/** The index of the quote that closes the one at `i`, or the string's length when none does. `\"` stays inside. */
+const quoteEnd = (s: string, i: number): number => {
+  const q = s.charAt(i);
+  for (let j = i + 1; j < s.length; j++) {
+    if (q === '"' && s.charAt(j) === '\\') j++;
+    else if (s.charAt(j) === q) return j;
+  }
+  return s.length;
+};
+
 // --- flow parser: `{ ... }` / `[ ... ]` one-liner leaves ----------------------
 // A small recursive-descent parser for inline flow collections with unquoted keys
-// and unquoted scalar values (the natural, compact YAML leaf form).
+// and unquoted scalar values (the natural, compact YAML leaf form). What it can't read to the end it refuses by line
+// (#6101): a `}` too early used to end the brand there, and the settings after it took their defaults with nothing said.
+// DRAFT wording.
 const parseFlow = (src: string, line?: number): unknown => {
   let i = 0;
-  // #6059: a `{ … }` or `[ … ]` that never closes, or has text after it, is refused with its line. Both used to be taken,
-  // and what the reader had not read was dropped without a word. Wording is DRAFT.
-  const refuse = (why: string): never => { throw new DesignMdError(`design.md: line ${line ?? '?'}: ${why}`, line, `design.md: ${why}`); };
-  const close = (c: '}' | ']'): void => {
-    if (src[i] !== c) refuse(i < src.length ? `"${src.slice(i)}" is where a ',' or '${c}' should be.` : `"${src}" has no closing '${c}'.`);
-    i++;
-  };
   const ws = () => { while (i < src.length && /\s/.test(src.charAt(i))) i++; };
-  const scanBare = (stops: string): string => {           // scalar until a structural char
+  const scalar = (isKey: boolean): string => {            // a key or a value, until a structural char
+    ws();
     const start = i;
-    let depth = 0, q = '';
-    while (i < src.length) {
+    if (src[i] === '"' || src[i] === "'") {
+      i = quoteEnd(src, i) + 1;
+      if (i > src.length) refuse(`the quote that opens ${src.slice(start, start + 24)} is never closed. Close it, or remove it.`, line);
+      return src.slice(start, i);
+    }
+    for (let depth = 0; i < src.length; i++) {
       const c = src.charAt(i);
-      if (q) { if (q === '"' && c === '\\') i++; else if (c === q) q = ''; i++; continue; }   // `\"` stays inside
-      if (c === '"' || c === "'") { q = c; i++; continue; }
-      if (c === '{' || c === '[') { depth++; i++; continue; }
-      if (c === '}' || c === ']') { if (depth === 0) break; depth--; i++; continue; }
-      if (depth === 0 && stops.includes(c)) break;
-      i++;
+      if (c === '{' || c === '[') depth++;
+      else if (c === '}' || c === ']') { if (depth === 0) break; depth--; }
+      else if (depth === 0 && (c === ',' || (c === ':' && (isKey || /^\s/.test(src.slice(i + 1)))))) break;
     }
     return src.slice(start, i);
+  };
+  /** The items of a collection, from its opening bracket to the one that closes it. */
+  const items = (item: () => void): void => {
+    const open = src.charAt(i), close = open === '{' ? '}' : ']';
+    i++;
+    // Asked before each item too: a value spread over lines ends its first one after the `{` or a comma, and the end of
+    // the line read as a key with no name.
+    const stillOpen = (): void => { if (i >= src.length) refuse(`the ${open} is never closed. Add the missing ${close}, and keep the whole value on one line.`, line); };
+    for (ws(); src[i] !== close; ws()) {
+      stillOpen();
+      if (src[i] === ',') refuse(`"${src.slice(i)}" starts with a comma that has nothing before it. Remove the extra comma.`, line);
+      item();
+      ws();
+      stillOpen();
+      if (src[i] === ',') i++;
+      else if (src[i] !== close) refuse(`"${src.slice(i)}" is where a comma or ${close} belongs. Check the commas and brackets before it.`, line);
+    }
+    i++;
   };
   const value = (): unknown => {
     ws();
     if (src[i] === '{') return map();
     if (src[i] === '[') return seq();
-    return typeScalar(scanBare(',}]'));
+    return typeScalar(scalar(false));
   };
   const map = (): Record<string, unknown> => {
     const o: Record<string, unknown> = {};
-    i++; ws();                                             // skip '{'
-    if (src[i] === '}') { i++; return o; }
-    for (;;) {
+    const seen = new Set<string>();
+    items(() => {
+      const key = unquote(scalar(true));                 // unquote trims the raw text; a quoted key keeps its own spaces (#3984)
       ws();
-      if (src[i] === '}') break;                           // a trailing comma
-      const from = i;
-      const key = unquote(scanBare(':'));                // unquote trims the raw text; a quoted key keeps its own spaces (#3984)
+      if (src[i] !== ':') refuse(`'${key}' has no value. Write it as ${key || 'name'}: value.`, line);
       refuseProtoKey(key, line);
-      if (src[i] !== ':') refuse(`"${src.slice(from, i).trim() || src}" has no ':' and value.`);
+      if (seen.has(key)) refuseRepeat(key, line);
+      seen.add(key);
       i++;                                                 // skip ':'
       o[key] = value();
-      ws();
-      if (src[i] !== ',') break;
-      i++;
-    }
-    close('}');
+    });
     return o;
   };
   const seq = (): unknown[] => {
     const a: unknown[] = [];
-    i++; ws();                                             // skip '['
-    if (src[i] === ']') { i++; return a; }
-    for (;;) {
-      ws();
-      if (src[i] === ']') break;                           // a trailing comma
-      a.push(value());
-      ws();
-      if (src[i] !== ',') break;
-      i++;
-    }
-    close(']');
+    items(() => a.push(value()));
     return a;
   };
-  const read = value();
-  const end = src.charAt(i - 1);
+  const v = value();
   ws();
-  if (i < src.length) refuse(`"${src.slice(i).replace(/^,\s*/, '')}" is after the closing '${end}', where nothing reads it. Put it on its own line.`);
-  return read;
+  if (i < src.length) refuse(`"${src.slice(i)}" comes after the value has closed, so it would be dropped. Check for a } or ] too early.`, line);
+  return v;
 };
 
 const parseScalarOrFlow = (s: string, line?: number): unknown => {
@@ -170,34 +208,16 @@ const parseScalarOrFlow = (s: string, line?: number): unknown => {
 
 // --- comment stripping: drop `#` comments outside quotes and flow brackets -----
 const stripComment = (line: string): string => {
-  let q = '', depth = 0;
-  for (let i = 0; i < line.length; i++) {
-    const c = line[i];
-    if (q) { if (q === '"' && c === '\\') i++; else if (c === q) q = ''; continue; }   // `\"` stays inside
-    if (c === '"' || c === "'") { q = c; continue; }
-    if (c === '{' || c === '[') depth++;
-    else if (c === '}' || c === ']') depth = Math.max(0, depth - 1);
-    // A `#` starts a comment only at line start or after whitespace (YAML rule),
-    // and only outside quotes / flow collections.
-    else if (c === '#' && depth === 0 && (i === 0 || /\s/.test(line.charAt(i - 1)))) return line.slice(0, i);
-  }
-  return line;
+  // A `#` starts a comment only at line start or after whitespace (YAML rule),
+  // and only outside quotes / flow collections.
+  const at = walkLine(line, (c, i, depth) => c === '#' && depth === 0 && (i === 0 || /\s/.test(line.charAt(i - 1))));
+  return at < 0 ? line : line.slice(0, at);
 };
 
 // --- block parser: indentation-driven recursive descent -----------------------
 type Line = { indent: number; content: string; src?: number };  // src = 1-based source line (for errors)
-const colonSplit = (s: string): number => {              // top-level `key:` colon (outside quotes/flow)
-  let q = '', depth = 0;
-  for (let i = 0; i < s.length; i++) {
-    const c = s[i];
-    if (q) { if (q === '"' && c === '\\') i++; else if (c === q) q = ''; continue; }   // `\"` stays inside
-    if (c === '"' || c === "'") { q = c; continue; }
-    else if (c === '{' || c === '[') depth++;
-    else if (c === '}' || c === ']') depth = Math.max(0, depth - 1);
-    else if (c === ':' && depth === 0) return i;
-  }
-  return -1;
-};
+/** The top-level `key:` colon (outside quotes/flow), or -1. */
+const colonSplit = (s: string): number => walkLine(s, (c, _i, depth) => c === ':' && depth === 0);
 
 const parseBlock = (lines: Line[]): Record<string, unknown> => {
   let pos = 0;
@@ -221,10 +241,7 @@ const parseBlock = (lines: Line[]): Record<string, unknown> => {
       // assignment — a designer who pastes two `primary:` blocks would lose one without
       // warning. Fail loud instead (mirrors the misindent guard below).
       refuseProtoKey(key, cur.src);
-      if (seen.has(key)) {
-        const why = '— a repeated key silently overwrites the earlier one; remove one.';
-        throw new DesignMdError(`design.md: duplicate key '${key}' at line ${cur.src ?? '?'} ${why}`, cur.src, `design.md: duplicate key '${key}' ${why}`);
-      }
+      if (seen.has(key)) refuseRepeat(key, cur.src);
       seen.add(key);
       pos++;
       if (rest !== '') { o[key] = parseScalarOrFlow(rest, cur.src); continue; }

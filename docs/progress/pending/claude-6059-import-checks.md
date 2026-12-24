@@ -1,7 +1,7 @@
 ## (2026-12-23) — A misspelled setting in a design.md is refused with its line, not imported and dropped (#6059)
 
 **What was wrong.** Studio asked the engine only whether a brief builds. `densty: compact` built, so it imported and did
-nothing. The design.md reader also dropped any text after a closing brace, for the CLI and the MCP server too.
+nothing. (The other half of #6059, text dropped after a closing brace, went with #6101's reader fix.)
 
 **What was measured.** With the type check of every field already on `main`, each name, choice and limit in the schema was
 given a wrong value. The engine still took an unknown name in 48 places, a misspelled choice in 5 fields, and numbers past

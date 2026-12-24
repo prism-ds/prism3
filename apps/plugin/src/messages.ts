@@ -25,9 +25,10 @@
 import type { BrandInput } from '@prism3/engine';
 import type { AgentLinkState, AgentResult, AgentProgress, AgentCmd, ScanFactsArgs } from './agent-protocol';
 import type { WriteCmd } from './run-guard';
-/** #5563: what a scan reads, the agent link's own `scan-facts` scope. */
-type ScopeChoice = Extract<ScanFactsArgs, { op: 'start' }>['scope'];
+/** #5563: what a scan reads: the agent link's own `scan-facts` scope, or the current page whatever is selected. */
+type ScopeChoice = Extract<ScanFactsArgs, { op: 'start' }>['scope'] | { from: 'current-page' };
 import type { LibraryFile } from './file-kind';
+import type { ScanScope } from './scan-scope';
 import type { DocSettings } from './doc-settings';
 import type { SetDue } from './as-built-ledger';
 import type { ThemeDetail } from './theme-detail';
@@ -111,15 +112,22 @@ export type UiToMain =
    *  nothing is selected, for its file facts report (`panel-scan.ts`). A READ: it loads the current page and reads, never
    *  writes, so it is never refused by the run guard. Answered with `scan-progress` readings, then one `scan-result` or
    *  `scan-error`. A second `scan-file` while one runs is dropped.
-   *  #5563: `scope` names what to read instead (chosen layers or pages, or the whole file); absent, the selection as before. */
+   *  #5563: `scope` names what to read instead (the current page, the whole file, or chosen layers or pages); absent, the
+   *  selection as before. */
   | { type: 'scan-file'; scope?: ScopeChoice }
   /** #5563: which layers hold each value, for a remap (`layer-scan.ts`), over the same scopes. A READ, never refused by the
    *  run guard. Answered with `layer-scan-progress` readings, then one `layer-scan-result` or `layer-scan-error`. One scan
    *  runs at a time: asked for while this or `scan-file` runs, it is dropped. No screen sends it yet. */
   | { type: 'layer-scan'; scope: ScopeChoice }
   /** #5563: stop the running scan, either kind. Its result carries what was read by then, `partial`. Nothing running, nothing
-   *  to stop. No screen sends it yet. */
+   *  to stop. */
   | { type: 'scan-stop' }
+  /** #5563: the scope control came on screen (`on`) or left it. While it is on, `scan-scope` says what could be read, now and
+   *  each time the selection moves. A READ of names and sizes (`scan-scope.ts`), never of what a frame holds. */
+  | { type: 'scan-scope-watch'; on: boolean }
+  /** #5563: a frame picked in the control's list: selected on the canvas and brought into view, as a click there would.
+   *  Dropped while a write holds the file. A frame that has gone is answered with a fresh `scan-scope`. */
+  | { type: 'select-frame'; id: string }
   /** Stop the running style guide AFTER THE TABLE IT IS DRAWING (owner decision P7, 2026-10-05). The tables already
    *  drawn stay. Nothing to cancel is not an error: the message is dropped. Only the panel posts it; an agent's run
    *  can be stopped this way too, since the owner's panel is the one place a person watches the file. */
@@ -591,8 +599,8 @@ export type MainToUi =
   | { type: 'style-guide-catalog'; catalog: StyleGuideCatalog; error?: string }
   /** #2075 S2: how far `scan-file` has got, for Start's scope line (Q-SR12 A). `from` is what it reads: the selection, or
    *  the current page when nothing was selected. `frames` counts the scope's top-level layers, `layers` the layers read
-   *  so far. Non-terminal: never a verdict. */
-  | { type: 'scan-progress'; from: ScopeChoice['from'] | 'current-page'; frames: number; layers: number }
+   *  so far. `page` of `pages` when it reads more than one (#5563). Non-terminal: never a verdict. */
+  | { type: 'scan-progress'; from: ScopeChoice['from']; frames: number; layers: number; page?: number; pages?: number }
   /** #2075 S2: the finished scan, a `prism3-file-facts/0.2` report (`assembleFacts`), for the review screen, and the
    *  scanned file's name (`figma.root.name`), the source of the draft's id (owner answer, 2026-12-11); null when unread.
    *  #5563: `partial` when `scan-stop` ended it early. */
@@ -604,6 +612,8 @@ export type MainToUi =
   /** #5563: the finished or stopped layer scan, a `LayerScan` (`layer-scan.ts`); its own `partial` says which. */
   | { type: 'layer-scan-result'; scan: unknown }
   | { type: 'layer-scan-error'; message: string }
+  /** #5563: what a scan could read now, while the panel's scope control is on screen (`scan-scope-watch`). */
+  | { type: 'scan-scope'; scope: ScanScope }
   /** A PANEL's style-guide run is starting (S11.2): the tables it will draw, in order, every one `waiting`. Posted once,
    *  before the first `style-guide-table`. Not posted for an agent's run: the agent link's sink would count each
    *  of these as a verdict, and Activity already shows an agent's run by its `agent-progress` count (owner decision
@@ -633,7 +643,8 @@ export type MainToUi =
    *  reason. `agent` says whose request was declined: an agent's (the agent also gets `busy` in its own
    *  command result), or the panel's own. The Activity drawer adds it to the row's earlier results as
    *  "Refused" (the owner's call). */
-  | { type: 'refused'; code: 'busy'; cmd: WriteCmd; agent: boolean; message: string;
+  /** #6013: `newer-file`, a write declined because a newer Prism3 wrote the file; `held` is then `cmd`, and nothing runs. */
+  | { type: 'refused'; code: 'busy' | 'newer-file'; cmd: WriteCmd; agent: boolean; message: string;
       /** #3697 R7: the write holding the file, which since the one file-wide hold need not be `cmd`. */
       held: WriteCmd }
   /** A component build is UNDERWAY (#684) — posted at every chunk boundary, many times per build.
@@ -782,7 +793,8 @@ export type MainToUi =
   | { type: 'saved-input'; input: BrandInput | null; error?: string }
   /** The answer to `file-sets-request` (#2909): the def ids whose set the file holds, and whether Set up file has run.
    *  `error` when the file could not be read; then `present` is empty and `setUp` false. */
-  | { type: 'file-sets'; present: string[]; setUp: boolean; error?: string;
+  /** #6013: `newer`: a newer Prism3 wrote the file, so nothing is due or offered, and `error` says why, in the words to show. */
+  | { type: 'file-sets'; present: string[]; setUp: boolean; error?: string; newer?: true;
       /** #4100: how many Prism3 icons the file holds that nothing builds any more. Absent when none. */
       retired?: number;
       /** #5415: once a cover is added in Docs, that it is to draw or to bring current. Absent otherwise. */

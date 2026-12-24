@@ -1676,6 +1676,27 @@ section('holder — one plugin session holds the file\'s mailbox, and a second o
   ok(c.link.state().standby === false && holderNow() === 'win-c', `holder/legacy-record (#4539): a record with no session is not a lease (record names ${holderNow()})`);
   c.link.setOn(false);
 
+  // #6156 M41: a frozen window that lost the mailbox is switched off before it has polled again, so it still thinks it
+  // holds it. The record is the other window's, and stays. BY-NAME MUTATION: the `holderOf` check dropped from the switch-off.
+  store2.clear();
+  const f1 = window('win-f1'), f2 = window('win-f2');
+  f1.link.setOn(true);
+  f2.link.setOn(true);
+  f2.at(MAILBOX.leaseMs); await f2.link.poll();
+  const unaware = f1.link.state().standby === false && holderNow() === 'win-f2';
+  f1.link.setOn(false);
+  ok(unaware && holderNow() === 'win-f2', `#6156 holder/lost-off: switching off a window that lost the mailbox leaves the new holder's record (record names ${holderNow()})`);
+  f2.link.setOn(false);
+  // #6156 M42: the panel's socket can report in while the link is off. BY-NAME MUTATION: `state.on &&` dropped in `setBridge`.
+  const g1 = window('win-g1');
+  g1.link.setBridge(true);
+  const offWays = g1.link.state().transports;
+  g1.link.setOn(true); g1.link.setBridge(true);
+  const onWays = g1.link.state().transports;
+  g1.link.setOn(false);
+  ok(JSON.stringify(offWays) === '{"mailbox":false,"bridge":false}' && onWays.bridge === true,
+    `#6156 bridge/off: with the link off a connected bridge still reads off, and on it reads connected (${JSON.stringify(offWays)}, ${JSON.stringify(onWays)})`);
+
   // The holder's window dies MID-COMMAND (review of #5122): the id is claimed and listed in unread, and no result is ever
   // written. The window that takes over answers it stale, so it drains like any other result, and nothing is left behind.
   store2.clear();
@@ -2291,6 +2312,10 @@ section('reads — inspect, component-keys, audit-frames, snapshot and activity 
     }
     const clean = audit.frames.find((x) => x.id === 'A6');
     ok(!!clean && Object.values(clean.counts).every((v) => v === 0), `audit/clean: a clean frame counts all zeros (${JSON.stringify(clean?.counts)})`);
+    // #6156 M10 and M39, by name. BY-NAME MUTATIONS: `f.visible === false` dropped from the audit's fill check; its stop at an instance deleted.
+    const left = (await run('audit-frames', { ids: ['A7', 'A8'] })).r.result?.data as { frames: Array<{ id: string; counts: Record<string, number> }> };
+    ok(left.frames[0]?.id === 'A7' && left.frames[0].counts.rawFills === 0, `#6156 audit/hidden-fill: a fill switched off is not a raw fill (${JSON.stringify(left.frames[0]?.counts)})`);
+    ok(left.frames[1]?.id === 'A8' && left.frames[1].counts.unstyledText === 0, `#6156 audit/instance-inside: text inside an instance is its library's, and isn't counted (${JSON.stringify(left.frames[1]?.counts)})`);
     const lists = await run('audit-frames', ARGS.auditLegacyLists);
     ok(canon(lists.r.result?.data) === canon(EXPECTED.auditLegacyLists), `audit/legacy-lists: a legacy text style and a legacy variable prefix count the layers that use them (${canon(lists.r.result?.data)})`);
     const shot = await run('snapshot', ARGS.snapshot);
@@ -2758,7 +2783,7 @@ section('set-override — color overrides: a preview that writes nothing, refusa
   // 980 since #5185 slice B: the twenty subtle inks are opt-in and Aurora leaves them off (1060 − 20 × 4 modes).
   // 988 since #5196: the control track `track.fill` is two pairs a mode, its surface and the slider ink on it (980 + 2 × 4).
   // 996 since #5564: the text caret and its inverse twin, one pair each a mode (988 + 2 × 4).
-  ok(verdictOf(go)?.applied === true && verdictOf(go)?.headline === 'Saved 1 color override — 996 of 996 pairs at or above their minimum.',
+  ok(verdictOf(go)?.applied === true && verdictOf(go)?.headline === 'Saved 1 color override — 1020 of 1020 pairs at or above their minimum.',
     `set-override/saved: "${verdictOf(go)?.headline}"`);
   const restore = posted.filter((m) => m.type === 'restore-input').pop();
   ok(JSON.stringify(restore?.input?.overrides) === JSON.stringify({ light: LIGHT }), 'set-override/restore: the panel is sent the brand the file now holds');
@@ -3325,6 +3350,42 @@ section('bridge-read-only — a read-only bridge session leaves no Agent-link re
   ok(JSON.stringify(heldOn) === JSON.stringify([`${MAILBOX.ns} ${MAILBOX.link}`]) && keysLeft().length === 0,
     `bridge-read-only/close: closing the plugin with the link on removes the link record (on: ${JSON.stringify(heldOn)}; after close: ${JSON.stringify(keysLeft())})`);
   g.figma = host;
+}
+
+/* ── the dispatcher alone (#6156) ─────────────────────────────────────────────────────────────────── */
+section('one at a time, and a stopped run is not ok (#6156)');
+{
+  // M11: two commands arrive in one turn. The second starts only when the first has ended, so neither finds the file busy.
+  // BY-NAME MUTATION: `dispatch` running each command at once instead of behind the queue.
+  const order: string[] = [];
+  let busy = false, n = 0;
+  type Sink = { post: (m: unknown) => void };
+  const queued = createDispatcher({
+    actions: {
+      applyTheme: async (_i: unknown, _c: unknown, sink: Sink) => {
+        const me = ++n, was = busy;
+        busy = true; order.push(`start${me}`);
+        for (let i = 0; i < 3; i++) await settle();
+        order.push(`end${me}`); busy = false;
+        sink.post({ type: 'apply-result', ok: !was, summary: was ? 'busy' : 'applied' });
+      },
+    } as unknown as Parameters<typeof createDispatcher>[0]['actions'],
+    status: async () => ({}), census: async () => null,
+  });
+  const both = await Promise.all(['q-1', 'q-2'].map((id) => queued(envelope('apply-theme', { input: brand }, id), 'bridge')));
+  ok(order.join() === 'start1,end1,start2,end2' && both[1]!.ok === true,
+    `#6156 queue: two bridge commands in one turn run one after the other, and the second is ok (${order.join()}; second ok ${both[1]!.ok})`);
+
+  // M24: the last verdict of a run a person stopped can itself read ok, as a style guide's does when every table drawn so far
+  // was fine. The result still says not ok. BY-NAME MUTATION: `!stopped &&` dropped.
+  const guide = (stop: boolean) => createDispatcher({
+    actions: { styleGuide: async (_o: unknown, sink: Sink) => { sink.post({ type: 'style-guide-result', ok: true, summary: 'drew 2 of 5' }); } } as unknown as Parameters<typeof createDispatcher>[0]['actions'],
+    status: async () => ({}), census: async () => null,
+    stopped: () => (stop ? { by: 'person', at: '2026-12-23T00:00:00.000Z' } : null),
+  })(envelope('style-guide', {}, 'g-1'), 'mailbox');
+  const halted = await guide(true), whole = await guide(false);
+  ok(halted.ok === false && halted.stopped?.by === 'person' && whole.ok === true,
+    `#6156 stopped: a style guide a person stopped is not ok, though its own verdict is, and one nobody stopped is ok (${halted.ok}, ${whole.ok})`);
 }
 
 /* ── no-host (#5320): a command this build cannot answer says so, and where to look ─────────────────── */

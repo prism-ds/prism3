@@ -53,10 +53,11 @@ Working examples ship in
 (via `usesDtcg: true`) and SD v3 (with a parser shim). The pre-v2.2.0
 mitigation patterns below are no longer needed.
 
-Verification: against the same multi-mode export, the naive `tokens/**/*.json`
-glob still produces 1712 token collisions and the SD `flattenProperties` crash;
-the new per-mode configs produce zero token collisions and a clean 1024-line
-CSS file per mode (see `tests/sd-per-mode/`).
+Verification, at v2.2.0: against the same multi-mode export, the naive
+`tokens/**/*.json` glob produced 1712 token collisions and the SD
+`flattenProperties` crash; the new per-mode configs produced zero token
+collisions and a clean 1024-line CSS file per mode. For current figures, see
+`tests/sd-per-mode/`.
 
 ---
 

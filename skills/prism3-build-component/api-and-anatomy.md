@@ -281,7 +281,8 @@ yours. `packages/engine/component-schema.ts` documents each on `PartFields`, wit
 | `tileEdge` | a glyph that is a tile of its own: its frame draws the corner radius and the edge (a payment mark) |
 | **Out of the flow** | |
 | `drawnInside` | a nested ring drawn on the host's own bounds on purpose. The stated alternative to `strokeInset` |
-| `stackCentered` | a glyph drawn over its sibling, centered (Progress's arc on its track), or centered alone in a fixed cell at its own size (Select's caret) |
+| `stackCentered` | a glyph drawn over its sibling, centered (Progress's arc on its track), or centered alone in a fixed cell at its own size (Select's caret). A nested icon button may take it too (Banner's close button) |
+| `strut` | an invisible line of text in a glyph's cell, so a row aligned on the baseline centers the glyph on the first line of the text beside it (Banner's icon and close button) |
 | `atNextStart` | a box drawn over the start of the next sibling (the field's caret) |
 | `scaleWithParent` | a glyph that keeps its proportion when the parent is resized. The parent must be aspect-locked |
 | `pin` | a slot held to one inline edge of its row, however wide the row grows (Button's icons locked to the edges) |
@@ -442,7 +443,8 @@ def does not already state: `kind` (`text`, `richText`, `url`, `number`, `media`
   while the file holds one line (Button, BreadcrumbItem) is an admission in `packages/engine/test.ts`, with its reason.
 - **The Figma placeholder must fit the budget** (its `max`, or its `target` without one).
 - **A def with a TEXT property, a slot prop with `anyOf` or a native slot box needs a model**, or a line in
-  `NOT_YET_MODELED` in `packages/engine/test.ts`, a list that only shrinks. A new def is modeled, not listed.
+  `NOT_YET_MODELED` in `packages/engine/test.ts`, a list that only shrinks. A new def is modeled, not listed. A slot box
+  or a text that no prop or kind can describe is admitted there by name, with its reason.
 - `max` is advisory, checked only against the Figma placeholder, and a single icon slot is not content.
 
 ### The `figmaProperties` fields beyond the basics
