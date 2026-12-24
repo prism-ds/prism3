@@ -13802,6 +13802,72 @@ ok(tBrand('eb', {}).typography.composites.find((c) => c.group === 'eyebrow')?.te
   const bad = errOf(() => parseDesignMd('---\nid: x\nneutral:\n  hue: 200\n   chroma: 0.01\n---\n'));
   ok(bad?.frontmatterLine === 5 && /^design\.md: line 5:/.test(bad.message), `#5358 a misindented line names the file's line 5 (got ${bad?.message})`);
 }
+// A SLIP INSIDE `{ }` IS REFUSED BY LINE, AND AN APOSTROPHE IS A LETTER (#6101). The expected readings are typed here, as a
+// stock YAML reader gives them.
+// MUTATIONS, each failing here by name: `start &&` dropped from `walkLine`'s quote test → `brief/apostrophe`; the check
+// after `value()` dropped → `brief/slips`; the end of the line not asked before an item → `brief/slips`; `seen.has` dropped from the flow map → `brief/slips`.
+{
+  const read = (line: string): string => { try { return JSON.stringify(parseYamlSubset(line)); } catch (e) { return e instanceof DesignMdError ? `line ${e.frontmatterLine}: ${e.unlocated}` : `not a refusal by line: ${(e as Error).message}`; } };
+  const READS: Array<[string, unknown]> = [
+    ["families: { display: Tom's Serif, body: Georgia }", { families: { display: "Tom's Serif", body: 'Georgia' } }],
+    ["display: Tom's Serif # licensed 2026", { display: "Tom's Serif" }],
+    ["name: Tide's Edge # working title", { name: "Tide's Edge" }],
+    ["fonts: [D'Nealian, \"L'Engle, Sans\", 'a: b'] # three", { fonts: ["D'Nealian", "L'Engle, Sans", 'a: b'] }],
+    ["list:\n  - Tom's Serif # one\n  - 'two # 2'", { list: ["Tom's Serif", 'two # 2'] }],
+    ['a: { b: { c: 1 }, d: [1, 2], } ', { a: { b: { c: 1 }, d: [1, 2] } }],
+    ['a: {}\nb: []', { a: {}, b: [] }],
+  ];
+  const off = READS.filter(([line, want]) => read(line) !== JSON.stringify(want)).map(([line]) => `${line} → ${read(line)}`);
+  ok(off.length === 0, `brief/apostrophe: an apostrophe inside a value is a letter, and a quote where a value starts still quotes (${off.join('; ') || `all ${READS.length}`})`);
+  const SLIPS: Array<[string, RegExp]> = [
+    ['a: { b: { c: 1 } }, d: { c: 2 } }', /", d: \{ c: 2 \} \}" comes after the value has closed/],
+    ['a: { l: 0.46, h: 195, h: 20 }', /duplicate key 'h'/],
+    ['a: { b: { c: 1, c: 2 } }', /duplicate key 'c'/],
+    ['a: { a: 1 } x', /"x" comes after the value has closed/],
+    ['a: [1, 2', /the \[ is never closed\. Add the missing \]/],
+    ['a: { a: 1', /the \{ is never closed\. Add the missing \}/],
+    ['a: { a: 1 }}', /"\}" comes after the value has closed/],
+    ['a: { b: "unterminated, c: 1 }', /the quote that opens "unterminated.* is never closed/],
+    ['a: { b: 1 c: 2 }', /where a comma or \} belongs/],
+    ['a: [1, 2}', /where a comma or \] belongs/],
+    ['a: { b, c: 1 }', /'b' has no value/],
+    ['a: {', /the \{ is never closed\. Add the missing \}, and keep the whole value on one line/],
+    ['a: { b: { c: 1 },', /the \{ is never closed\. Add the missing \}, and keep the whole value on one line/],
+    ['a: [1,', /the \[ is never closed\. Add the missing \]/],
+    ['a: { b: 1,, c: 2 }', /", c: 2 \}" starts with a comma that has nothing before it\. Remove the extra comma/],
+    ['a: [1,, 2]', /starts with a comma that has nothing before it/],
+  ];
+  const past = SLIPS.filter(([line, why]) => { const r = read(`id: x\n${line}`); return !r.startsWith('line 2: ') || !why.test(r); }).map(([line]) => `${line} → ${read(`id: x\n${line}`)}`);
+  ok(past.length === 0, `brief/slips: each slip inside { } or [ ] is refused, by line and in words (${past.join('; ') || `all ${SLIPS.length}`})`);
+}
+
+// WHAT A STANDARD BRIEF CARRIES AND NOTHING READS IS SAID (#6109). The lines are typed here.
+// MUTATIONS, each failing here by name: `topLevelWarnings` left out of `xWarnings` → `standard/top level`; the same for
+// `unusedColorWarnings` in cli.ts → `standard/cli`; the repeated-name check dropped → `standard/two cases`.
+{
+  const brief = (colors: string, more = ''): string => `---\nname: Left Out\ncolors:\n  primary: "#1B4DDB"\n${colors}${more}---\n`;
+  const UNUSED = ["colors: 'danger' isn't used; this format calls it 'error', so rename it to set the danger color",
+    "colors: 'primary-dark' isn't used; Prism3 makes every shade of primary itself", "colors: 'white' isn't used; Prism3 makes its own white",
+    "colors: 'brand-blue' isn't used; it isn't a color name this format reads"];
+  const TOP = ["ignored 'density' at the top level; put it inside x-prism3, as x-prism3: { density: … }", "ignored 'x-prism'; did you mean x-prism3?", "ignored 'components'; this format doesn't read it"];
+  const text = brief('  neutral-500: "#777777"\n  danger: "#9E0D24"\n  primary-dark: "#0F2E85"\n  white: "#FFFFFF"\n  brand-blue: "#0000FF"\n', 'density: compact\nx-prism:\n  density: compact\ncomponents: none\n');
+  const conv = standardToBrandInput(parseStandardDesignMd(text));
+  ok(JSON.stringify(conv.xWarnings) === JSON.stringify(TOP), `standard/top level: each top-level key nothing reads is named, with where it goes (got ${JSON.stringify(conv.xWarnings)})`);
+  const all = standardToBrandInput(parseStandardDesignMd('---\nversion: 1\nname: A\ncolors: { primary: "#1B4DDB" }\ntypography: {}\nrounded: {}\nspacing: {}\nelevation: {}\nx-prism3: { density: compact }\n---\n'));
+  ok(all.xWarnings.length === 0, `standard/read keys: none of the eight keys the format reads is named (got ${JSON.stringify(all.xWarnings)})`);
+  const dir = mkdtempSync(join(realpathSync(tmpdir()), 'p3-6109-'));
+  try {
+    const file = join(dir, 'left-out.design.md');
+    writeFileSync(file, text);
+    const r = spawnSync('npx', ['tsx', resolve(HERE, 'cli.ts'), file, '--out', join(dir, 'out')], { cwd: HERE, encoding: 'utf8' });
+    const said = (r.stdout ?? '').split('\n').filter((l) => l.startsWith('  ⚠ ')).map((l) => l.slice(4));
+    ok(r.status === 0 && JSON.stringify(said) === JSON.stringify([...TOP, ...UNUSED]) && r.stdout.includes('6 colors, 2 used'),
+      `standard/cli: the CLI counts the colors it used and names each one it didn't (exit ${r.status}; ${JSON.stringify(said)}; ${JSON.stringify((r.stdout ?? '').split('\n')[0])})`);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+  const refusal = (colors: string): string => { try { standardToBrandInput(parseStandardDesignMd(brief(colors))); return ''; } catch (e) { return (e as Error).message; } };
+  ok(refusal('  Primary: "#ff0000"\n') === "colors: 'primary' and 'Primary' are the same color name, so only one can be used. Remove or rename one." && refusal('  accent: "#ff0000"\n  Accent: "#00ff00"\n') === '',
+    `standard/two cases: a color this format reads, given twice in two cases, is refused, and an unused one is not (got ${JSON.stringify([refusal('  Primary: "#ff0000"\n'), refusal('  accent: "#ff0000"\n  Accent: "#00ff00"\n')])})`);
+}
 // #5325: the validator reads `anyOf`; an outlineHoverFill mode with neither hover nor sets is refused at the schema step.
 {
   const base = readExampleBrand('./examples/harbor.design.md');
