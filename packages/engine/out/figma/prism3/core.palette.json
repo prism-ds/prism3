@@ -1455,7 +1455,7 @@
       "value": {
         "r": 0.7803921699523926,
         "g": 0.8745098114013672,
-        "b": 0.9254902005195618,
+        "b": 0.929411768913269,
         "a": 1
       },
       "alias": null,
@@ -1470,7 +1470,7 @@
       "scopes": [],
       "description": "Brand (brand-b-accent) 150 — Quarter-Tone band (light tints, steps 100–350)",
       "value": {
-        "r": 0.6666666865348816,
+        "r": 0.6705882549285889,
         "g": 0.8313725590705872,
         "b": 0.9215686321258545,
         "a": 1
@@ -1487,8 +1487,8 @@
       "scopes": [],
       "description": "Brand (brand-b-accent) 200 — Quarter-Tone band (light tints, steps 100–350)",
       "value": {
-        "r": 0.529411792755127,
-        "g": 0.7843137383460999,
+        "r": 0.5372549295425415,
+        "g": 0.7882353067398071,
         "b": 0.929411768913269,
         "a": 1
       },
@@ -1504,9 +1504,9 @@
       "scopes": [],
       "description": "Brand (brand-b-accent) 250 — Quarter-Tone band (light tints, steps 100–350)",
       "value": {
-        "r": 0.3529411852359772,
-        "g": 0.7411764860153198,
-        "b": 0.9450980424880981,
+        "r": 0.364705890417099,
+        "g": 0.7450980544090271,
+        "b": 0.9411764740943909,
         "a": 1
       },
       "alias": null,
@@ -1521,8 +1521,8 @@
       "scopes": [],
       "description": "Brand (brand-b-accent) 300 — Quarter-Tone band (light tints, steps 100–350)",
       "value": {
-        "r": 0.12156862765550613,
-        "g": 0.6941176652908325,
+        "r": 0.14509804546833038,
+        "g": 0.6980392336845398,
         "b": 0.9411764740943909,
         "a": 1
       },
@@ -1539,8 +1539,8 @@
       "description": "Brand (brand-b-accent) 350 — Quarter-Tone band (light tints, steps 100–350)",
       "value": {
         "r": 0,
-        "g": 0.6431372761726379,
-        "b": 0.8823529481887817,
+        "g": 0.6470588445663452,
+        "b": 0.8901960849761963,
         "a": 1
       },
       "alias": null,
@@ -1556,8 +1556,8 @@
       "description": "Brand (brand-b-accent) 400 — Mid-Tone band (mid tones, steps 400–600)",
       "value": {
         "r": 0,
-        "g": 0.5882353186607361,
-        "b": 0.8156862854957581,
+        "g": 0.5921568870544434,
+        "b": 0.8196078538894653,
         "a": 1
       },
       "alias": null,
@@ -1573,8 +1573,8 @@
       "description": "Brand (brand-b-accent) 450 — Mid-Tone band (mid tones, steps 400–600)",
       "value": {
         "r": 0,
-        "g": 0.5333333611488342,
-        "b": 0.7450980544090271,
+        "g": 0.5411764979362488,
+        "b": 0.7529411911964417,
         "a": 1
       },
       "alias": null,
@@ -1590,8 +1590,8 @@
       "description": "Brand (brand-b-accent) 500 — Mid-Tone band (mid tones, steps 400–600)",
       "value": {
         "r": 0,
-        "g": 0.48627451062202454,
-        "b": 0.7333333492279053,
+        "g": 0.4901960790157318,
+        "b": 0.6823529601097107,
         "a": 1
       },
       "alias": null,
@@ -1607,8 +1607,8 @@
       "description": "Brand (brand-b-accent) 550 — Mid-Tone band (mid tones, steps 400–600)",
       "value": {
         "r": 0,
-        "g": 0.4313725531101227,
-        "b": 0.6000000238418579,
+        "g": 0.43529412150382996,
+        "b": 0.6117647290229797,
         "a": 1
       },
       "alias": null,
@@ -1624,8 +1624,8 @@
       "description": "Brand (brand-b-accent) 600 — Mid-Tone band (mid tones, steps 400–600)",
       "value": {
         "r": 0,
-        "g": 0.3803921639919281,
-        "b": 0.5333333611488342,
+        "g": 0.3843137323856354,
+        "b": 0.5411764979362488,
         "a": 1
       },
       "alias": null,
@@ -1641,8 +1641,8 @@
       "description": "Brand (brand-b-accent) 650 — Three-Quarter-Tone band (dark shades, steps 650–900)",
       "value": {
         "r": 0,
-        "g": 0.3294117748737335,
-        "b": 0.4627451002597809,
+        "g": 0.3333333432674408,
+        "b": 0.47058823704719543,
         "a": 1
       },
       "alias": null,
@@ -1658,8 +1658,8 @@
       "description": "Brand (brand-b-accent) 700 — Three-Quarter-Tone band (dark shades, steps 650–900)",
       "value": {
         "r": 0,
-        "g": 0.27843138575553894,
-        "b": 0.4000000059604645,
+        "g": 0.2823529541492462,
+        "b": 0.40392157435417175,
         "a": 1
       },
       "alias": null,
@@ -1675,8 +1675,8 @@
       "description": "Brand (brand-b-accent) 750 — Three-Quarter-Tone band (dark shades, steps 650–900)",
       "value": {
         "r": 0,
-        "g": 0.23137255012989044,
-        "b": 0.3333333432674408,
+        "g": 0.23529411852359772,
+        "b": 0.33725491166114807,
         "a": 1
       },
       "alias": null,
@@ -1693,7 +1693,7 @@
       "value": {
         "r": 0,
         "g": 0.1882352977991104,
-        "b": 0.2705882489681244,
+        "b": 0.27450981736183167,
         "a": 1
       },
       "alias": null,
@@ -1709,8 +1709,8 @@
       "description": "Brand (brand-b-accent) 850 — Three-Quarter-Tone band (dark shades, steps 650–900)",
       "value": {
         "r": 0,
-        "g": 0.1411764770746231,
-        "b": 0.21176470816135406,
+        "g": 0.14509804546833038,
+        "b": 0.21568627655506134,
         "a": 1
       },
       "alias": null,
@@ -1726,7 +1726,7 @@
       "description": "Brand (brand-b-accent) 900 — Three-Quarter-Tone band (dark shades, steps 650–900)",
       "value": {
         "r": 0,
-        "g": 0.09803921729326248,
+        "g": 0.10196078568696976,
         "b": 0.1568627506494522,
         "a": 1
       },

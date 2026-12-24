@@ -242,21 +242,22 @@
           },
           "600": {
             "$type": "color",
-            "$value": "#006666",
-            "$description": "Brand primary 600 — Mid-Tone band (mid tones, steps 400–600) — brand anchor (exact, pinned)",
+            "$value": "#006566",
+            "$description": "Brand primary 600 — Mid-Tone band (mid tones, steps 400–600) — brand anchor (pinned, toned down to fit sRGB: chroma 0.08 to 0.0794)",
             "$extensions": {
               "prism3": {
                 "generated": true,
                 "source": "oklch",
                 "oklch": {
                   "l": 0.46,
-                  "c": 0.08,
+                  "c": 0.0794,
                   "h": 195
                 },
-                "hex": "#006666",
+                "hex": "#006566",
                 "band": "Mid",
                 "anchor": true,
-                "contrastOnWhite": 6.79
+                "tonedFrom": 0.08,
+                "contrastOnWhite": 6.87
               }
             }
           },
@@ -4665,7 +4666,7 @@
             "prism3": {
               "role": "semantic",
               "aliasOf": "hds.core.palette.primary.600",
-              "contrast": 4.91,
+              "contrast": 4.97,
               "against": "neutral.100",
               "min": 3,
               "modes": {
@@ -4899,7 +4900,7 @@
         },
         "brand-subtle": {
           "$type": "color",
-          "$value": "#0066661a",
+          "$value": "#0065661a",
           "$description": "Subtle brand tint surface — the solid brand fill at `opacity.10`, see-through, for banners, badges and selected rows",
           "$extensions": {
             "prism3": {
@@ -5544,7 +5545,7 @@
             "prism3": {
               "role": "semantic",
               "aliasOf": "hds.core.palette.white",
-              "contrast": 6.79,
+              "contrast": 6.87,
               "against": "foreground.brand",
               "min": 4.5,
               "modes": {
@@ -6396,7 +6397,7 @@
             "prism3": {
               "role": "semantic",
               "aliasOf": "hds.core.palette.primary.600",
-              "contrast": 5.58,
+              "contrast": 5.66,
               "against": "background.primary",
               "min": 3,
               "modes": {
@@ -6870,7 +6871,7 @@
             "prism3": {
               "role": "semantic",
               "aliasOf": "hds.core.palette.white",
-              "contrast": 6.79,
+              "contrast": 6.87,
               "against": "foreground.brand",
               "min": 4.5,
               "modes": {
@@ -7346,7 +7347,7 @@
                 "prism3": {
                   "role": "semantic",
                   "aliasOf": "hds.core.palette.primary.600",
-                  "contrast": 4.91,
+                  "contrast": 4.97,
                   "against": "neutral.100",
                   "min": 3,
                   "modes": {
@@ -7450,7 +7451,7 @@
                     "dark": {
                       "$value": "{hds.core.palette.primary.600}",
                       "aliasOf": "hds.core.palette.primary.600",
-                      "contrast": 2.36,
+                      "contrast": 2.33,
                       "against": "neutral.850",
                       "min": 2,
                       "description": "primary interactive fill — pressed, clears 2:1 on `background.secondary`"
@@ -7492,7 +7493,7 @@
                 "prism3": {
                   "role": "semantic",
                   "aliasOf": "hds.core.palette.primary.600",
-                  "contrast": 4.91,
+                  "contrast": 4.97,
                   "against": "neutral.100",
                   "min": 3,
                   "modes": {
@@ -7540,7 +7541,7 @@
                 "prism3": {
                   "role": "semantic",
                   "aliasOf": "hds.core.palette.primary.600",
-                  "contrast": 4.91,
+                  "contrast": 4.97,
                   "against": "neutral.100",
                   "min": 3,
                   "modes": {
@@ -7589,7 +7590,7 @@
               "prism3": {
                 "role": "semantic",
                 "aliasOf": "hds.core.palette.white",
-                "contrast": 6.79,
+                "contrast": 6.87,
                 "against": "interactive.primary.fill.rest",
                 "min": 4.5,
                 "modes": {
@@ -8354,7 +8355,7 @@
           "subtle-fill": {
             "selected": {
               "$type": "color",
-              "$value": "#0066661a",
+              "$value": "#0065661a",
               "$description": "primary interactive subtle fill — selected (the primary fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)",
               "$extensions": {
                 "prism3": {
@@ -8363,7 +8364,7 @@
                     "color": "{hds.color.interactive.primary.fill.rest}",
                     "opacity": "{hds.opacity.10}"
                   },
-                  "contrast": 11.32,
+                  "contrast": 11.31,
                   "against": "background.primary",
                   "contrastModel": "ink-on-composite",
                   "legibleFor": "interactive.primary.text.pressed",
@@ -11776,7 +11777,7 @@
                   "dark": {
                     "$value": "{hds.core.palette.primary.600}",
                     "aliasOf": "hds.core.palette.primary.600",
-                    "contrast": 5.58,
+                    "contrast": 5.66,
                     "against": "inverse.background.secondary",
                     "min": 3
                   },
@@ -12370,7 +12371,7 @@
                   "dark": {
                     "$value": "{hds.core.palette.primary.600}",
                     "aliasOf": "hds.core.palette.primary.600",
-                    "contrast": 5.58,
+                    "contrast": 5.66,
                     "against": "inverse.background.secondary",
                     "min": 4.5
                   },
@@ -12611,7 +12612,7 @@
                     "dark": {
                       "$value": "{hds.core.palette.primary.600}",
                       "aliasOf": "hds.core.palette.primary.600",
-                      "contrast": 5.58,
+                      "contrast": 5.66,
                       "against": "inverse.background.secondary",
                       "min": 4.5
                     },
@@ -12755,7 +12756,7 @@
                     "dark": {
                       "$value": "{hds.core.palette.primary.600}",
                       "aliasOf": "hds.core.palette.primary.600",
-                      "contrast": 5.58,
+                      "contrast": 5.66,
                       "against": "inverse.background.secondary",
                       "min": 4.5
                     },
@@ -13223,7 +13224,7 @@
                   "dark": {
                     "$value": "{hds.core.palette.primary.600}",
                     "aliasOf": "hds.core.palette.primary.600",
-                    "contrast": 6.33,
+                    "contrast": 6.41,
                     "against": "inverse.background.primary",
                     "min": 3
                   },
@@ -13415,7 +13416,7 @@
                   "dark": {
                     "$value": "{hds.core.palette.primary.600}",
                     "aliasOf": "hds.core.palette.primary.600",
-                    "contrast": 5.58,
+                    "contrast": 5.66,
                     "against": "inverse.background.secondary",
                     "min": 4.5
                   },
@@ -13656,7 +13657,7 @@
                     "dark": {
                       "$value": "{hds.core.palette.primary.600}",
                       "aliasOf": "hds.core.palette.primary.600",
-                      "contrast": 5.58,
+                      "contrast": 5.66,
                       "against": "inverse.background.secondary",
                       "min": 4.5
                     },
@@ -13800,7 +13801,7 @@
                     "dark": {
                       "$value": "{hds.core.palette.primary.600}",
                       "aliasOf": "hds.core.palette.primary.600",
-                      "contrast": 5.58,
+                      "contrast": 5.66,
                       "against": "inverse.background.secondary",
                       "min": 4.5
                     },
@@ -14179,7 +14180,7 @@
                       "dark": {
                         "$value": "{hds.core.palette.primary.600}",
                         "aliasOf": "hds.core.palette.primary.600",
-                        "contrast": 6.33,
+                        "contrast": 6.41,
                         "against": "inverse.background.primary",
                         "min": 4.5
                       },
@@ -14319,7 +14320,7 @@
                       "dark": {
                         "$value": "{hds.core.palette.primary.600}",
                         "aliasOf": "hds.core.palette.primary.600",
-                        "contrast": 6.33,
+                        "contrast": 6.41,
                         "against": "inverse.background.primary",
                         "min": 4.5
                       },
@@ -14459,7 +14460,7 @@
                       "dark": {
                         "$value": "{hds.core.palette.primary.600}",
                         "aliasOf": "hds.core.palette.primary.600",
-                        "contrast": 6.33,
+                        "contrast": 6.41,
                         "against": "inverse.background.primary",
                         "min": 3
                       },
@@ -14599,7 +14600,7 @@
                       "dark": {
                         "$value": "{hds.core.palette.primary.600}",
                         "aliasOf": "hds.core.palette.primary.600",
-                        "contrast": 6.33,
+                        "contrast": 6.41,
                         "against": "inverse.background.primary",
                         "min": 3
                       },
@@ -23570,7 +23571,7 @@
       "decisions": [
         "namespace: tokens emit under 'hds.*' instead of the default 'prism.*'.",
         "primary: the brand color is pinned at step 600 (hue 195) — the ramp is built around it.",
-        "anchor 'primary' (oklch 0.46 0.08 195) is outside the sRGB gamut — sRGB shows at most 0.079 chroma (±0.0005) at this lightness and hue, so it ships clamped and its lightness and hue can shift. A chroma at least 0.0005 below 0.079 ships exactly.",
+        "anchor 'primary' (oklch 0.46 0.08 195) is outside the sRGB gamut, so it is toned down to fit: its chroma goes from 0.08 to 0.0794, and its lightness and hue are kept. It ships as #006566.",
         "success: the brand's hue 150 — the ramp is built from its hue and chroma, not pinned at its lightness, so the exact swatch may not appear.",
         "warning: the brand's hue 70 — the ramp is built from its hue and chroma, not pinned at its lightness, so the exact swatch may not appear.",
         "info: default hue 245 — status.info is not set.",

@@ -23,7 +23,7 @@ neutral: { hue: 285, chroma: 0.008 }
 # violet is its identity, but interactive UI uses the azure accent.
 brandColors:
   - name: accent
-    oklch: { l: 0.55, c: 0.15, h: 235 }
+    oklch: { l: 0.556, c: 0.15, h: 235 }
 actionPalette: accent
 
 # Primary light surface is PURE WHITE — the most common real-world starting point, and what the

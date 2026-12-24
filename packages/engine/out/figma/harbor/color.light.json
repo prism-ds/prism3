@@ -166,7 +166,7 @@
       "description": "Bold brand fill — 3:1 on background/secondary",
       "value": {
         "r": 0,
-        "g": 0.4000000059604645,
+        "g": 0.3960784375667572,
         "b": 0.4000000059604645,
         "a": 1
       },
@@ -276,7 +276,7 @@
       "description": "Subtle brand tint — banners, badges, selected rows",
       "value": {
         "r": 0,
-        "g": 0.4000000059604645,
+        "g": 0.3960784375667572,
         "b": 0.4000000059604645,
         "a": 0.10196078568696976
       },
@@ -951,7 +951,7 @@
       "description": "Focus ring color — 3:1 on background/primary",
       "value": {
         "r": 0,
-        "g": 0.4000000059604645,
+        "g": 0.3960784375667572,
         "b": 0.4000000059604645,
         "a": 1
       },
@@ -1390,7 +1390,7 @@
       "description": "Primary fill, rest — 3:1 on background/secondary",
       "value": {
         "r": 0,
-        "g": 0.4000000059604645,
+        "g": 0.3960784375667572,
         "b": 0.4000000059604645,
         "a": 1
       },
@@ -1456,7 +1456,7 @@
       "description": "Primary fill, focused — 3:1 on background/secondary",
       "value": {
         "r": 0,
-        "g": 0.4000000059604645,
+        "g": 0.3960784375667572,
         "b": 0.4000000059604645,
         "a": 1
       },
@@ -1478,7 +1478,7 @@
       "description": "Primary fill, selected — 3:1 on background/secondary",
       "value": {
         "r": 0,
-        "g": 0.4000000059604645,
+        "g": 0.3960784375667572,
         "b": 0.4000000059604645,
         "a": 1
       },
@@ -1850,7 +1850,7 @@
       "description": "Primary selected tinted wash — the primary fill at 10% over the page",
       "value": {
         "r": 0,
-        "g": 0.4000000059604645,
+        "g": 0.3960784375667572,
         "b": 0.4000000059604645,
         "a": 0.10196078568696976
       },

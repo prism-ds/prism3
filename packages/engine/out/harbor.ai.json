@@ -450,7 +450,7 @@
         {
           "token": "background.secondary",
           "min": "3:1",
-          "ratio": 4.91,
+          "ratio": 4.97,
           "requirement": "MUST clear 3:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -552,7 +552,7 @@
         {
           "token": "text.brand",
           "min": "4.5:1",
-          "ratio": 1.21,
+          "ratio": 1.2,
           "composited_over": [
             "background.primary",
             "background.secondary",
@@ -564,7 +564,7 @@
         {
           "token": "icon.brand",
           "min": "4.5:1",
-          "ratio": 1.21,
+          "ratio": 1.2,
           "composited_over": [
             "background.primary",
             "background.secondary",
@@ -1059,7 +1059,7 @@
         {
           "token": "background.secondary",
           "min": "3:1",
-          "ratio": 4.91,
+          "ratio": 4.97,
           "requirement": "MUST clear 3:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -1131,7 +1131,7 @@
         {
           "token": "background.secondary",
           "min": "3:1",
-          "ratio": 4.91,
+          "ratio": 4.97,
           "requirement": "MUST clear 3:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -1151,7 +1151,7 @@
         {
           "token": "background.secondary",
           "min": "3:1",
-          "ratio": 4.91,
+          "ratio": 4.97,
           "requirement": "MUST clear 3:1 against `background.secondary` in light and dark modes, and 7:1 in hc-light and hc-dark modes."
         }
       ]
@@ -1174,7 +1174,7 @@
         {
           "token": "interactive.primary.fill.rest",
           "min": "4.5:1",
-          "ratio": 6.79,
+          "ratio": 6.87,
           "requirement": "MUST clear 4.5:1 against `interactive.primary.fill.rest` in every mode."
         },
         {
@@ -4821,7 +4821,7 @@
         {
           "token": "foreground.brand-subtle",
           "min": "4.5:1",
-          "ratio": 1.21,
+          "ratio": 1.2,
           "composited_over": [
             "background.primary",
             "background.secondary",
@@ -5017,7 +5017,7 @@
         {
           "token": "foreground.brand",
           "min": "4.5:1",
-          "ratio": 6.79,
+          "ratio": 6.87,
           "requirement": "MUST clear 4.5:1 against `foreground.brand` in every mode."
         }
       ]
@@ -5383,7 +5383,7 @@
         {
           "token": "foreground.brand-subtle",
           "min": "4.5:1",
-          "ratio": 1.21,
+          "ratio": 1.2,
           "composited_over": [
             "background.primary",
             "background.secondary",
@@ -5579,7 +5579,7 @@
         {
           "token": "foreground.brand",
           "min": "4.5:1",
-          "ratio": 6.79,
+          "ratio": 6.87,
           "requirement": "MUST clear 4.5:1 against `foreground.brand` in every mode."
         }
       ]
@@ -6855,7 +6855,7 @@
         {
           "token": "background.primary",
           "min": "3:1",
-          "ratio": 5.58,
+          "ratio": 5.66,
           "requirement": "MUST clear 3:1 against `background.primary` in light and dark modes, and 4.5:1 in hc-light and hc-dark modes."
         }
       ]
@@ -10456,7 +10456,7 @@
       ]
     },
     "core.palette.primary.600": {
-      "$description": "Brand primary 600 — Mid-Tone band (mid tones, steps 400–600) — brand anchor (exact, pinned)",
+      "$description": "Brand primary 600 — Mid-Tone band (mid tones, steps 400–600) — brand anchor (pinned, toned down to fit sRGB: chroma 0.08 to 0.0794)",
       "meaning": "primary ramp — raw step 600",
       "intent": "Solid fills & UI-element backgrounds — reach for this when fidelity to the source brand color matters",
       "tier": "primitive",

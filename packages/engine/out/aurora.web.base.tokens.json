@@ -574,9 +574,9 @@
               "components": [
                 0.7804,
                 0.8745,
-                0.9255
+                0.9294
               ],
-              "hex": "#c7dfec"
+              "hex": "#c7dfed"
             },
             "$description": "Brand accent 100 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -585,11 +585,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.6667,
+                0.6706,
                 0.8314,
                 0.9216
               ],
-              "hex": "#aad4eb"
+              "hex": "#abd4eb"
             },
             "$description": "Brand accent 150 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -598,11 +598,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.5294,
-                0.7843,
+                0.5373,
+                0.7882,
                 0.9294
               ],
-              "hex": "#87c8ed"
+              "hex": "#89c9ed"
             },
             "$description": "Brand accent 200 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -611,11 +611,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.3529,
-                0.7412,
-                0.9451
+                0.3647,
+                0.7451,
+                0.9412
               ],
-              "hex": "#5abdf1"
+              "hex": "#5dbef0"
             },
             "$description": "Brand accent 250 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -624,11 +624,11 @@
             "$value": {
               "colorSpace": "srgb",
               "components": [
-                0.1216,
-                0.6941,
+                0.1451,
+                0.698,
                 0.9412
               ],
-              "hex": "#1fb1f0"
+              "hex": "#25b2f0"
             },
             "$description": "Brand accent 300 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -638,10 +638,10 @@
               "colorSpace": "srgb",
               "components": [
                 0,
-                0.6431,
-                0.8824
+                0.6471,
+                0.8902
               ],
-              "hex": "#00a4e1"
+              "hex": "#00a5e3"
             },
             "$description": "Brand accent 350 — Quarter-Tone band (light tints, steps 100–350)"
           },
@@ -651,10 +651,10 @@
               "colorSpace": "srgb",
               "components": [
                 0,
-                0.5882,
-                0.8157
+                0.5922,
+                0.8196
               ],
-              "hex": "#0096d0"
+              "hex": "#0097d1"
             },
             "$description": "Brand accent 400 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -664,10 +664,10 @@
               "colorSpace": "srgb",
               "components": [
                 0,
-                0.5333,
-                0.7451
+                0.5412,
+                0.7529
               ],
-              "hex": "#0088be"
+              "hex": "#008ac0"
             },
             "$description": "Brand accent 450 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -677,10 +677,10 @@
               "colorSpace": "srgb",
               "components": [
                 0,
-                0.4863,
-                0.7333
+                0.4902,
+                0.6824
               ],
-              "hex": "#007cbb"
+              "hex": "#007dae"
             },
             "$description": "Brand accent 500 — Mid-Tone band (mid tones, steps 400–600) — mid-tone AA pivot (≥4.5:1 on white & black)"
           },
@@ -690,10 +690,10 @@
               "colorSpace": "srgb",
               "components": [
                 0,
-                0.4314,
-                0.6
+                0.4353,
+                0.6118
               ],
-              "hex": "#006e99"
+              "hex": "#006f9c"
             },
             "$description": "Brand accent 550 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -703,10 +703,10 @@
               "colorSpace": "srgb",
               "components": [
                 0,
-                0.3804,
-                0.5333
+                0.3843,
+                0.5412
               ],
-              "hex": "#006188"
+              "hex": "#00628a"
             },
             "$description": "Brand accent 600 — Mid-Tone band (mid tones, steps 400–600)"
           },
@@ -716,10 +716,10 @@
               "colorSpace": "srgb",
               "components": [
                 0,
-                0.3294,
-                0.4627
+                0.3333,
+                0.4706
               ],
-              "hex": "#005476"
+              "hex": "#005578"
             },
             "$description": "Brand accent 650 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
@@ -729,10 +729,10 @@
               "colorSpace": "srgb",
               "components": [
                 0,
-                0.2784,
-                0.4
+                0.2824,
+                0.4039
               ],
-              "hex": "#004766"
+              "hex": "#004867"
             },
             "$description": "Brand accent 700 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
@@ -742,10 +742,10 @@
               "colorSpace": "srgb",
               "components": [
                 0,
-                0.2314,
-                0.3333
+                0.2353,
+                0.3373
               ],
-              "hex": "#003b55"
+              "hex": "#003c56"
             },
             "$description": "Brand accent 750 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
@@ -756,9 +756,9 @@
               "components": [
                 0,
                 0.1882,
-                0.2706
+                0.2745
               ],
-              "hex": "#003045"
+              "hex": "#003046"
             },
             "$description": "Brand accent 800 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
@@ -768,10 +768,10 @@
               "colorSpace": "srgb",
               "components": [
                 0,
-                0.1412,
-                0.2118
+                0.1451,
+                0.2157
               ],
-              "hex": "#002436"
+              "hex": "#002537"
             },
             "$description": "Brand accent 850 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
@@ -781,10 +781,10 @@
               "colorSpace": "srgb",
               "components": [
                 0,
-                0.098,
+                0.102,
                 0.1569
               ],
-              "hex": "#001928"
+              "hex": "#001a28"
             },
             "$description": "Brand accent 900 — Three-Quarter-Tone band (dark shades, steps 650–900)"
           },
@@ -3452,11 +3452,11 @@
                 "colorSpace": "srgb",
                 "components": [
                   0,
-                  0.4863,
-                  0.7333
+                  0.4902,
+                  0.6824
                 ],
                 "alpha": 0.102,
-                "hex": "#007cbb"
+                "hex": "#007dae"
               },
               "$description": "primary interactive subtle fill — selected (the primary fill at `opacity.10`; translucent, the selected background of a selectable control or an outline/text control)"
             }
@@ -3983,27 +3983,27 @@
           "link": {
             "default": {
               "$type": "color",
-              "$value": "{ads.core.palette.accent.400}",
+              "$value": "{ads.core.palette.accent.450}",
               "$description": "Link text on an inverse surface — default, 4.5:1 on `inverse.background.secondary`"
             },
             "hover": {
               "$type": "color",
-              "$value": "{ads.core.palette.accent.300}",
+              "$value": "{ads.core.palette.accent.350}",
               "$description": "Link text on an inverse surface — hover, 4.5:1 on `inverse.background.secondary`"
             },
             "visited": {
               "$type": "color",
-              "$value": "{ads.core.palette.accent.100}",
+              "$value": "{ads.core.palette.accent.150}",
               "$description": "Link text on an inverse surface — visited, 4.5:1 on `inverse.background.secondary`"
             },
             "focused": {
               "$type": "color",
-              "$value": "{ads.core.palette.accent.400}",
+              "$value": "{ads.core.palette.accent.450}",
               "$description": "Link text on an inverse surface — focused, 4.5:1 on `inverse.background.secondary`"
             },
             "pressed": {
               "$type": "color",
-              "$value": "{ads.core.palette.accent.200}",
+              "$value": "{ads.core.palette.accent.250}",
               "$description": "Link text on an inverse surface — pressed, 4.5:1 on `inverse.background.secondary`"
             }
           }

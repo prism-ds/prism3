@@ -36,7 +36,7 @@ brandColors:
   - name: brand-b-primary
     oklch: { l: 0.5, c: 0.18, h: 285 }
   - name: brand-b-accent
-    oklch: { l: 0.55, c: 0.15, h: 235 }
+    oklch: { l: 0.556, c: 0.15, h: 235 }
 
 # ── BRAND B: A SECOND BRAND IN THE SAME FILE (#1729, owner decision Q-BB1 A; a brand since #4472) ─────
 # One file, two brands. Brand B shares everything Prism3 decides — neutrals, surfaces, status colors,
