@@ -10039,7 +10039,7 @@ for (const host of ['web', 'figma']) {
     const { expectedLanes, outcomeOf, tallyOf, FINGERPRINT } = await import(`file://${join(REPO, '.github/scripts/stall-stress.mjs')}`);
     const yml = readFileSync(join(WORKFLOWS, 'stall-stress.yml'), 'utf8');
     const lanes = expectedLanes(yml);
-    ok(lanes.map((l) => l.lane).join() === '1,2,3,4,5,6', `#4465 tally: stall-stress.yml's matrix declares six lanes (${lanes.map((l) => l.lane).join(' ')})`);
+    ok(lanes.map((l) => l.lane).join() === '1,2,3', `#4465 tally: stall-stress.yml's matrix declares three lanes (${lanes.map((l) => l.lane).join(' ')})`);
     const fx = mkdtempSync(join(realpathSync(tmpdir()), 'p3-tally-'));
     const lay = (names, runsOf) => {
       rmSync(fx, { recursive: true, force: true }); mkdirSync(fx, { recursive: true });
@@ -10052,13 +10052,13 @@ for (const host of ['web', 'figma']) {
     const all = lanes.map((l) => l.name);
     lay(all, () => [pass]);
     const full = tallyOf(fx, lanes);
-    ok(full.problems.length === 0 && full.total.reps === 6, `#4465 tally: six complete lanes tally clean (${full.problems.join('; ') || 'no problems'})`);
-    lay(all.filter((n) => n !== 'runs-4'), () => [pass]);
+    ok(full.problems.length === 0 && full.total.reps === 3, `#4465 tally: three complete lanes tally clean (${full.problems.join('; ') || 'no problems'})`);
+    lay(all.filter((n) => n !== 'runs-3'), () => [pass]);
     const gone = tallyOf(fx, lanes);
-    ok(gone.problems.length === 1 && /lane 4 uploaded no runs-4\//.test(gone.problems[0]) && gone.total.none === 1,
+    ok(gone.problems.length === 1 && /lane 3 uploaded no runs-3\//.test(gone.problems[0]) && gone.total.none === 1,
       `#4465 tally: a lane that uploaded nothing is named and fails the tally, not dropped (${gone.problems.join('; ') || 'no problem raised'})`);
     lay([], () => []);
-    ok(tallyOf(fx, lanes).problems.length === 6, '#4465 tally: with no artifact at all, every lane is named missing');
+    ok(tallyOf(fx, lanes).problems.length === 3, '#4465 tally: with no artifact at all, every lane is named missing');
     lay(all, (l) => (l.lane === 2 ? [] : [pass]));
     ok(tallyOf(fx, lanes).problems.some((p) => /lane 2 ran no repetition/.test(p)), '#4465 tally: a lane whose record holds no repetition is named');
     const fingerprinted = outcomeOf({ code: 1, text: `✗ section 20: ${FINGERPRINT}` });
@@ -10075,7 +10075,7 @@ for (const host of ['web', 'figma']) {
       `#5463 tally: a script-scroll commit wait is a hit whether a task or a frame callback scrolled, and a compositor commit wait is not (${callers.join(' ')})`);
     lay(all, (l) => (l.lane === 2 ? [pass, { ...pass, rep: 2, code: 1, outcome: 'other-fail' }] : l.lane === 1 ? [{ ...pass, code: 1, outcome: 'hit' }] : [pass]));
     const mixed = tallyOf(fx, lanes);
-    ok(mixed.total.hits === 1 && mixed.total.other === 1 && mixed.total.reps === 7,
+    ok(mixed.total.hits === 1 && mixed.total.other === 1 && mixed.total.reps === 4,
       `#4465 tally: a non-fingerprinted exit is not a hit and has its own column (${JSON.stringify(mixed.total)})`);
     // #5308: the tally job runs however the lanes ended. Its `if:` is read from the workflow's own text, the job's block
     // alone, so a `success()` there (a failed or cancelled lane would then skip the tally) fails by name. Planted: that swap.
