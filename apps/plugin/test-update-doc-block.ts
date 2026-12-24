@@ -250,7 +250,7 @@ ok(JSON.stringify(queued) === JSON.stringify(['button', 'button-destructive', 'b
 /* ── 0. a new file: no usage panels added (#4809, owner decision 2026-12-03, item 1) ──────────────────────────────── */
 // No Docs record at all, as a new file has. The dialog's ask (`docBlock: true`, Update file's sets step) and the agent's
 // `build-components` (which makes the same ask, #3467 Q1 A) each build only the set asked for and the sets it nests: no
-// Badge, Tag, List item or Divider for `_Doc-block`, no `_Doc-block`, no panel, and no "No usage panels drawn" note.
+// Badge, Tag, List item or Divider for `_Doc-block`, no `_Doc-block`, no panel, and no "No usage sheets drawn" note.
 // MUTATIONS: no record (or an old one) read as added whatever the file holds (`storedDocSettingsOf`'s `hasPanels` for
 // `true`) → every `#4809 new file: …` arm; the build ignoring the added state (`panelsAdded` true in `main.ts`) →
 // `#4809 new file: dialog …` and `#4809 new file: agent …`.
@@ -258,7 +258,7 @@ ok(JSON.stringify(queued) === JSON.stringify(['button', 'button-destructive', 'b
   await setUp('#4809 new file');
   const r = await build('link', true);
   const lines: string[] = Array.isArray(r?.lines) ? r.lines : [];
-  ok(r?.type === 'component-result' && r.completed === true && r.ok === true && !lines.some((l) => l.startsWith('No usage panels drawn') || l.includes('_Doc-block')),
+  ok(r?.type === 'component-result' && r.completed === true && r.ok === true && !lines.some((l) => l.startsWith('No usage sheets drawn') || l.includes('_Doc-block')),
     `#4809 new file: dialog: Link's build, asked as Update file asks, is clean and names no _Doc-block (${said(r)} ${JSON.stringify(lines.filter((l) => l.includes('_Doc-block') || l.startsWith('No usage')))})`);
   ok(!['badge', 'tag', 'list-item', 'divider'].some(setNamed) && !setNamed('_Doc-block') && livePanels().length === 0,
     `#4809 new file: dialog: no Badge, Tag, List item, Divider or _Doc-block, and no usage panel (${['badge', 'tag', 'list-item', 'divider', '_Doc-block'].filter(setNamed).join(', ') || 'none'}; ${livePanels().length} panels)`);
@@ -345,8 +345,8 @@ ok(JSON.stringify(queued) === JSON.stringify(['button', 'button-destructive', 'b
     `#4809 panels-only: the update's check again reads Link and Focus Ring as reviewed (${JSON.stringify((again?.sets ?? []).map((c: any) => [c.def, c.hash, (answered?.sets ?? []).find((x: any) => x.def === c.def)?.hash]))})`);
   const u = await send({ type: 'update-sets', defs: updatable, previewHash: again?.previewHash, handEdits: 'keep' }, ['component-update-result']);
   const lines: string[] = Array.isArray(u?.lines) ? u.lines : [];
-  ok(u?.type === 'component-update-result' && u.ok === true && !lines.some((l) => l.startsWith('No usage panels drawn')),
-    `#4809 panels-only: the update draws the panels, with no "No usage panels drawn" line (${said(u)} ${JSON.stringify(lines.filter((l) => l.startsWith('No usage')))})`);
+  ok(u?.type === 'component-update-result' && u.ok === true && !lines.some((l) => l.startsWith('No usage sheets drawn')),
+    `#4809 panels-only: the update draws the panels, with no "No usage sheets drawn" line (${said(u)} ${JSON.stringify(lines.filter((l) => l.startsWith('No usage')))})`);
 }
 
 /* ── 0c. an unthemed file, panels added, no Theme step (#4892, the review nit on `panelsFirstOf`) ─────────────────── */
@@ -430,8 +430,8 @@ ok(JSON.stringify(queued) === JSON.stringify(['button', 'button-destructive', 'b
     // The reason the owner's five sets had: the file had no template. (Checkbox.Row, built again after Checkbox group
     // built it first, the double build #3320 removes, redraws its family's panel; the shim's search finds no frame, so
     // that redraw cannot find the panel it replaces and reads it as in the way. That is the shim's, not this decision's.)
-    ok(!lines.includes(DOC_BLOCK_LINE) && !lines.some((l) => l.startsWith('No usage panels drawn')),
-      `panels/on: sets/${id}: no "No usage panels drawn" problem (${JSON.stringify(lines.filter((l) => l.startsWith('No usage')))})`);
+    ok(!lines.includes(DOC_BLOCK_LINE) && !lines.some((l) => l.startsWith('No usage sheets drawn')),
+      `panels/on: sets/${id}: no "No usage sheets drawn" problem (${JSON.stringify(lines.filter((l) => l.startsWith('No usage')))})`);
     if (i === 0) ok(lines.includes('Also built: icon, focus-ring, tag, list-item, divider') && lines.includes('Built _Doc-block'),
       `panels/on: sets/${id}: names what it built first, then _Doc-block (${JSON.stringify(lines.filter((l) => l.startsWith('Also built') || l.includes('_Doc-block')))})`);
     // #3359: and sends them as data, the ids the panel's run skips. Literal. (mutation: `main.ts` not sending
@@ -623,7 +623,7 @@ ok(JSON.stringify(queued) === JSON.stringify(['button', 'button-destructive', 'b
   for (const id of ['popover', 'menu', 'page-nav']) {
     const r = await build(id, true);
     const lines: string[] = Array.isArray(r?.lines) ? r.lines : [];
-    ok(r?.completed === true && r?.ok === true && beside(id) && !lines.some((l) => l.startsWith('No usage panel')),
+    ok(r?.completed === true && r?.ok === true && beside(id) && !lines.some((l) => l.startsWith('No usage sheet')),
       `#4953 built: ${id}'s build draws its one usage panel, 40 right of its set and top in line (${said(r)}; ${panelsOf(id).length} panels)`);
   }
 }

@@ -89,7 +89,7 @@ accepts('style-guide-result', { type: 'style-guide-result', ok: true, headline: 
 accepts('apply-result with its lines', { type: 'apply-result', ok: true, headline: '✓ applied', summary: 'a, b', lines: ['a', 'b'] },
   { kind: 'apply-result', ok: true, headline: '✓ applied', summary: 'a, b', lines: ['a', 'b'], collisions: null, chosen: null });
 // #3326: a verdict's causes, each field checked; a list with one malformed entry is dropped whole, and an empty list kept.
-const CAUSE = { kind: 'warn', subject: 'badge', what: 'built with problems', reasons: ['No usage panels drawn.'] };
+const CAUSE = { kind: 'warn', subject: 'badge', what: 'built with problems', reasons: ['No usage sheets drawn.'] };
 accepts('component-result with its causes', { type: 'component-result', ok: false, completed: true, headline: '⚠ built', summary: 's', lines: ['s'], causes: [CAUSE, { kind: 'bad', subject: null, what: 'check failed', reasons: [], todo: 'Run it again.' }] },
   { kind: 'component-result', ok: false, headline: '⚠ built', summary: 's', completed: true, lines: ['s'], causes: [CAUSE, { kind: 'bad', subject: null, what: 'check failed', reasons: [], todo: 'Run it again.' }] });
 // Every optional field, when a string, is carried through as sent.
