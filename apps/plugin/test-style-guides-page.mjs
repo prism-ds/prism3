@@ -768,8 +768,11 @@ console.log('\nthe Usage panels add and the Cover switch (#4809, #2977)');
   await closeUpdates();
   await hooks.click(page.locator('[data-p3="docs-tab-specs"]'));
   const specs = await page.evaluate(() => document.querySelector('[data-p3="docs-specs"]')?.textContent ?? null);
-  ok(specs === 'SpecsMeasured drawings of a component, beside its usage panel. Update file draws them for the components you choose, or draw this page’s now.NoneAll componentsChosen componentsDraw specs… Drawing specs',
-    `#2830 Q2830.3 A, #5417: the card reads Specs and offers Draw specs, its words DRAFT placeholders (Q685 A) (${JSON.stringify(specs)})`);
+  ok(specs === 'SpecsMeasured drawings of a component, beside its usage panel. Update file draws them for the components you choose, or draw this page’s now.NoneAll componentsChosen componentsDraw specs… Drawing specs'
+    // #4365 PR 3: and one sheet for any component, with whether it shows the sections nobody has written (Q4365.4 A). DRAFT.
+    + 'Or select any component in Figma, even one Prism3 didn’t make, and draw one sheet with its status, properties and specs.'
+    + 'Show sections that need an authorTurned off, the sheet says how many it leaves out. Anything somebody wrote stays.Draw sheet for selection… Drawing the sheet',
+    `#2830 Q2830.3 A, #5417: the card reads Specs and offers Draw specs and Draw sheet, its words DRAFT placeholders (Q685 A) (${JSON.stringify(specs)})`);
   // #5415: a held Cover row is sent with the run, so a step that draws a cover leaves it. (mutation: the run started without
   // it → `#5415 panel: held`)
   const nSets = sentOf(await read(page), 'file-sets-request').length;
