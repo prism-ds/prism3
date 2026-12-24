@@ -1,4 +1,5 @@
 {
+  "$comment": "Add nothing here (#6148). A new suite, or a raised floor, goes in its own file: suites/README.md. A conflict in this file: keep every row from both sides.",
   "shards": 4,
   "suites": [
     { "file": "test-write.ts", "floor": 100, "shard": 2 },

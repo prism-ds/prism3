@@ -1,13 +1,18 @@
 /**
  * THE CHROME SUITE'S SHARDS (#2898, #3216). `test-chrome.mjs` runs as one CI job per shard, side by side under the
- * `gates` aggregator, with `CHROME_SHARD=<n>`: shard n runs the sections listed here, by the ids its guards carry
- * (`if (runs('<id>'))`). `npm run verify` runs the same shards side by side by default, reading these keys (#3216).
+ * `gates` aggregator, with `CHROME_SHARD=<n>`: shard n runs the sections `laneOf` gives it, by the ids its guards carry
+ * (`if (runs('<id>'))`).
+ *
+ * A NEW SECTION IS NOT ADDED HERE (#6148). A section `LANES` does not list gets its lane from a hash of its id, so adding
+ * one edits no line another PR edits. `LANES` holds the sections placed by hand, and changes only in a PR that
+ * rebalances, which may list any section.
+ *
+ * `npm run verify` runs the same shards side by side by default, reading these keys (#3216).
  * `npm run verify -- --unsharded` and a bare `npm run test:chrome` run the whole suite once and read nothing here.
  *
  * Every section in exactly one shard. This file cannot check that, and is not trusted to: `test-chrome-shards.mjs`
  * holds the shards' RECORDS, what each shard actually ran, to the section list the unsharded suite reports
- * (`test-chrome.mjs --list`), and fails by name on a section in no shard or in two. So a new section added to the suite
- * and not here fails CI there.
+ * (`test-chrome.mjs --list`), and fails by name on a section in no shard or in two.
  *
  * Balanced by measured time: #5232 averaged each section over three green merge-queue runs (2026-12-21; 2908 s in
  * all) and moved whole sections out of shard 3, so each shard holds about a third. To rebalance, read
@@ -18,9 +23,10 @@
  * processes side by side in its one job: `CHROME_LANES=both` makes the suite start itself once per lane (`chrome-lanes.mjs`),
  * with `CHROME_LANE=a` and `CHROME_LANE=b`. Each lane writes its own record (`shard-1a.json`), so the exactly-once
  * check above holds the lanes as it holds the shards. Without `CHROME_LANES` a shard is one process, both lanes'
- * sections in suite order, as `npm run verify` runs it. A new section goes in the lane with the least measured time.
+ * sections in suite order, as `npm run verify` runs it.
  * The lanes were split longest-first by each section's average over four CI runs on 2026-12-22.
  */
+// ON A CONFLICT IN THE LISTS BELOW, KEEP MAIN'S LINES. A section left out of them still runs, in the lane its id gives it (#6148).
 export const LANES = {
   // about 519 s and 519 s in sections (#4520)
   1: {
@@ -39,5 +45,13 @@ export const LANES = {
   },
 };
 
-/** Each shard's sections, its lanes together. */
-export const SHARDS = Object.fromEntries(Object.entries(LANES).map(([n, lanes]) => [n, Object.values(lanes).flat()]));
+const NAMES = Object.entries(LANES).flatMap(([shard, lanes]) => Object.keys(lanes).map((lane) => shard + lane));
+
+/** The one lane that runs section `id`, as shard and lane (`3a`): where `LANES` lists it, else by a hash of the id (FNV-1a). */
+export const laneOf = (id) => {
+  const listed = NAMES.find((n) => LANES[n[0]][n[1]].includes(id));
+  if (listed) return listed;
+  let h = 0x811c9dc5;
+  for (const c of id) h = Math.imul(h ^ c.codePointAt(0), 0x01000193) >>> 0;
+  return NAMES[((h ^ (h >>> 16)) >>> 0) % NAMES.length];
+};
