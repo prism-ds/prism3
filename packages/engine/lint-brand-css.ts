@@ -39,7 +39,7 @@
  * --pds3-type-…`. In `buildBrandScope`: leave the radius leaves out → `--prism-radius-sm`; skip the alias closure →
  * `--prism-motion-preset-fade-duration`. For LANGUAGE, in `sd.ship.mjs`: no BACK rule → `<html lang=ar> <div lang=en>`; one
  * `:lang()` in place of three → `<html data-brand=brand-b lang=ar>`; no `scripts.` twin of a mode's overlay → `lang=ar in
- * data-theme=brand-b-light … weight`; ON as strong everywhere as in a brand's part → `an app's own override`; no twin of the phone sizes → `phone …`; `[lang]` left out of ON → `<html> <div lang=ar>`.
+ * data-theme=brand-b-light … weight`; ON as strong everywhere as in a brand's part → `an app's own override`; its last selector dropped → `<html data-brand=brand-b lang=ar> <div data-theme=dark>`; no twin of the phone sizes → `phone …`; `[lang]` left out of ON → `<html> <div lang=ar>`.
  */
 import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
@@ -259,6 +259,7 @@ const PAGES: Array<[string, string, 'latin' | 'arabic', 'prism3' | 'brand-b', bo
   ['', 'lang=ar', 'arabic', 'prism3', true], ['lang=ar', 'lang=en', 'latin', 'prism3', true], ['lang=ar', 'data-theme=dark', 'arabic', 'prism3', true], ['data-theme=dark', 'lang=ar', 'arabic', 'prism3', true],
   ['data-theme=brand-b-light', '', 'latin', 'brand-b'], ['data-theme=brand-b-light', 'lang=ar', 'arabic', 'brand-b'], ['lang=ar', 'data-theme=brand-b-light', 'arabic', 'brand-b'],
   ['data-theme=brand-b-dark', 'lang=ar data-theme=light', 'arabic', 'prism3'], ['lang=ar data-theme=brand-b-light', 'lang=en', 'latin', 'brand-b'],
+  ['data-brand=brand-b lang=ar', 'data-theme=dark', 'arabic', 'brand-b'], ['data-brand=brand-b', 'data-theme=dark lang=ar', 'arabic', 'brand-b'],
   ['data-brand=brand-b lang=ar', '', 'arabic', 'brand-b'], ['data-brand=brand-b data-theme=dark', 'lang=ar', 'arabic', 'brand-b'], ['data-brand=brand-b lang=ar', 'data-brand=prism3', 'arabic', 'prism3'], ['data-brand=brand-b lang=ar', 'lang=en', 'latin', 'brand-b'],
 ];
 const spoken = async (page: Page, css: string, root: string, one: boolean): Promise<number> => {
@@ -282,12 +283,12 @@ const spoken = async (page: Page, css: string, root: string, one: boolean): Prom
       if (title !== full) failures.push(`${where}: a title shows ${title}, expected ${full}`);
     }
   }
-  // An app's own override, as the package's README gives it, after the import: it wins in either language, except on a page that
-  // sets a brand, whose rules win over it in both.
+  // An app's own override, as the package's README gives it, after the import: it wins in either language, on a page that sets a
+  // brand too.
   await page.setViewportSize({ width: DESKTOP, height: 800 });
-  for (const [outer, body] of [['', '40px'], ['lang=ar', '30px'], ...(one ? [] : [['data-brand=brand-b', '16px'], ['data-brand=brand-b lang=ar', '18px']])] as [string, string][]) {
+  for (const [outer, body] of [['', '40px'], ['lang=ar', '30px'], ...(one ? [] : [['data-brand=brand-b', '40px'], ['data-brand=brand-b lang=ar', '30px']])] as [string, string][]) {
     await page.setContent(`<!doctype html><html${attrs(outer)}><head><style>${css}
-      :root, :root:not([data-theme]), [data-theme] { --${root}-type-body-md-default: 400 40px/1 serif; } :root:lang(ar) { --${root}-type-body-md-default: 400 30px/1 serif; } b { font: var(--${root}-type-body-md-default); }</style></head><body><b>x</b></body></html>`);
+      :root, :root:not([data-theme]), [data-theme] { --${root}-type-body-md-default: 400 40px/1 serif; } ${one ? ':root:lang(ar)' : ':root:lang(ar), [data-brand]:lang(ar):lang(ar):lang(ar)'} { --${root}-type-body-md-default: 400 30px/1 serif; } b { font: var(--${root}-type-body-md-default); }</style></head><body><b>x</b></body></html>`);
     const got = await boundedEvaluate<string>(page, `getComputedStyle(document.querySelector('b')).fontSize`, 'an override');
     compared++;
     if (got !== body) failures.push(`<html${outer ? ` ${outer}` : ''}> with an app's own override and its :root:lang(ar): body text shows ${got}, expected ${body}`);
@@ -330,7 +331,7 @@ try {
     // Bounded, as every read is (#4657): a browser that does not close in time is left to the process's exit.
     await Promise.race([Promise.all(browsers.map((b) => b.close())).catch(() => {}), new Promise((r) => { setTimeout(r, EVAL_MS).unref(); })]);
   }
-  if (languages !== 222 && !failures.length) failures.push(`${languages} texts were read in a language, not the 222 the pages hold`);
+  if (languages !== 238 && !failures.length) failures.push(`${languages} texts were read in a language, not the 238 the pages hold`);
   if (figma < 1000 && !failures.length) failures.push(`only ${figma} colors were compared with Figma's, so that arm proved nothing`);
   if (failures.length) {
     console.error(`✗ brand CSS: ${failures.length} failure(s) over ${reads} computed values`);
