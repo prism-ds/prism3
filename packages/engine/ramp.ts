@@ -336,6 +336,8 @@ export const generateRamp = (opts: RampOpts): Step[] => {
     }
     const o: OKLCH = { l: L, c: C, h: H };
     const rgb = oklchToRgb(o);
+    // A missing or endless hue or chroma makes every channel NaN, and NaN passes any `<` check made of it (#5805).
+    if (![rgb.r, rgb.g, rgb.b].every(Number.isFinite)) throw new Error(`ramp: step ${stepKey(num)} is not a color — lightness ${L}, chroma ${C}, hue ${H}`);
     return { num, key: stepKey(num), oklch: o, rgb, hex: hex(rgb), band: bandOf(num) };
   });
   // M-02: the anchor L is written verbatim AFTER the knot monotonic-clamp, so an anchor whose
