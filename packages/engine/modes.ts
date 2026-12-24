@@ -898,18 +898,27 @@ const lightWashPage = (page: number | undefined): boolean => page !== undefined 
 /** The grounds a see-through status background sits on: the page, its second tier (the contrast floor by default), a card
  *  and the raised panel. An ink on the background is held to its bar over every one of them. */
 export const QUIET_STATUS_GROUNDS = ['background.primary', 'background.secondary', 'foreground.primary', 'foreground.raised'] as const;
+/** The same three tiers of the inverse band, which has no raised panel: what an `inverse.*` wash is laid over. */
+export const INVERSE_WASH_GROUNDS = ['inverse.background.primary', 'inverse.background.secondary', 'inverse.foreground.primary'] as const;
 /** A blend in whole channel values, as a screen paints it, so a ratio measured from it is the one a designer measures. The ink
  *  picks and the contrast check both read it: an exact blend in one let an ink clear 4.5:1 there and read 4.4997 in the other. */
 const painted = (c: RGB): RGB => ({ r: Math.round(c.r), g: Math.round(c.g), b: Math.round(c.b) });
-/** The color or colors a surface role shows as: its own when solid, or the blend over each of `QUIET_STATUS_GROUNDS` when
- *  it is a see-through surface, at the alpha that ships. The one place a surface's `hex` may be read as what is seen. */
+/** A see-through color laid over a solid one, at the opacity that ships, as a screen paints it. */
+export const paintedOver = (under: RGB, over: RGB, alpha: number, format: Theme['colorFormat'] = 'hex'): RGB =>
+  painted(composite(under, over, emittedAlpha(alpha, format)));
+/** The color or colors a surface role shows as: its own when solid, or the blend over each ground it sits on when it is
+ *  see-through, at the alpha that ships. A quiet status background and a hover, pressed or selected wash sit on
+ *  `QUIET_STATUS_GROUNDS`, or on `INVERSE_WASH_GROUNDS` when the role is the inverse band's (#5868). A scrim, veil or glass
+ *  is laid over a picture or a whole screen, so it has no ground here and keeps its own color: `scoreContractCompliance`
+ *  measures those another way. The one place a surface's `hex` may be read as what is seen. */
 export const shownColors = (roles: Readonly<Record<string, { hex: string; alpha?: number; tint?: TintSource; model?: ContrastModel } | undefined>>, key: string, format: Theme['colorFormat'] = 'hex'): RGB[] => {
   const r = roles[key];
   if (!r) return [];
   const own = hexToRgb(r.hex);
-  if (!r.tint || r.alpha === undefined || r.model === 'ink-on-composite') return [own];
-  const a = emittedAlpha(r.alpha, format);
-  return QUIET_STATUS_GROUNDS.flatMap((g) => { const under = roles[g]; return under ? [painted(composite(hexToRgb(under.hex), own, a))] : []; });
+  const { alpha } = r;
+  if (alpha === undefined || (!r.tint && r.model !== 'ink-on-composite')) return [own];
+  const grounds: readonly string[] = key.startsWith('inverse.') ? INVERSE_WASH_GROUNDS : QUIET_STATUS_GROUNDS;
+  return grounds.flatMap((g) => { const under = roles[g]; return under ? [paintedOver(hexToRgb(under.hex), own, alpha, format)] : []; });
 };
 /** An ink's lowest contrast on a surface role, over every color the surface shows as. */
 export const contrastOnSurface = (ink: RGB, roles: Parameters<typeof shownColors>[0], key: string, format: Theme['colorFormat'] = 'hex'): number =>
