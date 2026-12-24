@@ -51443,6 +51443,14 @@ arm: {
   const fired = new Set(rtlDefs.flatMap((d) => [...proseClaims(rtlProse(d))]));
   ok(rtlDefs.length >= 40 && fired.size === 3,
     `#3986: the right-to-left arm reads at least 40 defs and every claim fires on both sides (${rtlDefs.length} defs; prose claims seen: ${[...fired].join(', ')})`);
+  // #6378: EVERY SLOT THAT TAKES ANY ICON SAYS WHAT IT DOES. `unstatedParts` can't see one, because an optional slot holds no
+  // icon until a designer fills it, so four of them said nothing and an arrow placed there kept pointing the left-to-right
+  // way. HELD names the one that needn't: Search field's holds the clear button's symmetric mark.
+  // Mutation: `mirror` off Tab's leading icon → this arm, naming `tab-item.leadingVisual`.
+  const HELD = ['search-field.trailingVisual'];
+  const swapSlots = componentDefs.flatMap((d) => Object.entries(d.anatomy?.parts ?? {}).filter(([, p]) => p.kind === 'slot' && p.nesting?.kind === 'swap').map(([n, p]) => [`${d.id}.${n}`, p.mirror] as const));
+  const silent = swapSlots.filter(([, m]) => !m).map(([n]) => n);
+  ok(swapSlots.length >= 20 && JSON.stringify(silent) === JSON.stringify(HELD), `#6378 every slot that takes any icon says how it mirrors (${swapSlots.length} slots; silent: ${silent.join(', ') || 'none'})`);
   // The arm bites (a self-check, per claim): a def with a field the prose does not state, or prose a field does not back.
   const breadcrumbSep = rtlById.get('_breadcrumb-separator')!;
   const flipped = withMirrors(breadcrumbSep, { slashGlyph: 'mirrors' });
@@ -51518,7 +51526,7 @@ arm: {
     '_breadcrumb-separator': { chevronGlyph: 'mirrors', slashGlyph: 'never' }, breadcrumbs: { backGlyph: 'mirrors' },
     'pagination-item': { previousGlyph: 'mirrors', gapGlyph: 'never', nextGlyph: 'mirrors' },
     'nav-item': { ...LEAD, collapsedGlyph: 'never', expandedGlyph: 'never' },   // #5115
-    'step-item': { checkGlyph: 'never', errorGlyph: 'never' }, 'menu-item': { chevronGlyph: 'mirrors' },
+    'step-item': { checkGlyph: 'never', errorGlyph: 'never' }, 'menu-item': { ...LEAD, chevronGlyph: 'mirrors' }, 'tab-item': LEAD, 'segmented-control-segment': LEAD,   // #6378
     tooltip: { startGlyph: 'mirrors', endGlyph: 'mirrors' },
   };
   const partMirrors = (d: ComponentDef): Record<string, string> => Object.fromEntries(Object.entries(d.anatomy?.parts ?? {}).filter(([, p]) => p.kind !== 'box' && p.mirror).map(([n, p]) => [n, p.mirror!]));
