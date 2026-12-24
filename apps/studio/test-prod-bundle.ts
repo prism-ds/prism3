@@ -100,7 +100,17 @@ const PLUGIN_ONLY = ['src/shell/update-file.ts', 'src/shell/collisions.ts', 'src
   ok(bundle.length > 0 && !bundle.includes(LINE), "the deployed bundle (build-site.mjs) carries none of the Updates drawer's words");
 }
 
-const EXPECTED = MARKERS.length + 5 + 3 + PLUGIN_ONLY.length * 2 + 2; // + the three /docs files (#2637, #2662), + the plugin-only views and the drawer's words (#5565)
+// The engine's token rename history (`DEPRECATIONS`, `packages/engine/version.ts`) never reaches the web page, which reads
+// none of it: 2.4 KB gzip. The list is built with calls, so esbuild drops it only while the function that builds it is
+// marked pure. The oracle is an old token path typed here, which must still be in the source.
+// MUTATION this fails by name: `/* @__PURE__ */` removed from `DEPRECATIONS` → `carries no token rename history`.
+{
+  const OLD_PATH = 'color.appearance.';
+  ok(readFileSync(join(HERE, '../../packages/engine/version.ts'), 'utf8').includes(OLD_PATH), `version.ts still records "${OLD_PATH}" names (so their absence from the bundle is not vacuous)`);
+  ok(bundle.length > 0 && !bundle.includes(OLD_PATH), 'the deployed bundle (build-site.mjs) carries no token rename history');
+}
+
+const EXPECTED = MARKERS.length + 5 + 3 + PLUGIN_ONLY.length * 2 + 2 + 2; // + the three /docs files (#2637, #2662), + the plugin-only views (#5565), + the drawer's words, + the rename history
 if (executed !== EXPECTED) { failed++; console.error(`  ✗ ran ${executed} checks, expected ${EXPECTED}`); }
 console.log(failed ? `\n${failed} of ${executed} failed` : `\nprod bundle: ${executed}/${executed} pass`);
 process.exit(failed ? 1 : 0);

@@ -47203,10 +47203,10 @@ arm: {
   const dir = mkdtempSync(join(realpathSync(tmpdir()), 'prism3-6044-'));
   const run = (script: string, ...args: string[]) => spawnSync(process.execPath, [...process.execArgv, join(repo, script), ...args], { cwd: dir, encoding: 'utf8' });
   try {
-    for (const flag of ['--help', '-h']) {
-      const r = run('verify.ts', flag, '--list');
+    for (const [flag, beside] of [['--help', '--list'], ['-h', '--list'], ['--help', '--lst'], ['--help', 'no-such-gate']]) {
+      const r = run('verify.ts', flag, beside);
       ok(r.status === 0 && r.stdout.startsWith('usage: npx tsx verify.ts') && ['<gate id>', '--list', '--unsharded', '--verbose', '--artifact-floor'].every((w) => r.stdout.includes(w)) && !r.stdout.includes('in run order:'),
-        `#6044: \`verify.ts ${flag}\` prints the usage and starts nothing (exit ${r.status}: ${`${r.stdout}${r.stderr}`.trim().split('\n')[0]})`);
+        `#6044: \`verify.ts ${flag} ${beside}\` prints the usage and starts nothing (exit ${r.status}: ${`${r.stdout}${r.stderr}`.trim().split('\n')[0]})`);
     }
     for (const [flag, exit, said] of [['--help', 0, 'usage: '], ['--lst', 1, 'unknown flag: --lst']] as const) {
       const r = run('tools/docs-sheets/draw.ts', flag, 'no-such-brand');
