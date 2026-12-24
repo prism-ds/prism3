@@ -341,7 +341,7 @@ export const keepSpins = (root: HTMLElement, draw: () => void): void => {
 /**
  * A bar tile (the owner's top-bar decision, 2026-10-05, "A · Menu bar"): a borderless control, its mark (a glyph, or
  * a glyph and a count) over a small label, with a tooltip under it on hover and on keyboard focus. The label shows
- * above the narrow tier and drops at it (`NARROW_MAX`), and above it whenever the full bar would not fit on one row
+ * above the narrow tier and drops at it (`NARROW_MAX`), and above it while the bar's brand name is cut
  * (`frame.ts`'s `fitBar`, #2214), leaving the mark and the tooltip. The accessible name is the
  * control's `aria-label` in every tier, so it never depends on the label or the tooltip, and both are `aria-hidden`
  * (they repeat what the name says). The tooltip is drawn by the stylesheet alone, so it carries no inline value.

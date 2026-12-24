@@ -83,14 +83,15 @@ export const legibleInkOn = (bgHex: string, dark = '#191920', light = '#f7f7f7')
   return contrast(hexToRgb(dark), bg) >= contrast(hexToRgb(light), bg) ? dark : light;
 };
 
-/** A section: its head (title and one line) and nothing else yet; the caller appends the body. */
-export const palSection = (title: string, sub: string): HTMLElement => {
+/** A section: its head (title and one line) and nothing else yet; the caller appends the body. `level` is the title's heading
+ *  level: 3 under a preview's own heading, 2 where the page's `h1` is the heading above it (Tokens, #6406). It looks the same. */
+export const palSection = (title: string, sub: string, level: 2 | 3 = 3): HTMLElement => {
   const sec = el('div', 'psec');
   // `section-head` rather than a hook on `sec`: several sections carry their own role (`section-backgrounds`,
   // `section-duration-ramp`), and a hook is one value. The suites find every section as its head's parent.
   const head = hook(el('div', 'psec-head'), 'section-head');
   const txt = el('div', 'psec-txt');
-  txt.append(hook(el('h3', 'psec-t', title), 'section-title'), hook(el('p', 'psec-d', sub), 'section-description'));
+  txt.append(hook(el(`h${level}`, 'psec-t', title), 'section-title'), hook(el('p', 'psec-d', sub), 'section-description'));
   head.append(txt);
   sec.append(head);
   return sec;
