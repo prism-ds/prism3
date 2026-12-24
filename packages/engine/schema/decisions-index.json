@@ -1003,6 +1003,13 @@
     {
       "date": "2026-12-23",
       "issue": 5976,
+      "title": "a hero with no hue takes the strong end of gray for the main button",
+      "doc": "docs/20-interactive-color-system.md",
+      "section": null
+    },
+    {
+      "date": "2026-12-23",
+      "issue": 5976,
       "title": "on a gray light page, quiet status backgrounds are the status color at 10%",
       "doc": "docs/06-surface-and-content-color-model.md",
       "section": null
