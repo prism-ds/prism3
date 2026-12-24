@@ -24,5 +24,6 @@ New to Prism3? Begin with the first guide. Each of the others covers one task. T
 8. [Export tokens](export-tokens.md): from Studio, from the plugin, and from any Figma file with TokenPress.
 9. [Use the tokens in an app](use-tokens-in-an-app.md): in shadcn/ui, Tailwind, plain CSS, or your own build.
 10. [Use the agent link](agent-link.md): let an AI agent drive the open plugin, and how it stays off by default.
+11. [Working with AI](working-with-ai.md): the skills, the MCP server and the files an agent reads, and how to check what it built.
 
 For a side-by-side list of what each surface can do, see the [feature reference](features.md).
