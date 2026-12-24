@@ -10762,19 +10762,20 @@ for (const id of ['checkbox-row', 'radio-row'] as const) {
 section('Menu item — a set built around an empty trailing cell updates in place, and its shortcut switch hides the cell too (#6198)');
 {
   // THE FILE as `main` built it, typed here: the cell always shown, holding the shortcut and, on a submenu item, the arrow.
-  // MUTATIONS: `trailCell` out of the def's `shortcut` switch → `/premise`; the row losing the arrow → `/arrow`.
+  // MUTATIONS: `trailCell` out of the def's `shortcut` switch → `/premise`; the row losing the arrow's cell → `/arrow`.
   const DEF = 'menu-item', next = plansOf(DEF);
   const cellRef = (p: AnatomyPlan) => (planChild(p.root, 'trailCell') as { visible?: boolean });
   const old = next.map((p) => {
     const q = JSON.parse(JSON.stringify(p)) as AnatomyPlan;
     const cell = planChild(q.root, 'trailCell') as PlanNode & { visible?: boolean; visibleProp?: unknown };
     delete cell.visible; delete cell.visibleProp;
-    const arrow = q.root.children.find((c) => c.name === 'chevronGlyph');
-    if (arrow) { q.root.children = q.root.children.filter((c) => c !== arrow); cell.children = [...cell.children, arrow]; }
+    // Since #5483 the arrow sits in a cell of its own in the row; the old file has it in the trailing cell.
+    const own = q.root.children.find((c) => c.name === 'chevronCell');
+    if (own) { q.root.children = q.root.children.filter((c) => c !== own); cell.children = [...cell.children, ...own.children]; }
     return q;
   });
   const w = await world(DEF, old);
-  const arrows = (m: Node): string[] => [...((m.children ?? []) as Node[]).filter((k) => k.name === 'chevronGlyph').map(() => 'row'), ...((childNamed(m, 'trailCell').children ?? []) as Node[]).filter((k) => k.name === 'chevronGlyph').map(() => 'cell')];
+  const arrows = (m: Node): string[] => [...((m.children ?? []) as Node[]).filter((k) => k.name === 'chevronCell').flatMap((k) => (k.children ?? []) as Node[]).filter((k) => k.name === 'chevronGlyph').map(() => 'own'), ...((childNamed(m, 'trailCell').children ?? []) as Node[]).filter((k) => k.name === 'chevronGlyph').map(() => 'cell')];
   const linked = (n: Node): string | undefined => (n.componentPropertyReferences as { visible?: string } | null)?.visible;
   const sub = (m: Node): boolean => /type=submenu/.test(String(m.name));
   const built = membersOf(w.set());
@@ -10804,8 +10805,8 @@ section('Menu item — a set built around an empty trailing cell updates in plac
   const free = membersOf(w.set()).filter((m) => m !== cellEdit && m !== subEdit);
   const shut = free.filter((m) => { const c = childNamed(m, 'trailCell'); return c.visible !== false || !linked(c) || linked(c) !== linked(childNamed(c, 'shortcut')); });
   ok(free.length === 13 && shut.length === 0, `menu item/cell hidden: on the 13 members whose cell no one edited, it is hidden and linked to the shortcut's own switch (${shut.length} off)`);
-  const misplaced = free.filter((m) => arrows(m).join() !== (sub(m) ? 'row' : ''));
-  ok(misplaced.length === 0, `menu item/arrow: a submenu's arrow sits in the row, once (${misplaced.length} off)`);
+  const misplaced = free.filter((m) => arrows(m).join() !== (sub(m) ? 'own' : ''));
+  ok(misplaced.length === 0, `menu item/arrow: a submenu's arrow sits in its own cell, once (${misplaced.length} off)`);
   const values = inst.componentProperties as Record<string, { value: unknown }>;
   ok(values[text]?.value === 'Ctrl+S' && values[on]?.value === true, `menu item/instance kept: the placed item keeps its shortcut on, and its text (${String(values[text]?.value)}, ${String(values[on]?.value)})`);
   // HAND EDITS. A cell edited on an action member keeps its fill and stays shown, so that member stays 124 tall in Figma

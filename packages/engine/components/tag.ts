@@ -230,6 +230,7 @@ export const tag: ComponentDef = {
     // no part of the pill reads it (`applyTagStyle` binds it).
     'size.small.height': 'size.sm.height',
     'size.small.padding-x': 'space.100',
+    // 6px, under Button's 8 (#5483): the side is 8px, and a gap is tighter than the padding beside it (#325).
     'size.small.select.gap': 'space.075',
     'size.small.dismissible.visible-gap': 'space.075',
     'size.small.dismissible.gap': 'space.025',
