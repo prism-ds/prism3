@@ -22,7 +22,7 @@ import type { ActionState, DocSettingsView } from '../state/host-session';
 import type { DocsOutput, DocsState, StyleGuideCatalog } from '../../../plugin/src/messages';
 import { DOCS_ROW_COPY, bySheet, docsLines, sheetChoice, sheetItems, sheetsBy, withOption, withSheetChoice, withSheetPicked, type DocsItem } from '../state/docs-page';
 import { changedOf, guidesChoiceOf, guidesRunOf, readSaved, type SavedStyleGuide } from '../state/style-guides';
-import { glyph, h, hook, marked, pendingLabel, setBusy, switchEl, type Glyph } from './dom';
+import { glyph, h, hook, marked, pageHead, pendingLabel, setBusy, switchEl, type Glyph } from './dom';
 import { guideOptions, segment } from './style-guides';
 import { keeps, usageOf, withPicked, type OutputChoice } from '../../../plugin/src/output-choice';
 
@@ -115,15 +115,14 @@ const CHOICES = (['none', 'all', 'chosen'] as const).map((v) => [v, DOCS_COPY.ch
 /** Mount the area into `root`. Its subscriptions go into `cleanups`. */
 export const mountDocumentation = (root: HTMLElement, lend: DocumentationLend, cleanups: (() => void)[]): void => {
   const page = hook(h('div', 'p3-docs'), 'documentation');
-  const head = hook(h('header', 'p3-docs-head'), 'docs-head');
-  head.append(hook(h('h1', 'p3-sg-title', DOCS_COPY.heading), 'docs-heading'));
+  const head = pageHead(hook(h('h1', undefined, DOCS_COPY.heading), 'docs-heading'));
   const note = hook(h('p', 'p3-sg-note p3-sg-warn'), 'docs-setup');
   note.append(glyph('warn'), h('span', 'p3-sg-warn-text', DOCS_COPY.notSetUp));
   const err = hook(h('p', 'p3-sub p3-sg-error', ''), 'docs-error');
   err.setAttribute('role', 'alert');
-  page.append(head, note, err);
-  root.append(page);
-  cleanups.push(() => page.remove());
+  page.append(note, err);
+  root.append(head, page);
+  cleanups.push(() => { head.remove(); page.remove(); });
 
   /** The last record this page saved, while the host has yet to answer every save (#2995, nit 6). Each save is
    *  answered once (`doc-settings`); until the last answer lands, the record is built and painted from this, not the

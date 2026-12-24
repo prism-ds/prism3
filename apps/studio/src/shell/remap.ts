@@ -16,7 +16,7 @@
 import { REMAP_COPY as C, foundIn, leftOutLine, nothingLine, readingLine, unreadLine, type FoundKey, type Include, type LayerScan } from '../state/remap';
 import { SCOPE_COPY, SCOPE_READS, scopeName, type Scope, type ScopeRead } from '../state/scan-scope';
 import { checkRow, infoTip } from '../ui/lever-kit';
-import { glyph, h, hook, type P3Class } from './dom';
+import { glyph, h, hook, pageHead, type P3Class } from './dom';
 import { scopeControl, stopButton, type ScopeLend } from './scan-scope';
 
 export type RemapLend = {
@@ -64,24 +64,25 @@ const box = (cls: P3Class, kids: (Node | null)[]): HTMLElement => { const d = h(
 
 export const mountRemap = (into: HTMLElement, lend: RemapLend, cl: (() => void)[]): void => {
   const page = hook(h('div', 'p3-docs p3-remap'), 'remap-page');
-  into.append(page);
+  const row = pageHead(h('h1'));   // Q5484.4 A: the title, then what the scan reads, in the page's title row
+  into.append(row, page);
   const start = (asked: Asked): void => { set({ phase: 'scanning', asked, at: null }); lend.scan(SCOPE_READS[asked.scope]); };
   const control = scopeControl(lend.scope, 'remap-scan', (_, scope, now) => start({ scope, name: scopeName(scope, now) }));
   readThemed = lend.themed;
   const short = matchMedia(`(max-height: ${SHORT - 0.02}px)`);
-  const says = (): void => { page.dataset.says = state.phase === 'choose' && !short.matches ? 'line' : 'tip'; };
+  const says = (): void => { row.dataset.says = page.dataset.says = state.phase === 'choose' && !short.matches ? 'line' : 'tip'; };
   short.addEventListener('change', says);
 
-  const head = (asked: Asked | null, change: boolean): HTMLElement => {
+  const head = (asked: Asked | null, change: boolean): Node[] => {
     const name = asked ? hook(h('span', 'p3-remap-what'), 'remap-what') : null;
     name?.append(glyph(asked!.scope === 'file' ? 'layers' : 'frame'), h('span', 'p3-scope-fname', asked!.name));
     const to = change ? btn('remap-change', C.change, 'p3-btn p3-btn-ghost') : null;
     if (to) to.onclick = () => set({ phase: 'choose' });
-    const title = hook(h('h1', 'p3-docs-cardtitle', C.title), 'remap-title');
+    const title = hook(h('h1', 'p3-preview-title', C.title), 'remap-title');
     title.tabIndex = -1;
     const tip = infoTip('p3-remap-tip', C.title, C.about);
     tip.button.classList.add('p3-remap-info');
-    return box('p3-remap-head', [box('p3-remap-title', [title, tip.button, tip.tip]), name || to ? box('p3-remap-at', [name, to]) : null]);
+    return [box('p3-remap-title', [title, tip.button, tip.tip]), ...(name || to ? [box('p3-remap-at', [name, to])] : [])];
   };
   /** What Remap does (S3 A): a line under the title until a scan. After one, and in a window under 520px tall, an ⓘ beside
    *  the title instead; `chrome.css` draws the one `data-says` names. */
@@ -174,14 +175,15 @@ export const mountRemap = (into: HTMLElement, lend: RemapLend, cl: (() => void)[
     const s = state;
     // A tick redraws the list it is in, and focus stays on it. A new step takes focus from the control that led to it: Scan
     // hands it to Stop, and what the scan ends in takes it at the title.
-    const held = page.contains(document.activeElement);
+    const held = into.contains(document.activeElement);
     const role = held ? document.activeElement?.getAttribute('data-p3') : null;
     page.dataset.phase = s.phase;
     says();
-    page.replaceChildren(head(s.phase === 'choose' ? null : s.asked, s.phase === 'found' || s.phase === 'error'), about(),
+    row.replaceChildren(...head(s.phase === 'choose' ? null : s.asked, s.phase === 'found' || s.phase === 'error'));
+    page.replaceChildren(about(),
       ...(s.phase === 'choose' ? choose() : s.phase === 'scanning' ? scanning(s) : s.phase === 'found' ? found(s) : failed(s)));
-    if (role) page.querySelector<HTMLElement>(`[data-p3="${role}"]`)?.focus({ preventScroll: true });
-    if (held && !page.contains(document.activeElement)) page.querySelector<HTMLElement>(`[data-p3="${s.phase === 'scanning' ? 'remap-stop' : 'remap-title'}"]`)?.focus();
+    if (role) into.querySelector<HTMLElement>(`[data-p3="${role}"]`)?.focus({ preventScroll: true });
+    if (held && !into.contains(document.activeElement)) into.querySelector<HTMLElement>(`[data-p3="${s.phase === 'scanning' ? 'remap-stop' : 'remap-title'}"]`)?.focus();
   };
   cl.push(() => { draw = null; say = null; readThemed = null; short.removeEventListener('change', says); control.destroy(); });
   draw();

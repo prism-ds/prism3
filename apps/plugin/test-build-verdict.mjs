@@ -1611,7 +1611,6 @@ for (const [n, label] of [[2, 'the small regime — the ordinary client failure'
   const ctl = '[data-p3="docs-specs-draw"]';
   await post(page, { type: 'spec-page', defs: ['button'] });
   await hooks.click(page.locator('[data-p3="rail-documentation"]'));
-  await hooks.click(page.locator('[data-p3="docs-tab-specs"]'));
   await hooks.need(page, ctl);
   const sel = `${ctl} .p3-spin`;
   await page.waitForFunction((q) => {
