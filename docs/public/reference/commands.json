@@ -1950,7 +1950,7 @@
           "source": "packages/engine/token-contract.ts#header"
         },
         {
-          "text": "npx tsx packages/engine/token-contract.ts --accept   # rewrite the baseline (requires the bump)",
+          "text": "npx tsx packages/engine/token-contract.ts --accept   # rewrite the baseline, and print the class to declare",
           "source": "packages/engine/token-contract.ts#header"
         }
       ],
@@ -1974,7 +1974,7 @@
           "source": "packages/engine/component-contract.ts#header"
         },
         {
-          "text": "npx tsx packages/engine/component-contract.ts --accept   # rewrite the baseline (requires the bump)",
+          "text": "npx tsx packages/engine/component-contract.ts --accept   # rewrite the baseline, and print the class to declare",
           "source": "packages/engine/component-contract.ts#header"
         }
       ],
