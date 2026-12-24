@@ -4,7 +4,7 @@
  *   npx tsx apps/studio/test-verdict-count.ts
  *
  * The owner decided what the verdict counts (v4 review Q2): every role with a floor, in every mode, and since #6057 every
- * other ground a role is held on as a pair of its own, 1944 for prism3. Before #5185 slice B's change it
+ * other ground a role is held on as a pair of its own, 1996 for prism3. Before #5185 slice B's change it
  * was 1045 for prism3 (1145 before #5185 slice B made the subtle inks opt-in, 1115 before #5185 slice E, 1205 before #4604), 209 per mode. This holds `state/verdict.ts` to those numbers. (It was 884 and 221
  * until #3346 added 18 gated selection-mark roles per mode: the rule is the owner's, the count follows it.)
  *
@@ -26,7 +26,7 @@
  * fraction under its floor, and must be counted.
  *
  * Mutations this fails by name: count each role's own ground alone (`contrastChecks` without `second`) → `#6057 text.success at
- * 400: the bar reads "2 of 1944 below floor, 1 mode"`; count roles with no floor (drop the `r.min > 0` clause) →
+ * 400: the bar reads "2 of 1996 below floor, 1 mode"`; count roles with no floor (drop the `r.min > 0` clause) →
  * `prism3 gates 964 roles across its modes (the v4 review's rule) — counted 1008`; the threshold
  * TIGHTENED by 0.5, `modesFailing` capped at 1, or failures counted in Light only →
  * `two-mode fixture: the bar reads "2 of 964 below floor, 2 modes" — read "…"`; the threshold LOOSENED by
