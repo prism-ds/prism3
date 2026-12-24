@@ -34591,6 +34591,59 @@ for (const w of [1280, 380]) {
 }
 } // 2075
 
+if (runs('5484-blue')) {
+console.log(`\n#5484 — one blue for the one choice picked among several\n${'='.repeat(78)}`);
+// Q-CT13 to Q-CT15 A: the edge and a filled check in the rail's blue, the name in bold; a checkbox, a switch and a slider in
+// ink. EXPECTED is typed: which controls each page draws, and the blue as the rail's own icon paints it, not its variable.
+// MUTATIONS → by name: the edge back in ink on `.p3-step[aria-pressed="true"]` (chrome.css) → `step: edge, check and name`;
+// `pickedMark()` dropped from `chipChoice` (lever-kit.ts) → `chip: edge, check and name`; the checked box in the blue is
+// refused by the build itself (`SCOPED_CANARIES`).
+const PICKED = { step: '[data-p3="step-picker-step"]', vpick: '.p3-vpick', chip: '.p3-chip', tile: '.p3-mo-tile' };
+for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]]) {
+  const where = `5484-blue ${host} ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
+  const look = (sel) => page.evaluate((q) => {
+    const px = document.createElement('i'); px.style.color = 'var(--p3-rail-sel-ink)'; document.body.append(px);
+    const blue = getComputedStyle(px).color; px.remove();
+    const all = [...document.querySelectorAll(`[data-p3="levers-pane"] ${q}`)].filter((n) => n.checkVisibility());
+    const checks = (n) => [...n.querySelectorAll('.p3-picked')].filter((x) => x.checkVisibility());
+    const on = all.filter((n) => n.getAttribute('aria-pressed') === 'true'), off = all.filter((n) => n.getAttribute('aria-pressed') !== 'true');
+    return { on: on.length, off: off.length,
+      good: on.filter((n) => getComputedStyle(n).borderTopColor === blue && checks(n).length === 1 && getComputedStyle(checks(n)[0]).backgroundColor === blue
+        && Number(getComputedStyle(n.querySelector('.p3-mo-tile-name b, .p3-btn-label') ?? n).fontWeight) >= 500).length,
+      stray: off.filter((n) => checks(n).length || getComputedStyle(n).borderTopColor === blue).length,
+      ink: [...document.querySelectorAll('[data-p3="levers-pane"] :is(.p3-check[aria-checked="true"] .p3-check-box, .p3-switch[aria-checked="true"], input[type="range"])')]
+        .filter((n) => n.checkVisibility()).map((n) => { const c = getComputedStyle(n); return [c.backgroundColor, c.borderTopColor, c.accentColor].includes(blue); }) };
+  }, sel);
+  const holds = async (kind) => {
+    const r = await look(PICKED[kind]);
+    ok(r.on >= 1 && r.off >= 1 && r.good === r.on && r.stray === 0, `${where}: #5484 ${kind}: edge, check and name mark the pick, and only the pick (${JSON.stringify(r)})`);
+    return r;
+  };
+  let step = 'opening';
+  try {
+    step = 'a color step';
+    await goPlace(page, 'color-fills');
+    await hooks.click(page.locator('[data-p3="fill-pick"][data-role="text.secondary"]'));
+    await holds('step');
+    step = 'a type size and an italic';
+    await goPlace(page, 'type');
+    await hooks.click(page.locator('[data-p3="type-advanced"]'));
+    await hooks.click(page.locator('[data-p3="type-size-desktop"][data-group="title"][data-variant="xl"]'));
+    await holds('vpick');
+    const chips = await holds('chip');
+    ok(chips.ink.length > 0 && chips.ink.every((x) => !x), `${where}: #5484 checkboxes, switches and sliders stay in ink (${chips.ink.length} read)`);
+    step = 'a motion tile';
+    await goPlace(page, 'motion');
+    await page.locator('[data-p3="motion-tile"]').first().waitFor();
+    await holds('tile');
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5484-blue
+
 if (runs('5484-row')) {
 console.log(`\n#5484 — page titles and tabs in one row, and the Settings and Preview switch in it\n${'='.repeat(78)}`);
 // Q5484.4 A and Q5484.7 A. EXPECTED is typed here: up to an 820px window one pane shows and the switch ends the title row;
