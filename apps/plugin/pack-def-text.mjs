@@ -1,9 +1,9 @@
 /**
- * THE COMPONENT DEFINITIONS' TEXT IS PACKED IN THE RELEASE'S MAIN THREAD (#4869).
+ * THE COMPONENT DEFINITIONS' TEXT IS PACKED IN A RELEASE, in the main thread and in the panel (#4869).
  *
  * The definitions under `packages/engine/components/` carry about 460 KB of sentences: prop descriptions, accessibility and
  * usage guidance, motion notes. The main thread needs them all, since the as-built record hashes the whole definition
- * (`entryFor`), so dropping one would list every set in every file as due (#5710). This esbuild step writes them smaller
+ * (`entryFor`), so dropping one would list every set in every file as due (#5710), and the panel exports them. This esbuild step writes them smaller
  * instead. Each phrase the sentences repeat is written once, in `PHRASES`, and a two-character code stands for it.
  *
  * LAUNCH BUILDS LESS, NOT MORE. Each section of a definition (`SECTIONS`) is a getter in the same place in its object. The first
@@ -12,8 +12,8 @@
  * at launch, since the engine compiles every function. Text outside a section stays as written.
  *
  * THE RELEASE BUILDS ONLY, as minifying is. `dist/` keeps every sentence as written, which is what `lint-bundle-prose.ts`,
- * `lint-us-english.ts` and `lint-voice.ts` read. `test-pack-def-text.ts` holds every definition equal, and reads the
- * release's `main.js` for a sentence left whole.
+ * `lint-us-english.ts` and `lint-voice.ts` read. `test-pack-def-text.ts` holds every definition equal, and reads both
+ * of the release's bundles for a sentence left whole.
  */
 import ts from 'typescript';
 import { readFile, readdir } from 'node:fs/promises';
@@ -150,7 +150,7 @@ unpackDefText.keep = (def, name, value) => {
   return value;
 };`;
 
-/** The esbuild plugin, for the main thread of a release build. It strips the maintainer text too, since esbuild gives a file to
+/** The esbuild plugin, for both bundles of a release build. It strips the maintainer text too, since esbuild gives a file to
  *  one plugin only. */
 export const packDefTextPlugin = {
   name: 'pack-def-text',
