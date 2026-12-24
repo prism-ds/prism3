@@ -332,21 +332,21 @@ export const specOfFacts = (f: ComponentFacts, order?: Readonly<Record<string, r
 
   // WHAT IT'S BUILT FROM.
   const nesting = anatomy.flatMap((p): ReadNest[] => {
-    const on = members.filter((m) => m.nodes.has(p.part)).map((m) => ({ coord: m.coord, node: m.nodes.get(p.part)! }));
-    const inside = [...new Set(on.flatMap((m) => m.node.inside ?? []))];
-    if (p.kind === 'slot') return [{ part: p.part, kind: 'slot', properties: followed(on.map((m) => m.node), 'slotContentId') }];
+    const on = members.filter((m) => m.nodes.has(p.part)).map((m) => ({ coord: m.coord, layer: m.nodes.get(p.part)! }));
+    const inside = [...new Set(on.flatMap((m) => m.layer.inside ?? []))];
+    if (p.kind === 'slot') return [{ part: p.part, kind: 'slot', properties: followed(on.map((m) => m.layer), 'slotContentId') }];
     if (p.kind !== 'swap' && p.kind !== 'instance') return [];
-    const mains = on.flatMap((m) => (m.node.main ? [m.node.main] : []));
+    const mains = on.flatMap((m) => (m.layer.main ? [m.layer.main] : []));
     const components = [...new Map(mains.map((m) => [`${m.component}|${m.remote}`, { name: m.component, remote: m.remote }])).values()];
-    if (p.kind === 'swap') return [{ part: p.part, kind: 'swap', properties: followed(on.map((m) => m.node), 'mainComponent'), ...(p.shownBy ? { shownBy: p.shownBy } : {}), components, inside }];
+    if (p.kind === 'swap') return [{ part: p.part, kind: 'swap', properties: followed(on.map((m) => m.layer), 'mainComponent'), ...(p.shownBy ? { shownBy: p.shownBy } : {}), components, inside }];
     const what = (n: Node): Map<string, string> => (n.main ? new Map([['main', JSON.stringify([n.main.component, n.main.variant])]]) : new Map());
-    const only = on.map((m) => ({ coord: m.coord, nodes: new Map([[p.part, m.node]]) }));
+    const only = on.map((m) => ({ coord: m.coord, nodes: new Map([[p.part, m.layer]]) }));
     const grown = keyAxes(only, what, [], all), key = all.filter((a) => grown.includes(a));
     const rows = rowsOf(only, key, what, (_, m) => JSON.parse(m.get('main')!) as [string, Record<string, string>])
       .flatMap((r) => r.parts.map(([component, variant]) => ({ where: r.where, component, variant })));
     // What every variant that nests it agrees on.
     const variant = Object.fromEntries(Object.entries(mains[0]?.variant ?? {}).filter(([k, v]) => mains.every((m) => m.variant[k] === v)));
-    return [{ part: p.part, kind: 'instance', components, variant, key, rows, exposed: on.some((m) => m.node.exposed), inside }];
+    return [{ part: p.part, kind: 'instance', components, variant, key, rows, exposed: on.some((m) => m.layer.exposed), inside }];
   });
 
   return {
