@@ -1952,6 +1952,8 @@ console.log('\n10. the motion editor: a file\'s motion edits come back, and ever
     await hooks.click(page.locator('[data-p3="motion-tile"][data-preset="pop"]'));
     if (narrow) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
     await hooks.need(page, '[data-p3="motion-stage-preset"][data-preset="pop"]');
+    // The pane draws chips until its width is measured, then a menu where it is narrow, so wait for that before choosing.
+    await hooks.need(page, '[data-p3="motion-preview"][data-fit]');
     if (await page.locator('[data-p3="motion-used-by-menu"]').count()) await hooks.selectOption(page.locator('[data-p3="motion-used-by-menu"]'), 'toast/enter');   // a narrow pane's menu (Q-MO10 A)
     else await hooks.click(page.locator('[data-p3="motion-used-by-chip"]', { hasText: 'Toast enter' }));
     await page.waitForFunction(() => !!document.querySelector('[data-p3="motion-timeline-row"][data-motion-track="toast.transform"]'), null, { timeout: 5000 }).catch(() => {});
