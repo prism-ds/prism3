@@ -6,24 +6,32 @@ name: fold
 # code produced an artifact. This workflow runs the fold CONTRIBUTING §2 describes ("How to fold") and opens the fold PR.
 # It merges nothing: the fold PR goes through `gates` like any other, and its CI is the semantic-conflict net.
 #
-# WHEN IT RUNS. By hand (Actions → fold → Run workflow) until the owner picks a cadence. OWNER DECISION, on the PR that
-# added this: the `schedule:` below is the one line to add. Recommended: weekly, e.g. `- cron: '17 6 * * 1'`.
+# WHEN IT RUNS. Once a day, at 08:37 UTC: 2:37am in US Central time in winter, 3:37am in summer (owner decision
+# 2026-12-23, choice 1 A on #5976; docs/30 R1). The minute is off the hour because GitHub delays runs that start on it.
+# By hand too: Actions → fold → Run workflow.
 #
 # THE TOKEN. A pull request opened with the default GITHUB_TOKEN starts no workflow runs (GitHub's rule against
 # recursive runs), so a fold PR opened with it would never get its `gates` check and could not merge. The job pushes
 # and opens the PR with the `FOLD_TOKEN` secret (a fine-grained token, or a GitHub App token, with contents and pull
-# requests write on this repository), and fails by name when it is unset rather than opening a PR no gate will run on.
+# requests write on this repository). With the secret unset it opens no PR, because no gate would run on it.
+# Three steps get it, each in its own environment: the check that it is set, the list of open PRs, and the push. The
+# checkout, `npm ci` and `fold.ts` never see it, and it is never written to disk, because install scripts run here.
 #
-# WHAT IT REFUSES, each one loudly and having written nothing:
+# WHEN IT OPENS NO PR. A run by hand fails, by name. A scheduled run says why once, does nothing more and ends green, so
+# a day with nothing to do is not a red run:
 #   · FOLD_TOKEN unset (above).
-#   · A fold PR already open: CONTRIBUTING §2 keeps one fold open at a time, so the next run waits for it.
-#   · Anything `fold.ts` refuses (a malformed note, a dirty tree, HEAD off origin/main): its own message, its exit code.
-# With nothing pending, `fold.ts` prints "nothing to fold" and the job ends green with no PR.
+#   · A fold PR already open: CONTRIBUTING §2 keeps one fold open at a time, so the next run waits for it. Only a branch
+#     of this repository counts. Anyone can open a PR from a fork, and could name its branch `fold/…`.
+# With nothing pending, `fold.ts` prints "nothing to fold" and either kind of run ends green.
+# Anything `fold.ts` refuses (a malformed note, a dirty tree, HEAD off origin/main) is red in both, with its own message.
+#
+# `lint-doc-gates.ts` runs the `run:` blocks named "The fold token is set", "No fold PR is already open", "Write the PR
+# body" and "Push and open the PR" with a stand-in `gh` and `git`, so keep each one runnable on its own.
 
 on:
   workflow_dispatch:
-  # schedule:                     # OWNER DECISION: the cadence. See the header.
-  #   - cron: '17 6 * * 1'
+  schedule:
+    - cron: '37 8 * * *'
 
 permissions:
   contents: read
@@ -38,50 +46,81 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: The fold token is set
+        id: token
         env:
           FOLD_TOKEN: ${{ secrets.FOLD_TOKEN }}
         run: |
           if [ -z "$FOLD_TOKEN" ]; then
+            if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
+              echo "::notice title=No release PR today::The FOLD_TOKEN secret isn't set, so the daily fold can't open its pull request. An owner of this repository adds it once: Settings, Secrets and variables, Actions, New repository secret."
+              echo "ready=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
             echo "::error::FOLD_TOKEN is not set. A PR opened with the default workflow token starts no CI, so the fold PR could never pass gates. Add the secret (see this workflow's header)."
             exit 1
           fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
 
       # Full history: `fold.ts` reads merge order from HEAD's first-parent history and refuses a HEAD off origin/main.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.token.outputs.ready == 'true'
         with:
           ref: main
           fetch-depth: 0
-          token: ${{ secrets.FOLD_TOKEN }}
+          persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - name: No fold PR is already open
+        id: open
+        if: steps.token.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.FOLD_TOKEN }}
+        run: |
+          open=$(gh pr list --state open --limit 500 --json headRefName,isCrossRepository --jq '[.[] | select((.isCrossRepository | not) and (.headRefName | startswith("fold/")))] | length')
+          if [ "$open" != "0" ]; then
+            if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
+              echo "::notice title=No release PR today::A fold PR is already open, and one is open at a time. If another PR has merged since it opened, it can't pass its checks any more: close it, start this workflow by hand, and merge the new one first."
+              echo "clear=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "::error::A fold PR is already open (CONTRIBUTING §2: one fold open at a time). Merge or close it, then run this again."
+            exit 1
+          fi
+          echo "clear=true" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.open.outputs.clear == 'true'
         with:
           node-version-file: .node-version
           cache: npm
 
       - name: Install workspace deps
+        if: steps.open.outputs.clear == 'true'
         run: npm ci
-
-      - name: No fold PR is already open
-        env:
-          GH_TOKEN: ${{ secrets.FOLD_TOKEN }}
-        run: |
-          open=$(gh pr list --state open --limit 500 --json headRefName --jq '[.[] | select(.headRefName | startswith("fold/"))] | length')
-          if [ "$open" != "0" ]; then
-            echo "::error::A fold PR is already open (CONTRIBUTING §2: one fold open at a time). Merge or close it, then run this again."
-            exit 1
-          fi
 
       - name: Plan the fold
         id: plan
+        if: steps.open.outputs.clear == 'true'
         run: |
           set -o pipefail
           npx tsx fold.ts --dry-run | tee "$RUNNER_TEMP/fold-plan.txt"
-          if grep -q 'nothing to fold' "$RUNNER_TEMP/fold-plan.txt"; then echo "pending=false" >> "$GITHUB_OUTPUT"; else echo "pending=true" >> "$GITHUB_OUTPUT"; fi
+          if grep -q '^  ✓ nothing to fold' "$RUNNER_TEMP/fold-plan.txt"; then echo "pending=false" >> "$GITHUB_OUTPUT"; else echo "pending=true" >> "$GITHUB_OUTPUT"; fi
 
-      - name: Fold, commit, push and open the PR
+      # GitHub takes 65,536 characters in a PR body, and a month's plan is 100,000. Written before anything is pushed, and
+      # cut at a line, in bytes, so it always fits.
+      - name: Write the PR body
         if: steps.plan.outputs.pending == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.FOLD_TOKEN }}
+        run: |
+          {
+            echo "A fold, opened by \`.github/workflows/fold.yml\` (#3698 R1). Review it as CONTRIBUTING §2 (\"How to fold\") says; its CI is the semantic-conflict net."
+            echo
+            echo '```'
+            LC_ALL=C awk '{ n += length($0) + 1; if (n > 60000) { cut = 1; exit } print } END { if (cut) print "… cut here to fit. The whole plan is in the run, under \"Plan the fold\"." }' "$RUNNER_TEMP/fold-plan.txt"
+            echo '```'
+          } > "$RUNNER_TEMP/fold-body.md"
+
+      - name: Fold and commit
+        id: fold
+        if: steps.plan.outputs.pending == 'true'
         run: |
           set -euo pipefail
           branch="fold/$(date -u +%F)-${GITHUB_RUN_ID}"
@@ -92,12 +131,17 @@ jobs:
           git config user.email 'prism3-fold-bot@users.noreply.github.com'
           git add -A
           git commit -q -m "Fold: ENGINE_VERSION ${version}"
-          git push -u origin "$branch"
-          {
-            echo "A fold, opened by \`.github/workflows/fold.yml\` (#3698 R1). Review it as CONTRIBUTING §2 (\"How to fold\") says; its CI is the semantic-conflict net."
-            echo
-            echo '```'
-            cat "$RUNNER_TEMP/fold-plan.txt"
-            echo '```'
-          } > "$RUNNER_TEMP/fold-body.md"
-          gh pr create --base main --head "$branch" --title "Fold: ENGINE_VERSION ${version}" --body-file "$RUNNER_TEMP/fold-body.md"
+          echo "branch=${branch}" >> "$GITHUB_OUTPUT"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+      # `gh auth setup-git` makes git ask `gh` for the token, which reads it from this step's environment.
+      - name: Push and open the PR
+        if: steps.plan.outputs.pending == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.FOLD_TOKEN }}
+          BRANCH: ${{ steps.fold.outputs.branch }}
+          VERSION: ${{ steps.fold.outputs.version }}
+        run: |
+          gh auth setup-git
+          git push -u origin "$BRANCH"
+          gh pr create --base main --head "$BRANCH" --title "Fold: ENGINE_VERSION ${VERSION}" --body-file "$RUNNER_TEMP/fold-body.md"
