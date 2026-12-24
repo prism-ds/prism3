@@ -431,6 +431,10 @@ transports: A, the file mailbox, and B, the local desktop bridge.
   again the next time its set is checked; one turned back on is adopted, not built twice. Files that use the
   library can't be seen, and the row says so. No executor change. Held by `test-size-removal.ts`, and
   `test-size-removal-table.ts` for what a person can change on a variant: its rows are that table, each run through `main.ts`.
+- ✅ **`stop-run`** (#4994) — an agent's own Stop (`src/agent-stop.ts`), by the run's id, for the runs and at the boundaries a
+  person's Stop has: an update after its set, a style guide after its table. The dispatcher and the bridge answer it at once,
+  ahead of the command it is about. It reaches only a run an agent started: a person's run has no id here. The stopped run's
+  result says `stopped: { by: 'agent', at }`. The mailbox takes one command at a time, so there it arrives after the run.
 - ✅ **`size-usage`** (#5556) — how many instances each size of each component has in the open file, and where
   (`src/size-usage.ts`), so a brand can see which sizes are unused before `componentSizes` turns one off. It never lets a
   size read as unused when a person uses it: slot content, a nested layer changed from its component's, a duplicate of a
