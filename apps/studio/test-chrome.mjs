@@ -34674,10 +34674,11 @@ for (const [host, w, theme] of [['figma', 1280, 'light'], ['figma', 760, 'dark']
     if (host === 'figma') {
       step = 'the scan';
       ok(JSON.stringify(a.scan) === '["This file has no frames to read yet.",false,false]', `${where}: with no frames the scan isn't offered, and the row says why (${JSON.stringify(a.scan)})`);
+      await page.locator('[data-p3="start-hex"]').evaluate((n) => { n.focus(); n.setSelectionRange(2, 2); });
       await postMsg(page, startScope(2));
       await settle(page);
-      const c = await startRead(page);
-      ok(c.scan[1] && c.hex === '#e457' && c.focus === 'start-hex', `${where}: a frame drawn meanwhile offers the scan in place, the typed color and focus kept (${JSON.stringify([c.scan, c.hex, c.focus])})`);
+      const c = await startRead(page), caret = await page.locator('[data-p3="start-hex"]').evaluate((n) => n.selectionStart);
+      ok(c.scan[1] && c.hex === '#e457' && c.focus === 'start-hex' && caret === 2, `${where}: a frame drawn meanwhile offers the scan in place, the typed color, focus and cursor kept (${JSON.stringify([c.scan, c.hex, c.focus, caret])})`);
       await page.locator('[data-p3="start-scan-open"]').focus();
       await page.keyboard.press('Enter');
       const d = await startRead(page);
