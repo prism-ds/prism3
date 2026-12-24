@@ -62,8 +62,10 @@ const ledgerPath = opt('ledger');
 const ledger: Ledger | undefined = ledgerPath ? JSON.parse(readFileSync(resolve(process.cwd(), ledgerPath), 'utf8')) : undefined;
 const requested: 'all' | string[] | null = buildArg === undefined ? null : buildArg === 'all' ? 'all' : buildArg.split(',').map((x) => x.trim()).filter(Boolean);
 
+// A brand too large to store is refused before any script is written (#6168), in one line.
+const theme = (): Script[] => { try { return themeScripts(input, { ledger }); } catch (e) { return fail((e as Error).message); } };
 const main = number([
-  ...(apply ? themeScripts(input, { ledger }) : []),
+  ...(apply ? theme() : []),
   ...(requested ? componentScripts(input, requested) : []),
 ]);
 const cleanup = flag('cleanup')
@@ -98,6 +100,7 @@ const manifest = {
     'Save every returned value, unedited, as results/NNN.json (NNN = the script\'s order).',
     'If any pre-flight result has ok:false, stop: write nothing, report the conflicts.',
     'If a write step throws or returns ok:false, stop and report; every step is safe to re-run once fixed.',
+    'If `persist brand` returns `leftOut`, Theme stays due in the plugin: fix the cause, run the steps it names again, then `persist brand` again.',
   ],
   scripts: write(out, main),
   cleanup: cleanup.length ? write(join(out, 'cleanup'), cleanup) : [],

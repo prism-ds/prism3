@@ -223,6 +223,16 @@ assert_has   "GONE" "$g" "STALE INSTRUCTIONS"
 assert_has   "GONE" "$g" "Differing: sub/CLAUDE.md"
 assert_lacks "GONE" "$g" "match origin/main"
 
+# ── NEW — a CLAUDE.md main has added, which this checkout lacks ────────────────────────────────────
+# #6179. The other half of the scope: only `git ls-tree` over the oracle finds it. Moves the remote on to C4.
+echo
+echo "NEW   a CLAUDE.md added on main, not in this checkout, is named as differing"
+git clone -q "$WORK/remote.git" "$WORK/new"
+mkdir -p "$WORK/seed/added" && echo rules > "$WORK/seed/added/CLAUDE.md"
+git -C "$WORK/seed" add added && git -C "$WORK/seed" commit -qm c4 && git -C "$WORK/seed" push -q origin main
+n=$(cd "$WORK/new" && sh "$HOOK")
+assert_has   "NEW" "$n" "Differing: added/CLAUDE.md"
+
 # ── MEASUREMENT — the concurrent-fetch race the header claims is harmless ──────────────────────────
 # The behind-count hook fetches `origin main` in the same clone at the same moment. This is the number
 # quoted in the subject's header; re-run it here rather than trusting the sentence.
