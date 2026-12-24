@@ -223,6 +223,17 @@ export const mountComponentsLevers = (hostEl: HTMLElement, cleanups: (() => void
     return box;
   };
 
+  /** #6348: a row's name, then its count, page and statuses as one piece, which goes under the name when the two don't
+   *  fit on a line. The name never gives way. The last build's result leads the piece and the page ends it, because the
+   *  line drops what doesn't fit from its end (`.p3-cp-meta`). */
+  const rowMain = (name: HTMLElement, meta: HTMLElement, st: HTMLElement | null): HTMLElement => {
+    const main = h('div', 'p3-cp-main'), side = h('span', 'p3-cp-side');
+    side.append(meta);
+    if (st) side.append(st);
+    main.append(name, side);
+    return main;
+  };
+
   /** One set row inside a family, or a set on its own (`single` is its row). `flat`: a family's set listed at a section's
    *  edge (#2905, Q8 A), which focuses as itself, since its family has no row. `edge`: any row in a section with
    *  settings, whose box takes the fold cell (#3129). `boxed`: the row whose box this line carries (R5: a set alone on
@@ -242,18 +253,15 @@ export const mountComponentsLevers = (hostEl: HTMLElement, cleanups: (() => void
     if (boxes && !edge) r.append(boxed ? rowBox(boxed, 'p3-cp-nobox') : own ? setBox(id, 'p3-cp-nobox') : h('span', 'p3-cp-nobox'));
     if (boxes && edge) r.append(boxed ? rowBox(boxed, 'p3-cp-fold-space') : own ? setBox(id, 'p3-cp-fold-space') : h('span', 'p3-cp-fold-space'));
     else r.append(h('span', 'p3-cp-fold-space'));
-    r.append(nameButton(row, label, member, flat ? setFocusKey(id) : undefined));
     const meta = hook(h('span', 'p3-cp-meta'), 'cp-meta');
     if (!e.buildable) meta.append(hook(h('span', 'p3-cp-reason', SETS_COPY.cannot(e.reason ? e.reason.replace(/^\S+:\s*/, '') : SETS_COPY.noProjection)), 'cp-reason'));
     else if (e.members !== null) {
+      const last = present() ? lend.sets.lastOf(id) : undefined;
+      if (last) meta.append(hook(h('span', 'p3-cp-last', last === 'ok' ? SETS_COPY.built : last === 'issues' ? SETS_COPY.problems : SETS_COPY.failed), 'cp-last'), ' ');
       meta.append(narrow() ? fmt(e.members) : GROUPS_COPY.members(e.members, e.unit));
       if (!member && row.page && !narrow()) meta.append(' ', hook(h('span', 'p3-cp-where', GROUPS_COPY.page(row.page)), 'cp-page'));
-      const last = present() ? lend.sets.lastOf(id) : undefined;
-      if (last) meta.append(' ', hook(h('span', 'p3-cp-last', last === 'ok' ? SETS_COPY.built : last === 'issues' ? SETS_COPY.problems : SETS_COPY.failed), 'cp-last'));
     }
-    r.append(meta);
-    const st = e.buildable ? statusTags([id]) : null;
-    if (st) r.append(st);
+    r.append(rowMain(nameButton(row, label, member, flat ? setFocusKey(id) : undefined), meta, e.buildable ? statusTags([id]) : null));
     return r;
   };
   /** The name: a button that focuses the row's family in the preview (focus is not selection). A set in a flat section
@@ -292,14 +300,11 @@ export const mountComponentsLevers = (hostEl: HTMLElement, cleanups: (() => void
       if (o.has(row.key)) o.delete(row.key); else o.add(row.key);
       setComponentsPage({ open: o });
     };
-    r.append(fold, nameButton(row, row.label, false));
     const c = costOf(catalog, row.ids);
     const meta = hook(h('span', 'p3-cp-meta'), 'cp-meta');
     meta.append(narrow() ? GROUPS_COPY.sets(row.ids.length) : `${GROUPS_COPY.sets(row.ids.length)} · ${fmt(c.variants + c.components)}`);
     if (row.page && !narrow()) meta.append(' ', hook(h('span', 'p3-cp-where', GROUPS_COPY.page(row.page)), 'cp-page'));
-    r.append(meta);
-    const st = statusTags(buildableOf(catalog, row.ids));
-    if (st) r.append(st);
+    r.append(fold, rowMain(nameButton(row, row.label, false), meta, statusTags(buildableOf(catalog, row.ids))));
     return r;
   };
 

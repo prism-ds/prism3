@@ -52,9 +52,45 @@ import { misplacedArg, unknownArgs } from './agent-args';
 /** The protocol revision. See the header for when it moves. */
 export const AGENT_PROTOCOL_VERSION = 1;
 
-/** Every command this plugin answers, in the order the runbook documents them. Stable ids: renaming one
- *  is a breaking change for every agent that sends it, so it is a version bump, not an edit. */
-export const AGENT_COMMANDS = ['status', 'apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'readback', 'update-components', 'update-file', 'capture-baseline', 'adopt-members', 'draw-specs', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'panels-clean', 'context', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'docs-select', 'style-guide-select', 'set-properties', 'swap-instances', 'restyle-text', 'size-usage', 'rename-layers', 'set-layout', 'annotate', 'set-text', 'stop-run'] as const;
+/** Every command this plugin answers, one a line and sorted, so two PRs that each add one seldom touch the same line (#6150).
+ *  On a conflict here, keep every command from both sides, in order. Stable ids: renaming one is a breaking change for
+ *  every agent that sends it, so it is a version bump, not an edit. */
+export const AGENT_COMMANDS = [
+  'activity',
+  'add-queue',
+  'adopt-members',
+  'annotate',
+  'apply-theme',
+  'audit-frames',
+  'build-components',
+  'capture-baseline',
+  'component-keys',
+  'context',
+  'docs-select',
+  'draw-specs',
+  'file-setup',
+  'inspect',
+  'panels-add',
+  'panels-clean',
+  'prune',
+  'readback',
+  'rename-layers',
+  'restyle-text',
+  'set-layout',
+  'set-override',
+  'set-properties',
+  'set-text',
+  'size-usage',
+  'snapshot',
+  'status',
+  'stop-run',
+  'style-guide',
+  'style-guide-select',
+  'swap-instances',
+  'update-components',
+  'update-file',
+  'updates-off',
+] as const;
 /** #3147 Phase 2a: the commands that only read nodes (`agent-reads.ts`). They post no verdict: like `status`, their value
  *  is their `data`. Each writes nothing to the file, which `test-agent-link.ts` and `test-agent-bridge.ts` assert. */
 export const READ_COMMANDS = ['inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'context', 'size-usage'] as const;
@@ -191,7 +227,7 @@ export type AgentArgs = {
   /** #5556. Writes nothing. How many instances of each size of each component set this file holds, so a brand can see which sizes are unused before its `componentSizes` turns one off. `defs` keeps only those component ids. Per component { def, name, id, page, canTurnOff, follows?, nestedBy?, incomplete?, noSize?, sizes: [{ size, incomplete?, variants, placed, inPrism3, inInstances, uncounted?, where?: [{ place, instances }], morePlaces? }] }. `placed` are a person's choice: on a page, in a component Prism3 did not build (a duplicate of one included), in a slot, or a nested layer changed from what its component holds. `inPrism3` are in components Prism3 built and the panels it drew, a person's edit inside such a component included. `inInstances` are layers that show what their instance's own component holds. When the three can't be told apart, it is `placed`. A size marked `incomplete` is not known to be unused, whatever its counts: the component's own `incomplete` says why, `noSize` counts the variants whose names give no size, and `uncounted` the variants whose instances could not all be read. `missing` are components not found under their names, so not counted. Files that use this library are not counted. Result data: { components, missing, unreadable, otherFiles }. */
   'size-usage': { defs?: string[] };
   // DRAFT (#4994): the name and the description below ship in commands.json.
-  /** #4994. Stops a run an agent started, by its run id: an `update-file` or `update-components` confirm after the set it is on, a `style-guide` after the table it is drawing. It writes nothing and undoes nothing: what the run wrote before it stopped stays. A run a person started from the panel is never stopped, nor any other agent command, which runs to its end. It is the one command that doesn't wait its turn, so send it while the run goes on, over the desktop bridge; the mailbox takes one command at a time and reaches this one only after the run. Result data: { stopRun: { id, stopping, why? } }. `stopping: true` means the run was told; the run's own result carries `stopped` { by: agent, at } if it stopped short. */
+  /** #4994. Stops a run an agent started, by its run id: an `update-file` or `update-components` confirm after the set it is on, a `style-guide` after the table it is drawing. It writes nothing and undoes nothing: what the run wrote before it stopped stays. A run a person started from the panel is never stopped, nor any other agent command, a check included: each runs to its end, and `why` says so. It is the one command that doesn't wait its turn, so send it while the run goes on, over the desktop bridge; the mailbox takes one command at a time and reaches this one only after the run. Result data: { stopRun: { id, stopping, why? } }. `stopping: true` means the run was told; the run's own result carries `stopped` { by: agent, at } if it stopped short. */
   'stop-run': { id: string };
   /** #2530, dev builds only: the body of an async function to run in the main thread (`dev-commands.ts`). */
   'run-code': RunCodeArgs;

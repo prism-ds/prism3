@@ -213,6 +213,7 @@ decision recorded there is correct prose forever and is not this file's subject 
 | a field the user types into always shows its label; the other value controls can hide it | 2026-12-22 | `docs/28-component-anatomy-schema.md` §5.7.38 | #5577 |
 | a black dark page lifts its menus and dialogs one step above the card, neutral 900 over a 950 card; its track grays and field edges step up with them; every other dark page keeps them on the card (Q-BL3.3 A, Q-BL3.6 A) | 2026-12-23 | `docs/06-surface-and-content-color-model.md` §6b | #5976 |
 | on a gray light page, quiet status backgrounds are the status color at 10% over it; a white page keeps the solid 025 step (Q-R10.7 B, Q-BL3.1 A) | 2026-12-23 | `docs/06-surface-and-content-color-model.md` §6b | #5976 |
+| a brand ramp holds its brand color's strength through the middle, at the same lightness step for step; one hue per ramp; `rampStrength: classic` keeps the ramp as it was (Q-R10.1, Q-R10.3 B, Q-BL1 C, Q-BL2 A, Q-BL3 B) | 2026-12-23 | `docs/06-surface-and-content-color-model.md` §6c | #5976 |
 
 ## Known gaps, named rather than silent
 
@@ -234,15 +235,18 @@ decision recorded there is correct prose forever and is not this file's subject 
 
 ## Maintaining this file
 
-A decision is indexed in two places, and the PR that lands it writes both, with its `Decided (date,
-#issue): title` heading. One is the table above, which routes a reader. The other is the baseline the gate
-reads, `packages/engine/schema/decisions-index.json`. The gate (`packages/engine/lint-decisions-index.ts`)
-fails in both directions: a baseline row that does not resolve to a real heading, and a `Decided (...)`
-heading anywhere in `docs/` that has no baseline row. It also fails a baseline row with no row in the table,
-and a table row with none in the baseline. Write the baseline row with
-`npx tsx packages/engine/lint-decisions-index.ts --accept`, which cannot get the JSON's shape wrong. It
-appends to the baseline only, the same posture `lint-shape-index.ts` takes, so the table row is still
-written by hand, and so is a superseding rewrite of an existing row.
+In the PR that lands a decision, write its `Decided (date, #issue): title` heading in the doc that owns it, then run
+`npx tsx packages/engine/lint-decisions-index.ts --accept`. That does two things:
+
+- It adds the decision as a file of its own in `packages/engine/schema/decisions/`, so two PRs that each record one edit no
+  shared line (#6149). Decisions recorded before that are rows in `packages/engine/schema/decisions-index.json`.
+- It adds a row to the table above, after the last row of the same doc. Reword the row if the title alone would not tell a
+  reader what was decided. If two PRs meet there, keep both rows.
+
+`--accept` never rewrites, so a superseding decision is a hand edit of its file or row, and of its table row.
+
+The gate (`packages/engine/lint-decisions-index.ts`) fails on an indexed decision that resolves to no real heading, on a
+`Decided (...)` heading anywhere in `docs/` that is not indexed, and on a decision and a table row that do not match.
 
 ---
 

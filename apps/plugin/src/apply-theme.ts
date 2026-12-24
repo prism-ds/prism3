@@ -146,7 +146,9 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
   // THE CUT VARIABLES IN EACH FAMILY'S OWN SPELLING (#1728), resolved before the variable stage writes them, so no
   // stage writes a cut the family lacks under that name (Playfair's `SemiBold Italic`, not the engine's `Semi Bold
   // Italic`). Only the values the variable stage writes change: the pre-flight and the print read the plans as built.
-  const cutPlan = resolveCutPlan(fontPlan, textPlan, stylesByFamily);
+  // Both plans in one call, so a brand's cut twin finds the pairing its `core` cut has, a script's included (#5974).
+  const cuts = resolveCutPlan([...fontPlan, ...brandPlan], textPlan, stylesByFamily).plans;
+  const cutPlans = cuts.slice(0, fontPlan.length), brandCuts = cuts.slice(fontPlan.length);
   // THE BRAND THIS APPLY REPLACES (#2695), read before the write persists the new one, so the report can say when the
   // field style moved (`field-style-note.ts`). An unreadable store reads as none, as every other restore here does.
   let before: BrandInput | null = null;
@@ -199,7 +201,7 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       await pace?.stage('float', 0);
       // THE BRAND LAYER'S TWINS (#4472, `write-brand.ts`): first of every variable, literal values only, so every row
       // below that aliases a twin finds it. Their own aliases bind at the end of the motion stage. A one-brand file: no-op.
-      const bt = await writeBrandTwins(brandPlan, host.variables, mig, pace?.tick, bindIn);
+      const bt = await writeBrandTwins(brandCuts, host.variables, mig, pace?.tick, bindIn);
       const f = await applyFloatPlan(floatPlan, host.variables, mig, pace?.tick, bindIn);
       // Colour axis (#108): the `core` palette slice + the one `color` collection, per-mode alias-bound.
       // The pointer-tier executor that used to run next went with the tier (#1148) — there is no second
@@ -223,10 +225,10 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       // TYPOGRAPHY (#237): core/font + type-sets variables first (bound targets must exist), then Text
       // Styles.
       await pace?.stage('type-vars', 4);
-      const tv = await applyVarCollectionPlan(cutPlan.plans, host.variables, mig, pace?.tick, bindIn);
+      const tv = await applyVarCollectionPlan(cutPlans, host.variables, mig, pace?.tick, bindIn);
       // THE WEIGHT VARIABLES THE BRAND NO LONGER USES (#4474, owner decision A), after the weight roles alias their new
       // weights. Narrow: only `…/font/weight/<n>` in the font plan's own collection (`retire-weights.ts`).
-      const rw = await retireUnusedWeights(host.variables, cutPlan.plans);
+      const rw = await retireUnusedWeights(host.variables, cutPlans);
       // The Text Style port needs figma's style/font surface + figma.variables' getter (`theme-ports.ts`).
       await pace?.stage('text-styles', 5);
       const tr = await renameTextStylesForPlan(textPlan, textApiOf(host));   // #1040, as for the styles above
@@ -236,7 +238,7 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       await pace?.stage('motion', 6);
       const mv = await applyVarCollectionPlan(motionPlan, host.variables, mig, pace?.tick, bindIn);
       // The twins' own aliases, now that every primitive exists, then each twin no row reads any more removed (#5281 item 2).
-      const bl = await bindBrandTwins(brandPlan, bt, host.variables, mig, pace?.tick, bindIn, host);
+      const bl = await bindBrandTwins(brandCuts, bt, host.variables, mig, pace?.tick, bindIn, host);
       const cols = await host.variables.getLocalVariableCollectionsAsync();
       // THE OLD BRAND MODES (#5356, owner decision A): a mode on another collection that a brand in `brand` replaced (the
       // old `brand-b` on `color` and `core`). Kept, never removed here (docs/47 §2.12); the run log names them and offers
@@ -248,7 +250,7 @@ export const runApplyTheme = async (input: BrandInput, host: ThemeHost, beforeWr
       // THE OTHER LEFTOVER MODES ON `core` (#5642, owner decision Q4 A): every mode an earlier theme gave it that no plan
       // here writes and `ob` doesn't name, such as a removed custom mode's, by Clean up's own rule (`staleModesOf`). Kept.
       const core = cols.find((c) => c.name === names.core);
-      const corePlanned = [...floatPlan, ...cutPlan.plans].filter((p) => p.name === names.core).flatMap((p) => p.modes);
+      const corePlanned = [...floatPlan, ...cutPlans].filter((p) => p.name === names.core).flatMap((p) => p.modes);
       const lm = core ? staleModesOf(core.modes, corePlanned, ownedModeIds(core)).map((m) => m.name).filter((n) => !unmoved.includes(n) && !ob.some((o) => o.collection === core.name && o.mode === n)) : [];
       // #4472 (Q-AM1 A): and the brands `brand` still holds that this theme doesn't, a removed or renamed one's mode.
       const brandCol = cols.find((c) => c.name === brandPlan[0]?.name);
