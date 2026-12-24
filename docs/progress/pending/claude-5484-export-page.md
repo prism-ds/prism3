@@ -7,3 +7,5 @@
 **One line departs from the approved picture.** It said the developer downloads "hold the same values". They don't: the two themes leave out high contrast, spacing and type sizes. The card says "all from this brand".
 
 **The token files' options are open on their row for now,** so nothing is lost between PRs. The next PR closes them (Q-EX6 A). After a restore that failed, the approved line is said once over the cards instead of on each of four rows, with "these files" for "these tokens".
+
+**Export has no foot now.** The toast that says how a run ended stood above the old Download bar; it sits at the page's foot instead, as on any page without a bar. Two sections pressed that bar's button and were missed before the first push, because only the sections named for Export were run: search the whole suite for a hook before dropping it.
