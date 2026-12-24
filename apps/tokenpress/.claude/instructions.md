@@ -5,8 +5,8 @@
 ### This is a TypeScript Project
 
 **NEVER edit these files** (they are obsolete legacy files):
-- `src/working-code.js` ❌
-- `src/simple-code.js` ❌
+- `src/legacy/working-code.js` ❌
+- `src/legacy/simple-code.js` ❌
 
 **ALWAYS edit these files** for plugin changes:
 - `src/plugin/exporter.ts` ✅ - Main export and transformation logic
@@ -44,15 +44,9 @@
 
 ## ES2018 Compatibility Required
 
-Figma's plugin environment is ES2018 only. **NO**:
-- Optional chaining (`?.`)
-- Nullish coalescing (`??`)
-- Conditional spread (`...(condition && { prop: value })`)
-
-**YES**:
-- Explicit checks: `obj && obj.prop`
-- Object.assign() for merging
-- Traditional if statements
+Figma's plugin environment is ES2018 only.
+- `?.` and `??` are fine in `src/**/*.ts`: the build lowers them, and stops if either reaches `dist/code.js`.
+- Object spread is not: use `Object.assign()` and plain `if` statements.
 
 ## Workflow
 
@@ -60,7 +54,7 @@ Figma's plugin environment is ES2018 only. **NO**:
 2. Make changes to `.ts` files only
 3. Run `npm run build`
 4. Test in Figma
-5. Update `agents.md` with any significant changes
+5. Update `README.md` when a rule changes
 
 ## ⚠️ Variable-Token Hot Path Lives in `exporter.ts`, Not the Converter Classes
 
@@ -102,5 +96,6 @@ Don't claim a UI change is "verified" just because the build is clean. Surface a
 
 - **`docs/ARCHITECTURE.md`** - Complete system architecture, design patterns, and extension points
 - **`docs/OPTIMIZATION_PROGRESS.md`** - Optimization history and metrics
-- **`agents.md`** - Legacy development notes
+- **`README.md`** - The rules for working here
+- **`agents.md`** - Development history
 - **`WIP-SD-COMPAT.md`** (if present) - Active feature scratchpad for v1.7.0 spec-compliance work

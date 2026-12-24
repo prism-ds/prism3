@@ -9597,6 +9597,20 @@ arm: {
     const lineRule = (bannerDef.anatomy?.codeOnly ?? []).filter((c: any) => /^the first line/.test(String(c.description)) && /align-items: baseline/.test(c.description) && /center on the first line of the text/.test(c.description));
     ok(set.length === 10 && lineWrong.length === 0 && lineRule.length === 1,
       `banner #5047 first line: on all 10 members the glyph and the close button center on the text's first line, each over an invisible line of the body type in a row aligned on the baseline, and one code note says so (${lineRule.length})${lineWrong.length ? ` — ${lineWrong.join('; ')}` : ''}`);
+    // #5483 (owner decision 4 A): the title is 16px bold over the 16px body, and starts where the body does with no offset.
+    // The styles are literals; the px are read as each example brand emits them.
+    const titleWrong = set.filter((m) => find(m.root, 'title')?.textStyle !== 'body/md/strong' || find(m.root, 'bodyText')?.textStyle !== 'body/md/default' || find(m.root, 'titleBox')?.bound?.paddingTop !== 'space/0')
+      .map((m) => `${planComponentName(m)} ${find(m.root, 'title')?.textStyle} over ${find(m.root, 'bodyText')?.textStyle}, offset ${find(m.root, 'titleBox')?.bound?.paddingTop}`);
+    const titlePx = (['prism3', 'aurora', 'harbor', 'ref-legacy'] as const).map((b) => {
+      const th = b === 'ref-legacy' ? refLegacyTheme() : exampleTheme(b, () => brandTheme(exampleBrands()[b] as BrandInput));
+      return `${b} ${['body.md.strong', 'body.md.default'].map((path) => th?.typography.composites.find((c) => c.path === path)?.sizePx).join('/')}`;
+    });
+    ok(set.length === 10 && titleWrong.length === 0 && titlePx.every((s) => / 16\/16$/.test(s)),
+      `#5483 banner title: on all 10 members it is body/md/strong over body/md/default with no offset, both 16px in every example brand (${titlePx.join(', ')})${titleWrong.length ? ` — ${titleWrong[0]}` : ''}`);
+    // A brand whose body stops at `emphasis` gets that for its bold title, and the body beside it never moves (#1601).
+    const lightBody = applyWeightIntent(bannerDef, { body: ['default', 'emphasis'] } as never).tokens;
+    ok(lightBody['title-type'] === 'type.body.md.emphasis' && lightBody['body-type'] === 'type.body.md.default',
+      `#5483 banner title weight: with no strong body weight the title takes emphasis and the body stays default (got ${lightBody['title-type']} over ${lightBody['body-type']})`);
     // The validator's side of `strut` and a nested `stackCentered`: each way to author one that would not line up is refused.
     const strutOff = (over: Record<string, Record<string, unknown>>): string => {
       const parts = bannerDef.anatomy!.parts as Record<string, any>;
@@ -21939,19 +21953,19 @@ arm: {
     const childBad: string[] = []; let templated = 0;
     for (const d of componentDefs) {
       const w = d.ai.whenToUse;
-      const only = /^Only as a child of (?:an? |the )?([A-Z][A-Za-z.]*)\. Generate (?:an? |the )?([A-Z][A-Za-z.]*), which \S/.exec(w);
+      const only = /^Only inside (?:an? )?([A-Z][A-Za-z.]*)\. Use (?:the )?([A-Z][A-Za-z.]*), which \S/.exec(w);
       const inside = /^Inside ([A-Z][A-Za-z.]*), the common case\. On its own only \S/.exec(w);
       if (only) {
         templated++;
         const host = byName(only[1]);
-        if (only[1] !== only[2] || !host || !nests(host, d.id)) childBad.push(`${d.id}: "Only as a child of ${only[1]}" names no registered host that nests it`);
+        if (only[1] !== only[2] || !host || !nests(host, d.id)) childBad.push(`${d.id}: "Only inside ${only[1]}" names no registered host that nests it`);
       } else if (inside) {
         templated++;
         const host = byName(inside[1]);
         if (!host || !nests(host, d.id)) childBad.push(`${d.id}: "Inside ${inside[1]}" names no registered host that nests it`);
       } else if (/^(Only|Never|Nested by|Inside)\b/.test(w)) childBad.push(`${d.id}: a child-only whenToUse off the two templates: "${w.slice(0, 60)}"`);
     }
-    ok(childBad.length === 0 && templated >= 7, `#2714 child-only whenToUse: "Only as a child of <Host>. Generate <Host>, which …" or "Inside <Host>, the common case. On its own only …", naming a host that nests the part (${templated} templated)${childBad.length ? ` — ${childBad.join(' | ')}` : ''}`);
+    ok(childBad.length === 0 && templated >= 7, `#2714 child-only whenToUse: "Only inside <Host>. Use <Host>, which …" or "Inside <Host>, the common case. On its own only …", naming a host that nests the part (${templated} templated)${childBad.length ? ` — ${childBad.join(' | ')}` : ''}`);
   }
 
   // (#1134) THE BOUNDED INVERSE SET BINDS ONLY COVERED ROLES — the enforceable half of the gap rule, one
@@ -24017,6 +24031,38 @@ arm: {
       const mp = mnu.anatomy.parts.panel, pp = pop.anatomy.parts.panel;
       ok(mp.kind === 'box' && pp.kind === 'box' && mp.paintSlots?.join() === pp.paintSlots?.join() && mp.strokeWidth === pp.strokeWidth && mp.elevation === pp.elevation && mp.radius === pp.radius,
         '#4007 OD-X1: the two panels paint, stroke, cast and round from the same keys');
+      // #5483 (owner decision 7 A): the icon, the check and the submenu arrow are 18px, and each cell that holds one is still
+      // 20px tall and centers it, so the row stays 44 (20 between two 12px paddings) and the label is centered on 20. The
+      // variables are literals; their px are read as the default example brand emits them.
+      {
+        type Pn = AnatomyPlan['root'];
+        const named = (n: Pn, name: string): Pn | undefined => n.name === name ? n : n.children.map((k) => named(k, name)).find(Boolean);
+        const plans = figmaAnatomySet(item, {}), off: string[] = [];
+        let arrows = 0;
+        for (const p of plans) {
+          const at = planComponentName(p), sub = p.coord.type === 'submenu';
+          for (const g of ['checkGlyph', 'leadingVisual', ...(sub ? ['chevronGlyph'] : [])]) {
+            const w = named(p.root, g)?.bound;
+            if (w?.width !== 'icon/size/xs' || w?.height !== 'icon/size/xs') off.push(`${at} ${g} ${w?.width}`);
+          }
+          for (const c of ['leadCell', 'trailCell', ...(sub ? ['chevronCell'] : [])]) {
+            const n = named(p.root, c);
+            if (n?.bound.minHeight !== 'icon/size/sm' || n?.counterAxisAlignItems !== 'CENTER') off.push(`${at} ${c} ${n?.bound.minHeight} ${n?.counterAxisAlignItems}`);
+          }
+          if (sub) arrows++; else if (named(p.root, 'chevronCell')) off.push(`${at} has an arrow cell`);
+          if (p.root.firstLine?.glyph !== 'icon/size/sm') off.push(`${at} centers the label on ${p.root.firstLine?.glyph}`);
+        }
+        const th = exampleTheme('prism3', () => brandTheme(exampleBrands()['prism3'] as BrandInput));
+        const built = th ? buildTree(th).tree as any : undefined, root = built?.[Object.keys(built)[0]];
+        const px = (path: string) => path.split('.').reduce((n: any, k) => n?.[k], root)?.$extensions?.prism3?.px;
+        ok(plans.length === 15 && arrows === 5 && off.length === 0 && px('icon.size.xs') === 18 && px('icon.size.sm') === 20,
+          `#5483 menu-item icons: 18px icon, check and submenu arrow, each centered in a 20px cell, on all ${plans.length} members (${arrows} with an arrow; ${px('icon.size.xs')} in ${px('icon.size.sm')})${off.length ? ` — ${off.slice(0, 3).join('; ')}` : ''}`);
+        // The validator admits a smaller glyph only in a cell that is the line's height AND centers it.
+        const lead = item.anatomy.parts.leadCell as Record<string, unknown>;
+        const without = (over: Record<string, unknown>) => validateComponentDef({ ...item, anatomy: { ...item.anatomy, parts: { ...item.anatomy.parts, leadCell: { ...lead, ...over } } } } as ComponentDef).errors.some((e) => /firstLine glyph key 'line' is not the size of 'leadingVisual' in 'leadCell'/.test(e));
+        ok(!without({}) && without({ minHeight: undefined }) && without({ layout: { ...(lead.layout as object), align: 'start' } }),
+          '#5483 firstLine: a glyph smaller than the line is refused unless its cell is the line\'s height and centers it');
+      }
       // K2: the highlight against the panel, recomputed from the emitted trees (never from the def's own claim). It does
       // not clear 3:1 in any committed brand and mode, so K2 is A: a focus-visible item draws the FocusRing as well.
       const OUT = join(HERE, 'out');
@@ -26736,8 +26782,10 @@ arm: {
     // `color.interactive.<family>` paint and the per-sibling selection fields (the #1697 mask, `sharedPart`).
     const flushFamily = FAMILIES.map((f) => f.def);
     for (const field of ['anatomy', 'props', 'states', 'variants', 'paintKeys', 'figmaProperties', 'accessibility', 'content', 'ai', 'composition', 'docs', 'motion', 'notes'] as const) {
-      const ref = JSON.stringify(sharedPart(flushIconButton, field));
-      const diverged = flushFamily.filter((d) => JSON.stringify(sharedPart(d, field)) !== ref).map((d) => d.id);
+      // #4204 D2: `docs.usage` is per-sibling here too, since its examples are (the C2 arm holds which sibling names them).
+      const part = (d: ComponentDef) => JSON.stringify(field === 'docs' ? { ...d.docs, do: undefined, usage: undefined } : sharedPart(d, field));
+      const ref = part(flushIconButton);
+      const diverged = flushFamily.filter((d) => part(d) !== ref).map((d) => d.id);
       ok(diverged.length === 0, `#2457 the three flush icon-button components share byte-identical '${field}' — only color may differ (diverged: ${diverged.join(', ') || 'none'})`);
     }
     const FIB_FAMILY_RE = /^color\.interactive\.(primary|neutral|destructive)\./;
@@ -27079,8 +27127,8 @@ arm: {
   }
   // #3555 C2: a sibling's whenToUse never recommends it for a case its own avoidWhen sends to another sibling. The examples
   // (a counter's minus and plus, a card's close, a close affordance) are the neutral sibling's, and each icon-only family's
-  // avoidWhen routes them there. The labeled Button family still shares one whenToUse, and its icon-only redirect names
-  // the IconButton of the same color.
+  // avoidWhen routes them there. Each labeled Button says its own case since #4204 D2, and its icon-only redirect names
+  // the IconButton of the same color. The words each must hold are typed here.
   {
     const c2Bad: string[] = [];
     const NEUTRAL_EXAMPLES = /\bcounter\b|\bclose\b/i;
@@ -27088,7 +27136,12 @@ arm: {
       if (NEUTRAL_EXAMPLES.test(d.ai.whenToUse)) c2Bad.push(`${d.id} whenToUse names a neutral-only example: "${d.ai.whenToUse.slice(0, 70)}"`);
     for (const d of [iconButtonNeutral, flushIconButtonNeutral])
       if (!NEUTRAL_EXAMPLES.test(d.ai.whenToUse)) c2Bad.push(`${d.id} whenToUse lost the examples the other siblings send it`);
-    if (new Set([button, buttonDestructive, buttonNeutral].map((d) => d.ai.whenToUse)).size !== 1) c2Bad.push('the Button family no longer shares one whenToUse');
+    for (const d of [iconButton, iconButtonDestructive, flushIconButton, flushIconButtonDestructive])
+      if (NEUTRAL_EXAMPLES.test(d.docs.usage ?? '')) c2Bad.push(`${d.id} usage names a neutral-only example`);
+    for (const fam of [[button, buttonDestructive, buttonNeutral], [iconButton, iconButtonDestructive, iconButtonNeutral], [flushIconButton, flushIconButtonDestructive, flushIconButtonNeutral]]) {
+      if (new Set(fam.map((d) => d.ai.whenToUse)).size !== 3) c2Bad.push(`${fam[0].id} family shares a whenToUse`);
+      for (const d of fam) if (/\bdeletes or removes something\b/.test(d.ai.whenToUse) !== d.id.endsWith('-destructive')) c2Bad.push(`${d.id} whenToUse ${d.id.endsWith('-destructive') ? 'does not say' : 'says'} the action deletes or removes something`);
+    }
     for (const [d, ib] of [[button, 'IconButton'], [buttonDestructive, 'IconButton.Destructive'], [buttonNeutral, 'IconButton.Neutral']] as const)
       if (!new RegExp(`Icon-only with no visible text → use ${ib.replace('.', '\\.')} \\(`).test(d.ai.avoidWhen)) c2Bad.push(`${d.id} does not send icon-only to ${ib}`);
     ok(c2Bad.length === 0, `#3555 C2 sibling whenToUse agrees with its avoidWhen, and Button sends icon-only to its own color's IconButton${c2Bad.length ? ` — ${c2Bad.join(' | ')}` : ''}`);
@@ -28359,7 +28412,7 @@ arm: {
         && prop('collapse')?.default === 'expand' && prop('responsive')?.default === true && prop('label')?.default === 'Breadcrumb'
         && trailDef.name === 'Breadcrumbs' && trailDef.category === 'navigation' && itemDef.name === 'BreadcrumbItem' && itemDef.category === 'navigation'
         && JSON.stringify(trailDef.aliases) === '["breadcrumb","breadcrumb-trail","breadcrumb-list"]'
-        && trailDef.summary === 'The path to the current page as links, with the current page last and not a link. Size applies to the items you haven\'t edited. After editing an item, select the items and set their size.'
+        && trailDef.summary === 'The path to the current page as links, with the current page last and not a link.'
         && itemDef.summary === 'One step in a breadcrumb trail: a link, the current page, or the collapsed steps.'
         && itemDef.accessibility.aria.includes('"Show full path"') && trailDef.accessibility.aria.includes('aria-label="Breadcrumb"') && trailDef.accessibility.aria.includes('aria-current="page"'),
         `#2666 breadcrumbs/code-props: collapse above 5 keeping 1 and 2, expand in place, the small-screen switch on, the nav named "Breadcrumb", the overflow "Show full path", and the approved names and summaries (maxItems ${prop('maxItems')?.default}, before ${prop('itemsBeforeCollapse')?.default}, after ${prop('itemsAfterCollapse')?.default})`);
@@ -42709,7 +42762,7 @@ const bannerWithHuggingBody = (): ComponentDef => {
   const CENTRE_OK: Record<string, string> = {
     // #4007: the shortcut is one short line that never wraps; centered in the 20px trailing cell, it sits on the chevron's
     // middle, which the top-aligned row keeps on the label's first line.
-    'menu-item.trailCell': 'a one-line shortcut in a cell at least 20px tall, inside a top-aligned row beside a 20px chevron',
+    'menu-item.trailCell': 'a one-line shortcut in a cell at least 20px tall, inside a top-aligned row beside the chevron\'s 20px cell',
     'button.container': buttonCentreReason,
     // #1223 split the semantic intents into sibling components that share Button's exact anatomy, so the
     // same design fact exempts them — a Destructive or Neutral button label is the same short action phrase.
@@ -48536,7 +48589,7 @@ arm: {
   const { title: _bx, ...bannerTexts } = banner.figmaProperties!.texts ?? {};
   const { presentWhen: tones, optional: _go, ...tone } = toneGlyph as unknown as Record<string, unknown>;
   const bannerTrial = {
-    ...banner, tokens: bannerTokens, composition: { ...banner.composition, composesWith: [...banner.composition.composesWith, 'title'] },
+    ...banner, typeWeight: undefined, tokens: bannerTokens, composition: { ...banner.composition, composesWith: [...banner.composition.composesWith, 'title'] },
     figmaProperties: { ...banner.figmaProperties!, texts: bannerTexts, booleans: { ...banner.figmaProperties!.booleans, title: { part: 'titleCell', default: true }, icon: { part: 'glyphCell', default: true } } },
     anatomy: { ...banner.anatomy!, parts: { ...bannerParts, toneGlyph: tone, bodyText: { ...bodyText, wrap: true }, content: { ...column, children: ['titleCell', 'bodyRow', 'body content', 'actions'] }, ...titleRow({
       row: { name: 'container', ...bar } as never,
@@ -50433,7 +50486,7 @@ arm: {
   }
   ok(pagOff.length === 0,
     `#2665 calls 4, 6 and 16, Q414 A pagination contents: numbered is the item's own previous and next cells (unlabeled) around a native items slot (at least one, Pagination.Item preferred and preferred-only, Q394 A) of 1 … 4 [5] 6 … 10, the current page in the row's style; compact the same cells around "Page 5 of 10" in label default and text/primary; simple the labeled previous and next cells, built at 428px; no Neutral button family nested; every nested size follows the row's and prev and next expose their state (${pagOff.length} off — ${pagOff.slice(0, 1).join('; ') || 'none'})`);
-  ok(pagDef.summary === 'Moves between pages of a long list or set of results, and shows which page is open. Size applies to the items you haven\'t edited. After editing an item, select the items and set their size.' && pagDef.category === 'navigation'
+  ok(pagDef.summary === 'Moves between pages of a long list or set of results, and shows which page is open.' && pagDef.category === 'navigation'
     && JSON.stringify(pagDef.aliases) === JSON.stringify(['pager', 'pagination-nav', 'page-controls']) && pagDef.props.find((p) => p.name === 'label')?.default === 'Pagination',
     `#2665 call 16 pagination: the approved summary and the items-size note (#4552), category navigation, aliases pager, pagination-nav and page-controls, and the nav label "Pagination" (got ${pagDef.category}, ${JSON.stringify(pagDef.aliases)})`);
   // Call 9 A and call 12 A, in the code contract: an end keeps previous and next in place with aria-disabled, never
@@ -50516,14 +50569,14 @@ arm: {
   }).map((p) => `${planComponentName(p)}: ${JSON.stringify({ w: (p.root as TN).placementWidth, fills: (p.root as TN).paints?.fills, fx: (p.root as TN).effectStyle, b: (p.root as TN).bound })}`);
   ok(cardBad.length === 0, `#2668 toast card: 360 wide hugging its height, inverse.background.primary with no border, shadow/lg, radius/xl, padding 8/16/8, 8 to the controls (calls 9 A, 11 A)${cardBad.length ? ` — WRONG: ${cardBad[0]}` : ''}`);
 
-  // THE GLYPH (call 3): success only, a circled check on inverse.icon.success, 20px, 12px from the message; neutral none.
+  // THE GLYPH (call 3; solid since #5483, owner decision 6 A): success only, a circled check on inverse.icon.success, 20px, 12px from the message; neutral none.
   const glyphBad = plans.filter((p) => {
     const r = p.root as TN, icon = find(r, 'successGlyph'), content = find(r, 'content');
     const success = (p.coord as Record<string, string>).intent === 'success';
-    return success ? !(icon && icon.nestTarget === 'icon/status-success' && icon.descendantFills === 'color/inverse/icon/success' && icon.bound?.width === 'icon/size/sm' && content?.bound?.itemSpacing === 'space/150')
+    return success ? !(icon && icon.nestTarget === 'icon/status-success-solid' && icon.descendantFills === 'color/inverse/icon/success' && icon.bound?.width === 'icon/size/sm' && content?.bound?.itemSpacing === 'space/150')
       : !!icon || all(r).some((n) => /^icon\//.test(n.nestTarget ?? ''));
   }).map(planComponentName);
-  ok(glyphBad.length === 0, `#2668 toast glyph: success shows status-success on inverse.icon.success at icon.size.sm, 12px from the message; neutral shows no glyph (call 3 A)${glyphBad.length ? ` — WRONG: ${glyphBad.join(', ')}` : ''}`);
+  ok(glyphBad.length === 0, `#2668 #5483 toast glyph: success shows status-success-solid, Banner's glyph, on inverse.icon.success at icon.size.sm, 12px from the message; neutral shows no glyph (call 3 A)${glyphBad.length ? ` — WRONG: ${glyphBad.join(', ')}` : ''}`);
 
   // THE MESSAGE: inverse.text.primary, wrapping, the "Status message" placeholder. Its size is #3165's arm, below.
   const msgBad = plans.filter((p) => { const m = find(p.root as TN, 'message'); return !(m && m.paints?.fills === 'color/inverse/text/primary' && m.layoutGrow === 1); }).map(planComponentName);
@@ -51350,7 +51403,7 @@ arm: {
     '  content row MAX/MIN',
     '    message "Status message"',
     '    glyphCell row CENTER/CENTER',
-    '      successGlyph -> icon/status-success',
+    '      successGlyph -> icon/status-success-solid',
   ]);
   // The cells line up under their label at the right, and keep their order, because a code reads left to right.
   expectTree('Code input', memberOf(rtlSet(defOf('code-input')), 'status=default', 'size=medium', 'state=rest'), [
@@ -55938,7 +55991,7 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   // usedBy, for the icons a component draws, holds or sets on a nested button: typed from the defs as read.
   const USED_BY: Record<string, string[]> = {
     'status-danger': ['field-message', 'step-item'],
-    'status-info-solid': ['banner'], 'status-success-solid': ['banner'], 'status-warning-solid': ['banner'], 'status-danger-solid': ['banner'],
+    'status-info-solid': ['banner'], 'status-success-solid': ['banner', 'toast'], 'status-warning-solid': ['banner'], 'status-danger-solid': ['banner'],
     clear: ['search-field'],
     close: ['banner', 'dialog', 'popover', 'tag', 'toast'],
     minus: ['_accordion-indicator', 'checkbox-control', 'counter'],
@@ -56690,6 +56743,23 @@ import { FILE_FACTS_FORMAT, type FileFactsReport } from './file-facts';
   const offAxis = nestedStates.filter((n) => !n.onAxis);
   ok(['decrement', 'increment'].every((id) => nestedStates.some((n) => n.id === id)) && offAxis.length === 0,
     `#4204 Counter's designer-set button state names a value on the nested button's state axis (${offAxis.map((n) => `${n.id}: "${n.word}" not in ${n.values}`).join('; ') || `${nestedStates.length} hold`})`);
+}
+
+// #4204, from the reviews of its two PRs: three lines gave a reason their own component contradicts. No gate can judge a
+// reason, so each is held here against the fact it got wrong. Mutations: Toast's "too briefly" reason back → `toast reason`;
+// Focus ring's "Every component" back → `focus-ring claim`.
+{
+  const at = (id: string) => componentDefs.find((d) => d.id === id)!;
+  // A toast with an action has no timer, so time is never the reason against a second one.
+  const second = at('toast').docs.dont.find((l) => l.startsWith('Add more than one action')) ?? '';
+  const untimed = (at('toast').anatomy!.codeOnly ?? []).some((c) => c.description.startsWith('timing, with an action — no timer.'));
+  ok(untimed && second === 'Add more than one action — a choice between actions belongs in a dialog',
+    `#4204 toast reason: a toast with an action stays until it is used or closed, so its limit of one is not about time (no timer ${untimed}; "${second}")`);
+  // The fields draw their own focus edge, so no line on the ring says every focusable component nests it.
+  const drawsItsOwn = ['text-field', 'textarea', 'select', 'code-input-cell'].filter((id) => !Object.values(at(id).anatomy!.parts).some((p) => (p as { nests?: string }).nests === 'focus-ring'));
+  const ring = at('focus-ring'), claims = [ring.ai.whenToUse, ring.docs.usage ?? ''].filter((t) => /\b(?:every|all|any)\b[^.]*\bfocus/i.test(t));
+  ok(drawsItsOwn.length === 4 && claims.length === 0 && /other than a field/.test(ring.ai.whenToUse),
+    `#4204 focus-ring claim: the fields draw their own edge (${drawsItsOwn.join(', ')}), so the ring's guidance leaves them out (${claims.map((t) => `"${t.slice(0, 60)}"`).join(' | ') || 'none claims all'})`);
 }
 
 // #4193 decision 1 (owner, 2026-11-19): each lever's ⓘ in the UI is one line of at most 90 characters (voice standard
@@ -57695,6 +57765,9 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     'tag.label': 'the label wraps and the tag grows taller in code; the design file holds one line of placeholder text (codeOnly: text expansion)',
     'divider.label': 'the lines shorten first, then the label wraps in code; the design file hugs the one word (codeOnly: text expansion)',
     'link.label': 'the link wraps across lines in code; the design file shows one line (codeOnly: text expansion)',
+    'nav-item.label': 'a vertical label wraps to two lines in code, and a horizontal one when it is wider than its row; the design file holds one line of placeholder text (codeOnly: text expansion)',
+    'step-item.label': 'a step name wraps onto a second line in code; the design file holds one line of placeholder text (codeOnly: text expansion)',
+    'tooltip.label': 'the text wraps at 240px in code; the design file draws the bubble hugging one line (codeOnly: the maximum width)',
   };
   const overflowOff: string[] = [];
   const admissionsUsed = new Set<string>();
@@ -57779,11 +57852,10 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   // with `anyOf`, or a native slot box. Each needing prop has an entry; each slot box is named by a region, or holds the
   // items of an `items` entry (its `preferred` meets the prop's `anyOf`). The defs not modeled yet are listed here: a
   // listed def that now has a model fails, as does one that needs none, and the list may not grow past its ceiling.
-  const NOT_YET_MODELED = [
-    'pagination-item', 'pagination', 'progress', 'slider', 'code-input', 'nav-item', 'step-item', 'steps', 'menu-item', 'tooltip',
-  ];
+  // The last two wait for one owner answer each on #5072: what a long Progress value does, and a long Menu item shortcut.
+  const NOT_YET_MODELED = ['progress', 'menu-item'];
   /** Lower it with the list; it never rises. Raising it means a def was added without a model. */
-  const NOT_YET_MODELED_CEILING = 10;
+  const NOT_YET_MODELED_CEILING = 2;
   /** TEXT properties keyed on a boolean prop: the glyph a toggle draws, not content a person writes, and no kind fits a
    *  boolean. Literal, each with its reason; one that stops being a boolean-backed text fails as stale. */
   const MARKER_TEXTS: Record<string, string> = {
@@ -57794,8 +57866,17 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
    *  that is gone, fails as stale. */
   const BOXES_WITHOUT_ENTRY: Record<string, string> = {
     'banner.body content': 'the rich form of `children`, off by default; a prop takes one entry, and its text form carries the length',
+    'pagination.items': 'the page cells, built from `count` and `page`; no prop holds them, and each cell states its own model',
+    'code-input.items': 'the cells, one for each character of `length`; no prop holds them, and each cell states its own model. The owner chose to leave it unmodeled',
+  };
+  /** TEXT properties whose prop no content kind fits, as `MARKER_TEXTS` is for a boolean. Literal, each with its reason; one
+   *  whose entry now exists, or that is no longer such a text, fails as stale. */
+  const TEXTS_WITHOUT_KIND: Record<string, string> = {
+    'pagination.getStatusText': 'a function that returns "Page 5 of 10"; no kind fits a function',
+    'slider.milestones': 'an array of numbers, or of numbers with labels; no kind fits a list that is not a slot',
   };
   const boxAdmitted = new Set<string>();
+  const textAdmitted = new Set<string>();
   const incomplete: string[] = [];
   let neededChecked = 0;
   for (const d of componentDefs) {
@@ -57804,11 +57885,14 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
       if (t.figmaOnly) return false;
       const key = `${d.id}.${k}`;
       if (MARKER_TEXTS[key] && d.props.find((p) => p.name === k)?.type === 'boolean') { markerUsed.add(key); return false; }
+      if (TEXTS_WITHOUT_KIND[key] && !cm?.[k] && /^(function|Array<)/.test(d.props.find((p) => p.name === k)?.type ?? '')) { textAdmitted.add(key); return false; }
       return true;
     }).map(([k]) => k);
     const slots = d.props.filter((p) => p.type === 'slot' && Array.isArray(p.anyOf) && p.anyOf.length);
     const boxes = Object.entries((d.anatomy?.parts ?? {}) as Record<string, { contentSlot?: true; preferred?: readonly string[] }>).filter(([, p]) => p.contentSlot);
-    const needs = texts.length + slots.length + boxes.length > 0;
+    // A def whose only content is an admitted box (Code input's cells) needs no model of its own.
+    if (!cm) for (const [box] of boxes) if (BOXES_WITHOUT_ENTRY[`${d.id}.${box}`] && !slots.length) boxAdmitted.add(`${d.id}.${box}`);
+    const needs = texts.length + slots.length + boxes.filter(([box]) => !!cm || !boxAdmitted.has(`${d.id}.${box}`)).length > 0;
     const listed = NOT_YET_MODELED.includes(d.id);
     if (listed) {
       if (cm) incomplete.push(`${d.id} has a content model and is still listed as not modeled: remove it from NOT_YET_MODELED`);
@@ -57832,6 +57916,8 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     `#822 content model: every def with content props is modeled or listed, and the list only shrinks (${neededChecked} entries checked, ${NOT_YET_MODELED.length} defs listed, ceiling ${NOT_YET_MODELED_CEILING}; off: ${[...incomplete, ...unknownListed.map((id) => `${id} is listed and not registered`), ...Object.keys(MARKER_TEXTS).filter((k) => !markerUsed.has(k)).map((k) => `${k} is an admitted marker text that is no longer a boolean-backed TEXT property`)].join('; ') || 'none'})`);
   const staleBoxes = Object.keys(BOXES_WITHOUT_ENTRY).filter((k) => !boxAdmitted.has(k));
   ok(staleBoxes.length === 0, `#5072 every slot box admitted with no entry still needs its admission (stale: ${staleBoxes.join(', ') || 'none'})`);
+  const staleTexts = Object.keys(TEXTS_WITHOUT_KIND).filter((k) => !textAdmitted.has(k));
+  ok(staleTexts.length === 0, `#5072 every TEXT property admitted because no kind fits its prop still needs its admission (stale: ${staleTexts.join(', ') || 'none'})`);
   ok(NOT_YET_MODELED.length === NOT_YET_MODELED_CEILING,
     `#822 content model: the not-modeled ceiling follows the list down (${NOT_YET_MODELED.length} listed, ceiling ${NOT_YET_MODELED_CEILING}: lower the ceiling to the list's length)`);
 
@@ -57891,6 +57977,24 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     return [...new Set([...Object.keys(want), ...Object.keys(got)])].filter((k) => JSON.stringify(got[k]) !== JSON.stringify(want[k])).map((k) => `${id}.${k}: ${JSON.stringify(got[k])}`);
   });
   ok(batch4Off.length === 0, `#5072 batch 4, the navigation, message and panel defs state what their props hold (${Object.keys(BATCH4).length} defs; off: ${batch4Off.join('; ') || 'none'})`);
+
+  // ---- #5072 batch 5, the last. Typed here from the defs' prose, as batch 4: a page number keeps one
+  // line, and a navigation label, a step name and a tooltip wrap.
+  // Mutation: any one of these entries changed -> its own `def.prop` is named.
+  const BATCH5: Record<string, Record<string, unknown>> = {
+    'pagination-item': { label: { kind: 'text', overflow: 'grow' }, page: { kind: 'number' }, href: { kind: 'url' }, previousLabel: { kind: 'text', overflow: 'grow' }, nextLabel: { kind: 'text', overflow: 'grow' } },
+    pagination: { count: { kind: 'number' }, page: { kind: 'number' } },
+    slider: { value: { kind: 'number' }, defaultValue: { kind: 'number' }, min: { kind: 'number' }, max: { kind: 'number' } },
+    'nav-item': { label: { kind: 'text', budget: { unit: 'words', target: 3 }, overflow: 'wrap' }, href: { kind: 'url' }, count: { kind: 'number' } },
+    'step-item': { label: { kind: 'text', overflow: 'wrap' }, href: { kind: 'url' } },
+    steps: { items: { kind: 'items', overflow: 'stack' } },
+    tooltip: { label: { kind: 'text', overflow: 'wrap' } },
+  };
+  const batch5Off = Object.entries(BATCH5).flatMap(([id, want]) => {
+    const got = cmOf(byId(id)) ?? {};
+    return [...new Set([...Object.keys(want), ...Object.keys(got)])].filter((k) => JSON.stringify(got[k]) !== JSON.stringify(want[k])).map((k) => `${id}.${k}: ${JSON.stringify(got[k])}`);
+  });
+  ok(batch5Off.length === 0, `#5072 batch 5, the paging, slider, navigation, step and tooltip defs state what their props hold (${Object.keys(BATCH5).length} defs; off: ${batch5Off.join('; ') || 'none'})`);
 
   // ---- The join: the emitted model completes each entry from the def's own fields. Literals from the defs' prose:
   // Tabs holds one to six Tab items; Dialog's title is required; Breadcrumbs holds at least two items, with no ceiling.
@@ -58156,7 +58260,10 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
       /on the ellipsis icon and on the chevrons/, /the ellipsis shows the three-dot icon/,
       /Show one page number, the ellipsis, or previous/, /an ellipsis read aloud as/,
       /^The ellipsis gets its own text part/, /the ellipsis becomes the decorative more-horizontal icon/,
-      /marks the current one, places the ellipses, and sets previous/, /^Let Pagination set the current page and the ellipses$/),
+      /marks the current one, adds an ellipsis for each gap, and sets previous/, /^Let Pagination set the current page and each ellipsis$/,
+      // #4204: the cell is called the ellipsis everywhere, where some lines said "the gap marker".
+      /^One pagination cell: a page number, the ellipsis \(…\) for hidden pages, or previous or next/, /a page number, the ellipsis, three dots that stand for two or more hidden pages/,
+      /^The ellipsis is decorative: it does not respond to the pointer/, /^The ellipsis, three dots, decorative and hidden from screen readers/, /which adds the pages, the ellipsis, previous and next/),
     ...admit('tabs', 'the panels of the tabs that are not selected, not text', /^selecting a tab shows its panel in place and hides the rest, without changing the page/),
     ...admit('nav-item', 'a length limit for whoever writes the label: a longer one is rewritten, not cut off', /^A vertical item wraps to two lines at most, then the label is rewritten\.$/, /^vertical labels wrap to two lines at most\.$/),
     ...admit('textarea', 'names the native maxlength attribute that silently cuts pasted input, as the rejected option; not displayed text', /^Never the native hard maxlength, which silently truncates pasted overflow with no signal/, /the native maxlength attribute, which is one line of code and silently truncates pasted overflow/),
@@ -58180,7 +58287,6 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
     ...admit('tag', HISTORY, /the earlier guidance, an ellipsis paired with a title or tooltip, left the full text unreachable/),
     ...admit('breadcrumb-item', HISTORY, /^It was cut off at 240px, with no way to read the rest/),
     ...admit('wallet-button', NUMERIC, /^height ÷ 2 under Pill, clamped for Google Pay/, /radius option \(clamped for Google Pay, below\)/, /radius\.capsule, clamped to half the height/),
-    ...admit('checkbox-control', NUMERIC, /the per-rung clamped corner/),
     ...admit('checkbox-row', NUMERIC, /recomputes the clamp from the brand's own `radius\.sm`/),
     ...admit('field-label', NUMERIC, /the next sibling in the row right after the clamped box/),
     ...admit('toast', NUMERIC, /never less than 5000ms \(a shorter value is clamped\)/),
@@ -58374,7 +58480,7 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   const text = (id: string) => JSON.stringify(componentDefs.find((d) => d.id === id) ?? null);
   const CASES: { id: string; why: string; has?: string[]; lacks?: string[] }[] = [
     { id: 'text-field', why: '#4530 text-field marks a combobox, a number field and a date picker as not built yet',
-      has: ['(a date picker, not built yet)', '(a number field, not built yet)', 'or a combobox, not built yet)', '(a combobox, not built yet \u2014 the moment'] },
+      has: ['(a date picker, not built yet)', '(a number field, not built yet)', 'or a combobox, not built yet)', '(a combobox, not built yet \u2014 a suggestion list makes it a combobox'] },
     { id: 'progress', why: '#4530 progress marks a meter as not built yet', has: ['That is a meter, which is not built yet', '(a meter, not built yet)'] },
     { id: 'list-item', why: '#4530 list-item names Select for a choice, not an unbuilt listbox', has: ['a choice the user makes (Select)'], lacks: ['a listbox'] },
     { id: 'textarea', why: '#4530 textarea describes the composer generically', has: ['its own specialization, a message composer'], lacks: ['MessageComposer', 'ChatInput'] },

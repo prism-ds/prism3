@@ -46,7 +46,7 @@ export const steps: ComponentDef = {
   category: 'navigation',
   status: 'draft',
   tileGlyph: TILE_GLYPHS['steps'],
-  summary: 'A person\'s place in a fixed sequence of steps. Size and orientation apply to the items you haven\'t edited. After editing an item, select the items and set their size and orientation.',
+  summary: 'A person\'s place in a fixed sequence of steps.',
   description:
     'Shows where a person is in a fixed sequence of steps, such as a checkout. Each step has a numbered disc and a name, joined to the next by a line. Complete steps show a check and can link back; the current step is filled; steps not started yet are outlined and never links, so they do not read as reachable. A step can also show an error. The row runs across or down, and where the row does not fit it becomes the vertical list.',
 
@@ -175,6 +175,12 @@ export const steps: ComponentDef = {
 
   content: {
     labelPattern: 'Each step is a short noun phrase in sentence case, such as Shipping, Payment, Review. The landmark label names the flow, such as Checkout steps.',
+  },
+
+  // #5072 (batch 5; names approved 2026-12-07 on #5078). Where the row does not fit, the vertical list replaces it
+  // (the `responsive` prop; owner decision 2026-12-23, #6036), which is `stack`.
+  contentModel: {
+    items: { kind: 'items', overflow: 'stack' },
   },
 
   docs: {
