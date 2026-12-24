@@ -34503,6 +34503,50 @@ for (const theme of ['light', 'dark']) {
 }
 } // 5262
 
+if (runs('6118')) {
+console.log(`\n#6118 — a failed step is not counted as done, on the receipt and in History\n${'='.repeat(78)}`);
+// A run that applies the theme, then fails to build Tag: two steps, one done. EXPECTED is typed here.
+// MUTATIONS, each → its arm, by name: `'bad'` counted by `receiptOf` (shell/update-file.ts) → the receipt's; counted by
+// `result` (shell/activity.ts) → History's.
+for (const theme of ['light', 'dark']) for (const w of [1280, 760, 380]) {
+  const where = `6118 figma ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900, scale: SHOTS ? 2 : 1 });
+  let step = 'the run';
+  try {
+    const file = { type: 'file-sets', present: [], setUp: true, queued: ['tag'] };
+    await postMsg(page, file);
+    await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
+    await hooks.need(page, '[data-p3="update-drawer"]', WAIT);
+    await postMsg(page, file);
+    await hooks.need(page, '[data-p3="update-add-row"]', WAIT);
+    await hooks.click(itemToggle(page, 'theme'), WAIT);
+    await postMsg(page, file);
+    await settle(page);
+    await hooks.click(page.locator('[data-p3="update-go"]'), WAIT);
+    await postMsg(page, { type: 'apply-result', ok: true, headline: 'ok', summary: 'ok', lines: [] });
+    await settle(page);
+    await postMsg(page, { type: 'component-result', ok: false, completed: false, headline: '✗ write failed', summary: 'write failed', lines: ['write failed'] });
+    await hooks.need(page, '[data-p3="update-receipt-sub"]', WAIT);
+    await settle(page);
+    if (SHOTS) await page.screenshot({ path: join(SHOTS, `6118-${w}-${theme}.png`) });
+    const r = await page.evaluate(() => ({ sub: document.querySelector('[data-p3="update-receipt-sub"]')?.textContent, rows: [...document.querySelectorAll('[data-p3="update-receipt-row"]')].map((x) => [x.querySelector('.p3-upd-setname')?.textContent, x.querySelector('[data-p3="update-receipt-word"]')?.textContent]) }));
+    ok(r.rows.length === 2 && r.rows[1][0] === 'Tag' && r.rows[1][1] === 'Failed', `${where}: premise: the theme was applied and Tag failed (${JSON.stringify(r)})`);
+    ok(/^1 of 2 done/.test(r.sub ?? ''), `${where}: the receipt counts the finished step alone, "1 of 2 done" (${JSON.stringify(r.sub)})`);
+    step = 'History';
+    await hooks.click(page.locator('[data-p3="update-tab-history"]'), WAIT);
+    await settle(page);
+    const receipt = page.locator('[data-p3="history-receipt-sub"]');
+    if (!await receipt.count()) await hooks.click(page.locator('[data-p3="activity-op"][data-op="update"] [data-p3="op-head"]').first(), WAIT);
+    await hooks.need(page, '[data-p3="history-receipt-sub"]', WAIT);
+    const h = await receipt.first().textContent();
+    ok(/^1 of 2 done/.test(h ?? ''), `${where}: History's receipt counts it the same (${JSON.stringify(h)})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 6118
+
 if (runs('6014')) {
 console.log(`\n#6014, #6015, #6016 — a Stop pressed during the second check, a clean-up that failed or was refused, and style guides that couldn't be read\n${'='.repeat(78)}`);
 // The host is played here in the order `main.ts` posts. EXPECTED is typed: the DRAFT words and what the panel may post.
