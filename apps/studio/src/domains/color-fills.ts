@@ -55,8 +55,9 @@ import type { BlockKey } from '../state/component-groups';
 import { leverHook } from '../levers/controls';
 import { modeLabel } from '../shell/preview';
 import { glyph, h, hook } from '../shell/dom';
-import { choice, infoTip, inlineConfirm, jumpLabel, leverBlock, leverOf, onCommitted, promoteLever, paintSwatch, selectField, setText, switchButton, tokenLabel, type LeverBlock, keepFocus, markRefused } from '../ui/lever-kit';
+import { choice, infoTip, inlineConfirm, jumpLabel, leverBlock, leverOf, onCommitted, promoteLever, paintSwatch, selectField, setText, switchButton, plainLabel, type LeverBlock, keepFocus, markRefused } from '../ui/lever-kit';
 import { noteSectionEdit, scrollToStart } from '../preview/follow-edit';
+import { tokenNote } from '../ui/token-line';
 import { fmtRatio, stepPicker, worstRatio, type StepPickerOpts } from '../ui/step-picker';
 
 const PAGE = (DOMAINS.find((d) => d.id === 'color') as { subpages: readonly PageData[] }).subpages.find((p) => p.id === 'fills')!;
@@ -81,6 +82,14 @@ const GRADIENTS_OFF = {
 
 /** Something drawn that search can hide and a refusal can mark. */
 type Item = { el: HTMLElement; said: string; key: string; block?: LeverBlock; refmark?: HTMLElement };
+
+/** A row's name on its own, away from its section's title: "Primary border", "Danger icon, inverse". */
+const pickerName = (r: FillRow): string => {
+  const kind = /(?:^|\.)(border|icon)\./.exec(r.role)?.[1];
+  return `${r.label.replace(/^(\w+)/, kind ? `$1 ${kind}` : '$1')}${r.role.startsWith('inverse.') && !/inverse/.test(r.label) ? ', inverse' : ''}`;
+};
+/** The plain name of the text color an icon follows, as it reads inside a sentence. */
+const plainNameOf = (role: string): string => { const l = [...TEXT_ROWS, ...FILL_ROWS].find((r) => r.role === role)?.label ?? role; return l.charAt(0).toLowerCase() + l.slice(1); };
 
 /** The hook a fill or text row carries for `role`, and its picker button's. */
 const rowHook = (role: string): string => `fill-row-${role.replace(/\./g, '-')}`;
@@ -144,7 +153,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
      *  picker under the row while it is open. `key` is the picker's slot in `openRole`. `info` adds the row's own
      *  info button beside its name, its note drawn under the row (QA-B6). */
     const surfRow = (o: { key: string; id: string; hk: string; label: string; token: string | null; rowRole: string; hex: string; now: string;
-      full?: string; follows?: string | null; info?: string; picker: Omit<StepPickerOpts, 'modeLabel' | 'onClose' | 'role'> & { role?: string } }): HTMLElement => {
+      full?: string; follows?: string | null; info?: string; picker: Omit<StepPickerOpts, 'modeLabel' | 'onClose' | 'name' | 'token'> }): HTMLElement => {
       const wrap = h('div', 'p3-fillrow-wrap');
       // Every row is the one grid: swatch, name, and the picker on the right (#2179: the contrast floor's picker sat
       // under its name).
@@ -153,7 +162,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
       const sw = h('span', 'p3-fill-sw');
       sw.dataset.content = '';
       sw.style.background = o.hex;
-      // The name with its token under it is the shared `tokenLabel` (QA-B2, #2041), a `label` for the button. A row with
+      // The name with its token under it is the shared `plainLabel` (QA-B2, #2041), a `label` for the button. A row with
       // its own info button (the contrast floor, a setting with no token) keeps a wrapper: its label first, the button
       // beside it.
       let nm: HTMLElement;
@@ -170,7 +179,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
           line.append(t.button);
         }
         nm.append(line);
-      } else nm = tokenLabel(o.token, o.label, o.id);
+      } else nm = plainLabel(o.token, o.label, o.id);
       const btn = hook(h('button', 'p3-btn p3-btn-page p3-pick'), o.hk);
       btn.type = 'button';
       btn.id = o.id;
@@ -193,7 +202,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
       wrap.append(row);
       if (tip) wrap.append(tip);
       if (open) {
-        const pk = stepPicker({ role: o.token ?? o.label, ...o.picker, modeLabel: modeLabel(currentMode),
+        const pk = stepPicker({ name: o.label, ...(o.token ? { token: `color.${o.token}` } : {}), ...o.picker, modeLabel: modeLabel(currentMode),
           onClose: () => { openRole = null; render(); root.querySelector<HTMLElement>(`#${o.id}`)?.focus(); } });
         wrap.append(pk.el);
         pickers.set(o.key, pk.focusCurrent);
@@ -342,7 +351,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
       home?.scrollIntoView({ block: 'start' });
       home?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus({ preventScroll: true });
     };
-    el.append(sw, tokenLabel(RAISED_ROLE, RAISED_COPY.label), go);
+    el.append(sw, tokenNote(RAISED_ROLE, RAISED_COPY.label), go);
     const wrap = h('div', 'p3-fillrow-wrap');
     wrap.append(el);
     return { el: wrap, said: `${RAISED_COPY.label} ${RAISED_ROLE} ${lever} raisedSurface`.toLowerCase(), key: `row:${RAISED_ROLE}` };
@@ -367,7 +376,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     const n = parseInt(r.hex.slice(1), 16);
     wsh.style.background = `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${r.alpha ?? 1})`;
     sw.append(wsh);
-    const nm = tokenLabel(SCRIM_ROLE, 'Scrim');
+    const nm = tokenNote(SCRIM_ROLE, 'Scrim');
     const read = hook(h('span', 'p3-fill-read', `${primitive} · ${opacity}%`), 'scrim-readout');
     read.title = 'A translucent wash has no ramp step to swap in — a step of the neutral ramp is opaque, and would replace the wash rather than retint it.';
     el.append(sw, nm, read);
@@ -411,7 +420,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
       rm.setAttribute('aria-label', `Remove glass fill ${name}`);
       rm.append(glyph('x'));
       rm.onclick = () => edit('glassRoles', () => removeGlassRole(name));
-      head.append(sw, hook(tokenLabel(token, glassLabel(name)), 'glass-role-name'), rm);
+      head.append(sw, hook(tokenNote(token, glassLabel(name)), 'glass-role-name'), rm);
       const ctl = h('div', 'p3-glassctl');
       const src = selectField(`p3-glass-src-${i}`, `${glassLabel(name)} color`, 'glass-role-source', (v) => edit('glassRoles', () => setGlassSource(name, v)));
       const cur = sourceOf(g);
@@ -521,7 +530,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     const n = parseInt(r.hex.slice(1), 16);
     wsh.style.background = `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${r.alpha ?? 1})`;
     sw.append(wsh);
-    el.append(sw, tokenLabel(role, label), hook(h('span', 'p3-fill-read', `${primitive} · ${opacity}%`), `${prefix}-readout`));
+    el.append(sw, tokenNote(role, label), hook(h('span', 'p3-fill-read', `${primitive} · ${opacity}%`), `${prefix}-readout`));
     return el;
   };
 
@@ -568,7 +577,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     const sw = h('span', 'p3-fill-sw');
     sw.dataset.content = '';
     paintSwatch(sw, transparent ? null : res);
-    const nm = tokenLabel(r.role, r.label);
+    const nm = (locked ? tokenNote : plainLabel)(r.role, r.label);
     const btn = hook(h('button', 'p3-btn p3-btn-page p3-pick'), 'fill-pick');
     btn.type = 'button';
     btn.id = `p3-pick-${r.role.replace(/\./g, '-')}`;
@@ -576,7 +585,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     // No picker is drawn open over a derived mode's read-only panel (N-3 A).
     const open = openRole === r.role && !locked && !isDerived(mode);
     btn.setAttribute('aria-expanded', String(open));
-    const now = follows !== null ? `Follows ${follows}` : transparent ? 'Transparent' : `${ov !== undefined ? 'Override' : 'Auto'} · ${atName}`;
+    const now = follows !== null ? `Follows ${plainNameOf(follows)}` : transparent ? 'Transparent' : `${ov !== undefined ? 'Override' : 'Auto'} · ${atName}`;
     btn.append(h('span', 'p3-btn-label', now));
     if (shownRatio !== null) {
       const rr = h('small', 'p3-pick-ratio', fmtRatio(shownRatio));
@@ -604,7 +613,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     if (open) {
       const key = `row:${r.role}`;
       const pk = stepPicker({
-        role: r.role,
+        name: pickerName(r), token: `color.${r.role}`,
         modeLabel: modeLabel(mode),
         palettes: [{ palette, steps: (theme.palettes.find((p) => p.palette === palette)?.steps ?? []).map((s) => ({ key: s.key, hex: s.hex })) }],
         current: transparent || wash || !at || at.palette !== palette ? null : { palette, step: at.step },
@@ -630,7 +639,7 @@ export const mountFillsLevers = (host: HTMLElement, cleanups: (() => void)[]): v
     const sw = h('span', 'p3-fill-sw');
     sw.dataset.content = '';
     paintSwatch(sw, res);
-    const nm = tokenLabel(role, label);
+    const nm = tokenNote(role, label);
     const at = stepOfPath(res.path);
     el.append(sw, nm, hook(h('span', 'p3-fill-read', at ? `${at.palette} ${at.step}` : (res.path ?? '')), 'focus-readout'));
     const wrap = h('div', 'p3-fillrow-wrap');

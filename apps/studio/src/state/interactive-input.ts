@@ -248,8 +248,8 @@ export const interactiveRowsFor = (col: string, paletteKey: string): Interactive
   row(`${p}.overlay.pressed`, 'Overlay wash', 'Pressed', 'neutral', 'readout');
   row(`${p}.subtle-fill.hover`, 'Tinted wash', 'Hover', paletteKey, 'readout');
   row(`${p}.subtle-fill.pressed`, 'Tinted wash', 'Pressed', paletteKey, 'readout');
-  row(`${p}.on-fill`, 'On-fill text', 'On-fill text', 'neutral', 'override');
-  row(`${inv}.on-fill`, 'On-fill text · inverse', 'On-fill text · inverse', 'neutral', 'override');
+  row(`${p}.on-fill`, 'Label on fill', 'Label on fill', 'neutral', 'override');
+  row(`${inv}.on-fill`, 'Label on fill · inverse', 'Label on fill · inverse', 'neutral', 'override');
   return out;
 };
 /** The link rows: each family's resting link (the family pin), in the legacy Links section's order. */

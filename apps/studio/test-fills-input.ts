@@ -615,7 +615,7 @@ ok(F.PAIR_ICONS_CONFIRM.body(2) === 'This removes 2 custom icon colors. Icons wi
 const mutedLabels = ALL_ROWS.filter((r) => /muted/i.test(r.label)).map((r) => `${r.role} "${r.label}"`);
 ok(mutedLabels.length === 0, `no Surfaces & fills row says "muted" (Q57)${mutedLabels.length ? ` — ${mutedLabels.slice(0, 4).join(', ')}` : ''}`);
 const labelOf = (role: string): string | undefined => ALL_ROWS.find((r) => r.role === role)?.label;
-ok(labelOf('icon.brand-subtle') === 'Brand, subtle' && labelOf('text.brand-subtle') === 'Brand ink, subtle' && labelOf('inverse.icon.danger-subtle') === 'Danger, subtle',
+ok(labelOf('icon.brand-subtle') === 'Brand, subtle' && labelOf('text.brand-subtle') === 'Brand text, subtle' && labelOf('inverse.icon.danger-subtle') === 'Danger, subtle',
   `the subtle rows say "subtle" (Q57): ${JSON.stringify([labelOf('icon.brand-subtle'), labelOf('text.brand-subtle'), labelOf('inverse.icon.danger-subtle')])}`);
 
 // ── 6b. #2020, #2588: unpaired, no icon row is locked, though the engine still carries these icons from their text ───

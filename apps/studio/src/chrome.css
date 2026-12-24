@@ -1263,6 +1263,16 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-picker :is(.p3-btn, .p3-select):where(:not(:disabled, [aria-disabled="true"])):hover { border-color: var(--p3-field-edge-hover); }
 .p3-picker-head, .p3-picker-tools { display: flex; align-items: center; flex-wrap: wrap; gap: var(--p3-space-100); }
 .p3-picker-mode { color: var(--p3-text); }
+/* #5484 (Q-CT3 A): a setting's token at the foot of its picker, with Copy. The name breaks anywhere rather than cut, so it
+   is whole at 380. "Copied" sits over the word it replaces, so the button keeps its width. */
+.p3-tokline { display: flex; align-items: center; justify-content: space-between; gap: var(--p3-space-100); padding-top: var(--p3-space-100); border-top: var(--p3-bw-hairline) solid var(--p3-line-1); }
+.p3-tokline-name { min-width: 0; overflow-wrap: anywhere; color: var(--p3-text-2); font-family: var(--p3-font-mono); font-size: var(--p3-fs-12); }
+.p3-tokcopy { position: relative; flex: none; min-width: calc(var(--p3-ctl-h) * 2); }
+.p3-tip > .p3-btn.p3-tokcopy { min-width: calc(var(--p3-ctl-h) * 2); color: var(--p3-inv-text); }
+.p3-tip:has(> .p3-tokcopy) { align-items: center; }
+.p3-tip > .p3-tokcopy > .p3-btn-label { text-decoration: underline; }
+.p3-tokcopy[data-copied] > .p3-btn-label { visibility: hidden; }
+.p3-tokcopy[data-copied]::after { content: attr(data-copied-text); position: absolute; inset: 0; display: grid; place-items: center; }
 .p3-picker-hint { margin: 0; color: var(--p3-text-2); font-size: var(--p3-fs-12); line-height: var(--p3-lh-cozy); }
 .p3-picker-pal { display: grid; gap: var(--p3-space-050); font-size: var(--p3-fs-12); color: var(--p3-text-2); }
 .p3-picker-pal-name { font-weight: var(--p3-fw-emphasis); }
@@ -1333,12 +1343,6 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
    rows apart is never the part cut: the easing roles all ellipsized to "motion.easing-ro…" at the plugin's 380. */
 .p3-fill-name > .p3-fill-tok:not(.p3-fill-tok-wrap) { direction: rtl; text-align: left; }
 .p3-fill-tok.p3-fill-tok-wrap { overflow: visible; white-space: normal; }
-/* #2217 (heading pass 2): a label stacked over its control, with nothing on its right, puts its token flush right on the
-   label's own line, and the token wraps under the label when the two do not fit; at the narrow tier it always does. */
-.p3-fill-name.p3-fill-name-online { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--p3-space-200); row-gap: var(--p3-space-025); }
-.p3-fill-name-online > .p3-fill-tok { margin-left: auto; }   /* physical: the name's box runs right to left (#4187), so its inline start is the right */
-.p3-frame[data-w="narrow"] .p3-fill-name.p3-fill-name-online { display: grid; }
-.p3-frame[data-w="narrow"] .p3-fill-name-online > .p3-fill-tok { margin-left: 0; }
 .p3-btn.p3-pick { min-width: 0; min-height: var(--p3-ctl-h); gap: var(--p3-space-100); justify-content: flex-start; padding: 0 var(--p3-space-150) 0 var(--p3-space-200); }
 /* QA-B5: the step's words take the room and start at the left, so the ratio and the caret sit at the far right. */
 .p3-btn.p3-pick > .p3-btn-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: left; }

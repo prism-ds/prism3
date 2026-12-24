@@ -3128,7 +3128,7 @@ s4eArm: for (const brand of BRANDS) {
 //     an edit's persisted override and its exported alias are literals worked out here from the step chosen.
 console.log(`\nColor › Surfaces & fills — the icon lock, and an edit in each new section reaching the export (S4d)\n${'='.repeat(78)}`);
 const ICONS_PAIRED = { prism3: true, aurora: false, harbor: true };
-const ICON_TWIN = (r) => r.replace(/(^|\.)icon\./, '$1text.');
+const ICON_TWIN = (r) => { const k = r.split('.').pop(); return k.startsWith('on-') ? `text on ${k.slice(3)}` : k.endsWith('-subtle') ? `${k.slice(0, -'-subtle'.length)} text, subtle` : `${k} text`; };
 const iconRowsAt = (page) => page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] [data-p3="icon-rows"] .p3-fillrow [data-p3="fill-pick"]')]
   .map((b) => ({ role: b.dataset.role, disabled: b.disabled, text: b.querySelector('.p3-btn-label')?.textContent ?? '' })));
 /** One edit per section S4d added or filled, in both modes: [mode, role, palette, step, section]. */
@@ -3155,7 +3155,7 @@ s4dArm: for (const brand of BRANDS) {
   ok(rows0.length === 21, `S4d ${brand}: the Icon section draws the 21 icon rows (read ${rows0.length})`);
   if (ICONS_PAIRED[b]) {
     const bad = rows0.filter((r) => !r.disabled || r.text !== `Follows ${ICON_TWIN(r.role)}`);
-    ok(bad.length === 0, `S4d ${brand}: paired, every icon row is disabled and reads "Follows text.X"${bad.length ? ` — ${bad.slice(0, 3).map((r) => JSON.stringify(r)).join(' | ')}` : ''}`);
+    ok(bad.length === 0, `S4d ${brand}: paired, every icon row is disabled and names its text color${bad.length ? ` — ${bad.slice(0, 3).map((r) => JSON.stringify(r)).join(' | ')}` : ''}`);
     const before = await inputAt(page);
     await hooks.click(page.locator('[data-p3="levers-pane"] [data-p3="icons-unpair"]'));
     await page.waitForFunction(() => !document.querySelector('[data-p3="levers-pane"] [data-p3="icons-unpair"]'), null, { timeout: 5000 }).catch(() => {});
