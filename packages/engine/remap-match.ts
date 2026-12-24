@@ -225,14 +225,14 @@ const wordsOf = (name: string): Set<string> =>
   new Set(name.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).map((w) => SAME[w] ?? w));
 const wordsShared = (old: Set<string>, name: string): number => { let n = 0; for (const w of wordsOf(name)) if (old.has(w)) n++; return n; };
 
-type Ranked = Candidate & { sum: number; tier: number; words: number; larger: number; order: number };
+type Ranked = Omit<Candidate, 'value'> & { sum: number; tier: number; words: number; larger: number; order: number };
 export const matchValue = (v: FoundValue, modes: Modes, targets: MatchTargets, settings: MatchSettings = MATCH_SETTINGS): Match => {
   const ix = indexOf(targets);
   if (v.was && ix.ids.has(v.was.id)) return { state: 'bound', pick: null, candidates: [] };
   const old = wordsOf(v.was?.name ?? '');
   const ranked: Ranked[] = [];
-  const offer = (t: { id: string; name: string }, tail: string, gap: Gap, tier: number, value: string | number | null = null): void => {
-    if (gap && (gap.exact || (settings.near !== 'off' && !exactOnly(tail)))) ranked.push({ id: t.id, name: t.name, difference: gap.difference, exact: gap.exact, value, sum: gap.sum ?? gap.difference, tier, words: wordsShared(old, tail), larger: typeof value === 'number' ? value : 0, order: ranked.length });
+  const offer = (t: { id: string; name: string }, tail: string, gap: Gap, tier: number, larger = 0): void => {
+    if (gap && (gap.exact || (settings.near !== 'off' && !exactOnly(tail)))) ranked.push({ id: t.id, name: t.name, difference: gap.difference, exact: gap.exact, sum: gap.sum ?? gap.difference, tier, words: wordsShared(old, tail), larger, order: ranked.length });
   };
   if (v.category === 'text' || v.category === 'effect') {
     const part = <T extends string | number>(p: T | null | Alias): T | null => (isAlias(p) ? resolve(ix, p.id, modes) as T | null : p);
@@ -250,7 +250,7 @@ export const matchValue = (v: FoundValue, modes: Modes, targets: MatchTargets, s
       if (!t.scopes.some((s) => s === 'ALL_SCOPES' || allowed.includes(s))) continue;
       const has = resolve(ix, t.id, modes);
       const tail = tailOf(t.name);
-      if (typeof v.value === 'string' && typeof has === 'string') { if (t.resolvedType === 'COLOR') offer(t, tail, colorGap(v.value, has, settings), tierOf(tail, v), has); }
+      if (typeof v.value === 'string' && typeof has === 'string') { if (t.resolvedType === 'COLOR') offer(t, tail, colorGap(v.value, has, settings), tierOf(tail, v)); }
       // A length only: motion's timings are numbers with every scope, because Figma refuses to narrow theirs.
       else if (typeof v.value === 'number' && typeof has === 'number' && t.resolvedType === 'FLOAT') {
         const capsule = v.category === 'radius' && v.value > CAPSULE && has >= CAPSULE;
@@ -263,7 +263,7 @@ export const matchValue = (v: FoundValue, modes: Modes, targets: MatchTargets, s
   const near = (a: number, b: number): number => (Math.abs(a - b) < 1e-6 ? 0 : a - b);
   ranked.sort((a, b) => Number(b.exact) - Number(a.exact) || near(far(a), far(b)) || near(a.sum, b.sum) || a.tier - b.tier
     || (settings.shared === 'first' ? 0 : b.words - a.words) || b.larger - a.larger || a.order - b.order);
-  const candidates = ranked.map(({ id, name, difference, exact, value }) => ({ id, name, difference, exact, value }));
+  const candidates = ranked.map(({ id, name, difference, exact }) => ({ id, name, difference, exact, value: ix.vars.has(id) ? resolve(ix, id, modes) : null }));
   const best = ranked[0];
   if (!best) return { state: 'none', pick: null, candidates };
   // The roles that can't be told apart from the best one by value and tier.
