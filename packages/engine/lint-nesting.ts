@@ -55,7 +55,7 @@ import { componentDefs } from './components/index';
 import { figmaAnatomySet, planComponentName, nestVariantMatch } from './anatomy-figma';
 import type { ComponentDef } from './component-schema';
 import { ICON_NAMES } from './icon-glyphs';
-import { COMPONENT_GLYPHS } from './component-glyphs';
+import { isComponentGlyph } from './component-glyph-names';
 
 type Edge = { from: string; part: string; to: string };
 
@@ -73,7 +73,7 @@ const glyphEdges: GlyphEdge[] = [];
 for (const def of componentDefs) {
   if (def.id === ICON) continue;
   for (const [part, p] of Object.entries(def.anatomy?.parts ?? {}))
-    if (p.kind === 'vector' && p.glyph && !p.glyph.includes('{') && !COMPONENT_GLYPHS[p.glyph] && (ICON_NAMES as readonly string[]).includes(p.glyph))
+    if (p.kind === 'vector' && p.glyph && !p.glyph.includes('{') && !isComponentGlyph(p.glyph) && (ICON_NAMES as readonly string[]).includes(p.glyph))
       glyphEdges.push({ from: def.id, part, to: ICON, glyph: p.glyph });
 }
 

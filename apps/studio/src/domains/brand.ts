@@ -37,6 +37,7 @@ import { arabic, landOnLanguages, setLandOnLanguages } from '../state/languages-
 import { languagesRow } from './languages';
 import type { PageLends } from '../preview/brand';
 import { scrollToStart } from '../preview/follow-edit';
+import { afterFrame } from '../ui/next-task';
 import { DOMAINS, LANGUAGES_TITLE, type PageData, type Section } from '../shell/pages';
 import { glyph, h, hook } from '../shell/dom';
 import { addRowButton, checkRow, inlineConfirm, leverBlock, leverOf, setText, stateLine, subLine, textField, toggleChip, type LeverBlock, keepFocus } from '../ui/lever-kit';
@@ -390,9 +391,10 @@ export const mountBrandLevers = (host: HTMLElement, cleanups: (() => void)[], le
     filter();
     if (focusKey && !root.querySelector('.p3-confirm')) again()?.focus({ preventScroll: true });
     // Arrived from Type's line to Languages, the last section: open on it, a frame later, once the pane holds the page.
+    // On the task after that frame, as Interactive's disabled colors land: no frame callback scrolls (#4465).
     if (landOnLanguages) {
       setLandOnLanguages(false);
-      requestAnimationFrame(() => {
+      afterFrame(() => {
         const title = root.querySelector<HTMLElement>(`#p3-lsec-brand-${PAGE.sections.findIndex((s) => s.title === LANGUAGES_TITLE)}-t`);
         if (!title) return;
         title.tabIndex = -1;
