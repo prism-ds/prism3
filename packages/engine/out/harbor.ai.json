@@ -314,7 +314,7 @@
       "when_to_use": "Panels / nested containers.",
       "avoid_when": "Do not use for the page itself (use `background.*`) or for ink (use `text.*` or `icon.*`).",
       "mode_overrides": {
-        "light": "{hds.core.palette.sand.025}",
+        "light": "{hds.core.palette.sand.100}",
         "dark": "{hds.core.palette.neutral.800}",
         "hc-light": "{hds.core.palette.white}",
         "hc-dark": "{hds.core.palette.black}"
@@ -11115,6 +11115,7 @@
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
         "color.background.tertiary",
+        "color.foreground.secondary",
         "color.foreground.tertiary"
       ]
     },
@@ -11244,8 +11245,7 @@
       "tier": "primitive",
       "consume": "Private primitive — reference a `color.*` semantic token that aliases this, not the raw step.",
       "aliased_by": [
-        "color.background.primary",
-        "color.foreground.secondary"
+        "color.background.primary"
       ]
     },
     "core.palette.sand.050": {

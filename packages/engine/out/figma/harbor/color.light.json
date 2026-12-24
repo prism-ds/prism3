@@ -99,14 +99,14 @@
       ],
       "description": "Second surface — a panel or nested container",
       "value": {
-        "r": 0.9843137264251709,
-        "g": 0.9686274528503418,
-        "b": 0.95686274766922,
+        "r": 0.9254902005195618,
+        "g": 0.9098039269447327,
+        "b": 0.8980392217636108,
         "a": 1
       },
       "alias": {
         "type": "VARIABLE_ALIAS",
-        "name": "hds/core/palette/sand/025"
+        "name": "hds/core/palette/sand/100"
       },
       "codeSyntax": {
         "WEB": "var(--hds-color-foreground-secondary)"

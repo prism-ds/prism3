@@ -16917,7 +16917,7 @@ arm: {
   const corpus5185: Record<string, Record<string, Record<string, { path: string } | undefined>>> = { 'ref-legacy': ex('ref-legacy'), prism3: p3 as any, aurora: ex('aurora'), harbor: ex('harbor') };
   const key = (b: string, m: string, r: string) => corpus5185[b]?.[m]?.[r]?.path.split('.').slice(-1)[0];
   const LADDER: [string, string, string][] = [['ref-legacy', 'light', '025/050/100'], ['aurora', 'light', '025/050/100'], ['prism3', 'light', '025/050/100'],
-    ['ref-legacy', 'dark', '850/800/750'], ['aurora', 'dark', '850/800/750'], ['harbor', 'light', 'white/025/100'], ['harbor', 'dark', '850/800/750']];
+    ['ref-legacy', 'dark', '850/800/750'], ['aurora', 'dark', '850/800/750'], ['harbor', 'light', 'white/100/100'], ['harbor', 'dark', '850/800/750']];
   for (const [b, m, want] of LADDER) {
     const got = ['primary', 'secondary', 'tertiary'].map((t) => key(b, m, `foreground.${t}`)).join('/');
     ok(got === want, `#5185 rule 1: ${b} ${m} foreground.primary/secondary/tertiary is ${want}, the first three steps past the page (got ${got})`);
@@ -17066,8 +17066,12 @@ arm: {
     const SAND = { palette: 'sand', step: 25 }, sand = (pins: string[] = [], oklch: object = { l: 0.6, c: 0.012, h: 65 }) => ({ brandColors: [{ name: 'sand', oklch, ...(pins.length ? { pins: pins.map(hue) } : {}) }] });
     const TIERS = ['background.primary', 'background.secondary', 'background.tertiary', 'foreground.primary', 'foreground.secondary', 'foreground.tertiary', 'foreground.raised'];
     const PINNED: [string, string, string][] = [['#fbf7f4', '#f3f0ec', '#ece8e5'], ['#fdf7e9', '#f6f0e2', '#efe9db'], ['#f3f9fd', '#ecf1f5', '#e5eaee'], ['#fff5f6', '#f8edee', '#f1e6e7'], ['#f8f8f8', '#f0f0f0', '#e9e9e9']];
-    const wrong = PINNED.flatMap(([a, b, c]) => { const R = rolesOf(of({ base: SAND }, sand([a, b, c]))), got = TIERS.map((k) => R[k]!.hex).join(); return got === [a, b, c, '#ffffff', a, c, '#ffffff'].join() ? [] : [`${a} ${got}`]; });
+    const wrong = PINNED.flatMap(([a, b, c]) => { const R = rolesOf(of({ base: SAND }, sand([a, b, c]))), got = TIERS.map((k) => R[k]!.hex).join(); return got === [a, b, c, '#ffffff', c, c, '#ffffff'].join() ? [] : [`${a} ${got}`]; });
     ok(wrong.length === 0, `#5976 page palette (a): the page and its two tiers are the palette's own colors, and the card and dialog on it are white (not: ${wrong.slice(0, 2).join('; ') || 'none'})`);
+    // The track of progress, a segmented control and an off switch, and the neutral badge, on the page and on a card. MUTATION: the
+    // second surface back on the page's color → here, at 1.00:1.
+    const track = PINNED.flatMap(([a, b, c]) => { const R = rolesOf(of({ base: SAND }, sand([a, b, c]))); return ['background.primary', 'foreground.primary'].map((g) => [`${a} on ${g}`, contrast(hexToRgb(R['foreground.secondary']!.hex), hexToRgb(R[g]!.hex))] as const); });
+    ok(track.length === 10 && track.every(([, x]) => x >= 1.12), `#5976 page palette (i): a track shows on the page and on a card, at 1.12:1 or more (${track.map(([, x]) => x.toFixed(2)).join(' ')})`);
 
     const low: string[] = [], missed: string[] = []; let pairs = 0;
     for (const h of [0, 60, 120, 180, 240, 300]) for (const c of [0.004, 0.03, 0.1, 0.24]) for (const step of [25, 50]) for (const primary of [{ l: 0.46, c: 0.08, h: 195 }, { l: 0.97, c: 0.2, h: 108 }]) {

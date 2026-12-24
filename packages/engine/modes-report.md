@@ -4864,7 +4864,7 @@ Palettes: primary, neutral, sand, success, warning, info, danger. Danger draws f
 | veil.light.strong | white-alpha.60 | — | — | · |
 | veil.light.clear | white-alpha.0 | — | — | · |
 | foreground.primary | white | — | — | · |
-| foreground.secondary | sand.025 | — | — | · |
+| foreground.secondary | sand.100 | — | — | · |
 | foreground.tertiary | sand.100 | — | — | · |
 | foreground.raised | white | — | — | · |
 | inverse.foreground.primary | neutral.900 | — | — | · |
