@@ -35015,6 +35015,12 @@ for (const host of ['web', 'figma']) for (const theme of ['light', 'dark']) for 
       ok(g.cut.length === 0, `${at}: #4186 no token pill in an Interactive block's header row or a text color table is cut to fit (${g.cut.length ? g.cut.slice(0, 4).join('; ') : 'none'})`);
       // Q5484.3 A: one card for each group, nothing round it; Motion's own frames are its design round's to change.
       // MUTATION: `groupCards` doing nothing (`sections/kit.ts`) → this arm, by name.
+      // #6416: Brand's chip under "View style guide on" is on the pane, so the pane shows through it, in light and dark.
+      // MUTATION: the `.sg-surfstack > .tpill` rule (chrome.css) dropped → this arm, by name.
+      if (place === 'brand') {
+        const chip = await page.evaluate(() => { const e = document.querySelector('[data-p3="preview-body"] .sg-surfstack > [data-p3="token-pill"]'); return e && getComputedStyle(e).backgroundColor; });
+        ok(chip === 'rgba(0, 0, 0, 0)', `${at}: #6416 the token chip under "View style guide on" shows the pane behind it, not the brand's page color (${chip})`);
+      }
       if (place === 'motion') ok(g.framed.length > 0, `${at}: #5484 Motion's preview keeps its frames (${g.cards} grounds)`);
       else if (g.cards) ok(g.framed.length === 0, `${at}: #5484 each group is one card on the pane, with no frame round it (${g.cards} cards; ${g.framed.slice(0, 3).join('; ') || 'no frame'})`);
       if (g.lines.length) {
