@@ -8455,7 +8455,7 @@ if (runs('19')) {
     const named = await page.evaluate(() => [...document.querySelectorAll('[data-p3="levers-pane"] [data-section="disabled-colors"] .p3-fillrow[data-role]')].map((r) => { const l = r.querySelector('.p3-fill-label'); return { role: r.dataset.role, text: l?.textContent ?? null, whole: !!l && l.scrollWidth <= l.clientWidth + 1, aria: r.querySelector('[data-p3="int-pick"]')?.getAttribute('aria-label')?.split(':')[0] ?? null }; }));
     ok(JSON.stringify(named) === JSON.stringify(DISABLED_COLOR_ROLES.map(([role, text]) => ({ role, text, whole: true, aria: text }))), `#5688: each disabled row shows its label, uncut, and its button is named by it — ${JSON.stringify(named)}`);
     const follow = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-p3="levers-pane"] [data-section="disabled-colors"] [data-p3="int-pick"]')].map((b) => [b.dataset.role, b.dataset.follows ?? null])));
-    ok(follow['disabled.on-fill'] === 'disabled.fill' && /· follows fill$/.test(await label('disabled.on-fill') ?? ''), `#5428: the Label or mark on fill row follows Fill until overridden, and says so (follows ${follow['disabled.on-fill']}, "${await label('disabled.on-fill')}")`);
+    ok(follow['disabled.on-fill'] === 'disabled.fill' && /^Automatic, follows fill$/.test(await label('disabled.on-fill') ?? ''), `#5428: the Label or mark on fill row follows Fill until overridden, and says so (follows ${follow['disabled.on-fill']}, "${await label('disabled.on-fill')}")`);
     ok(['disabled.fill', 'disabled.text', 'disabled.icon', 'disabled.border'].every((r) => follow[r] === null), `#5428: no other disabled row claims to follow (the border's follow is held for the owner) — ${JSON.stringify(follow)}`);
     for (const [role, name] of DISABLED_COLOR_ROLES) {
       await hooks.click(pick(role));
@@ -9350,10 +9350,11 @@ if (runs('19')) {
       // #1729: the default theme's Brand B ramps are brand colors, so they are offered after accent.
       ok(JSON.stringify(opts) === JSON.stringify(['primary=Primary', 'neutral=Neutral', 'accent=Accent', 'brand-b-primary=Brand-b-primary', 'brand-b-accent=Brand-b-accent']),
         `#3365 ${host}: the Action palette select offers Primary, Neutral, Accent, then Brand B's two colors, in that order (${opts.join(', ')})`);
-      const before = await page.locator(FILL).textContent();
+      // #5484: an automatic row reads "Automatic", so its shade is read from its tooltip.
+      const before = await page.locator(FILL).getAttribute('title');
       await hooks.selectOption(page.locator(SEL), 'neutral');
-      await page.waitForFunction((f) => /neutral/i.test(document.querySelector(f)?.textContent ?? ''), FILL, { timeout: 5000 }).catch(() => {});
-      const after = { fill: (await page.locator(FILL).textContent())?.trim(), sel: await page.locator(SEL).inputValue() };
+      await page.waitForFunction((f) => /neutral/i.test(document.querySelector(f)?.title ?? ''), FILL, { timeout: 5000 }).catch(() => {});
+      const after = { fill: await page.locator(FILL).getAttribute('title'), sel: await page.locator(SEL).inputValue() };
       ok(/primary/i.test(before ?? '') && /neutral/i.test(after.fill ?? '') && after.sel === 'neutral',
         `#3365 ${host}: choosing Neutral puts the primary fill on the neutral ramp, and the select reads it back after the redraw (${JSON.stringify({ before: before?.trim(), ...after })})`);
       if (host === 'web') {

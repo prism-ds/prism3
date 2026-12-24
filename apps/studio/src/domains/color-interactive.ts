@@ -469,7 +469,7 @@ export const mountInteractiveLevers = (host: HTMLElement, cleanups: (() => void)
     // #5428: a disabled role that follows another until overridden says so, and names it (the owner's decision of 2026-12-16).
     const followsRole = !overridden ? DISABLED_FOLLOWS[r.role] : undefined;
     const followsName = followsRole ? DISABLED_ROWS.find((x) => x.role === followsRole)?.label ?? followsRole : undefined;
-    const val = rowValue(overridden, overridden ? shadeName(current) : `${autoName}${followsName ? `, ${DISABLED_COLORS_COPY.follows(followsName)}` : ''}`);
+    const val = rowValue(overridden, overridden ? shadeName(current) : autoName, followsName && DISABLED_COLORS_COPY.follows(followsName));
     const btn = hook(h('button', 'p3-btn p3-btn-page p3-pick'), 'int-pick');
     if (followsRole) btn.dataset.follows = followsRole;
     btn.type = 'button';
