@@ -1725,6 +1725,8 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-start-chips { display: flex; flex-wrap: wrap; gap: var(--p3-space-100); margin-top: var(--p3-space-100); }
 /* The preview's colors are the brand's, set on its nodes and never by this stylesheet. */
 .p3-start-art { display: flex; flex-wrap: wrap; align-items: center; gap: var(--p3-space-150) var(--p3-space-100); padding: var(--p3-space-150); border: var(--p3-bw-hairline) solid var(--p3-line-1); border-radius: var(--p3-radius-lg); }
+/* The question a choice raises, under its row. */
+:is(.p3-start-chips, .p3-start-row, .p3-start-wayhead) + .p3-docs-card { margin-top: var(--p3-space-150); }
 .p3-start-pbtn, .p3-start-pfield { display: inline-flex; align-items: center; min-height: var(--p3-ctl-h); padding: 0 var(--p3-space-150); border: var(--p3-bw-hairline) solid; border-radius: var(--p3-radius-lg); font-weight: var(--p3-fw-strong); }
 .p3-start-pfield { flex: 1 0 100%; box-sizing: border-box; font-weight: var(--p3-fw-default); }
 .p3-start-ptag { padding: var(--p3-space-025) var(--p3-space-100); border-radius: var(--p3-radius-pill); font-size: var(--p3-fs-12); font-weight: var(--p3-fw-strong); }
@@ -2828,9 +2830,9 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
   .p3-switch:is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]) .p3-switch-track { background-color: Canvas; border-color: GrayText; }
   .p3-switch:is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]) .p3-switch-knob { background-color: GrayText; }
   /* The brand's color specimens keep their colors: the brand switcher's swatch, Palettes' squares, heroes and role
-     dots, each fill row's swatch (the scrim's checkerboard with it), the step picker's chips, the start window's
-     example dots, Build style guides' swatches, Layout's samples, Motion's tile scenes, and the previews' specimen grounds. */
-  .p3-swatch > span, .p3-sg-swatch > span, .p3-hero, .p3-rolechip-dot, .p3-sqs, .p3-fill-sw, .p3-floor-sw, .p3-step-chip, .p3-start-dot,
+     dots, each fill row's swatch (the scrim's checkerboard with it), the step picker's chips, Start's
+     example dots and its preview, Build style guides' swatches, Layout's samples, Motion's tile scenes, and the previews' specimen grounds. */
+  .p3-swatch > span, .p3-sg-swatch > span, .p3-hero, .p3-rolechip-dot, .p3-sqs, .p3-fill-sw, .p3-floor-sw, .p3-step-chip, .p3-start-dot, .p3-start-art,
   .p3-lsamp-bar, .p3-lsamp-gap, .p3-mo-tile-scene, .p3-legacy-card .sg-ground {
     forced-color-adjust: none;
   }

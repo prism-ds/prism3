@@ -328,7 +328,7 @@ const way = (role: string, icon: Glyph, title: string, hint: string, end: (Node 
   const said = h('p', 'p3-review-hint', hint);
   const ends = h('div', 'p3-start-wayend');
   ends.append(...end.filter((n): n is Node => !!n));
-  head.append(row('p3-start-wayname', [h('h3', 'p3-start-waytitle', title), said]), ends);
+  head.append(row('p3-start-wayname', [h(adding ? 'h2' : 'h3', 'p3-start-waytitle', title), said]), ends);
   el.append(glyph(icon), head, ...under.filter((n): n is Node => !!n));
   return { el, hint: said };
 };

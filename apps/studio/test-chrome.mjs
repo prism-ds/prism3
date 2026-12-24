@@ -34760,6 +34760,34 @@ for (const [host, w, theme] of [['figma', 1280, 'light'], ['figma', 760, 'dark']
     ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
   } finally { await ctx.close(); }
 }
+// The review of #6455: the preview keeps its colors where the system draws its own, the replace question stands off its row,
+// and the add page's rows follow its title. MUTATIONS, each → its arm: `.p3-start-art` dropped from the specimens' rule; the
+// question's margin dropped (chrome.css); the rows' `h2` back to `h3` in the add mode (`way`, start-area.ts).
+{
+  const where = '#5484 5484-start figma light 1280';
+  const { ctx, page } = await open({ host: 'figma', theme: 'light', w: 1280, h: 900 });
+  try {
+    await hooks.click(page.locator('[data-p3="rail-start"]'), WAIT);
+    const adds = async () => { await hooks.click(page.locator('[data-p3="brand-switcher"]'), WAIT); await hooks.click(page.locator('[data-p3="brand-menu-add"]'), WAIT); await hooks.need(page, '[data-p3="start-add-hint"]', WAIT); };
+    await page.emulateMedia({ forcedColors: 'active' });
+    const forced = await page.evaluate(() => { const a = document.querySelector('[data-p3="start-preview-art"]'); return [getComputedStyle(a.querySelector('.p3-start-pbtn')).backgroundColor, new Set([...a.querySelectorAll('.p3-start-shades > span')].map((n) => getComputedStyle(n).backgroundColor)).size]; });
+    await page.emulateMedia({ forcedColors: 'none' });
+    const plain = await page.evaluate(() => getComputedStyle(document.querySelector('.p3-start-pbtn')).backgroundColor);
+    ok(forced[0] === plain && forced[1] === 7, `${where}: in forced colors the preview still shows the color (${JSON.stringify([forced, plain])})`);
+    await adds();
+    const heads = await page.evaluate(() => [...document.querySelectorAll('[data-p3="review-page"] :is(h2, h3)')].filter((n) => n.checkVisibility()).map((n) => n.tagName));
+    ok(heads.length > 3 && heads[0] === 'H2' && heads.every((x) => x === 'H2'), `${where}: on "Add a brand to this file" no heading level is skipped (${heads.join(' ')})`);
+    const gaps = {};
+    for (const role of ['start-blank', 'start-example', 'start-go']) {
+      await hooks.click(page.locator(`[data-p3="${role}"]`).first(), WAIT);
+      await hooks.need(page, '[data-p3="start-guard"]', WAIT);
+      gaps[role] = await page.evaluate(() => { const g = document.querySelector('[data-p3="start-guard"]'); return Math.round(g.getBoundingClientRect().top - g.previousElementSibling.getBoundingClientRect().bottom); });
+    }
+    ok(Object.values(gaps).every((g) => g >= 12), `${where}: the replace question stands off the row that raised it (${JSON.stringify(gaps)})`);
+  } catch (e) {
+    ok(false, `${where}: the review's three stopped — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
 } // 5484-start
 
 if (runs('5484')) {
