@@ -59605,25 +59605,28 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   ok(faintC > 0.05 && faintC < 0.066, `#5976 the cap: that step's chroma is under three times the color's 0.02, less hex rounding (${faintC.toFixed(4)})`);
   // AN EXTRA PINNED COLOR IS CHECKED AGAINST THE ARC, held or classic, so the hold moves no refusal. `#6D8FCA` is the
   // held navy's own step 400: 10.8 ΔE from the arc at that lightness, over the limit of 10, so it is refused either
-  // way, in the same words. `#69778E` is the arc's step 500: accepted either way, and pinned exactly. MUTATION:
-  // `placePins` reads `shapeOf(opts)` (the held shape) → `#6D8FCA` is accepted under held, and the first arm names it.
+  // way, in the same words. `#848FA2` is the arc's step 400, the same 10.8 ΔE from the HELD ramp: accepted either
+  // way, and pinned exactly. MUTATION: `placePins` reads `shapeOf(opts)` (the held shape) → `#848FA2` is refused under
+  // held, and the second arm names it. (The first holds under that break too, since the unheld ramp a held one is
+  // matched to is built with the same pins.)
   const pinSaid = (pin: string, rs?: string): string => {
     try { return hexesOf(brandTheme(mk('pinned', { l: 0.25, c: 0.08, h: 262 }, { primaryPins: [storedOklch(rgbToOklch(hexToRgb(pin)))], ...(rs ? { rampStrength: rs } : {}) }))); }
     catch (e) { return (e as Error).message; }
   };
   const OFF = "#6D8FCA is too far from the palette's hue to place (ΔE 10.8 from the palette's own color at that lightness; the limit is 10)";
   ok(pinSaid('#6d8fca').includes(OFF) && pinSaid('#6d8fca', 'classic').includes(OFF), `#5976 pins are checked against the arc: the held ramp's own step 400 is refused as off the hue, held and classic (held: ${pinSaid('#6d8fca').slice(0, 120)})`);
-  ok(pinSaid('#69778e').split(' ')[i500] === '#69778e' && pinSaid('#69778e', 'classic').split(' ')[i500] === '#69778e', `#5976 pins are checked against the arc: the arc's step 500 is accepted and pinned exactly, held and classic (held: ${pinSaid('#69778e').slice(0, 160)})`);
+  const i400 = STEP_NUMS.indexOf(400);
+  ok(pinSaid('#848fa2').split(' ')[i400] === '#848fa2' && pinSaid('#848fa2', 'classic').split(' ')[i400] === '#848fa2', `#5976 pins are checked against the arc: the arc's step 400 is accepted and pinned exactly, held and classic (held: ${pinSaid('#848fa2').slice(0, 160)})`);
   // A STEP THE HOLD DOES NOT RAISE IS THE ARC'S STEP, BYTE FOR BYTE. A strong green's steps from 450 down sit at the
-  // edge of sRGB already. MUTATION: `generateRamp` matches every step again, raised or not → the default blue's ramp
-  // goes out of order and `brandTheme` throws, and a green step moves by a rounding; the arm names both.
+  // edge of sRGB already, and so do a strong red's. MUTATION: `generateRamp` matches every step again, raised or not →
+  // the red's ramp goes out of order (its steps 450 and 500 are one color) and `brandTheme` throws; the second arm names it.
   const green = (rs?: string) => { try { return hexesOf(brandTheme(mk('green', { l: 0.6, c: 0.2, h: 145 }, rs ? { rampStrength: rs } : {}))); } catch (e) { return (e as Error).message; } };
-  const blue = (rs?: string) => { try { return hexesOf(brandTheme(mk('blue', { l: 0.5753, c: 0.2302, h: 259.73 }, rs ? { rampStrength: rs } : {}))); } catch (e) { return (e as Error).message; } };
+  const red = (rs?: string) => { try { return hexesOf(brandTheme(mk('red', { l: 0.58, c: 0.22, h: 27 }, rs ? { rampStrength: rs } : {}))); } catch (e) { return (e as Error).message; } };
   ok(green() === '#f3f9f3 #e1ede1 #cae3cb #abdcab #86d588 #63cc6a #3fc24e #1eb739 #00aa2c #009d1e #008923 #007a1e #006c19 #005e15 #005010 #00430c #003608 #002a05 #001e03 #001301',
     `#5976 an unraised step is the arc's: a strong green's held ramp (got ${green()})`);
   const sameFrom = (a: string, b: string, from: number) => a.split(' ').slice(STEP_NUMS.indexOf(from)).join(' ') === b.split(' ').slice(STEP_NUMS.indexOf(from)).join(' ');
-  ok(sameFrom(green(), green('classic'), 450) && sameFrom(blue(), blue('classic'), 450) && blue().split(' ').length === 20,
-    `#5976 an unraised step is the arc's: the green's and the default blue's steps from 450 to 950 are the classic ramp's, hex for hex (blue: ${blue().slice(0, 120)})`);
+  ok(sameFrom(green(), green('classic'), 450) && sameFrom(red(), red('classic'), 450) && red().split(' ').length === 20,
+    `#5976 an unraised step is the arc's: the green's and the red's steps from 450 to 950 are the classic ramp's, hex for hex (red: ${red().slice(0, 120)})`);
   // The setting: refused by name when it is not one of its values, and the schema lists the same two with the same default.
   let said = '';
   try { brandTheme(mk('bad', { l: 0.5, c: 0.1, h: 200 }, { rampStrength: 'bogus' })); } catch (e) { said = (e as Error).message; }
