@@ -2562,6 +2562,11 @@ export const relocateTables = async (api: { root: { readonly children: readonly 
   return { moved, unplaced };
 };
 
+/** How far a row of loose tables pushes the rows below it: its tallest table now, less its tallest before. A row this run
+ *  started pushes nothing (#2327): each row under it was placed against its finished height. */
+export const rowGrowth = (row: readonly { now: number; was: number; created: boolean }[]): number =>
+  row.every((t) => t.created) ? 0 : Math.max(...row.map((t) => t.now)) - Math.max(...row.map((t) => t.was));
+
 /** Run the plan into the file. Never throws for a missing optional piece; the host throwing is the caller's.
  *  Yields to the host after every table and every `CELLS_PER_YIELD` cells within one (#1778): a full run held
  *  Figma and the panel for its whole ~4.7 minutes before it did. */
@@ -3905,10 +3910,8 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
     // Per row a drawn table sits in: its change in height, the tallest before against the tallest now.
     const rowDrops: { y: number; drop: number }[] = [];
     for (const d of mine) {
-      const row = ours.filter((n) => inRowOf(d.frame, n));
       // A table this run created was not there before: height 0.
-      const was = (n: SgNode): number => mine.find((m) => m.frame === n)?.height0 ?? num(n.height);
-      const drop = Math.max(...row.map((n) => num(n.height))) - Math.max(...row.map(was));
+      const drop = rowGrowth(ours.filter((n) => inRowOf(d.frame, n)).map((n) => { const m = mine.find((x) => x.frame === n); return { now: num(n.height), was: m?.height0 ?? num(n.height), created: !!m?.created }; }));
       const y = y0.get(d.frame) ?? 0;
       if (!near(drop, 0) && !rowDrops.some((r) => near(r.y, y))) rowDrops.push({ y, drop });
     }
