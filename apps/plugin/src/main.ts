@@ -2117,7 +2117,7 @@ const asNewer = (m: Extract<MainToUi, { type: 'file-sets' }>): Extract<MainToUi,
 };
 /** `atOpen`: the read after open (#3110), as against an answer to the panel's own `file-sets-request`. It now yields, so
  *  a request asked meanwhile can be answered first; the panel tells the two apart by this. */
-const fileSets = async (input?: BrandInput, atOpen = false): Promise<void> => { postToUi(await readFileSets(input, atOpen)); };
+const fileSets = async (input?: BrandInput, atOpen = false, seq?: number): Promise<void> => { postToUi({ ...(await readFileSets(input, atOpen)), ...(typeof seq === 'number' ? { seq } : {}) }); };
 /** #4994 PR A: the `file-sets` answer itself, what Update file's checklist reads as it opens: posted by `fileSets`, and
  *  read by the agent's `update-file`, so both plan from one read. */
 const readFileSets = async (input?: BrandInput, atOpen = false): Promise<Extract<MainToUi, { type: 'file-sets' }>> => {
@@ -3726,7 +3726,7 @@ onUiMessage((msg: UiToMain) => {
       // #2909: Update file's checklist — which sets the file holds, whether it is set up, and what is due. A read: never
       // guarded.
       if (msg.input) panelInput = msg.input;   // #3394: the brand on the panel's screen
-      void fileSets(msg.input);
+      void fileSets(msg.input, false, msg.seq);
       return;
     case 'due-request':
       // #3081 Q810 A: the badge's live recount, against the brand the panel holds. A read: never guarded.
