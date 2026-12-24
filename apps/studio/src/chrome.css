@@ -1576,13 +1576,52 @@ h1.p3-sr { margin: 0; font-family: var(--p3-font-ui); font-size: var(--p3-fs-14)
 .p3-curve-nums { display: grid; grid-template-columns: repeat(2, minmax(0, var(--p3-step-w))); gap: var(--p3-space-100); }
 .p3-curve-add { display: flex; flex-wrap: wrap; gap: var(--p3-space-100); }
 .p3-curve-add > .p3-text-input { flex: 1 1 var(--p3-step-w); width: auto; }
+/* #5484: Motion's wall. Each tile is the stage's own scene, drawn at twice the tile's width and halved, so its parts keep the
+   proportions they have on the stage. The scene is the brand's; everything around it is the chrome's. */
+.p3-mo-wall { display: grid; gap: var(--p3-space-250); }
+.p3-mo-group { display: grid; gap: var(--p3-space-150); }
+.p3-mo-group > .p3-rows-sub { margin: 0; }
+.p3-mo-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--p3-step-w) * 1.5), 1fr)); gap: var(--p3-space-100); }
+.p3-mo-tile {
+  display: flex; flex-direction: column; gap: var(--p3-space-050); min-width: 0; padding: 0 0 var(--p3-space-100); overflow: hidden; font: inherit; text-align: start;
+  color: var(--p3-text); background: var(--p3-bg-page); border: var(--p3-bw-hairline) solid var(--p3-edge); border-radius: var(--p3-radius-lg); cursor: pointer;
+}
+.p3-mo-tile:where(:not(:disabled, [aria-disabled="true"])):hover { border-color: var(--p3-field-edge-hover); }
+.p3-mo-tile:focus-visible { outline: var(--p3-focus-width) solid var(--p3-focus-ring); outline-offset: var(--p3-focus-offset); }
+.p3-mo-tile[aria-pressed="true"] { border-color: var(--p3-text); outline: var(--p3-bw-hairline) solid var(--p3-text); }
+.p3-mo-tile[aria-pressed="true"]:focus-visible { outline: var(--p3-focus-width) solid var(--p3-focus-ring); }
+.p3-mo-tile-scene { display: block; height: calc(var(--p3-gbar-h) * 2); overflow: hidden; border-bottom: var(--p3-bw-hairline) solid var(--p3-line-1); }
+.p3-mo-tile-scene > .mo-scene { width: 200%; height: 200%; border: 0; border-radius: 0; scale: 0.5; transform-origin: 0 0; }
+.p3-mo-tile > :not(.p3-mo-tile-scene) { margin-inline: var(--p3-space-100); }
+.p3-mo-tile-name { font-size: var(--p3-fs-14); }
+.p3-mo-tile-name > b { font-weight: var(--p3-fw-strong); }
+/* Emphasis, not a heading's weight: these name a control's box and its value (TY2 A). */
+.p3-mo-tweak-head > b { font-weight: var(--p3-fw-emphasis); }
+.p3-mo-tile-says { flex: 1 1 auto; color: var(--p3-text-2); font-size: var(--p3-fs-12); line-height: var(--p3-lh-cozy); }
+.p3-mo-tile-time { display: flex; align-items: center; gap: var(--p3-space-100); }
+.p3-mo-tile-bar { flex: 1 1 auto; height: var(--p3-space-050); background: var(--p3-fill-1); border-radius: var(--p3-radius-md); overflow: hidden; }
+.p3-mo-tile-bar > i { display: block; height: 100%; background: var(--p3-text-2); }
+.p3-mo-tile-ms { color: var(--p3-text-2); font-family: var(--p3-font-mono); font-size: var(--p3-fs-12); }
+.p3-mo-custom { padding: 0 var(--p3-space-050); color: var(--p3-text-2); font-size: var(--p3-fs-12); border: var(--p3-bw-hairline) solid var(--p3-edge); border-radius: var(--p3-radius-md); white-space: nowrap; }
+.p3-btn.p3-mo-more { justify-self: start; }
+.p3-mo-tweak { display: grid; gap: var(--p3-space-150); padding: var(--p3-space-150); border: var(--p3-bw-hairline) solid var(--p3-text); border-radius: var(--p3-radius-lg); }
+.p3-mo-tweak-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--p3-space-050) var(--p3-space-100); font-size: var(--p3-fs-14); }
+.p3-mo-tweak-head > .p3-btn { margin-inline-start: auto; }
+.p3-mo-step { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--p3-space-050) var(--p3-space-150); font-size: var(--p3-fs-14); }
+.p3-mo-step-ctl { display: flex; align-items: center; gap: var(--p3-space-100); }
+.p3-btn.p3-mo-step-btn { min-width: var(--p3-ctl-h); padding: 0; font-size: var(--p3-fs-16); }
+.p3-mo-step-btn[aria-disabled="true"] { color: var(--p3-disabled-ink); border-color: var(--p3-disabled-edge); background: var(--p3-disabled-fill); cursor: not-allowed; }
+.p3-mo-step-now { display: grid; min-width: calc(var(--p3-step-w) * 1.25); text-align: center; }
+.p3-mo-step-now > b { font-family: var(--p3-font-mono); font-weight: var(--p3-fw-emphasis); }
+.p3-mo-step-now > small { color: var(--p3-text-2); font-size: var(--p3-fs-12); }
 /* #5484: the motion stage's controls. What plays (the preset, then the patterns that use it), then the transport, one row that
    wraps where it must. */
-.dm-block > .p3-mo-pick { gap: var(--p3-space-075) var(--p3-space-200); margin: 0; }
-.p3-mo-pick > .mo-slowmo { max-width: 100%; }
-.p3-mo-pick .p3-select.p3-mo-preset { min-width: 0; }
+.dm-block > .p3-mo-pick { flex-wrap: wrap; gap: var(--p3-space-075) var(--p3-space-200); margin: 0; }
+.dm-desc.p3-mo-now { flex: 1 0 100%; margin: 0; font-size: var(--p3-fs-14); }
+.p3-mo-now > b { font-weight: var(--p3-fw-strong); }
 .p3-mo-pick > .mo-usedby { margin: 0; }
 .dm-block > .p3-mo-transport { flex-wrap: wrap; gap: var(--p3-space-075) var(--p3-space-150); margin: var(--p3-space-100) 0; }
+.p3-mo-transport > .mo-slowmo { flex-wrap: nowrap; }
 :is(.p3-mo-pick, .p3-mo-transport) > .mo-slowmo { flex-wrap: nowrap; }
 .p3-btn.p3-mo-play[data-wide] { flex-direction: column; gap: 0; }
 .p3-preview-stack[data-fit="snug"] .dm-block > .p3-mo-transport { row-gap: var(--p3-space-050); margin-block: var(--p3-space-075); }
@@ -2726,11 +2765,18 @@ legend.p3-sg-field-name { padding-block-end: var(--p3-space-050); }
   .p3-switch:is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]) .p3-switch-knob { background-color: GrayText; }
   /* The brand's color specimens keep their colors: the brand switcher's swatch, Palettes' squares, heroes and role
      dots, each fill row's swatch (the scrim's checkerboard with it), the step picker's chips, the start window's
-     example dots, Build style guides' swatches, Layout's samples, and the previews' specimen grounds. */
+     example dots, Build style guides' swatches, Layout's samples, Motion's tile scenes, and the previews' specimen grounds. */
   .p3-swatch > span, .p3-sg-swatch > span, .p3-hero, .p3-rolechip-dot, .p3-sqs, .p3-fill-sw, .p3-floor-sw, .p3-step-chip, .p3-start-dot,
-  .p3-lsamp-bar, .p3-lsamp-gap, .p3-legacy-card .sg-ground {
+  .p3-lsamp-bar, .p3-lsamp-gap, .p3-mo-tile-scene, .p3-legacy-card .sg-ground {
     forced-color-adjust: none;
   }
+  /* #5484: a tile's time bar is the chrome's, drawn in fills alone, so it takes the system's colors: its length outlined, its time filled. */
+  .p3-mo-tile-bar { background-color: Canvas; outline: var(--p3-bw-hairline) solid CanvasText; forced-color-adjust: none; }
+  .p3-mo-tile-bar > i { background-color: CanvasText; }
+  /* The stage's own controls sit on the brand's page, which keeps its colors, and are the chrome's, so they take the system's as every
+     other control does. Left with the page, a menu's caret and a switch's knob were the system's ink on the page's white. */
+  .mo-stage-wrap :is(.p3-btn, .p3-select, .p3-switch, .p3-selwrap > .p3-ico) { forced-color-adjust: auto; }
+  .mo-stage-wrap .p3-btn[aria-pressed="true"] { background-color: Highlight; border-color: Highlight; color: HighlightText; forced-color-adjust: none; }
 }
 
 /* ── chrome motion (#3150, the owner's Q3150.1–11 A, 2026-10-31) ─────────────────────────────────────────────────── */

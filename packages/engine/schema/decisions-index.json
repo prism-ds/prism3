@@ -1020,6 +1020,13 @@
       "title": "a PR declares the class of a contract change, and the fold assigns one number per release",
       "doc": "docs/30-versioning-and-compatibility.md",
       "section": null
+    },
+    {
+      "date": "2026-12-23",
+      "issue": 5976,
+      "title": "a black dark page lifts its menus and dialogs one step above the card",
+      "doc": "docs/06-surface-and-content-color-model.md",
+      "section": null
     }
   ]
 }

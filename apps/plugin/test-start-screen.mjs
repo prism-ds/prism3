@@ -1949,9 +1949,9 @@ console.log('\n10. the motion editor: a file\'s motion edits come back, and ever
     ok(picks.length >= 40 && picks.every((p) => !p.cut), `${at}: every preset and easing picker shows its token and value whole (${picks.length} pickers; cut: ${JSON.stringify(picks.filter((p) => p.cut).map((p) => p.text))})`);
     ok((await hOverflow(page)) <= 0, `${at}: the levers scroll no page sideways (${await hOverflow(page)}px)`);
     // The preview, its own pane up to an 820px window (Q5484.7 A): the stage on toast enter, whose transform the file plays on pop.
+    await hooks.click(page.locator('[data-p3="motion-tile"][data-preset="pop"]'));
     if (vp.width <= 820) await hooks.click(page.locator('[data-p3="pane-toggle-preview"]'));
-    await hooks.need(page, '[data-p3="motion-stage-preset"]');
-    await hooks.selectOption(page.locator('[data-p3="motion-stage-preset"]'), 'pop');
+    await hooks.need(page, '[data-p3="motion-stage-preset"][data-preset="pop"]');
     if (await page.locator('[data-p3="motion-used-by-menu"]').count()) await hooks.selectOption(page.locator('[data-p3="motion-used-by-menu"]'), 'toast/enter');   // a narrow pane's menu (Q-MO10 A)
     else await hooks.click(page.locator('[data-p3="motion-used-by-chip"]', { hasText: 'Toast enter' }));
     await page.waitForFunction(() => !!document.querySelector('[data-p3="motion-timeline-row"][data-motion-track="toast.transform"]'), null, { timeout: 5000 }).catch(() => {});
