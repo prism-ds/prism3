@@ -27,7 +27,7 @@
 import { contrastOnSurface, resolveAllModes } from './modes';
 import { contrast, floorRatio, hexToRgb } from './color';
 import { DTCG_TYPES, CSS_ONLY_TYPES } from './emit-dtcg-overlay';
-import { cssNameOf } from './tree';
+import { cssNameOf } from './css-name';
 import { suggester, type Suggestion } from './suggest';
 
 /**

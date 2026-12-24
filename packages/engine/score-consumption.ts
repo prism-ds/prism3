@@ -24,7 +24,7 @@ import type { ConsumptionScore } from './eval';
 import { parseDesignMd } from './design-md';
 import { parseStandardDesignMd, standardToBrandInput, isStandardDesignMd } from './standard-design-md';
 import { brandTheme } from './theme';
-import { cssNameOf } from './tree';
+import { cssNameOf } from './css-name';
 import { buildTree, FAILS_SCHEMA, validateBrandInput } from './emit-dtcg';
 import { readFailure } from './fs-errors';
 

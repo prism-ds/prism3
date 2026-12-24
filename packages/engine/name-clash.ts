@@ -18,7 +18,8 @@
  * is referred to by nothing. Studio's own renames read `apps/studio/src/state/name-refs.ts`.
  */
 import { brandTheme, type BrandInput } from './theme';
-import { buildTree, cssNameOf, SHARED_NAME } from './tree';
+import { cssNameOf } from './css-name';
+import { buildTree, SHARED_NAME } from './tree';
 
 export type NameKind = 'color' | 'column' | 'gradient' | 'curve';
 export type NameRename = { readonly what: NameKind; readonly from: string; readonly to: string };

@@ -23,6 +23,7 @@ import { SizeStep, ControlSizeStep, controlRadius, AAA_TARGET_PX, iconSizeUse } 
 import { resolveAllModes, ModeResult, OPACITY_STEPS, contrastOnSurface } from './modes';
 import { orderedRoleKeys } from './color-order';
 import { ENGINE_VERSION } from './version';
+import { cssNameOf } from './css-name';
 import { springSettleMs, springLinearEasing } from './spring';
 import { brandInternalModes, codeBrandsOf } from './emit-figma-brand';
 
@@ -646,11 +647,6 @@ const closeNoComment = (n: unknown): void => {
     else closeNoComment(v);
   }
 };
-
-/** A token's CSS custom property without its `--`, from its path's segments, as stock Style Dictionary's `name/kebab`
- *  writes it: joined with hyphens, a doubled hyphen written once and a last one dropped. A brand may name its namespace
- *  or a color `my--ds` or `a-` (#6102). */
-export const cssNameOf = (path: readonly string[]): string => path.join('-').replace(/-+/g, '-').replace(/-$/, '');
 
 /** #6102: no two tokens share a CSS custom property (`cssNameOf`). A brand's own names may hold hyphens, so an interactive
  *  column `primary-subtle` and the built-in `interactive.primary.subtle-fill` both wrote

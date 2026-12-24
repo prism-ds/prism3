@@ -25,7 +25,7 @@
  */
 import type { FigmaCollectionFile, FigmaVar } from './emit-figma-color';
 import { buildBase, buildCssOnly } from './emit-dtcg-overlay';
-import { cssNameOf } from './tree';
+import { cssNameOf } from './css-name';
 
 /** The platform Prism3 writes. Figma's other two, `ANDROID` and `iOS`, ship no names yet. */
 export const CODE_SYNTAX_PLATFORM = 'WEB' as const;
