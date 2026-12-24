@@ -43,8 +43,8 @@ for (const entry of paths('ls-files', '-u', '-z')) {
 }
 const conflicted = [...stages.keys()];
 // A file added with its markers still in it is no longer in conflict to git, so nothing else here would see it (`git grep`
-// exits 1 when it finds none).
-const grep = spawnSync('git', ['grep', '--cached', '-lIz', '-e', '^<<<<<<< ', '-e', '^>>>>>>> '], { encoding: 'utf8', maxBuffer: 1 << 28 });
+// exits 1 when it finds none). Any of the three marker lines counts, whatever this person's git or `.gitattributes` says.
+const grep = spawnSync('git', ['-c', 'grep.patternType=basic', 'grep', '--cached', '-laz', '-e', '^<<<<<<<', '-e', '^=======[[:space:]]*$', '-e', '^>>>>>>>'], { encoding: 'utf8', maxBuffer: 1 << 28 });
 if (grep.status !== 0 && grep.status !== 1) stop(`git grep failed: ${grep.stderr.trim()}`);
 const marked = grep.stdout.split('\0').filter(Boolean);
 if (marked.length) {

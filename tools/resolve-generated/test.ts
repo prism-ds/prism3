@@ -107,6 +107,22 @@ const CASES: Record<string, () => Promise<Record<string, boolean>>> = {
       'exits 1 when no file is left in conflict': all.code === 1 && all.out.includes(`    ${HAND}\n`) && all.out.includes(`    ${OUT}\n`),
     };
   },
+  'one marker line left behind stops it, by name': async () => {
+    const lone = async (name: string, line: string, set: (r: Repo) => void = () => {}): Promise<boolean> => {
+      const r = merging(name, {}, { [HAND]: 'ours\n' }, { [HAND]: 'theirs\n' });
+      set(r);
+      writeFileSync(join(r.dir, HAND), `ours\n${line}\ntheirs\n`);
+      r.git('add', '--', HAND);
+      const { code, out } = await r.run();
+      return code === 1 && out.includes(`    ${HAND}\n`);
+    };
+    const [open, middle, close, fixed, binary] = await Promise.all([
+      lone('lone-open', '<<<<<<< HEAD'), lone('lone-middle', '======='), lone('lone-close', '>>>>>>> main'),
+      lone('lone-fixed', '=======', (r) => r.git('config', 'grep.patternType', 'fixed')),
+      lone('lone-binary', '=======', (r) => { mkdirSync(join(r.dir, '.git/info'), { recursive: true }); writeFileSync(join(r.dir, '.git/info/attributes'), `${HAND} -diff\n`); }),
+    ]);
+    return { 'the opening line': open, 'the middle line': middle, 'the closing line': close, 'with grep.patternType=fixed set': fixed, 'in a file marked -diff': binary };
+  },
   'a merge whose conflicts were all settled by hand still generates': async () => {
     const r = merging('byhand', {}, { [SOURCE]: OURS, [HAND]: 'ours\n' }, { [SOURCE]: THEIRS, [HAND]: 'theirs\n' });
     writeFileSync(join(r.dir, HAND), 'settled\n');
