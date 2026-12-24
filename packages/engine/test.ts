@@ -17079,6 +17079,8 @@ arm: {
         for (const [k, bar] of [[`text.${st}`, 4.5], [`icon.${st}`, 3], ['text.primary', 7], ['text.link.default', 4.5]] as const) hold(k, onSeen(R[k]!.hex, R, `foreground.${st}-subtle`), bar, `${st} background`);
       }
     }
+    // Two pages whose nearest gray step alone would draw the divider at 1.31:1 and 1.33:1.
+    for (const p of ['#f9f9f9', '#e9ffff']) { const t = of({ base: SAND }, sand([p])), R = rolesOf(t), x = contrast(hexToRgb(R['border.primary']!.hex), hexToRgb(R['background.primary']!.hex)); pairs++; if (R['background.primary']!.hex !== p || x < 1.4) low.push(`${p} divider ${x.toFixed(2)} (bar 1.4)`); }
     ok(pairs >= 2700 && low.length === 0 && missed.length === 0, `#5976 page palette (b): status text, links, fields, buttons and the divider clear their bars on it, whatever its hue and strength, across ${pairs} pairs (under: ${[...missed, ...low].slice(0, 4).join('; ') || 'none'})`);
 
     const roleHexes = (t: Theme, m: string) => JSON.stringify(rolesOf(t, m)), page = of({ base: SAND }, sand()), white = of({ base: 'white' }, sand());
@@ -17115,13 +17117,13 @@ arm: {
       `#5976 page palette (f): a brand's four pinned grays, cooler than a neutral built from its black, are the page and its tiers exactly, and a tier skips a pin that looks like the one before (${TIERS.slice(0, 3).map((k) => G[k]!.hex).join(' ')}, ${gs.modePass}/${gs.modeChecks}; close pins ${TIERS.slice(0, 3).map((k) => near[k]!.hex).join(' ')})`);
 
     // An added brand keeps its page, and a custom mode has its own. The color comes in though the file has none by its name.
-    const ex = exampleBrands() as Record<string, BrandInput>, joined = addBrandAsModes(ex.prism3!, ex.harbor!), both = brandTheme(joined.input), lone = rolesOf(brandTheme(ex.harbor!));
+    const ex = exampleBrands() as Record<string, BrandInput>, joined = addBrandAsModes(ex.prism3!, ex.harbor!), built = (() => { try { return brandTheme(joined.input); } catch { return undefined; } })(), both = built ?? white, lone = rolesOf(brandTheme(ex.harbor!));
     const band = addBrandAsModes(ex.prism3!, { ...structuredClone(ex.aurora!), brandColors: [...(ex.aurora!.brandColors ?? []), { name: 'ink', oklch: { l: 0.25, c: 0.05, h: 260 } }], surfaces: { light: { inverseBase: { palette: 'ink', step: 900 } } } } as BrandInput).input;
     const custom = of({ base: 'white' }, { ...sand(), customModes: [{ name: 'promo', base: 'light' }], surfaces: { promo: { base: SAND } } });
-    ok(TIERS.every((k) => rolesOf(both, 'harbor-light')[k]!.hex === lone[k]!.hex) && rolesOf(both)['background.primary']!.hex === '#ffffff' && !joined.dropped.some((d) => /sand/.test(d.field))
+    ok(TIERS.every((k) => built && rolesOf(both, 'harbor-light')[k]!.hex === lone[k]!.hex) && rolesOf(both)['background.primary']!.hex === '#ffffff' && !joined.dropped.some((d) => /sand/.test(d.field))
       && (band.surfaces as Record<string, { inverseBase?: { palette?: string } }>)['aurora-light']?.inverseBase?.palette === 'aurora-ink' && rolesOf(brandTheme(band), 'aurora-light')['inverse.background.primary']!.path.includes('aurora-ink')
       && rolesOf(custom)['background.primary']!.hex === '#ffffff' && rolesOf(custom, 'promo')['background.primary']!.path.endsWith('sand.025'),
-      `#5976 page palette (g): an added brand's page and inverse section keep their color, and a custom mode has a page of its own (${rolesOf(both, 'harbor-light')['background.primary']!.path}, ${rolesOf(custom, 'promo')['background.primary']!.path})`);
+      `#5976 page palette (g): an added brand's page and inverse section keep their color, and a custom mode has a page of its own (${built ? rolesOf(both, 'harbor-light')['background.primary']!.path : 'the joined brand is refused'}, ${rolesOf(custom, 'promo')['background.primary']!.path})`);
 
     const back = parseDesignMd(toDesignMd({ id: 'page5976', primary: { l: 0.46, c: 0.08, h: 195 }, neutral: { hue: 65, chroma: 0.006 }, ...sand(), surfaces: { light: { base: SAND, tertiary: { palette: 'sand', step: 100 } } } } as unknown as BrandInput)).input;
     ok(JSON.stringify(back.surfaces) === JSON.stringify({ light: { base: SAND, tertiary: { palette: 'sand', step: 100 } } }), `#5976 page palette (h): design.md writes the page's palette and step and reads them back (${JSON.stringify(back.surfaces)})`);
