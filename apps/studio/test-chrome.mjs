@@ -34713,7 +34713,7 @@ for (const theme of ['light', 'dark']) for (const w of [1280, 760, 380]) {
   const { ctx, page, errors } = await open({ host: 'figma', theme, w, h: w === 380 ? 760 : 900, scale: SHOTS ? 2 : 1 });
   try {
     const read = async () => { await settle(page); return page.evaluate(() => ({ name: document.querySelector('[data-p3="update-file"]')?.getAttribute('aria-label'), text: document.querySelector('[data-p3="update-file"]')?.textContent,
-      tab: document.querySelector('[data-p3="update-tab-history"]')?.getAttribute('aria-label') ?? null, mark: !!document.querySelector('[data-p3="update-tab-history"] :is(svg, .p3-dot, [data-p3$="-mark"])') })); };
+      tab: document.querySelector('[data-p3="update-tab-history"]')?.getAttribute('aria-label') ?? null, mark: (document.querySelector('[data-p3="update-tab-history"]')?.children.length ?? 0) > 0 })); };
     const seed = (m) => postMsg(page, { type: 'seed-info', ok: true, present: false, summary: 'No Prism3 theme in this file. The settings start from defaults.', failed: 0, ...m });
     await seed();
     await hooks.click(page.locator('[data-p3="update-file"]'), WAIT);
