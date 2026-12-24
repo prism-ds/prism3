@@ -156,7 +156,7 @@ It is a contract rename (`CONTRACT_VERSION` MAJOR 9.4.0 → 10.0.0, the class `t
 
 Q-R10.4 B, Q-BL2.4 A and Q-BL2.5 A. A black, white or gray hero gave a mid-gray main button beside a gray one and a disabled one. A hero counts as having no hue at chroma 0.015 or less (`HUELESS_HERO_C`). Its main button then rests at step 900 in light and 050 in dark, or on the hero itself where that is further out: a black hero keeps its black in light, a white one its white in dark. The outline and text labels, links and selection marks follow, the inverse band takes the other end, and the focus ring takes the info palette. High contrast does the same.
 
-It is a default. A brand that sets `actionPalette`, `roleColors.action`, `actionAnchorStep` or a mode's own primary anchor keeps exactly what it had.
+It is a default. A brand that sets `actionPalette`, `roleColors.action`, `actionAnchorStep`, a mode's own primary anchor or a mode's own primary palette (`modePalettes`) keeps exactly what it had. An added brand's gray hero takes the default in its own modes.
 
 #### Decided (2026-12-23, #5976): hover and pressed go the same way when a ramp runs out
 
