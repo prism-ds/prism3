@@ -60238,6 +60238,17 @@ import { factsPagesSnapshot } from './fixtures/file-facts-pages';
   // `generateRamp` itself: `hold` without an anchor changes nothing, and unset is the ramp as it was.
   const st = { hue: 145, chroma: 0.15, peakL: 0.6 };
   ok(generateRamp({ ...st, hold: true }).map((x) => x.hex).join() === generateRamp(st).map((x) => x.hex).join(), '#5976 hold reads only an anchored ramp: an unanchored status ramp is the same with hold set');
+  // #6505: HOW MUCH WORK A HELD RAMP IS. Each of its steps is searched for at 30 lightnesses, and each of those asks once how
+  // far the gamut reaches, one cosine an answer. Counted, not timed, so no machine's speed is in it. EXPECTED, typed: about 1,200
+  // cosines; it was 47,841 with the edge searched three times and the hue worked out at each of its 28 halvings. Mutations: the hold calling
+  // `most(L)` for itself again → 2,287 or more; `maxChroma` calling `inGamut` in its loop → over 16,000.
+  {
+    const cos = Math.cos;
+    let n = 0;
+    Math.cos = (x) => { n++; return cos(x); };
+    try { generateRamp({ hue: 20, chroma: 0.05, anchor: { oklch: { l: 0.85, c: 0.05, h: 20 }, stepNum: 200 }, hold: true }); } finally { Math.cos = cos; }
+    ok(n > 0 && n <= 1500, `#6505 a held ramp asks once at each lightness how far the gamut reaches (${n} cosines, at most 1,500)`);
+  }
   // THE CAP (review of #6217, 2026-12-24). A held step's chroma is at most three times the brand color's. It only
   // binds on a color with very little strength, where sRGB shows far more chroma at mid lightness than at the color's
   // own. The faint pink below is the review's example: its step 500 was `#7e7275` and is `#956975`. MUTATION: the
