@@ -792,7 +792,7 @@ const referenceBrand = (tool: string, brand: unknown): ReturnType<typeof buildBr
 };
 
 /** #5993: a component's answer, kept under `COMPONENT_RESULT_CEILING` for any brand. A brand with many modes has long
- *  `values`, so what can be asked for another way is left out and named: the WCAG list first, then the values. */
+ *  `values`, so what can be asked for another way is left out and named: the WCAG list first, then the motion (#6284), then the values. */
 const withinCeiling = (view: Record<string, unknown>): Record<string, unknown> => {
   let out = view;
   const omitted: string[] = [];
@@ -802,6 +802,7 @@ const withinCeiling = (view: Record<string, unknown>): Record<string, unknown> =
     omitted.push('accessibility.wcag');
     out = { ...out, accessibility, omitted };
   }
+  if (over() && out.motion) { const { motion: _, ...rest } = out; omitted.push('motion'); out = { ...rest, omitted }; }
   if (over() && out.values) { const { values: _, ...rest } = out; omitted.push('values'); out = { ...rest, omitted }; }
   return out;
 };

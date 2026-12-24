@@ -1348,6 +1348,18 @@ await new Promise((r) => setTimeout(r, 3000));
   const refusedAxis = await server.callJson('get_component', { id: 'button', variant: { size: 'huge', tone: 'x' } });
   ok(refusedAxis.isError && (refusedAxis.payload?.errors ?? []).join(' ').includes('medium, small, large') && /varies by: appearance/.test((refusedAxis.payload?.errors ?? []).join(' ')),
     `#5993: a variant the component doesn't have is refused, naming the ones it has (${JSON.stringify(refusedAxis.payload?.errors)})`);
+  // #6284: a brand is passed for its values, so in the four modes most brands have, no component's answer leaves them out.
+  // MUTATION: the motion left out after the values, not before → this line, naming `button` and `button-destructive`.
+  const four = { id: 'four', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 }, controlShape: 'pill' };
+  const lost: string[] = [];
+  let held = 0;
+  for (const id of ids) {
+    const r = await server.call('get_component', { id, brand: four });
+    const omitted: string[] = r.structuredContent?.omitted ?? [];
+    if (r.isError || r.content[0].text.length > 25_000 || omitted.includes('values')) lost.push(`${id} (${omitted.join(', ')})`);
+    else if (Object.keys(r.structuredContent?.values ?? {}).length > 0) held++;
+  }
+  ok(ids.length > 50 && held > 50 && lost.length === 0, `#6284: with a brand in four modes, no component leaves out the brand's values (${held} of ${ids.length} carry some; left out: ${lost.join('; ') || 'none'})`);
   // the ceiling holds for a brand with more modes than the default four, by leaving out what can be asked for another way
   const modes = Object.fromEntries(['a', 'b', 'c', 'd'].map((m) => [m, 1]));
   const many = { id: 'many', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 }, customModes: Object.keys(modes).map((name) => ({ name, base: 'light' })) };

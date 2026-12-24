@@ -17,3 +17,4 @@
 **Traps.**
 - `anatomy.codeOnly` in Toggle button and Tag still allows an inset box-shadow for the selected outline. It is maintainer-only, and editing it moves every member's plan digest.
 - With "typing moves the thumb once the entry is in range", typing 999 into a maximum of 200 passes through 99, so the thumb stops at 99 while the field shows its error.
+- Longer notes can cost an agent a brand's values. Button's took its `get_component` answer past 25,000 characters, and the values were the next thing left out. The motion goes first now (#6284), and `mcp-test.ts` holds the values for every component in four modes.
