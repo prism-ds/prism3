@@ -331,22 +331,55 @@ export const summarizeDescription = (d: string): string => {
  *  description and the required fields' (`id`, `primary`, `neutral`, and the `$defs` they reach). An optional field
  *  keeps its name, type, enum, range and default. What it does is in `list_levers`: the catalog describes every
  *  lever and non-lever field, and `describe` returns a field's full schema text. A new optional setting now costs
- *  its structure alone. The measured sizes are beside the check in `mcp-test.ts`. */
+ *  its structure alone. The measured sizes are beside the check in `mcp-test.ts`.
+ *
+ *  STEP 4 (#6404): an optional field with nested parts carries its type inline and nothing beneath it. In the agent
+ *  round on #6288 every one of ten sessions that built a page read this schema on every turn, and none called
+ *  `theme_brand`. Three fields (`typography`, `modeLevers`, `motionPersonality`) were half of it. A field with no nested
+ *  parts keeps its whole entry: type, enum, range and default. `list_levers` with `describe` returns a nested field
+ *  whole, and the tool's description says to read it first. The server checks a call against the full schema, so a wrong
+ *  nested value is still refused by name. A new nested setting now costs its name and its type. */
 export const compactSchema = (schema: unknown): unknown => {
   if (!schema || typeof schema !== 'object' || Array.isArray(schema)) return schema;
   const root = schema as { properties?: Record<string, unknown>; required?: unknown; $defs?: Record<string, unknown> };
   const required = new Set(Array.isArray(root.required) ? root.required as string[] : []);
+  const defs = root.$defs ?? {};
   const keptDefs = new Set(Object.keys(referencedDefs(
-    Object.fromEntries(Object.entries(root.properties ?? {}).filter(([k]) => required.has(k))), root.$defs ?? {})));
+    Object.fromEntries(Object.entries(root.properties ?? {}).filter(([k]) => required.has(k))), defs)));
   return Object.fromEntries(Object.entries(schema as Record<string, unknown>).map(([k, v]) => {
     if (k === 'description' && typeof v === 'string') return [k, summarizeDescription(v)];
     if ((k === 'properties' || k === '$defs') && v && typeof v === 'object' && !Array.isArray(v)) {
-      const keep = (name: string): boolean => (k === 'properties' ? required.has(name) : keptDefs.has(name));
-      return [k, Object.fromEntries(Object.entries(v as Record<string, unknown>).map(([name, field]) =>
-        [name, prose(field, keep(name))]))];
+      const entries = Object.entries(v as Record<string, unknown>);
+      if (k === '$defs') return [k, Object.fromEntries(entries.filter(([name]) => keptDefs.has(name)).map(([name, d]) => [name, prose(d, true)]))];
+      return [k, Object.fromEntries(entries.map(([name, field]) =>
+        [name, required.has(name) ? prose(field, true) : isNested(field) ? { type: typesOf(field, defs) } : prose(field, false)]))];
     }
     return [k, prose(v, false)];
   }));
+};
+
+/** Does a field hold parts of its own: an object with named or free keys, or a shape from `$defs`, at any depth? */
+const isNested = (schema: unknown): boolean => {
+  if (Array.isArray(schema)) return schema.some(isNested);
+  if (!schema || typeof schema !== 'object') return false;
+  const s = schema as Record<string, unknown>;
+  return s.type === 'object' || '$ref' in s || 'properties' in s || ['oneOf', 'anyOf', 'allOf', 'items'].some((k) => isNested(s[k]));
+};
+/** The JSON types a field accepts, one name or a sorted list, with `$ref` followed. A field with none it can name throws. */
+const typesOf = (schema: unknown, defs: Record<string, unknown>): string | string[] => {
+  const out = new Set<string>();
+  const walk = (s: Record<string, any>): void => {
+    if (typeof s.$ref === 'string') { walk(defs[s.$ref.replace('#/$defs/', '')] as Record<string, any>); return; }
+    if (s.type !== undefined) { for (const t of [s.type].flat()) out.add(t); return; }
+    const branches = [...(s.oneOf ?? []), ...(s.anyOf ?? []), ...(s.allOf ?? [])] as Record<string, any>[];
+    if (branches.length) { branches.forEach(walk); return; }
+    if (s.properties) { out.add('object'); return; }
+    for (const v of s.enum ?? ('const' in s ? [s.const] : [])) out.add(v === null ? 'null' : typeof v);
+  };
+  walk(schema as Record<string, any>);
+  if (!out.size) throw new Error(`a brand field names no type: ${JSON.stringify(schema).slice(0, 120)}`);
+  const types = [...out].sort();
+  return types.length === 1 ? types[0] : types;
 };
 
 /** Keywords whose value is a map of NAMES to schemas, and keywords whose value is data, not a schema.
@@ -458,7 +491,7 @@ export const toolDefs = (brandSchema: unknown) => [
   {
     name: 'theme_brand',
     title: 'Generate a design-token system',
-    description: `Generate a full design-token system from a brand input, and verify it. Returns the contrast-contract results (every declared a11y pair, computed on the resolved colors across all modes, each failure as { role, mode, ratio, against, min }), alias integrity, and the decisions log by default. The DTCG token tree and the .ai.json agent metadata are OPT-IN via \`include\` because they are large — for a four-mode brand they measure roughly ${PAYLOAD_CHARS.tokens.toLocaleString('en-US')} and ${PAYLOAD_CHARS.aiMetadata.toLocaleString('en-US')} characters respectively (~250,000 tokens combined). Arguments: { brand, include }; the plugin's agent link takes the same object as \`input\`. Call list_levers to see the controls, or validate_brand to check an input first. The \`brand\` schema below describes its required fields in one line each, and gives an optional field's type, values and default only. list_levers says what each field does, and list_levers with \`describe\` returns a field's full text.`,
+    description: `Generate a full design-token system from a brand input, and verify it. Returns the contrast-contract results (every declared a11y pair, computed on the resolved colors across all modes, each failure as { role, mode, ratio, against, min }), alias integrity, and the decisions log by default. The DTCG token tree and the .ai.json agent metadata are OPT-IN via \`include\` because they are large — for a four-mode brand they measure roughly ${PAYLOAD_CHARS.tokens.toLocaleString('en-US')} and ${PAYLOAD_CHARS.aiMetadata.toLocaleString('en-US')} characters respectively (~250,000 tokens combined). Arguments: { brand, include }; the plugin's agent link takes the same object as \`input\`. Call list_levers to see the controls, or validate_brand to check an input first. The \`brand\` schema below describes its required fields in one line each. An optional field gives its type, values and default, and one with parts of its own (such as \`typography\`) gives its type only. list_levers says what each field does, and list_levers with \`describe\` returns a field in full: call it before you set one with parts.`,
     inputSchema: {
       type: 'object',
       properties: {

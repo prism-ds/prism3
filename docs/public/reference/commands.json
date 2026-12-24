@@ -172,13 +172,13 @@
         {
           "name": "theme_brand",
           "title": "Generate a design-token system",
-          "description": "Generate a full design-token system from a brand input, and verify it. Returns the contrast-contract results (every declared a11y pair, computed on the resolved colors across all modes, each failure as { role, mode, ratio, against, min }), alias integrity, and the decisions log by default. The DTCG token tree and the .ai.json agent metadata are OPT-IN via `include` because they are large — for a four-mode brand they measure roughly 440,000 and 565,000 characters respectively (~250,000 tokens combined). Arguments: { brand, include }; the plugin's agent link takes the same object as `input`. Call list_levers to see the controls, or validate_brand to check an input first. The `brand` schema below describes its required fields in one line each, and gives an optional field's type, values and default only. list_levers says what each field does, and list_levers with `describe` returns a field's full text.",
+          "description": "Generate a full design-token system from a brand input, and verify it. Returns the contrast-contract results (every declared a11y pair, computed on the resolved colors across all modes, each failure as { role, mode, ratio, against, min }), alias integrity, and the decisions log by default. The DTCG token tree and the .ai.json agent metadata are OPT-IN via `include` because they are large — for a four-mode brand they measure roughly 440,000 and 565,000 characters respectively (~250,000 tokens combined). Arguments: { brand, include }; the plugin's agent link takes the same object as `input`. Call list_levers to see the controls, or validate_brand to check an input first. The `brand` schema below describes its required fields in one line each. An optional field gives its type, values and default, and one with parts of its own (such as `typography`) gives its type only. list_levers says what each field does, and list_levers with `describe` returns a field in full: call it before you set one with parts.",
           "inputSchema": {
             "type": "object",
             "properties": {
               "brand": {
                 "$ref": "packages/engine/schema/theme-schema.json",
-                "description": "A BrandInput, the shape in packages/engine/schema/theme-schema.json, which tools/list sends compacted: one-line summaries for each top-level field and beneath the required ones, the rest of the prose left to list_levers describe, every other keyword unchanged."
+                "description": "A BrandInput, the shape in packages/engine/schema/theme-schema.json, which tools/list sends compacted: the required fields with one-line summaries, an optional field with its type, values and default, and an optional field with parts of its own with its type alone, and list_levers describe returns any field in full."
               },
               "include": {
                 "type": "array",
