@@ -520,10 +520,11 @@ export const isTestFile = (f: string): boolean => /^test-[^/]+\.(?:ts|mjs)$/.tes
  *  that entry to them; every other entry is itself. */
 export const filesRunBy = (body: string, expand: (f: string) => string[] = (f) => [f]): string[] =>
   body.split('&&').map((e) => /^\s*(?:npx\s+tsx|node)\s+(\S+\.(?:ts|mjs))\b/.exec(e)?.[1]).filter((f): f is string => !!f).flatMap(expand);
-/** The suites `run-suites.ts` runs for a workspace: the `suites[].file` of its `suites.json`, never its `elsewhere`. */
+/** The suites `run-suites.ts` runs for a workspace: the `suites[].file` of its `suites.json`, never its `elsewhere`, and
+ *  one for each file in `suites/` beside it (#6148), given here as `records`. */
 export const RUNNER = /(?:^|\/)run-suites\.ts$/;
-export const suitesRunByRunner = (suitesJson: string): string[] =>
-  ((JSON.parse(suitesJson) as { suites?: { file: string }[] }).suites ?? []).map((s) => s.file);
+export const suitesRunByRunner = (suitesJson: string, records: string[] = []): string[] =>
+  [...((JSON.parse(suitesJson) as { suites?: { file: string }[] }).suites ?? []).map((s) => s.file), ...records.filter((r) => r.endsWith('.json')).map((r) => r.replace(/\.json$/, '.ts'))];
 /** The scripts `ci.yml` runs for a workspace, by its package name: `npm run -w <name> <script>` at the start of a line. */
 export const ciScriptsFor = (ciText: string, wsName: string): string[] => {
   const out: string[] = [];
@@ -2176,6 +2177,8 @@ ${extra}`;
   const viaRunner = { test: 'npx tsx ../../run-suites.ts', 'test:x': 'node test-c.mjs' };
   const table = (f: string): string[] => (RUNNER.test(f) ? suitesRunByRunner('{"suites":[{"file":"test-a.ts","floor":1},{"file":"test-b.ts","floor":1}],"elsewhere":{}}') : [f]);
   if (unrunTestFiles(disk, viaRunner, ['test', 'test:x'], H, imports, table).length) selfFails.push('the test-file arm does not read the suites a run-suites.ts script runs');
+  const viaRecords = (f: string): string[] => (RUNNER.test(f) ? suitesRunByRunner('{"elsewhere":{}}', ['test-a.json', 'test-b.json']) : [f]);
+  if (unrunTestFiles(disk, viaRunner, ['test', 'test:x'], H, imports, viaRecords).length) selfFails.push('the test-file arm does not read the suites listed one file each in suites/ (#6148)');
   const tableDropped = (f: string): string[] => (RUNNER.test(f) ? ['test-a.ts'] : [f]);
   if (!unrunTestFiles(disk, viaRunner, ['test', 'test:x'], H, imports, tableDropped).some((p) => p.startsWith('test-b.ts '))) selfFails.push('the test-file arm passes a file dropped from the runner\'s suites.json');
   if (JSON.stringify(ciScriptsFor('      - name: A\n        run: npm run -w @prism3/sample test\n        # npm run -w @prism3/sample test:gone\n', '@prism3/sample')) !== '["test"]') selfFails.push('ciScriptsFor reads a script from a comment, or misses a run line');
@@ -2582,7 +2585,7 @@ if (lostPointers.length) {
     const ciScripts = ciScriptsFor(ciText, pkg.name);
     if (tests.length < 5 || !ciScripts.length) problems.push(`${ws}: found ${tests.length} test file(s) and ${ciScripts.length} script(s) ci.yml runs — the arm read nothing`);
     checked += tests.length;
-    const expand = (f: string): string[] => (RUNNER.test(f) ? suitesRunByRunner(readFileSync(resolve(dir, 'suites.json'), 'utf8')) : [f]);
+    const expand = (f: string): string[] => (RUNNER.test(f) ? suitesRunByRunner(readFileSync(resolve(dir, 'suites.json'), 'utf8'), existsSync(resolve(dir, 'suites')) ? readdirSync(resolve(dir, 'suites')) : []) : [f]);
     for (const p of unrunTestFiles(onDisk, pkg.scripts ?? {}, ciScripts, TEST_HELPERS[ws] ?? {}, (f) => readFileSync(resolve(dir, f), 'utf8'), expand))
       problems.push(`${ws}/${p}`);
   }
