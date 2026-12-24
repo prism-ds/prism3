@@ -125,6 +125,10 @@ same tree is what makes that answerable; it is not itself the answer.
 
 ## 5. Sequencing & triggers
 
+> **Status: done, kept as the record (2026-12-23).** The engine is the `@prism3/engine` workspace package, and
+> Studio, the Figma plugin and the MCP server all run on it. Read "in progress" and "next" below as they stood
+> in July 2026.
+
 1. **Record this** (done — this doc + `00-progress`).
 2. **Scaffold the monorepo workspace + `apps/studio/` package** — **✅ DONE (2026-07-02).** Root
    `package.json` (workspaces `["web"]`, `type: module` — safe, the engine is already fully

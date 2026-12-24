@@ -817,6 +817,13 @@ export const CONTRACT_VERSION = '19.0.0';
  * component SCHEMA is the model a contract is written in, and the two are versioned apart from each other and from
  * the token contract above.
  *
+ * WHO WRITES BOTH NUMBERS (#5976, owner decision 2026-12-23, choice 2 B): `CONTRACT_VERSION` and
+ * `COMPONENT_CONTRACT_VERSION` move once per release, written by the fold, by the highest class the folded notes declare
+ * (`token-contract:` and `component-contract:`, each fix, additive or breaking). A PR edits neither, and adds no entry to
+ * the histories here: the reason goes in its change note, and the changelog names the number. `COMPONENT_SCHEMA_VERSION`
+ * is the published format, so the PR that changes the shape still raises it. This stands here, away from the constants,
+ * so it can't conflict with a PR that took a number before.
+ *
  *  - `COMPONENT_SCHEMA_VERSION`   — "can my reader still parse a component contract?" The model: the published shape of
  *                                   one component's entry, as `schema/component-defs.schema.json` states it. Its
  *                                   MAJOR.MINOR is that schema's `$id` and the export's `format`
@@ -908,17 +915,9 @@ export const CONTRACT_VERSION = '19.0.0';
  *   labels are hidden by default, and Slider's `header` axis leads with `value`. No name moves.
  * 8.2.0 (the contract, MINOR): Provider logo's `name` gains four white social marks, `social/<provider>-white` for
  *   discord, github, pinterest and twitch (#6030, owner decision of 2026-12-23). No name moves.
- * 8.3.0 (the contract, MINOR): `description` added to Checkbox.Group and Radio.Group (#5843, owner decision of
- *   2026-12-22): optional text under the group's label. FieldLabel gains nothing, and no name moves.
- * 8.4.0 (the contract, MINOR): Wallet button gains `fullWidth`, a boolean, false by default (#4556, owner decision B of
- *   2026-12-22), as Sign-in button has. The button hugs without it, where it used to fill its column. Nothing is renamed
- *   or removed.
- * 9.0.0 (the contract, MAJOR): two names take the dotted form other child components use (#4525, owner decision A
- *   of 2026-12-22): `BreadcrumbItem` is `Breadcrumb.Item`, and `BreadcrumbSeparator` is `Breadcrumb.Separator`. The ids
- *   `breadcrumb-item` and `_breadcrumb-separator` do not move, and neither does any prop, value or Figma set name.
  */
 export const COMPONENT_SCHEMA_VERSION = '1.10.0';
-export const COMPONENT_CONTRACT_VERSION = '9.0.0';
+export const COMPONENT_CONTRACT_VERSION = '8.2.0';
 
 /** A guaranteed path that was removed, and where its consumers should point instead. */
 export type Deprecation = {
@@ -926,9 +925,12 @@ export type Deprecation = {
   path: string;
   /** The path that replaces it. Must exist in the CURRENT guaranteed set — gated, see `classify`. */
   replacedBy: string;
-  /** The `CONTRACT_VERSION` that retired it. */
+  /** The `CONTRACT_VERSION` that retired it. A new entry writes `PENDING_CONTRACT`, and the fold fills it (#5976). */
   since: string;
 };
+
+/** The `since` of an entry no fold has numbered yet: the next `CONTRACT_VERSION`, which only the fold knows. */
+export const PENDING_CONTRACT = '{{CONTRACT_VERSION}}';
 
 /**
  * A guaranteed path whose NAME was given to another step, while what it named moved to `replacedBy` (#4017).
@@ -1385,6 +1387,8 @@ export const DEPRECATIONS: Deprecation[] = /* @__PURE__ */ (() => [
 /** Semver levels, ordered — `LEVELS.indexOf` is the comparison. */
 export const LEVELS = ['none', 'patch', 'minor', 'major'] as const;
 export type Level = typeof LEVELS[number];
+/** The word a change note declares for each level of contract change (#5976). `none` has no line. */
+export const CONTRACT_CLASS = { patch: 'fix', minor: 'additive', major: 'breaking' } as const;
 
 /** The committed baseline's shape (`schema/token-contract.json`). */
 export type Contract = {

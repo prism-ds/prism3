@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Book a table</title>
+<style>
+  body { margin: 0; background: var(--pds3-color-background-primary); color: var(--pds3-color-text-primary); font: var(--pds3-type-body-md-default); }
+  form { max-width: var(--pds3-container-narrow); margin: 0 auto; padding: var(--pds3-space-400); }
+  label { display: block; margin-top: var(--pds3-space-200); font: var(--pds3-type-label-md-emphasis); }
+  input, select, textarea { box-sizing: border-box; width: 100%; min-height: var(--pds3-size-md-min-height); padding: var(--pds3-space-100) var(--pds3-space-150); border: var(--pds3-border-width-hairline) solid var(--pds3-color-field-border-rest); border-radius: var(--pds3-radius-md); background: var(--pds3-color-background-primary); color: inherit; font: inherit; }
+  button { margin-top: var(--pds3-space-300); min-height: var(--pds3-size-md-min-height); padding: 0 var(--pds3-space-250); border: 0; border-radius: var(--pds3-radius-md); background: var(--pds3-color-interactive-primary-fill-rest); color: var(--pds3-color-interactive-primary-on-fill); font: var(--pds3-type-label-md-emphasis); }
+</style>
+</head>
+<body>
+<form>
+  <label for="p">Party size</label><input id="p" type="number" min="1" max="12" value="2" data-component="counter">
+  <label for="t">Time</label><select id="t" data-component="select"><option>6:00 PM</option><option>6:30 PM</option><option>7:00 PM</option><option>7:30 PM</option><option>8:00 PM</option></select>
+  <label for="k">Note to the kitchen (optional)</label><textarea id="k" data-component="textarea"></textarea>
+  <button type="submit" data-component="button">Request table</button>
+</form>
+</body>
+</html>

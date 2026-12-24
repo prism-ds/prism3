@@ -111,6 +111,7 @@ Write to the length given; past it, the last column says what the component does
 
 ## Building it in code
 
+- In a row with a description, point the input's `aria-labelledby` at the label text only, so the description is not read as part of the name
 - Keep `onChange` cheap, since selection follows focus and a screen-reader user arrowing through fires it at every step
 - On focus restore, focus the checked option rather than the first
 
@@ -123,7 +124,7 @@ Write to the length given; past it, the last column says what the component does
 | `description` | node | — | no | Helper text, read by assistive tech through aria-describedby. Shown under the label: the detail that makes an option distinguishable — the price, the delivery estimate, the caveat. |
 | `validation` | enum: 'default' \| 'error' | `default` | no | Set by the Radio group, never by one radio alone: the group passes its validation status to every option, and error draws the danger ring on each. A consumer sets validation on the group, not here. |
 | `disabled` | boolean | `false` | no | Native disabled: removed from the tab order, not submitted, contrast-exempt. Disables the whole row: the nested control takes its disabled skin and the label dims. Reserve for an option that does not apply in the current state. |
-| `readOnly` | boolean | `false` | no | Restated for the caveat Checkbox.Row carries: \<input type="radio"> has no working readonly, only disabled, so a genuinely read-only option needs aria-readonly plus a prevented change, or is better rendered as static text. Usually set on every option of a group at once. Decide which explicitly; the default of doing neither is a control that looks interactive and silently is not. |
+| `readOnly` | boolean | `false` | no | Restated for the caveat Checkbox.Row carries: \<input type="radio"> has no working readonly, only disabled, and ARIA doesn't support aria-readonly on a radio. Set aria-readonly on the group and cancel each option's click with event.preventDefault(), because canceling the change event does nothing, or show the chosen value as text. This prop is usually set on every option of a group at once. Decide which explicitly; the default of doing neither is a control that looks interactive and silently is not. |
 | `size` | enum: 'small' \| 'medium' \| 'large' | `medium` | no | Scales the row — the control-to-label gap, the row's minimum height, the label's type — and is passed through to the nested Radio.Control by follow, scaling the circle's diameter and the inner dot's. |
 
 ## Specs

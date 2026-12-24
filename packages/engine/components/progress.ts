@@ -109,6 +109,8 @@ export const progress: ComponentDef = {
     'track-height': 'border-width.heavy',
     'stop-size': 'border-width.heavy',
     radius: 'radius.capsule',
+    // Medium weight, where a field's label is regular (#5483): the value sits on the same line in regular type, and the
+    // weight tells the two apart.
     'label-type': 'type.label.md.emphasis',
     'value-type': 'type.body.sm.default',
     // The column between header, track and message, and the space between the label and the value.

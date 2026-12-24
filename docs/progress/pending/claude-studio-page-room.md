@@ -1,0 +1,5 @@
+## (2026-12-24) — Studio's web page leaves out the icon drawings it never draws, 9.6 KB gzip (#4869)
+
+**What changed.** `icon-map.ts` checks a brand's icon names against Prism3's, and to read 63 names it bundled every icon's drawing and the glyphs components draw themselves. The names now stand apart from the drawings: `emit-icons.ts` writes `ICON_NAMES` out as a list, and `component-glyph-names.ts` holds the components' own. Studio's page goes from 435,666 to 426,091 B gzip.
+
+**Why / what a diff cannot show.** `ICON_NAMES` was `Object.keys(ICON_PATHS)`, so one reader of the names kept every path in the bundle. `COMPONENT_GLYPHS` is built with calls, which esbuild keeps wherever the module is imported, so the predicate that only asks "is this one of them" needed a module of its own. `COMPONENT_GLYPHS` is keyed by the new list, so typecheck holds the two equal. The plugin draws icons and still carries both, plus about 1.1 KB for the written-out names. `test-prod-bundle.ts` reads the drawings from the SVG files and fails if one reaches the page.

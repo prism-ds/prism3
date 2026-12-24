@@ -108,8 +108,8 @@ export const SHADCN_THEME_VARS: Readonly<Record<string, string>> = {
   ...TAILWIND_MOTION,
 };
 
-/** The CSS generic family appended after each mapped typeface, so a page without the brand font still gets the
- *  right kind of face. `fontValue` swaps `sans-serif` for `serif` when `font-class.ts` knows the face as one (#5990). */
+/** The CSS generic family a mapped typeface ends in when the web base gives it no fallback list of its own (#5998).
+ *  `fontValue` swaps `sans-serif` for `serif` when `font-class.ts` knows the face as one (#5990). */
 export const SHADCN_FONT_FALLBACK: Readonly<Record<string, string>> = {
   'font-sans': 'sans-serif',
   'font-heading': 'sans-serif',

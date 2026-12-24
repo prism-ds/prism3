@@ -9,11 +9,12 @@ import { inGamut, maxChroma, deltaE2000, ACHROMATIC_C, type OKLCH } from './colo
 import type { ModeName } from './modes';
 import { resolveVocabulary } from './vocabulary';
 import { resolveHexAnchors } from './hex-anchors';
+import { assertBrandTypes, withoutBlanks } from './brand-shape';
 import { iconMapErrors } from './icon-map';
 import { componentSizesErrors } from './component-sizes';
 import { rtlComponentsErrors } from './rtl-components';
 import { STAND_IN_RAMPS, type StandInRamp, type BrandInputAuthored, type Theme, type BrandInput, ALL_MODES, VALID_MODES, validOutlineHoverFill, validOutlineWash, outlineWashSteps, OUTLINE_INTERACTION_VALUES, RAISED_SURFACE_VALUES, SCRIM_STRENGTH_VALUES, SECONDARY_TEXT_GROUND_VALUES, INTERACTIVE_GROUND_VALUES, INTERACTIVE_BORDER_VALUES, validGlassRoles, n2, n4, type PaletteBuild, type Role, type InteractivePalette, type InverseSurfaceSpec, type SurfaceStep, CORE_TIER } from './theme-types';
-import { PALETTE_NAME_RE, RESERVED_PALETTES, STATUS_DEFAULTS, statusRamp, neutralRamp, NEUTRAL_CHROMA_MAX, inRedTerritory, hueDist, RED_CHROMA_FLOOR, normalizeDisabledStrategy, normalizeDisabledMin } from './theme-color';
+import { PALETTE_NAME_RE, RESERVED_PALETTES, STATUS_DEFAULTS, statusRamp, neutralRamp, NEUTRAL_CHROMA_MAX, HUELESS_HERO_C, inRedTerritory, hueDist, RED_CHROMA_FLOOR, normalizeDisabledStrategy, normalizeDisabledMin } from './theme-color';
 import { buildDims } from './theme-dims';
 import { buildMotion, modeEasings, REDUCED_CAP_MS, fileDurationSteps, snapToStep, type MotionAxis } from './theme-motion';
 import { resolvePatterns } from './motion-patterns';
@@ -55,8 +56,10 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   // choice made FOR the author is as visible as one they made themselves.
   // #4133 (owner decision A, 2026-11-19): a hex anchor becomes OKLCH first, with a note naming the converted value,
   // so nothing past this line sees a string where an anchor goes.
-  const hexed = resolveHexAnchors(brandInput);
+  const hexed = resolveHexAnchors(withoutBlanks(brandInput));   // a blank setting is one not set
   notes.push(...hexed.notes);
+  // Every field's type, before anything reads one (`brand-shape.ts`). Below this line a value is the kind the field takes.
+  assertBrandTypes(hexed.input);
   const resolved = resolveVocabulary(hexed.input);
   // #5642: one font spelled two ways, by case or spacing, is one name past this line.
   const input = oneSpellingPerFont(resolved.input as BrandInput);
@@ -1252,6 +1255,11 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
   else if (actionBrandColor)
     notes.push(`action: anchored at '${resolvedAction}' step ${actionAnchorStep}, the brand's own shade — moved only if it misses 3:1 (7:1 in high contrast) against the contrast floor or background.tertiary.`);
 
+  // A hero, or an added brand's, too gray to read as a hue (#5976, owner Q-R10.4 B). A default: a brand that names its action
+  // palette or pins its step keeps both as they were. `modes.ts` reads the list for the palette the action color draws from.
+  const huelessPalettes = (input.actionPalette ?? input.roleColors?.action ?? input.actionAnchorStep) !== undefined ? []
+    : [{ name: 'primary', oklch: input.primary }, ...(input.brandColors ?? [])].filter((b) => b.oklch.c <= HUELESS_HERO_C).map((b) => b.name);
+
   // ---- link palette (#1496) ----
   // Links DEFAULT to following the action colour: an unset `linkPalette` resolves to the palette the action
   // role RESOLVED to (`roleToPalette.action`, final after the roleColors pass above), not the `actionPalette`
@@ -1387,6 +1395,7 @@ export const brandTheme = (brandInput: BrandInputAuthored): Theme => {
     ...(glassRoles ? { glassRoles } : {}),
     ...(radioDot !== RADIO_DOT_DEFAULT ? { radioDot } : {}),
     actionAnchorStep: input.actionAnchorStep, destructiveAnchorStep: input.destructiveAnchorStep,
+    huelessPalettes,
     linkStateRungs: input.linkStateRungs,
     dims: { ...buildDims(baseUnit, spaceBase, density, rScale, baseMd, [], radioDot), ...(Object.keys(radiusByMode).length ? { radiusByMode } : {}), ...(Object.keys(sizesByMode).length ? { sizesByMode, controlsByMode, densityByMode } : {}) },
     motion,

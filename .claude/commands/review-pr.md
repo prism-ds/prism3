@@ -212,9 +212,8 @@ running on their own when you need to read their output:
   engine live and compares it against itself, so a stale committed artifact passes them all
   (this bit #281 for real).
 - `npx tsx packages/engine/token-contract.ts --check` — the token-NAME contract has not broken.
-  After a merge this can fail legitimately (if `main` picked up a token-adding PR): the PR bumps
-  `CONTRACT_VERSION` in `packages/engine/version.ts` by the required increment, then
-  `token-contract.ts --accept`, which refuses unless the version was already bumped correctly.
+  After a merge this can fail legitimately (if `main` picked up a token-adding PR): run
+  `token-contract.ts --accept`. The PR's change note declares the class of its own change, and never a number.
 - `npx tsx packages/engine/lint-us-english.ts` and `npx tsx packages/engine/lint-voice.ts` —
   shipped prose. Both scan the built bundles, so they run **after both** the studio and plugin
   builds; verify orders that for you, a hand run does not. Text inside `/* */` in
@@ -279,7 +278,8 @@ declaring `engine: patch|minor`. `major` is refused while `ENGINE_VERSION` is be
 change (a projected surface growing or shrinking among them), `patch` only when no committed
 artifact and no projected component surface moves. A
 PR that edits `ENGINE_VERSION` or its changelog (`packages/engine/CHANGELOG.md`) is blocking unless it is a
-fold; `lint-emission-version.ts` fails it by name. `CONTRACT_VERSION` is still bumped per PR.
+fold; `lint-emission-version.ts` fails it by name. The same holds for `CONTRACT_VERSION` and
+`COMPONENT_CONTRACT_VERSION`: the note declares a class and `lint-contract-version.ts` checks it (#5976).
 
 **One number moves with the code; check the open PRs.** (`ARTIFACT_FLOOR` in `verify.ts` no longer
 does: it is a floor that growth leaves alone, #3698 R3. A PR that lowers it should say why.) `EXECUTOR_REVISION`
