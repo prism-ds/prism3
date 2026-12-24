@@ -12,7 +12,7 @@ npm ci               # from the repo root (workspaces) — installs @figma/plugi
 npm run build -w @prism3/plugin      # → apps/plugin/dist/main.js + apps/plugin/dist/ui.html (shared UI inlined)
 npm run watch -w @prism3/plugin      # rebuild on change (watches apps/plugin/src + apps/studio/src)
 npm run typecheck -w @prism3/plugin  # both contexts (main + ui)
-npm test -w @prism3/plugin           # every suite in apps/plugin/suites.json, each held to its assertion floor (in-memory shims)
+npm test -w @prism3/plugin           # every suite in apps/plugin/suites.json and apps/plugin/suites/, each held to its assertion floor (in-memory shims)
 ```
 
 Then in Figma: **Plugins → Development → Import plugin from manifest…** → pick `apps/plugin/manifest.json`.

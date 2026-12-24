@@ -10,4 +10,4 @@
 
 **What still needs a person** is now a rule in the mailbox runbook. It includes why there is no undo command: Figma doesn't say whose step the next undo takes.
 
-**Left for its own PR.** The point about a locked screen during a run comes with #5621.
+**In its own PR.** The point about a locked screen during a run came with #5621.

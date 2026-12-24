@@ -6,7 +6,9 @@
  * The bar read "…or return to Auto. — you are seeing the last theme that resolved." for every refusal: a period, then
  * an em dash. The expected lines are typed below, never built with `refusalLine` (docs/34).
  */
-import { refusalLine } from './src/error-bar-line';
+import { lineOf, message } from './src/state/messages';
+
+const refusalLine = (refusal: string): string => lineOf(message('change-refused', [refusal]));
 
 let executed = 0, failed = 0;
 const ok = (cond: boolean, label: string): void => {
