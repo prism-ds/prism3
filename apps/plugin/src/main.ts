@@ -60,7 +60,7 @@ import { applyComponentPlan, partialWriteOf } from './write-components';
 import type { ComponentProgress, CompPageTarget, CompNode, ComponentsApi } from './write-components';
 import { rereadAfter } from './run-read';
 import { saveBeforeBuild, saveVersion } from './version-title';
-import { applyUpdate, applyVerdict, otherMisses, ledgerAfter, unsavedSetsOf, withRecordRefused, previewHashOf, staleRefusal, type ApplyHost, type ApplyProgress, type UpdateChoices } from './update-apply';
+import { applyUpdate, applyVerdict, fallbackLine, otherMisses, splitFontFallbacks, ledgerAfter, unsavedSetsOf, withRecordRefused, previewHashOf, staleRefusal, type ApplyHost, type ApplyProgress, type UpdateChoices } from './update-apply';
 import { scaffoldSkeleton, resolveComponentPage, fileComponentsPageOf } from './file-setup';
 import { emptiedLine, emptyFormerPages, formerPageOpenText, formerPagesPruneText, pageMovesDue, pageMovesLine, relocateSets, removeEmptyFormerPages, type RelocateOutcome } from './page-moves';
 import { ensureFileComponents } from './file-components';
@@ -81,7 +81,7 @@ import { coverDue, coverIsWork, coverLine, drawCover, holdsCover, type CoverApi,
 import { clearOrphanSpecPanels, drawSpecPanel, ownSpec, planSpecPanel, specItems, specPanelStale, specPanelUnedited, specTargets, type SpecApi, type SpecOutcome } from './spec-panel';
 import { COVER_HELD, COVER_OFF, readDocSettings, readStoredCover, readStoredPanels, saveDocSettings, writeDocSettings } from './doc-settings'; import { NONE_KEPT, keeps, outputChoiceOf, usageOf, withDrawn, withPicked, type OutputChoice } from './output-choice'; import { SPEC_PANEL_KEY, readSpecTag } from './spec-tag'; import { readRecord, writeRecord } from './file-record';
 import { livePanels, livePanelsOf, panelLeadsOf, paneledOf, panelsCleanCount, removeUneditedPanels, unpaneledOf, type CensusRoot, type PanelKind } from './panel-census';
-import { DOC_PANEL_KEY, DOC_PANEL_NS, clearOrphanPanels, docPanelReach, drawDocPanel, ownPanel, findDocBlock, firstLineKey, lastChangedKey, leadsPanel, PANEL_FORMAT, panelFamily, planDocPanel, type PanelApi, type PanelOutcome, type PNode } from './doc-panel';
+import { DOC_PANEL_KEY, DOC_PANEL_NS, clearOrphanPanels, docPanelReach, drawDocPanel, ownPanel, findDocBlock, firstLineKey, lastChangedKey, leadsPanel, hasPanel, notDrawn, PANEL_FORMAT, panelFamily, planDocPanel, type PanelApi, type PanelOutcome, type PNode } from './doc-panel';
 import type { TemplatesApi } from './furniture-templates';
 import { type AnatomyPlan, checkAnatomySet, componentDescription, standaloneComponentDescription, figmaAnatomyMembers, figmaAnatomySet, button, componentDefs, type ComponentDef } from '@prism3/engine/components';
 import { chunkLine, summaryLines, measureSettle, verdictBeforeSettle } from './build-telemetry';
@@ -90,7 +90,9 @@ import { listFamilyStyleNames } from './list-fonts';
 import { pendingModeRenames, restoreInput, storedInput, holdsInput, canon, savedInputReply } from './persist-figma';
 import { contractAsHeld, recordAsRenamed, withOldNames } from './rename-modes';
 import { readUpdatesOff, writeUpdatesOff, type UpdatesOff } from './updates-off';
-import { setNodeOf, showSetNode } from './show-set';
+import { pageOf, setNodeOf, showSetNode } from './show-set';
+import { facade } from './host-facade';
+import { fontLoader } from './host-lookups';
 import { planOverride, overrideVerdict, overrideData, wholeRunRefusal, confirmMoved, type OverrideChange, type OverrideRefusal } from './set-override';
 import { declaredModesOf, failedChecks, seedSummary, verifySeed } from './seed-modes';
 import { PACE_MS, pacer, handBack } from './pace';
@@ -123,6 +125,7 @@ import { locateSets, previewUpdate, captureBaselines, previewVerdict, captureVer
 import type { UpdateHost, UpdateTarget } from './update-plan';
 import { scanForPanel } from './panel-scan';
 import { scanLayers } from './layer-scan';
+import { scopeWatch } from './scan-scope';
 import type { ScopeChoice } from './file-facts-figma';
 
 /** This bundle's build label, read once: esbuild writes `PRISM3_BUILD`'s text wherever the name is. The verdicts and the
@@ -1164,6 +1167,11 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
         await panelBeside(d.drawn, d.setId, d.defId);
       }
     };
+    // #6186: each declared font fallback that landed, one line per set, part and face, as Update file says it (#4068).
+    const fontLines: string[] = [];
+    // #6121: the run's own way to ask for a font, handed to the executor in place of the host's: once per face over every set
+    // it builds, where each text of each variant asked again. A face Figma refuses is asked for again, so each text still says so.
+    const once = facade(figma, { loadFontAsync: fontLoader(figma) });
     const buildOne = async (target: ComponentDef, reports: ComponentProgress[], landed: Landed, deferPanel = false) => {
       const page = await resolveComponentPage(figma, target.id);
       let targetPage: CompPageTarget | undefined;
@@ -1190,7 +1198,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
       // it added can't be told from one that was there.
       const prior = (targetPage ?? (figma.currentPage as unknown as CompPageTarget)).findOne((n) => n.type === 'COMPONENT_SET' && n.name === target.id);
       const before = prior ? propertyKeys(prior) : [], recordable = !prior || !!readMade(prior);
-      const built = await applyComponentPlan(project(target), figma, {
+      const built = await applyComponentPlan(project(target), once, {
         // #1554: the resolved section page, or undefined → `currentPage` (unmapped def / pre-#1554 default).
         targetPage,
         // #1012: `icon` materializes as separate `icon/<glyph>` components, not one set. Read off the def
@@ -1224,6 +1232,11 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
           sink.post({ type: 'component-progress', phase: p.phase, done: p.done, total: p.total, chunkMs: p.chunkMs, ...(hand.throttled ? { throttled: true as const } : {}) });
         },
       }).catch((err: unknown) => { if (prior && recordable) recordMade(prior, project(target), before); throw err; });
+      if (built.id) builtNodes.set(target.id, built.id);
+      // #6186: a face that isn't installed is not a failed binding once the component's own fallback landed: its line says so.
+      const fb = splitFontFallbacks(built.misses, project(target));
+      built.misses = fb.misses;
+      fontLines.push(...fb.fallbacks.map((f) => fallbackLine(target.id, f)));
       // THE AS-BUILT LEDGER (#2909 Q2909.8 A): a set this build landed whole, every member fresh or already this plan's,
       // is recorded as built from the def it was materialized to. A set holding a member from another plan (`stale`) is
       // not: it still is what it was, and its entry says so. CAUGHT: the set is built, and the record is bookkeeping.
@@ -1264,7 +1277,10 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
     // is built before it, deepest first (`build-deps.ts`). One that is already in the file is left alone:
     // rebuilding it would orphan its placed instances, so it keeps its STALE reading exactly as before. A
     // dependency that fails stops here, so the parent is never built against a missing nest.
-    await loadPagesYielding(undefined, hand.every);
+    // #6128: a page loaded before this build costs nothing now, so the thread goes back by the run's pace, not once a page:
+    // over Add all each build waited once for every page of the file. A first load takes longer than the pace, so it still
+    // hands back.
+    await loadPagesYielding(undefined, hand);
     // A NAMED VERSION BEFORE THE FIRST WRITE (#2828), for the def and the sets it adds first. A host that refuses
     // lands in the catch below with nothing written.
     await saveBeforeBuild(figma as unknown as Parameters<typeof saveBeforeBuild>[0], def, { defs: componentDefs, project });
@@ -1362,6 +1378,7 @@ const buildComponents = async (defId: string | undefined, sink: ActionSink, opti
           ...head.map((x) => [', ', x] as const), [', ', missNote], ['. ', staleItem],
           ['. ', alsoBuiltItem(alsoBuilt)], ['. ', builtDocBlockItem(docBlock)], ...pageHeaderItems(headers).map((x) => ['. ', x] as const),
           ...furnitureItems(furniture, 'build').map((x) => ['. ', x] as const), ['. ', docBlockLine(furniture, 'build', fix)],
+          ...fontLines.map((x, i) => [i ? ' ' : '. ', x] as const),
         ]),
         causes: buildCauses, ...(alsoBuilt.length ? { alsoBuilt: alsoBuilt.map((d) => d.id) } : {}), // #3359: so the panel's run skips them
       }, furniture, 'build', fix), sink);
@@ -1503,8 +1520,13 @@ const defName = (id: string): string => componentDefs.find((d) => d.id === id)?.
 const panelFor = async (set: XNode, defId: string, api: PanelApi = figma as unknown as PanelApi): Promise<PanelOutcome> => {
   const def = componentDefs.find((d) => d.id === defId);
   if (!def) return { def: defId, drawn: false, sections: [], replaced: 0, kept: [], skipped: [], misses: [] };
-  try { return await drawDocPanel(api, set as unknown as PNode, def, { names: defName }); }
-  catch (e) { return { def: defId, drawn: false, sections: [], replaced: 0, kept: [], skipped: [`No usage panel for ${defId}: Figma refused the write (${failureDetail(e)})`], misses: [] }; }
+  let o: PanelOutcome;
+  try { o = await drawDocPanel(api, set as unknown as PNode, def, { names: defName }); }
+  catch (e) { o = { def: defId, drawn: false, sections: [], replaced: 0, kept: [], skipped: [`${notDrawn(set as unknown as PNode, defId)}: Figma refused the write (${failureDetail(e)})`], misses: [] }; }
+  // #5898: A PANEL STILL OWED. The census lists no panel missing, so the set's entry carries `panel: 0`, no panel format, and
+  // Update file goes on listing it until a draw lands (`dueOf`). A set with no panel is the census's to list.
+  if (o.skipped.length && hasPanel(set as unknown as PNode)) o.owed = true;
+  return o;
 };
 
 /** `panelFor` on a set by id, folded into the set's furniture outcome (the build's path). */
@@ -1512,6 +1534,8 @@ const panelBeside = async (f: FurnitureOutcome, setId: string, defId: string): P
   let set: BaseNode | null = null;
   try { set = await figma.getNodeByIdAsync(setId); } catch { /* reported below */ }
   if (set && set.type === 'COMPONENT_SET') withPanel(f, await panelFor(set as unknown as XNode, defId));
+  // CAUGHT: bookkeeping. The build recorded the set before its panel was drawn.
+  if (f.panel?.owed) try { const e = readLedger(figma.root)[defId]; if (e) recordSets(figma.root, { [defId]: { ...e, panel: 0 } }); } catch { /* reads as drawn */ }
 };
 
 /**
@@ -2028,11 +2052,22 @@ const findSetNode = async (defId: string): Promise<unknown | null> => {
   if (!d?.figmaProperties) return null;
   return setNodeOf(await searchPagesYielding(['COMPONENT', 'COMPONENT_SET']), d.id, !!d.figmaProperties.emitAsComponents, formerDefIds(d.id));
 };
+/** #6128: the node each set was last built on, by def, until the panel is told of it. */
+const builtNodes = new Map<string, string>();
+/** Whether the set just built for `defId` is in the file, asked of that one node as it is now, so a build that landed needs
+ *  no search of every page. False when it is gone or renamed, or none was built: the search then answers. */
+const justBuilt = async (defId: string): Promise<boolean> => {
+  const id = builtNodes.get(defId);
+  builtNodes.clear();
+  if (!id) return false;
+  const n = await figma.getNodeByIdAsync(id).catch(() => null);
+  return !!n && !n.removed && n.type === 'COMPONENT_SET' && n.name === defId && pageOf(n) !== null;
+};
 /** #3119: tell the panel whether the file holds `defId`'s set (`set-in-file`). A search that throws says it does not, so
  *  the drawer offers nothing it cannot show. */
 const tellSetInFile = async (defId: string): Promise<void> => {
   let inFile = false;
-  try { inFile = (await findSetNode(defId)) !== null; } catch { /* unreadable → not offered */ }
+  try { inFile = (await justBuilt(defId)) || (await findSetNode(defId)) !== null; } catch { /* unreadable → not offered */ }
   postToUi({ type: 'set-in-file', def: defId, inFile });
 };
 /** #3119: a Build set (the panel's or an agent's, the same entry), then `set-in-file` for the set it built, so a bad
@@ -2556,7 +2591,8 @@ const updateComponents = async (defId: string | readonly string[] | undefined, p
     const acted = ledgerAfter(r.outcomes, (def) => {
       const e = now(def);
       const plans = targets.find((t) => t.def === def)?.plans;
-      return e && plans ? { ...e, print: printOf(plans) } : null;
+      const owed = furniture.some((f) => f.panel?.def === def && f.panel.owed);
+      return e && plans ? { ...e, print: printOf(plans), ...(owed ? { panel: 0 } : {}) } : null;
     }, was);
     // #4437: a refused record is said, never swallowed: those sets read as due again at the next check, and the run says so.
     let unsaved: string[] = [];
@@ -2911,6 +2947,17 @@ const panelScan = async (choice?: ScopeChoice): Promise<void> => {
   } finally {
     panelScanning = false;
   }
+};
+/** #5563: what the panel's scope control says could be read, kept with the canvas while the control is on screen. */
+const scopeNow = scopeWatch(() => figma, (scope) => postToUi({ type: 'scan-scope', scope }));
+/** #5563: a frame picked in the control's list, selected as a click on the canvas would. The view and the selection move, the
+ *  file does not. Refused quietly while a write holds the file, as `showSet` is. */
+const selectFrame = (id: string): void => {
+  if (guard.held()) return;
+  const node = figma.currentPage.children.find((n) => n.id === id);
+  if (!node) { scopeNow.again(); return; }
+  figma.currentPage.selection = [node];
+  figma.viewport.scrollAndZoomIntoView([node]);
 };
 /** #5563: which layers hold each value (`layer-scan.ts`), for a remap. It only reads. */
 const layerScan = async (choice: ScopeChoice): Promise<void> => {
@@ -3732,7 +3779,7 @@ onUiMessage((msg: UiToMain) => {
       void styleGuideCatalog();
       return;
     case 'scan-file':
-      // #2075 S2 — Start's "From this Figma file": the selection, or the current page. A read: never guarded.
+      // #2075 S2 — Start's "From this Figma file", over the scope control's choice (#5563). A read: never guarded.
       void panelScan(msg.scope);
       return;
     case 'layer-scan':
@@ -3741,6 +3788,13 @@ onUiMessage((msg: UiToMain) => {
       return;
     case 'scan-stop':
       scanStop = true;
+      return;
+    case 'scan-scope-watch':
+      // #5563 — the scope control came on screen, or left it. A read: never guarded.
+      scopeNow.set(msg.on === true);
+      return;
+    case 'select-frame':
+      if (typeof msg.id === 'string') selectFrame(msg.id);
       return;
     case 'style-guide-cleanup':
       // Q412 A — the confirmed cleanup. A write under the file-wide hold (#3697 R7): never while any write runs.

@@ -29,7 +29,7 @@ Shown on the default member: size `medium`, type `single`, header `value`.
 8. **Track** — The track: one thickness (2, 4 or 6px by size), the full range, across the control. The selected bar runs along it and the thumbs sit on it.
 9. **Space start** — The track before the minimum thumb of a range, outside the selected range. Paints nothing: the track shows through.
 10. **Thumb min** — The minimum thumb of a range. It stays at rest while the maximum thumb shows the state.
-11. **Bar** — The selected part of the track, in ink at the track's own thickness: from the start to the thumb, or between the two thumbs of a range. Round where it begins the track, like the track's own ends, and square where it meets a thumb, so it meets the disc with no gap.
+11. **Bar** — The selected part of the track, in the neutral text color at the track's own thickness: from the start to the thumb, or between the two thumbs of a range. Round where it begins the track, like the track's own ends, and square where it meets a thumb, so it meets the disc with no gap.
 12. **Thumb** — The thumb of a single value, or the maximum thumb of a range. It shows the state.
 13. **Space end** — The track after the thumb, outside the selected value or range. Paints nothing: the track shows through.
 14. **Milestones** (optional) — Labels under the track for the minimum, a value between and the maximum, evenly spaced; off by default, with no tick marks.
@@ -69,9 +69,9 @@ Use a slider for an approximate value, or a range, where seeing the position wit
 ### Don't
 
 - Use a slider for a precise value over a wide range; a 300px track cannot reach every value
-- Leave the thumbs of a range unnamed
+- Leave the thumbs of a range unnamed — a screen reader user could not tell the minimum from the maximum
 - Show the value only in a bubble during a drag; it is gone when the drag ends
-- Animate the thumb while it is dragged
+- Animate the thumb while it is dragged — it would lag behind the pointer
 
 ## Accessibility
 
@@ -106,6 +106,17 @@ The label names the dimension. The value text shows the value with its unit; a r
 - **Labels:** Name the dimension, in sentence case: "Price", "Volume", "Text size". The value text carries the unit, currency or percent, formatted for the locale ("$40 – $120", "120%").
 - **Errors:** Say what is wrong and how to fix it, in the field message: "Enter a maximum of 200 or less."
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `value` | `number` | — | — |
+| `defaultValue` | `number` | — | — |
+| `min` | `number` | — | — |
+| `max` | `number` | — | — |
+
 ## Related components
 
 - **Built from:** `field-label`, `_slider-thumb`, `text-field`, `field-message`
@@ -118,6 +129,8 @@ The label names the dimension. The value text shows the value with its unit; a r
 ## Building it in code
 
 - Bind costly work, such as a network filter, to `onChangeEnd`
+- Set `overflow-wrap: anywhere` on the text, so a file name or an email address breaks instead of running out of its box or widening the page
+- A contrast theme removes fills, and the bar with them. Under @media (forced-colors: active), draw the filled part and any thumb in CanvasText, or GrayText when disabled, and outline the track with 1px of CanvasText
 
 ### Props
 

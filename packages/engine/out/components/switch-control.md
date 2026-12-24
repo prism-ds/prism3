@@ -28,7 +28,7 @@ Shown on the default member: selection `off`, size `medium`, status `default`.
 | Axis | Values | Changes | Description |
 | --- | --- | --- | --- |
 | `selection` | `off`, `on` | at runtime | Set by `checked`. The on/off appearance. Driven by the host row — a bare Switch.Control is styled by the coordinate, not wired to state here. The flip is immediate by the Row's contract; this atom only renders the two positions. |
-| `size` | `medium`, `small` | once, when authored | Two rungs, not three: switches rarely warrant a large. Scales the track's height and length and the thumb's diameter. All read control.size.*, which moves a rung with brand density; icon.size.* would measure the wrong thing. The host row passes its own size through by follow. |
+| `size` | `medium`, `small` | once, when authored | Two sizes, not three: switches rarely warrant a large. Scales the track's height and length and the thumb's diameter. All read control.size.*, which moves a step with brand density; icon.size.* would measure the wrong thing. The host row passes its own size through by follow. |
 | `status` | `default`, `error` | at runtime | Set by `validation`. The validation status. error draws the danger border on the track at every interaction state; default is neutral. Set by the host row and followed here. |
 
 ### States
@@ -37,7 +37,7 @@ Shown on the default member: selection `off`, size `medium`, status `default`.
 
 ## Usage guidelines
 
-Do not place this on its own. It is the track-and-thumb Switch.Row nests, so a fix to its border weight or its fill grammar reaches the row without being copied. Build it before the row that nests it (the nest resolves by name against the live file). A standalone use is only for a control with an external label and its own aria wiring.
+Do not place this on its own. It is the track-and-thumb Switch.Row nests, so a fix to its border weight or its fill grammar reaches the row without being copied. A standalone use is only for a control with an external label and its own aria wiring.
 
 **In RTL.** The layout mirrors: the start edge is on the right.
 
@@ -93,13 +93,14 @@ The atom has no copy of its own; all label, description and error text belongs t
 
 - Nest this from Switch.Row rather than redrawing the track per host
 - Let the host row pass selection and state through, and follow its size, so the nested control tracks the row
+- A contrast theme removes fills, so on and off can look the same. Under @media (forced-colors: active), draw a checked fill, the radio dot and the on track in Highlight, the check, the dash and the on thumb in HighlightText, and the off thumb and every edge in ButtonText. Draw a disabled control in GrayText, with its check, dash and on thumb in Canvas
 
 ### Props
 
 | Name | Type | Default | Required | Description |
 | --- | --- | --- | --- | --- |
 | `checked` | boolean | — | no | The on/off appearance. Driven by the host row — a bare Switch.Control is styled by the coordinate, not wired to state here. The flip is immediate by the Row's contract; this atom only renders the two positions. |
-| `size` | enum: 'small' \| 'medium' | `medium` | no | Two rungs, not three: switches rarely warrant a large. Scales the track's height and length and the thumb's diameter. All read control.size.*, which moves a rung with brand density; icon.size.* would measure the wrong thing. The host row passes its own size through by follow. |
+| `size` | enum: 'small' \| 'medium' | `medium` | no | Two sizes, not three: switches rarely warrant a large. Scales the track's height and length and the thumb's diameter. All read control.size.*, which moves a step with brand density; icon.size.* would measure the wrong thing. The host row passes its own size through by follow. |
 | `disabled` | boolean | `false` | no | The disabled skin — a contrast-exempt fill/border/thumb treatment. Set on the host, followed here. |
 | `validation` | enum: 'default' \| 'error' | `default` | no | The validation status. error draws the danger border on the track at every interaction state; default is neutral. Set by the host row and followed here. |
 | `aria-label` | string | — | no | Required only for a genuinely standalone control with no host row to name it — the Row provides the accessible name, so a nested control must not double-label. |

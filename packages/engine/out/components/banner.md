@@ -23,7 +23,7 @@ Shown on the default member: tone `info`, edge `contained`.
 2. **Tone glyph** (optional) — The tone glyph, hidden from assistive technology: the text carries the meaning, and the shape tells the tones apart without color. An i in a circle for info, a check in a circle for success, an exclamation in a triangle for warning and in a circle for danger.
 3. **Content** — The text, and the action beside it or under it. It fills the row between the glyph and the close button.
 4. **Text column** — The title and the body, stacked. It keeps at least 200px; when the action does not fit beside that, the action moves under it.
-5. **Title box** (optional) — The title's row, padded down so its first line centers on the glyph.
+5. **Title box** (optional) — The title's row. The glyph centers on its first line.
 6. **Title** — The title: a short heading that names the issue. It wraps rather than truncating.
 7. **Body row** (optional) — The body sentence, with the link on its own line under it. In code the link follows the last word instead.
 8. **Body text** — The body: what happened and what to do next. It fills the text column and wraps there.
@@ -67,7 +67,7 @@ Use a Banner for an important message the user should see and may need to act on
 ## Accessibility
 
 - **Keyboard:** The action or the inline link, then the close button, are ordinary Tab stops in reading order. The banner itself takes no focus.
-- **Focus:** No focus of its own. After a dismiss, focus moves to the control that caused the banner or to the page heading, never to the page body.
+- **Focus:** No focus of its own. After a dismiss, focus moves to the control that caused the banner or to the page heading, given `tabindex="-1"` so it can take focus, never to the page body.
 - **Screen readers:** A banner present when the page loads is a region (`<section aria-labelledby>` pointing at the title) and has no live role. A banner inserted after an action is announced through the page's live region: `role="alert"` for danger, `role="status"` for the other tones.
 
   The glyph is aria-hidden. The inline link is a real link inside the body paragraph, read as part of the sentence. A banner present at load: a section with aria-labelledby pointing at the title, and no role="alert". An inserted banner: announced through a live region that already exists, role="alert" for danger and role="status" otherwise. The close button's accessible name names what it dismisses ("Dismiss error message"), and is translated.
@@ -97,6 +97,15 @@ Titles are short, specific and in sentence case, with no period. The body states
 - **Labels:** Title: names the issue up front, in sentence case and with no period ("Payment failed", not "Error"). Body: what happened and what to do next, in one or two sentences, never repeating the title. Action: a verb of one or two words ("Retry", "Update billing"). Inline link: the outcome it leads to, short enough to end the sentence ("Become a member").
 - **Errors:** Say what went wrong, whether anything was lost, and how to fix it. Use danger only for an error that blocks the user.
 
+### What it holds
+
+Write to the length given; past it, the last column says what the component does.
+
+| Prop | Holds | Length | When it doesn't fit |
+| --- | --- | --- | --- |
+| `title` | `text` | — | `wrap`: wraps onto more lines |
+| `children` | `richText` | 2 sentences | `wrap`: wraps onto more lines |
+
 ## Related components
 
 - **Built from:** `button`, `flush-icon-button-neutral`, `link`
@@ -109,6 +118,8 @@ Titles are short, specific and in sentence case, with no period. The body states
 ## Building it in code
 
 - Move focus to a sensible place after a dismiss
+- While a modal dialog is open the page behind it is inert: its live regions are silent, and neither F6 nor a press reaches anything there. Keep a live region inside the dialog, empty when it opens, and write messages into it
+- Set `overflow-wrap: anywhere` on the text, so a file name or an email address breaks instead of running out of its box or widening the page
 - Put the inline link after the last word of the body. The design file shows it on its own line under the text; code does not.
 
 ### Props
@@ -170,7 +181,7 @@ Keyed by `edge`.
 | `container/iconCell/toneGlyph` | — | — | `icon.size.md` | `icon.size.md` | — | — |
 | `container/content` | — | `space.150` | — | — | — | row gap `space.150` |
 | `container/content/textColumn` | — | `space.050` | — | — | 200px (literal) | — |
-| `container/content/textColumn/titleBox` | `space.050` / — / — / — | — | — | — | — | — |
+| `container/content/textColumn/titleBox` | `space.0` / — / — / — | — | — | — | — | — |
 | `container/content/textColumn/bodyRow` | — | `space.050` | — | — | — | — |
 | `container/closeCell` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
@@ -183,7 +194,7 @@ Keyed by `edge`.
 | `container/iconCell/toneGlyph` | — | — | `icon.size.md` | `icon.size.md` | — | — |
 | `container/content` | — | `space.150` | — | — | — | row gap `space.150` |
 | `container/content/textColumn` | — | `space.050` | — | — | 200px (literal) | — |
-| `container/content/textColumn/titleBox` | `space.050` / — / — / — | — | — | — | — | — |
+| `container/content/textColumn/titleBox` | `space.0` / — / — / — | — | — | — | — | — |
 | `container/content/textColumn/bodyRow` | — | `space.050` | — | — | — | — |
 | `container/closeCell` | — | — | `icon.size.sm` | `icon.size.sm` | — | — |
 
@@ -194,7 +205,7 @@ Keyed by nothing: one row covers every member.
 | Members | Part | Text style |
 | --- | --- | --- |
 | every member | `container/iconCell/iconLine` | `type.body.md.default` |
-| every member | `container/content/textColumn/titleBox/title` | `type.label.md.emphasis` |
+| every member | `container/content/textColumn/titleBox/title` | `type.body.md.strong` |
 | every member | `container/content/textColumn/bodyRow/bodyText` | `type.body.md.default` |
 | every member | `container/closeCell/closeLine` | `type.body.md.default` |
 

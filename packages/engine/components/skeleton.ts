@@ -260,7 +260,7 @@ export const skeleton: ComponentDef = {
   },
 
   accessibility: {
-    role: 'none: every shape is hidden with `aria-hidden="true"`. The region that is loading carries `aria-busy` and owns one polite status message.',
+    role: 'none: every shape is hidden with `aria-hidden="true"`. The region that is loading carries `aria-busy`, and one polite status message outside it says what is loading.',
     wcag: [
       '1.1.1 Non-text Content (the shapes are decorative and hidden)',
       '4.1.2 Name, Role, Value (the loading region carries `aria-busy` until its content arrives)',
@@ -269,7 +269,7 @@ export const skeleton: ComponentDef = {
       '2.3.3 Animation from Interactions (targets: the pulse and the shimmer stop under reduced motion)',
     ],
     focus: 'None. Nothing in a skeleton takes focus, and focus does not move to the loaded content unless the load was the user\'s own action.',
-    aria: 'Set `aria-hidden="true"` on every skeleton; a screen reader never reads the shapes. On the region that is loading, set `aria-busy="true"` until its content arrives, then false. Keep one polite `role="status"` region present and empty before the skeletons show, and write a descriptive, translatable label into it ("Loading order history"), so a region of many skeletons announces once. The shapes do not mirror in right-to-left; the shimmer runs in the reading direction.',
+    aria: 'Set `aria-hidden="true"` on every skeleton; a screen reader never reads the shapes. On the region that is loading, set `aria-busy="true"` until its content arrives, then false. Keep one polite `role="status"` region outside that element, because a screen reader can hold back what is inside `aria-busy` until loading ends. It is present and empty before the skeletons show; write a descriptive, translatable label into it ("Loading order history"), so a region of many skeletons announces once, and empty it when the wait ends. The shapes do not mirror in right-to-left; the shimmer runs in the reading direction.',
   },
 
   content: {
@@ -277,12 +277,12 @@ export const skeleton: ComponentDef = {
   },
 
   docs: {
-    usage: 'Use a skeleton for the first load of a layout you already know: a card, a list row, a profile header. Build it inside the real layout and abstract each item to its main parts, one circle, two lines and one rectangle, rather than one shape per badge or icon. Give a rect the size of the content it stands for and a circle its diameter, so nothing shifts when the content arrives. Hide every skeleton from assistive technology, and let the region that is loading carry `aria-busy` and one status message. For a short wait inside a control, use a spinner; for work with a known length, use progress.',
+    usage: 'Use a skeleton for the first load of a layout you already know: a card, a list row, a profile header. Build it inside the real layout and abstract each item to its main parts, one circle, two lines and one rectangle, rather than one shape per badge or icon. Give a rect the size of the content it stands for and a circle its diameter, so nothing shifts when the content arrives. Hide every skeleton from assistive technology, and let the region that is loading carry `aria-busy`, with one status message outside it. For a short wait inside a control, use a spinner; for work with a known length, use progress.',
     do: [
       'Match the skeleton to the content it replaces: the same box, radius and proportion',
       'Abstract a complex item to its main parts: one circle, two lines, one rectangle',
       'Set `aria-hidden="true"` on every skeleton and `aria-busy` on the region that is loading',
-      'Announce the load once, from the region, with a label that names it ("Loading order history")',
+      'Announce the load once for the region, from outside it, with a label that names it ("Loading order history")',
       'Let the host wait a moment before showing the skeleton, so a fast load does not flash',
     ],
     dont: [

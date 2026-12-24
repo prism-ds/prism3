@@ -42,7 +42,7 @@
  *   control (row, the Counter's height: size.sm/md/lg.height, 36 / 44 / 56)
  *     → decrement (nests FlushIconButton.Neutral) · entry (the value, at least 32 wide) · increment · focusRing
  *
- * Outline: the field's fill and edge (`color.field.fill`, `color.field.border.rest`, `radius.sm`), insets 12 / 12 /
+ * Outline: the field's fill and edge (`color.field.fill`, `color.field.border.rest`, `radius.md`), insets 12 / 12 /
  * 16, so a 20px glyph sits 12px in and its 44×44 code-side hit area reaches the edge exactly at medium (12 + 20 +
  * 12). Ghost: no box paint and no inset; the round buttons are the ends of the row. The disabled outline keeps Text
  * field's disabled fill and edge (`color.disabled.fill`, `color.disabled.border`; Q-CC10 A, #3554), with the value and
@@ -147,7 +147,8 @@ export const counter: ComponentDef = {
     'size.large.value-pad': 'space.100',
     // The stack spacing between label, row and message, the field family's.
     'root-gap': 'space.100',
-    'radius': 'radius.sm',
+    // Button's corner (owner decision 5 A on #5483): a field and the button beside it match.
+    'radius': 'radius.md',
     // THE FOCUS EDGE (#3399, Q22 A): outline's edge becomes Text field's 2px focus edge while the value has focus, in
     // place of the border.
     ...Object.fromEntries(Object.entries(fieldEdgeWidths(['rest', 'focus-visible', 'disabled'])).flatMap(([k, v]) => [[`outline.block.${k}`, v], [`outline.inline.${k}`, v]])),
@@ -388,6 +389,8 @@ export const counter: ComponentDef = {
     ],
     implementation: [
       'Leave each button its 44×44px hit area in code, at least 44px apart center to center',
+      'Keep focus where it is when a button is pressed (`preventDefault()` on mousedown): the buttons are not Tab stops, so focus must not land there',
+      'Under @media (forced-colors: active), add a 2px outline to the focused value: every edge takes one color there, so a thicker edge alone is hard to see',
     ],
     dont: [
       'Turn on the label\'s required marker; a counter always holds a value, so it can\'t be left empty',
@@ -395,7 +398,7 @@ export const counter: ComponentDef = {
       'Use it for a count shown on another element, such as unread messages; use Badge',
       'Put the minus and plus buttons in the Tab order; the arrow keys already step the value',
       'Hide the minus and plus buttons with `aria-hidden`; they stay in the accessibility tree for pointer and touch users of assistive technology',
-      'Change the value on a mouse wheel or scroll',
+      'Change the value on a mouse wheel or scroll — scrolling the page past the counter would change the quantity',
     ],
     contentGuidelines: 'The label is a noun ("Quantity"). Button names are a verb with the object. A limit message states the limit and why ("Limit 5 per order").',
   },
@@ -435,6 +438,7 @@ export const counter: ComponentDef = {
       'The outline edge clears 3:1 through `color.field.border.rest`, gated for the field family, not re-measured here.',
     ],
     evolution: [
+      '2026-12-23 #5483, owner decision 5 A: the outline\'s corner is `radius.md` (4px in most brands), the buttons\' and fields\'. It still doesn\'t follow Control shape (Q-CS4 B).',
       // Moved from `contested` (#4390): decided, so it is evolution.
       FOCUS_EDGE_DEFAULT_NOTE,
       '2026-10-09: proposal as QuantityStepper, owning its edges (shape A, 54 members).',

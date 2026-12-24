@@ -54,6 +54,7 @@
  */
 import { ComponentDef } from '../component-schema';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { BAR_IN_CONTRAST_THEMES, LONG_WORDS_BREAK } from '../shared-rules';
 
 export const progress: ComponentDef = {
   id: 'progress',
@@ -79,7 +80,7 @@ export const progress: ComponentDef = {
     { name: 'message', type: 'string', required: false, description: 'The outcome, shown below the bar at complete and error with a glyph: past tense when done ("Upload complete"), the problem and the next step when it fails ("Upload failed. The connection dropped. Try again.").' },
     { name: 'showValue', type: 'boolean', default: true, required: false, description: 'Whether the value text shows. On by default. A ring keeps it on: it has no end to mark, so the value is how the amount reads.' },
     { name: 'announce', type: "enum: 'milestones' | 'end' | 'none'", values: ['milestones', 'end', 'none'], default: 'milestones', required: false, description: 'What a screen reader hears. milestones = once as the value passes 25, 50 and 75%, and again at the end. end = the end only. none = the host announces the work itself. An error is announced when it happens, except under none.' },
-    { name: 'delay', type: 'number', default: 400, required: false, description: 'Milliseconds to wait before showing the bar. If the work finishes first, nothing shows, so a fast task does not flash a bar.' },
+    { name: 'delay', type: 'number', default: 400, required: false, description: 'Milliseconds to wait before showing the bar. If the work succeeds first, nothing shows, so a fast task does not flash a bar. If it fails first, the bar and its error show at once.' },
     { name: 'minDisplay', type: 'number', default: 500, required: false, description: 'Milliseconds the bar stays once shown, so it does not vanish after one frame.' },
   ],
 
@@ -108,6 +109,8 @@ export const progress: ComponentDef = {
     'track-height': 'border-width.heavy',
     'stop-size': 'border-width.heavy',
     radius: 'radius.capsule',
+    // Medium weight, where a field's label is regular (#5483): the value sits on the same line in regular type, and the
+    // weight tells the two apart.
     'label-type': 'type.label.md.emphasis',
     'value-type': 'type.body.sm.default',
     // The column between header, track and message, and the space between the label and the value.
@@ -365,6 +368,8 @@ export const progress: ComponentDef = {
         description:
           'the milestone announcements — a visually hidden `aria-live="polite"` region, in the DOM and empty from mount. The last milestone spoken is kept in a ref; when the value passes 25, 50 or 75% for the first time, the region\'s text is set to the value text; at max it is set to the message ("Upload complete"). An error message is set when the error happens. `aria-valuenow` never triggers speech. `announce="end"` skips the milestones; `announce="none"` leaves the region empty.',
       },
+      // #6034: work that FAILS inside `delay` shows the bar and its error at once (the `delay` prop says so). A comment, not an
+      // edit: this text is in the plan digest, so changing it would mark the built set out of date with nothing drawn changed.
       {
         class: 'runtime-behavior',
         disposition: 'refused',
@@ -417,7 +422,7 @@ export const progress: ComponentDef = {
     ],
     keyboard: 'None. Progress takes no focus and has no action.',
     focus: 'Never focusable. Focus stays where it was when the work started.',
-    aria: 'Determinate: role="progressbar", aria-labelledby pointing at the label (aria-label on a ring, whose label does not show), aria-valuenow, aria-valuemin and aria-valuemax, and aria-valuetext whenever the visible value is not a bare percentage ("45 MB of 100 MB"). Indeterminate: role="progressbar" with no value attributes, and aria-busy="true" on the region being updated. A screen reader does not reliably speak a changing aria-valuenow, and speaking every step floods it, so a polite live region, present and empty from the start, speaks the value as it passes 25, 50 and 75%, and the message at the end. An error is spoken when it happens. The message glyph is aria-hidden. Every string, the "%" sign included, is translatable.',
+    aria: 'Determinate: role="progressbar", aria-labelledby pointing at the label (aria-label on a ring, whose label does not show), aria-valuenow, aria-valuemin and aria-valuemax, and aria-valuetext whenever the visible value is not a bare percentage ("45 MB of 100 MB"). Indeterminate: role="progressbar" with no value attributes, and aria-busy="true" on the region being updated. A screen reader does not reliably speak a changing aria-valuenow, and speaking every step floods it, so a polite live region, present and empty from the start, speaks the value as it passes 25, 50 and 75%, and the message at the end. When more than one bar can run, each milestone starts with the label ("Uploading photos, 50%"). When the work starts again, the region is emptied. An error is spoken when it happens. The message glyph is aria-hidden. Every string, the "%" sign included, is translatable.',
   },
 
   content: {
@@ -433,6 +438,10 @@ export const progress: ComponentDef = {
       'Start indeterminate and switch to determinate once the amount is known',
       'End with a message: past tense when done, the problem and the next step when it fails',
       'Put a retry action beside the bar, not inside it',
+    ],
+    implementation: [
+      LONG_WORDS_BREAK,
+      BAR_IN_CONTRAST_THEMES,
     ],
     dont: [
       'Fake a value. A bar that creeps toward the end and stops there breaks the contract; use an indeterminate bar',

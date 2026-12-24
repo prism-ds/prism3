@@ -2,10 +2,10 @@
 
 <!-- DRAFT for owner review (#2637, lane 4; retitled and rewritten around Update file for #3264). -->
 
-To write the brand you set in Studio into the open Figma file, choose **Updates** in the plugin's top bar, make sure **Theme** is in the Queue, and choose **Update file** at the foot of the drawer. <!-- src: apps/studio/src/state/update-file.ts@"button: 'Updates',".."groupTheme: 'Theme'," --> <!-- src: apps/studio/src/state/update-file.ts@"go: 'Update file'," -->
-Its row reads "Variables and styles". <!-- src: apps/studio/src/state/update-file.ts@"themeRow: 'Variables and styles'," -->
-It is in the Queue when the drawer opens only if the file's variables differ from the brand. <!-- src: apps/studio/src/state/update-scope.ts@"/** The ticks the checklist".."return { setup: fresh, theme: fresh \u007c\u007c themeDueOf(live), guides: guidesTickedOf(guides), panels: panelSetsOf(catalog, f, queue).length > 0, specs: true, cover: !!f.cover, update: new Set(dueSetsOf(catalog, f)), handEdits: 'keep', kept: new Map() };\n};"#4c2431ee -->
-When they already match, it waits under **Not in this update** and reads "Up to date"; choose its **Add** to write the brand again. <!-- src: apps/studio/src/state/update-file.ts@"themeCurrent: 'Up to" --> <!-- src: apps/studio/src/state/update-file.ts@"leftOut: 'Not in this update',".."addBack: 'Add'," -->
+To write the brand you set in Studio into the open Figma file, choose **Updates** in the plugin's top bar, check **Theme** in the Queue, and choose **Update file** at the foot of the drawer. <!-- src: apps/studio/src/state/update-file.ts@"button: 'Updates',".."groupTheme: 'Theme'," --> <!-- src: apps/studio/src/state/update-file.ts@"go: 'Update file'," -->
+Its row, under **Theme**, reads "Variables and styles". <!-- src: apps/studio/src/state/update-file.ts@"themeRow: 'Variables and styles'," -->
+It is checked when the drawer opens only if the file's variables differ from the brand. <!-- src: apps/studio/src/state/update-scope.ts@"/** The ticks the checklist".."return { setup: fresh, theme: fresh \u007c\u007c themeDueOf(live), guides: guidesTickedOf(guides), panels: panelSetsOf(catalog, f, queue).length > 0, specs: true, cover: !!f.cover, update: new Set(dueSetsOf(catalog, f)), handEdits: 'keep', kept: new Map() };\n};"#4c2431ee -->
+When they already match, its row is unchecked and reads "Up to date". Check it to write the brand again. <!-- src: apps/studio/src/state/update-file.ts@"themeCurrent: 'Up to" -->
 If the last run left text styles out because it couldn't use a font, the row names the font instead, and the theme is due again once the font is installed. <!-- src: apps/studio/src/state/update-file.ts@"themeFontsMissing: (f"#eb4ba875 -->
 It is in the Figma plugin only: the web Studio has no file to write to. <!-- src: apps/studio/src/shell/bar.ts@"/** Update file, the"#1bd757c2 -->
 
@@ -34,8 +34,8 @@ The variables the plugin writes match the ones the engine emits for the same bra
 ## Run it
 
 1. Set the brand in Studio. See [Theme a brand](theme-a-brand.md).
-2. Choose **Updates** in the top bar. The drawer opens with **Theme** in its Queue, since the file doesn't hold that brand yet. <!-- src: apps/studio/src/state/update-file.ts@"button: 'Updates',".."groupTheme: 'Theme'," -->
-3. Remove anything else that should wait with its ✕, then choose **Update file**.
+2. Choose **Updates** in the top bar. The drawer opens with **Theme** checked, since the file doesn't hold that brand yet. <!-- src: apps/studio/src/state/update-file.ts@"button: 'Updates',".."groupTheme: 'Theme'," -->
+3. Uncheck anything else that should wait, then choose **Update file**. <!-- src: apps/studio/src/state/update-file.ts@"go: 'Update file'," -->
 4. When the theme is written, the drawer shows the run's receipt, "Theme applied". The full result is in the drawer's **History** tab. <!-- src: apps/studio/src/state/status-strip.ts@"done: { setup: 'File" -->
 
 | Result | Meaning |

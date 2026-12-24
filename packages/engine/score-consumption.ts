@@ -81,7 +81,8 @@ export const formatReport = (score: ConsumptionScore, refs: SourceRef[], where: 
     for (const name of score.invented) {
       const at = refs.find((r) => (r.ref.startsWith('var(') ? r.ref.slice(4, -1) : r.ref.slice(1, -1).replace(new RegExp(`^${escapeRe(where.root)}\\.`), '')) === name || r.ref === name);
       const hit = score.suggestions[name];
-      lines.push(`  ${name}${at ? `  (${at.file}:${at.line})` : ''}`, hit ? `    Closest real token: ${hit}` : '    No real token is close. Look the role up in the brand\'s .ai.json.');
+      const several = score.alternatives[name];
+      lines.push(`  ${name}${at ? `  (${at.file}:${at.line})` : ''}`, hit ? `    Closest real token: ${hit}` : several ? `    Several real tokens fit. Pick by what it is for: ${several.join(', ')}` : '    No real token is close. Look the role up in the brand\'s .ai.json.');
     }
     lines.push('', 'Replace each invented name with a real one, then run this check again.');
   }
@@ -100,7 +101,7 @@ const briefTheme = (text: string, path: string) => {
 
 /** The command: returns the exit code. `out` and `err` are the writers, so a test can read them. */
 export const runScoreConsumption = (argv: string[], out: (s: string) => void = console.log, err: (s: string) => void = console.error): number => {
-  const usage = 'Usage: tsx cli.ts score-consumption <design.md> <folder> [--json]\n\n  <design.md>   the brand brief the folder\'s tokens should come from (the same file the CLI compiles)\n  <folder>      the source folder to check; node_modules, dist and build are skipped\n  --json        print the full score as JSON (total, valid, invented, canonical, suggestions) instead of the report\n\nExit codes: 0 = no invented token, 1 = at least one invented token, 2 = the check could not run.';
+  const usage = 'Usage: tsx cli.ts score-consumption <design.md> <folder> [--json]\n\n  <design.md>   the brand brief the folder\'s tokens should come from (the same file the CLI compiles)\n  <folder>      the source folder to check; node_modules, dist and build are skipped\n  --json        print the full score as JSON (total, valid, invented, canonical, suggestions, alternatives) instead of the report\n\nExit codes: 0 = no invented token, 1 = at least one invented token, 2 = the check could not run.';
   const pos: string[] = [];
   let json = false;
   for (const a of argv) {
