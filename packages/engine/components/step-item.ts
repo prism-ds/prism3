@@ -13,7 +13,7 @@
  *   - 3 — a complete step can be a link, through `href`; current and upcoming steps never are.
  *   - 4 — an `error` status is in v1: the status-danger glyph in the danger icon role, the label still shown.
  *   - 5 — in a horizontal row the label sits beside the marker, not under it.
- *   - 6 — narrow widths collapse in code only (on Steps).
+ *   - 6 — the row becomes the vertical list where it does not fit, in code only (on Steps).
  *   - 7 — the connector is a line, not a chevron.
  *   - 8 — the hidden status words are DRAFT: "Completed", "Current step", "Not started", "Error".
  *
@@ -21,7 +21,7 @@
  * insert it into the Steps `items` slot.
  *
  * NO STATE AXIS. The nested Link carries rest, hover, pressed and focus-visible, nested `nest-exposed` with `state`
- * exposed, as BreadcrumbItem's ancestor does; no other step is interactive.
+ * exposed, as Breadcrumb.Item's ancestor does; no other step is interactive.
  *
  * ONE TREE, TWO LAYOUTS. Horizontal is a row: the marker, the label, then the line to the next step in a cell one
  * marker tall, so the line sits on the marker's middle. Vertical is a row too: a rail (the marker above a vertical
@@ -295,12 +295,22 @@ export const stepItem: ComponentDef = {
     labelPattern: 'Each step is a short noun phrase in sentence case, such as Shipping or Payment. No numbers in the name, which the disc shows, and no trailing punctuation.',
   },
 
+  // #5072 (batch 5; names approved 2026-12-07 on #5078). The name wraps onto a second line (codeOnly: text expansion). "A
+  // short noun phrase" is not a number, so no budget.
+  contentModel: {
+    label: { kind: 'text', overflow: 'wrap' },
+    href: { kind: 'url' },
+  },
+
   docs: {
     usage: 'Steps make up a Steps indicator and are set inside it: complete steps first, then the current step, then the steps not started yet. Change a step\'s status in the indicator; never place a step on its own. Turn the line off on the last step.',
     do: [
-      'Mark exactly one step as current',
+      'Mark exactly one step as current, and leave it current when it has an error; show that error on the page',
       'Link a complete step only when going back to it keeps the person\'s work',
       'Keep the name visible on a step with an error',
+    ],
+    implementation: [
+      'Under @media (forced-colors: active), give a filled disc background: CanvasText, color: Canvas, border-color: CanvasText and `forced-color-adjust: none`, and give its number and check color: Canvas and `forced-color-adjust: none` too, or their own color hides them. A contrast theme removes the fill, so the current step looks like one not started',
     ],
     dont: [
       'Place a step outside Steps',
@@ -312,7 +322,7 @@ export const stepItem: ComponentDef = {
 
   ai: {
     primaryPurpose: 'Show one step of a Steps indicator: its number or a check, its name, and the line to the next step.',
-    whenToUse: 'Only as a child of Steps. Generate Steps, which places each step and sets the orientation and size for all of them.',
+    whenToUse: 'Only inside Steps. Use Steps, which adds each step and sets the orientation and size for all of them.',
     avoidWhen: 'You need the whole sequence (use Steps, which holds the items), the progress of a task over time (use Progress) or a path up a site hierarchy (use Breadcrumbs).',
     commonPartners: ['steps'],
     triggerKeywords: ['step item', 'stepper step', 'checkout step', 'completed step', 'current step marker'],
@@ -336,7 +346,7 @@ export const stepItem: ComponentDef = {
   notes: {
     contested: [
       'A complete step without href: Figma always draws a complete step\'s name as the nested Link (the proposal\'s set shape, 16 members), so a complete step that is not a link has no member of its own; code renders it as text.',
-      'The step name\'s Figma default reads "Step name" on a text step and the nested Link\'s own "Link text" on a complete step: a host cannot yet override a text two nesting levels down (#2781, BreadcrumbItem\'s case).',
+      'The step name\'s Figma default reads "Step name" on a text step and the nested Link\'s own "Link text" on a complete step: a host cannot yet override a text two nesting levels down (#2781, Breadcrumb.Item\'s case).',
     ],
     unverified: [
       'The disc, the number and the step name\'s contrast are stated as intent; `test.ts` holds the pairs over every committed brand and mode.',

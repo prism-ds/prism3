@@ -889,7 +889,8 @@
           "score_consumption",
           "export_theme",
           "list_components",
-          "get_component"
+          "get_component",
+          "get_tokens"
         ]
       }
     },
@@ -952,7 +953,8 @@
           "rename-layers",
           "set-layout",
           "annotate",
-          "set-text"
+          "set-text",
+          "stop-run"
         ]
       }
     },
@@ -1219,14 +1221,18 @@
       "group": "Set the brand",
       "lanes": {
         "figma": {
-          "status": "planned",
-          "via": "The plugin carries the file facts scan, and the engine proposes a brand from its report (#2075). Where the panel offers it is not yet decided",
+          "status": "shipped",
+          "via": "Start, From this Figma file: it reads the selection or the page and suggests a brand to confirm",
           "sources": [
             "apps/plugin/src/file-facts-figma.ts",
-            "packages/engine/file-seed.ts"
+            "packages/engine/file-seed.ts",
+            "apps/studio/src/shell/start-area.ts"
           ],
           "messages": [
-            "scan-file"
+            "scan-file",
+            "scan-stop",
+            "scan-scope-watch",
+            "select-frame"
           ]
         },
         "agent": {
@@ -1374,17 +1380,17 @@
       "group": "Generate and check",
       "lanes": {
         "web": {
-          "status": "shipped",
-          "via": "Inspect, Decisions log",
+          "status": "partial",
+          "via": "Two of its notes, beside the lever each comes from: a color outside the sRGB gamut, and a danger hue the engine chose",
           "sources": [
-            "apps/studio/src/shell/pages.ts"
+            "apps/studio/src/state/engine-warnings.ts"
           ]
         },
         "figma": {
-          "status": "shipped",
-          "via": "Inspect, Decisions log",
+          "status": "partial",
+          "via": "Two of its notes, beside the lever each comes from: a color outside the sRGB gamut, and a danger hue the engine chose",
           "sources": [
-            "apps/studio/src/shell/pages.ts"
+            "apps/studio/src/state/engine-warnings.ts"
           ]
         },
         "agent": {
@@ -1451,13 +1457,34 @@
       }
     },
     {
+      "id": "look-up-tokens",
+      "label": "Look up tokens",
+      "group": "Generate and check",
+      "lanes": {
+        "agent": {
+          "status": "shipped",
+          "via": "get_tokens: one token's value, use and contrast, or every token in a group, for a brand",
+          "sources": [
+            "packages/engine/mcp.ts",
+            "packages/engine/mcp-tokens.ts"
+          ],
+          "mcpTools": [
+            "get_tokens"
+          ],
+          "connections": [
+            "mcp"
+          ]
+        }
+      }
+    },
+    {
       "id": "read-component-contract",
       "label": "Read one component's contract",
       "group": "Generate and check",
       "lanes": {
         "agent": {
           "status": "shipped",
-          "via": "list_components, then get_component: its props, parts and the tokens each may bind, brand-neutral or for a brand",
+          "via": "list_components, then get_component: its props, its accessibility rules, and the token each part takes at each size and state, brand-neutral or for a brand",
           "sources": [
             "packages/engine/mcp.ts",
             "packages/engine/mcp-components.ts"
@@ -1606,7 +1633,7 @@
       "lanes": {
         "agent": {
           "status": "shipped",
-          "via": "update-components: check first, then confirm, with hand edits kept, overwritten or accepted per set; update-file: the sets Update file lists as due, planned and updated by the panel's own rules",
+          "via": "update-components: check first, then confirm, with hand edits kept, overwritten or accepted per set; update-file: the sets Update file lists as due, planned and updated by the panel's own rules; stop-run: stops an agent's own update at its next set",
           "sources": [
             "apps/plugin/src/update-apply.ts",
             "apps/plugin/src/update-plan.ts",
@@ -1614,7 +1641,8 @@
           ],
           "agentCommands": [
             "update-components",
-            "update-file"
+            "update-file",
+            "stop-run"
           ],
           "connections": [
             "agent-link",
@@ -1902,7 +1930,7 @@
         },
         "agent": {
           "status": "shipped",
-          "via": "panels-clean: confirm false counts, true removes the panels that still hold what was drawn",
+          "via": "panels-clean: confirm false counts, true removes the usage panels, specs or style-guide tables that still hold what was drawn",
           "sources": [
             "apps/plugin/src/agent-protocol.ts"
           ],

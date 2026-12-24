@@ -195,7 +195,7 @@ await new Promise((r) => setTimeout(r, 3000));
   ok((list.tools ?? []).every((t: any) => t.title && t.annotations), 'conformance: every tool carries a title + annotations');
   // The size ceiling that keeps discovery affordable — the schema must be inlined once, not per tool.
   // 60,000 is our own ceiling, not raised (#1368). Since #1760 it fails 5,000 chars BEFORE that wall,
-  // room for ~20 more levers, and the inline schema carries one-line summaries so a lever's full prose
+  // and the inline schema carries no prose for an optional field (#6203), so a setting's description
   // never counts here. Kept in lockstep with test.ts, which also holds the per-summary cap. At 54,509 and 491
   // under the alarm (2026-11-21) the owner chose to scale again rather than move it: the inline copy now drops
   // the descriptions beneath every optional field (54,897 → 41,731), and test.ts holds where prose stays.
@@ -257,8 +257,11 @@ await new Promise((r) => setTimeout(r, 3000));
   ok(named.length >= 3, `#5170: the instructions name a first call, a second call and a skill (found ${named.join(', ')})`);
   for (const n of named) ok(n.startsWith('skill://') ? skillUris.includes(n) : toolNames.includes(n),
     `#5170: the instructions name ${n}, which the server must serve (tools/list or skills/list)`);
-  ok(named[0] === 'list_levers' && named[1] === 'theme_from_brief' && named.includes('skill://prism3-build-ui/SKILL.md'),
-    '#5170: the instructions name list_levers first, then theme_from_brief, then the build-ui skill');
+  // #6007: building UI comes first, since an agent handed a brand has nothing to author, and an agent holding a BrandInput is
+  // sent to theme_brand, not only to the design.md tool. The order is typed here.
+  // BY-NAME MUTATION: restore the old sentence in `INSTRUCTIONS` (mcp.ts) → this arm fails.
+  ok(named.join(',') === 'skill://prism3-build-ui/SKILL.md,list_components,get_component,get_tokens,score_consumption,list_levers,theme_brand,theme_from_brief',
+    `#6007: the instructions give building UI first (the skill, the components, the tokens, the check), then authoring a brand (got ${named.join(', ')})`);
   const pl = listedPrompts.result;
   ok(pl?.resultType === 'complete' && pl.ttlMs > 0 && pl.cacheScope && pl.prompts?.length === 1 && pl.prompts[0].name === 'start-here',
     '#5170: prompts/list is a complete result with ttlMs + cacheScope and the one start-here prompt');
@@ -356,14 +359,14 @@ await new Promise((r) => setTimeout(r, 3000));
   const pal = (await server.callJson('validate_brand', { ...B, overrides: { light: { 'foreground.brand': { palette: 'nope', step: '500' } } } })).payload;
   ok(pal.valid === false && pal.errors.length === 1 && pal.errors[0] === "overrides[light]: unknown palette 'nope' (role 'foreground.brand')",
     `#2159 validate_brand reports an override naming an unknown palette, a refusal only buildTree reaches (got ${JSON.stringify(pal)})`);
-  // #2198: more than seven breakpoints, refused in the build path, so validate_brand reports the sentence.
+  // #2198: more than seven breakpoints. The schema says so since #6024, as it does for fewer than two.
   const eight = (await server.callJson('validate_brand', { ...B, layout: { breakpoints: [0, 360, 480, 768, 1024, 1440, 1920, 2560] } })).payload;
-  ok(eight.valid === false && eight.errors.length === 1 && eight.errors[0] === 'The brand can have at most seven breakpoints. This brand has 8.',
+  ok(eight.valid === false && eight.errors.length === 1 && eight.errors[0] === 'layout.breakpoints has 8 item(s); it takes at most 7',
     `#2198 validate_brand reports the more-than-seven refusal (got ${JSON.stringify(eight)})`);
   // …and so does a generating tool, through #2200's guarded build (isError, the sentence in `errors`).
   const eightTheme = await server.reply(server.send('tools/call', { name: 'theme_brand', arguments: { brand: { ...B, layout: { breakpoints: [0, 360, 480, 768, 1024, 1440, 1920, 2560] } } } }));
   const eightPayload = eightTheme.result ? JSON.parse(eightTheme.result.content[0].text) : null;
-  ok(!eightTheme.error && eightTheme.result?.isError === true && eightPayload?.errors?.[0] === 'The brand can have at most seven breakpoints. This brand has 8.',
+  ok(!eightTheme.error && eightTheme.result?.isError === true && eightPayload?.errors?.[0] === 'layout.breakpoints has 8 item(s); it takes at most 7',
     `#2198 theme_brand refuses an eighth breakpoint as an isError result carrying the sentence (got ${eightTheme.error ? 'RPC error ' + eightTheme.error.code : JSON.stringify(eightPayload)})`);
   const good = (await server.callJson('validate_brand', B)).payload;
   ok(good.valid === true && good.errors.length === 0, `#2146 a brand the engine builds is still valid, with no errors (got ${JSON.stringify(good)})`);
@@ -491,6 +494,43 @@ await new Promise((r) => setTimeout(r, 3000));
     ok(v.isError !== true && v.payload?.valid === true, `#4214 validate_brand still accepts the id ${JSON.stringify(id)}: the schema is unchanged (got ${JSON.stringify(v.payload).slice(0, 200)})`);
   }
   rmSync(resolve(HERE, '.mcp-test-4214-out'), { recursive: true, force: true });
+}
+
+// ---------------------------------- #6100: the MCP fails every pair the CLI fails
+// `theme_brand` counted a role's own pair alone, so a brand the CLI failed on a second surface or a second pair came back
+// with every check passing, and `export_theme` said nothing. EXPECTED: the failed pair typed HERE for each kind, and the
+// CLI's own count and lines, read off its printed output. The CLI keeps its own listing, so the two can disagree.
+// BY-NAME MUTATION: in mcp.ts `contractsOf`, keep `pair === 'own'` alone → the second-tier and second-pair arms fail; drop
+// `contracts` from export_theme's result → its arms fail.
+{
+  const D = { id: 't6100', primary: { l: 0.55, c: 0.2, h: 260 }, neutral: { hue: 260, chroma: 0.01 } };
+  const rel = `packages/engine/.mcp-test-6100-out-${process.pid}`, abs = resolve(HERE, '..', '..', rel);
+  type Failure = { role: string; mode: string; ratio: number; against: string; min: number };
+  const cases: Array<{ what: string; brand: Record<string, unknown>; fails: Failure[] }> = [
+    { what: 'a second surface', brand: { ...D, modeAnchors: { dark: { primary: 500 } } },
+      fails: [{ role: 'interactive.primary.fill.rest', mode: 'dark', ratio: 2.77, against: 'background.tertiary', min: 3 }] },
+    { what: 'a second pair', brand: { ...D, overrides: { light: { 'inverse.foreground.tertiary': { palette: 'neutral', step: '450' } } } },
+      fails: [{ role: 'inverse.foreground.tertiary', mode: 'light', ratio: 3.59, against: 'inverse.text.primary', min: 4.5 }] },
+    { what: "a role's own pair", brand: { ...D, overrides: { light: { 'disabled.fill': { palette: 'neutral', step: '500' }, 'disabled.on-fill': { palette: 'neutral', step: '600' } } } },
+      fails: [{ role: 'disabled.on-fill', mode: 'light', ratio: 1.46, against: 'disabled.fill', min: 3 }] },
+    { what: 'nothing', brand: D, fails: [] },
+  ];
+  try {
+    for (const c of cases) {
+      const brief = join(realpathSync(tmpdir()), `prism3-6100-${process.pid}.design.md`), cliOut = join(realpathSync(tmpdir()), `prism3-6100-${process.pid}-out`);
+      writeFileSync(brief, `---\n${Object.entries(c.brand).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join('\n')}\n---\n`);
+      const cli = spawnSync('npx', ['tsx', join(HERE, 'cli.ts'), brief, '--out', cliOut], { encoding: 'utf8' });
+      rmSync(brief, { force: true }); rmSync(cliOut, { recursive: true, force: true });
+      const [, cliPass, cliChecks] = /mode contracts: (\d+)\/(\d+) pass/.exec(cli.stdout) ?? [];
+      ok(Number(cliChecks) > 900 && cli.status === (c.fails.length ? 1 : 0), `#6100 the CLI ${c.fails.length ? 'fails' : 'passes'} a brand short on ${c.what} (precondition; ${cliPass}/${cliChecks}, exit ${cli.status}${cliChecks ? '' : `, ${cli.stderr.slice(0, 200)}`})`);
+      for (const [tool, args] of [['theme_brand', { brand: c.brand }], ['export_theme', { brand: c.brand, outDir: rel, include: ['aiMetadata'] }]] as const) {
+        const r = await server.callJson(tool, args), got = r.payload?.contracts;
+        ok(!r.isError && got?.checks === Number(cliChecks) && got?.pass === Number(cliPass), `#6100 ${tool} counts what the CLI counts for a brand short on ${c.what}: ${cliPass}/${cliChecks} (got ${got?.pass}/${got?.checks})`);
+        ok(JSON.stringify(got?.failures) === JSON.stringify(c.fails), `#6100 ${tool} names the pair short on ${c.what} (got ${JSON.stringify(got?.failures)})`);
+        for (const f of got?.failures ?? []) ok(cli.stderr.includes(`${f.mode}: ${f.role} is ${f.ratio}:1 against ${f.against}, below its ${f.min}:1 floor`), `#6100 ${tool}'s failure is the line the CLI prints (${f.mode} ${f.role}; CLI said ${cli.stderr.slice(0, 300)})`);
+      }
+    }
+  } finally { rmSync(abs, { recursive: true, force: true }); }
 }
 
 // ---------------------------------- #2553: export_theme `consumer: true` writes the handoff set
@@ -741,6 +781,7 @@ await new Promise((r) => setTimeout(r, 3000));
     validate_brand: B,
     list_components: {},
     get_component: { id: 'button', brand: B },
+    get_tokens: { brand: B, names: ['radius', 'color.text.secondary'] },
   };
   const listed = ((await server.reply(server.send('tools/list'))).result?.tools ?? []) as Array<{ name: string; outputSchema?: unknown }>;
   try {
@@ -854,10 +895,10 @@ await new Promise((r) => setTimeout(r, 3000));
 // A consumer's CSS names tokens as `--pds3-…` (the shipped build) or `--<root>-…`, usually inside `var()`. Before #4129
 // every one of them scored as invented, and an invented ref came back with no nearest name. EXPECTED is typed by hand
 // from the token names, never read from eval.ts or the tree. The brand sets no `root`, so its root is `prism`.
-// The #4129 review: a suggestion is given only within a bound (a far one would swap one wrong name for another), and its
+// The #4129 review: a far name gets no suggestion (it would swap one wrong name for another; by meaning since #5995), and its
 // cost is bounded, because the server is single-threaded.
 // BY-NAME MUTATIONS: the CSS lookup dropped in eval.ts (every ref through `normalizeRef`) → CSS NAMES; `suggestions` left
-// empty → SUGGESTIONS; the bound dropped (always the nearest name) → NO FAR SUGGESTION.
+// empty → SUGGESTIONS; an unread word ignored in suggest.ts (`only` always answering) → NO FAR SUGGESTION.
 {
   const B = { id: 'x', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 } };
   const c = (await server.callJson('score_consumption', { brand: B, refs: [
@@ -873,9 +914,9 @@ await new Promise((r) => setTimeout(r, 3000));
   ok(JSON.stringify(c?.invented) === JSON.stringify(['--pds3-color-text-primray', 'color.text.primray'])
     && JSON.stringify(c.suggestions) === JSON.stringify({ '--pds3-color-text-primray': '--pds3-color-text-primary', 'color.text.primray': 'color.text.primary' }),
     `#4129 SUGGESTIONS: a one-letter typo of a property and of a path each score as invented, with the real name in the spelling written (got ${seen})`);
-  const far = (await server.callJson('score_consumption', { brand: B, refs: ['banana', '--pds3-banana', 'type.title.md'] })).payload?.consumption;
-  ok(JSON.stringify(far?.invented) === JSON.stringify(['--pds3-banana', 'banana', 'type.title.md']) && JSON.stringify(far.suggestions) === '{}',
-    `#4129 NO FAR SUGGESTION: banana, --pds3-banana and type.title.md score as invented with no suggestion, since no real name is close (got ${JSON.stringify(far).slice(0, 400)})`);
+  const far = (await server.callJson('score_consumption', { brand: B, refs: ['banana', '--pds3-banana', 'color.avatar.purple'] })).payload?.consumption;
+  ok(JSON.stringify(far?.invented) === JSON.stringify(['--pds3-banana', 'banana', 'color.avatar.purple']) && JSON.stringify(far.suggestions) === '{}' && JSON.stringify(far.alternatives) === '{}',
+    `#4129 NO FAR SUGGESTION: banana, --pds3-banana and color.avatar.purple score as invented with no suggestion and no alternatives, since no real token means that (got ${JSON.stringify(far).slice(0, 400)})`);
   // #5091: a `spring` leaf is in the tree but in no CSS build (#642: no CSS property holds damping and stiffness), so a
   // CSS ref to one is invented, and its nearest-name answer is never itself. The dotted path stays real (the tree has it),
   // and the spring's `linear()` curve, which the shipped CSS does write (#3510), stays real as CSS. EXPECTED is typed by
@@ -982,7 +1023,7 @@ await new Promise((r) => setTimeout(r, 3000));
   const listed = (await server.reply(server.send('tools/list'))).result?.tools ?? [];
   const inlineBrand = listed.find((t: any) => t.name === 'theme_brand')?.inputSchema?.properties?.brand;
   const familiesFull = (await server.callJson('list_levers', { describe: ['typography'] })).payload.described?.properties?.typography?.properties?.families?.description;
-  ok(typeof inlineBrand?.properties?.typography?.description === 'string'
+  ok(!('description' in (inlineBrand?.properties?.typography ?? { description: '' }))   // #6203: an optional field's own summary is gone too
     && inlineBrand?.properties?.typography?.properties?.families !== undefined
     && !('description' in inlineBrand.properties.typography.properties.families)
     && typeof familiesFull === 'string' && familiesFull.length > 0,
@@ -1150,7 +1191,7 @@ await new Promise((r) => setTimeout(r, 3000));
   // one component, brand-neutral
   const neutral = await server.call('get_component', { id: 'button' });
   const n = neutral.structuredContent ?? {};
-  const radiusOf = (v: { parts?: { part: string; tokens: Record<string, string[]> }[] }) => v.parts?.find((p) => p.part === 'container')?.tokens?.radius ?? [];
+  const radiusOf = (v: { parts?: { part: string; tokens: Record<string, string> }[] }) => v.parts?.find((p) => p.part === 'container')?.tokens?.radius;
   ok(neutral.isError !== true && n.id === 'button' && n.brand === null && Array.isArray(n.props) && n.props.some((p: { name: string }) => p.name === 'label')
     && n.avoidWhen === catalog.button?.ai?.avoidWhen && Array.isArray(n.partners?.alternativeTo) && n.values === undefined,
     `#4467: get_component returns the button's contract brand-neutral: props, its catalog avoidWhen, partners and no values (brand ${JSON.stringify(n.brand)}, ${n.props?.length ?? 0} props)`);
@@ -1159,9 +1200,9 @@ await new Promise((r) => setTimeout(r, 3000));
   const pill = { id: 'pill', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 }, controlShape: 'pill' };
   const branded = await server.call('get_component', { id: 'button', brand: pill });
   const b = branded.structuredContent ?? {};
-  const fill = b.parts?.find((p: { part: string }) => p.part === 'container')?.tokens?.fill?.[0];
+  const fill = b.parts?.find((p: { part: string }) => p.part === 'container')?.tokens?.fill?.['appearance=filled, surface=default, state=rest|pending|focus-visible'];
   const fillValue = fill ? b.values?.[fill] : undefined;
-  ok(branded.isError !== true && b.brand?.id === 'pill' && JSON.stringify(radiusOf(n)) === '["radius.md"]' && JSON.stringify(radiusOf(b)) === '["radius.capsule"]'
+  ok(branded.isError !== true && b.brand?.id === 'pill' && radiusOf(n) === 'radius.md' && radiusOf(b) === 'radius.capsule'
     && b.values?.['radius.capsule'] === '999px'
     && !!fillValue && typeof fillValue === 'object' && (b.brand.modes as string[]).every((m: string) => /^#[0-9a-f]{6}$/i.test(fillValue[m] ?? '')),
     `#4467: with a pill brand, get_component binds radius.capsule (999px) where brand-neutral binds radius.md, and resolves the fill to a hex in every mode (neutral ${JSON.stringify(radiusOf(n))}, brand ${JSON.stringify(radiusOf(b))}, fill ${fill} → ${JSON.stringify(fillValue)})`);
@@ -1208,6 +1249,14 @@ await new Promise((r) => setTimeout(r, 3000));
   const unknown = await server.callJson('get_component', { id: 'carousel' });
   ok(unknown.isError && /no component has the id "carousel"/.test(unknown.payload?.error ?? ''),
     `#4467: an unknown component id is refused by name (${JSON.stringify(unknown.payload?.error)})`);
+  // #5995: the description promises the nearest ids. A typo and another name for the component each find it; typed here.
+  // BY-NAME MUTATION: drop the `typo` entry in `nearestComponents` → this arm fails, naming TextField.
+  const near: string[] = [];
+  for (const [id, want] of [['dailog', 'dialog'], ['tootlip', 'tooltip'], ['modal', 'dialog'], ['btn', 'button'], ['TextField', 'text-field']] as const) {
+    const got = (await server.callJson('get_component', { id })).payload?.nearest?.[0];
+    if (got !== want) near.push(`${id}: ${got}, not ${want}`);
+  }
+  ok(near.length === 0, `#5995: get_component answers a mistyped id and another system's name with the component first (off: ${near.join('; ') || 'none'})`);
   const notABrand = await server.callJson('get_component', { id: 'button', brand: 'acme' });
   const schemaBrand = await server.callJson('get_component', { id: 'button', brand: { id: 'acme' } });
   ok(notABrand.isError && /get_component requires `brand`: a BrandInput object/.test(notABrand.payload?.error ?? '')
@@ -1266,6 +1315,146 @@ await new Promise((r) => setTimeout(r, 3000));
     `#4467: with a brand, every component's values match the brand's own tokens: ${allColors} colors in ${brandModes.length} modes and ${allOthers} other tokens (wrong: ${allWrong.slice(0, 6).join(', ') || 'none'}${allWrong.length > 6 ? ` and ${allWrong.length - 6} more` : ''})`);
   ok(ceiling === 25_000 && over.length === 0,
     `#4467: every component's get_component result, brand-neutral and for a brand, is at most the 25,000 characters its description states (stated ${Number.isNaN(ceiling) ? 'nothing' : ceiling.toLocaleString('en-US')}; largest ${largest.toLocaleString('en-US')}; over: ${over.join(', ') || 'none'})`);
+}
+
+// ── #5993: WHICH SIZE OR STATE EACH TOKEN IS FOR ──────────────────────────────────────────────────────────────────
+// THE ORACLE is the committed component pages (`out/components/button.md`), whose spec tables give one row per size, slot and
+// state; the rows below are typed from them, not from mcp-components.ts. Then every condition of every component is
+// replayed: the full answer and the one-variant answer must agree, in each of the component's own variants.
+// BY-NAME MUTATIONS: `a.members < spec.members` dropped from `partsIn` → ALWAYS THERE; `wholeVariant` answering its start without looking →
+// NEAREST VARIANT; answer `Object.values` of a binding in place of its map → WHICH SIZE; `a.values[0]` replaced by the last
+// value in `wholeVariant` → ONE VARIANT; drop the `tables.some` guard in `partsIn` → ONE VARIANT, naming the icon.
+{
+  const c = (await server.call('get_component', { id: 'button' })).structuredContent ?? {};
+  const box = c.parts?.find((p: { part: string }) => p.part === 'container') ?? {};
+  const holds = (b: unknown, at: Record<string, string>): string[] => (typeof b === 'string' ? [b] : Object.entries((b ?? {}) as Record<string, string>)
+    .filter(([when]) => when.split(', ').every((t) => { const [k, v] = t.split('='); return v!.split('|').includes(at[k!] ?? '?'); })).map(([, v]) => v));
+  const at = (more: Record<string, string>): Record<string, string> => ({ appearance: 'filled', surface: 'default', inset: 'default', size: 'medium', state: 'rest', leading: 'false', trailing: 'false', ...more });
+  const rows: [string, unknown, Record<string, string>, string | undefined][] = [
+    ['medium padding', box.tokens?.paddingLeft, {}, 'space.200'], ['medium padding beside a leading icon', box.tokens?.paddingLeft, { leading: 'true' }, 'space.150'],
+    ['large padding', box.tokens?.paddingLeft, { size: 'large' }, 'space.300'], ['flush padding', box.tokens?.paddingLeft, { inset: 'flush' }, 'space.0'],
+    ['small height', box.tokens?.minHeight, { size: 'small' }, 'size.sm.height'], ['pressed fill', box.tokens?.fill, { state: 'pressed' }, 'color.interactive.primary.fill.pressed'],
+    ['disabled fill', box.tokens?.fill, { state: 'disabled' }, 'color.disabled.fill'], ['an outline button at rest, which has no fill', box.tokens?.fill, { appearance: 'outline' }, undefined],
+    ['medium minimum width', box.fixed?.minWidth, {}, '104px'], ['large minimum width', box.fixed?.minWidth, { size: 'large' }, '128px'],
+  ];
+  const off = rows.flatMap(([what, b, more, want]) => { const got = holds(b, at(more)); return got.length === (want ? 1 : 0) && got[0] === want ? [] : [`${what}: ${got.join(' and ') || 'nothing'}, not ${want ?? 'nothing'}`]; });
+  ok(off.length === 0, `#5993 WHICH SIZE: get_component says which size, state and icon side each of the button's tokens is for, and its minimum width (off: ${off.join('; ') || 'none'})`);
+  // #6301: an agent built the house brand's button at 104px, the default setting's number, because the implementation
+  // rule printed 88, 104 and 128. The widths below are typed from the two briefs (prism3 sets the multiplier to 1.75,
+  // harbor leaves it), so the answer is checked against the brief and not against the projector.
+  {
+    const said = ['button', 'button-neutral', 'button-destructive'].map((id) => ({ id, line: readFileSync(resolve(HERE, `out/components/${id}.md`), 'utf8').split('\n').find((l) => /minimum width of its height/.test(l)) ?? '' }));
+    const named = said.filter(({ line }) => (line.match(/\d+(\.\d+)?/g) ?? []).some((n) => n !== '8') || !/brand's own component contract/.test(line));
+    ok(named.length === 0, `#6301 BRAND'S OWN WIDTH: each button's minimum-width rule gives no brand's numbers and says where the brand's own are (off: ${named.map((x) => `${x.id}: ${x.line}`).join('; ') || 'none'})`);
+    const brands = JSON.parse(readFileSync(resolve(HERE, 'schema/example-brands.json'), 'utf8')) as Record<string, any>;
+    for (const [id, want] of [['prism3', ['64px', '80px', '104px']], ['harbor', ['88px', '104px', '128px']]] as const) {
+      const own = (await server.call('get_component', { id: 'button', brand: brands[id] })).structuredContent ?? {};
+      const width = own.parts?.find((p: { part: string }) => p.part === 'container')?.fixed?.minWidth;
+      const got = ['small', 'medium', 'large'].map((size) => holds(width, at({ size })).join());
+      ok(got.join() === want.join(), `#6301 get_component with ${id}'s brand gives its own minimum widths, ${want.join(', ')} (got ${got.join(', ')})`);
+    }
+  }
+  ok(/aria-disabled/.test(c.accessibility?.aria ?? '') && /Enter/.test(c.accessibility?.keyboard ?? ''), '#5993: get_component carries the accessibility rules (button: keyboard and ARIA)');
+  const toast = (await server.call('get_component', { id: 'toast' })).structuredContent ?? {};
+  ok(/role="status"/.test(toast.accessibility?.role ?? ''), `#5993: the toast's answer names its live region (${String(toast.accessibility?.role).slice(0, 60)})`);
+
+  const big = (await server.call('get_component', { id: 'button', variant: { size: 'large', appearance: 'outline', state: 'hover' } }));
+  const v = big.structuredContent ?? {};
+  const only = v.parts?.find((p: { part: string }) => p.part === 'container');
+  ok(only?.tokens?.paddingLeft === 'space.300' && only.tokens.stroke === 'color.interactive.primary.border.hover' && only.fixed?.minWidth === '128px'
+    && v.variant?.leading === 'false' && !v.parts.some((p: { part: string }) => /Visual|focusRing|spinner/.test(p.part)) && big.content[0].text.length < 2_500,
+    `#5993 ONE VARIANT: a large outline button on hover answers with its own tokens, no icon, ring or spinner, and the defaults it took, in ${big.content[0].text.length} characters (${JSON.stringify(v.parts?.map((p: { part: string }) => p.part))})`);
+  // every component, at its default and at each value of each axis in turn: the two answers say the same thing
+  const ids = ((await server.call('list_components', {})).structuredContent?.components ?? []).map((x: { id: string }) => x.id) as string[];
+  const clash: string[] = [];
+  let compared = 0;
+  for (const id of ids) {
+    const full = (await server.call('get_component', { id })).structuredContent ?? {};
+    const base = (await server.call('get_component', { id, variant: {} })).structuredContent ?? {};
+    const picks: Record<string, string>[] = [{}, ...Object.entries((full.variants ?? {}) as Record<string, unknown>).flatMap(([k, vs]) => (Array.isArray(vs) && k in (base.variant ?? {}) ? vs.map((x) => ({ [k]: x })) : [])),
+      ...((full.states ?? []) as string[]).map((state) => ({ state }))];
+    for (const pick of picks) {
+      const r = await server.call('get_component', { id, variant: pick });
+      if (r.isError) continue;   // a state in code only, refused by name above
+      const one = r.structuredContent;
+      for (const p of one.parts) for (const [bucket, props] of [['tokens', p.tokens], ['fixed', p.fixed ?? {}]] as const) for (const [prop, value] of Object.entries(props as Record<string, string>)) {
+        compared++;
+        const said = holds(full.parts.find((x: { part: string }) => x.part === p.part)?.[bucket]?.[prop], one.variant);
+        if (said.length !== 1 || said[0] !== value) clash.push(`${id} ${JSON.stringify(pick)} ${p.part} ${prop}: ${value}, the full answer says ${said.join(' and ') || 'nothing'}`);
+      }
+    }
+  }
+  ok(ids.length > 50 && compared > 2_000 && clash.length === 0, `#5993: for every component, the one-variant answer and the full answer agree (${compared} values compared; off: ${clash.slice(0, 3).join('; ') || 'none'})`);
+  // #6086 review: a part every variant has was dropped where it only isn't painted (a menu item's row, so no height or padding),
+  // and a pick the defaults don't go with (a flush button, a disabled page number) answered with nothing. Typed from the specs.
+  const one = async (id: string, variant: Record<string, string>) => (await server.callJson('get_component', { id, variant })).payload ?? {};
+  const row = (await one('menu-item', {})).parts?.find((p: { part: string }) => p.part === 'row');
+  const wallet = (await one('wallet-button', {})).parts?.map((p: { part: string }) => p.part) ?? [];
+  ok(!!row?.tokens?.paddingLeft && !!row.tokens.minHeight && wallet.includes('container'), `#5993 ALWAYS THERE: a menu item at rest keeps its row, with its height and padding, and a wallet button its container (row ${JSON.stringify(row?.tokens)?.slice(0, 120)}; wallet button ${wallet.join(', ')})`);
+  const flush = await one('button', { inset: 'flush' }), page = await one('pagination-item', { state: 'disabled' });
+  const both = await server.callJson('get_component', { id: 'button', variant: { appearance: 'outline', inset: 'flush' } }), logo = await server.callJson('get_component', { id: 'provider-logo', variant: {} });
+  ok(flush.variant?.appearance === 'text' && flush.variant.size === 'medium' && flush.parts?.[0]?.tokens?.paddingLeft === 'space.0'
+    && page.variant?.state === 'disabled' && page.parts?.some((p: { tokens: Record<string, string> }) => p.tokens.ink || p.tokens.icon || p.tokens.fill)
+    && both.isError && (both.payload?.errors ?? []).includes('variant.appearance takes text with the rest of this variant') && logo.isError && /takes no token/.test((logo.payload?.errors ?? []).join(' ')),
+    `#5993 NEAREST VARIANT: a pick the defaults don't go with takes the nearest variant there is, and a pair that never goes together is refused, saying what does (flush: appearance ${flush.variant?.appearance}; outline and flush: ${JSON.stringify(both.payload?.errors)})`);
+  const refusedAxis = await server.callJson('get_component', { id: 'button', variant: { size: 'huge', tone: 'x' } });
+  ok(refusedAxis.isError && (refusedAxis.payload?.errors ?? []).join(' ').includes('medium, small, large') && /varies by: appearance/.test((refusedAxis.payload?.errors ?? []).join(' ')),
+    `#5993: a variant the component doesn't have is refused, naming the ones it has (${JSON.stringify(refusedAxis.payload?.errors)})`);
+  // #6284: a brand is passed for its values, so in the four modes most brands have, no component's answer leaves them out.
+  // MUTATION: the motion left out after the values, not before → this line, naming `button` and `button-destructive`.
+  const four = { id: 'four', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 }, controlShape: 'pill' };
+  const lost: string[] = [];
+  let held = 0;
+  for (const id of ids) {
+    const r = await server.call('get_component', { id, brand: four });
+    const omitted: string[] = r.structuredContent?.omitted ?? [];
+    if (r.isError || r.content[0].text.length > 25_000 || omitted.includes('values')) lost.push(`${id} (${omitted.join(', ')})`);
+    else if (Object.keys(r.structuredContent?.values ?? {}).length > 0) held++;
+  }
+  ok(ids.length > 50 && held > 50 && lost.length === 0, `#6284: with a brand in four modes, no component leaves out the brand's values (${held} of ${ids.length} carry some; left out: ${lost.join('; ') || 'none'})`);
+  // the ceiling holds for a brand with more modes than the default four, by leaving out what can be asked for another way
+  const modes = Object.fromEntries(['a', 'b', 'c', 'd'].map((m) => [m, 1]));
+  const many = { id: 'many', primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 }, customModes: Object.keys(modes).map((name) => ({ name, base: 'light' })) };
+  const wide = await server.call('get_component', { id: 'button', brand: many });
+  ok(wide.isError !== true && wide.content[0].text.length <= 25_000 && (wide.structuredContent?.omitted ?? []).includes('values') && !('values' in wide.structuredContent) && Array.isArray(wide.structuredContent.parts),
+    `#5993: with eight modes the button still fits the 25,000 characters, and names what it left out (${wide.content?.[0]?.text?.length} characters, omitted ${JSON.stringify(wide.structuredContent?.omitted)})`);
+}
+
+// ── #6007: get_tokens, ONE TOKEN OR ONE GROUP ─────────────────────────────────────────────────────────────────────
+// THE ORACLE is the committed emission of an example brand: `out/harbor.tokens.json` and `out/harbor.ai.json`, read off disk.
+// BY-NAME MUTATIONS: read `value` from the light mode only → ONE TOKEN; drop the `siblings` branch → WRONG LAST PART; push an
+// answer past the ceiling in place of `omitted` → SEVERAL AT ONCE.
+{
+  const brief = readFileSync(join(HERE, 'examples/harbor.design.md'), 'utf8');
+  const brand = (await server.call('theme_from_brief', { brief, include: [] })).structuredContent?.derivedBrandInput;
+  const ai = JSON.parse(readFileSync(join(HERE, 'out/harbor.ai.json'), 'utf8')) as { color: Record<string, { when_to_use: string; avoid_when: string; contrast_with: unknown }> };
+  const tree = JSON.parse(readFileSync(join(HERE, 'out/harbor.tokens.json'), 'utf8')).hds;
+  const ask = async (names: string[]) => (await server.call('get_tokens', { brand, names })) as { isError?: boolean; content: { text: string }[]; structuredContent?: { tokens: any[]; omitted?: string[] } };
+  const palette = (ref: string): string => ref.replace(/^\{hds\.|\}$/g, '').split('.').reduce((n: any, k) => n?.[k], tree)?.$value;
+  const leaf = tree.color.text.secondary, wantHex: Record<string, string> = { light: palette(leaf.$value), ...Object.fromEntries(['dark', 'hc-light', 'hc-dark'].map((m) => [m, palette(leaf.$extensions.prism3.modes[m].$value)])) };
+  const [one, asCss] = (await ask(['color.text.secondary', '--hds-color-text-secondary'])).structuredContent?.tokens ?? [];
+  ok(one?.name === 'color.text.secondary' && one.css === '--hds-color-text-secondary' && JSON.stringify(one.value) === JSON.stringify(wantHex) && Object.values(wantHex).every((h) => /^#[0-9a-f]{6}$/.test(h))
+    && one.when_to_use === ai.color['text.secondary']!.when_to_use && one.avoid_when === ai.color['text.secondary']!.avoid_when && JSON.stringify(one.contrast_with) === JSON.stringify(ai.color['text.secondary']!.contrast_with).replace(/MUST clear/g, 'clear') && /^clear 4\.5:1 against/.test(one.contrast_with[0].requirement)
+    && JSON.stringify(asCss) === JSON.stringify(one),
+    `#6007 ONE TOKEN: its value in every mode, its CSS name and the brand's own guidance, by path or CSS name (value ${JSON.stringify(one?.value)}, want ${JSON.stringify(wantHex)})`);
+  const group = await ask(['radius']);
+  const radii = group.structuredContent?.tokens[0];
+  ok(radii?.total === Object.keys(tree.radius).filter((k) => !k.startsWith('$')).length && radii.tokens.every((t: { value: string; use?: string }) => /px$/.test(t.value) && t.use) && group.content[0]!.text.length < 2_500,
+    `#6007 A GROUP: radius lists every step with its value and one line on when to use it, in ${group.content[0]?.text.length} characters (${radii?.total} steps)`);
+  // #6086 review: twenty tokens' line of use stopped at "e.g.". BY-NAME MUTATION: drop the lookbehind in `useOf` → this arm fails.
+  const lines = (await ask(['color.text', 'color.icon', 'color.border'])).structuredContent?.tokens.flatMap((g) => g.tokens as { name: string; use: string }[]) ?? [];
+  const cut = lines.filter((t) => /\b(?:e\.g|i\.e)\.$/.test(t.use));
+  ok(lines.length > 30 && cut.length === 0 && radii.css === '--hds-radius-*', `#6007: no line of use stops at "e.g.", and a group gives its CSS names' prefix (cut: ${cut.map((t) => t.name).slice(0, 3).join(', ') || 'none'}; ${radii.css})`);
+  const top = (await ask(['color'])).structuredContent?.tokens[0];
+  ok(top?.groups?.['color.text'] > 5 && !top.tokens, `#6007: a group too big to list answers with its own groups and their sizes (${JSON.stringify(top?.groups)?.slice(0, 80)})`);
+  const [state, none] = (await ask(['color.text.link.rest', 'banana'])).structuredContent?.tokens ?? [];
+  ok(JSON.stringify(state?.nearest) === JSON.stringify(['default', 'hover', 'visited', 'focused', 'pressed'].map((x) => `color.text.link.${x}`)) && /no token or group/.test(none?.error ?? '') && none.groups.includes('space'),
+    `#6007 WRONG LAST PART: link.rest answers with the link's real states, and a name that means nothing with the groups there are (${JSON.stringify(state?.nearest)})`);
+  const lots = await ask(['color.text', 'color.icon', 'color.foreground', 'color.border', 'color.interactive.primary', 'color.interactive.neutral', 'color.interactive.destructive', 'type.body', 'space', 'radius', 'control.size', 'motion.duration', 'color.inverse.text', 'color.inverse.icon', 'color.inverse.foreground']);
+  ok(lots.content[0]!.text.length <= 25_000 && (lots.structuredContent?.omitted ?? []).length > 0 && lots.structuredContent!.tokens.length + lots.structuredContent!.omitted!.length === 15,
+    `#6007 SEVERAL AT ONCE: fifteen groups answer within 25,000 characters, and what didn't fit is named, not cut (${lots.content[0]!.text.length} characters, ${lots.structuredContent?.tokens.length} answered, ${lots.structuredContent?.omitted?.length} left out)`);
+  const bad = await server.callJson('get_tokens', { brand, names: [] });
+  ok(bad.isError && /requires `names`/.test(bad.payload?.error ?? ''), `#6007: get_tokens with no names is refused by name (${JSON.stringify(bad.payload?.error)})`);
 }
 
 // ── #4637 (owner decision B, 2026-12-16): THE REFERENCE BRAND, SCORED AND RESOLVED WITH NO BRIEF ───────────────────

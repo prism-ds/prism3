@@ -85,3 +85,6 @@ export const fileBrands = (modes: readonly string[], customModes: readonly { nam
     return { name: g.brand, slug, modes: g.modes.length, members: g.modes.map((x) => x.mode), mode: appearanceSegments(g, customModes).find((s) => s.mode)?.mode ?? null, main: slug === null };
   });
 };
+/** Whether this file holds more than one brand, by the brand menu's own reading (Q5976.4.6 A): a setting every brand
+ *  shares says so only then. */
+export const holdsBrands = (modes: readonly string[], customModes: Parameters<typeof modeGroups>[1]): boolean => (modeGroups(modes, customModes, '')?.length ?? 1) > 1;

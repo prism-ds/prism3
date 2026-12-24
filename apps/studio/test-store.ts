@@ -190,6 +190,15 @@ for (const off of offs) off();
   store.releasePersist();
   store.rebuild();
   ok(writes.length === 2, `#2487 B1 after the release, a rebuild writes at once again, and a second release is a no-op (${writes.length} written)`);
+  // #6158 A2: a drag whose last value the engine refuses, released before the page has put it back: the write is the last good
+  // brand. BY-NAME MUTATION: `releasePersist` writing the live state.
+  writes.length = 0;
+  store.holdPersist();
+  store.setPath(store.brandState, 'radiusScale', 1.2); store.rebuild();
+  store.setPath(store.brandState, 'radiusScale', 9);
+  store.releasePersist();
+  ok(writes.length === 1 && writes[0]!.radiusScale === 1.2, `#6158 a drag let go on a value not yet taken stores the last good one, 1.2 (${writes.length} written, ${writes[0]?.radiusScale})`);
+  store.setPath(store.brandState, 'radiusScale', undefined); store.rebuild();
   store.setPersist(null);
 }
 
@@ -535,6 +544,30 @@ ok(store.getPath(o, 'a.b.c') === 3 && store.getPath(o, 'a.x.c') === undefined, '
   role.hex = '#123456'; role.alpha = undefined;
   const rp = (resolvePreview as (...a: unknown[]) => typeof store.rp)(store.theme, undefined, modes);
   ok(rp.colors[ref]?.[modes[0]!.mode] === '#123456', `#4234 resolvePreview reads the modes it is given (${ref}: ${rp.colors[ref]?.[modes[0]!.mode]})`);
+  // #6132: the token tree the preview reads its sizes from takes the same modes, so an edit doesn't resolve them again.
+  // Held by identity: inside `withSharedTree` the preview's own tree is handed back. MUTATION: `buildTree(theme)` in `resolvePreview`.
+  const { buildTree } = await import('@prism3/engine');
+  const { withSharedTree } = await import('@prism3/engine/figma');
+  const given = resolveAllModes(store.theme);
+  const used = withSharedTree(() => { resolvePreview(store.theme, undefined, given); return buildTree(store.theme).modes; });
+  ok(used === given, '#6132 resolvePreview hands the modes it was given to the token tree');
+  ok(JSON.stringify(buildTree(store.theme, given)) === JSON.stringify(buildTree(store.theme)), '#6132 a token tree built from modes already resolved is the same tree');
+  // #6132: a reload with an edited brand. The check's own result is what opens: nothing is resolved between the two, and the
+  // page starts on what a fresh resolve gives. MUTATION: `initSession` resolving again though it was handed `made`.
+  const { readSaved, createSaver } = await import('./src/saving');
+  const map = new Map<string, string>();
+  const box = { getItem: (k: string) => map.get(k) ?? null, setItem: (k: string, v: string) => { map.set(k, v); }, removeItem: (k: string) => { map.delete(k); } };
+  const start = structuredClone((exampleBrands as Record<string, BrandInput>).aurora!);
+  store.initSession(structuredClone(start), { kind: 'example', id: 'aurora' });
+  createSaver(box, () => {}).save({ ...start, name: 'Edited', radiusScale: 1.2 }, store.provenance);
+  const saved = readSaved(box);
+  const checked = runs();
+  if (saved.kind === 'brand') store.initSession(saved.input, saved.origin, saved.baseline, saved.made);
+  verdict.verdictOf(store.theme, store.rp.modes);
+  ok(saved.kind === 'brand' && store.theme === saved.made.theme && store.rp === saved.made.rp && runs() === checked,
+    `#6132 a reload opens the brand its check worked out, and resolves nothing more (${runs() - checked} more)`);
+  ok(store.brandState.name === 'Edited' && JSON.stringify(store.theme) === JSON.stringify(brandTheme(store.brandState)) && JSON.stringify(store.rp) === JSON.stringify(resolvePreview(brandTheme(store.brandState))),
+    '#6132 and it is what resolving the saved brand gives');
 }
 
 // ---- Undo load back to the boot brand (#4215) ---------------------------------------------------------------------------

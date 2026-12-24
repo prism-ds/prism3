@@ -19,14 +19,14 @@ A compact, interactive token of one of two types. A select tag toggles on and of
 
 Shown on the default member: type `select`, selection `unselected`, size `medium`.
 
-1. **Container** — The tag body. Under Tag style Pill it is a pill of fixed height that hugs its content and is never narrower than 1.5 times its height, rounded to the nearest 8px; when that minimum applies, the content is centered. Unselected, it is a 1px outline with no fill; selected, it takes a tint and a 2px outline, drawn inside the pill so the box does not grow.
+1. **Container** — The tag body. Under Tag style Pill it is a pill as tall as its size that hugs its content and is never narrower than 1.5 times its height, rounded to the nearest 8px; when that minimum applies, the content is centered. Unselected, it is a 1px outline with no fill; selected, it takes a tint and a 2px outline, drawn inside the pill so the box does not grow.
 2. **Content** — The row inside the pill: the optional leading icon, then the label and its check mark. It is inset by the tag's padding on both sides, except before the × slot of a dismissible tag, where the label runs straight to the slot. On a dismissible tag its gap is 4px less than the icon-to-label distance, since the label row adds a 4px inset of its own.
 3. **Label check** — The label and, on a selected select tag, the check mark after it, with a gap tighter than the one between the leading icon and the label. On a dismissible tag it is inset 4px at its leading edge, at every density, so the label sits 4px further in from the icon or the tag's edge.
 4. **Leading visual** (optional) — An optional icon or avatar before the label. Decorative: the label carries the name.
 5. **Label** — The tag's text, at the same weight whether or not the tag is selected, so the tag keeps its width when selected.
 6. **Check glyph** (optional) — The selected indicator, a check mark after the label. It exists only on a selected select tag and is on by default; the check icon switch hides it, leaving the tint and the 2px outline.
 7. **Dismiss** — The remove slot of a dismissible tag: a square as tall as the tag, at its trailing end, holding the × glyph.
-8. **Close glyph** — The × of a dismissible tag, a plain glyph centered in the remove slot, in the tag's icon ink.
+8. **Close glyph** — The × of a dismissible tag, a plain glyph centered in the remove slot, in the tag's icon color.
 9. **Focus ring** — The shared focus ring, around the whole tag while it has keyboard focus.
 
 ## Styles
@@ -45,7 +45,7 @@ Shown on the default member: type `select`, selection `unselected`, size `medium
 
 Use a tag for something a user acts on in place. Use a select tag for a lightweight filter or choice the user toggles; use a dismissible tag for an applied filter they can remove, or a recipient or keyword entered into a field. Put tags in a group with at least 8px between them, and let the group own selection, arrow-key movement and focus after removal. If nobody acts on it, it is a badge; if it runs an action, it is a button.
 
-**In RTL.** The layout mirrors: the start edge is on the right.
+**In RTL.** The layout mirrors: the start edge is on the right. An icon in the leading visual flips only if it points a direction, such as an arrow.
 
 ### Do
 
@@ -74,7 +74,7 @@ Use a tag for something a user acts on in place. Use a select tag for a lightwei
 ### WCAG
 
 - 1.4.1 Use of Color (a selected tag adds a 2px outline and, by default, a check mark to its tint, never color alone)
-- 1.4.3 Contrast (the label ink clears 4.5:1 on the tag at rest in every mode, on the page unselected and on the tint selected)
+- 1.4.3 Contrast (the label text clears 4.5:1 on the tag at rest in every mode, on the page unselected and on the tint selected)
 - 1.4.11 Non-text Contrast (the unselected outline and the selected 2px outline clear 3:1 against the page; the selected outline, or the selected line under Tag style Underline, targets 3:1 on background.primary, background.secondary, background.tertiary, foreground.primary, foreground.secondary, foreground.tertiary and foreground.raised, measured against the selection tint where there is one; the check mark clears 3:1 on the tint and the × clears 3:1 on its ground)
 - 1.4.4 Resize Text / 1.4.10 Reflow (a long label wraps rather than truncating, so the full text stays visible at 200% zoom)
 - 2.1.1 Keyboard (every tag can be toggled or removed from the keyboard)
@@ -116,7 +116,13 @@ Write to the length given; past it, the last column says what the component does
 
 ## Building it in code
 
+- Draw the selected outline as a 2px border on an `::after` with an inset of -1px, over the tag's own border. Keep the outline property for the focus ring, and don't use a `box-shadow`, which contrast themes remove
 - Move focus to the next tag after a removal, else the previous one, else the group
+- Set `type="button"` on every button in it, so pressing a tag never submits the form around it
+- Set the height as a minimum, so the tag grows when its label wraps
+- Under Pill and Underline alike, extend the remove button's hit area toward 44×44px only as far as half the gap to the next tag on each side, the rows above and below included
+- Set `overflow-wrap: anywhere` on the text, so a file name or an email address breaks instead of running out of its box or widening the page
+- In a group, give a disabled tag `aria-disabled="true"`, not the native disabled attribute, which drops keyboard focus. It stays in the arrow order, ignores a press, Delete and Backspace, and takes GrayText for its text and edge in a contrast theme
 
 ### Props
 

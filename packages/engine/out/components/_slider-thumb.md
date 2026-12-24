@@ -1,6 +1,6 @@
 # Slider.Thumb
 
-> The thumb a slider moves: an ink disc that sits on the track. Used only inside a slider.
+> The thumb a slider moves: a solid disc in the text color, on the track. Used only inside a slider.
 
 - **ID:** `_slider-thumb`
 - **Category:** form
@@ -9,10 +9,10 @@
 
 ## Overview
 
-The handle a Slider moves along its track: a disc in neutral ink that sits on the track with no gap. A light halo grows around it at hover and wider while pressed, and it shows the focus ring while it has keyboard focus. It comes in the Slider's three sizes. It lives inside a Slider, which places one thumb for a single value and two for a range, and is never placed on its own. It is left out of the published library, so it cannot be placed from the library.
+The handle a Slider moves along its track: a solid disc in the neutral text color that sits on the track with no gap. A light halo grows around it at hover and wider while pressed, and it shows the focus ring while it has keyboard focus. It comes in the Slider's three sizes. It lives inside a Slider, which places one thumb for a single value and two for a range, and is never placed on its own. It is left out of the published library, so it cannot be placed from the library.
 
 - **Purpose:** Give a Slider the handle the user moves.
-- **Use when:** Only as a child of a Slider. Generate a Slider, which places one thumb for a single value and two for a range, and sets their size and state.
+- **Use when:** Only inside a Slider. Use the Slider, which adds one thumb for a single value and two for a range, and sets their size and state.
 - **Avoid when:** Anywhere outside a Slider. A switch handle is Switch.Control; a value chosen by dragging is a Slider.
 
 ## Anatomy
@@ -22,7 +22,7 @@ Shown on the default member: size `medium`.
 1. **Frame** — The thumb, exactly the disc's size, so the track never moves with state. The halo overflows it.
 2. **Press halo** — The outer 4px of the halo, painted only while pressed. Centered on the frame and larger than it, so it overflows on every side.
 3. **Hover halo** — The inner 4px of the halo: a stroke inside its own edge, at hover. While pressed it paints nothing, and the fill behind it shows through.
-4. **Disc** — The disc in neutral ink. It steps darker or lighter at hover and press.
+4. **Disc** — The disc in the neutral text color. It steps darker or lighter at hover and press.
 5. **Focus ring** — The shared focus ring, 2px at a 2px offset around the disc while it has keyboard focus. On the thumb, never the track.
 
 ## Styles
@@ -41,8 +41,8 @@ Part of a Slider. The Slider places one thumb for a single value and two for a r
 
 ### Don't
 
-- Place a thumb outside a Slider
-- Put the focus ring on the track instead of the thumb
+- Place a thumb outside a Slider — the Slider gives it its name, value and size
+- Put the focus ring on the track instead of the thumb — the thumb is what the arrow keys move
 
 ## Accessibility
 
@@ -54,7 +54,7 @@ Part of a Slider. The Slider places one thumb for a single value and two for a r
 
 ### WCAG
 
-- 1.4.11 Non-text Contrast (the disc targets 3:1 against the page and against the track at rest, hover and press)
+- 1.4.11 Non-text Contrast (the disc targets 3:1 against the page in every state, and against the track at rest)
 - 2.4.7 Focus Visible / 2.4.13 Focus Appearance (the shared focus ring, as intent)
 - 2.5.8 Target Size (Minimum) (24×24 — met at every size through a code-side hit area beyond the visible disc)
 - 2.5.5 Target Size (Enhanced) (44×44, as intent — a 44×44px hit area in code at every size, beyond the visible disc)
@@ -82,6 +82,7 @@ No copy of its own.
 
 - Extend its hit area in code to at least 44×44px at every size, with a transparent ::before inset outward
 - Let the Slider name each thumb, so a range announces "Minimum" and "Maximum", not "slider, slider"
+- Capture the pointer when a drag starts (`setPointerCapture`), so the thumb keeps following when the pointer leaves the track
 
 ### Props
 

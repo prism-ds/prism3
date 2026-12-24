@@ -19,6 +19,9 @@
 import { outputChoiceOf, type OutputChoice } from '../../plugin/src/output-choice';
 import type { UiToMain, MainToUi, OfType, Cause, StyleGuideOptions, StyleGuideCatalog, StyleGuideCatalogCollection, StyleGuideCatalogTable, StyleGuideKind, PruneGroups, PruneHold } from '../../plugin/src/messages';
 import type { ActivityStep, ActivityRunning } from '../../plugin/src/activity-log';
+import type { ScanScope, ScopeRead } from './state/scan-scope';
+import type { LayerScan } from '../../plugin/src/layer-scan-types';
+import type { MatchTargets } from '@prism3/engine';
 import type { ThemeDetail, DetailRow, DetailStyle, StyleKind } from '../../plugin/src/theme-detail';
 
 /** One collision a refused apply names (#1909): what it is, its name, what differs, and its key. */
@@ -47,13 +50,17 @@ export type HostMessage =
   | { kind: 'component-update-result'; ok: boolean; headline: string; summary: string; lines: readonly string[] | null; publish: string | null; causes: readonly Cause[] | null;
       /** #3711 (Q-UF3 A): the applied update went through every set, some left to check; false when the host did not say. */
       completed: boolean;
+      /** #5866: it wrote what it was asked and left something to look at: hand edits kept over changes, or changes that
+       *  reach files using this library. Absent when there is none. */
+      look?: true;
       /** #4067: the sets the applied update wrote to, its headline's count; absent when the host did not say. */
       sets?: number }
   // #1558 — the outcome of a `file-setup` scaffold. A FOURTH kind of the `{ok, headline, summary}`
   // shape, distinct for the same one-kind-per-fact reason `component-result` is: "did the page
   // skeleton get laid" is separately true and separately actionable from a theme or component write,
   // so it needs its own verdict slot and cannot overwrite theirs.
-  | { kind: 'file-setup-result'; ok: boolean; headline: string; summary: string }
+  /** `completed` (#6016): not ok, but the setup ran to its end, so a run goes on. */
+  | { kind: 'file-setup-result'; ok: boolean; headline: string; summary: string; completed?: true }
   // #3394 — the agent link's color overrides: a preview, or a write, its own row (Q3394.7 A).
   | { kind: 'override-result'; ok: boolean; preview: boolean; applied: boolean; headline: string; summary: string; lines: readonly string[] | null }
   // #5329 — the agent's node writes, one operation, "Layer edits": its run's verdict, the panel's only (Q5316.1 A).
@@ -69,9 +76,15 @@ export type HostMessage =
   | { kind: 'style-guide-catalog'; catalog: StyleGuideCatalog; error: string | null }
   // #2075 S2 — Start's file scan: how far it has got, the report it ended with, or why it could not finish. The report
   // is checked here only for its format (`requireFactsFormat` reads it again in the review); `null` when it is not one.
-  | { kind: 'scan-progress'; from: 'selection' | 'current-page'; frames: number; layers: number }
-  | { kind: 'scan-result'; report: unknown; fileName: string | null }
+  | { kind: 'scan-progress'; from: 'selection' | 'current-page' | 'whole-file'; frames: number; layers: number; page?: number; pages?: number }
+  | { kind: 'scan-result'; report: unknown; fileName: string | null; partial: boolean }
   | { kind: 'scan-error'; message: string }
+  // #5563: what a scan could read now, for the scope control.
+  | { kind: 'scan-scope'; scope: ScanScope }
+  // #5563: Remap's scan: how far it has got, what it found with the brand's own bindings by id, or why it could not finish.
+  | { kind: 'layer-scan-progress'; pages: number; page: number; layers: number }
+  | { kind: 'layer-scan-result'; scan: LayerScan; own: readonly string[]; targets: MatchTargets | null }
+  | { kind: 'layer-scan-error'; message: string }
   | { kind: 'style-guide-tables'; tables: { key: string; title: string; page: string }[] }
   | { kind: 'style-guide-table'; index: number; status: 'drawing' | 'done' | 'failed'; reason: string | null }
   | { kind: 'component-progress'; phase: 'build' | 'wire' | 'retry'; done: number; total: number; chunkMs: number; throttled: boolean }
@@ -99,7 +112,7 @@ export type HostMessage =
   // #1957: a write the main thread declined because a run of the same operation was already going. Not a
   // verdict, so it is its own kind: `cmd` is the operation's agent-command name, `agent` whose request it was.
   /** `held`: the write holding the file (#3697 R7), absent from a host older than the one file-wide hold. */
-  | { kind: 'refused'; code: 'busy'; cmd: string; agent: boolean; message: string; held?: string }
+  | { kind: 'refused'; code: 'busy' | 'newer-file'; cmd: string; agent: boolean; message: string; held?: string }
   // `present` is the #722 addition: the summary string alone could not distinguish "no Prism3
   // theme in this file" from "a theme is here", and #721's three outcomes need that told apart
   // from `ok`. Deriving it by parsing `summary` would make the UI depend on the host's prose.
@@ -126,6 +139,9 @@ export type HostMessage =
   // #4808 — Reset's read of the brand the file holds now (`saved-input-request`): `null` when it holds none or this build
   // cannot read it (`error`). Typed `unknown`, as `restore-input`'s is: the panel validates it before it loads.
   | { kind: 'saved-input'; input: unknown; error: string | null }
+  // Q5976.4.5 — the work kept on this computer for this file (`ok` false when some could not be read), and what the last keep kept.
+  | { kind: 'kept-edits'; file: string; session: string; ok: boolean; sets: readonly unknown[] }
+  | { kind: 'edits-kept'; kept: 'all' | 'no-review' | 'none' }
   // #2909 — Update file's checklist: the def ids whose set the file holds, whether Set up file has run, and (Q2909.8 A)
   // what the as-built ledger says each present set is: current, due and why, or not recorded.
   // #3110: `partial` when the host read it from the ledger alone at open, before any page loaded.
@@ -133,12 +149,14 @@ export type HostMessage =
   // #3137 Q3137.3 A: `unpaneled`, while usage panels are added (#4809), the present sets that lead a family and have no
   // live usage panel; absent while they are not, and on the ledger's read at open. #4809: `addablePanels`, while they are
   // not added, how many such sets the file holds (Docs' add names it).
-  | { kind: 'file-sets'; present: readonly string[]; setUp: boolean; error: string | null; due: Readonly<Record<string, SetDueView>>; queued: readonly string[]; docBlockLacks?: readonly string[]; setupIncomplete?: readonly string[]; retired?: number; partial?: boolean; atOpen?: boolean; unpaneled?: readonly string[]; panelLeads?: number; addablePanels?: number; specs?: readonly string[]; cover?: 'missing' | 'stale' }
+  | { kind: 'file-sets'; seq?: number; present: readonly string[]; setUp: boolean; error: string | null; newer?: true; due: Readonly<Record<string, SetDueView>>; queued: readonly string[]; docBlockLacks?: readonly string[]; setupIncomplete?: readonly string[]; retired?: number; partial?: boolean; atOpen?: boolean; unpaneled?: readonly string[]; panelLeads?: number; addablePanels?: number; specs?: readonly string[]; cover?: 'missing' | 'stale' }
   // #3081 Q810 A — the badge's live recount: what is due against the panel's brand, and whether the file holds it.
   // #5198 slice 2: `themeDetail`, what Theme would change (the value record against the panel's brand), or null.
-  | { kind: 'file-due'; seq: number; present: readonly string[]; theme: boolean; themeDetail: ThemeDetail | null; error: string | null; due: Readonly<Record<string, SetDueView>>; queued: readonly string[]; unpaneled?: readonly string[]; panelLeads?: number; addablePanels?: number; specs?: readonly string[]; cover?: 'missing' | 'stale' }
+  | { kind: 'file-due'; seq: number; present: readonly string[]; theme: boolean; themeDetail: ThemeDetail | null; themeFonts?: readonly string[]; error: string | null; due: Readonly<Record<string, SetDueView>>; queued: readonly string[]; unpaneled?: readonly string[]; panelLeads?: number; addablePanels?: number; specs?: readonly string[]; cover?: 'missing' | 'stale' }
   // #3137 Q3137.7 A — Clean up's usage panels: a count (`applied` false) or a removal's outcome.
   | { kind: 'panels-clean-result'; of?: 'specs'; applied: boolean; drawn: number; removable: number; removed: number; kept: number; error: string | null;
+      /** #6015: how many a removal couldn't take; and whether the counts are no reading at all. */
+      failed?: number; uncounted?: true;
       /** #5198 slice 4: the removable panels by set (`PanelSet`), absent from an older host. */
       sets?: { set: string; name: string; n: number }[] }
   // #3129 Q833 A — the answer to a queue write: the add queue after it.
@@ -159,7 +177,7 @@ export type HostMessage =
   | { kind: 'update-check-progress'; done: number; total: number; next: string | null; set: CheckedSetView | null };
 
 /** A set as the as-built ledger reads it (#2909 Q2909.8 A, `apps/plugin/src/as-built-ledger.ts`). */
-export type SetDueView = { readonly state: 'current' | 'unrecorded' } | { readonly state: 'due'; readonly reason: 'definition' | 'executor' | 'panel' | 'description' | 'moved' }
+export type SetDueView = { readonly state: 'current' | 'unrecorded' } | { readonly state: 'due'; readonly reason: 'definition' | 'executor' | 'panel' | 'description' | 'moved' | 'labels' }
   /** #3421 (Q39 A): its last update kept hand edits over changes the plan makes: how many members, and each change. */
   | { readonly state: 'kept'; readonly held: { readonly members: number; readonly changes: readonly string[] } }
   | { readonly state: 'due'; readonly reason: 'engine'; readonly moved?: MovedView }
@@ -251,9 +269,20 @@ export interface HostCommit {
   /** Ask the host for what the Build style guides page shows (S11.2; Figma only, no-op on web). Answered with a
    *  `style-guide-catalog` host message. */
   requestStyleGuideCatalog(): void;
-  /** #2075 S2: Start's "From this Figma file": scan the selection, or the current page (Figma only; no-op on web, which
+  /** #2075 S2: Start's "From this Figma file": scan what the scope control says (#5563; Figma only; no-op on web, which
    *  imports a report instead, Q-SR2 A). Answered by `scan-progress`, then `scan-result` or `scan-error`. */
-  scanFile(): void;
+  scanFile(scope: ScopeRead): void;
+  /** #5563: read which layers hold which values, for Remap; `input` is the open brand (Figma only). Answered by
+   *  `layer-scan-progress`, then `layer-scan-result` or `layer-scan-error`. */
+  /** #5563: select the layers that hold one of Remap's values, on the canvas (Figma only). */
+  selectLayers(ids: readonly string[]): void;
+  scanLayers(scope: ScopeRead, input: Extract<UiToMain, { type: 'layer-scan' }>['input']): void;
+  /** #5563: stop the running scan; its result is what was read by then (Figma only). */
+  stopScan(): void;
+  /** #5563: follow the selection for the scope control, answered by `scan-scope`, or stop (Figma only). */
+  watchScope(on: boolean): void;
+  /** #5563: select a frame of the page in view (Figma only). */
+  selectFrame(id: string): void;
   /** Ask the host to stop the running style guide after its current table (S11.2, owner decision P7; Figma only). */
   cancelStyleGuide(): void;
   /** Remove the tables the designer confirmed from a style-guide run's offer (Q412 A, #2816; Figma only, no-op on web),
@@ -278,13 +307,16 @@ export interface HostCommit {
   /** #4808: the bar's Reset, a read of the brand the file holds now (`saved-input-request`), answered with
    *  `saved-input`. Figma only; inert on the web, whose Reset needs no host (it returns to the last load or import). */
   requestSavedInput(): void;
+  /** Q5976.4.5: keep this session's unsaved work on this computer for this file, and let the answered offers go. Inert on the
+   *  web, which keeps the brand in the browser (`saving.ts`). */
+  keepEdits(own: Readonly<Record<string, unknown>>, gone: readonly string[]): void;
   /** #2909: keep Documentation's settings in the file (`doc-settings-save`). Figma only; inert on the web. #4864: `add`
    *  marks a Docs add, `new` or a re-add (`again`), which the plugin confirms with its add notice. */
   saveDocSettings(settings: unknown, add?: 'new' | 'again'): void;
   /** #2909: ask which sets the file holds (`file-sets-request`), and what is due against `input`, the brand the panel
    *  holds (Q699 A; `unknown` for the reason `postTheme`'s is), or, `undefined` with Theme unticked, the file's stored
    *  brand (#3023 Q701 B). Figma only; inert on the web. */
-  requestFileSets(input: unknown): void;
+  requestFileSets(input: unknown, seq: number): void;
   /** #3081 Q810 A: the badge's live recount against `input`, the brand the panel holds (`due-request`), answered with
    *  the same `seq`. Figma only; inert on the web. */
   requestDue(input: unknown, seq: number): void;
@@ -531,7 +563,7 @@ const dueOf = (x: unknown): Record<string, SetDueView> => {
       const members = count(k?.members);
       if (members !== null && Array.isArray(k?.changes)) out[id] = { state: 'kept', held: { members, changes: (k!.changes as unknown[]).filter(str) } };
     }
-    else if (d.state === 'due' && (d.reason === 'definition' || d.reason === 'executor' || d.reason === 'panel' || d.reason === 'description' || d.reason === 'moved')) out[id] = { state: 'due', reason: d.reason };
+    else if (d.state === 'due' && (d.reason === 'definition' || d.reason === 'executor' || d.reason === 'panel' || d.reason === 'description' || d.reason === 'moved' || d.reason === 'labels')) out[id] = { state: 'due', reason: d.reason };
     // #3082 Q811 A: an engine update names what moved; a reading that names nothing usable still counts the set due. No
     // list at all is an entry from before Q811 A, with no print to compare (`as-built-ledger.ts`, finding 1).
     else if (d.state === 'due' && d.reason === 'engine') {
@@ -595,6 +627,24 @@ const kindsOf = (x: unknown, total: number): { kinds?: ChangeKinds } => {
   const [breaks, retired, leaves] = [count(c.breaks), count(c.retired), count(c.leaves)];
   return breaks !== null && retired !== null && leaves !== null && breaks + retired + leaves === total ? { kinds: { breaks, retired, leaves } } : {};
 };
+/** #5563: what a value can be matched to, or null when it is not all there: the page then lists the values and offers no role. */
+const targetsOf = (v: unknown): MatchTargets | null => {
+  const t = v as Partial<MatchTargets> | null | undefined;
+  return t && typeof t.root === 'string' && [t.variables, t.collections, t.textStyles, t.effectStyles].every(Array.isArray) ? t as MatchTargets : null;
+};
+/** #5563: what a scan could read now, checked whole: a scope with a part missing or of the wrong type is `null`. A frame
+ *  that is not one is dropped from the list. */
+const scopeFacts = (v: unknown): ScanScope | null => {
+  const o = (v ?? {}) as Record<string, unknown>;
+  const s = (o.selection ?? {}) as Record<string, unknown>;
+  const pages = count(o.pages), frameCount = count(o.frameCount), selected = count(s.count);
+  if (pages === null || frameCount === null || selected === null || !str(o.page) || !Array.isArray(o.frames) || !Array.isArray(s.ids)) return null;
+  const frames = (o.frames as unknown[]).flatMap((x) => {
+    const f = (x ?? {}) as Record<string, unknown>;
+    return str(f.id) && str(f.name) && typeof f.width === 'number' && typeof f.height === 'number' ? [{ id: f.id, name: f.name, width: f.width, height: f.height }] : [];
+  });
+  return { pages, page: o.page, frames, frameCount, selection: { count: selected, frames: s.frames === true, first: str(s.first) ? s.first : null, ids: (s.ids as unknown[]).filter(str) } };
+};
 const KINDS: readonly StyleGuideKind[] = ['color', 'dimension', 'font', 'text', 'effect', 'gradient', 'grid', 'animation'];
 /** Tables offered for removal: an entry that is not an id and a name is dropped; a malformed list offers nothing. */
 const offered = (v: unknown): { id: string; name: string }[] => (Array.isArray(v) ? (v as unknown[]).flatMap((x) => {
@@ -649,9 +699,9 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   // panel on "Building…", #870); it reads as a build that did not finish, the claim that needs no evidence.
   'component-result': (m) => ({ ...verdict('component-result', m, '✓ built', '✗ build failed'), completed: m.completed === true, lines: linesOf(m.lines), causes: causesOf(m.causes), ...(linesOf(m.alsoBuilt) ? { alsoBuilt: linesOf(m.alsoBuilt)! } : {}) }),
   'component-update-result': (m) => ({ ...verdict('component-update-result', m, '✓ checked', '✗ check failed'), lines: linesOf(m.lines),   // #2265
-    publish: typeof m.publish === 'string' && m.publish ? m.publish : null, causes: causesOf(m.causes), completed: m.completed === true,
+    publish: typeof m.publish === 'string' && m.publish ? m.publish : null, causes: causesOf(m.causes), completed: m.completed === true, ...(m.look === true ? { look: true as const } : {}),
     ...(typeof m.sets === 'number' && Number.isInteger(m.sets) && m.sets >= 0 ? { sets: m.sets } : {}) }),   // #2858, #3326, #3711, #4067
-  'file-setup-result': (m) => verdict('file-setup-result', m, '✓ file set up', '✗ setup failed'),   // #1558
+  'file-setup-result': (m) => ({ ...verdict('file-setup-result', m, '✓ file set up', '✗ setup failed'), ...(m.completed === true ? { completed: true as const } : {}) }),   // #1558
   // #3394: the plugin always sends a headline; one that arrives without falls back to the summary's first words.
   'override-result': (m) => {
     const summary = String(m.summary ?? '');
@@ -677,11 +727,24 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   // is dropped (the screen keeps "Reading …" rather than reviewing nothing), and its format is checked where it is read.
   'scan-progress': (m) => {
     const n = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0;
-    return (m.from === 'selection' || m.from === 'current-page') && n(m.frames) && n(m.layers) ? { kind: 'scan-progress', from: m.from, frames: m.frames, layers: m.layers } : null;
+    return (m.from === 'selection' || m.from === 'current-page' || m.from === 'whole-file') && n(m.frames) && n(m.layers)
+      ? { kind: 'scan-progress', from: m.from, frames: m.frames, layers: m.layers, ...(n(m.page) && n(m.pages) ? { page: m.page, pages: m.pages } : {}) } : null;
   },
-  'scan-result': (m) => (m.report && typeof m.report === 'object' && !Array.isArray(m.report) ? { kind: 'scan-result', report: m.report, fileName: typeof m.fileName === 'string' ? m.fileName : null } : null),
-  // #5563: the layer scan has no screen yet, so nothing here reads it.
-  'layer-scan-progress': null, 'layer-scan-result': null, 'layer-scan-error': null,
+  'scan-result': (m) => (m.report && typeof m.report === 'object' && !Array.isArray(m.report) ? { kind: 'scan-result', report: m.report, fileName: typeof m.fileName === 'string' ? m.fileName : null, partial: m.partial === true } : null),
+  // #5563: a scope whose parts are not all there is dropped, and the control keeps what it knew.
+  'scan-scope': (m) => { const scope = scopeFacts(m.scope); return scope ? { kind: 'scan-scope', scope } : null; },
+  // #5563: Remap's scan. A result whose lists are not all lists is dropped, as a malformed report is.
+  // A release has no Remap to read it for: the condition is written out at each, which is how esbuild drops them there.
+  'layer-scan-progress': typeof PRISM3_DEV !== 'boolean' || PRISM3_DEV ? (m) => {
+    const [pages, page, layers] = [count(m.pages), count(m.page), count(m.layers)];
+    return pages !== null && page !== null && layers !== null ? { kind: 'layer-scan-progress', pages, page, layers } : null;
+  } : null,
+  'layer-scan-result': typeof PRISM3_DEV !== 'boolean' || PRISM3_DEV ? (m) => {
+    const s = m.scan as Partial<LayerScan> | null | undefined;
+    return s && [s.values, s.layers, s.places, s.unreadable, s.unreadPages, m.own].every(Array.isArray) && s.coverage && s.scope
+      ? { kind: 'layer-scan-result', scan: s as LayerScan, own: (m.own as unknown[]).filter(str), targets: targetsOf(m.targets) } : null;
+  } : null,
+  'layer-scan-error': typeof PRISM3_DEV !== 'boolean' || PRISM3_DEV ? (m) => ({ kind: 'layer-scan-error', message: str(m.message) && m.message ? m.message : '' }) : null,
   'scan-error': (m) => ({ kind: 'scan-error', message: str(m.message) && m.message ? m.message : '' }),
   // S11.2. A catalog that is not one is dropped: the page keeps asking rather than drawing a tree from nothing.
   'style-guide-catalog': (m) => {
@@ -814,18 +877,21 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
   'spec-page': (m) => (Array.isArray(m.defs) ? { kind: 'spec-page', defs: (m.defs as unknown[]).filter(str), leads: Array.isArray(m.leads) ? (m.leads as unknown[]).filter(str) : [] } : null),
   // #4808. Anything but an object reads as no brand; the panel validates an object before it loads it.
   'saved-input': (m) => ({ kind: 'saved-input', input: m.input && typeof m.input === 'object' ? m.input : null, error: str(m.error) && m.error ? m.error : null }),
+  // Q5976.4.5. The panel checks each set before it offers it (`state/kept-work.ts`).
+  'kept-edits': (m) => ({ kind: 'kept-edits', file: str(m.file) ? m.file : '', session: str(m.session) ? m.session : '', ok: m.ok === true, sets: Array.isArray(m.sets) ? m.sets : [] }),
+  'edits-kept': (m) => ({ kind: 'edits-kept', kept: m.kept === 'all' || m.kept === 'no-review' ? m.kept : 'none' }),
   // #2909. Ids that are not strings are dropped; a malformed `setUp` reads as not set up, the claim that asks for more.
-  'file-sets': (m) => ({ kind: 'file-sets', present: Array.isArray(m.present) ? (m.present as unknown[]).filter(str) : [], setUp: m.setUp === true,
+  'file-sets': (m) => ({ kind: 'file-sets', ...(typeof m.seq === 'number' ? { seq: m.seq } : {}), ...(m.newer === true ? { newer: true } : {}), present: Array.isArray(m.present) ? (m.present as unknown[]).filter(str) : [], setUp: m.setUp === true,
     error: str(m.error) && m.error ? m.error : null, due: dueOf(m.due), queued: idsOf(m.queued), ...(Array.isArray(m.docBlockLacks) ? { docBlockLacks: idsOf(m.docBlockLacks) } : {}), ...(Array.isArray(m.setupIncomplete) ? { setupIncomplete: idsOf(m.setupIncomplete) } : {}), ...(typeof m.retired === 'number' && m.retired > 0 ? { retired: Math.floor(m.retired) } : {}), ...(m.partial === true ? { partial: true } : {}), ...(m.atOpen === true ? { atOpen: true } : {}),
     ...(Array.isArray(m.unpaneled) ? { unpaneled: idsOf(m.unpaneled), panelLeads: typeof m.panelLeads === 'number' && m.panelLeads >= 0 ? Math.floor(m.panelLeads) : idsOf(m.unpaneled).length } : {}), ...(typeof m.addablePanels === 'number' && m.addablePanels >= 0 ? { addablePanels: Math.floor(m.addablePanels) } : {}), ...(Array.isArray(m.specs) && m.specs.length ? { specs: idsOf(m.specs) } : {}), ...(m.cover === 'missing' || m.cover === 'stale' ? { cover: m.cover } : {}) }),
   // #3081 Q810 A. An answer with no number to match is dropped; a malformed `theme` reads as nothing to apply.
   'file-due': (m) => (typeof m.seq === 'number' ? { kind: 'file-due', seq: m.seq, present: Array.isArray(m.present) ? (m.present as unknown[]).filter(str) : [],
-    theme: m.theme === true, themeDetail: themeDetailOf(m.themeDetail), error: str(m.error) && m.error ? m.error : null, due: dueOf(m.due), queued: idsOf(m.queued),
+    theme: m.theme === true, themeDetail: themeDetailOf(m.themeDetail), ...(Array.isArray(m.themeFonts) && m.themeFonts.length ? { themeFonts: idsOf(m.themeFonts) } : {}), error: str(m.error) && m.error ? m.error : null, due: dueOf(m.due), queued: idsOf(m.queued),
     ...(Array.isArray(m.unpaneled) ? { unpaneled: idsOf(m.unpaneled), panelLeads: typeof m.panelLeads === 'number' && m.panelLeads >= 0 ? Math.floor(m.panelLeads) : idsOf(m.unpaneled).length } : {}), ...(typeof m.addablePanels === 'number' && m.addablePanels >= 0 ? { addablePanels: Math.floor(m.addablePanels) } : {}), ...(Array.isArray(m.specs) && m.specs.length ? { specs: idsOf(m.specs) } : {}), ...(m.cover === 'missing' || m.cover === 'stale' ? { cover: m.cover } : {}) } : null),
   'panels-clean-result': (m) => {
     const n = (x: unknown): number => (typeof x === 'number' && Number.isFinite(x) && x >= 0 ? Math.floor(x) : 0);
     const sets = panelSetsOf(m.sets);
-    return { kind: 'panels-clean-result', ...(m.of === 'specs' ? { of: 'specs' as const } : {}), applied: m.applied === true, drawn: n(m.drawn), removable: n(m.removable), removed: n(m.removed), kept: n(m.kept), error: str(m.error) && m.error ? m.error : null,
+    return { kind: 'panels-clean-result', ...(m.of === 'specs' ? { of: 'specs' as const } : {}), applied: m.applied === true, drawn: n(m.drawn), removable: n(m.removable), removed: n(m.removed), kept: n(m.kept), error: str(m.error) && m.error ? m.error : null, ...(n(m.failed) ? { failed: n(m.failed) } : {}), ...(m.uncounted === true ? { uncounted: true as const } : {}),
       ...(sets ? { sets } : {}) };
   },
   // #3129 Q833 A. An answer with no queue list is dropped: the panel's own `add-queue` request shares the type and carries
@@ -867,8 +933,8 @@ const INBOUND: { readonly [K in MainToUi['type']]: Validator<K> | null } = {
     ? { kind: 'agent-started', id: m.id, cmd: m.cmd, ...(m.apply === true ? { confirmed: true as const } : {}), ...(isId(m.def) ? { def: m.def } : {}), ...(m.busy === true ? { writes: true as const } : {}) } : null),
   'agent-finished': (m) => (isId(m.id) ? { kind: 'agent-finished', id: m.id } : null),
   // #1957. Dropped unless every field is usable: a refusal with no operation has no row to land in.
-  'refused': (m) => (m.code === 'busy' && typeof m.cmd === 'string' && typeof m.agent === 'boolean' && typeof m.message === 'string' && m.message
-    ? { kind: 'refused', code: 'busy', cmd: m.cmd, agent: m.agent, message: m.message, ...(typeof m.held === 'string' && m.held ? { held: m.held } : {}) } : null),
+  'refused': (m) => ((m.code === 'busy' || m.code === 'newer-file') && typeof m.cmd === 'string' && typeof m.agent === 'boolean' && typeof m.message === 'string' && m.message
+    ? { kind: 'refused', code: m.code, cmd: m.cmd, agent: m.agent, message: m.message, ...(typeof m.held === 'string' && m.held ? { held: m.held } : {}) } : null),
 };
 
 /** Validate one inbound `MessageEvent.data` and return the UI's `HostMessage`, or `null` to drop it. Pure,
@@ -921,8 +987,23 @@ const figmaCommit = (): HostCommit => ({
   requestStyleGuideCatalog() {
     post({ type: 'style-guide-catalog-request' });
   },
-  scanFile() {
-    post({ type: 'scan-file' });
+  scanFile(scope) {
+    post({ type: 'scan-file', scope });
+  },
+  scanLayers(scope, input) {
+    post({ type: 'layer-scan', scope, input });
+  },
+  selectLayers(ids) {
+    post({ type: 'select-layers', ids: [...ids] });
+  },
+  stopScan() {
+    post({ type: 'scan-stop' });
+  },
+  watchScope(on) {
+    post({ type: 'scan-scope-watch', on });
+  },
+  selectFrame(id) {
+    post({ type: 'select-frame', id });
   },
   cancelStyleGuide() {
     post({ type: 'style-guide-cancel' });
@@ -936,8 +1017,8 @@ const figmaCommit = (): HostCommit => ({
     const held = hold && Object.values(hold).some((x) => Array.isArray(x) && x.length > 0) ? { hold } : {};
     post(confirm ? { type: 'prune', input: input as ApplyTheme['input'], confirm: true, previewHash: previewHash ?? '', ...held } : { type: 'prune', input: input as ApplyTheme['input'], confirm: false });
   },
-  requestFileSets(input) {
-    post({ type: 'file-sets-request', input: input as ApplyTheme['input'] });
+  requestFileSets(input, seq) {
+    post({ type: 'file-sets-request', input: input as ApplyTheme['input'], seq });
   },
   requestDue(input, seq) {
     post({ type: 'due-request', input: input as ApplyTheme['input'], seq });
@@ -993,6 +1074,9 @@ const figmaCommit = (): HostCommit => ({
   requestSavedInput() {
     post({ type: 'saved-input-request' });
   },
+  keepEdits(own, gone) {
+    post({ type: 'keep-edits', own, gone });
+  },
   onHostMessage(cb) {
     window.addEventListener('message', (e: MessageEvent) => {
       const msg = toHostMessage(e.data);
@@ -1018,6 +1102,11 @@ const webCommit = (): HostCommit => ({
   postStyleGuide() {/* no canvas on web — the style guide is drawn in Figma (#259) */},
   requestStyleGuideCatalog() {/* no file on web (S11.2) */},
   scanFile() {/* no file on web: Start imports a report there (#2075 S2, Q-SR2 A) */},
+  scanLayers() {/* no file on web (#5563) */},
+  selectLayers() {/* no canvas on web (#5563) */},
+  stopScan() {/* no file on web (#5563) */},
+  watchScope() {/* no file on web (#5563) */},
+  selectFrame() {/* no canvas on web (#5563) */},
   cancelStyleGuide() {/* no style guide runs on web (S11.2) */},
   cleanUpStyleGuide() {/* no style guide runs on web (Q412 A) */},
   postPrune() {/* no figma.variables on web — CSS custom properties have no stale-item problem (#1521) */},
@@ -1026,6 +1115,7 @@ const webCommit = (): HostCommit => ({
   requestManifest() {/* no file on web (#4469) */},
   requestSpecPage() {/* no file on web (#4881) */},
   requestSavedInput() {/* no file on web: Reset returns to the last load or import (#4808) */},
+  keepEdits() {/* the browser keeps the brand (`saving.ts`) */},
   requestFileSets() {/* no file on web (#2909) */},
   requestDue() {/* no file on web (#3081) */},
   requestHandEdits() {/* no file on web (#2909) */},

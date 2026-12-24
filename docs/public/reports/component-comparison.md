@@ -10,7 +10,7 @@ Peers come from three groupings, each derived from the definitions:
 
 Generated from the component definitions and the emission by `packages/engine/emit-analysis-reports.ts`; `regen.ts --check` fails when this page is stale. The same data for agents: [component-comparison.json](component-comparison.json). All reports: [index](index.md).
 
-## Findings (146)
+## Findings (147)
 
 ### axis values
 
@@ -170,6 +170,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 
 - **variant family: CodeInput** — no state set is shared by most of the group — code-input [rest, hover, pending, filled, focus-visible, focus-visible-filled, disabled]; code-input-cell [rest, hover, filled, focus-visible, focus-visible-filled, disabled]
 - **role peers: *.Row** — switch-row differs from the group's common set [disabled, focus-visible, hover, pressed, read-only, rest] — adds pending
+- **role peers: *.Item** — breadcrumb-item differs from the group's common set [disabled, focus-visible, hover, pressed, rest] — lacks disabled, focus-visible, hover, pressed, rest
 - **role peers: *.Item** — list-item differs from the group's common set [disabled, focus-visible, hover, pressed, rest] — lacks disabled, focus-visible, hover, pressed, rest
 - **substrate: button** — flush-icon-button differs from the group's common set [disabled, focus-visible, hover, inactive, pending, pressed, rest] — lacks pending
 - **substrate: button-destructive** — flush-icon-button-destructive differs from the group's common set [disabled, focus-visible, hover, inactive, pending, pressed, rest] — lacks pending
@@ -194,7 +195,7 @@ Generated from the component definitions and the emission by `packages/engine/em
 | role peers | *.Control | checkbox-control, radio-control, switch-control |
 | role peers | *.Row | checkbox-row, radio-row, switch-row |
 | role peers | *.Group | button-group, checkbox-group, menu-group, radio-group, tag-group |
-| role peers | *.Item | list-item, menu-item, pagination-item, tab-item |
+| role peers | *.Item | breadcrumb-item, list-item, menu-item, pagination-item, tab-item |
 | substrate | button | button, flush-icon-button, icon-button |
 | substrate | button-destructive | button-destructive, flush-icon-button-destructive, icon-button-destructive |
 | substrate | button-neutral | button-neutral, flush-icon-button-neutral, icon-button-neutral, toggle-button, toggle-icon-button |
@@ -540,9 +541,11 @@ Icon's `name` axis is the icon set itself and is covered by the [icon usage](ico
 |  | text-field | — | — |
 | delay | progress | 400 | — |
 |  | tooltip | — | — |
-| description | checkbox-row | — | — |
+| description | checkbox-group | — | — |
+|  | checkbox-row | — | — |
 |  | dialog | — | — |
 |  | menu-item | — | — |
+|  | radio-group | — | — |
 |  | radio-row | — | — |
 |  | switch-row | — | — |
 | disabled | _slider-thumb | false | — |
@@ -593,6 +596,7 @@ Icon's `name` axis is the icon set itself and is covered by the [icon usage](ico
 |  | button-destructive | false | — |
 |  | button-neutral | false | — |
 |  | sign-in-button | false | — |
+|  | wallet-button | false | — |
 | headingLevel | accordion | 3 | 2, 3, 4, 5, 6 |
 |  | banner | 2 | 2, 3, 4, 5, 6 |
 | height | image | — | — |
@@ -766,7 +770,7 @@ Icon's `name` axis is the icon set itself and is covered by the [icon usage](ico
 |  | counter | — | — |
 |  | icon | — | 63 values |
 |  | password-field | — | — |
-|  | provider-logo | — | 86 values |
+|  | provider-logo | — | 90 values |
 |  | radio-group | — | — |
 |  | search-field | — | — |
 |  | segmented-control | — | — |

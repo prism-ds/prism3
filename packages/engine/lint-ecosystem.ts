@@ -53,6 +53,11 @@
  *               load-skills feature   ← `git ls-files skills/<name>/SKILL.md`
  *   PAGE      The page reads the data (`ecosystem.json`) rather than restating it, and no feature label is
  *             written into the page, so the compare table can only come from the data.
+ *   REFERENCE The feature reference people and agents read (`docs/public/guides/features.md`, #5983) has a row for every
+ *             feature here, marked `<!-- feature: <id> -->`: a ✓ under each surface whose lane has it, and every agent-link
+ *             command and MCP tool of its agent lane named in its column. The words are the page's own, and a row may say more
+ *             than the data does; a row with no marker is a feature this map does not carry. A feature that fits no column
+ *             (skills) may be claimed by a sentence.
  *   CONTRAST  The page's text color tokens clear 4.5:1 on the grounds they are drawn on, in the light theme
  *             and the dark theme. The PAIRS are authored here; the VALUES are read from the page's `:root`
  *             blocks, and the dark block written twice (for `prefers-color-scheme` and for the toggle) must be
@@ -110,6 +115,8 @@ const PLUGIN_UI_ENTRY = 'apps/plugin/src/ui/entry.ts';
 const PLUMBING = ['ui-ready', 'saved-input-request', 'agent-command', 'agent-bridge', 'agent-bridge-paired', 'agent-bridge-unpaired', 'style-guide-catalog-request', 'file-sets-request', 'style-guide-cancel', 'resize-ui', 'set-theme-pref', 'open-docs',
   // #3309: the panel's summary of a run of several writes, kept for the agent's `activity`; no feature of its own.
   'activity-note', 'run-ended',
+  // Q5976.4.5: the panel's unsaved work, kept on this computer as the person works; offered back, never pressed for.
+  'keep-edits',
   // #4875: what the Activity drawer shows running, kept for the agent's `activity` the same way.
   'activity-running',
   // #5176: a finished run History drew, kept in the file's History; History's own record, no feature of its own.
@@ -119,9 +126,9 @@ const PLUMBING = ['ui-ready', 'saved-input-request', 'agent-command', 'agent-bri
   'agent-stop',
   // #2069: Report a problem's link, opened in the browser like `open-docs`; the report itself is panel chrome.
   'open-issue',
-  // #5563: the scan a remap will read, and a scan's stop. No screen sends either yet: the Remap area's PR moves
-  // `layer-scan` to that feature's figma lane.
-  'layer-scan', 'scan-stop'];
+  // #5563: Remap's scan. Only a development build has the page that sends it, so no feature lists it yet: the PR that ships
+  // Remap adds the feature and moves this to its figma lane.
+  'layer-scan', 'select-layers'];
 
 const LANES = ['web', 'figma', 'agent'] as const;
 type LaneId = (typeof LANES)[number];
@@ -324,6 +331,7 @@ const TOOL_MODULE: Record<string, Runs> = {
   validate_brand: { module: 'packages/engine/emit-dtcg.ts', symbol: 'validateBrandInput' },
   list_components: { module: 'packages/engine/mcp-components.ts', symbol: 'listComponents' },
   get_component: { module: 'packages/engine/mcp-components.ts', symbol: 'getComponent' },
+  get_tokens: { module: 'packages/engine/mcp-tokens.ts', symbol: 'tokenLookup' },
 };
 /** The bundles each UI lane ships, by their build entry points (apps/studio/build.mjs, apps/plugin/build.mjs). */
 const LANE_ROOTS: Record<'web' | 'figma', string[]> = {
@@ -478,6 +486,36 @@ for (const s of SURFACES) {
 if (!/fetch\(\s*['"]\.\/ecosystem\.json['"]/.test(page)) fail('PAGE', `${PAGE} does not fetch './ecosystem.json' — the page must render from the data, not restate it`);
 for (const f of data.features) if (f.label && page.includes(f.label)) fail('PAGE', `${PAGE} writes the feature label '${f.label}' itself — the compare table must come from the data`);
 
+// ── REFERENCE ────────────────────────────────────────────────────────────────────────────────────
+/** The Markdown feature reference, which people and agents read, and its columns in order, authored here. */
+const REFERENCE = 'docs/public/guides/features.md';
+const REF_COLUMNS = ['Feature', 'Web studio', 'Figma plugin', 'Agent link', 'MCP server'];
+const refLines = read(REFERENCE).split('\n');
+const uncommented = (line: string): string => line.replace(/<!--[\s\S]*?-->/g, '');
+/** Each feature id a line claims, with the cells of its row, or null where the claim sits in a sentence. */
+const claimed = new Map<string, string[] | null>();
+for (const line of refLines) for (const m of line.matchAll(/<!-- feature: ([^>]+?) -->/g)) for (const id of m[1].split(', ')) {
+  if (claimed.has(id)) fail('REFERENCE', `${REFERENCE} claims feature '${id}' twice`);
+  claimed.set(id, line.startsWith('|') ? uncommented(line).split('|').slice(1, -1).map((c) => c.trim()) : null);
+}
+const refHeads = refLines.filter((l) => l.startsWith('| Feature |')).map((l) => l.split('|').slice(1, -1).map((c) => c.trim()));
+for (const h of refHeads) if (h.join() !== REF_COLUMNS.join()) fail('REFERENCE', `a table in ${REFERENCE} has the columns ${h.join(', ')}, not ${REF_COLUMNS.join(', ')} — this arm reads a cell by its column`);
+for (const f of data.features) {
+  const cells = claimed.get(f.id);
+  if (cells === undefined) { fail('REFERENCE', `feature '${f.id}' ("${f.label}") is missing from ${REFERENCE} — add a row, and mark it <!-- feature: ${f.id} -->`); continue; }
+  if (cells === null) {
+    // Only a feature no column can show may sit in a sentence: skills belong to neither the agent link nor the MCP server.
+    if (f.lanes.web || f.lanes.figma || f.lanes.agent?.agentCommands?.length || f.lanes.agent?.mcpTools?.length) fail('REFERENCE', `feature '${f.id}' is claimed outside a table in ${REFERENCE}, and its surfaces have columns`);
+    continue;
+  }
+  const ticked = (column: string): boolean => cells[REF_COLUMNS.indexOf(column)]?.startsWith('✓') ?? false;
+  for (const [l, column] of [['web', 'Web studio'], ['figma', 'Figma plugin']] as const) if (f.lanes[l] && f.lanes[l].status !== 'planned' && !ticked(column)) fail('REFERENCE', `feature '${f.id}' is ${f.lanes[l].status} in the ${l} lane, and its row in ${REFERENCE} has no ✓ under ${column}`);
+  for (const [names, column] of [[f.lanes.agent?.agentCommands, 'Agent link'], [f.lanes.agent?.mcpTools, 'MCP server']] as const) for (const n of names ?? []) {
+    if (!ticked(column) || !cells[REF_COLUMNS.indexOf(column)].includes(`\`${n}\``)) fail('REFERENCE', `feature '${f.id}' uses \`${n}\`, and its row in ${REFERENCE} does not name it under ${column}`);
+  }
+}
+for (const id of claimed.keys()) if (!data.features.some((f) => f.id === id)) fail('REFERENCE', `${REFERENCE} claims feature '${id}', which ${DATA} does not have`);
+
 // ── CONTRAST ─────────────────────────────────────────────────────────────────────────────────────
 /** Declarations inside the FIRST `{…}` after `selector`, as a token → value map. */
 const block = (css: string, selector: string): Record<string, string> | null => {
@@ -568,6 +606,7 @@ if (data.nodes.length < 15) fail('FLOOR', `${data.nodes.length} nodes, under the
 if (data.edges.length < 15) fail('FLOOR', `${data.edges.length} edges, under the floor of 15`);
 if (data.features.length < 15) fail('FLOOR', `${data.features.length} features, under the floor of 15`);
 for (const l of LANES) { const k = data.features.filter((f) => f.lanes?.[l]).length; if (k < 5) fail('FLOOR', `the ${l} lane has ${k} features, under the floor of 5`); }
+if (claimed.size < 40 || refHeads.length < 3) fail('FLOOR', `${REFERENCE} yields ${claimed.size} feature claims in ${refHeads.length} tables, under the floor of 40 in 3 — the parse has gone blind`);
 if (data.traces.length < 3) fail('FLOOR', `${data.traces.length} traces, under the floor of 3`);
 if (docsTokens < 24) fail('FLOOR', `${DOCS_CSS} yields ${docsTokens} color tokens across its three blocks, under the floor of 24`);
 if (drawn.size < 6) fail('FLOOR', `${DOCS_CSS} draws ${drawn.size} text pairs, under the floor of 6 — the rule parse has gone blind`);
@@ -581,4 +620,4 @@ if (fails.length) {
 }
 const memberCount = SURFACES.reduce((a, s) => a + s.code.length, 0);
 const shared = data.features.filter((f) => Object.keys(f.lanes).length > 1).length;
-console.log(`✅ ${TAG}: ${data.nodes.length} nodes, ${data.edges.length} edges, ${data.connections.length} connections, ${data.checks.length} checks, ${data.traces.length} traces; ${data.features.length} features (${shared} shared) whose lane claims match the code (${mcpNames.length} MCP tools, ${commands.length} agent commands, ${uiToMain.length} plugin messages; ${laneReach.web.size} web and ${laneReach.figma.size} figma bundle files walked); ${memberCount} members across ${SURFACES.length} lists match the code; ${checked} contrast pairs clear 4.5:1 in light and dark; ${DOCS_CSS} holds ${docsTokens} ecosystem tokens and draws ${drawn.size} checked pairs.`);
+console.log(`✅ ${TAG}: ${data.nodes.length} nodes, ${data.edges.length} edges, ${data.connections.length} connections, ${data.checks.length} checks, ${data.traces.length} traces; ${data.features.length} features (${shared} shared), each in the feature reference, whose lane claims match the code (${mcpNames.length} MCP tools, ${commands.length} agent commands, ${uiToMain.length} plugin messages; ${laneReach.web.size} web and ${laneReach.figma.size} figma bundle files walked); ${memberCount} members across ${SURFACES.length} lists match the code; ${checked} contrast pairs clear 4.5:1 in light and dark; ${DOCS_CSS} holds ${docsTokens} ecosystem tokens and draws ${drawn.size} checked pairs.`);

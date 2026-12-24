@@ -764,7 +764,7 @@ const wholeSkill = (dir: string): string => ['SKILL.md', ...packsOf(dir)].map((f
  * WHAT IT CANNOT SEE: how much an agent reads after the entry. An entry that sends every task to every file passes.
  */
 const ENTRY_CAP = { lines: 120, bytes: 10_000 } as const;
-const NOT_SPLIT: readonly string[] = ['prism3-build-screens', 'prism3-motion', 'prism3-rebind', 'prism3-theme'];
+const NOT_SPLIT: readonly string[] = ['prism3-rebind', 'prism3-theme'];
 export const entryCapFindings = (entry: string, dir: string, notSplit: readonly string[]): Finding[] => {
   ran.cap++;
   const lines = entry.replace(/\n$/, '').split('\n').length, bytes = Buffer.byteLength(entry, 'utf8');
@@ -789,7 +789,7 @@ export const entryCapFindings = (entry: string, dir: string, notSplit: readonly 
  * where the index holds more than one decision on it: it would count as citing them all, and then one rule covers for
  * another that was deleted. That rule cites its question, or its decision's section.
  *
- * Independence (docs/34). The rules files are the subject. The oracle is `schema/decisions-index.json`, an authored
+ * Independence (docs/34). The rules files are the subject. The oracle is `schema/decisions-index.json` and `schema/decisions/`, an authored
  * baseline that `lint-decisions-index.ts` holds to the `Decided` headings in `docs/`, so neither side here is read off the
  * other. Both directions are checked: a rule citing a decision the index lacks fails, and so does an indexed decision in
  * docs/28 §5.7 (component authoring decisions) that no rule cites, so a rule can't be deleted quietly. The six concerns
@@ -864,7 +864,8 @@ const scanSkill = (dir: string, findings: Finding[]): void => {
   findings.push(...entryCapFindings(text, dir, NOT_SPLIT));
   if (dir === RULES_SKILL) findings.push(...settledRuleFindings(
     Object.fromEntries(packs.map((p) => [p, readFileSync(join(skillsDir, dir, p), 'utf8')])),
-    JSON.parse(readFileSync(resolve(repo, 'packages/engine/schema/decisions-index.json'), 'utf8')).decisions,
+    [...JSON.parse(readFileSync(resolve(repo, 'packages/engine/schema/decisions-index.json'), 'utf8')).decisions,
+      ...readdirSync(resolve(repo, 'packages/engine/schema/decisions')).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(readFileSync(resolve(repo, 'packages/engine/schema/decisions', f), 'utf8')))],
   ));
   const whole = wholeSkill(dir);
   const wholeRel = packs.length ? `skills/${dir}/ (SKILL.md and its packs ${packs.join(', ')})` : rel;

@@ -33,6 +33,7 @@
  * delete the gate and report that as a pass, which is the shape this whole file exists to prevent.
  */
 
+import './fast-yield';   // first: the reader's arms below pay for themselves out of the waits this drops (#6153)
 import { readFileSync } from 'node:fs';
 import { applyIconMap, applyOutlineInteraction, applyButtonLayout, applyCurrentIndicator, DEFAULT_BUTTON_LAYOUT, figmaAnatomySet, planComponentName, planBoundVars, planPaintVars, planTextStyles, planEffectStyles, type AnatomyPlan, componentDefs, diffAnatomy, unclassifiedFields, fieldCoverage, type Divergence, type HostNode, type ReadPorts, componentSpec, specMaterialize, type ComponentSpec, figmaVarName, figmaTextStyleName, brandMaterializer, type ComponentDef, validateComponentDef } from '@prism3/engine/components';
 import { buildFigmaColor, buildFigmaTextStyles, tailOf } from '@prism3/engine/figma';
@@ -48,6 +49,11 @@ import { readSpecTag } from './src/spec-tag';
 import { snapshotMember, STAMP_SHAPE } from './src/member-baseline';
 import { withSetSlots } from './src/update-plan';
 import type { Node, Page, ShimOpts } from './component-shim';
+import { readFacts } from './src/component-facts';
+import { coordinate } from './src/component-facts-model';
+import { definitionOrder, specOfFacts } from './src/component-read';
+import { compareToDefinition, type Difference } from './src/component-status';
+import { compareShape, compareSpec, hostOf, partsHeld, type Compared } from './read-compare';
 
 const INVENTORY = process.argv.includes('--inventory');
 
@@ -181,7 +187,7 @@ const roundTrip = async (def: (typeof componentDefs)[number], extra: Partial<Shi
   };
 
   const members = (set?.children ?? []) as unknown as HostNode[];
-  return { plans, divergences: diffAnatomy(plans, members, planComponentName, ports, EXERCISED), members: members.length, hostMembers: members, set: set as unknown as HostNode | undefined, ports, page };
+  return { plans, divergences: diffAnatomy(plans, members, planComponentName, ports, EXERCISED), members: members.length, hostMembers: members, set: set as unknown as HostNode | undefined, ports, page, shim };
 };
 
 console.log(`component round-trip (#874) — ${INVENTORY ? 'INVENTORY' : 'GATE'} mode\n`);
@@ -488,6 +494,8 @@ console.log(`\n  NOT round-tripped (no figmaProperties — the projection is opt
 
 console.log(`\nround-tripping ${PROJECTED.length} projected defs…\n`);
 const inventory: { def: string; divergences: Divergence[]; members: number; plans: number }[] = [];
+/** #4365: each component read back with no definition, laid against its own. */
+const readChecks: { def: string; values: Compared; shape: string[]; keys: string[]; unread: string[]; moved: boolean; differs: Difference[] }[] = [];
 const snapChecks: { def: string; live: Divergence[]; snap: Divergence[] }[] = [];
 /** Every page a def was built on, read after the corpus for a spec panel the build must never draw (Q2830.3 A). */
 const builtPages: Page[] = [];
@@ -550,9 +558,66 @@ for (const def of [...PROJECTED, ...TINTED, ...BUTTON_LAID, ...PARTIAL, ...ICON_
     snapChecks.push({ def: def.id, live: r.divergences, snap: diffAnatomy(r.plans, snaps, planComponentName, withSetSlots(r.ports, setDefs), {}) });
     // #2830 — the spec model of the def AS BUILT HERE (no brand materialization, as `roundTrip` builds it).
     specChecks.push({ def: def.id, ...specReadback(componentSpec(def, { def }), r.hostMembers, r.set, r.ports) });
+    if (r.set) {
+      // A definition with no variants builds one component (Scrim), which this harness wraps in a set of one: the one is read.
+      const spec = componentSpec(def, { def }), target = spec.axes.length ? r.set : (r.set.children as unknown[])[0];
+      const facts = await readFacts(target, await hostOf(r.shim)), read = specOfFacts(facts);
+      const code = new Map(spec.axes.map((a) => [a.figmaName, a.name])), fig = new Map(spec.axes.map((a) => [a.name, a.figmaName]));
+      const at = facts.members.map((m) => ({ name: m.name, file: coordinate(m.name), def: Object.fromEntries(Object.entries(coordinate(m.name)).map(([k, v]) => [code.get(k) ?? `?${k}`, v])), holds: new Set(partsHeld(m.root)) }));
+      const keys = ([['spacing', spec.redlineKey, read.redlineKey], ['type', spec.typeKey, read.typeKey], ['color', spec.colorKey, read.colorKey]] as const).flatMap(([what, want, got]) => {
+        const w = want.map((a) => fig.get(a)!), more = got.filter((a) => !w.includes(a)), fewer = w.filter((a) => !got.includes(a));
+        return more.length || fewer.length ? [`${def.id} ${what}${more.map((a) => ` +${a}`).join('')}${fewer.map((a) => ` -${a}`).join('')}`] : [];
+      });
+      // The same component with its variants dragged into the opposite order, and its values listed so.
+      const dragged = { ...facts, members: [...facts.members].reverse(), properties: facts.properties.map((p) => (p.options ? { ...p, options: [...p.options].reverse() } : p)) };
+      readChecks.push({ def: def.id, values: compareSpec(spec, read, at), shape: compareShape(spec, read), keys, unread: read.unread, differs: compareToDefinition(spec, read),
+        moved: JSON.stringify(specOfFacts(dragged, definitionOrder(spec.axes))) !== JSON.stringify(read) });
+    }
   } catch (e) {
     inventory.push({ def: def.id, divergences: [{ member: '(build)', path: '', field: 'THREW', expected: 'a built set', actual: (e as Error).message }], members: 0, plans: 0 });
   }
+}
+// #4365 PR 1 — THE COMPONENT READER, HELD TO EVERY DEFINITION. Each component just built is read as any component would be,
+// with no definition, and laid against the definition's own spec data (`read-compare.ts`). What a read can't know is stated
+// here by hand, and nothing else may be lost. Mutations, each failing on its own line: drop `paddingLeft` from the reader's
+// keys → `reader/nothing lost`; read a fill as the stroke → `reader/no wrong value`; sort variants by
+// layer → `reader/one order`; let a glyph frame's children be parts → `reader/shape`.
+{
+  const mine = readChecks.filter((c) => PROJECTED.some((d) => d.id === c.def));
+  const line = (f: Compared['wrong'][number], def: string): string => `${def} · ${f.member} · ${f.part} ${f.what}: want ${f.want}, read ${f.got || 'nothing'}`;
+  const wrong = readChecks.flatMap((c) => c.values.wrong.map((f) => line(f, c.def)));
+  const total = (k: 'matched' | 'rule'): number => mine.reduce((n, c) => n + c.values[k], 0);
+  ok(mine.length === PROJECTED.length && mine.length >= 76, `#4365 reader/every component: ${mine.length} of ${PROJECTED.length} components read back with no definition`);
+  ok(wrong.length === 0, `#4365 reader/no wrong value: every value read is the definition's own (${wrong.length} wrong${wrong.length ? `; ${wrong.slice(0, 4).join('; ')}` : ''})`);
+  ok(total('matched') > 60000, `#4365 reader/values: ${total('matched')} values matched, over a floor of 60,000`);
+  // LOST, by hand. A number the build calculates to 0 leaves nothing in the file: an unbound 0 is no padding.
+  const lost = readChecks.flatMap((c) => c.values.lost.filter((f) => !(f.want.startsWith('computed max(0,') && f.what === 'paddingTop')).map((f) => line(f, c.def)));
+  ok(lost.length === 0, `#4365 reader/nothing lost: only a calculated 0 is not read back (${lost.length} others${lost.length ? `; ${lost.slice(0, 4).join('; ')}` : ''})`);
+  // THE RULE IS LOST, THE NUMBER IS NOT.
+  ok(total('rule') > 1000, `#4365 reader/calculated numbers: ${total('rule')} read as the number, with no rule, over a floor of 1,000`);
+  // IN THE FILE AND NOT IN OUR SPEC, by hand: what each kind is. A kind not here is one nobody has looked at.
+  const EXTRA: Record<string, string> = {
+    radius: 'a focus ring\'s corner, baked to its host, and a provider mark\'s tile', effect: 'a dialog\'s, a popover\'s and a toast\'s shadow', opacity: 'a pending button\'s hidden label',
+    width: 'an icon\'s artboard, a bar\'s share of its item', height: 'an icon\'s artboard, an image\'s art', minHeight: 'a textarea\'s lines',
+    fill: 'a provider\'s own color', stroke: 'a provider\'s own color', ink: 'a provider\'s own color', icon: 'a provider\'s own color', type: 'a provider\'s own typeface', strokeWidth: 'a provider mark\'s tile',
+  };
+  const kinds = new Map<string, string>();
+  for (const c of readChecks) for (const f of c.values.extra) { const k = f.what.replace(/ \d+$/, ''); if (!(k in EXTRA) || /^(unread|$)/.test(f.got)) kinds.set(k, line(f, c.def)); }
+  ok(kinds.size === 0, `#4365 reader/extras are known: every value in the file and not in our spec is of a kind listed here${kinds.size ? ` — ${[...kinds.values()].slice(0, 4).join('; ')}` : ''}`);
+  const shape = readChecks.flatMap((c) => c.shape.map((s) => `${c.def} · ${s}`));
+  ok(shape.length === 0, `#4365 reader/shape: properties, values, defaults, parts, nesting and row order are the definition's (${shape.length} differ${shape.length ? `; ${shape.slice(0, 4).join('; ')}` : ''})`);
+  // A table splits by one more property where the file holds a number our spec leaves out, or one that is always a toggle.
+  const KEYS = ['divider color -labeled', 'nav-item spacing +expansion', 'pagination-item spacing +labeled'];
+  const keys = mine.flatMap((c) => c.keys).sort();
+  ok(JSON.stringify(keys) === JSON.stringify(KEYS), `#4365 reader/tables group as ours: three tables differ, listed here (${keys.join('; ')})`);
+  const moved = readChecks.filter((c) => c.moved).map((c) => c.def);
+  ok(moved.length === 0, `#4365 reader/one order: variants dragged into the opposite order read the same, byte for byte${moved.length ? ` — not ${moved.slice(0, 6).join(', ')}` : ''}`);
+  // #4365 PR 2 — the comparison a sheet's status makes, over the same builds: none of our own differs from its definition.
+  // Mutation: compare a border's token to the fill → `status/no false difference`.
+  const differs = readChecks.flatMap((c) => c.differs.slice(0, 2).map((d) => `${c.def} · ${d.part} ${d.what}: want ${d.want}, got ${d.got || 'nothing'}`));
+  ok(differs.length === 0, `#4365 status/no false difference: every component as built compares equal to its definition (${differs.length} don't${differs.length ? `; ${differs.slice(0, 4).join('; ')}` : ''})`);
+  const unread = readChecks.filter((c) => c.unread.length).map((c) => `${c.def}: ${c.unread[0]}`);
+  ok(unread.length === 0, `#4365 reader/all read: nothing in our own components is unreadable${unread.length ? ` — ${unread.slice(0, 4).join('; ')}` : ''}`);
 }
 // Q2830.3 A: specs are drawn on request only, so building every def leaves no node tagged as a spec panel, anywhere.
 {
@@ -2425,7 +2490,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
   ];
   // Real px for what sets a row's height (#4017). Text measures no height in this shim, so a caret one line of it tall is held
   // under the icon beside it: a taller one would center the focused row where the filled row does not, which no host does.
-  const FOCUS_PX = { 'size/sm/height': 36, 'size/md/min-height': 44, 'size/lg/height': 56, 'icon/size/2xs': 16, 'icon/size/xs': 18, 'icon/size/sm': 20, 'icon/size/md': 24, 'control/size/sm/line-box': 8, 'control/size/md/line-box': 8, 'control/size/lg/line-box': 8 };
+  const FOCUS_PX = { 'size/sm/height': 36, 'size/md/height': 44, 'size/md/min-height': 44, 'size/lg/height': 56, 'icon/size/2xs': 16, 'icon/size/xs': 18, 'icon/size/sm': 20, 'icon/size/md': 24, 'control/size/sm/line-box': 8, 'control/size/md/line-box': 8, 'control/size/lg/line-box': 8 };
   const focusOf = async (mutate?: (p: AnatomyPlan) => void): Promise<{ n: number; off: string[] }> => {
     const off: string[] = [];
     let n = 0;
@@ -2488,11 +2553,12 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
   // #1758: the four fields hug above a bound minimum, so the shim is given the minimum's and the caret's real px: its
   // hashed stand-ins draw a caret taller than the minimum. Theirs re-measured with those px on main at fbcf9290, where
   // the height was still fixed.
-  const CARET_PX = { 'icon/size/2xs': 16, 'icon/size/xs': 18, 'icon/size/sm': 20, 'space/100': 8, 'size/sm/height': 36, 'size/md/min-height': 44, 'size/lg/height': 56, 'control/size/sm/line-box': 21, 'control/size/md/line-box': 24, 'control/size/lg/line-box': 27 };
+  const CARET_PX = { 'icon/size/2xs': 16, 'icon/size/xs': 18, 'icon/size/sm': 20, 'space/100': 8, 'size/sm/height': 36, 'size/md/height': 44, 'size/md/min-height': 44, 'size/lg/height': 56, 'control/size/sm/line-box': 21, 'control/size/md/line-box': 24, 'control/size/lg/line-box': 27 };
   const TF_CARET: Record<string, string> = { small: '49,7.5', medium: '51,10', large: '53,14.5' };
   const CARET_ON_MAIN: Record<string, Record<string, string>> = {
     'card-number-field': TF_CARET, 'password-field': TF_CARET, 'search-field': TF_CARET, 'text-field': TF_CARET,
-    textarea: { small: '25,7', medium: '25,9', large: '25,9' },
+    // #5483 (owner, 2026-12-23): a large Textarea's block padding went 8 → 12, so its caret sits 4px lower (9 → 13).
+    textarea: { small: '25,7', medium: '25,9', large: '25,13' },
   };
   const caretOf = async (mutate?: (p: AnatomyPlan) => void): Promise<{ n: number; off: string[] }> => {
     const off: string[] = [];
@@ -2969,7 +3035,7 @@ ok(dirty.length === 0, `every def round-trips: what the plan declares is what th
     const set = page.children.find((c) => c.name === id && c.type === 'COMPONENT_SET') as Node | undefined;
     const defs = (set?.componentPropertyDefinitions ?? {}) as Record<string, { type: string; defaultValue?: unknown }>;
     const props = Object.entries(defs).filter(([, d]) => d.type !== 'VARIANT').map(([k, d]) => `${k.split('#')[0]}:${d.type}`);
-    ok(JSON.stringify(props) === JSON.stringify(['items:SLOT']), `#2649 ${id}: the set carries one SLOT property, items, and no row toggle (${props.join(', ')})`);
+    ok(JSON.stringify(props) === JSON.stringify(['items:SLOT', 'description:BOOLEAN', '↳ description text:TEXT']), `#2649 ${id}: the set carries one SLOT property, items, the description and its switch (#5843), and no row toggle (${props.join(', ')})`);
     const off: string[] = [];
     for (const m of members) {
       const slot = find(m, 'items');

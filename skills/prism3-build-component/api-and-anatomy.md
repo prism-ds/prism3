@@ -440,10 +440,11 @@ def does not already state: `kind` (`text`, `richText`, `url`, `number`, `media`
   No number stated, no budget: the number is the owner's.
 - **Overflow is held against the anatomy.** `wrap` needs the text part to wrap, `truncate` and `grow` need it not to,
   `clamp` needs `lines`, a scrolling region needs `scroll: 'vertical'` and `clipsContent`. A label that wraps in code
-  while the file holds one line (Button, BreadcrumbItem) is an admission in `packages/engine/test.ts`, with its reason.
+  while the file holds one line (Button, Breadcrumb.Item) is an admission in `packages/engine/test.ts`, with its reason.
 - **The Figma placeholder must fit the budget** (its `max`, or its `target` without one).
 - **A def with a TEXT property, a slot prop with `anyOf` or a native slot box needs a model**, or a line in
-  `NOT_YET_MODELED` in `packages/engine/test.ts`, a list that only shrinks. A new def is modeled, not listed.
+  `NOT_YET_MODELED` in `packages/engine/test.ts`, a list that only shrinks. A new def is modeled, not listed. A slot box
+  or a text that no prop or kind can describe is admitted there by name, with its reason.
 - `max` is advisory, checked only against the Figma placeholder, and a single icon slot is not content.
 
 ### The `figmaProperties` fields beyond the basics

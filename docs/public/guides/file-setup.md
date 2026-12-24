@@ -2,16 +2,16 @@
 
 <!-- DRAFT for owner review (#2637, lane 4; corrected to the Update file checklist for #3264). -->
 
-Setting up a file gives it the page structure Prism3 builds into, plus the helper components the other steps draw with. <!-- src: apps/plugin/src/main.ts@"const fileSetup = async".."}\n};"#62c429cb --> It also writes the file's component manifest, the list of Prism3 sets agents read, and drops any set no longer in the file. <!-- src: apps/plugin/src/main.ts@"// #4469: the component manifest, written so"#0b6f2e6c -->
+Setting up a file gives it the page structure Prism3 builds into, plus the helper components the other steps draw with. <!-- src: apps/plugin/src/main.ts@"const fileSetup = async".."}\n};"#bca3ab37 --> It also writes the file's component manifest, the list of Prism3 sets agents read, and drops any set no longer in the file. <!-- src: apps/plugin/src/main.ts@"// #4469: the component manifest, written so"#0b6f2e6c -->
 It is the first item of the **Updates** drawer's Queue, **Set up file**, listed while the file isn't set up yet, or lacks something setup builds: "The pages, and the templates for their headers and labels." <!-- src: apps/studio/src/state/update-file.ts@"setup: 'Set up file'".."setupSub: 'The pages" -->
 
 ## Set up a new file
 
 1. Choose **Updates** in the plugin's top bar. On a file that isn't set up, the drawer says "This file isn't set up for Prism3 yet. This first update sets it up." <!-- src: apps/studio/src/state/update-file.ts@"leadFresh: 'This file" -->
-2. Leave **Set up file** in the Queue. <!-- src: apps/studio/src/state/update-file.ts@"setup: 'Set up file'" --> The theme is in it too, so one run sets up the file and writes the theme. Style guides join the run only once you add tables in Docs: see [Build style guides](style-guides.md). <!-- src: apps/studio/src/state/update-scope.ts@"/** The ticks the checklist".."return { setup: fresh, theme: fresh \u007c\u007c themeDueOf(live), guides: guidesTickedOf(guides), panels: panelSetsOf(catalog, f, queue).length > 0, specs: true, cover: !!f.cover, update: new Set(dueSetsOf(catalog, f)), handEdits: 'keep', kept: new Map() };\n};"#4c2431ee -->
+2. Leave **Set up file** checked. <!-- src: apps/studio/src/state/update-file.ts@"setup: 'Set up file'" --> The theme is in it too, so one run sets up the file and writes the theme. Style guides join the run only once you add tables in Docs: see [Build style guides](style-guides.md). <!-- src: apps/studio/src/state/update-scope.ts@"/** The ticks the checklist".."return { setup: fresh, theme: fresh \u007c\u007c themeDueOf(live), guides: guidesTickedOf(guides), panels: panelSetsOf(catalog, f, queue).length > 0, specs: true, cover: !!f.cover, update: new Set(dueSetsOf(catalog, f)), handEdits: 'keep', kept: new Map() };\n};"#4c2431ee -->
 3. Choose **Set up and update**. <!-- src: apps/studio/src/state/update-file.ts@"goFresh: 'Set up and" -->
 
-Once the file is set up, the drawer lists the setup item again only while the file lacks something setup builds, such as a deleted template. The item then starts left out, with its Add, and names what is missing. <!-- src: apps/studio/src/shell/update-file.ts@"if (setupOfferedOf(f"#7f2d07f3 -->
+Once the file is set up, the drawer lists the setup item again only while the file lacks something setup builds, such as a deleted template. The item then starts unchecked, and names what is missing. <!-- src: apps/studio/src/shell/update-file.ts@"if (listed0.setup"#bd6a43b9 -->
 Setting up again is safe: it adds only what is missing, matched by name. <!-- src: apps/plugin/src/file-setup.ts@"/** Find-or-create a".."page.name = name;"#4882125b --> If a setup failed, the run stops there, and History offers **Update again**, which opens the Updates drawer again. <!-- src: apps/studio/src/shell/activity.ts@"update: 'Update again" -->
 
 ## The pages it creates
@@ -30,8 +30,6 @@ Component pages are not created here. Each component page, such as `↳ Buttons`
 
 A new file has no cover until you add one: open **Docs**, then **Cover**, and choose **Add cover to file**. Setup and Update file then draw it on the `Cover` page, with the brand's name and the Prism3 version. A file that already has a cover keeps it. <!-- src: apps/studio/src/shell/documentation.ts@"cover: 'Cover',".."coverAdd: 'Add cover" -->
 A file with no brand yet gets its cover once the theme is written. <!-- src: apps/plugin/src/cover-frame.ts@"if (brand === null) "#963de7ae -->
-
-*[Screenshot placeholder: the Figma page list after setup.]*
 
 ## The helper components
 

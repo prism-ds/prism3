@@ -31,11 +31,17 @@ import { isDerived } from '../state/verdict';
 import { easingOverride, setEasingRole, setTempo, tempoOverride } from '../state/depth-motion-input';
 import { presetSlotSet, resetPreset, setPresetSlot, type PresetHalf, type PresetSlot } from '../state/motion-input';
 import { brandCurves, curveRefusal, setCurve } from '../state/curve-input';
+import { followPreset, onView } from '../state/motion-view';
+import { feelNow, hasMix, ownMotionValues, presetIsOwn, setFeel } from '../state/feel-input';
+import { MOTION_FEELS } from '@prism3/engine';
+import { DIALS_COPY } from '../ui/motion-words';
+import { motionWall } from './motion-wall';
 import { DOMAINS, pageOfTab, type PageData } from '../shell/pages';
 import { modeLabel } from '../shell/preview';
 import { glyph, h, hook } from '../shell/dom';
 import { valuePicker, type PickerValue } from '../ui/value-picker';
-import { addRowButton, choice, leverBlock, leverOf, promoteLever, stateLine, subLine, textField, tokenLabel, type LeverBlock, keepFocus, pageEdit, filterLevers } from '../ui/lever-kit';
+import { leverInUse } from '../state/lever-in-use';
+import { addRowButton, choice, leverBlock, leverOf, promoteLever, stateLine, subLine, textField, tokenLabel, type LeverBlock, keepFocus, pageEdit, filterLevers, sayPersonality } from '../ui/lever-kit';
 
 const PAGE = DOMAINS.find((d) => d.id === 'motion') as PageData;
 const section = (title: string) => PAGE.sections.find((s) => s.title === title)!;
@@ -124,7 +130,11 @@ type Item = { el: HTMLElement; said: string; key: string; block: LeverBlock };
 /** Mount the Motion levers into `host`. Subscriptions are released through `cleanups`. */
 export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): void => {
   const root = hook(h('div', 'p3-levers-body'), 'motion-levers');
-  host.replaceChildren(root);
+  // The wall's one live region (#5484), beside the page rather than in it, so no redraw replaces it.
+  const live = hook(h('p', 'p3-sr'), 'motion-wall-live');
+  live.setAttribute('role', 'status');
+  host.replaceChildren(root, live);
+  let wall: { el: HTMLElement; sync: () => void } | null = null;
   /** The value picker that is open, by its key (a role, or `<preset>/<half>/<slot>`), or null; one at a time. */
   let openPick: string | null = null;
   let focusPick = false;
@@ -136,6 +146,11 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
   let shapeKey = '';
 
   const edit = pageEdit((k) => { lastEdited = k; });
+  /** A preset edit, which the stage follows (#5484). */
+  const editPreset = (preset: string, half: PresetHalf, write: () => void): void => {
+    followPreset(theme.motion.patterns ?? [], preset, half);
+    edit('motionPersonality.presets', write);
+  };
   const light = (): boolean => currentMode === 'light';
   const derived = (): boolean => isDerived(currentMode);
 
@@ -152,14 +167,15 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
 
   // ── Motion: tempo and easing per role (moved from Depth & motion, unchanged) ─────────────────────
   const tempo = (): Item => {
-    const b = leverBlock('motionPersonality.tempo', { desc: MOTION_COPY.tempoTip, group: true });
+    const b = leverBlock('motionPersonality.tempo', { label: DIALS_COPY.speed, desc: MOTION_COPY.tempoTip, group: true });
     const mode = currentMode;
     const brandV = theme.motion.tempo;
     const ov = light() ? undefined : tempoOverride(mode);
-    const c = choice(`${leverOf('motionPersonality.tempo')?.label ?? 'Motion tempo'}, ${modeLabel(mode)}`, 'tempo', tempoOptions(),
+    const c = choice(`${DIALS_COPY.speed}, ${modeLabel(mode)}`, 'tempo', tempoOptions(),
       (v) => edit('motionPersonality.tempo', () => setTempo(mode, v)));
-    c.set((light() ? (getPath(brandState, 'motionPersonality.tempo') as string | undefined) : ov) ?? brandV);
+    c.set((light() ? (getPath(brandState, 'motionPersonality.tempo') as string | undefined) : ov) ?? brandV, light() && !!leverInUse('motionPersonality.tempo').word);
     b.ctl.append(c.el);
+    if (light()) sayPersonality(b, 'motionPersonality.tempo');
     if (!light() && !derived()) {
       const pair = autoPair('tempo', () => edit('motionPersonality.tempo', () => setTempo(mode, undefined)));
       pair.auto.textContent = MOTION_COPY.autoLight(tempoName(brandV));
@@ -168,6 +184,22 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
       b.ctl.append(pair.el);
     }
     return { el: b.el, said: b.said, key: 'motionPersonality.tempo', block: b };
+  };
+
+  // ── Feel (#5484, Q-MO2 A): a named set of the engine's, or the brand's own mix ───────────────────
+  const feel = (): Item => {
+    const D = DIALS_COPY;
+    const b = leverBlock('motionPersonality.feel', { label: D.feel, desc: D.feelTip, group: true });
+    const now = feelNow();
+    const opts = [...MOTION_FEELS.map((f) => f.feel), ...(hasMix() ? ['custom'] : [])].map((v) => ({ v, l: D.feels[v] ?? v }));
+    const c = choice(D.feel, 'feel', opts, (v) => edit('motionPersonality.feel', () => setFeel(v)));
+    c.set(now);
+    // It writes `move`, which is brand-wide (§4.1), so outside Light it is held, as the presets are.
+    if (!light()) for (const o of c.el.querySelectorAll('button')) o.disabled = true;
+    b.ctl.append(c.el);
+    if (!light() && !derived()) b.ctl.append(hook(stateLine(D.brandWide), 'feel-brand-wide'));
+    else if (now === 'custom') b.ctl.append(hook(subLine(D.mix), 'feel-mix'));
+    return { el: b.el, said: `${b.said} ${Object.values(D.feels).join(' ')}`.toLowerCase(), key: 'motionPersonality.feel', block: b };
   };
 
   /** A button that opens the picker keyed `key`. */
@@ -461,8 +493,8 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
       name: P.title(preset, half, P.slot[slot].toLowerCase() as PresetSlot), modeLabel: modeLabel(currentMode), hint: P.hint[slot],
       current: cur, values,
       reset: { label: P.reset, enabled: set },
-      onPick: (v) => edit('motionPersonality.presets', () => setPresetSlot(preset, half, slot, v === 0 ? undefined : targets[v - 1]!.path)),
-      onReset: () => edit('motionPersonality.presets', () => setPresetSlot(preset, half, slot, undefined)),
+      onPick: (v) => editPreset(preset, half, () => setPresetSlot(preset, half, slot, v === 0 ? undefined : targets[v - 1]!.path)),
+      onReset: () => editPreset(preset, half, () => setPresetSlot(preset, half, slot, undefined)),
       onClose: () => { openPick = null; render(); root.querySelector<HTMLElement>(`#${id}`)?.focus(); },
     });
     pickFocus = pk.focusCurrent;
@@ -489,14 +521,14 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
       const tag = hook(h('span', 'p3-preset-tag', 'follows' in src ? P.follows(src.follows) : P.fixed), 'preset-source');
       tag.dataset.source = 'follows' in src ? 'follows' : 'fixed';
       head.append(tag);
-      const anySet = getPath(brandState, `motionPersonality.presets.${p.preset}`) !== undefined;
+      const anySet = presetIsOwn(p.preset);
       if (anySet && !readOnly) {
         const reset = hook(h('button', 'p3-btn p3-btn-page'), 'preset-reset');
         reset.type = 'button';
         reset.dataset.preset = p.preset;
         reset.setAttribute('aria-label', `${P.reset} ${p.preset}`);
         reset.append(h('span', 'p3-btn-label', P.reset));
-        reset.onclick = () => edit('motionPersonality.presets', () => resetPreset(p.preset));
+        reset.onclick = () => editPreset(p.preset, 'own', () => resetPreset(p.preset));
         head.append(reset);
       }
       row.append(head);
@@ -563,7 +595,19 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
     const t = tempo();
     const ez = easing();
     const cv = curves();
-    m.append(t.el, ez.el, cv.el);
+    wall = motionWall({
+      editable: light(),
+      advisory: (half, code) => `${half === 'exit' ? `${P.exit}: ` : ''}${P.advisory[code] ?? code}`,
+      onStep: (preset, half, path) => editPreset(preset, half, () => setPresetSlot(preset, half, 'duration', path)),
+      onReset: (preset) => editPreset(preset, 'own', () => resetPreset(preset)),
+      resetLabel: P.reset,
+    }, (said) => { live.textContent = said; });
+    const fl = feel();
+    const own = ownMotionValues();
+    const dials = h('div', 'p3-mo-dials');
+    dials.append(t.el, fl.el);
+    m.append(dials, ...(own ? [hook(subLine(DIALS_COPY.own(own)), 'motion-own-values')] : []), wall.el, ez.el, cv.el);
+    items.push(fl);
     const pre = section('Presets');
     const ps = sectionShell(pre.title, pre.desc, 1);
     const pr = presets();
@@ -594,6 +638,7 @@ export const mountMotionLevers = (host: HTMLElement, cleanups: (() => void)[]): 
     if (shape() !== shapeKey) { render(); return; }
     for (const it of items) it.block.setRefused(!!lastError && !!lastEdited && it.key === lastEdited);
   }));
+  cleanups.push(onView(() => { const { key, again } = keepFocus(root); wall?.sync(); if (key) again()?.focus({ preventScroll: true }); }));
   cleanups.push(subscribe('mode', () => { openPick = null; curveNo = null; render(); }));
   cleanups.push(subscribe('search', () => { if (shape() !== shapeKey) render(); else filter(); }));
   cleanups.push(() => { if (searchQuery.trim()) setSearchHits(null); });

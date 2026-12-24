@@ -51,6 +51,11 @@
 import { CodeOnlyEntry, ComponentDef, PartDef, PropDef } from '../component-schema';
 import { TILE_GLYPHS } from '../tile-glyphs';
 import { withMirrors } from '../rtl-mirror';
+import { ESCAPE_INNERMOST } from '../shared-rules';
+
+/** iOS Safari zooms the page on an input under 16px. Password field's and Card number field's pages show it (#6038); the
+ *  `size` prop says it for the others. */
+export const SMALL_INPUT_ON_TOUCH = 'On a touch screen, set the small input\'s text to 16px (@media (pointer: coarse)), because iOS zooms the page when an input under 16px takes focus';
 
 /**
  * THE FOCUS EDGE (#3399, owner decisions Q22 A and Q22.1 A; replaces #3328's ring inside the border). A focused field
@@ -220,7 +225,8 @@ export const makeTextField = (spec: FieldSpec): ComponentDef => {
 
   tokens: {
     // ── GEOMETRY (the size-independent keys; the per-size rungs are at the end of this block) ─────────
-    'radius': 'radius.sm',
+    // Button's corner (owner decision 5 A on #5483): a field and the button beside it match.
+    'radius': 'radius.md',
     // The control's internal spacing is per size since #2266 (`size.{size}.gap`, 8px at every size), beside
     // the padding it is ordered under (#325).
     // The stack spacing between label, control and message.
@@ -339,12 +345,15 @@ export const makeTextField = (spec: FieldSpec): ComponentDef => {
 
     // ── THE SIZE RUNGS (#2266) — projected since the field sizing system; the code API picks the same rung.
     // HEIGHT (#4017, owner decision 2026-12-22, replacing Q6 for small only): small is the small Button's height,
-    // `size.sm.height` (36 at the default density), and does not grow on touch screens. Medium keeps #1437's 44px floor,
-    // `size.md.min-height` = max(size.md.height, 44), and is the size for touch. Large binds its own taller rung.
+    // `size.sm.height` (36 at the default density), and does not grow on touch screens. Medium is the medium Button's
+    // (#5976, owner decision Q-BL3.2 A, 2026-12-23): 44 and 56 at comfortable and spacious, as before, and 36 at compact,
+    // where it stood on #1437's 44px floor beside a 36px button. The 44 stays as a tap area in code, and medium is still
+    // the size for touch. Large binds its own taller rung.
     // ICONS (#4017): 16 / 18 / 20, both slots. A Select's caret is a step larger and centers on the same line.
     // SMALL'S BLOCK PADDING is 4px, not 6: one line of 16px text (what small draws on touch) or of Arabic is 23 to 24px
     // tall, and with the 1px edges only 4px above and below keeps it inside 36. A field that shows one line looks the
-    // same either way, because the height is the minimum.
+    // same either way, because the height is the minimum. MEDIUM'S IS 6px for the same reason (#5976): at compact it is 4,
+    // so one line of 16px text or of Arabic (26px), with the edges, fits in 36.
     // TYPE: the input scales with the field (Q5, answering #862) — small 14, medium 16, large 18 — and the
     // nested label sits one body step below it (field-label's own ladder, 12 / 14 / 16). The caret is one line
     // of that type tall.
@@ -355,10 +364,10 @@ export const makeTextField = (spec: FieldSpec): ComponentDef => {
     'size.small.gap': 'space.100',
     'size.small.type': 'type.body.sm.default',
     'size.small.caret-height': 'control.size.sm.line-box',
-    'size.medium.height': 'size.md.min-height',
+    'size.medium.height': 'size.md.height',
     'size.medium.icon': 'icon.size.xs',
     'size.medium.pad-x': 'space.200',
-    'size.medium.pad-y': 'space.100',
+    'size.medium.pad-y': 'space.075',
     'size.medium.gap': 'space.100',
     'size.medium.type': 'type.body.md.default',
     'size.medium.caret-height': 'control.size.md.line-box',
@@ -502,8 +511,8 @@ export const makeTextField = (spec: FieldSpec): ComponentDef => {
       } satisfies Record<string, PartDef> : {}),
       // THE CONTROL — the bordered, interactive input box. The single target: it owns the hit area, the focus
       // ring and the stateful border. Paints its fill and border (`paintSlots`; no hover wash since #2926);
-      // fills the field's width (down to its 120 floor) and hugs its height above a minimum: at least 44px
-      // (#1437) at medium and large, the small Button's height at small (#4017), as Select's does (#1758, owner decision A1): one line measures the minimum, and larger
+      // fills the field's width (down to its 120 floor) and hugs its height above a minimum: the same-size
+      // Button's height at every size (#4017, #5976), as Select's does (#1758, owner decision A1): one line measures the minimum, and larger
       // text grows the box. `test.ts` holds both by name ("#1758 one-line field height"). `content` grows across it (#1751), so the trailing affix
       // sits at the trailing edge at every value length.
       control: {
@@ -596,7 +605,7 @@ export const makeTextField = (spec: FieldSpec): ComponentDef => {
         height: 'size.{size}.caret-height',
         layout: { direction: 'row', align: 'center', justify: 'start', sizing: { x: 'fixed', y: 'fixed' } },
         presentWhen: { state: ['focus-visible-filled'] },
-        note: 'The insertion point on the focused field that holds a value, immediately after the value, in the value ink. Code draws the native caret where the user is typing.',
+        note: 'The insertion point on the focused field that holds a value, immediately after the value, in the value\'s text color. Code draws the native caret where the user is typing.',
       },
       // THE TWO TEXT LAYERS (Option C, owner decision 2026-09-26). #1567 measured on the live host that a
       // bound TEXT node shows its set's ONE default, and field-message met the same limit in #1575, so one
@@ -606,7 +615,7 @@ export const makeTextField = (spec: FieldSpec): ComponentDef => {
         kind: 'text',
         type: 'size.{size}.type',
         presentWhen: { state: ['rest', 'hover', 'focus-visible', 'disabled', 'empty'] },
-        note: 'The placeholder, in the placeholder ink (the disabled ink when disabled). Shown on the empty field: rest, hover, focus and disabled. One line; a long one clips at the value row\'s edge.',
+        note: 'The placeholder, in the placeholder color (the disabled color when disabled). Shown on the empty field: rest, hover, focus and disabled. One line; a long one clips at the value row\'s edge.',
       },
       value: {
         kind: 'text',
@@ -734,7 +743,7 @@ export const makeTextField = (spec: FieldSpec): ComponentDef => {
 export const textField: ComponentDef = withMirrors(makeTextField({
   id: 'text-field',
   tileGlyph: TILE_GLYPHS['text-field'],
-  levers: { controlShape: { squares: ['radius.sm'] }, fieldStyle: { frame: 'control' } },
+  levers: { controlShape: { squares: ['radius.md'] }, fieldStyle: { frame: 'control' } },
   name: 'TextField',
   aliases: ['text-input', 'input', 'textbox', 'formfield'],
   summary: 'Single-line text field: label, input, and helper or validation message.',
@@ -760,8 +769,8 @@ export const textField: ComponentDef = withMirrors(makeTextField({
     // field with genuinely nothing to say — an error still sets aria-invalid and the message carries the
     // reason, so never hides a message the field needs. See `figmaProperties.booleans`.
     { name: 'showMessage', type: 'boolean', default: false, required: false, description: 'Whether the composed FieldMessage is shown. Off by default; turn it on to render the helper or validation message below the input. Never hides a message the field needs: turn it on wherever there is helper or validation text.' },
-    { name: 'required', type: 'boolean', default: false, required: false, description: 'Sets required / aria-required, and turns on the FieldLabel\'s required marker.' },
-    { name: 'disabled', type: 'boolean', default: false, required: false, description: 'Native disabled — removed from tab order, not submitted, silent to assistive tech, contrast-exempt. Reserve for fields irrelevant in the current state.' },
+    { name: 'required', type: 'boolean', default: false, required: false, description: 'Sets required / aria-required, and turns on the FieldLabel\'s required marker. Where the form shows its own messages, put novalidate on the form and check every field in the submit handler, required checkboxes included.' },
+    { name: 'disabled', type: 'boolean', default: false, required: false, description: 'Native disabled — removed from tab order, not submitted, contrast-exempt, and still readable by assistive tech. Reserve for fields irrelevant in the current state.' },
     { name: 'readOnly', type: 'boolean', default: false, required: false, description: 'Distinct from disabled: focusable, selectable and copyable, submitted with the form, and passes contrast. Use for a value the user may read/copy but not edit (a generated key). The component\'s live edge.' },
     { name: 'autoComplete', type: 'string (WHATWG token)', required: false, description: 'Satisfies SC 1.3.5 Identify Input Purpose — an accessibility obligation, not a convenience.' },
     { name: 'inputMode', type: "enum: 'text' | 'numeric' | 'decimal' | 'tel' | 'email' | 'url' | 'search'", values: ['text', 'numeric', 'decimal', 'tel', 'email', 'url', 'search'], required: false, description: 'Selects the mobile virtual keyboard.' },
@@ -789,13 +798,19 @@ export const textField: ComponentDef = withMirrors(makeTextField({
     // measured, `props` reach no emitted artifact and no Figma property, so nothing downstream carries
     // this name. Renaming only the state would have left one def spelling one concept two ways.
     { name: 'isPending', type: 'boolean', default: false, required: false, description: 'Async validation/value — a spinner replaces an adornment without reflow; sets aria-busy; does not block typing unless intended.' },
-    { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'Three tiers that scale the input type with the field (small 14px, medium 16px, large 18px, from type.body.sm, md and lg), the nested label one step below it (12 / 14 / 16), and the padding. Medium and large keep the 44px target. Small is as tall as a small Button (36px at the default density) and does not grow on touch screens, so medium is the size to use for touch. Where small is used on touch anyway, on a coarse pointer (@media (pointer: coarse)) the code sets the small input to 16px, because iOS Safari zooms the page when it focuses an input under 16px. The field\'s edge, outline or underline, is the brand\'s Field style setting, not a prop.' },
+    { name: 'size', type: "enum: 'small' | 'medium' | 'large'", values: ['small', 'medium', 'large'], default: 'medium', required: false, description: 'Three tiers that scale the input type with the field (small 14px, medium 16px, large 18px, from type.body.sm, md and lg), the nested label one step below it (12 / 14 / 16), and the padding. Medium is as tall as a medium Button, and medium and large keep a 44px tap area: at compact density, where a medium one is drawn 36px, code extends it 4px above and below. Small is as tall as a small Button (36px at the default density) and does not grow on touch screens, so medium is the size to use for touch. Where small is used on touch anyway, on a coarse pointer (@media (pointer: coarse)) the code sets the small input to 16px, because iOS Safari zooms the page when it focuses an input under 16px. The field\'s edge, outline or underline, is the brand\'s Field style setting, not a prop.' },
     { name: 'id', type: 'string', required: false, description: 'Wiring + form submission; auto-generated with useId if omitted, tying label→input and the aria-describedby chain.' },
     { name: 'name', type: 'string', required: false, description: 'A real <input name> so the field works uncontrolled, in a native <form>, with useFormStatus / Server Actions, and the Constraint Validation API.' },
   ],
   edge: 'trailing-glyph',
   valueDefault: 'Entered text',
   codeOnly: [
+    {
+      class: 'hit-target',
+      disposition: 'unsupported',
+      description:
+        'the MEDIUM Field\'s TAP AREA (#5976, owner decision Q-BL3.2 A, 2026-12-23) — a medium field is drawn as tall as a medium Button, so 36px at compact density, and in code its tap area is at least 44px tall at every density (`size.md.min-height`). The input is that tall, transparent and centered on the box, and takes no extra room (a negative block margin), so at compact it reaches 4px past the box\'s top and bottom, inside the 8px gaps to the label and the message. Where the label is hidden, keep 4px clear above the box. The box keeps its drawn height, its fill, its border and its focus ring. At comfortable and spacious density the box is already 44 or 56px and nothing extends. A small field does not extend (#4017). Figma has no tap areas, so the member shows the drawn box.',
+    },
     {
       class: 'right-to-left',
       disposition: 'unsupported',
@@ -870,14 +885,14 @@ export const textField: ComponentDef = withMirrors(makeTextField({
       '1.3.5 Identify Input Purpose (autocomplete — the most field-specific SC)',
       '1.3.1 Info and Relationships (label + describedby association)',
       '3.3.1 Error Identification / 3.3.2 Labels or Instructions / 3.3.3 Error Suggestion',
-      '1.4.3 Contrast (value + placeholder) / 1.4.11 Non-text Contrast (field boundary ≥3:1 — the rest, hover and read-only borders are gated on background.secondary, the darkest permissible ground) / 2.4.13 Focus Appearance (as intent)',
+      '1.4.3 Contrast (value + placeholder) / 1.4.11 Non-text Contrast (field boundary ≥3:1 — the rest, hover and read-only borders are gated on background.secondary, the darkest permissible ground)',
       '4.1.2 Name, Role, Value',
       '2.5.8 Target Size (Minimum) (the field, and the clear button when clearable: a hit area of at least 24×24 px around its glyph)',
       '3.3.7 Redundant Entry / 3.3.8 Accessible Authentication (WCAG 2.2) — page-level criteria: the form and its flow meet them on login and checkout; the field supports them through autocomplete and by allowing paste',
     ],
     keyboard: 'Native text editing. Tab focuses the input; interactive affixes (clear / reveal) are separate tab stops with their own accessible names. Escape clears when clearable.',
-    focus: '`:focus-visible` draws the 2px focus edge in place of the border: from the field\'s outer edge, at its own radius, with no ring and no gap, and the box keeps its size. It takes the focus color, or the status color on an error, warning or success field (in CSS, an outline of the focus width at a negative offset of the same width, in the border\'s color), boundary ≥3:1 (1.4.11 / 2.4.13) — the field is a primary focus target. `forwardRef` must reach the `<input>`, not the wrapper, so consumers can focus on load / focus the first invalid field on submit.',
-    aria: 'The host generates ids (useId) and stitches aria-describedby across helper + error, and sets aria-invalid on error — the consumer never hand-manages ids (the most frequent real accessibility failure). placeholder is not the accessible name. Error timing: validate on blur, re-validate on input after the first error, and on submit move focus to the first invalid field (with an error summary on a long form). The message is read through aria-describedby when focus reaches the field, never through a live region on the field; the form\'s error summary is the only region that announces. While pending, aria-busy; the field stays focusable. Do not fire validation mid-IME-composition. Set dir="auto" on the input so content direction can differ from UI direction.',
+    focus: '`:focus-visible` draws the 2px focus edge in place of the border: from the field\'s outer edge, at its own radius, with no ring and no gap, and the box keeps its size. It takes the focus color, or the status color on an error, warning or success field (in CSS, an outline of the focus width at a negative offset of the same width, in the border\'s color), boundary ≥3:1 (1.4.11). It doesn\'t meet 2.4.13 (AAA). With the underline Field style, the line thickens to 2px and the shared focus ring sits 2px outside the field. `forwardRef` must reach the `<input>`, not the wrapper, so consumers can focus on load / focus the first invalid field on submit.',
+    aria: 'The host generates ids (useId) and stitches aria-describedby across helper + error, and sets aria-invalid on error — the consumer never hand-manages ids (the most frequent real accessibility failure). placeholder is not the accessible name. Error timing: validate on blur, re-validate on input after the first error, and on submit move focus to one place: the error summary where the form has one, otherwise the first invalid field. The message is read through aria-describedby when focus reaches the field, never through a live region on the field; the form\'s error summary is the only region that announces. While pending, aria-busy; the field stays focusable. Do not fire validation mid-IME-composition. Set dir="auto" on the input while it holds a value, so content direction can differ from UI direction; an empty field follows the page.',
   },
 
   // #5072 (batch 1, fields; wording approved 2026-12-07 on #5078). One line; a long value clips at the value row's edge and scrolls with the caret in code, never ending in an ellipsis (#1758). `scroll` is the word for it: one line, text past the edge not shown, the input scrolls as you type (owner decision 2026-12-21, reading 1 B on #5618). The def states no length for either, so no budget.
@@ -900,8 +915,10 @@ export const textField: ComponentDef = withMirrors(makeTextField({
       'Separate a decorative glyph (`aria-hidden`) from an interactive trailing action (a labeled button)',
     ],
     implementation: [
+      'Keep a medium field\'s tap area at least 44px tall at every density (`size.md.min-height`): where the box is drawn shorter, make the input that tall, transparent and centered on the box',
       'Emit a real `<input name>` so it works uncontrolled, in a native form, with Server Actions',
-      'Follow the error-timing contract: validate on blur, re-validate on input after the first error, move focus to the first invalid field on submit, and show an error summary on a long form (the form library runs it; the field renders it)',
+      'Follow the error-timing contract: validate on blur, re-validate on input after the first error, and on submit move focus to the error summary where the form has one, otherwise the first invalid field (the form library runs it; the field renders it)',
+      ESCAPE_INNERMOST,
     ],
     dont: [
       'Use the placeholder as the label, or put load-bearing text in it',
@@ -915,7 +932,7 @@ export const textField: ComponentDef = withMirrors(makeTextField({
   ai: {
     primaryPurpose: 'Capture a single line of free-form, non-enumerable text with an associated label and helper/validation message.',
     whenToUse: 'Names, emails, titles, SKUs, identifiers, short queries — any single-line text the system cannot offer as a fixed set.',
-    avoidWhen: 'The value comes from a known set (Select, Radio.Group, or a combobox, not built yet), spans multiple lines (Textarea), is numeric-formatted (a number field, not built yet), is boolean (Checkbox.Row or Switch.Row), is a date (a date picker, not built yet), or needs suggestions (a combobox, not built yet — the moment a suggestion list attaches you are in combobox territory with a different ARIA contract).',
+    avoidWhen: 'The value comes from a known set (Select, Radio.Group, or a combobox, not built yet), spans multiple lines (Textarea), is numeric-formatted (a number field, not built yet), is boolean (Checkbox.Row or Switch.Row), is a date (a date picker, not built yet), or needs suggestions (a combobox, not built yet — a suggestion list makes it a combobox, which has a different ARIA contract).',
     commonPartners: ['field-label', 'field-message', 'icon', 'button', 'spinner', 'tooltip', 'slider'],
     triggerKeywords: ['text field', 'text input', 'input', 'form field', 'textbox', 'email field', 'search field'],
     generationPriority: 2,
@@ -956,6 +973,7 @@ export const textField: ComponentDef = withMirrors(makeTextField({
     ],
     // KB text-field brief §13.
     evolution: [
+      'THE CORNER IS `radius.md`, BUTTON\'S (owner decision 5 A on #5483, 2026-12-23), in place of `radius.sm`, for every field. Checkbox keeps its own corner.',
       // Moved from `contested` (#4390): decided, so it is evolution.
       FOCUS_EDGE_STATUS_NOTE,
       FOCUS_EDGE_DEFAULT_NOTE,

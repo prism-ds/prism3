@@ -8,5 +8,6 @@ checkbox is the panel's.
 **Why / what a diff cannot show.** The tall token rows were `word-break: break-word` on the value, which lets a column
 shrink to one character, at every width, not only 380. A very long value (a spring's `linear(…)`) still wraps to many
 lines. `.p3-select` draws no arrow of its own, so a select outside a `.p3-selwrap` has none; the motion track editor's
-menu had the same gap as the four the review counted. A gradient's value prints as `[object Object]` (#5932, not fixed
+menu had the same gap as the four the review counted. Motion's new stage (#6362) brought its own arrow meanwhile, so the
+other previews share its helper, `caret`, now in `preview/sections/kit.ts`. A gradient's value prints as `[object Object]` (#5932, not fixed
 here).

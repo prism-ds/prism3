@@ -54,6 +54,9 @@ accepts('component-result that completed with misses', { type: 'component-result
 // #2265: the update check's verdict, its own kind, so it can never be read as a build's.
 accepts('component-update-result', { type: 'component-update-result', ok: true, headline: 'Would change 1 of 26', summary: 's', lines: ['a: 1 to update.', 'b: up to date.'] },
   { kind: 'component-update-result', ok: true, headline: 'Would change 1 of 26', summary: 's', lines: ['a: 1 to update.', 'b: up to date.'], publish: null, causes: null, completed: false });
+// #5866: carried only when the host says it.
+accepts('#5866 component-update-result that left something to look at', { type: 'component-update-result', ok: true, headline: '✓ updated 3 in place', summary: 's', look: true },
+  { kind: 'component-update-result', ok: true, headline: '✓ updated 3 in place', summary: 's', lines: null, publish: null, causes: null, completed: false, look: true });
 accepts('component-update-result without a headline', { type: 'component-update-result', ok: false, summary: 's' },
   { kind: 'component-update-result', ok: false, headline: '✗ check failed', summary: 's', lines: null, publish: null, causes: null, completed: false });
 // #2858: an Update's publish description is carried; anything but a non-empty string is dropped.
@@ -77,6 +80,9 @@ accepts('component-result with a malformed completed', { type: 'component-result
   { kind: 'component-result', ok: false, headline: '✗ x', summary: 's', completed: false , lines: null, causes: null });
 accepts('file-setup-result', { type: 'file-setup-result', ok: true, headline: '✓ 9 pages', summary: 'p' },
   { kind: 'file-setup-result', ok: true, headline: '✓ 9 pages', summary: 'p' });
+// #6016 (mutation: `completed` dropped from the adapter's `file-setup-result` → this arm): partly refused, and run to its end.
+accepts('#6016 file-setup-result that completed with a part refused', { type: 'file-setup-result', ok: false, completed: true, headline: '⚠ file partly set up', summary: 'p' },
+  { kind: 'file-setup-result', ok: false, headline: '⚠ file partly set up', summary: 'p', completed: true });
 accepts('file-setup-result without a headline', { type: 'file-setup-result', ok: false, summary: 'p' },
   { kind: 'file-setup-result', ok: false, headline: '✗ setup failed', summary: 'p' });
 accepts('style-guide-result', { type: 'style-guide-result', ok: true, headline: '✓ 4 tables', summary: 't' },

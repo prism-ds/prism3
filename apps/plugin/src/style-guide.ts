@@ -760,6 +760,8 @@ const spacingRem = (ls: SgTextStyle['letterSpacing']): string =>
  * height that changes with it, and draw no table. Whether the guide should show Arabic is the owner's call, in the PR.
  */
 const isScriptFluid = (v: { name: string }): boolean => /^[^/]+\/script-fluid\//.test(v.name);
+/** A script's cut that a brand or mode moves, and its `brand` twin (#5510): Arabic's, so the guide leaves it out too. */
+const isScriptCut = (v: { name: string }): boolean => /^[^/]+\/(brand\/)?core\/font\/script-style\//.test(v.name);
 const latinOf = (catalog: SgCatalog): SgCatalog => {
   const col = catalog.collections.find((c) => c.name === SCRIPT_COLLECTION);
   const layer = new Map(catalog.variables.filter((v) => v.variableCollectionId === col?.id && /^[^/]+\/script\/font\//.test(v.name)).map((v) => [v.id, v] as const));
@@ -768,7 +770,7 @@ const latinOf = (catalog: SgCatalog): SgCatalog => {
   return {
     ...catalog,
     collections: catalog.collections.filter((c) => c !== col),
-    variables: catalog.variables.filter((v) => v.variableCollectionId !== col.id),
+    variables: catalog.variables.filter((v) => v.variableCollectionId !== col.id && !isScriptCut(v)),
     textStyles: catalog.textStyles?.map((s) => ({ ...s, boundVariables: Object.fromEntries(Object.entries(s.boundVariables ?? {}).flatMap(([field, b]) => {
       const v = b?.id ? layer.get(b.id) : undefined;
       if (!v) return [[field, b]];
@@ -1441,17 +1443,46 @@ const narrow = (tables: SgTable[], notes: string[], want: readonly string[] | un
   return { tables: tables.filter((t) => want.some((name) => hit(t, name))), notes, unmatched };
 };
 
+/** WHAT A GROUND IS LOOKED UP IN (#6126), worked out once per catalog and set of roles: each collection's variables by role
+ *  key, and the variables a trailing path matches. A lookup used to work out every variable's role key again for every
+ *  cell. A catalog is the run's own copy of the file (`readCatalog`), never written to, so the index can't go stale. */
+interface GroundIndex { byKey: Map<string, SgVariable[]>; byTail: Map<string, readonly SgVariable[]> }
+const groundIndexes = new WeakMap<SgCatalog, WeakMap<ReadonlySet<string>, GroundIndex>>();
+const NO_ROLES: ReadonlySet<string> = new Set();
+const groundIndex = (catalog: SgCatalog, roleKeys: ReadonlySet<string>): GroundIndex => {
+  let of = groundIndexes.get(catalog);
+  if (!of) groundIndexes.set(catalog, (of = new WeakMap()));
+  const had = of.get(roleKeys);
+  if (had) return had;
+  const ix: GroundIndex = { byKey: new Map(), byTail: new Map() };
+  for (const v of catalog.variables) {
+    const key = roleKeyOf(v.name, roleKeys);
+    if (key === null) continue;
+    const at = `${v.variableCollectionId}|${key}`;
+    ix.byKey.set(at, [...(ix.byKey.get(at) ?? []), v]);
+  }
+  of.set(roleKeys, ix);
+  return ix;
+};
+/** The variables `find` finds, searched for once under `key`. */
+const hitsOnce = (ix: GroundIndex, key: string, find: () => readonly SgVariable[]): readonly SgVariable[] => {
+  const hits = ix.byTail.get(key) ?? find();
+  ix.byTail.set(key, hits);
+  return hits;
+};
+
 /** A ground or ink the contract names — a role key (`background.primary`) in this collection first, then a
  *  palette step (`neutral.050`) anywhere, by trailing path, the shortest name winning. */
 const groundVar = (catalog: SgCatalog, col: SgCollection, key: string, roleKeys: ReadonlySet<string>, near: string): SgVariable | null => {
+  const ix = groundIndex(catalog, roleKeys);
   // In a two-root collection both roots carry the key; the one sharing the role's root wins.
-  const same = nearest(catalog.variables.filter((v) => v.variableCollectionId === col.id && roleKeyOf(v.name, roleKeys) === key), near);
+  const same = nearest(ix.byKey.get(`${col.id}|${key}`) ?? [], near);
   if (same) return same;
   const tail = key.split('.');
-  const hits = catalog.variables.filter((v) => {
+  const hits = [...hitsOnce(ix, key, () => catalog.variables.filter((v) => {
     const segs = v.name.split('/');
     return segs.length >= tail.length && tail.every((t, i) => segs[segs.length - tail.length + i] === t);
-  });
+  }))];
   hits.sort((a, b) => affinity(b.name, near) - affinity(a.name, near) || a.name.length - b.name.length);
   return hits[0] ?? null;
 };
@@ -1467,15 +1498,16 @@ const nearest = (vs: readonly SgVariable[], near: string): SgVariable | null =>
  */
 const fallbackGround = (catalog: SgCatalog, col: SgCollection, tail: readonly string[], roleKeys: ReadonlySet<string>, near: string): SgVariable | null => {
   const want = tail[0] === 'inverse' ? ['inverse', 'background', 'primary'] : ['background', 'primary'];
-  const inCol = catalog.variables.filter((v) => v.variableCollectionId === col.id);
-  const byKey = nearest(inCol.filter((v) => roleKeyOf(v.name, roleKeys) === want.join('.')), near);
+  const ix = groundIndex(catalog, roleKeys);
+  const byKey = nearest(ix.byKey.get(`${col.id}|${want.join('.')}`) ?? [], near);
   if (byKey) return byKey;
-  return nearest(inCol.filter((v) => {
+  return nearest(hitsOnce(ix, `${col.id}|${want.join('/')}`, () => catalog.variables.filter((v) => {
+    if (v.variableCollectionId !== col.id) return false;
     const segs = v.name.split('/');
     const tailHere = segs.slice(segs.length - want.length);
     // `background/primary` must not match `inverse/background/primary`.
     return want.every((w, i) => tailHere[i] === w) && (want[0] === 'inverse' || segs[segs.length - want.length - 1] !== 'inverse');
-  }), near);
+  })), near);
 };
 
 /**
@@ -2098,6 +2130,18 @@ const fontMeasure = (): ((n: SgNode, axis: Axis) => boolean) => {
     }
     return sizingOf(n, axis) !== 'FIXED' && kids(n).some((k) => content(k, axis));
   };
+  // Which of a grid's tracks hold a cell offering a font-measured size, worked out once per grid and axis (#6119). Asking
+  // it of every cell for every cell read a table of N cells N x N times.
+  const tracks = new Map<SgNode, { w?: Set<number>; h?: Set<number> }>();
+  const fontTracks = (grid: SgNode, axis: Axis): Set<number> => {
+    const had = tracks.get(grid) ?? {};
+    if (had[axis]) return had[axis]!;
+    const at = axis === 'w' ? gridColOf : gridRowOf;
+    const out = new Set<number>();
+    for (const k of kids(grid)) { const i = at(k); if (!out.has(i) && content(k, axis)) out.add(i); }
+    tracks.set(grid, { ...had, [axis]: out });
+    return out;
+  };
   const measured = (n: SgNode, axis: Axis): boolean => {
     const m = memo.get(n) ?? {};
     if (m[axis] !== undefined) return m[axis]!;
@@ -2109,8 +2153,7 @@ const fontMeasure = (): ((n: SgNode, axis: Axis) => boolean) => {
       const sz = sizingOf(n, axis), p = n.parent as SgNode | null | undefined;
       if (sz === 'HUG') out = kids(n).some((k) => content(k, axis));
       else if (sz === 'FILL' && p && read(p, 'layoutMode') === 'GRID') {
-        const at = axis === 'w' ? gridColOf : gridRowOf;
-        out = kids(p).some((k) => at(k) === at(n) && content(k, axis));
+        out = fontTracks(p, axis).has((axis === 'w' ? gridColOf : gridRowOf)(n));
       } else if (sz === 'FILL' && p) out = measured(p, axis);
       else out = false;
     }
@@ -2453,6 +2496,15 @@ export const untouchedTables = async (pages: readonly SgPage[], tick: () => Prom
   }
   return out;
 };
+/** #4994: whether a table carries something a person adds that its print doesn't read: an annotation, a prototype link, an
+ *  export setting, a dev status, a lock, or a turn of the whole table. An agent leaves such a table to a person. */
+export const carriesNotes = (f: SgNode): boolean => {
+  const some = (v: unknown): boolean => Array.isArray(v) && v.length > 0;
+  const has = (n: SgNode): boolean => { const x = n as unknown as Record<string, unknown>; return some(x.annotations) || some(x.reactions) || some(x.exportSettings) || !!x.devStatus || x.locked === true; };
+  try { return has(f) || !!(f as unknown as { rotation?: unknown }).rotation || !!f.findOne?.((n) => has(n as SgNode)); } catch { return true; }
+};
+/** #4994: how many tables Prism3 drew are in the file, changed since or not. */
+export const tablesDrawn = (pages: readonly SgPage[]): number => pages.reduce((n, p) => n + framesIn(p).filter((f) => !!readRecord(f, TABLE_KEY)).length, 0);
 /** A table that is where the generator puts one: directly on the page, or inside a group Prism3 drew there. */
 const whereDrawn = (f: SgNode, p: SgPage): boolean => {
   if (sitsOn(f, p)) return true;
@@ -2745,7 +2797,7 @@ export const runStyleGuide = async (api: StyleGuideApi, contract: SgContract | n
   const groundFor = (row: SgRow, cell: SgCell, collectionId: string): unknown => {
     const col = catalog.collections.find((c) => c.id === collectionId);
     const byPath = (want: string[]): unknown => {
-      const hit = col ? fallbackGround(catalog, col, want, new Set(), row.name) : null;
+      const hit = col ? fallbackGround(catalog, col, want, NO_ROLES, row.name) : null;
       return hit ? variableById.get(hit.id) : undefined;
     };
     if (isInverse(row.name)) return byPath(['inverse', 'background', 'primary']);

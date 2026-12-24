@@ -52,9 +52,45 @@ import { misplacedArg, unknownArgs } from './agent-args';
 /** The protocol revision. See the header for when it moves. */
 export const AGENT_PROTOCOL_VERSION = 1;
 
-/** Every command this plugin answers, in the order the runbook documents them. Stable ids: renaming one
- *  is a breaking change for every agent that sends it, so it is a version bump, not an edit. */
-export const AGENT_COMMANDS = ['status', 'apply-theme', 'build-components', 'file-setup', 'style-guide', 'prune', 'readback', 'update-components', 'update-file', 'capture-baseline', 'adopt-members', 'draw-specs', 'inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'panels-clean', 'context', 'set-override', 'add-queue', 'updates-off', 'panels-add', 'docs-select', 'style-guide-select', 'set-properties', 'swap-instances', 'restyle-text', 'size-usage', 'rename-layers', 'set-layout', 'annotate', 'set-text'] as const;
+/** Every command this plugin answers, one a line and sorted, so two PRs that each add one seldom touch the same line (#6150).
+ *  On a conflict here, keep every command from both sides, in order. Stable ids: renaming one is a breaking change for
+ *  every agent that sends it, so it is a version bump, not an edit. */
+export const AGENT_COMMANDS = [
+  'activity',
+  'add-queue',
+  'adopt-members',
+  'annotate',
+  'apply-theme',
+  'audit-frames',
+  'build-components',
+  'capture-baseline',
+  'component-keys',
+  'context',
+  'docs-select',
+  'draw-specs',
+  'file-setup',
+  'inspect',
+  'panels-add',
+  'panels-clean',
+  'prune',
+  'readback',
+  'rename-layers',
+  'restyle-text',
+  'set-layout',
+  'set-override',
+  'set-properties',
+  'set-text',
+  'size-usage',
+  'snapshot',
+  'status',
+  'stop-run',
+  'style-guide',
+  'style-guide-select',
+  'swap-instances',
+  'update-components',
+  'update-file',
+  'updates-off',
+] as const;
 /** #3147 Phase 2a: the commands that only read nodes (`agent-reads.ts`). They post no verdict: like `status`, their value
  *  is their `data`. Each writes nothing to the file, which `test-agent-link.ts` and `test-agent-bridge.ts` assert. */
 export const READ_COMMANDS = ['inspect', 'component-keys', 'audit-frames', 'snapshot', 'activity', 'context', 'size-usage'] as const;
@@ -103,9 +139,12 @@ export type AgentArgs = {
   'update-components': { def?: string; confirm: false; choices?: UpdateChoiceArgs } | { def?: string; confirm: true; previewHash: string; choices?: UpdateChoiceArgs };
   /** #4994: the Updates drawer's Update file for the sets in the Queue's Components · out of date group, planned by the
    *  panel's own rules: the sets that group lists (plus the Usage panels group), checked as the drawer checks them,
-   *  against the file's stored brand. `confirm: false` (or
-   *  absent) writes nothing; its result data `updateFile` carries { mode: check, previewHash, updates, groups { toAdd, due,
-   *  blocked, kept, off, notChecked, panels, guides (style-guide table keys), specs (component ids), cover (missing or stale once a cover is added, else null) }, due: { <set>: why }, sets: each set as the check reads it, missing,
+   *  against the file's stored brand (Theme alone is compared with the brand on the panel's screen). `confirm: false` (or
+   *  absent) writes nothing; its result data `updateFile` carries { mode: check, previewHash, updates, groups { setup (the Set up file row: missing on a file not set up, incomplete on one that lacks something it builds, else null),
+   *  theme (the Theme row: brand, the file doesn't hold the brand on the panel's screen, which a person may not have saved, so ask
+   *  before `apply-theme` writes the file's own over it; engine, it does, and this Prism3 writes it another way; fonts, a font Theme's last run lacked can be used now; setup, the file isn't
+   *  set up; else null; with no panel brand yet, the file's own is compared), toAdd, due,
+   *  blocked, kept, off, notChecked, panels, guides (style-guide table keys), specs (component ids), cover (missing or stale once a cover is added, else null; on a file not set up, file-setup draws it) }, due: { <set>: why }, sets: each set as the check reads it, missing,
    *  refused }. `confirm: true` must echo that `previewHash`, checks again and refuses when the file moved, then updates
    *  the `updates` sets as the panel's Update file does, then draws the tables `groups.guides` lists with Docs' saved options, then the specs `groups.specs` lists. `choices` are `update-components`' (default: keep hand edits); a Kept edits
    *  set joins the run when `choices.sets` gives it overwrite or accept, as its own choice does in the drawer, so send the
@@ -136,8 +175,8 @@ export type AgentArgs = {
   /** #3309. Writes nothing. The Activity drawer's runs this session, newest first, from the main thread's memory (`activity-log.ts`): each { seq, op, by: panel | agent, cmd, at, verdict: { type, ok }, headline, summary, lines, problems: [{ set, reasons }], causes: [{ kind, subject, what, reasons, step?, why?, stays?, todo? }], publish, steps: [{ title, op, state, words, lines, causes, publish }], built: { commit, build } }; `steps` is set on an Update file run, and empty on every other run. `running` lists what the drawer shows running now, each { op, by, phase, progress: { done, total } | null }. `since` keeps the runs after that seq; `limit` (1 to 50, default all) caps them. `kept` (#5343) is the file's History as it keeps it across sessions and people, newest first, at most 20, whatever `since` and `limit` say (a kept run has no seq): each { op, kind: ok | warn | bad, verdict, at, took, agent, by, summary, lines, causes, steps, publish, failed, engine, brand, rows }, `by` being who ran it. This session's finished runs are in both lists. Result data: { runs, total, latest, running, kept }. */
   activity: { since?: number; limit?: number };
   /** #3137 Q3137.7 A: the usage panels the Updates drawer's Clean up tab offers while Docs has panels off. `confirm: false`
-   *  (or absent) counts them; `of: 'specs'` reads the specs instead, removed only while Docs › Specs is None; `confirm: true` removes each live panel that still holds what was drawn, never an edited one. */
-  'panels-clean': { confirm?: boolean; of?: 'specs' };
+   *  (or absent) counts them; `of: 'specs'` reads the specs instead, removed only while Docs › Specs is None, and `of: 'tables'` the style-guide tables, removed only while Docs › Style guides is None (#4994). A count names each one it would remove in the verdict's `sets`, and its data `panelsClean` carries a `previewHash`. `confirm: true` must echo it, and is refused when the list has changed since or another window or file gave it; it then removes each one that still holds what was drawn, never an edited one, and saves a named version first. Tables are removed only where the person can be asked first: over the desktop bridge, in a session that can show them a question. */
+  'panels-clean': { confirm?: boolean; previewHash?: string; of?: 'specs' | 'tables' };
   /** #4994: Components' boxes and a row's Remove in the Updates drawer's Queue: put `ids` in the file's add queue (`on: true`) or take them out
    *  (`on: false`), as the panel's write does; it writes no layer. The verdict is the queue as the file now holds it, the
    *  sets the file lacks and the engine builds: { type: add-queue, queued, error? }. */
@@ -187,6 +226,9 @@ export type AgentArgs = {
   'set-text': { version: string; edits: Array<{ id: string; characters: string }>; confirm?: boolean; previewHash?: string; protect?: { ids?: string[]; names?: string[] }; budgetMs?: number };
   /** #5556. Writes nothing. How many instances of each size of each component set this file holds, so a brand can see which sizes are unused before its `componentSizes` turns one off. `defs` keeps only those component ids. Per component { def, name, id, page, canTurnOff, follows?, nestedBy?, incomplete?, noSize?, sizes: [{ size, incomplete?, variants, placed, inPrism3, inInstances, uncounted?, where?: [{ place, instances }], morePlaces? }] }. `placed` are a person's choice: on a page, in a component Prism3 did not build (a duplicate of one included), in a slot, or a nested layer changed from what its component holds. `inPrism3` are in components Prism3 built and the panels it drew, a person's edit inside such a component included. `inInstances` are layers that show what their instance's own component holds. When the three can't be told apart, it is `placed`. A size marked `incomplete` is not known to be unused, whatever its counts: the component's own `incomplete` says why, `noSize` counts the variants whose names give no size, and `uncounted` the variants whose instances could not all be read. `missing` are components not found under their names, so not counted. Files that use this library are not counted. Result data: { components, missing, unreadable, otherFiles }. */
   'size-usage': { defs?: string[] };
+  // DRAFT (#4994): the name and the description below ship in commands.json.
+  /** #4994. Stops a run an agent started, by its run id: an `update-file` or `update-components` confirm after the set it is on, a `style-guide` after the table it is drawing. It writes nothing and undoes nothing: what the run wrote before it stopped stays. A run a person started from the panel is never stopped, nor any other agent command, which runs to its end. It is the one command that doesn't wait its turn, so send it while the run goes on, over the desktop bridge; the mailbox takes one command at a time and reaches this one only after the run. Result data: { stopRun: { id, stopping, why? } }. `stopping: true` means the run was told; the run's own result carries `stopped` { by: agent, at } if it stopped short. */
+  'stop-run': { id: string };
   /** #2530, dev builds only: the body of an async function to run in the main thread (`dev-commands.ts`). */
   'run-code': RunCodeArgs;
   /** #2853: the file facts scan a step at a time, its run kept in the plugin's memory until clear or a reload. */
@@ -288,6 +330,9 @@ export type AgentCommand = { v: number; id: string; cmd: string; args?: unknown;
 /** A command `parseCommand` accepted: a known `cmd`, the current version, and args of that cmd's shape. */
 export type ValidCommand = { [C in AgentCmd]: { v: number; id: string; cmd: C; args: AgentArgs[C]; issuedAt: string } }[AgentCmd];
 
+/** DRAFT (#4994): what an agent is told where nobody can be asked: the plugin's answer through the mailbox, and the bridge's
+ *  to a client that can't show a question. */
+export const TABLES_NEED_A_PERSON = "panels-clean removes style-guide tables only when the person can be asked first, and they can't be asked from here. Nothing was removed. Ask them to use Clean up in the Updates drawer";
 export type AgentErrorCode =
   /** Not an object, or `id`/`issuedAt` missing or unusable. */
   | 'bad-envelope'
@@ -300,12 +345,17 @@ export type AgentErrorCode =
   | 'bad-args'
   /** The command was already queued when the owner switched the link on, so it was not run. */
   | 'stale'
+  /** The command removes something only when the person can be asked first, and this way in can't ask. Nothing ran. */
+  | 'needs-person'
   /** The handler threw past its own catch — a defect in the plugin, reported rather than swallowed. */
   | 'handler-threw'
   /** A bridge command reached the plugin after the owner switched the link off. */
   | 'link-off'
   /** A run of the same write was already going, the panel's or an agent's, so this one was not run (#1957). */
-  | 'busy';
+  | 'busy'
+  /** A newer release of Prism3 wrote this file, so this build writes nothing to it. The message names both and says how to
+   *  update. The reads still answer. */
+  | 'newer-file';
 export type AgentError = { code: AgentErrorCode; message: string };
 
 /** One `component-progress` reading, as the UI's pill receives it, with when it arrived. A `style-guide-progress`
@@ -351,13 +401,13 @@ export type AgentResult = {
   /** #4747: on a result stored in the mailbox for an entry sent at revision 2 or later, `MAILBOX.version`. It tells the
    *  read script that this result is cleared once read, so the script acks it. Absent on every other result. */
   mailbox?: number;
-  /** #4992 S5 (board B9): a person stopped this run from the plugin's Updates drawer, at `at` (ISO), and it stopped
+  /** #4992 S5 (board B9): a person stopped this run from the plugin's Updates drawer, or an agent with `stop-run` (#4994), at `at` (ISO), and it stopped
    *  short at its next safe place: an applied update after the set it was on, a style guide after the table it was
-   *  drawing (`agent-stop.ts`). The verdict and data say how far it got; `ok` is false. Absent on every run no person
+   *  drawing (`agent-stop.ts`). The verdict and data say how far it got; `ok` is false. Absent on every run nobody
    *  stopped, including one whose Stop came after its last boundary. Added without a bump of `v` or of `MAILBOX.version`:
    *  no field changes meaning, no command's args change shape, and no mailbox key changes (the header's rules). A reader
    *  from before it ignores the field and still reads the verdict, which says the run stopped. */
-  stopped?: { by: 'person'; at: string };
+  stopped?: { by: 'person' | 'agent'; at: string };
 };
 
 /** What the plugin publishes about its own link — the mailbox writes it to `MAILBOX.link`, `status`
@@ -747,8 +797,9 @@ export const parseCommand = (raw: unknown): ParsedCommand => {
       if (args.confirm !== undefined && typeof args.confirm !== 'boolean') {
         return fail('bad-args', 'panels-clean takes args.confirm: false (or none) to count, true to remove the unedited panels');
       }
-      if (args.of !== undefined && args.of !== 'specs') return fail('bad-args', 'panels-clean takes args.of: specs, or none for the usage panels');
-      return { ok: true, command: { ...base, cmd: 'panels-clean', args: { ...(args.confirm === undefined ? {} : { confirm: args.confirm }), ...(args.of ? { of: 'specs' as const } : {}) } } };
+      if (args.of !== undefined && args.of !== 'specs' && args.of !== 'tables') return fail('bad-args', 'panels-clean takes args.of: specs or tables, or none for the usage panels');
+      if (args.confirm === true && (typeof args.previewHash !== 'string' || !args.previewHash)) return fail('bad-args', 'panels-clean with confirm: true needs args.previewHash: the previewHash its count returned');
+      return { ok: true, command: { ...base, cmd: 'panels-clean', args: { ...(args.confirm === undefined ? {} : { confirm: args.confirm }), ...(args.confirm === true ? { previewHash: args.previewHash as string } : {}), ...(args.of ? { of: args.of as 'specs' | 'tables' } : {}) } } };
     // #3394: the one Theme write that takes changes rather than a whole brand.
     case 'set-override': {
       const changes = parseChanges(args.changes);
@@ -790,6 +841,10 @@ export const parseCommand = (raw: unknown): ParsedCommand => {
       return layerWrite(parseNotes(args));
     case 'set-text':
       return layerWrite(parseTexts(args.edits));
+    // #4994: an agent's Stop, by the run's id.
+    case 'stop-run':
+      if (typeof args.id !== 'string' || !args.id) return fail('bad-args', 'stop-run needs args.id: the id of the run to stop, as figma_run or figma_status gives it');
+      return { ok: true, command: { ...base, cmd: 'stop-run', args: { id: args.id } } };
     case 'size-usage':
       if (args.defs !== undefined && !nonEmptyStrings(args.defs)) return fail('bad-args', 'size-usage takes args.defs: a non-empty array of component ids, such as button');
       return { ok: true, command: { ...base, cmd: 'size-usage', args: args.defs === undefined ? {} : { defs: args.defs as string[] } } };

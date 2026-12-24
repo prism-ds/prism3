@@ -1,6 +1,6 @@
 # List
 
-> Short UI items after a bullet, number or icon. For running text, use a native text list. Size applies to the items you haven't edited. After editing an item, select the items and set their size.
+> Short UI items after a bullet, number or icon. For running text, use a native text list.
 
 - **ID:** `list`
 - **Category:** data
@@ -94,6 +94,8 @@ Write to the length given; past it, the last column says what the component does
   - a column of text boxes with typed bullet characters
 
 ## Building it in code
+
+- Set each item's number in code. A grid or flex `<li>` has no marker, so nothing shows start, reversed or an item's value for you
 
 ### Props
 

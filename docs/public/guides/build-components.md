@@ -12,10 +12,10 @@ Building needs the Figma plugin. On the web, the Components area lists the same 
 
 1. Open **Components** in the rail. The list reads "Tick a set or a family to add it to this file; sets it needs come with it. Update file adds them." <!-- src: apps/studio/src/state/component-groups.ts@"introPlugin: 'Every component set, by family. Tick" -->
 2. Tick each family or set you want. A tier's caption has **Select all**, or **Deselect all** once anything in it is ticked. <!-- src: apps/studio/src/state/component-groups.ts@"/** #3129 R1: a tier's two text".."selectAll: 'Select all" -->
-3. Choose **Updates** in the top bar. The ticked sets are listed under **Components · added**. <!-- src: apps/studio/src/state/update-file.ts@"button: 'Updates',".."groupAdded: 'Components" -->
+3. Choose **Updates** in the top bar. The ticked sets are listed under **Components**, each marked "Added". <!-- src: apps/studio/src/state/update-file.ts@"button: 'Updates'," --> <!-- src: apps/studio/src/state/update-file.ts@"  components: 'Components'," --> <!-- src: apps/studio/src/state/update-file.ts@"  added: 'Added'," -->
 4. Choose **Update file** at the drawer's foot to build them. <!-- src: apps/studio/src/state/update-file.ts@"go: 'Update file'," -->
 
-Each set in the list carries its state in this file: **To add**, **Needed**, **Not in file**, **Due**, **Kept edits**, **Updates off**, **Hand-edited**, **Not checked yet** or **Up to date**. <!-- src: apps/studio/src/state/update-file.ts@"status: { queued: 'To" -->
+Each set in the list carries its state in this file: **To add**, **Needed**, **Not in file**, **Due**, **Kept edits**, **Updates off**, **Hand-edited**, **Not checked yet** or **Up to date**. <!-- src: apps/studio/src/state/update-file.ts@"SET_STATUS_WORD = { queued: 'To" -->
 A set already in the file has a checked box you can't change, and **In file** comes first among its states. A family partly in the file can still be ticked, to add the sets it lacks. <!-- src: apps/studio/src/state/component-groups.ts@"inFile: 'In file'," -->
 
 The sets you tick are kept in the file, not in the panel, so a teammate who opens the Updates drawer sees the same list. A set leaves the list once it is built whole; one that fails or is stopped stays on it. <!-- src: apps/plugin/src/add-queue.ts@"/**\n * THE ADD QUEUE (#3129, owner decisions Q832 A, Q833 A, Q3129.1–13 all A): the sets a person chose on Components to add".."* HOW IT IS CLEARED."#32cbe7e4 -->
@@ -25,7 +25,7 @@ On a file that isn't set up yet, the same run sets it up first. See [Set up a fi
 
 ## What a build does
 
-For each set, the plugin: <!-- src: apps/plugin/src/main.ts@"try { headers.push(await".."const alsoBuilt = await"#88967f4f -->
+For each set, the plugin: <!-- src: apps/plugin/src/main.ts@"try { headers.push(await".."const alsoBuilt = await"#5ef4c2dd -->
 
 - builds any set the chosen one contains first, such as the icon and focus ring inside a button;
 - creates the set's page if the file does not have it, and switches Figma to that page;
@@ -38,8 +38,6 @@ A new set's description in Figma is its one-line summary from the engine, then a
 Each icon is its own component, and its description says what the icon is for, then a "Keywords:" line, so searching the assets panel for a word such as "trash" finds the delete icon. <!-- src: packages/engine/icon-slots.ts@"export const KEYWORDS_LABEL" --> <!-- src: packages/engine/icon-slots.ts@"  delete: { brief" -->
 When that text changes, Update file rewrites a description Prism3 wrote, and keeps one you changed. On a set Prism3 built before it recorded its descriptions, Update file can't tell the two apart and rewrites it. <!-- src: apps/plugin/src/write-components.ts@"/** A COMPONENT / COMPONENT_SET".."*  on an existing set"#5dbe8574 -->
 
-*[Screenshot placeholder: the Components area with a family ticked, and the Updates drawer's Components · added list.]*
-
 ## Read the result
 
 The drawer's receipt says how the run went, such as "Sets added" or "File updated". <!-- src: apps/studio/src/state/status-strip.ts@"done: { setup: 'File".."fileUpdated: 'File updated" --> Each set's result is in the drawer's History tab: <!-- src: apps/plugin/src/apply-summary.ts@"export const componentHeadline".."return `✓ built ${added"#5f523e92 -->
@@ -49,7 +47,7 @@ The drawer's receipt says how the run went, such as "Sets added" or "File update
 | `✓ built N variants` | N variants were added. |
 | `✓ already built` | Every variant was already in the file, and none was out of date. |
 | `✓ N links repaired` | Nothing new was built, but property links on existing variants were fixed. |
-| `⚠ N stale` | N variants in the file are out of date with the current brand. Adding left them as they were; the drawer lists the set under **Components · out of date**. See [Update sets in place](update-a-file-safely.md#update-sets-in-place). |
+| `⚠ N stale` | N variants in the file are out of date with the current brand. Adding left them as they were; the drawer lists the set under **Components**. See [Update sets in place](update-a-file-safely.md#update-sets-in-place). |
 | `⚠ N misses` | Something did not resolve or bind, such as a variable the file is missing. |
 | `✗ nothing built` | Nothing was in the file and nothing could be built. |
 
@@ -62,7 +60,7 @@ A set that can't be built for this brand is listed with the reason: "Can't be bu
 ## Adding and updating
 
 Adding a set never replaces one the file already holds. The plugin finds the set by name and adds only what is missing. <!-- src: apps/plugin/src/apply-summary.ts@"* same outcomes. The".."* (`applyComponentPlan"#68cb2d2d -->
-A set already in the file is brought up to date in place instead, under **Components · out of date**, with your hand edits kept unless you choose otherwise. See [Update sets in place](update-a-file-safely.md#update-sets-in-place). <!-- src: apps/studio/src/state/update-file.ts@"groupDue: 'Components · out of date'," -->
+A set already in the file is brought up to date in place instead, also under **Components**, with your hand edits kept unless you choose otherwise. See [Update sets in place](update-a-file-safely.md#update-sets-in-place). <!-- src: apps/studio/src/state/update-file.ts@"  components: 'Components'," -->
 
 Only one write runs at a time, from the panel or an agent: a build asked for while another write runs reads "is already running. Try again when it finishes." <!-- src: apps/plugin/src/run-guard.ts@"/** The refusal's words".."export const busyMessage" -->
 
@@ -75,8 +73,10 @@ Icons and provider logos build onto `↳ Icons & assets` under Foundations. <!--
 
 <!-- DRAFT copy for the owner (#2996, Q2996.1 hybrid A): the wording, where it sits and the file's path are the owner's to decide. -->
 
-Use Spectacular for any component's spec. It reads a component set in your Figma file and writes its anatomy, props and styles.
+**Docs** › **Specs** draws "Measured drawings of a component, beside its usage panel." <!-- src: apps/studio/src/shell/documentation.ts@"specsDesc: 'Measured" --> Update file draws the ones the file keeps; **Draw specs** draws the open page's now. On the same tab, **Export manifest** downloads the file's component sets and their properties as JSON, for agents to read. <!-- src: apps/studio/src/shell/documentation.ts@"specsDraw: 'Draw specs'" --> <!-- src: apps/studio/src/shell/documentation.ts@"manifestExport: 'Export manifest'" -->
 
-Prism3's own components also come with a supplement, starting with Button. It adds what a Figma file can't hold: accessibility, the props and states that exist only in code, motion, right-to-left rules, and the CSS and DTCG name of each token the component uses. It uses the element and prop names Spectacular writes, so you can read the two side by side. Everything it adds sits under `com.prism3`. <!-- src: packages/engine/spec-supplement.ts@"export const EXT = '" -->
+For a written spec of any component, use Spectacular. It reads a component set in your Figma file and writes its anatomy, props and styles.
+
+Prism3's own components also come with a supplement, starting with Button. It is a YAML file in the Prism3 repository, `packages/engine/out/specs/button.supplement.yaml`. It adds what a Figma file can't hold: accessibility, the props and states that exist only in code, motion, right-to-left rules, and the CSS and DTCG name of each token the component uses. It uses the element and prop names Spectacular writes, so you can read the two side by side. Everything it adds sits under `com.prism3`. <!-- src: packages/engine/spec-supplement.ts@"export const EXT = '" -->
 
 For a component your team builds itself, Spectacular Pro adds token references to its spec. Prism3 has no supplement for those.

@@ -49,6 +49,7 @@ import { ComponentDef } from '../component-schema';
 import { intentTokens, BUTTON_SPACING_AT } from './button';
 import { iconButtonIntentTokens } from './icon-button';
 import { TILE_GLYPHS } from '../tile-glyphs';
+import { INACTIVE_IN_CONTRAST_THEMES } from '../contrast-rules';
 
 /** Each def's two appearances: Button's spelling on ToggleButton, IconButton's on ToggleIconButton (owner decision 1 B). */
 const TEXT_APPEARANCES = ['outline', 'text'];
@@ -108,7 +109,7 @@ const SELECTION_PROPS = [
 ];
 
 const STATE_PROPS = [
-  { name: 'isInactive', type: 'boolean', default: false, required: false, description: 'Focusable disabled, as on Button: visually muted, keeps its place in the tab order, and surfaces the reason on focus.' },
+  { name: 'isInactive', type: 'boolean', default: false, required: false, description: 'Focusable disabled, as on Button: visually muted, and keeps its place in the tab order. Put the reason in visible text near the button and point aria-describedby at it; a tooltip may repeat it.' },
   { name: 'disabled', type: 'boolean', default: false, required: false, description: 'Native disabled, as on Button: reserved for a toggle that has no meaning in the current view. Removes it from the tab order.' },
 ];
 
@@ -340,7 +341,7 @@ export const toggleButton: ComponentDef = {
     ],
     keyboard: 'Native `<button>`: Space and Enter both toggle. Each toggle is its own tab stop. (A Switch takes Space only.)',
     focus: 'Button\'s `:focus-visible` ring (`color.border.focus`), offset from the edge, never suppressed, and kept through inactive (`aria-disabled`, not native disabled).',
-    aria: 'Set aria-pressed="true" or "false" on the button, never aria-checked, aria-selected or role="switch". Keep the accessible name the same in both states. A row of independent toggles goes in a container with role="group" and an accessible label. Localization: the label wraps rather than truncating, and under RTL the row mirrors through logical properties; only directional glyphs flip.',
+    aria: 'Set aria-pressed="true" or "false" on the button, never aria-checked, aria-selected or role="switch". Keep the accessible name the same in both states. A row of independent toggles goes in a container with role="group" and an accessible label. Localization: the label wraps rather than truncating, with `overflow-wrap: anywhere` and a `max-inline-size` of 100%, and under RTL the row mirrors through logical properties; only directional glyphs flip.',
   },
 
   content: {
@@ -359,6 +360,10 @@ export const toggleButton: ComponentDef = {
       'Use appearance=outline for a toggle on its own, and appearance=text for a row of toggles in a quiet toolbar',
       'Group a row of independent toggles in a container with `role="group"` and an accessible label, each toggle its own tab stop',
       'Keep the selected look separate from the press: the tint and the 2px outline persist, and the press is Button\'s brief overlay step',
+    ],
+    implementation: [
+      'Draw the selected outline as a 2px border on an `::after` with an inset of -1px, over the button\'s own border. Keep the outline property for the focus ring, and don\'t use a `box-shadow`, which contrast themes remove',
+      INACTIVE_IN_CONTRAST_THEMES,
     ],
     dont: [
       'Use it for a system setting such as notifications on or off — use Switch.Row',
@@ -560,6 +565,10 @@ export const toggleIconButton: ComponentDef = {
       'Use appearance=ghost for a row of toggles in a toolbar, and appearance=outline for one on its own',
       'Group a row of independent toggles in a container with `role="group"` and an accessible label, each toggle its own tab stop',
       'Use a recognizable icon; pair a novel one with a visible label instead (ToggleButton)',
+    ],
+    implementation: [
+      'Draw the selected outline as a 2px border on an `::after` with an inset of -1px, over the button\'s own border. Keep the outline property for the focus ring, and don\'t use a `box-shadow`, which contrast themes remove',
+      INACTIVE_IN_CONTRAST_THEMES,
     ],
     dont: [
       'Ship it without an accessible name',
