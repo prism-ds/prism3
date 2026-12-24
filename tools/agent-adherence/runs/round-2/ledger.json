@@ -1,0 +1,289 @@
+[
+ {
+  "id": "setup-probe",
+  "at": "2026-12-24T03:47:00.000Z",
+  "tokens": 11369,
+  "costUsd": 0.0464,
+  "outcome": "probe of the session setup, before the tasks existed"
+ },
+ {
+  "id": "pilot.settings.none.1",
+  "at": "2026-12-24T03:56:54.695Z",
+  "tokens": 11512,
+  "costUsd": 0.0795009,
+  "outcome": "captured"
+ },
+ {
+  "id": "pilot.settings.brief.1",
+  "at": "2026-12-24T03:57:01.808Z",
+  "tokens": 16866,
+  "costUsd": 0.1084409,
+  "outcome": "captured"
+ },
+ {
+  "id": "pilot.settings.docs.1",
+  "at": "2026-12-24T03:57:18.790Z",
+  "tokens": 59016,
+  "costUsd": 0.29302490000000003,
+  "outcome": "captured"
+ },
+ {
+  "id": "pilot.settings.skills.1",
+  "at": "2026-12-24T03:57:56.567Z",
+  "tokens": 83801,
+  "costUsd": 0.4292209,
+  "outcome": "captured"
+ },
+ {
+  "id": "pilot.booking.skills-mcp.1",
+  "at": "2026-12-24T03:58:02.440Z",
+  "tokens": 809399,
+  "costUsd": 0.7509579,
+  "outcome": "captured"
+ },
+ {
+  "id": "pilot.settings.skills-mcp.1",
+  "at": "2026-12-24T03:58:16.954Z",
+  "tokens": 938920,
+  "costUsd": 0.7369158000000001,
+  "outcome": "captured"
+ },
+ {
+  "id": "orders.none.1",
+  "at": "2026-12-24T04:01:32.599Z",
+  "tokens": 10292,
+  "costUsd": 0.05981499999999999,
+  "outcome": "captured"
+ },
+ {
+  "id": "settings.none.1",
+  "at": "2026-12-24T04:01:42.966Z",
+  "tokens": 11716,
+  "costUsd": 0.07523699999999998,
+  "outcome": "captured"
+ },
+ {
+  "id": "settings.brief.1",
+  "at": "2026-12-24T04:01:43.721Z",
+  "tokens": 16196,
+  "costUsd": 0.095437,
+  "outcome": "captured"
+ },
+ {
+  "id": "orders.brief.1",
+  "at": "2026-12-24T04:01:46.797Z",
+  "tokens": 16832,
+  "costUsd": 0.100603,
+  "outcome": "captured"
+ },
+ {
+  "id": "settings.docs.1",
+  "at": "2026-12-24T04:02:26.881Z",
+  "tokens": 62858,
+  "costUsd": 0.325129,
+  "outcome": "captured"
+ },
+ {
+  "id": "checkout.none.1",
+  "at": "2026-12-24T04:02:33.285Z",
+  "tokens": 13968,
+  "costUsd": 0.09745100000000001,
+  "outcome": "captured"
+ },
+ {
+  "id": "checkout.brief.1",
+  "at": "2026-12-24T04:02:41.216Z",
+  "tokens": 18696,
+  "costUsd": 0.120137,
+  "outcome": "captured"
+ },
+ {
+  "id": "settings.skills.1",
+  "at": "2026-12-24T04:02:42.806Z",
+  "tokens": 84181,
+  "costUsd": 0.426717,
+  "outcome": "captured"
+ },
+ {
+  "id": "orders.docs.1",
+  "at": "2026-12-24T04:02:45.934Z",
+  "tokens": 60734,
+  "costUsd": 0.311371,
+  "outcome": "captured"
+ },
+ {
+  "id": "orders.skills.1",
+  "at": "2026-12-24T04:02:52.424Z",
+  "tokens": 78548,
+  "costUsd": 0.377863,
+  "outcome": "captured"
+ },
+ {
+  "id": "hero.none.1",
+  "at": "2026-12-24T04:03:01.009Z",
+  "tokens": 8567,
+  "costUsd": 0.042589,
+  "outcome": "captured"
+ },
+ {
+  "id": "hero.brief.1",
+  "at": "2026-12-24T04:03:05.797Z",
+  "tokens": 10613,
+  "costUsd": 0.05425299999999999,
+  "outcome": "captured"
+ },
+ {
+  "id": "hero.docs.1",
+  "at": "2026-12-24T04:03:17.350Z",
+  "tokens": 35765,
+  "costUsd": 0.162451,
+  "outcome": "captured"
+ },
+ {
+  "id": "hero.skills.1",
+  "at": "2026-12-24T04:03:34.038Z",
+  "tokens": 56238,
+  "costUsd": 0.255533,
+  "outcome": "captured"
+ },
+ {
+  "id": "booking.none.1",
+  "at": "2026-12-24T04:03:39.049Z",
+  "tokens": 11936,
+  "costUsd": 0.07780899999999999,
+  "outcome": "captured"
+ },
+ {
+  "id": "checkout.docs.1",
+  "at": "2026-12-24T04:03:52.104Z",
+  "tokens": 61087,
+  "costUsd": 0.322677,
+  "outcome": "captured"
+ },
+ {
+  "id": "booking.brief.1",
+  "at": "2026-12-24T04:03:56.182Z",
+  "tokens": 18039,
+  "costUsd": 0.114239,
+  "outcome": "captured"
+ },
+ {
+  "id": "checkout.skills.1",
+  "at": "2026-12-24T04:04:03.413Z",
+  "tokens": 80321,
+  "costUsd": 0.403363,
+  "outcome": "captured"
+ },
+ {
+  "id": "black.none.1",
+  "at": "2026-12-24T04:04:05.026Z",
+  "tokens": 9675,
+  "costUsd": 0.05477299999999999,
+  "outcome": "captured"
+ },
+ {
+  "id": "booking.docs.1",
+  "at": "2026-12-24T04:04:24.065Z",
+  "tokens": 59206,
+  "costUsd": 0.299757,
+  "outcome": "captured"
+ },
+ {
+  "id": "repair.none.1",
+  "at": "2026-12-24T04:04:24.491Z",
+  "tokens": 9118,
+  "costUsd": 0.045483,
+  "outcome": "captured"
+ },
+ {
+  "id": "black.brief.1",
+  "at": "2026-12-24T04:04:30.926Z",
+  "tokens": 15804,
+  "costUsd": 0.09146299999999999,
+  "outcome": "captured"
+ },
+ {
+  "id": "black.docs.1",
+  "at": "2026-12-24T04:04:39.289Z",
+  "tokens": 48187,
+  "costUsd": 0.22590900000000003,
+  "outcome": "captured"
+ },
+ {
+  "id": "repair.brief.1",
+  "at": "2026-12-24T04:04:49.667Z",
+  "tokens": 14279,
+  "costUsd": 0.072493,
+  "outcome": "captured"
+ },
+ {
+  "id": "booking.skills.1",
+  "at": "2026-12-24T04:04:50.263Z",
+  "tokens": 78949,
+  "costUsd": 0.385551,
+  "outcome": "captured"
+ },
+ {
+  "id": "black.skills.1",
+  "at": "2026-12-24T04:04:50.673Z",
+  "tokens": 67486,
+  "costUsd": 0.307269,
+  "outcome": "captured"
+ },
+ {
+  "id": "shadcn.none.1",
+  "at": "2026-12-24T04:04:58.079Z",
+  "tokens": 8060,
+  "costUsd": 0.039547,
+  "outcome": "captured"
+ },
+ {
+  "id": "repair.docs.1",
+  "at": "2026-12-24T04:05:00.536Z",
+  "tokens": 46413,
+  "costUsd": 0.21041300000000002,
+  "outcome": "captured"
+ },
+ {
+  "id": "shadcn.brief.1",
+  "at": "2026-12-24T04:05:06.461Z",
+  "tokens": 11982,
+  "costUsd": 0.05416700000000001,
+  "outcome": "captured"
+ },
+ {
+  "id": "shadcn.docs.1",
+  "at": "2026-12-24T04:05:06.768Z",
+  "tokens": 40273,
+  "costUsd": 0.167067,
+  "outcome": "captured"
+ },
+ {
+  "id": "shadcn.skills.1",
+  "at": "2026-12-24T04:05:20.848Z",
+  "tokens": 60921,
+  "costUsd": 0.261899,
+  "outcome": "captured"
+ },
+ {
+  "id": "repair.skills.1",
+  "at": "2026-12-24T04:05:25.400Z",
+  "tokens": 67593,
+  "costUsd": 0.310565,
+  "outcome": "captured"
+ },
+ {
+  "id": "settings.skills-mcp.1",
+  "at": "2026-12-24T04:07:41.129Z",
+  "tokens": 621190,
+  "costUsd": 0.5986677,
+  "outcome": "captured"
+ },
+ {
+  "id": "hero.skills-mcp.1",
+  "at": "2026-12-24T04:08:56.392Z",
+  "tokens": 421176,
+  "costUsd": 0.4827832,
+  "outcome": "captured"
+ }
+]

@@ -1,0 +1,243 @@
+{
+ "pin": "2d914f47f2ae5dcffe8611fba28a555d56ee0245",
+ "runs": [
+  {
+   "id": "settings.none.1",
+   "task": "settings",
+   "layer": "none",
+   "repeat": 1,
+   "packetSha256": "0294094ef147961ed84aae56b15e6d722da7b533dcd8ecda8825db2c60a75959"
+  },
+  {
+   "id": "settings.brief.1",
+   "task": "settings",
+   "layer": "brief",
+   "repeat": 1,
+   "packetSha256": "5adf8432e0c78f140a42774bc440cce70e15a2d616741d10e6067b2597408eab"
+  },
+  {
+   "id": "settings.docs.1",
+   "task": "settings",
+   "layer": "docs",
+   "repeat": 1,
+   "packetSha256": "661353250862a69764afdd87bb32e8d5746ceb2c6ed364b6937a52af2c26ff44"
+  },
+  {
+   "id": "settings.skills.1",
+   "task": "settings",
+   "layer": "skills",
+   "repeat": 1,
+   "packetSha256": "519e8cae7dbc6b9ad18612a479579181777c49d0ae79856f220b8d0ce7d707df"
+  },
+  {
+   "id": "orders.none.1",
+   "task": "orders",
+   "layer": "none",
+   "repeat": 1,
+   "packetSha256": "d21ff75416d81396a0ef7cfcf398907a76cdd32520ac5510e3a77679096fa30b"
+  },
+  {
+   "id": "orders.brief.1",
+   "task": "orders",
+   "layer": "brief",
+   "repeat": 1,
+   "packetSha256": "3aa4da12e06d26d701c9d18548af82ad2a3a445156df0b15413ac69382cfe151"
+  },
+  {
+   "id": "orders.docs.1",
+   "task": "orders",
+   "layer": "docs",
+   "repeat": 1,
+   "packetSha256": "2bc3659f87bd4b79dbcd8f37f319fbae666b973b04f742e3867864bd35dfcb4a"
+  },
+  {
+   "id": "orders.skills.1",
+   "task": "orders",
+   "layer": "skills",
+   "repeat": 1,
+   "packetSha256": "33532ed976cc3f4c6f7ef3dc5db451580fd20467130beb545382140c2c7d9d9f"
+  },
+  {
+   "id": "checkout.none.1",
+   "task": "checkout",
+   "layer": "none",
+   "repeat": 1,
+   "packetSha256": "73b3171082c4e14b2495ad82474f66d248b8ff96d1950850217aea874684f6a8"
+  },
+  {
+   "id": "checkout.brief.1",
+   "task": "checkout",
+   "layer": "brief",
+   "repeat": 1,
+   "packetSha256": "e0766d33c97db24e5450fb26178299f9a036d0ded1b49ec70d58c3dbda0ab69e"
+  },
+  {
+   "id": "checkout.docs.1",
+   "task": "checkout",
+   "layer": "docs",
+   "repeat": 1,
+   "packetSha256": "02adc9ae313012c33c777501afe72eee51c2dc774a4da21f72980ed6a0cd8b81"
+  },
+  {
+   "id": "checkout.skills.1",
+   "task": "checkout",
+   "layer": "skills",
+   "repeat": 1,
+   "packetSha256": "04a168417bd0c471352115e5210a830dc649b04c033f8b6212d01787eb22afbb"
+  },
+  {
+   "id": "hero.none.1",
+   "task": "hero",
+   "layer": "none",
+   "repeat": 1,
+   "packetSha256": "254427188bc6c4d1c05cd227c3691300b15c25b566580d8050d01df85cfafc99"
+  },
+  {
+   "id": "hero.brief.1",
+   "task": "hero",
+   "layer": "brief",
+   "repeat": 1,
+   "packetSha256": "84c15f1006eb458aaf41231a846b0b677aa47052776a0b7b34a4f676c43271de"
+  },
+  {
+   "id": "hero.docs.1",
+   "task": "hero",
+   "layer": "docs",
+   "repeat": 1,
+   "packetSha256": "eac0fd9bb9c258cc4bd1144dae2b1e728dcfd47fee8cb8c872601cc41c22fc00"
+  },
+  {
+   "id": "hero.skills.1",
+   "task": "hero",
+   "layer": "skills",
+   "repeat": 1,
+   "packetSha256": "486bf20200f4628c19319f9be03c1be3f29383e139740dc3c01bddf5ebdb63a6"
+  },
+  {
+   "id": "booking.none.1",
+   "task": "booking",
+   "layer": "none",
+   "repeat": 1,
+   "packetSha256": "21338c078073f517674fe86cc870501117a2d3a2349543e18a0374b5c618a0c9"
+  },
+  {
+   "id": "booking.brief.1",
+   "task": "booking",
+   "layer": "brief",
+   "repeat": 1,
+   "packetSha256": "0cf30441fc6d6fd9003ee3dcb3fd699c92f2c3405d8c6e9f7b4761e6c56d58f6"
+  },
+  {
+   "id": "booking.docs.1",
+   "task": "booking",
+   "layer": "docs",
+   "repeat": 1,
+   "packetSha256": "a6caddd1e5f7ad587a47e7bc073d58cb9a3ad8bca9e98036a3be0625d29df299"
+  },
+  {
+   "id": "booking.skills.1",
+   "task": "booking",
+   "layer": "skills",
+   "repeat": 1,
+   "packetSha256": "4b8418ee475204f8ac70739693b4a7b3d2121e52e9d56b7f4b1dad803efb5a45"
+  },
+  {
+   "id": "black.none.1",
+   "task": "black",
+   "layer": "none",
+   "repeat": 1,
+   "packetSha256": "b578996f539ebbaef0d5adc95b1670ccac3efca09d3b26ed7c920db149f789ac"
+  },
+  {
+   "id": "black.brief.1",
+   "task": "black",
+   "layer": "brief",
+   "repeat": 1,
+   "packetSha256": "b74587be0a9e542f1c9a11cd71345f01a2b0819f03e2605dee1e890f641d3ee9"
+  },
+  {
+   "id": "black.docs.1",
+   "task": "black",
+   "layer": "docs",
+   "repeat": 1,
+   "packetSha256": "325e4f5143c380fcdabae95c2371a033ccba75981b104422a597071f4b23e850"
+  },
+  {
+   "id": "black.skills.1",
+   "task": "black",
+   "layer": "skills",
+   "repeat": 1,
+   "packetSha256": "06fc3c4ecf7686691c5e7ed1b082ea328f6e9219fd27b2ecc644301523674ffd"
+  },
+  {
+   "id": "repair.none.1",
+   "task": "repair",
+   "layer": "none",
+   "repeat": 1,
+   "packetSha256": "ff215708bff9cd065cfb88f5d428f0713a63589e181aec9a73eabe91d1333e0d"
+  },
+  {
+   "id": "repair.brief.1",
+   "task": "repair",
+   "layer": "brief",
+   "repeat": 1,
+   "packetSha256": "8860c2ac42b1f1c41fd76e2281f70fec5ad0befb449c017e994a3d016fb7ead6"
+  },
+  {
+   "id": "repair.docs.1",
+   "task": "repair",
+   "layer": "docs",
+   "repeat": 1,
+   "packetSha256": "28c9a8db77288feacc2327c21407abd3b6e7172aeada9a489dcf49910ce5aefa"
+  },
+  {
+   "id": "repair.skills.1",
+   "task": "repair",
+   "layer": "skills",
+   "repeat": 1,
+   "packetSha256": "67c9b53f9ce91136d10faa9dd0a50a70abfc4390ad6f8e34ec27562b9ecda8b2"
+  },
+  {
+   "id": "shadcn.none.1",
+   "task": "shadcn",
+   "layer": "none",
+   "repeat": 1,
+   "packetSha256": "10eb58b23788f4a803f7d86f05d92d6259bcf098461bc5c94483a025c3ac77f0"
+  },
+  {
+   "id": "shadcn.brief.1",
+   "task": "shadcn",
+   "layer": "brief",
+   "repeat": 1,
+   "packetSha256": "db433ab401cc1daa808f77f62160e8e791d4703d6b291dae002a60a58c0a08a0"
+  },
+  {
+   "id": "shadcn.docs.1",
+   "task": "shadcn",
+   "layer": "docs",
+   "repeat": 1,
+   "packetSha256": "7d9e6e3750b63c817d309a808a3432dd084a486b2c829d679d051f002497c783"
+  },
+  {
+   "id": "shadcn.skills.1",
+   "task": "shadcn",
+   "layer": "skills",
+   "repeat": 1,
+   "packetSha256": "11ecc33866efc17bce19d51906524e244a04c14b516b04c862be54f2b60773d2"
+  },
+  {
+   "id": "settings.skills-mcp.1",
+   "task": "settings",
+   "layer": "skills-mcp",
+   "repeat": 1,
+   "packetSha256": "ec936fa56aae1315a18b06847528fe71506527521540352b2f97aba432d84a3e"
+  },
+  {
+   "id": "hero.skills-mcp.1",
+   "task": "hero",
+   "layer": "skills-mcp",
+   "repeat": 1,
+   "packetSha256": "6a833740e00acecc4eb9029112490981423a9cdd6ac7e9202ef0e186c572a27f"
+  }
+ ]
+}
