@@ -75,6 +75,14 @@ export const guardText = (brand: string, choice: string, n: number, saved = fals
   discard: n === 0 ? 'Replace brand' : n === 1 ? 'Discard 1 edit' : `Discard ${n} edits`,
 });
 
+/** #6160 (owner, 2026-12-24: A), DRAFT: the question when the file's saved brand can't be read. It was never on screen, so
+ *  Undo load can't bring it back, and only the next Update file writes over it. */
+export const unreadGuardText = (choice: string): GuardText => ({
+  title: `Replace this file's saved brand with ${choice}?`,
+  body: "This file's saved brand couldn't be read. The next Update file would write the new brand over it.",
+  discard: 'Replace brand',
+});
+
 // ---- design.md import --------------------------------------------------------------------------------
 
 /** An import refused: what to say, and the file line it is about, when one is known. */

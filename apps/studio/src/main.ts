@@ -58,7 +58,7 @@ import { firstBreakpointFix } from './domains/layout';
 // every file, with the error naming its line (owner decision S7).
 import { HOME_COPY, libraryTitle, type HomeView } from './shell/home';
 import {
-  BLANK_BRAND, guardText, storedInput,
+  BLANK_BRAND, guardText, unreadGuardText, storedInput,
 } from './state/start-input';
 // The Style guide's shared color sections and the helpers they draw with (UI redesign S4a, owner decision Q5):
 // Color › Surfaces & fills draws the same five sections from the same modules.
@@ -415,7 +415,9 @@ const startLend = (): StartLend => ({
   use: (input) => loadReplacing(input, { kind: 'import', label: input.id }),
   download,
   // #5345: the start dialog's sources, now Start's. The same guard and load the dialog ran.
-  guardFor: (c, adding) => (replaceAsks(brandState, provenance, lastApplied, adding)
+  // #6160: a file brand that never loaded is asked about first, whatever stands on screen in its place.
+  guardFor: (c, adding) => (PRISM3_HOST === 'figma' && restoreFailure && restoreFailure.kind !== 'unresolved' ? unreadGuardText(originLabel(c.origin, 'arriving'))
+    : replaceAsks(brandState, provenance, lastApplied, adding)
     ? guardText(shownName(brandState), originLabel(c.origin, 'arriving'), editCount(brandState, provenance.baseline), isSaved(brandState, lastApplied), standingUndo()?.name)
     : null),
   open: () => !firstRun(),
@@ -944,6 +946,8 @@ let sgGroundCaps = 0;
 let app: HTMLElement;
 export const mountApp = (root: HTMLElement): void => { app = root; };
 /** The new frame (S1.2), mounted by the first `build()` and kept; the start window opens in its layer (S12). */
+/** The message cards (#5484), while the shell is up. */
+export const messageCardsNow = (): Frame['cards'] | null => frame?.cards ?? null;
 let frame: Frame | null = null;   // top of the WORKSPACE — the mode bar sits with what it scopes (#432)
 let chromeHost: HTMLElement;      // the sticky header, measured into --chrome-h
 
@@ -2847,6 +2851,17 @@ export const installStyles = (css: string): void => {
  *  the corner, so the dragged size is the pointer position plus this — the same small offset
  *  Figma's own resize sample uses. */
 const GRIP_INSET = 5;
+/** How far a held pointer moves before it is a drag and not a press. */
+const GRIP_SLOP = 4;
+/** What one arrow key press adds or takes away. */
+const GRIP_KEY_STEP = 40;
+/** #6333 (Q-AX2 A, owner decision 2026-12-24): what a press on the grip steps through. DRAFT sizes: the narrow layout,
+ *  the widest window that shows one pane, and the size the plugin opens at (`DEFAULT_SIZE`, `apps/plugin/src/main.ts`). */
+const WINDOW_SIZES = [
+  { name: 'Small', width: 380, height: 640 },
+  { name: 'Medium', width: 820, height: 720 },
+  { name: 'Large', width: 1280, height: 900 },
+] as const;
 
 /** Mount the plugin window's resize grip (#144). Attached to `body`, not `#app`, because `#app` is
  *  re-rendered wholesale on every state change and the grip must outlive that. Pointer capture is
@@ -2857,32 +2872,79 @@ const GRIP_INSET = 5;
  *  #4859 (the owner's decision on the issue): its mark is a chrome glyph in the chrome's glyph ink, where a legacy
  *  two-border corner read as a cropped icon; since #4879 (the owner's Q2) the conventional two diagonal lines (`gripGlyph`). */
 export const mountResizeGrip = (): void => {
-  const grip = el('div', 'p3-resize-grip');
+  const grip = el('button', 'p3-resize-grip');
+  grip.setAttribute('type', 'button');
   grip.dataset.p3 = 'resize-grip';
-  grip.title = 'Drag to resize the plugin window';
+  grip.setAttribute('aria-label', 'Resize the plugin window');
+  grip.title = 'Drag, press or use the arrow keys to resize the plugin window';
   grip.append(gripGlyph());
-  let dragging = false;
+  // The new size, said once the window has it: nothing else tells someone who can't see it move.
+  const said = el('div', 'p3-sr p3-live');
+  said.dataset.p3 = 'resize-said';
+  said.setAttribute('role', 'status');
+  let timer = 0;
+  const say = (name = ''): void => {
+    clearTimeout(timer);
+    timer = window.setTimeout(() => { said.textContent = `${name && `${name}, `}${innerWidth} by ${innerHeight}`; }, 300);
+  };
+  let from: [number, number] | null = null;   // where a held pointer went down
+  let dragged = false;
+  let step: number | null = null;   // the last size pressed for, until a drag or a key picks another
   const sizeFrom = (e: PointerEvent): [number, number] => [e.clientX + GRIP_INSET, e.clientY + GRIP_INSET];
   grip.addEventListener('pointerdown', (e) => {
-    dragging = true;
+    from = [e.clientX, e.clientY];
+    dragged = false;
     grip.setPointerCapture(e.pointerId);
     e.preventDefault();
   });
   grip.addEventListener('pointermove', (e) => {
-    if (!dragging) return;
+    if (!from) return;
+    if (!dragged && Math.hypot(e.clientX - from[0], e.clientY - from[1]) < GRIP_SLOP) return;
+    dragged = true;
+    step = null;
     const [w, h] = sizeFrom(e);
     commit.requestResize(w, h, false);
   });
   // Pointer-up AND pointer-cancel both end the drag: cancel fires if the browser takes the
-  // gesture back, and without it `dragging` would stay true and the next hover would resize.
+  // gesture back, and without it `from` would stay set and the next hover would resize.
   const end = (e: PointerEvent): void => {
-    if (!dragging) return;
-    dragging = false;
+    if (!from) return;
+    from = null;
     if (grip.hasPointerCapture(e.pointerId)) grip.releasePointerCapture(e.pointerId);
+    if (!dragged) return;   // a press, which `click` answers
     const [w, h] = sizeFrom(e);
     commit.requestResize(w, h, true);   // commit → the host persists this size
   };
   grip.addEventListener('pointerup', end);
   grip.addEventListener('pointercancel', end);
+  // #6333 (Q-AX2 A): a press steps to the next size up, then round to small. The step is remembered, not read back from the
+  // window, because Figma stops the window at the screen: on a small one, large would otherwise be asked for forever.
+  grip.addEventListener('click', (e) => {
+    if (dragged && e.detail > 0) return;   // the click that ends a drag; Enter and Space carry no detail
+    const wider = WINDOW_SIZES.findIndex((x) => x.width > innerWidth);
+    step = step === null ? Math.max(0, wider) : (step + 1) % WINDOW_SIZES.length;
+    const { name, width, height } = WINDOW_SIZES[step];
+    commit.requestResize(width, height, true);
+    say(name);
+  });
+  // The arrow keys move the corner, as a drag does. A held key resizes as it repeats and is kept once, as it lifts.
+  let keyed: [number, number] | null = null;
+  const keep = (): void => {
+    if (!keyed) return;
+    commit.requestResize(...keyed, true);
+    keyed = null;
+    say();
+  };
+  grip.addEventListener('keydown', (e) => {
+    const by = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[e.key];
+    if (!by || e.ctrlKey || e.metaKey || e.altKey) return;
+    e.preventDefault();
+    step = null;
+    keyed = [innerWidth + by[0] * GRIP_KEY_STEP, innerHeight + by[1] * GRIP_KEY_STEP];
+    commit.requestResize(...keyed, false);
+  });
+  grip.addEventListener('keyup', (e) => { if (e.key.startsWith('Arrow')) keep(); });
+  grip.addEventListener('blur', keep);
+  document.body.append(said);
   document.body.append(grip);
 };

@@ -8280,6 +8280,21 @@ arm: {
     const alike = addBrandAsModes(statusFile, mk('two', { neutral: { hue: 0, chroma: 0.004, auto: true }, status: { info: status(290) } }));
     ok(palettesOf(statusFile, alike) === 'two-primary' && !alike.dropped.some((d) => /^(neutral|status)/.test(d.field)),
       `#4472 k4 grays and status colors that match the file's add no palette and are not named (${palettesOf(statusFile, alike)})`);
+    // #5819, #5976: a surface on one of the second brand's own colors brings that color, though the file has none by its name, and an
+    // override on it follows. One on a palette neither brand has is named, and the mode keeps the engine's default there. Its other
+    // surfaces come in either way. MUTATIONS: `onSurface` left empty → the first; `ownSurfaces` writing any palette → the second.
+    const band = (surfaces: object, more: object = {}) => addBrandAsModes(readExampleBrand('./examples/harbor.design.md'), { ...readExampleBrand('./examples/aurora.design.md'), surfaces, ...more } as unknown as BrandInput);
+    const rest = { inverseSecondary: 700, inverseTertiary: { palette: 'primary', step: 600 } };
+    const bare = band({ light: rest }), lost = band({ light: { inverseBase: { palette: 'nowhere', step: 800 }, ...rest } });
+    const came = band({ light: { inverseBase: { palette: 'accent', step: 800 }, ...rest } }, { overrides: { light: { 'border.brand': { palette: 'accent', step: '600' } } } });
+    const built = (b: BrandInput): string => { try { return JSON.stringify(resolveAllModes(brandTheme(b))); } catch (e) { return `refused: ${(e as Error).message.slice(0, 120)}`; } };
+    const why = lost.dropped.filter((d) => d.field.startsWith('surfaces.')), cameSf = JSON.stringify(came.input.surfaces?.['aurora-light']), cameOv = JSON.stringify(came.input.overrides?.['aurora-light']);
+    ok(cameSf === '{"inverseBase":{"palette":"aurora-accent","step":800},"inverseSecondary":700,"inverseTertiary":{"palette":"aurora-primary","step":600}}' && cameOv === '{"border.brand":{"palette":"aurora-accent","step":"600"}}'
+      && !built(came.input).startsWith('refused') && !came.dropped.some((d) => /^(surfaces|overrides|brandColors\.accent)/.test(d.field)),
+      `#5819 a band on a color of the brand's own brings that color, and an override on it follows (${cameSf}; ${cameOv}; ${built(came.input).slice(0, 80)})`);
+    ok(why.length === 1 && why[0]!.field === 'surfaces.light.inverseBase' && why[0]!.kept.includes('no nowhere palette') && !bare.dropped.some((d) => d.field.startsWith('surfaces.'))
+      && !built(bare.input).startsWith('refused') && built(lost.input) === built(bare.input),
+      `#5819 a band on a palette neither brand has is named and left at its default, and the brand is added (named: ${JSON.stringify(why)}; ${built(lost.input).slice(0, 140)})`);
     // k5. A brand's shadow is tinted as it is alone: by its own grays when it sets no tint. The file here sets one.
     const tinted = mk('one', { shadow: { tint: { hue: 300, amount: 0.4 } } }), warm = mk('two', { neutral: { hue: 60, chroma: 0.02 } });
     const rgb = (input: BrandInput, m?: string) => { const s = brandTheme(input).shadow; return JSON.stringify(m ? shadowColorIn(s, m) : s.colorRgb); };
@@ -11680,7 +11695,7 @@ arm: {
 // caps display), and the floor/ceiling levers behave.
 const tBrand = (id: string, ty: any) => brandTheme({ id, primary: { l: 0.5, c: 0.15, h: 250 }, neutral: { hue: 250, chroma: 0.01 }, typography: ty });
 // #5224 (owner decision 2026-12-10, option 1, A): A WEIGHT A KNOWN FACE LACKS. `face-weights.ts` holds the one list
-// (Instrument Serif [400], Roboto [100, 300, 400, 500, 700, 900], Helvetica [400, 700]). An EXPLICIT pick the face lacks is refused by
+// (Instrument Serif [400], Lato [100, 300, 400, 700, 900], Helvetica [400, 700]). An EXPLICIT pick the face lacks is refused by
 // name; a DERIVED one (the default set, or a lock) moves to the nearest weight the face has, a tie to the heavier, by
 // re-pointing to the weight role carrying that number, or by writing the number when no role carries it; per mode the
 // same way. Every expectation below is a literal, typed here, never read from the code under test (docs/34).
@@ -11728,11 +11743,12 @@ const tBrand = (id: string, ty: any) => brandTheme({ id, primary: { l: 0.5, c: 0
     && (snap instanceof Error ? null : buildFigmaTextStyles(snap).styles.find((s) => s.name === 'display/md/strong')?.properties.fontWeight.value) === 400,
     `#5224 snap: display's default 'strong' on Instrument Serif aliases 'default', notes it once, and Figma's style reads Regular at 400 (got ${JSON.stringify(fw(snap, ['display', 'md', 'strong']))}, ${JSON.stringify(notesOf(snap))}, cut ${JSON.stringify(cutOf(snap, 'Default', 'font/style/display/strong'))})`);
 
-  // THE TIE: label's locked `emphasis` at 600 on Roboto (no 600): 500 and 700 are both 100 away; heavier wins.
-  const tie = tryBrand('w5224-tie', { families: { label: 'Roboto' }, weightRoles: { emphasis: 600 } });
-  ok(fw(tie, ['label', 'md', 'emphasis']) === '{prism.core.font.weight-role.strong}'
-    && JSON.stringify(notesOf(tie)) === JSON.stringify(["typography: Roboto has no 600 weight, so label 'emphasis' uses 700, the nearest weight it has ('strong' is 700)."]),
-    `#5224 tie: 600 on Roboto goes to 700, the heavier of 500 and 700 (got ${JSON.stringify(fw(tie, ['label', 'md', 'emphasis']))}, ${JSON.stringify(notesOf(tie))})`);
+  // THE TIE: label's locked `emphasis` at 800 on Lato (no 800): 700 and 900 are both 100 away; heavier wins. Lato's list is
+  // Google Fonts' own. The face was DM Sans, then Roboto: each turned out to ship the weight it was picked for lacking.
+  const tie = tryBrand('w5224-tie', { families: { label: 'Lato' }, weightRoles: { emphasis: 800 } });
+  ok(fw(tie, ['label', 'md', 'emphasis']) === '{prism.core.font.weight-role.max}'
+    && JSON.stringify(notesOf(tie)) === JSON.stringify(["typography: Lato has no 800 weight, so label 'emphasis' uses 900, the nearest weight it has ('max' is 900)."]),
+    `#5224 tie: 800 on Lato goes to 900, the heavier of 700 and 900 (got ${JSON.stringify(fw(tie, ['label', 'md', 'emphasis']))}, ${JSON.stringify(notesOf(tie))})`);
   ok(nearestWeight([400, 500, 700], 600) === 700 && nearestWeight([700, 500], 600) === 700 && nearestWeight([400], 900) === 400
     && JSON.stringify(nearestCut([{ weight: 400, italic: false }, { weight: 600, italic: false }], 500, false)) === JSON.stringify({ weight: 600, italic: false }),
     `#5224 tie: nearestWeight and nearestCut take the heavier of two equally near weights`);
@@ -11745,6 +11761,14 @@ const tBrand = (id: string, ty: any) => brandTheme({ id, primary: { l: 0.5, c: 0
   ok(fw(dm, ['display', 'md', 'strong']) === '{prism.core.font.weight-role.strong}' && fw(dm, ['label', 'md', 'emphasis']) === '{prism.core.font.weight-role.emphasis}' && notesOf(dm).length === 0
     && JSON.stringify(dmCuts) === JSON.stringify(['100', '100i', '200', '200i', '300', '300i', '400', '400i', '500', '500i', '600', '600i', '700', '700i', '800', '800i', '900', '900i']),
     `#5514 DM Sans weights: 800 on display and 600 on label are kept, and its cuts are 100 to 900, upright and italic (got ${JSON.stringify([fw(dm, ['display', 'md', 'strong']), fw(dm, ['label', 'md', 'emphasis']), notesOf(dm), dmCuts])})`);
+
+  // #5666: Roboto ships 100 to 900, each upright and italic (Google Fonts' family metadata), so a 200, a 600 and an 800 stay.
+  // Mutation: put Roboto back to [100, 300, 400, 500, 700, 900] → this arm fails.
+  const rb = tryBrand('w5666-roboto', { families: { display: 'Roboto', label: 'Roboto' }, weights: { display: ['subtle', 'strong'] }, weightRoles: { subtle: 200, emphasis: 600, strong: 800 } });
+  const rbCuts = (knownCutsOf('Roboto') ?? []).map((c) => `${c.weight}${c.italic ? 'i' : ''}`);
+  ok(fw(rb, ['display', 'md', 'subtle']) === '{prism.core.font.weight-role.subtle}' && fw(rb, ['display', 'md', 'strong']) === '{prism.core.font.weight-role.strong}' && fw(rb, ['label', 'md', 'emphasis']) === '{prism.core.font.weight-role.emphasis}'
+    && notesOf(rb).length === 0 && JSON.stringify(rbCuts) === JSON.stringify([1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap((n) => [`${n}00`, `${n}00i`])),
+    `#5666 Roboto weights: 200, 600 and 800 are kept, and its cuts are 100 to 900, upright and italic (got ${JSON.stringify([fw(rb, ['display', 'md', 'subtle']), fw(rb, ['display', 'md', 'strong']), fw(rb, ['label', 'md', 'emphasis']), notesOf(rb), rbCuts])})`);
 
   // #5346: a face marked as shipping no italic (`NO_ITALIC`) reports its weights upright only, so an italic asked of
   // it draws the nearest upright cut. Clash Display is marked; Inter, unmarked, keeps an italic at every weight.
