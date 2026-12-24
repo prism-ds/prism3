@@ -102,7 +102,7 @@ import { fmtRatio as stepPickerRatio } from '../../apps/studio/src/ui/step-picke
 // against the plugin suites' file model, so the two paste paths are judged by one model of Figma, not two. The shim
 // is a HOST that imports no executor (`file-shim.ts`'s header), so this brings no plugin code under test here.
 import { FileShim } from '../../apps/plugin/file-shim';
-import { readStamps, auditStamps, onlyFilledStamps } from './rename-stamp-audit';
+import { PENDING_STAMP, readStamps, auditStamps, onlyFilledStamps } from './rename-stamp-audit';
 import { readReaderSummary } from './reader-summary-audit';
 import { readerSummary } from './release-notes';
 import { fillContractStamps, fillStamps, STAMP_FILES } from '../../fold-stamps';
@@ -45912,7 +45912,9 @@ arm: {
     // `STYLE_RENAMES` SHIPS EMPTY, for #1039's reason, and the arm pins it so the first real rule changes this line on
     // purpose. When you add it: pin its id and stamp here, as `EXPECTED_SINCE` does for the variable rules, and add
     // `STYLE_RENAMES` to `rename-stamp-audit.ts`'s tables. The deletions' first entry is #4806's, already in the audit.
-    ok(STYLE_RENAMES.length === 0 && STYLE_DELETIONS.map((d) => `${d.id}@${d.since}`).join(',') === ['code-styles-off-by-default-4806', 'prism3-heading-one-weight-5205', 'prism3-heading-max-5384'].map((id) => `${id}@{{` + 'ENGINE_VERSION}}').join(',') && STYLE_DELETIONS.every((d) => d.why.length > 120),
+    // #6285: the ids are pinned, and each stamp is the placeholder or a version, so the arm holds on a folded tree as well.
+    // Which version, and that it never moves, is `rename-stamp-audit.ts`'s, as for `MATERIALIZATION_DELETIONS`.
+    ok(STYLE_RENAMES.length === 0 && STYLE_DELETIONS.map((d) => d.id).join(',') === 'code-styles-off-by-default-4806,prism3-heading-one-weight-5205,prism3-heading-max-5384' && STYLE_DELETIONS.every((d) => (d.since === PENDING_STAMP || /^\d+\.\d+\.\d+$/.test(d.since)) && d.why.length > 120),
       `#1040/#4806/#5205/#5384: the style register holds no rule and exactly #4806's, #5205's and #5384's deletions, stamped for the fold (rules: ${STYLE_RENAMES.map((r) => r.id).join(', ') || 'none'}; deletions: ${STYLE_DELETIONS.map((d) => `${d.id}@${d.since}`).join(', ') || 'none'})`);
 
     // CHECK 2 for the register: no rule's domain member is still emitted, every image is, and no deletion's name
@@ -55810,6 +55812,8 @@ import { resolveHexAnchors } from './hex-anchors';
 //   #4538  drop the `vpMin > 0` refusal                            → `#4538 a minimum viewport of -100 …`
 //   #4542  drop the breakpoint-name refusal, or its note           → `#4542 …`
 //   #4543  drop the blank-name refusal                             → `#4543 …`
+//   #5782  `parseDesignMd`'s closing fence back to `l.trim()`      → `#5782 an indented '---' …`
+//   #5822  drop the blank `fontFamily` refusal                     → `#5822 …`
 //   #4699  key `hostColumns` by the whole entry                    → `#4699 …`
 //   #5537  compare `typography.weights` as written                 → `#5537 …`
 {
@@ -55836,6 +55840,40 @@ import { resolveHexAnchors } from './hex-anchors';
   ok(/frontmatter is empty/.test(said(() => parseStandardDesignMd('---\n---\n'))), `#4031 an empty front matter is reported as empty (got ${JSON.stringify(said(() => parseStandardDesignMd('---\n---\n')))})`);
   const bare = said(() => standardToBrandInput(parseStandardDesignMd(std('typography:\n  body-x:\n'))));
   ok(bare.startsWith('typography.body-x: the type style is empty') && !bare.includes('Cannot read'), `#4032 an empty type style is refused by its name, with no internal error text (got ${JSON.stringify(bare)})`);
+
+  // #5782 — the same fence in the engine's own dialect. The settings after it used to become prose, with nothing said.
+  const own = (body: string): string => `---\nid: x\nprimary: { l: 0.5, c: 0.1, h: 200 }\nneutral:\n  hue: 200\n  chroma: 0.01\n${body}layout:\n  baseColumns: 16\n---\n\nProse.\n`;
+  for (const pad of ['  ', '\t']) {
+    const inset = said(() => parseDesignMd(own(`${pad}---\n`)));
+    ok(inset.includes('line 7') && inset.includes('"---"'), `#5782 an indented '---' (${JSON.stringify(pad)}) in an engine-native design.md is refused by its line, not read as the closing fence (got ${JSON.stringify(inset)})`);
+  }
+  for (const [what, text] of [['nothing odd', own('')], ['Windows line endings', own('').replace(/\n/g, '\r\n')], ['trailing spaces', own('').replace('16\n---\n', '16\n---  \n')]] as const) {
+    let got: unknown;
+    try { const d = parseDesignMd(text); got = [d.input.layout?.baseColumns, d.prose]; } catch (e) { got = (e as Error).message; }
+    ok(JSON.stringify(got) === '[16,"Prose."]', `#5782 a closing '---' with ${what} still ends the settings (got ${JSON.stringify(got)})`);
+  }
+
+  // #5822 — a type style whose font is named and blank, beside one that names none.
+  for (const blank of ['""', '"  "', '']) {
+    const got = said(() => standardToBrandInput(parseStandardDesignMd(std(`typography:\n  body-md:\n    fontFamily: ${blank}\n    fontSize: 16px\n`))));
+    ok(got.startsWith('typography.body-md.fontFamily: the font name is blank.'), `#5822 a standard design.md's fontFamily: ${blank || '(nothing)'} is refused by its style and field (got ${JSON.stringify(got)})`);
+  }
+  for (const [style, body] of [['fontSize: 16px', undefined], ['fontFamily: Georgia', 'Georgia']] as const) {
+    let got: unknown;
+    try { got = standardToBrandInput(parseStandardDesignMd(std(`typography:\n  body-md:\n    ${style}\n`))).input.typography?.families?.body ?? null; } catch (e) { got = (e as Error).message; }
+    ok(JSON.stringify(got).includes('blank') === false && (body === undefined || JSON.stringify(got).includes(body)), `#5822 a type style with only ${style} still loads (body font ${JSON.stringify(got)})`);
+  }
+
+  // #1240 — a surface on a palette the theme doesn't hold. The brand input refuses one first, so the theme is edited here.
+  // BY-NAME MUTATION: back to neutral's steps under the palette's name (`?? neutral`) → this arm.
+  const plain1240 = brandTheme(input({}));
+  const gone = said(() => resolveAllModes({ ...plain1240, surfaces: { light: { inverseBase: { palette: 'gone', step: 900 } } } } as typeof plain1240));
+  ok(gone.includes("palette 'gone'"), `#1240 a surface on a palette the theme doesn't hold throws by its name, not neutral's color under that name (got ${JSON.stringify(gone)})`);
+
+  // #6285 — the fold fills a whole quoted placeholder only, so one written in two pieces is left behind and its arm fails on
+  // the folded tree. One line may split it: `const P`, which must survive a fold.
+  const split = readFileSync(join(HERE, 'test.ts'), 'utf8').split('\n').filter((l) => /\{\{['`] \+ ['`]ENGINE_VERSION/.test(l));
+  ok(split.length === 1 && split[0]!.trim().startsWith('const P = '), `#6285 no expected stamp in this file is written in two pieces, which the fold can't fill (${split.length} split: ${split.map((l) => l.trim().slice(0, 60)).join(' | ')})`);
 
   // #4095 — `allOf`, and every other keyword the schema uses.
   for (const [tier, value, takes] of [['base', 'banana', 'white, black or a neutral step number'], ['base', { palette: 'primary', step: 900 }, 'white, black or a neutral step number'],

@@ -83,7 +83,7 @@ Write to the length given; past it, the last column says what the component does
 
 | Prop | Holds | Length | When it doesn't fit |
 | --- | --- | --- | --- |
-| `children` | `richText` | 1 sentences | `wrap`: wraps onto more lines |
+| `children` | `richText` | 1 sentence | `wrap`: wraps onto more lines |
 | `value` | `number` | — | — |
 
 ## Related components
