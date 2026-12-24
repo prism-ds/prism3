@@ -40,7 +40,6 @@ import { stopNumber } from '../state/named-stop';
 import { DOMAINS, LAYOUT_LABELS, pageOfTab, type PageData, type Section } from '../shell/pages';
 import { modeLabel } from '../shell/preview';
 import { glyph, h, hook } from '../shell/dom';
-import type { StripAction } from '../shell/notices';
 import { addRowButton, leverBlock, leverOf, promoteLever, slider, sliderReadout, stateLine, textField, tokenLabel, type LeverBlock, keepFocus, sayPersonality, setText } from '../ui/lever-kit';
 import { noteSectionEdit } from '../preview/follow-edit';
 import { valuePicker, type PickerValue, type ValuePickerOpts } from '../ui/value-picker';
@@ -81,8 +80,6 @@ export const LAYOUT_DRAFT = {
   // of its own (`LAYOUT_COPY.dropped` names one that had). Its old width too: the ones left take new names, so a list can
   // still hold an lg after lg went. DRAFT.
   merged: (name: string, px: number): string => `Removed ${name} (${px}px): two breakpoints can’t share a width.`,
-  // Owner Q189 A (#2146): the error line's one-click fix for a brand that arrives starting above 0px. DRAFT.
-  addZero: 'Add a 0px breakpoint',
 } as const;
 
 /** The error line's one-click fix (owner Q189 A, #2146), for `main.ts` to hand the error strip with the line's error:
@@ -91,15 +88,15 @@ export const LAYOUT_DRAFT = {
  *  inserts 0px first. Focus then lands on the Layout page, which the click opens when another page is in view, on the
  *  first field that can take it: the row after the new 0px row, which is the brand's old first breakpoint (owner Q207
  *  A, as settled on #2482: the 0px row's field is disabled, and stays so for its contrast exemption). */
-export const firstBreakpointFix = (error: string | null): StripAction | null =>
+export const firstBreakpointFix = (error: string | null): (() => void) | null =>
   (error !== null && needsZeroBreakpoint() && error === breakpointRefusal()
-    ? { label: LAYOUT_DRAFT.addZero, run: () => {
+    ? () => {
       if (addZeroBreakpoint().refused) return;
       rebuild();
       const layout = pageOfTab('layout');
       if (page !== layout) setPage(layout);
       document.getElementById('p3-bp-1')?.focus();
-    } }
+    }
     : null);
 
 /** Something drawn that search can hide and a refusal can mark. */
