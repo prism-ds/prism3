@@ -647,11 +647,17 @@ const pickRow = (rv: Review, p: ReviewPick, fonts: readonly string[], cands: Ret
   r.dataset.pick = p.key;
   r.dataset.state = p.state;
   r.dataset.band = p.band;
+  // #6336: the row is a group named by its heading, and its Confirm says of what, as its color field does.
+  const name = h('h3', 'p3-review-pname', PICK_LABEL[p.key]);
+  name.id = `p3-review-pick-${p.key}`;
+  r.setAttribute('role', 'group');
+  r.setAttribute('aria-labelledby', name.id);
   const band = hook(h('span', 'p3-review-band', BAND_LABEL[p.band]), 'review-band');
   band.dataset.band = p.band;
   let stateEl: HTMLElement;
   if (p.state === 'open') {
     const b = btn('review-confirm', START_COPY.confirm);
+    b.setAttribute('aria-label', `${START_COPY.confirm}, ${PICK_LABEL[p.key]}`);
     b.onclick = () => edit(confirmPick(rv, p.key));
     stateEl = b;
   } else stateEl = hook(h('span', 'p3-review-state', p.state === 'changed' ? START_COPY.changed : START_COPY.confirmed), 'review-state');
@@ -661,7 +667,7 @@ const pickRow = (rv: Review, p: ReviewPick, fonts: readonly string[], cands: Ret
   else why.append(hook(h('p', 'p3-review-hint', NO_EVIDENCE), 'review-evidence'));
   const { options, asks } = control(rv, p, fonts);
   options.append(row('p3-review-asks', [why, ...asks, p.key in cands ? candidateList(cands[p.key as CandidateKey]) : null]));
-  r.append(h('h3', 'p3-review-pname', PICK_LABEL[p.key]), options, row('p3-review-pmeta', [band, stateEl]));
+  r.append(name, options, row('p3-review-pmeta', [band, stateEl]));
   return r;
 };
 
