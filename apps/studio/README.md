@@ -122,7 +122,8 @@ Two smaller traps worth inheriting rather than rediscovering:
   `design.md`, which imports back into Studio) and **Component specs** (`src/export-settings.ts`).
   The last downloads `<brand>.component-contracts.json`, the brand's component contracts (#1325), the same
   file as `<brand>.component-defs.json` for one release, and the Specs projection. The web Studio builds them from a
-  separate chunk, `dist/component-specs.js`, that it loads only when Download is clicked (#3429).
+  separate chunk, `dist/component-specs.js`, that it loads only when Download is clicked (#3429). Start's
+  review is `dist/start-review.js`, fetched once the page is idle (#4869): `on-demand.mjs` says how a page leaves `main.js`.
   While a file is being made the button reads "Preparing…", and one that can't be made says so in the page's foot, with
   Try again (`src/state/export-run.ts`, #5913).
   Design tokens are the consumer set, since #2552: `<brand>.base.tokens.json` plus one
