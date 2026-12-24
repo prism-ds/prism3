@@ -34857,6 +34857,81 @@ for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]])
 }
 } // 5484-names
 
+if (runs('5484-changed')) {
+console.log(`\n#5484 — what a person changed: the mark, Reset, the counts and the two filters\n${'='.repeat(78)}`);
+// Q-CT4 A, on both pages. EXPECTED is typed: the row pressed, the shade picked and the shade Automatic gives it. The page's
+// own count at the start is read once, since the example brand holds changes of its own, and each step is held against it.
+// MUTATIONS → by name: `changed: overridden` dropped from a row (color-interactive.ts) → `the count goes up by one`; the
+// filter keeping every row (`applyShow`, changed.ts) → `shows the changed rows only`; the base row's Reset writing nothing
+// (`setSurfaceBase`, fills-input.ts) → `Reset puts the page color back`.
+const CHANGED = [
+  { place: 'color-fills', role: 'text.secondary', pick: '300', shade: 'Neutral 300', auto: 'Neutral 550', section: 'Text color', below: 2 },   // the text, and the icon that follows it
+  { place: 'color-interactive', role: 'interactive.primary.text.hover', pick: '800', shade: 'Primary 800', auto: 'Primary 650', section: 'Primary interactive colors', below: 0 },
+];
+for (const [host, theme, w] of [['web', 'light', 1280], ['figma', 'dark', 380]]) {
+  const where = `5484-changed ${host} ${theme} ${w}`;
+  const { ctx, page, errors } = await open({ host, theme, w, h: 900 });
+  const look = (role) => page.evaluate((r) => {
+    const pane = document.querySelector('[data-p3="levers-pane"]'), b = pane.querySelector(`.p3-pick[data-role="${r}"]`), lab = b?.querySelector('.p3-btn-label');
+    const num = (hk) => Number(/· (\d+)$/.exec(document.querySelector(hk)?.textContent ?? '')?.[1] ?? NaN);
+    const rows = [...pane.querySelectorAll('.p3-pick[data-role], [data-p3="surface-row"] .p3-pick')].filter((x) => x.checkVisibility());
+    return { text: lab?.textContent ?? null, title: b?.title ?? null, dot: lab ? getComputedStyle(lab, '::before').content !== 'none' : null, seen: b?.checkVisibility() ?? false,
+      changed: num('[data-p3="changed-filter-changed"]'), below: num('[data-p3="changed-filter-below"]'),
+      count: b?.closest('.p3-lsec')?.querySelector('[data-p3="changed-count"]')?.textContent ?? null, section: b?.closest('.p3-lsec')?.querySelector('.p3-lsec-title')?.firstChild.textContent ?? null,
+      rows: rows.length, plain: rows.filter((x) => !x.dataset.changed && x.getAttribute('aria-expanded') !== 'true').length,
+      titles: [...pane.querySelectorAll('.p3-lsec-title')].filter((x) => x.checkVisibility()).length, overhang: pane.scrollWidth > pane.clientWidth + 1 };
+  }, role);
+  let step = 'opening';
+  try {
+    for (const c of CHANGED) {
+      step = c.place;
+      await goPlace(page, c.place);
+      const btn = page.locator(`[data-p3="levers-pane"] .p3-pick[data-role="${c.role}"]`);
+      const a = await look(c.role);
+      ok(a.text === 'Automatic' && !a.dot && a.title === `Automatic, ${c.auto}` && a.changed >= 0, `${where}: #5484 ${c.role} starts Automatic, its shade in the tooltip and no dot (${JSON.stringify([a.text, a.title, a.dot])})`);
+      await hooks.click(btn);
+      ok((await page.locator('.p3-picker-hint').textContent()).startsWith(`${c.auto}, set for you. `), `${where}: #5484 its picker says the shade and that it was set for you`);
+      await hooks.click(page.locator(`[data-p3="step-picker-step"][data-step="${c.pick}"]`));
+      const b = await look(c.role);
+      ok(b.text === c.shade && b.dot && b.title === `${c.shade}, changed by you` && b.section === c.section, `${where}: #5484 a picked shade shows a dot and its name (${JSON.stringify([b.text, b.title, b.dot, b.section])})`);
+      const was = Number(/^(\d+) changed$/.exec(a.count ?? '')?.[1] ?? 0);
+      ok(b.changed === a.changed + 1 && b.count === `${was + 1} changed` && b.below === a.below + c.below, `${where}: #5484 the count goes up by one, on ${c.section} and on the filter (${JSON.stringify([a.changed, a.below, a.count, b.changed, b.below, b.count])})`);
+      ok((await page.locator('.p3-picker-hint').textContent()).startsWith(`Changed by you. Automatic is ${c.auto}. `), `${where}: #5484 the open picker says what Automatic is`);
+      await hooks.click(page.locator('[data-p3="step-picker-close"]'));
+      await hooks.click(page.locator('[data-p3="changed-filter-changed"]'));
+      const f = await look(c.role);
+      ok(f.seen && f.rows >= 1 && f.plain === 0 && f.titles < a.titles && !f.overhang, `${where}: #5484 Changed by you shows the changed rows only, and no empty section (${JSON.stringify([f.rows, f.plain, f.titles, a.titles])})`);
+      ok((await page.evaluate(() => document.activeElement?.getAttribute('data-p3'))) === 'changed-filter-changed', `${where}: #5484 focus stays on the filter`);
+      if (SHOTS) await page.screenshot({ path: join(SHOTS, `5484-changed-${host}-${c.place}.png`) });
+      await hooks.click(btn);
+      await hooks.click(page.locator('[data-p3="step-picker-auto"]'));
+      const r = await look(c.role);
+      ok(r.text === 'Automatic' && !r.dot && r.changed === a.changed && r.seen, `${where}: #5484 Reset to automatic takes the mark and the count away, and the row stays while it is open (${JSON.stringify([r.text, r.dot, r.changed, r.seen])})`);
+      await hooks.click(page.locator('[data-p3="step-picker-close"]'));
+      ok(!(await look(c.role)).seen, `${where}: #5484 closed, it leaves the filtered list`);
+      await hooks.click(page.locator('[data-p3="changed-filter-below"]'));
+      const none = await page.locator('[data-p3="changed-none"]').textContent().catch(() => null);
+      ok(a.below > 0 || none === 'Every color here has enough contrast in Light.', `${where}: #5484 a filter with nothing to show says so (${none})`);
+      await hooks.click(page.locator('[data-p3="changed-filter-all"]'));
+      ok((await look(c.role)).rows === a.rows, `${where}: #5484 All brings every row back (${a.rows})`);
+    }
+    step = 'the page color';
+    await goPlace(page, 'color-fills');
+    const base = page.locator('[data-p3="surface-base-pick"]');
+    const before = await look('text.secondary');
+    await hooks.click(base);
+    await hooks.click(page.locator('[data-p3="step-picker-step"][data-step="025"]'));
+    const set = [await base.locator('.p3-btn-label').textContent(), (await look('text.secondary')).changed];
+    await hooks.click(page.locator('[data-p3="step-picker-auto"]'));
+    const back = [await base.locator('.p3-btn-label').textContent(), await base.getAttribute('title'), (await look('text.secondary')).changed];
+    ok(JSON.stringify([set, back]) === JSON.stringify([['Neutral 025', before.changed + 1], ['Automatic', 'Automatic, White', before.changed]]), `${where}: #5484 Reset puts the page color back (${JSON.stringify([set, back])})`);
+    ok(errors.length === 0, `${where}: 0 console errors${errors.length ? ` — ${errors.slice(0, 2).join(' | ')}` : ''}`);
+  } catch (e) {
+    ok(false, `${where}: the case stopped at "${step}" — ${stopped(e)}`);
+  } finally { await ctx.close(); }
+}
+} // 5484-changed
+
 if (runs('5484-bar')) {
 console.log(`\n#5484 — the scan's bar: a color for each category, the same in its dot, and visible in forced colors\n${'='.repeat(78)}`);
 // Q5484.8 A. EXPECTED is typed here from the owner's table, by category, light then dark; the card's ground is read off the
