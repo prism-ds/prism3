@@ -1475,7 +1475,11 @@ const undoLastLoad = (): void => {
   // #4808: Undo reset keeps the page and mode in view, as the reset did; Undo load returns to the first, as a load does.
   const failed = undoFailure, set = undoAside;
   if (PRISM3_HOST === 'figma' && set) book.back(set);
+  // #6193: between two tabs' brands, the one leaving the screen can be the only copy, once the other tab has closed. So it
+  // is on offer in its turn, whichever way the person goes.
+  const swap = u === openedOver || u === theirs ? stashForLoad(shownName(brandState), true) : null;
   replaceWorking(() => restoreInput(u.input, u.provenance, u.lastGood, undoBy === 'reset'));
+  if (swap) { undoLoad = swap; if (u === openedOver) theirs = swap; else openedOver = swap; undoBy = 'load'; barChanged(); }
   // #5979: the brand is back as it was, so a file brand that did not open is again the reason the writes are off.
   if (failed) { restoreFailure = failed; build(); syncErrorBar(); barChanged(); }
 };
