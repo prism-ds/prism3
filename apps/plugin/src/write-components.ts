@@ -2043,7 +2043,8 @@ const writeComponentSet = async (
   // #5510: the script mode this set is measured in, found by name. Absent from the file is one miss, and everything is
   // then measured as it is. `inScript` puts the BOX a value is measured on in the mode and returns the way back to what it
   // had. The box and not the member: a member's tree is built detached, from the inside, so a row is measured before
-  // anything above it exists. Lockstep with the paste executor (`payloadScriptMode`).
+  // anything above it exists. Nothing is awaited between the two, so no one can see or edit a box in a borrowed mode.
+  // Lockstep with the paste executor (`payloadScriptMode`).
   const script = opts.scriptMode && await scriptModeOf(api, opts.scriptMode);
   if (opts.scriptMode && !script) misses.push(scriptModeMiss(opts.scriptMode));
   const inScript = (box: Wr): (() => void) => {
