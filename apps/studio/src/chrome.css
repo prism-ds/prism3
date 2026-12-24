@@ -872,6 +872,10 @@ html[data-strip="true"] body > :not(.p3-strip, .p3-sr) { display: none; }
    Build style guides' boxed note (`.p3-sg-note.p3-sg-warn`, unchanged); this places it on the panel's own inset. */
 .p3-levers-region { display: contents; }
 .p3-levers > .p3-levers-note { margin: var(--p3-space-300) var(--p3-space-300) 0; font-family: var(--p3-font-ui); }
+/* #5484 (Q-CT8 A): which mode the settings edit, with the way back to Light. */
+.p3-modeline { flex-wrap: wrap; justify-content: space-between; padding: var(--p3-space-150) var(--p3-space-200); border: var(--p3-bw-hairline) solid var(--p3-line-1); border-radius: var(--p3-radius-lg); background: var(--p3-bg-page); }
+.p3-frame[data-w="narrow"] .p3-levers > .p3-modeline { margin-inline: var(--p3-space-200); }
+.p3-modeline-text { margin: 0; flex: 1 1 calc(var(--p3-l-col) * 3); color: var(--p3-text); }
 .p3-levers-note:focus-visible { outline: var(--p3-focus-width) solid var(--p3-focus-ring); outline-offset: var(--p3-focus-offset); }
 .p3-levers-body {
   display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--p3-rhythm-section); align-content: start;

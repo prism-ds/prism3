@@ -51,7 +51,9 @@
  * `fitBar`.
  */
 import { redrawKept } from '../ui/lever-kit';
-import { currentMode, firstRun, page, rp, searchHits, searchQuery, setCurrentMode, setPage, setSearch, subscribe } from '../state/store';
+import { currentMode, firstRun, page, rp, searchHits, searchQuery, setCurrentMode, setPage, setSearch, subscribe, theme as builtTheme } from '../state/store';
+import { appearanceSegments, modeGroups } from '../state/mode-label';
+import { setText } from '../ui/lever-kit';
 import { editableInstead, isDerived } from '../state/verdict';
 import { DOCS_HREF, THEME_TABS, TABS, areaOfPage, railAreas, homeOf, isMenuPage, newPageOf, pageOfTab, placeId, placeOfPage, placeOfTab, viewLabel, type AreaId, type Host, type NewPageKey, type PageKey, type Place, type TabId } from './pages';
 import { escapeTip, glyph, h, hook, linkTile, menuButton, pageHead, tile } from './dom';
@@ -95,6 +97,17 @@ import { afterFrame } from '../ui/next-task';
 /** The moved pages (S2 on): what each draws in the levers pane and in the preview body. A slice that moves
  *  a page adds its row; `NewPageKey` comes from the page data, so a page set to `new` with no row here is a
  *  compile error. Each mount subscribes to the store and hands back its cleanups. */
+/** #5484 (Q-CT8 A): the line that says which mode the settings edit. Every string is DRAFT for the owner. */
+export const MODE_LINE_COPY = {
+  lead: (m: string): string => `You’re editing ${m}.`,
+  colors: (m: string): string => `Colors you pick apply to ${m} only.`,
+  contrast: (m: string): string => `The background contrast is measured on applies to ${m} only.`,
+  type: (m: string): string => `Fonts, desktop sizes and weight numbers you set apply to ${m} only.`,
+  same: 'The same in every mode.',
+  sameWhy: 'These colors are set once, and every mode draws from them.',
+  back: 'Back to Light',
+} as const;
+
 const NEW_PAGES: Record<NewPageKey, {
   /** `lend`: as the preview's (S6.2: Type's levers read the host's font list through it; S6.3 retired the
    *  legacy "Scale and weights" region it also lent). */
@@ -109,14 +122,17 @@ const NEW_PAGES: Record<NewPageKey, {
    *  up, described by the page's line at `why` (`syncModePin` below). `why: ''` holds it with no line: Components
    *  draws no mode control (#3129 R4), so there is nothing for a line to describe. */
   readonly pinsLight?: { readonly why: string };
+  /** #5484 (Q-CT8 A): what a change here applies to while the previewed mode isn't Light, after the mode's name. The line at
+   *  the top of the settings says it (`syncModeLine` below). Color and Type only. */
+  readonly perMode?: (mode: string) => string;
 }> = {
   brand: { levers: mountBrandLevers, preview: mountBrandPreview },
   palettes: { levers: mountPalettesLevers, preview: mountPalettesPreview, pinsLight: { why: PALETTES_LIGHT_NOTE_ID } },
-  fills: { levers: mountFillsLevers, preview: mountSurfacesPreview, derivedReadOnly: true },
-  interactive: { levers: mountInteractiveLevers, preview: mountInteractivePreview, derivedReadOnly: true },
+  fills: { levers: mountFillsLevers, preview: mountSurfacesPreview, derivedReadOnly: true, perMode: MODE_LINE_COPY.colors },
+  interactive: { levers: mountInteractiveLevers, preview: mountInteractivePreview, derivedReadOnly: true, perMode: MODE_LINE_COPY.colors },
   // #4804: the contrast floor edits the previewed mode, as it did on Surfaces & fills, so the page is held in a derived mode.
-  contrast: { levers: mountContrastLevers, preview: mountContrastPreview, derivedReadOnly: true },
-  type: { levers: mountTypeLevers, preview: mountTypePreview, derivedReadOnly: true },
+  contrast: { levers: mountContrastLevers, preview: mountContrastPreview, derivedReadOnly: true, perMode: MODE_LINE_COPY.contrast },
+  type: { levers: mountTypeLevers, preview: mountTypePreview, derivedReadOnly: true, perMode: MODE_LINE_COPY.type },
   motion: { levers: mountMotionLevers, preview: mountMotionPreview, derivedReadOnly: true },
   shape: { levers: mountShapeLevers, preview: mountShapePreview, derivedReadOnly: true },
   layout: { levers: mountLayoutLevers, preview: mountLayoutPreview, derivedReadOnly: true },
@@ -368,6 +384,16 @@ export const mountFrame = (app: HTMLElement, opts: {
   const leversNoteText = h('span', 'p3-sg-warn-text');
   leversNote.append(glyph('warn'), leversNoteText);
   leversNote.tabIndex = -1;
+  // #5484 (Q-CT8 A): one line, first in the pane, whenever a Color or Type page edits a mode that isn't its brand's Light, with
+  // the way back. On Palettes, which pins Light, it says the colors are the same in every mode, to someone who was in another.
+  const modeLine = hook(h('div', 'p3-sg-note p3-levers-note p3-modeline'), 'mode-line');
+  const modeLineText = h('p', 'p3-modeline-text');
+  const modeLineLead = h('b'), modeLineWhy = h('span');
+  modeLineText.append(modeLineLead, ' ', modeLineWhy);
+  const modeLineBack = hook(h('button', 'p3-btn p3-btn-ghost p3-deplink'), 'mode-line-back');
+  modeLineBack.type = 'button';
+  modeLineBack.append(h('span', 'p3-btn-label', MODE_LINE_COPY.back));
+  modeLine.append(modeLineText);
   let holding = false;
   /** Hold every setting in the region that is not already off: a native control by its `disabled`, any other widget by
    *  `aria-disabled` and out of the tab order. Marked `data-held`, so a release frees only what this held. */
@@ -636,6 +662,7 @@ export const mountFrame = (app: HTMLElement, opts: {
     previewBody.replaceChildren();
     mounted = null;
     syncDerivedReadOnly();
+    syncModeLine();
   };
   /** N-3 A (#1984): the levers panel read-only, with its one line, exactly while a page that edits the previewed mode
    *  shows a derived mode. Run on every mount, release and mode change. */
@@ -654,6 +681,29 @@ export const mountFrame = (app: HTMLElement, opts: {
     }
   }
   cleanups.push(subscribe('mode', syncDerivedReadOnly));
+  /** The Light the mode in view goes back to: its own brand's, so an added brand's Dark goes to that brand's Light. */
+  const lightOf = (mode: string): string => {
+    const custom = builtTheme.customModes, groups = modeGroups(rp.modes, custom, '') ?? [{ brand: '', modes: rp.modes.map((m) => ({ mode: m as string, label: '' })) }];
+    const mine = groups.find((g) => g.modes.some((x) => x.mode === mode));
+    return (mine && appearanceSegments(mine, custom).find((s) => s.slot === 'light')?.mode) ?? 'light';
+  };
+  function syncModeLine(): void {
+    const pageNow = mounted !== null ? NEW_PAGES[mounted] : null;
+    const why = pageNow?.perMode && !isDerived(currentMode) && currentMode !== lightOf(currentMode) ? pageNow.perMode(modeLabel(currentMode)) : null;
+    const same = mounted === 'palettes' && keptMode !== null;
+    if (why === null && !same) { modeLine.remove(); return; }
+    setText(modeLineLead, why !== null ? MODE_LINE_COPY.lead(modeLabel(currentMode)) : MODE_LINE_COPY.same);
+    setText(modeLineWhy, why ?? MODE_LINE_COPY.sameWhy);
+    if (why === null) modeLineBack.remove(); else if (!modeLineBack.isConnected) modeLine.append(modeLineBack);
+    if (levers.firstChild !== modeLine) levers.prepend(modeLine);
+  }
+  // Going back takes the line away, so focus goes to the page's first setting rather than nowhere.
+  modeLineBack.onclick = () => {
+    setCurrentMode(lightOf(currentMode) as typeof currentMode);
+    levers.scrollTop = 0;
+    leversRegion.querySelector<HTMLElement>(':is(button, select, input):not(:disabled)')?.focus({ preventScroll: true });
+  };
+  cleanups.push(subscribe('mode', syncModeLine));
   // PM1 B (owner, 2026-10-08; #2321): a page that pins Light (Palettes; Components, #3129 Q3129.14 B). On the way in, the preview is switched to
   // Light, the mode the person had is kept, and the mode control is held in the disabled skin. On the way out, the
   // kept mode is put back, if the brand still ships it. The pin writes the store's own mode, so everything that reads
@@ -758,6 +808,7 @@ export const mountFrame = (app: HTMLElement, opts: {
       }
       mounted = moved;
       syncDerivedReadOnly();
+      syncModeLine();
     }
 
     // The levers pane is the panel the tabs control. With nothing selected (a page no tab shows, the menu page) it
